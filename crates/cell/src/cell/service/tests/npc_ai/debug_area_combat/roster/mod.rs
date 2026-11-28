@@ -75,8 +75,7 @@ fn xz(a: &SpawnRecord, b: &SpawnRecord) -> f32 {
 }
 
 /// Each `(template_id, set_id)` pair: the template's `ability_set_id` in the
-/// seed is `set_id`. Batch packets from NR-14 on call this for their rows.
-#[allow(dead_code)]
+/// seed is `set_id`. Batch packets (NR-12, NR-13 and NR-14) call this for their rows.
 pub(super) fn assert_set_for_templates(pairs: &[(i32, i32)]) {
     let templates = seed_rows(
         "db/resources/Entities/Seed",

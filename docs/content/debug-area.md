@@ -1676,8 +1676,7 @@ else. It has no event set: the sources' event set 570 is only the plain
 "Players default event set" (the default animation sequences, no scripted
 hooks), and the actors are seeded without it. If the client shows an actor
 that does not idle or animate without it, 570 goes back on every actor;
-that is the one event set the lineup may carry. Nor does an actor carry an
-ability set, ammo, loot, vendor lists, trainer list,
+that is the one event set the lineup may carry. An actor carries an ability set only when it is exactly its source template's set (D-NR4; guarded by `debug_area_lineup_live_db_sets_mirror_the_source`), and a NoTemplate row carries none. Nor does an actor carry ammo, loot, vendor lists, trainer list,
 dialog speaker, interaction type or sets, weapon, patrol, wander, follow,
 speed, leash, aggro or assist radius, cover, respawn or training-dummy
 mark, and no content chain, mission step or dialog names it. Every actor

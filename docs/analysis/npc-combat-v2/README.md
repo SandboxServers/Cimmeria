@@ -45,7 +45,7 @@ Exact rows, sets and packets: [batch-spec.md § 2 and § 4](batch-spec.md#4-temp
 
 | Batch | Family | Templates | Attack | Evidence | Wave |
 |---|---|---|---|---|---|
-| B1 | Firearm humans | 10, 174, 175, 187, 188, 419, 425, 1331 and 8 lineup rows (set 366); lineup 1411, 1450 (set 1) | set 366 = 559 + 595 | STRONGLY INFERRED (weapon-map.md) | 2 (NR-12, NR-15) |
+| B1 | Firearm humans | 10, 174, 175, 178, 187, 188, 419, 425, 1331 and lineup 1410, 1433, 1434, 1436 (set 366, 9 templates and 4 lineup rows); lineup 1412, 1426, 1438, 1448 (set 3, mirrors); lineup 1411, 1450 (set 1) | set 366 = 559 + 595 | STRONGLY INFERRED (weapon-map.md) | 2 (NR-12, NR-15) |
 | B3 | Mechanical | 69, 70, 81 and lineup 1563-1566, 1569 | sets 373-375 (drone family) | STRONGLY INFERRED (NR-06) | 2 (NR-13) |
 | B4a | AMBRat | 74, lineup 1554 | set 380 = 983 Bite | RECONSTRUCTED | 2 (NR-14) |
 | B2 | Jaffa with a staff | 34, 35, 1406, 63861 and 7 lineup rows | V1 set 4 (584 + 710) | STRONGLY INFERRED | 3 (NR-21) |
