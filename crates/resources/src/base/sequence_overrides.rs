@@ -188,6 +188,20 @@ pub const SEQUENCE_OVERRIDES: &[SequenceOverride] = &[
             ("useAnims", "1"),
         ],
     },
+    // ScavDog bite (NY-31, RECONSTRUCTED, D-NY2): NVPs as seeded in
+    // scavdog_events.sql, in seed order.
+    SequenceOverride {
+        sequence_id: 3100,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[
+            ("sAnimOneShot", "sAttack1"),
+            ("useAnims", "1"),
+            ("pfx1", "VFX-ScavDog.VFX-Attack"),
+            ("pfx1Socket", "Top"),
+            ("sfx1", "mob_scav/s/attack"),
+        ],
+    },
 ];
 
 fn escape_xml_attr(text: &str) -> String {

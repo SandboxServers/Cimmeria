@@ -364,6 +364,7 @@
 \ir resources/Events/Seed/sequences_nvp.sql
 \ir resources/Events/Seed/debug_area_ring_events.sql
 \ir resources/Events/Seed/straegis_titan_events.sql
+\ir resources/Events/Seed/scavdog_events.sql
 \ir resources/Items/Seed/bank_expansion_price.sql
 \ir resources/Items/Seed/containers.sql
 \ir resources/Items/Seed/crafting_item_effects.sql

@@ -167,6 +167,7 @@ fn every_override_matches_its_seeded_sequence_row() {
     let mut seeded = seeded_sequences("sequences.sql");
     seeded.extend(seeded_sequences("debug_area_ring_events.sql"));
     seeded.extend(seeded_sequences("straegis_titan_events.sql"));
+    seeded.extend(seeded_sequences("scavdog_events.sql"));
     for ov in SEQUENCE_OVERRIDES {
         let rows: Vec<_> = seeded.iter().filter(|r| r.0 == ov.sequence_id).collect();
         assert_eq!(
