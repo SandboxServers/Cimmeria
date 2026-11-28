@@ -85,7 +85,7 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Templates (world and lineup) | NULL-set spawned Goa'uld bodies: 17 male and 9 female, raw, without a WP component. Ribbon-armed: 1404 `Morrigan` (world), 1535 `Haughty Goa'uld`, 1536 `Ashrak Assassin`, 1545 `Morrigan` (lineup) | EARLIEST LEGACY DATA | `entity_templates_debug_area_lords.sql:28`; `entity_templates_debug_area_lineup.sql:302`, `:304`, `:323` | NR-02 (count NR-07) |
+| Templates (world and lineup) | NULL-set spawned Goa'uld bodies: 17 male and 9 female, raw, without a WP component. Ribbon-armed: 1404 `Morrigan` (world), 1535 `Haughty Goa'uld`, 1536 `Ashrak Assassin`, 1545 `Morrigan` (lineup). NR-32a sets 1404 and 1545 to set 4; 1535 and 1536 stay NULL until NR-32b | EARLIEST LEGACY DATA | `entity_templates_debug_area_lords.sql:28`; `entity_templates_debug_area_lineup.sql:302`, `:304`, `:323` | NR-02 (count NR-07), NR-32a |
 | Body set | `BS_GoauldMale` or `BS_GoauldFemale`, with `AR_G_Praxis` parts on the ribbon rows | EARLIEST LEGACY DATA | `entity_templates_debug_area_lineup.sql:302` | NR-02 |
 | Weapon component | `WP-Goauld.WP_Ribbon_Elec_1A` on the four ribbon rows; none on the others | EARLIEST LEGACY DATA | as above | NR-07 (client export) |
 | AnimSet | Not read | UNRESOLVED | (client) | NR-07 |
@@ -93,11 +93,11 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Particle systems | Not read | UNRESOLVED | (client) | NR-07 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-07 |
 | Ability set and abilities | Ribbon: 712 `Ribbon Device Auto Attack` (`abilities.sql:1468`) and 711 `Ribbon Device Melee AA` (`:4823`) stay unused. NR-32a arms 1404 and lineup 1545 with set 4 = {584 Staff Auto Attack, 710 Staff Melee AA} (D-NR7, `entity_templates_debug_area_lords.sql`, `entity_templates_debug_area_lineup.sql`). TEST ONLY / NOT TESTED LIVE | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/abilities.sql` | NR-07, NR-32a |
-| Effect | Not traced in NR-02 | UNRESOLVED | (seed trace) | NR-32 |
-| Event set | Not traced in NR-02 | UNRESOLVED | (seed trace) | NR-32 |
+| Effect | 584 Staff Auto Attack runs effect 646 `Staff Auto Attack Damage` (`RangedPhysicalDamage`, -250F/-25H); 710 Staff Melee AA runs effect 736 `Strike Damage` (`MeleePhysicalDamage`, -100F/-10H, damage payload RECONSTRUCTED under V1 NC-12); reused unchanged by NR-32a, never edited | EARLIEST LEGACY DATA | `db/resources/Effects/Seed/effects.sql:1243`, `:7525`; `abilities.sql:1452`, `:5119` | NR-21, NR-32a |
+| Event set | Ability 584 event set 3, ability 710 event set 300; effect 646 event set 262, effect 736 event set 301; template event set 570 on 1404. KeyNames are open | EARLIEST LEGACY DATA; UNRESOLVED (KeyNames) | same seed rows; `entity_templates_debug_area_lords.sql` row 1404 | NR-21, NR-32a |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | `roster/goauld.rs` `goauld_lord_carries_set_4` (no DB) and `live_db_morrigan_probe_fights_with_set_4` (sentinel `0x7000_0348`, NPC `340_320`, 8 m). TEST ONLY / NOT TESTED LIVE | CURRENT CIMMERIA IMPLEMENTATION | `roster/goauld.rs` | NR-32a |
+| Runtime test | `roster/goauld.rs` `goauld_lord_carries_set_4` (no DB) and `live_db_morrigan_probe_fights_with_set_4` (sentinel `0x7000_0348`, NPC `340_320`, 8 m). Template 1404 is faction 1 (batch-spec S8), so the world Morrigan stays passive; the fight is proven through a faction-10 probe clone of template 4 only. TEST ONLY / NOT TESTED LIVE | CURRENT CIMMERIA IMPLEMENTATION | `roster/goauld.rs` | NR-32a |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## B7 Unarmed hostile humans and Jaffa

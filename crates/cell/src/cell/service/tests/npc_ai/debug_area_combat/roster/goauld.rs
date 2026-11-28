@@ -3,6 +3,7 @@
 //! Melee AA}), EARLIEST LEGACY DATA under D-NR7.
 //!
 //! Template 1404 (world, faction 1) and its lineup mirror 1545 carry it.
+//! TEST ONLY / NOT TESTED LIVE: the world Morrigan is faction 1 and never attacks a player; only the probe fights.
 //! NR-32b (lineup 1535 and 1536) adds to this file later, so the tests here
 //! stay in the `morrigan` block.
 
