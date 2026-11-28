@@ -42,7 +42,7 @@ mod live_db {
         mgr
     }
 
-    /// One AI tick and its warmup, as `pass` runs them. Returns the kit ids
+    /// One AI tick and its warmup, as `pass` runs them. Returns the ability ids
     /// the Titan started on this tick and the messages it queued. Its
     /// cooldowns then clear, so the next tick can start any kit ability again.
     async fn step(
