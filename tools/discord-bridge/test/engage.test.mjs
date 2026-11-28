@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { planPosts, validateEvent } from '../outbox-lib.mjs';
+import { drain, planPosts, validateEvent } from '../outbox-lib.mjs';
 import { ambientRemaining, buildTurn, isDevRequest, recordAmbient, requestState } from '../turn-lib.mjs';
 import { engagement, poll } from '../watch-lib.mjs';
 
@@ -114,6 +114,30 @@ test('a flood of chatter cannot push a direct question out of the batch', async 
   assert.ok(r.messages.some((m) => m.id === id(2) && m.engaged === 'name'));
 });
 
+test('a stranger flood of engaged messages cannot push out an authorized request', async () => {
+  const ch = channel([msg(1)]);
+  const file = stateFile();
+  await poll({ request: ch.request, channelId, botId, stateFile: file });
+  const strangerAuthor = { id: '100000000000000055', username: 's' };
+  ch.messages.push(msg(2, { content: 'please add a /time command' }));
+  for (let n = 3; n <= 12; n += 1) ch.messages.push(msg(n, { author: strangerAuthor, content: 'Daniel hi' }));
+  for (let n = 13; n <= 17; n += 1) ch.messages.push(msg(n, { author: strangerAuthor }));
+  const r = await poll({ request: ch.request, channelId, botId, stateFile: file, maxMessages: 10, priorityIds: new Set([human.id]) });
+  assert.equal(r.messages.length, 10);
+  assert.ok(r.messages.some((m) => m.id === id(2)));
+});
+
+test('ten engaged strangers and chatter with no authorized author still honor the cap', async () => {
+  const ch = channel([msg(1)]);
+  const file = stateFile();
+  await poll({ request: ch.request, channelId, botId, stateFile: file });
+  const strangerAuthor = { id: '100000000000000055', username: 's' };
+  for (let n = 2; n <= 11; n += 1) ch.messages.push(msg(n, { author: strangerAuthor, content: 'Daniel hi' }));
+  for (let n = 12; n <= 16; n += 1) ch.messages.push(msg(n, { author: strangerAuthor }));
+  const r = await poll({ request: ch.request, channelId, botId, stateFile: file, maxMessages: 10 });
+  assert.equal(r.messages.length, 10);
+});
+
 // ---- request state and prompt ----
 
 const allow = new Map([[human.id, 'human']]);
@@ -128,6 +152,9 @@ test('request state is decided by the watcher: dev requests queue or wait for re
   assert.equal(requestState(m({ content: 'x'.repeat(300) }), allow), 'researching');
   assert.equal(isDevRequest('can you explain the fix for the ammo bug?'), false);
   assert.equal(isDevRequest('Fix the ammo bug'), true);
+  assert.equal(isDevRequest('can you tell me how to build the server?'), false);
+  assert.equal(isDevRequest('can you update me on status?'), false);
+  assert.equal(isDevRequest('can you add a /time command?'), true);
 });
 
 test('buildTurn: direct and ambient are separate blocks, ambient is capped at 10 and gated by budget', () => {
@@ -202,4 +229,11 @@ test('outbox events carry a validated request ref and the follow-up replies to i
   assert.equal(many.filter((p) => p.replyTo).length, 4);
   assert.deepEqual(many.at(-1), { replyTo: null, events: [e('r4', id(14)), e('r5', id(15))] });
   assert.deepEqual(planPosts([{ title: 'bad', request: 'x' }]).map((p) => p.replyTo), [null]);
+  // Each planned post counts against the hourly budget, not the batch as one.
+  const dir = mkdtempSync(join(tmpdir(), 'outbox-'));
+  const outboxFile = join(dir, 'outbox.jsonl');
+  const stateFile = join(dir, 'state.json');
+  writeFileSync(outboxFile, [e('a', id(7)), e('d', id(8))].map((x) => JSON.stringify(x)).join('\n') + '\n');
+  drain({ outboxFile, stateFile });
+  assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).posts.length, 2);
 });

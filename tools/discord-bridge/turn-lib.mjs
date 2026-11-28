@@ -16,6 +16,8 @@ const NOUN_USE = new RegExp(`\\b(?:the|a|an|this|that|your|our|any|no)\\s+(?:${D
 const DEV_VERB = new RegExp(`\\b(?:${DEV_VERBS})\\b`, 'i');
 const IMPERATIVE = new RegExp(`^\\s*(?:(?:please|pls)[,\\s]+)?(?:${DEV_VERBS})\\b`, 'i');
 const POLITE = /\b(?:please|pls|can you|could you|would you|can we|could we|we need|i need|i want|i'd like|let'?s|go ahead and|you should)\b/i;
+// Asking for information with a dev verb in it ("update me on", "how to build") is not a work request.
+const INFO_ASK = /\b(?:tell me|show me|give me|update (?:me|us|on)|how (?:to|do|does|can|would|should)|make sense)\b/i;
 const RESEARCH = /\b(?:why|compare|explain|walk me through|how (?:does|do|is|are|did)|analy[sz]e|summari[sz]e|research|look into|find out|status of|what is being)\b/i;
 
 /** Strips the bot mention and the persona name so "Daniel, fix X" reads as an imperative. */
@@ -30,7 +32,7 @@ function bare(content) {
 export function isDevRequest(content) {
   const text = bare(String(content)).replace(NOUN_USE, ' ');
   if (IMPERATIVE.test(text)) return true;
-  return POLITE.test(text) && DEV_VERB.test(text);
+  return POLITE.test(text) && DEV_VERB.test(text) && !INFO_ASK.test(text);
 }
 
 /** One of STATES for a directly engaged message. Authorization is by numeric id only. */

@@ -95,7 +95,7 @@ function writeState(file, state) {
 /**
  * Drain pending events as one batch. The byte offset only moves past complete lines. When the
  * hourly post budget is spent nothing is returned and the offset stays, so the events fold into
- * the next batch. A batch counts as one post.
+ * the next batch. Each post planned from the batch (planPosts) counts against the budget; the check runs before the batch, so one batch can overshoot by up to 4.
  */
 export function drain({ outboxFile, stateFile, maxPostsPerHour = 6, maxBatch = 20, now = new Date() }) {
   const state = readState(stateFile);
@@ -132,7 +132,7 @@ export function drain({ outboxFile, stateFile, maxPostsPerHour = 6, maxBatch = 2
       if (e && typeof e.title === 'string') events.push(e);
     } catch {} // a malformed line is skipped, never retried forever
   }
-  writeState(stateFile, { offset: state.offset + consumed, posts: events.length ? [...recent, now.toISOString()] : recent });
+  writeState(stateFile, { offset: state.offset + consumed, posts: events.length ? [...recent, ...Array(planPosts(events).length).fill(now.toISOString())] : recent });
   return { events, deferred: false, previous };
 }
 

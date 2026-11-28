@@ -27,7 +27,7 @@ The watcher (node, no LLM) decides who the bot answers:
 
 ## Outbox: orchestrator sessions notify Discord
 
-Inbound replies answer people. Outbox posts announce events. A session appends an event and the watcher batches the cycle's events into one in-character post (rate guard: 6 posts per hour, excess events fold into the next batch):
+Inbound replies answer people. Outbox posts announce events. A session appends an event and the watcher batches the cycle's events into in-character posts (one general post, plus one reply per `--request`) (rate guard: 6 posts per hour, excess events fold into the next batch):
 
 ```powershell
 node tools/discord-bridge/notify.mjs --kind <kind> --title <t> [--detail <d>] [--refs <r>] [--request <discord message id>] [--source <s>]
@@ -35,7 +35,7 @@ node tools/discord-bridge/notify.mjs --kind <kind> --title <t> [--detail <d>] [-
 
 Pass `--request` when the event reports on a queued Discord request (the `message_id` in `.claude/state/discord-requests.jsonl`): the follow-up is then posted as a reply to that message.
 
-Kinds and when to call it: `merged` (to an integration branch or main), `pr-opened`, `ci-red` and `ci-green` (a PR you own changed state), `release` (triggered), `blocked` (a packet is stuck), `decision-needed` (the owner must choose), `campaign-milestone` (wave or campaign complete), `uat-result`. One call per event, not per step. Title is at most 100 characters, detail at most 400, refs at most 200 (PR or packet ids; no internal URLs). The helper refuses anything that looks like a token, IP, credential or internal host, and appends atomically to the git-ignored `.claude/state/discord-outbox.jsonl` (JSON lines: `ts, source, kind, title, detail, refs`). Only the helper and the watcher write that file. The outbox is shared by every worktree: the root resolves to the main checkout through the git common dir, so run the helper from any worktree. State what was verified in the detail; never report an unverified result as done.
+Kinds and when to call it: `merged` (to an integration branch or main), `pr-opened`, `ci-red` and `ci-green` (a PR you own changed state), `release` (triggered), `blocked` (a packet is stuck), `decision-needed` (the owner must choose), `campaign-milestone` (wave or campaign complete), `uat-result`. One call per event, not per step. Title is at most 100 characters, detail at most 400, refs at most 200 (PR or packet ids; no internal URLs). The helper refuses anything that looks like a token, IP, credential or internal host, and appends atomically to the git-ignored `.claude/state/discord-outbox.jsonl` (JSON lines: `ts, source, kind, title, detail, refs, request`). Only the helper and the watcher write that file. The outbox is shared by every worktree: the root resolves to the main checkout through the git common dir, so run the helper from any worktree. State what was verified in the detail; never report an unverified result as done.
 
 ## Format
 

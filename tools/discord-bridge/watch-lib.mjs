@@ -103,14 +103,17 @@ export async function poll({ request, channelId, botId, stateFile, maxMessages =
     enriched.push({ m, view, engaged: engagement(view, botId) });
   }
   // Flood guard: keep the newest few and say how many were dropped.
-  // Authorized authors and directly engaged messages are always kept so a stranger's flood
-  // cannot push a request or a question to the bot out.
-  const isPriority = (e) => priorityIds.has(e.m.author.id) || e.engaged !== null;
+  // Authorized authors first, then anyone directly engaged, then the rest; each tier fills what the
+  // earlier tiers left of maxMessages, newest first. A stranger's flood cannot push out an
+  // authorized request, and a full tier never turns slice(-0) into "keep everything".
+  const lastN = (list, n) => (n <= 0 ? [] : list.slice(-n));
+  const fromAuthorized = (e) => priorityIds.has(e.m.author.id);
   let kept = enriched;
   if (enriched.length > maxMessages) {
-    const priority = enriched.filter(isPriority).slice(-maxMessages);
-    const rest = enriched.filter((e) => !isPriority(e)).slice(-(maxMessages - priority.length));
-    kept = [...priority, ...rest].sort((a, b) => byId(a.m, b.m));
+    const authorized = lastN(enriched.filter(fromAuthorized), maxMessages);
+    const engaged = lastN(enriched.filter((e) => !fromAuthorized(e) && e.engaged !== null), maxMessages - authorized.length);
+    const rest = lastN(enriched.filter((e) => !fromAuthorized(e) && e.engaged === null), maxMessages - authorized.length - engaged.length);
+    kept = [...authorized, ...engaged, ...rest].sort((a, b) => byId(a.m, b.m));
   }
   const messages = kept.map(({ m, view, engaged }) => ({
     id: m.id,
