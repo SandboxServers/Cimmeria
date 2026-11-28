@@ -72,12 +72,12 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Attack animation | Not read | UNRESOLVED | (client) | NR-06 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-06 |
 | Audio | Bank `mob_caDroneFlyer` (README R6, `Content\audio\mobs`), the one bank gate A2 allows; playback is gate A3 | UNRESOLVED | (client) | NR-06 |
-| Ability set and abilities | Drone family: 1174 `Drone Shot` (`abilities.sql:1876`), 1186 `Drone Strike` (`:1883`), 1216 `Drone Ranged AA` (`:1947`), 1209 `Drone Melee AA` (`:5070`), 3283 `MS021_081010_DroneShot` (`:4304`). No set is assigned; C2 reserves 373-379 | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/abilities.sql` | NR-06 |
-| Effect | Not traced in NR-02 | UNRESOLVED | (seed trace) | NR-13 |
+| Ability set and abilities | Drone family: 1174 `Drone Shot` (`abilities.sql:1876`), 1186 `Drone Strike` (`:1883`), 1216 `Drone Ranged AA` (`:1947`), 1209 `Drone Melee AA` (`:5070`), 3283 `MS021_081010_DroneShot` (`:4304`). Sets assigned by NR-13 (STRONGLY INFERRED, D-NR6): 373 = {1216}, 374 = {1209, 1216}, 375 = {1186, 1216}; C2 reserves 373-379 | EARLIEST LEGACY DATA; NR-13 set rows | `db/resources/Abilities/Seed/abilities.sql`; `entity_templates.sql` and `entity_templates_debug_area_lineup.sql` (NR-13 comments) | NR-06, NR-13 |
+| Effect | 1216 is effect 1381, 1209 is effect 1378, 1186 is effect 1350 (`effect_nvps_npc_v2.sql`, NR-11); the drone effects carry their damage NVPs there | STRONGLY INFERRED | `db/resources/Effects/Seed/effect_nvps_npc_v2.sql` | NR-13 |
 | Event set | Template event set 570 on the world templates | EARLIEST LEGACY DATA | `entity_templates.sql:107` | NR-02 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Not written; `roster/mechanical.rs` is a stub | UNRESOLVED | `roster/` | NR-13 |
+| Runtime test | `roster/mechanical.rs`: no-DB seven-pair set test and three live-DB fights (375, 374, 373 by probe); status in the NR-13 report | STRONGLY INFERRED | `roster/mechanical.rs` | NR-13 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## B6 Goa'uld
