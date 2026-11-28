@@ -1,0 +1,113 @@
+// Outbox: orchestrator sessions append events (notify.mjs); the watcher drains them into one
+// in-character Discord post. Only notify.mjs and the watcher touch the file. Events are DATA.
+import { appendFileSync, closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+export const KINDS = [
+  'merged', 'pr-opened', 'ci-red', 'ci-green', 'release', 'blocked',
+  'decision-needed', 'campaign-milestone', 'uat-result',
+];
+export const CAPS = { source: 80, title: 100, detail: 400, refs: 200 };
+
+// Anything that looks like a credential, an address or an internal host is refused outright.
+const SECRET_PATTERNS = [
+  [/\b\d{1,3}(?:\.\d{1,3}){3}\b/, 'an IPv4 address'],
+  [/\b[A-Za-z0-9_-]{23,28}\.[A-Za-z0-9_-]{6,7}\.[A-Za-z0-9_-]{27,}\b/, 'a token-shaped string'],
+  [/\b(?:sk|pk|ghp|gho|ghs|xox[bap])[-_][A-Za-z0-9_-]{16,}/, 'an API key'],
+  [/\b(?:bearer|basic)\s+[A-Za-z0-9._~+/-]{12,}/i, 'an auth header value'],
+  [/\b(?:password|passwd|secret|token|api[_-]?key|credential)s?\s*[:=]/i, 'a credential assignment'],
+  [/\b[A-Fa-f0-9]{40,}\b/, 'a long hex string'],
+  [/\b[A-Za-z0-9+/]{40,}={0,2}(?![A-Za-z0-9+/])/, 'a long encoded string'],
+  [/\.(?:local|internal|lan|corp)\b|\blocalhost\b|\bcimmeria-(?:colo|gw)\b/i, 'an internal host'],
+];
+const URL_RE = /\b[a-z][a-z0-9+.-]*:\/\/([^\s/]+)/gi;
+
+export function validateEvent(input) {
+  const errors = [];
+  const ev = {
+    ts: new Date().toISOString(),
+    source: String(input.source ?? 'orchestrator'),
+    kind: String(input.kind ?? ''),
+    title: String(input.title ?? '').trim(),
+    detail: String(input.detail ?? '').trim(),
+    refs: String(input.refs ?? '').trim(),
+  };
+  if (!KINDS.includes(ev.kind)) errors.push(`kind must be one of ${KINDS.join('|')}`);
+  if (!ev.title) errors.push('title is required');
+  for (const [field, cap] of Object.entries(CAPS)) {
+    if (ev[field].length > cap) errors.push(`${field} is over ${cap} characters`);
+  }
+  for (const field of ['source', 'title', 'detail', 'refs']) {
+    for (const [re, what] of SECRET_PATTERNS) {
+      if (re.test(ev[field])) errors.push(`${field} looks like ${what}`);
+    }
+    for (const m of ev[field].matchAll(URL_RE)) {
+      if (!/^(?:www\.)?github\.com$/i.test(m[1])) errors.push(`${field} has a non-GitHub URL`);
+    }
+  }
+  return errors.length ? { ok: false, errors } : { ok: true, event: ev };
+}
+
+/** One O_APPEND write of a single short line, so concurrent sessions do not interleave. */
+export function appendEvent(file, event) {
+  mkdirSync(dirname(file), { recursive: true });
+  appendFileSync(file, `${JSON.stringify(event)}\n`);
+}
+
+export function readState(file) {
+  try {
+    const s = JSON.parse(readFileSync(file, 'utf8'));
+    return { offset: Number.isInteger(s.offset) && s.offset >= 0 ? s.offset : 0, posts: Array.isArray(s.posts) ? s.posts.filter((t) => Number.isFinite(Date.parse(t))) : [] };
+  } catch {
+    return { offset: 0, posts: [] };
+  }
+}
+
+function writeState(file, state) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(`${file}.tmp`, JSON.stringify(state));
+  renameSync(`${file}.tmp`, file);
+}
+
+/**
+ * Drain pending events as one batch. The byte offset only moves past complete lines. When the
+ * hourly post budget is spent nothing is returned and the offset stays, so the events fold into
+ * the next batch. A batch counts as one post.
+ */
+export function drain({ outboxFile, stateFile, maxPostsPerHour = 6, maxBatch = 20, now = new Date() }) {
+  const state = readState(stateFile);
+  const recent = state.posts.filter((t) => now - Date.parse(t) < 3_600_000);
+  let buf = Buffer.alloc(0);
+  try {
+    const fd = openSync(outboxFile, 'r');
+    try {
+      const size = fstatSync(fd).size;
+      if (state.offset > size) state.offset = 0; // file was truncated or replaced
+      buf = Buffer.alloc(size - state.offset);
+      readSync(fd, buf, 0, buf.length, state.offset);
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return { events: [], deferred: false };
+  }
+  const text = buf.toString('utf8');
+  const complete = text.slice(0, text.lastIndexOf('\n') + 1);
+  if (!complete) return { events: [], deferred: false };
+  if (recent.length >= maxPostsPerHour) {
+    writeState(stateFile, { offset: state.offset, posts: recent });
+    return { events: [], deferred: true };
+  }
+  const events = [];
+  let consumed = 0;
+  for (const line of complete.split('\n').slice(0, -1)) {
+    if (events.length >= maxBatch) break;
+    consumed += Buffer.byteLength(line) + 1;
+    try {
+      const e = JSON.parse(line);
+      if (e && typeof e.title === 'string') events.push(e);
+    } catch {} // a malformed line is skipped, never retried forever
+  }
+  writeState(stateFile, { offset: state.offset + consumed, posts: events.length ? [...recent, now.toISOString()] : recent });
+  return { events, deferred: false };
+}
