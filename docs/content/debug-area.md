@@ -809,8 +809,8 @@ seed file, so another packet's NPCs take part as soon as they are seeded:
   pins the Z13 rows: the two tags on templates 79 and 72 with a 30 s respawn and
   no aggression override, the Titan 120 m and Horden 50 m or more from everything,
   both templates' ability sets (Titan 3500-3503, Horden 983), and (live DB) that the loaders return
-  the two rows. The sibling files (titan_kit, titan_presentation, titan_set,
-  stance, tasker, horden, v1_regression) are stubs that later NX packets fill.
+  the two rows. The siblings titan_kit, titan_presentation, titan_set, horden and v1_regression
+  hold the per-kit tests; stance and tasker are pointers to the Titan fight in titan.rs.
   titan (NX-16) runs the live Titan fight: its own kit, melee against ranged by
   distance, the tasker held until half health, sequence 3030.
 - `crates/cell/src/cell/service/tests/npc_ai/debug_area/` (DA-03) runs on the

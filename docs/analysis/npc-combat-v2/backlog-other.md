@@ -31,7 +31,7 @@ Columns follow the index. Facts are CURRENT CIMMERIA IMPLEMENTATION (seed reads)
 | 22 | Door control panel | db/resources/Entities/Seed/entity_templates.sql:63 | other | none | None / None | - | w12 x1 | unresolved | B8 | other family | - |
 | 36 | SGC Crate | db/resources/Entities/Seed/entity_templates.sql:17 | other | none | None / None | - | w58 x1 | unresolved | B8 | other family | 5802 |
 | 72 | Horden | db/resources/Entities/Seed/entity_templates.sql:115 | other | none | 10 / 0 | - | w1300 x1 | unresolved | B8 | other family | 1558 |
-| 79 | Straegis Titan | db/resources/Entities/Seed/entity_templates.sql:160 | other | none | 10 / 0 | - | w1300 x1 | unresolved | B8 | other family | 1570 |
+| 79 | Straegis Titan | db/resources/Entities/Seed/entity_templates.sql:167 | other | none | 10 / 0 | - | w1300 x1 | unresolved | B8 | other family | 1570 |
 | 147 | Castle - Access Panel | db/resources/Entities/Seed/entity_templates.sql:276 | other | none | None / None | - | w8 x1 | unresolved | B8 | other family | - |
 | 173 | Castle_CommsTerminal | db/resources/Entities/Seed/entity_templates.sql:501 | other | none | None / None | - | w8 x1 | unresolved | B8 | other family | - |
 | 412 | Castle_MedDispenser | db/resources/Entities/Seed/entity_templates.sql:1095 | other | none | None / None | - | w8 x1 | unresolved | B8 | other family | - |

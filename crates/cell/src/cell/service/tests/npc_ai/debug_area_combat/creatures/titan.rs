@@ -42,6 +42,7 @@ mod live_db {
         mgr
     }
 
+    // A copy of `live_db::pass` that returns what the Titan started: `pass` returns nothing, and these tests read the casts.
     /// One AI tick and its warmup, as `pass` runs them. Returns the ability ids
     /// the Titan started on this tick and the messages it queued. Its
     /// cooldowns then clear, so the next tick can start any kit ability again.

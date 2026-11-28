@@ -12,7 +12,7 @@ The "scale" values 1.68 (Horden) and 35.15 (Titan) in `db/resources/Visuals/Seed
 
 | Field | 72 Horden | 79 Straegis Titan |
 |---|---|---|
-| Seed row | `entity_templates.sql:115` | `entity_templates.sql:160` |
+| Seed row | `entity_templates.sql:120` | `entity_templates.sql:167` |
 | Body set | `MOB_Horden.BS_MOB_Horden` | `MOB_StraegisTitan.BS_MOB_StraegisTitan` |
 | Components | `MOB_Horden.MOB_Horden00` | `MOB_StraegisTitan.MOB_StraegisTitan00` |
 | Faction | 10 | 10 |
