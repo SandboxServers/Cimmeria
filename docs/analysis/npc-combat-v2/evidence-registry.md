@@ -164,15 +164,16 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
 | Template | 71 `Carnosaur`, ability set 381 (was NULL; RECONSTRUCTED, NR-22), body `MOB_Carnosaur.BS_MOB_Carnosaur`, component `MOB_Carnosaur.BC_MOB_Carnosaur`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:115` | NR-02, NR-22 |
-| AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-05 |
-| Attack animation | Not read | UNRESOLVED | (client) | NR-05 |
-| Particle systems | Not read | UNRESOLVED | (client) | NR-05 |
-| Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-05 |
+| AnimSet | `MOB_Carnosaur_Animset`, `MOB_Carnosaur_CombatAnimset` and `MOB_Carnosaur_GenericAnimset` (ORIGINAL CLIENT VERIFIED, NR-05, `organic-creature-assets.md`) | ORIGINAL CLIENT VERIFIED | (client) | NR-05 |
+| Attack animation | `Attack1` (combat set), played by 983 through set 1610 and sequence 3120 (RECONSTRUCTED, NR-27a; NOT TESTED LIVE, and whether the client plays a CombatAnimset sequence through `sAnimOneShot` is UNRESOLVED until lab NR-40). `RAttack1` stays unused, because no seeded creature ability is ranged (UNRESOLVED) | RECONSTRUCTED | (client) | NR-27a |
+| Particle systems | None for `Attack1` (ORIGINAL CLIENT VERIFIED, NR-05) | ORIGINAL CLIENT VERIFIED | (client) | NR-05 |
+| Audio | No sound bank (ORIGINAL CLIENT VERIFIED from the directory listing, NR-05; gate A2) | ORIGINAL CLIENT VERIFIED | (client) | NR-05 |
 | Ability set and abilities | Set 381 = 983 Bite (NR-22); no client record pairs Bite with the Carnosaur (README R7, registry B4b) | RECONSTRUCTED | `entity_templates.sql` C5 comment | NR-22 |
+| Presentation | (71, 983) -> set 1610, sequence 3120 | RECONSTRUCTED | npc_ability_presentation.sql; creature_v2_events.sql | NR-27a |
 | Effect | Effect 1092 (983 Bite), seeded by V1.1 NX-17 and reused, never edited here | RECONSTRUCTED | V1.1 NX-17 | NR-22 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Written: `carnosaur_templates_carry_their_set` (no DB) and `live_db_carnosaur_bites_in_reach_only` (15 m untouched, 2 m bites, never 592) | CURRENT CIMMERIA IMPLEMENTATION | `roster/carnosaur.rs` | NR-22 |
+| Runtime test | Written: `carnosaur_templates_carry_their_set` (no DB) and `live_db_carnosaur_bites_in_reach_only` (15 m untouched, 2 m bites, never 592); NR-27a adds `live_db_creature_v2_sets_resolve` and `live_db_carnosaur_bite_sends_sequence_3120` (TEST ONLY / NOT TESTED LIVE: they prove the server sends sequence 3120, not that the client plays it) | CURRENT CIMMERIA IMPLEMENTATION | `roster/carnosaur.rs` | NR-22 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Rhinolion (template 75)
@@ -181,15 +182,16 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 |---|---|---|---|---|
 | Template | 75 `Rhinolion`, ability set 382 (was NULL; RECONSTRUCTED, NR-23), body `MOB_Rhinolion.BS_MOB_Rhinolion00`, component `MOB_Rhinolion.MOB_Rhinolion00`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:171` | NR-02, NR-23 |
 | Name id (K26) | name_id is NULL, so the K26 blank attacker name applies (README R10; NX-08) | CURRENT CIMMERIA IMPLEMENTATION | `entity_templates.sql:171` | NR-02 |
-| AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-05 |
-| Attack animation | Not read | UNRESOLVED | (client) | NR-05 |
-| Particle systems | Not read | UNRESOLVED | (client) | NR-05 |
-| Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-05 |
+| AnimSet | `MOB_Rhinolion_Anims` (ORIGINAL CLIENT VERIFIED, NR-05, `organic-creature-assets.md`) | ORIGINAL CLIENT VERIFIED | (client) | NR-05 |
+| Attack animation | `Attack1`, its only attack, played by 1433 through set 1611 and sequence 3121 (RECONSTRUCTED, NR-27a; NOT TESTED LIVE, and whether the client plays a MOB_Rhinolion_Anims sequence through `sAnimOneShot` is UNRESOLVED until lab NR-40) | RECONSTRUCTED | (client) | NR-27a |
+| Particle systems | None for `Attack1` (ORIGINAL CLIENT VERIFIED, NR-05) | ORIGINAL CLIENT VERIFIED | (client) | NR-05 |
+| Audio | No sound bank (ORIGINAL CLIENT VERIFIED from the directory listing, NR-05; gate A2) | ORIGINAL CLIENT VERIFIED | (client) | NR-05 |
 | Ability set and abilities | Set 382 = 1433 Mob Strike (NR-23); no client record pairs it with the Rhinolion (README R7, registry B4b) | RECONSTRUCTED | `entity_templates.sql` C5 comment | NR-23 |
+| Presentation | (75, 1433) -> set 1611, sequence 3121 | RECONSTRUCTED | npc_ability_presentation.sql; creature_v2_events.sql | NR-27a |
 | Effect | 1433 Mob Strike runs effect 1717 `Strike Damage` (`MeleePhysicalDamage`, -125F/-15H), reused unchanged (set 382, NR-23) | RECONSTRUCTED | `db/resources/Abilities/Seed/abilities.sql:2047`; `db/resources/Effects/Seed/effects.sql:3014` | NR-23 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Written: `rhinolion_templates_carry_their_set` (no DB) and `live_db_rhinolion_strikes_in_reach_only` (15 m untouched, 2 m strikes, never 592) | CURRENT CIMMERIA IMPLEMENTATION | `roster/rhinolion.rs` | NR-23 |
+| Runtime test | Written: `rhinolion_templates_carry_their_set` (no DB) and `live_db_rhinolion_strikes_in_reach_only` (15 m untouched, 2 m strikes, never 592); NR-27a adds `live_db_creature_v2_sets_resolve` and `live_db_rhinolion_strike_sends_sequence_3121` (TEST ONLY / NOT TESTED LIVE: they prove the server sends sequence 3121, not that the client plays it) | CURRENT CIMMERIA IMPLEMENTATION | `roster/rhinolion.rs` | NR-23 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Lenny (template 73)
