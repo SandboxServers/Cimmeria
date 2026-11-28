@@ -8,29 +8,30 @@ Paths are relative to `crates/cell-combat/src/cell/service/npc_ai/` unless they 
 
 | # | Item | Verdict | Owner |
 |---|---|---|---|
-| 1 | Idle to combat | Defect (D1): no `onTargetUpdate` on aggro | NY-35 |
-| 2 | Combat to idle | Unknown (U1): pending warmup cast not interrupted by a leash or give-up | NY-36 |
+| 1 | Idle to combat | Unknown (D1): no onTargetUpdate on aggro; legacy mob did not send it | NY-35 only if NY-05/NY-10 show the client uses it |
+| 1b | First-shot timing | Unknown (U3): up to ~2 s after aggro | NY-10 measures |
+| 2 | Combat to idle | No defect for the audited abilities (warmup 0; fire stage re-validates) | - |
 | 3 | Aggro acquisition | No defect; the findings report none | - |
 | 4 | Disengage | No defect | - |
 | 5 | Leash | No defect | - |
-| 6 | Return to spawn | Unknown (U2): only HEALTH is restored | NY-36 |
-| 7 | Weapon-dependent ranges | Defect (D2): melee fallback, and seeded `max_range` is 0 everywhere | D-NY3 / NY-26 |
+| 6 | Return to spawn | Unknown (U2): only HEALTH is restored | - |
+| 7 | Weapon-dependent ranges | Defect (D2): melee fallback, and seeded `max_range` is 0 for 559, 584, 221, 710 and 1433 | D-NY3 / NY-26 |
 
 ## 1. Idle to combat
 
-Current. A hostile player enters the aggro scan (`idle_aggro.rs:51`, `npc_ai_idle_auto_aggro`), passes the gates in `aggro_gates.rs`, and `combat::generate_threat` (`idle_aggro.rs:165`) seeds threat and moves the NPC to Fighting. The stance announce is `sync_combat_stance` (`fight.rs:75`, `combat_stance.rs:95-145`): it sets `BSF_IN_COMBAT` and sends one `onStateFieldUpdate` to the witnesses, once per change, before the first shot, so the stance reaches the client ahead of the `onSequence` on the same reliable channel. A later witness reads the bit from the AoI cascade. The first shot is the next Fighting pass; the fast-retry sweep runs every AoI tick, about 100 ms (`mod.rs:11`). CURRENT CIMMERIA IMPLEMENTATION.
+Current. A hostile player enters the aggro scan (`idle_aggro.rs:51`, `npc_ai_idle_auto_aggro`), passes the gates in `aggro_gates.rs`, and `combat::generate_threat` (`idle_aggro.rs:165`) seeds threat and moves the NPC to Fighting. The stance announce is `sync_combat_stance` (`fight.rs:75`, `combat_stance.rs:95-145`): it sets `BSF_IN_COMBAT` and sends one `onStateFieldUpdate` to the witnesses, once per change, before the first shot, so the stance reaches the client ahead of the `onSequence` on the same reliable channel. A later witness reads the bit from the AoI cascade. `npc_ai_idle_auto_aggro` returns with the NPC Fighting and the Idle arm stops there (`dispatch.rs:260`: 'the next tick runs it'). The stance announce (`dispatch.rs:203`) and the first shot therefore wait for the next natural `npc_ai_tick`, every 20th AoI tick, about 2 s (`mod.rs:8-10`), so up to about 2 s pass between aggro and the first shot. The retry sweep (`mod.rs:11`, `dispatch.rs:340`) only services NPCs in `pending_ai_retries` after a launch failure. U3, unknown (no finding reports it): whether a 0-2 s delay before the first shot and the stance cue is a defect. NY-10 step 1 (10 s `lab_timeline` around the first three shots) measures it. Class: CURRENT CIMMERIA IMPLEMENTATION for the delay; the defect call is UNRESOLVED. CURRENT CIMMERIA IMPLEMENTATION.
 
-Legacy. `SGWBeing.changeTarget` sends `onTargetUpdate(targetId)` to the owning client and to every witness (`deprecated/python/cell/SGWBeing.py:416-417`), and `createOnClient` sends it on create (`SGWBeing.py:502`). EARLIEST LEGACY DATA. Legacy `doAiAction` handled only Fighting and Spawning (`SGWMob.py:308-322`), so it had no first-shot timing to compare with.
+Legacy. `SGWBeing.changeTarget` sends `onTargetUpdate(targetId)` to the owning client and to every witness (`deprecated/python/cell/SGWBeing.py:416-417`), and `createOnClient` sends it on create (`SGWBeing.py:502`). `changeTarget` has no mob caller: its callers are `SGWBeing.py:935` (player select) and `SGWGmPlayer.py:53` (GM), so the legacy mob never sent `onTargetUpdate` when it acquired a target. EARLIEST LEGACY DATA. Legacy `doAiAction` handled only Fighting and Spawning (`SGWMob.py:308-322`), so it had no first-shot timing to compare with.
 
-D1, defect (README F2c, STRONGLY INFERRED as a cause of a missing hostile reticle or stance cue): the only `ON_TARGET_UPDATE` senders in the tree are the respawn clear (`crates/cell/src/cell/service/ticks/npc_respawn/mod.rs:324`) and the death clear (`crates/cell-combat/src/cell/abilities/death/mod.rs:205`). Nothing sends the target when the NPC acquires one. Symptom: stand in an NPC's aggro radius; its `BSF_InCombat` announce arrives (`npc_ai.stance event=in_combat`, DEBUG) but no `onTargetUpdate` row appears in a packet tap on the witness session. Whether the client needs it for the stance or aim is UNRESOLVED (NY-05 and NY-10 decide); the legacy sent it, so we send it.
+D1, unknown, not a defect against the findings (README F2c; STRONGLY INFERRED as a possible cause only): the only `ON_TARGET_UPDATE` senders on an NPC-AI path are the respawn clear (`crates/cell/src/cell/service/ticks/npc_respawn/mod.rs:324`) and the death clear (`crates/cell-combat/src/cell/abilities/death/mod.rs:205`); the other senders are player-side (`crates/cell-methods/src/cell/cell_methods/being.rs:46`, `crates/cell-methods/src/cell/cell_methods/player/interaction/hostile_attack.rs:70`), GM (`crates/cell-console/src/cell/console/gm/world.rs:477`) and create (`crates/wire/src/mercury/aoi/create.rs:312`). Nothing sends the target when the NPC acquires one. Symptom: stand in an NPC's aggro radius; its `BSF_InCombat` announce arrives (`npc_ai.stance event=in_combat`, DEBUG) but no `onTargetUpdate` row appears in a packet tap on the witness session. Whether the client needs it for the stance or aim is UNRESOLVED (NY-05 and NY-10 decide); the legacy mob did not send it on aggro, so this is a reconstruction.
 
 ## 2. Combat to idle
 
-Current. The stance clear follows the AI state on the next tick (`combat_stance.rs:5, 35`): `sync_combat_stance` announces the clear only when witnesses were told "in combat" (`combat_stance.rs:118-120`). `leash_out` drains the NPC from every player's threat set and sends `BSF_InCombat` clears to those players (`leash/begin.rs:18, 55-70`). CURRENT CIMMERIA IMPLEMENTATION.
+Current. The stance clear follows the AI state on the next tick (`combat_stance.rs:5, 35`): `sync_combat_stance` announces the clear only when witnesses were told "in combat" (`combat_stance.rs:118-120`). `leash_out` drains the NPC from every player's threat set and sends `BSF_InCombat` clears to those players (`leash/begin.rs:147` `leash_out`, `:196` `begin_leash`, `:215` the drain, `:18` `send_combat_exits`). CURRENT CIMMERIA IMPLEMENTATION.
 
-Legacy. The legacy cleared the stance in `doAiAction` when it left Fighting (`combat_stance.rs:5`). EARLIEST LEGACY DATA.
+Legacy. The legacy cleared `BSF_InCombat` in `doAiFightingAction` when the threat list was empty (`deprecated/python/cell/SGWMob.py:288-293`). EARLIEST LEGACY DATA.
 
-U1, unknown: a warming cast (`pending_casts`, for example the 3 s staff auto attack 584) is interrupted only by the caster moving off its anchor (`crates/cell-combat/src/cell/abilities/use_ability/warmup/tick.rs:78-79`) and by death (`abilities/death/mod.rs:192`). Neither `leash_out` nor `drop_threat_target` (`leash/begin.rs:70`) calls `interrupt_pending_cast` (`warmup/interrupt.rs:89`). Whether a cast whose target left fires at nothing, or plays a stray `onSequence` End on an idle NPC, depends on the fire stage, which this audit did not trace. Symptom to try: shoot a Jaffa, step out of its AoI during the 584 warmup, and read `warmup_*` and `onSequence` rows after the `npc_ai.leash event=begin` row. Class: UNRESOLVED.
+No defect for 559, 584, 221, 710 and 1433: their seeded `warmup` is 0, so `effective_warmup` (`crates/cell-combat/src/cell/abilities/use_ability/warmup/mod.rs:65-67`) is 0 and no `pending_cast` is created. For an NPC ability with `warmup > 0`, the fire stage already interrupts a cast whose target is gone, dead, out of range or out of sight (`warmup/tick.rs:108-113`, `fire_time_refusal` at `:171`); the leash path does not interrupt earlier, so a leashing NPC could finish a warm-up that then fails at fire time. Class: CURRENT CIMMERIA IMPLEMENTATION. No NPC ability with a warmup is audited here.
 
 ## 3. Aggro acquisition
 
@@ -42,7 +43,7 @@ Verdict: no defect. The findings §7 name "aggro acquisition" as an area to inve
 
 ## 4. Disengage
 
-Current. `select_target` (`fight_target.rs:74`) drops a target that died (HEALTH or `BSF_DEAD`, `fight_target.rs:114`), disconnected, or stayed beyond the NPC's AoI radius for `TARGET_LOST_GRACE` 5 s (`leash/policy.rs`, label `target_out_of_aoi` at `fight_target.rs:50`). A dead player is also purged from every threat list at death (`abilities/death/mod.rs`, `purge_dead_target_from_threat` at `fight_target.rs:192`). With no one left the NPC leashes home. CURRENT CIMMERIA IMPLEMENTATION. Verdict: no defect against the findings (§7 reports repeated combat, death handling and pursuit as working).
+Current. `select_target` (`fight_target.rs:74`) drops a target that died (HEALTH or `BSF_DEAD`, `fight_target.rs:114`), disconnected, or stayed beyond the NPC's AoI radius for `TARGET_LOST_GRACE` 5 s (`leash/policy.rs`, label `target_out_of_aoi` at `fight_target.rs:50`). A dead player is also purged from every threat list at death (`abilities/death/mod.rs`, `purge_dead_target_from_threat` at `fight_target.rs:192`). With no one left the NPC leashes home. CURRENT CIMMERIA IMPLEMENTATION. Verdict: no defect against the findings (§7 reports repeated combat, death handling and pursuit as working). Not traced: a player 'released' (the Defeat Window release path); a dead target is covered by `fight_target.rs:114` and `purge_dead_target_from_threat`, and nothing here shows the release path differs. UNRESOLVED.
 
 ## 5. Leash
 
@@ -72,7 +73,7 @@ Resolution. `effective_max_range` (`ability_select.rs:28-34`): a def with `is_ra
 | 1433 Mob Strike | line 2047 | false | 0 | 2 | 3.0 (`NPC_MELEE_RANGE`) | ~1 u |
 | 710 Staff Melee AA | line 5119 | false | 0 | 2 | 3.0 | ~1 u |
 
-Class: CURRENT CIMMERIA IMPLEMENTATION for the table; the seeded values themselves are RECONSTRUCTED (Project Giza's approximation, not original data: no original `max_range` is known). Every one of the five rows carries `max_range = 0` and `min_range = 0`, so the real ranged reach of 559, 584 and 221 is the server constant 30.0, and no per-ability or per-template reach exists. Cover (`fight_cover.rs`) takes `attack_range = max_range` (`fight.rs:224`), so a slot "reaches" a target at 30 m for a ranged NPC.
+Class: CURRENT CIMMERIA IMPLEMENTATION for the table; the seeded values themselves are RECONSTRUCTED (Project Giza's approximation, not original data: no original `max_range` is known). Every one of the five rows carries `max_range = 0` and `min_range = 0`, so the real ranged reach of 559, 584 and 221 is the server constant 30.0. Other set abilities do carry a seeded `max_range` (1652, 1653, 3326-3329, lines 381, 385, 1164-1173), so a per-ability reach is possible in the data. `aggro.rs:66-73` records that `resources.items.max_ranged_range` is 30 for 1,298 of 1,299 weapon items, so a per-weapon seed would give 30 for these staffs and rifles as well (STRONGLY INFERRED; the item rows were not re-queried here). Cover (`fight_cover.rs`) takes `attack_range = max_range` (`fight.rs:224`), so a slot "reaches" a target at 30 m for a ranged NPC.
 
 D2, defect (README F6, section 4 "closes into melee too aggressively"; D-NY3 decides the fix):
 
@@ -89,17 +90,15 @@ D3, observation (UNRESOLVED, D-NY3 area): a ranged NPC out of range or out of li
 
 ## Packets
 
-At most two, about 40k tokens each. Neither names anything D-NY3 owns (no hold-while-cooling rule, no range or stop-distance change, no `max_range` seed).
+At most two; one is proposed (NY-35).
 
 ### NY-35 Send `onTargetUpdate` on aggro and on drop (D1)
 
 - Files: `crates/cell-combat/src/cell/service/npc_ai/idle_aggro.rs` (after `generate_threat` at line 165), `fight_target.rs` (target switch and drop), `leash/begin.rs` (drop at line 70), a new `crates/cell-combat/src/cell/service/npc_ai/target_update.rs` for the one helper, and one new test file under `npc_ai/`.
-- Change: when an NPC's `target_id` changes to a new non-zero value, set it and send `ON_TARGET_UPDATE` (u32 id, as `death/mod.rs:205` does) to its witnesses, once per change, named log with `npc_name` and `target_name` at DEBUG; send 0 when the target clears. Mirror `SGWBeing.changeTarget` (`SGWBeing.py:416-417`). Do not send on every Fighting pass.
+- Change: when an NPC's `target_id` changes to a new non-zero value, set it and send `ON_TARGET_UPDATE` (u32 id, as `death/mod.rs:205` does) to its witnesses, once per change, named log with `npc_name` and `target_name` at DEBUG; send 0 when the target clears. Wire shape as `SGWBeing.changeTarget` (`SGWBeing.py:416-417`), called from the NPC AI instead of a player action. Do not send on every Fighting pass.
 - Test (fails on revert): aggro from Idle yields exactly one `ON_TARGET_UPDATE` with the player id in the witness tx; a second Fighting pass on the same target yields none; a leash yields one with 0. Lane: `cargo fmt`, `clippy --all-targets -D warnings`, `nextest run` on `cimmeria-cell-combat`.
-- Whether the client uses it is UNRESOLVED; ship behind the lab check in NY-10, but the packet itself needs no lab.
+- Start only if NY-05 (client RE) or NY-10 shows the client reads `onTargetUpdate` for a non-self entity; otherwise NY-20 cancels it. The legacy mob never sent it on aggro, so this is a reconstruction (RECONSTRUCTED).
 
-### NY-36 Interrupt a warming cast when the NPC gives up; pin the home reset (U1, U2)
+### NY-36 not needed
 
-- Files: `leash/begin.rs` (`leash_out`, `drop_threat_target`), `leash/mod.rs` (reset block, lines 251-277), one new test file `npc_ai/leash_cast_tests.rs`. Run NY-10's probe first if the colo shows no stray sequence; if the fire stage already drops a cast with no target, ship only the pinning tests and report U1 as no defect.
-- Change: when a Fighting NPC loses its last target or leashes, call `interrupt_pending_cast` (`warmup/interrupt.rs:89`) with the existing reason enum for the NPC, so no cast completes after the stance clear. In the reset block, document by test that only HEALTH is restored and cooldowns are cleared; extend the restore only if a pool is found to matter.
-- Test (fails on revert): an NPC with a 584 warmup pending whose target leaves AoI has no entry in `pending_casts` after the leash begins, and no `onSequence` End follows the stance clear. Lane: as NY-35.
+U1 is no defect for the audited abilities and U2 has no symptom; a test that pins HEALTH-only restore passes with or without any change, so NY-36 is cancelled. NY-20 cancels it.
