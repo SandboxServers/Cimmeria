@@ -13,6 +13,8 @@
 //! `S`. Log target `npc.creature`.
 
 mod cast;
+#[cfg(test)]
+mod cast_tests;
 mod phase;
 mod tasker;
 #[cfg(test)]

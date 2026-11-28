@@ -369,8 +369,8 @@ Every gallery look also stands, friendly and passive, in
 [Z10, the Visual NPC Lineup](#visual-npc-lineup), with every other
 character look.
 
-**Placed: 99 of the 101 hostile templates.** 26 carry an ability set (sets 1
-to 6 and 361: the drones, the NID and SGC humans, the named Jaffa, the Goa'uld, the ScavDog's Mob Strike and Horden's RECONSTRUCTED Bite 983); the other 73 have no set and no human firearm component, so they idle and log combat_profile_unresolved (NC-30, narrowed to firearms by NC-50b and D-NC13: template 92 Hyena Jaffa carries only WP_HandToHand_1A, a melee weapon, so it idles and no gallery NPC fires 592)
+**Placed: 99 of the 101 hostile templates.** 30 carry an ability set (sets 1
+to 6, 360, 361, 374, 375 and 380: the drones, the NID and SGC humans, the named Jaffa, the Goa'uld, the ScavDog's Mob Strike, Horden's RECONSTRUCTED Bite 983, the Straegis Titan's RECONSTRUCTED kit 3500-3503 (set 360), and the Ancient Drone, BattleWalker and AMBRat kits (sets 374, 375 and 380)); the other 69 have no set and no human firearm component, so they idle and log combat_profile_unresolved (NC-30, narrowed to firearms by NC-50b and D-NC13: template 92 Hyena Jaffa carries only WP_HandToHand_1A, a melee weapon, so it idles and no gallery NPC fires 592)
 until they get their own kit. 62 have no display name (no `name_id`, or an
 empty moniker such as 4's): their nameplate is blank, which is why each one
 has a tag.
@@ -851,7 +851,7 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
   seen in this map.
 - DA-03: the patroller walks navmesh heights, which float up to about 2.6 m
   above the terrain on the slope between z -690 and -650.
-- DA-03: 73 gallery NPCs have no ability set and idle (NC-30; NC-13 moved the ScavDog to set 6; NX-17 gave Horden set 361, neutral by override; NC-50b: template 92 Hyena Jaffa carries only WP_HandToHand_1A, a melee weapon, so it idles too), so they play no attack
+- DA-03: 69 gallery NPCs have no ability set and idle (NC-30; NC-13 moved the ScavDog to set 6; NX-17 gave Horden set 361, neutral by override; NX-13 gave the Titan, Ancient Drone and BattleWalker sets 360, 374 and 375; NC-50b: template 92 Hyena Jaffa carries only WP_HandToHand_1A, a melee weapon, so it idles too), so they play no attack
   animation; 62 have blank nameplates.
 - DA-03: how the client colours a passive (NEUTRAL-override) faction-10 NPC has
   not been seen on this map. The largest gallery bodies may overlap at 8 m.
@@ -897,8 +897,8 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
 |---:|---:|---|---|---:|---|---|
 | 13300 | 4 | Prisoner retrieval unit | (none) | 1 | 2 (PRU) | (55, -592) |
 | 13301 | 145 | Prisoner retrieval unit - Castle | Prisoner Retrieval Unit | 1 | 2 (PRU) | (59, -592) |
-| 13302 | 81 | Ancient Drone | Agnos Drone | 1 | none (idles, warns) | (63, -592) |
-| 13303 | 70 | BattleWalker | (none) | 1 | none (idles, warns) | (69, -592) |
+| 13302 | 81 | Ancient Drone | Agnos Drone | 1 | 374 | (63, -592) |
+| 13303 | 70 | BattleWalker | (none) | 1 | 375 | (69, -592) |
 
 #### Straegis
 
@@ -906,7 +906,7 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
 |---:|---:|---|---|---:|---|---|
 | 13304 | 77 | Straegis Beacon | Straegis Beacon | 1 | none (idles, warns) | (79, -592) |
 | 13305 | 78 | Straegis Fighter | Straegis Fighter | 1 | none (idles, warns) | (83, -592) |
-| 13306 | 79 | Straegis Titan | Straegis Titan | 1 | none (idles, warns) | (89, -592) |
+| 13306 | 79 | Straegis Titan | Straegis Titan | 1 | 360 (Titan kit 3500-3503, RECONSTRUCTED; neutral by aggression_override) | (89, -592) |
 
 #### Creatures
 
