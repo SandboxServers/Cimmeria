@@ -151,11 +151,11 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 | Attack animation | Not read | UNRESOLVED | (client) | NR-05 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-05 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-05 |
-| Ability set and abilities | None assigned; the NC-34 hostile candidates (983, 984, 1433) have no client pairing (README R7) | EARLIEST LEGACY DATA | README R7 | NR-05 |
-| Effect | None: no ability set is assigned, so no effect | EARLIEST LEGACY DATA (absence) | the `Template` row of this table | NR-02 |
+| Ability set and abilities | Set 380 = 983 Bite (NR-14); no client record pairs Bite with the AMBRat (README R7, registry B4a) | RECONSTRUCTED | `entity_templates.sql` C5 comment | NR-14 |
+| Effect | Effect 1092 (983 Bite), seeded by V1.1 NX-17 and reused, never edited here | RECONSTRUCTED | V1.1 NX-17 | NR-14 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Not written; `roster/` stub (NR-03 creates the Z14 pen, spawn 74) | UNRESOLVED | `roster/ambrat.rs` | NR-14 |
+| Runtime test | Written: `ambrat_templates_carry_their_set` (no DB) and `live_db_ambrat_bites_in_reach_only` (15 m untouched, 2 m bites, never 592) | CURRENT CIMMERIA IMPLEMENTATION | `roster/ambrat.rs` | NR-14 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Carnosaur (template 71)

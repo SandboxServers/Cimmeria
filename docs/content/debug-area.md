@@ -728,7 +728,7 @@ and no loot override.
 
 | Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
 |---|---|---|---|---|
-| `DebugArea_NR_Creature_AMBRat` | 14340 | 74 AMBRat | (-25, 30.45, -770) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Creature_AMBRat` | 14340 | 74 AMBRat | (-25, 30.45, -770) | Bites in reach (set 380 = 983 Bite, NR-14) |
 | `DebugArea_NR_Creature_Carnosaur` | 14341 | 71 Carnosaur | (-20, 33.16, -725) | Holds fire until its NR batch lands |
 | `DebugArea_NR_Creature_Rhinolion` | 14342 | 75 Rhinolion | (-20, 37.13, -670) | Holds fire until its NR batch lands |
 | `DebugArea_NR_Creature_Lenny` | 14343 | 73 Lenny | (5, 16.10, -800) | Holds fire until its NR batch lands |
@@ -912,7 +912,7 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
 
 | Spawn | Template | Template name | Name shown | Level | Ability set | Position (x, z) |
 |---:|---:|---|---|---:|---|---|
-| 13307 | 74 | AMBRat | Rat | 1 | none (idles, warns) | (99, -592) |
+| 13307 | 74 | AMBRat | Rat | 1 | 380 (Bite 983, RECONSTRUCTED; neutral by aggression_override 3) | (99, -592) |
 | 13308 | 76 | ScavDog | (none) | 1 | 6 (Mob Strike) | (103, -592) |
 | 13309 | 73 | Lenny | Lenny | 1 | none (idles, warns) | (107, -592) |
 | 13310 | 72 | Horden | (none) | 1 | 361 (Bite 983, RECONSTRUCTED; neutral by aggression_override 3) | (113, -592) |
