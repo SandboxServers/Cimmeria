@@ -5,7 +5,7 @@ This registry is the C6 evidence file for V2. NR-02 wrote the skeleton: one tabl
 
 Seed rows are `db/resources/` (Project Giza's approximation, so EARLIEST LEGACY DATA). Code rows cite `crates/`. Line numbers are as of the NR-02 base (`8fbb9ed9e`).
 
-Counts come from a raw parse of every `INSERT INTO entity_templates` and `INSERT INTO spawnlist` row, with no mob or interactive filter. NR-01 applies the filter and reconciles the counts with the lab's 21 + 266. The parse skipped one multi-line header in `entity_templates_tollana.sql:16`, which holds no V2 id.
+Counts come from a raw parse of every `INSERT INTO entity_templates` and `INSERT INTO spawnlist` row, with no mob or interactive filter. NR-01 applies the filter and reconciles the counts with the lab's 21 + 266. The parse reads the multi-row INSERT in `entity_templates_tollana.sql:16` (templates 420 and 421); template 420 is a B7 human body.
 
 ## Classes
 
@@ -105,7 +105,7 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 |---|---|---|---|---|
 | Templates (world and lineup) | NULL-set spawned Jaffa bodies with no WP component: 95 male and 59 female, raw (this includes the Unas rows, which B8 holds). Melee-component examples: 92 `Hyena Jaffa` (`WP-Human.WP_HandToHand_1A`) and lineup 1465. Human bodies with no whitelist firearm: 102 NULL-set spawned templates in the raw parse (87 male, 15 female; includes armoury, vendor and friendly rows NR-01 filters out; template 1415 is one of them) | EARLIEST LEGACY DATA | `entity_templates.sql:178`; `entity_templates_debug_area_lineup.sql:160` | NR-02 (count NR-01) |
 | Body set | `BS_JaffaMale` or `BS_JaffaFemale` | EARLIEST LEGACY DATA | `entity_templates.sql:178` | NR-02 |
-| Weapon component | None on most rows; `WP-Human.WP_HandToHand_1A` on 92 and 1465. Template 1415 (test avatar, DO NOT USE) is excluded | EARLIEST LEGACY DATA | as above | NR-33 |
+| Weapon component | None on most rows; `WP-Human.WP_HandToHand_1A` on 92 and 1465. Template 1415 (test avatar, DO NOT USE) is a human body with no whitelist firearm: it is in the 102 above, not a Jaffa row | EARLIEST LEGACY DATA | as above | NR-33 |
 | AnimSet | Not read | UNRESOLVED | (client) | NR-04 |
 | Attack animation | Not read; 733 `Fists Melee AA` is the candidate under D-NR6 | UNRESOLVED | (client) | NR-04 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-04 |
@@ -303,7 +303,7 @@ The README client-asset gates, copied here so each family row can cite them. A g
 
 ## Runtime results
 
-No runtime or lab result is recorded in NR-02. The `roster/` test stubs are not written (NR-03 creates them, NR-12, NR-13, NR-21, NR-32, NR-33, NR-34 fill them). The lab has not been driven for V2. Telemetry after and lab result rows are UNRESOLVED until NR-40.
+No runtime or lab result is recorded in NR-02. The `roster/` test stubs are not written (NR-03 creates them, NR-12, NR-13, NR-14, NR-21, NR-22, NR-23, NR-24, NR-25, NR-31, NR-32, NR-33 and NR-34 fill them). The lab has not been driven for V2. Telemetry after and lab result rows are UNRESOLVED until NR-40.
 
 ## Open list
 
