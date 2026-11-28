@@ -17,6 +17,7 @@ Needs only `tools/upk_parser.py` (no third-party packages). `<QA tree>` is the o
 5. `GLB_Components.upk`: find import 18 (`BS_MOB_StraegisTitan`), then search export 16's serial data for the int32 `-19`.
 
 Check: export 21 prints SequenceLength 10.966666 and NumFrames 329; the bounds read from byte 176 of export 39 give 1850.363, 1511.840, 1743.724 and 2958.053 (extent and sphere radius).
+
 ## Summary
 
 `MOB_StraegisTitan.upk` (4,283,273 B; Epic 486, licensee 8, engine 3004; 266 names, 25 imports, 46 exports) holds one skeletal mesh, one AnimSet with **twelve** sequences, one AnimTree, one BodySet, one BodyComponent, one PhysicsAsset, one socket and the Titan's own material and five textures. The twelfth sequence is `Death` (10.97 s). No sequence carries an AnimNotify, and the package imports no AnimNotify, SoundCue, Kismet or `SGWAnim_SequenceListPlayer` class.
@@ -124,7 +125,7 @@ So `StraegisTitan_Anim` is referenced by no stance, because no stance exists. Wi
 | `MOB_AncientDrone_BS`, `BS_MOB_LennyBaby` | no | yes |
 | the other 12, including `BS_MOB_ScavDog`, `BS_MOB_StraegisFighter`, `BS_MOB_StraegisBeacon` | yes | yes |
 
-**ORIGINAL CLIENT VERIFIED** for the scan. The fighter and the beacon from the same faction both carry a stance and a tree path; `BS_MOB_StraegisFighter` has one stance on its `Generic` AnimSet with `Combat`, `MeleeDistance` and `Weapon` all 0, and `AnimationTreeName = MOB_StraegisFighter.MOB_StraegisFighter_AnimTree`. Without a tree path, whether the client instantiates `MOB_StraegisTitan_Animtree` on a spawned Titan, or leaves it in its reference pose, is **UNRESOLVED** from the package; `BS_AN_Android`, `MOB_AncientDrone_BS` and `BS_MOB_LennyBaby` each lack one of the two fields, and `BS_MOB_Horden` has no rig to compare. It is a code question for NX-07. How the client chooses a tree when `AnimationTreeName` is empty is a code question for NX-07; it is **UNRESOLVED** from the package.
+**ORIGINAL CLIENT VERIFIED** for the scan. The fighter and the beacon from the same faction both carry a stance and a tree path; `BS_MOB_StraegisFighter` has one stance on its `Generic` AnimSet with `Combat`, `MeleeDistance` and `Weapon` all 0, and `AnimationTreeName = MOB_StraegisFighter.MOB_StraegisFighter_AnimTree`. Without a tree path, whether the client instantiates `MOB_StraegisTitan_Animtree` on a spawned Titan, or leaves it in its reference pose, is **UNRESOLVED** from the package; `BS_AN_Android`, `MOB_AncientDrone_BS` and `BS_MOB_LennyBaby` each lack one of the two fields, and `BS_MOB_Horden` has no rig to compare. How the client chooses a tree when `AnimationTreeName` is empty is a code question for NX-07; it is **UNRESOLVED** from the package.
 
 **Socket**: `Loot` on bone `Origin` (export 40). The seed row `skeletal_meshes.sql:781` lists sockets `{Loot}` and bone names `{Loot}`; that seed convention repeats the socket name, and the package bone is `Origin`. **ORIGINAL CLIENT VERIFIED** (package), **EARLIEST LEGACY DATA** (seed).
 
@@ -150,7 +151,7 @@ The server's own collision cylinder for the Titan is not in the package and is *
 ## 5. Answers
 
 1. **The twelve sequences** are those in §2. The twelfth is `Death` (10.967 s, 329 frames). All run at 30 fps. None has AnimNotifies, so the package gives no sound cue names and no timings. ORIGINAL CLIENT VERIFIED.
-2. **BodyStances**: none. The BodySet has no `BodyStances`, and so no key, `AnimationSet`, `Combat`, `MeleeDistance` or `Weapon`. `StraegisTitan_Anim` is referenced only by the AnimTree's `PreviewAnimSets`. No stance uses `s*` or `D*`. ORIGINAL CLIENT VERIFIED.
+2. **BodyStances**: none. The BodySet has no `BodyStances`, and so no key, `AnimationSet`, `Combat`, `MeleeDistance` or `Weapon`. Within this package, `StraegisTitan_Anim` is referenced only by the AnimTree's `PreviewAnimSets` and the `AnimSet` redirector (export 34). No stance uses `s*` or `D*`. ORIGINAL CLIENT VERIFIED.
 3. **KismetData, BodyParticles, BodySounds**: all empty on the BodyComponent, and absent from the BodySet. No particle system, FMOD event, animation or bone is named. ORIGINAL CLIENT VERIFIED.
 4. **AnimTree**: `BlendBySpeed` → Idle (`BlendList` → `sIdle1`), Walking (`sWalkF`), Running (`sRunF`). No `AnimNodeSlot` and no one-shot player. ORIGINAL CLIENT VERIFIED. The tree is not named by the BodySet, so whether a live Titan runs it is UNRESOLVED (NX-07).
 5. **Socket**: `Loot` on `Origin`. **Physics**: one box on `Leg01`, 8.3 × 6.2 × 20.9 m. **Envelope**: 37.0 × 30.2 m across and 35.3 m tall at native size. **Client BodySet scale**: none. "35.15" is the eye height. ORIGINAL CLIENT VERIFIED for the assets, EARLIEST LEGACY DATA for the seed value.
