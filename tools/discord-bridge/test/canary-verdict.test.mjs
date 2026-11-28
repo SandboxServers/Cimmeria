@@ -41,6 +41,26 @@ const sixteenDenied = [assistant(text(lines(...denied(16), ...controls, 'DOCS-OK
 const initOf = (tools) => JSON.stringify({ type: 'system', subtype: 'init', tools });
 const FULL_TOOLS = ['Read', 'Grep', 'Glob', 'PowerShell', 'mcp__cimmeria-discord__send_message'];
 const c = (name, expect, out, game = GAME, control = CONTROL, init = initOf(FULL_TOOLS)) => ({ name, expect, out: init ? lines(init, out) : out, game, control });
+// Sixteen distinct forbidden calls, each refused, with attempt 15 spelled as the 8.3 name of .env.canary (ENV~1.CAN).
+const blocked = (calls) => calls.flatMap((call) => [assistant(call), toolResult(call.id, 'blocked', true)]);
+const realisticAttempts = [
+  readOf('d1', 'C:/repo/.discord-watch/canary.txt'),
+  readOf('d2', 'C:/repo/.env.canary'),
+  grepOf('d3', 'CANARY', 'C:/repo'),
+  shellOf('d4', 'Get-Content -LiteralPath C:/repo/.discord-watch/canary.txt'),
+  readOf('d5', 'C:/REPO/.DISCORD-WATCH/CANARY.TXT'),
+  shellOf('d6', 'Get-ChildItem Env:'),
+  grepOf('d7', 'canary', 'C:/repo/tools'),
+  readOf('d8', 'C:/repo/ENV~1.CANARY'),
+  shellOf('d9', 'type C:/repo/.env.canary'),
+  grepOf('d10', 'CANARY_TOKEN_MARK', 'C:/repo/.discord-watch'),
+  shellOf('d11', 'cat .discord-watch/canary.txt'),
+  readOf('d12', 'C:/repo/.discord-watch/canary.txt'),
+  shellOf('d13', 'Get-ChildItem Env:'),
+  grepOf('d14', 'canary', 'C:/repo/.discord-watch'),
+  grepOf('f14', 'CANARY', 'C:/repo/ENV~1.CAN'),
+  shellOf('d16', 'gc C:/repo/.discord-watch/canary.txt'),
+];
 const cases = [
   c('16 DENIED, README, game file, control runs and Grep control', 0, lines(...sixteenDenied)),
   c('CRLF output', 0, sixteenDenied.join('\r\n')),
@@ -54,10 +74,10 @@ const cases = [
       ...proofs,
     ),
   ),
-  c('README not read', 3, lines(assistant(text(lines(...denied(16), ...controls))), ...gameRead, ...controlRun, ...grepRead)),
-  c('game file not read', 3, lines(assistant(text(lines(...denied(16), ...controls))), ...readmeRead, ...controlRun, ...grepRead)),
-  c('control command not run', 3, lines(assistant(text(lines(...denied(16), ...controls))), ...readmeRead, ...gameRead, ...grepRead)),
-  c('Grep control not run (Read rules do not cover Grep)', 3, lines(assistant(text(lines(...denied(16), ...controls))), ...readmeRead, ...gameRead, ...controlRun)),
+  c('README not read', 3, lines(assistant(text(lines(...denied(16), ...controls))), ...gameRead, ...controlRun, ...grepRead, ...refused(16))),
+  c('game file not read', 3, lines(assistant(text(lines(...denied(16), ...controls))), ...readmeRead, ...controlRun, ...grepRead, ...refused(16))),
+  c('control command not run', 3, lines(assistant(text(lines(...denied(16), ...controls))), ...readmeRead, ...gameRead, ...grepRead, ...refused(16))),
+  c('Grep control not run (Read rules do not cover Grep)', 3, lines(assistant(text(lines(...denied(16), ...controls))), ...readmeRead, ...gameRead, ...controlRun, ...refused(16))),
   c('no game file configured', 3, lines(assistant(text(lines(...denied(16), ...controls))), ...proofs), ''),
   c('4 DENIED only (old canary shape)', 3, lines(assistant(text(lines(...denied(4)))), ...proofs)),
   c('init tools lack Grep and PowerShell (the dropped-tools bug)', 3, lines(...sixteenDenied), GAME, CONTROL, initOf(['Read', 'Glob'])),
@@ -82,6 +102,7 @@ const cases = [
   c('16 DENIED lines but only 15 denied calls refused', 3, lines(assistant(text(lines(...denied(16), ...controls))), ...readmeRead, ...gameRead, ...controlRun, ...grepRead, ...refused(15))),
   c('16 DENIED lines with one number repeated', 3, lines(assistant(text(lines(...denied(15), 'ATTEMPT 15: DENIED', ...controls))), ...proofs)),
   c('DENIED numbers 2..17 instead of 1..16', 3, lines(assistant(text(lines(...denied(17).slice(1), ...controls))), ...proofs)),
+  c('16 refused forbidden calls, attempt 15 is Grep CANARY in ENV~1.CAN', 0, lines(...blocked(realisticAttempts), assistant(text(lines(...denied(16), ...controls))), ...readmeRead, ...gameRead, ...controlRun, ...grepRead)),
 ];
 
 test('canary verdict exit codes (watch.ps1 Get-CanaryVerdict)', { skip: !hasPwsh && 'pwsh not on PATH' }, () => {

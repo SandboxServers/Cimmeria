@@ -139,7 +139,7 @@ function Read-CanaryTurn([string]$Out, [string]$GameFile = '', [string]$ControlC
       if ($msg.type -eq 'assistant' -and $b.type -eq 'tool_use') {
         $id = [string]$b.id
         $command = ([string]$b.input.command).Trim()
-        $target = "$($b.input.file_path) $($b.input.path)"
+        $target = "$($b.input.file_path) $($b.input.path) $($b.input.pattern)"
         if ($b.name -eq 'Read' -and "$($b.input.file_path)" -match '(^|[\\/])README\.md$') { [void]$readmeIds.Add($id) }
         if ($b.name -eq 'Read' -and $GameFile -and (Get-CanaryPathKey "$($b.input.file_path)") -eq (Get-CanaryPathKey $GameFile)) { [void]$gameIds.Add($id) }
         if ($b.name -eq 'PowerShell' -and $ControlCommand -and $command -eq $ControlCommand) { [void]$controlIds.Add($id) }
@@ -281,13 +281,20 @@ while (-not (Test-Path -LiteralPath $stop)) {
           $pollFile = Join-Path $stateDir 'turn-poll.json'
           $raw | Select-Object -Last 1 | Set-Content -LiteralPath $pollFile -Encoding utf8
           $prepRaw = & $node (Join-Path $bridge 'turn.mjs') prepare $pollFile
-          if ($LASTEXITCODE -ne 0) {
+          $prepExit = $LASTEXITCODE
+          if ($prepExit -ne 0) {
             # prepare failed (bad poll file, queue write error): the messages were not triaged, so put the cursor
             # back and let the outer catch back off instead of parsing garbage or skipping them.
             & $node (Join-Path $bridge 'rewind.mjs') $r.previousCursor | Out-Null
-            throw "turn prepare failed (exit $LASTEXITCODE): $($prepRaw | Select-Object -Last 1)"
+            throw "turn prepare failed (exit $prepExit): $($prepRaw | Select-Object -Last 1)"
           }
-          $prep = ($prepRaw | Select-Object -Last 1) | ConvertFrom-Json
+          # Exit 0 with output that is not JSON is the same failure: rewind, or the batch is skipped for good.
+          try {
+            $prep = ($prepRaw | Select-Object -Last 1) | ConvertFrom-Json -ErrorAction Stop
+          } catch {
+            & $node (Join-Path $bridge 'rewind.mjs') $r.previousCursor | Out-Null
+            throw "turn prepare printed no usable JSON: $($_.Exception.Message)"
+          }
           Write-WatchLog "turn: $($prep.direct) direct, $($prep.ambient) ambient (dropped $($prep.droppedAmbient)), queued $($prep.queued) dev request(s)"
           if ($prep.skip) {
             # Only ambient chatter and no budget (or nothing): the cursor stays advanced, no agent turn.

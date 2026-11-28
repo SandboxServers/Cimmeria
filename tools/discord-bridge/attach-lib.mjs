@@ -25,7 +25,7 @@ export const ATTACHMENT_SECRET_PATTERNS = [
   [/\bauthorization\s*[:=]\s*["']?(?:\w+\s+)?[A-Za-z0-9._~+/=-]{12,}/i, 'an auth header value'],
   [/-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/, 'a private key'],
   // Provider token prefixes, with or without a label. A bare git SHA has no such prefix, so it still passes.
-  [/\b(?:gh[pousr]_|github_pat_|sk-|xox[abprs]-|AKIA|ASIA)[A-Za-z0-9_-]{16,}/, 'a provider token'],
+  [/(?<![A-Za-z0-9])(?:gh[pousr]_|github_pat_|sk-|xox[abprs]-|AKIA|ASIA)[A-Za-z0-9_-]{16,}/, 'a provider token'],
   [/(?:api[_-]?key|secret|token|password|passwd|key)[A-Za-z0-9_]*["']?\s*[:=]\s*["']?[A-Za-z0-9._~+/=-]{20,}/i, 'a key, secret, token or password value'],
 ];
 

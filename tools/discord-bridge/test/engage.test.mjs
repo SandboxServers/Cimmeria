@@ -164,6 +164,9 @@ test('an information clause after the request does not cancel it', () => {
   // Informational questions with a dev verb in the main clause stay informational.
   assert.equal(isDevRequest('show me how to fix the login crash'), false);
   assert.equal(isDevRequest('Daniel, could you show me how to fix the login crash?'), false);
+  // A greeting sentence before the request does not hide it.
+  assert.equal(isDevRequest('Hi Daniel. Could you show me how to fix the login crash?'), false);
+  assert.equal(isDevRequest('Thanks! Daniel, could you show me how to fix the login crash?'), false);
 });
 
 test('status questions are queued to the orchestrator for authorized askers only', () => {

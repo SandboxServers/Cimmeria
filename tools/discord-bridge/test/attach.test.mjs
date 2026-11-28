@@ -127,6 +127,8 @@ test('each real token shape is refused at post time and the match is never retur
     'docs/leak-cfg.md': `DISCORD_BOT_TOKEN=${'h'.repeat(30)}`,
     // Synthetic fake provider tokens (no label, no assignment): the prefix alone must be refused.
     'docs/leak-ghp.md': `see ghp_${'x'.repeat(36)} in the log`,
+    // A provider prefix behind an identifier (no word boundary before it) is still a token.
+    'docs/leak-ghp-prefixed.md': `MY_ghp_${'x'.repeat(36)}`,
     'docs/leak-github-pat.md': `github_pat_${'y'.repeat(30)}`,
     'docs/leak-slack.md': `xoxb-${'z'.repeat(20)}`,
     'docs/leak-aws.md': `AWS_SECRET_ACCESS_KEY=${'k'.repeat(40)}`,

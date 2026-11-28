@@ -42,11 +42,13 @@ function bare(content) {
 }
 
 /**
- * The clause that carries the request: the text up to the first sentence break or "and/then/but"
- * joiner. A secondary clause ("... and show me the result") does not decide what is asked.
+ * The clause that carries the request: the first clause (split at a sentence break or an "and/then/but"
+ * joiner) with a polite request in it, else the whole text. A greeting or a secondary clause ("... and
+ * show me the result") does not decide what is asked.
  */
 function mainClause(text) {
-  return text.split(/[.!?;\n]|\s+(?:and|then|but|also)\s+/i)[0];
+  const clauses = text.split(/[.!?;\n]|\s+(?:and|then|but|also)\s+/i);
+  return clauses.find((c) => POLITE.test(c)) ?? text;
 }
 
 /** Heuristic, no LLM: does this message ask for development work? Errs toward asking. */
