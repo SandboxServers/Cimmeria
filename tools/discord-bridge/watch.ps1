@@ -280,7 +280,14 @@ while (-not (Test-Path -LiteralPath $stop)) {
           # ambient budget; the agent only phrases it. See turn-lib.mjs.
           $pollFile = Join-Path $stateDir 'turn-poll.json'
           $raw | Select-Object -Last 1 | Set-Content -LiteralPath $pollFile -Encoding utf8
-          $prep = (& $node (Join-Path $bridge 'turn.mjs') prepare $pollFile | Select-Object -Last 1) | ConvertFrom-Json
+          $prepRaw = & $node (Join-Path $bridge 'turn.mjs') prepare $pollFile
+          if ($LASTEXITCODE -ne 0) {
+            # prepare failed (bad poll file, queue write error): the messages were not triaged, so put the cursor
+            # back and let the outer catch back off instead of parsing garbage or skipping them.
+            & $node (Join-Path $bridge 'rewind.mjs') $r.previousCursor | Out-Null
+            throw "turn prepare failed (exit $LASTEXITCODE): $($prepRaw | Select-Object -Last 1)"
+          }
+          $prep = ($prepRaw | Select-Object -Last 1) | ConvertFrom-Json
           Write-WatchLog "turn: $($prep.direct) direct, $($prep.ambient) ambient (dropped $($prep.droppedAmbient)), queued $($prep.queued) dev request(s)"
           if ($prep.skip) {
             # Only ambient chatter and no budget (or nothing): the cursor stays advanced, no agent turn.
