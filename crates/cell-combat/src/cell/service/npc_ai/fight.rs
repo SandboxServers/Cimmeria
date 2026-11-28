@@ -73,6 +73,7 @@ pub(super) async fn npc_ai_fight(
     // is also the fast-retry sweep's entry, which never passes the tick's
     // own sync.
     super::combat_stance::sync_combat_stance(npc_id, tx, space_mgr).await;
+    super::titan::tick_phase(npc_id, tx, space_mgr).await;
 
     // Record CombatAdvance in the movement-type cache. Nothing goes on the
     // wire: the client has no movement-type receiver (NA10, see

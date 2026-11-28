@@ -1,0 +1,235 @@
+//! NX-14 tests: the Titan's phase switch, its gating and its resets. No DB:
+//! the NPC is built in memory with the four kit abilities.
+
+use cimmeria_entity::cell_entity::AiState;
+use tokio::sync::mpsc;
+
+use super::{ability_allowed, Phase, TitanState, CREATE_TASKER, DETONATE_TASKER};
+use crate::cell::messages::CellToBaseMsg;
+use crate::cell::space_manager::SpaceManager;
+use crate::test_support::{LogCapture, LogCaptureGuard};
+
+const TITAN: u32 = 600;
+const MOB: u32 = 601;
+
+fn world() -> SpaceManager {
+    let mut mgr = SpaceManager::new(1);
+    mgr.parse_spaces_xml(
+        r#"<?xml version="1.0"?><Spaces>
+        <Space WorldName="Agnos" Instanced="false" MinX="-2400" MaxX="2200" MinY="-3200" MaxY="2800" />
+        </Spaces>"#,
+    )
+    .unwrap();
+    mgr.create_startup_spaces(
+        r#"<?xml version="1.0"?><Spaces><Space WorldName="Agnos" /></Spaces>"#,
+    )
+    .unwrap();
+    mgr
+}
+
+/// An NPC at `hp`/100 health; a Titan when `kit` is set.
+fn add_npc(mgr: &mut SpaceManager, id: u32, hp: i32, kit: bool) {
+    mgr.spawn_npc(id, "Agnos", [0.0, 0.0, 0.0], [0.0; 3])
+        .unwrap();
+    let e = mgr.get_entity_mut(id).unwrap();
+    if let Some(h) = e.stats.get_mut(cimmeria_entity::stats::HEALTH) {
+        h.update(0, hp, 100);
+        h.clear_dirty();
+    }
+    if kit {
+        for a in [3500, 3501, CREATE_TASKER, DETONATE_TASKER] {
+            e.abilities.add_ability(a);
+        }
+    }
+}
+
+fn set_health(mgr: &mut SpaceManager, id: u32, hp: i32) {
+    let h = mgr
+        .get_entity_mut(id)
+        .unwrap()
+        .stats
+        .get_mut(cimmeria_entity::stats::HEALTH)
+        .unwrap();
+    h.update(0, hp, 100);
+}
+
+fn phase(mgr: &SpaceManager) -> Option<Phase> {
+    mgr.get_entity(TITAN)
+        .unwrap()
+        .extensions
+        .get::<TitanState>()
+        .map(|s| s.phase)
+}
+
+async fn tick_phase(mgr: &mut SpaceManager) -> Vec<CellToBaseMsg> {
+    let (tx, mut rx) = mpsc::channel(64);
+    super::tick_phase(TITAN, &tx, mgr).await;
+    drop(tx);
+    let mut out = Vec::new();
+    while let Some(m) = rx.recv().await {
+        out.push(m);
+    }
+    out
+}
+
+fn changes(logs: &LogCaptureGuard, to: &str) -> usize {
+    logs.all()
+        .iter()
+        .filter(|r| r.has_field("event", "creature_stance_changed") && r.has_field("to", to))
+        .count()
+}
+
+#[tokio::test]
+async fn titan_switches_phase_once_at_half_health() {
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 100, true);
+    let logs = LogCapture::install();
+
+    tick_phase(&mut mgr).await;
+    assert_ne!(phase(&mgr), Some(Phase::D), "full health stays in S");
+
+    set_health(&mut mgr, TITAN, 51);
+    tick_phase(&mut mgr).await;
+    assert_ne!(phase(&mgr), Some(Phase::D), "51% stays in S");
+
+    set_health(&mut mgr, TITAN, 50);
+    tick_phase(&mut mgr).await;
+    assert_eq!(phase(&mgr), Some(Phase::D), "exactly half switches");
+    let row = logs
+        .all()
+        .into_iter()
+        .find(|r| r.has_field("event", "creature_stance_changed"))
+        .expect("stance row");
+    assert!(row.has_field("from", "S") && row.has_field("cause", "health_below_50"));
+}
+
+#[tokio::test]
+async fn titan_phase_does_not_repeat() {
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 40, true);
+    let logs = LogCapture::install();
+
+    tick_phase(&mut mgr).await;
+    tick_phase(&mut mgr).await;
+    tick_phase(&mut mgr).await;
+    assert_eq!(changes(&logs, "D"), 1, "one stance row");
+}
+
+#[tokio::test]
+async fn non_titan_never_switches() {
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 10, false);
+    assert!(tick_phase(&mut mgr).await.is_empty());
+    assert_eq!(phase(&mgr), None);
+}
+
+#[test]
+fn phase_s_blocks_tasker_abilities() {
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 100, true);
+    add_npc(&mut mgr, MOB, 100, false);
+    let titan = mgr.get_entity(TITAN).unwrap();
+    assert!(ability_allowed(&mgr, titan, 3500));
+    assert!(ability_allowed(&mgr, titan, 3501));
+    assert!(!ability_allowed(&mgr, titan, CREATE_TASKER));
+    assert!(!ability_allowed(&mgr, titan, DETONATE_TASKER));
+
+    // A non-Titan is never blocked, whatever it knows.
+    let mob = mgr.get_entity(MOB).unwrap();
+    for id in [3500, CREATE_TASKER, DETONATE_TASKER] {
+        assert!(ability_allowed(&mgr, mob, id));
+    }
+
+    // Phase D lifts the block.
+    mgr.get_entity_mut(TITAN)
+        .unwrap()
+        .extensions
+        .insert(TitanState {
+            phase: Phase::D,
+            tasker: None,
+        });
+    let titan = mgr.get_entity(TITAN).unwrap();
+    assert!(ability_allowed(&mgr, titan, CREATE_TASKER));
+}
+
+#[test]
+fn phase_s_filters_the_selector() {
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 100, true);
+    // Only the tasker pair is off cooldown: the selector must find nothing.
+    // A templateless spawn may carry extras such as 592, so cool every id
+    // except the tasker pair.
+    let abilities = &mut mgr.get_entity_mut(TITAN).unwrap().abilities;
+    for id in abilities.known_ability_ids() {
+        if id != CREATE_TASKER && id != DETONATE_TASKER {
+            abilities.start_ability_cooldown(id, std::time::Duration::from_secs(60));
+        }
+    }
+    let pick = crate::cell::service::npc_ai::choose_npc_ability(TITAN, &mgr);
+    assert_eq!(pick, None, "phase S never picks 3502 or 3503");
+}
+
+fn into_phase_d(mgr: &mut SpaceManager) {
+    mgr.get_entity_mut(TITAN)
+        .unwrap()
+        .extensions
+        .insert(TitanState {
+            phase: Phase::D,
+            tasker: None,
+        });
+}
+
+#[tokio::test]
+async fn phase_resets_on_leash_and_death() {
+    // Leash: a Leashing Titan with no spawn point resets in place.
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 30, true);
+    into_phase_d(&mut mgr);
+    {
+        let e = mgr.get_entity_mut(TITAN).unwrap();
+        e.spawn_position = None;
+        crate::cell::service::npc_ai::force_ai_state(e, AiState::Leashing);
+    }
+    let logs = LogCapture::install();
+    let (tx, _rx) = mpsc::channel(4096);
+    crate::cell::service::npc_ai::npc_ai_tick_for_test(
+        &tx,
+        &mut mgr,
+        &crate::test_support::NoContentEvents,
+    )
+    .await;
+    assert_eq!(phase(&mgr), Some(Phase::S), "leash reset returns to S");
+    assert!(logs
+        .all()
+        .iter()
+        .any(|r| r.has_field("event", "creature_stance_changed")
+            && r.has_field("cause", "leash_reset")
+            && r.has_field("to", "S")));
+
+    // Death.
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 30, true);
+    into_phase_d(&mut mgr);
+    let logs = LogCapture::install();
+    let killed =
+        crate::cell::abilities::kill_npc_out_of_band(TITAN, 0, false, false, &tx, &mut mgr).await;
+    assert!(killed);
+    assert_eq!(phase(&mgr), Some(Phase::S), "death returns to S");
+    assert!(logs
+        .all()
+        .iter()
+        .any(|r| r.has_field("event", "creature_stance_changed") && r.has_field("cause", "death")));
+}
+
+#[test]
+fn reset_from_s_logs_nothing() {
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 100, true);
+    mgr.get_entity_mut(TITAN)
+        .unwrap()
+        .extensions
+        .insert(TitanState::default());
+    let logs = LogCapture::install();
+    super::on_reset(&mut mgr, TITAN, "death");
+    assert_eq!(changes(&logs, "S"), 0);
+}
