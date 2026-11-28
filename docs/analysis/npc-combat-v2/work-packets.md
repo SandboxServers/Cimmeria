@@ -5,11 +5,11 @@ Ledger: [README.md](README.md). This file holds the dispatch rules, the rules ev
 - Campaign folder: `docs/analysis/npc-combat-v2/`.
 - Branch prefix: `npc-combat-v2/`.
 - Worktree names: `nr-<id>`.
-- Integration branches: `npc-combat-v2/nr-w2`, `nr-w3` and `nr-w4`.
+- Integration branch (D-NR12, amended 2026-11-28): `npc-combat-v1-1/integration-nx-nr`, worktree `npc-combat-all`, shared with V1.1. V1.1 and V2 ship as one combined PR from it. Every remaining packet branches from its head and merges back into it.
 
 ## Dispatch rules
 
-- `ops` makes one worktree and one test database per packet: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-v2/<NR-xx>-<slug> nr-<xx>`.
+- `ops` makes one worktree and one test database per packet. Waves 0-1 used `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-v2/<NR-xx>-<slug> nr-<xx>`, which cuts from `origin/main`. From now on (NR-03 and NR-08 included), `ops` cuts the packet branch at the integration head SHA ("branch at SHA") and makes the worktree on it; after the packet's review returns `ship`, `ops` merges it back with `merge-noff.ps1` and retires the packet worktree.
 - **One worktree per creature:** a creature packet (NR-14, NR-22..25, NR-31) owns only its own creature's rows, files and tests.
 - Every packet is `Host: windows`. A worker on another platform returns `blocked`.
 - The report path is `<worktree>\.claude\reports\npc-combat-v2\<packet>-coder.md`. The report has these sections:
@@ -21,7 +21,7 @@ Ledger: [README.md](README.md). This file holds the dispatch rules, the rules ev
 - Return exactly one line: `<packet> <done|blocked|failed> <commit-sha|-> <report-path>`.
 - Research packets return `done` with UNRESOLVED rows when the evidence is absent. Absence is a finding, never a reason to guess.
 - A verify-only packet (NR-35) that finds a failing check on current code keeps the assertion, marks it `#[ignore = "NR finding: <one line>"]` and returns `done` with the finding.
-- Waves 0 and 1 dispatch together. NR-03 waits for V1.1 NX-03 to merge, and NR-08 for V1.1 NX-04 and NX-05.
+- Waves 0 and 1 dispatched together. NR-03 and NR-08 are Ready (2026-11-28): V1.1 NX-03, NX-04 and NX-05 are on the integration branch.
 
 ## Rules (part of every packet)
 
@@ -87,7 +87,7 @@ Checked free on 2026-11-27. V1.1 owns the blocks before these ([V1.1 C2](../npc-
 | Event sets | 1560-1599 | NR-10 assigns |
 | Sequences | 3050-3099 (each needs an override, V1.1 C3) | NR-10 assigns |
 
-Effect 1092 (983 Bite) gets its script and NVPs **once**. The first of V1.1 NX-17 (D-NX2 option b), V2 NR-14 (AMBRat) and V2 NR-22 (Carnosaur) that uses 983 Bite owns that edit. NR-10 checks `origin/main` and tells the other packet to reuse it.
+Effect 1092 (983 Bite) gets its script and NVPs **once**, in V1.1 **NX-17** (owner decision D-NX2, 2026-11-28: Horden bites; NVPs 488-489). V2 NR-14 (AMBRat) and NR-22 (Carnosaur) reuse it and never edit effect 1092; a V2 packet that uses 983 starts only once NX-17 is in the integration branch. NR-10 checks the integration head.
 
 ### C3 Batch packet shape
 
@@ -191,7 +191,7 @@ Merge order: NR-02, NR-01, NR-03 (after V1.1 NX-03). The wave review covers all 
 
 ### NR-03 Debug Area Z14 roster range and test stubs
 
-- **Agent:** rust-gameserver-dev. **Host:** windows. **Depends:** V1.1 NX-03 merged on main (it creates `spawnlist_debug_area_creatures.sql` and the Z13 docs NR-03 sits beside).
+- **Agent:** rust-gameserver-dev. **Host:** windows. **Depends:** V1.1 NX-03, on the integration branch (it creates `spawnlist_debug_area_creatures.sql` and the Z13 docs NR-03 sits beside).
 - **Branch:** `npc-combat-v2/NR-03-debug-area-z14`. **Worktree:** `nr-03`.
 - **Commit:** `feat(debug-area): Z14 roster range for the V2 NPC families (NR-03)`
 - **Files:**
@@ -294,7 +294,7 @@ Merge order: NR-02, NR-01, NR-03 (after V1.1 NX-03). The wave review covers all 
 
 ### NR-08 Straegis Fighter and Beacon as hostiles
 
-- **Agent:** game-archaeology-specialist. **Host:** windows. **Depends:** V1.1 NX-04 and NX-05 merged (it reuses their KIS and VFX answers), and A4.
+- **Agent:** game-archaeology-specialist. **Host:** windows. **Depends:** V1.1 NX-04 and NX-05, on the integration branch (it reuses their KIS and VFX answers), and A4.
 - **Branch:** `npc-combat-v2/NR-08-straegis-hostiles`. **Worktree:** `nr-08`.
 - **Commit:** `docs(re): Straegis Fighter and Beacon as hostile NPCs (NR-08)`
 - **Files:** new `docs/reverse-engineering/findings/straegis-fighter-beacon-hostile.md`, and the memory fact.
@@ -308,7 +308,7 @@ Merge order: NR-02, NR-01, NR-03 (after V1.1 NX-03). The wave review covers all 
 
 ## Gate: NR-10 Batch spec (re-slice checkpoint)
 
-- **Agent:** architect. **Host:** windows. **Depends:** NR-01 and NR-04..07 merged. NR-08 may follow and amend only the B5 rows.
+- **Agent:** architect. **Host:** windows. **Depends:** NR-01 and NR-04..07 (all integrated). NR-08 may follow and amend only the B5 rows.
 - **Branch:** `npc-combat-v2/NR-10-batch-spec`. **Worktree:** `nr-10`.
 - **Commit:** `docs(npc-combat): V2 batch spec (NR-10)`
 - **Files:** new `docs/analysis/npc-combat-v2/batch-spec.md`; README (decisions, findings, packet rows); `work-packets-batches.md` (amended sections); RESUME.md.
@@ -317,5 +317,5 @@ Merge order: NR-02, NR-01, NR-03 (after V1.1 NX-03). The wave review covers all 
   2. Check that no two packets in one wave edit the same or adjacent rows (C3).
   3. Cut any packet that would pass 40k working tokens. A batch with more than about 25 template rows splits by seed file.
   4. Assign the human, Jaffa and Goa'uld Debug Area representatives (spawns 14360 and up) to the batch packets that fight-test them.
-  5. Settle the effect 1092 owner (C2).
+  5. Confirm effect 1092 is seeded by V1.1 NX-17 (C2) and make every 983 Bite batch depend on NX-17.
 - **Lane:** none. Run R6.

@@ -21,12 +21,12 @@ Ledger: [README.md](README.md). The dispatch rules, rules R1-R12 and the contrac
 
 ---
 
-## Wave 2: Titan implementation (7 packets, one integration PR)
+## Wave 2: Titan implementation (7 packets, on the combined integration branch)
 
-- **Ships as one PR** from the integration branch `npc-combat-v1-1/nx-w2` (worktree `nx-w2`, cut from `origin/main` when the wave starts). This is D-NX12: a Titan set never lands without its presentation.
-- `ops` merges each packet branch into `nx-w2` with `merge-noff.ps1`, after that packet's own review loop returns `ship`. **Merge order:** NX-11, NX-12a, NX-12b, NX-13, NX-14, NX-15, NX-16.
-- **Dispatch:** NX-11, NX-12a, NX-14 and NX-15 start together. NX-12b starts from `nx-w2` once NX-12a is merged into it. NX-13 starts once NX-11 is in, and NX-16 once NX-13 is in.
-- The wave review runs on `nx-w2`. Its fix notes go to one fresh packet-coder in `nx-w2`. After merge, `ops` retires the packet worktrees with `rm-worktree.ps1 --merged-into <PR> nx-11 nx-12a nx-12b nx-13 nx-14 nx-15 nx-16`.
+- **Integration (D-NX12, amended 2026-11-28):** V1.1 and V2 ship as **one combined PR** from `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). Every packet in waves 2-5 (and every V2 packet) branches from the **integration head**, not `origin/main`. `mk-worktree.ps1` always cuts from `origin/main`, so `ops` cuts the packet branch at the current integration head SHA ("branch at SHA") and makes the packet worktree on that branch. "Merged" or "in" below means merged into the integration branch.
+- `ops` merges each packet branch back into the integration branch with `merge-noff.ps1`, after that packet's own review loop returns `ship`. **Merge order:** NX-11, NX-12a, NX-12b, NX-13, NX-14, NX-15, NX-16.
+- **Dispatch:** NX-11, NX-12a, NX-14 and NX-15 start together. NX-12b starts from the integration head once NX-12a is merged into it. NX-13 starts once NX-11 is in, and NX-16 once NX-13 is in.
+- The wave review runs on the integration worktree. Its fix notes go to one fresh packet-coder there. `ops` retires each packet worktree with `rm-worktree.ps1` as soon as it is merged into the integration branch.
 - **File ownership (no two packets share a file):**
 
 | Packet | Owns |
@@ -100,8 +100,8 @@ Every wave-2 brief inlines R1-R8, R10 and R11, and these seed rules:
 
 ### NX-12b Titan sequence overrides
 
-- **Agent:** packet-coder. **Host:** windows. **Depends:** NX-02 merged on main; NX-12a merged into `nx-w2`.
-- **Branch:** `npc-combat-v1-1/NX-12b-titan-overrides` (from `nx-w2`). **Worktree:** `nx-12b`.
+- **Agent:** packet-coder. **Host:** windows. **Depends:** NX-02 (integrated); NX-12a merged into the integration branch.
+- **Branch:** `npc-combat-v1-1/NX-12b-titan-overrides` (from the integration head). **Worktree:** `nx-12b`.
 - **Commit:** `feat(resources): Straegis Titan Kismet sequence overrides (NX-12b)`
 - **Files:** `crates/resources/src/base/sequence_overrides.rs` only. If the file passes 500 lines, move the Titan entries to a new `sequence_overrides/straegis_titan.rs` and say so in the report.
 - **Do:**
@@ -116,8 +116,8 @@ Every wave-2 brief inlines R1-R8, R10 and R11, and these seed rules:
 
 ### NX-13 Titan set, template and loot
 
-- **Agent:** packet-coder. **Host:** windows. **Depends:** NX-11 merged into `nx-w2`, NX-03, D-NX8.
-- **Branch:** `npc-combat-v1-1/NX-13-titan-set` (from `nx-w2`). **Worktree:** `nx-13`.
+- **Agent:** packet-coder. **Host:** windows. **Depends:** NX-11 merged into the integration branch, NX-03, D-NX8.
+- **Branch:** `npc-combat-v1-1/NX-13-titan-set` (from the integration head). **Worktree:** `nx-13`.
 - **Commit:** `feat(seeds): the Straegis Titan picks its own set (NX-13)`
 - **Files:** as in the ownership table.
 - **Do:**
@@ -181,8 +181,8 @@ Every wave-2 brief inlines R1-R8, R10 and R11, and these seed rules:
 
 ### NX-16 Titan reference tests and docs
 
-- **Agent:** packet-coder. **Host:** windows. **Depends:** NX-11..15 merged into `nx-w2`.
-- **Branch:** `npc-combat-v1-1/NX-16-titan-reference` (from `nx-w2`). **Worktree:** `nx-16`.
+- **Agent:** packet-coder. **Host:** windows. **Depends:** NX-11..15 merged into the integration branch.
+- **Branch:** `npc-combat-v1-1/NX-16-titan-reference` (from the integration head). **Worktree:** `nx-16`.
 - **Commit:** `test(npc-combat): Straegis Titan reference suite (NX-16)`
 - **Files:**
   - `creatures/titan.rs`;
@@ -201,30 +201,45 @@ Every wave-2 brief inlines R1-R8, R10 and R11, and these seed rules:
 
 ---
 
-## Wave 3: Horden, client names, lab prep and regression (4 packets, one PR each)
+## Wave 3: Horden, client names, lab prep and regression (4 packets, merged into the integration branch)
 
 Merge order: NX-17, NX-18, NX-20, NX-19. NX-19 is last, so its checklist cites the merged state. The wave review covers all four.
 
-### NX-17 Horden disposition
+### NX-17 Horden 983 Bite (RECONSTRUCTED, invisible)
 
-- **Agent:** packet-coder. **Host:** windows. **Depends:** D-NX1 and D-NX2 answered, NX-06.
-- **Branch:** `npc-combat-v1-1/NX-17-horden`. **Worktree:** `nx-17`.
-- **Commit:** `test(npc-combat): Horden disposition (NX-17)`
-- **Files:**
-  - `creatures/horden.rs`;
-  - `evidence-registry.md` (Horden rows);
-  - `docs/content/debug-area.md` (the Z13 Horden row).
-
-  Under D-NX2 option (b) only, also: new `Abilities/Seed/ability_sets_horden.sql` with its `\ir` line, the template 72 row in `entity_templates.sql`, and effect 1092 per NC-34 (roster-followup.md § Packet shape).
+- **Agent:** packet-coder. **Host:** windows. **Depends:** D-NX1 and D-NX2 (decided by the owner 2026-11-28), NX-06 (integrated). Ready now; it does not wait for wave 2.
+- **Branch:** `npc-combat-v1-1/NX-17-horden`, cut at the integration head. **Worktree:** `nx-17`.
+- **Commit:** `feat(seeds): Horden bites, RECONSTRUCTED and invisible (NX-17)`
+- **Owner decision (D-NX2):** Horden gets ability **983 Bite** as a RECONSTRUCTED creature melee. It has no animation (gate G1, NX-06: no Horden AnimSet in any known build), so the bite is invisible on the client. That is accepted. There is no hold-fire option.
+- **Files (edit only these):**
+  - new `db/resources/Abilities/Seed/ability_sets_horden.sql`, plus its `\ir` line next to the other `ability_sets_*.sql` includes;
+  - `db/resources/Entities/Seed/entity_templates.sql`: the template 72 row only (line 115). Leave the lineup template 1558 NULL: lineup templates are separate rows and stay passive through faction 1 plus `is_stationary` (runtime-trace.md § 4);
+  - `db/resources/Effects/Seed/effects.sql`: the effect 1092 row only;
+  - `db/resources/Effects/Seed/effect_nvps.sql`: new rows 488-489 only;
+  - `creatures/horden.rs` (the NX-03 stub);
+  - `docs/analysis/npc-combat-v1-1/evidence-registry.md` (the Horden rows);
+  - `docs/content/debug-area.md` (the Z13 Horden row, line 705, and the gallery row for spawn 13310 if its text mentions combat).
 - **Do:**
-  - **D-NX2 hold fire (recommended):** change no seed. Add live-DB `live_db_horden_holds_fire_with_its_gate`: template 72 resolves `Unresolved`, never casts, and logs `combat_profile_unresolved` once. Write gates G1 and G2 in the registry and on the debug-area row.
-  - **D-NX2 option (b):** set 361 with 983 Bite. Edit effect 1092's `script_name` to `MeleePhysicalDamage`, with HealthDamage 15 and FocusDamage 125 as NVP rows 488-489 (C2 reserves them for NX-17; NX-11 stays within 480-487), each with the C5 comment. Add a test in the ScavDog shape (casts 983 only, never 592). Write in the registry that the attack is RECONSTRUCTED and has no animation (G1).
-- **Revert proof:** a hold-fire test fails if a set is added; a set test fails if the set is removed.
+  1. Add set 361 "Horden (RECONSTRUCTED, NX-17)" with one `ability_set_abilities` row, ability 983. The `description` carries `RECONSTRUCTED`.
+  2. Set `ability_set_id = 361` on the template 72 row, with the C5 comment above it naming D-NX2 and NX-17.
+  3. Edit effect 1092 in place: its trailing `script_name` goes from NULL to `'MeleePhysicalDamage'`.
+  4. Add NVP rows 488 (HealthDamage 15) and 489 (FocusDamage 125) for effect 1092, RECONSTRUCTED from the effect text `-125F -15H` (D-NC2 pattern). C2 reserves 488-489 for NX-17; NX-11 stays within 480-487. Each changed or new row gets the C5 comment.
+  5. Effect 1092 is shared: V2 NR-14 (AMBRat) and NR-22 (Carnosaur) reuse this edit and must not repeat it (V2 work-packets.md § C2).
+  6. List every spawn of template 72 in the report (expected: Z13 14321 and gallery 13310). Gallery 13310 must stay neutral through its `aggression_override` 3 (runtime-trace.md).
+  7. Registry and debug-area rows: the attack is RECONSTRUCTED (983 Bite, owner decision D-NX2) and plays with no animation (G1); sound stays UNRESOLVED (G2). Replace "Holds fire: no abilities (D-NC1)" on the Z13 row with "Bites (983, RECONSTRUCTED; no animation, G1)".
+- **Tests:** in `creatures/horden.rs` `mod live_db`, in the V1 `reference/scavdog.rs` shape:
+  1. `live_db_horden_picks_set_361`: template 72 resolves `ExplicitSet` with ability 983 only, and the resolver logs no `combat_profile_unresolved` for it.
+  2. `live_db_horden_bites_never_592`: spawn Horden with `fight_space`, aggro a test player, step until it casts, and assert every cast is 983 and never 592.
+  3. `live_db_gallery_horden_stays_neutral`: gallery spawn 13310 never acquires aggro (copy the V1 gallery guard).
+  4. Update `creatures/mod.rs` `creature_profiles_today` for 72, with a comment naming NX-17.
+- **Revert proof:** reverting the template 72 row fails tests 1 and 2; reverting the effect 1092 `script_name` fails test 2 (no damage or no cast).
 - **Lane:**
   1. fmt
   2. clippy `-p cimmeria-cell`
   3. `pwsh tools/build-lane/live-db-test.ps1 horden`
-  4. Run R6 on the docs.
+  4. `pwsh tools/build-lane/live-db-test.ps1 debug_area`
+  5. Run R6 on both docs.
+- **Rules:** R1-R8, R10, R11, C2, C5. Seeds only under `db/resources/`, never `db/scripts/`. Files under `docs/` are CRLF (R6). File caps 500 soft, 700 hard.
 
 ### NX-18 Ability overrides (only if D-NX4 says yes)
 
@@ -257,7 +272,7 @@ Merge order: NX-17, NX-18, NX-20, NX-19. NX-19 is last, so its checklist cites t
 - **Do:**
   1. Write graded rows (expected, server evidence, client evidence, class) for:
      - the Titan: idle, aggro, the transition, melee, ranged, the tasker create and detonate, hit, death, respawn, loot;
-     - Horden: rendering, then hold fire or Bite.
+     - Horden: rendering, then the invisible 983 Bite (D-NX2): damage lands with no attack animation.
   2. Give each row its screenshot beat for D-NX7.
   3. Add the lab gotchas from V1 W4 results:
      - the world name is `DebugArea`;
@@ -292,7 +307,7 @@ NX-30 and NX-31 run in **one** lab session (one lease, one login), only after th
 | Packet | Rows | Pass bar |
 |---|---|---|
 | NX-30 Titan | NX-19 Titan rows | Every server row PASS. Animation and VFX rows graded from the screenshots and the owner's watch (D-NX7); sound NOT VERIFIED (G3). |
-| NX-31 Horden | NX-19 Horden rows | Rendering graded from screenshots; combat per D-NX2 |
+| NX-31 Horden | NX-19 Horden rows | Rendering graded from screenshots; 983 Bite damage graded from the server log and combat text (no animation, G1) |
 
 - **Output:** `docs/analysis/npc-combat-v1-1/lab-results.md` (CRLF), in the V1 `w4-lab-results.md` shape. NX-30's documentation-writer or packet-coder writes it from the orchestrator's graded notes.
 - **NX-32:** fix packets cut by the architect from failed rows, one per finding, in the rules above.
@@ -301,14 +316,14 @@ NX-30 and NX-31 run in **one** lab session (one lease, one login), only after th
 
 ### NX-40 Campaign review loop
 
-The `campaign-packet` skill § 4 loop runs on `origin/main`, over everything V1.1 merged. It checks:
+The `campaign-packet` skill § 4 loop runs on the integration branch `npc-combat-v1-1/integration-nx-nr` before the combined PR opens, over everything V1.1 integrated (V2's NR-50 may run in the same pass). It checks:
 
 - the docs against the behaviour;
 - the decisions against the code;
 - the registry against the lab results;
 - the links and the `<!-- gen: -->` blocks.
 
-Fixes ship as one PR from the `npc-combat-v1-1-review` worktree.
+Fixes go to one fresh packet-coder in the integration worktree `npc-combat-all` and ship inside the combined PR.
 
 ### NX-41 Close-out
 

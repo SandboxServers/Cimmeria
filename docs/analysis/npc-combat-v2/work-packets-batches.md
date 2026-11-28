@@ -18,17 +18,17 @@ The standard lane for a batch packet:
 
 Integration (D-NR12):
 
-- Each of waves 2, 3 and 4 ships as **one PR** from its integration worktree (`nr-w2`, `nr-w3`, `nr-w4`), cut from `origin/main` when the wave starts.
+- V2 ships inside **one combined PR** with V1.1, from the integration branch `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`; D-NR12 amended 2026-11-28). Every packet branches from the integration head: `ops` cuts the branch at the head SHA ("branch at SHA"), because `mk-worktree.ps1` alone cuts from `origin/main`. "Merged" or "in" below means merged into the integration branch.
 - `ops` merges each packet branch into it with `merge-noff.ps1` after the packet's review returns `ship`.
 - The wave review runs on the integration tree, and its fix notes go to one fresh packet-coder there.
-- After the wave PR merges, `ops` retires the packet worktrees with `rm-worktree.ps1 --merged-into <PR> <names>`.
-- A wave starts only once the previous wave's PR has merged, because the waves edit the same seed files.
+- `ops` retires each packet worktree with `rm-worktree.ps1` as soon as it is merged into the integration branch.
+- A wave starts only once every packet of the previous wave is merged into the integration branch, because the waves edit the same seed files.
 
 ---
 
-## Wave 2: best evidence first (5 packets, integration `nr-w2`)
+## Wave 2: best evidence first (5 packets, on the integration branch)
 
-**Merge order:** NR-11, NR-12, NR-13, NR-14, NR-15. NR-11, NR-13 and NR-14 start together. NR-12 starts from `nr-w2` once NR-11 is in, and NR-15 once NR-12 is in.
+**Merge order:** NR-11, NR-12, NR-13, NR-14, NR-15. NR-11, NR-13 and NR-14 start together. NR-12 starts from the integration head once NR-11 is in, and NR-15 once NR-12 is in.
 
 ### NR-11 Weapon auto-attack sets
 
@@ -44,8 +44,8 @@ Integration (D-NR12):
 
 ### NR-12 B1 firearm humans pick their weapon set
 
-- **Agent:** packet-coder. **Host:** windows. **Depends:** NR-11 merged into `nr-w2`.
-- **Branch:** `npc-combat-v2/NR-12-firearm-humans` (from `nr-w2`). **Worktree:** `nr-12`.
+- **Agent:** packet-coder. **Host:** windows. **Depends:** NR-11 merged into the integration branch.
+- **Branch:** `npc-combat-v2/NR-12-firearm-humans` (from the integration head). **Worktree:** `nr-12`.
 - **Commit:** `feat(seeds): firearm humans fire their own weapon (NR-12)`
 - **Files:** the template rows `batch-spec.md` § B1 lists (expected in `entity_templates.sql` and the area template files), and `roster/firearms.rs` (a new `mod templates`).
 - **Do:** set each B1 template's `ability_set_id` to the set for its weapon component's class.
@@ -72,7 +72,7 @@ Integration (D-NR12):
 
 ### NR-14 B4a AMBRat
 
-- **Agent:** packet-coder. **Host:** windows. **Depends:** NR-10, D-NR2.
+- **Agent:** packet-coder. **Host:** windows. **Depends:** NR-10 (D-NR2 decided).
 - **Branch:** `npc-combat-v2/NR-14-ambrat`. **Worktree:** `nr-14`.
 - **Commit:** `feat(seeds): the AMBRat bites back (NR-14)`
 - **Files:**
@@ -81,7 +81,7 @@ Integration (D-NR12):
   - `roster/ambrat.rs`;
   - the AMBRat table in `evidence-registry.md`;
   - one line in `docs/analysis/hub-pass-uat/README.md`, saying the AMBRat attacks again, with its set.
-- **Do:** set 380 with the ability `batch-spec.md` names (from NR-05). If that is 983 Bite and V1.1 has not yet given effect 1092 its script, NR-14 owns that edit (C2) and NR-22 reuses it.
+- **Do:** set 380 with the ability `batch-spec.md` names (from NR-05). If that is 983 Bite, reuse effect 1092 as V1.1 NX-17 seeds it (C2: NX-17 owns the effect 1092 script and NVPs 488-489); NR-14 never edits effect 1092. A 983 NR-14 starts only once NX-17 is in.
 - **Tests:**
   1. live-DB `live_db_ambrat_fights_with_set_380`, in the ScavDog shape: casts only set 380 abilities, never 592.
   2. `live_db_ambrat_lineup_twin_passive`.
@@ -89,8 +89,8 @@ Integration (D-NR12):
 
 ### NR-15 Retire the 592 placeholder
 
-- **Agent:** packet-coder. **Host:** windows. **Depends:** NR-12 merged into `nr-w2`, D-NR5 = yes.
-- **Branch:** `npc-combat-v2/NR-15-retire-592` (from `nr-w2`). **Worktree:** `nr-15`.
+- **Agent:** packet-coder. **Host:** windows. **Depends:** NR-12 merged into the integration branch (D-NR5 decided yes by the owner, 2026-11-28).
+- **Branch:** `npc-combat-v2/NR-15-retire-592` (from the integration head). **Worktree:** `nr-15`.
 - **Commit:** `feat(cell-world): no NPC receives 592 Pistol Shot implicitly (NR-15)`
 - **Files:**
   - `crates/cell-world/src/cell/combat/combat_profile/mod.rs` (the `PLACEHOLDER_POLICY` constant, and the doc comment explaining why);
@@ -109,13 +109,13 @@ Integration (D-NR12):
   1. fmt and clippy `-p cimmeria-cell-world`
   2. nextest `-p cimmeria-cell-world combat_profile`
   3. the standard batch lane
-- If D-NR5 says no, the orchestrator marks NR-15 Done (not needed).
+- D-NR5 is decided yes (owner, 2026-11-28), so NR-15 runs.
 
 ---
 
-## Wave 3: Jaffa and the organic creatures (6 packets, integration `nr-w3`)
+## Wave 3: Jaffa and the organic creatures (6 packets, on the integration branch)
 
-**Merge order:** NR-21, NR-22, NR-23, NR-24, NR-25, NR-26. All but NR-23 and NR-26 start together. NR-23 starts once NR-22 is in (it may reuse NR-22's effect 1092 edit), and NR-26 once the rest are in.
+**Merge order:** NR-21, NR-22, NR-23, NR-24, NR-25, NR-26. All but NR-23 and NR-26 start together. NR-23 starts once NR-22 is in, and NR-26 once the rest are in. Effect 1092 is V1.1 NX-17's (C2); no V2 packet edits it.
 
 ### NR-21 B2 Jaffa with weapons
 
@@ -131,13 +131,13 @@ Integration (D-NR12):
 
 ### NR-22 B4b Carnosaur
 
-- **Agent:** packet-coder. **Host:** windows. **Depends:** NR-10, D-NR2.
+- **Agent:** packet-coder. **Host:** windows. **Depends:** NR-10 (D-NR2 decided).
 - **Branch:** `npc-combat-v2/NR-22-carnosaur`. **Worktree:** `nr-22`.
 - **Commit:** `feat(seeds): the Carnosaur fights with its own set (NR-22)`
 - **Files:**
   - new `Abilities/Seed/ability_sets_npc_v2_carnosaur.sql` (set 381), and its `\ir` line;
   - template rows 71 and 1559;
-  - effect 1092 and NVPs from 490, only if C2 makes NR-22 the owner;
+  - no effect 1092 edit: V1.1 NX-17 owns its script and NVPs (C2), and a 983 NR-22 starts only once NX-17 is in;
   - `roster/carnosaur.rs`;
   - the registry table.
 - **Do:** follow the NC-34 packet shape (`npc-combat-reference/roster-followup.md` § Packet shape) with `batch-spec.md`'s ability.
@@ -149,14 +149,14 @@ Integration (D-NR12):
 - As NR-22, for templates 75 and 1560, set 382, `roster/rhinolion.rs`.
 - **Branch:** `npc-combat-v2/NR-23-rhinolion`. **Worktree:** `nr-23`.
 - **Commit:** `feat(seeds): the Rhinolion fights with its own set (NR-23)`
-- **Depends:** NR-22 merged into `nr-w3` (effect 1092), NR-10, D-NR2.
+- **Depends:** NR-22 merged into the integration branch, NR-10 (D-NR2 decided).
 
 ### NR-24 B4b Lenny
 
 - As NR-22, for templates 73 and 1556, set 383, `roster/lenny.rs`. The baby (1557) follows D-NR3; the default is to leave it NULL and pin it in `lenny.rs`.
 - **Branch:** `npc-combat-v2/NR-24-lenny`. **Worktree:** `nr-24`.
 - **Commit:** `feat(seeds): Lenny fights with its own set (NR-24)`
-- **Depends:** NR-10, D-NR2, D-NR3.
+- **Depends:** NR-10 (D-NR2 and D-NR3 decided).
 
 ### NR-25 B4b Twilla Tree
 
@@ -168,8 +168,8 @@ Integration (D-NR12):
 
 ### NR-26 Lineup rows (D-NR4)
 
-- **Agent:** packet-coder. **Host:** windows. **Depends:** NR-21..25 merged into `nr-w3`.
-- **Branch:** `npc-combat-v2/NR-26-lineup` (from `nr-w3`). **Worktree:** `nr-26`.
+- **Agent:** packet-coder. **Host:** windows. **Depends:** NR-21..25 merged into the integration branch.
+- **Branch:** `npc-combat-v2/NR-26-lineup` (from the integration head). **Worktree:** `nr-26`.
 - **Commit:** `feat(seeds): lineup actors carry their world template's set (NR-26)`
 - **Files:** only the lineup rows in `entity_templates_debug_area_lineup.sql` that no earlier packet touched, and `roster/lineup.rs`.
 - **Do:** give each lineup row whose world template now has a set that same set. Leave every other lineup row NULL.
@@ -180,7 +180,7 @@ Integration (D-NR12):
 
 ---
 
-## Wave 4: thin evidence and hold-fire pins (5 packets, integration `nr-w4`)
+## Wave 4: thin evidence and hold-fire pins (5 packets, on the integration branch)
 
 **Merge order:** NR-31, NR-32, NR-33, NR-34, NR-35. All but NR-35 start together, and NR-35 starts once the rest are in.
 
@@ -243,8 +243,8 @@ Integration (D-NR12):
 
 ### NR-35 Backlog recount and V1/V1.1 regression
 
-- **Agent:** packet-coder (verify only). **Host:** windows. **Depends:** NR-31..34 merged into `nr-w4`.
-- **Branch:** `npc-combat-v2/NR-35-recount` (from `nr-w4`). **Worktree:** `nr-35`.
+- **Agent:** packet-coder (verify only). **Host:** windows. **Depends:** NR-31..34 merged into the integration branch.
+- **Branch:** `npc-combat-v2/NR-35-recount` (from the integration head). **Worktree:** `nr-35`.
 - **Commit:** `test(npc-combat): V2 backlog recount and reference regression (NR-35)`
 - **Files:** `roster/backlog.rs`; `docs/analysis/npc-combat-v2/backlog.md` (an "after" column).
 - **Do:**
@@ -272,7 +272,7 @@ Integration (D-NR12):
 
 ## Wave 6: campaign review and close-out
 
-- **NR-50:** the campaign-packet skill § 4 campaign loop on `origin/main`, with fixes as one PR from `npc-combat-v2-review`.
+- **NR-50:** the campaign-packet skill § 4 campaign loop on the integration branch before the combined PR opens (it may share a pass with V1.1 NX-40), with fixes from one fresh packet-coder in `npc-combat-all`.
 - **NR-51 close-out:**
   - **Agent:** documentation-writer. **Host:** windows. **Depends:** NR-50.
   - **Branch:** `npc-combat-v2/NR-51-close-out`. **Worktree:** `nr-51`.
