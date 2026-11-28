@@ -254,7 +254,7 @@ fn scavdog_override_carries_its_seeded_nvps() {
 /// from an override, or the override itself, fails here.
 #[test]
 fn creature_v2_overrides_carry_their_seeded_nvps() {
-    const CREATURE_V2: std::ops::RangeInclusive<u32> = 3120..=3121;
+    const CREATURE_V2: std::ops::RangeInclusive<u32> = 3120..=3124;
     let seeded = seeded_nvps("creature_v2_events.sql");
     for id in CREATURE_V2 {
         let ov = SEQUENCE_OVERRIDES

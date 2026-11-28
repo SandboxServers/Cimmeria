@@ -199,15 +199,16 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
 | Template | 73 `Lenny`, ability set 383 (was NULL; RECONSTRUCTED, NR-24), body `MOB_Lenny.BS_MOB_Lenny`, component `MOB_Lenny.MOB_Lenny00`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:121` | NR-02, NR-24 |
-| AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-06 |
-| Attack animation | Not read | UNRESOLVED | (client) | NR-06 |
-| Particle systems | Not read | UNRESOLVED | (client) | NR-06 |
+| AnimSet | `Lenny_AnimSet` (STRONGLY INFERRED from the cooked file, NR-06) | STRONGLY INFERRED | (client) | NR-06 |
+| Attack animation | `sMAttack1`, the bound sequence: played by 1433 through set 1612 and sequence 3122 (RECONSTRUCTED, NR-27b; NOT TESTED LIVE, and whether the client plays it through `sAnimOneShot` is UNRESOLVED until lab NR-40). `sRAttack1` and `sRAttack2` stay unused, because set 383 holds no ranged ability | RECONSTRUCTED | (client) | NR-27b |
+| Particle systems | None (NR-06 § 3, empty `BodyParticles`) | STRONGLY INFERRED | (client) | NR-06 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-06 |
 | Ability set and abilities | Set 383 = 1433 Mob Strike (NR-24); no client record pairs Mob Strike with Lenny (registry B4b) | RECONSTRUCTED | `entity_templates.sql` C5 comment; `ability_sets_npc_v2.sql:38` | NR-24 |
+| Presentation | (73, 1433) -> set 1612, sequence 3122 | RECONSTRUCTED | npc_ability_presentation.sql; creature_v2_events.sql | NR-27b |
 | Effect | 1433 Mob Strike runs effect 1717 `Strike Damage` (`MeleePhysicalDamage`, -125F/-15H), reused unchanged (set 383, NR-24) | RECONSTRUCTED | `db/resources/Abilities/Seed/abilities.sql:2047`; `db/resources/Effects/Seed/effects.sql:3014` | NR-24 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Written: `lenny_templates_carry_their_set`, `lenny_baby_row_stays_unset` (no DB) and `live_db_lenny_strikes_in_reach_only` (15 m untouched, 2 m strikes, never 592) | CURRENT CIMMERIA IMPLEMENTATION | `roster/lenny.rs` | NR-24 |
+| Runtime test | Written: `lenny_templates_carry_their_set`, `lenny_baby_row_stays_unset` (no DB) and `live_db_lenny_strikes_in_reach_only` (15 m untouched, 2 m strikes, never 592); NR-27b adds `live_db_creature_v2_sets_resolve` and `live_db_lenny_strike_sends_sequence_3122` (TEST ONLY / NOT TESTED LIVE: they prove the server sends sequence 3122, not that the client plays it) | CURRENT CIMMERIA IMPLEMENTATION | `roster/lenny.rs` | NR-24 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Twilla Tree (template 80)
@@ -215,15 +216,16 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
 | Template | 80 `Twilla Tree`, ability set 384 (was NULL; RECONSTRUCTED, D-NR10), body `MOB_TwillaTree.BS_MOB_TwillaTree`, two components (`BC_MOB_TwillaTreeBottom`, `BC_MOB_TwillaTreeTop`), event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:174` | NR-02, NR-25 |
-| AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-06 |
-| Attack animation | Not read | UNRESOLVED | (client) | NR-06 |
-| Particle systems | Not read | UNRESOLVED | (client) | NR-06 |
+| AnimSet | `MOB_TwillaTree_Animset_Bottom` and `MOB_TwillaTree_Animset_Top` (STRONGLY INFERRED from the cooked file, NR-06) | STRONGLY INFERRED | (client) | NR-06 |
+| Attack animation | `sMAttack1` through 1433 set 1613 and sequence 3123, and `sRAttack1` through 1216 set 1614 and sequence 3124 (RECONSTRUCTED, NR-27b; NOT TESTED LIVE; whether the client plays them through `sAnimOneShot` is UNRESOLVED until lab NR-40). Which half plays the sequence is UNRESOLVED (both halves carry it), and so is whether the 8 m ranged shot loses the drone tracer of set 15. `sRAttack2` and `sRAttack3` stay unused | RECONSTRUCTED | (client) | NR-27b |
+| Particle systems | None (NR-06 § 3, empty `BodyParticles`) | STRONGLY INFERRED | (client) | NR-06 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-06 |
 | Ability set and abilities | Set 384 = 1433 `Mob Strike` + 1216 `Drone Ranged AA` (`abilities.sql:2047`, `:1947`); no client record names the tree's attack (README R7, D-NR10) | RECONSTRUCTED | `entity_templates.sql` and `entity_templates_debug_area_lineup.sql` (NR-25 C5 comments) | NR-06, NR-25 |
+| Presentation | (80, 1433) -> set 1613, sequence 3123; (80, 1216) -> set 1614, sequence 3124 (plays set 1614, not the borrowed drone set 15) | RECONSTRUCTED | npc_ability_presentation.sql; creature_v2_events.sql | NR-27b |
 | Effect | 1216 runs effect 1381 (STRONGLY INFERRED, NR-13); 1433 runs effect 1717 (`effects.sql:3014`) | STRONGLY INFERRED; RECONSTRUCTED (set) | `db/resources/Effects/Seed/effect_nvps_npc_v2.sql` | NR-13, NR-25 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Written: `roster/twilla.rs` (Z14 spawn 14344 `is_stationary`; live-DB fight test on DB `sgw_nr_25`) | CURRENT CIMMERIA IMPLEMENTATION | `roster/twilla.rs` | NR-25 |
+| Runtime test | Written: `roster/twilla.rs` (Z14 spawn 14344 `is_stationary`; live-DB fight test on DB `sgw_nr_25`); NR-27b adds `live_db_creature_v2_sets_resolve`, `live_db_twilla_strike_sends_sequence_3123` and `live_db_twilla_ranged_sends_sequence_3124` (TEST ONLY / NOT TESTED LIVE: they prove the server sends sequences 3123 and 3124, not that the client plays them) | CURRENT CIMMERIA IMPLEMENTATION | `roster/twilla.rs` | NR-25 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Android (lineup 1562)

@@ -738,15 +738,15 @@ override.
 | Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
 |---|---|---|---|---|
 | `DebugArea_NR_Creature_AMBRat` | 14340 | 74 AMBRat | (-25, 30.45, -770) | Bites in reach (set 380 = 983 Bite, NR-14) |
-| `DebugArea_NR_Creature_Carnosaur` | 14341 | 71 Carnosaur | (-20, 33.16, -725) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Creature_Rhinolion` | 14342 | 75 Rhinolion | (-20, 37.13, -670) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Creature_Lenny` | 14343 | 73 Lenny | (5, 16.10, -800) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Creature_TwillaTree` | 14344 | 80 Twilla Tree | (125, -12.10, -765) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Creature_Carnosaur` | 14341 | 71 Carnosaur | (-20, 33.16, -725) | Bites in reach (set 381 = 983 Bite, NR-22; own Attack1 through set 1610, NR-27a) |
+| `DebugArea_NR_Creature_Rhinolion` | 14342 | 75 Rhinolion | (-20, 37.13, -670) | Mob Strikes in reach (set 382 = 1433 Mob Strike, NR-23; own Attack1 through set 1611, NR-27a) |
+| `DebugArea_NR_Creature_Lenny` | 14343 | 73 Lenny | (5, 16.10, -800) | Mob Strikes in reach (set 383 = 1433 Mob Strike, NR-24; own sMAttack1 through set 1612, NR-27b, RECONSTRUCTED; client play NOT TESTED LIVE) |
+| `DebugArea_NR_Creature_TwillaTree` | 14344 | 80 Twilla Tree | (125, -12.10, -765) | Does not move. Mob Strikes in reach and fires Drone Ranged at 8 m (set 384 = 1433 + 1216, NR-25; own sets 1613 and 1614, NR-27b, RECONSTRUCTED; client play NOT TESTED LIVE) |
 | `DebugArea_NR_Straegis_Fighter` | 14345 | 78 Straegis Fighter | (120, -8.87, -810) | TEST ONLY: fires 221 Energy Shock (set 385, RECONSTRUCTED, NR-31); NOT TESTED LIVE |
-| `DebugArea_NR_Straegis_Beacon` | 14346 | 77 Straegis Beacon | (205, -10.47, -800) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Mechanical_MalfunctioningDrone` | 14347 | 69 Malfunctioning Drone | (250, -8.61, -805) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Mechanical_BattleWalker` | 14348 | 70 BattleWalker | (275, 5.35, -665) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Mechanical_AncientDrone` | 14349 | 81 Ancient Drone | (195, -2.16, -845) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Straegis_Beacon` | 14346 | 77 Straegis Beacon | (205, -10.47, -800) | Fires Beacon Pulse 3510 (set 386, NR-37, RECONSTRUCTED); does not move; TEST ONLY: NOT TESTED LIVE |
+| `DebugArea_NR_Mechanical_MalfunctioningDrone` | 14347 | 69 Malfunctioning Drone | (250, -8.61, -805) | Passive (faction 1); seeded set 373 = 1216 (STRONGLY INFERRED, NR-13); no NR presentation row |
+| `DebugArea_NR_Mechanical_BattleWalker` | 14348 | 70 BattleWalker | (275, 5.35, -665) | Seeded set 375 = 1186, 1216 (STRONGLY INFERRED, NR-13); no NR presentation row |
+| `DebugArea_NR_Mechanical_AncientDrone` | 14349 | 81 Ancient Drone | (195, -2.16, -845) | Seeded set 374 = 1209, 1216 (STRONGLY INFERRED, NR-13); no NR presentation row |
 | `DebugArea_NR_Human_Firearm` | 14360 | 1395 Firearm human (copy of 174, set 366) | (80, 21.31, -960) | TEST ONLY: fires 559 and 595 (set 366); NOT TESTED LIVE |
 | `DebugArea_NR_Jaffa_Staff` | 14361 | 34 Jaffa staff | (150, 5.62, -880) | TEST ONLY: fires 584 and 710 (set 4, NR-21); NOT TESTED LIVE |
 | `DebugArea_NR_Goauld_Ribbon` | 14362 | 211 Goa'uld ribbon | (46, 5.19, -810) | Carries set 5 (711, 712) today; NR-32 re-bases it. NOT TESTED LIVE |
@@ -919,8 +919,8 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
 
 | Spawn | Template | Template name | Name shown | Level | Ability set | Position (x, z) |
 |---:|---:|---|---|---:|---|---|
-| 13304 | 77 | Straegis Beacon | Straegis Beacon | 1 | none (idles, warns) | (79, -592) |
-| 13305 | 78 | Straegis Fighter | Straegis Fighter | 1 | none (idles, warns) | (83, -592) |
+| 13304 | 77 | Straegis Beacon | Straegis Beacon | 1 | 386 (Beacon Pulse 3510, RECONSTRUCTED; neutral by aggression_override 3) | (79, -592) |
+| 13305 | 78 | Straegis Fighter | Straegis Fighter | 1 | 385 (Energy Shock 221, RECONSTRUCTED; neutral by aggression_override 3) | (83, -592) |
 | 13306 | 79 | Straegis Titan | Straegis Titan | 1 | 360 (Titan kit 3500-3503, RECONSTRUCTED; neutral by aggression_override) | (89, -592) |
 
 #### Creatures
@@ -929,11 +929,11 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
 |---:|---:|---|---|---:|---|---|
 | 13307 | 74 | AMBRat | Rat | 1 | 380 (Bite 983, RECONSTRUCTED; neutral by aggression_override 3) | (99, -592) |
 | 13308 | 76 | ScavDog | (none) | 1 | 6 (Mob Strike) | (103, -592) |
-| 13309 | 73 | Lenny | Lenny | 1 | none (idles, warns) | (107, -592) |
+| 13309 | 73 | Lenny | Lenny | 1 | 383 (Mob Strike 1433, RECONSTRUCTED; neutral by aggression_override 3) | (107, -592) |
 | 13310 | 72 | Horden | (none) | 1 | 361 (Bite 983, RECONSTRUCTED; neutral by aggression_override 3) | (113, -592) |
-| 13311 | 75 | Rhinolion | (none) | 1 | none (idles, warns) | (121, -592) |
-| 13312 | 71 | Carnosaur | Carnosaur | 1 | none (idles, warns) | (129, -592) |
-| 13313 | 80 | Twilla Tree | Twilla Vines | 1 | none (idles, warns) | (137, -592) |
+| 13311 | 75 | Rhinolion | (none) | 1 | 382 (Mob Strike 1433, RECONSTRUCTED; neutral by aggression_override 3) | (121, -592) |
+| 13312 | 71 | Carnosaur | Carnosaur | 1 | 381 (Bite 983, RECONSTRUCTED; neutral by aggression_override 3) | (129, -592) |
+| 13313 | 80 | Twilla Tree | Twilla Vines | 1 | 384 (Mob Strike 1433 + Drone Ranged 1216, RECONSTRUCTED; neutral by aggression_override 3) | (137, -592) |
 
 #### Humans: NID and SGC
 
