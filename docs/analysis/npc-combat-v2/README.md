@@ -110,12 +110,12 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NR-13 | B3 mechanical | 2 | packet-coder | NR-11, NR-03 | Integrated `35c97d517` (wave 2 ruling) |
 | NR-14 | B4a AMBRat | 2 | packet-coder | NR-11, NR-03, V1.1 NX-17 | Integrated `de929f1f8` (wave 2 ruling) |
 | NR-15 | Retire the 592 placeholder | 2 | packet-coder | NR-12 | Integrated `b6c137edf` (wave 2 ruling) |
-| NR-21 | B2 Jaffa take set 4 | 3 | packet-coder | wave 2; V1.2 NY-22a, NY-26 (both in) | Ready |
-| NR-22 | B4b Carnosaur | 3 | packet-coder | wave 2, V1.1 NX-17 (in) | Ready |
-| NR-23 | B4b Rhinolion | 3 | packet-coder | wave 2 | Ready |
-| NR-24 | B4b Lenny | 3 | packet-coder | wave 2 | Ready |
-| NR-25 | B4b Twilla Tree (stationary) | 3 | packet-coder | wave 2 | Ready |
-| NR-34r | Straegis Beacon attack research (D-NR13) | 3r | game-archaeology-specialist | client tree (A4) | Ready |
+| NR-21 | B2 Jaffa take set 4 | 3 | packet-coder | wave 2; V1.2 NY-22a, NY-26 (both in) | Integrated `7b9269be9` |
+| NR-22 | B4b Carnosaur | 3 | packet-coder | wave 2, V1.1 NX-17 (in) | Integrated `212ab7f82` |
+| NR-23 | B4b Rhinolion | 3 | packet-coder | wave 2 | Integrated `346958789` |
+| NR-24 | B4b Lenny | 3 | packet-coder | wave 2 | Integrated `aa2c33420` |
+| NR-25 | B4b Twilla Tree (stationary) | 3 | packet-coder | wave 2 | Integrated `2a6d32e45` |
+| NR-34r | Straegis Beacon attack research (D-NR13) | 3r | game-archaeology-specialist | client tree (A4) | Integrated `52e9ac57d` |
 | NR-20 | Architect step: creature presentation spec (NR-27a/b) and the Beacon arming spec (NR-37) | gate | architect | NR-34r report, wave 3 in | BlockedDependency |
 | NR-31 | B5 Straegis Fighter | 4a | packet-coder | wave 3, NR-08 | BlockedDependency (wave 3) |
 | NR-32a | B6 Goa'uld lord Morrigan | 4a | packet-coder | wave 3; NY-22a, NY-26 (in) | BlockedDependency (wave 3) |

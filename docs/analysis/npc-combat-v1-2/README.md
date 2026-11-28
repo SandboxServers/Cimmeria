@@ -156,8 +156,8 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NY-36 | AI fix 2 from the NY-09 audit | 4 | - | - | Cancelled (the audit found one fix) |
 | NY-40 | Debug Area UAT checklist and RE index rows | 5 | packet-coder | waves 3-4, NX-16, NR-15 (all in) | Integrated `73b3abe29` |
 | NY-41 | Regression sweep and registry results | 5 | packet-coder | waves 3-4 (in) | Integrated `318cc4452` |
-| NY-50 | Lab: Z12 presentation run | 6 | orchestrator with a lab-driver | NY-40, NY-41, wave 5 review, ask first | BlockedDependency (wave 5; lab: ask first) |
-| NY-51 | Lab: Z12 behaviour run (same lease as NY-50) | 6 | orchestrator with a lab-driver | NY-40, NY-41, wave 5 review, ask first | BlockedDependency (wave 5; lab: ask first) |
+| NY-50 | Lab: Z12 presentation run | 6 | orchestrator with a lab-driver | NY-40, NY-41, wave 5 review (ship at pass 3, wave5-review-3.md), ask first | BlockedDependency (wave 5; lab: ask first) |
+| NY-51 | Lab: Z12 behaviour run (same lease as NY-50) | 6 | orchestrator with a lab-driver | NY-40, NY-41, wave 5 review (ship at pass 3, wave5-review-3.md), ask first | BlockedDependency (wave 5; lab: ask first) |
 | NY-52 | Owner or Lomiada manual Z12 retest (D-NY8) | 6 | owner | NY-50, NY-51, D-NY8 | BlockedDecision (D-NY8) |
 | NY-53 | Lab fix packets (reserved, cut from NY-50/51 FAIL rows; ids 1601-1609, 3101-3119; must update the `map.len()` pin in `live_db_npc_ability_presentation_loads`) | 6 | packet-coder | NY-50, NY-51 | BlockedDependency |
 | NY-60 | Campaign review loop (with NX-40, NR-50) | 7 | packet-reviewer | wave 6 | BlockedDependency |

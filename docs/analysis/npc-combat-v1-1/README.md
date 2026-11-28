@@ -115,13 +115,13 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NX-15a | Tasker rules: ground point and delayed area hit (D-NX5) | 2 | packet-coder | NX-14 | Integrated `9d3be9b05` |
 | NX-15b | Tasker cast hook | 2 | rust-gameserver-dev | NX-15a | Integrated `720e56665` |
 | NX-17 | Horden 983 Bite (RECONSTRUCTED, invisible) | 3 | packet-coder | D-NX1, D-NX2; NX-06; V2 NR-03 | Integrated `a81a45791` (reviewed in wave 2) |
-| NX-16 | Titan reference tests and docs | 3 | packet-coder | wave 2, NX-17 | Integrated `c96b7a005` (wave 3 review owed) |
+| NX-16 | Titan reference tests and docs | 3 | packet-coder | wave 2, NX-17 | Integrated `c96b7a005` (wave 3 reviewed, ship at pass 3) |
 | NX-18 | Ability overrides | — | — | — | Not needed (D-NX4: accept "<Unknown Ability>") |
-| NX-20 | V1 regression verify | 3 | packet-coder | wave 2 | Integrated `86b00107b` (wave 3 review owed) |
-| NX-19 | Lab prep and UAT checklist | 3 | packet-coder | NX-16, NX-17, NX-20 | Integrated `8dfb1904a` (wave 3 review owed) |
-| NX-W3R | Wave 3 review (NX-16, NX-19, NX-20) on `npc-combat-all` | 3 | packet-reviewer | wave 3 in | Ready |
-| NX-30 | Lab: Titan (screenshots plus one owner watch session, D-NX7) | 4 | orchestrator with a lab-driver (lab-uat skill) | NX-19 (in), NX-W3R `ship`, ask first | Ready after NX-W3R (lab: ask first) |
-| NX-31 | Lab: Horden (same session as NX-30) | 4 | orchestrator with a lab-driver | NX-17, NX-19 (in), ask first | Ready after NX-W3R (lab: ask first) |
+| NX-20 | V1 regression verify | 3 | packet-coder | wave 2 | Integrated `86b00107b` (wave 3 reviewed, ship at pass 3) |
+| NX-19 | Lab prep and UAT checklist | 3 | packet-coder | NX-16, NX-17, NX-20 | Integrated `8dfb1904a` (wave 3 reviewed, ship at pass 3) |
+| NX-W3R | Wave 3 review (NX-16, NX-19, NX-20) on `npc-combat-all` | 3 | packet-reviewer | wave 3 in | Done: ship at pass 3 (wave3-review-3.md; fixes 8a8bcc281, 98dc96e6f) |
+| NX-30 | Lab: Titan (screenshots plus one owner watch session, D-NX7) | 4 | orchestrator with a lab-driver (lab-uat skill) | NX-19 (in), NX-W3R `ship`, ask first | Ready (NX-W3R ship; lab: ask first) |
+| NX-31 | Lab: Horden (same session as NX-30) | 4 | orchestrator with a lab-driver | NX-17, NX-19 (in), ask first | Ready (NX-W3R ship; lab: ask first) |
 | NX-32 | Lab fix packets (reserved, cut from NX-30/31 findings) | 4 | packet-coder | NX-30, NX-31 | BlockedDependency |
 | NX-40 | Campaign review loop (with NR-50, NY-60) | 5 | packet-reviewer | wave 4 | BlockedDependency |
 | NX-41 | Close-out (with NR-51, NY-61) | 5 | documentation-writer | NX-40 | BlockedDependency |
