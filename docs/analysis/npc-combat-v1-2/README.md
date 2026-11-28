@@ -99,25 +99,25 @@ Integration head at NY-20: `3977808df` (NY-01..NY-11 merged). Head at the reconc
 
 | Packet | State | Overlap with NY | Rule |
 |---|---|---|---|
-| NX-12a/12b, NX-13 | Integrated | The Titan sets 1550-1554 and sequences 3030-3034 are the binding reference (`straegis_titan_events.sql`, `sequence_overrides.rs:134-190`). | NY-31 copies the Titan shape |
-| NX-17 | Integrated | Horden effect 1092 (983 Bite). Horden has no name (F4) and no animation (G1 of V1.1). | NY-25 pins template 72 nameless (D-NY5) |
-| NR-12 | Integrated | Firearm humans use 559 on set 366, so they share F2. | Fixed by NY-22a (every NPC cast); re-checked in NY-41 |
-| NR-14 | Integrated | AMBRat uses 983 on set 300, so it shares F3a. | Re-checked in NY-41. A creature binding is an `npc_ability_presentation` row (NY-24b) |
-| NX-16 | Integrated at `c96b7a005` | `docs/content/debug-area.md` | NY-40 may now edit it |
-| NX-20 | Integrated at `86b00107b` | `creatures/v1_regression.rs` pins the V1 ability set ids | NY must not change a V1 ability set id; NY-41 runs that suite |
-| NR-15 | Integrated at `b6c137edf` | none in code | NY does not touch `combat_profile/` or `placeholder_policy.rs`; NY-40 may now edit `npc-combat-references.md` |
+| V1.1 NX-12a/12b, NX-13 | Integrated | The Titan sets 1550-1554 and sequences 3030-3034 are the binding reference (`straegis_titan_events.sql`, `sequence_overrides.rs:134-190`). | NY-31 copies the Titan shape |
+| V1.1 NX-17 | Integrated | Horden effect 1092 (983 Bite). Horden has no name (F4) and no animation (G1 of V1.1). | NY-25 pins template 72 nameless (D-NY5) |
+| V2 NR-12 | Integrated | Firearm humans use 559 on set 366, so they share F2. | Fixed by NY-22a (every NPC cast); re-checked in NY-41 |
+| V2 NR-14 | Integrated | AMBRat uses 983 on set 300, so it shares F3a. | Re-checked in NY-41. A creature binding is an `npc_ability_presentation` row (NY-24b) |
+| V1.1 NX-16 | Integrated at `c96b7a005` | `docs/content/debug-area.md` | NY-40 may now edit it |
+| V1.1 NX-20 | Integrated at `86b00107b` | `creatures/v1_regression.rs` pins the V1 ability set ids | NY must not change a V1 ability set id; NY-41 runs that suite |
+| V2 NR-15 | Integrated at `b6c137edf` | none in code | NY does not touch `combat_profile/` or `placeholder_policy.rs`; NY-40 may now edit `npc-combat-references.md` |
 
 **V2 dependency map (NY-20).** The same map is in the V2 ledger as an architect note under D-NR13.
 
 | NR packet | Waits for | Reuses | Note |
 |---|---|---|---|
-| NR-21, NR-32a/b (Jaffa set 4: 584/710) | NY-22a and NY-26 integrated | the D-NY3 hold rule; the `getAmmoType` NVP | NY-32 is cancelled; nothing else to wait for |
-| NR-22..25 (creature melee 983/1433 on set 300) | NY-24b integrated; NY-31 as the pattern | `npc_ability_presentation`; event sets 1610-1619, sequences 3120-3129; the bindings are V2 NR-27a/b, specified by NR-20 | Each creature gets its own row, or stays unbound and labelled UNRESOLVED (D-NY2) |
-| NR-31, NR-33a/b, NR-26a/b (733 Fists), NR-36 | none | NY-11 hit sequences (integrated) | |
-| NR-35 (roster checks) | NY-25, NY-41 | the NY-25 name checks, the NY-41 presentation checks | |
-| NR-34 (Straegis Beacon, t77, lineup 1568) | none from NY | the NY-22a NVP if its ability is a `WP-*` Source | D-NR13: the Beacon **attacks**. NR-34r researches its ability, NR-20 specifies NR-37 (set 386), and NR-34 no longer pins it |
-| NR-40, NR-41 (lab) | NY-50 | the same lab lease if possible | |
-| NR-50, NR-51 (review, close-out) | NY-60, NY-61 | one campaign review and one close-out for the combined PR | |
+| V2 NR-21, NR-32a/b (Jaffa set 4: 584/710) | NY-22a and NY-26 integrated | the D-NY3 hold rule; the `getAmmoType` NVP | NY-32 is cancelled; nothing else to wait for |
+| V2 NR-22..25 (creature melee 983/1433 on set 300) | NY-24b integrated; NY-31 as the pattern | `npc_ability_presentation`; event sets 1610-1619, sequences 3120-3129; the bindings are V2 NR-27a/b, specified by NR-20 | Each creature gets its own row, or stays unbound and labelled UNRESOLVED (D-NY2) |
+| V2 NR-31, NR-33a/b, NR-26a/b (733 Fists), NR-36 | none | NY-11 hit sequences (integrated) | |
+| V2 NR-35 (roster checks) | NY-25, NY-41 | the NY-25 name checks, the NY-41 presentation checks | |
+| V2 NR-34 (Straegis Beacon, t77, lineup 1568) | none from NY | the NY-22a NVP if its ability is a `WP-*` Source | D-NR13: the Beacon **attacks**. NR-34r researches its ability, NR-20 specifies NR-37 (set 386), and NR-34 no longer pins it |
+| V2 NR-40, NR-41 (lab) | NY-50 | the same lab lease if possible | |
+| V2 NR-50, NR-51 (review, close-out) | NY-60, NY-61 | one campaign review and one close-out for the combined PR | |
 
 ## Packets
 
