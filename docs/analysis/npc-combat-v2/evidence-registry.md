@@ -185,11 +185,11 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 | Attack animation | Not read | UNRESOLVED | (client) | NR-05 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-05 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-05 |
-| Ability set and abilities | None assigned (see AMBRat, R7) | EARLIEST LEGACY DATA | README R7 | NR-05 |
-| Effect | None: no ability set is assigned, so no effect | EARLIEST LEGACY DATA (absence) | the `Template` row of this table | NR-02 |
+| Ability set and abilities | Set 382 = 1433 Mob Strike (NR-23); no client record pairs it with the Rhinolion (README R7, registry B4b) | RECONSTRUCTED | `entity_templates.sql` C5 comment | NR-23 |
+| Effect | Effect of 1433 Mob Strike, reused and never edited here (set 382, NR-23) | RECONSTRUCTED | `ability_sets_npc_v2.sql`; the `Ability set` row | NR-23 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Not written; `roster/` stub (Z14 spawn 75) | UNRESOLVED | `roster/rhinolion.rs` | NR-23 |
+| Runtime test | Written: `rhinolion_templates_carry_their_set` (no DB) and `live_db_rhinolion_strikes_in_reach_only` (15 m untouched, 2 m strikes, never 592) | CURRENT CIMMERIA IMPLEMENTATION | `roster/rhinolion.rs` | NR-23 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Lenny (template 73)
