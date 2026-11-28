@@ -42,6 +42,15 @@ fn unarmed_neighbours_stay_unarmed() {
     }
 }
 
+/// The four Debug Area AI-test NPCs (1340 patroller, 1341 wanderer, 1342 leash
+/// test, 1343 assist trio) are hostile Jaffa and human mobs on faction 10, so
+/// they take set 390 too. Revert proof: restoring the NULL set on 1340 fails
+/// here by its id.
+#[test]
+fn unarmed_debug_area_npcs_carry_their_set() {
+    assert_set_for_templates(&[(1340, 390), (1341, 390), (1342, 390), (1343, 390)]);
+}
+
 mod live_db {
     use cimmeria_entity::stats::{FOCUS, HEALTH};
     use tokio::sync::mpsc;

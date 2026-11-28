@@ -175,7 +175,7 @@ How to test:
 
 Zone Z5, west of the yard: a slope rising north from y 12 to y 22 at x 26 to
 28, the open ground east of it, and a flat dry basin at x 116. Every NPC is
-faction 10 and level 1, has no ability set, so it idles with a combat_profile_unresolved warning (NC-30), and respawns after 30 s.
+faction 10 and level 1, takes ability set 390 (733 Fists Melee AA; STRONGLY INFERRED, NR-33b, D-NR6; TEST ONLY / NOT TESTED LIVE), so it fights with its fists once it aggroes, and respawns after 30 s.
 
 | Station | Template | Behaviour | Tuning |
 |---|---|---|---|
