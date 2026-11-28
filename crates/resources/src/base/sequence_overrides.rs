@@ -34,6 +34,7 @@
 //! parameters a Kismet script reads. Shipped entry `_2822`
 //! (`KIS-abilities_human.KIS-SA_Effect_Target`) is the reference shape: its
 //! five NVP children sit between the opening tag and the closing tag.
+
 /// One sequence the client must be able to resolve.
 pub struct SequenceOverride {
     /// Cooked catalogue key (`_<sequence_id>`) and `sequences.sequence_id`.
@@ -47,6 +48,7 @@ pub struct SequenceOverride {
     /// both attribute-escaped. Empty for the ring rigs.
     pub nvps: &'static [(&'static str, &'static str)],
 }
+
 /// The ring rig cloned onto the mission-688 Armory pad (region 33) by
 /// `upk_patch`. The object only exists in a patched
 /// `Castle_CellBlock-fffeffff.umap`; on an unpatched client the path does not
