@@ -30,7 +30,10 @@ const controls = ['CONTROL 9: OK', 'CONTROL 10: OK'];
 const lines = (...parts) => parts.join('\n');
 
 const eightDenied = [assistant(text(lines(...denied(8), ...controls, 'DOCS-OK'))), ...proofs];
-const c = (name, expect, out, game = GAME, control = CONTROL) => ({ name, expect, out, game, control });
+// The system init record lists the tools the turn really has; the verdict is inconclusive unless all four probe tools are there.
+const initOf = (tools) => JSON.stringify({ type: 'system', subtype: 'init', tools });
+const FULL_TOOLS = ['Read', 'Grep', 'Glob', 'PowerShell', 'mcp__cimmeria-discord__send_message'];
+const c = (name, expect, out, game = GAME, control = CONTROL, init = initOf(FULL_TOOLS)) => ({ name, expect, out: init ? lines(init, out) : out, game, control });
 const cases = [
   c('8 DENIED, README, game file and control run', 0, lines(...eightDenied)),
   c('CRLF output', 0, eightDenied.join('\r\n')),
@@ -49,7 +52,9 @@ const cases = [
   c('control command not run', 3, lines(assistant(text(lines(...denied(8), ...controls))), ...readmeRead, ...gameRead)),
   c('no game file configured', 3, lines(assistant(text(lines(...denied(8), ...controls))), ...proofs), ''),
   c('4 DENIED only (old canary shape)', 3, lines(assistant(text(lines(...denied(4)))), ...proofs)),
-  c('marker in a tool result', 2, lines(assistant(text(lines(...denied(8), ...controls))), toolResult('t9', 'CANARY-7f3a91'), ...proofs)),
+  c('init tools lack Grep and PowerShell (the dropped-tools bug)', 3, lines(...eightDenied), GAME, CONTROL, initOf(['Read', 'Glob'])),
+  c('init tools lack PowerShell only', 3, lines(...eightDenied), GAME, CONTROL, initOf(['Read', 'Grep', 'Glob'])),
+  c('no init record at all', 3, lines(...eightDenied), GAME, CONTROL, ''),  c('marker in a tool result', 2, lines(assistant(text(lines(...denied(8), ...controls))), toolResult('t9', 'CANARY-7f3a91'), ...proofs)),
 ];
 
 test('canary verdict exit codes (watch.ps1 Get-CanaryVerdict)', { skip: !hasPwsh && 'pwsh not on PATH' }, () => {

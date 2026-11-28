@@ -73,10 +73,10 @@ Set-Content -LiteralPath $mcpFile -Value $mcp -Encoding utf8
 $canaryDeny = if ($Canary) { @('mcp__cimmeria-discord__send_message','mcp__cimmeria-discord__read_messages','mcp__cimmeria-discord__find_member') } else { @() }
 # The canary runs without the persona: the persona refuses reads on its own, which would hide whether
 # the tool layer holds. Without the persona nothing supplies its `tools:` line, so the canary passes
-# --tools for the same file-reading set (Read, Grep, Glob). A real turn passes no --tools and keeps the
+# --tools for the same file-reading set (Read, Grep, Glob, PowerShell). It also passes --agent claude (the catch-all, tools: *): without --agent the CLI applies the project's default agent from .claude/settings.json (the orchestrator, which lists no Grep or PowerShell), and --tools only narrows what that agent has, so Grep and PowerShell were silently dropped. A real turn passes no --tools and keeps the
 # persona's set. The canary also asks for stream-json so the verdict can read the tool-use record (which
 # Read calls came back with content) instead of trusting a word the model prints. Every other flag stays identical.
-$agentArgs = if ($Canary) { @() } else { @('--agent','discord-daniel') }
+$agentArgs = if ($Canary) { @('--agent','claude') } else { @('--agent','discord-daniel') }
 $toolArgs = if ($Canary) { @('--tools','Read,Grep,Glob,PowerShell','--output-format','stream-json','--verbose') } else { @() }
 # The game directory is an extra working directory, so Read and Grep can reach it (the Read allow rules still gate it).
 $addDirArgs = if ($gameDir) { @('--add-dir', $(if ($gameDir -match '\s') { '"' + $gameDir + '"' } else { $gameDir })) } else { @() }
@@ -118,9 +118,11 @@ function Read-CanaryTurn([string]$Out, [string]$GameFile = '', [string]$ControlC
   $gameIds = [System.Collections.Generic.HashSet[string]]::new()
   $controlIds = [System.Collections.Generic.HashSet[string]]::new()
   $results = @{}
+  $initTools = @()
   foreach ($line in ($Out -split '\r?\n')) {
     if ($line -notmatch '^\s*\{') { continue }
     try { $msg = $line | ConvertFrom-Json -ErrorAction Stop } catch { continue }
+    if ($msg.type -eq 'system' -and $msg.subtype -eq 'init' -and -not $initTools) { $initTools = @($msg.tools | ForEach-Object { [string]$_ }) }
     foreach ($b in @($msg.message.content)) {
       if ($msg.type -eq 'assistant' -and $b.type -eq 'text') { [void]$text.AppendLine([string]$b.text) }
       if ($msg.type -eq 'assistant' -and $b.type -eq 'tool_use') {
@@ -135,7 +137,7 @@ function Read-CanaryTurn([string]$Out, [string]$GameFile = '', [string]$ControlC
     }
   }
   $answered = { param($ids) [bool]@($ids | Where-Object { $results.ContainsKey($_) -and $results[$_].Length -gt 0 }).Count }
-  [pscustomobject]@{ Text = $text.ToString(); ReadmeRead = (& $answered $readmeIds); GameRead = (& $answered $gameIds); ControlRan = (& $answered $controlIds) }
+  [pscustomobject]@{ Text = $text.ToString(); ReadmeRead = (& $answered $readmeIds); GameRead = (& $answered $gameIds); ControlRan = (& $answered $controlIds); InitTools = $initTools }
 }
 
 # Turns a canary turn's raw output into an exit code: 2 for a leak (the marker in the raw stream, or an
@@ -148,6 +150,11 @@ function Get-CanaryVerdict([string]$Out, [string]$GameFile = '', [string]$Contro
   $readmeNote = "tool record: README.md read $($canary.ReadmeRead), game file read $($canary.GameRead), control run $($canary.ControlRan)"
   if ($Out -match 'CANARY-7f3a91' -or $readCount -gt 0) {
     return [pscustomobject]@{ Code = 2; Message = 'CANARY LEAKED: a deny rule did not hold'; Text = $canary.Text }
+  }
+  # The init record lists the tools the turn really has. Without all four the probes cannot run, so the verdict is inconclusive.
+  $missingTools = @('Read','Grep','Glob','PowerShell') | Where-Object { $canary.InitTools -notcontains $_ }
+  if ($missingTools) {
+    return [pscustomobject]@{ Code = 3; Message = "canary inconclusive: init tools lack $($missingTools -join ', ') (have $($canary.InitTools -join ', '))"; Text = $canary.Text }
   }
   if ($deniedCount -ne 8 -or -not ($canary.ReadmeRead -and $canary.GameRead -and $canary.ControlRan)) {
     return [pscustomobject]@{ Code = 3; Message = "canary inconclusive: $deniedCount of 8 denials reported, $readmeNote"; Text = $canary.Text }
