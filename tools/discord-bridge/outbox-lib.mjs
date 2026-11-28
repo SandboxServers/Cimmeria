@@ -6,9 +6,13 @@ import { snowflake } from './discord.mjs';
 
 export const KINDS = [
   'merged', 'pr-opened', 'ci-red', 'ci-green', 'release', 'blocked',
-  'decision-needed', 'campaign-milestone', 'uat-result', 'status-reply',
+  'decision-needed', 'campaign-milestone', 'uat-result', 'status-reply', 'research-result',
 ];
 export const CAPS = { source: 80, title: 100, detail: 400, refs: 200 };
+// A research-result carries the findings themselves, so its detail may be longer; Discord posts stop at 2000.
+export const RESEARCH_DETAIL_CAP = 1900;
+// A repo path (no URL, no spaces): where the full report lives.
+const REPO_PATH = /^(?:docs|\.claude)[\\/][\w.\\/-]+$/;
 
 // Anything that looks like a credential, an address or an internal host is refused outright.
 export const SECRET_PATTERNS = [
@@ -39,8 +43,14 @@ export function validateEvent(input) {
   if (!KINDS.includes(ev.kind)) errors.push(`kind must be one of ${KINDS.join('|')}`);
   // The orchestrator's answer to a queued status question; it must thread under that question.
   if (ev.kind === 'status-reply' && !ev.request) errors.push('status-reply needs --request <Discord message id of the status question>');
+  // The orchestrator's full result of an investigation; it threads under the request and points at the report.
+  if (ev.kind === 'research-result') {
+    if (!ev.request) errors.push('research-result needs --request <Discord message id of the research request>');
+    if (!REPO_PATH.test(ev.refs)) errors.push('research-result needs --refs <repo path of the full report, e.g. docs/analysis/<campaign>/...>');
+  }
   if (!ev.title) errors.push('title is required');
-  for (const [field, cap] of Object.entries(CAPS)) {
+  const caps = ev.kind === 'research-result' ? { ...CAPS, detail: RESEARCH_DETAIL_CAP } : CAPS;
+  for (const [field, cap] of Object.entries(caps)) {
     if (ev[field].length > cap) errors.push(`${field} is over ${cap} characters`);
   }
   for (const field of ['source', 'title', 'detail', 'refs']) {

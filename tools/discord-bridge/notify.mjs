@@ -2,6 +2,9 @@
 //   node tools/discord-bridge/notify.mjs --kind merged --title "NC-12 merged" [--detail d] [--refs r] [--request <discord message id>] [--source s]
 //   node tools/discord-bridge/notify.mjs --kind status-reply --request <id of a status-question entry> --title "Campaign status" --detail "..."
 // A status-reply is the orchestrator's answer to a queued status question; --request is required and threads the post.
+//   node tools/discord-bridge/notify.mjs --kind research-result --request <id of a research-request entry> --title "..." --refs docs/analysis/<campaign>/<report>.md --detail "..."
+// A research-result is the full result of a queued investigation: --request and a repo-path --refs (the full report) are
+// required, the detail may run to 1900 characters, and the post threads under the request.
 // Validates caps and refuses anything that looks like a secret, IP or internal host.
 import { parseArgs } from 'node:util';
 import { join } from 'node:path';

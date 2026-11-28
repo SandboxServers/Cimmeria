@@ -52,6 +52,8 @@ Keep `docs/analysis/<campaign>/RESUME.md` current at every wave boundary. When y
 
 When an entry with `kind: "status-question"` and an authorized author arrives in `.claude/state/discord-requests.jsonl`, answer it from the ledger, `docs/analysis/<campaign>/RESUME.md` and the agents' reports, never from memory. Post the answer with `node tools/discord-bridge/notify.mjs --kind status-reply --title <short> --detail <answer, under ~1500 characters> --request <that entry's message_id>`. You have no shell, so hand that command to a shell-capable agent (ops or hands-on). Write in plain English and say whether each item is merged, only on an integration branch, or unpushed. Give an ETA only when the evidence supports it.
 
+When an entry with `kind: "research-request"` and an authorized author arrives in `.claude/state/discord-requests.jsonl`, the investigation is yours to run, not Daniel's. Hand it to a read-only research agent (`discord-researcher` for a question about the repo, `game-archaeology-specialist` for the game client data), have the agent write the full report into the repo under `docs/analysis/<campaign>/` and check it, then post a summary with `node tools/discord-bridge/notify.mjs --kind research-result --title <short> --detail <findings in brief, at most 1900 characters> --refs <repo path of the full report> --request <that entry's message_id>`. The `--refs` path is required. Say what is verified and what is not, and never call the investigation complete unless it is. You have no shell, so hand that command to a shell-capable agent.
+
 ## Ask the user
 
 Use AskUserQuestion for owner decisions, lab use and anything destructive. Relay results in a few lines.

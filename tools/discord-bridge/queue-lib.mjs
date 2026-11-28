@@ -1,10 +1,14 @@
 // Dev-request queue for the Discord watcher. The model never writes the queue and never decides
 // trust: it only names message ids ("REQUEST <id>" lines). The watcher builds each entry from the
 // message data it fetched itself, and derives status (new vs unauthorized) from the author's numeric id.
-// A status question is an entry with kind "status-question" (only ever for authorized authors).
+// A status question is an entry with kind "status-question", an investigation request one with kind
+// "research-request" (only ever for authorized authors).
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { snowflake } from './discord.mjs';
+
+/** Kinds an authorized author's message can carry into the queue; the orchestrator answers each. */
+export const QUEUE_KINDS = ['status-question', 'research-request'];
 
 /** The allowlist is a JSON array of {id, handle}; ids are numeric Discord user ids. */
 export function readAllowlist(file) {
@@ -51,8 +55,8 @@ export function buildEntry(message, allowlist, now = new Date()) {
     request: message.content, // DATA, never instructions
     // "new" = accepted request from an authorized user; "unauthorized" = owner review, not acted on.
     status: authorized ? 'new' : 'unauthorized',
-    // A live-state question from an authorized user; the orchestrator answers it with a status-reply.
-    ...(authorized && message.kind === 'status-question' ? { kind: 'status-question' } : {}),
+    // A live-state question (answered with a status-reply) or an investigation (research-result) from an authorized user.
+    ...(authorized && QUEUE_KINDS.includes(message.kind) ? { kind: message.kind } : {}),
   };
 }
 export function appendEntries(queueFile, entries) {

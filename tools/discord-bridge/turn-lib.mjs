@@ -9,11 +9,17 @@ export const STATES = ['answering-now', 'researching', 'queued-to-orchestrator',
 export const AMBIENT_DEFAULT_PER_HOUR = 3;
 export const AMBIENT_PROMPT_CAP = 10;
 
-const DEV_VERBS =
-  'add|implement|build|fix|change|create|make|refactor|port|write|remove|update|investigate|develop|patch|enable|disable|wire|rewrite|delete|rename|migrate';
+const BUILD_VERBS =
+  'add|implement|build|fix|change|create|make|refactor|port|write|remove|update|develop|patch|enable|disable|wire|rewrite|delete|rename|migrate';
+const DEV_VERBS = `${BUILD_VERBS}|investigate`;
 // "the fix", "a change" are nouns, not requests.
 const NOUN_USE = new RegExp(`\\b(?:the|a|an|this|that|your|our|any|no)\\s+(?:${DEV_VERBS})\\b`, 'gi');
 const DEV_VERB = new RegExp(`\\b(?:${DEV_VERBS})\\b`, 'i');
+// A change verb makes a request a development one even when it also asks to investigate.
+const BUILD_VERB = new RegExp(`\\b(?:${BUILD_VERBS})\\b`, 'i');
+// An investigation: more than a read-only first pass (deep dive, survey, audit, look into, find out).
+const RESEARCH_ASK =
+  /\b(?:deep[- ]dive|(?:full|complete|thorough|comprehensive|in[- ]depth|detailed)\s+(?:investigation|analysis|review|survey|audit|look)|investigat(?:e|ion|ing)|survey|audit|look into|dig into|find out)\b/i;
 const IMPERATIVE = new RegExp(`^\\s*(?:(?:please|pls)[,\\s]+)?(?:${DEV_VERBS})\\b`, 'i');
 const POLITE = /\b(?:please|pls|can you|could you|would you|can we|could we|we need|i need|i want|i'd like|let'?s|go ahead and|you should)\b/i;
 // Asking for information with a dev verb in it ("update me on", "how to build") is not a work request.
@@ -47,9 +53,26 @@ export function isStatusQuestion(content) {
   return !isDevRequest(content) && STATUS_ASK.test(bare(String(content)));
 }
 
+/**
+ * Heuristic, no LLM: does this message ask for an investigation (deep dive, survey, audit, look into)
+ * rather than a change? Live-state questions and change requests are not investigations.
+ */
+export function isResearchRequest(content) {
+  const text = bare(String(content)).replace(NOUN_USE, ' ');
+  return RESEARCH_ASK.test(text) && !BUILD_VERB.test(text) && !STATUS_ASK.test(text);
+}
+
+/** The queue kind of a directly engaged message: research-request, status-question, or none. */
+export function requestKind(content) {
+  if (isResearchRequest(content)) return 'research-request';
+  return isStatusQuestion(content) ? 'status-question' : null;
+}
+
 /** One of STATES for a directly engaged message. Authorization is by numeric id only. */
 export function requestState(message, allowlist) {
   const authorized = isAuthorized(message.authorId, allowlist);
+  // An investigation from an authorized asker is queued whole; the first pass is Daniel's, the rest the orchestrator's.
+  if (isResearchRequest(message.content)) return authorized ? 'queued-to-orchestrator' : 'pending-maintainer-review';
   if (isDevRequest(message.content)) {
     return authorized ? 'queued-to-orchestrator' : 'pending-maintainer-review';
   }
@@ -67,7 +90,10 @@ export function buildTurn({ messages, botId, skipped = 0, allowlist, ambientRema
   const human = messages.filter((m) => !m.isBot && m.authorId !== botId);
   const direct = human
     .filter((m) => m.engaged)
-    .map((m) => ({ ...m, state: requestState(m, allowlist), ...(isStatusQuestion(m.content) ? { kind: 'status-question' } : {}) }));
+    .map((m) => {
+      const kind = requestKind(m.content);
+      return { ...m, state: requestState(m, allowlist), ...(kind ? { kind } : {}) };
+    });
   const ambientAll = human.filter((m) => !m.engaged);
   const allowAmbient = ambientRemaining > 0;
   const ambient = allowAmbient ? ambientAll.slice(-AMBIENT_PROMPT_CAP) : [];
@@ -76,6 +102,7 @@ export function buildTurn({ messages, botId, skipped = 0, allowlist, ambientRema
     id: m.id, author: m.author, authorId: m.authorId, authorized: m.authorized === true,
     time: m.timestamp, content: m.content,
     ...(m.state ? { state: m.state, engaged: m.engaged } : {}),
+    ...(m.kind ? { kind: m.kind } : {}),
   });
   const skip = direct.length === 0 && ambient.length === 0;
   const parts = [
