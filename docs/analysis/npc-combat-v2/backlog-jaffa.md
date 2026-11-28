@@ -16,7 +16,7 @@ Columns follow the index. Facts are CURRENT CIMMERIA IMPLEMENTATION (seed reads)
 | 1491 | Angry Jaffa #206 BS_JaffaMale | db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:212 | Jaffa | `WP-Jaffa.WP_Staff_Plasma_4A` (Staff) | 1 / 0 | - | w1300 x1 | unresolved | B2 | staff or zat | 206 |
 | 1492 | Petbe #221 BS_JaffaMale | db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:214 | Jaffa | `WP-Jaffa.WP_Staff_Plasma_4A` (Staff) | 1 / 0 | - | w1300 x1 | unresolved | B2 | staff or zat | 163, 221, 1487 |
 | 1494 | Praxis Jaffa Guard #1371 BS_JaffaMale | db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:218 | Jaffa | `WP-Jaffa.WP_Staff_Plasma_4A` (Staff) | 1 / 0 | - | w1300 x1 | unresolved | B2 | staff or zat | 160, 189, 1371, 1380, 1486 |
-| 63861 | Union Omega - Free Jaffa Warrior | db/resources/Entities/Seed/entity_templates_union_omega.sql:136 | Jaffa | `WP-Jaffa.WP_Staff_Plasma_4A` (Staff) | 1 / 0 | - | w18 x6 | unresolved | B2 | staff or zat | 208, 444 |
+| 63861 | Union Omega - Free Jaffa Warrior | db/resources/Entities/Seed/entity_templates_union_omega.sql:136 | Jaffa | `WP-Jaffa.WP_Staff_Plasma_4A` (Staff) | 1 / 0 | - | w18 x6 | unresolved | out of scope | friendly (faction 1), Omega ambient, inert (UO-14) | 208, 444 |
 | 17 | Prisoner 329 | db/resources/Entities/Seed/entity_templates.sql:73 | Goa'uld | none | 3 / 0 | - | w12 x1 | unresolved | B6 | Goa'uld body | 1526 |
 | 42 | Ba'al | db/resources/Entities/Seed/entity_templates.sql:83 | Goa'uld | none | 1 / 0 | - | w68 x1 | unresolved | B6 | Goa'uld body | 167, 1401, 1528, 1534, 1539 |
 | 43 | Anat | db/resources/Entities/Seed/entity_templates.sql:89 | Goa'uld | none | 1 / 0 | - | w68 x1 | unresolved | B6 | Goa'uld body | 1402, 1540 |

@@ -255,11 +255,10 @@ templates.insert(SENTINEL, probe);
 | `entity_templates.sql` | 35 SGC Ba'al Jaffa (43), 34 SGC Jaffa (77) |
 | `entity_templates_lords.sql` | 1406 (30) |
 | lineup | 1453 (136), 1488 (206), 1489 (208), 1490 (210), 1491 (212), 1492 (214), 1494 (218) |
-| `entity_templates_union_omega.sql` | 63861 (136) |
 
 - **C5:** `-- STRONGLY INFERRED (NR-21): WP-Jaffa staff -> set 4 (584 + 710), weapon-map.md`; lineup rows take the mirror comment with their source id.
 - **Tests,** in `jaffa.rs`:
-  1. no-DB `jaffa_templates_carry_their_set`: the eleven pairs.
+  1. no-DB `jaffa_templates_carry_their_set`: the ten pairs.
   2. live-DB `live_db_sgc_jaffa_fights_with_set_4`: template 34 (faction 10) at 8 m, NPC `340_210`. It knows exactly [584, 710], never 592, and damages the player.
 - **Revert proof:** reverting the 34 row fails both tests.
 - **Lane:** the standard lane, steps 1-5.

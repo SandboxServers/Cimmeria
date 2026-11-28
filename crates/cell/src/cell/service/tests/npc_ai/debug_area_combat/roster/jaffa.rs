@@ -1,13 +1,15 @@
 //! The Jaffa with the staff (NR-21, registry B2): SGC Jaffa (34), SGC Ba'al Jaffa
-//! (35), Ra's Jaffa (1406), Free Jaffa Warrior (63861) and their lineup mirrors
+//! (35), Ra's Jaffa (1406) and their lineup mirrors
 //! take set 4 (`Jaffa staff ability set` = {584 Staff Auto Attack, 710 Staff Melee
 //! AA}, V1 NC-41 path). STRONGLY INFERRED from the `WP-Jaffa.WP_Staff_Plasma_4A`
 //! component on each row. None of them knows 592 Pistol Shot.
+//! 63861 Free Jaffa Warrior is Omega ambient (faction 1, UO-14) and stays inert;
+//! `live_db_omega_ambient_templates_are_inert` guards it.
 
 use super::assert_set_for_templates;
 
-/// The eleven staff-carrying templates, and their lineup mirrors, each hold set
-/// 4. Revert proof: restoring the NULL set on any of the eleven rows fails here.
+/// The ten staff-carrying templates, and their lineup mirrors, each hold set
+/// 4. Revert proof: restoring the NULL set on any of the ten rows fails here.
 #[test]
 fn jaffa_templates_carry_their_set() {
     assert_set_for_templates(&[
@@ -21,7 +23,6 @@ fn jaffa_templates_carry_their_set() {
         (1491, 4),
         (1492, 4),
         (1494, 4),
-        (63861, 4),
     ]);
 }
 

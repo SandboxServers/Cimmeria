@@ -72,7 +72,7 @@ New file `Effects/Seed/effect_nvps_npc_v2.sql`, its `\ir` line after `\ir resour
 | NR-12 (mirror) | lineup: 1411:50, 1450:129 (1); 1412:52, 1426:80, 1438:104, 1448:125 (3), per [worknotes/NR-12-ruling.md](worknotes/NR-12-ruling.md) | 1, 3 |
 | NR-13 (B3) | ent: 70:107, 69:111, 81:162; lineup: 1565:367 (373), 1564:365 (2), 1566:369 (374), 1569:375 (375); 1563 (DroneTank, NoTemplate tag) stays NULL (NR-13 deviation) | 375, 373, 374 |
 | NR-14 (AMBRat) | ent: 74:141; lineup: 1554:344 | 380 |
-| NR-21 (B2) | ent: 35:43, 34:77; lords: 1406:30; lineup: 1453:136, 1488:206, 1489:208, 1490:210, 1491:212, 1492:214, 1494:218; uo: 63861:136 | 4 |
+| NR-21 (B2) | ent: 35:43, 34:77; lords: 1406:30; lineup: 1453:136, 1488:206, 1489:208, 1490:210, 1491:212, 1492:214, 1494:218 | 4 |
 | NR-22 (Carnosaur) | ent: 71:109; lineup: 1559:354 | 381 |
 | NR-23 (Rhinolion) | ent: 75:156; lineup: 1560:356 | 382 |
 | NR-24 (Lenny) | ent: 73:113; lineup: 1556:348. 1557 (baby) stays NULL | 383 |

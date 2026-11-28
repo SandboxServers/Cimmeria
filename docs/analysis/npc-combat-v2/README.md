@@ -48,7 +48,7 @@ Exact rows, sets and packets: [batch-spec.md § 2 and § 4](batch-spec.md#4-temp
 | B1 | Firearm humans | 10, 174, 175, 178, 187, 188, 419, 425, 1331 and lineup 1410, 1433, 1434, 1436 (set 366, 9 templates and 4 lineup rows); lineup 1412, 1426, 1438, 1448 (set 3, mirrors); lineup 1411, 1450 (set 1) | set 366 = 559 + 595 | STRONGLY INFERRED (weapon-map.md) | 2 (NR-12, NR-15) |
 | B3 | Mechanical | 69, 70, 81 and lineup 1563-1566, 1569 | sets 373-375 (drone family) | STRONGLY INFERRED (NR-06) | 2 (NR-13) |
 | B4a | AMBRat | 74, lineup 1554 | set 380 = 983 Bite | RECONSTRUCTED | 2 (NR-14) |
-| B2 | Jaffa with a staff | 34, 35, 1406, 63861 and 7 lineup rows | V1 set 4 (584 + 710) | STRONGLY INFERRED | 3 (NR-21) |
+| B2 | Jaffa with a staff | 34, 35, 1406 and 7 lineup rows | V1 set 4 (584 + 710) | STRONGLY INFERRED | 3 (NR-21) |
 | B4b | Organic creatures | Carnosaur 71/1559 (381), Rhinolion 75/1560 (382), Lenny 73/1556 (383; 1557 NULL, D-NR3), Twilla 80/1561 (384, stationary) | 983 Bite or 1433 Mob Strike; Twilla adds 1216 | RECONSTRUCTED | 3 (NR-22..25) |
 | B5 | Straegis Fighter | 78/1567 | set 385 = 221 | RECONSTRUCTED (NR-08) | 4a (NR-31) |
 | B6 | Elec-ribbon Goa'uld | 210, 211, 1404 and lineup 1535, 1536, 1545 | V1 set 4 (D-NR7) | EARLIEST LEGACY DATA | 4a/4b (NR-32a, NR-32b) |
