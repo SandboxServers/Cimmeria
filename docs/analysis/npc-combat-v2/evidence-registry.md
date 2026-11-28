@@ -211,16 +211,16 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 80 `Twilla Tree`, ability set NULL, body `MOB_TwillaTree.BS_MOB_TwillaTree`, two components (`BC_MOB_TwillaTreeBottom`, `BC_MOB_TwillaTreeTop`), event set 570 | EARLIEST LEGACY DATA | `entity_templates.sql:158` | NR-02 |
+| Template | 80 `Twilla Tree`, ability set 384 (was NULL; RECONSTRUCTED, D-NR10), body `MOB_TwillaTree.BS_MOB_TwillaTree`, two components (`BC_MOB_TwillaTreeBottom`, `BC_MOB_TwillaTreeTop`), event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:165` | NR-02, NR-25 |
 | AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-06 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-06 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-06 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-06 |
-| Ability set and abilities | None assigned (see AMBRat, R7) | EARLIEST LEGACY DATA | README R7 | NR-06 |
-| Effect | None: no ability set is assigned, so no effect | EARLIEST LEGACY DATA (absence) | the `Template` row of this table | NR-02 |
+| Ability set and abilities | Set 384 = 1433 `Mob Strike` + 1216 `Drone Ranged AA` (`abilities.sql:2047`, `:1947`); no client record names the tree's attack (README R7, D-NR10) | RECONSTRUCTED | `entity_templates.sql` and `entity_templates_debug_area_lineup.sql` (NR-25 C5 comments) | NR-06, NR-25 |
+| Effect | 1216 runs effect 1381 (STRONGLY INFERRED, NR-13); 1433 uses its own effect ids in `abilities.sql:2047` | STRONGLY INFERRED; RECONSTRUCTED (set) | `db/resources/Effects/Seed/effect_nvps_npc_v2.sql` | NR-13, NR-25 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Not written; `roster/` stub (Z14 spawn 80) | UNRESOLVED | `roster/twilla.rs` | NR-25 |
+| Runtime test | Written: `roster/twilla.rs` (Z14 spawn 14344 `is_stationary`; live-DB fight test on DB `sgw_nr_25`) | CURRENT CIMMERIA IMPLEMENTATION | `roster/twilla.rs` | NR-25 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Android (lineup 1562)
