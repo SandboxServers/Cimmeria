@@ -1,1 +1,23 @@
-//! NR-26 fills this.
+//! NR-26a: the first half of the lineup rows (D-NR4). Each lineup row takes the
+//! set of its source template, the template its spawn tag
+//! `DebugArea_VisualLineup_<source>` names. The rows here are the Jaffa and
+//! human lineup actors on set 390 = {733 Fists Melee AA} (D-NR6, STRONGLY
+//! INFERRED), and lineup 1486 on set 4, which its source 189 (Praxis Jaffa
+//! Guard) already holds. The second half is NR-26b.
+
+use super::assert_set_for_templates;
+
+/// The 27 first-half lineup rows and their sets. Revert proof: reverting the
+/// 1455 row to NULL fails here by its id.
+#[test]
+fn lineup_first_half_carries_its_sets() {
+    let pairs: Vec<(i32, i32)> = [1429, 1430]
+        .into_iter()
+        .chain(1455..=1475)
+        .chain([1482, 1483, 1484])
+        .map(|id| (id, 390))
+        .chain([(1486, 4)])
+        .collect();
+    assert_eq!(pairs.len(), 27, "the first half holds 27 lineup rows");
+    assert_set_for_templates(&pairs);
+}
