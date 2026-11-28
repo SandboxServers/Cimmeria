@@ -5,7 +5,7 @@
 //! 3503 detonates it as a delayed area hit. Everything here is pure; the cast
 //! hook (NX-15b) owns the I/O.
 
-#![allow(dead_code)] // NX-15b's cast hook is the caller; until it lands only tests use these.
+#![allow(dead_code)] // NX-15b removes this allow: its cast hook is the caller; until then only tests use these.
 
 use std::time::{Duration, Instant};
 
@@ -23,8 +23,6 @@ pub(super) const TASKER_RADIUS_M: f32 = 8.0;
 pub(super) const TASKER_EXPIRE_S: f32 = 20.0;
 
 /// A marked ground point waiting to be detonated.
-// NX-15b reads both fields from the cast hook.
-#[allow(dead_code)]
 #[derive(Debug, Clone, Copy)]
 pub(in crate::cell) struct Tasker {
     pub point: Vector3,
@@ -180,5 +178,18 @@ mod tests {
         assert!(s.tasker.is_none());
         assert!(allowed(&s, CREATE_TASKER, late));
         assert!(!expire(&mut s, late));
+    }
+
+    #[test]
+    fn expired_tasker_counts_as_absent() {
+        let t0 = Instant::now();
+        let mut s = state_with(v(1.0, 1.0), t0);
+        let late = t0 + secs(TASKER_EXPIRE_S + 0.1);
+        // expire() has not run: the stale tasker must not block 3502 or satisfy 3503.
+        assert!(allowed(&s, CREATE_TASKER, late));
+        assert!(!allowed(&s, DETONATE_TASKER, late));
+        record(&mut s, v(9.0, 9.0), late);
+        let t = s.tasker.unwrap();
+        assert_eq!((t.point.x, t.created_at), (9.0, late));
     }
 }
