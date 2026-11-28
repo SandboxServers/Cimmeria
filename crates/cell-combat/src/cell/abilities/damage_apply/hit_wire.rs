@@ -22,6 +22,8 @@ pub(super) struct HitWire<'a> {
     pub effect_seq: u32,
     pub result_code: u8,
     pub effect_results: &'a [ClientEffectResult],
+    /// The ability's effects, for the target hit sequence (D-NY1).
+    pub effect_ids: &'a [i32],
     /// The target's dirty stats, already serialized and cleared.
     pub target_stat_update: Vec<u8>,
 }
@@ -38,6 +40,7 @@ pub(super) async fn send_hit_results(
         effect_seq,
         result_code,
         effect_results,
+        effect_ids,
         target_stat_update,
     } = hit;
     // onEffectResults — send to both attacker and target, but avoid double-sending.
@@ -87,6 +90,18 @@ pub(super) async fn send_hit_results(
         )
         .await;
     }
+
+    // The target hit sequence (D-NY1): each effect's Effect_Hit_* on the target.
+    super::hit_sequence::send_target_hit_sequences(
+        entity_id,
+        target_eid,
+        ability_id,
+        effect_ids,
+        result_code,
+        tx,
+        space_mgr,
+    )
+    .await;
 
     // onStatUpdate to target — health bar changes must reach witnesses so the
     // spectator sees the health drain. Fan out to self+witnesses of the target.

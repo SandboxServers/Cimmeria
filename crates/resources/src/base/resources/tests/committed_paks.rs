@@ -96,6 +96,7 @@ fn generated_sequence_xml_matches_a_shipped_entry() {
         event_id: 8000,
         kismet_script_name:
             "Castle_Cellblock-fffefffd.Main_Sequence.Prefabs.GLB-RingTransporterBase_TC00_Pf0_Seq_0",
+        nvps: &[],
     });
     assert_eq!(
         String::from_utf8_lossy(&generated),

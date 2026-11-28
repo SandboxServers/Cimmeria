@@ -515,6 +515,13 @@ ALTER TABLE ONLY pet_summons
     ADD CONSTRAINT pet_summons_pkey PRIMARY KEY (ability_id);
 
 --
+-- Name: npc_ability_presentation_pkey; Type: CONSTRAINT; Schema: resources; Owner: -
+--
+
+ALTER TABLE ONLY npc_ability_presentation
+    ADD CONSTRAINT npc_ability_presentation_pkey PRIMARY KEY (template_id, ability_id);
+
+--
 -- TOC entry 3007 (class 2606 OID 63287)
 -- Name: point_set_points_pkey; Type: CONSTRAINT; Schema: resources; Owner: -; Tablespace: 
 --

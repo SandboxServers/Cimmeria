@@ -105,6 +105,8 @@ SGWEntity (0 own, 0 interfaces with client methods)
 | 10 | `onEntityTint` | `UINT32 primaryColorId, UINT32 secondaryColorId, UINT32 skinColorId` |
 | 11 | `onBeingNameIDUpdate` | `INT32 BeingNameID` |
 
+NPC casts send `onSequence` with one NVP, `getAmmoType=false` (NY-22a), so the 66-byte form applies to NPC sources; player sources keep the 26-byte form above.
+
 ### SGWBeing (interface) — 8 methods, indices 12–19
 
 | Index | Method | Args |

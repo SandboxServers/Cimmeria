@@ -39,6 +39,7 @@
 //! - `support_shot` — beneficial ammo (AM-11d): the ally/self admission and
 //!   hostile refusal at launch and fire, and the damage-free resolve that
 //!   runs only the ammo's on-hit effect.
+//! - `npc_weapon_nvps` — NY-22a: the NPC getAmmoType NVP on phase sequences.
 //! - `sequence` — the Ability_Begin / Ability_End / Ability_Interrupt
 //!   `onSequence`: shared packing, owner + witnesses routing, and the NPC
 //!   attack-animation WARNs (NA43).
@@ -55,6 +56,7 @@ mod incapacitated;
 mod kill_credit;
 mod no_mechanics;
 mod not_known;
+mod npc_weapon_nvps;
 mod owner_pet;
 mod sequence;
 mod shield_full;
@@ -76,6 +78,7 @@ pub use owner_pet::{is_owner_pet_ability, owner_pet_tick, owner_pet_tick_at};
 pub(super) use fire::fire_cast;
 pub use kill_credit::credit_ground_deaths;
 pub(crate) use kill_credit::credited_player;
+pub(in crate::cell::abilities) use sequence::ability_sequence_args;
 pub(super) use sequence::{play_ability_sequence, AbilityPhase, PhaseSequence};
 #[cfg(test)]
 pub(crate) use warmup::resolve_warmups;

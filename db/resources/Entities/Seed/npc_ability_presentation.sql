@@ -1,0 +1,6 @@
+--
+-- Data for Name: npc_ability_presentation; Type: TABLE DATA; Schema: resources; Owner: -
+--
+-- NPC combat V1.2 (NY-24a, D-NY4). No rows yet: NY-31 adds the first row
+-- (the ScavDog attack, template 76 with its own event set), and NY-24b
+-- consumes the table. Table: resources/Entities/Tables/npc_ability_presentation.sql.

@@ -31,7 +31,7 @@ player, the account and both worlds. The rule lives in
 
 This page covers the zones from packets DA-02, DA-03 and DA-04, the
 stargate (DA-07), the ring transports that link them (DA-08, DA-11), the
-System Lords' summit (DA-09) and the Visual NPC Lineup (DA-10), and the NC-03 combat reference range (Z12).
+System Lords' summit (DA-09) and the Visual NPC Lineup (DA-10), the NC-03 combat reference range (Z12) and the NX-03 creature range (Z13).
 [Which station tests what](#which-station-tests-what) (DA-05) maps each
 restored system to its station and UAT step. Each packet's rows are
 in their own seed files:
@@ -69,6 +69,8 @@ in their own seed files:
   14100-14109, chains 24050-24069. See [Minigame terminals](#minigame-terminals).
 - DR-03b (the Armory, [debug-armory campaign](../analysis/debug-armory/README.md)): `entity_templates_debug_area_armory.sql` (templates 1610-1616), `spawnlist_debug_area_armory.sql` (spawns 14110-14116) and `item_lists_debug_area_armory.sql` (buy lists 1310-1316, sell list 1349), inside the free block templates 1610-1659, spawns 14110-14299, item lists 1310-1349. See [Armory](#armory).
 - NC-03 (Z12, the combat reference range, [npc-combat-reference campaign](../analysis/npc-combat-reference/README.md)): `entity_templates_debug_area_reference.sql` (templates 1380-1381; 1382-1389 reserved) and `spawnlist_debug_area_reference.sql` (spawns 14300-14304; 14305-14319 reserved), inside the block templates 1380-1389, spawns 14300-14319. See [Combat reference range](#combat-reference-range).
+- NX-03 (Z13, the creature range, [npc-combat-v1-1 campaign](../analysis/npc-combat-v1-1/README.md)): `spawnlist_debug_area_creatures.sql` (spawns 14320-14321; 14322-14339 reserved), inside the block spawns 14320-14339. See [Creature range](#creature-range).
+- NR-03 (Z14, the roster range, [npc-combat-v2 campaign](../analysis/npc-combat-v2/README.md)): `spawnlist_debug_area_roster.sql` (spawns 14340-14349; 14350-14399 reserved, NR-10 adds the human, Jaffa and Goa'uld rows from 14360), inside the block spawns 14340-14399. See [Roster range](#roster-range).
 
 Heading 0 faces +Z and -1.5708 faces -X.
 
@@ -105,6 +107,8 @@ DA-05's map from each restored system to the station that tests it. The step ids
 | Cover and line of sight | Z8 cover course | DA-U35, DA-U36 |
 | Death and respawn | Z9 death yard, respawners 130 and 131 | DA-U37, DA-U38 |
 | NPC combat reference (NID, PRU, ScavDog, Jaffa) | Z12 combat reference range | NC-03; the NC packets (docs/analysis/npc-combat-reference/) |
+| Creature range (Straegis Titan, Horden) | Z13 creature range | NX-03; the NX packets (docs/analysis/npc-combat-v1-1/) |
+| Roster range (V2 creatures, Straegis, mechanicals) | Z14 roster range | NR-03; the NR packets (docs/analysis/npc-combat-v2/) |
 | Starter kit and seeded characters | A new character at Z3; the seed | DA-U39 to DA-U44 |
 | Gate travel (outbound) | The Debug Area stargate (DA-07, #1232) | DA-U45 |
 | Ring transport | The nine ring stations (DA-08, #1234; Lineup, DA-11) | DA-U46 |
@@ -365,8 +369,8 @@ Every gallery look also stands, friendly and passive, in
 [Z10, the Visual NPC Lineup](#visual-npc-lineup), with every other
 character look.
 
-**Placed: 99 of the 101 hostile templates.** 25 carry an ability set (sets 1
-to 6: the drones, the NID and SGC humans, the named Jaffa, the Goa'uld and the ScavDog's Mob Strike); the other 74 have no set and no human firearm component, so they idle and log combat_profile_unresolved (NC-30, narrowed to firearms by NC-50b and D-NC13: template 92 Hyena Jaffa carries only WP_HandToHand_1A, a melee weapon, so it idles and no gallery NPC fires 592)
+**Placed: 99 of the 101 hostile templates.** 30 carry an ability set (sets 1
+to 6, 360, 361, 374, 375 and 380: the drones, the NID and SGC humans, the named Jaffa, the Goa'uld, the ScavDog's Mob Strike, Horden's RECONSTRUCTED Bite 983, the Straegis Titan's RECONSTRUCTED kit 3500-3503 (set 360), and the Ancient Drone, BattleWalker and AMBRat kits (sets 374, 375 and 380)); the other 69 have no set and no human firearm component, so they idle and log combat_profile_unresolved (NC-30, narrowed to firearms by NC-50b and D-NC13: template 92 Hyena Jaffa carries only WP_HandToHand_1A, a melee weapon, so it idles and no gallery NPC fires 592)
 until they get their own kit. 62 have no display name (no `name_id`, or an
 empty moniker such as 4's): their nameplate is blank, which is why each one
 has a tag.
@@ -686,6 +690,64 @@ spawn 13020), the Basic Equipment Quartermaster (300, 13001) and the munitions
 vendor (1302, 13006). Spawns 14300-14319 are the range's block (D-NC9); 14305
 to 14319 are reserved for it.
 
+## Creature range
+
+Z13 (NX-03) is where the NPC combat V1.1 campaign
+([docs/analysis/npc-combat-v1-1](../analysis/npc-combat-v1-1/README.md))
+checks the two creatures it adds kits for: the Straegis Titan (template 79) and
+Horden (72). It is seed only (`spawnlist_debug_area_creatures.sql`, spawns
+14320 to 14339, 14322 to 14339 reserved), so later packets change behaviour and
+these rows stay. Both rows are aggressive on purpose (`aggression_override` NULL,
+30 s respawn, Titan loot table 40 on spawn 14320 only, Horden none), while gallery spawn
+13306 stays neutral.
+
+| Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
+|---|---|---|---|---|
+| `DebugArea_NT_Titan` | 14320 | 79 Straegis Titan | (540, 16.62, -710) | Fights with its RECONSTRUCTED kit (set 360: abilities 3500-3503); switches to its D phase once at 50% health (RECONSTRUCTED, D-NX6); drops loot item 2041 on this spawn only (RECONSTRUCTED, D-NX8); animation and sound UNRESOLVED (G1, G2) |
+| `DebugArea_NT_Horden` | 14321 | 72 Horden | (320, -1.93, -820) | Bites (983, RECONSTRUCTED; no animation, G1) |
+
+The Titan is 35 m tall (scale 35.15), so its pen is on open east ground 131 m or
+more from every other world-1300 spawn, respawner and ring pad, Horden included.
+Horden is on the flat ground south of the arena, 68 m or more from every spawn.
+Reach them on foot from the Z1 arrival (251, 8, -962): Horden is about 160 m
+north-north-east; the Titan is about 380 m north-east, east of Horden.
+Both y values are grounded from
+`ihpet_crater_light.nav`.
+
+## Roster range
+
+Z14 (NR-03) is where the NPC combat V2 campaign
+([docs/analysis/npc-combat-v2](../analysis/npc-combat-v2/README.md))
+adds the first pens for the V2 creature, Straegis and mechanical families. It
+is seed only (`spawnlist_debug_area_roster.sql`, spawns 14340 to 14349; 14350
+to 14399 are reserved, and NR-10 adds the human, Jaffa and Goa'uld rows from
+14360). Templates 69 to 81 are the creature and mechanical rows already in
+`entity_templates.sql`, so no template is added. Every row is on world 1300,
+aggressive (`aggression_override` NULL, template default), with a 20 s respawn
+and no loot override.
+
+| Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
+|---|---|---|---|---|
+| `DebugArea_NR_Creature_AMBRat` | 14340 | 74 AMBRat | (-25, 30.45, -770) | Bites in reach (set 380 = 983 Bite, NR-14) |
+| `DebugArea_NR_Creature_Carnosaur` | 14341 | 71 Carnosaur | (-20, 33.16, -725) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Creature_Rhinolion` | 14342 | 75 Rhinolion | (-20, 37.13, -670) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Creature_Lenny` | 14343 | 73 Lenny | (5, 16.10, -800) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Creature_TwillaTree` | 14344 | 80 Twilla Tree | (125, -12.10, -765) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Straegis_Fighter` | 14345 | 78 Straegis Fighter | (120, -8.87, -810) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Straegis_Beacon` | 14346 | 77 Straegis Beacon | (205, -10.47, -800) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Mechanical_MalfunctioningDrone` | 14347 | 69 Malfunctioning Drone | (250, -8.61, -805) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Mechanical_BattleWalker` | 14348 | 70 BattleWalker | (275, 5.35, -665) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Mechanical_AncientDrone` | 14349 | 81 Ancient Drone | (195, -2.16, -845) | Holds fire until its NR batch lands |
+
+The ten pens are on the Z1 plaza ground that the arrival reaches, with y grounded
+from `ihpet_crater_light.nav`. Each pen is 40 m or more from every other pen and
+from every world-1300 spawn, cover node and fixed point, 50 m or more from Horden,
+and clear of the Slope patrol and every other station by the reach guard's distance.
+The nearest one to the Z13 Titan (the BattleWalker, 14348) is about 269 m away. Headings are 3.1416, which
+faces -Z toward the Z1 plaza.
+
+**Route.** The test `roster_pens_stand_on_mesh_and_reach_from_arrival` finds a navmesh path from the Z1 arrival (251, 8, -962) to every pen; the longest navmesh route (to the BattleWalker, 14348) is about 576 m, and the shortest (the Ancient Drone, 14349) about 177 m. Nobody has walked the route in the client.
+
 ## Reach between stations
 
 The plan keeps hostile zones apart. The guards in
@@ -743,6 +805,14 @@ seed file, so another packet's NPCs take part as soon as they are seeded:
   20 s respawn and no aggression override, the pens 35 m or more apart, each
   template's abilities today, and (live DB) that the loaders return the five
   rows with the Jaffa clones on faction 10. The sibling files (nid, jaffa, scavdog, pru, melee_preference, placeholder_policy) hold the per-reference tests.
+- `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/creatures/` (NX-03)
+  pins the Z13 rows: the two tags on templates 79 and 72 with a 30 s respawn and
+  no aggression override, the Titan 120 m and Horden 50 m or more from everything,
+  both templates' ability sets (Titan 3500-3503, Horden 983), and (live DB) that the loaders return
+  the two rows. The sibling files (titan_kit, titan_presentation, titan_set,
+  stance, tasker, horden, v1_regression) are stubs that later NX packets fill.
+  titan (NX-16) runs the live Titan fight: its own kit, melee against ranged by
+  distance, the tasker held until half health, sequence 3030.
 - `crates/cell/src/cell/service/tests/npc_ai/debug_area/` (DA-03) runs on the
   same files and reads every world-1300 row of every seed file, DA-04's
   included. It needs no database.
@@ -783,7 +853,7 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
   seen in this map.
 - DA-03: the patroller walks navmesh heights, which float up to about 2.6 m
   above the terrain on the slope between z -690 and -650.
-- DA-03: 74 gallery NPCs have no ability set and idle (NC-30; NC-13 moved the ScavDog to set 6; NC-50b: template 92 Hyena Jaffa carries only WP_HandToHand_1A, a melee weapon, so it idles too), so they play no attack
+- DA-03: 69 gallery NPCs have no ability set and idle (NC-30; NC-13 moved the ScavDog to set 6; NX-17 gave Horden set 361, neutral by override; NX-13 gave the Titan, Ancient Drone and BattleWalker sets 360, 374 and 375; NC-50b: template 92 Hyena Jaffa carries only WP_HandToHand_1A, a melee weapon, so it idles too), so they play no attack
   animation; 62 have blank nameplates.
 - DA-03: how the client colours a passive (NEUTRAL-override) faction-10 NPC has
   not been seen on this map. The largest gallery bodies may overlap at 8 m.
@@ -829,8 +899,8 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
 |---:|---:|---|---|---:|---|---|
 | 13300 | 4 | Prisoner retrieval unit | (none) | 1 | 2 (PRU) | (55, -592) |
 | 13301 | 145 | Prisoner retrieval unit - Castle | Prisoner Retrieval Unit | 1 | 2 (PRU) | (59, -592) |
-| 13302 | 81 | Ancient Drone | Agnos Drone | 1 | none (idles, warns) | (63, -592) |
-| 13303 | 70 | BattleWalker | (none) | 1 | none (idles, warns) | (69, -592) |
+| 13302 | 81 | Ancient Drone | Agnos Drone | 1 | 374 | (63, -592) |
+| 13303 | 70 | BattleWalker | (none) | 1 | 375 | (69, -592) |
 
 #### Straegis
 
@@ -838,16 +908,16 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
 |---:|---:|---|---|---:|---|---|
 | 13304 | 77 | Straegis Beacon | Straegis Beacon | 1 | none (idles, warns) | (79, -592) |
 | 13305 | 78 | Straegis Fighter | Straegis Fighter | 1 | none (idles, warns) | (83, -592) |
-| 13306 | 79 | Straegis Titan | Straegis Titan | 1 | none (idles, warns) | (89, -592) |
+| 13306 | 79 | Straegis Titan | Straegis Titan | 1 | 360 (Titan kit 3500-3503, RECONSTRUCTED; neutral by aggression_override) | (89, -592) |
 
 #### Creatures
 
 | Spawn | Template | Template name | Name shown | Level | Ability set | Position (x, z) |
 |---:|---:|---|---|---:|---|---|
-| 13307 | 74 | AMBRat | Rat | 1 | none (idles, warns) | (99, -592) |
+| 13307 | 74 | AMBRat | Rat | 1 | 380 (Bite 983, RECONSTRUCTED; neutral by aggression_override 3) | (99, -592) |
 | 13308 | 76 | ScavDog | (none) | 1 | 6 (Mob Strike) | (103, -592) |
 | 13309 | 73 | Lenny | Lenny | 1 | none (idles, warns) | (107, -592) |
-| 13310 | 72 | Horden | (none) | 1 | none (idles, warns) | (113, -592) |
+| 13310 | 72 | Horden | (none) | 1 | 361 (Bite 983, RECONSTRUCTED; neutral by aggression_override 3) | (113, -592) |
 | 13311 | 75 | Rhinolion | (none) | 1 | none (idles, warns) | (121, -592) |
 | 13312 | 71 | Carnosaur | Carnosaur | 1 | none (idles, warns) | (129, -592) |
 | 13313 | 80 | Twilla Tree | Twilla Vines | 1 | none (idles, warns) | (137, -592) |
@@ -1606,8 +1676,7 @@ else. It has no event set: the sources' event set 570 is only the plain
 "Players default event set" (the default animation sequences, no scripted
 hooks), and the actors are seeded without it. If the client shows an actor
 that does not idle or animate without it, 570 goes back on every actor;
-that is the one event set the lineup may carry. Nor does an actor carry an
-ability set, ammo, loot, vendor lists, trainer list,
+that is the one event set the lineup may carry. An actor carries an ability set only when it is exactly its source template's set (D-NR4; guarded by `debug_area_lineup_live_db_sets_mirror_the_source`), and a NoTemplate row carries none. Nor does an actor carry ammo, loot, vendor lists, trainer list,
 dialog speaker, interaction type or sets, weapon, patrol, wander, follow,
 speed, leash, aggro or assist radius, cover, respawn or training-dummy
 mark, and no content chain, mission step or dialog names it. Every actor
