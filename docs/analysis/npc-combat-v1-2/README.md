@@ -163,7 +163,7 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NY-60 | Campaign review loop (with NX-40, NR-50) | 7 | packet-reviewer | wave 6 | BlockedDependency |
 | NY-61 | Close-out (with NX-41, NR-51) | 7 | documentation-writer | NY-60 | BlockedDependency |
 
-35 rows: 20 done or integrated, 7 cancelled, 8 left (NY-40, 41, 50, 51, 52, 53, 60, 61).
+35 rows: 22 done or integrated, 7 cancelled, 6 left (NY-50, 51, 52, 53, 60, 61).
 
 Follow-ups carried from the wave 3-4 review (no packet yet): `fight.rs` is 590 lines (soft cap 500), so a later packet splits it; the generated blocks are stale (`regen.py --check --skip-crate-graph`), and the close-out regenerates them.
 
