@@ -148,6 +148,7 @@ mod live_db {
             "the firearm human logs combat_profile_unresolved"
         );
     }
+
     /// A `WP-Jaffa.*` weapon is not a human firearm: the template with no set
     /// logs exactly one `combat_profile_unresolved` for two spawns, and both
     /// NPCs hold fire at 5 m. Revert proof: under `Legacy` no unresolved row

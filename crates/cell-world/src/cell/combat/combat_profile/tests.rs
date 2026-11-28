@@ -170,7 +170,7 @@ fn first_report_is_true_once_per_template() {
 /// D-NR5 pinned (NR-15, was D-NC1): production runs `Never`. Revert proof:
 /// setting the constant back to `RequireWeaponEvidence` fails here.
 #[test]
-fn production_policy_is_require_weapon_evidence() {
+fn production_policy_is_never() {
     assert_eq!(PLACEHOLDER_POLICY, PlaceholderPolicy::Never);
 }
 
