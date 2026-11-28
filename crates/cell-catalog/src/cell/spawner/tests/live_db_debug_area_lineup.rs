@@ -377,8 +377,10 @@ mod live_db {
 
     /// Every lineup row loads into world 1300 as what it is meant to be: a
     /// stationary, friendly mob that stands still and never fights, carrying
-    /// its nameplate, with a unique tag. Revert proof: clear `is_stationary`
-    /// or drop `display_name` from the loader query, and this names it.
+    /// its nameplate, with a unique tag. Abilities come only from a set that
+    /// mirrors the source (`live_db_debug_area_lineup_sets`). Revert proof:
+    /// clear `is_stationary` or drop `display_name` from the loader query,
+    /// and this names it.
     #[tokio::test]
     async fn debug_area_lineup_live_db_rows_load_friendly_and_stationary() {
         let pool = require_db_or_skip!();
@@ -409,8 +411,8 @@ mod live_db {
             if r.display_name.as_deref().is_none_or(str::is_empty) {
                 why.push("no nameplate".into());
             }
-            if r.event_set_id.is_some() || !r.ability_ids.is_empty() || r.loot_table_id.is_some() {
-                why.push("has an event set, abilities or loot".into());
+            if r.event_set_id.is_some() || r.loot_table_id.is_some() {
+                why.push("has an event set or loot".into());
             }
             if r.interaction_type != 0
                 || !r.static_interaction_sets.is_empty()
