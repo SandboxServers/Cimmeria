@@ -107,15 +107,28 @@ fn creature_pens_are_apart() {
     }
 }
 
-/// Both templates carry no abilities today, so both hold fire (D-NC1).
-/// NX-13 (Titan set 360) and NX-17 (Horden) change this expectation.
-/// Revert proof: giving either template an ability set fails here by name.
+/// The Titan (79) has no ability set yet, so it knows no abilities. NX-13
+/// gives it set 360 and changes this expectation. Revert proof: giving the
+/// Titan a set fails here by name.
 #[test]
-fn creature_profiles_today() {
+fn titan_profile_today() {
     let records = world_records();
-    for tag in [TITAN_TAG, HORDEN_TAG] {
-        assert!(creature_row(&records, tag).ability_ids.is_empty(), "{tag}");
-    }
+    assert!(
+        creature_row(&records, TITAN_TAG).ability_ids.is_empty(),
+        "{TITAN_TAG}"
+    );
+}
+
+/// Horden (72) knows 983 Bite alone (D-NX2, NX-17; RECONSTRUCTED, no animation).
+/// Revert proof: a NULL set on template 72 leaves it empty, so this fails.
+#[test]
+fn horden_profile_today() {
+    let records = world_records();
+    assert_eq!(
+        creature_row(&records, HORDEN_TAG).ability_ids,
+        vec![983],
+        "{HORDEN_TAG}"
+    );
 }
 
 mod live_db {
