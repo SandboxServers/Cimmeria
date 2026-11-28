@@ -1,0 +1,21 @@
+{
+  "description": "Exact command lines Daniel may run through the PowerShell tool (watch.ps1 passes each as PowerShell(<command>) in --allowedTools; every other command is denied). Each entry was read in full and is read-only: no writes to tracked files, no network, no process kills, no database or git writes. Entries are exact matches, so no extra arguments are allowed. See README.md, Read-only tools.",
+  "tools": [
+    {
+      "command": "python tools/agent-skills/sync.py --check",
+      "reason": "Reports stale or orphan files in the agent-skills mirror. The write path (apply) runs only without --check, and --check prints and returns."
+    },
+    {
+      "command": "python tools/docs-gen/regen.py --check --skip-crate-graph",
+      "reason": "Lists stale generated doc blocks. main() sets write = not args.check, so --check rewrites nothing; --skip-crate-graph keeps cargo metadata out of the run."
+    },
+    {
+      "command": "python tools/telemetry-coverage/abilities.py --check",
+      "reason": "Compares the coverage matrix with a fresh render and exits 1 on drift. MATRIX.write_bytes runs only after the --check branch has returned."
+    },
+    {
+      "command": "pwsh -NoProfile -File tools/check-figure-sources.ps1",
+      "reason": "Compares figure source and SVG commit times through read-only git log calls and prints results with Write-Host. It writes no files and takes no arguments."
+    }
+  ]
+}

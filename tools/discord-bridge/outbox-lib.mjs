@@ -1,0 +1,165 @@
+// Outbox: orchestrator sessions append events (notify.mjs); the watcher drains them into one
+// in-character Discord post. Only notify.mjs and the watcher touch the file. Events are DATA.
+import { appendFileSync, closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { snowflake } from './discord.mjs';
+import { checkAttachments } from './attach-lib.mjs';
+import { repoRoot } from './root-lib.mjs';
+
+export const KINDS = [
+  'merged', 'pr-opened', 'ci-red', 'ci-green', 'release', 'blocked',
+  'decision-needed', 'campaign-milestone', 'uat-result', 'status-reply', 'research-result',
+];
+export const CAPS = { source: 80, title: 100, detail: 400, refs: 200 };
+// A research-result carries the findings themselves, so its detail may be longer; Discord posts stop at 2000.
+export const RESEARCH_DETAIL_CAP = 1900;
+// A repo path (no URL, no spaces): where the full report lives.
+const REPO_PATH = /^(?:docs|\.claude)[\\/][\w.\\/-]+$/;
+
+// Anything that looks like a credential, an address or an internal host is refused outright.
+export const SECRET_PATTERNS = [
+  [/\b\d{1,3}(?:\.\d{1,3}){3}\b/, 'an IPv4 address'],
+  [/\b[A-Za-z0-9_-]{23,28}\.[A-Za-z0-9_-]{6,7}\.[A-Za-z0-9_-]{27,}\b/, 'a token-shaped string'],
+  [/\b(?:sk|pk|ghp|gho|ghs|xox[bap])[-_][A-Za-z0-9_-]{16,}/, 'an API key'],
+  [/\b(?:bearer|basic)\s+[A-Za-z0-9._~+/-]{12,}/i, 'an auth header value'],
+  [/\b(?:password|passwd|secret|token|api[_-]?key|credential)s?\s*[:=]/i, 'a credential assignment'],
+  [/\b[A-Fa-f0-9]{40,}\b/, 'a long hex string'],
+  [/\b[A-Za-z0-9+/]{40,}={0,2}(?![A-Za-z0-9+/])/, 'a long encoded string'],
+  [/\.(?:local|internal|lan|corp)\b|\blocalhost\b|\bcimmeria-(?:colo|gw)\b/i, 'an internal host'],
+];
+const URL_RE = /\b[a-z][a-z0-9+.-]*:\/\/([^\s/]+)/gi;
+
+export function validateEvent(input, { root } = {}) {
+  const errors = [];
+  const attach = Array.isArray(input.attach) ? input.attach : [];
+  const ev = {
+    ts: new Date().toISOString(),
+    source: String(input.source ?? 'orchestrator'),
+    kind: String(input.kind ?? ''),
+    title: String(input.title ?? '').trim(),
+    detail: String(input.detail ?? '').trim(),
+    refs: String(input.refs ?? '').trim(),
+    // The Discord message id of the request this event reports on; the follow-up replies to it.
+    request: String(input.request ?? '').trim(),
+  };
+  if (ev.request && !snowflake.test(ev.request)) errors.push('request must be a Discord message id (17 to 20 digits)');
+  if (!KINDS.includes(ev.kind)) errors.push(`kind must be one of ${KINDS.join('|')}`);
+  // The orchestrator's answer to a queued status question; it must thread under that question.
+  if (ev.kind === 'status-reply' && !ev.request) errors.push('status-reply needs --request <Discord message id of the status question>');
+  // The orchestrator's full result of an investigation; it threads under the request and points at the report.
+  if (ev.kind === 'research-result') {
+    if (!ev.request) errors.push('research-result needs --request <Discord message id of the research request>');
+    if (!REPO_PATH.test(ev.refs)) errors.push('research-result needs --refs <repo path of the full report, e.g. docs/analysis/<campaign>/...>');
+  }
+  if (!ev.title) errors.push('title is required');
+  const caps = ev.kind === 'research-result' ? { ...CAPS, detail: RESEARCH_DETAIL_CAP } : CAPS;
+  for (const [field, cap] of Object.entries(caps)) {
+    if (ev[field].length > cap) errors.push(`${field} is over ${cap} characters`);
+  }
+  for (const field of ['source', 'title', 'detail', 'refs']) {
+    for (const [re, what] of SECRET_PATTERNS) {
+      if (re.test(ev[field])) errors.push(`${field} looks like ${what}`);
+    }
+    for (const m of ev[field].matchAll(URL_RE)) {
+      if (!/^(?:www\.)?github\.com$/i.test(m[1])) errors.push(`${field} has a non-GitHub URL`);
+    }
+  }
+  // Repo files to attach to the post (notify --attach): checked now and again when the poster sends them.
+  if (attach.length) {
+    const checked = checkAttachments(attach, root ?? repoRoot());
+    errors.push(...checked.errors);
+    if (checked.ok) ev.attachments = checked.paths;
+  }
+  return errors.length ? { ok: false, errors } : { ok: true, event: ev };
+}
+
+/**
+ * Groups a drained batch into posts. Events that name a request become one follow-up each, sent
+ * as a reply to that message; everything else is one general post. More than `maxReplies`
+ * distinct requests fold the extras into the general post so one drain never fans out unbounded.
+ */
+export function planPosts(events, { maxReplies = 4 } = {}) {
+  const byRequest = new Map();
+  const general = [];
+  for (const e of events) {
+    const id = typeof e.request === 'string' && snowflake.test(e.request) ? e.request : null;
+    if (!id) general.push(e);
+    else if (byRequest.has(id) || byRequest.size < maxReplies) byRequest.set(id, [...(byRequest.get(id) ?? []), e]);
+    else general.push(e);
+  }
+  const posts = [...byRequest].map(([replyTo, evs]) => ({ replyTo, events: evs }));
+  if (general.length) posts.push({ replyTo: null, events: general });
+  return posts;
+}
+
+/** One O_APPEND write of a single short line, so concurrent sessions do not interleave. */
+export function appendEvent(file, event) {
+  mkdirSync(dirname(file), { recursive: true });
+  appendFileSync(file, `${JSON.stringify(event)}\n`);
+}
+
+export function readState(file) {
+  try {
+    const s = JSON.parse(readFileSync(file, 'utf8'));
+    return { offset: Number.isInteger(s.offset) && s.offset >= 0 ? s.offset : 0, posts: Array.isArray(s.posts) ? s.posts.filter((t) => Number.isFinite(Date.parse(t))) : [] };
+  } catch {
+    return { offset: 0, posts: [] };
+  }
+}
+
+function writeState(file, state) {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(`${file}.tmp`, JSON.stringify(state));
+  renameSync(`${file}.tmp`, file);
+}
+
+/**
+ * Drain pending events as one batch. The byte offset only moves past complete lines. When the
+ * hourly post budget is spent nothing is returned and the offset stays, so the events fold into
+ * the next batch. Each post planned from the batch (planPosts) counts against the budget; the check runs before the batch, so one batch can overshoot by up to 4.
+ */
+export function drain({ outboxFile, stateFile, maxPostsPerHour = 6, maxBatch = 20, now = new Date() }) {
+  const state = readState(stateFile);
+  const recent = state.posts.filter((t) => now - Date.parse(t) < 3_600_000);
+  let buf = Buffer.alloc(0);
+  try {
+    const fd = openSync(outboxFile, 'r');
+    try {
+      const size = fstatSync(fd).size;
+      if (state.offset > size) state.offset = 0; // file was truncated or replaced
+      buf = Buffer.alloc(size - state.offset);
+      readSync(fd, buf, 0, buf.length, state.offset);
+    } finally {
+      closeSync(fd);
+    }
+  } catch {
+    return { events: [], deferred: false };
+  }
+  const text = buf.toString('utf8');
+  const complete = text.slice(0, text.lastIndexOf('\n') + 1);
+  if (!complete) return { events: [], deferred: false };
+  if (recent.length >= maxPostsPerHour) {
+    writeState(stateFile, { offset: state.offset, posts: recent });
+    return { events: [], deferred: true };
+  }
+  const previous = { offset: state.offset, posts: recent };
+  const events = [];
+  let consumed = 0;
+  for (const line of complete.split('\n').slice(0, -1)) {
+    if (events.length >= maxBatch) break;
+    consumed += Buffer.byteLength(line) + 1;
+    try {
+      const e = JSON.parse(line);
+      if (e && typeof e.title === 'string') events.push(e);
+    } catch {} // a malformed line is skipped, never retried forever
+  }
+  writeState(stateFile, { offset: state.offset + consumed, posts: events.length ? [...recent, ...Array(planPosts(events).length).fill(now.toISOString())] : recent });
+  return { events, deferred: false, previous };
+}
+
+/** Put the drain state back (failed agent turn) so the same events are offered again. */
+export function restoreState(file, previous) {
+  const offset = Number.isInteger(previous?.offset) && previous.offset >= 0 ? previous.offset : 0;
+  const posts = Array.isArray(previous?.posts) ? previous.posts.filter((t) => Number.isFinite(Date.parse(t))) : [];
+  writeState(file, { offset, posts });
+}
