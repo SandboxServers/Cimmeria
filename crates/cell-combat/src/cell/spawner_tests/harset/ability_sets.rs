@@ -488,19 +488,16 @@ async fn live_db_seeded_harset_sets_never_select_their_melee_half_at_range() {
              is gone"
         );
 
-        // With the ranged half cooling and the target out of reach, nothing is
-        // usable — the selector must still hand back the melee ability so the
-        // fight tick walks the NPC in. `None` would read as "all cooling".
+        // D-NY3 (NY-26): a cooling ranged half holds; Goa'uld set 5 holds too
         mgr.get_entity_mut(npc_id)
             .expect("probe NPC must exist")
             .abilities
             .start_ability_cooldown(ranged_half, std::time::Duration::from_secs(60));
         assert_eq!(
             choose_npc_ability_within_reach(npc_id, &mgr, BEYOND_MELEE, NPC_ATTACK_RANGE),
-            Some(melee_half),
-            "set {set_id}: with {ranged_half} cooling and nothing in reach, the selector \
-             must fall back to {melee_half} so the NPC closes the distance rather than \
-             freezing"
+            None,
+            "set {set_id}: with {ranged_half} cooling at {BEYOND_MELEE} m the selector must \
+             hold (None), not hand back {melee_half} and close in on a ranged target"
         );
     }
 }

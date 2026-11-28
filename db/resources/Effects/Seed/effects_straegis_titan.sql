@@ -1,0 +1,16 @@
+-- NEW CONTENT (NX-11): Straegis Titan effects 9170-9174 (kit-spec.md section 3).
+-- Every row is RECONSTRUCTED: no Titan effect was cooked (README F7). Effects 9172
+-- and 9173 have no script and no damage NVP, so they apply nothing; 9174 is in no
+-- ability's effect_ids and is applied only by the tasker code (NX-15b).
+-- Columns and defaults copy effect 736 (Effects/Seed/effects.sql).
+--
+-- RECONSTRUCTED (NX-11): Titan Melee Damage; no original kit was cooked (README F7); damage per kit-spec.md § 3
+INSERT INTO effects (effect_id, ability_id, delay, effect_desc, effect_sequence, flags, icon_location, pulse_count, pulse_duration, tcm_param1, tcm_param2, target_collection_method, use_ability_velocity, is_channeled, name, target_collection_id, event_set_id, script_name) VALUES (9170, 3500, 0, '-300F -30H', 0, 0, 'set:CoreWidgets image:IconMissing', 1, 0, NULL, NULL, 'TCM_Single', false, false, 'Titan Melee Damage', 0, NULL, 'MeleePhysicalDamage');
+-- RECONSTRUCTED (NX-11): Titan Ranged Damage; no original kit was cooked (README F7); damage per kit-spec.md § 3
+INSERT INTO effects (effect_id, ability_id, delay, effect_desc, effect_sequence, flags, icon_location, pulse_count, pulse_duration, tcm_param1, tcm_param2, target_collection_method, use_ability_velocity, is_channeled, name, target_collection_id, event_set_id, script_name) VALUES (9171, 3501, 0, '-250F -25H', 0, 0, 'set:CoreWidgets image:IconMissing', 1, 0, NULL, NULL, 'TCM_Single', false, false, 'Titan Ranged Damage', 0, NULL, 'RangedPhysicalDamage');
+-- RECONSTRUCTED (NX-11): Create Tasker Marker; no original kit was cooked (README F7); no damage, no script
+INSERT INTO effects (effect_id, ability_id, delay, effect_desc, effect_sequence, flags, icon_location, pulse_count, pulse_duration, tcm_param1, tcm_param2, target_collection_method, use_ability_velocity, is_channeled, name, target_collection_id, event_set_id, script_name) VALUES (9172, 3502, 0, 'Tasker marker', 0, 0, 'set:CoreWidgets image:IconMissing', 1, 0, NULL, NULL, 'TCM_Single', false, false, 'Create Tasker Marker', 0, NULL, NULL);
+-- RECONSTRUCTED (NX-11): Detonate Tasker Marker; no original kit was cooked (README F7); no damage, no script
+INSERT INTO effects (effect_id, ability_id, delay, effect_desc, effect_sequence, flags, icon_location, pulse_count, pulse_duration, tcm_param1, tcm_param2, target_collection_method, use_ability_velocity, is_channeled, name, target_collection_id, event_set_id, script_name) VALUES (9173, 3503, 0, 'Tasker detonation marker', 0, 0, 'set:CoreWidgets image:IconMissing', 1, 0, NULL, NULL, 'TCM_Single', false, false, 'Detonate Tasker Marker', 0, NULL, NULL);
+-- RECONSTRUCTED (NX-11): Tasker Blast; no original kit was cooked (README F7); damage per kit-spec.md § 3 and § 6
+INSERT INTO effects (effect_id, ability_id, delay, effect_desc, effect_sequence, flags, icon_location, pulse_count, pulse_duration, tcm_param1, tcm_param2, target_collection_method, use_ability_velocity, is_channeled, name, target_collection_id, event_set_id, script_name) VALUES (9174, 3503, 0, '-400F -40H', 0, 0, 'set:CoreWidgets image:IconMissing', 1, 0, NULL, NULL, 'TCM_Single', false, false, 'Tasker Blast', 0, NULL, 'RangedPhysicalDamage');

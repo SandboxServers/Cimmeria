@@ -458,6 +458,18 @@ impl CellService {
                     ));
                 }
             }
+            match spawner::load_npc_ability_presentation(pool).await {
+                Ok(map) => {
+                    space_mgr.ability_presentation = map;
+                }
+                Err(e) => {
+                    failed_caches.push(cache_failed(
+                        "npc_ability_presentation",
+                        e,
+                        "NPC presentation overrides are not loaded",
+                    ));
+                }
+            }
             // Cover-system data. Builds the per-world spatial index from
             // `resources.cover_sets` + `resources.cover_nodes`. Initialises
             // if either load returns any rows; stays on `Cover::empty()`

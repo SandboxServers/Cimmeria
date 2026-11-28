@@ -276,6 +276,8 @@ pub struct SpaceManager {
     /// Used to resolve the correct KismetEventSetSeqID for onSequence calls.
     /// Loaded from `resources.event_sets_sequences` + `resources.sequences` at startup.
     pub sequence_map: HashMap<(i32, i32), i32>,
+    /// (template_id, ability_id) -> event_set_id (D-NY4, NY-24).
+    pub ability_presentation: HashMap<(i32, i32), i32>,
     /// Item → preferred container mapping from `resources.items.container_sets`.
     /// Loaded at startup so runtime item grants go into the correct inventory bag
     /// (e.g. mission items into INV_Mission, weapons into bandolier).
@@ -614,6 +616,7 @@ impl SpaceManager {
             ability_defs: HashMap::new(),
             effect_defs: HashMap::new(),
             sequence_map: HashMap::new(),
+            ability_presentation: HashMap::new(),
             item_containers: HashMap::new(),
             item_event_set_abilities: HashMap::new(),
             ability_tree_catalog: crate::ability_tree::AbilityTreeCatalog::default(),

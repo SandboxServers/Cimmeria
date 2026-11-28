@@ -65,6 +65,9 @@ pub(super) async fn apply_death_transition(
     tx: &mpsc::Sender<CellToBaseMsg>,
     space_mgr: &mut SpaceManager,
 ) {
+    // A Titan's damage phase and tasker end with it (no-op for anything else).
+    crate::cell::service::npc_ai::titan::on_reset(space_mgr, target_eid, "death");
+
     // Discord gameplay-channel (off by default — content/debug signal). Only
     // player deaths post. Killer name + pvp/pve cause are best-effort from the
     // attacker entity; read before the mutation bursts below.

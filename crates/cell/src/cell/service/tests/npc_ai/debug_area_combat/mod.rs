@@ -21,10 +21,13 @@
 
 mod arena;
 mod arena_pull_map;
+mod corrective;
 mod cover;
+mod creatures;
 mod death_respawn;
 mod live_db;
 mod reference;
+mod roster;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -131,9 +134,10 @@ fn parse_world_records() -> Vec<SpawnRecord> {
     .filter_map(|t| Some((opt(&t, "template_id")?, t)))
     .collect();
     let mut sets: HashMap<i32, Vec<i32>> = HashMap::new();
+    // The `ability_set` prefix (not the table name) also reads ability_sets_horden.sql (NX-17).
     for r in seed_rows(
         "db/resources/Abilities/Seed",
-        "ability_set_abilities",
+        "ability_set",
         "ability_set_abilities",
     ) {
         if let (Some(set), Some(id)) = (opt(&r, "ability_set_id"), opt(&r, "ability_id")) {

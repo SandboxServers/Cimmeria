@@ -59,7 +59,7 @@ pub(crate) const SEQUENCE_WARN_INTERVAL: Duration = Duration::from_secs(60);
 
 /// Pack `onSequence(KismetEventSetSeqID, SourceID, TargetID, PrimaryTarget,
 /// ImpactTime, NameValuePairs[], ViewType, InstanceId)` for an ability phase.
-pub(super) fn ability_sequence_args(
+pub(in crate::cell::abilities) fn ability_sequence_args(
     sequence_id: i32,
     source_id: u32,
     target_id: i32,
@@ -201,6 +201,8 @@ pub(in crate::cell::abilities) async fn play_ability_sequence(
     } = seq;
     let warns = phase == AbilityPhase::End;
 
+    let event_set_id =
+        super::presentation::presentation_event_set(space_mgr, entity_id, ability_id, event_set_id);
     let Some(event_set_id) = event_set_id else {
         if warns {
             warn_unanimated_npc_attack(
@@ -257,7 +259,13 @@ pub(in crate::cell::abilities) async fn play_ability_sequence(
     let target_id = super::super::deployable::phase_sequence_target(
         space_mgr, entity_id, ability_id, target_id,
     );
-    let args = ability_sequence_args(sequence_id, entity_id, target_id, instance_id);
+    let args = super::npc_weapon_nvps::phase_sequence_args(
+        space_mgr,
+        sequence_id,
+        entity_id,
+        target_id,
+        instance_id,
+    );
     let witness_count = wire_ledger::send(
         entity_id,
         crate::mercury::method_idx::ON_SEQUENCE,
