@@ -2,17 +2,17 @@
 
 - **Campaign:** npc-combat-v1-1, packet NX-05 ([work packets](../../analysis/npc-combat-v1-1/work-packets.md))
 - **Date:** 2026-11-28
-- **Sources:** the user's local client copy at `..\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC`: `Character\Straegis-VFX.upk`, `Character\Straegis.upk`, `Character\MOB_StraegisTitan.upk`, `Character\MOB_StraegisFighter.upk`, `KIS-abilities_human.upk`, `KIS-abilities_straegis.upk`, `GLB_Components.upk`, `Cine-Marsh_Straegis.upk`, every `.upk` and `.umap` under CookedPC, and the `SourceCache.en-us` cooked `.pak` files; the seeds `db/resources/Text/texts.sql` and `db/resources/Entities/Seed/entity_templates.sql`.
-- **Tools:** `tools/upk_parser.py` (`python -I`) and scratch Python decoders for tagged properties, particle modules, distributions and Kismet links (scratchpad only, not committed); a whole-tree ASCII and UTF-16 byte search; a `zipfile` regex search of the cooked paks. No Ghidra, x64dbg or lab use.
+- **Sources:** the user's local client copy at `..\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC\Packages`: `Character\Straegis-VFX.upk`, `Character\Straegis.upk`, `Character\MOB_StraegisTitan.upk`, `Character\MOB_StraegisFighter.upk`, `KIS-abilities_human.upk`, `KIS-abilities_straegis.upk`, `GLB_Components.upk`, `Cine-Marsh_Straegis.upk`, every `.upk` and `.umap` under CookedPC, and the `SourceCache.en-us` cooked `.pak` files under `..\SGW\Stargate Worlds-QA\Working\SGWGame`; the seeds `db/resources/Texts/Seed/texts.sql` and `db/resources/Entities/Seed/entity_templates.sql`. The client copy is read-only; no client file was copied into the repo.
+- **Tools:** `tools/upk_parser.py` (`python -I`) for export listings, and the byte and `zipfile` searches in [Reproduce](#reproduce). Module values come from a scratch decoder that is not committed. No Ghidra, x64dbg or lab use.
 - **Related:** [scavdog-combat-assets.md](scavdog-combat-assets.md), [ability-animation-links.md](ability-animation-links.md), [npc-attack-presentation.md](npc-attack-presentation.md), [campaign README](../../analysis/npc-combat-v1-1/README.md)
 
 ## Summary
 
-`Straegis-VFX.upk` holds 17 Titan particle systems (`Str-Titan*`, exports 35169-35185). Each one is an editor preview built on a Titan pose (`FloorMesh`). None has a socket or bone location module. The only instance parameter in any of them is `'beamtarget'`, and only `RangedAttack` has it. `CreateTasker` is a 4.6 s one-shot in which energy and crystal shards converge on the effect origin, then a ring, a flash and arcs fire. `DetonateTasker` is a 3.3 s one-shot that draws energy inward, then fires a fixed beam about 4000 UU along local +X with a muzzle flash and a ring at the origin. It has no actor-target parameter. The two Kismet sequences the packet asks about are shared ability presentation sequences. `KIS-abilities_human` `Effect_Source` and `Effect_Target` choose between crouch (`c`) and stand (`s`) animation names and play one particle and one sound on each end. `KIS-abilities_straegis` `KIS-SA_Beam_Source` takes its animation, beam particle and socket from the source's `'Weapon'` slot data, and binds `'beamtarget'` to a dummy emitter at the target's `Center`. "Tasker" exists in the client only as two Titan animation names, two Titan VFX names and three display-name strings (8091 "Straegis Tasker", 8126 and 8127 with empty text). No package, mesh, Kismet, map object or entity template exists for a tasker creature, so a summoned minion stays RECONSTRUCTED and D-NX5's default (no minion) stands.
+`Straegis-VFX.upk` holds 17 Titan particle systems (`Str-Titan*`, exports 35169-35185). Each one is an editor preview built on a Titan pose (`FloorMesh`). None has a socket or bone location module. The only instance parameter in any of them is `'beamtarget'`, and only `RangedAttack` has it. `CreateTasker` is a 4.6 s one-shot in which energy and crystal shards converge on the effect origin, then a ring, a flash and arcs fire. `DetonateTasker` is a 3.3 s one-shot that draws energy inward, then fires a fixed beam about 4000 UU along local +X with a muzzle flash and a ring at the origin. It has no actor-target parameter. The two Kismet sequences the packet asks about are shared ability presentation sequences. `KIS-abilities_human` `Effect_Source` and `Effect_Target` choose between crouch (`c`) and stand (`s`) animation names and play one particle and one sound on each end. `KIS-abilities_straegis` `KIS-SA_Beam_Source` takes its animation, beam particle and socket from the source's `'Weapon'` slot data, and binds `'beamtarget'` to a dummy emitter at the target's `Center`. "Tasker" exists in the client only as two Titan animation names, two Titan VFX names and three display-name strings (8091 "Straegis Tasker", 8126 and 8127 with empty text). No package, mesh, Kismet, map object or entity template exists for a tasker creature, so a summoned minion stays RECONSTRUCTED and D-NX5's no-minion default is unopposed; its ground-point and area-hit parts are RECONSTRUCTED.
 
 ## Evidence classes
 
-The six V1 classes are used as defined in [evidence-standards.md](../evidence-standards.md).
+The six V1 classes are used as defined in [V1 README § Evidence classifications](../../analysis/npc-combat-reference/README.md#evidence-classifications), with the V1.1 rule that an export read from a package is ORIGINAL CLIENT VERIFIED for content only ([campaign README](../../analysis/npc-combat-v1-1/README.md)).
 
 - **ORIGINAL CLIENT VERIFIED** in this doc covers **export content only**: the values the cooked export stores (property values, module lists, distribution tables, Kismet links, string tables). No one watched these effects on screen for this packet, so no on-screen appearance is ORIGINAL CLIENT VERIFIED. Every statement about what an effect looks like is at most STRONGLY INFERRED.
 - **EARLIEST LEGACY DATA** marks the Giza-era seed rows (`texts.sql`, `entity_templates.sql`).
@@ -39,9 +39,41 @@ Decoding notes (ORIGINAL CLIENT VERIFIED for the format, from round-trip parsing
 | `KIS-abilities_human.upk` | `Effect_Source` #2609, `Effect_Target` #2610 | Section 4. | ORIGINAL CLIENT VERIFIED |
 | `KIS-abilities_straegis.upk` | `Seq` #6 `KIS-SA_Beam_Source` | Section 5. | ORIGINAL CLIENT VERIFIED |
 
+## Reproduce
+
+Paths are relative to the worktree root. `<CookedPC>` is `..\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC`, and `<SGWGame>` is its parent.
+
+1. Export ids: `python -I tools/upk_parser.py "<CookedPC>\Packages\Character\Straegis-VFX.upk" --exports 40000`. The `ParticleSystem` rows `[35169]` to `[35185]` are the 17 `Str-Titan*` systems.
+2. Whole-tree search: `python -I - "<CookedPC>"` with the script below on stdin. It prints exactly two paths, ending `Packages\Character\MOB_StraegisTitan.upk` and `Packages\Character\Straegis-VFX.upk`.
+
+```python
+import os, sys
+pats = [b"Tasker", "Tasker".encode("utf-16-le")]
+for d, _, files in os.walk(sys.argv[1]):
+    for f in files:
+        if f.lower().endswith((".upk", ".umap")):
+            p = os.path.join(d, f)
+            with open(p, "rb") as fh:
+                if any(x in fh.read() for x in pats):
+                    print(p)
+```
+
+3. Pak search: `python -I - "<SGWGame>"` with the script below on stdin. It prints exactly `TextStrings.pak ['_8091', '_8126', '_8127']`.
+
+```python
+import glob, os, re, sys, zipfile
+pat = re.compile(rb"Tasker")
+for p in sorted(glob.glob(os.path.join(sys.argv[1], "SourceCache.en-us", "*.pak"))):
+    with zipfile.ZipFile(p) as z:
+        hits = [n for n in z.namelist() if pat.search(z.read(n))]
+    if hits:
+        print(os.path.basename(p), hits)
+```
+
+Module values (emitter, beam and distribution rows, and the durations and beam targets in sections 2 to 5) were read with a decoder that is not committed. A reader cannot redo them from this doc. The export listing in step 1 confirms object names, classes and export counts only.
 ## 2. Titan particle systems (`Straegis-VFX.upk`)
 
-Durations are the longest emitter's delay plus duration. "Looping" means every emitter has `EmitterLoops` 0.
+Durations are the longest emitter's delay plus duration. "Looping" means every emitter has `EmitterLoops` 0. `Str-TitanTransition` timing is UNRESOLVED (values not decoded).
 
 | Object | Export | Facts | Class |
 |---|---|---|---|
@@ -62,6 +94,7 @@ Durations are the longest emitter's delay plus duration. "Looping" means every e
 | `Str-TitanMelee` | #35183 | 5 emitters, one-shot, about 1.0 s. | ORIGINAL CLIENT VERIFIED |
 | `Str-TitanRangedAttack` | #35184 | 18 emitters, one-shot, about 3.0 s; 6 beams; `Par-ring03` mesh. FloorMesh `TitanRanged2`. Beam sources at (900, 0, -200) and (700, 0, -200). | ORIGINAL CLIENT VERIFIED |
 | `Str-TitanRangedAttack` beam target | `ParticleModuleBeamTarget` #21658, `DistributionVectorParticleParameter` #17507 | `TargetMethod` 4 (Actor), `TargetName` `'beamtarget'`; parameter `'beamtarget'` with MaxInput/MaxOutput 8000. The only named instance parameter in the 17 systems. | ORIGINAL CLIENT VERIFIED |
+| `Str-TitanTransition` | #35185 | 11 emitter exports, 6 of them `ParticleModuleTypeDataBeam2` (beam source, target and noise modules present). Looping state, duration and FloorMesh UNRESOLVED (values not decoded). | ORIGINAL CLIENT VERIFIED (count and modules); values UNRESOLVED |
 | all 17 | module lists | No `ParticleModuleLocationBoneSocket` in any emitter, so no system names a socket or bone. Where an effect attaches is decided by whoever spawns it. | ORIGINAL CLIENT VERIFIED |
 | `D`-suffixed systems (`HeartD`, `IdleD`) | names | Read as the damaged-state variants of `Heart` and `Idle`, paired with the `Death*` and `CrackingLegs` set. | STRONGLY INFERRED (naming) |
 
@@ -178,14 +211,24 @@ Durations are the longest emitter's delay plus duration. "Looping" means every e
 
 ## 8. Answers to the packet questions
 
-1. **What do the Titan VFX look like, and which plays when?** Seventeen systems: looping idle and heart sets (`Base`, `Idle`, `Heart` and the `D` damaged variants), one-shot `Hit`, `Melee`, `RangedAttack` and `Transition` (about 1-3 s), the `CreateTasker` and `DetonateTasker` specials, and five death systems of 6-21 s (section 2). Export content is ORIGINAL CLIENT VERIFIED; appearance is STRONGLY INFERRED; which system plays for which ability is UNRESOLVED, because no Kismet or NVP names them.
+1. **What do the Titan VFX look like, and which plays when?** Seventeen systems: looping idle and heart sets (`Base`, `Idle`, `Heart` and the `D` damaged variants), one-shot `Hit`, `Melee` and `RangedAttack` (about 1-3 s), `Transition` (timing UNRESOLVED), the `CreateTasker` and `DetonateTasker` specials, and five death systems of 6-21 s (section 2). Export content is ORIGINAL CLIENT VERIFIED; appearance is STRONGLY INFERRED; which system plays for which ability is UNRESOLVED, because no Kismet or NVP names them.
 2. **Where do they attach?** No system has a socket or bone module, so the spawner decides. The only actor-aimed beam is `RangedAttack`'s `'beamtarget'` (ORIGINAL CLIENT VERIFIED).
 3. **Is DetonateTasker an area burst?** The assets show a forward beam about 4000 UU along local +X plus a ring at the origin, not a burst at a remote point (STRONGLY INFERRED). Any gameplay area is UNRESOLVED.
 4. **What is CreateTasker?** A 4.6 s converge-then-flash effect with no projectile and no lasting object (ORIGINAL CLIENT VERIFIED content, STRONGLY INFERRED reading).
 5. **What do `Effect_Source` and `Effect_Target` do, and what are the `c`/`s` prefixes?** Section 4: one particle, a dummy for beam targets, one or two sounds, and an animation switch on the source or the target; `c` = crouch and `s` = stand (STRONGLY INFERRED from the node comments).
-6. **What does `KIS-SA_Beam_Source` do?** Section 5: slot-data-driven animation and beam from the source's `'Weapon'` slot, aimed at the target's `Center` through `'beamtarget'` (ORIGINAL CLIENT VERIFIED). Its pairing with `Str-TitanRangedAttack` is STRONGLY INFERRED.
-7. **Does a tasker minion exist in the client?** No. It is a name only: display strings 8091, 8126 and 8127 and four Titan-side animation and VFX names (ORIGINAL CLIENT VERIFIED absence). A minion would be RECONSTRUCTED, so D-NX5's default (no minion entity) stands.
+6. **What does `KIS-SA_Beam_Source` do?** Section 5: slot-data-driven animation and beam from the source's `'Weapon'` slot, aimed at the target's `Center` through `'beamtarget'` (ORIGINAL CLIENT VERIFIED). Its pairing with `Str-TitanRangedAttack` is STRONGLY INFERRED. The packet's premise of an AnimTree search does not match the export: `bSearchAnimTree` is False and `AnimationName` comes from the `'Weapon'` slot data, so whether a Titan `D*` sequence (for example `DentonateTasker_FINAL`) plays is UNRESOLVED and owned by NX-07.
+7. **Does a tasker minion exist in the client?** No. It is a name only: display strings 8091, 8126 and 8127 and four Titan-side animation and VFX names (ORIGINAL CLIENT VERIFIED absence). No minion exists in the client. D-NX5's no-minion part stands; the ground-point and area-hit parts have no asset support and are RECONSTRUCTED (see [D-NX5 facts for the owner](#d-nx5-facts-for-the-owner)).
 
+### D-NX5 facts for the owner
+
+The D-NX5 default in the campaign README has three parts. This table records what the assets show for each.
+
+| Part of the default | What the assets show | Class |
+|---|---|---|
+| (a) no minion entity | No package, mesh, body set, animation set or template for a tasker creature (sections 6 and 7). | ORIGINAL CLIENT VERIFIED (absence); supported |
+| (b) `CreateTasker` marks a ground point | The effect converges on its own origin for about 3.4 s, then flashes, with no persistent ground object. That is compatible with an effect spawned at a ground point, but the spawner is not in the cooked data, so the point is not shown. | STRONGLY INFERRED; UNRESOLVED |
+| (c) `DetonateTasker` is a delayed area hit | The assets show a directional beam from (1200, 0, -125) and an origin ring, with no radius, damage shape or actor target. The area, its radius and its delay are RECONSTRUCTED and have no asset evidence. | RECONSTRUCTED (area); beam space UNRESOLVED |
+| (d) display strings | 8091 "Straegis Tasker" is the only named string; 8126 and 8127 are empty. | ORIGINAL CLIENT VERIFIED (strings in `TextStrings.pak`); EARLIEST LEGACY DATA (seed rows) |
 ## 9. Corrections
 
 - The campaign README's F6/F7 say `CreateTasker` appears only in the Titan package and its VFX. That is **confirmed**. The new fact is that the text table also names a "Straegis Tasker" creature (8091, 8126, 8127) with no package or template. The README is outside NX-05's edit set, so the architect owns that update.
