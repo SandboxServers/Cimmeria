@@ -142,3 +142,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [client-display-knobs](client-display-knobs.md) — SavedSystemOptions windowedMode wins over the ini and args for display mode
 - [client-mouse-lock-pd38](client-mouse-lock-pd38.md) — the client never clips the cursor in game; engine mode global addresses
 - [ScavDog combat assets (NC-05)](scavdog-combat-assets-nc05.md) — one attack anim, no notifies, no notify or literal mob_scav event path, player unresolved, cooked abilities lack event sets
+- [Goa'uld and Unas combat (NR-07)](goauld-unas-combat-evidence-nr07.md) — ribbon kit packages, GF has no ribbon attack, Unas cosmetic only, Jaffa Hand2Hand fists, 711/712/733 item bindings
