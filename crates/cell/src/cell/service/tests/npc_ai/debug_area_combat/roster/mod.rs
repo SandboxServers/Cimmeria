@@ -26,6 +26,7 @@ mod unarmed;
 
 use super::{opt, seed_rows, world_records, WORLD};
 use crate::cell::spawner::SpawnRecord;
+use cimmeria_common::Vector3;
 
 /// The Z14 roster's spawn block (contract C2).
 pub(super) const ROSTER_SPAWNS: std::ops::RangeInclusive<i32> = 14340..=14363;
@@ -127,8 +128,10 @@ fn roster_range_holds_the_v2_creatures() {
 }
 
 /// Each roster pen is 40 m or more from every other pen, every other
-/// world-1300 spawn and every fixed point, and 150 m or more from the Titan.
-/// Revert proof: moving a pen inside its radius fails here by name.
+/// world-1300 spawn, every fixed point and every patrol route segment, and
+/// 150 m or more from the Titan. Revert proof: moving a pen inside its radius
+/// fails here by name; the pre-N1 coordinates (20, -700) and (10, -630) fail on
+/// the Slope patrol (`DebugArea_Slope_Patrol`) segment.
 #[test]
 fn roster_pens_are_apart() {
     let records = world_records();
@@ -148,7 +151,31 @@ fn roster_pens_are_apart() {
                 "{tag:?} is {gap:.1} m from fixed point ({x}, {z})"
             );
         }
+        for o in records.iter().filter(|o| o.patrol_path.len() >= 2) {
+            let n = o.patrol_path.len();
+            for i in 0..n {
+                let gap = segment_xz(o.patrol_path[i], o.patrol_path[(i + 1) % n], row.x, row.z);
+                assert!(
+                    gap >= 40.0,
+                    "{tag:?} is {gap:.1} m from the patrol of {:?} (< 40)",
+                    o.tag
+                );
+            }
+        }
     }
+}
+
+/// The horizontal distance from `(x, z)` to the segment `a`-`b`: the closest
+/// point of the segment, clamped to its ends.
+fn segment_xz(a: Vector3, b: Vector3, x: f32, z: f32) -> f32 {
+    let (dx, dz) = (b.x - a.x, b.z - a.z);
+    let len2 = dx * dx + dz * dz;
+    let t = if len2 == 0.0 {
+        0.0
+    } else {
+        (((x - a.x) * dx + (z - a.z) * dz) / len2).clamp(0.0, 1.0)
+    };
+    (x - (a.x + t * dx)).hypot(z - (a.z + t * dz))
 }
 
 /// Each roster pen is on the navmesh within 0.6 m of its surface, and a path from the Z1

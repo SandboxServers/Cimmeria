@@ -20,8 +20,8 @@ INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, s
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14349, 195, -2.16, -845, 3.1416, 1300, 81, 'DebugArea_NR_Mechanical_AncientDrone', NULL, 20);
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14360, 80, 21.31, -960, 3.1416, 1300, 1395, 'DebugArea_NR_Human_Firearm', NULL, 20);
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14361, 150, 5.62, -880, 3.1416, 1300, 34, 'DebugArea_NR_Jaffa_Staff', NULL, 20);
-INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14362, 20, 18.14, -700, 3.1416, 1300, 211, 'DebugArea_NR_Goauld_Ribbon', NULL, 20);
-INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14363, 10, 26.64, -630, 3.1416, 1300, 82, 'DebugArea_NR_Unarmed_Fists', NULL, 20);
+INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14362, 46, 5.19, -810, 3.1416, 1300, 211, 'DebugArea_NR_Goauld_Ribbon', NULL, 20);
+INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14363, 10, 5.19, -850, 3.1416, 1300, 82, 'DebugArea_NR_Unarmed_Fists', NULL, 20);
 
 -- Reserve 14350-14399 for the rest of the Z14 block (NR-10).
 SELECT pg_catalog.setval('spawnlist_spawn_id_seq', GREATEST((SELECT MAX(spawn_id) FROM spawnlist), (SELECT last_value FROM spawnlist_spawn_id_seq), 14399), true);

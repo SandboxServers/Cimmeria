@@ -728,11 +728,12 @@ Z14 (NR-03) is where the NPC combat V2 campaign
 adds the first pens for the V2 creature, Straegis and mechanical families. It
 is seed only (`spawnlist_debug_area_roster.sql`, spawns 14340 to 14349 and 14360
 to 14363; 14350 to 14399 are reserved). NR-36 adds the human, Jaffa, Goa'uld and
-unarmed rows from 14360. Templates 69 to 81 are the creature and mechanical rows already in
+unarmed rows. Templates 69 to 81 are the creature and mechanical rows already in
 `entity_templates.sql`. Template 1395 (NR-36) is a hostile copy of 174 in
-`entity_templates_debug_area_roster.sql` (set 366, faction 10); the other three new rows reuse templates 34, 211 and 82. Every row is on world 1300,
-aggressive (`aggression_override` NULL, template default), with a 20 s respawn
-and no loot override.
+`entity_templates_debug_area_roster.sql` (set 366, faction 10); the other three new
+rows reuse templates 34, 211 and 82. Every row is on world 1300, aggressive
+(`aggression_override` NULL, template default), with a 20 s respawn and no loot
+override.
 
 | Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
 |---|---|---|---|---|
@@ -747,9 +748,9 @@ and no loot override.
 | `DebugArea_NR_Mechanical_BattleWalker` | 14348 | 70 BattleWalker | (275, 5.35, -665) | Holds fire until its NR batch lands |
 | `DebugArea_NR_Mechanical_AncientDrone` | 14349 | 81 Ancient Drone | (195, -2.16, -845) | Holds fire until its NR batch lands |
 | `DebugArea_NR_Human_Firearm` | 14360 | 1395 Firearm human (copy of 174, set 366) | (80, 21.31, -960) | TEST ONLY: fires 559 and 595 (set 366); NOT TESTED LIVE |
-| `DebugArea_NR_Jaffa_Staff` | 14361 | 34 Jaffa staff | (150, 5.62, -880) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Goauld_Ribbon` | 14362 | 211 Goa'uld ribbon | (20, 18.14, -700) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Unarmed_Fists` | 14363 | 82 Unarmed fists | (10, 26.64, -630) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Jaffa_Staff` | 14361 | 34 Jaffa staff | (150, 5.62, -880) | TEST ONLY: fires 584 and 710 (set 4, NR-21); NOT TESTED LIVE |
+| `DebugArea_NR_Goauld_Ribbon` | 14362 | 211 Goa'uld ribbon | (46, 5.19, -810) | Carries set 5 (711, 712) today; NR-32 re-bases it. NOT TESTED LIVE |
+| `DebugArea_NR_Unarmed_Fists` | 14363 | 82 Unarmed fists | (10, 5.19, -850) | Holds fire until its NR batch lands |
 
 The fourteen pens are on the Z1 plaza ground that the arrival reaches, with y grounded
 from `ihpet_crater_light.nav`. Each pen is 40 m or more from every other pen and
@@ -758,7 +759,7 @@ and clear of the Slope patrol and every other station by the reach guard's dista
 The nearest one to the Z13 Titan (the BattleWalker, 14348) is about 269 m away. Headings are 3.1416, which
 faces -Z toward the Z1 plaza.
 
-**Route.** The test `roster_pens_stand_on_mesh_and_reach_from_arrival` finds a navmesh path from the Z1 arrival (251, 8, -962) to every pen; the longest navmesh route (to the BattleWalker, 14348) is about 576 m, and the shortest (the Ancient Drone, 14349) about 177 m. Nobody has walked the route in the client.
+**Route.** The test `roster_pens_stand_on_mesh_and_reach_from_arrival` finds a navmesh path from the Z1 arrival (251, 8, -962) to every pen; the longest navmesh route (to the BattleWalker, 14348) is about 577 m, and the shortest (the Ancient Drone, 14349) about 177 m. Nobody has walked the route in the client.
 
 ## Reach between stations
 
