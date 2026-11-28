@@ -46,6 +46,15 @@ pub(crate) async fn on_npc_cast(
 /// kept, so only a fresh mark logs `tasker_created`.
 fn create_tasker(npc_id: u32, ability_id: i32, target_id: u32, space_mgr: &mut SpaceManager) {
     let Some(point) = space_mgr.get_entity(target_id).map(|t| t.position) else {
+        tracing::debug!(
+            target: "npc.creature",
+            event = "tasker_create_skipped",
+            entity_id = npc_id,
+            ability_id,
+            target_id,
+            reason = "target_gone",
+            "Titan tasker not created: target gone",
+        );
         return;
     };
     let now = Instant::now();
@@ -94,20 +103,31 @@ async fn detonate_tasker(
         .and_then(|npc| npc.extensions.get::<TitanState>())
         .and_then(|state| state.tasker.map(|t| t.point))
     else {
+        tracing::debug!(
+            target: "npc.creature",
+            event = "tasker_detonate_skipped",
+            entity_id = npc_id,
+            ability_id,
+            reason = "no_tasker",
+            "Titan 3503 fired with no tasker",
+        );
         return;
     };
     let Some(names) = space_mgr.get_entity(npc_id).map(EntityNames::of) else {
         return;
     };
-    // The Titan is hostile to every connected player, so alive is the only
-    // filter left.
+    let Some(space_id) = space_mgr.get_entity(npc_id).map(|n| n.space_id) else {
+        return;
+    };
+    // The Titan is hostile to every connected player, so alive and in the
+    // Titan's own space are the only filters left.
     let candidates: Vec<(u32, Vector3)> = space_mgr
         .all_player_entity_ids()
         .into_iter()
         .filter_map(|id| {
             let e = space_mgr.get_entity(id)?;
             let alive = e.stats.get(HEALTH).is_some_and(|h| h.cur > 0);
-            alive.then_some((id, e.position))
+            (alive && e.space_id == space_id).then_some((id, e.position))
         })
         .collect();
     let hit = tasker::targets_in_radius(point, &candidates);

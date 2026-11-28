@@ -495,3 +495,71 @@ async fn create_then_detonate_clears_the_tasker() {
         "the detonation logs one player hit"
     );
 }
+
+/// A player in another space is out of reach of the Titan's detonation, even
+/// inside the radius (NX-15b review N1).
+#[tokio::test]
+async fn detonate_ignores_players_in_other_spaces() {
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 100, true);
+    add_player(&mut mgr, PLAYER_IN, 3.0, 4.0);
+    add_player(&mut mgr, PLAYER_OUT, 3.0, 4.0);
+    mgr.get_entity_mut(PLAYER_OUT).unwrap().space_id = cimmeria_common::SpaceId(999);
+    install_blast(&mut mgr);
+    cast(&mut mgr, CREATE_TASKER, PLAYER_IN).await;
+    cast(&mut mgr, DETONATE_TASKER, PLAYER_IN).await;
+    assert_eq!(health(&mgr, PLAYER_IN), 100 - BLAST_DAMAGE);
+    assert_eq!(health(&mgr, PLAYER_OUT), 100);
+}
+
+/// The fight tick's cast hook (NX-15b): a Titan in phase D that fires 3502
+/// through `npc_ai_fight` marks a tasker.
+#[tokio::test]
+async fn fight_tick_cast_creates_the_tasker() {
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 30, true);
+    add_player(&mut mgr, PLAYER_IN, 2.0, 0.0);
+    mgr.ability_defs
+        .insert(CREATE_TASKER, melee_def(CREATE_TASKER));
+    let abilities = &mut mgr.get_entity_mut(TITAN).unwrap().abilities;
+    for id in abilities.known_ability_ids() {
+        if id != CREATE_TASKER {
+            abilities.start_ability_cooldown(id, std::time::Duration::from_secs(60));
+        }
+    }
+    let _ = mgr.compute_aoi_changes();
+    let titan = mgr.get_entity_mut(TITAN).unwrap();
+    titan.threat_list.insert(PLAYER_IN, 10.0);
+    crate::cell::service::npc_ai::force_ai_state(titan, AiState::Fighting);
+    let (tx, _rx) = mpsc::channel(4096);
+    crate::cell::service::npc_ai::npc_ai_tick_for_test(
+        &tx,
+        &mut mgr,
+        &crate::test_support::NoContentEvents,
+    )
+    .await;
+    assert!(
+        has_tasker(&mgr),
+        "the fight tick cast 3502 and the hook marked it"
+    );
+}
+
+/// A dead player is not a detonation target (NX-15b review N3).
+#[tokio::test]
+async fn detonate_skips_dead_players() {
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 100, true);
+    add_player(&mut mgr, PLAYER_IN, 3.0, 4.0);
+    add_player(&mut mgr, PLAYER_OUT, 3.0, 4.0);
+    mgr.get_entity_mut(PLAYER_OUT)
+        .unwrap()
+        .stats
+        .get_mut(HEALTH)
+        .unwrap()
+        .update(0, 0, 100);
+    install_blast(&mut mgr);
+    cast(&mut mgr, CREATE_TASKER, PLAYER_IN).await;
+    cast(&mut mgr, DETONATE_TASKER, PLAYER_IN).await;
+    assert_eq!(health(&mgr, PLAYER_IN), 100 - BLAST_DAMAGE);
+    assert_eq!(health(&mgr, PLAYER_OUT), 0);
+}
