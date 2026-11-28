@@ -168,11 +168,12 @@ fn spawn_record_with_ability_ids_skips_default_fallback() {
     );
 }
 
-/// Resolver wiring: a record whose `ability_ids` are empty and whose
-/// components carry a human firearm spawns knowing exactly [592] (the
-/// RequireWeaponEvidence placeholder, via `combat_profile`).
+/// Resolver wiring (NR-15, D-NR5): a record whose `ability_ids` are empty and
+/// whose components carry a human firearm spawns knowing nothing; the 592
+/// placeholder is retired under `Never`. Revert proof: restoring
+/// `RequireWeaponEvidence` gives the NPC [592] and fails here.
 #[test]
-fn spawn_record_with_empty_ability_ids_and_human_firearm_knows_exactly_592() {
+fn spawn_record_with_empty_ability_ids_and_human_firearm_knows_no_ability() {
     let mut mgr = make_manager_with_worlds();
     let mut record = make_test_record("Agnos", Some("Placeholder"), "mob");
     record.template_id = 0x7000_0204;
@@ -181,7 +182,7 @@ fn spawn_record_with_empty_ability_ids_and_human_firearm_knows_exactly_592() {
     mgr.spawn_npc_from_record(npc_id, &record).unwrap();
 
     let npc = mgr.get_entity(npc_id).unwrap();
-    assert_eq!(npc.abilities.known_ability_ids(), vec![592]);
+    assert!(npc.abilities.known_ability_ids().is_empty());
 }
 
 /// Resolver wiring: an explicit set spawns knowing exactly those abilities

@@ -131,8 +131,10 @@ pub(super) fn compute_dialog_metadata_bump(
 }
 
 /// Companion bump for the Kismet sequences category. Hashes every field the
-/// client sees, so identical override content gives an identical version
-/// across server starts and any edit changes it.
+/// client sees: the sequence and event ids, the script name, and each NVP's
+/// name and value in order. Identical override content gives an identical
+/// version across server starts and any edit changes it. An empty NVP list
+/// writes nothing, so the ring rigs keep their pre-NVP bump.
 pub(super) fn compute_sequence_metadata_bump(
     overrides: &[crate::base::sequence_overrides::SequenceOverride],
 ) -> u32 {
@@ -142,6 +144,10 @@ pub(super) fn compute_sequence_metadata_bump(
         ov.sequence_id.hash(&mut hasher);
         ov.event_id.hash(&mut hasher);
         ov.kismet_script_name.hash(&mut hasher);
+        for (n, v) in ov.nvps {
+            n.hash(&mut hasher);
+            v.hash(&mut hasher);
+        }
     }
     ((hasher.finish() as u32) & 0xFFFF) | 0x1
 }
@@ -185,4 +191,35 @@ pub(super) fn compute_world_info_metadata_bump(
         ov.min_to_real_min.hash(&mut hasher);
     }
     ((hasher.finish() as u32) & 0xFFFF) | 0x1
+}
+
+#[cfg(test)]
+mod tests {
+    use super::compute_sequence_metadata_bump;
+    use crate::base::sequence_overrides::SequenceOverride;
+
+    /// A sequence override with the given NVPs and fixed everything else.
+    fn rig(nvps: &'static [(&'static str, &'static str)]) -> SequenceOverride {
+        SequenceOverride {
+            sequence_id: 4242,
+            event_id: 1001,
+            kismet_script_name: "KIS-test.KIS-SA_Test",
+            nvps,
+        }
+    }
+
+    #[test]
+    fn nvp_value_change_changes_the_sequence_bump() {
+        let before = [rig(&[("pfx1", "FX_Before")])];
+        let after = [rig(&[("pfx1", "FX_After")])];
+        assert_ne!(
+            compute_sequence_metadata_bump(&before),
+            compute_sequence_metadata_bump(&after),
+        );
+    }
+
+    #[test]
+    fn empty_nvp_sequence_bump_is_pinned() {
+        assert_eq!(compute_sequence_metadata_bump(&[rig(&[])]), 11631);
+    }
 }

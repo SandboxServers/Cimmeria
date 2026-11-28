@@ -59,7 +59,7 @@ pub(crate) const SEQUENCE_WARN_INTERVAL: Duration = Duration::from_secs(60);
 
 /// Pack `onSequence(KismetEventSetSeqID, SourceID, TargetID, PrimaryTarget,
 /// ImpactTime, NameValuePairs[], ViewType, InstanceId)` for an ability phase.
-pub(super) fn ability_sequence_args(
+pub(in crate::cell::abilities) fn ability_sequence_args(
     sequence_id: i32,
     source_id: u32,
     target_id: i32,
