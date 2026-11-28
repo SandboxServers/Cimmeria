@@ -3,7 +3,8 @@
 //   node tools/discord-bridge/setup.mjs [--client claude|codex] [--node <path>] [--dry-run]
 //
 // Each client gets a stdio entry named cimmeria-discord that launches
-//   <node> --env-file-if-exists=<repo>/.env.discord <repo>/tools/discord-bridge/server.mjs
+//   <node> --env-file-if-exists=<env file> <repo>/tools/discord-bridge/server.mjs
+// The env file is the first existing .env.discord of this checkout, then the main checkout (README "One root rule").
 // with absolute paths. The token never passes through this script: the server reads
 // DISCORD_BOT_TOKEN from .env.discord (or the environment) each time a client starts it.
 import { existsSync, readFileSync } from 'node:fs';
@@ -11,9 +12,9 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { CLIENTS, findExecutable } from './setup-clients.mjs';
+import { envFilePath } from './root-lib.mjs';
 
 const bridgeDir = dirname(fileURLToPath(import.meta.url));
-const repoRoot = resolve(bridgeDir, '..', '..');
 const MIN_NODE = [22, 9];
 
 function parseArgs(argv) {
@@ -133,7 +134,8 @@ function main() {
     return 1;
   }
 
-  const envFile = join(repoRoot, '.env.discord');
+  // Same rule as watch.ps1 (root-lib.mjs): the worktree's copy when it exists, else the main checkout's.
+  const envFile = envFilePath();
   const launch = {
     command: chooseNode(options.node, warnings),
     args: [`--env-file-if-exists=${envFile}`, join(bridgeDir, 'server.mjs')],

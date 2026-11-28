@@ -2,9 +2,10 @@
 .SYNOPSIS
   Restarting watcher: polls the Discord channel every 20 s without an LLM and runs the discord-daniel agent only when someone other than the bot posted.
 .DESCRIPTION
-  State lives in <repo>/.discord-watch/ (git-ignored): state.json (last-seen message id),
-  watch.log, mcp.json (bridge launch config, never the token) and the kill file STOP.
-  Create STOP to end the loop. The token is read by node from .env.discord only.
+  State lives in the main checkout's .discord-watch/ (git-ignored), shared by worktrees: state.json
+  (last-seen message id), watch.log, mcp.json (bridge launch config, never the token) and the kill file STOP.
+  Create STOP to end the loop. The token is read by node from .env.discord only: the worktree's copy when
+  it exists, else the main checkout's (see README.md, "One root rule").
 #>
 param(
   [int]$IntervalSeconds = 20,
@@ -17,7 +18,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 # $repo: the checkout this script lives in (agent definition, cwd). $root: the MAIN checkout, where
-# shared state lives (outbox, allowlist, queue, .env.discord) so worktree sessions share one outbox.
+# shared state lives (outbox, allowlist, queue, .discord-watch, STOP) so worktree sessions share one outbox.
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $common = (& git -C $repo rev-parse --path-format=absolute --git-common-dir 2>$null)
 $root = if ($LASTEXITCODE -eq 0 -and $common) { Split-Path -Parent ($common | Select-Object -First 1) } else { $repo }
@@ -25,7 +26,6 @@ $bridge = Join-Path $repo 'tools/discord-bridge'
 $stateDir = Join-Path $root '.discord-watch'
 $stop = Join-Path $stateDir 'STOP'
 $log = Join-Path $stateDir 'watch.log'
-$envFile = Join-Path $root '.env.discord'
 # Absolute deny rules for the main checkout and the running checkout (they differ in a worktree);
 # the ./ rules below only cover the cwd.
 # Start-Process -ArgumentList adds no quotes, so a rule containing a space (a repo path with one)
@@ -33,6 +33,11 @@ $envFile = Join-Path $root '.env.discord'
 $denyAbs = @(foreach ($d in @($root, $repo) | Select-Object -Unique) { foreach ($style in @(('//' + $d.Substring(0,1).ToLower() + ($d.Substring(2) -replace '\\','/')), ('//' + ($d -replace '\\','/')))) { "Read($style/.env*)"; "Read($style/.discord-watch/**)"; "Read($style/.claude/state/**)" } }) | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
 $node = (Get-Command node).Source
 $claudeExe = (Get-Command claude).Source
+# The env file rule lives in env-file.mjs (root-lib.mjs): the worktree's .env.discord when it exists, else the
+# main checkout's. Node gets the path; the token itself is never read here.
+$envFile = (& $node (Join-Path $bridge 'env-file.mjs') | Select-Object -Last 1)
+if ($LASTEXITCODE -ne 0 -or -not $envFile) { throw 'env-file.mjs did not print an env file path' }
+$envFile = $envFile.Trim()
 New-Item -ItemType Directory -Force $stateDir | Out-Null
 # The agent resolves .claude/agents and the relative deny rules below from the cwd.
 Set-Location -LiteralPath $repo

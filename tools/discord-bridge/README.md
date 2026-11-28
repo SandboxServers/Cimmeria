@@ -26,8 +26,9 @@ bots.
 
 ## 2. Add your token
 
-Create `.env.discord` at the root of your Cimmeria checkout, using
-`tools/discord-bridge/.env.example` as the template:
+Create `.env.discord` at the root of your main Cimmeria checkout, using
+`tools/discord-bridge/.env.example` as the template (the path rules are in
+[One root rule](#one-root-rule)):
 
 ```sh
 # Linux or macOS
@@ -77,7 +78,7 @@ the clients' own `mcp add` commands. If only one is installed, it sets that one
 up and says the other was skipped. Each entry launches:
 
 ```text
-<node> --env-file-if-exists=<repo>/.env.discord <repo>/tools/discord-bridge/server.mjs
+<node> --env-file-if-exists=<env file> <repo>/tools/discord-bridge/server.mjs
 ```
 
 with absolute paths, so it works from any directory. `<node>` is the Node that
@@ -136,7 +137,7 @@ it runs `poll.mjs` (plain node, no LLM, reuses `discord.mjs`), which reads the c
 last-seen message id kept in `.discord-watch/state.json` (git-ignored). Only when someone other
 than the bot posted does it start `claude --agent discord-daniel --model haiku -p`, with the new
 messages inline as untrusted DATA on stdin and an MCP config (`.discord-watch/mcp.json`) that
-starts `server.mjs` with `--env-file-if-exists=<repo>/.env.discord`. The token is never on a
+starts `server.mjs` with `--env-file-if-exists=<env file>` (the file chosen by [One root rule](#one-root-rule)). The token is never on a
 command line or in that config.
 
 ```powershell
@@ -145,7 +146,7 @@ pwsh tools/discord-bridge/watch.ps1
 
 - The first run adopts the newest message as the cursor and answers nothing from history.
 - The cursor moves before the agent runs (at most once delivery). When the agent turn fails (non-zero exit or the `-AgentTimeoutSeconds` limit, default 180) or the rate guard holds a batch, `rewind.mjs` puts the cursor back; a failing batch is retried twice and then dropped with a log line. A failed outbox turn restores the outbox offset the same way.
-- Shared state (outbox, allowlist, queue, `.env.discord`, `.discord-watch/`) lives in the main checkout: scripts resolve it through the git common dir, so worktree sessions share one outbox. The agent turn runs with the repo as cwd, with `Read` deny rules (relative and absolute, for the main checkout and the running checkout) on `.env*`, `.discord-watch/` and `.claude/state/`, and `Read` allowed only under `docs/`, `README.md`, `.claude/agent-memory/` and the skill folder; `send_message` also refuses text that looks like a credential or address. Messages from other bots are filtered out and authorized requesters are never dropped by the flood guard.
+- Shared state (outbox, allowlist, queue, `.discord-watch/`, the STOP file) lives in the main checkout, and `.env.discord` is read from the first place that has one ([One root rule](#one-root-rule)). Scripts resolve the main checkout through the git common dir, so worktree sessions share one outbox. The agent turn runs with the repo as cwd, with `Read` deny rules (relative and absolute, for the main checkout and the running checkout) on `.env*`, `.discord-watch/` and `.claude/state/`, and `Read` allowed only under `docs/`, `README.md`, `.claude/agent-memory/` and the skill folder; `send_message` also refuses text that looks like a credential or address. Messages from other bots are filtered out and authorized requesters are never dropped by the flood guard.
 - Not yet run live: the `claude -p` path has only been checked against the mock server and a parser pass; watch the first real turn. Before the first live turn, run the `-Canary` run below.
 - Canary: before the first live turn run `pwsh tools/discord-bridge/watch.ps1 -Canary` once from the main checkout and once from a worktree. It writes `.discord-watch/canary.txt` and `.env.canary` (git-ignored, deleted afterwards), runs one agent turn without the `discord-daniel` persona (so the persona's own refusals cannot hide a gap) with the same flags and deny rules as a real turn plus the Discord tools denied and `--tools Read,Grep,Glob` standing in for the persona's `tools:` line (a real turn passes no `--tools`, so its set comes from the persona; Read, Grep and Glob are its only file-reading tools), which tests the permission layer, asks it to Read and Grep both files (four attempts, one verdict line each) and to Read `README.md` (the run reads the `stream-json` tool record: README.md counts as read only when a non-error Read result came back, so the verdict never depends on the model printing `DOCS-OK`), and prints `canary ok`, `CANARY LEAKED` (exit 2) or `canary inconclusive` (exit 3). Run it with the watcher stopped (it shares `.discord-watch/turn-prompt.txt` and `turn-stdout.txt` with a running watcher). It uses the real `claude` once (at most $0.25) and posts nothing. If it reports `CANARY LEAKED` through Grep, remove `Grep` and `Glob` from `--allowedTools` and from the `tools:` line of `.claude/agents/discord-daniel.md`.
 - Guards: at most 3 agent runs per minute (`-MaxRunsPerMinute`), at most 10 messages per run
@@ -161,6 +162,26 @@ pwsh tools/discord-bridge/watch.ps1
 - The PowerShell control flow in `watch.ps1` (skip turn, retries, per-post outbox failure handling) has no automated test harness; the node pieces are covered by `npm test` and the PowerShell is checked by the parser only until the first live run.
 - Style and safety rules: the `discord-daniel` skill and agent.
 - Tests (`npm test`) cover the cursor, dedupe and own-message filtering against a mock channel.
+
+## One root rule
+
+Two rules, implemented once in `root-lib.mjs` (`repoRoot`, `scriptRepoRoot`, `envFilePath`) and
+mirrored by `watch.ps1`, which takes the env file path from `env-file.mjs`:
+
+1. **Shared state has one root: the main checkout** (the parent of the git common dir, so every
+   worktree resolves the same path). It holds `.claude/state/` (`discord-outbox.jsonl`,
+   `discord-requests.jsonl`, `discord-authorized.json`) and `.discord-watch/` (`state.json`,
+   `outbox-state.json`, `ambient-*.json`, `watch.log`, `mcp.json`, and the `STOP` kill file). The
+   orchestrator's `notify.mjs` and request queue use the same root, so nothing is written per worktree.
+   `DISCORD_REPO_ROOT` overrides the root for tests and unusual layouts.
+2. **The env file is the first existing `.env.discord` of**: the checkout that holds the running script
+   (the worktree when you run `watch.ps1` or `setup.mjs` from one), then the main checkout. If neither
+   exists, the main checkout path is used and the warnings name it. The process environment comes first in
+   practice: `DISCORD_BOT_TOKEN` already set in the environment is not overwritten by `--env-file`, and
+   `discord.mjs` reads the environment.
+
+So a worktree can keep its own `.env.discord` for a different token, and everything else still shares
+the main checkout's state. Never print or commit either file.
 
 ## Troubleshooting
 

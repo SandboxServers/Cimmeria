@@ -1,5 +1,5 @@
 // One cheap watcher poll: prints JSON {messages, skipped, cursor, initialized} on stdout.
-// Run with --env-file-if-exists=.env.discord. Used by watch.ps1; no LLM involved.
+// Run with --env-file-if-exists=<path from env-file.mjs>. Used by watch.ps1; no LLM involved.
 import { join } from 'node:path';
 import destination from './destination.json' with { type: 'json' };
 import { discordClient } from './discord.mjs';
@@ -10,7 +10,7 @@ import { repoRoot } from './root-lib.mjs';
 try {
   const request = discordClient({ token: process.env.DISCORD_BOT_TOKEN });
   const me = await request('/users/@me');
-  const stateFile = process.env.DISCORD_WATCH_STATE ?? join(process.cwd(), '.discord-watch-state.json');
+  const stateFile = process.env.DISCORD_WATCH_STATE ?? join(repoRoot(), '.discord-watch', 'state.json');
   // Read the allowlist first: authorized requesters are never dropped by the flood guard.
   const allow = readAllowlist(join(repoRoot(), '.claude', 'state', 'discord-authorized.json'));
   const result = await poll({
