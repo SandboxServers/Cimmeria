@@ -547,6 +547,7 @@ async fn fight_tick_cast_creates_the_tasker() {
 /// A dead player is not a detonation target (NX-15b review N3).
 #[tokio::test]
 async fn detonate_skips_dead_players() {
+    let logs = LogCapture::install();
     let mut mgr = world();
     add_npc(&mut mgr, TITAN, 100, true);
     add_player(&mut mgr, PLAYER_IN, 3.0, 4.0);
@@ -562,4 +563,10 @@ async fn detonate_skips_dead_players() {
     cast(&mut mgr, DETONATE_TASKER, PLAYER_IN).await;
     assert_eq!(health(&mgr, PLAYER_IN), 100 - BLAST_DAMAGE);
     assert_eq!(health(&mgr, PLAYER_OUT), 0);
+    assert!(
+        logs.all()
+            .iter()
+            .any(|r| r.has_field("event", "tasker_detonated") && r.has_field("targets_hit", "1")),
+        "only the live player is a target"
+    );
 }
