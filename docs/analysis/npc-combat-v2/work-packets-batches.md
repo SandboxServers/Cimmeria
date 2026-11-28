@@ -284,7 +284,7 @@ templates.insert(SENTINEL, probe);
 - **Rows:** `entity_templates.sql` 75 Rhinolion (156) and lineup 1560 (356), set 382 = 1433 Mob Strike.
 - **C5:** `-- RECONSTRUCTED (NR-23): Rhinolion set 382 = 1433 Mob Strike; no client record pairs it with the Rhinolion (registry B4b); MOB_Rhinolion AnimSet present (NR-05)`; the mirror comment on 1560.
 - **Files:** those rows; `roster/rhinolion.rs`; the Rhinolion table in `evidence-registry.md`.
-- **Tests:** no-DB `rhinolion_templates_carry_their_set`; live-DB `live_db_rhinolion_strikes_in_reach_only` (template 75, NPC `340_230`, 15 m then 2 m).
+- **Tests:** no-DB `rhinolion_templates_carry_their_set`; live-DB `live_db_rhinolion_strikes_in_reach_only` (template 75, NPC `340_231` (340_230 lands no strike: the roll is seeded by the caster id), 15 m then 2 m).
 - **Revert proof:** reverting the 75 row fails both tests.
 - **Lane:** the standard lane, steps 1-5.
 

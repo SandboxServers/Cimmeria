@@ -45,8 +45,8 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Templates (world and lineup) | 11 NULL-set templates with `WP-Jaffa.WP_Staff_Plasma_4A` spawn in the raw parse: 34 `SGC Jaffa`, 35 `SGC Ba'al Jaffa`, 1406 `Ra's Jaffa`, lineup 1453, 1488-1492 and 1494, and 63861 `Free Jaffa Warrior`. No NULL-set spawned template carries a zat component, so the zat set 1414 has no seed user yet | EARLIEST LEGACY DATA | `entity_templates.sql:77`, `:43`; `entity_templates_debug_area_lords.sql:30`; `entity_templates_debug_area_lineup.sql:136`, `:206-218`; `entity_templates_union_omega.sql:136` | NR-02 (count NR-01) |
-| Body set | `BS_JaffaMale` (`BS_JM_Base_Hands00_00` family) | EARLIEST LEGACY DATA | `entity_templates.sql:77` | NR-02 |
+| Templates (world and lineup) | 11 templates, NULL-set before NR-21 (set 4 since, see the `Ability set assigned (NR-21)` row), with `WP-Jaffa.WP_Staff_Plasma_4A` spawn in the raw parse: 34 `SGC Jaffa`, 35 `SGC Ba'al Jaffa`, 1406 `Ra's Jaffa`, lineup 1453, 1488-1492 and 1494, and 63861 `Free Jaffa Warrior`. No NULL-set spawned template carries a zat component, so the zat set 1414 has no seed user yet | EARLIEST LEGACY DATA | `entity_templates.sql:81`, `:46`; `entity_templates_debug_area_lords.sql:31`; `entity_templates_debug_area_lineup.sql:147`, `:218-235`; `entity_templates_union_omega.sql:137` | NR-02 (count NR-01) |
+| Body set | `BS_JaffaMale` (`BS_JM_Base_Hands00_00` family) | EARLIEST LEGACY DATA | `entity_templates.sql:81` | NR-02 |
 | Weapon component | `WP-Jaffa.WP_Staff_Plasma_4A`; zat and `WP-Jaffa.*` other parts: none found on NULL-set spawned templates | EARLIEST LEGACY DATA | as above | NR-04 (client export) |
 | AnimSet | Not read | UNRESOLVED | (client) | NR-04 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-04 |
@@ -163,7 +163,7 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 71 `Carnosaur`, ability set NULL, body `MOB_Carnosaur.BS_MOB_Carnosaur`, component `MOB_Carnosaur.BC_MOB_Carnosaur`, event set 570 | EARLIEST LEGACY DATA | `entity_templates.sql:109` | NR-02 |
+| Template | 71 `Carnosaur`, ability set 381 (was NULL; RECONSTRUCTED, NR-22), body `MOB_Carnosaur.BS_MOB_Carnosaur`, component `MOB_Carnosaur.BC_MOB_Carnosaur`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:115` | NR-02, NR-22 |
 | AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-05 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-05 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-05 |
@@ -179,14 +179,14 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 75 `Rhinolion`, ability set NULL, body `MOB_Rhinolion.BS_MOB_Rhinolion00`, component `MOB_Rhinolion.MOB_Rhinolion00`, event set 570 | EARLIEST LEGACY DATA | `entity_templates.sql:156` | NR-02 |
-| Name id (K26) | name_id is NULL, so the K26 blank attacker name applies (README R10; NX-08) | CURRENT CIMMERIA IMPLEMENTATION | `entity_templates.sql:156` | NR-02 |
+| Template | 75 `Rhinolion`, ability set 382 (was NULL; RECONSTRUCTED, NR-23), body `MOB_Rhinolion.BS_MOB_Rhinolion00`, component `MOB_Rhinolion.MOB_Rhinolion00`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:167` | NR-02, NR-23 |
+| Name id (K26) | name_id is NULL, so the K26 blank attacker name applies (README R10; NX-08) | CURRENT CIMMERIA IMPLEMENTATION | `entity_templates.sql:167` | NR-02 |
 | AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-05 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-05 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-05 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-05 |
 | Ability set and abilities | Set 382 = 1433 Mob Strike (NR-23); no client record pairs it with the Rhinolion (README R7, registry B4b) | RECONSTRUCTED | `entity_templates.sql` C5 comment | NR-23 |
-| Effect | Effect of 1433 Mob Strike, reused and never edited here (set 382, NR-23) | RECONSTRUCTED | `ability_sets_npc_v2.sql`; the `Ability set` row | NR-23 |
+| Effect | 1433 Mob Strike runs effect 1717 `Strike Damage` (`MeleePhysicalDamage`, -125F/-15H), reused unchanged (set 382, NR-23) | RECONSTRUCTED | `db/resources/Abilities/Seed/abilities.sql:2047`; `db/resources/Effects/Seed/effects.sql:3014` | NR-23 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
 | Runtime test | Written: `rhinolion_templates_carry_their_set` (no DB) and `live_db_rhinolion_strikes_in_reach_only` (15 m untouched, 2 m strikes, never 592) | CURRENT CIMMERIA IMPLEMENTATION | `roster/rhinolion.rs` | NR-23 |
@@ -196,13 +196,13 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 73 `Lenny`, ability set NULL, body `MOB_Lenny.BS_MOB_Lenny`, component `MOB_Lenny.MOB_Lenny00`, event set 570 | EARLIEST LEGACY DATA | `entity_templates.sql:113` | NR-02 |
+| Template | 73 `Lenny`, ability set 383 (was NULL; RECONSTRUCTED, NR-24), body `MOB_Lenny.BS_MOB_Lenny`, component `MOB_Lenny.MOB_Lenny00`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:121` | NR-02, NR-24 |
 | AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-06 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-06 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-06 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-06 |
 | Ability set and abilities | Set 383 = 1433 Mob Strike (NR-24); no client record pairs Mob Strike with Lenny (registry B4b) | RECONSTRUCTED | `entity_templates.sql` C5 comment; `ability_sets_npc_v2.sql:38` | NR-24 |
-| Effect | Effect ids of 1433 (`abilities.sql:2047`) reused unchanged; not traced in NR-24 | UNRESOLVED | (seed trace) | NR-24 |
+| Effect | 1433 Mob Strike runs effect 1717 `Strike Damage` (`MeleePhysicalDamage`, -125F/-15H), reused unchanged (set 383, NR-24) | RECONSTRUCTED | `db/resources/Abilities/Seed/abilities.sql:2047`; `db/resources/Effects/Seed/effects.sql:3014` | NR-24 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
 | Runtime test | Written: `lenny_templates_carry_their_set`, `lenny_baby_row_stays_unset` (no DB) and `live_db_lenny_strikes_in_reach_only` (15 m untouched, 2 m strikes, never 592) | CURRENT CIMMERIA IMPLEMENTATION | `roster/lenny.rs` | NR-24 |
@@ -212,13 +212,13 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 80 `Twilla Tree`, ability set 384 (was NULL; RECONSTRUCTED, D-NR10), body `MOB_TwillaTree.BS_MOB_TwillaTree`, two components (`BC_MOB_TwillaTreeBottom`, `BC_MOB_TwillaTreeTop`), event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:165` | NR-02, NR-25 |
+| Template | 80 `Twilla Tree`, ability set 384 (was NULL; RECONSTRUCTED, D-NR10), body `MOB_TwillaTree.BS_MOB_TwillaTree`, two components (`BC_MOB_TwillaTreeBottom`, `BC_MOB_TwillaTreeTop`), event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:170` | NR-02, NR-25 |
 | AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-06 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-06 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-06 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-06 |
 | Ability set and abilities | Set 384 = 1433 `Mob Strike` + 1216 `Drone Ranged AA` (`abilities.sql:2047`, `:1947`); no client record names the tree's attack (README R7, D-NR10) | RECONSTRUCTED | `entity_templates.sql` and `entity_templates_debug_area_lineup.sql` (NR-25 C5 comments) | NR-06, NR-25 |
-| Effect | 1216 runs effect 1381 (STRONGLY INFERRED, NR-13); 1433 uses its own effect ids in `abilities.sql:2047` | STRONGLY INFERRED; RECONSTRUCTED (set) | `db/resources/Effects/Seed/effect_nvps_npc_v2.sql` | NR-13, NR-25 |
+| Effect | 1216 runs effect 1381 (STRONGLY INFERRED, NR-13); 1433 runs effect 1717 (`effects.sql:3014`) | STRONGLY INFERRED; RECONSTRUCTED (set) | `db/resources/Effects/Seed/effect_nvps_npc_v2.sql` | NR-13, NR-25 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
 | Runtime test | Written: `roster/twilla.rs` (Z14 spawn 14344 `is_stationary`; live-DB fight test on DB `sgw_nr_25`) | CURRENT CIMMERIA IMPLEMENTATION | `roster/twilla.rs` | NR-25 |

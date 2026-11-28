@@ -17,6 +17,7 @@ mod lenny;
 mod lineup;
 mod mechanical;
 mod placeholder_retired;
+mod reach;
 mod rhinolion;
 mod straegis;
 mod twilla;
@@ -75,7 +76,8 @@ fn xz(a: &SpawnRecord, b: &SpawnRecord) -> f32 {
 }
 
 /// Each `(template_id, set_id)` pair: the template's `ability_set_id` in the
-/// seed is `set_id`. Batch packets (NR-12, NR-13 and NR-14) call this for their rows.
+/// seed is `set_id`. Every batch packet (NR-12 to NR-14 and NR-21 to NR-25)
+/// calls this for its rows.
 pub(super) fn assert_set_for_templates(pairs: &[(i32, i32)]) {
     let templates = seed_rows(
         "db/resources/Entities/Seed",

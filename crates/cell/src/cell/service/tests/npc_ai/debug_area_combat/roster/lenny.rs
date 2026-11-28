@@ -35,11 +35,7 @@ fn lenny_baby_row_stays_unset() {
 }
 
 mod live_db {
-    use cimmeria_entity::stats::{FOCUS, HEALTH};
-    use tokio::sync::mpsc;
 
-    use super::super::super::live_db::{fight_space, pass, set_pools, spawn};
-    use super::super::super::PLAYER;
     use crate::cell::spawner::load_spawn_templates;
     use crate::test_support::require_db_or_skip;
 
@@ -55,43 +51,7 @@ mod live_db {
         let lenny = templates.get(&73).expect("template 73 is seeded");
         assert_eq!(lenny.ability_ids, vec![1433], "set 383 is Mob Strike alone");
         const NPC: u32 = 340_240;
-        let (tx, mut rx) = mpsc::channel(65_536);
-
-        let mut mgr = fight_space(&pool, [0.0, 0.0, 0.0]).await;
-        set_pools(&mut mgr, PLAYER, 1000, 1000);
-        mgr.connect_entity(PLAYER);
-        spawn(&mut mgr, &templates, NPC, 73, 15.0, 0.0);
-        let _ = mgr.compute_aoi_changes();
-        for _ in 0..2 {
-            pass(&mut mgr, &[NPC], &tx, &mut rx).await;
-            let known = mgr.get_entity(NPC).unwrap().abilities.known_ability_ids();
-            assert!(!known.contains(&592), "Lenny knows {known:?}");
-        }
-        let p = mgr.get_entity(PLAYER).unwrap();
-        let (health, focus) = (
-            p.stats.get(HEALTH).unwrap().cur,
-            p.stats.get(FOCUS).unwrap().cur,
-        );
-        assert_eq!((health, focus), (1000, 1000), "no strike lands at 15 m");
-
-        let mut mgr = fight_space(&pool, [0.0, 0.0, 0.0]).await;
-        set_pools(&mut mgr, PLAYER, 1000, 1000);
-        mgr.connect_entity(PLAYER);
-        spawn(&mut mgr, &templates, NPC, 73, 2.0, 0.0);
-        let _ = mgr.compute_aoi_changes();
-        for _ in 0..3 {
-            pass(&mut mgr, &[NPC], &tx, &mut rx).await;
-            let known = mgr.get_entity(NPC).unwrap().abilities.known_ability_ids();
-            assert!(!known.contains(&592), "Lenny knows {known:?}");
-        }
-        let p = mgr.get_entity(PLAYER).unwrap();
-        let (health, focus) = (
-            p.stats.get(HEALTH).unwrap().cur,
-            p.stats.get(FOCUS).unwrap().cur,
-        );
-        assert!(
-            health < 1000 || focus < 1000,
-            "the strike reached the player at 2 m: health {health}, focus {focus}"
-        );
+        super::super::reach::assert_strikes_in_reach_only(&pool, &templates, NPC, 73, "Lenny")
+            .await;
     }
 }
