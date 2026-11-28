@@ -1245,7 +1245,7 @@ Source: [Debug Area plan and ledger](../analysis/debug-area/README.md), [debug-a
 
 ## NPC combat reference
 
-The NPC combat reference campaign ([ledger](../analysis/npc-combat-reference/README.md)) gave the NID Guard, Praxis Jaffa, ScavDog and Prisoner Retrieval Unit their own abilities at the Debug Area Z12 range, and stopped a template with no ability set from firing the humanoid Pistol Shot (592): only a template with a human firearm component keeps it (D-NC13). Reference: [npc-combat-references.md](../gameplay/npc-combat-references.md). Lab results: [w4-lab-results.md](../analysis/npc-combat-reference/w4-lab-results.md).
+The NPC combat reference campaign ([ledger](../analysis/npc-combat-reference/README.md)) gave the NID Guard, Praxis Jaffa, ScavDog and Prisoner Retrieval Unit their own abilities at the Debug Area Z12 range, and stopped a template with no ability set from firing the humanoid Pistol Shot (592): no template keeps it since NR-15 (D-NR5; D-NC13 had narrowed it to human firearms). Reference: [npc-combat-references.md](../gameplay/npc-combat-references.md). Lab results: [w4-lab-results.md](../analysis/npc-combat-reference/w4-lab-results.md).
 
 **Status:** Partly works. The lab run of 2026-11-27 (server `086fc2710`) passed with notes on the server side: NID 559/5310, PRU 221/264, ScavDog 1433, Jaffa 584/710/736, and no 592 anywhere in the session. **Animation, muzzle effect, VFX and sound have not been verified in a client**, and sound is UNRESOLVED (the lab has no audio), so a failure in a visual row is a new finding, not a regression.
 
