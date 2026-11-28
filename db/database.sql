@@ -283,6 +283,7 @@
 \ir resources/Abilities/Seed/ability_moniker_groups.sql
 \ir resources/Abilities/Seed/ability_set_abilities.sql
 \ir resources/Abilities/Seed/ability_sets.sql
+\ir resources/Abilities/Seed/ability_sets_straegis_titan.sql
 \ir resources/Abilities/Seed/applied_science.sql
 \ir resources/Abilities/Seed/trainer_abilities.sql
 \ir resources/Abilities/Seed/ability_sets_horden.sql
@@ -382,6 +383,7 @@
 \ir resources/Items/Seed/ammo_dart_widening.sql
 \ir resources/Loot/Seed/loot.sql
 \ir resources/Loot/Seed/loot_tables.sql
+\ir resources/Loot/Seed/loot_debug_area_creatures.sql
 \ir resources/Loot/Seed/ammo_loot.sql
 \ir resources/Loot/Seed/ammo_dart_loot.sql
 \ir resources/Missions/Seed/mission_objectives.sql
