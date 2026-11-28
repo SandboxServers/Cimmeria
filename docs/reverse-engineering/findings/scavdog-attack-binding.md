@@ -8,11 +8,11 @@
 
 ## Summary
 
-`KIS-abilities_human.KIS-SA_Effect_Source` can carry a ScavDog bite with nothing but data. It reads 21 named variables, plays `sAnimOneShot` on the AnimTree node called `Playback`, spawns `pfx1` at the socket named by `pfx1Socket`, and plays `sfx1` as an FMOD event string. The ScavDog AnimTree has a `Playback` node under a `PlaybackChooser` blend list, and `sAttack1` is in its AnimSet. `VFX-ScavDog.VFX-Attack` is a ParticleSystem; the bite socket is most likely `Top` on `Bip01_Head`.
+`KIS-abilities_human.KIS-SA_Effect_Source` can carry a ScavDog bite with nothing but data. It reads 20 named variables, plays `sAnimOneShot` on the AnimTree node called `Playback`, spawns `pfx1` at the socket named by `pfx1Socket`, and plays `sfx1` as an FMOD event string. The ScavDog AnimTree has a `Playback` node under a `PlaybackChooser` blend list, and `sAttack1` is in its AnimSet. `VFX-ScavDog.VFX-Attack` is a ParticleSystem; the bite socket is most likely `Top` on `Bip01_Head`.
 
 The FMOD path in the NY-06 brief is wrong. `mob_scav.fev` has one event group, named `s`, which holds `death`, `hit`, `breathe`, `shake` and `attack`. `characters` is a category, not a group. The event path is therefore `mob_scav/s/attack`, not `mob_scav/characters/attack`. The same reading shows that the cooked string `abil_hum/statecast/interupt`, which the current `_300` Effect_Source row and 131 other cooked rows use, names an event that does not exist: the bank spells it `interrupt`.
 
-No cooked entity event set binds a creature attack. Template 76's entity event set is 570, which is 14 music sequences and `Death`, exactly as cooked. No cooked Effect_Source row names a creature animation or a creature VFX package. The seed for sequence 3100 at the end of this doc is therefore **RECONSTRUCTED**: every asset in it is original, but the pairing is ours.
+No cooked entity event set binds a creature attack. Template 76's entity event set is 570, which is 14 music sequences and `Death`, exactly as cooked. No cooked Effect_Source row names an attack or bite animation, `VFX-ScavDog`, or any ScavDog asset. Rows `_1511`-`_1513` and `_1521` do pair creature-side animations (`sAffectGround`, `sSkySummon`) with `Straegis-VFX` at `Heart`, but none is an attack (ORIGINAL CLIENT VERIFIED). The seed for sequence 3100 at the end of this doc is therefore **RECONSTRUCTED**: every asset in it is original, but the pairing is ours.
 
 ## Evidence classes
 
@@ -64,7 +64,7 @@ Decoded from the `OutputLinks` and `VariableLinks` of each op. **ORIGINAL CLIENT
    - All four one-shots target `source`.
 6. **Sound**: CompareBool `_3` on the `sfx1` string; true → `sfx1Delay` → Delay `_4` → PlaySound `_0` #1545 on `source`, `PlaySoundEvent` = `sfx1`.
 
-Each `s*`/`c*` pair fires both ops at once. Per the earlier decode (NX-05 §4.2 and this packet's property dump), the `s` ops name the default `Playback` node and the `c` ops name `cPlayback`. **ORIGINAL CLIENT VERIFIED** (node-name properties). The reading that the `c` (crouch) op is a no-op on a pawn with no `cPlayback` node is **STRONGLY INFERRED**; `USeqAct_PlayOneShot` is a native stub, so its node lookup is UnrealScript (NX-07 open item U5).
+Each `s*`/`c*` pair fires both ops at once. Per the earlier decode (NX-05 §4.2 and this packet's property dump), the `s` ops name the default `Playback` node and the `c` ops name `cPlayback`. **ORIGINAL CLIENT VERIFIED** (node-name properties). The reading that the `c` (crouch) op is a no-op on a pawn with no `cPlayback` node is **STRONGLY INFERRED**; `USeqAct_PlayOneShot` is a native stub, so its node lookup is UnrealScript (NX-07 open item U5, [creature-animation-path.md](creature-animation-path.md)).
 
 How a `SeqVar_Union` holding a path string such as `mob_scav/s/attack` answers CompareBool `_3` is engine code this packet did not trace. 140 cooked rows set `sfx1`, so the branch must pass for real strings. **UNRESOLVED** (mechanism), **STRONGLY INFERRED** (it passes).
 
@@ -73,11 +73,11 @@ How a `SeqVar_Union` holding a path string such as `mob_scav/s/attack` answers C
 | Requirement | ScavDog side | Class |
 | --- | --- | --- |
 | A node named `Playback` | `MOB_ScavDog.MOB_ScavDog_AnimTree` (#24) → `AnimNodeBlendList_0` (#9, `NodeName` `PlaybackChooser`, children `Child1` = `AnimNodeBlendBySpeed_3` #8, `Child2` = `SGWAnim_SequenceListPlayer_68` #171) → #171 `NodeName` `Playback` | ORIGINAL CLIENT VERIFIED |
-| A `PlaybackChooser` mask node | the same `AnimNodeBlendList_0`, so the `PlaybackChooser` mask entry has a node to drive | ORIGINAL CLIENT VERIFIED (node); how the op drives it is UNRESOLVED (U5) |
+| A `PlaybackChooser` mask node | the same `AnimNodeBlendList_0`, so the `PlaybackChooser` mask entry has a node to drive | ORIGINAL CLIENT VERIFIED (node); how the op drives it is UNRESOLVED (NX-07 U5, [creature-animation-path.md](creature-animation-path.md)) |
 | `MaskChooser`, `MaskStyleChooser` | absent from the ScavDog tree | ORIGINAL CLIENT VERIFIED (absence); effect of a missing mask node UNRESOLVED |
 | `sAttack1` in a loaded AnimSet | `ScavDog_Anim` (#23) holds `sAttack1` (#16, 1.133 s); NX-07 shows `SequenceListPlayer` plays any full FName in a loaded AnimSet | ORIGINAL CLIENT VERIFIED (asset), STRONGLY INFERRED (playable) |
 | A `cPlayback` node | absent | ORIGINAL CLIENT VERIFIED (absence) |
-| A socket for `pfx1` | `Top` (#180, bone `Bip01_Head`) and others; no `Origin` socket, so the default `pfx1Socket` would name nothing | ORIGINAL CLIENT VERIFIED (socket list, NC-05) |
+| A socket for `pfx1` | `Top` (#180, bone `Bip01_Head`) and others; no socket is named `Origin`, but `Origin` is the bone of sockets #174-#179 and three cooked rows pass it, so the default would likely spawn at the root bone, not at the head (STRONGLY INFERRED) | ORIGINAL CLIENT VERIFIED (socket list, NC-05) |
 
 So `sAnimOneShot=sAttack1`, `useAnims=1`, `pfx1` and `pfx1Socket` should play the bite, its particle and the sound on the ScavDog. **STRONGLY INFERRED**; only a lab run proves it.
 
@@ -115,8 +115,8 @@ Template 76 (`ScavDog`, body `MOB_ScavDog.BS_MOB_ScavDog`) has `event_set_id` 57
 
 No cooked event set carries a creature attack:
 
-- The 141 cooked rows that run `KIS-SA_Effect_Source` (EventID 1001 ×32, 1002 ×130, 1003 ×2, 2000 ×8, 1000 ×3) pass `sAnimOneShot`/`cAnimOneShot` 18 times each, with values such as `xShout` (14), `sAffectGround` (6) and `xSignalRally` (4). None is an attack or bite. **ORIGINAL CLIENT VERIFIED.**
-- Their `pfx1` values come only from `PFX-abilities` (261 references), `Straegis-VFX` (23) and `ASG-VFX` (3). No row names `VFX-ScavDog` or any other creature VFX package. **ORIGINAL CLIENT VERIFIED.**
+- The 175 cooked rows (in 141 event sets) that run `KIS-SA_Effect_Source` (EventID 1001 ×32, 1002 ×130, 1003 ×2, 2000 ×8, 1000 ×3) pass `sAnimOneShot`/`cAnimOneShot` 18 times each, with values such as `xShout` (14), `sAffectGround` (6) and `xSignalRally` (4). None is an attack or bite. **ORIGINAL CLIENT VERIFIED.**
+- Across every `pfx*` NVP in `CookedDataKismetSetEvent.pak` the package prefixes are `PFX-abilities` (261), `VFX-Weapons` (52), `Straegis-VFX` (23) and `ASG-VFX` (3); the 23 `Straegis-VFX` and 3 `ASG-VFX` references are mostly Effect_Target rows. No row names `VFX-ScavDog` or an attack VFX of any creature package. **ORIGINAL CLIENT VERIFIED.**
 - No NVP in either Kismet pak (`CookedDataKismetSetEvent.pak`, `CookedDataKismetSeqEvent.pak`) has a value containing `attack`, `bite` or `scav`. **ORIGINAL CLIENT VERIFIED.**
 
 How the shipped client played the ScavDog's `sAttack1` and `VFX-Attack` is therefore **UNRESOLVED**. The cooked tree has no creature binding to find.
@@ -142,6 +142,20 @@ Two findings for NY-24 (NR-22..25):
 - Sets 381-384 exist with abilities, but templates 71, 73, 75 and 80 still have `ability_set_id` NULL, and no seed or code attaches them. **CURRENT CIMMERIA IMPLEMENTATION.** Either the attachment is a later packet's job or it was missed.
 - Only the ScavDog has both a melee attack VFX and an audio bank of its own. Carnosaur, Rhinolion, Lenny and Twilla can take the same Effect_Source shape with `sAnimOneShot` and no `pfx1` or `sfx1` under D-NY2. The Carnosaur's `VFX-Rattack1` belongs to a ranged attack no seeded ability casts. AMBRat and Horden have no attack animation, so a binding would show nothing.
 
+## Open questions
+
+| # | Question | What would settle it |
+| --- | --- | --- |
+| U1 | Does the client play `sAttack1` through `PlayOneShot` #1391 on the ScavDog `Playback` node when `MaskStyleChooser` and `MaskChooser` are missing? | lab run with sequence 3100 (NY-31's UAT) |
+| U2 | Does FMOD resolve `mob_scav/s/attack`, and did `abil_hum/statecast/interupt` ever resolve? | breakpoint on the `getEvent` vtable call near `FUN_009035f0` with a logged result, or a lab run logging `SGWFModAudioDevice` misses |
+| U3 | How does a `SeqVar_Union` string answer CompareBool `_3` (the `sfx1` gate)? | decompile `USeqCond_CompareBool` activation and `SeqVar_Union` bool read |
+| U4 | How did the shipped client play ScavDog `VFX-Attack` and `sAttack1`? | none in the cooked tree; needs a server packet capture from 2009 or original server data |
+
+## Corrections to earlier docs
+
+- README F3b and the NY-06 brief give `mob_scav/characters/attack`; the bank says `mob_scav/s/attack` (Q3.2).
+- [scavdog-combat-assets.md](scavdog-combat-assets.md) line 153 asks who plays `mob_scav/characters/*`; the group is `s`, so the question is about `mob_scav/s/*` (Q3.2). Its line 135 quotes `sfx1 = abil_hum/statecast/interupt` correctly as cooked, but that string names no event in the bank (Q3.1). That doc's export numbers already use the 0-based basis above.
+
 ## Seed for sequence 3100
 
 For NY-31, in the `SequenceOverride` shape (C2) of `crates/resources/src/base/sequence_overrides.rs:137-181`, under event set 1600 (C1).
@@ -156,21 +170,7 @@ For NY-31, in the `SequenceOverride` shape (C2) of `crates/resources/src/base/se
 | `cAnimOneShot` | `sAttack1` | RECONSTRUCTED. It matches the Titan rows; the ScavDog has no `cPlayback` node, so this op is expected to do nothing (STRONGLY INFERRED). NY-31 may drop it |
 | `useAnims` | `1` | STRONGLY INFERRED: Switch link 1, the blended pair; the Titan rows use it; 11 cooked rows pass `1` |
 | `pfx1` | `VFX-ScavDog.VFX-Attack` | asset ORIGINAL CLIENT VERIFIED (#321 ParticleSystem); pairing STRONGLY INFERRED (name only) |
-| `pfx1Socket` | `Top` | STRONGLY INFERRED (only head socket; the default `Origin` does not exist on this mesh) |
+| `pfx1Socket` | `Top` | STRONGLY INFERRED (only head socket; the default `Origin` is the root bone, not the head) |
 | `sfx1` | `mob_scav/s/attack` | bank structure ORIGINAL CLIENT VERIFIED; path STRONGLY INFERRED; runtime resolution UNRESOLVED until a lab run |
 
 The binding as a whole is **RECONSTRUCTED**: the 2009 client never paired these assets in any cooked record (Q4). Every asset comes from the ScavDog's own packages or its own audio bank (D-NY2).
-
-## Open questions
-
-| # | Question | What would settle it |
-| --- | --- | --- |
-| U1 | Does the client play `sAttack1` through `PlayOneShot` #1391 on the ScavDog `Playback` node when `MaskStyleChooser` and `MaskChooser` are missing? | lab run with sequence 3100 (NY-31's UAT) |
-| U2 | Does FMOD resolve `mob_scav/s/attack`, and did `abil_hum/statecast/interupt` ever resolve? | breakpoint on the `getEvent` vtable call near `FUN_009035f0` with a logged result, or a lab run logging `SGWFModAudioDevice` misses |
-| U3 | How does a `SeqVar_Union` string answer CompareBool `_3` (the `sfx1` gate)? | decompile `USeqCond_CompareBool` activation and `SeqVar_Union` bool read |
-| U4 | How did the shipped client play ScavDog `VFX-Attack` and `sAttack1`? | none in the cooked tree; needs a server packet capture from 2009 or original server data |
-
-## Corrections to earlier docs
-
-- README F3b and the NY-06 brief give `mob_scav/characters/attack`; the bank says `mob_scav/s/attack` (Q3.2).
-- [scavdog-combat-assets.md](scavdog-combat-assets.md) line 153 asks who plays `mob_scav/characters/*`; the group is `s`, so the question is about `mob_scav/s/*` (Q3.2). Its line 135 quotes `sfx1 = abil_hum/statecast/interupt` correctly as cooked, but that string names no event in the bank (Q3.1). That doc's export numbers already use the 0-based basis above.

@@ -8,7 +8,7 @@ metadata:
 Full finding: `docs/reverse-engineering/findings/scavdog-attack-binding.md`.
 
 - `KIS-abilities_human.KIS-SA_Effect_Source` is export #2609 (0-based, upk_info order). Refs inside property data are 1-based package indices, so subtract 1.
-- It reads 21 VarNames; no `pfx2`. `useAnims` drives Switch #2115: 1 = one-shots #1391 (s) / #1392 (c) with MaskStyleChooser, 2 = PlayBIE, 3 = one-shots #1389 (c) / #1390 (s). `s` ops target node `Playback`, `c` ops `cPlayback`. `pfx1Socket` default `Origin` feeds SpawnEmitter BoneName.
+- It reads 20 VarNames; no `pfx2`. `useAnims` drives Switch #2115: 1 = one-shots #1391 (s) / #1392 (c) with MaskStyleChooser, 2 = PlayBIE, 3 = one-shots #1389 (c) / #1390 (s). `s` ops target node `Playback`, `c` ops `cPlayback`. `pfx1Socket` default `Origin` feeds SpawnEmitter BoneName.
 - Creature AnimTrees: ScavDog, AMBRat, Carnosaur, Rhinolion, Lenny, Twilla all have a `Playback` SequenceListPlayer; Horden has no AnimTree.
 - FEV1 reading: group records are name, userprops, subgroups, events; categories are a separate tree. `mob_scav.fev` has one group `s` (death, hit, breathe, shake, attack). "characters" is a category. Do not build paths from the category string.
 - `abil_hum/statecast/interupt` (132 cooked rows) names no event: the event is `interrupt`, only the .wav is misspelled.
