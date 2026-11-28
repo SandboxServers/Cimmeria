@@ -56,12 +56,11 @@ mod live_db {
     /// Lineup rows that stay NULL by decision while their source has a set
     /// (batch-spec § 4 "Hold fire"). One line per id, with its reason.
     const HOLD_FIRE_PINS: &[i32] = &[
-        // 1415: display only (batch-spec § 4).
-        1415, // 1537: the pet look; its source carries set 353 (batch-spec § 4).
-        1537, // 1557: Lenny baby (D-NR3, batch-spec § 4).
-        1557, // 1558: V1.1 NX-17 leaves it NULL (batch-spec § 4).
-        1558, // 1562: Android lineup, A1 no weapon evidence (batch-spec § 4).
-        1562,
+        1415, // display only (batch-spec § 4).
+        1537, // the pet look; its source carries set 353 (batch-spec § 4).
+        1557, // Lenny baby (D-NR3, batch-spec § 4).
+        1558, // V1.1 NX-17 leaves it NULL (batch-spec § 4).
+        1562, // Android lineup, A1 no weapon evidence (batch-spec § 4).
     ];
 
     /// The reverse of the guard above: a lineup row with a NULL set whose
@@ -69,6 +68,7 @@ mod live_db {
     /// entry. Mismatches list as (lineup id, source id, source set). Revert
     /// proof: setting lineup 1486 back to NULL (source 189 holds set 4) names it.
     /// That was run once by hand and is not committed with the change.
+    /// TEST ONLY / NOT TESTED LIVE.
     #[tokio::test]
     async fn debug_area_lineup_live_db_null_sets_mirror_the_source() {
         let pool = require_db_or_skip!();
