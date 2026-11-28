@@ -98,8 +98,9 @@ pub(super) fn npc_is_melee_only(npc_id: u32, space_mgr: &SpaceManager) -> bool {
 
 /// [`choose_npc_ability`] with a reach filter: prefer the lowest-id
 /// off-cooldown ability that can actually be used at `target_dist`, and
-/// fall back to the unfiltered pick when none can. Inside `NPC_MELEE_RANGE`
-/// an NPC (not a pet) takes an off-cooldown melee swing first (NC-20).
+/// fall back to the unfiltered pick when none can and no ranged ability
+/// reaches the target (D-NY3). Inside `NPC_MELEE_RANGE` an NPC (not a pet)
+/// takes an off-cooldown melee swing first (NC-20).
 ///
 /// This is the production entry point; the unfiltered
 /// [`choose_npc_ability`] is the fallback arm and stays reachable on its

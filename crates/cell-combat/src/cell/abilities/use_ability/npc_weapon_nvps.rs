@@ -7,7 +7,7 @@
 //! that node. STRONGLY INFERRED until NY-50.
 
 use super::super::super::space_manager::SpaceManager;
-use super::sequence::ability_sequence_args;
+use super::sequence::{ability_sequence_args, is_npc};
 
 /// The NameValuePairs an NPC's phase sequences carry (NY-22a).
 pub(in crate::cell::abilities) const NPC_WEAPON_NVPS: &[(&str, &str)] = &[("getAmmoType", "false")];
@@ -57,11 +57,4 @@ pub(super) fn phase_sequence_args(
     } else {
         ability_sequence_args(sequence_id, source_id, target_id, instance_id)
     }
-}
-
-/// Same test as `sequence.rs`'s `is_npc`: an existing entity that is not a player.
-fn is_npc(space_mgr: &SpaceManager, entity_id: u32) -> bool {
-    space_mgr
-        .get_entity(entity_id)
-        .is_some_and(|e| !e.is_player)
 }

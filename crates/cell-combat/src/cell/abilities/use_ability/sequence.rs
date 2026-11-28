@@ -129,7 +129,7 @@ pub(in crate::cell::abilities) struct PhaseSequence {
     pub event_set_id: Option<i32>,
 }
 
-fn is_npc(space_mgr: &SpaceManager, entity_id: u32) -> bool {
+pub(super) fn is_npc(space_mgr: &SpaceManager, entity_id: u32) -> bool {
     space_mgr
         .get_entity(entity_id)
         .is_some_and(|e| !e.is_player)
