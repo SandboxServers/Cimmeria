@@ -1,6 +1,6 @@
 ---
 name: creature-animation-path-nx07
-description: Client stance filter FUN_00e7b4c0 unions AnimSets of all BodyStances matching pawn bytes 0x3d0 combat / 0x3d1 melee-distance / 0x3d2 weapon; meleeRange at gb+0x150
+description: Client stance filter FUN_00e7b4c0 unions AnimSets of all BodyStances matching pawn bytes 0x3d0 combat / 0x3d1 melee-distance / 0x3d2 weapon (or posture, U9); meleeRange at gb+0x150
 metadata:
   type: project
 ---
@@ -20,4 +20,4 @@ Static Ghidra, SGW.exe, checked: 2026-11-28 (NX-07, doc `docs/reverse-engineerin
 
 **How to apply:** before claiming that a stance change swaps an NPC's animation, count the BodySet's stance rows and their AnimSets. Remember that `MeleeDistance = 1` rows may never load while the server omits `onMeleeRangeUpdate`.
 
-INVALIDATED WHEN: a lab memory read contradicts the byte meanings, or `animation-system.md`'s "3-char code" is reconciled differently.
+INVALIDATED WHEN: a lab memory read contradicts the byte meanings, NX-04 finds a second AnimSet in `BS_MOB_StraegisTitan` (U8), U9 settles `0x3d2` as a posture enum, or `animation-system.md`'s "3-char code" is reconciled differently.
