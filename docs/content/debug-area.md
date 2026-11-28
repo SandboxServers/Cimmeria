@@ -31,7 +31,7 @@ player, the account and both worlds. The rule lives in
 
 This page covers the zones from packets DA-02, DA-03 and DA-04, the
 stargate (DA-07), the ring transports that link them (DA-08, DA-11), the
-System Lords' summit (DA-09) and the Visual NPC Lineup (DA-10), and the NC-03 combat reference range (Z12).
+System Lords' summit (DA-09) and the Visual NPC Lineup (DA-10), the NC-03 combat reference range (Z12) and the NX-03 creature range (Z13).
 [Which station tests what](#which-station-tests-what) (DA-05) maps each
 restored system to its station and UAT step. Each packet's rows are
 in their own seed files:
@@ -69,6 +69,7 @@ in their own seed files:
   14100-14109, chains 24050-24069. See [Minigame terminals](#minigame-terminals).
 - DR-03b (the Armory, [debug-armory campaign](../analysis/debug-armory/README.md)): `entity_templates_debug_area_armory.sql` (templates 1610-1616), `spawnlist_debug_area_armory.sql` (spawns 14110-14116) and `item_lists_debug_area_armory.sql` (buy lists 1310-1316, sell list 1349), inside the free block templates 1610-1659, spawns 14110-14299, item lists 1310-1349. See [Armory](#armory).
 - NC-03 (Z12, the combat reference range, [npc-combat-reference campaign](../analysis/npc-combat-reference/README.md)): `entity_templates_debug_area_reference.sql` (templates 1380-1381; 1382-1389 reserved) and `spawnlist_debug_area_reference.sql` (spawns 14300-14304; 14305-14319 reserved), inside the block templates 1380-1389, spawns 14300-14319. See [Combat reference range](#combat-reference-range).
+- NX-03 (Z13, the creature range, [npc-combat-v1-1 campaign](../analysis/npc-combat-v1-1/README.md)): `spawnlist_debug_area_creatures.sql` (spawns 14320-14321; 14322-14339 reserved), inside the block spawns 14320-14339. See [Creature range](#creature-range).
 
 Heading 0 faces +Z and -1.5708 faces -X.
 
@@ -105,6 +106,7 @@ DA-05's map from each restored system to the station that tests it. The step ids
 | Cover and line of sight | Z8 cover course | DA-U35, DA-U36 |
 | Death and respawn | Z9 death yard, respawners 130 and 131 | DA-U37, DA-U38 |
 | NPC combat reference (NID, PRU, ScavDog, Jaffa) | Z12 combat reference range | NC-03; the NC packets (docs/analysis/npc-combat-reference/) |
+| Creature range (Straegis Titan, Horden) | Z13 creature range | NX-03; the NX packets (docs/analysis/npc-combat-v1-1/) |
 | Starter kit and seeded characters | A new character at Z3; the seed | DA-U39 to DA-U44 |
 | Gate travel (outbound) | The Debug Area stargate (DA-07, #1232) | DA-U45 |
 | Ring transport | The nine ring stations (DA-08, #1234; Lineup, DA-11) | DA-U46 |
@@ -686,6 +688,30 @@ spawn 13020), the Basic Equipment Quartermaster (300, 13001) and the munitions
 vendor (1302, 13006). Spawns 14300-14319 are the range's block (D-NC9); 14305
 to 14319 are reserved for it.
 
+## Creature range
+
+Z13 (NX-03) is where the NPC combat V1.1 campaign
+([docs/analysis/npc-combat-v1-1](../analysis/npc-combat-v1-1/README.md))
+checks the two creatures it adds kits for: the Straegis Titan (template 79) and
+Horden (72). It is seed only (`spawnlist_debug_area_creatures.sql`, spawns
+14320 to 14339, 14322 to 14339 reserved), so later packets change behaviour and
+these rows stay. Both rows are aggressive on purpose (`aggression_override` NULL,
+30 s respawn, no loot override; NX-13 may set the Titan's), while gallery spawn
+13306 stays neutral.
+
+| Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
+|---|---|---|---|---|
+| `DebugArea_NT_Titan` | 14320 | 79 Straegis Titan | (540, 16.62, -710) | Holds fire: no abilities (D-NC1) |
+| `DebugArea_NT_Horden` | 14321 | 72 Horden | (320, -1.93, -820) | Holds fire: no abilities (D-NC1) |
+
+The Titan is 35 m tall (scale 35.15), so its pen is on open east ground 131 m or
+more from every other world-1300 spawn, respawner and ring pad, Horden included.
+Horden is on the flat ground south of the arena, 68 m or more from every spawn.
+Reach them on foot from the Z1 arrival (251, 8, -962): Horden is about 160 m
+north-north-east; the Titan is about 380 m north-east, east of Horden.
+Both y values are grounded from
+`ihpet_crater_light.nav`.
+
 ## Reach between stations
 
 The plan keeps hostile zones apart. The guards in
@@ -743,6 +769,12 @@ seed file, so another packet's NPCs take part as soon as they are seeded:
   20 s respawn and no aggression override, the pens 35 m or more apart, each
   template's abilities today, and (live DB) that the loaders return the five
   rows with the Jaffa clones on faction 10. The sibling files (nid, jaffa, scavdog, pru, melee_preference, placeholder_policy) hold the per-reference tests.
+- `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/creatures/` (NX-03)
+  pins the Z13 rows: the two tags on templates 79 and 72 with a 30 s respawn and
+  no aggression override, the Titan 120 m and Horden 50 m or more from everything,
+  both templates' abilities today (none), and (live DB) that the loaders return
+  the two rows. The sibling files (titan_kit, titan_presentation, titan_set,
+  stance, tasker, titan, horden, v1_regression) are stubs that later NX packets fill.
 - `crates/cell/src/cell/service/tests/npc_ai/debug_area/` (DA-03) runs on the
   same files and reads every world-1300 row of every seed file, DA-04's
   included. It needs no database.

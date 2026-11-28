@@ -415,6 +415,7 @@
 \ir resources/Worlds/Seed/spawnlist_debug_area_plaza.sql
 \ir resources/Worlds/Seed/spawnlist_debug_area_armory.sql
 \ir resources/Worlds/Seed/spawnlist_debug_area_reference.sql
+\ir resources/Worlds/Seed/spawnlist_debug_area_creatures.sql
 \ir resources/Worlds/Seed/spawnlist_tollana.sql
 \ir resources/Worlds/Seed/spawnlist_union_omega.sql
 \ir resources/Worlds/Seed/spawnlist_sgc_w1_union.sql
