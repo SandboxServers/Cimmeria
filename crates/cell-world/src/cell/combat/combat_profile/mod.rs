@@ -4,7 +4,8 @@
 //! `NPC_DEFAULT_ABILITY` (592 Pistol Shot) is a Giza/Python placeholder, not
 //! Cimmeria behaviour. Spawning applies it only under `PLACEHOLDER_POLICY`:
 //! `Legacy` gives every set-less template 592; `RequireWeaponEvidence`
-//! (production, NC-30) gives it to templates with a human firearm component.
+//! (production under NC-30, until NR-15) gives it to templates with a human
+//! firearm component.
 //! It is a human firearm, so it is wrong for creatures and for melee humans.
 //! The resolver makes that choice in one place and reports it.
 //!
