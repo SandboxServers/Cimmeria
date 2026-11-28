@@ -33,7 +33,7 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Attack animation | Not read; KeyName of the `KIS-SA_*` slot is open (V1 registry, NID row) | UNRESOLVED | (client) | NR-04 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-04 |
 | Audio | Not read; no bank for humans (gate A2) | UNRESOLVED | (client) | NR-04 |
-| Ability set and abilities | Set 3 `NID guard (SMG) ability set` holds 559 `Automatic Weapon Auto Attack`. Weapon-class sets 365-372 (C2) are not yet assigned | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/ability_sets.sql:11`; `abilities.sql:5252` | NR-04 |
+| Ability set and abilities | Set 3 `NID guard (SMG) ability set` holds 559 `Automatic Weapon Auto Attack`. Set 366 (559 + 595) is assigned to 13 B1 templates by NR-12 (row below and the open-list row); the other weapon-class sets 365-372 (C2) are not yet assigned | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/ability_sets.sql:11`; `abilities.sql:5252` | NR-04 |
 | Effect | 559 runs effect 5310 on the NID path (10H/100F), RECONSTRUCTED under V1 NC-25 | RECONSTRUCTED | `db/resources/Effects/Seed/effects.sql:7824` | NR-11 |
 | Event set | Template event set 570 on world templates; ability event set 15; effect event set 289 (NID path). KeyNames are open | EARLIEST LEGACY DATA; UNRESOLVED (KeyNames) | `db/resources/Events/Seed/event_sets.sql:1323`, `:763`, `:427` | NR-04 |
 | Telemetry before | 592 Pistol Shot on the 21 placeholder rows (V1 lab session) | CURRENT CIMMERIA IMPLEMENTATION | README Purpose; `../npc-combat-reference/w4-lab-results.md` § NC-44 | NR-02 |

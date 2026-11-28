@@ -4,7 +4,7 @@
 //! tick.
 //!
 //! The friendly is template 187 (`Castle_OpCoreSoldier_Standoff`, faction 3,
-//! Pistol Shot 592) and the guard template 183 (`NID Guard - Castle inside L4`,
+//! ability set 366: 559 Automatic Weapon Auto Attack + 595, NR-12) and the guard template 183 (`NID Guard - Castle inside L4`,
 //! faction 10, ability set 3, loot table 5). They stand 12 u apart with a
 //! player watching from 40 u. Each pass the cooldowns are cleared and any
 //! warmup fired at once, so the fight is decided in a few passes instead of a
