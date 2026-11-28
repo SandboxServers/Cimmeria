@@ -301,6 +301,7 @@
 \ir resources/Archetypes/Seed/disciplines.sql
 \ir resources/Archetypes/Seed/racial_paradigm.sql
 \ir resources/Abilities/Seed/ability_sets_npc_v2.sql
+\ir resources/Abilities/Seed/ability_sets_npc_v2_straegis.sql
 \ir resources/Dialogs/Seed/ambient_chatter_lords.sql
 \ir resources/Dialogs/Seed/dialog_screen_buttons.sql
 \ir resources/Dialogs/Seed/dialog_screens.sql
