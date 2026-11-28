@@ -34,6 +34,10 @@
 //! parameters a Kismet script reads. Shipped entry `_2822`
 //! (`KIS-abilities_human.KIS-SA_Effect_Target`) is the reference shape: its
 //! five NVP children sit between the opening tag and the closing tag.
+//!
+//! The Straegis Titan entries (sequences 3030-3034) are RECONSTRUCTED pairings
+//! of original Titan assets (README F9, D-NX3). Their NVPs mirror the seeded
+//! `sequences_nvp` rows in `db/resources/Events/Seed/straegis_titan_events.sql`.
 
 /// One sequence the client must be able to resolve.
 pub struct SequenceOverride {
@@ -127,6 +131,63 @@ pub const SEQUENCE_OVERRIDES: &[SequenceOverride] = &[
     debug_area_ring(7, 8001),
     debug_area_ring(8, 8000),
     debug_area_ring(8, 8001),
+    // Straegis Titan (RECONSTRUCTED, README F9, D-NX3): NVPs as seeded in
+    // straegis_titan_events.sql, in seed order.
+    SequenceOverride {
+        sequence_id: 3030,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[
+            ("pfx1", "Straegis-VFX.Str-TitanMelee"),
+            ("sAnimOneShot", "DMelee_FINAL"),
+            ("cAnimOneShot", "DMelee_FINAL"),
+            ("useAnims", "1"),
+        ],
+    },
+    SequenceOverride {
+        sequence_id: 3031,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[
+            ("pfx1", "Straegis-VFX.Str-TitanRangedAttack"),
+            ("sAnimOneShot", "DRAttack_FINAL"),
+            ("cAnimOneShot", "DRAttack_FINAL"),
+            ("useAnims", "1"),
+        ],
+    },
+    SequenceOverride {
+        sequence_id: 3032,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[
+            ("pfx1", "Straegis-VFX.Str-TitanCreateTasker"),
+            ("sAnimOneShot", "CreateTasker"),
+            ("cAnimOneShot", "CreateTasker"),
+            ("useAnims", "1"),
+        ],
+    },
+    SequenceOverride {
+        sequence_id: 3033,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[
+            ("pfx1", "Straegis-VFX.Str-TitanDetonateTasker"),
+            ("sAnimOneShot", "DentonateTasker_FINAL"),
+            ("cAnimOneShot", "DentonateTasker_FINAL"),
+            ("useAnims", "1"),
+        ],
+    },
+    SequenceOverride {
+        sequence_id: 3034,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[
+            ("pfx1", "Straegis-VFX.Str-TitanTransition"),
+            ("sAnimOneShot", "DTransition"),
+            ("cAnimOneShot", "DTransition"),
+            ("useAnims", "1"),
+        ],
+    },
 ];
 
 fn escape_xml_attr(text: &str) -> String {
@@ -343,6 +404,7 @@ mod tests {
     fn every_override_matches_its_seeded_sequence_row() {
         let mut seeded = seeded_sequences("sequences.sql");
         seeded.extend(seeded_sequences("debug_area_ring_events.sql"));
+        seeded.extend(seeded_sequences("straegis_titan_events.sql"));
         for ov in SEQUENCE_OVERRIDES {
             let rows: Vec<_> = seeded.iter().filter(|r| r.0 == ov.sequence_id).collect();
             assert_eq!(
@@ -362,6 +424,46 @@ mod tests {
                 SEQUENCE_OVERRIDES.iter().any(|o| o.sequence_id == id),
                 "seeded sequence {id} ({path}) never reaches a client"
             );
+        }
+    }
+
+    /// `(sequence_id, name, value)` from every `INSERT INTO sequences_nvp` row
+    /// of a seed file, in file order.
+    fn seeded_nvps(rel: &str) -> Vec<(u32, String, String)> {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../db/resources/Events/Seed")
+            .join(rel);
+        std::fs::read_to_string(&path)
+            .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
+            .lines()
+            .filter(|l| l.starts_with("INSERT INTO sequences_nvp ("))
+            .map(|l| {
+                let v = &l[l.find("VALUES (").unwrap() + 8..l.rfind(");").unwrap()];
+                let mut f = v.splitn(3, ", ");
+                let id = f.next().unwrap().parse().unwrap();
+                let name = f.next().unwrap().trim_matches('\'').to_string();
+                (id, name, f.next().unwrap().trim_matches('\'').to_string())
+            })
+            .collect()
+    }
+
+    /// Each Titan override carries exactly the NVPs its seeded `sequences_nvp`
+    /// rows hold, in seed order. Dropping one pair from an override fails here.
+    #[test]
+    fn titan_overrides_carry_their_kit_nvps() {
+        let seeded = seeded_nvps("straegis_titan_events.sql");
+        let titan: Vec<&SequenceOverride> = SEQUENCE_OVERRIDES
+            .iter()
+            .filter(|o| (3030..=3034).contains(&o.sequence_id))
+            .collect();
+        assert_eq!(titan.len(), 5, "sequences 3030-3034 must all be overridden");
+        for ov in titan {
+            let rows: Vec<(&str, &str)> = seeded
+                .iter()
+                .filter(|r| r.0 == ov.sequence_id)
+                .map(|r| (r.1.as_str(), r.2.as_str()))
+                .collect();
+            assert_eq!(ov.nvps, rows.as_slice(), "sequence {} NVPs", ov.sequence_id);
         }
     }
 }
