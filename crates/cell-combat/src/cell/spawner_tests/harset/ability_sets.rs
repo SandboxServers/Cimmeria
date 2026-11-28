@@ -435,21 +435,51 @@ async fn live_db_seeded_harset_sets_never_select_their_melee_half_at_range() {
         .expect("spawn templates must load");
 
     for (set_id, members, template_id) in HARSET_SET_PROBE_TEMPLATES {
-        // A real seeded template, not a hand-built record: this also pins that
-        // the template still points at the set it is supposed to.
-        let prototype = templates
-            .get(&template_id)
-            .unwrap_or_else(|| panic!("template {template_id} must surface from the loader"));
-        assert_eq!(
-            prototype.ability_ids,
-            members.to_vec(),
-            "template {template_id} must still carry ability set {set_id} in full"
-        );
+        let prototype = match template_id {
+            Some(id) => {
+                // A real seeded template, not a hand-built record: this also
+                // pins that the template still points at the set it is
+                // supposed to.
+                let seeded = templates
+                    .get(&id)
+                    .unwrap_or_else(|| panic!("template {id} must surface from the loader"));
+                assert_eq!(
+                    seeded.ability_ids,
+                    members.to_vec(),
+                    "template {id} must still carry ability set {set_id} in full"
+                );
+                seeded.clone()
+            }
+            None => {
+                // D-NR7 (NR-32b): no seeded template carries this set, so the
+                // probe is a synthetic clone; pin the set's seeded members.
+                let mut seeded_members: Vec<i32> = sqlx::query_scalar(
+                    "SELECT ability_id::int FROM resources.ability_set_abilities                      WHERE ability_set_id = $1 ORDER BY ability_id",
+                )
+                .bind(set_id)
+                .fetch_all(&pool)
+                .await
+                .expect("set members query");
+                seeded_members.sort_unstable();
+                let mut expect = members.to_vec();
+                expect.sort_unstable();
+                assert_eq!(
+                    seeded_members, expect,
+                    "set {set_id} must hold exactly its members"
+                );
+                let mut synthetic = templates
+                    .get(&200)
+                    .expect("template 200 must surface from the loader")
+                    .clone();
+                synthetic.ability_ids = members.to_vec();
+                synthetic
+            }
+        };
 
         let mut mgr = crate::test_support::make_space_manager();
         mgr.ability_defs = defs.clone();
 
-        let mut record = prototype.clone();
+        let mut record = prototype;
         // `load_spawn_templates` returns prototypes with the spawn-instance
         // fields blank; the caller supplies placement. Agnos is the startup
         // space `make_space_manager` creates.
