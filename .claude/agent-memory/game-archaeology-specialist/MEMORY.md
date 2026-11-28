@@ -154,3 +154,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Praxis Jaffa Guard vs Lieutenant (NY-08)](praxis-jaffa-lieutenant-ny08.md) — only name 8918 and torso differ (adds shoulders + cape); no NPC-type data client-side; rank perks no evidence
 - [Straegis Titan VFX and tasker (NX-05)](straegis-titan-vfx-tasker-nx05.md) — 17 Str-Titan* systems, no sockets, only RangedAttack aims; DetonateTasker fixed +X beam; tasker is name-only
 - [NPC weapon-slot natives (NY-05)](npc-weapon-slot-native-ny05.md) — Loaded needs slot key in pawn+0x410 (from WP-* appearance); GetAmmoType = entity property 3; no target gate
+- [Weapon-source Kismet (NY-04)](weapon-source-kismet-ny04.md) — Sing/Burst/Melee/Beam gates; getAmmoType is the Sing-only input; staff/SMG KD keys
