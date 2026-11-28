@@ -31,17 +31,17 @@ Findings F1, F1a, F1b and F1c in the README.
 | Template id and name | 24, `NID Guard` (template_name) | CURRENT CIMMERIA IMPLEMENTATION (seed) | `db/resources/Entities/Seed/entity_templates.sql` | NY-01 |
 | Body set | `BS_HumanMale.BS_HumanMale` | CURRENT CIMMERIA IMPLEMENTATION (seed) | `entity_templates.sql` | NY-01 |
 | Weapon component | `WP-Human.WP_SMG_1A` | CURRENT CIMMERIA IMPLEMENTATION (seed); F2a | `entity_templates.sql`; `crates/wire/src/mercury/aoi/create.rs:426-451` | NY-05 |
-| AnimSet | UNRESOLVED (seed lists `AR_H_SGC.AR_HM_SB1_SH100`, `AR_H_SGC.AR_HM_ST1_ST103`) | UNRESOLVED | `entity_templates.sql` | NY-10 |
+| AnimSet | UNRESOLVED (the seed names no AnimSet; body set BS_HumanMale) | UNRESOLVED | `entity_templates.sql` | NY-10 |
 | Idle, walk, run, combat idle, melee, hit, crit hit, death | UNRESOLVED | UNRESOLVED | none in README | NY-10 |
 | Ranged (SMG burst) | `KIS-SA_Burst_Source` (seq 15) reads the Source weapon slot, then muzzle, tracer and recoil | ORIGINAL CLIENT VERIFIED (script) | README F2; `docs/reverse-engineering/findings/npc-attack-presentation.md:38-44` | NY-04 |
 | Particle systems | UNRESOLVED (muzzle and tracer named by F2 only) | UNRESOLVED | README F2 | NY-04 |
 | Audio events | UNRESOLVED | UNRESOLVED | none | NY-04 |
 | Ability ids | 559 SMG burst (ability set 3) | CURRENT CIMMERIA IMPLEMENTATION (seed) | `db/resources/Abilities/Seed/ability_set_abilities.sql` | NY-01 |
-| Effect ids | UNRESOLVED | UNRESOLVED | none | NY-04 |
+| Effect ids | 559 -> effect 5310 | CURRENT CIMMERIA IMPLEMENTATION (seed); original effect ids UNRESOLVED | `db/resources/Abilities/Seed/abilities.sql` | NY-04 |
 | Entity event set | 570 | CURRENT CIMMERIA IMPLEMENTATION (seed) | `entity_templates.sql` | NY-01 |
-| Ability event set | none recorded for 559 | UNRESOLVED | none | NY-22 |
+| Ability event set | 15 (includes the charge sequences 2606, 2616, 2607; the server never sends them, README F2b) | CURRENT CIMMERIA IMPLEMENTATION (seed) | `abilities.sql:5252`; `event_sets_sequences.sql:1273-1281`; README F2b | NY-22 |
 | Sequence ids (set 570) | 2694-2700, 2701-2707, 1104 | CURRENT CIMMERIA IMPLEMENTATION (seed) | `db/resources/Events/Seed/event_sets_sequences.sql` | NY-22 |
-| Name id and client text | name_id 7417; client text UNRESOLVED | UNRESOLVED | `entity_templates.sql` | NY-07 |
+| Name id and client text | name_id 7417; text 7417 'NID Guard' | CURRENT CIMMERIA IMPLEMENTATION (seed); original text UNRESOLVED | `entity_templates.sql`; `texts.sql:53900` | NY-07 |
 | Server path | spawn 14300 (respawn 20) into the NPC AI service | CURRENT CIMMERIA IMPLEMENTATION | `db/resources/Worlds/Seed/spawnlist_debug_area_reference.sql` | NY-01 |
 | Runtime test | `debug_area_combat/reference/nid.rs` | CURRENT CIMMERIA IMPLEMENTATION | repo | NY-41 |
 | Lab result | UNRESOLVED | UNRESOLVED | none | NY-50 |
@@ -56,7 +56,8 @@ Findings F1, F1a, F1b and F1c in the README.
 | Ranged (Energy Shock) | sequence 1866 with `beamWeapon=EnergyShock` | ORIGINAL CLIENT VERIFIED (renders) | README F2e; `db/resources/Events/Seed/sequences.sql:1269` | NY-04 |
 | Particle systems and audio events | UNRESOLVED | UNRESOLVED | none | NY-04 |
 | Ability ids | 221 Energy Shock (ability set 2) | CURRENT CIMMERIA IMPLEMENTATION (seed) | `ability_set_abilities.sql` | NY-01 |
-| Effect ids | UNRESOLVED | UNRESOLVED | none | NY-04 |
+| Effect ids | 221 -> effect 264 | CURRENT CIMMERIA IMPLEMENTATION (seed); original effect ids UNRESOLVED | `db/resources/Abilities/Seed/abilities.sql` | NY-04 |
+| Ability event set | 802 (sequences 1866 and 2894) | CURRENT CIMMERIA IMPLEMENTATION (seed) | `abilities.sql:5078`; `event_sets_sequences.sql` | NY-22 |
 | Entity event set | 570 | CURRENT CIMMERIA IMPLEMENTATION (seed) | `entity_templates.sql` | NY-01 |
 | Sequence ids (set 570) | as NID | CURRENT CIMMERIA IMPLEMENTATION (seed) | `event_sets_sequences.sql` | NY-22 |
 | Name id and client text | name_id 7599 (empty text); candidate 6968 'Prisoner Retrieval Unit' | UNRESOLVED | README F4; `texts.sql:52984` | NY-07 |
@@ -81,8 +82,8 @@ Findings F1, F1a, F1b and F1c in the README.
 | Particle systems | `VFX-ScavDog.VFX-Attack` (unreferenced) | ORIGINAL CLIENT VERIFIED (exists); pairing STRONGLY INFERRED | README F3 | NY-06 |
 | Audio events | `mob_scav` `characters/attack` (5 variants), `characters/hit` | ORIGINAL CLIENT VERIFIED (exists); path form STRONGLY INFERRED | README F3, F3b | NY-06 |
 | Ability ids | 1433 Mob Strike (ability set 6) | CURRENT CIMMERIA IMPLEMENTATION (seed) | `ability_set_abilities.sql` | NY-01 |
-| Effect ids | UNRESOLVED | UNRESOLVED | none | NY-06 |
-| Ability event set | none in cooked data; seed set 300 (`Melee_Source` 346, `Effect_Source` 2959) | RECONSTRUCTED | README F3a | NY-06, NY-24 |
+| Effect ids | 1433 -> effect 1717 | CURRENT CIMMERIA IMPLEMENTATION (seed); original effect ids UNRESOLVED | `db/resources/Abilities/Seed/abilities.sql` | NY-06 |
+| Ability event set | 1433 -> set 300 (seed, `abilities.sql:2047`); none in cooked data; set 300 contents (`Melee_Source` 346, `Effect_Source` 2959) | CURRENT CIMMERIA IMPLEMENTATION (seed link); set contents RECONSTRUCTED | README F3a | NY-06, NY-24 |
 | Entity event set and sequences | 570 (sequences as NID) | CURRENT CIMMERIA IMPLEMENTATION (seed) | `event_sets_sequences.sql` | NY-22 |
 | Name id and client text | none; no name, no name_id | CURRENT CIMMERIA IMPLEMENTATION | README F4; `entity_templates.sql` | NY-07 |
 | Server path | spawn 14302 (respawn 20) | CURRENT CIMMERIA IMPLEMENTATION | `spawnlist_debug_area_reference.sql` | NY-01 |
@@ -100,7 +101,8 @@ Findings F1, F1a, F1b and F1c in the README.
 | Ranged (Sing, 584) | does not render | ORIGINAL CLIENT VERIFIED (negative); README F2d | README F2d | NY-04 |
 | Particle systems and audio events | UNRESOLVED | UNRESOLVED | none | NY-04 |
 | Ability ids | 584 staff ranged, 710 Staff Melee AA (ability set 4) | CURRENT CIMMERIA IMPLEMENTATION (seed) | `ability_set_abilities.sql` | NY-01 |
-| Effect ids | UNRESOLVED | UNRESOLVED | none | NY-04 |
+| Effect ids | 584 -> effect 646; 710 -> effect 736 | CURRENT CIMMERIA IMPLEMENTATION (seed); original effect ids UNRESOLVED | `db/resources/Abilities/Seed/abilities.sql` | NY-04 |
+| Ability event set | 584 -> set 3 (sequences 3, 2182, 2617, 2618, 2619, 2969); 710 -> set 300 (sequences 346, 2959) | CURRENT CIMMERIA IMPLEMENTATION (seed); the set 300 link is RECONSTRUCTED (PR #822 Tier 3) | `abilities.sql:1452,5119`; `ability_set_abilities.sql:42-45` | NY-22 |
 | Entity event set and sequences | 570 (sequences as NID) | CURRENT CIMMERIA IMPLEMENTATION (seed) | `event_sets_sequences.sql` | NY-22 |
 | Name id and client text | name_id 8917; text 8917 'Praxis Jaffa Guard' (world 160) | UNRESOLVED (original intent) | README F5; `texts.sql` | NY-08 |
 | Server path | spawn 14303 (respawn 20) | CURRENT CIMMERIA IMPLEMENTATION | `spawnlist_debug_area_reference.sql` | NY-01 |
@@ -114,7 +116,11 @@ Findings F1, F1a, F1b and F1c in the README.
 | Body set and weapon | as 1380 (`BS_JaffaMale`, `WP-Jaffa.WP_Staff_Plasma_4A`) | CURRENT CIMMERIA IMPLEMENTATION (seed) | `entity_templates_debug_area_reference.sql` | NY-05 |
 | Torso | same torso as the Guard (1381 is cut from 1371, which wears the Guard torso) | CURRENT CIMMERIA IMPLEMENTATION (seed); UNRESOLVED (original intent) | README F5 | NY-08 |
 | AnimSet and animation roles | as 1380 | UNRESOLVED | none | NY-10 |
+| Melee, ranged | as 1380 (710 Staff Melee AA, 584 Sing) | UNRESOLVED | README F2d | NY-04 |
+| Particle systems and audio events | UNRESOLVED | UNRESOLVED | none | NY-04 |
 | Ability ids | 584, 710 (ability set 4) | CURRENT CIMMERIA IMPLEMENTATION (seed) | `ability_set_abilities.sql` | NY-01 |
+| Effect ids | as 1380 (584 -> 646, 710 -> 736) | CURRENT CIMMERIA IMPLEMENTATION (seed) | abilities.sql | NY-04 |
+| Ability event set | as 1380 | CURRENT CIMMERIA IMPLEMENTATION (seed) | as 1380 | NY-22 |
 | Entity event set and sequences | 570 | CURRENT CIMMERIA IMPLEMENTATION (seed) | `event_sets_sequences.sql` | NY-22 |
 | Name id and client text | name_id 8918; text 8918 'Praxis Jaffa Lieutenant' (world 159) | UNRESOLVED (original intent) | README F5 | NY-08 |
 | Server path | spawn 14304 (respawn 20) | CURRENT CIMMERIA IMPLEMENTATION | `spawnlist_debug_area_reference.sql` | NY-01 |
