@@ -12,7 +12,7 @@ Evidence classes, one on every row: **ORIGINAL CLIENT VERIFIED** (read from the 
 
 The client knows the Praxis Jaffa Guard and the Praxis Jaffa Lieutenant as two **names** and two **looks**, and nothing else. The names are texts 8917 and 8918. The Lieutenant's torso part `AR_JM_PT1_PT100PT101PC100PS100` exists in `AR_J_Praxis.upk` and adds two things to the Guard's torso `AR_JM_PT1_PT100`: a shoulder-armour mesh (`JM_Praxis_Shoulders`) and a cape (`JM_Praxis_Cape`) hung on the `Item` socket. The client has no cooked NPC-type table, so it holds no level, faction, ability, weapon, AI or rank for either NPC.
 
-The earliest legacy data has the two templates, 160 (Guard) and 159 (Lieutenant), identical in every gameplay column: level 50 (the importer's unknown-level sentinel), faction 1, event set 570, no ability set, no weapon. Only the name and the torso part differ. Nothing in the legacy Python, the missions or the dialogs gives the Lieutenant a perk. The spawn data places one Lieutenant with three Guards on Castle (a squad) and two Lieutenant door pairs above eight Guards on Harset.
+The earliest legacy data has the two templates, 160 (Guard) and 159 (Lieutenant), identical in every gameplay column: level 50 (the importer's unknown-level sentinel), faction 1, event set 570, no ability set, no weapon. Only the name and the torso part differ. Nothing in the legacy Python, the missions or the dialogs gives the Lieutenant a perk. The spawn data places one Lieutenant with three Guards on Castle (a squad) and four Lieutenants (two pairs, about 200 u from the Guards) and eight Guards on Harset.
 
 So the only evidence-backed differences for the Debug Area reference Lieutenant (template 1381) are its name and its torso. Every other difference has no evidence (§ Seed for NY-34).
 
@@ -73,12 +73,12 @@ All five torso-family BodyComponents exist. The part codes decode as PT100 torso
 | ability_set_id today | 4 | 4 | CURRENT CIMMERIA IMPLEMENTATION (set by H11, `H11.md:175`) | `entity_templates.sql:324`, `:335` |
 | Weapon component today | `WP-Jaffa.WP_Staff_Plasma_4A` | same | RECONSTRUCTED (NC-22; not in the legacy rows) | `entity_templates.sql:324`, `:335`; [evidence registry](../../analysis/npc-combat-reference/evidence-registry.md) lines 60-62 |
 | weapon_item_id | NULL | NULL | EARLIEST LEGACY DATA and CURRENT CIMMERIA IMPLEMENTATION | same |
-| Rank column | none: no template table, legacy or current, has a rank column | EARLIEST LEGACY DATA | `resources.sql` and `entity_templates.sql` column lists |
-| `EMobRank` enum | Animal 1, Standard 2, EliteAnimal 3, StandardElite 4, NamedRare 5, Boss 6. Defined, but referenced by no table column and no `.def` property | EARLIEST LEGACY DATA (enum exists); its use for these NPCs UNRESOLVED | `deprecated/entities-editor/editor/enumerations.xml:455-465`; `db/resources/AI/Types/EMobRank.sql` |
-| Rank or Lieutenant logic in legacy Python | none: no hit for Lieutenant, Praxis template ids or `AR_JM_PT1`; Praxis appears only as an alignment and faction-reaction label | EARLIEST LEGACY DATA | `deprecated/python/` grep; `cell/commands/Entity.py:466`, `:488` |
-| Client NPC-type data | none: no cooked pak lists NPC types (paks are Behavior, Blueprints, CharCreation, Abilities, Containers, Dialogs, Effects, Items, KismetSeq/SetEvent, Missions, Stargates, Disciplines, Interactions, InteractionSet, Paradigm, Sciences, WorldInfo, ErrorStrings, SpecialWords, TextStrings). `AR_J_Praxis` is in no pak | ORIGINAL CLIENT VERIFIED | pak listing and grep |
-| Rank strings in the executable | `MOBRANK`, `MobRank`, `EMobRank`, `Lieutenant`, `PrJaffa`: zero hits, ASCII or UTF-16LE | ORIGINAL CLIENT VERIFIED | `binaries\SGW.exe` byte search |
-| Original level, faction, ability, weapon, AI, HP of either NPC | not recoverable from the client or the legacy data | UNRESOLVED | all of the above |
+| Rank column | none: no template table, legacy or current, has a rank column | same | EARLIEST LEGACY DATA | `resources.sql` and `entity_templates.sql` column lists |
+| `EMobRank` enum | Animal 1, Standard 2, EliteAnimal 3, StandardElite 4, NamedRare 5, Boss 6. Defined, but referenced by no table column and no `.def` property | same | EARLIEST LEGACY DATA (enum exists); its use for these NPCs UNRESOLVED | `deprecated/entities-editor/editor/enumerations.xml:455-465`; `db/resources/AI/Types/EMobRank.sql` |
+| Rank or Lieutenant logic in legacy Python | none: no hit for Lieutenant, Praxis template ids or `AR_JM_PT1`; Praxis appears only as an alignment and faction-reaction label | same | EARLIEST LEGACY DATA | `deprecated/python/` grep; `cell/commands/Entity.py:466`, `:488` |
+| Client NPC-type data | none: no cooked pak lists NPC types (paks are Behavior, Blueprints, CharCreation, Abilities, Containers, Dialogs, Effects, Items, KismetSeq/SetEvent, Missions, Stargates, Disciplines, Interactions, InteractionSet, Paradigm, Sciences, WorldInfo, ErrorStrings, SpecialWords, TextStrings). `AR_J_Praxis` is in no pak | n/a (client-wide) | ORIGINAL CLIENT VERIFIED | pak listing and grep |
+| Rank strings in the executable | `MOBRANK`, `MobRank`, `EMobRank`, `Lieutenant`, `PrJaffa`: zero hits, ASCII or UTF-16LE | n/a (client-wide) | ORIGINAL CLIENT VERIFIED | `binaries\SGW.exe` byte search |
+| Original level, faction, ability, weapon, AI, HP of either NPC | not recoverable from the client or the legacy data | not recoverable | UNRESOLVED | all of the above |
 
 ### Missions and dialogs
 
@@ -115,8 +115,8 @@ The client maps hold no spawn actors; the spawn rows come from the external `Spa
 | 123 'Castle_PrJaffaGuard2' | 8 Castle | 160 | near 119 | squad member | EARLIEST LEGACY DATA | `spawnlist.sql:275` |
 | 124 'Castle_PrJaffaGuard3' | 8 Castle | 160 | near 119 | squad member | EARLIEST LEGACY DATA | `spawnlist.sql:277` |
 | 212 'Castle_Pop_Alpha_WoundedJaffa' | 8 Castle | 160 | Cimmeria placement | narrative-only wounded Jaffa | CURRENT CIMMERIA IMPLEMENTATION | `spawnlist.sql:660-670` |
-| 232, 233 | 57 Harset | 159 | z ≈ -188 | door pair | EARLIEST LEGACY DATA (coordinates); role STRONGLY INFERRED | `spawnlist.sql:317`, `:325` |
-| 235, 236 | 57 Harset | 159 | z ≈ -231, headings π/2 and 3π/2 | door pair facing each other | EARLIEST LEGACY DATA (coordinates); role STRONGLY INFERRED | `spawnlist.sql:335`, `:337` |
+| 232, 233 | 57 Harset | 159 | z ≈ -188 | side-by-side pair (x +4.7 and -5.1, same heading) | EARLIEST LEGACY DATA (coordinates); role STRONGLY INFERRED | `spawnlist.sql:317`, `:325` |
+| 235, 236 | 57 Harset | 159 | z ≈ -231, headings π/2 and 3π/2 | pair facing each other (x -4.4 and 4.3) | EARLIEST LEGACY DATA (coordinates); role STRONGLY INFERRED | `spawnlist.sql:335`, `:337` |
 | 225-231, 234 | 57 Harset | 160 | z 11-22 | eight Guards | EARLIEST LEGACY DATA | `spawnlist.sql:411-425` |
 | Harset `is_stationary true`, `respawn_secs 30` | 57 Harset | 159, 160 | | | CURRENT CIMMERIA IMPLEMENTATION (H13; the legacy rows have no tags) | `spawnlist.sql` Harset rows |
 | 14303 'DebugArea_Ref_JaffaGuard' | 1300 Debug Area | 1380 | x 40, respawn 20 | reference range | CURRENT CIMMERIA IMPLEMENTATION | `spawnlist_debug_area_reference.sql:16` |
