@@ -70,7 +70,7 @@ in their own seed files:
 - DR-03b (the Armory, [debug-armory campaign](../analysis/debug-armory/README.md)): `entity_templates_debug_area_armory.sql` (templates 1610-1616), `spawnlist_debug_area_armory.sql` (spawns 14110-14116) and `item_lists_debug_area_armory.sql` (buy lists 1310-1316, sell list 1349), inside the free block templates 1610-1659, spawns 14110-14299, item lists 1310-1349. See [Armory](#armory).
 - NC-03 (Z12, the combat reference range, [npc-combat-reference campaign](../analysis/npc-combat-reference/README.md)): `entity_templates_debug_area_reference.sql` (templates 1380-1381; 1382-1389 reserved) and `spawnlist_debug_area_reference.sql` (spawns 14300-14304; 14305-14319 reserved), inside the block templates 1380-1389, spawns 14300-14319. See [Combat reference range](#combat-reference-range).
 - NX-03 (Z13, the creature range, [npc-combat-v1-1 campaign](../analysis/npc-combat-v1-1/README.md)): `spawnlist_debug_area_creatures.sql` (spawns 14320-14321; 14322-14339 reserved), inside the block spawns 14320-14339. See [Creature range](#creature-range).
-- NR-03 (Z14, the roster range, [npc-combat-v2 campaign](../analysis/npc-combat-v2/README.md)): `spawnlist_debug_area_roster.sql` (spawns 14340-14349; 14350-14399 reserved, NR-10 adds the human, Jaffa and Goa'uld rows from 14360), inside the block spawns 14340-14399. See [Roster range](#roster-range).
+- NR-03 (Z14, the roster range, [npc-combat-v2 campaign](../analysis/npc-combat-v2/README.md)): `spawnlist_debug_area_roster.sql` (spawns 14340-14349 and 14360-14363; 14350-14399 reserved; NR-36 adds the human, Jaffa, Goa'uld and unarmed rows from 14360), inside the block spawns 14340-14399. See [Roster range](#roster-range).
 
 Heading 0 faces +Z and -1.5708 faces -X.
 
@@ -726,12 +726,14 @@ Both y values are grounded from
 Z14 (NR-03) is where the NPC combat V2 campaign
 ([docs/analysis/npc-combat-v2](../analysis/npc-combat-v2/README.md))
 adds the first pens for the V2 creature, Straegis and mechanical families. It
-is seed only (`spawnlist_debug_area_roster.sql`, spawns 14340 to 14349; 14350
-to 14399 are reserved, and NR-10 adds the human, Jaffa and Goa'uld rows from
-14360). Templates 69 to 81 are the creature and mechanical rows already in
-`entity_templates.sql`, so no template is added. Every row is on world 1300,
-aggressive (`aggression_override` NULL, template default), with a 20 s respawn
-and no loot override.
+is seed only (`spawnlist_debug_area_roster.sql`, spawns 14340 to 14349 and 14360
+to 14363; 14350 to 14399 are reserved). NR-36 adds the human, Jaffa, Goa'uld and
+unarmed rows. Templates 69 to 81 are the creature and mechanical rows already in
+`entity_templates.sql`. Template 1395 (NR-36) is a hostile copy of 174 in
+`entity_templates_debug_area_roster.sql` (set 366, faction 10); the other three new
+rows reuse templates 34, 211 and 82. Every row is on world 1300, aggressive
+(`aggression_override` NULL, template default), with a 20 s respawn and no loot
+override.
 
 | Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
 |---|---|---|---|---|
@@ -745,15 +747,19 @@ and no loot override.
 | `DebugArea_NR_Mechanical_MalfunctioningDrone` | 14347 | 69 Malfunctioning Drone | (250, -8.61, -805) | Holds fire until its NR batch lands |
 | `DebugArea_NR_Mechanical_BattleWalker` | 14348 | 70 BattleWalker | (275, 5.35, -665) | Holds fire until its NR batch lands |
 | `DebugArea_NR_Mechanical_AncientDrone` | 14349 | 81 Ancient Drone | (195, -2.16, -845) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Human_Firearm` | 14360 | 1395 Firearm human (copy of 174, set 366) | (80, 21.31, -960) | TEST ONLY: fires 559 and 595 (set 366); NOT TESTED LIVE |
+| `DebugArea_NR_Jaffa_Staff` | 14361 | 34 Jaffa staff | (150, 5.62, -880) | TEST ONLY: fires 584 and 710 (set 4, NR-21); NOT TESTED LIVE |
+| `DebugArea_NR_Goauld_Ribbon` | 14362 | 211 Goa'uld ribbon | (46, 5.19, -810) | Carries set 5 (711, 712) today; NR-32 re-bases it. NOT TESTED LIVE |
+| `DebugArea_NR_Unarmed_Fists` | 14363 | 82 Unarmed fists | (10, 5.19, -850) | Holds fire until its NR batch lands |
 
-The ten pens are on the Z1 plaza ground that the arrival reaches, with y grounded
+The fourteen pens are on the Z1 plaza ground that the arrival reaches, with y grounded
 from `ihpet_crater_light.nav`. Each pen is 40 m or more from every other pen and
 from every world-1300 spawn, cover node and fixed point, 50 m or more from Horden,
 and clear of the Slope patrol and every other station by the reach guard's distance.
 The nearest one to the Z13 Titan (the BattleWalker, 14348) is about 269 m away. Headings are 3.1416, which
 faces -Z toward the Z1 plaza.
 
-**Route.** The test `roster_pens_stand_on_mesh_and_reach_from_arrival` finds a navmesh path from the Z1 arrival (251, 8, -962) to every pen; the longest navmesh route (to the BattleWalker, 14348) is about 576 m, and the shortest (the Ancient Drone, 14349) about 177 m. Nobody has walked the route in the client.
+**Route.** The test `roster_pens_stand_on_mesh_and_reach_from_arrival` finds a navmesh path from the Z1 arrival (251, 8, -962) to every pen; the longest navmesh route (to the BattleWalker, 14348) is about 577 m, and the shortest (the Ancient Drone, 14349) about 177 m. Nobody has walked the route in the client.
 
 ## Reach between stations
 
