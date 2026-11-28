@@ -64,9 +64,9 @@ PRU (set 2) have no melee ability, so their melee item does not apply.
 | P1 | Ranged attack animation | Stand 5 m off at 65 5.8 -850; target it | The drone moves to its firing position and back | screenshot; ability state in the server log | ORIGINAL CLIENT VERIFIED | none (reference) | open | BlockedDecision (D-NY8) |
 | P2 | Projectile and particles | As P1 | The energy beam leaves its emitter toward you | screenshot; `spawn_actor` for the beam | ORIGINAL CLIENT VERIFIED (renders; findings §2) | none (reference) | open | BlockedDecision (D-NY8) |
 | P3 | Attack sound | As P1 | The beam's sound | `audio.event` | UNRESOLVED (not observed in V1) | none | open | BlockedDecision (D-NY8) |
-| P4 | Hit reaction | Hit it, then read its reaction | The PRU reacts to the hit | screenshot; `abilities.sequence` hit event | STRONGLY INFERRED (shared fix, NY-11) | NY-11 | open | BlockedDecision (D-NY8) |
+| P4 | Hit reaction, normal, crit, glancing, miss | Hit it; repeat until each result shows | It reacts; each result plays its own event | screenshot; `abilities.sequence` per result code | STRONGLY INFERRED (shared fix, NY-11) | NY-11 | open | BlockedDecision (D-NY8) |
 | P5 | Attacker name | Read the combat log after P2 | "Prisoner Retrieval Unit's Energy Shock", not "'s Energy Shock" | combat-log line | STRONGLY INFERRED (text 6968 pairing) | NY-25 | open | BlockedDecision (D-NY8) |
-| P6 | Death, loot and respawn | Kill it; wait 20 s | It falls; it stands again at 14301 | `respawn_scheduled` 20 s | CURRENT CIMMERIA IMPLEMENTATION | NY-41 | open | BlockedDecision (D-NY8) |
+| P6 | Death, loot and respawn | Kill it; wait 20 s | It falls; it stands again at 14301; no loot (loot_table_id is NULL) | `respawn_scheduled` 20 s | CURRENT CIMMERIA IMPLEMENTATION | NY-41 | open | BlockedDecision (D-NY8) |
 | P7 | Combat state | Stand in aggro range, then out of reach | Stance changes to Fighting, then back | `npc_ai.stance`; screenshot | STRONGLY INFERRED | NY-09 (check) | open | BlockedDecision (D-NY8) |
 | P8 | Tactical range | Stand 5 m off, then 15 m off | It holds its firing band and does not close to melee | `npc_ai` decision rows; screenshot | CURRENT CIMMERIA IMPLEMENTATION | NY-26 (check) | open | BlockedDecision (D-NY8) |
 
@@ -83,7 +83,7 @@ pre-NY-31 state.
 | S3 | Projectile and particles | As S1 | The VFX-ScavDog attack emitter at the top socket; no projectile | `spawn_actor` for the emitter | ORIGINAL CLIENT VERIFIED (asset); RECONSTRUCTED (pairing) | NY-31 | open | BlockedDecision (D-NY8) |
 | S4 | Hit reaction, normal, crit, glancing, miss | Hit it; repeat until each result shows | It reacts; each result uses its `KD_MOBs` entry | screenshot; `abilities.sequence` per result code | STRONGLY INFERRED (KD_MOBs keys ORIGINAL CLIENT VERIFIED) | NY-11, NY-31 | open | BlockedDecision (D-NY8) |
 | S5 | Attacker name | Read the combat log after S1 | The log line for the dog's attack (UNRESOLVED name, see U3) | combat-log line | UNRESOLVED (D-NY5) | none (D-NY5) | open | BlockedDecision (D-NY8) |
-| S6 | Death, loot and respawn | Kill it; wait 20 s | Death reaction; it stands again at 14302 | `respawn_scheduled` 20 s | ORIGINAL CLIENT VERIFIED (death, KD_MOBs); CURRENT CIMMERIA IMPLEMENTATION (respawn) | NY-41 | open | BlockedDecision (D-NY8) |
+| S6 | Death, loot and respawn | Kill it; wait 20 s | Death reaction; it stands again at 14302; no loot (loot_table_id is NULL) | `respawn_scheduled` 20 s | ORIGINAL CLIENT VERIFIED (death, KD_MOBs); CURRENT CIMMERIA IMPLEMENTATION (respawn) | NY-41 | open | BlockedDecision (D-NY8) |
 | S7 | Combat state | Stand in aggro range, then out of reach | Stance changes to Fighting, then back | `npc_ai.stance`; screenshot | STRONGLY INFERRED | NY-09 (check) | open | BlockedDecision (D-NY8) |
 | S8 | Tactical range | Hold at 5 m, then stand in reach | It stays in melee reach and never fires at range | `npc_ai` decision rows | CURRENT CIMMERIA IMPLEMENTATION (no ranged ability) | NY-26 (check) | open | BlockedDecision (D-NY8) |
 
@@ -101,15 +101,15 @@ Both use set 4: 584 (ranged staff bolt) and 710 (staff melee). The staff is
 | J5 | Tactical range | Walk in from 15 m; note where it stops | It holds at the ranged band and does not close to melee early | `npc_ai` decision rows; screenshot | CURRENT CIMMERIA IMPLEMENTATION (D-NY3) | NY-26 | open | BlockedDecision (D-NY8) |
 | J6 | Hit reaction, normal, crit, glancing, miss | Hit it; repeat until each result shows | It reacts; each result plays its own event | screenshot; `abilities.sequence` per result code | STRONGLY INFERRED | NY-11 | open | BlockedDecision (D-NY8) |
 | J7 | Attacker name | Read the combat log after J1 | "Praxis Jaffa Guard" or "Praxis Jaffa Lieutenant" | combat-log line | ORIGINAL CLIENT VERIFIED (texts 8917, 8918) | none (check only) | open | BlockedDecision (D-NY8) |
-| J8 | Lieutenant identity | Compare 1381 beside 1380 | Looks the same (the 1381 copy wears the Guard torso) | screenshot | UNRESOLVED (U6); the NY-34 torso change is on world template 159 only | NY-34 (159 only) | open | BlockedDecision (D-NY8) |
-| J9 | Death, loot and respawn | Kill it; wait 20 s | Death; it stands again at its spawn | `respawn_scheduled` 20 s | CURRENT CIMMERIA IMPLEMENTATION | NY-41 | open | BlockedDecision (D-NY8) |
+| J8 | Lieutenant identity | Compare 1381 beside 1380 | The Lieutenant shows the shoulders-and-cape torso (`AR_JM_PT1_PT100PT101PC100PS100`); the Guard shows the plain torso (`AR_JM_PT1_PT100`); nothing else differs | screenshot of both side by side | ORIGINAL CLIENT VERIFIED (part, `AR_J_Praxis.upk` export 21); CURRENT CIMMERIA IMPLEMENTATION (seed, NY-34); UNRESOLVED (original intent, U6) | NY-34 | open | BlockedDecision (D-NY8) |
+| J9 | Death, loot and respawn | Kill it; wait 20 s | Death; it stands again at its spawn; no loot (loot_table_id is NULL) | `respawn_scheduled` 20 s | CURRENT CIMMERIA IMPLEMENTATION | NY-41 | open | BlockedDecision (D-NY8) |
 | J10 | Combat state | As J1; then walk out of reach | Stance changes to Fighting, then back | `npc_ai.stance`; screenshot | STRONGLY INFERRED | NY-09 (check) | open | BlockedDecision (D-NY8) |
 
 ### Shared AI rows (all five creatures)
 
 | Row | Item | Setup | Expected result | Evidence (C8) | Class target | NY packet | Lab (NY-50/51) | Owner (NY-52) |
 |---|---|---|---|---|---|---|---|---|
-| A1 | Aggro | Walk into the aggro radius (18 m, 4 m vertical band) | It acquires you and `npc_ai.aggro` is logged | `npc_ai.aggro` row | CURRENT CIMMERIA IMPLEMENTATION (NY-09 audit: no defect) | NY-09 | open | BlockedDecision (D-NY8) |
+| A1 | Aggro | Walk into the aggro radius (18 m default for 24, 4 and 76; 28 m for 1380 and 1381; 4 m vertical band) | It acquires you and `npc_ai.aggro` is logged | `npc_ai.aggro` row | CURRENT CIMMERIA IMPLEMENTATION (NY-09 audit: no defect) | NY-09 | open | BlockedDecision (D-NY8) |
 | A2 | Target shown to witnesses | A second tester watches while it aggroes | Its target appears to witnesses on aggro and switch | client `onTargetUpdate` row | ORIGINAL CLIENT VERIFIED (handler); CURRENT CIMMERIA IMPLEMENTATION (send) | NY-35 | open | BlockedDecision (D-NY8) |
 | A3 | Disengage | Leave its reach and wait 5 s | It drops the target after the 5 s grace | `npc_ai` target-lost row | CURRENT CIMMERIA IMPLEMENTATION | NY-09 | open | BlockedDecision (D-NY8) |
 | A4 | Leash and return | Pull it past 50 m from its spawn | It walks home (20 s walk timeout) and does not re-aggro for 5 s | `npc_ai` leash rows | CURRENT CIMMERIA IMPLEMENTATION | NY-09 | open | BlockedDecision (D-NY8) |
@@ -126,7 +126,7 @@ pass today.
 | U3 | Names of templates 70 (BattleWalker), 72 (Horden) and 76 (ScavDog) (D-NY5) | No client text backs a name. Owner decision: record UNRESOLVED and invent no name. The "'s Mob Strike" log line stays. Row S5. |
 | U4 | Native behaviour for a missing `Muzzle` socket on the staff (NY-05) | Static RE only; needs a lab probe (NY-50). Row J2. |
 | U5 | Who plays `mob_scav/s/attack` (F3b; NY-06) | No cooked row names a `mob_scav/` path. Row S2. |
-| U6 | Original intent of the Guard and Lieutenant torso difference (F5) | No evidence beyond the seed torsos. Row J8. |
+| U6 | Original intent of the Guard and Lieutenant torso difference (F5) | No evidence beyond the torso parts and the seed rows (NY-34 applied the torso only, D-NY6). Row J8. |
 | U7 | Sound and on-screen sync sign-off (D-NY8, G1) | Owner decision; the lab has no audio. Every sound row needs the NY-52 retest. |
 | U8 | Effect-id lookup in the combat queue (NY-03) | Native `CombatQueue` path not traced. No row depends on it. |
 

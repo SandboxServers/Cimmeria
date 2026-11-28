@@ -679,11 +679,11 @@ nearest pens. Respawn is 20 s for every row.
 | `DebugArea_Ref_PRU` | 14301 | 4 Prisoner retrieval unit | 2 | 221 | Fires its drone ability |
 | `DebugArea_Ref_ScavDog` | 14302 | 76 ScavDog | 6 | 1433 | Melee only: Mob Strike, in reach (RECONSTRUCTED, NC-13); no Pistol Shot |
 | `DebugArea_Ref_JaffaGuard` | 14303 | 1380 Praxis Jaffa Guard | 4 | 584, 710 | Staff strike and the staff's ranged ability; faction 10 |
-| `DebugArea_Ref_JaffaLieutenant` | 14304 | 1381 Praxis Jaffa Lieutenant | 4 | 584, 710 | The same, beside the guard |
+| `DebugArea_Ref_JaffaLieutenant` | 14304 | 1381 Praxis Jaffa Lieutenant | 4 | 584, 710 | The same, with the Lieutenant torso (NY-34) |
 
 Templates 1380 and 1381 copy 1371 (the DA-04 Praxis Jaffa) with faction 10, a
 20 s respawn and the names 8917 and 8918. Their look is byte-identical to
-1371, so the lineup actor guard needs no new actor.
+1371, except that 1381 wears the Lieutenant torso `AR_JM_PT1_PT100PT101PC100PS100` (NY-34); the lineup actor guard needs no new actor.
 
 The V1.2 checklist for these pens is [uat-checklist.md](../analysis/npc-combat-v1-2/uat-checklist.md)
 (NY-40). It has one row per Definition-of-Done item for each of the five creatures

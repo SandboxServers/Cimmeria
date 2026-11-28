@@ -263,7 +263,7 @@ The 12 `KismetData` entries:
 `WP_HandToHand_1A` has no serialized `Weapon` byte (ORIGINAL CLIENT VERIFIED: no `Weapon` property among export 74's serialized properties), so which stance an unarmed Jaffa uses is UNRESOLVED. The `Hand2Hand` stance
 (`Weapon = 4`, `Combat = 1`) and its `sMAttack1`/`sMAttack2` sequences exist (ORIGINAL CLIENT VERIFIED), but
 nothing read links the component to it. It has no ranged KD at all, so set 3 has
-nothing to draw for templates 159 and 160 (STRONGLY INFERRED).
+nothing to draw for a Jaffa with no `WP` component, which templates 159 and 160 no longer are (STRONGLY INFERRED).
 
 ## NID guard SMG: `WP-Human.WP_SMG_1A`
 
@@ -416,7 +416,7 @@ the turret, not a socket (STRONGLY INFERRED).
 | Jaffa, drone and NID chains name `KIS-abilities_human` scripts, never `KIS-abilities_jaffa` | Not a family mismatch. The `KIS-SA_*` templates are generic: their `SeqAct_ComponentSlotData` nodes take `KeyName` and `SlotName` by variable link, and the assets come from the wearer's `ComponentKismetData`. The staff (`KD_WP-Jaffa`) and drone (`MOB_CA_DroneTank`) KD entries supply Jaffa- and drone-specific assets. | STRONGLY INFERRED (KD and slot-node exports ORIGINAL CLIENT VERIFIED; the KeyName each node is fed is UNRESOLVED) |
 | Sequence 1869 (event 2004) is `KIS-SA_Beam_Source` inside target set 803 | Seed anomaly: 1869 is a Source-type script (`KIS-SA_Beam_Source`) in a target set where the other four events use `KIS-SA_Sing_Target`. Whether that is a slip or intended is UNRESOLVED, because the event-to-KD mapping is UNRESOLVED. | UNRESOLVED (the anomaly itself is EARLIEST LEGACY DATA) |
 | Sequence 1105 is `KIS-SA_Burst_Source` inside target set 289 | The same pattern as 1869, on the SMG. Not checked in the client. | UNRESOLVED |
-| Jaffa templates 159 and 160 have no `WP` component | The body default `WP-Human.WP_HandToHand_1A` applies: melee KD only. Sets 300 and 301 may draw (melee stance selection UNRESOLVED, see above); set 3 cannot. | STRONGLY INFERRED (ranged part), UNRESOLVED (melee stance) |
+| Jaffa templates 159 and 160 had no `WP` component in the legacy rows (the seed now carries the staff, RECONSTRUCTED NC-22) | For a Jaffa with no `WP` component, the body default `WP-Human.WP_HandToHand_1A` applies: melee KD only. Sets 300 and 301 may draw (melee stance selection UNRESOLVED, see above); set 3 cannot. | STRONGLY INFERRED (ranged part), UNRESOLVED (melee stance) |
 
 ## Unresolved
 
