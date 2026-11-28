@@ -166,9 +166,13 @@ fn roster_pens_stand_on_mesh_and_reach_from_arrival() {
         }
         let outcome = mesh.find_path(&arrival, &p);
         let status = outcome.status.label();
-        let end = outcome.into_waypoints().and_then(|w| w.last().map(|e| e.distance_to(&p)));
+        let end = outcome
+            .into_waypoints()
+            .and_then(|w| w.last().map(|e| e.distance_to(&p)));
         if !(status == "ok" && end.is_some_and(|d| d < 2.0)) {
-            bad.push(format!("{tag}: path from arrival {status}, ends {end:?} short"));
+            bad.push(format!(
+                "{tag}: path from arrival {status}, ends {end:?} short"
+            ));
         }
     }
     assert!(bad.is_empty(), "misplaced roster pens: {bad:#?}");
