@@ -148,3 +148,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Ability name display, unknown ids (NX-08)](ability-name-display-unknown-id.md) — getAbilityInfo 0x00aa2790 returns an empty table: "<Unknown Ability>", no lazy request; K26 is the empty name
 - [AMBRat, Carnosaur, Rhinolion assets (NR-05)](organic-creature-assets-nr05.md) — rat has no attack anim; Carnosaur 3 stances + ranged RAttack1; Rhinolion no sHit; all pairings RECONSTRUCTED
 - [Creature Kismet KeyName to event set (NR-06)](creature-kismet-keyname-event-set-link.md) — KeyName appears to match beamWeapon/hitDamage NVP; PRU 221->802/803; Android borrows HF Relaxed
+- [Goa'uld and Unas combat (NR-07)](goauld-unas-combat-evidence-nr07.md) — ribbon kit packages, GF has no ribbon attack, Unas cosmetic only, Jaffa Hand2Hand fists, 711/712/733 item bindings
