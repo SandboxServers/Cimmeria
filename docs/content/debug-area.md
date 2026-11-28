@@ -105,6 +105,7 @@ DA-05's map from each restored system to the station that tests it. The step ids
 | Cover and line of sight | Z8 cover course | DA-U35, DA-U36 |
 | Death and respawn | Z9 death yard, respawners 130 and 131 | DA-U37, DA-U38 |
 | NPC combat reference (NID, PRU, ScavDog, Jaffa) | Z12 combat reference range | NC-03; the NC packets (docs/analysis/npc-combat-reference/) |
+| Creature range (Straegis Titan, Horden) | Z13 creature range | NX-03; the NX packets (docs/analysis/npc-combat-v1-1/) |
 | Starter kit and seeded characters | A new character at Z3; the seed | DA-U39 to DA-U44 |
 | Gate travel (outbound) | The Debug Area stargate (DA-07, #1232) | DA-U45 |
 | Ring transport | The nine ring stations (DA-08, #1234; Lineup, DA-11) | DA-U46 |
@@ -686,6 +687,28 @@ spawn 13020), the Basic Equipment Quartermaster (300, 13001) and the munitions
 vendor (1302, 13006). Spawns 14300-14319 are the range's block (D-NC9); 14305
 to 14319 are reserved for it.
 
+## Creature range
+
+Z13 (NX-03) is where the NPC combat V1.1 campaign
+([docs/analysis/npc-combat-v1-1](../analysis/npc-combat-v1-1/README.md))
+checks the two creatures it adds kits for: the Straegis Titan (template 79) and
+Horden (72). It is seed only (`spawnlist_debug_area_creatures.sql`, spawns
+14320 to 14339, 14322 to 14339 reserved), so later packets change behaviour and
+these rows stay. Both rows are aggressive on purpose (`aggression_override` NULL,
+30 s respawn, no loot override; NX-13 may set the Titan's), while gallery spawn
+13306 stays neutral.
+
+| Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
+|---|---|---|---|---|
+| `DebugArea_NT_Titan` | 14320 | 79 Straegis Titan | (540, 16.62, -710) | Holds fire: no abilities (D-NC1) |
+| `DebugArea_NT_Horden` | 14321 | 72 Horden | (320, -1.93, -820) | Holds fire: no abilities (D-NC1) |
+
+The Titan is 35 m tall (scale 35.15), so its pen is on open east ground 132 m or
+more from every other world-1300 spawn, respawner and ring pad, Horden included.
+Horden is on the flat ground south of the arena, 68 m or more from every spawn.
+Reach them on foot from the Z1 arrival (251, 8, -962): Horden is about 160 m
+north-north-east; the Titan is about 380 m north-east, east of Horden. Both y values are grounded from
+`ihpet_crater_light.nav`.
 ## Reach between stations
 
 The plan keeps hostile zones apart. The guards in
@@ -743,6 +766,7 @@ seed file, so another packet's NPCs take part as soon as they are seeded:
   20 s respawn and no aggression override, the pens 35 m or more apart, each
   template's abilities today, and (live DB) that the loaders return the five
   rows with the Jaffa clones on faction 10. The sibling files (nid, jaffa, scavdog, pru, melee_preference, placeholder_policy) hold the per-reference tests.
+- crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/creatures/ (NX-03) pins the Z13 rows: the two tags on templates 79 and 72 with a 30 s respawn and no aggression override, the Titan 120 m and Horden 50 m or more from everything, both templates' abilities today (none), and (live DB) that the loaders return the two rows. The sibling files (titan_kit, titan_presentation, titan_set, stance, tasker, titan, horden, v1_regression) are stubs that later NX packets fill.
 - `crates/cell/src/cell/service/tests/npc_ai/debug_area/` (DA-03) runs on the
   same files and reads every world-1300 row of every seed file, DA-04's
   included. It needs no database.
