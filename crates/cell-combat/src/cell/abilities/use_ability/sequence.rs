@@ -201,6 +201,8 @@ pub(in crate::cell::abilities) async fn play_ability_sequence(
     } = seq;
     let warns = phase == AbilityPhase::End;
 
+    let event_set_id =
+        super::presentation::presentation_event_set(space_mgr, entity_id, ability_id, event_set_id);
     let Some(event_set_id) = event_set_id else {
         if warns {
             warn_unanimated_npc_attack(
