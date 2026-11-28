@@ -130,7 +130,7 @@ fn roster_range_holds_the_v2_creatures() {
 /// Each roster pen is 40 m or more from every other pen, every other
 /// world-1300 spawn, every fixed point and every patrol route segment, and
 /// 150 m or more from the Titan. Revert proof: moving a pen inside its radius
-/// fails here by name; the pre-N1 coordinates (20, -700) and (10, -630) fail on
+/// fails here by name; the earlier coordinates (20, -700) and (10, -630) fail on
 /// the Slope patrol (`DebugArea_Slope_Patrol`) segment.
 #[test]
 fn roster_pens_are_apart() {

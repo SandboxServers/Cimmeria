@@ -742,7 +742,7 @@ override.
 | `DebugArea_NR_Creature_Rhinolion` | 14342 | 75 Rhinolion | (-20, 37.13, -670) | Holds fire until its NR batch lands |
 | `DebugArea_NR_Creature_Lenny` | 14343 | 73 Lenny | (5, 16.10, -800) | Holds fire until its NR batch lands |
 | `DebugArea_NR_Creature_TwillaTree` | 14344 | 80 Twilla Tree | (125, -12.10, -765) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Straegis_Fighter` | 14345 | 78 Straegis Fighter | (120, -8.87, -810) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Straegis_Fighter` | 14345 | 78 Straegis Fighter | (120, -8.87, -810) | TEST ONLY: fires 221 Energy Shock (set 385, RECONSTRUCTED, NR-31); NOT TESTED LIVE |
 | `DebugArea_NR_Straegis_Beacon` | 14346 | 77 Straegis Beacon | (205, -10.47, -800) | Holds fire until its NR batch lands |
 | `DebugArea_NR_Mechanical_MalfunctioningDrone` | 14347 | 69 Malfunctioning Drone | (250, -8.61, -805) | Holds fire until its NR batch lands |
 | `DebugArea_NR_Mechanical_BattleWalker` | 14348 | 70 BattleWalker | (275, 5.35, -665) | Holds fire until its NR batch lands |
@@ -750,7 +750,7 @@ override.
 | `DebugArea_NR_Human_Firearm` | 14360 | 1395 Firearm human (copy of 174, set 366) | (80, 21.31, -960) | TEST ONLY: fires 559 and 595 (set 366); NOT TESTED LIVE |
 | `DebugArea_NR_Jaffa_Staff` | 14361 | 34 Jaffa staff | (150, 5.62, -880) | TEST ONLY: fires 584 and 710 (set 4, NR-21); NOT TESTED LIVE |
 | `DebugArea_NR_Goauld_Ribbon` | 14362 | 211 Goa'uld ribbon | (46, 5.19, -810) | Carries set 5 (711, 712) today; NR-32 re-bases it. NOT TESTED LIVE |
-| `DebugArea_NR_Unarmed_Fists` | 14363 | 82 Unarmed fists | (10, 5.19, -850) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Unarmed_Fists` | 14363 | 82 Unarmed fists | (10, 5.19, -850) | TEST ONLY: fights with fists (set 390 = 733 Fists Melee AA, STRONGLY INFERRED, NR-33a); NOT TESTED LIVE |
 
 The fourteen pens are on the Z1 plaza ground that the arrival reaches, with y grounded
 from `ihpet_crater_light.nav`. Each pen is 40 m or more from every other pen and

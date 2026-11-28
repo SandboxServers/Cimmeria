@@ -45,7 +45,7 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Templates (world and lineup) | 11 templates carry the staff in the raw parse; ten have set 4 since NR-21 (see the `Ability set assigned (NR-21)` row) and 63861 stays NULL as Omega ambient (UO-14, NR-21 ruling), with `WP-Jaffa.WP_Staff_Plasma_4A` spawn in the raw parse: 34 `SGC Jaffa`, 35 `SGC Ba'al Jaffa`, 1406 `Ra's Jaffa`, lineup 1453, 1488-1492 and 1494, and 63861 `Free Jaffa Warrior`. No NULL-set spawned template carries a zat component, so the zat set 1414 has no seed user yet | EARLIEST LEGACY DATA | `entity_templates.sql:81`, `:46`; `entity_templates_debug_area_lords.sql:31`; `entity_templates_debug_area_lineup.sql:147`, `:218-235`; `entity_templates_union_omega.sql:137` | NR-02 (count NR-01) |
+| Templates (world and lineup) | 11 templates carry the staff in the raw parse; ten have set 4 since NR-21 (see the `Ability set assigned (NR-21)` row) and 63861 stays NULL as Omega ambient (UO-14, NR-21 ruling), with `WP-Jaffa.WP_Staff_Plasma_4A` spawn in the raw parse: 34 `SGC Jaffa`, 35 `SGC Ba'al Jaffa`, 1406 `Ra's Jaffa`, lineup 1453, 1488-1492 and 1494, and 63861 `Free Jaffa Warrior`. No NULL-set spawned template carries a zat component, so the zat set 1414 has no seed user yet | EARLIEST LEGACY DATA | `entity_templates.sql:81`, `:46`; `entity_templates_debug_area_lords.sql:32`; `entity_templates_debug_area_lineup.sql:147`, `:218-235`; `entity_templates_union_omega.sql:137` | NR-02 (count NR-01) |
 | Body set | `BS_JaffaMale` (`BS_JM_Base_Hands00_00` family) | EARLIEST LEGACY DATA | `entity_templates.sql:81` | NR-02 |
 | Weapon component | `WP-Jaffa.WP_Staff_Plasma_4A`; zat and `WP-Jaffa.*` other parts: none found on NULL-set spawned templates | EARLIEST LEGACY DATA | as above | NR-04 (client export) |
 | AnimSet | Not read | UNRESOLVED | (client) | NR-04 |
@@ -55,7 +55,7 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Ability set and abilities | Set 4 `Jaffa staff ability set` with 584 `Staff Auto Attack` and 710 `Staff Melee AA`. Zat 1414 and 1415 exist with no seed user | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/ability_sets.sql:39`; `abilities.sql:1452`, `:5119`, `:1457`, `:5123` | NR-04 |
 | Effect | 584 Staff Auto Attack runs effect 646 `Staff Auto Attack Damage` (`RangedPhysicalDamage`, -250F/-25H); 710 Staff Melee AA runs effect 736 `Strike Damage` (`MeleePhysicalDamage`, -100F/-10H, damage payload RECONSTRUCTED under V1 NC-12) | EARLIEST LEGACY DATA | `db/resources/Effects/Seed/effects.sql:1243`, `:7525`; `abilities.sql:1452`, `:5119` | NR-21 |
 | Event set | Ability 584 event set 3, ability 710 event set 300; effect 646 event set 262, effect 736 event set 301. KeyNames are open | EARLIEST LEGACY DATA; UNRESOLVED (KeyNames) | same seed rows | NR-21 |
-| Ability set assigned (NR-21) | Set 4 on the three world rows named in the Templates row above (34, 35, 1406) and on lineup 1453, 1488-1492, 1494, each lineup mirroring its source (34, 200, 202, 203, 206, 221, 1371). Set 4 is the staff pair, so the staff's ability pairing is STRONGLY INFERRED from the component; the rows carry the C5 comment | STRONGLY INFERRED | `entity_templates.sql:46` (35), `:81` (34); `entity_templates_debug_area_lords.sql:31`; `entity_templates_debug_area_lineup.sql:147`, `:218`, `:221`, `:224`, `:227`, `:230`, `:235`; `roster/jaffa.rs` | NR-21 |
+| Ability set assigned (NR-21) | Set 4 on the three world rows named in the Templates row above (34, 35, 1406) and on lineup 1453, 1488-1492, 1494, each lineup mirroring its source (34, 200, 202, 203, 206, 221, 1371). Set 4 is the staff pair, so the staff's ability pairing is STRONGLY INFERRED from the component; the rows carry the C5 comment | STRONGLY INFERRED | `entity_templates.sql:46` (35), `:81` (34); `entity_templates_debug_area_lords.sql:32`; `entity_templates_debug_area_lineup.sql:147`, `:218`, `:221`, `:224`, `:227`, `:230`, `:235`; `roster/jaffa.rs` | NR-21 |
 | Telemetry before | Holds fire today: the staff component is not a firearm prefix, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
 | Runtime test | Written (NR-21): `roster/jaffa.rs` tests `jaffa_templates_carry_their_set` (10 rows, all set 4: 34, 35, 1406, lineup 1453, 1488-1492 and 1494) and `live_db_sgc_jaffa_fights_with_set_4` (template 34 at 8 m knows exactly 584 and 710, never 592, and damages the player), plus the NR-11 guard `debug_area_lineup_live_db_sets_mirror_the_source` on the lineup rows; re-run after the 63861 ruling: no-DB `roster` 27 passed, live `debug_area_combat` 109 passed, `live_db_omega_ambient_templates_are_inert` passed; reverting the template 34 row fails both new tests (2 failed, 78 passed) | PASS (runtime; lab not driven) | `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/roster/` | NR-21 |
@@ -65,9 +65,9 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Templates (world and lineup) | World: 69 `Malfunctioning Drone`, 70 `BattleWalker`, 81 `Ancient Drone`. Lineup: 1563, 1564, 1565, 1566 and 1569. Template 69 has no world spawn row in the raw parse; its only spawn is lineup 1565 | EARLIEST LEGACY DATA | `db/resources/Entities/Seed/entity_templates.sql:111`, `:107`, `:162`; `entity_templates_debug_area_lineup.sql:363`, `:365`, `:367`, `:369`, `:375` | NR-02 (spawn gap NR-01) |
+| Templates (world and lineup) | World: 69 `Malfunctioning Drone`, 70 `BattleWalker`, 81 `Ancient Drone`. Lineup: 1563, 1564, 1565, 1566 and 1569. Template 69 has no world spawn row in the raw parse; its only spawn is lineup 1565 | EARLIEST LEGACY DATA | `db/resources/Entities/Seed/entity_templates.sql:112`, `:107`, `:162`; `entity_templates_debug_area_lineup.sql:363`, `:365`, `:367`, `:369`, `:375` | NR-02 (spawn gap NR-01) |
 | Name id (K26) | Templates 70, 1563 and 1569 have name_id NULL, so the K26 blank attacker name applies (README R10; NX-08 finds the cause) | CURRENT CIMMERIA IMPLEMENTATION | `entity_templates.sql:107`; lineup `:363`, `:375` | NR-02 |
-| Body set | `MOB_Goauld_Drone.MOB_Goauld_Drone`, `MOB_BattleWalker.BS_MOB_BattleWalker`, `MOB_AncientDrone.MOB_AncientDrone_BS`, `MOB_CA_DroneTank.BS_MOB_DroneTank`, `MOB_CA_DroneTank.BS_MOB_DroneFlyer` (lineup 1564) | EARLIEST LEGACY DATA | `entity_templates.sql:111`, `:107`, `:162`; lineup `:363`, `:365` | NR-02 |
+| Body set | `MOB_Goauld_Drone.MOB_Goauld_Drone`, `MOB_BattleWalker.BS_MOB_BattleWalker`, `MOB_AncientDrone.MOB_AncientDrone_BS`, `MOB_CA_DroneTank.BS_MOB_DroneTank`, `MOB_CA_DroneTank.BS_MOB_DroneFlyer` (lineup 1564) | EARLIEST LEGACY DATA | `entity_templates.sql:112`, `:107`, `:162`; lineup `:363`, `:365` | NR-02 |
 | Weapon component | None; the components are `MOB_*` parts | EARLIEST LEGACY DATA | as above | NR-02 |
 | AnimSet | README R5 names `CA_DroneTank` as shipping one; the others are not read | UNRESOLVED | (client) | NR-06 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-06 |
@@ -85,8 +85,8 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Templates (world and lineup) | NULL-set spawned Goa'uld bodies: 17 male and 9 female, raw, without a WP component. Ribbon-armed: 1404 `Morrigan` (world), 1535 `Haughty Goa'uld`, 1536 `Ashrak Assassin`, 1545 `Morrigan` (lineup). NR-32a sets 1404 and 1545 to set 4; 1535 and 1536 stay NULL until NR-32b | EARLIEST LEGACY DATA | `entity_templates_debug_area_lords.sql:28`; `entity_templates_debug_area_lineup.sql:302`, `:304`, `:323` | NR-02 (count NR-07), NR-32a |
-| Body set | `BS_GoauldMale` or `BS_GoauldFemale`, with `AR_G_Praxis` parts on the ribbon rows | EARLIEST LEGACY DATA | `entity_templates_debug_area_lineup.sql:302` | NR-02 |
+| Templates (world and lineup) | NULL-set spawned Goa'uld bodies: 17 male and 9 female, raw, without a WP component. Ribbon-armed: 1404 `Morrigan` (world), 1535 `Haughty Goa'uld`, 1536 `Ashrak Assassin`, 1545 `Morrigan` (lineup). NR-32a sets 1404 and 1545 to set 4; 1535 and 1536 stay NULL until NR-32b | EARLIEST LEGACY DATA | `entity_templates_debug_area_lords.sql:29`; `entity_templates_debug_area_lineup.sql:319`, `:321`, `:341` | NR-02 (count NR-07), NR-32a |
+| Body set | `BS_GoauldMale` or `BS_GoauldFemale`, with `AR_G_Praxis` parts on the ribbon rows | EARLIEST LEGACY DATA | `entity_templates_debug_area_lineup.sql:319` | NR-02 |
 | Weapon component | `WP-Goauld.WP_Ribbon_Elec_1A` on the four ribbon rows; none on the others | EARLIEST LEGACY DATA | as above | NR-07 (client export) |
 | AnimSet | Not read | UNRESOLVED | (client) | NR-07 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-07 |
@@ -104,8 +104,8 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Templates (world and lineup) | NULL-set spawned Jaffa bodies with no WP component: 95 male and 59 female, raw (this includes the Unas rows, which B8 holds). Melee-component examples: 92 `Hyena Jaffa` (`WP-Human.WP_HandToHand_1A`) and lineup 1465. Human bodies with no whitelist firearm: 102 NULL-set spawned templates in the raw parse (87 male, 15 female; includes armoury, vendor and friendly rows NR-01 filters out; template 1415 is one of them) | EARLIEST LEGACY DATA | `entity_templates.sql:178`; `entity_templates_debug_area_lineup.sql:160` | NR-02 (count NR-01) |
-| Body set | `BS_JaffaMale` or `BS_JaffaFemale` | EARLIEST LEGACY DATA | `entity_templates.sql:178` | NR-02 |
+| Templates (world and lineup) | NULL-set spawned Jaffa bodies with no WP component: 95 male and 59 female, raw (this includes the Unas rows, which B8 holds). Melee-component examples: 92 `Hyena Jaffa` (`WP-Human.WP_HandToHand_1A`) and lineup 1465. Human bodies with no whitelist firearm: 102 NULL-set spawned templates in the raw parse (87 male, 15 female; includes armoury, vendor and friendly rows NR-01 filters out; template 1415 is one of them) | EARLIEST LEGACY DATA | `entity_templates.sql:183`; `entity_templates_debug_area_lineup.sql:160` | NR-02 (count NR-01) |
+| Body set | `BS_JaffaMale` or `BS_JaffaFemale` | EARLIEST LEGACY DATA | `entity_templates.sql:183` | NR-02 |
 | Weapon component | None on most rows; `WP-Human.WP_HandToHand_1A` on 92 and 1465. Template 1415 (test avatar, DO NOT USE) is a human body with no whitelist firearm: it is in the 102 above, not a Jaffa row | EARLIEST LEGACY DATA | as above | NR-33 |
 | AnimSet | Not read | UNRESOLVED | (client) | NR-04 |
 | Attack animation | Not read; 733 `Fists Melee AA` is the candidate under D-NR6 | UNRESOLVED | (client) | NR-04 |
@@ -124,9 +124,9 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Templates (world and lineup) | Unas: 105-110 (`entity_templates.sql:188`, `:190`, `:192`, `:262` (108), `:224` (109), `:226` (110)) and 132-137 (`:238`, `:236`, `:234`, `:232`, `:230`, `:252`). Android: lineup 1562 (`entity_templates_debug_area_lineup.sql:361`). Other: 18 `BS_Asgard`, 1 `NPC_Asgard` and 5 `NPC_Child` rows, raw (README R2 counts 21; NR-01 reconciles) | EARLIEST LEGACY DATA | as listed | NR-02 (count NR-01) |
-| Body set | Unas: `BS_JaffaMale` or `BS_JaffaFemale`. Android: `BS_AN_Android` | EARLIEST LEGACY DATA | `entity_templates.sql:188`; lineup `:361` | NR-02 |
-| Weapon component | None on Unas: the components are `AR_J_Unas.*` armour parts | EARLIEST LEGACY DATA | `entity_templates.sql:188` | NR-02 |
+| Templates (world and lineup) | Unas: 105-110 (`entity_templates.sql:198`, `:201`, `:204`, `:299` (108), `:249` (109), `:252` (110)) and 132-137 (`:269`, `:267`, `:264`, `:261`, `:258`, `:284`). Android: lineup 1562 (`entity_templates_debug_area_lineup.sql:384`). Other: 18 `BS_Asgard`, 1 `NPC_Asgard` and 5 `NPC_Child` rows, raw (README R2 counts 21; NR-01 reconciles) | EARLIEST LEGACY DATA | as listed | NR-02 (count NR-01) |
+| Body set | Unas: `BS_JaffaMale` or `BS_JaffaFemale`. Android: `BS_AN_Android` | EARLIEST LEGACY DATA | `entity_templates.sql:198`; lineup `:361` | NR-02 |
+| Weapon component | None on Unas: the components are `AR_J_Unas.*` armour parts | EARLIEST LEGACY DATA | `entity_templates.sql:198` | NR-02 |
 | AnimSet | Android: none (README R5, gate A1). Unas: not read | UNRESOLVED | (client) | NR-06 (Android), NR-07 (Unas) |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-07 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-07 |
@@ -147,7 +147,7 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 74 `AMBRat`, ability set NULL, body `MOB_AMBRat.BS_MOB_Rat`, component `MOB_AMBRat.MOB_AMBRat_00`, event set 570 | EARLIEST LEGACY DATA | `entity_templates.sql:141` | NR-02 |
+| Template | 74 `AMBRat`, ability set NULL, body `MOB_AMBRat.BS_MOB_Rat`, component `MOB_AMBRat.MOB_AMBRat_00`, event set 570 | EARLIEST LEGACY DATA | `entity_templates.sql:152` | NR-02 |
 | AnimSet | Ships one (README R5, export tables); not read | UNRESOLVED | (client) | NR-05 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-05 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-05 |
@@ -179,8 +179,8 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 75 `Rhinolion`, ability set 382 (was NULL; RECONSTRUCTED, NR-23), body `MOB_Rhinolion.BS_MOB_Rhinolion00`, component `MOB_Rhinolion.MOB_Rhinolion00`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:167` | NR-02, NR-23 |
-| Name id (K26) | name_id is NULL, so the K26 blank attacker name applies (README R10; NX-08) | CURRENT CIMMERIA IMPLEMENTATION | `entity_templates.sql:167` | NR-02 |
+| Template | 75 `Rhinolion`, ability set 382 (was NULL; RECONSTRUCTED, NR-23), body `MOB_Rhinolion.BS_MOB_Rhinolion00`, component `MOB_Rhinolion.MOB_Rhinolion00`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:171` | NR-02, NR-23 |
+| Name id (K26) | name_id is NULL, so the K26 blank attacker name applies (README R10; NX-08) | CURRENT CIMMERIA IMPLEMENTATION | `entity_templates.sql:171` | NR-02 |
 | AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-05 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-05 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-05 |
@@ -212,7 +212,7 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 80 `Twilla Tree`, ability set 384 (was NULL; RECONSTRUCTED, D-NR10), body `MOB_TwillaTree.BS_MOB_TwillaTree`, two components (`BC_MOB_TwillaTreeBottom`, `BC_MOB_TwillaTreeTop`), event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:170` | NR-02, NR-25 |
+| Template | 80 `Twilla Tree`, ability set 384 (was NULL; RECONSTRUCTED, D-NR10), body `MOB_TwillaTree.BS_MOB_TwillaTree`, two components (`BC_MOB_TwillaTreeBottom`, `BC_MOB_TwillaTreeTop`), event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:174` | NR-02, NR-25 |
 | AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-06 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-06 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-06 |
@@ -228,14 +228,14 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 1562 lineup, ability set NULL, body `MOB_AN_Android.BS_AN_Android`, component `MOB_AN_Android.MOB_Android00`; no world spawn in the Z14 range | EARLIEST LEGACY DATA | `entity_templates_debug_area_lineup.sql:361` | NR-02 |
-| Name id (K26) | name_id is NULL, so the K26 blank attacker name applies (README R10; NX-08) | CURRENT CIMMERIA IMPLEMENTATION | `entity_templates_debug_area_lineup.sql:361` | NR-02 |
+| Template | 1562 lineup, ability set NULL, body `MOB_AN_Android.BS_AN_Android`, component `MOB_AN_Android.MOB_Android00`; no world spawn in the Z14 range | EARLIEST LEGACY DATA | `entity_templates_debug_area_lineup.sql:384` | NR-02 |
+| Name id (K26) | name_id is NULL, so the K26 blank attacker name applies (README R10; NX-08) | CURRENT CIMMERIA IMPLEMENTATION | `entity_templates_debug_area_lineup.sql:384` | NR-02 |
 | Effect | None: no ability set is assigned, so no effect | EARLIEST LEGACY DATA (absence) | the `Template` row of this table | NR-02 |
 | AnimSet | None per README R5 (earlier pass); gate A1 holds the Android to hold fire. NR-06 confirms from the export | UNRESOLVED | README R5, A1 | NR-06 |
 | Attack animation | None; the Android holds fire (D-NR9) | UNRESOLVED | README A1, D-NR9 | NR-06 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-06 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-06 |
-| Ability set and abilities | None | EARLIEST LEGACY DATA (absence) | `entity_templates_debug_area_lineup.sql:361` | NR-06 |
+| Ability set and abilities | None | EARLIEST LEGACY DATA (absence) | `entity_templates_debug_area_lineup.sql:384` | NR-06 |
 | Telemetry before | Holds fire today | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:33` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
 | Runtime test | Written (TEST ONLY / NOT TESTED LIVE): the 1562 row of `hold_fire_rows_have_no_set` and `live_db_hold_fire_rows_resolve_unresolved` | CURRENT CIMMERIA IMPLEMENTATION | `roster/hold_fire.rs` | NR-34 |
@@ -245,7 +245,7 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 105-110 and 132-137 (rows in the B8 table); body `BS_JaffaMale` or `BS_JaffaFemale`; components are `AR_J_Unas.*` armour parts only | EARLIEST LEGACY DATA | `entity_templates.sql:188` (105) to `:252` (137) | NR-02 |
+| Template | 105-110 and 132-137 (rows in the B8 table); body `BS_JaffaMale` or `BS_JaffaFemale`; components are `AR_J_Unas.*` armour parts only | EARLIEST LEGACY DATA | `entity_templates.sql:198` (105) to `:252` (137) | NR-02 |
 | Effect | None: no ability set is assigned, so no effect | EARLIEST LEGACY DATA (absence) | the `Template` row of this table | NR-02 |
 | AnimSet | Not read | UNRESOLVED | (client) | NR-07 |
 | Attack animation | None on the seed; hold fire (B8) | UNRESOLVED | (client) | NR-07 |
@@ -261,7 +261,7 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 78 `Straegis Fighter`, ability set 385 (was NULL; RECONSTRUCTED, NR-31), body `MOB_StraegisFighter.BS_MOB_StraegisFighter`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:186` | NR-02, NR-31 |
+| Template | 78 `Straegis Fighter`, ability set 385 (was NULL; RECONSTRUCTED, NR-31), body `MOB_StraegisFighter.BS_MOB_StraegisFighter`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:195` | NR-02, NR-31 |
 | Pet abilities | 1156 `Straegis: Disengage` (`abilities.sql:1869`), 2847 `Straegis: Dissonance` (`:1053`), 1240 `Straegis Explode` (`:112`) with `sEmitAura` presentation event sets; summon 2826 `Summon Straegis` (`:3654`) and 3491-3497 | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/abilities.sql`; README R8 | NR-08 |
 | Effect | Not traced in NR-02 (the pet abilities carry the effects) | UNRESOLVED | (seed trace) | NR-08 |
 | AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-08 |
@@ -279,7 +279,7 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 77 `Straegis Beacon`, ability set NULL, body `MOB_StraegisBeacon.BS_MOB_StraegisBeacon`, event set 570 | EARLIEST LEGACY DATA | `entity_templates.sql:151` | NR-02 |
+| Template | 77 `Straegis Beacon`, ability set NULL, body `MOB_StraegisBeacon.BS_MOB_StraegisBeacon`, event set 570 | EARLIEST LEGACY DATA | `entity_templates.sql:152` | NR-02 |
 | Effect | Not traced in NR-02 (the pet abilities carry the effects) | UNRESOLVED | (seed trace) | NR-08 |
 | Pet abilities | Shares the Straegis pet set with the Fighter (see above); not traced per row | UNRESOLVED | README R8 | NR-08 |
 | AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-08 |
@@ -305,7 +305,7 @@ The README client-asset gates, copied here so each family row can cite them. A g
 
 ## Runtime results
 
-No runtime or lab result is recorded in NR-02. The `roster/` test stubs are not written (NR-03 creates them, NR-12, NR-13, NR-14, NR-21, NR-22, NR-23, NR-24, NR-25, NR-31, NR-32, NR-33 and NR-34 fill them). The lab has not been driven for V2. Telemetry after and lab result rows are UNRESOLVED until NR-40.
+No runtime or lab result is recorded in NR-02. The `roster/` tests for NR-31, NR-32a, NR-33a, NR-34 and NR-36 are written (hold_fire.rs, straegis.rs, goauld.rs, unarmed.rs, mod.rs); none has been run live. The remaining stubs (NR-12, NR-13, NR-14, NR-21 to NR-25, NR-32b, NR-33b) fill in their own packets. The lab has not been driven for V2. Telemetry after and lab result rows are UNRESOLVED until NR-40.
 
 ## Open list
 
