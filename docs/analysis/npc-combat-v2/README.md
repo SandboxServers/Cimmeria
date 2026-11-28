@@ -75,6 +75,17 @@ Friendly, interactive, vendor and trainer NPCs are out of scope. They keep holdi
 | D-NR12 | Release shape | Decided (architect; amended 2026-11-28) | V2 ships inside **one combined PR** with V1.1, from the integration branch `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). Every remaining NR packet branches from the integration head (`ops` "branch at SHA"; `mk-worktree.ps1` alone cuts from `origin/main`) and `ops` merges it back with `merge-noff.ps1` after its review returns `ship`. Waves 2, 3 and 4 still merge in wave order, because their packets edit disjoint rows of the same template seed files. This replaces `nr-w2`, `nr-w3`, `nr-w4` and the one-PR-per-packet rule. |
 | D-NR13 | Straegis Beacon (77, lineup 1568) | **BlockedDecision** (new, 2026-11-28) | **Hold fire** (recommended): NR-08 found only pet and aura abilities, no attack of its own (batch-spec S6). NR-34 pins 77 and 1568 NULL meanwhile, and set 386 stays reserved. Alternative: arm it with a RECONSTRUCTED set 386 from the pet abilities, in a follow-up packet that also removes it from NR-34's table. |
 
+> **Architect note (NY-20, 2026-11-28).** The owner decided D-NR13 on 2026-11-28: the Straegis Beacon (template 77, lineup 1568) **attacks**. The row above still reads BlockedDecision; that status is superseded, and the next NR architect step updates it. NR-34 therefore needs a research step that finds the Beacon's attack ability (client evidence first; RECONSTRUCTED from its pet and aura abilities only if none exists, labelled as such) before any seed or code, and it is no longer a hold-fire pin for 77 and 1568. Set 386 stays reserved for it.
+>
+> NY dependency map (V1.2 ledger `docs/analysis/npc-combat-v1-2/README.md` § Coordination, gate ruling `worknotes/NY-20.md`):
+>
+> - NR-21 and NR-32a/b (Jaffa set 4, 584/710) **wait for** NY-22a (`getAmmoType=false` on every NPC phase `onSequence`) and NY-26 (D-NY3: hold the ranged band while the ranged ability cools). NY-32 is cancelled.
+> - NR-22..25 (creature melee 983/1433 on set 300) **wait for** NY-24b (the `npc_ability_presentation` lookup) and copy NY-31 (ScavDog: set 1600, sequence 3100). Their rows use event sets 1610-1619; sequences come from 3101-3129, assigned by the NR architect.
+> - NR-31, NR-33a/b, NR-26a/b and NR-36 **reuse** NY-11 (target hit sequences 2002-2006, integrated); no wait.
+> - NR-35 **reuses** the NY-25 name checks and the NY-41 presentation checks.
+> - NR-34 waits for nothing in NY; it may reuse NY-22a if the Beacon's ability is a `WP-*` Source.
+> - NR-40 and NR-41 run after NY-50, in the same lab lease if possible; NR-50 and NR-51 run with NY-60 and NY-61.
+
 ## Packets
 
 Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integrated / UATPending / Done.

@@ -1,37 +1,34 @@
 # npc-combat-v1-2 resume card
 
-Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (rules, contract, waves 1-2) and [work-packets-w3-w7.md](work-packets-w3-w7.md) (gate NY-20, waves 3-7).
+Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (R1-R12, contract C1-C8, waves 1-2) and [work-packets-w3-w7.md](work-packets-w3-w7.md) (NY-20 outcome, § Packet rules P1-P13, waves 3-7). Gate ruling: [worknotes/NY-20.md](worknotes/NY-20.md).
 
-## State (2026-11-28)
+## State (2026-11-28, after gate NY-20)
 
-- Campaign designed from Lomiada's manual Z12 UAT of V1. Nothing dispatched yet.
-- 32 packets in 7 waves, plus the NY-20 gate. Ships in the one combined PR with NX and NR from `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`).
-- Packet branches `npc-combat-v1-2/NY-xx-<slug>`, worktrees `ny-xx`. `ops` merges each into the integration branch with `merge-noff.ps1` in the wave's merge order.
-
-## Next action
-
-1. Check for a live peer on NX-16, NX-20 and NR-15 (README § Coordination); they share files with NY-40 and NY-41 only.
-2. Dispatch waves 1 and 2 together (they are all research or independent): NY-01, NY-02, NY-03, NY-04, NY-05, NY-06, NY-07, NY-08, NY-09.
-3. NY-11 starts when NY-01 is merged into the integration branch.
-4. NY-10 is a lab probe: ask the owner "may I use the lab now?" first (D-NY11, D-NC7). No packet drives the lab.
-5. When NY-03..NY-10 are integrated, dispatch the architect for gate NY-20.
+- Waves 1-2 integrated (NY-01..NY-11) at `3977808df` on `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). NY-10 is partial: every presentation row NOT VERIFIED, redone at NY-50.
+- NY-20 Done: cancelled NY-21, NY-22, NY-23, NY-24, NY-32, NY-33, NY-36; split NY-22 into NY-22a and NY-24 into NY-24a/NY-24b. All wave 3-4 packets are Haiku packet-coder packets.
+- **Current wave: 3** (Ready): NY-24a, NY-25, NY-34, NY-22a, NY-26. Disjoint files, all parallel.
+- Wave 4 (BlockedDependency): NY-24b and NY-35 in parallel once NY-22a, NY-24a (and for NY-35, NY-26) are integrated; then NY-31 after NY-24b.
 
 ## In flight
 
-- None.
+- None from NY.
 
-## Open owner decisions (ask before the dependent packets)
+## Next action
 
-- D-NY3 tactical range rule -> NY-26.
-- D-NY4 `npc_ability_presentation` table -> NY-24, then NY-31.
-- D-NY5 literal names for templates with no client text -> NY-25.
-- D-NY8 who signs off sound and on-screen sync -> NY-52.
+1. `ops`: one worktree per wave 3 packet, branched at the integration head (D-NY7): `ny-24a`, `ny-25`, `ny-34`, `ny-22a`, `ny-26`, branches as each packet section names.
+2. Dispatch the five packet-coders in one message; report path `<wt>\.claude\reports\npc-combat-v1-2\<packet>-coder.md`.
+3. Packet review loop per packet as each returns; then `ops` merges with `merge-noff.ps1` in order NY-24a, NY-25, NY-34, NY-22a, NY-26.
+4. Wave 3 review on `npc-combat-all`; fix notes to one fresh packet-coder there.
+5. Wave 4: NY-24b and NY-35, then NY-31; merge order NY-24b, NY-35, NY-31; wave review.
+6. Wave 5 (NY-40, NY-41) needs NX-16 and NR-15 merged too.
+7. NY-50/51 are lab runs: ask "may I use the lab now?" first (D-NY11).
 
-## Gates
+## Open owner decisions
 
-- G1 the lab has no audio; G2 RE packets need the client tree; G3 a client patch needs a maintainer call; G4 `/gmsethealth` is missing (refill by death).
+- D-NY8 who signs off sound and on-screen sync -> NY-52 (BlockedDecision).
+- Decided 2026-11-28: D-NY3 (hold the ranged band), D-NY4 (presentation table), D-NY5 (UNRESOLVED, no invented names), V2 D-NR13 (the Beacon attacks; noted in the V2 ledger).
 
-## Rules to remember
+## Gates and rules
 
-- Shared runtime first (D-NY12): wave 4 waits for NY-11, NY-21 and NY-22.
-- Reviewers review only the packet's own commits. Docs are CRLF. Seeds only under `db/resources/`.
+- G1 no lab audio; G3 a client patch needs a maintainer call; G4 refill by death.
+- Docs are CRLF; seeds only under `db/resources/`; reviewers review only the packet's own commits.

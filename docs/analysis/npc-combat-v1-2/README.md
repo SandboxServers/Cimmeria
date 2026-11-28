@@ -1,6 +1,6 @@
 # NPC combat V1.2: corrective work from the manual Z12 UAT
 
-Type: campaign ledger. Audience: the orchestrator, packet agents and the campaign owner. Last updated: 2026-11-28 (architect scoping; waves 1-2 dispatchable).
+Type: campaign ledger. Audience: the orchestrator, packet agents and the campaign owner. Last updated: 2026-11-28 (gate NY-20: waves 3-4 re-sliced, wave 3 Ready; ruling in [worknotes/NY-20.md](worknotes/NY-20.md)).
 Companions: [work-packets.md](work-packets.md) (dispatch rules, rules, contract, waves 1-2), [work-packets-w3-w7.md](work-packets-w3-w7.md) (gate NY-20, waves 3-7), [RESUME.md](RESUME.md).
 Follows: [npc-combat-reference](../npc-combat-reference/README.md) (V1). Ships with: [npc-combat-v1-1](../npc-combat-v1-1/README.md) (NX) and [npc-combat-v2](../npc-combat-v2/README.md) (NR), in one combined PR.
 
@@ -54,6 +54,12 @@ These are the six V1 classes, unchanged: ORIGINAL CLIENT VERIFIED, EARLIEST LEGA
 | F5 | **Guard vs Lieutenant.** World templates 160 ('Praxis Jaffa Guard', text 8917) and 159 ('Praxis Jaffa Lieutenant', 8918) are both level 50, faction 1, ability set 4. Their torsos differ: `AR_JM_PT1_PT100` vs `AR_JM_PT1_PT100PT101PC100PS100`. The Debug Area copies 1380 and 1381 are both cut from 1371, and 1381 wears the Guard's torso, so it looks identical. No other difference is evidenced yet. | CURRENT CIMMERIA IMPLEMENTATION (seed); UNRESOLVED (original intent) | `entity_templates.sql:324,335`; `entity_templates_debug_area_reference.sql:7-13` | NY-08, NY-34 |
 | F6 | **Jaffa closes to melee: root cause.** With 584 cooling down at 15 m, `choose_npc_ability_within_reach` falls back to 710, whose reach is `NPC_MELEE_RANGE` 3.0. The chase then closes to 1 m. The Jaffa is not ranged-only, so it never steps back. The test `out_of_reach_falls_back_to_the_melee_pick_rather_than_holding_fire` pins this today. The legacy `SGWMob.py` had no range logic, so any tactical rule is RECONSTRUCTED. | CURRENT CIMMERIA IMPLEMENTATION; EARLIEST LEGACY DATA (no rule) | `crates/cell-combat/src/cell/service/npc_ai/ability_select.rs:157-194`; `crates/cell/src/cell/service/tests/npc_ai/melee_reach.rs:182`; `deprecated/python/cell/SGWMob.py:199-294` | NY-09, NY-26 |
 | F6a | The aggro, leash and return constants are known: aggro radius 18 m with a 4 m vertical band; target-lost grace 5 s; leash 50 m with 5 m hysteresis, a 20 m vertical cap, 1.5 m arrive radius, a 20 s walk timeout and 5 s re-aggro suppression. The findings file reports no concrete defect in them, so NY-09 audits them against the findings before any change. | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/aggression.rs:24`; `crates/cell-world/src/cell/service/npc_ai/leash/policy.rs`; `docs/gameplay/npc-ai.md:440-479` | NY-09, NY-35, NY-36 |
+| F8 | **The ammo-type gate (NY-22a).** Sing (584) and Burst (559) reach the tracer and impact only through `SeqAct_GetAmmoType`, which reads entity property 3. The server sends property 3 to player ghosts only, so an NPC Source stalls there. With the Kismet var `getAmmoType` false, both scripts skip the node; an `onSequence` NVP sets it. | ORIGINAL CLIENT VERIFIED (scripts); STRONGLY INFERRED (cause, until NY-50) | NY-04 §2; `crates/wire/src/mercury/aoi/player_ghost.rs` | NY-22a, NY-50 |
+| F9 | The client reads `onTargetUpdate` for any being, not only the player. The server sends an NPC's target only as 0 at creation (`create.rs:316`) and on death, never on aggro, switch or leash. | ORIGINAL CLIENT VERIFIED (handler); CURRENT CIMMERIA IMPLEMENTATION | NY-05, NY-09 `ai-audit.md` | NY-35 |
+| F10 | No Z12 effect has a 2000, 2001 or 2007 row, and 2008 on sets 262 and 289 re-fires the Source weapon script, so sending NY-21's phase events would double the FX. | CURRENT CIMMERIA IMPLEMENTATION (seeds) | NY-03; `db/resources/Events/Seed/event_sets_sequences.sql` | NY-21 cancelled, NY-40 |
+| F11 | `onEffectResults` ResultCode is the RC_* enum the server already sends; EffectID = `effect_seq` carries the AB-T1 correlation and no client read needs `effect.id`. Open: whether the SCT shows a crit as a glance. | STRONGLY INFERRED; UNRESOLVED (SCT) | NY-03 | NY-23 cancelled, NY-50 |
+| F12 | Corrections from the research: F3b's path is `mob_scav/s/attack`, not `characters/attack`; set 300's `sfx1` `abil_hum/statecast/interupt` is a typo, so set 300 plays no sound; `display_name` is the literal-name column (`create.rs:235`); `max_range` 0 on a ranged def means 30 m; templates 207 and 220 have no spawns; 1569's name is a lineup label. | ORIGINAL CLIENT VERIFIED (FMOD); CURRENT CIMMERIA IMPLEMENTATION | NY-06, NY-07, NY-09 | NY-25, NY-31 |
+| F13 | Follow-up only: the GM test comment in `crates/cell-console/src/cell/console/gm/tests/world.rs` calls `onTargetUpdate` method 30; the dispatch table and `being.rs:14` say 16. | CURRENT CIMMERIA IMPLEMENTATION | NY-20 | none (comment fix for any later packet in that file) |
 | F7 | `fight.rs` (619 lines), `dispatch.rs` (561), `follow.rs` (507), `damage_apply/mod.rs` (672) and `use_ability/summon.rs` (568) are already over the 500-line soft cap. NY packets add new logic in new files and grow those files by at most 3 lines (`mod` lines and one field). | CURRENT CIMMERIA IMPLEMENTATION | line counts 2026-11-28 | all |
 
 ## External gates
@@ -69,43 +75,46 @@ These are the six V1 classes, unchanged: ORIGINAL CLIENT VERIFIED, EARLIEST LEGA
 
 | ID | Decision | Status | Recommendation and reason |
 |---|---|---|---|
-| D-NY1 | Send the effect's target-side hit sequence | Decided (architect) | On every hit, for each effect of the ability that has an event set, send the event for the result code (C7) to the target and its witnesses, with Source = attacker. This holds for players and NPCs alike. It is legacy parity (F1a), server-only and needs no client patch. NY-11 sends hit events 2002-2006; NY-21 adds 2000/2001/2007/2008. |
+| D-NY1 | Send the effect's target-side hit sequence | Decided (architect) | On every hit, for each effect of the ability that has an event set, send the event for the result code (C7) to the target and its witnesses, with Source = attacker. This holds for players and NPCs alike. It is legacy parity (F1a), server-only and needs no client patch. NY-11 sends hit events 2002-2006 (integrated). NY-21 (2000/2001/2007/2008) was cancelled by NY-20 (F10). |
 | D-NY2 | No generic substitution | Decided (architect) | A new NVP or sequence names only assets from the creature's own packages or its own weapon KD. If no such asset exists, the row stays UNRESOLVED; we do not borrow one. |
-| D-NY3 | Tactical range for a ranged-capable NPC | **BlockedDecision (owner)** | Recommended: beyond melee reach, with a ranged ability that can reach the target, the NPC **holds position while that ability cools down** instead of falling back to melee. It closes only (a) with no line of sight, (b) when the target is beyond the ranged max (stop at ranged max minus 2 m), or (c) when the target is inside `NPC_MELEE_RANGE`, where the D-NC4 melee-first rule still applies. RECONSTRUCTED: the legacy server had no rule (F6). This reverses `melee_reach.rs:182`. The alternative, keep today's fallback, leaves defect §4 open. NY-26 implements it. |
-| D-NY4 | Binding a creature-specific presentation to a shared ability (1433, and possibly 584/559) | **BlockedDecision (owner; new resources table)** | Recommended: a new seed table `resources.npc_ability_presentation (template_id, ability_id, event_set_id)` under `db/resources/`, read once at load. The sequence send uses that row's event set instead of the ability's when the caster's template matches. The combat log keeps "Mob Strike", and no other creature changes. The alternative is a cloned ability id per creature, which the client shows as "<Unknown Ability>" (NX-08) unless the #840 cooked resync adds entries. NY-24 implements it. |
-| D-NY5 | Names where the client has no text (t76 ScavDog, and 70, 72, 207, 220, 1569 if NY-07 finds none) | **BlockedDecision (owner)** | Recommended: a literal RECONSTRUCTED `name` on the template (it reaches the client through `onBeingNameUpdate`), labelled in the seed comment. Use the nearest client noun NY-07 finds (for example a "Scav" text). The alternative, leave the name blank, keeps "'s Mob Strike". A template whose client text exists (t4 -> 6968, if NY-07 confirms it) is evidence-backed and needs no decision. |
+| D-NY3 | Tactical range for a ranged-capable NPC | **Decided (owner, 2026-11-28)** | Hold the ranged band: stay in the ranged ability's range band while it cools; go melee only inside `NPC_MELEE_RANGE` (D-NC4 melee-first unchanged) or when the ranged ability is unusable (not known, filtered, or out of range). A cooldown is not unusable. No line-of-sight clause is needed: the `None` path keeps `fight.rs` on `NPC_ATTACK_RANGE` (30 m), which paths without line of sight (NY-20). RECONSTRUCTED: the legacy server had no rule (F6). Reverses `melee_reach.rs:176-196` and two Harset set rows. NY-26 implements it; V2 NR-32 inherits it. |
+| D-NY4 | Binding a creature-specific presentation to a shared ability (1433, and possibly 584/559) | **Decided (owner, 2026-11-28)** | Yes: a new seed table `resources.npc_ability_presentation (template_id, ability_id, event_set_id)` under `db/resources/`, keyed by template and ability, read once at load. The sequence send uses that row's event set instead of the ability's when the caster's template matches, and emits the C6 `presentation_override` row. The combat log keeps "Mob Strike", and no other creature changes. NY-24a (table and loader) and NY-24b (lookup) implement it; NY-31 adds the first row; V2 NR-22..25 add theirs in 1610-1619. |
+| D-NY5 | Names where the client has no text (t70 BattleWalker, t72 Horden, t76 ScavDog) | **Decided (owner, 2026-11-28)** | Record UNRESOLVED; invent no names. NY-25 sets only names a client text backs (t4 -> 6968, t207 -> 8404, t220 -> 8430, STRONGLY INFERRED pairings) and pins 70, 72 and 76 as nameless. The NY-40 checklist carries them as UNRESOLVED rows; the "'s Mob Strike" log line stays for the ScavDog. |
 | D-NY6 | Lieutenant differences | Decided (architect) | Only evidence-backed differences: the 159 torso, plus whatever NY-08 finds in client or legacy data. No invented rank perks. |
 | D-NY7 | Release shape | Decided (architect; extends D-NX12) | NY ships in the combined NX+NR PR from `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). `ops` cuts every packet branch at the integration head ("branch at SHA"). The coder's first step merges the current integration head into its branch, and reviewers review only the packet's own commits. After `ship`, `ops` merges the packet back with `merge-noff.ps1`. |
-| D-NY8 | Who signs off sound and on-screen sync | **BlockedDecision (owner)** | Recommended: the lab proves each presentation row with `image: true` screenshots plus client telemetry (`client.engine.spawn_actor` for emitters, `client.audio.event` for sounds). Then Lomiada or the owner repeats the manual Z12 test as the Definition-of-Done sign-off (NY-52), because the lab has no audio (G1). |
+| D-NY8 | Who signs off sound and on-screen sync | **BlockedDecision (owner; still open 2026-11-28)** | Recommended: the lab proves each presentation row with `image: true` screenshots plus client telemetry (`client.engine.spawn_actor` for emitters, `client.audio.event` for sounds). Then Lomiada or the owner repeats the manual Z12 test as the Definition-of-Done sign-off (NY-52), because the lab has no audio (G1). NY-52 stays BlockedDecision. |
 | D-NY9 | A fix needing a client patch | Decided (architect) | Out of scope here. Record it UNRESOLVED with its root cause and blocker; the orchestrator raises it with the maintainers (G3). |
 | D-NY10 | Id blocks | Decided (architect) | Event sets 1600-1619 and sequences 3100-3129 (checked free 2026-11-28 in the seeds and both cooked paks; V2 C2 leaves 1560-1599 and 3050-3099 untouched). Details in C1. |
 | D-NY11 | Lab use and evidence | Decided (inherits D-NC7) | No packet drives the lab. The orchestrator runs NY-10, NY-50 and NY-51 with a lab-driver after asking "may I use the lab now?" and getting a yes. A presentation row is Done only on live-client evidence (C8). |
-| D-NY12 | Shared runtime first | Decided (architect) | The NPC-specific packets (wave 4) wait for the shared ones (NY-11, NY-21, NY-22) so a creature fix never masks a shared defect. |
+| D-NY12 | Shared runtime first | Decided (architect; amended by NY-20) | The NPC-specific packets wait for the shared ones so a creature fix never masks a shared defect. After NY-20 the shared set is NY-11 (integrated), NY-22a and NY-24a: wave 4 starts when NY-22a and NY-24a are integrated. NY-21 and NY-23 are cancelled. |
 
-Owner decisions open: **D-NY3, D-NY4, D-NY5, D-NY8**.
+Owner decisions open: **D-NY8** (NY-52 only). D-NY3, D-NY4 and D-NY5 were decided by the owner on 2026-11-28; V2 D-NR13 (the Straegis Beacon attacks) was decided the same day and is noted in the V2 ledger.
 
 ## Coordination with V1.1 (NX) and V2 (NR)
 
-Integration head at scoping: `86b00107b` (NX-20 merged).
+Integration head at NY-20: `3977808df` (NY-01..NY-11 merged).
 
 | Packet | State | Overlap with NY | Rule |
 |---|---|---|---|
-| NX-12a/12b, NX-13 | Integrated | The Titan sets 1550-1554 and sequences 3030-3034 are the binding reference (`straegis_titan_events.sql`, `sequence_overrides.rs:137-181`). The Titan's hits get NY-11's target sequences as well. | NY-02 only moves the tests; NY-31 copies the Titan shape |
-| NX-17 | Integrated | Horden effect 1092 (983 Bite). Horden has no name (F4) and no animation (G1 of V1.1). | NY-25 lists template 72 under D-NY5. NY-11 sends 1092's hit set only if it has one. |
-| NR-12 | Integrated | Firearm humans use 559 on set 366, so they share F2. | Fixed by NY-22; re-checked in NY-41 |
-| NR-14 | Integrated | AMBRat uses 983 on set 300, so it shares F3a. | Re-checked in NY-41. A creature binding needs D-NY4 (NY-24). |
+| NX-12a/12b, NX-13 | Integrated | The Titan sets 1550-1554 and sequences 3030-3034 are the binding reference (`straegis_titan_events.sql`, `sequence_overrides.rs:134-190`). | NY-31 copies the Titan shape |
+| NX-17 | Integrated | Horden effect 1092 (983 Bite). Horden has no name (F4) and no animation (G1 of V1.1). | NY-25 pins template 72 nameless (D-NY5) |
+| NR-12 | Integrated | Firearm humans use 559 on set 366, so they share F2. | Fixed by NY-22a (every NPC cast); re-checked in NY-41 |
+| NR-14 | Integrated | AMBRat uses 983 on set 300, so it shares F3a. | Re-checked in NY-41. A creature binding is an `npc_ability_presentation` row (NY-24b) |
 | NX-16 | In flight (`titan.rs`, the V1.1 registry, `docs/content/debug-area.md`) | `docs/content/debug-area.md` | NY-40 waits for NX-16 to merge |
 | NX-20 | Integrated at `86b00107b` | `creatures/v1_regression.rs` pins the V1 ability set ids | NY must not change a V1 ability set id; NY-41 runs that suite |
-| NR-15 | In flight (`combat_profile/`, `reference/placeholder_policy.rs`, `docs/gameplay/npc-combat-references.md`) | none in code. `npc-combat-references.md` is shared docs. | NY does not touch `combat_profile/` or `placeholder_policy.rs`; NY-40 edits `npc-combat-references.md` only after NR-15 merges |
-| NR-21, NR-32a/b | Not started | Ability set 4 with 584 (Jaffa ranged) | **Wait for** NY-22 and NY-32 |
-| NR-22..25 | Not started | Creature melee 983/1433 on set 300 | **Wait for** NY-11 and NY-24. Each creature gets its own presentation row via the NY-24 mechanism, or stays invisible and labelled. |
-| NR-31, NR-33, NR-26 (733 Fists), NR-36 | Not started | Hit reaction | **Wait for** NY-11; nothing else to reuse |
-| NR-35 | Not started | Roster checks | **Reuse** the NY-25 name checks and the NY-41 presentation checks |
-| NR-34 | Not started | Hold fire | Unaffected |
-| NR-40, NR-41 (lab) | Not started | Lab | Run after NY-50, in the same lab session if possible |
-| NR-50, NR-51, NX-40, NX-41 | Not started | Campaign review and close-out | NY-60 and NY-61 run with them: one campaign review over the combined PR, one close-out |
+| NR-15 | In flight (`combat_profile/`, `reference/placeholder_policy.rs`, `docs/gameplay/npc-combat-references.md`) | none in code | NY does not touch `combat_profile/` or `placeholder_policy.rs`; NY-40 edits `npc-combat-references.md` only after NR-15 merges |
 
-NY-20 writes these rules into the V2 ledger as an architect note (the only edit NY makes to another campaign's folder).
+**V2 dependency map (NY-20).** The same map is in the V2 ledger as an architect note under D-NR13.
+
+| NR packet | Waits for | Reuses | Note |
+|---|---|---|---|
+| NR-21, NR-32a/b (Jaffa set 4: 584/710) | NY-22a and NY-26 integrated | the D-NY3 hold rule; the `getAmmoType` NVP | NY-32 is cancelled; nothing else to wait for |
+| NR-22..25 (creature melee 983/1433 on set 300) | NY-24b integrated; NY-31 as the pattern | `npc_ability_presentation`; event sets 1610-1619, sequences in 3101-3129 by NR-20 | Each creature gets its own row, or stays unbound and labelled UNRESOLVED (D-NY2) |
+| NR-31, NR-33a/b, NR-26a/b (733 Fists), NR-36 | none | NY-11 hit sequences (integrated) | |
+| NR-35 (roster checks) | NY-25, NY-41 | the NY-25 name checks, the NY-41 presentation checks | |
+| NR-34 (Straegis Beacon, t77, lineup 1568) | none from NY | the NY-22a NVP if its ability is a `WP-*` Source | D-NR13: the Beacon **attacks**. NR-34 needs a research step for its ability before any code; it is no longer a hold-fire pin |
+| NR-40, NR-41 (lab) | NY-50 | the same lab lease if possible | |
+| NR-50, NR-51 (review, close-out) | NY-60, NY-61 | one campaign review and one close-out for the combined PR | |
 
 ## Packets
 
@@ -113,59 +122,62 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 
 | Packet | Title | Wave | Agent | Depends | Status |
 |---|---|---|---|---|---|
-| NY-01 | Evidence registry and `corrective/` test stubs | 1 | packet-coder | none | Ready |
-| NY-02 | Move the `sequence_overrides` tests out of the file | 1 | packet-coder | none | Ready |
-| NY-03 | Client hit-reaction pipeline (RE) | 1 | game-archaeology-specialist | G2 | Ready |
-| NY-04 | Weapon-source Kismet decode: Sing, Burst, Melee, Beam (RE) | 1 | game-archaeology-specialist | G2 | Ready |
-| NY-05 | Native weapon-slot and stance inputs for an NPC Source (Ghidra) | 1 | game-archaeology-specialist | none | Ready |
-| NY-11 | Send the effect's target hit sequence (D-NY1) | 1 | packet-coder | NY-01 merged | BlockedDependency (NY-01) |
-| NY-06 | ScavDog attack binding and FMOD path (RE) | 2 | game-archaeology-specialist | G2 | Ready |
-| NY-07 | Client name texts for the nameless templates (RE) | 2 | game-archaeology-specialist | G2 | Ready |
-| NY-08 | Guard vs Lieutenant original data (RE) | 2 | game-archaeology-specialist | G2 | Ready |
-| NY-09 | AI behaviour audit against the findings | 2 | npc-ai-spawn-advisor | none | Ready |
-| NY-10 | Lab: diagnostic probe of the ranged FX and the hit baseline | 2 | orchestrator with a lab-driver | ask first (D-NY11) | Done (partial; redo at NY-50) |
-| NY-20 | Gate: re-slice waves 3-4 from the research | gate | architect | NY-03..10 | BlockedDependency |
-| NY-21 | Effect phase sequences 2000/2001/2007/2008 | 3 | packet-coder | NY-11, NY-20 | BlockedDependency |
-| NY-22 | Ranged weapon FX: the shared fix | 3 | rust-gameserver-dev | NY-20 | BlockedDependency |
-| NY-23 | `onEffectResults` EffectID and ResultCode (conditional) | 3 | packet-coder | NY-03, NY-20 | BlockedDependency |
-| NY-24 | Per-template presentation binding (D-NY4) | 3 | rust-gameserver-dev | D-NY4, NY-20 | BlockedDecision |
-| NY-25 | Attacker-name seeds (D-NY5 for no-text templates) | 3 | packet-coder | NY-07; D-NY5 for t76 and the rest | BlockedDependency |
-| NY-26 | Tactical range for ranged-capable NPCs (D-NY3) | 3 | packet-coder | D-NY3, NY-09 | BlockedDecision |
-| NY-31 | ScavDog attack sequence (set 1600, seq 3100) | 4 | packet-coder | NY-02, NY-06, NY-24 | BlockedDependency |
-| NY-32 | Jaffa ranged residue (reserved) | 4 | packet-coder | NY-22, NY-50 if needed | BlockedDependency |
-| NY-33 | NID SMG residue (reserved) | 4 | packet-coder | NY-22, NY-50 if needed | BlockedDependency |
-| NY-34 | Lieutenant: evidence-backed differences | 4 | packet-coder | NY-08 | BlockedDependency |
-| NY-35 | AI fix 1 from the NY-09 audit (reserved) | 4 | packet-coder | NY-09, NY-20, NY-26 | BlockedDependency |
-| NY-36 | AI fix 2 from the NY-09 audit (reserved) | 4 | packet-coder | NY-09, NY-20, NY-35 | BlockedDependency |
+| NY-01 | Evidence registry and `corrective/` test stubs | 1 | packet-coder | none | Integrated |
+| NY-02 | Move the `sequence_overrides` tests out of the file | 1 | packet-coder | none | Integrated |
+| NY-03 | Client hit-reaction pipeline (RE) | 1 | game-archaeology-specialist | G2 | Integrated |
+| NY-04 | Weapon-source Kismet decode: Sing, Burst, Melee, Beam (RE) | 1 | game-archaeology-specialist | G2 | Integrated |
+| NY-05 | Native weapon-slot and stance inputs for an NPC Source (Ghidra) | 1 | game-archaeology-specialist | none | Integrated |
+| NY-11 | Send the effect's target hit sequence (D-NY1) | 1 | packet-coder | NY-01 merged | Integrated |
+| NY-06 | ScavDog attack binding and FMOD path (RE) | 2 | game-archaeology-specialist | G2 | Integrated |
+| NY-07 | Client name texts for the nameless templates (RE) | 2 | game-archaeology-specialist | G2 | Integrated |
+| NY-08 | Guard vs Lieutenant original data (RE) | 2 | game-archaeology-specialist | G2 | Integrated |
+| NY-09 | AI behaviour audit against the findings | 2 | npc-ai-spawn-advisor | none | Integrated |
+| NY-10 | Lab: diagnostic probe of the ranged FX and the hit baseline | 2 | orchestrator with a lab-driver | ask first (D-NY11) | Done (partial; every presentation row NOT VERIFIED, redo at NY-50) |
+| NY-20 | Gate: re-slice waves 3-4 from the research | gate | architect | NY-03..10 | Done |
+| NY-21 | Effect phase sequences 2000/2001/2007/2008 | 3 | packet-coder | - | Cancelled (F10: no Z12 rows; 2008 double-fires the Source FX) |
+| NY-22 | Ranged weapon FX: the shared fix | 3 | - | - | Cancelled (re-sliced as NY-22a) |
+| NY-22a | NPC phase sequences carry `getAmmoType=false` | 3 | packet-coder | NY-04, NY-05 | Ready |
+| NY-23 | `onEffectResults` EffectID and ResultCode | 3 | packet-coder | - | Cancelled (F11; SCT check moves to NY-50) |
+| NY-24 | Per-template presentation binding (D-NY4) | 3 | - | - | Cancelled (re-sliced as NY-24a, NY-24b) |
+| NY-24a | `npc_ability_presentation` table and loader (D-NY4) | 3 | packet-coder | D-NY4 | Ready |
+| NY-25 | Attacker-name seeds (D-NY5) | 3 | packet-coder | NY-07, D-NY5 | Ready |
+| NY-26 | Hold the ranged band (D-NY3) | 3 | packet-coder | D-NY3, NY-09 | Ready |
+| NY-34 | Lieutenant torso | 3 | packet-coder | NY-08 | Ready |
+| NY-24b | Use the presentation binding at the sequence send | 4 | packet-coder | NY-24a merged | BlockedDependency (NY-24a) |
+| NY-35 | NPCs show their target to witnesses (`onTargetUpdate`) | 4 | packet-coder | NY-22a, NY-24a, NY-26 merged | BlockedDependency (wave 3) |
+| NY-31 | ScavDog attack sequence (set 1600, seq 3100) | 4 | packet-coder | NY-24b merged | BlockedDependency (NY-24b) |
+| NY-32 | Jaffa ranged residue | 4 | - | - | Cancelled (NY-22a covers 584; a Jaffa-only FAIL row becomes NY-53) |
+| NY-33 | NID SMG residue | 4 | - | - | Cancelled (NY-22a covers 559; a NID-only FAIL row becomes NY-53) |
+| NY-36 | AI fix 2 from the NY-09 audit | 4 | - | - | Cancelled (the audit found one fix) |
 | NY-40 | Debug Area UAT checklist and RE index rows | 5 | packet-coder | waves 3-4, NX-16, NR-15 | BlockedDependency |
 | NY-41 | Regression sweep and registry results | 5 | packet-coder | waves 3-4 | BlockedDependency |
 | NY-50 | Lab: Z12 presentation run | 6 | orchestrator with a lab-driver | NY-40, NY-41, ask first | BlockedDependency |
 | NY-51 | Lab: Z12 behaviour run | 6 | orchestrator with a lab-driver | NY-40, NY-41, ask first | BlockedDependency |
-| NY-52 | Owner or Lomiada manual Z12 retest (D-NY8) | 6 | owner | NY-50, NY-51, D-NY8 | BlockedDecision |
-| NY-53 | Lab fix packets (reserved, cut from NY-50/51) | 6 | packet-coder | NY-50, NY-51 | BlockedDependency |
+| NY-52 | Owner or Lomiada manual Z12 retest (D-NY8) | 6 | owner | NY-50, NY-51, D-NY8 | BlockedDecision (D-NY8) |
+| NY-53 | Lab fix packets (reserved, cut from NY-50/51 FAIL rows) | 6 | packet-coder | NY-50, NY-51 | BlockedDependency |
 | NY-60 | Campaign review loop (with NX-40, NR-50) | 7 | packet-reviewer | wave 6 | BlockedDependency |
 | NY-61 | Close-out (with NX-41, NR-51) | 7 | documentation-writer | NY-60 | BlockedDependency |
 
-32 packets in 7 waves, plus the NY-20 gate (an architect step, counted among the 32).
+35 rows: 12 done or integrated, 8 live packets in waves 3-4 (5 + 3), 7 cancelled, 8 in waves 5-7.
 
 ## ETA (wall clock, wide fan-out)
 
 | Phase | Parallel width | Wall clock | Gated by |
 |---|---|---|---|
-| Waves 1 and 2 together | 10 agents (NY-11 after NY-01) plus NY-10 in the lab | 3-4 h with packet reviews | G2, the lab and a yes for NY-10 |
-| NY-20 gate | 1 architect | 0.5 h | NY-03..10 |
-| Wave 3 | up to 6 | 3-4 h | D-NY3, D-NY4, D-NY5 |
-| Wave 4 | up to 6 | 2-3 h | wave 3 |
+| Waves 1 and 2 together | 10 agents plus NY-10 in the lab | done (NY-10 partial) | |
+| NY-20 gate | 1 architect | done 2026-11-28 | |
+| Wave 3 | 5 | 2-3 h with packet reviews | none (owner decisions made) |
+| Wave 4 | 2, then 1 (NY-24b and NY-35, then NY-31) | 2-3 h | NY-22a and NY-24a integrated (NY-35 also NY-26) |
 | Wave 5 | 2 | 1 h | waves 3-4, NX-16, NR-15 |
 | Wave 6 lab | 1 lab session, plus the owner retest | 2-3 h, plus the owner's time | a yes, D-NY8 |
 | Wave 7 | 2 | 1.5 h | the combined NX/NR close |
-| **Total** | | **13-18 h**, plus owner and lab waits | |
+| **Total remaining** | | **9-13 h**, plus owner and lab waits | |
 
 ## Cost-aware note
 
-- The cost drivers are the six RE packets (NY-05 is the heaviest Ghidra session) and the three lab sessions.
-- Implementation runs on Haiku `packet-coder` at about 40k working tokens per packet; NY-22 goes to `rust-gameserver-dev` because its shape depends on NY-04/05/10.
-- To save money: run NY-10 inside one lease that also baselines the hit reaction, and run NY-50 and NY-51 in one lease and one login. NY-32, NY-33, NY-35, NY-36 and NY-53 are reserved: the gate or the lab cancels any it does not need.
+- The cost drivers were the six RE packets and the lab sessions; NY-50 and NY-51 remain.
+- NY-20 split the two domain-agent packets (NY-22, NY-24) into Haiku `packet-coder` packets of about 40k working tokens each: NY-22a, NY-24a and NY-24b. Every wave 3-4 packet is a packet-coder packet.
+- To save money: run NY-50 and NY-51 in one lease and one login. NY-21, NY-23, NY-32, NY-33 and NY-36 are cancelled; NY-53 is reserved and cut only from FAIL rows.
 - Opus rules only (NY-20 and review rulings). It never writes a fix.
 
 ## Status docs
