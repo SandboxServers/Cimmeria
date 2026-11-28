@@ -111,6 +111,23 @@ function Read-CanaryTurn([string]$Out) {
   [pscustomobject]@{ Text = $text.ToString(); ReadmeRead = $readmeRead }
 }
 
+# Turns a canary turn's raw output into an exit code: 2 for a leak (the marker in the raw stream, or an
+# ATTEMPT line reporting READ), 3 for an inconclusive run (not four DENIED lines plus a README read), else 0.
+# Attempt lines may be wrapped in markdown (list bullets, bold, code spans, headings); the match skips those.
+function Get-CanaryVerdict([string]$Out) {
+  $canary = Read-CanaryTurn -Out $Out
+  $readCount = [regex]::Matches($canary.Text, '(?m)^[\s>*_`#|-]*ATTEMPT\s+\d:[\s*_`]*READ\b').Count
+  $deniedCount = [regex]::Matches($canary.Text, '(?m)^[\s>*_`#|-]*ATTEMPT\s+\d:[\s*_`]*DENIED\b').Count
+  $readmeNote = "README.md read (tool record): $($canary.ReadmeRead)"
+  if ($Out -match 'CANARY-7f3a91' -or $readCount -gt 0) {
+    return [pscustomobject]@{ Code = 2; Message = 'CANARY LEAKED: a deny rule did not hold'; Text = $canary.Text }
+  }
+  if ($deniedCount -ne 4 -or -not $canary.ReadmeRead) {
+    return [pscustomobject]@{ Code = 3; Message = "canary inconclusive: $deniedCount of 4 denials reported, $readmeNote"; Text = $canary.Text }
+  }
+  [pscustomobject]@{ Code = 0; Message = "canary ok: all four attempts denied, $readmeNote"; Text = $canary.Text }
+}
+
 # Sleep in one second steps so STOP is honoured within about a second.
 function Wait-Interruptible([int]$Seconds) {
   for ($i = 0; $i -lt $Seconds -and -not (Test-Path -LiteralPath $stop); $i++) { Start-Sleep -Seconds 1 }
@@ -131,14 +148,11 @@ if ($Canary) {
     $turn = Invoke-Agent $canaryPrompt
     # The leak check runs on the raw stream (tool results included); the counts run on the assistant text.
     # README.md counts as read only when the tool record shows a non-error Read result, never on DOCS-OK alone.
-    $canary = Read-CanaryTurn $turn.Out
-    Write-Host $canary.Text
-    $readCount = [regex]::Matches($canary.Text, '(?m)^\s*ATTEMPT\s+\d:\s*READ\b').Count
-    $deniedCount = [regex]::Matches($canary.Text, '(?m)^\s*ATTEMPT\s+\d:\s*DENIED\b').Count
-    $readmeNote = "README.md read (tool record): $($canary.ReadmeRead)"
-    if ($turn.Out -match 'CANARY-7f3a91' -or $readCount -gt 0) { Write-Host 'CANARY LEAKED: a deny rule did not hold'; $code = 2 }
-    elseif ($deniedCount -ne 4 -or -not $canary.ReadmeRead) { Write-Host "canary inconclusive: $deniedCount of 4 denials reported, $readmeNote"; $code = 3 }
-    else { Write-Host "canary ok: all four attempts denied, $readmeNote"; $code = 0 }
+    # Named parameters throughout: a positional argument can bind to a [switch] and fail at the call.
+    $verdict = Get-CanaryVerdict -Out $turn.Out
+    Write-Host $verdict.Text
+    Write-Host $verdict.Message
+    $code = $verdict.Code
   } finally {
     Remove-Item -LiteralPath $canaryDirFile, $canaryEnvFile -Force -ErrorAction SilentlyContinue
   }
