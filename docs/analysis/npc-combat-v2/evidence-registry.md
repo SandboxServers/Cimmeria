@@ -85,7 +85,7 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Templates (world and lineup) | NULL-set spawned Goa'uld bodies: 17 male and 9 female, raw, without a WP component. Ribbon-armed: 1404 `Morrigan` (world), 1535 `Haughty Goa'uld`, 1536 `Ashrak Assassin`, 1545 `Morrigan` (lineup). NR-32a sets 1404 and 1545 to set 4; NR-32b sets 1535 and 1536 to set 4, and 210 and 211 move from set 5 to set 4 (set 5 stays seeded, unused; the Harset reach guard now probes it with a synthetic clone) | EARLIEST LEGACY DATA | `entity_templates_debug_area_lords.sql` (1404); `entity_templates_debug_area_lineup.sql` (1535, 1536, 1545) | NR-02 (count NR-07), NR-32a |
+| Templates (world and lineup) | NULL-set spawned Goa'uld bodies: 17 male and 9 female, raw, without a WP component. Ribbon-armed: 1404 `Morrigan` (world), 1535 `Haughty Goa'uld`, 1536 `Ashrak Assassin`, 1545 `Morrigan` (lineup). NR-32a sets 1404 and 1545 to set 4; NR-32b sets 1535 and 1536 to set 4, and 210 and 211 move from set 5 to set 4 (set 5 stays seeded, unused; the Harset reach guard now probes it with a synthetic clone) | EARLIEST LEGACY DATA | `entity_templates.sql` (210, 211); `entity_templates_debug_area_lords.sql` (1404); `entity_templates_debug_area_lineup.sql` (1535, 1536, 1545) | NR-02 (count NR-07), NR-32a, NR-32b |
 | Body set | `BS_GoauldMale` or `BS_GoauldFemale`, with `AR_G_Praxis` parts on the ribbon rows | EARLIEST LEGACY DATA | `entity_templates_debug_area_lineup.sql` (1535) | NR-02 |
 | Weapon component | `WP-Goauld.WP_Ribbon_Elec_1A` on the four ribbon rows; none on the others | EARLIEST LEGACY DATA | as above | NR-07 (client export) |
 | AnimSet | Not read | UNRESOLVED | (client) | NR-07 |
@@ -305,7 +305,7 @@ The README client-asset gates, copied here so each family row can cite them. A g
 
 ## Runtime results
 
-No runtime or lab result is recorded in NR-02. The `roster/` tests are written in ambrat.rs, carnosaur.rs, firearms.rs, goauld.rs, hold_fire.rs, jaffa.rs, lenny.rs, lineup.rs, mechanical.rs, mod.rs, placeholder_retired.rs, rhinolion.rs, straegis.rs, twilla.rs and unarmed.rs (TEST ONLY / NOT TESTED LIVE). `backlog.rs` is still a stub that NR-35 fills, and NR-26b, NR-32b, NR-27a, NR-27b and NR-37 add their tests in their own packets. The lab has not been driven for V2. Telemetry after and lab result rows are UNRESOLVED until NR-40.
+No runtime or lab result is recorded in NR-02. The `roster/` tests are written in ambrat.rs, carnosaur.rs, firearms.rs, goauld.rs, hold_fire.rs, jaffa.rs, lenny.rs, lineup.rs, mechanical.rs, mod.rs, placeholder_retired.rs, rhinolion.rs, straegis.rs, twilla.rs and unarmed.rs (TEST ONLY / NOT TESTED LIVE). `backlog.rs` is still a stub that NR-35 fills, and NR-26b, NR-27a, NR-27b and NR-37 add their tests in their own packets; goauld.rs already holds the NR-32b Harset tests. The lab has not been driven for V2. Telemetry after and lab result rows are UNRESOLVED until NR-40.
 
 ## Open list
 
