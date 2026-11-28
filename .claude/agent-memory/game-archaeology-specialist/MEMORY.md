@@ -156,3 +156,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [NPC weapon-slot natives (NY-05)](npc-weapon-slot-native-ny05.md) — Loaded needs slot key in pawn+0x410 (from WP-* appearance); GetAmmoType = entity property 3; no target gate
 - [Weapon-source Kismet (NY-04)](weapon-source-kismet-ny04.md) — Sing/Burst/Melee/Beam gates; getAmmoType is the Sing-only input; staff/SMG KD keys
 - [Hit-reaction pipeline (NY-03)](hit-reaction-pipeline-ny03.md) — onEffectResults plays nothing; Target KIS keys Hit/HitBurst/HitMelee from Source Weapon KD; Source pawn required
+- [ScavDog attack binding (NY-06)](scavdog-attack-binding-ny06.md) — Effect_Source NVP/useAnims map; FMOD is mob_scav/s/attack; cooked statecast/interupt misses "interrupt"
