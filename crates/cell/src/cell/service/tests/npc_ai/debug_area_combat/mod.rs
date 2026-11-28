@@ -22,9 +22,11 @@
 mod arena;
 mod arena_pull_map;
 mod cover;
+mod creatures;
 mod death_respawn;
 mod live_db;
 mod reference;
+mod roster;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
