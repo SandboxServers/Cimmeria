@@ -92,12 +92,12 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Attack animation | Not read | UNRESOLVED | (client) | NR-07 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-07 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-07 |
-| Ability set and abilities | Ribbon: 712 `Ribbon Device Auto Attack` (`abilities.sql:1468`) and 711 `Ribbon Device Melee AA` (`:4823`). No set assigned; C2 reserves 390-399 | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/abilities.sql` | NR-07 |
+| Ability set and abilities | Ribbon: 712 `Ribbon Device Auto Attack` (`abilities.sql:1468`) and 711 `Ribbon Device Melee AA` (`:4823`) stay unused. NR-32a arms 1404 and lineup 1545 with set 4 = {584 Staff Auto Attack, 710 Staff Melee AA} (D-NR7, `entity_templates_debug_area_lords.sql`, `entity_templates_debug_area_lineup.sql`). TEST ONLY / NOT TESTED LIVE | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/abilities.sql` | NR-07, NR-32a |
 | Effect | Not traced in NR-02 | UNRESOLVED | (seed trace) | NR-32 |
 | Event set | Not traced in NR-02 | UNRESOLVED | (seed trace) | NR-32 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Not written; `roster/goauld.rs` is a stub | UNRESOLVED | `roster/` | NR-32 |
+| Runtime test | `roster/goauld.rs` `goauld_lord_carries_set_4` (no DB) and `live_db_morrigan_probe_fights_with_set_4` (sentinel `0x7000_0348`, NPC `340_320`, 8 m). TEST ONLY / NOT TESTED LIVE | CURRENT CIMMERIA IMPLEMENTATION | `roster/goauld.rs` | NR-32a |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## B7 Unarmed hostile humans and Jaffa
