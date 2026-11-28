@@ -380,6 +380,7 @@ pub(crate) const OTEL_FILTER: &str = "info,\
                 movement.npc=debug,movement.player=debug,\
                 movement.navmesh=debug,\
                 npc_ai=debug,\
+                npc.creature=debug,\
                 pets=debug,\
                 cell.plugin=info,\
                 base.plugin=info,\

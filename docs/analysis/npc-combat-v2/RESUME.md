@@ -1,39 +1,36 @@
-# NPC combat V2: resume card
+# npc-combat-v2 resume card
 
-Campaign folder: `docs/analysis/npc-combat-v2/`. Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (waves 0-1, NR-10), [work-packets-batches.md](work-packets-batches.md) (waves 2-6).
+Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md), [work-packets-batches.md](work-packets-batches.md) (waves 2-3 and the shared rules), [work-packets-w4-w6.md](work-packets-w4-w6.md) (§ Wave 3r and waves 4a-6). Spec: [batch-spec.md](batch-spec.md). Cross-campaign dispatch list: [../npc-combat-v1-2/worknotes/next-dispatch-2026-11-28.md](../npc-combat-v1-2/worknotes/next-dispatch-2026-11-28.md).
 
-## State (2026-11-27)
+## State (reconciled against git, 2026-11-28)
 
-- Scoped by the architect. Nothing dispatched.
-- V1 closes through NC-51. V1.1 ([npc-combat-v1-1](../npc-combat-v1-1/README.md)) runs alongside it, and V2 depends on it in two places:
-  - NR-03 waits for NX-03;
-  - NR-08 waits for NX-04 and NX-05.
-- Goal: give each hostile NPC family an attack backed by evidence, in evidence order. The rest hold fire, pinned by tests. The backlog is 21 placeholder rows and 266 unresolved rows.
+- **Partial PR 1 contains everything merged so far** on `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). For V2 that covers NR-01..08, NR-11..15, and wave 3 (NR-21, NR-22, NR-23, NR-24, NR-25 and NR-34r). The shas are in the ledger. NR-10 is Done.
+- Wave 2 ended `fix` at pass 3. The ruling ([worknotes/wave2.md](worknotes/wave2.md)) was applied at `27c6c9eb5`, and the ruling check returned `ship`.
+- Wave 3 ran and shipped at pass 2 (`wave3-review-2.md`, ship). Its fix pass 1 is `e6cf95722`, after `wave3-review-1.md` returned `fix`.
+- Integrated wave 3 merges: NR-21 `7b9269be9`, NR-22 `212ab7f82`, NR-23 `346958789`, NR-24 `aa2c33420`, NR-25 `2a6d32e45`, NR-34r `52e9ac57d`.
+- PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here (D-NR12).
+- **D-NR13 is decided: the Beacon attacks.** The reconcile added NR-34r (research, now integrated), NR-20 (architect step), wave 4c (NR-27a/b creature bindings, NR-37 Beacon set 386, and NR-35 moved here), and removed 77 and 1568 from NR-31, NR-34 and NR-35.
+
+## Remaining for PR 2
+
+- Wave 4a: NR-33a, NR-32a, NR-31, NR-34, NR-36, and the NR-20 architect step (NR-27a/b and NR-37 specs).
+- Wave 4b: NR-32b, NR-33b, NR-26a, NR-26b.
+- Wave 4c: NR-27a and NR-37, then NR-27b, then NR-35.
+- NR-40: 2-3 lab sessions after NY-50 (BlockedDependency, lab: ask first).
+- Fix packets that each wave review returns.
+- The V2 campaign review and close-out (NR-50, NR-51, as one close for PR 2).
+- NY-52 (BlockedDecision, D-NY8) and D-NY13 do not block V2, but they block PR 2.
 
 ## Next action
 
-1. Check for a live peer on `npc-combat-v2/*` (campaign-packet skill § 0).
-2. Dispatch NR-01, NR-02 and NR-04..07 together, after `ops` makes their worktrees.
-3. Dispatch NR-03 after V1.1 NX-03 merges, and NR-08 after NX-04 and NX-05 merge.
-4. Ask the owner D-NR1, D-NR2, D-NR3, D-NR5 and D-NR6 now. Ask D-NR7 after NR-07 and D-NR10 after NR-06.
-5. When NR-01 and NR-04..07 merge, dispatch NR-10 (architect) for `batch-spec.md`. Waves 2-4 wait for it.
+1. Dispatch wave 4a (NR-33a, NR-32a, NR-31, NR-34, NR-36) and the NR-20 architect step, in parallel, at the integration head. Each wave gets its own review.
+2. Wave 4b, then wave 4c in the order above.
+3. NR-40 after NY-50: ask "may I use the lab now?" before each session (D-NR11).
 
-## In flight
+## Ids
 
-| Packet | Worktree | Status |
-|---|---|---|
-| none | | |
+- Set 386 is the Beacon's (NR-37). The creature bindings use event sets 1610-1619 and sequences **3120-3129**; NY-53 keeps 3101-3119.
 
-## Open owner decisions (README § Decisions)
+## Open owner decisions
 
-- D-NR1: Unas. Recommend hold fire until there is evidence.
-- D-NR2: one set per creature. Recommend yes.
-- D-NR3: Lenny's baby stays NULL.
-- D-NR5: retire the 592 placeholder after B1. Recommend yes.
-- D-NR6: unarmed hostile humanoids get 733 Fists Melee AA (STRONGLY INFERRED).
-- D-NR7: Goa'uld kit only where there is evidence (after NR-07).
-- D-NR10: Twilla Tree, research first (after NR-06).
-
-## Gates and lab
-
-Gates: A1 the Android has no AnimSet; A2 the only audio banks are drones and ScavDog; A3 the lab has no audio; A4 research needs the client tree; A5 new ability ids need V1.1 D-NX4. Lab: wave 5 only, 2-3 sessions, ask first each time (D-NR11).
+- None in V2. The V1.2 D-NY8 and D-NY13 do not block V2 but do block PR 2.

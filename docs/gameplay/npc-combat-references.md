@@ -34,15 +34,16 @@ Reconstructed values stay RECONSTRUCTED until a client record names them.
   `db/resources/` are the only source.
 - **Resolver.** `resolve_npc_combat_profile`
   (`crates/cell-world/src/cell/combat/combat_profile/mod.rs`) turns a template
-  into a profile. `PLACEHOLDER_POLICY` is `RequireWeaponEvidence` (NC-30,
-  D-NC1, narrowed by D-NC13 in NC-50b): a template with no set earns Pistol
+  into a profile. `PLACEHOLDER_POLICY` is `Never` (NR-15, D-NR5): the 592
+  placeholder is retired, and a template with no set resolves `Unresolved`
+  whatever its components. Before NR-15 it was `RequireWeaponEvidence` (NC-30,
+  D-NC1, narrowed by D-NC13 in NC-50b): a template with no set earned Pistol
   Shot (592) only through a human firearm component, one whose name starts
   with a `HUMAN_FIREARM_PREFIXES` entry (`WP-Human.WP_Pistol_`, `WP_SMG_`,
   `WP_AR_`, `WP_LMG_`, `WP_HMG_`, `WP_Rifle_`, `WP_Shotgun_`). A melee human
-  (`WP-Human.WP_HandToHand_1A`) or a deployable part earns nothing. Every
-  other set-less template idles and logs
-  `combat_profile_unresolved`. A template granted 592 logs
-  `combat_profile_placeholder` instead. Both rows carry the template name
+  (`WP-Human.WP_HandToHand_1A`) or a deployable part earns nothing. Under `RequireWeaponEvidence` every other set-less template idles and logs
+  `combat_profile_unresolved`. A template granted 592 (under `Legacy` or `RequireWeaponEvidence`) logs
+  `combat_profile_placeholder` instead; under `Never` nothing does. Both rows carry the template name
   next to the id.
 - **Selection.** `choose_npc_ability` walks the set in ascending id order and
   takes the first off-cooldown ability, so the lowest id is the primary attack
@@ -54,7 +55,7 @@ Reconstructed values stay RECONSTRUCTED until a client record names them.
   to the 30 m ranged default, because `abilities.max_range` is the `0`
   sentinel on every auto-attack. When nothing is in reach the unfiltered pick is
   returned rather than `None`, so a melee-only NPC chases and swings instead of
-  freezing. Inside reach an off-cooldown melee ability goes first (NC-20): a Jaffa
+  freezing. Exception (D-NY3, NY-26): while a ranged ability that reaches the target is cooling it returns `None` and the NPC holds its band. Inside reach an off-cooldown melee ability goes first (NC-20): a Jaffa
   at 2 m swings 710, not 584, and a Goa'uld (set 5) at 2 m swings 711. Pets (D-NC4)
   keep the lowest-id walk.
 - **Presentation.** `abilities.event_set_id` is the server's whole lever; the
@@ -74,6 +75,7 @@ that the policy allows.
 | empty | `Legacy` | any | `[592]` | `LegacyPlaceholder` |
 | empty | `RequireWeaponEvidence` | a human firearm component (`HUMAN_FIREARM_PREFIXES`) | `[592]` | `LegacyPlaceholder` |
 | empty | `RequireWeaponEvidence` | otherwise | `[]` | `Unresolved` |
+| empty | `Never` (production) | any | `[]` | `Unresolved` |
 
 592 Pistol Shot is a Giza/Python placeholder for an NPC with no ability set
 (`spawn.rs:314-317` before NC-10), not Cimmeria behaviour, and it is a human
@@ -85,13 +87,13 @@ id per process:
 - `combat_profile_placeholder` (INFO): the template got the 592 placeholder.
   Fields: `template_id`, `template_name`, `body_set`, `weapon_component`
   (or `none`), `ability_id`, `ability_name`.
-- `combat_profile_unresolved` (WARN): the template has no ability set and no
-  weapon evidence, so it holds fire. Fields: as above, without `ability_id`.
+- `combat_profile_unresolved` (WARN): the template has no ability set (under `Never`, whatever its components), so it holds fire. Fields: as above, without `ability_id`.
 
 An explicit set logs nothing. In the AI, an NPC that knows no ability gets
 no fallback: `placeholder_ability(policy)` returns 592 under `Legacy` and
-`None` under `RequireWeaponEvidence`, so the NPC idles (D-NC1). The 592 for a
-firearm template comes from spawn resolution, not from the AI.
+`None` under `RequireWeaponEvidence` and `Never`, so the NPC idles (D-NC1,
+D-NR5). Under `Legacy` and `RequireWeaponEvidence` the 592 for a template comes from
+spawn resolution, not from the AI; under `Never` nothing gives it.
 
 ## The four pipelines
 
@@ -111,6 +113,8 @@ Range-level guards are in `reference/mod.rs`
 policy guard in `placeholder_policy.rs`.
 
 RE findings: [reference-npc-presentation.md](../reverse-engineering/findings/reference-npc-presentation.md) (NID, Jaffa, PRU), [scavdog-combat-assets.md](../reverse-engineering/findings/scavdog-combat-assets.md) (ScavDog), [ability-animation-links.md](../reverse-engineering/findings/ability-animation-links.md) (the event-set links).
+
+Z12 presentation and tactical rows: the NY-40 checklist ([uat-checklist.md](../analysis/npc-combat-v1-2/uat-checklist.md)) has one row per creature for each presentation item (ranged and melee animation, projectile and particles, attack sound, hit reaction, attacker name, combat state, death, loot and respawn) and for tactical range, aggro, disengage and leash. The presentation rows test the bindings from D-NY4 and NY-22a, NY-24b and NY-31. The Jaffa tactical row (J5) checks the ranged band that NY-26 sets (D-NY3). Every row stays open until a lab run or owner retest (NY-52) records a result; rows that cannot pass today are listed as UNRESOLVED.
 
 ## How to add a new NPC combat profile
 

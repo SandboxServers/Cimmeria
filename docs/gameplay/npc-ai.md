@@ -264,6 +264,8 @@ NA33 confirmed the SGWMob flat index (27 for Update, 28 for Cleared — `Lootabl
 
 It remains a display value only: the client derives friend or foe from the faction it is sent, and the aggression level's exact on-screen effect (nameplate color, reticle color, or an interaction verb — `UIAggressionLevel` is registered as a Lua-scriptable enum type alongside `UIArchetype`/`TargetType`/etc.) was not directly observed, since no client Lua source is present in this tree.
 
+NY-35 (NY-09 audit, F2c): an NPC's target is sent to its witnesses as `onTargetUpdate` (Being method 16) on three paths: the aggro that puts it into Fighting, a switch of target inside the fight (`select_target`), and the leash, which clears it to 0. The client reads that method for any being, not only the player. Before NY-35 the server sent an NPC's target only as 0 at entity creation and on death. The legacy sent the target on every change (`SGWBeing.py:500-512`, EARLIEST LEGACY DATA). Pets are excluded, since their target is their owner's fight. Code: `npc_ai/target_update.rs`.
+
 ### Timed Overrides
 
 ```python
@@ -334,6 +336,17 @@ fallbacks. The reach gate and the melee-first rule are described in [NPC combat 
 
 **Reach gate and melee-first (NC-20, D-NC4).** The distance gate and the melee-first rule inside
 `NPC_MELEE_RANGE` are described with the selector in [npc-combat-references.md](npc-combat-references.md#shared-stages).
+
+**D-NY3: hold the ranged band (NY-26; RECONSTRUCTED, the legacy had no rule).**
+Owner decision of 2026-11-28. Beyond melee reach, an NPC whose ranged ability
+reaches the target stays in that band and waits for the ability to cool,
+instead of closing to swing. It goes melee only inside melee reach, or when the
+ranged ability is unusable: not known, refused by the pet or Titan filter, or
+out of range. A cooldown is not unusable. The hold lives in `tactical_range.rs`
+and covers the Jaffa (set 4: 584 ranged, 710 melee) and the Goa'uld (set 5:
+711 melee, 712 ranged); V2's NR-32 inherits it. Before this rule the fallback
+picked the off-cooldown 710 while 584 cooled, and `fight.rs` chased it on its
+3 m reach.
 
 `NPC_MELEE_RANGE` is derived from the weapon table rather than invented.
 `resources.items` carries `min_melee_range` / `max_melee_range` alongside
@@ -695,7 +708,7 @@ Cell methods `addBehaviorSet(name)` and `removeBehaviorSet(name)` are declared f
 | Per-ability range | DONE | `ability_ranges()` reads each ability's `min_range`/`max_range` from defs; fight tick gates on the chosen ability rather than a flat 30 m. See [#329](https://github.com/SandboxServers/Cimmeria/issues/329). |
 | Three-bucket ability selection | DONE | `choose_npc_ability` partitions known abilities into usable / cooling / needs-ammo and picks the first off-cooldown ID. See [#342](https://github.com/SandboxServers/Cimmeria/issues/342). |
 | Multi-ability sets | DONE | `ability_set_abilities` is keyed on `(ability_set_id, ability_id)`, so one set holds N abilities and the selector walks them all in ascending id order, except that a non-pet NPC inside `NPC_MELEE_RANGE` takes an off-cooldown melee ability first (NC-20). Harset packet H09 widened the key and gave set 4 the staff pair (`584` ranged + `710` melee) and set 5 the ribbon pair (`711` melee + `712` ranged). |
-| Melee reach gate | DONE | `choose_npc_ability_within_reach` will not select an `is_ranged = false` ability for a target beyond `NPC_MELEE_RANGE` (3 m), so an NPC never plays a weapon swing at a target it cannot touch. When nothing is in reach it falls back to the unfiltered pick, whose short `max_range` sends a mobile NPC down the chase arm and a stationary one into `stationary_holds`. See the section below. |
+| Melee reach gate | DONE | `choose_npc_ability_within_reach` will not select an `is_ranged = false` ability for a target beyond `NPC_MELEE_RANGE` (3 m), so an NPC never plays a weapon swing at a target it cannot touch. When nothing is in reach it falls back to the unfiltered pick, whose short `max_range` sends a mobile NPC down the chase arm and a stationary one into `stationary_holds`. Exception (D-NY3, NY-26): while a ranged ability that reaches the target is cooling it returns `None` and the NPC holds its band (`tactical_range.rs`). See the section below. |
 | `setMovementType` AoI broadcast | REMOVED | #779 (NA10) stopped sending it. The old broadcast went out as witness method index 1, which is `onSequence` on every NPC type, so each Fighting, Leash, Patrol or Follow entry sent witnesses a truncated `onSequence`. `broadcast_movement_type` (`cell/abilities/messaging.rs`) now records `last_movement_type` for telemetry and sends nothing (test `broadcast_movement_type_records_the_cache_and_sends_nothing`). The client animates from the velocity on each `EntityMoved`; a stopped NPC gets zero velocity (`npc_ai::stop_npc_movement`). The client has no NetIn `SetMovementType` handler. Originally closed [#270](https://github.com/SandboxServers/Cimmeria/issues/270). |
 | NPC respawn | DONE | `npc_respawn_tick` (1 Hz) reads `respawn_secs` (COALESCE `spawnlist`, `entity_templates`, minimum 3s enforced via CHECK). On NPC death the `combat::mark_npc_dead` helper stamps `respawn_at = now + respawn_secs`. Tick promotes Dead → Idle, restores HP / FOCUS / state / interaction-type / facing direction, snaps position to spawn, closes any open loot UIs on still-looting players, and re-creates the NPC on every witness: `LeftAoI`, then the AoI-enter introduction a new witness gets (`SpaceManager::introduction_events`: `EnteredAoI` with the createOnClient cascade carrying the spawn position, cleared state field, full HEALTH/FOCUS and restored interaction type, then the per-witness replays). The death burst's `onSequence` Entity_Death leaves the client pawn in its death pose and no property delta undoes it; before this the respawned NPC lay on the floor, alive and hard to target (2026-09-28 Castle colo playtest). Witness sets are untouched, so the next AoI tick sees no enter or leave. The `spawner.npc_respawn` info log (the death-side row is `respawn_scheduled`) carries `npc_id`, `template_id`, `witness_count` and `recreated`. `NULL` columns → one-shot mob (corpse persists). Effect-script-driven HP-to-0 paths that bypass `damage_apply` (e.g., `scripts::MeleeDamage`) also bypass respawn — future content using those paths must call `combat::mark_npc_dead` explicitly. |
 | Investigating state | DONE | `npc_ai_investigate` handler routes the NPC to a content-set `poi`, dwells 5s (`INVESTIGATE_DWELL_SECS`), returns to Idle. Reached via the `SetNpcPoi` content action; the `onNoise` cell-method hook for in-game audio is deferred. |

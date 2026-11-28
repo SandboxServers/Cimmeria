@@ -29,6 +29,17 @@
 //! category (QA-build style: SOAP namespaces, `KismetScriptName` / `EventID` /
 //! `KismetEventSetSeqID` order), since those are what the client demonstrably
 //! parses for this element type.
+//!
+//! Overrides can also carry NVPs (`KismetScriptNVPs`), the per-sequence
+//! parameters a Kismet script reads. Shipped entry `_2822`
+//! (`KIS-abilities_human.KIS-SA_Effect_Target`) is the reference shape: its
+//! five NVP children sit between the opening tag and the closing tag.
+//!
+//! The Straegis Titan entries (sequences 3030-3034) are RECONSTRUCTED pairings
+//! of original Titan assets (README F9, D-NX3). Their NVPs mirror the seeded
+//! `sequences_nvp` rows in `db/resources/Events/Seed/straegis_titan_events.sql`.
+//! The ScavDog bite (sequence 3100, NY-31, D-NY2) is the same kind of entry; its
+//! NVPs mirror `db/resources/Events/Seed/scavdog_events.sql`.
 
 /// One sequence the client must be able to resolve.
 pub struct SequenceOverride {
@@ -38,6 +49,10 @@ pub struct SequenceOverride {
     pub event_id: u32,
     /// Full object path of the Kismet sequence in a client package.
     pub kismet_script_name: &'static str,
+    /// (Name, Value) pairs, emitted in this order as
+    /// `<KismetScriptNVPs Value="{value}" Name="{name}"></KismetScriptNVPs>`,
+    /// both attribute-escaped. Empty for the ring rigs.
+    pub nvps: &'static [(&'static str, &'static str)],
 }
 
 /// The ring rig cloned onto the mission-688 Armory pad (region 33) by
@@ -75,6 +90,7 @@ const fn debug_area_ring(n: usize, event_id: u32) -> SequenceOverride {
         sequence_id: 10189 + 2 * n as u32 + (event_id - 8000),
         event_id,
         kismet_script_name: DEBUG_AREA_RING_RIGS[n],
+        nvps: &[],
     }
 }
 
@@ -91,11 +107,13 @@ pub const SEQUENCE_OVERRIDES: &[SequenceOverride] = &[
         sequence_id: 10187,
         event_id: 8000,
         kismet_script_name: ARMORY_RING_RIG,
+        nvps: &[],
     },
     SequenceOverride {
         sequence_id: 10188,
         event_id: 8001,
         kismet_script_name: ARMORY_RING_RIG,
+        nvps: &[],
     },
     debug_area_ring(0, 8000),
     debug_area_ring(0, 8001),
@@ -115,6 +133,77 @@ pub const SEQUENCE_OVERRIDES: &[SequenceOverride] = &[
     debug_area_ring(7, 8001),
     debug_area_ring(8, 8000),
     debug_area_ring(8, 8001),
+    // Straegis Titan (RECONSTRUCTED, README F9, D-NX3): NVPs as seeded in
+    // straegis_titan_events.sql, in seed order.
+    SequenceOverride {
+        sequence_id: 3030,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[
+            ("pfx1", "Straegis-VFX.Str-TitanMelee"),
+            ("sAnimOneShot", "DMelee_FINAL"),
+            ("cAnimOneShot", "DMelee_FINAL"),
+            ("useAnims", "1"),
+        ],
+    },
+    SequenceOverride {
+        sequence_id: 3031,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[
+            ("pfx1", "Straegis-VFX.Str-TitanRangedAttack"),
+            ("sAnimOneShot", "DRAttack_FINAL"),
+            ("cAnimOneShot", "DRAttack_FINAL"),
+            ("useAnims", "1"),
+        ],
+    },
+    SequenceOverride {
+        sequence_id: 3032,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[
+            ("pfx1", "Straegis-VFX.Str-TitanCreateTasker"),
+            ("sAnimOneShot", "CreateTasker"),
+            ("cAnimOneShot", "CreateTasker"),
+            ("useAnims", "1"),
+        ],
+    },
+    SequenceOverride {
+        sequence_id: 3033,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[
+            ("pfx1", "Straegis-VFX.Str-TitanDetonateTasker"),
+            ("sAnimOneShot", "DentonateTasker_FINAL"),
+            ("cAnimOneShot", "DentonateTasker_FINAL"),
+            ("useAnims", "1"),
+        ],
+    },
+    SequenceOverride {
+        sequence_id: 3034,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[
+            ("pfx1", "Straegis-VFX.Str-TitanTransition"),
+            ("sAnimOneShot", "DTransition"),
+            ("cAnimOneShot", "DTransition"),
+            ("useAnims", "1"),
+        ],
+    },
+    // ScavDog bite (NY-31, RECONSTRUCTED, D-NY2): NVPs as seeded in
+    // scavdog_events.sql, in seed order.
+    SequenceOverride {
+        sequence_id: 3100,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[
+            ("sAnimOneShot", "sAttack1"),
+            ("useAnims", "1"),
+            ("pfx1", "VFX-ScavDog.VFX-Attack"),
+            ("pfx1Socket", "Top"),
+            ("sfx1", "mob_scav/s/attack"),
+        ],
+    },
 ];
 
 fn escape_xml_attr(text: &str) -> String {
@@ -132,9 +221,10 @@ fn escape_xml_attr(text: &str) -> String {
     out
 }
 
-/// Generate the `<COOKED_KISMET_EVENT_SEQUENCE>` entry for one override.
+/// Generate the `<COOKED_KISMET_EVENT_SEQUENCE>` entry for one override. The
+/// NVP children, if any, sit between the opening tag's `>` and the closing tag.
 pub fn generate_sequence_xml(ov: &SequenceOverride) -> Vec<u8> {
-    format!(
+    let mut xml = format!(
         concat!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
             "<COOKED_KISMET_EVENT_SEQUENCE",
@@ -144,162 +234,22 @@ pub fn generate_sequence_xml(ov: &SequenceOverride) -> Vec<u8> {
             " xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"",
             " xmlns:CookedData1=\"SGW\"",
             " KismetScriptName=\"{}\" EventID=\"{}\" KismetEventSetSeqID=\"{}\">",
-            "</COOKED_KISMET_EVENT_SEQUENCE>",
         ),
         escape_xml_attr(ov.kismet_script_name),
         ov.event_id,
         ov.sequence_id,
-    )
-    .into_bytes()
+    );
+    for (name, value) in ov.nvps {
+        xml.push_str(&format!(
+            "<KismetScriptNVPs Value=\"{}\" Name=\"{}\"></KismetScriptNVPs>",
+            escape_xml_attr(value),
+            escape_xml_attr(name),
+        ));
+    }
+    xml.push_str("</COOKED_KISMET_EVENT_SEQUENCE>");
+    xml.into_bytes()
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// A shipped entry, verbatim from `CookedDataKismetSeqEvent.pak` (`_10015`).
-    /// The generator must reproduce this shape exactly: it is the only format
-    /// the client is known to parse for this element type.
-    const SHIPPED_10015: &str = concat!(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
-        "<COOKED_KISMET_EVENT_SEQUENCE xmlns:SOAP-ENV=\"http://schemas.xmlsoap.org/soap/envelope/\" ",
-        "xmlns:SOAP-ENC=\"http://schemas.xmlsoap.org/soap/encoding/\" ",
-        "xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" ",
-        "xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\" xmlns:CookedData1=\"SGW\" ",
-        "KismetScriptName=\"Castle_Cellblock-fffefffd.Main_Sequence.Prefabs.GLB-RingTransporterBase_TC00_Pf0_Seq_0\" ",
-        "EventID=\"8000\" KismetEventSetSeqID=\"10015\"></COOKED_KISMET_EVENT_SEQUENCE>",
-    );
-
-    #[test]
-    fn generated_xml_matches_a_shipped_entry_byte_for_byte() {
-        let xml = generate_sequence_xml(&SequenceOverride {
-            sequence_id: 10015,
-            event_id: 8000,
-            kismet_script_name:
-                "Castle_Cellblock-fffefffd.Main_Sequence.Prefabs.GLB-RingTransporterBase_TC00_Pf0_Seq_0",
-        });
-        assert_eq!(String::from_utf8(xml).unwrap(), SHIPPED_10015);
-    }
-
-    #[test]
-    fn script_name_is_attribute_escaped() {
-        let xml = generate_sequence_xml(&SequenceOverride {
-            sequence_id: 1,
-            event_id: 2,
-            kismet_script_name: "A&B.\"C\"<D>",
-        });
-        let xml = String::from_utf8(xml).unwrap();
-        assert!(
-            xml.contains("KismetScriptName=\"A&amp;B.&quot;C&quot;&lt;D&gt;\""),
-            "{xml}"
-        );
-    }
-
-    #[test]
-    fn override_ids_are_unique() {
-        let mut ids: Vec<u32> = SEQUENCE_OVERRIDES.iter().map(|o| o.sequence_id).collect();
-        ids.sort_unstable();
-        let len = ids.len();
-        ids.dedup();
-        assert_eq!(
-            ids.len(),
-            len,
-            "duplicate sequence_id in SEQUENCE_OVERRIDES"
-        );
-    }
-
-    #[test]
-    fn armory_ring_rig_has_teleport_out_and_in() {
-        let events: Vec<(u32, u32)> = SEQUENCE_OVERRIDES
-            .iter()
-            .filter(|o| o.kismet_script_name == ARMORY_RING_RIG)
-            .map(|o| (o.sequence_id, o.event_id))
-            .collect();
-        assert_eq!(events, vec![(10187, 8000), (10188, 8001)]);
-    }
-
-    /// Every Debug Area rig is reachable from a client: one Teleport Out and
-    /// one Teleport In per station, at the ids
-    /// `db/resources/Events/Seed/debug_area_ring_events.sql` seeds. A rig
-    /// missing here never animates, because the client resolves the id only
-    /// through its own catalogue.
-    #[test]
-    fn each_debug_area_rig_has_teleport_out_and_in_at_its_seeded_ids() {
-        for (n, rig) in DEBUG_AREA_RING_RIGS.iter().enumerate() {
-            let events: Vec<(u32, u32)> = SEQUENCE_OVERRIDES
-                .iter()
-                .filter(|o| o.kismet_script_name == *rig)
-                .map(|o| (o.sequence_id, o.event_id))
-                .collect();
-            let out = 10189 + 2 * n as u32;
-            assert_eq!(
-                events,
-                vec![(out, 8000), (out + 1, 8001)],
-                "station {n}: {rig}"
-            );
-        }
-    }
-
-    /// The nine copies have nine object paths. Two stations sharing one
-    /// path would make the second rig unreachable and fire the first.
-    #[test]
-    fn debug_area_rig_paths_are_distinct_and_in_the_patched_chunk() {
-        let mut paths = DEBUG_AREA_RING_RIGS.to_vec();
-        assert!(paths
-            .iter()
-            .all(|p| p.starts_with("Ihpet_Crater_Light-fff80002.Main_Sequence.Prefabs.")));
-        paths.sort_unstable();
-        paths.dedup();
-        assert_eq!(paths.len(), 9);
-    }
-
-    /// `(sequence_id, event_id, kismet_script_name)` from every
-    /// `INSERT INTO sequences` row of a seed file.
-    fn seeded_sequences(rel: &str) -> Vec<(u32, u32, String)> {
-        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("../../db/resources/Events/Seed")
-            .join(rel);
-        std::fs::read_to_string(&path)
-            .unwrap_or_else(|e| panic!("{}: {e}", path.display()))
-            .lines()
-            .filter(|l| l.starts_with("INSERT INTO sequences ("))
-            .map(|l| {
-                let v = &l[l.find("VALUES (").unwrap() + 8..l.rfind(");").unwrap()];
-                let mut f = v.splitn(3, ", ");
-                let id = f.next().unwrap().parse().unwrap();
-                let event = f.next().unwrap().parse().unwrap();
-                (id, event, f.next().unwrap().trim_matches('\'').to_string())
-            })
-            .collect()
-    }
-
-    /// The client plays what `SEQUENCE_OVERRIDES` says; the server's event
-    /// sets resolve through the seeded `sequences` rows. Each override must
-    /// match its seed row exactly, or the server would fire one id while the
-    /// client plays another rig (a swapped pair passes every other test).
-    #[test]
-    fn every_override_matches_its_seeded_sequence_row() {
-        let mut seeded = seeded_sequences("sequences.sql");
-        seeded.extend(seeded_sequences("debug_area_ring_events.sql"));
-        for ov in SEQUENCE_OVERRIDES {
-            let rows: Vec<_> = seeded.iter().filter(|r| r.0 == ov.sequence_id).collect();
-            assert_eq!(
-                rows,
-                vec![&(
-                    ov.sequence_id,
-                    ov.event_id,
-                    ov.kismet_script_name.to_string()
-                )],
-                "sequence {} must be seeded once, as the override says",
-                ov.sequence_id
-            );
-        }
-        // And the Debug Area seed holds nothing the overrides do not deliver.
-        for (id, _, path) in seeded_sequences("debug_area_ring_events.sql") {
-            assert!(
-                SEQUENCE_OVERRIDES.iter().any(|o| o.sequence_id == id),
-                "seeded sequence {id} ({path}) never reaches a client"
-            );
-        }
-    }
-}
+#[path = "sequence_overrides_tests.rs"]
+mod tests;

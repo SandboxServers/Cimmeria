@@ -202,6 +202,7 @@ pub(super) async fn npc_ai_idle_auto_aggro(
             combat::AggroCause::Proximity,
         );
     }
+    super::target_update::show_target(npc_id, Some(target_id), true, tx, space_mgr).await;
     space_mgr
         .get_entity(npc_id)
         .is_some_and(|e| e.ai_state() == AiState::Fighting)

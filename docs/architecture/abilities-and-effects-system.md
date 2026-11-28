@@ -265,6 +265,18 @@ Later decisions live in two sibling files, with their numbers and text unchanged
 - [35. Each effect of a cast lands where its routing says (ability mechanics AB-07)](abilities-and-effects-decisions-23-33.md#35-each-effect-of-a-cast-lands-where-its-routing-says-ability-mechanics-ab-07)
 - [36. GM god mode puts Health and Focus back at the two damage seams (ability mechanics AB-N2)](abilities-and-effects-decisions-23-33.md#36-gm-god-mode-puts-health-and-focus-back-at-the-two-damage-seams-ability-mechanics-ab-n2)
 
+### Target hit sequence (D-NY1)
+
+Every hit sends its target the `Effect_Hit_*` sequence of each of the ability's effects (contract C6, C7). An effect plays the sequence its event set has for the event: `EffectDef.event_set_id`, then `sequence_map[(set, event)]`. The result code picks the event: `RC_HIT` 2002, `RC_CRITICAL` 2003, `RC_DOUBLE_CRITICAL` 2004, `RC_GLANCING` 2005, the miss 2006. `RC_NONE` plays nothing: the legacy mapped it to 2008 (`AbilityManager.py:255-262`), and NY-03 decides what 2008 does on a hit. An effect with no event set, or a set with no row for the event, plays nothing; the second case logs `no_sequence_for_event`.
+
+Routing: one `onSequence` per distinct sequence id, args from `ability_sequence_args(sequence, attacker, target, 0)`, sent with `WireRoute::SelfAndWitnesses` on the target. The send comes after `onEffectResults` and before `onStatUpdate` (`damage_apply/hit_wire.rs`, `damage_apply/hit_sequence.rs`). Not yet seen in a client (NY-50).
+
+### Per-template presentation (D-NY4)
+
+An NPC casts an ability with its own animation when its template has a presentation row for it. `resources.npc_ability_presentation` (NY-24a) maps `(template_id, ability_id)` to an event set. Startup loads it into `SpaceManager::ability_presentation`, a `HashMap<(i32, i32), i32>`, and a load failure is a failed cache in the startup report. At the phase send in `play_ability_sequence`, `presentation_event_set` (`use_ability/presentation.rs`) swaps the ability's event set for the row's set when the caster is a non-player whose template has a row for the ability. Every other caster, and a template with no row, keeps the ability's own set. Nothing is borrowed from another creature (D-NY2).
+
+A shared melee ability (1433 and 983, both on set 300) therefore shows the creature's own attack. Each swap emits the C6 `presentation_override` debug event, with the from and to event set ids, so the override can be seen in the server log.
+
 ## Cross-cutting follow-ups
 
 These were considered and deliberately deferred:

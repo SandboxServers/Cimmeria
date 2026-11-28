@@ -14,6 +14,7 @@ use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 
 use super::leash::policy as leash_policy;
+use super::target_update::show_target;
 
 /// What the rest of the fight tick needs about the NPC and its target.
 pub(super) struct Engagement {
@@ -139,6 +140,7 @@ pub(super) async fn select_target(
                                 npc.leash.target_lost_since = Some(now);
                             }
                         }
+                        show_target(npc_id, Some(target_id), false, tx, space_mgr).await;
                         return Some(e);
                     }
                     (false, _) => {
@@ -148,6 +150,7 @@ pub(super) async fn select_target(
                                 npc.leash.target_lost_since = None;
                             }
                         }
+                        show_target(npc_id, Some(target_id), false, tx, space_mgr).await;
                         return Some(e);
                     }
                 }

@@ -1,0 +1,54 @@
+//! Live-DB guard on the lineup's ability sets (NR-11, batch-spec.md S1).
+//!
+//! A lineup actor shows its source template's kit (D-NR4), and faction 1
+//! keeps it passive. So a lineup row may carry an ability set only when that
+//! set is its source's: the template the spawn tag names
+//! (`DebugArea_VisualLineup_<source>`). A `NoTemplate_<body set>` tag names
+//! no source, so its row carries no set at all.
+//!
+//! Revert proof: give lineup 1410 set 3 (its source 174 has no set) and
+//! `debug_area_lineup_live_db_sets_mirror_the_source` names it. That was run
+//! once by hand and is not committed with the change.
+mod live_db {
+    use crate::test_support::require_db_or_skip;
+
+    /// The actors, as in `live_db_debug_area_lineup`.
+    const TEMPLATES: (i32, i32) = (1410, 1589);
+    const SPAWNS: (i32, i32) = (13870, 14079);
+    /// Tag prefix (D-DA6); the rest is the source template id.
+    const TAG: &str = "DebugArea_VisualLineup_";
+
+    /// Every lineup row with a set has the set of the template its spawn tag
+    /// names. Lineup rows with NULL sets pass, so the guard holds while the
+    /// block is still set-free. Mismatches list as (lineup id, its set,
+    /// source id, source set); a missing source has NULL id and set.
+    #[tokio::test]
+    async fn debug_area_lineup_live_db_sets_mirror_the_source() {
+        let pool = require_db_or_skip!();
+        let bad: Vec<(i32, Option<i32>, Option<i32>, Option<i32>)> = sqlx::query_as(
+            "SELECT t.template_id, t.ability_set_id, src.template_id, src.ability_set_id \
+             FROM resources.entity_templates t \
+             JOIN resources.spawnlist s ON s.template_id = t.template_id \
+             LEFT JOIN resources.entity_templates src \
+               ON src.template_id::text = substr(s.tag, length($3::text) + 1) \
+             WHERE t.template_id BETWEEN $1 AND $2 \
+               AND t.ability_set_id IS NOT NULL \
+               AND s.spawn_id BETWEEN $4 AND $5 \
+               AND left(s.tag, length($3::text)) = $3 \
+               AND t.ability_set_id IS DISTINCT FROM src.ability_set_id \
+             ORDER BY 1",
+        )
+        .bind(TEMPLATES.0)
+        .bind(TEMPLATES.1)
+        .bind(TAG)
+        .bind(SPAWNS.0)
+        .bind(SPAWNS.1)
+        .fetch_all(&pool)
+        .await
+        .expect("lineup set query must succeed");
+        assert!(
+            bad.is_empty(),
+            "lineup rows whose set is not their source's (lineup, set, source, source set): {bad:?}"
+        );
+    }
+}

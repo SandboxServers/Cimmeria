@@ -101,6 +101,9 @@ mod patrol;
 // `combat::generate_threat` asks it whether a Passive pet refuses threat.
 pub mod pet;
 mod step_back;
+mod tactical_range;
+mod target_update;
+pub(in crate::cell) mod titan;
 use cimmeria_cell_world::cell::service::npc_ai::transition;
 mod wander;
 
@@ -127,6 +130,7 @@ pub(in crate::cell) use fight_target::purge_dead_target_from_threat;
 pub use movement_stop::{
     replace_nav_path_on, snap_npc_to, stop_movement_on, stop_npc_movement, StopReason,
 };
+pub use target_update::forget_shown_target;
 pub use transition::{set_ai_state, set_ai_state_on, world_label, AiTransitionReason};
 
 // ── Test hooks ──────────────────────────────────────────────────────────

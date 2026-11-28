@@ -34,6 +34,7 @@
 //!            `python/cell/SGWSpawnableEntity.py`
 
 mod abilities;
+mod ability_presentation;
 mod ability_sets;
 mod ambient_chatter;
 mod ammo_catalog;
@@ -65,6 +66,7 @@ pub use abilities::{
     EVENT_ITEM_MELEE, EVENT_ITEM_RANGED, EVENT_ITEM_RELOAD, EVENT_ITEM_UNEQUIP, EVENT_ITEM_USE,
     EVENT_ITEM_USE_ABILITY,
 };
+pub use ability_presentation::load_npc_ability_presentation;
 pub use ability_sets::load_ability_sets;
 pub use ambient_chatter::{
     load_ambient_chatter, AmbientChatterCatalog, ChatterExchange, ChatterGroup, ChatterGroupRow,
