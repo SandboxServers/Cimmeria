@@ -141,6 +141,7 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [controller-mouse-input-model.md](controller-mouse-input-model.md) — PC mouse handlers, button/mode bits, drag/click classes, DI pump (static 2026-10-22)
 - [client-display-knobs](client-display-knobs.md) — SavedSystemOptions windowedMode wins over the ini and args for display mode
 - [client-mouse-lock-pd38](client-mouse-lock-pd38.md) — the client never clips the cursor in game; engine mode global addresses
+- [Creature anim stance path (NX-07)](creature-animation-path-nx07.md) — FUN_00e7b4c0 unions AnimSets over 3 stance bytes; meleeRange gb+0x150; F11 (a) unlikely in its passive form, still UNRESOLVED (U8)
 - [ScavDog combat assets (NC-05)](scavdog-combat-assets-nc05.md) — one attack anim, no notifies, no notify or literal mob_scav event path, player unresolved, cooked abilities lack event sets
 - [Straegis Titan assets (NX-04)](straegis-titan-assets-nx04.md) — 12 anims no notifies, no stances or tree path, 35.15 is eye height, GLB ref = loot sparkle
 - [Horden assets (NX-06)](horden-assets-nx06.md) — mesh+textures only, no AnimSet or link in any known build, 54-bone rig matches no MOB, ref pose inferred
