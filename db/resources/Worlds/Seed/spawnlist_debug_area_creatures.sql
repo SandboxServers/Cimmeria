@@ -5,7 +5,7 @@
 -- Two lone pens, y grounded from ihpet_crater_light.nav. The Titan (35 m tall, scale 35.15) stands
 -- on the open east flank at (540, -710), 131 m or more from every other world-1300 spawn, respawner
 -- and ring pad, Horden included. Horden stands on the flat ground south of the arena at
--- (320, -820), 68 m from the nearest spawn and 220 m from the Titan. Both rows are aggressive
+-- (320, -820), 68 m from the nearest spawn and 246 m from the Titan. Both rows are aggressive
 -- (aggression_override NULL = template default) with a 30 s respawn and no loot override
 -- (NX-13 may set the Titan's). Heading is yaw = atan2(dx, dz); both face west, toward the Z1 arrival.
 
