@@ -138,7 +138,7 @@ x 396, neutral at x 412, and a hostile pen at x 436 to 440.
 | Friendly | Two factions the reaction table makes friendly to players: 1 (World Object, what every seeded friendly NPC uses) and 9 (Friendly_Ambient). | No | Never |
 | Neutral | Faction 7 (Neutral_Ambient): neutral to players. | No | Never |
 | Neutral, pinned | A faction-10 Jaffa with `aggression_override` 3 (NEUTRAL) on the spawn: passive, but damageable. | Yes | Only when shot |
-| Hostile pen | Three faction-10 templates as seeded elsewhere: 35 Ba'al's Jaffa (no set, idles) at the front, 24 NID Guard (SMG set 3) at the back, 78 Straegis Fighter (no set, idles). Hostile on sight. | Yes | On approach |
+| Hostile pen | Three faction-10 templates as seeded elsewhere: 35 Ba'al's Jaffa (set 4, NR-21) at the front, 24 NID Guard (SMG set 3) at the back, 78 Straegis Fighter (set 385 = 221 Energy Shock, NR-31). Hostile on sight. | Yes | On approach |
 
 Players can damage only faction 10 (`player_may_attack_pve`), so the neutral
 row answers the plan's question "damageable or not" with **not**: a neutral

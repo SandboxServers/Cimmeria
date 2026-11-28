@@ -1,7 +1,7 @@
 //! NR-27a and NR-27b (D-NY4): the V2 creature attack presentation. The Carnosaur
 //! (71), the Rhinolion (75), the Lenny (73) and the Twilla Tree (80) play their own
 //! attack set, not the humanoid set 300 or a borrowed set, and the player receives
-//! that set's sequence; the Straegis Beacon (77) plays its own ability set 1509. Each
+//! that set's sequence; the Straegis Beacon (77) plays its own event set 1509. Each
 //! test runs against the seeded `npc_ability_presentation` and `creature_v2_events`
 //! rows.
 

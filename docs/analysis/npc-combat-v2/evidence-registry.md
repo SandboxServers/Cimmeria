@@ -310,7 +310,7 @@ The README client-asset gates, copied here so each family row can cite them. A g
 
 ## Runtime results
 
-No runtime or lab result is recorded in NR-02. The `roster/` tests are written in ambrat.rs, carnosaur.rs, firearms.rs, goauld.rs, hold_fire.rs, jaffa.rs, lenny.rs, lineup.rs, mechanical.rs, mod.rs, placeholder_retired.rs, rhinolion.rs, straegis.rs, twilla.rs and unarmed.rs (TEST ONLY / NOT TESTED LIVE). `backlog.rs` is still a stub that NR-35 fills, and NR-26b, NR-27a, NR-27b and NR-37 add their tests in their own packets; goauld.rs already holds the NR-32b Harset tests. The lab has not been driven for V2. Telemetry after and lab result rows are UNRESOLVED until NR-40.
+No runtime or lab result is recorded in NR-02. The `roster/` tests are written in ambrat.rs, backlog.rs, beacon.rs, carnosaur.rs, firearms.rs, goauld.rs, hold_fire.rs, jaffa.rs, lenny.rs, lineup.rs, mechanical.rs, mod.rs, placeholder_retired.rs, presentation.rs, reach.rs, rhinolion.rs, straegis.rs, twilla.rs and unarmed.rs (TEST ONLY / NOT TESTED LIVE); no wave 4 packet leaves a stub. The lab has not been driven for V2. Telemetry after and lab result rows are UNRESOLVED until NR-40.
 
 ## Open list
 

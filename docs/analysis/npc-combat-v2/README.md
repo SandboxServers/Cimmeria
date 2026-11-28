@@ -1,6 +1,6 @@
 # NPC combat V2: the remaining roster
 
-Type: campaign ledger. Audience: the orchestrator, the owner and packet agents. Last updated: 2026-11-28 (NR-20 done: NR-27a, NR-27b and NR-37 specified in [work-packets-w4-w6.md § Wave 4c](work-packets-w4-w6.md#wave-4c-creature-bindings-the-beacon-and-the-recount-4-packets-on-the-integration-branch); wave 4a in flight). PR 1 of 2 merged to main as #2098 (`066e4b913`); PR 2 carries the remainder listed here.
+Type: campaign ledger. Audience: the orchestrator, the owner and packet agents. Last updated: 2026-11-28 (NR-20 done: NR-27a, NR-27b and NR-37 specified in [work-packets-w4-w6.md § Wave 4c](work-packets-w4-w6.md#wave-4c-creature-bindings-the-beacon-and-the-recount-4-packets-on-the-integration-branch); waves 4a, 4b and 4c integrated into the PR 2 integration branch at `494424c96`, nothing pushed; TEST ONLY / NOT TESTED LIVE). PR 1 of 2 merged to main as #2098 (`066e4b913`); PR 2 carries the remainder listed here.
 Companions: [work-packets.md](work-packets.md) (rules, contract, waves 0-1), [work-packets-batches.md](work-packets-batches.md) (waves 2-3), [work-packets-w4-w6.md](work-packets-w4-w6.md) (waves 4-6), [batch-spec.md](batch-spec.md) (rows and ids), [RESUME.md](RESUME.md). Sister campaign: [npc-combat-v1-1](../npc-combat-v1-1/README.md) (Horden and the Straegis Titan).
 
 ## Purpose
@@ -74,9 +74,9 @@ Friendly, interactive, vendor and trainer NPCs are out of scope. They keep holdi
 | D-NR10 | Twilla Tree | **Decided (owner, 2026-11-28)** | A **RECONSTRUCTED stationary** Twilla: set 384 = 1433 Mob Strike + 1216 Drone Ranged AA, with `is_stationary` on its Z14 spawn (NR-25). NR-06 found attack animations (`sMAttack1`, `sRAttack1-3`, STRONGLY INFERRED) and text calling it a hostile infestation. |
 | D-NR11 | Lab use | Decided (inherits D-NC7) | Each run asks "may I use the lab now?" and waits for a yes. |
 | D-NR12 | Release shape | Decided (architect; amended 2026-11-28) | V2 ships inside **one combined PR** with V1.1, from the integration branch `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). Every remaining NR packet branches from the integration head (`ops` "branch at SHA"; `mk-worktree.ps1` alone cuts from `origin/main`) and `ops` merges it back with `merge-noff.ps1` after its review returns `ship`. Waves 2, 3 and 4 still merge in wave order, because their packets edit disjoint rows of the same template seed files. This replaces `nr-w2`, `nr-w3`, `nr-w4` and the one-PR-per-packet rule. |
-| D-NR13 | Straegis Beacon (77, lineup 1568) | **Decided (owner, 2026-11-28)** | **The Beacon attacks.** NR-08 found only pet and aura abilities (batch-spec S6), so NR-34r first looks for the Beacon's own attack (client evidence first). NR-20 then specifies NR-37, which seeds set 386 on 77 and 1568: from that evidence, or RECONSTRUCTED from the pet and aura abilities and labelled so. NR-34 no longer pins 77 or 1568; NR-31 and NR-35 no longer assert them NULL (amended in [work-packets-w4-w6.md](work-packets-w4-w6.md)). |
+| D-NR13 | Straegis Beacon (77, lineup 1568) | **Decided (owner, 2026-11-28)** | **The Beacon attacks.** NR-08 found only pet and aura abilities (batch-spec S6), so NR-34r first looks for the Beacon's own attack (client evidence first). NR-37 (integrated `028b9c8b0`) seeds set 386 = ability 3510 (Beacon Pulse, D-NX4) on 77 and 1568, RECONSTRUCTED (NR-34r), NOT TESTED LIVE. NR-34 no longer pins 77 or 1568; NR-31 and NR-35 no longer assert them NULL (amended in [work-packets-w4-w6.md](work-packets-w4-w6.md)). |
 
-> **Architect note (NY-20, 2026-11-28; row above updated by the reconcile the same day).** The owner decided D-NR13 on 2026-11-28: the Straegis Beacon (template 77, lineup 1568) **attacks**. NR-34 therefore needs a research step that finds the Beacon's attack ability (client evidence first; RECONSTRUCTED from its pet and aura abilities only if none exists, labelled as such) before any seed or code, and it is no longer a hold-fire pin for 77 and 1568. Set 386 stays reserved for it.
+> **Architect note (NY-20, 2026-11-28; row above updated by the reconcile the same day).** The owner decided D-NR13 on 2026-11-28: the Straegis Beacon (template 77, lineup 1568) **attacks**. NR-34 therefore needs a research step that finds the Beacon's attack ability (client evidence first; RECONSTRUCTED from its pet and aura abilities only if none exists, labelled as such) before any seed or code, and it is no longer a hold-fire pin for 77 and 1568. The Beacon attacks via ability 3510 (Beacon Pulse), and set 386 is seeded for it by NR-37 (`028b9c8b0`), NOT TESTED LIVE.
 >
 > NY dependency map (V1.2 ledger `docs/analysis/npc-combat-v1-2/README.md` § Coordination, gate ruling `worknotes/NY-20.md`):
 >
@@ -118,19 +118,20 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NR-25 | B4b Twilla Tree (stationary) | 3 | packet-coder | wave 2 | Integrated `2a6d32e45` |
 | NR-34r | Straegis Beacon attack research (D-NR13) | 3r | game-archaeology-specialist | client tree (A4) | Integrated `52e9ac57d` |
 | NR-20 | Architect step: creature presentation spec (NR-27a/b) and the Beacon arming spec (NR-37) | gate | architect | NR-34r report, wave 3 in | Done 2026-11-28 (§ Wave 4c) |
-| NR-31 | B5 Straegis Fighter | 4a | packet-coder | wave 3, NR-08 | Writing (worktree `nr-31`, cut at `066e4b913`) |
-| NR-32a | B6 Goa'uld lord Morrigan | 4a | packet-coder | wave 3; NY-22a, NY-26 (in) | Writing (worktree `nr-32a`, cut at `066e4b913`) |
-| NR-33a | B7 unarmed, world rows | 4a | packet-coder | wave 3 | Writing (worktree `nr-33a`, cut at `066e4b913`) |
-| NR-34 | B8 hold-fire pins (the Beacon is no longer pinned) | 4a | packet-coder | wave 3 | Writing (worktree `nr-34`, cut at `066e4b913`) |
-| NR-36 | Z14 roster rows for B1, B2, B6, B7 (template 1395) | 4a | rust-gameserver-dev | wave 3 | Writing (worktree `nr-36`, cut at `066e4b913`) |
-| NR-32b | B6 Harset Goa'uld and the set-5 probe rebase | 4b | rust-gameserver-dev | NR-32a | BlockedDependency |
-| NR-33b | B7 unarmed Debug Area NPCs | 4b | packet-coder | NR-33a | BlockedDependency |
-| NR-26a | Lineup rows, first half (D-NR4) | 4b | packet-coder | NR-33a | BlockedDependency |
-| NR-26b | Lineup rows, second half (D-NR4) | 4b | packet-coder | NR-26a | BlockedDependency |
-| NR-27a | Creature presentation bindings, first half (D-NY4; event sets 1610-1619, sequences 3120-3129) | 4c | packet-coder | wave 4b in | Ready (waits for wave 4b) |
-| NR-27b | Creature presentation bindings, second half; the Beacon wire test; the Z14 doc rows | 4c | packet-coder | NR-27a and NR-37 in (same seed file, `map.len()` pin and test file) | Ready (waits for NR-27a, NR-37) |
-| NR-37 | Arm the Straegis Beacon, set 386 = 3510 (D-NR13) | 4c | packet-coder | wave 4b in (NR-31's sets file, NR-36's roster edits) | Ready (waits for wave 4b) |
-| NR-35 | Backlog recount and V1/V1.1 regression | 4c | packet-coder | every other wave 4 packet | BlockedDependency |
+| NR-31 | B5 Straegis Fighter | 4a | packet-coder | wave 3, NR-08 | Integrated `e4359306a` |
+| NR-32a | B6 Goa'uld lord Morrigan | 4a | packet-coder | wave 3; NY-22a, NY-26 (in) | Integrated `a1c7a08d6` |
+| NR-33a | B7 unarmed, world rows | 4a | packet-coder | wave 3 | Integrated `4052a577c` |
+| NR-34 | B8 hold-fire pins (the Beacon is no longer pinned) | 4a | packet-coder | wave 3 | Integrated `9daa51034` |
+| NR-36 | Z14 roster rows for B1, B2, B6, B7 (template 1395) | 4a | rust-gameserver-dev | wave 3 | Integrated `e8289f4e9` |
+| NR-32b | B6 Harset Goa'uld and the set-5 probe rebase | 4b | rust-gameserver-dev | NR-32a | Integrated `3542da93d` |
+| NR-33b | B7 unarmed Debug Area NPCs | 4b | packet-coder | NR-33a | Integrated `1fb6eebe7` |
+| NR-26a | Lineup rows, first half (D-NR4) | 4b | packet-coder | NR-33a | Integrated `78d656933` |
+| NR-26b | Lineup rows, second half (D-NR4) | 4b | packet-coder | NR-26a | Integrated `df8a2f988` |
+| NR-27a | Creature presentation bindings, first half (D-NY4; event sets 1610-1619, sequences 3120-3129) | 4c | packet-coder | wave 4b in | Integrated `ac9dc6752` |
+| NR-27b | Creature presentation bindings, second half; the Beacon wire test; the Z14 doc rows | 4c | packet-coder | NR-27a and NR-37 in (same seed file, `map.len()` pin and test file) | Integrated `c92e5e619` |
+| NR-37 | Arm the Straegis Beacon, set 386 = 3510 (D-NR13) | 4c | packet-coder | wave 4b in (NR-31's sets file, NR-36's roster edits) | Integrated `028b9c8b0` |
+| NR-35 | Backlog recount and V1/V1.1 regression | 4c | packet-coder | every other wave 4 packet | Integrated `494424c96` |
+| NR-38 | Registry seed cites by template id | 4c | packet-coder | NR-27b, NR-37, NR-35 (all merged) | Ready; spec in worknotes/wave4a.md § NR-38 |
 | NR-40 | Lab UAT by batch | 5 | orchestrator with a lab-driver | wave 4c merged, V1.2 NY-50, ask first | BlockedDependency (lab: ask first) |
 | NR-41 | Lab fix packets (reserved) | 5 | packet-coder | NR-40 | BlockedDependency |
 | NR-50 | Campaign review loop (with NX-40, NY-60) | 6 | packet-reviewer | wave 5 | BlockedDependency |
