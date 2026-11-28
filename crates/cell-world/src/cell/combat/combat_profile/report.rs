@@ -153,10 +153,12 @@ mod tests {
         );
     }
 
-    /// Spawn-path guard: a human firearm template with no ability set gets the
-    /// 592 placeholder and logs one INFO row, however many NPCs spawn.
+    /// Spawn-path guard (NR-15, D-NR5): a human firearm template with no
+    /// ability set gets no placeholder under Never; it logs one WARN
+    /// combat_profile_unresolved row, however many NPCs spawn. Revert proof:
+    /// restoring RequireWeaponEvidence logs a placeholder row and fails here.
     #[test]
-    fn human_firearm_placeholder_logs_once_per_template_through_spawn() {
+    fn human_firearm_unresolved_logs_once_per_template_through_spawn() {
         let logs = LogCapture::install();
         let mut mgr = make_space_manager();
         let mut rec = record(HUMAN_ID, vec![]);
@@ -164,19 +166,17 @@ mod tests {
 
         let first = mgr.allocate_npc_id();
         mgr.spawn_npc_from_record(first, &rec).unwrap();
-        let rows = profile_rows(&logs, "combat_profile_placeholder");
-        assert_eq!(rows.len(), 1, "one placeholder row: {rows:#?}");
+        let rows = profile_rows(&logs, "combat_profile_unresolved");
+        assert_eq!(rows.len(), 1, "one unresolved row: {rows:#?}");
         let row = &rows[0];
-        assert_eq!(row.level, Level::INFO);
+        assert_eq!(row.level, Level::WARN);
         assert!(row.has_field("template_id", &HUMAN_ID.to_string()));
-        assert!(row.has_field("weapon_component", "WP-Human.WP_Pistol_01"));
-        assert!(row.has_field("ability_id", "592"));
-        assert!(profile_rows(&logs, "combat_profile_unresolved").is_empty());
+        assert!(profile_rows(&logs, "combat_profile_placeholder").is_empty());
 
         let second = mgr.allocate_npc_id();
         mgr.spawn_npc_from_record(second, &rec).unwrap();
         assert_eq!(
-            profile_rows(&logs, "combat_profile_placeholder").len(),
+            profile_rows(&logs, "combat_profile_unresolved").len(),
             1,
             "a second spawn of the same template must log nothing"
         );
