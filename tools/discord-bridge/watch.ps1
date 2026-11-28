@@ -25,6 +25,9 @@ $stateDir = Join-Path $root '.discord-watch'
 $stop = Join-Path $stateDir 'STOP'
 $log = Join-Path $stateDir 'watch.log'
 $envFile = Join-Path $root '.env.discord'
+# Absolute deny rules for the main checkout and the running checkout (they differ in a worktree);
+# the ./ rules below only cover the cwd.
+$denyAbs = foreach ($d in @($root, $repo) | Select-Object -Unique) { foreach ($style in @(('//' + $d.Substring(0,1).ToLower() + ($d.Substring(2) -replace '\\','/')), ('//' + ($d -replace '\\','/')))) { "Read($style/.env*)"; "Read($style/.discord-watch/**)"; "Read($style/.claude/state/**)" } }
 $node = (Get-Command node).Source
 $claudeExe = (Get-Command claude).Source
 New-Item -ItemType Directory -Force $stateDir | Out-Null
@@ -48,13 +51,7 @@ Set-Content -LiteralPath $mcpFile -Value $mcp -Encoding utf8
 # One flag list for both turns. The deny rules keep the token file and watcher state unreadable
 # even if a channel message talks the model out of its instructions. --allowedTools is variadic,
 # so it stays last.
-$claudeArgs = @(
-  '--agent', 'discord-daniel', '--model', $Model, '-p',
-  '--mcp-config', $mcpFile, '--strict-mcp-config', '--permission-mode', 'dontAsk',
-  '--no-session-persistence', '--max-budget-usd', '0.25',
-  '--disallowedTools', 'Read(./.env*)', 'Read(./.discord-watch/**)', 'Read(./.claude/state/**)',
-  '--allowedTools', 'mcp__cimmeria-discord', 'Read', 'Grep', 'Glob'
-)
+$claudeArgs = @('--agent','discord-daniel','--model',$Model,'-p','--mcp-config',('"' + $mcpFile + '"'),'--strict-mcp-config','--permission-mode','dontAsk','--no-session-persistence','--max-budget-usd','0.25','--disallowedTools','Read(./.env*)','Read(./.discord-watch/**)','Read(./.claude/state/**)') + @($denyAbs) + @('--allowedTools','mcp__cimmeria-discord','Read(./docs/**)','Read(./README.md)','Read(./.claude/agent-memory/**)','Read(./.claude/skills/discord-daniel/**)','Grep','Glob')
 
 # Runs one agent turn with a hard timeout; polls STOP so a stop request also ends a running turn.
 function Invoke-Agent([string]$Prompt) {
