@@ -71,6 +71,7 @@ for p in sorted(glob.glob(os.path.join(sys.argv[1], "SourceCache.en-us", "*.pak"
 ```
 
 Module values (emitter, beam and distribution rows, and the durations and beam targets in sections 2 to 5) were read with a decoder that is not committed. A reader cannot redo them from this doc. The export listing in step 1 confirms object names, classes and export counts only.
+
 ## 2. Titan particle systems (`Straegis-VFX.upk`)
 
 Durations are the longest emitter's delay plus duration. "Looping" means every emitter has `EmitterLoops` 0. `Str-TitanTransition` timing is UNRESOLVED (values not decoded).
@@ -94,7 +95,7 @@ Durations are the longest emitter's delay plus duration. "Looping" means every e
 | `Str-TitanMelee` | #35183 | 5 emitters, one-shot, about 1.0 s. | ORIGINAL CLIENT VERIFIED |
 | `Str-TitanRangedAttack` | #35184 | 18 emitters, one-shot, about 3.0 s; 6 beams; `Par-ring03` mesh. FloorMesh `TitanRanged2`. Beam sources at (900, 0, -200) and (700, 0, -200). | ORIGINAL CLIENT VERIFIED |
 | `Str-TitanRangedAttack` beam target | `ParticleModuleBeamTarget` #21658, `DistributionVectorParticleParameter` #17507 | `TargetMethod` 4 (Actor), `TargetName` `'beamtarget'`; parameter `'beamtarget'` with MaxInput/MaxOutput 8000. The only named instance parameter in the 17 systems. | ORIGINAL CLIENT VERIFIED |
-| `Str-TitanTransition` | #35185 | 11 emitter exports, 6 of them `ParticleModuleTypeDataBeam2` (beam source, target and noise modules present). Looping state, duration and FloorMesh UNRESOLVED (values not decoded). | ORIGINAL CLIENT VERIFIED (count and modules); values UNRESOLVED |
+| `Str-TitanTransition` | #35185 | 11 emitters, 1 of them a beam emitter (`ParticleModuleTypeDataBeam2`, with beam source, target and noise modules). Looping state, duration and FloorMesh UNRESOLVED (values not decoded). | ORIGINAL CLIENT VERIFIED (count and modules); values UNRESOLVED |
 | all 17 | module lists | No `ParticleModuleLocationBoneSocket` in any emitter, so no system names a socket or bone. Where an effect attaches is decided by whoever spawns it. | ORIGINAL CLIENT VERIFIED |
 | `D`-suffixed systems (`HeartD`, `IdleD`) | names | Read as the damaged-state variants of `Heart` and `Idle`, paired with the `Death*` and `CrackingLegs` set. | STRONGLY INFERRED (naming) |
 
@@ -229,6 +230,7 @@ The D-NX5 default in the campaign README has three parts. This table records wha
 | (b) `CreateTasker` marks a ground point | The effect converges on its own origin for about 3.4 s, then flashes, with no persistent ground object. That is compatible with an effect spawned at a ground point, but the spawner is not in the cooked data, so the point is not shown. | STRONGLY INFERRED; UNRESOLVED |
 | (c) `DetonateTasker` is a delayed area hit | The assets show a directional beam from (1200, 0, -125) and an origin ring, with no radius, damage shape or actor target. The area, its radius and its delay are RECONSTRUCTED and have no asset evidence. | RECONSTRUCTED (area); beam space UNRESOLVED |
 | (d) display strings | 8091 "Straegis Tasker" is the only named string; 8126 and 8127 are empty. | ORIGINAL CLIENT VERIFIED (strings in `TextStrings.pak`); EARLIEST LEGACY DATA (seed rows) |
+
 ## 9. Corrections
 
 - The campaign README's F6/F7 say `CreateTasker` appears only in the Titan package and its VFX. That is **confirmed**. The new fact is that the text table also names a "Straegis Tasker" creature (8091, 8126, 8127) with no package or template. The README is outside NX-05's edit set, so the architect owns that update.
