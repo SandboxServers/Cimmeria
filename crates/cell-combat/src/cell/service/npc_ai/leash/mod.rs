@@ -248,6 +248,8 @@ async fn arrive(
             "NPC leash reset: follow target no longer in the space -- follow cleared, the escort idles until a chain re-arms it"
         );
     }
+    // The reset restores health below, so a Titan's damage phase ends with it.
+    super::titan::on_reset(space_mgr, npc_id, "leash_reset");
     let (stat_update, state_field) = {
         let Some(npc) = space_mgr.get_entity_mut(npc_id) else {
             return;

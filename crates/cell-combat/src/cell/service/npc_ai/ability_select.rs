@@ -78,7 +78,9 @@ pub(in crate::cell) fn choose_npc_ability(npc_id: u32, space_mgr: &SpaceManager)
     // A pet never picks an ability its owner toggled off (pets PT-05). With
     // every ability toggled off the pet holds fire, like an all-cooling NPC.
     ability_ids.into_iter().find(|&id| {
-        !npc.abilities.is_on_cooldown(id) && super::pet::ability_allowed(space_mgr, npc, id)
+        !npc.abilities.is_on_cooldown(id)
+            && super::pet::ability_allowed(space_mgr, npc, id)
+            && super::titan::ability_allowed(space_mgr, npc, id)
     })
 }
 
@@ -168,6 +170,7 @@ pub(in crate::cell) fn choose_npc_ability_within_reach(
         let melee = ability_ids.iter().copied().find(|&id| {
             !npc.abilities.is_on_cooldown(id)
                 && super::pet::ability_allowed(space_mgr, npc, id)
+                && super::titan::ability_allowed(space_mgr, npc, id)
                 && space_mgr
                     .ability_defs
                     .get(&id)
@@ -183,6 +186,7 @@ pub(in crate::cell) fn choose_npc_ability_within_reach(
     let in_reach = ability_ids.into_iter().find(|&id| {
         !npc.abilities.is_on_cooldown(id)
             && super::pet::ability_allowed(space_mgr, npc, id)
+            && super::titan::ability_allowed(space_mgr, npc, id)
             && effective_max_range(space_mgr.ability_defs.get(&id), npc_attack_range) >= target_dist
     });
 
