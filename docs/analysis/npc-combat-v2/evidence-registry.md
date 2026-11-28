@@ -3,9 +3,9 @@
 Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md). Batches: [work-packets-batches.md](work-packets-batches.md).
 This registry is the C6 evidence file for V2. NR-02 wrote the skeleton: one table per family (B1-B8) and one per named creature, in the C6 form `Field | Value | Class | Source | Packet`. Each packet fills its own table; NR-10 and the batch packets add rows.
 
-Seed rows are `db/resources/` (Project Giza's approximation, so EARLIEST LEGACY DATA). Code rows cite `crates/`. A seed cite names the file and the template ids in brackets, with no line number, because each packet's C5 comment lines move the rows below them; find a row with `Select-String <file> -Pattern 'VALUES \(<id>,'`. A seed cite that still has a line number is a hint only, until NR-38 converts it. Code line numbers are as of the NR-02 base (`8fbb9ed9e`).
+Seed rows are `db/resources/` (Project Giza's approximation, so EARLIEST LEGACY DATA). Code rows cite `crates/`. A seed cite names the file and the template ids in brackets, with no line number, because each packet's C5 comment lines move the rows below them; find a row with `Select-String <file> -Pattern 'VALUES \(<id>,'`. Code line numbers are as of the NR-02 base (`8fbb9ed9e`).
 
-Counts come from a raw parse of every `INSERT INTO entity_templates` and `INSERT INTO spawnlist` row, with no mob or interactive filter. NR-01 applies the filter and reconciles the counts with the lab's 21 + 266. The parse reads the multi-row INSERT in `entity_templates_tollana.sql:16` (templates 420 and 421); template 420 is a B7 human body.
+Counts come from a raw parse of every `INSERT INTO entity_templates` and `INSERT INTO spawnlist` row, with no mob or interactive filter. NR-01 applies the filter and reconciles the counts with the lab's 21 + 266. The parse reads the multi-row INSERT in `entity_templates_tollana.sql` (420, 421); template 420 is a B7 human body.
 
 ## Classes
 
@@ -27,15 +27,15 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
 | Templates (world and lineup) | 30 NULL-set templates with a whitelist firearm component spawn 40 rows in the raw parse, including armoury, vendor and friendly rows NR-01 filters out. README R1 counts 31 whitelist templates (21 spawned); NR-01 reconciles. Examples: 10 `Col Marsh (pet)`, 174 `Castle_OpCoreSoldier`, lineup 1411 `Cellblock Guard` and 1412 `NID Guard` | EARLIEST LEGACY DATA | `db/resources/Entities/Seed/entity_templates.sql` (10, 174); `entity_templates_debug_area_lineup.sql` (1411, 1412) | NR-02 (count NR-01) |
-| Body set | `BS_HumanMale` or `BS_HumanFemale`, per template (for example `BS_HumanMale` at `entity_templates.sql:560`) | EARLIEST LEGACY DATA | `entity_templates.sql:560` | NR-02 |
+| Body set | `BS_HumanMale` or `BS_HumanFemale`, per template (for example `BS_HumanMale` at `entity_templates.sql` (174)) | EARLIEST LEGACY DATA | `entity_templates.sql` (174) | NR-02 |
 | Weapon component | `WP-Human.WP_SMG_1A` or `WP-Human.WP_Pistol_1A`; the prefix is in the firearm whitelist | EARLIEST LEGACY DATA (seed); CURRENT CIMMERIA IMPLEMENTATION (whitelist) | `entity_templates_debug_area_lineup.sql` (1411); `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-48` | NR-04 (client export) |
 | AnimSet | Not read; the weapon AnimSet is the export NR-04 cites | UNRESOLVED | (client) | NR-04 |
 | Attack animation | Not read; KeyName of the `KIS-SA_*` slot is open (V1 registry, NID row) | UNRESOLVED | (client) | NR-04 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-04 |
 | Audio | Not read; no bank for humans (gate A2) | UNRESOLVED | (client) | NR-04 |
-| Ability set and abilities | Set 3 `NID guard (SMG) ability set` holds 559 `Automatic Weapon Auto Attack`. Set 366 (559 + 595) is assigned to 9 B1 templates and 4 lineup rows by NR-12 (row below and the open-list row); the other weapon-class sets 365-372 (C2) are not yet assigned | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/ability_sets.sql:11`; `abilities.sql:5252` | NR-04 |
-| Effect | 559 runs effect 5310 on the NID path (10H/100F), RECONSTRUCTED under V1 NC-25 | RECONSTRUCTED | `db/resources/Effects/Seed/effects.sql:7824` | NR-11 |
-| Event set | Template event set 570 on world templates; ability event set 15; effect event set 289 (NID path). KeyNames are open | EARLIEST LEGACY DATA; UNRESOLVED (KeyNames) | `db/resources/Events/Seed/event_sets.sql:1323`, `:763`, `:427` | NR-04 |
+| Ability set and abilities | Set 3 `NID guard (SMG) ability set` holds 559 `Automatic Weapon Auto Attack`. Set 366 (559 + 595) is assigned to 9 B1 templates and 4 lineup rows by NR-12 (row below and the open-list row); the other weapon-class sets 365-372 (C2) are not yet assigned | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/ability_sets.sql` (3); `abilities.sql` (559) | NR-04 |
+| Effect | 559 runs effect 5310 on the NID path (10H/100F), RECONSTRUCTED under V1 NC-25 | RECONSTRUCTED | `db/resources/Effects/Seed/effects.sql` (5310) | NR-11 |
+| Event set | Template event set 570 on world templates; ability event set 15; effect event set 289 (NID path). KeyNames are open | EARLIEST LEGACY DATA; UNRESOLVED (KeyNames) | `db/resources/Events/Seed/event_sets.sql` (570, 15, 289) | NR-04 |
 | Telemetry before | 592 Pistol Shot on the 21 placeholder rows (V1 lab session) | CURRENT CIMMERIA IMPLEMENTATION | README Purpose; `../npc-combat-reference/w4-lab-results.md` § NC-44 | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
 | Runtime test | Written (NR-12): `roster/firearms.rs` tests `firearms_templates_carry_their_set` (19 rows: 13 on 366, four lineup mirrors on set 3, 1411 and 1450 on set 1), `live_db_firearm_human_probe_fights_with_366` (174 probe) and `live_db_b1_world_templates_stay_friendly` (9 world rows), plus the NR-11 guard `debug_area_lineup_live_db_sets_mirror_the_source` on the lineup rows; live `firearm` 13 passed and `debug_area_lineup` passed | PASS (runtime; lab not driven) | `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/roster/` | NR-12 |
@@ -46,14 +46,14 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
 | Templates (world and lineup) | 11 templates carry the staff in the raw parse; ten have set 4 since NR-21 (see the `Ability set assigned (NR-21)` row) and 63861 stays NULL as Omega ambient (UO-14, NR-21 ruling), with `WP-Jaffa.WP_Staff_Plasma_4A` spawn in the raw parse: 34 `SGC Jaffa`, 35 `SGC Ba'al Jaffa`, 1406 `Ra's Jaffa`, lineup 1453, 1488-1492 and 1494, and 63861 `Free Jaffa Warrior`. No NULL-set spawned template carries a zat component, so the zat set 1414 has no seed user yet | EARLIEST LEGACY DATA | `entity_templates.sql` (34, 35); `entity_templates_debug_area_lords.sql` (1406); `entity_templates_debug_area_lineup.sql` (1453, 1488, 1489, 1490, 1491, 1492, 1494); `entity_templates_union_omega.sql` (63861) | NR-02 (count NR-01) |
-| Body set | `BS_JaffaMale` (`BS_JM_Base_Hands00_00` family) | EARLIEST LEGACY DATA | `entity_templates.sql:81` | NR-02 |
+| Body set | `BS_JaffaMale` (`BS_JM_Base_Hands00_00` family) | EARLIEST LEGACY DATA | `entity_templates.sql` (34) | NR-02 |
 | Weapon component | `WP-Jaffa.WP_Staff_Plasma_4A`; zat and `WP-Jaffa.*` other parts: none found on NULL-set spawned templates | EARLIEST LEGACY DATA | as above | NR-04 (client export) |
 | AnimSet | Not read | UNRESOLVED | (client) | NR-04 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-04 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-04 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-04 |
-| Ability set and abilities | Set 4 `Jaffa staff ability set` with 584 `Staff Auto Attack` and 710 `Staff Melee AA`. Zat 1414 and 1415 exist with no seed user | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/ability_sets.sql:39`; `abilities.sql:1452`, `:5119`, `:1457`, `:5123` | NR-04 |
-| Effect | 584 Staff Auto Attack runs effect 646 `Staff Auto Attack Damage` (`RangedPhysicalDamage`, -250F/-25H); 710 Staff Melee AA runs effect 736 `Strike Damage` (`MeleePhysicalDamage`, -100F/-10H, damage payload RECONSTRUCTED under V1 NC-12) | EARLIEST LEGACY DATA | `db/resources/Effects/Seed/effects.sql:1243`, `:7525`; `abilities.sql:1452`, `:5119` | NR-21 |
+| Ability set and abilities | Set 4 `Jaffa staff ability set` with 584 `Staff Auto Attack` and 710 `Staff Melee AA`. Zat 1414 and 1415 exist with no seed user | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/ability_sets.sql` (4); `abilities.sql` (584, 710, 1414, 1415) | NR-04 |
+| Effect | 584 Staff Auto Attack runs effect 646 `Staff Auto Attack Damage` (`RangedPhysicalDamage`, -250F/-25H); 710 Staff Melee AA runs effect 736 `Strike Damage` (`MeleePhysicalDamage`, -100F/-10H, damage payload RECONSTRUCTED under V1 NC-12) | EARLIEST LEGACY DATA | `db/resources/Effects/Seed/effects.sql` (646, 736); `abilities.sql` (584, 710) | NR-21 |
 | Event set | Ability 584 event set 3, ability 710 event set 300; effect 646 event set 262, effect 736 event set 301. KeyNames are open | EARLIEST LEGACY DATA; UNRESOLVED (KeyNames) | same seed rows | NR-21 |
 | Ability set assigned (NR-21) | Set 4 on the three world rows named in the Templates row above (34, 35, 1406) and on lineup 1453, 1488-1492, 1494, each lineup mirroring its source (34, 200, 202, 203, 206, 221, 1371). Set 4 is the staff pair, so the staff's ability pairing is STRONGLY INFERRED from the component; the rows carry the C5 comment | STRONGLY INFERRED | `entity_templates.sql` (34, 35); `entity_templates_debug_area_lords.sql` (1406); `entity_templates_debug_area_lineup.sql` (1453, 1488, 1489, 1490, 1491, 1492, 1494); `roster/jaffa.rs` | NR-21 |
 | Telemetry before | Holds fire today: the staff component is not a firearm prefix, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
@@ -73,9 +73,9 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Attack animation | Not read | UNRESOLVED | (client) | NR-06 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-06 |
 | Audio | Bank `mob_caDroneFlyer` (README R6, `Content\audio\mobs`), the one bank gate A2 allows; playback is gate A3 | UNRESOLVED | (client) | NR-06 |
-| Ability set and abilities | Drone family: 1174 `Drone Shot` (`abilities.sql:1876`), 1186 `Drone Strike` (`:1883`), 1216 `Drone Ranged AA` (`:1947`), 1209 `Drone Melee AA` (`:5070`), 3283 `MS021_081010_DroneShot` (`:4304`). Sets assigned by NR-13 (STRONGLY INFERRED, D-NR6): 373 = {1216}, 374 = {1209, 1216}, 375 = {1186, 1216}; C2 reserves 373-379 | EARLIEST LEGACY DATA; NR-13 set rows | `db/resources/Abilities/Seed/abilities.sql`; `entity_templates.sql` and `entity_templates_debug_area_lineup.sql` (NR-13 comments) | NR-06, NR-13 |
+| Ability set and abilities | Drone family: 1174 `Drone Shot` (`abilities.sql` (1174)), 1186 `Drone Strike` (`abilities.sql` (1186)), 1216 `Drone Ranged AA` (`abilities.sql` (1216)), 1209 `Drone Melee AA` (`abilities.sql` (1209)), 3283 `MS021_081010_DroneShot` (`abilities.sql` (3283)). Sets assigned by NR-13 (STRONGLY INFERRED, D-NR6): 373 = {1216}, 374 = {1209, 1216}, 375 = {1186, 1216}; C2 reserves 373-379 | EARLIEST LEGACY DATA; NR-13 set rows | `db/resources/Abilities/Seed/abilities.sql`; `entity_templates.sql` and `entity_templates_debug_area_lineup.sql` (NR-13 comments) | NR-06, NR-13 |
 | Effect | 1216 is effect 1381, 1209 is effect 1378, 1186 is effect 1350 (`effect_nvps_npc_v2.sql`, NR-11); the drone effects carry their damage NVPs there | STRONGLY INFERRED | `db/resources/Effects/Seed/effect_nvps_npc_v2.sql` | NR-13 |
-| Event set | Template event set 570 on the world templates | EARLIEST LEGACY DATA | `entity_templates.sql:112` | NR-02 |
+| Event set | Template event set 570 on the world templates | EARLIEST LEGACY DATA | `entity_templates.sql` (70) | NR-02 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
 | Runtime test | `roster/mechanical.rs`: no-DB seven-pair set test and three live-DB fights (375, 374, 373 by probe); status in the NR-13 report | STRONGLY INFERRED | `roster/mechanical.rs` | NR-13 |
@@ -92,8 +92,8 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Attack animation | Not read | UNRESOLVED | (client) | NR-07 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-07 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-07 |
-| Ability set and abilities | Ribbon: 712 `Ribbon Device Auto Attack` (`abilities.sql:1468`) and 711 `Ribbon Device Melee AA` (`:4823`) stay unused. NR-32a arms 1404 and lineup 1545 with set 4 = {584 Staff Auto Attack, 710 Staff Melee AA} (D-NR7, `entity_templates_debug_area_lords.sql`, `entity_templates_debug_area_lineup.sql`). TEST ONLY / NOT TESTED LIVE | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/abilities.sql` | NR-07, NR-32a |
-| Effect | 584 Staff Auto Attack runs effect 646 `Staff Auto Attack Damage` (`RangedPhysicalDamage`, -250F/-25H); 710 Staff Melee AA runs effect 736 `Strike Damage` (`MeleePhysicalDamage`, -100F/-10H, damage payload RECONSTRUCTED under V1 NC-12); reused unchanged by NR-32a, never edited | EARLIEST LEGACY DATA | `db/resources/Effects/Seed/effects.sql:1243`, `:7525`; `abilities.sql:1452`, `:5119` | NR-21, NR-32a |
+| Ability set and abilities | Ribbon: 712 `Ribbon Device Auto Attack` (`abilities.sql` (712)) and 711 `Ribbon Device Melee AA` (`abilities.sql` (711)) stay unused. NR-32a arms 1404 and lineup 1545 with set 4 = {584 Staff Auto Attack, 710 Staff Melee AA} (D-NR7, `entity_templates_debug_area_lords.sql`, `entity_templates_debug_area_lineup.sql`). TEST ONLY / NOT TESTED LIVE | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/abilities.sql` | NR-07, NR-32a |
+| Effect | 584 Staff Auto Attack runs effect 646 `Staff Auto Attack Damage` (`RangedPhysicalDamage`, -250F/-25H); 710 Staff Melee AA runs effect 736 `Strike Damage` (`MeleePhysicalDamage`, -100F/-10H, damage payload RECONSTRUCTED under V1 NC-12); reused unchanged by NR-32a, never edited | EARLIEST LEGACY DATA | `db/resources/Effects/Seed/effects.sql` (646, 736); `abilities.sql` (584, 710) | NR-21, NR-32a |
 | Event set | Ability 584 event set 3, ability 710 event set 300; effect 646 event set 262, effect 736 event set 301; template event set 570 on 1404. KeyNames are open | EARLIEST LEGACY DATA; UNRESOLVED (KeyNames) | same seed rows; `entity_templates_debug_area_lords.sql` row 1404 | NR-21, NR-32a |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
@@ -105,13 +105,13 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
 | Templates (world and lineup) | NULL-set spawned Jaffa bodies with no WP component: 95 male and 59 female, raw (this includes the Unas rows, which B8 holds). Melee-component examples: 92 `Hyena Jaffa` (`WP-Human.WP_HandToHand_1A`) and lineup 1465. Human bodies with no whitelist firearm: 102 NULL-set spawned templates in the raw parse (87 male, 15 female; includes armoury, vendor and friendly rows NR-01 filters out; template 1415 is one of them) | EARLIEST LEGACY DATA | `entity_templates.sql` (92); `entity_templates_debug_area_lineup.sql` (1465) | NR-02 (count NR-01) |
-| Body set | `BS_JaffaMale` or `BS_JaffaFemale` | EARLIEST LEGACY DATA | `entity_templates.sql:183` | NR-02 |
+| Body set | `BS_JaffaMale` or `BS_JaffaFemale` | EARLIEST LEGACY DATA | `entity_templates.sql` (87) | NR-02 |
 | Weapon component | None on most rows; `WP-Human.WP_HandToHand_1A` on 92 and 1465. Template 1415 (test avatar, DO NOT USE) is a human body with no whitelist firearm: it is in the 102 above, not a Jaffa row | EARLIEST LEGACY DATA | as above | NR-33 |
 | AnimSet | Not read | UNRESOLVED | (client) | NR-04 |
 | Attack animation | Not read; 733 `Fists Melee AA` is the candidate under D-NR6 | UNRESOLVED | (client) | NR-04 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-04 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-04 |
-| Ability set and abilities | Set 390 = {733 `Fists Melee AA`} (`db/resources/Abilities/Seed/ability_sets_npc_v2.sql`), on the 49 B7 rows of `entity_templates.sql` (82-102, 111-131, 138, 139, 142, 143, 144, 151, 152) and the four Debug Area NPC rows 1340-1343 of `entity_templates_debug_area_npcs.sql` (NR-33b). 733 at `abilities.sql:4797`; 740 `Blade Melee AA` (`:4793`) unused | STRONGLY INFERRED (NR-33a, NR-33b, D-NR6) | `entity_templates.sql`, `entity_templates_debug_area_npcs.sql` (C5 comments) | NR-33a, NR-33b |
+| Ability set and abilities | Set 390 = {733 `Fists Melee AA`} (`db/resources/Abilities/Seed/ability_sets_npc_v2.sql`), on the 49 B7 rows of `entity_templates.sql` (82-102, 111-131, 138, 139, 142, 143, 144, 151, 152) and the four Debug Area NPC rows 1340-1343 of `entity_templates_debug_area_npcs.sql` (NR-33b). 733 at `abilities.sql` (733); 740 `Blade Melee AA` (`abilities.sql` (740)) unused | STRONGLY INFERRED (NR-33a, NR-33b, D-NR6) | `entity_templates.sql`, `entity_templates_debug_area_npcs.sql` (C5 comments) | NR-33a, NR-33b |
 | Effect | Not traced in NR-02 | UNRESOLVED | (seed trace) | NR-33 |
 | Event set | Not traced in NR-02 | UNRESOLVED | (seed trace) | NR-33 |
 | Pairing | Unarmed hostile humanoids get 733 by D-NR6, labelled STRONGLY INFERRED (same body and animations as the player's unarmed attack) | STRONGLY INFERRED | `docs/analysis/npc-combat-v2/README.md` D-NR6 | NR-33 |
@@ -126,7 +126,7 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 |---|---|---|---|---|
 | Templates (world and lineup) | Unas: 105-110 and 132-137 (`entity_templates.sql` (105, 106, 107, 108, 109, 110, 132, 133, 134, 135, 136, 137)). Android: lineup 1562 (`entity_templates_debug_area_lineup.sql` (1562)). Other: 18 `BS_Asgard`, 1 `NPC_Asgard` and 5 `NPC_Child` rows, raw (README R2 counts 21; NR-01 reconciles) | EARLIEST LEGACY DATA | as listed | NR-02 (count NR-01) |
 | Body set | Unas: `BS_JaffaMale` or `BS_JaffaFemale`. Android: `BS_AN_Android` | EARLIEST LEGACY DATA | `entity_templates.sql` (105); `entity_templates_debug_area_lineup.sql` (1562) | NR-02 |
-| Weapon component | None on Unas: the components are `AR_J_Unas.*` armour parts | EARLIEST LEGACY DATA | `entity_templates.sql:218` | NR-02 |
+| Weapon component | None on Unas: the components are `AR_J_Unas.*` armour parts | EARLIEST LEGACY DATA | `entity_templates.sql` (105) | NR-02 |
 | AnimSet | Android: none (README R5, gate A1). Unas: not read | UNRESOLVED | (client) | NR-06 (Android), NR-07 (Unas) |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-07 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-07 |
@@ -147,7 +147,7 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 74 `AMBRat`, ability set NULL, body `MOB_AMBRat.BS_MOB_Rat`, component `MOB_AMBRat.MOB_AMBRat_00`, event set 570 | EARLIEST LEGACY DATA | `entity_templates.sql:152` | NR-02 |
+| Template | 74 `AMBRat`, ability set NULL, body `MOB_AMBRat.BS_MOB_Rat`, component `MOB_AMBRat.MOB_AMBRat_00`, event set 570 | EARLIEST LEGACY DATA | `entity_templates.sql` (74) | NR-02 |
 | AnimSet | Ships one (README R5, export tables); not read | UNRESOLVED | (client) | NR-05 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-05 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-05 |
@@ -163,7 +163,7 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 71 `Carnosaur`, ability set 381 (was NULL; RECONSTRUCTED, NR-22), body `MOB_Carnosaur.BS_MOB_Carnosaur`, component `MOB_Carnosaur.BC_MOB_Carnosaur`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:115` | NR-02, NR-22 |
+| Template | 71 `Carnosaur`, ability set 381 (was NULL; RECONSTRUCTED, NR-22), body `MOB_Carnosaur.BS_MOB_Carnosaur`, component `MOB_Carnosaur.BC_MOB_Carnosaur`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql` (71) | NR-02, NR-22 |
 | AnimSet | `MOB_Carnosaur_Animset`, `MOB_Carnosaur_CombatAnimset` and `MOB_Carnosaur_GenericAnimset` (ORIGINAL CLIENT VERIFIED, NR-05, `organic-creature-assets.md`) | ORIGINAL CLIENT VERIFIED | (client) | NR-05 |
 | Attack animation | `Attack1` (combat set), played by 983 through set 1610 and sequence 3120 (RECONSTRUCTED, NR-27a; NOT TESTED LIVE, and whether the client plays a CombatAnimset sequence through `sAnimOneShot` is UNRESOLVED until lab NR-40). `RAttack1` stays unused, because no seeded creature ability is ranged (UNRESOLVED) | RECONSTRUCTED | (client) | NR-27a |
 | Particle systems | None for `Attack1` (ORIGINAL CLIENT VERIFIED, NR-05) | ORIGINAL CLIENT VERIFIED | (client) | NR-05 |
@@ -180,15 +180,15 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 75 `Rhinolion`, ability set 382 (was NULL; RECONSTRUCTED, NR-23), body `MOB_Rhinolion.BS_MOB_Rhinolion00`, component `MOB_Rhinolion.MOB_Rhinolion00`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:171` | NR-02, NR-23 |
-| Name id (K26) | name_id is NULL, so the K26 blank attacker name applies (README R10; NX-08) | CURRENT CIMMERIA IMPLEMENTATION | `entity_templates.sql:171` | NR-02 |
+| Template | 75 `Rhinolion`, ability set 382 (was NULL; RECONSTRUCTED, NR-23), body `MOB_Rhinolion.BS_MOB_Rhinolion00`, component `MOB_Rhinolion.MOB_Rhinolion00`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql` (75) | NR-02, NR-23 |
+| Name id (K26) | name_id is NULL, so the K26 blank attacker name applies (README R10; NX-08) | CURRENT CIMMERIA IMPLEMENTATION | `entity_templates.sql` (75) | NR-02 |
 | AnimSet | `MOB_Rhinolion_Anims` (ORIGINAL CLIENT VERIFIED, NR-05, `organic-creature-assets.md`) | ORIGINAL CLIENT VERIFIED | (client) | NR-05 |
 | Attack animation | `Attack1`, its only attack, played by 1433 through set 1611 and sequence 3121 (RECONSTRUCTED, NR-27a; NOT TESTED LIVE, and whether the client plays a MOB_Rhinolion_Anims sequence through `sAnimOneShot` is UNRESOLVED until lab NR-40) | RECONSTRUCTED | (client) | NR-27a |
 | Particle systems | None for `Attack1` (ORIGINAL CLIENT VERIFIED, NR-05) | ORIGINAL CLIENT VERIFIED | (client) | NR-05 |
 | Audio | No sound bank (ORIGINAL CLIENT VERIFIED from the directory listing, NR-05; gate A2) | ORIGINAL CLIENT VERIFIED | (client) | NR-05 |
 | Ability set and abilities | Set 382 = 1433 Mob Strike (NR-23); no client record pairs it with the Rhinolion (README R7, registry B4b) | RECONSTRUCTED | `entity_templates.sql` C5 comment | NR-23 |
 | Presentation | (75, 1433) -> set 1611, sequence 3121 | RECONSTRUCTED | npc_ability_presentation.sql; creature_v2_events.sql | NR-27a |
-| Effect | 1433 Mob Strike runs effect 1717 `Strike Damage` (`MeleePhysicalDamage`, -125F/-15H), reused unchanged (set 382, NR-23) | RECONSTRUCTED | `db/resources/Abilities/Seed/abilities.sql:2047`; `db/resources/Effects/Seed/effects.sql:3014` | NR-23 |
+| Effect | 1433 Mob Strike runs effect 1717 `Strike Damage` (`MeleePhysicalDamage`, -125F/-15H), reused unchanged (set 382, NR-23) | RECONSTRUCTED | `db/resources/Abilities/Seed/abilities.sql` (1433); `db/resources/Effects/Seed/effects.sql` (1717) | NR-23 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
 | Runtime test | Written: `rhinolion_templates_carry_their_set` (no DB) and `live_db_rhinolion_strikes_in_reach_only` (15 m untouched, 2 m strikes, never 592); NR-27a adds `live_db_creature_v2_sets_resolve` and `live_db_rhinolion_strike_sends_sequence_3121` (TEST ONLY / NOT TESTED LIVE: they prove the server sends sequence 3121, not that the client plays it) | CURRENT CIMMERIA IMPLEMENTATION | `roster/rhinolion.rs` | NR-23 |
@@ -198,14 +198,14 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 73 `Lenny`, ability set 383 (was NULL; RECONSTRUCTED, NR-24), body `MOB_Lenny.BS_MOB_Lenny`, component `MOB_Lenny.MOB_Lenny00`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:121` | NR-02, NR-24 |
+| Template | 73 `Lenny`, ability set 383 (was NULL; RECONSTRUCTED, NR-24), body `MOB_Lenny.BS_MOB_Lenny`, component `MOB_Lenny.MOB_Lenny00`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql` (73) | NR-02, NR-24 |
 | AnimSet | `Lenny_AnimSet` (STRONGLY INFERRED from the cooked file, NR-06) | STRONGLY INFERRED | (client) | NR-06 |
 | Attack animation | `sMAttack1`, the bound sequence: played by 1433 through set 1612 and sequence 3122 (RECONSTRUCTED, NR-27b; NOT TESTED LIVE, and whether the client plays it through `sAnimOneShot` is UNRESOLVED until lab NR-40). `sRAttack1` and `sRAttack2` stay unused, because set 383 holds no ranged ability | RECONSTRUCTED | (client) | NR-27b |
 | Particle systems | None (NR-06 § 3, empty `BodyParticles`) | STRONGLY INFERRED | (client) | NR-06 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-06 |
-| Ability set and abilities | Set 383 = 1433 Mob Strike (NR-24); no client record pairs Mob Strike with Lenny (registry B4b) | RECONSTRUCTED | `entity_templates.sql` C5 comment; `ability_sets_npc_v2.sql:38` | NR-24 |
+| Ability set and abilities | Set 383 = 1433 Mob Strike (NR-24); no client record pairs Mob Strike with Lenny (registry B4b) | RECONSTRUCTED | `entity_templates.sql` C5 comment; `ability_sets_npc_v2.sql` (383, 1433) | NR-24 |
 | Presentation | (73, 1433) -> set 1612, sequence 3122 | RECONSTRUCTED | npc_ability_presentation.sql; creature_v2_events.sql | NR-27b |
-| Effect | 1433 Mob Strike runs effect 1717 `Strike Damage` (`MeleePhysicalDamage`, -125F/-15H), reused unchanged (set 383, NR-24) | RECONSTRUCTED | `db/resources/Abilities/Seed/abilities.sql:2047`; `db/resources/Effects/Seed/effects.sql:3014` | NR-24 |
+| Effect | 1433 Mob Strike runs effect 1717 `Strike Damage` (`MeleePhysicalDamage`, -125F/-15H), reused unchanged (set 383, NR-24) | RECONSTRUCTED | `db/resources/Abilities/Seed/abilities.sql` (1433); `db/resources/Effects/Seed/effects.sql` (1717) | NR-24 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
 | Runtime test | Written: `lenny_templates_carry_their_set`, `lenny_baby_row_stays_unset` (no DB) and `live_db_lenny_strikes_in_reach_only` (15 m untouched, 2 m strikes, never 592); NR-27b adds `live_db_creature_v2_sets_resolve` and `live_db_lenny_strike_sends_sequence_3122` (TEST ONLY / NOT TESTED LIVE: they prove the server sends sequence 3122, not that the client plays it) | CURRENT CIMMERIA IMPLEMENTATION | `roster/lenny.rs` | NR-24 |
@@ -215,14 +215,14 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 80 `Twilla Tree`, ability set 384 (was NULL; RECONSTRUCTED, D-NR10), body `MOB_TwillaTree.BS_MOB_TwillaTree`, two components (`BC_MOB_TwillaTreeBottom`, `BC_MOB_TwillaTreeTop`), event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:174` | NR-02, NR-25 |
+| Template | 80 `Twilla Tree`, ability set 384 (was NULL; RECONSTRUCTED, D-NR10), body `MOB_TwillaTree.BS_MOB_TwillaTree`, two components (`BC_MOB_TwillaTreeBottom`, `BC_MOB_TwillaTreeTop`), event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql` (80) | NR-02, NR-25 |
 | AnimSet | `MOB_TwillaTree_Animset_Bottom` and `MOB_TwillaTree_Animset_Top` (STRONGLY INFERRED from the cooked file, NR-06) | STRONGLY INFERRED | (client) | NR-06 |
 | Attack animation | `sMAttack1` through 1433 set 1613 and sequence 3123, and `sRAttack1` through 1216 set 1614 and sequence 3124 (RECONSTRUCTED, NR-27b; NOT TESTED LIVE; whether the client plays them through `sAnimOneShot` is UNRESOLVED until lab NR-40). Which half plays the sequence is UNRESOLVED (both halves carry it), and so is whether the 8 m ranged shot loses the drone tracer of set 15. `sRAttack2` and `sRAttack3` stay unused | RECONSTRUCTED | (client) | NR-27b |
 | Particle systems | None (NR-06 § 3, empty `BodyParticles`) | STRONGLY INFERRED | (client) | NR-06 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-06 |
-| Ability set and abilities | Set 384 = 1433 `Mob Strike` + 1216 `Drone Ranged AA` (`abilities.sql:2047`, `:1947`); no client record names the tree's attack (README R7, D-NR10) | RECONSTRUCTED | `entity_templates.sql` and `entity_templates_debug_area_lineup.sql` (NR-25 C5 comments) | NR-06, NR-25 |
+| Ability set and abilities | Set 384 = 1433 `Mob Strike` + 1216 `Drone Ranged AA` (`abilities.sql` (1433, 1216)); no client record names the tree's attack (README R7, D-NR10) | RECONSTRUCTED | `entity_templates.sql` and `entity_templates_debug_area_lineup.sql` (NR-25 C5 comments) | NR-06, NR-25 |
 | Presentation | (80, 1433) -> set 1613, sequence 3123; (80, 1216) -> set 1614, sequence 3124 (plays set 1614, not the borrowed drone set 15) | RECONSTRUCTED | npc_ability_presentation.sql; creature_v2_events.sql | NR-27b |
-| Effect | 1216 runs effect 1381 (STRONGLY INFERRED, NR-13); 1433 runs effect 1717 (`effects.sql:3014`) | STRONGLY INFERRED; RECONSTRUCTED (set) | `db/resources/Effects/Seed/effect_nvps_npc_v2.sql` | NR-13, NR-25 |
+| Effect | 1216 runs effect 1381 (STRONGLY INFERRED, NR-13); 1433 runs effect 1717 (`effects.sql` (1717)) | STRONGLY INFERRED; RECONSTRUCTED (set) | `db/resources/Effects/Seed/effect_nvps_npc_v2.sql` | NR-13, NR-25 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
 | Runtime test | Written: `roster/twilla.rs` (Z14 spawn 14344 `is_stationary`; live-DB fight test on DB `sgw_nr_25`); NR-27b adds `live_db_creature_v2_sets_resolve`, `live_db_twilla_strike_sends_sequence_3123` and `live_db_twilla_ranged_sends_sequence_3124` (TEST ONLY / NOT TESTED LIVE: they prove the server sends sequences 3123 and 3124, not that the client plays them) | CURRENT CIMMERIA IMPLEMENTATION | `roster/twilla.rs` | NR-25 |
@@ -249,7 +249,7 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 105-110 and 132-137 (rows in the B8 table); body `BS_JaffaMale` or `BS_JaffaFemale`; components are `AR_J_Unas.*` armour parts only | EARLIEST LEGACY DATA | `entity_templates.sql:218` (105) to `:304` (137) | NR-02 |
+| Template | 105-110 and 132-137 (rows in the B8 table); body `BS_JaffaMale` or `BS_JaffaFemale`; components are `AR_J_Unas.*` armour parts only | EARLIEST LEGACY DATA | `entity_templates.sql` (105, 137) | NR-02 |
 | Effect | None: no ability set is assigned, so no effect | EARLIEST LEGACY DATA (absence) | the `Template` row of this table | NR-02 |
 | AnimSet | Not read | UNRESOLVED | (client) | NR-07 |
 | Attack animation | None on the seed; hold fire (B8) | UNRESOLVED | (client) | NR-07 |
@@ -265,8 +265,8 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 78 `Straegis Fighter`, ability set 385 (was NULL; RECONSTRUCTED, NR-31), body `MOB_StraegisFighter.BS_MOB_StraegisFighter`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:195` | NR-02, NR-31 |
-| Pet abilities | 1156 `Straegis: Disengage` (`abilities.sql:1869`), 2847 `Straegis: Dissonance` (`:1053`), 1240 `Straegis Explode` (`:112`) with `sEmitAura` presentation event sets; summon 2826 `Summon Straegis` (`:3654`) and 3491-3497 | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/abilities.sql`; README R8 | NR-08 |
+| Template | 78 `Straegis Fighter`, ability set 385 (was NULL; RECONSTRUCTED, NR-31), body `MOB_StraegisFighter.BS_MOB_StraegisFighter`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql` (78) | NR-02, NR-31 |
+| Pet abilities | 1156 `Straegis: Disengage` (`abilities.sql` (1156)), 2847 `Straegis: Dissonance` (`abilities.sql` (2847)), 1240 `Straegis Explode` (`abilities.sql` (1240)) with `sEmitAura` presentation event sets; summon 2826 `Summon Straegis` (`abilities.sql` (2826)) and 3491-3497 | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/abilities.sql`; README R8 | NR-08 |
 | Effect | Not traced in NR-02 (the pet abilities carry the effects) | UNRESOLVED | (seed trace) | NR-08 |
 | AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-08 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-08 |
