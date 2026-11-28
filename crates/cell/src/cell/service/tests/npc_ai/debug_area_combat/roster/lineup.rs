@@ -21,3 +21,16 @@ fn lineup_first_half_carries_its_sets() {
     assert_eq!(pairs.len(), 27, "the first half holds 27 lineup rows");
     assert_set_for_templates(&pairs);
 }
+
+/// The 23 second-half lineup rows and their sets. Revert proof: reverting the
+/// 1497 row to NULL fails here by its id.
+#[test]
+fn lineup_second_half_carries_its_sets() {
+    let pairs: Vec<(i32, i32)> = (1497..=1516)
+        .chain([1523, 1524])
+        .map(|id| (id, 390))
+        .chain([(1555, 6)])
+        .collect();
+    assert_eq!(pairs.len(), 23, "the second half holds 23 lineup rows");
+    assert_set_for_templates(&pairs);
+}
