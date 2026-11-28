@@ -56,6 +56,9 @@ mod live_db {
             .iter()
             .map(|(ability_id, rows)| (*ability_id, rows.to_vec()))
             .collect();
-        assert_eq!(actual, want, "Z12 hit sequences differ from the pinned table");
+        assert_eq!(
+            actual, want,
+            "Z12 hit sequences differ from the pinned table"
+        );
     }
 }

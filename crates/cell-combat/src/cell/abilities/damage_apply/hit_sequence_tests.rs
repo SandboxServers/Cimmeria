@@ -64,7 +64,14 @@ async fn pistol_shot_msgs(seq: u32) -> Vec<CellToBaseMsg> {
     let (tx, mut rx) = mpsc::channel(256);
     let outer = mgr.enter_cast_scope(Some(seq as i32));
     apply_damage_to_target(
-        PLAYER, NPC, PISTOL_SHOT, &ability, seq, false, &tx, &mut mgr,
+        PLAYER,
+        NPC,
+        PISTOL_SHOT,
+        &ability,
+        seq,
+        false,
+        &tx,
+        &mut mgr,
     )
     .await;
     mgr.exit_cast_scope(outer);
