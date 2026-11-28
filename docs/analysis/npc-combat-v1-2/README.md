@@ -123,7 +123,7 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NY-07 | Client name texts for the nameless templates (RE) | 2 | game-archaeology-specialist | G2 | Ready |
 | NY-08 | Guard vs Lieutenant original data (RE) | 2 | game-archaeology-specialist | G2 | Ready |
 | NY-09 | AI behaviour audit against the findings | 2 | npc-ai-spawn-advisor | none | Ready |
-| NY-10 | Lab: diagnostic probe of the ranged FX and the hit baseline | 2 | orchestrator with a lab-driver | ask first (D-NY11) | Ready (ask) |
+| NY-10 | Lab: diagnostic probe of the ranged FX and the hit baseline | 2 | orchestrator with a lab-driver | ask first (D-NY11) | Done (partial; redo at NY-50) |
 | NY-20 | Gate: re-slice waves 3-4 from the research | gate | architect | NY-03..10 | BlockedDependency |
 | NY-21 | Effect phase sequences 2000/2001/2007/2008 | 3 | packet-coder | NY-11, NY-20 | BlockedDependency |
 | NY-22 | Ranged weapon FX: the shared fix | 3 | rust-gameserver-dev | NY-20 | BlockedDependency |
