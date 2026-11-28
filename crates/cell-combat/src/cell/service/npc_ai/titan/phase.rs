@@ -43,7 +43,7 @@ pub(in crate::cell) async fn tick_phase(
     let Some(health) = npc.stats.get(cimmeria_entity::stats::HEALTH) else {
         return;
     };
-    let half_or_less = f64::from(health.cur) * 2.0 <= f64::from(health.max);
+    let half_or_less = health.max > 0 && f64::from(health.cur) * 2.0 <= f64::from(health.max);
     if !npc.extensions.contains::<TitanState>() {
         npc.extensions.insert(TitanState::default());
     }

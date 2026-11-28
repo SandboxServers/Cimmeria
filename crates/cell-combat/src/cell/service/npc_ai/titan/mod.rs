@@ -1,6 +1,10 @@
 //! The Straegis Titan's damage phase (NX-14, `docs/analysis/npc-combat-v1-1/
 //! kit-spec.md` section 5, decision D-NX6).
 //!
+//! The 50% threshold is RECONSTRUCTED and the phase mechanic is unconfirmed:
+//! the original client's `D` animation set exists, but its meaning is
+//! unresolved (README F11).
+//!
 //! The mechanic keys on the kit, not on a template id: an NPC whose known
 //! abilities include [`CREATE_TASKER`] (3502) gets a [`TitanState`] extension.
 //! In phase `S` it may cast only the two plain attacks; once its health falls

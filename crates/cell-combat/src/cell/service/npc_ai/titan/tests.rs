@@ -116,6 +116,45 @@ async fn titan_phase_does_not_repeat() {
 }
 
 #[tokio::test]
+async fn phase_switch_sends_the_transition_sequence() {
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 40, true);
+    mgr.create_entity(602, "Agnos", [1.0, 0.0, 0.0], [0.0; 3])
+        .unwrap();
+    let p = mgr.get_entity_mut(602).unwrap();
+    p.is_player = true;
+    p.player_id = Some(902);
+    mgr.connect_entity(602);
+    let _ = mgr.compute_aoi_changes();
+
+    let msgs = tick_phase(&mut mgr).await;
+    let args = msgs
+        .iter()
+        .find_map(|m| match m {
+            CellToBaseMsg::WitnessEntityMethod {
+                witness_id: 602,
+                entity_id: TITAN,
+                method_index,
+                args,
+                ..
+            } if *method_index == crate::mercury::method_idx::ON_SEQUENCE => Some(args.clone()),
+            _ => None,
+        })
+        .expect("the witness receives onSequence 3034");
+    assert_eq!(&args[0..4], &3034i32.to_le_bytes(), "sequence id");
+    assert_eq!(
+        &args[4..8],
+        &(TITAN as i32).to_le_bytes(),
+        "source is the Titan"
+    );
+    assert_eq!(
+        &args[8..12],
+        &(TITAN as i32).to_le_bytes(),
+        "target is the Titan"
+    );
+}
+
+#[tokio::test]
 async fn non_titan_never_switches() {
     let mut mgr = world();
     add_npc(&mut mgr, TITAN, 10, false);
@@ -167,6 +206,63 @@ fn phase_s_filters_the_selector() {
     }
     let pick = crate::cell::service::npc_ai::choose_npc_ability(TITAN, &mgr);
     assert_eq!(pick, None, "phase S never picks 3502 or 3503");
+}
+
+/// A melee-range, non-ranged definition, so the melee branch of the reach
+/// selector can pick the ability.
+fn melee_def(id: i32) -> cimmeria_entity::abilities::AbilityDef {
+    cimmeria_entity::abilities::AbilityDef {
+        ability_id: id,
+        name: "test".to_string(),
+        cooldown: 0.5,
+        warmup: 0.0,
+        flags: 0,
+        is_ranged: false,
+        min_range: 0.0,
+        max_range: 30.0,
+        target_type_id: 0,
+        effect_ids: vec![],
+        moniker_ids: vec![],
+        item_monikers: vec![],
+        required_ammo: 0,
+        event_set_id: None,
+        velocity: 0.0,
+        type_id: Default::default(),
+        passive: false,
+    }
+}
+
+#[test]
+fn phase_s_filters_the_within_reach_selector() {
+    use crate::cell::service::npc_ai::choose_npc_ability_within_reach as within_reach;
+
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 100, true);
+    for id in [CREATE_TASKER, DETONATE_TASKER] {
+        mgr.ability_defs.insert(id, melee_def(id));
+    }
+    // As in `phase_s_filters_the_selector`: only the tasker pair is off cooldown.
+    let abilities = &mut mgr.get_entity_mut(TITAN).unwrap().abilities;
+    for id in abilities.known_ability_ids() {
+        if id != CREATE_TASKER && id != DETONATE_TASKER {
+            abilities.start_ability_cooldown(id, std::time::Duration::from_secs(60));
+        }
+    }
+    // 2.0 enters the melee branch; 20.0 skips it and takes the in-reach branch.
+    assert_eq!(
+        within_reach(TITAN, &mgr, 2.0, 40.0),
+        None,
+        "melee branch, phase S"
+    );
+    assert_eq!(
+        within_reach(TITAN, &mgr, 20.0, 40.0),
+        None,
+        "in-reach branch, phase S"
+    );
+
+    // Phase D lifts the block, so the same call now finds the tasker.
+    into_phase_d(&mut mgr);
+    assert_eq!(within_reach(TITAN, &mgr, 20.0, 40.0), Some(CREATE_TASKER));
 }
 
 fn into_phase_d(mgr: &mut SpaceManager) {
@@ -232,4 +328,48 @@ fn reset_from_s_logs_nothing() {
     let logs = LogCapture::install();
     super::on_reset(&mut mgr, TITAN, "death");
     assert_eq!(changes(&logs, "S"), 0);
+}
+
+#[tokio::test]
+async fn zero_max_health_does_not_switch() {
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 0, true);
+    let h = mgr
+        .get_entity_mut(TITAN)
+        .unwrap()
+        .stats
+        .get_mut(cimmeria_entity::stats::HEALTH)
+        .unwrap();
+    h.update(0, 0, 0);
+    tick_phase(&mut mgr).await;
+    assert_ne!(phase(&mgr), Some(Phase::D), "0/0 health is not half");
+}
+
+#[tokio::test]
+async fn fight_tick_switches_the_phase() {
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 30, true);
+    mgr.create_entity(602, "Agnos", [2.0, 0.0, 0.0], [0.0; 3])
+        .unwrap();
+    let p = mgr.get_entity_mut(602).unwrap();
+    p.is_player = true;
+    p.player_id = Some(902);
+    mgr.connect_entity(602);
+    let _ = mgr.compute_aoi_changes();
+    let titan = mgr.get_entity_mut(TITAN).unwrap();
+    titan.threat_list.insert(602, 10.0);
+    crate::cell::service::npc_ai::force_ai_state(titan, AiState::Fighting);
+
+    let (tx, _rx) = mpsc::channel(4096);
+    crate::cell::service::npc_ai::npc_ai_tick_for_test(
+        &tx,
+        &mut mgr,
+        &crate::test_support::NoContentEvents,
+    )
+    .await;
+    assert_eq!(
+        phase(&mgr),
+        Some(Phase::D),
+        "the Fighting tick switches the Titan"
+    );
 }
