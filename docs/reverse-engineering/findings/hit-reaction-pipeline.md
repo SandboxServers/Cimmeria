@@ -12,6 +12,7 @@ A hit reaction (impact particle, hit sound, `sHit` flinch) appears on an NPC onl
 - The target templates (`KIS-SA_Sing_Target`, `KIS-SA_Burst_Target`, `KIS-SA_Melee_Target`) are generic. They read a KD key (`Hit`, `HitBurst`, `HitMelee`, or the NVP `hitDamage`) from the *Source's* `Weapon` slot `ComponentKismetData` (ORIGINAL CLIENT VERIFIED for the literal keys; STRONGLY INFERRED for the slot).
 - The impact effect and the flinch animation name (`cHit`/`sHit`) therefore come from the attacker's weapon KD, not from the target's body (STRONGLY INFERRED).
 - The C7 contract (2002-2006 for RC_HIT..RC_MISS, nothing for RC_NONE) is correct as far as the client shows. Three refinements for NY-21/NY-23 are listed in [§ NY-11 conformance](#ny-11-conformance).
+- Root cause: a shared runtime defect (no target hit sequence is sent); see [§ Root cause](#root-cause-runtime-defect-asset-gap-or-both).
 
 ## 1. Event sets for the five abilities (Q1)
 
@@ -66,14 +67,15 @@ Reading (STRONGLY INFERRED unless marked):
 | NPC | Abilities | Target script | Key read | KD entry that answers | Target animation | Class |
 |---|---|---|---|---|---|---|
 | NID guard (template 24, `WP-Human.WP_SMG_1A`) | 559 (set 289) | `Burst_Target` | `HitBurst` | `KD_WP-Human` export 289 `HM-Hit_SBR_burstASR` (SeqEvent 7, `WFX-bulletburst`, `alertXBR/sbr/burst/hit`, `cHitS`/`sHitS`); miss 561 (11) | `sHitS` in the target's stance AnimSet | STRONGLY INFERRED |
-| NID guard | 584 (set 262) | `Sing_Target` | `Hit` | an SBR `Sing` hit entry: listed in the SMG component, fields not dumped | — | UNRESOLVED |
+| NID guard | 584 (set 262) | `Sing_Target` | `Hit` | `KD_WP-Human` export 290 `HM-Hit_SBR_Sing` (SeqEvent 7, `WFX-bullethit`, `alertXBR/sbr/sing/hit`, `cHit`/`sHit`) | `sHit` | ORIGINAL CLIENT VERIFIED (KD); STRONGLY INFERRED (link) |
 | Jaffa (1380, staff) | 1433 / 710 (set 301) | `Melee_Target` | `HitMelee` | `KD_WP-Jaffa` export 52 `JF-Hit_MELSM_Sing` Key `Hitmelee` (7, `WFX-melee`, `melee_gen/sm/hit`, `cHit`/`sHit`); FName compare is case-insensitive | `sHit` | STRONGLY INFERRED |
-| Jaffa, unarmed (`WP_HandToHand_1A`) | set 301 | `Melee_Target` | `HitMelee` | `HM-Hit_MELH2H_Sing` and its crit/glance/miss siblings (listed, fields not dumped) | — | UNRESOLVED |
+| Jaffa, unarmed (`WP_HandToHand_1A`) | set 301 | `Melee_Target` | `HitMelee` | `KD_WP-Human` export 287 `HM-Hit_MELH2H_Sing` (SeqEvent 7, Key `Hitmelee`, `WFX-melee`, `melee_gen/h2h/hit`, `cHit`/`sHit`) | `sHit` | ORIGINAL CLIENT VERIFIED (KD); STRONGLY INFERRED (link) |
 | PRU drone (`MOB_DroneFlyer00`) | 221 (set 803) | `Sing_Target` (2004: `Beam_Source`) | `EnergyShock` (NVP) | `MOB_CA_DroneTank` exports 52 / 54 / 53 / 55 (`Mul_CA-Hit*_EnergyShock`, SeqEvent 7-10, `WFX-ExploElectricSmall`); no miss entry | none named in the KD | ORIGINAL CLIENT VERIFIED (KD); STRONGLY INFERRED (link) |
+| ScavDog (76) | 1433 (set 301) | `Melee_Target` | `HitMelee` | the attacker's weapon `HitMelee` entry (STRONGLY INFERRED); the dog's own `KD_MOBs` `MOB-Hit*` and AnimSet `sHit` not read | not read | UNRESOLVED |
 
-- Template 1380 was not re-read here; the staff row assumes it carries `WP-Jaffa.WP_Staff_Plasma_4A` like the reference Jaffa. Check `entity_templates.sql` before relying on it (UNRESOLVED).
+- Templates 1380 and 1381 (Debug Area reference copies of 1371, `entity_templates_debug_area_reference.sql:7`) and the world templates 160 and 159 all wear `WP-Jaffa.WP_Staff_Plasma_4A` (CURRENT CIMMERIA IMPLEMENTATION, `entity_templates_debug_area_reference.sql:12-13`, `entity_templates.sql:324,335`), so the staff row above holds.
 - The PRU's hit KD sits in its own `Weapon` slot. On a PRU-vs-player shot, the Source is the drone, so the drone's `EnergyShock` hit entries play on the player. On a player hitting a PRU, the player's weapon KD plays on the drone (STRONGLY INFERRED, from §2 item 4).
-- `KD_MOBs` `MOB-Hit`, `MOB-HitCrit`, `MOB-HitCrit2x`, `MOB-HitGlance`, `MOB-HitMiss` on creature bodies are the only hit KD a body owns (ORIGINAL CLIENT VERIFIED, [mechanical-and-other-creature-assets.md](mechanical-and-other-creature-assets.md)). Their `KeyName` and how a target template reaches them were not read (UNRESOLVED).
+- `KD_MOBs` `MOB-Hit`, `MOB-HitCrit`, `MOB-HitCrit2x`, `MOB-HitGlance`, `MOB-HitMiss` on creature bodies are the only hit KD a body owns (ORIGINAL CLIENT VERIFIED, [mechanical-and-other-creature-assets.md](mechanical-and-other-creature-assets.md)). Dumped (ORIGINAL CLIENT VERIFIED, `Character\KD_MOBs.upk` exports 1-5, `--prop-offset 4`): `MOB-Hit`, `MOB-HitCrit`, `MOB-HitCrit2x`, `MOB-HitGlance` and `MOB-HitMiss` have `KeyName` `Hit` and `SequenceEvent` 7-11, and only a `Recoil` reference, no `cHit`/`sHit`. How a target template reaches them is UNRESOLVED (D-NY9c).
 
 ## 4. The client handlers (Q4, Q5)
 
@@ -144,11 +146,19 @@ Play path (ORIGINAL CLIENT VERIFIED):
 - **2000/2001 need not precede 2002.** None of the four sets has a 2000, 2001 or 2007 row, so nothing exists to send (ORIGINAL CLIENT VERIFIED). The client builds each `onSequence` independently; nothing in `FUN_00d05790`..`FUN_00d06dd0` checks for an earlier event of the same instance (ORIGINAL CLIENT VERIFIED for the code read; a check inside the event handler map is UNRESOLVED).
 - Set 803 event 2004 (double crit) is `KIS-SA_Beam_Source` with `beamWeapon=EnergyShock`: a double crit re-draws the drone's beam instead of an impact (ORIGINAL CLIENT VERIFIED that the row is so; STRONGLY INFERRED effect). Set 289's 2008 row is the same Source-in-target-set pattern.
 
+## Root cause: runtime defect, asset gap or both
+
+- **Runtime defect: CONFIRMED.** Cimmeria sends no `onSequence` for events 2002-2006 on a hit. `damage_apply/mod.rs:397` calls only `hit_wire::send_hit_results` (`onEffectResults` and `onStatUpdate`), and the damage path has no `200x` literal. `onEffectResults` plays nothing (§4.3). Class: CURRENT CIMMERIA IMPLEMENTATION + ORIGINAL CLIENT VERIFIED (`FUN_00d05370`).
+- **Asset bindings present:** the seed sets, cooked sets and weapon KD entries in §2-§3 exist for NID burst (set 289), NID single shot (`HM-Hit_SBR_Sing`, `KD_WP-Human` export 290), Jaffa melee (set 301, `JF-Hit_MELSM_Sing`) and PRU (set 803). Class: ORIGINAL CLIENT VERIFIED.
+- **Asset bindings not shown:** ScavDog (D-NY9g) and whether the target templates reach the `KD_MOBs` `MOB-Hit*` entries (D-NY9c). Class: UNRESOLVED.
+- **Verdict:** both, with the runtime defect proven and sufficient to explain every reported missing reaction; the asset side is not proven complete. NY-11 fixes the runtime side first; NY-23 UAT decides the rest (D-NY11).
+
 ## Hit pipeline registry
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
 | Reaction trigger | `onSequence` only; `onEffectResults` plays nothing | ORIGINAL CLIENT VERIFIED | `FUN_00d05370` | NY-03 |
+| Current server hit sequence | none sent (onEffectResults only) | CURRENT CIMMERIA IMPLEMENTATION | `damage_apply/mod.rs:397`; `hit_wire.rs` | NY-03 |
 | Wire ResultCode | `RC_*` (0 None .. 5 Glancing) | STRONGLY INFERRED | `enumerations.xml:252-262`; `SGWBeing.def` | NY-03 |
 | ResultCode → event | 1→2002, 3→2003, 4→2004, 5→2005, 2→2006 | EARLIEST LEGACY DATA | `AbilityManager.py:255-262` | NY-03 |
 | RC_NONE → event | none for a target reaction (legacy 2008 = Source re-fire) | STRONGLY INFERRED | cooked `_262`, `_289` | NY-03 |
@@ -183,7 +193,6 @@ Changes for NY-21 / NY-23:
 |---|---|---|
 | D-NY9a: which `SeqEvent_EffectPulse` `EventType` (0-4) each event id 2002-2006 fires | decode the handler map `DAT_01ef22fc` behind `FUN_00d01bd0` | UNRESOLVED |
 | D-NY9b: CombatQueue `onEffectResults` (`0x00eb1630` area): ResultCode → Lua `hitType` remap, EffectID lookup | headless decompile of `0x00eb1630`, `0x00eb1230`, `0x00eb0a70`, `0x00eb11a0`; the run this packet queued failed on the Ghidra project lock | UNRESOLVED |
-| D-NY9c: `KD_MOBs` `MOB-Hit*` KeyNames and whether `Burst_Target`'s `Abilities` literal reaches them | `inspect-export --props` on `Character\KD_MOBs.upk` | UNRESOLVED |
-| D-NY9d: NID SMG `Sing` hit entry (set 262) and the unarmed `HM-Hit_MELH2H_Sing` fields | dump the remaining `KD_WP-Human` exports | UNRESOLVED |
-| D-NY9e: template 1380's weapon component | read `entity_templates.sql` | UNRESOLVED |
+| D-NY9c: whether any target template reaches the `KD_MOBs` `MOB-Hit*` entries (KeyNames dumped, §3); `Burst_Target`'s `Abilities` literal is the candidate | decode the `VariableLinks` of `Burst_Target` (D-NY9f) | UNRESOLVED |
+| D-NY9g: ScavDog (76) AnimSet `sHit` and whether its `KD_MOBs` `MOB-Hit*` entries are reached | inspect-export --props on the ScavDog body package and `Character\KD_MOBs.upk` | UNRESOLVED |
 | D-NY9f: the variable-link wiring of `SeqAct_ComponentSlotData` 797-803 / 754-760 / 778-783 to the SeqVars in §2 | decode `VariableLinks` arrays (`extract_kismet` prints counts only) | UNRESOLVED |
