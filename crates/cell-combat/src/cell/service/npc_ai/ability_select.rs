@@ -25,7 +25,7 @@ use crate::cell::space_manager::SpaceManager;
 /// an ability the server knows nothing about must not be silently confined
 /// to 3 m. This keeps the pre-existing behaviour for every def-less ability
 /// the fixtures rely on.
-fn effective_max_range(def: Option<&AbilityDef>, npc_attack_range: f32) -> f32 {
+pub(super) fn effective_max_range(def: Option<&AbilityDef>, npc_attack_range: f32) -> f32 {
     match def {
         Some(d) if !d.is_ranged => crate::cell::combat::NPC_MELEE_RANGE,
         Some(d) if d.max_range > 0.0 => d.max_range,
@@ -133,6 +133,12 @@ pub(super) fn npc_is_melee_only(npc_id: u32, space_mgr: &SpaceManager) -> bool {
 /// the fight tick's existing out-of-range arm does the right thing for
 /// free: a mobile NPC chases, and a stationary one holds and turns to face.
 ///
+/// Since D-NY3 (NY-26) the fallback yields to a cooling ranged ability that
+/// reaches the target (see `tactical_range`): `None` then leaves `fight.rs`
+/// on `NPC_ATTACK_RANGE` (30 m), which holds with line of sight and paths
+/// without it. Beyond that reach the fallback still closes, and the NPC
+/// stops once inside it.
+///
 /// # Melee first inside reach (NC-20, D-NC4)
 ///
 /// An NPC whose target is inside `NPC_MELEE_RANGE` takes an off-cooldown melee
@@ -184,7 +190,14 @@ pub(in crate::cell) fn choose_npc_ability_within_reach(
             && effective_max_range(space_mgr.ability_defs.get(&id), npc_attack_range) >= target_dist
     });
 
-    in_reach.or_else(|| choose_npc_ability(npc_id, space_mgr))
+    in_reach.or_else(|| {
+        if super::tactical_range::holds_for_ranged(npc_id, space_mgr, target_dist, npc_attack_range)
+        {
+            None
+        } else {
+            choose_npc_ability(npc_id, space_mgr)
+        }
+    })
 }
 
 /// Resolve `(max_range, min_range)` for a chosen ability, falling back

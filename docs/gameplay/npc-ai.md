@@ -335,6 +335,17 @@ fallbacks. The reach gate and the melee-first rule are described in [NPC combat 
 **Reach gate and melee-first (NC-20, D-NC4).** The distance gate and the melee-first rule inside
 `NPC_MELEE_RANGE` are described with the selector in [npc-combat-references.md](npc-combat-references.md#shared-stages).
 
+**D-NY3: hold the ranged band (NY-26; RECONSTRUCTED, the legacy had no rule).**
+Owner decision of 2026-11-28. Beyond melee reach, an NPC whose ranged ability
+reaches the target stays in that band and waits for the ability to cool,
+instead of closing to swing. It goes melee only inside melee reach, or when the
+ranged ability is unusable: not known, refused by the pet or Titan filter, or
+out of range. A cooldown is not unusable. The hold lives in `tactical_range.rs`
+and covers the Jaffa (set 4: 584 ranged, 710 melee) and the Goa'uld (set 5:
+711 melee, 712 ranged); V2's NR-32 inherits it. Before this rule the fallback
+picked the off-cooldown 710 while 584 cooled, and `fight.rs` chased it on its
+3 m reach.
+
 `NPC_MELEE_RANGE` is derived from the weapon table rather than invented.
 `resources.items` carries `min_melee_range` / `max_melee_range` alongside
 the ranged pair; across every item binding an `EVENT_ITEM_MELEE` ability the
