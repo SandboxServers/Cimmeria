@@ -114,6 +114,8 @@ policy guard in `placeholder_policy.rs`.
 
 RE findings: [reference-npc-presentation.md](../reverse-engineering/findings/reference-npc-presentation.md) (NID, Jaffa, PRU), [scavdog-combat-assets.md](../reverse-engineering/findings/scavdog-combat-assets.md) (ScavDog), [ability-animation-links.md](../reverse-engineering/findings/ability-animation-links.md) (the event-set links).
 
+Z12 presentation and tactical rows: the NY-40 checklist ([uat-checklist.md](../analysis/npc-combat-v1-2/uat-checklist.md)) has one row per creature for each presentation item (ranged and melee animation, projectile and particles, attack sound, hit reaction, attacker name, combat state, death, loot and respawn) and for tactical range, aggro, disengage and leash. The presentation rows test the bindings from D-NY4 and NY-22a, NY-24b and NY-31. The Jaffa tactical row (J5) checks the ranged band that NY-26 sets (D-NY3). Every row stays open until a lab run or owner retest (NY-52) records a result; rows that cannot pass today are listed as UNRESOLVED.
+
 ## How to add a new NPC combat profile
 
 NC-34's [roster follow-up](../analysis/npc-combat-reference/roster-followup.md)
