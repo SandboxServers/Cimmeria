@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { drain, planPosts, validateEvent } from '../outbox-lib.mjs';
-import { ambientRemaining, buildTurn, isDevRequest, recordAmbient, requestState } from '../turn-lib.mjs';
+import { ambientRemaining, buildTurn, isDevRequest, isStatusQuestion, recordAmbient, requestState } from '../turn-lib.mjs';
 import { engagement, poll } from '../watch-lib.mjs';
 
 const channelId = '100000000000000002';
@@ -157,9 +157,26 @@ test('request state is decided by the watcher: dev requests queue or wait for re
   assert.equal(isDevRequest('can you add a /time command?'), true);
 });
 
+test('status questions are queued to the orchestrator for authorized askers only', () => {
+  const q = 'Daniel, tell me the status of the active campaign: what is merged, what is unpushed, how long is left?';
+  assert.equal(isStatusQuestion(q), true);
+  assert.equal(requestState(m({ content: q }), allow), 'queued-to-orchestrator');
+  assert.equal(requestState(m({ authorId: stranger, content: q }), allow), 'status-not-queued');
+  assert.equal(requestState(m({ content: 'Daniel, what is the orchestrator doing right now?' }), allow), 'queued-to-orchestrator');
+  assert.equal(requestState(m({ content: 'Daniel, can you update me on the campaign?' }), allow), 'queued-to-orchestrator');
+  assert.equal(requestState(m({ content: 'Daniel, why does the cooked resync stall?' }), allow), 'researching');
+  // A dev request that merely mentions status stays a dev request.
+  assert.equal(isStatusQuestion('Daniel, please add a status command'), false);
+  assert.equal(requestState(m({ content: 'Daniel, please add a status command' }), allow), 'queued-to-orchestrator');
+  // The turn marks authorized status questions with a kind; unauthorized ones are not queued at all.
+  const t = buildTurn({ messages: [m({ id: id(1), content: q }), m({ id: id(2), authorId: stranger, content: q })], botId, allowlist: allow, ambientRemaining: 0 });
+  assert.deepEqual(t.direct.map((x) => [x.id, x.state, x.kind]), [[id(1), 'queued-to-orchestrator', 'status-question'], [id(2), 'status-not-queued', 'status-question']]);
+  assert.match(t.prompt, /"state":"status-not-queued"/);
+});
+
 test('buildTurn: direct and ambient are separate blocks, ambient is capped at 10 and gated by budget', () => {
   const chatter = Array.from({ length: 14 }, (_, n) => m({ id: id(100 + n), engaged: null, content: `chat ${n}` }));
-  const direct = m({ id: id(1), content: 'Daniel, status?' });
+  const direct = m({ id: id(1), content: 'Daniel, what port is it on?' });
   const t = buildTurn({ messages: [direct, ...chatter], botId, allowlist: allow, ambientRemaining: 2 });
   assert.equal(t.direct.length, 1);
   assert.equal(t.ambient.length, 10);
@@ -236,4 +253,28 @@ test('outbox events carry a validated request ref and the follow-up replies to i
   writeFileSync(outboxFile, [e('a', id(7)), e('d', id(8))].map((x) => JSON.stringify(x)).join('\n') + '\n');
   drain({ outboxFile, stateFile });
   assert.equal(JSON.parse(readFileSync(stateFile, 'utf8')).posts.length, 2);
+});
+
+// ---- status question round trip: queue entry, orchestrator status-reply, threaded post ----
+
+test('a status question is queued as kind status-question and its status-reply threads under it', () => {
+  assert.equal(validateEvent({ kind: 'status-reply', title: 'x' }).ok, false); // needs the request id
+  assert.equal(validateEvent({ kind: 'status-reply', title: 'Campaign status', request: id(1) }).ok, true);
+  const root = mkdtempSync(join(tmpdir(), 'status-'));
+  mkdirSync(join(root, '.claude', 'state'), { recursive: true });
+  writeFileSync(join(root, '.claude', 'state', 'discord-authorized.json'), JSON.stringify([{ id: human.id, handle: 'human' }]));
+  const pollFile = join(root, 'poll.json');
+  const q = 'Daniel, what is the status of the campaign and what is unpushed?';
+  writeFileSync(pollFile, JSON.stringify({ botId, skipped: 0, messages: [m({ id: id(1), content: q }), m({ id: id(2), authorId: stranger, authorized: false, content: q })] }));
+  const env = { ...process.env, DISCORD_REPO_ROOT: root };
+  const prep = JSON.parse(execFileSync(process.execPath, [join(import.meta.dirname, '..', 'turn.mjs'), 'prepare', pollFile], { env, encoding: 'utf8' }));
+  assert.equal(prep.queued, 1); // the unauthorized asker is not queued
+  const queue = readFileSync(join(root, '.claude', 'state', 'discord-requests.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  assert.deepEqual(queue.map((e) => [e.message_id, e.status, e.kind]), [[id(1), 'new', 'status-question']]);
+  const notify = join(import.meta.dirname, '..', 'notify.mjs');
+  const sent = execFileSync(process.execPath, [notify, '--kind', 'status-reply', '--request', id(1), '--title', 'Campaign status', '--detail', 'Two branches unpushed.'], { env, encoding: 'utf8' });
+  assert.equal(sent.trim(), 'queued');
+  const drained = JSON.parse(execFileSync(process.execPath, [join(import.meta.dirname, '..', 'outbox.mjs')], { env, encoding: 'utf8' }));
+  assert.deepEqual(drained.posts.map((p) => [p.replyTo, p.events.map((x) => x.kind)]), [[id(1), ['status-reply']]]);
+  assert.equal(drained.posts[0].requestText, q);
 });

@@ -60,6 +60,18 @@ test('a replayed turn does not queue the same message twice', () => {
   assert.equal(lines(s.queueFile).length, 1);
 });
 
+test('a status question gets kind status-question only when its author is authorized', () => {
+  const s = setup(JSON.stringify([{ id: authId, handle: 'exampleuser' }]));
+  const asked = [{ ...msgs[0], kind: 'status-question' }, { ...msgs[1], kind: 'status-question' }];
+  const out = 'REQUEST 300000000000000001\nREQUEST 300000000000000002';
+  assert.equal(queueRequests({ agentOutput: out, messages: asked, ...s, now: new Date(0) }), 2);
+  const [a, b] = lines(s.queueFile);
+  assert.equal(a.kind, 'status-question');
+  assert.equal(a.status, 'new');
+  assert.equal('kind' in b, false); // an unauthorized asker is never an accepted status question
+  assert.equal(b.status, 'unauthorized');
+});
+
 test('no REQUEST lines appends nothing', () => {
   const s = setup();
   assert.equal(queueRequests({ agentOutput: 'no reply needed', messages: msgs, ...s }), 0);

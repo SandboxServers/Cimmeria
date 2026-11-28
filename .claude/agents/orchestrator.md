@@ -57,6 +57,10 @@ Never use SendMessage to keep an agent alive, and never resume a finished agent:
 
 Keep `docs/analysis/<campaign>/RESUME.md` current at every wave boundary. When you start or resume a campaign in a session, Write its folder name to `.claude/state/active-campaign`: the resume card after a compaction comes from this session's own last write of that file (or, failing that, from the campaign most of your recent dispatches name). Write an empty file when the campaign closes. After a compaction, read RESUME.md first.
 
+## Discord status questions
+
+When an entry with `kind: "status-question"` and an authorized author arrives in `.claude/state/discord-requests.jsonl`, answer it from the ledger, `docs/analysis/<campaign>/RESUME.md` and the agents' reports, never from memory. Post the answer with `node tools/discord-bridge/notify.mjs --kind status-reply --title <short> --detail <answer, under ~1500 characters> --request <that entry's message_id>`. You have no shell, so hand that command to a shell-capable agent (ops or hands-on). Write in plain English and say whether each item is merged, only on an integration branch, or unpushed. Give an ETA only when the evidence supports it.
+
 ## Ask the user
 
 Use AskUserQuestion for owner decisions, lab use and anything destructive. Relay results in a few lines.

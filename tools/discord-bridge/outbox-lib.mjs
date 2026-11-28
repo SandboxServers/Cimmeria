@@ -6,7 +6,7 @@ import { snowflake } from './discord.mjs';
 
 export const KINDS = [
   'merged', 'pr-opened', 'ci-red', 'ci-green', 'release', 'blocked',
-  'decision-needed', 'campaign-milestone', 'uat-result',
+  'decision-needed', 'campaign-milestone', 'uat-result', 'status-reply',
 ];
 export const CAPS = { source: 80, title: 100, detail: 400, refs: 200 };
 
@@ -37,6 +37,8 @@ export function validateEvent(input) {
   };
   if (ev.request && !snowflake.test(ev.request)) errors.push('request must be a Discord message id (17 to 20 digits)');
   if (!KINDS.includes(ev.kind)) errors.push(`kind must be one of ${KINDS.join('|')}`);
+  // The orchestrator's answer to a queued status question; it must thread under that question.
+  if (ev.kind === 'status-reply' && !ev.request) errors.push('status-reply needs --request <Discord message id of the status question>');
   if (!ev.title) errors.push('title is required');
   for (const [field, cap] of Object.entries(CAPS)) {
     if (ev[field].length > cap) errors.push(`${field} is over ${cap} characters`);

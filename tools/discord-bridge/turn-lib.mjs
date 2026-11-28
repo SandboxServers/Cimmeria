@@ -5,7 +5,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { isAuthorized } from './queue-lib.mjs';
 
-export const STATES = ['answering-now', 'researching', 'queued-to-orchestrator', 'pending-maintainer-review'];
+export const STATES = ['answering-now', 'researching', 'queued-to-orchestrator', 'pending-maintainer-review', 'status-not-queued'];
 export const AMBIENT_DEFAULT_PER_HOUR = 3;
 export const AMBIENT_PROMPT_CAP = 10;
 
@@ -18,7 +18,14 @@ const IMPERATIVE = new RegExp(`^\\s*(?:(?:please|pls)[,\\s]+)?(?:${DEV_VERBS})\\
 const POLITE = /\b(?:please|pls|can you|could you|would you|can we|could we|we need|i need|i want|i'd like|let'?s|go ahead and|you should)\b/i;
 // Asking for information with a dev verb in it ("update me on", "how to build") is not a work request.
 const INFO_ASK = /\b(?:tell me|show me|give me|update (?:me|us|on)|how (?:to|do|does|can|would|should)|make sense)\b/i;
-const RESEARCH = /\b(?:why|compare|explain|walk me through|how (?:does|do|is|are|did)|analy[sz]e|summari[sz]e|research|look into|find out|status of|what is being)\b/i;
+const RESEARCH = /\b(?:why|compare|explain|walk me through|how (?:does|do|is|are|did)|analy[sz]e|summari[sz]e|research|look into|find out|what is being)\b/i;
+// Live orchestrator state (campaign status, progress, ETA, what is merged or unpushed, what it is doing).
+// Only the orchestrator session knows these, so such questions are queued to it, never answered from memory.
+const STATUS_ASK = new RegExp(
+  '\\b(?:status|progress|eta|how long|how much longer|how far|orchestrator|campaign|integration branch|unpushed|' +
+  '(?:what|which)\\b[^?.!]*\\b(?:merged|pushed|done|complete[d]?|finished|left|remaining|being worked on|in progress))\\b',
+  'i',
+);
 
 /** Strips the bot mention and the persona name so "Daniel, fix X" reads as an imperative. */
 function bare(content) {
@@ -35,11 +42,19 @@ export function isDevRequest(content) {
   return POLITE.test(text) && DEV_VERB.test(text) && !INFO_ASK.test(text);
 }
 
+/** Heuristic, no LLM: does this message ask about live orchestrator state? Development requests win. */
+export function isStatusQuestion(content) {
+  return !isDevRequest(content) && STATUS_ASK.test(bare(String(content)));
+}
+
 /** One of STATES for a directly engaged message. Authorization is by numeric id only. */
 export function requestState(message, allowlist) {
+  const authorized = isAuthorized(message.authorId, allowlist);
   if (isDevRequest(message.content)) {
-    return isAuthorized(message.authorId, allowlist) ? 'queued-to-orchestrator' : 'pending-maintainer-review';
+    return authorized ? 'queued-to-orchestrator' : 'pending-maintainer-review';
   }
+  // A status question from anyone not on the list is not queued: live state is for authorized people.
+  if (isStatusQuestion(message.content)) return authorized ? 'queued-to-orchestrator' : 'status-not-queued';
   const text = bare(String(message.content));
   return RESEARCH.test(text) || text.length > 280 ? 'researching' : 'answering-now';
 }
@@ -52,7 +67,7 @@ export function buildTurn({ messages, botId, skipped = 0, allowlist, ambientRema
   const human = messages.filter((m) => !m.isBot && m.authorId !== botId);
   const direct = human
     .filter((m) => m.engaged)
-    .map((m) => ({ ...m, state: requestState(m, allowlist) }));
+    .map((m) => ({ ...m, state: requestState(m, allowlist), ...(isStatusQuestion(m.content) ? { kind: 'status-question' } : {}) }));
   const ambientAll = human.filter((m) => !m.engaged);
   const allowAmbient = ambientRemaining > 0;
   const ambient = allowAmbient ? ambientAll.slice(-AMBIENT_PROMPT_CAP) : [];
