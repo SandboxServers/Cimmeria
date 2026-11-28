@@ -24,6 +24,8 @@ export const ATTACHMENT_SECRET_PATTERNS = [
   [/\bbearer\s+[A-Za-z0-9._~+/-]{12,}/i, 'an auth header value'],
   [/\bauthorization\s*[:=]\s*["']?(?:\w+\s+)?[A-Za-z0-9._~+/=-]{12,}/i, 'an auth header value'],
   [/-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----/, 'a private key'],
+  // Provider token prefixes, with or without a label. A bare git SHA has no such prefix, so it still passes.
+  [/\b(?:gh[pousr]_|github_pat_|sk-|xox[abprs]-|AKIA|ASIA)[A-Za-z0-9_-]{16,}/, 'a provider token'],
   [/(?:api[_-]?key|secret|token|password|passwd|key)[A-Za-z0-9_]*["']?\s*[:=]\s*["']?[A-Za-z0-9._~+/=-]{20,}/i, 'a key, secret, token or password value'],
 ];
 
@@ -97,11 +99,16 @@ export function scanAttachmentText(text) {
   return hit ? hit[1] : null;
 }
 
+/** Sum of the loaded file sizes, in bytes: the number the multipart upload is measured against. */
+export function loadedTotalBytes(files) {
+  return files.reduce((sum, f) => sum + f.data.length, 0);
+}
+
 /**
  * Post-time check: validates again, reads the bytes and scans text files. Returns { ok, errors, files } with
  * files as [{ name, data: Buffer }] ready for the multipart upload. Nothing is read when any check fails.
  */
-export function loadAttachments(list, root = repoRoot()) {
+export function loadAttachments(list, root = repoRoot(), { openFile = openSync } = {}) {
   const checked = checkAttachments(list, root);
   if (!checked.ok) return { ok: false, errors: checked.errors, files: [] };
   const errors = [];
@@ -113,7 +120,14 @@ export function loadAttachments(list, root = repoRoot()) {
       continue;
     }
     // Open once and check the handle against a fresh path check: a swap, growth or extra hard link is caught here.
-    const fd = openSync(check.path, 'r');
+    // A read failure is an attachment error, never a throw: the text post still goes out.
+    let fd;
+    try {
+      fd = openFile(check.path, 'r');
+    } catch {
+      errors.push(`${rel}: the file could not be opened`);
+      continue;
+    }
     let data;
     try {
       const st = fstatSync(fd, { bigint: true });
@@ -148,5 +162,7 @@ export function loadAttachments(list, root = repoRoot()) {
     }
     files.push({ name: basename(rel), data });
   }
+  // The total is checked on the bytes actually loaded: a file that grew after the list check still counts in full.
+  if (loadedTotalBytes(files) > MAX_TOTAL_ATTACHMENT_BYTES) errors.push('the attachments together are over 8 MB');
   return { ok: errors.length === 0, errors, files };
 }

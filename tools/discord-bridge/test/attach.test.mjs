@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { linkSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import { appendFileSync, linkSync, mkdirSync, mkdtempSync, openSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -125,6 +125,10 @@ test('each real token shape is refused at post time and the match is never retur
     'docs/leak-bot26.md': `bot ${['A'.repeat(26), 'B'.repeat(6), 'C'.repeat(27)].join('.')}`,
     'docs/leak-bot7.md': `bot ${['A'.repeat(24), 'B'.repeat(7), 'C'.repeat(27)].join('.')}`,
     'docs/leak-cfg.md': `DISCORD_BOT_TOKEN=${'h'.repeat(30)}`,
+    // Synthetic fake provider tokens (no label, no assignment): the prefix alone must be refused.
+    'docs/leak-ghp.md': `see ghp_${'x'.repeat(36)} in the log`,
+    'docs/leak-github-pat.md': `github_pat_${'y'.repeat(30)}`,
+    'docs/leak-slack.md': `xoxb-${'z'.repeat(20)}`,
     'docs/leak-aws.md': `AWS_SECRET_ACCESS_KEY=${'k'.repeat(40)}`,
     'docs/leak-pgp.txt': '-----BEGIN PGP PRIVATE KEY BLOCK-----',
   };
@@ -179,6 +183,33 @@ test('the attachments of one post together stay within 8 MB', () => {
   writeFileSync(join(root, 'docs', 'three.md'), Buffer.alloc(3 * 1024 * 1024));
   assert.equal(checkAttachments(['docs/big1.md', 'docs/big2.md', 'docs/notes.txt'], root).ok, false);
   assert.equal(checkAttachments(['docs/big1.md', 'docs/three.md'], root).ok, true);
+});
+
+test('the total is measured on the bytes loaded: files that grow after the list check count in full', () => {
+  const root = checkout();
+  const names = ['docs/grow1.md', 'docs/grow2.md', 'docs/grow3.md'];
+  for (const n of names) writeFileSync(join(root, n), Buffer.alloc(2 * 1024 * 1024, 'a'));
+  assert.equal(checkAttachments(names, root).ok, true);
+  // Each file grows to 4.5 MB between the list check and its open: 13.5 MB loaded, over the 8 MB total.
+  const grow = (p) => {
+    appendFileSync(p, Buffer.alloc(Math.floor(2.5 * 1024 * 1024), 'b'));
+    return openSync(p, 'r');
+  };
+  const loaded = loadAttachments(names, root, { openFile: grow });
+  assert.equal(loaded.ok, false);
+  assert.ok(loaded.errors.some((e) => e.includes('over 8 MB')), loaded.errors.join('; '));
+});
+
+test('a file that cannot be opened at post time is an attachment error, not a throw', () => {
+  const root = checkout();
+  writeFileSync(join(root, 'docs', 'locked.md'), 'plain text\n');
+  const busy = () => {
+    throw Object.assign(new Error('busy'), { code: 'EBUSY' });
+  };
+  const loaded = loadAttachments(['docs/locked.md'], root, { openFile: busy });
+  assert.equal(loaded.ok, false);
+  assert.deepEqual(loaded.files, []);
+  assert.match(loaded.errors[0], /could not be opened/);
 });
 
 test('queueing an event validates --attach and keeps the repo path on the event', () => {
