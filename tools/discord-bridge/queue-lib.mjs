@@ -3,7 +3,7 @@
 // message data it fetched itself, and derives status (new vs unauthorized) from the author's numeric id.
 // A status question is an entry with kind "status-question", an investigation request one with kind
 // "research-request" (only ever for authorized authors).
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { snowflake } from './discord.mjs';
 
@@ -24,9 +24,12 @@ export function readAllowlist(file) {
   }
 }
 
+/** Writes a temp file and renames it over the allowlist, so a crash never leaves a half-written list. */
 export function writeAllowlist(file, map) {
   mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, `${JSON.stringify([...map].map(([id, handle]) => ({ id, handle })), null, 2)}\n`);
+  const tmp = `${file}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify([...map].map(([id, handle]) => ({ id, handle })), null, 2)}\n`);
+  renameSync(tmp, file);
 }
 
 /** Authorization is by numeric id only, never by display name or username. */

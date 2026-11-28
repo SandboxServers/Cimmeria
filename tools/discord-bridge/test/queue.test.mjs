@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -83,4 +83,17 @@ test('allowlist round-trips through writeAllowlist and the bot id can be left ou
   const back = readAllowlist(s.allowlistFile);
   assert.equal(back.get(authId), 'exampleuser');
   assert.equal(isAuthorized('100000000000000009', back), false);
+});
+
+test('a failed allowlist write leaves the previous list in place and no temp file behind', () => {
+  const s = setup(JSON.stringify([{ id: authId, handle: 'before' }]));
+  // A directory where the temp file goes makes the temp write fail before the rename.
+  mkdirSync(`${s.allowlistFile}.tmp`);
+  assert.throws(() => writeAllowlist(s.allowlistFile, new Map([[otherId, 'after']])));
+  assert.equal(readAllowlist(s.allowlistFile).get(authId), 'before');
+  assert.equal(readAllowlist(s.allowlistFile).has(otherId), false);
+  rmSync(`${s.allowlistFile}.tmp`, { recursive: true });
+  writeAllowlist(s.allowlistFile, new Map([[otherId, 'after']]));
+  assert.equal(readAllowlist(s.allowlistFile).get(otherId), 'after');
+  assert.equal(existsSync(`${s.allowlistFile}.tmp`), false);
 });
