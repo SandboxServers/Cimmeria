@@ -3,14 +3,14 @@
 > **Campaign**: [npc-combat-v2](../../analysis/npc-combat-v2/README.md), packet NR-06
 > **Date**: 2026-11-28
 > **Sources**: the owner's QA client at `..\SGW\Stargate Worlds-QA\Working`, read-only. Packages under `SGWGame\CookedPC\Packages\Character\`, cooked data under `SGWGame\SourceCache.en-us\`. No client file was copied into the repo.
-> **Tools**: `upk_info` (`crates/upk`, `--exports --imports --names --properties N`), a scratch Python decoder for the tagged struct arrays `upk_info` prints raw (`BodyStances`, `KismetData`, `CompositeMeshes`), and Python `zipfile` over the cooked `.pak` files ([cooked-data-pipeline.md](../../engine/cooked-data-pipeline.md)).
+> **Tools**: `upk_info` (`crates/upk`; `--exports <count>`, `--imports`, `--names`, `--properties <export-index>`), a scratch Python decoder for the tagged struct arrays `upk_info` prints raw (`BodyStances`, `KismetData`, `CompositeMeshes`), and Python `zipfile` over the cooked `.pak` files ([cooked-data-pipeline.md](../../engine/cooked-data-pipeline.md)).
 > **Related**: [scavdog-combat-assets.md](scavdog-combat-assets.md) (the model for this doc, and event set 300), [being-eye-heights.md](being-eye-heights.md) (Android and drone mesh bounds), [../../client/audio-voice-inventory.md](../../client/audio-voice-inventory.md) (`mob_caDroneFlyer.fev`), [../../analysis/pets/research/content-inventory.md](../../analysis/pets/research/content-inventory.md) (the Asgard program drones).
 
 ## Summary
 
-Seven creature packages were read. Five of them carry their own attack animation: Lenny has one melee and two ranged sequences, the Twilla Tree has one melee and three ranged sequences on each of its two halves, the Goa'uld drone has `Attack1` and `Attack2`, the Ancient drone has `mAttack1` and `RAttack1`, and the BattleWalker has `MAttack`, `RAttack1-3` and a turret `sRAttack1`. The BattleWalker has its own package, `MOB_BattleWalker.upk`.
+Seven creature packages were read. Six of them carry their own attack animation: Lenny has one melee and two ranged sequences, the Twilla Tree has one melee and three ranged sequences on each of its two halves, the drone tank has `sFire`, the Goa'uld drone has `Attack1` and `Attack2`, the Ancient drone has `mAttack1` and `RAttack1`, and the BattleWalker has `MAttack`, `RAttack1-3` and a turret `sRAttack1`. The BattleWalker has its own package, `MOB_BattleWalker.upk`.
 
-Two bodies have no attack animation. The Prisoner retrieval unit's flyer body (`BS_MOB_DroneFlyer`) has none. Instead, its BodyComponent carries a Kismet hook keyed `EnergyShock`, which plays a long-range taser beam from `Barrel`. That key matches cooked event sets 802 (`beamWeapon = EnergyShock`) and 803 (`hitDamage = EnergyShock`). The PRU's seeded ability set 2 is ability 221 Energy Shock, whose seed event set is 802, and its effect 264 has event set 803. This is the only creature in the batch with an unbroken chain from template to ability, event set and body Kismet.
+Three bodies have no attack animation: the Lenny baby, the Android (below) and the Prisoner retrieval unit's flyer body (`BS_MOB_DroneFlyer`). Instead, its BodyComponent carries a Kismet hook keyed `EnergyShock`, which plays a long-range taser beam from `Barrel`. That key matches cooked event sets 802 (`beamWeapon = EnergyShock`) and 803 (`hitDamage = EnergyShock`). The PRU's seeded ability set 2 is ability 221 Energy Shock, whose seed event set is 802, and its effect 264 has event set 803. This is the only creature in the batch with an unbroken chain from template to ability, event set and body Kismet.
 
 `AN_Android` has no animation sequence of its own. Its package holds only an empty 44-byte `AnimSet` stub. Its one `BodyStance` borrows the human-female `HF_Animation.Relaxed` AnimSet, which is a non-combat stance. That supports gate A1 in substance and refines it: the Android has no animation of its own, but it is not animation-less.
 
@@ -20,20 +20,20 @@ The drone ability family (1174, 1186, 1209, 1216, 3283) is named after drones in
 
 Every row carries one of the six V1 classes: ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED and UNRESOLVED.
 
-**This packet did no visual confirmation.** Nothing was loaded in a running client, so, as the NR-06 brief requires, no row here is labelled ORIGINAL CLIENT VERIFIED. Facts read directly from cooked package export tables or cooked `.pak` XML are labelled **STRONGLY INFERRED (cooked file)**. They are byte-level reads of the shipped client, and the campaign README's R5 calls the same kind of read "ORIGINAL CLIENT VERIFIED (export tables)". They should be promoted to ORIGINAL CLIENT VERIFIED once someone confirms them visually (for example, the attack animation plays in the lab). Seed rows in `db/resources/` are EARLIEST LEGACY DATA unless marked otherwise; their git provenance was not checked in this packet. Rows that exist only in `entity_templates_debug_area_lineup.sql` are CURRENT CIMMERIA IMPLEMENTATION.
+**This packet did no visual confirmation.** Nothing was loaded in a running client, so, as the NR-06 brief requires, no row here is labelled ORIGINAL CLIENT VERIFIED. Facts read directly from cooked package export tables or cooked `.pak` XML are labelled **STRONGLY INFERRED (cooked file)**. They are byte-level reads of the shipped client, and the campaign README's R5 calls the same kind of read "ORIGINAL CLIENT VERIFIED (export tables)". They should be promoted to ORIGINAL CLIENT VERIFIED once someone confirms them visually (for example, the attack animation plays in the lab). Seed rows in `db/resources/` are EARLIEST LEGACY DATA only where noted. Event-set links that #822 (commit f153138b5) filled in are RECONSTRUCTED, not legacy: 1174 (set 15) and 1186 (set 300) here. 221 (set 802), 1209 (set 300) and 1216 (set 15) date from the original seed commit 4b8dea9f2e, which is the earliest data available, not proof of a CME link. Rows that exist only in `entity_templates_debug_area_lineup.sql` are CURRENT CIMMERIA IMPLEMENTATION.
 
 ## 1. Templates and package inventory
 
 | Template(s) | Name | BodySet | Components | Seed ability / event set | Class |
 |---|---|---|---|---|---|
-| 73; 1556 | Lenny | `MOB_Lenny.BS_MOB_Lenny` | `MOB_Lenny00` | none | EARLIEST LEGACY DATA (73); CURRENT CIMMERIA IMPLEMENTATION (1556) |
+| 73; 1556 | Lenny | `MOB_Lenny.BS_MOB_Lenny` | `MOB_Lenny00` | no ability set; template event set 570 (73, 80, 69, 81, 70 only) | EARLIEST LEGACY DATA (73); CURRENT CIMMERIA IMPLEMENTATION (1556) |
 | 1557 | Lenny baby | `MOB_Lenny.BS_MOB_LennyBaby` | `MOB_LennyBaby00` | none (D-NR3 keeps it NULL) | CURRENT CIMMERIA IMPLEMENTATION |
-| 80; 1561 | Twilla Tree | `MOB_TwillaTree.BS_MOB_TwillaTree` | `BC_MOB_TwillaTreeBottom`, `BC_MOB_TwillaTreeTop` | none | EARLIEST LEGACY DATA (80) |
-| 4, 145; 1564 | Prisoner retrieval unit | `MOB_CA_DroneTank.BS_MOB_DroneFlyer` | `MOB_DroneFlyer00` | ability set 2 = {221}; template event set 570 | EARLIEST LEGACY DATA |
+| 80; 1561 | Twilla Tree | `MOB_TwillaTree.BS_MOB_TwillaTree` | `BC_MOB_TwillaTreeBottom`, `BC_MOB_TwillaTreeTop` | no ability set; template event set 570 (73, 80, 69, 81, 70 only) | EARLIEST LEGACY DATA (80) |
+| 4, 145; 1564 | Prisoner retrieval unit | `MOB_CA_DroneTank.BS_MOB_DroneFlyer` | `MOB_DroneFlyer00` | templates 4, 145: ability set 2 = {221}, template event set 570; lineup 1564: ability set NULL, event set NULL | EARLIEST LEGACY DATA |
 | 1563 | Drone tank | `MOB_CA_DroneTank.BS_MOB_DroneTank` | `MOB_DroneTank00`, `MOB_DroneTreads00` | none | CURRENT CIMMERIA IMPLEMENTATION |
-| 69; 1565 | Malfunctioning Drone | `MOB_Goauld_Drone.MOB_Goauld_Drone` | `MOB_Goauld_Drone00` | none | EARLIEST LEGACY DATA (69) |
-| 81; 1566 | Ancient Drone | `MOB_AncientDrone.MOB_AncientDrone_BS` | `MOB_AncientDrone_BC` | none | EARLIEST LEGACY DATA (81) |
-| 70; 1569 | BattleWalker | `MOB_BattleWalker.BS_MOB_BattleWalker` | `MOB_BattleWalker00` | none | EARLIEST LEGACY DATA (70) |
+| 69; 1565 | Malfunctioning Drone | `MOB_Goauld_Drone.MOB_Goauld_Drone` | `MOB_Goauld_Drone00` | no ability set; template event set 570 (73, 80, 69, 81, 70 only) | EARLIEST LEGACY DATA (69) |
+| 81; 1566 | Ancient Drone | `MOB_AncientDrone.MOB_AncientDrone_BS` | `MOB_AncientDrone_BC` | no ability set; template event set 570 (73, 80, 69, 81, 70 only) | EARLIEST LEGACY DATA (81) |
+| 70; 1569 | BattleWalker | `MOB_BattleWalker.BS_MOB_BattleWalker` | `MOB_BattleWalker00` | no ability set; template event set 570 (73, 80, 69, 81, 70 only) | EARLIEST LEGACY DATA (70) |
 | 1562 | Android | `MOB_AN_Android.BS_AN_Android` | `MOB_Android00` | none (D-NR9: holds fire) | CURRENT CIMMERIA IMPLEMENTATION |
 
 Template 570 is "Players default event set": only music-engage and `Death` Kismet, no attack content (cooked `CookedDataKismetSetEvent.pak` `_570`). STRONGLY INFERRED (cooked file).
@@ -76,7 +76,7 @@ All lengths are `SequenceLength` in seconds; frames are `NumFrames`. Every row i
 | Hit | 40 | `sHit` | 1.567 | 47 |
 | Death / pose | 48 / 41 | `sDeath1` / `sDeath1Pose` | 1.733 / 0.033 | 52 / 1 |
 
-The work AnimSet `lenny_test2` (export 71) carries `Lenny_RangeFart_FINAL`, the same length as `sRAttack1`, and `S_BabyAttack`, the same length as `sRAttack2` (3.467 s). STRONGLY INFERRED: `sRAttack1` is a "fart" ranged attack and `sRAttack2` is the attack that spawns or throws a baby. **Lenny baby:** `BS_MOB_LennyBaby` has **no `BodyStances`** property at all, and its only AnimSet, `LennyBabyAnim` (72), holds one sequence, `LennyBabyRun` (export 59, 1.367 s). The baby has no attack, hit or death sequence.
+The work AnimSet `lenny_test2` (export 71) carries `Lenny_RangeFart_FINAL`, the same length as `sRAttack1`, and `S_BabyAttack`, the same length as `sRAttack2` (3.467 s). STRONGLY INFERRED: `sRAttack1` is a "fart" ranged attack and `sRAttack2` is the attack that spawns or throws a baby. **Lenny baby:** `BS_MOB_LennyBaby` has **no `BodyStances`** property at all, and its only AnimSet, `LennyBabyAnim` (72), holds one sequence, `LennyBabyRun` (export 59, 1.367 s). The baby has no attack, hit or death sequence. Its BodySet names the same AnimTree as Lenny (`MOB_Lenny.MOB_Lenny_AnimTree`, export 78 vs 77), so it may still play `Lenny_AnimSet` sequences: UNRESOLVED.
 
 ### Twilla Tree (`MOB_TwillaTree_Animset_Bottom`, exports 22-29; `MOB_TwillaTree_Animset_Top`, exports 30-37)
 
@@ -104,7 +104,7 @@ There is no walk or run sequence. The tree is stationary. STRONGLY INFERRED (coo
 | `Tank_Animset` | **Attack** | 34 | `sFire` | 2.400 |
 | `Tank_Animset` | Hit / death | 38 / 39 | `sHitC` / `sDeath` | — |
 
-The flyer sequences `sDeath1`, `sDeath2`, `sHit` and `sIdle1` each carry an `AnimNotify_SGWSound` (exports 24-27) with `SoundEventName` = `mob_caDroneFlyer/s/death1`, `/s/death2`, `/s/hit` and `/s/idle`. These are the only animation notifies in the batch, and the only literal `mob_caDroneFlyer` event paths found. STRONGLY INFERRED (cooked file). This refines [audio-voice-inventory.md](../../client/audio-voice-inventory.md): the bank's death, hit and idle events are notify-driven from the flyer AnimSet. No notify names `hover` or `hitch`.
+The flyer sequences `sDeath1`, `sDeath2`, `sHit` and `sIdle1` each carry an `AnimNotify_SGWSound` (exports 24-27) with `SoundEventName` = `mob_caDroneFlyer/s/death1`, `/s/death2`, `/s/hit` and `/s/idle`. These are the only animation notifies in the batch. The only other literal `mob_caDroneFlyer` path found is the Goa'uld drone's death hook (section 3). STRONGLY INFERRED (cooked file). This refines [audio-voice-inventory.md](../../client/audio-voice-inventory.md): the bank's death, hit and idle events are notify-driven from the flyer AnimSet. No notify names `hover` or `hitch`.
 
 ### Malfunctioning Drone, template 69 (`MOB_Goauld_Drone`)
 
@@ -219,13 +219,13 @@ From `CookedDataAbilities.pak` and `CookedDataEffects.pak`. Every cooked ability
 | Ability | Cooked fields | Effect | Seed event set (ability / effect) | Class |
 |---|---|---|---|---|
 | 221 `Energy Shock` | ranged, cd 2, `Flags=0`, "80F 16H" | 264 `Energy Blast Damage` | 802 / 803 (`script_name = RangedEnergyDamage`) | STRONGLY INFERRED (cooked file); seed EARLIEST LEGACY DATA |
-| 1174 `Drone Shot` | ranged, cd 1, `Flags=21`, `Threat_Level_id=1`, "General Drone Shot -20H -175F", 3 monikers | 1336 `Drone Shot Damage` (uses ability velocity) | 15 / NULL | STRONGLY INFERRED (cooked file); seed EARLIEST LEGACY DATA |
-| 1186 `Drone Strike` | melee, cd 1.5, `Flags=21`, "Melee Attack -125F -15H" | 1350 `Strike Damage` | 300 / 301 | as above |
+| 1174 `Drone Shot` | ranged, cd 1, `Flags=21`, `Threat_Level_id=1`, "General Drone Shot -20H -175F", 3 monikers | 1336 `Drone Shot Damage` (uses ability velocity) | 15 / NULL | STRONGLY INFERRED (cooked file) for the cooked fields; seed event set RECONSTRUCTED (#822, f153138b5) |
+| 1186 `Drone Strike` | melee, cd 1.5, `Flags=21`, "Melee Attack -125F -15H" | 1350 `Strike Damage` | 300 / 301 | STRONGLY INFERRED (cooked file) for the cooked fields; seed event set RECONSTRUCTED (#822, f153138b5) |
 | 1209 `Drone Melee AA` | melee, cd 1.5, `Flags=21`, "-100F -10H" | 1378 | 300 / 1268 | as above |
 | 1216 `Drone Ranged AA` | ranged, cd 1.5, `Flags=21`, "-100F -10H" (effect says -150F -15H) | 1381 | 15 / 289 | as above |
 | 3283 `MS021_081010_DroneShot` | ranged, cd 0, `Flags=1557`, "Single Shot Ability template." | 4888 `Single Shot Damage` | NULL / — | as above |
 
-No cooked ability, effect or Kismet record names Lenny, the Twilla Tree, the BattleWalker or a drone body. The `lenny`, `twilla` and `battlewalker` hits in `TextStrings.pak` are the display names (7485 Lenny, 26844 Twilla Tree, 7480 BattleWalker), and `android` hits are dialog and mission text. STRONGLY INFERRED (cooked file). The pets content inventory records that the 1174/1186/1209/1216 family belongs to the Asgard program drones in `BS_Drones.upk` (Attack, Defense and Scientific drones), not to these mobs. No evidence in this packet contradicts it. The 1209/1216 descriptions ("Auto Attack") fit a summoned-drone auto-attack.
+A case-insensitive search of `CookedDataAbilities.pak`, `CookedDataEffects.pak`, `CookedDataKismetSetEvent.pak`, `CookedDataKismetSeqEvent.pak` and `CookedDataItems.pak` for `lenny`, `twilla`, `battlewalker`, `MOB_Lenny`, `MOB_CA_Drone`, `VFX-Battlewalker`, `VFX-AgnosDrone`, `VFX-GaouldDrone` and `CA_Drones-VFX` finds nothing, so no cooked ability, effect or Kismet record names Lenny, the Twilla Tree, the BattleWalker or a drone body. The `lenny`, `twilla` and `battlewalker` hits in `TextStrings.pak` are the display names (7485 Lenny, 26844 Twilla Tree, 7480 BattleWalker), and `android` hits are dialog and mission text. `CookedDataMissions.pak` step `_207` and `CookedDataDialogs.pak` entries `_496`, `_602`, `_771` and `_908` describe the Twilla as an infestation to clear out and a danger to players who enter its area; that is mission and dialog text, not an attack asset. STRONGLY INFERRED (cooked file). The pets content inventory records that the 1174/1186/1209/1216 family belongs to the Asgard program drones in `BS_Drones.upk` (Attack, Defense and Scientific drones), not to these mobs. No evidence in this packet contradicts it. The 1209/1216 descriptions ("Auto Attack") fit a summoned-drone auto-attack.
 
 ## 6. Candidate pairings
 
@@ -236,7 +236,7 @@ These are proposals for NR-13 (mechanical sets 373-379) and the Lenny/Twilla set
 | PRU flyer (templates 4, 145; 1564) | **221 Energy Shock** (already set 2) | Template → set 2 → 221 → event set 802 `beamWeapon = EnergyShock` → `Mul_CA-DroneFlyerEnergyShock` (KeyName `EnergyShock`); effect 264 → set 803 `hitDamage = EnergyShock` → the four `Mul_CA-Hit*_EnergyShock` hooks | STRONGLY INFERRED (seed link EARLIEST LEGACY DATA; key match from cooked files) |
 | PRU flyer, second ability | an ability on event set 723 (`Stasis`) | `Mul_CA-DroneFlyerStatsisBeam`; no seeded ability uses 723 | UNRESOLVED (no ability exists to pair) |
 | Drone tank (1563) | a ranged ability on event set 15, e.g. 1216 or 1174 | `Tank_Animset.sFire`; no Kismet on the tank body | RECONSTRUCTED |
-| Malfunctioning Drone (69) | a ranged ability on event set 1055 (`singBeamContinued`) | `MOB_Goauld_Drone_BurstASR_Plasma` names `Attack2` and the key matches 1055/1072; no seeded ability uses 1055. 1216 Drone Ranged AA on set 15 is the nearest seeded fallback | RECONSTRUCTED |
+| Malfunctioning Drone (69) | a ranged ability on event set 1055 (`singBeamContinued`) | `MOB_Goauld_Drone_BurstASR_Plasma` names `Attack2` and the key matches 1055/1072; no seeded ability uses 1055. 1216 Drone Ranged AA on set 15 is the nearest seeded fallback (body attachment unconfirmed: `KismetData` undecoded) | RECONSTRUCTED |
 | Ancient Drone (81) | 1209 Drone Melee AA (set 300) for `mAttack1`, 1216 (set 15) for `RAttack1` | sequence names only; no Kismet hooks | RECONSTRUCTED |
 | BattleWalker (70) | 1186 Drone Strike (set 300) for `MAttack`; 1174 or 1216 (set 15) for `RAttack1-3` | sequence names only; the body has only `KD_MOBs` hooks | RECONSTRUCTED |
 | Lenny (73) | 1433 Mob Strike (set 300) for `sMAttack1`; a ranged ability on set 15 for `sRAttack1` | sequence names only; R7 candidates | RECONSTRUCTED |
@@ -249,7 +249,7 @@ Event sets 15 and 300 are generic human source sets (`KIS-SA_Burst_Source` and c
 
 1. **Per-creature assets.** §2 gives the sequences, and the attack rows are in bold. §4 gives stances; §3 gives Kismet and the empty `BodyParticles` and `BodySounds`; §5 gives cooked abilities; §6 gives candidates.
    - Lenny: `sMAttack1` melee, `sRAttack1`/`sRAttack2` ranged.
-   - Lenny baby: no attack, and no stance.
+   - Lenny baby: no attack sequence of its own and no stance, but it shares Lenny's AnimTree (UNRESOLVED whether it plays Lenny's sequences).
    - Twilla Tree: `sMAttack1` and `sRAttack1-3` on both halves.
    - PRU flyer: no attack animation. Its attack is the `EnergyShock` Kismet beam.
    - Drone tank: `sFire`.
@@ -259,11 +259,11 @@ Event sets 15 and 300 are generic human source sets (`KIS-SA_Burst_Source` and c
    - Android: none of its own.
 2. **Drone abilities, event sets, and whether the BattleWalker has its own package.**
    - **Yes,** the BattleWalker has its own package: `MOB_BattleWalker.upk`, plus `VFX-Battlewalker.upk`.
-   - None of 1174, 1186, 1209, 1216 or 3283 is tied to these bodies by the client. Their descriptions and event sets (300 for melee, 15 for ranged) make them shape-compatible fillers for templates 69, 81, 70 and 1563, which is RECONSTRUCTED.
+   - None of 1174, 1186, 1209, 1216 or 3283 is tied to these bodies by the client. Their descriptions and event sets (300 for melee, 15 for ranged), which for 1174 and 1186 are #822 reconstructions rather than legacy links, make them shape-compatible fillers for templates 69, 81, 70 and 1563, which is RECONSTRUCTED.
    - The PRU flyer's true pairing is 221 Energy Shock with sets 802 and 803, which is STRONGLY INFERRED.
-   - Template 69's Kismet points at `singBeamContinued` (sets 1055 and 1072), but no seeded ability uses those sets.
+   - The local Kismet exports in `MOB_Goauld_Drone.upk` name `singBeamContinued` (sets 1055 and 1072), but `MOB_Goauld_Drone00`'s `KismetData` is undecoded, so it is not confirmed that template 69's body references them, and no seeded ability uses those sets.
    - The drone family is more likely the Asgard program drones' kit (pets content inventory).
-3. **Twilla (D-NR10): does it have an attack animation?** **Yes.** `sMAttack1` (1.433 s) plus `sRAttack1` (3.367 s), `sRAttack2` (1.367 s) and `sRAttack3` (2.8 s), in both the bottom and top AnimSets. STRONGLY INFERRED (cooked file), pending visual confirmation.
+3. **Twilla (D-NR10): does it have an attack animation?** **Yes.** `sMAttack1` (1.433 s) plus `sRAttack1` (3.367 s), `sRAttack2` (1.367 s) and `sRAttack3` (2.8 s), in both the bottom and top AnimSets. STRONGLY INFERRED (cooked file), pending visual confirmation. Mission `_207` and four dialogs also describe the Twilla as a hostile infestation (section 5).
 4. **Android gate A1.** **Confirmed in substance.** `MOB_AN_Android.upk` has no AnimSequence and no AnimTree. Its only AnimSet export is an empty 44-byte stub named `AnimSet`. One refinement: `BS_AN_Android.BodyStances[0]` borrows `HF_Animation.Relaxed`, so the Android is not animation-less. It uses the human-female relaxed set, which has no combat stance. STRONGLY INFERRED (cooked file).
 
 ## 8. Corrections to existing docs
@@ -272,6 +272,15 @@ Event sets 15 and 300 are generic human source sets (`KIS-SA_Burst_Source` and c
 - [audio-voice-inventory.md](../../client/audio-voice-inventory.md): `mob_caDroneFlyer` `death1`, `death2`, `hit` and `idle` are driven by `AnimNotify_SGWSound` on `MOB_CA_DroneTank.Flyer_Animset`. The Goa'uld drone death Kismet also plays `mob_caDroneFlyer/s/death1`.
 
 Neither file is in NR-06's edit set. The corrections are left to their owners.
+
+## Reproducing
+
+- `upk_info "SGWGame\CookedPC\Packages\Character\MOB_Lenny.upk" --properties 45` prints `SequenceName`, `SequenceLength` and `NumFrames` for export 45. The sequence exports are the indices quoted in section 2; the Lenny rows reproduce as 0.867 s for export 45, 2.2 s for export 38 and 3.467 s for export 43.
+- `upk_info <pkg> --properties <BodySet export>` prints `BodyStances` as raw bytes. The struct decoder reads the tagged struct array, where an object reference of -1 means import 0, for example `HF_Animation.Relaxed` for the Android.
+- `upk_info <pkg> --properties <BodyComponent export>` prints `KismetData`, `BodyParticles` and `BodySounds`. `Array([0, 0, 0, 0])` is an empty list.
+- The pak search is a `python -I` script over the `CookedData*.pak` files, reading entries with `zipfile`. It applies the regex `<KismetScriptNVPs Value="([^"]*)" Name="([^"]*)"` to the `CookedDataKismetSetEvent.pak` entries `_<EventSetID>`.
+
+The struct decoder is a throwaway script and is not committed.
 
 ## Open questions
 
@@ -282,3 +291,4 @@ Neither file is in NR-06's edit set. The corrections are left to their owners.
 - Is there a cooked ability for the flyer's `Stasis` beam (set 723) or the Goa'uld drone's plasma beam (set 1055)? None is seeded.
 - What triggers the `VFX-Battlewalker` and `VFX-AgnosDrone` particle systems?
 - Visual confirmation of every attack sequence above, which would promote §2 to ORIGINAL CLIENT VERIFIED.
+- Does the Lenny baby play `Lenny_AnimSet` sequences through the shared `MOB_Lenny_AnimTree`?
