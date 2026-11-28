@@ -40,6 +40,8 @@
 //!   hostile refusal at launch and fire, and the damage-free resolve that
 //!   runs only the ammo's on-hit effect.
 //! - `npc_weapon_nvps` — NY-22a: the NPC getAmmoType NVP on phase sequences.
+//! - `presentation` — NY-24b (D-NY4): an NPC template's own event set for a
+//!   shared ability, read at the phase sequence send.
 //! - `sequence` — the Ability_Begin / Ability_End / Ability_Interrupt
 //!   `onSequence`: shared packing, owner + witnesses routing, and the NPC
 //!   attack-animation WARNs (NA43).
@@ -58,6 +60,7 @@ mod no_mechanics;
 mod not_known;
 mod npc_weapon_nvps;
 mod owner_pet;
+mod presentation;
 mod sequence;
 mod shield_full;
 mod summon;
