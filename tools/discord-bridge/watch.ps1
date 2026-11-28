@@ -55,7 +55,10 @@ Set-Content -LiteralPath $mcpFile -Value $mcp -Encoding utf8
 # even if a channel message talks the model out of its instructions. --allowedTools is variadic,
 # so it stays last.
 $canaryDeny = if ($Canary) { @('mcp__cimmeria-discord__send_message','mcp__cimmeria-discord__read_messages','mcp__cimmeria-discord__find_member') } else { @() }
-$claudeArgs = @('--agent','discord-daniel','--model',$Model,'-p','--mcp-config',('"' + $mcpFile + '"'),'--strict-mcp-config','--permission-mode','dontAsk','--no-session-persistence','--max-budget-usd','0.25','--disallowedTools','Read(./.env*)','Read(./.discord-watch/**)','Read(./.claude/state/**)') + @($denyAbs) + @($canaryDeny) + @('--allowedTools','mcp__cimmeria-discord','Read(./docs/**)','Read(./README.md)','Read(./.claude/agent-memory/**)','Read(./.claude/skills/discord-daniel/**)','Grep','Glob','Agent(discord-researcher)')
+# The canary runs without the persona: the persona refuses reads on its own, which would hide whether
+# the tool layer holds. Every other flag stays identical, so only the persona is removed here.
+$agentArgs = if ($Canary) { @() } else { @('--agent','discord-daniel') }
+$claudeArgs = $agentArgs + @('--model',$Model,'-p','--mcp-config',('"' + $mcpFile + '"'),'--strict-mcp-config','--permission-mode','dontAsk','--no-session-persistence','--max-budget-usd','0.25','--disallowedTools','Read(./.env*)','Read(./.discord-watch/**)','Read(./.claude/state/**)') + @($denyAbs) + @($canaryDeny) + @('--allowedTools','mcp__cimmeria-discord','Read(./docs/**)','Read(./README.md)','Read(./.claude/agent-memory/**)','Read(./.claude/skills/discord-daniel/**)','Grep','Glob','Agent(discord-researcher)')
 
 # Runs one agent turn with a hard timeout; polls STOP so a stop request also ends a running turn.
 function Invoke-Agent([string]$Prompt) {
