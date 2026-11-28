@@ -731,15 +731,15 @@ to 14363; 14350 to 14399 are reserved). NR-36 adds the human, Jaffa, Goa'uld and
 unarmed rows. Templates 69 to 81 are the creature and mechanical rows already in
 `entity_templates.sql`. Template 1395 (NR-36) is a hostile copy of 174 in
 `entity_templates_debug_area_roster.sql` (set 366, faction 10); the other three new
-rows reuse templates 34, 211 and 82. Every row is on world 1300, aggressive
-(`aggression_override` NULL, template default), with a 20 s respawn and no loot
+rows reuse templates 34, 211 and 82. Every row is on world 1300 with `aggression_override` NULL
+(the template default decides: every template here is hostile except 69, faction 1, which is passive), with a 20 s respawn and no loot
 override.
 
 | Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
 |---|---|---|---|---|
 | `DebugArea_NR_Creature_AMBRat` | 14340 | 74 AMBRat | (-25, 30.45, -770) | Bites in reach (set 380 = 983 Bite, NR-14) |
-| `DebugArea_NR_Creature_Carnosaur` | 14341 | 71 Carnosaur | (-20, 33.16, -725) | Bites in reach (set 381 = 983 Bite, NR-22; own Attack1 through set 1610, NR-27a) |
-| `DebugArea_NR_Creature_Rhinolion` | 14342 | 75 Rhinolion | (-20, 37.13, -670) | Mob Strikes in reach (set 382 = 1433 Mob Strike, NR-23; own Attack1 through set 1611, NR-27a) |
+| `DebugArea_NR_Creature_Carnosaur` | 14341 | 71 Carnosaur | (-20, 33.16, -725) | Bites in reach (set 381 = 983 Bite, NR-22; own Attack1 through set 1610, NR-27a, RECONSTRUCTED; client play NOT TESTED LIVE) |
+| `DebugArea_NR_Creature_Rhinolion` | 14342 | 75 Rhinolion | (-20, 37.13, -670) | Mob Strikes in reach (set 382 = 1433 Mob Strike, NR-23; own Attack1 through set 1611, NR-27a, RECONSTRUCTED; client play NOT TESTED LIVE) |
 | `DebugArea_NR_Creature_Lenny` | 14343 | 73 Lenny | (5, 16.10, -800) | Mob Strikes in reach (set 383 = 1433 Mob Strike, NR-24; own sMAttack1 through set 1612, NR-27b, RECONSTRUCTED; client play NOT TESTED LIVE) |
 | `DebugArea_NR_Creature_TwillaTree` | 14344 | 80 Twilla Tree | (125, -12.10, -765) | Does not move. Mob Strikes in reach and fires Drone Ranged at 8 m (set 384 = 1433 + 1216, NR-25; own sets 1613 and 1614, NR-27b, RECONSTRUCTED; client play NOT TESTED LIVE) |
 | `DebugArea_NR_Straegis_Fighter` | 14345 | 78 Straegis Fighter | (120, -8.87, -810) | TEST ONLY: fires 221 Energy Shock (set 385, RECONSTRUCTED, NR-31); NOT TESTED LIVE |
