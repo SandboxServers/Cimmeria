@@ -141,4 +141,19 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [controller-mouse-input-model.md](controller-mouse-input-model.md) — PC mouse handlers, button/mode bits, drag/click classes, DI pump (static 2026-10-22)
 - [client-display-knobs](client-display-knobs.md) — SavedSystemOptions windowedMode wins over the ini and args for display mode
 - [client-mouse-lock-pd38](client-mouse-lock-pd38.md) — the client never clips the cursor in game; engine mode global addresses
+- [Creature anim stance path (NX-07)](creature-animation-path-nx07.md) — FUN_00e7b4c0 unions AnimSets over 3 stance bytes; meleeRange gb+0x150; F11 (a) unlikely in its passive form, still UNRESOLVED (U8)
 - [ScavDog combat assets (NC-05)](scavdog-combat-assets-nc05.md) — one attack anim, no notifies, no notify or literal mob_scav event path, player unresolved, cooked abilities lack event sets
+- [Straegis Titan assets (NX-04)](straegis-titan-assets-nx04.md) — 12 anims no notifies, no stances or tree path, 35.15 is eye height, GLB ref = loot sparkle
+- [Straegis Fighter and Beacon hostiles (NR-08)](straegis-fighter-beacon-nr08.md) — Fighter has sEmitAura, beams and knockdown sequences; Beacon has a deploy cycle and no aura or beam sequence; 3472 is its only seeded attack
+- [Horden assets (NX-06)](horden-assets-nx06.md) — mesh+textures only, no AnimSet or link in any known build, 54-bone rig matches no MOB, ref pose inferred
+- [Ability name display, unknown ids (NX-08)](ability-name-display-unknown-id.md) — getAbilityInfo 0x00aa2790 returns an empty table: "<Unknown Ability>", no lazy request; K26 is the empty name
+- [NPC name texts (NY-07)](npc-name-ids-ny07.md) — TextStrings MonikerName pairs; t4->6968, t207->8404, t220->8430; no Horden/ScavDog text; literal is display_name
+- [AMBRat, Carnosaur, Rhinolion assets (NR-05)](organic-creature-assets-nr05.md) — rat has no attack anim; Carnosaur 3 stances + ranged RAttack1; Rhinolion no sHit; all pairings RECONSTRUCTED
+- [Creature Kismet KeyName to event set (NR-06)](creature-kismet-keyname-event-set-link.md) — KeyName appears to match beamWeapon/hitDamage NVP; PRU 221->802/803; Android borrows HF Relaxed
+- [Goa'uld and Unas combat (NR-07)](goauld-unas-combat-evidence-nr07.md) — ribbon kit packages, GF has no ribbon attack, Unas cosmetic only, Jaffa Hand2Hand fists, 711/712/733 item bindings
+- [Praxis Jaffa Guard vs Lieutenant (NY-08)](praxis-jaffa-lieutenant-ny08.md) — only name 8918 and torso differ (adds shoulders + cape); no NPC-type data client-side; rank perks no evidence
+- [Straegis Titan VFX and tasker (NX-05)](straegis-titan-vfx-tasker-nx05.md) — 17 Str-Titan* systems, no sockets, only RangedAttack aims; DetonateTasker fixed +X beam; tasker is name-only
+- [NPC weapon-slot natives (NY-05)](npc-weapon-slot-native-ny05.md) — Loaded needs slot key in pawn+0x410 (from WP-* appearance); GetAmmoType = entity property 3; no target gate
+- [Weapon-source Kismet (NY-04)](weapon-source-kismet-ny04.md) — Sing/Burst/Melee/Beam gates; getAmmoType is the Sing-only input; staff/SMG KD keys
+- [Hit-reaction pipeline (NY-03)](hit-reaction-pipeline-ny03.md) — onEffectResults plays nothing; Target KIS keys Hit/HitBurst/HitMelee from Source Weapon KD; Source pawn required
+- [ScavDog attack binding (NY-06)](scavdog-attack-binding-ny06.md) — Effect_Source NVP/useAnims map; FMOD is mob_scav/s/attack; cooked statecast/interupt misses "interrupt"

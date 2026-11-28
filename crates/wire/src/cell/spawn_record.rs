@@ -36,9 +36,8 @@ pub struct SpawnRecord {
     pub is_stationary: bool,
     /// Ability IDs the NPC starts with, loaded from the template's
     /// `ability_set_id` via `ability_set_abilities`. Empty when the
-    /// template has no ability set. The spawn path then grants 592 only to
-    /// a human firearm template (D-NC1, NC-30), and any other NPC knows no
-    /// ability and holds fire.
+    /// template has no ability set. No NPC then receives 592 (`PLACEHOLDER_POLICY` is `Never`,
+    /// NR-15, D-NR5): it knows no ability and holds fire.
     pub ability_ids: Vec<i32>,
     /// Resolved respawn delay in seconds.
     /// `COALESCE(spawnlist.respawn_secs, entity_templates.respawn_secs)`:
