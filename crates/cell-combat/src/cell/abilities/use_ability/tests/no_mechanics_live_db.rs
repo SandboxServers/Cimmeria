@@ -28,9 +28,10 @@ use crate::test_support::require_db_or_skip;
 /// they join the count. The NPC combat V2 and Straegis Titan seed rows add eight
 /// more with a damage NVP or script: Titan Melee 3500 and Ranged Attack 3501 (effects
 /// 9170, 9171), Bite 983 (effect 1092), and the V2 drone, fists and walker attacks
-/// 733, 595, 1216, 1209 and 1186 (effects 774, 657, 1381, 1378, 1350). The one number
-/// to update when a packet lights up more abilities.
-const HAS_MECHANICS_TODAY: usize = 299;
+/// 733, 595, 1216, 1209 and 1186 (effects 774, 657, 1381, 1378, 1350). Straegis Beacon
+/// Pulse 3510 (effect 9180, NR-37) adds one more. The one number to update when a
+/// packet lights up more abilities.
+const HAS_MECHANICS_TODAY: usize = 300;
 
 /// The archetype starters every new character holds: Pistol Shot, Strike,
 /// Heal Focus, Health Heal, Recuperation.
