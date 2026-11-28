@@ -655,6 +655,8 @@ mod decision_rows_tests;
 #[cfg(test)]
 mod god_mode_tests;
 #[cfg(test)]
+mod npc_v2_seed_live_db_tests;
+#[cfg(test)]
 mod per_effect_damage_tests;
 #[cfg(test)]
 mod shield_tests;

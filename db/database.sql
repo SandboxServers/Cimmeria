@@ -296,6 +296,7 @@
 \ir resources/Archetypes/Seed/char_creation_visgroups.sql
 \ir resources/Archetypes/Seed/disciplines.sql
 \ir resources/Archetypes/Seed/racial_paradigm.sql
+\ir resources/Abilities/Seed/ability_sets_npc_v2.sql
 \ir resources/Dialogs/Seed/ambient_chatter_lords.sql
 \ir resources/Dialogs/Seed/dialog_screen_buttons.sql
 \ir resources/Dialogs/Seed/dialog_screens.sql
@@ -310,6 +311,7 @@
 \ir resources/Effects/Seed/effects.sql
 \ir resources/Abilities/Seed/ammo_modifiers_hp_ap.sql
 \ir resources/Abilities/Seed/ammo_modifiers_incendiary.sql
+\ir resources/Effects/Seed/effect_nvps_npc_v2.sql
 \ir resources/Abilities/Seed/ammo_modifiers_dart_tech.sql
 \ir resources/Abilities/Seed/ammo_modifiers_dart_support.sql
 \ir resources/Abilities/Seed/ammo_modifiers_emp.sql
