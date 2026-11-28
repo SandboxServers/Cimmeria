@@ -36,8 +36,10 @@ mod live_db {
 
     /// D-NY3 (NY-26): once the Jaffa Guard aggroes at 15 m with its ranged
     /// auto-attack (584) cooling, it holds its band rather than closing to swing
-    /// the staff (710). Revert proof: removing the hold from the fallback at
-    /// `ability_select.rs` makes the NPC walk in and this test fails.
+    /// the staff (710). Revert proof: restoring the pre-NY-26 fallback at
+    /// `ability_select.rs` fails the selector assertion at the end (`None` vs
+    /// `Some(710)`); the movement assertions pass either way within 5 ticks and
+    /// only guard against a regression that moves the NPC.
     #[tokio::test]
     async fn live_db_tactical_range_jaffa_holds_while_584_cools() {
         let pool = require_db_or_skip!();
