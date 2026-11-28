@@ -65,7 +65,7 @@ use hit_ids::HitIds;
 /// same invocation — AoE callers should generate a fresh `effect_seq`
 /// for each secondary target so the client can correlate per-target
 /// effect packets independently.
-pub(super) async fn apply_damage_to_target(
+pub(crate) async fn apply_damage_to_target(
     entity_id: u32,
     target_eid: u32,
     ability_id: i32,
