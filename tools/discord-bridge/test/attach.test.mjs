@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
+import { linkSync, mkdirSync, mkdtempSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -122,6 +122,11 @@ test('each real token shape is refused at post time and the match is never retur
     'docs/leak-label.md': `api_key: ${'f'.repeat(24)}`,
     'docs/leak-value.md': `secret = ${'g'.repeat(24)}`,
     'docs/leak-json.json': `{"token": "${'x1y2z3'.repeat(4)}"}`,
+    'docs/leak-bot26.md': `bot ${['A'.repeat(26), 'B'.repeat(6), 'C'.repeat(27)].join('.')}`,
+    'docs/leak-bot7.md': `bot ${['A'.repeat(24), 'B'.repeat(7), 'C'.repeat(27)].join('.')}`,
+    'docs/leak-cfg.md': `DISCORD_BOT_TOKEN=${'h'.repeat(30)}`,
+    'docs/leak-aws.md': `AWS_SECRET_ACCESS_KEY=${'k'.repeat(40)}`,
+    'docs/leak-pgp.txt': '-----BEGIN PGP PRIVATE KEY BLOCK-----',
   };
   for (const [name, text] of Object.entries(cases)) {
     writeFileSync(join(root, name), text);
@@ -134,6 +139,46 @@ test('each real token shape is refused at post time and the match is never retur
   // A binary attachment is not text-scanned and is read as bytes.
   writeFileSync(join(root, 'docs', 'clean.png'), Buffer.from([0x89, 0x50, 0x4e, 0x47, 0, 1]));
   assert.equal(loadAttachments(['docs/clean.png'], root).files[0].name, 'clean.png');
+});
+
+test('alternate data streams, colons, 8.3 short names and trailing dots or spaces are refused', () => {
+  const root = checkout();
+  // Real files with these names make the refusal the rule itself, not a missing file (a colon name exists on Linux only).
+  writeFileSync(join(root, 'docs', 'MY-CRE~1.TXT'), 'plain fixture text\n');
+  if (process.platform !== 'win32') writeFileSync(join(root, 'docs', 'a:b.md'), 'plain fixture text\n');
+  // On NTFS a name with a colon is a real alternate data stream of notes.txt, the one the colon rule must refuse.
+  if (process.platform === 'win32') writeFileSync(join(root, 'docs', 'notes.txt:a.md'), 'hidden fixture text\n');
+  for (const bad of ['docs/notes.txt:a.md', 'docs/a:b.md', 'docs/MY-CRE~1.TXT', 'docs/notes.txt.', 'docs/analysis./report.md']) {
+    assert.equal(checkAttachmentPath(bad, root).ok, false, bad);
+  }
+});
+
+test('a hard link to a file elsewhere in the checkout is refused at post time', (t) => {
+  const root = checkout();
+  try {
+    linkSync(join(root, 'docs', 'notes.txt'), join(root, 'docs', 'ln.md'));
+  } catch (error) {
+    return t.skip(`this host cannot create a hard link (${error.code})`);
+  }
+  assert.equal(checkAttachmentPath('docs/ln.md', root).ok, true);
+  assert.equal(loadAttachments(['docs/ln.md'], root).ok, false);
+});
+
+test('UTF-16 text is refused, since the UTF-8 scan cannot see a secret in it', () => {
+  const root = checkout();
+  writeFileSync(join(root, 'docs', 'u16.txt'), Buffer.from(`api_key: ${'x'.repeat(30)}`, 'utf16le'));
+  const loaded = loadAttachments(['docs/u16.txt'], root);
+  assert.equal(loaded.ok, false);
+  assert.match(loaded.errors[0], /UTF-8/);
+});
+
+test('the attachments of one post together stay within 8 MB', () => {
+  const root = checkout();
+  writeFileSync(join(root, 'docs', 'big1.md'), Buffer.alloc(MAX_ATTACHMENT_BYTES));
+  writeFileSync(join(root, 'docs', 'big2.md'), Buffer.alloc(MAX_ATTACHMENT_BYTES));
+  writeFileSync(join(root, 'docs', 'three.md'), Buffer.alloc(3 * 1024 * 1024));
+  assert.equal(checkAttachments(['docs/big1.md', 'docs/big2.md', 'docs/notes.txt'], root).ok, false);
+  assert.equal(checkAttachments(['docs/big1.md', 'docs/three.md'], root).ok, true);
 });
 
 test('queueing an event validates --attach and keeps the repo path on the event', () => {

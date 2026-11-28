@@ -177,6 +177,17 @@ export async function serveDiscordBridge(destination, request) {
       for (const [re, what] of SECRET_PATTERNS) {
         if (re.test(content)) throw new DiscordError(`Refusing to post: the message looks like ${what}.`);
       }
+      // Only files named by this turn's outbox events may be uploaded. watch.ps1 sets the grant for an outbox turn
+      // and clears it after, so a channel turn (which has no grant) cannot attach anything.
+      const granted = (() => {
+        try {
+          return JSON.parse(process.env.DISCORD_ATTACH_ALLOW ?? '[]');
+        } catch {
+          return [];
+        }
+      })();
+      const stray = attachments.filter((p) => !Array.isArray(granted) || !granted.includes(p));
+      if (stray.length) throw new DiscordError('Refusing to attach: only files named by this turn\'s outbox events can be attached.');
       // Attachments are checked and read again here, at post time, against the same rules as notify.mjs.
       const upload = loadAttachments(attachments, repoRoot());
       if (!upload.ok) throw new DiscordError(`Refusing to attach: ${upload.errors.join('; ')}.`);

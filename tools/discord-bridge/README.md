@@ -194,6 +194,14 @@ Daniel's turn may read the repo and the game client directory, and run a short a
 - **Handling client data.** Daniel answers from what he reads. He never quotes large chunks of client data, and never copies, commits or posts it. A short excerpt is the limit.
 - **Failures.** A denied call, a missing directory or a slow or failed run is reported as such, never papered over. The canary above tests the deny rules and the controls.
 
+## File attachments: known limits
+
+- **Directory names.** The credential-name rule checks the file name only, so `docs/secret-dir/a.md` is accepted. Applying it to directories would also block `docs/analysis/token-usage/**`, so that is an owner call.
+- **Content scan.** Only text files (`.md`, `.txt`, `.json`, `.csv`) are scanned for secrets. A `.png`, `.jpg` or `.pdf` is attached as bytes, so a PDF with extractable text is not checked. UTF-16 text is refused rather than scanned.
+- **Batching.** An outbox post can fold up to 20 events. When they carry more than 3 attachments in total, the `send_message` schema rejects the post and the retry loop repeats it. This needs a rule in `planPosts`.
+- **Worktrees.** Attachments resolve under the main checkout only. A report that exists only in a worktree cannot be attached until it is merged or copied into the main checkout.
+- **Limits.** 5 MB per file, 8 MB per post and 3 files per post. Only files named by the outbox events of the same turn can be uploaded. When a post fails the attachment check, the text is posted again without attachments and the agent names the refused file in its final line.
+
 ## One root rule
 
 Two rules, implemented once in `root-lib.mjs` (`repoRoot`, `scriptRepoRoot`, `envFilePath`) and

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -151,6 +151,22 @@ test('MCP stdio protocol with a mocked Discord API', { timeout: 15_000 }, async 
     }
   });
 
+  await t.test('attachments need an outbox grant and at most three files', async () => {
+    // No grant in this process (a channel turn), so the mock must not be reached: a post would succeed.
+    const stray = await client.callTool({
+      name: 'send_message',
+      arguments: { content: 'attach stray', attachments: ['docs/x.md'] },
+    });
+    assert.equal(stray.isError, true);
+    assert.match(stray.content[0].text, /Refusing to attach/);
+    const four = await client.callTool({
+      name: 'send_message',
+      arguments: { content: 'attach four', attachments: ['docs/a.md', 'docs/b.md', 'docs/c.md', 'docs/d.md'] },
+    });
+    assert.equal(four.isError, true);
+    assert.match(four.content[0].text, /input validation/i);
+  });
+
   await t.test('reports a send that lacks confirmation as a tool error', async () => {
     const response = await client.callTool({
       name: 'send_message',
@@ -173,4 +189,37 @@ test('MCP stdio protocol with a mocked Discord API', { timeout: 15_000 }, async 
     }
   });
   assert.equal(stderr, '');
+});
+
+test('an outbox grant uploads exactly the granted file, read at post time', { timeout: 15_000 }, async (t) => {
+  const repo = mkdtempSync(join(tmpdir(), 'attach-grant-'));
+  t.after(() => rmSync(repo, { recursive: true, force: true }));
+  mkdirSync(join(repo, 'docs'), { recursive: true });
+  writeFileSync(join(repo, 'docs', 'granted.md'), 'granted text\n');
+  writeFileSync(join(repo, 'docs', 'other.md'), 'other text\n');
+  const client = new Client({ name: 'discord-bridge-grant-test', version: '0.0.0' });
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [mockServer],
+    stderr: 'pipe',
+    env: {
+      ...getDefaultEnvironment(),
+      DISCORD_REPO_ROOT: repo,
+      DISCORD_ATTACH_ALLOW: JSON.stringify(['docs/granted.md']),
+    },
+  });
+  t.after(async () => client.close());
+  await client.connect(transport);
+  // The mock asserts the one file part (name and bytes) and fails the post if it does not match.
+  const granted = await client.callTool({
+    name: 'send_message',
+    arguments: { content: 'attach granted', attachments: ['docs/granted.md'] },
+  });
+  assert.notEqual(granted.isError, true, JSON.stringify(granted));
+  const other = await client.callTool({
+    name: 'send_message',
+    arguments: { content: 'attach other', attachments: ['docs/other.md'] },
+  });
+  assert.equal(other.isError, true);
+  assert.match(other.content[0].text, /Refusing to attach/);
 });

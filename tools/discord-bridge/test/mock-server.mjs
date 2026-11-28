@@ -49,6 +49,12 @@ await serveDiscordBridge({ serverId, channelId }, async (path, missingAccessMess
           assert.deepEqual(body.allowed_mentions, { parse: [], users: [], replied_user: false });
           assert.equal(body.message_reference, undefined);
         }
+        if (body.content === 'attach granted') {
+          // The granted file travels as a multipart file part named after its base name.
+          assert.equal(options.files?.length, 1);
+          assert.equal(options.files[0].name, 'granted.md');
+          assert.equal(options.files[0].data.toString('utf8'), 'granted text\n');
+        }
         return body.content === 'missing confirmation'
           ? { unexpected: 'fixture' }
           : { id: messages[1].id, timestamp, content: body.content };
