@@ -4,6 +4,7 @@
 > **Date**: 2026-11-28
 > **Sources**: the owner's QA client at `..\SGW\Stargate Worlds-QA\Working`, read-only. Packages under `SGWGame\CookedPC\Packages\Character\` and `SGWGame\CookedPC\Packages\GLB_Components.upk`, cooked data under `SGWGame\SourceCache.en-us\`, audio under `SGWGame\Content\audio\mobs\`. No client file was copied into the repo.
 > **Tools**: `upk_info` (`crates/upk`, `--names --imports --exports N --properties N`), a scratch tagged-property decoder for the struct arrays that `upk_info` prints as raw bytes, Python `zipfile` over the cooked `.pak` files ([cooked-data-pipeline.md](../../engine/cooked-data-pipeline.md)), and a whole-tree byte search of `SGWGame\` for `MOB_AMBRat`, `Ambrat_Anim`, `MOB_Carnosaur`, `VFX-Carnosaur`, `VFX-Rattack` and `MOB_Rhinolion`.
+> **Reproduce**: counts and export indices, `python -I tools/upk_parser.py "<client>\SGWGame\CookedPC\Packages\Character\MOB_Carnosaur.upk"` (the parser prints only the first 50 names; use `upk_info --names` for the rest). Stance bytes: the `BS_*` export holds, per stance, the AnimSet object reference (export index + 1) followed by tagged `Combat`, `MeleeDistance`, `Weapon` and `PadValue` byte properties; the `Combat` value byte reads `02`, `01`, `00` for Carnosaur stances 0-2. Section 5: open each `SGWGame\SourceCache.en-us\*.pak` with Python `zipfile` and search every entry, case-insensitively, for `carnosaur|ambrat|rhinolion|vfx-carnosaur|mob_rat|bs_mob_rat`.
 > **Model and related**: [scavdog-combat-assets.md](scavdog-combat-assets.md) (NC-05, same method; the cooked 983, 984 and 1433 records), [reference-npc-presentation.md](reference-npc-presentation.md) (BodyStance `Combat` values on the Jaffa), [ability-animation-links.md](ability-animation-links.md) (no ability-keyed animation lookup in the client), [being-eye-heights.md](being-eye-heights.md) (AMBRat mesh bounds).
 
 ## Summary
@@ -16,7 +17,7 @@ On all three, `BodyParticles` and `BodySounds` are empty and `MeleeDistance` is 
 
 Every row carries one of the six classes from the campaign spec: ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED and UNRESOLVED.
 
-**ORIGINAL CLIENT VERIFIED (export tables)** is used here as in the campaign README's R5: the fact was read from the cooked package's name, import, export or property tables, or from a cooked `.pak` record, and nothing was seen in game. No row in this doc was confirmed visually in the running client, so no row carries the bare ORIGINAL CLIENT VERIFIED class.
+**ORIGINAL CLIENT VERIFIED (export tables)** is used here as in the campaign README's R5: the fact was read from the cooked package's name, import, export or property tables, from a cooked `.pak` record, or from a directory listing of the client tree, and nothing was seen in game. No row in this doc was confirmed visually in the running client, so no row carries the bare ORIGINAL CLIENT VERIFIED class.
 
 ## 1. Package inventory
 
@@ -140,9 +141,10 @@ The ScavDog doc reads the `s` prefix as "played on demand by `SGWAnim_SequenceLi
 | Carnosaur | 2 | `MOB_Carnosaur_GenericAnimset` | 0 | 0 | 0 | 0 | ORIGINAL CLIENT VERIFIED (export tables) |
 | Rhinolion | 0 | `MOB_Rhinolion_Anims` | 0 | 0 | 0 | 0 | ORIGINAL CLIENT VERIFIED (export tables) |
 
-- The Carnosaur's three values match the Jaffa pattern in [reference-npc-presentation.md](reference-npc-presentation.md): `Combat = 2` on the relaxed set, `1` on the combat set, `0` on the generic set. Reading 2 as out of combat, 1 as in combat and 0 as shared is **STRONGLY INFERRED** from the AnimSet names. It was not traced in `SGW.exe`.
+- The Carnosaur's `Combat = 2` on the relaxed set and `0` on the generic set match the Jaffa `Relaxed` and `Generic` stances in [reference-npc-presentation.md](reference-npc-presentation.md) (the Jaffa's only `Combat = 1` stance is `Hand2Hand`, so `1` on the Carnosaur's combat set has no Jaffa match). Reading 2 as out of combat, 1 as in combat and 0 as shared is **STRONGLY INFERRED** from the AnimSet names. It was not traced in `SGW.exe`.
 - The AMBRat and the Rhinolion have one stance with `Combat = 0`, like the ScavDog. They have no combat idle and play the same set in and out of combat. **STRONGLY INFERRED.**
 - `MeleeDistance` is 0 on every stance, so no client asset gives these creatures an attack reach. What the client does with 0 is **UNRESOLVED**, as in NC-05.
+- **Collision** was not decoded. Each package carries a PhysicsAsset (`MOB_AMBrat_Physics` export 22, `MOB_Carnosaur_Physics` export 47, `MOB_Rhinolion_Physics`); the `RB_BodySetup` box sizes were not read, so nothing here gives a hit radius or a snout position. **UNRESOLVED.**
 
 ## 4. KismetData, BodyParticles and BodySounds
 
@@ -185,9 +187,9 @@ A case-insensitive search of every `SourceCache.en-us\*.pak` entry for `carnosau
 | `CookedDataDialogs.pak` | `_580` | "These Oranians have been trampled to death by Rhinolions. Their smashed gear has been smashed to bits." (screen 9049) | ORIGINAL CLIENT VERIFIED (export tables) |
 | `CookedInteractionSet.pak` | `_1292`, `_1294` | topic text "These Oranians have been trampled by Rhinolions." on dialog 580 (dialog sets 330 and 174) | ORIGINAL CLIENT VERIFIED (export tables) |
 
-- **No cooked ability, effect, KismetSetEvent or KismetSeqEvent record names any of the three creatures.** **ORIGINAL CLIENT VERIFIED (export tables).**
+- **No record in `CookedDataAbilities.pak`, `CookedDataEffects.pak`, `CookedDataKismetSetEvent.pak` or `CookedDataKismetSeqEvent.pak` names any of the three creatures (the line-179 search covered every `*.pak` in `SourceCache.en-us`).** **ORIGINAL CLIENT VERIFIED (export tables).**
 - The AMBRat's display name "Rat" (name_id 7940, [roster-followup.md](../../analysis/npc-combat-reference/roster-followup.md)) does not contain the searched strings; that row is from the roster doc, not re-read here.
-- A search of the cooked ability names for creature verbs (bite, claw, trample, gore, maul, pounce, stomp, rake, tail, lunge, rend, horn, swipe, charge) finds no creature ability beyond those already known. "Charge" hits only the C-4 link charges and Charged Blast, which are player abilities. **ORIGINAL CLIENT VERIFIED (export tables).**
+- A search of the ability names in `CookedDataAbilities.pak` for creature verbs (bite, claw, trample, gore, maul, pounce, stomp, rake, tail, lunge, rend, horn, swipe, charge) finds no creature ability beyond those already known. "Charge" hits only the C-4 link charges and Charged Blast, which are player abilities. **ORIGINAL CLIENT VERIFIED (export tables).**
 
 ## 6. Candidate seeded abilities
 
@@ -246,3 +248,4 @@ Every client row is **ORIGINAL CLIENT VERIFIED (export tables)** unless the row 
 - What does `KD_MOBs.MOB-Hit` do on a body with no `sHit` (Rhinolion), and what plays when a sequence the server asks for is missing (AMBRat attack)?
 - Does any `GLB_Components` BodyComponent actually use `BS_MOB_Rat` and `BS_MOB_Rhinolion00`, and why is the Carnosaur's BodySet left out?
 - Who would play creature sounds? None of the three has an FEV project, so in the 2009 client these creatures were most likely silent apart from shared ability sounds. **STRONGLY INFERRED** from the audio directory.
+- What are the `RB_BodySetup` box sizes of the three PhysicsAssets? NC-05 decoded them for the ScavDog only.
