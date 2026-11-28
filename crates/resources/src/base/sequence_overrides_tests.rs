@@ -167,6 +167,7 @@ fn every_override_matches_its_seeded_sequence_row() {
     let mut seeded = seeded_sequences("sequences.sql");
     seeded.extend(seeded_sequences("debug_area_ring_events.sql"));
     seeded.extend(seeded_sequences("straegis_titan_events.sql"));
+    seeded.extend(seeded_sequences("scavdog_events.sql"));
     for ov in SEQUENCE_OVERRIDES {
         let rows: Vec<_> = seeded.iter().filter(|r| r.0 == ov.sequence_id).collect();
         assert_eq!(
@@ -227,4 +228,22 @@ fn titan_overrides_carry_their_kit_nvps() {
             .collect();
         assert_eq!(ov.nvps, rows.as_slice(), "sequence {} NVPs", ov.sequence_id);
     }
+}
+
+/// The ScavDog override (NY-31) carries exactly the NVPs its seeded
+/// `sequences_nvp` rows hold, in seed order. Dropping one pair fails here.
+#[test]
+fn scavdog_override_carries_its_seeded_nvps() {
+    let seeded = seeded_nvps("scavdog_events.sql");
+    let ov = SEQUENCE_OVERRIDES
+        .iter()
+        .find(|o| o.sequence_id == 3100)
+        .expect("sequence 3100 must be overridden");
+    let rows: Vec<(&str, &str)> = seeded
+        .iter()
+        .filter(|r| r.0 == 3100)
+        .map(|r| (r.1.as_str(), r.2.as_str()))
+        .collect();
+    assert_eq!(rows.len(), 5, "five seeded NVPs");
+    assert_eq!(ov.nvps, rows.as_slice(), "sequence 3100 NVPs");
 }
