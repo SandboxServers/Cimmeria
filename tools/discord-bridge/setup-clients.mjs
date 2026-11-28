@@ -3,8 +3,9 @@
 // No secret goes into a command line or a client config: the server reads its token from the
 // environment or from the repo's .env.discord at launch.
 import { spawnSync } from 'node:child_process';
-import { accessSync, constants, statSync } from 'node:fs';
-import { delimiter, resolve } from 'node:path';
+import { accessSync, constants, readFileSync, statSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { delimiter, join, resolve } from 'node:path';
 
 export const SERVER_NAME = 'cimmeria-discord';
 
@@ -30,6 +31,16 @@ export function findExecutable(name, env = process.env, platform = process.platf
     }
   }
   return null;
+}
+
+/**
+ * The version of a Node executable from `<node> --version`, as [major, minor, patch]. Returns null
+ * when the executable does not run or does not print a version.
+ */
+export function nodeVersion(executable, run = runCli) {
+  const result = run(executable, ['--version']);
+  const match = /^v?(\d+)\.(\d+)\.(\d+)/.exec(result.stdout.trim());
+  return result.status === 0 && match ? match.slice(1).map(Number) : null;
 }
 
 /** Quotes one argument for cmd.exe, which runs the npm `.cmd` shims on Windows. */
@@ -74,18 +85,65 @@ function failure(label, result) {
 }
 
 /**
+ * The user-scope Claude entry named `name` as Claude Code stored it, or null when there is none or
+ * the config cannot be read. `CLAUDE_CONFIG_DIR` moves the config, as it does for Claude Code.
+ */
+export function readClaudeEntry(name, env = process.env) {
+  try {
+    const file = join(env.CLAUDE_CONFIG_DIR || homedir(), '.claude.json');
+    const config = JSON.parse(readFileSync(file, 'utf8'));
+    return config.mcpServers?.[name] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The `claude mcp add` arguments that recreate a stored stdio entry, or null when the entry has
+ * settings this tool does not carry over (env, other transports). Env is left out on purpose: it
+ * can hold a token, and a token must not travel on a command line.
+ */
+function claudeRestoreArgs(entry) {
+  const stdio = (entry.type ?? 'stdio') === 'stdio' && typeof entry.command === 'string';
+  if (!stdio || Object.keys(entry.env ?? {}).length > 0) return null;
+  return ['mcp', 'add', '--scope', 'user', SERVER_NAME, '--', entry.command, ...(entry.args ?? [])];
+}
+
+/**
  * Claude Code, user scope, so the bridge is available in every checkout and worktree.
  * `claude mcp add` refuses an existing name and `claude mcp get` would start the server for a
- * health check, so the entry is removed from user scope and added again.
+ * health check, so the entry is removed from user scope and added again. The previous entry is
+ * read first; if the add fails, it is added back so a working registration is not lost.
  */
-export function registerClaude(executable, launch, { run = runCli, dryRun = false } = {}) {
+export function registerClaude(
+  executable,
+  launch,
+  { run = runCli, dryRun = false, readEntry = readClaudeEntry } = {},
+) {
   const remove = ['mcp', 'remove', '--scope', 'user', SERVER_NAME];
   const add = ['mcp', 'add', '--scope', 'user', SERVER_NAME, '--', launch.command, ...launch.args];
   if (dryRun) return { ok: true, action: 'would register', commands: [remove, add] };
+  const previous = readEntry(SERVER_NAME);
   const removed = run(executable, remove);
   const added = run(executable, add);
-  if (added.status !== 0) return { ok: false, message: failure('claude mcp add', added) };
-  return { ok: true, action: removed.status === 0 ? 'updated' : 'registered' };
+  if (added.status === 0) {
+    return { ok: true, action: removed.status === 0 ? 'updated' : 'registered' };
+  }
+  const message = failure('claude mcp add', added);
+  if (!previous) return { ok: false, message };
+  const restore = claudeRestoreArgs(previous);
+  if (!restore) {
+    const note = 'the previous entry has settings this tool cannot restore; register it again';
+    return { ok: false, message: `${message}; ${note}` };
+  }
+  const restored = run(executable, restore);
+  return {
+    ok: false,
+    message:
+      restored.status === 0
+        ? `${message}; the previous entry was restored`
+        : `${message}; restoring the previous entry also failed: ${failure('claude mcp add', restored)}`,
+  };
 }
 
 /**

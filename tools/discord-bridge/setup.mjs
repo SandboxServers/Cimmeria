@@ -11,7 +11,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
-import { CLIENTS, findExecutable } from './setup-clients.mjs';
+import { CLIENTS, findExecutable, nodeVersion } from './setup-clients.mjs';
 import { envFilePath } from './root-lib.mjs';
 
 const bridgeDir = dirname(fileURLToPath(import.meta.url));
@@ -47,6 +47,14 @@ Registers the cimmeria-discord MCP server with Claude Code and Codex, whichever 
 function chooseNode(override, warnings) {
   if (override) {
     if (!existsSync(override)) throw new Error(`--node ${override} does not exist.`);
+    // The version check above only covers the Node running setup; the override is what clients run.
+    const version = nodeVersion(override);
+    if (!version) throw new Error(`--node ${override} did not print a Node version.`);
+    if (belowMinimum(version)) {
+      throw new Error(
+        `--node ${override} is Node ${version.join('.')}: the bridge needs Node 22.9 or newer.`,
+      );
+    }
     return override;
   }
   if (/fnm_multishells/i.test(process.execPath)) {
@@ -60,9 +68,13 @@ function chooseNode(override, warnings) {
   return process.execPath;
 }
 
+/** True when [major, minor, ...] is older than MIN_NODE. */
+function belowMinimum([major, minor]) {
+  return major < MIN_NODE[0] || (major === MIN_NODE[0] && minor < MIN_NODE[1]);
+}
+
 function checkNodeVersion() {
-  const [major, minor] = process.versions.node.split('.').map(Number);
-  if (major < MIN_NODE[0] || (major === MIN_NODE[0] && minor < MIN_NODE[1])) {
+  if (belowMinimum(process.versions.node.split('.').map(Number))) {
     throw new Error(
       `Node ${process.versions.node} is too old: the bridge needs --env-file-if-exists ` +
         '(Node 22.9 or newer). Install the version in .nvmrc and rerun.',
