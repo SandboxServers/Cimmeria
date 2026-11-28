@@ -39,6 +39,7 @@ mod no_mechanics;
 mod no_mechanics_live_db;
 mod npc_only_rows;
 mod npc_timer_routing;
+mod npc_weapon_nvps;
 mod passive_cast;
 mod pet_kill_credit;
 mod range_units;

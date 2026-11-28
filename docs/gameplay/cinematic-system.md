@@ -8,7 +8,7 @@ last_updated: 2026-09-18
 # Cinematic System (Kismet/Matinee Sequences)
 
 > **Last updated**: 2026-09-18
-> **Status**: Partially implemented. Firing today: ability begin/end, entity death, item equip/unequip/reload/use, ring transport, stargate open (`Stargate_MakeGate`) and crossing (`Stargate_CrossGate`), content-chain `play_sequence`, and the debug console commands. Not firing: all effect-lifecycle sequences, ability interrupt/failed, DHD chevrons, `Stargate_DestroyGate`, designer slots, spawn/despawn, the visibility-safety nudge, and every NVP parameter override.
+> **Status**: Partially implemented. Firing today: ability begin/end, entity death, item equip/unequip/reload/use, ring transport, stargate open (`Stargate_MakeGate`) and crossing (`Stargate_CrossGate`), content-chain `play_sequence`, and the debug console commands. Not firing: all effect-lifecycle sequences, ability interrupt/failed, DHD chevrons, `Stargate_DestroyGate`, designer slots, spawn/despawn, the visibility-safety nudge, and every NVP parameter override except getAmmoType=false on NPC phase sequences (NY-22a).
 > **Implementation**: `crates/cell-combat/src/cell/abilities/` (ability + death), `cell/cell_methods/player/world/item_sequence.rs` (item handling), `cell/ring_transport/`, `cell/gate_travel/sequences.rs` (stargate 6100/6113), `cell/console/net.rs` (debug commands), `cell/spawner/abilities.rs` (`event_set_id → sequence_id` load)
 > **Data / defs**: `entities/defs/SGWSpawnableEntity.def`, `db/resources/Events/`
 >
