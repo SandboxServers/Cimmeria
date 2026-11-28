@@ -168,6 +168,7 @@ fn every_override_matches_its_seeded_sequence_row() {
     seeded.extend(seeded_sequences("debug_area_ring_events.sql"));
     seeded.extend(seeded_sequences("straegis_titan_events.sql"));
     seeded.extend(seeded_sequences("scavdog_events.sql"));
+    seeded.extend(seeded_sequences("creature_v2_events.sql"));
     for ov in SEQUENCE_OVERRIDES {
         let rows: Vec<_> = seeded.iter().filter(|r| r.0 == ov.sequence_id).collect();
         assert_eq!(
@@ -246,4 +247,26 @@ fn scavdog_override_carries_its_seeded_nvps() {
         .collect();
     assert_eq!(rows.len(), 5, "five seeded NVPs");
     assert_eq!(ov.nvps, rows.as_slice(), "sequence 3100 NVPs");
+}
+
+/// The V2 creature overrides (NR-27a, NR-27b) each carry exactly the NVPs
+/// their seeded `sequences_nvp` rows hold, in seed order. Dropping one pair
+/// from an override, or the override itself, fails here.
+#[test]
+fn creature_v2_overrides_carry_their_seeded_nvps() {
+    const CREATURE_V2: std::ops::RangeInclusive<u32> = 3120..=3121;
+    let seeded = seeded_nvps("creature_v2_events.sql");
+    for id in CREATURE_V2 {
+        let ov = SEQUENCE_OVERRIDES
+            .iter()
+            .find(|o| o.sequence_id == id)
+            .unwrap_or_else(|| panic!("sequence {id} must be overridden"));
+        let rows: Vec<(&str, &str)> = seeded
+            .iter()
+            .filter(|r| r.0 == id)
+            .map(|r| (r.1.as_str(), r.2.as_str()))
+            .collect();
+        assert_eq!(rows.len(), 2, "sequence {id} seeds two NVPs");
+        assert_eq!(ov.nvps, rows.as_slice(), "sequence {id} NVPs");
+    }
 }
