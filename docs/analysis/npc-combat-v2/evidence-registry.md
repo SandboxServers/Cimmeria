@@ -111,13 +111,13 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Attack animation | Not read; 733 `Fists Melee AA` is the candidate under D-NR6 | UNRESOLVED | (client) | NR-04 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-04 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-04 |
-| Ability set and abilities | Set 390 = {733 `Fists Melee AA`} (`db/resources/Abilities/Seed/ability_sets_npc_v2.sql`), on the 49 B7 rows of `entity_templates.sql` (82-102, 111-131, 138, 139, 142, 143, 144, 151, 152). 733 at `abilities.sql:4797`; 740 `Blade Melee AA` (`:4793`) unused | STRONGLY INFERRED (NR-33a, D-NR6) | `entity_templates.sql` (C5 comments) | NR-33a |
+| Ability set and abilities | Set 390 = {733 `Fists Melee AA`} (`db/resources/Abilities/Seed/ability_sets_npc_v2.sql`), on the 49 B7 rows of `entity_templates.sql` (82-102, 111-131, 138, 139, 142, 143, 144, 151, 152) and the four Debug Area NPC rows 1340-1343 of `entity_templates_debug_area_npcs.sql` (NR-33b). 733 at `abilities.sql:4797`; 740 `Blade Melee AA` (`:4793`) unused | STRONGLY INFERRED (NR-33a, NR-33b, D-NR6) | `entity_templates.sql`, `entity_templates_debug_area_npcs.sql` (C5 comments) | NR-33a, NR-33b |
 | Effect | Not traced in NR-02 | UNRESOLVED | (seed trace) | NR-33 |
 | Event set | Not traced in NR-02 | UNRESOLVED | (seed trace) | NR-33 |
 | Pairing | Unarmed hostile humanoids get 733 by D-NR6, labelled STRONGLY INFERRED (same body and animations as the player's unarmed attack) | STRONGLY INFERRED | `docs/analysis/npc-combat-v2/README.md` D-NR6 | NR-33 |
 | Telemetry before | Holds fire today | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:33` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | `roster/unarmed.rs` (NR-33a, TEST ONLY / NOT TESTED LIVE): set test, neighbours NULL, live fight of template 82 at 2 m (`live_db_bull_jaffa_fights_with_fists`) | CURRENT CIMMERIA IMPLEMENTATION | `roster/unarmed.rs` | NR-33a |
+| Runtime test | `roster/unarmed.rs` (NR-33a, TEST ONLY / NOT TESTED LIVE): set test, neighbours NULL, live fight of template 82 at 2 m (`live_db_bull_jaffa_fights_with_fists`); set test for rows 1340-1343 (`unarmed_debug_area_npcs_carry_their_set`, NR-33b, TEST ONLY / NOT TESTED LIVE) | CURRENT CIMMERIA IMPLEMENTATION | `roster/unarmed.rs` | NR-33a, NR-33b |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## B8 Hold fire (Unas, Android and the other family)
