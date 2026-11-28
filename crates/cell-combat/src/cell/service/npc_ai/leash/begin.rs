@@ -232,6 +232,7 @@ pub(in crate::cell::service::npc_ai) async fn begin_leash(
             super::policy::leash_radius(npc.leash.distance_override),
         )
     };
+    super::super::target_update::show_target(npc_id, None, false, tx, space_mgr).await;
     let now = Instant::now();
     // NA02's S7 detector: after the drain above this must find nobody.
     let clear = match reason {

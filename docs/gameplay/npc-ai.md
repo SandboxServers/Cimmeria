@@ -264,6 +264,8 @@ NA33 confirmed the SGWMob flat index (27 for Update, 28 for Cleared — `Lootabl
 
 It remains a display value only: the client derives friend or foe from the faction it is sent, and the aggression level's exact on-screen effect (nameplate color, reticle color, or an interaction verb — `UIAggressionLevel` is registered as a Lua-scriptable enum type alongside `UIArchetype`/`TargetType`/etc.) was not directly observed, since no client Lua source is present in this tree.
 
+NY-35 (NY-09 audit, F2c): an NPC's target is sent to its witnesses as `onTargetUpdate` (Being method 16) on three paths: the aggro that puts it into Fighting, a switch of target inside the fight (`select_target`), and the leash, which clears it to 0. The client reads that method for any being, not only the player. Before NY-35 the server sent an NPC's target only as 0 at entity creation and on death. The legacy sent the target on every change (`SGWBeing.py:500-512`, EARLIEST LEGACY DATA). Pets are excluded, since their target is their owner's fight. Code: `npc_ai/target_update.rs`.
+
 ### Timed Overrides
 
 ```python
