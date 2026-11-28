@@ -59,8 +59,8 @@ The complete RE review bundle's `REPORTS/02_ALL_BUILD_FILE_MANIFEST.csv` lists f
 
 | Build | MOB_Horden.upk | Size (B) | SHA-256 prefix | Class |
 |---|---|---|---|---|
-| 43485, 55124, 57050 | absent (18 `MOB_` packages each) | — | — | STRONGLY INFERRED |
-| 58674 | first appearance (19 `MOB_` packages from here on) | 530,673 | `6407d2bc` | STRONGLY INFERRED |
+| 43485, 55124, 57050 | absent (14 `MOB_` packages each) | — | — | STRONGLY INFERRED |
+| 58674 | first appearance (15 `MOB_` packages from here on) | 530,673 | `6407d2bc` | STRONGLY INFERRED |
 | 60130 | present | 530,746 (+73) | `26e4f0f4` | STRONGLY INFERRED |
 | 62429 | present | 530,723 (+50) | `ae93cc6a` | STRONGLY INFERRED |
 | 63682 | present | 530,673 | `e266bf65` | STRONGLY INFERRED |
@@ -170,3 +170,13 @@ Two spawns, both in world 1300 and both added by Cimmeria. No shipped world spaw
 |---|---|---|---|
 | D-NX1 | Is any Horden animation recoverable? | **No, from anything the project holds or the SGW_FINAL indexes record.** The package has no AnimSet and no reference to an external one in any local tree (§1, §2), five recorded builds carry a package of the same size (§2), and no other skeleton matches (§3). The remaining routes are (b), a build or Perforce art nobody has offered, and (c), RECONSTRUCTED authoring behind a client patch | STRONGLY INFERRED |
 | D-NX2 | Is there any attack evidence? | **None.** The package has no sequences, sockets, particles, sounds or Kismet; no other QA file names the Horden; template 72 has no ability set, and its event set is the generic default. Any attack would be RECONSTRUCTED (the 983 Bite alternative) and would play with no animation under option (a) | UNRESOLVED (absence; nothing to recover) |
+
+## 9. Reproducing the searches
+
+Run from any directory with the owner's local trees in place. Nothing here copies a client file.
+
+- **Hashes (§2):** `Get-FileHash '<tree>\SGWGame\CookedPC\Packages\Character\MOB_Horden.upk'` for the three `<tree>` roots in the Sources line. Each returns 530,673 B and `22C4CB6A…E24EE5D50`.
+- **Whole-tree byte search (§2):** walk every file under the QA `Working` folder (8,049 files, 8.4 GB). Search each file for the case-insensitive pattern `horden` in ASCII and in UTF-16LE (`h\x00o\x00r\x00d\x00e\x00n\x00`, with the NULs optional). For each file that is a valid ZIP (the cooked `.pak` files), search the filename and the unpacked content of every member. `Menfa_Dark-0002ffff.umap` and `Menfa_Light-0002ffff.umap` look like ZIPs but are not valid ones, so scan them as raw bytes. Result: one hit, `MOB_Horden.upk`.
+- **Package contents (§1):** `tools/upk_parser.py`, `PackageReader(path).parse()`. It reports 143 names, 10 imports and 10 exports. No name contains `Anim`, `PhysicsAsset` or `Morph`. The skeleton table in §3 comes from the SkeletalMesh export's RefSkeleton, decoded with the layout in `.claude/agent-memory/game-archaeology-specialist/horden-assets-nx06.md`; the scratch decoder is not committed.
+- **Builds (§2):** the manifest is `REPORTS/02_ALL_BUILD_FILE_MANIFEST.csv` in `SGW_FINAL_COMPLETE_RE_REVIEW_BUNDLE.zip` (SHA-256 `35a77982664541e9c61cee5314d827d326bc5fe44b29857543cebd490c768fcc`). Filter `Path` on `horden`, case-insensitive: 5 rows, builds 58674, 60130, 62429, 63682 and QA4046. Filter `Path` on `(^|\\)MOB_[^\\]*\.upk$` and group by `Build`: 14 packages up to 57050, 15 from 58674. The Tol candidate rows are in `REPORTS/13_MISSING_WORLD_ASSET_CANDIDATES.csv` in the same ZIP and in `WORLDS/MISSING_UNRECOVERED/Tol/01_DIRECT_ASSET_CANDIDATES.csv` in `SGW_FINAL_DEVELOPER_HANDOFF.zip` (SHA-256 `0317e0d4445f1c851bb60ee910fc8ea77b5661bfd589d315015dfcadc1cfb28a`). A case-insensitive search of all three ZIPs, including `SGW_FINAL_OVERVIEW_EXPORT.zip` (SHA-256 `a12060f202cb219921a6f9d9292fc67cc47e0025a2ffea58ed7a986b76b4b6b2`), finds `horden` only in those three files.
+- **Spawns (§5):** search `db/resources` for `Horden`: it finds the template, body set, body component and mesh rows and the two spawns. There is no hit under `crates/`.
