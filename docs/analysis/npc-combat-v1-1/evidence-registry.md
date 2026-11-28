@@ -25,11 +25,11 @@ Seed: `db/resources/Entities/Seed/entity_templates.sql:115` (body set `MOB_Horde
 
 | Field | Value | Class | Source (file:line, package.export, or PR) | Packet |
 |---|---|---|---|---|
-| Template id | 72, template_name `Horden`, class `mob` | EARLIEST LEGACY DATA | `entity_templates.sql:115` | NX-01 |
-| Body set | `BS_MOB_Horden`, eye height 1.68 | ORIGINAL CLIENT VERIFIED (export exists); EARLIEST LEGACY DATA (scale) | `MOB_Horden.upk` BodySet `BS_MOB_Horden` (README F2); `body_sets.sql:25` | NX-01 |
+| Template id | 72, template_name `Horden`, class `mob` | EARLIEST LEGACY DATA | `db/resources/Entities/Seed/entity_templates.sql:115` | NX-01 |
+| Body set | `BS_MOB_Horden`, eye height 1.68 | ORIGINAL CLIENT VERIFIED (export exists); EARLIEST LEGACY DATA (scale) | `MOB_Horden.upk` BodySet `BS_MOB_Horden` (README F2); `db/resources/Visuals/Seed/body_sets.sql:25` | NX-01 |
 | Skeletal mesh | SkeletalMesh `MOB_Horden` | ORIGINAL CLIENT VERIFIED | `MOB_Horden.upk` export table (README F2) | NX-01 |
 | Materials and textures | MIC `Tol-Horden00_MI`; textures `Tol-Horden00_D`, `_N`, `_S`, `_TM` | ORIGINAL CLIENT VERIFIED | `MOB_Horden.upk` export table (README F2) | NX-01 |
-| Sockets and bones | Seed sockets `{}`; bone names `b_Bubble*`, `b_Squish*`, `b_Mouth*`, `b_arm*` describe a blob creature | EARLIEST LEGACY DATA (sockets); ORIGINAL CLIENT VERIFIED (bone names) | `skeletal_meshes.sql:3887` (README F2) | NX-01 |
+| Sockets and bones | Seed sockets `{}`; bone names `b_Bubble*`, `b_Squish*`, `b_Mouth*`, `b_arm*` describe a blob creature | EARLIEST LEGACY DATA (sockets); ORIGINAL CLIENT VERIFIED (bone names) | `db/resources/Visuals/Seed/skeletal_meshes.sql:3887` (sockets `{}` and bone_names `{}`); `MOB_Horden.upk` name table (bone names, README F2) | NX-01 |
 | AnimSet and AnimTree | None in the local package | ORIGINAL CLIENT VERIFIED (absence in the local build) | `MOB_Horden.upk` has 10 exports, no AnimSet or AnimTree (README F2) | NX-06 (other builds) |
 | Animation: idle | None | ORIGINAL CLIENT VERIFIED (absence) | README F2 | NX-06 |
 | Animation: walk | None | ORIGINAL CLIENT VERIFIED (absence) | README F2 | NX-06 |
@@ -43,16 +43,16 @@ Seed: `db/resources/Entities/Seed/entity_templates.sql:115` (body set `MOB_Horde
 | Animation: special | None | ORIGINAL CLIENT VERIFIED (absence) | README F2 | NX-06 |
 | Particle systems | Not searched for Horden in this registry | UNRESOLVED | none yet | NX-06 |
 | Audio | No audio bank; `Content\audio\mobs` holds only `mob_caDroneFlyer` and `mob_scav` | ORIGINAL CLIENT VERIFIED | QA tree listing (README F3) | NX-01 (gate G2) |
-| Ability and effect ids | None in seeds or cooked paks (abilities, effects, Kismet, missions, items searched) | EARLIEST LEGACY DATA (absence) | README F4; `entity_templates.sql:115` | NX-01 (D-NX2) |
-| Event-set and sequence ids | Event set 570 (seed link only); no Horden sequence | EARLIEST LEGACY DATA (link); UNRESOLVED (event set contents) | `entity_templates.sql:115`; README F4 | NX-09 |
+| Ability and effect ids | None in seeds or cooked paks (abilities, effects, Kismet, missions, items searched) | EARLIEST LEGACY DATA (absence) | README F4; `db/resources/Entities/Seed/entity_templates.sql:115` | NX-01 (D-NX2) |
+| Event-set and sequence ids | Event set 570 (seed link only); no Horden sequence | EARLIEST LEGACY DATA (link); UNRESOLVED (event set contents) | `db/resources/Entities/Seed/entity_templates.sql:115`; README F4 | NX-09 |
 | Collision and physics | No PhysicsAsset in the local package | ORIGINAL CLIENT VERIFIED (absence) | README F2 | NX-06 |
-| Loot | `loot_table_id` NULL | EARLIEST LEGACY DATA | `entity_templates.sql:115` | NX-01 |
-| Respawn | Lineup spawn 14018 sets no `respawn_secs` | EARLIEST LEGACY DATA | `spawnlist_debug_area_lineup.sql:338`; runtime UNRESOLVED | NX-09 |
-| Server path | Ability set NULL, so `RequireWeaponEvidence` resolves `Unresolved`, holds fire and logs `combat_profile_unresolved` | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs` (C1); D-NX2 | NX-09 |
+| Loot | `loot_table_id` NULL | EARLIEST LEGACY DATA | `db/resources/Entities/Seed/entity_templates.sql:115` | NX-01 |
+| Respawn | Gallery spawn 13310 (respawn 20 s, aggression override 3); lineup spawn 14018 sets no `respawn_secs` | EARLIEST LEGACY DATA | `db/resources/Worlds/Seed/spawnlist_debug_area_npcs.sql:64`; `db/resources/Worlds/Seed/spawnlist_debug_area_lineup.sql:338`; runtime UNRESOLVED | NX-09 |
+| Server path | Ability set NULL, so `RequireWeaponEvidence` resolves `Unresolved`, holds fire and logs `combat_profile_unresolved` | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:93-127` (`resolve_npc_combat_profile`, empty set and no `WP-Human` firearm component gives `Unresolved`); log at `crates/cell-world/src/cell/combat/combat_profile/report.rs:42` (C1); D-NX2 | NX-09 |
 | Runtime test result | Not yet run | UNRESOLVED | see `## Runtime results` | NX-16, NX-17 |
 | Lab result | Not yet run | UNRESOLVED | see `## Runtime results` | NX-31 |
 
-Lineup template: 1558 (`entity_templates_debug_area_lineup.sql:352`), spawn 14018 (`spawnlist_debug_area_lineup.sql:338`).
+Lineup template: 1558 (`db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:352`; event_set_id NULL, ability_set_id NULL, faction 1, display name "Horden #72 BS_MOB_Horden"), spawn 14018 (`db/resources/Worlds/Seed/spawnlist_debug_area_lineup.sql:338`).
 
 ## Straegis Titan (template 79)
 
@@ -60,17 +60,17 @@ Seed: `db/resources/Entities/Seed/entity_templates.sql:160` (body set `MOB_Strae
 
 | Field | Value | Class | Source (file:line, package.export, or PR) | Packet |
 |---|---|---|---|---|
-| Template id | 79, template_name `Straegis Titan`, class `mob` | EARLIEST LEGACY DATA | `entity_templates.sql:160` | NX-01 |
-| Body set | `BS_MOB_StraegisTitan`, eye height 35.15 | ORIGINAL CLIENT VERIFIED (export exists); EARLIEST LEGACY DATA (scale) | `MOB_StraegisTitan.upk` BodySet, 2,547 B (README F5); `body_sets.sql:61` | NX-01 |
-| Skeletal mesh | SkeletalMesh `Mesh_StraegisTitan`, one socket | ORIGINAL CLIENT VERIFIED (mesh and socket count); EARLIEST LEGACY DATA (seed socket `Loot`) | `MOB_StraegisTitan.upk` (README F5); `skeletal_meshes.sql:781` | NX-04 |
+| Template id | 79, template_name `Straegis Titan`, class `mob` | EARLIEST LEGACY DATA | `db/resources/Entities/Seed/entity_templates.sql:160` | NX-01 |
+| Body set | `BS_MOB_StraegisTitan`, eye height 35.15 | ORIGINAL CLIENT VERIFIED (export exists); EARLIEST LEGACY DATA (scale) | `MOB_StraegisTitan.upk` BodySet, 2,547 B (README F5); `db/resources/Visuals/Seed/body_sets.sql:61` | NX-01 |
+| Skeletal mesh | SkeletalMesh `Mesh_StraegisTitan`, one socket | ORIGINAL CLIENT VERIFIED (mesh and socket count); EARLIEST LEGACY DATA (seed socket `Loot`) | `MOB_StraegisTitan.upk` (README F5); `db/resources/Visuals/Seed/skeletal_meshes.sql:781` | NX-04 |
 | Materials and textures | Not yet listed in this registry | UNRESOLVED | none yet | NX-04 |
-| Sockets and bones | Socket `Loot` in the seed | EARLIEST LEGACY DATA | `skeletal_meshes.sql:781` | NX-04 |
+| Sockets and bones | Socket `Loot` in the seed | EARLIEST LEGACY DATA | `db/resources/Visuals/Seed/skeletal_meshes.sql:781` | NX-04 |
 | AnimSet and AnimTree | AnimSet `StraegisTitan_Anim` (12 AnimSequences, exports 17-28); AnimTree `MOB_StraegisTitan_Animtree` (BlendBySpeed, three AnimNodeSequence nodes Idle, Walking, Running) | ORIGINAL CLIENT VERIFIED (existence) | `MOB_StraegisTitan.upk` (README F5) | NX-04 |
-| Animation: idle | `sIdle1` (out of combat); `DIdle1` (combat idle) | ORIGINAL CLIENT VERIFIED (existence); STRONGLY INFERRED (role) | README F5, F11 | NX-04 |
+| Animation: idle | `sIdle1` (out of combat); `DIdle1` (combat idle) | ORIGINAL CLIENT VERIFIED (existence); STRONGLY INFERRED (role); UNRESOLVED (whether the s/D split is the combat stance, README F11, D-NX6) | README F5, F11 | NX-04, NX-07 |
 | Animation: walk | `sWalkF` | ORIGINAL CLIENT VERIFIED (existence); STRONGLY INFERRED (role) | README F5 | NX-04 |
-| Animation: run | `sRunF` (out of combat); `DRunF` (in combat) | ORIGINAL CLIENT VERIFIED (existence); STRONGLY INFERRED (role) | README F5, F11 | NX-04 |
-| Animation: combat idle | `DIdle1` | ORIGINAL CLIENT VERIFIED (existence); STRONGLY INFERRED (role) | README F5, F11 | NX-04 |
-| Animation: transition | `DTransition` | ORIGINAL CLIENT VERIFIED (existence); STRONGLY INFERRED (role) | README F5, F11 | NX-04 |
+| Animation: run | `sRunF` (out of combat); `DRunF` (in combat) | ORIGINAL CLIENT VERIFIED (existence); STRONGLY INFERRED (role); UNRESOLVED (whether the s/D split is the combat stance, README F11, D-NX6) | README F5, F11 | NX-04, NX-07 |
+| Animation: combat idle | `DIdle1` | ORIGINAL CLIENT VERIFIED (existence); STRONGLY INFERRED (role); UNRESOLVED (whether the s/D split is the combat stance, README F11, D-NX6) | README F5, F11 | NX-04, NX-07 |
+| Animation: transition | `DTransition` | ORIGINAL CLIENT VERIFIED (existence); STRONGLY INFERRED (role); UNRESOLVED (whether the s/D split is the combat stance, README F11, D-NX6) | README F5, F11 | NX-04, NX-07 |
 | Animation: melee | `DMelee_FINAL` (exists only in the `D` set) | ORIGINAL CLIENT VERIFIED (existence); UNRESOLVED (meaning of `D`) | README F5, F11 | NX-07 |
 | Animation: ranged | `DRAttack_FINAL` (exists only in the `D` set) | ORIGINAL CLIENT VERIFIED (existence); UNRESOLVED (meaning of `D`) | README F5, F11 | NX-07 |
 | Animation: hit | `sHit` | ORIGINAL CLIENT VERIFIED (existence); STRONGLY INFERRED (role) | README F5 | NX-04 |
@@ -78,17 +78,17 @@ Seed: `db/resources/Entities/Seed/entity_templates.sql:160` (body set `MOB_Strae
 | Animation: special | `CreateTasker`, `DentonateTasker_FINAL` (spelled that way in the asset) | ORIGINAL CLIENT VERIFIED (existence); UNRESOLVED (behaviour) | README F5 | NX-05 |
 | Particle systems | 17 `Str-Titan*` systems: TitanBase, TitanCrackingLegs, TitanCreateTasker, TitanDeath, TitanDeathGround, TitanDeathHead, TitanDeathHeart, TitanDeathLegs, TitanDetonateTasker, TitanHeart, TitanHeartD, TitanHit, TitanIdle, TitanIdleD, TitanMelee, TitanRangedAttack, TitanTransition | ORIGINAL CLIENT VERIFIED (existence, `Straegis-VFX.upk`); STRONGLY INFERRED (pairing with roles) | README F6 | NX-05 |
 | Audio | No audio bank; BodySounds appears only in the name table | ORIGINAL CLIENT VERIFIED (absence of bank); UNRESOLVED (sound content) | README F3, F5 | NX-04 (gate G2) |
-| Ability and effect ids | None in cooked data; no ability names the Titan | EARLIEST LEGACY DATA (absence); ORIGINAL CLIENT VERIFIED (cooked absence, README F7) | README F7; `entity_templates.sql:160` | NX-10 (D-NX3) |
-| Event-set and sequence ids | Event set 570 (seed link); no Titan sequence in cooked Kismet | EARLIEST LEGACY DATA (link); ORIGINAL CLIENT VERIFIED (cooked absence) | `entity_templates.sql:160`; README F7, F9 | NX-12a |
+| Ability and effect ids | None in cooked data; no ability names the Titan | EARLIEST LEGACY DATA (absence in the seeds and in the cooked paks, README F7) | README F7; `db/resources/Entities/Seed/entity_templates.sql:160` | NX-10 (D-NX3) |
+| Event-set and sequence ids | Event set 570 (seed link); no Titan sequence in cooked Kismet | EARLIEST LEGACY DATA (link; cooked absence per README F7) | `db/resources/Entities/Seed/entity_templates.sql:160`; README F7, F9 | NX-12a |
 | Collision and physics | PhysicsAsset `Mesh_StraegisTitan_Physics` | ORIGINAL CLIENT VERIFIED (existence); UNRESOLVED (contents) | README F5 | NX-04 |
-| Loot | `loot_table_id` NULL; item 2041 "Theme crystal from a Straegis Titan" | EARLIEST LEGACY DATA (NULL); ORIGINAL CLIENT VERIFIED (item text) | `entity_templates.sql:160`; README F7 | NX-13 (D-NX8) |
-| Respawn | Gallery spawn 13306 (respawn 20 s, aggression override 3); lineup spawn 14030 | EARLIEST LEGACY DATA | `spawnlist_debug_area_npcs.sql:59`; `spawnlist_debug_area_lineup.sql:363` | NX-09 |
-| Server path | Ability set NULL, so `Unresolved`, holds fire, logs `combat_profile_unresolved` | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs` (C1); README F8 | NX-09 |
+| Loot | `loot_table_id` NULL; item 2041 "Theme crystal from a Straegis Titan" | EARLIEST LEGACY DATA (NULL); ORIGINAL CLIENT VERIFIED (item text) | `db/resources/Entities/Seed/entity_templates.sql:160`; README F7 | NX-13 (D-NX8) |
+| Respawn | Gallery spawn 13306 (respawn 20 s, aggression override 3); lineup spawn 14030 | EARLIEST LEGACY DATA | `db/resources/Worlds/Seed/spawnlist_debug_area_npcs.sql:59`; `db/resources/Worlds/Seed/spawnlist_debug_area_lineup.sql:363` | NX-09 |
+| Server path | Ability set NULL, so `Unresolved`, holds fire, logs `combat_profile_unresolved` | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:93-127` (`resolve_npc_combat_profile`, empty set and no `WP-Human` firearm component gives `Unresolved`); log at `crates/cell-world/src/cell/combat/combat_profile/report.rs:42` (C1); README F8 | NX-09 |
 | Idle bind pose | Whether the idle animates is not known | UNRESOLVED | README F8 | NX-07, NX-09 |
 | Runtime test result | Not yet run | UNRESOLVED | see `## Runtime results` | NX-16 |
 | Lab result | Not yet run | UNRESOLVED | see `## Runtime results` | NX-30 |
 
-Lineup template: 1570 (`entity_templates_debug_area_lineup.sql:377`).
+Lineup template: 1570 (`db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:377`; event_set_id NULL, ability_set_id NULL, name_id 7135, faction 1, display name "Straegis Titan #79 BS_MOB_StraegisTitan"). Its spawn 14030 is cited in the Respawn row.
 
 ## Gates
 
