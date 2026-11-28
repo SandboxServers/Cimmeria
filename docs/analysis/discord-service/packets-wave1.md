@@ -47,7 +47,7 @@ export function openStore(file /* path or ':memory:' */) // -> Store
    let depth = 0;
    function tx(fn) {
      if (depth > 0) return fn();             // nested: join the outer transaction
-     depth++; db.exec('BEGIN IMMEDIATE');
+     db.exec('BEGIN IMMEDIATE'); depth++;     // depth moves only once BEGIN succeeded
      try {
        const r = fn();
        if (r && typeof r.then === 'function') throw new StoreError('tx fn must be synchronous');
@@ -68,6 +68,7 @@ export function openStore(file /* path or ':memory:' */) // -> Store
 | A file store in a temp dir reopens without error and keeps the same `eraseSalt()`; `journal_mode` is `wal` | migration is not idempotent |
 | A file DB with `schema_version = '2'` makes `openStore` throw `StoreError` matching `/newer/` | the version check is removed |
 | A `tx` that inserts a user and then throws leaves 0 users | rollback is missing |
+| With a raw `store.db.exec('BEGIN')` open, `tx` throws (its `BEGIN IMMEDIATE` fails); after a raw `ROLLBACK`, a `tx` that inserts a user and then throws still leaves 0 users | `depth` is raised before `BEGIN` succeeds, so later calls skip the transaction |
 | An insert with `visibility = 'secret'`, or `user_id = 'abc'`, throws | the CHECKs are dropped |
 | Deleting a request deletes its `request_events` rows | `ON DELETE CASCADE` or `foreign_keys` is missing |
 | `dailyCostUsd(now)` is 0.15 for today's 0.10 and 0.05 plus yesterday's 1.00 | the UTC-midnight bound is wrong |
@@ -287,7 +288,7 @@ export class RunnerError extends Error {}
      - `usage = { input: u.input_tokens, output: u.output_tokens, cacheRead: u.cache_read_input_tokens, cacheWrite: u.cache_creation_input_tokens }`.
    - **`ok` and `error`:**
      - `ok` is true only when a result line exists with `is_error === false` and no timeout or abort happened.
-     - When `ok` is false, the error is the first that applies: `timeout`, `aborted`, `rate-limited` (rateLimit set), `is-error`, `no-result`, then `exit` for a nonzero exit code.
+     - When `ok` is false, the error is the first that applies: `timeout`, `aborted`, `rate-limited` (rateLimit set), `is-error`, `exit` (a nonzero exit code or a spawn error), then `no-result` (no result line and exit 0). So `crash` (no result line, exit 3) maps to `exit`.
    - Never reject. Spawn errors map to `error: 'exit'`, with the message in `stderrTail`.
 8. **`test/fake-claude.mjs`**:
    - It reads all of stdin. Its behaviour comes from `FAKE_CLAUDE_MODE` and `FAKE_CLAUDE_TEXT`.

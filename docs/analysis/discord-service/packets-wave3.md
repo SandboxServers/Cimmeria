@@ -123,7 +123,7 @@ export function ackText(state, { requestId = '', lastSeenMin = null } = {}) // -
    | `stopping` | `shutting down` |
    | `turn-failed` | `lost my notes` and `try again` |
 
-   `queued-listening` appends ` (last seen <n> min ago)` when `lastSeenMin` is set. No variant may contain any of these words: `started`, `working on`, `in progress`, `will be done`, `done by`, `ETA:`.
+   `queued-listening` appends ` (last seen <n> min ago)` when `lastSeenMin` is set. No variant may contain any of these words: `started`, `working on`, `in progress`, `will be done`, `done by`, `ETA:`. The ban is checked on the variant with its state's required clauses removed first, so the required `not started` and `no ETA` pass and any other `started` still fails.
 4. Run `python tools/agent-skills/sync.py` and add the generated TOML.
 
 **Tests (unit).** Each one fails if its step is reverted.
@@ -142,7 +142,7 @@ export function ackText(state, { requestId = '', lastSeenMin = null } = {}) // -
   - The `sha256` and `bytes` of the same input are stable across two calls.
   - The order is SUMMARY < RECENT < NOTES < REQUESTS < DATA (string index comparison).
 - **Acks**
-  - For every state and every variant, the clause is present and no banned word appears. Iterate the request ids `...00` to `...02`.
+  - For every state and every variant, the clause is present and no banned word appears once the required clauses are removed (`queued-listening` passes with its `not started`; a variant reading `work has started` fails). Iterate the request ids `...00` to `...02`.
   - Every ack is at most 600 characters.
   - An unknown state throws.
 - **Agent file**
@@ -202,7 +202,7 @@ export function createScheduler({ now = () => Date.now(), timers = { setTimeout,
    1. `stopping` once `drain()` has been called.
    2. `paused` while `now() < pausedUntil`, with `retryAfterSec` set.
    3. `budget` when `dailyCost() >= limits.dailyBudgetUsd`.
-   4. `rate-limited-global` when more than `limits.globalTurnsPerHour` turns were accepted in the last hour.
+   4. `rate-limited-global` when `limits.globalTurnsPerHour` or more turns were accepted in the last hour (the cap-th turn is the last one admitted).
    5. `rate-limited-user` for a `data` or `command` job whose `userId` had `limits.userTurnsPer10Min` turns accepted in the last 10 minutes.
 
    `firstRefusal` is true only for the first refusal of a given (reason, userId or `*`) since that limit last allowed a job, so the service posts one notice and then stays quiet.
@@ -217,7 +217,7 @@ export function createScheduler({ now = () => Date.now(), timers = { setTimeout,
 |---|---|
 | Two messages to one scope 1 s apart with `debounceMs` 2500 give one `onRun` call with 2 messages, and a fourth message makes a second job | debounce or the merge cap is removed |
 | Jobs for scopes A and B run concurrently, while a second A job waits until the first resolves | the per-scope serial rule breaks |
-| With `concurrency` 2, a third scope waits | the global cap is removed |
+| With `concurrency` 2, a third scope waits; with `globalTurnsPerHour` 3 (spread over users and scopes), the third job is accepted and the fourth refused with `rate-limited-global` | the global cap is removed or off by one |
 | The seventh data job from one user in 10 min is refused with `rate-limited-user`; `firstRefusal` is true then false on the eighth; after 10 min it is accepted | the user window breaks |
 | With `dailyCost` returning 3, the job is refused with `budget` | the budget check is removed |
 | `pauseUntil(now + 60000)` refuses with `paused` and `retryAfterSec` 60 | the pause is ignored |
@@ -384,7 +384,7 @@ export async function handleForgetButton(interaction /* kind 'button', customId 
      4. `adapter.startThread(channelId, requestId, threadName(...))`.
      5. `adapter.send(thread.id, { embeds: [statusEmbed(request, presence())] })`.
      6. `ledger.setThread`.
-   - If a step fails after the reply, `followUp` ephemerally with what failed and log it. The queue line, if written, stays.
+   - The reply must come first, because its id is the `requestId`. If `queue.append` (step 2) throws, `editReply` the public ack to `ackText('turn-failed')`, so no public message claims a request that was never queued, log `request.queue_failed`, and stop. If a later step fails, `followUp` ephemerally with what failed and log it; the queue line stays.
 6. **`/requests`** replies ephemerally with the caller's own requests (`visibilities: ['public', 'private']`, limit 10): `<last4> <status> <text 80 chars>` plus a thread link `https://discord.com/channels/<guildId>/<threadId>` when one exists. With none, it says so.
 7. **`/forget`.**
    - Reply ephemerally with a confirm prompt that states what is erased and what is not, and two buttons: `forget:confirm:<uid>` (danger) and `forget:cancel:<uid>`.
@@ -408,7 +408,7 @@ export async function handleForgetButton(interaction /* kind 'button', customId 
 | `COMMAND_DEFS` has the six names, and every def has `contexts: [0]` | a command is missing or DMs are allowed |
 | `/request` from an allowlisted user with `presence` not listening: the public reply contains `nobody is listening`, the queue gets one entry whose `message_id` equals the reply id, the ledger has a `new` row, a thread exists, and the thread got a status embed | the flow order breaks |
 | `/request` from a member: status `unauthorized`, ack `noted for the maintainers' review` | the tier is ignored |
-| A sixth open request is refused ephemerally, and nothing is queued | the open-request cap is removed |
+| A sixth open request is refused ephemerally, and nothing is queued; with a fake `queue.append` that throws, the public reply is edited to the `turn-failed` text and no ledger row or thread is made | the cap is removed, or a failed append leaves the queued claim |
 | `/requests` lists only the caller's rows and is ephemeral | isolation (D-DS7) breaks |
 | `/forget` then a confirm press by another user is refused; a press by the owner of the request erases, and the update says `Erased` | the uid check is removed |
 | `/authorize add` by a non-owner is refused and `allowlist.write` is never called; by an owner, it is called with the new id | the owner check is removed |
@@ -454,7 +454,7 @@ Rules: R1-R10 above. If `acks.mjs` or `threads-lib.mjs` is not yet in your branc
 
 ```js
 export function eventKey(event /* the parsed event object drain() returns */) // -> first 8 hex chars of sha256(JSON.stringify(event))
-export function componentsFor(event, key, { enabled }) // -> [] when !enabled or the event has no options; else one action row of buttons `appr:<key>:<i>`
+export function componentsFor(event, key, { enabled }) // -> [] when !enabled, for a decision-needed without options, or for any other kind; else one action row of buttons `appr:<key>:<i>` (merge-approval: Approve merge, Hold)
 export function parseCustomId(customId) // -> { key, index } | null
 export function createApprovals({ approvalsFile, pendingFile, config, now = () => new Date(), log })
 // -> { addPending(key, { event, messageId, channelId }), getPending(key), handleButton(interaction) /* InInteraction kind 'button' */ , prune() }
@@ -489,7 +489,7 @@ export function createApprovals({ approvalsFile, pendingFile, config, now = () =
 |---|---|
 | `validateEvent` accepts a decision-needed with `decision: 'D-DS5'` and 3 options; it rejects 6 options, a bad decision id, `merge-approval` without `head`, and a 39-character head | validation is removed |
 | `notify.mjs --kind decision-needed --decision D-DS5 --options "a|b" --title t` appends an event with `options: ['a', 'b']` (run as a child process with `DISCORD_REPO_ROOT` set to a temp dir) | the flags are not wired |
-| `componentsFor` gives 3 buttons with `appr:<key>:0..2`, and `[]` when disabled | the gating is removed |
+| `componentsFor` gives 3 buttons with `appr:<key>:0..2` for a decision with 3 options, the two buttons `Approve merge` and `Hold` for a `merge-approval` (which has no `options`), and `[]` when disabled or for a `pr-opened` | the gating is removed, or the no-options rule blocks merge approvals |
 | A non-owner press records nothing and replies ephemerally | the owner check is removed |
 | An owner press appends one record with `pr`, `head` and `choice: 'approve'`, removes the pending entry, and calls `update` with no components | recording breaks |
 | An expired key gets the expired reply | expiry is ignored |

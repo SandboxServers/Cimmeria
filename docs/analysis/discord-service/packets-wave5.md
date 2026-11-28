@@ -58,6 +58,7 @@ Contract: [work-packets.md § Contract](work-packets.md#contract). Ledger: [READ
 | `tools/discord-bridge/env-file.mjs`, `setup.mjs` | update the comments that name `watch.ps1` |
 | `.claude/agents/discord-daniel.md` | delete, then run `python tools/agent-skills/sync.py` to remove `.codex/agents/discord-daniel.toml` |
 | `tools/discord-bridge/package.json` | only if a script names a deleted file |
+| `tools/discord-bridge/test/import-graph.test.mjs` | new (step 6) |
 
 **Contract excerpt.** After this packet the service (`service/app.mjs`, run by `service/supervisor.mjs`) is the only thing that reads the channel. The orchestrator interface (C1) does not change: `discord-requests.jsonl`, `notify.mjs` and `discord-outbox.jsonl` stay, and so do `authorize.mjs`, `check.mjs`, `server.mjs`, `mcp.mjs`, `discord.mjs`, `queue-lib.mjs`, `outbox-lib.mjs` and `root-lib.mjs`.
 
@@ -66,34 +67,35 @@ Contract: [work-packets.md § Contract](work-packets.md#contract). Ledger: [READ
 1. Before deleting anything, find every importer and caller:
 
    ```powershell
-   Set-Location <worktree>; git grep -n -E "watch\.ps1|poll\.mjs|turn\.mjs|outbox\.mjs|rewind\.mjs|queue\.mjs|canary-verdict|canary-tools|watch-lib|turn-lib|discord-daniel\b" -- . ":(exclude)docs/analysis/**"
+   Set-Location <worktree>; git grep -n -E "watch\.ps1|poll\.mjs|turn\.mjs|outbox\.mjs|rewind\.mjs|queue\.mjs|canary-verdict|canary-tools|watch-lib|turn-lib|discord-daniel([^-]|$)" -- . ":(exclude)docs/analysis/**"
    ```
 
-   Sort the hits into three groups:
+   `discord-daniel([^-]|$)` skips `discord-daniel-service` (git grep `-E` has no `\b` or lookahead). Sort the hits into four groups:
    - files this packet edits;
    - files DS-24 owns: `tools/discord-bridge/README.md`, `tools/README.md`, `docs/agents/doc-update-map.md`, `docs/agents/development-workflow.md` and `.claude/skills/discord-daniel/SKILL.md`, plus their `.agents/` copy;
-   - anything else.
+   - retained references, which are not blockers: imports of the kept exports (`engagement`, `fetchAfter`, `STATES`, `isDevRequest`, `isStatusQuestion`, `requestState`) from `watch-lib` or `turn-lib`, and unrelated matches such as `crates/lab-cli` `test-watch.ps1`;
+   - anything else: a reference to a deleted file or a removed export.
 
-   Return `blocked` with the list if the third group is non-empty, except for unrelated matches such as `crates/lab-cli` `test-watch.ps1`. Note the `discord-daniel\b` hits: `discord-daniel-service` stays.
+   Return `blocked` with the list only if the fourth group is non-empty.
 2. Delete the files, then trim the two libraries. Remove each removed export's now-unused imports and helpers.
 3. Update `readonly-tools.test.mjs` as in the Files table. The existing entry-shape tests (`SHELL_META`, the allowed forms, that the script exists, the reason length) stay unchanged.
 4. Delete the agent and run `python tools/agent-skills/sync.py`. Then run `python tools/agent-skills/sync.py --check`; it must exit 0.
-5. Rerun the grep in step 1. Only DS-24's files and the unrelated matches may remain.
+5. Rerun the grep in step 1. Only DS-24's files and the retained references may remain.
+6. Add `test/import-graph.test.mjs` (under 120 lines). For every kept top-level and `service/` `.mjs`, it extracts the relative `import ... from './x.mjs'` specifiers with a regex, asserts each target file exists, then dynamically imports each side-effect-free target (`*-lib.mjs` and `service/*.mjs`, never a CLI entry point) and asserts every named import is one of its exports.
 
-**Tests.** No new behaviour, so no new test. The revert proof is that the full suite still passes with the files gone:
+**Tests.** No new behaviour; the revert proof is that the full suite still passes with the files gone, plus the import-graph check:
 
 | Check | Fails when |
 |---|---|
 | `npm test` passes, and its test count drops only by the deleted files' tests | a kept module still imports a deleted one |
 | `readonly-tools.test.mjs` asserts that the service and the canary read the list | the list becomes unused and nobody notices |
-| `node --check` on each kept top-level `.mjs`, which catches dangling imports in files no test loads | a CLI breaks silently |
+| `import-graph.test.mjs` fails on a kept `.mjs` that imports a deleted file or a removed export, including CLIs no other test loads (`node --check` only parses and misses both) | a CLI breaks silently |
 | `sync.py --check` exits 0 | the generated agent copy is left behind |
 
 **Commands, in order.**
 
 ```powershell
 Set-Location <worktree>\tools\discord-bridge; npm ci
-Set-Location <worktree>\tools\discord-bridge; Get-ChildItem *.mjs, service\*.mjs | ForEach-Object { node --check $_.FullName }
 Set-Location <worktree>\tools\discord-bridge; npm test
 Set-Location <worktree>; python tools/agent-skills/sync.py --check
 Set-Location <worktree>; git add -A tools/discord-bridge .claude/agents .codex/agents; git status --short; git commit -m "refactor(discord-bridge): DS-23 retire the poll watcher now the service answers the channel" -m "<attribution lines from the brief>"

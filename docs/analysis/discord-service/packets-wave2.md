@@ -37,7 +37,8 @@ export function createMemory(store, { now = () => new Date() } = {}) // -> Memor
 //   setPref(userId, key, value)                // key in PREF_KEYS (output-lib); throws MemoryError on a bad key or value
 //   clearPrefs(userId)
 //   addMessage(m)                              // m: { id, scope, channelId, authorId, authorName, isBot, visibility, ts, content }; idempotent
-//   listWindow(scope, { limit = 30, visibilities = ['public'] }) // -> last `limit` rows, oldest first
+//   listWindow(scope, { limit = 30, visibilities = ['public'], privateAuthorIds = [] }) // -> last `limit` rows, oldest first; a private row only when its author_id is in privateAuthorIds
+//   hasMessages(ids)                           // -> true when every id still has a messages row (DS-09's erasure re-check)
 //   countAfter(scope, throughMessageId, { visibilities = ['public'] }) // -> rows newer than that message (all rows when the id is null)
 //   olderThanWindow(scope, { keep, afterMessageId, visibilities = ['public'] }) // -> rows after afterMessageId, excluding the newest `keep`, oldest first
 //   getSummary(scope, { visibilities = ['public'] }) // -> { scope, visibility, text, throughMessageId, participants, messageCount, updatedAt } | null
@@ -67,7 +68,7 @@ export class MemoryError extends Error {}
 |---|---|
 | `addMessage` twice with the same id stores one row; content of 5000 characters is stored as 4000 | idempotency or the cap is removed |
 | `listWindow(scope, { limit: 3 })` over 5 rows returns the newest 3, oldest first; rows with ids `99999999999999999` (17 digits) and `100000000000000000` (18) order by `ts` | the ordering changes |
-| A private message is absent from `listWindow` with the default visibilities and present with `['public', 'private']` | the visibility filter is removed |
+| A private message by user A is absent from `listWindow` with the default visibilities, absent with `['public', 'private']` and `privateAuthorIds: [B]`, and present with `privateAuthorIds: [A]`; `hasMessages` is false once one id is deleted | the visibility or author filter is removed |
 | `setPref(u, 'call_me', 'Danny')` round-trips through `getUser(u).prefs` | the prefs JSON breaks |
 | `setPref(u, 'role', 'owner')`, a URL value, a 121-character value and a secret-shaped value each throw `MemoryError` | validation is removed |
 | `countAfter` and `olderThanWindow` with `keep: 2` over 6 rows after a through id return the right counts and rows | the compaction helpers are wrong |
@@ -149,7 +150,7 @@ export function createLedger(store, { now = () => new Date() } = {}) // -> Ledge
 2. `applyEvent(event)`:
    - Return null when `event.request` is missing or when the request row does not exist.
    - Otherwise, in one `store.tx`:
-     1. Insert a `request_events` row (`ts`, `kind`, `title`, `detail`, `refs`, `source`).
+     1. Insert a `request_events` row (`ts`, `kind`, `title`, `detail`, `refs`, `source`). When a row for the same request with the same `ts`, `kind`, `title` and `source` exists, the event is a replay (DS-19 retries): write nothing and return `{ ..., changed: false }`.
      2. Merge `extractRefs(title + ' ' + detail + ' ' + refs)` into `refs_json`.
      3. Compute `to = EVENT_STATUS[kind]`. When `to` is set, the current status is not final, and `to` differs from the current status, update `status` and `updated_at`. For a final `to`, also set `outcome = title`.
    - Return `changed` as true only when the status moved.
@@ -157,9 +158,7 @@ export function createLedger(store, { now = () => new Date() } = {}) // -> Ledge
 3. `importQueue(entries, { channelId })` maps each entry as follows:
    - `message_id` becomes `requestId`, `author_id` becomes `userId`, and `request` becomes `text`.
    - `status` stays `status`, and `scope` is set to `channelId`.
-   - A row whose `message_id` already exists is skipped.
-
-   The service runs it at start-up (DS-20), so a request queued while the service was down still enters the ledger.
+   - A row whose `message_id` already exists is skipped. So is an entry whose author was forgotten after it was queued: an `erasures` row with `user_hash = sha256(store.eraseSalt() + author_id)` (DS-11's `userHash` formula, computed inline with `node:crypto`) and `ts >= entry.queued_at`. The service runs it at start-up (DS-20), so a request queued while the service was down still enters the ledger, and a forgotten one does not come back.
 4. `outbox-lib.mjs`: append the three kinds to `KINDS`, and change nothing else. `notify.mjs`: in the usage comment, list the kinds from `KINDS`. The error message already prints them.
 
 **Tests** (unit). Each fails if its step is reverted.
@@ -169,7 +168,7 @@ export function createLedger(store, { now = () => new Date() } = {}) // -> Ledge
   - `accepted` moves `new` to `accepted`, and `changed` is true.
   - `pr-opened` moves to `in-progress`.
   - `done` sets `outcome`.
-  - A later `ci-red` leaves `done` unchanged (`changed: false`) but still records the event.
+  - A later `ci-red` leaves `done` unchanged (`changed: false`) but still records the event; the same `done` event applied twice leaves one `done` event row.
 - **`unauthorized`:** `pr-opened` leaves it `unauthorized`, and `accepted` moves it.
 - **Null cases:** an event with no `request`, or one for an unknown id, returns null and writes no row.
 - **`extractRefs`** on `"see https://github.com/o/r/pull/12 and #13, PR 14 #13"` gives the URL, `#13` and `#14`, de-duplicated.
@@ -177,7 +176,7 @@ export function createLedger(store, { now = () => new Date() } = {}) // -> Ledge
   - It returns only that user's rows, newest first.
   - `openOnly` drops `done` and `declined`.
   - A private request is absent with the default visibilities.
-- **`importQueue`:** two entries are imported once; a second call creates 0.
+- **`importQueue`:** two entries are imported once; a second call creates 0; an entry whose author has an `erasures` row (seeded by SQL) dated after its `queued_at` is not imported, and one dated before is.
 - **`outbox.test.mjs`:** `validateEvent({ kind: 'accepted', title: 't', request: '100000000000000001' }).ok` is true. The same holds for `declined` and `done`.
 
 **Commands, in order.**
@@ -255,7 +254,7 @@ export async function compactScope({ memory, scope, limits, memoryConfig, run /*
 5. `compactScope`:
    - `rows = memory.olderThanWindow(scope, { keep: windowMessages, afterMessageId: summary?.throughMessageId ?? null })`. With no rows, return `{ ok: true, compacted: 0 }`.
    - Call `run(prompt)`, then always `recordTurn({ kind: 'compact', scope, ok, costUsd, ... })`.
-   - On success, `putSummary` with:
+   - **Erasure race.** `/forget` may run while `run` is awaited. On success, first re-check, synchronously with no `await` before `putSummary`: `memory.hasMessages(rows.map(r => r.id))` is true and `getSummary(scope)?.throughMessageId` still equals the value read at the start. If either fails, write nothing, return `{ ok: false, error: 'superseded' }` and log `compact.superseded`. Otherwise `putSummary` with:
      - `throughMessageId` set to the last row's id;
      - `participants` set to the unique author ids from the previous summary plus the new rows;
      - `messageCount` set to the previous count plus `rows.length`.
@@ -288,7 +287,7 @@ export async function compactScope({ memory, scope, limits, memoryConfig, run /*
   - `throughMessageId` is the last folded id.
   - `participants` merges.
   - `recordTurn` is called with `kind: 'compact'`.
-- **`compactScope`, failure path:** a fake `run` returning `ok: false` keeps the previous summary, returns `ok: false` and does not throw.
+- **`compactScope`, failure path:** a fake `run` returning `ok: false` keeps the previous summary, returns `ok: false` and does not throw. A fake `run` that calls `forgetUser(store, A)` (DS-11, or a direct SQL delete of A's rows if DS-11 is not in the branch) before returning a valid summary leaves no summary in the scope and returns `error: 'superseded'`.
 - **The window:** the newest `windowMessages` rows are never in the compaction input.
 
 **Commands, in order.**
@@ -301,7 +300,7 @@ Set-Location <worktree>; python -m unittest discover -s tools/agent-skills -p "t
 Set-Location <worktree>; git add tools/discord-bridge/service/compact-lib.mjs tools/discord-bridge/test/svc-compact.test.mjs .claude/agents/discord-compactor.md .codex/agents/discord-compactor.toml; git commit -m "feat(discord-service): DS-09 conversation compaction" -m "<attribution lines from the brief>"
 ```
 
-If `memory-lib.mjs` is not yet in your branch (DS-07 lands first in the integration branch), write the tests against a minimal in-test fake that implements the four methods you call, and say so in the report. The wave reviewer checks the real pairing.
+If `memory-lib.mjs` is not yet in your branch (DS-07 lands first in the integration branch), write the tests against a minimal in-test fake that implements the five methods you call (`countAfter`, `olderThanWindow`, `getSummary`, `putSummary`, `hasMessages`), and say so in the report. The wave reviewer checks the real pairing.
 
 **Rules (R1-R10, inlined).**
 
@@ -349,8 +348,8 @@ export function buildContext({ memory, ledger, tierOf, scope, visibility, dataMe
 **Steps.**
 
 1. `visibilities = visibility === 'private' ? ['public', 'private'] : ['public']`. Pass it to every memory and ledger read (I2).
-2. `recent = memory.listWindow(scope, { limit: windowMessages, visibilities })`, minus the DATA messages themselves (the prompt shows those in DATA).
-3. `authors` is the unique non-bot `authorId`s of `dataMessages`. When `kind === 'ambient'`, `notes` and `requests` are empty (I5).
+2. `authors` is the unique non-bot `authorId`s of `dataMessages`. When `kind === 'ambient'`, `notes` and `requests` are empty (I5).
+3. `recent = memory.listWindow(scope, { limit: windowMessages, visibilities, privateAuthorIds: authors })`, minus the DATA messages themselves (the prompt shows those in DATA). A scope is a channel or thread, not a user, so a private turn sees only its own DATA authors' private rows, never another user's (I2).
 4. `notes = authors.map(id => ({ id, name: user?.displayName, tier: tierOf(id), prefs: user?.prefs ?? {} }))`. The tier always comes from `tierOf` (I4), and only DATA authors get a note (I3).
 5. `requests` concatenates `ledger.listRequestsFor(id, { visibilities, openOnly: true, limit: 5 })` for each author, newest first. Each row carries `{ id, status, text, refs, updated }` and nothing else (I1).
 6. Measure each part with `estimateTokens(JSON.stringify(part))`:
@@ -367,7 +366,7 @@ export function buildContext({ memory, ledger, tierOf, scope, visibility, dataMe
 | Test | Rule |
 |---|---|
 | Users A and B each have open requests, and DATA has only A: `requests` holds only A's | I1 |
-| A private message and a private request exist; a public turn contains neither, and a private turn contains both | I2 |
+| A private message and a private request of A exist; a public turn contains neither, a private turn of A contains both, and a private turn of B in the same scope contains neither | I2 |
 | B appears in `recent` but not in DATA: no note for B | I3 |
 | A's stored prefs contain `{"tier": "owner"}` (written raw through SQL) and `tierOf(A)` returns `member`: the note's tier is `member` | I4 |
 | An ambient turn has empty `notes` and `requests` | I5 |
@@ -411,7 +410,7 @@ If DS-07 or DS-08 is not yet in your branch, test against in-test fakes of exact
 | Depends on | wave 1 on main; **D-DS6** (written for the recommended periods; a different answer changes only `DEFAULTS.memory.retentionDays` in a follow-up, unless the owner asks for "never prune") |
 | Doc rows | none (DS-16 and DS-24 document `/forget`) |
 
-**Goal.** Erase everything the service holds about one user, on request. Prune old rows on a schedule. The JSONL queue and outbox are the orchestrator's record and are never touched. `/forget` (DS-16) tells the user so.
+**Goal.** Erase everything the service holds about one user, on request. Prune old rows on a schedule. The JSONL queue and outbox are the orchestrator's record and are never touched; `/forget` (DS-16) tells the user so, and the `erasures` row keeps DS-08's `importQueue` from re-importing the user's queued requests.
 
 **Files.**
 

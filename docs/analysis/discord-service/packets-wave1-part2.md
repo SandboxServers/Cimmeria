@@ -200,10 +200,10 @@ export async function getClaudeCredentialEnv(config, { exec } = {})
 **Tests** (unit; `exec` and `readFile` are fakes, and nothing calls `az`). Each fails if its step is reverted.
 
 - **`loadConfig`:**
-  - A missing file returns the defaults.
+  - A missing file returns the defaults, with `claudeCredential: 'oauth-keyvault'` and `keyVault.claudeSecret: 'DanielJackson-claude-oauth'` (D-DS3 (b)).
   - A partial file merges with the defaults, for example `limits.dailyBudgetUsd: 1` keeps `turnBudgetUsd: 0.25`.
   - The result is frozen: an assignment throws in strict mode.
-  - A file with an unknown key, a bad snowflake, `tokenSource: 'web'`, `dailyBudgetUsd: -1`, a `claudeSecret` containing a space, or `claudeCredential: 'oauth-keyvault'` with a null secret throws one `ConfigError` that lists all six problems.
+  - A file with an unknown key, a bad snowflake, `tokenSource: 'web'`, `dailyBudgetUsd: -1` and a `claudeSecret` containing a space throws one `ConfigError` that lists all five problems. A separate file with `claudeCredential: 'oauth-keyvault'` and `keyVault.claudeSecret: null` set explicitly throws a `ConfigError` naming the null secret (the defaults no longer give null).
   - `gameDir: 'SGW'` (relative), `gameDirTiers: ['admin']` and `readonlyToolsFile: '../x.json'` each give a problem; `gameDir: false` is accepted.
 - **`loadDestination`** rejects a non-numeric `channelId`.
 - **`readKeyVaultSecret`:**
@@ -381,6 +381,7 @@ export function resolveGameDir(root, config, { exists = isDir, realpath = fs.rea
 export function pathStyles(abs) // -> string[]
 export const SECRET_GLOBS = ['.env*', '**/.env*', '.git/**', '**/*.pem', '**/*.pfx', '**/*.key', '**/*secret*', '**/*token*', '**/*vault*'];
 export const STATE_GLOBS = ['.discord-watch/**', '.claude/state/**'];
+export const GAME_GLOBS = ['**/sessions/**', '**/*session*', '**/*.log', '**/.cimmeria-install.json', '**/content-ready.json', '**/launcher-installed.json', '**/*credential*', '**/*password*'];
 export function denyRules({ roots, gameDir }) ; export function allowRules({ gameDir, tools }) ;
 export function minTier(tiers) ; export function turnPolicy({ tier, root, gameDir, tools, config }) ;
 export function redactLocalPaths(text, { root, gameDir, home }) ;
@@ -403,7 +404,7 @@ export function redactLocalPaths(text, { root, gameDir, home }) ;
 5. **`denyRules({ roots, gameDir })`.** Return these rules, de-duplicated, in a stable order:
    - The `./` rules: `Read(./<g>)` for every glob in `SECRET_GLOBS` and `STATE_GLOBS`.
    - For each root and each style: `Read(<style>/<g>)` for the same globs.
-   - For the game dir (when set) and each style: `Read(<style>/<g>)` for `SECRET_GLOBS` only.
+   - For the game dir (when set) and each style: `Read(<style>/<g>)` for `SECRET_GLOBS`, `STATE_GLOBS` (C13 denies state paths everywhere, the game dir included) and `GAME_GLOBS` (the client's session, log, install-marker, credential and password files, the same list `watch.ps1` denies today).
 6. **`allowRules({ gameDir, tools })`.** Return, in order:
    1. `Read(./**)`.
    2. `Read(<style>/**)` for each game-dir style, when set.
@@ -429,7 +430,7 @@ export function redactLocalPaths(text, { root, gameDir, home }) ;
 | The committed `readonly-tools.json` validates with no problems against the real repo root | the validator drifts from the reviewed file |
 | `loadReadonlyTools` with a bad entry throws `PermissionsError` that lists the problem; with a missing file, it throws | the load fails open |
 | `resolveGameDir`: `false` gives `null`; `null` gives `<parent>/SGW` when it exists, and `null` when it is missing; a configured absolute path is used | the default or the off switch breaks |
-| `denyRules` for root `C:\a b\repo` and game `C:\a b\SGW` holds `Read(//c/a b/repo/.claude/state/**)`, `Read(//C:/a b/repo/.env*)` and `Read(//c/a b/SGW/**/*token*)`, has no state glob under the game dir, and has no duplicates | a style or glob is missing |
+| `denyRules` for root `C:\a b\repo` and game `C:\a b\SGW` holds `Read(//c/a b/repo/.claude/state/**)`, `Read(//C:/a b/repo/.env*)`, `Read(//c/a b/SGW/**/*token*)`, `Read(//C:/a b/SGW/.claude/state/**)` and `Read(//c/a b/SGW/**/*.log)`, and has no duplicates | a style or glob is missing, or the game dir lacks the state or game globs |
 | `allowRules` holds `Read(./**)`, the two game styles, and `PowerShell(python tools/agent-skills/sync.py --check)`; it has no entry equal to `PowerShell`, `Bash`, or any entry containing `*)` inside `PowerShell(` | a wildcard shell rule appears |
 | `turnPolicy` for a `member` with the default tiers has `gameDir: null`, no `addDirs`, and no game allow rule; for an `owner` it has the game dir in `addDirs` | the tier gate is removed |
 | Every rule in `disallowed` is also absent from `allowed` | an allow shadows a deny by mistake |

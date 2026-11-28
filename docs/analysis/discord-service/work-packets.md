@@ -15,7 +15,7 @@ Ledger: [README.md](README.md). Packet sections: [packets-wave1.md](packets-wave
    - the attribution lines;
    - the return line `<packet> <done|blocked|failed> <commit-sha|-> <report-path>`.
 6. **Reviews.** Each packet has a review loop, then each wave has one (campaign-packet skill § 4). A wave reviewer gets the integration worktree, `origin/main..campaign/discord-service-w<N>`, this file and the ledger.
-7. **Merging into the integration branch.** Once every packet in the wave has `ship`, `ops` merges each packet branch into the integration worktree with `merge-noff.ps1`, in the wave's merge order. The wave loop then runs on the integration branch. `ship.ps1 pr -C <integration worktree>` opens one PR, and `ship.ps1 merge <PR> --retire discord-service-w<N>` merges it. `rm-worktree.ps1 --merged-into <PR> <names...>` retires the packet worktrees.
+7. **Merging into the integration branch.** Once every packet in the wave has `ship`, `ops` merges each packet branch into the integration worktree with `merge-noff.ps1`, in the wave's merge order. The wave loop then runs on the integration branch. `ship.ps1 pr -C <integration worktree>` opens one PR, and `ship.ps1 merge <PR> --retire discord-service-w<N>` merges it. `rm-worktree.ps1 --merged-into <PR> <names...>` retires the packet worktrees. One exception: a packet that a later packet in the same wave branches from (DS-19 in wave 4) merges into the integration branch as soon as its own review says `ship`. The dependent packet (DS-20) is then dispatched from the integration branch, and the rest of the wave merges as above.
 8. **Prompt the user before dispatch.** The orchestrator asks the owner D-DS1 to D-DS8 with AskUserQuestion before dispatching any packet that names them. If the owner does not answer, the recommendation in the ledger is the spec, and the packets are written to it.
 9. **Host and lane.** Every packet is `Host: windows`; on a different host, return `blocked`. This campaign has no Rust, so no packet runs cargo. A compile check, if one is ever needed, goes through `pwsh tools/build-lane/lane.ps1`.
 
@@ -75,13 +75,14 @@ New code goes in `tools/discord-bridge/service/`, and tests in `tools/discord-br
 | `.claude/state/discord-presence.json` | presence hook | `{ts, event}` (C9) |
 | `.claude/state/discord-digest-seen.json` | presence hook | `{sessions: {<session_id>: <last queued_at>}}` |
 | `.claude/state/discord-approvals.jsonl` | service | approvals (C10) |
-| `.claude/state/discord-approvals-pending.json` | service | `{<key>: {event, messageId, channelId, expiresAt}}` for live buttons (C10) |
+| `.claude/state/discord-approvals-pending.json` | service | `{<key>: {event, messageId, channelId, expiresAt}}` for live buttons (C10); `messageId` is null until the button post succeeds |
 | `.discord-watch/supervisor.pid` | supervisor | the single-instance lock |
 | `.discord-watch/service.log` | service | JSONL log (C8) |
 | `.discord-watch/heartbeat.json` | service | heartbeat (C8) |
 | `.discord-watch/STOP` | owner, or `stop.mjs` | graceful stop |
 | `.discord-watch/empty-mcp.json` | runner | `{"mcpServers":{}}` |
-| `.discord-watch/outbox-state.json` | `outbox-lib` `drain` | byte offset, unchanged |
+| `.discord-watch/outbox-state.json` | `outbox-lib` `drain`, `ackPost` | byte offset and the pending posts `[{id, replyTo, events}]`, written atomically by `drain`; `ackPost` removes a delivered post |
+| `.discord-watch/outbox-progress.json` | `outbox-watch` (DS-19) | `{posts: {<postId>: [<unit keys sent>]}, dirty: [<requestId>]}`: what a partly delivered post already sent, and status embeds still to edit (atomic tmp+rename) |
 | `.env.discord` | owner | `DISCORD_BOT_TOKEN=` (the env-file token source) |
 
 The child is denied every one of these. They are all under `.claude/state/`, `.discord-watch/` or `.env*`.
@@ -92,8 +93,8 @@ The child is denied every one of these. They are all under `.claude/state/`, `.d
 export const DEFAULTS = {
   ownerIds: [],                                  // snowflakes; empty = owner commands disabled
   tokenSource: 'keyvault',                       // 'keyvault' | 'env-file'
-  keyVault: { vault: 'cimmeria-kv', discordTokenSecret: 'DanielJackson-bot-token', claudeSecret: null },
-  claudeCredential: 'cli-login',                 // 'cli-login' | 'oauth-keyvault' | 'apikey-keyvault'
+  keyVault: { vault: 'cimmeria-kv', discordTokenSecret: 'DanielJackson-bot-token', claudeSecret: 'DanielJackson-claude-oauth' },
+  claudeCredential: 'oauth-keyvault',            // D-DS3 (b). 'cli-login' | 'oauth-keyvault' | 'apikey-keyvault'
   claudePath: null,                              // null = resolve with where.exe
   model: 'haiku', agent: 'discord-daniel-service', compactAgent: 'discord-compactor',
   limits: { turnTimeoutSec: 180, turnBudgetUsd: 0.25, dailyBudgetUsd: 3, userTurnsPer10Min: 6,
@@ -111,7 +112,7 @@ export const DEFAULTS = {
 export class ConfigError extends Error { constructor(problems) /* .problems: string[] */ }
 export function loadConfig(root, { readFile = fs.readFileSync } = {}) // -> frozen config; missing file = DEFAULTS; throws ConfigError
 export function loadDestination(root, { readFile } = {})   // -> { serverId, channelId } from tools/discord-bridge/destination.json
-export function statePaths(root)                            // -> { config, db, queue, allowlist, outbox, presence, digestSeen, approvals, log, heartbeat, stop, emptyMcp, outboxState, envFile }
+export function statePaths(root)                            // -> { config, db, queue, allowlist, outbox, presence, digestSeen, approvals, approvalsPending, log, heartbeat, stop, emptyMcp, outboxState, outboxProgress, envFile }
 ```
 
 Merging is one level deep for `keyVault`, `limits`, `memory`, `memory.retentionDays`, `otlp`, `approvals` and `permissions`.
@@ -242,7 +243,7 @@ export function buildContext({ memory, ledger, tierOf, scope, visibility /* 'pub
   dataMessages /* InMessage[] */, kind /* 'data'|'ambient'|'command' */, budgetTokens = 3000 })
 // -> { summary: {text, through} | null, recent: Row[], notes: [{ id, name, tier, prefs }], requests: [{ id, status, text, refs, updated }],
 //      usedTokens, trimmed: { recent, requests, summary } }
-// memory.getUser(id), memory.getSummary(scope), memory.listWindow(scope, { limit, visibilities });
+// memory.getUser(id), memory.getSummary(scope), memory.listWindow(scope, { limit, visibilities, privateAuthorIds /* the DATA authors */ });
 // ledger.listRequestsFor(userId, { visibilities, openOnly: true, limit: 5 }); tierOf(id) -> 'owner'|'requester'|'member'
 ```
 
@@ -253,7 +254,7 @@ export function buildContext({ memory, ledger, tierOf, scope, visibility /* 'pub
 | Rule | What it says |
 |---|---|
 | I1 | Requests in the context belong only to the DATA author or authors. |
-| I2 | A public turn includes no private row: no private message, summary or request. |
+| I2 | A public turn includes no private row: no private message, summary or request. A private turn includes only its own DATA authors' private messages and requests, never another user's, even in the same scope. |
 | I3 | Notes are only about DATA authors. An author who appears only in recent messages gets no note. |
 | I4 | `tier` always comes from `tierOf`, never from the DB, preferences or any message. |
 | I5 | Ambient turns get no notes and no requests. |
@@ -338,7 +339,8 @@ export function resolveGameDir(root, config, { exists, realpath } = {})         
 export function pathStyles(abs)                                                    // -> ['//c/rest', '//C:/rest'] (forward slashes, both drive spellings)
 export const SECRET_GLOBS = ['.env*', '**/.env*', '.git/**', '**/*.pem', '**/*.pfx', '**/*.key', '**/*secret*', '**/*token*', '**/*vault*'];
 export const STATE_GLOBS = ['.discord-watch/**', '.claude/state/**'];
-export function denyRules({ roots, gameDir })   // -> string[]: ./ rules + every root x (SECRET_GLOBS + STATE_GLOBS) + gameDir x SECRET_GLOBS, both styles, de-duplicated
+export const GAME_GLOBS = ['**/sessions/**', '**/*session*', '**/*.log', '**/.cimmeria-install.json', '**/content-ready.json', '**/launcher-installed.json', '**/*credential*', '**/*password*'];
+export function denyRules({ roots, gameDir })   // -> string[]: ./ rules + every root x (SECRET_GLOBS + STATE_GLOBS) + gameDir x (SECRET_GLOBS + STATE_GLOBS + GAME_GLOBS), both styles, de-duplicated
 export function allowRules({ gameDir, tools })  // -> ['Read(./**)', ...gameDir Read(<style>/**), 'Grep', 'Glob', 'Agent(discord-researcher)', ...tools.map(t => `PowerShell(${t.command})`)]
 export function minTier(tiers)                   // -> lowest of the given tiers; [] -> 'member'
 export function turnPolicy({ tier, root, gameDir, tools, config }) // -> TurnPolicy
