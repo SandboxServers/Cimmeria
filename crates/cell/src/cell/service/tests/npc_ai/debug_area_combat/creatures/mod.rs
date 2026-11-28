@@ -107,14 +107,15 @@ fn creature_pens_are_apart() {
     }
 }
 
-/// The Titan (79) has no ability set yet, so it knows no abilities. NX-13
-/// gives it set 360 and changes this expectation. Revert proof: giving the
-/// Titan a set fails here by name.
+/// The Titan (79) holds set 360 (NX-13, D-NX3; RECONSTRUCTED, README F7): its
+/// kit is abilities 3500-3503. Revert proof: a NULL set on template 79 leaves
+/// the list empty, so this fails by name.
 #[test]
 fn titan_profile_today() {
     let records = world_records();
-    assert!(
-        creature_row(&records, TITAN_TAG).ability_ids.is_empty(),
+    assert_eq!(
+        creature_row(&records, TITAN_TAG).ability_ids,
+        vec![3500, 3501, 3502, 3503],
         "{TITAN_TAG}"
     );
 }
