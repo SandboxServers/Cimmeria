@@ -299,6 +299,10 @@ cargo build -p cimmeria-content-editor
 
 Neither has a README of its own yet; the catalog below lists their entry points.
 
+## Discord agent bridge
+
+[discord-bridge/](discord-bridge/README.md) is a self-contained Node MCP server (`cimmeria-discord`: `read_messages`, `find_member`, `send_message`) that lets Claude Code or Codex read and post in the shared Discord channel through your own bot. It is not part of the generated catalog below, which scans only Python, PowerShell, shell, Java and Rust. Setup: `node tools/discord-bridge/setup.mjs` after `npm ci` in that directory; tests: `npm test` there.
+
 ## Python RE Utilities
 
 Scripts for reverse-engineering the game client (UE3/BigWorld binaries).

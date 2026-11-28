@@ -248,3 +248,4 @@ lab-account.json
 /crates/launcher/binaries/
 /crates/launcher/gen/
 /sgw-launcher.exe
+tools/discord-bridge/node_modules/

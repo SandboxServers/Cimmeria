@@ -20,6 +20,8 @@ out.
 
 ## Architecture
 
+This webhook pipeline is separate from the agent bridge in [tools/discord-bridge/](../../tools/discord-bridge/README.md). The bridge is a local MCP server that lets a developer's coding agent read and post in the shared channel through that developer's own bot token; the server never uses it, and it shares no code, configuration or channel settings with the webhooks described here.
+
 ```
 emit_*() ─┐
           ├─► SenderHandle ─► bounded mpsc(256) ─► sender task ─► reqwest POST
