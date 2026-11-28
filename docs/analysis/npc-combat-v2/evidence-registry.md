@@ -55,6 +55,7 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Ability set and abilities | Set 4 `Jaffa staff ability set` with 584 `Staff Auto Attack` and 710 `Staff Melee AA`. Zat 1414 and 1415 exist with no seed user | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/ability_sets.sql:39`; `abilities.sql:1452`, `:5119`, `:1457`, `:5123` | NR-04 |
 | Effect | Effects of 584 and 710 not traced in NR-02 | UNRESOLVED | (seed trace) | NR-21 |
 | Event set | Not traced in NR-02 | UNRESOLVED | (seed trace) | NR-21 |
+| Ability set assigned (NR-21) | Set 4 on the eleven rows in the first row above (34, 35, 1406, 63861) and on lineup 1453, 1488-1492, 1494, each lineup mirroring its source (34, 200, 202, 203, 206, 221, 1371). Set 4 is the staff pair, so the staff's ability pairing is STRONGLY INFERRED from the component; the rows carry the C5 comment | STRONGLY INFERRED | `entity_templates.sql:43`, `:77`; `entity_templates_debug_area_lords.sql:30`; `entity_templates_debug_area_lineup.sql` (set 4 rows); `entity_templates_union_omega.sql:136`; `roster/jaffa.rs` | NR-21 |
 | Telemetry before | Holds fire today: the staff component is not a firearm prefix, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
 | Runtime test | Not written; `roster/jaffa.rs` is a stub | UNRESOLVED | `roster/` | NR-21 |
