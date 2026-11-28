@@ -233,9 +233,10 @@ those KD entries by key is UNRESOLVED, see Unresolved).
 
 ### Unarmed Jaffa (`WP-Human.WP_HandToHand_1A`)
 
-The seed Jaffa guard (160) and Jaffa lieutenant (159) carry no `WP` component:
-`db/resources/Entities/Seed/entity_templates.sql` lines 316 and 326 (EARLIEST LEGACY DATA). Those
-NPCs fall back to the body set's default component.
+The seed Jaffa guard (160) and Jaffa lieutenant (159) carry the staff component `WP-Jaffa.WP_Staff_Plasma_4A` in `components`, not an unarmed `WP` component:
+`db/resources/Entities/Seed/entity_templates.sql` lines 325 and 336 (verified 2026-11-28). That staff row is
+RECONSTRUCTED (NC-22, D-NC3): no recovered source row carries it. The legacy rows had no `WP`
+component (EARLIEST LEGACY DATA), so those NPCs fell back to the body set's default component.
 
 `Packages\Character\WP-Human.upk`, export 74:
 

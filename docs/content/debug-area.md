@@ -685,6 +685,13 @@ Templates 1380 and 1381 copy 1371 (the DA-04 Praxis Jaffa) with faction 10, a
 20 s respawn and the names 8917 and 8918. Their look is byte-identical to
 1371, so the lineup actor guard needs no new actor.
 
+The V1.2 checklist for these pens is [uat-checklist.md](../analysis/npc-combat-v1-2/uat-checklist.md)
+(NY-40). It has one row per Definition-of-Done item for each of the five creatures
+(attack presentation, hit reaction, attacker name, combat state, tactical range,
+aggro, disengage, leash, death, loot and respawn), with the lab and owner columns
+that NY-50 to NY-52 fill in. Rows stay open until a lab run or owner retest records
+a result.
+
 Player fixtures reuse what Z2 already has: the ability granter (template 1300,
 spawn 13020), the Basic Equipment Quartermaster (300, 13001) and the munitions
 vendor (1302, 13006). Spawns 14300-14319 are the range's block (D-NC9); 14305
