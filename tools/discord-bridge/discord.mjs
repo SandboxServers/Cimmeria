@@ -10,6 +10,18 @@ function transientRead(message) {
   return Object.assign(new DiscordError(message), { retryable: true });
 }
 
+/**
+ * The multipart/form-data body of a message with files: `payload_json` carries the message body
+ * (content, mentions, message_reference) unchanged, and each file is `files[n]`, as Discord documents.
+ * `files` is [{ name, data: Buffer }] where name is the file name shown in Discord.
+ */
+export function messageForm(body, files) {
+  const form = new FormData();
+  form.set('payload_json', JSON.stringify(body));
+  files.forEach((file, n) => form.set(`files[${n}]`, new Blob([file.data]), file.name));
+  return form;
+}
+
 export function discordClient({ token, fetchImpl = fetch }) {
   if (!token?.trim()) {
     throw new DiscordError(
@@ -17,7 +29,7 @@ export function discordClient({ token, fetchImpl = fetch }) {
     );
   }
 
-  return async (path, missingAccessMessage, { body, invalidRequestMessage } = {}) => {
+  return async (path, missingAccessMessage, { body, invalidRequestMessage, files } = {}) => {
     const sending = body !== undefined;
     const sendUnconfirmed =
       'Discord may have posted the message. Check the channel before resending.';
@@ -27,9 +39,9 @@ export function discordClient({ token, fetchImpl = fetch }) {
         method: sending ? 'POST' : 'GET',
         headers: {
           Authorization: `Bot ${token.trim()}`,
-          ...(sending && { 'Content-Type': 'application/json' }),
+          ...(sending && !files && { 'Content-Type': 'application/json' }),
         },
-        body: sending ? JSON.stringify(body) : undefined,
+        body: sending ? (files ? messageForm(body, files) : JSON.stringify(body)) : undefined,
         redirect: 'error',
         signal: AbortSignal.timeout(10_000),
       });

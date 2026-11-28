@@ -3,6 +3,8 @@
 import { appendFileSync, closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { snowflake } from './discord.mjs';
+import { checkAttachments } from './attach-lib.mjs';
+import { repoRoot } from './root-lib.mjs';
 
 export const KINDS = [
   'merged', 'pr-opened', 'ci-red', 'ci-green', 'release', 'blocked',
@@ -27,8 +29,9 @@ export const SECRET_PATTERNS = [
 ];
 const URL_RE = /\b[a-z][a-z0-9+.-]*:\/\/([^\s/]+)/gi;
 
-export function validateEvent(input) {
+export function validateEvent(input, { root } = {}) {
   const errors = [];
+  const attach = Array.isArray(input.attach) ? input.attach : [];
   const ev = {
     ts: new Date().toISOString(),
     source: String(input.source ?? 'orchestrator'),
@@ -60,6 +63,12 @@ export function validateEvent(input) {
     for (const m of ev[field].matchAll(URL_RE)) {
       if (!/^(?:www\.)?github\.com$/i.test(m[1])) errors.push(`${field} has a non-GitHub URL`);
     }
+  }
+  // Repo files to attach to the post (notify --attach): checked now and again when the poster sends them.
+  if (attach.length) {
+    const checked = checkAttachments(attach, root ?? repoRoot());
+    errors.push(...checked.errors);
+    if (checked.ok) ev.attachments = checked.paths;
   }
   return errors.length ? { ok: false, errors } : { ok: true, event: ev };
 }
