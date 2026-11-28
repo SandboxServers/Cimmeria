@@ -13,6 +13,6 @@ Findings doc: `docs/reverse-engineering/findings/goauld-and-unas-combat-evidence
 - Cooked items: non-electric player ribbons bind 711 on EventID 6 and 712 on EventID 7; Electricity ribbons bind 710 and 584 (Staff abilities); item 2699 "Fists" binds 733 on EventID 6.
 - Unas: `AR_J_Unas` is cosmetic only (no AnimSet, Kismet or particle); no cooked ability names the Unas. They ride the Jaffa body, whose `Hand2Hand` AnimSet has `sMAttack1-4`.
 - The only unarmed melee Kismet is human male (`KD_WP-Human` `HM-Hand2Hand_Melee_*`); none for the Jaffa or Goa'uld bodies.
-- Seed ability set 5 (711+712) is a Cimmeria reconstruction (Harset H11), consistent with the item pairing.
+- Seed ability set 5 (711+712) is a Cimmeria reconstruction (Harset H11). It matches the non-electric ribbon items, not the Elec ribbon (710/584) that the six Goa'uld seed templates carry; D-NR7 is an owner call.
 
 Related: [[scavdog-combat-assets-nc05]].

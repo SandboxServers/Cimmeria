@@ -14,7 +14,7 @@ The client ships a complete Goa'uld ribbon-device kit:
 - Per-variant ComponentKismetData in `KD_WP-Goauld` (Equip, Unequip, Sing, BurstASR, Hit, HitCrit, HitCrit2x, HitGlance, HitMiss).
 - A `RibbonDevice` AnimSet on the Goa'uld male body that has aim poses and two melee attacks.
 
-The cooked item data pairs the non-electric player ribbon items (Radiant, Flame, Star, Boreal, Gelid, Negation and others, about 150 items) with **711 Ribbon Device Melee AA on EventID 6** and **712 Ribbon Device Auto Attack on EventID 7**. The Electricity items (Discharge, Spark, Surge, Bolt, Lightning, one Sun and one Serpent item; about 27 items) bind **710 Staff Melee AA on EventID 6** and **584 Staff Auto Attack on EventID 7**, the Staff abilities. The cooked "Fists" item 2699 carries **733 Fists Melee AA on EventID 6**.
+The cooked item data pairs the non-electric player ribbon items (Radiant, Flame, Star, Boreal, Gelid, Negation and others, about 150 items) with **711 Ribbon Device Melee AA on EventID 6** and **712 Ribbon Device Auto Attack on EventID 7**. The Electricity items (Discharge, Spark, Surge, Bolt, Lightning, one Sun and one Serpent item; 27 items) bind **710 Staff Melee AA on EventID 6** and **584 Staff Auto Attack on EventID 7**, the Staff abilities. The cooked "Fists" item 2699 carries **733 Fists Melee AA on EventID 6**.
 
 In the seeds, `WP-Goauld.WP_Ribbon_Elec_1A` is the only Goa'uld weapon component. It sits on six templates (210, 211, 1404, 1535, 1536, 1545). Every other Goa'uld template is unarmed.
 
@@ -192,7 +192,7 @@ From `CookedDataItems.pak` (EARLIEST LEGACY DATA):
 
 - **Item 2699, "Fists".** Description: "These are your fists. There are many like them, but these are yours." It carries `ItemEventSet AbilityID="733" EventID="6"` and `MeleeRanges` 0..3. This is the client's unarmed weapon item.
 - **Player ribbon items.** The non-electric Ribbon Device families (Radiant, Flame, Star, Boreal, Gelid, Negation and others, about 150 items, from 4487 onward) each carry two item event sets: **711 on EventID 6** (melee AA) and **712 on EventID 7** (ranged AA).
-- **Electricity ribbon items.** The Electricity families (Discharge, Spark, Surge, Bolt, Lightning, one Sun and one Serpent item; about 27 items, 4458 to 4506) bind **710 Staff Melee AA on EventID 6** and **584 Staff Auto Attack on EventID 7**, the Staff abilities.
+- **Electricity ribbon items.** The Electricity families (Discharge, Spark, Surge, Bolt, Lightning, one Sun and one Serpent item; 27 items: 4458 to 4506, 4571 (Serpent) and 8339 to 8341 (Lightning)) bind **710 Staff Melee AA on EventID 6** and **584 Staff Auto Attack on EventID 7**, the Staff abilities.
 - **Named System Lord ribbons.** Items 2854 "Zipacna Ribbon Device", 2855 "Amaterasu's Ribbon Device" and 2856 "Morrigan's Ribbon Device" carry no ItemEventSet (container 2).
 
 ### 5.3 Mission and dialog text
@@ -221,7 +221,7 @@ These are the templates on `BS_GoauldMale` or `BS_GoauldFemale`, from `db/resour
 
 No template uses the Ashrak blade (`WP_AshrakBlade_*`) or another ribbon element.
 
-Ability set 5 (`ability_sets.sql:41`, rows 5→712 and 5→711 in `ability_set_abilities.sql:54,58`) was added by Cimmeria commit 77ca711c9 (Harset H11). It is **RECONSTRUCTED**: the pairing matches the cooked player ribbon items (711 and 712), but no client record ties set 5 to an NPC. Seed ability set 5 (712+711) therefore matches the non-electric ribbon families, not the Elec ribbon the six seed templates carry. RECONSTRUCTED, and in tension with the client pairing.
+Ability set 5 (`ability_sets.sql:41`, rows 5→712 and 5→711 in `ability_set_abilities.sql:54,58`) was added by Cimmeria commit 77ca711c9 (Harset H11). It is **RECONSTRUCTED**: no client record ties set 5 to an NPC. Its pairing (712 and 711) matches the non-electric cooked player ribbon families, not the Elec ribbon (710 and 584) that the six seed templates carry, so it is in tension with the client pairing.
 
 ### 6.2 Unas templates
 
