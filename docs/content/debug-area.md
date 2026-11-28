@@ -698,12 +698,12 @@ checks the two creatures it adds kits for: the Straegis Titan (template 79) and
 Horden (72). It is seed only (`spawnlist_debug_area_creatures.sql`, spawns
 14320 to 14339, 14322 to 14339 reserved), so later packets change behaviour and
 these rows stay. Both rows are aggressive on purpose (`aggression_override` NULL,
-30 s respawn, no loot override; NX-13 may set the Titan's), while gallery spawn
+30 s respawn, Titan loot table 40 on spawn 14320 only, Horden none), while gallery spawn
 13306 stays neutral.
 
 | Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
 |---|---|---|---|---|
-| `DebugArea_NT_Titan` | 14320 | 79 Straegis Titan | (540, 16.62, -710) | Holds fire: no abilities (D-NC1) |
+| `DebugArea_NT_Titan` | 14320 | 79 Straegis Titan | (540, 16.62, -710) | Fights with its RECONSTRUCTED kit (set 360: abilities 3500-3503); switches to its D phase once at 50% health (RECONSTRUCTED, D-NX6); drops loot item 2041 on this spawn only (RECONSTRUCTED, D-NX8); animation and sound UNRESOLVED (G1, G2) |
 | `DebugArea_NT_Horden` | 14321 | 72 Horden | (320, -1.93, -820) | Bites (983, RECONSTRUCTED; no animation, G1) |
 
 The Titan is 35 m tall (scale 35.15), so its pen is on open east ground 131 m or
@@ -808,9 +808,11 @@ seed file, so another packet's NPCs take part as soon as they are seeded:
 - `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/creatures/` (NX-03)
   pins the Z13 rows: the two tags on templates 79 and 72 with a 30 s respawn and
   no aggression override, the Titan 120 m and Horden 50 m or more from everything,
-  both templates' abilities today (none), and (live DB) that the loaders return
+  both templates' ability sets (Titan 3500-3503, Horden 983), and (live DB) that the loaders return
   the two rows. The sibling files (titan_kit, titan_presentation, titan_set,
-  stance, tasker, titan, horden, v1_regression) are stubs that later NX packets fill.
+  stance, tasker, horden, v1_regression) are stubs that later NX packets fill.
+  titan (NX-16) runs the live Titan fight: its own kit, melee against ranged by
+  distance, the tasker held until half health, sequence 3030.
 - `crates/cell/src/cell/service/tests/npc_ai/debug_area/` (DA-03) runs on the
   same files and reads every world-1300 row of every seed file, DA-04's
   included. It needs no database.

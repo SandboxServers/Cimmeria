@@ -56,11 +56,11 @@ Lineup template: 1558 (`db/resources/Entities/Seed/entity_templates_debug_area_l
 
 ## Straegis Titan (template 79)
 
-Seed: `db/resources/Entities/Seed/entity_templates.sql:160` (body set `MOB_StraegisTitan.BS_MOB_StraegisTitan`, event set 570, ability set NULL, loot table NULL, name_id 7135).
+Seed: `db/resources/Entities/Seed/entity_templates.sql:165` (body set `MOB_StraegisTitan.BS_MOB_StraegisTitan`, event set 570, ability set 360 (NX-13), loot table NULL on the template (spawn 14320 sets table 40), name_id 7135).
 
 | Field | Value | Class | Source (file:line, package.export, or PR) | Packet |
 |---|---|---|---|---|
-| Template id | 79, template_name `Straegis Titan`, class `mob` | EARLIEST LEGACY DATA | `db/resources/Entities/Seed/entity_templates.sql:160` | NX-01 |
+| Template id | 79, template_name `Straegis Titan`, class `mob` | EARLIEST LEGACY DATA | `db/resources/Entities/Seed/entity_templates.sql:165` | NX-01 |
 | Body set | `BS_MOB_StraegisTitan`, eye height 35.15 | ORIGINAL CLIENT VERIFIED (export exists); EARLIEST LEGACY DATA (scale) | `MOB_StraegisTitan.upk` BodySet, 2,547 B (README F5); `db/resources/Visuals/Seed/body_sets.sql:61` | NX-01 |
 | Skeletal mesh | SkeletalMesh `Mesh_StraegisTitan`, one socket | ORIGINAL CLIENT VERIFIED (mesh and socket count); EARLIEST LEGACY DATA (seed socket `Loot`) | `MOB_StraegisTitan.upk` (README F5); `db/resources/Visuals/Seed/skeletal_meshes.sql:781` | NX-04 |
 | Materials and textures | Not yet listed in this registry | UNRESOLVED | none yet | NX-04 |
@@ -78,14 +78,16 @@ Seed: `db/resources/Entities/Seed/entity_templates.sql:160` (body set `MOB_Strae
 | Animation: special | `CreateTasker`, `DentonateTasker_FINAL` (spelled that way in the asset) | ORIGINAL CLIENT VERIFIED (existence); UNRESOLVED (behaviour) | README F5 | NX-05 |
 | Particle systems | 17 `Str-Titan*` systems: TitanBase, TitanCrackingLegs, TitanCreateTasker, TitanDeath, TitanDeathGround, TitanDeathHead, TitanDeathHeart, TitanDeathLegs, TitanDetonateTasker, TitanHeart, TitanHeartD, TitanHit, TitanIdle, TitanIdleD, TitanMelee, TitanRangedAttack, TitanTransition | ORIGINAL CLIENT VERIFIED (existence, `Straegis-VFX.upk`); STRONGLY INFERRED (pairing with roles) | README F6 | NX-05 |
 | Audio | No audio bank; BodySounds appears only in the name table | ORIGINAL CLIENT VERIFIED (absence of bank); UNRESOLVED (sound content) | README F3, F5 | NX-04 (gate G2) |
-| Ability and effect ids | None in cooked data; no ability names the Titan | EARLIEST LEGACY DATA (absence in the seeds and in the cooked paks, README F7) | README F7; `db/resources/Entities/Seed/entity_templates.sql:160` | NX-10 (D-NX3) |
-| Event-set and sequence ids | Event set 570 (seed link); no Titan sequence in cooked Kismet | EARLIEST LEGACY DATA (link; cooked absence per README F7) | `db/resources/Entities/Seed/entity_templates.sql:160`; README F7, F9 | NX-12a |
+| Ability and effect ids | Titan kit: abilities 3500-3503 (3500 melee, 3501 ranged, 3502 CreateTasker, 3503 detonate) and effects 9170-9174; no ability in the cooked data names the Titan | RECONSTRUCTED (D-NX3; the kit is judged, not cooked; G4) | README D-NX3, F7; kit-spec.md | NX-10 (D-NX3), NX-11 |
+| Event-set and sequence ids | Titan kit event sets 1550-1554 and sequences 3030-3034; seed link 570 (event set of template 79) is EARLIEST LEGACY DATA and is not the kit | RECONSTRUCTED (cooked absence per README F7, G4) | `db/resources/Entities/Seed/entity_templates.sql:165`; README F7, F9; kit-spec.md | NX-12a |
+| Phase (one-time switch at 50% health) | Titan switches once to its D kit at 50% max health | RECONSTRUCTED (D-NX6; kit-spec.md § 5) | README D-NX6; kit-spec.md § 5 | NX-14 |
+| Tasker (3502 CreateTasker, 3503 detonate) | Cast plays `Str-TitanCreateTasker` and marks a ground point; detonation is a delayed area hit with `Str-TitanDetonateTasker`. No minion | RECONSTRUCTED (D-NX5; kit-spec.md § 6) | README D-NX5; kit-spec.md § 6 | NX-15a, NX-15b |
 | Collision and physics | PhysicsAsset `Mesh_StraegisTitan_Physics` | ORIGINAL CLIENT VERIFIED (existence); UNRESOLVED (contents) | README F5 | NX-04 |
-| Loot | `loot_table_id` NULL; item 2041 "Theme crystal from a Straegis Titan" | EARLIEST LEGACY DATA (NULL); ORIGINAL CLIENT VERIFIED (item text) | `db/resources/Entities/Seed/entity_templates.sql:160`; README F7 | NX-13 (D-NX8) |
+| Loot | Template `loot_table_id` NULL; spawn 14320 sets loot table 40 = item 2041 "Theme crystal from a Straegis Titan" (spawn 14320 only) | EARLIEST LEGACY DATA (template NULL); ORIGINAL CLIENT VERIFIED (item text); RECONSTRUCTED (the Titan-to-item link, D-NX8, README F7) | `db/resources/Entities/Seed/entity_templates.sql:165`; `db/resources/Worlds/Seed/spawnlist_debug_area_creatures.sql:13`; `db/resources/Loot/Seed/loot_debug_area_creatures.sql`; README F7 | NX-13 (D-NX8) |
 | Respawn | Gallery spawn 13306 (respawn 20 s, aggression override 3); lineup spawn 14030 | EARLIEST LEGACY DATA | `db/resources/Worlds/Seed/spawnlist_debug_area_npcs.sql:59`; `db/resources/Worlds/Seed/spawnlist_debug_area_lineup.sql:363` | NX-09 |
-| Server path | Ability set NULL, so `Unresolved`, holds fire, logs `combat_profile_unresolved` | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:93-127` (`resolve_npc_combat_profile`, empty set and no `WP-Human` firearm component gives `Unresolved`); log at `crates/cell-world/src/cell/combat/combat_profile/report.rs:42` (C1); README F8 | NX-09 |
+| Server path | Since NX-13 (D-NX3): set 360 gives template 79 `ExplicitSet` with 3500-3503, RECONSTRUCTED. Before NX-13 the set was NULL, so `Unresolved`, holds fire, logged `combat_profile_unresolved`. | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:93-127` (`resolve_npc_combat_profile`, empty set and no `WP-Human` firearm component gives `Unresolved`); log at `crates/cell-world/src/cell/combat/combat_profile/report.rs:42` (C1); README F8 | NX-09, NX-13 |
 | Idle bind pose | Whether the idle animates is not known | UNRESOLVED | README F8 | NX-07, NX-09 |
-| Runtime test result | Not yet run | UNRESOLVED | see `## Runtime results` | NX-16 |
+| Runtime test result | `live_db_titan_*` (kit, tasker, sequence, melee-vs-ranged): pass 2026-11-28 | CURRENT CIMMERIA IMPLEMENTATION (server behaviour only) | see `## Runtime results` | NX-16 |
 | Lab result | Not yet run | UNRESOLVED | see `## Runtime results` | NX-30 |
 
 Lineup template: 1570 (`db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:377`; event_set_id NULL, ability_set_id NULL, name_id 7135, faction 1, display name "Straegis Titan #79 BS_MOB_StraegisTitan"). Its spawn 14030 is cited in the Respawn row.
@@ -120,6 +122,6 @@ Lineup template: 1570 (`db/resources/Entities/Seed/entity_templates_debug_area_l
 | Creature | Test name | Packet | Result |
 |---|---|---|---|
 | 72 Horden | `live_db_horden_picks_set_361`, `live_db_horden_bites_never_592`, `live_db_gallery_horden_stays_neutral` (live DB): pass 2026-11-28; revert of template 72 fails them | NX-17 | Server side PASS; animation UNRESOLVED (G1); sound UNRESOLVED (G2; event set 300 sfx1, see the event-set row) |
-| 79 Straegis Titan | pending | NX-16 | UNRESOLVED |
+| 79 Straegis Titan | `live_db_titan_fights_with_its_own_kit`, `live_db_titan_melee_in_reach_ranged_outside`, `live_db_titan_holds_tasker_until_half_health`, `live_db_titan_sends_its_sequences` (live DB, `creatures/titan.rs`): pass 2026-11-28, 36 titan tests pass; reverting the kit, tasker, sequence and melee-vs-ranged tests each fails. Melee-vs-ranged uses 12 m, not 20 m, because 20 m is outside the 18 m default aggro radius; the tasker test restricts the Titan to 3502/3503 at 12 m and sets only current Health | NX-16 | Server side PASS; animation UNRESOLVED (G1); sound UNRESOLVED (G2) |
 | 72 Horden (lab) | pending | NX-31 | UNRESOLVED |
 | 79 Straegis Titan (lab) | pending | NX-30 | UNRESOLVED |
