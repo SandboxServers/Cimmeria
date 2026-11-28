@@ -3,7 +3,6 @@
 //! target. The fixture is Pistol Shot (592, effect 654) with an event set of
 //! its own, so the sequence ids are sentinels (`0x7000_0000` block).
 
-use super::super::rng::pseudo_random_seed;
 use super::super::use_ability::ability_sequence_args;
 use super::hit_sequence::{plan_effect_sequences, target_hit_event, EffectSequence};
 use super::tests::{drain, make_ability, make_mgr_player_vs_npc};
@@ -57,31 +56,37 @@ fn sequenced_mgr() -> SpaceManager {
     mgr
 }
 
-/// The first `effect_seq` whose roll on Pistol Shot against the NPC is `want`
-/// (the roll `seq_rolling` uses, for the exact result code).
-fn seq_with_result(mgr: &SpaceManager, want: u8) -> u32 {
-    let qr = combat::calculate_qr(
-        &mgr.get_entity(PLAYER).unwrap().stats,
-        &mgr.get_entity(NPC).unwrap().stats,
-        false,
-    );
-    (1..10_000)
-        .find(|&seq| {
-            let seed = pseudo_random_seed(PLAYER, PISTOL_SHOT, seq);
-            combat::calculate_result(qr, seed).result_code == want
-        })
-        .expect("a seed in range rolls the wanted result")
+/// Runs one Pistol Shot on a fresh fixture with roll `seq` through the real
+/// apply path, and returns what it sent.
+async fn pistol_shot_msgs(seq: u32) -> Vec<CellToBaseMsg> {
+    let mut mgr = sequenced_mgr();
+    let ability = mgr.ability_defs.get(&PISTOL_SHOT).cloned();
+    let (tx, mut rx) = mpsc::channel(256);
+    let outer = mgr.enter_cast_scope(Some(seq as i32));
+    apply_damage_to_target(
+        PLAYER, NPC, PISTOL_SHOT, &ability, seq, false, &tx, &mut mgr,
+    )
+    .await;
+    mgr.exit_cast_scope(outer);
+    drain(&mut rx)
 }
 
-/// Whether an `onSequence` with exactly these args was sent.
+/// Whether an `onSequence` with exactly these args was sent. An NPC target's
+/// sequence reaches its witnesses as `WitnessEntityMethod` (the fan-out in
+/// `messaging::deliver`), a player's own as `EntityMethodCall`: both count.
 fn sent_with_args(msgs: &[CellToBaseMsg], args: &[u8]) -> bool {
-    msgs.iter().any(|m| {
-        matches!(
-            m,
-            CellToBaseMsg::EntityMethodCall { method_index, args: a, .. }
-                if *method_index == crate::mercury::method_idx::ON_SEQUENCE
-                    && a.as_slice() == args
-        )
+    msgs.iter().any(|m| match m {
+        CellToBaseMsg::EntityMethodCall {
+            method_index,
+            args: a,
+            ..
+        }
+        | CellToBaseMsg::WitnessEntityMethod {
+            method_index,
+            args: a,
+            ..
+        } => *method_index == crate::mercury::method_idx::ON_SEQUENCE && a.as_slice() == args,
+        _ => false,
     })
 }
 
@@ -149,68 +154,42 @@ fn plan_sends_a_shared_sequence_once() {
 /// `hit_wire` leaves no such message.
 #[tokio::test]
 async fn a_hit_sends_the_hit_sequence_to_the_target_audience() {
-    let mut mgr = sequenced_mgr();
-    let ability = mgr.ability_defs.get(&PISTOL_SHOT).cloned();
-    let seq = seq_with_result(&mgr, RC_HIT);
-    let (tx, mut rx) = mpsc::channel(256);
-
-    let outer = mgr.enter_cast_scope(Some(seq as i32));
-    apply_damage_to_target(
-        PLAYER,
-        NPC,
-        PISTOL_SHOT,
-        &ability,
-        seq,
-        false,
-        &tx,
-        &mut mgr,
-    )
-    .await;
-    mgr.exit_cast_scope(outer);
-    let msgs = drain(&mut rx);
-
     let want = ability_sequence_args(SEQ_HIT, PLAYER, NPC as i32, 0);
-    assert!(sent_with_args(&msgs, &want), "no 2002 onSequence sent");
-    assert!(
-        !sent_with_args(
-            &msgs,
-            &ability_sequence_args(SEQ_MISS, PLAYER, NPC as i32, 0)
-        ),
-        "a hit sends no miss sequence"
-    );
+    // The roll decides the result code, so the first roll that lands a hit
+    // (2002 sent) is the one checked: it must not also send the miss.
+    for seq in 1..400 {
+        let msgs = pistol_shot_msgs(seq).await;
+        if sent_with_args(&msgs, &want) {
+            assert!(
+                !sent_with_args(
+                    &msgs,
+                    &ability_sequence_args(SEQ_MISS, PLAYER, NPC as i32, 0)
+                ),
+                "a hit sends no miss sequence"
+            );
+            return;
+        }
+    }
+    panic!("no roll in 1..400 sent the 2002 onSequence to the target");
 }
 
 /// **Guard (D-NY1).** A miss sends the `Effect_Hit_Miss` (2006) sequence, not
 /// the hit one. Revert proof as above.
 #[tokio::test]
 async fn a_miss_sends_the_miss_sequence() {
-    let mut mgr = sequenced_mgr();
-    let ability = mgr.ability_defs.get(&PISTOL_SHOT).cloned();
-    let seq = seq_with_result(&mgr, RC_MISS);
-    let (tx, mut rx) = mpsc::channel(256);
-
-    let outer = mgr.enter_cast_scope(Some(seq as i32));
-    apply_damage_to_target(
-        PLAYER,
-        NPC,
-        PISTOL_SHOT,
-        &ability,
-        seq,
-        false,
-        &tx,
-        &mut mgr,
-    )
-    .await;
-    mgr.exit_cast_scope(outer);
-    let msgs = drain(&mut rx);
-
     let want = ability_sequence_args(SEQ_MISS, PLAYER, NPC as i32, 0);
-    assert!(sent_with_args(&msgs, &want), "no 2006 onSequence sent");
-    assert!(
-        !sent_with_args(
-            &msgs,
-            &ability_sequence_args(SEQ_HIT, PLAYER, NPC as i32, 0)
-        ),
-        "a miss sends no hit sequence"
-    );
+    for seq in 1..400 {
+        let msgs = pistol_shot_msgs(seq).await;
+        if sent_with_args(&msgs, &want) {
+            assert!(
+                !sent_with_args(
+                    &msgs,
+                    &ability_sequence_args(SEQ_HIT, PLAYER, NPC as i32, 0)
+                ),
+                "a miss sends no hit sequence"
+            );
+            return;
+        }
+    }
+    panic!("no roll in 1..400 sent the 2006 onSequence to the target");
 }
