@@ -109,8 +109,8 @@ pub(crate) struct EntitySnapshot {
     pub respawn_secs: Option<u32>,
     pub respawn_in_secs: Option<f32>,
     pub active_effect_ids: Vec<i32>,
-    /// Known abilities, sorted (NA44). An NPC with only 592 is on the
-    /// Pistol Shot fallback, whatever it is holding.
+    /// Known abilities, sorted (NA44). An empty list is an unresolved combat profile
+    /// (NR-15 retired the 592 fallback).
     pub ability_ids: Vec<i32>,
     /// The weapon mesh it is drawn holding; see
     /// [`crate::cell::space_manager::npc_identity::weapon_visual`].
