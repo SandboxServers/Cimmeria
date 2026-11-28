@@ -279,6 +279,7 @@
 \ir resources/AI/Seed/cover_sets.sql
 \ir resources/AI/Seed/cover_nodes.sql
 \ir resources/Abilities/Seed/abilities.sql
+\ir resources/Abilities/Seed/abilities_straegis_titan.sql
 \ir resources/Abilities/Seed/ability_moniker_groups.sql
 \ir resources/Abilities/Seed/ability_set_abilities.sql
 \ir resources/Abilities/Seed/ability_sets.sql
@@ -308,6 +309,8 @@
 \ir resources/Dialogs/Seed/special_words.sql
 \ir resources/Effects/Seed/effect_nvps.sql
 \ir resources/Effects/Seed/effects.sql
+\ir resources/Effects/Seed/effects_straegis_titan.sql
+\ir resources/Effects/Seed/effect_nvps_straegis_titan.sql
 \ir resources/Abilities/Seed/ammo_modifiers_hp_ap.sql
 \ir resources/Abilities/Seed/ammo_modifiers_incendiary.sql
 \ir resources/Abilities/Seed/ammo_modifiers_dart_tech.sql
