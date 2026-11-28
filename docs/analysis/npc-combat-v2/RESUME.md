@@ -1,36 +1,31 @@
-# NPC combat V2: resume card
+# npc-combat-v2 resume card
 
-Campaign folder: `docs/analysis/npc-combat-v2/`. Ledger: [README.md](README.md). Spec: [batch-spec.md](batch-spec.md). Packets: [work-packets.md](work-packets.md) (waves 0-1), [work-packets-batches.md](work-packets-batches.md) (waves 2-3), [work-packets-w4-w6.md](work-packets-w4-w6.md) (waves 4a-6).
+Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md), [work-packets-batches.md](work-packets-batches.md) (waves 2-3 and the shared rules), [work-packets-w4-w6.md](work-packets-w4-w6.md) (§ Wave 3r and waves 4a-6). Spec: [batch-spec.md](batch-spec.md). **Cross-campaign dispatch list: [../npc-combat-v1-2/worknotes/next-dispatch-2026-11-28.md](../npc-combat-v1-2/worknotes/next-dispatch-2026-11-28.md).**
 
-## State (2026-11-28, after the NR-10 gate)
+## State (reconciled against git, 2026-11-28)
 
-- NR-01, 02 and 04-07 are integrated on `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). NR-10 is done: [batch-spec.md](batch-spec.md).
-- **NR-03** (`nr-03`) and **NR-08** (`nr-08`) are in Review.
-- V2 ships inside **one combined PR** with V1.1 (D-NR12). Every packet branches from the integration head (`ops` "branch at SHA") and merges back with `merge-noff.ps1`.
-- Owner decided D-NR6 (733 Fists for B7), D-NR7 (set 4 for the six Elec-ribbon Goa'uld, EARLIEST LEGACY DATA) and D-NR10 (a RECONSTRUCTED stationary Twilla).
-- Mirror rule (S9): a lineup row merges with its source or after it.
-
-## Next action
-
-1. Dispatch **NR-11** now (packet-coder). V1.1 NX-13 waits for it.
-2. Merge **NR-03** before V1.1 NX-17 (both edit `docs/content/debug-area.md`).
-3. Wave 2: NR-12 and NR-13 after NR-11 and NR-03; NR-14 after NX-17 too; NR-15 after NR-12. Merge order NR-11, NR-12, NR-13, NR-14, NR-15.
-4. Wave 3: NR-21 to NR-25 after wave 2 ([work-packets-batches.md](work-packets-batches.md)).
-5. Wave 4a after wave 3: merge order NR-33a, NR-32a, NR-31, NR-34, NR-36. NR-31 also needs NR-08.
-6. Wave 4b: merge order NR-32b, NR-33b, NR-26a, NR-26b, NR-35 (NR-35 last).
-7. Wave 5 lab (NR-40, NR-41), then wave 6 (NR-50, NR-51).
+- Waves 0-2 are integrated on `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`), head `c0fd5fc00`. That covers NR-01..08 and NR-11..15; the shas are in the ledger. NR-10 is Done.
+- Wave 2 ended `fix` at pass 3. The ruling ([worknotes/wave2.md](worknotes/wave2.md)) was applied at `27c6c9eb5`, and the ruling check returned `ship`.
+- **The branch is not pushed** (no remote ref, no PR). It ships as one combined PR (D-NR12).
+- **D-NR13 is decided: the Beacon attacks.** The reconcile added NR-34r (research), NR-20 (architect step), wave 4c (NR-27a/b creature bindings, NR-37 Beacon set 386, and NR-35 moved here), and removed 77 and 1568 from NR-31, NR-34 and NR-35.
+- **Current wave: 3** (Ready): NR-21, NR-22, NR-23, NR-24, NR-25, plus NR-34r (wave 3r) in parallel.
 
 ## In flight
 
-| Packet | Worktree | Status |
-|---|---|---|
-| NR-03 | `nr-03` | Review |
-| NR-08 | `nr-08` | Review |
+- None.
+
+## Next action
+
+1. `ops`: create worktrees `nr-21`..`nr-25` and `nr-34r` at the integration head. Dispatch them in one message with NY-40, NY-41 and the V1.1 wave 3 review.
+2. Merge with `merge-noff.ps1` in the order NR-21, NR-22, NR-23, NR-24, NR-25. They share `entity_templates.sql`, so the coders anchor on the template id, not the line number. Then run the wave 3 review.
+3. Wave 4a (NR-33a, NR-32a, NR-31, NR-34, NR-36) and the NR-20 architect step, in parallel.
+4. Wave 4b: NR-32b, NR-33b, NR-26a, NR-26b. Then wave 4c: NR-27a and NR-37, then NR-27b, then NR-35. Each wave gets its own review.
+5. NR-40: 2-3 lab sessions after NY-50. Ask "may I use the lab now?" before each one (D-NR11).
+
+## Ids
+
+- Set 386 is the Beacon's (NR-37). The creature bindings use event sets 1610-1619 and sequences **3120-3129**; NY-53 keeps 3101-3119.
 
 ## Open owner decisions
 
-- **D-NR13** (BlockedDecision): the Straegis Beacon (77, lineup 1568). Recommend hold fire; NR-34 pins it NULL meanwhile.
-
-## Gates and lab
-
-Gates: A1 the Android has no animation of its own; A2 the only audio banks are drones and ScavDog; A3 the lab has no audio; A4 research needs the client tree. Lab: wave 5 only; ask first each time (D-NR11).
+- None in V2. The V1.2 D-NY8 and D-NY13 do not block V2.

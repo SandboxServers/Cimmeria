@@ -50,6 +50,35 @@ Run it as `python -I $env:TEMP\set_rows.py <absolute seed path> <set> "<C5 comme
 
 ---
 
+## Wave 3r: Beacon research and the NR-20 step (added by the reconcile, 2026-11-28)
+
+D-NR13 is decided: the Straegis Beacon (template 77, lineup 1568, Debug Area spawn 14346) **attacks**. NR-34r runs in parallel with wave 3 (it edits no seed and no code). NR-20 is an architect step after NR-34r and wave 3 are in.
+
+### NR-34r Straegis Beacon attack research (D-NR13)
+
+- **Agent:** game-archaeology-specialist. **Host:** windows. **Depends:** the owner's client tree (A4), read-only at `..\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC`. No other packet.
+- **Branch:** `npc-combat-v2/NR-34r-beacon-research`, cut by `ops` at the integration head. **Worktree:** `nr-34r`.
+- **Commit:** `docs(npc-combat-v2): Straegis Beacon attack research (NR-34r)`
+- **Files:** new `docs/analysis/npc-combat-v2/worknotes/NR-34r.md` (CRLF); at most a short § addendum in `docs/reverse-engineering/findings/straegis-fighter-beacon-hostile.md`; your agent-memory fact file, if you record one. Nothing under `db/` or `crates/`.
+- **Start from** `straegis-fighter-beacon-hostile.md` § 2-4 (NR-08). It already proposes set 386 = **3472 Single Shot** (`MS022_081121_Str-StraegisBeacon00`, effect 5261, `event_set_id NULL`, target type 1 self, `TCM_AERadius` Short; EARLIEST LEGACY DATA), and it notes that the Beacon AnimSet `Beacon_Anim` has no attack sequence.
+- **Answer, each with its evidence class:**
+  1. Is 3472 the Beacon's own attack? Look for client evidence that ties 3472 or `Str-StraegisBeacon00` to the Beacon: strings, KIS, the MS022 content, the `Straegis-VFX.upk` systems. Is there any other candidate ability?
+  2. How does it target: a self-centred area pulse (target type 1 with `TCM_AERadius` would then be right) or a single shot that needs target type 2? Then read how the current server treats a self-targeted area DD cast by an NPC (`crates/cell-world/src/cell/combat/`, `ability_select.rs`, `use_ability/`): would the AI pick it, and would it hit the player? Cite file:line. CURRENT CIMMERIA IMPLEMENTATION.
+  3. Damage: effect 5261 has no damage NVP. Propose a RECONSTRUCTED value per D-NR8 from the ability or effect text, with the C5 comment text.
+  4. Presentation under D-NY2 (own packages only): which `Beacon_Anim` sequence (`Activate`, `Wakeup_*`) and which particle system, if any, could present the shot. If none, the shot stays invisible and the row is UNRESOLVED.
+- **Output:** `NR-34r.md` ends with a proposed set 386 table (ability, target type, NVP, presentation or UNRESOLVED) that NR-20 turns into the NR-37 packet. If no client attack exists, the proposal is RECONSTRUCTED from 3472 or the Fighter pet's abilities, and says so.
+- **Rules:** PowerShell only; never run `cargo` (no build is needed); no lab; never copy or rehost a client file into the repo; docs are CRLF with 0 bare LF, written through `[IO.File]` with absolute paths; commit by explicit path; no push. Report to `<worktree>\.claude\reports\npc-combat-v2\NR-34r.md` and return the one line `NR-34r <done|blocked|failed> <sha|-> <report path>`. Without the client tree, return `blocked - no client tree`.
+
+### NR-20 Architect step (after NR-34r and wave 3)
+
+- **Agent:** architect. **Depends:** the NR-34r report and wave 3 in.
+- **Writes** the wave 4c packet sections in this file:
+  - **NR-27a and NR-27b**: the creature presentation bindings for the wave 3 creatures (NR-22..25), and the AMBRat (NR-14) if NR-05 backs one. Use the NY-31 ScavDog shape: an event set, a sequence and an `npc_ability_presentation` row per creature, from NR-05 and NR-06 assets only (D-NY2); a creature without its own asset stays unbound and UNRESOLVED. Ids: **event sets 1610-1619, sequences 3120-3129.** NY-53 keeps 1601-1609 and 3101-3119. Both packets edit the same presentation seed file, `sequence_overrides.rs` and the `live_db_npc_ability_presentation_loads` `map.len()` pin, so they merge in sequence.
+  - **NR-37**: arm the Beacon with set 386 on 77 and lineup 1568 (the mirror rule), from the NR-34r table. It updates the Straegis Beacon table in `evidence-registry.md` and adds its own roster test.
+- **Re-checks** the amended NR-31 test 1, the NR-34 table and the NR-35 `HOLD_FIRE_PINS` (none of them names 77 or 1568 now).
+
+---
+
 ## Wave 4a: thin evidence and pins (5 packets, on the integration branch)
 
 - **Starts:** once wave 3 is in. NR-31 also needs NR-08 in.
@@ -99,9 +128,9 @@ Run it as `python -I $env:TEMP\set_rows.py <absolute seed path> <set> "<C5 comme
   1. Seed set 385, description `NPC V2 Straegis Fighter (hostile)`, with one ability, 221, in the shape of NR-11's sets file; C5 `-- RECONSTRUCTED (NR-31): no client record names a hostile Fighter attack; 221 per NR-08 section 4`.
   2. Set 78 and 1567 to 385. C5 on 78: `-- RECONSTRUCTED (NR-31): hostile Straegis Fighter set 385 = 221 (NR-08)`; the mirror comment on 1567.
   3. **Never edit** an existing ability, its event set or the pet summon: the Fighter pet (abilities 1156, 2847, 1240, summon 2826, 3491-3497) must keep working.
-  4. The Beacon (77, lineup 1568) waits on D-NR13 (BlockedDecision); NR-34 pins it. Do not seed set 386.
+  4. Leave the Beacon (77, lineup 1568) alone. D-NR13 is decided (it attacks), and NR-37 arms it later. Do not seed set 386, and do not edit rows 77 or 1568.
 - **Tests,** in `straegis.rs`:
-  1. no-DB `straegis_fighter_carries_set_385`: (78, 385), (1567, 385); and the Beacon 77 and 1568 are still NULL.
+  1. no-DB `straegis_fighter_carries_set_385`: (78, 385), (1567, 385). Assert nothing about the Beacon 77 or 1568 (NR-37 owns them).
   2. live-DB `live_db_straegis_fighter_fights_with_385`: template 78 (faction 10) at 8 m, NPC `340_310`. It knows exactly [221], never 592, and damages the player.
   3. live-DB `live_db_straegis_pet_kit_untouched`: set 385 holds none of 1156, 2847, 1240, 2826 or 3491-3497 (query `resources.ability_set_abilities`), and ability 2826 still exists.
 - **Revert proof:** reverting the 78 row fails tests 1 and 2.
@@ -113,7 +142,7 @@ Run it as `python -I $env:TEMP\set_rows.py <absolute seed path> <set> "<C5 comme
 - **Agent:** packet-coder. **Host:** windows. **Depends:** wave 3 in (NR-15 retired 592, so every NULL row resolves `Unresolved`).
 - **Branch:** `npc-combat-v2/NR-34-hold-fire`. **Worktree:** `nr-34`.
 - **Commit:** `test(npc-combat): pin the V2 hold-fire roster with its gates (NR-34)`
-- **Files:** `roster/hold_fire.rs`; the B8, Android, Unas and Straegis Beacon tables in `evidence-registry.md`. No seed edit.
+- **Files:** `roster/hold_fire.rs`; the B8, Android and Unas tables in `evidence-registry.md`. No seed edit. Do not touch the Straegis Beacon table (NR-37 owns it).
 - **The pinned rows** (batch-spec § 4), each with its reason:
 
 | Rows | Reason |
@@ -124,7 +153,6 @@ Run it as `python -I $env:TEMP\set_rows.py <absolute seed path> <set> "<C5 comme
 | Other lineup 1526-1534, 1538-1544 | no weapon evidence |
 | Training dummies 1310-1314 | dummies never fight |
 | Neutrals 1332, 1333 | neutral NPCs |
-| Straegis Beacon 77, lineup 1568 | D-NR13 (BlockedDecision, hold fire recommended) |
 | Lineup 1537 (pet look), 1415 | display only |
 | Lineup 1557 (Lenny baby, D-NR3), 1558 (V1.1 NX-17 leaves it NULL) | display only |
 
@@ -133,7 +161,7 @@ Run it as `python -I $env:TEMP\set_rows.py <absolute seed path> <set> "<C5 comme
   2. live-DB `live_db_hold_fire_rows_resolve_unresolved`: `load_spawn_templates`; each id is present, has no `ability_ids`, and resolves `Unresolved` under `PLACEHOLDER_POLICY` (`cimmeria_cell_world::cell::combat::combat_profile`, as `reference/placeholder_policy.rs` calls it).
 - **Revert proof:** giving any pinned row a set fails both tests.
 - **Lane:** the standard lane, steps 1-4.
-- **Note:** when the owner rules on D-NR13 to arm the Beacon, a later packet removes 77 and 1568 from this table.
+- **Note (reconcile 2026-11-28):** D-NR13 is decided (the Beacon attacks), so 77 and 1568 are not in this table. NR-34r researches the Beacon's attack, and NR-37 arms it with set 386.
 
 ### NR-36 Debug Area roster rows for B1, B2, B6 and B7
 
@@ -164,10 +192,10 @@ Run it as `python -I $env:TEMP\set_rows.py <absolute seed path> <set> "<C5 comme
 
 ---
 
-## Wave 4b: Goa'uld rebase, lineups and the recount (5 packets, on the integration branch)
+## Wave 4b: Goa'uld rebase and lineups (4 packets, on the integration branch)
 
-- **Order:** NR-32b once NR-32a is in; NR-33b once NR-33a is in; NR-26a once NR-33a is in; NR-26b once NR-26a is in; NR-35 last, once every other wave 4 packet is in.
-- **Merge order:** NR-32b, NR-33b, NR-26a, NR-26b, NR-35.
+- **Order:** NR-32b once NR-32a is in; NR-33b once NR-33a is in; NR-26a once NR-33a is in; NR-26b once NR-26a is in. (Reconcile 2026-11-28: NR-35 moved to wave 4c, so that it also counts NR-27a/b and NR-37.)
+- **Merge order:** NR-32b, NR-33b, NR-26a, NR-26b.
 - **Adjacency:** NR-32b's lineup 1535 (302) and 1536 (304) are 23 lines from NR-26b's nearest row (1524, line 279) and clear of NR-32a's 1545 (323). NR-33b's rows are in their own file. NR-26a and NR-26b share `roster/lineup.rs`, so they run in sequence.
 
 ### NR-32b Harset Goa'uld take set 4, and the set-5 probe rebase
@@ -234,6 +262,14 @@ Run it as `python -I $env:TEMP\set_rows.py <absolute seed path> <set> "<C5 comme
 - **Revert proof:** reverting the 1497 row fails the test.
 - **Lane:** the standard lane, steps 1-5.
 
+## Wave 4c: creature bindings, the Beacon and the recount (4 packets, on the integration branch)
+
+- **Starts:** once wave 4b is in and NR-20 has written the NR-27a, NR-27b and NR-37 sections here.
+- **Order:** NR-27a and NR-37 in parallel (disjoint files); NR-27b once NR-27a is in; NR-35 last, once every other wave 4 packet is in.
+- **Merge order:** NR-27a, NR-37, NR-27b, NR-35.
+- One packet-reviewer holds the wave.
+- NR-27a, NR-27b and NR-37: specified by NR-20 (§ Wave 3r).
+
 ### NR-35 Backlog recount and the V1 and V1.1 regression
 
 - **Agent:** packet-coder (verify only). **Host:** windows. **Depends:** every other wave 4 packet in.
@@ -245,7 +281,7 @@ Run it as `python -I $env:TEMP\set_rows.py <absolute seed path> <set> "<C5 comme
   2. Compare the count with NR-15's printed count and the hold-fire table; explain any difference in Findings.
   3. Run the V1 and V1.1 suites unchanged: `live-db-test.ps1 debug_area_combat` and `lane.ps1 cargo nextest run -p cimmeria-cell-world combat_profile`.
   4. Verify only: a test that fails on current code is a finding, not a fix. Keep its assertion, mark it `#[ignore = "NR finding: <one line>"]`, and return `done` with the finding (work-packets.md § Dispatch rules).
-  5. Add live-DB `debug_area_lineup_live_db_null_sets_mirror_the_source` next to NR-11's guard: the same constants and join, but select lineup rows whose `ability_set_id` IS NULL while their source's is not NULL. Allow only the lineup ids that batch-spec § 4 "Hold fire" pins NULL (1415, 1537, 1557, 1558, 1562, 1568), as a `const HOLD_FIRE_PINS: &[i32]` with one line per id citing its decision. Assert the rest is empty and print any mismatch as (lineup, source, source set). A mismatch outside the list follows step 4. Add one sentence to NR-11's test doc: "The reverse direction is `debug_area_lineup_live_db_null_sets_mirror_the_source` (NR-35)."
+  5. Add live-DB `debug_area_lineup_live_db_null_sets_mirror_the_source` next to NR-11's guard: the same constants and join, but select lineup rows whose `ability_set_id` IS NULL while their source's is not NULL. Allow only the lineup ids that batch-spec § 4 "Hold fire" pins NULL (1415, 1537, 1557, 1558, 1562; not 1568, which NR-37 arms under D-NR13), as a `const HOLD_FIRE_PINS: &[i32]` with one line per id citing its decision. Assert the rest is empty and print any mismatch as (lineup, source, source set). A mismatch outside the list follows step 4. Add one sentence to NR-11's test doc: "The reverse direction is `debug_area_lineup_live_db_null_sets_mirror_the_source` (NR-35)."
 - **Revert proof:** any batch row reverted to NULL raises `Unresolved` and fails the test; setting lineup 1486 back to NULL (source 189 holds set 4) fails step 5's test, run once by hand and not committed.
 - **Lane:** the standard lane, steps 1-5, then step 3 above, then `pwsh tools/build-lane/live-db-test.ps1 debug_area_lineup`.
 
@@ -261,7 +297,7 @@ Run it as `python -I $env:TEMP\set_rows.py <absolute seed path> <set> "<C5 comme
 - **Sessions:**
   1. B1 (spawn 14360), B3 and the AMBRat. The Malfunctioning Drone pen 14347 stays passive: template 69 is faction 1 (batch-spec S8). Grade it "passive, as designed", not a failure.
   2. B2 (14361) and B4b; the Twilla Tree must fight without moving.
-  3. B5 (Fighter 14345), B6 (14362), B7 (14363), and a sample of the hold-fire pins (the Beacon 14346 must not attack).
+  3. B5 (Fighter 14345), B6 (14362), B7 (14363), and a sample of the hold-fire pins, and the Beacon 14346, which now attacks with set 386 (D-NR13, NR-37).
 - Grade every row against `logs/combat.log` and `logs/server.log`.
 - **Output:** `docs/analysis/npc-combat-v2/lab-results.md` (CRLF), in the V1 `w4-lab-results.md` shape. Sound is NOT VERIFIED (A3).
 - **NR-41:** fix packets, which the architect cuts from failed rows.

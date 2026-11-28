@@ -1,35 +1,34 @@
-# NPC combat V1.1: resume card
+# npc-combat-v1-1 resume card
 
-Campaign folder: `docs/analysis/npc-combat-v1-1/`. Ledger: [README.md](README.md). Kit: [kit-spec.md](kit-spec.md). Packets: [work-packets.md](work-packets.md) (waves 0-1), [work-packets-w2-w5.md](work-packets-w2-w5.md) (waves 2-5).
+Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) and [work-packets-w2-w5.md](work-packets-w2-w5.md). Kit spec: [kit-spec.md](kit-spec.md). UAT checklist: [uat-checklist.md](uat-checklist.md). **Cross-campaign dispatch list: [../npc-combat-v1-2/worknotes/next-dispatch-2026-11-28.md](../npc-combat-v1-2/worknotes/next-dispatch-2026-11-28.md).**
 
-## State (2026-11-28, after the NX-10 gate)
+## State (reconciled against git, 2026-11-28)
 
-- NX-01..09 are integrated on `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). NX-10 is done: [kit-spec.md](kit-spec.md).
-- V1.1 and V2 ship as **one combined PR** from that branch (D-NX12). Every packet branches from the integration head (`ops` "branch at SHA") and merges back with `merge-noff.ps1` after its review loop returns `ship`.
-- Owner decided D-NX1-8 (all recommendations taken): 983 Bite for Horden; Titan-only 3500-3503; accept "<Unknown Ability>" (NX-18 not needed); no minion, a ground point plus a delayed area hit; a damage phase at 50% HP; screenshots plus one owner watch session; loot table 40 with item 2041 on spawn 14320.
-- V2 NR-03 and NR-08 are in Review. V2 NR-11 is Ready.
-
-## Next action (wave 2, then wave 3)
-
-1. Dispatch now: **NX-12a** (packet-coder) and **NX-14** (rust-gameserver-dev).
-2. After NX-12a is in: **NX-11** and **NX-12b**.
-3. After V2 NR-03 is in: **NX-17** (both edit `docs/content/debug-area.md`).
-4. After NX-11, NX-17 and V2 NR-11 are in: **NX-13** (NR-11 relaxes the V1 lineup guard).
-5. After NX-14: **NX-15a**; after NX-15a: **NX-15b**.
-6. Wave 2 merge order: NX-12a, NX-11, NX-12b, NX-13, NX-14, NX-15a, NX-15b. Then the wave review on `npc-combat-all`.
-7. Wave 3: NX-16 and NX-20 after wave 2 and NX-17; NX-19 after NX-16, NX-17 and NX-20.
-8. NX-07F waits for U9. U6 (pawn velocity) goes into the next lab session.
+- Waves 0-3 are integrated on `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`), head `c0fd5fc00`. That covers NX-01..09, 11, 12a, 12b, 13..17, 19 and 20; the shas are in the ledger. NX-10 is Done, and NX-18 is not needed.
+- Wave 2 review: `ship` at pass 2 (it covered NX-17). **The wave 3 review (NX-16, NX-19, NX-20) has not run.**
+- **The branch is not pushed** (no remote ref, no PR). It ships as one combined PR with V2 and V1.2 (D-NX12).
+- NX-07F is BlockedDependency on U9.
 
 ## In flight
 
-| Packet | Worktree | Status |
-|---|---|---|
-| none | | |
+- None.
+
+## Next action
+
+1. NX-W3R: one packet-reviewer runs the wave 3 review on `npc-combat-all` and writes `.claude/reports/npc-combat-v1-1/wave3-review-1.md`. Dispatch it in round A. Fix notes go to a fresh packet-coder there, only while no merge is running.
+2. Lab L1 (NX-30 + NX-31, one session): ask "may I use the lab now?" first (D-NX10).
+   - The owner watches one short session (D-NX7).
+   - Use that watch to settle D-NY13, the Titan's ranged band.
+   - Also read U6 (pawn velocity) and, if possible, `pawn+0x3d2` (U9), which unblocks NX-07F.
+   - Output: `lab-results.md`.
+3. The architect cuts NX-32 from the FAIL rows.
+4. NX-40 and NX-41 run with NR-50/51 and NY-60/61, as one close for the one combined PR.
 
 ## Open owner decisions
 
-- none for V1.1. V2 still has D-NR13 (the Beacon; hold fire recommended).
+- None in V1.1 (D-NX1..8 decided). D-NY13 (V1.2 ledger) concerns the Titan: BlockedDecision, recommended "keep the hold".
 
-## Gates and lab
+## Gates
 
-Gates: G1 Horden has no animation in any build; G2 neither creature has sound; G3 the lab has no audio; G4 the Titan kit was never cooked; G5 research needs the owner's client tree. Lab: wave 4 only; ask "may I use the lab now?" and wait for a yes (D-NX10).
+- G1 no Horden animation; G2 no Horden or Titan sound bank; G3 no lab audio; G4 the Titan kit is RECONSTRUCTED; G5 research needs the client tree.
+- Docs are CRLF; seeds only under `db/resources/`; reviewers review only the packet's own commits.

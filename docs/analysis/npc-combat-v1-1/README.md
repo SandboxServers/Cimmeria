@@ -90,50 +90,54 @@ This is a pairing by matching names only, which is STRONGLY INFERRED at best. It
 
 Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integrated / UATPending / Done.
 
-**Integration model (2026-11-28).** Every packet from here on branches from the head of `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`), never from `origin/main`, and `ops` merges it back there with `merge-noff.ps1` after its review loop returns `ship`. "Merged" in any Depends cell below means merged into the integration branch. Waves 0 and 1 are integrated, and wave 0 passed its wave review (`wave0-review-1`: ship). NX-04 and NX-07 ended their loops on `fix` at pass 3 and were accepted by architect ruling ([worknotes/NX-04.md](worknotes/NX-04.md), [worknotes/NX-07.md](worknotes/NX-07.md)).
+**Integration model (2026-11-28).** Every packet from here on branches from the head of `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`), never from `origin/main`, and `ops` merges it back there with `merge-noff.ps1` after its review loop returns `ship`. "Merged" in any Depends cell below means merged into the integration branch. NX-04 and NX-07 ended their loops on `fix` at pass 3 and were accepted by architect ruling ([worknotes/NX-04.md](worknotes/NX-04.md), [worknotes/NX-07.md](worknotes/NX-07.md)).
+
+**Reconciled 2026-11-28 against git** (integration head `c0fd5fc00`, 202 commits ahead of `origin/main`, **not pushed**: the branch has no remote ref and no PR exists). Waves 0-3 are integrated; the sha in each row is the `merge-noff` commit. Wave reviews: wave 0 `ship` (`wave0-review-1`); wave 2 `ship` at pass 2 (`wave2-review-2`, fixes `b023e1a19`; it covered NX-17); **the wave 3 review (NX-16, NX-19, NX-20) has not run**. No wave 1 review report exists; NX-40 covers it. Next dispatch across all three campaigns: [../npc-combat-v1-2/worknotes/next-dispatch-2026-11-28.md](../npc-combat-v1-2/worknotes/next-dispatch-2026-11-28.md).
 
 | Packet | Title | Wave | Agent | Depends | Status |
 |---|---|---|---|---|---|
-| NX-01 | V1.1 evidence registry skeleton | 0 | packet-coder | none | Integrated (reviewed ship) |
-| NX-02 | `SequenceOverride` NVPs | 0 | packet-coder | none | Integrated (reviewed ship) |
-| NX-03 | Debug Area Z13 creature range and test stubs | 0 | rust-gameserver-dev | none | Integrated (reviewed ship) |
-| NX-04 | Titan package assets | 1 | game-archaeology-specialist | G5 | Integrated (architect ruling: accept) |
-| NX-05 | Titan VFX, KIS and the tasker | 1 | game-archaeology-specialist | G5 | Integrated (reviewed ship) |
-| NX-06 | Horden cross-build search and reconstruction options | 1 | game-archaeology-specialist | G5 | Integrated (reviewed ship) |
-| NX-07 | Client creature animation path (Ghidra) | 1 | game-archaeology-specialist | none | Integrated (architect ruling: accept) |
-| NX-07F | Docs: reconcile `animation-system.md` (+0x3D0 "3-char code") and `address-map.md` lines 944, 1030, 1063 to the three-byte stance model (R6, about 15k tokens) | 1F | packet-coder | U9 settled ([worknotes/NX-07.md](worknotes/NX-07.md)) | BlockedDependency |
-| NX-08 | Client handling of unknown NPC ability ids (Ghidra) | 1 | game-archaeology-specialist | none | Integrated (reviewed ship) |
-| NX-09 | Server runtime trace for templates 72 and 79 | 1 | npc-ai-spawn-advisor | none | Integrated (reviewed ship) |
+| NX-01 | V1.1 evidence registry skeleton | 0 | packet-coder | none | Integrated `389537261` |
+| NX-02 | `SequenceOverride` NVPs | 0 | packet-coder | none | Integrated `797ece077` |
+| NX-03 | Debug Area Z13 creature range and test stubs | 0 | rust-gameserver-dev | none | Integrated `f14c59618` |
+| NX-04 | Titan package assets | 1 | game-archaeology-specialist | G5 | Integrated `6c2b9aa7f` (architect ruling: accept) |
+| NX-05 | Titan VFX, KIS and the tasker | 1 | game-archaeology-specialist | G5 | Integrated `ef065a264` |
+| NX-06 | Horden cross-build search and reconstruction options | 1 | game-archaeology-specialist | G5 | Integrated `305d8d660` |
+| NX-07 | Client creature animation path (Ghidra) | 1 | game-archaeology-specialist | none | Integrated `e01094569` (architect ruling: accept) |
+| NX-07F | Docs: reconcile `animation-system.md` (+0x3D0 "3-char code") and `address-map.md` lines 944, 1030, 1063 to the three-byte stance model (R6, about 15k tokens) | 1F | packet-coder | U9 settled ([worknotes/NX-07.md](worknotes/NX-07.md)) | BlockedDependency (U9 is still open in `creature-animation-path.md`) |
+| NX-08 | Client handling of unknown NPC ability ids (Ghidra) | 1 | game-archaeology-specialist | none | Integrated `b6dcda4e7` |
+| NX-09 | Server runtime trace for templates 72 and 79 | 1 | npc-ai-spawn-advisor | none | Integrated `986fb53a4` |
 | NX-10 | Titan kit spec (re-slice checkpoint) | gate | architect | NX-04..09 (in) | Done 2026-11-28 ([kit-spec.md](kit-spec.md)) |
-| NX-12a | Titan event sets and sequences (seed) | 2 | packet-coder | NX-10 (done) | Ready |
-| NX-11 | Titan abilities, effects and NVPs (seed) | 2 | packet-coder | NX-12a (event-set foreign key) | BlockedDependency |
-| NX-12b | Titan sequence overrides | 2 | packet-coder | NX-02 (in), NX-12a | BlockedDependency |
-| NX-13 | Titan set, template and loot 40 (D-NX8) | 2 | packet-coder | NX-11, NX-17, V2 NR-11 | BlockedDependency |
-| NX-14 | Titan damage phase at 50% HP (D-NX6) | 2 | rust-gameserver-dev | NX-10 (done) | Ready |
-| NX-15a | Tasker rules: ground point and delayed area hit (D-NX5) | 2 | packet-coder | NX-14 | BlockedDependency |
-| NX-15b | Tasker cast hook | 2 | rust-gameserver-dev | NX-15a | BlockedDependency |
-| NX-17 | Horden 983 Bite (RECONSTRUCTED, invisible) | 3 | packet-coder | D-NX1, D-NX2 (decided); NX-06 (in); V2 NR-03 | BlockedDependency (NR-03 in Review) |
-| NX-16 | Titan reference tests and docs | 3 | packet-coder | wave 2, NX-17 | BlockedDependency |
+| NX-12a | Titan event sets and sequences (seed) | 2 | packet-coder | NX-10 | Integrated `99d9737dc` |
+| NX-11 | Titan abilities, effects and NVPs (seed) | 2 | packet-coder | NX-12a | Integrated `cda5b589e` |
+| NX-12b | Titan sequence overrides | 2 | packet-coder | NX-02, NX-12a | Integrated `ee22fcd0e` |
+| NX-13 | Titan set, template and loot 40 (D-NX8) | 2 | packet-coder | NX-11, NX-17, V2 NR-11 | Integrated `c7774802d` |
+| NX-14 | Titan damage phase at 50% HP (D-NX6) | 2 | rust-gameserver-dev | NX-10 | Integrated `f23c25321` |
+| NX-15a | Tasker rules: ground point and delayed area hit (D-NX5) | 2 | packet-coder | NX-14 | Integrated `9d3be9b05` |
+| NX-15b | Tasker cast hook | 2 | rust-gameserver-dev | NX-15a | Integrated `720e56665` |
+| NX-17 | Horden 983 Bite (RECONSTRUCTED, invisible) | 3 | packet-coder | D-NX1, D-NX2; NX-06; V2 NR-03 | Integrated `a81a45791` (reviewed in wave 2) |
+| NX-16 | Titan reference tests and docs | 3 | packet-coder | wave 2, NX-17 | Integrated `c96b7a005` (wave 3 review owed) |
 | NX-18 | Ability overrides | — | — | — | Not needed (D-NX4: accept "<Unknown Ability>") |
-| NX-20 | V1 regression verify | 3 | packet-coder | wave 2 | BlockedDependency |
-| NX-19 | Lab prep and UAT checklist | 3 | packet-coder | NX-16, NX-17, NX-20 | BlockedDependency |
-| NX-30 | Lab: Titan (screenshots plus one owner watch session, D-NX7) | 4 | orchestrator with a lab-driver (lab-uat skill) | NX-19, ask first | BlockedDependency |
-| NX-31 | Lab: Horden | 4 | orchestrator with a lab-driver | NX-17, NX-19, ask first | BlockedDependency |
+| NX-20 | V1 regression verify | 3 | packet-coder | wave 2 | Integrated `86b00107b` (wave 3 review owed) |
+| NX-19 | Lab prep and UAT checklist | 3 | packet-coder | NX-16, NX-17, NX-20 | Integrated `8dfb1904a` (wave 3 review owed) |
+| NX-W3R | Wave 3 review (NX-16, NX-19, NX-20) on `npc-combat-all` | 3 | packet-reviewer | wave 3 in | Ready |
+| NX-30 | Lab: Titan (screenshots plus one owner watch session, D-NX7) | 4 | orchestrator with a lab-driver (lab-uat skill) | NX-19 (in), NX-W3R `ship`, ask first | Ready after NX-W3R (lab: ask first) |
+| NX-31 | Lab: Horden (same session as NX-30) | 4 | orchestrator with a lab-driver | NX-17, NX-19 (in), ask first | Ready after NX-W3R (lab: ask first) |
 | NX-32 | Lab fix packets (reserved, cut from NX-30/31 findings) | 4 | packet-coder | NX-30, NX-31 | BlockedDependency |
-| NX-40 | Campaign review loop | 5 | packet-reviewer | wave 4 | BlockedDependency |
-| NX-41 | Close-out | 5 | documentation-writer | NX-40 | BlockedDependency |
+| NX-40 | Campaign review loop (with NR-50, NY-60) | 5 | packet-reviewer | wave 4 | BlockedDependency |
+| NX-41 | Close-out (with NR-51, NY-61) | 5 | documentation-writer | NX-40 | BlockedDependency |
 
-## ETA (wall clock, wide fan-out)
+Open owner call that touches V1.1: **D-NY13** (V1.2 ledger), whether the Straegis Titan (set 360) holds its ranged band under NY-26. It is BlockedDecision; the NX-30 owner watch is the place to settle it. NX-30 grades the Titan as it behaves at the head, and records which behaviour it saw.
 
-| Phase | Parallel width | Wall clock | Gated by |
-|---|---|---|---|
-| Waves 0 and 1 together | 9 agents | done 2026-11-28 | — |
-| NX-10 kit spec, plus owner decisions D-NX4-8 | 1 agent | done 2026-11-28 | — |
-| Wave 2 (on `npc-combat-v1-1/integration-nx-nr`) | 2 now, up to 4 at once | 3-4 h, including packet and wave reviews; NX-13 waits on NX-17 and NR-11 | NR-03 (via NX-17), NR-11 |
-| Wave 3 | 4 agents | 1.5-2 h | wave 2 merged |
-| Wave 4 lab | 1 lab session at a time | 2-3 h for two creatures, plus fix packets | the lab being free, and a yes |
-| Wave 5 review and close-out | 2 | 1.5-2 h | wave 4 |
-| **Total** | | **11-16 h of wall clock**, plus owner and lab waits | |
+## ETA (remaining, estimate)
+
+| Phase | Packets | Working sessions | Gated by | Basis |
+|---|---|---|---|---|
+| Waves 0-3 | 20 integrated | done 2026-11-28 | — | evidence (git) |
+| NX-W3R wave 3 review | 1 review loop, 1-3 passes | under 0.5 | none | estimate |
+| Wave 4 lab (NX-30 + NX-31, one session) | 1 lab session | 0.5-1, plus the owner watch | a yes, the lab being free | estimate |
+| NX-32 fixes | 0-3 packets | 0.5 | NX-30/31 FAIL rows | estimate |
+| NX-07F | 1 packet | under 0.25 | U9 (a lab read or a decompile) | estimate |
+| Wave 5 (NX-40, NX-41), run with NR-50/51 and NY-60/61 | 2 | shared with the combined close | every campaign's last wave | estimate |
 
 ## Cost-aware note
 
