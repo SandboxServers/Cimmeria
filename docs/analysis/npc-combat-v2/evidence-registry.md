@@ -281,16 +281,17 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 77 `Straegis Beacon`, ability set NULL, body `MOB_StraegisBeacon.BS_MOB_StraegisBeacon`, event set 570 | EARLIEST LEGACY DATA | `entity_templates.sql:165` | NR-02 |
-| Effect | Not traced in NR-02 (the pet abilities carry the effects) | UNRESOLVED | (seed trace) | NR-08 |
-| Pet abilities | Shares the Straegis pet set with the Fighter (see above); not traced per row | UNRESOLVED | README R8 | NR-08 |
-| AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-08 |
-| Attack animation | Not read | UNRESOLVED | (client) | NR-08 |
-| Particle systems | Not read | UNRESOLVED | (client) | NR-08 |
+| Template | 77 `Straegis Beacon`, ability set 386 (RECONSTRUCTED, NR-37, D-NR13; was NULL), body `MOB_StraegisBeacon.BS_MOB_StraegisBeacon`, event set 570 | EARLIEST LEGACY DATA; set 386 RECONSTRUCTED | `entity_templates.sql` (77); `entity_templates_debug_area_lineup.sql` (1568, mirrors 77, STRONGLY INFERRED) | NR-02, NR-37 |
+| Effect | 9180 `Beacon Pulse Damage` (ability 3510), no script, NVPs 502 HealthDamage 16 and 503 FocusDamage 80 | RECONSTRUCTED (D-NR8) | `effects_npc_v2_beacon.sql` | NR-37 |
+| Pet abilities | The hostile Beacon uses none of the Straegis pet abilities (1156, 2847, 1240, summon 2826, 3491-3497); set 386 holds 3510 only | RECONSTRUCTED | `ability_sets_npc_v2_straegis.sql` | NR-37 |
+| AnimSet | `Beacon_Anim` (10 sequences: Hit, Idle, Wakeup_*, Deactivate_*, Activate, sDeath1), with no attack, cast, beam or locomotion sequence (NR-34r § 2.3) | ORIGINAL CLIENT VERIFIED | `worknotes/NR-34r.md` § 2.3 | NR-08, NR-37 |
+| Attack animation | None in the client: `Beacon_Anim` has no attack sequence, so the Beacon's shot is not animated (NR-34r § 2.3, § 4) | ORIGINAL CLIENT VERIFIED (no attack sequence); the unanimated shot is RECONSTRUCTED | `worknotes/NR-34r.md` § 2.3 | NR-37 |
+| Particle systems | `Str-StraegisBeacon00` through set 1509 and sequence 2834, on the target | STRONGLY INFERRED | `abilities_npc_v2_beacon.sql` | NR-37 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-08 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Not written; NR-37 arms the Beacon (set 386, D-NR13) and adds its roster test | UNRESOLVED | `roster/straegis.rs` | NR-37 |
+| Runtime test | `roster/beacon.rs`: set 386, stationary spawn 14346, live fight without moving, pulse resolves. TEST ONLY / NOT TESTED LIVE | TEST ONLY | `roster/beacon.rs` | NR-37 |
+| Ability | 3510 Straegis Beacon Pulse, set 386, cooldown 3, event set 1509 | RECONSTRUCTED | `abilities_npc_v2_beacon.sql` | NR-37 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Gates

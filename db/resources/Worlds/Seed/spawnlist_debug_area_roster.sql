@@ -14,7 +14,8 @@ INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, s
 -- RECONSTRUCTED (NR-25): the Twilla Tree does not move (D-NR10)
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs, is_stationary) VALUES (14344, 125, -12.10, -765, 3.1416, 1300, 80, 'DebugArea_NR_Creature_TwillaTree', NULL, 20, true);
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14345, 120, -8.87, -810, 3.1416, 1300, 78, 'DebugArea_NR_Straegis_Fighter', NULL, 20);
-INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14346, 205, -10.47, -800, 3.1416, 1300, 77, 'DebugArea_NR_Straegis_Beacon', NULL, 20);
+-- RECONSTRUCTED (NR-37): the Beacon does not move (Beacon_Anim has no locomotion sequence, NR-34r)
+INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs, is_stationary) VALUES (14346, 205, -10.47, -800, 3.1416, 1300, 77, 'DebugArea_NR_Straegis_Beacon', NULL, 20, true);
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14347, 250, -8.61, -805, 3.1416, 1300, 69, 'DebugArea_NR_Mechanical_MalfunctioningDrone', NULL, 20);
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14348, 275, 5.35, -665, 3.1416, 1300, 70, 'DebugArea_NR_Mechanical_BattleWalker', NULL, 20);
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14349, 195, -2.16, -845, 3.1416, 1300, 81, 'DebugArea_NR_Mechanical_AncientDrone', NULL, 20);

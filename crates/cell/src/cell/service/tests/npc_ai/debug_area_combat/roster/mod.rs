@@ -9,6 +9,7 @@
 
 mod ambrat;
 mod backlog;
+mod beacon;
 mod carnosaur;
 mod firearms;
 mod goauld;
