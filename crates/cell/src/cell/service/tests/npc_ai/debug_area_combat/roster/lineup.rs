@@ -3,7 +3,9 @@
 //! `DebugArea_VisualLineup_<source>` names. The rows here are the Jaffa and
 //! human lineup actors on set 390 = {733 Fists Melee AA} (D-NR6, STRONGLY
 //! INFERRED), and lineup 1486 on set 4, which its source 189 (Praxis Jaffa
-//! Guard) already holds. The second half is NR-26b.
+//! Guard) already holds. NR-26b adds the second half: 1497-1516, 1523 and
+//! 1524 on set 390, and 1555 on set 6, which its source 76 (ScavDog) already
+//! holds.
 
 use super::assert_set_for_templates;
 
