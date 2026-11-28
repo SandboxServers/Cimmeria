@@ -131,7 +131,7 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NR-27b | Creature presentation bindings, second half; the Beacon wire test; the Z14 doc rows | 4c | packet-coder | NR-27a and NR-37 in (same seed file, `map.len()` pin and test file) | Integrated `c92e5e619` |
 | NR-37 | Arm the Straegis Beacon, set 386 = 3510 (D-NR13) | 4c | packet-coder | wave 4b in (NR-31's sets file, NR-36's roster edits) | Integrated `028b9c8b0` |
 | NR-35 | Backlog recount and V1/V1.1 regression | 4c | packet-coder | every other wave 4 packet | Integrated `494424c96` |
-| NR-38 | Registry seed cites by template id | 4c | packet-coder | NR-27b, NR-37, NR-35 (all merged) | Integrated `this commit` |
+| NR-38 | Registry seed cites by template id | 4c | packet-coder | NR-27b, NR-37, NR-35 (all merged) | Integrated `a250beae9` |
 | NR-40 | Lab UAT by batch | 5 | orchestrator with a lab-driver | wave 4c merged, V1.2 NY-50, ask first | BlockedDependency (lab: ask first) |
 | NR-41 | Lab fix packets (reserved) | 5 | packet-coder | NR-40 | BlockedDependency |
 | NR-50 | Campaign review loop (with NX-40, NY-60) | 6 | packet-reviewer | wave 5 | BlockedDependency |
