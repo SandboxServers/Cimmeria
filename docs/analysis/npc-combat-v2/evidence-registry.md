@@ -53,11 +53,12 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Particle systems | Not read | UNRESOLVED | (client) | NR-04 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-04 |
 | Ability set and abilities | Set 4 `Jaffa staff ability set` with 584 `Staff Auto Attack` and 710 `Staff Melee AA`. Zat 1414 and 1415 exist with no seed user | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/ability_sets.sql:39`; `abilities.sql:1452`, `:5119`, `:1457`, `:5123` | NR-04 |
-| Effect | Effects of 584 and 710 not traced in NR-02 | UNRESOLVED | (seed trace) | NR-21 |
-| Event set | Not traced in NR-02 | UNRESOLVED | (seed trace) | NR-21 |
+| Effect | 584 Staff Auto Attack runs effect 646 `Staff Auto Attack Damage` (`RangedPhysicalDamage`, -250F/-25H); 710 Staff Melee AA runs effect 736 `Strike Damage` (`MeleePhysicalDamage`, -100F/-10H, damage payload RECONSTRUCTED under V1 NC-12) | EARLIEST LEGACY DATA | `db/resources/Effects/Seed/effects.sql:1243`, `:7525`; `abilities.sql:1452`, `:5119` | NR-21 |
+| Event set | Ability 584 event set 3, ability 710 event set 300; effect 646 event set 262, effect 736 event set 301. KeyNames are open | EARLIEST LEGACY DATA; UNRESOLVED (KeyNames) | same seed rows | NR-21 |
+| Ability set assigned (NR-21) | Set 4 on the four world rows named in the Templates row above (34, 35, 1406, 63861) and on lineup 1453, 1488-1492, 1494, each lineup mirroring its source (34, 200, 202, 203, 206, 221, 1371). Set 4 is the staff pair, so the staff's ability pairing is STRONGLY INFERRED from the component; the rows carry the C5 comment | STRONGLY INFERRED | `entity_templates.sql:46` (35), `:81` (34); `entity_templates_debug_area_lords.sql:31`; `entity_templates_debug_area_lineup.sql:147`, `:218`, `:221`, `:224`, `:227`, `:230`, `:235`; `entity_templates_union_omega.sql:137`; `roster/jaffa.rs` | NR-21 |
 | Telemetry before | Holds fire today: the staff component is not a firearm prefix, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Not written; `roster/jaffa.rs` is a stub | UNRESOLVED | `roster/` | NR-21 |
+| Runtime test | Written (NR-21): `roster/jaffa.rs` tests `jaffa_templates_carry_their_set` (11 rows, all set 4: 34, 35, 1406, 63861, lineup 1453, 1488-1492 and 1494) and `live_db_sgc_jaffa_fights_with_set_4` (template 34 at 8 m knows exactly 584 and 710, never 592, and damages the player), plus the NR-11 guard `debug_area_lineup_live_db_sets_mirror_the_source` on the lineup rows; no-DB `roster` 17 passed, live `roster` 29 passed and `debug_area_lineup` 12 passed; reverting the template 34 row fails both new tests (2 failed, 78 passed) | PASS (runtime; lab not driven) | `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/roster/` | NR-21 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## B3 Mechanical
