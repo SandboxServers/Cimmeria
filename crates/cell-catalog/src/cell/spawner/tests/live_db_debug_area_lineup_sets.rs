@@ -22,6 +22,7 @@ mod live_db {
     /// names. Lineup rows with NULL sets pass, so the guard holds while the
     /// block is still set-free. Mismatches list as (lineup id, its set,
     /// source id, source set); a missing source has NULL id and set.
+    /// The reverse direction is `debug_area_lineup_live_db_null_sets_mirror_the_source` (NR-35).
     #[tokio::test]
     async fn debug_area_lineup_live_db_sets_mirror_the_source() {
         let pool = require_db_or_skip!();
@@ -49,6 +50,56 @@ mod live_db {
         assert!(
             bad.is_empty(),
             "lineup rows whose set is not their source's (lineup, set, source, source set): {bad:?}"
+        );
+    }
+
+    /// Lineup rows that stay NULL by decision while their source has a set
+    /// (batch-spec § 4 "Hold fire"). One line per id, with its reason.
+    const HOLD_FIRE_PINS: &[i32] = &[
+        // 1415: display only (batch-spec § 4).
+        1415, // 1537: the pet look; its source carries set 353 (batch-spec § 4).
+        1537, // 1557: Lenny baby (D-NR3, batch-spec § 4).
+        1557, // 1558: V1.1 NX-17 leaves it NULL (batch-spec § 4).
+        1558, // 1562: Android lineup, A1 no weapon evidence (batch-spec § 4).
+        1562,
+    ];
+
+    /// The reverse of the guard above: a lineup row with a NULL set whose
+    /// source has one is a mismatch, unless its id is a `HOLD_FIRE_PINS`
+    /// entry. Mismatches list as (lineup id, source id, source set). Revert
+    /// proof: setting lineup 1486 back to NULL (source 189 holds set 4) names it.
+    /// That was run once by hand and is not committed with the change.
+    #[tokio::test]
+    async fn debug_area_lineup_live_db_null_sets_mirror_the_source() {
+        let pool = require_db_or_skip!();
+        let rows: Vec<(i32, i32, i32)> = sqlx::query_as(
+            "SELECT t.template_id, src.template_id, src.ability_set_id \
+             FROM resources.entity_templates t \
+             JOIN resources.spawnlist s ON s.template_id = t.template_id \
+             JOIN resources.entity_templates src \
+               ON src.template_id::text = substr(s.tag, length($3::text) + 1) \
+             WHERE t.template_id BETWEEN $1 AND $2 \
+               AND t.ability_set_id IS NULL \
+               AND src.ability_set_id IS NOT NULL \
+               AND s.spawn_id BETWEEN $4 AND $5 \
+               AND left(s.tag, length($3::text)) = $3 \
+             ORDER BY 1",
+        )
+        .bind(TEMPLATES.0)
+        .bind(TEMPLATES.1)
+        .bind(TAG)
+        .bind(SPAWNS.0)
+        .bind(SPAWNS.1)
+        .fetch_all(&pool)
+        .await
+        .expect("lineup NULL-set query must succeed");
+        let bad: Vec<(i32, i32, i32)> = rows
+            .into_iter()
+            .filter(|(lineup, _, _)| !HOLD_FIRE_PINS.contains(lineup))
+            .collect();
+        assert!(
+            bad.is_empty(),
+            "lineup rows with a NULL set whose source has one (lineup, source, source set): {bad:?}"
         );
     }
 }
