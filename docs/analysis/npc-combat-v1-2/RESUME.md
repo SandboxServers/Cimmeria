@@ -4,10 +4,10 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (wav
 
 ## State (reconciled against git, 2026-11-28)
 
-- Waves 1-4 are integrated on `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`), head `c0fd5fc00`. That covers NY-01..09, 11, 22a, 24a, 24b, 25, 26, 31, 34 and 35; the shas are in the ledger. NY-10 is Done (partial) and NY-20 is Done. Seven packets are cancelled.
+- Waves 1-4 are integrated on `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`), head `346958789`. That covers NY-01..09, 11, 22a, 24a, 24b, 25, 26, 31, 34 and 35; the shas are in the ledger. NY-10 is Done (partial) and NY-20 is Done. Seven packets are cancelled.
 - The wave 3-4 review returned `ship` at pass 3 (fixes `adb9e4be0`, `c0fd5fc00`).
 - **The branch is not pushed** (no remote ref, no PR). It ships as one combined PR with V1.1 and V2 (D-NY7).
-- **Current wave: 5** (Ready): NY-40 (docs) and NY-41 (regression). Their files are disjoint.
+- Wave 5 integrated (NY-40 `73b3abe29`, NY-41 `318cc4452`); wave 5 review next, then NY-50 and NY-51 (ask first, D-NY11).
 
 ## In flight
 
@@ -15,8 +15,8 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (wav
 
 ## Next action
 
-1. `ops`: create worktrees `ny-40` and `ny-41` at the integration head. Dispatch both packet-coders together with the V2 wave 3 packets and NR-34r (round A of the dispatch list).
-2. Run the packet loops, then merge with `merge-noff.ps1` in the order NY-40, NY-41. Then run the wave 5 review on `npc-combat-all`.
+1. Wave 5 review on `npc-combat-all`: fix pass 1 is `wave5-fix-1` (review fixes for NY-40 and NY-41).
+2. Then NY-50 and NY-51 once the review ships.
 3. NY-50 + NY-51 (lab L2, one lease): ask "may I use the lab now?" first (D-NY11).
 4. The architect cuts NY-53 from the FAIL rows. NY-53 uses ids 1601-1609 and 3101-3119, updates the `map.len()` pin, and merges before V2 wave 4c.
 5. NY-60 and NY-61 run with NX-40/41 and NR-50/51. The close-out runs `regen.py` (the generated blocks are stale).

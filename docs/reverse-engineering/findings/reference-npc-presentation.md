@@ -234,7 +234,7 @@ those KD entries by key is UNRESOLVED, see Unresolved).
 ### Unarmed Jaffa (`WP-Human.WP_HandToHand_1A`)
 
 The seed Jaffa guard (160) and Jaffa lieutenant (159) carry the staff component `WP-Jaffa.WP_Staff_Plasma_4A` in `components`, not an unarmed `WP` component:
-`db/resources/Entities/Seed/entity_templates.sql` lines 325 and 336 (verified 2026-11-28). That staff row is
+`db/resources/Entities/Seed/entity_templates.sql`, the rows for templates 160 and 159 (verified 2026-11-28). That staff row is
 RECONSTRUCTED (NC-22, D-NC3): no recovered source row carries it. The legacy rows had no `WP`
 component (EARLIEST LEGACY DATA), so those NPCs fell back to the body set's default component.
 
@@ -270,7 +270,7 @@ nothing to draw for a Jaffa with no `WP` component, which templates 159 and 160 
 ### Seed chain
 
 Seed template 24 (NID Guard) carries `WP-Human.WP_SMG_1A`:
-`db/resources/Entities/Seed/entity_templates.sql` line 370 (EARLIEST LEGACY DATA).
+`db/resources/Entities/Seed/entity_templates.sql`, the template 24 row (EARLIEST LEGACY DATA).
 
 | Event set | Name | Sequences, with event and `kismet_script_name` | Class |
 |---|---|---|---|
@@ -340,7 +340,7 @@ The 85 `KismetData` entries cover:
 
 ## PRU drone: `MOB_DroneFlyer00`
 
-Seed template 4 is the PRU: `entity_templates.sql` line 9 (EARLIEST LEGACY DATA). The package is
+Seed template 4 is the PRU: `entity_templates.sql`, the template 4 row (EARLIEST LEGACY DATA). The package is
 `Packages\Character\MOB_CA_DroneTank.upk`.
 
 ### Seed chain

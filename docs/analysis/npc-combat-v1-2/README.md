@@ -154,8 +154,8 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NY-32 | Jaffa ranged residue | 4 | - | - | Cancelled (NY-22a covers 584; a Jaffa-only FAIL row becomes NY-53) |
 | NY-33 | NID SMG residue | 4 | - | - | Cancelled (NY-22a covers 559; a NID-only FAIL row becomes NY-53) |
 | NY-36 | AI fix 2 from the NY-09 audit | 4 | - | - | Cancelled (the audit found one fix) |
-| NY-40 | Debug Area UAT checklist and RE index rows | 5 | packet-coder | waves 3-4, NX-16, NR-15 (all in) | Ready |
-| NY-41 | Regression sweep and registry results | 5 | packet-coder | waves 3-4 (in) | Ready |
+| NY-40 | Debug Area UAT checklist and RE index rows | 5 | packet-coder | waves 3-4, NX-16, NR-15 (all in) | Integrated `73b3abe29` |
+| NY-41 | Regression sweep and registry results | 5 | packet-coder | waves 3-4 (in) | Integrated `318cc4452` |
 | NY-50 | Lab: Z12 presentation run | 6 | orchestrator with a lab-driver | NY-40, NY-41, wave 5 review, ask first | BlockedDependency (wave 5; lab: ask first) |
 | NY-51 | Lab: Z12 behaviour run (same lease as NY-50) | 6 | orchestrator with a lab-driver | NY-40, NY-41, wave 5 review, ask first | BlockedDependency (wave 5; lab: ask first) |
 | NY-52 | Owner or Lomiada manual Z12 retest (D-NY8) | 6 | owner | NY-50, NY-51, D-NY8 | BlockedDecision (D-NY8) |

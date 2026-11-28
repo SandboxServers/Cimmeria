@@ -37,7 +37,6 @@ fn v1_z12_spawns_hold() {
 mod live_db {
     use crate::cell::spawner::load_npc_ability_presentation;
     use crate::test_support::require_db_or_skip;
-    use std::collections::HashMap;
 
     /// The Z12 name ids by template, in id order. NY-25 gives template 4 the
     /// client text 6968; 7599 is the empty scripted text.
@@ -52,9 +51,10 @@ mod live_db {
     const LIEUTENANT_TORSO: &str = "AR_J_Praxis.AR_JM_PT1_PT100PT101PC100PS100";
 
     /// The Z12 templates keep their V1 pens and their NY name ids, the Lieutenant
-    /// keeps the NY-34 torso, and the only NY-31 presentation row is ScavDog Mob
-    /// Strike (1433) on set 1600. Revert proof: restoring the 7599 name on
-    /// template 4, the old torso on 1381 or dropping the presentation row fails.
+    /// keeps the NY-34 torso, and NY-31 binds ScavDog Mob Strike (1433) to set
+    /// 1600 (the exact table is pinned in `presentation_binding.rs`). Revert
+    /// proof: restoring the 7599 name on template 4, the old torso on 1381 or
+    /// dropping the presentation row fails.
     #[tokio::test]
     async fn live_db_v1_z12_contract_holds() {
         let pool = require_db_or_skip!();
@@ -84,7 +84,10 @@ mod live_db {
         let presentation = load_npc_ability_presentation(&pool)
             .await
             .expect("npc_ability_presentation loads");
-        let want: HashMap<(i32, i32), i32> = HashMap::from([((76, 1433), 1600)]);
-        assert_eq!(presentation, want, "the only NY-31 presentation row");
+        assert_eq!(
+            presentation.get(&(76, 1433)),
+            Some(&1600),
+            "NY-31 binds ScavDog Mob Strike to set 1600"
+        );
     }
 }

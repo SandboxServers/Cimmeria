@@ -9,11 +9,12 @@ Nothing here is verified in the client.
   Reference: [Combat reference range](../../content/debug-area.md#combat-reference-range).
 - V1 baseline: [NPC combat reference Z12 checklist](../npc-combat-reference/uat-checklist.md)
   (NC-33). Its rows are not edited here (R9); this checklist is the V1.2 set.
-- Definition of Done: the NY-40 brief lists the items for each Z12 creature
-  (ranged and melee attack animation, projectile and particles, attack sound,
-  hit reaction, attacker name, combat state, tactical range, aggro, disengage,
-  leash and return, death, loot and respawn). The findings file §9 that the
-  brief cites is not in this worktree, so the list is taken from the brief.
+- Definition of Done: the NY-40 packet in [work-packets-w3-w7.md](work-packets-w3-w7.md#ny-40-debug-area-uat-checklist-and-re-index-rows)
+  lists the items for each Z12 creature (ranged and melee attack animation,
+  projectile and particles, attack sound, hit reaction, attacker name, combat
+  state, tactical range, aggro, disengage, leash and return, death, loot and
+  respawn). G1 and G4 are gates and D-NY3, D-NY4, D-NY5, D-NY8 are decisions in
+  [README.md](README.md); C8 and R9 are in [work-packets.md](work-packets.md).
 - Evidence (C8): a screenshot (`image: true`), the client row
   (`client.engine.spawn_actor` for emitters, `client.audio.event` for sounds,
   `entity_method` msg_id) and the server row (`abilities.sequence`,
@@ -47,13 +48,13 @@ PRU (set 2) have no melee ability, so their melee item does not apply.
 
 | Row | Item | Setup | Expected result | Evidence (C8) | Class target | NY packet | Lab (NY-50/51) | Owner (NY-52) |
 |---|---|---|---|---|---|---|---|---|
-| N1 | Ranged attack animation | Stand 5 m off at 95 5.8 -860; draw its fire | The guard raises its SMG and fires short bursts | screenshot; `abilities.sequence` 559 | ORIGINAL CLIENT VERIFIED | NY-22a, NY-24b | open | BlockedDecision (D-NY8) |
-| N2 | Projectile and particles | As N1 | Muzzle flash at the SMG and a tracer toward you | screenshot; `spawn_actor` for the muzzle and tracer emitters | ORIGINAL CLIENT VERIFIED (Kismet chain); STRONGLY INFERRED (cause) | NY-22a, NY-24b | open | BlockedDecision (D-NY8) |
+| N1 | Ranged attack animation | Stand 5 m off at 95 5.8 -860; draw its fire | The guard raises its SMG and fires short bursts | screenshot; `abilities.sequence` 559 | ORIGINAL CLIENT VERIFIED | NY-22a | open | BlockedDecision (D-NY8) |
+| N2 | Projectile and particles | As N1 | Muzzle flash at the SMG and a tracer toward you | screenshot; `spawn_actor` for the muzzle and tracer emitters | ORIGINAL CLIENT VERIFIED (Kismet chain); STRONGLY INFERRED (cause) | NY-22a | open | BlockedDecision (D-NY8) |
 | N3 | Attack sound | As N1 | The SMG fire sound | `audio.event` for the 559 sound | ORIGINAL CLIENT VERIFIED (asset); STRONGLY INFERRED (pairing) | NY-22a | open | BlockedDecision (D-NY8) |
 | N4 | Hit reaction, normal | Hit it once with your Pistol Shot | It reacts to the hit | screenshot; `abilities.sequence` hit event 2002 to the guard | STRONGLY INFERRED (reaction asset; NY-03) | NY-11 (integrated) | open | BlockedDecision (D-NY8) |
 | N5 | Hit reaction, crit, glancing, miss | Repeat N4 until each result shows | Each result plays its own event (2003, 2005, 2006) | `abilities.sequence` per result code | STRONGLY INFERRED | NY-11 | open | BlockedDecision (D-NY8) |
 | N6 | Attacker name | Read the combat log after N1 | The log names the attacker, not a blank | combat-log line | CURRENT CIMMERIA IMPLEMENTATION | none (check only) | open | BlockedDecision (D-NY8) |
-| N7 | Combat state | Stand in aggro range, then out of reach | Stance changes to Fighting, then back | `npc_ai.stance`; screenshot | STRONGLY INFERRED | NY-05, NY-35 | open | BlockedDecision (D-NY8) |
+| N7 | Combat state | Stand in aggro range, then out of reach | Stance changes to Fighting, then back | `npc_ai.stance`; screenshot | STRONGLY INFERRED | NY-09 (check) | open | BlockedDecision (D-NY8) |
 | N8 | Death, loot and respawn | Kill it; then wait 20 s | It falls; loot from table 2; it stands again at 14300 | `respawn_scheduled` 20 s; loot roll for table 2 | ORIGINAL CLIENT VERIFIED (death); CURRENT CIMMERIA IMPLEMENTATION (loot, respawn) | NY-41 | open | BlockedDecision (D-NY8) |
 | N9 | Tactical range | Stand 5 m off, then 15 m off | It holds cover at range and does not walk into melee | `npc_ai` decision rows; screenshot | CURRENT CIMMERIA IMPLEMENTATION | NY-26 (check) | open | BlockedDecision (D-NY8) |
 
@@ -73,8 +74,8 @@ PRU (set 2) have no melee ability, so their melee item does not apply.
 ### ScavDog (template 76, spawn 14302, set 6 = ability 1433 Mob Strike)
 
 The ScavDog has no ranged ability. Its melee event pairing is NY-31's
-(set 1600, sequence 3100); until NY-31 is integrated, rows S1 to S3 are the
-pre-NY-31 state.
+(set 1600, sequence 3100); NY-31 is integrated, so rows S1 to S3 test set 1600,
+sequence 3100 (`npc_ability_presentation` row 76/1433).
 
 | Row | Item | Setup | Expected result | Evidence (C8) | Class target | NY packet | Lab (NY-50/51) | Owner (NY-52) |
 |---|---|---|---|---|---|---|---|---|
@@ -92,10 +93,14 @@ pre-NY-31 state.
 Both use set 4: 584 (ranged staff bolt) and 710 (staff melee). The staff is
 `WP-Jaffa.WP_Staff_Plasma_4A` (D-NC3, RECONSTRUCTED).
 
+The Guard and the Lieutenant stand 10 m apart and both aggro at 28 m, so they
+fight together. Tell them apart in every evidence row by `npc_name` or the
+entity id from `entity_query`, and record which one cast.
+
 | Row | Item | Setup | Expected result | Evidence (C8) | Class target | NY packet | Lab (NY-50/51) | Owner (NY-52) |
 |---|---|---|---|---|---|---|---|---|
-| J1 | Ranged attack animation | Stand 15 m off the guard at 55 5.8 -890; target it | It raises the staff and fires 584 | screenshot; `abilities.sequence` 584 | ORIGINAL CLIENT VERIFIED (asset); STRONGLY INFERRED (cause, NY-22a) | NY-22a, NY-24b | open | BlockedDecision (D-NY8) |
-| J2 | Projectile and particles | As J1 | A ranged bolt from the staff toward you | screenshot; `spawn_actor` | STRONGLY INFERRED; native behaviour for a missing `Muzzle` socket UNRESOLVED (U4) | NY-22a, NY-24b | open | BlockedDecision (D-NY8) |
+| J1 | Ranged attack animation | Stand 15 m off the guard at 55 5.8 -890; target it | It raises the staff and fires 584 | screenshot; `abilities.sequence` 584 | ORIGINAL CLIENT VERIFIED (asset); STRONGLY INFERRED (cause, NY-22a) | NY-22a | open | BlockedDecision (D-NY8) |
+| J2 | Projectile and particles | As J1 | A ranged bolt from the staff toward you | screenshot; `spawn_actor` | STRONGLY INFERRED; native behaviour for a missing `Muzzle` socket UNRESOLVED (U4) | NY-22a | open | BlockedDecision (D-NY8) |
 | J3 | Attack sound | As J1 | The staff bolt sound | `audio.event` | STRONGLY INFERRED | NY-22a | open | BlockedDecision (D-NY8) |
 | J4 | Melee attack animation | Walk to 2 m (42 5.8 -890) and wait | The staff swing (710) with its arc and sound | screenshot; `abilities.sequence` 710 | ORIGINAL CLIENT VERIFIED (melee renders, Lomiada) | none (already renders) | open | BlockedDecision (D-NY8) |
 | J5 | Tactical range | Walk in from 15 m; note where it stops | It holds at the ranged band and does not close to melee early | `npc_ai` decision rows; screenshot | CURRENT CIMMERIA IMPLEMENTATION (D-NY3) | NY-26 | open | BlockedDecision (D-NY8) |
@@ -134,6 +139,8 @@ pass today.
 
 - D-NY3 (hold the ranged band): row J5. NY-26 changes the server, and the lab
   row checks the result. No balancing.
-- D-NY4 (per-template presentation binding): rows N1 to N3, J1 to J3 and S1 to S3.
+- D-NY4 (per-template presentation binding): rows S1 to S3 only (the one row,
+  76/1433 to set 1600). N1 to N3 and J1 to J3 use the abilities' own event
+  sets; a FAIL there is an NY-53 candidate.
 - D-NY5 (names where the client has no text): row S5 and U3. Templates 70, 72 and 76 stay nameless.
 - D-NY8 (sound and sync sign-off): every row's owner column. NY-52 stays BlockedDecision.
