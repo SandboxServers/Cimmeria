@@ -20,7 +20,7 @@ const PISTOL_SHOT_EFFECT: i32 = 654;
 const PLAIN_EFFECT: i32 = 655;
 /// A second effect on the same event set as Pistol Shot's.
 const SHARED_EFFECT: i32 = 656;
-const SET: i32 = 0x7000_0001;
+const SET: i32 = 0x7000_C0DE;
 const SEQ_HIT: i32 = 0x7000_0102;
 const SEQ_CRIT: i32 = 0x7000_0103;
 const SEQ_MISS: i32 = 0x7000_0106;
