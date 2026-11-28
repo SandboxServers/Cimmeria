@@ -21,6 +21,7 @@
 
 mod arena;
 mod arena_pull_map;
+mod corrective;
 mod cover;
 mod creatures;
 mod death_respawn;
