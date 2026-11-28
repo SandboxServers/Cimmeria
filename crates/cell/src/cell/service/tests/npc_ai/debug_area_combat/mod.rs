@@ -26,6 +26,7 @@ mod creatures;
 mod death_respawn;
 mod live_db;
 mod reference;
+mod roster;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
