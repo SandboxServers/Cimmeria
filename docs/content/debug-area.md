@@ -728,27 +728,24 @@ and no loot override.
 
 | Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
 |---|---|---|---|---|
-| `DebugArea_NR_Creature_AMBRat` | 14340 | 74 AMBRat | (-280, 0.19, 40) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Creature_Carnosaur` | 14341 | 71 Carnosaur | (780, 0.19, 40) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Creature_Rhinolion` | 14342 | 75 Rhinolion | (-220, 0.19, 40) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Creature_Lenny` | 14343 | 73 Lenny | (-300, 0.19, -20) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Creature_TwillaTree` | 14344 | 80 Twilla Tree | (720, 0.19, 40) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Straegis_Fighter` | 14345 | 78 Straegis Fighter | (800, 0.19, -20) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Straegis_Beacon` | 14346 | 77 Straegis Beacon | (-160, 0.19, 40) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Mechanical_MalfunctioningDrone` | 14347 | 69 Malfunctioning Drone | (660, 0.19, 40) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Mechanical_BattleWalker` | 14348 | 70 BattleWalker | (-240, 0.19, -20) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Mechanical_AncientDrone` | 14349 | 81 Ancient Drone | (-300, 0.19, -80) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Creature_AMBRat` | 14340 | 74 AMBRat | (-25, 30.45, -770) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Creature_Carnosaur` | 14341 | 71 Carnosaur | (-20, 33.21, -730) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Creature_Rhinolion` | 14342 | 75 Rhinolion | (-10, 33.03, -690) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Creature_Lenny` | 14343 | 73 Lenny | (0, 27.88, -650) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Creature_TwillaTree` | 14344 | 80 Twilla Tree | (20, 15.32, -720) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Straegis_Fighter` | 14345 | 78 Straegis Fighter | (120, -12.35, -770) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Straegis_Beacon` | 14346 | 77 Straegis Beacon | (205, -10.47, -800) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Mechanical_MalfunctioningDrone` | 14347 | 69 Malfunctioning Drone | (245, -9.83, -805) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Mechanical_BattleWalker` | 14348 | 70 BattleWalker | (275, 5.35, -665) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Mechanical_AncientDrone` | 14349 | 81 Ancient Drone | (285, -6.93, -800) | Holds fire until its NR batch lands |
 
-The ten pens are on the open flat band north of the Z1 plaza, with y grounded
-from `ihpet_crater_light.nav` (0.19 m). Each pen is 60 m or more from every
-other pen and from every world-1300 spawn, cover node and fixed point, and the
-nearest one to the Z13 Titan (the Straegis Fighter) is about 737 m away. Headings
-are 3.1416, which faces -Z toward the Z1 plaza.
+The ten pens are on the Z1 plaza ground that the arrival reaches, with y grounded
+from `ihpet_crater_light.nav`. Each pen is 40 m or more from every other pen and
+from every world-1300 spawn, cover node and fixed point, and the nearest one to the
+Z13 Titan (the BattleWalker, 14348) is about 269 m away. Headings are 3.1416, which
+faces -Z toward the Z1 plaza.
 
-**Route unverified.** The pens are about 1040 to 1134 m in a straight line from
-the Z1 arrival (251, 8, -962). No navmesh route from the arrival has been
-checked, and nobody has walked one in the client, so the walk is not yet known
-to be possible or how long it takes.
+**Route.** The test `roster_pens_stand_on_mesh_and_reach_from_arrival` finds a navmesh path from the Z1 arrival (251, 8, -962) to every pen; the pens are 157 to 400 m away in a straight line. Nobody has walked the route in the client.
 
 ## Reach between stations
 

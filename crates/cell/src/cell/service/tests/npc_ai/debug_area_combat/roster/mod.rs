@@ -145,6 +145,35 @@ fn roster_pens_are_apart() {
     }
 }
 
+/// Each roster pen is on the navmesh within 0.6 m of its surface, and a path from the Z1
+/// arrival (251, 8, -962) reaches it. Revert proof: moving a pen off the mesh names it.
+#[test]
+fn roster_pens_stand_on_mesh_and_reach_from_arrival() {
+    let Some(mesh) = super::navmesh() else { return };
+    let records = world_records();
+    let arrival = cimmeria_common::Vector3::new(251.0, 8.0, -962.0);
+    let mut bad = Vec::new();
+    for &(tag, _) in &ROSTER {
+        let r = roster_row(&records, tag);
+        let p = cimmeria_common::Vector3::new(r.x, r.y, r.z);
+        if !mesh.is_point_valid(&p) || mesh.start_poly_snap(&p).is_none() {
+            bad.push(format!("{tag} {p:?}: off the navmesh"));
+            continue;
+        }
+        match mesh.get_height_near(p.x, p.y, p.z) {
+            Some(h) if (h - p.y).abs() <= 0.6 => {}
+            other => bad.push(format!("{tag} {p:?}: navmesh surface at {other:?}")),
+        }
+        let outcome = mesh.find_path(&arrival, &p);
+        let status = outcome.status.label();
+        let end = outcome.into_waypoints().and_then(|w| w.last().map(|e| e.distance_to(&p)));
+        if !(status == "ok" && end.is_some_and(|d| d < 2.0)) {
+            bad.push(format!("{tag}: path from arrival {status}, ends {end:?} short"));
+        }
+    }
+    assert!(bad.is_empty(), "misplaced roster pens: {bad:#?}");
+}
+
 mod live_db {
     use super::*;
     use crate::cell::spawner::load_spawns_from_db;
