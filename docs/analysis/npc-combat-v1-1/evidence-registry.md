@@ -44,7 +44,7 @@ Seed: `db/resources/Entities/Seed/entity_templates.sql:115` (body set `MOB_Horde
 | Particle systems | Not searched for Horden in this registry | UNRESOLVED | none yet | NX-06 |
 | Audio | No audio bank; `Content\audio\mobs` holds only `mob_caDroneFlyer` and `mob_scav` | ORIGINAL CLIENT VERIFIED | QA tree listing (README F3) | NX-01 (gate G2) |
 | Ability and effect ids | Cooked paks hold none (abilities, effects, Kismet, missions, items searched). Set 361 holds ability 983 Bite, effect 1092 (`MeleePhysicalDamage`), NVPs 488-489 (`HealthDamage` 15, `FocusDamage` 125) | EARLIEST LEGACY DATA (absence); RECONSTRUCTED (983, 1092 and NVPs from the effect text `-125F -15H`, D-NX2, D-NC2) | README F4; `db/resources/Entities/Seed/entity_templates.sql:115`; `db/resources/Abilities/Seed/ability_sets_horden.sql`; `db/resources/Effects/Seed/effect_nvps.sql` | NX-01 (D-NX2), NX-17 |
-| Event-set and sequence ids | Event set 570 (seed link only); no Horden sequence | EARLIEST LEGACY DATA (link); UNRESOLVED (event set contents) | `db/resources/Entities/Seed/entity_templates.sql:115`; README F4 | NX-09 |
+| Event-set and sequence ids | Event set 570 (seed link only); no Horden sequence; ability 983 itself carries event set 300 (sequence 346 with no NVPs, and sequence 2959 with sfx1 abil_hum/statecast/interupt); whether the client plays that sound or any animation for a Horden is UNRESOLVED | EARLIEST LEGACY DATA (seed link); UNRESOLVED (client playback) | `db/resources/Entities/Seed/entity_templates.sql:115`; `db/resources/Abilities/Seed/abilities.sql` (983); `db/resources/Events/Seed/event_sets_sequences.sql:1507,1509`; `db/resources/Events/Seed/sequences_nvp.sql:3647`; README F4 | NX-09, NX-17 |
 | Collision and physics | No PhysicsAsset in the local package | ORIGINAL CLIENT VERIFIED (absence) | README F2 | NX-06 |
 | Loot | `loot_table_id` NULL | EARLIEST LEGACY DATA | `db/resources/Entities/Seed/entity_templates.sql:115` | NX-01 |
 | Respawn | Gallery spawn 13310 (respawn 20 s, aggression override 3); lineup spawn 14018 sets no `respawn_secs` | EARLIEST LEGACY DATA | `db/resources/Worlds/Seed/spawnlist_debug_area_npcs.sql:64`; `db/resources/Worlds/Seed/spawnlist_debug_area_lineup.sql:338`; runtime UNRESOLVED | NX-09 |
@@ -119,7 +119,7 @@ Lineup template: 1570 (`db/resources/Entities/Seed/entity_templates_debug_area_l
 
 | Creature | Test name | Packet | Result |
 |---|---|---|---|
-| 72 Horden | `live_db_horden_picks_set_361`, `live_db_horden_bites_never_592`, `live_db_gallery_horden_stays_neutral` (live DB): pass 2026-11-28; revert of template 72 fails them | NX-17 | Server side PASS; animation and sound UNRESOLVED (G1, G2) |
+| 72 Horden | `live_db_horden_picks_set_361`, `live_db_horden_bites_never_592`, `live_db_gallery_horden_stays_neutral` (live DB): pass 2026-11-28; revert of template 72 fails them | NX-17 | Server side PASS; animation UNRESOLVED (G1); sound UNRESOLVED (G2; event set 300 sfx1, see the event-set row) |
 | 79 Straegis Titan | pending | NX-16 | UNRESOLVED |
 | 72 Horden (lab) | pending | NX-31 | UNRESOLVED |
 | 79 Straegis Titan (lab) | pending | NX-30 | UNRESOLVED |

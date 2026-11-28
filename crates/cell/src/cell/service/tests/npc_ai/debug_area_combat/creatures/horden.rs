@@ -46,7 +46,8 @@ mod live_db {
     /// Horden at 2 m knows 983 and nothing else (never 592 Pistol Shot), and
     /// within eight passes its bite reaches the player. Revert proof: with
     /// template 72's set reverted, 983 is missing and the first check fails;
-    /// with effect 1092's script or NVPs reverted, no health is lost.
+    /// with effect 1092's NVPs reverted, no damage lands; with its script
+    /// reverted, the first hit lands on Health, so the Focus-first check fails.
     #[tokio::test]
     async fn live_db_horden_bites_never_592() {
         let pool = require_db_or_skip!();
@@ -70,7 +71,11 @@ mod live_db {
                 p.stats.get(HEALTH).unwrap().cur,
                 p.stats.get(FOCUS).unwrap().cur,
             );
-            if health < 1000 || focus < 1000 {
+            if focus < 1000 {
+                assert_eq!(
+                    health, 1000,
+                    "MeleePhysicalDamage is Focus-gated: the bite lands on Focus first"
+                );
                 hurt = true;
                 break;
             }
