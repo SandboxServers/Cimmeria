@@ -1,6 +1,6 @@
 # NPC combat V2: the remaining roster
 
-Type: campaign ledger. Audience: the orchestrator, the owner and packet agents. Last updated: 2026-11-28 (wave 2, NR-11..NR-15, integrated; wave 2 ruling in [worknotes/wave2.md](worknotes/wave2.md)). PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here.
+Type: campaign ledger. Audience: the orchestrator, the owner and packet agents. Last updated: 2026-11-28 (NR-20 done: NR-27a, NR-27b and NR-37 specified in [work-packets-w4-w6.md § Wave 4c](work-packets-w4-w6.md#wave-4c-creature-bindings-the-beacon-and-the-recount-4-packets-on-the-integration-branch); wave 4a in flight). PR 1 of 2 merged to main as #2098 (`066e4b913`); PR 2 carries the remainder listed here.
 Companions: [work-packets.md](work-packets.md) (rules, contract, waves 0-1), [work-packets-batches.md](work-packets-batches.md) (waves 2-3), [work-packets-w4-w6.md](work-packets-w4-w6.md) (waves 4-6), [batch-spec.md](batch-spec.md) (rows and ids), [RESUME.md](RESUME.md). Sister campaign: [npc-combat-v1-1](../npc-combat-v1-1/README.md) (Horden and the Straegis Titan).
 
 ## Purpose
@@ -35,7 +35,7 @@ The plan avoids new ability ids where a seeded ability already fits.
 | R8 | The Straegis Fighter has pet abilities 1156, 2847 and 1240 with presentation event sets (`sEmitAura`), and the summon family 2826 and 3491-3497. Hostile Fighter (78) and Beacon (77) templates can reuse the pet abilities, which is evidence the Titan lacks. | EARLIEST LEGACY DATA | `abilities.sql`; V1.1 README F7 | NR-08, B5 |
 | R9 | Unas have no ability and no weapon component (NC-34). The pets content inventory records that no Unas ability exists. | EARLIEST LEGACY DATA (absence) | `roster-followup.md` | D-NR1 |
 | R10 | The V1 combat anomaly K26 (blank attacker name on templates 4 and 76) applies to any template with no `name_id`. V1.1 NX-08 finds the cause. | CURRENT CIMMERIA IMPLEMENTATION | `w4-lab-results.md` | registry rows |
-| S1-S9 | NR-10's findings, in [batch-spec.md § 1](batch-spec.md#1-findings-that-change-the-plan): the V1 lineup guard forbids lineup sets (NR-11 relaxes it to a mirror rule, so V1.1 NX-13 waits for NR-11); the reused auto-attack effects deal no damage until NR-11 seeds their NVPs; the B1 world templates, drone 69 and several Goa'uld are friendly (faction 1, 3 or 9), so their fight tests use a probe and NR-36 adds a hostile B1 copy for the lab; D-NR7 breaks the Harset set-5 probe (NR-32b rebases it); the Beacon has no attack (D-NR13); a lineup row merges with or after its source. | CURRENT CIMMERIA IMPLEMENTATION | seeds and tests at 61b6aa273 | NR-11..36 |
+| S1-S9 | NR-10's findings, in [batch-spec.md § 1](batch-spec.md#1-findings-that-change-the-plan): the V1 lineup guard forbids lineup sets (NR-11 relaxes it to a mirror rule, so V1.1 NX-13 waits for NR-11); the reused auto-attack effects deal no damage until NR-11 seeds their NVPs; the B1 world templates, drone 69 and several Goa'uld are friendly (faction 1, 3 or 9), so their fight tests use a probe and NR-36 adds a hostile B1 copy for the lab; D-NR7 breaks the Harset set-5 probe (NR-32b rebases it); the Beacon has no attack in the client, so NR-37 seeds a RECONSTRUCTED one (D-NR13); a lineup row merges with or after its source. | CURRENT CIMMERIA IMPLEMENTATION | seeds and tests at 61b6aa273 | NR-11..36 |
 
 ## Batches (ordered by evidence)
 
@@ -53,7 +53,8 @@ Exact rows, sets and packets: [batch-spec.md § 2 and § 4](batch-spec.md#4-temp
 | B5 | Straegis Fighter | 78/1567 | set 385 = 221 | RECONSTRUCTED (NR-08) | 4a (NR-31) |
 | B6 | Elec-ribbon Goa'uld | 210, 211, 1404 and lineup 1535, 1536, 1545 | V1 set 4 (D-NR7) | EARLIEST LEGACY DATA | 4a/4b (NR-32a, NR-32b) |
 | B7 | Unarmed hostile humanoids | 49 Jaffa and human rows, 1340-1343, and 48 lineup rows | set 390 = 733 Fists (D-NR6) | STRONGLY INFERRED | 4a/4b (NR-33a, NR-33b, NR-26a, NR-26b) |
-| B8 | Hold fire | Unas, Android, the other family, dummies, neutrals, the Beacon (D-NR13) | none | absence | 4a (NR-34 pins) |
+| B5b | Straegis Beacon | 77, lineup 1568 | set 386 = 3510 Beacon Pulse (new id, D-NX4; presentation 1509) | RECONSTRUCTED (NR-34r) | 4c (NR-37) |
+| B8 | Hold fire | Unas, Android, the other family, dummies, neutrals | none | absence | 4a (NR-34 pins) |
 
 Friendly, interactive, vendor and trainer NPCs are out of scope. They keep holding fire, and NR-01 tags them `out of scope`.
 
@@ -90,7 +91,7 @@ Friendly, interactive, vendor and trainer NPCs are out of scope. They keep holdi
 
 Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integrated / UATPending / Done.
 
-**Integration model (2026-11-28, D-NR12).** Every packet from here on branches from the head of `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`) and merges back into it; "merged" in a Depends cell means merged into the integration branch.
+**Integration model (2026-11-28, D-NR12).** PR 1 of 2 merged to main as #2098 (`066e4b913`). PR 2 packets branch from the integration head the orchestrator names and merge back into it; wave 4a was cut at `066e4b913`. "Merged" or "in" in a Depends cell means merged into that integration branch.
 
 **Reconciled 2026-11-28 against git** (integration head `c0fd5fc00`, **not pushed**: no remote ref, no PR). Waves 0-2 are integrated; the sha in each row is the `merge-noff` commit. Wave reviews: wave 0 `ship` (`wave0-review-1`); wave 2 ended `fix` at pass 3, the architect ruled ([worknotes/wave2.md](worknotes/wave2.md)), the ruling was applied at `27c6c9eb5` and the ruling check returned `ship`. No wave 1 review report exists; NR-50 covers it. Re-slice in this reconcile: D-NR13 is decided (the Beacon attacks), so NR-34r (research) and NR-20 (architect step) are new, NR-37 arms the Beacon, NR-27a/b bind the wave 3 creatures to their own presentation (D-NY4), and NR-35 moves to wave 4c. Next dispatch across all three campaigns: [../npc-combat-v1-2/worknotes/next-dispatch-2026-11-28.md](../npc-combat-v1-2/worknotes/next-dispatch-2026-11-28.md).
 
@@ -116,19 +117,19 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NR-24 | B4b Lenny | 3 | packet-coder | wave 2 | Integrated `aa2c33420` |
 | NR-25 | B4b Twilla Tree (stationary) | 3 | packet-coder | wave 2 | Integrated `2a6d32e45` |
 | NR-34r | Straegis Beacon attack research (D-NR13) | 3r | game-archaeology-specialist | client tree (A4) | Integrated `52e9ac57d` |
-| NR-20 | Architect step: creature presentation spec (NR-27a/b) and the Beacon arming spec (NR-37) | gate | architect | NR-34r report, wave 3 in | BlockedDependency |
-| NR-31 | B5 Straegis Fighter | 4a | packet-coder | wave 3, NR-08 | BlockedDependency (wave 3) |
-| NR-32a | B6 Goa'uld lord Morrigan | 4a | packet-coder | wave 3; NY-22a, NY-26 (in) | BlockedDependency (wave 3) |
-| NR-33a | B7 unarmed, world rows | 4a | packet-coder | wave 3 | BlockedDependency (wave 3) |
-| NR-34 | B8 hold-fire pins (the Beacon is no longer pinned) | 4a | packet-coder | wave 3 | BlockedDependency (wave 3) |
-| NR-36 | Z14 roster rows for B1, B2, B6, B7 (template 1395) | 4a | rust-gameserver-dev | wave 3 | BlockedDependency (wave 3) |
+| NR-20 | Architect step: creature presentation spec (NR-27a/b) and the Beacon arming spec (NR-37) | gate | architect | NR-34r report, wave 3 in | Done 2026-11-28 (§ Wave 4c) |
+| NR-31 | B5 Straegis Fighter | 4a | packet-coder | wave 3, NR-08 | Writing (worktree `nr-31`, cut at `066e4b913`) |
+| NR-32a | B6 Goa'uld lord Morrigan | 4a | packet-coder | wave 3; NY-22a, NY-26 (in) | Writing (worktree `nr-32a`, cut at `066e4b913`) |
+| NR-33a | B7 unarmed, world rows | 4a | packet-coder | wave 3 | Writing (worktree `nr-33a`, cut at `066e4b913`) |
+| NR-34 | B8 hold-fire pins (the Beacon is no longer pinned) | 4a | packet-coder | wave 3 | Writing (worktree `nr-34`, cut at `066e4b913`) |
+| NR-36 | Z14 roster rows for B1, B2, B6, B7 (template 1395) | 4a | rust-gameserver-dev | wave 3 | Writing (worktree `nr-36`, cut at `066e4b913`) |
 | NR-32b | B6 Harset Goa'uld and the set-5 probe rebase | 4b | rust-gameserver-dev | NR-32a | BlockedDependency |
 | NR-33b | B7 unarmed Debug Area NPCs | 4b | packet-coder | NR-33a | BlockedDependency |
 | NR-26a | Lineup rows, first half (D-NR4) | 4b | packet-coder | NR-33a | BlockedDependency |
 | NR-26b | Lineup rows, second half (D-NR4) | 4b | packet-coder | NR-26a | BlockedDependency |
-| NR-27a | Creature presentation bindings, first half (D-NY4; event sets 1610-1619, sequences 3120-3129) | 4c | packet-coder | NR-20, wave 4b | BlockedDependency (spec by NR-20) |
-| NR-27b | Creature presentation bindings, second half | 4c | packet-coder | NR-27a merged (same seed file and `map.len()` test) | BlockedDependency (spec by NR-20) |
-| NR-37 | Arm the Straegis Beacon, set 386 (D-NR13) | 4c | packet-coder | NR-20, NR-34 | BlockedDependency (spec by NR-20) |
+| NR-27a | Creature presentation bindings, first half (D-NY4; event sets 1610-1619, sequences 3120-3129) | 4c | packet-coder | wave 4b in | Ready (waits for wave 4b) |
+| NR-27b | Creature presentation bindings, second half; the Beacon wire test; the Z14 doc rows | 4c | packet-coder | NR-27a and NR-37 in (same seed file, `map.len()` pin and test file) | Ready (waits for NR-27a, NR-37) |
+| NR-37 | Arm the Straegis Beacon, set 386 = 3510 (D-NR13) | 4c | packet-coder | wave 4b in (NR-31's sets file, NR-36's roster edits) | Ready (waits for wave 4b) |
 | NR-35 | Backlog recount and V1/V1.1 regression | 4c | packet-coder | every other wave 4 packet | BlockedDependency |
 | NR-40 | Lab UAT by batch | 5 | orchestrator with a lab-driver | wave 4c merged, V1.2 NY-50, ask first | BlockedDependency (lab: ask first) |
 | NR-41 | Lab fix packets (reserved) | 5 | packet-coder | NR-40 | BlockedDependency |
@@ -145,7 +146,7 @@ NR-09 is not a packet: the lineup-flag question it would answer is in V1.1 NX-09
 | A2 | No audio bank except `mob_caDroneFlyer` and `mob_scav` | Sound rows UNRESOLVED for every family except drones and ScavDog |
 | A3 | The lab has no audio | Sound NOT VERIFIED everywhere |
 | A4 | Research needs the owner's client tree (not in git) | NR-05..08 return `blocked - no client tree` without it |
-| A5 | Any new ability id needs V1.1 D-NX4 | Resolved (NR-10): every batch reuses a seeded ability; no new ability id |
+| A5 | Any new ability id needs V1.1 D-NX4 | Resolved: NR-10 reuses a seeded ability for every batch; NR-37 adds 3510 under D-NX4 (the client shows "<Unknown Ability>" for it) |
 
 ## ETA (remaining, estimate)
 
@@ -153,7 +154,7 @@ NR-09 is not a packet: the lineup-flag question it would answer is in V1.1 NX-09
 |---|---|---|---|---|
 | Waves 0-2 | 15 integrated, NR-10 done | done 2026-11-28 | — | evidence (git) |
 | Wave 3 plus NR-34r | 5 packet-coder packets, 1 research packet, 1 wave review | 1 | none | estimate (wave 2 took 3 review passes and a ruling) |
-| NR-20 | 1 architect step | under 0.25 | NR-34r report, wave 3 in | estimate |
+| NR-20 | 1 architect step | done 2026-11-28 | — | evidence |
 | Wave 4a | 5 packets, 1 wave review | 1 | wave 3 in | estimate |
 | Waves 4b and 4c | 8 packets (two merge chains), 2 wave reviews | 1-1.5 | wave 4a in; NR-20 for 4c | estimate |
 | Wave 5 lab | 2-3 lab sessions, 0-3 fix packets | 1-2, plus lab waits | a yes for each session; NY-50 first | estimate |
