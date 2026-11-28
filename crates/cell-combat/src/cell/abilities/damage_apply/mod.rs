@@ -402,6 +402,9 @@ async fn apply_hit(
             effect_seq,
             result_code: qr_result.result_code,
             effect_results: &effect_results,
+            effect_ids: ability_def
+                .as_ref()
+                .map_or(&[][..], |d| d.effect_ids.as_slice()),
             target_stat_update,
         },
         tx,
@@ -622,6 +625,7 @@ mod debug_notes;
 mod duel_gate;
 mod effect_scripts;
 mod hit_ids;
+mod hit_sequence;
 mod hit_wire;
 mod nvp_damage;
 mod pulse_registration;
@@ -654,6 +658,8 @@ mod damage_seed_live_db_tests;
 mod decision_rows_tests;
 #[cfg(test)]
 mod god_mode_tests;
+#[cfg(test)]
+mod hit_sequence_tests;
 #[cfg(test)]
 mod npc_v2_seed_live_db_tests;
 #[cfg(test)]
