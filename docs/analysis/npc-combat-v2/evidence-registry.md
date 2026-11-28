@@ -38,7 +38,7 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Event set | Template event set 570 on world templates; ability event set 15; effect event set 289 (NID path). KeyNames are open | EARLIEST LEGACY DATA; UNRESOLVED (KeyNames) | `db/resources/Events/Seed/event_sets.sql:1323`, `:763`, `:427` | NR-04 |
 | Telemetry before | 592 Pistol Shot on the 21 placeholder rows (V1 lab session) | CURRENT CIMMERIA IMPLEMENTATION | README Purpose; `../npc-combat-reference/w4-lab-results.md` § NC-44 | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Not written; `roster/firearms.rs` is a stub | UNRESOLVED | `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/roster/` | NR-12 |
+| Runtime test | Written (NR-12): `roster/firearms.rs` tests `firearms_templates_carry_their_set` (19 rows: 13 on 366, four lineup mirrors on set 3, 1411 and 1450 on set 1), `live_db_firearm_human_probe_fights_with_366` (174 probe) and `live_db_b1_world_templates_stay_friendly` (9 world rows), plus the NR-11 guard `debug_area_lineup_live_db_sets_mirror_the_source` on the lineup rows; live `firearm` 13 passed and `debug_area_lineup` passed | PASS (runtime; lab not driven) | `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/roster/` | NR-12 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## B2 Jaffa with a staff or zat component
@@ -319,7 +319,7 @@ Every UNRESOLVED row above, grouped by the packet that settles it. Counts are ro
 | NR-07 | Goa'uld and Unas client rows; Unas attack | B6, Unas |
 | NR-08 | Straegis Fighter and Beacon client rows; pet-set hostile reuse | Straegis rows |
 | NR-11 | B1 effect 5310 (RECONSTRUCTED) | B1 effect |
-| NR-12 | B1 runtime test | B1 runtime test |
+| NR-12 | B1 set 366 rows (13, 178 included) on 366; lineup 1411, 1450 on set 1; lineup 1412, 1426, 1438, 1448 mirror sources 24, 146, 215, 170 on set 3 (D-NR4 deviation from batch-spec section 4, see `worknotes/NR-12-ruling.md`); 1436 on 366 mirrors 178 | B1 runtime test |
 | NR-13 | B3 effects; B3 runtime test | B3 |
 | NR-14 | AMBRat runtime test | AMBRat |
 | NR-22 | Carnosaur runtime test | Carnosaur |
