@@ -39,12 +39,26 @@ export async function fetchAfter(request, channelId, after, maxPages = 3) {
   return out;
 }
 
+// The persona name as a whole word: "Daniel", "Dr. Jackson" (not "Danielle", not "danielson").
+const PERSONA_NAME = /\bdaniel\b|\bdr\.?\s+jackson\b/i;
+
+/**
+ * Why a message engages the bot, or null. Order matters only for the label: a mention beats a
+ * reply to the bot beats a name. Bot-authored messages never reach this (filtered by the caller).
+ */
+export function engagement({ content = '', mentionIds = [], replyToAuthorId = null }, botId) {
+  if (mentionIds.includes(botId) || content.includes(`<@${botId}>`) || content.includes(`<@!${botId}>`)) return 'mention';
+  if (replyToAuthorId !== null && replyToAuthorId === botId) return 'reply';
+  if (PERSONA_NAME.test(content)) return 'name';
+  return null;
+}
+
 /**
  * One cheap poll. First run (no state): adopt the newest message as the cursor and report
  * nothing, so the bot never answers old history. Later runs return only messages from
  * others, once, and advance the cursor before returning (at most once delivery).
  */
-export async function poll({ request, channelId, botId, stateFile, maxMessages = 10, priorityIds = new Set() }) {
+export async function poll({ request, channelId, botId, stateFile, maxMessages = 10, priorityIds = new Set(), maxLookups = 10 }) {
   const cursor = readCursor(stateFile);
   if (cursor === null) {
     const [latest] = await request(`/channels/${channelId}/messages?limit=1`);
@@ -58,15 +72,47 @@ export async function poll({ request, channelId, botId, stateFile, maxMessages =
   const others = fetched.filter(
     (m) => m.author?.id !== botId && m.author?.bot !== true && typeof m.content === 'string' && m.content.trim() !== '',
   );
-  // Flood guard: keep the newest few and say how many were dropped.
-  // Authorized authors are always kept so a stranger's flood cannot push their request out.
-  let kept = others;
-  if (others.length > maxMessages) {
-    const priority = others.filter((m) => priorityIds.has(m.author.id)).slice(-maxMessages);
-    const rest = others.filter((m) => !priorityIds.has(m.author.id)).slice(-(maxMessages - priority.length));
-    kept = [...priority, ...rest].sort(byId);
+  // Engagement is decided here, without an LLM, from fields the REST API returns on every message:
+  // `mentions` (user objects), `referenced_message` / `message_reference` (replies).
+  const known = new Map(fetched.map((m) => [m.id, m]));
+  let lookups = 0;
+  const replyAuthor = async (m) => {
+    const ref = m.message_reference;
+    // A forward (message_reference.type 1) is not a reply to anyone.
+    if (!ref?.message_id || (ref.type !== undefined && ref.type !== 0)) return null;
+    const inline = m.referenced_message?.author?.id ?? known.get(ref.message_id)?.author?.id;
+    if (inline) return inline;
+    // referenced_message is null when Discord did not resolve it (older than the page, deleted).
+    if (lookups >= maxLookups) return null;
+    lookups += 1;
+    try {
+      const target = await request(`/channels/${channelId}/messages/${ref.message_id}`);
+      return typeof target?.author?.id === 'string' ? target.author.id : null;
+    } catch {
+      return null;
+    }
+  };
+  const enriched = [];
+  for (const m of others) {
+    const view = {
+      content: m.content,
+      mentionIds: (Array.isArray(m.mentions) ? m.mentions : []).map((u) => u?.id).filter(Boolean),
+      replyTo: m.message_reference?.message_id ?? null,
+      replyToAuthorId: await replyAuthor(m),
+    };
+    enriched.push({ m, view, engaged: engagement(view, botId) });
   }
-  const messages = kept.map((m) => ({
+  // Flood guard: keep the newest few and say how many were dropped.
+  // Authorized authors and directly engaged messages are always kept so a stranger's flood
+  // cannot push a request or a question to the bot out.
+  const isPriority = (e) => priorityIds.has(e.m.author.id) || e.engaged !== null;
+  let kept = enriched;
+  if (enriched.length > maxMessages) {
+    const priority = enriched.filter(isPriority).slice(-maxMessages);
+    const rest = enriched.filter((e) => !isPriority(e)).slice(-(maxMessages - priority.length));
+    kept = [...priority, ...rest].sort((a, b) => byId(a.m, b.m));
+  }
+  const messages = kept.map(({ m, view, engaged }) => ({
     id: m.id,
     timestamp: m.timestamp,
     authorId: m.author.id,
@@ -74,6 +120,10 @@ export async function poll({ request, channelId, botId, stateFile, maxMessages =
     username: m.author.username,
     isBot: m.author.bot === true,
     content: m.content,
+    mentionIds: view.mentionIds,
+    replyTo: view.replyTo,
+    replyToAuthorId: view.replyToAuthorId,
+    engaged,
   }));
   return {
     messages,

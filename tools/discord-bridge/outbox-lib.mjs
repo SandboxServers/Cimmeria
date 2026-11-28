@@ -2,6 +2,7 @@
 // in-character Discord post. Only notify.mjs and the watcher touch the file. Events are DATA.
 import { appendFileSync, closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { snowflake } from './discord.mjs';
 
 export const KINDS = [
   'merged', 'pr-opened', 'ci-red', 'ci-green', 'release', 'blocked',
@@ -31,7 +32,10 @@ export function validateEvent(input) {
     title: String(input.title ?? '').trim(),
     detail: String(input.detail ?? '').trim(),
     refs: String(input.refs ?? '').trim(),
+    // The Discord message id of the request this event reports on; the follow-up replies to it.
+    request: String(input.request ?? '').trim(),
   };
+  if (ev.request && !snowflake.test(ev.request)) errors.push('request must be a Discord message id (17 to 20 digits)');
   if (!KINDS.includes(ev.kind)) errors.push(`kind must be one of ${KINDS.join('|')}`);
   if (!ev.title) errors.push('title is required');
   for (const [field, cap] of Object.entries(CAPS)) {
@@ -46,6 +50,25 @@ export function validateEvent(input) {
     }
   }
   return errors.length ? { ok: false, errors } : { ok: true, event: ev };
+}
+
+/**
+ * Groups a drained batch into posts. Events that name a request become one follow-up each, sent
+ * as a reply to that message; everything else is one general post. More than `maxReplies`
+ * distinct requests fold the extras into the general post so one drain never fans out unbounded.
+ */
+export function planPosts(events, { maxReplies = 4 } = {}) {
+  const byRequest = new Map();
+  const general = [];
+  for (const e of events) {
+    const id = typeof e.request === 'string' && snowflake.test(e.request) ? e.request : null;
+    if (!id) general.push(e);
+    else if (byRequest.has(id) || byRequest.size < maxReplies) byRequest.set(id, [...(byRequest.get(id) ?? []), e]);
+    else general.push(e);
+  }
+  const posts = [...byRequest].map(([replyTo, evs]) => ({ replyTo, events: evs }));
+  if (general.length) posts.push({ replyTo: null, events: general });
+  return posts;
 }
 
 /** One O_APPEND write of a single short line, so concurrent sessions do not interleave. */
