@@ -1,6 +1,7 @@
 //! The Z14 roster range (NR-03, `docs/content/debug-area.md`): one pen per V2
 //! creature, mechanical or Straegis family in world 1300, spawns 14340-14349
-//! (V2 contract C2). NR-10 adds the human, Jaffa and Goa'uld pens from 14360.
+//! (V2 contract C2). NR-36 adds the human, Jaffa, Goa'uld and unarmed pens
+//! from 14360 (spawns 14360-14363).
 //! Each batch packet pins its own template's set and fight in its own file; the
 //! stub files here are the C4 layout. This file pins the seed rows and spacing.
 //!
@@ -25,15 +26,16 @@ mod unarmed;
 
 use super::{opt, seed_rows, world_records, WORLD};
 use crate::cell::spawner::SpawnRecord;
+use cimmeria_common::Vector3;
 
 /// The Z14 roster's spawn block (contract C2).
-pub(super) const ROSTER_SPAWNS: std::ops::RangeInclusive<i32> = 14340..=14349;
+pub(super) const ROSTER_SPAWNS: std::ops::RangeInclusive<i32> = 14340..=14363;
 
 /// The Z13 Titan's tag: the roster pens stay 150 m or more from it.
 const TITAN_TAG: &str = "DebugArea_NT_Titan";
 
 /// The roster's `(tag, template_id)` rows, in spawn order.
-const ROSTER: [(&str, i32); 10] = [
+const ROSTER: [(&str, i32); 14] = [
     ("DebugArea_NR_Creature_AMBRat", 74),
     ("DebugArea_NR_Creature_Carnosaur", 71),
     ("DebugArea_NR_Creature_Rhinolion", 75),
@@ -44,6 +46,10 @@ const ROSTER: [(&str, i32); 10] = [
     ("DebugArea_NR_Mechanical_MalfunctioningDrone", 69),
     ("DebugArea_NR_Mechanical_BattleWalker", 70),
     ("DebugArea_NR_Mechanical_AncientDrone", 81),
+    ("DebugArea_NR_Human_Firearm", 1395),
+    ("DebugArea_NR_Jaffa_Staff", 34),
+    ("DebugArea_NR_Goauld_Ribbon", 211),
+    ("DebugArea_NR_Unarmed_Fists", 82),
 ];
 
 /// Respawners 130 and 131 (`respawners.sql`) and the six ring stations
@@ -97,7 +103,7 @@ pub(super) fn assert_set_for_templates(pairs: &[(i32, i32)]) {
     }
 }
 
-/// The roster rows in [`ROSTER_SPAWNS`]: exactly the ten tags, each on its
+/// The roster rows in [`ROSTER_SPAWNS`]: exactly the fourteen tags, each on its
 /// template, aggressive (no override) with a 20 s respawn in world 1300.
 /// Revert proof: dropping the roster seed (or its `\ir` line) leaves no rows;
 /// changing a tag, template, respawn or setting an override fails here.
@@ -122,8 +128,10 @@ fn roster_range_holds_the_v2_creatures() {
 }
 
 /// Each roster pen is 40 m or more from every other pen, every other
-/// world-1300 spawn and every fixed point, and 150 m or more from the Titan.
-/// Revert proof: moving a pen inside its radius fails here by name.
+/// world-1300 spawn, every fixed point and every patrol route segment, and
+/// 150 m or more from the Titan. Revert proof: moving a pen inside its radius
+/// fails here by name; the earlier coordinates (20, -700) and (10, -630) fail on
+/// the Slope patrol (`DebugArea_Slope_Patrol`) segment.
 #[test]
 fn roster_pens_are_apart() {
     let records = world_records();
@@ -143,7 +151,31 @@ fn roster_pens_are_apart() {
                 "{tag:?} is {gap:.1} m from fixed point ({x}, {z})"
             );
         }
+        for o in records.iter().filter(|o| o.patrol_path.len() >= 2) {
+            let n = o.patrol_path.len();
+            for i in 0..n {
+                let gap = segment_xz(o.patrol_path[i], o.patrol_path[(i + 1) % n], row.x, row.z);
+                assert!(
+                    gap >= 40.0,
+                    "{tag:?} is {gap:.1} m from the patrol of {:?} (< 40)",
+                    o.tag
+                );
+            }
+        }
     }
+}
+
+/// The horizontal distance from `(x, z)` to the segment `a`-`b`: the closest
+/// point of the segment, clamped to its ends.
+fn segment_xz(a: Vector3, b: Vector3, x: f32, z: f32) -> f32 {
+    let (dx, dz) = (b.x - a.x, b.z - a.z);
+    let len2 = dx * dx + dz * dz;
+    let t = if len2 == 0.0 {
+        0.0
+    } else {
+        (((x - a.x) * dx + (z - a.z) * dz) / len2).clamp(0.0, 1.0)
+    };
+    (x - (a.x + t * dx)).hypot(z - (a.z + t * dz))
 }
 
 /// Each roster pen is on the navmesh within 0.6 m of its surface, and a path from the Z1
@@ -180,11 +212,16 @@ fn roster_pens_stand_on_mesh_and_reach_from_arrival() {
 }
 
 mod live_db {
+    use cimmeria_entity::stats::{FOCUS, HEALTH};
+    use tokio::sync::mpsc;
+
+    use super::super::live_db::{fight_space, pass, set_pools, spawn};
+    use super::super::PLAYER;
     use super::*;
-    use crate::cell::spawner::load_spawns_from_db;
+    use crate::cell::spawner::{load_spawn_templates, load_spawns_from_db};
     use crate::test_support::require_db_or_skip;
 
-    /// The loaders see the ten roster rows. Revert proof: dropping the seed
+    /// The loaders see the fourteen roster rows. Revert proof: dropping the seed
     /// file or its `\ir` line in db/database.sql leaves no rows.
     #[tokio::test]
     async fn live_db_debug_area_roster_rows_load() {
@@ -195,6 +232,51 @@ mod live_db {
             .into_iter()
             .filter(|r| ROSTER_SPAWNS.contains(&r.spawn_id))
             .collect();
-        assert_eq!(rows.len(), ROSTER.len(), "ten roster rows load");
+        assert_eq!(rows.len(), ROSTER.len(), "fourteen roster rows load");
+    }
+
+    /// The hostile firearm human (template 1395, a copy of 174 with set 366)
+    /// at 8 m knows exactly [559, 595], never 592, and damages the player
+    /// within eight passes. Revert proof: with template 1395's set dropped the
+    /// known list is empty; with its faction reverted to 1 the human stays
+    /// friendly and no damage lands.
+    #[tokio::test]
+    async fn live_db_nr_firearm_human_fights_with_366() {
+        let pool = require_db_or_skip!();
+        let templates = load_spawn_templates(&pool).await.expect("templates load");
+        const NPC: u32 = 340_360;
+        let (tx, mut rx) = mpsc::channel(65_536);
+
+        let mut mgr = fight_space(&pool, [0.0, 0.0, 0.0]).await;
+        set_pools(&mut mgr, PLAYER, 1000, 1000);
+        mgr.connect_entity(PLAYER);
+        spawn(&mut mgr, &templates, NPC, 1395, 8.0, 0.0);
+        let _ = mgr.compute_aoi_changes();
+        let mut hurt = false;
+        for _ in 0..8 {
+            pass(&mut mgr, &[NPC], &tx, &mut rx).await;
+            let known = mgr.get_entity(NPC).unwrap().abilities.known_ability_ids();
+            assert!(
+                known.len() == 2 && known.contains(&559) && known.contains(&595),
+                "template 1395 knows exactly [559, 595]: {known:?}"
+            );
+            assert!(
+                !known.contains(&592),
+                "the human never knows 592: {known:?}"
+            );
+            let p = mgr.get_entity(PLAYER).unwrap();
+            let (health, focus) = (
+                p.stats.get(HEALTH).unwrap().cur,
+                p.stats.get(FOCUS).unwrap().cur,
+            );
+            if health < 1000 || focus < 1000 {
+                hurt = true;
+                break;
+            }
+        }
+        assert!(
+            hurt,
+            "the firearm human never damaged the player in eight passes"
+        );
     }
 }
