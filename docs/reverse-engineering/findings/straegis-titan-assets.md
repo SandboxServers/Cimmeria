@@ -144,7 +144,7 @@ Origin (−76.28, −238.98, 1783.55), extent (1850.36, 1511.84, 1743.72), spher
 **Collision**: `Mesh_StraegisTitan_Physics` has one `RB_BodySetup` (export 38) on bone **`Leg01`**, with one `KBoxElem` of X 834.711, Y 617.691, Z 2094.36 UU (8.3 × 6.2 × 20.9 m). **ORIGINAL CLIENT VERIFIED.** Its transform reads as an identity rotation with a translation of about (−71.9, −40.3, 129.5) UU; that layout reading of the licensee matrix is **STRONGLY INFERRED**. The box is not obviously in the mesh's frame: it is 20.9 m tall against a 34.9 m mesh, on a leg bone. So the approximate collision size from client data is:
 
 - the render envelope: horizontal half-extents 18.5 × 15.1 m, about 17 m as a mean radius, and 35.3 m tall (ORIGINAL CLIENT VERIFIED from the bounds);
-- the physics box: 8.3 × 6.2 × 20.9 m, about 4-5 m as a half-width (ORIGINAL CLIENT VERIFIED for the numbers; what it collides with is UNRESOLVED).
+- the physics box: 8.3 × 6.2 × 20.9 m, half-widths of about 4.2 m (X) and 3.1 m (Y) (ORIGINAL CLIENT VERIFIED for the numbers; what it collides with is UNRESOLVED).
 
 The server's own collision cylinder for the Titan is not in the package and is **UNRESOLVED** here.
 
