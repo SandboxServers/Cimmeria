@@ -12,6 +12,7 @@
 //! tasker pair, subject to [`tasker`]. A leash reset or a death returns it to
 //! `S`. Log target `npc.creature`.
 
+mod cast;
 mod phase;
 mod tasker;
 #[cfg(test)]
@@ -22,6 +23,7 @@ use std::time::Instant;
 use crate::cell::space_manager::SpaceManager;
 use cimmeria_entity::cell_entity::CellEntity;
 
+pub(crate) use cast::{on_npc_cast, tick_tasker};
 pub(in crate::cell) use phase::{on_reset, tick_phase};
 
 /// Ability 3502: marks a ground point under the target.

@@ -74,6 +74,7 @@ pub(super) async fn npc_ai_fight(
     // own sync.
     super::combat_stance::sync_combat_stance(npc_id, tx, space_mgr).await;
     super::titan::tick_phase(npc_id, tx, space_mgr).await;
+    super::titan::tick_tasker(npc_id, space_mgr);
 
     // Record CombatAdvance in the movement-type cache. Nothing goes on the
     // wire: the client has no movement-type receiver (NA10, see
@@ -476,6 +477,9 @@ pub(super) async fn npc_ai_fight(
         )
         .await
     };
+    if fired {
+        super::titan::on_npc_cast(npc_id, chosen_ability, target_id, tx, space_mgr).await;
+    }
     if !fired {
         // handle_use_ability returns false when the
         // pre-consume guard rejected the call (entity missing/dead, no

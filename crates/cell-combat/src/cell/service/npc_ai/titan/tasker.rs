@@ -5,8 +5,6 @@
 //! 3503 detonates it as a delayed area hit. Everything here is pure; the cast
 //! hook (NX-15b) owns the I/O.
 
-#![allow(dead_code)] // NX-15b removes this allow: its cast hook is the caller; until then only tests use these.
-
 use std::time::{Duration, Instant};
 
 use cimmeria_common::Vector3;
