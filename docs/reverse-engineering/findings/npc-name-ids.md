@@ -2,7 +2,7 @@
 
 > **Campaign**: [npc-combat-v1-2](../../analysis/npc-combat-v1-2/README.md), packet NY-07 (README finding F4, decision D-NY5)
 > **Date**: 2026-11-28
-> **Sources**: the client's shipped `TextStrings.pak` (CacheLibrary category 10, the archive `onBeingNameIDUpdate` `0x00e02980` reads), opened read-only with Python `zipfile`. The repo copy `data/cache/TextStrings.pak` is byte-identical to the client's `SGWGame/SourceCache.en-us/TextStrings.pak` (SHA-256 `E004BD6B…3BF0F0`, 29,127 entries keyed `_<id>`, each a `COOKED_TEXT` element with `Text`, `MonikerName` and `MonikerID`). The client UI Lua under `SGWGame/Content/UI/` in the owner's QA client next to `..\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC`. No Ghidra or x64dbg run: the binary path is already recovered in [npc-unknown-ability-id.md](npc-unknown-ability-id.md) §1.2. No client file was copied into the repo.
+> **Sources**: the client's shipped `TextStrings.pak` (CacheLibrary category 10, the archive `onBeingNameIDUpdate` `0x00e02980` reads), opened read-only with Python `zipfile`. The repo copy `data/cache/TextStrings.pak` is byte-identical to the client's `SGWGame/SourceCache.en-us/TextStrings.pak` (SHA-256 `E004BD6B…3BF0F0`, 29,127 entries keyed `_<id>`, each a `COOKED_TEXT` element with `Text`, `MonikerName` and `MonikerID`). The client UI Lua (`SGWGame/Content/UI/Core/ChatWindow/ChatEvents.lua`) was read in the owner's QA client, beside `..\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC`. No Ghidra or x64dbg run: the binary path is already recovered in [npc-unknown-ability-id.md](npc-unknown-ability-id.md) §1.2. No client file was copied into the repo.
 > **Related**: [npc-unknown-ability-id.md](npc-unknown-ability-id.md) (K26, the name path), [scavdog-combat-assets.md](scavdog-combat-assets.md), [horden-assets.md](horden-assets.md).
 
 ## Summary
@@ -33,18 +33,19 @@ All four have `Flags="0"` and `Language="1033"`. Each is present in the shipped 
 | `6968` and `7599` share the moniker stem `DN_Mb_*_Prisoner_Retreival_Unit_St_1-5` (the misspelling "Retreival" included). `7599` differs only by the `Cellblock` zone tag and the `_SCRIPTED` suffix, and its text is empty. `Castle` is the Cellblock zone's map family: world 12 is `Castle_CellBlock` (`db/resources/Worlds/Seed/worlds.sql:237`), and the Cellblock guards' monikers 8917/8918 use `Castle` too | ORIGINAL CLIENT VERIFIED (monikers); CURRENT CIMMERIA IMPLEMENTATION (world row) |
 | Template 4 (`Prisoner retrieval unit`, level 1, ability set 2) spawns in world 12 with tag `ArmYourself_PrisonerRetrievalUnit` (`spawnlist.sql`) and in the Debug Area (`DebugArea_Gallery_4`, `DebugArea_Ref_PRU`) | CURRENT CIMMERIA IMPLEMENTATION |
 | Template 4 should carry `name_id` 6968. The `_SCRIPTED` 7599 was probably a scripted-encounter variant whose text was never filled in | STRONGLY INFERRED (pairing); the `_SCRIPTED` intent is UNRESOLVED |
+| `7484` `DN_Mb_Castle_Prisoner_Retrival_Unit_Test_St_1-5` has Text "Prisoner Retrival Unit" (misspelled, a `_Test_` moniker). It is a test variant and not the proposed id; 6968 stays the proposal | ORIGINAL CLIENT VERIFIED (text); STRONGLY INFERRED (test variant) |
 | Templates 160, 159, 1380 and 1381 already carry 8917 / 8918, whose texts match their template names. No change | ORIGINAL CLIENT VERIFIED (texts); CURRENT CIMMERIA IMPLEMENTATION (seeds `entity_templates.sql:324,335`, `entity_templates_debug_area_reference.sql:12-13`) |
 
 ## 2. Client texts for each noun (question 2)
 
-The search covered every entry's `Text` and `MonikerName`, case-insensitive. Creature names use the `DN_Mb_` prefix (278 entries); `DN_NPC_`/`DN_Npc_` is used for non-combat NPCs.
+The search covered every entry's `Text` and `MonikerName`, case-insensitive. Creature names use the `DN_Mb_` prefix (277 entries); `DN_NPC_`/`DN_Npc_` is used for non-combat NPCs.
 
 | Template | Noun searched | Matching display-name entries | Class |
 |---|---|---|---|
 | 70 `BattleWalker` (`MOB_BattleWalker.BS_MOB_BattleWalker`) | `battle.?walker`, `walker` | `7480` `DN_Mb_Test_BattleWalker`, `Text=""`. No other entry | ORIGINAL CLIENT VERIFIED (only an empty test text exists) |
 | 1569 lineup BattleWalker | same | as 70 | ORIGINAL CLIENT VERIFIED |
 | 72 `Horden` (`MOB_Horden.BS_MOB_Horden`) | `horden`, `horde` | none. `horde` hits only two mission texts about "the Straegis horde" (`25648`, `25652`) | ORIGINAL CLIENT VERIFIED (absence) |
-| 76 `ScavDog` (`MOB_ScavDog.BS_MOB_ScavDog`) | `scav`, `\bdog` | no "Scav Dog" or "ScavDog" text. `scav` hits only Lucian Scavenger humans: `7514` `DN_Mb_Tollana_Lucian_Scavenger_5-20` "Lucian Scavenger", `7220` "Talkative Scavenger", `7221` "Bribeable Scavenger", the item `7595` "Scavanged Ion Cannon", and mission and item descriptions. The one creature dog text is `6971` `DN_Mb_Castle_Guard_Dog_Pvt_1-3` "Guard Dog"; the other `dog` hits are dog tags, a dog collar and the Lucia "Wild Dog" mission objectives (`17097`, `17098`) | ORIGINAL CLIENT VERIFIED (texts and the absence of a ScavDog text) |
+| 76 `ScavDog` (`MOB_ScavDog.BS_MOB_ScavDog`) | `scav`, `\bdog` | no "Scav Dog" or "ScavDog" text. `scav` hits only Lucian Scavenger humans: `7514` `DN_Mb_Tollana_Lucian_Scavenger_5-20` "Lucian Scavenger", `7220` "Talkative Scavenger", `7221` "Bribeable Scavenger", the item `7595` "Scavanged Ion Cannon", and mission and item descriptions. The one creature dog text is `6971` `DN_Mb_Castle_Guard_Dog_Pvt_1-3` "Guard Dog"; the other `dog` hits are dog tags, a dog collar and the Lucia "Wild Dog" mission objectives (`17097`, `17098`). A second dog creature moniker, `7281` `DN_Mb_vRip_JunkyardDog_Pvt_Lucia_19-21` (Lucia, level 19-21), has empty text. | ORIGINAL CLIENT VERIFIED (texts and the absence of a ScavDog text) |
 | 207 `Jaffa Volunteer` | `volunteer` | `8404` `DN_NPC_Mg_JaffaVolunteer_HarsetStorageRm_18Transplant_fac` "Jaffa Volunteer" (the other hit, `10319` "(cut) Burtonol Volunteers", is a cut mission title) | ORIGINAL CLIENT VERIFIED |
 | 220 `Lethander's Contact` | `lethander` | `8430` `DN_NPC_MG_LethandersContact_Harset_Marketplace_05Symbiote_op` "Lethander's Contact". The rest name Lethander himself (`7158` "Lethander", `7030` "Prisoner 329", and blank Lethander monikers `7576`, `7708`, `20204`), his hideout respawner (`8372`) or missions | ORIGINAL CLIENT VERIFIED |
 
@@ -60,7 +61,7 @@ The search covered every entry's `Text` and `MonikerName`, case-insensitive. Cre
 
 | Fact | Class |
 |---|---|
-| `CHAT_onUnitCombat` builds the attacker as `Format.makePossesive(unitName(Unit.EffectSource))`. An NPC hitting the player takes the `Chatter_DamageToPlayer` branch at `SGWGame/Content/UI/Core/ChatWindow/ChatEvents.lua:83`; an NPC hitting someone else, `Chatter_AbilityUse` at line 101. Lines 34, 39 and 54 use `unitName(Unit.EffectSource)` for the other effect messages | ORIGINAL CLIENT VERIFIED |
+| `CHAT_onUnitCombat` builds the attacker as `Format.makePossesive(unitName(Unit.EffectSource))`. An NPC hitting the player takes the `Chatter_DamageToPlayer` branch at `SGWGame/Content/UI/Core/ChatWindow/ChatEvents.lua:83`; an NPC hitting someone else, `Chatter_AbilityUse` at line 101. Lines 34, 39 and 54 use `unitName(Unit.EffectSource)` for the other effect messages. For template 4 this is the reported "'s Energy Shock": 7599 resolves to empty text, so GameBeing+0x10c stays empty and makePossesive("") gives "'s". | ORIGINAL CLIENT VERIFIED |
 | `unitName` (`0x00ab9bb0` → `0x00aec4d0`) returns the wide string at `GameBeing+0x10c`. `GameBeing::onBeingNameUpdate` (`0x00e01a20`) sets that same field through `0x00e005f0`; the name-id path writes it too, from the text (`0x00e00670`) | ORIGINAL CLIENT VERIFIED ([npc-unknown-ability-id.md](npc-unknown-ability-id.md) §1.2) |
 | So yes: a literal `onBeingNameUpdate` name is what `unitName` returns, and it shows in the combat log as "<Name>'s <Ability> …" | ORIGINAL CLIENT VERIFIED (static path) |
 | A literal has been seen on nameplates (the Debug Area lineup, lab 2026-10-05, `crates/wire/src/mercury/aoi/create.rs:231-234`), but no lab run has yet shown one in a combat-log line | UNRESOLVED (on-screen; NY-10 / NY-50 can confirm) |
@@ -88,7 +89,7 @@ The search covered every entry's `Text` and `MonikerName`, case-insensitive. Cre
 | 1381 DebugArea Ref Praxis Jaffa Lieutenant | name_id 8918 | keep 8918 | ORIGINAL CLIENT VERIFIED text | no |
 | 207 Jaffa Volunteer | none | name_id 8404 "Jaffa Volunteer" | ORIGINAL CLIENT VERIFIED text; STRONGLY INFERRED pairing | no |
 | 220 Lethander's Contact | none | name_id 8430 "Lethander's Contact" | ORIGINAL CLIENT VERIFIED text; STRONGLY INFERRED pairing | no |
-| 70 BattleWalker | none | `display_name` literal, for example "BattleWalker" (do not use 7480: its text is empty) | RECONSTRUCTED | yes |
-| 72 Horden | none | `display_name` literal, for example "Horden" | RECONSTRUCTED | yes |
-| 76 ScavDog | none | owner's choice: `display_name` literal (for example "Scav Dog"), or name_id 6971 "Guard Dog" | RECONSTRUCTED (either way) | yes |
+| 70 BattleWalker | none | UNRESOLVED: owner's literal (D-NY5); not 7480, its text is empty | RECONSTRUCTED | yes |
+| 72 Horden | none | UNRESOLVED: owner's literal (D-NY5) | RECONSTRUCTED | yes |
+| 76 ScavDog | none | UNRESOLVED: owner's literal (D-NY5), or name_id 6971 "Guard Dog" as a non-evidenced candidate (section 2) | RECONSTRUCTED (either way) | yes |
 | 1569 DebugArea Visual Lineup - BattleWalker | `display_name` 'BattleWalker #70 BS_MOB_BattleWalker' (lineup label) | keep: the lineup label is the lineup's design | CURRENT CIMMERIA IMPLEMENTATION | no |
