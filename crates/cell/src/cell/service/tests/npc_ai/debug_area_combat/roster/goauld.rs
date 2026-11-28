@@ -4,8 +4,8 @@
 //!
 //! Template 1404 (world, faction 1) and its lineup mirror 1545 carry it.
 //! TEST ONLY / NOT TESTED LIVE: the world Morrigan is faction 1 and never attacks a player; only the probe fights.
-//! NR-32b (lineup 1535 and 1536) adds to this file later, so the tests here
-//! stay in the `morrigan` block.
+//! NR-32b (Haughty Goa'uld 210, Ashrak 211 and lineup 1535, 1536) adds the
+//! `harset` block below; NR-32a's tests stay in the `morrigan` block.
 
 mod morrigan {
     use super::super::assert_set_for_templates;
@@ -73,5 +73,61 @@ mod morrigan {
             health < 1000 || focus < 1000,
             "the staff reached the player at 8 m: health {health}, focus {focus}"
         );
+    }
+}
+
+/// NR-32b: the Harset Goa'uld (210 Haughty Goa'uld, 211 Ashrak Assassin) and
+/// their lineup mirrors take set 4, EARLIEST LEGACY DATA under D-NR7.
+/// TEST ONLY / NOT TESTED LIVE: set 4 is the staff pair, reached through the
+/// Elec-ribbon weapon's client binding, not a Goa'uld boss special.
+mod harset {
+    use super::super::assert_set_for_templates;
+
+    /// Revert proof: restoring set 5 or NULL on any of the four rows fails here.
+    #[test]
+    fn goauld_harset_rows_carry_set_4() {
+        assert_set_for_templates(&[(210, 4), (211, 4), (1535, 4), (1536, 4)]);
+    }
+
+    use cimmeria_entity::stats::{FOCUS, HEALTH};
+    use tokio::sync::mpsc;
+
+    use super::super::super::live_db::{fight_space, pass, set_pools, spawn};
+    use super::super::super::PLAYER;
+    use crate::cell::spawner::load_spawn_templates;
+    use crate::test_support::require_db_or_skip;
+
+    /// Ashrak Assassin (template 211, faction 10) at 8 m. It knows exactly
+    /// [584, 710], never 592, and damages the player within four passes.
+    /// Revert proof: set 5 on template 211 gives [711, 712] and fails the
+    /// known-ability assertion.
+    #[tokio::test]
+    async fn live_db_ashrak_fights_with_set_4() {
+        let pool = require_db_or_skip!();
+        let templates = load_spawn_templates(&pool).await.expect("templates load");
+        const NPC: u32 = 340_321;
+        let (tx, mut rx) = mpsc::channel(65_536);
+
+        let mut mgr = fight_space(&pool, [0.0, 0.0, 0.0]).await;
+        set_pools(&mut mgr, PLAYER, 1000, 1000);
+        mgr.connect_entity(PLAYER);
+        spawn(&mut mgr, &templates, NPC, 211, 8.0, 0.0);
+        let _ = mgr.compute_aoi_changes();
+
+        let mut known = Vec::new();
+        let mut hurt = false;
+        for _ in 0..4 {
+            pass(&mut mgr, &[NPC], &tx, &mut rx).await;
+            known = mgr.get_entity(NPC).unwrap().abilities.known_ability_ids();
+            assert!(!known.contains(&592), "Ashrak knows {known:?}");
+            let p = mgr.get_entity(PLAYER).unwrap();
+            if p.stats.get(HEALTH).unwrap().cur < 1000 || p.stats.get(FOCUS).unwrap().cur < 1000 {
+                hurt = true;
+                break;
+            }
+        }
+        known.sort_unstable();
+        assert_eq!(known, vec![584, 710], "set 4 is the staff pair");
+        assert!(hurt, "Ashrak never damaged the player in four passes");
     }
 }

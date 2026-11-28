@@ -86,15 +86,18 @@ const HARSET_ABILITY_SETS: [(i32, [i32; 2]); 2] = [
     (5, [RIBBON_MELEE_AA, RIBBON_AUTO_ATTACK]),
 ];
 
-/// One seeded template per Harset ability set, as
-/// `(ability_set_id, members, template_id)`, for the H09 melee-reach guard.
+/// One probe per Harset ability set, as `(ability_set_id, members,
+/// template_id)`, for the H09 melee-reach guard.
 ///
-/// 200 "Mala'c" is one of the thirteen templates on set 4; 210 "Haughty
-/// Goa'uld" is one of the two on set 5. Both are used rather than a synthetic
-/// record so the guard also pins the template → set wiring.
-const HARSET_SET_PROBE_TEMPLATES: [(i32, [i32; 2], i32); 2] = [
-    (4, [STAFF_AUTO_ATTACK, STAFF_MELEE_AA], 200),
-    (5, [RIBBON_MELEE_AA, RIBBON_AUTO_ATTACK], 210),
+/// `Some(id)` is a seeded template: 200 "Mala'c" is one of the templates on
+/// set 4, so the guard also pins the template -> set wiring. Set 5 has `None`
+/// because D-NR7 (NR-32b) moved the only two templates that carried it (210
+/// and 211) to set 4; set 5 stays seeded but unused, so its probe is a clone of
+/// template 200's prototype with the set's members. The guard asserts the set's
+/// membership from the DB instead.
+const HARSET_SET_PROBE_TEMPLATES: [(i32, [i32; 2], Option<i32>); 2] = [
+    (4, [STAFF_AUTO_ATTACK, STAFF_MELEE_AA], Some(200)),
+    (5, [RIBBON_MELEE_AA, RIBBON_AUTO_ATTACK], None),
 ];
 
 /// Every `class = 'mob'` template H11 seeds, as `(template_id, name)`.
