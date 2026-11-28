@@ -141,11 +141,13 @@ Findings F1, F1a, F1b and F1c in the README.
 
 | Creature | Test | Packet | Result |
 |---|---|---|---|
-| NID Guard (24) | `reference/nid.rs` | NY-41 | not run |
-| Prisoner retrieval unit (4) | `reference/pru.rs` | NY-41 | not run |
-| ScavDog (76) | `reference/scavdog.rs` | NY-41 | not run |
-| Praxis Jaffa Guard (1380) | `reference/jaffa.rs` | NY-41 | not run |
-| Praxis Jaffa Lieutenant (1381) | `reference/jaffa.rs` | NY-41 | not run |
+| NID Guard (24) | `reference/nid.rs` | NY-41 | PASS: nextest debug_area_combat 97 and npc_ai 376 pass; v1_z12_spawns_hold pass (spawn tag, template, respawn 20 s, aggression, loot table 2); live v1_z12_contract_holds pass (name 7417) |
+| Prisoner retrieval unit (4) | `reference/pru.rs` | NY-41 | PASS: live v1_z12_contract_holds pass (name 6968); reverting to 7599 fails |
+| ScavDog (76) | `reference/scavdog.rs` | NY-41 | PASS: live v1_z12_contract_holds pass (presentation 76/1433 to 1600); dropping the row fails |
+| Praxis Jaffa Guard (1380) | `reference/jaffa.rs` | NY-41 | PASS: live v1_z12_contract_holds pass (name 8917) |
+| Praxis Jaffa Lieutenant (1381) | `reference/jaffa.rs` | NY-41 | PASS: live v1_z12_contract_holds pass (name 8918, NY-34 torso); the old torso fails |
+
+NY-41 sweep (2026-11-28): nextest debug_area_combat (97 passed), v1_z12_spawns_hold (new, in debug_area_combat, counted in the 97); npc_ai in cimmeria-cell (376), npc_ai in cimmeria-cell-combat (176), damage_apply (108), use_ability (300), sequence in cimmeria-resources (16); all green. Live-DB on a reloaded sgw_ny_41: live_db_debug_area 44, live_db_reference 10, live_db_seed_sequences 1, live_db_z12_ranged_fx 1, live_db_tactical_range 3, live_db_scavdog 2, every_override_matches_its_seeded_sequence_row 1, live_db_v1_z12_contract_holds 1; all pass. Revert proofs (each restored, each fails the contract test): template 4 name 7599, old torso on 1381, presentation row removed.
 
 ## Lab results
 
