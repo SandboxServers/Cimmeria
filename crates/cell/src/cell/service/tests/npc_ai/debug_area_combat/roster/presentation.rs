@@ -1,7 +1,9 @@
 //! NR-27a and NR-27b (D-NY4): the V2 creature attack presentation. The Carnosaur
-//! (template 71) and the Rhinolion (template 75) play their own attack set, not the
-//! humanoid set 300, and the player receives that set's sequence. Each test runs
-//! against the seeded `npc_ability_presentation` and `creature_v2_events` rows.
+//! (71), the Rhinolion (75), the Lenny (73) and the Twilla Tree (80) play their own
+//! attack set, not the humanoid set 300 or a borrowed set, and the player receives
+//! that set's sequence; the Straegis Beacon (77) plays its own ability set 1509. Each
+//! test runs against the seeded `npc_ability_presentation` and `creature_v2_events`
+//! rows.
 
 mod live_db {
     use std::time::Instant;
@@ -25,6 +27,14 @@ mod live_db {
     const CARNOSAUR: u32 = 340_270;
     /// The Rhinolion spawned for the creature presentation tests.
     const RHINOLION: u32 = 340_271;
+    /// The Lenny spawned for the creature presentation tests (NR-27b).
+    const LENNY: u32 = 340_272;
+    /// The Twilla Tree spawned for the Mob Strike test (NR-27b).
+    const TWILLA_STRIKE: u32 = 340_273;
+    /// The Twilla Tree spawned for the Drone Ranged test (NR-27b).
+    const TWILLA_RANGED: u32 = 340_274;
+    /// The Straegis Beacon spawned for the Beacon Pulse test (NR-27b).
+    const BEACON: u32 = 340_275;
 
     /// The first `onSequence` id the player receives from `npc_id`, over at
     /// most six passes (an AI tick, then a warmup tick fired at once).
@@ -91,8 +101,9 @@ mod live_db {
         sent.first().copied()
     }
 
-    /// Event set 1610 (Carnosaur Bite) and 1611 (Rhinolion Mob Strike) both
-    /// resolve their Ability_End event 1001 to their own sequence, 3120 and 3121.
+    /// Event sets 1610 to 1614 each resolve their Ability_End event 1001 to their
+    /// own sequence, 3120 to 3124. Revert proof: dropping a seed row or its
+    /// `event_sets_sequences` line leaves that key unmapped and fails here.
     #[tokio::test]
     async fn live_db_creature_v2_sets_resolve() {
         let pool = require_db_or_skip!();
@@ -108,6 +119,21 @@ mod live_db {
             sequences.get(&(1611, 1001)),
             Some(&3121),
             "set 1611's Ability_End is sequence 3121"
+        );
+        assert_eq!(
+            sequences.get(&(1612, 1001)),
+            Some(&3122),
+            "set 1612's Ability_End is sequence 3122"
+        );
+        assert_eq!(
+            sequences.get(&(1613, 1001)),
+            Some(&3123),
+            "set 1613's Ability_End is sequence 3123"
+        );
+        assert_eq!(
+            sequences.get(&(1614, 1001)),
+            Some(&3124),
+            "set 1614's Ability_End is sequence 3124"
         );
     }
 
@@ -133,6 +159,59 @@ mod live_db {
             first_sequence(&pool, 75, RHINOLION, 1.5, false).await,
             Some(3121),
             "the Rhinolion's Mob Strike plays sequence 3121"
+        );
+    }
+
+    /// The Lenny (73) at 1.5 m strikes with Mob Strike (1433), and the first
+    /// `onSequence` the player receives from it is sequence 3122. Revert proof:
+    /// dropping the `(73, 1433)` presentation row sends the humanoid 346 and fails.
+    #[tokio::test]
+    async fn live_db_lenny_strike_sends_sequence_3122() {
+        let pool = require_db_or_skip!();
+        assert_eq!(
+            first_sequence(&pool, 73, LENNY, 1.5, false).await,
+            Some(3122),
+            "the Lenny's Mob Strike plays sequence 3122"
+        );
+    }
+
+    /// The Twilla Tree (80) at 1.5 m stays put and strikes with Mob Strike, the
+    /// melee ability picked first in reach, so the first sequence is 3123.
+    /// Revert proof: dropping the `(80, 1433)` presentation row sends 346 and fails.
+    #[tokio::test]
+    async fn live_db_twilla_strike_sends_sequence_3123() {
+        let pool = require_db_or_skip!();
+        assert_eq!(
+            first_sequence(&pool, 80, TWILLA_STRIKE, 1.5, true).await,
+            Some(3123),
+            "the Twilla Tree's Mob Strike plays sequence 3123"
+        );
+    }
+
+    /// The Twilla Tree (80) at 8 m stays put and fires Drone Ranged (1216), so the
+    /// first sequence is 3124, not the borrowed drone set 15. Revert proof:
+    /// dropping the `(80, 1216)` presentation row makes the tree play set 15's
+    /// sequence and fails here.
+    #[tokio::test]
+    async fn live_db_twilla_ranged_sends_sequence_3124() {
+        let pool = require_db_or_skip!();
+        assert_eq!(
+            first_sequence(&pool, 80, TWILLA_RANGED, 8.0, true).await,
+            Some(3124),
+            "the Twilla Tree's Drone Ranged plays sequence 3124"
+        );
+    }
+
+    /// The Straegis Beacon (77) at 8 m stays put and fires Beacon Pulse (3510),
+    /// whose own `event_set_id` 1509 plays sequence 2834. Ability 3510 has no
+    /// presentation row. Revert proof: dropping 3510's `event_set_id` fails here.
+    #[tokio::test]
+    async fn live_db_beacon_pulse_sends_sequence_2834() {
+        let pool = require_db_or_skip!();
+        assert_eq!(
+            first_sequence(&pool, 77, BEACON, 8.0, true).await,
+            Some(2834),
+            "the Beacon Pulse plays sequence 2834"
         );
     }
 }
