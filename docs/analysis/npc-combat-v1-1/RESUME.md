@@ -1,21 +1,24 @@
 # NPC combat V1.1: resume card
 
-Campaign folder: `docs/analysis/npc-combat-v1-1/`. Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (waves 0-1), [work-packets-w2-w5.md](work-packets-w2-w5.md) (waves 2-5). Owner questions: [worknotes/owner-questions.md](worknotes/owner-questions.md).
+Campaign folder: `docs/analysis/npc-combat-v1-1/`. Ledger: [README.md](README.md). Kit: [kit-spec.md](kit-spec.md). Packets: [work-packets.md](work-packets.md) (waves 0-1), [work-packets-w2-w5.md](work-packets-w2-w5.md) (waves 2-5).
 
-## State (2026-11-28, wave boundary)
+## State (2026-11-28, after the NX-10 gate)
 
-- NX-01..09 are integrated on `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`), each reviewed `ship`, or accepted by architect ruling for NX-04 and NX-07. Wave 0 passed its wave review.
-- V1.1 and V2 ship as **one combined PR** from that branch (D-NX12). Every later packet branches from the integration head (`ops` "branch at SHA"; `mk-worktree.ps1` alone cuts from `origin/main`) and merges back with `merge-noff.ps1`.
-- Owner decided on 2026-11-28: D-NX1 (G1 stands), D-NX2 (Horden gets 983 Bite, invisible, RECONSTRUCTED), D-NX3 (Titan-only 3500-3503, RECONSTRUCTED).
-- F11 (the s/D sets) is still UNRESOLVED, leaning to a damage phase. 35.15 is `eye_height`, not a scale (D-NX9 amended).
+- NX-01..09 are integrated on `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). NX-10 is done: [kit-spec.md](kit-spec.md).
+- V1.1 and V2 ship as **one combined PR** from that branch (D-NX12). Every packet branches from the integration head (`ops` "branch at SHA") and merges back with `merge-noff.ps1` after its review loop returns `ship`.
+- Owner decided D-NX1-8 (all recommendations taken): 983 Bite for Horden; Titan-only 3500-3503; accept "<Unknown Ability>" (NX-18 not needed); no minion, a ground point plus a delayed area hit; a damage phase at 50% HP; screenshots plus one owner watch session; loot table 40 with item 2041 on spawn 14320.
+- V2 NR-03 and NR-08 are in Review. V2 NR-11 is Ready.
 
-## Next action
+## Next action (wave 2, then wave 3)
 
-1. Ask the owner the five V1.1 questions in `worknotes/owner-questions.md` (D-NX4-8), together with V2's D-NR6, D-NR7 and D-NR10.
-2. Dispatch **NX-17** now (packet-coder). It merges after V2's NR-03, because both edit `docs/content/debug-area.md`.
-3. Dispatch the **NX-10** architect gate (`kit-spec.md`). Run it after D-NX5 and D-NX6 are answered, or now with both options carried and marked.
-4. Wave 2 (NX-11, 12a, 14, 15, then 12b, 13, 16) starts from the integration head once NX-10 lands. NX-13 needs D-NX8, NX-14 needs D-NX6 and NX-15 needs D-NX5.
-5. NX-07F (docs-only stance reconciliation) waits for U9. U6 (pawn velocity) goes into the next lab session. Ask first.
+1. Dispatch now: **NX-12a** (packet-coder) and **NX-14** (rust-gameserver-dev).
+2. After NX-12a is in: **NX-11** and **NX-12b**.
+3. After V2 NR-03 is in: **NX-17** (both edit `docs/content/debug-area.md`).
+4. After NX-11, NX-17 and V2 NR-11 are in: **NX-13** (NR-11 relaxes the V1 lineup guard).
+5. After NX-14: **NX-15a**; after NX-15a: **NX-15b**.
+6. Wave 2 merge order: NX-12a, NX-11, NX-12b, NX-13, NX-14, NX-15a, NX-15b. Then the wave review on `npc-combat-all`.
+7. Wave 3: NX-16 and NX-20 after wave 2 and NX-17; NX-19 after NX-16, NX-17 and NX-20.
+8. NX-07F waits for U9. U6 (pawn velocity) goes into the next lab session.
 
 ## In flight
 
@@ -23,13 +26,9 @@ Campaign folder: `docs/analysis/npc-combat-v1-1/`. Ledger: [README.md](README.md
 |---|---|---|
 | none | | |
 
-## Open owner decisions (all BlockedDecision; questions in worknotes/owner-questions.md)
+## Open owner decisions
 
-- D-NX4: recommend accepting "<Unknown Ability>" and skipping NX-18.
-- D-NX5: recommend a ground point plus a delayed area hit, with no minion, RECONSTRUCTED.
-- D-NX6: recommend a one-time damage phase at 50% health, RECONSTRUCTED.
-- D-NX7: recommend `image: true` screenshots plus one owner watch session.
-- D-NX8: recommend loot table 40 with item 2041 on Debug Area spawn 14320 only.
+- none for V1.1. V2 still has D-NR13 (the Beacon; hold fire recommended).
 
 ## Gates and lab
 

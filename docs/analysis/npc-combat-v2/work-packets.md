@@ -1,6 +1,6 @@
 # NPC combat V2: work packets
 
-Ledger: [README.md](README.md). This file holds the dispatch rules, the rules every packet carries, the contract, wave 0 (foundation), wave 1 (research) and the NR-10 gate. Waves 2-6 are in [work-packets-batches.md](work-packets-batches.md), which uses the rules and contract here.
+Ledger: [README.md](README.md). This file holds the dispatch rules, the rules every packet carries, the contract, wave 0 (foundation), wave 1 (research) and the NR-10 gate. Waves 2-3 are in [work-packets-batches.md](work-packets-batches.md) and waves 4-6 in [work-packets-w4-w6.md](work-packets-w4-w6.md); both carry their own copy of the rules, and their rows come from [batch-spec.md](batch-spec.md).
 
 - Campaign folder: `docs/analysis/npc-combat-v2/`.
 - Branch prefix: `npc-combat-v2/`.
@@ -21,7 +21,7 @@ Ledger: [README.md](README.md). This file holds the dispatch rules, the rules ev
 - Return exactly one line: `<packet> <done|blocked|failed> <commit-sha|-> <report-path>`.
 - Research packets return `done` with UNRESOLVED rows when the evidence is absent. Absence is a finding, never a reason to guess.
 - A verify-only packet (NR-35) that finds a failing check on current code keeps the assertion, marks it `#[ignore = "NR finding: <one line>"]` and returns `done` with the finding.
-- Waves 0 and 1 dispatched together. NR-03 and NR-08 are Ready (2026-11-28): V1.1 NX-03, NX-04 and NX-05 are on the integration branch.
+- Waves 0 and 1 dispatched together. NR-03 and NR-08 are in Review (2026-11-28), in their own worktrees `nr-03` and `nr-08`; NR-10 is Done (batch-spec.md).
 
 ## Rules (part of every packet)
 
@@ -77,28 +77,28 @@ Checked free on 2026-11-27. V1.1 owns the blocks before these ([V1.1 C2](../npc-
 
 | What | Ids | Owner |
 |---|---|---|
-| Debug Area templates | 1395-1399, 1620-1659 (only if a batch needs a Debug Area clone) | NR-10 assigns |
-| Debug Area spawns | 14340-14399; footer floor 14399 | NR-03, then batches per NR-10 |
-| Spawn tags | `DebugArea_NR_<Family>_<Name>` (for example `DebugArea_NR_Creature_Carnosaur`) | NR-03 |
-| Ability sets | 365-372 weapon sets (NR-11); 373-379 mechanical (NR-13); 380-389 creatures (one per creature: 380 AMBRat, 381 Carnosaur, 382 Rhinolion, 383 Lenny, 384 Twilla, 385 Straegis Fighter, 386 Straegis Beacon); 390-399 Goa'uld and unarmed (NR-32, NR-33) | as listed |
-| Abilities | 3510-3549, only with V1.1 D-NX4 in force | NR-10 assigns |
-| Effects | 9180-9219 | NR-10 assigns |
-| Effect NVPs | 490-549 | NR-10 assigns |
-| Event sets | 1560-1599 | NR-10 assigns |
-| Sequences | 3050-3099 (each needs an override, V1.1 C3) | NR-10 assigns |
+| Debug Area templates | 1395 (NR-36's hostile copy of 174); 1396-1399 and 1620-1659 stay free | NR-10 (assigned) |
+| Debug Area spawns | 14340-14349 (NR-03), 14360-14363 (NR-36); footer floor 14399 | NR-03, NR-36 |
+| Spawn tags | `DebugArea_NR_<Family>_<Name>` (for example `DebugArea_NR_Creature_Carnosaur`) | NR-03, NR-36 |
+| Ability sets | seeded: 366, 373-375, 380-384 and 390 (NR-11), 385 (NR-31); reserved: 365, 367-372, 376-379, 386 (the Beacon, D-NR13), 387-389, 391-399 | batch-spec.md § 2 |
+| Abilities | 3510-3549 stay free: every batch reuses a seeded ability (D-NX4 skips NX-18) | none |
+| Effects | 9180-9219 stay free | none |
+| Effect NVPs | 490-493 and 496-501 (NR-11); 494-495 and 502-549 stay free | NR-11 |
+| Event sets | 1560-1599 stay free | none |
+| Sequences | 3050-3099 stay free | none |
 
 Effect 1092 (983 Bite) gets its script and NVPs **once**, in V1.1 **NX-17** (owner decision D-NX2, 2026-11-28: Horden bites; NVPs 488-489). V2 NR-14 (AMBRat) and NR-22 (Carnosaur) reuse it and never edit effect 1092; a V2 packet that uses 983 starts only once NX-17 is in the integration branch. NR-10 checks the integration head.
 
 ### C3 Batch packet shape
 
-Every batch and creature packet in waves 2-4 has this shape. NR-10 fills in the ids and rows.
+Every batch and creature packet in waves 2-4 has this shape. NR-10 filled in the ids and rows (batch-spec.md).
 
-1. **Set rows.** A batch with new sets puts its `ability_sets` and `ability_set_abilities` rows in a new file `db/resources/Abilities/Seed/ability_sets_npc_v2_<batch>.sql`, with one `\ir` line in `db/database.sql` after `ability_sets.sql`. A batch that reuses a V1 set (set 3, 4 or 6) adds no set rows.
-2. **Template rows.** Edit `ability_set_id` in place on each template row that NR-10's table assigns to the packet. Put the C5 comment above each edited row. Edit no other column, and no row that another packet owns.
-3. **Effects.** Reuse the ability's seeded effect. Add a payload only where NR-10 says so (D-NR8), in a new file `Effects/Seed/effect_nvps_npc_v2_<batch>.sql`.
+1. **Set rows.** NR-11 seeds every V2 set but one in `db/resources/Abilities/Seed/ability_sets_npc_v2.sql` (`\ir` after `racial_paradigm.sql`); NR-31 seeds set 385 in `ability_sets_npc_v2_straegis.sql` (`\ir` directly after NR-11's). A batch packet that reuses a set adds no set rows.
+2. **Template rows.** Edit `ability_set_id` in place on each template row that NR-10's table assigns to the packet. Put the C5 comment above each edited row. Edit no other column, and no row that another packet owns. A lineup row merges with or after its source (batch-spec S9).
+3. **Effects.** Reuse the ability's seeded effect. NR-11 adds the only V2 payloads, in `Effects/Seed/effect_nvps_npc_v2.sql` (D-NR8).
 4. **Tests,** in the batch's own file under C4:
-   - a table-driven live-DB test that each assigned template resolves `ExplicitSet` with the expected set;
-   - one fight test per family in the V1 `reference/` shape: the NPC casts only its set's abilities and never 592.
+   - a no-DB table test (`assert_set_for_templates`) that each assigned template carries the expected set;
+   - one live-DB fight test per family in the V1 `reference/` shape: the NPC knows only its set's abilities, never 592, and damages the player. A friendly template is fight-tested through a probe clone of template 4.
 5. **Registry.** Fill the batch's family table in `docs/analysis/npc-combat-v2/evidence-registry.md` (C6).
 
 Wave integration: two packets in one wave never edit the same row or adjacent rows. NR-10 checks adjacency in each seed file and gives a shared neighbourhood to one packet.
@@ -118,12 +118,14 @@ The tests live in `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/r
 | `rhinolion.rs` | NR-23 |
 | `lenny.rs` | NR-24 |
 | `twilla.rs` | NR-25 |
-| `lineup.rs` | NR-26 |
+| `lineup.rs` | NR-26a, then NR-26b |
 | `straegis.rs` | NR-31 |
-| `goauld.rs` | NR-32 |
-| `unarmed.rs` | NR-33 |
+| `goauld.rs` | NR-32a, then NR-32b |
+| `unarmed.rs` | NR-33a, then NR-33b |
 | `hold_fire.rs` | NR-34 |
 | `backlog.rs` | NR-35 |
+
+After NR-03, only NR-36 edits `roster/mod.rs`.
 
 Reuse the V1 helpers in `debug_area_combat/live_db.rs` (`fight_space`, `spawn`, `pass`, `set_pools`, `with_prefix`).
 
@@ -307,6 +309,8 @@ Merge order: NR-02, NR-01, NR-03 (after V1.1 NX-03). The wave review covers all 
 ---
 
 ## Gate: NR-10 Batch spec (re-slice checkpoint)
+
+**Done 2026-11-28.** The architect wrote it in the integration worktree `npc-combat-all` (no `nr-10` branch): [batch-spec.md](batch-spec.md), with the packets in [work-packets-batches.md](work-packets-batches.md) and [work-packets-w4-w6.md](work-packets-w4-w6.md). NR-08 may still amend the B5 rows (NR-31).
 
 - **Agent:** architect. **Host:** windows. **Depends:** NR-01 and NR-04..07 (all integrated). NR-08 may follow and amend only the B5 rows.
 - **Branch:** `npc-combat-v2/NR-10-batch-spec`. **Worktree:** `nr-10`.

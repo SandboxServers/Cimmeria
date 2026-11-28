@@ -1,7 +1,7 @@
 # NPC combat V2: the remaining roster
 
-Type: campaign ledger. Audience: the orchestrator, the owner and packet agents. Last updated: 2026-11-28 (wave boundary: waves 0-1 integrated except NR-03 and NR-08; owner decisions D-NR1-3 and D-NR5 recorded).
-Companions: [work-packets.md](work-packets.md) (rules, contract, waves 0-1), [work-packets-batches.md](work-packets-batches.md) (waves 2-6), [RESUME.md](RESUME.md). Sister campaign: [npc-combat-v1-1](../npc-combat-v1-1/README.md) (Horden and the Straegis Titan).
+Type: campaign ledger. Audience: the orchestrator, the owner and packet agents. Last updated: 2026-11-28 (NR-10 done: [batch-spec.md](batch-spec.md); owner decisions D-NR6, D-NR7 and D-NR10 recorded; NR-03 and NR-08 in Review).
+Companions: [work-packets.md](work-packets.md) (rules, contract, waves 0-1), [work-packets-batches.md](work-packets-batches.md) (waves 2-3), [work-packets-w4-w6.md](work-packets-w4-w6.md) (waves 4-6), [batch-spec.md](batch-spec.md) (rows and ids), [RESUME.md](RESUME.md). Sister campaign: [npc-combat-v1-1](../npc-combat-v1-1/README.md) (Horden and the Straegis Titan).
 
 ## Purpose
 
@@ -35,20 +35,25 @@ The plan avoids new ability ids where a seeded ability already fits.
 | R8 | The Straegis Fighter has pet abilities 1156, 2847 and 1240 with presentation event sets (`sEmitAura`), and the summon family 2826 and 3491-3497. Hostile Fighter (78) and Beacon (77) templates can reuse the pet abilities, which is evidence the Titan lacks. | EARLIEST LEGACY DATA | `abilities.sql`; V1.1 README F7 | NR-08, B5 |
 | R9 | Unas have no ability and no weapon component (NC-34). The pets content inventory records that no Unas ability exists. | EARLIEST LEGACY DATA (absence) | `roster-followup.md` | D-NR1 |
 | R10 | The V1 combat anomaly K26 (blank attacker name on templates 4 and 76) applies to any template with no `name_id`. V1.1 NX-08 finds the cause. | CURRENT CIMMERIA IMPLEMENTATION | `w4-lab-results.md` | registry rows |
+| S1-S9 | NR-10's findings, in [batch-spec.md § 1](batch-spec.md#1-findings-that-change-the-plan): the V1 lineup guard forbids lineup sets (NR-11 relaxes it to a mirror rule, so V1.1 NX-13 waits for NR-11); the reused auto-attack effects deal no damage until NR-11 seeds their NVPs; the B1 world templates, drone 69 and several Goa'uld are friendly (faction 1, 3 or 9), so their fight tests use a probe and NR-36 adds a hostile B1 copy for the lab; D-NR7 breaks the Harset set-5 probe (NR-32b rebases it); the Beacon has no attack (D-NR13); a lineup row merges with or after its source. | CURRENT CIMMERIA IMPLEMENTATION | seeds and tests at 61b6aa273 | NR-11..36 |
 
 ## Batches (ordered by evidence)
 
 | Batch | Family | Templates (NR-01 confirms) | Attack source | Evidence | Wave |
 |---|---|---|---|---|---|
-| B1 | Firearm humans | the 31 whitelist templates (21 spawned) | weapon-class auto-attack per R3 and R4, the NID pattern | EARLIEST LEGACY DATA ability, CURRENT CIMMERIA IMPLEMENTATION path | 2 |
-| B3 | Mechanical | 69, 81, lineup 1563-1566 and 1569; 70 per NR-06 | drone family (R6), the PRU pattern | EARLIEST LEGACY DATA, audio bank | 2 |
-| B4a | AMBRat | 74, lineup 1554 | per NR-05 and D-NR2 | the hub-pass hostile, so it goes first | 2 |
-| B2 | Jaffa with a staff or zat component | NR-01 lists them | set 4 (584 and 710), or zat 1414 and 1415 | V1 NC-41 path | 3 |
-| B4b | Organic creatures | Carnosaur 71/1559, Rhinolion 75/1560, Lenny 73/1556 (and 1557 per D-NR3), Twilla 80/1561 (per D-NR10) | per NR-05, NR-06 and D-NR2 | AnimSets (R5); attack RECONSTRUCTED | 3 |
-| B5 | Straegis Fighter and Beacon | 78/1567, 77/1568 | pet abilities (R8) | EARLIEST LEGACY DATA | 4 |
-| B6 | Goa'uld | NR-01 lists them | ribbon device 712/711 or staff, per NR-07 | per NR-07 | 4 |
-| B7 | Unarmed hostile humans and Jaffa | NR-01 lists them | 733 Fists Melee AA, per D-NR6 | STRONGLY INFERRED | 4 |
-| B8 | Unas, Android and the other family | 105-110, 132-137; 1562; others | none, unless NR-07 finds evidence | absence | 4 (tests pin hold fire) |
+Exact rows, sets and packets: [batch-spec.md § 2 and § 4](batch-spec.md#4-template-rows-by-packet).
+
+| Batch | Family | Templates | Attack | Evidence | Wave |
+|---|---|---|---|---|---|
+| B1 | Firearm humans | 10, 174, 175, 187, 188, 419, 425, 1331 and 8 lineup rows (set 366); lineup 1411, 1450 (set 1) | set 366 = 559 + 595 | STRONGLY INFERRED (weapon-map.md) | 2 (NR-12, NR-15) |
+| B3 | Mechanical | 69, 70, 81 and lineup 1563-1566, 1569 | sets 373-375 (drone family) | STRONGLY INFERRED (NR-06) | 2 (NR-13) |
+| B4a | AMBRat | 74, lineup 1554 | set 380 = 983 Bite | RECONSTRUCTED | 2 (NR-14) |
+| B2 | Jaffa with a staff | 34, 35, 1406, 63861 and 7 lineup rows | V1 set 4 (584 + 710) | STRONGLY INFERRED | 3 (NR-21) |
+| B4b | Organic creatures | Carnosaur 71/1559 (381), Rhinolion 75/1560 (382), Lenny 73/1556 (383; 1557 NULL, D-NR3), Twilla 80/1561 (384, stationary) | 983 Bite or 1433 Mob Strike; Twilla adds 1216 | RECONSTRUCTED | 3 (NR-22..25) |
+| B5 | Straegis Fighter | 78/1567 | set 385 = 221 | RECONSTRUCTED (NR-08) | 4a (NR-31) |
+| B6 | Elec-ribbon Goa'uld | 210, 211, 1404 and lineup 1535, 1536, 1545 | V1 set 4 (D-NR7) | EARLIEST LEGACY DATA | 4a/4b (NR-32a, NR-32b) |
+| B7 | Unarmed hostile humanoids | 49 Jaffa and human rows, 1340-1343, and 48 lineup rows | set 390 = 733 Fists (D-NR6) | STRONGLY INFERRED | 4a/4b (NR-33a, NR-33b, NR-26a, NR-26b) |
+| B8 | Hold fire | Unas, Android, the other family, dummies, neutrals, the Beacon (D-NR13) | none | absence | 4a (NR-34 pins) |
 
 Friendly, interactive, vendor and trainer NPCs are out of scope. They keep holding fire, and NR-01 tags them `out of scope`.
 
@@ -61,13 +66,14 @@ Friendly, interactive, vendor and trainer NPCs are out of scope. They keep holdi
 | D-NR3 | Lenny's baby (1557, lineup only) | **Decided (owner, 2026-11-28)** | Leave it NULL: it is a lineup-only row with no world template, so a set changes nothing in play. |
 | D-NR4 | Lineup rows | Decided (architect) | A lineup template takes its world template's set when V1.1 NX-09 confirms the lineup flag keeps it passive. The V1 Jaffa lineup actors 1380 and 1381 already work this way. NX-09 (runtime-trace.md § 4): there is no lineup flag; a lineup row stays passive through faction 1 (all friendly) plus `is_stationary = true`, so a set on it does not make it fight. The condition holds for any lineup row with faction 1 and `is_stationary`; NR-26 checks both per row. |
 | D-NR5 | Retiring the 592 placeholder | **Decided (owner, 2026-11-28)** | **Yes.** Once B1 gives every whitelist template its own weapon set, set `PLACEHOLDER_POLICY` so that no NPC receives 592 implicitly (NR-15), and keep the policy enum for tests. This changes the V1 C1 contract, so the owner approves it. Alternative: keep 592 for unmapped firearm prefixes. |
-| D-NR6 | Unarmed hostile humanoids | **BlockedDecision** (ready to ask: [owner-questions.md](../npc-combat-v1-1/worknotes/owner-questions.md)) | Give hostile unarmed human and Jaffa mobs **733 Fists Melee AA**, labelled STRONGLY INFERRED: it is the player's unarmed attack on the same body and animations. Friendly NPCs keep holding fire. Alternative: hold fire. |
-| D-NR7 | Goa'uld combat | **BlockedDecision** (ready to ask; NR-07 landed: the only seeded Goa'uld weapon, `WP_Ribbon_Elec_1A`, binds 710/584 in the client) | Research first (NR-07). Give a Goa'uld the ribbon device (712 and 711) only where its template or client art carries a ribbon device, and the staff where it carries a staff. Any Goa'uld boss special waits for its own evidence. |
+| D-NR6 | Unarmed hostile humanoids | **Decided (owner, 2026-11-28)** | **733 Fists Melee AA** for hostile unarmed human and Jaffa mobs (set 390), labelled STRONGLY INFERRED: it is the player's unarmed attack on the same body and animations. Friendly NPCs keep holding fire. NR-33a, NR-33b, NR-26a and NR-26b. |
+| D-NR7 | Goa'uld combat | **Decided (owner, 2026-11-28)** | **Set 4** (584 + 710) for the six Elec-ribbon Goa'uld 210, 211, 1404, 1535, 1536 and 1545, labelled EARLIEST LEGACY DATA: the only seeded Goa'uld weapon, `WP_Ribbon_Elec_1A`, binds 710/584 in the client (NR-07). Set 5 stays seeded but unused. Any Goa'uld boss special waits for its own evidence. NR-32a, NR-32b. |
 | D-NR8 | Damage values | Decided (inherits D-NC2) | Reused abilities keep their seeded effects. A new effect payload is RECONSTRUCTED from the ability or effect text, and the C5 comment says so. |
 | D-NR9 | Android | Decided (architect) | Hold fire: `AN_Android` has no AnimSet (R5), which is an external gate like V1.1 G1. |
-| D-NR10 | Twilla Tree | **BlockedDecision** (ready to ask; NR-06 landed) | NR-06 found attack animations (`sMAttack1`, `sRAttack1-3` on both halves, STRONGLY INFERRED) and mission and dialog text calling it a hostile infestation. Recommend a RECONSTRUCTED stationary set (1433 Mob Strike plus a ranged ability NR-10 picks). Alternative: hold fire. |
+| D-NR10 | Twilla Tree | **Decided (owner, 2026-11-28)** | A **RECONSTRUCTED stationary** Twilla: set 384 = 1433 Mob Strike + 1216 Drone Ranged AA, with `is_stationary` on its Z14 spawn (NR-25). NR-06 found attack animations (`sMAttack1`, `sRAttack1-3`, STRONGLY INFERRED) and text calling it a hostile infestation. |
 | D-NR11 | Lab use | Decided (inherits D-NC7) | Each run asks "may I use the lab now?" and waits for a yes. |
 | D-NR12 | Release shape | Decided (architect; amended 2026-11-28) | V2 ships inside **one combined PR** with V1.1, from the integration branch `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). Every remaining NR packet branches from the integration head (`ops` "branch at SHA"; `mk-worktree.ps1` alone cuts from `origin/main`) and `ops` merges it back with `merge-noff.ps1` after its review returns `ship`. Waves 2, 3 and 4 still merge in wave order, because their packets edit disjoint rows of the same template seed files. This replaces `nr-w2`, `nr-w3`, `nr-w4` and the one-PR-per-packet rule. |
+| D-NR13 | Straegis Beacon (77, lineup 1568) | **BlockedDecision** (new, 2026-11-28) | **Hold fire** (recommended): NR-08 found only pet and aura abilities, no attack of its own (batch-spec S6). NR-34 pins 77 and 1568 NULL meanwhile, and set 386 stays reserved. Alternative: arm it with a RECONSTRUCTED set 386 from the pet abilities, in a follow-up packet that also removes it from NR-34's table. |
 
 ## Packets
 
@@ -79,29 +85,33 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 |---|---|---|---|---|---|
 | NR-01 | Backlog classification | 0 | packet-coder | none | Integrated (reviewed ship) |
 | NR-02 | V2 evidence registry skeleton | 0 | packet-coder | none | Integrated (reviewed ship) |
-| NR-03 | Debug Area Z14 roster range and test stubs | 0 | rust-gameserver-dev | V1.1 NX-03 (on the integration branch) | Ready |
+| NR-03 | Debug Area Z14 roster range and test stubs | 0 | rust-gameserver-dev | V1.1 NX-03 (on the integration branch) | Review (`nr-03`; merges before V1.1 NX-17) |
 | NR-04 | Weapon class to auto-attack map | 1 | combat-systems-advisor | none | Integrated (reviewed ship) |
 | NR-05 | AMBRat, Carnosaur and Rhinolion assets | 1 | game-archaeology-specialist | client tree | Integrated (reviewed ship) |
 | NR-06 | Lenny, Twilla, drones, BattleWalker and Android assets | 1 | game-archaeology-specialist | client tree | Integrated (reviewed ship) |
 | NR-07 | Goa'uld and Unas client evidence | 1 | game-archaeology-specialist | client tree | Integrated (reviewed ship) |
-| NR-08 | Straegis Fighter and Beacon as hostiles | 1 | game-archaeology-specialist | V1.1 NX-04, NX-05 (on the integration branch); client tree | Ready |
-| NR-10 | Batch spec (re-slice checkpoint) | gate | architect | NR-01, NR-04..07 (all in); D-NR6, D-NR7, D-NR10 answered or carried as marked options | Ready (architect gate) |
-| NR-11 | Weapon auto-attack sets | 2 | packet-coder | NR-10 | BlockedDependency |
-| NR-12 | B1 firearm humans pick their weapon set | 2 | packet-coder | NR-11 | BlockedDependency |
-| NR-13 | B3 mechanical | 2 | packet-coder | NR-10 | BlockedDependency |
-| NR-14 | B4a AMBRat | 2 | packet-coder | NR-10 (D-NR2 decided) | BlockedDependency |
-| NR-15 | Retire the 592 placeholder | 2 | packet-coder | NR-12 (D-NR5 decided) | BlockedDependency |
-| NR-21 | B2 Jaffa with weapons | 3 | packet-coder | NR-10 | BlockedDependency |
-| NR-22 | B4b Carnosaur | 3 | packet-coder | NR-10 (D-NR2 decided) | BlockedDependency |
-| NR-23 | B4b Rhinolion | 3 | packet-coder | NR-22 | BlockedDependency |
-| NR-24 | B4b Lenny | 3 | packet-coder | NR-10 (D-NR2, D-NR3 decided) | BlockedDependency |
-| NR-25 | B4b Twilla Tree | 3 | packet-coder | D-NR10 | BlockedDecision |
-| NR-26 | Lineup rows (D-NR4) | 3 | packet-coder | NR-21..25 | BlockedDependency |
-| NR-31 | B5 Straegis Fighter and Beacon | 4 | packet-coder | NR-08 | BlockedDependency |
-| NR-32 | B6 Goa'uld | 4 | packet-coder | NR-07, D-NR7 | BlockedDecision |
-| NR-33 | B7 unarmed hostile humanoids | 4 | packet-coder | D-NR6 | BlockedDecision |
-| NR-34 | B8 hold-fire pins (Unas, Android, other) | 4 | packet-coder | NR-10 (D-NR1 decided) | BlockedDependency |
-| NR-35 | Backlog recount and V1/V1.1 regression | 4 | packet-coder | NR-31..34 | BlockedDependency |
+| NR-08 | Straegis Fighter and Beacon as hostiles | 1 | game-archaeology-specialist | V1.1 NX-04, NX-05 (on the integration branch); client tree | Review (`nr-08`) |
+| NR-10 | Batch spec (re-slice checkpoint) | gate | architect | NR-01, NR-04..07; D-NR6, 7, 10 | Done 2026-11-28 ([batch-spec.md](batch-spec.md)) |
+| NR-11 | V2 ability sets, damage NVPs and the lineup guard | 2 | packet-coder | none | Ready (merges before V1.1 NX-13) |
+| NR-12 | B1 firearm humans take set 366 | 2 | packet-coder | NR-11, NR-03 | BlockedDependency |
+| NR-13 | B3 mechanical | 2 | packet-coder | NR-11, NR-03 | BlockedDependency |
+| NR-14 | B4a AMBRat | 2 | packet-coder | NR-11, NR-03, V1.1 NX-17 | BlockedDependency |
+| NR-15 | Retire the 592 placeholder | 2 | packet-coder | NR-12 | BlockedDependency |
+| NR-21 | B2 Jaffa take set 4 | 3 | packet-coder | wave 2 | BlockedDependency |
+| NR-22 | B4b Carnosaur | 3 | packet-coder | wave 2, V1.1 NX-17 | BlockedDependency |
+| NR-23 | B4b Rhinolion | 3 | packet-coder | wave 2 | BlockedDependency |
+| NR-24 | B4b Lenny | 3 | packet-coder | wave 2 | BlockedDependency |
+| NR-25 | B4b Twilla Tree (stationary) | 3 | packet-coder | wave 2 | BlockedDependency |
+| NR-31 | B5 Straegis Fighter | 4a | packet-coder | wave 3, NR-08 | BlockedDependency |
+| NR-32a | B6 Goa'uld lord Morrigan | 4a | packet-coder | wave 3 | BlockedDependency |
+| NR-33a | B7 unarmed, world rows | 4a | packet-coder | wave 3 | BlockedDependency |
+| NR-34 | B8 hold-fire pins | 4a | packet-coder | wave 3 (D-NR13 open: the Beacon stays pinned) | BlockedDependency |
+| NR-36 | Z14 roster rows for B1, B2, B6, B7 (template 1395) | 4a | rust-gameserver-dev | wave 3 | BlockedDependency |
+| NR-32b | B6 Harset Goa'uld and the set-5 probe rebase | 4b | rust-gameserver-dev | NR-32a | BlockedDependency |
+| NR-33b | B7 unarmed Debug Area NPCs | 4b | packet-coder | NR-33a | BlockedDependency |
+| NR-26a | Lineup rows, first half (D-NR4) | 4b | packet-coder | NR-33a | BlockedDependency |
+| NR-26b | Lineup rows, second half (D-NR4) | 4b | packet-coder | NR-26a | BlockedDependency |
+| NR-35 | Backlog recount and V1/V1.1 regression | 4b | packet-coder | every other wave 4 packet | BlockedDependency |
 | NR-40 | Lab UAT by batch | 5 | orchestrator with a lab-driver | wave 4 merged, ask first | BlockedDecision |
 | NR-41 | Lab fix packets (reserved) | 5 | packet-coder | NR-40 | BlockedDependency |
 | NR-50 | Campaign review loop | 6 | packet-reviewer | wave 5 | BlockedDependency |
@@ -117,24 +127,24 @@ NR-09 is not a packet: the lineup-flag question it would answer is in V1.1 NX-09
 | A2 | No audio bank except `mob_caDroneFlyer` and `mob_scav` | Sound rows UNRESOLVED for every family except drones and ScavDog |
 | A3 | The lab has no audio | Sound NOT VERIFIED everywhere |
 | A4 | Research needs the owner's client tree (not in git) | NR-05..08 return `blocked - no client tree` without it |
-| A5 | Any new ability id needs V1.1 D-NX4 | Batches reuse seeded abilities wherever one fits |
+| A5 | Any new ability id needs V1.1 D-NX4 | Resolved (NR-10): every batch reuses a seeded ability; no new ability id |
 
 ## ETA (wall clock, wide fan-out)
 
 | Phase | Parallel width | Wall clock | Gated by |
 |---|---|---|---|
-| Waves 0 and 1 | 8 agents | done except NR-03 and NR-08 (Ready 2026-11-28) | client tree |
-| NR-10, and owner decisions D-NR6, 7 and 10 | 1 agent | 1 h, plus the owner's reply time | the owner |
-| Wave 2 (on the integration branch) | 5 agents | 3-4 h | NR-10 |
-| Wave 3 (on the integration branch) | 6 agents | 3-4 h | wave 2 merged (shared seed files) |
-| Wave 4 (on the integration branch) | 5 agents | 3-5 h | wave 3 merged; NR-07, NR-08 |
+| Waves 0 and 1 | 8 agents | done except NR-03 and NR-08 (Review 2026-11-28) | their reviews |
+| NR-10 | 1 agent | done 2026-11-28 | n/a |
+| Wave 2 (on the integration branch) | 1, then 3, then 1 | 4-5 h | NR-11 first; NR-03; V1.1 NX-17 for NR-14 |
+| Wave 3 (on the integration branch) | 5 agents | 3-4 h | wave 2 in (shared seed files) |
+| Wave 4a, then 4b | 5, then up to 3 at a time | 5-7 h | wave 3 in; NR-08; the 4b chains |
 | Wave 5 lab | 1 session at a time, 2-3 sessions | 4-6 h, plus fix packets | the lab being free, and a yes |
 | Wave 6 review and close-out | 2 | 2 h | wave 5 |
 | **Total** | | **19-26 h of wall clock**, plus owner and lab waits | |
 
 ## Cost-aware note
 
-- 29 packet rows: 19 Haiku packets (3 foundation, 16 batch) at about 40k working tokens each, 5 research packets on their domain agents, the NR-10 gate, the lab, and the review and close-out.
+- 33 packet rows: 23 Haiku packets (3 foundation, 20 batch) at about 40k working tokens each, 5 research packets and NR-32b and NR-36 on their domain agents, the NR-10 gate, the lab, and the review and close-out.
 - At about two Sonnet review passes per packet and $0.68 a pass, packet reviews cost about $30. Add three wave reviews and the campaign review.
 - The five research packets and the lab sessions are the main cost.
 - To save money:
