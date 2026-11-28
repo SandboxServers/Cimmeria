@@ -21,7 +21,7 @@ An export read from a client package is ORIGINAL CLIENT VERIFIED for the asset's
 
 ## Horden (template 72)
 
-Seed: `db/resources/Entities/Seed/entity_templates.sql:115` (body set `MOB_Horden.BS_MOB_Horden`, event set 570, ability set NULL, loot table NULL, name_id NULL).
+Seed: `db/resources/Entities/Seed/entity_templates.sql:115` (body set `MOB_Horden.BS_MOB_Horden`, event set 570, ability set 361 (NX-17, D-NX2), loot table NULL, name_id NULL).
 
 | Field | Value | Class | Source (file:line, package.export, or PR) | Packet |
 |---|---|---|---|---|
@@ -36,20 +36,20 @@ Seed: `db/resources/Entities/Seed/entity_templates.sql:115` (body set `MOB_Horde
 | Animation: run | None | ORIGINAL CLIENT VERIFIED (absence) | README F2 | NX-06 |
 | Animation: combat idle | None | ORIGINAL CLIENT VERIFIED (absence) | README F2 | NX-06 |
 | Animation: transition | None | ORIGINAL CLIENT VERIFIED (absence) | README F2 | NX-06 |
-| Animation: melee | None; no attack evidence at all | ORIGINAL CLIENT VERIFIED (absence); EARLIEST LEGACY DATA (no ability) | README F2, F4 | NX-06 |
+| Animation: melee | None in the client build; the server bite (983) has no animation (G1) | ORIGINAL CLIENT VERIFIED (absence); RECONSTRUCTED (ability 983 Bite, D-NX2) | README F2, F4; `db/resources/Abilities/Seed/ability_sets_horden.sql` | NX-17 |
 | Animation: ranged | None | ORIGINAL CLIENT VERIFIED (absence) | README F2 | NX-06 |
 | Animation: hit | None | ORIGINAL CLIENT VERIFIED (absence) | README F2 | NX-06 |
 | Animation: death | None | ORIGINAL CLIENT VERIFIED (absence) | README F2 | NX-06 |
 | Animation: special | None | ORIGINAL CLIENT VERIFIED (absence) | README F2 | NX-06 |
 | Particle systems | Not searched for Horden in this registry | UNRESOLVED | none yet | NX-06 |
 | Audio | No audio bank; `Content\audio\mobs` holds only `mob_caDroneFlyer` and `mob_scav` | ORIGINAL CLIENT VERIFIED | QA tree listing (README F3) | NX-01 (gate G2) |
-| Ability and effect ids | None in seeds or cooked paks (abilities, effects, Kismet, missions, items searched) | EARLIEST LEGACY DATA (absence) | README F4; `db/resources/Entities/Seed/entity_templates.sql:115` | NX-01 (D-NX2) |
+| Ability and effect ids | Cooked paks hold none (abilities, effects, Kismet, missions, items searched). Set 361 holds ability 983 Bite, effect 1092 (`MeleePhysicalDamage`), NVPs 488-489 (`HealthDamage` 15, `FocusDamage` 125) | EARLIEST LEGACY DATA (absence); RECONSTRUCTED (983, 1092 and NVPs from the effect text `-125F -15H`, D-NX2, D-NC2) | README F4; `db/resources/Entities/Seed/entity_templates.sql:115`; `db/resources/Abilities/Seed/ability_sets_horden.sql`; `db/resources/Effects/Seed/effect_nvps.sql` | NX-01 (D-NX2), NX-17 |
 | Event-set and sequence ids | Event set 570 (seed link only); no Horden sequence | EARLIEST LEGACY DATA (link); UNRESOLVED (event set contents) | `db/resources/Entities/Seed/entity_templates.sql:115`; README F4 | NX-09 |
 | Collision and physics | No PhysicsAsset in the local package | ORIGINAL CLIENT VERIFIED (absence) | README F2 | NX-06 |
 | Loot | `loot_table_id` NULL | EARLIEST LEGACY DATA | `db/resources/Entities/Seed/entity_templates.sql:115` | NX-01 |
 | Respawn | Gallery spawn 13310 (respawn 20 s, aggression override 3); lineup spawn 14018 sets no `respawn_secs` | EARLIEST LEGACY DATA | `db/resources/Worlds/Seed/spawnlist_debug_area_npcs.sql:64`; `db/resources/Worlds/Seed/spawnlist_debug_area_lineup.sql:338`; runtime UNRESOLVED | NX-09 |
-| Server path | Today: ability set NULL, so `RequireWeaponEvidence` resolves `Unresolved`, holds fire and logs `combat_profile_unresolved`. Owner decision D-NX2 (2026-11-28): NX-17 replaces this with set 361, 983 Bite, RECONSTRUCTED and invisible (G1), and rewrites this row | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:93-127` (`resolve_npc_combat_profile`, empty set and no `WP-Human` firearm component gives `Unresolved`); log at `crates/cell-world/src/cell/combat/combat_profile/report.rs:42` (C1); D-NX2 | NX-09 |
-| Runtime test result | Not yet run | UNRESOLVED | see `## Runtime results` | NX-16, NX-17 |
+| Server path | Since NX-17 (owner decision D-NX2, 2026-11-28): set 361 gives template 72 `ExplicitSet` with 983 Bite only, RECONSTRUCTED and invisible (G1). Before NX-17 the set was NULL, so `RequireWeaponEvidence` resolved `Unresolved`, held fire and logged `combat_profile_unresolved` | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:93-127` (`resolve_npc_combat_profile`, empty set and no `WP-Human` firearm component gives `Unresolved`); log at `crates/cell-world/src/cell/combat/combat_profile/report.rs:42` (C1); D-NX2 | NX-09 |
+| Runtime test result | NX-17 live-DB tests pass (set 361 pick, no 592 cast, gallery neutral); no live-client run yet | UNRESOLVED (live client) | see `## Runtime results` | NX-16, NX-17 |
 | Lab result | Not yet run | UNRESOLVED | see `## Runtime results` | NX-31 |
 
 Lineup template: 1558 (`db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:352`; event_set_id NULL, ability_set_id NULL, faction 1, display name "Horden #72 BS_MOB_Horden"), spawn 14018 (`db/resources/Worlds/Seed/spawnlist_debug_area_lineup.sql:338`).
@@ -119,7 +119,7 @@ Lineup template: 1570 (`db/resources/Entities/Seed/entity_templates_debug_area_l
 
 | Creature | Test name | Packet | Result |
 |---|---|---|---|
-| 72 Horden | pending | NX-16, NX-17 | UNRESOLVED |
+| 72 Horden | `live_db_horden_picks_set_361`, `live_db_horden_bites_never_592`, `live_db_gallery_horden_stays_neutral` (live DB): pass 2026-11-28; revert of template 72 fails them | NX-17 | Server side PASS; animation and sound UNRESOLVED (G1, G2) |
 | 79 Straegis Titan | pending | NX-16 | UNRESOLVED |
 | 72 Horden (lab) | pending | NX-31 | UNRESOLVED |
 | 79 Straegis Titan (lab) | pending | NX-30 | UNRESOLVED |

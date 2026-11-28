@@ -704,7 +704,7 @@ these rows stay. Both rows are aggressive on purpose (`aggression_override` NULL
 | Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
 |---|---|---|---|---|
 | `DebugArea_NT_Titan` | 14320 | 79 Straegis Titan | (540, 16.62, -710) | Holds fire: no abilities (D-NC1) |
-| `DebugArea_NT_Horden` | 14321 | 72 Horden | (320, -1.93, -820) | Holds fire: no abilities (D-NC1) |
+| `DebugArea_NT_Horden` | 14321 | 72 Horden | (320, -1.93, -820) | Bites (983, RECONSTRUCTED; no animation, G1) |
 
 The Titan is 35 m tall (scale 35.15), so its pen is on open east ground 131 m or
 more from every other world-1300 spawn, respawner and ring pad, Horden included.
@@ -915,7 +915,7 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
 | 13307 | 74 | AMBRat | Rat | 1 | none (idles, warns) | (99, -592) |
 | 13308 | 76 | ScavDog | (none) | 1 | 6 (Mob Strike) | (103, -592) |
 | 13309 | 73 | Lenny | Lenny | 1 | none (idles, warns) | (107, -592) |
-| 13310 | 72 | Horden | (none) | 1 | none (idles, warns) | (113, -592) |
+| 13310 | 72 | Horden | (none) | 1 | 361 (Bite 983, RECONSTRUCTED; neutral by aggression_override 3) | (113, -592) |
 | 13311 | 75 | Rhinolion | (none) | 1 | none (idles, warns) | (121, -592) |
 | 13312 | 71 | Carnosaur | Carnosaur | 1 | none (idles, warns) | (129, -592) |
 | 13313 | 80 | Twilla Tree | Twilla Vines | 1 | none (idles, warns) | (137, -592) |

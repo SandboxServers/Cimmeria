@@ -284,6 +284,7 @@
 \ir resources/Abilities/Seed/ability_sets.sql
 \ir resources/Abilities/Seed/applied_science.sql
 \ir resources/Abilities/Seed/trainer_abilities.sql
+\ir resources/Abilities/Seed/ability_sets_horden.sql
 \ir resources/Abilities/Seed/trainer_ability_lists.sql
 \ir resources/Archetypes/Seed/archetype_ability_tree.sql
 \ir resources/Archetypes/Seed/archetypes.sql
