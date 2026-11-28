@@ -145,3 +145,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [ScavDog combat assets (NC-05)](scavdog-combat-assets-nc05.md) — one attack anim, no notifies, no notify or literal mob_scav event path, player unresolved, cooked abilities lack event sets
 - [Straegis Titan assets (NX-04)](straegis-titan-assets-nx04.md) — 12 anims no notifies, no stances or tree path, 35.15 is eye height, GLB ref = loot sparkle
 - [Horden assets (NX-06)](horden-assets-nx06.md) — mesh+textures only, no AnimSet or link in any known build, 54-bone rig matches no MOB, ref pose inferred
+- [Ability name display, unknown ids (NX-08)](ability-name-display-unknown-id.md) — getAbilityInfo 0x00aa2790 returns an empty table: "<Unknown Ability>", no lazy request; K26 is the empty name
