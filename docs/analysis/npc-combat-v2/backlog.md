@@ -13,7 +13,7 @@ Ledger: [README.md](README.md). Packet: [work-packets.md](work-packets.md) § NR
 ## Evidence and rules
 
 - Row facts (template, file:line, body, components, faction, tags, worlds, spawns) are CURRENT CIMMERIA IMPLEMENTATION, read from the seeds at the cited line.
-- Batch ids (B3, B4a, B4b, B5, B8) follow the README id lists; B1, B2, B6, B7 and B8 follow the family rules below. These rules are STRONGLY INFERRED from the seed columns, not client evidence.
+- Batch ids (B3, B4a, B4b, B5, B8) follow the README id lists; B1, B2, B6 and B7 follow the family rules below, and B8 takes the rest by rule 9. These rules are STRONGLY INFERRED from the seed columns, not client evidence.
 - Rule order: (1) tag `interactive`, `vendor` or `trainer`, or class `spawnable`: out of scope; (2) README id list; (3) mechanical body (`MOB_*` with Drone or Walker): B3; (4) `WP-Human.WP_<firearm>` on a Human body (the `HUMAN_FIREARM_PREFIXES` whitelist): B1; (5) Jaffa with a Staff or Zat component: B2; (6) Goa'uld body: B6; (7) faction 1 with no `WP-*` component: out of scope (friendly); (8) Human or Jaffa: B7; (9) the rest: B8.
 - Today's C1 verdict: `placeholder` when the body is Human and a component matches the firearm whitelist, else `unresolved` (C1; `combat_profile/mod.rs` `HUMAN_FIREARM_PREFIXES`).
 - Lineup twin: another template with the same name_id, or a lineup template whose name holds `#<id>` of this template.
