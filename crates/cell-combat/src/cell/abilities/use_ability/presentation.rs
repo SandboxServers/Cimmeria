@@ -43,8 +43,8 @@ pub(super) fn presentation_event_set(
         template_name = cimmeria_cell_world::cell::effects::content_names::template_name(template_id),
         ability_id,
         ability_name = cimmeria_names::book().ability(ability_id),
-        from_event_set_id = ?default,
-        to_event_set_id,
+        from_event_set_id = ?default, // nt:id-only the ability's default event set id, no name loaded
+        to_event_set_id, // nt:id-only the template's event set id, no name loaded
         "onSequence: NPC template presentation replaces the ability's event set"
     );
     Some(to_event_set_id)

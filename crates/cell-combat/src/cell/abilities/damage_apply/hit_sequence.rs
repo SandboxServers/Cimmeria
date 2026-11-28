@@ -65,10 +65,11 @@ pub(in crate::cell::abilities) fn plan_effect_sequences(
         let Some(&sequence_id) = space_mgr.sequence_map.get(&(event_set_id, event_id)) else {
             tracing::debug!(
                 target: "abilities.sequence",
+                event = "sequence_no_event",
                 outcome = "no_sequence_for_event",
-                effect_id,
+                effect_id, // nt:id-only numeric effect id, no name in the effect def
                 effect_script = effect_script(space_mgr, effect_id),
-                event_set_id,
+                event_set_id, // nt:id-only numeric event set id, no name is loaded
                 event_id,
                 event_name = sequence_event_name(event_id).unwrap_or("unknown"),
             );
@@ -119,14 +120,14 @@ pub(in crate::cell::abilities) async fn send_effect_sequences(
             event = label,
             ability_id,
             ability_name,
-            effect_id = row.effect_id,
+            effect_id = row.effect_id, // nt:id-only numeric effect id, no name in the effect def
             effect_script = effect_script(space_mgr, row.effect_id),
-            event_set_id = row.event_set_id,
+            event_set_id = row.event_set_id, // nt:id-only numeric event set id, no name is loaded
             event_id = row.event_id,
             event_name = sequence_event_name(row.event_id).unwrap_or("unknown"),
-            sequence_id = row.sequence_id,
-            source_id = attacker_id,
-            target_id,
+            sequence_id = row.sequence_id, // nt:id-only numeric sequence id, onSequence takes the id
+            source_id = attacker_id, // nt:id-only attacker entity id, its name is not in scope
+            target_id, // nt:id-only target entity id, its name is not in scope
             result_code,
         );
     }

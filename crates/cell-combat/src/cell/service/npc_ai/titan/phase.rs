@@ -18,7 +18,7 @@ fn log_change(names: EntityNames, entity_id: u32, from: Phase, to: Phase, cause:
         event = "creature_stance_changed",
         template_id = names.template_id,
         template_name = names.template_name,
-        entity_id,
+        entity_id, // nt:id-only the titan's numeric entity id, no name in scope
         from = from.label(),
         to = to.label(),
         cause,

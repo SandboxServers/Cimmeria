@@ -49,9 +49,10 @@ fn create_tasker(npc_id: u32, ability_id: i32, target_id: u32, space_mgr: &mut S
         tracing::debug!(
             target: "npc.creature",
             event = "tasker_create_skipped",
-            entity_id = npc_id,
+            entity_id = npc_id, // nt:id-only the titan's numeric entity id, no name in scope
             ability_id,
-            target_id,
+            ability_name = cimmeria_names::book().ability(ability_id),
+            target_id, // nt:id-only the target's numeric entity id, no name in scope
             reason = "target_gone",
             "Titan tasker not created: target gone",
         );
@@ -77,7 +78,7 @@ fn create_tasker(npc_id: u32, ability_id: i32, target_id: u32, space_mgr: &mut S
         event = "tasker_created",
         template_id = names.template_id,
         template_name = names.template_name,
-        entity_id = npc_id,
+        entity_id = npc_id, // nt:id-only the titan's numeric entity id, no name in scope
         ability_id,
         ability_name = cimmeria_names::book().ability(ability_id),
         x = point.x,
@@ -106,8 +107,9 @@ async fn detonate_tasker(
         tracing::debug!(
             target: "npc.creature",
             event = "tasker_detonate_skipped",
-            entity_id = npc_id,
+            entity_id = npc_id, // nt:id-only the titan's numeric entity id, no name in scope
             ability_id,
+            ability_name = cimmeria_names::book().ability(ability_id),
             reason = "no_tasker",
             "Titan 3503 fired with no tasker",
         );
@@ -154,7 +156,7 @@ async fn detonate_tasker(
         event = "tasker_detonated",
         template_id = names.template_id,
         template_name = names.template_name,
-        entity_id = npc_id,
+        entity_id = npc_id, // nt:id-only the titan's numeric entity id, no name in scope
         ability_id,
         ability_name = cimmeria_names::book().ability(ability_id),
         x = point.x,
@@ -190,7 +192,7 @@ pub(crate) fn tick_tasker(npc_id: u32, space_mgr: &mut SpaceManager) {
         event = "tasker_expired",
         template_id = names.template_id,
         template_name = names.template_name,
-        entity_id = npc_id,
+        entity_id = npc_id, // nt:id-only the titan's numeric entity id, no name in scope
         "Titan tasker expired undetonated",
     );
 }
