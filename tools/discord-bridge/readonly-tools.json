@@ -1,5 +1,5 @@
 {
-  "description": "Exact command lines Daniel may run through the PowerShell tool (watch.ps1 passes each as PowerShell(<command>) in --allowedTools; every other command is denied). Each entry was read in full and is read-only: no file writes outside the stdout stream, no network, no process kills, no database or git writes. Entries are exact matches, so no extra arguments are allowed. See README.md, Read-only tools.",
+  "description": "Exact command lines Daniel may run through the PowerShell tool (watch.ps1 passes each as PowerShell(<command>) in --allowedTools; every other command is denied). Each entry was read in full and is read-only: no writes to tracked files, no network, no process kills, no database or git writes. Entries are exact matches, so no extra arguments are allowed. See README.md, Read-only tools.",
   "tools": [
     {
       "command": "python tools/agent-skills/sync.py --check",

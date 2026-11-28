@@ -12,14 +12,14 @@ const repo = resolve(bridge, '..', '..');
 const watch = join(bridge, 'watch.ps1');
 const REQUIRED = ['Read', 'Grep', 'Glob', 'PowerShell'];
 
-// Parses watch.ps1, runs its argument assignments (the deny and allow lists, lines 33 to 44, and the flag list,
-// lines 73 to 83) with stub paths, and prints $claudeArgs as JSON. Node, claude and the state directory are stubbed.
+// Parses watch.ps1, runs its argument assignments (the deny and allow lists, lines 33 to 46, and the flag list,
+// lines 75 to 87) with stub paths, and prints $claudeArgs as JSON. Node, claude and the state directory are stubbed.
 const EXTRACT = `
 $ErrorActionPreference = 'Stop'
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($env:DB_WATCH, [ref]$null, [ref]$null)
 $repo = $env:DB_REPO; $root = $repo; $bridge = Join-Path $repo 'tools/discord-bridge'
 $mcpFile = 'stub-mcp.json'; $Model = 'haiku'; $Canary = $env:DB_CANARY -eq '1'
-$inList = { param($l) ($l -ge 33 -and $l -le 44) -or ($l -ge 73 -and $l -le 83) }
+$inList = { param($l) ($l -ge 33 -and $l -le 46) -or ($l -ge 75 -and $l -le 87) }
 $stmts = $ast.EndBlock.Statements | Where-Object { $_ -is [System.Management.Automation.Language.AssignmentStatementAst] -and (& $inList $_.Extent.StartLineNumber) }
 foreach ($s in $stmts) { Invoke-Expression $s.Extent.Text }
 ConvertTo-Json -InputObject @($claudeArgs) -Compress
