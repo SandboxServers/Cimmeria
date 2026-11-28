@@ -55,7 +55,7 @@ Reconstructed values stay RECONSTRUCTED until a client record names them.
   to the 30 m ranged default, because `abilities.max_range` is the `0`
   sentinel on every auto-attack. When nothing is in reach the unfiltered pick is
   returned rather than `None`, so a melee-only NPC chases and swings instead of
-  freezing. Inside reach an off-cooldown melee ability goes first (NC-20): a Jaffa
+  freezing. Exception (D-NY3, NY-26): while a ranged ability that reaches the target is cooling it returns `None` and the NPC holds its band. Inside reach an off-cooldown melee ability goes first (NC-20): a Jaffa
   at 2 m swings 710, not 584, and a Goa'uld (set 5) at 2 m swings 711. Pets (D-NC4)
   keep the lowest-id walk.
 - **Presentation.** `abilities.event_set_id` is the server's whole lever; the
