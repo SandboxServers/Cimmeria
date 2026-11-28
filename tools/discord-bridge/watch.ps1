@@ -87,12 +87,14 @@ $addDirArgs = if ($gameDir) { @('--add-dir', $(if ($gameDir -match '\s') { '"' +
 $claudeArgs = $agentArgs + $toolArgs + @('--model',$Model,'-p','--mcp-config',('"' + $mcpFile + '"'),'--strict-mcp-config','--permission-mode','dontAsk') + $addDirArgs + @('--no-session-persistence','--max-budget-usd','0.25','--disallowedTools','Read(./.env*)','Read(./.discord-watch/**)','Read(./.claude/state/**)') + @($denyAbs) + @($gameDeny) + @($canaryDeny) + @('--allowedTools','mcp__cimmeria-discord','Read(./**)') + $gameAllow + @('Agent(discord-researcher)') + $readOnlyRules
 
 # Runs one agent turn with a hard timeout; polls STOP so a stop request also ends a running turn.
-function Invoke-Agent([string]$Prompt) {
+function Invoke-Agent([string]$Prompt, [switch]$StreamJson) {
   $promptFile = Join-Path $stateDir 'turn-prompt.txt'
   $stdout = Join-Path $stateDir 'turn-stdout.txt'
   $stderr = Join-Path $stateDir 'turn-stderr.txt'
   [IO.File]::WriteAllText($promptFile, $Prompt, [Text.UTF8Encoding]::new($false))
-  $p = Start-Process -FilePath $claudeExe -ArgumentList $claudeArgs -WorkingDirectory $repo `
+  # An outbox turn asks for stream-json so outbox.mjs --delivered can read its send_message result.
+  $turnArgs = if ($StreamJson) { $claudeArgs + @('--output-format','stream-json','--verbose') } else { $claudeArgs }
+  $p = Start-Process -FilePath $claudeExe -ArgumentList $turnArgs -WorkingDirectory $repo `
     -RedirectStandardInput $promptFile -RedirectStandardOutput $stdout -RedirectStandardError $stderr `
     -NoNewWindow -PassThru
   $deadline = (Get-Date).AddSeconds($AgentTimeoutSeconds)
@@ -299,12 +301,12 @@ while (-not (Test-Path -LiteralPath $stop)) {
           }
         }
       }
-      # Outbox: events appended by orchestrator sessions (notify.mjs), batched into ONE post.
+      # Outbox: events appended by orchestrator sessions (notify.mjs), batched into posts. Posts stay pending in the outbox state until delivered.
       $ob = (& $node (Join-Path $bridge 'outbox.mjs') | Select-Object -Last 1) | ConvertFrom-Json
-      if ($ob.events.Count -gt 0) {
+      if (@($ob.posts).Count -gt 0) {
         # One turn per post: a follow-up (reply to the originating request) for each request that
         # has events, plus one general post for the rest. See planPosts in outbox-lib.mjs.
-        $okPosts = 0; $failedPosts = 0
+        $okPosts = 0; $failedIds = @()
         foreach ($post in @($ob.posts)) {
           $evs = @($post.events | ForEach-Object { if ($post.requestText) { $_ | Add-Member -NotePropertyName requestText -NotePropertyValue ([string]$post.requestText) -Force }; $_ })
           $events = ConvertTo-Json -InputObject $evs -Depth 4
@@ -315,24 +317,24 @@ while (-not (Test-Path -LiteralPath $stop)) {
           }
           # Grant upload rights for exactly the files these events name; mcp.mjs refuses any other attachment.
           $env:DISCORD_ATTACH_ALLOW = ConvertTo-Json -InputObject @($evs | ForEach-Object { @($_.attachments) } | Where-Object { $_ }) -Compress
-          try { $obTurn = Invoke-Agent $obPrompt } finally { Remove-Item Env:DISCORD_ATTACH_ALLOW -ErrorAction SilentlyContinue }
-          Write-WatchLog "outbox post (replyTo $($post.replyTo)) for $(@($post.events).Count) event(s), agent exit $($obTurn.Exit): $($obTurn.Out -split '\r?\n' | Where-Object { $_ } | Select-Object -Last 1)"
-          if ($obTurn.Exit -eq 0) { $okPosts++ } else { $failedPosts++ }
+          try { $obTurn = Invoke-Agent $obPrompt -StreamJson } finally { Remove-Item Env:DISCORD_ATTACH_ALLOW -ErrorAction SilentlyContinue }
+          # Delivered only when the send_message tool result came back without an error, not on the exit code alone.
+          $delivered = $obTurn.Exit -eq 0 -and (([string]$obTurn.Out | & $node (Join-Path $bridge 'outbox.mjs') --delivered) -eq 'true')
+          Write-WatchLog "outbox post (replyTo $($post.replyTo)) for $(@($post.events).Count) event(s), agent exit $($obTurn.Exit), delivered $delivered"
+          if ($delivered) { & $node (Join-Path $bridge 'outbox.mjs') --ack ([string]$post.id) | Out-Null; $okPosts++ } else { $failedIds += [string]$post.id }
         }
-        if ($failedPosts -gt 0 -and $okPosts -eq 0) {
+        if ($failedIds.Count -gt 0) {
           $obFailures++
           if ($obFailures -le $maxRetries) {
-            # Restore the pre-drain offset so the same events are offered again next cycle.
-            $env:DISCORD_OUTBOX_PREVIOUS = $ob.previous | ConvertTo-Json -Compress
-            & $node (Join-Path $bridge 'outbox.mjs') --restore | Out-Null
-            Write-WatchLog "outbox agent failed, events restored for retry ($obFailures/$maxRetries)"
+            # Undelivered posts were never acked, so they stay pending and are offered again next cycle.
+            Write-WatchLog "outbox: $($failedIds.Count) post(s) not delivered, kept for retry ($obFailures/$maxRetries)"
           } else {
-            Write-WatchLog 'outbox agent failed repeatedly, batch dropped'
+            # Retries used up: drop the undelivered posts so they do not repeat forever.
+            foreach ($id in $failedIds) { & $node (Join-Path $bridge 'outbox.mjs') --ack $id | Out-Null }
+            Write-WatchLog "outbox: $($failedIds.Count) post(s) not delivered after $maxRetries retries, dropped"
             $obFailures = 0
           }
         } else {
-          # A partial failure is not restored: that would repost the posts that went out.
-          if ($failedPosts -gt 0) { Write-WatchLog "outbox: $failedPosts of $($okPosts + $failedPosts) post(s) failed and are dropped" }
           $obFailures = 0
         }
       } elseif ($ob.deferred) {

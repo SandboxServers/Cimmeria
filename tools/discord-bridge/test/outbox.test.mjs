@@ -3,7 +3,7 @@ import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { appendEvent, drain, restoreState, validateEvent } from '../outbox-lib.mjs';
+import { ackPost, appendEvent, drain, planPosts, sendMessageDelivered, validateEvent } from '../outbox-lib.mjs';
 
 const ok = (o) => validateEvent({ kind: 'merged', title: 'NC-12 merged', ...o });
 const files = () => {
@@ -84,14 +84,35 @@ test('a truncated outbox restarts from zero', () => {
 });
 
 
-test('restoreState makes a failed batch drain again', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'outbox-restore-'));
-  const f = { outboxFile: join(dir, 'o.jsonl'), stateFile: join(dir, 's.json') };
-  const ev = validateEvent({ kind: 'merged', title: 'one' }).event;
-  appendEvent(f.outboxFile, ev);
+test('a drained post stays pending across a restart until it is acked', () => {
+  const f = files();
+  appendEvent(f.outboxFile, ev('one'));
   const first = drain(f);
-  assert.equal(first.events.length, 1);
-  assert.deepEqual(drain(f).events, []);
-  restoreState(f.stateFile, first.previous);
-  assert.equal(drain(f).events.length, 1);
+  assert.equal(first.posts.length, 1);
+  const id = first.posts[0].id;
+  // A restart is a fresh drain: the offset has moved on, the post is still pending and no event repeats.
+  const resumed = drain(f);
+  assert.deepEqual([resumed.events, resumed.posts.map((p) => p.id)], [[], [id]]);
+  ackPost(f.stateFile, id);
+  assert.deepEqual(drain(f).posts, []);
+});
+
+test('no post carries more than three attachments', () => {
+  const att = (n) => Array.from({ length: n }, (_, i) => `docs/a${n}-${i}.md`);
+  const general = planPosts([{ ...ev('a'), attachments: att(2) }, { ...ev('b'), attachments: att(2) }]);
+  assert.deepEqual(general.map((p) => [p.replyTo, p.events.map((e) => e.title)]), [[null, ['a']], [null, ['b']]]);
+  const id = '100000000000000001';
+  const followUp = planPosts([{ ...ev('c'), request: id, attachments: att(1) }, { ...ev('d'), request: id, attachments: att(3) }]);
+  assert.deepEqual(followUp.map((p) => [p.replyTo, p.events.map((e) => e.title)]), [[id, ['c']], [id, ['d']]]);
+});
+
+test('a send_message counts as delivered only with a non-error tool result', () => {
+  const line = (msg) => JSON.stringify(msg);
+  const use = (id, name = 'mcp__cimmeria-discord__send_message') => line({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input: {} }] } });
+  const result = (id, isError) => line({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: 'sent', is_error: isError }] } });
+  assert.equal(sendMessageDelivered([use('t1'), result('t1', false)].join('\n')), true);
+  assert.equal(sendMessageDelivered([use('t1'), result('t1', true)].join('\n')), false);
+  assert.equal(sendMessageDelivered([use('t1'), result('other', false)].join('\n')), false);
+  assert.equal(sendMessageDelivered(result('t1', false)), false);
+  assert.equal(sendMessageDelivered(['not json', use('t2', 'Read'), result('t2', false)].join('\n')), false);
 });
