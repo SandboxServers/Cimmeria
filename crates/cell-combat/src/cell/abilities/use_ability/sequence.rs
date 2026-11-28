@@ -257,7 +257,13 @@ pub(in crate::cell::abilities) async fn play_ability_sequence(
     let target_id = super::super::deployable::phase_sequence_target(
         space_mgr, entity_id, ability_id, target_id,
     );
-    let args = ability_sequence_args(sequence_id, entity_id, target_id, instance_id);
+    let args = super::npc_weapon_nvps::phase_sequence_args(
+        space_mgr,
+        sequence_id,
+        entity_id,
+        target_id,
+        instance_id,
+    );
     let witness_count = wire_ledger::send(
         entity_id,
         crate::mercury::method_idx::ON_SEQUENCE,

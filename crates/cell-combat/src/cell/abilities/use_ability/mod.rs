@@ -39,6 +39,7 @@
 //! - `support_shot` — beneficial ammo (AM-11d): the ally/self admission and
 //!   hostile refusal at launch and fire, and the damage-free resolve that
 //!   runs only the ammo's on-hit effect.
+//! - `npc_weapon_nvps` — NY-22a: the NPC getAmmoType NVP on phase sequences.
 //! - `sequence` — the Ability_Begin / Ability_End / Ability_Interrupt
 //!   `onSequence`: shared packing, owner + witnesses routing, and the NPC
 //!   attack-animation WARNs (NA43).
@@ -55,6 +56,7 @@ mod incapacitated;
 mod kill_credit;
 mod no_mechanics;
 mod not_known;
+mod npc_weapon_nvps;
 mod owner_pet;
 mod sequence;
 mod shield_full;
