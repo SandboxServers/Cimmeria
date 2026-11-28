@@ -138,3 +138,29 @@ test('a stranger flood cannot push an authorized request out of the batch', asyn
   assert.ok(r.messages.some((m) => m.id === msg(2, human).id));
   assert.deepEqual(r.messages.map((m) => m.id), [...r.messages.map((m) => m.id)].sort());
 });
+
+test('the fallback lookup budget goes to authorized replies first, output stays in order', async () => {
+  const stranger = { id: '100000000000000055', username: 'stranger' };
+  const strangerTarget = '300000000000000001';
+  const botTarget = '300000000000000002';
+  const ch = fakeChannel([msg(1, human)]);
+  const file = stateFile();
+  await poll({ request: ch.request, channelId, botId, stateFile: file });
+  // Each reply's target is outside the page, so it needs a fallback lookup to learn who it answers.
+  const request = async (path) => {
+    const id = path.match(/\/messages\/(\d+)$/)?.[1];
+    if (!id) return ch.request(path);
+    if (id === botTarget) return { id, author: bot };
+    if (id === strangerTarget) return { id, author: stranger };
+    throw new Error('unknown message');
+  };
+  for (let n = 2; n <= 12; n += 1) {
+    ch.messages.push({ ...msg(n, stranger), message_reference: { message_id: strangerTarget } });
+  }
+  ch.messages.push({ ...msg(13, human, 'Daniel, status?'), message_reference: { message_id: botTarget } });
+  const r = await poll({ request, channelId, botId, stateFile: file, priorityIds: new Set([human.id]), maxLookups: 1 });
+  assert.equal(r.messages.length, 10);
+  const authorized = r.messages.find((m) => m.id === msg(13, human).id);
+  assert.equal(authorized.engaged, 'reply');
+  assert.deepEqual(r.messages.map((m) => m.id), [...r.messages.map((m) => m.id)].sort());
+});

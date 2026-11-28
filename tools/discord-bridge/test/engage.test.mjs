@@ -157,6 +157,15 @@ test('request state is decided by the watcher: dev requests queue or wait for re
   assert.equal(isDevRequest('can you add a /time command?'), true);
 });
 
+test('an information clause after the request does not cancel it', () => {
+  // The request is the first clause; "show me" only asks for the result of it.
+  assert.equal(isDevRequest('Daniel, could you fix the login crash and show me the result?'), true);
+  assert.equal(isDevRequest('Daniel, could you fix the login crash. Show me the result?'), true);
+  // Informational questions with a dev verb in the main clause stay informational.
+  assert.equal(isDevRequest('show me how to fix the login crash'), false);
+  assert.equal(isDevRequest('Daniel, could you show me how to fix the login crash?'), false);
+});
+
 test('status questions are queued to the orchestrator for authorized askers only', () => {
   const q = 'Daniel, tell me the status of the active campaign: what is merged, what is unpushed, how long is left?';
   assert.equal(isStatusQuestion(q), true);

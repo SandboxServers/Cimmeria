@@ -41,11 +41,19 @@ function bare(content) {
     .trim();
 }
 
+/**
+ * The clause that carries the request: the text up to the first sentence break or "and/then/but"
+ * joiner. A secondary clause ("... and show me the result") does not decide what is asked.
+ */
+function mainClause(text) {
+  return text.split(/[.!?;\n]|\s+(?:and|then|but|also)\s+/i)[0];
+}
+
 /** Heuristic, no LLM: does this message ask for development work? Errs toward asking. */
 export function isDevRequest(content) {
   const text = bare(String(content)).replace(NOUN_USE, ' ');
   if (IMPERATIVE.test(text)) return true;
-  return POLITE.test(text) && DEV_VERB.test(text) && !INFO_ASK.test(text);
+  return POLITE.test(text) && DEV_VERB.test(text) && !INFO_ASK.test(mainClause(text));
 }
 
 /** Heuristic, no LLM: does this message ask about live orchestrator state? Development requests win. */

@@ -92,13 +92,18 @@ export async function poll({ request, channelId, botId, stateFile, maxMessages =
       return null;
     }
   };
+  // The lookup budget goes to authorized authors' replies first (stable sort keeps each group in
+  // order), so a stranger's flood cannot use it up before an authorized request. Output stays in order.
+  const lookupOrder = [...others].sort((a, b) => Number(priorityIds.has(b.author.id)) - Number(priorityIds.has(a.author.id)));
+  const replyAuthors = new Map();
+  for (const m of lookupOrder) replyAuthors.set(m.id, await replyAuthor(m));
   const enriched = [];
   for (const m of others) {
     const view = {
       content: m.content,
       mentionIds: (Array.isArray(m.mentions) ? m.mentions : []).map((u) => u?.id).filter(Boolean),
       replyTo: m.message_reference?.message_id ?? null,
-      replyToAuthorId: await replyAuthor(m),
+      replyToAuthorId: replyAuthors.get(m.id),
     };
     enriched.push({ m, view, engaged: engagement(view, botId) });
   }
