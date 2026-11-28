@@ -96,6 +96,7 @@ pub(crate) use use_ability::{
 pub use use_ability::{handle_use_ability, handle_use_ability_with_kill_credit};
 pub use use_ability::{is_owner_pet_ability, owner_pet_tick, owner_pet_tick_at};
 
+pub(crate) use damage_apply::apply_damage_to_target;
 #[cfg(any(test, feature = "test-support"))]
 #[doc(hidden)]
 pub use use_ability::maybe_trigger_auto_reload_for_test;
