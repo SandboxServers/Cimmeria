@@ -379,6 +379,11 @@ async fn live_db_multi_ability_set_reaches_the_chooser_and_every_member_is_selec
 /// someone flips `abilities.is_ranged` on 710 or 711, or gives one of them a
 /// non-zero `max_range`, the unit guards keep passing and this one fails.
 ///
+/// Since NR-32b (D-NR7) no seeded template carries set 5, so its probe is a
+/// clone of template 200 with set 5's members; the guard asserts the set's
+/// seeded membership from `ability_set_abilities` instead of the template
+/// wiring.
+///
 /// The two sets are deliberately asserted together because they sort
 /// oppositely. Set 4 is `584` (ranged) then `710` (melee), so the lowest-id
 /// walk would have picked correctly at range *by accident*; set 5 is `711`
@@ -454,7 +459,8 @@ async fn live_db_seeded_harset_sets_never_select_their_melee_half_at_range() {
                 // D-NR7 (NR-32b): no seeded template carries this set, so the
                 // probe is a synthetic clone; pin the set's seeded members.
                 let mut seeded_members: Vec<i32> = sqlx::query_scalar(
-                    "SELECT ability_id::int FROM resources.ability_set_abilities                      WHERE ability_set_id = $1 ORDER BY ability_id",
+                    "SELECT ability_id::int FROM resources.ability_set_abilities \
+                    WHERE ability_set_id = $1 ORDER BY ability_id",
                 )
                 .bind(set_id)
                 .fetch_all(&pool)
@@ -518,7 +524,7 @@ async fn live_db_seeded_harset_sets_never_select_their_melee_half_at_range() {
              is gone"
         );
 
-        // D-NY3 (NY-26): a cooling ranged half holds; Goa'uld set 5 holds too
+        // D-NY3 (NY-26): a cooling ranged half holds, on both sets
         mgr.get_entity_mut(npc_id)
             .expect("probe NPC must exist")
             .abilities

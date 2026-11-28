@@ -864,8 +864,9 @@ INSERT INTO entity_templates (template_id, static_mesh, body_set, components, fl
 -- level 43: moniker 7751 `DN_Mb_Harset_Ashrak_Pvt_42-45_Fac`, band 42-45,
 --   midpoint.
 -- INFERRED: components cloned from template 158 (GoauldMale base); no Ashrak
---   art assignment survives. The ribbon-device component matches ability set
---   5; the seed's Ashrak-blade meshes would need a melee ability, and every
+--   art assignment survives. The ribbon-device component matched ability set
+--   5 before NR-32b (now set 4, below); the seed's Ashrak-blade meshes would
+--   need a melee ability, and every
 --   melee staff/blade ability in the seed has a NULL `event_set_id`, which
 --   means no attack animation is ever broadcast.
 -- EARLIEST LEGACY DATA (NR-32b): Elec-ribbon Goa'uld -> set 4 (584 + 710), D-NR7
