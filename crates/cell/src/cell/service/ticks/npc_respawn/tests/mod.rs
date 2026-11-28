@@ -5,6 +5,7 @@
 //! - [`respawn_witness_loot`]: loot-UI close, zero-witness silence, the
 //!   damage_apply integration loop, and the movement-type player guard.
 //! - [`respawn_target_clear`]: #844, a respawn drops the corpse selection.
+//! - [`respawn_target_memory`]: NY-35, a respawn forgets the shown NPC target.
 //! - [`respawn_recreate`]: the respawned NPC is re-created on every
 //!   witness (`LeftAoI` + AoI-enter introduction) so it stands up.
 //! - [`respawn_names`]: NT-25, the respawn row pairs ids with names.
@@ -18,5 +19,6 @@ mod respawn_lifecycle;
 mod respawn_names;
 mod respawn_recreate;
 mod respawn_target_clear;
+mod respawn_target_memory;
 mod respawn_warns;
 mod respawn_witness_loot;

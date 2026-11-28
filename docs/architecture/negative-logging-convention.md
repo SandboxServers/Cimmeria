@@ -1294,6 +1294,10 @@ Guard: `base/dispatch_timing.rs` tests. `slow_dispatch_burst_writes_one_row_per_
 
 Guards: `startup_report.rs` tests `cache_failed_logs_structured_warn`, `startup_summary_counts_two_failures`, `startup_summary_logs_zero_when_nothing_failed`, and `start_logs_one_startup_summary_per_boot`, which asserts exactly one summary row per `start()`.
 
+## Target hit sequence seams (NY-11)
+
+- `no_sequence_for_event` (`abilities.sequence`, DEBUG, `outcome = "no_sequence_for_event"`): an effect's event set has no row for the event a hit sends (2002 to 2006). That effect plays nothing and the hit goes on. It is a negative log, not a WARN: a set without the row is content NY-03 tracks, not a fault in the cell. Fields: `effect_id`, `effect_script`, `event_set_id`, `event_id`, `event_name`.
+
 ## Related
 
 - [TESTING.md](../../TESTING.md) — Test-type picker; regression-guard rules.

@@ -7,8 +7,7 @@
 //! Break any link and `handle_use_ability` still deals the damage, with no
 //! animation on any client. 1851 of the 1886 seeded abilities have no event
 //! set, so the check is scoped to what NPCs actually fire: the effective
-//! abilities (the template's set, or `NPC_DEFAULT_ABILITY` when it has none and
-//! carries a human firearm component (D-NC1)) of every template that is spawned
+//! abilities (the template's set (no template falls back to 592 since NR-15)) of every template that is spawned
 //! hostile or carries an ability set.
 //!
 //! The third test is the §14 weapon check: a hostile template that names a
@@ -26,40 +25,10 @@ use crate::cell::spawner::{
 };
 use crate::test_support::require_db_or_skip;
 
-/// The Pistol Shot placeholder (592). Mirrors
-/// `cimmeria_cell_world::cell::combat::aggression::NPC_DEFAULT_ABILITY`,
-/// which this crate cannot depend on (cell-world depends on cell-catalog).
-const NPC_DEFAULT_ABILITY: i32 = 592;
-
-/// Mirrors `cimmeria_cell_world::cell::combat::combat_profile::HUMAN_FIREARM_PREFIXES`
-/// (D-NC13); keep the two in step.
-const HUMAN_FIREARM_PREFIXES: &[&str] = &[
-    "WP-Human.WP_Pistol_",
-    "WP-Human.WP_SMG_",
-    "WP-Human.WP_AR_",
-    "WP-Human.WP_LMG_",
-    "WP-Human.WP_HMG_",
-    "WP-Human.WP_Rifle_",
-    "WP-Human.WP_Shotgun_",
-];
-
-/// The abilities a template fires at spawn. The template's own set wins; an
-/// empty set gets the placeholder only with a human firearm component, as the
-/// spawn rule in cell-world's `combat_profile` gives it (D-NC1).
+/// The abilities a template fires at spawn: its own set only. `PLACEHOLDER_POLICY`
+/// is `Never` (NR-15, D-NR5), so an empty set knows no ability.
 fn effective_abilities(proto: &SpawnRecord) -> Vec<i32> {
-    if !proto.ability_ids.is_empty() {
-        return proto.ability_ids.clone();
-    }
-    if proto
-        .components
-        .iter()
-        .flatten()
-        .any(|c| HUMAN_FIREARM_PREFIXES.iter().any(|p| c.starts_with(p)))
-    {
-        vec![NPC_DEFAULT_ABILITY]
-    } else {
-        Vec::new()
-    }
+    proto.ability_ids.clone()
 }
 
 /// Abilities allowed to reach an NPC without a resolvable Ability_End. Each
@@ -229,11 +198,10 @@ async fn live_db_automatic_weapon_auto_attack_resolves_the_burst_ability_end() {
 
 /// §14 weapon/ability mismatch. A hostile spawned template that names a
 /// `weapon_item_id` carries that item's ranged auto attack in its effective
-/// ability set. Without it the NPC fires the pistol placeholder (592) and
-/// plays the pistol animation holding, say, an SMG.
+/// ability set. Without it the NPC knows no ability and idles holding, say, an SMG.
 ///
 /// Fails on the pre-NA43 seed: 148, 169 and 170 hold item 21 (SMG, ranged
-/// 559) with no ability set, so their effective set is `[592]`.
+/// 559) with no ability set, so their effective set was `[592]`.
 #[tokio::test]
 async fn live_db_a_hostile_template_fires_its_weapons_ranged_auto_attack() {
     let pool = require_db_or_skip!();

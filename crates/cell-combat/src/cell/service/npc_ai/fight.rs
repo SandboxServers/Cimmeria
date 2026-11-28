@@ -73,6 +73,8 @@ pub(super) async fn npc_ai_fight(
     // is also the fast-retry sweep's entry, which never passes the tick's
     // own sync.
     super::combat_stance::sync_combat_stance(npc_id, tx, space_mgr).await;
+    super::titan::tick_phase(npc_id, tx, space_mgr).await;
+    super::titan::tick_tasker(npc_id, space_mgr);
 
     // Record CombatAdvance in the movement-type cache. Nothing goes on the
     // wire: the client has no movement-type receiver (NA10, see
@@ -174,8 +176,11 @@ pub(super) async fn npc_ai_fight(
     //     `NPC_MELEE_RANGE`, so a staff or ribbon swing is never played at
     //     a target the NPC cannot touch.
     //   - `Some(id)` for the lowest-id off-cooldown ability regardless of
-    //     reach when none is in reach, so the out-of-range arm below can
-    //     walk the NPC in (or hold it, if stationary) rather than freeze.
+    //     reach when none is in reach and no ranged ability reaches the
+    //     target, so the out-of-range arm below can walk the NPC in (or
+    //     hold it, if stationary). While a ranged ability that reaches the
+    //     target is cooling, `None` instead (D-NY3, tactical_range.rs): the
+    //     NPC holds its band.
     //   - `None` when the NPC has no known abilities (D-NC1, NC-30: no
     //     592 fallback; the NPC idles and warns).
     //   - `None` when every known ability is on cooldown.
@@ -475,6 +480,9 @@ pub(super) async fn npc_ai_fight(
         )
         .await
     };
+    if fired {
+        super::titan::on_npc_cast(npc_id, chosen_ability, target_id, tx, space_mgr).await;
+    }
     if !fired {
         // handle_use_ability returns false when the
         // pre-consume guard rejected the call (entity missing/dead, no

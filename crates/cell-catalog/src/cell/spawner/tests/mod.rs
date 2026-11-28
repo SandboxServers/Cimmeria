@@ -161,6 +161,7 @@ mod live_db_crafting_hub;
 mod live_db_dakara_bridge_mission;
 mod live_db_debug_area_armory;
 mod live_db_debug_area_lineup;
+mod live_db_debug_area_lineup_sets;
 mod live_db_debug_area_lineup_tint;
 mod live_db_debug_area_npcs;
 mod live_db_debug_area_plaza;

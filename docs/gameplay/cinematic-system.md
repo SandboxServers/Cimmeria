@@ -8,7 +8,7 @@ last_updated: 2026-09-18
 # Cinematic System (Kismet/Matinee Sequences)
 
 > **Last updated**: 2026-09-18
-> **Status**: Partially implemented. Firing today: ability begin/end, entity death, item equip/unequip/reload/use, ring transport, stargate open (`Stargate_MakeGate`) and crossing (`Stargate_CrossGate`), content-chain `play_sequence`, and the debug console commands. Not firing: all effect-lifecycle sequences, ability interrupt/failed, DHD chevrons, `Stargate_DestroyGate`, designer slots, spawn/despawn, the visibility-safety nudge, and every NVP parameter override.
+> **Status**: Partially implemented. Firing today: ability begin/end, entity death, item equip/unequip/reload/use, ring transport, stargate open (`Stargate_MakeGate`) and crossing (`Stargate_CrossGate`), content-chain `play_sequence`, and the debug console commands. Not firing: all effect-lifecycle sequences, ability interrupt/failed, DHD chevrons, `Stargate_DestroyGate`, designer slots, spawn/despawn, the visibility-safety nudge, and every NVP parameter override except getAmmoType=false on NPC phase sequences (NY-22a).
 > **Implementation**: `crates/cell-combat/src/cell/abilities/` (ability + death), `cell/cell_methods/player/world/item_sequence.rs` (item handling), `cell/ring_transport/`, `cell/gate_travel/sequences.rs` (stargate 6100/6113), `cell/console/net.rs` (debug commands), `cell/spawner/abilities.rs` (`event_set_id → sequence_id` load)
 > **Data / defs**: `entities/defs/SGWSpawnableEntity.def`, `db/resources/Events/`
 >
@@ -37,7 +37,7 @@ This is accomplished through a single RPC: `onSequence`. The server fires it; th
 | Content-chain `play_sequence` action | DONE | `content/executor/mod.rs:109` — the Rust replacement for the Atrea `Act_Sequence` node |
 | Debug console commands | DONE | `.net_seq`, `.net_seqto`, `.net_seqfrom` in `cell/console/net.rs` |
 | Visibility safety sequence | NOT IMPL | `SEQUENCE_VisibilitySafety` is not played on show; the sequence id was not found in the audited seed data (`ring_transport/wire_helpers.rs:115`) |
-| NVP parameter overrides | NOT IMPL | No Rust code reads `resources.sequences_nvp`, and every `onSequence` emit site hardcodes `NameValuePairs count = 0` — see [NVP Overrides](#nvp-overrides-not-implemented) |
+| NVP parameter overrides | NOT IMPL | No Rust code reads `resources.sequences_nvp`, and every `onSequence` emit site hardcodes `NameValuePairs count = 0`, except NPC ability phase sequences (one hardcoded `getAmmoType=false` pair, NY-22a) — see [NVP Overrides](#nvp-overrides-not-implemented) |
 | Multi-player ring matinee | FIXME | Only first player gets the animation (see Known Issues) |
 | DHD chevron lock animations | NOT IMPL | DHD events 6106-6112 exist in DB but aren't triggered during dialing |
 | Stargate witness sequences | NOT IMPL | Gate sequences sent only to dialing player, not witnesses |
@@ -339,7 +339,7 @@ Name-value pairs intended to be injected into Kismet sequences at runtime, cover
 
 ### NVP Overrides (Not Implemented)
 
-Nothing in `crates/` reads `resources.sequences_nvp`. Every `onSequence` emit site writes a literal `NameValuePairs` array count of zero:
+Nothing in `crates/` reads `resources.sequences_nvp`. Apart from one case, every `onSequence` emit site writes a literal `NameValuePairs` array count of zero. The exception is an NPC source's ability phase sequences (Begin, End, Interrupt), which write one hardcoded pair, `getAmmoType=false` (`cell/abilities/use_ability/npc_weapon_nvps.rs`, NY-22a); it is not read from `sequences_nvp`. The other emit sites:
 
 | Emit site | Line |
 |-----------|------|

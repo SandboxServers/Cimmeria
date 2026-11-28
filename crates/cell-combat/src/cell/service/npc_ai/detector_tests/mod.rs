@@ -27,6 +27,7 @@ mod leash;
 mod off_mesh;
 mod path;
 mod state;
+mod target_update;
 
 /// Every captured row with this `target` and `event`.
 pub(super) fn rows(logs: &LogCaptureGuard, target: &str, event: &str) -> Vec<Captured> {

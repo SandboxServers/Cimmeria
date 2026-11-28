@@ -25,9 +25,12 @@ use crate::test_support::require_db_or_skip;
 /// Boot hold 1597 and its release 1598, and DR-S1's Aimed Shot: Torso 640 (its
 /// effect 703 now has the numbers its text states). NC-12 gave 710 and 1433 their
 /// damage payloads (effects 736 and 1717, both bound to `MeleePhysicalDamage`), so
-/// they join the count. The one number to update when a packet
-/// lights up more abilities.
-const HAS_MECHANICS_TODAY: usize = 291;
+/// they join the count. The NPC combat V2 and Straegis Titan seed rows add eight
+/// more with a damage NVP or script: Titan Melee 3500 and Ranged Attack 3501 (effects
+/// 9170, 9171), Bite 983 (effect 1092), and the V2 drone, fists and walker attacks
+/// 733, 595, 1216, 1209 and 1186 (effects 774, 657, 1381, 1378, 1350). The one number
+/// to update when a packet lights up more abilities.
+const HAS_MECHANICS_TODAY: usize = 299;
 
 /// The archetype starters every new character holds: Pistol Shot, Strike,
 /// Heal Focus, Health Heal, Recuperation.

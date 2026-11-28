@@ -65,7 +65,7 @@ use hit_ids::HitIds;
 /// same invocation — AoE callers should generate a fresh `effect_seq`
 /// for each secondary target so the client can correlate per-target
 /// effect packets independently.
-pub(super) async fn apply_damage_to_target(
+pub(crate) async fn apply_damage_to_target(
     entity_id: u32,
     target_eid: u32,
     ability_id: i32,
@@ -402,6 +402,9 @@ async fn apply_hit(
             effect_seq,
             result_code: qr_result.result_code,
             effect_results: &effect_results,
+            effect_ids: ability_def
+                .as_ref()
+                .map_or(&[][..], |d| d.effect_ids.as_slice()),
             target_stat_update,
         },
         tx,
@@ -622,6 +625,7 @@ mod debug_notes;
 mod duel_gate;
 mod effect_scripts;
 mod hit_ids;
+mod hit_sequence;
 mod hit_wire;
 mod nvp_damage;
 mod pulse_registration;
@@ -654,6 +658,10 @@ mod damage_seed_live_db_tests;
 mod decision_rows_tests;
 #[cfg(test)]
 mod god_mode_tests;
+#[cfg(test)]
+mod hit_sequence_tests;
+#[cfg(test)]
+mod npc_v2_seed_live_db_tests;
 #[cfg(test)]
 mod per_effect_damage_tests;
 #[cfg(test)]

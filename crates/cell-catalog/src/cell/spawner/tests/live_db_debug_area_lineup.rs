@@ -15,9 +15,10 @@
 //!   added later with a new look fails here until it gets a lineup row (the
 //!   guard counts looks, not templates);
 //! * the block holds each look once, 161 actors, each with one spawn;
-//! * every actor is a display copy only: no event set, ability set, loot,
-//!   dialog, interactions, patrol, wander or radius overrides, and nothing
-//!   anywhere in `resources` points at it;
+//! * every actor is a display copy only: no event set, loot, dialog,
+//!   interactions, patrol, wander or radius overrides, and nothing anywhere
+//!   in `resources` points at it. An ability set is allowed when it mirrors
+//!   the source template's set (`live_db_debug_area_lineup_sets`);
 //! * every nameplate and tag names its source template and body set;
 //! * every row loads into world 1300 as a stationary, friendly (faction 1)
 //!   mob, and the footers leave both sequences past the block;
@@ -203,12 +204,14 @@ mod live_db {
 
     /// Every actor is a display copy only (owner requirement 4): faction 1,
     /// class mob, no flags, and every behaviour column empty: no event set,
-    /// ability set, ammo, loot, vendor lists, trainer list, dialog speaker,
+    /// ammo, loot, vendor lists, trainer list, dialog speaker,
     /// interaction type or sets, weapon, patrol, wander, follow, speed,
     /// leash, aggro or assist radius, cover use, training-dummy mark or
     /// respawn. Faction 1 is what makes it non-combat: players may damage
-    /// only faction 10, and no faction is hostile to 1. Revert proof: give a
-    /// clone event set 570 or ability set 2 and this names it.
+    /// only faction 10, and no faction is hostile to 1. An ability set is
+    /// allowed when it mirrors the source template's set
+    /// (`live_db_debug_area_lineup_sets`). Revert proof: give a clone event
+    /// set 570 and this names it.
     #[tokio::test]
     async fn debug_area_lineup_live_db_actors_are_display_copies_only() {
         let pool = require_db_or_skip!();
@@ -217,7 +220,7 @@ mod live_db {
              WHERE template_id BETWEEN $1 AND $2 AND NOT ( \
                    faction = $3 AND class = 'mob' AND flags = 0 \
                AND interaction_type = 0 AND event_set_id IS NULL \
-               AND ability_set_id IS NULL AND ammo_type IS NULL \
+               AND ammo_type IS NULL \
                AND loot_table_id IS NULL AND buy_item_list IS NULL \
                AND sell_item_list IS NULL AND repair_item_list IS NULL \
                AND recharge_item_list IS NULL AND trainer_ability_list_id IS NULL \
@@ -374,8 +377,10 @@ mod live_db {
 
     /// Every lineup row loads into world 1300 as what it is meant to be: a
     /// stationary, friendly mob that stands still and never fights, carrying
-    /// its nameplate, with a unique tag. Revert proof: clear `is_stationary`
-    /// or drop `display_name` from the loader query, and this names it.
+    /// its nameplate, with a unique tag. Abilities come only from a set that
+    /// mirrors the source (`live_db_debug_area_lineup_sets`). Revert proof:
+    /// clear `is_stationary` or drop `display_name` from the loader query,
+    /// and this names it.
     #[tokio::test]
     async fn debug_area_lineup_live_db_rows_load_friendly_and_stationary() {
         let pool = require_db_or_skip!();
@@ -406,8 +411,8 @@ mod live_db {
             if r.display_name.as_deref().is_none_or(str::is_empty) {
                 why.push("no nameplate".into());
             }
-            if r.event_set_id.is_some() || !r.ability_ids.is_empty() || r.loot_table_id.is_some() {
-                why.push("has an event set, abilities or loot".into());
+            if r.event_set_id.is_some() || r.loot_table_id.is_some() {
+                why.push("has an event set or loot".into());
             }
             if r.interaction_type != 0
                 || !r.static_interaction_sets.is_empty()
