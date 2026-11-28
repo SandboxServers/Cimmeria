@@ -143,3 +143,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [client-mouse-lock-pd38](client-mouse-lock-pd38.md) — the client never clips the cursor in game; engine mode global addresses
 - [ScavDog combat assets (NC-05)](scavdog-combat-assets-nc05.md) — one attack anim, no notifies, no notify or literal mob_scav event path, player unresolved, cooked abilities lack event sets
 - [Straegis Titan assets (NX-04)](straegis-titan-assets-nx04.md) — 12 anims no notifies, no stances or tree path, 35.15 is eye height, GLB ref = loot sparkle
+- [Horden assets (NX-06)](horden-assets-nx06.md) — mesh+textures only, no AnimSet or link in any known build, 54-bone rig matches no MOB, ref pose inferred

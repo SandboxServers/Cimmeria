@@ -1,0 +1,182 @@
+# Horden assets, the missing AnimSet and the options (NX-06)
+
+> **Campaign**: [npc-combat-v1-1](../../analysis/npc-combat-v1-1/README.md), packet NX-06
+> **Date**: 2026-11-28
+> **Sources**: the owner's local client trees, read-only: the QA client `..\SGW\Stargate Worlds-QA\Working`, the second client copy `..\SGW\Client\game\Working` and the editor download `..\SGW\Editor-download\extracted`. Also the SGW UE3 source port `..\SGW\Src` and the three SGW_FINAL index bundles (overview export, complete RE review bundle, developer handoff), which the owner holds as a local download. No client file was copied into the repo.
+> **Tools**: `tools/upk_parser.py` (`PackageReader`: names, imports, exports, tagged properties), a scratch RefSkeleton decoder built on it (FMeshBone layout from `..\SGW\Src`), SHA-256 over each copy, a whole-tree byte search of the QA tree (ASCII and UTF-16, inside the cooked `.pak` ZIPs too), and the CSV manifests inside the SGW_FINAL bundles.
+> **Related**: [scavdog-combat-assets.md](scavdog-combat-assets.md) (the same survey for a creature that has animation), [ability-animation-links.md](ability-animation-links.md), [../../content/debug-area.md](../../content/debug-area.md) (the two Horden spawns).
+
+## Summary
+
+`MOB_Horden.upk` is a mesh and its textures, and nothing else. Its ten exports are one SkeletalMesh with a 54-bone skeleton, one BodySet, one BodyComponent, one material instance, four textures and two redirectors. There is no AnimSet, AnimTree, AnimSequence, PhysicsAsset or morph target. The name table does not even contain the property names (`BodyStances`, `AnimationSet`, `AnimationTreeName`, `PhysicsAsset`) that a BodySet uses to point at animation stored in another package. So the Horden does not just lack its own animation; it has no link to anyone else's. Its sounds, particles, sockets and Kismet arrays all have count 0. In the QA tree the bytes `horden` occur in no file except this package, not even in the global component list or the cooked paks.
+
+All three local copies are the same file (530,673 B, SHA-256 `22C4CB6A…E24EE5D50`). The SGW_FINAL manifest records the package in five builds, from 58674 to QA4046. It first appears in 58674, and its size changes by no more than 73 B across them. That is far too small for an AnimSet, so no recorded build is likely to hold Horden animation. No other `MOB_*` skeleton shares the Horden's bone names, so no other creature's AnimSet can drive it.
+
+Answers: **D-NX1**: no Horden animation can be recovered from any build the project or the SGW_FINAL indexes know of. **D-NX2**: there is no attack evidence in the client or the seeds. Both are classed in §8.
+
+## Evidence classes
+
+Every row carries one of the six classes from the campaign spec: ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA (`db/resources` seeds or the Python server), CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED and UNRESOLVED.
+
+This packet's brief allows ORIGINAL CLIENT VERIFIED only with visual confirmation, and nobody looked at the Horden in game for this packet. Facts read byte for byte from the client packages are therefore classed **STRONGLY INFERRED** and tagged *(package read)*. They are as firm as the scavdog doc's ORIGINAL CLIENT VERIFIED rows in method; the tag records the missing visual check. NX-31's screenshots can promote the render rows.
+
+## 1. Package inventory
+
+`..\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC\Packages\Character\MOB_Horden.upk`: 530,673 B; Epic 486, licensee 8, engine 3004; uncompressed; header 4,525 B; 143 names, 10 imports, 10 exports.
+
+| Export | Class | Object | Size (B) | Facts | Class |
+|---|---|---|---|---|---|
+| 0 | BodyComponent | `MOB_Horden00` | 437 | `BodySetList = [BS_MOB_Horden]`, `Priority = 0`, one `CompositeMeshes` entry (slot `Main`, mesh `MOB_Horden`); `CompositeMaterials`, `BodySockets`, `BodyParticles`, `BodySounds` and `KismetData` all have count 0 | STRONGLY INFERRED *(package read)* |
+| 1 | BodySet | `BS_MOB_Horden` | 801 | Properties: `GroupName` (empty), `ParentMaterial = Tol-Horden00_MI`, `BodySlots` (slot `Main`), `TextureAtlases` (4 entries). No `BodyStances`, no `AnimationTreeName`, no physics reference | STRONGLY INFERRED *(package read)* |
+| 2 | MaterialInstanceConstant | `Tol-Horden00_MI` | 532 | Parent import `Character_D-S-N-T_Tint`; texture parameter `D = Tol-Horden00_D` | STRONGLY INFERRED *(package read)* |
+| 3, 4 | ObjectRedirector | `MOB_Horden_BC`, `MOB_Horden_BS` | 16 each | Old names for the component and the body set | STRONGLY INFERRED *(package read)* |
+| 5 | SkeletalMesh | `MOB_Horden` | 172,809 | One `LODInfo` entry, one material, 54 bones (§3) | STRONGLY INFERRED *(package read)* |
+| 6-9 | Texture2D | `Tol-Horden00_D`, `_N`, `_S`, `_TM` | 151,091 / 152,607 / 37,827 / 10,012 | Diffuse, normal, specular and tint mask | STRONGLY INFERRED *(package read)* |
+
+The ten imports are six class objects (ObjectRedirector, BodyComponent, BodySet, MaterialInstanceConstant, SkeletalMesh, Texture2D), the parent material and its package, and the Core and Engine packages. Nothing is imported from an animation, physics, sound or Kismet class or package.
+
+The name table (143 entries) has no `AnimSet`, `AnimSequence`, `AnimTree`, `AnimTreeTemplate`, `AnimationSet`, `AnimationTreeName`, `BodyStances`, `PhysicsAsset`, `MorphTarget` or `Notifies` entry. The names `BodyParticles`, `BodySounds`, `BodySockets` and `KismetData` are present only because the BodyComponent writes the empty arrays. **STRONGLY INFERRED** *(package read)*.
+
+Each texture records its source art path, `C:\perforce\ProductionRoot\SGW\Art\characters\npc\MOBs\Horden\textures\Tol-Horden00_<D|N|S|TM>.tga`. The asset lived in CME's Perforce under `Art\characters\npc\MOBs\Horden`. The `Tol-` prefix is a texture naming prefix, not a world folder. **STRONGLY INFERRED** *(package read)*.
+
+## 2. Cross-build search (F2 confirmed)
+
+### Local trees
+
+| Tree | MOB_Horden.upk | Other Horden files | Class |
+|---|---|---|---|
+| `..\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC\Packages\Character\` | 530,673 B, SHA-256 `22C4CB6A68A231597E6FD7B7CDD438543355A168FE4AD1AEBA66F51E24EE5D50` | none by name. A byte search of the whole `Working` tree (8,049 files, ASCII and UTF-16, cooked `.pak` members included) finds `horden` only in this package | STRONGLY INFERRED *(package read)* |
+| `..\SGW\Client\game\Working\SGWGame\CookedPC\Packages\Character\` | same size, same hash | none by name | STRONGLY INFERRED *(package read)* |
+| `..\SGW\Editor-download\extracted\SGWGame\CookedPC\Packages\Character\` | same size, same hash | none by name | STRONGLY INFERRED *(package read)* |
+| `..\SGW\map-backups\` | absent | none | STRONGLY INFERRED *(package read)* |
+| `..\SGW\Src\` (UE3 source port) | absent; a search for `horden` finds nothing | Not original source. Its `README_SGW_PORT.md` calls it "UNBUILT, UNTESTED": an SGW package-version port onto a later UE3 tree, with version tables, a 486 loader and saver and SGW animation serializers. No binaries are present locally | STRONGLY INFERRED |
+
+The global component list does not name the Horden either; the ScavDog, by contrast, is listed there ([scavdog-combat-assets.md §1](scavdog-combat-assets.md#1-package-inventory)). Template 72's `MOB_Horden.BS_MOB_Horden` reference exists only in the seed.
+
+### Builds recorded in the SGW_FINAL indexes
+
+The complete RE review bundle's `REPORTS/02_ALL_BUILD_FILE_MANIFEST.csv` lists files from 12 builds: full snapshots 43485, 55124, 57050, 58674, 60130, 62429, 63682 and QA4046, and partial recoveries 45032, 46694, 47977 and 49486. The bundles are indexes only (paths, sizes, hashes); the builds themselves sit on an off-machine archive that the manifest's `Root` column names and the project does not hold.
+
+| Build | MOB_Horden.upk | Size (B) | SHA-256 prefix | Class |
+|---|---|---|---|---|
+| 43485, 55124, 57050 | absent (14 `MOB_` packages each) | — | — | STRONGLY INFERRED |
+| 58674 | first appearance (15 `MOB_` packages from here on) | 530,673 | `6407d2bc` | STRONGLY INFERRED |
+| 60130 | present | 530,746 (+73) | `26e4f0f4` | STRONGLY INFERRED |
+| 62429 | present | 530,723 (+50) | `ae93cc6a` | STRONGLY INFERRED |
+| 63682 | present | 530,673 | `e266bf65` | STRONGLY INFERRED |
+| QA4046 | present; the hash matches the local copies | 530,673 | `22c4cb6a` | STRONGLY INFERRED |
+| 45032, 46694, 47977, 49486 | absent from the partial recoveries | — | — | UNRESOLVED (a partial build's absence is unknown, not proof) |
+
+What this shows:
+
+- The Horden was added between builds 57050 and 58674. Build 43485 also holds uncooked `Content\Packages\Character\` source packages (the human `*_animation.upk` sets, `sgwanimtrees.upk` and every other `MOB_` package), and none is a Horden; the creature postdates that snapshot. **STRONGLY INFERRED.**
+- Across the five builds that have it, the package changes by at most 73 B. The ScavDog's eight-sequence AnimSet makes its package 916,314 B, against 530,673 B here. An AnimSet, an AnimTree or even a stance entry pointing at an external set would add far more than 73 B, or names the package does not carry. No recorded build is likely to hold a Horden AnimSet. **STRONGLY INFERRED** (sizes and hashes only; no byte diff is possible without the builds).
+- The manifest has no Horden file other than `MOB_Horden.upk` in any build: no `VFX-Horden`, no animation package, no audio bank. **STRONGLY INFERRED.**
+- `REPORTS/13_MISSING_WORLD_ASSET_CANDIDATES.csv` and the developer handoff's `WORLDS/MISSING_UNRECOVERED/Tol/01_DIRECT_ASSET_CANDIDATES.csv` list the `Tol-Horden00` textures and material as candidates for the unrecovered world Tol. Their own grade is `CANDIDATE_NOT_PROVEN_DIRECT_LEXICAL_ASSOCIATION`: a guess from the `Tol-` prefix. The texture source path in §1 is `MOBs\Horden`, not a Tol folder. **UNRESOLVED.**
+
+## 3. Skeleton
+
+`MOB_Horden.MOB_Horden` (export 5) RefSkeleton: **54 bones, depth 8**. In this package FMeshBone records are 48 B (name, flags, orientation, position, child count, parent index; no bone colour). Mesh bounds give an extent of about 98 x 296 x 90 units, which is long in Y: the tail. **STRONGLY INFERRED** *(package read)*.
+
+| # | Bone | Parent | Children | # | Bone | Parent | Children |
+|---|---|---|---|---|---|---|---|
+| 0 | `Origin` | — | 1 | 27 | `b_tailSpine_05` | 26 | 1 |
+| 1 | `b_ROOT` | 0 | 7 | 28 | `b_tailSpine_6NUB` | 27 | 0 |
+| 2 | `b_chest_01` | 1 | 1 | 29 | `b_tail1_01` | 15 | 1 |
+| 3 | `b_chest_02` | 2 | 1 | 30 | `b_tail1_02` | 29 | 1 |
+| 4 | `b_chest_04NUB` | 3 | 0 | 31 | `b_tail1_03NUB` | 30 | 0 |
+| 5 | `b_R_Clavicle` | 1 | 1 | 32 | `Box11` | 15 | 2 |
+| 6 | `b_R_arm1` | 5 | 1 | 33 | `Box32` | 32 | 1 |
+| 7 | `b_R_arm2` | 6 | 1 | 34 | `b_L_2Squish` | 33 | 0 |
+| 8 | `b_R_arm3` | 7 | 1 | 35 | `Box31` | 32 | 1 |
+| 9 | `b_R_arm4NUB` | 8 | 0 | 36 | `b_R_2Squish` | 35 | 0 |
+| 10 | `b_L_Clavicle` | 1 | 1 | 37 | `b_head` | 1 | 2 |
+| 11 | `b_L_arm1` | 10 | 1 | 38 | `b_Mouth` | 37 | 2 |
+| 12 | `b_L_arm2` | 11 | 1 | 39 | `b_MouthOver` | 38 | 0 |
+| 13 | `b_L_arm3` | 12 | 1 | 40 | `b_MouthUnder` | 38 | 0 |
+| 14 | `b_L_arm4NUB` | 13 | 0 | 41 | `Box25` | 37 | 5 |
+| 15 | `b_tailSpine_01` | 1 | 3 | 42 | `b_Bubble_T` | 41 | 0 |
+| 16 | `b_tailSpine_02` | 15 | 3 | 43 | `b_Bubble__R` | 41 | 0 |
+| 17 | `b_tail2_01` | 16 | 1 | 44 | `b_Bubble_B` | 41 | 0 |
+| 18 | `b_tail2_02` | 17 | 1 | 45 | `b_Bubble_L` | 41 | 0 |
+| 19 | `b_tail2_03NUB` | 18 | 0 | 46 | `b_Bubble_U` | 41 | 0 |
+| 20 | `Box02` | 16 | 2 | 47 | `Box09` | 1 | 2 |
+| 21 | `Box35` | 20 | 1 | 48 | `Box29` | 47 | 1 |
+| 22 | `b_L_3Squish` | 21 | 0 | 49 | `b_L_1Squish` | 48 | 0 |
+| 23 | `Box34` | 20 | 1 | 50 | `Box30` | 47 | 1 |
+| 24 | `b_R_3Squish` | 23 | 0 | 51 | `b_R_1Squish` | 50 | 0 |
+| 25 | `b_tailSpine_03` | 16 | 1 | 52 | `notaBoneanymore` | 1 | 1 |
+| 26 | `b_tailSpine_04` | 25 | 1 | 53 | `b_ChestyWiggle` | 52 | 0 |
+
+The rig is custom, not a Biped: a chest chain, two four-segment arms with clavicles, a six-segment tail spine with two three-segment side tails, a head with an upper and lower mouth, a five-bone "bubble" ring, three left/right pairs of "Squish" bones on `Box*` helpers, and a wiggle bone under a helper named `notaBoneanymore`. The `Box*` names are 3ds Max helper objects exported as bones. The Squish, Bubble and Wiggle bones suggest the artist planned soft-body deformation (squashing sides, an inflating sac). That reading of intent is **STRONGLY INFERRED** from the names; no asset shows those bones moving.
+
+### Comparison with every other MOB skeleton
+
+Every `MOB_*.upk` in the QA `Packages\Character\` folder was decoded the same way (14 packages, 20 skeletal meshes). None has the Horden's hierarchy. The most any shares is three bone names:
+
+| Package | Mesh(es) | Bones | Shared names | Class |
+|---|---|---|---|---|
+| `MOB_AncientDrone.upk` | `AncientDrone_Mesh` | 27 | `Origin`, `b_ROOT`, `b_head` | STRONGLY INFERRED *(package read)* |
+| `MOB_AMBRat.upk` | `MOB_AMBRat` | 31 | `b_ROOT`, `b_head` | STRONGLY INFERRED *(package read)* |
+| `MOB_AN_Android`, `MOB_BattleWalker`, `MOB_CA_DroneTank` (4 meshes), `MOB_Carnosaur`, `MOB_Goauld_Drone`, `MOB_Lenny` (2), `MOB_Rhinolion`, `MOB_ScavDog` (2), `MOB_StraegisBeacon`, `MOB_StraegisFighter`, `MOB_StraegisTitan`, `MOB_TwillaTree_Bottom` | — | 19-215 | `Origin` only | STRONGLY INFERRED *(package read)* |
+| `MOB_TwillaTree.upk` | `MOB_TwillaTree_Top` | 95 | none | STRONGLY INFERRED *(package read)* |
+
+UE3 maps an AnimSequence's tracks to bones by name, so a set authored for another skeleton would move at most `b_ROOT` and `b_head`. No existing creature AnimSet can be borrowed. **STRONGLY INFERRED.**
+
+## 4. What the client renders with no AnimSet
+
+With no `AnimationTreeName` on the BodySet, the component gets no AnimTree. In the UE3 source in `..\SGW\Src`, `USkeletalMeshComponent` creates `Animations` only `if( !Animations && AnimTreeTemplate )` (`Engine\Src\UnSkeletalComponent.cpp` lines 265 and 369). `UpdateSkelPose` (line 3389) blends only when `Animations && !bForceRefpose` (line 3552); otherwise it calls `UAnimNode::FillWithRefPose(LocalAtoms, RequiredBones, SkeletalMesh->RefSkeleton)` (lines 3622-3624). So the mesh draws in its **reference (bind) pose**: textured and lit, but frozen. It does not idle, walk, attack, flinch or die; the server can still move it, and it slides along the ground in that pose. **STRONGLY INFERRED**: the source is a later UE3 tree, not engine 3004, and the path in `SGW.exe` through SGW's body-set code is not traced. NX-07 (client creature animation path) can confirm it in Ghidra; NX-31's screenshots can confirm it visually.
+
+With no PhysicsAsset there is no ragdoll either; on death the corpse stays in the reference pose. **STRONGLY INFERRED**, same basis.
+
+## 5. Seed rows and spawns
+
+| Item | Row | Facts | Class |
+|---|---|---|---|
+| Template 72 `Horden` | `db/resources/Entities/Seed/entity_templates.sql:115` | `class = mob`, level 1, faction 10, `body_set = MOB_Horden.BS_MOB_Horden`, `components = {MOB_Horden.MOB_Horden00}`, `event_set_id = 570` ("Players default event set", `Events/Seed/event_sets.sql:1323`, a generic set), tint values. No `name_id`, `ability_set_id`, `loot_table_id` or `weapon_item_id` | EARLIEST LEGACY DATA |
+| Template 1558 `DebugArea Visual Lineup - Horden` | `db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:352` | Copy of 72 for the lineup: faction 1, no event set, `training_dummy = false`, `display_name = Horden #72 BS_MOB_Horden` | CURRENT CIMMERIA IMPLEMENTATION |
+| Body set | `db/resources/Visuals/Seed/body_sets.sql:25` | `ref_skeletal_mesh = MOB_Horden`, `eye_height = 1.68` (an eye height, not a scale) | EARLIEST LEGACY DATA |
+| Body component | `db/resources/Visuals/Seed/body_components.sql:2469`, `body_component_visuals.sql:1569` | `BS_MOB_Horden`, slot `Main`, mesh `MOB_Horden`, matching the package | EARLIEST LEGACY DATA |
+| Skeletal mesh | `db/resources/Visuals/Seed/skeletal_meshes.sql:3887` | `socket_names = {}` (the package has none, so this is right), `bone_names = {}` (the package has 54; §3) | EARLIEST LEGACY DATA |
+
+Every Horden spawn in `db/resources` (a search of every `INSERT` with `template_id` 72 or 1558):
+
+| Spawn | World | Template | Position | Tag | Notes | Class |
+|---|---|---|---|---|---|---|
+| 13310 | 1300 (Debug Area) | 72 | (113.00, 23.06, -592.00) | `DebugArea_Gallery_72` | Not stationary, `respawn_secs = 20`, `aggression_override = 3`; `spawnlist_debug_area_npcs.sql:64` | CURRENT CIMMERIA IMPLEMENTATION |
+| 14018 | 1300 (Debug Area) | 1558 | (366.00, 6.58, -909.00) | `DebugArea_VisualLineup_72` | Stationary, lineup set "Visual NPC Lineup - Creatures and machines"; `spawnlist_debug_area_lineup.sql:338` | CURRENT CIMMERIA IMPLEMENTATION |
+
+Two spawns, both in world 1300 and both added by Cimmeria. No shipped world spawns a Horden, and no respawner, spawn set or patrol names one. Where the Horden was meant to live is **UNRESOLVED** (§2: the Tol association is an unproven guess).
+
+## 6. Options
+
+| Option | What it gives | Cost | Gates | Class |
+|---|---|---|---|---|
+| **(a) Static mesh only** (today) | A correctly textured Horden that never moves its bones: a statue that slides when it moves (§4). Server combat would play with no visible attack, hit or death | None; it is the current state | G1, recorded in the registry and on the debug-area row; D-NX2 hold fire keeps it from fighting invisibly | CURRENT CIMMERIA IMPLEMENTATION |
+| **(b) Another build** | The original animation, if any existed | Cheap if a build turns up; impossible otherwise | §2 makes it unlikely in builds 58674-QA4046. Candidates: a build after QA4046, or a dev or press build not in the manifest; the off-machine archive behind the SGW_FINAL manifest (it holds the five builds, but by size they match ours); CME's Perforce (`ProductionRoot\SGW\Art\characters\npc\MOBs\Horden`), where the source `.max` scene and any animation work would have lived, held only by former CME staff. Owner question: does anyone hold a post-QA4046 build or the Perforce art? Never rehost what turns up | UNRESOLVED |
+| **(c) Authored AnimSet, shipped as a client patch** | New idle, move, attack, hit and death sequences for the 54-bone rig, plus an AnimTree and a BodySet stance entry | High: an animator, a UE3 toolchain that writes engine-3004 / licensee-8 packages, and a patched `MOB_Horden.upk` (or a new package and a patched BodySet) distributed through the signed manifest | Owner decision (new content, client patch, D-NX1). Toolchain: the only lead is the `..\SGW\Src` port, which claims a 486 saver and SGW animation serializers but is "UNBUILT, UNTESTED", with its only build log on another machine. Every patch must be lab-loaded before it enters the manifest. Fidelity: any sequence is invented, so it is RECONSTRUCTED, never original | RECONSTRUCTED |
+| **(d) Procedural animation** | Bone motion without authored sequences | — | Not available from this package. UE3's procedural tools (SkelControls such as LookAt or Lerp, morph targets, physics-driven bones or ragdoll) all need an AnimTree, a MorphTargetSet or a PhysicsAsset, and the package has none (§1). Adding one is a new authored asset, so (d) collapses into (c). The server cannot pose bones; it sends position, heading and state only | STRONGLY INFERRED |
+
+## 7. Open questions
+
+- Does `SGW.exe` take the reference-pose path for a BodySet with no AnimTree, or does SGW's body-set code fall back to some default tree? NX-07 (Ghidra), then NX-31 (screenshots).
+- Does a build after QA4046, or any dev or press build outside the SGW_FINAL manifest, exist? Owner question (D-NX1).
+- Where did CME mean to place the Horden? Nothing in the client or the seeds says.
+- What was the +73 B change in build 60130 (and +50 B in 62429)? It needs a byte diff against those builds, which the project does not hold. By size it is a property or name tweak, not animation.
+
+## 8. Answers for D-NX1 and D-NX2
+
+| Decision | Question | Answer | Class |
+|---|---|---|---|
+| D-NX1 | Is any Horden animation recoverable? | **No, from anything the project holds or the SGW_FINAL indexes record.** The package has no AnimSet and no reference to an external one in any local tree (§1, §2), five recorded builds carry a package of the same size (§2), and no other skeleton matches (§3). The remaining routes are (b), a build or Perforce art nobody has offered, and (c), RECONSTRUCTED authoring behind a client patch | STRONGLY INFERRED |
+| D-NX2 | Is there any attack evidence? | **None.** The package has no sequences, sockets, particles, sounds or Kismet; no other QA file names the Horden; template 72 has no ability set, and its event set is the generic default. Any attack would be RECONSTRUCTED (the 983 Bite alternative) and would play with no animation under option (a) | UNRESOLVED (absence; nothing to recover) |
+
+## 9. Reproducing the searches
+
+Run from any directory with the owner's local trees in place. Nothing here copies a client file.
+
+- **Hashes (§2):** `Get-FileHash '<tree>\SGWGame\CookedPC\Packages\Character\MOB_Horden.upk'` for the three `<tree>` roots in the Sources line. Each returns 530,673 B and `22C4CB6A…E24EE5D50`.
+- **Whole-tree byte search (§2):** walk every file under the QA `Working` folder (8,049 files, 8.4 GB). Search each file for the case-insensitive pattern `horden` in ASCII and in UTF-16LE (`h\x00o\x00r\x00d\x00e\x00n\x00`, with the NULs optional). For each file that is a valid ZIP (the cooked `.pak` files), search the filename and the unpacked content of every member. `Menfa_Dark-0002ffff.umap` and `Menfa_Light-0002ffff.umap` look like ZIPs but are not valid ones, so scan them as raw bytes. Result: one hit, `MOB_Horden.upk`.
+- **Package contents (§1):** `tools/upk_parser.py`, `PackageReader(path).parse()`. It reports 143 names, 10 imports and 10 exports. No name contains `Anim`, `PhysicsAsset` or `Morph`. The skeleton table in §3 comes from the SkeletalMesh export's RefSkeleton, decoded with the layout in `.claude/agent-memory/game-archaeology-specialist/horden-assets-nx06.md`; the scratch decoder is not committed.
+- **Builds (§2):** the manifest is `REPORTS/02_ALL_BUILD_FILE_MANIFEST.csv` in `SGW_FINAL_COMPLETE_RE_REVIEW_BUNDLE.zip` (SHA-256 `35a77982664541e9c61cee5314d827d326bc5fe44b29857543cebd490c768fcc`). Filter `Path` on `horden`, case-insensitive: 5 rows, builds 58674, 60130, 62429, 63682 and QA4046. Filter `Path` on `(^|\\)MOB_[^\\]*\.upk$` and group by `Build`: 14 packages up to 57050, 15 from 58674. The Tol candidate rows are in `REPORTS/13_MISSING_WORLD_ASSET_CANDIDATES.csv` in the same ZIP and in `WORLDS/MISSING_UNRECOVERED/Tol/01_DIRECT_ASSET_CANDIDATES.csv` in `SGW_FINAL_DEVELOPER_HANDOFF.zip` (SHA-256 `0317e0d4445f1c851bb60ee910fc8ea77b5661bfd589d315015dfcadc1cfb28a`). A case-insensitive search of all three ZIPs, including `SGW_FINAL_OVERVIEW_EXPORT.zip` (SHA-256 `a12060f202cb219921a6f9d9292fc67cc47e0025a2ffea58ed7a986b76b4b6b2`), finds `horden` only in those three files.
+- **Spawns (§5):** search `db/resources` for `Horden`: it finds the template, body set, body component and mesh rows and the two spawns. There is no hit under `crates/`.
