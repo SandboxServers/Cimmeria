@@ -30,7 +30,6 @@ pub(super) const JAFFA_GUARD: (&str, i32) = ("DebugArea_Ref_JaffaGuard", 1380);
 pub(super) const JAFFA_LIEUTENANT: (&str, i32) = ("DebugArea_Ref_JaffaLieutenant", 1381);
 /// The Z12 attack abilities: 559 SMG burst, 221 Energy Shock, 1433 Mob Strike,
 /// 584 staff ranged, 710 Staff Melee AA.
-#[allow(dead_code)]
 pub(super) const Z12_ABILITIES: [i32; 5] = [559, 221, 1433, 584, 710];
 
 /// Each Z12 tag names the template its pen spawns (NY-01). Revert proof: changing a

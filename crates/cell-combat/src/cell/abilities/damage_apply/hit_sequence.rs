@@ -2,11 +2,10 @@
 //! plays its `Effect_Hit_*` event on the target. Server-only, the same packet
 //! on every hit (C7). Legacy: `AbilityManager.py:879-893` (`playSequence`).
 
-use tokio::sync::mpsc;
-
 use cimmeria_entity::abilities::{
     sequence_event_name, RC_CRITICAL, RC_DOUBLE_CRITICAL, RC_GLANCING, RC_HIT, RC_MISS,
 };
+use tokio::sync::mpsc;
 
 use super::super::messaging::WireRoute;
 use super::super::use_ability::ability_sequence_args;
