@@ -12,10 +12,11 @@ use cimmeria_entity::cell_entity::{CellEntity, MobAggression};
 use super::faction_reaction::reaction;
 
 /// Default NPC attack ability ID: "Pistol Shot" (ability 592, ranged DD).
-/// Was incorrectly 597 ("Heal Focus") — a self-heal, not an attack. Granted
-/// at spawn only to an NPC whose template names no ability set and carries a
-/// human firearm component (D-NC1, NC-30; D-NC13, NC-50b); the ability selector no longer
-/// falls back to it. Re-exported as `cell::combat::NPC_DEFAULT_ABILITY`.
+/// Was incorrectly 597 ("Heal Focus") — a self-heal, not an attack. No record
+/// spawn grants it: `PLACEHOLDER_POLICY` is `Never` (NR-15, D-NR5), and the
+/// ability selector does not fall back to it. Only the bare-position
+/// `SpaceManager::spawn_npc`, which tests use, still adds it. Re-exported as
+/// `cell::combat::NPC_DEFAULT_ABILITY`.
 pub const NPC_DEFAULT_ABILITY: i32 = 592;
 
 /// Default proximity-aggro radius in world units (D-NA09), used when

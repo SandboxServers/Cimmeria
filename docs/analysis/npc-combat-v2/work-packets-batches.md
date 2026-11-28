@@ -96,7 +96,7 @@ templates.insert(SENTINEL, probe);
 | Set | Description | Abilities | Class (C5) |
 |---|---|---|---|
 | 366 | `NPC V2 B1 assault rifle and SMG humans` | 559, 595 | STRONGLY INFERRED (weapon-map.md) |
-| 373 | `NPC V2 Malfunctioning Drone and DroneTank` | 1216 | STRONGLY INFERRED (NR-06) |
+| 373 | `NPC V2 Malfunctioning Drone` | 1216 | STRONGLY INFERRED (NR-06) |
 | 374 | `NPC V2 Ancient Drone` | 1216, 1209 | STRONGLY INFERRED (NR-06) |
 | 375 | `NPC V2 BattleWalker` | 1216, 1186 | STRONGLY INFERRED (NR-06) |
 | 380 | `NPC V2 AMBRat` | 983 | RECONSTRUCTED (NR-05) |
@@ -135,6 +135,8 @@ templates.insert(SENTINEL, probe);
 
 ### NR-12 B1 firearm humans take set 366
 
+- **Superseded in part (2026-11-28):** [worknotes/NR-12-ruling.md](worknotes/NR-12-ruling.md) moved lineup 1412, 1426, 1438 and 1448 to set 3 (they mirror their sources, D-NR4) and added template 178 to set 366. What merged is in [batch-spec.md § 4](batch-spec.md#4-template-rows-by-packet); the rows below are as dispatched.
+
 - **Agent:** packet-coder. **Host:** windows. **Depends:** NR-11 and NR-03 in.
 - **Branch:** `npc-combat-v2/NR-12-firearm-humans`. **Worktree:** `nr-12`. **Sentinels:** `0x7000_0340`-`0x7000_0343`.
 - **Commit:** `feat(seeds): firearm humans fire their own weapon (NR-12)`
@@ -157,6 +159,8 @@ templates.insert(SENTINEL, probe);
 - **Lane:** the standard lane, steps 1-5.
 
 ### NR-13 B3 mechanical
+
+- **Superseded in part (2026-11-28):** lineup 1563 (DroneTank, NoTemplate tag) stays NULL (NR-13 deviation; NR-12 ruling general rule). What merged is in [batch-spec.md § 4](batch-spec.md#4-template-rows-by-packet).
 
 - **Agent:** packet-coder. **Host:** windows. **Depends:** NR-11 and NR-03 in.
 - **Branch:** `npc-combat-v2/NR-13-mechanical`. **Worktree:** `nr-13`. **Sentinels:** `0x7000_0344`-`0x7000_0347`.

@@ -239,14 +239,15 @@ Run it as `python -I $env:TEMP\set_rows.py <absolute seed path> <set> "<C5 comme
 - **Agent:** packet-coder (verify only). **Host:** windows. **Depends:** every other wave 4 packet in.
 - **Branch:** `npc-combat-v2/NR-35-recount`. **Worktree:** `nr-35`.
 - **Commit:** `test(npc-combat): V2 backlog recount and reference regression (NR-35)`
-- **Files:** `roster/backlog.rs`; `docs/analysis/npc-combat-v2/backlog.md` (a § After section, R6).
+- **Files:** `roster/backlog.rs`; `docs/analysis/npc-combat-v2/backlog.md` (a § After section, R6); crates/cell-catalog/src/cell/spawner/tests/live_db_debug_area_lineup_sets.rs (add one test; keep NR-11's).
 - **Do:**
   1. Add live-DB `live_db_v2_backlog_matches_the_ledger`: load `load_spawn_templates`, resolve every template under `PLACEHOLDER_POLICY`, and count `LegacyPlaceholder` (must be 0, D-NR5) and `Unresolved`. Assert `Unresolved` equals a `const V2_UNRESOLVED_AFTER: usize` that you set from this run, and write that number with its breakdown (hold fire, out of scope) in backlog.md § After.
   2. Compare the count with NR-15's printed count and the hold-fire table; explain any difference in Findings.
   3. Run the V1 and V1.1 suites unchanged: `live-db-test.ps1 debug_area_combat` and `lane.ps1 cargo nextest run -p cimmeria-cell-world combat_profile`.
   4. Verify only: a test that fails on current code is a finding, not a fix. Keep its assertion, mark it `#[ignore = "NR finding: <one line>"]`, and return `done` with the finding (work-packets.md § Dispatch rules).
-- **Revert proof:** any batch row reverted to NULL raises `Unresolved` and fails the test.
-- **Lane:** the standard lane, steps 1-5, then step 3 above.
+  5. Add live-DB `debug_area_lineup_live_db_null_sets_mirror_the_source` next to NR-11's guard: the same constants and join, but select lineup rows whose `ability_set_id` IS NULL while their source's is not NULL. Allow only the lineup ids that batch-spec § 4 "Hold fire" pins NULL (1415, 1537, 1557, 1558, 1562, 1568), as a `const HOLD_FIRE_PINS: &[i32]` with one line per id citing its decision. Assert the rest is empty and print any mismatch as (lineup, source, source set). A mismatch outside the list follows step 4. Add one sentence to NR-11's test doc: "The reverse direction is `debug_area_lineup_live_db_null_sets_mirror_the_source` (NR-35)."
+- **Revert proof:** any batch row reverted to NULL raises `Unresolved` and fails the test; setting lineup 1486 back to NULL (source 189 holds set 4) fails step 5's test, run once by hand and not committed.
+- **Lane:** the standard lane, steps 1-5, then step 3 above, then `pwsh tools/build-lane/live-db-test.ps1 debug_area_lineup`.
 
 ---
 

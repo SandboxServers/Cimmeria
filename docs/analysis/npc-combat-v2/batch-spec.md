@@ -28,7 +28,7 @@ Every packet section in work-packets-batches.md repeats the rows and values it n
 | 365 | none (reserved) | was the pistol set; S4 | n/a | n/a |
 | 366 | 559, 595 | B1 assault rifle and SMG humans | `Abilities/Seed/ability_sets_npc_v2.sql` (NR-11) | STRONGLY INFERRED (weapon-map.md) |
 | 367-372 | reserved | | | |
-| 373 | 1216 | Malfunctioning Drone 69, lineup DroneTank 1563 and 1565 | same file (NR-11) | STRONGLY INFERRED (NR-06) |
+| 373 | 1216 | Malfunctioning Drone 69, lineup 1565 (DroneTank 1563 stays NULL: NoTemplate tag, NR-13) | same file (NR-11) | STRONGLY INFERRED (NR-06) |
 | 374 | 1216, 1209 | Ancient Drone 81, lineup 1566 | same file (NR-11) | STRONGLY INFERRED (NR-06) |
 | 375 | 1216, 1186 | BattleWalker 70, lineup 1569 | same file (NR-11) | STRONGLY INFERRED (NR-06) |
 | 380 | 983 | AMBRat 74, lineup 1554 | same file (NR-11) | RECONSTRUCTED (NR-05) |
@@ -41,7 +41,7 @@ Every packet section in work-packets-batches.md repeats the rows and values it n
 | 390 | 733 | B7 unarmed hostile humanoids (D-NR6) | same file as 366 (NR-11) | STRONGLY INFERRED (D-NR6, NR-07) |
 | 391-399 | reserved | | | |
 
-V1 sets reused, with no new rows: set 1 (lineup 1411, 1450), set 2 (lineup 1564), set 4 (B2 Jaffa, and B6 Goa'uld under D-NR7), set 6 (lineup 1555).
+V1 sets reused, with no new rows: set 1 (lineup 1411, 1450), set 3 (lineup 1412, 1426, 1438, 1448; NR-12 ruling), set 2 (lineup 1564), set 4 (B2 Jaffa, and B6 Goa'uld under D-NR7), set 6 (lineup 1555).
 
 - No set holds 592.
 - Effect 1092 (983 Bite) is V1.1 NX-17's. NR-14 and NR-22 start only once NX-17 is in the integration branch, and no V2 packet edits effect 1092.
@@ -68,9 +68,9 @@ New file `Effects/Seed/effect_nvps_npc_v2.sql`, its `\ir` line after `\ir resour
 
 | Packet | Rows (id at file:line) | Set |
 |---|---|---|
-| NR-12 (B1) | ent: 10:35, 174:560, 175:561, 187:587, 188:588, 419:1104, 425:1106; npcs: 1331:31; lineup: 1410:48, 1412:52, 1426:80, 1433:94, 1434:96, 1436:100, 1438:104, 1448:125 | 366 |
-| NR-12 (mirror) | lineup: 1411:50, 1450:129 | 1 |
-| NR-13 (B3) | ent: 70:107, 69:111, 81:162; lineup: 1563:363, 1565:367 (373), 1564:365 (2), 1566:369 (374), 1569:375 (375) | 375, 373, 374 |
+| NR-12 (B1) | ent: 10:35, 174:560, 175:561, 178:568, 187:587, 188:588, 419:1104, 425:1106; npcs: 1331:31; lineup: 1410:48, 1433:94, 1434:96, 1436:100 | 366 |
+| NR-12 (mirror) | lineup: 1411:50, 1450:129 (1); 1412:52, 1426:80, 1438:104, 1448:125 (3), per [worknotes/NR-12-ruling.md](worknotes/NR-12-ruling.md) | 1, 3 |
+| NR-13 (B3) | ent: 70:107, 69:111, 81:162; lineup: 1565:367 (373), 1564:365 (2), 1566:369 (374), 1569:375 (375); 1563 (DroneTank, NoTemplate tag) stays NULL (NR-13 deviation) | 375, 373, 374 |
 | NR-14 (AMBRat) | ent: 74:141; lineup: 1554:344 | 380 |
 | NR-21 (B2) | ent: 35:43, 34:77; lords: 1406:30; lineup: 1453:136, 1488:206, 1489:208, 1490:210, 1491:212, 1492:214, 1494:218; uo: 63861:136 | 4 |
 | NR-22 (Carnosaur) | ent: 71:109; lineup: 1559:354 | 381 |

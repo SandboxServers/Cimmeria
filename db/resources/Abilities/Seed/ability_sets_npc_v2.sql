@@ -7,8 +7,8 @@ INSERT INTO ability_sets (ability_set_id, description) VALUES (366, 'NPC V2 B1 a
 INSERT INTO ability_set_abilities (ability_set_id, ability_id) VALUES (366, 559);
 INSERT INTO ability_set_abilities (ability_set_id, ability_id) VALUES (366, 595);
 
--- STRONGLY INFERRED (NR-06): Malfunctioning Drone 69 and DroneTank -> 1216.
-INSERT INTO ability_sets (ability_set_id, description) VALUES (373, 'NPC V2 Malfunctioning Drone and DroneTank');
+-- STRONGLY INFERRED (NR-06): Malfunctioning Drone 69 and its lineup 1565 -> 1216 (the DroneTank 1563 has no source, so no set; NR-13).
+INSERT INTO ability_sets (ability_set_id, description) VALUES (373, 'NPC V2 Malfunctioning Drone');
 INSERT INTO ability_set_abilities (ability_set_id, ability_id) VALUES (373, 1216);
 
 -- STRONGLY INFERRED (NR-06): Ancient Drone 81 -> 1216 and 1209.

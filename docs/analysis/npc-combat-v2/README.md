@@ -1,6 +1,6 @@
 # NPC combat V2: the remaining roster
 
-Type: campaign ledger. Audience: the orchestrator, the owner and packet agents. Last updated: 2026-11-28 (NR-10 done: [batch-spec.md](batch-spec.md); owner decisions D-NR6, D-NR7 and D-NR10 recorded; NR-03 and NR-08 in Review).
+Type: campaign ledger. Audience: the orchestrator, the owner and packet agents. Last updated: 2026-11-28 (wave 2, NR-11..NR-15, integrated; wave 2 ruling in [worknotes/wave2.md](worknotes/wave2.md)).
 Companions: [work-packets.md](work-packets.md) (rules, contract, waves 0-1), [work-packets-batches.md](work-packets-batches.md) (waves 2-3), [work-packets-w4-w6.md](work-packets-w4-w6.md) (waves 4-6), [batch-spec.md](batch-spec.md) (rows and ids), [RESUME.md](RESUME.md). Sister campaign: [npc-combat-v1-1](../npc-combat-v1-1/README.md) (Horden and the Straegis Titan).
 
 ## Purpose
@@ -85,18 +85,18 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 |---|---|---|---|---|---|
 | NR-01 | Backlog classification | 0 | packet-coder | none | Integrated (reviewed ship) |
 | NR-02 | V2 evidence registry skeleton | 0 | packet-coder | none | Integrated (reviewed ship) |
-| NR-03 | Debug Area Z14 roster range and test stubs | 0 | rust-gameserver-dev | V1.1 NX-03 (on the integration branch) | Review (`nr-03`; merges before V1.1 NX-17) |
+| NR-03 | Debug Area Z14 roster range and test stubs | 0 | rust-gameserver-dev | V1.1 NX-03 (on the integration branch) | Integrated |
 | NR-04 | Weapon class to auto-attack map | 1 | combat-systems-advisor | none | Integrated (reviewed ship) |
 | NR-05 | AMBRat, Carnosaur and Rhinolion assets | 1 | game-archaeology-specialist | client tree | Integrated (reviewed ship) |
 | NR-06 | Lenny, Twilla, drones, BattleWalker and Android assets | 1 | game-archaeology-specialist | client tree | Integrated (reviewed ship) |
 | NR-07 | Goa'uld and Unas client evidence | 1 | game-archaeology-specialist | client tree | Integrated (reviewed ship) |
-| NR-08 | Straegis Fighter and Beacon as hostiles | 1 | game-archaeology-specialist | V1.1 NX-04, NX-05 (on the integration branch); client tree | Review (`nr-08`) |
+| NR-08 | Straegis Fighter and Beacon as hostiles | 1 | game-archaeology-specialist | V1.1 NX-04, NX-05 (on the integration branch); client tree | Integrated |
 | NR-10 | Batch spec (re-slice checkpoint) | gate | architect | NR-01, NR-04..07; D-NR6, 7, 10 | Done 2026-11-28 ([batch-spec.md](batch-spec.md)) |
-| NR-11 | V2 ability sets, damage NVPs and the lineup guard | 2 | packet-coder | none | Ready (merges before V1.1 NX-13) |
-| NR-12 | B1 firearm humans take set 366 | 2 | packet-coder | NR-11, NR-03 | BlockedDependency |
-| NR-13 | B3 mechanical | 2 | packet-coder | NR-11, NR-03 | BlockedDependency |
-| NR-14 | B4a AMBRat | 2 | packet-coder | NR-11, NR-03, V1.1 NX-17 | BlockedDependency |
-| NR-15 | Retire the 592 placeholder | 2 | packet-coder | NR-12 | BlockedDependency |
+| NR-11 | V2 ability sets, damage NVPs and the lineup guard | 2 | packet-coder | none | Integrated (wave 2 ruling, [worknotes/wave2.md](worknotes/wave2.md)) |
+| NR-12 | B1 firearm humans take set 366 | 2 | packet-coder | NR-11, NR-03 | Integrated (wave 2 ruling, [worknotes/wave2.md](worknotes/wave2.md)) |
+| NR-13 | B3 mechanical | 2 | packet-coder | NR-11, NR-03 | Integrated (wave 2 ruling, [worknotes/wave2.md](worknotes/wave2.md)) |
+| NR-14 | B4a AMBRat | 2 | packet-coder | NR-11, NR-03, V1.1 NX-17 | Integrated (wave 2 ruling, [worknotes/wave2.md](worknotes/wave2.md)) |
+| NR-15 | Retire the 592 placeholder | 2 | packet-coder | NR-12 | Integrated (wave 2 ruling, [worknotes/wave2.md](worknotes/wave2.md)) |
 | NR-21 | B2 Jaffa take set 4 | 3 | packet-coder | wave 2 | BlockedDependency |
 | NR-22 | B4b Carnosaur | 3 | packet-coder | wave 2, V1.1 NX-17 | BlockedDependency |
 | NR-23 | B4b Rhinolion | 3 | packet-coder | wave 2 | BlockedDependency |
