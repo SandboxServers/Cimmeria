@@ -339,7 +339,7 @@ Name-value pairs intended to be injected into Kismet sequences at runtime, cover
 
 ### NVP Overrides (Not Implemented)
 
-Nothing in `crates/` reads `resources.sequences_nvp`. Every `onSequence` emit site writes a literal `NameValuePairs` array count of zero: The one exception is an NPC source's ability phase sequences (Begin, End, Interrupt), which write one hardcoded pair, `getAmmoType=false` (`cell/abilities/use_ability/npc_weapon_nvps.rs`, NY-22a); it is not read from `sequences_nvp`.
+Nothing in `crates/` reads `resources.sequences_nvp`. Apart from one case, every `onSequence` emit site writes a literal `NameValuePairs` array count of zero. The exception is an NPC source's ability phase sequences (Begin, End, Interrupt), which write one hardcoded pair, `getAmmoType=false` (`cell/abilities/use_ability/npc_weapon_nvps.rs`, NY-22a); it is not read from `sequences_nvp`. The other emit sites:
 
 | Emit site | Line |
 |-----------|------|
