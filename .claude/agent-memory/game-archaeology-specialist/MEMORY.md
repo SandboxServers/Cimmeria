@@ -144,6 +144,7 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Creature anim stance path (NX-07)](creature-animation-path-nx07.md) — FUN_00e7b4c0 unions AnimSets over 3 stance bytes; meleeRange gb+0x150; F11 (a) unlikely in its passive form, still UNRESOLVED (U8)
 - [ScavDog combat assets (NC-05)](scavdog-combat-assets-nc05.md) — one attack anim, no notifies, no notify or literal mob_scav event path, player unresolved, cooked abilities lack event sets
 - [Straegis Titan assets (NX-04)](straegis-titan-assets-nx04.md) — 12 anims no notifies, no stances or tree path, 35.15 is eye height, GLB ref = loot sparkle
+- [Straegis Fighter and Beacon hostiles (NR-08)](straegis-fighter-beacon-nr08.md) — Fighter has sEmitAura, beams and knockdown sequences; Beacon has deploy cycle only, no aura or beam
 - [Horden assets (NX-06)](horden-assets-nx06.md) — mesh+textures only, no AnimSet or link in any known build, 54-bone rig matches no MOB, ref pose inferred
 - [Ability name display, unknown ids (NX-08)](ability-name-display-unknown-id.md) — getAbilityInfo 0x00aa2790 returns an empty table: "<Unknown Ability>", no lazy request; K26 is the empty name
 - [AMBRat, Carnosaur, Rhinolion assets (NR-05)](organic-creature-assets-nr05.md) — rat has no attack anim; Carnosaur 3 stances + ranged RAttack1; Rhinolion no sHit; all pairings RECONSTRUCTED
