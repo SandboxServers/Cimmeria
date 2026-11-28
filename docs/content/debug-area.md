@@ -703,7 +703,7 @@ these rows stay. Both rows are aggressive on purpose (`aggression_override` NULL
 
 | Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
 |---|---|---|---|---|
-| `DebugArea_NT_Titan` | 14320 | 79 Straegis Titan | (540, 16.62, -710) | Holds fire: no abilities (D-NC1) |
+| `DebugArea_NT_Titan` | 14320 | 79 Straegis Titan | (540, 16.62, -710) | Fights with its RECONSTRUCTED kit (set 360: abilities 3500-3503); switches to its D phase once at 50% health (RECONSTRUCTED, D-NX6); drops loot item 2041 on this spawn only (RECONSTRUCTED, D-NX8); animation and sound UNRESOLVED (G1, G2) |
 | `DebugArea_NT_Horden` | 14321 | 72 Horden | (320, -1.93, -820) | Bites (983, RECONSTRUCTED; no animation, G1) |
 
 The Titan is 35 m tall (scale 35.15), so its pen is on open east ground 131 m or
