@@ -102,6 +102,7 @@ mod patrol;
 pub mod pet;
 mod step_back;
 mod tactical_range;
+mod target_update;
 pub(in crate::cell) mod titan;
 use cimmeria_cell_world::cell::service::npc_ai::transition;
 mod wander;
