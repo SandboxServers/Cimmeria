@@ -3,9 +3,10 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { queueRequests } from './queue-lib.mjs';
+import { repoRoot } from './root-lib.mjs';
 
 const [messagesFile, outputFile] = process.argv.slice(2);
-const root = process.env.DISCORD_REPO_ROOT ?? process.cwd();
+const root = repoRoot();
 const count = queueRequests({
   agentOutput: readFileSync(outputFile, 'utf8'),
   messages: JSON.parse(readFileSync(messagesFile, 'utf8')),

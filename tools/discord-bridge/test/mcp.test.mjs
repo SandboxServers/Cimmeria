@@ -142,6 +142,15 @@ test('MCP stdio protocol with a mocked Discord API', { timeout: 15_000 }, async 
     );
   });
 
+  await t.test('refuses to post secret-shaped or address-shaped text', async () => {
+    // The mock would accept these posts, so isError proves the guard ran before the request.
+    for (const content of ['token=abc123', 'see 10.1.2.3']) {
+      const response = await client.callTool({ name: 'send_message', arguments: { content } });
+      assert.equal(response.isError, true);
+      assert.match(response.content[0].text, /Refusing to post/);
+    }
+  });
+
   await t.test('reports a send that lacks confirmation as a tool error', async () => {
     const response = await client.callTool({
       name: 'send_message',

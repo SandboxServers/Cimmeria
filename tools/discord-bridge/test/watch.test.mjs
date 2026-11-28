@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { poll, readCursor } from '../watch-lib.mjs';
+import { poll, readCursor, writeCursor } from '../watch-lib.mjs';
 
 const channelId = '100000000000000002';
 const botId = '100000000000000009';
@@ -103,4 +103,38 @@ test('a failed read leaves the cursor untouched', async () => {
     }),
   );
   assert.equal(readCursor(file), msg(1, human).id);
+});
+
+test('a rewound cursor returns the same messages again', async () => {
+  const ch = fakeChannel([msg(1, human)]);
+  const file = stateFile();
+  await poll({ request: ch.request, channelId, botId, stateFile: file });
+  ch.messages.push(msg(2, human));
+  const first = await poll({ request: ch.request, channelId, botId, stateFile: file });
+  assert.equal(first.previousCursor, msg(1, human).id);
+  writeCursor(file, first.previousCursor);
+  const again = await poll({ request: ch.request, channelId, botId, stateFile: file });
+  assert.deepEqual(again.messages.map((m) => m.id), [msg(2, human).id]);
+});
+
+test('messages from other bots never reach the agent', async () => {
+  const ch = fakeChannel([msg(1, human)]);
+  const file = stateFile();
+  await poll({ request: ch.request, channelId, botId, stateFile: file });
+  ch.messages.push(msg(2, { id: '100000000000000077', username: 'otherbot', bot: true }));
+  const r = await poll({ request: ch.request, channelId, botId, stateFile: file });
+  assert.deepEqual(r.messages, []);
+});
+
+test('a stranger flood cannot push an authorized request out of the batch', async () => {
+  const stranger = { id: '100000000000000055', username: 'stranger' };
+  const ch = fakeChannel([msg(1, human)]);
+  const file = stateFile();
+  await poll({ request: ch.request, channelId, botId, stateFile: file });
+  ch.messages.push(msg(2, human, 'real request'));
+  for (let n = 3; n <= 14; n += 1) ch.messages.push(msg(n, stranger));
+  const r = await poll({ request: ch.request, channelId, botId, stateFile: file, maxMessages: 3, priorityIds: new Set([human.id]) });
+  assert.equal(r.messages.length, 3);
+  assert.ok(r.messages.some((m) => m.id === msg(2, human).id));
+  assert.deepEqual(r.messages.map((m) => m.id), [...r.messages.map((m) => m.id)].sort());
 });

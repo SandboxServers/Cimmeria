@@ -10,7 +10,7 @@ export const KINDS = [
 export const CAPS = { source: 80, title: 100, detail: 400, refs: 200 };
 
 // Anything that looks like a credential, an address or an internal host is refused outright.
-const SECRET_PATTERNS = [
+export const SECRET_PATTERNS = [
   [/\b\d{1,3}(?:\.\d{1,3}){3}\b/, 'an IPv4 address'],
   [/\b[A-Za-z0-9_-]{23,28}\.[A-Za-z0-9_-]{6,7}\.[A-Za-z0-9_-]{27,}\b/, 'a token-shaped string'],
   [/\b(?:sk|pk|ghp|gho|ghs|xox[bap])[-_][A-Za-z0-9_-]{16,}/, 'an API key'],
@@ -98,6 +98,7 @@ export function drain({ outboxFile, stateFile, maxPostsPerHour = 6, maxBatch = 2
     writeState(stateFile, { offset: state.offset, posts: recent });
     return { events: [], deferred: true };
   }
+  const previous = { offset: state.offset, posts: recent };
   const events = [];
   let consumed = 0;
   for (const line of complete.split('\n').slice(0, -1)) {
@@ -109,5 +110,12 @@ export function drain({ outboxFile, stateFile, maxPostsPerHour = 6, maxBatch = 2
     } catch {} // a malformed line is skipped, never retried forever
   }
   writeState(stateFile, { offset: state.offset + consumed, posts: events.length ? [...recent, now.toISOString()] : recent });
-  return { events, deferred: false };
+  return { events, deferred: false, previous };
+}
+
+/** Put the drain state back (failed agent turn) so the same events are offered again. */
+export function restoreState(file, previous) {
+  const offset = Number.isInteger(previous?.offset) && previous.offset >= 0 ? previous.offset : 0;
+  const posts = Array.isArray(previous?.posts) ? previous.posts.filter((t) => Number.isFinite(Date.parse(t))) : [];
+  writeState(file, { offset, posts });
 }

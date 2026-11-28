@@ -44,7 +44,7 @@ export async function fetchAfter(request, channelId, after, maxPages = 3) {
  * nothing, so the bot never answers old history. Later runs return only messages from
  * others, once, and advance the cursor before returning (at most once delivery).
  */
-export async function poll({ request, channelId, botId, stateFile, maxMessages = 10 }) {
+export async function poll({ request, channelId, botId, stateFile, maxMessages = 10, priorityIds = new Set() }) {
   const cursor = readCursor(stateFile);
   if (cursor === null) {
     const [latest] = await request(`/channels/${channelId}/messages?limit=1`);
@@ -52,14 +52,21 @@ export async function poll({ request, channelId, botId, stateFile, maxMessages =
     return { messages: [], skipped: 0, cursor: latest?.id ?? null, initialized: true };
   }
   const fetched = await fetchAfter(request, channelId, cursor);
-  if (fetched.length === 0) return { messages: [], skipped: 0, cursor, initialized: false };
+  if (fetched.length === 0) return { messages: [], skipped: 0, cursor, previousCursor: cursor, initialized: false };
   const newest = fetched.at(-1).id;
   writeCursor(stateFile, newest);
   const others = fetched.filter(
-    (m) => m.author?.id !== botId && typeof m.content === 'string' && m.content.trim() !== '',
+    (m) => m.author?.id !== botId && m.author?.bot !== true && typeof m.content === 'string' && m.content.trim() !== '',
   );
   // Flood guard: keep the newest few and say how many were dropped.
-  const messages = others.slice(-maxMessages).map((m) => ({
+  // Authorized authors are always kept so a stranger's flood cannot push their request out.
+  let kept = others;
+  if (others.length > maxMessages) {
+    const priority = others.filter((m) => priorityIds.has(m.author.id)).slice(-maxMessages);
+    const rest = others.filter((m) => !priorityIds.has(m.author.id)).slice(-(maxMessages - priority.length));
+    kept = [...priority, ...rest].sort(byId);
+  }
+  const messages = kept.map((m) => ({
     id: m.id,
     timestamp: m.timestamp,
     authorId: m.author.id,
@@ -72,6 +79,7 @@ export async function poll({ request, channelId, botId, stateFile, maxMessages =
     messages,
     skipped: others.length - messages.length,
     cursor: newest,
+    previousCursor: cursor,
     initialized: false,
   };
 }

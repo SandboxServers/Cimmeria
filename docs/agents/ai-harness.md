@@ -34,7 +34,7 @@ The frontmatter of each `.claude/agents/*.md` file sets how the agent runs. `mod
 | bigworld-engine-advisor | opus | - | - | Advisor on BigWorld internals and client protocol: entity defs, cell/base split, Mercury, ghosts, property sync. |
 | combat-systems-advisor | sonnet | - | - | Advisor for the combat pipeline: damage math, QR hit/crit/miss, abilities, cooldowns, effects, threat and aggro, ammo, death transitions. |
 | database-persistence | sonnet | - | - | PostgreSQL schema, seed and query work: persistent data, entity (de)serialization, transactions, under db/sgw/, db/resources/ or db/scripts/. |
-| discord-daniel | haiku | low | 12 | Dr. |
+| discord-daniel | haiku | low | 12 | Daniel Jackson persona for the shared Discord channel: one polling turn that answers Cimmeria questions from the repo docs and queues development requests, in character. |
 | documentation-writer | sonnet | - | - | Diátaxis-aware writer for reference docs, READMEs, runbooks, ADRs and doc sweeps; owns the Cimmeria Bible's writing apparatus and reviews docs. |
 | frame-describer | haiku | low | 8 | Describes lab screenshots blind: given image paths and neutral questions, reports what is visibly on screen in a fixed shape. |
 | game-archaeology-specialist | opus | - | - | Reverse-engineers 2009 SGW binaries (Ghidra, wire tracing) for intent and Rust mapping. |

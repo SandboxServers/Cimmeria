@@ -4,6 +4,7 @@
 import { parseArgs } from 'node:util';
 import { join } from 'node:path';
 import { appendEvent, KINDS, validateEvent } from './outbox-lib.mjs';
+import { repoRoot } from './root-lib.mjs';
 
 const { values } = parseArgs({
   options: { kind: { type: 'string' }, title: { type: 'string' }, detail: { type: 'string' }, refs: { type: 'string' }, source: { type: 'string' } },
@@ -13,5 +14,5 @@ if (!result.ok) {
   console.error(`notify rejected: ${result.errors.join('; ')} (kinds: ${KINDS.join(', ')})`);
   process.exit(2);
 }
-appendEvent(join(process.env.DISCORD_REPO_ROOT ?? process.cwd(), '.claude', 'state', 'discord-outbox.jsonl'), result.event);
+appendEvent(join(repoRoot(), '.claude', 'state', 'discord-outbox.jsonl'), result.event);
 console.log('queued');

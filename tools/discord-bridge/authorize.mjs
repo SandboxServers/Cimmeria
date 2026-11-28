@@ -6,9 +6,10 @@ import { join } from 'node:path';
 import destination from './destination.json' with { type: 'json' };
 import { discordClient, snowflake } from './discord.mjs';
 import { readAllowlist, writeAllowlist } from './queue-lib.mjs';
+import { repoRoot } from './root-lib.mjs';
 
 const [action, target] = process.argv.slice(2);
-const file = join(process.env.DISCORD_REPO_ROOT ?? process.cwd(), '.claude', 'state', 'discord-authorized.json');
+const file = join(repoRoot(), '.claude', 'state', 'discord-authorized.json');
 const list = readAllowlist(file);
 
 try {

@@ -3,7 +3,7 @@ import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { appendEvent, drain, validateEvent } from '../outbox-lib.mjs';
+import { appendEvent, drain, restoreState, validateEvent } from '../outbox-lib.mjs';
 
 const ok = (o) => validateEvent({ kind: 'merged', title: 'NC-12 merged', ...o });
 const files = () => {
@@ -81,4 +81,17 @@ test('a truncated outbox restarts from zero', () => {
   writeFileSync(f.outboxFile, `${JSON.stringify(ev('x'))}\n`);
   assert.deepEqual(drain(f).events.map((e) => e.title), ['x']);
   assert.ok(readFileSync(f.stateFile, 'utf8').includes('offset'));
+});
+
+
+test('restoreState makes a failed batch drain again', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'outbox-restore-'));
+  const f = { outboxFile: join(dir, 'o.jsonl'), stateFile: join(dir, 's.json') };
+  const ev = validateEvent({ kind: 'merged', title: 'one' }).event;
+  appendEvent(f.outboxFile, ev);
+  const first = drain(f);
+  assert.equal(first.events.length, 1);
+  assert.deepEqual(drain(f).events, []);
+  restoreState(f.stateFile, first.previous);
+  assert.equal(drain(f).events.length, 1);
 });
