@@ -713,7 +713,7 @@ these rows stay. Both rows are aggressive on purpose (`aggression_override` NULL
 | `DebugArea_NT_Titan` | 14320 | 79 Straegis Titan | (540, 16.62, -710) | Fights with its RECONSTRUCTED kit (set 360: abilities 3500-3503); switches to its D phase once at 50% health (RECONSTRUCTED, D-NX6); drops loot item 2041 on this spawn only (RECONSTRUCTED, D-NX8); animation and sound UNRESOLVED (G1, G2) |
 | `DebugArea_NT_Horden` | 14321 | 72 Horden | (320, -1.93, -820) | Bites (983, RECONSTRUCTED; no animation, G1) |
 
-The Titan is 35 m tall (scale 35.15), so its pen is on open east ground 131 m or
+The Titan is about 35 m tall at native scale (its render envelope is 35.3 m; 35.15 is its eye height for line of sight, not a scale), so its pen is on open east ground 131 m or
 more from every other world-1300 spawn, respawner and ring pad, Horden included.
 Horden is on the flat ground south of the arena, 68 m or more from every spawn.
 Reach them on foot from the Z1 arrival (251, 8, -962): Horden is about 160 m
