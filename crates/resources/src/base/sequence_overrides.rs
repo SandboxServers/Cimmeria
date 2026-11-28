@@ -29,6 +29,11 @@
 //! category (QA-build style: SOAP namespaces, `KismetScriptName` / `EventID` /
 //! `KismetEventSetSeqID` order), since those are what the client demonstrably
 //! parses for this element type.
+//!
+//! Overrides can also carry NVPs (`KismetScriptNVPs`), the per-sequence
+//! parameters a Kismet script reads. Shipped entry `_2822`
+//! (`KIS-abilities_human.KIS-SA_Effect_Target`) is the reference shape: its
+//! five NVP children sit between the opening tag and the closing tag.
 
 /// One sequence the client must be able to resolve.
 pub struct SequenceOverride {
@@ -38,6 +43,10 @@ pub struct SequenceOverride {
     pub event_id: u32,
     /// Full object path of the Kismet sequence in a client package.
     pub kismet_script_name: &'static str,
+    /// (Name, Value) pairs, emitted in this order as
+    /// `<KismetScriptNVPs Value="{value}" Name="{name}"></KismetScriptNVPs>`,
+    /// both attribute-escaped. Empty for the ring rigs.
+    pub nvps: &'static [(&'static str, &'static str)],
 }
 
 /// The ring rig cloned onto the mission-688 Armory pad (region 33) by
@@ -75,6 +84,7 @@ const fn debug_area_ring(n: usize, event_id: u32) -> SequenceOverride {
         sequence_id: 10189 + 2 * n as u32 + (event_id - 8000),
         event_id,
         kismet_script_name: DEBUG_AREA_RING_RIGS[n],
+        nvps: &[],
     }
 }
 
@@ -91,11 +101,13 @@ pub const SEQUENCE_OVERRIDES: &[SequenceOverride] = &[
         sequence_id: 10187,
         event_id: 8000,
         kismet_script_name: ARMORY_RING_RIG,
+        nvps: &[],
     },
     SequenceOverride {
         sequence_id: 10188,
         event_id: 8001,
         kismet_script_name: ARMORY_RING_RIG,
+        nvps: &[],
     },
     debug_area_ring(0, 8000),
     debug_area_ring(0, 8001),
@@ -132,9 +144,10 @@ fn escape_xml_attr(text: &str) -> String {
     out
 }
 
-/// Generate the `<COOKED_KISMET_EVENT_SEQUENCE>` entry for one override.
+/// Generate the `<COOKED_KISMET_EVENT_SEQUENCE>` entry for one override. The
+/// NVP children, if any, sit between the opening tag's `>` and the closing tag.
 pub fn generate_sequence_xml(ov: &SequenceOverride) -> Vec<u8> {
-    format!(
+    let mut xml = format!(
         concat!(
             "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n",
             "<COOKED_KISMET_EVENT_SEQUENCE",
@@ -144,13 +157,20 @@ pub fn generate_sequence_xml(ov: &SequenceOverride) -> Vec<u8> {
             " xmlns:xsd=\"http://www.w3.org/2001/XMLSchema\"",
             " xmlns:CookedData1=\"SGW\"",
             " KismetScriptName=\"{}\" EventID=\"{}\" KismetEventSetSeqID=\"{}\">",
-            "</COOKED_KISMET_EVENT_SEQUENCE>",
         ),
         escape_xml_attr(ov.kismet_script_name),
         ov.event_id,
         ov.sequence_id,
-    )
-    .into_bytes()
+    );
+    for (name, value) in ov.nvps {
+        xml.push_str(&format!(
+            "<KismetScriptNVPs Value=\"{}\" Name=\"{}\"></KismetScriptNVPs>",
+            escape_xml_attr(value),
+            escape_xml_attr(name),
+        ));
+    }
+    xml.push_str("</COOKED_KISMET_EVENT_SEQUENCE>");
+    xml.into_bytes()
 }
 
 #[cfg(test)]
@@ -177,6 +197,7 @@ mod tests {
             event_id: 8000,
             kismet_script_name:
                 "Castle_Cellblock-fffefffd.Main_Sequence.Prefabs.GLB-RingTransporterBase_TC00_Pf0_Seq_0",
+            nvps: &[],
         });
         assert_eq!(String::from_utf8(xml).unwrap(), SHIPPED_10015);
     }
@@ -187,10 +208,51 @@ mod tests {
             sequence_id: 1,
             event_id: 2,
             kismet_script_name: "A&B.\"C\"<D>",
+            nvps: &[],
         });
         let xml = String::from_utf8(xml).unwrap();
         assert!(
             xml.contains("KismetScriptName=\"A&amp;B.&quot;C&quot;&lt;D&gt;\""),
+            "{xml}"
+        );
+    }
+
+    /// `_2822` is the shipped entry with NVP children. The generator must
+    /// reproduce its bytes, the NVPs in the shipped order.
+    const SHIPPED_2822: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<COOKED_KISMET_EVENT_SEQUENCE xmlns:SOAP-ENV="http://schemas.xmlsoap.org/soap/envelope/" xmlns:SOAP-ENC="http://schemas.xmlsoap.org/soap/encoding/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:CookedData1="SGW" KismetScriptName="KIS-abilities_human.KIS-SA_Effect_Target" EventID="1001" KismetEventSetSeqID="2822"><KismetScriptNVPs Value="Straegis-VFX.Str-AuraChemical" Name="pfx1"></KismetScriptNVPs><KismetScriptNVPs Value="Heart" Name="pfx1Socket"></KismetScriptNVPs><KismetScriptNVPs Value="sEmitAura" Name="cAnimOneShot"></KismetScriptNVPs><KismetScriptNVPs Value="sEmitAura" Name="sAnimOneShot"></KismetScriptNVPs><KismetScriptNVPs Value="1" Name="useAnims"></KismetScriptNVPs></COOKED_KISMET_EVENT_SEQUENCE>"#;
+
+    #[test]
+    fn generated_xml_with_nvps_matches_shipped_2822_byte_for_byte() {
+        const NVPS: &[(&str, &str)] = &[
+            ("pfx1", "Straegis-VFX.Str-AuraChemical"),
+            ("pfx1Socket", "Heart"),
+            ("cAnimOneShot", "sEmitAura"),
+            ("sAnimOneShot", "sEmitAura"),
+            ("useAnims", "1"),
+        ];
+        let xml = generate_sequence_xml(&SequenceOverride {
+            sequence_id: 2822,
+            event_id: 1001,
+            kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Target",
+            nvps: NVPS,
+        });
+        assert_eq!(String::from_utf8(xml).unwrap(), SHIPPED_2822);
+    }
+
+    #[test]
+    fn nvp_name_and_value_are_attribute_escaped() {
+        let xml = generate_sequence_xml(&SequenceOverride {
+            sequence_id: 1,
+            event_id: 2,
+            kismet_script_name: "X",
+            nvps: &[("A&B", "<x\">")],
+        });
+        let xml = String::from_utf8(xml).unwrap();
+        assert!(
+            xml.contains(
+                "<KismetScriptNVPs Value=\"&lt;x&quot;&gt;\" Name=\"A&amp;B\"></KismetScriptNVPs>"
+            ),
             "{xml}"
         );
     }
