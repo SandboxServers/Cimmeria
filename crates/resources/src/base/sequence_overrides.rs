@@ -38,6 +38,8 @@
 //! The Straegis Titan entries (sequences 3030-3034) are RECONSTRUCTED pairings
 //! of original Titan assets (README F9, D-NX3). Their NVPs mirror the seeded
 //! `sequences_nvp` rows in `db/resources/Events/Seed/straegis_titan_events.sql`.
+//! The ScavDog bite (sequence 3100, NY-31, D-NY2) is the same kind of entry; its
+//! NVPs mirror `db/resources/Events/Seed/scavdog_events.sql`.
 
 /// One sequence the client must be able to resolve.
 pub struct SequenceOverride {

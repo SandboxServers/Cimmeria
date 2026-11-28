@@ -5,8 +5,8 @@
 -- sequence send uses `event_set_id` instead of the ability's own set when
 -- the caster's template matches; no other caster is affected.
 --
--- Added by NPC combat V1.2 (NY-24a). The table is empty until NY-31 adds the
--- first row. The loader is
+-- Added by NPC combat V1.2 (NY-24a). NY-31 adds the first row (ScavDog Mob
+-- Strike). The loader is
 -- crates/cell-catalog/src/cell/spawner/ability_presentation.rs, and the
 -- override is logged as the C6 `presentation_override` row (NY-24b).
 --

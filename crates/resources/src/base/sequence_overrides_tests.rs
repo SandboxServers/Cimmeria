@@ -229,3 +229,21 @@ fn titan_overrides_carry_their_kit_nvps() {
         assert_eq!(ov.nvps, rows.as_slice(), "sequence {} NVPs", ov.sequence_id);
     }
 }
+
+/// The ScavDog override (NY-31) carries exactly the NVPs its seeded
+/// `sequences_nvp` rows hold, in seed order. Dropping one pair fails here.
+#[test]
+fn scavdog_override_carries_its_seeded_nvps() {
+    let seeded = seeded_nvps("scavdog_events.sql");
+    let ov = SEQUENCE_OVERRIDES
+        .iter()
+        .find(|o| o.sequence_id == 3100)
+        .expect("sequence 3100 must be overridden");
+    let rows: Vec<(&str, &str)> = seeded
+        .iter()
+        .filter(|r| r.0 == 3100)
+        .map(|r| (r.1.as_str(), r.2.as_str()))
+        .collect();
+    assert_eq!(rows.len(), 5, "five seeded NVPs");
+    assert_eq!(ov.nvps, rows.as_slice(), "sequence 3100 NVPs");
+}

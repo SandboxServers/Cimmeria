@@ -26,11 +26,11 @@ INSERT INTO event_sets_sequences (event_set_id, sequence_id) VALUES (1600, 3100)
 -- Sequence NVPs, in override order
 -- RECONSTRUCTED (NY-31): ScavDog sAttack1 animation, MOB_ScavDog (ORIGINAL CLIENT VERIFIED; STRONGLY INFERRED pairing, NY-06)
 INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3100, 'sAnimOneShot', 'sAttack1');
--- RECONSTRUCTED (NY-31): ScavDog animation flag (ORIGINAL CLIENT VERIFIED; STRONGLY INFERRED pairing, NY-06)
+-- RECONSTRUCTED (NY-31): ScavDog animation flag, blended Switch link 1 as on the Titan rows (STRONGLY INFERRED, NY-06)
 INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3100, 'useAnims', '1');
 -- RECONSTRUCTED (NY-31): VFX-ScavDog.VFX-Attack particle (ORIGINAL CLIENT VERIFIED; STRONGLY INFERRED pairing, NY-06)
 INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3100, 'pfx1', 'VFX-ScavDog.VFX-Attack');
 -- RECONSTRUCTED (NY-31): particle socket on the dog's top (STRONGLY INFERRED, NY-06)
 INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3100, 'pfx1Socket', 'Top');
--- RECONSTRUCTED (NY-31): mob_scav/s/attack sound, corrected path (ORIGINAL CLIENT VERIFIED; STRONGLY INFERRED pairing, NY-06)
+-- RECONSTRUCTED (NY-31): mob_scav/s/attack sound, corrected path; bank structure ORIGINAL CLIENT VERIFIED, path STRONGLY INFERRED, runtime resolution UNRESOLVED (NY-06, U3)
 INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3100, 'sfx1', 'mob_scav/s/attack');
