@@ -34,8 +34,10 @@ Reconstructed values stay RECONSTRUCTED until a client record names them.
   `db/resources/` are the only source.
 - **Resolver.** `resolve_npc_combat_profile`
   (`crates/cell-world/src/cell/combat/combat_profile/mod.rs`) turns a template
-  into a profile. `PLACEHOLDER_POLICY` is `RequireWeaponEvidence` (NC-30,
-  D-NC1, narrowed by D-NC13 in NC-50b): a template with no set earns Pistol
+  into a profile. `PLACEHOLDER_POLICY` is `Never` (NR-15, D-NR5): the 592
+  placeholder is retired, and a template with no set resolves `Unresolved`
+  whatever its components. Before NR-15 it was `RequireWeaponEvidence` (NC-30,
+  D-NC1, narrowed by D-NC13 in NC-50b): a template with no set earned Pistol
   Shot (592) only through a human firearm component, one whose name starts
   with a `HUMAN_FIREARM_PREFIXES` entry (`WP-Human.WP_Pistol_`, `WP_SMG_`,
   `WP_AR_`, `WP_LMG_`, `WP_HMG_`, `WP_Rifle_`, `WP_Shotgun_`). A melee human
@@ -74,6 +76,7 @@ that the policy allows.
 | empty | `Legacy` | any | `[592]` | `LegacyPlaceholder` |
 | empty | `RequireWeaponEvidence` | a human firearm component (`HUMAN_FIREARM_PREFIXES`) | `[592]` | `LegacyPlaceholder` |
 | empty | `RequireWeaponEvidence` | otherwise | `[]` | `Unresolved` |
+| empty | `Never` (production) | any | `[]` | `Unresolved` |
 
 592 Pistol Shot is a Giza/Python placeholder for an NPC with no ability set
 (`spawn.rs:314-317` before NC-10), not Cimmeria behaviour, and it is a human
@@ -90,7 +93,8 @@ id per process:
 
 An explicit set logs nothing. In the AI, an NPC that knows no ability gets
 no fallback: `placeholder_ability(policy)` returns 592 under `Legacy` and
-`None` under `RequireWeaponEvidence`, so the NPC idles (D-NC1). The 592 for a
+`None` under `RequireWeaponEvidence` and `Never`, so the NPC idles (D-NC1,
+D-NR5). The 592 for a
 firearm template comes from spawn resolution, not from the AI.
 
 ## The four pipelines

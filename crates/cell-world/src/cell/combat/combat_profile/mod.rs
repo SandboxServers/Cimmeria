@@ -8,8 +8,9 @@
 //! It is a human firearm, so it is wrong for creatures and for melee humans.
 //! The resolver makes that choice in one place and reports it.
 //!
-//! This module is pure. [`PLACEHOLDER_POLICY`] is `RequireWeaponEvidence`
-//! (decision D-NC1, NC-30; narrowed to firearms by D-NC13, NC-50b): a
+//! This module is pure. [`PLACEHOLDER_POLICY`] is `Never` (D-NR5, NR-15;
+//! before that `RequireWeaponEvidence`, decision D-NC1, NC-30, narrowed to
+//! firearms by D-NC13, NC-50b). Under `RequireWeaponEvidence`, a
 //! template with no ability set gets 592 only when it carries a component
 //! from [`HUMAN_FIREARM_PREFIXES`].
 
@@ -25,12 +26,16 @@ pub enum PlaceholderPolicy {
     Legacy,
     /// Give 592 only to a human with a human firearm weapon component.
     RequireWeaponEvidence,
+    /// Give 592 to nobody. An empty set always resolves `Unresolved`; no NPC
+    /// receives 592 implicitly (D-NR5).
+    Never,
 }
 
 /// The policy production runs. D-NC1 (decided 2026-11-27) flipped it from
 /// `Legacy` to `RequireWeaponEvidence` under NC-30. D-NC13 (2026-11-28)
 /// narrowed the firearm test to [`HUMAN_FIREARM_PREFIXES`] under NC-50b.
-pub const PLACEHOLDER_POLICY: PlaceholderPolicy = PlaceholderPolicy::RequireWeaponEvidence;
+/// D-NR5 (2026-11-28) retires the placeholder under NR-15: `Never`.
+pub const PLACEHOLDER_POLICY: PlaceholderPolicy = PlaceholderPolicy::Never;
 
 /// A component whose package starts with this is a weapon mesh.
 pub const WEAPON_COMPONENT_PREFIX: &str = "WP-";
@@ -105,6 +110,7 @@ pub fn resolve_npc_combat_profile(
     }
     let placeholder = match policy {
         PlaceholderPolicy::Legacy => true,
+        PlaceholderPolicy::Never => false,
         PlaceholderPolicy::RequireWeaponEvidence => components.unwrap_or(&[]).iter().any(|c| {
             HUMAN_FIREARM_PREFIXES
                 .iter()
@@ -127,11 +133,11 @@ pub fn resolve_npc_combat_profile(
 }
 
 /// The AI-time fallback for an NPC that knows no ability:
-/// Legacy → Some(NPC_DEFAULT_ABILITY); RequireWeaponEvidence → None.
+/// Legacy → Some(NPC_DEFAULT_ABILITY); RequireWeaponEvidence and Never → None.
 pub fn placeholder_ability(policy: PlaceholderPolicy) -> Option<i32> {
     match policy {
         PlaceholderPolicy::Legacy => Some(NPC_DEFAULT_ABILITY),
-        PlaceholderPolicy::RequireWeaponEvidence => None,
+        PlaceholderPolicy::RequireWeaponEvidence | PlaceholderPolicy::Never => None,
     }
 }
 

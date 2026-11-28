@@ -1,7 +1,7 @@
-//! NC-30 (D-NC1): the placeholder policy is `RequireWeaponEvidence`. An NPC
-//! whose template has no ability set gets 592 Pistol Shot only with a
-//! human firearm component. A creature, or a `WP-Jaffa.*` NPC, knows no ability,
-//! holds fire, and logs one `combat_profile_unresolved` per template.
+//! NC-30 (D-NC1) and NR-15 (D-NR5): the 592 placeholder is retired under
+//! `Never`. An NPC whose template has no ability set knows no ability, holds
+//! fire, and logs one `combat_profile_unresolved` per template. A creature, a
+//! `WP-Jaffa.*` NPC or a human firearm all do this.
 
 mod live_db {
     use std::collections::HashMap;
@@ -91,11 +91,12 @@ mod live_db {
         assert_eq!(p.stats.get(HEALTH).unwrap().cur, 1000, "undamaged");
     }
 
-    /// A human firearm earns 592 even with no set: the NPC knows it and
-    /// starts it at 5 m (its cooldown is set) with no unresolved row. Revert
-    /// proof: dropping the firearm grant leaves the NPC knowing nothing.
+    /// NR-15 (D-NR5): a human firearm no longer earns 592. The NPC knows no
+    /// ability, never puts 592 on cooldown while it stands at 5 m, and logs one
+    /// `combat_profile_unresolved` for its template. Revert proof: restoring
+    /// `RequireWeaponEvidence` gives it [592] and fires, failing the first assert.
     #[tokio::test]
-    async fn live_db_human_with_firearm_still_knows_pistol_shot() {
+    async fn live_db_human_with_firearm_holds_fire() {
         let pool = require_db_or_skip!();
         let templates = load_spawn_templates(&pool).await.expect("templates");
         let logs = LogCapture::install();
@@ -111,16 +112,18 @@ mod live_db {
             weapon("WP-Human.WP_SMG_1A"),
         );
         place(&mut mgr, &record, NPC, 5.0, 0.0);
-        assert_eq!(
-            mgr.get_entity(NPC).unwrap().abilities.known_ability_ids(),
-            vec![592],
-            "a human with a WP-Human firearm knows Pistol Shot"
+        assert!(
+            mgr.get_entity(NPC)
+                .unwrap()
+                .abilities
+                .known_ability_ids()
+                .is_empty(),
+            "a human with a WP-Human firearm knows no ability under Never"
         );
         let _ = mgr.compute_aoi_changes();
         let engine = ChainEngine::new();
         let events = EngineEvents(&engine);
         let (tx, mut rx) = mpsc::channel(65_536);
-        let mut fired = false;
         for _ in 0..4 {
             npc_ai_tick(&tx, &mut mgr, &events).await;
             if let Some(pc) = mgr
@@ -131,19 +134,20 @@ mod live_db {
             }
             warmup_tick(&tx, &mut mgr, &events).await;
             while rx.try_recv().is_ok() {}
-            if mgr.get_entity(NPC).unwrap().abilities.is_on_cooldown(592) {
-                fired = true;
-                break;
-            }
         }
-        assert!(fired, "the WP-Human NPC fires Pistol Shot (592) at 5 m");
+        assert!(
+            !mgr.get_entity(NPC).unwrap().abilities.is_on_cooldown(592),
+            "the unresolved NPC never puts 592 on cooldown"
+        );
         let unresolved = logs.all().into_iter().any(|c| {
             c.has_field("event", "combat_profile_unresolved")
                 && c.has_field("template_id", &template_id.to_string())
         });
-        assert!(!unresolved, "a WP-Human NPC is not unresolved");
+        assert!(
+            unresolved,
+            "the firearm human logs combat_profile_unresolved"
+        );
     }
-
     /// A `WP-Jaffa.*` weapon is not a human firearm: the template with no set
     /// logs exactly one `combat_profile_unresolved` for two spawns, and both
     /// NPCs hold fire at 5 m. Revert proof: under `Legacy` no unresolved row
