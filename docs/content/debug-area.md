@@ -71,6 +71,7 @@ in their own seed files:
 - NC-03 (Z12, the combat reference range, [npc-combat-reference campaign](../analysis/npc-combat-reference/README.md)): `entity_templates_debug_area_reference.sql` (templates 1380-1381; 1382-1389 reserved) and `spawnlist_debug_area_reference.sql` (spawns 14300-14304; 14305-14319 reserved), inside the block templates 1380-1389, spawns 14300-14319. See [Combat reference range](#combat-reference-range).
 - NX-03 (Z13, the creature range, [npc-combat-v1-1 campaign](../analysis/npc-combat-v1-1/README.md)): `spawnlist_debug_area_creatures.sql` (spawns 14320-14321; 14322-14339 reserved), inside the block spawns 14320-14339. See [Creature range](#creature-range).
 - NR-03 (Z14, the roster range, [npc-combat-v2 campaign](../analysis/npc-combat-v2/README.md)): `spawnlist_debug_area_roster.sql` (spawns 14340-14349; 14350-14399 reserved, NR-10 adds the human, Jaffa and Goa'uld rows from 14360), inside the block spawns 14340-14399. See [Roster range](#roster-range).
+
 Heading 0 faces +Z and -1.5708 faces -X.
 
 Heights are BigWorld metres. Every DA-04 NPC is a mobile `mob`, so the spawner
@@ -107,7 +108,8 @@ DA-05's map from each restored system to the station that tests it. The step ids
 | Death and respawn | Z9 death yard, respawners 130 and 131 | DA-U37, DA-U38 |
 | NPC combat reference (NID, PRU, ScavDog, Jaffa) | Z12 combat reference range | NC-03; the NC packets (docs/analysis/npc-combat-reference/) |
 | Creature range (Straegis Titan, Horden) | Z13 creature range | NX-03; the NX packets (docs/analysis/npc-combat-v1-1/) |
-| Roster range (V2 creatures, Straegis, mechanicals) | Z14 roster range | NR-03; the NR packets (docs/analysis/npc-combat-v2/) || Starter kit and seeded characters | A new character at Z3; the seed | DA-U39 to DA-U44 |
+| Roster range (V2 creatures, Straegis, mechanicals) | Z14 roster range | NR-03; the NR packets (docs/analysis/npc-combat-v2/) |
+| Starter kit and seeded characters | A new character at Z3; the seed | DA-U39 to DA-U44 |
 | Gate travel (outbound) | The Debug Area stargate (DA-07, #1232) | DA-U45 |
 | Ring transport | The nine ring stations (DA-08, #1234; Lineup, DA-11) | DA-U46 |
 | NPC appearance, ambient chatter | The System Lords' summit (DA-09) | DA-U47 |
