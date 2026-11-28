@@ -151,3 +151,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Creature Kismet KeyName to event set (NR-06)](creature-kismet-keyname-event-set-link.md) — KeyName appears to match beamWeapon/hitDamage NVP; PRU 221->802/803; Android borrows HF Relaxed
 - [Goa'uld and Unas combat (NR-07)](goauld-unas-combat-evidence-nr07.md) — ribbon kit packages, GF has no ribbon attack, Unas cosmetic only, Jaffa Hand2Hand fists, 711/712/733 item bindings
 - [Straegis Titan VFX and tasker (NX-05)](straegis-titan-vfx-tasker-nx05.md) — 17 Str-Titan* systems, no sockets, only RangedAttack aims; DetonateTasker fixed +X beam; tasker is name-only
+- [ScavDog attack binding (NY-06)](scavdog-attack-binding-ny06.md) — Effect_Source NVP/useAnims map; FMOD is mob_scav/s/attack; cooked statecast/interupt misses "interrupt"
