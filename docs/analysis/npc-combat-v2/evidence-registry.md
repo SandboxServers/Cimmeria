@@ -261,17 +261,18 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 
 | Field | Value | Class | Source | Packet |
 |---|---|---|---|---|
-| Template | 78 `Straegis Fighter`, ability set NULL, body `MOB_StraegisFighter.BS_MOB_StraegisFighter`, event set 570 | EARLIEST LEGACY DATA | `entity_templates.sql:172` | NR-02 |
+| Template | 78 `Straegis Fighter`, ability set 385 (was NULL; RECONSTRUCTED, NR-31), body `MOB_StraegisFighter.BS_MOB_StraegisFighter`, event set 570 | EARLIEST LEGACY DATA; RECONSTRUCTED (ability set) | `entity_templates.sql:186` | NR-02, NR-31 |
 | Pet abilities | 1156 `Straegis: Disengage` (`abilities.sql:1869`), 2847 `Straegis: Dissonance` (`:1053`), 1240 `Straegis Explode` (`:112`) with `sEmitAura` presentation event sets; summon 2826 `Summon Straegis` (`:3654`) and 3491-3497 | EARLIEST LEGACY DATA | `db/resources/Abilities/Seed/abilities.sql`; README R8 | NR-08 |
 | Effect | Not traced in NR-02 (the pet abilities carry the effects) | UNRESOLVED | (seed trace) | NR-08 |
 | AnimSet | Ships one (README R5); not read | UNRESOLVED | (client) | NR-08 |
 | Attack animation | Not read | UNRESOLVED | (client) | NR-08 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-08 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-08 |
-| Hostile reuse | Pet abilities could serve a hostile Fighter (R8); not decided | UNRESOLVED | README R8 | NR-08 |
+| Hostile reuse | The pet abilities are not reused; set 385 holds 221 Energy Shock alone and the pet kit (1156, 2847, 1240, 2826, 3491-3497) is untouched (README R8) | RECONSTRUCTED | `db/resources/Abilities/Seed/ability_sets_npc_v2_straegis.sql` | NR-31 |
+| Ability set and abilities | Set 385 = 221 Energy Shock (NR-31), on template 78 and lineup 1567; no client record names a hostile Fighter attack (NR-08 section 4). TEST ONLY / NOT TESTED LIVE | RECONSTRUCTED | `entity_templates.sql` C5 comment | NR-31 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Not written; `roster/` stub (Z14 spawn 78) | UNRESOLVED | `roster/straegis.rs` | NR-31 |
+| Runtime test | Written: `straegis_fighter_carries_set_385` (no DB), `live_db_straegis_fighter_fights_with_385` (8 m, knows exactly [221], never 592, damages the player) and `live_db_straegis_pet_kit_untouched` | CURRENT CIMMERIA IMPLEMENTATION | `roster/straegis.rs` | NR-31 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Straegis Beacon (template 77)
@@ -287,7 +288,7 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-08 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Not written; `roster/` stub (Z14 spawn 77) | UNRESOLVED | `roster/straegis.rs` | NR-31 |
+| Runtime test | Not written; NR-37 arms the Beacon (set 386, D-NR13) and adds its roster test | UNRESOLVED | `roster/straegis.rs` | NR-37 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Gates
@@ -327,7 +328,7 @@ Every UNRESOLVED row above, grouped by the packet that settles it. Counts are ro
 | NR-23 | Rhinolion runtime test | Rhinolion |
 | NR-24 | Lenny runtime test | Lenny |
 | NR-25 | Twilla Tree runtime test | Twilla Tree |
-| NR-31 | Straegis Fighter and Beacon runtime tests | Straegis rows |
+| NR-37 | Straegis Beacon runtime test (D-NR13: the Beacon attacks, set 386) | Straegis Beacon rows |
 | NR-21 | B2 effects and event sets; B2 runtime test | B2 |
 | NR-32 | B6 effects and event sets; B6 runtime test | B6 |
 | NR-33 | B7 effects, event sets and runtime test; D-NR6 pairing (STRONGLY INFERRED) | B7 |
