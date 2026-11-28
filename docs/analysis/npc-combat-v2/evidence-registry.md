@@ -136,7 +136,7 @@ Client rows are UNRESOLVED until their packet (NR-04..08) cites the cooked clien
 | Event set | Not applicable | EARLIEST LEGACY DATA (absence) | README R9 | NR-07 |
 | Telemetry before | Holds fire today | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:33` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Hold-fire pins (one table-driven test) | UNRESOLVED | `roster/hold_fire.rs` stub | NR-34 |
+| Runtime test | Written (TEST ONLY / NOT TESTED LIVE): `hold_fire_rows_have_no_set` (no DB) and `live_db_hold_fire_rows_resolve_unresolved` | CURRENT CIMMERIA IMPLEMENTATION | `roster/hold_fire.rs` | NR-34 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Named creatures
@@ -238,7 +238,7 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 | Ability set and abilities | None | EARLIEST LEGACY DATA (absence) | `entity_templates_debug_area_lineup.sql:361` | NR-06 |
 | Telemetry before | Holds fire today | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:33` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Hold-fire pin (NR-34 table) | UNRESOLVED | `roster/hold_fire.rs` stub | NR-34 |
+| Runtime test | Written (TEST ONLY / NOT TESTED LIVE): the 1562 row of `hold_fire_rows_have_no_set` and `live_db_hold_fire_rows_resolve_unresolved` | CURRENT CIMMERIA IMPLEMENTATION | `roster/hold_fire.rs` | NR-34 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Unas (templates 105-110, 132-137)
@@ -254,7 +254,7 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 | Ability set and abilities | None: no Unas ability exists | EARLIEST LEGACY DATA (absence) | README R9; `../npc-combat-reference/roster-followup.md` | NR-07 |
 | Telemetry before | Holds fire today | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:33` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Hold-fire pins (NR-34) | UNRESOLVED | `roster/hold_fire.rs` stub | NR-34 |
+| Runtime test | Written (TEST ONLY / NOT TESTED LIVE): the 105-110 and 132-137 rows of `hold_fire_rows_have_no_set` and `live_db_hold_fire_rows_resolve_unresolved` | CURRENT CIMMERIA IMPLEMENTATION | `roster/hold_fire.rs` | NR-34 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Straegis Fighter (template 78)
