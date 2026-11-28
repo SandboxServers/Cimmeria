@@ -200,11 +200,11 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 | Attack animation | Not read | UNRESOLVED | (client) | NR-06 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-06 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-06 |
-| Ability set and abilities | None assigned (see AMBRat, R7) | EARLIEST LEGACY DATA | README R7 | NR-06 |
-| Effect | None: no ability set is assigned, so no effect | EARLIEST LEGACY DATA (absence) | the `Template` row of this table | NR-02 |
+| Ability set and abilities | Set 383 = 1433 Mob Strike (NR-24); no client record pairs Mob Strike with Lenny (registry B4b) | RECONSTRUCTED | `entity_templates.sql` C5 comment; `ability_sets_npc_v2.sql:38` | NR-24 |
+| Effect | Effect ids of 1433 (`abilities.sql:2047`) reused unchanged; not traced in NR-24 | UNRESOLVED | (seed trace) | NR-24 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Not written; `roster/` stub (Z14 spawn 73) | UNRESOLVED | `roster/lenny.rs` | NR-24 |
+| Runtime test | Written: `lenny_templates_carry_their_set`, `lenny_baby_row_stays_unset` (no DB) and `live_db_lenny_strikes_in_reach_only` (15 m untouched, 2 m strikes, never 592) | CURRENT CIMMERIA IMPLEMENTATION | `roster/lenny.rs` | NR-24 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Twilla Tree (template 80)
