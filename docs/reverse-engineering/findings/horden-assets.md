@@ -133,7 +133,7 @@ With no PhysicsAsset there is no ragdoll either; on death the corpse stays in th
 
 | Item | Row | Facts | Class |
 |---|---|---|---|
-| Template 72 `Horden` | `db/resources/Entities/Seed/entity_templates.sql:115` | `class = mob`, level 1, faction 10, `body_set = MOB_Horden.BS_MOB_Horden`, `components = {MOB_Horden.MOB_Horden00}`, `event_set_id = 570` ("Players default event set", `Events/Seed/event_sets.sql:1323`, a generic set), tint values. No `name_id`, `ability_set_id`, `loot_table_id` or `weapon_item_id` | EARLIEST LEGACY DATA |
+| Template 72 `Horden` | `db/resources/Entities/Seed/entity_templates.sql:120` | `class = mob`, level 1, faction 10, `body_set = MOB_Horden.BS_MOB_Horden`, `components = {MOB_Horden.MOB_Horden00}`, `event_set_id = 570` ("Players default event set", `Events/Seed/event_sets.sql:1323`, a generic set), tint values. No `name_id`, `ability_set_id`, `loot_table_id` or `weapon_item_id` | EARLIEST LEGACY DATA |
 | Template 1558 `DebugArea Visual Lineup - Horden` | `db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:352` | Copy of 72 for the lineup: faction 1, no event set, `training_dummy = false`, `display_name = Horden #72 BS_MOB_Horden` | CURRENT CIMMERIA IMPLEMENTATION |
 | Body set | `db/resources/Visuals/Seed/body_sets.sql:25` | `ref_skeletal_mesh = MOB_Horden`, `eye_height = 1.68` (an eye height, not a scale) | EARLIEST LEGACY DATA |
 | Body component | `db/resources/Visuals/Seed/body_components.sql:2469`, `body_component_visuals.sql:1569` | `BS_MOB_Horden`, slot `Main`, mesh `MOB_Horden`, matching the package | EARLIEST LEGACY DATA |
