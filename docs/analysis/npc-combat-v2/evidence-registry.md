@@ -288,7 +288,7 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-08 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Not written; `roster/` stub (Z14 spawn 77) | UNRESOLVED | `roster/straegis.rs` | NR-31 |
+| Runtime test | Not written; NR-37 arms the Beacon (set 386, D-NR13) and adds its roster test | UNRESOLVED | `roster/straegis.rs` | NR-37 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Gates
@@ -328,7 +328,7 @@ Every UNRESOLVED row above, grouped by the packet that settles it. Counts are ro
 | NR-23 | Rhinolion runtime test | Rhinolion |
 | NR-24 | Lenny runtime test | Lenny |
 | NR-25 | Twilla Tree runtime test | Twilla Tree |
-| NR-31 | Straegis Beacon runtime test | Straegis Beacon rows |
+| NR-37 | Straegis Beacon runtime test (D-NR13: the Beacon attacks, set 386) | Straegis Beacon rows |
 | NR-21 | B2 effects and event sets; B2 runtime test | B2 |
 | NR-32 | B6 effects and event sets; B6 runtime test | B6 |
 | NR-33 | B7 effects, event sets and runtime test; D-NR6 pairing (STRONGLY INFERRED) | B7 |
