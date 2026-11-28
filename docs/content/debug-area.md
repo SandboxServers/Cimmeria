@@ -698,7 +698,7 @@ checks the two creatures it adds kits for: the Straegis Titan (template 79) and
 Horden (72). It is seed only (`spawnlist_debug_area_creatures.sql`, spawns
 14320 to 14339, 14322 to 14339 reserved), so later packets change behaviour and
 these rows stay. Both rows are aggressive on purpose (`aggression_override` NULL,
-30 s respawn, no loot override; NX-13 may set the Titan's), while gallery spawn
+30 s respawn, Titan loot table 40 on spawn 14320 only, Horden none), while gallery spawn
 13306 stays neutral.
 
 | Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
@@ -810,7 +810,8 @@ seed file, so another packet's NPCs take part as soon as they are seeded:
   no aggression override, the Titan 120 m and Horden 50 m or more from everything,
   both templates' abilities today (none), and (live DB) that the loaders return
   the two rows. The sibling files (titan_kit, titan_presentation, titan_set,
-  stance, tasker, titan, horden, v1_regression) are stubs that later NX packets fill.
+  stance, tasker, horden, v1_regression) are stubs that later NX packets fill.
+  titan (NX-16) runs the live Titan fight: its own kit, melee against ranged by distance, the tasker held until half health, sequence 3030.
 - `crates/cell/src/cell/service/tests/npc_ai/debug_area/` (DA-03) runs on the
   same files and reads every world-1300 row of every seed file, DA-04's
   included. It needs no database.

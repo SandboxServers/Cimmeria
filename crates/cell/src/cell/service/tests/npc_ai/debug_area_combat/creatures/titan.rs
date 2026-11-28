@@ -65,10 +65,13 @@ mod live_db {
             msgs.push(m);
         }
         let e = mgr.get_entity_mut(TITAN).expect("the Titan exists");
-        let started = KIT
+        let mut started: Vec<i32> = e
+            .abilities
+            .known_ability_ids()
             .into_iter()
             .filter(|&a| e.abilities.is_on_cooldown(a))
             .collect();
+        started.sort_unstable();
         e.abilities = AbilityManager::with_abilities(&e.abilities.known_ability_ids());
         (started, msgs)
     }
@@ -90,7 +93,7 @@ mod live_db {
     }
 
     /// True when `m` is the Titan's `onSequence` carrying `sequence_id`. The
-    /// id sits in the argument bytes as a little-endian i32 (`sequence.rs`).
+    /// id is the first four argument bytes, a little-endian i32 (`sequence.rs`).
     fn is_titan_sequence(m: &CellToBaseMsg, sequence_id: i32) -> bool {
         match m {
             CellToBaseMsg::EntityMethodCall {
@@ -106,9 +109,7 @@ mod live_db {
             } => {
                 *entity_id == TITAN
                     && *method_index == ON_SEQUENCE
-                    && args
-                        .windows(4)
-                        .any(|w| w == sequence_id.to_le_bytes().as_slice())
+                    && args.get(..4) == Some(sequence_id.to_le_bytes().as_slice())
             }
             _ => false,
         }
@@ -131,6 +132,10 @@ mod live_db {
             }
         }
         assert!(casts.len() >= 6, "the Titan starts casts: {casts:?}");
+        assert!(
+            !casts.contains(&592),
+            "the Titan never casts 592: {casts:?}"
+        );
         assert!(
             casts.iter().all(|a| KIT.contains(a)),
             "every cast is in its kit: {casts:?}"
