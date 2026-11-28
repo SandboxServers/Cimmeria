@@ -76,6 +76,7 @@ pub use owner_pet::{is_owner_pet_ability, owner_pet_tick, owner_pet_tick_at};
 pub(super) use fire::fire_cast;
 pub use kill_credit::credit_ground_deaths;
 pub(crate) use kill_credit::credited_player;
+pub(in crate::cell::abilities) use sequence::ability_sequence_args;
 pub(super) use sequence::{play_ability_sequence, AbilityPhase, PhaseSequence};
 #[cfg(test)]
 pub(crate) use warmup::resolve_warmups;
