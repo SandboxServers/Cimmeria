@@ -110,11 +110,13 @@ The two messages matter only for the stance bytes: without a target `0x3d1` is 2
 | Input | What the client needs | What the server sends today | Class |
 |---|---|---|---|
 | `BeingAppearance` (bodySet, components) | A `WP-*` component whose active variant carries the slot key the script asks for; it fills `pawn+0x3c4` / `+0x410` and sets `0x3d2` | Sent on create for humanoid NPCs with the template's component list, e.g. template 160 ends in `WP-Jaffa.WP_Staff_Plasma_4A` (`create.rs:419-451`; `db/resources/Entities/Seed/entity_templates.sql:324`) | OCV (client side); CCI (server side) |
-| `onEntityProperty(3 GENERICPROPERTY_AmmoTypeId, N)` | Entity property 3 for `SeqAct_GetAmmoType`; absent reads as 0 | Player ghosts only (`player_ghost.rs:158`). NPC create sends only properties `DatabaseId` and `PetOwnerId` (`create.rs:176-190`, `:283-295`); `entity_templates.ammo_type` is NULL for template 160 | OCV (key 3, map lookup); SI (handler fills the map); CCI |
+| `onEntityProperty(3 GENERICPROPERTY_AmmoTypeId, N)` | Entity property 3 for `SeqAct_GetAmmoType`; absent reads as 0 | Player ghosts only (`crates/wire/src/mercury/aoi/player_ghost.rs:156-158`). NPC create sends only properties `DatabaseId` and `PetOwnerId` (`create.rs:177-191`, `:284-297`); `entity_templates.ammo_type` is NULL for template 160 | OCV (key 3, map lookup); SI (handler fills the map); CCI |
 | `onStateFieldUpdate` `BSF_InCombat` | Combat bit for `0x3d0` (`FUN_00dff430`) | `state_field` on create (`create.rs:347-353`); live updates on aggro not audited in this packet | OCV; CCI (create only) |
 | `onTargetUpdate(TargetId)` (method 16) | Target being for `pawn+0x3ac`, the melee test and the stance re-poll | `0` on create (`create.rs:311-319`); not sent on aggro (README F2c). Legacy sent it on target change and on create (`deprecated/python/cell/SGWBeing.py:408-417`, `:500-510`) | OCV; CCI; ELD |
-| `onMeleeRangeUpdate(range)` (method 22) | `gb+0x150 = range * 100` for the melee test | Never sent (README F2c). Legacy sent it on create when non-zero (`SGWBeing.py:500-510`), range from the template weapon (`SGWMob.py:394`) | OCV; CCI; ELD |
+| `onMeleeRangeUpdate(range)` (method 22) | `gb+0x150 = range * 100` for the melee test | Never sent (README F2c). The legacy create path sent it only when `meleeRange != 0` (`SGWBeing.py:509-510`), but `meleeRange` was never assigned beyond its class default 0 (`SGWBeing.py:224`), so the legacy mob never sent it (README F2c) | OCV; CCI; ELD |
 | `onSequence` `TargetID` | SI: `pawn+0x3b0` through `FUN_00e00400` | Sent with each ability sequence | SI |
+
+The legacy gives no melee-range value to copy; any range the server sends is RECONSTRUCTED (for example from the ability's range).
 
 All of these are server-authoritative inputs the shipped client already handles; none needs a client patch.
 
