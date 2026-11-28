@@ -7,7 +7,7 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (wav
 - **Partial PR 1 contains everything merged so far** on `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). For V1.2 that covers NY-01..09, 11, 22a, 24a, 24b, 25, 26, 31, 34, 35 and wave 5's NY-40 `73b3abe29` and NY-41 `318cc4452`. The shas are in the ledger. NY-10 is Done (partial) and NY-20 is Done. Seven packets are cancelled.
 - The wave 3-4 review returned `ship` at pass 3 (fixes `adb9e4be0`, `c0fd5fc00`).
 - The wave 5 review returned `ship` at pass 3 (`wave5-review-3.md`). Its fix passes are `39f0d69c3` (pass 1, after `wave5-review-1.md` returned `fix`) and `da08f7cf2` (pass 2, after `wave5-review-2.md` returned `fix`).
-- **The branch is not pushed** (no remote ref, no PR). It ships as one combined PR with V1.1 and V2 (D-NY7).
+- PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here (D-NY7).
 
 ## In flight
 
@@ -19,14 +19,14 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (wav
 - NY-52 (BlockedDecision, D-NY8: who signs off sound and on-screen sync).
 - NY-53: the architect cuts it from the FAIL rows. It uses ids 1601-1609 and 3101-3119, updates the `map.len()` pin, and merges before V2 wave 4c.
 - Fix packets that the waves still owe.
-- NY-60 and NY-61 with NX-40/41 and NR-50/51: one close-out for the one combined PR. The close-out runs `regen.py` (the generated blocks are stale).
+- NY-60 and NY-61 with NX-40/41 and NR-50/51: one close-out for PR 2. The close-out runs `regen.py` (the generated blocks are stale).
 - NX-07F (BlockedDependency on U9) and D-NY13 are open and belong to this close as well.
 
 ## Next action
 
 1. Lab L2 (NY-50 + NY-51, one lease): ask "may I use the lab now?" first (D-NY11).
 2. The architect cuts NY-53 from the FAIL rows and merges it before V2 wave 4c.
-3. Run NY-60 and NY-61 with NX-40/41 and NR-50/51 as one close for the combined PR.
+3. Run NY-60 and NY-61 with NX-40/41 and NR-50/51 as one close for PR 2.
 
 ## Open owner decisions
 

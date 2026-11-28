@@ -1,8 +1,8 @@
 # NPC combat V1.2: corrective work from the manual Z12 UAT
 
-Type: campaign ledger. Audience: the orchestrator, packet agents and the campaign owner. Last updated: 2026-11-28 (gate NY-20: waves 3-4 re-sliced, wave 3 Ready; ruling in [worknotes/NY-20.md](worknotes/NY-20.md)).
+Type: campaign ledger. Audience: the orchestrator, packet agents and the campaign owner. Last updated: 2026-11-28 (gate NY-20: waves 3-4 re-sliced, wave 3 Ready; ruling in [worknotes/NY-20.md](worknotes/NY-20.md)). PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here.
 Companions: [work-packets.md](work-packets.md) (dispatch rules, rules, contract, waves 1-2), [work-packets-w3-w7.md](work-packets-w3-w7.md) (gate NY-20, waves 3-7), [RESUME.md](RESUME.md).
-Follows: [npc-combat-reference](../npc-combat-reference/README.md) (V1). Ships with: [npc-combat-v1-1](../npc-combat-v1-1/README.md) (NX) and [npc-combat-v2](../npc-combat-v2/README.md) (NR), in one combined PR.
+Follows: [npc-combat-reference](../npc-combat-reference/README.md) (V1). Ships with: [npc-combat-v1-1](../npc-combat-v1-1/README.md) (NX) and [npc-combat-v2](../npc-combat-v2/README.md) (NR), across PR 1 of 2 (#2098) and PR 2.
 
 ## Purpose
 

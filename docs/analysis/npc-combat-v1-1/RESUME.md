@@ -7,7 +7,7 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) and 
 - **Partial PR 1 contains everything merged so far** on `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). That covers NX-01..09, 11, 12a, 12b, 13..17, 19 and 20, plus the V2 and V1.2 packets merged there (see the ledgers). NX-10 is Done; NX-18 is not needed.
 - Wave 2 review: `ship` at pass 2 (it covered NX-17).
 - Wave 3 review (NX-16, NX-19, NX-20) ran and shipped at pass 3: `wave3-review-1.md` (fix), `wave3-review-2.md` (fix), `wave3-review-3.md` (ship). Fixes are `8a8bcc281` (pass 1) and `98dc96e6f` (pass 2).
-- The branch is not pushed (no remote ref, no PR). It ships as one combined PR with V2 and V1.2 (D-NX12).
+- PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here (D-NX12).
 - NX-07F is BlockedDependency on U9.
 
 ## Remaining for PR 2
@@ -18,7 +18,7 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) and 
 - NY-52 (BlockedDecision, D-NY8).
 - NX-07F (U9, `pawn+0x3d2`, read in the lab).
 - D-NY13 (the Titan's ranged band, BlockedDecision; recommended "keep the hold").
-- The three campaign reviews and close-outs (NX-40 and NX-41, NR-50/51, NY-60/61), as one close for the one combined PR.
+- The three campaign reviews and close-outs (NX-40 and NX-41, NR-50/51, NY-60/61), as one close for PR 2.
 
 ## Next action
 

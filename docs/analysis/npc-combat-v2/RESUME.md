@@ -8,7 +8,7 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md), [wo
 - Wave 2 ended `fix` at pass 3. The ruling ([worknotes/wave2.md](worknotes/wave2.md)) was applied at `27c6c9eb5`, and the ruling check returned `ship`.
 - Wave 3 ran and shipped at pass 2 (`wave3-review-2.md`, ship). Its fix pass 1 is `e6cf95722`, after `wave3-review-1.md` returned `fix`.
 - Integrated wave 3 merges: NR-21 `7b9269be9`, NR-22 `212ab7f82`, NR-23 `346958789`, NR-24 `aa2c33420`, NR-25 `2a6d32e45`, NR-34r `52e9ac57d`.
-- **The branch is not pushed** (no remote ref, no PR). It ships as one combined PR (D-NR12).
+- PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here (D-NR12).
 - **D-NR13 is decided: the Beacon attacks.** The reconcile added NR-34r (research, now integrated), NR-20 (architect step), wave 4c (NR-27a/b creature bindings, NR-37 Beacon set 386, and NR-35 moved here), and removed 77 and 1568 from NR-31, NR-34 and NR-35.
 
 ## Remaining for PR 2
@@ -18,8 +18,8 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md), [wo
 - Wave 4c: NR-27a and NR-37, then NR-27b, then NR-35.
 - NR-40: 2-3 lab sessions after NY-50 (BlockedDependency, lab: ask first).
 - Fix packets that each wave review returns.
-- The V2 campaign review and close-out (NR-50, NR-51, as one close for the one combined PR).
-- NY-52 (BlockedDecision, D-NY8) and D-NY13 do not block V2, but they block the combined PR.
+- The V2 campaign review and close-out (NR-50, NR-51, as one close for PR 2).
+- NY-52 (BlockedDecision, D-NY8) and D-NY13 do not block V2, but they block PR 2.
 
 ## Next action
 
@@ -33,4 +33,4 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md), [wo
 
 ## Open owner decisions
 
-- None in V2. The V1.2 D-NY8 and D-NY13 do not block V2 but do block the combined PR.
+- None in V2. The V1.2 D-NY8 and D-NY13 do not block V2 but do block PR 2.
