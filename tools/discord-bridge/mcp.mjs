@@ -177,20 +177,26 @@ export async function serveDiscordBridge(destination, request) {
       for (const [re, what] of SECRET_PATTERNS) {
         if (re.test(content)) throw new DiscordError(`Refusing to post: the message looks like ${what}.`);
       }
-      // Only files named by this turn's outbox events may be uploaded. watch.ps1 sets the grant for an outbox turn
-      // and clears it after, so a channel turn (which has no grant) cannot attach anything.
-      const granted = (() => {
-        try {
-          return JSON.parse(process.env.DISCORD_ATTACH_ALLOW ?? '[]');
-        } catch {
-          return [];
+      // Only files named by this turn's outbox events may be uploaded (watch.ps1 sets DISCORD_ATTACH_ALLOW for an outbox turn and clears it after).
+      // Any attachment failure drops the files, still posts the text and reports the reason in the result.
+      let files = [];
+      let dropped = null;
+      if (attachments.length) {
+        const granted = (() => {
+          try {
+            return JSON.parse(process.env.DISCORD_ATTACH_ALLOW ?? '[]');
+          } catch {
+            return [];
+          }
+        })();
+        if (attachments.some((p) => !Array.isArray(granted) || !granted.includes(p))) {
+          dropped = 'only files named by this turn\'s outbox events can be attached';
+        } else {
+          const upload = loadAttachments(attachments, repoRoot());
+          if (upload.ok) files = upload.files;
+          else dropped = upload.errors.join('; ');
         }
-      })();
-      const stray = attachments.filter((p) => !Array.isArray(granted) || !granted.includes(p));
-      if (stray.length) throw new DiscordError('Refusing to attach: only files named by this turn\'s outbox events can be attached.');
-      // Attachments are checked and read again here, at post time, against the same rules as notify.mjs.
-      const upload = loadAttachments(attachments, repoRoot());
-      if (!upload.ok) throw new DiscordError(`Refusing to attach: ${upload.errors.join('; ')}.`);
+      }
       const sent = await request(
         messagesPath,
         'The bot cannot send to the configured Discord channel. Ask an admin to check its ' +
@@ -213,19 +219,18 @@ export async function serveDiscordBridge(destination, request) {
             }),
           },
           // With files the body travels as payload_json in a multipart form; message_reference is unchanged.
-          ...(upload.files.length && { files: upload.files }),
+          ...(files.length && { files }),
           invalidRequestMessage: replyTo
             ? 'Discord rejected the reply. Check that the referenced message is replyable and still exists in this channel.'
             : 'Discord rejected the message. Check that it contains text Discord can post.',
         },
       );
-      return result(
-        parseDiscord(
-          sentMessage,
-          sent,
-          'Could not confirm the Discord send. Check the channel before resending.',
-        ),
+      const confirmed = parseDiscord(
+        sentMessage,
+        sent,
+        'Could not confirm the Discord send. Check the channel before resending.',
       );
+      return result(dropped ? { ...confirmed, attachmentsDropped: dropped } : confirmed);
     },
   );
 

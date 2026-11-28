@@ -152,13 +152,13 @@ test('MCP stdio protocol with a mocked Discord API', { timeout: 15_000 }, async 
   });
 
   await t.test('attachments need an outbox grant and at most three files', async () => {
-    // No grant in this process (a channel turn), so the mock must not be reached: a post would succeed.
+    // No grant in this process (a channel turn): the text still posts, and the mock sees no file part.
     const stray = await client.callTool({
       name: 'send_message',
-      arguments: { content: 'attach stray', attachments: ['docs/x.md'] },
+      arguments: { content: 'attach drop stray', attachments: ['docs/x.md'] },
     });
-    assert.equal(stray.isError, true);
-    assert.match(stray.content[0].text, /Refusing to attach/);
+    assert.notEqual(stray.isError, true, JSON.stringify(stray));
+    assert.match(stray.structuredContent.attachmentsDropped, /outbox events/);
     const four = await client.callTool({
       name: 'send_message',
       arguments: { content: 'attach four', attachments: ['docs/a.md', 'docs/b.md', 'docs/c.md', 'docs/d.md'] },
@@ -197,6 +197,7 @@ test('an outbox grant uploads exactly the granted file, read at post time', { ti
   mkdirSync(join(repo, 'docs'), { recursive: true });
   writeFileSync(join(repo, 'docs', 'granted.md'), 'granted text\n');
   writeFileSync(join(repo, 'docs', 'other.md'), 'other text\n');
+  writeFileSync(join(repo, 'docs', 'leaky.md'), `DISCORD_BOT_TOKEN=${'h'.repeat(30)}\n`);
   const client = new Client({ name: 'discord-bridge-grant-test', version: '0.0.0' });
   const transport = new StdioClientTransport({
     command: process.execPath,
@@ -205,7 +206,7 @@ test('an outbox grant uploads exactly the granted file, read at post time', { ti
     env: {
       ...getDefaultEnvironment(),
       DISCORD_REPO_ROOT: repo,
-      DISCORD_ATTACH_ALLOW: JSON.stringify(['docs/granted.md']),
+      DISCORD_ATTACH_ALLOW: JSON.stringify(['docs/granted.md', 'docs/leaky.md']),
     },
   });
   t.after(async () => client.close());
@@ -216,10 +217,18 @@ test('an outbox grant uploads exactly the granted file, read at post time', { ti
     arguments: { content: 'attach granted', attachments: ['docs/granted.md'] },
   });
   assert.notEqual(granted.isError, true, JSON.stringify(granted));
+  assert.equal(granted.structuredContent.attachmentsDropped, undefined);
   const other = await client.callTool({
     name: 'send_message',
-    arguments: { content: 'attach other', attachments: ['docs/other.md'] },
+    arguments: { content: 'attach drop other', attachments: ['docs/other.md'] },
   });
-  assert.equal(other.isError, true);
-  assert.match(other.content[0].text, /Refusing to attach/);
+  assert.notEqual(other.isError, true, JSON.stringify(other));
+  assert.match(other.structuredContent.attachmentsDropped, /outbox events/);
+  // Granted by name but holding a token: the text posts, the file does not.
+  const leaky = await client.callTool({
+    name: 'send_message',
+    arguments: { content: 'attach drop leaky', attachments: ['docs/leaky.md'] },
+  });
+  assert.notEqual(leaky.isError, true, JSON.stringify(leaky));
+  assert.match(leaky.structuredContent.attachmentsDropped, /secret, token or password/);
 });

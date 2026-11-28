@@ -55,6 +55,8 @@ await serveDiscordBridge({ serverId, channelId }, async (path, missingAccessMess
           assert.equal(options.files[0].name, 'granted.md');
           assert.equal(options.files[0].data.toString('utf8'), 'granted text\n');
         }
+        // A dropped attachment posts the text alone: no file part may reach Discord.
+        if (body.content.startsWith('attach drop')) assert.equal(options.files, undefined);
         return body.content === 'missing confirmation'
           ? { unexpected: 'fixture' }
           : { id: messages[1].id, timestamp, content: body.content };

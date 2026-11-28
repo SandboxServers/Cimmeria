@@ -200,7 +200,7 @@ Daniel's turn may read the repo and the game client directory, and run a short a
 - **Content scan.** Only text files (`.md`, `.txt`, `.json`, `.csv`) are scanned for secrets. A `.png`, `.jpg` or `.pdf` is attached as bytes, so a PDF with extractable text is not checked. UTF-16 text is refused rather than scanned.
 - **Batching.** An outbox post can fold up to 20 events. When they carry more than 3 attachments in total, the `send_message` schema rejects the post and the retry loop repeats it. This needs a rule in `planPosts`.
 - **Worktrees.** Attachments resolve under the main checkout only. A report that exists only in a worktree cannot be attached until it is merged or copied into the main checkout.
-- **Limits.** 5 MB per file, 8 MB per post and 3 files per post. Only files named by the outbox events of the same turn can be uploaded. When a post fails the attachment check, the text is posted again without attachments and the agent names the refused file in its final line.
+- **Limits.** 5 MB per file, 8 MB per post and 3 files per post. Only files named by the outbox events of the same turn can be uploaded. When a post fails the attachment check, the poster drops the files, posts the text and returns the reason as `attachmentsDropped`, which the agent names in its final line.
 
 ## One root rule
 
