@@ -1300,3 +1300,8 @@ Guards: `startup_report.rs` tests `cache_failed_logs_structured_warn`, `startup_
 - [doc-update-map.md](../agents/doc-update-map.md) and [pre-pr-checks.md](../agents/pre-pr-checks.md) — Doc-update map; pre-PR checklist.
 - [crates/services/src/test_support.rs](../../crates/services/src/test_support.rs)
   — `LogCapture` helper used by guards.
+
+## Target hit sequence seams (NY-11)
+
+- `no_sequence_for_event` (`abilities.sequence`, DEBUG, `outcome = "no_sequence_for_event"`): an effect's event set has no row for the event a hit sends (2002 to 2006). That effect plays nothing and the hit goes on. It is a negative log, not a WARN: a set without the row is content NY-03 tracks, not a fault in the cell. Fields: `effect_id`, `effect_script`, `event_set_id`, `event_id`, `event_name`.
+
