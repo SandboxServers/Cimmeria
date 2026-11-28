@@ -57,6 +57,7 @@ async fn aggro(tx: &mpsc::Sender<CellToBaseMsg>, mgr: &mut SpaceManager) {
     }
     panic!("the guard did not aggro within ten ticks");
 }
+
 /// The args of every `ON_TARGET_UPDATE` the NPC has sent to the player since
 /// the last call, drained from the channel.
 fn target_updates(rx: &mut mpsc::Receiver<CellToBaseMsg>) -> Vec<Vec<u8>> {
@@ -120,4 +121,35 @@ async fn a_leash_clears_the_shown_target() {
     tick(&tx, &mut mgr).await; // Fighting -> Leashing
     tick(&tx, &mut mgr).await; // no route: snap home, Idle
     assert_eq!(target_updates(&mut rx), vec![0i32.to_le_bytes().to_vec()]);
+}
+
+/// A higher threat on the list is shown on the switch: one update naming the
+/// new target to the witness. Removing the `select_target` hooks in
+/// `fight_target.rs` fails this test.
+#[tokio::test]
+async fn a_higher_threat_target_is_shown_on_a_switch() {
+    let mut mgr = aggressive_guard();
+    let (tx, mut rx) = mpsc::channel(1024);
+    aggro(&tx, &mut mgr).await;
+    assert_eq!(target_updates(&mut rx).len(), 1);
+
+    mgr.create_entity(102, "Castle", [10.0, 0.0, 0.0], [0.0; 3])
+        .unwrap();
+    let p = mgr.get_entity_mut(102).unwrap();
+    p.is_player = true;
+    p.player_id = Some(102);
+    p.faction = 0;
+    if let Some(h) = p.stats.get_mut(cimmeria_entity::stats::HEALTH) {
+        h.update(0, 100, 100);
+        h.clear_dirty();
+    }
+    mgr.connect_entity(102);
+    let _ = mgr.compute_aoi_changes();
+    mgr.get_entity_mut(NPC)
+        .unwrap()
+        .threat_list
+        .insert(102, 1000.0);
+
+    tick(&tx, &mut mgr).await;
+    assert_eq!(target_updates(&mut rx), vec![102i32.to_le_bytes().to_vec()]);
 }

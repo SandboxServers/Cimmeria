@@ -130,6 +130,7 @@ pub(in crate::cell) use fight_target::purge_dead_target_from_threat;
 pub use movement_stop::{
     replace_nav_path_on, snap_npc_to, stop_movement_on, stop_npc_movement, StopReason,
 };
+pub use target_update::forget_shown_target;
 pub use transition::{set_ai_state, set_ai_state_on, world_label, AiTransitionReason};
 
 // ── Test hooks ──────────────────────────────────────────────────────────

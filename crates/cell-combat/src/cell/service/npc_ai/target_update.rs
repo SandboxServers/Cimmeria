@@ -72,3 +72,10 @@ pub(in crate::cell::service::npc_ai) async fn show_target(
     )
     .await;
 }
+
+/// Forgets the target this NPC last showed, so its next target is sent again.
+/// The respawn calls this: a respawned NPC is a new entity to its witnesses,
+/// which start from 0 again.
+pub fn forget_shown_target(npc: &mut cimmeria_entity::cell_entity::CellEntity) {
+    npc.extensions.remove::<ShownTarget>();
+}
