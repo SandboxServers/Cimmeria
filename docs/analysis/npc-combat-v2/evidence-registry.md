@@ -167,11 +167,11 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 | Attack animation | Not read | UNRESOLVED | (client) | NR-05 |
 | Particle systems | Not read | UNRESOLVED | (client) | NR-05 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-05 |
-| Ability set and abilities | None assigned (see AMBRat, R7) | EARLIEST LEGACY DATA | README R7 | NR-05 |
-| Effect | None: no ability set is assigned, so no effect | EARLIEST LEGACY DATA (absence) | the `Template` row of this table | NR-02 |
+| Ability set and abilities | Set 381 = 983 Bite (NR-22); no client record pairs Bite with the Carnosaur (README R7, registry B4b) | RECONSTRUCTED | `entity_templates.sql` C5 comment | NR-22 |
+| Effect | Effect 1092 (983 Bite), seeded by V1.1 NX-17 and reused, never edited here | RECONSTRUCTED | V1.1 NX-17 | NR-22 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
-| Runtime test | Not written; `roster/` stub (Z14 spawn 71) | UNRESOLVED | `roster/carnosaur.rs` | NR-22 |
+| Runtime test | Written: `carnosaur_templates_carry_their_set` (no DB) and `live_db_carnosaur_bites_in_reach_only` (15 m untouched, 2 m bites, never 592) | CURRENT CIMMERIA IMPLEMENTATION | `roster/carnosaur.rs` | NR-22 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Rhinolion (template 75)
