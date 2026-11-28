@@ -1674,4 +1674,7 @@ INSERT INTO effect_nvps (nvp_id, effect_id, name, value) VALUES (25521, 5310, 'F
 --
 
 SELECT pg_catalog.setval('effect_nvps_2_nvp_id_seq', 462, true);
-
+-- RECONSTRUCTED (NX-17, D-NX2): effect 1092 desc '-125F -15H' -> HealthDamage 15, FocusDamage 125
+INSERT INTO effect_nvps (nvp_id, effect_id, name, value) VALUES (488, 1092, 'HealthDamage', '15');
+-- RECONSTRUCTED (NX-17, D-NX2): effect 1092 desc '-125F -15H' -> HealthDamage 15, FocusDamage 125
+INSERT INTO effect_nvps (nvp_id, effect_id, name, value) VALUES (489, 1092, 'FocusDamage', '125');

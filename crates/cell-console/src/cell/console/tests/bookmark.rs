@@ -145,11 +145,7 @@ fn playtest_bug_reports_abilities_weapon_and_current_target() {
 
     let b = capture(gm, Some(npc), "", &mgr).unwrap();
     let row = b.entities.iter().find(|e| e.entity_id == npc).unwrap();
-    assert_eq!(
-        row.ability_ids,
-        vec![559, 592],
-        "sorted; 592 is spawn_npc's Pistol Shot fallback"
-    );
+    assert_eq!(row.ability_ids, vec![559, 592], "sorted");
     assert_eq!(row.weapon_visual, "WP-Human.WP_SMG_1A");
     assert_eq!(row.current_target_id, 0, "an NPC selects nothing");
     assert_eq!(b.caller.current_target_id, npc as i32);
