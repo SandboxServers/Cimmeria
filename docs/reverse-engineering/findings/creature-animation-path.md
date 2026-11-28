@@ -10,7 +10,7 @@
 
 The client does not choose one AnimSet per stance. `UpdateCombatStanceWeaponSet` (`FUN_00e7b4c0`) empties the pawn mesh's AnimSets and then adds the AnimSet of **every** `BodyStances[]` entry whose three keys match the pawn's three stance bytes, where 0 on either side is a wildcard. The three bytes are: in combat or not (from `BSF_InCombat`), within melee range of the current target or not (from `onMeleeRangeUpdate` and the target distance), and the weapon category (from `BeingAppearance`). So `BSF_InCombat` does switch an NPC's stance, but only if its BodySet has entries keyed on `Combat`. A body with one stance entry gets the same AnimSet either way.
 
-A stance only decides which AnimSets are loaded. It never renames the sequence an AnimTree node plays. The Straegis Titan has one AnimSet that holds both its `s` and `D` sequences, so `BSF_InCombat` cannot swap `sIdle1` for `DIdle1` on it. README F11 (a), "the `D` set is the client's combat stance selected by `BSF_InCombat`", is therefore not supported by the native stance code. Hypothesis (b) is not proven either: the exe has no prefix or health-phase logic, and whatever selects the `D` names lives in the Titan's AnimTree, its KIS or script data.
+A stance only decides which AnimSets are loaded. It never renames the sequence an AnimTree node plays. The Straegis Titan has one AnimSet that holds both its `s` and `D` sequences, so `BSF_InCombat` cannot swap `sIdle1` for `DIdle1` on it. README F11 (a), "the `D` set is the client's combat stance selected by `BSF_InCombat`", is therefore not supported by the native stance code unless the BodySet references a second AnimSet (U8). Hypothesis (b) is not proven either: the exe has no prefix or health-phase logic, and whatever selects the `D` names lives in the Titan's AnimTree, its KIS or script data.
 
 `SGWAnim_SequenceListPlayer` plays the full FNames in its own `Sequences` list through the engine `SetAnim` path. It has no prefix logic, so an `s`-prefixed name plays whenever it is in a loaded AnimSet. The native class behind the generic KIS `PlayOneShot` action is a stub; its behaviour is UnrealScript and was not traced here. BlendBySpeed reads the owner actor's `Velocity`. Whether the client's server-driven NPC movement writes that `Velocity` was not found statically.
 
@@ -33,11 +33,11 @@ Every row below carries one of the six classes from the campaign spec: ORIGINAL 
 - **`gameBeing+0x150` is the melee range.** `onMeleeRangeUpdate` (client method 22, `INT32 range`, [client-method-dispatch-table.md](../../protocol/client-method-dispatch-table.md)) is handled by `FUN_00e01b80`. It reads the `range` property (assert text `aEvent->getProperty( "range", meleeRange )`, `.\Src\GameBeing.cpp` line `0x2a4`) and stores `(int)(range * 100.0)` (`DAT_018cad90`, `BW_TO_UE3_SCALE`) as a float at `this+0x150`. **ORIGINAL CLIENT VERIFIED.** This resolves the meaning of `MeleeDistance`, which [scavdog-combat-assets.md](scavdog-combat-assets.md) left UNRESOLVED: `1` = the target is inside the server-sent melee range, `2` = it is outside, `0` = either.
 - The RE scan found no other writers of `pawn+0x3d0` or `+0x3d1`. **ORIGINAL CLIENT VERIFIED** (instruction scan; a computed-offset write would not show).
 
-**Correction to [animation-system.md](animation-system.md).** That doc calls `entity+0x3D0` a "3-char stance code" from `AnimMap.xml`. It is three independent bytes (combat, melee distance, weapon), and each one is matched separately against the three `BodyStances` keys. The TransitionByStance tick's read of `+0x3D0` is consistent with this, but its lookup table was not re-traced here. The chapter needs a reconciliation note; this packet does not edit it.
+**Correction to [animation-system.md](animation-system.md).** That doc calls `entity+0x3D0` a "3-char stance code" from `AnimMap.xml`. It is three independent bytes (combat, melee distance, weapon), and each one is matched separately against the three `BodyStances` keys. The TransitionByStance tick's read of `+0x3D0` is consistent with this, but its lookup table was not re-traced here. The chapter needs a reconciliation note; this packet does not edit it. address-map.md:1030 (`0x00e968d0`) and address-map.md:1063 (`0x00e92350`) carry the same wrong reading and need the same reconciliation. This packet edits neither.
 
 ### 1.2 The filter
 
-`FUN_00e7b4c0` (`UpdateCombatStanceWeaponSet`, `this` = pawn) does the following. **ORIGINAL CLIENT VERIFIED.**
+`FUN_00e7b4c0` (`UpdateCombatStanceWeaponSet`, named `GameBeing_UpdateCombatStanceWeaponSet` in address-map.md:944, `this` = pawn) does the following. **ORIGINAL CLIENT VERIFIED.**
 
 1. It returns at once unless `pawn+0x34c` (the main `SkeletalMeshComponent`) and `pawn+0x3c0` (the BodySet) are both set.
 2. It calls `FUN_00e79fc0(pawn, gameBeing)` to refresh bytes `0x3d0` and `0x3d1`.
@@ -50,7 +50,7 @@ Every row below carries one of the six classes from the campaign spec: ORIGINAL 
 
 | Caller | When | Class |
 |---|---|---|
-| `GameBeing::onStateFieldUpdate` (`FUN_00e01c90`, call at `0x00e01df5`) | only when bit `0x08` (`BSF_InCombat`) changed and the pawn exists | ORIGINAL CLIENT VERIFIED |
+| `GameBeing::onStateFieldUpdate` (`FUN_00e01c90`, address-map.md:456, call at `0x00e01df5`) | only when bit `0x08` (`BSF_InCombat`) changed and the pawn exists | ORIGINAL CLIENT VERIFIED |
 | `FUN_00dff930` (call at `0x00dff969`) | polled; it recomputes `FUN_00dff880` and re-filters only when the result differs from the cached byte at `gameBeing+0x154`. It is registered as a handler in the GameBeing event-registration function `FUN_00e02ab0` (via `FUN_00e04360`) and is also referenced from `FUN_00e02c00` | ORIGINAL CLIENT VERIFIED (the handler's event and tick rate are UNRESOLVED) |
 | `CompositedAppearanceProxy::ApplyToPawn` (`FUN_00ec0840`, call at `0x00ec097a`) | when a `BeingAppearance` is applied | ORIGINAL CLIENT VERIFIED |
 | Two calls at `0x00d3ecd9` and `0x00d3ecff` | they sit after `FUN_00d3eba0`, a Flash UI helper; the containing function is not defined in the project | UNRESOLVED |
@@ -59,16 +59,16 @@ Every row below carries one of the six classes from the campaign spec: ORIGINAL 
 
 ### 1.4 Consequences for Cimmeria
 
-- **CURRENT CIMMERIA IMPLEMENTATION.** The server never sends `onMeleeRangeUpdate`. The name appears only in `crates/wire/src/names/defs/client.rs` and the generated wire-log decoder, and [player-ghost-aoi-cascade.md](../../architecture/player-ghost-aoi-cascade.md) records that the cascade omits it. So `gameBeing+0x150` keeps its constructor default, and that default is **UNRESOLVED**. If it is 0, `FUN_00dff880` is true only at zero distance, so `pawn+0x3d1` stays 2. A stance entry with `MeleeDistance = 1` (for example Jaffa `StaffMelee`) would then never load on an NPC, and a `MeleeDistance = 2` entry would always load. STRONGLY INFERRED; a lab memory read of `gameBeing+0x150` on an NPC would settle it.
-- **CURRENT CIMMERIA IMPLEMENTATION.** `npc_ai/combat_stance.rs` sets `BSF_InCombat` while an NPC is Fighting ([npc-attack-presentation.md](npc-attack-presentation.md)), so byte `0x3d0` does reach 1 on witnesses.
+- **CURRENT CIMMERIA IMPLEMENTATION.** The server never sends `onMeleeRangeUpdate`. The name appears only in `crates/wire/src/names/defs/client.rs` and the generated wire-log decoder, and [player-ghost-aoi-cascade.md](../../architecture/player-ghost-aoi-cascade.md) records that the cascade omits it. So `gameBeing+0x150` keeps its constructor default, and that default is **UNRESOLVED**. If it is 0, `FUN_00dff880` is true only at zero distance, so `pawn+0x3d1` stays 2. A stance entry with `MeleeDistance = 1` (for example Jaffa `StaffMelee`) would then never load on an NPC, and a `MeleeDistance = 2` entry would always load. STRONGLY INFERRED; a lab memory read of `gameBeing+0x150` on an NPC would settle it. EARLIEST LEGACY DATA: `SGWBeing.createOnClient` sent `onMeleeRangeUpdate` when `meleeRange != 0` (`deprecated/python/cell/SGWBeing.py:509-510`, quoted in player-ghost-aoi-cascade.md:418-421); whether any mob template carried a non-zero `meleeRange` was not checked.
+- **CURRENT CIMMERIA IMPLEMENTATION.** `crates/cell-combat/src/cell/service/npc_ai/combat_stance.rs` sets `BSF_InCombat` while an NPC is Fighting ([npc-attack-presentation.md](npc-attack-presentation.md)), so byte `0x3d0` does reach 1 on witnesses.
 
 ## 2. One-shot animations and `SGWAnim_SequenceListPlayer` (question 2)
 
 | Fact | Evidence | Class |
 |---|---|---|
 | `SGWAnim_SequenceListPlayer` keeps a `Sequences` array of 12-byte entries `{flags, FName}` at `this+0x11c` (count `+0x120`) | `FUN_00e96140` asserts `Sequences.Num()>0` (`.\Src\SGWAnim_SequenceListPlayer.cpp` line `0x25`); `FUN_00e96200` asserts the same at line `0x38` | ORIGINAL CLIENT VERIFIED |
-| `FUN_00e96140` (its only reference is a data pointer at `0x019e6ea8`, a vtable or native table) calls the node's virtual `+0x13c` with `Sequences[0]`'s FName (the AnimNodeSequence `SetAnim` slot) and then starts play with `UAnimNodeSequence__vfunc_67` (`PlayAnim`, loop flag = entry bit 1, rate 1.0) when the bound name equals the requested one | decompile | ORIGINAL CLIENT VERIFIED (slot names STRONGLY INFERRED from UE3 3004 layout) |
-| `FUN_00e96200` (data pointer at `0x019e6f1c`; it reads a stack argument, so it is STRONGLY INFERRED to be an `exec` native) does the same through `UAnimNodeSequence__unknown_008027d0` with the first entry's FName | decompile | ORIGINAL CLIENT VERIFIED |
+| `FUN_00e96140` (`SGWAnimSequenceListPlayer_PlayNextSequence`, address-map.md:1105; its only reference is a data pointer at `0x019e6ea8`, a vtable or native table) calls the node's virtual `+0x13c` with `Sequences[0]`'s FName (the AnimNodeSequence `SetAnim` slot) and then starts play with `UAnimNodeSequence__vfunc_67` (`PlayAnim`, loop flag = entry bit 1, rate 1.0) when the bound name equals the requested one. The address map says this function advances the index and loop counter; re-check whether it plays `Sequences[0]` only on the first call (UNRESOLVED). | decompile | ORIGINAL CLIENT VERIFIED (slot names STRONGLY INFERRED from UE3 3004 layout) |
+| `FUN_00e96200` (`SGWAnimSequenceListPlayer_StartSequenceList`, address-map.md:1106; data pointer at `0x019e6f1c`; it reads a stack argument, so it is STRONGLY INFERRED to be an `exec` native) does the same through `UAnimNodeSequence__unknown_008027d0` with the first entry's FName | decompile | ORIGINAL CLIENT VERIFIED |
 | Neither function inspects the name's characters. A name plays if `SetAnim` finds it in the mesh's loaded AnimSets; the `s` or `D` prefix has no meaning to the node | decompile of both functions | ORIGINAL CLIENT VERIFIED |
 | What fills `Sequences` (the KIS action, UnrealScript or the AnimTree default) | the native code only reads it | UNRESOLVED |
 | `USeqAct_PlayOneShot` has no native behaviour: its `vfunc_0` (`0x00dc8b80`, vtable slot at `0x019ccfe4`) is a stub, and no native `exec` function for it exists. The class name string (`0x019cb708`) and RTTI (`0x01e51954`) have no code references | `FNSUB:OneShot`, `X:` | ORIGINAL CLIENT VERIFIED |
@@ -103,16 +103,16 @@ Every row below carries one of the six classes from the campaign spec: ORIGINAL 
 
 | Point | Class |
 |---|---|
-| The Titan's `s` and `D` sequences are all in one AnimSet, `StraegisTitan_Anim` (README F5) | ORIGINAL CLIENT VERIFIED (README F5, the architect's `upk_parser` dump) |
-| The stance code loads or unloads whole AnimSets and never rewrites a node's sequence name (§1.2). With one AnimSet, every stance the Titan's BodySet can match loads the same set, so `BSF_InCombat` cannot turn `sIdle1` into `DIdle1` | ORIGINAL CLIENT VERIFIED (mechanism) |
+| The Titan's `s` and `D` sequences are all in one AnimSet, `StraegisTitan_Anim` (README F5) | STRONGLY INFERRED (README F5 lists one AnimSet export; the sequence names come from the name table and the BodySet's stance rows were not read, U8) |
+| The stance code loads or unloads whole AnimSets and never rewrites a node's sequence name (§1.2). With one AnimSet, every stance the Titan's BodySet can match loads the same set, so `BSF_InCombat` cannot turn `sIdle1` into `DIdle1` | ORIGINAL CLIENT VERIFIED (mechanism); the single-AnimSet premise is STRONGLY INFERRED |
 | The Titan AnimTree's three sequence nodes (Idle, Walking, Running) each hold one fixed `AnimSeqName`; they do not swap names when the stance changes. Which names they hold decides whether the Titan idles in `s` or in `D` | STRONGLY INFERRED (per-node names not read in this packet; NX-04 reads them) |
-| No prefix, health-threshold or phase logic for `D` names exists in the native anim code read here (`FUN_00e7b4c0`, the SequenceListPlayer natives, BlendBySpeed, BlendByWeapon `FUN_00e92350`) | ORIGINAL CLIENT VERIFIED (for these functions) |
+| No prefix, health-threshold or phase logic for `D` names exists in the native anim code read here (`FUN_00e7b4c0`, the SequenceListPlayer natives, BlendBySpeed, BlendByPosture `FUN_00e92350`) | ORIGINAL CLIENT VERIFIED (for these functions) |
 
-**Verdict.** Hypothesis (a) as stated, "`D` is the combat stance selected by `BSF_InCombat` and needs no server mechanic", is **not supported**. It would require two stance entries with different AnimSets, and the Titan has one AnimSet. Hypothesis (b) is **not confirmed** either. Whatever plays the `D` sequences (`DTransition`, `DMelee_FINAL`, `DRAttack_FINAL`) must name them explicitly: a KIS or `SequenceListPlayer` entry, a tree node, or script. The trigger is therefore a server-driven event, such as a sequence, a state change or a health-driven phase, not the passive stance. F11's meaning stays **UNRESOLVED**, with (a) ruled out in its passive form. Two readings would settle it: NX-04's read of `BS_MOB_StraegisTitan`'s stance rows and AnimTree node names, and NX-05's read of the Straegis KIS for what names `DTransition`.
+**Verdict.** Hypothesis (a) as stated, "`D` is the combat stance selected by `BSF_InCombat` and needs no server mechanic", is **not supported unless the BodySet references a second AnimSet (U8)**. It would require two stance entries with different AnimSets, and the Titan has one AnimSet. Hypothesis (b) is **not confirmed** either. Whatever plays the `D` sequences (`DTransition`, `DMelee_FINAL`, `DRAttack_FINAL`) must name them explicitly: a KIS or `SequenceListPlayer` entry, a tree node, or script. The trigger is therefore a server-driven event, such as a sequence, a state change or a health-driven phase, not the passive stance. F11's meaning stays **UNRESOLVED**, with (a) is unlikely in its passive form, pending U8. Two readings would settle it: NX-04's read of `BS_MOB_StraegisTitan`'s stance rows and AnimTree node names, and NX-05's read of the Straegis KIS for what names `DTransition`.
 
-## 6. BlendByWeapon cross-check
+## 6. BlendByPosture cross-check
 
-`FUN_00e92350` (the BlendByWeapon TickAnim; `node+0xf0` = pawn) maps `pawn+0x3d2` to a child: 1→2, 2→1, 3→3 or 4 (4 when `pawn+0x3d1 != 1`, so the staff splits on melee distance), 5→5, 6→6, 7→7, 8→8, any other value→0. It then calls `SetActiveChild` with a blend time from `FUN_00e90910` and ticks the BlendList base. **ORIGINAL CLIENT VERIFIED.** This confirms independently that byte `0x3d1` means melee and ranged: the staff weapon (3) is the one Jaffa category with both `StaffMelee` (`MeleeDistance = 1`) and `StaffRanged` (`MeleeDistance = 2`) stances.
+`FUN_00e92350` (`SGWAnimBlendByPosture_TickAnim`, address-map.md:1063; `node+0xf0` = pawn) maps `pawn+0x3d2` to a child: 1→2, 2→1, 3→3 or 4 (4 when `pawn+0x3d1 != 1`, so the staff splits on melee distance), 5→5, 6→6, 7→7, 8→8, any other value→0. It then calls `SetActiveChild` with a blend time from `FUN_00e90910` and ticks the BlendList base. **ORIGINAL CLIENT VERIFIED** for the child mapping. The address map names this function BlendByPosture and calls `+0x3d2` a posture enum (address-map.md:1063), while address-map.md:944 calls the same byte the weapon category written by `FUN_00ec0840`; the two entries disagree and this packet did not settle it. The staff reading is **STRONGLY INFERRED**: if `0x3d1` means melee and ranged, the staff weapon (3) is the one Jaffa category with both `StaffMelee` (`MeleeDistance = 1`) and `StaffRanged` (`MeleeDistance = 2`) stances.
 
 ## Unresolved
 
@@ -126,6 +126,7 @@ Every row below carries one of the six classes from the campaign spec: ORIGINAL 
 | U6 | Whether server-driven NPC movement sets the pawn's `Velocity` | a lab memory read of `pawn+0xf4` while an NPC walks; or trace the CME movement interpolator |
 | U7 | The mesh tick's behaviour with a null AnimTree | decompile the `USkeletalMeshComponent` tick or update-skeleton path |
 | U8 | The Titan's BodySet stance rows and AnimTree node names | NX-04 |
+| U9 | Whether `pawn+0x3d2` is a weapon category or a posture enum (address-map.md:944 versus address-map.md:1063) | decompile `FUN_00e92350` children and the writer `FUN_00ec0840` consumers; or a lab read |
 
 ## Evidence trail
 
@@ -135,8 +136,8 @@ Every row below carries one of the six classes from the campaign spec: ORIGINAL 
 | Stance bytes | `FUN_00e79fc0`, `FUN_00dff430`, `FUN_00dff880`; `FUN_00ec0840` for `+0x3d2` |
 | Melee range storage | `FUN_00e01b80`, `.\Src\GameBeing.cpp:0x2a4`, `DAT_018cad90`; method 22 in [client-method-dispatch-table.md](../../protocol/client-method-dispatch-table.md) |
 | Re-filter triggers | `FUN_00e01c90` @ `0x00e01df5`, `FUN_00dff930` @ `0x00dff969`, `FUN_00ec0840` @ `0x00ec097a`, registration in `FUN_00e02ab0` |
-| SequenceListPlayer | `FUN_00e96140`, `FUN_00e96200`, `FUN_00e963b0` (StaticClass, `.\Src\SGWAnim_SequenceListPlayer.cpp`), `USGWAnim_SequenceListPlayer__vfunc_0` `0x00e960b0` |
+| SequenceListPlayer | `FUN_00e96140` (`SGWAnimSequenceListPlayer_PlayNextSequence`, address-map.md:1105), `FUN_00e96200` (`SGWAnimSequenceListPlayer_StartSequenceList`, address-map.md:1106), `FUN_00e963b0` (StaticClass, `.\Src\SGWAnim_SequenceListPlayer.cpp`), `USGWAnim_SequenceListPlayer__vfunc_0` `0x00e960b0` |
 | One-shot natives | `USeqAct_PlayOneShot__vfunc_0` `0x00dc8b80`; `UAnimNodeSlot_execPlayCustomAnim` `0x00524c80`; `UAnimNodeCrossfader_execPlayOneShotAnim` `0x00686010` |
 | BlendBySpeed | `UAnimNodeBlendBySpeed` `vfunc_96` `0x00684c90`, `vfunc_72` `0x00684b50` |
-| BlendByWeapon | `FUN_00e92350` |
+| BlendByPosture | `FUN_00e92350` (address-map.md:1063) |
 | Cimmeria never sends `onMeleeRangeUpdate` | grep of `crates/` (names table and generated decoder only); [player-ghost-aoi-cascade.md](../../architecture/player-ghost-aoi-cascade.md) |

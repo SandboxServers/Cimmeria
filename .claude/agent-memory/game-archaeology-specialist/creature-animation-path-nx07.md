@@ -16,7 +16,7 @@ Static Ghidra, SGW.exe, checked: 2026-11-28 (NX-07, doc `docs/reverse-engineerin
 - `USeqAct_PlayOneShot` is native-stub only, so its behaviour is script.
 - BlendBySpeed `vfunc_96` (`0x00684c90`) reads Owner `Velocity` (`+0xf4`).
 
-**Why:** a stance switches only whole AnimSets, so the Titan's `s`/`D` split inside one AnimSet is NOT a BSF_InCombat stance (F11 (a) is ruled out in its passive form).
+**Why:** a stance switches only whole AnimSets, so the Titan's `s`/`D` split inside one AnimSet is NOT a BSF_InCombat stance (F11 (a) is unlikely in its passive form; NX-04 must confirm the BodySet has one AnimSet).
 
 **How to apply:** before claiming that a stance change swaps an NPC's animation, count the BodySet's stance rows and their AnimSets. Remember that `MeleeDistance = 1` rows may never load while the server omits `onMeleeRangeUpdate`.
 
