@@ -5,11 +5,11 @@ Ledger: [README.md](README.md). This file holds the dispatch rules, the rules ev
 - Campaign folder: `docs/analysis/npc-combat-v1-1/`.
 - Branch prefix: `npc-combat-v1-1/`.
 - Worktree names: `nx-<id>` (for example `nx-02`, `nx-12a`).
-- Integration branch for wave 2: `npc-combat-v1-1/nx-w2`, worktree `nx-w2`.
+- Integration branch (D-NX12, amended 2026-11-28): `npc-combat-v1-1/integration-nx-nr`, worktree `npc-combat-all`. V1.1 and V2 ship as one combined PR from it. Every remaining packet branches from its head and merges back into it.
 
 ## Dispatch rules
 
-- `ops` makes one worktree and one test database (`sgw_<worktree>`) per packet: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-v1-1/<NX-xx>-<slug> nx-<xx>`.
+- `ops` makes one worktree and one test database (`sgw_<worktree>`) per packet. Waves 0-1 used `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-v1-1/<NX-xx>-<slug> nx-<xx>`, which cuts from `origin/main`. From wave 2 on, `ops` cuts the packet branch at the integration head SHA ("branch at SHA") and makes the worktree on it; after the packet's review returns `ship`, `ops` merges it back with `merge-noff.ps1` and retires the packet worktree.
 - Every packet is `Host: windows`. A worker on another platform returns `blocked`.
 - The report path is `<worktree>\.claude\reports\npc-combat-v1-1\<packet>-coder.md`; a domain agent uses the same path. The report has these sections:
   - `Summary`;
@@ -78,8 +78,8 @@ These blocks were checked free on 2026-11-27, in the seeds and in the cooked cat
 | Spawn tags | `DebugArea_NT_Titan`, `DebugArea_NT_Horden` | NX-03 |
 | Abilities | 3500 Titan Melee, 3501 Titan Ranged Attack, 3502 Create Tasker, 3503 Detonate Tasker; 3504-3509 reserved | NX-11 |
 | Effects | 9170-9179 | NX-11 |
-| Effect NVPs | 480-487 Titan; 488-489 Horden effect 1092 (only under D-NX2 option b) | NX-11, NX-17 |
-| Ability sets | 360 Straegis Titan; 361 Horden (only under D-NX2 option b); 362-364 reserved | NX-13, NX-17 |
+| Effect NVPs | 480-487 Titan; 488-489 Horden effect 1092 (D-NX2 decided: 983 Bite) | NX-11, NX-17 |
+| Ability sets | 360 Straegis Titan; 361 Horden (D-NX2 decided: 983 Bite); 362-364 reserved | NX-13, NX-17 |
 | Event sets | 1550-1559 | NX-12a |
 | Sequences | 3030-3049 (not in the cooked pak, so each needs an NX-12b override) | NX-12a, NX-12b |
 | Loot | loot table 40; loot rows 9160-9169 | NX-13 |

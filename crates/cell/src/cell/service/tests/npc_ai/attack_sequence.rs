@@ -22,6 +22,11 @@ const BYSTANDER: u32 = 102;
 /// (`KIS-SA_Sing_Source`).
 const EVENT_SET: i32 = 3;
 const END_SEQ: i32 = 3;
+/// `getAmmoType` as a UTF-16LE WSTRING body (NY-22a), the NVP name on NPC casts.
+const UTF16_GET_AMMO_TYPE: &[u8] = &[
+    b'g', 0, b'e', 0, b't', 0, b'A', 0, b'm', 0, b'm', 0, b'o', 0, b'T', 0, b'y', 0, b'p', 0, b'e',
+    0,
+];
 
 fn add_player(mgr: &mut SpaceManager, id: u32, pos: [f32; 3]) {
     mgr.create_entity(id, "Castle", pos, [0.0; 3]).unwrap();
@@ -109,7 +114,16 @@ async fn an_npc_fight_tick_sends_each_witness_the_ability_end_sequence() {
             "witness {witness} must get the NPC's attack animation exactly once: {msgs:#?}"
         );
         let (args, entity_is_player) = got[0];
-        assert_eq!(args.len(), 26, "onSequence args are 26 bytes");
+        assert_eq!(
+            args.len(),
+            66,
+            "an NPC onSequence carries one NVP: 66 bytes"
+        );
+        assert!(
+            args.windows(UTF16_GET_AMMO_TYPE.len())
+                .any(|w| w == UTF16_GET_AMMO_TYPE),
+            "NY-22a: the NPC's attack sequence carries getAmmoType=false"
+        );
         assert_eq!(
             i32::from_le_bytes(args[0..4].try_into().unwrap()),
             END_SEQ,

@@ -167,9 +167,23 @@ fn first_report_is_true_once_per_template() {
     assert!(!first_report(0x7000_0102));
 }
 
-/// D-NC1 pinned: production runs `RequireWeaponEvidence`. Revert proof:
-/// setting the constant back to `Legacy` fails here.
+/// D-NR5 pinned (NR-15, was D-NC1): production runs `Never`. Revert proof:
+/// setting the constant back to `RequireWeaponEvidence` fails here.
 #[test]
-fn production_policy_is_require_weapon_evidence() {
-    assert_eq!(PLACEHOLDER_POLICY, PlaceholderPolicy::RequireWeaponEvidence);
+fn production_policy_is_never() {
+    assert_eq!(PLACEHOLDER_POLICY, PlaceholderPolicy::Never);
+}
+
+/// NR-15 (D-NR5): under the production policy an empty set resolves
+/// Unresolved even for a human with a firearm, and no placeholder ability
+/// exists. Revert proof: restoring RequireWeaponEvidence as the production
+/// policy gives this NPC 592 and fails here.
+#[test]
+fn never_policy_gives_no_placeholder_to_a_firearm_human() {
+    let comps = [s("WP-Human.WP_SMG_1A")];
+    let p = resolve_npc_combat_profile(&[], Some(&comps), PLACEHOLDER_POLICY);
+    assert!(p.abilities.is_empty());
+    assert_eq!(p.source, CombatProfileSource::Unresolved);
+    assert_eq!(placeholder_ability(PlaceholderPolicy::Never), None);
+    assert_eq!(placeholder_ability(PLACEHOLDER_POLICY), None);
 }

@@ -173,13 +173,12 @@ async fn melee_half_wins_when_the_target_is_inside_melee_reach() {
     );
 }
 
-/// Set 4 at 20 m with the ranged half cooling — the case where *nothing*
-/// is in reach. The selector must still hand back the melee ability rather
-/// than `None`, because `None` reads to the fight tick as "all cooling,
-/// hold fire" and a melee-only NPC would stand still forever instead of
-/// walking in.
+/// D-NY3 (NY-26): set 4 at 20 m with the ranged half cooling — beyond melee
+/// reach, and the ranged ability still reaches. The selector returns `None`
+/// so the NPC holds its band while 584 cools; it must not close to swing
+/// 710. A cooldown is not unusable (D-NY3), so the fallback does not apply.
 #[tokio::test]
-async fn out_of_reach_falls_back_to_the_melee_pick_rather_than_holding_fire() {
+async fn beyond_melee_reach_a_cooling_ranged_ability_holds_rather_than_closing() {
     let mut mgr = npc_with_set(&[STAFF_AUTO_ATTACK, STAFF_MELEE_AA], BEYOND_MELEE);
     if let Some(npc) = mgr.get_entity_mut(200) {
         npc.abilities
@@ -188,10 +187,9 @@ async fn out_of_reach_falls_back_to_the_melee_pick_rather_than_holding_fire() {
 
     assert_eq!(
         choose_npc_ability_within_reach(200, &mgr, BEYOND_MELEE, NPC_ATTACK_RANGE),
-        Some(STAFF_MELEE_AA),
-        "with nothing in reach the selector must fall back to the unfiltered pick so the \
-         fight tick's out-of-range arm can walk the NPC in; `None` would be read as \
-         'all cooling' and the NPC would freeze"
+        None,
+        "D-NY3: a cooling ranged ability that reaches the target holds the NPC's band; \
+         the selector must not hand back the melee swing and close in"
     );
 }
 

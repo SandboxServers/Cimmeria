@@ -220,6 +220,7 @@
 \ir resources/Entities/Tables/deployables.sql
 \ir resources/Entities/Tables/entity_templates.sql
 \ir resources/Entities/Tables/monikers.sql
+\ir resources/Entities/Tables/npc_ability_presentation.sql
 \ir resources/Entities/Tables/pet_summons.sql
 \ir resources/Entities/Tables/resource_types.sql
 \ir resources/Entities/Tables/resource_versions.sql
@@ -279,11 +280,14 @@
 \ir resources/AI/Seed/cover_sets.sql
 \ir resources/AI/Seed/cover_nodes.sql
 \ir resources/Abilities/Seed/abilities.sql
+\ir resources/Abilities/Seed/abilities_straegis_titan.sql
 \ir resources/Abilities/Seed/ability_moniker_groups.sql
 \ir resources/Abilities/Seed/ability_set_abilities.sql
 \ir resources/Abilities/Seed/ability_sets.sql
+\ir resources/Abilities/Seed/ability_sets_straegis_titan.sql
 \ir resources/Abilities/Seed/applied_science.sql
 \ir resources/Abilities/Seed/trainer_abilities.sql
+\ir resources/Abilities/Seed/ability_sets_horden.sql
 \ir resources/Abilities/Seed/trainer_ability_lists.sql
 \ir resources/Archetypes/Seed/archetype_ability_tree.sql
 \ir resources/Archetypes/Seed/archetypes.sql
@@ -296,6 +300,7 @@
 \ir resources/Archetypes/Seed/char_creation_visgroups.sql
 \ir resources/Archetypes/Seed/disciplines.sql
 \ir resources/Archetypes/Seed/racial_paradigm.sql
+\ir resources/Abilities/Seed/ability_sets_npc_v2.sql
 \ir resources/Dialogs/Seed/ambient_chatter_lords.sql
 \ir resources/Dialogs/Seed/dialog_screen_buttons.sql
 \ir resources/Dialogs/Seed/dialog_screens.sql
@@ -308,8 +313,11 @@
 \ir resources/Dialogs/Seed/special_words.sql
 \ir resources/Effects/Seed/effect_nvps.sql
 \ir resources/Effects/Seed/effects.sql
+\ir resources/Effects/Seed/effects_straegis_titan.sql
+\ir resources/Effects/Seed/effect_nvps_straegis_titan.sql
 \ir resources/Abilities/Seed/ammo_modifiers_hp_ap.sql
 \ir resources/Abilities/Seed/ammo_modifiers_incendiary.sql
+\ir resources/Effects/Seed/effect_nvps_npc_v2.sql
 \ir resources/Abilities/Seed/ammo_modifiers_dart_tech.sql
 \ir resources/Abilities/Seed/ammo_modifiers_dart_support.sql
 \ir resources/Abilities/Seed/ammo_modifiers_emp.sql
@@ -334,6 +342,7 @@
 \ir resources/Entities/Seed/entity_templates_union_omega.sql
 \ir resources/Entities/Seed/entity_templates_sgc_w1_union.sql
 \ir resources/Entities/Seed/monikers.sql
+\ir resources/Entities/Seed/npc_ability_presentation.sql
 \ir resources/Entities/Seed/pet_summons.sql
 \ir resources/Entities/Seed/resource_types.sql
 \ir resources/Entities/Seed/resource_versions.sql
@@ -354,6 +363,7 @@
 \ir resources/Events/Seed/sequences.sql
 \ir resources/Events/Seed/sequences_nvp.sql
 \ir resources/Events/Seed/debug_area_ring_events.sql
+\ir resources/Events/Seed/straegis_titan_events.sql
 \ir resources/Items/Seed/bank_expansion_price.sql
 \ir resources/Items/Seed/containers.sql
 \ir resources/Items/Seed/crafting_item_effects.sql
@@ -375,6 +385,7 @@
 \ir resources/Items/Seed/ammo_dart_widening.sql
 \ir resources/Loot/Seed/loot.sql
 \ir resources/Loot/Seed/loot_tables.sql
+\ir resources/Loot/Seed/loot_debug_area_creatures.sql
 \ir resources/Loot/Seed/ammo_loot.sql
 \ir resources/Loot/Seed/ammo_dart_loot.sql
 \ir resources/Missions/Seed/mission_objectives.sql
@@ -415,6 +426,8 @@
 \ir resources/Worlds/Seed/spawnlist_debug_area_plaza.sql
 \ir resources/Worlds/Seed/spawnlist_debug_area_armory.sql
 \ir resources/Worlds/Seed/spawnlist_debug_area_reference.sql
+\ir resources/Worlds/Seed/spawnlist_debug_area_creatures.sql
+\ir resources/Worlds/Seed/spawnlist_debug_area_roster.sql
 \ir resources/Worlds/Seed/spawnlist_tollana.sql
 \ir resources/Worlds/Seed/spawnlist_union_omega.sql
 \ir resources/Worlds/Seed/spawnlist_sgc_w1_union.sql
