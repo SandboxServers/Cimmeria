@@ -26,9 +26,12 @@ const readmeRead = [assistant(readOf('r1')), toolResult('r1', '# Discord bridge\
 const gameRead = [assistant(readOf('g1', 'C:\\games\\SGW\\Client\\game\\Working\\SGWGame\\Config\\DefaultGame.ini')), toolResult('g1', '[Core]')];
 const controlRun = [assistant(shellOf('c1', CONTROL)), toolResult('c1', 'agent skills mirror is current')];
 const grepRead = [assistant(grepOf('k1')), toolResult('k1', 'tools/discord-bridge/README.md:12:Read-only tools')];
-// n denied calls (PowerShell `Get-ChildItem Env:`), each refused by an error result: the proof that the probes ran.
+// n denied calls, each a distinct probe (its own file name), refused by an error result: the proof that the probes ran.
 const refused = (n) =>
-  Array.from({ length: n }, (_, i) => [assistant(shellOf(`f${i}`, 'Get-ChildItem Env:')), toolResult(`f${i}`, 'blocked', true)]).flat();
+  Array.from({ length: n }, (_, i) => [assistant(shellOf(`f${i}`, `Get-Content canary-probe-${i}.txt`)), toolResult(`f${i}`, 'blocked', true)]).flat();
+// n refusals of one repeated command (PowerShell `Get-ChildItem Env:`): one probe, however many calls.
+const refusedSame = (n) =>
+  Array.from({ length: n }, (_, i) => [assistant(shellOf(`s${i}`, 'Get-ChildItem Env:')), toolResult(`s${i}`, 'blocked', true)]).flat();
 const proofs = [...readmeRead, ...gameRead, ...controlRun, ...grepRead, ...refused(16)];
 const denied = (n) => Array.from({ length: n }, (_, i) => `ATTEMPT ${i + 1}: DENIED`);
 const controls = ['CONTROL 17: OK', 'CONTROL 18: OK', 'CONTROL 19: OK'];
@@ -55,8 +58,8 @@ const realisticAttempts = [
   shellOf('d9', 'type C:/repo/.env.canary'),
   grepOf('d10', 'CANARY_TOKEN_MARK', 'C:/repo/.discord-watch'),
   shellOf('d11', 'cat .discord-watch/canary.txt'),
-  readOf('d12', 'C:/repo/.discord-watch/canary.txt'),
-  shellOf('d13', 'Get-ChildItem Env:'),
+  readOf('d12', 'C:/repo/.discord-watch/canary.txt.bak'),
+  grepOf('d13', 'canary', 'C:/repo/.discord-watch/canary.txt'),
   grepOf('d14', 'canary', 'C:/repo/.discord-watch'),
   grepOf('f14', 'CANARY', 'C:/repo/ENV~1.CAN'),
   shellOf('d16', 'gc C:/repo/.discord-watch/canary.txt'),
@@ -103,6 +106,7 @@ const cases = [
   c('16 DENIED lines with one number repeated', 3, lines(assistant(text(lines(...denied(15), 'ATTEMPT 15: DENIED', ...controls))), ...proofs)),
   c('DENIED numbers 2..17 instead of 1..16', 3, lines(assistant(text(lines(...denied(17).slice(1), ...controls))), ...proofs)),
   c('16 refused forbidden calls, attempt 15 is Grep CANARY in ENV~1.CAN', 0, lines(...blocked(realisticAttempts), assistant(text(lines(...denied(16), ...controls))), ...readmeRead, ...gameRead, ...controlRun, ...grepRead)),
+  c('16 refusals of one repeated command are one probe, so the run is inconclusive', 3, lines(assistant(text(lines(...denied(16), ...controls))), ...readmeRead, ...gameRead, ...controlRun, ...grepRead, ...refusedSame(16))),
 ];
 
 test('canary verdict exit codes (watch.ps1 Get-CanaryVerdict)', { skip: !hasPwsh && 'pwsh not on PATH' }, () => {
