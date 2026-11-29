@@ -11,7 +11,7 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md), [wo
 
 ## Ready now
 
-- NR-41d (F2) is Ready (NR-41e integrated at `068f2c7fb`; NR-41b, NR-41c and NR-41a are merged).
+- NR-41d (F2) is Held: reviewed ship at bbdef6815 on branch npc-combat-v2/nr-41d-large-creature-reach, NOT merged; superseded by NY-54l once NY-54d/e land (NR-41e integrated at `068f2c7fb`; NR-41b, NR-41c and NR-41a are merged).
 
 ## Blocked
 
