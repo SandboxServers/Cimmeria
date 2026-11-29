@@ -201,6 +201,8 @@ are the mesh bounds and physics assets (for example the ScavDog mesh is
 | U4 | If no Effect_Source path works, is there another original script that plays a one-shot on a creature tree? | Search the cooked Kismet packages for `SeqAct_PlayOneShot` ops whose mask list is empty or names only `PlaybackChooser`. |
 | U5 | Which pawn class does the client spawn for these templates, and does a mesh or physics-asset collision component override the cylinder? | Entity class lookup in the cooked entity table, or a client_mem_read of the pawn's CylinderComponent in a lab run (ask first). |
 
+U1, U2 and U4: Superseded in part by [creature-oneshot-activation.md](creature-oneshot-activation.md) (NY-54c).
+
 ## Related
 
 - [scavdog-attack-binding.md](scavdog-attack-binding.md) (NY-06): switch wiring
