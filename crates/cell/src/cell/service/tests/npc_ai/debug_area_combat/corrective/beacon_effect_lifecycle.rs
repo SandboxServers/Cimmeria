@@ -1,11 +1,12 @@
 //! NM-A05 (NF-03): what outlives the Straegis Beacon's pulse. Ability 3510 applies
-//! effect 9180 (`HealthDamage` 16, `FocusDamage` 80). Effect 9180 has `pulse_count`
-//! 1 and `pulse_duration` 0, so the server registers no pulsing instance for it
+//! effect 9180 (`HealthDamage` 16, `FocusDamage` 80: the Beacon placeholder damage,
+//! README D-NM16, kept unchanged). Effect 9180 has `pulse_count` 1 and
+//! `pulse_duration` 0, so the server registers no pulsing instance for it
 //! (`cell-combat/src/cell/effects/pulsing/`): the damage lands once, on the cast.
 //! Any repeat comes from the Beacon's own AI cast loop, not from a lingering effect.
 //!
 //! Investigation only: each test pins today's behaviour after one event and changes
-//! no runtime code. Cases 4, 5 and 7 are not covered here (see the worknote).
+//! no runtime code. Every observation is `TEST ONLY / NOT TESTED LIVE`.
 
 use std::collections::HashMap;
 
@@ -34,21 +35,28 @@ const STEPS: usize = 4;
 struct Left {
     /// Pulsing instances of effect 9180 still registered on the player.
     pulses_on_player: usize,
+    /// The `effect_id` of every instance on the player, whatever the effect.
+    effects_on_player: Vec<i32>,
+    /// The player's `state_field` (dead bits live here).
+    state_field: u32,
+    /// The target of the Beacon's pending cast, if it holds one.
+    pending_target: Option<i32>,
     /// Whether the Beacon still holds a pending cast.
     beacon_casting: bool,
     /// Health plus Focus the player lost over the passes.
     lost: i32,
-    /// Names of the messages sent over the passes, one per message.
+    /// Messages sent over the passes, each named by its method (see [`describe`]).
     sent: Vec<String>,
 }
 
-/// The Beacon in the fight space, watched by the player at the origin.
-async fn open(pool: &sqlx::PgPool) -> (SpaceManager, HashMap<i32, SpawnRecord>) {
+/// The Beacon in the fight space, watched by the player at the origin. A stationary
+/// Beacon holds its ground and never chases, so only case 4 opens it mobile.
+async fn open(pool: &sqlx::PgPool, stationary: bool) -> (SpaceManager, HashMap<i32, SpawnRecord>) {
     let mut templates = load_spawn_templates(pool).await.expect("templates load");
     templates
         .get_mut(&BEACON)
         .expect("template 77 is seeded")
-        .is_stationary = true;
+        .is_stationary = stationary;
     let mut mgr = fight_space(pool, [0.0, 0.0, 0.0]).await;
     set_pools(&mut mgr, PLAYER, 1000, 1000);
     mgr.connect_entity(PLAYER);
@@ -57,12 +65,39 @@ async fn open(pool: &sqlx::PgPool) -> (SpaceManager, HashMap<i32, SpawnRecord>) 
     (mgr, templates)
 }
 
-/// The name of a message: its `Debug` variant, without fields.
-fn variant(m: &CellToBaseMsg) -> String {
-    format!("{m:?}")
+/// The name of a message: its `Debug` variant, then the client method it carries.
+/// The method is resolved through the entity's own type table while the manager
+/// still holds it; an unknown entity falls back to the shared table, so a name
+/// resolved after the entity is gone can differ from the one sent.
+fn describe(m: &CellToBaseMsg, mgr: &SpaceManager) -> String {
+    let variant: String = format!("{m:?}")
         .chars()
         .take_while(|c| c.is_alphanumeric() || *c == '_')
-        .collect()
+        .collect();
+    let name = |entity_id: u32, index: u16| {
+        mgr.client_method_name(entity_id, index)
+            .unwrap_or("UNRESOLVED")
+    };
+    match m {
+        CellToBaseMsg::EntityMethodCall {
+            entity_id,
+            method_index,
+            ..
+        }
+        | CellToBaseMsg::WitnessEntityMethod {
+            entity_id,
+            method_index,
+            ..
+        } => format!("{variant}:{}", name(*entity_id, *method_index)),
+        CellToBaseMsg::EntityMethodCallBatch { entity_id, calls } => {
+            let names: Vec<&str> = calls
+                .iter()
+                .map(|(index, _)| name(*entity_id, *index))
+                .collect();
+            format!("{variant}:[{}]", names.join(","))
+        }
+        _ => variant,
+    }
 }
 
 /// Health plus Focus of the player.
@@ -94,11 +129,12 @@ async fn step(
         );
     }
     while let Ok(m) = rx.try_recv() {
-        sent.push(variant(&m));
+        sent.push(describe(&m, mgr));
     }
 }
 
-/// Runs the first pulse: passes until the player has lost Health or Focus.
+/// Runs the first pulse: passes until the player has lost Health or Focus. The
+/// pulse is a one-shot, so no instance of 9180 may be left to clean up after it.
 async fn land_first_pulse(
     mgr: &mut SpaceManager,
     tx: &mpsc::Sender<CellToBaseMsg>,
@@ -109,14 +145,22 @@ async fn land_first_pulse(
     for _ in 0..8 {
         step(mgr, tx, rx, &mut sent).await;
         if pools(mgr) < before {
+            assert!(
+                !mgr.get_entity(PLAYER)
+                    .expect("player")
+                    .active_effects
+                    .iter()
+                    .any(|e| e.effect_id == PULSE_EFFECT),
+                "the pulse is a one-shot, nothing to clean up"
+            );
             return sent;
         }
     }
     panic!("the Beacon never landed its pulse in eight passes");
 }
 
-/// Reads what the event left: `STEPS` passes, then the player's pulses, the
-/// Beacon's cast, the loss and the messages.
+/// Reads what the event left: `STEPS` passes, then the player's effects and state,
+/// the Beacon's cast, the loss and the messages.
 async fn observe(
     mgr: &mut SpaceManager,
     tx: &mpsc::Sender<CellToBaseMsg>,
@@ -134,6 +178,12 @@ async fn observe(
             .iter()
             .filter(|e| e.effect_id == PULSE_EFFECT)
             .count(),
+        effects_on_player: p.active_effects.iter().map(|e| e.effect_id).collect(),
+        state_field: p.state_field,
+        pending_target: mgr
+            .get_entity(NPC)
+            .and_then(|e| e.pending_cast.as_ref())
+            .map(|pc| pc.target_id),
         beacon_casting: mgr
             .get_entity(NPC)
             .is_some_and(|e| e.pending_cast.is_some()),
@@ -142,19 +192,21 @@ async fn observe(
     }
 }
 
+/// Investigation (NM-A05): pins current behaviour; TEST ONLY, not a fix.
+///
 /// Case 1: the Beacon dies after its pulse landed. The kill is the NPC-only
 /// out-of-band path that GM `.kill` and the DoT pulse use.
 #[tokio::test]
 async fn live_db_investigation_beacon_effect_dies_with_the_beacon() {
     let pool = require_db_or_skip!();
-    let (mut mgr, _templates) = open(&pool).await;
+    let (mut mgr, _templates) = open(&pool, true).await;
     let (tx, mut rx) = mpsc::channel(65_536);
     land_first_pulse(&mut mgr, &tx, &mut rx).await;
     let killed =
         crate::cell::abilities::kill_npc_out_of_band(NPC, PLAYER, true, false, &tx, &mut mgr).await;
     assert!(killed, "the Beacon is killed");
     let kill_sent: Vec<String> = std::iter::from_fn(|| rx.try_recv().ok())
-        .map(|m| variant(&m))
+        .map(|m| describe(&m, &mgr))
         .collect();
     eprintln!("case 1 kill messages: {kill_sent:?}");
     let left = observe(&mut mgr, &tx, &mut rx).await;
@@ -164,57 +216,131 @@ async fn live_db_investigation_beacon_effect_dies_with_the_beacon() {
         AiState::Dead,
         "the Beacon is dead"
     );
+    assert!(
+        left.effects_on_player.is_empty(),
+        "no effect outlives the Beacon"
+    );
     assert_eq!(
         left.pulses_on_player, 0,
         "no pulse instance survives the Beacon"
     );
     assert_eq!(left.lost, 0, "no damage ticks after the Beacon dies");
     assert!(!left.beacon_casting, "the dead Beacon holds no cast");
-}
-
-/// Case 2: the player dies after the pulse. Death is set as the player's
-/// Health pool at 0 and the dead state flag (the death-state write routes
-/// through `set_state_flag`); the player-death resolver is not run.
-#[tokio::test]
-async fn live_db_investigation_beacon_effect_after_player_death() {
-    let pool = require_db_or_skip!();
-    let (mut mgr, _templates) = open(&pool).await;
-    let (tx, mut rx) = mpsc::channel(65_536);
-    land_first_pulse(&mut mgr, &tx, &mut rx).await;
-    set_pools(&mut mgr, PLAYER, 0, 1000);
-    mgr.get_entity_mut(PLAYER)
-        .unwrap()
-        .set_state_flag(crate::cell::combat::BSF_DEAD);
-    let left = observe(&mut mgr, &tx, &mut rx).await;
-    eprintln!("case 2 after passes: {:?} sent {:?}", left, left.sent);
-    assert_eq!(left.lost, 0, "a dead player takes no further damage");
-    assert!(
-        crate::cell::combat::is_dead_state(mgr.get_entity(PLAYER).unwrap().state_field),
-        "the player is dead"
+    assert_eq!(
+        left.pending_target, None,
+        "the dead Beacon has no cast target"
     );
 }
 
+/// Investigation (NM-A05): pins current behaviour; TEST ONLY, not a fix.
+///
+/// Case 2: the player dies after the pulse. The death is the real player-death
+/// resolver (`resolve_death_for_test`, the same one the dead-player drop test
+/// uses), so every effect-clearing step it performs runs here.
+#[tokio::test]
+async fn live_db_investigation_beacon_effect_after_player_death() {
+    let pool = require_db_or_skip!();
+    let (mut mgr, _templates) = open(&pool, true).await;
+    let (tx, mut rx) = mpsc::channel(65_536);
+    land_first_pulse(&mut mgr, &tx, &mut rx).await;
+    assert!(
+        crate::cell::abilities::resolve_death_for_test(PLAYER, NPC, &tx, &mut mgr).await,
+        "the player dies through the resolver"
+    );
+    let left = observe(&mut mgr, &tx, &mut rx).await;
+    eprintln!("case 2 after passes: {:?} sent {:?}", left, left.sent);
+    assert!(
+        left.effects_on_player.is_empty(),
+        "no effect outlives the player"
+    );
+    assert_eq!(left.lost, 0, "a dead player takes no further damage");
+    assert!(
+        crate::cell::combat::is_dead_state(left.state_field),
+        "the player is dead"
+    );
+    assert!(
+        !left.beacon_casting,
+        "the Beacon holds no cast at the dead player"
+    );
+}
+
+/// Investigation (NM-A05): pins current behaviour; TEST ONLY, not a fix.
+///
 /// Case 3: the player leaves range after the pulse (target loss). The player
 /// moves to 60 m, far past the Beacon's reach.
 #[tokio::test]
 async fn live_db_investigation_beacon_effect_after_player_leaves_range() {
     let pool = require_db_or_skip!();
-    let (mut mgr, _templates) = open(&pool).await;
+    let (mut mgr, _templates) = open(&pool, true).await;
     let (tx, mut rx) = mpsc::channel(65_536);
     land_first_pulse(&mut mgr, &tx, &mut rx).await;
     mgr.update_position_preserving_facing(PLAYER, [60.0, 0.0, 0.0], [0.0; 3]);
     let left = observe(&mut mgr, &tx, &mut rx).await;
     eprintln!("case 3 after passes: {:?} sent {:?}", left, left.sent);
+    assert!(
+        left.effects_on_player.is_empty(),
+        "no effect outlives the range loss"
+    );
     assert_eq!(left.lost, 0, "no damage at 60 m");
     assert_eq!(left.pulses_on_player, 0, "no pulse instance on the player");
 }
 
+/// Investigation (NM-A05): pins current behaviour; TEST ONLY, not a fix.
+///
+/// Case 4: the Beacon leashes or resets. The Beacon is mobile (the stationary flag
+/// is dropped for this case only, since a stationary NPC never chases and so never
+/// reaches the leash give-up in `chase::give_up`) and is moved 62 m from its spawn
+/// (8 m, 50 m leash plus hysteresis), past the `leash_trigger` band.
+#[tokio::test]
+async fn live_db_investigation_beacon_effect_after_beacon_leash_or_reset() {
+    let pool = require_db_or_skip!();
+    let (mut mgr, _templates) = open(&pool, false).await;
+    let (tx, mut rx) = mpsc::channel(65_536);
+    land_first_pulse(&mut mgr, &tx, &mut rx).await;
+    mgr.update_position_preserving_facing(NPC, [70.0, 0.0, 0.0], [0.0; 3]);
+    let left = observe(&mut mgr, &tx, &mut rx).await;
+    eprintln!("case 4 after passes: {:?} sent {:?}", left, left.sent);
+    eprintln!(
+        "case 4 beacon ai_state: {:?}",
+        mgr.get_entity(NPC).map(|e| e.ai_state())
+    );
+    assert!(
+        left.effects_on_player.is_empty(),
+        "no effect outlives the leash"
+    );
+}
+
+/// Investigation (NM-A05): pins current behaviour; TEST ONLY, not a fix.
+///
+/// Case 5: the Beacon despawns after its pulse landed. The despawn is
+/// `despawn_npc`, the same call the spawner and the GM tools use.
+#[tokio::test]
+async fn live_db_investigation_beacon_effect_after_beacon_despawn() {
+    let pool = require_db_or_skip!();
+    let (mut mgr, _templates) = open(&pool, true).await;
+    let (tx, mut rx) = mpsc::channel(65_536);
+    land_first_pulse(&mut mgr, &tx, &mut rx).await;
+    let _ = mgr.despawn_npc(NPC, &tx).await;
+    assert!(mgr.get_entity(NPC).is_none(), "the Beacon is gone");
+    let left = observe(&mut mgr, &tx, &mut rx).await;
+    eprintln!("case 5 after passes: {:?} sent {:?}", left, left.sent);
+    assert!(
+        left.effects_on_player.is_empty(),
+        "no effect outlives the despawn"
+    );
+    assert_eq!(left.lost, 0, "no damage once the Beacon is despawned");
+    assert!(!left.beacon_casting, "no Beacon, no cast");
+}
+
+/// Investigation (NM-A05): pins current behaviour; TEST ONLY, not a fix.
+///
 /// Case 6: the Beacon respawns after its death. The respawn is the NPC's
-/// despawn followed by a fresh spawn of template 77 under the same id.
+/// despawn followed by a fresh spawn of template 77 under the same id. This is a
+/// simulation: the real spawner respawn timer is not driven here.
 #[tokio::test]
 async fn live_db_investigation_beacon_effect_after_beacon_respawn() {
     let pool = require_db_or_skip!();
-    let (mut mgr, templates) = open(&pool).await;
+    let (mut mgr, templates) = open(&pool, true).await;
     let (tx, mut rx) = mpsc::channel(65_536);
     land_first_pulse(&mut mgr, &tx, &mut rx).await;
     let killed =
@@ -232,4 +358,27 @@ async fn live_db_investigation_beacon_effect_after_beacon_respawn() {
         "a respawn inherits no pulse instance"
     );
     assert!(left.lost > 0, "the respawned Beacon pulses again");
+}
+
+/// Investigation (NM-A05): pins current behaviour; TEST ONLY, not a fix.
+///
+/// Case 7: the effect is cancelled or expires. Effect 9180 never gets an instance
+/// (`pulse_count` 1), so the expiry sweep (`effects/pulsing/tick.rs:150`, which
+/// clears instances whose `remaining_pulses` reached 0) has nothing to clear. No
+/// cancel is invoked: the cancel paths (`pulsing/channel_cancel.rs:121`,
+/// `cell-content/.../effect_apply.rs:256` `remove_effect`) are not reachable from
+/// this test, and there is no 9180 instance for them to act on.
+#[tokio::test]
+async fn live_db_investigation_beacon_effect_after_effect_expires_or_is_cancelled() {
+    let pool = require_db_or_skip!();
+    let (mut mgr, _templates) = open(&pool, true).await;
+    let (tx, mut rx) = mpsc::channel(65_536);
+    land_first_pulse(&mut mgr, &tx, &mut rx).await;
+    let left = observe(&mut mgr, &tx, &mut rx).await;
+    eprintln!("case 7 after passes: {:?} sent {:?}", left, left.sent);
+    assert!(
+        left.effects_on_player.is_empty(),
+        "nothing to expire or cancel"
+    );
+    assert_eq!(left.pulses_on_player, 0, "no pulse instance to expire");
 }
