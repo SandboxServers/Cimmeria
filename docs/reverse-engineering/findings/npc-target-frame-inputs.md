@@ -96,7 +96,7 @@ Each question names the evidence that would settle it.
 
 ## 7. Lab read list (row X4)
 
-Run each line with `client_lua_eval` after selecting the target, once for each X4 template (24, 4, 76, 1380, 79, 77, 71), and once more after the target dies. Each line is the `chunk` of one call: `client_lua_eval {"lease_id":<L>,"chunk":"<line>"}`. Escape each `"` inside a line as `\"` (lines 112-116 contain them), or send the lines through `client_batch`. The first 14 lines read state only. The last two lines (the `createCharacterPortrait` and `refreshUnitFrame` calls) re-run the frame's own code and can change what the frame shows: run them last, after the screenshot and the other reads.
+Run each line with `client_lua_eval` after selecting the target, once for each X4 template (24, 4, 76, 1380, 79, 77, 71), and once more after the target dies. Each line is the `chunk` of one call: `client_lua_eval {"lease_id":<L>,"chunk":"<line>"}`. Escape each `"` inside a line as `\"` (the Health and Focus lines and the last two lines contain them: lines 5, 6, 16 and 17 of the block), or send the lines through `client_batch`. The first 15 lines read state only. The last two lines (the `createCharacterPortrait` and `refreshUnitFrame` calls) re-run the frame's own code and can change what the frame shows: run them last, after the screenshot and the other reads.
 
 ```lua
 return TargetMod.unitFrameID
