@@ -29,9 +29,9 @@ const DRONE_TEMPLATE: i32 = 69;
 const AMBIENT_TEMPLATE: i32 = 63861;
 /// The hostile drone (faction 10, set 373) that the player attacks as the neighbour.
 const HOSTILE_DRONE_TEMPLATE: i32 = 1396;
-/// Pistol-range stand-off: the player watches from 40 u, the peaceful pair
-/// stand 12 u apart, the neighbour 8 u in front of them.
-const WATCHER: [f32; 3] = [6.0, 0.0, -40.0];
+/// The player watches from 10 u (inside the 18 u default aggro radius), the
+/// peaceful pair stand 12 u apart, the neighbour 8 u in front of them.
+const WATCHER: [f32; 3] = [6.0, 0.0, -8.0];
 const PASSES: usize = 10;
 
 /// The sorted known ability ids on an entity, the bucket the AI selects from.
@@ -127,7 +127,7 @@ async fn live_db_peaceful_guard_idle_passes_and_neighbour_attack_leave_them_peac
 }
 
 /// Investigation (NM-D05): pins current behaviour; TEST ONLY, not a fix.
-/// The player attacks the peaceful drone (69) directly, 40 u away.
+/// The player attacks the peaceful drone (69) directly, 10 u away.
 #[tokio::test]
 async fn live_db_investigation_player_attack_on_drone_69() {
     let pool = require_db_or_skip!();
@@ -162,7 +162,7 @@ async fn live_db_investigation_player_attack_on_drone_69() {
 
 /// Investigation (NM-D05): pins current behaviour; TEST ONLY, not a fix.
 /// The hostile drone (1396, faction 10, set 373) with no attack from the
-/// player: records whether it aggroes and casts on the player at 40 u.
+/// player: records whether it aggroes and casts on the player at 10 u.
 #[tokio::test]
 async fn live_db_investigation_hostile_drone_1396_aggro_and_casts() {
     let pool = require_db_or_skip!();
