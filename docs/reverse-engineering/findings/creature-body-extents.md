@@ -10,7 +10,7 @@
 
 ## Why
 
-Chase stops every melee NPC at `COMBINED_RADII` = 1.0 m (`crates/cell-combat/src/cell/service/npc_ai/chase/policy.rs:15`, H1). The NR-41e box metric (half the largest single physics box) underestimates body length (H2): a Carnosaur box gives 0.4 m, but the animal is about 6 m nose to tail. The NY-54l contract is `stop = COMBINED_RADII + h` and `reach = NPC_MELEE_RANGE + h`, where `h` is the forward extent in metres from this table.
+Chase stops every melee NPC at `COMBINED_RADII` = 1.0 m (`crates/cell-combat/src/cell/service/npc_ai/chase/policy.rs:15`, H1) **CURRENT CIMMERIA IMPLEMENTATION / Not tested** (read from source, not observed running). The NR-41e box metric (half the largest single physics box) underestimates body length (H2): a Carnosaur box gives 0.4 m, but the animal is about 6 m nose to tail (bounds Y span 5.7 m, **ORIGINAL CLIENT VERIFIED / Original asset verified**). The NY-54l contract is `stop = COMBINED_RADII + h` and `reach = NPC_MELEE_RANGE + h`, where `h` is the forward extent in metres from this table.
 
 ## Reproduce
 
@@ -21,7 +21,7 @@ Chase stops every melee NPC at `COMBINED_RADII` = 1.0 m (`crates/cell-combat/src
 3. Right after the bounds: `Materials` (int32 count + object refs), `Origin` (3 float32), `RotOrigin` (3 int32), then `RefSkeleton` (int32 count, then 48-byte `FMeshBone` records: name FName at +0, flags at +8, orientation quaternion 4 float32 at +12, position 3 float32 at +28, child count and parent index as int32 at +40 and +44). Composing parent transforms gives each bone's component-space position.
 4. Scan every BodySet, BodyComponent, `SkeletalMesh` and `PhysicsAsset` export for `DrawScale`, `DrawScale3D`, `Scale`, `Scale3D`, `Translation` and `Rotation` tags.
 
-**Method check**: `MOB_StraegisTitan.upk` export 39 at byte 164 gives extent (1850.363, 1511.840, 1743.724) and radius 2958.053, the same values as [straegis-titan-assets.md](straegis-titan-assets.md) § 4 and NR-41e. The Carnosaur skeleton decode gives 78 bones with every parent index lower than its child; `Bip01_Head` lands at component Y +235.7 and `Bip01_Tail3` at Y -213.0, both inside the mesh bounds (Y -262.0 to +306.3).
+**Method check**: `MOB_StraegisTitan.upk` export 39 at byte 164 gives extent (1850.363, 1511.840, 1743.724) and radius 2958.053, the same values as [straegis-titan-assets.md](straegis-titan-assets.md) § 4 and NR-41e. The Carnosaur skeleton decode gives 78 bones with every parent index lower than its child; `Bip01_Head` lands at component Y +235.7 and `Bip01_Tail3` at Y -213.0, both inside the mesh bounds (Y -262.0 to +306.3). **ORIGINAL CLIENT VERIFIED / Original asset verified**.
 
 ## Findings
 
@@ -31,7 +31,7 @@ No `DrawScale`, `DrawScale3D`, `Scale` or `Scale3D` tag exists in any BodySet, B
 
 ### Forward axis
 
-Mesh **+Y is forward** for every creature with a head. `RotOrigin` is (0, 0, 0) and `Origin` is (0, 0, 0) on all 13 meshes, so the bounds are already in the component frame. The head bone sits at the +Y end and the tail at the -Y end:
+Mesh **+Y is forward** for the seven meshes in the table below (head bone at the +Y end, tail at the -Y end); for the Straegis Fighter (t78), Ancient Drone (t81), Straegis Beacon (t77), Twilla Tree (t80) and Titan (t79) no head-tail axis was read from the skeleton, so +Y is **STRONGLY INFERRED / Strongly inferred** by analogy there (see Open question 4 for the Titan). `RotOrigin` is (0, 0, 0) and `Origin` is (0, 0, 0) on the meshes decoded above.
 
 | Mesh | Head-end bone (component Y) | Tail-end bone (component Y) |
 |---|---|---|
@@ -85,7 +85,7 @@ BodySet exports (from the seed's `body_set`): Carnosaur 44, Lenny 77, AMBRat 19 
 | 70 BattleWalker | 1.1 m | 3.95 m |
 | 79 Titan | 4.2 m | 12.73 m (+Y, axis unresolved) |
 
-The box metric reads one bone box; the bounds cover the whole reference-pose body. H2 holds: the box metric underestimates body length by 2.5x to 7.5x on the three quadrupeds. **ORIGINAL CLIENT VERIFIED / Original asset verified** (both inputs); the comparison is arithmetic.
+The box metric reads one bone box; the bounds cover the whole reference-pose body. H2 holds: the box metric underestimates body length by 2.5x (Rhinolion) to 7.6x (Carnosaur) on the three large creatures. **ORIGINAL CLIENT VERIFIED / Original asset verified** (both inputs); the comparison is arithmetic.
 
 ## Open questions
 
@@ -94,6 +94,7 @@ The box metric reads one bone box; the bounds cover the whole reference-pose bod
 3. **Reference pose is an upper bound.** The bounds cover the reference (bind) pose, tail included. In combat animations the head may reach further (a lunge) or the body may crouch shorter. *Settled by*: per-sequence root and head bone tracks from the creature's attack `AnimSequence` exports, or a live position read at the attack frame. **Known limitation**.
 4. **Titan forward axis.** *Settled by*: the Titan's locomotion or attack sequences (which way the root moves), or a lab look at it walking. **UNRESOLVED / Unresolved**.
 5. **Twilla top attach offset.** *Settled by*: decoding `TopSocket` on the bottom mesh (socket bone, relative location). **UNRESOLVED / Unresolved**.
+6. **Forward axis of t78, t81, t77, t80.** *Settled by*: head or muzzle bone of each skeleton, or the locomotion root track. **UNRESOLVED / Unresolved**.
 
 ## 2009 vs Cimmeria
 
