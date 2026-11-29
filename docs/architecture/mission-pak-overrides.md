@@ -164,6 +164,7 @@ A mismatch happens when a client first meets a build whose served version it doe
 | Apply the stargate entries + bump | `crates/resources/src/base/resources/apply_overrides.rs` | `ResourceCache::apply_stargate_overrides` |
 | One-attribute patches to shipped entries, any category (ability icons, error-string text) + bump | `crates/resources/src/base/attribute_patches/mod.rs` | `AttributePatch`, `ATTRIBUTE_PATCHES`, `apply_attribute_patches` |
 | New error strings (category 11), sharing that bump | `crates/resources/src/base/attribute_patches/additions.rs` | `ErrorStringAddition`, `ERROR_STRING_ADDITIONS`, `generate_error_text_xml` |
+| New abilities (category 2), merged into that category's id list | `crates/resources/src/base/ability_additions/mod.rs`, `crates/resources/src/base/resources/apply_ability_additions.rs` | `AbilityAddition`, `ABILITY_ADDITIONS`, `generate_ability_xml`, `ResourceCache::apply_ability_additions` |
 
 ## The XML-index gotcha
 

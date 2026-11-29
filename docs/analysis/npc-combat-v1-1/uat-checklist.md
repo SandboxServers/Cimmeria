@@ -40,7 +40,7 @@ These are accepted for V1.1 (kit spec § 7). Grade what the lab shows; do not tr
 | # | Limitation | Expected (accepted) | Server evidence | Client evidence | Class | Shot | Owner |
 |---|---|---|---|---|---|---|---|
 | L1 | Melee reach | Melee reach is measured from the Titan's centre (3 m). Its physics half-width is about 4.2 m (F8), so a player touching the Titan may be out of reach; the Titan then fires 3501. | Cast choice when a player stands at touching distance. | | RECONSTRUCTED (F8); accepted (kit § 7.1) | touch range | [ ] |
-| L2 | "<Unknown Ability>" in the combat log | Abilities 3500-3503 show as "<Unknown Ability>" (D-NX4, NX-18 not built). | Combat log text. | | ORIGINAL CLIENT VERIFIED (fallback text) | hit | [ ] |
+| L2 | "<Unknown Ability>" in the combat log | Known limitation: abilities 3500-3503 show as "<Unknown Ability>" (D-NX4, NX-18 not built); served by NX-32b (D-NX13), which serves category-2 definitions for 3500-3503 and 3510, so names are expected once it is deployed (not tested live). | Combat log text. | | ORIGINAL CLIENT VERIFIED (fallback text) | hit | [ ] |
 | L3 | Tasker has no ground marker | Only `CreateTasker` plays, on the Titan. Nothing marks the point on the ground. | Sequence 3032 only. | | RECONSTRUCTED (kit § 7.3) | each cast | [ ] |
 | L4 | Beam aim | The ranged beam may not aim at the target: `Str-TitanRangedAttack` has a `beamtarget` parameter the NVPs cannot set. | Sequence 3031 NVPs. | | UNRESOLVED (lab, NX-30) | each cast | [ ] |
 | L5 | `DIdle1` selection | No server message picks an idle, so the client may never select `DIdle1`. | Idle sequences seen in T1. | | UNRESOLVED (lab, NX-30) | none | [ ] |

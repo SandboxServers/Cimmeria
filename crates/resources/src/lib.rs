@@ -27,6 +27,7 @@
 #![warn(unreachable_pub)]
 
 pub mod base {
+    pub mod ability_additions;
     pub mod attribute_patches;
     pub mod chardef;
     pub mod dialog_overrides;
