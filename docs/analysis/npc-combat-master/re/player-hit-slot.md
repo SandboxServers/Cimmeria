@@ -16,11 +16,13 @@ Read with `extract_kismet_node` on `KIS-abilities_human.upk` (ORIGINAL CLIENT VE
 
 | Export (1-based) | Class | Links |
 |---|---|---|
-| 802 | `SeqAct_ComponentSlotData` | Loaded → 1026. Target ← 3657, Key Name ← 4125, Slot Name ← 4140, Object ← 3661, Name ← 3341, Name2 -> 3338, Float <- 3079, String <- 4128 |
+| 802 | `SeqAct_ComponentSlotData` | Loaded → 1026. Target ← 3657, Key Name ← 4125, Slot Name ← 4140, Object ← 3661, Name → 3341, Name2 → 3338, Float → 3079, String → 4128 |
 | 904 | `SeqAct_Delay` | Finished → 2368, 1562, 1882. Duration ← 3079 |
 | **2368** | `SeqCond_CompareObject` | **A != B → 1411, 1412**. A ← 3658 (`SeqVar_Object`), B ← 3778 (`SeqVar_Player`) |
 | 1411 | `SeqAct_PlayOneShot` | Target ← 3658, AnimationName ← 3341. No outputs |
 | 1412 | `SeqAct_PlayOneShot` | Target ← 3658, AnimationName ← 3338. No outputs |
+
+Arrows: an output link is written `Out → export`. For a variable link, `Var ← n` means the node reads variable n and `Var → n` means it writes n. The extractor prints every variable link as `desc -> var` with no direction, so the read or write direction is STRONGLY INFERRED from the class's role (802's `Float` 3079 is delay 904's `Duration`; 3341 and 3338 are the `AnimationName` inputs of 1411 and 1412).
 
 So the compare that gates both shots is export 2368, and it fires its `A != B` output only when the target is not the local player (`SeqVar_Player` 3778). This is the same local-player skip as `Burst_Target` 2338 (ORIGINAL CLIENT VERIFIED wiring). The `Sing_Target` skip is therefore no longer STRONGLY INFERRED; the rest of the chain still is.
 
