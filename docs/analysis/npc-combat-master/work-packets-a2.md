@@ -1,4 +1,4 @@
-# NPC combat master: Waves A2 and A3: client timing RE and lifecycle fixes
+# NPC combat master: Waves A2 and A3: client timing RE, the aim gate and lifecycle fixes
 
 > Handoff 14 Wave A: client timing, target frame and effect ownership RE, then the gated fixes. Contract and dispatch rules: [work-packets.md](work-packets.md). Ledger: [README.md](README.md).
 
@@ -136,36 +136,95 @@
 
 ## Wave A3
 
-### NM-A10 NPC faces its target before the Source onSequence
+Integration branch `npc-combat-master/a3-integration`, worktree `nm-a3-int`. Merge order: NM-A10, NM-A11, NM-A12, NM-A13, NM-A14, NM-A18 (NM-A18 tests NM-A10's gate). One PR for the wave. Wave A4 (scheduling and projectile travel) is in [work-packets-a3.md](work-packets-a3.md).
+
+### NM-A10 NPC launches only when it actually faces its target (aim gate)
 
 - `Host: windows`. Agent: packet-coder. Wave: A3. Status: BlockedDependency. Depends: NM-A02, NM-A07, NM-B02 merged.
-- Branch `npc-combat-master/a10-facing-before-sequence`, worktree `nm-a10` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/a10-facing-before-sequence nm-a10`), integration branch `npc-combat-master/a3-integration`.
-- Commit subject: `fix(npc-ai): NPC facing reaches witnesses before its attack sequence (NM-A10)`.
-- Test type: integration (cell service) + updated NM-A02 pins. Findings: NF-01, NF-05. Docs rows: Gameplay: `docs/gameplay/npc-ai.md`.
+- Branch `npc-combat-master/a10-aim-gate`, worktree `nm-a10` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/a10-aim-gate nm-a10`), integration branch `npc-combat-master/a3-integration`.
+- Commit subject: `fix(npc-ai): NPC fires an aimed ability only once it faces its target (NM-A10)`.
+- Test type: unit (angle maths) + integration (cell service) + updated NM-A02 pins. Findings: NF-01, NF-05. Docs rows: Gameplay: `docs/gameplay/npc-ai.md`.
 
-**Goal.** The armed human fires before it faces the player (handoff 9.4, row 7 reading) and effects leave the wrong way. D-NM4: an NPC caster's facing reaches witnesses before its Source `onSequence`.
-
-**Gate.** Spec at gate: the architect fixes the exact seam when NM-A02 (which pass the facing goes out in), NM-A07 Q6 (does the client rotate mid-sequence) and NM-B02 (turn rate) are merged. Candidate shape (Reconstructed): new `crates/cell-combat/src/cell/abilities/use_ability/facing_flush.rs` with `pub(in crate::cell::abilities) fn flush_npc_facing(space_mgr: &mut SpaceManager, npc_id: <entity id type>)`, called from `sequence.rs::play_ability_sequence` when `is_npc` (line 132) before the send; it sends the caster's current position/direction update to its witnesses through the existing single-entity send. If no single-entity send seam exists, the packet returns `blocked` and the gate re-slices.
+**Goal.** The armed human fires before it faces the player (handoff 9.4, row 7 reading) and effects leave the wrong way. D-NM4 says the caster's facing reaches witnesses before its Source `onSequence`; D-NM23 point 3 adds that packet order is not aim. After NM-B02 an NPC turns at the engine pawn rate (`turn_toward`, contract C9), so its yaw can lag its target. This packet checks the real angle: an ability that needs aim launches only when the NPC's current yaw is within `NPC_AIM_TOLERANCE_RAD` of the bearing to its target. Otherwise the NPC keeps turning and the AI retries on the next 100 ms tick. NM-A18 adds the moving-target scenarios.
 
 **Files.**
 
-- Named at gate (candidate: new `crates/cell-combat/src/cell/abilities/use_ability/facing_flush.rs`, `crates/cell-combat/src/cell/abilities/use_ability/sequence.rs`, `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/corrective/sync_by_attack_class.rs` pins, `docs/gameplay/npc-ai.md`).
+- New `crates/cell-combat/src/cell/service/npc_ai/facing_gate.rs` (under 200 lines, inline `#[cfg(test)] mod tests`).
+- `crates/cell-combat/src/cell/service/npc_ai/mod.rs`: one `mod facing_gate;` line in alphabetical order, and `pub use facing_gate::NPC_AIM_TOLERANCE_RAD;` next to the other `pub use` lines (NM-A18's tests read it).
+- `crates/cell-combat/src/cell/service/npc_ai/fight.rs`: at most 6 added lines, directly after the `match chosen_ability` block that returns on `None` (about line 440) and before the `attack_in_place` outcome (about 442). No other line changes.
+- New `crates/cell/src/cell/service/tests/npc_ai/facing_gate.rs` (under 200 lines) and its `mod facing_gate;` line in `crates/cell/src/cell/service/tests/npc_ai/mod.rs`, in alphabetical order.
+- The NM-A02 pin file `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/corrective/sync_by_attack_class.rs`: only the pins this changes, each with a `// NM-A10:` note.
+- `docs/gameplay/npc-ai.md`: one paragraph, `Aim gate (NM-A10)`, after the turn-rate paragraph.
+
+**Contract (code shapes).**
+
+```rust
+// facing_gate.rs
+/// Largest yaw error at which an NPC may launch an aimed ability.
+/// Value: an NM-A07 row if it records the client's or the legacy server's
+/// aim tolerance (cite it); otherwise RECONSTRUCTED: 15 degrees, about one
+/// 100 ms turn step at NPC_TURN_RATE_RAD_PER_SEC (1.92 rad/s x 0.1 s = 0.19 rad)
+/// plus margin, so a turning NPC never waits more than one tick past alignment.
+pub const NPC_AIM_TOLERANCE_RAD: f32 = 0.2618;
+
+/// Signed smallest difference `wanted - current`, wrapped to [-PI, PI].
+pub(super) fn yaw_error(current: f32, wanted: f32) -> f32;
+
+/// True when the cast must wait: the ability needs aim (its target is not the
+/// caster) and |yaw_error(npc yaw, bearing to target)| > NPC_AIM_TOLERANCE_RAD.
+/// When it returns true it has already called `turn_toward(npc, bearing)`,
+/// set `npc.ai_retry_at = Some(now + Duration::from_millis(100))`, inserted
+/// `npc_id` into `space_mgr.pending_ai_retries`, and logged one debug row
+/// (event="npc_ai_decision", decision_outcome="facing", npc, target and ability
+/// ids with names, yaw_error_deg). It never changes cooldowns or the chosen ability.
+pub(super) fn defer_until_facing(
+    space_mgr: &mut SpaceManager,
+    npc_id: u32,
+    target_id: u32,
+    ability_id: i32,
+    now: std::time::Instant,
+) -> bool;
+```
+
+- Yaw is `direction.y` in the `dx.atan2(dz)` convention of `face_target` (`fight.rs` about line 531). The bearing is computed from the current positions, not cached.
+- "Needs aim": the target is another entity. Self-target and ground casts are never gated.
+- The fight.rs call: `if super::facing_gate::defer_until_facing(space_mgr, npc_id, target_id, chosen_ability, std::time::Instant::now()) { return; }`.
+- Order on the wire stays as D-NM4 says: the facing update reaches witnesses before the Source `onSequence`. The gate only delays the launch; it never sends anything itself.
 
 **Steps.**
 
-1. Spec at gate.
+1. Read NM-A07 for an aim tolerance; set the constant and its comment from what you find.
+2. Write `facing_gate.rs`, the mod lines and the fight.rs call.
+3. Write the tests below, then update only the NM-A02 pins that now fail (each with a note).
+4. Write the npc-ai.md paragraph (gate, tolerance, its evidence class, the 100 ms retry). Label it CURRENT CIMMERIA IMPLEMENTATION, TEST ONLY / NOT TESTED LIVE.
 
-**Test.** A test that the witness receives the caster's facing update before the Source `onSequence` in the same pass; reverting the call fails it.
+**Test.**
 
-**Lane, in order.** `-p cimmeria-cell-combat` and `-p cimmeria-cell` (filters named at gate).
+- Unit, in `facing_gate.rs`: `yaw_error_wraps_across_pi` (from 3.0 to -3.0 is about +0.283, not -6.0); `within_tolerance_does_not_defer`; `outside_tolerance_defers_and_sets_a_retry`; `self_target_is_never_gated`.
+- Integration, in `tests/npc_ai/facing_gate.rs`: `npc_facing_away_turns_before_it_fires`: an NPC facing 0 with its target directly behind runs one AI pass; no Source `onSequence` goes out and the NPC has a `FacingGoal`. After `settle_facing` and one `npc_ai_retry_sweep`, exactly one goes out, and the facing update precedes it in the witness's message order (the D-NM4 order check).
+- Revert proof: remove the fight.rs call; `npc_facing_away_turns_before_it_fires` fails on "no onSequence".
+
+**Lane, in order.** `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p cimmeria-cell-combat`; `... cargo clippy -p cimmeria-cell-combat --all-targets -- -D warnings`; `... cargo nextest run -p cimmeria-cell-combat facing_gate`. Then fmt and clippy on `-p cimmeria-cell` and `... cargo nextest run -p cimmeria-cell npc_ai`.
 
 **Acceptance.**
 
-- For every NM-A02 attack class, the facing update precedes the Source `onSequence` for witnesses.
-- No change to damage timing, cooldowns or AI selection.
-- NM-A02 pins updated with the new order and a note.
+- A10-1: an NPC whose yaw is more than the tolerance off its target -> fires nothing that pass, keeps turning, and fires on the first tick within tolerance.
+- A10-2: for every NM-A02 attack class the facing update still precedes the Source `onSequence` -> the pin file says so.
+- A10-3: no damage value, cooldown value or ability choice changes (the gate only delays) -> no seed diff; the chosen ability in the debug row equals the fired one. When the NPC fires again is NM-A15's job.
 
-**Rules.** The architect inlines the code rule block of `work-packets.md` § Dispatch rules when it writes the gate spec.
+**Rules (inlined; they replace CLAUDE.md for this packet).**
+
+1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-a10`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-a10;`. First step: `git merge --ff-only npc-combat-master/a3-integration`; if it is not a fast-forward, return `blocked`.
+2. Compiling cargo runs only through the lane, in the foreground: `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p <crate>`, then `... cargo clippy -p <crate> --all-targets -- -D warnings`, then `... cargo nextest run -p <crate> <filter>`. Never type `cargo` without the lane. Read the lane summary; never rerun only to see output. At most 5 reruns per check, then `blocked`.
+3. Edit only the files listed under **Files**. If the work needs another file, stop and return `blocked` naming it. `crates/cell-combat/src/cell/service/npc_ai/fight.rs` (623 lines) takes only the call named above; `death/mod.rs` (686) takes no edit.
+4. A runtime change needs a test that fails when the change is reverted. Prove it: revert the change, run the filter, restore. Name the failing test in the report.
+5. Log rows pair every numeric id with its name, or carry `// nt:id-only <reason>`. NPC-vs-NPC rows log at `debug`; WARN only when a player or pet is involved. Never bless `unpaired_id_baseline.txt`.
+6. No damage, Health, cooldown, level or difficulty change. No generic substitution: a missing asset, name or ability stays UNRESOLVED (D-NY2).
+7. No `git stash`, no `git worktree prune`, no push, no amend, no rebase. One commit with the subject above and the attribution lines from your brief; add files by explicit path.
+8. Docs are CRLF. After writing a doc, run `$p='<abs path>'; $nl=[string][char]13+[char]10; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p) -replace '\r?\n',$nl))`; then `git ls-files --eol <file>` must show `w/crlf`. Never touch `docs/gap-analysis*`, `docs/project-status.md`, `docs/guides/unified-uat.md`, another campaign's ledger, the two files under `docs/analysis/npc-combat-master/evidence/` named `*Raw*` or `lomiada-*`, or a `<!-- gen:NAME -->` block.
+9. File caps: soft 500 lines, hard 700. Split along a natural seam before you cross 500.
+10. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Nothing here is live-verified: mark results `TEST ONLY / NOT TESTED LIVE`.
+11. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-a10\.claude\reports\npc-combat-master\NM-A10-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-A10 <done|blocked|failed> <commit-sha|-> <report-path>`.
 
 ### NM-A11 Player melee fix (reserved)
 
@@ -236,9 +295,9 @@
 - Commit subject: `fix(entity): target frame gets what it needs on every select (NM-A13)`.
 - Test type: live-DB (NM-A04 pins become assertions). Findings: NF-02. Docs rows: Protocol or gameplay doc named at gate.
 
-**Goal.** Apply the server-side avoidance NM-A08 proposes for the difference NM-A04 finds. Server-only; the client pcall stays D-NM11.
+**Goal.** Apply the server-side avoidance NM-A08 proposes for the difference NM-A04 finds. Server-only; the client pcall is built by [NM-K06](work-packets-k1.md#nm-k06-target-frame-pcall-lua-patch-d-nm11) (D-NM11), which ships whatever this packet cannot fix from the server.
 
-**Gate.** Spec at gate. If NM-A04 finds the sends identical and NM-A08 finds no server avoidance, close this packet as "client-side, D-NM11" with a NM-C12 entry.
+**Gate.** Spec at gate. If NM-A04 finds the sends identical and NM-A08 finds no server avoidance, close this packet as "client-side, NM-K06" with a NM-C12 entry; NM-K06 then carries the whole fix.
 
 **Files.**
 
@@ -300,3 +359,49 @@
 8. File caps: soft 500 lines, hard 700. Split along a natural seam before you cross 500.
 9. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Nothing here is live-verified: mark results `TEST ONLY / NOT TESTED LIVE`.
 10. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-a14\.claude\reports\npc-combat-master\NM-A14-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-A14 <done|blocked|failed> <commit-sha|-> <report-path>`.
+
+### NM-A18 Aim gate scenarios: orbiting target, target switch, repositioning, smooth turn
+
+- `Host: windows`. Agent: packet-coder. Wave: A3. Status: BlockedDependency. Depends: NM-A10 merged into `npc-combat-master/a3-integration` (merge after NM-A10).
+- Branch `npc-combat-master/a18-aim-gate-scenarios`, worktree `nm-a18` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/a18-aim-gate-scenarios nm-a18`), integration branch `npc-combat-master/a3-integration`.
+- Commit subject: `test(npc-ai): aim gate holds for moving and switching targets (NM-A18)`.
+- Test type: integration (cell service), regression guards. Findings: NF-01, NF-05. Docs rows: none (tests only).
+
+**Goal.** D-NM23 point 3: prove the NM-A10 gate on the cases where packet order and aim differ. Tests only; if one fails, the packet stops and reports it (the architect cuts the fix).
+
+**Files.**
+
+- New `crates/cell/src/cell/service/tests/npc_ai/facing_gate_scenarios.rs` (under 350 lines) and its `mod facing_gate_scenarios;` line in `crates/cell/src/cell/service/tests/npc_ai/mod.rs`, in alphabetical order.
+
+**Steps.**
+
+1. Reuse the NPC and witness setup of `tests/npc_ai/facing_gate.rs` (NM-A10) and the tick helpers of `tests/npc_ai/turn_rate.rs` (NM-B02). Drive time only through `facing_tick`, the AI pass and `npc_ai_retry_sweep`; never sleep.
+2. Write the four tests below. A helper `launches(&mgr) -> Vec<(yaw_at_launch, target_id)>` reads the Source `onSequence` sends the witness got and the NPC yaw at each send.
+
+**Test.**
+
+- `orbiting_target_never_draws_a_launch_outside_tolerance`: the target moves around the NPC on a 6 m circle at 4 m/s (one step per 100 ms tick) for 10 s. At every launch, |yaw error to the target's position at that tick| <= `NPC_AIM_TOLERANCE_RAD`.
+- `rapid_target_switch_never_fires_at_the_old_bearing`: two players 180 degrees apart; the threat top switches every 300 ms for 3 s. Every launch is at the current target, within tolerance of its bearing.
+- `repositioned_npc_reaims_before_it_fires`: teleport the NPC 5 m sideways mid-fight (the movement helper the turn-rate tests use); its next launch waits until the yaw error to the target is within tolerance.
+- `turn_is_smooth_and_no_launch_happens_mid_turn`: a half turn; each tick's yaw step is at most `NPC_TURN_RATE_RAD_PER_SEC * 0.1 + 1e-4`, no step reverses direction, and no launch happens while the error is above tolerance.
+- Revert proof: remove the NM-A10 call in `fight.rs` on a scratch edit (do not commit it); at least the orbit and switch tests fail. Restore it and name the failing tests in the report.
+
+**Lane, in order.** `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p cimmeria-cell`; `... cargo clippy -p cimmeria-cell --all-targets -- -D warnings`; `... cargo nextest run -p cimmeria-cell facing_gate`.
+
+**Acceptance.**
+
+- A18-1: the four scenarios pass on the integration branch -> the lane summary lists them.
+- A18-2: the revert proof fails at least two of them -> named in the report.
+
+**Rules (inlined; they replace CLAUDE.md for this packet).**
+
+1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-a18`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-a18;`. First step: `git merge --ff-only npc-combat-master/a3-integration`; if it is not a fast-forward, return `blocked`.
+2. Compiling cargo runs only through the lane, in the foreground: `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p <crate>`, then `... cargo clippy -p <crate> --all-targets -- -D warnings`, then `... cargo nextest run -p <crate> <filter>`. Never type `cargo` without the lane. Read the lane summary; never rerun only to see output. At most 5 reruns per check, then `blocked`.
+3. Edit only the files listed under **Files**. If the work needs another file, stop and return `blocked` naming it. No runtime code changes: a failing scenario is a finding, reported in Open items, not fixed here.
+4. Each test must fail when the NM-A10 gate is reverted (prove it as the Test section says).
+5. No damage, Health, cooldown, level or difficulty change.
+6. No `git stash`, no `git worktree prune`, no push, no amend, no rebase. One commit with the subject above and the attribution lines from your brief; add files by explicit path.
+7. Docs are CRLF (`git ls-files --eol <file>` shows `w/crlf`). Never touch `docs/gap-analysis*`, `docs/project-status.md`, `docs/guides/unified-uat.md`, another campaign's ledger, the files under `docs/analysis/npc-combat-master/evidence/` named `*Raw*` or `lomiada-*`, or a `<!-- gen:NAME -->` block.
+8. File caps: soft 500 lines, hard 700.
+9. Results carry evidence classes and status labels; all of them are `TEST ONLY / NOT TESTED LIVE`.
+10. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-a18\.claude\reports\npc-combat-master\NM-A18-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-A18 <done|blocked|failed> <commit-sha|-> <report-path>`.

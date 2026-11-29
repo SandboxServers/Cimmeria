@@ -4,29 +4,30 @@ Campaign: master NPC combat reconstruction (handoff `evidence/lomiada-master-han
 
 ## State (2026-11-29)
 
-- Design done: 76 packets, 18 waves (A1..G3). Nothing dispatched. Base main 3f87b7e1f.
-- Docs sit in worktree `npc-master` (branch `npc-combat-master/docs`). Nothing is live-verified; no PR #2100 UAT defect is fixed yet.
+- Design done: 101 packets, 27 waves. Nothing dispatched. Base main 3f87b7e1f. Nothing is live-verified; no PR #2100 UAT defect is fixed yet.
+- PR #2101 (docs, head 8ef8c69b0) is in the merge queue. Lomiada's review of it is answered on branch `npc-combat-master/docs-2` in worktree `npc-master` (D-NM23): new waves A4, E0, E3, K1, K2, V1-V4; 25 new packets.
 
-## Decisions answered (owner, 2026-11-29; see README Decisions)
+## Decisions (see README Decisions)
 
-- D-NM5 per-ability AI timing (no blind tick bump); D-NM6 per-projectile travel delay; D-NM7 fire while repositioning only when facing the target.
-- D-NM8, D-NM10, D-NM11 client patches approved for build and distribution (separate, versioned, reversible).
-- D-NM9 Horden: disable after the audit, no reconstruction. D-NM15 names: RE first, else UNRESOLVED. D-NM19 Debug Area move pre-approved. D-NM20 no fallback ability without evidence.
+- Owner 2026-11-29: D-NM5 per-ability timing (NM-A15); D-NM6 projectile travel (NM-A16, A17); D-NM7 fire while repositioning only when facing; D-NM8, D-NM10, D-NM11 client patches approved (built by NM-K04..K08, K06).
+- D-NM9 Horden: disable after the audit, no reconstruction. D-NM15 names: RE first, else UNRESOLVED. D-NM19 Debug Area move pre-approved. D-NM20 no fallback ability without evidence. D-NM21: the UAT ran on the colo at 3f87b7e1.
+- D-NM23 (architect): the seven review points and the packets that answer them.
 
-## Open
+## Open (owner; the orchestrator asks)
 
-No open decisions. D-NM21: the UAT ran on the colo at 3f87b7e1 (telemetry in colo SigNoz; never point lab-server MCP at the colo).
+- D-NM24: widen D-NM8 to the whole Titan animation patch. Blocks NM-K02, K03.
+- D-NM25: approve the lab checkpoints NM-V01..V04. Blocks them; each run also needs the user's yes. If refused, the architect drops V01..V04 from NM-G03's dependencies.
 
 ## Standing rule (D-NM22)
 
-At each wave boundary: PR with full-ci label from the wave's integration branch, then /release via PowerShell (never Git Bash) after merge. The next wave starts at once, never waiting on the PR or CI. Waves in flight together ship as one PR and one release.
+At each wave boundary: PR with the full-ci label from the wave's integration branch, then /release via PowerShell after merge. The next wave starts at once. Waves in flight together ship as one PR and one release.
 
 ## Next actions
 
-1. `ops`: push this branch and open the docs PR with the full-ci label.
-2. `ops`: after the docs PR merges, cut each integration branch (nm-a1-int etc.) from the merged `origin/main` once its start condition holds (work-packets.md § Waves and shipping), then one packet worktree per Ready packet. Never cut from this branch head: later review edits to the packet contracts would be missed.
-3. Dispatch the Ready packets A1, A2, B1, C1, D1, F1 in one message (work-packets.md § Dispatch rules 3). A1 merges NM-A06 first.
-4. Now BlockedDependency, no longer BlockedDecision: NM-B07, C14, D17, D19, F04 (after their listed packets merge).
+1. `ops`: after PR #2101 merges, push `npc-combat-master/docs-2` and open its docs PR (full-ci). Never touch #2101's branch while it is queued.
+2. `ops`: cut each integration branch from merged `origin/main` once its start condition holds (work-packets.md § Waves and shipping), then one worktree per Ready packet.
+3. Dispatch the Ready packets of A1, A2, B1, C1, D1, F1, plus NM-E09 (E0) and NM-K01 (K1), in one message. A1 merges NM-A06 first. K packets coordinate with Cadacious (work-packets-k1.md § The K track).
+4. Ask the owner D-NM24 and D-NM25 before K02, K03 or any V packet.
 
 ## In flight
 
@@ -34,6 +35,5 @@ None.
 
 ## Rules to remember
 
-- Lab only for NM-G03 and only after the user's yes. Client patches are allowed as a parallel track (NM-C12 register); new opcodes and wire crypto still need their own decision.
-- Status docs change once, in NM-G07. Wave report per wave: `worknotes/wave-<W>-report.md`.
-- Gated packets ("Spec at gate") go back to the architect with their dependency reports before dispatch.
+- Lab only for NM-V01..V04 (after D-NM25) and NM-G03, each after the user's yes. New opcodes, wire crypto and client UI beyond D-NM8/10/11 need their own decision.
+- Status docs change once, in NM-G07. Wave report: `worknotes/wave-<W>-report.md`. Gated packets ("spec at gate") go back to the architect first.

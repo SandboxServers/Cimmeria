@@ -8,6 +8,7 @@ This file holds the dispatch rules, the contract every packet builds against, th
 |---|---|
 | [work-packets-a1.md](work-packets-a1.md) | A1 |
 | [work-packets-a2.md](work-packets-a2.md) | A2, A3 |
+| [work-packets-a3.md](work-packets-a3.md) | A4 |
 | [work-packets-b.md](work-packets-b.md) | B1, B2 |
 | [work-packets-c1.md](work-packets-c1.md) | C1 |
 | [work-packets-c2.md](work-packets-c2.md) | C2, C3 |
@@ -15,8 +16,12 @@ This file holds the dispatch rules, the contract every packet builds against, th
 | [work-packets-d2.md](work-packets-d2.md) | D2 |
 | [work-packets-d3.md](work-packets-d3.md) | D3 |
 | [work-packets-e.md](work-packets-e.md) | E1, E2 |
+| [work-packets-e3.md](work-packets-e3.md) | E0, E3 |
 | [work-packets-f.md](work-packets-f.md) | F1, F2 |
 | [work-packets-g.md](work-packets-g.md) | G1, G2, G3 |
+| [work-packets-k1.md](work-packets-k1.md) | K1 (and the K-track rules) |
+| [work-packets-k2.md](work-packets-k2.md) | K2 |
+| [work-packets-v.md](work-packets-v.md) | V1, V2, V3, V4 (lab checkpoints) |
 
 ## Dispatch rules
 
@@ -24,10 +29,10 @@ This file holds the dispatch rules, the contract every packet builds against, th
 2. **Host.** Every packet is `Host: windows`: PowerShell 7, `tools/build-lane/lane.ps1`, never Bash. A worker on another platform returns `blocked`.
 3. **Brief.** Under 25 lines: the worktree path, the packet section path (for example `docs/analysis/npc-combat-master/work-packets-a1.md` § NM-A01), the absolute report path `<worktree>\.claude\reports\npc-combat-master\<packet>-<role>.md`, the attribution lines and the one-line return contract (C1). The packet section carries its own rules; the worker does not read CLAUDE.md.
 4. **Status flow.** Ready → Writing (dispatched) → Review (coder `done`) → Integrated (merged into the wave branch after `ship`) → UATPending (wave PR merged, live rows owed) → Done (NM-G04 or NM-G03 confirmed live, or nothing live to confirm). BlockedDependency and BlockedDecision rows turn Ready only when the ledger says so.
-5. **Gated packets** ("Spec at gate"): before dispatch the orchestrator sends the architect the finished dependency reports; the architect rewrites the packet section with exact files, rows and tests (keeping the id blocks of C3 and the markers of C10), then the row turns Ready. A spec written at gate inlines the rule block of the same kind from a sibling packet: code NM-A01, seed NM-D13, investigation NM-A03, live-DB investigation NM-A02, RE NM-A07, docs NM-A14, lab NM-G03.
+5. **Gated packets** ("Spec at gate"): before dispatch the orchestrator sends the architect the finished dependency reports; the architect rewrites the packet section with exact files, rows and tests (keeping the id blocks of C3 and the markers of C10), then the row turns Ready. A spec written at gate inlines the rule block of the same kind from a sibling packet: code NM-A01, seed NM-D13, investigation NM-A03, live-DB investigation NM-A02, RE NM-A07, docs NM-A14, `.upk` tooling NM-K01, client patch NM-K06, Python tool NM-E10, lab checkpoint NM-V01, final lab run NM-G03.
 6. **Owner decisions** (BlockedDecision) are asked by the orchestrator with AskUserQuestion before the packets that need them; the architect never asks. Answers go into README § Decisions with the date.
-7. **Lab.** No packet touches the lab, x64dbg or a live client except NM-G03, and only after the user says yes to "may I use the lab now?" (inherits D-NY11). Worker tests stub every daemon call.
-8. **Client patches** (maps, `.upk`, Lua, DLL) are made only where the owner approved them: D-NM8, D-NM10 and D-NM11 (see the README decisions; each stays separate, versioned and reversible, and the packet that builds one names it). Any other finding that needs a client patch goes to `client-patch-requirements.md` (NM-C12) for a maintainer decision.
+7. **Lab.** No packet touches the lab, x64dbg or a live client except the checkpoints NM-V01..V04 (only once the owner approves the checkpoint plan, D-NM25) and the final run NM-G03, and each run only after the user says yes to "may I use the lab now?" (inherits D-NY11). Worker tests stub every daemon call.
+8. **Client patches** (maps, `.upk`, Lua, DLL) are made only where the owner approved them: D-NM8, D-NM10 and D-NM11, and D-NM24 once decided (see the README decisions). The K track builds them ([work-packets-k1.md § The K track](work-packets-k1.md#the-k-track), contract C12): each stays separate, versioned and reversible, and the orchestrator walks the patch plan with Cadacious before the first patch packet. Any other finding that needs a client patch goes to `client-patch-requirements.md` (NM-C12) and, once approved, to an NM-K09 cut; until then it stays BlockedDecision.
 9. **Evidence** files `evidence/*Raw*` and `evidence/lomiada-*` are never edited (LF, committed as received). Status docs (`docs/gap-analysis*`, `docs/project-status.md`, `docs/guides/unified-uat.md`) change only in NM-G07.
 10. **Wave report.** At each wave boundary the orchestrator dispatches `documentation-writer` to write `worknotes/wave-<W>-report.md` (C11 headings) from the packet reports, then rewrites RESUME.md.
 
@@ -43,7 +48,7 @@ This file holds the dispatch rules, the contract every packet builds against, th
 
 - Every claim carries one evidence class (handoff 13): ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED.
 - Every result carries one status label: Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved.
-- Test-only results say `TEST ONLY / NOT TESTED LIVE`. Only NM-G03 (lab) and NM-G04 (tester) produce live evidence. An intermittent result is never "works" (handoff 16).
+- Test-only results say `TEST ONLY / NOT TESTED LIVE`. Only NM-V01..V04 and NM-G03 (lab) and NM-G04 (tester) produce live evidence. An intermittent result is never "works" (handoff 16).
 
 ### C3 Id blocks (D-NM17)
 
@@ -62,7 +67,18 @@ Each packet that adds event sets or sequences uses only its block. NM-C02 checks
 | NM-D15 | 1648-1651 | 3158-3161 | same |
 | NM-D17 | 1652-1655 | 3162-3165 | same |
 | NM-D16 | 1656-1659 | 3166-3169 | same |
-| NM-D18 | 1660+, assigned at gate | assigned at gate | same |
+| NM-D18 | 1660-1669, assigned at gate | from 3200, assigned at gate | same |
+| NM-K02 | 1670-1673 | 3170-3173 | same |
+| NM-K03 | 1674-1675 | 3174-3175 | same |
+| NM-K04 | 1676-1677 | 3176-3177 | same |
+| NM-K09 | 1678-1679 | 3178-3179 | same |
+| NM-E11 | 1680-1683 | 3180-3183 | same |
+| NM-E12 | 1684-1687 | 3184-3187 | same |
+| NM-E13 | 1688-1691 | 3188-3191 | same |
+| NM-E14 | 1692-1695 | 3192-3195 | same |
+| NM-E15 | 1696-1699 | 3196-3199 | same |
+
+NM-D18's gate assigns event sets from 1660-1669 and sequences from 3200 upward, so it cannot collide with the K and E blocks. NM-K07 uses NM-D12's reserved 1616-1617 and 3126-3127. A packet that needs more than its block returns to the architect.
 
 Template 1397 and spawn 14365 are reserved for NM-D11 (the Ashrak test variant).
 
@@ -101,7 +117,7 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 
 ### C9 Turn rate (NM-B01, B02, D-NM2)
 
-- The contract is the carried spec "NY-53d-a" and "NY-53d-b" in `docs/analysis/npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md` (from lines 175 and 221): `NPC_TURN_RATE_UNITS_PER_SEC = 20000.0`, `FacingGoal`, `step_yaw`, `turn_toward`, `facing_tick`, `settle_facing` (tests only). D-NM2 removes its L3-R lab gate. NM-A10 (facing before onSequence) builds on `turn_toward`.
+- The contract is the carried spec "NY-53d-a" and "NY-53d-b" in `docs/analysis/npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md` (from lines 175 and 221): `NPC_TURN_RATE_UNITS_PER_SEC = 20000.0`, `FacingGoal`, `step_yaw`, `turn_toward`, `facing_tick`, `settle_facing` (tests only). D-NM2 removes its L3-R lab gate. NM-A10 (the aim gate: launch only when the actual facing error is within tolerance) builds on `turn_toward`; NM-A18 tests it against an orbiting target, a target switch, repositioning and a smooth turn.
 
 ### C10 Presentation rows and markers
 
@@ -112,7 +128,7 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 -- NM-D07 end
 ```
 
-- NM-C13 creates `npc_master_events.sql` with its `\ir resources/Events/Seed/npc_master_events.sql` include in `db/database.sql` after the `creature_v2_events.sql` include (line 374), and empty marker blocks for NM-C14, D07, D08, D09, D10, D12, D13, D15, D16, D17 and D18 in both files. A packet that runs before NM-C13 merges appends its own block at the end of the file. No packet edits another packet's block.
+- NM-C13 creates `npc_master_events.sql` with its `\ir resources/Events/Seed/npc_master_events.sql` include in `db/database.sql` after the `creature_v2_events.sql` include (line 374), and empty marker blocks for NM-C14, D07, D08, D09, D10, D12, D13, D15, D16, D17 and D18 in both files. A packet that runs before NM-C13 merges, and every packet NM-C13 made no block for (the K packets and NM-E11..E15), appends its own block at the end of the file in the same marker form. No packet edits another packet's block.
 - Every new row has a live-DB test that it loads and is returned for its (template, ability). Rows cite their registry row.
 
 ### C11 Completion matrix, acceptance criteria and wave report
@@ -121,33 +137,57 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 - Acceptance criteria per template: 3-6 lines, each observable in game by a tester, each with an expected result, in the form `<id>-<n>: <what to do> -> <what you see>`.
 - Wave report `worknotes/wave-<W>-report.md`, headings in order (handoff 17): New findings; Implemented changes; Actual gameplay improvements; Client-side changes requiring approval; Automated verification; Integrated verification; Remaining manual UAT; Remaining unresolved work.
 
+### C12 Client patch versions and lab evidence (K track, NM-V01..V04)
+
+- A campaign patch lives in `data/client-patches/<id>/` with id `0NN-nm-<slug>`, assigned by the orchestrator from 018 upward and recorded in `worknotes/k-plan-coordination.md`. The id is the version: a fix to a shipped patch takes a new id with `"after"` on the old one. Published patch directories are append-only.
+- Three states, never merged: **implemented** (the zip builds and its tests pass, the K packet merged), **verified** (a lab-load by NM-V03 or NM-V04 passed), **distributed** (NM-K10 recorded the owner's signed manifest entry). Only the owner signs; no agent reads the signing key.
+- Every lab run (NM-V01..V04, NM-G03) opens its results file with a header: date, server commit, host, client build, and every campaign patch applied with its id, version and zip SHA-256, or "stock client, no campaign patch". A row without that header is not live evidence.
+
+### C13 Roster ownership register (NM-E09, NM-E10)
+
+- `registry/roster-owners*.md` has one row per template id in `db/resources/Entities/Seed/entity_templates*.sql`, the id first and bare: `| Tid | Name | Seed file | Category | Owner | Disposition | Tags | Evidence |`. The full row rules are in [work-packets-e3.md § NM-E09](work-packets-e3.md#nm-e09-roster-reconciliation-one-owner-per-template).
+- Owners: NM-E02 hostile humanoids, armed and unarmed humans, Asgard (fixed: 151, 152, 1341, 1429, 1430); NM-E03 Jaffa; NM-E04 Goa'uld; NM-E05 organic creatures, mechanical, bosses, stationary, turrets and deployables; NM-E06 companions and pets, summoned, friendly assisters, passive variants. Encounter and mission templates take the owner of their body family. Dispositions: `audit`, `preserve-passive`, `removed (D-NM12)`, `not-npc`.
+- **The register wins** over an audit packet's own template list. Each audit file has one heading `### <tid> <name>` per template it owns.
+- `registry/roster-defects.md` (NM-E07) routes each defect by category: appearance and equipment NM-E11; animation and event binding NM-E12; effect and sound NM-E13; movement and targeting NM-E14; lifecycle NM-E15; ability NM-E08; client only NM-K09. Fixes apply per family; verification stays per template.
+- `python -I tools/npc-roster/coverage_check.py` (NM-E10) is the mechanical check: every seed template has exactly one owner, every matrix row agrees, and (with `--require-audits`) every `audit` template has its heading and every defect its route. It exits 0 clean, 1 on findings, 2 on missing input, and runs in CI.
+
 ## Waves and shipping
 
 - The campaign docs PR (this folder) merges first.
 - **Every wave ships as one PR** from its integration branch (waves in flight together share one PR and one release, [D-NM22](README.md#decisions); how their integration branches combine is settled when the first concurrent wave is ready to ship, not here), cut from `origin/main` after the wave's "starts after" condition holds. `ops` merges each packet branch after its packet loop says `ship`, in the order below, with `merge-noff.ps1`; the wave loop reviews the integration tree; one PR ships it through the merge queue (green CI). Packet worktrees retire with `rm-worktree.ps1 --merged-into <PR> <name>...`. A docs-only wave (A2, C1, E1) runs no lane beyond the CRLF and link checks.
-- NM-A06 merges before NM-A01 because NM-C11 depends on it and A01 avoids its file. NM-C13 merges before NM-C14. NM-E01 merges before E02..E06 start (they branch from the integration branch after E01 is in).
-- Parallel from the start: A1, A2, B1, C1, D1, F1. E1 starts when C1 merges.
+- NM-A06 merges before NM-A01 because NM-C11 depends on it and A01 avoids its file. NM-C13 merges before NM-C14. NM-E01 merges before E02..E06 start (they branch from the integration branch after E01 is in). NM-A18 merges after NM-A10 (it tests A10's gate).
+- Parallel from the start: A1, A2, B1, C1, D1, F1, and E0 and K1's NM-K01. E1 starts when C1 and E0 have merged.
+- The lab checkpoints V1-V4 are waves of one docs-only packet each; they run between the code waves they check and never block one (a failing row becomes an NM-G05 cut with a retest row, D-NM23 point 7). NM-G03 stays the final integrated run.
 - Wave size is about six; D3 has seven because three of them are short gated seed packets.
 
 | Wave | Packets | Scope | Starts after | Integration branch (worktree) | Merge order into it |
 |---|---|---|---|---|---|
 | A1 | 6 | P0 investigations and shared trace | campaign docs PR merged | `npc-combat-master/a1-integration` (`nm-a1-int`) | NM-A06, then NM-A01..A05 |
 | A2 | 3 | P0 client RE (docs only) | campaign docs PR merged | `npc-combat-master/a2-integration` (`nm-a2-int`) | NM-A07..A09 |
-| A3 | 5 | P0 fixes and the pipeline doc | A1, A2 and B2 merged; each reserved fix spec written at gate | `npc-combat-master/a3-integration` (`nm-a3-int`) | NM-A10..A14 |
+| A3 | 6 | P0 fixes, aim-gate scenarios and the pipeline doc | A1, A2 and B2 merged; each reserved fix spec written at gate | `npc-combat-master/a3-integration` (`nm-a3-int`) | NM-A10..A14, then A18 |
+| A4 | 3 | Per-ability cast scheduling and projectile travel (D-NM5, D-NM6) | A3 merged; NM-C08 merged (A16) | `npc-combat-master/a4-integration` (`nm-a4-int`) | NM-A15, A16, A17 |
 | B1 | 5 | Turn-rate core, collision RE, movement investigations | campaign docs PR merged | `npc-combat-master/b1-integration` (`nm-b1-int`) | NM-B01, B03, B05, B06, B08 |
 | B2 | 3 | Turn-rate callers, body radius, NID cover fix | B1 merged | `npc-combat-master/b2-integration` (`nm-b2-int`) | NM-B02, B04, B07 |
 | C1 | 6 | One-shot route and binding registry (docs only) | campaign docs PR merged | `npc-combat-master/c1-integration` (`nm-c1-int`) | NM-C01..C06 |
 | C2 | 6 | Projectile, sound, death RE; hit coverage; patch register | C1 merged (C12); A1 merged (C11) | `npc-combat-master/c2-integration` (`nm-c2-int`) | NM-C07..C12 |
 | C3 | 2 | Presentation rows | C1 merged; C14 also D-NM10 or a C01 route | `npc-combat-master/c3-integration` (`nm-c3-int`) | NM-C13, then C14 |
 | D1 | 6 | Per-NPC investigations | campaign docs PR merged | `npc-combat-master/d1-integration` (`nm-d1-int`) | NM-D01..D06 |
-| D2 | 6 | Per-NPC fixes, severe first | C2 and C3 merged; A3 merged (D08, D09) | `npc-combat-master/d2-integration` (`nm-d2-int`) | NM-D07..D12 |
+| D2 | 6 | Per-NPC fixes, severe first | C2 and C3 merged; A3 merged (D08, D09); A4 merged (D10) | `npc-combat-master/d2-integration` (`nm-d2-int`) | NM-D07..D12 |
 | D3 | 7 | Per-NPC fixes, gated | D1 and D2 merged | `npc-combat-master/d3-integration` (`nm-d3-int`) | NM-D13..D19 |
-| E1 | 6 | Roster audit (docs only) | C1 merged | `npc-combat-master/e1-integration` (`nm-e1-int`) | NM-E01, then E02..E06 |
-| E2 | 2 | Placeholder proposals and roster fixes | E1 merged | `npc-combat-master/e2-integration` (`nm-e2-int`) | NM-E07, then E08 |
+| E0 | 2 | Roster owner register and its coverage check | campaign docs PR merged | `npc-combat-master/e0-integration` (`nm-e0-int`) | NM-E09, then E10 |
+| E1 | 6 | Roster audit (docs only) | C1 and E0 merged | `npc-combat-master/e1-integration` (`nm-e1-int`) | NM-E01, then E02..E06 |
+| E2 | 2 | Placeholder proposals, defect routing and ability fixes | E1 merged | `npc-combat-master/e2-integration` (`nm-e2-int`) | NM-E07, then E08 |
+| E3 | 5 | Roster fixes per category, applied per family | E2, C3 and D2 merged; each spec written at gate | `npc-combat-master/e3-integration` (`nm-e3-int`) | NM-E11..E15 |
 | F1 | 3 | Debug Area registry, survey, layout proposal | campaign docs PR merged | `npc-combat-master/f1-integration` (`nm-f1-int`) | NM-F01..F03 |
 | F2 | 3 | Debug Area moves, guard, test route | F1 merged and D-NM19 | `npc-combat-master/f2-integration` (`nm-f2-int`) | NM-F04..F06 |
+| K1 | 6 | `.upk` property writer; target-frame, Titan and creature patches (D-NM8, D-NM10, D-NM11, D-NM24) | campaign docs PR merged (K01); the rest as their dependencies merge | `npc-combat-master/k1-integration` (`nm-k1-int`) | NM-K01, K06, K04, K05, K02, K03 |
+| K2 | 4 | Twilla and Ancient Drone patches, later client defects, publishing | NM-K05 merged into K1 | `npc-combat-master/k2-integration` (`nm-k2-int`) | NM-K07, K08, then each K09 cut; K10 per patch, after its lab-load |
+| V1 | 1 | Lab checkpoint: scheduling, aim, projectile timing, melee (D-NM25) | A3 and A4 merged; lab yes | `npc-combat-master/v1-integration` (`nm-v1-int`) | NM-V01 |
+| V2 | 1 | Lab checkpoint: turning, spacing, cover, disengage (D-NM25) | B2 and A3 merged; lab yes | `npc-combat-master/v2-integration` (`nm-v2-int`) | NM-V02 |
+| V3 | 1 | Lab checkpoint: client patches and presentation rows (D-NM25) | K1 and C3 merged; lab yes | `npc-combat-master/v3-integration` (`nm-v3-int`) | NM-V03 |
+| V4 | 1 | Lab checkpoint: per-NPC corrections before the roster rollout (D-NM25) | D2, D3, K2 merged; NM-V03 done; lab yes | `npc-combat-master/v4-integration` (`nm-v4-int`) | NM-V04 |
 | G1 | 2 | Coverage matrix and tester checklist | waves A-F merged | `npc-combat-master/g1-integration` (`nm-g1-int`) | NM-G01, G02 |
-| G2 | 3 | Lab run, tester retest, fix packets | G1 merged; lab yes; colo deploy | `npc-combat-master/g2-integration` (`nm-g2-int`) | NM-G03, G04, then G05 |
+| G2 | 3 | Final lab run, tester retest, fix packets | G1, E3 and K2 merged; V1-V4 run; lab yes; colo deploy | `npc-combat-master/g2-integration` (`nm-g2-int`) | NM-G03, G04, then G05 |
 | G3 | 2 | Campaign review and close-out | G2 done | `npc-combat-master/g3-integration` (`nm-g3-int`) | NM-G06, then G07 |
 
 ## Packet index
@@ -163,11 +203,15 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 | [NM-A07](work-packets-a2.md#nm-a07-client-combat-timing-and-the-original-ai-cadence-re) | Client combat timing and the original AI cadence (RE) | A2 | game-archaeology-specialist | Ready | none |
 | [NM-A08](work-packets-a2.md#nm-a08-target-frame-portrait-native-path-and-a-pcall-proposal-re) | Target-frame portrait native path and a pcall proposal (RE) | A2 | game-archaeology-specialist | Ready | none |
 | [NM-A09](work-packets-a2.md#nm-a09-beacon-beam-and-red-circle-effect-ownership-re) | Beacon beam and red-circle effect ownership (RE) | A2 | game-archaeology-specialist | Ready | none |
-| [NM-A10](work-packets-a2.md#nm-a10-npc-faces-its-target-before-the-source-onsequence) | NPC faces its target before the Source onSequence | A3 | packet-coder | BlockedDependency | NM-A02, NM-A07, NM-B02 merged |
+| [NM-A10](work-packets-a2.md#nm-a10-npc-launches-only-when-it-actually-faces-its-target-aim-gate) | NPC launches only when it actually faces its target (aim gate) | A3 | packet-coder | BlockedDependency | NM-A02, NM-A07, NM-B02 merged |
 | [NM-A11](work-packets-a2.md#nm-a11-player-melee-fix-reserved) | Player melee fix (reserved) | A3 | packet-coder | BlockedDependency | NM-A03 merged |
 | [NM-A12](work-packets-a2.md#nm-a12-persistent-effect-cleanup-fix-reserved) | Persistent-effect cleanup fix (reserved) | A3 | packet-coder | BlockedDependency | NM-A05, NM-A09 merged |
 | [NM-A13](work-packets-a2.md#nm-a13-target-frame-server-fix-reserved) | Target-frame server fix (reserved) | A3 | packet-coder | BlockedDependency | NM-A04, NM-A08 merged |
 | [NM-A14](work-packets-a2.md#nm-a14-shared-combat-pipeline-and-timing-doc) | Shared combat pipeline and timing doc | A3 | documentation-writer | BlockedDependency | NM-A01, NM-A02, NM-A07 merged |
+| [NM-A18](work-packets-a2.md#nm-a18-aim-gate-scenarios-orbiting-target-target-switch-repositioning-smooth-turn) | Aim gate scenarios: orbiting target, target switch, repositioning, smooth turn | A3 | packet-coder | BlockedDependency | NM-A10 merged into the A3 integration branch |
+| [NM-A15](work-packets-a3.md#nm-a15-per-ability-npc-cast-scheduling-d-nm5) | Per-ability NPC cast scheduling (D-NM5) | A4 | packet-coder | BlockedDependency | NM-A02, NM-A07, NM-A10 merged |
+| [NM-A16](work-packets-a3.md#nm-a16-projectile-travel-data-table-seed-rows-and-loader-d-nm6-part-1) | Projectile travel data: table, seed rows and loader (D-NM6, part 1) | A4 | packet-coder | BlockedDependency | NM-C08, NM-A07 merged |
+| [NM-A17](work-packets-a3.md#nm-a17-projectile-travel-runtime-damage-lands-on-impact-d-nm6-part-2) | Projectile travel runtime: damage lands on impact (D-NM6, part 2) | A4 | rust-gameserver-dev | BlockedDependency | NM-A16 merged |
 | [NM-B01](work-packets-b.md#nm-b01-npc-turn-rate-core-and-tick-carried-ny-53d-a) | NPC turn rate: core and tick (carried NY-53d-a) | B1 | packet-coder | Ready | none (D-NM2 removes the L3-R gate) |
 | [NM-B03](work-packets-b.md#nm-b03-client-collision-radii-per-combat-body-re) | Client collision radii per combat body (RE) | B1 | game-archaeology-specialist | Ready | none |
 | [NM-B05](work-packets-b.md#nm-b05-humanoid-and-creature-melee-spacing-investigation) | Humanoid and creature melee spacing (investigation) | B1 | packet-coder | Ready | none |
@@ -187,9 +231,9 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 | [NM-C09](work-packets-c2.md#nm-c09-combat-sound-inventory-and-the-missing-asset-list-re) | Combat sound inventory and the missing-asset list (RE) | C2 | game-archaeology-specialist | Ready | none |
 | [NM-C10](work-packets-c2.md#nm-c10-death-presentation-for-bodies-74-75-81-against-71-and-73-re) | Death presentation for bodies 74, 75, 81 against 71 and 73 (RE) | C2 | game-archaeology-specialist | Ready | none |
 | [NM-C11](work-packets-c2.md#nm-c11-hit-reaction-coverage-per-event-set-server-test) | Hit-reaction coverage per event set (server test) | C2 | packet-coder | BlockedDependency | NM-A06 merged |
-| [NM-C12](work-packets-c2.md#nm-c12-client-patch-requirements-register) | Client patch requirements register | C2 | documentation-writer | BlockedDependency | NM-C01..C04, NM-A08, NM-A09, NM-C08..C10 merged |
+| [NM-C12](work-packets-c2.md#nm-c12-client-patch-requirements-register) | Client patch requirements register | C2 | documentation-writer | BlockedDependency | NM-C01..C04, NM-A08, NM-A09, NM-C08..C10 merged; it feeds the K track |
 | [NM-C13](work-packets-c2.md#nm-c13-presentation-rows-for-bodies-that-already-have-cachednodenames) | Presentation rows for bodies that already have CachedNodeNames | C3 | packet-coder | BlockedDependency | NM-C02 merged |
-| [NM-C14](work-packets-c2.md#nm-c14-presentation-rows-for-creatures-without-cachednodenames-gated) | Presentation rows for creatures without CachedNodeNames (gated) | C3 | packet-coder | BlockedDependency | NM-C01, NM-C03 merged; server route from NM-C01 or the D-NM10 client patch (approved) |
+| [NM-C14](work-packets-c2.md#nm-c14-presentation-rows-for-creatures-without-cachednodenames-gated) | Presentation rows for creatures without CachedNodeNames (gated) | C3 | packet-coder | BlockedDependency | NM-C01, NM-C03 merged; a server route from NM-C01, or NM-K05 merged |
 | [NM-D01](work-packets-d1.md#nm-d01-goauld-ashrak-assassin-restoration-re) | Goa'uld Ashrak Assassin restoration (RE) | D1 | game-archaeology-specialist | Ready | none |
 | [NM-D02](work-packets-d1.md#nm-d02-combat-log-names-for-battlewalker-and-scavdog-investigation) | Combat-log names for BattleWalker and ScavDog (investigation) | D1 | packet-coder | Ready | none |
 | [NM-D03](work-packets-d1.md#nm-d03-pru-melee-ability-221-or-the-592-fallback-investigation) | PRU melee: ability 221 or the 592 fallback (investigation) | D1 | packet-coder | Ready | none |
@@ -199,24 +243,31 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 | [NM-D07](work-packets-d2.md#nm-d07-straegis-fighter-78-presentation-rows) | Straegis Fighter 78 presentation rows | D2 | packet-coder | BlockedDependency | NM-C02, NM-C05, NM-C09 merged |
 | [NM-D08](work-packets-d2.md#nm-d08-straegis-beacon-77-presentation-and-sound) | Straegis Beacon 77 presentation and sound | D2 | packet-coder | BlockedDependency | NM-A12, NM-C02, NM-C09 merged |
 | [NM-D09](work-packets-d2.md#nm-d09-armed-human-1395-shot-animation-aim-and-hit-reliability) | Armed human 1395: shot animation, aim and hit reliability | D2 | packet-coder | BlockedDependency | NM-A02, NM-A10, NM-C04, NM-C11 merged |
-| [NM-D10](work-packets-d2.md#nm-d10-staff-jaffa-family-34-1380-1381-bolt-sound-and-hit) | Staff Jaffa family 34, 1380, 1381: bolt, sound and hit | D2 | packet-coder | BlockedDependency | NM-C04, NM-C08, NM-C09 merged |
-| [NM-D11](work-packets-d2.md#nm-d11-ashrak-test-only-variant-the-tester-can-kill) | Ashrak test-only variant the tester can kill | D2 | packet-coder | Ready | none |
-| [NM-D12](work-packets-d2.md#nm-d12-twilla-tree-the-upper-half-after-death-and-its-rows) | Twilla Tree: the upper half after death, and its rows | D2 | packet-coder | Ready | none (rows part: D-NM10) |
+| [NM-D10](work-packets-d2.md#nm-d10-staff-jaffa-family-34-1380-1381-bolt-sound-and-hit) | Staff Jaffa family 34, 1380, 1381: bolt, sound and hit | D2 | packet-coder | BlockedDependency | NM-C04, NM-C08, NM-C09, NM-A16, NM-A17 merged |
+| [NM-D11](work-packets-d2.md#nm-d11-ashrak-test-only-variant-the-tester-can-kill) | Ashrak test-only variant the tester can kill (spot from radii and navmesh) | D2 | packet-coder | Ready | none |
+| [NM-D12](work-packets-d2.md#nm-d12-twilla-tree-the-upper-half-after-death-and-its-rows) | Twilla Tree: the upper half after death, and its rows | D2 | packet-coder | Ready | none (the rows are NM-K07) |
 | [NM-D13](work-packets-d3.md#nm-d13-titan-beam-through-the-generic-beam-source-carried-ny-54n) | Titan beam through the generic beam source (carried NY-54n) | D3 | packet-coder | BlockedDependency | NM-D06 merged |
 | [NM-D14](work-packets-d3.md#nm-d14-remove-the-horden-spawns-d-nm12) | Remove the Horden spawns (D-NM12) | D3 | packet-coder | BlockedDependency | NM-D04 merged and go |
 | [NM-D15](work-packets-d3.md#nm-d15-ashrak-fixes-reserved) | Ashrak fixes (reserved) | D3 | packet-coder | BlockedDependency | NM-D01 merged |
 | [NM-D16](work-packets-d3.md#nm-d16-lenny-family-adult-baby-and-pets) | Lenny family: adult, baby and pets | D3 | packet-coder | BlockedDependency | NM-C03 merged |
-| [NM-D17](work-packets-d3.md#nm-d17-ancient-drone-81-gated) | Ancient Drone 81 (gated) | D3 | packet-coder | BlockedDependency | NM-C02, NM-C10 merged; D-NM10 client patch (approved) if no server route |
+| [NM-D17](work-packets-d3.md#nm-d17-ancient-drone-81-gated) | Ancient Drone 81 (gated) | D3 | packet-coder | BlockedDependency | NM-C02, NM-C10 merged; NM-K08 merged if no server route |
 | [NM-D18](work-packets-d3.md#nm-d18-nid-guard-sound-timing-and-impact-reserved) | NID Guard sound timing and impact (reserved) | D3 | packet-coder | BlockedDependency | NM-C09, NM-C11 merged |
 | [NM-D19](work-packets-d3.md#nm-d19-battlewalker-and-scavdog-log-names-gated) | BattleWalker and ScavDog log names (gated) | D3 | packet-coder | BlockedDependency | NM-D02 merged; D-NM15 decided: RE first, else UNRESOLVED |
 | [NM-E01](work-packets-e.md#nm-e01-inventory-revalidation-and-the-ability-evidence-registry) | Inventory revalidation and the ability evidence registry | E1 | game-archaeology-specialist | BlockedDependency | NM-C02, NM-C03, NM-C04 merged |
-| [NM-E02](work-packets-e.md#nm-e02-humanoid-ranged-audit-sets-1-3-366) | Humanoid ranged audit (sets 1, 3, 366) | E1 | game-archaeology-specialist | BlockedDependency | NM-E01 merged |
-| [NM-E03](work-packets-e.md#nm-e03-jaffa-audit-staff-hand-to-hand-set-390) | Jaffa audit (staff, hand-to-hand, set 390) | E1 | game-archaeology-specialist | BlockedDependency | NM-E01 merged |
-| [NM-E04](work-packets-e.md#nm-e04-goauld-and-lords-audit-ribbon) | Goa'uld and lords audit (ribbon) | E1 | game-archaeology-specialist | BlockedDependency | NM-E01 merged |
-| [NM-E05](work-packets-e.md#nm-e05-creatures-and-mechanicals-audit) | Creatures and mechanicals audit | E1 | game-archaeology-specialist | BlockedDependency | NM-E01 merged |
-| [NM-E06](work-packets-e.md#nm-e06-pets-children-dummies-and-peaceful-variants-audit) | Pets, children, dummies and peaceful variants audit | E1 | game-archaeology-specialist | BlockedDependency | NM-E01 merged |
+| [NM-E02](work-packets-e.md#nm-e02-humanoid-ranged-and-unarmed-audit-sets-1-3-366-and-the-set-390-humans) | Humanoid ranged and unarmed audit (sets 1, 3, 366 and the set-390 humans) | E1 | game-archaeology-specialist | BlockedDependency | NM-E01 merged; wave E0 merged |
+| [NM-E03](work-packets-e.md#nm-e03-jaffa-audit-staff-hand-to-hand-set-390) | Jaffa audit (staff, hand-to-hand, set 390) | E1 | game-archaeology-specialist | BlockedDependency | NM-E01 merged; wave E0 merged |
+| [NM-E04](work-packets-e.md#nm-e04-goauld-and-lords-audit-ribbon) | Goa'uld and lords audit (ribbon) | E1 | game-archaeology-specialist | BlockedDependency | NM-E01 merged; wave E0 merged |
+| [NM-E05](work-packets-e.md#nm-e05-creatures-and-mechanicals-audit) | Creatures and mechanicals audit | E1 | game-archaeology-specialist | BlockedDependency | NM-E01 merged; wave E0 merged |
+| [NM-E06](work-packets-e.md#nm-e06-pets-children-dummies-and-peaceful-variants-audit) | Pets, children, dummies and peaceful variants audit | E1 | game-archaeology-specialist | BlockedDependency | NM-E01 merged; wave E0 merged |
 | [NM-E07](work-packets-e.md#nm-e07-placeholder-revalidation-and-missing-assignment-proposals-carried-nc-15) | Placeholder revalidation and missing-assignment proposals (carried NC-15) | E2 | documentation-writer | BlockedDependency | NM-E02..E06 merged |
 | [NM-E08](work-packets-e.md#nm-e08-apply-the-evidence-backed-roster-fixes-reserved) | Apply the evidence-backed roster fixes (reserved) | E2 | packet-coder | BlockedDependency | NM-E07 merged and its architect rows |
+| [NM-E09](work-packets-e3.md#nm-e09-roster-reconciliation-one-owner-per-template) | Roster reconciliation: one owner per template | E0 | game-archaeology-specialist | Ready | none |
+| [NM-E10](work-packets-e3.md#nm-e10-roster-coverage-check-tool) | Roster coverage check tool | E0 | packet-coder | BlockedDependency | NM-E09 merged into the E0 integration branch |
+| [NM-E11](work-packets-e3.md#nm-e11-roster-appearance-and-equipment-fixes) | Roster appearance and equipment fixes | E3 | packet-coder | BlockedDependency | NM-E07 merged; spec at gate |
+| [NM-E12](work-packets-e3.md#nm-e12-roster-animation-and-event-binding-fixes) | Roster animation and event-binding fixes | E3 | packet-coder | BlockedDependency | NM-E07, NM-C13 merged; spec at gate |
+| [NM-E13](work-packets-e3.md#nm-e13-roster-effect-and-sound-fixes) | Roster effect and sound fixes | E3 | packet-coder | BlockedDependency | NM-E07, NM-C09 merged; spec at gate |
+| [NM-E14](work-packets-e3.md#nm-e14-roster-movement-and-targeting-fixes) | Roster movement and targeting fixes | E3 | packet-coder | BlockedDependency | NM-E07, NM-B04 merged; spec at gate |
+| [NM-E15](work-packets-e3.md#nm-e15-roster-combat-lifecycle-fixes) | Roster combat lifecycle fixes | E3 | packet-coder | BlockedDependency | NM-E07 merged; spec at gate |
 | [NM-F01](work-packets-f.md#nm-f01-debug-area-combat-spawn-registry) | Debug Area combat spawn registry | F1 | packet-coder | Ready | none |
 | [NM-F02](work-packets-f.md#nm-f02-terrain-navmesh-and-cover-survey-of-candidate-test-areas) | Terrain, navmesh and cover survey of candidate test areas | F1 | packet-coder | Ready | none |
 | [NM-F03](work-packets-f.md#nm-f03-debug-area-layout-proposal-for-d-nm19) | Debug Area layout proposal (for D-NM19) | F1 | documentation-writer | BlockedDependency | NM-F01, NM-F02 merged |
@@ -225,8 +276,22 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 | [NM-F06](work-packets-f.md#nm-f06-teleport-commands-and-the-manual-test-route) | Teleport commands and the manual test route | F2 | documentation-writer | BlockedDependency | NM-F04 merged |
 | [NM-G01](work-packets-g.md#nm-g01-test-coverage-matrix) | Test coverage matrix | G1 | documentation-writer | BlockedDependency | waves A-E merged |
 | [NM-G02](work-packets-g.md#nm-g02-tester-checklist-handoff-18) | Tester checklist (handoff 18) | G1 | documentation-writer | BlockedDependency | waves A-F merged |
-| [NM-G03](work-packets-g.md#nm-g03-lab-run-integrated-client-measurements-l3-and-carried-lab-rows) | Lab run: integrated client measurements (L3 and carried lab rows) | G2 | orchestrator-run lab session (lab-uat skill) | BlockedDecision | waves A-D merged; the user's yes |
+| [NM-G03](work-packets-g.md#nm-g03-lab-run-integrated-client-measurements-l3-and-carried-lab-rows) | Lab run: integrated client measurements (L3 and carried lab rows) | G2 | orchestrator-run lab session (lab-uat skill) | BlockedDecision | waves A-E, K1, K2 merged; NM-V01..V04 run; the user's yes |
 | [NM-G04](work-packets-g.md#nm-g04-tester-retest-carried-ny-52) | Tester retest (carried NY-52) | G2 | owner or tester (manual) | BlockedDependency | NM-G02 merged; a colo deploy with the campaign |
-| [NM-G05](work-packets-g.md#nm-g05-lab-and-retest-fix-packets-reserved) | Lab and retest fix packets (reserved) | G2 | at gate | BlockedDependency | NM-G03 or NM-G04 findings |
+| [NM-G05](work-packets-g.md#nm-g05-lab-and-retest-fix-packets-reserved) | Lab and retest fix packets (reserved) | G2 | at gate | BlockedDependency | findings from NM-V01..V04, NM-G03 or NM-G04; each cut names its retest row |
 | [NM-G06](work-packets-g.md#nm-g06-campaign-review) | Campaign review | G3 | packet-reviewer | BlockedDependency | every code wave merged |
 | [NM-G07](work-packets-g.md#nm-g07-close-out) | Close-out | G3 | documentation-writer | BlockedDependency | NM-G06 `ship` or an accepted ruling |
+| [NM-K01](work-packets-k1.md#nm-k01-upk-property-writer-and-upk_patch-set-properties) | upk property writer and `upk_patch set-properties` | K1 | rust-gameserver-dev | Ready | none |
+| [NM-K06](work-packets-k1.md#nm-k06-target-frame-pcall-lua-patch-d-nm11) | Target-frame pcall Lua patch (D-NM11) | K1 | packet-coder | BlockedDependency | NM-A08 merged; NM-A13 cut; patch id assigned |
+| [NM-K04](work-packets-k1.md#nm-k04-titan-heart-and-base-effects-patch-d-nm8) | Titan Heart and base effects patch (D-NM8) | K1 | packet-coder | BlockedDependency | NM-K01, NM-D06, NM-D13 merged; patch id assigned |
+| [NM-K05](work-packets-k1.md#nm-k05-creature-cachednodenames-and-one-shot-activation-d-nm10) | Creature CachedNodeNames and one-shot activation (D-NM10) | K1 | packet-coder | BlockedDependency | NM-K01, NM-C01, NM-C03, NM-C12 merged; patch id assigned |
+| [NM-K02](work-packets-k1.md#nm-k02-titan-animtree-bodystances-idle-movement-and-attack-playback-d-nm24) | Titan AnimTree, BodyStances, idle, movement and attack playback (D-NM24) | K1 | packet-coder | BlockedDecision | D-NM24; NM-K01, NM-D06, NM-C12 merged; patch id assigned |
+| [NM-K03](work-packets-k1.md#nm-k03-titan-hit-reactions-death-and-phase-presentation-d-nm24) | Titan hit reactions, death and phase presentation (D-NM24) | K1 | packet-coder | BlockedDecision | D-NM24; NM-K02, NM-D06 merged |
+| [NM-K07](work-packets-k2.md#nm-k07-twilla-tree-topplayback-and-multipart-lifecycle-d-nm10) | Twilla Tree TopPlayback and multipart lifecycle (D-NM10) | K2 | packet-coder | BlockedDependency | NM-K05, NM-D12, NM-C03 merged; patch id assigned |
+| [NM-K08](work-packets-k2.md#nm-k08-ancient-drone-81-animation-activation-d-nm10) | Ancient Drone 81 animation activation (D-NM10) | K2 | packet-coder | BlockedDependency | NM-K05, NM-C02, NM-C10 merged; patch id assigned |
+| [NM-K09](work-packets-k2.md#nm-k09-later-client-defects-reserved-cut-per-patch) | Later client defects (reserved, cut per patch) | K2 | at gate | BlockedDependency | a new NM-C12 row, a client finding from NM-V01..V04 or NM-G03, or a `client only` roster defect |
+| [NM-K10](work-packets-k2.md#nm-k10-publish-a-campaign-patch-owner-signs-per-patch) | Publish a campaign patch (owner signs; per patch) | K2 | `ops`, then the owner | BlockedDecision | the patch merged and its lab-load passed |
+| [NM-V01](work-packets-v.md#nm-v01-lab-checkpoint-cast-scheduling-aim-projectile-timing-and-player-melee) | Lab checkpoint: cast scheduling, aim, projectile timing and player melee | V1 | orchestrator-run lab session (lab-uat skill) | BlockedDecision | D-NM25; waves A3, A4 merged; the user's yes |
+| [NM-V02](work-packets-v.md#nm-v02-lab-checkpoint-turning-spacing-cover-and-disengage) | Lab checkpoint: turning, spacing, cover and disengage | V2 | orchestrator-run lab session (lab-uat skill) | BlockedDecision | D-NM25; waves B2, A3 merged; the user's yes |
+| [NM-V03](work-packets-v.md#nm-v03-lab-checkpoint-client-patches-and-presentation-rows) | Lab checkpoint: client patches and presentation rows | V3 | orchestrator-run lab session (lab-uat skill) | BlockedDecision | D-NM25; waves K1, C3 merged; the user's yes |
+| [NM-V04](work-packets-v.md#nm-v04-lab-checkpoint-individual-npc-corrections-before-the-roster-rollout) | Lab checkpoint: individual NPC corrections before the roster rollout | V4 | orchestrator-run lab session (lab-uat skill) | BlockedDecision | D-NM25; waves D2, D3, K2 merged; NM-V03 done; the user's yes |

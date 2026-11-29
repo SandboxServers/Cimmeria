@@ -61,6 +61,7 @@
 1. Start from NY-22a (`getAmmoType` NVP; grep NY-22a under `docs/analysis/npc-combat-v1-2/`) and the staff weapon template on 34, 1380, 1381.
 2. Trace: the weapon's fire event set and sequence, the socket the bolt spawns from, the projectile class or particle, what decides its travel and impact (a timer NVP, the target hit sequence), and whether the ammo type comes from an item property the server must set.
 3. List what Cimmeria sends today for a staff cast (from `crates/cell-combat/src/cell/abilities/use_ability/fire.rs` and the seeds) against what the client needs.
+4. For NM-A16 (D-NM6): a projectile travel table, one row per NPC projectile weapon or ability the audits name (staff bolt, Ashrak ribbon if it travels, grenade arcs): the travel speed in m/s or a fixed impact delay in ms, with where the value comes from (client property, sequence timing, legacy data). A value with no evidence stays `UNRESOLVED`; NM-A16 then uses its documented default and marks the row.
 
 **Test.** None (docs-only).
 
@@ -70,6 +71,7 @@
 
 - The bolt's asset chain is named end to end, or the first missing link is named.
 - A server-side change list for NM-D10, or a client requirement for NM-C12.
+- The travel table exists, every row with a value and source or `UNRESOLVED`.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -217,7 +219,7 @@
 - Commit subject: `docs(analysis): client patch requirements register (NM-C12)`.
 - Test type: none (docs). Findings: NF-02, NF-07, NF-17, NF-18, NF-19. Docs rows: Analysis: `docs/analysis/npc-combat-master/client-patch-requirements.md` (new).
 
-**Goal.** Deliverable 17.7. One place listing every fix that needs the client, as a versioned, reversible proposal for the maintainer (D-NM8, D-NM9, D-NM10, D-NM11). Proposals only; nothing is authored.
+**Goal.** Deliverable 17.7. One place listing every fix that needs the client, as a versioned, reversible requirement (D-NM8, D-NM9, D-NM10, D-NM11, D-NM24). This register is the input of the K track ([work-packets-k1.md](work-packets-k1.md), [work-packets-k2.md](work-packets-k2.md)): every approved row names the K packet that builds it, and a row with no approved decision stays `BlockedDecision`. This packet authors no patch.
 
 **Files.**
 
@@ -225,7 +227,7 @@
 
 **Steps.**
 
-1. One row per requirement: id `CP-nn`, what it fixes (finding and UAT rows), the client asset or code it changes, why no server-only route exists (link the RE doc), reversibility, distribution (signed manifest), decision id, status `BlockedDecision`.
+1. One row per requirement: id `CP-nn`, what it fixes (finding and UAT rows), the client asset or code it changes, why no server-only route exists (link the RE doc), reversibility, distribution (signed manifest, NM-K10), decision id, the K packet that builds it (NM-K02..K08, or `NM-K09` for a later client defect), and status (`approved`, or `BlockedDecision` when its decision is open, as D-NM24 is for the Titan animation rows).
 2. Sources: NM-A08, NM-A09, NM-C01-C04, NM-C08-C10, and the D-NY18/D-NY19 history. Append later rows (NM-A11, NM-A12, NM-A13, NM-D15, NM-D17) as `pending <packet>`.
 
 **Test.** None (docs-only).
@@ -235,7 +237,7 @@
 **Acceptance.**
 
 - Every row links its evidence and its decision id.
-- No row claims a fix is done.
+- No row claims a fix is done; every approved row names its K packet.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -301,12 +303,12 @@
 
 ### NM-C14 Presentation rows for creatures without CachedNodeNames (gated)
 
-- `Host: windows`. Agent: packet-coder. Wave: C3. Status: BlockedDependency. Depends: NM-C01, NM-C03 merged; a server route from NM-C01 or the D-NM10 client patch (approved).
+- `Host: windows`. Agent: packet-coder. Wave: C3. Status: BlockedDependency. Depends: NM-C01, NM-C03 merged; a server route from NM-C01, or NM-K05 merged (the D-NM10 creature CachedNodeNames patch).
 - Branch `npc-combat-master/c14-non-cnn-creature-rows`, worktree `nm-c14` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/c14-non-cnn-creature-rows nm-c14`), integration branch `npc-combat-master/c3-integration`.
 - Commit subject: `feat(seeds): attack presentation for creature bodies via the one-shot route (NM-C14)`.
 - Test type: live-DB. Findings: NF-07, NF-08, NF-09. Docs rows: Seeds: row comments.
 
-**Goal.** Carried NY-54p for 71, 73, 74, 75, 76: rows that reach their attack, hit and death nodes, through the NM-C01 server route if one exists. If NM-C01 says client patch, the D-NM10 patch (approved 2026-11-29) is built separately and this packet follows it.
+**Goal.** Carried NY-54p for 71, 73, 74, 75, 76: rows that reach their attack, hit and death nodes, through the NM-C01 server route if one exists. If NM-C01 says client patch, NM-K05 ([work-packets-k1.md](work-packets-k1.md)) builds the D-NM10 patch and this packet adds the server rows that drive it.
 
 **Gate.** Spec at gate. D-NM10 is approved; the client patch applies unless NM-C01 finds a server route.
 

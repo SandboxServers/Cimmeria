@@ -46,14 +46,14 @@
 10. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Nothing here is live-verified: mark results `TEST ONLY / NOT TESTED LIVE`.
 11. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-e01\.claude\reports\npc-combat-master\NM-E01-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-E01 <done|blocked|failed> <commit-sha|-> <report-path>`.
 
-### NM-E02 Humanoid ranged audit (sets 1, 3, 366)
+### NM-E02 Humanoid ranged and unarmed audit (sets 1, 3, 366 and the set-390 humans)
 
-- `Host: windows`. Agent: game-archaeology-specialist. Wave: E1. Status: BlockedDependency. Depends: NM-E01 merged.
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: E1. Status: BlockedDependency. Depends: NM-E01 merged; wave E0 merged (NM-E09 register, NM-E10 check).
 - Branch `npc-combat-master/e02-humanoid-ranged`, worktree `nm-e02` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e02-humanoid-ranged nm-e02`), integration branch `npc-combat-master/e1-integration`.
 - Commit subject: `docs(analysis): humanoid ranged combat audit (NM-E02)`.
 - Test type: none (docs). Findings: NF-13, NF-14, NF-11. Docs rows: Analysis: `docs/analysis/npc-combat-master/audit/humanoid-ranged.md` (new).
 
-**Goal.** Wave E: apply the verified systems to the whole intended roster. Audit every humanoid ranged combat template and write its per-template acceptance criteria. Templates: every template on sets 1, 3 or 366 (SMG and pistol humans, NID 24, 1395, the Castle OpCore soldiers).
+**Goal.** Wave E: apply the verified systems to the whole intended roster. Audit every humanoid ranged combat template and write its per-template acceptance criteria. Templates: every template on sets 1, 3 or 366 (SMG and pistol humans, NID 24, 1395, the Castle OpCore soldiers), the unarmed set-390 humans 151, 152, 1341, 1429 and 1430, Asgard and every other humanoid the register gives NM-E02. The register `registry/roster-owners.md` (NM-E09, contract C13) wins over this list: audit exactly the templates it gives NM-E02, each under a heading `### <tid> <name>`.
 
 **Files.**
 
@@ -72,6 +72,7 @@
 
 - Every listed template has a row with acceptance criteria.
 - Every field the audit cannot prove stays UNRESOLVED with the packet that would resolve it.
+- `python -I tools/npc-roster/coverage_check.py --require-audits` prints no `audit-missing` line for a template the register gives NM-E02.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -89,12 +90,12 @@
 
 ### NM-E03 Jaffa audit (staff, hand-to-hand, set 390)
 
-- `Host: windows`. Agent: game-archaeology-specialist. Wave: E1. Status: BlockedDependency. Depends: NM-E01 merged.
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: E1. Status: BlockedDependency. Depends: NM-E01 merged; wave E0 merged (NM-E09 register, NM-E10 check).
 - Branch `npc-combat-master/e03-jaffa`, worktree `nm-e03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e03-jaffa nm-e03`), integration branch `npc-combat-master/e1-integration`.
 - Commit subject: `docs(analysis): Jaffa combat audit (NM-E03)`.
 - Test type: none (docs). Findings: NF-13, NF-14, NF-07. Docs rows: Analysis: `docs/analysis/npc-combat-master/audit/jaffa.md` (new).
 
-**Goal.** Wave E: apply the verified systems to the whole intended roster. Audit every Jaffa combat template and write its per-template acceptance criteria. Templates: every Jaffa template (set 4, set 390, the staff family 34/1380/1381, Bull Jaffa 82, the HandToHand template 92); confirm that sets 105-110 and 132-137 are absent.
+**Goal.** Wave E: apply the verified systems to the whole intended roster. Audit every Jaffa combat template and write its per-template acceptance criteria. Templates: every Jaffa template (set 4, the set-390 templates on a Jaffa body, the staff family 34/1380/1381, Bull Jaffa 82, the HandToHand template 92); confirm that sets 105-110 and 132-137 are absent. The set-390 humans (151, 152, 1341, 1429, 1430) are NM-E02's. The register `registry/roster-owners.md` (NM-E09, contract C13) wins over this list: audit exactly the templates it gives NM-E03, each under a heading `### <tid> <name>`.
 
 **Files.**
 
@@ -113,6 +114,7 @@
 
 - Every listed template has a row with acceptance criteria.
 - Every field the audit cannot prove stays UNRESOLVED with the packet that would resolve it.
+- `python -I tools/npc-roster/coverage_check.py --require-audits` prints no `audit-missing` line for a template the register gives NM-E03.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -130,12 +132,12 @@
 
 ### NM-E04 Goa'uld and lords audit (ribbon)
 
-- `Host: windows`. Agent: game-archaeology-specialist. Wave: E1. Status: BlockedDependency. Depends: NM-E01 merged.
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: E1. Status: BlockedDependency. Depends: NM-E01 merged; wave E0 merged (NM-E09 register, NM-E10 check).
 - Branch `npc-combat-master/e04-goauld`, worktree `nm-e04` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e04-goauld nm-e04`), integration branch `npc-combat-master/e1-integration`.
 - Commit subject: `docs(analysis): Goa'uld combat audit (NM-E04)`.
 - Test type: none (docs). Findings: NF-20, NF-13. Docs rows: Analysis: `docs/analysis/npc-combat-master/audit/goauld.md` (new).
 
-**Goal.** Wave E: apply the verified systems to the whole intended roster. Audit every Goa'uld combat template and write its per-template acceptance criteria. Templates: 210, 211, 1404, 1406, 1535, 1536, 1545 and every other template with `WP_Ribbon_Elec_1A`.
+**Goal.** Wave E: apply the verified systems to the whole intended roster. Audit every Goa'uld combat template and write its per-template acceptance criteria. Templates: 210, 211, 1404, 1406, 1535, 1536, 1545 and every other template with `WP_Ribbon_Elec_1A`. The register `registry/roster-owners.md` (NM-E09, contract C13) wins over this list: audit exactly the templates it gives NM-E04, each under a heading `### <tid> <name>`. The Ashrak test variant 1397 (NM-D11) is audited with 211 and inherits its rows.
 
 **Files.**
 
@@ -154,6 +156,7 @@
 
 - Every listed template has a row with acceptance criteria.
 - Every field the audit cannot prove stays UNRESOLVED with the packet that would resolve it.
+- `python -I tools/npc-roster/coverage_check.py --require-audits` prints no `audit-missing` line for a template the register gives NM-E04.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -171,12 +174,12 @@
 
 ### NM-E05 Creatures and mechanicals audit
 
-- `Host: windows`. Agent: game-archaeology-specialist. Wave: E1. Status: BlockedDependency. Depends: NM-E01 merged.
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: E1. Status: BlockedDependency. Depends: NM-E01 merged; wave E0 merged (NM-E09 register, NM-E10 check).
 - Branch `npc-combat-master/e05-creatures-mechanicals`, worktree `nm-e05` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e05-creatures-mechanicals nm-e05`), integration branch `npc-combat-master/e1-integration`.
 - Commit subject: `docs(analysis): creature and mechanical combat audit (NM-E05)`.
 - Test type: none (docs). Findings: NF-07, NF-13, NF-16. Docs rows: Analysis: `docs/analysis/npc-combat-master/audit/creatures-mechanicals.md` (new).
 
-**Goal.** Wave E: apply the verified systems to the whole intended roster. Audit every creature and mechanical combat template and write its per-template acceptance criteria. Templates: 4, 145, 69-81, 1370-1377, 1331-1343 and the Dakara templates 440, 442, 444.
+**Goal.** Wave E: apply the verified systems to the whole intended roster. Audit every creature and mechanical combat template and write its per-template acceptance criteria. Templates: 4, 145, 69-81, 1370-1377, 1331-1343 except the human 1341 (NM-E02), the Dakara templates 440, 442, 444, and the bosses, stationary bodies, turrets and deployables the register gives NM-E05. The register `registry/roster-owners.md` (NM-E09, contract C13) wins over this list: audit exactly the templates it gives NM-E05, each under a heading `### <tid> <name>`.
 
 **Files.**
 
@@ -195,6 +198,7 @@
 
 - Every listed template has a row with acceptance criteria.
 - Every field the audit cannot prove stays UNRESOLVED with the packet that would resolve it.
+- `python -I tools/npc-roster/coverage_check.py --require-audits` prints no `audit-missing` line for a template the register gives NM-E05.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -212,12 +216,12 @@
 
 ### NM-E06 Pets, children, dummies and peaceful variants audit
 
-- `Host: windows`. Agent: game-archaeology-specialist. Wave: E1. Status: BlockedDependency. Depends: NM-E01 merged.
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: E1. Status: BlockedDependency. Depends: NM-E01 merged; wave E0 merged (NM-E09 register, NM-E10 check).
 - Branch `npc-combat-master/e06-pets-dummies`, worktree `nm-e06` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e06-pets-dummies nm-e06`), integration branch `npc-combat-master/e1-integration`.
 - Commit subject: `docs(analysis): pet, child, dummy and peaceful combat audit (NM-E06)`.
 - Test type: none (docs). Findings: NF-16, NF-13. Docs rows: Analysis: `docs/analysis/npc-combat-master/audit/pets-dummies.md` (new).
 
-**Goal.** Wave E: apply the verified systems to the whole intended roster. Audit every pet, child, dummy and peaceful combat template and write its per-template acceptance criteria. Templates: pets 350-353 (summoned by 2826, 1643, 1645, 1644), children 140 and 141, dummies 1310-1313, the lineup 1410-1570, and every peaceful clone of a combat body (for example 63861).
+**Goal.** Wave E: apply the verified systems to the whole intended roster. Audit every pet, child, dummy and peaceful combat template and write its per-template acceptance criteria. Templates: pets 350-353 (summoned by 2826, 1643, 1645, 1644), children 140 and 141, dummies 1310-1313, the lineup 1410-1570 except 1429 and 1430 (NM-E02), every summoned template and friendly assister, and every peaceful clone of a combat body (for example 63861). The register `registry/roster-owners.md` (NM-E09, contract C13) wins over this list: audit exactly the templates it gives NM-E06, each under a heading `### <tid> <name>`.
 
 **Files.**
 
@@ -237,6 +241,7 @@
 
 - Every listed template has a row with acceptance criteria.
 - Every field the audit cannot prove stays UNRESOLVED with the packet that would resolve it.
+- `python -I tools/npc-roster/coverage_check.py --require-audits` prints no `audit-missing` line for a template the register gives NM-E06.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -259,18 +264,21 @@
 - `Host: windows`. Agent: documentation-writer. Wave: E2. Status: BlockedDependency. Depends: NM-E02..E06 merged.
 - Branch `npc-combat-master/e07-assignment-proposals`, worktree `nm-e07` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e07-assignment-proposals nm-e07`), integration branch `npc-combat-master/e2-integration`.
 - Commit subject: `docs(analysis): placeholder and missing ability proposals (NM-E07)`.
-- Test type: none (docs). Findings: NF-13, NF-14. Docs rows: Analysis: `docs/analysis/npc-combat-master/registry/assignment-proposals.md` (new).
+- Test type: none (docs; NM-E10 checks the defect routes). Findings: NF-13, NF-14. Docs rows: Analysis: `docs/analysis/npc-combat-master/registry/assignment-proposals.md` and `registry/roster-defects.md` (new).
 
-**Goal.** Collect the E-wave proposals and the NC-15 placeholder list into one register the owner can rule on; deliverable 17.9 (corrective backlog, roster part).
+**Goal.** Collect the E-wave proposals and the NC-15 placeholder list into one register the owner can rule on; deliverable 17.9 (corrective backlog, roster part). Also route every non-ability defect the audits found to the wave E3 packet that fixes its category (D-NM23 point 5), so nothing the audits found is left without an owner.
 
 **Files.**
 
 - New `docs/analysis/npc-combat-master/registry/assignment-proposals.md` (under 400 lines).
+- New `docs/analysis/npc-combat-master/registry/roster-defects.md` (under 450 lines; if longer, split as `roster-defects-<n>.md`, which NM-E10 also reads).
 
 **Steps.**
 
 1. One row per proposal: template, current set, proposed change, evidence class, source audit, decision needed (`architect` for evidence-backed, `BlockedDecision` for Reconstructed).
 2. Revalidate each NC-15 placeholder (grep NC-15 under `docs/analysis/`): still a placeholder, replaced, or retired.
+3. `roster-defects.md`: one row per (template, defect) from the audits, columns `| Tid | Family | Category | Defect | Evidence | Fix packet |`, the template id first and bare. Category is one of appearance, equipment, animation, event binding, effect, sound, movement, targeting, lifecycle, ability, client only; the fix packet follows contract C13's route table (appearance and equipment NM-E11; animation and event binding NM-E12; effect and sound NM-E13; movement and targeting NM-E14; lifecycle NM-E15; ability NM-E08; client only NM-K09). Group the rows by family, so each E3 packet fixes a family at once.
+4. Run `python -I tools/npc-roster/coverage_check.py --require-audits`; it must exit 0.
 
 **Test.** None (docs-only).
 
@@ -280,6 +288,7 @@
 
 - Every audit proposal appears once.
 - NC-15 rows each have a status.
+- Every audit defect -> one `roster-defects.md` row whose fix packet matches its category (no `defect-route` finding).
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -301,7 +310,7 @@
 - Commit subject: `fix(seeds): evidence-backed roster ability corrections (NM-E08)`.
 - Test type: live-DB. Findings: NF-13, NF-14. Docs rows: Seeds: row comments.
 
-**Goal.** Apply the NM-E07 rows marked `architect` (evidence-backed). Split into several packets at gate if more than about eight templates change.
+**Goal.** Apply the NM-E07 ability-assignment rows marked `architect` (evidence-backed), and the `ability` rows of `registry/roster-defects.md`. Every other defect category goes to wave E3 (NM-E11..E15, [work-packets-e3.md](work-packets-e3.md)). Split into several packets at gate if more than about eight templates change.
 
 **Gate.** Spec at gate from NM-E07.
 
@@ -319,7 +328,7 @@
 
 **Acceptance.**
 
-- Only `architect` rows applied.
+- Only `architect` rows and `ability` defect rows applied; no appearance, binding, effect, movement or lifecycle row.
 - Peaceful templates untouched (NM-D05 guards green).
 
 **Rules.** The architect inlines the seed rule block of `work-packets.md` § Dispatch rules when it writes the gate spec.

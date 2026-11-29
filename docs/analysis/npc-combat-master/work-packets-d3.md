@@ -11,7 +11,7 @@
 - Commit subject: `feat(seeds): Titan energy beam reaches the player (NM-D13, NY-54n)`.
 - Test type: live-DB. Findings: NF-17, NF-11. Docs rows: Seeds: row comments; Gameplay: `docs/gameplay/npc-ai.md` if behaviour changes.
 
-**Goal.** The Titan's energy beam should visibly hit the player. NY-54g found a server-only route: `KIS-abilities_human.KIS-SA_Beam_Source_Generic` with NVPs `pfxBeam` and `abilityDelay`. The Heart stays D-NM8.
+**Goal.** The Titan's energy beam should visibly hit the player. NY-54g found a server-only route: `KIS-abilities_human.KIS-SA_Beam_Source_Generic` with NVPs `pfxBeam` and `abilityDelay`. The Titan Heart and its base are the D-NM8 client patch NM-K04 ([work-packets-k1.md](work-packets-k1.md)); the AnimTree phases are NM-K02 and NM-K03 (D-NM24). This packet stays server-only and must not wait for them.
 
 **Gate.** Spec at gate from NM-D06. Rows in `db/resources/Events/Seed/creature_v2_events.sql` (the NY-reserved block).
 
@@ -98,7 +98,7 @@
 - Commit subject: `fix(seeds): Ashrak appearance, ribbon cast and log name (NM-D15)`.
 - Test type: live-DB. Findings: NF-07, NF-11, NF-12, NF-13, NF-20. Docs rows: Seeds: row comments; Gameplay: `docs/gameplay/npc-ai.md` if behaviour changes.
 
-**Goal.** Apply the NM-D01 server-row-possible fixes; client-patch items go to NM-C12.
+**Goal.** Apply the NM-D01 server-row-possible fixes; client-patch items go to NM-C12 (and from there to NM-K09). Every fix to template 211 is mirrored onto the test variant 1397 (NM-D11) in the same change, except 1397's `level`; `live_db_ashrak_variant_parity` must stay green.
 
 **Gate.** Spec at gate from NM-D01.
 
@@ -179,14 +179,14 @@
 
 ### NM-D17 Ancient Drone 81 (gated)
 
-- `Host: windows`. Agent: packet-coder. Wave: D3. Status: BlockedDependency. Depends: NM-C02, NM-C10 merged; D-NM10 client patch (approved) if no server route.
+- `Host: windows`. Agent: packet-coder. Wave: D3. Status: BlockedDependency. Depends: NM-C02, NM-C10 merged; NM-K08 merged (the D-NM10 Ancient Drone patch) if no server route.
 - Branch `npc-combat-master/d17-ancient-drone`, worktree `nm-d17` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d17-ancient-drone nm-d17`), integration branch `npc-combat-master/d3-integration`.
 - Commit subject: `feat(seeds): Ancient Drone attack and death presentation (NM-D17)`.
 - Test type: live-DB. Findings: NF-07, NF-09, NF-10, NF-11. Docs rows: Seeds: row comments; Gameplay: `docs/gameplay/npc-ai.md` if behaviour changes.
 
 **Goal.** Ancient Drone: no attack animation, effect, sound or death; body 81 has no SequenceListPlayer (NY-54c).
 
-**Gate.** Spec at gate. D-NM10 is approved; the client patch applies unless NM-C02/NM-C10 find a server route.
+**Gate.** Spec at gate. D-NM10 is approved; unless NM-C02/NM-C10 find a server route, NM-K08 ([work-packets-k2.md](work-packets-k2.md)) builds the client patch and this packet adds the server rows that drive it.
 
 **Files.**
 
@@ -229,7 +229,7 @@
 
 **Goal.** NID 24 (spawn 14300): sound comes too late; hit effects not reliable.
 
-**Gate.** Spec at gate from NM-C09 (sound trigger) and NM-C11 (hit coverage). Rows go under `-- NM-D18` in the C10 files; ids are assigned at gate from the 1660+ range after NM-C02's check.
+**Gate.** Spec at gate from NM-C09 (sound trigger) and NM-C11 (hit coverage). Rows go under `-- NM-D18` in the C10 files; ids are assigned at gate after NM-C02's check: event sets from 1660-1669, sequences from 3200 upward (contract C3; 1670-1699 and 3170-3199 belong to the K and E3 packets).
 
 **Files.**
 

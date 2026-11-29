@@ -134,14 +134,14 @@
 
 ### NM-D10 Staff Jaffa family 34, 1380, 1381: bolt, sound and hit
 
-- `Host: windows`. Agent: packet-coder. Wave: D2. Status: BlockedDependency. Depends: NM-C04, NM-C08, NM-C09 merged.
+- `Host: windows`. Agent: packet-coder. Wave: D2. Status: BlockedDependency. Depends: NM-C04, NM-C08, NM-C09 merged; NM-A16 and NM-A17 merged (wave A4).
 - Branch `npc-combat-master/d10-staff-family`, worktree `nm-d10` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d10-staff-family nm-d10`), integration branch `npc-combat-master/d2-integration`.
 - Commit subject: `feat(seeds): staff Jaffa bolt and impact presentation (NM-D10)`.
 - Test type: live-DB. Findings: NF-01, NF-07, NF-10, NF-11. Docs rows: Seeds: row comments; Gameplay: `docs/gameplay/npc-ai.md` if behaviour changes.
 
 **Goal.** No projectile from the staff, unsynchronised sound and damage, no hit animation; the Guard and Lieutenant differ on ranged sync.
 
-**Gate.** Spec at gate from NM-C08. The projectile travel delay is decided (D-NM6, 2026-11-29: per-projectile, no universal constant) and is implemented from the NM-C08 evidence, not in this packet.
+**Gate.** Spec at gate from NM-C08. The projectile travel delay is decided (D-NM6, 2026-11-29: per-projectile, no universal constant). NM-A16 (travel table and loader) and NM-A17 (damage lands on impact) implement it in wave A4 ([work-packets-a3.md](work-packets-a3.md)); this packet adds only the presentation rows and relies on them for the impact timing.
 
 **Files.**
 
@@ -194,10 +194,15 @@
 
 1. First confirm 1397 is not a template id and 14365 not a spawn id anywhere in `db/resources/` (grep with word boundaries). If either is taken, return `blocked` naming the row.
 2. Template 1397: every column equal to 211 except `level`, which equals template 82's level (the Bull Jaffa the tester killed), and the comment `-- NM-D11 test-only variant of 211 (D-NM14); not used outside the Debug Area`.
-3. Spawn 14365: same world, set and respawn as 14362; position 6 m from 14362 on the same side, on navmesh (copy 14362's z), outside 14362's aggro radius plus 2 m. If that does not fit, return `blocked` with the coordinates you tried.
-4. This packet's level override is the only stat change it may make; the general no-balancing rule still applies to everything else.
+3. Spawn 14365: same world, set and respawn as 14362. Choose its spot from the radii and the navmesh, not a fixed distance (D-NM23 point 6):
+   - For every mob spawn in world 1300, take its template's radius R = max(aggro radius, assist radius; 18 m where both are null) + its wander radius. R(1397) equals R(211).
+   - The spot must be at least max(40 m, R(1397) + R(n) + 2 m) from every world-1300 mob spawn n, 14362 included, so neither the variant nor its neighbours pull each other.
+   - It must be on the same navmesh component as the Debug Area arrival point (251, 8, -962): `pwsh tools/build-lane/lane.ps1 cargo run -p cimmeria-navmesh-extractor --bin nav_inspect -- data/spaces/ihpet_crater_light.nav --probe arrival=251,8,-962 --probe ashrak_test=X,Y,Z --quiet` exits 0 (exit 2 is off the mesh, exit 3 is another component). Use the z the probe reports.
+   - Write the radii you used, each distance and the nav_inspect exit code into the seed row comment. If no spot fits, return `blocked` with the candidates you tried and their results.
+4. Rule 6 exempts this packet's `level` on template 1397 only (D-NM14 test-only exemption). Every other column, stat, ability, cooldown and damage value stays equal to 211.
+5. Later fixes to 211 (NM-D15 and any roster fix of wave E) apply to 1397 too, in the same change; the parity test below keeps them in step.
 
-**Test.** Live-DB: 1397 loads with 211's body, abilities and faction and 82's level; spawn 14365 loads in world 1300; 14362 and 211 are unchanged. Revert proof: drop the template row and the test fails.
+**Test.** Live-DB, two tests in `ashrak_test_variant.rs`: `live_db_ashrak_variant_parity` loads 211 and 1397 and asserts every column equal except `level`, which equals 82's (so a later fix to 211 that skips 1397 fails it); `live_db_ashrak_variant_spawn` asserts spawn 14365 loads in world 1300 and is at least max(40 m, R(1397) + R(n) + 2 m) from every other world-1300 mob spawn. 14362 and 211 are unchanged. Revert proof: drop the template row and both tests fail; move 14365 to 6 m from 14362 and the spawn test fails.
 
 **Lane, in order.** `-p cimmeria-cell` fmt, clippy; `pwsh tools/build-lane/live-db-test.ps1 ashrak_test_variant`.
 
@@ -205,6 +210,7 @@
 
 - 211 and 14362 byte-identical.
 - The test asserts every copied column.
+- The spot is chosen from radii and navmesh, with the nav_inspect result in the row comment.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -213,7 +219,7 @@
 3. Edit only the files listed under **Files**. If the work needs another file, stop and return `blocked` naming it. `crates/cell-combat/src/cell/service/npc_ai/fight.rs` (622 lines) and `death/mod.rs` (686) take no edit unless this packet names the exact line.
 4. A runtime change needs a test that fails when the change is reverted. Prove it: revert the change, run the filter, restore. Name the failing test in the report.
 5. Log rows pair every numeric id with its name, or carry `// nt:id-only <reason>`. NPC-vs-NPC rows log at `debug`; WARN only when a player or pet is involved. Never bless `unpaired_id_baseline.txt`.
-6. No damage, Health, cooldown, level or difficulty change. No generic substitution: a missing asset, name or ability stays UNRESOLVED (D-NY2).
+6. No damage, Health, cooldown, level or difficulty change, except template 1397's `level` (D-NM14 test-only exemption, step 4). No generic substitution: a missing asset, name or ability stays UNRESOLVED (D-NY2).
 7. Seeds under `db/resources/` are the source of truth. Never write a `db/scripts/*.sql` migration or a one-off UPDATE. The live-DB lane reloads your worktree database (`sgw_nm_d11`) from the seeds; guard every seed change with a live-DB test.
 8. No `git stash`, no `git worktree prune`, no push, no amend, no rebase. One commit with the subject above and the attribution lines from your brief; add files by explicit path.
 9. Docs are CRLF. After writing a doc, run `$p='<abs path>'; $nl=[string][char]13+[char]10; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p) -replace '\r?\n',$nl))`; then `git ls-files --eol <file>` must show `w/crlf`. Never touch `docs/gap-analysis*`, `docs/project-status.md`, `docs/guides/unified-uat.md`, another campaign's ledger, the two files under `docs/analysis/npc-combat-master/evidence/` named `*Raw*` or `lomiada-*`, or a `<!-- gen:NAME -->` block.
@@ -228,7 +234,7 @@
 - Commit subject: `test(npc-ai): Twilla upper half gets no facing after death (NM-D12)`.
 - Test type: live-DB guard. Findings: NF-19, NF-05, NF-09. Docs rows: Analysis: `docs/analysis/npc-combat-master/worknotes/nm-d12-twilla.md` (new).
 
-**Goal.** Twilla 80 (spawn 14344): the upper half only idles and "still turns". NY-54f found no route to TopPlayback, so its attack rows need the client (D-NM10, carried NY-54o). The server part: after death the NPC must get no facing writes (row "Upper half no longer moves 10 seconds after death").
+**Goal.** Twilla 80 (spawn 14344): the upper half only idles and "still turns". NY-54f found no route to TopPlayback, so its attack rows need the client (D-NM10, carried NY-54o); NM-K07 ([work-packets-k2.md](work-packets-k2.md)) builds that patch and its rows. The server part: after death the NPC must get no facing writes (row "Upper half no longer moves 10 seconds after death").
 
 **Files.**
 
@@ -239,7 +245,7 @@
 
 1. Kill a Twilla in combat with a moving player; run 10 s of AI and movement passes; assert no position or direction update for the corpse reaches the player.
 2. If one does, keep the test as an investigation pin, name the writer (file:line) in the worknote and return `done` with "fix needed" in Open items (the architect cuts the fix).
-3. Reserved for D-NM10: ids 1616-1617 / 3126-3127 in `db/resources/Events/Seed/creature_v2_events.sql` (NY-reserved block) for the upper-half rows.
+3. Reserved for D-NM10: ids 1616-1617 / 3126-3127 in `db/resources/Events/Seed/creature_v2_events.sql` (NY-reserved block) for the upper-half rows; NM-K07 uses them. This packet writes none.
 
 **Test.** If no update goes out, the test is a guard (prove: write a facing on the corpse in the test, see it fail). Otherwise an investigation pin.
 
