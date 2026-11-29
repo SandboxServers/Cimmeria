@@ -183,9 +183,9 @@ Run from any directory with the owner's local trees in place. Nothing here copie
 
 ## 10. Client-side reconstruction requirements (NY-54i)
 
-> **TEST ONLY / NOT TESTED LIVE.** This section is a requirements list for option (c), worked out from the findings below. No asset was built, nothing was lab-loaded and no client was read for this section. Campaign: [npc-combat-v1-2](../../analysis/npc-combat-v1-2/README.md), packet NY-54i.
+> **TEST ONLY / NOT TESTED LIVE.** This section is a requirements list for option (c), worked out from the findings above. No asset was built, nothing was lab-loaded and no client was read for this section. Campaign: [npc-combat-v1-2](../../analysis/npc-combat-v1-2/README.md), packet NY-54i.
 
-**Everything a builder makes from this list is RECONSTRUCTED ("Reconstructed"), never original.** The client holds no Horden animation (§1, §8), so every sequence, tree and stance row is new authoring. A patched package must say so in its manifest entry and its release notes. The Horden stays tracked as incomplete ("Known limitation") until such a patch ships and is lab-verified. Whether to commission the work at all is owner decision **D-NY19**; it does not block PR 2.
+**Everything a builder makes from this list is RECONSTRUCTED ("Reconstructed"), never original.** The client holds no Horden animation (§1, §8) (STRONGLY INFERRED / Original asset verified for the package reads), so every sequence, tree and stance row is new authoring. A patched package must say so in its manifest entry and its release notes. The Horden stays tracked as incomplete ("Known limitation") (UNRESOLVED / Known limitation) until such a patch ships and is lab-verified. Whether to commission the work at all is owner decision **D-NY19**; it does not block PR 2.
 
 Each row carries the campaign class and, after the slash, Lomiada's label. The §1-§3 package reads are "Original asset verified". Rows that describe how the client would use a new asset borrow other creatures' paths, so they are at best "Strongly inferred".
 
@@ -209,14 +209,14 @@ The client plays a sequence by its full FName with no prefix logic (`FUN_00e9614
 
 | Sequence | Caller | Node | Needed? | Source | Class / label |
 |---|---|---|---|---|---|
-| `sIdle1`, `sWalkF`, `sRunF` | AnimTree `BlendBySpeed` (idle, walk, run) | the tree itself | yes | the creature trees wire these names (Titan export 30, [straegis-titan-animation-path.md](straegis-titan-animation-path.md) § 2) | ORIGINAL CLIENT VERIFIED for the names in other trees / Strongly inferred for the Horden |
-| attack, e.g. `sMAttack1` | `KIS-abilities_human.KIS-SA_Effect_Source` (#2609), NVP `sAnimOneShot` with `useAnims = 1` | `Playback` | yes | [scavdog-attack-binding.md](scavdog-attack-binding.md) (Switch `_0` #2115, PlayOneShot #1391/#1392) | ORIGINAL CLIENT VERIFIED for the graph / Strongly inferred for the Horden |
-| `sHit` (`sHitS` burst, `sHitC` crit optional) | the hit reaction, keyed from the **attacker's** weapon KD; `KD_MOBs` `MOB-Hit*` carry only `Recoil` | `Playback`, found through the `bSearchAnimTree` path | yes for `sHit` | [hit-reaction-pipeline.md](hit-reaction-pipeline.md) | ORIGINAL CLIENT VERIFIED for the names / Strongly inferred for the Horden |
-| `sDeath1`, `sDeath2` | `KIS-abilities_human.Death`; variant random (1 or 2) unless a `KD_MOBs.MOB-Death` hook (float 1.0) forces `sDeath1` | `Playback` | yes (one is enough with the hook) | [death-kismet-graph.md](death-kismet-graph.md) | ORIGINAL CLIENT VERIFIED / Strongly inferred for the Horden |
-| `sDeath1Pose`, `sDeath2Pose` | the same graph, NonWitness branch (a corpse seen by someone who did not watch the death) | `Playback` | yes, single-frame | [death-kismet-graph.md](death-kismet-graph.md) | ORIGINAL CLIENT VERIFIED / Strongly inferred for the Horden |
+| `sIdle1`, `sWalkF`, `sRunF` | AnimTree `BlendBySpeed` (idle, walk, run) | the tree itself | yes | the creature trees wire these names (Titan export 30, [straegis-titan-animation-path.md](straegis-titan-animation-path.md) § 2) | ORIGINAL CLIENT VERIFIED for the names in other trees (Original asset verified) / STRONGLY INFERRED for the Horden (Strongly inferred) |
+| attack, e.g. `sMAttack1` | `KIS-abilities_human.KIS-SA_Effect_Source` (#2609), NVP `sAnimOneShot` with `useAnims = 1` | `Playback` | yes | [scavdog-attack-binding.md](scavdog-attack-binding.md) (Switch `_0` #2115, PlayOneShot #1391/#1392) | ORIGINAL CLIENT VERIFIED for the graph (Original asset verified) / STRONGLY INFERRED for the Horden (Strongly inferred) |
+| `sHit` (`sHitS` burst, `sHitC` crit optional) | the hit reaction, keyed from the **attacker's** weapon KD; `KD_MOBs` `MOB-Hit*` carry only `Recoil` | `Playback`, found through the `bSearchAnimTree` path | yes for `sHit` | [hit-reaction-pipeline.md](hit-reaction-pipeline.md) | ORIGINAL CLIENT VERIFIED for the names (Original asset verified) / STRONGLY INFERRED for the Horden (Strongly inferred) |
+| `sDeath1`, `sDeath2` | `KIS-abilities_human.Death`; variant random (1 or 2) unless a `KD_MOBs.MOB-Death` hook (float 1.0) forces `sDeath1` | `Playback` | yes (one is enough with the hook) | [death-kismet-graph.md](death-kismet-graph.md) | ORIGINAL CLIENT VERIFIED for the graph (Original asset verified) / STRONGLY INFERRED for the Horden (Strongly inferred) |
+| `sDeath1Pose`, `sDeath2Pose` | the same graph, NonWitness branch (a late joiner, STRONGLY INFERRED; what fires `NonWitness` is UNRESOLVED, [death-kismet-graph.md](death-kismet-graph.md) C9; a witness holds the last `sDeath1` frame by `Freeze` instead) | `Playback` | yes, single-frame | [death-kismet-graph.md](death-kismet-graph.md) | ORIGINAL CLIENT VERIFIED (Original asset verified) for the names / STRONGLY INFERRED (Strongly inferred) for who plays it and for the Horden |
 | `cAnimOneShot`, `cHit`, `cDeath1`, `cDeath2`, `cDeath1Pose` | the same graphs, on a `cPlayback` node | `cPlayback` | no: with no `cPlayback` node these ops do nothing, as on the ScavDog | [scavdog-attack-binding.md](scavdog-attack-binding.md), [straegis-titan-animation-path.md](straegis-titan-animation-path.md) § 4 | STRONGLY INFERRED / Strongly inferred |
 
-**The attack needs a server row as well as the asset.** Today the Horden's set 361 holds ability 983 Bite (`ability_sets_horden.sql`, D-NX2). Ability 983 points at event set 300 (`abilities.sql`, ability 983 row). Set 300 is sequence 346 (`KIS-SA_Melee_Source`, event 1001, no NVPs) plus sequence 2959 (`KIS-SA_Effect_Source`, event 1002, NVP `sfx1 = abil_hum/statecast/interupt` only). `Melee_Source` reads `Melee1`/`Melee2` from a weapon KD the Horden does not carry, and 2959 names no animation. So nothing in set 300 would ask the new AnimSet for a sequence. The Carnosaur (template 71) uses the same ability 983 and gets its animation from an `npc_ability_presentation` row (`(71, 983, 1610)`, sequence 3120 `sAnimOneShot = Attack1`, `useAnims = 1`; `creature_v2_events.sql`). The Horden would need the same shape: a row `(72, 983, <set>)` with a new event set and sequence in the creature block (1615-1619 and 3125-3129 are free as of this packet), naming the authored attack sequence. That row should land only with the client patch, or the server sends a name nobody can play. CURRENT CIMMERIA IMPLEMENTATION for the existing rows / Reconstructed for the new row.
+**The attack needs a server row as well as the asset.** Today the Horden's set 361 holds ability 983 Bite (`ability_sets_horden.sql`, D-NX2). Ability 983 points at event set 300 (`abilities.sql`, ability 983 row). Set 300 is sequence 346 (`KIS-SA_Melee_Source`, event 1001, no NVPs) plus sequence 2959 (`KIS-SA_Effect_Source`, event 1002, NVP `sfx1 = abil_hum/statecast/interupt` only). `Melee_Source` reads `Melee1`/`Melee2` from a weapon KD the Horden does not carry, and 2959 names no animation. So nothing in set 300 would ask the new AnimSet for a sequence. The Carnosaur (template 71) uses the same ability 983 and gets its animation from an `npc_ability_presentation` row (`(71, 983, 1610)`, sequence 3120 `sAnimOneShot = Attack1`, `useAnims = 1`; `creature_v2_events.sql`). The Horden would need the same shape: a row `(72, 983, <set>)` with a new event set and sequence in the creature block (1615-1619 and 3125-3129 are free as of this packet), naming the authored attack sequence. That row should land only with the client patch, or the server sends a name nobody can play. CURRENT CIMMERIA IMPLEMENTATION for the existing rows (seed read, Not tested) / RECONSTRUCTED for the new row (Reconstructed).
 
 ### 10.3 The AnimTree
 
@@ -229,7 +229,7 @@ Copy the ScavDog layout ([scavdog-attack-binding.md](scavdog-attack-binding.md),
 | `AnimNodeBlendBySpeed` | #8 (Child1) | `sIdle1` / `sWalkF` / `sRunF` by owner speed |
 | `SGWAnim_SequenceListPlayer` named `Playback` | #171 (Child2) | the target of every `s` one-shot above |
 
-Class: ORIGINAL CLIENT VERIFIED for the ScavDog tree / Reconstructed for a Horden tree. Two cautions carry over from the Titan recipe ([straegis-titan-animation-path.md](straegis-titan-animation-path.md) § 4) and block cutting a patch from this table alone:
+Class: ORIGINAL CLIENT VERIFIED for the ScavDog tree (Original asset verified) / RECONSTRUCTED for a Horden tree (Reconstructed). Two cautions carry over from the Titan recipe ([straegis-titan-animation-path.md](straegis-titan-animation-path.md) § 4) and block cutting a patch from this table alone:
 
 - NR-41b H1 ([pru-scavdog-attack-anims.md](pru-scavdog-attack-anims.md)) says this layout alone may play nothing, because the `Effect_Source` one-shot also drives `MaskChooser` and `MaskStyleChooser`. Which of those nodes a creature tree must carry is UNRESOLVED (NR-41b U1).
 - The node a `SeqAct_PlayOneShot` picks is chosen in UnrealScript, not native code (`USeqAct_PlayOneShot` vfunc_0 `0x00dc8b80` is a stub; NX-07 U5). UNRESOLVED.
@@ -250,24 +250,24 @@ One wildcard stance row is enough because the Horden has no weapon and Cimmeria 
 
 | Extra | Gives | Cost | Class / label |
 |---|---|---|---|
-| PhysicsAsset | a ragdoll death and a physics box | a new asset and a `Physics` reference on the BodySet; not needed if `sDeath1` plays | Reconstructed |
-| Sockets (e.g. on `b_Mouth` or `b_head`) | a place for `pfx1Socket` particles | new `BodySockets` entries; without them `pfx1Socket` falls back to `Origin` | Reconstructed |
-| An FMOD bank or event | sound for the bite | G2: there is no Horden audio, and `sfx1 = abil_hum/statecast/interupt` names no event (NY-06) | Reconstructed; today Known limitation |
+| PhysicsAsset | a ragdoll death and a physics box | a new asset and a `Physics` reference on the BodySet; not needed if `sDeath1` plays | RECONSTRUCTED / Reconstructed |
+| Sockets (e.g. on `b_Mouth` or `b_head`) | a place for `pfx1Socket` particles | new `BodySockets` entries; without them `pfx1Socket` falls back to `Origin` | RECONSTRUCTED / Reconstructed |
+| An FMOD bank or event | sound for the bite | G2: there is no Horden audio, and `sfx1 = abil_hum/statecast/interupt` names no event (NY-06) | RECONSTRUCTED / Reconstructed; today UNRESOLVED / Known limitation |
 
 ### 10.6 Toolchain and distribution
 
 - **Writer:** a tool that writes engine 3004 / Epic 486 / licensee 8 packages. The only lead is the `..\SGW\Src` port, which is "UNBUILT, UNTESTED" (§6 (c)). UNRESOLVED / Unresolved.
-- **Shape:** either a patched `MOB_Horden.upk` (new AnimSet, AnimSequence and AnimTree exports, plus the BodySet edits) or a new package for the anims and a patched BodySet that names it. A patched package must keep the original name order and only add names (patch 011).
-- **Distribution:** a signed client patch through the manifest (G3, D-NY9). Lab-load the patch on a spawned Horden before it enters the signed manifest, and remap any `after` links when the chain changes. Never rehost a client file; the patch carries only the authored delta.
-- **Server side:** the `npc_ability_presentation` row in § 10.2 ships with or after the patch. No other server change is needed; the server cannot pose bones (§6 (d)).
+- **Shape:** either a patched `MOB_Horden.upk` (new AnimSet, AnimSequence and AnimTree exports, plus the BodySet edits) or a new package for the anims and a patched BodySet that names it. A patched package must keep the original name order and only add names (patch 011). RECONSTRUCTED / Reconstructed.
+- **Distribution:** a signed client patch through the manifest (G3, D-NY9). Lab-load the patch on a spawned Horden before it enters the signed manifest, and remap any `after` links when the chain changes. Never rehost a client file; the patch carries only the authored delta. STRONGLY INFERRED / Not tested (no patch built or lab-loaded; G3 and D-NY9 are campaign rules).
+- **Server side:** the `npc_ability_presentation` row in § 10.2 ships with or after the patch. No other server change is needed; the server cannot pose bones (§6 (d)). STRONGLY INFERRED / Not tested ("no other server change is needed" was not run against a client).
 
 ### 10.7 Open questions
 
-| # | Question | Evidence that settles it |
-|---|---|---|
-| H1 | Is BodySet `+0x74/+0x78` the `AnimationTreeName` property? (Titan U2) | A lab memory read of `+0x74` on the Fighter's BodySet object, expected to point at its tree path |
-| H2 | Which mask nodes must a creature tree carry for the `Effect_Source` one-shot to play? (NR-41b U1) | A decompile or script read of the `PlayOneShot` node choice, or a lab load of a ScavDog-shaped tree with and without `MaskChooser`/`MaskStyleChooser` |
-| H3 | How does `SeqAct_PlayOneShot` pick its node? (NX-07 U5) | The UnrealScript body in `SGWGame.u` for the one-shot action |
-| H4 | Does server movement set the pawn's `Velocity`, so `BlendBySpeed` leaves idle? (NX-07 U6) | A lab watch of `Velocity` on a walking ScavDog, which already has a tree |
-| H5 | Does the client accept added names in a patched `MOB_Horden.upk`? | A lab load of a names-only patch, then the full patch, checking the BodySet properties after load |
-| H6 | Is a toolchain that writes 3004 / licensee 8 packages available? | A successful build of the `..\SGW\Src` port and a round-trip of an existing package byte for byte |
+| # | Question | Evidence that settles it | Class / label |
+|---|---|---|---|
+| H1 | Is BodySet `+0x74/+0x78` the `AnimationTreeName` property? (Titan U2) | A lab memory read of `+0x74` on the Fighter's BodySet object, expected to point at its tree path | UNRESOLVED / Unresolved |
+| H2 | Which mask nodes must a creature tree carry for the `Effect_Source` one-shot to play? (NR-41b U1) | A decompile or script read of the `PlayOneShot` node choice, or a lab load of a ScavDog-shaped tree with and without `MaskChooser`/`MaskStyleChooser` | UNRESOLVED / Unresolved |
+| H3 | How does `SeqAct_PlayOneShot` pick its node? (NX-07 U5) | The UnrealScript body in `SGWGame.u` for the one-shot action | UNRESOLVED / Unresolved |
+| H4 | Does server movement set the pawn's `Velocity`, so `BlendBySpeed` leaves idle? (NX-07 U6) | A lab watch of `Velocity` on a walking ScavDog, which already has a tree | UNRESOLVED / Unresolved |
+| H5 | Does the client accept added names in a patched `MOB_Horden.upk`? | A lab load of a names-only patch, then the full patch, checking the BodySet properties after load | UNRESOLVED / Unresolved |
+| H6 | Is a toolchain that writes 3004 / licensee 8 packages available? | A successful build of the `..\SGW\Src` port and a round-trip of an existing package byte for byte | UNRESOLVED / Unresolved |
