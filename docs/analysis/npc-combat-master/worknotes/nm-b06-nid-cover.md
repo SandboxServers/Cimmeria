@@ -9,7 +9,7 @@ Status: TEST ONLY / NOT TESTED LIVE. No runtime code changed. Evidence: CURRENT 
 
 ## Findings
 
-1. At 8, 12 and 18 m the table pick is `130000176/0` (idx 1287) at scores 3.488, 3.557, 3.600. The runner-up is `130000228/1` or `130000177/1`. The candidate `130000145/1` (move 6.40 m, the nearest) scores 2.713, 2.789, 2.936. Status: Current Cimmeria runtime observed (table, not the live pass).
+1. At 8, 12 and 18 m the table pick is `130000176/0` (idx 1287) at scores 3.488, 3.557, 3.600. The runner-up is `130000228/0` or `130000177/1`. The candidate `130000145/1` (move 6.40 m; `130000145/0` at 6.05 m is nearer but faces away) scores 2.713, 2.789, 2.936. Status: Current Cimmeria runtime observed (table, not the live pass).
 2. Which term rejects `130000145/1` (130000145/1, 6.40 m from the NID; the packet asks for the rear wall node(s) but names none, so this note uses this node and the west-of-NPC `rear` label, which is `pos.x < npc.x` only; 130000145/0, 6.05 m, is nearer but faces away). The table test prints the six scorer terms per candidate with the default `CoverWeights`; they sum to `score_node` within 1e-4 for every candidate. Pick `130000176/0` minus `130000145/1`, weighted terms from the lane log:
 
 | Player distance | Distance (w 1.0) | Orientation (w 1.5) | Walk (w 0.3) | Cross path (w 0.2) | Cover quality (w 1.0) | Gap (pick minus near) |
