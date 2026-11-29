@@ -143,7 +143,7 @@
 
 **Files.**
 
-- `db/resources/Worlds/Seed/spawnlist_debug_area_*.sql` rows named at gate; tests that pin moved coordinates. Spawn 14365 (NM-D11, template 1397) is part of world 1300: NM-F04 keeps the NM-D11 spacing rule (work-packets-d2.md NM-D11 step 3) for it and updates `ashrak_test_variant.rs` in the same commit if any spawn moves near it.
+- `db/resources/Worlds/Seed/spawnlist_debug_area_*.sql` rows named at gate; `docs/analysis/npc-combat-master/debug-area/spawn-registry.md` (update the coordinates and areas of every moved row in the same commit; NM-F06 later refreshes only the teleport column); tests that pin moved coordinates. Spawn 14365 (NM-D11, template 1397) is part of world 1300: NM-F04 keeps the NM-D11 spacing rule (work-packets-d2.md NM-D11 step 3) for it and updates `ashrak_test_variant.rs` in the same commit if any spawn moves near it.
 
 **Steps.**
 

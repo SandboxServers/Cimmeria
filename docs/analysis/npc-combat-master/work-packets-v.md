@@ -124,7 +124,7 @@ How the checkpoints work:
 1. Read `worknotes/k-plan-coordination.md` for each merged K1a patch's id and `after` chain. Apply the committed zips to the lab client in chain order, the CT-58 step 2 way (`docs/analysis/client-tls-oidc/packets-wave5.md` § CT-58). Record each id, version and SHA-256 in the header.
 2. Rows, stock client first, then patched, so each patch has a before and an after:
    - V03-1: start the patched client and enter the world -> no crash, no missing-package error, the login and target frame work.
-   - V03-2: target an NPC whose portrait used to fail -> the frame shows it (NM-K06).
+   - V03-2: target an NPC whose portrait call fails -> the frame shows the fallback portrait and Health and Focus keep updating (NM-K06 does not repair the call; it must not require the NPC portrait to appear).
    - V03-3: fight each creature body NM-K05 patched -> its attack, hit and death one-shots play (with the NM-C14 rows).
    - V03-4: fight the bodies NM-C13 covered -> their rows play their own sequences.
 3. Per patch, one verdict line `lab-load <id> <pass|fail>`; NM-K10 reads it.

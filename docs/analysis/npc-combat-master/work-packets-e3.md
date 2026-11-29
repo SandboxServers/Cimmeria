@@ -281,7 +281,7 @@ How every E3 packet works (D-NM23 point 5):
 **Acceptance.**
 
 - E14-1: each fixed family -> every listed template's reach, cover and radii match the evidence.
-- E14-2: a spawn whose new aggro radius overlaps another's in the Debug Area -> reported, not shipped (the NM-F05 guard stays green).
+- E14-2: a spawn whose new aggro radius overlaps another's in the Debug Area -> reported, not shipped: the packet's own `live_db_roster_movement_<family>` overlap assertion fails, and the NM-F05 guard stays green if it has merged (E14 does not wait for wave F).
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 

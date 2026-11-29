@@ -6,7 +6,7 @@
 
 ### NM-G01 Test coverage matrix
 
-- `Host: windows`. Agent: documentation-writer. Wave: G1. Status: BlockedDependency. Depends: waves A-E merged.
+- `Host: windows`. Agent: documentation-writer. Wave: G1. Status: BlockedDependency. Depends: waves A-E, K1a, K1b and K2 merged (so the matrix lists the patch tests).
 - Branch `npc-combat-master/g01-coverage-matrix`, worktree `nm-g01` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/g01-coverage-matrix nm-g01`), integration branch `npc-combat-master/g1-integration`.
 - Commit subject: `docs(analysis): NPC combat test coverage matrix (NM-G01)`.
 - Test type: none (docs). Findings: all. Docs rows: Analysis: `docs/analysis/npc-combat-master/test-coverage-matrix.md` (new).
@@ -45,7 +45,7 @@
 
 ### NM-G02 Tester checklist (handoff 18)
 
-- `Host: windows`. Agent: documentation-writer. Wave: G1. Status: BlockedDependency. Depends: waves A-F merged.
+- `Host: windows`. Agent: documentation-writer. Wave: G1. Status: BlockedDependency. Depends: waves A-F, K1a, K1b and K2 merged (so the checklist lists the patch changes).
 - Branch `npc-combat-master/g02-tester-checklist`, worktree `nm-g02` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/g02-tester-checklist nm-g02`), integration branch `npc-combat-master/g1-integration`.
 - Commit subject: `docs(guides): NPC combat tester checklist (NM-G02)`.
 - Test type: none (docs). Findings: all. Docs rows: Analysis: `docs/analysis/npc-combat-master/uat/tester-checklist.md` (new); `uat/tester-checklist-de.md` only if the owner asks.

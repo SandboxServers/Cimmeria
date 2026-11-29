@@ -104,7 +104,7 @@
 
 **Files.**
 
-- `db/resources/Events/Seed/npc_master_events.sql` under `-- NM-D15`; `db/resources/Entities/Seed/npc_ability_presentation.sql` under `-- NM-D15`; a live-DB test in `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/roster/presentation.rs` or the template's roster file.
+- the seed file that holds template 211 and its 1397 variant (NM-D11 put 1397 under 211; `entity_templates.sql`), for the `body_set` and `components` fields, mirrored onto 1397 in the same commit; `db/resources/Events/Seed/npc_master_events.sql` under `-- NM-D15`; `db/resources/Entities/Seed/npc_ability_presentation.sql` under `-- NM-D15`; a live-DB test in `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/roster/presentation.rs` or the template's roster file.
 
 **Steps.**
 

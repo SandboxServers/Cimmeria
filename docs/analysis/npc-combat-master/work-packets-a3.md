@@ -204,7 +204,7 @@ pub struct PendingHit {
 ```
 
 - `defer_target_part` returns false (no deferral) outside the scope above. Otherwise it computes `travel.delay(distance)` from the caster and target positions at launch, pushes a `PendingHit`, logs one debug row (`event="projectile_in_flight"`, caster, target and ability ids with names, `delay_ms`) and returns true.
-- `drain_due_hits` takes every `PendingHit` with `due <= now`, in `due` order. For each: if the caster or target is gone, or the target is dead, it drops the hit and logs `event="projectile_dropped"` with the reason at debug (WARN only if the target is a player); otherwise it calls `resolve_target_part` with the stored values, so the wire order (channel cancel, damage, cone) is the same as today.
+- `drain_due_hits` takes every `PendingHit` with `due <= now`, in `due` order. For each: if the caster or target is gone, or the target is dead, it drops the hit and logs `event="projectile_dropped"` with the reason at debug (WARN only if the target is a player); otherwise it calls `resolve_target_part` with the stored values, so the wire order (channel cancel, damage, cone) is the same as today. Basis: QR and damage are computed at impact from the attacker and target stats and cover at that moment (`resolve_target_part` runs when the projectile lands); only `target_def` is captured at launch. "Unchanged" holds when no such state changes during flight; the test below pins this basis.
 
 **Steps.**
 

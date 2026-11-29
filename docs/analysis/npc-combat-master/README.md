@@ -137,7 +137,7 @@ Specs changed by the amendment review (2026-11-29, dispatch rule 11): NM-A08, C0
 | [NM-B07](work-packets-b.md#nm-b07-nid-cover-and-distance-fix-reserved) | NID cover and distance fix (reserved) | B2 | BlockedDependency | NM-B06 merged; D-NM7 decided (fire while walking only when facing the target) | NF-14 |
 | [NM-C01](work-packets-c1.md#nm-c01-server-only-one-shot-route-for-bodies-without-cachednodenames-re) | Server-only one-shot route for bodies without CachedNodeNames (RE) | C1 | Ready | none | NF-07, NF-08, NF-09 |
 | [NM-C02](work-packets-c1.md#nm-c02-binding-registry-mechanical-bodies-and-the-id-block-check-re) | Binding registry: mechanical bodies, and the id-block check (RE) | C1 | Ready | none | NF-07, NF-10, NF-11, NF-08 |
-| [NM-C03](work-packets-c1.md#nm-c03-binding-registry-organic-creatures-re) | Binding registry: organic creatures (RE) | C1 | Ready | none | NF-07, NF-08, NF-09 |
+| [NM-C03](work-packets-c1.md#nm-c03-binding-registry-organic-creatures-re) | Binding registry: organic creatures (RE) | C1 | BlockedDependency | NM-C01 merged | NF-07, NF-08, NF-09 |
 | [NM-C04](work-packets-c1.md#nm-c04-binding-registry-humanoids-by-weapon-class-re) | Binding registry: humanoids by weapon class (RE) | C1 | Ready | none | NF-07, NF-11, NF-13 |
 | [NM-C05](work-packets-c1.md#nm-c05-hit-sequencenames-for-bodies-74-78-81-carried-ny-53l) | Hit SequenceNames for bodies 74, 78, 81 (carried NY-53l) | C1 | Reviewed-ship | none | NF-08 |
 | [NM-C06](work-packets-c1.md#nm-c06-sing_target-playoneshot-2368-and-the-player-hit-slot-carried-ny-53m) | Sing_Target PlayOneShot 2368 and the player Hit slot (carried NY-53m) | C1 | Reviewed-ship | none | NF-08 |
@@ -191,8 +191,8 @@ Specs changed by the amendment review (2026-11-29, dispatch rule 11): NM-A08, C0
 | [NM-F04](work-packets-f.md#nm-f04-move-the-debug-area-spawns-gated-on-d-nm19) | Move the Debug Area spawns (gated on D-NM19) | F2 | BlockedDependency | NM-F03 merged; D-NM19 pre-approved | NF-22 |
 | [NM-F05](work-packets-f.md#nm-f05-aggro-overlap-and-on-navmesh-guard-for-debug-area-combat-spawns) | Aggro-overlap and on-navmesh guard for Debug Area combat spawns | F2 | BlockedDependency | NM-F04 merged | NF-22 |
 | [NM-F06](work-packets-f.md#nm-f06-teleport-commands-and-the-manual-test-route) | Teleport commands and the manual test route | F2 | BlockedDependency | NM-F04 merged | NF-22 |
-| [NM-G01](work-packets-g.md#nm-g01-test-coverage-matrix) | Test coverage matrix | G1 | BlockedDependency | waves A-E merged | all |
-| [NM-G02](work-packets-g.md#nm-g02-tester-checklist-handoff-18) | Tester checklist (handoff 18) | G1 | BlockedDependency | waves A-F merged | all |
+| [NM-G01](work-packets-g.md#nm-g01-test-coverage-matrix) | Test coverage matrix | G1 | BlockedDependency | waves A-E, K1a, K1b, K2 merged | all |
+| [NM-G02](work-packets-g.md#nm-g02-tester-checklist-handoff-18) | Tester checklist (handoff 18) | G1 | BlockedDependency | waves A-F, K1a, K1b, K2 merged | all |
 | [NM-G03](work-packets-g.md#nm-g03-lab-run-integrated-client-measurements-l3-and-carried-lab-rows) | Lab run: integrated client measurements (L3 and carried lab rows) | G2 | BlockedDecision | waves A-E, K1a, K1b, K2 merged; NM-V01..V04 run; the user's yes | all |
 | [NM-G04](work-packets-g.md#nm-g04-tester-retest-carried-ny-52) | Tester retest (carried NY-52) | G2 | BlockedDependency | NM-G02 merged; a colo deploy with the campaign | all |
 | [NM-G05](work-packets-g.md#nm-g05-lab-and-retest-fix-packets-reserved) | Lab and retest fix packets (reserved) | G2 | BlockedDependency | findings from NM-V01..V04, NM-G03 or NM-G04; each cut names its retest row | per finding |
@@ -245,6 +245,6 @@ Each wave ships as one PR from its integration branch (D-NM18); details in [work
 | V2 | 1 | Lab checkpoint: turning, spacing, cover, disengage (D-NM25) | B2 and A3 merged; lab yes | `npc-combat-master/v2-integration` (`nm-v2-int`) | NM-V02 |
 | V3 | 1 | Lab checkpoint: client patches and presentation rows (D-NM25) | K1a and C3 merged; lab yes | `npc-combat-master/v3-integration` (`nm-v3-int`) | NM-V03 |
 | V4 | 1 | Lab checkpoint: per-NPC corrections before the roster rollout (D-NM25) | D2, D3, K1b and K2 merged; NM-V03 done; lab yes | `npc-combat-master/v4-integration` (`nm-v4-int`) | NM-V04 |
-| G1 | 2 | Coverage matrix and tester checklist | waves A-F merged | `npc-combat-master/g1-integration` (`nm-g1-int`) | NM-G01, G02 |
-| G2 | 3 | Final lab run, tester retest, fix packets | G1, E3, K1b and K2 merged; V1-V4 run; lab yes; colo deploy | `npc-combat-master/g2-integration` (`nm-g2-int`) | NM-G03, G04, then G05 |
+| G1 | 2 | Coverage matrix and tester checklist | waves A-F, K1a, K1b and K2 merged | `npc-combat-master/g1-integration` (`nm-g1-int`) | NM-G01, G02 |
+| G2 | 3 | Final lab run, tester retest, fix packets | G1, E3, K1b and K2 merged; V1-V4 run (if D-NM25 is refused: NM-G03 runs those rows itself); lab yes; colo deploy | `npc-combat-master/g2-integration` (`nm-g2-int`) | NM-G03, G04, then G05 |
 | G3 | 2 | Campaign review and close-out | G2 done | `npc-combat-master/g3-integration` (`nm-g3-int`) | NM-G06, then G07 |

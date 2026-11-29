@@ -11,7 +11,7 @@
 - Commit subject: `docs(analysis): ability evidence registry for every combat template (NM-E01)`.
 - Test type: none (docs). Findings: NF-13, NF-14. Docs rows: Analysis: `docs/analysis/npc-combat-master/registry/ability-evidence.md` (new).
 
-**Goal.** Deliverables 17.1 and 17.4: confirm the completion-matrix inventory against the seeds, and record for every ability on a combat template where the assignment comes from.
+**Goal.** Deliverables 17.1 and 17.4: confirm the completion-matrix inventory against the seeds (add the rows for the seed files it does not name yet: see the scope-gap note in [completion-matrix.md](completion-matrix.md)), and record for every ability on a combat template where the assignment comes from.
 
 **Files.**
 
@@ -328,7 +328,7 @@
 
 **Acceptance.**
 
-- Only `architect` rows and `ability` defect rows applied; no appearance, binding, effect, movement or lifecycle row.
+- Only `architect` rows applied, and `ability` defect rows only where an approved, evidence-backed assignment exists for them (a reconstructed one is a `BlockedDecision` proposal and is not applied from the defect row); no appearance, binding, effect, movement or lifecycle row.
 - Peaceful templates untouched (NM-D05 guards green).
 
 **Rules.** The architect inlines the seed rule block of `work-packets.md` § Dispatch rules when it writes the gate spec.

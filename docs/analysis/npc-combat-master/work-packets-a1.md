@@ -178,7 +178,7 @@
 **Acceptance.**
 
 - Every roster template has a cascade row set; entries 8 and 16 are compared.
-- The worknote ends with a verdict per template: server send identical to a working NPC (client-side cause) or a named difference (server-side candidate for NM-A13).
+- The worknote ends with a verdict per template: a named difference (server-side candidate for NM-A13), or "no difference found in this recording". An identical cascade is an observation, not proof of a client-side cause: an intermittent server timing fault can produce it, so NM-A13 keeps the server candidate open unless a repeat recording or a client-side finding closes it.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 

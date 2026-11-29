@@ -206,7 +206,7 @@
 6. Run `python -I tools/npc-roster/coverage_check.py`; it must exit 0.
 7. Tell the F wave: NM-F01's registry lists 14365 once this packet merges (`debug-area/spawn-registry.md`, NM-F04 updates it).
 
-**Test.** Live-DB, two tests in `ashrak_test_variant.rs`: `live_db_ashrak_variant_parity` loads 211 and 1397 and asserts every column equal except `level`, which equals 82's (so a later fix to 211 that skips 1397 fails it); `live_db_ashrak_variant_spawn` asserts spawn 14365 loads in world 1300 and is at least max(40 m, R(1397) + R(n) + 2 m) from every other world-1300 mob spawn. 14362 and 211 are unchanged. Revert proof: drop the template row and both tests fail; move 14365 to 6 m from 14362 and the spawn test fails.
+**Test.** Live-DB, two tests in `ashrak_test_variant.rs`: `live_db_ashrak_variant_parity` loads 211 and 1397 and asserts every column equal except `level`, which equals 82's, and that the template-specific presentation bindings (the `npc_ability_presentation.sql` and `npc_master_events.sql` rows keyed to 211) have a matching row for 1397 with the same values (so a later fix to 211 that skips 1397 fails it); `live_db_ashrak_variant_spawn` asserts spawn 14365 loads in world 1300 and is at least max(40 m, R(1397) + R(n) + 2 m) from every other world-1300 mob spawn. 14362 and 211 are unchanged. Revert proof: drop the template row and both tests fail; move 14365 to 6 m from 14362 and the spawn test fails.
 
 **Lane, in order.** `-p cimmeria-cell` fmt, clippy; `pwsh tools/build-lane/live-db-test.ps1 ashrak_test_variant`.
 

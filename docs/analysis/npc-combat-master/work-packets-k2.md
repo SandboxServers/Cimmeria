@@ -101,7 +101,7 @@ Integration branch `npc-combat-master/k2-integration`, worktree `nm-k2-int`. Cut
 
 ## Wave K3 (rolling)
 
-No integration branch of its own. Each NM-K09 cut is cut at gate and merges into the integration branch of the wave in flight when it is Ready; NM-K10 runs once per patch after that patch's lab-load in NM-V03, NM-V04 or NM-G03. K3 has no start or end of its own: it closes when NM-G07 records every campaign patch as distributed or as a known limitation. This keeps the K track free of a cycle with wave V4 (V4 waits on K2; a K10 record waits on a V4 lab-load).
+No integration branch of its own. Each NM-K09 cut is cut at gate and merges into the integration branch of the wave in flight when it is Ready; NM-K10 runs once per patch after that patch's lab-load in NM-V03, NM-V04 or NM-G03. A K09 patch found after V04 has loaded its merged patches gets its lab-load from a later approved lab-load (the user's yes first) or from a qualifying NM-G03 or NM-G04 retest; K10 accepts either. K3 has no start or end of its own: it closes when NM-G07 records every campaign patch as distributed or as a known limitation. This keeps the K track free of a cycle with wave V4 (V4 waits on K2; a K10 record waits on a V4 lab-load).
 
 ### NM-K09 Later client defects (reserved, cut per patch)
 

@@ -68,7 +68,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 **Acceptance.**
 
-- K01-1: an edit list that changes an Int, inserts a NameArray and copies a struct property -> the reparsed export shows all three and `audit-names --strict` passes.
+- K01-1: an edit list that changes an Int, inserts a NameArray and copies a struct property -> the reparsed export shows all three and `audit-names <pkg> --strict` passes.
 - K01-2: a type-mismatched edit -> non-zero exit, no output file.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
@@ -157,7 +157,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 **Steps.**
 
 1. Copy each stock package to `target\nm-patch\` and apply its edit list: `pwsh tools/build-lane/lane.ps1 cargo run -p cimmeria-upk --bin upk_patch -- set-properties <stock pkg> <patched pkg> --edits data/client-patches/<id>/edits/<package>.json`.
-2. `... upk_patch -- audit-names --strict <patched pkg>` must pass.
+2. `... upk_patch -- audit-names <patched pkg> --strict` must pass.
 3. Build the zip as NM-K06 step 1, try it on a copy as step 2.
 
 **Test.** Patchset unit test (applies to the stock sha256, refuses another); the ignored real-client test. Revert proof: rebuild the patched tree from an empty edit list; the real-client value checks fail; then restore.
@@ -167,7 +167,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 **Acceptance.**
 
 - K04-1: every edit NM-D06 lists -> present in the patched export (real-client test).
-- K04-2: `audit-names --strict` on every patched package -> clean.
+- K04-2: `audit-names <pkg> --strict` on every patched package -> clean.
 - K04-3: the README section names what a stock client sees and how to reverse it (remove the manifest entry; the launcher restores the stock file).
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
@@ -206,7 +206,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 1. As NM-K04 steps 1-3, one edit list per package.
 2. Record per body in the README section: the nodes added and the C14 rows that use them.
 
-**Test.** As NM-K04: the unit test, the ignored real-client test reading each body's `CachedNodeNames` back, and the empty-edit-list revert proof.
+**Test.** As NM-K04: the unit test, the ignored real-client test reading each body's `CachedNodeNames` and its one-shot activation values back (acceptance fails if either is missing), and the empty-edit-list revert proof, which must fail on both the names and the activation values.
 
 **Lane, in order.** As NM-K04, with the filters `creature_cached_nodes` and `real_client_creature_cached_nodes`.
 
@@ -214,7 +214,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 - K05-1: for every body NM-C01 marks client-patch -> its added node names are in the patched export.
 - K05-2: no body that NM-C01 gives a server route is in the patch.
-- K05-3: `audit-names --strict` clean; README names the stock-client view and the reversal.
+- K05-3: `audit-names <pkg> --strict` clean; README names the stock-client view and the reversal.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -260,7 +260,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 - K02-1: every edit NM-D06 lists for the body -> present in the patched export.
 - K02-2: no animation, sequence or asset is added that NM-D06 does not name (no borrowing).
-- K02-3: `audit-names --strict` clean; README names the stock-client view and the reversal.
+- K02-3: `audit-names <pkg> --strict` clean; README names the stock-client view and the reversal.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -295,7 +295,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 **Steps.**
 
-1. Start from a tree with K02 applied (`apply` K02's zip to a copy of the stock tree under `target\nm-patch\`), then as NM-K04 steps 1-3.
+1. Start from a tree with K02 applied (`apply` K02's zip to a copy of the stock tree under `target\nm-patch\`), then as NM-K04 steps 1-3 with one change: in step 1 pass the K02-patched package (not the stock one) as `set-properties` input and build the delta from that same source, so K03 extends K02's output.
 
 **Test.** As NM-K04; plus the unit test that the zip refuses a stock (non-K02) file. Revert proof: the empty edit list.
 
@@ -305,7 +305,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 - K03-1: every hit, death and phase edit NM-D06 lists -> present in the patched export.
 - K03-2: applied to a stock file -> refused (the `output_of` check).
-- K03-3: `audit-names --strict` clean; README names the stock-client view and the reversal.
+- K03-3: `audit-names <pkg> --strict` clean; README names the stock-client view and the reversal.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 

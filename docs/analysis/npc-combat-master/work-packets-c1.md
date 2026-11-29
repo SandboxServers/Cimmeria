@@ -93,7 +93,7 @@
 
 ### NM-C03 Binding registry: organic creatures (RE)
 
-- `Host: windows`. Agent: game-archaeology-specialist. Wave: C1. Status: Ready. Depends: none.
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: C1. Status: BlockedDependency. Depends: NM-C01 merged (step 2 reads its route result).
 - Branch `npc-combat-master/c03-registry-organic`, worktree `nm-c03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/c03-registry-organic nm-c03`), integration branch `npc-combat-master/c1-integration`.
 - Commit subject: `docs(re): binding registry for the organic combat creatures (NM-C03)`.
 - Test type: none (docs). Findings: NF-07, NF-08, NF-09. Docs rows: Analysis: `docs/analysis/npc-combat-master/registry/bindings-organic.md` (new).
