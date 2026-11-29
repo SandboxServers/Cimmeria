@@ -34,7 +34,7 @@ All four have `Flags="0"` and `Language="1033"`. Each is present in the shipped 
 | Template 4 (`Prisoner retrieval unit`, level 1, ability set 2) spawns in world 12 with tag `ArmYourself_PrisonerRetrievalUnit` (`spawnlist.sql`) and in the Debug Area (`DebugArea_Gallery_4`, `DebugArea_Ref_PRU`) | CURRENT CIMMERIA IMPLEMENTATION |
 | Template 4 should carry `name_id` 6968. The `_SCRIPTED` 7599 was probably a scripted-encounter variant whose text was never filled in | STRONGLY INFERRED (pairing); the `_SCRIPTED` intent is UNRESOLVED |
 | `7484` `DN_Mb_Castle_Prisoner_Retrival_Unit_Test_St_1-5` has Text "Prisoner Retrival Unit" (misspelled, a `_Test_` moniker). It is a test variant and not the proposed id; 6968 stays the proposal | ORIGINAL CLIENT VERIFIED (text); STRONGLY INFERRED (test variant) |
-| Templates 160, 159, 1380 and 1381 already carry 8917 / 8918, whose texts match their template names. No change | ORIGINAL CLIENT VERIFIED (texts); CURRENT CIMMERIA IMPLEMENTATION (seeds `entity_templates.sql:324,335`, `entity_templates_debug_area_reference.sql:12-13`) |
+| Templates 160, 159, 1380 and 1381 already carry 8917 / 8918, whose texts match their template names. No change | ORIGINAL CLIENT VERIFIED (texts); CURRENT CIMMERIA IMPLEMENTATION (seeds `entity_templates.sql:325,336`, `entity_templates_debug_area_reference.sql:12-13`) |
 
 ## 2. Client texts for each noun (question 2)
 
@@ -65,7 +65,7 @@ The search covered every entry's `Text` and `MonikerName`, case-insensitive. Cre
 | `unitName` (`0x00ab9bb0` → `0x00aec4d0`) returns the wide string at `GameBeing+0x10c`. `GameBeing::onBeingNameUpdate` (`0x00e01a20`) sets that same field through `0x00e005f0`; the name-id path writes it too, from the text (`0x00e00670`) | ORIGINAL CLIENT VERIFIED ([npc-unknown-ability-id.md](npc-unknown-ability-id.md) §1.2) |
 | So yes: a literal `onBeingNameUpdate` name is what `unitName` returns, and it shows in the combat log as "<Name>'s <Ability> …" | ORIGINAL CLIENT VERIFIED (static path) |
 | A literal has been seen on nameplates (the Debug Area lineup, lab 2026-10-05, `crates/wire/src/mercury/aoi/create.rs:231-234`), but no lab run has yet shown one in a combat-log line | UNRESOLVED (on-screen; NY-10 / NY-50 can confirm) |
-| Cimmeria sends the literal from `entity_templates.display_name` (`crates/cell-catalog/src/cell/spawner/templates.rs:92,277`; `create.rs:230,250-259`). The `entity_templates.name` column is not in the loader query, so a value there never reaches the client. When `display_name` is set, the server does not send `name_id` (`create.rs:235`), because the client's nameplate would draw the `name_id` text over the literal | CURRENT CIMMERIA IMPLEMENTATION |
+| Cimmeria sends the literal from `entity_templates.display_name` (`crates/cell-catalog/src/cell/spawner/templates.rs:92,277`; `crates/wire/src/mercury/aoi/create.rs:230,250-259`). The `entity_templates.name` column is not in the loader query, so a value there never reaches the client. When `display_name` is set, the server does not send `name_id` (`crates/wire/src/mercury/aoi/create.rs:235`), because the client's nameplate would draw the `name_id` text over the literal | CURRENT CIMMERIA IMPLEMENTATION |
 
 ## 4. Unresolved
 
@@ -103,8 +103,8 @@ The search covered every entry's `Text` and `MonikerName`, case-insensitive. Cre
 
 | Fact | Class |
 |---|---|
-| Templates 70 BattleWalker (spawn 14348), 75 Rhinolion (spawn 14342) and 76 ScavDog (spawn 14302) have `name_id` NULL and no `display_name` in their INSERT (the column defaults to NULL) (`entity_templates.sql:112`, `:172`, `:169`). The `name` column is NULL too and is never read (§3) | CURRENT CIMMERIA IMPLEMENTATION |
-| With both NULL, `create.rs:229-260` sends neither `onBeingNameIDUpdate` nor `onBeingNameUpdate`, so `GameBeing+0x10c` stays empty and `CHAT_onUnitCombat` prints `makePossesive("")`, "'s <Ability>" (§3). That is the "missing" attacker name for all three | CURRENT CIMMERIA IMPLEMENTATION (server); ORIGINAL CLIENT VERIFIED (client path, §3) |
+| Templates 70 BattleWalker (spawn 14348), 75 Rhinolion (spawn 14342) and 76 ScavDog (spawn 14302) had `name_id` NULL and no `display_name` in their INSERT when NY-53f was written (the column defaults to NULL; NY-53g has since given template 75 `display_name` 'Rhinolion', see § Seed for NY-53g) (`entity_templates.sql:112`, `:173`, `:169`). The `name` column is NULL too and is never read (§3) | CURRENT CIMMERIA IMPLEMENTATION |
+| With both NULL, `crates/wire/src/mercury/aoi/create.rs:229-260` sends neither `onBeingNameIDUpdate` nor `onBeingNameUpdate`, so `GameBeing+0x10c` stays empty and `CHAT_onUnitCombat` prints `makePossesive("")`, "'s <Ability>" (§3). That was the "missing" attacker name for all three at NY-53f; template 75 now sends `onBeingNameUpdate` 'Rhinolion' (NY-53g) | CURRENT CIMMERIA IMPLEMENTATION (server); ORIGINAL CLIENT VERIFIED (client path, §3) |
 | What "wrong" means in his report is not known: an empty name renders as a bare "'s", which may be what he read as wrong. L3-Z captures the exact log text | UNRESOLVED |
 | The Titan (template 79, spawn 14320) is not a name problem: `name_id` 7135 is in the shipped archive with `Text` "Straegis Titan". Its missing combat text is the category-2 definition refusal for 3500-3503 ([reconcile § 2](../../analysis/npc-combat-v1-2/worknotes/lomiada-uat-2026-11-28-reconcile.md)), owned by NX-32a and NX-32b | ORIGINAL CLIENT VERIFIED (text); STRONGLY INFERRED (cause, § 2 hypothesis) |
 
@@ -159,7 +159,7 @@ Same shape as "Seed for NY-25". Nothing here needs a `name_id` change. The one c
 | 79 Straegis Titan | name_id 7135 | keep 7135; the Titan's log is NX-32b's | ORIGINAL CLIENT VERIFIED text | no |
 | 80 Twilla Tree | name_id 26844 "Twilla Vines" | keep 26844 | ORIGINAL CLIENT VERIFIED text | no |
 | 81 Ancient Drone | name_id 8128 "Agnos Drone" | keep 8128 | ORIGINAL CLIENT VERIFIED text | no |
-| 75 Rhinolion | none | UNRESOLVED: no client text. If the owner approves a literal: append `, use_cover, respawn_secs, display_name` to the column list of the template 75 INSERT (`entity_templates.sql:172`) and the matching values, with `'Rhinolion'` last (copy the `use_cover` and `respawn_secs` values from the neighbouring rows that use that shape, line 1115), `name_id` left NULL, comment `-- STRONGLY INFERRED (NY-53f): no client display text; the noun is the client's (text 21662, dialog 580)` | RECONSTRUCTED (literal) | yes (a D-NY5-style owner call) |
+| 75 Rhinolion | none | UNRESOLVED: no client text. If the owner approves a literal: append `, use_cover, respawn_secs, display_name` to the column list of the template 75 INSERT (`entity_templates.sql:173`) and the matching values, with `'Rhinolion'` last (copy the `use_cover` and `respawn_secs` values from the neighbouring rows that use that shape, line 1116), `name_id` left NULL, comment `-- STRONGLY INFERRED (NY-53f): no client display text; the noun is the client's (text 21662, dialog 580)` | RECONSTRUCTED (literal) | yes (a D-NY5-style owner call) |
 | 70 BattleWalker | none | not revisited (D-NY5) | UNRESOLVED | decided: nameless |
 | 76 ScavDog | none | not revisited (D-NY5) | UNRESOLVED | decided: nameless |
 
