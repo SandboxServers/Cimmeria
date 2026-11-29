@@ -12,7 +12,7 @@
    - Open terrain anchor: the Z1 plaza centre (252, 7, -923), the courtyard of the south compound (doc section on the plaza).
    - Left-of-arrival anchor: (211, -962), 40 m west of the arrival point.
    - Cover walls: the hall's south wall, Rifleman3 marker (181.33, 6.58, -964.62), spawn 13622.
-3. **Grid.** A 5 m grid out to 40 m from each anchor (17 x 17 = 289 probes per area), probe height y = 8, horizontal tolerance 2 m, vertical tolerance 30 m (the snap is generous so each probe lands on the nearest floor; the per-probe `dy` shows the floor offset).
+3. **Grid.** A 5 m grid out to 40 m from each anchor (17 x 17 = 289 probes per area). Probe height is the authored row y: 23.09 for the Unas rows (spawn 13365 at y 23.09, `db/resources/Worlds/Seed/spawnlist_debug_area_npcs.sql:125`), 8 for the other areas. Horizontal tolerance 2 m. Vertical tolerance 30 m for the y 8 runs (the snap is generous so each probe lands on the nearest floor; the per-probe `dy` shows the floor offset) and 3 m for the y 23.09 run.
 4. **Cover.** Cover nodes from `db/resources/AI/Seed/cover_nodes.sql`, rows with chunk ids 130000000-130099999 (world 1300): 6,324 nodes in 706 sets, as the Debug Area doc states.
 5. **Obstacles.** `obj_slab` was not run (see Open items).
 
@@ -26,7 +26,7 @@ pwsh tools/build-lane/lane.ps1 cargo run -p cimmeria-navmesh-extractor --bin nav
 
 - Probe file: 868 lines (ARRIVAL plus 3 x 289 grid probes; the 4th area is the cover walls, handled by command 2).
 - Result: all 867 grid and arrival probes landed (`ok`). The mesh has 371 components (total walkable XZ area 1,306,452 m^2). The probes span 11 components, so the tool exits `3` (probes not on one shared region). That is the expected connectivity answer, not a build failure.
-- Largest components: 17 (212,114 m^2, 4,552 polys; the arrival component), 370 (261,945 m^2, the flat sheet at y 0.2), and 117 (25,974 m^2, 120 polys, x 298.8 to 514.5, z -615.4 to -490.0, surface y 15.4).
+- Largest components: 17 (212,114 m^2, 4,552 polys; the arrival component), 370 (261,945 m^2, the flat sheet at y 0.2), and 117 (25,974 m^2, 120 polys, x 298.8 to 514.5, z -615.4 to -490.0, surface y 15.4; the lower floor of the Unas camp).
 - Gap report, `--gap-pair 17,117`: no direct approach within 3 m. A chain of seven hops links them through components 134, 145, 155, 180, 92 and 131: widest gap 1.50 m, total 9.81 m. Gap report, `--gap-pair 17,94`: a direct 1.80 m approach at (330.3, 10.0, -624.1), into component 94 (261 m^2, 14 polys).
 
 ### Command 2: cover nodes per area (PowerShell parse of the seed)
@@ -40,17 +40,36 @@ Counted world 1300 nodes within 40 m (x and z) of each anchor; the hall count is
 | Left of arrival | 157 | 20 | 172.3 to 246.0 | -994.5 to -923.2 | 6.5 to 9.9 |
 | Cover walls (hall) | 182 (69 within 20 m) | 25 | 146.0 to 210.8 | -971.8 to -924.6 | 6.5 to 7.9 |
 
+### Command 3: Unas camp grid at the authored height (y 23.09)
+
+```text
+nav_inspect data/spaces/ihpet_crater_light.nav --probes <scratch>/probes-f02-unas23.txt --v-tol 3
+```
+
+- Binary: the already-built `nav_inspect` from the lane build (`B:\targets\nm-f02\debug\nav_inspect.exe`), run from the worktree; the probe file holds the 17 x 17 grid around the Unas anchor (405, -602) at y 23.09.
+- Result: 289 probes, 258 on component 17, 13 on 97, 10 on 117, 4 on 149 and 4 on 88. Of the 258 on component 17, 197 are within the 3 m vertical tolerance; 61 are out of tolerance. 79 probes are out of tolerance in total. Exit `3` (probes not on one shared region).
+- The y 8 run in Command 1 is kept as the lower-floor result.
+
+### Command 4: cover walls (hall) point probes
+
+```text
+nav_inspect data/spaces/ihpet_crater_light.nav --probes <scratch>/probes-f02-hall.txt --v-tol 3
+```
+
+- Binary: the same lane-built `nav_inspect`; six probes: ARRIVAL (251, 8, -962), the Rifleman3 marker (181.33, 6.58, -964.62), (181.33, 6.58, -955), (165, 6.58, -962), (200, 6.58, -962) and (181.33, 6.58, -970).
+- Result: ARRIVAL and the four hall points (181.33, 6.58, -964.62), (181.33, 6.58, -955), (165, 6.58, -962) and (200, 6.58, -962) land on component 17 (dy -0.01 m; ARRIVAL dy +0.04 m). (181.33, 6.58, -970) is out of tolerance: dy -8.21 m, a floor level behind the wall. Exit `2` (a probe out of tolerance).
+
 ## Per-area survey
 
 Each probe covers a 5 m x 5 m cell, so probe counts give a sampled share of the 80 m x 80 m grid (289 cells). Counts are not areas.
 
 ### 1. Unas camp (anchor 405, -602)
 
-- **Walkable size.** 289 grid cells, of which 189 are on component 117 (the camp mass, 25,974 m^2 in total), 59 on the arrival component 17, 18 on component 88, 11 on 149, 10 on 95, and 1 each on 94 and 103. The camp core is on component 117 at surface y 15.4; the probe height y = 8 snaps to floors 7 to 8 m below, which the `dy` column shows.
-- **Connected to the arrival point.** **No** for the camp core. Component 117 is reached from arrival only through the seven-hop chain above (9.81 m total, widest gap 1.5 m). The west edge of the grid (x 365 to 385) lies on component 17, so the camp is partly connected by ground at its edge. **EVIDENCE:** CURRENT CIMMERIA IMPLEMENTATION (navmesh data), Not tested live.
+- **Walkable size.** 289 grid cells, of which 189 are on component 117 (the lower floor of the camp, 25,974 m^2 in total), 59 on the arrival component 17, 18 on component 88, 11 on 149, 10 on 95, and 1 each on 94 and 103. The lower floor is on component 117 at surface y 15.4; the y = 8 probe height snaps to the y 15.4 floor 7.39 m above it (log `dy` -7.39). The Unas rows stand higher, on component 17 at y 23.09 (Command 3).
+- **Connected to the arrival point.** **Yes** for the upper floor where the Unas rows stand (y 23.09): 258 of 289 cells on the arrival component 17 at y 23.09 (197 of them within the 3 m vertical tolerance). The lower floor (component 117, surface y 15.4, 25,974 m^2) is not reached from the arrival except through the seven-hop chain (9.81 m, widest 1.5 m). **EVIDENCE:** CURRENT CIMMERIA IMPLEMENTATION (navmesh data), Not tested live.
 - **Cover nodes.** 412 nodes in 31 sets, heights up to 24.2 m (the densest cover in the survey).
 - **Obstacles.** Not measured (`obj_slab` blocked). **Test blocked.**
-- **Suitable encounter types.** Groups and boss in the camp core, since the mass is large (25,974 m^2). Ranged and cover tests fit the dense cover. Melee tests need the bridge (the chain) to be walked or the camp to be reached on foot from the arrival. **Strongly inferred** from the areas above, not tested.
+- **Suitable encounter types.** Groups and boss in the camp core, since the mass is large (25,974 m^2). Ranged and cover tests fit the dense cover. Melee tests on the y 23.09 floor need no bridge, since that floor is the arrival component 17. **Strongly inferred** from the areas above, not tested.
 
 ### 2. Open terrain (plaza, anchor 252, -923)
 
@@ -66,26 +85,25 @@ Each probe covers a 5 m x 5 m cell, so probe counts give a sampled share of the 
 - **Connected to the arrival point.** **Yes** for 270 of 289 cells. The pockets are not connected at this probe height. **CURRENT CIMMERIA IMPLEMENTATION**, Not tested live.
 - **Cover nodes.** 157 in 20 sets, heights 6.5 to 9.9.
 - **Obstacles.** Not measured (`obj_slab` blocked). **Test blocked.**
-- **Suitable encounter types.** Melee and ranged on the connected ground; cover tests fit the 157 nodes. Keep NPCs off the western pockets.
+- **Suitable encounter types.** Melee and ranged on the connected ground; cover tests fit the 157 nodes. Keep NPCs off the western pockets. **Strongly inferred.** Not tested.
 
 ### 4. Cover walls (hall, Rifleman3 marker 181.33, -964.62)
 
-- **Walkable size.** Not probed as its own grid. The hall lies inside the west part of the "left of arrival" grid (x 171 to 251, z -1002 to -922), so its walkability is **not measured** here; NM-F03 must probe it directly.
-- **Connected to the arrival point.** Not measured (see above). **UNRESOLVED.**
+- **Walkable size.** **Yes** at the Rifleman3 marker (181.33, -964.62) and at the hall points (181.33, -955), (165, -962) and (200, -962), all on component 17 (Command 4, point probes, not a grid). The point 5.4 m south of the marker, (181.33, -970), is off the mesh by 8.21 m (floor behind the wall). **CURRENT CIMMERIA IMPLEMENTATION**, Not tested live.
+- **Connected to the arrival point.** **Yes** at the Rifleman3 marker and the hall points listed above: they are on the arrival component 17 (Command 4). **CURRENT CIMMERIA IMPLEMENTATION**, Not tested live.
 - **Cover nodes.** 182 in 25 sets (69 within 20 m of the Rifleman3 marker), heights 6.5 to 7.9; the south-wall markers of the hall are the densest wall cover in the survey.
 - **Obstacles.** The wall itself is the obstacle; source geometry not measured (`obj_slab` blocked). **Test blocked.**
-- **Suitable encounter types.** Cover (ranged NPCs behind the wall, melee in the hall). Group encounters need the connectivity answer first.
+- **Suitable encounter types.** Cover (ranged NPCs behind the wall, melee in the hall). Group encounters need the connectivity answer first. **Strongly inferred.** Not tested.
 
 ## Findings for the layout
 
-- Only the plaza and most of the left-of-arrival ground are reachable from the arrival point on the shipped mesh. **The Unas camp core is not** (component 117), so any Unas-camp encounter that a player must walk to needs NM-F03 to either place it on component 17 or record the bridge.
-- The Unas-armour rows sit at surface y 15.4 on component 117, but the Debug Area rows are authored at y 8 for other spawns; NM-F03 must check the Unas heights before placement.
+- Only the plaza and most of the left-of-arrival ground are reachable from the arrival point on the shipped mesh.
+- The Unas camp has two floors. The Unas rows stand at y 23.09 on the arrival component 17. The lower floor (component 117, y 15.4) is not connected to the arrival.
 - The Unas lineup rows (spawns 13936-13941 and 13977-13982, gallery labels "Unas") sit at x 306 to 336, z -937 to -952: outside all four grids. They are not part of the camp anchor.
 
 ## Open items
 
 - **`obj_slab` not run (Test blocked).** It needs a directory of cooked chunk OBJs for `ihpet_crater_light`. None exists in the repo or `data/cache`, and client source files may not be copied into the repo. Obstacle fields stay open for all four areas.
-- **Hall connectivity not probed** (see area 4).
-- **Probe height.** All probes used y = 8, so the Unas camp (surface 15.4) was probed through its floor offset; a camp-height probe run would tighten the walkable-size figures.
+- **Probe height.** The y 23.09 run (Command 3) closes this for the Unas camp's upper floor; the lower floor (surface 15.4) was probed only through the y = 8 floor offset in Command 1.
 - **Anchor ambiguity.** The Unas anchor uses the twelve mob rows only. The lineup rows are excluded (see Findings).
 - **Not tested live.** No row here was walked in the client; the navmesh path results are data-level only.
