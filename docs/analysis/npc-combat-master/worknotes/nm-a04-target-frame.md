@@ -36,23 +36,23 @@ data; the shape of the frame is the same in every row.
 | 24 (NID, baseline) | Some(7417) | BS_HumanMale | 7 | 9,26,10,3,11,4,8,15,16,24,25,19,21,20 | 250 | - | comparison baseline |
 | 74 | Some(7940) | MOB_AMBRat | 1 | with 11 | 250 | body set, comp, name (creature) | stat frames identical to NID 24; cause client-side or not in these frames |
 | 71 | Some(26846) | MOB_Carnosaur | 1 | with 11 | 250 | body set, comp, name | stat frames identical to NID 24; cause client-side or not in these frames |
-| 75 | None | MOB_Rhinolion | 1 | 17 in place of 11 | 250 | name None, method 17 for 11 | named difference: method 17 for 11, name None |
+| 75 | None | MOB_Rhinolion | 1 | 17 in place of 11 | 250 | body set, comp, name None, method 17 for 11 | named difference: method 17 for 11, name None |
 | 73 | Some(7485) | MOB_Lenny | 1 | with 11 | 250 | body set, comp, name | stat frames identical to NID 24; cause client-side or not in these frames |
 | 80 | Some(26844) | MOB_TwillaTree | 2 | with 11 | 250 | body set, comp (2), name | stat frames identical to NID 24; cause client-side or not in these frames |
 | 78 | Some(8090) | MOB_StraegisFighter | 1 | with 11 | 250 | body set, comp, name | stat frames identical to NID 24; cause client-side or not in these frames |
 | 77 | Some(6979) | MOB_StraegisBeacon | 1 | with 11 | 250 | body set, comp, name | stat frames identical to NID 24; cause client-side or not in these frames |
 | 69 | Some(7438) | MOB_Goauld_Drone | 1 | with 11 | 250 | body set, comp, name (peaceful, D-NM13) | stat frames identical to NID 24; cause client-side or not in these frames |
-| 70 | None | MOB_BattleWalker | 1 | no 11 | 250 | name None, no method 11 | named difference: no method 11, name None |
+| 70 | None | MOB_BattleWalker | 1 | no 11 | 250 | body set, comp, name None, no method 11 | named difference: no method 11, name None |
 | 81 | Some(8128) | MOB_AncientDrone | 1 | with 11 | 250 | body set, comp, name | stat frames identical to NID 24; cause client-side or not in these frames |
-| 1395 | Some(7552) | BS_HumanMale | 10 | with 11 | 400 | HP max 400, comp 10 | identical shape; HP max template data |
-| 34 | Some(8168) | BS_JaffaMale | 11 | with 11 | 250 | comp 11 | identical shape; comp count template data |
-| 211 | Some(7751) | BS_GoauldMale | 7 | with 11 | 2350 | HP max 2350 (Ashrak, D-NM14) | identical shape; HP max template data |
-| 82 | None | BS_JaffaMale | 10 | no 11 | 250 | name None, no method 11 | named difference: no method 11, name None |
+| 1395 | Some(7552) | BS_HumanMale | 10 | with 11 | 400 | name, HP max 400, comp 10 | identical shape; HP max template data |
+| 34 | Some(8168) | BS_JaffaMale | 11 | with 11 | 250 | body set, name, comp 11 | identical shape; comp count template data |
+| 211 | Some(7751) | BS_GoauldMale | 7 | with 11 | 2350 | body set, name, HP max 2350 (Ashrak, D-NM14) | identical shape; HP max template data |
+| 82 | None | BS_JaffaMale | 10 | no 11 | 250 | body set, comp 10, name None, no method 11 | named difference: no method 11, name None |
 | 1396 | Some(7438) | MOB_Goauld_Drone | 1 | with 11 | 250 | body set, comp, name | stat frames identical to NID 24; cause client-side or not in these frames |
 | 4 | Some(6968) | MOB_CA_DroneTank | 1 | with 11 | 250 | body set, comp, name | stat frames identical to NID 24; cause client-side or not in these frames |
-| 76 | None | MOB_ScavDog | 1 | no 11 | 250 | name None, no method 11 | named difference: no method 11, name None |
-| 1380 | Some(8917) | BS_JaffaMale | 11 | with 11 | 450 | HP max 450, comp 11 | identical shape; HP max template data |
-| 1381 | Some(8918) | BS_JaffaMale | 11 | with 11 | 450 | HP max 450, comp 11 | identical shape; HP max template data |
+| 76 | None | MOB_ScavDog | 1 | no 11 | 250 | body set, comp, name None, no method 11 | named difference: no method 11, name None |
+| 1380 | Some(8917) | BS_JaffaMale | 11 | with 11 | 450 | body set, name, HP max 450, comp 11 | identical shape; HP max template data |
+| 1381 | Some(8918) | BS_JaffaMale | 11 | with 11 | 450 | body set, name, HP max 450, comp 11 | identical shape; HP max template data |
 | 79 | Some(7135) | MOB_StraegisTitan | 1 | with 11 | 250 | body set, comp, name | stat frames identical to NID 24; cause client-side or not in these frames |
 
 "With 11" means the cascade carries method 11 in the same position as NID 24. The
@@ -80,9 +80,13 @@ That is a client-side question (NM-A08). TEST ONLY / NOT TESTED LIVE.
 
 ## Lifecycle, 82 (humanoid) and 71 (creature)
 
-Walk per template: enter, select, switch to NID (24), switch back, death, respawn while
-targeted. Each step is followed by one AoI pass (`compute_aoi_changes`), and the row is
-what that pass sends. Pinned in `PINNED_LIFECYCLE`:
+Walk per template: enter, select, switch-in (NID spawns), switch to NID (24), switch back,
+death, respawn while targeted. Enter, select, switch-in, switch and death are each followed
+by one AoI pass (`compute_aoi_changes`), and the row is what that pass sends. Switch back is
+a `current_target_id` write with no pass captured, so it has no row. The respawn row is what
+`npc_respawn_tick` puts on the cell channel. No control pass without a state change was
+captured, so the select, switch and death rows cannot show that those steps changed what is
+sent. Pinned in `PINNED_LIFECYCLE`:
 
 - enter: `enter(1,340540)` to the witness.
 - select (the `current_target_id` write, then one AoI pass): `moved(1,340540)`. The pass
@@ -124,9 +128,9 @@ pass, because the order of messages in a pass changed between runs; the order is
 
 ## Checks
 
-- `lane.ps1 cargo fmt -p cimmeria-cell`: status=ok.
-- `lane.ps1 cargo clippy -p cimmeria-cell --all-targets -- -D warnings`: status=ok.
-- `live-db-test.ps1 target_frame_roster --no-capture`: status=ok exit=0 ran=100.600s (reload-db OK in 64s into sgw_nm_a04; nextest 2 passed, 10464 skipped)
+- `lane.ps1 cargo fmt -p cimmeria-cell -- --check`: status=ok exit=0 ran=1.057s
+- `lane.ps1 cargo clippy -p cimmeria-cell --all-targets -- -D warnings`: status=ok exit=0 ran=1.269s
+- `live-db-test.ps1 target_frame_roster --no-capture`: status=ok exit=0 ran=70.054s (reload-db OK in 52s into sgw_nm_a04; nextest 2 passed, 10464 skipped; both target tests ran, 0.16 s and 0.51 s, no skip)
 - Revert proof: not required by the packet (live-DB investigation test).
 
 ## Open items
