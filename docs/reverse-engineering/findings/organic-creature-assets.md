@@ -145,6 +145,7 @@ The ScavDog doc reads the `s` prefix as "played on demand by `SGWAnim_SequenceLi
 - The AMBRat and the Rhinolion have one stance with `Combat = 0`, like the ScavDog. They have no combat idle and play the same set in and out of combat. **STRONGLY INFERRED.**
 - `MeleeDistance` is 0 on every stance, so no client asset gives these creatures an attack reach. What the client does with 0 is **UNRESOLVED**, as in NC-05.
 - **Collision** was not decoded. Each package carries a PhysicsAsset (`MOB_AMBrat_Physics` export 22, `MOB_Carnosaur_Physics` export 47, `MOB_Rhinolion_Physics`); the `RB_BodySetup` box sizes were not read, so nothing here gives a hit radius or a snout position. **UNRESOLVED.**
+  Superseded in part by [large-creature-physics-extents.md](large-creature-physics-extents.md) (NR-41e): the Carnosaur and Rhinolion box sizes.
 
 ## 4. KismetData, BodyParticles and BodySounds
 
@@ -248,4 +249,4 @@ Every client row is **ORIGINAL CLIENT VERIFIED (export tables)** unless the row 
 - What does `KD_MOBs.MOB-Hit` do on a body with no `sHit` (Rhinolion), and what plays when a sequence the server asks for is missing (AMBRat attack)?
 - Does any `GLB_Components` BodyComponent actually use `BS_MOB_Rat` and `BS_MOB_Rhinolion00`, and why is the Carnosaur's BodySet left out?
 - Who would play creature sounds? None of the three has an FEV project, so in the 2009 client these creatures were most likely silent apart from shared ability sounds. **STRONGLY INFERRED** from the audio directory.
-- What are the `RB_BodySetup` box sizes of the three PhysicsAssets? NC-05 decoded them for the ScavDog only.
+- What are the `RB_BodySetup` box sizes of the three PhysicsAssets? NC-05 decoded them for the ScavDog only. Answered for the Carnosaur and Rhinolion by NR-41e; the AMBRat stays open.
