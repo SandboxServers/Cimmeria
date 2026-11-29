@@ -31,7 +31,7 @@ Verdict classes: **covered** (an existing packet or finding owns it), **new defe
 | 7a | No crashes; pursuit, disengage, leash, return, respawn work | covered | Conclusive: skip in the lab (§ 4) |
 | 7b | ScavDog and Twilla Tree rotate abruptly | new defect | `face_target` (`fight.rs:541`) sets yaw in one step; `npc_movement.rs:245` likewise. NY-53d, after NR-41b reads the creatures' RotationRate |
 | 7c | Large creatures intersect the player in melee | new defect | `NPC_MELEE_RANGE` 3.0 is center-based (`aggro.rs:112`); the Titan box is about 4.2 x 3.1 m half-width (V1.1 F11). NX-32c (Titan) and NR-41d (other large creatures) |
-| 7d | Incomplete death animations | new defect | Cause unknown. Death sends event 5001 from the template's event set (`death/side_effects.rs:26-41`); many creature templates carry event set 570. NY-53e investigates |
+| 7d | Incomplete death animations | new defect | Cause unknown. death sends event set 1025 / sequence 2140 for every entity; the template's event set is not read on the death path (NY-53e audit § 1, CURRENT CIMMERIA IMPLEMENTATION); many creature templates carry event set 570. NY-53e investigates |
 
 ## 2. Titan combat text and the cooked_data refusal (hypothesis)
 
@@ -121,7 +121,7 @@ R2 can run alongside R1 (no R1 output is an input); it ships into PR 2 after R1,
 
 **NY-53e Incomplete death animations (investigation).** Agent npc-ai-spawn-advisor. Worktree `ny-53e`. Commit `docs(npc-combat): death sequence audit for the Z12 and Z14 creatures (NY-53e)`.
 - Files: new `docs/analysis/npc-combat-v1-2/worknotes/ny-53e-death-audit.md`.
-- Do: for each Z12 and Z14 template, list its `event_set_id`, whether that set maps event 5001 to a sequence (`sequence_map`, `death/side_effects.rs:41`), the sequence's NVPs, whether the named anim exists in the creature's AnimSet (`Death` per V1.1 F5 and NR-05), and how long the corpse stays before it leaves AoI compared with the anim length.
+- Do: for each Z12 and Z14 template, list its `event_set_id`, whether that set maps event 5001 to a sequence (the death path does not read it; see the audit § 1) (`sequence_map`, `death/side_effects.rs:41`), the sequence's NVPs, whether the named anim exists in the creature's AnimSet (`Death` per V1.1 F5 and NR-05), and how long the corpse stays before it leaves AoI compared with the anim length.
 - Output: the cause per creature (humanoid event set 570 on a creature skeleton, no 5001 row, early despawn, or client-side) and a proposed fix row. The architect cuts NY-53i from it.
 
 ### Wave R3: fixes gated on R1, L3 or an owner decision (6 packets; follow-ups in [followup-packets-2026-11-28.md](followup-packets-2026-11-28.md))
