@@ -150,7 +150,7 @@ export function createLedger(store, { now = () => new Date() } = {}) // -> Ledge
 2. `applyEvent(event)`:
    - Return null when `event.request` is missing or when the request row does not exist.
    - Otherwise, in one `store.tx`:
-     1. Insert a `request_events` row (`ts`, `kind`, `title`, `detail`, `refs`, `source`). When a row for the same request with the same `ts`, `kind`, `title` and `source` exists, the event is a replay (DS-19 retries): write nothing and return `{ ..., changed: false }`.
+     1. Insert a `request_events` row (`ts`, `kind`, `title`, `detail`, `refs`, `source`). When a row for the same request with the same `ts`, `kind`, `title`, `detail`, `refs` and `source` exists, the event is a replay (DS-19 retries): write nothing and return `{ ..., changed: false }`.
      2. Merge `extractRefs(title + ' ' + detail + ' ' + refs)` into `refs_json`.
      3. Compute `to = EVENT_STATUS[kind]`. When `to` is set, the current status is not final, and `to` differs from the current status, update `status` and `updated_at`. For a final `to`, also set `outcome = title`.
    - Return `changed` as true only when the status moved.
@@ -169,6 +169,7 @@ export function createLedger(store, { now = () => new Date() } = {}) // -> Ledge
   - `pr-opened` moves to `in-progress`.
   - `done` sets `outcome`.
   - A later `ci-red` leaves `done` unchanged (`changed: false`) but still records the event; the same `done` event applied twice leaves one `done` event row.
+  - Two events equal except `detail` give two `request_events` rows (the replay key covers `detail` and `refs`).
 - **`unauthorized`:** `pr-opened` leaves it `unauthorized`, and `accepted` moves it.
 - **Null cases:** an event with no `request`, or one for an unknown id, returns null and writes no row.
 - **`extractRefs`** on `"see https://github.com/o/r/pull/12 and #13, PR 14 #13"` gives the URL, `#13` and `#14`, de-duplicated.
@@ -254,8 +255,8 @@ export async function compactScope({ memory, scope, limits, memoryConfig, run /*
 5. `compactScope`:
    - `rows = memory.olderThanWindow(scope, { keep: windowMessages, afterMessageId: summary?.throughMessageId ?? null })`. With no rows, return `{ ok: true, compacted: 0 }`.
    - Call `run(prompt)`, then always `recordTurn({ kind: 'compact', scope, ok, costUsd, ... })`.
-   - **Erasure race.** `/forget` may run while `run` is awaited. On success, first re-check, synchronously with no `await` before `putSummary`: `memory.hasMessages(rows.map(r => r.id))` is true and `getSummary(scope)?.throughMessageId` still equals the value read at the start. If either fails, write nothing, return `{ ok: false, error: 'superseded' }` and log `compact.superseded`. Otherwise `putSummary` with:
-     - `throughMessageId` set to the last row's id;
+   - **Erasure race.** `/forget` may run while `run` is awaited. On success, first re-check, synchronously with no `await` before `putSummary`: `memory.hasMessages(rows.map(r => r.messageId))` is true and `getSummary(scope)?.throughMessageId` still equals the value read at the start. If either fails, write nothing, return `{ ok: false, error: 'superseded' }` and log `compact.superseded`. Otherwise `putSummary` with:
+     - `throughMessageId` set to the last row's `messageId`;
      - `participants` set to the unique author ids from the previous summary plus the new rows;
      - `messageCount` set to the previous count plus `rows.length`.
    - On failure, or a null parse, keep the old summary, return `{ ok: false, error }` and log `compact.failed`. It never throws.
