@@ -8,6 +8,7 @@
 
 mod horden;
 mod stance;
+mod target_frame_investigation;
 mod tasker;
 mod titan;
 mod titan_kit;
