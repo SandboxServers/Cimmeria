@@ -35,6 +35,7 @@ mod shutdown_report;
 mod start_profile_audit;
 mod startup;
 mod startup_report;
+mod tick_timing;
 pub(crate) mod ticks;
 
 /// Cross-service tests must restore the same objective roster as world entry.

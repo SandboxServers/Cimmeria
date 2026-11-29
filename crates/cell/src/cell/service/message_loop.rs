@@ -35,8 +35,9 @@ pub(super) async fn run_cell_loop(
 ) {
     tracing::debug!("Cell service message loop started");
 
-    let mut tick_interval = tokio::time::interval(std::time::Duration::from_millis(100));
+    let mut tick_interval = tokio::time::interval(super::tick_timing::TICK_PERIOD);
     let mut aoi_tick_counter: u32 = 0;
+    let mut timing = super::tick_timing::TickTiming::default();
 
     loop {
         tokio::select! {
@@ -85,7 +86,8 @@ pub(super) async fn run_cell_loop(
                     space_mgr.answer_entity_labels(req);
                 }
             }
-            _ = tick_interval.tick() => {
+            scheduled = tick_interval.tick() => {
+                let started = tokio::time::Instant::now();
                 // `.instrument()` wrapping `async { … }.await` — the tick
                 // body awaits, so a thread-local guard from `.entered()`
                 // would silently fall off across runtime thread switches.
@@ -347,6 +349,14 @@ pub(super) async fn run_cell_loop(
                 }
                 .instrument(tick_span)
                 .await;
+                let tick = aoi_tick_counter;
+                timing.note_tick(
+                    tick,
+                    tick.is_multiple_of(20),
+                    started.saturating_duration_since(scheduled),
+                    started.elapsed(),
+                    std::time::Instant::now(),
+                );
             }
         }
     }
