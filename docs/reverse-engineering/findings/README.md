@@ -116,6 +116,7 @@ This directory contains <!-- gen:re-findings-count -->120<!-- /gen:re-findings-c
 | `straegis-titan-animation-path.md` | NX-32d (npc-combat v1.1, 2026-11-28) | Straegis Titan skeletal animation path (no AnimTree or AnimSets at runtime), collision cylinder and the engine-default RotationRate (static RE, no code changed) | Class per row (see file) |
 | `npc-name-ids.md` | NY-07 (npc-combat-v1-2, 2026-11-28) | Client name texts for the nameless NPC templates, from the shipped `TextStrings.pak` (D-NY5: no invented names) | Class per row (see file) |
 | `jaffa-guard-lieutenant.md` | NY-08 (npc-combat-v1-2, 2026-11-28) | Praxis Jaffa Guard and Lieutenant: client assets and identity (`AR_J_Praxis.upk`, cooked paks) | Class per row (see file); static, no client run |
+| `death-kismet-graph.md` | NY-53i-b (npc-combat-v1-2, 2026-11-28) | `KIS-abilities_human.Death` graph (hook as variant selector, witness freeze vs `NonWitness` pose (late joiner STRONGLY INFERRED)), unreachable Titan/Ancient Drone death names, humanoid death anim inventory (C3, C4, C9) | ORIGINAL CLIENT VERIFIED (export reads); playback NOT TESTED LIVE |
 
 ## Finding Format
 
