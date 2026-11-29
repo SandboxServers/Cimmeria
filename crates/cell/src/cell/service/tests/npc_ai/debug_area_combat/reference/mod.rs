@@ -11,6 +11,7 @@ mod melee_preference;
 mod nid;
 mod placeholder_policy;
 mod pru;
+mod pru_melee_investigation;
 mod regression_harset;
 mod regression_tutorial;
 mod scavdog;
