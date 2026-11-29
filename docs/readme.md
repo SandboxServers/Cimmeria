@@ -84,6 +84,52 @@ Want to start contributing? Read **[../CONTRIBUTING.md](../CONTRIBUTING.md)** â€
 | Documentation files | <!-- gen:docs-md-count -->2,253<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
 | Rust tests (`#[test]` / `#[tokio::test]`) | <!-- gen:tests-total -->17,826<!-- /gen:tests-total --> across <!-- gen:tests-files -->2,965<!-- /gen:tests-files --> files (<!-- gen:tests-ci-gated -->14,868<!-- /gen:tests-ci-gated --> gated in CI) |
 | Live-DB regression guards | <!-- gen:tests-live-db -->2,897<!-- /gen:tests-live-db --> |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Rust tests (`#[test]` / `#[tokio::test]`) | <!-- gen:tests-total -->17,762<!-- /gen:tests-total --> across <!-- gen:tests-files -->2,949<!-- /gen:tests-files --> files (<!-- gen:tests-ci-gated -->14,804<!-- /gen:tests-ci-gated --> gated in CI) |
+| Live-DB regression guards | <!-- gen:tests-live-db -->2,862<!-- /gen:tests-live-db --> |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Rust tests (`#[test]` / `#[tokio::test]`) | <!-- gen:tests-total -->17,762<!-- /gen:tests-total --> across <!-- gen:tests-files -->2,949<!-- /gen:tests-files --> files (<!-- gen:tests-ci-gated -->14,804<!-- /gen:tests-ci-gated --> gated in CI) |
+| Live-DB regression guards | <!-- gen:tests-live-db -->2,862<!-- /gen:tests-live-db --> |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Rust tests (`#[test]` / `#[tokio::test]`) | <!-- gen:tests-total -->17,762<!-- /gen:tests-total --> across <!-- gen:tests-files -->2,949<!-- /gen:tests-files --> files (<!-- gen:tests-ci-gated -->14,804<!-- /gen:tests-ci-gated --> gated in CI) |
+| Live-DB regression guards | <!-- gen:tests-live-db -->2,862<!-- /gen:tests-live-db --> |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Rust tests (`#[test]` / `#[tokio::test]`) | <!-- gen:tests-total -->17,762<!-- /gen:tests-total --> across <!-- gen:tests-files -->2,949<!-- /gen:tests-files --> files (<!-- gen:tests-ci-gated -->14,804<!-- /gen:tests-ci-gated --> gated in CI) |
+| Live-DB regression guards | <!-- gen:tests-live-db -->2,862<!-- /gen:tests-live-db --> |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Rust tests (`#[test]` / `#[tokio::test]`) | <!-- gen:tests-total -->17,762<!-- /gen:tests-total --> across <!-- gen:tests-files -->2,949<!-- /gen:tests-files --> files (<!-- gen:tests-ci-gated -->14,804<!-- /gen:tests-ci-gated --> gated in CI) |
+| Live-DB regression guards | <!-- gen:tests-live-db -->2,862<!-- /gen:tests-live-db --> |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Rust tests (`#[test]` / `#[tokio::test]`) | <!-- gen:tests-total -->17,762<!-- /gen:tests-total --> across <!-- gen:tests-files -->2,949<!-- /gen:tests-files --> files (<!-- gen:tests-ci-gated -->14,804<!-- /gen:tests-ci-gated --> gated in CI) |
+| Live-DB regression guards | <!-- gen:tests-live-db -->2,862<!-- /gen:tests-live-db --> |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Rust tests (`#[test]` / `#[tokio::test]`) | <!-- gen:tests-total -->17,762<!-- /gen:tests-total --> across <!-- gen:tests-files -->2,949<!-- /gen:tests-files --> files (<!-- gen:tests-ci-gated -->14,804<!-- /gen:tests-ci-gated --> gated in CI) |
+| Live-DB regression guards | <!-- gen:tests-live-db -->2,862<!-- /gen:tests-live-db --> |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Rust tests (`#[test]` / `#[tokio::test]`) | <!-- gen:tests-total -->17,762<!-- /gen:tests-total --> across <!-- gen:tests-files -->2,949<!-- /gen:tests-files --> files (<!-- gen:tests-ci-gated -->14,804<!-- /gen:tests-ci-gated --> gated in CI) |
+| Live-DB regression guards | <!-- gen:tests-live-db -->2,862<!-- /gen:tests-live-db --> |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Rust tests (`#[test]` / `#[tokio::test]`) | <!-- gen:tests-total -->17,762<!-- /gen:tests-total --> across <!-- gen:tests-files -->2,949<!-- /gen:tests-files --> files (<!-- gen:tests-ci-gated -->14,804<!-- /gen:tests-ci-gated --> gated in CI) |
+| Live-DB regression guards | <!-- gen:tests-live-db -->2,862<!-- /gen:tests-live-db --> |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Rust tests (`#[test]` / `#[tokio::test]`) | <!-- gen:tests-total -->17,762<!-- /gen:tests-total --> across <!-- gen:tests-files -->2,949<!-- /gen:tests-files --> files (<!-- gen:tests-ci-gated -->14,804<!-- /gen:tests-ci-gated --> gated in CI) |
+| Live-DB regression guards | <!-- gen:tests-live-db -->2,862<!-- /gen:tests-live-db --> |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Documentation files | <!-- gen:docs-md-count -->2,221<!-- /gen:docs-md-count --> (`find docs -name '*.md' \| wc -l`) |
+| Rust tests (`#[test]` / `#[tokio::test]`) | <!-- gen:tests-total -->17,762<!-- /gen:tests-total --> across <!-- gen:tests-files -->2,949<!-- /gen:tests-files --> files (<!-- gen:tests-ci-gated -->14,804<!-- /gen:tests-ci-gated --> gated in CI) |
+| Live-DB regression guards | <!-- gen:tests-live-db -->2,862<!-- /gen:tests-live-db --> |
 | End-to-end PL/pgSQL smoke scripts | 3 |
 
 ## Document Map
