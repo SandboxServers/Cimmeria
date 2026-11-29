@@ -23,18 +23,11 @@ enum Row {
     Moved { pass: usize, yaw: f32, x: f32 },
     /// The NPC's cooldown for `ability` started (the AI launched it).
     Launch { pass: usize, ability: i32 },
-    /// An `onSequence` from the NPC (a Source sequence).
-    Source {
-        pass: usize,
-        sequence: i32,
-        cast: i32,
-    },
-    /// An `onSequence` for the player's own entity in 2002..=2006 (a hit).
-    Hit {
-        pass: usize,
-        sequence: i32,
-        cast: i32,
-    },
+    /// An `onSequence` from the NPC (a Source sequence): pass, sequence, cast.
+    Source(usize, i32, i32),
+    /// An `onSequence` for the player's own entity in 2002..=2006 (a hit):
+    /// pass, sequence, cast.
+    Hit(usize, i32, i32),
     /// Any other message to the player (effect results, stats): its name.
     Other { pass: usize, name: String },
 }
@@ -59,7 +52,7 @@ fn first_facing_pass(rows: &[Row], bearing: f32) -> Option<usize> {
 /// The first pass of a `Source` row, and the first `Launch` pass.
 fn first_source_pass(rows: &[Row]) -> Option<usize> {
     rows.iter().find_map(|r| match r {
-        Row::Source { pass, .. } => Some(*pass),
+        Row::Source(pass, ..) => Some(*pass),
         _ => None,
     })
 }
@@ -179,17 +172,9 @@ mod live_db {
                     let sequence = i32::from_le_bytes(args[0..4].try_into().unwrap());
                     let cast = i32::from_le_bytes(args[args.len() - 4..].try_into().unwrap());
                     if entity_id == NPC {
-                        rows.push(Row::Source {
-                            pass,
-                            sequence,
-                            cast,
-                        });
+                        rows.push(Row::Source(pass, sequence, cast));
                     } else if entity_id == PLAYER && (2002..=2006).contains(&sequence) {
-                        rows.push(Row::Hit {
-                            pass,
-                            sequence,
-                            cast,
-                        });
+                        rows.push(Row::Hit(pass, sequence, cast));
                     } else {
                         rows.push(Row::Other {
                             pass,
@@ -206,11 +191,7 @@ mod live_db {
                 {
                     let sequence = i32::from_le_bytes(args[0..4].try_into().unwrap());
                     let cast = i32::from_le_bytes(args[args.len() - 4..].try_into().unwrap());
-                    rows.push(Row::Hit {
-                        pass,
-                        sequence,
-                        cast,
-                    });
+                    rows.push(Row::Hit(pass, sequence, cast));
                 }
                 CellToBaseMsg::EntityMoved { .. } => {}
                 other => rows.push(Row::Other {
@@ -222,6 +203,9 @@ mod live_db {
     }
 
     /// Run `plan`: one loop iteration per 100 ms pass, in `message_loop.rs` order.
+    /// Cooldowns expire in wall-clock time; the O3 pins hold because each cooldown
+    /// is at least 0.5 s shorter than the AI cycle multiple it is rounded up to
+    /// (1.5 s vs 2 s, 3.0 s vs 4 s).
     async fn run(pool: &sqlx::PgPool, plan: &Plan) -> Vec<Row> {
         let mut mgr = setup(pool, plan).await;
         let (tx, mut rx) = mpsc::channel(65_536);
@@ -271,17 +255,6 @@ mod live_db {
                 eprintln!("  {r:?}");
             }
         }
-        let moved = rows
-            .iter()
-            .filter(|r| matches!(r, Row::Moved { .. }))
-            .count();
-        eprintln!(
-            "  (+{moved} Moved rows; first 3: {:?})",
-            rows.iter()
-                .filter(|r| matches!(r, Row::Moved { .. }))
-                .take(3)
-                .collect::<Vec<_>>()
-        );
     }
 
     /// S1/S2 over one creature and distance (NPC faces away at the start).
@@ -296,15 +269,14 @@ mod live_db {
         let rows = run(pool, &plan).await;
         show(label, &rows);
         let mgr = fight_space(pool, [0.0, 0.0, 0.0]).await;
-        let defs: Vec<_> = ABILITIES
-            .iter()
-            .filter_map(|id| {
-                mgr.ability_defs
-                    .get(id)
-                    .map(|d| (*id, d.warmup, d.cooldown))
-            })
-            .collect();
-        eprintln!("NY-53n {label} (ability, warmup s, cooldown s): {defs:?}");
+        for r in &rows {
+            if let Row::Launch { ability, .. } = r {
+                assert_eq!(
+                    mgr.ability_defs[ability].warmup, 0.0,
+                    "{label}: O4, warmup of {ability}"
+                );
+            }
+        }
         rows
     }
 
@@ -380,7 +352,7 @@ mod live_db {
             assert_eq!(l.get(1).copied(), Some(59), "k={k} O3: {l:?}");
             assert!(
                 rows.iter().all(|r| match r {
-                    Row::Launch { pass, .. } | Row::Source { pass, .. } => *pass % 20 == 19,
+                    Row::Launch { pass, .. } | Row::Source(pass, ..) => *pass % 20 == 19,
                     _ => true,
                 }),
                 "k={k}: every launch and attack lands on a 20-pass AI pass: {rows:#?}"
@@ -404,19 +376,18 @@ mod live_db {
         let (tx, mut rx) = mpsc::channel(1024);
         crate::cell::service::ticks::run_aoi_tick(&tx, &mut mgr).await;
         crate::cell::service::ticks::run_aoi_tick(&tx, &mut mgr).await;
-        let mut moved = Vec::new();
-        while let Ok(m) = rx.try_recv() {
-            if let CellToBaseMsg::EntityMoved {
-                witness_id: PLAYER,
-                entity_id: NPC,
-                position,
-                direction,
-                ..
-            } = m
-            {
-                moved.push((position, direction));
-            }
-        }
+        let moved: Vec<_> = std::iter::from_fn(|| rx.try_recv().ok())
+            .filter_map(|m| match m {
+                CellToBaseMsg::EntityMoved {
+                    witness_id: PLAYER,
+                    entity_id: NPC,
+                    position,
+                    direction,
+                    ..
+                } => Some((position, direction)),
+                _ => None,
+            })
+            .collect();
         assert_eq!(moved.len(), 2, "one row per tick: {moved:?}");
         assert_eq!(moved[0], moved[1], "no diff between the rows");
     }
