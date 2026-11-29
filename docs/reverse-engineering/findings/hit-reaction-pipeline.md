@@ -193,8 +193,8 @@ Changes for NY-21 / NY-23:
 |---|---|---|
 | D-NY9a: which `SeqEvent_EffectPulse` `EventType` (0-4) each event id 2002-2006 fires | decode the handler map `DAT_01ef22fc` behind `FUN_00d01bd0` | Answered in [§ NY-53a D-NY9a](#d-ny9a-event-id-to-eventtype) (dispatch ORIGINAL CLIENT VERIFIED; compare STRONGLY INFERRED) |
 | D-NY9b: CombatQueue `onEffectResults` (`0x00eb1630` area): ResultCode → Lua `hitType` remap, EffectID lookup | headless decompile of `0x00eb1630`, `0x00eb1230`, `0x00eb0a70`, `0x00eb11a0`; the run this packet queued failed on the Ghidra project lock | Ingress answered in [§ NY-53a D-NY9b](#d-ny9b-combatqueue-oneffectresults); Lua remap still UNRESOLVED |
-| D-NY9c: whether any target template reaches the `KD_MOBs` `MOB-Hit*` entries (KeyNames dumped, §3); `Burst_Target`'s `Abilities` literal is the candidate | decode the `VariableLinks` of `Burst_Target` (D-NY9f) | Answered in [§ NY-53a D-NY9c/f](#d-ny9c-and-d-ny9f-target-template-wiring) (ORIGINAL CLIENT VERIFIED) |
-| D-NY9g: ScavDog (76) AnimSet `sHit` and whether its `KD_MOBs` `MOB-Hit*` entries are reached | inspect-export --props on the ScavDog body package and `Character\KD_MOBs.upk` | Answered in [§ NY-53a D-NY9g](#d-ny9g-scavdog) (ORIGINAL CLIENT VERIFIED) |
+| D-NY9c: whether any target template reaches the `KD_MOBs` `MOB-Hit*` entries (KeyNames dumped, §3); `Burst_Target`'s `Abilities` literal is the candidate | decode the `VariableLinks` of `Burst_Target` (D-NY9f) | Answered in [§ NY-53a D-NY9c/f](#d-ny9c-and-d-ny9f-target-template-wiring) (wiring ORIGINAL CLIENT VERIFIED; whether Recoil plays by itself UNRESOLVED) |
+| D-NY9g: ScavDog (76) AnimSet `sHit` and whether its `KD_MOBs` `MOB-Hit*` entries are reached | inspect-export --props on the ScavDog body package and `Character\KD_MOBs.upk` | Answered in [§ NY-53a D-NY9g](#d-ny9g-scavdog) (ScavDog assets and dead KD links ORIGINAL CLIENT VERIFIED; the resulting flinch rule STRONGLY INFERRED) |
 | D-NY9f: the variable-link wiring of `SeqAct_ComponentSlotData` 797-803 / 754-760 / 778-783 to the SeqVars in §2 | decode `VariableLinks` arrays (`extract_kismet` prints counts only) | Answered in [§ NY-53a D-NY9c/f](#d-ny9c-and-d-ny9f-target-template-wiring) (ORIGINAL CLIENT VERIFIED) |
 
 ## NY-53a
@@ -205,7 +205,7 @@ Changes for NY-21 / NY-23:
 ### Summary
 
 - **The server sends the right thing for a player hitting an NPC.** Whether the NPC flinches then depends on the player's weapon KD and on the NPC body's AnimSet and AnimTree. Several bodies cannot flinch at all.
-- **An NPC hitting the player gets no flinch on the player's own screen** for single-shot and burst weapons. The client's `Burst_Target` skips the animation when the target is the local player (ORIGINAL CLIENT VERIFIED, `SeqCond_CompareObject` 2338). `Sing_Target` is STRONGLY INFERRED to skip the same way, because its compare export is not named. Only melee (`Melee_Target`) plays on the local player.
+- **An NPC hitting the player gets no flinch on the player's own screen** for burst weapons (ORIGINAL CLIENT VERIFIED) and, probably, single-shot weapons (STRONGLY INFERRED). The client's `Burst_Target` skips the animation when the target is the local player (ORIGINAL CLIENT VERIFIED, `SeqCond_CompareObject` 2338). `Sing_Target` is STRONGLY INFERRED to skip the same way, because its compare export is not named. Only melee (`Melee_Target`) plays on the local player.
 - **The Jaffa reaction is probably intermittent by design (STRONGLY INFERRED; no live run, which weapon and which stance Lomiada used is unknown).** A glance or miss from the Jaffa staff KD names no animation, and the Jaffa body's staff-stance AnimSets have no `sHitS`/`cHitS` for burst hits. The two remaining candidates, the instance cap and the attack animation overriding the flinch, are unproven.
 - **The evidence does not support a shared server-only flinch fix.** The proposed NY-53h is a server telemetry field plus corrected UAT expectations, not a wire change. See [§ NY-53h proposal](#ny-53h-proposal).
 
@@ -369,7 +369,7 @@ Ranked by evidence:
 2. **Burst hits on a staff-stance Jaffa find no `sHitS` (ORIGINAL CLIENT VERIFIED for the AnimSets; STRONGLY INFERRED for the effect).**
    - The JM StaffMelee and StaffRanged sets have no `sHitS`/`cHitS`, and JM has no StaffShared set. So a player's burst weapon can fail to make a Jaffa flinch, while a single shot (`sHit`) works.
    - If the stance changes between relaxed and combat, the same weapon would flinch the Jaffa sometimes. That depends on which sets are loaded, which is UNRESOLVED.
-3. **The local-player skip (ORIGINAL CLIENT VERIFIED).** A Jaffa staff *shot* never flinches the player on their own screen, but a Jaffa *melee* hit does. A Jaffa that mixes 262 and 301 attacks looks intermittent.
+3. **The local-player skip (ORIGINAL CLIENT VERIFIED for Burst_Target and for the absence of a skip on Melee_Target; STRONGLY INFERRED for Sing_Target).** A Jaffa staff *shot* never flinches the player on their own screen, but a Jaffa *melee* hit does. A Jaffa that mixes 262 and 301 attacks looks intermittent.
 4. **Set coverage is not the cause (CURRENT CIMMERIA IMPLEMENTATION plus cooked pak).** Sets 262 (263, 309-312) and 301 (348-352) have a row for every event 2002-2006, so every result code sends a sequence.
 5. **The cull is not the cause at reference range.** 70 m is beyond the Debug Area reference spacing (`spawnlist_debug_area_reference.sql`). STRONGLY INFERRED; the per-mode radius copy is not traced.
 6. **The instance cap of 50 is a hypothesis (UNRESOLVED).** It can only bite under heavy multi-NPC fire: instances live up to the 10 s timeout, and each hit and swing creates one on the Source pawn.
@@ -388,7 +388,7 @@ NY-53h should instead be cut as:
 
 1. **Server telemetry (server-only).** The per-send row (`abilities.sequence`, `effect_hit`) already carries `result_code`, `event_id` and `sequence_id` at debug. What is missing is a row for a hit that sends nothing: `target_hit_event` returning `None` (`hit_sequence.rs:146-148`) and an effect with no `event_set_id` (`hit_sequence.rs:58-64`) both skip without a row. NY-53h adds one `debug!` row for each (outcome `no_event_for_result_code` and `no_event_set`), and raises the existing rows to `info!` only when the attacker or the target is a player. Then a UAT reviewer can tell "no flinch because glance" from "no flinch because nothing was sent" using SigNoz alone.
 2. **UAT expectations.** Regrade the Lomiada rows against the matrix:
-   - Single-shot and burst hits by NPCs give no self-flinch.
+   - Burst hits by NPCs give no self-flinch (ORIGINAL CLIENT VERIFIED, 2338). Single-shot hits by NPCs are expected to give none (STRONGLY INFERRED: the Sing_Target compare is not named); a live single-shot self-flinch would falsify that and is itself a finding.
    - Glance and miss give no Jaffa flinch.
    - Burst hits on staff-stance Jaffa give none.
    - Rhinolion never flinches (no hit sequence in its package). Titan: no player node found in `MOB_StraegisTitan` (see NX-32d for the tree). Beacon: UNRESOLVED (Generic AnimSet).
