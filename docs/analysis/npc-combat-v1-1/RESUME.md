@@ -1,35 +1,27 @@
 # npc-combat-v1-1 resume card
 
-Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) and [work-packets-w2-w5.md](work-packets-w2-w5.md). Kit spec: [kit-spec.md](kit-spec.md). UAT checklist: [uat-checklist.md](uat-checklist.md). Cross-campaign dispatch list: [../npc-combat-v1-2/worknotes/next-dispatch-2026-11-28.md](../npc-combat-v1-2/worknotes/next-dispatch-2026-11-28.md).
+Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md), [work-packets-w2-w5.md](work-packets-w2-w5.md) and, for PR 2, [../npc-combat-v1-2/worknotes/lomiada-uat-2026-11-28-reconcile.md](../npc-combat-v1-2/worknotes/lomiada-uat-2026-11-28-reconcile.md) § 3 (NX-32a-d, rules Q1-Q10). Kit spec: [kit-spec.md](kit-spec.md). UAT checklist: [uat-checklist.md](uat-checklist.md).
 
-## State (reconciled against git, 2026-11-28)
+## State (2026-11-29)
 
-- **Partial PR 1 contains everything merged so far** on `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). That covers NX-01..09, 11, 12a, 12b, 13..17, 19 and 20, plus the V2 and V1.2 packets merged there (see the ledgers). NX-10 is Done; NX-18 is not needed.
-- Wave 2 review: `ship` at pass 2 (it covered NX-17).
-- Wave 3 review (NX-16, NX-19, NX-20) ran and shipped at pass 3: `wave3-review-1.md` (fix), `wave3-review-2.md` (fix), `wave3-review-3.md` (ship). Fixes are `8a8bcc281` (pass 1) and `98dc96e6f` (pass 2).
-- PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here (D-NX12).
-- NX-07F is BlockedDependency on U9.
+- PR 1 is #2098 (`066e4b913`, merged): NX-01..09, 11, 12a, 12b, 13..17, 19 and 20. NX-10 Done; NX-18 not needed.
+- PR 2 is `npc-combat-all/pr2-integration` (worktree `npc-pr2`), not pushed.
+- Wave reviews: wave 2 `ship` at pass 2; wave 3 `ship` at pass 3.
+- **Owner decisions 2026-11-28:** D-NX13 amends D-NX4 (serve category-2 definitions for 3500-3503 and 3510, NX-32b, after the NX-32a trace confirms). V1.2 D-NY13: the Titan keeps its ranged band and gets a creature-specific melee reach (NX-32c). No V1.1 decision is open.
 
-## Remaining for PR 2
+## Ready now
 
-- V2 wave 4a, 4b and 4c; NR-20 (architect step, NR-27a/b and NR-37).
-- Labs L1 (NX-30 + NX-31), L2 and NR-40. Each needs "may I use the lab now?" first (D-NX10); the owner watches one short session (D-NX7).
-- Fix packets that the waves still owe.
-- NY-52 (BlockedDecision, D-NY8).
-- NX-07F (U9, `pawn+0x3d2`, read in the lab).
-- D-NY13 (the Titan's ranged band, BlockedDecision; recommended "keep the hold").
-- The three campaign reviews and close-outs (NX-40 and NX-41, NR-50/51, NY-60/61), as one close for PR 2.
+- NX-32a and NX-32d (R1) are merged; NX-32e (address-map rows, memory note, game-archaeology-specialist) is Ready but not in PR 2; its findings-index part landed in the PR 2 close-out. Brief addition: skip `regen.py`; ops runs it once after the close-out.
+
+## Blocked
+
+- NX-30/31 (Titan and Horden lab): L1 ran in part (`.claude/reports/npc-combat-all/l1-titan-server-evidence.md`, local report, not in git); the ledger rows read UATPending. The lab run was SKIPPED for PR 2 by owner decision (follow-up PR after L3). The Titan rows still owed run as L3-T in lab L3 (V1.2 NY-53b): ask "may I use the lab now?" (D-NX10). TEST ONLY / NOT TESTED LIVE.
+- NX-07F: BlockedDependency on U9 (`pawn+0x3d2`, a lab read or a decompile).
 
 ## Next action
 
-1. Lab L1 (NX-30 + NX-31, one session): ask "may I use the lab now?" first (D-NX10). Read U6 (pawn velocity) and, if possible, `pawn+0x3d2` (U9), which unblocks NX-07F. Output: `lab-results.md`.
-2. The architect cuts NX-32 from the FAIL rows.
-3. Run V2 wave 4a/4b/4c and NR-20 when their dependencies are in.
-4. Run the three campaign reviews and the close-outs once the labs and fix packets are in.
-
-## Open owner decisions
-
-- None in V1.1 (D-NX1..8 decided). D-NY13 (V1.2 ledger) concerns the Titan: BlockedDecision.
+1. Dispatch NX-32e (V1.2 RESUME) in the follow-up PR.
+2. After the PR 2 close-out: lab L3 (follow-up PR; NX-30/31, NX-32f and the L3-T/L3-B rows run there).
 
 ## Gates
 

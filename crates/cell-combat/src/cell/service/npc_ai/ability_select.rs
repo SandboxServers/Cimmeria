@@ -12,7 +12,8 @@ use crate::cell::space_manager::SpaceManager;
 /// which one applies is decided by `is_ranged`, not by the ability row
 /// alone:
 ///
-/// - **`is_ranged = false` → [`crate::cell::combat::NPC_MELEE_RANGE`].** A
+/// - **`is_ranged = false` → `melee_reach`** (the NPC's creature-specific melee
+///   reach, NX-32c; `NPC_MELEE_RANGE` unless its template has a row). A
 ///   swing has swing reach. This wins even over a non-zero `max_range`,
 ///   because 148 melee rows in `resources.abilities` carry a `max_range`
 ///   between 100 and 2500 UE3 units — 1 m to 25 m once the loader converts
@@ -25,9 +26,13 @@ use crate::cell::space_manager::SpaceManager;
 /// an ability the server knows nothing about must not be silently confined
 /// to 3 m. This keeps the pre-existing behaviour for every def-less ability
 /// the fixtures rely on.
-pub(super) fn effective_max_range(def: Option<&AbilityDef>, npc_attack_range: f32) -> f32 {
+pub(super) fn effective_max_range(
+    def: Option<&AbilityDef>,
+    npc_attack_range: f32,
+    melee_reach: f32,
+) -> f32 {
     match def {
-        Some(d) if !d.is_ranged => crate::cell::combat::NPC_MELEE_RANGE,
+        Some(d) if !d.is_ranged => melee_reach,
         Some(d) if d.max_range > 0.0 => d.max_range,
         _ => npc_attack_range,
     }
@@ -99,7 +104,8 @@ pub(super) fn npc_is_melee_only(npc_id: u32, space_mgr: &SpaceManager) -> bool {
 /// [`choose_npc_ability`] with a reach filter: prefer the lowest-id
 /// off-cooldown ability that can actually be used at `target_dist`, and
 /// fall back to the unfiltered pick when none can and no ranged ability
-/// reaches the target (D-NY3). Inside `NPC_MELEE_RANGE` an NPC (not a pet)
+/// reaches the target (D-NY3). Inside its melee reach (`melee_reach_m`,
+/// `NPC_MELEE_RANGE` unless its template has a row) an NPC (not a pet)
 /// takes an off-cooldown melee swing first (NC-20).
 ///
 /// This is the production entry point; the unfiltered
@@ -142,7 +148,7 @@ pub(super) fn npc_is_melee_only(npc_id: u32, space_mgr: &SpaceManager) -> bool {
 ///
 /// # Melee first inside reach (NC-20, D-NC4)
 ///
-/// An NPC whose target is inside `NPC_MELEE_RANGE` takes an off-cooldown melee
+/// An NPC whose target is inside its melee reach takes an off-cooldown melee
 /// ability before any ranged one, so a Jaffa at 2 m swings 710 rather than
 /// firing 584, and a Goa'uld (set 5) at 2 m swings 711. Pets are exempt and
 /// keep the lowest-id walk: the owner's kit order is theirs to pick.
@@ -154,7 +160,7 @@ pub(super) fn npc_is_melee_only(npc_id: u32, space_mgr: &SpaceManager) -> bool {
 /// `is_ranged = true` ability, so the filter either accepts the same pick
 /// the unfiltered walk would have made, or accepts nothing and delegates to
 /// it. Sets 4 and 5 are the only sets in the seed carrying a melee ability;
-/// they differ only inside `NPC_MELEE_RANGE`, where the melee half now wins.
+/// they differ only inside the melee reach, where the melee half now wins.
 pub(in crate::cell) fn choose_npc_ability_within_reach(
     npc_id: u32,
     space_mgr: &SpaceManager,
@@ -167,7 +173,8 @@ pub(in crate::cell) fn choose_npc_ability_within_reach(
     ability_ids.sort_unstable();
 
     let is_pet = super::pet::is_pet(space_mgr, npc_id);
-    if !is_pet && target_dist <= crate::cell::combat::NPC_MELEE_RANGE {
+    let melee_reach = super::melee_reach::melee_reach_m(space_mgr, npc_id);
+    if !is_pet && target_dist <= melee_reach {
         let melee = ability_ids.iter().copied().find(|&id| {
             !npc.abilities.is_on_cooldown(id)
                 && super::pet::ability_allowed(space_mgr, npc, id)
@@ -176,8 +183,11 @@ pub(in crate::cell) fn choose_npc_ability_within_reach(
                     .ability_defs
                     .get(&id)
                     .is_some_and(|d| !d.is_ranged)
-                && effective_max_range(space_mgr.ability_defs.get(&id), npc_attack_range)
-                    >= target_dist
+                && effective_max_range(
+                    space_mgr.ability_defs.get(&id),
+                    npc_attack_range,
+                    melee_reach,
+                ) >= target_dist
         });
         if melee.is_some() {
             return melee;
@@ -188,7 +198,11 @@ pub(in crate::cell) fn choose_npc_ability_within_reach(
         !npc.abilities.is_on_cooldown(id)
             && super::pet::ability_allowed(space_mgr, npc, id)
             && super::titan::ability_allowed(space_mgr, npc, id)
-            && effective_max_range(space_mgr.ability_defs.get(&id), npc_attack_range) >= target_dist
+            && effective_max_range(
+                space_mgr.ability_defs.get(&id),
+                npc_attack_range,
+                melee_reach,
+            ) >= target_dist
     });
 
     in_reach.or_else(|| {
@@ -206,8 +220,8 @@ pub(in crate::cell) fn choose_npc_ability_within_reach(
 /// the field carries the `0` sentinel meaning "use server default."
 ///
 /// `max_range` goes through [`effective_max_range`], so a melee ability
-/// (`is_ranged = false`) reports `NPC_MELEE_RANGE` rather than the ranged
-/// default — that is what turns the fight tick's existing out-of-range arm
+/// (`is_ranged = false`) reports the NPC's melee reach (`melee_reach_m`)
+/// rather than the ranged default — that is what turns the fight tick's existing out-of-range arm
 /// into "walk in before swinging."
 ///
 /// `min_range` is `0.0` when the def carries `0` (no minimum). Distinct
@@ -221,12 +235,14 @@ pub(in crate::cell) fn choose_npc_ability_within_reach(
 /// Returned as `(max, min)` because the call site reads `max` first in
 /// the in-range check.
 pub(super) fn ability_ranges(
+    npc_id: u32,
     chosen_ability: Option<i32>,
     space_mgr: &SpaceManager,
     npc_attack_range: f32,
 ) -> (f32, f32) {
     let def = chosen_ability.and_then(|id| space_mgr.ability_defs.get(&id));
-    let max_range = effective_max_range(def, npc_attack_range);
+    let melee_reach = super::melee_reach::melee_reach_m(space_mgr, npc_id);
+    let max_range = effective_max_range(def, npc_attack_range, melee_reach);
     let min_range = def.map_or(0.0, |d| d.min_range.max(0.0));
     (max_range, min_range)
 }

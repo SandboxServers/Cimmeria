@@ -9,8 +9,9 @@ use crate::cell::spawner::load_effect_defs;
 use crate::test_support::require_db_or_skip;
 
 /// `(ability set, ability)` rows of the V2 sets, sorted. Set 365 and the
-/// reserved sets stay empty; set 385 is NR-31's and sits outside this list.
-const SET_ROWS: [(i32, i32); 14] = [
+/// reserved sets stay empty; set 385 is NR-31's Straegis Fighter set (RECONSTRUCTED),
+/// and set 386 is NR-37's Straegis Beacon set, 3510 alone (D-NR13, RECONSTRUCTED).
+const SET_ROWS: [(i32, i32); 16] = [
     (366, 559),
     (366, 595),
     (373, 1216),
@@ -24,6 +25,8 @@ const SET_ROWS: [(i32, i32); 14] = [
     (383, 1433),
     (384, 1216),
     (384, 1433),
+    (385, 221),
+    (386, 3510),
     (390, 733),
 ];
 

@@ -11,6 +11,7 @@
 //! - [`stargate_overrides`]: the Debug Area gate (29) on category 13.
 //! - [`seed_id_uniqueness`]: template and spawn ids unique across the per-zone seed splits.
 
+mod ability_additions;
 mod category_map;
 mod committed_paks;
 mod dialog_overrides;

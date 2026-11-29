@@ -16,7 +16,7 @@ Every packet section in work-packets-batches.md repeats the rows and values it n
 | S3 | The B1 world templates are faction 1, 3 or 9, friendly to players, so no B1 world spawn fights a player. | NR-12's fight test clones the V1 `probe()` (template 4, hostile) with a B1 template's abilities and components. NR-36 adds a hostile Debug Area clone (template 1395) for the lab. |
 | S4 | Lineup 1411 (source 15) and 1450 (source 219) mirror V1 set 1, not a new pistol set. No B1 world template carries a pistol. | Set 365 is not seeded and stays reserved. NR-12 owns 1411 and 1450 because they sit between its B1 lineup rows. |
 | S5 | D-NR7 moves templates 210 and 211 from set 5 to set 4. The Harset guard `HARSET_SET_PROBE_TEMPLATES` (`crates/cell-combat/src/cell/spawner_tests/harset/mod.rs:95-97`) uses template 210 as its set-5 probe. | NR-32b re-bases that probe on a synthetic set-5 record and keeps set 5 seeded. |
-| S6 | The Straegis Beacon (77, lineup 1568) has no attack of its own: NR-08 found only pet and aura abilities. | D-NR13 (BlockedDecision): hold fire is recommended. Until the owner rules, NR-34 pins 77 and 1568 NULL. |
+| S6 | The Straegis Beacon (77, lineup 1568) had no attack in the client: NR-08 found only pet and aura abilities. | D-NR13 (Decided, owner 2026-11-28): the Beacon attacks. NR-37 arms 77 and 1568 with set 386 = 3510 (RECONSTRUCTED, NR-34r § 4). |
 | S7 | `is_stationary` stops movement only; a stationary NPC still picks targets and fires (`npc_ai/fight.rs:285`). Lineup actors stay passive through faction 1 alone. | Twilla (D-NR10) is stationary and fights. NR-25 sets `is_stationary` on its Z14 spawn 14344. |
 | S8 | Template 69 Malfunctioning Drone is faction 1, so its Z14 pen 14347 never attacks a player. Templates 210, 1404, 1406 and 63861 are faction 1 too. | NR-13 fight-tests 69 through a probe, and NR-40 grades pen 14347 "passive, as designed". NR-32a uses a probe for 1404. Changing a faction is out of scope. |
 | S9 | NR-11's mirror guard fails when a lineup row carries a set its source lacks. Lineup 1535 and 1536 mirror 210 and 211; the NR-26 rows mirror B7 templates. | A lineup row merges with or after its source: 1535 and 1536 move to NR-32b, and NR-26a and NR-26b follow NR-33a. |
@@ -37,7 +37,7 @@ Every packet section in work-packets-batches.md repeats the rows and values it n
 | 383 | 1433 | Lenny 73, lineup 1556 | same file (NR-11) | RECONSTRUCTED (NR-06) |
 | 384 | 1433, 1216 | Twilla Tree 80, lineup 1561 (D-NR10) | same file (NR-11) | RECONSTRUCTED (D-NR10) |
 | 385 | 221 | Straegis Fighter 78, lineup 1567 | `Abilities/Seed/ability_sets_npc_v2_straegis.sql` (NR-31) | RECONSTRUCTED (NR-08 § 4) |
-| 386 | reserved | Straegis Beacon, pending D-NR13 | | |
+| 386 | 3510 | Straegis Beacon 77, lineup 1568 | `Abilities/Seed/ability_sets_npc_v2_straegis.sql` (NR-37) | RECONSTRUCTED (NR-34r § 4) |
 | 390 | 733 | B7 unarmed hostile humanoids (D-NR6) | same file as 366 (NR-11) | STRONGLY INFERRED (D-NR6, NR-07) |
 | 391-399 | reserved | | | |
 
@@ -87,7 +87,7 @@ New file `Effects/Seed/effect_nvps_npc_v2.sql`, its `\ir` line after `\ir resour
 
 V1.1 rows in the same files: NX-13 owns 79 (ent :160) and lineup 1570 (:377); NX-17 owns 72 (ent :115) and leaves lineup 1558 (:352) NULL.
 
-**Hold fire (NR-34 pins, no seed edit).** Unas 105-110 and 132-137; Android lineup 1562; the "other" family 22, 36, 147, 173, 412, 17, 42, 43, 44, 1400-1403, 1526-1534 and 1538-1544; the training dummies 1310-1314; the neutrals 1332 and 1333; the Beacon 77 and lineup 1568 (D-NR13); lineup 1537 (the pet look, set 353 on its source) and 1415; lineup 1557 and 1558. Each resolves `Unresolved` today. A row an owner decision later arms leaves this table in the packet that arms it.
+**Hold fire (NR-34 pins, no seed edit).** Unas 105-110 and 132-137; Android lineup 1562; the "other" family 22, 36, 147, 173, 412, 17, 42, 43, 44, 1400-1403, 1526-1534 and 1538-1544; the training dummies 1310-1314; the neutrals 1332 and 1333; lineup 1537 (the pet look, set 353 on its source) and 1415; lineup 1557 and 1558. Each resolves `Unresolved` today. A row an owner decision later arms leaves this table in the packet that arms it.
 
 ## 5. Adjacency (C3)
 
@@ -107,7 +107,7 @@ Two packets that run at the same time edit rows with at least one unchanged line
 | 14362 | 211 | B6 | NR-32b (template), NR-36 (spawn row) |
 | 14363 | 82 | B7 | NR-33a (template), NR-36 (spawn row) |
 
-Tags `DebugArea_NR_Human_Firearm`, `DebugArea_NR_Jaffa_Staff`, `DebugArea_NR_Goauld_Ribbon`, `DebugArea_NR_Unarmed_Fists`; world 1300, `respawn_secs` 20, aggressive. Templates 1396-1399 stay reserved.
+Tags `DebugArea_NR_Human_Firearm`, `DebugArea_NR_Jaffa_Staff`, `DebugArea_NR_Goauld_Ribbon`, `DebugArea_NR_Unarmed_Fists`; world 1300, `respawn_secs` 20, aggressive. Template 1396 is NR-41a's hostile drone (spawn 14364, outside this table); 1397-1399 stay reserved.
 
 ## 7. Dependencies
 

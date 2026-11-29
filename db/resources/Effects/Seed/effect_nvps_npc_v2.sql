@@ -1,6 +1,6 @@
 -- NPC combat V2 effect NVPs (NR-11, batch-spec.md § 3, decision D-NR8). Each pair
 -- is the effect's own effect_desc; the lower id is HealthDamage, the next FocusDamage.
--- NVP ids 494-495 and 502-549 stay free. No script: NvpPlanner::add applies these.
+-- NVP ids 494-495 and 504-549 stay free (502-503 are effects_npc_v2_beacon.sql, NR-37). No script: NvpPlanner::add applies these.
 SET search_path = resources, pg_catalog;
 
 -- STRONGLY INFERRED (effect_desc): effect 774, ability 733 Fists Melee AA.

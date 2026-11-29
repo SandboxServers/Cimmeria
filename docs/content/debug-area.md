@@ -70,7 +70,7 @@ in their own seed files:
 - DR-03b (the Armory, [debug-armory campaign](../analysis/debug-armory/README.md)): `entity_templates_debug_area_armory.sql` (templates 1610-1616), `spawnlist_debug_area_armory.sql` (spawns 14110-14116) and `item_lists_debug_area_armory.sql` (buy lists 1310-1316, sell list 1349), inside the free block templates 1610-1659, spawns 14110-14299, item lists 1310-1349. See [Armory](#armory).
 - NC-03 (Z12, the combat reference range, [npc-combat-reference campaign](../analysis/npc-combat-reference/README.md)): `entity_templates_debug_area_reference.sql` (templates 1380-1381; 1382-1389 reserved) and `spawnlist_debug_area_reference.sql` (spawns 14300-14304; 14305-14319 reserved), inside the block templates 1380-1389, spawns 14300-14319. See [Combat reference range](#combat-reference-range).
 - NX-03 (Z13, the creature range, [npc-combat-v1-1 campaign](../analysis/npc-combat-v1-1/README.md)): `spawnlist_debug_area_creatures.sql` (spawns 14320-14321; 14322-14339 reserved), inside the block spawns 14320-14339. See [Creature range](#creature-range).
-- NR-03 (Z14, the roster range, [npc-combat-v2 campaign](../analysis/npc-combat-v2/README.md)): `spawnlist_debug_area_roster.sql` (spawns 14340-14349; 14350-14399 reserved, NR-10 adds the human, Jaffa and Goa'uld rows from 14360), inside the block spawns 14340-14399. See [Roster range](#roster-range).
+- NR-03 (Z14, the roster range, [npc-combat-v2 campaign](../analysis/npc-combat-v2/README.md)): `spawnlist_debug_area_roster.sql` (spawns 14340-14349 and 14360-14364; 14350-14399 reserved; NR-36 adds the human, Jaffa, Goa'uld and unarmed rows from 14360; NR-41a adds the hostile drone 14364), inside the block spawns 14340-14399. See [Roster range](#roster-range).
 
 Heading 0 faces +Z and -1.5708 faces -X.
 
@@ -138,7 +138,7 @@ x 396, neutral at x 412, and a hostile pen at x 436 to 440.
 | Friendly | Two factions the reaction table makes friendly to players: 1 (World Object, what every seeded friendly NPC uses) and 9 (Friendly_Ambient). | No | Never |
 | Neutral | Faction 7 (Neutral_Ambient): neutral to players. | No | Never |
 | Neutral, pinned | A faction-10 Jaffa with `aggression_override` 3 (NEUTRAL) on the spawn: passive, but damageable. | Yes | Only when shot |
-| Hostile pen | Three faction-10 templates as seeded elsewhere: 35 Ba'al's Jaffa (no set, idles) at the front, 24 NID Guard (SMG set 3) at the back, 78 Straegis Fighter (no set, idles). Hostile on sight. | Yes | On approach |
+| Hostile pen | Three faction-10 templates as seeded elsewhere: 35 Ba'al's Jaffa (set 4, NR-21) at the front, 24 NID Guard (SMG set 3) at the back, 78 Straegis Fighter (set 385 = 221 Energy Shock, NR-31). Hostile on sight. | Yes | On approach |
 
 Players can damage only faction 10 (`player_may_attack_pve`), so the neutral
 row answers the plan's question "damageable or not" with **not**: a neutral
@@ -175,7 +175,7 @@ How to test:
 
 Zone Z5, west of the yard: a slope rising north from y 12 to y 22 at x 26 to
 28, the open ground east of it, and a flat dry basin at x 116. Every NPC is
-faction 10 and level 1, has no ability set, so it idles with a combat_profile_unresolved warning (NC-30), and respawns after 30 s.
+faction 10 and level 1, takes ability set 390 (733 Fists Melee AA; STRONGLY INFERRED, NR-33b, D-NR6; TEST ONLY / NOT TESTED LIVE), so it fights with its fists once it aggroes, and respawns after 30 s.
 
 | Station | Template | Behaviour | Tuning |
 |---|---|---|---|
@@ -726,34 +726,43 @@ Both y values are grounded from
 Z14 (NR-03) is where the NPC combat V2 campaign
 ([docs/analysis/npc-combat-v2](../analysis/npc-combat-v2/README.md))
 adds the first pens for the V2 creature, Straegis and mechanical families. It
-is seed only (`spawnlist_debug_area_roster.sql`, spawns 14340 to 14349; 14350
-to 14399 are reserved, and NR-10 adds the human, Jaffa and Goa'uld rows from
-14360). Templates 69 to 81 are the creature and mechanical rows already in
-`entity_templates.sql`, so no template is added. Every row is on world 1300,
-aggressive (`aggression_override` NULL, template default), with a 20 s respawn
-and no loot override.
+is seed only (`spawnlist_debug_area_roster.sql`, spawns 14340 to 14349 and 14360
+to 14364; 14350 to 14399 are reserved). NR-36 adds the human, Jaffa, Goa'uld and
+unarmed rows. NR-41a adds the hostile drone 14364. Templates 69 to 81 are the creature and mechanical rows already in
+`entity_templates.sql`. Template 1395 (NR-36) is a hostile copy of 174 in
+`entity_templates_debug_area_roster.sql` (set 366, faction 10); template 1396 (NR-41a)
+is a hostile copy of 69 there (set 373, faction 10), and world template 69 and spawn 14347
+stay faction 1 (passive). The other three new rows reuse templates 34, 211 and 82. Every row is on world 1300 with `aggression_override` NULL
+(the template default decides: every template here is hostile except 69, faction 1, which is passive), with a 20 s respawn and no loot
+override.
 
 | Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
 |---|---|---|---|---|
 | `DebugArea_NR_Creature_AMBRat` | 14340 | 74 AMBRat | (-25, 30.45, -770) | Bites in reach (set 380 = 983 Bite, NR-14) |
-| `DebugArea_NR_Creature_Carnosaur` | 14341 | 71 Carnosaur | (-20, 33.16, -725) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Creature_Rhinolion` | 14342 | 75 Rhinolion | (-20, 37.13, -670) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Creature_Lenny` | 14343 | 73 Lenny | (5, 16.10, -800) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Creature_TwillaTree` | 14344 | 80 Twilla Tree | (125, -12.10, -765) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Straegis_Fighter` | 14345 | 78 Straegis Fighter | (120, -8.87, -810) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Straegis_Beacon` | 14346 | 77 Straegis Beacon | (205, -10.47, -800) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Mechanical_MalfunctioningDrone` | 14347 | 69 Malfunctioning Drone | (250, -8.61, -805) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Mechanical_BattleWalker` | 14348 | 70 BattleWalker | (275, 5.35, -665) | Holds fire until its NR batch lands |
-| `DebugArea_NR_Mechanical_AncientDrone` | 14349 | 81 Ancient Drone | (195, -2.16, -845) | Holds fire until its NR batch lands |
+| `DebugArea_NR_Creature_Carnosaur` | 14341 | 71 Carnosaur | (-20, 33.16, -725) | Bites in reach (set 381 = 983 Bite, NR-22; own Attack1 through set 1610, NR-27a, RECONSTRUCTED; client play NOT TESTED LIVE) |
+| `DebugArea_NR_Creature_Rhinolion` | 14342 | 75 Rhinolion | (-20, 37.13, -670) | Mob Strikes in reach (set 382 = 1433 Mob Strike, NR-23; own Attack1 through set 1611, NR-27a, RECONSTRUCTED; client play NOT TESTED LIVE; display name "Rhinolion" (D-NY14, RECONSTRUCTED)) |
+| `DebugArea_NR_Creature_Lenny` | 14343 | 73 Lenny | (5, 16.10, -800) | Mob Strikes in reach (set 383 = 1433 Mob Strike, NR-24; own sMAttack1 through set 1612, NR-27b, RECONSTRUCTED; client play NOT TESTED LIVE) |
+| `DebugArea_NR_Creature_TwillaTree` | 14344 | 80 Twilla Tree | (125, -12.10, -765) | Does not move. Mob Strikes in reach and fires Drone Ranged at 8 m (set 384 = 1433 + 1216, NR-25; own sets 1613 and 1614, NR-27b, RECONSTRUCTED; client play NOT TESTED LIVE) |
+| `DebugArea_NR_Straegis_Fighter` | 14345 | 78 Straegis Fighter | (120, -8.87, -810) | TEST ONLY: fires 221 Energy Shock (set 385, RECONSTRUCTED, NR-31); NOT TESTED LIVE |
+| `DebugArea_NR_Straegis_Beacon` | 14346 | 77 Straegis Beacon | (205, -10.47, -800) | Fires Beacon Pulse 3510 (set 386, NR-37, RECONSTRUCTED); does not move; TEST ONLY: NOT TESTED LIVE |
+| `DebugArea_NR_Mechanical_MalfunctioningDrone` | 14347 | 69 Malfunctioning Drone | (250, -8.61, -805) | Passive (faction 1); seeded set 373 = 1216 (STRONGLY INFERRED, NR-13); no NR presentation row |
+| `DebugArea_NR_Mechanical_BattleWalker` | 14348 | 70 BattleWalker | (275, 5.35, -665) | Seeded set 375 = 1186, 1216 (STRONGLY INFERRED, NR-13); no NR presentation row |
+| `DebugArea_NR_Mechanical_AncientDrone` | 14349 | 81 Ancient Drone | (195, -2.16, -845) | Seeded set 374 = 1209, 1216 (STRONGLY INFERRED, NR-13); no NR presentation row |
+| `DebugArea_NR_Human_Firearm` | 14360 | 1395 Firearm human (copy of 174, set 366) | (80, 21.31, -960) | TEST ONLY: fires 559 and 595 (set 366); NOT TESTED LIVE |
+| `DebugArea_NR_Jaffa_Staff` | 14361 | 34 Jaffa staff | (150, 5.62, -880) | TEST ONLY: fires 584 and 710 (set 4, NR-21); NOT TESTED LIVE |
+| `DebugArea_NR_Goauld_Ribbon` | 14362 | 211 Goa'uld ribbon | (46, 5.19, -810) | Carries set 5 (711, 712) today; NR-32 re-bases it. NOT TESTED LIVE |
+| `DebugArea_NR_Unarmed_Fists` | 14363 | 82 Unarmed fists | (10, 5.19, -850) | TEST ONLY: fights with fists (set 390 = 733 Fists Melee AA, STRONGLY INFERRED, NR-33a); NOT TESTED LIVE |
+| `DebugArea_NR_Mechanical_HostileDrone` | 14364 | 1396 Malfunctioning Drone (copy of 69, faction 10, set 373) | (420, 4.13, -860) | TEST ONLY: fires Drone Ranged 1216 (set 373, STRONGLY INFERRED, NR-41a); NOT TESTED LIVE |
 
-The ten pens are on the Z1 plaza ground that the arrival reaches, with y grounded
+The fifteen pens are on the Z1 plaza ground that the arrival reaches, with y grounded
 from `ihpet_crater_light.nav`. Each pen is 40 m or more from every other pen and
 from every world-1300 spawn, cover node and fixed point, 50 m or more from Horden,
 and clear of the Slope patrol and every other station by the reach guard's distance.
-The nearest one to the Z13 Titan (the BattleWalker, 14348) is about 269 m away. Headings are 3.1416, which
+The nearest one to the Z13 Titan is now the hostile drone 14364, about 192 m away (the
+BattleWalker, 14348, is about 269 m). Headings are 3.1416, which
 faces -Z toward the Z1 plaza.
 
-**Route.** The test `roster_pens_stand_on_mesh_and_reach_from_arrival` finds a navmesh path from the Z1 arrival (251, 8, -962) to every pen; the longest navmesh route (to the BattleWalker, 14348) is about 576 m, and the shortest (the Ancient Drone, 14349) about 177 m. Nobody has walked the route in the client.
+**Route.** The test `roster_pens_stand_on_mesh_and_reach_from_arrival` finds a navmesh path from the Z1 arrival (251, 8, -962) to every pen; the longest navmesh route (to the BattleWalker, 14348) is about 577 m, and the shortest (the Ancient Drone, 14349) about 177 m. The route to the hostile drone (14364) is not measured. Nobody has walked the route in the client.
 
 ## Reach between stations
 
@@ -913,8 +922,8 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
 
 | Spawn | Template | Template name | Name shown | Level | Ability set | Position (x, z) |
 |---:|---:|---|---|---:|---|---|
-| 13304 | 77 | Straegis Beacon | Straegis Beacon | 1 | none (idles, warns) | (79, -592) |
-| 13305 | 78 | Straegis Fighter | Straegis Fighter | 1 | none (idles, warns) | (83, -592) |
+| 13304 | 77 | Straegis Beacon | Straegis Beacon | 1 | 386 (Beacon Pulse 3510, RECONSTRUCTED; neutral by aggression_override 3) | (79, -592) |
+| 13305 | 78 | Straegis Fighter | Straegis Fighter | 1 | 385 (Energy Shock 221, RECONSTRUCTED; neutral by aggression_override 3) | (83, -592) |
 | 13306 | 79 | Straegis Titan | Straegis Titan | 1 | 360 (Titan kit 3500-3503, RECONSTRUCTED; neutral by aggression_override) | (89, -592) |
 
 #### Creatures
@@ -923,11 +932,11 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
 |---:|---:|---|---|---:|---|---|
 | 13307 | 74 | AMBRat | Rat | 1 | 380 (Bite 983, RECONSTRUCTED; neutral by aggression_override 3) | (99, -592) |
 | 13308 | 76 | ScavDog | (none) | 1 | 6 (Mob Strike) | (103, -592) |
-| 13309 | 73 | Lenny | Lenny | 1 | none (idles, warns) | (107, -592) |
+| 13309 | 73 | Lenny | Lenny | 1 | 383 (Mob Strike 1433, RECONSTRUCTED; neutral by aggression_override 3) | (107, -592) |
 | 13310 | 72 | Horden | (none) | 1 | 361 (Bite 983, RECONSTRUCTED; neutral by aggression_override 3) | (113, -592) |
-| 13311 | 75 | Rhinolion | (none) | 1 | none (idles, warns) | (121, -592) |
-| 13312 | 71 | Carnosaur | Carnosaur | 1 | none (idles, warns) | (129, -592) |
-| 13313 | 80 | Twilla Tree | Twilla Vines | 1 | none (idles, warns) | (137, -592) |
+| 13311 | 75 | Rhinolion | (none) | 1 | 382 (Mob Strike 1433, RECONSTRUCTED; neutral by aggression_override 3) | (121, -592) |
+| 13312 | 71 | Carnosaur | Carnosaur | 1 | 381 (Bite 983, RECONSTRUCTED; neutral by aggression_override 3) | (129, -592) |
+| 13313 | 80 | Twilla Tree | Twilla Vines | 1 | 384 (Mob Strike 1433 + Drone Ranged 1216, RECONSTRUCTED; neutral by aggression_override 3) | (137, -592) |
 
 #### Humans: NID and SGC
 

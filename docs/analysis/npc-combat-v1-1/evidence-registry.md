@@ -107,10 +107,10 @@ Lineup template: 1570 (`db/resources/Entities/Seed/entity_templates_debug_area_l
 | Item | Creature | Settled by | Note |
 |---|---|---|---|
 | Titan materials and textures | 79 | NX-04 | Not yet listed |
-| Titan death animation (twelfth sequence) | 79 | NX-04 | README F5 |
+| Titan death animation (twelfth sequence) | 79 | NX-04 | Settled: `Death`, 329 frames, 10.97 s (NX-04, README F5); not in the AnimTree (NX-32d) |
 | Meaning of the `s` and `D` stance sets | 79 | NX-07 | README F11, D-NX6 |
 | Whether `sAnimOneShot` plays a Titan `D*` sequence | 79 | NX-07 | README F9 |
-| Client display of an unseen NPC ability id | 79 (and any new id) | NX-08 | README F10, D-NX4 |
+| Client display of an unseen NPC ability id | 79 (and any new id) | NX-08 | README F10, D-NX4 (amended by D-NX13). NX-32a (static): the combat log holds the line for an uncached id, STRONGLY INFERRED; NX-32b serves the entries. Lab A/B (L3-T, L3-B) still owed |
 | Titan sound content | 79 | NX-04, gate G2 | README F3 |
 | Horden particle systems | 72 | NX-06 | Not searched |
 | Horden animation in other builds | 72 | NX-06, gate G1 | D-NX1 |
@@ -123,5 +123,7 @@ Lineup template: 1570 (`db/resources/Entities/Seed/entity_templates_debug_area_l
 |---|---|---|---|
 | 72 Horden | `live_db_horden_picks_set_361`, `live_db_horden_bites_never_592`, `live_db_gallery_horden_stays_neutral` (live DB): pass 2026-11-28; revert of template 72 fails them | NX-17 | Server side PASS; animation UNRESOLVED (G1); sound UNRESOLVED (G2; event set 300 sfx1, see the event-set row) |
 | 79 Straegis Titan | `live_db_titan_fights_with_its_own_kit`, `live_db_titan_melee_in_reach_ranged_outside`, `live_db_titan_holds_tasker_until_half_health`, `live_db_titan_sends_its_sequences` (live DB, `creatures/titan.rs`): pass 2026-11-28, 36 titan tests pass (2026-11-28, before the V1.2 merges); re-run 2026-11-28 after wave 3 fix pass 1: live-DB filter `debug_area_combat` runs 95 tests, all pass (titan and v1_regression included); reverting the kit, tasker, sequence and melee-vs-ranged tests each fails. Melee-vs-ranged uses 12 m, not 20 m, because 20 m is outside the 18 m default aggro radius; the tasker test restricts the Titan to 3502/3503 at 12 m and sets only current Health | NX-16 | Server side PASS; animation UNRESOLVED (G1); sound UNRESOLVED (G2) |
+| 79 Straegis Titan (reach) | `live_db_titan_melee_reach_selects_and_holds_band` (live DB, `npc_ai/melee_reach_tests.rs`): row 79 gives 7.2 m, a template with no row keeps 3 m | NX-32c | Server side only; TEST ONLY / NOT TESTED LIVE; reach STRONGLY INFERRED; lab check owed (L3-T) |
+| 79 Straegis Titan, 3510 Beacon (definitions) | `additions_cover_exactly_the_five_ids`, `seed_rows_match_the_additions` (`resources/tests/ability_additions.rs`) | NX-32b | Server side only; TEST ONLY / NOT TESTED LIVE until the A/B lab check (L3-T, L3-B) |
 | 72 Horden (lab) | pending | NX-31 | UNRESOLVED |
 | 79 Straegis Titan (lab) | pending | NX-30 | UNRESOLVED |

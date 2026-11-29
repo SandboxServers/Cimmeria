@@ -69,7 +69,11 @@ fn served_entries_carry_the_patches_and_both_categories_resync() {
         "the moniker stays: {text}"
     );
 
-    assert_eq!(cache.overridden_elements(CATEGORY_ABILITIES), &[1218, 1646]);
+    // Category 2 also lists the NX-32b additions; `load_all` merges them.
+    assert_eq!(
+        cache.overridden_elements(CATEGORY_ABILITIES),
+        &[1218, 1646, 3500, 3501, 3502, 3503, 3510]
+    );
     assert_eq!(
         cache.overridden_elements(CATEGORY_ERROR_STRINGS),
         &[42, 10000, 10001, 10002, 10003, 20001]
@@ -107,6 +111,14 @@ fn patches_target_shipped_entries_in_categories_no_other_pass_owns() {
             .collect();
         if p.category == CATEGORY_ERROR_STRINGS {
             ours.extend(ERROR_STRING_ADDITIONS.iter().map(|a| a.error_id));
+        }
+        if p.category == CATEGORY_ABILITIES {
+            // NX-32b: `load_all` merges the generated definitions in.
+            ours.extend(
+                crate::base::ability_additions::ABILITY_ADDITIONS
+                    .iter()
+                    .map(|a| a.ability_id),
+            );
         }
         ours.sort_unstable();
         assert_eq!(

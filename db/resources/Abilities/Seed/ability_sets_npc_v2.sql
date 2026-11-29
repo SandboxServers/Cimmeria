@@ -1,5 +1,5 @@
 -- NPC combat V2 ability sets (NR-11, batch-spec.md § 2). No set holds 592.
--- Reserved and not seeded: 365, 367-372, 376-379, 385 (NR-31), 386, 387-389, 391-399.
+-- Reserved and not seeded: 365, 367-372, 376-379, 387-389, 391-399. Sets 385 (NR-31) and 386 (NR-37) live in ability_sets_npc_v2_straegis.sql.
 SET search_path = resources, pg_catalog;
 
 -- STRONGLY INFERRED (weapon-map.md): WP-Human rifle and SMG -> 559 and 595 (B1 humans, NR-12).

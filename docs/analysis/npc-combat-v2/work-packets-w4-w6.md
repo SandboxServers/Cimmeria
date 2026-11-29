@@ -264,11 +264,250 @@ D-NR13 is decided: the Straegis Beacon (template 77, lineup 1568, Debug Area spa
 
 ## Wave 4c: creature bindings, the Beacon and the recount (4 packets, on the integration branch)
 
-- **Starts:** once wave 4b is in and NR-20 has written the NR-27a, NR-27b and NR-37 sections here.
-- **Order:** NR-27a and NR-37 in parallel (disjoint files); NR-27b once NR-27a is in; NR-35 last, once every other wave 4 packet is in.
+- **Starts:** once wave 4b is in. NR-20 wrote the NR-27a, NR-27b and NR-37 sections below (2026-11-28).
+- **Order:** NR-27a and NR-37 in parallel; NR-27b once both are in (it adds the Beacon's wire test to NR-27a's file); NR-35 last, once every other wave 4 packet is in.
 - **Merge order:** NR-27a, NR-37, NR-27b, NR-35.
-- One packet-reviewer holds the wave.
-- NR-27a, NR-27b and NR-37: specified by NR-20 (§ Wave 3r).
+- **Adjacency:** NR-27a and NR-37 both edit `db/database.sql` (NR-27a after line 367, NR-37 after lines 283 and 320), `roster/mod.rs` (NR-27a after `mod placeholder_retired;`, NR-37 after `mod backlog;`) and `evidence-registry.md` (different tables). The hunks are 5 or more lines apart, so `merge-noff.ps1` merges them cleanly. NR-27b edits NR-27a's files and runs after both.
+- **Shipping:** every packet merges into the PR 2 integration branch (D-NR12); there is no per-packet PR. One packet-reviewer holds the wave.
+
+### NR-27a Carnosaur and Rhinolion play their own attack
+
+- **Agent:** packet-coder. **Host:** windows. **Depends:** wave 4b in. Runs in parallel with NR-37.
+- **Branch:** `npc-combat-v2/NR-27a-creature-presentation`, cut by `ops` at the integration head. **Worktree:** `nr-27a`. **Sentinels:** none. **NPC ids:** `340_270`, `340_271`.
+- **Commit:** `feat(seeds): Carnosaur and Rhinolion play their own attack animation (NR-27a)`
+- **Contract (D-NY2, D-NY4, the NY-31 ScavDog shape):**
+  - An NPC caster's ability plays the event set in `npc_ability_presentation (template_id, ability_id, event_set_id)` when a row exists, and the ability's own `event_set_id` otherwise. 983 Bite and 1433 Mob Strike both carry set 300, whose Ability_End sequence is the humanoid 346.
+  - The player receives the set's event 1001 (Ability_End) sequence as `onSequence` from the caster.
+  - A sequence the client's shipped Kismet PAK lacks needs a `SequenceOverride` in `crates/resources/src/base/sequence_overrides.rs`. Its NVPs equal the seeded `sequences_nvp` rows, in seed order (`every_override_matches_its_seeded_sequence_row`). An override must not shadow a shipped id (`on_disk_kismet_sequence_pak_is_the_client_shipped_file`).
+  - Own packages only: no particle, sound or socket from another creature.
+- **Ids:** the NR creature block is event sets 1610-1619 and sequences 3120-3129. NR-27a takes 1610-1611 and 3120-3121, NR-27b takes 1612-1614 and 3122-3124, and 1615-1619 and 3125-3129 stay free. NY-53 keeps 1601-1609 and 3101-3119.
+- **Files:**
+  - new `db/resources/Events/Seed/creature_v2_events.sql`, and its line `\ir resources/Events/Seed/creature_v2_events.sql` in `db/database.sql` directly after `\ir resources/Events/Seed/scavdog_events.sql` (line 367 when this was written);
+  - `db/resources/Entities/Seed/npc_ability_presentation.sql` (append two rows);
+  - `crates/resources/src/base/sequence_overrides.rs` (two entries after the ScavDog entry, before `];`, and one sentence in the module doc);
+  - `crates/resources/src/base/sequence_overrides_tests.rs`;
+  - `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/corrective/presentation_binding.rs` (the `map.len()` pin);
+  - new `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/roster/presentation.rs`, and `mod presentation;` in `roster/mod.rs` directly after `mod placeholder_retired;`;
+  - the Carnosaur and Rhinolion tables in `docs/analysis/npc-combat-v2/evidence-registry.md` (R6).
+- **Do:**
+  1. Write `creature_v2_events.sql` in the shape of `scavdog_events.sql`:
+     - a header comment naming the file's purpose (V2 creature attack presentation, NR-27a and NR-27b), the id block above, and this line: `-- No pfx, sfx or socket rows: NR-05 and NR-06 found no attack particle system or sound bank for these creatures (D-NY2).`;
+     - `SET search_path = resources, pg_catalog;`;
+     - the four sections `-- Event sets`, `-- Sequences (event 1001 Ability_End, ...)`, `-- Event set to sequence` and `-- Sequence NVPs, in override order`, with the column lists exactly as `scavdog_events.sql` writes them, one line per INSERT, and a C5 comment directly above every row.
+
+     | Table | Rows |
+     |---|---|
+     | `event_sets` | (1610, 'Carnosaur Bite source'); (1611, 'Rhinolion Mob Strike source') |
+     | `sequences` | (3120, 1001, 'KIS-abilities_human.KIS-SA_Effect_Source'); (3121, 1001, the same script) |
+     | `event_sets_sequences` | (1610, 3120); (1611, 3121) |
+     | `sequences_nvp` | (3120, 'sAnimOneShot', 'Attack1'); (3120, 'useAnims', '1'); (3121, 'sAnimOneShot', 'Attack1'); (3121, 'useAnims', '1') |
+
+     C5 on the Carnosaur rows: `-- RECONSTRUCTED (NR-27a): Attack1 is in MOB_Carnosaur_CombatAnimset (ORIGINAL CLIENT VERIFIED, NR-05); pairing it with 983 Bite is STRONGLY INFERRED`. On the Rhinolion rows: the same with `MOB_Rhinolion_Anims` and 1433 Mob Strike.
+  2. Append to `npc_ability_presentation.sql`, each row under its own C5 line:
+     ```sql
+     -- RECONSTRUCTED (NR-27a): Carnosaur (t71) Bite plays set 1610, not the humanoid set 300 (D-NY2, D-NY4)
+     INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (71, 983, 1610);
+     -- RECONSTRUCTED (NR-27a): Rhinolion (t75) Mob Strike plays set 1611, not the humanoid set 300 (D-NY2, D-NY4)
+     INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (75, 1433, 1611);
+     ```
+  3. In `sequence_overrides.rs`, add two entries after the ScavDog entry, in its shape:
+     ```rust
+     // Carnosaur Bite (NR-27a, RECONSTRUCTED, D-NY2): NVPs as seeded in
+     // creature_v2_events.sql, in seed order.
+     SequenceOverride {
+         sequence_id: 3120,
+         event_id: 1001,
+         kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+         nvps: &[("sAnimOneShot", "Attack1"), ("useAnims", "1")],
+     },
+     ```
+     The second entry is the same with 3121 and "Rhinolion Mob Strike". In the module doc, after the sentence that names the ScavDog entry, add: `The V2 creature entries (3120 onward) mirror creature_v2_events.sql (NR-27a, NR-27b).`
+- **Tests:**
+  1. `sequence_overrides_tests.rs`, no DB:
+     - in `every_override_matches_its_seeded_sequence_row`, add `seeded.extend(seeded_sequences("creature_v2_events.sql"));` after the scavdog line;
+     - add `creature_v2_overrides_carry_their_seeded_nvps`, the `scavdog_override_carries_its_seeded_nvps` shape in a loop over `const CREATURE_V2: std::ops::RangeInclusive<u32> = 3120..=3121;` (NR-27b widens it). For each id, find the override (`expect` names the id), filter `seeded_nvps("creature_v2_events.sql")` by id, then `assert_eq!(rows.len(), 2)` and `assert_eq!(ov.nvps, rows.as_slice())`.
+  2. `presentation_binding.rs`, live DB: read the `map.len()` pin at your head (1 when this was written) and raise it by 2. Name NY-31 and NR-27a in its message. Add `assert_eq!(map.get(&(71, 983)), Some(&1610), "Carnosaur Bite")` and the same for `(75, 1433)` and 1611, "Rhinolion Mob Strike".
+  3. New `roster/presentation.rs`: a module doc that names NR-27a, NR-27b and D-NY4, then one `mod live_db` block. Copy the imports from `corrective/scavdog.rs`; its `super::super::super::live_db` and `super::super::super::PLAYER` paths resolve the same from `roster/`. Add one private helper, copied from `live_db_scavdog_cast_sends_sequence_3100`, that can make the template stationary:
+     ```rust
+     /// The first `onSequence` id the player receives from `npc_id`, over at
+     /// most six passes (an AI tick, then a warmup tick fired at once).
+     async fn first_sequence(
+         pool: &sqlx::PgPool,
+         template_id: i32,
+         npc_id: u32,
+         x: f32,
+         stationary: bool,
+     ) -> Option<i32> {
+         let mut templates = load_spawn_templates(pool).await.expect("templates load");
+         if stationary {
+             templates.get_mut(&template_id).expect("template seeded").is_stationary = true;
+         }
+         let mut mgr = fight_space(pool, [0.0, 0.0, 0.0]).await;
+         mgr.sequence_map = load_event_set_sequences(pool).await.expect("sequences load");
+         mgr.ability_presentation = load_npc_ability_presentation(pool)
+             .await
+             .expect("npc_ability_presentation loads");
+         set_pools(&mut mgr, PLAYER, 1000, 1000);
+         mgr.connect_entity(PLAYER);
+         spawn(&mut mgr, &templates, npc_id, template_id, x, 0.0);
+         let _ = mgr.compute_aoi_changes();
+         // The scavdog loop, six passes; return the first id sent by npc_id.
+     }
+     ```
+     Tests, each starting with `let pool = require_db_or_skip!();`:
+     - `live_db_creature_v2_sets_resolve`: `load_event_set_sequences` maps (1610, 1001) to 3120 and (1611, 1001) to 3121;
+     - `live_db_carnosaur_bite_sends_sequence_3120`: `first_sequence(&pool, 71, 340_270, 1.5, false).await == Some(3120)`;
+     - `live_db_rhinolion_strike_sends_sequence_3121`: template 75, NPC `340_271`, 1.5 m, `Some(3121)`.
+     Each failure message prints what was sent.
+- **Revert proof:** dropping the (71, 983) row makes the Carnosaur play set 300's 346, which fails its cast test and the pin. Dropping an override entry, or one of its NVPs, fails test 1.
+- **Lane,** in order, with `Set-Location` to the worktree on every call:
+  1. `pwsh tools/build-lane/lane.ps1 cargo fmt -p cimmeria-resources`, then `lane.ps1 cargo clippy -p cimmeria-resources --all-targets -- -D warnings`, then `lane.ps1 cargo nextest run -p cimmeria-resources` (it includes the PAK shadowing guard in `committed_paks.rs`);
+  2. the standard lane, steps 1-4;
+  3. `pwsh tools/build-lane/live-db-test.ps1 presentation`, then `live-db-test.ps1 scavdog`, then `live-db-test.ps1 seed_sequences`.
+- **Docs (R6),** in the Carnosaur table:
+  - AnimSet: `MOB_Carnosaur_Animset`, `MOB_Carnosaur_CombatAnimset` and `MOB_Carnosaur_GenericAnimset` (ORIGINAL CLIENT VERIFIED, NR-05, `organic-creature-assets.md`);
+  - Attack animation: `Attack1` (combat set), played by 983 through set 1610 and sequence 3120 (RECONSTRUCTED, NR-27a). `RAttack1` stays unused, because no seeded creature ability is ranged (UNRESOLVED);
+  - Particle systems: none for `Attack1` (ORIGINAL CLIENT VERIFIED, NR-05);
+  - Audio: no sound bank (ORIGINAL CLIENT VERIFIED from the directory listing, NR-05; gate A2);
+  - a new row `| Presentation | (71, 983) -> set 1610, sequence 3120 | RECONSTRUCTED | npc_ability_presentation.sql; creature_v2_events.sql | NR-27a |`;
+  - the Runtime test row gains the two new tests.
+
+  The Rhinolion table gets the same rows with `MOB_Rhinolion_Anims`, its only attack `Attack1`, and (75, 1433) -> 1611 and 3121.
+- **Findings:** whether the client plays a CombatAnimset sequence through `sAnimOneShot` stays UNRESOLVED until NR-40; say so. If the shadowing guard names 3120 or 3121 as shipped, stop and return `blocked` with the id.
+
+### NR-37 Arm the Straegis Beacon with set 386 (D-NR13)
+
+- **Agent:** packet-coder. **Host:** windows. **Depends:** wave 4b in, which brings NR-31's `ability_sets_npc_v2_straegis.sql` and NR-36's roster edits. Runs in parallel with NR-27a.
+- **Branch:** `npc-combat-v2/NR-37-beacon`, cut by `ops` at the integration head. **Worktree:** `nr-37`. **Sentinels:** none. **NPC id:** `340_315`.
+- **Commit:** `feat(seeds): the Straegis Beacon attacks with set 386 (NR-37)`
+- **Contract (NR-34r § 4, as NR-20 accepted it):**
+  - D-NR13: the Beacon attacks. The client holds no Beacon attack, so ability 3510 is new and RECONSTRUCTED.
+  - 3510 is a single-target ranged DD (target type 2, `TCM_Single`). It reuses the original Beacon presentation, event set 1509, whose Ability_End is sequence 2834 (particle `Str-StraegisBeacon00`). Its damage is at Energy Shock 221 parity, 80F 16H (D-NR8).
+  - V1.1 D-NX4 allows the new id; the client shows "<Unknown Ability>" for it.
+  - A cooldown-0 ability fires on every AI tick, so 3510's cooldown is 3. Ranges 0 match 221; the NPC range gate (`npc_attack_range`) supplies the reach.
+  - An effect with no script applies its `HealthDamage` and `FocusDamage` NVPs through `NvpPlanner::add` (`effect_nvps_npc_v2.sql:3`).
+  - `Beacon_Anim` has no locomotion sequence, so every Beacon spawn is stationary.
+- **Ids:** ability 3510 (NX-11 keeps 3504-3509), effect 9180, effect NVPs 502 and 503, set 386. Check each is still free at your head with Grep over `db/resources/`; if one is taken, stop and return `blocked` with the id.
+- **Files:**
+  - new `db/resources/Abilities/Seed/abilities_npc_v2_beacon.sql`, and its `\ir resources/Abilities/Seed/abilities_npc_v2_beacon.sql` line in `db/database.sql` directly after `\ir resources/Abilities/Seed/abilities_straegis_titan.sql` (line 283);
+  - new `db/resources/Effects/Seed/effects_npc_v2_beacon.sql` (the effect and its two NVPs), and its `\ir` line directly after `\ir resources/Effects/Seed/effect_nvps_npc_v2.sql` (line 320);
+  - `db/resources/Effects/Seed/effect_nvps_npc_v2.sql` line 3, the free-id list;
+  - `db/resources/Abilities/Seed/ability_sets_npc_v2_straegis.sql` (NR-31's file; append set 386), and line 2 of `ability_sets_npc_v2.sql`, the reserved list;
+  - `entity_templates.sql` row 77, and `entity_templates_debug_area_lineup.sql` row 1568 (under `-- source 77 Straegis Beacon`);
+  - `db/resources/Worlds/Seed/spawnlist_debug_area_roster.sql` row 14346;
+  - `crates/cell-combat/src/cell/abilities/use_ability/tests/no_mechanics_live_db.rs` (`HAS_MECHANICS_TODAY` and its doc);
+  - new `roster/beacon.rs`, and `mod beacon;` in `roster/mod.rs` directly after `mod backlog;`;
+  - the Straegis Beacon table in `evidence-registry.md` (R6).
+- **Do:**
+  1. `abilities_npc_v2_beacon.sql`: a header in the shape of `abilities_straegis_titan.sql` (`-- NEW CONTENT (NR-37): ...`, the D-NX4 note, `-- Columns and defaults copy ability 221 (Abilities/Seed/abilities.sql).`), with no `SET search_path` line (the Titan file has none). Then this one row, under its C5 line:
+     ```sql
+     -- RECONSTRUCTED (NR-37, NR-34r § 4): no Beacon attack in the client; presentation is the original 1509 Str-StraegisBeacon00 on the target (STRONGLY INFERRED); cooldown 3 is a placeholder
+     INSERT INTO abilities (ability_id, name, description, type_id, cooldown, flags, icon, is_ranged, min_range, max_range, passive_yn, param1, param2, target_type_id, target_collection_method, taunt_adjustment, threat_level_id, training_cost, velocity, warmup, effect_ids, moniker_ids, event_set_id, required_ammo, positions, item_monikers) VALUES (3510, 'Straegis Beacon Pulse', 'Beacon relay discharge', 'ABILITY_TYPE_DD', 3, 0, 'set:CoreWidgets image:IconMissing', true, 0, 0, false, NULL, NULL, 2, 'TCM_Single', 0, 'THREAT_LEVEL_Undefined', 0, 100, 0, '{9180}', '{}', 1509, 0, NULL, '{}');
+     ```
+  2. `effects_npc_v2_beacon.sql`: a header in the shape of `effects_straegis_titan.sql` (`-- NEW CONTENT (NR-37): ...`; `-- No script: NvpPlanner::add applies the NVPs.`; `-- Columns and defaults copy effect 264 (Effects/Seed/effects.sql).`), with no `SET` line. Then:
+     ```sql
+     -- RECONSTRUCTED (NR-37, NR-34r § 4): Beacon Pulse damage carrier; 264's columns without its script or target event set
+     INSERT INTO effects (effect_id, ability_id, delay, effect_desc, effect_sequence, flags, icon_location, pulse_count, pulse_duration, tcm_param1, tcm_param2, target_collection_method, use_ability_velocity, is_channeled, name, target_collection_id, event_set_id, script_name) VALUES (9180, 3510, 0, 'Beacon Pulse Effect', 0, 0, 'set:CoreWidgets image:IconMissing', 1, 0, NULL, NULL, 'TCM_Single', false, false, 'Beacon Pulse Damage', 0, NULL, NULL);
+     -- RECONSTRUCTED (NR-37, D-NR8): Energy Shock 221 parity, 16H; no Beacon text to derive a value from
+     INSERT INTO effect_nvps (nvp_id, effect_id, name, value) VALUES (502, 9180, 'HealthDamage', '16');
+     -- RECONSTRUCTED (NR-37, D-NR8): Energy Shock 221 parity, 80F
+     INSERT INTO effect_nvps (nvp_id, effect_id, name, value) VALUES (503, 9180, 'FocusDamage', '80');
+     ```
+     In `effect_nvps_npc_v2.sql` line 3, change `502-549` to `504-549 (502-503 are effects_npc_v2_beacon.sql, NR-37)`.
+  3. Append set 386 to `ability_sets_npc_v2_straegis.sql`, in the shape of its set 385 rows: `(386, 'NPC V2 Straegis Beacon')` and `(386, 3510)`, under `-- RECONSTRUCTED (NR-37): Straegis Beacon set 386 = 3510 Beacon Pulse (D-NR13, NR-34r)`. If that file's header says it holds set 385 only, add 386 to it. In `ability_sets_npc_v2.sql` line 2, change `386,` to `386 (NR-37),`.
+  4. Set templates 77 and 1568 from NULL to 386 with the § Bulk row edit script, one run per file: `python -I $env:TEMP\set_rows.py <absolute path> 386 "<C5>" 77` on `entity_templates.sql`, and the same with `1568` on `entity_templates_debug_area_lineup.sql`. The C5 on 77 is `-- RECONSTRUCTED (NR-37, NR-34r § 4): hostile Straegis Beacon set 386 = 3510 (D-NR13)`; on 1568 it is `-- STRONGLY INFERRED (NR-37): lineup mirrors source 77 set 386 (D-NR4)`. Leave 1568's `event_set_id` NULL (NR-34r § 4).
+  5. Spawn 14346: find the row by id and rewrite it in the Twilla 14344 form, with the column added:
+     ```sql
+     -- RECONSTRUCTED (NR-37): the Beacon does not move (Beacon_Anim has no locomotion sequence, NR-34r)
+     INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs, is_stationary) VALUES (14346, 205, -10.47, -800, 3.1416, 1300, 77, 'DebugArea_NR_Straegis_Beacon', NULL, 20, true);
+     ```
+     Do not edit gallery spawn 13304 or lineup spawn 14028. Both already carry `is_stationary` true. 13304's `aggression_override` 3 keeps it neutral (it only fights back), and lineup 1568 stays passive through faction 1 (D-NR4).
+  6. `no_mechanics_live_db.rs`: raise `HAS_MECHANICS_TODAY` by 1 from its value at your head (299 when this was written), and add `Straegis Beacon Pulse 3510 (effect 9180, NR-37)` to the doc's list of V2 additions.
+- **Tests,** in `roster/beacon.rs` (module doc: NR-37, D-NR13, NR-34r; `use super::{assert_set_for_templates, roster_row, world_records};`):
+  1. no DB, `beacon_templates_carry_set_386`: `assert_set_for_templates(&[(77, 386), (1568, 386)])`.
+  2. no DB, `beacon_pen_is_stationary`: the `twilla_pen_is_stationary` shape for tag `DebugArea_NR_Straegis_Beacon`, spawn 14346.
+  3. live DB, `live_db_beacon_fights_without_moving`, in the shape of `live_db_twilla_fights_without_moving`:
+     - template 77 is made stationary, NPC `340_315`, at 8 m;
+     - it knows exactly [3510] and never 592;
+     - the player's HEALTH or FOCUS falls below 1000 within 4 passes;
+     - the Beacon stays within 0.1 m of where it spawned.
+  4. live DB, `live_db_beacon_pulse_resolves`, using `load_ability_defs` and `load_effect_defs` as `creatures/titan_kit.rs` does:
+     - 3510 has cooldown 3.0, `is_ranged`, `effect_ids == [9180]` and `event_set_id == Some(1509)`;
+     - 9180 has `script_name` None, `HealthDamage` "16" and `FocusDamage` "80";
+     - `load_event_set_sequences` maps (1509, 1001) to 2834.
+- **Revert proof:** reverting row 77 fails tests 1 and 3; dropping `is_stationary` from 14346 fails test 2; dropping NVP 502 fails test 4; leaving `HAS_MECHANICS_TODAY` unchanged fails `seeded_has_mechanics_count_live_db`.
+- **Lane,** in order, with `Set-Location` to the worktree on every call:
+  1. the standard lane, steps 1-5;
+  2. `pwsh tools/build-lane/lane.ps1 cargo fmt -p cimmeria-cell-combat`, then `lane.ps1 cargo clippy -p cimmeria-cell-combat --all-targets -- -D warnings`;
+  3. `pwsh tools/build-lane/live-db-test.ps1 seeded_has_mechanics_count`, then `live-db-test.ps1 straegis` (NR-31's tests share the sets file), `live-db-test.ps1 debug_area_npcs` and `live-db-test.ps1 seed_sequences`.
+- **Docs (R6),** in the Straegis Beacon table:
+  - Template: set 386 (RECONSTRUCTED, NR-37), and the source cell corrected from `entity_templates.sql:151` to the row's real line;
+  - Effect: 9180 `Beacon Pulse Damage`, no script, NVPs 16H and 80F (RECONSTRUCTED, D-NR8);
+  - Pet abilities: the hostile Beacon uses none of them; set 386 holds 3510 only;
+  - AnimSet: `Beacon_Anim`, with no attack and no locomotion sequence (NR-34r);
+  - Attack animation: none, so the Beacon does not animate its shot (NR-34r);
+  - Particle systems: `Str-StraegisBeacon00` through set 1509 and sequence 2834, on the target (STRONGLY INFERRED, NR-34r);
+  - Audio: gate A2;
+  - Runtime test: the four `roster/beacon.rs` tests;
+  - a new row `| Ability | 3510 Straegis Beacon Pulse, set 386, cooldown 3, event set 1509 | RECONSTRUCTED | abilities_npc_v2_beacon.sql | NR-37 |`.
+
+  Copy each evidence class from NR-34r's own rows, and do not upgrade any of them.
+- **Findings:** if test 3 shows the Beacon never damages the player, stop and return `blocked` with the effect id. Do not add a script. The damage and cooldown values are placeholders that the owner may change (NR-34r Q2); say so in one line.
+
+### NR-27b Lenny and the Twilla Tree play their own attacks, and the Z14 rows refresh
+
+- **Agent:** packet-coder. **Host:** windows. **Depends:** NR-27a and NR-37 in.
+- **Branch:** `npc-combat-v2/NR-27b-creature-presentation`, cut by `ops` at the integration head after both merges. **Worktree:** `nr-27b`. **Sentinels:** none. **NPC ids:** `340_272` to `340_275`.
+- **Commit:** `feat(seeds): Lenny and the Twilla Tree play their own attacks (NR-27b)`
+- **Contract:** as NR-27a (above). This packet uses event sets 1612-1614 and sequences 3122-3124.
+- **Files:**
+  - `db/resources/Events/Seed/creature_v2_events.sql` (append to each of its four sections);
+  - `npc_ability_presentation.sql` (append three rows);
+  - `sequence_overrides.rs` (three entries after NR-27a's), and `sequence_overrides_tests.rs`;
+  - `corrective/presentation_binding.rs`;
+  - `roster/presentation.rs` (add four tests; keep NR-27a's);
+  - the Lenny and Twilla Tree tables in `evidence-registry.md`;
+  - `docs/content/debug-area.md`: the Z14 roster table and the gallery Straegis and Creatures tables (R6).
+- **Do:**
+  1. Append these rows to `creature_v2_events.sql`, each in its section and under its C5 line:
+
+     | Set | Name | Sequence | `sAnimOneShot` | Ability |
+     |---|---|---|---|---|
+     | 1612 | 'Lenny Mob Strike source' | 3122 | `sMAttack1` | 1433 |
+     | 1613 | 'Twilla Tree Mob Strike source' | 3123 | `sMAttack1` | 1433 |
+     | 1614 | 'Twilla Tree Drone Ranged source' | 3124 | `sRAttack1` | 1216 |
+
+     Every sequence is event 1001 with `KIS-abilities_human.KIS-SA_Effect_Source`, and every sequence has the two NVPs `sAnimOneShot` and then `useAnims` '1'. C5 for Lenny: `-- RECONSTRUCTED (NR-27b): sMAttack1 is in Lenny_AnimSet (STRONGLY INFERRED, NR-06); pairing it with 1433 is RECONSTRUCTED`. For the Twilla rows, the same with `MOB_TwillaTree_Animset_Bottom/_Top` and the ability.
+  2. Append to `npc_ability_presentation.sql` (73, 1433, 1612), (80, 1433, 1613) and (80, 1216, 1614), each under a C5 line in NR-27a's shape. For the last one, write `plays set 1614, not the borrowed drone set 15`.
+  3. Add overrides 3122, 3123 and 3124 after NR-27a's entries, in their shape.
+- **Tests:**
+  1. widen `CREATURE_V2` to `3120..=3124`;
+  2. raise the `map.len()` pin by 3 from its value at your head, and assert the three new keys;
+  3. in `roster/presentation.rs`:
+     - extend `live_db_creature_v2_sets_resolve` with (1612, 1001) -> 3122, (1613, 1001) -> 3123 and (1614, 1001) -> 3124;
+     - `live_db_lenny_strike_sends_sequence_3122`: template 73, NPC `340_272`, 1.5 m, not stationary;
+     - `live_db_twilla_strike_sends_sequence_3123`: template 80, NPC `340_273`, 1.5 m, stationary (melee is picked first in reach);
+     - `live_db_twilla_ranged_sends_sequence_3124`: template 80, NPC `340_274`, 8 m, stationary;
+     - `live_db_beacon_pulse_sends_sequence_2834`: template 77, NPC `340_275`, 8 m, stationary. Ability 3510 carries set 1509 itself and has no presentation row.
+- **Revert proof:** dropping (80, 1216) makes the tree play set 15's sequence and fails the 3124 test. Dropping 3510's `event_set_id` fails the Beacon test.
+- **Docs (R6):**
+  - the Lenny and Twilla Tree tables, in NR-27a's shape:
+    - AnimSet: `Lenny_AnimSet`; `MOB_TwillaTree_Animset_Bottom` and `_Top` (STRONGLY INFERRED from the cooked file, NR-06);
+    - Attack animation: the bound sequence. Lenny's `sRAttack1` and `sRAttack2` stay unused, because set 383 holds no ranged ability. The Twilla's `sRAttack2` and `sRAttack3` stay unused too;
+    - Particle systems: none (NR-06 § 3, empty `BodyParticles`);
+    - Audio: gate A2;
+    - a Presentation row each;
+  - `debug-area.md`, Z14 roster table, "Behaviour today" column, for spawns 14341-14349:
+    - each creature, the Fighter and the Beacon: its set and the attack it plays, in the AMBRat row's style, for example `Bites in reach (set 381 = 983 Bite, NR-22; own Attack1, NR-27a)`. The Twilla adds "does not move"; the Beacon is `Fires Beacon Pulse 3510 (set 386, NR-37); does not move`;
+    - the three mechanical rows: their seeded set, which you read from the seed. 69 says "passive (faction 1)";
+  - `debug-area.md`, gallery rows: 13304 `386 (Beacon Pulse 3510, RECONSTRUCTED; neutral by aggression_override 3)` and 13305 `385 (Energy Shock 221, RECONSTRUCTED; neutral by aggression_override 3)`. In the Creatures table, 13309 Lenny gets 383, 13311 Rhinolion 382, 13312 Carnosaur 381 and 13313 Twilla Tree 384, each with its abilities in the 13307 AMBRat style.
+  
+  Before you write "neutral", read each gallery spawn's `aggression_override` in `spawnlist_debug_area_npcs.sql`.
+- **Lane:** the same as NR-27a, then `pwsh tools/build-lane/live-db-test.ps1 beacon`.
+- **Findings:**
+  - Which Twilla half plays the sequence is UNRESOLVED (both halves carry it), and so is whether the 8 m ranged shot loses set 15's drone tracer. Say both.
+  - The Lenny baby 1557 stays unbound (D-NR3).
+  - If a cast test's first sequence is a different id from the same set, report the id; do not change the expectation.
 
 ### NR-35 Backlog recount and the V1 and V1.1 regression
 

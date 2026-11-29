@@ -1,6 +1,6 @@
 # RE Findings
 
-This directory contains <!-- gen:re-findings-count -->120<!-- /gen:re-findings-count --> per-system reverse engineering findings with evidence.
+This directory contains <!-- gen:re-findings-count -->131<!-- /gen:re-findings-count --> per-system reverse engineering findings with evidence.
 
 ## Documents
 
@@ -108,12 +108,31 @@ This directory contains <!-- gen:re-findings-count -->120<!-- /gen:re-findings-c
 | `ammo-system.md` | AM-01 (ammo campaign, #1026) | Ammo system — confirms the client schema has **no finite ammo reserve** (only a `knownAmmoTypes` discovery-flag array, not a count); `getAmmoTypes`/`getCurrentAmmoType`/`requestAmmoChange` all resolve through the same live `SGWPlayer+0x8c → *+0x24` container cache as the bandolier active-slot map, not `CookedDataItems.pak`, so widening a weapon's `ammo_types` is a pure DB change; toggle abilities 715/719 are architecturally independent of `requestAmmoChange`; new item ids should work via the existing element-key cooked-data push (proven for overrides by PR #405, not yet for net-new ids) | HIGH (reserve absence, live cache, ability independence) / MEDIUM (exact `ammoId` semantics, `GiveAmmo` wire byte layout — open) |
 | `lab-autopilot-anchors.md` | AX-01 (lab-autopilot, 2026-11-01) | One record of the client anchors the lab autopilot uses: `SingleLineCheck` `0x00875970` and the trace flags (pawns need bit `0x1`), `GWorld` `0x01EE2684` (a `UWorld`, not WorldInfo), loading by `GWorld` pointer change, `eventGetPlayerViewPoint` `0x005d9690`, camera fields, the `+0x158` state field, `FindFunctionChecked` `0x0049ffb0`, CEGUI `WindowManager` `0x01F010C0`; the level `Actors` array confirmed from `FActorIterator` `0x00554730`; the game clock owner `[[0x01EF2264]+0x28]` (`ServerConnection`) | live for traces, view point, camera, `GWorld`, CEGUI (2026-10-31); static plus live use for the actor count; static for the clock owner |
 | `controller-mouse-input-model.md` | lab-nav-telemetry (2026-10-22) | Player controller mouse and movement input model: static RE hook map for the nav poll (LMB orbit, RMB turn, both-button walk); not yet confirmed live |
-| `hit-reaction-pipeline.md` | NY-03 (npc-combat-v1-2, 2026-11-28) | Client hit-reaction pipeline for NPC targets: the reaction path a hit takes on an NPC, static RE, no code changed | Class per row (see file) |
+| `hit-reaction-pipeline.md` | NY-03 (npc-combat-v1-2, 2026-11-28) | Client hit-reaction pipeline for NPC targets: the reaction path a hit takes on an NPC, static RE, no code changed; NY-53a (2026-11-28) added the gap matrix (D-NY9a-g) and the per-creature matrix | Class per row (see file) |
 | `npc-ranged-weapon-fx-kismet.md` | NY-04 (npc-combat-v1-2, 2026-11-28) | NPC ranged weapon effects: the weapon-source Kismet inputs, with the KD keys and graphs decoded from client packages | HIGH (graphs, KD keys) / MEDIUM (ranked cause of the Sing-vs-Melee gap) / LOW (`getAmmoType` lever, until a lab run) |
 | `npc-ranged-weapon-fx-native.md` | NY-05 (npc-combat-v1-2, 2026-11-28) | NPC ranged weapon FX, native side: weapon-slot and stance inputs in `SGW.exe` (headless Ghidra, static only) | Static only; class per row (see file); nothing traced live |
 | `scavdog-attack-binding.md` | NY-06 (npc-combat-v1-2, 2026-11-28) | ScavDog attack event binding and FMOD bank path (cooked `.pak` and FEV banks, read-only) | Class per row (see file); no binary function decompiled |
-| `npc-name-ids.md` | NY-07 (npc-combat-v1-2, 2026-11-28) | Client name texts for the nameless NPC templates, from the shipped `TextStrings.pak` (D-NY5: no invented names) | Class per row (see file) |
+| `large-creature-physics-extents.md` | NR-41e (npc-combat-v2, 2026-11-28) | Physics-box extents and mesh bounds of Carnosaur, Rhinolion and BattleWalker; h = 0.4, 1.9 and 1.1 m (static package reads) | ORIGINAL CLIENT VERIFIED boxes and bounds; STRONGLY INFERRED as a reach input; box transforms not decoded |
+| `pru-scavdog-attack-anims.md` | NR-41b (npc-combat v2, 2026-11-28) | PRU and ScavDog attack animations, the 3100 one-shot hypotheses, creature collision cylinder and RotationRate (static RE, no code changed) | Class per row (see file); no binary function decompiled |
+| `straegis-titan-animation-path.md` | NX-32d (npc-combat v1.1, 2026-11-28) | Straegis Titan skeletal animation path (no AnimTree or AnimSets at runtime), collision cylinder and the engine-default RotationRate (static RE, no code changed) | Class per row (see file) |
+| `npc-name-ids.md` | NY-07 (npc-combat-v1-2, 2026-11-28) | Client name texts for the nameless NPC templates, from the shipped `TextStrings.pak` (D-NY5: no invented names); NY-53f added the Rhinolion note | Class per row (see file) |
 | `jaffa-guard-lieutenant.md` | NY-08 (npc-combat-v1-2, 2026-11-28) | Praxis Jaffa Guard and Lieutenant: client assets and identity (`AR_J_Praxis.upk`, cooked paks) | Class per row (see file); static, no client run |
+| `death-kismet-graph.md` | NY-53i-b (npc-combat-v1-2, 2026-11-28) | `KIS-abilities_human.Death` graph (hook as variant selector, witness freeze vs `NonWitness` pose (late joiner STRONGLY INFERRED)), unreachable Titan/Ancient Drone death names, humanoid death anim inventory (C3, C4, C9) | ORIGINAL CLIENT VERIFIED (export reads); playback NOT TESTED LIVE |
+| `combat-log-missing-ability.md` | NX-32a (npc-combat-v1-1, 2026-11-28) | Combat-log path for an ability the client has no definition for (CombatQueue head-of-line block) and the category-2 XML shape | STRONGLY INFERRED (block); NOT TESTED LIVE |
+| `straegis-titan-assets.md` | NX-04 (npc-combat-v1-1, 2026-11-28) | Straegis Titan package: 46 exports, the 12-sequence AnimSet, AnimTree, physics box and envelope | ORIGINAL CLIENT VERIFIED (package reads) |
+| `straegis-titan-vfx-and-tasker.md` | NX-05 (npc-combat-v1-1, 2026-11-28) | The 17 `Str-Titan*` systems, the Straegis KIS and the tasker (no minion found) | Class per row (see file) |
+| `horden-assets.md` | NX-06 (npc-combat-v1-1, 2026-11-28) | Horden package (10 exports, no AnimSet) and the cross-build search | ORIGINAL CLIENT VERIFIED (exports); gate G1 |
+| `creature-animation-path.md` | NX-07 (npc-combat-v1-1, 2026-11-28) | Client creature animation and stance path (`SGW.exe`, static Ghidra) | Static only; class per row (see file) |
+| `npc-unknown-ability-id.md` | NX-08 (npc-combat-v1-1, 2026-11-28) | Client display of an NPC ability id outside its catalogue; superseded in part by NX-32a | Static only; class per row (see file) |
+| `npc-target-frame-inputs.md` | NY-54a (npc-combat-v1-2, 2026-11-29) | Which client data fills the NPC target frame (client UI Lua and layouts, existing findings) | Class per row (see file); TEST ONLY / NOT TESTED LIVE |
+| `creature-oneshot-activation.md` | NY-54c (npc-combat-v1-2, 2026-11-29) | How a creature AnimTree plays an Effect_Source one-shot; settles NR-41b U1, U2, U4 | Class per row (see file); TEST ONLY / NOT TESTED LIVE |
+| `creature-body-extents.md` | NY-54d (npc-combat-v1-2, 2026-11-29) | Forward body extents of the Z14 roster from the pawn origin (cooked packages and seeds) | Class per row (see file); TEST ONLY / NOT TESTED LIVE |
+| `twilla-two-part-presentation.md` | NY-54f (npc-combat-v1-2, 2026-11-29) | Twilla Tree top and bottom halves on attack, hit and death (static reads) | Class per row (see file); TEST ONLY / NOT TESTED LIVE |
+| `straegis-titan-beam-heart.md` | NY-54g (npc-combat-v1-2, 2026-11-29) | Straegis Titan beam aim, Heart and base looping effects; proposed rows for NY-54n | Class per row (see file); TEST ONLY / NOT TESTED LIVE |
+| `straegis-sound-evidence.md` | NY-54h (npc-combat-v1-2, 2026-11-29) | Straegis Titan, Fighter and Beacon sound evidence from cooked files and seeds; changes nothing | Class per row (see file); TEST ONLY / NOT TESTED LIVE |
+| `organic-creature-assets.md` | NR-05 (npc-combat-v2, 2026-11-28) | AMBRat, Carnosaur and Rhinolion combat assets | Class per row (see file) |
+| `mechanical-and-other-creature-assets.md` | NR-06 (npc-combat-v2, 2026-11-28) | Lenny, Twilla Tree, drone, BattleWalker and Android combat assets | Class per row (see file) |
+| `straegis-fighter-beacon-hostile.md` | NR-08 (npc-combat-v2, 2026-11-28) | Straegis Fighter and Beacon as hostile NPCs; the Beacon attacks (D-NR13) | Class per row (see file) |
 
 ## Finding Format
 

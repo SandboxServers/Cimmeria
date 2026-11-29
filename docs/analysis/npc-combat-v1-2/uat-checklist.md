@@ -48,28 +48,28 @@ PRU (set 2) have no melee ability, so their melee item does not apply.
 
 | Row | Item | Setup | Expected result | Evidence (C8) | Class target | NY packet | Lab (NY-50/51) | Owner (NY-52) |
 |---|---|---|---|---|---|---|---|---|
-| N1 | Ranged attack animation | Stand 5 m off at 95 5.8 -860; draw its fire | The guard raises its SMG and fires short bursts | screenshot; `abilities.sequence` 559 | ORIGINAL CLIENT VERIFIED | NY-22a | open | BlockedDecision (D-NY8) |
-| N2 | Projectile and particles | As N1 | Muzzle flash at the SMG and a tracer toward you | screenshot; `spawn_actor` for the muzzle and tracer emitters | ORIGINAL CLIENT VERIFIED (Kismet chain); STRONGLY INFERRED (cause) | NY-22a | open | BlockedDecision (D-NY8) |
-| N3 | Attack sound | As N1 | The SMG fire sound | `audio.event` for the 559 sound | ORIGINAL CLIENT VERIFIED (asset); STRONGLY INFERRED (pairing) | NY-22a | open | BlockedDecision (D-NY8) |
-| N4 | Hit reaction, normal | Hit it once with your Pistol Shot | It reacts to the hit | screenshot; `abilities.sequence` hit event 2002 to the guard | STRONGLY INFERRED (reaction asset; NY-03) | NY-11 (integrated) | open | BlockedDecision (D-NY8) |
-| N5 | Hit reaction, crit, glancing, miss | Repeat N4 until each result shows | Each result plays its own event (2003, 2005, 2006) | `abilities.sequence` per result code | STRONGLY INFERRED | NY-11 | open | BlockedDecision (D-NY8) |
-| N6 | Attacker name | Read the combat log after N1 | The log names the attacker, not a blank | combat-log line | CURRENT CIMMERIA IMPLEMENTATION | none (check only) | open | BlockedDecision (D-NY8) |
-| N7 | Combat state | Stand in aggro range, then out of reach | Stance changes to Fighting, then back | `npc_ai.stance`; screenshot | STRONGLY INFERRED | NY-09 (check) | open | BlockedDecision (D-NY8) |
-| N8 | Death, loot and respawn | Kill it; then wait 20 s | It falls; loot from table 2; it stands again at 14300 | `respawn_scheduled` 20 s; loot roll for table 2 | ORIGINAL CLIENT VERIFIED (death); CURRENT CIMMERIA IMPLEMENTATION (loot, respawn) | NY-41 | open | BlockedDecision (D-NY8) |
-| N9 | Tactical range | Stand 5 m off, then 15 m off | It holds cover at range and does not walk into melee | `npc_ai` decision rows; screenshot | CURRENT CIMMERIA IMPLEMENTATION | NY-26 (check) | open | BlockedDecision (D-NY8) |
+| N1 | Ranged attack animation | Stand 5 m off at 95 5.8 -860; draw its fire | The guard raises its SMG and fires short bursts | screenshot; `abilities.sequence` 559 | ORIGINAL CLIENT VERIFIED | NY-22a | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| N2 | Projectile and particles | As N1 | Muzzle flash at the SMG and a tracer toward you | screenshot; `spawn_actor` for the muzzle and tracer emitters | ORIGINAL CLIENT VERIFIED (Kismet chain); STRONGLY INFERRED (cause) | NY-22a | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| N3 | Attack sound | As N1 | The SMG fire sound | `audio.event` for the 559 sound | ORIGINAL CLIENT VERIFIED (asset); STRONGLY INFERRED (pairing) | NY-22a | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| N4 | Hit reaction, normal | Hit it once with your Pistol Shot | It reacts to the hit | screenshot; `abilities.sequence` hit event 2002 to the guard | STRONGLY INFERRED (reaction asset; NY-03) | NY-11 (integrated) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| N5 | Hit reaction, crit, glancing, miss | Repeat N4 until each result shows | Each result plays its own event (2003, 2005, 2006) | `abilities.sequence` per result code | STRONGLY INFERRED | NY-11 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| N6 | Attacker name | Read the combat log after N1 | The log names the attacker, not a blank | combat-log line | CURRENT CIMMERIA IMPLEMENTATION | none (check only) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| N7 | Combat state | Stand in aggro range, then out of reach | Stance changes to Fighting, then back | `npc_ai.stance`; screenshot | STRONGLY INFERRED | NY-09 (check) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| N8 | Death, loot and respawn | Kill it; then wait 20 s | It falls; loot from table 2; it stands again at 14300 | `respawn_scheduled` 20 s; loot roll for table 2 | ORIGINAL CLIENT VERIFIED (death); CURRENT CIMMERIA IMPLEMENTATION (loot, respawn) | NY-41 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| N9 | Tactical range | Stand 5 m off, then 15 m off | It holds cover at range and does not walk into melee | `npc_ai` decision rows; screenshot | CURRENT CIMMERIA IMPLEMENTATION | NY-26 (check) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
 
 ### PRU (template 4, spawn 14301, drone ability 221)
 
 | Row | Item | Setup | Expected result | Evidence (C8) | Class target | NY packet | Lab (NY-50/51) | Owner (NY-52) |
 |---|---|---|---|---|---|---|---|---|
-| P1 | Ranged attack animation | Stand 5 m off at 65 5.8 -850; target it | The drone moves to its firing position and back | screenshot; ability state in the server log | ORIGINAL CLIENT VERIFIED | none (reference) | open | BlockedDecision (D-NY8) |
-| P2 | Projectile and particles | As P1 | The energy beam leaves its emitter toward you | screenshot; `spawn_actor` for the beam | ORIGINAL CLIENT VERIFIED (renders; findings §2) | none (reference) | open | BlockedDecision (D-NY8) |
-| P3 | Attack sound | As P1 | The beam's sound | `audio.event` | UNRESOLVED (not observed in V1) | none | open | BlockedDecision (D-NY8) |
-| P4 | Hit reaction, normal, crit, glancing, miss | Hit it; repeat until each result shows | It reacts; each result plays its own event | screenshot; `abilities.sequence` per result code | STRONGLY INFERRED (shared fix, NY-11) | NY-11 | open | BlockedDecision (D-NY8) |
-| P5 | Attacker name | Read the combat log after P2 | "Prisoner Retrieval Unit's Energy Shock", not "'s Energy Shock" | combat-log line | STRONGLY INFERRED (text 6968 pairing) | NY-25 | open | BlockedDecision (D-NY8) |
-| P6 | Death, loot and respawn | Kill it; wait 20 s | It falls; it stands again at 14301; no loot (loot_table_id is NULL) | `respawn_scheduled` 20 s | CURRENT CIMMERIA IMPLEMENTATION | NY-41 | open | BlockedDecision (D-NY8) |
-| P7 | Combat state | Stand in aggro range, then out of reach | Stance changes to Fighting, then back | `npc_ai.stance`; screenshot | STRONGLY INFERRED | NY-09 (check) | open | BlockedDecision (D-NY8) |
-| P8 | Tactical range | Stand 5 m off, then 15 m off | It holds its firing band and does not close to melee | `npc_ai` decision rows; screenshot | CURRENT CIMMERIA IMPLEMENTATION | NY-26 (check) | open | BlockedDecision (D-NY8) |
+| P1 | Ranged attack animation | Stand 5 m off at 65 5.8 -850; target it | The drone moves to its firing position and back | screenshot; ability state in the server log | ORIGINAL CLIENT VERIFIED | none (reference) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| P2 | Projectile and particles | As P1 | The energy beam leaves its emitter toward you | screenshot; `spawn_actor` for the beam | ORIGINAL CLIENT VERIFIED (renders; findings §2) | none (reference) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| P3 | Attack sound | As P1 | The beam's sound | `audio.event` | UNRESOLVED (not observed in V1) | none | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| P4 | Hit reaction, normal, crit, glancing, miss | Hit it; repeat until each result shows | It reacts; each result plays its own event | screenshot; `abilities.sequence` per result code | STRONGLY INFERRED (shared fix, NY-11) | NY-11 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| P5 | Attacker name | Read the combat log after P2 | "Prisoner Retrieval Unit's Energy Shock", not "'s Energy Shock" | combat-log line | STRONGLY INFERRED (text 6968 pairing) | NY-25 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| P6 | Death, loot and respawn | Kill it; wait 20 s | It falls; it stands again at 14301; no loot (loot_table_id is NULL) | `respawn_scheduled` 20 s | CURRENT CIMMERIA IMPLEMENTATION | NY-41 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| P7 | Combat state | Stand in aggro range, then out of reach | Stance changes to Fighting, then back | `npc_ai.stance`; screenshot | STRONGLY INFERRED | NY-09 (check) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| P8 | Tactical range | Stand 5 m off, then 15 m off | It holds its firing band and does not close to melee | `npc_ai` decision rows; screenshot | CURRENT CIMMERIA IMPLEMENTATION | NY-26 (check) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
 
 ### ScavDog (template 76, spawn 14302, set 6 = ability 1433 Mob Strike)
 
@@ -79,14 +79,14 @@ sequence 3100 (`npc_ability_presentation` row 76/1433).
 
 | Row | Item | Setup | Expected result | Evidence (C8) | Class target | NY packet | Lab (NY-50/51) | Owner (NY-52) |
 |---|---|---|---|---|---|---|---|---|
-| S1 | Melee attack animation | Stand 5 m off at 95 5.8 -900 for 5 s, then walk into reach (91.5 5.8 -900) | A bite: the dog plays `sAttack1` | screenshot; `abilities.sequence` 1433 | ORIGINAL CLIENT VERIFIED (asset); RECONSTRUCTED (pairing) | NY-31 | open | BlockedDecision (D-NY8) |
-| S2 | Attack sound | As S1 | The `mob_scav/s/attack` sound | `audio.event` for the scav bank path | ORIGINAL CLIENT VERIFIED (bank path); STRONGLY INFERRED (who plays it) | NY-31 | open | BlockedDecision (D-NY8) |
-| S3 | Projectile and particles | As S1 | The VFX-ScavDog attack emitter at the top socket; no projectile | `spawn_actor` for the emitter | ORIGINAL CLIENT VERIFIED (asset); RECONSTRUCTED (pairing) | NY-31 | open | BlockedDecision (D-NY8) |
-| S4 | Hit reaction, normal, crit, glancing, miss | Hit it; repeat until each result shows | It reacts; each result uses its `KD_MOBs` entry | screenshot; `abilities.sequence` per result code | STRONGLY INFERRED (KD_MOBs keys ORIGINAL CLIENT VERIFIED) | NY-11, NY-31 | open | BlockedDecision (D-NY8) |
-| S5 | Attacker name | Read the combat log after S1 | The log line for the dog's attack (UNRESOLVED name, see U3) | combat-log line | UNRESOLVED (D-NY5) | none (D-NY5) | open | BlockedDecision (D-NY8) |
-| S6 | Death, loot and respawn | Kill it; wait 20 s | Death reaction; it stands again at 14302; no loot (loot_table_id is NULL) | `respawn_scheduled` 20 s | ORIGINAL CLIENT VERIFIED (death, KD_MOBs); CURRENT CIMMERIA IMPLEMENTATION (respawn) | NY-41 | open | BlockedDecision (D-NY8) |
-| S7 | Combat state | Stand in aggro range, then out of reach | Stance changes to Fighting, then back | `npc_ai.stance`; screenshot | STRONGLY INFERRED | NY-09 (check) | open | BlockedDecision (D-NY8) |
-| S8 | Tactical range | Hold at 5 m, then stand in reach | It stays in melee reach and never fires at range | `npc_ai` decision rows | CURRENT CIMMERIA IMPLEMENTATION (no ranged ability) | NY-26 (check) | open | BlockedDecision (D-NY8) |
+| S1 | Melee attack animation | Stand 5 m off at 95 5.8 -900 for 5 s, then walk into reach (91.5 5.8 -900) | A bite: the dog plays `sAttack1` | screenshot; `abilities.sequence` 1433 | ORIGINAL CLIENT VERIFIED (asset); RECONSTRUCTED (pairing) | NY-31 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| S2 | Attack sound | As S1 | The `mob_scav/s/attack` sound | `audio.event` for the scav bank path | ORIGINAL CLIENT VERIFIED (bank path); STRONGLY INFERRED (who plays it) | NY-31 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| S3 | Projectile and particles | As S1 | The VFX-ScavDog attack emitter at the top socket; no projectile | `spawn_actor` for the emitter | ORIGINAL CLIENT VERIFIED (asset); RECONSTRUCTED (pairing) | NY-31 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| S4 | Hit reaction, normal, crit, glancing, miss | Hit it; repeat until each result shows | It reacts; each result uses its `KD_MOBs` entry | screenshot; `abilities.sequence` per result code | STRONGLY INFERRED (KD_MOBs keys ORIGINAL CLIENT VERIFIED) | NY-11, NY-31 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| S5 | Attacker name | Read the combat log after S1 | The log line for the dog's attack (UNRESOLVED name, see U3) | combat-log line | UNRESOLVED (D-NY5) | none (D-NY5) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| S6 | Death, loot and respawn | Kill it; wait 20 s | Death reaction; it stands again at 14302; no loot (loot_table_id is NULL) | `respawn_scheduled` 20 s | ORIGINAL CLIENT VERIFIED (death, KD_MOBs); CURRENT CIMMERIA IMPLEMENTATION (respawn) | NY-41 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| S7 | Combat state | Stand in aggro range, then out of reach | Stance changes to Fighting, then back | `npc_ai.stance`; screenshot | STRONGLY INFERRED | NY-09 (check) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| S8 | Tactical range | Hold at 5 m, then stand in reach | It stays in melee reach and never fires at range | `npc_ai` decision rows | CURRENT CIMMERIA IMPLEMENTATION (no ranged ability) | NY-26 (check) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
 
 ### Praxis Jaffa Guard (template 1380, spawn 14303) and Lieutenant (1381, spawn 14304)
 
@@ -99,25 +99,25 @@ entity id from `entity_query`, and record which one cast.
 
 | Row | Item | Setup | Expected result | Evidence (C8) | Class target | NY packet | Lab (NY-50/51) | Owner (NY-52) |
 |---|---|---|---|---|---|---|---|---|
-| J1 | Ranged attack animation | Stand 15 m off the guard at 55 5.8 -890; target it | It raises the staff and fires 584 | screenshot; `abilities.sequence` 584 | ORIGINAL CLIENT VERIFIED (asset); STRONGLY INFERRED (cause, NY-22a) | NY-22a | open | BlockedDecision (D-NY8) |
-| J2 | Projectile and particles | As J1 | A ranged bolt from the staff toward you | screenshot; `spawn_actor` | STRONGLY INFERRED; native behaviour for a missing `Muzzle` socket UNRESOLVED (U4) | NY-22a | open | BlockedDecision (D-NY8) |
-| J3 | Attack sound | As J1 | The staff bolt sound | `audio.event` | STRONGLY INFERRED | NY-22a | open | BlockedDecision (D-NY8) |
-| J4 | Melee attack animation | Walk to 2 m (42 5.8 -890) and wait | The staff swing (710) with its arc and sound | screenshot; `abilities.sequence` 710 | ORIGINAL CLIENT VERIFIED (melee renders, Lomiada) | none (already renders) | open | BlockedDecision (D-NY8) |
-| J5 | Tactical range | Walk in from 15 m; note where it stops | It holds at the ranged band and does not close to melee early | `npc_ai` decision rows; screenshot | CURRENT CIMMERIA IMPLEMENTATION (D-NY3) | NY-26 | open | BlockedDecision (D-NY8) |
-| J6 | Hit reaction, normal, crit, glancing, miss | Hit it; repeat until each result shows | It reacts; each result plays its own event | screenshot; `abilities.sequence` per result code | STRONGLY INFERRED | NY-11 | open | BlockedDecision (D-NY8) |
-| J7 | Attacker name | Read the combat log after J1 | "Praxis Jaffa Guard" or "Praxis Jaffa Lieutenant" | combat-log line | ORIGINAL CLIENT VERIFIED (texts 8917, 8918) | none (check only) | open | BlockedDecision (D-NY8) |
-| J8 | Lieutenant identity | Compare 1381 beside 1380 | The Lieutenant shows the shoulders-and-cape torso (`AR_JM_PT1_PT100PT101PC100PS100`); the Guard shows the plain torso (`AR_JM_PT1_PT100`); nothing else differs | screenshot of both side by side | ORIGINAL CLIENT VERIFIED (part, `AR_J_Praxis.upk` export 21); CURRENT CIMMERIA IMPLEMENTATION (seed, NY-34); UNRESOLVED (original intent, U6) | NY-34 | open | BlockedDecision (D-NY8) |
-| J9 | Death, loot and respawn | Kill it; wait 20 s | Death; it stands again at its spawn; no loot (loot_table_id is NULL) | `respawn_scheduled` 20 s | CURRENT CIMMERIA IMPLEMENTATION | NY-41 | open | BlockedDecision (D-NY8) |
-| J10 | Combat state | As J1; then walk out of reach | Stance changes to Fighting, then back | `npc_ai.stance`; screenshot | STRONGLY INFERRED | NY-09 (check) | open | BlockedDecision (D-NY8) |
+| J1 | Ranged attack animation | Stand 15 m off the guard at 55 5.8 -890; target it | It raises the staff and fires 584 | screenshot; `abilities.sequence` 584 | ORIGINAL CLIENT VERIFIED (asset); STRONGLY INFERRED (cause, NY-22a) | NY-22a | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| J2 | Projectile and particles | As J1 | A ranged bolt from the staff toward you | screenshot; `spawn_actor` | STRONGLY INFERRED; native behaviour for a missing `Muzzle` socket UNRESOLVED (U4) | NY-22a | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| J3 | Attack sound | As J1 | The staff bolt sound | `audio.event` | STRONGLY INFERRED | NY-22a | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| J4 | Melee attack animation | Walk to 2 m (42 5.8 -890) and wait | The staff swing (710) with its arc and sound | screenshot; `abilities.sequence` 710 | ORIGINAL CLIENT VERIFIED (melee renders, Lomiada) | none (already renders) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| J5 | Tactical range | Walk in from 15 m; note where it stops | It holds at the ranged band and does not close to melee early | `npc_ai` decision rows; screenshot | CURRENT CIMMERIA IMPLEMENTATION (D-NY3) | NY-26 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| J6 | Hit reaction, normal, crit, glancing, miss | Hit it; repeat until each result shows | It reacts; each result plays its own event | screenshot; `abilities.sequence` per result code | STRONGLY INFERRED | NY-11 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| J7 | Attacker name | Read the combat log after J1 | "Praxis Jaffa Guard" or "Praxis Jaffa Lieutenant" | combat-log line | ORIGINAL CLIENT VERIFIED (texts 8917, 8918) | none (check only) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| J8 | Lieutenant identity | Compare 1381 beside 1380 | The Lieutenant shows the shoulders-and-cape torso (`AR_JM_PT1_PT100PT101PC100PS100`); the Guard shows the plain torso (`AR_JM_PT1_PT100`); nothing else differs | screenshot of both side by side | ORIGINAL CLIENT VERIFIED (part, `AR_J_Praxis.upk` export 21); CURRENT CIMMERIA IMPLEMENTATION (seed, NY-34); UNRESOLVED (original intent, U6) | NY-34 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| J9 | Death, loot and respawn | Kill it; wait 20 s | Death; it stands again at its spawn; no loot (loot_table_id is NULL) | `respawn_scheduled` 20 s | CURRENT CIMMERIA IMPLEMENTATION | NY-41 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| J10 | Combat state | As J1; then walk out of reach | Stance changes to Fighting, then back | `npc_ai.stance`; screenshot | STRONGLY INFERRED | NY-09 (check) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
 
 ### Shared AI rows (all five creatures)
 
 | Row | Item | Setup | Expected result | Evidence (C8) | Class target | NY packet | Lab (NY-50/51) | Owner (NY-52) |
 |---|---|---|---|---|---|---|---|---|
-| A1 | Aggro | Walk into the aggro radius (18 m default for 24, 4 and 76; 28 m for 1380 and 1381; 4 m vertical band) | It acquires you and `npc_ai.aggro` is logged | `npc_ai.aggro` row | CURRENT CIMMERIA IMPLEMENTATION (NY-09 audit: no defect) | NY-09 | open | BlockedDecision (D-NY8) |
-| A2 | Target shown to witnesses | A second tester watches while it aggroes | Its target appears to witnesses on aggro and switch | client `onTargetUpdate` row | ORIGINAL CLIENT VERIFIED (handler); CURRENT CIMMERIA IMPLEMENTATION (send) | NY-35 | open | BlockedDecision (D-NY8) |
-| A3 | Disengage | Leave its reach and wait 5 s | It drops the target after the 5 s grace | `npc_ai` target-lost row | CURRENT CIMMERIA IMPLEMENTATION | NY-09 | open | BlockedDecision (D-NY8) |
-| A4 | Leash and return | Pull it past 50 m from its spawn | It walks home (20 s walk timeout) and does not re-aggro for 5 s | `npc_ai` leash rows | CURRENT CIMMERIA IMPLEMENTATION | NY-09 | open | BlockedDecision (D-NY8) |
+| A1 | Aggro | Walk into the aggro radius (18 m default for 24, 4 and 76; 28 m for 1380 and 1381; 4 m vertical band) | It acquires you and `npc_ai.aggro` is logged | `npc_ai.aggro` row | CURRENT CIMMERIA IMPLEMENTATION (NY-09 audit: no defect) | NY-09 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| A2 | Target shown to witnesses | A second tester watches while it aggroes | Its target appears to witnesses on aggro and switch | client `onTargetUpdate` row | ORIGINAL CLIENT VERIFIED (handler); CURRENT CIMMERIA IMPLEMENTATION (send) | NY-35 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| A3 | Disengage | Leave its reach and wait 5 s | It drops the target after the 5 s grace | `npc_ai` target-lost row | CURRENT CIMMERIA IMPLEMENTATION | NY-09 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| A4 | Leash and return | Pull it past 50 m from its spawn | It walks home (20 s walk timeout) and does not re-aggro for 5 s | `npc_ai` leash rows | CURRENT CIMMERIA IMPLEMENTATION | NY-09 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
 
 ## UNRESOLVED rows and their blockers
 
@@ -143,4 +143,4 @@ pass today.
   76/1433 to set 1600). N1 to N3 and J1 to J3 use the abilities' own event
   sets; a FAIL there is an NY-53 candidate.
 - D-NY5 (names where the client has no text): row S5 and U3. Templates 70, 72 and 76 stay nameless.
-- D-NY8 (sound and sync sign-off): every row's owner column. NY-52 stays BlockedDecision.
+- D-NY8 (sound and sync sign-off): every row's owner column. NY-52 stays BlockedDependency (Lomiada after L3 and the fixes; lab-gated, unrun, NOT TESTED LIVE).

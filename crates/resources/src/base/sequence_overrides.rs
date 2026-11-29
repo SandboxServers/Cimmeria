@@ -40,6 +40,7 @@
 //! `sequences_nvp` rows in `db/resources/Events/Seed/straegis_titan_events.sql`.
 //! The ScavDog bite (sequence 3100, NY-31, D-NY2) is the same kind of entry; its
 //! NVPs mirror `db/resources/Events/Seed/scavdog_events.sql`.
+//! The V2 creature entries (3120 onward) mirror creature_v2_events.sql (NR-27a, NR-27b).
 
 /// One sequence the client must be able to resolve.
 pub struct SequenceOverride {
@@ -203,6 +204,46 @@ pub const SEQUENCE_OVERRIDES: &[SequenceOverride] = &[
             ("pfx1Socket", "Top"),
             ("sfx1", "mob_scav/s/attack"),
         ],
+    },
+    // Carnosaur Bite (NR-27a, RECONSTRUCTED, D-NY2): NVPs as seeded in
+    // creature_v2_events.sql, in seed order.
+    SequenceOverride {
+        sequence_id: 3120,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "Attack1"), ("useAnims", "1")],
+    },
+    // Rhinolion Mob Strike (NR-27a, RECONSTRUCTED, D-NY2): NVPs as seeded in
+    // creature_v2_events.sql, in seed order.
+    SequenceOverride {
+        sequence_id: 3121,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "Attack1"), ("useAnims", "1")],
+    },
+    // Lenny Mob Strike (NR-27b, RECONSTRUCTED, D-NY2): NVPs as seeded in
+    // creature_v2_events.sql, in seed order.
+    SequenceOverride {
+        sequence_id: 3122,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "sMAttack1"), ("useAnims", "1")],
+    },
+    // Twilla Tree Mob Strike (NR-27b, RECONSTRUCTED, D-NY2): NVPs as seeded in
+    // creature_v2_events.sql, in seed order.
+    SequenceOverride {
+        sequence_id: 3123,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "sMAttack1"), ("useAnims", "1")],
+    },
+    // Twilla Tree Drone Ranged (NR-27b, RECONSTRUCTED, D-NY2): NVPs as seeded in
+    // creature_v2_events.sql, in seed order.
+    SequenceOverride {
+        sequence_id: 3124,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "sRAttack1"), ("useAnims", "1")],
     },
 ];
 

@@ -2,8 +2,9 @@
 //! BattleWalker take their kits from sets 373-375 (D-NR6): a drone kit of
 //! Drone Ranged (1216) plus Drone Melee (1209) or Drone Strike (1186). No set
 //! holds 592 Pistol Shot. Template 69 is faction 1 (friendly, batch-spec S8),
-//! so its pen never attacks in the lab; the third test checks its set through
-//! a hostile probe instead.
+//! so its pen 14347 never attacks in the lab; the third test checks its set
+//! through a hostile probe, and NR-41a's template 1396 (faction 10, set 373,
+//! spawn 14364) is the pen that fights.
 //!
 //! The set rows are `entity_templates.sql` templates 70, 69 and 81 and the
 //! lineup rows that mirror them (D-NR4; lineup 1563 has no source and no set).
@@ -133,5 +134,26 @@ mod live_db {
         let (known, hurt) = fight_at_8m(&pool, &templates, 340_132, PROBE_TEMPLATE).await;
         assert_eq!(known, vec![1216], "set 373 is Drone Ranged alone");
         assert!(hurt, "the probe never damaged the player in eight passes");
+    }
+
+    /// The hostile Malfunctioning Drone fixture (template 1396, a faction-10 copy
+    /// of template 69 with set 373) at 8 m knows exactly Drone Ranged 1216, never
+    /// 592, and damages the player within eight passes. Revert proof: with
+    /// template 1396's faction reverted to 1 the drone stays friendly and no
+    /// damage lands; with its set dropped the known list is empty. TEST ONLY.
+    #[tokio::test]
+    async fn live_db_hostile_drone_fixture_fights_with_373() {
+        let pool = require_db_or_skip!();
+        let templates = load_spawn_templates(&pool).await.expect("templates load");
+        let (known, hurt) = fight_at_8m(&pool, &templates, 340_364, 1396).await;
+        assert_eq!(
+            known,
+            vec![1216],
+            "template 1396 keeps set 373: Drone Ranged"
+        );
+        assert!(
+            hurt,
+            "the hostile drone fixture never damaged the player in eight passes"
+        );
     }
 }

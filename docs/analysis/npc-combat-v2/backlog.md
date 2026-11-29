@@ -64,3 +64,25 @@ The lab logged 21 `combat_profile_placeholder` rows and 266 `combat_profile_unre
 
 No zat component exists in `db/resources/Entities/Seed/entity_templates*.sql`. Zat abilities 1414 and 1415 (README B2) have no template that carries a zat, so NR-10 and NR-21 take the zat from the item seeds or leave it.
 
+## After (NR-35: the V2 recount)
+
+Measured at the integration head `494424c96` by `live_db_v2_backlog_matches_the_ledger` (cell crate, `roster/backlog.rs`), with `PLACEHOLDER_POLICY` and `load_spawn_templates`.
+
+| Measure | Count |
+|---|---|
+| Templates resolved | 569 |
+| `LegacyPlaceholder` (592, D-NR5) | 0 |
+| `Unresolved` | 347 |
+
+Breakdown of the 347 `Unresolved` rows:
+
+- Hold fire (batch-spec § 4, the 53 NR-34 pins in `roster/hold_fire.rs`): 53. All 53 are in the seed and all resolve `Unresolved`.
+- Other: 294. These are the rows no V2 batch arms (out of scope, or not armed). The split by batch is not measured here (UNRESOLVED).
+
+`V2_UNRESOLVED_AFTER` is 347. A batch row put back to NULL raises it and fails the test.
+
+Findings:
+
+- NR-15's printed count (`placeholder_retired`) runs the same resolver over the same seed, so it prints the same 347 of 569. It was not re-run separately; there is no difference to explain.
+- The hold-fire table (NR-34) has 53 rows, all `Unresolved`, so it matches the 53 hold-fire part of the 347.
+- The lineup reverse guard `debug_area_lineup_live_db_null_sets_mirror_the_source` (cell-catalog, NR-35) allows only `HOLD_FIRE_PINS` (1415, 1537, 1557, 1558, 1562). 1568 is not on the list; NR-37 arms it. Both guards are TEST ONLY / NOT TESTED LIVE: they read the seeded DB, not a lab session.

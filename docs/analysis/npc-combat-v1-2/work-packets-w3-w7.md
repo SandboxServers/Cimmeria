@@ -311,7 +311,7 @@ Starts when NY-22a and NY-24a are integrated (D-NY12 as amended by NY-20; NY-11 
 
 ### NY-52 Owner or Lomiada manual Z12 retest (D-NY8)
 
-- **Agent:** the owner or Lomiada (human). **Depends:** NY-50, NY-51, D-NY8 (still open: BlockedDecision).
+- **Agent:** the owner or Lomiada (human). **Depends:** NY-50, NY-51, D-NY8 (decided; NY-52 is BlockedDependency: Lomiada after L3 and the fixes).
 - The orchestrator hands over `uat-checklist.md`. The owner's result rows go into its "Owner retest" column (through a packet-coder or `ops` commit). Sound and on-screen sync are Done only here.
 
 ### NY-53 Lab fix packets (reserved)
@@ -325,13 +325,13 @@ Starts when NY-22a and NY-24a are integrated (D-NY12 as amended by NY-20; NY-11 
 ### NY-60 Campaign review loop
 
 - **Agent:** packet-reviewer (read-only), passes per the campaign-packet skill § 4. **Depends:** wave 6 (or its FAIL rows recorded UNRESOLVED with a blocker).
-- **Scope:** every NY commit on `npc-combat-v1-1/integration-nx-nr`. It runs next to NX-40 and NR-50 on the same branch; the orchestrator may merge the three into one review if one reviewer can hold them.
+- **Scope:** every NY commit on `npc-combat-all/pr2-integration` (diff base `origin/main`). It runs next to NX-40 and NR-50 on the same branch; the orchestrator may merge the three into one review if one reviewer can hold them.
 - **Checks:** docs match behaviour; every decision has its implementation, or is BlockedDecision; every RECONSTRUCTED row is labelled; there is no generic substitution (D-NY2); links and anchors resolve; no generated block was hand-edited; and the status-doc lines NY-61 owes are listed.
 - **Fix notes** go to one fresh packet-coder in `npc-combat-all`.
 
 ### NY-61 Close-out
 
 - **Agent:** documentation-writer. **Depends:** NY-60 `ship`; runs with NX-41 and NR-51 (one close-out for the combined PR if the orchestrator prefers).
-- **Files:** `docs/gap-analysis*`, `docs/project-status.md` and `docs/guides/unified-uat.md` (once, R9). Also this folder's README (final statuses), `RESUME.md`, and the registry `## Lab results`.
+- **Files:** `docs/gap-analysis*`, `docs/project-status.md` and `docs/guides/unified-uat.md` (once, R9), and `docs/reverse-engineering/findings/README.md` and `docs/reverse-engineering/README.md` (index rows and the `re-findings-count` block). Also this folder's README (final statuses), `RESUME.md`, and the registry `## Lab results`.
 - **Do:** list what is verified in the live client against what is not; carry every UNRESOLVED row with its blocker and class; put the owner steps still owed (D-NY8, if not done) into `unified-uat.md`. The orchestrator empties `.claude/state/active-campaign` and `ops` posts the board handoff.
 - **Rules:** R1, R3, R6, R8, R11.

@@ -4,12 +4,12 @@ Ledger: [README.md](README.md). This file holds the dispatch rules, the rules ev
 
 - Campaign folder: `docs/analysis/npc-combat-v1-2/`.
 - Branch prefix: `npc-combat-v1-2/`. Worktree names: `ny-<id>` (for example `ny-11`).
-- Integration branch (D-NY7): `npc-combat-v1-1/integration-nx-nr`, worktree `npc-combat-all`. NY ships in the combined NX+NR PR from it.
+- Integration branch (D-NY7): `npc-combat-all/pr2-integration`, worktree `npc-pr2` (amended 2026-11-29: PR 1 merged as #2098, `066e4b913`; the Status sha is the `merge-noff` commit). NY ships in the combined NX+NR PR from it.
 
 ## Dispatch rules
 
 - `ops` cuts each packet branch at the current integration head ("branch at SHA") and makes one worktree and one test database (`sgw_ny_<id>`) on it. Never cut from `origin/main`.
-- **The coder's first step** in every code or docs packet: `Set-Location <worktree>; git merge --ff-only npc-combat-v1-1/integration-nx-nr` (the branch is local to the shared repo; no fetch). If fast-forward fails because the integration head moved, run `git merge --no-ff --no-edit npc-combat-v1-1/integration-nx-nr` instead. If that conflicts, stop and return `blocked - integration merge conflict`.
+- **The coder's first step** in every code or docs packet: `Set-Location <worktree>; git merge --ff-only npc-combat-all/pr2-integration` (the branch is local to the shared repo; no fetch). If fast-forward fails because the integration head moved, run `git merge --no-ff --no-edit npc-combat-v1-1/integration-nx-nr` instead. If that conflicts, stop and return `blocked - integration merge conflict`.
 - Reviewers review only the packet's own commits: `<merge-base with the integration head>..<packet head>`, excluding the first-step merge commit.
 - After the packet's review loop returns `ship`, `ops` merges it back with `merge-noff.ps1` and retires the packet worktree with `rm-worktree.ps1 --merged-into <PR> ny-<id>` once the combined PR merges.
 - Every packet is `Host: windows`. A worker on another platform returns `blocked`.
