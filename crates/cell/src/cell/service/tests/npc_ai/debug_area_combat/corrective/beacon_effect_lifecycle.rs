@@ -49,14 +49,15 @@ struct Left {
     sent: Vec<String>,
 }
 
-/// The Beacon in the fight space, watched by the player at the origin. A stationary
-/// Beacon holds its ground and never chases, so only case 4 opens it mobile.
-async fn open(pool: &sqlx::PgPool, stationary: bool) -> (SpaceManager, HashMap<i32, SpawnRecord>) {
+/// The Beacon in the fight space, watched by the player at the origin. The Beacon is
+/// stationary as the seeded spawnlist rows for template 77 set it; `load_spawn_templates`
+/// alone leaves `is_stationary` false, so it is set here.
+async fn open(pool: &sqlx::PgPool) -> (SpaceManager, HashMap<i32, SpawnRecord>) {
     let mut templates = load_spawn_templates(pool).await.expect("templates load");
     templates
         .get_mut(&BEACON)
-        .expect("template 77 is seeded")
-        .is_stationary = stationary;
+        .expect("seeded Beacon template")
+        .is_stationary = true;
     let mut mgr = fight_space(pool, [0.0, 0.0, 0.0]).await;
     set_pools(&mut mgr, PLAYER, 1000, 1000);
     mgr.connect_entity(PLAYER);
@@ -199,7 +200,7 @@ async fn observe(
 #[tokio::test]
 async fn live_db_investigation_beacon_effect_dies_with_the_beacon() {
     let pool = require_db_or_skip!();
-    let (mut mgr, _templates) = open(&pool, true).await;
+    let (mut mgr, _templates) = open(&pool).await;
     let (tx, mut rx) = mpsc::channel(65_536);
     land_first_pulse(&mut mgr, &tx, &mut rx).await;
     let killed =
@@ -240,7 +241,7 @@ async fn live_db_investigation_beacon_effect_dies_with_the_beacon() {
 #[tokio::test]
 async fn live_db_investigation_beacon_effect_after_player_death() {
     let pool = require_db_or_skip!();
-    let (mut mgr, _templates) = open(&pool, true).await;
+    let (mut mgr, _templates) = open(&pool).await;
     let (tx, mut rx) = mpsc::channel(65_536);
     land_first_pulse(&mut mgr, &tx, &mut rx).await;
     assert!(
@@ -271,7 +272,7 @@ async fn live_db_investigation_beacon_effect_after_player_death() {
 #[tokio::test]
 async fn live_db_investigation_beacon_effect_after_player_leaves_range() {
     let pool = require_db_or_skip!();
-    let (mut mgr, _templates) = open(&pool, true).await;
+    let (mut mgr, _templates) = open(&pool).await;
     let (tx, mut rx) = mpsc::channel(65_536);
     land_first_pulse(&mut mgr, &tx, &mut rx).await;
     mgr.update_position_preserving_facing(PLAYER, [60.0, 0.0, 0.0], [0.0; 3]);
@@ -287,14 +288,15 @@ async fn live_db_investigation_beacon_effect_after_player_leaves_range() {
 
 /// Investigation (NM-A05): pins current behaviour; TEST ONLY, not a fix.
 ///
-/// Case 4: the Beacon leashes or resets. The Beacon is mobile (the stationary flag
-/// is dropped for this case only, since a stationary NPC never chases and so never
-/// reaches the leash give-up in `chase::give_up`) and is moved 62 m from its spawn
-/// (8 m, 50 m leash plus hysteresis), past the `leash_trigger` band.
+/// Case 4: the Beacon leashes or resets. The stationary Beacon from `open` is moved 62 m
+/// from its spawn (8 m, 50 m leash plus hysteresis), past the leash band.
+/// The leash runs through the hard leash in `fight.rs` (`leash_trigger` at line 135,
+/// before any stationary logic), not `chase::give_up`, which a stationary NPC never
+/// reaches.
 #[tokio::test]
 async fn live_db_investigation_beacon_effect_after_beacon_leash_or_reset() {
     let pool = require_db_or_skip!();
-    let (mut mgr, _templates) = open(&pool, false).await;
+    let (mut mgr, _templates) = open(&pool).await;
     let (tx, mut rx) = mpsc::channel(65_536);
     land_first_pulse(&mut mgr, &tx, &mut rx).await;
     mgr.update_position_preserving_facing(NPC, [70.0, 0.0, 0.0], [0.0; 3]);
@@ -308,6 +310,12 @@ async fn live_db_investigation_beacon_effect_after_beacon_leash_or_reset() {
         left.effects_on_player.is_empty(),
         "no effect outlives the leash"
     );
+    assert_ne!(
+        mgr.get_entity(NPC).unwrap().ai_state(),
+        AiState::Fighting,
+        "a Beacon past the leash band stops fighting"
+    );
+    assert_eq!(left.lost, 0, "a leashed Beacon deals no damage");
 }
 
 /// Investigation (NM-A05): pins current behaviour; TEST ONLY, not a fix.
@@ -317,7 +325,7 @@ async fn live_db_investigation_beacon_effect_after_beacon_leash_or_reset() {
 #[tokio::test]
 async fn live_db_investigation_beacon_effect_after_beacon_despawn() {
     let pool = require_db_or_skip!();
-    let (mut mgr, _templates) = open(&pool, true).await;
+    let (mut mgr, _templates) = open(&pool).await;
     let (tx, mut rx) = mpsc::channel(65_536);
     land_first_pulse(&mut mgr, &tx, &mut rx).await;
     let _ = mgr.despawn_npc(NPC, &tx).await;
@@ -340,7 +348,7 @@ async fn live_db_investigation_beacon_effect_after_beacon_despawn() {
 #[tokio::test]
 async fn live_db_investigation_beacon_effect_after_beacon_respawn() {
     let pool = require_db_or_skip!();
-    let (mut mgr, templates) = open(&pool, true).await;
+    let (mut mgr, templates) = open(&pool).await;
     let (tx, mut rx) = mpsc::channel(65_536);
     land_first_pulse(&mut mgr, &tx, &mut rx).await;
     let killed =
@@ -371,7 +379,7 @@ async fn live_db_investigation_beacon_effect_after_beacon_respawn() {
 #[tokio::test]
 async fn live_db_investigation_beacon_effect_after_effect_expires_or_is_cancelled() {
     let pool = require_db_or_skip!();
-    let (mut mgr, _templates) = open(&pool, true).await;
+    let (mut mgr, _templates) = open(&pool).await;
     let (tx, mut rx) = mpsc::channel(65_536);
     land_first_pulse(&mut mgr, &tx, &mut rx).await;
     let left = observe(&mut mgr, &tx, &mut rx).await;
