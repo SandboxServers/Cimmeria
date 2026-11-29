@@ -30,8 +30,8 @@ use crate::test_support::LogCapture;
 
 /// Auto Attack: template 24's ranged auto-attack in the seed.
 const AUTO_ATTACK: i32 = 559;
-/// Where the one world-8 cover node stands: 6 u from the NPC, on the far
-/// side from nothing, 14 u from the target.
+/// Where the one world-8 cover node stands: 6 u from the NPC, on the line to
+/// the target, 14 u from the target.
 const SLOT: [f32; 3] = [6.0, 0.0, 0.0];
 
 fn node() -> CoverNode {
