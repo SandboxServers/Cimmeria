@@ -27,7 +27,8 @@ const DISTANCES: [f32; 3] = [8.0, 12.0, 18.0];
 const NID_SPAWN: i32 = 14300;
 /// The node the unlimited scorer picks for the NID at every distance in `DISTANCES`.
 const TABLE_PICK: (i32, i32) = (130000176, 0);
-/// The nearest candidate, which the live NID holds from AI pass 2 on.
+/// The nearest pickable candidate (`130000145/0` is 0.35 m nearer but faces away),
+/// which the live NID holds from AI pass 2 on.
 const NEAR_NODE: (i32, i32) = (130000145, 1);
 /// The threat reach the seek uses: `combat::NPC_ATTACK_RANGE`, the default max
 /// range in `fight.rs`. The NID ability's own range may be lower, which only
