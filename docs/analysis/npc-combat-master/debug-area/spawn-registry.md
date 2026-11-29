@@ -27,6 +27,8 @@ Teleport: `.gotolocation DebugArea <x> <y> <z>` (the form the Debug Area guide u
 
 Aggro radius `r` is in game units. `18*` marks a template with no `aggro_radius` value, so the default applies (STRONGLY INFERRED). `respawn` is the row's `respawn_secs` or the template's when the row sets none.
 
+Stationary: no row is stationary except 14344 and 14346 in Z14 (marked in that table); every other row has `is_stationary` unset.
+
 ### Z6 arena (spawns 13600-13613)
 
 | Spawn | Tag | Template | x | y | z | Heading | r | Respawn | Teleport |
@@ -69,7 +71,7 @@ The two respawn targets are seeded neutral (`aggression_override` 3) and do not 
 
 | Spawn | Tag | Template | x | y | z | Heading | r | Respawn | Teleport |
 |---|---|---|---|---|---|---|---|---|---|
-| 14300 | DebugArea_Ref_NID | 24 NID Guard | 100 | 5.38 | -860 | 1.5708 | 26 | 20 | `.gotolocation DebugArea 100 5.38 -860` |
+| 14300 | DebugArea_Ref_NID | 24 NID Guard | 100 | 5.38 | -860 | 1.5708 | 18* | 20 | `.gotolocation DebugArea 100 5.38 -860` |
 | 14301 | DebugArea_Ref_PRU | 4 Prisoner retrieval unit | 60 | 5.52 | -850 | 1.5708 | 18* | 20 | `.gotolocation DebugArea 60 5.52 -850` |
 | 14302 | DebugArea_Ref_ScavDog | 76 ScavDog | 90 | 5.13 | -900 | 1.5708 | 18* | 20 | `.gotolocation DebugArea 90 5.13 -900` |
 | 14303 | DebugArea_Ref_JaffaGuard | 1380 Praxis Jaffa Guard | 40 | 5.38 | -890 | 1.5708 | 28 | 20 | `.gotolocation DebugArea 40 5.38 -890` |
@@ -86,7 +88,7 @@ The Titan row sets no `aggression_override` (NULL, so the template default appli
 
 ### Z14 roster (spawns 14340-14364)
 
-All rows have a 20 s respawn. Stationary rows are marked.
+All rows have a 20 s respawn and heading 3.1416. Stationary rows are marked.
 
 | Spawn | Tag | Template | x | y | z | r | Stationary | Teleport |
 |---|---|---|---|---|---|---|---|---|
@@ -112,9 +114,9 @@ The roster rows 14340-14349 and 14360-14364 are the NR pens in the Z14 block. Th
 
 | Spawn | Tag | Template | x | y | z | r | Teleport |
 |---|---|---|---|---|---|---|---|
-| 13210 | DebugArea_Yard_Hostile_1 | 35 al Jaffa | 436 | -1.61 | -800 | 18* | `.gotolocation DebugArea 436 -1.61 -800` |
-| 13211 | DebugArea_Yard_Hostile_2 | 24 NID Guard | 440 | -1.11 | -796 | 26 | `.gotolocation DebugArea 440 -1.11 -796` |
-| 13212 | DebugArea_Yard_Hostile_3 | 78 Hostile | 436 | -1.86 | -792 | 18* | `.gotolocation DebugArea 436 -1.86 -792` |
+| 13210 | DebugArea_Yard_Hostile_1 | 35 SGC Ba'al Jaffa | 436 | -1.61 | -800 | 18* | `.gotolocation DebugArea 436 -1.61 -800` |
+| 13211 | DebugArea_Yard_Hostile_2 | 24 NID Guard | 440 | -1.11 | -796 | 18* | `.gotolocation DebugArea 440 -1.11 -796` |
+| 13212 | DebugArea_Yard_Hostile_3 | 78 Straegis Fighter | 436 | -1.86 | -792 | 18* | `.gotolocation DebugArea 436 -1.86 -792` |
 | 13240 | DebugArea_Slope_Patrol | 1340 Patroller (path 13200) | 28 | 12.39 | -760 | 18* | `.gotolocation DebugArea 28 12.39 -760` |
 | 13241 | DebugArea_Slope_Wander | 1341 Wanderer (roam radius 8 u) | 74 | -0.25 | -746 | 18* | `.gotolocation DebugArea 74 -0.25 -746` |
 | 13242 | DebugArea_Slope_Leash | 1342 Leash test | 60 | 5.08 | -680 | 12 (template 1342) | `.gotolocation DebugArea 60 5.08 -680` |
@@ -122,11 +124,13 @@ The roster rows 14340-14349 and 14360-14364 are the NR pens in the Z14 block. Th
 | 13244 | DebugArea_Slope_Assist_B | 1343 Assist trio | 116 | -7.19 | -690 | 6 (template 1343) | `.gotolocation DebugArea 116 -7.19 -690` |
 | 13245 | DebugArea_Slope_Assist_C | 1343 Assist trio | 116 | -7.19 | -710 | 6 (template 1343) | `.gotolocation DebugArea 116 -7.19 -710` |
 
+Respawn is 30 s on every row in this table (the row's `respawn_secs`). Heading: 13210-13212 -1.5708; 13240-13241 0.0; 13242-13245 -1.5708. Slope Patrol (13240) follows path 13200 with a 4 s point delay. None of these rows is stationary.
+
 Slope Patrol (13240, template 1340) and Wander (13241, template 1341) have no `aggro_radius` on their templates (NULL), so the 18 u default applies (STRONGLY INFERRED). Template 1341's 8 u is its wander (roam) radius, not an aggro radius. Patrol follows path 13200 and carries no radius of its own. Both are in the overlap check below.
 
 ## Overlapping aggro radii
 
-A pair is flagged when the two aggro circles intersect on the XZ plane: distance < r_a + r_b. The distance is between the two spawn points. The geometry comes from the table above (RECONSTRUCTED). 59 pairs are flagged, in the Z4, Z5, Z6, Z8, Z9 and Z12 groups. No roster pair (14340-14364), no Z13 pair and no Z14 pair is flagged. The Patrol and Wander rows (13240-13241) are not in any flagged pair.
+A pair is flagged when the two aggro circles intersect on the XZ plane: distance < r_a + r_b. The distance is between the two spawn points. The geometry comes from the table above (RECONSTRUCTED). 57 pairs are flagged, in the Z4, Z5, Z6, Z8, Z9 and Z12 groups. No roster pair (14340-14364), no Z13 pair and no Z14 pair is flagged. The Patrol and Wander rows (13240-13241) are not in any flagged pair.
 
 - Z6 Praxis with Praxis: 13600-13601, 13600-13602, 13601-13602.
 - Z6 Praxis with NID: 13600-13603, 13600-13604, 13600-13605, 13601-13603, 13601-13604, 13601-13605, 13602-13603, 13602-13604, 13602-13605.
@@ -139,7 +143,7 @@ A pair is flagged when the two aggro circles intersect on the XZ plane: distance
 - Z6 Green with Yellow: 13610-13612, 13610-13613, 13611-13612, 13611-13613.
 - Z8 riflemen: 13620-13621, 13620-13622, 13621-13622.
 - Z9 operatives: 13630-13631, 13630-13632, 13630-13633, 13631-13632, 13631-13633, 13632-13633. Z9 respawn targets (neutral, do not aggro): 13640-13641 (12 u apart, radii 18 + 18).
-- Z12 reference: 14300-14301, 14300-14302, 14301-14303, 14303-14304.
+- Z12 reference: 14301-14303, 14303-14304.
 - Z4 yard hostiles: 13210-13211, 13210-13212, 13211-13212.
 - Z5 slope assist trio: 13243-13244.
 
@@ -150,6 +154,6 @@ The Z6 pairs are the designed fights; the sight and pull limits are in the file 
 - Resolved: Titan (14320) has no `aggression_override`; its `40` is `loot_table_id` (crystal drop). The earlier reading of 40 as an aggression value was wrong.
 - Resolved: Slope Patrol (13240) and Wander (13241) have no `aggro_radius`, so the 18 u default applies (STRONGLY INFERRED, see above). Wander's 8 u is a roam radius.
 - Z9 respawn targets (13640-13641) are neutral (`aggression_override` 3, Neutral in `crates/entity/src/cell_entity/aggression.rs`), so their pair is flagged by geometry but does not start a fight.
-- Base templates with no `aggro_radius` value (4, 34, 35, 69-82, 211, and the slope templates 1340-1341) use the 18 u default. Template 24 sets 26 and is the only base template here with a value. This is STRONGLY INFERRED and not verified in a live fight.
+- Base templates with no `aggro_radius` value (4, 24, 34, 35, 69-82, 211, and the slope templates 1340-1341) use the 18 u default. Template 24 (NID Guard) sets `assist_radius` 26 (the radius at which it joins a fight, seed comment citing D-NA09 UAT tuning), not an aggro radius; rows 14300 and 13211 therefore use 18 u. This is STRONGLY INFERRED and not verified in a live fight.
 - `set_name` is NULL on all rows, so the zone column is taken from the file and the spawn range.
 - No live fight was run; all results are TEST ONLY / NOT TESTED LIVE.
