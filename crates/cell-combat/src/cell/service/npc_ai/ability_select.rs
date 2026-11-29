@@ -104,7 +104,8 @@ pub(super) fn npc_is_melee_only(npc_id: u32, space_mgr: &SpaceManager) -> bool {
 /// [`choose_npc_ability`] with a reach filter: prefer the lowest-id
 /// off-cooldown ability that can actually be used at `target_dist`, and
 /// fall back to the unfiltered pick when none can and no ranged ability
-/// reaches the target (D-NY3). Inside `NPC_MELEE_RANGE` an NPC (not a pet)
+/// reaches the target (D-NY3). Inside its melee reach (`melee_reach_m`,
+/// `NPC_MELEE_RANGE` unless its template has a row) an NPC (not a pet)
 /// takes an off-cooldown melee swing first (NC-20).
 ///
 /// This is the production entry point; the unfiltered
@@ -147,7 +148,7 @@ pub(super) fn npc_is_melee_only(npc_id: u32, space_mgr: &SpaceManager) -> bool {
 ///
 /// # Melee first inside reach (NC-20, D-NC4)
 ///
-/// An NPC whose target is inside `NPC_MELEE_RANGE` takes an off-cooldown melee
+/// An NPC whose target is inside its melee reach takes an off-cooldown melee
 /// ability before any ranged one, so a Jaffa at 2 m swings 710 rather than
 /// firing 584, and a Goa'uld (set 5) at 2 m swings 711. Pets are exempt and
 /// keep the lowest-id walk: the owner's kit order is theirs to pick.
@@ -159,7 +160,7 @@ pub(super) fn npc_is_melee_only(npc_id: u32, space_mgr: &SpaceManager) -> bool {
 /// `is_ranged = true` ability, so the filter either accepts the same pick
 /// the unfiltered walk would have made, or accepts nothing and delegates to
 /// it. Sets 4 and 5 are the only sets in the seed carrying a melee ability;
-/// they differ only inside `NPC_MELEE_RANGE`, where the melee half now wins.
+/// they differ only inside the melee reach, where the melee half now wins.
 pub(in crate::cell) fn choose_npc_ability_within_reach(
     npc_id: u32,
     space_mgr: &SpaceManager,
@@ -219,8 +220,8 @@ pub(in crate::cell) fn choose_npc_ability_within_reach(
 /// the field carries the `0` sentinel meaning "use server default."
 ///
 /// `max_range` goes through [`effective_max_range`], so a melee ability
-/// (`is_ranged = false`) reports `NPC_MELEE_RANGE` rather than the ranged
-/// default — that is what turns the fight tick's existing out-of-range arm
+/// (`is_ranged = false`) reports the NPC's melee reach (`melee_reach_m`)
+/// rather than the ranged default — that is what turns the fight tick's existing out-of-range arm
 /// into "walk in before swinging."
 ///
 /// `min_range` is `0.0` when the def carries `0` (no minimum). Distinct

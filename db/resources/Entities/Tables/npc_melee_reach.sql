@@ -10,6 +10,6 @@
 --
 
 CREATE TABLE npc_melee_reach (
-    template_id integer NOT NULL PRIMARY KEY,
+    template_id integer NOT NULL,
     reach_m real NOT NULL
 );

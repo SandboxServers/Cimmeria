@@ -85,6 +85,13 @@ async fn live_db_titan_melee_reach_selects_and_holds_band() {
         Some(MELEE),
         "6.7 m is inside the Titan's melee reach"
     );
+    // The fight tick's range gate reads the same reach, so 6.7 m is in range.
+    let (max_range, _min) =
+        super::ability_select::ability_ranges(TITAN, Some(MELEE), &mgr, NPC_ATTACK_RANGE);
+    assert_eq!(
+        max_range, 7.2,
+        "the fight tick's range gate uses the Titan's reach, so 6.7 m is in range"
+    );
     // Beyond the reach the swing does not fit; 3501 reaches 7.7 m (30 m).
     assert_eq!(
         super::choose_npc_ability_within_reach(TITAN, &mgr, 7.7, NPC_ATTACK_RANGE),
@@ -127,11 +134,17 @@ async fn live_db_template_without_row_keeps_melee_range() {
         NPC_MELEE_RANGE,
         "no row keeps the 3.0 m default"
     );
+    assert_eq!(
+        super::ability_select::ability_ranges(PLAIN, Some(MELEE), &mgr, NPC_ATTACK_RANGE).0,
+        NPC_MELEE_RANGE,
+        "the fight tick's range gate keeps the 3.0 m default for a template with no row"
+    );
     // At 6.7 m the plain NPC cannot swing 3500 (3.0 m reach); the Titan can.
-    assert_ne!(
+    // Outside the default melee reach the plain NPC fires the ranged 3501.
+    assert_eq!(
         super::choose_npc_ability_within_reach(PLAIN, &mgr, 6.7, NPC_ATTACK_RANGE),
-        Some(MELEE),
-        "6.7 m is outside the default melee reach"
+        Some(RANGED),
+        "6.7 m is outside the default melee reach, so the plain NPC fires 3501"
     );
     assert_eq!(
         super::choose_npc_ability_within_reach(PLAIN, &mgr, 2.0, NPC_ATTACK_RANGE),

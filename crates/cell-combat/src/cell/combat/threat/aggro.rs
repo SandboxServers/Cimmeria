@@ -108,7 +108,7 @@ pub const NPC_ATTACK_RANGE: f32 = 30.0;
 /// `WP-*` component at all. Until an NPC can name its weapon, the ceiling
 /// of the observed range is the honest approximation. Swapping this for a
 /// per-weapon lookup is a strict refinement and needs no change at the call
-/// sites, which all go through `ability_select::effective_max_range`.
+/// sites, which all go through `ability_select::effective_max_range` (the per-template override is `npc_ai::melee_reach`, NX-32c).
 pub const NPC_MELEE_RANGE: f32 = 3.0;
 
 // The default NPC attack ability lives with the other NPC combat defaults,
