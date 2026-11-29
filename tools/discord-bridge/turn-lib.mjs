@@ -55,7 +55,9 @@ function mainClause(text) {
 export function isDevRequest(content) {
   const text = bare(String(content)).replace(NOUN_USE, ' ');
   if (IMPERATIVE.test(text)) return true;
-  return POLITE.test(text) && DEV_VERB.test(text) && !INFO_ASK.test(mainClause(text));
+  // The dev verb and the ask must sit in the same main clause: a verb in a secondary clause does not make it dev work.
+  const clause = mainClause(text);
+  return POLITE.test(text) && DEV_VERB.test(clause) && !INFO_ASK.test(clause);
 }
 
 /** Heuristic, no LLM: does this message ask about live orchestrator state? Development requests win. */
