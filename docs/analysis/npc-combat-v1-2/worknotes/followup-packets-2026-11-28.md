@@ -181,7 +181,7 @@ Why two packets: `face_target` runs at the AI cadence (every 20th AoI tick, 2 s)
 Contract (code shapes, all in a new `crates/cell-combat/src/cell/service/npc_ai/turn_rate.rs`):
 
 ```rust
-// ORIGINAL CLIENT VERIFIED value (Engine Default__Pawn RotationRate, NR-41b); STRONGLY INFERRED that the client does not smooth server facing, so the server caps it
+// ORIGINAL CLIENT VERIFIED value (Engine Default__Pawn RotationRate, NR-41b); UNRESOLVED whether the client smooths server facing (NX-32d U5, lab L3-R); the server caps it either way
 pub const NPC_TURN_RATE_UNITS_PER_SEC: f32 = 20000.0; // rotator units; 65536 = one turn
 pub const NPC_TURN_RATE_RAD_PER_SEC: f32 = NPC_TURN_RATE_UNITS_PER_SEC * std::f32::consts::TAU / 65536.0; // about 1.9175 rad/s, 109.9 deg/s
 const FACING_TICK_SECS: f32 = 0.1; // the AoI tick (message_loop.rs)
@@ -246,7 +246,7 @@ Edits (no other logic changes):
      - after one `facing_tick`, it has moved by at most `NPC_TURN_RATE_RAD_PER_SEC * 0.1 + 1e-4`;
      - after `settle_facing`, it equals the target yaw (within 1e-4).
    - `moving_npc_turns_toward_its_leg_over_ticks`: an NPC facing 0 with a two-waypoint path behind it. After one `npc_movement_tick` plus one `facing_tick`, its yaw differs from the leg yaw; after `settle_facing` it matches.
-5. `docs/gameplay/npc-ai.md`: add one paragraph after the "Reach gate and melee-first" paragraph (about line 337), titled `Turn rate (NY-53d)`. It says that NPC facing turns at most 20000 rotator units/s (about 110 deg/s, the engine's `Default__Pawn` RotationRate, ORIGINAL CLIENT VERIFIED, NR-41b), stepped every 100 ms by `facing_tick`; that STRONGLY INFERRED, the client snaps to server facing (L3-R); and that respawn still sets facing at once.
+5. `docs/gameplay/npc-ai.md`: add one paragraph after the "Reach gate and melee-first" paragraph (about line 337), titled `Turn rate (NY-53d)`. It says that NPC facing turns at most 20000 rotator units/s (about 110 deg/s, the engine's `Default__Pawn` RotationRate, ORIGINAL CLIENT VERIFIED, NR-41b), stepped every 100 ms by `facing_tick`; that whether the client snaps to server facing is UNRESOLVED until lab L3-R (NX-32d U5, this packet's gate); and that respawn still sets facing at once.
 
 Revert proof: restore the snap in `face_target` and `stationary_npc_turns_at_the_capped_rate` fails on its first assertion.
 

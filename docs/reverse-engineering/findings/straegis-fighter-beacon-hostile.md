@@ -165,7 +165,7 @@ Socket evidence: the Beacon-only sequences 2827 (activate), 2829 (deactivate) an
 - The Beacon's AnimSet has `Hit`, not `sHit` or `cHit`. So the standard flinch name finds no sequence on this body (ORIGINAL CLIENT VERIFIED for both name sets; STRONGLY INFERRED for the result, because the anim lookup on a missing name was not read).
 - The impact particle asks for `Center`, which the Beacon lacks. Melee asks for `Top`, a name the package does hold, though not as a socket (ORIGINAL CLIENT VERIFIED for the names). Where the impact lands is UNRESOLVED.
 - The `KD_MOBs` `MOB-Hit*` entries use `KeyName` `Hit`, which matches the Beacon's sequence name, but the Beacon's body has no `KD_MOBs` entry, and how a target template reaches them is UNRESOLVED (D-NY9c in hit-reaction-pipeline.md).
-- So "no hit reaction" in the UAT has two separate causes: a name mismatch on this body (`Hit` vs `sHit`) (STRONGLY INFERRED). The server-side defect of NY-03 was fixed by NY-11, and [hit-reaction-pipeline.md § NY-53a](hit-reaction-pipeline.md#ny-53a) finds the server sends the right sequences, so the name mismatch needs a body change, not a server change.
+- So "no hit reaction" in the UAT has one cause left on this body: a name mismatch (`Hit` vs `sHit`) (STRONGLY INFERRED). The server-side defect of NY-03 was fixed by NY-11, and [hit-reaction-pipeline.md § NY-53a](hit-reaction-pipeline.md#ny-53a) finds the server sends the right sequences, so the name mismatch needs a body change, not a server change.
 
 ### 5. Attack: 2834 vs 1506
 

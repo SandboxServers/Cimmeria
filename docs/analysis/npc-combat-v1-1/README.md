@@ -127,7 +127,7 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NX-32a | Titan definition refusal and the combat-log path (RE) | R1 | game-archaeology-specialist | none | Integrated `9561101bb` |
 | NX-32d | Titan skeletal animation path, collision radius, RotationRate (RE) | R1 | game-archaeology-specialist | none | Integrated `a0a83a592` |
 | NX-32a-f1 | Apply NX-32a review-3 N1-N3 (spec in the NX-32a ruling) | R1 | packet-coder | none | Integrated `9561101bb` (applied in `87c3ce12c`) |
-| NX-32e | Reconcile address-map Damage Pipeline rows; index the two NX-32a findings; memory note (NX-32a ruling) | R1 | game-archaeology-specialist | NX-32a merged | Ready after NX-32a |
+| NX-32e | Reconcile address-map Damage Pipeline rows; index the two NX-32a findings; memory note (NX-32a ruling) | R1 | game-archaeology-specialist | NX-32a merged | Ready |
 | NX-32b | Serve category-2 entries for 3500-3503 and 3510 | R3 | rust-gameserver-dev | NX-32a-f1 committed and NX-32a merged (gate met per the NX-32a ruling); D-NX13 (decided) | Ready after NX-32a (brief additions: [../npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md](../npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md) § 5) |
 | NX-32f | Candidate: `serve_miss` answers an unknown category-2 key with `onCookedDataError` (a fallback, not a fix) | R3 | rust-gameserver-dev | NX-32b merged; L3-T shows the block in play | BlockedDependency |
 | NX-32c | Creature-specific melee reach, Titan first | R3 | packet-coder | V1.2 D-NY13 (decided); Titan reach from NX-04's physics box (architect, 2026-11-28) | Ready |

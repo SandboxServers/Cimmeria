@@ -5,14 +5,14 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md), [wo
 ## State (2026-11-28)
 
 - PR 1 is #2098 (`066e4b913`, merged): NX-01..09, 11, 12a, 12b, 13..17, 19 and 20. NX-10 Done; NX-18 not needed.
-- PR 2 is `npc-combat-all/pr2-integration` (worktree `npc-pr2`, head `6db223876`), not pushed.
+- PR 2 is `npc-combat-all/pr2-integration` (worktree `npc-pr2`), not pushed.
 - Wave reviews: wave 2 `ship` at pass 2; wave 3 `ship` at pass 3.
 - **Owner decisions 2026-11-28:** D-NX13 amends D-NX4 (serve category-2 definitions for 3500-3503 and 3510, NX-32b, after the NX-32a trace confirms). V1.2 D-NY13: the Titan keeps its ranged band and gets a creature-specific melee reach (NX-32c). No V1.1 decision is open.
 
 ## Ready now
 
-- NX-32a (combat-log path for a refused definition, Ghidra) and NX-32d (Titan animation path, radius, RotationRate): game-archaeology-specialist, wave R1.
-- NX-32c (creature melee reach, Titan row 79 = 7.2 m): packet-coder, merges after wave R2.
+- NX-32a and NX-32d (R1) are merged; NX-32e (finding index and address-map rows, game-archaeology-specialist) is Ready.
+- NX-32c (creature melee reach, Titan row 79 = 7.2 m): packet-coder, is Ready (R1 and R2 are merged).
 
 ## Blocked
 
@@ -22,7 +22,7 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md), [wo
 
 ## Next action
 
-1. Dispatch NX-32a, NX-32d and NX-32c with the rest of R1/R2 (V1.2 RESUME).
+1. Dispatch NX-32c and NX-32e (V1.2 RESUME).
 2. Dispatch NX-32b when NX-32a merges.
 3. Lab L3, then the three campaign reviews and close-outs (NX-40/41, NR-50/51, NY-60/61) as one close for PR 2.
 

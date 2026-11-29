@@ -4,15 +4,14 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md), [wo
 
 ## State (2026-11-28)
 
-- **PR 1 of 2 merged to main as #2098 (`066e4b913`).** PR 2 is the integration branch `npc-combat-all/pr2-integration` (worktree `npc-pr2`, head `6db223876`): not pushed, no PR yet.
+- **PR 1 of 2 merged to main as #2098 (`066e4b913`).** PR 2 is the integration branch `npc-combat-all/pr2-integration` (worktree `npc-pr2`): not pushed, no PR yet.
 - **Waves 4a, 4b and 4c are integrated**, NR-38 included (`a250beae9`). TEST ONLY / NOT TESTED LIVE.
 - D-NR13 (the Beacon attacks) is NR-37: ability 3510 Straegis Beacon Pulse (effect 9180, presentation 1509), set 386 on 77 and 1568, spawn 14346.
 - V1.1 D-NX13 (owner, 2026-11-28): NX-32b also serves 3510's category-2 definition, after NX-32a confirms.
 
 ## Ready now
 
-- Wave R1 (game-archaeology-specialist): NR-41b (PRU and ScavDog attack anims, creature radii, RotationRate), NR-41c (Beacon glow, attack and hit assets).
-- Wave R2 (packet-coder): NR-41a (hostile drone template 1396, spawn 14364).
+- NR-41b and NR-41c (R1) and NR-41a (R2) are merged; NR-41e (physics-box extents, game-archaeology-specialist) is Ready.
 
 ## Blocked
 

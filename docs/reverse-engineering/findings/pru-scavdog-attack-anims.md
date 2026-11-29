@@ -39,9 +39,9 @@
   creature packages overrides it. ORIGINAL CLIENT VERIFIED (class defaults, no override name in the five packages); STRONGLY INFERRED (that these creatures spawn as the stock pawn class; and NA31, [being-eye-heights.md](being-eye-heights.md)). This supersedes the collision UNRESOLVED line in [organic-creature-assets.md](organic-creature-assets.md) § on Carnosaur and Rhinolion.
 - **Turn rate.** No SGW package sets `RotationRate`. The pawn default is the
   engine's (20000, 20000, 20000) rotator units per second, about 109.9 deg/s.
-  The client takes NPC facing from the server through its BWFilter, so the
-  abrupt turns in NY-53d are server-side. ORIGINAL CLIENT VERIFIED (value);
-  STRONGLY INFERRED (who applies it).
+  The client takes NPC facing from the server through its BWFilter.
+  ORIGINAL CLIENT VERIFIED (value); UNRESOLVED (whether the client smooths a
+  server-sent facing jump with it; NX-32d U5, lab L3-R).
 
 ## 1. Per-creature answer
 
@@ -163,8 +163,8 @@ Evidence, all ORIGINAL CLIENT VERIFIED:
 20000 rotator units per second is 20000 × 360 / 65536, about 109.9 deg/s, so a
 180-degree turn takes about 1.64 s.
 
-**Who applies it.** The decompiled `SGWGamePawn.uc` `FaceRotation` sets the rotation with `SetRotation` (the decompile's control flow is garbled), and NPC position and facing arrive through the pawn's BWFilter. The
-client does not smooth a server-sent facing jump with `RotationRate` is UNRESOLVED (the same question as [straegis-titan-animation-path.md](straegis-titan-animation-path.md) U5; lab row L3-R settles it). The server's `face_target` (`fight.rs`, `npc_movement.rs`) sets facing in one step (CURRENT CIMMERIA IMPLEMENTATION).
+**Who applies it.** The decompiled `SGWGamePawn.uc` `FaceRotation` sets the rotation with `SetRotation` (the decompile's control flow is garbled), and NPC position and facing arrive through the pawn's BWFilter.
+Whether the client smooths a server-sent facing jump with `RotationRate` is UNRESOLVED (the same question as [straegis-titan-animation-path.md](straegis-titan-animation-path.md) U5; lab row L3-R settles it). The server's `face_target` (`fight.rs`, `npc_movement.rs`) sets facing in one step (CURRENT CIMMERIA IMPLEMENTATION).
 
 **Size for gameplay.** The 34 UU cylinder is the same for a ScavDog and a
 Carnosaur, so it is a poor guide to visual size. Better per-creature extents
