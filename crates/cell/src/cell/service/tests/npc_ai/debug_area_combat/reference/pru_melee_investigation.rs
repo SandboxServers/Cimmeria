@@ -133,8 +133,10 @@ async fn run_pru(pool: &sqlx::PgPool, start_x: f32, secs: u64) -> Vec<Row> {
 /// A PRU at 2 m (melee range) launches only Energy Shock (221, Ranged Energy
 /// Damage, event set 802) and never the 592 fallback. Each `onSequence` the
 /// player receives is recorded with its cast's ability and sequence id.
-/// Revert proof: a changed ability set, a 592 launch, a different event set
-/// on 221, or a melee-range send with no sequence fails here by name.
+/// Revert proof: a changed ability set, a different event set or name on 221,
+/// a send whose sequence is not 1866 (for example a 592 cast, event set 3), or
+/// no send at all fails here by name. Launch rows come from cooldown starts, so
+/// a cooldown-0 ability such as 592 is seen only through its sequence id.
 #[tokio::test]
 async fn live_db_investigation_pru_melee_casts() {
     let pool = require_db_or_skip!();
@@ -181,4 +183,8 @@ async fn live_db_investigation_pru_melee_casts() {
         })
         .collect();
     eprintln!("NM-D03 PRU onSequence ids: {sequences:?}");
+    assert!(
+        !sequences.is_empty() && sequences.iter().all(|s| *s == 1866),
+        "every PRU onSequence is the Energy Shock beam 1866 (event set 802), so no 592 cast (event set 3) was sent: {sequences:?}"
+    );
 }
