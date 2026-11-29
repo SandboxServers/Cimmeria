@@ -1,6 +1,6 @@
 # Client display of NPC ability ids outside its catalogue (NX-08)
 
-> **Superseded in part by** [combat-log-missing-ability.md](combat-log-missing-ability.md) (NX-32a): for an uncached ability id the combat log and floating text do not print `<Unknown Ability>`; the client's `CombatQueue` holds that line, and every line after it, until the category-2 entry arrives.
+> **Superseded in part by** [combat-log-missing-ability.md](combat-log-missing-ability.md) (NX-32a): for an uncached ability id the combat log and floating text do not print `<Unknown Ability>`; the client's `CombatQueue` holds that line, and every line after it, until the category-2 entry arrives. (static trace; the no-reply half is STRONGLY INFERRED and lab rows L3-T and L3-B are still pending).
 
 > **Campaign**: [npc-combat-v1-1](../../analysis/npc-combat-v1-1/README.md), packet NX-08
 > **Date**: 2026-11-28
