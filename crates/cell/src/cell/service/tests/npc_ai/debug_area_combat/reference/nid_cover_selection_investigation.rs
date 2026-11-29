@@ -13,7 +13,7 @@ use super::super::{add_player, cover_nodes, held, npc_id, scene, world_records, 
 use super::ref_row;
 use crate::cell::cover::{
     load_cover_nodes, load_cover_sets, pick_best_traced, score_node, Cover, CoverNode,
-    CoverReservations, CoverSlotKey, CoverWeights, PickTrace, ScoringContext,
+    CoverReservations, CoverSlotKey, CoverWeights, PickTrace, ScoringContext, MAX_COVER_DISTANCE,
 };
 use crate::cell::spawner::{load_spawns_from_db, SpawnRecord};
 
@@ -21,6 +21,10 @@ use crate::cell::spawner::{load_spawns_from_db, SpawnRecord};
 const DISTANCES: [f32; 3] = [8.0, 12.0, 18.0];
 /// The NID's seed spawn id (its entity id is `npc_id`, `NPC_BASE + 14300`).
 const NID_SPAWN: i32 = 14300;
+/// The node the scorer picks for the NID at every distance in `DISTANCES`.
+const TABLE_PICK: (i32, i32) = (130000176, 0);
+/// The nearest candidate, which the live NID holds from AI pass 2 on.
+const NEAR_NODE: (i32, i32) = (130000145, 1);
 
 /// The NID row from the seed spawnlist.
 fn nid_seed_row() -> SpawnRecord {
@@ -40,9 +44,46 @@ fn player_east(npc: Vector3, d: f32) -> Vector3 {
     Vector3::new(npc.x + d, npc.y, npc.z)
 }
 
+/// The cosine of the angle between the node's facing and the direction from
+/// the node to the threat, horizontal: +1 facing the threat, -1 facing away.
+fn facing_cos(n: &CoverNode, threat: Vector3) -> f32 {
+    let (dx, dz) = (threat.x - n.pos.x, threat.z - n.pos.z);
+    let len = (dx * dx + dz * dz).sqrt().max(1e-3);
+    (dx * n.orient.cos() + dz * n.orient.sin()) / len
+}
+
+/// The weighted terms of `score_node` for `n`, in table order: distance,
+/// orientation (`def_cover` + `off_cover`), walk (`move_`), cross path and
+/// quality. A copy of the scorer's formula, term by term; `candidate_table`
+/// checks that the terms sum to `score_node`, so a drift fails the test.
+fn weighted_terms(n: &CoverNode, ctx: &ScoringContext, w: &CoverWeights) -> [f32; 5] {
+    let move_dist = n.pos.distance_to(&ctx.npc_pos);
+    let threat_dist = n.pos.distance_to(&ctx.threat_pos);
+    let dist = (threat_dist / MAX_COVER_DISTANCE).min(1.0);
+    let def = ((facing_cos(n, ctx.threat_pos) + 1.0) / 2.0).clamp(0.0, 1.0);
+    let walk = (1.0 - move_dist / MAX_COVER_DISTANCE).max(0.0);
+    let (ax, az) = (n.pos.x - ctx.npc_pos.x, n.pos.z - ctx.npc_pos.z);
+    let (tx, tz) = (
+        ctx.threat_pos.x - ctx.npc_pos.x,
+        ctx.threat_pos.z - ctx.npc_pos.z,
+    );
+    let cos_path = (ax * tx + az * tz)
+        / ((ax * ax + az * az).sqrt().max(1e-3) * (tx * tx + tz * tz).sqrt().max(1e-3));
+    let cross = ((cos_path + 1.0) / 2.0).clamp(0.0, 1.0);
+    [
+        w.distance * dist,
+        (w.def_cover + w.off_cover) * def,
+        w.move_ * walk,
+        w.cross_path * cross,
+        w.cover * n.quality.score_factor(),
+    ]
+}
+
 /// Every candidate the scorer weighs for the NID at `npc` against a threat at
-/// `threat`, with its score and the two geometric inputs, one line each. The
-/// node is `rear` when it stands west of the NID, behind it from the player.
+/// `threat`, with its score, its six terms and its geometry, one line each,
+/// sorted by id. `rear` means the node stands west of the NID, behind it from
+/// the player; `facing_threat` or `facing_away` says whether its facing has a
+/// positive cosine with the player.
 fn candidate_table(cover: &Cover, npc: Vector3, threat: Vector3) -> Vec<String> {
     let ctx = ScoringContext::new(npc, threat);
     let weights = CoverWeights::default();
@@ -53,9 +94,23 @@ fn candidate_table(cover: &Cover, npc: Vector3, threat: Vector3) -> Vec<String> 
         .filter_map(|idx| cover.index.node(idx))
         .map(|n: &CoverNode| {
             let score = score_node(n, &ctx, &weights, 0);
+            let terms = weighted_terms(n, &ctx, &weights);
+            let sum: f32 = terms.iter().sum();
+            assert!(
+                (sum - score).abs() < 1e-4,
+                "terms sum {sum} but score_node gives {score} for {}/{}",
+                n.chunk_id,
+                n.node_id
+            );
             let rear = if n.pos.x < npc.x { "rear" } else { "front" };
+            let facing = if facing_cos(n, threat) > 0.0 {
+                "facing_threat"
+            } else {
+                "facing_away"
+            };
+            let [dist, orient, walk, cross, quality] = terms;
             format!(
-                "{}/{} {rear} at ({:.2}, {:.2}, {:.2}): move {:.2} m, threat {:.2} m, score {score:.4}",
+                "{}/{} {rear} {facing} at ({:.2}, {:.2}, {:.2}): move {:.2} m, threat {:.2} m, score {score:.4} = dist {dist:.3} + orient {orient:.3} + walk {walk:.3} + cross {cross:.3} + quality {quality:.3}",
                 n.chunk_id,
                 n.node_id,
                 n.pos.x,
@@ -85,8 +140,8 @@ fn pick(cover: &Cover, npc: Vector3, threat: Vector3) -> PickTrace {
 
 /// Investigation (NM-B06): pins current behaviour; TEST ONLY, not a fix.
 /// The seed cover, scored by the scorer for the NID at each player distance.
-/// Prints the candidate table and the pick; the pinned node is the pick at
-/// 8 m, the one NM-B06 asks about.
+/// Prints the candidate table and the pick, and asserts the pick is
+/// `130000176/0` and that `130000145/1` is a candidate, at each distance.
 #[test]
 fn investigation_nid_cover_scores() {
     let row = nid_seed_row();
@@ -95,19 +150,31 @@ fn investigation_nid_cover_scores() {
     for d in DISTANCES {
         let threat = player_east(npc, d);
         let trace = pick(&cover, npc, threat);
+        let lines = candidate_table(&cover, npc, threat);
         eprintln!("NID vs player {d} m east: scanned {}", trace.scanned);
-        for line in candidate_table(&cover, npc, threat) {
+        for line in &lines {
             eprintln!("  {line}");
         }
         eprintln!("  pick {:?}", trace.best);
         eprintln!("  runners-up {:?}", trace.runners_up);
+        assert_eq!(
+            trace.best.map(|c| (c.chunk_id, c.node_id)),
+            Some(TABLE_PICK),
+            "table pick at {d} m"
+        );
+        let near = format!("{}/{} ", NEAR_NODE.0, NEAR_NODE.1);
+        assert!(
+            lines.iter().any(|l| l.starts_with(&near)),
+            "{near}is a candidate at {d} m"
+        );
     }
 }
 
 /// Investigation (NM-B06): pins current behaviour; TEST ONLY, not a fix.
 /// The live AI, over the DB cover: the NID at each player distance, six AI
-/// passes each, recording the slot it holds after each pass. Needs the
-/// database (the cover and the spawn row come from it).
+/// passes each, recording the slot it holds after each pass. Pass 1 holds
+/// nothing and the last pass holds `130000145/1`. Needs the database (the
+/// cover and the spawn row come from it).
 #[tokio::test]
 async fn live_db_investigation_nid_cover_choice() {
     let pool = crate::test_support::require_db_or_skip!();
@@ -140,5 +207,11 @@ async fn live_db_investigation_nid_cover_choice() {
             slots.push(held(&mgr, id));
         }
         eprintln!("NID vs player {d} m east: held per pass {slots:?}");
+        assert_eq!(slots[0], None, "pass 1 holds nothing at {d} m");
+        assert_eq!(
+            slots[PASSES - 1],
+            Some(CoverSlotKey::new(NEAR_NODE.0, NEAR_NODE.1)),
+            "held after pass {PASSES} at {d} m"
+        );
     }
 }
