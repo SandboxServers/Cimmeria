@@ -8,6 +8,7 @@
 //! `lieutenant` (NY-34), `ai_audit` (NY-35), `regression` (NY-41) and `sync_cadence` (NY-53n).
 
 mod ai_audit;
+mod disengage_and_switch;
 mod hit_reaction;
 mod jaffa_melee_casts;
 mod lieutenant;
