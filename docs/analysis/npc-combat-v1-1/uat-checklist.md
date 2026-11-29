@@ -40,13 +40,13 @@ These are accepted for V1.1 (kit spec § 7). Grade what the lab shows; do not tr
 | # | Limitation | Expected (accepted) | Server evidence | Client evidence | Class | Shot | Owner |
 |---|---|---|---|---|---|---|---|
 | L1 | Melee reach | Melee reach is measured from the Titan's centre and is 7.2 m (3 m plus the 4.2 m physics half-width, F8; NX-32c). A player touching the Titan is inside reach and gets 3500; 3501 is for players beyond 7.2 m. | Cast choice when a player stands at touching distance. | | RECONSTRUCTED (F8); STRONGLY INFERRED (NX-32c reach; lab check owed in L3-T) | touch range | [ ] |
-| L2 | "<Unknown Ability>" in the combat log | Known limitation: abilities 3500-3503 show as "<Unknown Ability>" (D-NX4, NX-18 not built); served by NX-32b (D-NX13), which serves category-2 definitions for 3500-3503 and 3510, so names are expected once it is deployed (not tested live). | Combat log text. | | ORIGINAL CLIENT VERIFIED (fallback text) | hit | [ ] |
+| L2 | "<Unknown Ability>" in the combat log | Before NX-32b: no combat-log line for 3500-3503, not "<Unknown Ability>" (NX-32a, STRONGLY INFERRED). With NX-32b served: the ability names appear. TEST ONLY / NOT TESTED LIVE; graded in L3-T and L3-B. | Combat log text. | | ORIGINAL CLIENT VERIFIED (the fallback text exists, NX-08); STRONGLY INFERRED (NX-32a: not reached for an uncached id) | hit | [ ] |
 | L3 | Tasker has no ground marker | Only `CreateTasker` plays, on the Titan. Nothing marks the point on the ground. | Sequence 3032 only. | | RECONSTRUCTED (kit § 7.3) | each cast | [ ] |
 | L4 | Beam aim | The ranged beam may not aim at the target: `Str-TitanRangedAttack` has a `beamtarget` parameter the NVPs cannot set. | Sequence 3031 NVPs. | | UNRESOLVED (lab, NX-30) | each cast | [ ] |
 | L5 | `DIdle1` selection | No server message picks an idle, so the client may never select `DIdle1`. | Idle sequences seen in T1. | | UNRESOLVED (lab, NX-30) | none | [ ] |
 | L6 | `D` sequences in phase `S` | Both attacks play their `D` sequences in either phase (F11). | Sequences 3030 and 3031 in phase `S`. | | RECONSTRUCTED (F11) | each cast | [ ] |
 | L7 | Sound | No sound is checked. | None. | | UNRESOLVED (G2); NOT VERIFIED (G3) | none | n/a (sound NOT VERIFIED, G3) |
-| L8 | Ranged band hold (D-NY13, NY-26) | While 3501-3503 cool down, the Titan holds its ranged band instead of closing to 3 m. To see 3500, stand within 7.2 m of the Titan's centre. | Titan position over time while 3501 cools. | | RECONSTRUCTED (D-NY3); decided (D-NY13, 2026-11-28) | hold band | [ ] |
+| L8 | Ranged band hold (D-NY13, NY-26) | While 3501-3503 cool down, the Titan holds its ranged band instead of closing to its 7.2 m melee reach. To see 3500, stand within 7.2 m of the Titan's centre. | Titan position over time while 3501 cools. | | RECONSTRUCTED (D-NY3); decided (D-NY13, 2026-11-28) | hold band | [ ] |
 
 ## C. Horden rows
 

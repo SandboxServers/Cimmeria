@@ -1,6 +1,6 @@
 # NPC combat V2: the remaining roster
 
-Type: campaign ledger. Audience: the orchestrator, the owner and packet agents. Last updated: 2026-11-28 (R3/F1 integrated at `068f2c7fb`; NR-20 done: NR-27a, NR-27b and NR-37 specified in [work-packets-w4-w6.md § Wave 4c](work-packets-w4-w6.md#wave-4c-creature-bindings-the-beacon-and-the-recount-4-packets-on-the-integration-branch); waves 4a, 4b and 4c integrated into the PR 2 integration branch at `494424c96`, nothing pushed; TEST ONLY / NOT TESTED LIVE). PR 1 of 2 merged to main as #2098 (`066e4b913`); PR 2 carries the remainder listed here.
+Type: campaign ledger. Audience: the orchestrator, the owner and packet agents. Last updated: 2026-11-28 (R3/F1 integrated at `068f2c7fb`; NR-20 done: NR-27a, NR-27b and NR-37 specified in [work-packets-w4-w6.md § Wave 4c](work-packets-w4-w6.md#wave-4c-creature-bindings-the-beacon-and-the-recount-4-packets-on-the-integration-branch); waves 4a, 4b and 4c, NR-38 and the R1/R2/F1 follow-ups (NR-41a, NR-41b, NR-41c, NR-41e) integrated into the PR 2 integration branch (head `7f528e53d` after the wave H1+H2 review fixes), nothing pushed; TEST ONLY / NOT TESTED LIVE). PR 1 of 2 merged to main as #2098 (`066e4b913`); PR 2 carries the remainder listed here.
 Companions: [work-packets.md](work-packets.md) (rules, contract, waves 0-1), [work-packets-batches.md](work-packets-batches.md) (waves 2-3), [work-packets-w4-w6.md](work-packets-w4-w6.md) (waves 4-6), [batch-spec.md](batch-spec.md) (rows and ids), [RESUME.md](RESUME.md). Sister campaign: [npc-combat-v1-1](../npc-combat-v1-1/README.md) (Horden and the Straegis Titan).
 
 ## Purpose
@@ -74,9 +74,9 @@ Friendly, interactive, vendor and trainer NPCs are out of scope. They keep holdi
 | D-NR10 | Twilla Tree | **Decided (owner, 2026-11-28)** | A **RECONSTRUCTED stationary** Twilla: set 384 = 1433 Mob Strike + 1216 Drone Ranged AA, with `is_stationary` on its Z14 spawn (NR-25). NR-06 found attack animations (`sMAttack1`, `sRAttack1-3`, STRONGLY INFERRED) and text calling it a hostile infestation. |
 | D-NR11 | Lab use | Decided (inherits D-NC7) | Each run asks "may I use the lab now?" and waits for a yes. |
 | D-NR12 | Release shape | Decided (architect; amended 2026-11-28) | V2 ships inside **one combined PR** with V1.1, from the integration branch `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). Every remaining NR packet branches from the integration head (`ops` "branch at SHA"; `mk-worktree.ps1` alone cuts from `origin/main`) and `ops` merges it back with `merge-noff.ps1` after its review returns `ship`. Waves 2, 3 and 4 still merge in wave order, because their packets edit disjoint rows of the same template seed files. This replaces `nr-w2`, `nr-w3`, `nr-w4` and the one-PR-per-packet rule. |
-| D-NR13 | Straegis Beacon (77, lineup 1568) | **Decided (owner, 2026-11-28)** | **The Beacon attacks.** NR-08 found only pet and aura abilities (batch-spec S6), so NR-34r first looks for the Beacon's own attack (client evidence first). NR-37 (integrated `028b9c8b0`) seeds set 386 = ability 3510 (Beacon Pulse, D-NX4) on 77 and 1568, RECONSTRUCTED (NR-34r), NOT TESTED LIVE. NR-34 no longer pins 77 or 1568; NR-31 and NR-35 no longer assert them NULL (amended in [work-packets-w4-w6.md](work-packets-w4-w6.md)). |
+| D-NR13 | Straegis Beacon (77, lineup 1568) | **Decided (owner, 2026-11-28)** | **The Beacon attacks.** NR-08 found only pet and aura abilities (batch-spec S6), so NR-34r first looks for the Beacon's own attack (client evidence first). NR-37 (integrated `028b9c8b0`) seeds set 386 = ability 3510 (Beacon Pulse, D-NX4) on 77 and 1568, RECONSTRUCTED (NR-34r), NOT TESTED LIVE (presentation 1509 is a pillar on the target per NR-41c, so the visible effect is UNRESOLVED until lab NR-40). NR-34 no longer pins 77 or 1568; NR-31 and NR-35 no longer assert them NULL (amended in [work-packets-w4-w6.md](work-packets-w4-w6.md)). |
 
-> **Architect note (NY-20, 2026-11-28; row above updated by the reconcile the same day).** The owner decided D-NR13 on 2026-11-28: the Straegis Beacon (template 77, lineup 1568) **attacks**. NR-34 therefore needs a research step that finds the Beacon's attack ability (client evidence first; RECONSTRUCTED from its pet and aura abilities only if none exists, labelled as such) before any seed or code, and it is no longer a hold-fire pin for 77 and 1568. The Beacon attacks via ability 3510 (Beacon Pulse), and set 386 is seeded for it by NR-37 (`028b9c8b0`), NOT TESTED LIVE.
+> **Architect note (NY-20, 2026-11-28; row above updated by the reconcile the same day).** The owner decided D-NR13 on 2026-11-28: the Straegis Beacon (template 77, lineup 1568) **attacks**. NR-34 therefore needs a research step that finds the Beacon's attack ability (client evidence first; RECONSTRUCTED from its pet and aura abilities only if none exists, labelled as such) before any seed or code, and it is no longer a hold-fire pin for 77 and 1568. The Beacon attacks via ability 3510 (Beacon Pulse), and set 386 is seeded for it by NR-37 (`028b9c8b0`), NOT TESTED LIVE (presentation 1509 is a pillar on the target per NR-41c, so the visible effect is UNRESOLVED until lab NR-40).
 >
 > NY dependency map (V1.2 ledger `docs/analysis/npc-combat-v1-2/README.md` § Coordination, gate ruling `worknotes/NY-20.md`):
 >
@@ -93,7 +93,7 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 
 **Integration model (2026-11-28, D-NR12).** PR 1 of 2 merged to main as #2098 (`066e4b913`). PR 2 packets branch from the integration head the orchestrator names and merge back into it; wave 4a was cut at `066e4b913`. "Merged" or "in" in a Depends cell means merged into that integration branch.
 
-**Reconciled 2026-11-28 against git** (integration head `c0fd5fc00`, **not pushed**: no remote ref, no PR). Waves 0-2 are integrated; the sha in each row is the `merge-noff` commit. Wave reviews: wave 0 `ship` (`wave0-review-1`); wave 2 ended `fix` at pass 3, the architect ruled ([worknotes/wave2.md](worknotes/wave2.md)), the ruling was applied at `27c6c9eb5` and the ruling check returned `ship`. No wave 1 review report exists; NR-50 covers it. Re-slice in this reconcile: D-NR13 is decided (the Beacon attacks), so NR-34r (research) and NR-20 (architect step) are new, NR-37 arms the Beacon, NR-27a/b bind the wave 3 creatures to their own presentation (D-NY4), and NR-35 moves to wave 4c. Next dispatch across all three campaigns: [../npc-combat-v1-2/worknotes/next-dispatch-2026-11-28.md](../npc-combat-v1-2/worknotes/next-dispatch-2026-11-28.md).
+**Reconciled 2026-11-28 against git (history; superseded by the table above for waves 3 onward):** integration head `c0fd5fc00` at the time, not pushed. Waves 0-2 are integrated; the sha in each row is the `merge-noff` commit. Wave reviews: wave 0 `ship` (`wave0-review-1`); wave 2 ended `fix` at pass 3, the architect ruled ([worknotes/wave2.md](worknotes/wave2.md)), the ruling was applied at `27c6c9eb5` and the ruling check returned `ship`. No wave 1 review report exists; NR-50 covers it. Re-slice in this reconcile: D-NR13 is decided (the Beacon attacks), so NR-34r (research) and NR-20 (architect step) are new, NR-37 arms the Beacon, NR-27a/b bind the wave 3 creatures to their own presentation (D-NY4), and NR-35 moves to wave 4c. Current dispatch state: [RESUME.md](RESUME.md).
 
 | Packet | Title | Wave | Agent | Depends | Status |
 |---|---|---|---|---|---|
@@ -132,15 +132,15 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NR-37 | Arm the Straegis Beacon, set 386 = 3510 (D-NR13) | 4c | packet-coder | wave 4b in (NR-31's sets file, NR-36's roster edits) | Integrated `028b9c8b0` |
 | NR-35 | Backlog recount and V1/V1.1 regression | 4c | packet-coder | every other wave 4 packet | Integrated `494424c96` |
 | NR-38 | Registry seed cites by template id | 4c | packet-coder | NR-27b, NR-37, NR-35 (all merged) | Integrated `a250beae9` |
-| NR-40 | Lab UAT by batch | 5 | orchestrator with a lab-driver | wave 4c merged, V1.2 NY-50, ask first | BlockedDependency (lab: ask first) |
+| NR-40 | Lab UAT by batch | 5 | orchestrator with a lab-driver | wave 4c merged, V1.2 NY-50, ask first | BlockedDependency (lab-gated, unrun: the lab run was SKIPPED for PR 2 by owner decision; follow-up PR after L3. NOT TESTED LIVE) |
 | NR-41 | Lab fix packets (reserved) | 5 | packet-coder | NR-40 | BlockedDependency |
 | NR-41a | Hostile Debug Area Malfunctioning Drone (template 1396, spawn 14364) | R2 | packet-coder | none (merges after R1) | Integrated `8d0befd37` |
 | NR-41b | PRU and ScavDog attack animations; creature radii and RotationRate (RE) | R1 | game-archaeology-specialist | none | Integrated `aad40876c` |
 | NR-41c | Straegis Beacon original visual assets (RE; replaces owner check Q6) | R1 | game-archaeology-specialist | none | Integrated `22a50bd39` |
-| NR-41e | Physics-box extents of Carnosaur, Rhinolion and BattleWalker (RE; NR-41b ruling) | F1 | game-archaeology-specialist | R1 merged | Integrated `03e414771` (review fixes `bde92c313`) |
-| NR-41d | Melee reach rows for the other large creatures (`3.0 + h` from NR-41e; Titan row 79 stays 7.2 m) | F2 | packet-coder | NX-32c, NR-41e and NX-32d merged | Held: reviewed ship at bbdef6815 on branch npc-combat-v2/nr-41d-large-creature-reach, NOT merged; superseded by NY-54l once NY-54d/e land |
-| NR-50 | Campaign review loop (with NX-40, NY-60) | 6 | packet-reviewer | wave 5 | BlockedDependency |
-| NR-51 | Close-out (with NX-41, NY-61) | 6 | documentation-writer | NR-50 | BlockedDependency |
+| NR-41e | Physics-box extents of Carnosaur, Rhinolion and BattleWalker (RE; NR-41b ruling) | F1 | game-archaeology-specialist | R1 merged | Integrated `0fba284df` (packet `03e414771`, review fixes `bde92c313`) |
+| NR-41d | Melee reach rows for the other large creatures (`3.0 + h` from NR-41e; Titan row 79 stays 7.2 m) | F2 | packet-coder | NX-32c, NR-41e and NX-32d merged | Held: reviewed ship at bbdef6815 on branch npc-combat-v2/nr-41d-large-creature-reach, NOT merged; superseded by NY-54l (reserved; the NY-54k gate decides after L3; NY-54d/e have landed) |
+| NR-50 | Campaign review loop (with NX-40, NY-60) | 6 | packet-reviewer | wave 5 | Review (pass 1: `.claude/reports/npc-combat-all/nr-50-campaign-review-1.md`; fix notes applied in the PR 2 close-out) |
+| NR-51 | Close-out (with NX-41, NY-61) | 6 | documentation-writer | NR-50 | Done in PR 2 (status-doc lines and UAT rows added, TEST ONLY / NOT TESTED LIVE; `regen.py` is run by ops after) |
 
 NR-41e and the re-specced NR-41d: [../npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md](../npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md) § 4.
 
@@ -161,10 +161,10 @@ NR-09 is not a packet: the lineup-flag question it would answer is in V1.1 NX-09
 | Phase | Packets | Working sessions | Gated by | Basis |
 |---|---|---|---|---|
 | Waves 0-2 | 15 integrated, NR-10 done | done 2026-11-28 | — | evidence (git) |
-| Wave 3 plus NR-34r | 5 packet-coder packets, 1 research packet, 1 wave review | 1 | none | estimate (wave 2 took 3 review passes and a ruling) |
+| Wave 3 plus NR-34r | 5 packet-coder packets, 1 research packet, 1 wave review | done | none | evidence (git) |
 | NR-20 | 1 architect step | done 2026-11-28 | — | evidence |
-| Wave 4a | 5 packets, 1 wave review | 1 | wave 3 in | estimate |
-| Waves 4b and 4c | 8 packets (two merge chains), 2 wave reviews | 1-1.5 | wave 4a in; NR-20 for 4c | estimate |
+| Wave 4a | 5 packets, 1 wave review | done | wave 3 in | evidence (git) |
+| Waves 4b and 4c | 8 packets (two merge chains), 2 wave reviews | done | wave 4a in; NR-20 for 4c | evidence (git) |
 | Wave 5 lab | 2-3 lab sessions, 0-3 fix packets | 1-2, plus lab waits | a yes for each session; NY-50 first | estimate |
 | Wave 6 | NR-50, NR-51, shared with the combined close | shared | every campaign's last wave | estimate |
 

@@ -288,12 +288,12 @@ Each table below covers one creature from the README. Seed rows cite `db/resourc
 | Pet abilities | The hostile Beacon uses none of the Straegis pet abilities (1156, 2847, 1240, summon 2826, 3491-3497); set 386 holds 3510 only | RECONSTRUCTED | `ability_sets_npc_v2_straegis.sql` | NR-37 |
 | AnimSet | `Beacon_Anim` (10 sequences: Hit, Idle, Wakeup_*, Deactivate_*, Activate, sDeath1), with no attack, cast, beam or locomotion sequence (NR-34r § 2.3) | ORIGINAL CLIENT VERIFIED | `worknotes/NR-34r.md` § 2.3 | NR-08, NR-37 |
 | Attack animation | None in the client: `Beacon_Anim` has no attack sequence, so the Beacon's shot is not animated (NR-34r § 2.3, § 4) | ORIGINAL CLIENT VERIFIED (no attack sequence); the unanimated shot is RECONSTRUCTED | `worknotes/NR-34r.md` § 2.3 | NR-37 |
-| Particle systems | `Str-StraegisBeacon00` through set 1509 and sequence 2834, on the target | STRONGLY INFERRED | `abilities_npc_v2_beacon.sql` | NR-37 |
+| Particle systems | `Str-StraegisBeacon00` through set 1509 and sequence 2834, on the target. NR-41c (straegis-fighter-beacon-hostile.md § 5) found 2834 is a vertical pillar about 4,160 uu tall on the target, not a shot from the Beacon; how it reads in game is UNRESOLVED until lab NR-40 | STRONGLY INFERRED | `abilities_npc_v2_beacon.sql` | NR-37 |
 | Audio | Not read; gate A2 | UNRESOLVED | (client) | NR-08 |
 | Telemetry before | Holds fire today: no firearm component, so the template resolves Unresolved and gets no 592 | CURRENT CIMMERIA IMPLEMENTATION | `crates/cell-world/src/cell/combat/combat_profile/mod.rs:41-49`, `:106-121` | NR-02 |
 | Telemetry after | Not recorded for V2 | UNRESOLVED | (lab) | NR-40 |
 | Runtime test | `roster/beacon.rs`: set 386, stationary spawn 14346, live fight without moving, pulse resolves. TEST ONLY / NOT TESTED LIVE | TEST ONLY | `roster/beacon.rs` | NR-37 |
-| Ability | 3510 Straegis Beacon Pulse, set 386, cooldown 3, event set 1509 | RECONSTRUCTED | `abilities_npc_v2_beacon.sql` | NR-37 |
+| Ability | 3510 Straegis Beacon Pulse, set 386, cooldown 3, event set 1509; the 1509 presentation is a pillar on the target (NR-41c), not a beam | RECONSTRUCTED | `abilities_npc_v2_beacon.sql` | NR-37 |
 | Lab result | Not run | UNRESOLVED | (lab) | NR-40 |
 
 ## Gates

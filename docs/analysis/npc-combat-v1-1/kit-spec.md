@@ -11,7 +11,7 @@ Every packet section in work-packets-w2-w5.md repeats the values it needs from h
 |---|---|---|---|
 | F11: what the `D` set means | **(b) a damage phase**, switched once at 50% health (D-NX6 A) | RECONSTRUCTED (threshold); STRONGLY INFERRED (the `D` systems read as damaged variants, NX-05) | README F11; `straegis-titan-vfx-and-tasker.md` § 2 |
 | The tasker | **No minion.** 3502 marks a ground point under the target; 3503 detonates it as an area hit (D-NX5 A) | RECONSTRUCTED (radius, timing, damage) | NX-05 § 3 and § 6 |
-| The client name of 3500-3503 | **"<Unknown Ability>" is accepted by D-NX4 A; the server now serves category-2 definitions (D-NX13), served by NX-32b.** NX-18 is not built. TEST ONLY / NOT TESTED LIVE | ORIGINAL CLIENT VERIFIED (the client's fallback text, NX-08) | `npc-unknown-ability-id.md` § 2 |
+| The client name of 3500-3503 | **D-NX4 A accepted "<Unknown Ability>"; D-NX13 replaced it: the server serves category-2 definitions for 3500-3503 and 3510 (NX-32b).** NX-18 is not built. TEST ONLY / NOT TESTED LIVE | ORIGINAL CLIENT VERIFIED (the fallback text exists, NX-08); STRONGLY INFERRED (it is not reached for an uncached id, NX-32a) | `npc-unknown-ability-id.md` § 2 |
 | Lab verification | Screenshots with `image: true` at fixed beats, plus one owner watch session (D-NX7 A) | n/a | owner |
 | Loot | Loot table 40 holding item 2041, on Debug Area spawn 14320 only (D-NX8 A) | RECONSTRUCTED (the link) | README F7 |
 
@@ -89,6 +89,6 @@ Every sequence uses `event_id 1001` and `kismet_script_name 'KIS-abilities_human
 ## 7. Known limitations (lab rows for NX-19)
 
 1. Melee reach for the Titan is 7.2 m (template 79 in resources.npc_melee_reach: 3.0 m plus the 4.2 m X half-width of Mesh_StraegisTitan_Physics; the number is ORIGINAL CLIENT VERIFIED, its use as a melee reach is STRONGLY INFERRED). Other templates keep NPC_MELEE_RANGE (3 m). Per-creature reach shipped in NX-32c (D-NY13, decided 2026-11-28).
-2. The client shows "<Unknown Ability>" for 3500-3503 (D-NX4); served by NX-32b (D-NX13), the server serves category-2 definitions for 3500-3503 and 3510, so the log should show the names (not tested live).
+2. Before NX-32b the client had no definition for 3500-3503, so its combat log most likely held the line instead of printing "<Unknown Ability>" (NX-32a, STRONGLY INFERRED). NX-32b serves the category-2 definitions (D-NX13), so the log should show the names. TEST ONLY / NOT TESTED LIVE (lab rows L3-T and L3-B).
 3. The tasker point has no ground marker of its own; only the `CreateTasker` effect plays, on the Titan.
 4. Sound is UNRESOLVED (G2) and NOT VERIFIED (G3).

@@ -4,7 +4,7 @@ Ledger: [README.md](README.md). The dispatch rules, rules R1-R12 and the contrac
 
 ## Gate: NX-10 Titan kit spec (Done 2026-11-28)
 
-The architect wrote [kit-spec.md](kit-spec.md) after the owner chose option A on D-NX4-8. F11 is settled as (b), a damage phase. D-NX4 accepts "<Unknown Ability>", so NX-18 is not built. Wave 2 is re-sliced into seven packets (NX-15 became NX-15a and NX-15b), and NX-16 moved to wave 3.
+The architect wrote [kit-spec.md](kit-spec.md) after the owner chose option A on D-NX4-8. F11 is settled as (b), a damage phase. D-NX4 accepts "<Unknown Ability>", so NX-18 is not built (amended by D-NX13: NX-32b serves their definitions). Wave 2 is re-sliced into seven packets (NX-15 became NX-15a and NX-15b), and NX-16 moved to wave 3.
 
 ---
 
@@ -224,7 +224,7 @@ The architect wrote [kit-spec.md](kit-spec.md) after the owner chose option A on
 
 ## Wave 3: Horden, the Titan suite, lab prep and regression (4 packets, on the integration branch)
 
-**Merge order:** NX-17, NX-16, NX-20, NX-19. NX-17 is Ready and runs before wave 2 ends; it merges after V2 **NR-03**, because both edit `docs/content/debug-area.md`. NX-16 and NX-20 need wave 2 in. NX-19 is last, so its checklist cites the merged state. The wave review covers all four. NX-18 is Done (not needed): D-NX4 accepts "<Unknown Ability>".
+**Merge order:** NX-17, NX-16, NX-20, NX-19. NX-17 is Ready and runs before wave 2 ends; it merges after V2 **NR-03**, because both edit `docs/content/debug-area.md`. NX-16 and NX-20 need wave 2 in. NX-19 is last, so its checklist cites the merged state. The wave review covers all four. NX-18 is Done (not needed): D-NX4 accepts "<Unknown Ability>" (amended by D-NX13: NX-32b serves their definitions).
 
 ### NX-17 Horden 983 Bite (RECONSTRUCTED, invisible)
 
@@ -325,7 +325,7 @@ NX-30 and NX-31 run in **one** lab session (one lease, one login), only after th
 
 ### NX-40 Campaign review loop
 
-The `campaign-packet` skill § 4 loop runs on `npc-combat-v1-1/integration-nx-nr` before the combined PR opens, over everything V1.1 integrated (V2's NR-50 may run in the same pass). It checks the docs against the behaviour, the decisions against the code, the registry against the lab results, and the links and `<!-- gen: -->` blocks. Fixes go to one fresh packet-coder in `npc-combat-all` and ship inside the combined PR.
+The `campaign-packet` skill § 4 loop runs on `npc-combat-all/pr2-integration` (worktree `npc-pr2`) before PR 2 opens, over everything V1.1 integrated (V2's NR-50 may run in the same pass). It checks the docs against the behaviour, the decisions against the code, the registry against the lab results, and the links and `<!-- gen: -->` blocks. Fixes go to one fresh packet-coder in `npc-pr2` and ship inside PR 2.
 
 ### NX-41 Close-out
 

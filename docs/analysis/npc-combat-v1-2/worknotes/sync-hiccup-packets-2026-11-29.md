@@ -221,3 +221,7 @@ For the README packet table (after NY-53m):
 ```
 
 For RESUME.md (Ready now): "Sync hiccups (worknotes/sync-hiccup-packets-2026-11-29.md): NY-53n and NY-53o are Ready (wave S1); NY-53p (L3-Q) rides the L3 lease. D-NY16 is BlockedDecision, raised only if H4 is confirmed."
+
+## 11. NY-53n result (2026-11-29, TEST ONLY / NOT TESTED LIVE)
+
+`corrective/sync_cadence.rs` (live-DB tests, server order only) pins: O1, the first attack `onSequence` leaves in the launch pass and the facing `Moved` row one pass (100 ms) later (NID at 8 m, Jaffa at 2 m and 15 m), so H2 holds server-side; O3, the launch passes are 39, 59, 79 for the NID (1.5 s cooldown rounded up to the 2 s AI cadence) and 39, 79, 119 for Jaffa 584 (3 s rounded up to 4 s); O4, the player's effect rows go out in the launch pass, so the server half of H4 holds. NY-53p M6 (lab) is still owed and was not run for PR 2; no client behaviour is claimed. D-NY16 stays BlockedDecision until M6 reports.

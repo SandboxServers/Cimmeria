@@ -66,7 +66,7 @@ No zat component exists in `db/resources/Entities/Seed/entity_templates*.sql`. Z
 
 ## After (NR-35: the V2 recount)
 
-Measured at the integration head `c92e5e619` by `live_db_v2_backlog_matches_the_ledger` (cell crate, `roster/backlog.rs`), with `PLACEHOLDER_POLICY` and `load_spawn_templates`.
+Measured at the integration head `494424c96` by `live_db_v2_backlog_matches_the_ledger` (cell crate, `roster/backlog.rs`), with `PLACEHOLDER_POLICY` and `load_spawn_templates`.
 
 | Measure | Count |
 |---|---|
