@@ -31,7 +31,7 @@ Verdict classes: **covered** (an existing packet or finding owns it), **new defe
 | 7a | No crashes; pursuit, disengage, leash, return, respawn work | covered | Conclusive: skip in the lab (§ 4) |
 | 7b | ScavDog and Twilla Tree rotate abruptly | new defect | `face_target` (`fight.rs:541`) sets yaw in one step; `npc_movement.rs:245` likewise. NY-53d, after NR-41b reads the creatures' RotationRate |
 | 7c | Large creatures intersect the player in melee | new defect | `NPC_MELEE_RANGE` 3.0 is center-based (`aggro.rs:112`); the Titan box is about 4.2 x 3.1 m half-width (V1.1 F11). NX-32c (Titan) and NR-41d (other large creatures) |
-| 7d | Incomplete death animations | new defect | Cause unknown. death sends event set 1025 / sequence 2140 for every entity; the template's event set is not read on the death path (NY-53e audit § 1, CURRENT CIMMERIA IMPLEMENTATION); many creature templates carry event set 570. NY-53e investigates |
+| 7d | Incomplete death animations | new defect | Cause unknown. Death sends event set 1025 / sequence 2140 for every entity; the template's event set is not read on the death path (NY-53e audit § 1, CURRENT CIMMERIA IMPLEMENTATION); many creature templates carry event set 570. NY-53e investigates |
 
 ## 2. Titan combat text and the cooked_data refusal (hypothesis)
 
