@@ -175,7 +175,7 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 | [NM-B08](work-packets-b.md#nm-b08-disengage-reset-re-aggro-and-two-player-target-switch) | Disengage, reset, re-aggro and two-player target switch | B1 | packet-coder | Ready | none |
 | [NM-B02](work-packets-b.md#nm-b02-npc-turn-rate-route-the-facing-writes-carried-ny-53d-b) | NPC turn rate: route the facing writes (carried NY-53d-b) | B2 | packet-coder | BlockedDependency | NM-B01 merged |
 | [NM-B04](work-packets-b.md#nm-b04-per-template-body-radius-in-melee-reach-and-chase-stop-ny-54l) | Per-template body radius in melee reach and chase stop (NY-54l) | B2 | packet-coder | BlockedDependency | NM-B03, NM-B05 merged |
-| [NM-B07](work-packets-b.md#nm-b07-nid-cover-and-distance-fix-reserved) | NID cover and distance fix (reserved) | B2 | packet-coder | BlockedDependency | NM-B06 merged; D-NM7 for fire-while-walking |
+| [NM-B07](work-packets-b.md#nm-b07-nid-cover-and-distance-fix-reserved) | NID cover and distance fix (reserved) | B2 | packet-coder | BlockedDependency | NM-B06 merged; D-NM7 decided (fire while walking only when facing the target) |
 | [NM-C01](work-packets-c1.md#nm-c01-server-only-one-shot-route-for-bodies-without-cachednodenames-re) | Server-only one-shot route for bodies without CachedNodeNames (RE) | C1 | game-archaeology-specialist | Ready | none |
 | [NM-C02](work-packets-c1.md#nm-c02-binding-registry-mechanical-bodies-and-the-id-block-check-re) | Binding registry: mechanical bodies, and the id-block check (RE) | C1 | game-archaeology-specialist | Ready | none |
 | [NM-C03](work-packets-c1.md#nm-c03-binding-registry-organic-creatures-re) | Binding registry: organic creatures (RE) | C1 | game-archaeology-specialist | Ready | none |
@@ -189,7 +189,7 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 | [NM-C11](work-packets-c2.md#nm-c11-hit-reaction-coverage-per-event-set-server-test) | Hit-reaction coverage per event set (server test) | C2 | packet-coder | BlockedDependency | NM-A06 merged |
 | [NM-C12](work-packets-c2.md#nm-c12-client-patch-requirements-register) | Client patch requirements register | C2 | documentation-writer | BlockedDependency | NM-C01..C04 merged |
 | [NM-C13](work-packets-c2.md#nm-c13-presentation-rows-for-bodies-that-already-have-cachednodenames) | Presentation rows for bodies that already have CachedNodeNames | C3 | packet-coder | BlockedDependency | NM-C02 merged |
-| [NM-C14](work-packets-c2.md#nm-c14-presentation-rows-for-creatures-without-cachednodenames-gated) | Presentation rows for creatures without CachedNodeNames (gated) | C3 | packet-coder | BlockedDecision | NM-C01, NM-C03 merged; and a server route from NM-C01 or D-NM10 |
+| [NM-C14](work-packets-c2.md#nm-c14-presentation-rows-for-creatures-without-cachednodenames-gated) | Presentation rows for creatures without CachedNodeNames (gated) | C3 | packet-coder | BlockedDependency | NM-C01, NM-C03 merged; server route from NM-C01 or the D-NM10 client patch (approved) |
 | [NM-D01](work-packets-d1.md#nm-d01-goauld-ashrak-assassin-restoration-re) | Goa'uld Ashrak Assassin restoration (RE) | D1 | game-archaeology-specialist | Ready | none |
 | [NM-D02](work-packets-d1.md#nm-d02-combat-log-names-for-battlewalker-and-scavdog-investigation) | Combat-log names for BattleWalker and ScavDog (investigation) | D1 | packet-coder | Ready | none |
 | [NM-D03](work-packets-d1.md#nm-d03-pru-melee-ability-221-or-the-592-fallback-investigation) | PRU melee: ability 221 or the 592 fallback (investigation) | D1 | packet-coder | Ready | none |
@@ -206,9 +206,9 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 | [NM-D14](work-packets-d3.md#nm-d14-remove-the-horden-spawns-d-nm12) | Remove the Horden spawns (D-NM12) | D3 | packet-coder | BlockedDependency | NM-D04 merged and go |
 | [NM-D15](work-packets-d3.md#nm-d15-ashrak-fixes-reserved) | Ashrak fixes (reserved) | D3 | packet-coder | BlockedDependency | NM-D01 merged |
 | [NM-D16](work-packets-d3.md#nm-d16-lenny-family-adult-baby-and-pets) | Lenny family: adult, baby and pets | D3 | packet-coder | BlockedDependency | NM-C03 merged |
-| [NM-D17](work-packets-d3.md#nm-d17-ancient-drone-81-gated) | Ancient Drone 81 (gated) | D3 | packet-coder | BlockedDecision | NM-C02, NM-C10 merged; D-NM10 if no server route |
+| [NM-D17](work-packets-d3.md#nm-d17-ancient-drone-81-gated) | Ancient Drone 81 (gated) | D3 | packet-coder | BlockedDependency | NM-C02, NM-C10 merged; D-NM10 client patch (approved) if no server route |
 | [NM-D18](work-packets-d3.md#nm-d18-nid-guard-sound-timing-and-impact-reserved) | NID Guard sound timing and impact (reserved) | D3 | packet-coder | BlockedDependency | NM-C09, NM-C11 merged |
-| [NM-D19](work-packets-d3.md#nm-d19-battlewalker-and-scavdog-log-names-gated) | BattleWalker and ScavDog log names (gated) | D3 | packet-coder | BlockedDecision | NM-D02 merged; D-NM15 |
+| [NM-D19](work-packets-d3.md#nm-d19-battlewalker-and-scavdog-log-names-gated) | BattleWalker and ScavDog log names (gated) | D3 | packet-coder | BlockedDependency | NM-D02 merged; D-NM15 decided: RE first, else UNRESOLVED |
 | [NM-E01](work-packets-e.md#nm-e01-inventory-revalidation-and-the-ability-evidence-registry) | Inventory revalidation and the ability evidence registry | E1 | game-archaeology-specialist | BlockedDependency | NM-C02, NM-C03, NM-C04 merged |
 | [NM-E02](work-packets-e.md#nm-e02-humanoid-ranged-audit-sets-1-3-366) | Humanoid ranged audit (sets 1, 3, 366) | E1 | game-archaeology-specialist | BlockedDependency | NM-E01 merged |
 | [NM-E03](work-packets-e.md#nm-e03-jaffa-audit-staff-hand-to-hand-set-390) | Jaffa audit (staff, hand-to-hand, set 390) | E1 | game-archaeology-specialist | BlockedDependency | NM-E01 merged |
@@ -220,7 +220,7 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 | [NM-F01](work-packets-f.md#nm-f01-debug-area-combat-spawn-registry) | Debug Area combat spawn registry | F1 | packet-coder | Ready | none |
 | [NM-F02](work-packets-f.md#nm-f02-terrain-navmesh-and-cover-survey-of-candidate-test-areas) | Terrain, navmesh and cover survey of candidate test areas | F1 | packet-coder | Ready | none |
 | [NM-F03](work-packets-f.md#nm-f03-debug-area-layout-proposal-for-d-nm19) | Debug Area layout proposal (for D-NM19) | F1 | documentation-writer | BlockedDependency | NM-F01, NM-F02 merged |
-| [NM-F04](work-packets-f.md#nm-f04-move-the-debug-area-spawns-gated-on-d-nm19) | Move the Debug Area spawns (gated on D-NM19) | F2 | packet-coder | BlockedDecision | NM-F03 merged; D-NM19 |
+| [NM-F04](work-packets-f.md#nm-f04-move-the-debug-area-spawns-gated-on-d-nm19) | Move the Debug Area spawns (gated on D-NM19) | F2 | packet-coder | BlockedDependency | NM-F03 merged; D-NM19 pre-approved |
 | [NM-F05](work-packets-f.md#nm-f05-aggro-overlap-and-on-navmesh-guard-for-debug-area-combat-spawns) | Aggro-overlap and on-navmesh guard for Debug Area combat spawns | F2 | packet-coder | BlockedDependency | NM-F04 merged |
 | [NM-F06](work-packets-f.md#nm-f06-teleport-commands-and-the-manual-test-route) | Teleport commands and the manual test route | F2 | documentation-writer | BlockedDependency | NM-F04 merged |
 | [NM-G01](work-packets-g.md#nm-g01-test-coverage-matrix) | Test coverage matrix | G1 | documentation-writer | BlockedDependency | waves A-E merged |

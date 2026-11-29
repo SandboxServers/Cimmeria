@@ -141,7 +141,7 @@
 
 **Goal.** No projectile from the staff, unsynchronised sound and damage, no hit animation; the Guard and Lieutenant differ on ranged sync.
 
-**Gate.** Spec at gate from NM-C08. A projectile travel delay is D-NM6 and is not part of this packet unless decided.
+**Gate.** Spec at gate from NM-C08. The projectile travel delay is decided (D-NM6, 2026-11-29: per-projectile, no universal constant) and is implemented from the NM-C08 evidence, not in this packet.
 
 **Files.**
 

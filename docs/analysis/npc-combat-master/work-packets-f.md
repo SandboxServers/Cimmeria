@@ -132,14 +132,14 @@
 
 ### NM-F04 Move the Debug Area spawns (gated on D-NM19)
 
-- `Host: windows`. Agent: packet-coder. Wave: F2. Status: BlockedDecision. Depends: NM-F03 merged; D-NM19.
+- `Host: windows`. Agent: packet-coder. Wave: F2. Status: BlockedDependency. Depends: NM-F03 merged; D-NM19 pre-approved (no review gate).
 - Branch `npc-combat-master/f04-spawn-moves`, worktree `nm-f04` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/f04-spawn-moves nm-f04`), integration branch `npc-combat-master/f2-integration`.
 - Commit subject: `feat(seeds): place the Debug Area combat test spawns by encounter type (NM-F04)`.
 - Test type: live-DB. Findings: NF-22. Docs rows: Analysis: update `docs/analysis/npc-combat-master/debug-area/spawn-registry.md`.
 
 **Goal.** Apply the approved layout.
 
-**Gate.** Spec at gate after D-NM19; the architect lists the rows. Split if more than about 20 rows move.
+**Gate.** Spec at gate after NM-F03 merges; the new coordinates go into the tester checklist; the architect lists the rows. Split if more than about 20 rows move.
 
 **Files.**
 

@@ -71,25 +71,25 @@ NF-21 and NF-16 have no FAIL rows: their PASS rows need guards before waves B-D 
 | D-NM2 | Remove the L3-R lab gate from the turn-rate packets (NY-53d-a/b). | Decided (architect) | Six FAIL rows show snapping; the rate comes from the engine pawn default, not from the lab. |
 | D-NM3 | Remove the spacing gate: melee reach = reach + body radius, chase stop never below `COMBINED_RADII`, radius only from client collision evidence (C8). | Decided (architect) | UAT spacing FAILs; supersedes NY-54k D1 and NR-41d. |
 | D-NM4 | An NPC faces its target before the Source onSequence is sent (NM-A10). | Decided (architect) | Firearm human fires before it faces the player; server-only change. |
-| D-NM5 | Change the 2 s AI cadence (per-ability timing instead of the AI pass). | BlockedDecision (owner) | Changes combat feel and difficulty for every NPC; NM-A02 and NM-A07 give the numbers to decide on. |
-| D-NM6 | Projectile travel delay between shot and damage (= D-NY16). | BlockedDecision (owner) | Changes when damage lands; NM-C08 gives the client evidence. |
-| D-NM7 | NPCs fire while walking to cover. | BlockedDecision (owner) | Tactical behaviour change with no original evidence yet; NM-B06 measures it; NM-B07 waits. |
-| D-NM8 | Titan Heart presentation needs a client patch (= D-NY18). | BlockedDecision (maintainer) | Client patches need a maintainer decision. |
-| D-NM9 | Reconstruct the Horden from partial assets (= D-NY19). | BlockedDecision (owner) | Mesh only; any reconstruction is invented content. |
-| D-NM10 | Client patch for creature CachedNodeNames (Twilla, Ancient Drone, bodies without one-shot nodes). | BlockedDecision (maintainer) | Gates NM-C14, NM-D17 and the rows part of NM-D12 unless NM-C01 finds a server route. |
-| D-NM11 | Target-frame portrait pcall patch (client Lua). | BlockedDecision (maintainer) | NM-A08 writes the proposal; a client patch needs a maintainer. |
+| D-NM5 | Change the 2 s AI cadence (per-ability timing instead of the AI pass). | Decided (owner) | Owner 2026-11-29: "YES, change the 2 s AI cadence to per-ability timing". NM-A02 and NM-A07 supply the numbers; implement behind the no-universal-delay rule, no blind tick-rate bump. |
+| D-NM6 | Projectile travel delay between shot and damage (= D-NY16). | Decided (owner) | Owner 2026-11-29: "YES, add a delay between shot and damage". NM-C08 supplies client evidence for per-projectile travel time; no universal constant. |
+| D-NM7 | NPCs fire while walking to cover. | Decided (owner) | Owner 2026-11-29: ranged NPCs may fire while repositioning ONLY when facing the target; facing away means no shot (line-of-sight and facing gate). NM-B07 is unblocked on that rule; NM-B06 still measures. |
+| D-NM8 | Titan Heart presentation needs a client patch (= D-NY18). | Decided (owner) | Owner 2026-11-29: APPROVED for build and distribution. The patch stays separate, versioned and reversible; new opcodes and wire crypto still need their own decision. |
+| D-NM9 | Reconstruct the Horden from partial assets (= D-NY19). | Decided (owner) | Owner 2026-11-29: disable only after the dependency audit, NO reconstruction (never invent assets); keep templates and evidence. |
+| D-NM10 | Client patch for creature CachedNodeNames (Twilla, Ancient Drone, bodies without one-shot nodes). | Decided (owner) | Owner 2026-11-29: APPROVED for build and distribution; separate, versioned, reversible. NM-C14, NM-D17 and the NM-D12 rows still wait on their RE packets (NM-C01, C02, C10) to name the exact patch. |
+| D-NM11 | Target-frame portrait pcall patch (client Lua). | Decided (owner) | Owner 2026-11-29: APPROVED for build and distribution; separate, versioned, reversible. NM-A08 writes the proposal; NM-A13 may build it. |
 | D-NM12 | Disable the Horden spawns after the dependency audit. | Decided (handoff 9.20) | The handoff decides; NM-D14 records the rows for restoration (C7). |
 | D-NM13 | Template 69 stays peaceful. | Decided (handoff 9.8) | Peaceful variants must stay peaceful; NM-D05 guards it. |
 | D-NM14 | A test-only Ashrak variant (template 1397, spawn 14365) the tester can kill. | Decided (architect) | Template 211 keeps its original level; the variant only changes level for testing. |
-| D-NM15 | Combat-log name for nameless creatures (BattleWalker, ScavDog). | BlockedDecision (owner) | D-NY5 holds until then: UNRESOLVED, invent nothing. |
+| D-NM15 | Combat-log name for nameless creatures (BattleWalker, ScavDog). | Decided (owner) | Owner 2026-11-29: find the original names via RE first; if none exists leave UNRESOLVED, invent nothing. NM-D19 stays RE-first. |
 | D-NM16 | Keep the Beacon placeholder damage. | Decided (NR-34r Q2) | Already decided; no damage changes in this campaign. |
 | D-NM17 | Id blocks per packet (C3). | Decided (architect) | Parallel seed packets must not collide. |
 | D-NM18 | Release shape: one PR per wave from an integration branch. | Decided (architect) | Waves land whole; one wave review per PR. |
-| D-NM19 | Approve the Debug Area layout (NM-F03) before spawns move. | BlockedDecision (owner) | Moving test spawns changes where testers and players find them. |
-| D-NM20 | PRU melee fallback ability 592 if 221 is not original. | BlockedDecision (owner) | An ability assignment without original evidence; NM-D03 gives the evidence. |
+| D-NM19 | Approve the Debug Area layout (NM-F03) before spawns move. | Decided (owner) | Owner 2026-11-29: PRE-APPROVED, no review gate; move the spawns per the NM-F03 plan. Testers get the new coordinates in the checklist. |
+| D-NM20 | PRU melee fallback ability 592 if 221 is not original. | Decided (owner) | Owner 2026-11-29: investigate first (NM-D03); no fallback ability is assigned without original evidence. |
 | D-NM21 | Which server build and host the UAT ran on (= D-NY17). The raw header names commit 3f87b7e1; the host is unknown. | Open fact (owner) | Needed to correlate the UAT with telemetry (handoff 18). |
 
-Lab use always needs the user's yes first (inherits D-NY11). Open: D-NM5, D-NM6, D-NM7, D-NM8, D-NM9, D-NM10, D-NM11, D-NM15, D-NM19, D-NM20, D-NM21.
+Lab use always needs the user's yes first (inherits D-NY11). Open: D-NM21 only (open fact).
 
 ## Packets
 
@@ -118,7 +118,7 @@ Status values: Ready / BlockedDependency / BlockedDecision / Writing / Review / 
 | [NM-B08](work-packets-b.md#nm-b08-disengage-reset-re-aggro-and-two-player-target-switch) | Disengage, reset, re-aggro and two-player target switch | B1 | Ready | none | NF-21, NF-14, NF-15 |
 | [NM-B02](work-packets-b.md#nm-b02-npc-turn-rate-route-the-facing-writes-carried-ny-53d-b) | NPC turn rate: route the facing writes (carried NY-53d-b) | B2 | BlockedDependency | NM-B01 merged | NF-05 |
 | [NM-B04](work-packets-b.md#nm-b04-per-template-body-radius-in-melee-reach-and-chase-stop-ny-54l) | Per-template body radius in melee reach and chase stop (NY-54l) | B2 | BlockedDependency | NM-B03, NM-B05 merged | NF-06 |
-| [NM-B07](work-packets-b.md#nm-b07-nid-cover-and-distance-fix-reserved) | NID cover and distance fix (reserved) | B2 | BlockedDependency | NM-B06 merged; D-NM7 for fire-while-walking | NF-14 |
+| [NM-B07](work-packets-b.md#nm-b07-nid-cover-and-distance-fix-reserved) | NID cover and distance fix (reserved) | B2 | BlockedDependency | NM-B06 merged; D-NM7 decided (fire while walking only when facing the target) | NF-14 |
 | [NM-C01](work-packets-c1.md#nm-c01-server-only-one-shot-route-for-bodies-without-cachednodenames-re) | Server-only one-shot route for bodies without CachedNodeNames (RE) | C1 | Ready | none | NF-07, NF-08, NF-09 |
 | [NM-C02](work-packets-c1.md#nm-c02-binding-registry-mechanical-bodies-and-the-id-block-check-re) | Binding registry: mechanical bodies, and the id-block check (RE) | C1 | Ready | none | NF-07, NF-10, NF-11, NF-08 |
 | [NM-C03](work-packets-c1.md#nm-c03-binding-registry-organic-creatures-re) | Binding registry: organic creatures (RE) | C1 | Ready | none | NF-07, NF-08, NF-09 |
@@ -132,7 +132,7 @@ Status values: Ready / BlockedDependency / BlockedDecision / Writing / Review / 
 | [NM-C11](work-packets-c2.md#nm-c11-hit-reaction-coverage-per-event-set-server-test) | Hit-reaction coverage per event set (server test) | C2 | BlockedDependency | NM-A06 merged | NF-08 |
 | [NM-C12](work-packets-c2.md#nm-c12-client-patch-requirements-register) | Client patch requirements register | C2 | BlockedDependency | NM-C01..C04 merged | NF-02, NF-07, NF-17, NF-18, NF-19 |
 | [NM-C13](work-packets-c2.md#nm-c13-presentation-rows-for-bodies-that-already-have-cachednodenames) | Presentation rows for bodies that already have CachedNodeNames | C3 | BlockedDependency | NM-C02 merged | NF-07, NF-10, NF-11 |
-| [NM-C14](work-packets-c2.md#nm-c14-presentation-rows-for-creatures-without-cachednodenames-gated) | Presentation rows for creatures without CachedNodeNames (gated) | C3 | BlockedDecision | NM-C01, NM-C03 merged; and a server route from NM-C01 or D-NM10 | NF-07, NF-08, NF-09 |
+| [NM-C14](work-packets-c2.md#nm-c14-presentation-rows-for-creatures-without-cachednodenames-gated) | Presentation rows for creatures without CachedNodeNames (gated) | C3 | BlockedDependency | NM-C01, NM-C03 merged; server route from NM-C01 or the D-NM10 client patch (approved) | NF-07, NF-08, NF-09 |
 | [NM-D01](work-packets-d1.md#nm-d01-goauld-ashrak-assassin-restoration-re) | Goa'uld Ashrak Assassin restoration (RE) | D1 | Ready | none | NF-07, NF-11, NF-12, NF-13, NF-20 |
 | [NM-D02](work-packets-d1.md#nm-d02-combat-log-names-for-battlewalker-and-scavdog-investigation) | Combat-log names for BattleWalker and ScavDog (investigation) | D1 | Ready | none | NF-12 |
 | [NM-D03](work-packets-d1.md#nm-d03-pru-melee-ability-221-or-the-592-fallback-investigation) | PRU melee: ability 221 or the 592 fallback (investigation) | D1 | Ready | none | NF-07, NF-12 |
@@ -149,9 +149,9 @@ Status values: Ready / BlockedDependency / BlockedDecision / Writing / Review / 
 | [NM-D14](work-packets-d3.md#nm-d14-remove-the-horden-spawns-d-nm12) | Remove the Horden spawns (D-NM12) | D3 | BlockedDependency | NM-D04 merged and go | NF-18 |
 | [NM-D15](work-packets-d3.md#nm-d15-ashrak-fixes-reserved) | Ashrak fixes (reserved) | D3 | BlockedDependency | NM-D01 merged | NF-07, NF-11, NF-12, NF-13, NF-20 |
 | [NM-D16](work-packets-d3.md#nm-d16-lenny-family-adult-baby-and-pets) | Lenny family: adult, baby and pets | D3 | BlockedDependency | NM-C03 merged | NF-07, NF-10, NF-11 |
-| [NM-D17](work-packets-d3.md#nm-d17-ancient-drone-81-gated) | Ancient Drone 81 (gated) | D3 | BlockedDecision | NM-C02, NM-C10 merged; D-NM10 if no server route | NF-07, NF-09, NF-10, NF-11 |
+| [NM-D17](work-packets-d3.md#nm-d17-ancient-drone-81-gated) | Ancient Drone 81 (gated) | D3 | BlockedDependency | NM-C02, NM-C10 merged; D-NM10 client patch (approved) if no server route | NF-07, NF-09, NF-10, NF-11 |
 | [NM-D18](work-packets-d3.md#nm-d18-nid-guard-sound-timing-and-impact-reserved) | NID Guard sound timing and impact (reserved) | D3 | BlockedDependency | NM-C09, NM-C11 merged | NF-10, NF-11, NF-08 |
-| [NM-D19](work-packets-d3.md#nm-d19-battlewalker-and-scavdog-log-names-gated) | BattleWalker and ScavDog log names (gated) | D3 | BlockedDecision | NM-D02 merged; D-NM15 | NF-12 |
+| [NM-D19](work-packets-d3.md#nm-d19-battlewalker-and-scavdog-log-names-gated) | BattleWalker and ScavDog log names (gated) | D3 | BlockedDependency | NM-D02 merged; D-NM15 decided: RE first, else UNRESOLVED | NF-12 |
 | [NM-E01](work-packets-e.md#nm-e01-inventory-revalidation-and-the-ability-evidence-registry) | Inventory revalidation and the ability evidence registry | E1 | BlockedDependency | NM-C02, NM-C03, NM-C04 merged | NF-13, NF-14 |
 | [NM-E02](work-packets-e.md#nm-e02-humanoid-ranged-audit-sets-1-3-366) | Humanoid ranged audit (sets 1, 3, 366) | E1 | BlockedDependency | NM-E01 merged | NF-13, NF-14, NF-11 |
 | [NM-E03](work-packets-e.md#nm-e03-jaffa-audit-staff-hand-to-hand-set-390) | Jaffa audit (staff, hand-to-hand, set 390) | E1 | BlockedDependency | NM-E01 merged | NF-13, NF-14, NF-07 |
@@ -163,7 +163,7 @@ Status values: Ready / BlockedDependency / BlockedDecision / Writing / Review / 
 | [NM-F01](work-packets-f.md#nm-f01-debug-area-combat-spawn-registry) | Debug Area combat spawn registry | F1 | Ready | none | NF-22 |
 | [NM-F02](work-packets-f.md#nm-f02-terrain-navmesh-and-cover-survey-of-candidate-test-areas) | Terrain, navmesh and cover survey of candidate test areas | F1 | Ready | none | NF-22, NF-14 |
 | [NM-F03](work-packets-f.md#nm-f03-debug-area-layout-proposal-for-d-nm19) | Debug Area layout proposal (for D-NM19) | F1 | BlockedDependency | NM-F01, NM-F02 merged | NF-22 |
-| [NM-F04](work-packets-f.md#nm-f04-move-the-debug-area-spawns-gated-on-d-nm19) | Move the Debug Area spawns (gated on D-NM19) | F2 | BlockedDecision | NM-F03 merged; D-NM19 | NF-22 |
+| [NM-F04](work-packets-f.md#nm-f04-move-the-debug-area-spawns-gated-on-d-nm19) | Move the Debug Area spawns (gated on D-NM19) | F2 | BlockedDependency | NM-F03 merged; D-NM19 pre-approved | NF-22 |
 | [NM-F05](work-packets-f.md#nm-f05-aggro-overlap-and-on-navmesh-guard-for-debug-area-combat-spawns) | Aggro-overlap and on-navmesh guard for Debug Area combat spawns | F2 | BlockedDependency | NM-F04 merged | NF-22 |
 | [NM-F06](work-packets-f.md#nm-f06-teleport-commands-and-the-manual-test-route) | Teleport commands and the manual test route | F2 | BlockedDependency | NM-F04 merged | NF-22 |
 | [NM-G01](work-packets-g.md#nm-g01-test-coverage-matrix) | Test coverage matrix | G1 | BlockedDependency | waves A-E merged | all |

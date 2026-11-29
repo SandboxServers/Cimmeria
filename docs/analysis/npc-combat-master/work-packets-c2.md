@@ -301,14 +301,14 @@
 
 ### NM-C14 Presentation rows for creatures without CachedNodeNames (gated)
 
-- `Host: windows`. Agent: packet-coder. Wave: C3. Status: BlockedDecision. Depends: NM-C01, NM-C03 merged; and a server route from NM-C01 or D-NM10.
+- `Host: windows`. Agent: packet-coder. Wave: C3. Status: BlockedDependency. Depends: NM-C01, NM-C03 merged; a server route from NM-C01 or the D-NM10 client patch (approved).
 - Branch `npc-combat-master/c14-non-cnn-creature-rows`, worktree `nm-c14` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/c14-non-cnn-creature-rows nm-c14`), integration branch `npc-combat-master/c3-integration`.
 - Commit subject: `feat(seeds): attack presentation for creature bodies via the one-shot route (NM-C14)`.
 - Test type: live-DB. Findings: NF-07, NF-08, NF-09. Docs rows: Seeds: row comments.
 
-**Goal.** Carried NY-54p for 71, 73, 74, 75, 76: rows that reach their attack, hit and death nodes, through the NM-C01 server route if one exists. If NM-C01 says client patch, this packet waits on D-NM10.
+**Goal.** Carried NY-54p for 71, 73, 74, 75, 76: rows that reach their attack, hit and death nodes, through the NM-C01 server route if one exists. If NM-C01 says client patch, the D-NM10 patch (approved 2026-11-29) is built separately and this packet follows it.
 
-**Gate.** Spec at gate. BlockedDecision D-NM10 unless NM-C01 finds a server route.
+**Gate.** Spec at gate. D-NM10 is approved; the client patch applies unless NM-C01 finds a server route.
 
 **Files.**
 

@@ -179,14 +179,14 @@
 
 ### NM-D17 Ancient Drone 81 (gated)
 
-- `Host: windows`. Agent: packet-coder. Wave: D3. Status: BlockedDecision. Depends: NM-C02, NM-C10 merged; D-NM10 if no server route.
+- `Host: windows`. Agent: packet-coder. Wave: D3. Status: BlockedDependency. Depends: NM-C02, NM-C10 merged; D-NM10 client patch (approved) if no server route.
 - Branch `npc-combat-master/d17-ancient-drone`, worktree `nm-d17` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d17-ancient-drone nm-d17`), integration branch `npc-combat-master/d3-integration`.
 - Commit subject: `feat(seeds): Ancient Drone attack and death presentation (NM-D17)`.
 - Test type: live-DB. Findings: NF-07, NF-09, NF-10, NF-11. Docs rows: Seeds: row comments; Gameplay: `docs/gameplay/npc-ai.md` if behaviour changes.
 
 **Goal.** Ancient Drone: no attack animation, effect, sound or death; body 81 has no SequenceListPlayer (NY-54c).
 
-**Gate.** Spec at gate. BlockedDecision D-NM10 unless NM-C02/NM-C10 find a server route.
+**Gate.** Spec at gate. D-NM10 is approved; the client patch applies unless NM-C02/NM-C10 find a server route.
 
 **Files.**
 
@@ -252,14 +252,14 @@
 
 ### NM-D19 BattleWalker and ScavDog log names (gated)
 
-- `Host: windows`. Agent: packet-coder. Wave: D3. Status: BlockedDecision. Depends: NM-D02 merged; D-NM15.
+- `Host: windows`. Agent: packet-coder. Wave: D3. Status: BlockedDependency. Depends: NM-D02 merged; D-NM15 decided.
 - Branch `npc-combat-master/d19-log-names-fix`, worktree `nm-d19` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d19-log-names-fix nm-d19`), integration branch `npc-combat-master/d3-integration`.
 - Commit subject: `fix(seeds): combat-log names for BattleWalker and ScavDog (NM-D19)`.
 - Test type: live-DB. Findings: NF-12. Docs rows: Seeds: row comments; Gameplay: `docs/gameplay/npc-ai.md` if behaviour changes.
 
-**Goal.** Apply D-NM15 to 70 and 76. Without a decision, D-NY5 holds: the names stay UNRESOLVED.
+**Goal.** Apply D-NM15 to 70 and 76: find the original names by RE first; if none exists the names stay UNRESOLVED (D-NY5). Invent nothing.
 
-**Gate.** Spec at gate after D-NM15.
+**Gate.** Spec at gate after the NM-D02 RE result.
 
 **Files.**
 

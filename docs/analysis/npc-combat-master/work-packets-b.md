@@ -316,12 +316,12 @@
 
 ### NM-B07 NID cover and distance fix (reserved)
 
-- `Host: windows`. Agent: packet-coder. Wave: B2. Status: BlockedDependency. Depends: NM-B06 merged; D-NM7 for fire-while-walking.
+- `Host: windows`. Agent: packet-coder. Wave: B2. Status: BlockedDependency. Depends: NM-B06 merged; D-NM7 decided.
 - Branch `npc-combat-master/b07-nid-cover-fix`, worktree `nm-b07` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/b07-nid-cover-fix nm-b07`), integration branch `npc-combat-master/b2-integration`.
 - Commit subject: `fix(npc-ai): ranged cover users keep their distance (NM-B07)`.
 - Test type: live-DB (NM-B06 pins become assertions). Findings: NF-14. Docs rows: Gameplay: `docs/gameplay/npc-ai.md` cover section.
 
-**Goal.** Apply the NM-B06 fix shape so a ranged cover user prefers a node at its engagement range. Firing while walking to cover only if D-NM7 says yes.
+**Goal.** Apply the NM-B06 fix shape so a ranged cover user prefers a node at its engagement range. Per D-NM7 (decided 2026-11-29) a ranged NPC may fire while repositioning only when facing the target; facing away means no shot (line-of-sight and facing gate).
 
 **Gate.** Spec at gate from the NM-B06 worknote. A seed-only fix (a missing cover node) is preferred over a scorer change.
 

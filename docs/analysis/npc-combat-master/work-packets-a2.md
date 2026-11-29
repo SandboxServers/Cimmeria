@@ -66,7 +66,7 @@
 1. Start from the NY-54a report in `docs/analysis/npc-combat-v1-2/` (grep NY-54a).
 2. Trace which entity properties and which order the target frame reads (portrait, Health, Focus), what happens when one is missing or arrives late, and whether a Lua error aborts the rest of the frame update.
 3. List the server-side conditions that would avoid the failure (order of the enter cascade, a property that must exist, a resend on select). These are inputs for NM-A13.
-4. Write the client-side fix as a proposal only (a pcall wrapper or equivalent): what it changes, how it is reversible, and that it needs D-NM11 (maintainer). Do not author a patch.
+4. Write the client-side fix as a proposal only (a pcall wrapper or equivalent): what it changes, how it is reversible, and that D-NM11 is approved (build and distribution; separate, versioned, reversible). Do not author a patch.
 
 **Test.** None (docs-only).
 
@@ -76,7 +76,7 @@
 
 - The failure path is named with addresses, or UNRESOLVED.
 - At least one server-side avoidance is proposed or ruled out with reasons.
-- The client proposal is marked BlockedDecision D-NM11.
+- The client proposal is marked approved (D-NM11).
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
