@@ -2,6 +2,9 @@
 //! 1300, at (100, 5.38, -860)) takes the cover node it does when the player
 //! stands 8, 12 and 18 m east of it. Two views: the scorer's table over the
 //! seed cover (no DB) and the live AI passes over the DB cover (live DB).
+//! Two picks are shown. The unlimited pick is the scorer's raw preference (no
+//! reach limits). The seek pick applies the reach limits the AI uses when the
+//! target is in range (`IN_RANGE_MAX_MOVE`), so it is what the NID can choose.
 //! TEST ONLY / NOT TESTED LIVE: these pin current behaviour and change no
 //! runtime code. The findings are in `docs/analysis/npc-combat-master/worknotes/nm-b06-nid-cover.md`.
 
@@ -13,7 +16,8 @@ use super::super::{add_player, cover_nodes, held, npc_id, scene, world_records, 
 use super::ref_row;
 use crate::cell::cover::{
     load_cover_nodes, load_cover_sets, pick_best_traced, score_node, Cover, CoverNode,
-    CoverReservations, CoverSlotKey, CoverWeights, PickTrace, ScoringContext, MAX_COVER_DISTANCE,
+    CoverReservations, CoverSlotKey, CoverWeights, PickTrace, ScoringContext, IN_RANGE_MAX_MOVE,
+    MAX_COVER_DISTANCE, PICK_RANGE_MARGIN,
 };
 use crate::cell::spawner::{load_spawns_from_db, SpawnRecord};
 
@@ -21,10 +25,14 @@ use crate::cell::spawner::{load_spawns_from_db, SpawnRecord};
 const DISTANCES: [f32; 3] = [8.0, 12.0, 18.0];
 /// The NID's seed spawn id (its entity id is `npc_id`, `NPC_BASE + 14300`).
 const NID_SPAWN: i32 = 14300;
-/// The node the scorer picks for the NID at every distance in `DISTANCES`.
+/// The node the unlimited scorer picks for the NID at every distance in `DISTANCES`.
 const TABLE_PICK: (i32, i32) = (130000176, 0);
 /// The nearest candidate, which the live NID holds from AI pass 2 on.
 const NEAR_NODE: (i32, i32) = (130000145, 1);
+/// The threat reach the seek uses: `combat::NPC_ATTACK_RANGE`, the default max
+/// range in `fight.rs`. The NID ability's own range may be lower, which only
+/// narrows the limit.
+const SEEK_ATTACK_RANGE: f32 = 30.0;
 
 /// The NID row from the seed spawnlist.
 fn nid_seed_row() -> SpawnRecord {
@@ -80,7 +88,7 @@ fn weighted_terms(n: &CoverNode, ctx: &ScoringContext, w: &CoverWeights) -> [f32
 }
 
 /// Every candidate the scorer weighs for the NID at `npc` against a threat at
-/// `threat`, with its score, its six terms and its geometry, one line each,
+/// `threat`, with its score, its five weighted terms and its geometry, one line each,
 /// sorted by id. `rear` means the node stands west of the NID, behind it from
 /// the player; `facing_threat` or `facing_away` says whether its facing has a
 /// positive cosine with the player.
@@ -125,9 +133,10 @@ fn candidate_table(cover: &Cover, npc: Vector3, threat: Vector3) -> Vec<String> 
     lines
 }
 
-/// The scorer's pick for the NID at `npc` against `threat`, with the same
-/// default limits the seek uses before a shot (no threat limit, 30 m walk).
-fn pick(cover: &Cover, npc: Vector3, threat: Vector3) -> PickTrace {
+/// The scorer's unlimited pick for the NID at `npc` against `threat`: no reach
+/// limits (every node within `MAX_COVER_DISTANCE`). This is the scorer's raw
+/// preference, NOT the limits the seek uses.
+fn pick_unlimited(cover: &Cover, npc: Vector3, threat: Vector3) -> PickTrace {
     pick_best_traced(
         &cover.index,
         WORLD_ID,
@@ -138,10 +147,28 @@ fn pick(cover: &Cover, npc: Vector3, threat: Vector3) -> PickTrace {
     )
 }
 
+/// The pick the AI can choose for the NID at `npc` against `threat`, with the
+/// reach limits of the seek when the target is in range: the threat limit is
+/// `SEEK_ATTACK_RANGE - PICK_RANGE_MARGIN` and the walk cap is
+/// `IN_RANGE_MAX_MOVE` (`ai_integration.rs`). The seek's shot check (`has_shot`)
+/// is not modelled here, and no slot is reserved.
+fn pick_seek(cover: &Cover, npc: Vector3, threat: Vector3) -> PickTrace {
+    pick_best_traced(
+        &cover.index,
+        WORLD_ID,
+        &CoverReservations::default(),
+        &ScoringContext::new(npc, threat)
+            .with_limits(SEEK_ATTACK_RANGE - PICK_RANGE_MARGIN, IN_RANGE_MAX_MOVE),
+        &CoverWeights::default(),
+        &[],
+    )
+}
+
 /// Investigation (NM-B06): pins current behaviour; TEST ONLY, not a fix.
 /// The seed cover, scored by the scorer for the NID at each player distance.
-/// Prints the candidate table and the pick, and asserts the pick is
-/// `130000176/0` and that `130000145/1` is a candidate, at each distance.
+/// Prints the candidate table, the unlimited pick and the seek pick, and
+/// asserts the unlimited pick is `130000176/0`, the seek pick is `130000145/1`
+/// and `130000145/1` is a candidate, at each distance.
 #[test]
 fn investigation_nid_cover_scores() {
     let row = nid_seed_row();
@@ -149,18 +176,26 @@ fn investigation_nid_cover_scores() {
     let cover = Cover::from_loaded(Vec::new(), cover_nodes());
     for d in DISTANCES {
         let threat = player_east(npc, d);
-        let trace = pick(&cover, npc, threat);
+        let trace = pick_unlimited(&cover, npc, threat);
+        let seek = pick_seek(&cover, npc, threat);
         let lines = candidate_table(&cover, npc, threat);
         eprintln!("NID vs player {d} m east: scanned {}", trace.scanned);
         for line in &lines {
             eprintln!("  {line}");
         }
-        eprintln!("  pick {:?}", trace.best);
-        eprintln!("  runners-up {:?}", trace.runners_up);
+        eprintln!("  unlimited pick {:?}", trace.best);
+        eprintln!("  unlimited runners-up {:?}", trace.runners_up);
+        eprintln!("  seek pick {:?}", seek.best);
+        eprintln!("  seek runners-up {:?}", seek.runners_up);
         assert_eq!(
             trace.best.map(|c| (c.chunk_id, c.node_id)),
             Some(TABLE_PICK),
             "table pick at {d} m"
+        );
+        assert_eq!(
+            seek.best.map(|c| (c.chunk_id, c.node_id)),
+            Some(NEAR_NODE),
+            "seek pick at {d} m"
         );
         let near = format!("{}/{} ", NEAR_NODE.0, NEAR_NODE.1);
         assert!(
@@ -171,7 +206,7 @@ fn investigation_nid_cover_scores() {
 }
 
 /// Investigation (NM-B06): pins current behaviour; TEST ONLY, not a fix.
-/// The live AI, over the DB cover: the NID at each player distance, six AI
+/// The live AI, over the DB cover: the NID at each player distance, 6 AI
 /// passes each, recording the slot it holds after each pass. Pass 1 holds
 /// nothing and the last pass holds `130000145/1`. Needs the database (the
 /// cover and the spawn row come from it).
