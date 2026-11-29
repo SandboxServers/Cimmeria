@@ -3,6 +3,8 @@
 //! (`name_id`); templates 70, 72 and 76 stay nameless because the owner's
 //! literal is UNRESOLVED (no invented name). Evidence: `npc-name-ids.md`
 //! § Seed for NY-25, and the seed comments in `Seed/entity_templates.sql`.
+//! Template 75 (Rhinolion) carries the owner's literal `display_name`
+//! 'Rhinolion' (D-NY14, RECONSTRUCTED; its `name_id` stays NULL).
 
 mod live_db {
     use crate::test_support::require_db_or_skip;
@@ -79,5 +81,28 @@ mod live_db {
                 "template {template} has no literal name (D-NY5)"
             );
         }
+    }
+
+    /// Template 75 (Rhinolion) has `display_name` 'Rhinolion' and no `name_id`.
+    /// The literal is the client's own noun (text 21662, interactions 1292 and
+    /// 1294, dialog 580), so it is RECONSTRUCTED, not a client display text
+    /// (D-NY14). Revert proof: dropping the `display_name` column from the
+    /// template 75 INSERT fails the assertion below.
+    #[tokio::test]
+    async fn live_db_rhinolion_carries_its_d_ny14_literal() {
+        let pool = require_db_or_skip!();
+        let row: (Option<i32>, Option<String>) = sqlx::query_as(
+            "SELECT name_id, display_name FROM resources.entity_templates \
+             WHERE template_id = $1",
+        )
+        .bind(75_i32)
+        .fetch_one(&pool)
+        .await
+        .expect("template 75 query");
+        assert_eq!(
+            row,
+            (None, Some("Rhinolion".to_string())),
+            "template 75 keeps name_id NULL and display_name 'Rhinolion' (D-NY14)"
+        );
     }
 }

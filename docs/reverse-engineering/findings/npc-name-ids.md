@@ -163,6 +163,8 @@ Same shape as "Seed for NY-25". Nothing here needs a `name_id` change. The one c
 | 70 BattleWalker | none | not revisited (D-NY5) | UNRESOLVED | decided: nameless |
 | 76 ScavDog | none | not revisited (D-NY5) | UNRESOLVED | decided: nameless |
 
+Applied by NY-53g (owner decision D-NY14, 2026-11-28): display_name 'Rhinolion', RECONSTRUCTED; name_id stays NULL.
+
 ### Open questions
 
 | Question | What would settle it | Class |
