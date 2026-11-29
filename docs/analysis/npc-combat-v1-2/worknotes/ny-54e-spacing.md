@@ -55,4 +55,4 @@ Large creatures then hold off at a distance
 that clears their mesh, while templates with no row or radius 0 keep today's 3.0 m. Selection and
 cooldowns stay as they are, so no damage, HP or cooldown change (Q8). The
 radius values need client-side bounds evidence per creature before seeding.
-Both shapes use NY-54d's forward extent `h` (metres) as the per-template input; they differ only in what the stop is measured against. The architect fixes the contract at the NY-54k gate.
+This shape (`reach + radius`) and the handoff § 4 sketch (`stop = COMBINED_RADII + h`, `reach = NPC_MELEE_RANGE + h`) both use NY-54d's forward extent `h` (metres) as the per-template input; they differ only in what the stop is measured against. The architect fixes the contract at the NY-54k gate.
