@@ -11,11 +11,10 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md), [wo
 
 ## Ready now
 
-- NR-41b and NR-41c (R1) and NR-41a (R2) are merged; NR-41e (physics-box extents, game-archaeology-specialist) is Ready.
+- NR-41d (F2) is Ready (NR-41e integrated at `068f2c7fb`; NR-41b, NR-41c and NR-41a are merged).
 
 ## Blocked
 
-- NR-41d: NX-32c merged, NR-41b and NX-32d radii.
 - NR-40 lab UAT: folds into lab L3 (V1.2 NY-53b, L3-B and L3-Z); ask "may I use the lab now?" first (D-NR11).
 - NR-50/51: with NX-40/41 and NY-60/61 as one close; status docs once; `regen.py` once; open PR 2 with full-ci added BEFORE the push.
 

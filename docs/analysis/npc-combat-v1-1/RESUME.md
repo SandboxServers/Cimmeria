@@ -12,8 +12,6 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md), [wo
 ## Ready now
 
 - NX-32a and NX-32d (R1) are merged; NX-32e (finding index and address-map rows, game-archaeology-specialist) is Ready. Brief addition: skip `regen.py`; the close-out runs it once (overrides the NX-32e spec in worknotes/nx-32a-ruling.md).
-- NX-32c (creature melee reach, Titan row 79 = 7.2 m): packet-coder, is Ready (R1 and R2 are merged).
-- NX-32b (rust-gameserver-dev): Ready; NX-32a is merged and holds the hypothesis (worknotes/nx-32a-ruling.md). If its step 0 finds otherwise it returns `blocked` and is re-cut. Brief additions: [../npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md](../npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md) § 5.
 
 ## Blocked
 
@@ -22,7 +20,7 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md), [wo
 
 ## Next action
 
-1. Dispatch NX-32b, NX-32c and NX-32e (V1.2 RESUME).
+1. Dispatch NX-32e (V1.2 RESUME).
 2. Lab L3, then the three campaign reviews and close-outs (NX-40/41, NR-50/51, NY-60/61) as one close for PR 2.
 
 ## Gates

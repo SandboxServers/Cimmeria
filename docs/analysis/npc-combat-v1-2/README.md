@@ -1,6 +1,6 @@
 # NPC combat V1.2: corrective work from the manual Z12 UAT
 
-Type: campaign ledger. Audience: the orchestrator, packet agents and the campaign owner. Last updated: 2026-11-28 (owner decisions D-NY8 and D-NY13 recorded; earlier the same day, gate NY-20 re-sliced waves 3-4, ruling in [worknotes/NY-20.md](worknotes/NY-20.md)). PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here.
+Type: campaign ledger. Audience: the orchestrator, packet agents and the campaign owner. Last updated: 2026-11-28 (R3/F1 integrated at `068f2c7fb`; owner decisions D-NY8 and D-NY13 recorded; earlier the same day, gate NY-20 re-sliced waves 3-4, ruling in [worknotes/NY-20.md](worknotes/NY-20.md)). PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here.
 Companions: [work-packets.md](work-packets.md) (dispatch rules, rules, contract, waves 1-2), [work-packets-w3-w7.md](work-packets-w3-w7.md) (gate NY-20, waves 3-7), [RESUME.md](RESUME.md).
 Follows: [npc-combat-reference](../npc-combat-reference/README.md) (V1). Ships with: [npc-combat-v1-1](../npc-combat-v1-1/README.md) (NX) and [npc-combat-v2](../npc-combat-v2/README.md) (NR), across PR 1 of 2 (#2098) and PR 2.
 
@@ -169,10 +169,10 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NY-53b | Lab L3 (replaces the L2 plan; adds Z14 and the Titan debug run) | R3 | orchestrator with a lab-driver | R2 merged, ask first | BlockedDependency |
 | NY-53d-a | NPC turn rate: core and 100 ms facing tick (20000 units/s, NR-41b ruling) | F2 | packet-coder | L3-R shows the client snaps to server facing | BlockedDependency |
 | NY-53d-b | NPC turn rate: route `face_target` and the movement facing writes | F2 | packet-coder | NY-53d-a merged | BlockedDependency |
-| NY-53g | Rhinolion display name (D-NY14) | F1 | packet-coder | NY-53f merged; D-NY14 (decided) | **Ready** |
+| NY-53g | Rhinolion display name (D-NY14) | F1 | packet-coder | NY-53f merged; D-NY14 (decided) | Integrated `07b5dccb9` (review fixes `9581567f2`) |
 | NY-53h | Report hit sequences that send nothing (`no_hit_sequence`, `no_event_for_result_code`; spec in worknotes/ny-53a-ruling.md) | R3 | packet-coder | NY-53a merged | Ready |
-| NY-53i-a | Death audit corrections (row 7d, hostile drone 1396 row, C8) | F1 | packet-coder | NY-53e and NR-41a merged (R2) | Ready |
-| NY-53i-b | Death Kismet graph and humanoid death anims (RE; C3, C4, C9) | F1 | game-archaeology-specialist | none | Ready |
+| NY-53i-a | Death audit corrections (row 7d, hostile drone 1396 row, C8) | F1 | packet-coder | NY-53e and NR-41a merged (R2) | Integrated `91e006b90` (review fixes `8c2375225`) |
+| NY-53i-b | Death Kismet graph and humanoid death anims (RE; C3, C4, C9) | F1 | game-archaeology-specialist | none | Integrated `7a4114a03` (review fixes `acd30cb97`, `85bd78ddf`) |
 | NY-53i-c | Lab death beat per creature (inside L3-Z) | lab | orchestrator with a lab-driver | R2 merged; NY-53b; ask first | BlockedDependency |
 | NY-53i-d | Corpse InCombat clear before the DEAD delta (variant V1) | F2 | packet-coder | NY-53i-c confirms C5 (else cancelled) | BlockedDependency |
 | NY-53j | NPCs wait for melee inside reach | F2 | packet-coder | D-NY15 = B; NX-32c and NY-53c merged; L3-J graded | **BlockedDecision** (D-NY15) |
@@ -181,7 +181,7 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NY-60 | Campaign review loop (with NX-40, NR-50) | 7 | packet-reviewer | wave 6 | BlockedDependency |
 | NY-61 | Close-out (with NX-41, NR-51) | 7 | documentation-writer | NY-60 | BlockedDependency |
 
-51 rows: 26 done or integrated, 7 cancelled, 18 left. NY-53a-g come from Lomiada's UAT follow-up ([worknotes/lomiada-uat-2026-11-28-reconcile.md](worknotes/lomiada-uat-2026-11-28-reconcile.md)); packet specs are in its § 3. NY-53d-a/b, NY-53g, NY-53i-a..d and NY-53j are specced in [worknotes/followup-packets-2026-11-28.md](worknotes/followup-packets-2026-11-28.md) (waves F1 and F2). NY-53i-e is not a packet: Horden's missing death animation is a known limitation row in the NY-52 checklist. NY-53h (hit-sequence telemetry) is cut in worknotes/ny-53a-ruling.md; NY-53l and NY-53m are the two RE follow-ups from the same ruling. NY-50 and NY-51 run as part of L3 (NY-53b).
+51 rows: 29 done or integrated, 7 cancelled, 15 left. NY-53a-g come from Lomiada's UAT follow-up ([worknotes/lomiada-uat-2026-11-28-reconcile.md](worknotes/lomiada-uat-2026-11-28-reconcile.md)); packet specs are in its § 3. NY-53d-a/b, NY-53g, NY-53i-a..d and NY-53j are specced in [worknotes/followup-packets-2026-11-28.md](worknotes/followup-packets-2026-11-28.md) (waves F1 and F2). NY-53i-e is not a packet: Horden's missing death animation is a known limitation row in the NY-52 checklist. NY-53h (hit-sequence telemetry) is cut in worknotes/ny-53a-ruling.md; NY-53l and NY-53m are the two RE follow-ups from the same ruling. NY-50 and NY-51 run as part of L3 (NY-53b).
 
 Follow-ups carried from the wave 3-4 review (no packet yet): `fight.rs` is 590 lines (soft cap 500), so a later packet splits it; the generated blocks are stale (`regen.py --check --skip-crate-graph`), and the close-out regenerates them.
 

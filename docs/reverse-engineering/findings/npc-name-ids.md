@@ -34,7 +34,7 @@ All four have `Flags="0"` and `Language="1033"`. Each is present in the shipped 
 | Template 4 (`Prisoner retrieval unit`, level 1, ability set 2) spawns in world 12 with tag `ArmYourself_PrisonerRetrievalUnit` (`spawnlist.sql`) and in the Debug Area (`DebugArea_Gallery_4`, `DebugArea_Ref_PRU`) | CURRENT CIMMERIA IMPLEMENTATION |
 | Template 4 should carry `name_id` 6968. The `_SCRIPTED` 7599 was probably a scripted-encounter variant whose text was never filled in | STRONGLY INFERRED (pairing); the `_SCRIPTED` intent is UNRESOLVED |
 | `7484` `DN_Mb_Castle_Prisoner_Retrival_Unit_Test_St_1-5` has Text "Prisoner Retrival Unit" (misspelled, a `_Test_` moniker). It is a test variant and not the proposed id; 6968 stays the proposal | ORIGINAL CLIENT VERIFIED (text); STRONGLY INFERRED (test variant) |
-| Templates 160, 159, 1380 and 1381 already carry 8917 / 8918, whose texts match their template names. No change | ORIGINAL CLIENT VERIFIED (texts); CURRENT CIMMERIA IMPLEMENTATION (seeds `entity_templates.sql:325,336`, `entity_templates_debug_area_reference.sql:12-13`) |
+| Templates 160, 159, 1380 and 1381 already carry 8917 / 8918, whose texts match their template names. No change | ORIGINAL CLIENT VERIFIED (texts); CURRENT CIMMERIA IMPLEMENTATION (seeds `entity_templates.sql:383,394`, `entity_templates_debug_area_reference.sql:12-13`) |
 
 ## 2. Client texts for each noun (question 2)
 

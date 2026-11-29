@@ -1,6 +1,6 @@
 # NPC combat V1.1: Horden and Straegis Titan
 
-Type: campaign ledger. Audience: the orchestrator, packet agents and the campaign owner. Last updated: 2026-11-28 (owner decision D-NX13 recorded: it amends D-NX4; NX-32c Ready under V1.2 D-NY13; earlier the same day, the NX-10 kit spec and D-NX1-8). PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here.
+Type: campaign ledger. Audience: the orchestrator, packet agents and the campaign owner. Last updated: 2026-11-28 (R3/F1 integrated at `068f2c7fb`; owner decision D-NX13 recorded: it amends D-NX4; NX-32c Ready under V1.2 D-NY13; earlier the same day, the NX-10 kit spec and D-NX1-8). PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here.
 Companions: [work-packets.md](work-packets.md) (rules, contract, waves 0-1), [kit-spec.md](kit-spec.md) (the NX-10 Titan kit), [work-packets-w2-w5.md](work-packets-w2-w5.md) (waves 2-5), [RESUME.md](RESUME.md).
 Follows: [npc-combat-reference](../npc-combat-reference/README.md) (V1). Sibling: [npc-combat-v2](../npc-combat-v2/README.md).
 
@@ -128,9 +128,9 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NX-32d | Titan skeletal animation path, collision radius, RotationRate (RE) | R1 | game-archaeology-specialist | none | Integrated `a0a83a592` |
 | NX-32a-f1 | Apply NX-32a review-3 N1-N3 (spec in the NX-32a ruling) | R1 | packet-coder | none | Integrated `9561101bb` (applied in `87c3ce12c`) |
 | NX-32e | Reconcile address-map Damage Pipeline rows; index the two NX-32a findings; memory note (NX-32a ruling) | R1 | game-archaeology-specialist | NX-32a merged | Ready |
-| NX-32b | Serve category-2 entries for 3500-3503 and 3510 | R3 | rust-gameserver-dev | NX-32a-f1 committed and NX-32a merged (gate met per the NX-32a ruling); D-NX13 (decided) | Ready (brief additions: [../npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md](../npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md) § 5) |
+| NX-32b | Serve category-2 entries for 3500-3503 and 3510 | R3 | rust-gameserver-dev | NX-32a-f1 committed and NX-32a merged (gate met per the NX-32a ruling); D-NX13 (decided) | Integrated `1a22268e9` (review fixes `dd25ca870`; TEST ONLY until the A/B lab check) |
 | NX-32f | Candidate: `serve_miss` answers an unknown category-2 key with `onCookedDataError` (a fallback, not a fix) | R3 | rust-gameserver-dev | NX-32b merged; L3-T shows the block in play | BlockedDependency |
-| NX-32c | Creature-specific melee reach, Titan first | R3 | packet-coder | V1.2 D-NY13 (decided); Titan reach from NX-04's physics box (architect, 2026-11-28) | Ready |
+| NX-32c | Creature-specific melee reach, Titan first | R3 | packet-coder | V1.2 D-NY13 (decided); Titan reach from NX-04's physics box (architect, 2026-11-28) | Integrated `ff66ffa83` (review fixes `bdbac4697`) |
 | NX-40 | Campaign review loop (with NR-50, NY-60) | 5 | packet-reviewer | wave 4 | BlockedDependency |
 | NX-41 | Close-out (with NR-51, NY-61) | 5 | documentation-writer | NX-40 | BlockedDependency |
 

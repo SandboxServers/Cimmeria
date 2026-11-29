@@ -1,6 +1,6 @@
 # NPC combat V2: the remaining roster
 
-Type: campaign ledger. Audience: the orchestrator, the owner and packet agents. Last updated: 2026-11-28 (NR-20 done: NR-27a, NR-27b and NR-37 specified in [work-packets-w4-w6.md § Wave 4c](work-packets-w4-w6.md#wave-4c-creature-bindings-the-beacon-and-the-recount-4-packets-on-the-integration-branch); waves 4a, 4b and 4c integrated into the PR 2 integration branch at `494424c96`, nothing pushed; TEST ONLY / NOT TESTED LIVE). PR 1 of 2 merged to main as #2098 (`066e4b913`); PR 2 carries the remainder listed here.
+Type: campaign ledger. Audience: the orchestrator, the owner and packet agents. Last updated: 2026-11-28 (R3/F1 integrated at `068f2c7fb`; NR-20 done: NR-27a, NR-27b and NR-37 specified in [work-packets-w4-w6.md § Wave 4c](work-packets-w4-w6.md#wave-4c-creature-bindings-the-beacon-and-the-recount-4-packets-on-the-integration-branch); waves 4a, 4b and 4c integrated into the PR 2 integration branch at `494424c96`, nothing pushed; TEST ONLY / NOT TESTED LIVE). PR 1 of 2 merged to main as #2098 (`066e4b913`); PR 2 carries the remainder listed here.
 Companions: [work-packets.md](work-packets.md) (rules, contract, waves 0-1), [work-packets-batches.md](work-packets-batches.md) (waves 2-3), [work-packets-w4-w6.md](work-packets-w4-w6.md) (waves 4-6), [batch-spec.md](batch-spec.md) (rows and ids), [RESUME.md](RESUME.md). Sister campaign: [npc-combat-v1-1](../npc-combat-v1-1/README.md) (Horden and the Straegis Titan).
 
 ## Purpose
@@ -137,8 +137,8 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NR-41a | Hostile Debug Area Malfunctioning Drone (template 1396, spawn 14364) | R2 | packet-coder | none (merges after R1) | Integrated `8d0befd37` |
 | NR-41b | PRU and ScavDog attack animations; creature radii and RotationRate (RE) | R1 | game-archaeology-specialist | none | Integrated `aad40876c` |
 | NR-41c | Straegis Beacon original visual assets (RE; replaces owner check Q6) | R1 | game-archaeology-specialist | none | Integrated `22a50bd39` |
-| NR-41e | Physics-box extents of Carnosaur, Rhinolion and BattleWalker (RE; NR-41b ruling) | F1 | game-archaeology-specialist | R1 merged | Ready |
-| NR-41d | Melee reach rows for the other large creatures (`3.0 + h` from NR-41e; Titan row 79 stays 7.2 m) | F2 | packet-coder | NX-32c, NR-41e and NX-32d merged | BlockedDependency |
+| NR-41e | Physics-box extents of Carnosaur, Rhinolion and BattleWalker (RE; NR-41b ruling) | F1 | game-archaeology-specialist | R1 merged | Integrated `03e414771` (review fixes `bde92c313`) |
+| NR-41d | Melee reach rows for the other large creatures (`3.0 + h` from NR-41e; Titan row 79 stays 7.2 m) | F2 | packet-coder | NX-32c, NR-41e and NX-32d merged | Ready (only 75 qualifies; see followup-packets-2026-11-28.md) |
 | NR-50 | Campaign review loop (with NX-40, NY-60) | 6 | packet-reviewer | wave 5 | BlockedDependency |
 | NR-51 | Close-out (with NX-41, NY-61) | 6 | documentation-writer | NR-50 | BlockedDependency |
 
