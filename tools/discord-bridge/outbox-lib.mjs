@@ -4,7 +4,7 @@ import { appendFileSync, closeSync, fstatSync, mkdirSync, openSync, readFileSync
 import { randomUUID } from 'node:crypto';
 import { dirname } from 'node:path';
 import { snowflake } from './discord.mjs';
-import { checkAttachments } from './attach-lib.mjs';
+import { checkAttachments, MAX_TOTAL_ATTACHMENT_BYTES } from './attach-lib.mjs';
 import { repoRoot } from './root-lib.mjs';
 
 export const KINDS = [
@@ -69,7 +69,10 @@ export function validateEvent(input, { root } = {}) {
   if (attach.length) {
     const checked = checkAttachments(attach, root ?? repoRoot());
     errors.push(...checked.errors);
-    if (checked.ok) ev.attachments = checked.paths;
+    if (checked.ok) {
+      ev.attachments = checked.paths;
+      ev.attachmentBytes = checked.bytes;
+    }
   }
   return errors.length ? { ok: false, errors } : { ok: true, event: ev };
 }
@@ -77,20 +80,27 @@ export function validateEvent(input, { root } = {}) {
 /** Most attachments one Discord post carries (the send_message limit). */
 export const POST_ATTACHMENTS = 3;
 
-/** Splits one post's events into posts of at most POST_ATTACHMENTS attachments; an event's files stay together. */
+/**
+ * Splits one post's events into posts of at most POST_ATTACHMENTS attachments and MAX_TOTAL_ATTACHMENT_BYTES bytes;
+ * an event's files stay together.
+ */
 function splitByAttachments(replyTo, events) {
   const posts = [];
   let current = [];
   let count = 0;
+  let bytes = 0;
   for (const e of events) {
     const n = Array.isArray(e.attachments) ? e.attachments.length : 0;
-    if (current.length && count + n > POST_ATTACHMENTS) {
+    const b = e.attachmentBytes ?? 0;
+    if (current.length && (count + n > POST_ATTACHMENTS || bytes + b > MAX_TOTAL_ATTACHMENT_BYTES)) {
       posts.push({ replyTo, events: current });
       current = [];
       count = 0;
+      bytes = 0;
     }
     current.push(e);
     count += n;
+    bytes += b;
   }
   posts.push({ replyTo, events: current });
   return posts;

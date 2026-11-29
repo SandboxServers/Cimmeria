@@ -27,6 +27,8 @@ export const ATTACHMENT_SECRET_PATTERNS = [
   // Provider token prefixes, with or without a label. A bare git SHA has no such prefix, so it still passes.
   [/(?<![A-Za-z0-9])(?:gh[pousr]_|github_pat_|sk-|xox[abprs]-|AKIA|ASIA)[A-Za-z0-9_-]{16,}/, 'a provider token'],
   [/(?:api[_-]?key|secret|token|password|passwd|key)[A-Za-z0-9_]*["']?\s*[:=]\s*["']?[A-Za-z0-9._~+/=-]{20,}/i, 'a key, secret, token or password value'],
+  // A webhook URL carries its own token in the path, so it is refused whatever the surrounding text says.
+  [/https?:\/\/(?:[a-z]+\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/\d{15,}\/[A-Za-z0-9_-]{10,}/i, 'a Discord webhook URL'],
 ];
 
 /**
@@ -82,15 +84,18 @@ export function checkAttachmentPath(input, root = repoRoot()) {
   return { ok: true, errors: [], rel, path: real, size: target.size };
 }
 
-/** Checks a list of attachments (at most MAX_ATTACHMENTS, MAX_TOTAL_ATTACHMENT_BYTES together). Returns { ok, errors, paths }. */
+/**
+ * Checks a list of attachments (at most MAX_ATTACHMENTS, MAX_TOTAL_ATTACHMENT_BYTES together).
+ * Returns { ok, errors, paths, bytes } where bytes is the sum of the file sizes at check time.
+ */
 export function checkAttachments(list, root = repoRoot()) {
-  if (!Array.isArray(list)) return { ok: false, errors: ['attachments must be a list'], paths: [] };
-  if (list.length > MAX_ATTACHMENTS) return { ok: false, errors: [`at most ${MAX_ATTACHMENTS} attachments`], paths: [] };
+  if (!Array.isArray(list)) return { ok: false, errors: ['attachments must be a list'], paths: [], bytes: 0 };
+  if (list.length > MAX_ATTACHMENTS) return { ok: false, errors: [`at most ${MAX_ATTACHMENTS} attachments`], paths: [], bytes: 0 };
   const checks = list.map((p) => checkAttachmentPath(p, root));
   const errors = checks.flatMap((c) => c.errors);
   const total = checks.reduce((sum, c) => sum + (c.size ?? 0), 0);
   if (total > MAX_TOTAL_ATTACHMENT_BYTES) errors.push('the attachments together are over 8 MB');
-  return { ok: errors.length === 0, errors, paths: checks.filter((c) => c.ok).map((c) => c.rel) };
+  return { ok: errors.length === 0, errors, paths: checks.filter((c) => c.ok).map((c) => c.rel), bytes: total };
 }
 
 /** The first token-shaped match in a text attachment, as its kind only (the match itself is never returned). */
@@ -131,6 +136,7 @@ export function loadAttachments(list, root = repoRoot(), { openFile = openSync }
     let data;
     try {
       const st = fstatSync(fd, { bigint: true });
+      // Between the checks and the read the file can vanish or lock: that is an attachment error too, never a throw.
       const again = checkAttachmentPath(rel, root);
       const now = again.ok ? statSync(again.path, { bigint: true }) : null;
       if (!now || st.ino !== now.ino || st.dev !== now.dev || !st.isFile() || st.nlink > 1n || st.size > BigInt(MAX_ATTACHMENT_BYTES)) {
@@ -145,6 +151,9 @@ export function loadAttachments(list, root = repoRoot(), { openFile = openSync }
         off += n;
       }
       data = data.subarray(0, off);
+    } catch {
+      errors.push(`${rel}: the file could not be read`);
+      continue;
     } finally {
       closeSync(fd);
     }

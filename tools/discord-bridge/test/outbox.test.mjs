@@ -106,6 +106,12 @@ test('no post carries more than three attachments', () => {
   assert.deepEqual(followUp.map((p) => [p.replyTo, p.events.map((e) => e.title)]), [[id, ['c']], [id, ['d']]]);
 });
 
+test('a post holds at most 8 MB of attachments, so big files split into more posts', () => {
+  const big = (title) => ({ ...ev(title), attachments: [`docs/${title}.md`], attachmentBytes: 4 * 1024 * 1024 });
+  const posts = planPosts([big('a'), big('b'), big('c')]);
+  assert.deepEqual(posts.map((p) => p.events.map((e) => e.title)), [['a', 'b'], ['c']]);
+});
+
 test('a send_message counts as delivered only with a non-error tool result', () => {
   const line = (msg) => JSON.stringify(msg);
   const use = (id, name = 'mcp__cimmeria-discord__send_message') => line({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input: {} }] } });

@@ -214,6 +214,28 @@ test('a file that cannot be opened at post time is an attachment error, not a th
   assert.match(loaded.errors[0], /could not be opened/);
 });
 
+test('a read that fails after the checks is an attachment error, not a throw', () => {
+  const root = checkout();
+  writeFileSync(join(root, 'docs', 'unreadable.md'), 'plain text\n');
+  // A write-only handle passes the fstat check but cannot be read, like a file that was locked mid-post.
+  const writeOnly = (path) => openSync(path, 'a');
+  const loaded = loadAttachments(['docs/unreadable.md'], root, { openFile: writeOnly });
+  assert.equal(loaded.ok, false);
+  assert.deepEqual(loaded.files, []);
+  assert.match(loaded.errors[0], /could not be read/);
+});
+
+test('a Discord webhook URL in a text attachment is refused and no part of it is printed', () => {
+  const root = checkout();
+  const token = 'Q'.repeat(40);
+  writeFileSync(join(root, 'docs', 'leak-webhook.md'), `hook https://discord.com/api/webhooks/100000000000000001/${token}\n`);
+  const loaded = loadAttachments(['docs/leak-webhook.md'], root);
+  assert.equal(loaded.ok, false);
+  assert.deepEqual(loaded.files, []);
+  assert.match(loaded.errors[0], /contains a Discord webhook URL/);
+  assert.ok(!loaded.errors.join(' ').includes(token.slice(0, 10)), 'the token is not printed');
+});
+
 test('queueing an event validates --attach and keeps the repo path on the event', () => {
   const root = checkout();
   const ok = validateEvent({ kind: 'research-result', title: 'Survey', attach: ['.claude/reports/asgard/survey.md'], request: '100000000000000001', refs: 'docs/analysis/c1/report.md' }, { root });
