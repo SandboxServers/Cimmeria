@@ -346,7 +346,7 @@ out of range. A cooldown is not unusable. The hold lives in `tactical_range.rs`
 and covers the Jaffa (set 4: 584 ranged, 710 melee) and the Goa'uld (set 5:
 711 melee, 712 ranged); V2's NR-32 inherits it. Before this rule the fallback
 picked the off-cooldown 710 while 584 cooled, and `fight.rs` chased it on its
-3 m reach.
+3 m reach. The Titan (template 79) holds its band too (NX-32c, TEST ONLY / NOT TESTED LIVE). Melee reach is per template: `resources.npc_melee_reach` gives the Titan 7.2 m (3.0 m + the 4.2 m physics-box half-width, STRONGLY INFERRED), and a template with no row keeps `NPC_MELEE_RANGE` (3 m). The Titan therefore swings 3500 only within 7.2 m and holds 3501 beyond it.
 
 `NPC_MELEE_RANGE` is derived from the weapon table rather than invented.
 `resources.items` carries `min_melee_range` / `max_melee_range` alongside

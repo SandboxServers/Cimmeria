@@ -196,7 +196,7 @@ pub(super) async fn npc_ai_fight(
         combat::NPC_ATTACK_RANGE,
     );
     let (max_range, min_range) =
-        ability_ranges(chosen_ability, space_mgr, combat::NPC_ATTACK_RANGE);
+        ability_ranges(npc_id, chosen_ability, space_mgr, combat::NPC_ATTACK_RANGE);
 
     // Range check: don't attack until target is within the chosen
     // ability's `max_range` (or `NPC_ATTACK_RANGE` if the def is missing

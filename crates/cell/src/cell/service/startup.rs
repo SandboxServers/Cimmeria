@@ -470,6 +470,18 @@ impl CellService {
                     ));
                 }
             }
+            match spawner::load_npc_melee_reach(pool).await {
+                Ok(map) => {
+                    space_mgr.npc_melee_reach = map;
+                }
+                Err(e) => {
+                    failed_caches.push(cache_failed(
+                        "npc_melee_reach",
+                        e,
+                        "NPC melee reach is not loaded; creatures use the 3.0 m default",
+                    ));
+                }
+            }
             // Cover-system data. Builds the per-world spatial index from
             // `resources.cover_sets` + `resources.cover_nodes`. Initialises
             // if either load returns any rows; stays on `Cover::empty()`

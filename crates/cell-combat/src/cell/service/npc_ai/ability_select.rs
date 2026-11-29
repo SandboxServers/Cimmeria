@@ -12,7 +12,8 @@ use crate::cell::space_manager::SpaceManager;
 /// which one applies is decided by `is_ranged`, not by the ability row
 /// alone:
 ///
-/// - **`is_ranged = false` → [`crate::cell::combat::NPC_MELEE_RANGE`].** A
+/// - **`is_ranged = false` → `melee_reach`** (the NPC's creature-specific melee
+///   reach, NX-32c; `NPC_MELEE_RANGE` unless its template has a row). A
 ///   swing has swing reach. This wins even over a non-zero `max_range`,
 ///   because 148 melee rows in `resources.abilities` carry a `max_range`
 ///   between 100 and 2500 UE3 units — 1 m to 25 m once the loader converts
@@ -25,9 +26,13 @@ use crate::cell::space_manager::SpaceManager;
 /// an ability the server knows nothing about must not be silently confined
 /// to 3 m. This keeps the pre-existing behaviour for every def-less ability
 /// the fixtures rely on.
-pub(super) fn effective_max_range(def: Option<&AbilityDef>, npc_attack_range: f32) -> f32 {
+pub(super) fn effective_max_range(
+    def: Option<&AbilityDef>,
+    npc_attack_range: f32,
+    melee_reach: f32,
+) -> f32 {
     match def {
-        Some(d) if !d.is_ranged => crate::cell::combat::NPC_MELEE_RANGE,
+        Some(d) if !d.is_ranged => melee_reach,
         Some(d) if d.max_range > 0.0 => d.max_range,
         _ => npc_attack_range,
     }
@@ -167,7 +172,8 @@ pub(in crate::cell) fn choose_npc_ability_within_reach(
     ability_ids.sort_unstable();
 
     let is_pet = super::pet::is_pet(space_mgr, npc_id);
-    if !is_pet && target_dist <= crate::cell::combat::NPC_MELEE_RANGE {
+    let melee_reach = super::melee_reach::melee_reach_m(space_mgr, npc_id);
+    if !is_pet && target_dist <= melee_reach {
         let melee = ability_ids.iter().copied().find(|&id| {
             !npc.abilities.is_on_cooldown(id)
                 && super::pet::ability_allowed(space_mgr, npc, id)
@@ -176,8 +182,11 @@ pub(in crate::cell) fn choose_npc_ability_within_reach(
                     .ability_defs
                     .get(&id)
                     .is_some_and(|d| !d.is_ranged)
-                && effective_max_range(space_mgr.ability_defs.get(&id), npc_attack_range)
-                    >= target_dist
+                && effective_max_range(
+                    space_mgr.ability_defs.get(&id),
+                    npc_attack_range,
+                    melee_reach,
+                ) >= target_dist
         });
         if melee.is_some() {
             return melee;
@@ -188,7 +197,11 @@ pub(in crate::cell) fn choose_npc_ability_within_reach(
         !npc.abilities.is_on_cooldown(id)
             && super::pet::ability_allowed(space_mgr, npc, id)
             && super::titan::ability_allowed(space_mgr, npc, id)
-            && effective_max_range(space_mgr.ability_defs.get(&id), npc_attack_range) >= target_dist
+            && effective_max_range(
+                space_mgr.ability_defs.get(&id),
+                npc_attack_range,
+                melee_reach,
+            ) >= target_dist
     });
 
     in_reach.or_else(|| {
@@ -221,12 +234,14 @@ pub(in crate::cell) fn choose_npc_ability_within_reach(
 /// Returned as `(max, min)` because the call site reads `max` first in
 /// the in-range check.
 pub(super) fn ability_ranges(
+    npc_id: u32,
     chosen_ability: Option<i32>,
     space_mgr: &SpaceManager,
     npc_attack_range: f32,
 ) -> (f32, f32) {
     let def = chosen_ability.and_then(|id| space_mgr.ability_defs.get(&id));
-    let max_range = effective_max_range(def, npc_attack_range);
+    let melee_reach = super::melee_reach::melee_reach_m(space_mgr, npc_id);
+    let max_range = effective_max_range(def, npc_attack_range, melee_reach);
     let min_range = def.map_or(0.0, |d| d.min_range.max(0.0));
     (max_range, min_range)
 }

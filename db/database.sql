@@ -221,6 +221,7 @@
 \ir resources/Entities/Tables/entity_templates.sql
 \ir resources/Entities/Tables/monikers.sql
 \ir resources/Entities/Tables/npc_ability_presentation.sql
+\ir resources/Entities/Tables/npc_melee_reach.sql
 \ir resources/Entities/Tables/pet_summons.sql
 \ir resources/Entities/Tables/resource_types.sql
 \ir resources/Entities/Tables/resource_versions.sql
@@ -347,6 +348,7 @@
 \ir resources/Entities/Seed/entity_templates_sgc_w1_union.sql
 \ir resources/Entities/Seed/monikers.sql
 \ir resources/Entities/Seed/npc_ability_presentation.sql
+\ir resources/Entities/Seed/npc_melee_reach.sql
 \ir resources/Entities/Seed/pet_summons.sql
 \ir resources/Entities/Seed/resource_types.sql
 \ir resources/Entities/Seed/resource_versions.sql
