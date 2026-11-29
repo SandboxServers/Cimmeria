@@ -14,7 +14,7 @@ When the id is missing, the queue posts one category-2 miss request (`elementDat
 
 Cimmeria refuses the miss (`cooked_data.miss_refused`, reason `unknown_key`) and sends nothing back, neither the entry nor `onCookedDataError`. So neither event fires, the line for the missing ability stays at the head forever, and **every later combat line behind it, for any ability and any attacker, is held too**, until the queue is destroyed. The client never reaches `getAbilityInfo` for these lines, so it does not print `<Unknown Ability>` as NX-08 predicted.
 
-**Verdict: the § 2 hypothesis is CONFIRMED, and the effect is stronger than § 2 says.** The client does not drop or rename the line; it holds it, and the lines after it. The only way to get the combat line drawn is for the server to serve the category-2 definitions for 3500, 3501, 3502, 3503 and 3510 (preloaded through the #840 resync, or as the answer to the miss request). Sending `onCookedDataError` instead would unblock the queue but silently drop every line for that ability.
+**Verdict: the § 2 hypothesis is CONFIRMED by the static trace (ORIGINAL CLIENT VERIFIED for the head-of-line block and for the absence of ElementReady and ElementError; STRONGLY INFERRED for "the line then appears"), pending lab rows L3-T and L3-B, and the effect is stronger than § 2 says.** The client does not drop or rename the line; it holds it, and the lines after it. The only way to get the combat line drawn is for the server to serve the category-2 definitions for 3500, 3501, 3502, 3503 and 3510 (preloaded through the #840 resync, or as the answer to the miss request). Sending `onCookedDataError` instead would unblock the queue but silently drop every line for that ability. A definition already in the client's cache (pushed by the #840 resync, see [cooked-data-pipeline.md](cooked-data-pipeline.md) Finding 4a) satisfies the pure lookup at 0x00eb11a0 and needs no ElementReady; only an in-world miss reply depends on open question 2.
 
 ## Evidence classes
 
@@ -33,7 +33,7 @@ Every row carries one of the classes from the campaign spec: ORIGINAL CLIENT VER
 | `0x00eb0ef0` | Queue entry ctor: `+0` source, `+4` target, `+8` ability id, `+0xc` result code, `+0x10` stat list. | ORIGINAL CLIENT VERIFIED |
 | `0x00eb20ef` | Call site in `0x00eb1630`: after appending the entry, calls `0x00d2ced0` for the entry's ability id, then the drain at `0x00eb20f6`. | ORIGINAL CLIENT VERIFIED |
 | `0x00d2ced0` | "Ensure ability loaded" (CacheLibrary, ability id). Finds the category-2 cache (`0x00ae00a0`), looks the id up (`0x00ae6610`). On a hit calls `0x00d2c200`; on a miss calls `0x00d2cd00`. | ORIGINAL CLIENT VERIFIED |
-| `0x00d2cd00` | Posts the miss request: a property list `CategoryId`=2, `Key`=id, sent through `0x00cfa190`. Gated on `this+0x48 == 0`. No retry, no timer. | ORIGINAL CLIENT VERIFIED |
+| `0x00d2cd00` | Posts the miss request: a property list `CategoryId`=2, `Key`=id, sent through `0x00cfa190`. Gated on `this+0x48 == 0`, which is `RequiredUpdates` ([cooked-data-pipeline.md](cooked-data-pipeline.md) Finding 4a). No retry, no timer. | ORIGINAL CLIENT VERIFIED |
 | `0x00d2c200` | Hit path: when `DAT_01ea56d4` is set, posts a 0xc-byte `{2, id, ref}` record through `0x004365b0`. That this is the `ElementReady` delivery is STRONGLY INFERRED. | ORIGINAL CLIENT VERIFIED (code) / STRONGLY INFERRED (meaning) |
 | `0x00eb14d0` | Drain loop. While the queue is non-empty: test the head with `0x00eb11a0`; on false **break with the head kept**; on true erase the head (`0x00eb1410`) and emit it (`0x00eb1230`). Callers: `0x00eb1630`, `0x00eb1590`, `0x00eb15a0`. | ORIGINAL CLIENT VERIFIED |
 | `0x00eb11a0` | Head test: a pure category-2 cache lookup (`0x00ae6b50` on entry `+8`). Returns true if cached. Posts no request and drops nothing. | ORIGINAL CLIENT VERIFIED |
@@ -105,23 +105,25 @@ What NX-32b needs to author category-2 entries for 3500-3503 and 3510. Names and
   19. `AbilityName`
   20. `AbilityId`
 - `TCM_Param2` and `TCM_Param1` are present but empty-valued in most entries (1,689 and 1,427 of 1,886).
-- Children, in this order: zero or more `<EffectIds>` elements with text content and no attributes, then zero or more `<Moniker MonikerID="...">` elements with no content. In every entry all `EffectIds` come before all `Moniker` elements. `EffectIds` is never self-closing; 183 entries have none. `_1433` has one `EffectIds` and one `Moniker`.
+- Children, in this order: zero or more `<EffectIds>` elements with text content and no attributes, then zero or more `<Moniker MonikerID="...">` elements with no content. In every entry all `EffectIds` come before all `Moniker` elements. `EffectIds` is never self-closing; 183 entries have none. `_1433` has one `EffectIds` and one `Moniker`. Whether a Moniker is required, and what MonikerID must hold, is open question 7.
 - No other element names occur. The document ends with `</COOKED_ABILITY>`.
 
-Which attributes the client reads for the combat line (the name through `getAbilityInfo`) and which the `CombatQueue` gate needs (only that the entry exists) are covered above; whether any attribute is required for the cache to accept the entry at all was not traced (open question 4).
+What the combat line needs: the CombatQueue gate (0x00eb11a0) needs only that the entry exists in the category-2 cache. The text the log prints is `getAbilityInfo(id).name` ([npc-unknown-ability-id.md](npc-unknown-ability-id.md) lines 63-64 and 72), so `AbilityName` should be non-empty; which XML attribute the client copies into `.name`, and whether the cache accepts an entry missing any of the twenty, is UNRESOLVED (open question 4). NX-32b should write all twenty attributes in the order above.
 
 ## Corrections to other sources
 
 - **NX-08** ([npc-unknown-ability-id.md](npc-unknown-ability-id.md)) said a hit with an uncached ability id reads "X's <Unknown Ability> hits you for N". That holds only where `getAbilityInfo` is reached. For the combat log and floating text, the `CombatQueue` holds the line before the Lua sees it, so no line appears. NX-08 also left the trigger of `0x00d2ced0` UNRESOLVED; it is the `CombatQueue` (`0x00eb20ef`) and the generic ability-id add path (`0x00d2b072`). A "Superseded in part by" note was added to the top of that file.
 - **Address map** ([../address-map.md](../address-map.md), Damage Pipeline table): the row for `0x00eb11a0` says it "drops entry if not cached". It does not. It returns false, and the drain `0x00eb14d0` stops with the entry kept at the head. Only `0x00eb15a0` (the `ElementError` handler) drops entries. The address map is outside this packet's file list, so the row is not edited here.
+- **Address map, same table:** `0x00eb0a70` is listed as inserting into a list at `CombatQueue+0x14` and `0x00eb14d0` as draining a "ring buffer". This trace read `0x00eb0a70` as building the `Event_UI_UnitCombat` emit info through `0x00eb0470` and `0x00eb14d0` as the drain over the queue list at `+4`/`+8`. The `+0x14` list was not examined, so these rows are unreconciled, not refuted. The architect should merge them when the address map is next edited.
 
 ## Open questions
 
 | # | Question | What would settle it |
 | --- | --- | --- |
 | 1 | When is the `CombatQueue` destroyed in play? It lives at owner `+0x78`, is torn down by `0x00df4aa0` / `0x00df5ee0` and replaced by `0x00de90d0`. If that owner survives a world change, a blocked queue stays blocked for the whole session. | Identify the owner class (`0x00de90d0`, `0x00df4810`, `0x00c67fb0`, `0x00c69820`, `0x00c69ab0`), or a lab run that logs out and back in after a block. |
-| 2 | Does a served miss reply (`resourceFragment` for category 2) fire `Event_Cache_ElementReady<long,Ability>` for that id, re-draining the queue? | Trace the category-2 receive path into `0x00d2c200` / `0x004365b0`, or the NX-32b A/B lab run. |
-| 3 | What sets `this+0x48` in `0x00d2cd00`? While it is non-zero no miss request is sent, and nothing would ever un-block the queue. | Find the writers of CacheLibrary `+0x48`. |
+| 2 | Does a served miss reply (`resourceFragment` for category 2) fire `Event_Cache_ElementReady<long,Ability>` for that id, re-draining the queue? | Finding 4a says the write path 0x0043bdb0 emits an element event (N, key, data) after writing the entry, "presumably the element-available notification"; Trace the category-2 receive path into `0x00d2c200` / `0x004365b0`, or the NX-32b A/B lab run. |
+| 3 | (Resolved) `this+0x48` is `RequiredUpdates`; see cooked-data-pipeline.md Finding 4a. The L1 log shows it was 0 when the Titan miss was sent. | - |
 | 4 | Does the cache accept an entry missing some of the twenty attributes, or is the full set required? | Trace the category-2 element parser, or serve a minimal entry in the lab. |
 | 5 | Is `Event_UI_UnitCombat` the event the Lua `CHAT_onUnitCombat` and the floating text receive? | Trace the Lua event binding for `UnitCombat`. |
 | 6 | Lab confirmation: L3-T (Titan, 3500-3503) and L3-B (Beacon, 3510) before NX-32b, then the A/B after it. | Spec § 3 lab rows. |
+| 7 | What is MonikerID in <Moniker>, and does the client need one for the ability to resolve? | Trace the ability element parser and the MonikerID readers, or serve entries with and without a Moniker in the lab. |
