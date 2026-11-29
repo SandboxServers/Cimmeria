@@ -1,4 +1,4 @@
--- Debug Area (world 1300) Z14 roster range: NR-03, spawns 14340-14349 (V2 contract C2).
+-- Debug Area (world 1300) Z14 roster range: NR-03, spawns 14340-14349 (V2 contract C2). NR-41a adds the hostile drone 14364 (template 1396).
 -- Plan: docs/analysis/npc-combat-v2/work-packets.md NR-03. Reference: docs/content/debug-area.md.
 -- Templates 69-81 are the creature and mechanical rows already in entity_templates.sql; no new template.
 -- Ten pens on the Z1 plaza ground that the arrival (251, 8, -962) reaches by navmesh path; y grounded from ihpet_crater_light.nav.
@@ -23,6 +23,8 @@ INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, s
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14361, 150, 5.62, -880, 3.1416, 1300, 34, 'DebugArea_NR_Jaffa_Staff', NULL, 20);
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14362, 46, 5.19, -810, 3.1416, 1300, 211, 'DebugArea_NR_Goauld_Ribbon', NULL, 20);
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14363, 10, 5.19, -850, 3.1416, 1300, 82, 'DebugArea_NR_Unarmed_Fists', NULL, 20);
+-- STRONGLY INFERRED (NR-41a): a hostile Malfunctioning Drone pen (template 1396) for set 373 (1216); 14347 stays friendly
+INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14364, 420, 4.13, -860, 3.1416, 1300, 1396, 'DebugArea_NR_Mechanical_HostileDrone', NULL, 20);
 
 -- Reserve 14350-14399 for the rest of the Z14 block (NR-10).
 SELECT pg_catalog.setval('spawnlist_spawn_id_seq', GREATEST((SELECT MAX(spawn_id) FROM spawnlist), (SELECT last_value FROM spawnlist_spawn_id_seq), 14399), true);

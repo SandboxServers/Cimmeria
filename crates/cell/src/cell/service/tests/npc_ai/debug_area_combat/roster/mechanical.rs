@@ -134,4 +134,25 @@ mod live_db {
         assert_eq!(known, vec![1216], "set 373 is Drone Ranged alone");
         assert!(hurt, "the probe never damaged the player in eight passes");
     }
+
+    /// The hostile Malfunctioning Drone fixture (template 1396, a faction-10 copy
+    /// of template 69 with set 373) at 8 m knows exactly Drone Ranged 1216, never
+    /// 592, and damages the player within eight passes. Revert proof: with
+    /// template 1396's faction reverted to 1 the drone stays friendly and no
+    /// damage lands; with its set dropped the known list is empty. TEST ONLY.
+    #[tokio::test]
+    async fn live_db_hostile_drone_fixture_fights_with_373() {
+        let pool = require_db_or_skip!();
+        let templates = load_spawn_templates(&pool).await.expect("templates load");
+        let (known, hurt) = fight_at_8m(&pool, &templates, 340_364, 1396).await;
+        assert_eq!(
+            known,
+            vec![1216],
+            "template 1396 keeps set 373: Drone Ranged"
+        );
+        assert!(
+            hurt,
+            "the hostile drone fixture never damaged the player in eight passes"
+        );
+    }
 }

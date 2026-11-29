@@ -1,7 +1,7 @@
 //! The Z14 roster range (NR-03, `docs/content/debug-area.md`): one pen per V2
 //! creature, mechanical or Straegis family in world 1300, spawns 14340-14349
 //! (V2 contract C2). NR-36 adds the human, Jaffa, Goa'uld and unarmed pens
-//! from 14360 (spawns 14360-14363).
+//! from 14360 (spawns 14360-14363). NR-41a adds the hostile drone pen 14364.
 //! Each batch packet pins its own template's set and fight in its own file; the
 //! stub files here are the C4 layout. This file pins the seed rows and spacing.
 //!
@@ -31,13 +31,13 @@ use crate::cell::spawner::SpawnRecord;
 use cimmeria_common::Vector3;
 
 /// The Z14 roster's spawn block (contract C2).
-pub(super) const ROSTER_SPAWNS: std::ops::RangeInclusive<i32> = 14340..=14363;
+pub(super) const ROSTER_SPAWNS: std::ops::RangeInclusive<i32> = 14340..=14364;
 
 /// The Z13 Titan's tag: the roster pens stay 150 m or more from it.
 const TITAN_TAG: &str = "DebugArea_NT_Titan";
 
 /// The roster's `(tag, template_id)` rows, in spawn order.
-const ROSTER: [(&str, i32); 14] = [
+const ROSTER: [(&str, i32); 15] = [
     ("DebugArea_NR_Creature_AMBRat", 74),
     ("DebugArea_NR_Creature_Carnosaur", 71),
     ("DebugArea_NR_Creature_Rhinolion", 75),
@@ -52,6 +52,7 @@ const ROSTER: [(&str, i32); 14] = [
     ("DebugArea_NR_Jaffa_Staff", 34),
     ("DebugArea_NR_Goauld_Ribbon", 211),
     ("DebugArea_NR_Unarmed_Fists", 82),
+    ("DebugArea_NR_Mechanical_HostileDrone", 1396),
 ];
 
 /// Respawners 130 and 131 (`respawners.sql`) and the six ring stations
@@ -105,7 +106,7 @@ pub(super) fn assert_set_for_templates(pairs: &[(i32, i32)]) {
     }
 }
 
-/// The roster rows in [`ROSTER_SPAWNS`]: exactly the fourteen tags, each on its
+/// The roster rows in [`ROSTER_SPAWNS`]: exactly the fifteen tags, each on its
 /// template, aggressive (no override) with a 20 s respawn in world 1300.
 /// Revert proof: dropping the roster seed (or its `\ir` line) leaves no rows;
 /// changing a tag, template, respawn or setting an override fails here.
@@ -223,7 +224,7 @@ mod live_db {
     use crate::cell::spawner::{load_spawn_templates, load_spawns_from_db};
     use crate::test_support::require_db_or_skip;
 
-    /// The loaders see the fourteen roster rows. Revert proof: dropping the seed
+    /// The loaders see the fifteen roster rows. Revert proof: dropping the seed
     /// file or its `\ir` line in db/database.sql leaves no rows.
     #[tokio::test]
     async fn live_db_debug_area_roster_rows_load() {
@@ -234,7 +235,7 @@ mod live_db {
             .into_iter()
             .filter(|r| ROSTER_SPAWNS.contains(&r.spawn_id))
             .collect();
-        assert_eq!(rows.len(), ROSTER.len(), "fourteen roster rows load");
+        assert_eq!(rows.len(), ROSTER.len(), "fifteen roster rows load");
     }
 
     /// The hostile firearm human (template 1395, a copy of 174 with set 366)
