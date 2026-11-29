@@ -10,6 +10,10 @@
 //! not catch a bucket added to it. Template 69 holds set 373 (the drone kit,
 //! ability 1216, NR-13) and template 63861 holds no set (`ability_set_id` NULL).
 //! Revert proof: setting template 69 to set 6 fails the kit assertion by name.
+//! The player is connected and witnesses every NPC (`connect_entity`,
+//! `compute_aoi_changes`): the Idle aggro scan reads the witness list, so
+//! without it no NPC could aggro and the guards would pass for a hostile NPC
+//! too (control test below).
 
 use cimmeria_entity::cell_entity::AiState;
 use cimmeria_entity::stats::HEALTH;
@@ -82,6 +86,12 @@ async fn live_db_peaceful_guard_idle_passes_and_neighbour_attack_leave_them_peac
     let mut mgr = fight_space(&pool, WATCHER).await;
     spawn(&mut mgr, &templates, DRONE, DRONE_TEMPLATE, 0.0, 0.0);
     spawn(&mut mgr, &templates, AMBIENT, AMBIENT_TEMPLATE, 12.0, 0.0);
+    mgr.connect_entity(PLAYER);
+    let _ = mgr.compute_aoi_changes();
+    assert!(
+        !mgr.get_witnesses_of(DRONE).is_empty() && !mgr.get_witnesses_of(AMBIENT).is_empty(),
+        "the player must witness both peaceful NPCs, or the scan has nothing to reject"
+    );
     let peaceful = [DRONE, AMBIENT];
     let (tx, mut rx) = mpsc::channel(65_536);
 
@@ -103,6 +113,7 @@ async fn live_db_peaceful_guard_idle_passes_and_neighbour_attack_leave_them_peac
         0.0,
         8.0,
     );
+    let _ = mgr.compute_aoi_changes();
     let _ = generate_threat(&mut mgr, PLAYER, NEIGHBOUR, 1.0, AggroCause::Damage);
     for _ in 0..PASSES {
         pass(&mut mgr, &[NEIGHBOUR], &tx, &mut rx).await;
@@ -136,6 +147,8 @@ async fn live_db_investigation_player_attack_on_drone_69() {
         .expect("load_spawn_templates must succeed");
     let mut mgr = fight_space(&pool, WATCHER).await;
     spawn(&mut mgr, &templates, DRONE, DRONE_TEMPLATE, 0.0, 0.0);
+    mgr.connect_entity(PLAYER);
+    let _ = mgr.compute_aoi_changes();
     let (tx, mut rx) = mpsc::channel(65_536);
     let drone_hp0 = hp(&mgr, DRONE);
     let player_hp0 = hp(&mgr, PLAYER);
@@ -178,6 +191,8 @@ async fn live_db_investigation_hostile_drone_1396_aggro_and_casts() {
         0.0,
         0.0,
     );
+    mgr.connect_entity(PLAYER);
+    let _ = mgr.compute_aoi_changes();
     let (tx, mut rx) = mpsc::channel(65_536);
     let player_hp0 = hp(&mgr, PLAYER);
     for pass_no in 1..=PASSES {
@@ -195,5 +210,37 @@ async fn live_db_investigation_hostile_drone_1396_aggro_and_casts() {
         "1396 summary: player_hp {player_hp0} -> {}, kit={:?}",
         hp(&mgr, PLAYER),
         kit(&mgr, NEIGHBOUR),
+    );
+}
+
+/// Control (NM-D05): a hostile drone must engage at the watcher's range, or the
+/// peaceful guard above is vacuous. The drone (1396) sits 10 u from the player.
+#[tokio::test]
+async fn live_db_peaceful_guard_control_hostile_drone_engages_at_watcher_range() {
+    let pool = require_db_or_skip!();
+    let templates = load_spawn_templates(&pool)
+        .await
+        .expect("load_spawn_templates must succeed");
+    let mut mgr = fight_space(&pool, WATCHER).await;
+    spawn(
+        &mut mgr,
+        &templates,
+        NEIGHBOUR,
+        HOSTILE_DRONE_TEMPLATE,
+        0.0,
+        0.0,
+    );
+    mgr.connect_entity(PLAYER);
+    let _ = mgr.compute_aoi_changes();
+    let (tx, mut rx) = mpsc::channel(65_536);
+    for _ in 0..PASSES {
+        pass(&mut mgr, &[NEIGHBOUR], &tx, &mut rx).await;
+        if engaged(&mgr, NEIGHBOUR) {
+            break;
+        }
+    }
+    assert!(
+        engaged(&mgr, NEIGHBOUR),
+        "a hostile drone at 10 u must engage, or the peaceful guard is vacuous"
     );
 }
