@@ -30,4 +30,6 @@ Why:
   - (b) Keep template 75 nameless, the same as D-NY5 for 70 and 76.
 
   NY-53g stays `BlockedDependency` until D-NY14 is answered. If the answer is (b), NY-53g closes with nothing to seed, because no other template needs a seed edit.
+
+  **Superseded 2026-11-28:** the owner chose (a). D-NY14 is decided and NY-53g is Ready (V1.2 README, D-NY14 and NY-53g rows).
 - **Nit (no packet).** `npc-name-ids.md` cites `create.rs:229-260` by bare filename. The full path is `crates/wire/src/mercury/aoi/create.rs`. Whoever next edits that doc can fix it. It does not justify a pass on its own.

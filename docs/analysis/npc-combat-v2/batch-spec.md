@@ -107,7 +107,7 @@ Two packets that run at the same time edit rows with at least one unchanged line
 | 14362 | 211 | B6 | NR-32b (template), NR-36 (spawn row) |
 | 14363 | 82 | B7 | NR-33a (template), NR-36 (spawn row) |
 
-Tags `DebugArea_NR_Human_Firearm`, `DebugArea_NR_Jaffa_Staff`, `DebugArea_NR_Goauld_Ribbon`, `DebugArea_NR_Unarmed_Fists`; world 1300, `respawn_secs` 20, aggressive. Templates 1396-1399 stay reserved.
+Tags `DebugArea_NR_Human_Firearm`, `DebugArea_NR_Jaffa_Staff`, `DebugArea_NR_Goauld_Ribbon`, `DebugArea_NR_Unarmed_Fists`; world 1300, `respawn_secs` 20, aggressive. Template 1396 is NR-41a's hostile drone (spawn 14364, outside this table); 1397-1399 stay reserved.
 
 ## 7. Dependencies
 

@@ -124,9 +124,9 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NX-30 | Lab: Titan (screenshots plus one owner watch session, D-NX7) | 4 | orchestrator with a lab-driver (lab-uat skill) | NX-19 (in), NX-W3R `ship`, ask first | Ready (NX-W3R ship; lab: ask first) |
 | NX-31 | Lab: Horden (same session as NX-30) | 4 | orchestrator with a lab-driver | NX-17, NX-19 (in), ask first | Ready (NX-W3R ship; lab: ask first) |
 | NX-32 | Lab fix packets (reserved, cut from NX-30/31 findings) | 4 | packet-coder | NX-30, NX-31 | BlockedDependency |
-| NX-32a | Titan definition refusal and the combat-log path (RE) | R1 | game-archaeology-specialist | none | Ready |
-| NX-32d | Titan skeletal animation path, collision radius, RotationRate (RE) | R1 | game-archaeology-specialist | none | Ready |
-| NX-32a-f1 | Apply NX-32a review-3 N1-N3 (spec in the NX-32a ruling) | R1 | packet-coder | none | Ready |
+| NX-32a | Titan definition refusal and the combat-log path (RE) | R1 | game-archaeology-specialist | none | Integrated `9561101bb` |
+| NX-32d | Titan skeletal animation path, collision radius, RotationRate (RE) | R1 | game-archaeology-specialist | none | Integrated `a0a83a592` |
+| NX-32a-f1 | Apply NX-32a review-3 N1-N3 (spec in the NX-32a ruling) | R1 | packet-coder | none | Integrated `9561101bb` (applied in `87c3ce12c`) |
 | NX-32e | Reconcile address-map Damage Pipeline rows; index the two NX-32a findings; memory note (NX-32a ruling) | R1 | game-archaeology-specialist | NX-32a merged | Ready after NX-32a |
 | NX-32b | Serve category-2 entries for 3500-3503 and 3510 | R3 | rust-gameserver-dev | NX-32a-f1 committed and NX-32a merged (gate met per the NX-32a ruling); D-NX13 (decided) | Ready after NX-32a (brief additions: [../npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md](../npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md) § 5) |
 | NX-32f | Candidate: `serve_miss` answers an unknown category-2 key with `onCookedDataError` (a fallback, not a fix) | R3 | rust-gameserver-dev | NX-32b merged; L3-T shows the block in play | BlockedDependency |
@@ -136,7 +136,7 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 
 No owner call is open in V1.1. **NX-32b brief additions (NX-32a ruling, 2026-11-28):** serve the five entries through the server's cooked catalogue (`apply_ability_additions`) so `serve_miss` finds 3501; write all twenty root attributes in the finding's order with `AbilityName` non-empty; model `EffectIds` and `Moniker` on `_1433`; report TEST ONLY until the A/B lab check ([../npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md](../npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md) § 5). **D-NY13** (V1.2 ledger, decided 2026-11-28): the Titan keeps its ranged band and gets a creature-specific melee reach (NX-32c). **D-NX13** (decided 2026-11-28) is NX-32b.
 
-**Architect note (2026-11-28, NX-32c reach value).** NX-32c no longer waits for NX-32d. The Titan row is `reach_m` = 3.0 + 4.2 = **7.2**, where 4.2 m is the X half-width of the physics box `Mesh_StraegisTitan_Physics` (NX-04, ORIGINAL CLIENT VERIFIED for the number; its use as a melee reach is STRONGLY INFERRED). The server collision cylinder is UNRESOLVED (`straegis-titan-assets.md` § 4). If NX-32d reports a different collision radius, NR-41d updates row 79 together with its own rows (same seed file).
+**Architect note (2026-11-28, NX-32c reach value).** NX-32c no longer waits for NX-32d. The Titan row is `reach_m` = 3.0 + 4.2 = **7.2**, where 4.2 m is the X half-width of the physics box `Mesh_StraegisTitan_Physics` (NX-04, ORIGINAL CLIENT VERIFIED for the number; its use as a melee reach is STRONGLY INFERRED). The server collision cylinder is UNRESOLVED (`straegis-titan-assets.md` § 4). NX-32d found no Titan-specific collision radius (NX-32d ruling), so row 79 stays 7.2 m and NR-41d does not touch it.
 
 ## ETA (remaining, estimate)
 

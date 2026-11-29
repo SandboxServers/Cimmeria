@@ -4,14 +4,14 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (wav
 
 ## State (2026-11-28)
 
-- PR 1 is #2098 (`066e4b913`, merged). PR 2 is `npc-combat-all/pr2-integration` (worktree `npc-pr2`, head `6db223876`), not pushed.
+- PR 1 is #2098 (`066e4b913`, merged). PR 2 is `npc-combat-all/pr2-integration` (worktree `npc-pr2`, head `94356af75`), not pushed.
 - V1.2 waves 1-5 are integrated; the wave 5 review returned `ship` at pass 3. NY-10 and NY-20 are Done; seven packets are cancelled.
 - Lomiada's PR #2098 UAT follow-up is reconciled: 15 new packets across NX, NY and NR (the note's § 3).
 - **Open owner decision: D-NY15** (BlockedDecision; gates NY-53j). The owner decided D-NY8, D-NY13, D-NY14 and V1.1 D-NX13 on 2026-11-28 (§ 5).
 
 ## Ready now
 
-- Wave R1 (game-archaeology-specialist, docs only): NX-32a, NX-32d, NY-53a, NY-53f, NR-41b, NR-41c. Merge in that order.
+- Wave R1 (docs only) is merged: NX-32a, NX-32d, NY-53a, NY-53f, NR-41b, NR-41c. Its wave review is in progress.
 - Wave R2, alongside R1, merging after it: NR-41a (packet-coder), NY-53c and NY-53e (npc-ai-spawn-advisor).
 - V1.1 NX-32c (packet-coder): Titan reach 7.2 m from NX-04; merges after R2.
 
@@ -21,7 +21,7 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (wav
 - NY-53b lab L3: R2 merged, then ask "may I use the lab now?" (D-NY11). It runs NY-50/51.
 - Wave F2: NR-41d (NX-32c, NR-41e, NX-32d), NY-53d-a/b (L3-R), NY-53i-d (NY-53i-c shows C5), NY-53j (D-NY15 = B).
 - NY-52: Lomiada's audio and sync sign-off (D-NY8 decided); waits for L3 and the fixes.
-- NY-53i-c lab death beat rides L3-Z. To be cut by the architect: NY-53h (after NY-53a's review).
+- NY-53i-c lab death beat rides L3-Z. NY-53h is cut (R3, worknotes/ny-53a-ruling.md); NY-53l and NY-53m are Ready after R1.
 
 ## Next action
 

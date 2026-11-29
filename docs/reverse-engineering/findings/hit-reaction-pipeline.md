@@ -12,7 +12,7 @@ A hit reaction (impact particle, hit sound, `sHit` flinch) appears on an NPC onl
 - The target templates (`KIS-SA_Sing_Target`, `KIS-SA_Burst_Target`, `KIS-SA_Melee_Target`) are generic. They read a KD key (`Hit`, `HitBurst`, `HitMelee`, or the NVP `hitDamage`) from the *Source's* `Weapon` slot `ComponentKismetData` (ORIGINAL CLIENT VERIFIED for the literal keys; STRONGLY INFERRED for the slot).
 - The impact effect and the flinch animation name (`cHit`/`sHit`) therefore come from the attacker's weapon KD, not from the target's body (STRONGLY INFERRED).
 - The C7 contract (2002-2006 for RC_HIT..RC_MISS, nothing for RC_NONE) is correct as far as the client shows. Three refinements for NY-21/NY-23 are listed in [§ NY-11 conformance](#ny-11-conformance).
-- Root cause: a shared runtime defect (no target hit sequence is sent); see [§ Root cause](#root-cause-runtime-defect-asset-gap-or-both).
+- Root cause: a shared runtime defect (no target hit sequence is sent); see [§ Root cause](#root-cause-runtime-defect-asset-gap-or-both). Superseded in part: NY-11 fixed the send side; see [§ NY-53a](#ny-53a) Summary.
 
 ## 1. Event sets for the five abilities (Q1)
 
@@ -151,7 +151,7 @@ Play path (ORIGINAL CLIENT VERIFIED):
 - **Runtime defect: CONFIRMED.** Cimmeria sends no `onSequence` for events 2002-2006 on a hit. `damage_apply/mod.rs:397` calls only `hit_wire::send_hit_results` (`onEffectResults` and `onStatUpdate`), and the damage path has no `200x` literal. `onEffectResults` plays nothing (§4.3). Class: CURRENT CIMMERIA IMPLEMENTATION + ORIGINAL CLIENT VERIFIED (`FUN_00d05370`).
 - **Asset bindings present:** the seed sets, cooked sets and weapon KD entries in §2-§3 exist for NID burst (set 289), NID single shot (`HM-Hit_SBR_Sing`, `KD_WP-Human` export 290), Jaffa melee (set 301, `JF-Hit_MELSM_Sing`) and PRU (set 803). Class: ORIGINAL CLIENT VERIFIED.
 - **Asset bindings not shown:** ScavDog (D-NY9g) and whether the target templates reach the `KD_MOBs` `MOB-Hit*` entries (D-NY9c). Class: UNRESOLVED.
-- **Verdict:** both, with the runtime defect proven and sufficient to explain every reported missing reaction; the asset side is not proven complete. NY-11 fixes the runtime side first; NY-23 UAT decides the rest (D-NY11).
+- **Verdict:** both, with the runtime defect proven and sufficient to explain every reported missing reaction; the asset side is not proven complete. NY-11 fixes the runtime side first; NY-23 UAT decides the rest (D-NY11). NY-11 has since fixed the runtime side (§ NY-53a Summary).
 
 ## Hit pipeline registry
 
@@ -276,7 +276,7 @@ Decoded from the `VariableLinks` of the three target templates (ORIGINAL CLIENT 
 
 - `MOB_ScavDog` has its own exports 29-31: `Mul_MOB_ScavDog_Hit`, `HitCrit` and `HitCrit2x`, with key `Hit` and `ComponentNameVar` `Hit`. Its KismetData does not link them; it links the `KD_MOBs` imports instead (ORIGINAL CLIENT VERIFIED). The dog's own hit entries are dead data.
 - `ScavDog_Anim` has `sHit` at export 19 and no `Hit`, `sHitC` or `sHitS`. Its AnimTree has one `SGWAnim_SequenceListPlayer`, `Playback`, and no `cPlayback` (ORIGINAL CLIENT VERIFIED).
-- **So the dog flinches only from a player single-shot or melee hit.** Those paths run `PlayOneShot` with `sHit` and no node name, through `bSearchAnimTree` (1399, 1412). The `cPlayback`-node variants (1385, 1398) find no node on the dog. A burst hit (`sHitS`) and a crit (`sHitC`) find no sequence. STRONGLY INFERRED: the PlayOneShot search behaviour is not decompiled.
+- **So the dog flinches only from a player single-shot or melee hit.** Those paths run `PlayOneShot` with `sHit` and no node name, through `bSearchAnimTree` (1399, 1412). The `cPlayback`-node variants (1385, 1398) find no node on the dog. A burst hit (`sHitS`) and a crit (`sHitC`) find no sequence. STRONGLY INFERRED: the PlayOneShot search behaviour is not decompiled. NR-41b H1 ([pru-scavdog-attack-anims.md](pru-scavdog-attack-anims.md)) says a one-shot op on the ScavDog tree may need `MaskChooser` and `MaskStyleChooser`, which that tree lacks; if H1 holds, this predicted flinch fails too (UNRESOLVED, NR-41b U1).
 - **UAT rows 1b and 1c.** Lomiada saw no flinch on the PRU or the ScavDog. The matrix predicts one for a single shot and a melee hit, none for a burst or crit hit. The weapon used is not recorded, so a burst weapon would fit; a single-shot or melee weapon would contradict the matrix and point at the `bSearchAnimTree` reading (STRONGLY INFERRED, not decompiled).
 
 ### Reaction matrix
@@ -299,7 +299,7 @@ Decoded from the `VariableLinks` of the three target templates (ORIGINAL CLIENT 
 | Straegis Fighter (78) | body package not named here | UNRESOLVED (not examined) | UNRESOLVED (not examined) |
 | Ancient Drone (81) | body package not named here | UNRESOLVED (not examined) | UNRESOLVED (not examined) |
 
-- [mechanical-and-other-creature-assets.md](mechanical-and-other-creature-assets.md) names a Beacon "Generic" AnimSet with `sHit`/`sHitC`. That set is not in `MOB_StraegisBeacon.upk`, so which AnimSets the Beacon mesh actually loads is UNRESOLVED.
+- [mechanical-and-other-creature-assets.md](mechanical-and-other-creature-assets.md) names a Beacon "Generic" AnimSet with `sHit`/`sHitC`. That set is not in `MOB_StraegisBeacon.upk`, so which AnimSets the Beacon mesh actually loads is UNRESOLVED. NR-41c ([straegis-fighter-beacon-hostile.md](straegis-fighter-beacon-hostile.md) § 1) decodes the Beacon BodySet: its only stance row names `Beacon_Anim`, and the `Generic` set is the Fighter's. So the Beacon has no `sHit` on its one stance (ORIGINAL CLIENT VERIFIED).
 - Which stance AnimSets a Jaffa mesh has loaded at once is UNRESOLVED. If its Relaxed set is loaded alongside the staff set, a name search across all sets would still find `sHitS`.
 - Z14 creatures 74 (AMBRat), 78 (Straegis Fighter) and 81 (Ancient Drone) are not examined here, so their rows are UNRESOLVED rather than skipped. Settle them by dumping `SequenceName` of the hit `AnimSequence` exports and the `SGWAnim_SequenceListPlayer` node names of `MOB_AMBRat_00`, the Fighter body and the Ancient Drone body in `CookedPC\Packages\Character`.
 
@@ -327,7 +327,7 @@ Decoded from the `VariableLinks` of the three target templates (ORIGINAL CLIENT 
 | ScavDog | no | yes (`Playback` search) | yes | no | STRONGLY INFERRED |
 | Jaffa Guard / Lieutenant (JM body, staff) | **no `sHitS` in the staff stance sets** | yes | yes | yes | STRONGLY INFERRED |
 | Titan | `sHit` exists but no player node: nothing plays | same | same | no | STRONGLY INFERRED |
-| Beacon | no | no `sHit` in its package | no | UNRESOLVED (Generic set) | UNRESOLVED |
+| Beacon | no | no `sHit` in its package | no | no (stance 0 names `Beacon_Anim` only, NR-41c) | UNRESOLVED |
 | Carnosaur, Lenny, Twilla | no | yes | yes | no | STRONGLY INFERRED |
 | Rhinolion | no | no | no | no | STRONGLY INFERRED |
 | AMBRat (74) | UNRESOLVED (not examined) | UNRESOLVED (not examined) | UNRESOLVED (not examined) | UNRESOLVED (not examined) | UNRESOLVED |
@@ -391,7 +391,7 @@ NY-53h should instead be cut as:
    - Burst hits by NPCs give no weapon-KD self-flinch (ORIGINAL CLIENT VERIFIED, 2338); the ungated 758 target-body lookup on the player's `Abilities` slot is UNRESOLVED, so a live self-flinch on a burst hit is not by itself a contradiction. Single-shot hits by NPCs are expected to give none (STRONGLY INFERRED: the Sing_Target compare is not named); a live single-shot self-flinch would falsify that and is itself a finding.
    - Glance and miss give no Jaffa flinch.
    - Burst hits on staff-stance Jaffa give none.
-   - Rhinolion never flinches (no hit sequence in its package). Titan: no player node found in `MOB_StraegisTitan` (see NX-32d for the tree). Beacon: UNRESOLVED (Generic AnimSet).
+   - Rhinolion never flinches (no hit sequence in its package). Titan: no player node found in `MOB_StraegisTitan` (see NX-32d for the tree). Beacon: no `sHit` on its only stance (NR-41c).
 3. **Optional lab A/B (needs approval).** Fire 50+ hits at a Jaffa with a single-shot weapon and log every `onSequence` with its result code. Any RC_HIT without a flinch would point at item 6, 7 or 8 above; only that would justify a code change.
 
 The 983 Carnosaur bite, Titan and Beacon effects have no event set (NULL). Adding set 301 to them would change nothing on screen, because `Melee_Target` reads the Source `Weapon` slot and these creatures have none (STRONGLY INFERRED; the Titan part depends on NX-32d).

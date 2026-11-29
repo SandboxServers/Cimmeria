@@ -77,8 +77,8 @@ Checked free on 2026-11-27. V1.1 owns the blocks before these ([V1.1 C2](../npc-
 
 | What | Ids | Owner |
 |---|---|---|
-| Debug Area templates | 1395 (NR-36's hostile copy of 174); 1396-1399 and 1620-1659 stay free | NR-10 (assigned) |
-| Debug Area spawns | 14340-14349 (NR-03), 14360-14363 (NR-36); footer floor 14399 | NR-03, NR-36 |
+| Debug Area templates | 1395 (NR-36's hostile copy of 174), 1396 (NR-41a's hostile copy of 69); 1397-1399 and 1620-1659 stay free | NR-10 (assigned) |
+| Debug Area spawns | 14340-14349 (NR-03), 14360-14363 (NR-36), 14364 (NR-41a); footer floor 14399 | NR-03, NR-36, NR-41a |
 | Spawn tags | `DebugArea_NR_<Family>_<Name>` (for example `DebugArea_NR_Creature_Carnosaur`) | NR-03, NR-36 |
 | Ability sets | seeded: 366, 373-375, 380-384 and 390 (NR-11), 385 (NR-31), 386 (NR-37); reserved: 365, 367-372, 376-379, 387-389, 391-399 | batch-spec.md § 2 |
 | Abilities | 3510-3549 stay free: every batch reuses a seeded ability (D-NX4 skips NX-18) | none |

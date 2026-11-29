@@ -2,7 +2,7 @@
 
 > **Inputs**: the NR-41b, NY-53e, NY-53c and NX-32a rulings (`worknotes/nr-41b-ruling.md` in V2, `ny-53e-ruling.md` and `ny-53c-ruling.md` here, `nx-32a-ruling.md` in V1.1), the NY-53e death audit (`ny-53e-death-audit.md`), the NY-53f finding (`docs/reverse-engineering/findings/npc-name-ids.md` § Seed for NY-53g), owner decision D-NY14 (decided 2026-11-28) and the open D-NY15.
 > **Replaces**: the NR-41d and NY-53d paragraphs and the NY-53g row of [lomiada-uat-2026-11-28-reconcile.md](lomiada-uat-2026-11-28-reconcile.md) § 3.
-> **Not cut here**: NY-53h (the hit-reaction fix waits for NY-53a's review). NX-32a-f1, NX-32e and NX-32f are already queued in the NX-32a ruling and are not repeated.
+> **Not cut here**: NY-53h (cut in ny-53a-ruling.md, R3). NX-32a-f1, NX-32e and NX-32f are already queued in the NX-32a ruling and are not repeated.
 > **Evidence status**: every packet below reports TEST ONLY / NOT TESTED LIVE until its lab row runs.
 
 ## 1. Rules every packet carries (Q1-Q10, restated)

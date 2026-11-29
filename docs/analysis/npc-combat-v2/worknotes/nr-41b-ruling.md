@@ -46,7 +46,7 @@ NR-41e is a single docs-only packet: it ships into PR 2 after the R1 wave (merge
 ## 3. NY-53d: unblocked on the NR-41b side, no owner call
 
 The reviewer asked whether the owner should confirm the 109.9 deg/s cap. Ruled not needed: the NY-53d spec already says "rate from NR-41b's RotationRate per creature or the engine default", and NR-41b found no per-creature value, so the engine default applies. Smoothing a server-sent facing is a server-authoritative fix that needs no client patch, and it answers Lomiada's report 7b directly. Spec amendment for NY-53d (copied into the ledger with NR-41d):
-- One constant, 20000 rotator units/s (about 109.9 deg/s), for every NPC; comment `// ORIGINAL CLIENT VERIFIED value (Engine Default__Pawn RotationRate, NR-41b); STRONGLY INFERRED that the client does not smooth server facing, so the server caps it`.
+- One constant, 20000 rotator units/s (about 109.9 deg/s), for every NPC; comment `// ORIGINAL CLIENT VERIFIED value (Engine Default__Pawn RotationRate, NR-41b); UNRESOLVED whether the client smooths server facing (NX-32d U5, lab L3-R); the server caps it either way`.
 - No per-creature table (no creature overrides it).
 - NY-53d still waits on L3-R (lab, ask first).
 

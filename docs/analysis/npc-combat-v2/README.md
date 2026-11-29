@@ -135,8 +135,8 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NR-40 | Lab UAT by batch | 5 | orchestrator with a lab-driver | wave 4c merged, V1.2 NY-50, ask first | BlockedDependency (lab: ask first) |
 | NR-41 | Lab fix packets (reserved) | 5 | packet-coder | NR-40 | BlockedDependency |
 | NR-41a | Hostile Debug Area Malfunctioning Drone (template 1396, spawn 14364) | R2 | packet-coder | none (merges after R1) | Ready |
-| NR-41b | PRU and ScavDog attack animations; creature radii and RotationRate (RE) | R1 | game-archaeology-specialist | none | Ready |
-| NR-41c | Straegis Beacon original visual assets (RE; replaces owner check Q6) | R1 | game-archaeology-specialist | none | Ready |
+| NR-41b | PRU and ScavDog attack animations; creature radii and RotationRate (RE) | R1 | game-archaeology-specialist | none | Integrated `aad40876c` |
+| NR-41c | Straegis Beacon original visual assets (RE; replaces owner check Q6) | R1 | game-archaeology-specialist | none | Integrated `22a50bd39` |
 | NR-41e | Physics-box extents of Carnosaur, Rhinolion and BattleWalker (RE; NR-41b ruling) | F1 | game-archaeology-specialist | R1 merged | Ready after R1 |
 | NR-41d | Melee reach rows for the other large creatures (`3.0 + h` from NR-41e; Titan row 79 stays 7.2 m) | F2 | packet-coder | NX-32c, NR-41e and NX-32d merged | BlockedDependency |
 | NR-50 | Campaign review loop (with NX-40, NY-60) | 6 | packet-reviewer | wave 5 | BlockedDependency |

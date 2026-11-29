@@ -164,9 +164,7 @@ Evidence, all ORIGINAL CLIENT VERIFIED:
 180-degree turn takes about 1.64 s.
 
 **Who applies it.** The decompiled `SGWGamePawn.uc` `FaceRotation` sets the rotation with `SetRotation` (the decompile's control flow is garbled), and NPC position and facing arrive through the pawn's BWFilter. The
-client does not smooth a server-sent facing jump with `RotationRate`. The
-server's `face_target` (`fight.rs`, `npc_movement.rs`) sets facing in one step,
-so NY-53d's abrupt rotation is a server behaviour. STRONGLY INFERRED.
+client does not smooth a server-sent facing jump with `RotationRate` is UNRESOLVED (the same question as [straegis-titan-animation-path.md](straegis-titan-animation-path.md) U5; lab row L3-R settles it). The server's `face_target` (`fight.rs`, `npc_movement.rs`) sets facing in one step (CURRENT CIMMERIA IMPLEMENTATION).
 
 **Size for gameplay.** The 34 UU cylinder is the same for a ScavDog and a
 Carnosaur, so it is a poor guide to visual size. Better per-creature extents
