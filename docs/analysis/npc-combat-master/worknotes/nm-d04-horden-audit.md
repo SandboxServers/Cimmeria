@@ -48,13 +48,13 @@ Kind: spawn, template, ability, loader, test, comment, doc.
 | 22 | DA-03 spawn count: 116 spawns, 13200-13599, 13310 inside | `crates/cell-catalog/src/cell/spawner/tests/live_db_debug_area_npcs.rs:112` | test | Asserts the spawn. `assert_eq!(rows.len(), 116, ...)`; NM-D14 changes 116 to 115 and the message text. |
 | 23 | `debug_area_npcs_live_db_gallery_covers_every_hostile_template`: every `class='mob'` hostile template (template 72 is faction 10) is in the gallery once or in `GALLERY_EXCLUSIONS` | `crates/cell-catalog/src/cell/spawner/tests/live_db_debug_area_npcs.rs:37-40`, `:186-224` | test | Asserts the spawn. With 13310 gone it fails with `72 Horden: placed 0 times`; NM-D14 adds `(72, "Horden: spawn removed (D-NM12), template kept")` and changes the array length to 3. |
 | 24 | Gallery counts: `da03_records` 116 to 115; `gallery.len()` 99 to 98 | `crates/cell/src/cell/service/tests/npc_ai/debug_area/mod.rs:102`; `crates/cell/src/cell/service/tests/npc_ai/debug_area/isolation.rs:49` | test | Asserts the spawn. NM-D14 changes both counts. |
-| 25 | Tracker row 14321 Horden, and the finding's spawn table (13310, 14018) | `docs/analysis/npc-combat-master/completion-matrix.md:83`; `docs/reverse-engineering/findings/horden-assets.md:142-149` | doc | NM-D14 records the removed rows here (C7 restoration); do not delete evidence (D-NM9). |
+| 25 | Tracker rows 14321 Horden (matrix and world matrix) and the finding's spawn table (13310, 14018) | `docs/analysis/npc-combat-master/completion-matrix.md:83`; `docs/analysis/npc-combat-master/completion-matrix-world.md:152`; `docs/reverse-engineering/findings/horden-assets.md:142-149` | doc | NM-D14 records the removed rows here (C7 restoration); do not delete evidence (D-NM9). |
 
 Not referenced by any Horden path: missions (`db/resources/Missions/Seed/`), loot, dialogs (`Dialogs/Seed/`), events and sequences, kismet, AI cover nodes. The numeric hits there are unrelated ids.
 
 ## NM-D14 go/no-go
 
-- **GO** for removing spawns **14321** and **13310** (items 1 and 3), with the same packet updating: items 2, 13, 14, 15, 16, 17 (and the `69` count in item 17), 22, 23, 24. No mission, loot, dialog, event, script or other seed row depends on them.
+- **GO** for removing spawns **14321** and **13310** (items 1 and 3), with the same packet updating: items 2, 13, 14, 15, 16, 17 (the 99-to-98, 30-to-29 and Creatures 7-to-6 counts; the 69 stays), 22, 23, 24, 25. No mission, loot, dialog, event, script or other seed row depends on them.
 - **NO-GO** for deleting template **72** or ability set **361** in the same packet, and **never** delete ability **983** (sets 380 and 381 use it). Item 18 (names test) and item 9 (the include) must be settled first, and item 5 must be a deliberate decision. Keep the template until then.
 - **Template 1558 and spawn 14018 stay** unless the owner rules that the visual lineup Horden is also a "Horden spawn" (D-NM12 names only 14321 and 13310).
 
