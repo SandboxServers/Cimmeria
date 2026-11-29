@@ -45,6 +45,7 @@ impl ResourceCache {
             if abilities.elements.contains_key(&a.ability_id) {
                 tracing::warn!(
                     ability_id = a.ability_id,
+                    ability_name = a.name,
                     "ability addition skipped: the PAK already ships this id"
                 );
                 continue;
