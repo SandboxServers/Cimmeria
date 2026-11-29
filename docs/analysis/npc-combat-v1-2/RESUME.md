@@ -1,40 +1,36 @@
 # npc-combat-v1-2 resume card
 
-Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (waves 1-2) and [work-packets-w3-w7.md](work-packets-w3-w7.md) (waves 3-7, rules P1-P13). Gate ruling: [worknotes/NY-20.md](worknotes/NY-20.md). Cross-campaign dispatch list: [worknotes/next-dispatch-2026-11-28.md](worknotes/next-dispatch-2026-11-28.md).
+Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (waves 1-2), [work-packets-w3-w7.md](work-packets-w3-w7.md) (waves 3-7, rules P1-P13) and the UAT reconcile [worknotes/lomiada-uat-2026-11-28-reconcile.md](worknotes/lomiada-uat-2026-11-28-reconcile.md) (§ 3: waves R1-R3, rules Q1-Q10; § 4: lab L3; § 5: owner decisions).
 
-## State (reconciled against git, 2026-11-28)
+## State (2026-11-28)
 
-- **Partial PR 1 contains everything merged so far** on `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). For V1.2 that covers NY-01..09, 11, 22a, 24a, 24b, 25, 26, 31, 34, 35 and wave 5's NY-40 `73b3abe29` and NY-41 `318cc4452`. The shas are in the ledger. NY-10 is Done (partial) and NY-20 is Done. Seven packets are cancelled.
-- The wave 3-4 review returned `ship` at pass 3 (fixes `adb9e4be0`, `c0fd5fc00`).
-- The wave 5 review returned `ship` at pass 3 (`wave5-review-3.md`). Its fix passes are `39f0d69c3` (pass 1, after `wave5-review-1.md` returned `fix`) and `da08f7cf2` (pass 2, after `wave5-review-2.md` returned `fix`).
-- PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here (D-NY7).
+- PR 1 is #2098 (`066e4b913`, merged). PR 2 is `npc-combat-all/pr2-integration` (worktree `npc-pr2`, head `6db223876`), not pushed.
+- V1.2 waves 1-5 are integrated; the wave 5 review returned `ship` at pass 3. NY-10 and NY-20 are Done; seven packets are cancelled.
+- Lomiada's PR #2098 UAT follow-up is reconciled: 15 new packets across NX, NY and NR (the note's § 3).
+- **No owner decision is open.** The owner decided D-NY8, D-NY13 and V1.1 D-NX13 on 2026-11-28 (§ 5).
 
-## In flight
+## Ready now
 
-- None.
+- Wave R1 (game-archaeology-specialist, docs only): NX-32a, NX-32d, NY-53a, NY-53f, NR-41b, NR-41c. Merge in that order.
+- Wave R2, alongside R1, merging after it: NR-41a (packet-coder), NY-53c and NY-53e (npc-ai-spawn-advisor).
+- V1.1 NX-32c (packet-coder): Titan reach 7.2 m from NX-04; merges after R2.
 
-## Remaining for PR 2
+## Blocked
 
-- NY-50 and NY-51 (lab L2, one lease, ask first, D-NY11), now that wave 5 has shipped.
-- NY-52 (BlockedDecision, D-NY8: who signs off sound and on-screen sync).
-- NY-53: the architect cuts it from the FAIL rows. It uses ids 1601-1609 and 3101-3119, updates the `map.len()` pin, and merges before V2 wave 4c.
-- Fix packets that the waves still owe.
-- NY-60 and NY-61 with NX-40/41 and NR-50/51: one close-out for PR 2. The close-out runs `regen.py` (the generated blocks are stale).
-- NX-07F (BlockedDependency on U9) and D-NY13 are open and belong to this close as well.
+- V1.1 NX-32b (rust-gameserver-dev): Ready after NX-32a merges and holds the hypothesis.
+- NY-53b lab L3: R2 merged, then ask "may I use the lab now?" (D-NY11). It runs NY-50/51.
+- NY-53d (NR-41b and L3), NY-53g (NY-53f), V2 NR-41d (NX-32c, NR-41b): BlockedDependency.
+- NY-52: Lomiada's audio and sync sign-off (D-NY8 decided); waits for L3 and the fixes.
+- To be cut by the architect: NY-53h (hit-reaction fix, from NY-53a) and NY-53i (death fix, from NY-53e).
 
 ## Next action
 
-1. Lab L2 (NY-50 + NY-51, one lease): ask "may I use the lab now?" first (D-NY11).
-2. The architect cuts NY-53 from the FAIL rows and merges it before V2 wave 4c.
-3. Run NY-60 and NY-61 with NX-40/41 and NR-50/51 as one close for PR 2.
+1. `ops` cuts the ten Ready branches at the integration head; one agent per packet.
+2. One packet-reviewer per wave (R1, then R2) at the boundary; NX-32c gets its own loop.
+3. After R2 merges, ask for the lab and run L3 per § 4 (log level and packet tap there).
+4. Close: NY-60/61 with NX-40/41 and NR-50/51; `regen.py` once; status docs once.
 
-## Open owner decisions
+## Rules
 
-- D-NY8: who signs off sound and on-screen sync. NY-52 is BlockedDecision.
-- D-NY13: does the Straegis Titan hold its ranged band under NY-26? BlockedDecision; recommended yes, settled at the NX-30 owner watch. It blocks no dispatch.
-
-## Gates and rules
-
-- G1 no lab audio; G3 a client patch needs a maintainer call; G4 refill by death.
-- Docs are CRLF; seeds only under `db/resources/`; reviewers review only the packet's own commits.
-- Follow-up: `fight.rs` is 590 lines (soft cap 500), so a later packet splits it.
+- G1 no lab audio (the lab never grades a sound or sync row PASS); G3 a client patch needs a maintainer call; D-NY2 no generic substitution.
+- Docs are CRLF; seeds only under `db/resources/`; `fight.rs` (590) and `death/mod.rs` (686) take no new logic.

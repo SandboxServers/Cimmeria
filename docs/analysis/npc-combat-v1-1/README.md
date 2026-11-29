@@ -1,6 +1,6 @@
 # NPC combat V1.1: Horden and Straegis Titan
 
-Type: campaign ledger. Audience: the orchestrator, packet agents and the campaign owner. Last updated: 2026-11-28 (NX-10 kit spec done; owner decisions D-NX1-8 recorded; wave 2 dispatchable). PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here.
+Type: campaign ledger. Audience: the orchestrator, packet agents and the campaign owner. Last updated: 2026-11-28 (owner decision D-NX13 recorded: it amends D-NX4; NX-32c Ready under V1.2 D-NY13; earlier the same day, the NX-10 kit spec and D-NX1-8). PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here.
 Companions: [work-packets.md](work-packets.md) (rules, contract, waves 0-1), [kit-spec.md](kit-spec.md) (the NX-10 Titan kit), [work-packets-w2-w5.md](work-packets-w2-w5.md) (waves 2-5), [RESUME.md](RESUME.md).
 Follows: [npc-combat-reference](../npc-combat-reference/README.md) (V1). Sibling: [npc-combat-v2](../npc-combat-v2/README.md).
 
@@ -76,7 +76,7 @@ This is a pairing by matching names only, which is STRONGLY INFERRED at best. It
 | D-NX1 | Horden animation source | **Decided (owner, 2026-11-28)** | G1 stands: no recoverable Horden animation exists in any known build (NX-06, five builds). No AnimSet is authored in this campaign; Horden attacks with no animation (D-NX2). |
 | D-NX2 | Horden combat | **Decided (owner, 2026-11-28)** | Horden gets a RECONSTRUCTED creature melee, **983 Bite** (the NC-34 shape: set 361, effect 1092 `MeleePhysicalDamage`, NVPs 488-489). It plays **invisibly** (no animation, G1). It is labelled RECONSTRUCTED in the seed comment, the registry and the docs. The owner chose this over hold-fire. NX-17 implements it. |
 | D-NX3 | Titan kit source | **Decided (owner, 2026-11-28)** | New **Titan-only** ability rows 3500-3503, RECONSTRUCTED. Their presentation uses the Titan's own sequences and `Str-Titan*` systems (original assets; the pairing is STRONGLY INFERRED). Damage is RECONSTRUCTED for a level 40-42 boss (`name_id` 7135). Do not reuse the Straegis Fighter abilities 1156, 2847 or 1240: their event sets drive the Fighter pet's presentation (`sEmitAura`), which the Titan lacks, so repointing them would break the pet. |
-| D-NX4 | Client display of a new ability id | **Decided (owner, 2026-11-28)** | Accept "<Unknown Ability>" (NX-08: the client shows it for an id outside its catalogue, with no crash). No `ability_overrides` category; NX-18 is not needed. NX-19 lists the label as a known limitation. |
+| D-NX4 | Client display of a new ability id | **Decided (owner, 2026-11-28); amended by D-NX13 the same day** | Originally: accept "<Unknown Ability>" (NX-08: the client shows it for an id outside its catalogue, with no crash), no `ability_overrides` category, NX-18 not needed, and NX-19 lists the label as a known limitation. **D-NX13 replaces this for 3500-3503 and 3510**: the server serves their category-2 definitions (NX-32b). NX-18 stays unbuilt; NX-32b is the narrower replacement. |
 | D-NX5 | The tasker mechanic | **Decided (owner, 2026-11-28)** | No minion (NX-05 found none). `CreateTasker` is a Titan cast that plays its animation and `Str-TitanCreateTasker` and marks a ground point; `DentonateTasker` detonates that point as a delayed area hit with `Str-TitanDetonateTasker`. RECONSTRUCTED. NX-15a and NX-15b implement it ([kit-spec.md § 6](kit-spec.md#6-tasker-mechanic-nx-15a-nx-15b)). |
 | D-NX6 | The meaning of the `s`/`D` stance | **Decided (owner, 2026-11-28)** | (b) a damage phase: the Titan switches to its `D` kit at 50% health (RECONSTRUCTED). NX-14 implements it ([kit-spec.md § 5](kit-spec.md#5-phase-mechanic-nx-14)). |
 | D-NX7 | How animation and VFX are verified in the lab | **Decided (owner, 2026-11-28)** | The Haiku lab driver takes `lab_screenshot` with `image: true` at fixed beats, and the owner watches one short session to sign off animation and VFX sync. Sound stays NOT VERIFIED (G3). |
@@ -84,6 +84,7 @@ This is a pairing by matching names only, which is STRONGLY INFERRED at best. It
 | D-NX9 | Titan scale and placement | Decided (architect; amended 2026-11-28 per NX-04) | No scale change: 35.15 is `eye_height`, not a scale, and the Titan renders at native size (F8), so its 35 m clipping is native. Place the Titan in a new open-field Z13 pen, away from every wall, at least 120 m from every other spawn, respawner and ring station. |
 | D-NX10 | Lab use | Decided (inherits D-NC7) | Approved in principle. Each run asks "may I use the lab now?" first and waits for a yes. |
 | D-NX11 | World placement | Decided (architect) | No world spawns change. Template 79 spawns only in the Debug Area today (F8), and the gallery spawn 13306 must stay neutral (NX-13 test). |
+| D-NX13 | Amend D-NX4: serve category-2 entries for 3500-3503 (and V2 3510)? | **Decided (owner, 2026-11-28): amend D-NX4** | The server serves category-2 (`CookedDataAbilities`) definitions for **3500, 3501, 3502, 3503 and 3510** (NX-32b). Server-only: no client patch and no new opcode; the #840 resync delivers them. **Still confirmed first:** NX-32b codes only after NX-32a's Ghidra trace holds the § 2 hypothesis (the combat log waits on or drops a line for a refused definition). If NX-32a refutes it, NX-32b returns `blocked` and the architect re-cuts it. Evidence: the L1 log shows the client requests key 3501 and the server refuses it, contradicting NX-08; Lomiada reports no useful Titan combat log. Detail: [../npc-combat-v1-2/worknotes/lomiada-uat-2026-11-28-reconcile.md](../npc-combat-v1-2/worknotes/lomiada-uat-2026-11-28-reconcile.md) § 2, § 3 and § 5. |
 | D-NX12 | Release shape | Decided (architect; amended 2026-11-28) | V1.1 and V2 ship as **one combined PR** from the integration branch `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). Every remaining NX and NR packet branches from the integration head and `ops` merges it back with `merge-noff.ps1` after its review loop returns `ship`. This keeps a Titan set from landing without its presentation, and replaces the old `nx-w2` branch and the one-PR-per-packet rule. |
 
 ## Packets
@@ -116,17 +117,23 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NX-15b | Tasker cast hook | 2 | rust-gameserver-dev | NX-15a | Integrated `720e56665` |
 | NX-17 | Horden 983 Bite (RECONSTRUCTED, invisible) | 3 | packet-coder | D-NX1, D-NX2; NX-06; V2 NR-03 | Integrated `a81a45791` (reviewed in wave 2) |
 | NX-16 | Titan reference tests and docs | 3 | packet-coder | wave 2, NX-17 | Integrated `c96b7a005` (wave 3 reviewed, ship at pass 3) |
-| NX-18 | Ability overrides | — | — | — | Not needed (D-NX4: accept "<Unknown Ability>") |
+| NX-18 | Ability overrides | — | — | — | Not needed (the generic category stays unbuilt; D-NX13's narrower category-2 additions are NX-32b) |
 | NX-20 | V1 regression verify | 3 | packet-coder | wave 2 | Integrated `86b00107b` (wave 3 reviewed, ship at pass 3) |
 | NX-19 | Lab prep and UAT checklist | 3 | packet-coder | NX-16, NX-17, NX-20 | Integrated `8dfb1904a` (wave 3 reviewed, ship at pass 3) |
 | NX-W3R | Wave 3 review (NX-16, NX-19, NX-20) on `npc-combat-all` | 3 | packet-reviewer | wave 3 in | Done: ship at pass 3 (wave3-review-3.md; fixes 8a8bcc281, 98dc96e6f) |
 | NX-30 | Lab: Titan (screenshots plus one owner watch session, D-NX7) | 4 | orchestrator with a lab-driver (lab-uat skill) | NX-19 (in), NX-W3R `ship`, ask first | Ready (NX-W3R ship; lab: ask first) |
 | NX-31 | Lab: Horden (same session as NX-30) | 4 | orchestrator with a lab-driver | NX-17, NX-19 (in), ask first | Ready (NX-W3R ship; lab: ask first) |
 | NX-32 | Lab fix packets (reserved, cut from NX-30/31 findings) | 4 | packet-coder | NX-30, NX-31 | BlockedDependency |
+| NX-32a | Titan definition refusal and the combat-log path (RE) | R1 | game-archaeology-specialist | none | Ready |
+| NX-32d | Titan skeletal animation path, collision radius, RotationRate (RE) | R1 | game-archaeology-specialist | none | Ready |
+| NX-32b | Serve category-2 entries for 3500-3503 and 3510 | R3 | rust-gameserver-dev | NX-32a merged and holding the hypothesis; D-NX13 (decided) | Ready after NX-32a (BlockedDependency until then) |
+| NX-32c | Creature-specific melee reach, Titan first | R3 | packet-coder | V1.2 D-NY13 (decided); Titan reach from NX-04's physics box (architect, 2026-11-28) | Ready |
 | NX-40 | Campaign review loop (with NR-50, NY-60) | 5 | packet-reviewer | wave 4 | BlockedDependency |
 | NX-41 | Close-out (with NR-51, NY-61) | 5 | documentation-writer | NX-40 | BlockedDependency |
 
-Open owner call that touches V1.1: **D-NY13** (V1.2 ledger), whether the Straegis Titan (set 360) holds its ranged band under NY-26. It is BlockedDecision; the NX-30 owner watch is the place to settle it. NX-30 grades the Titan as it behaves at the head, and records which behaviour it saw.
+No owner call is open in V1.1. **D-NY13** (V1.2 ledger, decided 2026-11-28): the Titan keeps its ranged band and gets a creature-specific melee reach (NX-32c). **D-NX13** (decided 2026-11-28) is NX-32b.
+
+**Architect note (2026-11-28, NX-32c reach value).** NX-32c no longer waits for NX-32d. The Titan row is `reach_m` = 3.0 + 4.2 = **7.2**, where 4.2 m is the X half-width of the physics box `Mesh_StraegisTitan_Physics` (NX-04, ORIGINAL CLIENT VERIFIED for the number; its use as a melee reach is STRONGLY INFERRED). The server collision cylinder is UNRESOLVED (`straegis-titan-assets.md` § 4). If NX-32d reports a different collision radius, NR-41d updates row 79 together with its own rows (same seed file).
 
 ## ETA (remaining, estimate)
 

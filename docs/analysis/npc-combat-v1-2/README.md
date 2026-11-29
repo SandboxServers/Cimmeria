@@ -1,6 +1,6 @@
 # NPC combat V1.2: corrective work from the manual Z12 UAT
 
-Type: campaign ledger. Audience: the orchestrator, packet agents and the campaign owner. Last updated: 2026-11-28 (gate NY-20: waves 3-4 re-sliced, wave 3 Ready; ruling in [worknotes/NY-20.md](worknotes/NY-20.md)). PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here.
+Type: campaign ledger. Audience: the orchestrator, packet agents and the campaign owner. Last updated: 2026-11-28 (owner decisions D-NY8 and D-NY13 recorded; earlier the same day, gate NY-20 re-sliced waves 3-4, ruling in [worknotes/NY-20.md](worknotes/NY-20.md)). PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here.
 Companions: [work-packets.md](work-packets.md) (dispatch rules, rules, contract, waves 1-2), [work-packets-w3-w7.md](work-packets-w3-w7.md) (gate NY-20, waves 3-7), [RESUME.md](RESUME.md).
 Follows: [npc-combat-reference](../npc-combat-reference/README.md) (V1). Ships with: [npc-combat-v1-1](../npc-combat-v1-1/README.md) (NX) and [npc-combat-v2](../npc-combat-v2/README.md) (NR), across PR 1 of 2 (#2098) and PR 2.
 
@@ -82,16 +82,16 @@ These are the six V1 classes, unchanged: ORIGINAL CLIENT VERIFIED, EARLIEST LEGA
 | D-NY5 | Names where the client has no text (t70 BattleWalker, t72 Horden, t76 ScavDog) | **Decided (owner, 2026-11-28)** | Record UNRESOLVED; invent no names. NY-25 sets only names a client text backs (t4 -> 6968, t207 -> 8404, t220 -> 8430, STRONGLY INFERRED pairings) and pins 70, 72 and 76 as nameless. The NY-40 checklist carries them as UNRESOLVED rows; the "'s Mob Strike" log line stays for the ScavDog. |
 | D-NY6 | Lieutenant differences | Decided (architect) | Only evidence-backed differences: the 159 torso, plus whatever NY-08 finds in client or legacy data. No invented rank perks. |
 | D-NY7 | Release shape | Decided (architect; extends D-NX12) | NY ships in the combined NX+NR PR from `npc-combat-v1-1/integration-nx-nr` (worktree `npc-combat-all`). `ops` cuts every packet branch at the integration head ("branch at SHA"). The coder's first step merges the current integration head into its branch, and reviewers review only the packet's own commits. After `ship`, `ops` merges the packet back with `merge-noff.ps1`. |
-| D-NY8 | Who signs off sound and on-screen sync | **BlockedDecision (owner; still open 2026-11-28)** | Recommended: the lab proves each presentation row with `image: true` screenshots plus client telemetry (`client.engine.spawn_actor` for emitters, `client.audio.event` for sounds). Then Lomiada or the owner repeats the manual Z12 test as the Definition-of-Done sign-off (NY-52), because the lab has no audio (G1). NY-52 stays BlockedDecision. |
+| D-NY8 | Who signs off sound and on-screen sync | **Decided (owner, 2026-11-28): adopt Lomiada's split** | The lab verifies the technical side: launches, sends and sequence ids on the packet tap, result codes in the debug log, and the client telemetry rows (`client.engine.spawn_actor` for emitters, `client.audio.event` for sounds), with `image: true` screenshots as supporting evidence (L3, including L3-S timing). The lab never grades a sound or sync row PASS (G1). **Lomiada signs off audio and on-screen sync at NY-52, after the fixes.** His earlier UAT on the PR #2098 build is not a sync sign-off. NY-52 is no longer BlockedDecision; it waits for L3 (NY-53b) and the fix packets. Detail: [worknotes/lomiada-uat-2026-11-28-reconcile.md](worknotes/lomiada-uat-2026-11-28-reconcile.md) § 4 and § 5. |
 | D-NY9 | A fix needing a client patch | Decided (architect) | Out of scope here. Record it UNRESOLVED with its root cause and blocker; the orchestrator raises it with the maintainers (G3). |
 | D-NY10 | Id blocks | Decided (architect) | Event sets 1600-1619 and sequences 3100-3129 (checked free 2026-11-28 in the seeds and both cooked paks; V2 C2 leaves 1560-1599 and 3050-3099 untouched). Details in C1. |
 | D-NY11 | Lab use and evidence | Decided (inherits D-NC7) | No packet drives the lab. The orchestrator runs NY-10, NY-50 and NY-51 with a lab-driver after asking "may I use the lab now?" and getting a yes. A presentation row is Done only on live-client evidence (C8). |
 | D-NY12 | Shared runtime first | Decided (architect; amended by NY-20) | The NPC-specific packets wait for the shared ones so a creature fix never masks a shared defect. After NY-20 the shared set is NY-11 (integrated), NY-22a and NY-24a: wave 4 starts when NY-22a and NY-24a are integrated. NY-21 and NY-23 are cancelled. |
-| D-NY13 | Does the Straegis Titan (set 360) hold its ranged band? | **BlockedDecision (owner; raised by the wave 3-4 review, 2026-11-28)** | NY-26's `holds_for_ranged` applies to every non-pet NPC with a filter-allowed ranged ability, so the Titan (3501-3503, `is_ranged`) now holds beyond melee reach while they cool instead of closing for 3500. Recommended: **keep it**, because it matches D-NY3's wording and needs no code. The owner confirms at the NX-30 owner watch (D-NX7). If yes, one docs line adds the Titan to the D-NY3 paragraph in `docs/gameplay/npc-ai.md`. If no, a small packet adds a Titan exclusion to `holds_for_ranged`, with a test. |
+| D-NY13 | Does the Straegis Titan (set 360) hold its ranged band? | **Decided (owner, 2026-11-28): keep the band plus a creature-specific melee reach** | NY-26's `holds_for_ranged` stays as it is: the Titan (3501-3503, `is_ranged`) holds its ranged band while they cool, and no Titan exclusion is added. **Plus** a creature-specific melee reach replaces the 3 m center-based `NPC_MELEE_RANGE` for the Titan (V1.1 NX-32c, Titan first; V2 NR-41d adds the other large creatures). This is Lomiada's position. NX-32c is now Ready; its docs step adds the Titan and the per-creature reach to the D-NY3 paragraph in `docs/gameplay/npc-ai.md`. Spec: [worknotes/lomiada-uat-2026-11-28-reconcile.md](worknotes/lomiada-uat-2026-11-28-reconcile.md) § 3. |
 
 **Id split (reconcile 2026-11-28, under D-NY10).** NY-53 keeps event sets 1601-1609 and sequences 3101-3119. V2 NR-27a/b take event sets 1610-1619 and sequences **3120-3129**. Before the reconcile the two ranges overlapped (3101-3119 against 3101-3129).
 
-Owner decisions open: **D-NY8** (NY-52 only) and **D-NY13** (the Titan's ranged band; it blocks no dispatch). D-NY3, D-NY4 and D-NY5 were decided by the owner on 2026-11-28; V2 D-NR13 (the Straegis Beacon attacks) was decided the same day and is noted in the V2 ledger.
+Owner decisions open: **none**. The owner decided D-NY3, D-NY4, D-NY5, D-NY8 and D-NY13 on 2026-11-28, together with V1.1 D-NX13 (serve category-2 definitions for 3500-3503 and 3510, NX-32b) and V2 D-NR13 (the Straegis Beacon attacks). All three UAT follow-up decisions are recorded in [worknotes/lomiada-uat-2026-11-28-reconcile.md](worknotes/lomiada-uat-2026-11-28-reconcile.md) § 5.
 
 ## Coordination with V1.1 (NX) and V2 (NR)
 
@@ -158,12 +158,19 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NY-41 | Regression sweep and registry results | 5 | packet-coder | waves 3-4 (in) | Integrated `318cc4452` |
 | NY-50 | Lab: Z12 presentation run | 6 | orchestrator with a lab-driver | NY-40, NY-41, wave 5 review (ship at pass 3, wave5-review-3.md), ask first | BlockedDependency (wave 5; lab: ask first) |
 | NY-51 | Lab: Z12 behaviour run (same lease as NY-50) | 6 | orchestrator with a lab-driver | NY-40, NY-41, wave 5 review (ship at pass 3, wave5-review-3.md), ask first | BlockedDependency (wave 5; lab: ask first) |
-| NY-52 | Owner or Lomiada manual Z12 retest (D-NY8) | 6 | owner | NY-50, NY-51, D-NY8 | BlockedDecision (D-NY8) |
+| NY-52 | Lomiada's manual Z12 retest: audio and sync sign-off (D-NY8) | 6 | Lomiada (manual, live client with audio) | L3 (NY-53b, runs NY-50/51); the NY-53, NX-32 and NR-41 fix packets merged; D-NY8 (decided) | BlockedDependency (L3 and the fixes) |
 | NY-53 | Lab fix packets (reserved, cut from NY-50/51 FAIL rows; ids 1601-1609, 3101-3119; must update the `map.len()` pin in `live_db_npc_ability_presentation_loads`) | 6 | packet-coder | NY-50, NY-51 | BlockedDependency |
+| NY-53a | Shared hit-reaction pipeline: D-NY9a-g and the per-creature matrix (RE) | R1 | game-archaeology-specialist | none | Ready |
+| NY-53f | Z14 creature name texts (RE; not 70, 72, 76) | R1 | game-archaeology-specialist | none | Ready |
+| NY-53c | Jaffa ranged effects during melee (investigation test) | R2 | npc-ai-spawn-advisor | none (merges after R1) | Ready |
+| NY-53e | Death sequence audit (investigation) | R2 | npc-ai-spawn-advisor | none (merges after R1) | Ready |
+| NY-53b | Lab L3 (replaces the L2 plan; adds Z14 and the Titan debug run) | R3 | orchestrator with a lab-driver | R2 merged, ask first | BlockedDependency |
+| NY-53d | Turn-rate cap for NPC facing | R3 | packet-coder | NR-41b, L3 | BlockedDependency |
+| NY-53g | Name seeds for texts NY-53f finds | R3 | packet-coder | NY-53f | BlockedDependency |
 | NY-60 | Campaign review loop (with NX-40, NR-50) | 7 | packet-reviewer | wave 6 | BlockedDependency |
 | NY-61 | Close-out (with NX-41, NR-51) | 7 | documentation-writer | NY-60 | BlockedDependency |
 
-35 rows: 22 done or integrated, 7 cancelled, 6 left (NY-50, 51, 52, 53, 60, 61).
+42 rows: 22 done or integrated, 7 cancelled, 13 left. NY-53a-g come from Lomiada's UAT follow-up ([worknotes/lomiada-uat-2026-11-28-reconcile.md](worknotes/lomiada-uat-2026-11-28-reconcile.md)); packet specs are in its § 3. NY-50 and NY-51 run as part of L3 (NY-53b).
 
 Follow-ups carried from the wave 3-4 review (no packet yet): `fight.rs` is 590 lines (soft cap 500), so a later packet splits it; the generated blocks are stale (`regen.py --check --skip-crate-graph`), and the close-out regenerates them.
 
@@ -175,7 +182,7 @@ Follow-ups carried from the wave 3-4 review (no packet yet): `fight.rs` is 590 l
 | Wave 5 (NY-40, NY-41) and its review | 2 | 0.5 | none | estimate |
 | Wave 6 lab (NY-50 + NY-51, one lease) | 1 lab session | 0.5-1, plus lab waits | a yes, the lab being free | estimate |
 | NY-53 fixes | 0-3 packets | 0.5 | NY-50/51 FAIL rows | estimate |
-| NY-52 owner retest | 1 owner session | owner's time | D-NY8 | BlockedDecision |
+| NY-52 Lomiada's retest | 1 session | Lomiada's time | L3 and the fixes (D-NY8 decided) | estimate |
 | Wave 7 (NY-60, NY-61), run with NX-40/41 and NR-50/51 | 2 | shared with the combined close | every campaign's last wave | estimate |
 
 ## Cost-aware note

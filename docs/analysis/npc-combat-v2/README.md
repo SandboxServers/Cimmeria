@@ -134,6 +134,10 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NR-38 | Registry seed cites by template id | 4c | packet-coder | NR-27b, NR-37, NR-35 (all merged) | Integrated `a250beae9` |
 | NR-40 | Lab UAT by batch | 5 | orchestrator with a lab-driver | wave 4c merged, V1.2 NY-50, ask first | BlockedDependency (lab: ask first) |
 | NR-41 | Lab fix packets (reserved) | 5 | packet-coder | NR-40 | BlockedDependency |
+| NR-41a | Hostile Debug Area Malfunctioning Drone (template 1396, spawn 14364) | R2 | packet-coder | none (merges after R1) | Ready |
+| NR-41b | PRU and ScavDog attack animations; creature radii and RotationRate (RE) | R1 | game-archaeology-specialist | none | Ready |
+| NR-41c | Straegis Beacon original visual assets (RE; replaces owner check Q6) | R1 | game-archaeology-specialist | none | Ready |
+| NR-41d | Melee reach rows for the other large creatures | R3 | packet-coder | NX-32c, NR-41b | BlockedDependency |
 | NR-50 | Campaign review loop (with NX-40, NY-60) | 6 | packet-reviewer | wave 5 | BlockedDependency |
 | NR-51 | Close-out (with NX-41, NY-61) | 6 | documentation-writer | NR-50 | BlockedDependency |
 
@@ -147,7 +151,7 @@ NR-09 is not a packet: the lineup-flag question it would answer is in V1.1 NX-09
 | A2 | No audio bank except `mob_caDroneFlyer` and `mob_scav` | Sound rows UNRESOLVED for every family except drones and ScavDog |
 | A3 | The lab has no audio | Sound NOT VERIFIED everywhere |
 | A4 | Research needs the owner's client tree (not in git) | NR-05..08 return `blocked - no client tree` without it |
-| A5 | Any new ability id needs V1.1 D-NX4 | Resolved: NR-10 reuses a seeded ability for every batch; NR-37 adds 3510 under D-NX4 (the client shows "<Unknown Ability>" for it) |
+| A5 | Any new ability id needs V1.1 D-NX4 | Resolved: NR-10 reuses a seeded ability for every batch; NR-37 adds 3510 under D-NX4. V1.1 D-NX13 (owner, 2026-11-28) amends D-NX4: V1.1 NX-32b serves 3510's category-2 definition, after the NX-32a trace confirms the need |
 
 ## ETA (remaining, estimate)
 
