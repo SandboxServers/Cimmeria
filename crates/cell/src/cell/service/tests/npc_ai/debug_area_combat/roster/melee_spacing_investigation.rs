@@ -1,6 +1,6 @@
 //! NM-B05 (TEST ONLY / NOT TESTED LIVE): where a chasing melee NPC stops, for
 //! the seven roster bodies the packet names (AMBRat 74, Carnosaur 71, Rhinolion
-//! 75, Lenny 73, Unarmed Fists 82, Firearm human 1395, Jaffa Staff 34). Setup
+//! 75, Lenny 73, Bull Jaffa 82, Firearm human 1395, SGC Jaffa 34). Setup
 //! and method are those of NY-54e (`spacing_investigation.rs`, which this file
 //! does not edit): a still player on the flat pit floor, the NPC 15 m away,
 //! Fighting, ten movement ticks per AI tick. Investigation tests: they pin what
@@ -36,13 +36,13 @@ const COMBINED_RADII: f32 = 1.0;
 
 /// The seven bodies, `(template_id, name)`, in packet order.
 const BODIES: [(i32, &str); 7] = [
-    (82, "Unarmed_Fists"),
+    (82, "Bull_Jaffa"),
     (71, "Carnosaur"),
     (73, "Lenny"),
     (74, "AMBRat"),
     (75, "Rhinolion"),
     (1395, "Firearm_Human"),
-    (34, "Jaffa_Staff"),
+    (34, "SGC_Jaffa"),
 ];
 
 /// What one chase showed.
@@ -190,9 +190,9 @@ async fn chase(mgr: &mut SpaceManager) -> Chase {
     c
 }
 
-/// The seven roster bodies start 15 m off a still player: one row each.
-///
 /// Investigation (NM-B05): pins current behaviour; TEST ONLY, not a fix.
+///
+/// The seven roster bodies start 15 m off a still player: one row each.
 #[tokio::test]
 async fn live_db_investigation_melee_stop_per_roster_body() {
     let pool = require_db_or_skip!();

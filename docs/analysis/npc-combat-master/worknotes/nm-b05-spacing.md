@@ -10,25 +10,27 @@ Method (same setup as NY-54e, `spacing_investigation.rs`, not edited): still pla
 
 | Template | Name | Reach m (`npc_melee_reach`, else `NPC_MELEE_RANGE`) | Stop m (centre to centre) | First launch (ability, distance m) | `stop_distance` (raw def min/max, reference) | NM-B03 radius |
 |---|---|---|---|---|---|---|
-| 82 | Unarmed Fists | 3.00 (no row, fallback) | 3.00 | 733 at 3.00 | 1.00 (min 0, max 0) | pending NM-B03 |
+| 82 | Bull Jaffa (unarmed) | 3.00 (no row, fallback) | 3.00 | 733 at 3.00 | 1.00 (min 0, max 0) | pending NM-B03 |
 | 71 | Carnosaur | 3.00 (no row, fallback) | 3.00 | 983 at 3.00 | 1.00 (min 0, max 0) | pending NM-B03 |
 | 73 | Lenny | 3.00 (no row, fallback) | 3.00 | 1433 at 3.00 | 1.00 (min 0, max 0) | pending NM-B03 |
 | 74 | AMBRat | 3.00 (no row, fallback) | 3.00 | 983 at 3.00 | 1.00 (min 0, max 0) | pending NM-B03 |
 | 75 | Rhinolion | 3.00 (no row, fallback) | 3.00 | 1433 at 3.00 | 1.00 (min 0, max 0) | pending NM-B03 |
 | 1395 | Firearm human | 3.00 (no row, fallback) | 0.00 (never chases) | 559 at 15.00 (in place) | 1.00 (min 0, max 0) | pending NM-B03 |
-| 34 | Jaffa Staff (Bull Jaffa row) | 3.00 (no row, fallback) | 0.00 (never chases) | 584 at 15.00 (in place) | 1.00 (min 0, max 0) | pending NM-B03 |
+| 34 | SGC Jaffa (staff) | 3.00 (no row, fallback) | 0.00 (never chases) | 584 at 15.00 (in place) | 1.00 (min 0, max 0) | pending NM-B03 |
 
 The "Stop m" column reads 0.00 where the NPC never had a route, so no stop was recorded.
 
 ## Reading the rows
 
 - Melee bodies 82, 71, 73, 74 and 75 walk to 3.00 m and launch their melee ability there. The stop is the melee reach, not `COMBINED_RADII` (1.0 m). This matches NY-54e for 71, 73 and 75.
-- The `stop_distance` column is a reference only. It is `chase/policy.rs` `stop_distance(min, max)` applied to the raw def values, which are min 0 and max 0 for these abilities, so it gives 1.00. The live input is the effective max range (`effective_max_range`, `ability_select.rs`, private to cell-combat), which resolves to the melee reach. The observed stop (3.00) is therefore not explained by the raw-def column. Which code halts the walk at 3.00 was not traced in this packet (STRONGLY INFERRED: the walk ends when the target is inside the melee reach). UNRESOLVED as to the exact halt call.
-- Firearm human 1395 and Jaffa Staff 34 never chase from 15 m. `choose_npc_ability_within_reach` returns an off-cooldown ability that already reaches 15 m (559 for 1395, 584 for 34), so the NPC fires in place and no route is ever planned.
+- The `stop_distance` column is a reference only. It is `chase/policy.rs` `stop_distance(min, max)` applied to the raw def values, which are min 0 and max 0 for these abilities, so it gives 1.00. The live input is the effective max range (`effective_max_range`, `ability_select.rs`, private to cell-combat), which resolves to the melee reach. The observed stop (3.00) is therefore not explained by the raw-def column. Which code halts the walk at 3.00 was not traced in this packet (STRONGLY INFERRED: the walk ends when the target is inside the melee reach). UNRESOLVED as to the exact halt call. Candidate (not traced, STRONGLY INFERRED): `fight.rs` `in_range = dist_to_target <= max_range` with `max_range` from `ability_ranges`.
+- Firearm human 1395 and SGC Jaffa 34 never chase from 15 m. `choose_npc_ability_within_reach` returns an off-cooldown ability that already reaches 15 m (559 for 1395, 584 for 34), so the NPC fires in place and no route is ever planned.
 
 ## Bull Jaffa (row 8) and the spacing
 
-The Jaffa Staff (template 34) does not approach a player 15 m away. It stands and fires its ranged ability 584 from 15 m, and so never reaches the 3.00 m melee stop at all. That is an undershoot of the melee distance: the packet's melee spacing is never exercised from 15 m. The decider is the in-reach choice in `choose_npc_ability_within_reach` (ability 584 is in reach at 15 m), together with the ability's own max range; the flat `NPC_ATTACK_RANGE` fallback is used only when no ability is in reach. Its melee stop, when it does walk, is the same 3.00 m as the other melee bodies (not tested from 15 m; the Jaffa never walks in this setup).
+(a) Bull Jaffa (row 8) is template 82, not 34. It walks from 15 m to 3.00 m centre to centre and strikes there with 733. 3.00 m is `NPC_MELEE_RANGE` (`threat/aggro.rs:112`): `npc_melee_reach` has no row for 82 (the seed holds only template 79, 7.2 m), and ability 733 is `is_ranged = false` with min 0 and max 0, so `effective_max_range` returns the melee reach. No body radius enters it; `COMBINED_RADII` (1.0 m) is only the floor in `stop_distance`. Whether 3.00 m centre to centre is sensible for the Bull Jaffa mesh depends on the NM-B03 radius, pending NM-B03. CURRENT CIMMERIA IMPLEMENTATION, Current Cimmeria runtime observed, TEST ONLY / NOT TESTED LIVE.
+
+(b) Template 34 (SGC Jaffa, staff set 4: 584, 710) never chases from 15 m. 584 is `is_ranged = true` with `max_range` 0, so `effective_max_range` resolves it to NPC_ATTACK_RANGE (30 m); 584 is in reach at 15 m and `choose_npc_ability_within_reach` returns it, so no route is planned. 1395 (set 3, ability 559, same 0 sentinel) behaves the same. Whether 584 should hold at 15 m is a content or seed question, UNRESOLVED.
 
 ## Pins
 
