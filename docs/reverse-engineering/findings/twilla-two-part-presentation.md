@@ -22,7 +22,7 @@ A cooked export read is **Original asset verified**. Nothing in this doc reaches
 - **The halves are two meshes with two separate AnimTrees.** The bottom half is the body's `Main` composite mesh, driven by `MOB_TwillaTree_Animtree_Bottom`. The top half is a `BodySocket` attachment at `TopSocket` with its own tree, `MOB_TwillaTree_Animtree_Top`, and `bShareParentAnimTree = False`. ORIGINAL CLIENT VERIFIED / Original asset verified.
 - **The bottom half's one-shot node is `Playback` (#188). The top half's is `TopPlayback` (#189).** No node named `Playback`, `cPlayback`, `MaskChooser` or `MaskStyleChooser` exists in the top tree. ORIGINAL CLIENT VERIFIED / Original asset verified.
 - **No shipped Kismet, map or cooked data names `TopPlayback` or `TopPlaybackChooser`.** Both names occur in exactly one package, `MOB_TwillaTree.upk`. ORIGINAL CLIENT VERIFIED / Original asset verified (name-table sweep).
-- **So the server cannot make the top half play anything.** Every shipped one-shot names `Playback`, `cPlayback` or a custom node, and the server's NVPs cannot change the node name. Attack, hit and death can reach the bottom half at best. The top half needs a client patch (D-NY9). STRONGLY INFERRED / Strongly inferred. Lomiada's "lower half dies, upper half stays active" matches this (hypothesis H5).
+- **No server row can name `TopPlayback`, so no server-only path to the top half was found; U1 could still open one.** Every shipped one-shot names `Playback`, `cPlayback` or a custom node, and the server's NVPs cannot change the node name. Attack, hit and death can reach the bottom half at best. The top half needs a client patch (D-NY9). STRONGLY INFERRED / Strongly inferred. Lomiada's "lower half dies, upper half stays active" matches this (hypothesis H5).
 - **`MOB-Death` is one object, referenced by both halves.** Both BodyComponents list the same import, `KD_MOBs.MOB-Death`, in a `BodyData` entry whose slot is `Abilities`. The death graph does one slot lookup on the pawn, so the hook steers one `Switch`, once per death. It does not fire per component. ORIGINAL CLIENT VERIFIED / Original asset verified (references). STRONGLY INFERRED / Strongly inferred (single lookup). How the native `CacheKismetData` merges the duplicates is UNRESOLVED / Unresolved.
 
 ## 1. How the two halves are built
@@ -64,8 +64,6 @@ The one `BodySocket` on #43, decoded against the field order in `Src\Engine\Clas
 
 ORIGINAL CLIENT VERIFIED / Original asset verified (strings and references). The exact byte offsets inside the struct are approximate, because the scratch decode forced version 444.
 
-**Correction to NR-06.** [mechanical-and-other-creature-assets.md](mechanical-and-other-creature-assets.md) § 4 puts the `TopSocket` stance on `BS_MOB_TwillaTree`. It lives on `BC_MOB_TwillaTreeTop`'s `BodySockets` entry; the BodySet names only the bottom AnimSet and the bottom tree. The stance values that doc records are right.
-
 **What the pawn does with this.** The shipped `SGWGamePawn.uc` keeps its native declarations in a commented-out `cpptext` block. They include `CacheBlendNodes(UAnimNode*, const TArray<FName>& CachedNodeNames)`, `CacheAnimationNodes`, `CacheSocketComponents` and `CacheKismetData`, plus a hash on `FBodySocket*`. ORIGINAL CLIENT VERIFIED / Original asset verified (header text). The reading is that the pawn builds a socket component per `BodySocket`, gives it its own AnimTree instance (`bShareParentAnimTree` False), and caches the nodes named in each `CachedNodeNames` list. STRONGLY INFERRED / Strongly inferred. Whether the cache is per tree or one name map across the pawn is UNRESOLVED / Unresolved (U1).
 
 **The `Weapon` slot.** The top half sits in body slot `Weapon`. That is a mesh-attachment slot. The Kismet hooks live in the separate `KismetData` (`BodyData`) array, and every entry there on both halves is `Abilities`. So the Twilla still has no `Weapon`-slot Kismet data, as [hit-reaction-pipeline.md](hit-reaction-pipeline.md) line 359 states. STRONGLY INFERRED / Strongly inferred. Whether a `Weapon`-slot lookup by a hit template could resolve to the top half's socket component is UNRESOLVED / Unresolved (U3).
@@ -79,7 +77,7 @@ ORIGINAL CLIENT VERIFIED / Original asset verified (strings and references). The
 
 ## 2. Answers to the four questions
 
-### Q1 (H5). Which node does each half play one-shots on?
+### Question 1 (H5). Which node does each half play one-shots on?
 
 - **Bottom half:** `Playback` (#188), under `PlaybackChooser` (#17). ORIGINAL CLIENT VERIFIED / Original asset verified.
 - **Top half:** `TopPlayback` (#189), under `TopPlaybackChooser` (#19). ORIGINAL CLIENT VERIFIED / Original asset verified.
@@ -87,14 +85,14 @@ ORIGINAL CLIENT VERIFIED / Original asset verified (strings and references). The
 Every shipped one-shot that a server row can trigger addresses its node by name:
 
 - `KIS-SA_Effect_Source` #1391 and #1390 name `Playback` (class default); #1392 and #1389 name `cPlayback` ([pru-scavdog-attack-anims.md](pru-scavdog-attack-anims.md) § 2.2).
-- The death one-shots use the default `Playback` or `cPlayback`, with `bSearchAnimTree` set (§ Q3).
+- The death one-shots use the default `Playback` or `cPlayback`, with `bSearchAnimTree` set (question 3).
 - The hit templates use `bSearchAnimTree` or `cPlayback` ([hit-reaction-pipeline.md](hit-reaction-pipeline.md)).
 
 The top tree has no node with any of those names. So under either reading of the lookup (pawn-wide name cache, or a search of the main mesh's tree), no shipped one-shot can land on `TopPlayback`. STRONGLY INFERRED / Strongly inferred. H5 ("the shared scripts address `Playback` and `cPlayback` only, so the upper half never animates a beat") holds on asset evidence. Its runtime confirmation is Not tested.
 
 One caveat comes from the socket's `CachedNodeNames`, which also lists `PlaybackChooser` and `Playback`, names the top tree does not contain. If the native cache resolved a name across the parent and socket trees and kept the last match, `Playback` would still resolve to the bottom #188, because only the bottom tree has it. That reading changes nothing above. UNRESOLVED / Unresolved (U1).
 
-### Q2. Does `MOB-Death` fire for both components or only the root?
+### Question 2. Does `MOB-Death` fire for both components or only the root?
 
 The hook is one `ComponentKismetData` object (`KD_MOBs` export 0, key `Death`, float 1.0, per [death-kismet-graph.md](death-kismet-graph.md) line 97), and both halves reference it. The death graph runs once per `SeqEvent_EntityDeath` #2532. It reads the slot data once, through `SeqAct_ComponentSlotData` #739 on the Primary Target #3427 (the pawn) with slot `Abilities` and key `Death`. That steers `Switch` #2099/#2100 to `Link 1` ([death-kismet-graph.md](death-kismet-graph.md) lines 86 and 122).
 
@@ -102,7 +100,7 @@ So the hook selects variant 1 once per death, whichever component's entry the lo
 
 How `CacheKismetData` stores two identical `Abilities`/`Death` entries (first wins, last wins or both kept) is UNRESOLVED / Unresolved (U2). It cannot change the variant, because both entries carry 1.0.
 
-### Q3. Which node does the death path's `sDeath1` address?
+### Question 3. Which node does the death path's `sDeath1` address?
 
 `SeqAct_PlayOneShot` #1362 (`sDeath1`) has no `SequencePlayerNode` override, so it uses the class default, `Playback`. It has `bSearchAnimTree = True` and mask nodes `MaskChooser` and `PlaybackChooser`. Its sibling #1363 (`cDeath1`) names `cPlayback` ([death-kismet-graph.md](death-kismet-graph.md) lines 86 and 91). ORIGINAL CLIENT VERIFIED / Original asset verified (via NY-53i-b).
 
@@ -119,7 +117,7 @@ Two further points:
 - Both Twilla trees lack `MaskChooser`, so the leading `MaskChooser` mask entry has no node on either half. This is the same open question as H1 in [pru-scavdog-attack-anims.md](pru-scavdog-attack-anims.md) § 2.4. UNRESOLVED / Unresolved.
 - After `Completed`, `SeqAct_FreezeThaw` #990 freezes target #3427, the pawn. Whether a freeze on the pawn also stops the top half's socket component, which would leave the top frozen on an `sIdle1` frame, or leaves it looping is UNRESOLVED / Unresolved (U4).
 
-### Q4. Does any shipped Kismet address `TopPlayback`?
+### Question 4. Does any shipped Kismet address `TopPlayback`?
 
 **No.** ORIGINAL CLIENT VERIFIED / Original asset verified. A name-table sweep of every package under `CookedPC` (405 `.upk`, including the 14 `KIS-*.upk`, and 5,083 `.umap`) finds `TopPlayback`, `TopPlaybackChooser` and `TopSocket` only in `Packages\Character\MOB_TwillaTree.upk`. A raw ASCII and UTF-16 search of every entry in the 24 `SourceCache.en-us\*.pak` files finds no `TopPlayback` and no `TwillaTree`.
 
@@ -133,12 +131,14 @@ Server rows below are CURRENT CIMMERIA IMPLEMENTATION. The node analysis is STRO
 
 | Beat | Server rows today | Bottom half (`Playback` #188) | Top half (`TopPlayback` #189) |
 |---|---|---|---|
-| Melee 1433, `sMAttack1` (1.433 s, on both halves' AnimSets per NR-06 line 86) | Event set 1613 → sequence 3123, event 1001, `KIS-abilities_human.KIS-SA_Effect_Source`, NVPs `sAnimOneShot = sMAttack1`, `useAnims = 1` (`creature_v2_events.sql` lines 34, 46, 64, 66) | **Server-only, as seeded.** Op #1391 names `Playback`, so 3123 is the right row. Subject to H1: the mask list names `MaskChooser` and `MaskStyleChooser`, and neither tree has them. If H1 holds, `useAnims = 3` (ops #1389/#1390) is the cheaper variant, but it still lists `MaskChooser`. | **Needs a client patch (D-NY9).** No NVP of `KIS-SA_Effect_Source` carries a node name ([scavdog-attack-binding.md](scavdog-attack-binding.md) Q1.1), and no shipped op names `TopPlayback` (Q4). |
-| Ranged 1216, `sRAttack1` (3.367 s, both halves per NR-06 line 87) | Event set 1614 → sequence 3124, same script, NVPs `sAnimOneShot = sRAttack1`, `useAnims = 1` (lines 36, 48, 68, 70) | **Server-only, as seeded** (same op and caveat as melee). | **Needs a client patch (D-NY9)** (same reason). |
-| Hit, `sHit` (in both halves' AnimSets) | The player's attack sends the target set: 301 `Melee_Target`, 262 `Sing_Target` or 289 `Burst_Target`. The animation name comes from the player weapon's Kismet data, `cHit`/`sHit` ([hit-reaction-pipeline.md](hit-reaction-pipeline.md) lines 323-331). No Twilla-specific row is needed. | **Server-only, no new row.** The `sHit` one-shot (`bSearchAnimTree` or `Playback`) can reach #188. The matrix row "Carnosaur, Lenny, Twilla: yes" (line 331) covers this half only. | **Needs a client patch (D-NY9).** The hit templates name `Playback`/`cPlayback` or search by name; the top tree has neither. |
-| Death, `sDeath1` | Template 80's entity event set 570, which carries the cooked `Death` sequence ([mechanical-and-other-creature-assets.md](mechanical-and-other-creature-assets.md) line 31; [scavdog-attack-binding.md](scavdog-attack-binding.md) line 15); hook `MOB-Death` → variant 1 | **Server-only, no new row.** #1362 plays `sDeath1` on #188 and freezes on its last frame (witness path). | **Needs a client patch (D-NY9).** Nothing addresses #189, so the top half keeps idling or is frozen mid-idle (U4). This matches Lomiada's report. |
+| Melee 1433, `sMAttack1` (1.433 s, on both halves' AnimSets per NR-06 line 86) | Event set 1613 → sequence 3123, event 1001, `KIS-abilities_human.KIS-SA_Effect_Source`, NVPs `sAnimOneShot = sMAttack1`, `useAnims = 1` (`creature_v2_events.sql` lines 34, 46, 64, 66) | **Server-only if U5 holds; rows 3123/3124 as seeded (NVPs `sAnimOneShot`, `useAnims=1` only).** Op #1391 names `Playback`, so 3123 is the right row. Subject to H1: the mask list names `MaskChooser` and `MaskStyleChooser`, and neither tree has them. H1 (no `MaskChooser` in either Twilla tree) is open; `useAnims = 3` (ops #1389/#1390) drops `MaskStyleChooser` but still lists `MaskChooser`, so it is a lab variant, not a fix (NR-41b U3). | **No server-only path found; client patch (D-NY9) unless U1 opens one.** No NVP of `KIS-SA_Effect_Source` carries a node name ([scavdog-attack-binding.md](scavdog-attack-binding.md) Q1.1), and no shipped op names `TopPlayback` (question 4). |
+| Ranged 1216, `sRAttack1` (3.367 s, both halves per NR-06 line 87) | Event set 1614 → sequence 3124, same script, NVPs `sAnimOneShot = sRAttack1`, `useAnims = 1` (lines 36, 48, 68, 70) | **Server-only if U5 holds; rows 3123/3124 as seeded (NVPs `sAnimOneShot`, `useAnims=1` only).** (same op and caveat as melee). | **No server-only path found; client patch (D-NY9) unless U1 opens one.** (same reason). |
+| Hit, `sHit` (export 27 bottom AnimSet, 36 top AnimSet, per [hit-reaction-pipeline.md](hit-reaction-pipeline.md) line 297) | The player's attack sends the target set: 301 `Melee_Target`, 262 `Sing_Target` or 289 `Burst_Target`. The animation name comes from the player weapon's Kismet data, `cHit`/`sHit` ([hit-reaction-pipeline.md](hit-reaction-pipeline.md) lines 323-331). No Twilla-specific row is needed. | **Server-only if U5 holds, no new row.** The `sHit` one-shot (`bSearchAnimTree` or `Playback`) can reach #188. The matrix row "Carnosaur, Lenny, Twilla: yes" (line 331) covers this half only. | **No server-only path found; client patch (D-NY9) unless U1 opens one.** The hit templates name `Playback`/`cPlayback` or search by name; the top tree has neither. |
+| Death, `sDeath1` | Template 80's entity event set 570, which carries the cooked `Death` sequence ([mechanical-and-other-creature-assets.md](mechanical-and-other-creature-assets.md) line 31; [scavdog-attack-binding.md](scavdog-attack-binding.md) line 15); hook `MOB-Death` → variant 1 | **Server-only if U5 holds, no new row.** #1362 plays `sDeath1` on #188 and freezes on its last frame (witness path). | **No server-only path found; client patch (D-NY9) unless U1 opens one.** Nothing addresses #189, so the top half keeps idling or is frozen mid-idle (U4). This matches Lomiada's report. |
 
 **The stationary design is kept.** Spawn 14344 stays `is_stationary` (`spawnlist_debug_area_roster.sql` line 15). Nothing here changes movement, damage, HP, cooldowns or difficulty (Q8). CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (seed text).
+
+**Seed block.** No row in event sets 1615-1619 or sequences 3125-3129 is needed for the bottom half (3123/3124 and the shared hit and death paths exist), and none can reach the top half (no NVP names a node). NY-54o is therefore not supported by this finding unless U1 shows a server-only path. CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (seed text); STRONGLY INFERRED / Strongly inferred (the conclusion).
 
 **No substitution.** Every clip named above is the Twilla's own, from its own two AnimSets. Nothing borrows another creature's animation (Q8). ORIGINAL CLIENT VERIFIED / Original asset verified (assets). RECONSTRUCTED / Reconstructed (the ability pairings, per the NR-27b seed comments).
 
