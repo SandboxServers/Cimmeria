@@ -3,7 +3,7 @@
 //! 2.5 m, with and without a melee weapon, plus a ranged guard.
 //!
 //! The investigation tests pin today's outcome per case; they change no
-//! runtime code. The guard asserts real ranged landing and is the test a
+//! runtime code. The guards assert real ranged landing and are the tests a
 //! `check_cast_range` regression must fail.
 
 use cimmeria_entity::abilities::{WeaponRanges, AF_USE_WEAPON_RANGE};
@@ -17,7 +17,7 @@ use super::*;
 /// `max_range` 0 (the 30 m default when unarmed), no `item_monikers`.
 const STRIKE: i32 = 594;
 
-/// Pistol Shot (592), ranged. Used only by the ranged guard.
+/// Pistol Shot (592), ranged. Used only by the ranged guards.
 const PISTOL_SHOT: i32 = 592;
 
 /// Fixture melee weapon. A placeholder item id with a 2 m melee reach; the
@@ -30,6 +30,15 @@ const MELEE: WeaponRanges = WeaponRanges {
     max_melee: 2.0,
 };
 
+/// Fixture ranged weapon used by the ranged-weapon guard: a 30 m ranged reach.
+const RANGED_ITEM: i32 = 4_101;
+const RANGED: WeaponRanges = WeaponRanges {
+    min_ranged: 0.0,
+    max_ranged: 30.0,
+    min_melee: 0.0,
+    max_melee: 2.0,
+};
+
 fn strike_def() -> AbilityDef {
     let mut def = make_ability(STRIKE, 0, 0);
     def.cooldown = 1.0;
@@ -38,16 +47,17 @@ fn strike_def() -> AbilityDef {
     def
 }
 
-/// Put the fixture melee weapon in the player's active bandolier slot.
-fn equip_melee(mgr: &mut SpaceManager, entity_id: u32) {
-    mgr.weapon_ranges.insert(MELEE_ITEM, MELEE);
+/// Put a fixture weapon `item_id` (with reach `weapon`) in the player's active
+/// bandolier slot.
+fn equip_weapon(mgr: &mut SpaceManager, entity_id: u32, weapon: WeaponRanges, item_id: i32) {
+    mgr.weapon_ranges.insert(item_id, weapon);
     let p = mgr.get_entity_mut(entity_id).unwrap();
     p.active_bandolier_slot = 0;
     p.bandolier_items.insert(
         0,
         BandolierItem {
             instance_id: 78,
-            item_id: MELEE_ITEM,
+            item_id,
             clip_size: 0,
             default_ammo_type: 0,
             current_ammo: 0,
@@ -57,19 +67,22 @@ fn equip_melee(mgr: &mut SpaceManager, entity_id: u32) {
 }
 
 /// What a press produced for the player: whether the cast was accepted, the
-/// `onErrorCode` codes sent to the player, and the `onEffectResults` count.
+/// `onErrorCode` codes sent to the player, the `onEffectResults` count, and the
+/// method index of every method call sent to the player, in order.
 struct Outcome {
     accepted: bool,
     error_codes: Vec<u16>,
     effect_results: usize,
+    methods: Vec<u16>,
 }
 
-/// Fire `def` from player 1 at a hostile NPC `distance` metres away.
-async fn press(def: &AbilityDef, distance: f32, melee_weapon: bool) -> Outcome {
+/// Fire `def` from player 1 at a hostile NPC `distance` metres away, with the
+/// optional `(reach, item_id)` weapon equipped.
+async fn press(def: &AbilityDef, distance: f32, weapon: Option<(WeaponRanges, i32)>) -> Outcome {
     let mut mgr = make_mgr();
     make_player(&mut mgr, 1, [0.0; 3]);
-    if melee_weapon {
-        equip_melee(&mut mgr, 1);
+    if let Some((reach, item_id)) = weapon {
+        equip_weapon(&mut mgr, 1, reach, item_id);
     }
     mgr.create_entity(2, "Castle_CellBlock", [distance, 0.0, 0.0], [0.0; 3])
         .unwrap();
@@ -95,10 +108,22 @@ async fn press(def: &AbilityDef, distance: f32, melee_weapon: bool) -> Outcome {
             _ => None,
         })
         .collect();
+    let methods = msgs
+        .iter()
+        .filter_map(|m| match m {
+            CellToBaseMsg::EntityMethodCall {
+                entity_id: 1,
+                method_index,
+                ..
+            } => Some(*method_index),
+            _ => None,
+        })
+        .collect();
     Outcome {
         accepted,
         error_codes,
         effect_results: effect_results(&msgs, 1),
+        methods,
     }
 }
 
@@ -110,9 +135,13 @@ const OUTSIDE_WEAPON_RANGE: u16 = 42;
 /// range gate passes and the strike is accepted.
 #[tokio::test]
 async fn investigation_player_melee_with_weapon_at_1_5m() {
-    let out = press(&strike_def(), 1.5, true).await;
+    let out = press(&strike_def(), 1.5, Some((MELEE, MELEE_ITEM))).await;
     assert!(out.accepted);
     assert_eq!(out.error_codes, Vec::<u16>::new());
+    assert!(out.effect_results >= 1, "the strike must land an effect");
+    // Observed: ON_TIMER_UPDATE (12), ON_EFFECT_RESULTS (14), ON_STATE_FIELD_UPDATE (19).
+    // No onSequence is sent to the player (NM-A03 worknote).
+    assert_eq!(out.methods, vec![12, 14, 19]);
 }
 
 /// Investigation (NM-A03): pins current behaviour; TEST ONLY, not a fix.
@@ -120,7 +149,7 @@ async fn investigation_player_melee_with_weapon_at_1_5m() {
 /// `check_cast_range` refuses with code 42 and nothing is charged.
 #[tokio::test]
 async fn investigation_player_melee_with_weapon_at_2_5m() {
-    let out = press(&strike_def(), 2.5, true).await;
+    let out = press(&strike_def(), 2.5, Some((MELEE, MELEE_ITEM))).await;
     assert!(!out.accepted);
     assert_eq!(out.error_codes, vec![OUTSIDE_WEAPON_RANGE]);
 }
@@ -130,18 +159,26 @@ async fn investigation_player_melee_with_weapon_at_2_5m() {
 /// applies and the strike is accepted.
 #[tokio::test]
 async fn investigation_player_melee_unarmed_at_1_5m() {
-    let out = press(&strike_def(), 1.5, false).await;
+    let out = press(&strike_def(), 1.5, None).await;
     assert!(out.accepted);
     assert_eq!(out.error_codes, Vec::<u16>::new());
+    assert!(out.effect_results >= 1, "the strike must land an effect");
+    // Observed: ON_TIMER_UPDATE (12), ON_EFFECT_RESULTS (14), ON_STATE_FIELD_UPDATE (19).
+    // No onSequence is sent to the player (NM-A03 worknote).
+    assert_eq!(out.methods, vec![12, 14, 19]);
 }
 
 /// Investigation (NM-A03): pins current behaviour; TEST ONLY, not a fix.
 /// Unarmed, target at 2.5 m: inside the 30 m default, so accepted.
 #[tokio::test]
 async fn investigation_player_melee_unarmed_at_2_5m() {
-    let out = press(&strike_def(), 2.5, false).await;
+    let out = press(&strike_def(), 2.5, None).await;
     assert!(out.accepted);
     assert_eq!(out.error_codes, Vec::<u16>::new());
+    assert!(out.effect_results >= 1, "the strike must land an effect");
+    // Observed: ON_TIMER_UPDATE (12), ON_EFFECT_RESULTS (14), ON_STATE_FIELD_UPDATE (19).
+    // No onSequence is sent to the player (NM-A03 worknote).
+    assert_eq!(out.methods, vec![12, 14, 19]);
 }
 
 /// Guard (NM-A03): a player's ranged cast at 10 m is accepted and lands an
@@ -151,7 +188,7 @@ async fn investigation_player_melee_unarmed_at_2_5m() {
 async fn player_ranged_attack_lands_at_ten_metres() {
     let mut def = make_ability(PISTOL_SHOT, 0, 0);
     def.is_ranged = true;
-    let out = press(&def, 10.0, false).await;
+    let out = press(&def, 10.0, None).await;
     assert!(out.accepted, "a 10 m ranged cast must be accepted");
     assert!(
         out.error_codes.is_empty(),
@@ -161,5 +198,26 @@ async fn player_ranged_attack_lands_at_ten_metres() {
     assert!(
         out.effect_results >= 1,
         "the ranged cast must land an effect result"
+    );
+}
+
+/// Guard (NM-A03): a player's ranged cast at 10 m with a ranged weapon (30 m
+/// reach) equipped is accepted and lands an effect result. A change that
+/// applies the melee reach (2 m) to ranged abilities fails it.
+#[tokio::test]
+async fn player_ranged_weapon_attack_lands_at_ten_metres() {
+    let mut def = make_ability(PISTOL_SHOT, 0, 0);
+    def.flags = AF_USE_WEAPON_RANGE;
+    def.is_ranged = true;
+    let out = press(&def, 10.0, Some((RANGED, RANGED_ITEM))).await;
+    assert!(out.accepted, "a 10 m ranged-weapon cast must be accepted");
+    assert!(
+        out.error_codes.is_empty(),
+        "no refusal at 10 m; got {:?}",
+        out.error_codes
+    );
+    assert!(
+        out.effect_results >= 1,
+        "the ranged-weapon cast must land an effect result"
     );
 }
