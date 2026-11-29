@@ -27,10 +27,14 @@ no other package in the cooked tree names the Titan's AnimSet, AnimTree or
 BodySet. So the KIS one-shots the server already sends (`sAnimOneShot` in
 sequences 3030-3034) find no node and no sequence. Even if the BodySet were
 fixed, the AnimTree has no `Playback` node for those one-shots. The fix is a
-client patch to `MOB_StraegisTitan.upk` (G3 / D-NY9); there is no server-only fix. Class of this conclusion: STRONGLY INFERRED. U1 (a memory read on a live Titan) and U2 settle it. If the live Titan plays any animation, this model is wrong.
+client patch to `MOB_StraegisTitan.upk` (G3 / D-NY9); there is no
+server-only fix. Class of this conclusion: STRONGLY INFERRED. U1 (a memory
+read on a live Titan) and U2 settle it. If the live Titan plays any
+animation, this model is wrong.
 
 The client collision cylinder is 34 UU (0.34 m) for every being, the Titan
-included, as far as the native code and SGWGame.u show; it is a stock UE3 default, not a Titan size. NX-32c's 7.2 m reach
+included, as far as the native code and SGWGame.u show; it is a stock UE3
+default, not a Titan size. NX-32c's 7.2 m reach
 comes from the physics box and stays as it is. `RotationRate` is
 `(20000, 20000, 20000)` Rotator units per second (about 109.9 degrees per
 second) from `Engine.Pawn`, and no SGW class overrides it.
@@ -117,8 +121,9 @@ caveat in U4):
 Combined with § 1, the runtime result is: the mesh has no AnimTree, so steps
 4 and 5 have nothing to drive, and it has zero AnimSets. The Titan renders in
 its reference or bind pose. Lomiada's UAT note, "virtually all skeletal
-animations missing" (reconcile item 1f), matches only if no animation plays at all; "virtually all" in the note leaves one open, which U1 checks. That this is the pose she
-saw is **STRONGLY INFERRED**; U1 confirms it.
+animations missing" (reconcile item 1f), matches only if no animation plays at
+all; "virtually all" in the note leaves one open, which U1 checks. That this
+is the pose she saw is **STRONGLY INFERRED**; U1 confirms it.
 
 ## 3. Per-sequence paths
 
@@ -175,7 +180,7 @@ maintainer decision:
 2. Add a `BodyStances` row binding `StraegisTitan_Anim` for the default
    stance bytes (0, 0, 0), copying the Fighter's or Beacon's row shape.
    Without it the tree has no sequences to play.
-3. Reproduce the ScavDog layout: a new AnimNodeBlendList named `PlaybackChooser` at the tree root, with `Child1` = the existing `BlendBySpeed` node and `Child2` = a new `SGWAnim_SequenceListPlayer` named `Playback` (MOB_ScavDog_AnimTree #9 and #171, `scavdog-attack-binding.md` Q1). With it, sequences 3030-3034 and `sHit` should play with no server change (STRONGLY INFERRED: how the one-shot op drives `PlaybackChooser` is UNRESOLVED, NX-07 U5). A `cPlayback` node is not needed: the `cAnimOneShot` op then simply does nothing, as on the ScavDog.
+3. Reproduce the ScavDog layout: a new AnimNodeBlendList named `PlaybackChooser` (where it sits in the tree is not stated in `scavdog-attack-binding.md`; match MOB_ScavDog_AnimTree #9), with `Child1` = the existing `BlendBySpeed` node and `Child2` = a new `SGWAnim_SequenceListPlayer` named `Playback` (MOB_ScavDog_AnimTree #9 and #171, `scavdog-attack-binding.md` Q1). With it, sequences 3030-3034 and `sHit` should play with no server change (STRONGLY INFERRED: how the one-shot op drives `PlaybackChooser` is UNRESOLVED, NX-07 U5). A `cPlayback` node is not needed: the `cAnimOneShot` op then simply does nothing, as on the ScavDog.
 
 `DIdle1`/`DRunF` and `Death` need more authoring (a `D*` locomotion branch and
 a death node) and are out of scope until U3 is settled.
