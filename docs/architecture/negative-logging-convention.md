@@ -1288,6 +1288,17 @@ The base's cell-to-base loop in `base/service.rs` times each `route_cell_message
 
 Guard: `base/dispatch_timing.rs` tests. `slow_dispatch_burst_writes_one_row_per_window` captures the WARN and asserts `suppressed` is `0` and then `49` after a burst of 50. `slow_dispatch_throttle_is_per_kind` checks that a second kind's first row is not swallowed and that a fast dispatch writes nothing.
 
+## Cell tick timing rows (NY-53o)
+
+The cell tick loop in `cell/service/message_loop.rs` times each tick body and its start lateness against the instant the interval scheduled it (`cell/service/tick_timing.rs`). A tick whose body takes 100 ms or more, or that starts 100 ms or more late, writes one WARN. The WARN is throttled under one key (Pattern D): the first row is written at once, then at most one per 10 s, carrying `suppressed`. Every 600 ticks (60 s) an INFO row carries the window's maxima, and the window resets. The rows measure the loop only: the interval, its missed-tick behaviour and the tick order are unchanged.
+
+| Level | Row | When |
+|---|---|---|
+| WARN | `event = "cell_tick_slow"`, `tick`, `ai_tick`, `elapsed_ms`, `late_ms`, `suppressed` | A tick body or start lateness took 100 ms or more; at most one row per 10 s |
+| INFO | `event = "cell_tick_window"`, `ticks`, `max_elapsed_ms`, `max_late_ms`, `over_50ms`, `ai_tick_max_elapsed_ms` | Every 600 ticks; `over_50ms` counts bodies of 50 ms or more, and `ai_tick` marks every 20th tick |
+
+Guard: `cell/service/tick_timing.rs` tests. `slow_tick_burst_writes_one_row_per_window` captures the WARN and asserts `suppressed` is `0` and then `49` after a burst of 50. `late_tick_alone_is_slow` checks that a late start alone writes the WARN. `fast_tick_writes_no_warn` checks that ticks under 100 ms write nothing. `window_row_after_600_ticks` checks the INFO row's maxima and that the window resets.
+
 ## Startup cache-load failures and summary (TG-DB-09)
 
 `cell/service/startup.rs` and `startup_report.rs` in `cimmeria-cell`. Each startup cache that fails to load used to log a free-text `warn!("Failed to load …")`. It now logs WARN `event = "cache_load_failed"` with `cache` (a fixed name), `error = %e` and `consequence` (what runs without the cache). Sites that already had their own level or event keep that row. Every failure, whichever row it uses, also lands in one INFO `event = "startup_caches"` per boot, with `failed_count` and `failed_caches`. `failed_count = 0` on a clean boot. The base's resource-cache WARN in `base/service.rs` carries the same fields inline; the base crate has no summary row.
