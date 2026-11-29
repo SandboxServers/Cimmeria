@@ -1,0 +1,406 @@
+NPC COMBAT PR #2100 – LIVE UAT
+Serverstand: 3f87b7e1
+
+Z13 – Straegis Titan (Spawn 14320)
+1. [NT] Modell wird korrekt angezeigt
+2. [NT] Porträt wird angezeigt
+3. [NT] Health und Focus werden angezeigt
+4. [NT] Titan greift auf Distanz mit Fernkampf an
+5. [NT] Titan bleibt während seiner Angriffspausen auf Distanz stehen
+6. [NT] Bei ungefähr 8 m verwendet er Fernkampf
+7. [NT] Bei ungefähr 7 m verwendet er Nahkampf
+8. [NT] Nahkampf ist möglich, ohne in seinen Körper hineinzugehen
+9. [NT] Fernkampfschaden wird im Kampflog angezeigt
+10. [NT] Nahkampfschaden wird im Kampflog angezeigt
+11. [NT] Fähigkeitsnamen werden im Kampflog angezeigt
+12. [NT] Unter 50 % Health verändert sich sein Kampfverhalten erkennbar
+13. [NT] Unter 50 % Health kommt ein zusätzlicher Explosionsangriff hinzu
+14. [NT] Explosionsangriff verursacht Schaden
+15. [NT] Idle-Animation vorhanden (Retest)
+16. [NT] Nahkampfanimation vorhanden (Retest)
+17. [NT] Fernkampfanimation vorhanden (Retest)
+18. [NT] Energiestrahl trifft optisch den Spieler (Retest)
+19. [NT] Heart und Leuchteffekte vorhanden (Retest)
+20. [NT] Trefferanimation vorhanden (Retest)
+21. [NT] Todesanimation vorhanden (Retest)
+22. [NT] Nach dem Tod keine weiteren Angriffe
+23. [NT] Theme Crystal als Loot vorhanden
+24. [NT] Respawn nach 30 Sekunden
+25. [NT] Kampflog funktioniert anschließend auch bei anderen Gegnern
+Beobachtungen: dieser gegner mussrichitg funktionieren mit animationen sounds etc 
+
+Z14 – Straegis Fighter (Spawn 14345)
+1. [PASS] Modell korrekt
+2. [PASS] Idle-Animation vorhanden
+3. [FAIL] Porträt, Health und Focus sichtbar
+4. [PASS] Greift selbstständig an
+5. [PASS] Energy Shock verursacht Schaden
+6. [FAIL] Angriffsanimation vorhanden
+7. [FAIL] Energieeffekt sichtbar
+8. [FAIL] Energieeffekt trifft den Spieler
+9. [FAIL] Angriffsgeräusch vorhanden
+10. [FAIL] Angriff, Effekt, Sound und Schaden synchron
+11. [PASS] Kampflog zeigt Angreifer und Fähigkeit
+12. [FAIL] Trefferanimation vorhanden
+13. [PASS] Todesanimation vorhanden
+14. [PASS] Nach dem Tod keine weiteren Angriffe
+15. [PASS] Respawn nach 20 Sekunden
+Beobachtungen: keine sounds keine kampf animationen 
+
+Z14 – Straegis Beacon (Spawn 14346)
+1. [PASS] Modell korrekt
+2. [FAIL] Porträt, Health und Focus sichtbar
+3. [PASS] Greift selbstständig an
+4. [PASS] Beacon Pulse verursacht Schaden
+5. [PASS] Energiesäule bzw. Angriffseffekt erscheint am Spieler
+6. [PASS] Angriffe werden regelmäßig wiederholt
+7. [PASS] Angriffsanimation vorhanden
+8. [FAIL] Angriffsgeräusch vorhanden
+9. [PASS] Angriffseffekt und Schaden synchron
+10. [PASS] Kampflog zeigt den Angriff
+11. [PASS] Bleibt stationär
+12. [PASS] Leuchteffekt vorhanden
+13. [FAIL] Trefferanimation vorhanden
+14. [PASS] Todesanimation vorhanden
+15. [FAIL] Nach dem Tod keine weiteren Angriffe
+16. [PASS] Respawn nach 20 Sekunden
+Beobachtungen: ei rot weier strahl ist auf mir und rote kreise spawnen wo ichinlanach dem irgendiwe eingefen nach todes mimation und der stral ging nicht weg bin mir nicht sicher ob es wirklich angriffs anmationen gibt sctreffer animatio es nicht gegnere generell sop buggy das er definitiv nicht als fertig gelten darf
+
+Z14 – Bewaffneter Mensch – NEU (Spawn 14360)
+1. [PASS] NPC vorhanden und Modell korrekt
+2. [PASS] SMG wird korrekt angezeigt
+3. [PASS] Idle-Animation vorhanden
+4. [PASS] Porträt, Health und Focus sichtbar
+5. [PASS] Greift selbstständig an
+6. [PASS] Geh- und Laufanimationen funktionieren
+7. [PASS] Drehbewegungen flüssig
+8. [PASS] Fernkampfschaden vorhanden
+9. [PASS] Schussanimation vorhanden
+10. [PASS] Mündungsfeuer und Projektil sichtbar
+11. [FAIL] Schussgeräusch korrekt
+12. [PASS] Nahkampfschaden vorhanden
+13. [PASS] Nahkampfanimation mit der Waffe vorhanden
+14. [PASS] Nahkampfgeräusch korrekt
+15. [FAIL] Angriffe und Schaden synchron
+16. [PASS] Kampflog korrekt
+17. [PASS] Trefferanimation vorhanden
+18. [PASS] Todesanimation vorhanden
+19. [PASS] Nach dem Tod keine weiteren Angriffe
+20. [PASS] Respawn nach 20 Sekunden
+Beobachtungen: Aud, Animation sowie schaden nicht synchrion, manchmal treffer animation manchgmal nicht kein korrektesanvieren bzw nicht immer gegner sollte erst schiessen wenn auf mich gerichtet soweit das möglich ist  wenn im nahkampf animation sound attacke korrekt aber manchmsaal wird noch geschossen ohne schuss animation aber mit effekten 
+
+Z14 – Jaffa mit Stabwaffe – NEU (Spawn 14361)
+1. [PASS] NPC vorhanden und Modell korrekt
+2. [PASS] Stabwaffe korrekt dargestellt
+3. [PASS] Idle-Animation vorhanden
+4. [FAIL] Porträt, Health und Focus sichtbar
+5. [PASS] Greift selbstständig an
+6. [PASS] Geh- und Laufanimationen funktionieren
+7. [PASS] Drehbewegungen flüssig
+8. [PASS] Fernkampfschaden vorhanden
+9. [PASS] Fernkampfanimation vorhanden
+10. [FAIL] Projektil kommt aus der Stabwaffe
+11. [FAIL] Projektil trifft den Spieler
+12. [PASS] Fernkampfgeräusch korrekt
+13. [PASS] Nahkampfschaden vorhanden
+14. [PASS] Stabwaffen-Nahkampfanimation vorhanden
+15. [PASS] Nahkampfgeräusch korrekt
+16. [FAIL] Angriffe und Schaden synchron
+17. [PASS] Kampflog korrekt
+18. [FAIL] Trefferanimation vorhanden
+19. [PASS] Todesanimation vorhanden
+20. [PASS] Nach dem Tod keine weiteren Angriffe
+21. [PASS] Respawn nach 20 Sekunden
+Beobachtungen: animation sound on schaden nicht synchron, kein projektil zu sehen, treffe animationen  gar nicht vorhanden, 
+
+Z14 – Goa'uld Ashrak Assassin – NEU (Spawn 14362)
+1. [FAIL] NPC vorhanden und Modell korrekt
+2. [PASS] Ribbon Device korrekt dargestellt
+3. [PASS] Idle-Animation vorhanden
+4. [FAIL] Porträt, Health und Focus sichtbar
+5. [PASS] Greift selbstständig an
+6. [PASS] Geh- und Laufanimationen funktionieren
+7. [PASS] Drehbewegungen flüssig
+8. [PASS] Fernkampfschaden vorhanden
+9. [PASS] Fernkampfanimation passt zum Ribbon Device
+10. [FAIL] Fernkampfeffekt passt zum Ribbon Device
+11. [FAIL] Fernkampfgeräusch vorhanden
+12. [FAIL] Nahkampfschaden vorhanden
+13. [FAIL] Nahkampfanimation passt zur ausgerüsteten Waffe
+14. [FAIL] Nahkampfgeräusch vorhanden
+15. [FAIL] Keine unpassenden Stabwaffenanimationen
+16. [FAIL] Angriffe und Schaden synchron
+17. [FAIL] Kampflog korrekt
+18. [FAIL] Trefferanimation vorhanden
+19. [PASS] Todesanimation vorhanden
+20. [PASS] Respawn nach 20 Sekunden
+Beobachtungen: nackt mit hand device, hält seine hand raus wenn das die animation sein soll aber sonst nichts keine effekte keine meelee und combat log sagt ashrak gfreift mit stab an wen getroffen geht er in tpose hat sovie healrth das ich ihn nicht töten kann
+
+Z14 – Unbewaffneter Bull Jaffa – NEU (Spawn 14363)
+1. [PASS] NPC vorhanden und Modell korrekt
+2. [PASS] Keine Waffe ausgerüstet
+3. [PASS] Idle-Animation vorhanden
+4. [PASS] Porträt, Health und Focus sichtbar
+5. [PASS] Greift selbstständig an
+6. [PASS] Läuft zum Spieler
+7. [PASS] Drehbewegungen flüssig
+8. [FAIL] Bleibt in sinnvoller Nahkampfentfernung stehen
+9. [PASS] Faustangriffe verursachen Schaden
+10. [PASS] Faustkampfanimation vorhanden
+11. [PASS] Faustkampfgeräusch vorhanden
+12. [PASS] Keine Schusswaffenanimationen oder Schusseffekte
+13. [PASS] Angriff und Schaden synchron
+14. [PASS] Kampflog zeigt den Angriff
+15. [PASS] Trefferanimation vorhanden
+16. [PASS] Todesanimation vorhanden
+17. [PASS] Nach dem Tod keine weiteren Angriffe
+18. [PASS] Respawn nach 20 Sekunden
+Beobachtungen: da stimmt genberell was mit portrait health focus ui nicht manchmal zeigt es an manchmal nicht guck da mal generell nach evtl ein client fix, treffer animation auch nicht bei jedem treffer 
+
+Z14 – Feindliche Malfunctioning Drone – NEU (Spawn 14364)
+1. [PASS] Neue Drone vorhanden und Modell korrekt
+2. [PASS] Idle-Animation vorhanden
+3. [PASS] Porträt, Health und Focus sichtbar
+4. [PASS] Greift selbstständig an
+5. [PASS] Bewegungsanimation funktioniert
+6. [FAIL] Drehbewegungen flüssig
+7. [PASS] Fernkampfschaden vorhanden
+8. [FAIL] Fernkampfanimation vorhanden
+9. [FAIL] Angriffseffekt sichtbar
+10. [FAIL] Angriffseffekt trifft den Spieler
+11. [FAIL] Angriffsgeräusch vorhanden
+12. [FAIL] Angriff und Schaden synchron
+13. [PASS] Kampflog korrekt
+14. [FAIL] Trefferanimation vorhanden
+15. [PASS] Todesanimation vorhanden
+16. [PASS] Nach dem Tod keine weiteren Angriffe
+17. [PASS] Respawn nach 20 Sekunden
+Beobachtungen: -
+
+Z14 – AMBRat (Spawn 14340)
+1. [PASS] Modell und Idle weiterhin korrekt
+2. [PASS] Kreatur läuft zum Spieler
+3. [FAIL] Drehbewegungen flüssig (Retest)
+4. [PASS] Kreatur bleibt vor dem Spieler stehen
+5. [PASS] Spieler steht nicht innerhalb des Körpers (Retest)
+6. [PASS] Nahkampfschaden vorhanden
+7. [FAIL] Eigene Angriffsanimation vorhanden (Retest)
+8. [PASS] Keine unpassenden Schusswaffeneffekte
+9. [PASS] Angriff und Schaden synchron
+10. [PASS] Kampflog zeigt den Angriff
+11. [FAIL] Trefferanimation vorhanden (Retest)
+12. [FAIL] Todesanimation vorhanden (Retest)
+13. [PASS] Nach dem Tod keine weiteren Angriffe
+14. [PASS] Respawn nach 20 Sekunden
+Beobachtungen: -
+
+Z14 – Carnosaur (Spawn 14341)
+1. [PASS] Modell und Idle weiterhin korrekt
+2. [PASS] Kreatur läuft zum Spieler
+3. [FAIL] Drehbewegungen flüssig (Retest)
+4. [PASS] Kreatur bleibt vor dem Spieler stehen
+5. [FAIL] Spieler steht nicht innerhalb des Körpers (Retest)
+6. [PASS] Nahkampfschaden vorhanden
+7. [FAIL] Eigene Angriffsanimation vorhanden (Retest)
+8. [PASS] Keine unpassenden Schusswaffeneffekte
+9. [PASS] Angriff und Schaden synchron
+10. [PASS] Kampflog zeigt den Angriff
+11. [FAIL] Trefferanimation vorhanden (Retest)
+12. [PASS] Todesanimation vorhanden (Retest)
+13. [PASS] Nach dem Tod keine weiteren Angriffe
+14. [PASS] Respawn nach 20 Sekunden
+Beobachtungen: -
+
+Z14 – Rhinolion (Spawn 14342)
+1. [PASS] Modell und Idle weiterhin korrekt
+2. [PASS] Kreatur läuft zum Spieler
+3. [FAIL] Drehbewegungen flüssig (Retest)
+4. [PASS] Kreatur bleibt vor dem Spieler stehen
+5. [FAIL] Spieler steht nicht innerhalb des Körpers (Retest)
+6. [PASS] Nahkampfschaden vorhanden
+7. [FAIL] Eigene Angriffsanimation vorhanden (Retest)
+8. [PASS] Keine unpassenden Schusswaffeneffekte
+9. [PASS] Angriff und Schaden synchron
+10. [PASS] Kampflog zeigt den Angriff
+11. [FAIL] Trefferanimation vorhanden (Retest)
+12. [FAIL] Todesanimation vorhanden (Retest)
+13. [PASS] Nach dem Tod keine weiteren Angriffe
+14. [PASS] Respawn nach 20 Sekunden
+Beobachtungen: -
+
+Z14 – Lenny (Spawn 14343)
+1. [PASS] Modell und Idle weiterhin korrekt
+2. [PASS] Kreatur läuft zum Spieler
+3. [FAIL] Drehbewegungen flüssig (Retest)
+4. [PASS] Kreatur bleibt vor dem Spieler stehen
+5. [FAIL] Spieler steht nicht innerhalb des Körpers (Retest)
+6. [PASS] Nahkampfschaden vorhanden
+7. [FAIL] Eigene Angriffsanimation vorhanden (Retest)
+8. [PASS] Keine unpassenden Schusswaffeneffekte
+9. [PASS] Angriff und Schaden synchron
+10. [PASS] Kampflog zeigt den Angriff
+11. [FAIL] Trefferanimation vorhanden (Retest)
+12. [PASS] Todesanimation vorhanden (Retest)
+13. [PASS] Nach dem Tod keine weiteren Angriffe
+14. [PASS] Respawn nach 20 Sekunden
+Beobachtungen: -
+
+Z14 – Twilla Tree (Spawn 14344)
+1. [PASS] Beide Körperhälften korrekt dargestellt
+2. [PASS] Fernkampfschaden auf Distanz
+3. [PASS] Fernkampfanimation der unteren Hälfte
+4. [FAIL] Fernkampfanimation der oberen Hälfte (Retest)
+5. [FAIL] Fernkampfeffekt sichtbar
+6. [PASS] Nahkampfschaden auf kurzer Distanz
+7. [PASS] Nahkampfanimation der unteren Hälfte
+8. [FAIL] Nahkampfanimation der oberen Hälfte (Retest)
+9. [PASS] Angriffe und Schaden synchron
+10. [PASS] Bleibt stationär
+11. [FAIL] Drehbewegungen flüssig (Retest)
+12. [FAIL] Trefferanimation vorhanden
+13. [PASS] Untere Hälfte spielt Todesanimation
+14. [FAIL] Obere Hälfte spielt Todesanimation (Retest)
+15. [FAIL] Obere Hälfte bewegt sich 10 Sekunden nach dem Tod nicht mehr
+16. [PASS] Nach dem Tod keine weiteren Angriffe
+17. [PASS] Vollständiger Respawn nach 20 Sekunden
+Beobachtungen: ich denke die obere hälste macht neben der idle animation nicht  dreht sich immernoch
+
+Z14 – BattleWalker (Spawn 14348)
+1. [PASS] Modell und Idle korrekt
+2. [PASS] Porträt, Health und Focus sichtbar
+3. [PASS] Fernkampfschaden vorhanden
+4. [PASS] Zweiter unterscheidbarer Angriff vorhanden
+5. [FAIL] Angriffsanimation vorhanden
+6. [FAIL] Angriffseffekt sichtbar
+7. [FAIL] Angriffsgeräusch vorhanden
+8. [PASS] Angriffe und Schaden synchron
+9. [PASS] Kampflog zeigt Angriffe
+10. [FAIL] Trefferanimation vorhanden
+11. [PASS] Todesanimation vorhanden
+12. [PASS] Nach dem Tod keine weiteren Angriffe
+13. [PASS] Respawn nach 20 Sekunden
+Beobachtungen: name nicht richtigb dargestellt im combat log
+
+Z14 – Ancient Drone (Spawn 14349)
+1. [PASS] Modell und Idle korrekt
+2. [PASS] Porträt, Health und Focus sichtbar
+3. [PASS] Fernkampfschaden vorhanden
+4. [PASS] Zweiter unterscheidbarer Angriff vorhanden
+5. [FAIL] Angriffsanimation vorhanden
+6. [FAIL] Angriffseffekt sichtbar
+7. [FAIL] Angriffsgeräusch vorhanden
+8. [PASS] Angriffe und Schaden synchron
+9. [PASS] Kampflog zeigt Angriffe
+10. [FAIL] Trefferanimation vorhanden
+11. [FAIL] Todesanimation vorhanden
+12. [PASS] Nach dem Tod keine weiteren Angriffe
+13. [PASS] Respawn nach 20 Sekunden
+Beobachtungen: -
+
+Z14 – Friedliche Malfunctioning Drone (Spawn 14347)
+1. [PASS] Ursprüngliche Drone weiterhin vorhanden
+2. [PASS] Drone bleibt friedlich
+3. [PASS] Drone greift nicht selbstständig an
+Beobachtungen: -
+
+Z12 – NID Guard (Spawn 14300)
+1. [PASS] Porträt, Health und Focus sichtbar
+2. [PASS] Schussanimation zuverlässig
+3. [PASS] Mündungsfeuer und Projektil zuverlässig
+4. [FAIL] Schussgeräusch zuverlässig
+5. [FAIL] Einschlageffekt zuverlässig
+6. [FAIL] Schuss, Sound, Effekt und Schaden synchron (Retest)
+7. [PASS] Bewegt sich flüssig zur Deckung
+8. [PASS] Setzt Angriffe nach dem Deckungswechsel fort
+9. [PASS] Keine auffällig langen Angriffspausen (Retest)
+10. [FAIL] Trefferanimation zuverlässig
+11. [PASS] Todesanimation zuverlässig
+12. [PASS] Loot und Respawn funktionieren
+Beobachtungen: nid solltre mehr abstand halten z.b. den hinteren dekcung wall nutzen,  sound kommt zu spät schuss effekt und schaden passen treffer effekter immernoch nicht zuverlässig, 
+
+Z12 – Prisoner Retrieval Unit (Spawn 14301)
+1. [PASS] Porträt, Health und Focus sichtbar
+2. [PASS] Energiestrahl zuverlässig sichtbar
+3. [PASS] Angriffsgeräusch vorhanden
+4. [PASS] Strahl, Sound und Schaden synchron
+5. [FAIL] Eigene Körperanimation beim Angriff sichtbar (Retest)
+6. [FAIL] Trefferanimation vorhanden (Retest)
+7. [PASS] Name im Kampflog korrekt
+8. [NOT TESTED] Tod und Respawn funktionieren
+Beobachtungen: keine nahkampf animationen attakce läuft sieht man im log aber sonst nichts von der nahkampf attacke
+
+Z12 – ScavDog (Spawn 14302)
+1. [FAIL] Beißanimation vorhanden (Retest)
+2. [PASS] Speicheleffekt vorhanden
+3. [PASS] Eigenes Angriffsgeräusch vorhanden
+4. [FAIL] Biss, Sound und Schaden synchron (Retest)
+5. [FAIL] Drehbewegung ohne abruptes Springen (Retest)
+6. [PASS] Keine falschen Schusswaffeneffekte
+7. [FAIL] Trefferanimation vorhanden (Retest)
+8. [PASS] Todesanimation vorhanden
+9. [PASS] Respawn funktioniert
+Beobachtungen: name wird im log nicht angezeigt 
+
+Z12 – Praxis Jaffa Guard (Spawn 14303)
+1. [PASS] Modell und Rüstung korrekt
+2. [FAIL] Projektil verlässt sichtbar die Stabwaffe
+3. [FAIL] Projektil trifft den Spieler
+4. [PASS] Fernkampfanimation vorhanden
+5. [PASS] Fernkampfgeräusch vorhanden
+6. [FAIL] Fernkampf und Schaden synchron (Retest)
+7. [PASS] Nahkampfanimation vorhanden
+8. [PASS] Nahkampfgeräusch vorhanden
+9. [PASS] Nahkampf und Schaden synchron
+10. [FAIL] Keine falschen Schusseffekte beim Nahkampfschlag
+11. [FAIL] Trefferanimation zuverlässig (Retest)
+12. [PASS] Todesanimation zuverlässig (Retest)
+13. [PASS] Name im Kampflog korrekt
+14. [PASS] Respawn funktioniert
+Beobachtungen: -
+
+Z12 – Praxis Jaffa Lieutenant (Spawn 14304)
+1. [PASS] Modell und Rüstung korrekt
+2. [FAIL] Projektil verlässt sichtbar die Stabwaffe
+3. [FAIL] Projektil trifft den Spieler
+4. [PASS] Fernkampfanimation vorhanden
+5. [PASS] Fernkampfgeräusch vorhanden
+6. [PASS] Fernkampf und Schaden synchron (Retest)
+7. [PASS] Nahkampfanimation vorhanden
+8. [PASS] Nahkampfgeräusch vorhanden
+9. [PASS] Nahkampf und Schaden synchron
+10. [FAIL] Keine falschen Schusseffekte beim Nahkampfschlag
+11. [FAIL] Trefferanimation zuverlässig (Retest)
+12. [PASS] Todesanimation zuverlässig (Retest)
+13. [PASS] Name im Kampflog korrekt
+14. [PASS] Respawn funktioniert
+Beobachtungen: -
+
+Z13 – Horden (Spawn 14321)
+1. [PASS] Modell korrekt
+2. [PASS] Verfolgt den Spieler
+3. [PASS] Nahkampfschaden vorhanden
+4. [FAIL] Idle- und Bewegungsanimation vorhanden (Retest)
+5. [FAIL] Angriffsanimation vorhanden (Retest)
+6. [PASS] Todeszustand funktioniert
+7. [PASS] Respawn nach 30 Sekunden
+Beobachtungen: da dergegner keine vollständigclient assetshat entfernen wir ihn ersmtal komplett
+
+Allgemein – Regressionstests
+1. [PASS] Eigener Fernkampf funktioniert
+2. [FAIL] Eigener Nahkampf funktioniert
+3. [PASS] Eigene Angriffsanimationen funktionieren
+4. [PASS] Eigene Kampfgeräusche funktionieren
+5. [PASS] Normale Treffer werden korrekt angezeigt
+6. [PASS] Kritische Treffer werden korrekt angezeigt
+7. [PASS] Streifende Treffer werden korrekt angezeigt
+8. [PASS] Kampflog funktioniert nach mehreren verschiedenen Gegnern
+9. [PASS] Gegner beendet beim Weglaufen den Kampf
+10. [PASS] Gegner kehrt zu seinem Standort zurück
+11. [PASS] Gegner greift danach erneut an
+12. [PASS] Ziel wird nach dem Tod des Gegners korrekt entfernt
+13. [PASS] Friedliche NPCs bleiben friedlich
+14. [PASS] Spielertod und Release funktionieren
+15. [NT] NPC wechselt korrekt zwischen zwei Spielern als Ziel
+16. [PASS] Keine Abstürze, Freezes oder Verbindungsprobleme
+Beobachtungen: generell läuft combat nocxh nicht flüssig gegner verhalten sich noch recht buggy und geh nochmal alle combat gegner test spawns durch und püasse sie beser der umgebung und deckung an z.b. das unas camp eignet suich gut für testrs oder die offene flächen oder die area links vom spawn erweitere deinen nächsten fix prompt nach unseren erkentnissen auch um einen generellen combat  npc pass also diesmal alle npcs durchgehen elche eine kampf rolle haben und generell alles weitere was damit zutun hat mach den neuen prompt narren sicher ich will das claude nochmal alles durchgeht cliejt und server seitig für jeden combat npc ich will das wir endlich animationenn korrekt haben alles synchron das es spass macht gegen gegner zu kämpfen und es alles füpr ein mmo passt
+Gesamt: 333/334 bewertet

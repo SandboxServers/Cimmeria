@@ -1,0 +1,1129 @@
+# Stargate Worlds – Master NPC Combat Reconstruction and Quality Campaign
+
+## PR #2100 Live UAT Corrective Handoff and Full Combat NPC Audit
+
+**Date:** 2026-11-29  
+**Tested server baseline:** PR #2100, main commit `3f87b7e1`  
+**Previous baseline:** PR #2098  
+**Campaign scope:** Server, client, original assets, combat presentation, combat AI, NPC configuration, encounter quality, Debug Area and regression testing.
+
+---
+
+## 1. Executive objective
+
+The current NPC combat system is functional at a basic mechanical level, but it is not yet sufficiently polished, reliable, synchronized or enjoyable for an MMORPG.
+
+PR #2098 and PR #2100 established important foundations, investigated several problems and implemented new ability assignments. However, many of the actual defects identified during the previous UAT remain unresolved.
+
+The next campaign must go beyond individual Debug Area corrections.
+
+I want a comprehensive investigation and reconstruction of **every NPC intended to participate in combat**, including the original client resources, server implementation, ability assignments, animations, effects, sounds, targeting, combat behavior and their integration.
+
+Our objective is a coherent, responsive and enjoyable combat experience that preserves and restores the original Stargate Worlds assets and intended gameplay wherever evidence is available.
+
+Do not consider an NPC complete merely because it can deal damage.
+
+A functioning combat NPC must also present its actions correctly, respond to hits, move appropriately, interact with the environment and complete its combat lifecycle reliably.
+
+This is a master campaign. Divide it into manageable implementation waves and separate PRs as necessary, but do not silently reduce its scope.
+
+## 2. Latest live UAT results
+
+PR #2100 was tested on the updated game server.
+
+Raw results:
+
+- Total test rows: 334
+- PASS: 215
+- FAIL: 92
+- NOT TESTED: 27
+- Pass rate among executed tests: approximately 70%
+
+The Titan's 25 test rows were not executed during this session. Do not interpret them as passing or failing observations.
+
+The previous Titan findings remain valid outstanding issues until retested.
+
+The latest raw UAT results and comments must be preserved as an independent evidence document.
+
+Where a manually selected PASS conflicts with a written observation, preserve the raw result and add a separate interpretation such as intermittent, uncertain or requires retest.
+
+Do not silently normalize contradictory evidence.
+
+## 3. Mandatory reconciliation of existing work
+
+Before beginning implementation, reconcile this handoff against:
+
+- PR #2098 and PR #2100.
+- The original corrective UAT handoff.
+- All NPC combat campaign ledgers.
+- NPC Combat Reference, V1.1, V1.2 and V2.
+- `lomiada-handoff-2026-11-29-reconcile.md`.
+- The sync and hiccup investigation.
+- All existing reverse-engineering findings.
+- All existing reserved, ready, blocked and incomplete packets.
+- The complete combat NPC and ability inventory.
+
+At minimum, reconcile:
+
+- NY-53h: missing hit-sequence telemetry.
+- NY-53l: creature-specific hit animation research.
+- NY-53m: player hit-animation pipeline.
+- NX-32e: address-map reconciliation.
+- NY-53d-a/b: facing and smooth rotation.
+- NY-53p: client-side synchronization measurement.
+- NY-54k: architect gate.
+- NY-54l: per-template spacing and reach.
+- NY-54m: target-frame investigation and correction.
+- NY-54n: Titan beam correction.
+- NY-54o: Twilla second-body presentation.
+- NY-54p: creature one-shot activation.
+- D-NY9, D-NY16, D-NY18 and D-NY19.
+- All outstanding L3 lab rows and required retests.
+
+Do not duplicate completed work. However, an investigation marked complete must not be mistaken for the corresponding gameplay defect being fixed.
+
+Every unresolved item must have a responsible packet, explicit dependencies, acceptance criteria and a current status.
+
+If a maintainer decision, client patch capability or lab access is required, identify the exact dependency and keep the functionality tracked as incomplete.
+
+## 4. P0 – Shared combat synchronization and lifecycle
+
+This is one of the most important priorities of the entire campaign.
+
+Multiple NPCs continue to show incorrect synchronization between:
+
+- Target acquisition.
+- Facing and aiming.
+- Attack preparation.
+- Attack animation.
+- Weapon discharge or melee contact.
+- Projectile and particle effects.
+- Attack sound.
+- Impact effect.
+- Damage and stat changes.
+- Target hit reaction.
+- Combat log.
+- Attack recovery and cooldown.
+- Death and cleanup.
+
+Observed defects include:
+
+- Sounds occurring after the corresponding attack.
+- Damage occurring without an appropriate animation.
+- Projectiles or effects appearing without a visible attack animation.
+- Continued firearm effects during melee combat.
+- NPCs attacking before facing the player properly.
+- Missing or intermittent target reactions.
+- Combat appearing irregular, delayed and visually disconnected.
+- Persistent attack effects after an NPC has died.
+
+Investigate the complete server-to-client lifecycle.
+
+Use a shared trace or correlation mechanism where appropriate so that an individual attack can be followed through ability selection, facing, launch, presentation, impact, damage, sound, target reaction and completion.
+
+Determine the original intended behavior before changing timing.
+
+Investigate:
+
+- The 2-second NPC AI decision cadence.
+- The 100 ms movement and facing updates.
+- Cooldown quantization caused by the AI cadence.
+- Facing updates occurring after attack launches.
+- Client-side sequence processing.
+- Animation timing and AnimNotifies.
+- Projectile travel time and impact delay.
+- FMOD sound triggering.
+- Duplicate, delayed or dropped presentation events.
+- Client combat queue behavior.
+- Sequence cancellation and completion.
+- Attack interruption and death cleanup.
+
+Do not blindly apply a universal delay or increase every tick frequency.
+
+Determine which timing mechanisms belong to the AI, combat execution, networking, animation system and presentation layer.
+
+NPCs should face their target appropriately before attacks that require aiming. Aiming requirements must respect the original abilities and their behavior rather than imposing the same rule on every ability.
+
+The result should be responsive and natural combat without unnecessary pauses or disconnected damage, animation and audio.
+
+## 5. P0 – Player melee combat
+
+The latest regression test failed for player melee combat.
+
+Player ranged combat, player attack animations, combat sounds and normal/critical/glancing hit displays otherwise passed.
+
+Investigate player melee independently from NPC melee.
+
+Reproduce the failure and inspect:
+
+- Equipped weapon and unarmed attack paths.
+- Target selection.
+- Melee range validation.
+- Ability requirements.
+- Attack launch.
+- Damage application.
+- Animation playback.
+- Sound and impact presentation.
+- Combat log.
+- Cooldown and repeated melee attacks.
+
+Do not introduce changes to functioning player ranged combat while correcting melee.
+
+Add regression coverage for both player melee and ranged combat.
+
+## 6. P0 – Target frame, portrait, Health and Focus
+
+The target-frame problem is not limited to the Titan.
+
+During the latest tests, several NPCs displayed no portrait, Health or Focus, while others worked.
+
+The Bull Jaffa also demonstrated that the UI can behave inconsistently.
+
+Perform a complete client and server audit of the NPC target frame.
+
+Investigate separately:
+
+- Portrait generation.
+- NPC name.
+- Health and maximum Health.
+- Focus and maximum Focus.
+- Initial target selection.
+- Subsequent stat updates.
+- Switching between different NPCs.
+- Repeated selection of the same NPC.
+- Death and despawn.
+- Respawn.
+- Appearance and BodySet availability.
+- Client entity lifecycle and UI refresh behavior.
+
+Compare working and failing templates.
+
+Do not confuse this issue with the separate NPC attack-target witness synchronization system.
+
+The existing investigation suggests that missing stat packets alone do not explain the problem. Continue through the original client UI and native functions.
+
+If a client-side correction is necessary, document and prepare it for maintainer approval.
+
+Verify portrait and resource bars independently rather than recording them as one combined test result.
+
+## 7. P0 – Attack and persistent-effect cleanup
+
+The Straegis Beacon demonstrated a particularly important lifecycle defect.
+
+A red-white beam remained on the player after the Beacon died. Red circular effects were also observed around the player's movement locations.
+
+The exact effect ownership and cause are not yet established.
+
+Investigate whether these are:
+
+- Persistent particle instances.
+- Repeated or delayed sequence events.
+- Ability effects that are not removed.
+- Uncancelled looping effects.
+- Detached or incorrectly attached emitters.
+- Client-side effect lifetime errors.
+- A combination of server and client behavior.
+
+Distinguish actual continued damage from visual effects that remain after combat has ended.
+
+Verify cleanup on:
+
+- NPC death.
+- Player death.
+- Target loss.
+- Disengagement.
+- Leash reset.
+- Despawn.
+- Respawn.
+- Ability cancellation.
+
+Apply the resulting lifecycle audit to all applicable NPC attacks, not only the Beacon.
+
+## 8. Full movement, facing, spacing and tactical AI pass
+
+Review the NPC movement and combat decision systems comprehensively.
+
+### Facing and rotation
+
+Several creatures still turn abruptly or snap toward the player.
+
+Affected examples include:
+
+- ScavDog.
+- AMBRat.
+- Carnosaur.
+- Rhinolion.
+- Lenny.
+- Twilla Tree.
+- Hostile Malfunctioning Drone.
+
+Implement evidence-supported smooth orientation and movement behavior.
+
+Inspect movement interpolation, turn rates, animation blending, movement states and the relationship between facing updates and attacks.
+
+Preserve the original intended stationary behavior of stationary NPCs.
+
+### Collision and combat distance
+
+Incorrect combat spacing remains visible.
+
+Examples:
+
+- Carnosaur neck intersection.
+- Rhinolion body intersection.
+- Lenny body/head intersection.
+- Incorrect Bull Jaffa melee spacing.
+- Previously reported Titan reach issues.
+
+Investigate actual body dimensions, mesh origin, scale, forward extents, physics bodies, collision representation and attack reach.
+
+Use the existing NY-54d/e findings, but do not assume that a mesh's forward extent is automatically equivalent to its gameplay collision radius.
+
+Establish a coherent contract for:
+
+- Chase stopping distance.
+- Melee attack reach.
+- Collision avoidance.
+- Ranged attack distance.
+- Large creatures.
+- Stationary creatures.
+- Flying mechanical NPCs.
+
+Prevent NPCs from unnecessarily entering or overlapping the player.
+
+Avoid arbitrary universal distances.
+
+### Tactical ranged behavior
+
+Ranged NPCs should maintain appropriate combat distance and use suitable positions.
+
+The NID Guard should make better use of available cover, including more distant cover positions where appropriate.
+
+Investigate:
+
+- Ranged hold bands.
+- Minimum and preferred combat distance.
+- Line of sight.
+- Cover suitability.
+- Cover selection.
+- Movement between cover positions.
+- Attack timing before and after movement.
+- Melee and ranged ability selection.
+- Unnecessary movement and repeated repositioning.
+
+Do not turn this into an unsupported difficulty or balance redesign.
+
+Use original behavior where recoverable and clearly label reconstructed tactical behavior.
+
+## 9. Individual NPC corrective findings
+
+### 9.1 Straegis Titan – Template 79 / Spawn 14320
+
+The Titan was not retested in the latest session.
+
+It remains an incomplete and high-priority encounter.
+
+The goal is to restore a fully functioning boss, not permanently accept an animated model that cannot animate.
+
+Investigate and restore:
+
+- Original AnimSet and AnimTree integration.
+- BodySet AnimationTreeName and BodyStances.
+- Idle, walk and run animations.
+- Melee and ranged attack animations.
+- Hit reactions.
+- Death animation.
+- Phase transition.
+- Tasker creation and detonation presentation.
+- Correct ranged beam targeting.
+- Heart and base visual effects.
+- Damaged-phase effects.
+- Appropriate melee reach.
+- Combat log and ability identification.
+- Target portrait and resource bars.
+- Combat reset and effect cleanup.
+
+Use NY-54g's identified server-side beam retarget route where validated.
+
+The currently recovered Titan animation assets should be used wherever possible.
+
+If sound assets are unavailable, provide a precise missing-asset inventory. Continue searching available original builds before considering any reconstruction.
+
+Do not assign unrelated generic monster sounds.
+
+Any necessary client patch must be planned and explicitly approved under the repository's maintainer rules.
+
+### 9.2 Straegis Fighter – Template 78 / Spawn 14345
+
+The Fighter now attacks and deals damage.
+
+Confirmed working:
+
+- Model.
+- Idle.
+- Aggression.
+- Energy Shock damage.
+- Combat-log attribution.
+- Death.
+- Respawn.
+
+Outstanding:
+
+- Portrait, Health and Focus.
+- Attack animation.
+- Energy effects.
+- Attack sound.
+- Synchronization.
+- Hit reactions.
+
+Investigate the original Fighter-specific animations and presentation resources.
+
+Validate whether Energy Shock 221 is an appropriate ability assignment and whether the selected presentation path is compatible with the Fighter's client assets.
+
+Do not assume that a working damage assignment proves the presentation is correct.
+
+### 9.3 Straegis Beacon – Template 77 / Spawn 14346
+
+The new Beacon attack is functional at a mechanical level.
+
+Observed:
+
+- The Beacon attacks.
+- Damage is applied.
+- A visible energy effect appears on the player.
+- The Beacon remains stationary.
+- The glow effect is present.
+- Respawn works.
+
+Outstanding:
+
+- Target portrait and resource bars.
+- Missing attack sound.
+- Missing hit reactions.
+- Persistent beam/effect after death.
+- Uncertain attack animation.
+- Overall visual and behavioral quality.
+
+The Beacon is not complete.
+
+Investigate the observed red-white beam and red circular effects.
+
+Keep the existing damage values clearly identified as reconstructed placeholders until an appropriate balancing decision is made.
+
+### 9.4 Firearm human – Template 1395 / Spawn 14360
+
+This NPC is largely functional.
+
+Outstanding issues:
+
+- Incorrect or delayed firearm audio.
+- Animation, sound and damage are not synchronized.
+- Hit reactions occur inconsistently.
+- NPC sometimes fires before correctly aiming toward the player.
+- Ranged effects can occur during melee without a corresponding firing animation.
+
+Preserve the functioning melee attack, model, movement, death and respawn behavior.
+
+Use this NPC as a reference case for the shared firearm and melee synchronization pipeline.
+
+### 9.5 Jaffa Staff – Template 34 / Spawn 14361
+
+Outstanding:
+
+- Target portrait and resource bars.
+- Missing visible staff projectile.
+- Incorrect projectile origin or target presentation.
+- Attack animation, audio and damage are not synchronized.
+- Hit reactions absent.
+
+Apply the findings to all relevant staff-weapon NPCs, including the Praxis Guard and Lieutenant.
+
+Investigate the original staff socket and projectile path.
+
+Do not merely spawn an unrelated projectile.
+
+### 9.6 Goa'uld Ashrak Assassin – Template 211 / Spawn 14362
+
+This NPC requires a comprehensive correction.
+
+Observed:
+
+- Appears naked apart from the hand device.
+- Holds out its hand during the apparent ranged attack.
+- Missing appropriate ranged effects.
+- Missing appropriate ranged sound.
+- No recognizable functioning melee attack.
+- Incorrect attack presentation.
+- Combat log identifies the attack as a staff attack.
+- Enters a T-pose when hit.
+- Missing target portrait and resource bars.
+- Very high Health prevents convenient normal testing.
+
+The current template uses the Ribbon Device while receiving staff-related ability IDs 584 and 710.
+
+Investigate this relationship thoroughly using original client assets and the earliest available original data.
+
+Do not automatically assume either the current staff-based assignment or another existing Ribbon Device assignment is correct.
+
+Inspect:
+
+- Original appearance components.
+- Clothing and armor.
+- BodySet.
+- AnimSets and animation compatibility.
+- Ribbon Device weapon bindings.
+- Relevant Goa'uld Kismet scripts.
+- Original ranged and melee ability assignments.
+- Effects and audio.
+- Combat-log naming.
+- Hit reaction and T-pose cause.
+
+Preserve original world NPC statistics unless a separate balancing decision approves changes.
+
+If necessary, create a separate test-only version with suitable Health and level for manual testing rather than weakening the original world NPC.
+
+The death and respawn PASS entries require clarification because the tester could not kill the NPC normally.
+
+### 9.7 Unarmed Bull Jaffa – Template 82 / Spawn 14363
+
+The newly assigned fist combat is one of the more successful additions.
+
+Working:
+
+- Unarmed appearance.
+- Aggression.
+- Pursuit.
+- Faust/melee damage.
+- Fist animation and sound.
+- Combat synchronization.
+- Death and respawn.
+
+Outstanding:
+
+- Incorrect melee spacing.
+- Intermittent hit reactions.
+- Potentially intermittent target-frame behavior.
+
+Use this as a reference for the wider unarmed humanoid family.
+
+Validate the assignment across all other affected unarmed human and Jaffa templates.
+
+### 9.8 Hostile Malfunctioning Drone – Template 1396 / Spawn 14364
+
+Working:
+
+- Hostility.
+- Damage.
+- Model.
+- Basic movement.
+- Death and respawn.
+
+Outstanding:
+
+- Abrupt rotation.
+- Missing attack animation.
+- Missing attack effects.
+- Missing attack sound.
+- Incorrect synchronization.
+- Missing hit reactions.
+
+Investigate original drone-specific presentation resources.
+
+The original peaceful Malfunctioning Drone, template 69, must remain peaceful. Its peaceful behavior passed the latest test.
+
+### 9.9 AMBRat – Template 74
+
+Outstanding:
+
+- Abrupt rotation.
+- Missing attack animation.
+- Missing hit reaction.
+- Missing death animation.
+
+### 9.10 Carnosaur – Template 71
+
+Outstanding:
+
+- Abrupt rotation.
+- Body intersection.
+- Missing attack animation.
+- Missing hit reaction.
+
+Death animation worked in the latest test.
+
+### 9.11 Rhinolion – Template 75
+
+Outstanding:
+
+- Abrupt rotation.
+- Body intersection.
+- Missing attack animation.
+- Missing hit reaction.
+- Missing death animation.
+
+### 9.12 Lenny – Template 73
+
+Outstanding:
+
+- Abrupt rotation.
+- Body intersection.
+- Missing attack animation.
+- Missing hit reaction.
+
+Death animation worked.
+
+Investigate adult Lenny, baby Lenny and relevant pet variants independently.
+
+Do not assume that identical family names imply identical abilities or combat roles.
+
+### 9.13 Twilla Tree – Template 80
+
+Important improvement:
+
+- Lower-body ranged and melee attack animations are now visible.
+- Both ranged and melee damage work.
+- Lower-body death animation works.
+
+Outstanding:
+
+- Upper-body ranged animation.
+- Upper-body melee animation.
+- Upper-body death animation.
+- Upper-body continues moving or rotating after death.
+- Missing ranged presentation effect.
+- Missing hit reactions.
+- Abrupt rotation.
+
+The upper body appears largely restricted to its idle behavior.
+
+Investigate and restore coordinated operation of Playback and TopPlayback.
+
+Both body components must behave as one coherent NPC throughout the combat lifecycle.
+
+Preserve stationary behavior.
+
+### 9.14 BattleWalker – Template 70
+
+Outstanding:
+
+- Missing attack animations.
+- Missing attack effects.
+- Missing attack sounds.
+- Missing hit reactions.
+- Incorrect or incomplete combat-log name.
+
+Two attacks were distinguishable in the latest test.
+
+Verify the presentation of both assigned abilities individually.
+
+Do not invent an original localized NPC name where no original evidence exists. Investigate original text and the approved naming/fallback policy.
+
+### 9.15 Ancient Drone – Template 81
+
+Outstanding:
+
+- Missing attack animations.
+- Missing attack effects.
+- Missing attack sounds.
+- Missing hit reactions.
+- Missing death animation.
+
+Two attacks were distinguishable.
+
+Investigate each ability's original presentation and the available client animation nodes.
+
+### 9.16 NID Guard – Template 24
+
+Outstanding:
+
+- Delayed or inconsistent firing audio.
+- Unreliable impact effects.
+- Unreliable hit reactions.
+- Overall attack synchronization.
+- Tactical cover and distance selection.
+
+The tester observed that shot effects and damage can correspond while the sound arrives too late.
+
+Movement to cover and continued attacks after reaching cover passed the latest test.
+
+Improve appropriate cover selection without breaking those working behaviors.
+
+### 9.17 Prisoner Retrieval Unit – Template 4
+
+The ranged beam, sound, damage synchronization and combat-log name passed.
+
+Outstanding:
+
+- Missing visible body attack animation.
+- Missing hit reactions.
+
+The tester also described an apparent melee attack in the combat log without visible presentation.
+
+This conflicts with the current known ability assignment, which is ranged Energy Shock 221 only.
+
+Investigate the exact combat-log line and attack classification before adding or modifying a melee ability.
+
+Do not treat the observation as proof of an existing melee attack.
+
+### 9.18 ScavDog – Template 76
+
+Outstanding:
+
+- Missing bite animation.
+- Incorrect bite/sound/damage synchronization.
+- Abrupt rotation.
+- Missing hit reactions.
+- Missing attacker name in the combat log.
+
+Preserve the functioning saliva effect, creature-specific sound and death animation.
+
+Investigate the existing one-shot activation limitation and the alternative shipped Kismet paths.
+
+### 9.19 Praxis Jaffa Guard and Lieutenant – Templates 1380/1381
+
+Outstanding:
+
+- Missing or unreliable staff projectile presentation.
+- Incorrect projectile origin and impact.
+- Synchronization defects, especially on the Guard.
+- Incorrect ranged effects during melee.
+- Unreliable hit reactions.
+
+The Lieutenant's ranged synchronization was rated PASS in this session.
+
+A separate valid ranged attack during melee cooldown must not automatically be classified as a defect.
+
+The defect is incorrect or disconnected presentation, such as ranged effects without the corresponding attack animation.
+
+Preserve correct appearance differences, melee attacks, death animations, naming and respawn.
+
+### 9.20 Horden – Template 72
+
+Remove the Horden from active combat content for now because its original animation resources are incomplete.
+
+Do not treat an unanimated Horden as a finished combat NPC.
+
+Audit all active Horden combat placements and report any mission, spawn, loot or script dependencies before disabling them.
+
+Remove or disable the active encounter and relevant combat test placement without destroying historical source assets, original evidence, templates or research records.
+
+If other world or mission dependencies prevent complete removal, document them explicitly and obtain the necessary decision.
+
+Preserve the Horden as an incomplete restoration candidate for the future.
+
+Do not spend this campaign creating arbitrary replacement animations for it.
+
+## 10. Comprehensive client animation and presentation audit
+
+Do not restrict the investigation to server-side ability assignments.
+
+The previous campaigns already established that an existing AnimSequence and a valid server sequence do not guarantee that the client can play the animation.
+
+Investigate all relevant client systems, including:
+
+- AnimSets.
+- AnimSequences.
+- AnimTrees.
+- BodySets and BodyComponents.
+- BodyStances.
+- AnimationTreeName.
+- CachedNodeNames.
+- Playback and TopPlayback.
+- SequenceListPlayer.
+- One-shot activation.
+- bSearchAnimTree.
+- Animation masks.
+- AnimNotifies.
+- Animation blending.
+- Movement and posture states.
+- Weapon-specific stances.
+- Weapon and projectile sockets.
+- Kismet sequences and NVPs.
+- Hit and death Kismet graphs.
+- Particle systems.
+- FMOD events and sound banks.
+
+Use actual package exports, object references, animation metadata and executable behavior as evidence.
+
+Do not rely solely on string matches or animation filenames.
+
+For every combat animation, establish where possible:
+
+1. The original package and export.
+2. The compatible skeleton or body type.
+3. Its original animation name.
+4. The AnimTree node that can play it.
+5. The original event or ability using it.
+6. The associated server sequence and parameters.
+7. Expected timing.
+8. Actual client playback behavior.
+9. Missing links or incompatible configuration.
+10. The proposed correction and supporting evidence.
+
+Investigate server-only solutions using original shipped client scripts first where appropriate.
+
+Where no reliable server-only route exists, prepare the required client patch proposal.
+
+Client-side changes must remain separate, versioned, reversible and explicitly approved by the maintainer.
+
+Do not permanently classify recoverable functionality as a known limitation simply because a client patch is required.
+
+## 11. Full audit of every combat NPC
+
+This is a major expansion beyond the previous Debug Area roster.
+
+Create a complete master inventory of all NPC templates and classify their intended roles.
+
+Include:
+
+- Hostile humanoids.
+- Armed humans.
+- Unarmed humans.
+- Jaffa.
+- Goa'uld.
+- Asgard and other relevant archetypes.
+- Organic creatures.
+- Mechanical NPCs.
+- Bosses and elite enemies.
+- Stationary combat entities.
+- Turrets and deployables.
+- Combat companions and pets.
+- Summoned entities.
+- Encounter-specific NPCs.
+- Mission-specific combat NPCs.
+- Friendly NPCs capable of assisting in combat.
+- Passive variants that must remain peaceful.
+
+Do not assume every template is intended to fight.
+
+Review NPCs with missing ability sets, existing ability sets, placeholders, disabled attacks or incomplete original resources.
+
+The audit must include existing assignments, not merely fill missing ones.
+
+For every relevant template, record:
+
+- Template ID and display name.
+- Original name evidence.
+- NPC family and combat role.
+- World and spawn locations.
+- Mission and script dependencies.
+- Faction and hostility.
+- Level and original statistics.
+- Model, appearance components and BodySet.
+- Equipped weapon.
+- Existing ability set.
+- Individual assigned abilities.
+- Original evidence for those abilities.
+- Ranged and melee behavior.
+- Attack range and movement policy.
+- Cover behavior.
+- Available attack animations.
+- Hit and death animations.
+- Effects and sounds.
+- Event sets, sequence IDs and presentation overrides.
+- Client compatibility and missing resources.
+- Current implementation status.
+- Required fixes.
+- Evidence classification.
+- Automated test status.
+- Live UAT status.
+
+Include the previously established NPC and creature master inventory as an input, but revalidate it against the current repository and all available original evidence.
+
+Identify shared NPC families that can use a validated common pipeline.
+
+Do not duplicate identical implementations unnecessarily.
+
+However, shared family validation does not automatically prove that every individual template has correct equipment, appearance, abilities or animation bindings.
+
+Provide a template-level completion matrix so that no combat NPC is silently omitted.
+
+## 12. Debug Area redesign and expansion
+
+Review all existing combat test spawns and their suitability for testing.
+
+The current roster should be adapted more carefully to the environment.
+
+Use the available Debug Area locations appropriately, including:
+
+- The Unas camp where suitable.
+- Open terrain.
+- The area to the left of the arrival point.
+- Existing cover walls and combat structures.
+- Suitable large-creature terrain.
+- Existing isolated test ranges.
+
+Inspect actual terrain, navigation mesh, spawn heights, collision and cover nodes before relocating NPCs.
+
+Do not place enemies arbitrarily.
+
+Create practical test locations for:
+
+- Standard ranged enemies.
+- Cover-using firearm enemies.
+- Melee humanoids.
+- Unarmed enemies.
+- Staff and Ribbon Device enemies.
+- Organic melee creatures.
+- Mechanical ranged enemies.
+- Flying enemies.
+- Large creatures.
+- Stationary entities.
+- Boss encounters.
+- Multi-NPC combat.
+- Mixed melee and ranged groups.
+- Two-player targeting and combat synchronization.
+
+Ensure test encounters do not accidentally overlap through aggression radius, patrol routes or line of sight.
+
+Provide adequate room to test both melee and ranged combat.
+
+Preserve a reliable and accessible test route.
+
+Test-specific statistics or fixtures must not silently modify original world NPC statistics.
+
+Maintain a complete spawn registry with exact coordinates, template IDs, expected behavior and the corresponding test purpose.
+
+## 13. Original assets and reconstruction policy
+
+Prioritize the following evidence order:
+
+1. Recovered original client assets and confirmed client behavior.
+2. Original server code and earliest recovered data.
+3. Confirmed current Cimmeria behavior.
+4. Strongly inferred behavior.
+5. Explicitly reconstructed behavior.
+6. Unresolved or missing evidence.
+
+Search available original client builds when relevant resources appear absent.
+
+Do not invent missing animation assets, sounds, names, abilities or intended behavior.
+
+Do not borrow unrelated creature animations or sounds merely to make a test appear successful.
+
+Where original resources cannot be recovered, maintain a precise missing-resource list and a separate reconstruction proposal.
+
+Distinguish missing assets from existing assets that are not correctly activated.
+
+Do not undertake unsupported damage, Health, cooldown or difficulty balancing as part of presentation fixes.
+
+## 14. Implementation waves
+
+### Wave A – Reconciliation and shared foundations
+
+- Complete the full handoff reconciliation.
+- Reproduce the player melee failure.
+- Complete the outstanding synchronization investigations.
+- Run the necessary integrated lab measurements.
+- Correct the shared combat event lifecycle.
+- Investigate target-frame defects.
+- Correct attack facing and presentation timing.
+- Correct persistent-effect cleanup.
+
+### Wave B – Movement and tactical behavior
+
+- Smooth rotation and movement.
+- Per-template spacing and melee reach.
+- Ranged distance management.
+- Cover selection and cover movement.
+- Appropriate melee and ranged attack selection.
+- Death, disengagement and reset behavior.
+
+### Wave C – Client presentation infrastructure
+
+- Complete the shared animation activation investigation.
+- Restore compatible original Kismet and AnimTree paths.
+- Complete hit and death presentation investigations.
+- Investigate the Jaffa projectile pipeline.
+- Prepare necessary client patches for maintainer approval.
+- Verify animation, effect and audio lifecycle behavior.
+
+### Wave D – Individual NPC corrections
+
+Complete the individual findings listed in section 9.
+
+Prioritize severe presentation defects, T-poses, incorrect appearance, persistent effects and incomplete boss behavior.
+
+Do not mark individual NPCs complete until their full combat behavior has been verified.
+
+### Wave E – Master NPC roster reconstruction
+
+Apply the verified systems and template-specific corrections to the entire intended combat NPC roster.
+
+Audit every existing and missing ability assignment.
+
+Preserve passive and noncombat behavior.
+
+Maintain explicit per-template acceptance criteria.
+
+### Wave F – Debug Area reconstruction
+
+Update the testing environment to support the full campaign.
+
+Add suitable test fixtures and encounter types.
+
+Provide an organized manual test route and documented teleport commands.
+
+### Wave G – Integrated verification and live UAT
+
+Run automated tests and integrated client/server laboratory tests.
+
+Perform regression testing.
+
+Provide a new manual UAT checklist for the tester.
+
+Do not close the campaign merely because automated tests pass.
+
+## 15. Testing and acceptance requirements
+
+Automated tests must verify relevant server logic and data.
+
+Integrated client tests must verify the actual presentation pipeline where possible.
+
+Manual UAT must verify visual quality, audio, synchronization and practical gameplay.
+
+The tester will continue to provide visual and audio sign-off.
+
+Do not assign a LIVE VERIFIED status based only on code inspection, static client exports or automated server tests.
+
+Every required lab gate must remain explicitly tracked.
+
+If a lab session is skipped by maintainer decision, record exactly which fixes and acceptance criteria remain blocked. Do not report those areas as complete.
+
+Required regression coverage includes:
+
+- Player melee and ranged combat.
+- Player abilities and cooldowns.
+- NPC aggression.
+- Pursuit and disengagement.
+- Cover movement.
+- Smooth orientation.
+- Correct combat range.
+- Repeated attacks.
+- Hit reactions.
+- Death and effect cleanup.
+- Loot.
+- Respawn.
+- Target-frame behavior.
+- Combat-log behavior.
+- Passive NPCs remaining passive.
+- Union Omega ambient template 63861.
+- Multiple players.
+- Target switching between players.
+- Multiple simultaneous attackers.
+- Player death and Release.
+- Server stability.
+
+The latest test reported no crashes, freezes or disconnects. Preserve that stability.
+
+## 16. Definition of Done
+
+An individual combat NPC is considered complete only when all applicable requirements are satisfied or an explicitly approved missing-original-resource limitation is documented.
+
+Requirements include:
+
+- Correct appearance and equipment.
+- No invalid T-pose.
+- Correct idle and movement behavior.
+- Correct hostility.
+- Appropriate combat role and abilities.
+- Suitable target acquisition.
+- Appropriate facing and aiming.
+- Appropriate combat distance.
+- Correct attack animations.
+- Correct attack effects.
+- Correct attack audio where original resources exist.
+- Synchronization between presentation and gameplay.
+- Correct hit reactions.
+- Correct death presentation.
+- Complete effect and attack cleanup.
+- Correct target-frame behavior.
+- Correct combat-log behavior.
+- Correct respawn and reset behavior.
+- Automated coverage.
+- Integrated testing.
+- Applicable manual UAT sign-off.
+
+An NPC dealing damage without recognizable or correct combat presentation must not be considered complete.
+
+An intermittent feature must not be marked as reliably working.
+
+A server-only implementation that requires a client patch remains incomplete until the necessary presentation path is available and verified.
+
+## 17. Required campaign deliverables
+
+Maintain the following documents or equivalent existing repository structures:
+
+- Master combat NPC inventory.
+- Per-template combat completion matrix.
+- Original animation and presentation binding registry.
+- Ability assignment evidence registry.
+- Shared combat pipeline documentation.
+- Synchronization and timing findings.
+- Client patch requirements.
+- Missing original asset inventory.
+- Corrective implementation backlog.
+- Debug Area spawn and encounter registry.
+- Automated and integrated test coverage matrix.
+- Manual UAT results.
+- Open maintainer decisions.
+- Explicit unresolved limitations.
+- Final changelog.
+
+For every completed wave, provide a concise report distinguishing:
+
+- New findings.
+- Implemented changes.
+- Actual gameplay improvements.
+- Client-side changes requiring approval.
+- Automated verification.
+- Integrated verification.
+- Remaining manual UAT.
+- Remaining unresolved work.
+
+## 18. Requirements for the next manual test checklist
+
+The next manual checklist must be written for a game tester, not a developer.
+
+Provide:
+
+- NPC name.
+- Spawn and template identification.
+- Exact teleport command.
+- Simple instructions on what to do in the game.
+- Individual observable test criteria.
+- Expected behavior.
+- PASS / FAIL / N/A / NOT TESTED fields.
+- Space for observations.
+
+Separate newly implemented fixes from unresolved retests.
+
+Do not require the tester to inspect packet dumps, server logs, Ghidra addresses or source code.
+
+Do not repeatedly request already conclusive tests unless changes affect those systems or regression coverage requires them.
+
+Ensure that technical telemetry and manual observations can be correlated.
+
+## 19. Final instruction
+
+Do not approach this as another narrow collection of isolated NPC fixes.
+
+We need to establish a reliable, shared combat foundation and use it to restore the complete combat NPC population.
+
+Review both server and client comprehensively.
+
+Preserve all original assets and behavior wherever possible.
+
+Keep investigations, implementation, client patch approval, technical verification and live UAT distinct.
+
+Do not silently omit any unresolved item from this handoff or the previous campaigns.
+
+Break the work into manageable waves and PRs, but maintain one complete master campaign and a clear completion matrix.
+
+Begin with reconciliation, evidence collection and campaign architecture.
+
+Then implement the corrections in dependency order.
+
+The final objective is not simply that enemies can attack.
+
+The final objective is that combat in Stargate Worlds feels coherent, responsive, visually convincing, synchronized and enjoyable, with NPCs behaving appropriately for their individual roles in a functioning MMORPG.
