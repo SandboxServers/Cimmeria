@@ -22,7 +22,7 @@
 1. Read the NY-54c report (grep NY-54c under `docs/analysis/npc-combat-v1-2/`).
 2. Look for any route that plays a named AnimSequence on a pawn without CachedNodeNames: an `AnimNodeSequence` reached through `bSearchAnimTree`, a Kismet action that searches the tree by name, a `PlayOneShot`-style NVP in an existing event set, or a sequence the body set already binds.
 3. For each candidate: the client class or Kismet object, how a server `onSequence` reaches it, and whether it exists in the cooked packages these bodies load.
-4. Verdict per body (71, 73, 74, 75, 76): `server route exists (name it)` or `client patch required (D-NM10)`.
+4. Verdict per body (71, 73, 74, 75, 76): `server route exists (name it)`, `client patch required (D-NM10)` or `UNRESOLVED` (the route is neither proven nor excluded; list the places inspected; the body stays gated and NM-C14 does not author rows for it).
 
 **Test.** None (docs-only).
 
@@ -138,7 +138,7 @@
 - Commit subject: `docs(re): binding registry for humanoid combat by weapon class (NM-C04)`.
 - Test type: none (docs). Findings: NF-07, NF-11, NF-13. Docs rows: Analysis: `docs/analysis/npc-combat-master/registry/bindings-humanoid.md` (new).
 
-**Goal.** Deliverable 17.3 for humanoids: staff Jaffa (34, 1380, 1381), SMG human (1395), unarmed Bull Jaffa (82), ribbon (211, 210, 1404), NID (24).
+**Goal.** Deliverable 17.3 for humanoids: staff Jaffa (34, 1380, 1381), SMG human (1395), unarmed Bull Jaffa (82), ribbon (211, 210, 1404), NID (24), and the summoned Straegis Fighter pet template 350 (body `MOB_StraegisFighter`; the matrix binds it here) with the other four pet templates the families table binds to this packet.
 
 **Files.**
 

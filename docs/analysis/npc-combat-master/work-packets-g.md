@@ -15,7 +15,7 @@
 
 **Files.**
 
-- New `docs/analysis/npc-combat-master/test-coverage-matrix.md` (under 450 lines; split by family if longer).
+- New `docs/analysis/npc-combat-master/test-coverage-matrix.md` (under 450 lines; split by family if longer) and, if split, `docs/analysis/npc-combat-master/test-coverage-matrix-*.md` linked from it.
 
 **Steps.**
 
@@ -40,7 +40,7 @@
 6. No `git stash`, no `git worktree prune`, no push, no amend, no rebase. One commit with the subject above and the attribution lines from your brief; add files by explicit path.
 7. Docs are CRLF. After writing a doc, run `$p='<abs path>'; $nl=[string][char]13+[char]10; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p) -replace '\r?\n',$nl))`; then `git ls-files --eol <file>` must show `w/crlf`. Never touch `docs/gap-analysis*`, `docs/project-status.md`, `docs/guides/unified-uat.md`, another campaign's ledger, the two files under `docs/analysis/npc-combat-master/evidence/` named `*Raw*` or `lomiada-*`, or a `<!-- gen:NAME -->` block.
 8. File caps: soft 500 lines, hard 700. Split along a natural seam before you cross 500.
-9. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Nothing here is live-verified: mark results `TEST ONLY / NOT TESTED LIVE`.
+9. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Mark a result `TEST ONLY / NOT TESTED LIVE` unless live-client evidence for it exists (rule 5); a row that was run live carries its actual status and evidence.
 10. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-g01\.claude\reports\npc-combat-master\NM-G01-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-G01 <done|blocked|failed> <commit-sha|-> <report-path>`.
 
 ### NM-G02 Tester checklist (handoff 18)
@@ -54,7 +54,7 @@
 
 **Files.**
 
-- New `docs/analysis/npc-combat-master/uat/tester-checklist.md` (split by zone if over 450 lines).
+- New `docs/analysis/npc-combat-master/uat/tester-checklist.md` (split by zone if over 450 lines) and, if split, `docs/analysis/npc-combat-master/uat/tester-checklist-*.md` linked from it.
 
 **Steps.**
 
@@ -81,7 +81,7 @@
 6. No `git stash`, no `git worktree prune`, no push, no amend, no rebase. One commit with the subject above and the attribution lines from your brief; add files by explicit path.
 7. Docs are CRLF. After writing a doc, run `$p='<abs path>'; $nl=[string][char]13+[char]10; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p) -replace '\r?\n',$nl))`; then `git ls-files --eol <file>` must show `w/crlf`. Never touch `docs/gap-analysis*`, `docs/project-status.md`, `docs/guides/unified-uat.md`, another campaign's ledger, the two files under `docs/analysis/npc-combat-master/evidence/` named `*Raw*` or `lomiada-*`, or a `<!-- gen:NAME -->` block.
 8. File caps: soft 500 lines, hard 700. Split along a natural seam before you cross 500.
-9. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Nothing here is live-verified: mark results `TEST ONLY / NOT TESTED LIVE`.
+9. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Mark a result `TEST ONLY / NOT TESTED LIVE` unless live-client evidence for it exists (rule 5); a row that was run live carries its actual status and evidence.
 10. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-g02\.claude\reports\npc-combat-master\NM-G02-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-G02 <done|blocked|failed> <commit-sha|-> <report-path>`.
 
 ## Wave G2
@@ -121,7 +121,7 @@
 6. No `git stash`, no `git worktree prune`, no push, no amend, no rebase. One commit with the subject above and the attribution lines from your brief; add files by explicit path.
 7. Docs are CRLF. After writing a doc, run `$p='<abs path>'; $nl=[string][char]13+[char]10; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p) -replace '\r?\n',$nl))`; then `git ls-files --eol <file>` must show `w/crlf`. Never touch `docs/gap-analysis*`, `docs/project-status.md`, `docs/guides/unified-uat.md`, another campaign's ledger, the two files under `docs/analysis/npc-combat-master/evidence/` named `*Raw*` or `lomiada-*`, or a `<!-- gen:NAME -->` block.
 8. File caps: soft 500 lines, hard 700. Split along a natural seam before you cross 500.
-9. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Nothing here is live-verified: mark results `TEST ONLY / NOT TESTED LIVE`.
+9. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Mark a result `TEST ONLY / NOT TESTED LIVE` unless live-client evidence for it exists (rule 5); a row that was run live carries its actual status and evidence.
 10. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-g03\.claude\reports\npc-combat-master\NM-G03-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-G03 <done|blocked|failed> <commit-sha|-> <report-path>`.
 
 ### NM-G04 Tester retest (carried NY-52)
@@ -195,11 +195,11 @@
 
 **Acceptance.**
 
-- `ship` from the reviewer, or a ruling in `worknotes/campaign-review.md`.
+- `ship` from the reviewer, or an accepted ruling in `worknotes/campaign-review.md` that accepts the remaining findings. Either outcome satisfies NM-G07's dependency.
 
 ### NM-G07 Close-out
 
-- `Host: windows`. Agent: documentation-writer. Wave: G3. Status: BlockedDependency. Depends: NM-G06 ship.
+- `Host: windows`. Agent: documentation-writer. Wave: G3. Status: BlockedDependency. Depends: NM-G06 `ship` or an accepted ruling.
 - Branch `npc-combat-master/g07-close-out`, worktree `nm-g07` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/g07-close-out nm-g07`), integration branch `npc-combat-master/g3-integration`.
 - Commit subject: `docs: close out the NPC combat master campaign (NM-G07)`.
 - Test type: none (docs). Findings: all. Docs rows: Status: `docs/gap-analysis*`, `docs/project-status.md` (once); Guide: `docs/guides/unified-uat.md`; Analysis: this folder.
@@ -208,7 +208,7 @@
 
 **Files.**
 
-- `docs/gap-analysis.md` or `docs/gap-analysis/` rows for NPC combat; `docs/project-status.md`; `docs/guides/unified-uat.md` (the owed manual UAT); `docs/analysis/npc-combat-master/README.md`, `RESUME.md`; new `docs/analysis/npc-combat-master/limitations.md` and `docs/analysis/npc-combat-master/changelog.md`.
+- `docs/gap-analysis.md` or `docs/gap-analysis/` rows for NPC combat; `docs/project-status.md`; `docs/guides/unified-uat.md` (the owed manual UAT); `docs/analysis/npc-combat-master/README.md`, `RESUME.md`; new `docs/analysis/npc-combat-master/limitations.md` and `docs/analysis/npc-combat-master/changelog.md`; new `docs/analysis/npc-combat-master/worknotes/fight-rs-split-issue.md` (the issue draft).
 
 **Steps.**
 
@@ -233,7 +233,7 @@
 4. Write for the named audience; one topic per file; relative links; every link and anchor must resolve (check them before you commit).
 5. Do not run `tools/docs-gen/regen.py`; the close-out (NM-G07) runs it once.
 6. No `git stash`, no `git worktree prune`, no push, no amend, no rebase. One commit with the subject above and the attribution lines from your brief; add files by explicit path.
-7. Docs are CRLF. After writing a doc, run `$p='<abs path>'; $nl=[string][char]13+[char]10; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p) -replace '\r?\n',$nl))`; then `git ls-files --eol <file>` must show `w/crlf`. Never touch `docs/gap-analysis*`, `docs/project-status.md`, `docs/guides/unified-uat.md`, another campaign's ledger, the two files under `docs/analysis/npc-combat-master/evidence/` named `*Raw*` or `lomiada-*`, or a `<!-- gen:NAME -->` block.
+7. Docs are CRLF. After writing a doc, run `$p='<abs path>'; $nl=[string][char]13+[char]10; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p) -replace '\r?\n',$nl))`; then `git ls-files --eol <file>` must show `w/crlf`. This packet is the one that may edit `docs/gap-analysis*`, `docs/project-status.md` and `docs/guides/unified-uat.md` (once, per **Files**). Never touch another campaign's ledger, the two files under `docs/analysis/npc-combat-master/evidence/` named `*Raw*` or `lomiada-*`, or a `<!-- gen:NAME -->` block.
 8. File caps: soft 500 lines, hard 700. Split along a natural seam before you cross 500.
-9. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Nothing here is live-verified: mark results `TEST ONLY / NOT TESTED LIVE`.
+9. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Mark a result `TEST ONLY / NOT TESTED LIVE` unless live-client evidence for it exists (rule 5); a row that was run live carries its actual status and evidence.
 10. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-g07\.claude\reports\npc-combat-master\NM-G07-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-G07 <done|blocked|failed> <commit-sha|-> <report-path>`.

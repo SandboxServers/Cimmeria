@@ -64,7 +64,8 @@
 
 1. Reuse helpers from `corrective/names.rs`; do not edit it.
 2. For every roster template: `name`, `name_id`, the text the `name_id` resolves to in the seeded text tables, and the field the combat-log message carries.
-3. Record D-NY5 (70, 72, 76 have no client text): the name stays UNRESOLVED unless D-NM15 decides otherwise. Invent no names.
+3. Original-name research (D-NM15, feeds NM-D19): search the client text packages and the original-server data (re-lookup order) for the original names of 70 and 76. The worknote records, per template, `found (name, source, evidence class)` or `none found (places searched)`.
+4. Record D-NY5 (70, 72, 76 have no client text): the name stays UNRESOLVED unless D-NM15 decides otherwise. Invent no names.
 
 **Test.** Live-DB investigation tests; no revert proof.
 
@@ -73,7 +74,7 @@
 **Acceptance.**
 
 - A table template x name source.
-- The worknote states what D-NM15 must decide for 70 and 76.
+- The worknote states the original-name research result for 70 and 76 (NM-D19 gates on it) and what D-NM15 must decide.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -186,13 +187,14 @@
 **Files.**
 
 - New `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/corrective/peaceful_guard.rs` (under 300 lines) and its `mod` line.
+- Temporary, for the revert proof only: the template 69 ability-set row in its seed under `db/resources/` (restore it; `git diff` of the seed must be empty at commit; rule 3 is relaxed for this one edit).
 
 **Steps.**
 
 1. Guards: 69 and 63861 near a player for 10 AI passes and after the player attacks a neighbour: no cast, no aggro, no `aiState` change. A player attacking 69 directly: record what happens (investigation).
 2. Investigation: 1396 (hostile drone) aggroes and casts; record its ability and sequence.
 
-**Test.** Guards fail if a peaceful template gains an ability bucket (prove: give 69 set 6 in a local seed edit, run, restore).
+**Test.** A direct assertion that templates 69 and 63861 have no ability bucket (the casts, aggro and `aiState` checks stay idle for a peaceful NPC, so they alone would not catch a new bucket). Prove it: give 69 set 6 in a temporary seed edit, run, see the bucket assertion fail, restore.
 
 **Lane, in order.** `-p cimmeria-cell` fmt, clippy; `pwsh tools/build-lane/live-db-test.ps1 peaceful_guard`.
 

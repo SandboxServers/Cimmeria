@@ -212,7 +212,7 @@
 
 ### NM-C12 Client patch requirements register
 
-- `Host: windows`. Agent: documentation-writer. Wave: C2. Status: BlockedDependency. Depends: NM-C01..C04 merged.
+- `Host: windows`. Agent: documentation-writer. Wave: C2. Status: BlockedDependency. Depends: NM-C01..C04, NM-A08, NM-A09, NM-C08..C10 merged.
 - Branch `npc-combat-master/c12-client-patch-register`, worktree `nm-c12` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/c12-client-patch-register nm-c12`), integration branch `npc-combat-master/c2-integration`.
 - Commit subject: `docs(analysis): client patch requirements register (NM-C12)`.
 - Test type: none (docs). Findings: NF-02, NF-07, NF-17, NF-18, NF-19. Docs rows: Analysis: `docs/analysis/npc-combat-master/client-patch-requirements.md` (new).

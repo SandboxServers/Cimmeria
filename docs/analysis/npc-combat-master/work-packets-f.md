@@ -60,7 +60,7 @@
 
 **Steps.**
 
-1. Find each area's bounds from the Debug Area docs and seeds (grep `docs/` for "Unas camp" and the Debug Area guide).
+1. Find each area's bounds from the Debug Area docs and seeds (grep `docs/` for "Unas camp" and the Debug Area guide). No doc or world 1300 seed gives the Unas camp bounds. Define its extent by survey: take the centroid of the world 1300 spawns whose template or gallery label says Unas as the anchor, probe a grid at 5 m spacing out to 40 m, and record the walkable extent that results. State the anchor and grid in the survey.
 2. Run, through the lane: `nav_inspect` on the world 1300 navmesh with probe points per area; `cover_extract` (read mode) or the seeded `cover_nodes` for cover in each area; `obj_slab` for obstacles. Commands from `tools/README.md` rows for `cimmeria-navmesh-extractor`; record each command and its summary.
 3. Per area: walkable size, connected to the arrival point (yes or no), cover nodes, obstacles, suitable encounter types (melee, ranged, cover, boss, groups).
 
@@ -94,7 +94,7 @@
 - Commit subject: `docs(analysis): Debug Area combat layout proposal (NM-F03)`.
 - Test type: none (docs). Findings: NF-22. Docs rows: Analysis: `docs/analysis/npc-combat-master/debug-area/layout-proposal.md` (new).
 
-**Goal.** A proposed placement of every combat test NPC so encounters fit their type, aggro does not overlap, and a manual route visits them in order. The owner approves it (D-NM19) before NM-F04 moves anything.
+**Goal.** A proposed placement of every combat test NPC so encounters fit their type, aggro does not overlap, and a manual route visits them in order. D-NM19 is pre-approved by the owner (no review gate), so NM-F04 applies the plan as written; the proposal must therefore be complete and self-consistent.
 
 **Files.**
 
@@ -112,7 +112,7 @@
 
 **Acceptance.**
 
-- No overlapping aggro in the proposal.
+- No overlapping aggro in the proposal: every non-group pair is at least the sum of its two aggro radii plus 2 m apart, the same rule and the same intentional-group exceptions as the NM-F05 guard.
 - Each move has a reason.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
@@ -149,7 +149,7 @@
 
 1. Spec at gate.
 
-**Test.** NM-F05 is the guard.
+**Test.** Tests that pin the moved coordinates, plus the pairwise-distance table from the NM-F03 proposal re-checked against the new seed rows in the worknote. NM-F05 depends on this packet and adds the standing guard; its first run is the integrated check of this layout.
 
 **Lane, in order.** Named at gate.
 

@@ -24,7 +24,7 @@ At each wave boundary: PR with full-ci label from the wave's integration branch,
 ## Next actions
 
 1. `ops`: push this branch and open the docs PR with the full-ci label.
-2. `ops`: cut integration branches (nm-a1-int etc.) from this branch head, then one packet worktree per Ready packet.
+2. `ops`: after the docs PR merges, cut each integration branch (nm-a1-int etc.) from the merged `origin/main` once its start condition holds (work-packets.md § Waves and shipping), then one packet worktree per Ready packet. Never cut from this branch head: later review edits to the packet contracts would be missed.
 3. Dispatch the Ready packets A1, A2, B1, C1, D1, F1 in one message (work-packets.md § Dispatch rules 3). A1 merges NM-A06 first.
 4. Now BlockedDependency, no longer BlockedDecision: NM-B07, C14, D17, D19, F04 (after their listed packets merge).
 

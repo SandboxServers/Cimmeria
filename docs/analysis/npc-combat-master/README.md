@@ -131,7 +131,7 @@ Status values: Ready / BlockedDependency / BlockedDecision / Writing / Review / 
 | [NM-C09](work-packets-c2.md#nm-c09-combat-sound-inventory-and-the-missing-asset-list-re) | Combat sound inventory and the missing-asset list (RE) | C2 | Ready | none | NF-10 |
 | [NM-C10](work-packets-c2.md#nm-c10-death-presentation-for-bodies-74-75-81-against-71-and-73-re) | Death presentation for bodies 74, 75, 81 against 71 and 73 (RE) | C2 | Ready | none | NF-09 |
 | [NM-C11](work-packets-c2.md#nm-c11-hit-reaction-coverage-per-event-set-server-test) | Hit-reaction coverage per event set (server test) | C2 | BlockedDependency | NM-A06 merged | NF-08 |
-| [NM-C12](work-packets-c2.md#nm-c12-client-patch-requirements-register) | Client patch requirements register | C2 | BlockedDependency | NM-C01..C04 merged | NF-02, NF-07, NF-17, NF-18, NF-19 |
+| [NM-C12](work-packets-c2.md#nm-c12-client-patch-requirements-register) | Client patch requirements register | C2 | BlockedDependency | NM-C01..C04, NM-A08, NM-A09, NM-C08..C10 merged | NF-02, NF-07, NF-17, NF-18, NF-19 |
 | [NM-C13](work-packets-c2.md#nm-c13-presentation-rows-for-bodies-that-already-have-cachednodenames) | Presentation rows for bodies that already have CachedNodeNames | C3 | BlockedDependency | NM-C02 merged | NF-07, NF-10, NF-11 |
 | [NM-C14](work-packets-c2.md#nm-c14-presentation-rows-for-creatures-without-cachednodenames-gated) | Presentation rows for creatures without CachedNodeNames (gated) | C3 | BlockedDependency | NM-C01, NM-C03 merged; server route from NM-C01 or the D-NM10 client patch (approved) | NF-07, NF-08, NF-09 |
 | [NM-D01](work-packets-d1.md#nm-d01-goauld-ashrak-assassin-restoration-re) | Goa'uld Ashrak Assassin restoration (RE) | D1 | Ready | none | NF-07, NF-11, NF-12, NF-13, NF-20 |
@@ -173,7 +173,7 @@ Status values: Ready / BlockedDependency / BlockedDecision / Writing / Review / 
 | [NM-G04](work-packets-g.md#nm-g04-tester-retest-carried-ny-52) | Tester retest (carried NY-52) | G2 | BlockedDependency | NM-G02 merged; a colo deploy with the campaign | all |
 | [NM-G05](work-packets-g.md#nm-g05-lab-and-retest-fix-packets-reserved) | Lab and retest fix packets (reserved) | G2 | BlockedDependency | NM-G03 or NM-G04 findings | per finding |
 | [NM-G06](work-packets-g.md#nm-g06-campaign-review) | Campaign review | G3 | BlockedDependency | every code wave merged | all |
-| [NM-G07](work-packets-g.md#nm-g07-close-out) | Close-out | G3 | BlockedDependency | NM-G06 ship | all |
+| [NM-G07](work-packets-g.md#nm-g07-close-out) | Close-out | G3 | BlockedDependency | NM-G06 `ship` or an accepted ruling | all |
 
 ## Waves
 

@@ -21,12 +21,13 @@
 - `crates/cell-combat/src/cell/abilities/use_ability/fire.rs`: one call `CastPhase::AbilityEnd` directly after the `Ability_End` send (the block under the comment "Send the fire animation (Ability_End)", about line 171).
 - `crates/cell-combat/src/cell/abilities/use_ability/sequence.rs`: one call `CastPhase::SourceSequence` in `play_ability_sequence` (line 189) after the send.
 - `crates/cell-combat/src/cell/abilities/damage_apply/hit_wire.rs`: one call `CastPhase::StatUpdate` after the ON_STAT_UPDATE send (about line 110).
+- New `crates/cell-combat/src/cell/abilities/use_ability/tests/cast_trace_order.rs` (under 200 lines) and its `mod` line in `use_ability/tests/mod.rs` (or wherever the sibling test modules are declared): the order test named under **Test**.
 - `docs/architecture/abilities-and-effects-system.md`: one paragraph "Cast trace (NM-A01)" naming the target, the phases and the key.
 
 **Steps.**
 
 1. Write `cast_trace.rs` to contract C4 exactly.
-2. At each hook, pass the values already in scope. If `effect_seq` is not in scope at a hook (likely in `hit_wire.rs`), pass `None` and add `// nt:id-only effect_seq not in scope here; join on caster_id + ability_id`. Change no function signature.
+2. At each hook, pass the values already in scope. If `effect_seq` is not in scope at a hook (likely in `hit_wire.rs`), pass `None` and add `// nt:id-only effect_seq not in scope here; row cannot be attributed to one cast`. Never present `caster_id + ability_id` as a cast key: two casts by the same caster with the same ability share it. `hit_wire.rs` already has `effect_seq` through `HitWire`, so pass it there. List every hook that still writes `none` in the report. Change no function signature.
 3. Names: use the entity and ability names the surrounding rows already log; where a name is not in scope, pass `"unknown"` with an `nt:` comment, as the existing rows do.
 4. Do not touch `hit_sequence.rs` (NM-A06 owns it this wave); its `abilities.sequence` rows give the hit-sequence phase.
 
@@ -123,7 +124,7 @@
 3. Add `investigation_player_melee_<case>` tests that pin each outcome, and `player_ranged_attack_lands_at_ten_metres` as a guard (a real assertion, not an investigation).
 4. Write the worknote: the failing gate with file:line, or "server accepts and sends X; the gap is client-side" with the messages listed. Propose the NM-A11 fix shape in one paragraph (no code).
 
-**Test.** Investigation tests pin today's outcome per case. The ranged guard fails if a later change breaks player ranged damage (prove: make `check_cast_range` reject everything locally, run, restore).
+**Test.** Investigation tests pin today's outcome per case. The ranged guard fails if a later change breaks player ranged damage (prove: temporarily edit `check_cast_range` in `cast_range.rs` to reject everything, run, restore it; this one temporary edit is permitted despite rule 3, and `git diff` of `cast_range.rs` must be empty at commit).
 
 **Lane, in order.** `-p cimmeria-cell-combat`, filter `player_melee_investigation`.
 

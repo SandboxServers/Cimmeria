@@ -259,7 +259,7 @@
 
 **Goal.** Apply D-NM15 to 70 and 76: find the original names by RE first; if none exists the names stay UNRESOLVED (D-NY5). Invent nothing.
 
-**Gate.** Spec at gate after the NM-D02 RE result.
+**Gate.** Spec at gate after the NM-D02 worknote's original-name result (found, or none found with the places searched).
 
 **Files.**
 

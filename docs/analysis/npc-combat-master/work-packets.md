@@ -27,7 +27,7 @@ This file holds the dispatch rules, the contract every packet builds against, th
 5. **Gated packets** ("Spec at gate"): before dispatch the orchestrator sends the architect the finished dependency reports; the architect rewrites the packet section with exact files, rows and tests (keeping the id blocks of C3 and the markers of C10), then the row turns Ready. A spec written at gate inlines the rule block of the same kind from a sibling packet: code NM-A01, seed NM-D13, investigation NM-A03, live-DB investigation NM-A02, RE NM-A07, docs NM-A14, lab NM-G03.
 6. **Owner decisions** (BlockedDecision) are asked by the orchestrator with AskUserQuestion before the packets that need them; the architect never asks. Answers go into README § Decisions with the date.
 7. **Lab.** No packet touches the lab, x64dbg or a live client except NM-G03, and only after the user says yes to "may I use the lab now?" (inherits D-NY11). Worker tests stub every daemon call.
-8. **Client patches** (maps, `.upk`, Lua, DLL) are never made in this campaign. A finding that needs one goes to `client-patch-requirements.md` (NM-C12) for a maintainer decision.
+8. **Client patches** (maps, `.upk`, Lua, DLL) are made only where the owner approved them: D-NM8, D-NM10 and D-NM11 (see the README decisions; each stays separate, versioned and reversible, and the packet that builds one names it). Any other finding that needs a client patch goes to `client-patch-requirements.md` (NM-C12) for a maintainer decision.
 9. **Evidence** files `evidence/*Raw*` and `evidence/lomiada-*` are never edited (LF, committed as received). Status docs (`docs/gap-analysis*`, `docs/project-status.md`, `docs/guides/unified-uat.md`) change only in NM-G07.
 10. **Wave report.** At each wave boundary the orchestrator dispatches `documentation-writer` to write `worknotes/wave-<W>-report.md` (C11 headings) from the packet reports, then rewrites RESUME.md.
 
@@ -96,7 +96,7 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 ### C8 Body radius (NM-B04, D-NM3)
 
 - `db/resources/Entities/Tables/npc_melee_reach.sql`: add `body_radius_m real NOT NULL DEFAULT 0`.
-- `melee_reach_m(template) = reach_m + body_radius_m`; chase `stop_distance` is at most the effective reach and never below `COMBINED_RADII`. A template with no row keeps 3.0 m and today's stop distance.
+- `melee_reach_m(template) = max(reach_m + body_radius_m, COMBINED_RADII)`; chase `stop_distance` is at most the effective reach and never below `COMBINED_RADII`, so the `COMBINED_RADII` floor (1.0 m) wins when a row's reach is smaller. The loader or a seed test warns on a row whose `reach_m + body_radius_m` is below `COMBINED_RADII`. A template with no row keeps 3.0 m and today's stop distance.
 - Radii come only from NM-B03 rows labelled ORIGINAL CLIENT VERIFIED.
 
 ### C9 Turn rate (NM-B01, B02, D-NM2)
@@ -124,7 +124,7 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 ## Waves and shipping
 
 - The campaign docs PR (this folder) merges first.
-- **Every wave ships as one PR** from its integration branch, cut from `origin/main` after the wave's "starts after" condition holds. `ops` merges each packet branch after its packet loop says `ship`, in the order below, with `merge-noff.ps1`; the wave loop reviews the integration tree; one PR ships it through the merge queue (green CI). Packet worktrees retire with `rm-worktree.ps1 --merged-into <PR> <name>...`. A docs-only wave (A2, C1, E1) runs no lane beyond the CRLF and link checks.
+- **Every wave ships as one PR** from its integration branch (waves in flight together share one PR and one release, [D-NM22](README.md#decisions); how their integration branches combine is settled when the first concurrent wave is ready to ship, not here), cut from `origin/main` after the wave's "starts after" condition holds. `ops` merges each packet branch after its packet loop says `ship`, in the order below, with `merge-noff.ps1`; the wave loop reviews the integration tree; one PR ships it through the merge queue (green CI). Packet worktrees retire with `rm-worktree.ps1 --merged-into <PR> <name>...`. A docs-only wave (A2, C1, E1) runs no lane beyond the CRLF and link checks.
 - NM-A06 merges before NM-A01 because NM-C11 depends on it and A01 avoids its file. NM-C13 merges before NM-C14. NM-E01 merges before E02..E06 start (they branch from the integration branch after E01 is in).
 - Parallel from the start: A1, A2, B1, C1, D1, F1. E1 starts when C1 merges.
 - Wave size is about six; D3 has seven because three of them are short gated seed packets.
@@ -187,7 +187,7 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 | [NM-C09](work-packets-c2.md#nm-c09-combat-sound-inventory-and-the-missing-asset-list-re) | Combat sound inventory and the missing-asset list (RE) | C2 | game-archaeology-specialist | Ready | none |
 | [NM-C10](work-packets-c2.md#nm-c10-death-presentation-for-bodies-74-75-81-against-71-and-73-re) | Death presentation for bodies 74, 75, 81 against 71 and 73 (RE) | C2 | game-archaeology-specialist | Ready | none |
 | [NM-C11](work-packets-c2.md#nm-c11-hit-reaction-coverage-per-event-set-server-test) | Hit-reaction coverage per event set (server test) | C2 | packet-coder | BlockedDependency | NM-A06 merged |
-| [NM-C12](work-packets-c2.md#nm-c12-client-patch-requirements-register) | Client patch requirements register | C2 | documentation-writer | BlockedDependency | NM-C01..C04 merged |
+| [NM-C12](work-packets-c2.md#nm-c12-client-patch-requirements-register) | Client patch requirements register | C2 | documentation-writer | BlockedDependency | NM-C01..C04, NM-A08, NM-A09, NM-C08..C10 merged |
 | [NM-C13](work-packets-c2.md#nm-c13-presentation-rows-for-bodies-that-already-have-cachednodenames) | Presentation rows for bodies that already have CachedNodeNames | C3 | packet-coder | BlockedDependency | NM-C02 merged |
 | [NM-C14](work-packets-c2.md#nm-c14-presentation-rows-for-creatures-without-cachednodenames-gated) | Presentation rows for creatures without CachedNodeNames (gated) | C3 | packet-coder | BlockedDependency | NM-C01, NM-C03 merged; server route from NM-C01 or the D-NM10 client patch (approved) |
 | [NM-D01](work-packets-d1.md#nm-d01-goauld-ashrak-assassin-restoration-re) | Goa'uld Ashrak Assassin restoration (RE) | D1 | game-archaeology-specialist | Ready | none |
@@ -229,4 +229,4 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 | [NM-G04](work-packets-g.md#nm-g04-tester-retest-carried-ny-52) | Tester retest (carried NY-52) | G2 | owner or tester (manual) | BlockedDependency | NM-G02 merged; a colo deploy with the campaign |
 | [NM-G05](work-packets-g.md#nm-g05-lab-and-retest-fix-packets-reserved) | Lab and retest fix packets (reserved) | G2 | at gate | BlockedDependency | NM-G03 or NM-G04 findings |
 | [NM-G06](work-packets-g.md#nm-g06-campaign-review) | Campaign review | G3 | packet-reviewer | BlockedDependency | every code wave merged |
-| [NM-G07](work-packets-g.md#nm-g07-close-out) | Close-out | G3 | documentation-writer | BlockedDependency | NM-G06 ship |
+| [NM-G07](work-packets-g.md#nm-g07-close-out) | Close-out | G3 | documentation-writer | BlockedDependency | NM-G06 `ship` or an accepted ruling |
