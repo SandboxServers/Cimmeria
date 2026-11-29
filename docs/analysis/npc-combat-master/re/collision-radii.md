@@ -121,6 +121,8 @@ says otherwise. Every row carries the same caveat: the native
 come from `db/resources/Entities/Seed/entity_templates*.sql`; the campaign
 uses them in `completion-matrix*.md`.
 
+No row in this document is a verified per-template radius for NM-B04. Do not seed a body radius from the 34 / 0.34 / 78 default: the effective runtime radius is UNRESOLVED for every body set.
+
 ### Priority templates (named in the packet)
 
 | Template | Body set | Pawn class / archetype | Radius (uu) | Radius (m) | Height (uu, half) | Evidence class | Label |
