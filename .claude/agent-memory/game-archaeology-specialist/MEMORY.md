@@ -157,3 +157,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Weapon-source Kismet (NY-04)](weapon-source-kismet-ny04.md) — Sing/Burst/Melee/Beam gates; getAmmoType is the Sing-only input; staff/SMG KD keys
 - [Hit-reaction pipeline (NY-03)](hit-reaction-pipeline-ny03.md) — onEffectResults plays nothing; Target KIS keys Hit/HitBurst/HitMelee from Source Weapon KD; Source pawn required
 - [ScavDog attack binding (NY-06)](scavdog-attack-binding-ny06.md) — Effect_Source NVP/useAnims map; FMOD is mob_scav/s/attack; cooked statecast/interupt misses "interrupt"
+- [NPC hit SequenceNames, bodies 74/78/81 (NM-C05)](npc-hit-sequence-names-nm-c05.md) — AMBRat no hit; Fighter sHit/sHitC on Playback; Ancient Drone Hit/Hit2 with no list player; playback UNRESOLVED
