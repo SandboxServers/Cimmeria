@@ -103,7 +103,7 @@ The search covered every entry's `Text` and `MonikerName`, case-insensitive. Cre
 
 | Fact | Class |
 |---|---|
-| Templates 70 BattleWalker (spawn 14348), 75 Rhinolion (spawn 14342) and 76 ScavDog (spawn 14302) have `name_id` NULL and `display_name` NULL (`entity_templates.sql:112`, `:172`, `:169`). The `name` column is NULL too and is never read (§3) | CURRENT CIMMERIA IMPLEMENTATION |
+| Templates 70 BattleWalker (spawn 14348), 75 Rhinolion (spawn 14342) and 76 ScavDog (spawn 14302) have `name_id` NULL and no `display_name` in their INSERT (the column defaults to NULL) (`entity_templates.sql:112`, `:172`, `:169`). The `name` column is NULL too and is never read (§3) | CURRENT CIMMERIA IMPLEMENTATION |
 | With both NULL, `create.rs:229-260` sends neither `onBeingNameIDUpdate` nor `onBeingNameUpdate`, so `GameBeing+0x10c` stays empty and `CHAT_onUnitCombat` prints `makePossesive("")`, "'s <Ability>" (§3). That is the "missing" attacker name for all three | CURRENT CIMMERIA IMPLEMENTATION (server); ORIGINAL CLIENT VERIFIED (client path, §3) |
 | What "wrong" means in his report is not known: an empty name renders as a bare "'s", which may be what he read as wrong. L3-Z captures the exact log text | UNRESOLVED |
 | The Titan (template 79, spawn 14320) is not a name problem: `name_id` 7135 is in the shipped archive with `Text` "Straegis Titan". Its missing combat text is the category-2 definition refusal for 3500-3503 ([reconcile § 2](../../analysis/npc-combat-v1-2/worknotes/lomiada-uat-2026-11-28-reconcile.md)), owned by NX-32a and NX-32b | ORIGINAL CLIENT VERIFIED (text); STRONGLY INFERRED (cause, § 2 hypothesis) |
@@ -127,7 +127,7 @@ Every id below is present in the shipped archive, so `0x00cfe680` resolves it wi
 | Fact | Class |
 |---|---|
 | Three texts differ from the template's `template_name`: 74 shows "Rat", 80 "Twilla Vines", 81 "Agnos Drone". Each is the client's own text for its moniker; no client text reads "AMBRat", "Twilla Tree" or "Ancient Drone" (search of every entry's `Text` and `MonikerName`) | ORIGINAL CLIENT VERIFIED |
-| 26844 and 26846 sit together at the top of the id range with zone-less monikers (`DN_Mb_Twilla_Vines`, `DN_Mb_Carnosaur`), a late-added pair | ORIGINAL CLIENT VERIFIED (ids, monikers); STRONGLY INFERRED (added together) |
+| 26844 (`DN_Mb_Twilla_Vines`) and 26846 (`DN_Mb_Carnosaur`) carry zone-less monikers | ORIGINAL CLIENT VERIFIED |
 
 ### Rhinolion (template 75)
 
@@ -159,7 +159,7 @@ Same shape as "Seed for NY-25". Nothing here needs a `name_id` change. The one c
 | 79 Straegis Titan | name_id 7135 | keep 7135; the Titan's log is NX-32b's | ORIGINAL CLIENT VERIFIED text | no |
 | 80 Twilla Tree | name_id 26844 "Twilla Vines" | keep 26844 | ORIGINAL CLIENT VERIFIED text | no |
 | 81 Ancient Drone | name_id 8128 "Agnos Drone" | keep 8128 | ORIGINAL CLIENT VERIFIED text | no |
-| 75 Rhinolion | none | UNRESOLVED: no client text. If the owner approves a literal: `display_name` `'Rhinolion'` in the template 75 row (`entity_templates.sql:172`), `name_id` left NULL, comment `-- STRONGLY INFERRED (NY-53f): no client display text; the noun is the client's (text 21662, dialog 580)` | RECONSTRUCTED (literal) | yes (a D-NY5-style owner call) |
+| 75 Rhinolion | none | UNRESOLVED: no client text. If the owner approves a literal: append `, use_cover, respawn_secs, display_name` to the column list of the template 75 INSERT (`entity_templates.sql:172`) and the matching values, with `'Rhinolion'` last (copy the `use_cover` and `respawn_secs` values from the neighbouring rows that use that shape, line 1115), `name_id` left NULL, comment `-- STRONGLY INFERRED (NY-53f): no client display text; the noun is the client's (text 21662, dialog 580)` | RECONSTRUCTED (literal) | yes (a D-NY5-style owner call) |
 | 70 BattleWalker | none | not revisited (D-NY5) | UNRESOLVED | decided: nameless |
 | 76 ScavDog | none | not revisited (D-NY5) | UNRESOLVED | decided: nameless |
 
