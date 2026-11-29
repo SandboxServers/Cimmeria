@@ -31,7 +31,7 @@ No `DrawScale`, `DrawScale3D`, `Scale` or `Scale3D` tag exists in any BodySet, B
 
 ### Forward axis
 
-Mesh **+Y is forward** for the seven meshes in the table below (head bone at the +Y end, tail at the -Y end); for the Straegis Fighter (t78), Ancient Drone (t81), Straegis Beacon (t77), Twilla Tree (t80) and Titan (t79) no head-tail axis was read from the skeleton, so +Y is **STRONGLY INFERRED / Strongly inferred** by analogy there (see Open question 4 for the Titan). `RotOrigin` is (0, 0, 0) and `Origin` is (0, 0, 0) on the meshes decoded above.
+Mesh **+Y is forward** for the seven meshes in the table below (head bone at the +Y end, tail at the -Y end); for the Straegis Fighter (t78), Ancient Drone (t81), Straegis Beacon (t77) and Twilla Tree (t80) no head-tail axis was read from the skeleton, so +Y is **STRONGLY INFERRED / Strongly inferred** by analogy there (Open question 6); for the Straegis Titan (t79) the skeleton gives no forward axis at all (**UNRESOLVED / Unresolved**, Open question 4). `RotOrigin` is (0, 0, 0) and `Origin` is (0, 0, 0) on the meshes decoded above.
 
 | Mesh | Head-end bone (component Y) | Tail-end bone (component Y) |
 |---|---|---|
@@ -85,7 +85,7 @@ BodySet exports (from the seed's `body_set`): Carnosaur 44, Lenny 77, AMBRat 19 
 | 70 BattleWalker | 1.1 m | 3.95 m |
 | 79 Titan | 4.2 m | 12.73 m (+Y, axis unresolved) |
 
-The box metric reads one bone box; the bounds cover the whole reference-pose body. H2 holds: the box metric underestimates body length by 2.5x (Rhinolion) to 7.6x (Carnosaur) on the three large creatures. **ORIGINAL CLIENT VERIFIED / Original asset verified** (both inputs); the comparison is arithmetic.
+The box metric reads one bone box; the bounds cover the whole reference-pose body. H2 holds: the box metric underestimates body length by 2.5x (Rhinolion) to 7.6x (Carnosaur) across the four rows above (Carnosaur 7.6x, BattleWalker 3.6x, Titan 3.0x with its axis unresolved, Rhinolion 2.5x). **ORIGINAL CLIENT VERIFIED / Original asset verified** (both inputs); the comparison is arithmetic.
 
 ## Open questions
 
