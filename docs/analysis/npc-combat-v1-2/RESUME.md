@@ -7,7 +7,7 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (wav
 - PR 1 is #2098 (`066e4b913`, merged). PR 2 is `npc-combat-all/pr2-integration` (worktree `npc-pr2`), not pushed.
 - V1.2 waves 1-5 are integrated; the wave 5 review returned `ship` at pass 3. NY-10 and NY-20 are Done; seven packets are cancelled.
 - Lomiada's PR #2098 UAT follow-up is reconciled: 15 new packets across NX, NY and NR (the note's § 3).
-- **Open owner decision: D-NY15** (BlockedDecision; gates NY-53j). The owner decided D-NY8, D-NY13, D-NY14 and V1.1 D-NX13 on 2026-11-28 (§ 5).
+- The owner decided D-NY8, D-NY13, D-NY14 and V1.1 D-NX13 on 2026-11-28 (§ 5), and D-NY15 = A on 2026-11-29 (NY-53j cancelled, not built). No owner decision is open.
 
 ## Ready now
 
@@ -16,7 +16,7 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (wav
 ## Blocked
 
 - NY-53b lab L3: R2 merged, then ask "may I use the lab now?" (D-NY11). It runs NY-50/51.
-- Wave F2: NY-53d-a/b (L3-R), NY-53i-d (NY-53i-c shows C5), NY-53j (D-NY15 = B).
+- Wave F2: NY-53d-a/b (L3-R), NY-53i-d (NY-53i-c shows C5). NY-53j is cancelled (D-NY15 = A).
 - NY-52: Lomiada's audio and sync sign-off (D-NY8 decided); waits for L3 and the fixes.
 - NY-53i-c lab death beat rides L3-Z. NY-53h, NY-53l and NY-53m are Ready (listed above; NY-53h's spec is worknotes/ny-53a-ruling.md).
 

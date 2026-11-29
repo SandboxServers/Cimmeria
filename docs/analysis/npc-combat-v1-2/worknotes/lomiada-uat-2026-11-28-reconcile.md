@@ -166,7 +166,7 @@ NR-40's B1-B7 rows fold into L3-Z where they overlap; the rest of NR-40 stays as
 
 **Who verifies what.** Lomiada (manual, live client with audio): every sound row, every on-screen sync row, animation and VFX quality, death animation completeness, rotation feel, combat-log readability. The lab: launches, sends and sequence ids (tap), result codes and damage (debug log), `client.audio.event` and `client.engine.spawn_actor` rows, screenshots as supporting evidence, entity state. The lab never grades a sound row PASS (G1). His retest after the fixes is NY-52.
 
-## 5. Owner decisions (decided by the owner, 2026-11-28; D-NY15 open)
+## 5. Owner decisions (decided by the owner, 2026-11-28; D-NY15 decided 2026-11-29)
 
 | Id | Question | Lomiada's position | Owner decision | Unblocks |
 |---|---|---|---|---|
@@ -174,6 +174,6 @@ NR-40's B1-B7 rows fold into L3-Z where they overlap; the rest of NR-40 stays as
 | D-NY13 | Does the Titan hold its ranged band? | Keep the band **if** it can also melee at a creature-specific range; 3 m center-based reach is unsuitable | **Keep the band plus a creature-specific melee reach** (NX-32c, Titan first; NR-41d for the other large creatures). No Titan exclusion in `holds_for_ranged` | NX-32c (Ready), then NR-41d |
 | D-NX13 | Amend D-NX4: serve category-2 entries for the new abilities (3500-3503, 3510)? | Titan combat text "more severe than Unknown Ability" | **Amend D-NX4.** The server serves category-2 ability definitions for 3500-3503 and 3510 (NX-32b), server-only, no client patch, delivered by the #840 resync. Still confirmed by the NX-32a Ghidra trace before NX-32b codes | NX-32b (Ready after NX-32a) |
 | D-NY14 | Name for the Rhinolion (template 75), which has no client display text | (owner call) | **`display_name = 'Rhinolion'`**, RECONSTRUCTED: the client noun (text 21662, interactions 1292/1294, dialog 580); `name_id` stays NULL. Decided 2026-11-28 | NY-53g (Ready) |
-| D-NY15 | May the Jaffa fire 584 inside melee reach while 710 cools? (NY-53c class (a)) | (not stated) | **Open: BlockedDecision.** A keep; B a shared rule, a non-pet NPC waits for its cooling melee inside reach; C decide after L3-J. The NY-53c ruling recommends C, then B | NY-53j (BlockedDecision) |
+| D-NY15 | May the Jaffa fire 584 inside melee reach while 710 cools? (NY-53c class (a)) | (not stated) | **Decided 2026-11-29: A (keep).** The Jaffa keeps firing 584 inside melee reach while 710 cools; no shared wait-for-melee rule (B and C not taken). L3-J stays a lab observation row only | None: NY-53j cancelled (Dropped/Superseded by D-NY15) |
 
 D-NY5 stands (70, 72 and 76 nameless). His names report does not change it; NY-53f covers only the templates D-NY5 did not decide. The V2 owner check Q6 (fall back to presentation 1506) is withdrawn in favour of NR-41c: no fallback is chosen without NR-41c evidence.

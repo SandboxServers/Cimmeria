@@ -1,6 +1,6 @@
 # NPC combat PR 2: follow-up packets (architect, 2026-11-28)
 
-> **Inputs**: the NR-41b, NY-53e, NY-53c and NX-32a rulings (`worknotes/nr-41b-ruling.md` in V2, `ny-53e-ruling.md` and `ny-53c-ruling.md` here, `nx-32a-ruling.md` in V1.1), the NY-53e death audit (`ny-53e-death-audit.md`), the NY-53f finding (`docs/reverse-engineering/findings/npc-name-ids.md` § Seed for NY-53g), owner decision D-NY14 (decided 2026-11-28) and the open D-NY15.
+> **Inputs**: the NR-41b, NY-53e, NY-53c and NX-32a rulings (`worknotes/nr-41b-ruling.md` in V2, `ny-53e-ruling.md` and `ny-53c-ruling.md` here, `nx-32a-ruling.md` in V1.1), the NY-53e death audit (`ny-53e-death-audit.md`), the NY-53f finding (`docs/reverse-engineering/findings/npc-name-ids.md` § Seed for NY-53g), owner decisions D-NY14 (decided 2026-11-28) and D-NY15 (decided 2026-11-29: A; NY-53j cancelled).
 > **Replaces**: the NR-41d and NY-53d paragraphs and the NY-53g row of [lomiada-uat-2026-11-28-reconcile.md](lomiada-uat-2026-11-28-reconcile.md) § 3.
 > **Not cut here**: NY-53h (cut in ny-53a-ruling.md, R3). NX-32a-f1, NX-32e and NX-32f are already queued in the NX-32a ruling and are not repeated.
 > **Evidence status**: every packet below reports TEST ONLY / NOT TESTED LIVE until its lab row runs.
@@ -31,14 +31,14 @@ Every packet merges into `npc-combat-all/pr2-integration` with `merge-noff.ps1` 
 | Wave | Packets | Starts when | Merge order | Wave review |
 |---|---|---|---|---|
 | F1 (docs, RE and one seed) | NY-53g, NY-53i-b, NR-41e, NY-53i-a | NY-53g and NY-53i-b: now. NR-41e: once R1 has merged. NY-53i-a: once R2 (NY-53e, NR-41a) has merged | NY-53g, NY-53i-b, NR-41e, NY-53i-a | one packet-reviewer over all four, after the last one ships |
-| F2 (server, gated) | NR-41d, NY-53d-a, NY-53d-b, NY-53j, NY-53i-d | each one when its gate opens (§ 3 table) | NR-41d, NY-53d-a, NY-53d-b, NY-53j, NY-53i-d | one packet-reviewer over the packets that shipped. A packet that is cancelled leaves the wave |
+| F2 (server, gated) | NR-41d, NY-53d-a, NY-53d-b, NY-53i-d | each one when its gate opens (§ 3 table) | NR-41d, NY-53d-a, NY-53d-b, NY-53i-d | one packet-reviewer over the packets that shipped. A packet that is cancelled leaves the wave |
 | Lab | NY-53i-c | inside NY-53b (L3-Z), ask first | not merged (a worknote) | none |
 
 **Shared files.**
 
 - NR-41e and NY-53i-b each add one row to `docs/reverse-engineering/findings/README.md`, and so does the queued NX-32e. Each packet inserts its row at a different anchor (named in its section) so the merges do not touch the same lines. If `merge-noff.ps1` still conflicts, `ops` returns blocked and a fresh packet-coder re-adds the one row at the integration head.
-- NY-53d-b and NY-53j each edit `fight.rs` in a different place (line 541 and the comment at 173-186).
-- NY-53d-b and NY-53j each edit `tests/npc_ai/melee_reach.rs` in a different place. Merge them in the order above.
+- NY-53d-b edits `fight.rs` at line 541. NY-53j was cancelled (D-NY15 = A), so it no longer edits the comment at 173-186.
+- NY-53d-b edits `tests/npc_ai/melee_reach.rs`. NY-53j was cancelled (D-NY15 = A), so no other packet edits that file in this wave.
 
 ## 3. Ledger
 
@@ -52,7 +52,7 @@ Every packet merges into `npc-combat-all/pr2-integration` with `merge-noff.ps1` 
 | NR-41d | Melee reach rows for the large creatures | packet-coder | NX-32c, NR-41e and NX-32d merged | Ready (only 75 qualifies) |
 | NY-53d-a | NPC turn rate: core and tick | packet-coder | L3-R shows the client snaps to server facing | BlockedDependency |
 | NY-53d-b | NPC turn rate: route the facing writes | packet-coder | NY-53d-a merged | BlockedDependency |
-| NY-53j | NPCs wait for melee inside reach | packet-coder | **D-NY15 = B**; NX-32c and NY-53c merged; L3-J graded | **BlockedDecision** (D-NY15) |
+| NY-53j | NPCs wait for melee inside reach | packet-coder | D-NY15 = B (not taken) | **Cancelled** (D-NY15 = A; not built) |
 | NY-53i-d | Corpse InCombat clear before the DEAD delta | packet-coder | NY-53i-c confirms C5 | BlockedDependency (conditional) |
 
 No packet: **NY-53i-e**. Horden (template 72) shows no death animation, because it has no AnimSet or PhysicsAsset and D-NX1 / G1 rule out authoring one. That is a known limitation: the NY-52 checklist carries it as a row. It is not a fix.
@@ -254,7 +254,9 @@ Lane (Q2): fmt and clippy on `cimmeria-cell-combat` and `cimmeria-cell`. Then `n
 
 Docs rows: Gameplay (`npc-ai.md`).
 
-### NY-53j NPCs wait for melee inside reach (BlockedDecision D-NY15)
+### NY-53j NPCs wait for melee inside reach (CANCELLED, D-NY15 = A)
+
+**Cancelled 2026-11-29.** The owner decided D-NY15 = A (keep current behaviour; no shared wait-for-melee rule). Status Dropped/Superseded by D-NY15; not built. The contract below is kept for the record only and must not be dispatched.
 
 `Host: windows`. Agent packet-coder. About 30k working tokens. Worktree `ny-53j`, branch `npc-combat-v1-2/ny-53j-melee-wait`. Commit `feat(npc-ai): NPCs wait for melee inside reach (NY-53j)`.
 
@@ -369,4 +371,4 @@ NX-32b's gate is met once NX-32a-f1 is committed and NX-32a has merged into the 
 | Id | Question | Status | Options and effect |
 |---|---|---|---|
 | D-NY14 | Name for the Rhinolion (template 75)? | **Decided (owner, 2026-11-28)** | `display_name = 'Rhinolion'`, RECONSTRUCTED (the client noun from text 21662, interactions 1292/1294, dialog 580); `name_id` stays NULL. NY-53g is Ready. |
-| D-NY15 | May the Jaffa fire ability 584 inside melee reach while 710 cools? | **Open: BlockedDecision** | A: keep it (D-NC4 and D-NY3 as built; NY-53c pins class (a)). B: a shared rule, a non-pet NPC inside reach waits for its cooling melee (NY-53j). C: decide after L3-J. The NY-53c ruling recommends C, then B. NY-53j waits on it. |
+| D-NY15 | May the Jaffa fire ability 584 inside melee reach while 710 cools? | **Decided (owner, 2026-11-29): A** | A: keep it (D-NC4 and D-NY3 as built; NY-53c pins class (a)). Taken. B (a shared wait-for-melee rule) and C (decide after L3-J) are not taken. NY-53j is cancelled; L3-J stays a lab observation row only. |
