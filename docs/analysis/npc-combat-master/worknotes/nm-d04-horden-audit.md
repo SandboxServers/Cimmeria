@@ -7,8 +7,8 @@ Evidence class for every row below: CURRENT CIMMERIA IMPLEMENTATION (seed and te
 ## Summary
 
 - Two spawns are the Horden creature spawns NM-D14 removes: **14321** (creature range, `DebugArea_NT_Horden`) and **13310** (gallery, `DebugArea_Gallery_72`). Both use template **72**.
-- Nothing outside the Horden's own seed rows, its own test file and the debug-area docs refers to these spawns. No mission, loot table, dialog, event, kismet sequence or script names template 72 or spawn 14321/13310.
-- Template 72 also owns ability set **361** (`Bite`, ability **983**, RECONSTRUCTED under NX-17). If the template goes, the set and the bite lose their only user.
+- Besides the Horden's own seed rows, its own test file and the debug-area docs, the spawns are counted by gallery tests (items 22-24), and named in the campaign tracker (`docs/analysis/npc-combat-master/completion-matrix.md:83`) and the RE finding (`docs/reverse-engineering/findings/horden-assets.md:142-149`, evidence: keep, add a note only). No mission, loot table, dialog, event, kismet sequence or script names template 72 or spawn 14321/13310.
+- Template 72 also owns ability set **361** (`Bite`, ability **983**, RECONSTRUCTED under NX-17). If the template goes, the set loses its only user; the bite 983 is shared with sets 380 and 381.
 - Template **1558** (`DebugArea Visual Lineup - Horden`) and spawn **14018** (visual lineup) are a separate Horden copy. They are not the creature spawns named in D-NM12. See the open question below.
 
 ## Method
@@ -31,7 +31,7 @@ Kind: spawn, template, ability, loader, test, comment, doc.
 | 5 | Template 72 `Horden`, body set `MOB_Horden.BS_MOB_Horden`, ability set 361, `ability_set` comment RECONSTRUCTED | `db/resources/Entities/Seed/entity_templates.sql:123-124` | template | Keep for NM-D14 unless the packet says otherwise. Removing it orphans spawns 14321/13310 (after items 1 and 3 are removed, nothing references it) and breaks item 18 (names test). |
 | 6 | Lineup template 1558, `DebugArea Visual Lineup - Horden`, no ability set, name `Horden #72 BS_MOB_Horden` | `db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:423-424` | template (lineup) | Used only by spawn 14018 (item 4). Breaks the lineup row if removed. |
 | 7 | Ability set 361 `Horden (RECONSTRUCTED, NX-17)` | `db/resources/Abilities/Seed/ability_sets_horden.sql:5-6` | ability set | Orphaned when template 72 goes. No other seed file lists set 361 for a template (grep). |
-| 8 | Set 361 holds ability 983 `Bite` alone | `db/resources/Abilities/Seed/ability_sets_horden.sql:8-9` | ability | Only Horden uses 983 in the seed (grep for 983 with set/ability context). Its removal is a Horden-only change. |
+| 8 | Set 361 holds ability 983 `Bite` alone | `db/resources/Abilities/Seed/ability_sets_horden.sql:8-9` | ability | Shared: sets 380 (AMBRat) and 381 (Carnosaur) also hold 983 (`ability_sets_npc_v2.sql:26`, `:30`). Ability 983 must stay; only set 361's row for it goes if set 361 goes. |
 | 9 | Load chain: `\ir resources/Abilities/Seed/ability_sets_horden.sql` | `db/database.sql:292` | loader | Keep the include while set 361 is kept. Removing the file needs this line removed too. |
 | 10 | Template row comment: "Horden set 361 (983 Bite, no animation, G1)" | `db/resources/Entities/Seed/entity_templates.sql:123` | comment | Update with item 5. |
 | 11 | Roster pen rule "50 m or more from Horden" | `db/resources/Worlds/Seed/spawnlist_debug_area_roster.sql:5` | comment (placement rule) | None. The rule becomes vacuous; relaxing it is optional and not needed for NM-D14. |
@@ -40,18 +40,22 @@ Kind: spawn, template, ability, loader, test, comment, doc.
 | 14 | `creatures/mod.rs`: `HORDEN_TAG` l.26, `mod horden;` l.9, `creature_range_holds_titan_and_horden` l.62-73 (expects `(HORDEN_TAG, 72)`, count 2) | `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/creatures/mod.rs` | test | **Asserts the spawn.** Count and tuple change to Titan only. |
 | 15 | `creature_pens_are_apart` l.86-90 (Horden at 50 m or more from everything) | same file | test | **Asserts the spawn.** Drop the Horden entry. |
 | 16 | `horden_profile_today` l.127-132 (template 72 knows only 983); `live_db_debug_area_creature_rows_load` l.144-154 (`creature_row(HORDEN_TAG)`) | same file | test | **Asserts the spawn** (l.154). l.127 survives if item 5 stays. |
-| 17 | Doc: creature-range and gallery rows | `docs/content/debug-area.md:72, 110, 330, 705-720, 759, 825-828, 872, 936, 1612` | doc | Update with the spawns. Row 872 says "69 gallery NPCs"; removing 13310 makes it 68 (not edited here). Anchor for creature range: `#creature-range`. Row 2139 is the lineup row (item 4) and stays. |
+| 17 | Doc: creature-range and gallery rows | `docs/content/debug-area.md:72, 110, 330, 336, 372-373, 705-720, 759, 825-828, 872, 936, 1612` | doc | Update with the spawns. Rows 372-373 say "Placed: 99 of the 101 hostile templates. 30 carry an ability set"; removing 13310 makes it 98 placed and 29 with a set. The "69 have no set" figure (lines 372-373, 872) is unchanged. Line 336 (Creatures row count 7) becomes 6. Line 373 names "Horden's RECONSTRUCTED Bite 983" in the set list. Anchor for creature range: `#creature-range`. Row 2139 is the lineup row (item 4) and stays. |
 | 18 | Names test: templates 70 (BattleWalker), 72 (Horden), 76 (ScavDog) exist and are nameless | `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/corrective/names.rs:59-73` | test | Template-only. Survives spawn removal. Breaks only if template 72 is deleted (item 5). |
 | 19 | Hold-fire list entry `(1558, "display only ...")` | `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/roster/hold_fire.rs:65` | test | Template 1558 only (item 6). Survives spawn removal. |
 | 20 | `HOLD_FIRE_PINS` entry `1558` (V1.1 NX-17 leaves set NULL) | `crates/cell-catalog/src/cell/spawner/tests/live_db_debug_area_lineup_sets.rs:62` | test | Template 1558 only. Survives spawn removal. |
 | 21 | Comment: the `ability_set` prefix reads `ability_sets_horden.sql` | `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/mod.rs:137` | comment | Breaks only if item 9's file is removed. |
+| 22 | DA-03 spawn count: 116 spawns, 13200-13599, 13310 inside | `crates/cell-catalog/src/cell/spawner/tests/live_db_debug_area_npcs.rs:112` | test | Asserts the spawn. `assert_eq!(rows.len(), 116, ...)`; NM-D14 changes 116 to 115 and the message text. |
+| 23 | `debug_area_npcs_live_db_gallery_covers_every_hostile_template`: every `class='mob'` hostile template (template 72 is faction 10) is in the gallery once or in `GALLERY_EXCLUSIONS` | `crates/cell-catalog/src/cell/spawner/tests/live_db_debug_area_npcs.rs:37-40`, `:186-224` | test | Asserts the spawn. With 13310 gone it fails with `72 Horden: placed 0 times`; NM-D14 adds `(72, "Horden: spawn removed (D-NM12), template kept")` and changes the array length to 3. |
+| 24 | Gallery counts: `da03_records` 116 to 115; `gallery.len()` 99 to 98 | `crates/cell/src/cell/service/tests/npc_ai/debug_area/mod.rs:102`; `crates/cell/src/cell/service/tests/npc_ai/debug_area/isolation.rs:49` | test | Asserts the spawn. NM-D14 changes both counts. |
+| 25 | Tracker row 14321 Horden, and the finding's spawn table (13310, 14018) | `docs/analysis/npc-combat-master/completion-matrix.md:83`; `docs/reverse-engineering/findings/horden-assets.md:142-149` | doc | NM-D14 records the removed rows here (C7 restoration); do not delete evidence (D-NM9). |
 
 Not referenced by any Horden path: missions (`db/resources/Missions/Seed/`), loot, dialogs (`Dialogs/Seed/`), events and sequences, kismet, AI cover nodes. The numeric hits there are unrelated ids.
 
 ## NM-D14 go/no-go
 
-- **GO** for removing spawns **14321** and **13310** (items 1 and 3), with the same packet updating: items 2, 13, 14, 15, 16, 17 (and the `69` count in item 17). No mission, loot, dialog, event, script or other seed row depends on them.
-- **NO-GO** for deleting template **72**, ability set **361** or ability **983** in the same packet. Item 18 (names test) and item 9 (the include) must be settled first, and item 5 must be a deliberate decision. Keep the template until then.
+- **GO** for removing spawns **14321** and **13310** (items 1 and 3), with the same packet updating: items 2, 13, 14, 15, 16, 17 (and the `69` count in item 17), 22, 23, 24. No mission, loot, dialog, event, script or other seed row depends on them.
+- **NO-GO** for deleting template **72** or ability set **361** in the same packet, and **never** delete ability **983** (sets 380 and 381 use it). Item 18 (names test) and item 9 (the include) must be settled first, and item 5 must be a deliberate decision. Keep the template until then.
 - **Template 1558 and spawn 14018 stay** unless the owner rules that the visual lineup Horden is also a "Horden spawn" (D-NM12 names only 14321 and 13310).
 
 ## Open questions (for the owner, not for this packet)
