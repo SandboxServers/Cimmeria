@@ -279,7 +279,7 @@ A shared melee ability (1433 and 983, both on set 300) therefore shows the creat
 
 ### Cast trace (NM-A01)
 
-Each cast phase writes one `abilities.lifecycle` debug row, with the phase (`warmup`, `ability_end`, `source_sequence`, `stat_update`), the caster and the target. The target is `target_id` (0 for an untargeted cast). Every row of one cast shares the `cast_trace` field: the cast's `effect_seq`, minted at launch in `use_ability/handle.rs`. A phase that cannot see the `effect_seq` writes `none`; the key is never `caster_id` plus `ability_id`, since two casts by one caster with one ability would share it. `source_sequence` is written once per cast, on the fire phase only. The rows are logs only, with no behaviour or wire change (`cast_trace.rs`).
+Each cast phase writes one `abilities.lifecycle` debug row, with the phase (`warmup`, `source_sequence`, `ability_end`, `stat_update`, in the order a cast emits them), the caster and the target. The target is `target_id` (0 for an untargeted cast). Every row of one cast shares the `cast_trace` field: the cast's `effect_seq`, minted at launch in `use_ability/handle.rs`. A phase that cannot see the `effect_seq` writes `none`; the key is never `caster_id` plus `ability_id`, since two casts by one caster with one ability would share it. `source_sequence` and `ability_end` are written once per cast, only when the fire sequence is sent, `source_sequence` first; `stat_update` is written once per hit target. The rows are logs only, with no behaviour or wire change (`cast_trace.rs`).
 
 ## Cross-cutting follow-ups
 

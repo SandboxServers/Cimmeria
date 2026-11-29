@@ -63,7 +63,7 @@ pub(crate) fn trace(
         event = "cast_phase",
         phase = phase.as_str(),
         cast_trace = %cast_key(cast),
-        cast_id = %cast_key(cast),
+        cast_id = %cast_key(cast), // nt:id-only per-cast sequence number, no name exists
         caster_id,
         caster_name,
         ability_id,

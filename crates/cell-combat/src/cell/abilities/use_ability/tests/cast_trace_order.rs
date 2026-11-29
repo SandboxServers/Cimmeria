@@ -26,11 +26,9 @@ fn make_npc(mgr: &mut SpaceManager, id: u32, pos: [f32; 3]) {
     npc.faction = crate::cell::combat::HOSTILE_FACTION;
 }
 
-/// One NPC cast fires its phases in order, and every row of it shares the
-/// launch's `cast_trace`. Reverting the `fire.rs` call drops the
-/// `ability_end` row and fails the first assertion.
-#[tokio::test]
-async fn one_npc_cast_writes_its_phase_rows_under_one_cast_trace() {
+/// The shared NPC cast setup. `with_sequence` decides whether the event set
+/// has an Ability_End sequence to send.
+fn npc_cast_setup(with_sequence: bool) -> SpaceManager {
     let mut mgr = make_mgr();
     make_npc(&mut mgr, CASTER, [0.0, 0.0, 10.0]);
     make_npc(&mut mgr, TARGET, [5.0, 0.0, 10.0]);
@@ -41,8 +39,19 @@ async fn one_npc_cast_writes_its_phase_rows_under_one_cast_trace() {
         .abilities
         .add_ability(ABILITY);
     mgr.ability_defs.insert(ABILITY, def);
-    mgr.sequence_map
-        .insert((EVENT_SET, EVENT_ABILITY_END), END_SEQ);
+    if with_sequence {
+        mgr.sequence_map
+            .insert((EVENT_SET, EVENT_ABILITY_END), END_SEQ);
+    }
+    mgr
+}
+
+/// One NPC cast fires its phases in order, and every row of it shares the
+/// launch's `cast_trace`. Reverting the `fire.rs` call drops the
+/// `ability_end` row and fails the first assertion.
+#[tokio::test]
+async fn one_npc_cast_writes_its_phase_rows_under_one_cast_trace() {
+    let mut mgr = npc_cast_setup(true);
     let (tx, _rx) = mpsc::channel(256);
     let logs = LogCapture::install();
 
@@ -70,4 +79,27 @@ async fn one_npc_cast_writes_its_phase_rows_under_one_cast_trace() {
             "every phase row shares the cast key: {row:?}"
         );
     }
+}
+
+/// A fire sequence that is never sent writes no `ability_end` and no
+/// `source_sequence` row; the warmup and the hit still do.
+#[tokio::test]
+async fn unsent_fire_sequence_writes_no_ability_end_row() {
+    let mut mgr = npc_cast_setup(false);
+    let (tx, _rx) = mpsc::channel(256);
+    let logs = LogCapture::install();
+
+    assert!(handle_use_ability(CASTER, ABILITY, TARGET as i32, &tx, &mut mgr).await);
+
+    let phases: Vec<String> = logs
+        .all()
+        .into_iter()
+        .filter(|c| c.target == "abilities.lifecycle")
+        .filter_map(|c| c.fields.get("phase").cloned())
+        .collect();
+    assert_eq!(
+        phases,
+        ["warmup", "stat_update"],
+        "no Ability_End was sent, so no ability_end or source_sequence row"
+    );
 }
