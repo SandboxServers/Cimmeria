@@ -87,9 +87,10 @@ NF-21 and NF-16 have no FAIL rows: their PASS rows need guards before waves B-D 
 | D-NM18 | Release shape: one PR per wave from an integration branch. | Decided (architect) | Waves land whole; one wave review per PR. |
 | D-NM19 | Approve the Debug Area layout (NM-F03) before spawns move. | Decided (owner) | Owner 2026-11-29: PRE-APPROVED, no review gate; move the spawns per the NM-F03 plan. Testers get the new coordinates in the checklist. |
 | D-NM20 | PRU melee fallback ability 592 if 221 is not original. | Decided (owner) | Owner 2026-11-29: investigate first (NM-D03); no fallback ability is assigned without original evidence. |
-| D-NM21 | Which server build and host the UAT ran on (= D-NY17). The raw header names commit 3f87b7e1; the host is unknown. | Open fact (owner) | Needed to correlate the UAT with telemetry (handoff 18). |
+| D-NM21 | Which server build and host the UAT ran on (= D-NY17). The raw header names commit 3f87b7e1; the host is unknown. | Decided (user) | User 2026-11-29: the PR #2100 UAT ran on the COLO server at build 3f87b7e1. Its telemetry is in colo SigNoz; never point the lab-server MCP at the colo. |
+| D-NM22 | Release cadence across waves. | Decided (user) | User 2026-11-29: at EACH WAVE BOUNDARY open a PR (full-ci label) from that wave's integration branch and release after merge (/release via PowerShell, never Git Bash; the merge queue requires green CI). The next wave starts at once and does NOT wait for the PR or CI. Waves in flight together ship as ONE PR and ONE release. |
 
-Lab use always needs the user's yes first (inherits D-NY11). Open: D-NM21 only (open fact).
+Lab use always needs the user's yes first (inherits D-NY11). No open decisions.
 
 ## Packets
 

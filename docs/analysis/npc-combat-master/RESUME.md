@@ -15,13 +15,17 @@ Campaign: master NPC combat reconstruction (handoff `evidence/lomiada-master-han
 
 ## Open
 
-Only D-NM21 (UAT server build and host unknown; open fact).
+No open decisions. D-NM21: the UAT ran on the colo at 3f87b7e1 (telemetry in colo SigNoz; never point lab-server MCP at the colo).
+
+## Standing rule (D-NM22)
+
+At each wave boundary: PR with full-ci label from the wave's integration branch, then /release via PowerShell (never Git Bash) after merge. The next wave starts at once, never waiting on the PR or CI. Waves in flight together ship as one PR and one release.
 
 ## Next actions
 
-1. `ops`: open the docs PR and merge it.
-2. `ops`: cut integration branches for A1, A2, B1, C1, D1, F1 from origin/main (`nm-<w>-int`), then one packet worktree per Ready packet.
-3. Dispatch the Ready packets of A1, A2, B1, C1, D1, F1 in one message (work-packets.md § Dispatch rules 3). A1 merges NM-A06 first.
+1. `ops`: push this branch and open the docs PR with the full-ci label.
+2. `ops`: cut integration branches (nm-a1-int etc.) from this branch head, then one packet worktree per Ready packet.
+3. Dispatch the Ready packets A1, A2, B1, C1, D1, F1 in one message (work-packets.md § Dispatch rules 3). A1 merges NM-A06 first.
 4. Now BlockedDependency, no longer BlockedDecision: NM-B07, C14, D17, D19, F04 (after their listed packets merge).
 
 ## In flight
