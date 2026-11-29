@@ -277,6 +277,10 @@ An NPC casts an ability with its own animation when its template has a presentat
 
 A shared melee ability (1433 and 983, both on set 300) therefore shows the creature's own attack. Each swap emits the C6 `presentation_override` debug event, with the from and to event set ids, so the override can be seen in the server log.
 
+### Cast trace (NM-A01)
+
+Each cast phase writes one `abilities.lifecycle` debug row, with the phase (`warmup`, `ability_end`, `source_sequence`, `stat_update`), the caster and the target. The target is `target_id` (0 for an untargeted cast). Every row of one cast shares the `cast_trace` field: the cast's `effect_seq`, minted at launch in `use_ability/handle.rs`. A phase that cannot see the `effect_seq` writes `none`; the key is never `caster_id` plus `ability_id`, since two casts by one caster with one ability would share it. `source_sequence` is written once per cast, on the fire phase only. The rows are logs only, with no behaviour or wire change (`cast_trace.rs`).
+
 ## Cross-cutting follow-ups
 
 These were considered and deliberately deferred:
