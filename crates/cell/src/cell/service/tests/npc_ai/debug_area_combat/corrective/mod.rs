@@ -5,7 +5,7 @@
 //! One file per owning packet, so later packets never share a file: `hit_reaction`
 //! (NY-11), `phase_sequences` (NY-21), `ranged_fx` (NY-22), `presentation_binding`
 //! (NY-24), `names` (NY-25), `tactical_range` (NY-26), `scavdog` (NY-31),
-//! `lieutenant` (NY-34), `ai_audit` (NY-35) and `regression` (NY-41).
+//! `lieutenant` (NY-34), `ai_audit` (NY-35), `regression` (NY-41) and `sync_cadence` (NY-53n).
 
 mod ai_audit;
 mod hit_reaction;
@@ -17,6 +17,7 @@ mod presentation_binding;
 mod ranged_fx;
 mod regression;
 mod scavdog;
+mod sync_cadence;
 mod tactical_range;
 
 /// The NID Guard (template 24) pen in the Z12 reference range.
