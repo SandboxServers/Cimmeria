@@ -205,7 +205,7 @@ Changes for NY-21 / NY-23:
 ### Summary
 
 - **The server sends the right thing for a player hitting an NPC.** Whether the NPC flinches then depends on the player's weapon KD and on the NPC body's AnimSet and AnimTree. Several bodies cannot flinch at all.
-- **An NPC hitting the player gets no flinch on the player's own screen** for burst weapons (ORIGINAL CLIENT VERIFIED) and, probably, single-shot weapons (STRONGLY INFERRED). The client's `Burst_Target` skips the animation when the target is the local player (ORIGINAL CLIENT VERIFIED, `SeqCond_CompareObject` 2338). `Sing_Target` is STRONGLY INFERRED to skip the same way, because its compare export is not named. Only melee (`Melee_Target`) plays on the local player.
+- **An NPC hitting the player gets no flinch on the player's own screen** from the attacker's weapon KD for burst weapons (ORIGINAL CLIENT VERIFIED) and, probably, single-shot weapons (STRONGLY INFERRED). The `Burst_Target` target-body lookup (758) has no local-player compare; whether the player's own `Abilities` slot adds a flinch is UNRESOLVED. The client's `Burst_Target` skips the animation when the target is the local player (ORIGINAL CLIENT VERIFIED, `SeqCond_CompareObject` 2338). `Sing_Target` is STRONGLY INFERRED to skip the same way, because its compare export is not named. Only melee (`Melee_Target`) plays on the local player.
 - **The Jaffa reaction is probably intermittent by design (STRONGLY INFERRED; no live run, which weapon and which stance Lomiada used is unknown).** A glance or miss from the Jaffa staff KD names no animation, and the Jaffa body's staff-stance AnimSets have no `sHitS`/`cHitS` for burst hits. The two remaining candidates, the instance cap and the attack animation overriding the flinch, are unproven.
 - **The evidence does not support a shared server-only flinch fix.** The proposed NY-53h is a server telemetry field plus corrected UAT expectations, not a wire change. See [§ NY-53h proposal](#ny-53h-proposal).
 
@@ -341,7 +341,7 @@ Decoded from the `VariableLinks` of the three target templates (ORIGINAL CLIENT 
 
 | Attacker | Set sent | Key | Animation on the player's own screen | Witnesses' screens | Class |
 |---|---|---|---|---|---|
-| NID burst (559) | 289 | `HitBurst` → `cHitS`/`sHitS` | none (2338 local-player skip) | `sHitS` on the player | ORIGINAL CLIENT VERIFIED (skip); STRONGLY INFERRED (rest) |
+| NID burst (559) | 289 | `HitBurst` → `cHitS`/`sHitS` | none from the weapon KD (2338 local-player skip); 758 on the player's `Abilities` slot UNRESOLVED | `sHitS` on the player | ORIGINAL CLIENT VERIFIED (skip); STRONGLY INFERRED (rest) |
 | NID single shot (584) | 262 | `Hit` → `cHit`/`sHit` | none (local-player skip) | `sHit` | STRONGLY INFERRED (`Sing_Target` skip not verified) |
 | PRU (221) | 803 | `EnergyShock` | none: the KD names no animation | none | STRONGLY INFERRED (`Sing_Target` skip not verified; KD names no animation) |
 | ScavDog (1433) | 301 | `HitMelee` on the dog's `Weapon` slot | none: the dog has no `Weapon`-slot KD | none | STRONGLY INFERRED |
@@ -356,7 +356,7 @@ Decoded from the `VariableLinks` of the three target templates (ORIGINAL CLIENT 
 | Straegis Fighter (78) | 385 (NR-31) | not traced | UNRESOLVED (not examined) | UNRESOLVED (not examined) | UNRESOLVED |
 | Ancient Drone (81) | not traced | not traced | UNRESOLVED (not examined) | UNRESOLVED (not examined) | UNRESOLVED |
 
-- A creature's own hit KD (`KD_MOBs` `MOB-Hit*`) is reached only by 758 in `Burst_Target`, and only when the creature is the **target** (D-NY9c). No creature attack can supply a flinch name to the player through any of the three templates, because they read the Source `Weapon` slot.
+- A creature's own hit KD (`KD_MOBs` `MOB-Hit*`) is reached only by 758 in `Burst_Target`, and only when the creature is the **target** (D-NY9c). A creature attack supplies a flinch name to the player only if the creature has a `Weapon`-slot KD (the Jaffa does, rows 348-349; the ScavDog, Rhinolion, Lenny and Twilla do not, STRONGLY INFERRED), because the three templates read the Source `Weapon` slot.
 
 ### Why Jaffa reactions are intermittent
 
@@ -386,19 +386,19 @@ Ranked by evidence:
 
 NY-53h should instead be cut as:
 
-1. **Server telemetry (server-only).** The per-send row (`abilities.sequence`, `effect_hit`) already carries `result_code`, `event_id` and `sequence_id` at debug. What is missing is a row for a hit that sends nothing: `target_hit_event` returning `None` (`hit_sequence.rs:146-148`) and an effect with no `event_set_id` (`hit_sequence.rs:58-64`) both skip without a row. NY-53h adds one `debug!` row for each (outcome `no_event_for_result_code` and `no_event_set`), and raises the existing rows to `info!` only when the attacker or the target is a player. Then a UAT reviewer can tell "no flinch because glance" from "no flinch because nothing was sent" using SigNoz alone.
-2. **UAT expectations.** Regrade the Lomiada rows against the matrix:
-   - Burst hits by NPCs give no self-flinch (ORIGINAL CLIENT VERIFIED, 2338). Single-shot hits by NPCs are expected to give none (STRONGLY INFERRED: the Sing_Target compare is not named); a live single-shot self-flinch would falsify that and is itself a finding.
+1. **Server telemetry (server-only).** The per-send row (`abilities.sequence`, `event = "effect_hit"`) already carries `result_code`, `event_id` and `sequence_id` at debug. `OTEL_FILTER` exports `abilities.*` from debug (`crates/server/src/logging/filters.rs`), so SigNoz sees it and no row changes level. What is missing is a row for a hit that sends nothing. When `target_hit_event` returns `None` (`hit_sequence.rs:146-148`), the function returns without a row. When the plan is empty, because no effect has an event set (`hit_sequence.rs:58-64`) or every set lacks the event's row, no per-hit row says so. NY-53h adds two `debug!` rows in `send_target_hit_sequences`, both with `event = "effect_hit"`: `outcome = "no_event_for_result_code"`, and `outcome = "no_hit_sequence"` (once per hit, with `effect_count` and `effects_with_set`). The per-effect `no_sequence_for_event` row (`hit_sequence.rs:65-76`) stays as it is. The outcome name `no_event_set` is not reused, because `abilities.sequence` already uses it for the NPC Ability_End WARN (`use_ability/sequence.rs`). Both new rows keep the `// nt:id-only` markers on numeric ids, as the existing rows do. Then a UAT reviewer can tell "no flinch because glance" from "no flinch because nothing was sent" using SigNoz alone.
+2. **UAT expectations.** Regrade the Lomiada rows against the matrix in lab L3-H, which records the weapon kind and the Jaffa stance per hit:
+   - Burst hits by NPCs give no weapon-KD self-flinch (ORIGINAL CLIENT VERIFIED, 2338); the ungated 758 target-body lookup on the player's `Abilities` slot is UNRESOLVED, so a live self-flinch on a burst hit is not by itself a contradiction. Single-shot hits by NPCs are expected to give none (STRONGLY INFERRED: the Sing_Target compare is not named); a live single-shot self-flinch would falsify that and is itself a finding.
    - Glance and miss give no Jaffa flinch.
    - Burst hits on staff-stance Jaffa give none.
    - Rhinolion never flinches (no hit sequence in its package). Titan: no player node found in `MOB_StraegisTitan` (see NX-32d for the tree). Beacon: UNRESOLVED (Generic AnimSet).
 3. **Optional lab A/B (needs approval).** Fire 50+ hits at a Jaffa with a single-shot weapon and log every `onSequence` with its result code. Any RC_HIT without a flinch would point at item 6, 7 or 8 above; only that would justify a code change.
 
-The 983 Carnosaur bite, Titan and Beacon effects have no event set (NULL). Adding set 301 to them would change nothing on screen, because `Melee_Target` reads the Source `Weapon` slot and these creatures have none.
+The 983 Carnosaur bite, Titan and Beacon effects have no event set (NULL). Adding set 301 to them would change nothing on screen, because `Melee_Target` reads the Source `Weapon` slot and these creatures have none (STRONGLY INFERRED; the Titan part depends on NX-32d).
 
 ### Corrections to NY-03 above
 
-- **Summary, third bullet.** `Burst_Target` also reads the Target's `Abilities` slot (758), so not every flinch name comes from the attacker's weapon. `Sing_Target` and `Burst_Target` skip the source-KD animation when the target is the local player.
+- **Summary, third bullet.** `Burst_Target` also reads the Target's `Abilities` slot (758), so not every flinch name comes from the attacker's weapon. `Burst_Target` skips the source-KD animation when the target is the local player (ORIGINAL CLIENT VERIFIED, 2338); `Sing_Target` probably does the same (STRONGLY INFERRED).
 - **§2 item 3.** `Abilities` is not a fallback. It is a separate target-body lookup fed by NORMAL, CRIT and DOUBLE CRIT only.
 - **§3 NID row.** `sHitS` exists in the HM stance sets except StaffMelee and StaffRanged. The NY-03 export numbers are 0-based (289 = 1-based 290).
 - **§3 ScavDog row.** Answered by D-NY9g above.
@@ -434,3 +434,4 @@ The 983 Carnosaur bite, Titan and Beacon effects have no event set (NULL). Addin
 - What `Sing_Target` `PlayOneShot` 2368 plays (animation or sound, and its `ComponentNameVar`), and the export number of the `Sing_Target` `SeqCond_CompareObject`.
 - Which of the Jaffa causes above (items 1-3) matches the UAT, which needs the weapon and the Jaffa's stance that Lomiada used.
 - The body packages of AMBRat (74), the Straegis Fighter (78) and the Ancient Drone (81): their hit sequences and player nodes.
+- What the player body's `Abilities` slot holds for key `Hit`, since `Burst_Target` 758 reads it with no local-player compare.
