@@ -2,7 +2,7 @@
 
 TEST ONLY / NOT TESTED LIVE.
 
-Three live-DB tests in `roster/spacing_investigation.rs` pass. Findings and
+Four live-DB tests in `roster/spacing_investigation.rs` pass. Findings and
 cause classes are in `docs/analysis/npc-combat-v1-2/worknotes/ny-54e-spacing.md`.
 
 - Templates 71, 73, 75 stop at 3.0 m (the melee reach) and strike from there;

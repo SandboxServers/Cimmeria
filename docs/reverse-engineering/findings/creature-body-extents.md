@@ -10,7 +10,7 @@
 
 ## Why
 
-Chase stops every melee NPC at `COMBINED_RADII` = 1.0 m (`crates/cell-combat/src/cell/service/npc_ai/chase/policy.rs:15`, H1) **CURRENT CIMMERIA IMPLEMENTATION / Not tested** (read from source, not observed running). The NR-41e box metric (half the largest single physics box) underestimates body length (H2): a Carnosaur box gives 0.4 m, but the animal is about 6 m nose to tail (bounds Y span 5.7 m, **ORIGINAL CLIENT VERIFIED / Original asset verified**). The NY-54l contract is `stop = COMBINED_RADII + h` and `reach = NPC_MELEE_RANGE + h`, where `h` is the forward extent in metres from this table.
+The chase goal is `COMBINED_RADII` = 1.0 m (`crates/cell-combat/src/cell/service/npc_ai/chase/policy.rs:15`, H1) but it only steers while the NPC is out of reach; once the centre distance is within `NPC_MELEE_RANGE` 3.0 m `fight.rs` strikes, so the observed stop and first strike are at 3.0 m for 71, 73 and 75 (NY-54e, `worknotes/ny-54e-spacing.md`). **CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (NY-54e live-DB test; not a live client).** The NR-41e box metric (half the largest single physics box) underestimates body length (H2): a Carnosaur box gives 0.4 m, but the animal is about 6 m nose to tail (bounds Y span 5.7 m, **ORIGINAL CLIENT VERIFIED / Original asset verified**). The NY-54l contract is `stop = COMBINED_RADII + h` and `reach = NPC_MELEE_RANGE + h`, where `h` is the forward extent in metres from this table.
 
 ## Reproduce
 
@@ -99,5 +99,5 @@ The box metric reads one bone box; the bounds cover the whole reference-pose bod
 ## 2009 vs Cimmeria
 
 - **2009 client**: bodies are rendered from these meshes at scale 1.0; how the 2009 server spaced melee NPCs is not known (no server binary). **ORIGINAL CLIENT VERIFIED / Original asset verified** for the meshes; spacing **UNRESOLVED / Unresolved**.
-- **Cimmeria today**: one 1.0 m stop for every melee NPC (`COMBINED_RADII`). Read from source only, not observed running: **CURRENT CIMMERIA IMPLEMENTATION / Not tested**.
+- **Cimmeria today**: chase goal 1.0 m (`COMBINED_RADII`), but the observed stop and first strike are at the 3.0 m melee reach (NY-54e): **CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed**.
 - **NY-54l**: consumes `h` from the bolded forward-extent column. **RECONSTRUCTED / Reconstructed** (the per-template spacing is a reconstruction from asset geometry, not recovered behavior).

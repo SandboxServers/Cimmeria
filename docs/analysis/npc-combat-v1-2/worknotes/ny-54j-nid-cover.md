@@ -3,7 +3,7 @@
 **TEST ONLY / NOT TESTED LIVE.** No runtime code changed. Tests:
 `crates/cell-combat/src/cell/service/npc_ai/detector_tests/cover_cadence.rs` (plus the `mod cover_cadence;` line in `detector_tests/mod.rs`).
 
-Scope: cover-specific timing only. The general 2 s AI cadence (sync-hiccup H3, `message_loop.rs:240`) belongs to NY-53n and is not re-measured here. NY-53n had not merged when this ran, so nothing was reused or duplicated.
+Scope: cover-specific timing only. The general 2 s AI cadence (sync-hiccup H3, `message_loop.rs:240`) belongs to NY-53n and is not re-measured here. NY-53n merged first on the integration branch; its tests `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/corrective/sync_cadence.rs` measure the general 2 s AI cadence and S4; this packet's `cover_cadence.rs` measures only cover timing, with no shared helper and no test name in common.
 
 ## Verdict
 

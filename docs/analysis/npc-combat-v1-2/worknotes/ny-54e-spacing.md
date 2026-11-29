@@ -23,14 +23,12 @@ distance is therefore the melee reach, centre to centre, regardless of body size
 
 ## Cause class per Lomiada row
 
-- Carnosaur neck, Rhinolion abdomen, Lenny head (the player's view intersects
-  the body): stop distance.
+- Carnosaur neck, Rhinolion abdomen (the player's view intersects the body): stop distance. Lenny head: not explained by stop distance (UNRESOLVED / Unresolved).
   - (a) Stop distance is 3.0 m centre to centre for 71, 73 and 75: CURRENT
     CIMMERIA IMPLEMENTATION (stop distance = default reach 3.0 m); label Current
     Cimmeria runtime observed.
   - (b) That 3.0 m is smaller than the creature's forward extent, so the strike
-    lands inside the mesh: STRONGLY INFERRED; label Strongly inferred; needs
-    NY-54d's forward extents (not measured here). Visible overlap on the client:
+    lands inside the mesh: STRONGLY INFERRED; label Strongly inferred; NY-54d forward extents: Carnosaur 3.06 m (marginal), Rhinolion 4.77 m (inside the mesh), Lenny 0.69 m (clear, so the Lenny row needs another cause: side half-width 0.92 m, head or neck bones, or a client-side view). Visible overlap on the client:
     UNRESOLVED; label Not tested.
 - Twilla melee: not selection. 1433 launches at 2 and 3 m; the ranged 1216 wins
   only from 5 m, where the melee ability is out of reach. Class: CURRENT CIMMERIA
@@ -51,7 +49,10 @@ distance is therefore the melee reach, centre to centre, regardless of body size
 ## Shape of NY-54l (replaces the held NR-41d; label Reconstructed)
 
 Add a per-template body radius (a column beside `npc_melee_reach`, same loader).
-Make the in-range test (`melee_reach_m`, `crates/cell-combat/src/cell/service/npc_ai/melee_reach.rs:14`) return `reach + radius`, and have the chase goal (`chase/policy.rs::stop_distance`) stop no farther than that effective reach; `COMBINED_RADII` is only the chase-goal floor and stays. Large creatures then hold off at a distance
+Make the in-range test (`melee_reach_m`, `crates/cell-combat/src/cell/service/npc_ai/melee_reach.rs:14`) return `reach + radius`, and have the chase goal
+(`chase/policy.rs::stop_distance`) stop no farther than that effective reach; `COMBINED_RADII` is only the chase-goal floor and stays.
+Large creatures then hold off at a distance
 that clears their mesh, while templates with no row or radius 0 keep today's 3.0 m. Selection and
 cooldowns stay as they are, so no damage, HP or cooldown change (Q8). The
 radius values need client-side bounds evidence per creature before seeding.
+Both shapes use NY-54d's forward extent `h` (metres) as the per-template input; they differ only in what the stop is measured against. The architect fixes the contract at the NY-54k gate.

@@ -6,7 +6,7 @@
 //! only every 20th pass (O2, O3), H4 the hit lands in the cast's pass (O4),
 //! and H1's precondition, an AoI tick that sends every pass with no diff (S4).
 //!
-//! The loop mirrors `message_loop.rs:98-251` in its real order: AoI tick,
+//! The loop mirrors `message_loop.rs:100-253` in its real order: AoI tick,
 //! counter, `warmup_tick`, `npc_movement_tick`, `npc_ai_tick` on every 20th
 //! pass, `npc_ai_retry_sweep`, then drain and sleep 100 ms. It leaves out the
 //! reload, holster, pending-attack, deferred-content, gate, plugin, auto-cycle,
