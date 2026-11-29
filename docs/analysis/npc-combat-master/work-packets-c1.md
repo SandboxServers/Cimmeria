@@ -175,7 +175,7 @@
 
 ### NM-C05 Hit SequenceNames for bodies 74, 78, 81 (carried NY-53l)
 
-- `Host: windows`. Agent: game-archaeology-specialist. Wave: C1. Status: Ready. Depends: none.
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: C1. Status: Reviewed-ship. Depends: none.
 - Branch `npc-combat-master/c05-hit-sequence-names`, worktree `nm-c05` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/c05-hit-sequence-names nm-c05`), integration branch `npc-combat-master/c1-integration`.
 - Commit subject: `docs(re): hit sequence names for bodies 74, 78 and 81 (NM-C05, NY-53l)`.
 - Test type: none (docs). Findings: NF-08. Docs rows: Analysis: `docs/analysis/npc-combat-master/re/hit-sequence-names.md` (new).
@@ -214,7 +214,7 @@
 
 ### NM-C06 Sing_Target PlayOneShot 2368 and the player Hit slot (carried NY-53m)
 
-- `Host: windows`. Agent: game-archaeology-specialist. Wave: C1. Status: Ready. Depends: none.
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: C1. Status: Reviewed-ship. Depends: none.
 - Branch `npc-combat-master/c06-player-hit-slot`, worktree `nm-c06` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/c06-player-hit-slot nm-c06`), integration branch `npc-combat-master/c1-integration`.
 - Commit subject: `docs(re): Sing_Target one-shot 2368 and the player Hit slot (NM-C06, NY-53m)`.
 - Test type: none (docs). Findings: NF-08. Docs rows: Analysis: `docs/analysis/npc-combat-master/re/player-hit-slot.md` (new).

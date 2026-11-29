@@ -6,7 +6,7 @@
 
 ### NM-F01 Debug Area combat spawn registry
 
-- `Host: windows`. Agent: packet-coder. Wave: F1. Status: Ready. Depends: none.
+- `Host: windows`. Agent: packet-coder. Wave: F1. Status: Reviewed-ship. Depends: none.
 - Branch `npc-combat-master/f01-spawn-registry`, worktree `nm-f01` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/f01-spawn-registry nm-f01`), integration branch `npc-combat-master/f1-integration`.
 - Commit subject: `docs(analysis): Debug Area combat spawn registry (NM-F01)`.
 - Test type: none (docs). Findings: NF-22. Docs rows: Analysis: `docs/analysis/npc-combat-master/debug-area/spawn-registry.md` (new).
@@ -47,7 +47,7 @@
 
 ### NM-F02 Terrain, navmesh and cover survey of candidate test areas
 
-- `Host: windows`. Agent: packet-coder. Wave: F1. Status: Ready. Depends: none.
+- `Host: windows`. Agent: packet-coder. Wave: F1. Status: Reviewed-ship. Depends: none.
 - Branch `npc-combat-master/f02-terrain-survey`, worktree `nm-f02` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/f02-terrain-survey nm-f02`), integration branch `npc-combat-master/f1-integration`.
 - Commit subject: `docs(analysis): Debug Area terrain and cover survey (NM-F02)`.
 - Test type: none (docs; tool runs only). Findings: NF-22, NF-14. Docs rows: Analysis: `docs/analysis/npc-combat-master/debug-area/terrain-survey.md` (new).

@@ -12,7 +12,7 @@
 
 ## Waves K1a and K1b
 
-K1 is split in two so the client track has no cycle (README D-NM23, D1 ruling of the amendment review). **Wave K1a** (NM-K01, K06, K05): integration branch `npc-combat-master/k1a-integration`, worktree `nm-k1a-int`; NM-K01 starts once the campaign docs PR merges, K06 and K05 when their dependencies merge; merge order NM-K01, NM-K06, NM-K05; one PR. Wave C3 (NM-C14) and wave K2 wait on K1a, never on K1b. **Wave K1b** (NM-K04, K02, K03): integration branch `npc-combat-master/k1b-integration`, worktree `nm-k1b-int`, cut after wave K1a and wave D3 have merged (NM-K04 needs NM-D13); merge order NM-K04, NM-K02, NM-K03; one PR. If D-NM24 is refused, K1b ships NM-K04 alone. Each wave joins any wave PR in flight with it (D-NM22).
+K1 is split in two so the client track has no cycle (D1 ruling of the amendment review, recorded in [RESUME.md](RESUME.md) and the wave table of [work-packets.md](work-packets.md)). **Wave K1a** (NM-K01, K06, K05): integration branch `npc-combat-master/k1a-integration`, worktree `nm-k1a-int`; NM-K01 starts once the campaign docs PR merges, K06 and K05 when their dependencies merge; merge order NM-K01, NM-K06, NM-K05; one PR. Wave C3 (NM-C14) and wave K2 wait on K1a, never on K1b. **Wave K1b** (NM-K04, K02, K03): integration branch `npc-combat-master/k1b-integration`, worktree `nm-k1b-int`, cut after wave K1a and wave D3 have merged (NM-K04 needs NM-D13); merge order NM-K04, NM-K02, NM-K03; one PR. If D-NM24 is refused, K1b ships NM-K04 alone. Each wave joins any wave PR in flight with it (D-NM22).
 
 ### NM-K01 upk property writer and `upk_patch set-properties`
 

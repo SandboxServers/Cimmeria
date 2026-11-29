@@ -229,7 +229,7 @@ Each wave ships as one PR from its integration branch (D-NM18); details in [work
 | C2 | 7 | Projectile, sound, death RE; hit coverage; patch register; player Abilities RE (optional) | C1 merged (C12, C06b); A1 merged (C11) | `npc-combat-master/c2-integration` (`nm-c2-int`) | NM-C07..C12, then C06b if scheduled |
 | C3 | 2 | Presentation rows | C1 merged; C14 also a C01 route or wave K1a merged | `npc-combat-master/c3-integration` (`nm-c3-int`) | NM-C13, then C14 |
 | D1 | 6 | Per-NPC investigations | campaign docs PR merged | `npc-combat-master/d1-integration` (`nm-d1-int`) | NM-D01..D06 |
-| D2 | 6 | Per-NPC fixes, severe first | C2 and C3 merged; A3 merged (D08, D09); A4 merged (D10) | `npc-combat-master/d2-integration` (`nm-d2-int`) | NM-D07..D12 |
+| D2 | 6 | Per-NPC fixes, severe first | C2 and C3 merged; A3 merged (D08, D09); A4 merged (D10); E0 merged (D11) | `npc-combat-master/d2-integration` (`nm-d2-int`) | NM-D07..D12 |
 | D3 | 7 | Per-NPC fixes, gated | D1 and D2 merged | `npc-combat-master/d3-integration` (`nm-d3-int`) | NM-D13..D19 |
 | E0 | 2 | Roster owner register and its coverage check | campaign docs PR merged | `npc-combat-master/e0-integration` (`nm-e0-int`) | NM-E09, then E10 |
 | E1 | 6 | Roster audit (docs only) | C1 and E0 merged | `npc-combat-master/e1-integration` (`nm-e1-int`) | NM-E01, then E02..E06 |

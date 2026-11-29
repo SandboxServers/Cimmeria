@@ -136,7 +136,7 @@
 
 ### NM-D04 Horden dependency audit
 
-- `Host: windows`. Agent: packet-coder. Wave: D1. Status: Ready. Depends: none.
+- `Host: windows`. Agent: packet-coder. Wave: D1. Status: Reviewed-ship. Depends: none.
 - Branch `npc-combat-master/d04-horden-audit`, worktree `nm-d04` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d04-horden-audit nm-d04`), integration branch `npc-combat-master/d1-integration`.
 - Commit subject: `docs(analysis): what depends on the Horden (NM-D04)`.
 - Test type: none (docs). Findings: NF-18. Docs rows: Analysis: `docs/analysis/npc-combat-master/worknotes/nm-d04-horden-audit.md` (new).

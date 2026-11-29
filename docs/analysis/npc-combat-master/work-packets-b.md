@@ -6,7 +6,7 @@
 
 ### NM-B01 NPC turn rate: core and tick (carried NY-53d-a)
 
-- `Host: windows`. Agent: packet-coder. Wave: B1. Status: Ready. Depends: none (D-NM2 removes the L3-R gate).
+- `Host: windows`. Agent: packet-coder. Wave: B1. Status: Reviewed-ship. Depends: none (D-NM2 removes the L3-R gate).
 - Branch `npc-combat-master/b01-turn-rate-core`, worktree `nm-b01` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/b01-turn-rate-core nm-b01`), integration branch `npc-combat-master/b1-integration`.
 - Commit subject: `feat(npc-ai): NPC turn-rate core and facing tick (NM-B01, NY-53d-a)`.
 - Test type: unit. Findings: NF-05. Docs rows: none in part 1.
@@ -48,7 +48,7 @@
 
 ### NM-B03 Client collision radii per combat body (RE)
 
-- `Host: windows`. Agent: game-archaeology-specialist. Wave: B1. Status: Ready. Depends: none.
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: B1. Status: Reviewed-ship. Depends: none.
 - Branch `npc-combat-master/b03-collision-radii`, worktree `nm-b03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/b03-collision-radii nm-b03`), integration branch `npc-combat-master/b1-integration`.
 - Commit subject: `docs(re): collision cylinder per combat body set (NM-B03)`.
 - Test type: none (docs). Findings: NF-06. Docs rows: Analysis: `docs/analysis/npc-combat-master/re/collision-radii.md` (new).
