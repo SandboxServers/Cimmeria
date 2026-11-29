@@ -112,6 +112,7 @@ This directory contains <!-- gen:re-findings-count -->120<!-- /gen:re-findings-c
 | `npc-ranged-weapon-fx-kismet.md` | NY-04 (npc-combat-v1-2, 2026-11-28) | NPC ranged weapon effects: the weapon-source Kismet inputs, with the KD keys and graphs decoded from client packages | HIGH (graphs, KD keys) / MEDIUM (ranked cause of the Sing-vs-Melee gap) / LOW (`getAmmoType` lever, until a lab run) |
 | `npc-ranged-weapon-fx-native.md` | NY-05 (npc-combat-v1-2, 2026-11-28) | NPC ranged weapon FX, native side: weapon-slot and stance inputs in `SGW.exe` (headless Ghidra, static only) | Static only; class per row (see file); nothing traced live |
 | `scavdog-attack-binding.md` | NY-06 (npc-combat-v1-2, 2026-11-28) | ScavDog attack event binding and FMOD bank path (cooked `.pak` and FEV banks, read-only) | Class per row (see file); no binary function decompiled |
+| `pru-scavdog-attack-anims.md` | NR-41b (npc-combat v2, 2026-11-28) | PRU and ScavDog attack animations, the 3100 one-shot hypotheses, creature collision cylinder and RotationRate (static RE, no code changed) | Class per row (see file); no binary function decompiled |
 | `npc-name-ids.md` | NY-07 (npc-combat-v1-2, 2026-11-28) | Client name texts for the nameless NPC templates, from the shipped `TextStrings.pak` (D-NY5: no invented names) | Class per row (see file) |
 | `jaffa-guard-lieutenant.md` | NY-08 (npc-combat-v1-2, 2026-11-28) | Praxis Jaffa Guard and Lieutenant: client assets and identity (`AR_J_Praxis.upk`, cooked paks) | Class per row (see file); static, no client run |
 

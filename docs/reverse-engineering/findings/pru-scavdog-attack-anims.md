@@ -7,7 +7,7 @@
 > Tree (t80), Carnosaur (t71) and Rhinolion (t75) use?
 > **Method:** static reads of the cooked client packages (version 486,
 > licensee 8: name, import and export tables, tagged properties), the cooked
-> Kismet event-set table, and the shipped UnrealScript source. No lab run, no
+> Kismet event-set table, and the UnrealScript sources under `Src` (Engine classes as shipped; SGWGame classes are decompiler output). No lab run, no
 > Ghidra run, no live client. Client files stay in the client tree; this doc
 > cites packages, exports and counts only.
 > **Labels:** ORIGINAL CLIENT VERIFIED = read from a shipped file;
@@ -25,7 +25,7 @@
   the ScavDog AnimTree has a `Playback` sequence-list player. A server row can
   name it, but sequence 3100 does not get it on screen. ORIGINAL CLIENT
   VERIFIED (asset); cause UNRESOLVED.
-- **Why 3100 shows no bite (best evidence so far).** The `useAnims=1` branch of
+- **Why 3100 shows no bite (leading hypothesis, UNRESOLVED).** The `useAnims=1` branch of
   `KIS-SA_Effect_Source` runs two `SeqAct_PlayOneShot` ops. Each needs three
   named blend nodes in the pawn's AnimTree: `PlaybackChooser`,
   `MaskStyleChooser` and `MaskChooser`. The ScavDog tree has
@@ -33,12 +33,10 @@
   `MaskStyleChooser`. Every original row that plays a one-shot through this
   script targets a humanoid or Straegis tree. Sequence 3100 also omits
   `cAnimOneShot` and `maskStyle`, which every comparable original row sets.
-  STRONGLY INFERRED that the missing mask nodes stop the one-shot; the native
-  lookup is not traced.
+  UNRESOLVED, leading hypothesis (H1): the missing mask nodes may stop the one-shot; the native lookup is not traced.
 - **Collision.** Every creature here uses the one script pawn class, so the
   collision cylinder is radius 34 UU, half-height 78 UU. None of the five
-  creature packages overrides it. ORIGINAL CLIENT VERIFIED (and NA31,
-  [being-eye-heights.md](being-eye-heights.md)).
+  creature packages overrides it. ORIGINAL CLIENT VERIFIED (class defaults, no override name in the five packages); STRONGLY INFERRED (that these creatures spawn as the stock pawn class; and NA31, [being-eye-heights.md](being-eye-heights.md)). This supersedes the collision UNRESOLVED line in [organic-creature-assets.md](organic-creature-assets.md) § on Carnosaur and Rhinolion.
 - **Turn rate.** No SGW package sets `RotationRate`. The pawn default is the
   engine's (20000, 20000, 20000) rotator units per second, about 109.9 deg/s.
   The client takes NPC facing from the server through its BWFilter, so the
@@ -64,7 +62,7 @@ package. The PRU rows come from the drone package's two trees: the flyer tree
 
 **PRU beam.** The beam and sound Lomiada saw come from the PRU's own Kismet
 definition #50 (`EnergyShock`). It aims at socket `Barrel`, which is not on the
-flyer mesh (NR-06). That is effect placement, not an attack animation. The
+flyer mesh (NR-06). That is effect placement, not an attack animation. The PRU has no separate weapon package: its weapon Kismet data is the body's own (`MOB_CA_DroneTank` #50, `SequenceEvent` 2, key `EnergyShock`, no animation name, against the Goa'uld hooks #47/#48 that name `Attack2`), so the weapon side holds no attack sequence either. STRONGLY INFERRED (cooked file; NR-06 § 3, [hit-reaction-pipeline.md](hit-reaction-pipeline.md)). The
 PRU idling while it attacks is the asset's real state: the flyer has no fire
 clip to play.
 
@@ -127,8 +125,8 @@ creature. ORIGINAL CLIENT VERIFIED.
 
 | # | Hypothesis | Status | Evidence |
 |---|---|---|---|
-| H1 | The one-shot needs `MaskChooser` and `MaskStyleChooser` in the tree; the ScavDog tree has neither, so the op plays nothing | STRONGLY INFERRED, leading | Both link-1 ops list them; the ScavDog tree lacks them; only the PRU trees carry `MaskChooser`; no original creature row uses this path. The Straegis Titan, whose PlayOneShot also shows nothing ([straegis-titan-vfx-and-tasker.md](straegis-titan-vfx-and-tasker.md)), fits the same pattern. |
-| H2 | 3100 picks the wrong switch link | Ruled out | `useAnims=1` → link 1 per `SeqAct_Switch.uc` (index minus 1). |
+| H1 | The one-shot needs `MaskChooser` and `MaskStyleChooser` in the tree; the ScavDog tree has neither, so the op plays nothing | UNRESOLVED, leading | Both link-1 ops list them; the ScavDog tree lacks them; of the five creature packages read here, only the PRU trees carry `MaskChooser`; no original creature row uses this path. The Straegis Titan, whose PlayOneShot also shows nothing ([straegis-titan-vfx-and-tasker.md](straegis-titan-vfx-and-tasker.md)), has the same symptom, but its cause is also UNRESOLVED, so it is not supporting evidence. |
+| H2 | 3100 picks the wrong switch link | Ruled out only if H4 holds | `useAnims=1` → link 1 per `SeqAct_Switch.uc` (index minus 1). Depends on H4 (the string is read as 1). |
 | H3 | Missing `cAnimOneShot` or `maskStyle` aborts the branch | UNRESOLVED, weaker | Every original row sets `cAnimOneShot`; the Straegis rows set `maskStyle`. Link 1 runs the `Playback` op (#1391) independently of the `cPlayback` op (#1392), so a blank `c` name should only blank #1392. |
 | H4 | The union hand-off: `SetString` fills the string slot and the Switch reads the int slot | UNRESOLVED | `SeqVar_Union.uc` declares the slots but the copy between them is native. The original content sends both `1` and `true`, which hints at a string-to-int conversion, but this is not traced. If it read 0, the switch would fall outside its links. |
 | H5 | The native op chooses a node other than `SequencePlayerNode` | UNRESOLVED | NX-07 ([creature-animation-path.md](creature-animation-path.md)) U5: `USeqAct_PlayOneShot` vfunc_0 `0x00dc8b80` is a stub; the real activation path is not decompiled. |
@@ -165,8 +163,7 @@ Evidence, all ORIGINAL CLIENT VERIFIED:
 20000 rotator units per second is 20000 × 360 / 65536, about 109.9 deg/s, so a
 180-degree turn takes about 1.64 s.
 
-**Who applies it.** `SGWGamePawn.uc` `FaceRotation` calls `SetRotation`
-directly, and NPC position and facing arrive through the pawn's BWFilter. The
+**Who applies it.** The decompiled `SGWGamePawn.uc` `FaceRotation` sets the rotation with `SetRotation` (the decompile's control flow is garbled), and NPC position and facing arrive through the pawn's BWFilter. The
 client does not smooth a server-sent facing jump with `RotationRate`. The
 server's `face_target` (`fight.rs`, `npc_movement.rs`) sets facing in one step,
 so NY-53d's abrupt rotation is a server behaviour. STRONGLY INFERRED.
@@ -185,9 +182,7 @@ are the mesh bounds and physics assets (for example the ScavDog mesh is
   it rotated itself. Twilla has no walk sequence, so its snap is facing only.
   The cap is a 2026 server choice anchored to the client default; the client
   does not enforce it.
-- **NR-41d (reach and spacing).** Use 34 UU as the collision radius for every
-  creature, as the client does, and take any larger reach from the mesh or
-  physics asset, not from a per-creature radius (there is none).
+- **NR-41d (reach and spacing).** The client cylinder gives no per-creature radius (34 UU for every creature measured here, STRONGLY INFERRED per § TL;DR). Per-creature reach must come from physics-asset box extents, as the Titan's did (NX-04, [straegis-titan-assets.md](straegis-titan-assets.md)). This packet did not read the `RB_BodySetup` boxes of `MOB_Carnosaur_Physics`, `MOB_Rhinolion_Physics` or the BattleWalker's physics asset; NR-41e does.
 - **PRU.** Do not seed an attack one-shot for template 4. The idle-while-firing
   look is the original asset.
 
@@ -206,6 +201,7 @@ are the mesh bounds and physics assets (for example the ScavDog mesh is
 | U2 | Does the Switch read the `useAnims` string as 1 (H4)? | Decompile the `SeqVar_Union` copy path; or a logging breakpoint on `SeqAct_Switch` activation that logs the read index. |
 | U3 | Does adding `cAnimOneShot`, `maskStyle` or `useAnims=3` change anything? | One lab run per variant on a ScavDog, server-only seed edits (ask the user first). |
 | U4 | If no Effect_Source path works, is there another original script that plays a one-shot on a creature tree? | Search the cooked Kismet packages for `SeqAct_PlayOneShot` ops whose mask list is empty or names only `PlaybackChooser`. |
+| U5 | Which pawn class does the client spawn for these templates, and does a mesh or physics-asset collision component override the cylinder? | Entity class lookup in the cooked entity table, or a client_mem_read of the pawn's CylinderComponent in a lab run (ask first). |
 
 ## Related
 
