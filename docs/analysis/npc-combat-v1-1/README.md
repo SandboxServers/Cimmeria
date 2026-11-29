@@ -1,6 +1,6 @@
 # NPC combat V1.1: Horden and Straegis Titan
 
-Type: campaign ledger. Audience: the orchestrator, packet agents and the campaign owner. Last updated: 2026-11-28 (R3/F1 integrated at `068f2c7fb`; owner decision D-NX13 recorded: it amends D-NX4; NX-32c Ready under V1.2 D-NY13; earlier the same day, the NX-10 kit spec and D-NX1-8). PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here.
+Type: campaign ledger. Audience: the orchestrator, packet agents and the campaign owner. Last updated: 2026-11-28 (R3/F1 integrated at `068f2c7fb`; owner decision D-NX13 recorded: it amends D-NX4; NX-32c integrated under V1.2 D-NY13; earlier the same day, the NX-10 kit spec and D-NX1-8). PR 1 of 2 is #2098 (SandboxServers/Cimmeria); everything merged to date ships there; PR 2 carries the remainder listed here.
 Companions: [work-packets.md](work-packets.md) (rules, contract, waves 0-1), [kit-spec.md](kit-spec.md) (the NX-10 Titan kit), [work-packets-w2-w5.md](work-packets-w2-w5.md) (waves 2-5), [RESUME.md](RESUME.md).
 Follows: [npc-combat-reference](../npc-combat-reference/README.md) (V1). Sibling: [npc-combat-v2](../npc-combat-v2/README.md).
 

@@ -44,12 +44,12 @@ Every packet merges into `npc-combat-all/pr2-integration` with `merge-noff.ps1` 
 
 | Packet | Title | Agent | Depends | Status |
 |---|---|---|---|---|
-| NY-53g | Rhinolion display name (D-NY14) | packet-coder | NY-53f merged, D-NY14 decided | **Ready** |
-| NY-53i-b | Death Kismet graph and humanoid death anims (RE) | game-archaeology-specialist | none | Ready |
-| NR-41e | Physics-box extents of Carnosaur, Rhinolion and BattleWalker (RE) | game-archaeology-specialist | R1 merged | Ready after R1 |
-| NY-53i-a | Death audit corrections | packet-coder | NY-53e and NR-41a merged (R2) | Ready after R2 |
+| NY-53g | Rhinolion display name (D-NY14) | packet-coder | NY-53f merged, D-NY14 decided | Integrated `07b5dccb9` |
+| NY-53i-b | Death Kismet graph and humanoid death anims (RE) | game-archaeology-specialist | none | Integrated `7a4114a03` |
+| NR-41e | Physics-box extents of Carnosaur, Rhinolion and BattleWalker (RE) | game-archaeology-specialist | R1 merged | Integrated `03e414771` |
+| NY-53i-a | Death audit corrections | packet-coder | NY-53e and NR-41a merged (R2) | Integrated `91e006b90` |
 | NY-53i-c | Lab death beat per creature | orchestrator with a lab-driver | R2 merged; runs inside NY-53b L3-Z; ask first | BlockedDependency |
-| NR-41d | Melee reach rows for the large creatures | packet-coder | NX-32c, NR-41e and NX-32d merged | BlockedDependency |
+| NR-41d | Melee reach rows for the large creatures | packet-coder | NX-32c, NR-41e and NX-32d merged | Ready (only 75 qualifies) |
 | NY-53d-a | NPC turn rate: core and tick | packet-coder | L3-R shows the client snaps to server facing | BlockedDependency |
 | NY-53d-b | NPC turn rate: route the facing writes | packet-coder | NY-53d-a merged | BlockedDependency |
 | NY-53j | NPCs wait for melee inside reach | packet-coder | **D-NY15 = B**; NX-32c and NY-53c merged; L3-J graded | **BlockedDecision** (D-NY15) |
@@ -157,14 +157,14 @@ Contract (NX-32c): `resources.npc_melee_reach (template_id integer PK, reach_m r
 
 Do:
 1. Read the key table of `docs/reverse-engineering/findings/large-creature-physics-extents.md`. For each template with `h` > 1.5 m whose box class is ORIGINAL CLIENT VERIFIED, add one row to `db/resources/Entities/Seed/npc_melee_reach.sql` after row 79, in template order, with `reach_m = 3.0 + h` (one decimal). Put this comment line above each row: `-- STRONGLY INFERRED (NR-41d): 3.0 + the <h> m physics-box half-width (NR-41e, ORIGINAL CLIENT VERIFIED box); collision cylinder 34 UU for every creature (NR-41b)`. Only 75 qualifies: NR-41e measured h = 1.9 m for the Rhinolion against the 1.5 m threshold (71 is 0.4 m, 70 is 1.1 m); the row is 3.0 + 1.9 = 4.9 m, STRONGLY INFERRED. If no template qualifies, change nothing and return `blocked - NR-41e lists no creature over 1.5 m`.
-2. `crates/cell-combat/src/cell/service/npc_ai/melee_reach_tests.rs` (154 lines). Add one live-DB test per new row, named `live_db_<creature>_melee_reach_launches_its_swing` (for example `live_db_carnosaur_...`). Each test:
+2. `crates/cell-combat/src/cell/service/npc_ai/melee_reach_tests.rs` (154 lines). Add one live-DB test per new row, named `live_db_<creature>_melee_reach_launches_its_swing` (for example `live_db_rhinolion_melee_reach_launches_its_swing`; only template 75 qualifies). Each test:
    - loads defs, effects and reach as `live_db_titan_melee_reach_selects_and_holds_band` does, and asserts `reach.get(&<template>) == Some(&<reach_m>)`;
-   - builds the world with that template and the creature's own melee ability (Carnosaur 983 Bite from set 381, Rhinolion 1433 Mob Strike from set 382, BattleWalker 1186 Drone Strike from set 375, which also carries the ranged 1216);
+   - builds the world with that template and the creature's own melee ability (Rhinolion 1433 Mob Strike from set 382);
    - asserts the ability `!is_ranged`;
-   - asserts `choose_npc_ability_within_reach(<npc>, &mgr, <reach_m - 0.5>, NPC_ATTACK_RANGE) == Some(<melee id>)`.
+   - asserts `choose_npc_ability_within_reach(<npc>, &mgr, 4.4, NPC_ATTACK_RANGE) == Some(<melee id>)`.
    - Generalise `world()` with a `template` and `kit: &[i32]` parameter only if that is cheaper than a second helper. Keep the file under 500 lines.
    - `live_db_template_without_row_keeps_melee_range` stays as it is.
-3. `docs/gameplay/npc-ai.md`, the D-NY3 paragraph that NX-32c extended: add one sentence naming the new templates and their `reach_m`, citing NR-41e.
+3. `docs/gameplay/npc-ai.md`, the D-NY3 paragraph that NX-32c extended: add one sentence naming template 75 and its `reach_m` of 4.9, citing NR-41e.
 
 Revert proof: delete a new row and its test fails, because the reach falls back to 3.0 and `reach_m - 0.5` is beyond it.
 

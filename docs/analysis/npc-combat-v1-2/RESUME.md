@@ -11,7 +11,7 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (wav
 
 ## Ready now
 
-- Waves R1 and R2 are merged (R1: NX-32a, NX-32d, NY-53a, NY-53f, NR-41b, NR-41c; R2: NR-41a, NY-53c, NY-53e) and the wave review fixes are in. Integrated at `068f2c7fb` (wave R3/F1): NY-53g, NY-53i-a, NY-53i-b, NR-41e, NX-32b and NX-32c. Ready now: NY-53h, NY-53l, NY-53m, NX-32e.
+- Waves R1 and R2 are merged (R1: NX-32a, NX-32d, NY-53a, NY-53f, NR-41b, NR-41c; R2: NR-41a, NY-53c, NY-53e) and the wave review fixes are in. Integrated at `068f2c7fb` (wave R3/F1): NY-53g, NY-53i-a, NY-53i-b, NR-41e, NX-32b and NX-32c. Ready now: NY-53h, NY-53l, NY-53m, NX-32e, NR-41d (F2; only template 75 qualifies, see worknotes/followup-packets-2026-11-28.md).
 
 ## Blocked
 
