@@ -278,6 +278,9 @@ pub struct SpaceManager {
     pub sequence_map: HashMap<(i32, i32), i32>,
     /// (template_id, ability_id) -> event_set_id (D-NY4, NY-24).
     pub ability_presentation: HashMap<(i32, i32), i32>,
+    /// template_id -> melee reach in metres from the NPC centre (NX-32c, D-NY13).
+    /// Templates without a row keep `NPC_MELEE_RANGE`. Loaded from `resources.npc_melee_reach`.
+    pub npc_melee_reach: HashMap<i32, f32>,
     /// Item → preferred container mapping from `resources.items.container_sets`.
     /// Loaded at startup so runtime item grants go into the correct inventory bag
     /// (e.g. mission items into INV_Mission, weapons into bandolier).
@@ -617,6 +620,7 @@ impl SpaceManager {
             effect_defs: HashMap::new(),
             sequence_map: HashMap::new(),
             ability_presentation: HashMap::new(),
+            npc_melee_reach: HashMap::new(),
             item_containers: HashMap::new(),
             item_event_set_abilities: HashMap::new(),
             ability_tree_catalog: crate::ability_tree::AbilityTreeCatalog::default(),

@@ -173,7 +173,7 @@ pub(super) async fn npc_ai_fight(
     // server-wide constant. `choose_npc_ability_within_reach` returns:
     //   - `Some(id)` for the lowest-id off-cooldown ability that can be
     //     used at `dist_to_target` — a melee ability only inside
-    //     `NPC_MELEE_RANGE`, so a staff or ribbon swing is never played at
+    //     the NPC's melee reach, so a staff or ribbon swing is never played at
     //     a target the NPC cannot touch.
     //   - `Some(id)` for the lowest-id off-cooldown ability regardless of
     //     reach when none is in reach and no ranged ability reaches the
@@ -196,12 +196,12 @@ pub(super) async fn npc_ai_fight(
         combat::NPC_ATTACK_RANGE,
     );
     let (max_range, min_range) =
-        ability_ranges(chosen_ability, space_mgr, combat::NPC_ATTACK_RANGE);
+        ability_ranges(npc_id, chosen_ability, space_mgr, combat::NPC_ATTACK_RANGE);
 
     // Range check: don't attack until target is within the chosen
     // ability's `max_range` (or `NPC_ATTACK_RANGE` if the def is missing
     // or carries the `0` sentinel meaning "use server default", or
-    // `NPC_MELEE_RANGE` if the ability is melee). Pinned
+    // the NPC's melee reach if the ability is melee). Pinned
     // Previously: prior code used the flat constant and ignored
     // per-ability `max_range`, which produced "NPC walks into firing
     // distance but stands there" for any ability with `max_range < 30`

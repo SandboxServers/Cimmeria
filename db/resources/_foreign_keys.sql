@@ -586,6 +586,13 @@ ALTER TABLE ONLY npc_ability_presentation
     ADD CONSTRAINT npc_ability_presentation_event_set_id_fkey FOREIGN KEY (event_set_id) REFERENCES event_sets(event_set_id) ON UPDATE RESTRICT ON DELETE RESTRICT;
 
 --
+-- Name: npc_melee_reach_template_id_fkey; Type: FK CONSTRAINT; Schema: resources; Owner: -
+--
+
+ALTER TABLE ONLY npc_melee_reach
+    ADD CONSTRAINT npc_melee_reach_template_id_fkey FOREIGN KEY (template_id) REFERENCES entity_templates(template_id) ON UPDATE RESTRICT ON DELETE RESTRICT;
+
+--
 -- TOC entry 3120 (class 2606 OID 63627)
 -- Name: point_set_points_set_id_fkey; Type: FK CONSTRAINT; Schema: resources; Owner: -
 --
