@@ -262,7 +262,8 @@ if ($Canary) {
 $runs = [System.Collections.Generic.List[datetime]]::new()
 $failures = @{}
 $maxRetries = 2
-$obFailures = 0
+# Failed delivery attempts per outbox post id: a post is dropped only after its own attempts exceed $maxRetries.
+$obAttempts = @{}
 Write-WatchLog "watcher start (interval ${IntervalSeconds}s, max $MaxRunsPerMinute runs/min, kill file $stop)"
 
 while (-not (Test-Path -LiteralPath $stop)) {
@@ -351,21 +352,19 @@ while (-not (Test-Path -LiteralPath $stop)) {
           # Delivered only when the send_message tool result came back without an error, not on the exit code alone.
           $delivered = $obTurn.Exit -eq 0 -and (([string]$obTurn.Out | & $node (Join-Path $bridge 'outbox.mjs') --delivered) -eq 'true')
           Write-WatchLog "outbox post (replyTo $($post.replyTo)) for $(@($post.events).Count) event(s), agent exit $($obTurn.Exit), delivered $delivered"
-          if ($delivered) { & $node (Join-Path $bridge 'outbox.mjs') --ack ([string]$post.id) | Out-Null; $okPosts++ } else { $failedIds += [string]$post.id }
+          if ($delivered) { & $node (Join-Path $bridge 'outbox.mjs') --ack ([string]$post.id) | Out-Null; $okPosts++; $obAttempts.Remove([string]$post.id) } else { $failedIds += [string]$post.id }
         }
-        if ($failedIds.Count -gt 0) {
-          $obFailures++
-          if ($obFailures -le $maxRetries) {
-            # Undelivered posts were never acked, so they stay pending and are offered again next cycle.
-            Write-WatchLog "outbox: $($failedIds.Count) post(s) not delivered, kept for retry ($obFailures/$maxRetries)"
+        # Each failed post counts its own attempts. Undelivered posts were never acked, so they stay pending and are offered again next cycle.
+        foreach ($id in $failedIds) {
+          $obAttempts[$id] = 1 + [int]$obAttempts[$id]
+          if ($obAttempts[$id] -le $maxRetries) {
+            Write-WatchLog "outbox: post $id not delivered, kept for retry ($($obAttempts[$id])/$maxRetries)"
           } else {
-            # Retries used up: drop the undelivered posts so they do not repeat forever.
-            foreach ($id in $failedIds) { & $node (Join-Path $bridge 'outbox.mjs') --ack $id | Out-Null }
-            Write-WatchLog "outbox: $($failedIds.Count) post(s) not delivered after $maxRetries retries, dropped"
-            $obFailures = 0
+            # Retries used up for this post: ack it so it does not repeat forever.
+            & $node (Join-Path $bridge 'outbox.mjs') --ack $id | Out-Null
+            $obAttempts.Remove($id)
+            Write-WatchLog "outbox: post $id dropped after $maxRetries retries"
           }
-        } else {
-          $obFailures = 0
         }
       } elseif ($ob.deferred) {
         Write-WatchLog 'outbox rate guard: events held for the next batch'
