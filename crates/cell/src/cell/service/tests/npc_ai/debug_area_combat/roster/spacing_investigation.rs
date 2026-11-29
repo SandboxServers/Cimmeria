@@ -209,6 +209,33 @@ async fn live_db_investigation_spacing_titan_launch_from_stop() {
     assert!(!c.launched.contains(&3500), "{c:?}");
 }
 
+/// Titan 79 at 7.0 m (inside its 7.2 m reach) and 8.0 m (outside it): which
+/// ability launches, and does the Titan hold its spot?
+///
+/// Investigation (NY-54e): pins current behaviour; TEST ONLY, not a fix.
+#[tokio::test]
+async fn live_db_investigation_spacing_titan_inside_and_outside_reach() {
+    let pool = require_db_or_skip!();
+    let templates = load_spawn_templates(&pool).await.expect("templates");
+    for (meters, want) in [(7.0f32, 3500), (8.0, 3501)] {
+        let Some(mut mgr) = pit(&pool).await else {
+            return;
+        };
+        place(&mut mgr, &templates[&79], meters);
+        let (tx, mut rx) = mpsc::channel(65_536);
+        let mut launches = Vec::new();
+        for _ in 0..4 {
+            launches.push(ai_step(&mut mgr, &tx, &mut rx).await);
+        }
+        eprintln!("NY54E Titan (79) at {meters} m launches: {launches:?}");
+        assert!((dist(&mgr) - meters).abs() < 0.1, "moved to {}", dist(&mgr));
+        assert!(
+            launches.iter().all(|a| *a == Some(want)),
+            "{meters} m: {launches:?}"
+        );
+    }
+}
+
 /// Twilla 80 (stationary): from 2, 3, 5 and 8 m, which of 1433 and 1216
 /// launches; does 1433 ever?
 ///
