@@ -9,6 +9,7 @@
 
 mod ai_audit;
 mod hit_reaction;
+mod jaffa_melee_casts;
 mod lieutenant;
 mod names;
 mod phase_sequences;
