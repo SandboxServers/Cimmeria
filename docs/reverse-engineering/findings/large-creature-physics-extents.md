@@ -1,5 +1,7 @@
 # Large-creature physics-box extents (NR-41e)
 
+> Superseded in part by [creature-body-extents.md](creature-body-extents.md) (NY-54d): spacing uses the mesh bounds, not the largest box.
+
 > **Campaign**: npc-combat-v2, packet NR-41e (spec: `docs/analysis/npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md` § NR-41e, ruling `docs/analysis/npc-combat-v2/worknotes/nr-41b-ruling.md` § 2)
 > **Date**: 2026-11-29
 > **Sources**: the owner's QA client at `..\SGW\Stargate Worlds-QA\Working`, read-only: `SGWGame\CookedPC\Packages\Character\MOB_Carnosaur.upk`, `MOB_Rhinolion.upk`, `MOB_BattleWalker.upk`, and `MOB_StraegisTitan.upk` as the method check. No client file was copied into the repo.
