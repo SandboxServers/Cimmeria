@@ -14,7 +14,7 @@
 
 - **The one-shot finds its node in a per-pawn name cache, and the BodySet fills that cache.** The PlayOneShot node lookup `FUN_00dcf220` checks the pawn's node cache at pawn+0x3fc first. It searches the AnimTree by name only when the op's `bSearchAnimTree` is set. `FUN_00e7b7c0` fills the cache, and only with the names in the pawn BodySet's `CachedNodeNames`. ORIGINAL CLIENT VERIFIED (static) / Strongly inferred.
 - **Every `KIS-SA_Effect_Source` one-shot has `bSearchAnimTree` False.** The four ops #1389-#1392 leave it unset, and the class default is False. ORIGINAL CLIENT VERIFIED / Original asset verified.
-- **ScavDog, Carnosaur, Rhinolion, Lenny and AMBRat cannot play the one-shot.** Their BodySets carry no `CachedNodeNames`, so their `Playback` node is never cached. The op finds no node, and with no node it plays nothing. No NVP changes the node name or the search flag. The fix is a client patch (D-NY9): add `CachedNodeNames = (Playback)` to the BodySet. STRONGLY INFERRED / Strongly inferred.
+- **ScavDog, Carnosaur, Rhinolion, Lenny and AMBRat cannot play the one-shot.** Their BodySets carry no `CachedNodeNames`, so their `Playback` node is never cached. The op finds no node, and with no node it plays nothing. No NVP changes the node name or the search flag. The fix is a client patch (D-NY9): add `CachedNodeNames = (Playback)` to the BodySet. A server-side script swap to a tree-searching one-shot is not ruled out (O5). STRONGLY INFERRED / Strongly inferred.
 - **Twilla Tree (3123, 3124) can play it from server rows alone.** Its BodySet caches `PlaybackChooser` and `Playback`, but not `TopPlayback`, so only the lower half animates. STRONGLY INFERRED / Strongly inferred.
 - **BattleWalker (70) could play a one-shot**, because it caches `Playback`. No sequence is seeded for it.
 - **Ancient Drone (81) has no SequenceListPlayer at all**, so it needs a client patch.
@@ -169,7 +169,7 @@ The 28 ops with `bSearchAnimTree` True sit in these sequences:
 | `KIS-abilities_asgard` | `KIS-SA_Beam_Source` #74, `KIS-SA_Melee_Target` #75/#76, `KIS-SA_Sing_Source` #78 |
 | `KIS-abilities_tests` | `KIS-15_CA_DroneTankDeath` #967 |
 
-These are the scripts that reach an uncached node. That is why creature deaths play ([death-kismet-graph.md](death-kismet-graph.md)).
+These are the scripts that reach an uncached node. That is why creature deaths play ([death-kismet-graph.md](death-kismet-graph.md)). STRONGLY INFERRED / Strongly inferred.
 
 `KIS-SA_Effect_Source` in `KIS-abilities_human` has these one-shots (parent #2610):
 
@@ -188,11 +188,11 @@ The BodySet facts are ORIGINAL CLIENT VERIFIED / Original asset verified. They c
 
 | Template | Creature | BodySet (export) | `CachedNodeNames` | Sequence-list players | Seeded one-shot | Verdict |
 |---|---|---|---|---|---|---|
-| 76 | ScavDog | `BS_MOB_ScavDog` (#26) | none | `Playback` #171 | 3100 `sAttack1` | **Client patch (D-NY9).** No NVP set works. |
-| 71 | Carnosaur | `BS_MOB_Carnosaur` (#44) | none | `Playback` #303 | 3120 `Attack1` | **Client patch (D-NY9).** |
-| 75 | Rhinolion | `BS_MOB_Rhinolion00` (#30) | none | `Playback` #165 | 3121 `Attack1` | **Client patch (D-NY9).** |
-| 73 | Lenny | `BS_MOB_Lenny` (#77; `BS_MOB_LennyBaby` #78 also none) | none | `Playback` #342 | 3122 `sMAttack1` | **Client patch (D-NY9).** |
-| 74 | AMBRat | `BS_MOB_Rat` (#19) | none | `Playback` #26 | none | **Client patch (D-NY9)** for any one-shot. |
+| 76 | ScavDog | `BS_MOB_ScavDog` (#26) | none | `Playback` #171 | 3100 `sAttack1` | **Client patch (D-NY9) (script swap UNRESOLVED, O5).** No NVP set works with `KIS-SA_Effect_Source`. |
+| 71 | Carnosaur | `BS_MOB_Carnosaur` (#44) | none | `Playback` #303 | 3120 `Attack1` | **Client patch (D-NY9) (script swap UNRESOLVED, O5).** |
+| 75 | Rhinolion | `BS_MOB_Rhinolion00` (#30) | none | `Playback` #165 | 3121 `Attack1` | **Client patch (D-NY9) (script swap UNRESOLVED, O5).** |
+| 73 | Lenny | `BS_MOB_Lenny` (#77; `BS_MOB_LennyBaby` #78 also none) | none | `Playback` #342 | 3122 `sMAttack1` | **Client patch (D-NY9) (script swap UNRESOLVED, O5).** |
+| 74 | AMBRat | `BS_MOB_Rat` (#19) | none | `Playback` #26 | none | **Client patch (D-NY9)** (script swap UNRESOLVED, O5) for any one-shot. |
 | 80 | Twilla Tree | `BS_MOB_TwillaTree` (#44) | `PlaybackChooser`, `Playback` | `Playback` #188 (Bottom tree), `TopPlayback` #189 (Top tree) | 3123 `sMAttack1`, 3124 `sRAttack1` | **Server-only, as seeded**, lower body only. |
 | 70 | BattleWalker | `BS_MOB_BattleWalker` (#55) | `Playback` | `Playback` #240 | none | **Server-only possible.** A row must name a clip in its AnimSets (not read here). |
 | 81 | Ancient Drone | `MOB_AncientDrone_BS` (#35) | none | none (`MOB_AncientDrone_AnimTree` #33) | none | **Client patch (D-NY9)**, and the tree change is larger than a BodySet line. |
@@ -200,12 +200,12 @@ The BodySet facts are ORIGINAL CLIENT VERIFIED / Original asset verified. They c
 Reasoning, per row:
 
 - **No `CachedNodeNames` (76, 71, 75, 73, 74).** The pawn+0x3fc cache stays empty. The BodySets also set no archetype other than `Default__BodySet`, and that default (`Engine.u` #3257) has no `CachedNodeNames`. Ops #1389-#1392 do not search the tree, so `FUN_00dcf220` returns null and `0x00dcc570` plays nothing. The NVPs set only the anim names (`sAnimOneShot`, `cAnimOneShot`), `useAnims` and the FX. None of them reaches `SequencePlayerNode` or `bSearchAnimTree`, so no server-only NVP set exists.
-- **The smallest client patch** is a cooked BodySet edit that adds `CachedNodeNames = (Playback)`. That is exactly what the Straegis Fighter, Straegis Beacon, BattleWalker, drone tank (`MOB_CA_DroneTank` #48) and Goa'uld drone BodySets carry. It uses shipped data only (G3).
+- **The smallest client patch** is a cooked BodySet edit that adds `CachedNodeNames = (Playback)`. That is exactly what the Straegis Fighter, Straegis Beacon, BattleWalker, drone tank (`MOB_CA_DroneTank` #48) and Goa'uld drone BodySets carry. It uses shipped data only (G3). STRONGLY INFERRED / Strongly inferred (the BodySet facts are ORIGINAL CLIENT VERIFIED / Original asset verified).
 - **Twilla (80).** `Playback` is cached, so 3123 and 3124 resolve their node. They still need two conditions:
   1. `sMAttack1` and `sRAttack1` must be in the Bottom mesh's AnimSets. NR-06 names them in `MOB_TwillaTree_Animset_Bottom/_Top`: STRONGLY INFERRED.
   2. The server must fire 1433 or 1216: NY-54e question 3.
 
-  `TopPlayback` is not cached. The 0x430 attached-mesh pass caches only the names in an attached component's own BodySet. So the top half shows no one-shot through these ops. That ties to NY-54f.
+  `TopPlayback` is not cached. The 0x430 attached-mesh pass caches only the names in an attached component's own BodySet. So the top half shows no one-shot through these ops. That ties to NY-54f. STRONGLY INFERRED / Strongly inferred.
 - **Exact NVP set for Twilla (as seeded, unchanged).**
   - 3123: `sAnimOneShot=sMAttack1`, `useAnims=1`.
   - 3124: `sAnimOneShot=sRAttack1`, `useAnims=1`.
@@ -215,7 +215,7 @@ Reasoning, per row:
 
 ## 6. Seed variants of 3100 for lab row H-SD-AB
 
-Each variant is the complete NVP list of sequence 3100. The event set stays 1600 and the script stays `KIS-abilities_human.KIS-SA_Effect_Source`. Apply each as a lab-DB edit and revert it afterwards. RECONSTRUCTED / Reconstructed (rows); the prediction is STRONGLY INFERRED / Strongly inferred.
+Each variant is the complete NVP list of sequence 3100. The event set stays 1600 and the script stays `KIS-abilities_human.KIS-SA_Effect_Source`. Apply each by changing the `nvps` of the sequence 3100 entry in `SEQUENCE_OVERRIDES` (`crates/resources/src/base/sequence_overrides.rs`) in a lab-only build, and keep the `scavdog_events.sql` rows equal to it for the run. The server's `sequences_nvp` table is not what the client plays, so a DB edit alone changes nothing. Revert the override edit after the run; the changed override bumps the category metadata, so the client resyncs on connect (check the 'Cimmeria Kismet sequence overrides applied' log line shows the new bumped_metadata). RECONSTRUCTED / Reconstructed (rows); the prediction is STRONGLY INFERRED / Strongly inferred.
 
 **Variant A (as seeded):**
 
@@ -250,9 +250,11 @@ pfx1Socket=Top
 sfx1=mob_scav/s/attack
 ```
 
-**Prediction from this finding:** none of A, B or C shows the bite. The particle and sound are not changed by the anim branch. If any variant shows `sAttack1`, the cache rule in § 1.3 is wrong or incomplete, and NY-54p can use that variant. If all three fail, NY-54p has no server-only NVP fix, and the ScavDog bite goes to D-NY9 (the BodySet patch in § 5). Grade per row: a screenshot plus the server log line for event set 1600. A second lab row could compare the Twilla `sMAttack1` (3123) as a positive control.
+**Prediction from this finding:** none of A, B or C shows the bite. The particle and sound are not changed by the anim branch. If any variant shows `sAttack1`, the cache rule in § 1.3 is wrong or incomplete, and NY-54p can use that variant. If all three fail, NY-54p has no server-only NVP fix, and the ScavDog bite goes to D-NY9 (the BodySet patch in § 5). Grade per row: a screenshot, the server log line for event set 1600, and the `bumped_metadata` value, to prove the variant reached the client. A second lab row could compare the Twilla `sMAttack1` (3123) as a positive control.
 
 ## 7. Open questions and the evidence that settles them
+
+Every row is UNRESOLVED / Unresolved until its settling evidence is read.
 
 | ID | Question | Settling evidence |
 |---|---|---|
