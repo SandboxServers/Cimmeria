@@ -25,7 +25,7 @@ pwsh tools/build-lane/lane.ps1 cargo run -p cimmeria-navmesh-extractor --bin nav
 ```
 
 - Probe file: 868 lines (ARRIVAL plus 3 x 289 grid probes; the 4th area is the cover walls, handled by command 2).
-- Result: all 867 grid and arrival probes landed (`ok`). The mesh has 371 components (total walkable XZ area 1,306,452 m^2). The probes span 11 components, so the tool exits `3` (probes not on one shared region). That is the expected connectivity answer, not a build failure.
+- Result: all 868 probes (867 grid plus the arrival) landed (`ok`). The mesh has 371 components (total walkable XZ area 1,306,452 m^2). The probes span 11 components, so the tool exits `3` (probes not on one shared region). That is the expected connectivity answer, not a build failure.
 - Largest components: 17 (212,114 m^2, 4,552 polys; the arrival component), 370 (261,945 m^2, the flat sheet at y 0.2), and 117 (25,974 m^2, 120 polys, x 298.8 to 514.5, z -615.4 to -490.0, surface y 15.4; the lower floor of the Unas camp).
 - Gap report, `--gap-pair 17,117`: no direct approach within 3 m. A chain of seven hops links them through components 134, 145, 155, 180, 92 and 131: widest gap 1.50 m, total 9.81 m. Gap report, `--gap-pair 17,94`: a direct 1.80 m approach at (330.3, 10.0, -624.1), into component 94 (261 m^2, 14 polys).
 
@@ -69,7 +69,7 @@ Each probe covers a 5 m x 5 m cell, so probe counts give a sampled share of the 
 - **Connected to the arrival point.** **Yes** for the upper floor where the Unas rows stand (y 23.09): 258 of 289 cells on the arrival component 17 at y 23.09 (197 of them within the 3 m vertical tolerance). The lower floor (component 117, surface y 15.4, 25,974 m^2) is not reached from the arrival except through the seven-hop chain (9.81 m, widest 1.5 m). **EVIDENCE:** CURRENT CIMMERIA IMPLEMENTATION (navmesh data), Not tested live.
 - **Cover nodes.** 412 nodes in 31 sets, heights up to 24.2 m (the densest cover in the survey).
 - **Obstacles.** Not measured (`obj_slab` blocked). **Test blocked.**
-- **Suitable encounter types.** Groups and boss in the camp core, since the mass is large (25,974 m^2). Ranged and cover tests fit the dense cover. Melee tests on the y 23.09 floor need no bridge, since that floor is the arrival component 17. **Strongly inferred** from the areas above, not tested.
+- **Suitable encounter types.** Groups and boss in the camp core, on the y 23.09 floor, which is on the arrival component 17 (the 25,974 m^2 lower floor is not reachable from the arrival). Ranged and cover tests fit the dense cover. Melee tests on the y 23.09 floor need no bridge, since that floor is the arrival component 17. Upper-floor area not measured. **Strongly inferred** from the areas above, not tested.
 
 ### 2. Open terrain (plaza, anchor 252, -923)
 
@@ -93,12 +93,12 @@ Each probe covers a 5 m x 5 m cell, so probe counts give a sampled share of the 
 - **Connected to the arrival point.** **Yes** at the Rifleman3 marker and the hall points listed above: they are on the arrival component 17 (Command 4). **CURRENT CIMMERIA IMPLEMENTATION**, Not tested live.
 - **Cover nodes.** 182 in 25 sets (69 within 20 m of the Rifleman3 marker), heights 6.5 to 7.9; the south-wall markers of the hall are the densest wall cover in the survey.
 - **Obstacles.** The wall itself is the obstacle; source geometry not measured (`obj_slab` blocked). **Test blocked.**
-- **Suitable encounter types.** Cover (ranged NPCs behind the wall, melee in the hall). Group encounters need the connectivity answer first. **Strongly inferred.** Not tested.
+- **Suitable encounter types.** Cover (ranged NPCs behind the wall, melee in the hall). Group encounters fit the hall only at the probed points; the hall interior is not gridded. **Strongly inferred.** Not tested.
 
 ## Findings for the layout
 
-- Only the plaza and most of the left-of-arrival ground are reachable from the arrival point on the shipped mesh.
-- The Unas camp has two floors. The Unas rows stand at y 23.09 on the arrival component 17. The lower floor (component 117, y 15.4) is not connected to the arrival.
+- The plaza, most of the left-of-arrival ground, the hall points at the Rifleman3 marker and the Unas camp's upper floor (y 23.09) are on the arrival component 17. The pockets west of x 176 and the Unas lower floor (component 117) are not.
+- The Unas camp has two floors. The Unas rows stand at y 23.09 on the arrival component 17. The lower floor (component 117, y 15.4) has no direct approach within 3 m of the arrival component; only a seven-hop chain (widest gap 1.5 m) links them.
 - The Unas lineup rows (spawns 13936-13941 and 13977-13982, gallery labels "Unas") sit at x 306 to 336, z -937 to -952: outside all four grids. They are not part of the camp anchor.
 
 ## Open items
