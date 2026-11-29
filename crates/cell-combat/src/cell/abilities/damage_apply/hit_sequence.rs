@@ -133,7 +133,9 @@ pub(in crate::cell::abilities) async fn send_effect_sequences(
     }
 }
 
-/// `target_hit_event`, then plan, then send with "effect_hit"; nothing for `None`.
+/// `target_hit_event`, then plan, then send with "effect_hit". A result code
+/// with no event writes `no_event_for_result_code`; an empty plan writes one
+/// `no_hit_sequence` (NY-53h).
 pub(super) async fn send_target_hit_sequences(
     attacker_id: u32,
     target_id: u32,
@@ -143,10 +145,51 @@ pub(super) async fn send_target_hit_sequences(
     tx: &mpsc::Sender<CellToBaseMsg>,
     space_mgr: &SpaceManager,
 ) {
+    let ability_name = space_mgr
+        .ability_defs
+        .get(&ability_id)
+        .map_or("unknown", |d| d.name.as_str());
     let Some(event_id) = target_hit_event(result_code) else {
+        tracing::debug!(
+            target: "abilities.sequence",
+            event = "effect_hit",
+            outcome = "no_event_for_result_code",
+            ability_id,
+            ability_name,
+            source_id = attacker_id, // nt:id-only attacker entity id, its name is not in scope
+            target_id, // nt:id-only target entity id, its name is not in scope
+            result_code,
+        );
         return;
     };
     let rows = plan_effect_sequences(space_mgr, effect_ids, event_id);
+    if rows.is_empty() {
+        let effects_with_set = effect_ids
+            .iter()
+            .filter(|&&id| {
+                space_mgr
+                    .effect_defs
+                    .get(&id)
+                    .and_then(|d| d.event_set_id)
+                    .is_some()
+            })
+            .count();
+        tracing::debug!(
+            target: "abilities.sequence",
+            event = "effect_hit",
+            outcome = "no_hit_sequence",
+            ability_id,
+            ability_name,
+            event_id,
+            event_name = sequence_event_name(event_id).unwrap_or("unknown"),
+            source_id = attacker_id, // nt:id-only attacker entity id, its name is not in scope
+            target_id, // nt:id-only target entity id, its name is not in scope
+            result_code,
+            effect_count = effect_ids.len(),
+            effects_with_set,
+        );
+        return;
+    }
     send_effect_sequences(
         attacker_id,
         target_id,
