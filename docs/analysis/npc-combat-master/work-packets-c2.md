@@ -252,6 +252,47 @@
 9. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Nothing here is live-verified: mark results `TEST ONLY / NOT TESTED LIVE`.
 10. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-c12\.claude\reports\npc-combat-master\NM-C12-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-C12 <done|blocked|failed> <commit-sha|-> <report-path>`.
 
+### NM-C06b Player body Abilities Hit entry (RE, optional)
+
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: C2. Status: BlockedDependency (optional: the orchestrator schedules it only if the player self-flinch question still matters to the completion matrix (`completion-matrix.md`); a scheduling call, not an owner decision). Depends: wave C1 merged (NM-C06 integrated).
+- Branch `npc-combat-master/c06b-player-hit-abilities`, worktree `nm-c06b` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/c06b-player-hit-abilities nm-c06b`), integration branch `npc-combat-master/c2-integration`.
+- Commit subject: `docs(re): the player body's Abilities KD entries (NM-C06b)`.
+- Test type: none (docs). Findings: NF-08. Docs rows: Analysis: `docs/analysis/npc-combat-master/re/player-hit-abilities.md` (new). About 25k working tokens.
+
+**Goal.** The NM-C06 ruling (`worknotes/NM-C06.md`, follow-up NM-C06b): ny-53a-ruling F5 part 3 is still open. Dump the player body's `Abilities` KD entries and say whether any of them carries a `Hit` sequence the client would play on the local player.
+
+**Files.**
+
+- New `docs/analysis/npc-combat-master/re/player-hit-abilities.md` (under 300 lines), a sibling of `re/player-hit-slot.md`. Nothing else.
+
+**Steps.**
+
+1. Read `re/player-hit-slot.md` (NM-C06) and F5 in `docs/analysis/npc-combat-v1-2/worknotes/ny-53a-ruling.md`; take the player body package names from them.
+2. Under `CookedPC\Packages\Character`, list every `Abilities` KD entry of the player body: entry name, the sequence or AnimSet it points to, and whether a `Hit` (or `Hit*`) slot is present. Reuse `tools/kismet_extractor.py` or the `cimmeria-upk` readers; do not write a new parser.
+3. Verdict: does the client have a self-flinch `Hit` entry for the player body, yes, no, or UNRESOLVED with where you looked.
+
+**Test.** None (docs-only).
+
+**Lane, in order.** None (docs-only). CRLF check.
+
+**Acceptance.**
+
+- Every `Abilities` entry of the player body is listed with its evidence class, and F5 part 3 has a verdict.
+
+**Rules (inlined; they replace CLAUDE.md for this packet).**
+
+1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-c06b`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-c06b;`. First step: `git merge --ff-only npc-combat-master/c2-integration`; if it is not a fast-forward, return `blocked`.
+2. Look before you reverse-engineer: `docs/protocol/*-dispatch-table.md`, `docs/reverse-engineering/findings/`, `docs/analysis/npc-combat-v1-2/worknotes/`, `docs/analysis/npc-combat-v1-1/` and `.claude/agent-memory/game-archaeology-specialist/`. Cite what you reuse.
+3. The client tree `C:\Users\Steve\source\projects\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC` is read-only. Never copy, rehost or commit client files, cooked packages or decompiled function bodies; quote only names, package paths, export names, offsets, addresses and short property values.
+4. Ghidra: the MCP first; headless only by the recipe in `.claude/agent-memory/` (reference_ghidra_headless); never delete a lock file you did not create. No lab, no x64dbg, no live client: lab use needs the user's yes, and packets never ask.
+5. Output is documentation only: no code, no seed. Commit project-memory facts you learn in `.claude/agent-memory/game-archaeology-specialist/` with this change (no IPs, credentials or account names).
+6. No invented assets, names, abilities or behaviour; no borrowing another creature's animation or sound (handoff 13). A missing resource goes on the missing-resource list with where you looked.
+7. No `git stash`, no `git worktree prune`, no push, no amend, no rebase. One commit with the subject above and the attribution lines from your brief; add files by explicit path.
+8. Docs are CRLF. After writing a doc, run `$p='<abs path>'; $nl=[string][char]13+[char]10; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p) -replace '\r?\n',$nl))`; then `git ls-files --eol <file>` must show `w/crlf`. Never touch `docs/gap-analysis*`, `docs/project-status.md`, `docs/guides/unified-uat.md`, another campaign's ledger, the two files under `docs/analysis/npc-combat-master/evidence/` named `*Raw*` or `lomiada-*`, or a `<!-- gen:NAME -->` block.
+9. File caps: soft 500 lines, hard 700. Split along a natural seam before you cross 500.
+10. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Nothing here is live-verified: mark results `TEST ONLY / NOT TESTED LIVE`.
+11. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-c06b\.claude\reports\npc-combat-master\NM-C06b-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-C06b <done|blocked|failed> <commit-sha|-> <report-path>`.
+
 ## Wave C3
 
 ### NM-C13 Presentation rows for bodies that already have CachedNodeNames
@@ -303,7 +344,7 @@
 
 ### NM-C14 Presentation rows for creatures without CachedNodeNames (gated)
 
-- `Host: windows`. Agent: packet-coder. Wave: C3. Status: BlockedDependency. Depends: NM-C01, NM-C03 merged; a server route from NM-C01, or NM-K05 merged (the D-NM10 creature CachedNodeNames patch).
+- `Host: windows`. Agent: packet-coder. Wave: C3. Status: BlockedDependency. Depends: NM-C01, NM-C03 merged; a server route from NM-C01, or wave K1a merged (NM-K05, the D-NM10 creature CachedNodeNames patch).
 - Branch `npc-combat-master/c14-non-cnn-creature-rows`, worktree `nm-c14` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/c14-non-cnn-creature-rows nm-c14`), integration branch `npc-combat-master/c3-integration`.
 - Commit subject: `feat(seeds): attack presentation for creature bodies via the one-shot route (NM-C14)`.
 - Test type: live-DB. Findings: NF-07, NF-08, NF-09. Docs rows: Seeds: row comments.

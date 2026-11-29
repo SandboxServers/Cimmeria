@@ -177,7 +177,7 @@
 
 ### NM-D11 Ashrak test-only variant the tester can kill
 
-- `Host: windows`. Agent: packet-coder. Wave: D2. Status: Ready. Depends: none.
+- `Host: windows`. Agent: packet-coder. Wave: D2. Status: BlockedDependency. Depends: wave E0 merged (NM-E09 register, NM-E10 check).
 - Branch `npc-combat-master/d11-ashrak-test-variant`, worktree `nm-d11` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d11-ashrak-test-variant nm-d11`), integration branch `npc-combat-master/d2-integration`.
 - Commit subject: `feat(seeds): a killable Ashrak test variant in the Debug Area (NM-D11)`.
 - Test type: live-DB. Findings: NF-15, NF-14. Docs rows: Seeds: row comments; Guide: the Debug Area spawn table if `docs/` has one (grep 14362).
@@ -189,6 +189,8 @@
 - The seed file that holds template 211 (grep `(211,` under `db/resources/Entities/Seed/`): add template 1397 under it.
 - The seed file that holds spawn 14362 (grep under `db/resources/Worlds/Seed/`): add spawn 14365 under it.
 - New `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/roster/ashrak_test_variant.rs` (under 200 lines) and its `mod` line in `roster/mod.rs`.
+- `docs/analysis/npc-combat-master/registry/roster-owners.md`: one row `| 1397 | Ashrak test variant of 211 | <seed file of 211> | Goa'uld | NM-E04 | audit | test-variant-of 211 | CURRENT CIMMERIA IMPLEMENTATION |`.
+- `docs/analysis/npc-combat-master/completion-matrix-debug-area.md`: one row for 1397 copied from the row of 211 in `completion-matrix-world.md`, owner cell `NM-E04, NM-D11`.
 
 **Steps.**
 
@@ -201,6 +203,8 @@
    - Write the radii you used, each distance and the nav_inspect exit code into the seed row comment. If no spot fits, return `blocked` with the candidates you tried and their results.
 4. Rule 6 exempts this packet's `level` on template 1397 only (D-NM14 test-only exemption). Every other column, stat, ability, cooldown and damage value stays equal to 211.
 5. Later fixes to 211 (NM-D15 and any roster fix of wave E) apply to 1397 too, in the same change; the parity test below keeps them in step.
+6. Run `python -I tools/npc-roster/coverage_check.py`; it must exit 0.
+7. Tell the F wave: NM-F01's registry lists 14365 once this packet merges (`debug-area/spawn-registry.md`, NM-F04 updates it).
 
 **Test.** Live-DB, two tests in `ashrak_test_variant.rs`: `live_db_ashrak_variant_parity` loads 211 and 1397 and asserts every column equal except `level`, which equals 82's (so a later fix to 211 that skips 1397 fails it); `live_db_ashrak_variant_spawn` asserts spawn 14365 loads in world 1300 and is at least max(40 m, R(1397) + R(n) + 2 m) from every other world-1300 mob spawn. 14362 and 211 are unchanged. Revert proof: drop the template row and both tests fail; move 14365 to 6 m from 14362 and the spawn test fails.
 
@@ -211,6 +215,7 @@
 - 211 and 14362 byte-identical.
 - The test asserts every copied column.
 - The spot is chosen from radii and navmesh, with the nav_inspect result in the row comment.
+- coverage_check.py exits 0 with 1397 in the register and the matrix.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 

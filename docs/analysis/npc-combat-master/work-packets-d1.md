@@ -245,6 +245,7 @@
 
 - Every handoff 9.1 behaviour has a verdict.
 - The beam rows give NM-D13 exact sequence and NVP values.
+- Every row marked client-patch carries, per edit: package path (name only), export path or index, property name, array index, the value read from the client and the value wanted, and the K packet that builds it (NM-K02, K03 or K04); the Heart and base effects (NM-K04, D-NM8) are separated from the body animation (NM-K02, K03, D-NM24).
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 

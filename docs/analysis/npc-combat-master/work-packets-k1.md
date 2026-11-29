@@ -1,4 +1,4 @@
-# NPC combat master: Wave K1: client patch implementation track
+# NPC combat master: Waves K1a and K1b: client patch implementation track
 
 > D-NM23 point 1: the approved client changes (D-NM8, D-NM10, D-NM11) become built, versioned patches, not only register rows. Contract (C3, C10, C12) and dispatch rules: [work-packets.md](work-packets.md). Ledger: [README.md](README.md). Wave K2 (Twilla, Ancient Drone, later defects, publishing): [work-packets-k2.md](work-packets-k2.md).
 
@@ -10,14 +10,14 @@
 - **Versions.** The patch id is its version. A patch that ships and then needs a fix takes a new id with `"after"` on the old one; a published patch dir is never edited (append-only).
 - **Distribution.** The signed content manifest, per `docs/client/launcher-distribution-setup.md` and the CT-58 precedent: `ops` builds and checks the zip, the orchestrator lab-loads it, the owner signs and uploads. No agent reads the signing key.
 
-## Wave K1
+## Waves K1a and K1b
 
-Integration branch `npc-combat-master/k1-integration`, worktree `nm-k1-int`. NM-K01 starts at once; the others start when their dependencies merge. Merge order: NM-K01, NM-K06, NM-K04, NM-K05, NM-K02, NM-K03. One PR for the wave (D-NM22: it joins any wave PR in flight with it).
+K1 is split in two so the client track has no cycle (README D-NM23, D1 ruling of the amendment review). **Wave K1a** (NM-K01, K06, K05): integration branch `npc-combat-master/k1a-integration`, worktree `nm-k1a-int`; NM-K01 starts once the campaign docs PR merges, K06 and K05 when their dependencies merge; merge order NM-K01, NM-K06, NM-K05; one PR. Wave C3 (NM-C14) and wave K2 wait on K1a, never on K1b. **Wave K1b** (NM-K04, K02, K03): integration branch `npc-combat-master/k1b-integration`, worktree `nm-k1b-int`, cut after wave K1a and wave D3 have merged (NM-K04 needs NM-D13); merge order NM-K04, NM-K02, NM-K03; one PR. If D-NM24 is refused, K1b ships NM-K04 alone. Each wave joins any wave PR in flight with it (D-NM22).
 
 ### NM-K01 upk property writer and `upk_patch set-properties`
 
-- `Host: windows`. Agent: rust-gameserver-dev. Wave: K1. Status: Ready. Depends: none.
-- Branch `npc-combat-master/k01-upk-property-writer`, worktree `nm-k01` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k01-upk-property-writer nm-k01`), integration branch `npc-combat-master/k1-integration`.
+- `Host: windows`. Agent: rust-gameserver-dev. Wave: K1a. Status: Ready. Depends: none.
+- Branch `npc-combat-master/k01-upk-property-writer`, worktree `nm-k01` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k01-upk-property-writer nm-k01`), integration branch `npc-combat-master/k1a-integration`.
 - Commit subject: `feat(upk): write tagged properties and a set-properties subcommand (NM-K01)`.
 - Test type: unit (fixture packages). Findings: NF-07, NF-17, NF-19. Docs rows: Tools: the `//!` usage block of `upk_patch.rs` (the `tools/README.md` row sits inside `<!-- gen:tools-catalog -->`; never hand-edit it).
 
@@ -73,7 +73,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
-1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k01`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k01;`. First step: `git merge --ff-only npc-combat-master/k1-integration`; if it is not a fast-forward, return `blocked`.
+1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k01`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k01;`. First step: `git merge --ff-only npc-combat-master/k1a-integration`; if it is not a fast-forward, return `blocked`.
 2. Compiling cargo runs only through the lane, in the foreground: `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p <crate>`, then `... cargo clippy -p <crate> --all-targets -- -D warnings`, then `... cargo nextest run -p <crate> <filter>`. Never type `cargo` without the lane (that includes `cargo run`). Read the lane summary; never rerun only to see output. At most 5 reruns per check, then `blocked`.
 3. Edit only the files listed under **Files**. If the work needs another file, stop and return `blocked` naming it. `crates/upk/src/patcher/mod.rs` (510 lines) takes only the line named; `crates/upk/src/patcher/tests/mod.rs` (840) takes only its `mod` line.
 4. The patcher stays append-only: an edit replaces one export's data through `PatchSession::replace_export_data` and adds names through `ensure_name_with_flags`; it never rewrites or reorders existing table rows.
@@ -87,8 +87,8 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K06 Target-frame pcall Lua patch (D-NM11)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1. Status: BlockedDependency. Depends: NM-A08 merged (its pcall proposal); NM-A13 cut (so the server half and this client half do not overlap); `worknotes/k-plan-coordination.md` names the id.
-- Branch `npc-combat-master/k06-target-frame-pcall`, worktree `nm-k06` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k06-target-frame-pcall nm-k06`), integration branch `npc-combat-master/k1-integration`.
+- `Host: windows`. Agent: packet-coder. Wave: K1a. Status: BlockedDependency. Depends: NM-A08 merged (its pcall proposal); NM-A13 cut (so the server half and this client half do not overlap); `worknotes/k-plan-coordination.md` names the id.
+- Branch `npc-combat-master/k06-target-frame-pcall`, worktree `nm-k06` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k06-target-frame-pcall nm-k06`), integration branch `npc-combat-master/k1a-integration`.
 - Commit subject: `feat(client-patch): target frame survives a failing portrait call (NM-K06)`.
 - Test type: Lua logic UAT (lupa, CI overlay-lua job) + patchset unit. Findings: NF-02. Docs rows: Client: `data/client-patches/README.md` (table row and section).
 
@@ -122,7 +122,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
-1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k06`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k06;`. First step: `git merge --ff-only npc-combat-master/k1-integration`; if it is not a fast-forward, return `blocked`.
+1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k06`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k06;`. First step: `git merge --ff-only npc-combat-master/k1a-integration`; if it is not a fast-forward, return `blocked`.
 2. Compiling cargo runs only through the lane, in the foreground: `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p <crate>`, then `... cargo clippy -p <crate> --all-targets -- -D warnings`, then `... cargo nextest run -p <crate> <filter>`. Never type `cargo` without the lane (that includes `cargo run`). Read the lane summary; never rerun only to see output. At most 5 reruns per check, then `blocked`.
 3. Edit only the files listed under **Files**. If the work needs another file, stop and return `blocked` naming it. Published patches are append-only: never edit an existing `data/client-patches/<id>/` directory, its zip or its README section; a correction takes a new id.
 4. No CME bytes. The client tree `C:\Users\Steve\source\projects\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC` and the stock tree your brief names are read-only. Commit only `patch.json`, the built zip (its recipe and bsdiff deltas), files this project wrote, tests and docs. Never commit or rehost a client file, cooked package, extracted export or decompiled function body, and never download or mirror the client seed. Scratch trees live under `<worktree>\target\nm-patch\` (gitignored).
@@ -138,8 +138,8 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K04 Titan Heart and base effects patch (D-NM8)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1. Status: BlockedDependency. Depends: NM-K01, NM-D06, NM-D13 merged; `worknotes/k-plan-coordination.md` names the id.
-- Branch `npc-combat-master/k04-titan-heart`, worktree `nm-k04` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k04-titan-heart nm-k04`), integration branch `npc-combat-master/k1-integration`.
+- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency. Depends: wave K1a merged (NM-K01); NM-D06, NM-D13 merged; `worknotes/k-plan-coordination.md` names the id.
+- Branch `npc-combat-master/k04-titan-heart`, worktree `nm-k04` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k04-titan-heart nm-k04`), integration branch `npc-combat-master/k1b-integration`.
 - Commit subject: `feat(client-patch): Straegis Titan Heart and base effects (NM-K04)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-17. Docs rows: Client: `data/client-patches/README.md`.
 
@@ -172,7 +172,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
-1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k04`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k04;`. First step: `git merge --ff-only npc-combat-master/k1-integration`; if it is not a fast-forward, return `blocked`.
+1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k04`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k04;`. First step: `git merge --ff-only npc-combat-master/k1b-integration`; if it is not a fast-forward, return `blocked`.
 2. Compiling cargo runs only through the lane, in the foreground: `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p <crate>`, then `... cargo clippy -p <crate> --all-targets -- -D warnings`, then `... cargo nextest run -p <crate> <filter>`. Never type `cargo` without the lane (that includes `cargo run`). Read the lane summary; never rerun only to see output. At most 5 reruns per check, then `blocked`.
 3. Edit only the files listed under **Files**. If the work needs another file, stop and return `blocked` naming it. Published patches are append-only: never edit an existing `data/client-patches/<id>/` directory, its zip or its README section; a correction takes a new id.
 4. No CME bytes. The client tree `C:\Users\Steve\source\projects\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC` and the stock tree your brief names are read-only. Commit only `patch.json`, the built zip (its recipe and bsdiff deltas), files this project wrote, tests and docs. Never commit or rehost a client file, cooked package, extracted export or decompiled function body, and never download or mirror the client seed. Scratch trees live under `<worktree>\target\nm-patch\` (gitignored).
@@ -188,8 +188,8 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K05 Creature CachedNodeNames and one-shot activation (D-NM10)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1. Status: BlockedDependency. Depends: NM-K01, NM-C01, NM-C03, NM-C12 merged; `worknotes/k-plan-coordination.md` names the id.
-- Branch `npc-combat-master/k05-creature-cached-nodes`, worktree `nm-k05` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k05-creature-cached-nodes nm-k05`), integration branch `npc-combat-master/k1-integration`.
+- `Host: windows`. Agent: packet-coder. Wave: K1a. Status: BlockedDependency. Depends: NM-K01, NM-C01, NM-C03, NM-C12 merged; `worknotes/k-plan-coordination.md` names the id.
+- Branch `npc-combat-master/k05-creature-cached-nodes`, worktree `nm-k05` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k05-creature-cached-nodes nm-k05`), integration branch `npc-combat-master/k1a-integration`.
 - Commit subject: `feat(client-patch): one-shot nodes for creature bodies 71, 73-76 (NM-K05)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-07, NF-08, NF-09. Docs rows: Client: `data/client-patches/README.md`.
 
@@ -218,7 +218,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
-1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k05`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k05;`. First step: `git merge --ff-only npc-combat-master/k1-integration`; if it is not a fast-forward, return `blocked`.
+1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k05`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k05;`. First step: `git merge --ff-only npc-combat-master/k1a-integration`; if it is not a fast-forward, return `blocked`.
 2. Compiling cargo runs only through the lane, in the foreground: `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p <crate>`, then `... cargo clippy -p <crate> --all-targets -- -D warnings`, then `... cargo nextest run -p <crate> <filter>`. Never type `cargo` without the lane (that includes `cargo run`). Read the lane summary; never rerun only to see output. At most 5 reruns per check, then `blocked`.
 3. Edit only the files listed under **Files**. If the work needs another file, stop and return `blocked` naming it. Published patches are append-only: never edit an existing `data/client-patches/<id>/` directory, its zip or its README section; a correction takes a new id.
 4. No CME bytes. The client tree `C:\Users\Steve\source\projects\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC` and the stock tree your brief names are read-only. Commit only `patch.json`, the built zip (its recipe and bsdiff deltas), files this project wrote, tests and docs. Never commit or rehost a client file, cooked package, extracted export or decompiled function body, and never download or mirror the client seed. Scratch trees live under `<worktree>\target\nm-patch\` (gitignored).
@@ -234,8 +234,8 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K02 Titan AnimTree, BodyStances, idle, movement and attack playback (D-NM24)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1. Status: BlockedDecision (D-NM24). Depends: NM-K01, NM-D06, NM-C12 merged; `worknotes/k-plan-coordination.md` names the id.
-- Branch `npc-combat-master/k02-titan-animtree`, worktree `nm-k02` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k02-titan-animtree nm-k02`), integration branch `npc-combat-master/k1-integration`.
+- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDecision (D-NM24). Depends: wave K1a merged (NM-K01); NM-D06, NM-C12 merged; `worknotes/k-plan-coordination.md` names the id.
+- Branch `npc-combat-master/k02-titan-animtree`, worktree `nm-k02` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k02-titan-animtree nm-k02`), integration branch `npc-combat-master/k1b-integration`.
 - Commit subject: `feat(client-patch): Straegis Titan animation tree, stances, movement and attacks (NM-K02)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-17, NF-07. Docs rows: Client: `data/client-patches/README.md`.
 
@@ -264,7 +264,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
-1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k02`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k02;`. First step: `git merge --ff-only npc-combat-master/k1-integration`; if it is not a fast-forward, return `blocked`.
+1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k02`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k02;`. First step: `git merge --ff-only npc-combat-master/k1b-integration`; if it is not a fast-forward, return `blocked`.
 2. Compiling cargo runs only through the lane, in the foreground: `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p <crate>`, then `... cargo clippy -p <crate> --all-targets -- -D warnings`, then `... cargo nextest run -p <crate> <filter>`. Never type `cargo` without the lane (that includes `cargo run`). Read the lane summary; never rerun only to see output. At most 5 reruns per check, then `blocked`.
 3. Edit only the files listed under **Files**. If the work needs another file, stop and return `blocked` naming it. Published patches are append-only: never edit an existing `data/client-patches/<id>/` directory, its zip or its README section; a correction takes a new id.
 4. No CME bytes. The client tree `C:\Users\Steve\source\projects\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC` and the stock tree your brief names are read-only. Commit only `patch.json`, the built zip (its recipe and bsdiff deltas), files this project wrote, tests and docs. Never commit or rehost a client file, cooked package, extracted export or decompiled function body, and never download or mirror the client seed. Scratch trees live under `<worktree>\target\nm-patch\` (gitignored).
@@ -280,8 +280,8 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K03 Titan hit reactions, death and phase presentation (D-NM24)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1. Status: BlockedDecision (D-NM24). Depends: NM-K02 merged (this patch starts from its output); NM-D06 merged.
-- Branch `npc-combat-master/k03-titan-hit-death-phases`, worktree `nm-k03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k03-titan-hit-death-phases nm-k03`), integration branch `npc-combat-master/k1-integration`.
+- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDecision (D-NM24). Depends: NM-K02 merged (this patch starts from its output); NM-D06 merged.
+- Branch `npc-combat-master/k03-titan-hit-death-phases`, worktree `nm-k03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k03-titan-hit-death-phases nm-k03`), integration branch `npc-combat-master/k1b-integration`.
 - Commit subject: `feat(client-patch): Straegis Titan hit, death and phase presentation (NM-K03)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-17, NF-08, NF-09. Docs rows: Client: `data/client-patches/README.md`.
 
@@ -309,7 +309,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
-1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k03`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k03;`. First step: `git merge --ff-only npc-combat-master/k1-integration`; if it is not a fast-forward, return `blocked`.
+1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k03`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k03;`. First step: `git merge --ff-only npc-combat-master/k1b-integration`; if it is not a fast-forward, return `blocked`.
 2. Compiling cargo runs only through the lane, in the foreground: `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p <crate>`, then `... cargo clippy -p <crate> --all-targets -- -D warnings`, then `... cargo nextest run -p <crate> <filter>`. Never type `cargo` without the lane (that includes `cargo run`). Read the lane summary; never rerun only to see output. At most 5 reruns per check, then `blocked`.
 3. Edit only the files listed under **Files**. If the work needs another file, stop and return `blocked` naming it. Published patches are append-only: never edit an existing `data/client-patches/<id>/` directory, its zip or its README section; a correction takes a new id.
 4. No CME bytes. The client tree `C:\Users\Steve\source\projects\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC` and the stock tree your brief names are read-only. Commit only `patch.json`, the built zip (its recipe and bsdiff deltas), files this project wrote, tests and docs. Never commit or rehost a client file, cooked package, extracted export or decompiled function body, and never download or mirror the client seed. Scratch trees live under `<worktree>\target\nm-patch\` (gitignored).

@@ -137,7 +137,7 @@
 - Commit subject: `docs(analysis): Goa'uld combat audit (NM-E04)`.
 - Test type: none (docs). Findings: NF-20, NF-13. Docs rows: Analysis: `docs/analysis/npc-combat-master/audit/goauld.md` (new).
 
-**Goal.** Wave E: apply the verified systems to the whole intended roster. Audit every Goa'uld combat template and write its per-template acceptance criteria. Templates: 210, 211, 1404, 1406, 1535, 1536, 1545 and every other template with `WP_Ribbon_Elec_1A`. The register `registry/roster-owners.md` (NM-E09, contract C13) wins over this list: audit exactly the templates it gives NM-E04, each under a heading `### <tid> <name>`. The Ashrak test variant 1397 (NM-D11) is audited with 211 and inherits its rows.
+**Goal.** Wave E: apply the verified systems to the whole intended roster. Audit every Goa'uld combat template and write its per-template acceptance criteria. Templates: 210, 211, 1404, 1406, 1535, 1536, 1545 and every other template with `WP_Ribbon_Elec_1A`. The register `registry/roster-owners.md` (NM-E09, contract C13) wins over this list: audit exactly the templates it gives NM-E04, each under a heading `### <tid> <name>`. The Ashrak test variant 1397 (NM-D11) is audited with 211 and inherits its rows; its audit file has a `### 1397` heading that points to the 211 heading.
 
 **Files.**
 

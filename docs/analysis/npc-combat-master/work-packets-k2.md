@@ -1,14 +1,14 @@
-# NPC combat master: Wave K2: Twilla, Ancient Drone, later client defects and publishing
+# NPC combat master: Waves K2 and K3: Twilla, Ancient Drone, later client defects and publishing
 
 > Second half of the client patch track (D-NM23 point 1). The track's rules (owners, ids, versions, the Cadacious coordination note, distribution): [work-packets-k1.md § The K track](work-packets-k1.md#the-k-track). Contract C12 and dispatch rules: [work-packets.md](work-packets.md).
 
 ## Wave K2
 
-Integration branch `npc-combat-master/k2-integration`, worktree `nm-k2-int`. Starts when NM-K05 has merged into `npc-combat-master/k1-integration` (K07 and K08 start from its output). Merge order: NM-K07, NM-K08, then each NM-K09 cut in letter order. NM-K10 is not a code packet; it runs once per patch after that patch's lab-load. One PR for the wave (D-NM22).
+Integration branch `npc-combat-master/k2-integration`, worktree `nm-k2-int`. Cut after wave K1a has merged (NM-K05; K07 and K08 start from its output); NM-K07 also waits for NM-D12 (wave D2). Merge order: NM-K07, NM-K08. One PR for the wave (D-NM22). Wave K2 waits on no D3 packet, so NM-D17 (D3) may wait on NM-K08 without a cycle.
 
 ### NM-K07 Twilla Tree TopPlayback and multipart lifecycle (D-NM10)
 
-- `Host: windows`. Agent: packet-coder. Wave: K2. Status: BlockedDependency. Depends: NM-K05, NM-D12, NM-C03 merged; `worknotes/k-plan-coordination.md` names the id.
+- `Host: windows`. Agent: packet-coder. Wave: K2. Status: BlockedDependency. Depends: wave K1a merged (NM-K05); NM-D12, NM-C03 merged; `worknotes/k-plan-coordination.md` names the id.
 - Branch `npc-combat-master/k07-twilla-top-playback`, worktree `nm-k07` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k07-twilla-top-playback nm-k07`), integration branch `npc-combat-master/k2-integration`.
 - Commit subject: `feat(client-patch): Twilla Tree upper half stops with the body and on death (NM-K07)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-19. Docs rows: Client: `data/client-patches/README.md`.
@@ -57,7 +57,7 @@ Integration branch `npc-combat-master/k2-integration`, worktree `nm-k2-int`. Sta
 
 ### NM-K08 Ancient Drone 81 animation activation (D-NM10)
 
-- `Host: windows`. Agent: packet-coder. Wave: K2. Status: BlockedDependency. Depends: NM-K05, NM-C02, NM-C10 merged; `worknotes/k-plan-coordination.md` names the id.
+- `Host: windows`. Agent: packet-coder. Wave: K2. Status: BlockedDependency. Depends: wave K1a merged (NM-K05); NM-C02, NM-C10 merged; `worknotes/k-plan-coordination.md` names the id.
 - Branch `npc-combat-master/k08-ancient-drone`, worktree `nm-k08` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k08-ancient-drone nm-k08`), integration branch `npc-combat-master/k2-integration`.
 - Commit subject: `feat(client-patch): Ancient Drone 81 attack, hit and death animations play (NM-K08)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-07, NF-09. Docs rows: Client: `data/client-patches/README.md`.
@@ -99,10 +99,14 @@ Integration branch `npc-combat-master/k2-integration`, worktree `nm-k2-int`. Sta
 12. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Nothing here is live-verified: mark results `TEST ONLY / NOT TESTED LIVE`.
 13. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k08\.claude\reports\npc-combat-master\NM-K08-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-K08 <done|blocked|failed> <commit-sha|-> <report-path>`.
 
+## Wave K3 (rolling)
+
+No integration branch of its own. Each NM-K09 cut is cut at gate and merges into the integration branch of the wave in flight when it is Ready; NM-K10 runs once per patch after that patch's lab-load in NM-V03, NM-V04 or NM-G03. K3 has no start or end of its own: it closes when NM-G07 records every campaign patch as distributed or as a known limitation. This keeps the K track free of a cycle with wave V4 (V4 waits on K2; a K10 record waits on a V4 lab-load).
+
 ### NM-K09 Later client defects (reserved, cut per patch)
 
-- `Host: windows`. Agent: at gate (packet-coder for a patch). Wave: K2. Status: BlockedDependency. Depends: an NM-C12 row added after this plan, or a client finding from NM-V01..V04 or NM-G03, or a `client only` row of `registry/roster-defects.md` (NM-E07).
-- Branch, worktree and commit subject per cut: `npc-combat-master/k09<x>-<slug>`, `nm-k09<x>`, integration branch `npc-combat-master/k2-integration`.
+- `Host: windows`. Agent: at gate (packet-coder for a patch). Wave: K3 (rolling). Status: BlockedDependency. Depends: an NM-C12 row added after this plan, or a client finding from NM-V01..V04 or NM-G03, or a `client only` row of `registry/roster-defects.md` (NM-E07).
+- Branch, worktree and commit subject per cut: `npc-combat-master/k09<x>-<slug>`, `nm-k09<x>`; the integration branch is named at gate: the integration branch of the next wave in flight (D-NM22), so a cut never holds a wave open.
 - Test type: per cut (as NM-K07). Findings: per cut. Docs rows: Client: `data/client-patches/README.md`.
 
 **Goal.** Client defects found during the campaign (handoff: "additional client defects") get a patch packet each, instead of a register row only. Server rows a cut needs use ids 1678-1679 and 3178-3179 (contract C3); more needs a new block from the architect.
@@ -127,7 +131,7 @@ Integration branch `npc-combat-master/k2-integration`, worktree `nm-k2-int`. Sta
 
 ### NM-K10 Publish a campaign patch (owner signs; per patch)
 
-- `Host: windows`. Agent: `ops` (build, hash, manifest draft), then the owner (sign, upload). Wave: K2. Status: BlockedDecision (owner signs). Depends: the patch's packet merged and its lab-load in NM-V03 or NM-V04 passed.
+- `Host: windows`. Agent: `ops` (build, hash, manifest draft), then the owner (sign, upload). Wave: K3 (rolling). Status: BlockedDecision (owner signs). Depends: the patch's packet merged and its lab-load in NM-V03, NM-V04 or NM-G03 passed.
 - Worktree `nm-k10` from `main` after the wave PR merges; no branch of its own until the record is committed.
 - Commit subject: `docs(analysis): publish record for <id> (NM-K10)`.
 - Test type: none (release step). Findings: per patch. Docs rows: Analysis: `docs/analysis/npc-combat-master/worknotes/publish-<id>.md` (new, one per patch).
@@ -138,7 +142,7 @@ Integration branch `npc-combat-master/k2-integration`, worktree `nm-k2-int`. Sta
 
 **Files.**
 
-- New `docs/analysis/npc-combat-master/worknotes/publish-<id>.md`: patch id, merged commit, zip SHA-256, the manifest entry, the `after` chain checked against the published manifest (no broken `after` link, per the manifest-swap rule), the lab-load result (NM-V03 or V04 run file and row), and the owner's signing date when it happens.
+- New `docs/analysis/npc-combat-master/worknotes/publish-<id>.md`: patch id, merged commit, zip SHA-256, the manifest entry, the `after` chain checked against the published manifest (no broken `after` link, per the manifest-swap rule), the lab-load result (NM-V03, V04 or G03 run file and row), and the owner's signing date when it happens.
 
 **Steps.**
 

@@ -112,7 +112,7 @@
 
 **Acceptance.**
 
-- No overlapping aggro in the proposal: every non-group pair is at least the sum of its two aggro radii plus 2 m apart, the same rule and the same intentional-group exceptions as the NM-F05 guard.
+- No overlapping aggro in the proposal: every non-group pair is at least max(40 m, R(a) + R(b) + 2 m) apart (R as in NM-F05, the NM-D11 rule; 14362 and 14365 included), the same rule and the same intentional-group exceptions as the NM-F05 guard.
 - Each move has a reason.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
@@ -143,7 +143,7 @@
 
 **Files.**
 
-- `db/resources/Worlds/Seed/spawnlist_debug_area_*.sql` rows named at gate; tests that pin moved coordinates.
+- `db/resources/Worlds/Seed/spawnlist_debug_area_*.sql` rows named at gate; tests that pin moved coordinates. Spawn 14365 (NM-D11, template 1397) is part of world 1300: NM-F04 keeps the NM-D11 spacing rule (work-packets-d2.md NM-D11 step 3) for it and updates `ashrak_test_variant.rs` in the same commit if any spawn moves near it.
 
 **Steps.**
 
@@ -167,7 +167,7 @@
 - Commit subject: `test(npc-ai): guard Debug Area spawns against aggro overlap (NM-F05)`.
 - Test type: live-DB guard. Findings: NF-22. Docs rows: none.
 
-**Goal.** Keep the approved layout from regressing: no two hostile combat spawns in world 1300 within the sum of their aggro radii plus 2 m, except pairs the layout groups on purpose.
+**Goal.** Keep the approved layout from regressing: no two hostile combat spawns in world 1300 closer than max(40 m, R(a) + R(b) + 2 m) with R = max(aggro, assist; 18 m where both are null) + wander radius (the NM-D11 rule), 14362 and 14365 included, except pairs the layout groups on purpose.
 
 **Files.**
 

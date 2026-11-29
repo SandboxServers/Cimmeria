@@ -32,7 +32,7 @@ Integration branch `npc-combat-master/e0-integration`, worktree `nm-e0-int`. Sta
 - **Category** is one of the handoff's roster categories: hostile humanoids, armed and unarmed humans, Jaffa, Goa'uld, Asgard, organic creatures, mechanical, bosses, stationary, turrets and deployables, companions and pets, summoned, encounter-specific, mission-specific, friendly assisters, passive variants, or `not an NPC`.
 - **Owner** by category: NM-E02 for hostile humanoids, armed and unarmed humans and Asgard; NM-E03 for Jaffa; NM-E04 for Goa'uld; NM-E05 for organic creatures, mechanical, bosses, stationary, turrets and deployables; NM-E06 for companions and pets, summoned, friendly assisters and passive variants. Encounter-specific and mission-specific templates take the owner of their body family and the tag `encounter` or `mission`. `-` only for disposition `not-npc`.
 - **Disposition**: `audit` (the owner audits it), `preserve-passive` (the owner audits only that it stays passive), `removed (D-NM12)` (a Horden template), or `not-npc` (no combat body: a vendor terminal, an object, a placeholder with no body).
-- **Tags**, comma-separated, may be empty: `set-<id>`, `encounter`, `mission`, `scripted-spawn`, `summoned-by <ability id>`, `added-E09` (not in the matrix before this packet).
+- **Tags**, comma-separated, may be empty: `set-<id>`, `encounter`, `mission`, `scripted-spawn`, `summoned-by <ability id>`, `added-E09` (not in the matrix before this packet), `test-variant-of <tid>`.
 - **Fixed owners from the review:** 151, 152, 1341, 1429 and 1430 (set 390, `BS_HumanMale`, no weapon) are NM-E02. Every other set-390 template on a Jaffa body is NM-E03.
 
 **Steps.**
@@ -52,6 +52,7 @@ Integration branch `npc-combat-master/e0-integration`, worktree `nm-e0-int`. Sta
 - E09-1: every template id in the seeds -> exactly one register row (a count per seed file in the report matches the `INSERT` count).
 - E09-2: 151, 152, 1341, 1429, 1430 -> owner NM-E02; no set-390 human is NM-E03.
 - E09-3: every `audit` row -> a matrix row whose `Audit, bindings` column names the same owner first.
+- E09-4: the report lists every id present in `placeholder-inventory.md` and not in the seeds, and every seed id not in it (the 566 against 569 difference), each with its register row.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -99,6 +100,7 @@ Finding kinds, in the order they are checked:
 6. `unknown-tid`: a matrix row whose id is not in the seeds.
 7. With `--require-audits` only, `audit-missing`: an `audit` or `preserve-passive` row with no `### <tid> ` heading in its owner's audit file (`audit/humanoid-ranged.md` for NM-E02, `jaffa.md` E03, `goauld.md` E04, `creatures-mechanicals.md` E05, `pets-dummies.md` E06).
 8. When `registry/roster-defects*.md` exists (one file, or split as `roster-defects-<n>.md`), `defect-route`: a defect row (first cell an integer) whose `Fix packet` cell does not match its `Category` cell by the C13 route table (appearance, equipment: NM-E11; animation, event binding: NM-E12; effect, sound: NM-E13; movement, targeting: NM-E14; lifecycle: NM-E15; ability: NM-E08; client only: NM-K09).
+9. `not-npc-in-use`: a register row with disposition `not-npc` whose id appears as `template_id` in `db/resources/Worlds/Seed/spawnlist*.sql` or `spawn_sets*.sql`, or in `db/resources/Entities/Seed/pet_summons.sql` or `deployables.sql`.
 
 - Pure functions the tests call: `seed_template_ids(root) -> set[int]`, `register_rows(root) -> list[Row]`, `matrix_rows(root) -> dict[int, str]` (id to owner cell), `check(root, require_audits) -> list[Finding]`. `Finding` is a dataclass `(kind, tid, detail)`.
 - Reads only files under `--root` (default: the repo root two levels up from the script); no network, no database; writes nothing.
@@ -110,7 +112,7 @@ Finding kinds, in the order they are checked:
 3. Add `test_repo_register_is_complete`: run `check(<repo root>, require_audits=False)` on the real tree and assert no findings. If it finds any, do not edit the register: return `blocked` and list the findings in the report (the architect sends them back to NM-E09).
 4. Add the test.yml step.
 
-**Test.** `test_duplicate_owner_is_reported`, `test_missing_template_is_reported`, and one test per other kind; `test_repo_register_is_complete`. Revert proof: delete the duplicate check from `check()`; `test_duplicate_owner_is_reported` fails.
+**Test.** `test_duplicate_owner_is_reported`, `test_missing_template_is_reported`, `test_not_npc_in_use_is_reported` (a fixture register row `not-npc` for a template that has a spawnlist row), and one test per other kind; `test_repo_register_is_complete`. Revert proof: delete the duplicate check from `check()`; `test_duplicate_owner_is_reported` fails.
 
 **Lane, in order.** `python -m unittest discover -s tools/npc-roster -p "test_*.py"`; then `python -I tools/npc-roster/coverage_check.py` (exit 0 on the real tree). No cargo.
 
@@ -119,6 +121,7 @@ Finding kinds, in the order they are checked:
 - E10-1: a fixture with template 151 owned twice -> `duplicate-owner 151` and exit 1.
 - E10-2: the real tree at the end of wave E0 -> exit 0.
 - E10-3: CI's Python contracts job runs the new tests -> the step appears after token-profile.
+- E10-4: a fixture with a `not-npc` template that has a spawn -> `not-npc-in-use <tid>` and exit 1.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -147,7 +150,7 @@ How every E3 packet works (D-NM23 point 5):
 
 ### NM-E11 Roster appearance and equipment fixes
 
-- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E11; spec at gate.
+- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E11; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
 - Branch `npc-combat-master/e11-roster-appearance`, worktree `nm-e11` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e11-roster-appearance nm-e11`), integration branch `npc-combat-master/e3-integration`.
 - Commit subject: `fix(seeds): roster appearance and equipment, per family (NM-E11)`.
 - Test type: live-DB. Findings: NF-13, NF-16. Docs rows: Seeds: row comments citing the audit row; Analysis: the closed rows in `registry/roster-defects.md`.
@@ -185,7 +188,7 @@ How every E3 packet works (D-NM23 point 5):
 
 ### NM-E12 Roster animation and event-binding fixes
 
-- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E12; NM-C13 merged; spec at gate.
+- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E12; NM-C13 merged; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
 - Branch `npc-combat-master/e12-roster-animation`, worktree `nm-e12` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e12-roster-animation nm-e12`), integration branch `npc-combat-master/e3-integration`.
 - Commit subject: `fix(seeds): roster attack, hit and death bindings, per family (NM-E12)`.
 - Test type: live-DB. Findings: NF-07, NF-08, NF-09, NF-13. Docs rows: Seeds: row comments citing the binding registry (C5); Analysis: the closed rows in `registry/roster-defects.md`.
@@ -223,7 +226,7 @@ How every E3 packet works (D-NM23 point 5):
 
 ### NM-E13 Roster effect and sound fixes
 
-- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E13; NM-C09 merged; spec at gate.
+- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E13; NM-C09 merged; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
 - Branch `npc-combat-master/e13-roster-effects`, worktree `nm-e13` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e13-roster-effects nm-e13`), integration branch `npc-combat-master/e3-integration`.
 - Commit subject: `fix(seeds): roster combat effects and sounds, per family (NM-E13)`.
 - Test type: live-DB. Findings: NF-10, NF-11, NF-13. Docs rows: Seeds: row comments citing NM-C09 and the binding registry; Analysis: the closed rows in `registry/roster-defects.md`.
@@ -260,7 +263,7 @@ How every E3 packet works (D-NM23 point 5):
 
 ### NM-E14 Roster movement and targeting fixes
 
-- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E14; NM-B04 merged; spec at gate.
+- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E14; NM-B04 merged; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
 - Branch `npc-combat-master/e14-roster-movement`, worktree `nm-e14` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e14-roster-movement nm-e14`), integration branch `npc-combat-master/e3-integration`.
 - Commit subject: `fix(seeds): roster reach, cover, patrol and aggro, per family (NM-E14)`.
 - Test type: live-DB. Findings: NF-06, NF-14, NF-13. Docs rows: Seeds: row comments; Gameplay: `docs/gameplay/npc-ai.md` only if a family default changes; Analysis: the closed rows in `registry/roster-defects.md`.
@@ -297,7 +300,7 @@ How every E3 packet works (D-NM23 point 5):
 
 ### NM-E15 Roster combat lifecycle fixes
 
-- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E15; spec at gate.
+- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E15; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
 - Branch `npc-combat-master/e15-roster-lifecycle`, worktree `nm-e15` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e15-roster-lifecycle nm-e15`), integration branch `npc-combat-master/e3-integration`.
 - Commit subject: `fix(seeds): roster hostility, respawn, reset and corpse rows, per family (NM-E15)`.
 - Test type: live-DB. Findings: NF-15, NF-16, NF-21. Docs rows: Seeds: row comments; Analysis: the closed rows in `registry/roster-defects.md`.

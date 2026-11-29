@@ -4,36 +4,35 @@ Campaign: master NPC combat reconstruction (handoff `evidence/lomiada-master-han
 
 ## State (2026-11-29)
 
-- Design done: 101 packets, 27 waves. Nothing dispatched. Base main 3f87b7e1f. Nothing is live-verified; no PR #2100 UAT defect is fixed yet.
-- PR #2101 (docs, head 8ef8c69b0) is in the merge queue. Lomiada's review of it is answered on branch `npc-combat-master/docs-2` in worktree `npc-master` (D-NM23): new waves A4, E0, E3, K1, K2, V1-V4; 25 new packets.
+- Design: 104 packets, 29 waves (amendment review: K1 split into K1a and K1b, rolling K3, new NM-B09, C06a, C06b). Nothing is live-verified; no PR #2100 UAT defect is fixed yet.
+- Docs PR #2102 (branch `npc-combat-master/docs-2`, worktree `npc-master`) carries the amendment and its review fixes.
+- First wave in flight. Reviewed-ship (local commits, integration pending): NM-A01, A03, A06, B01, B03, C05, C06, D04, F01, F02.
+- `npc-combat-master/b1-integration` does not exist yet: cut it at 4ab549d29 before NM-B03 merges into it (NM-B03 ruling).
 
 ## Decisions (see README Decisions)
 
-- Owner 2026-11-29: D-NM5 per-ability timing (NM-A15); D-NM6 projectile travel (NM-A16, A17); D-NM7 fire while repositioning only when facing; D-NM8, D-NM10, D-NM11 client patches approved (built by NM-K04..K08, K06).
-- D-NM9 Horden: disable after the audit, no reconstruction. D-NM15 names: RE first, else UNRESOLVED. D-NM19 Debug Area move pre-approved. D-NM20 no fallback ability without evidence. D-NM21: the UAT ran on the colo at 3f87b7e1.
-- D-NM23 (architect): the seven review points and the packets that answer them.
+- Owner 2026-11-29: D-NM5 per-ability timing; D-NM6 projectile travel; D-NM7 fire while repositioning only when facing; D-NM8, D-NM10, D-NM11 client patches approved (K04..K08, K06); D-NM9, D-NM15, D-NM19, D-NM20, D-NM21.
+- D-NM22 and D-NM26 (user): a PR and repo release at each wave boundary, plus a colo release between waves; Daniel Jackson posts each release on Discord after watchtower; sign and publish any client manifest the release needs; lab-load a map or `.upk` patch (owner's lab yes) before it enters the signed manifest.
+- D-NM23 (architect): the PR #2101 review points. Amendment D1 ruling: K1a/K1b/K3 split, no dependency cycle.
 
 ## Open (owner; the orchestrator asks)
 
-- D-NM24: widen D-NM8 to the whole Titan animation patch. Blocks NM-K02, K03.
-- D-NM25: approve the lab checkpoints NM-V01..V04. Blocks them; each run also needs the user's yes. If refused, the architect drops V01..V04 from NM-G03's dependencies.
-
-## Standing rule (D-NM22)
-
-At each wave boundary: PR with the full-ci label from the wave's integration branch, then /release via PowerShell after merge. The next wave starts at once. Waves in flight together ship as one PR and one release.
+- D-NM24: widen D-NM8 to the whole Titan animation. Blocks NM-K02, K03; if refused, K1b ships NM-K04 alone.
+- D-NM25: lab checkpoints NM-V01..V04. If refused, drop them from NM-G03's and wave E3's dependencies.
+- D-NM26 point 5: is the colo DEVELOPER_MODE step pre-approved? Until answered, ask at each colo release.
 
 ## Next actions
 
-1. `ops`: after PR #2101 merges, push `npc-combat-master/docs-2` and open its docs PR (full-ci). Never touch #2101's branch while it is queued.
-2. `ops`: cut each integration branch from merged `origin/main` once its start condition holds (work-packets.md § Waves and shipping), then one worktree per Ready packet.
-3. Dispatch the Ready packets of A1, A2, B1, C1, D1, F1, plus NM-E09 (E0) and NM-K01 (K1), in one message. A1 merges NM-A06 first. K packets coordinate with Cadacious (work-packets-k1.md § The K track).
-4. Ask the owner D-NM24 and D-NM25 before K02, K03 or any V packet.
+1. `ops`: create `b1-integration` at 4ab549d29; cut the other first-wave integration branches; merge the Reviewed-ship packets in each wave's merge order (A1: NM-A06 first).
+2. Re-review NM-A08, C01, C02, D06 against their new text (dispatch rule 11); dispatch NM-C06a once NM-C06 is in `c1-integration`.
+3. NM-B09 once `b2-integration` is cut; NM-B04 waits on B09 and B05. NM-C06b is optional (orchestrator's call).
+4. Ask the owner D-NM24, D-NM25 and D-NM26 point 5 before K02, K03, any V packet or the next colo release.
 
 ## In flight
 
-None.
+- NM-A05, B06, D05 (specs unchanged); NM-A08, C01, C02, D06 (branches with no commit; specs changed).
 
 ## Rules to remember
 
-- Lab only for NM-V01..V04 (after D-NM25) and NM-G03, each after the user's yes. New opcodes, wire crypto and client UI beyond D-NM8/10/11 need their own decision.
-- Status docs change once, in NM-G07. Wave report: `worknotes/wave-<W>-report.md`. Gated packets ("spec at gate") go back to the architect first.
+- Lab only for NM-V01..V04 (after D-NM25), NM-G03 and patch lab-loads, each after the user's yes. New opcodes, wire crypto and client UI beyond D-NM8/10/11 need their own decision.
+- Status docs change once, in NM-G07. Spec-at-gate and rule-11 packets go back to the architect first.

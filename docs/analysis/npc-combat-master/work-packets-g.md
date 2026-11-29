@@ -88,7 +88,7 @@
 
 ### NM-G03 Lab run: integrated client measurements (L3 and carried lab rows)
 
-- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: G2. Status: BlockedDecision. Depends: waves A-E, K1 and K2 merged; NM-V01..V04 run (or recorded `Test blocked`); the user's yes.
+- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: G2. Status: BlockedDecision. Depends: waves A-E, K1a, K1b and K2 merged; NM-V01..V04 run (or recorded `Test blocked`); the user's yes.
 - Branch `npc-combat-master/g03-lab-run`, worktree `nm-g03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/g03-lab-run nm-g03`), integration branch `npc-combat-master/g2-integration`.
 - Commit subject: `docs(analysis): final integrated lab run (NM-G03)`.
 - Test type: lab (live client). Findings: all. Docs rows: Analysis: `docs/analysis/npc-combat-master/lab/nm-g03-results.md` (new).

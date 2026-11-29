@@ -11,7 +11,7 @@
 - Commit subject: `docs(re): is there a server-only one-shot route for creature bodies (NM-C01)`.
 - Test type: none (docs). Findings: NF-07, NF-08, NF-09. Docs rows: Analysis: `docs/analysis/npc-combat-master/re/oneshot-route.md` (new).
 
-**Goal.** NY-54c found that bodies 71, 73, 74, 75 and 76 lack CachedNodeNames, so the normal sequence route cannot reach their attack, hit and death nodes. Before D-NM10 (a client patch) is asked, rule a server-only route in or out.
+**Goal.** NY-54c found that bodies 71, 73, 74, 75 and 76 lack CachedNodeNames, so the normal sequence route cannot reach their attack, hit and death nodes. Rule a server-only route in or out; where it is out, the D-NM10 client patch (approved, built by NM-K05) is specified here.
 
 **Files.**
 
@@ -32,6 +32,7 @@
 
 - A verdict per body with evidence class.
 - Any server route is specified so NM-C14 can author rows from it without further RE.
+- For each body marked client patch required: the AnimTree export, the CachedNodeNames now present, the node names to add and the one-shot activation edit, in the same per-edit form as NM-D06 (NM-K05 gate).
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -65,7 +66,7 @@
 
 1. Use the binding-registry format of contract C5 exactly: one row per (template, attack or reaction), the ten fields of handoff 10 plus `verdict` (`server-row-possible`, `client-patch`, `unresolved`) and the evidence class per field.
 2. Sources in this order: the client packages (ORIGINAL CLIENT VERIFIED), the legacy data, then the seeds. Start from NR-27a/b and NY-54c in `docs/analysis/npc-combat-v1-2/` and `db/resources/Events/Seed/creature_v2_events.sql`.
-3. Second file: `docs/analysis/npc-combat-master/registry/id-block-check.md`. Grep `db/resources/` for every event-set id 1615-1659 and sequence id 3125-3169 (contract C3) and confirm each is unused; list any collision with its file and line.
+3. Second file: `docs/analysis/npc-combat-master/registry/id-block-check.md`. Grep `db/resources/` for every event-set id 1615-1699 and every sequence id 3125-3299 (contract C3, including the NM-D18 range from 3200) and confirm each is unused; list any collision with its file and line.
 
 **Test.** None (docs-only).
 
@@ -74,7 +75,7 @@
 **Acceptance.**
 
 - Every attack, hit and death of the eight templates has a row or an UNRESOLVED.
-- The id check lists every id in C3 as free or colliding.
+- The id check lists every id block in C3 (1615-1699, 3125-3299) as free or colliding.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -249,3 +250,46 @@
 9. File caps: soft 500 lines, hard 700. Split along a natural seam before you cross 500.
 10. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Nothing here is live-verified: mark results `TEST ONLY / NOT TESTED LIVE`.
 11. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-c06\.claude\reports\npc-combat-master\NM-C06-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-C06 <done|blocked|failed> <commit-sha|-> <report-path>`.
+
+### NM-C06a Hit-reaction pipeline rows 53 and 272 in 1-based numbering
+
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: C1. Status: BlockedDependency. Depends: NM-C06 merged into `npc-combat-master/c1-integration` (this packet cites its `re/player-hit-slot.md`).
+- Branch `npc-combat-master/c06a-hit-pipeline-rows`, worktree `nm-c06a` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/c06a-hit-pipeline-rows nm-c06a`), integration branch `npc-combat-master/c1-integration`.
+- Commit subject: `docs(re): correct the Sing_Target rows of the hit-reaction pipeline (NM-C06a)`.
+- Test type: none (docs). Findings: NF-08. Docs rows: RE: `docs/reverse-engineering/findings/hit-reaction-pipeline.md` (rows 53 and 272). About 15k working tokens.
+
+**Goal.** The NM-C06 ruling (`worknotes/NM-C06.md`, follow-up NM-C06a): the findings doc calls Kismet object 2368 a `PlayOneShot`, but it is a `SeqCond_CompareObject` (the local-player compare), and its line-53 `Sing_Target` row looks off by one in places (`hitDamage` 4124 where NM-C06 reads `Key Name <- 4125`; `hitSocket` = `Center` on 3338, which NM-C06 reads as the `Name2` variable of 802). Fix both rows from the extractor, not by relabelling.
+
+**Files.**
+
+- `docs/reverse-engineering/findings/hit-reaction-pipeline.md` only (437 lines, CRLF, no gen block): the line-53 `Sing_Target` row and the line-272 sentence. Nothing else in the file.
+
+**Steps.**
+
+1. Read `docs/analysis/npc-combat-master/re/player-hit-slot.md` (NM-C06) for the package and the export numbers it uses.
+2. Run `python -I tools/kismet_extractor.py <that package> --graph` (its `extract_kismet_node` output; export indices are 1-based) and re-derive every export number in the line-53 row from that output: each Kismet object, each variable link and its value.
+3. Line 53: replace each number that does not match with the extractor's number; a number the output cannot settle becomes `UNRESOLVED (NM-C06a: <where you looked>)`. Add one sentence after the table naming the convention: export numbers are 1-based as `tools/kismet_extractor.py` prints them, and variable-link direction is inferred (as `re/player-hit-slot.md` states).
+4. Line 272: replace "`PlayOneShot` 2368" with "`SeqCond_CompareObject` 2368 (the local-player compare)" and cite `docs/analysis/npc-combat-master/re/player-hit-slot.md`.
+
+**Test.** None (docs-only).
+
+**Lane, in order.** None (docs-only). CRLF check; `(Get-Content` is blocked, so count lines with `[IO.File]::ReadAllLines(<abs path>).Count`: still 437 plus at most 2.
+
+**Acceptance.**
+
+- Every number in rows 53 and 272 matches the 1-based extractor output, or is marked UNRESOLVED with where you looked.
+- No line of the file outside rows 53 and 272 (and the one convention sentence) changes: `git diff --stat` shows one file.
+
+**Rules (inlined; they replace CLAUDE.md for this packet).**
+
+1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-c06a`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-c06a;`. First step: `git merge --ff-only npc-combat-master/c1-integration`; if it is not a fast-forward, return `blocked`.
+2. Look before you reverse-engineer: `docs/protocol/*-dispatch-table.md`, `docs/reverse-engineering/findings/`, `docs/analysis/npc-combat-v1-2/worknotes/`, `docs/analysis/npc-combat-v1-1/` and `.claude/agent-memory/game-archaeology-specialist/`. Cite what you reuse.
+3. The client tree `C:\Users\Steve\source\projects\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC` is read-only. Never copy, rehost or commit client files, cooked packages or decompiled function bodies; quote only names, package paths, export names, offsets, addresses and short property values.
+4. Ghidra: the MCP first; headless only by the recipe in `.claude/agent-memory/` (reference_ghidra_headless); never delete a lock file you did not create. No lab, no x64dbg, no live client: lab use needs the user's yes, and packets never ask.
+5. Output is documentation only: no code, no seed; edit only the two rows named under **Files**. Commit project-memory facts you learn in `.claude/agent-memory/game-archaeology-specialist/` with this change (no IPs, credentials or account names).
+6. No invented assets, names, abilities or behaviour; no borrowing another creature's animation or sound (handoff 13). A missing resource goes on the missing-resource list with where you looked.
+7. No `git stash`, no `git worktree prune`, no push, no amend, no rebase. One commit with the subject above and the attribution lines from your brief; add files by explicit path.
+8. Docs are CRLF. After writing a doc, run `$p='<abs path>'; $nl=[string][char]13+[char]10; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p) -replace '\r?\n',$nl))`; then `git ls-files --eol <file>` must show `w/crlf`. Never touch `docs/gap-analysis*`, `docs/project-status.md`, `docs/guides/unified-uat.md`, another campaign's ledger, the two files under `docs/analysis/npc-combat-master/evidence/` named `*Raw*` or `lomiada-*`, or a `<!-- gen:NAME -->` block.
+9. File caps: soft 500 lines, hard 700. Split along a natural seam before you cross 500.
+10. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Nothing here is live-verified: mark results `TEST ONLY / NOT TESTED LIVE`.
+11. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-c06a\.claude\reports\npc-combat-master\NM-C06a-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-C06a <done|blocked|failed> <commit-sha|-> <report-path>`.

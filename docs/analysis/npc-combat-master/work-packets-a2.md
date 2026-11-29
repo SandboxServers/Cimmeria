@@ -77,6 +77,7 @@
 - The failure path is named with addresses, or UNRESOLVED.
 - At least one server-side avoidance is proposed or ruled out with reasons.
 - The client proposal is marked approved (D-NM11).
+- The proposal names the stock Lua file (path, exact case), the function to wrap and the fallback the frame shows on failure (NM-K06 gate).
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -216,7 +217,7 @@ pub(super) fn defer_until_facing(
 
 1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-a10`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-a10;`. First step: `git merge --ff-only npc-combat-master/a3-integration`; if it is not a fast-forward, return `blocked`.
 2. Compiling cargo runs only through the lane, in the foreground: `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p <crate>`, then `... cargo clippy -p <crate> --all-targets -- -D warnings`, then `... cargo nextest run -p <crate> <filter>`. Never type `cargo` without the lane. Read the lane summary; never rerun only to see output. At most 5 reruns per check, then `blocked`.
-3. Edit only the files listed under **Files**. If the work needs another file, stop and return `blocked` naming it. `crates/cell-combat/src/cell/service/npc_ai/fight.rs` (623 lines) takes only the call named above; `death/mod.rs` (686) takes no edit.
+3. Edit only the files listed under **Files**. If the work needs another file, stop and return `blocked` naming it. `crates/cell-combat/src/cell/service/npc_ai/fight.rs` (622 lines) takes only the call named above; `death/mod.rs` (686) takes no edit.
 4. A runtime change needs a test that fails when the change is reverted. Prove it: revert the change, run the filter, restore. Name the failing test in the report.
 5. Log rows pair every numeric id with its name, or carry `// nt:id-only <reason>`. NPC-vs-NPC rows log at `debug`; WARN only when a player or pet is involved. Never bless `unpaired_id_baseline.txt`.
 6. No damage, Health, cooldown, level or difficulty change. No generic substitution: a missing asset, name or ability stays UNRESOLVED (D-NY2).

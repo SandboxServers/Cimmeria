@@ -7,7 +7,7 @@ How the checkpoints work:
 - **Approval.** The checkpoint plan needs the owner's approval (D-NM25, BlockedDecision), and every run needs the user's yes to "may I use the lab now?" at the time (D-NY11). The orchestrator asks both; the packet never asks.
 - **Each checkpoint is a wave of one.** `ops` cuts `npc-combat-master/v<n>-integration` (worktree `nm-v<n>-int`) from `origin/main` when the checkpoint's waves have merged, and the packet worktree `nm-v0<n>` from it. The results file ships as one docs PR per checkpoint; a wave of one has no wave review loop.
 - **What a run records** (contract C12): the server commit and host; the client build; every client patch applied to the lab client with its id, version and zip SHA-256, or "stock client, no campaign patch".
-- **A failing row** becomes a finding with its evidence. The architect cuts its fix as an NM-G05 packet, and that fix's mandatory retest row goes into the next checkpoint or NM-G03 (NM-G05 rule).
+- **A failing row** becomes a finding with its evidence. The architect cuts its fix as an NM-G05 packet, and that fix's mandatory retest row goes into the next checkpoint or NM-G03 (NM-G05 rule). A fix cut from a failed row names its retest row in the next checkpoint listed here, not only in NM-G03.
 - **Row format** in the results file: `| V0<n>-<k> | step | expected | observed | evidence | status label |`. Evidence is the NM-A01 trace rows of the same cast, the server log lines and the packet-tap window (`lab_timeline`). No screenshot is committed (it can show account names); cite its file name in the report instead.
 
 ## Wave V1
@@ -108,12 +108,12 @@ How the checkpoints work:
 
 ### NM-V03 Lab checkpoint: client patches and presentation rows
 
-- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: V3. Status: BlockedDecision (D-NM25; the user's yes at run time). Depends: waves K1 and C3 merged.
+- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: V3. Status: BlockedDecision (D-NM25; the user's yes at run time). Depends: waves K1a and C3 merged.
 - Branch `npc-combat-master/v03-lab-checkpoint`, worktree `nm-v03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/v03-lab-checkpoint nm-v03`), integration branch `npc-combat-master/v3-integration`.
 - Commit subject: `docs(analysis): lab checkpoint V03, client patches and presentation (NM-V03)`.
 - Test type: lab (live client, patched). Findings: NF-02, NF-07, NF-08, NF-09, NF-17. Docs rows: Analysis: `docs/analysis/npc-combat-master/lab/nm-v03-results.md` (new).
 
-**Goal.** The lab-load of the wave K1 patches before any of them is published (NM-K10 depends on it), and the presentation rows of wave C3 on top of them: the target-frame pcall (NM-K06), the creature CachedNodeNames (NM-K05), the Titan Heart and base (NM-K04), and NM-K02 and K03 if D-NM24 approved them.
+**Goal.** The lab-load of the wave K1a patches before any of them is published (NM-K10 depends on it), and the presentation rows of wave C3 on top of them: the target-frame pcall (NM-K06) and the creature CachedNodeNames (NM-K05). The wave K1b patches (Titan Heart and base NM-K04, and NM-K02, K03 if D-NM24 approved them) are lab-loaded in NM-V04.
 
 **Files.**
 
@@ -121,14 +121,12 @@ How the checkpoints work:
 
 **Steps.**
 
-1. Read `worknotes/k-plan-coordination.md` for each merged K1 patch's id and `after` chain. Apply the committed zips to the lab client in chain order, the CT-58 step 2 way (`docs/analysis/client-tls-oidc/packets-wave5.md` § CT-58). Record each id, version and SHA-256 in the header.
+1. Read `worknotes/k-plan-coordination.md` for each merged K1a patch's id and `after` chain. Apply the committed zips to the lab client in chain order, the CT-58 step 2 way (`docs/analysis/client-tls-oidc/packets-wave5.md` § CT-58). Record each id, version and SHA-256 in the header.
 2. Rows, stock client first, then patched, so each patch has a before and an after:
    - V03-1: start the patched client and enter the world -> no crash, no missing-package error, the login and target frame work.
    - V03-2: target an NPC whose portrait used to fail -> the frame shows it (NM-K06).
    - V03-3: fight each creature body NM-K05 patched -> its attack, hit and death one-shots play (with the NM-C14 rows).
    - V03-4: fight the bodies NM-C13 covered -> their rows play their own sequences.
-   - V03-5: approach the Straegis Titan -> the Heart and base effects show as NM-D06 describes (NM-K04).
-   - V03-6: NM-K02 and K03 only if merged -> idle, movement, attacks, hit, death and phases play; otherwise `Test blocked (D-NM24)`.
 3. Per patch, one verdict line `lab-load <id> <pass|fail>`; NM-K10 reads it.
 
 **Test.** Live client, graded against the server log and the packet tap.
@@ -137,7 +135,7 @@ How the checkpoints work:
 
 **Acceptance.**
 
-- V03-A: every merged K1 patch -> a `lab-load` verdict line with its id, version and SHA-256.
+- V03-A: every merged K1a patch -> a `lab-load` verdict line with its id, version and SHA-256.
 - V03-B: every row graded with evidence; a skipped row is `Test blocked` with the reason.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
@@ -157,12 +155,12 @@ How the checkpoints work:
 
 ### NM-V04 Lab checkpoint: individual NPC corrections before the roster rollout
 
-- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: V4. Status: BlockedDecision (D-NM25; the user's yes at run time). Depends: waves D2, D3 and K2 merged; NM-V03 done.
+- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: V4. Status: BlockedDecision (D-NM25; the user's yes at run time). Depends: waves D2, D3, K1b and K2 merged; NM-V03 done.
 - Branch `npc-combat-master/v04-lab-checkpoint`, worktree `nm-v04` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/v04-lab-checkpoint nm-v04`), integration branch `npc-combat-master/v4-integration`.
 - Commit subject: `docs(analysis): lab checkpoint V04, per-NPC corrections (NM-V04)`.
 - Test type: lab (live client, patched). Findings: NF-10, NF-11, NF-12, NF-17, NF-19, NF-20. Docs rows: Analysis: `docs/analysis/npc-combat-master/lab/nm-v04-results.md` (new).
 
-**Goal.** Confirm the per-NPC fixes of waves D2 and D3 before wave E3 applies the same patterns to the whole roster, and lab-load the wave K2 patches (NM-K07 Twilla, NM-K08 Ancient Drone, any NM-K09 cut).
+**Goal.** Confirm the per-NPC fixes of waves D2 and D3 before wave E3 applies the same patterns to the whole roster, and lab-load the wave K1b and K2 patches (NM-K04 Titan Heart and base, NM-K02 and K03 if D-NM24 approved them, NM-K07 Twilla, NM-K08 Ancient Drone, and any merged NM-K09 cut).
 
 **Files.**
 
@@ -170,15 +168,16 @@ How the checkpoints work:
 
 **Steps.**
 
-1. Apply the K1 patches as in NM-V03, then the merged K2 patches in chain order; record each id, version and SHA-256.
+1. Apply the K1a patches as in NM-V03, then the merged K1b and K2 patches and any merged NM-K09 cut in chain order; record each id, version and SHA-256.
 2. One row per merged D-wave packet (NM-D07..D19, skipping a reserved one that was never cut), from its acceptance lines. At least:
    - V04-1: Straegis Fighter 78 and Beacon 77 -> their attacks, sounds and deaths play (NM-D07, D08).
    - V04-2: the armed human 1395 and the staff Jaffa 34 -> shot, bolt, sound and hit line up (NM-D09, D10).
    - V04-3: the Ashrak test variant 1397 at its spot -> it can be killed, nothing else aggroes, and its ribbon and hits look as NM-D15 left them (NM-D11, D15).
    - V04-4: kill the Twilla Tree -> its upper half stops turning (NM-D12 with NM-K07).
    - V04-5: the Ancient Drone 81 -> it activates and animates (NM-D17 with NM-K08).
-   - V04-6: the Titan beam -> it leaves the generic beam source and the Heart shows (NM-D13, K04).
-3. Per K2 patch, one verdict line `lab-load <id> <pass|fail>`.
+   - V04-6: the Titan beam -> it leaves the generic beam source and the Heart and base effects show as NM-D06 describes (NM-D13, K04).
+   - V04-7: NM-K02 and K03 only if merged -> the Titan's idle, movement, attacks, hit, death and phases play; otherwise `Test blocked (D-NM24)`.
+3. Per K1b, K2 or K09 patch, one verdict line `lab-load <id> <pass|fail>`.
 
 **Test.** Live client, graded against the server log and the packet tap.
 
@@ -186,7 +185,7 @@ How the checkpoints work:
 
 **Acceptance.**
 
-- V04-A: every merged K2 patch -> a `lab-load` verdict line with its id, version and SHA-256.
+- V04-A: every merged K1b, K2 and K09 patch -> a `lab-load` verdict line with its id, version and SHA-256.
 - V04-B: every merged D-wave packet -> at least one graded row.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
