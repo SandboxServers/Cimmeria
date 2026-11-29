@@ -8,7 +8,7 @@ use super::{CategoryData, ResourceCache};
 const CATEGORY_ABILITIES: u32 = 2;
 
 /// Content-derived bump, same discipline as `metadata_bump.rs`: `& 0xFFFF`
-/// keeps it small, `| 1` keeps it non-zero. Hashes every field of each
+/// keeps it small, `| 1` keeps it non-zero. Hashes the generated XML of each
 /// addition so an edit makes clients resync.
 pub(super) fn compute_ability_metadata_bump(
     additions: &[crate::base::ability_additions::AbilityAddition],
@@ -17,12 +17,7 @@ pub(super) fn compute_ability_metadata_bump(
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
     for a in additions {
         a.ability_id.hash(&mut hasher);
-        a.name.hash(&mut hasher);
-        a.description.hash(&mut hasher);
-        a.cooldown.hash(&mut hasher);
-        a.is_ranged.hash(&mut hasher);
-        a.max_range.hash(&mut hasher);
-        a.effect_id.hash(&mut hasher);
+        crate::base::ability_additions::generate_ability_xml(a).hash(&mut hasher);
     }
     ((hasher.finish() as u32) & 0xFFFF) | 0x1
 }

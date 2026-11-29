@@ -85,6 +85,44 @@ fn apply_serves_the_ids_and_bumps_metadata() {
     assert_eq!(overridden[&2], IDS.to_vec());
 }
 
+/// The bump is odd, stable across calls, and moves when the list changes.
+#[test]
+fn bump_tracks_the_generated_xml() {
+    use super::super::apply_ability_additions::compute_ability_metadata_bump;
+    let bump = compute_ability_metadata_bump(ABILITY_ADDITIONS);
+    assert_eq!(bump % 2, 1, "bump must be odd");
+    assert_eq!(bump, compute_ability_metadata_bump(ABILITY_ADDITIONS));
+    assert_ne!(bump, compute_ability_metadata_bump(&ABILITY_ADDITIONS[..4]));
+}
+
+/// The served entries carry the seed values; a seed edit without its
+/// constant (or the reverse) fails here.
+#[test]
+fn seed_rows_match_the_additions() {
+    let read = |rel: &str| {
+        std::fs::read_to_string(format!("{}/../../{rel}", env!("CARGO_MANIFEST_DIR")))
+            .unwrap_or_else(|e| panic!("{rel}: {e}"))
+    };
+    let titan = read("db/resources/Abilities/Seed/abilities_straegis_titan.sql");
+    let beacon = read("db/resources/Abilities/Seed/abilities_npc_v2_beacon.sql");
+    for a in ABILITY_ADDITIONS {
+        let row = titan
+            .lines()
+            .chain(beacon.lines())
+            .find(|l| l.contains(&format!("VALUES ({}, ", a.ability_id)))
+            .unwrap_or_else(|| panic!("no seed row for {}", a.ability_id));
+        let expect = format!(
+            "VALUES ({}, '{}', '{}', 'ABILITY_TYPE_DD', {}, 0, 'set:CoreWidgets image:IconMissing', {}, 0, {}, false, NULL, NULL, 2, 'TCM_Single', 0, 'THREAT_LEVEL_Undefined', 0, 100, 0, '{{{}}}'",
+            a.ability_id, a.name, a.description, a.cooldown, a.is_ranged, a.max_range, a.effect_id
+        );
+        assert!(
+            row.contains(&expect),
+            "seed row for {} differs: {row}",
+            a.ability_id
+        );
+    }
+}
+
 /// Revert proof: without the call line in `load_all`, `get(2, 3501)` is None.
 #[test]
 fn load_all_serves_key_3501_from_the_cache() {
