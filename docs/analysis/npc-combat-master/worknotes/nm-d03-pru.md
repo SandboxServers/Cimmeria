@@ -18,7 +18,7 @@ result `1 passed, 10464 skipped` (the DB ran; the test did not skip).
 | Send (x11) | ability 221 (inferred from sequence 1866 -> event set 802, name Energy Shock), `onSequence` 1866, cast ids 1 to 11 |
 
 - Ability set: only 221 launched. The 592 `NPC_DEFAULT_ABILITY` fallback did not launch.
-- The `onSequence` id is 1866 for every send, and every send maps to 221.
+- The `onSequence` id is 1866 for every send (observed). That every send is ability 221 is STRONGLY INFERRED from the sequence id, not read from the cast (see the next bullet).
 - The launch row appears once: a launch is detected only as a cooldown start observed between ticks.
   Ability 221 has cooldown 2 and the AI recasts in the tick its cooldown expires, so only the first start is seen.
   The ability of casts 2 to 11 is inferred (STRONGLY INFERRED) from their sequence id 1866, which the seed maps to event set 802 (event_sets_sequences.sql:3193), the event set of 221.
