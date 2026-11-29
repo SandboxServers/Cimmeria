@@ -88,10 +88,12 @@ These are the six V1 classes, unchanged: ORIGINAL CLIENT VERIFIED, EARLIEST LEGA
 | D-NY11 | Lab use and evidence | Decided (inherits D-NC7) | No packet drives the lab. The orchestrator runs NY-10, NY-50 and NY-51 with a lab-driver after asking "may I use the lab now?" and getting a yes. A presentation row is Done only on live-client evidence (C8). |
 | D-NY12 | Shared runtime first | Decided (architect; amended by NY-20) | The NPC-specific packets wait for the shared ones so a creature fix never masks a shared defect. After NY-20 the shared set is NY-11 (integrated), NY-22a and NY-24a: wave 4 starts when NY-22a and NY-24a are integrated. NY-21 and NY-23 are cancelled. |
 | D-NY13 | Does the Straegis Titan (set 360) hold its ranged band? | **Decided (owner, 2026-11-28): keep the band plus a creature-specific melee reach** | NY-26's `holds_for_ranged` stays as it is: the Titan (3501-3503, `is_ranged`) holds its ranged band while they cool, and no Titan exclusion is added. **Plus** a creature-specific melee reach replaces the 3 m center-based `NPC_MELEE_RANGE` for the Titan (V1.1 NX-32c, Titan first; V2 NR-41d adds the other large creatures). This is Lomiada's position. NX-32c is now Ready; its docs step adds the Titan and the per-creature reach to the D-NY3 paragraph in `docs/gameplay/npc-ai.md`. Spec: [worknotes/lomiada-uat-2026-11-28-reconcile.md](worknotes/lomiada-uat-2026-11-28-reconcile.md) § 3. |
+| D-NY14 | Name for the Rhinolion (template 75) | **Decided (owner, 2026-11-28)** | `display_name = 'Rhinolion'`, RECONSTRUCTED: no client display text exists; the noun is the client's (text 21662, interactions 1292/1294, dialog 580). `name_id` stays NULL. D-NY5 (70, 72, 76 nameless) is unchanged. NY-53g implements it. Spec: [worknotes/followup-packets-2026-11-28.md](worknotes/followup-packets-2026-11-28.md) § 4. |
+| D-NY15 | May the Jaffa fire 584 inside melee reach while 710 cools? | **BlockedDecision (owner)** | NY-53c pins class (a): the AI launches 584 inside `NPC_MELEE_RANGE` while 710 cools, as D-NC4 and D-NY3 allow. A: keep it. B: a shared rule, a non-pet NPC whose melee swing is only cooling waits inside reach (pets exempt; ranged-only NPCs unchanged). C: decide after L3-J. The NY-53c ruling recommends C, then B. NY-53j implements B. |
 
 **Id split (reconcile 2026-11-28, under D-NY10).** NY-53 keeps event sets 1601-1609 and sequences 3101-3119. V2 NR-27a/b take event sets 1610-1619 and sequences **3120-3129**. Before the reconcile the two ranges overlapped (3101-3119 against 3101-3129).
 
-Owner decisions open: **none**. The owner decided D-NY3, D-NY4, D-NY5, D-NY8 and D-NY13 on 2026-11-28, together with V1.1 D-NX13 (serve category-2 definitions for 3500-3503 and 3510, NX-32b) and V2 D-NR13 (the Straegis Beacon attacks). All three UAT follow-up decisions are recorded in [worknotes/lomiada-uat-2026-11-28-reconcile.md](worknotes/lomiada-uat-2026-11-28-reconcile.md) § 5.
+Owner decisions open: **D-NY15** (BlockedDecision; gates NY-53j). The owner decided D-NY3, D-NY4, D-NY5, D-NY8, D-NY13 and D-NY14 on 2026-11-28, together with V1.1 D-NX13 (serve category-2 definitions for 3500-3503 and 3510, NX-32b) and V2 D-NR13 (the Straegis Beacon attacks). All three UAT follow-up decisions are recorded in [worknotes/lomiada-uat-2026-11-28-reconcile.md](worknotes/lomiada-uat-2026-11-28-reconcile.md) § 5.
 
 ## Coordination with V1.1 (NX) and V2 (NR)
 
@@ -165,12 +167,18 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NY-53c | Jaffa ranged effects during melee (investigation test) | R2 | npc-ai-spawn-advisor | none (merges after R1) | Ready |
 | NY-53e | Death sequence audit (investigation) | R2 | npc-ai-spawn-advisor | none (merges after R1) | Ready |
 | NY-53b | Lab L3 (replaces the L2 plan; adds Z14 and the Titan debug run) | R3 | orchestrator with a lab-driver | R2 merged, ask first | BlockedDependency |
-| NY-53d | Turn-rate cap for NPC facing | R3 | packet-coder | NR-41b, L3 | BlockedDependency |
-| NY-53g | Name seeds for texts NY-53f finds | R3 | packet-coder | NY-53f | BlockedDependency |
+| NY-53d-a | NPC turn rate: core and 100 ms facing tick (20000 units/s, NR-41b ruling) | F2 | packet-coder | L3-R shows the client snaps to server facing | BlockedDependency |
+| NY-53d-b | NPC turn rate: route `face_target` and the movement facing writes | F2 | packet-coder | NY-53d-a merged | BlockedDependency |
+| NY-53g | Rhinolion display name (D-NY14) | F1 | packet-coder | NY-53f merged; D-NY14 (decided) | **Ready** |
+| NY-53i-a | Death audit corrections (row 7d, hostile drone 1396 row, C8) | F1 | packet-coder | NY-53e and NR-41a merged (R2) | Ready after R2 |
+| NY-53i-b | Death Kismet graph and humanoid death anims (RE; C3, C4, C9) | F1 | game-archaeology-specialist | none | Ready |
+| NY-53i-c | Lab death beat per creature (inside L3-Z) | lab | orchestrator with a lab-driver | R2 merged; NY-53b; ask first | BlockedDependency |
+| NY-53i-d | Corpse InCombat clear before the DEAD delta (variant V1) | F2 | packet-coder | NY-53i-c confirms C5 (else cancelled) | BlockedDependency |
+| NY-53j | NPCs wait for melee inside reach | F2 | packet-coder | D-NY15 = B; NX-32c and NY-53c merged; L3-J graded | **BlockedDecision** (D-NY15) |
 | NY-60 | Campaign review loop (with NX-40, NR-50) | 7 | packet-reviewer | wave 6 | BlockedDependency |
 | NY-61 | Close-out (with NX-41, NR-51) | 7 | documentation-writer | NY-60 | BlockedDependency |
 
-42 rows: 22 done or integrated, 7 cancelled, 13 left. NY-53a-g come from Lomiada's UAT follow-up ([worknotes/lomiada-uat-2026-11-28-reconcile.md](worknotes/lomiada-uat-2026-11-28-reconcile.md)); packet specs are in its § 3. NY-50 and NY-51 run as part of L3 (NY-53b).
+48 rows: 22 done or integrated, 7 cancelled, 19 left. NY-53a-g come from Lomiada's UAT follow-up ([worknotes/lomiada-uat-2026-11-28-reconcile.md](worknotes/lomiada-uat-2026-11-28-reconcile.md)); packet specs are in its § 3. NY-53d-a/b, NY-53g, NY-53i-a..d and NY-53j are specced in [worknotes/followup-packets-2026-11-28.md](worknotes/followup-packets-2026-11-28.md) (waves F1 and F2). NY-53i-e is not a packet: Horden's missing death animation is a known limitation row in the NY-52 checklist. NY-53h (hit-reaction fix) is cut after NY-53a's review. NY-50 and NY-51 run as part of L3 (NY-53b).
 
 Follow-ups carried from the wave 3-4 review (no packet yet): `fight.rs` is 590 lines (soft cap 500), so a later packet splits it; the generated blocks are stale (`regen.py --check --skip-crate-graph`), and the close-out regenerates them.
 

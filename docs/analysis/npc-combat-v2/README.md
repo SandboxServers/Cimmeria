@@ -137,9 +137,12 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | NR-41a | Hostile Debug Area Malfunctioning Drone (template 1396, spawn 14364) | R2 | packet-coder | none (merges after R1) | Ready |
 | NR-41b | PRU and ScavDog attack animations; creature radii and RotationRate (RE) | R1 | game-archaeology-specialist | none | Ready |
 | NR-41c | Straegis Beacon original visual assets (RE; replaces owner check Q6) | R1 | game-archaeology-specialist | none | Ready |
-| NR-41d | Melee reach rows for the other large creatures | R3 | packet-coder | NX-32c, NR-41b | BlockedDependency |
+| NR-41e | Physics-box extents of Carnosaur, Rhinolion and BattleWalker (RE; NR-41b ruling) | F1 | game-archaeology-specialist | R1 merged | Ready after R1 |
+| NR-41d | Melee reach rows for the other large creatures (`3.0 + h` from NR-41e; Titan row 79 stays 7.2 m) | F2 | packet-coder | NX-32c, NR-41e and NX-32d merged | BlockedDependency |
 | NR-50 | Campaign review loop (with NX-40, NY-60) | 6 | packet-reviewer | wave 5 | BlockedDependency |
 | NR-51 | Close-out (with NX-41, NY-61) | 6 | documentation-writer | NR-50 | BlockedDependency |
+
+NR-41e and the re-specced NR-41d: [../npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md](../npc-combat-v1-2/worknotes/followup-packets-2026-11-28.md) § 4.
 
 NR-09 is not a packet: the lineup-flag question it would answer is in V1.1 NX-09.
 

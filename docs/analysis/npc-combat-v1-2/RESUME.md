@@ -7,7 +7,7 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (wav
 - PR 1 is #2098 (`066e4b913`, merged). PR 2 is `npc-combat-all/pr2-integration` (worktree `npc-pr2`, head `6db223876`), not pushed.
 - V1.2 waves 1-5 are integrated; the wave 5 review returned `ship` at pass 3. NY-10 and NY-20 are Done; seven packets are cancelled.
 - Lomiada's PR #2098 UAT follow-up is reconciled: 15 new packets across NX, NY and NR (the note's § 3).
-- **No owner decision is open.** The owner decided D-NY8, D-NY13 and V1.1 D-NX13 on 2026-11-28 (§ 5).
+- **Open owner decision: D-NY15** (BlockedDecision; gates NY-53j). The owner decided D-NY8, D-NY13, D-NY14 and V1.1 D-NX13 on 2026-11-28 (§ 5).
 
 ## Ready now
 
@@ -19,9 +19,9 @@ Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md) (wav
 
 - V1.1 NX-32b (rust-gameserver-dev): Ready after NX-32a merges and holds the hypothesis.
 - NY-53b lab L3: R2 merged, then ask "may I use the lab now?" (D-NY11). It runs NY-50/51.
-- NY-53d (NR-41b and L3), NY-53g (NY-53f), V2 NR-41d (NX-32c, NR-41b): BlockedDependency.
+- Wave F2: NR-41d (NX-32c, NR-41e, NX-32d), NY-53d-a/b (L3-R), NY-53i-d (NY-53i-c shows C5), NY-53j (D-NY15 = B).
 - NY-52: Lomiada's audio and sync sign-off (D-NY8 decided); waits for L3 and the fixes.
-- To be cut by the architect: NY-53h (hit-reaction fix, from NY-53a) and NY-53i (death fix, from NY-53e).
+- NY-53i-c lab death beat rides L3-Z. To be cut by the architect: NY-53h (after NY-53a's review).
 
 ## Next action
 
