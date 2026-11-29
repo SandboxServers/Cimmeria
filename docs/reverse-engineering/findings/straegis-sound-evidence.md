@@ -11,7 +11,7 @@
 
 ## Summary
 
-The client ships exactly one Straegis-named FMOD project, `abilities\abil_strae.fev`. It holds one event group, `beam`, with nine events named after schools (`life`, `comm`, `alleg`, `force`, `know`, `dest`, `matt`, `conf`, `creat`), each with five waves in three banks. `GameplayEngine.ini` loads the project, but nothing else in the client names it: no cooked pak, no package, no map and no seed. No mob FEV exists for the Titan, the Fighter, the Beacon or the tasker. No Straegis body package imports a sound class, and every body's `BodySounds` is empty. `KIS-abilities_straegis` `KIS-SA_Beam_Source`, the Fighter's beam sequence, has no `SeqAct_PlaySound`. Across the 29 cooked Straegis event sets the only sound value is `sfx1=abil_hum/statecast/interupt` on the interrupt sequence, and that string names no event (the bank event is `interrupt`). So the original client gives a Titan, Fighter or Beacon sequence nothing to play except, possibly, the nine `abil_strae/beam/*` events, and nothing in the client binds those to any Straegis action.
+The client ships exactly one Straegis-named FMOD project, `abilities\abil_strae.fev`. It holds one event group, `beam`, with nine events named after schools (`life`, `comm`, `alleg`, `force`, `know`, `dest`, `matt`, `conf`, `creat`), each with five waves in three banks. `GameplayEngine.ini` loads the project, but nothing else in the client names it: no cooked pak, no package, no map and no seed. No mob FEV exists for the Titan, the Fighter, the Beacon or the tasker. No Straegis body package imports a sound class, and every body's `BodySounds` is empty. `KIS-abilities_straegis` `KIS-SA_Beam_Source`, the Fighter's beam sequence, has no `SeqAct_PlaySound`. Across the 29 cooked Straegis event sets the only sound value is `sfx1=abil_hum/statecast/interupt` on the interrupt sequence, and that string names no event (the bank event is `interrupt`). So the original client gives a Titan, Fighter or Beacon sequence nothing to play except, possibly, the nine `abil_strae/beam/*` events, and nothing in the client binds those to any Straegis action. (Summary of sections 1-8; each claim carries its class and label there. ORIGINAL CLIENT VERIFIED / Original asset verified for the absences; the abil_strae/beam/* paths are STRONGLY INFERRED / Strongly inferred.)
 
 ## Evidence classes
 
@@ -103,7 +103,7 @@ For contrast, `KIS-abilities_human.upk` imports `SeqAct_PlaySound` and stores `P
 
 ## 6. Per-body coverage
 
-Byte counts below are ASCII plus UTF-16 occurrences in the whole package.
+Counts below are ASCII plus UTF-16 occurrences in the whole package.
 
 | Body | Package facts | Class |
 |---|---|---|
@@ -142,7 +142,7 @@ No replacement is proposed for any row (Q8). Lomiada signs off audio (D-NY8).
 
 ## 9. Client playback path (static, unmerged source)
 
-The sound telemetry work found one call site for `FMOD::Event::start` (IAT `0x017f00a4`, thunk `0x013945c8`): `0x00903698` in `FUN_009035f0`, the `USGWAudioComponent` play routine (fastcall). The event path is the FString at component `+0x58`/`+0x5c`, the `Event*` is at `+0x90` and the flags at `+0x64`. Lookup goes through `FUN_0055eaf0` (EventSystem vtable `+0x48`); the post-start reporter `FUN_0055d970` is an empty stub, so a failed lookup is silent. `FUN_009035f0` has 17 callers, among them `UAnimNotify_SGWSound`, `UInterpTrackSound` and the `GameEntity` methods `0x00e9c4e0` and `0x00e9c700`. The executable is the QA `SGW.exe`, 31,228,448 bytes, SHA-256 `109F3077…25783`. (ORIGINAL CLIENT VERIFIED / Original asset verified for the static disassembly; Not tested at runtime.)
+The sound telemetry work found one call site for `FMOD::Event::start` (IAT `0x017f00a4`, thunk `0x013945c8`): `0x00903698` in `FUN_009035f0`, the `USGWAudioComponent` play routine (fastcall). The event path is the FString at component `+0x58`/`+0x5c`, the `Event*` is at `+0x90` and the flags at `+0x64`. Lookup goes through `FUN_0055eaf0` (EventSystem vtable `+0x48`); the post-start reporter `FUN_0055d970` is an empty stub, so a failed lookup is silent according to that source. `FUN_009035f0` has 17 callers, among them `UAnimNotify_SGWSound`, `UInterpTrackSound` and the `GameEntity` methods `0x00e9c4e0` and `0x00e9c700`. The executable is the QA `SGW.exe`, 31,228,448 bytes, SHA-256 `109F3077…25783`. (STRONGLY INFERRED / Strongly inferred: reported by the unmerged sound-telemetry work and not re-verified here; Not tested at runtime.)
 
 **Source: unmerged.** These facts come from `docs/analysis/client-sound-telemetry/README.md` and the agent memory note `client-sound-telemetry-fmod.md` in the main checkout. Neither is merged at the time of writing; re-check the addresses against the merged version.
 
