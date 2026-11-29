@@ -8,13 +8,13 @@ Evidence classes: **ORIGINAL CLIENT VERIFIED** (read from a client package), **S
 
 ## Reproduce
 
-`<QA tree>` is your `Stargate Worlds-QA\Working` folder. `PackageReader` is `tools/upk_parser.py`. The readers used were throwaway scratch scripts over it. They are not committed, so the steps below say what to read rather than give a tool.
+`<QA tree>` is your `Stargate Worlds-QA\Working` folder. `PackageReader` is `tools/upk_parser.py`, run as `python -I tools/upk_parser.py <file> --exports N` or `--imports N`, where `N` is a count limit. `extract_kismet` is run through the lane. The readers the coder used were throwaway scratch scripts over the parser. They are not committed, so the commands in the steps below reproduce the listings, not the scripts.
 
-1. `<QA tree>\SGWGame\CookedPC\Packages\KIS-abilities_human.upk`: export 2584 is `Sequence 'Death'` (0-based export index). List the exports whose outer is 2584 (202 children, 66 of them `ObjectRedirector`), then read each child's `OutputLinks`, `VariableLinks` and `InputLinks`.
+1. `<QA tree>\SGWGame\CookedPC\Packages\KIS-abilities_human.upk`: export 2584 is `Sequence 'Death'` (0-based export index). Run `pwsh tools/build-lane/lane.ps1 cargo run -p cimmeria-upk --bin extract_kismet -- "<QA tree>\SGWGame\CookedPC\Packages\KIS-abilities_human.upk" --graph` for the sequence hierarchy and event chains (the binary has no `--help`; with no argument it prints usage). The export listing comes from `python -I tools/upk_parser.py "<QA tree>\SGWGame\CookedPC\Packages\KIS-abilities_human.upk" --exports 2600`. List the exports whose outer is 2584 (202 children, 66 of them `ObjectRedirector`), then read each child's `OutputLinks`, `VariableLinks` and `InputLinks`.
 2. `<QA tree>\SGWGame\CookedPC\Packages\Character\KD_MOBs.upk`: export 0 (`MOB-Death`) and export 1 (`MOB-Hit`), class `ComponentKismetData`.
 3. `Character\MOB_Goauld_Drone.upk` export 46, `MOB_StraegisBeacon.upk` export 25 and `MOB_StraegisFighter.upk` export 62: the per-body `Death_MOB_*` `ComponentKismetData`.
 4. `Character\HM_Animation.upk`, `JM_Animation.upk` and `GM_Animation.upk`: every `AnimSequence` export, reading `SequenceName`, `SequenceLength` and `NumFrames`.
-5. The import tables of `Character\BS_HumanMale.upk`, `BS_JaffaMale.upk`, `BS_GoauldMale.upk`, `MOB_BattleWalker.upk`, `MOB_AncientDrone.upk` and `MOB_StraegisTitan.upk`.
+5. The import tables of `Character\BS_HumanMale.upk`, `BS_JaffaMale.upk`, `BS_GoauldMale.upk`, `MOB_BattleWalker.upk`, `MOB_AncientDrone.upk` and `MOB_StraegisTitan.upk`. Command, for example: `python -I tools/upk_parser.py "<QA tree>\SGWGame\CookedPC\Packages\Character\BS_HumanMale.upk" --imports 80`.
 6. All 14 `KIS-*.upk` packages under `Packages\`: every `SeqVar_Name` export, looking for a `NameValue` of `Death`, `Death1` or `Death2`.
 
 **Two parser gotchas:**
@@ -24,13 +24,13 @@ Evidence classes: **ORIGINAL CLIENT VERIFIED** (read from a client package), **S
 
 ## Summary
 
-- **The script plays fixed names.** `KIS-abilities_human.Death` (the sequence the server's 2140 death event names) looks up the body's `Abilities`/`Death` slot data. It uses only the slot's float to choose a variant. It plays the fixed animation names `sDeath1`/`sDeath2` (with `cDeath1`/`cDeath2` on the `cPlayback` node). A late joiner gets `sDeath1Pose`/`cDeath1Pose` or `sDeath2Pose` instead.
-- **Every hooked body plays variant 1.** Every death hook in the client carries float 1.0, so a hooked body always plays variant 1: `sDeath1`.
+- **The script plays fixed names.** `KIS-abilities_human.Death` (the sequence the server's 2140 death event names) looks up the body's `Abilities`/`Death` slot data. It uses only the slot's float to choose a variant. It plays the fixed animation names `sDeath1`/`sDeath2` (with `cDeath1`/`cDeath2` on the `cPlayback` node). A `NonWitness` client (late joiner, STRONGLY INFERRED) gets `sDeath1Pose`/`cDeath1Pose` or `sDeath2Pose` instead.
+- **Every body with a `MOB-Death` or `Death_MOB_*` hook plays variant 1.** Every `Death` hook read here (the four in the table under "What the hooks hold") carries float 1.0, so a body with one of them always plays variant 1: `sDeath1`. The voice hooks in `KD_VOX-Human` carry no float (see the humanoid section), so this does not extend to them.
 - **No hook means a coin flip.** A body with no hook takes the `Failed` branch, which forces a uniform random pick between variants 1 and 2.
 - **The body hook names no animation.** `KD_MOBs.MOB-Death` is slot data, keyed `Death`, carrying 1.0. Its object, name and string fields (emitter, bone and sound) are the other inputs the graph reads.
 - **Witnesses never play the pose.** For a witness, every death one-shot's `Completed` output fires `SeqAct_FreezeThaw` #990 on its `Freeze` input. The last frame of `sDeath1` is held by a freeze. `sDeath1Pose` is not played.
 - **Titan `Death`: unreachable.** No `SeqVar_Name` in any of the 14 KIS packages holds `Death`, so no Kismet graph in them plays the Titan's `Death` sequence (C3). The Ancient Drone's `Death1`/`Death2` are unreachable for the same reason.
-- **Humanoid sets.** `BS_HumanMale`, `BS_JaffaMale` and `BS_GoauldMale` each have six AnimSets with a full death set: `sDeath1`, `sDeath2`, `cDeath1`, `cDeath2` and the four poses. Two `BS_HumanMale` sets name one pose `sDeathPose2`, which the graph never asks for. None of the three body packages imports a death hook.
+- **Humanoid sets.** `BS_HumanMale`, `BS_JaffaMale` and `BS_GoauldMale` each have six AnimSets with a full death set: `sDeath1`, `sDeath2`, `cDeath1`, `cDeath2` and the four poses. Two `BS_HumanMale` sets name one pose `sDeathPose2`, which the graph never asks for. `BS_JaffaMale` and `BS_GoauldMale` import no death hook; `BS_HumanMale` imports four voice hooks keyed `VOX_HM1` to `VOX_HM4` (see the humanoid section).
 
 ## C4: does `Death` read the body's hook, and what plays without one?
 
@@ -111,7 +111,7 @@ No hook names an animation. The slot data feeds only the variant float, the emit
 | BattleWalker 70 (`MOB_BattleWalker.upk`) | imports `KD_MOBs.MOB-Death` | `sDeath1` (4.733 s, 142 frames, `BattleWalker_Anim` export 40) | yes | ORIGINAL CLIENT VERIFIED (import table, sequence) |
 | Ancient Drone 81 (`MOB_AncientDrone.upk`) | none imported, none exported | random `sDeath1` or `sDeath2` | **no**: its sequences are `Death1` (2.467 s) and `Death2` (3.433 s) | ORIGINAL CLIENT VERIFIED (tables); result on screen UNRESOLVED |
 | Straegis Titan 79 (`MOB_StraegisTitan.upk`) | none imported, none exported (BodyComponent export 31 has empty `KismetData`) | random `sDeath1` or `sDeath2` | **no**: only `Death` (export 21, 10.967 s, 329 frames) | ORIGINAL CLIENT VERIFIED (tables); result on screen UNRESOLVED |
-| `BS_HumanMale`, `BS_JaffaMale`, `BS_GoauldMale` | none imported, none exported | random `sDeath1` or `sDeath2` | yes; see the humanoid section | ORIGINAL CLIENT VERIFIED (tables) |
+| `BS_HumanMale`, `BS_JaffaMale`, `BS_GoauldMale` | BS_HumanMale: `Death_HM1..4` from `KD_VOX-Human` (key `VOX_HM<n>`, no float); Jaffa, Goauld: none | Jaffa, Goauld: random `sDeath1` or `sDeath2`; Human: UNRESOLVED (random only if the `Death` key is not found) | yes; see the humanoid section | ORIGINAL CLIENT VERIFIED (tables) |
 
 **Correction to the NY-53e audit § 4.** That table lists BattleWalker as "no local KD". That is right: `MOB_BattleWalker.upk` has no `ComponentKismetData` export. But its import table names `KD_MOBs` and `MOB-Death`, so it does have the shared hook. That is **ORIGINAL CLIENT VERIFIED** for the import. That the BodySet's `KismetData` array references it is **STRONGLY INFERRED**, since the array itself was not walked.
 
@@ -121,7 +121,7 @@ No hook names an animation. The slot data feeds only the variant float, the emit
 
 1. **`MOB-Death` plays nothing itself.** It is a `ComponentKismetData` with `KeyName 'Death'` and float 1.0. Its only effect on the animation is to steer `Switch` #2099 to `Link 1`, and so `Switch` #2100 to `sDeath1`/`cDeath1`. **ORIGINAL CLIENT VERIFIED.**
 2. **The witness path never plays a pose.** None of #1362, #1363, #1365 or #1366 links on to a pose one-shot. Each one's `Completed` output goes to `SeqAct_FreezeThaw` #990, input 0. #990's input links are `[0] Freeze`, `[1] Thaw`, target #3427. **ORIGINAL CLIENT VERIFIED.** That freezing a skeletal actor holds its current, final frame is **STRONGLY INFERRED** from the node name and the UE3 `SeqAct_FreezeThaw` contract. The native or script body was not read.
-3. **The pose is for non-witnesses.** `NonWitness` → `ComponentSlotData` #737 (same slot and key; float into #4270; `Failed` → `SetInt` #1637 writes 2). Then `Switch` #2097 → `SetInt` #1636 (1..1) or #1635 (1..2) → #3152 → `Switch` #2098:
+3. **The pose is on the `NonWitness` branch.** `NonWitness` → `ComponentSlotData` #737 (same slot and key; float into #4270; `Failed` → `SetInt` #1637 writes 2). Then `Switch` #2097 → `SetInt` #1636 (1..1) or #1635 (1..2) → #3152 → `Switch` #2098:
    - `Link 1`: #1361 `sDeath1Pose` and #1359 `cDeath1Pose` (`cPlayback`).
    - `Link 2`: #1367 `sDeath2Pose` and #1368, also `sDeath2Pose`, on `cPlayback`.
 
@@ -132,7 +132,7 @@ No hook names an animation. The slot data feeds only the variant float, the emit
 
    **ORIGINAL CLIENT VERIFIED.** What drives `Finish` (respawn, despawn or revive) is UNRESOLVED.
 
-**Answer to C9:** a witness holds the final frame of `sDeath1` by `Freeze`, never `sDeath1Pose`. A client that enters AoI after the death plays the one-frame `sDeath1Pose` and freezes on it.
+**Answer to C9:** a witness holds the final frame of `sDeath1` by `Freeze`, never `sDeath1Pose`. The one-frame `sDeath1Pose` plays only on the `NonWitness` branch and then freezes. That a client entering AoI after the death takes that branch is STRONGLY INFERRED from the output name; what fires `Witness` versus `NonWitness` was not traced (UNRESOLVED).
 
 ## C3: can the Titan's `Death` be reached?
 
@@ -148,7 +148,7 @@ No hook names an animation. The slot data feeds only the variant float, the emit
 
 ## Humanoid death anims (carried item 1)
 
-**Body sets per template.** ORIGINAL CLIENT VERIFIED (seed reads):
+**Body sets per template.** CURRENT CIMMERIA IMPLEMENTATION (seed reads; the seed is a Giza reconstruction, not client data):
 
 | Template | Body set | Seed |
 |---|---|---|
@@ -165,7 +165,7 @@ No hook names an animation. The slot data feeds only the variant float, the emit
 - `BS_JaffaMale` → `JM_Animation`: the same seven.
 - `BS_GoauldMale` → `GM_Animation`: `Generic`, `Hand2Hand`, `Knife`, `OneHanded`, `Relaxed`, `RibbonDevice`, `StaffShared`.
 
-`BS_HumanMale` also imports `Death_HM1` … `Death_HM4` and `KD_VOX-Human`. The class of the `Death_HM*` imports was not checked; sound cues are STRONGLY INFERRED from the name. None of the three imports `KD_MOBs` or any death `ComponentKismetData`.
+`BS_HumanMale` also imports `KD_VOX-Human` and four `ComponentKismetData` objects from it, `Death_HM1` to `Death_HM4` (ORIGINAL CLIENT VERIFIED, import table and `KD_VOX-Human.upk` exports 6-9). Each has `SequenceEvent` 15, `KeyName` `VOX_HM<n>` (not `Death`), a voice string `animsfx_avatar/vox/hm<n>_death` and an `ActorID_HM<n>` object var, and no float var. They are voice-over hooks. Whether the Death graph's lookup (slot `Abilities`, key `Death`) ever finds one is UNRESOLVED, because the BodySet's slot wiring was not walked. `BS_JaffaMale` and `BS_GoauldMale` import no death `ComponentKismetData`.
 
 `Generic`, `StaffMelee` and `StaffRanged` hold no death sequences in any of the three packages. Each pose is 1 frame, 0.033 s.
 
@@ -202,9 +202,9 @@ No hook names an animation. The slot data feeds only the variant float, the emit
 | `RibbonDevice` | 1.933, 58 | 1.667, 50 | 1.467, 44 |
 | `StaffShared` | 2.300, 69 | 2.300, 69 | 1.467, 44 |
 
-**What a humanoid NPC plays.** With no hook, the graph picks variant 1 or 2 at random (`RandomInt` 1..2), giving `sDeath1` or `sDeath2` from whichever set is active. **ORIGINAL CLIENT VERIFIED** for the graph and the assets. Every listed set has both names, so the witness animation never misses.
+**What a humanoid NPC plays.** With no `Death` hook (BS_JaffaMale, BS_GoauldMale), the graph picks variant 1 or 2 at random (`RandomInt` 1..2), giving `sDeath1` or `sDeath2` from whichever set is active. **ORIGINAL CLIENT VERIFIED** for the graph and the assets. Every listed set has both names, so the witness animation never misses. For `BS_HumanMale` (templates 24, 1395) whether the voice hooks satisfy the lookup is UNRESOLVED, and if one is found, the float var is absent, so which `Switch` #2099 link fires is UNRESOLVED.
 
-- **The late-joiner pose can miss on two sets.** Variant 2 names `sDeath2Pose`. `HM_Animation`'s `Hand2Hand` and `Knife` sets only have `sDeathPose2`, so a late joiner on those sets gets a miss. **ORIGINAL CLIENT VERIFIED** for the names. The effect on screen is UNRESOLVED.
+- **The `NonWitness` pose (late joiner, STRONGLY INFERRED) can miss on two sets.** Variant 2 names `sDeath2Pose`. `HM_Animation`'s `Hand2Hand` and `Knife` sets only have `sDeathPose2`, so a `NonWitness` client (late joiner, STRONGLY INFERRED) on those sets gets a miss. **ORIGINAL CLIENT VERIFIED** for the names. The effect on screen is UNRESOLVED.
 - **Which set is active at death is UNRESOLVED.** The stance or weapon choice belongs to the AnimTree chooser nodes, which were not read.
 - **Timing.** The longest humanoid death runs 2.467 s (JM `StaffShared`). The shortest `sDeath2` runs 1.467 s.
 
@@ -215,11 +215,13 @@ No hook names an animation. The slot data feeds only the variant float, the emit
 3. What drives the `SeqEvent_EntityDeath` `Finish` output, which leads to the `Thaw` and `xFocus` chain. UNRESOLVED.
 4. Which humanoid AnimSet is active at death for a given NPC (its stance or weapon). UNRESOLVED.
 5. Whether the BattleWalker BodySet's `KismetData` array is what references the imported `KD_MOBs.MOB-Death`. STRONGLY INFERRED; walk the BodySet to confirm.
+6. Whether `BS_HumanMale`'s `Death_HM1..4` (key `VOX_HM<n>`, no float) answer the `Abilities`/`Death` lookup, and what `Switch` #2099 does with a loaded hook that has no float. Walk the BodySet and its BodyComponent slot names. UNRESOLVED.
+7. What makes `SeqEvent_EntityDeath` fire `Witness` versus `NonWitness` on a client (live event 2140, or entity creation of an already-dead entity). UNRESOLVED.
 
 ## Cause table
 
 | cause | answer | class | server fix implied? |
 |---|---|---|---|
 | C3: Titan `Death` never plays | No shipped KIS graph names `Death`: not the death graph, not any of 14 KIS packages, not `turnAndDie` (which names `sDeath1`). Map Kismet was not swept. | ORIGINAL CLIENT VERIFIED (KIS); UNRESOLVED (maps) | No. The server cannot pick the animation name: event 2140 carries no NVPs and the graph uses constants. Reaching `Death` needs a content or client patch (maintainer decision). |
-| C4: hook vs no hook | The graph reads `Abilities`/`Death` slot data, but only its float picks a variant (1.0 gives `sDeath1`); a miss picks `sDeath1` or `sDeath2` at random. Animation names are fixed. Ancient Drone (`Death1`/`Death2`) and Titan (`Death`) have no matching name. BattleWalker does have the hook, through an import of `KD_MOBs.MOB-Death`. | ORIGINAL CLIENT VERIFIED (graph, hooks, tables); UNRESOLVED (on-screen result for a missing name) | No. Nothing the server sends changes the choice. Fixing the Ancient Drone and Titan needs renamed sequences or a patched graph. |
-| C9: `sDeath1Pose` held? | Witnesses freeze on the last frame of `sDeath1` (`Completed` goes to `Freeze` #990); the pose plays only for non-witnesses, then freezes. | ORIGINAL CLIENT VERIFIED (links); STRONGLY INFERRED (freeze holds the final frame) | No for the hold. The server's only role is the witness split: a client that sees event 2140 live gets the animation, and a late joiner gets the pose. |
+| C4: hook vs no hook | The graph reads `Abilities`/`Death` slot data, but only its float picks a variant (1.0 gives `sDeath1`) for the four hooks read; a miss picks `sDeath1` or `sDeath2` at random. Animation names are fixed. Ancient Drone (`Death1`/`Death2`) and Titan (`Death`) have no matching name. BattleWalker does have the hook, through an import of `KD_MOBs.MOB-Death`. | ORIGINAL CLIENT VERIFIED (graph, hooks, tables); UNRESOLVED (on-screen result for a missing name) | No. Nothing the server sends changes the choice. Fixing the Ancient Drone and Titan needs renamed sequences or a patched graph. |
+| C9: `sDeath1Pose` held? | Witnesses freeze on the last frame of `sDeath1` (`Completed` goes to `Freeze` #990); the pose plays only for non-witnesses, then freezes. | ORIGINAL CLIENT VERIFIED (links); STRONGLY INFERRED (freeze holds the final frame); STRONGLY INFERRED (NonWitness = late joiner) | No for the hold. The server's only role is the witness split: a client that sees event 2140 live gets the animation, and a `NonWitness` client (late joiner, STRONGLY INFERRED) gets the pose. |
