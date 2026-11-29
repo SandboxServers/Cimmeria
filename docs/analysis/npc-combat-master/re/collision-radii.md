@@ -22,6 +22,7 @@ x64dbg, no live client. Nothing here was measured on a running pawn.
 - For combat reach, treat 34 UU as the client's script default only. Do not
   read it as a measured per-creature gameplay radius. Large meshes such as the
   Straegis Titan are far wider than 0.34 m (see [Large bodies](#large-bodies)).
+  NM-B04's rule "values only from rows labelled ORIGINAL CLIENT VERIFIED" therefore has no qualifying row yet.
 
 ## Unit scale
 
@@ -124,64 +125,62 @@ uses them in `completion-matrix*.md`.
 
 | Template | Body set | Pawn class / archetype | Radius (uu) | Radius (m) | Height (uu, half) | Evidence class | Label |
 |---|---|---|---|---|---|---|---|
-| 4 | `MOB_CA_DroneTank.BS_MOB_DroneFlyer` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 24 | `BS_HumanMale.BS_HumanMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 34 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 69 | `MOB_Goauld_Drone.MOB_Goauld_Drone` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 70 | `MOB_BattleWalker.BS_MOB_BattleWalker` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 71 | `MOB_Carnosaur.BS_MOB_Carnosaur` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default; also pru-scavdog-attack-anims.md § 3); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 72 | `MOB_Horden.BS_MOB_Horden` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED. Package names no PhysicsAsset | TEST ONLY / NOT TESTED LIVE |
-| 73 | `MOB_Lenny.BS_MOB_Lenny` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 74 | `MOB_AMBRat.BS_MOB_Rat` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED. Mesh is only 27 UU tall | TEST ONLY / NOT TESTED LIVE |
-| 75 | `MOB_Rhinolion.BS_MOB_Rhinolion00` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default; pru § 3); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 76 | `MOB_ScavDog.BS_MOB_ScavDog` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default; pru § 3); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 77 | `MOB_StraegisBeacon.BS_MOB_StraegisBeacon` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 78 | `MOB_StraegisFighter.BS_MOB_StraegisFighter` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 79 | `MOB_StraegisTitan.BS_MOB_StraegisTitan` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED. Physics box about 4.2 × 3.1 m half-widths (NX-04) | TEST ONLY / NOT TESTED LIVE |
-| 80 | `MOB_TwillaTree.BS_MOB_TwillaTree` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default; pru § 3); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 81 | `MOB_AncientDrone.MOB_AncientDrone_BS` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 82 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 211 | `BS_GoauldMale.BS_GoauldMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 1380 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 1381 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 1395 | `BS_HumanMale.BS_HumanMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 1396 | `MOB_Goauld_Drone.MOB_Goauld_Drone` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
+| 4 | `MOB_CA_DroneTank.BS_MOB_DroneFlyer` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 24 | `BS_HumanMale.BS_HumanMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 34 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 69 | `MOB_Goauld_Drone.MOB_Goauld_Drone` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 70 | `MOB_BattleWalker.BS_MOB_BattleWalker` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 71 | `MOB_Carnosaur.BS_MOB_Carnosaur` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED (also docs/reverse-engineering/findings/pru-scavdog-attack-anims.md § 3) | TEST ONLY / NOT TESTED LIVE |
+| 72 | `MOB_Horden.BS_MOB_Horden` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED. Package names no PhysicsAsset | TEST ONLY / NOT TESTED LIVE |
+| 73 | `MOB_Lenny.BS_MOB_Lenny` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 74 | `MOB_AMBRat.BS_MOB_Rat` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED. Mesh is only 27 UU tall | TEST ONLY / NOT TESTED LIVE |
+| 75 | `MOB_Rhinolion.BS_MOB_Rhinolion00` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED (pru-scavdog-attack-anims.md § 3) | TEST ONLY / NOT TESTED LIVE |
+| 76 | `MOB_ScavDog.BS_MOB_ScavDog` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED (pru-scavdog-attack-anims.md § 3) | TEST ONLY / NOT TESTED LIVE |
+| 77 | `MOB_StraegisBeacon.BS_MOB_StraegisBeacon` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 78 | `MOB_StraegisFighter.BS_MOB_StraegisFighter` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 79 | `MOB_StraegisTitan.BS_MOB_StraegisTitan` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED. Physics box about 4.2 × 3.1 m half-widths (docs/analysis/npc-combat-v1-1/worknotes/NX-04.md) | TEST ONLY / NOT TESTED LIVE |
+| 80 | `MOB_TwillaTree.BS_MOB_TwillaTree` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED (pru-scavdog-attack-anims.md § 3) | TEST ONLY / NOT TESTED LIVE |
+| 81 | `MOB_AncientDrone.MOB_AncientDrone_BS` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 82 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 211 | `BS_GoauldMale.BS_GoauldMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1380 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1381 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1395 | `BS_HumanMale.BS_HumanMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1396 | `MOB_Goauld_Drone.MOB_Goauld_Drone` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
 
 ### Remaining body sets in the seed and completion matrices
 
 Every template that shares a body set shares the row. The values are the same
 34 / 0.34 / 78 inherited default, with the native override UNRESOLVED.
+Seed body sets outside the combat matrices (BS_Asgard, BS_RaJaff, HM_BodySet, BS_Degenerated_Asgard, BS_DeployableLow and the GLB_Components world objects) are not covered here.
 
 | Templates | Body set | Pawn class / archetype | Radius (uu) | Radius (m) | Height (uu, half) | Evidence class | Label |
 |---|---|---|---|---|---|---|---|
-| 145, 1564 | `MOB_CA_DroneTank.BS_MOB_DroneFlyer` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 1563 | `MOB_CA_DroneTank.BS_MOB_DroneTank` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | ORIGINAL CLIENT VERIFIED (default); runtime UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-| 1565 | `MOB_Goauld_Drone.MOB_Goauld_Drone` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 1569 | `MOB_BattleWalker.BS_MOB_BattleWalker` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 1559 | `MOB_Carnosaur.BS_MOB_Carnosaur` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 1558 | `MOB_Horden.BS_MOB_Horden` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 1556 | `MOB_Lenny.BS_MOB_Lenny` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 1557 | `MOB_Lenny.BS_MOB_LennyBaby` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 1554 | `MOB_AMBRat.BS_MOB_Rat` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 1560 | `MOB_Rhinolion.BS_MOB_Rhinolion00` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 1555 | `MOB_ScavDog.BS_MOB_ScavDog` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 1568 | `MOB_StraegisBeacon.BS_MOB_StraegisBeacon` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 350, 1567 | `MOB_StraegisFighter.BS_MOB_StraegisFighter` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 1570 | `MOB_StraegisTitan.BS_MOB_StraegisTitan` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 1561 | `MOB_TwillaTree.BS_MOB_TwillaTree` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 1566 | `MOB_AncientDrone.MOB_AncientDrone_BS` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 1562 | `MOB_AN_Android.BS_AN_Android` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 51 templates, among them 10, 15, 146, 148, 151, 152, 169, 171, 174, 175, 178 | `BS_HumanMale.BS_HumanMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 96 templates, among them 35 and 83-91 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 50 templates, from 112 | `BS_JaffaFemale.BS_JaffaFemale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 170, 219, 260, 1374, 1448, 1450 | `BS_HumanFemale.BS_HumanFemale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 210, 353, 1535, 1536 | `BS_GoauldMale.BS_GoauldMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 1404, 1545 | `BS_GoauldFemale.BS_GoauldFemale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
-| 140, 141 | `NPC_Child.NPC_Child_BS` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | as above | TEST ONLY / NOT TESTED LIVE |
+| 145, 1564 | `MOB_CA_DroneTank.BS_MOB_DroneFlyer` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1563 | `MOB_CA_DroneTank.BS_MOB_DroneTank` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1565 | `MOB_Goauld_Drone.MOB_Goauld_Drone` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1569 | `MOB_BattleWalker.BS_MOB_BattleWalker` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1559 | `MOB_Carnosaur.BS_MOB_Carnosaur` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1558 | `MOB_Horden.BS_MOB_Horden` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1556 | `MOB_Lenny.BS_MOB_Lenny` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1557 | `MOB_Lenny.BS_MOB_LennyBaby` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1554 | `MOB_AMBRat.BS_MOB_Rat` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1560 | `MOB_Rhinolion.BS_MOB_Rhinolion00` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1555 | `MOB_ScavDog.BS_MOB_ScavDog` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1568 | `MOB_StraegisBeacon.BS_MOB_StraegisBeacon` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 350, 1567 | `MOB_StraegisFighter.BS_MOB_StraegisFighter` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1570 | `MOB_StraegisTitan.BS_MOB_StraegisTitan` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1561 | `MOB_TwillaTree.BS_MOB_TwillaTree` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1566 | `MOB_AncientDrone.MOB_AncientDrone_BS` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1562 | `MOB_AN_Android.BS_AN_Android` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 51 templates, among them 10, 15, 146, 148, 151, 152, 169, 171, 174, 175, 178 | `BS_HumanMale.BS_HumanMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 96 templates, among them 35 and 83-91 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 50 templates, from 112 | `BS_JaffaFemale.BS_JaffaFemale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 170, 219, 260, 420, 1374, 1448, 1450 | `BS_HumanFemale.BS_HumanFemale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 210, 353, 1535, 1536 | `BS_GoauldMale.BS_GoauldMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1404, 1545 | `BS_GoauldFemale.BS_GoauldFemale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 140, 141 | `NPC_Child.NPC_Child_BS` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
 | 1 | `GLB_Components.WorldObject_Small` (DHD, not a combat body) | not established | UNRESOLVED | UNRESOLVED | UNRESOLVED | UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
-
-The seed parser skipped one INSERT row in the tollana seed, so its body set is
-not in this table. Its row is UNRESOLVED until someone reads it by hand.
 
 ## Large bodies
 
@@ -191,7 +190,7 @@ AncientDrone 203-445 UU. The Titan physics box from NX-04 is about 4.2 × 3.1 m
 in half-widths. The handoff warns against reading a mesh's forward extent as
 its gameplay radius (lomiada handoff, line 280). This doc gives no
 per-creature radius beyond the default. The Titan reach figure in row 79
-(7.2 m) is still the STRONGLY INFERRED value from `nx-32d-ruling.md`, and this
+(7.2 m) is still the STRONGLY INFERRED value from `docs/analysis/npc-combat-v1-1/worknotes/nx-32d-ruling.md`, and this
 pass did not confirm it.
 
 ## Reconciliation
@@ -218,4 +217,3 @@ owner should flag § 5 as disputed by this file; this packet does not edit it.
    `CompositedAppearanceJob` (`0x00eb4be0` calls `0x00eb7840` first, then the
    composited apply `0x00ec0840`). The PawnAppearanceProxy apply would then
    run for composited beings too.
-4. The tollana seed row the parser skipped.
