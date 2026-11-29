@@ -101,9 +101,11 @@ fn entered(events: &[CellToBaseMsg], id: u32) -> (u8, u32, NpcAoIData) {
         .expect("the witness receives an EnteredAoI for the NPC")
 }
 
-/// One line per message: its kind, the entity, and the first 8 argument bytes.
+/// One token per message: its kind, the entity, and the first 8 argument bytes.
+/// Sorted, because the order of messages within one AoI pass changes between runs.
 fn summary(msgs: &[CellToBaseMsg]) -> String {
-    msgs.iter()
+    let mut tokens: Vec<String> = msgs
+        .iter()
         .map(|m| match m {
             CellToBaseMsg::EnteredAoI {
                 witness_id,
@@ -132,8 +134,9 @@ fn summary(msgs: &[CellToBaseMsg]) -> String {
             ),
             _ => "other".to_string(),
         })
-        .collect::<Vec<_>>()
-        .join(" ")
+        .collect();
+    tokens.sort();
+    tokens.join(" ")
 }
 
 /// The enter row for `template`: name, body set, components, the cascade
@@ -171,7 +174,8 @@ async fn enter_row(
 
 /// The lifecycle of `template` (NPC) with the NID (NPC2) as the switch target:
 /// select, switch, death, and respawn while the player still targets it.
-/// Death is a state write (no damage path), so its row is empty: NOT TESTED LIVE.
+/// Each step records the AoI pass after it. Death is a state write (no damage
+/// path), so its row is the AoI pass after that write, not the death send path.
 async fn lifecycle(
     pool: &sqlx::PgPool,
     templates: &HashMap<i32, SpawnRecord>,
@@ -183,9 +187,9 @@ async fn lifecycle(
     spawn(&mut mgr, templates, NPC, template, 10.0, 0.0);
     let mut log = vec![format!("enter: {}", summary(&mgr.compute_aoi_changes()))];
 
-    // Select: the client's setTargetID stores the id; the cell sends nothing.
+    // Select: the client's setTargetID stores the id; capture what the AoI pass sends.
     mgr.get_entity_mut(PLAYER).unwrap().current_target_id = Some(NPC as i32);
-    log.push("select: stored".to_string());
+    log.push(format!("select: {}", summary(&mgr.compute_aoi_changes())));
 
     // Switch: a second NPC enters and the player retargets it.
     spawn(&mut mgr, templates, NPC2, NID, 30.0, 0.0);
@@ -194,7 +198,7 @@ async fn lifecycle(
         summary(&mgr.compute_aoi_changes())
     ));
     mgr.get_entity_mut(PLAYER).unwrap().current_target_id = Some(NPC2 as i32);
-    log.push("switch: stored".to_string());
+    log.push(format!("switch: {}", summary(&mgr.compute_aoi_changes())));
     mgr.get_entity_mut(PLAYER).unwrap().current_target_id = Some(NPC as i32);
 
     // Death: the NPC is Dead with its respawn deadline an hour away.
@@ -206,7 +210,7 @@ async fn lifecycle(
     }
     npc.respawn_secs = Some(30);
     npc.respawn_at = Some(Instant::now() + Duration::from_secs(3600));
-    log.push("death: state written, no send".to_string());
+    log.push(format!("death: {}", summary(&mgr.compute_aoi_changes())));
 
     // Respawn while targeted: the deadline passes and the tick runs.
     let (tx, mut rx) = mpsc::channel(512);
@@ -272,6 +276,6 @@ const PINNED_ENTER: [&str; 21] = [
 ];
 
 const PINNED_LIFECYCLE: [&str; 2] = [
-    "T82: enter: enter(1,340540) | select: stored | switch-in: enter(1,340541) moved(1,340540) | switch: stored | death: state written, no send | respawn: other leave(1,340540) enter(1,340540)",
-    "T71: enter: enter(1,340540) | select: stored | switch-in: enter(1,340541) moved(1,340540) | switch: stored | death: state written, no send | respawn: other leave(1,340540) enter(1,340540)",
+    "T82: enter: enter(1,340540) | select: moved(1,340540) | switch-in: enter(1,340541) moved(1,340540) | switch: moved(1,340540) moved(1,340541) | death: moved(1,340540) moved(1,340541) | respawn: enter(1,340540) leave(1,340540) other",
+    "T71: enter: enter(1,340540) | select: moved(1,340540) | switch-in: enter(1,340541) moved(1,340540) | switch: moved(1,340540) moved(1,340541) | death: moved(1,340540) moved(1,340541) | respawn: enter(1,340540) leave(1,340540) other",
 ];
