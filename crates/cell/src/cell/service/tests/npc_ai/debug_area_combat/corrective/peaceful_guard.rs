@@ -14,6 +14,7 @@
 //! `compute_aoi_changes`): the Idle aggro scan reads the witness list, so
 //! without it no NPC could aggro and the guards would pass for a hostile NPC
 //! too (control test below).
+//! The player's HP in phase 1 is the direct cast signal: nothing else in range can hurt the player.
 
 use cimmeria_entity::cell_entity::AiState;
 use cimmeria_entity::stats::HEALTH;
@@ -50,10 +51,13 @@ fn hp(mgr: &SpaceManager, id: u32) -> i32 {
     mgr.get_entity(id).unwrap().stats.get(HEALTH).unwrap().cur
 }
 
-/// True when `id` has cast, aggroed or left `Idle` (the three peaceful guards).
+/// True when `id` has aggroed or left `Idle`. An NPC casts only from the
+/// fight tick, which never runs in `Idle`, so this also covers every cast.
+/// `pending_cast` is not read: `pass()` fires and clears every due cast
+/// before it returns, so it is always `None` here.
 fn engaged(mgr: &SpaceManager, id: u32) -> bool {
     let e = mgr.get_entity(id).unwrap();
-    e.pending_cast.is_some() || !e.threat_list.is_empty() || e.ai_state() != AiState::Idle
+    !e.threat_list.is_empty() || e.ai_state() != AiState::Idle
 }
 
 #[tokio::test]
@@ -98,10 +102,16 @@ async fn live_db_peaceful_guard_idle_passes_and_neighbour_attack_leave_them_peac
     // Ten AI passes with the player in range and nothing else engaged.
     let mut engaged_ever = false;
     let hp0 = peaceful.map(|id| hp(&mgr, id));
+    let player_hp0 = hp(&mgr, PLAYER);
     for _ in 0..PASSES {
         pass(&mut mgr, &peaceful, &tx, &mut rx).await;
         engaged_ever |= peaceful.iter().any(|&id| engaged(&mgr, id));
     }
+    assert_eq!(
+        hp(&mgr, PLAYER),
+        player_hp0,
+        "the player lost health with only peaceful NPCs in range: a peaceful NPC cast"
+    );
     assert!(!engaged_ever, "a peaceful NPC engaged with no attack");
 
     // The player attacks a neighbour: a hostile drone 8 u in front of the pair.
@@ -139,6 +149,7 @@ async fn live_db_peaceful_guard_idle_passes_and_neighbour_attack_leave_them_peac
 
 /// Investigation (NM-D05): pins current behaviour; TEST ONLY, not a fix.
 /// The player attacks the peaceful drone (69) directly, 10 u away.
+/// No cast column: `pass()` clears `pending_cast` before it returns, so HP changes are the evidence.
 #[tokio::test]
 async fn live_db_investigation_player_attack_on_drone_69() {
     let pool = require_db_or_skip!();
@@ -157,10 +168,9 @@ async fn live_db_investigation_player_attack_on_drone_69() {
         pass(&mut mgr, &[DRONE], &tx, &mut rx).await;
         let e = mgr.get_entity(DRONE).unwrap();
         println!(
-            "69 pass {pass_no}: state={:?} threat={} pending={} drone_hp={} player_hp={}",
+            "69 pass {pass_no}: state={:?} threat={} drone_hp={} player_hp={}",
             e.ai_state(),
             e.threat_list.len(),
-            e.pending_cast.is_some(),
             hp(&mgr, DRONE),
             hp(&mgr, PLAYER),
         );
@@ -176,6 +186,7 @@ async fn live_db_investigation_player_attack_on_drone_69() {
 /// Investigation (NM-D05): pins current behaviour; TEST ONLY, not a fix.
 /// The hostile drone (1396, faction 10, set 373) with no attack from the
 /// player: records whether it aggroes and casts on the player at 10 u.
+/// No cast column: `pass()` clears `pending_cast` before it returns, so HP changes are the evidence.
 #[tokio::test]
 async fn live_db_investigation_hostile_drone_1396_aggro_and_casts() {
     let pool = require_db_or_skip!();
@@ -199,10 +210,9 @@ async fn live_db_investigation_hostile_drone_1396_aggro_and_casts() {
         pass(&mut mgr, &[NEIGHBOUR], &tx, &mut rx).await;
         let e = mgr.get_entity(NEIGHBOUR).unwrap();
         println!(
-            "1396 pass {pass_no}: state={:?} threat={} pending={} player_hp={}",
+            "1396 pass {pass_no}: state={:?} threat={} player_hp={}",
             e.ai_state(),
             e.threat_list.len(),
-            e.pending_cast.is_some(),
             hp(&mgr, PLAYER),
         );
     }
