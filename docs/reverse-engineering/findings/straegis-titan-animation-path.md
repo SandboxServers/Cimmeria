@@ -2,7 +2,7 @@
 
 > **Last updated**: 2026-11-28
 > **Source**: `SGW.exe` (headless Ghidra, `tools/re/ghidra-headless/Probe.java`); cooked client packages `CookedPC\Packages\Character\MOB_StraegisTitan.upk`, `CookedPC\Packages\GLB_Components.upk`, a byte scan of all 5,488 `.upk`/`.umap` files under `CookedPC`; script packages `Content\FRScript\Engine.u` and `SGWGame.u`; the seeds `db/resources/Events/Seed/straegis_titan_events.sql`
-> **Confidence**: HIGH for the BodySet apply path, the missing BodySet data and the RotationRate default (decompiled and byte-exact reads). MEDIUM for the claim that the Titan ends with no AnimTree and no AnimSets at runtime (follows from the code, not observed in a live client).
+> **Confidence**: HIGH for the missing BodySet data and the RotationRate default (byte-exact reads). MEDIUM for the apply path reading (BodySet +0x74 as AnimationTreeName is inferred, U2). MEDIUM for the claim that the Titan ends with no AnimTree and no AnimSets at runtime (follows from the code, not observed in a live client).
 > **Issue/packet**: NX-32d (`docs/analysis/npc-combat-v1-2/worknotes/lomiada-uat-2026-11-28-reconcile.md` § 3, item 1f); feeds NX-32c, NR-41d and NY-53d; client-patch decision G3 / D-NY9
 > **Related findings**: [straegis-titan-assets.md](straegis-titan-assets.md) (NX-04), [straegis-titan-vfx-and-tasker.md](straegis-titan-vfx-and-tasker.md) (NX-05), [creature-animation-path.md](creature-animation-path.md) (NX-07), [scavdog-attack-binding.md](scavdog-attack-binding.md), [being-eye-heights.md](being-eye-heights.md)
 
@@ -27,11 +27,10 @@ no other package in the cooked tree names the Titan's AnimSet, AnimTree or
 BodySet. So the KIS one-shots the server already sends (`sAnimOneShot` in
 sequences 3030-3034) find no node and no sequence. Even if the BodySet were
 fixed, the AnimTree has no `Playback` node for those one-shots. The fix is a
-client patch to `MOB_StraegisTitan.upk` (G3 / D-NY9); there is no
-server-only fix.
+client patch to `MOB_StraegisTitan.upk` (G3 / D-NY9); there is no server-only fix. Class of this conclusion: STRONGLY INFERRED. U1 (a memory read on a live Titan) and U2 settle it. If the live Titan plays any animation, this model is wrong.
 
 The client collision cylinder is 34 UU (0.34 m) for every being, the Titan
-included; it is a stock UE3 default, not a Titan size. NX-32c's 7.2 m reach
+included, as far as the native code and SGWGame.u show; it is a stock UE3 default, not a Titan size. NX-32c's 7.2 m reach
 comes from the physics box and stays as it is. `RotationRate` is
 `(20000, 20000, 20000)` Rotator units per second (about 109.9 degrees per
 second) from `Engine.Pawn`, and no SGW class overrides it.
@@ -118,7 +117,7 @@ caveat in U4):
 Combined with § 1, the runtime result is: the mesh has no AnimTree, so steps
 4 and 5 have nothing to drive, and it has zero AnimSets. The Titan renders in
 its reference or bind pose. Lomiada's UAT note, "virtually all skeletal
-animations missing" (reconcile item 1f), matches. That this is the pose she
+animations missing" (reconcile item 1f), matches only if no animation plays at all; "virtually all" in the note leaves one open, which U1 checks. That this is the pose she
 saw is **STRONGLY INFERRED**; U1 confirms it.
 
 ## 3. Per-sequence paths
@@ -143,9 +142,7 @@ NX-04). "Server row" means a seeded sequence that names the anim.
 
 Classes:
 
-- **Path in the shipped client: ORIGINAL CLIENT VERIFIED** for "no AnimSet
-  is bound and no tree assigned" (§ 1 and § 2 together). Rendering the bind
-  pose as a result is STRONGLY INFERRED.
+- **Path in the shipped client: STRONGLY INFERRED** for "no AnimSet is bound and no tree assigned": each premise is ORIGINAL CLIENT VERIFIED (§ 1 and § 2), but the identity of BodySet +0x74 is STRONGLY INFERRED (U2), compressed packages were not scanned (U4) and no live client was read (U1). The bind pose is STRONGLY INFERRED.
 - **Intended path:** the `BlendBySpeed` rows are ORIGINAL CLIENT VERIFIED
   (the tree wires them). The one-shot rows are STRONGLY INFERRED: the
   server's KIS rows and NX-05's `Effect_Source` reading say they play on
@@ -178,10 +175,7 @@ maintainer decision:
 2. Add a `BodyStances` row binding `StraegisTitan_Anim` for the default
    stance bytes (0, 0, 0), copying the Fighter's or Beacon's row shape.
    Without it the tree has no sequences to play.
-3. Add an `SGWAnim_SequenceListPlayer` named `Playback` under the `Idle`
-   blend list (the ScavDog layout). This lets sequences 3030-3034 and `sHit`
-   play, with no server change. A `cPlayback` node is not needed: the
-   `cAnimOneShot` op then simply does nothing, as on the ScavDog.
+3. Reproduce the ScavDog layout: a new AnimNodeBlendList named `PlaybackChooser` at the tree root, with `Child1` = the existing `BlendBySpeed` node and `Child2` = a new `SGWAnim_SequenceListPlayer` named `Playback` (MOB_ScavDog_AnimTree #9 and #171, `scavdog-attack-binding.md` Q1). With it, sequences 3030-3034 and `sHit` should play with no server change (STRONGLY INFERRED: how the one-shot op drives `PlaybackChooser` is UNRESOLVED, NX-07 U5). A `cPlayback` node is not needed: the `cAnimOneShot` op then simply does nothing, as on the ScavDog.
 
 `DIdle1`/`DRunF` and `Death` need more authoring (a `D*` locomotion branch and
 a death node) and are out of scope until U3 is settled.
@@ -196,15 +190,13 @@ Patch 011 shows that adding names to a package is the risky part
 | Size | Value | Source | Class |
 |---|---|---|---|
 | Client collision cylinder | radius 34 UU (0.34 m), half-height 78 UU | `Engine.u` `CollisionCylinder` (12549); `SGWGamePawn.TargetingCylinder` the same; `Default__SGWGamePawn` and its cylinder override nothing ([being-eye-heights.md](being-eye-heights.md) § 1) | ORIGINAL CLIENT VERIFIED |
-| Native resize from a BodySet | none found | the only cylinder setter is `UCylinderComponent::execSetCylinderSize` (`0x0061f270`, writes `+0x288`/`+0x28c`), reachable only from script; nothing in the § 1 apply path calls it | ORIGINAL CLIENT VERIFIED (no native caller); no script caller searched |
-| Titan physics box | `RB_BodySetup` on `Leg01`, half-widths about 4.2 × 3.1 m, half-height about 10.5 m | NX-04 | ORIGINAL CLIENT VERIFIED |
+| Native resize from a BodySet | none found | the only cylinder setter is `UCylinderComponent::execSetCylinderSize` (`0x0061f270`, writes `+0x288`/`+0x28c`), reachable only from script; nothing in the § 1 apply path calls it | ORIGINAL CLIENT VERIFIED (no native caller; SGWGame.u has no SetCylinderSize or SetCollisionSize name, byte scan of the package); map and Kismet callers not searched (STRONGLY INFERRED none) |
+| Titan physics box | `RB_BodySetup` on `Leg01`, half-widths about 4.2 × 3.1 m, half-height about 10.5 m | NX-04 | ORIGINAL CLIENT VERIFIED for the numbers; the frame and what the box collides with are UNRESOLVED (NX-04) |
 
 The cylinder is the same 0.34 m for a rat and for the Titan, so it is not a
-creature size. **NR-41d should leave row 79 at 7.2 m** (3.0 m plus the 4.2 m
-box half-width, NX-32c). Using 0.34 m would make the Titan's reach 3.34 m,
+creature size. **The client yields no Titan-specific collision radius, so NR-41d's trigger (a radius other than 4.2 m) is not met: leave row 79 at 7.2 m** (3.0 m plus the 4.2 m box half-width, NX-32c). Both the 4.2 m half-width as a creature radius and the 7.2 m reach are STRONGLY INFERRED. Using 0.34 m would make the Titan's reach 3.34 m,
 which is the "3 m center-based reach" Lomiada called unsuitable (reconcile
-item 3). The box half-width as the right creature radius stays **STRONGLY
-INFERRED**; the client never uses it for reach.
+item 3). The client never uses the box for reach.
 
 ## 6. RotationRate (for NY-53d)
 
