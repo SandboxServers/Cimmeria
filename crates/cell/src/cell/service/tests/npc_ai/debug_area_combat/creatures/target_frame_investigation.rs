@@ -12,6 +12,7 @@
 
 use std::collections::HashMap;
 
+use cimmeria_entity::cell_entity::EntityTint;
 use cimmeria_entity::stats::{FOCUS, HEALTH};
 use cimmeria_wire::mercury::aoi::compose_create_entity_cascade_body;
 use cimmeria_wire::mercury::method_idx;
@@ -24,7 +25,8 @@ use crate::cell::spawner::{load_spawn_templates, SpawnRecord};
 use crate::test_support::require_db_or_skip;
 
 const NPC: u32 = 340_540;
-/// Hand-built ranged hit (the pistol auto attack shape from `zero_health_guard`):\n/// ability 579 into effect 641, 80 Focus damage, no ammo.
+/// Hand-built ranged hit (the pistol auto attack shape from `zero_health_guard`):
+/// ability 579 into effect 641, 80 Focus damage, no ammo.
 const HIT: i32 = 579;
 
 /// Mercury's extended-encoding frame id (`cimmeria_mercury::channel_bundle`,
@@ -81,6 +83,10 @@ struct Sent {
     faction: u8,
     alignment: u8,
     entity_flags: u64,
+    interaction_type: i64,
+    event_set_id: Option<i32>,
+    tint: Option<EntityTint>,
+    state_field: u32,
     body_set: Option<String>,
     static_mesh: Option<String>,
     n_components: usize,
@@ -89,6 +95,7 @@ struct Sent {
     wire_name_id: Option<i32>,
     wire_level: Option<i32>,
     wire_faction: Option<u8>,
+    wire_alignment: Option<u8>,
     enter_health: Option<[i32; 3]>,
     enter_focus: Option<[i32; 3]>,
     base_health: Option<[i32; 3]>,
@@ -200,6 +207,10 @@ async fn capture(
         faction: data.faction,
         alignment: data.alignment,
         entity_flags: data.entity_flags,
+        interaction_type: data.interaction_type,
+        event_set_id: data.event_set_id,
+        tint: data.tint,
+        state_field: data.state_field,
         body_set: data.body_set.clone(),
         static_mesh: data.static_mesh.clone(),
         n_components: data.components.len(),
@@ -207,6 +218,7 @@ async fn capture(
         wire_name_id: first(&f, method_idx::ON_BEING_NAME_ID_UPDATE).map(i32_of),
         wire_level: first(&f, method_idx::ON_LEVEL_UPDATE).map(i32_of),
         wire_faction: first(&f, method_idx::ON_FACTION_UPDATE).map(|a| a[0]),
+        wire_alignment: first(&f, method_idx::ON_ALIGNMENT_UPDATE).map(|a| a[0]),
         enter_health: stats.and_then(|a| stat(a, HEALTH)),
         enter_focus: stats.and_then(|a| stat(a, FOCUS)),
         base_health: base.and_then(|a| stat(a, HEALTH)),
@@ -231,6 +243,11 @@ fn pin_common(s: &Sent) {
         vec![9, 26, 10, 3, 11, 4, 8, 15, 16, 24, 25, 19, 21, 20]
     );
     assert_eq!((s.wire_level, s.wire_faction), (Some(1), Some(10)));
+    assert_eq!(s.wire_alignment, Some(0));
+    assert_eq!(
+        (s.interaction_type, s.event_set_id, s.tint, s.state_field),
+        (0, Some(570), None, 0)
+    );
     assert_eq!(s.enter_health, Some([0, 250, 250]));
     assert_eq!(s.enter_focus, Some([0, 200, 200]));
     assert_eq!(s.base_health, Some([0, 250, 250]));
