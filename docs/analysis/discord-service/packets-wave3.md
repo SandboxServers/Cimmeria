@@ -205,6 +205,8 @@ export function createScheduler({ now = () => Date.now(), timers = { setTimeout,
    4. `rate-limited-global` when `limits.globalTurnsPerHour` or more turns were accepted in the last hour (the cap-th turn is the last one admitted).
    5. `rate-limited-user` for a `data` or `command` job whose `userId` had `limits.userTurnsPer10Min` turns accepted in the last 10 minutes.
 
+   Exception: a `data` job that step 2 would merge into a pending, not-yet-started job for the same scope (under the 3-message cap) skips checks 4 and 5, because it adds no turn; checks 1 to 3 still apply.
+
    `firstRefusal` is true only for the first refusal of a given (reason, userId or `*`) since that limit last allowed a job, so the service posts one notice and then stays quiet.
 2. **Debounce.** A `data` job for a scope that already has a pending, not-yet-started job merges its messages into that job, up to 3 messages. The merged job counts as one turn. The pending job starts `limits.debounceMs` after its first message.
 3. **Concurrency.** At most one running job per scope, and at most `limits.concurrency` overall. Waiting jobs start in FIFO order as slots free.
@@ -218,6 +220,7 @@ export function createScheduler({ now = () => Date.now(), timers = { setTimeout,
 | Two messages to one scope 1 s apart with `debounceMs` 2500 give one `onRun` call with 2 messages, and a fourth message makes a second job | debounce or the merge cap is removed |
 | Jobs for scopes A and B run concurrently, while a second A job waits until the first resolves | the per-scope serial rule breaks |
 | With `concurrency` 2, a third scope waits; with `globalTurnsPerHour` 3 (spread over users and scopes), the third job is accepted and the fourth refused with `rate-limited-global` | the global cap is removed or off by one |
+| With `globalTurnsPerHour` 1, a second message to the same scope inside `debounceMs` merges and is accepted, and a message to another scope is refused `rate-limited-global` | the merge exception is removed, so the merge is refused at the cap |
 | The seventh data job from one user in 10 min is refused with `rate-limited-user`; `firstRefusal` is true then false on the eighth; after 10 min it is accepted | the user window breaks |
 | With `dailyCost` returning 3, the job is refused with `budget` | the budget check is removed |
 | `pauseUntil(now + 60000)` refuses with `paused` and `retryAfterSec` 60 | the pause is ignored |
@@ -457,7 +460,7 @@ export function eventKey(event /* the parsed event object drain() returns */) //
 export function componentsFor(event, key, { enabled }) // -> [] when !enabled, for a decision-needed without options, or for any other kind; else one action row of buttons `appr:<key>:<i>` (merge-approval: Approve merge, Hold)
 export function parseCustomId(customId) // -> { key, index } | null
 export function createApprovals({ approvalsFile, pendingFile, config, now = () => new Date(), log })
-// -> { addPending(key, { event, messageId, channelId }), getPending(key), handleButton(interaction) /* InInteraction kind 'button' */ , prune() }
+// -> { addPending(key, { event, messageId, channelId }), getPending(key), attachMessage(key, messageId) /* true if the key was still pending (sets messageId), else false */, handleButton(interaction) /* InInteraction kind 'button' */ , prune() }
 ```
 
 **Steps.**
@@ -474,16 +477,17 @@ export function createApprovals({ approvalsFile, pendingFile, config, now = () =
    - `decision-needed` with options gives one button per option, labelled with that option (at most 80 characters), with `custom_id` `appr:<key>:<i>`. The style is primary for the first option and secondary for the rest.
    - `merge-approval` gives the buttons `Approve merge` (index 0, success style) and `Hold` (index 1).
    - With `enabled` false, the result is always `[]`.
-4. **`addPending` and `getPending`.** They persist `{ [key]: { event, messageId, channelId, expiresAt } }` to `pendingFile`. `expiresAt` is `now + config.approvals.expiryDays`. `prune()` drops expired entries.
+4. **`addPending` and `getPending`.** They persist `{ [key]: { event, messageId, channelId, expiresAt } }` to `pendingFile`. `expiresAt` is `now + config.approvals.expiryDays`. `prune()` drops expired entries. `attachMessage(key, messageId)` sets `messageId` only when the key is still pending and otherwise does nothing and returns false, so a late write cannot recreate an entry that a press already removed.
 5. **`handleButton(interaction)`.**
    - Parse the id. If it is unknown or expired, reply ephemerally: `This button has expired; ask in the session instead.`
+   - A press on a key with no pending entry (already answered, or the send has not attached its id yet) replies with the expired text above and appends nothing.
    - A user not in `config.ownerIds` gets an ephemeral reply, `Only the owner can answer this.`, and nothing is recorded.
    - For an owner:
      1. Append `{ ts, kind: event.kind === 'merge-approval' ? 'merge' : 'decision', decision, pr, head, choice: <option text or 'approve'/'hold'>, user_id, message_id }` to `approvalsFile`.
      2. Remove the pending entry.
      3. `interaction.update` the message: no buttons, plus a line `Answered by the owner: <choice>`. That line is the visible acknowledgement on the first press.
 
-**Tests (unit).** Temp files, a fake `InInteraction` with `reply` and `update` recorders, and fake owner ids. Each test fails if its step is reverted.
+**Tests (unit).** Temp files, a fake `InInteraction` with `reply` and `update` recorders, and fake owner ids. Each test fails if its step is reverted. Two more: `attachMessage` on a key that was removed returns false and writes nothing; a press before `attachMessage` leaves `approvalsFile` with one record and no pending entry.
 
 | Test | Fails when |
 |---|---|
