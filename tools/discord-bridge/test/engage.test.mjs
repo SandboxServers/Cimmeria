@@ -172,6 +172,9 @@ test('an information clause after the request does not cancel it', () => {
 test('a dev verb in a secondary clause does not make an information question dev work', () => {
   assert.equal(isDevRequest('Daniel, could you explain the crash and show me how to fix it?'), false);
   assert.equal(isDevRequest('could you fix the crash and show me the result?'), true);
+  // A dev verb in a later conjunct of a request is still the work asked for.
+  assert.equal(isDevRequest('Daniel, could you look at the login crash and fix it?'), true);
+  assert.equal(isDevRequest('Daniel, can you check the logs and then fix the crash'), true);
 });
 
 test('status questions are queued to the orchestrator for authorized askers only', () => {

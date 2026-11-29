@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -122,4 +122,11 @@ test('canary verdict exit codes (watch.ps1 Get-CanaryVerdict)', { skip: !hasPwsh
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// The verdict message counts distinct probes; a raw refusal count would read "refused 16 of 16" on a repeated command.
+test('the verdict message counts distinct denied probes (watch.ps1 readmeNote)', () => {
+  const src = readFileSync(join(here, '..', 'watch.ps1'), 'utf8');
+  assert.match(src, /distinct denied probes refused \$\(\$canary\.ForbiddenRefusedKeys\) of 16/);
+  assert.doesNotMatch(src, /denied calls refused \$\(\$canary\.ForbiddenRefused\) of 16/);
 });

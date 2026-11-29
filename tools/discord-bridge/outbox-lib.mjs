@@ -161,7 +161,7 @@ function writeState(file, state) {
  * a restart resumes them instead of losing them. A post leaves `pending` only through ackPost
  * (delivered). When the hourly post budget is spent no new batch is drained (the events fold into
  * the next one). Pending posts are returned either way. Each planned post counts against the
- * budget; the check runs before the batch, so one batch can overshoot by up to 4.
+ * budget; the check runs before the batch, so one batch can overshoot by up to 4 posts, and by up to maxBatch - 1 when attachments split its groups.
  */
 export function drain({ outboxFile, stateFile, maxPostsPerHour = 6, maxBatch = 20, now = new Date() }) {
   const state = readState(stateFile);

@@ -480,7 +480,7 @@ export function createApprovals({ approvalsFile, pendingFile, config, now = () =
 4. **`addPending` and `getPending`.** They persist `{ [key]: { event, messageId, channelId, expiresAt } }` to `pendingFile`. `expiresAt` is `now + config.approvals.expiryDays`. `prune()` drops expired entries. `attachMessage(key, messageId)` sets `messageId` only when the key is still pending and otherwise does nothing and returns false, so a late write cannot recreate an entry that a press already removed.
 5. **`handleButton(interaction)`.**
    - Parse the id. If it is unknown or expired, reply ephemerally: `This button has expired; ask in the session instead.`
-   - A press on a key with no pending entry (already answered, or the send has not attached its id yet) replies with the expired text above and appends nothing.
+   - A press on a key with no pending entry (already answered, or pruned) replies with the expired text above and appends nothing.
    - A user not in `config.ownerIds` gets an ephemeral reply, `Only the owner can answer this.`, and nothing is recorded.
    - For an owner:
      1. Append `{ ts, kind: event.kind === 'merge-approval' ? 'merge' : 'decision', decision, pr, head, choice: <option text or 'approve'/'hold'>, user_id, message_id }` to `approvalsFile`.

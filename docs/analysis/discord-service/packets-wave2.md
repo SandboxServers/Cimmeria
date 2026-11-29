@@ -43,6 +43,8 @@ export function createMemory(store, { now = () => new Date() } = {}) // -> Memor
 //   olderThanWindow(scope, { keep, afterMessageId, visibilities = ['public'] }) // -> rows after afterMessageId, excluding the newest `keep`, oldest first
 //   getSummary(scope, { visibilities = ['public'] }) // -> { scope, visibility, text, throughMessageId, participants, messageCount, updatedAt } | null
 //   putSummary({ scope, visibility, text, throughMessageId, participants, messageCount })
+//   getMeta(key)                               // -> string | null (the `meta` table)
+//   setMeta(key, value)                        // upsert; value is text
 // }
 export class MemoryError extends Error {}
 ```
@@ -70,6 +72,7 @@ export class MemoryError extends Error {}
 | `listWindow(scope, { limit: 3 })` over 5 rows returns the newest 3, oldest first; rows with ids `99999999999999999` (17 digits) and `100000000000000000` (18) order by `ts` | the ordering changes |
 | A private message by user A is absent from `listWindow` with the default visibilities, absent with `['public', 'private']` and `privateAuthorIds: [B]`, and present with `privateAuthorIds: [A]`; `hasMessages` is false once one id is deleted | the visibility or author filter is removed |
 | `setPref(u, 'call_me', 'Danny')` round-trips through `getUser(u).prefs` | the prefs JSON breaks |
+| `setMeta` then `getMeta` round-trips, a second `setMeta` overwrites, an unknown key gives null | the meta accessors are removed |
 | `setPref(u, 'role', 'owner')`, a URL value, a 121-character value and a secret-shaped value each throw `MemoryError` | validation is removed |
 | `countAfter` and `olderThanWindow` with `keep: 2` over 6 rows after a through id return the right counts and rows | the compaction helpers are wrong |
 | `upsertUser` keeps `first_seen` and moves `last_seen` (injected `now`) | the upsert overwrites |

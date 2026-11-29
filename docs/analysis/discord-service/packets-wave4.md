@@ -140,7 +140,7 @@ export async function main() // loads config, destination, secrets, tools, gameD
 2. **`start()`.**
    1. `adapter.registerCommands(guildId, COMMAND_DEFS)`.
    2. `ledger.importQueue(readQueue(paths.queue), { channelId })`. Read the JSONL here, skipping bad lines.
-   3. **Backfill (D-DS18):** from the `backfill_through:<channelId>` checkpoint (step 3.5), `fetchAfter` up to 100, then `onMessage(m, { backfill: true })`.
+   3. **Backfill (D-DS18):** from the `backfill_through:<channelId>` checkpoint (step 3.5), read with `memory.getMeta`. With no key, backfill starts after the newest stored message id of the channel (the previous rule), so the first start after this change does not refetch history. Then `fetchAfter` up to 100, then `onMessage(m, { backfill: true })`.
    4. Timers:
       - `writeHeartbeat` every 30 s;
       - the outbox watch, `start()`;
@@ -152,7 +152,7 @@ export async function main() // loads config, destination, secrets, tools, gameD
    2. `engaged = engagement(m, adapter.botId).engaged` (watch-lib). Not engaged: `memory.upsertUser` and `memory.addMessage`, note it for the ambient sweep and return.
    3. A backfilled message older than `limits.backfillAnswerMin` is stored only (`upsertUser`, `addMessage`).
    4. `tier = tierOf(m.authorId, ...)`, and `state = requestState(m, allowlist)` (turn-lib).
-   5. **Checkpoint order.** Backfill resumes after the `meta` key `backfill_through:<channelId>`, not the newest stored message. The key advances past a message only once its processing is finished: for a queued state, after the queue append and `ledger.createRequest`; otherwise, after `scheduler.submit` returned; a message that needs no processing (the bot's own, not engaged, too old) advances it when stored. It never advances past an earlier unfinished message, so after a failure the next start's backfill fetches that message again even when a later message was stored. Both writes are idempotent on a refetch (queue entries are keyed by `message_id`; `createRequest` is `INSERT OR IGNORE`).
+   5. **Checkpoint order.** Backfill resumes after the `meta` key `backfill_through:<channelId>`, not the newest stored message. The key advances past a message only once its processing is finished: for a queued state, after the queue append and `ledger.createRequest`; otherwise, after `scheduler.submit` returned; a message that needs no processing (the bot's own, not engaged, too old) advances it when stored. It never advances past an earlier unfinished message, so after a failure the next start's backfill fetches that message again even when a later message was stored. Both writes are idempotent on a refetch (queue entries are keyed by `message_id`; `createRequest` is `INSERT OR IGNORE`). The key is read with `memory.getMeta` and written with `memory.setMeta`, only ever to a larger snowflake (compared as BigInt). A backfilled message whose id already has a `messages` row (`memory.hasMessages([m.id])`) is not processed again: it is skipped, and the checkpoint advances past it once every earlier message is finished. A message is stored only after its processing is durable (steps 6 and 7), so a stored row means it was handled.
    6. **A queued state** (`queued-to-orchestrator` or `pending-maintainer-review`):
       - the per-user open cap is checked first (the `too-many-open` ack);
       - `appendEntries(paths.queue, [buildEntry(m, allowlist, now())])`, skipped when the queue already has that `message_id`;
@@ -160,6 +160,7 @@ export async function main() // loads config, destination, secrets, tools, gameD
       - reply with `ackText(queued-listening | queued-nobody | pending-review)`, only when the ledger row has no `threadId` yet;
       - start a thread on the user's message, with the status embed, only when the ledger row has no `threadId` yet;
       - `memory.addMessage` last. A crash before it leaves the message unstored, so the next backfill refetches it: the queue append and `createRequest` are skipped as already done, and the ack and thread run only when the ledger row has no `threadId`;
+      - Accepted residual: a crash between the ack and the thread posts the ack once more on replay.
       - no LLM turn (D-DS4 (a)).
    7. **Otherwise** `scheduler.submit({ scope: m.scope, kind: 'data', userId: m.authorId, messages: [m] })`, then `upsertUser` and `addMessage`. A refusal with `firstRefusal` posts the matching `ackText` once.
 4. **`runDataTurn(job)`.**
@@ -214,6 +215,7 @@ export async function main() // loads config, destination, secrets, tools, gameD
 | Backfill answers an engaged message 5 min old, and only stores one 20 min old | D-DS18 is ignored |
 | With a fake queue whose append throws, an engaged dev request is not stored (`memory` has no row for it); a second `onMessage` of the same message after the fix writes one queue line and one ledger row | the message is stored before its queue write, so backfill skips it |
 | Message A's queue append throws, a later message B is stored, then a restart runs backfill: A is fetched again (the checkpoint did not pass A) | backfill starts from the newest stored id instead of `backfill_through:<channelId>` |
+| Message A's queue append throws, B (a data job) is submitted and stored, then a restart runs backfill: A is processed, B is not submitted a second time (one `onRun` for B in total) | a refetched stored message is processed again |
 | `ledger.createRequest` succeeds, then the process dies before `addMessage`; the replay posts the ack and thread once and stores the message | `addMessage` is moved back before the ack, so the stored message hides the replay |
 | A `/ask private:true` stores one private row authored by the asker and no row for the bot's reply | the ephemeral reply is stored, or `/forget` would leave a row |
 

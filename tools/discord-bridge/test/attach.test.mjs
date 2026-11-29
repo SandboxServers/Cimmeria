@@ -236,6 +236,15 @@ test('a Discord webhook URL in a text attachment is refused and no part of it is
   assert.ok(!loaded.errors.join(' ').includes(token.slice(0, 10)), 'the token is not printed');
 });
 
+test('a Discord webhook URL pasted without a scheme is refused too', () => {
+  const root = checkout();
+  const token = 'Q'.repeat(40);
+  writeFileSync(join(root, 'docs', 'leak-webhook-bare.md'), `hook discord.com/api/webhooks/100000000000000001/${token}\n`);
+  const loaded = loadAttachments(['docs/leak-webhook-bare.md'], root);
+  assert.equal(loaded.ok, false);
+  assert.match(loaded.errors[0], /contains a Discord webhook URL/);
+});
+
 test('queueing an event validates --attach and keeps the repo path on the event', () => {
   const root = checkout();
   const ok = validateEvent({ kind: 'research-result', title: 'Survey', attach: ['.claude/reports/asgard/survey.md'], request: '100000000000000001', refs: 'docs/analysis/c1/report.md' }, { root });

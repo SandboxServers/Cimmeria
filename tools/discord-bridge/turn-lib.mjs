@@ -41,13 +41,16 @@ function bare(content) {
     .trim();
 }
 
+// A sentence break or an "and/then/but/also" joiner ends a clause.
+const CLAUSE_SPLIT = /[.!?;\n]|\s+(?:and|then|but|also)\s+/i;
+
 /**
  * The clause that carries the request: the first clause (split at a sentence break or an "and/then/but"
  * joiner) with a polite request in it, else the whole text. A greeting or a secondary clause ("... and
  * show me the result") does not decide what is asked.
  */
 function mainClause(text) {
-  const clauses = text.split(/[.!?;\n]|\s+(?:and|then|but|also)\s+/i);
+  const clauses = text.split(CLAUSE_SPLIT);
   return clauses.find((c) => POLITE.test(c)) ?? text;
 }
 
@@ -56,8 +59,13 @@ export function isDevRequest(content) {
   const text = bare(String(content)).replace(NOUN_USE, ' ');
   if (IMPERATIVE.test(text)) return true;
   // The dev verb and the ask must sit in the same main clause: a verb in a secondary clause does not make it dev work.
+  // Clauses that ask for information are dropped first; clauses that ask for work ("could you look at X and fix it") stay.
   const clause = mainClause(text);
-  return POLITE.test(text) && DEV_VERB.test(clause) && !INFO_ASK.test(clause);
+  const asked = text
+    .split(CLAUSE_SPLIT)
+    .filter((c) => !INFO_ASK.test(c))
+    .join(' ');
+  return POLITE.test(text) && DEV_VERB.test(asked) && !INFO_ASK.test(clause);
 }
 
 /** Heuristic, no LLM: does this message ask about live orchestrator state? Development requests win. */

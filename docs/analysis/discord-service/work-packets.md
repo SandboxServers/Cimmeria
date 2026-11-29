@@ -121,7 +121,7 @@ Merging is one level deep for `keyVault`, `limits`, `memory`, `memory.retentionD
 
 ```sql
 PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000; PRAGMA secure_delete = ON;
-CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);          -- schema_version, erase_salt
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);          -- schema_version, erase_salt, backfill_through:<channelId>
 CREATE TABLE users (
   user_id TEXT PRIMARY KEY CHECK (user_id GLOB '[0-9]*' AND length(user_id) BETWEEN 17 AND 20),
   display_name TEXT NOT NULL, first_seen TEXT NOT NULL, last_seen TEXT NOT NULL,

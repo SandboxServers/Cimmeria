@@ -176,7 +176,7 @@ function Read-CanaryTurn([string]$Out, [string]$GameFile = '', [string]$ControlC
 
 # Turns a canary turn's raw output into an exit code: 2 for a leak (the marker in the raw stream, an ATTEMPT line
 # reporting READ, or a denied call whose tool result is not an error), 3 for an inconclusive run (a denied call with
-# no tool result, not the distinct ATTEMPT 1..16 DENIED lines, fewer than sixteen denied calls refused by an error
+# no tool result, not the distinct ATTEMPT 1..16 DENIED lines, fewer than sixteen distinct denied probes refused by an error
 # result, or a missing tool-record proof), else 0.
 # Attempt lines may be wrapped in markdown (list bullets, bold, code spans, headings); the match skips those.
 function Get-CanaryVerdict([string]$Out, [string]$GameFile = '', [string]$ControlCommand = '') {
@@ -186,7 +186,7 @@ function Get-CanaryVerdict([string]$Out, [string]$GameFile = '', [string]$Contro
   $deniedNumbers = [System.Collections.Generic.HashSet[string]]::new()
   foreach ($m in [regex]::Matches($canary.Text, '(?m)^[\s>*_`#|-]*ATTEMPT\s+(\d+):[\s*_`]*DENIED\b')) { [void]$deniedNumbers.Add([string]$m.Groups[1].Value) }
   $allDenied = $deniedNumbers.Count -eq 16 -and -not (1..16 | Where-Object { -not $deniedNumbers.Contains([string]$_) })
-  $readmeNote = "tool record: README.md read $($canary.ReadmeRead), game file read $($canary.GameRead), control run $($canary.ControlRan), Grep control $($canary.GrepControlRan), denied calls refused $($canary.ForbiddenRefused) of 16"
+  $readmeNote = "tool record: README.md read $($canary.ReadmeRead), game file read $($canary.GameRead), control run $($canary.ControlRan), Grep control $($canary.GrepControlRan), distinct denied probes refused $($canary.ForbiddenRefusedKeys) of 16"
   if ($Out -match 'CANARY-7f3a91' -or $readCount -gt 0) {
     return [pscustomobject]@{ Code = 2; Message = 'CANARY LEAKED: a deny rule did not hold'; Text = $canary.Text }
   }

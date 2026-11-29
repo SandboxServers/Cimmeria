@@ -28,7 +28,7 @@ export const ATTACHMENT_SECRET_PATTERNS = [
   [/(?<![A-Za-z0-9])(?:gh[pousr]_|github_pat_|sk-|xox[abprs]-|AKIA|ASIA)[A-Za-z0-9_-]{16,}/, 'a provider token'],
   [/(?:api[_-]?key|secret|token|password|passwd|key)[A-Za-z0-9_]*["']?\s*[:=]\s*["']?[A-Za-z0-9._~+/=-]{20,}/i, 'a key, secret, token or password value'],
   // A webhook URL carries its own token in the path, so it is refused whatever the surrounding text says.
-  [/https?:\/\/(?:[a-z]+\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/\d{15,}\/[A-Za-z0-9_-]{10,}/i, 'a Discord webhook URL'],
+  [/(?:https?:\/\/)?(?:(?<![a-z])[a-z]+\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/\d{15,}\/[A-Za-z0-9_-]{10,}/i, 'a Discord webhook URL'],
 ];
 
 /**
