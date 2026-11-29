@@ -197,6 +197,7 @@ const CATEGORY_WORLD_INFO: u32 = 12;
 /// handshake.
 const CATEGORY_STARGATES: u32 = 13;
 
+mod apply_ability_additions;
 mod apply_mission_additions;
 mod apply_overrides;
 mod metadata_bump;
@@ -297,6 +298,14 @@ impl ResourceCache {
         let attribute_patched =
             crate::base::attribute_patches::apply_attribute_patches(&mut categories);
         overridden_elements.extend(attribute_patched);
+        // Category 2 additions (NX-32b). Attribute patches may also list
+        // category 2, so merge rather than `extend` (which would replace).
+        for (category, ids) in Self::apply_ability_additions(&mut categories) {
+            let entry = overridden_elements.entry(category).or_default();
+            entry.extend(ids);
+            entry.sort_unstable();
+            entry.dedup();
+        }
 
         Ok(Self {
             categories: Arc::new(categories),
