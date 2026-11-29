@@ -230,8 +230,9 @@ mod tests {
 
         for tick in 0..WINDOW_TICKS {
             let (late, elapsed) = match tick {
-                300 => (Duration::from_millis(7), Duration::from_millis(60)),
-                301 => (Duration::ZERO, Duration::from_millis(30)),
+                300 => (Duration::from_millis(7), Duration::from_millis(55)),
+                301 => (Duration::ZERO, Duration::from_millis(60)),
+                302 => (Duration::ZERO, Duration::from_millis(50)),
                 _ => (Duration::ZERO, Duration::from_millis(5)),
             };
             timing.note_tick(tick, tick.is_multiple_of(20), late, elapsed, now);
@@ -241,8 +242,8 @@ mod tests {
         assert!(rows[0].has_field("ticks", "600"));
         assert!(rows[0].has_field("max_elapsed_ms", "60"));
         assert!(rows[0].has_field("max_late_ms", "7"));
-        assert!(rows[0].has_field("over_50ms", "1"));
-        assert!(rows[0].has_field("ai_tick_max_elapsed_ms", "60"));
+        assert!(rows[0].has_field("over_50ms", "3"));
+        assert!(rows[0].has_field("ai_tick_max_elapsed_ms", "55"));
 
         for tick in WINDOW_TICKS..2 * WINDOW_TICKS {
             timing.note_tick(tick, false, Duration::ZERO, Duration::from_millis(2), now);
