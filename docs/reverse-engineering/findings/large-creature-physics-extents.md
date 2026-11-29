@@ -12,9 +12,9 @@
 
 `<QA tree>` is the owner's `..\SGW\Stargate Worlds-QA\Working`; `<pkg>` is one of the three packages under `<QA tree>\SGWGame\CookedPC\Packages\Character\`.
 
-1. `python -I tools/upk_parser.py "<pkg>" --exports 80` lists the BodySet, PhysicsAsset and first `RB_BodySetup` exports (the rest follow in the export table).
+1. `python -I tools/upk_parser.py "<pkg>" --exports 0` lists the whole export table (`0` means all): the BodySet, the PhysicsAsset, the `RB_BodySetup` run and the `SkeletalMesh`.
 2. In Python, `pkg = PackageReader(path); pkg.parse()`. For the BodySet, read `Physics` and `RefSkelMesh` (object refs). For the PhysicsAsset, read `DefaultSkelMesh` and the count of the `BodySetup` array.
-3. For every export of class `RB_BodySetup`, read its raw serial data and find each tag by its name/type FName pair. `BoneName` is a `NameProperty` at byte 4 (the FName number gives the `_N` suffix). Inside `AggGeom` (`KAggregateGeom`) → `BoxElems` (count at byte 96), each `KBoxElem` has a `TM` (`Matrix`, tag at byte 124) and then float tags `X`, `Y`, `Z`, whose values sit at bytes 244, 272 and 300.
+3. For every export of class `RB_BodySetup`, read its raw serial data and find each tag by its name/type FName pair. `BoneName` is a `NameProperty` at byte 4 (the FName number gives the `_N` suffix). Inside `AggGeom` (`KAggregateGeom`) → `BoxElems` (tag at byte 96, array count at byte 120), each `KBoxElem` has a `TM` (`Matrix`, tag at byte 124) and then float tags `X`, `Y`, `Z`, whose values sit at bytes 244, 272 and 300.
 4. Mesh bounds: in the `SkeletalMesh` export's raw serial data the tagged properties end with `None` at byte 148 in all four packages. Read 7 little-endian float32 at byte 164: origin xyz, extent xyz, sphere radius. The read is checked when the radius equals the extent's length.
 
 **Check** (the NX-04 values, re-read with the same scanner): `MOB_StraegisTitan.upk` export 38 gives `Leg01` X 834.711, Y 617.691, Z 2094.359, and export 39 at byte 164 gives extent (1850.363, 1511.840, 1743.724) and radius 2958.053. Both match [straegis-titan-assets.md](straegis-titan-assets.md) § 4.
@@ -25,9 +25,9 @@ Every body in all three physics assets is a single box (`BoxElems` count 1; no s
 
 `h` is half the largest horizontal (X or Y) full extent among an asset's boxes, the rule that gave the Titan 834.711 / 2 = 417.4 UU = 4.2 m:
 
-- **Carnosaur** (t71): largest box `Bip01_Head`, Y 80.590 UU, so **h = 40.3 UU = 0.4 m**.
-- **Rhinolion** (t75): largest box `Bip01_Head`, X 377.029 UU, so **h = 188.5 UU = 1.9 m**.
-- **BattleWalker** (t70 and lineup 1569): largest box `Bip01-R-Forearm`, X 211.822 UU, so **h = 105.9 UU = 1.1 m**.
+- **Carnosaur** (t71): largest box `Bip01_Head`, Y 80.590 UU, so **h = 40.3 UU = 0.4 m** (box transforms not decoded, § Bone transforms).
+- **Rhinolion** (t75): largest box `Bip01_Head`, X 377.029 UU, so **h = 188.5 UU = 1.9 m** (box transforms not decoded, § Bone transforms).
+- **BattleWalker** (t70 and lineup 1569): largest box `Bip01-R-Forearm`, X 211.822 UU, so **h = 105.9 UU = 1.1 m** (box transforms not decoded, § Bone transforms).
 
 Only the Rhinolion is over the 1.5 m line that NR-41d uses. The Carnosaur and the BattleWalker are under it.
 
@@ -58,7 +58,7 @@ Template-to-package links: `db/resources/Entities/Seed/entity_templates.sql` lin
 
 - BodySet `BS_MOB_Rhinolion00` (export 30): `Physics` = export 37 `MOB_Rhinolion_Physics`, `RefSkelMesh` = export 166 `MOB_Rhinolion`, which is also the PhysicsAsset's `DefaultSkelMesh`. Exports 33 (`BS_MOB_Rhinolion`) and 34 (`BS_MOB_Rhinolion00_00`) are `ObjectRedirector`s. **ORIGINAL CLIENT VERIFIED.**
 - 32 boxes: `Bip01` 96.492 × 91.821 × 93.143; `Bip01_Pelvis` 68.314 × 123.476 × 63.749; `Bip01_Spine` 155.740 × 132.974 × 76.870; `Bip01_Spine1` 335.095 × 196.905 × 317.056; `Bip01_Neck` 30.300 cube; `Bip01_Head` 377.029 × 346.661 × 367.685; `Bip01_Jaw` 31.329 × 78.963 × 34.133; `Bip01_Lip` 36.310 × 26.190 × 47.274; `Bip01_L_Clavicle` and `_R_` 112.534 × 149.286 × 41.117; `Bip01_L_UpperArm` and `_R_` 102.847 × 116.658 × 72.670; `Bip01_L_Forearm` and `_R_` 80.116 × 62.792 × 93.730; `Bip01_L_Hand` and `_R_` 61.105 × 47.736 × 47.582; `Bip01_L_Finger0` and `_R_` 10.573 × 15.506 × 11.179; `Bone_L_elbowhair` 84.137 × 51.014 × 10.403; `Bone_R_elbowhair` 83.854 × 51.221 × 12.286; `Bip01_L_Thigh` and `_R_` 117.425 × 57.968 × 130.788; `Bip01_L_Calf` and `_R_` 47.249 × 48.550 × 87.400; `Bip01_L_HorseLink` and `_R_` 57.306 × 50.815 × 55.953; `Bip01_L_Foot` and `_R_` 47.122 × 46.197 × 65.363; `Bip01_Tail` 24.580 × 21.531 × 50.114; `Bip01_Tail1` 38.105 × 59.752 × 54.522; `Bip01_Tail2` 53.962 × 62.914 × 71.986; `Bip01_Tail3` 29.483 × 112.225 × 62.946.
-- The head box is close to a cube (346.7 to 377.0 UU on its three axes), so `h` is 1.73 to 1.89 m whichever box axis is horizontal. The next box, `Bip01_Spine1`, alone gives 1.68 m. The over-1.5 m result does not depend on the undecoded transforms.
+- The head box is close to a cube (346.7 to 377.0 UU on its three axes), so `h` is 1.73 to 1.89 m whichever box axis is horizontal. The over-1.5 m result does not depend on the undecoded transforms, because the head box alone is at least 346.661 UU on every axis (`Bip01_Spine1` is 196.905 to 335.095 UU, so it does not carry the claim).
 
 ### BattleWalker (t70, lineup 1569)
 
