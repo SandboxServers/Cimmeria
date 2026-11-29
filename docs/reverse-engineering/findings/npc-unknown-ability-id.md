@@ -1,5 +1,7 @@
 # Client display of NPC ability ids outside its catalogue (NX-08)
 
+> **Superseded in part by** [combat-log-missing-ability.md](combat-log-missing-ability.md) (NX-32a): for an uncached ability id the combat log and floating text do not print `<Unknown Ability>`; the client's `CombatQueue` holds that line, and every line after it, until the category-2 entry arrives.
+
 > **Campaign**: [npc-combat-v1-1](../../analysis/npc-combat-v1-1/README.md), packet NX-08
 > **Date**: 2026-11-28
 > **Sources**: `SGW.exe` (static only: headless Ghidra 12.0.4, `-noanalysis -readOnly`, on a scratch copy of the project); the client UI Lua under `SGWGame/Content/UI/` in the owner's QA client at `..\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC`, read-only; the worktree's `data/cache/CookedDataAbilities.pak` and `TextStrings.pak`, read with Python `zipfile`. No client file was copied into the repo. x64dbg was not attached to a live client.
