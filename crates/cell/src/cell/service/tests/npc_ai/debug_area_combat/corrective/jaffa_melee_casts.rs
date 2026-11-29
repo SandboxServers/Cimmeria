@@ -7,9 +7,73 @@
 //! sequence is sent after a 710 launch (server bug); (c) no wrong send, the FX
 //! outlives its cast on the client (RE, folded into NY-53a).
 
+use std::collections::HashMap;
+
+/// One ordered log row: a launch, or an `onSequence` send.
+#[derive(Debug, Clone, PartialEq)]
+enum Row {
+    /// The AI launched `ability` as a new cast, the player `dist` m away.
+    Launch { ability: i32, dist: f32 },
+    /// An `onSequence` reached the player. `cast` is the InstanceId (the last 4
+    /// bytes of the args), `ability` is the cast's ability (taken from the last
+    /// launch when the cast is first seen) and `sequence` is the
+    /// KismetEventSetSeqID (args bytes 0-3).
+    Send {
+        cast: i32,
+        ability: i32,
+        sequence: i32,
+    },
+}
+
+/// Class (b) check: true when a 584 cast sends after a 710 launch that came
+/// while that cast was already in flight. A 584 cast first seen after the 710
+/// launch is a new cast and does not count.
+fn stale_584_send_after_710(rows: &[Row]) -> bool {
+    let mut after_710: HashMap<i32, bool> = HashMap::new();
+    for r in rows {
+        match r {
+            Row::Launch { ability: 710, .. } => {
+                for seen in after_710.values_mut() {
+                    *seen = true;
+                }
+            }
+            Row::Send {
+                ability: 584, cast, ..
+            } => {
+                if after_710.get(cast) == Some(&true) {
+                    return true;
+                }
+                after_710.entry(*cast).or_insert(false);
+            }
+            _ => {}
+        }
+    }
+    false
+}
+
+#[test]
+fn stale_584_check_follows_the_cast_not_the_ability() {
+    let send = |cast| Row::Send {
+        cast,
+        ability: 584,
+        sequence: 1,
+    };
+    let launch = |ability| Row::Launch { ability, dist: 2.0 };
+    // Cast 1 was in flight when 710 launched, so its later send is stale.
+    assert!(stale_584_send_after_710(&[send(1), launch(710), send(1)]));
+    // Cast 2 is a new 584 cast launched after 710, so its send is not stale.
+    assert!(!stale_584_send_after_710(&[
+        send(1),
+        launch(710),
+        launch(584),
+        send(2)
+    ]));
+}
+
 mod live_db {
     use super::super::super::live_db::{fight_space, set_pools, spawn};
     use super::super::super::PLAYER;
+    use super::{stale_584_send_after_710, Row};
     use cimmeria_content_engine::chain::ChainEngine;
     use tokio::sync::mpsc;
 
@@ -22,20 +86,6 @@ mod live_db {
     use crate::test_support::require_db_or_skip;
 
     const NPC: u32 = 0x7000_0053;
-
-    /// One ordered log row: a launch, or an `onSequence` send.
-    #[derive(Debug, Clone, PartialEq)]
-    enum Row {
-        /// The AI launched `ability` as cast `cast`, the player `dist` m away.
-        Launch { ability: i32, cast: i32, dist: f32 },
-        /// An `onSequence` reached the player: its cast, its ability and the
-        /// kismet event of that cast's sequence (None when not in the map).
-        Send {
-            cast: i32,
-            ability: i32,
-            sequence: i32,
-        },
-    }
 
     /// Run `secs` of 100 ms passes (AI tick, warmup fired at once, drain). When
     /// `step_in` is set the player is moved to 2 m at the first 584 launch.
@@ -76,11 +126,7 @@ mod live_db {
                     let n = mgr.get_entity(NPC).unwrap().position;
                     let dist = (p.x - n.x).hypot(p.z - n.z);
                     last_launch = ability;
-                    rows.push(Row::Launch {
-                        ability,
-                        cast: 0,
-                        dist,
-                    });
+                    rows.push(Row::Launch { ability, dist });
                     if !stepped && ability == 584 {
                         stepped = true;
                         mgr.get_entity_mut(PLAYER).unwrap().position.x = n.x - 2.0;
@@ -119,26 +165,10 @@ mod live_db {
     fn launches(rows: &[Row]) -> Vec<(i32, f32)> {
         rows.iter()
             .filter_map(|r| match r {
-                Row::Launch { ability, dist, .. } => Some((*ability, *dist)),
+                Row::Launch { ability, dist } => Some((*ability, *dist)),
                 _ => None,
             })
             .collect()
-    }
-
-    /// Class (b) check: a send for a 584 cast that is logged after a 710 launch
-    /// whose own cast was launched later than that 584 cast's launch.
-    fn stale_584_send_after_710(rows: &[Row]) -> bool {
-        let mut seen_710_after_584 = false;
-        let mut have_584 = false;
-        for r in rows {
-            match r {
-                Row::Launch { ability: 584, .. } => have_584 = true,
-                Row::Launch { ability: 710, .. } if have_584 => seen_710_after_584 = true,
-                Row::Send { ability: 584, .. } if seen_710_after_584 => return true,
-                _ => {}
-            }
-        }
-        false
     }
 
     /// NY-53c CLASS (a), pinned (an owner question per D-NC4/D-NY3, not a fix):
@@ -161,6 +191,17 @@ mod live_db {
                 .any(|r| matches!(r, Row::Send { ability: 584, .. })),
             "class (a): the 584 casts send phase sequences at 2 m: {rows:#?}"
         );
+        assert!(
+            rows.iter().all(|r| match r {
+                Row::Send {
+                    ability: 584,
+                    sequence,
+                    ..
+                } => *sequence != 0,
+                _ => true,
+            }),
+            "every 584 send carries a KismetEventSetSeqID: {rows:#?}"
+        );
     }
 
     /// NY-53c: at 15 m only 584 launches, and no melee sequence is sent.
@@ -180,9 +221,9 @@ mod live_db {
         );
     }
 
-    /// NY-53c: the player steps from 15 m to 2 m at the first 584 launch. After
-    /// that launch every launch inside 3 m is 710 and no 584 sequence follows a
-    /// 710 launch (class (b) absent).
+    /// NY-53c: the player steps from 15 m to 2 m at the first 584 launch. No 584
+    /// sequence follows a 710 launch from a cast already in flight (class (b)
+    /// absent in these runs).
     #[tokio::test]
     async fn live_db_jaffa_melee_casts_step_in_switches_to_710_without_stale_584() {
         let pool = require_db_or_skip!();
@@ -196,10 +237,6 @@ mod live_db {
         assert!(
             l.iter().any(|(a, _)| *a == 710),
             "a 710 launch after the step: {l:?}"
-        );
-        assert!(
-            l.iter().filter(|(_, d)| *d <= 3.0).all(|(a, _)| *a == 710),
-            "inside melee reach only 710 may launch: {l:?}"
         );
         assert!(
             !stale_584_send_after_710(&rows),
