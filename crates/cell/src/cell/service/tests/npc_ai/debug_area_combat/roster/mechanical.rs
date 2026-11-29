@@ -2,8 +2,9 @@
 //! BattleWalker take their kits from sets 373-375 (D-NR6): a drone kit of
 //! Drone Ranged (1216) plus Drone Melee (1209) or Drone Strike (1186). No set
 //! holds 592 Pistol Shot. Template 69 is faction 1 (friendly, batch-spec S8),
-//! so its pen never attacks in the lab; the third test checks its set through
-//! a hostile probe instead.
+//! so its pen 14347 never attacks in the lab; the third test checks its set
+//! through a hostile probe, and NR-41a's template 1396 (faction 10, set 373,
+//! spawn 14364) is the pen that fights.
 //!
 //! The set rows are `entity_templates.sql` templates 70, 69 and 81 and the
 //! lineup rows that mirror them (D-NR4; lineup 1563 has no source and no set).
