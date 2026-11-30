@@ -11,11 +11,27 @@
 //!             [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST]
 //!             [--yaw-degrees 0|90|180|270 with --first-at]
 //!             [--strip-lightmaps]
+//!   upk-patch verify <stock.upk> <patched.upk> [--touched 12,40] [--expect <expect.json>]
+//!   (one line per check; exits 1 at the first failed check)
+//!   upk-patch create-exports <in> <out> --spec <exports.json> [--edits <edits.json>]
+//!   (appends the exports, applies the edits, then runs `verify` against <in> with every
+//!   created and edited export touched; any error or failed check writes no output.
+//!   The spec is a list of {name, class, class_package, outer, archetype?, object_flags?,
+//!   body: {"CloneOf": {"export": N}} | {"Properties": [fields]}, depends?, depends_parent?};
+//!   a later entry or the edits may write "@name" for an earlier entry's ref. Edits
+//!   change stock exports only, e.g. ObjectArrayAppend of "@name" to a parent's Children.
+//!   A CloneOf export is verified with the donor's native tail length.)
 //!
 //! `set-properties` applies a JSON list of tagged-property edits, in order:
 //! `[{"export": <1-based ref or Group.Object path>, "name": "...", "array_index": 0,
 //! "value": {"Int": 3}}]`; values are Int, Float, Bool, Byte {enum_name, value},
-//! Name, Object, NameArray and CopyFrom {export}. The first error writes nothing.
+//! Name, Object, NameArray, CopyFrom {export}, Str (plain ASCII), ObjectArray
+//! (replaces the object-ref array) and ObjectArrayAppend (keeps its elements,
+//! appends), Struct {struct_name, base?, fields: [{name, array_index?, value}]} (tagged
+//! fields then None; Vector = Float X/Y/Z and Rotator = Int Pitch/Yaw/Roll, raw, absent
+//! fields 0; other atomic structs refused) and StructArrayAppend {struct_name, base?,
+//! elements} (`base` = {export, name, index}, a donor element in the same package). The
+//! first error writes nothing.
 //!
 //! `roundtrip` rewrites a package uncompressed with no content change.
 //! `clone-objects` copies each root (a 0-based export index in <source>) and
@@ -28,8 +44,10 @@
 //! sequence takes its own instance number (`_Seq`, `_Seq_0`, `_Seq_1`, ...).
 //! Both refuse to overwrite <in>, and both re-open the output to verify it.
 
+use cimmeria_upk::patcher::export_create::create_verified;
 use cimmeria_upk::patcher::name_audit::audit_client_names;
 use cimmeria_upk::patcher::property_write::{apply_edits, parse_edits};
+use cimmeria_upk::patcher::verify::{self as patch_check, parse_expect};
 use cimmeria_upk::patcher::{
     clone_objects_with_options, CloneReport, CloneRequest, PatchSession, Placement,
 };
@@ -45,7 +63,7 @@ fn fail(msg: &str) -> ! {
 
 fn usage() -> ! {
     eprintln!(
-        "Usage:\n  upk-patch roundtrip <in> <out>\n  upk-patch retain-level-actors <in> <out> --classes WorldInfo,Brush\n  upk-patch audit-names <package> [--from N]\n  upk-patch set-properties <in> <out> --edits <edits.json>\n  upk-patch clone-objects <target_in> <source> <out> --roots A,B,C [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST] [--yaw-degrees 0|90|180|270] [--strip-lightmaps]"
+        "Usage:\n  upk-patch roundtrip <in> <out>\n  upk-patch retain-level-actors <in> <out> --classes WorldInfo,Brush\n  upk-patch audit-names <package> [--from N]\n  upk-patch set-properties <in> <out> --edits <edits.json>\n  upk-patch clone-objects <target_in> <source> <out> --roots A,B,C [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST] [--yaw-degrees 0|90|180|270] [--strip-lightmaps]\n  upk-patch verify <stock.upk> <patched.upk> [--touched 12,40] [--expect <expect.json>]\n  upk-patch create-exports <in> <out> --spec <exports.json> [--edits <edits.json>]"
     );
     process::exit(1);
 }
@@ -375,6 +393,58 @@ fn main() {
             std::fs::write(output, &bytes).unwrap_or_else(|e| fail(&e.to_string()));
             println!("wrote {output} ({} bytes, uncompressed)", bytes.len());
             verify(input, output, &changed);
+        }
+        Some("create-exports") if args.len() >= 4 => {
+            let (input, output) = (&args[2], &args[3]);
+            refuse_in_place(input, output);
+            let read =
+                |p: &str| std::fs::read_to_string(p).unwrap_or_else(|e| fail(&e.to_string()));
+            let spec = read(flag(&args, "--spec").unwrap_or_else(|| usage()));
+            let edits = flag(&args, "--edits").map(read);
+            // create_verified installs the output only when every check passes.
+            let report =
+                create_verified(input, output, &spec, edits.as_deref(), |l| println!("{l}"))
+                    .unwrap_or_else(|e| fail(&e.to_string()));
+            for line in &report.lines {
+                println!("{line}");
+            }
+            if !report.ok {
+                process::exit(1);
+            }
+            let size = std::fs::metadata(output).map_or(0, |m| m.len());
+            println!("wrote {output} ({size} bytes, uncompressed)");
+        }
+        Some("verify") if args.len() >= 4 => {
+            // The checks run in order and stop at the first failure, so the last
+            // line printed names the failed check.
+            let stock = Package::open(&args[2]).unwrap_or_else(|e| fail(&e.to_string()));
+            let patched = Package::open(&args[3]).unwrap_or_else(|e| fail(&e.to_string()));
+            let touched: Vec<i32> = flag(&args, "--touched")
+                .unwrap_or("")
+                .split(',')
+                .filter(|p| !p.trim().is_empty())
+                .map(|p| {
+                    p.trim()
+                        .parse()
+                        .unwrap_or_else(|_| fail("bad --touched export"))
+                })
+                .collect();
+            let expect = match flag(&args, "--expect") {
+                Some(path) => {
+                    let json =
+                        std::fs::read_to_string(path).unwrap_or_else(|e| fail(&e.to_string()));
+                    parse_expect(&json).unwrap_or_else(|e| fail(&e.to_string()))
+                }
+                None => Vec::new(),
+            };
+            let report = patch_check::verify(&stock, &patched, &touched, &expect)
+                .unwrap_or_else(|e| fail(&e.to_string()));
+            for line in &report.lines {
+                println!("{line}");
+            }
+            if !report.ok {
+                process::exit(1);
+            }
         }
         _ => usage(),
     }

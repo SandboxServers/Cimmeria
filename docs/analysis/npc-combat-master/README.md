@@ -25,7 +25,7 @@ This campaign keeps investigation, implementation, client-patch approval, techni
 | Synchronization and timing findings | `worknotes/nm-a02-sync.md`, `re/client-combat-timing.md` | NM-A02, A07 |
 | Client patch requirements | `client-patch-requirements.md` | NM-C12 |
 | Client patches (versioned, reversible) | `data/client-patches/<id>/`, the `.upk` property writer in `crates/upk/` | NM-K01..K09 |
-| UPK patcher capability audit and tooling | [docs/engine/upk-patcher-capabilities.md](../../engine/upk-patcher-capabilities.md) (campaign-neutral, reusable); `re/upk-patcher-capability-audit.md` (body-specific); `upk_patch verify`, `create-exports`, string, struct and object-array writes | NM-K11..K15 (wave K0) |
+| UPK patcher capability audit and tooling | [docs/engine/upk-patcher-capabilities.md](../../engine/upk-patcher-capabilities.md) (campaign-neutral, reusable); `re/upk-patcher-capability-audit.md` (body-specific); `upk_patch verify`, `create-exports`, string, struct and object-array writes | NM-K11..K17 (wave K0) |
 | Patch publishing records | `worknotes/publish-<id>.md` | NM-K10 (the owner signs) |
 | Missing original asset inventory | `re/sound-inventory.md` (missing list), `worknotes/nm-d04-horden-audit.md`, `limitations.md`; reconstruction proposals kept apart in `reconstruction-proposals.md` | NM-C09, D04, G07 |
 | Corrective implementation backlog | [§ Packets](#packets) and the work-packet files | this PR |
@@ -236,7 +236,9 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-K14](work-packets-r3a.md#nm-k14-upk_patch-verify-patch-validation-command) | `upk_patch verify`: patch validation command | K0 | BlockedDependency | review-3 amendment merged | NF-07, NF-17 |
 | [NM-K12](work-packets-r3a.md#nm-k12-string-and-object-array-property-writes) | String and object-array property writes | K0 | BlockedDependency | review-3 amendment merged | NF-07, NF-17 |
 | [NM-K15](work-packets-r3a.md#nm-k15-struct-and-struct-array-property-writes) | Struct and struct-array property writes | K0 | BlockedDependency | NM-K11, NM-K12 merged into the K0 integration branch | NF-07, NF-17 |
-| [NM-K13](work-packets-r3a.md#nm-k13-export-creation-and-subtree-clone-in-packages-without-a-level) | Export creation and subtree clone in packages without a Level | K0 | BlockedDependency | NM-K11, NM-K15 merged into the K0 integration branch | NF-07, NF-17, NF-19 |
+| [NM-K16](work-packets-r3a.md#nm-k16-depends-table-rewrite-for-packages-with-real-depends-lists) | Depends-table rewrite for packages with real depends lists | K0 | BlockedDependency | NM-K11 merged into the K0 integration branch | NF-07, NF-17, NF-19 |
+| [NM-K13](work-packets-r3a.md#nm-k13-export-creation-and-subtree-clone-in-packages-without-a-level) | Export creation and subtree clone in packages without a Level | K0 | BlockedDependency | NM-K11, NM-K15, NM-K16 merged into the K0 integration branch | NF-07, NF-17, NF-19 |
+| [NM-K17](work-packets-r3a.md#nm-k17-verify-check-7-the-depends-table) | `verify` check 7: the depends table (wave K0 ruling D1) | K0 | BlockedDependency | wave K0 review pass-1 fix commit (N1-N4) on the K0 integration branch | NF-07, NF-17, NF-19 |
 | [NM-K01](work-packets-k1.md#nm-k01-upk-property-writer-and-upk_patch-set-properties) | upk property writer and `upk_patch set-properties` | K1a | Integrated (on main via #2105, 0c2a641ec) | none | NF-07, NF-17 |
 | [NM-K06](work-packets-k1.md#nm-k06-target-frame-pcall-lua-patch-d-nm11) | Target-frame pcall Lua patch (D-NM11) | K1a | BlockedDependency | NM-A08 merged; NM-A13 closed (wave-R1 ruling); patch id assigned | NF-02 |
 | [NM-K04](work-packets-k1.md#nm-k04-titan-heart-and-base-effects-patch-d-nm8) | Titan Heart and base effects patch (D-NM8) | K1b | BlockedDependency | waves K1a, K0 merged; NM-D06, NM-D13 merged; patch id assigned | NF-17 |
@@ -283,7 +285,7 @@ Each wave ships as one PR from its integration branch (D-NM18); details in [work
 | E3 | 5 | Roster fixes per category, applied per family | E2, C3 and D2 merged; NM-V03 and NM-V04 done or recorded `Test blocked`; each spec written at gate | `npc-combat-master/e3-integration` (`nm-e3-int`) | NM-E11..E15 |
 | F1 | 4 | Debug Area registry, survey, chunk-OBJ obstacle pass, layout proposal | campaign docs PR merged (F07: review-3 amendment merged) | `npc-combat-master/f1-integration` (`nm-f1-int`) | NM-F01, F02, F07, F03 |
 | F2 | 3 | Debug Area moves, guard, test route | F1 merged and D-NM19 | `npc-combat-master/f2-integration` (`nm-f2-int`) | NM-F04..F06 |
-| K0 | 5 | UPK patcher capability audit, `verify`, string, struct and object-array writes, export creation (D-NM27) | review-3 amendment merged | `npc-combat-master/k0-integration` (`nm-k0-int`) | NM-K11, K14, K12, K15, K13 |
+| K0 | 6 | UPK patcher capability audit, `verify`, string, struct and object-array writes, depends-table rewrite, export creation (D-NM27) | review-3 amendment merged | `npc-combat-master/k0-integration` (`nm-k0-int`) | NM-K11, K14, K12, K15, K16, K13 |
 | K1a | 3 | `.upk` property writer; target-frame and creature patches (D-NM10, D-NM11) | campaign docs PR merged (K01); K06 and K05 as their dependencies merge | `npc-combat-master/k1a-integration` (`nm-k1a-int`) | NM-K01, K06, K05 |
 | K1b | 3 | Titan patches (D-NM8, D-NM24) | K1a, K0 and D3 merged (K04 needs NM-D13); K02, K03 approved by D-NM24 | `npc-combat-master/k1b-integration` (`nm-k1b-int`) | NM-K04, K02, K03 |
 | K2 | 2 | Twilla and Ancient Drone patches | K1a and K0 merged; NM-D12, NM-D21, NM-D22 and NM-D23 merged, and OD-5 answered if K07's edit list leaves the Twilla package (K07) | `npc-combat-master/k2-integration` (`nm-k2-int`) | NM-K07, K08 |

@@ -21,7 +21,7 @@ const RF_HAS_STACK: u64 = 0x0200_0000_0000_0000;
 const ROTATOR_TURN: f32 = 65536.0;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Kind {
+pub(super) enum Kind {
     /// FStateFrame (Node, StateNode, ProbeMask, LatentAction, Offset), NetIndex, properties.
     Actor,
     /// TemplateOwnerClass, NetIndex, properties.
@@ -31,7 +31,7 @@ enum Kind {
 }
 
 impl Kind {
-    fn of(session: &PatchSession, index: usize) -> Result<Self> {
+    pub(super) fn of(session: &PatchSession, index: usize) -> Result<Self> {
         let export = &session.package.exports[index];
         Ok(
             if session.raw_export(index)?.object_flags & RF_HAS_STACK != 0 {
@@ -49,7 +49,7 @@ impl Kind {
     }
 
     /// (offsets of object refs in the prefix, NetIndex offset, property list offset)
-    fn layout(self) -> (&'static [usize], usize, usize) {
+    pub(super) fn layout(self) -> (&'static [usize], usize, usize) {
         match self {
             Kind::Actor => (&[0, 4], 28, 32),
             Kind::Component => (&[0], 4, 8),
@@ -148,7 +148,7 @@ fn actor_frame(session: &PatchSession, index: usize) -> Result<([f32; 3], i32)> 
     }
 }
 
-fn children_of(source: &PatchSession, index: usize) -> Vec<usize> {
+pub(super) fn children_of(source: &PatchSession, index: usize) -> Vec<usize> {
     let parent_ref = index as i32 + 1;
     (0..source.package.exports.len())
         .filter(|&i| source.package.exports[i].package_index == parent_ref)
@@ -330,7 +330,7 @@ const EMPTY_LOD_INFO: usize = 12;
 ///   refused rather than copied with stale refs.
 ///
 /// Anything else is baked data this cloner does not understand.
-fn tail_copies_verbatim(class: &str, tail: &[u8]) -> bool {
+pub(super) fn tail_copies_verbatim(class: &str, tail: &[u8]) -> bool {
     if tail.len() <= 8 && tail.iter().all(|&b| b == 0) {
         return true;
     }
@@ -400,6 +400,32 @@ fn is_baked_1d_tail(tail: &[u8]) -> bool {
 fn is_world_position(kind: Kind, name: &str) -> bool {
     (kind == Kind::Actor && name == "Location")
         || (kind == Kind::Component && name == "OldPosition")
+}
+
+/// One non-actor export cloned with no placement and no `Level` (the tables
+/// still need `export_map` to cover every ref in it). Actors are refused:
+/// they must be listed in the level's actor array, which this path never edits.
+pub(super) fn clone_plain(
+    target: &mut PatchSession,
+    source: &PatchSession,
+    export_map: &HashMap<i32, i32>,
+    index: usize,
+    is_root: bool,
+) -> Result<ClonedObject> {
+    let kind = Kind::of(source, index)?;
+    if kind == Kind::Actor {
+        return err(format!(
+            "export {index} is an actor; cloning it needs a level"
+        ));
+    }
+    let identity = Transform {
+        from: [0.0; 3],
+        to: [0.0; 3],
+        yaw_delta: 0,
+    };
+    clone_one(
+        target, source, export_map, index, kind, is_root, &identity, false,
+    )
 }
 
 fn clone_one(

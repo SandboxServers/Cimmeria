@@ -1,8 +1,14 @@
 //! Patcher tests run against small synthetic Epic-486 packages written to the
 //! temp dir, so they need no client files.
 
+mod depends;
+mod export_create;
 pub(crate) mod fixtures;
+mod property_values;
 mod property_write;
+mod struct_write;
+mod verify;
+mod verify_depends;
 
 use byteorder::{ByteOrder, LittleEndian};
 
@@ -795,18 +801,6 @@ fn real_depends_lists_survive_a_replace_verbatim() {
         pkg.read_export_data(&pkg.exports[1]).unwrap(),
         vec![5, 6, 7, 8]
     );
-    let _ = std::fs::remove_file(path);
-}
-
-#[test]
-fn adding_an_export_to_a_package_with_real_depends_lists_is_refused() {
-    let path = write_temp("depends-add", &package_with_real_depends());
-    let mut session = PatchSession::open(&path).unwrap();
-    let entry = session.raw_export(0).unwrap().clone();
-    session.add_export(entry, vec![0; 4]);
-    let err = session.finish().unwrap_err().to_string();
-    assert!(err.contains("proper walk"), "{err}");
-    assert!(!err.contains("  "), "stray spaces in the message: {err}");
     let _ = std::fs::remove_file(path);
 }
 
