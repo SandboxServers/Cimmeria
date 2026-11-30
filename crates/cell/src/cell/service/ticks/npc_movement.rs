@@ -204,7 +204,7 @@ pub(in crate::cell::service) fn npc_movement_tick(space_mgr: &mut SpaceManager) 
             check_ground(space_mgr, npc_id, cur_pos, snapped, next_wp, snap_source);
             let remaining_after = if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
                 npc.nav_path.pop_front();
-                npc.direction = cimmeria_common::Vector3::new(0.0, yaw, 0.0);
+                crate::cell::service::npc_ai::turn_toward(npc, yaw);
                 npc.nav_path.len()
             } else {
                 0
@@ -311,9 +311,9 @@ pub(in crate::cell::service) fn npc_movement_tick(space_mgr: &mut SpaceManager) 
             space_mgr.update_entity_position(npc_id, [new_x, new_y, new_z], [0, 0, 0], velocity);
             let stepped = cimmeria_common::Vector3::new(new_x, new_y, new_z);
             check_ground(space_mgr, npc_id, cur_pos, stepped, next_wp, y_source);
-            // Set yaw directly as radians (pack_angle reads direction.y)
+            // Turn toward the leg at the pawn rate (pack_angle reads direction.y)
             if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
-                npc.direction = cimmeria_common::Vector3::new(0.0, yaw, 0.0);
+                crate::cell::service::npc_ai::turn_toward(npc, yaw);
             }
         }
     }

@@ -344,6 +344,7 @@ async fn pinned_melee_only_npc_holds_fire_instead_of_swinging_at_air() {
 
     let capture = LogCapture::install();
     tick(&mut mgr).await;
+    crate::cell::service::npc_ai::settle_facing(&mut mgr);
 
     let npc = mgr.get_entity(200).unwrap();
     assert!(
