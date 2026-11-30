@@ -18,23 +18,23 @@ Current Cimmeria runtime observed:
 | Ability | Class | Template (pen or id) | Dist | Seeded cooldown | Launch passes | Observed cadence |
 |---|---|---|---|---|---|---|
 | 559 | NID Guard | DebugArea_Ref_NID (24) | 8 m | 1.5 s | 39, 59, ..., 299 (14) | every 20 passes (2 s) |
-| 559 | NR36 | NR36_1395 (1395) | 8 m | 1.5 s | 39, 59, ... (asserted) | every 20 passes (2 s) |
+| 559 | NR36 | NR36_1395 (1395) | 8 m | 1.5 s | 39, then every 20 passes (asserted, not logged) | every 20 passes (2 s) |
 | 221 | PRU | DebugArea_Ref_PRU (4) | 8 m | 2 s | 39, 59, ..., 299 (14) | every 20 passes (2 s) |
-| 1216 | NR41a | NR41a_1396 (1396) | 8 m | seeded | asserted, cadence per cooldown | per cooldown |
+| 1216 | NR41a | NR41a_1396 (1396) | 8 m | 1.5 s | 39, then every 20 passes (asserted, not logged) | every 20 passes (2 s) |
 | 1433 | ScavDog Mob Strike | DebugArea_Ref_ScavDog (76) | 2 m | 2 s | 39, 59, ..., 299 (14) | every 20 passes (2 s) |
-| 983 | Carnosaur | Carnosaur_71 (71) | 2 m | seeded | asserted, cadence per cooldown | per cooldown |
+| 983 | Carnosaur | Carnosaur_71 (71) | 2 m | 3 s | 39, then every 40 passes (asserted, not logged) | every 40 passes (4 s) |
 | 3510 | Straegis Beacon Pulse | DebugArea_Ref_Beacon (77) | 8 m | 3 s | 39, 79, ..., 279 (7) | every 40 passes (4 s) |
 | 584 | Jaffa Guard staff ranged | DebugArea_Ref_JaffaGuard (1380) | 15 m | 3 s | 39, 79, ..., 279 (7) | every 40 passes (4 s) |
-| 584 | Jaffa_34 (34) | Jaffa_34 (34) | 15 m | seeded | asserted, cadence per cooldown | per cooldown |
+| 584 | Jaffa staff ranged | Jaffa_34 (34) | 15 m | 3 s | 39, then every 40 passes (asserted, not logged) | every 40 passes (4 s) |
 | 710 | Jaffa Guard Staff Melee AA | DebugArea_Ref_JaffaGuard (1380) | 2 m | 2 s | 39, 59, ..., 299 (14) | every 20 passes (2 s) |
-| 710 | Jaffa_34 (34) | Jaffa_34 (34) | 2 m | seeded | asserted, cadence per cooldown | per cooldown |
+| 710 | Jaffa Staff Melee AA | Jaffa_34 (34) | 2 m | 2 s | 39, then every 20 passes (asserted, not logged) | every 20 passes (2 s) |
 
 Reading: each seeded cooldown is rounded up to the next 2 s AI tick. 1.5 s and 2 s both launch every tick (2 s). 3 s launches every second tick (4 s).
 The rows marked "asserted" are checked by the test (first launch 39, cadence `ceil(cooldown / 2) * 20` passes) and pass; their per-pass values were not recorded in the logged run (the test prints them only on failure).
 
 ## Per-class message order
 
-Current Cimmeria runtime observed (first run log, passes of the six original classes):
+Current Cimmeria runtime observed (first run log for the six original classes; for the five added classes only what the test asserts, per-row passes not logged):
 
 | Ability | First launch | Warmup / method 19 pass | Source pass | Hit pass | method 14 / method 1 / method 20 pass | Facing, first launch | Facing, later launches |
 |---|---|---|---|---|---|---|---|
@@ -44,10 +44,15 @@ Current Cimmeria runtime observed (first run log, passes of the six original cla
 | 584 | 39 | 39 | 39 | none in 300 passes | 39 | 40 | same pass (79) |
 | 710 | 39 | 39 | 39 | none in 300 passes | 39 | 40 | same pass (59, 79) |
 | 3510 | 39 | 39 | 39 | none in 300 passes | 39 | 40 | same pass (79) |
+| 559 (1395) | 39 | not recorded | 39 (asserted) | none in 300 passes (asserted) | not recorded | 40 (asserted) | same pass (asserted) |
+| 1216 (1396) | 39 | not recorded | 39 (asserted) | none in 300 passes (asserted) | not recorded | 40 (asserted) | same pass (asserted) |
+| 983 (71) | 39 | not recorded | 39 (asserted) | none in 300 passes (asserted) | not recorded | 40 (asserted) | same pass (asserted) |
+| 584 (34) | 39 | not recorded | 39 (asserted) | none in 300 passes (asserted) | not recorded | 40 (asserted) | same pass (asserted) |
+| 710 (34) | 39 | not recorded | 39 (asserted) | none in 300 passes (asserted) | not recorded | 40 (asserted) | same pass (asserted) |
 
 Columns, by method index (`crates/wire/src/cell/client_methods`):
-- method 19: `ON_STATE_FIELD_UPDATE` (being.rs). Not Ability_End: unidentified as the Ability_End send.
-- method 14: `ON_EFFECT_RESULTS` (being.rs). Not Ability_End: unidentified as the Ability_End send.
+- method 19: `ON_STATE_FIELD_UPDATE` (being.rs). Not tied to a warmup or to Ability_End; the column heading "Warmup / method 19 pass" only records when the NPC's method 19 message goes out.
+- method 14: `ON_EFFECT_RESULTS` (being.rs).
 - method 1: `ON_SEQUENCE` (spawnable_entity.rs), the player's onSequence.
 - method 20: `ON_STAT_UPDATE` (combatant.rs).
 - The `Ability_End` send itself could not be tied to a constant: unidentified.
