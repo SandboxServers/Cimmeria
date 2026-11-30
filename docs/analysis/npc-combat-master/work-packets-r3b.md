@@ -175,7 +175,7 @@ Ghidra lock rule for both packets: before the first Ghidra step, check that the 
 **Acceptance.**
 
 - D22-1: Q1, Q2 and Q4 each have an answer with an evidence class and a status label, or are UNRESOLVED with a C15 status and the next source. Q5 is cited from NM-A23.
-- D22-2: the verdict (a), (b) or (c), with its evidence. For (a) and (b), the edit list is in the K11 row format, with export numbers in both bases.
+- D22-2: the verdict (a), (b), (c) or (d), with its evidence. For (a) and (b), the edit list is in the K11 row format, with export numbers in both bases. For (d), the named missing evidence and, if a candidate list is given, a label that it is not the gate's list.
 
 **Rules.** The shared block above, with `<ID>` = `NM-D22`, plus the Ghidra lock rule of this wave. No lab.
 

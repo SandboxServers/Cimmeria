@@ -8,7 +8,7 @@ The PR #2100 live UAT (2026-11-29, 334 rows) shows that NPC combat deals damage 
 
 This campaign keeps investigation, implementation, client-patch approval, technical verification and live UAT apart (handoff 19). Nothing here is marked done on automated tests alone: a row is Done only after NM-G03 (lab) or NM-G04 (tester) confirms it live, or when an approved limitation is recorded.
 
-- Base: main 3f87b7e1f (PR #2100 merged). Host: Windows. 127 packets in 34 waves (Lomiada's PR #2101 review added waves A4, E0, E3, K1, K2 and V1-V4, D-NM23; the amendment review split K1 into K1a and K1b, added the rolling wave K3 and the follow-up packets NM-B09, C06a and C06b; the NM-D05 pass-3 ruling added the follow-up NM-D05-F1 to wave D1; Lomiada's review 3 (2026-11-30, D-NM30) added waves K0, V0, R1 and E0b, NM-F07 to F1 and NM-A20 to K3: 18 packets; her follow-up the same day added NM-B11, B12 and B13 to B2 and the new wave G0 with NM-G08: 4 packets).
+- Base: main 3f87b7e1f (PR #2100 merged). Host: Windows. 130 packets in 36 waves (Lomiada's PR #2101 review added waves A4, E0, E3, K1, K2 and V1-V4, D-NM23; the amendment review split K1 into K1a and K1b, added the rolling wave K3 and the follow-up packets NM-B09, C06a and C06b; the NM-D05 pass-3 ruling added the follow-up NM-D05-F1 to wave D1; Lomiada's review 3 (2026-11-30, D-NM30) added waves K0, V0, R1 and E0b, NM-F07 to F1 and NM-A20 to K3: 18 packets; her follow-up the same day added NM-B11, B12 and B13 to B2 and the new wave G0 with NM-G08: 4 packets; the wave-R1 ruling (D-NM32) added wave R2 with NM-A23 and NM-D22: 2 packets; the NM-D22 ruling added wave R3 with NM-D23: 1 packet).
 - What is tested: nothing in this folder is live-verified. The UAT rows are the tester's observations on the build the raw header names (D-NM21).
 
 ## Deliverables (handoff 17)
@@ -45,7 +45,7 @@ Counts are UAT rows per finding (a row can carry one finding). Row-level mapping
 |---|---|---|---|---|
 | NF-01 | Animation, effect, sound and damage are not synchronous | 4 | 13 / 8 / 0 | NM-A01, A02, A07 -> A10, A14, A15..A18; per NPC D09, D10, D18 |
 | NF-02 | Target frame: portrait, Health and Focus missing or intermittent | 6 | 7 / 4 / 2 | NM-A04, A08, A19 -> A13, A20, K06 (D-NM11; logs only, does not close NF-02); TF-1..TF-9 in V03 |
-| NF-03 | Persistent effects and attacks after death (Beacon beam, red circles) | 7 | 12 / 1 / 1 | NM-A05, A09, A22 -> A12 (10 cleanup events), D08 |
+| NF-03 | Persistent effects and attacks after death (Beacon beam, red circles) | 7 | 12 / 1 / 1 | NM-A05, A09, A22, A23 -> A12 (11 cleanup events), D08 |
 | NF-04 | Player melee does not land | 5 | 6 / 1 / 0 | NM-A03, A21 -> A11 |
 | NF-05 | Turning snaps instead of rotating | 8 | 4 / 7 / 0 | NM-B01 -> B02, A10, A18 |
 | NF-06 | Spacing and collision: NPCs stand inside the player or too far | 8 | 11 / 4 / 1 | NM-B03, B09, B10, B05 -> B04; B11, B13 -> B12 (D-NM31 conditional); roster E14 |
@@ -61,7 +61,7 @@ Counts are UAT rows per finding (a row can carry one finding). Row-level mapping
 | NF-16 | Peaceful NPCs must stay peaceful | 9.8, 11 | 4 / 0 / 0 | NM-D05, D05-F1 |
 | NF-17 | Straegis Titan boss behaviour and presentation | 9.1 | 0 / 0 / 8 | NM-D06 -> K0, D13, K04 (D-NM8), K02, K03 (D-NM24) |
 | NF-18 | Horden has no complete client assets (no UAT row) | 9.20 | no row | NM-D04 -> D14 (D-NM12, D-NM9) |
-| NF-19 | Twilla Tree upper half keeps turning, also after death | 9.13 | 0 / 4 / 0 | NM-D12, D21 -> K0, K07 (D-NM10) |
+| NF-19 | Twilla Tree upper half keeps turning, also after death | 9.13 | 0 / 4 / 0 | NM-D12, D21, A23, D22, D23 -> K0, K07 (D-NM10) |
 | NF-20 | Ashrak Assassin ribbon, T-pose on hit, cannot be killed | 9.6 | 1 / 3 / 0 | NM-D01, D20 -> D15; D11 |
 | NF-21 | Regression: disengage, return, re-aggro, target clear, two-player switch | 15 | 6 / 0 / 1 | NM-B08, G08; V01..V04 § 15 smoke rows, G03, G04 |
 | NF-22 | Debug Area test layout (no UAT row) | 12 | no row | NM-F01..F07 (D-NM19) |
