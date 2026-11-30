@@ -21,12 +21,12 @@ Each claim carries two labels. The first is the campaign evidence class: ORIGINA
 
 ## 1. What the server sends
 
-CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (the UAT shows the corpse and the respawn; the death packet itself was not tapped in this packet).
+CURRENT CIMMERIA IMPLEMENTATION / Not tested (read from source and seeds; the UAT shows the corpse and the respawn, but the death packet itself was not tapped).
 
 - `send_death_sequence` in `crates/cell-combat/src/cell/abilities/death/side_effects.rs:33` uses event set 1025 for every entity (line 38). It sends event `EVENT_ENTITY_DEATH = 5001` (line 26) as sequence 2140, script `KIS-abilities_human.Death`, with no NVPs.
 - The template's own event set (570) is not read on this path. Set 570 binds sequence 1104 to the same script, so reading it would change nothing for these bodies.
 - The order on the wire is the HEALTH update, then `onStateFieldUpdate` (BSF_DEAD set, BSF_InCombat cleared), then `onSequence`.
-- The corpse stays 20 s, so an early despawn does not hide the death.
+- The corpse stays until the spawn row's respawn_secs runs out (crates/cell-combat/src/cell/combat/state.rs:72); the five Z14 rows were not read for their value, so an early despawn is not ruled out by this page.
 
 So for 71, 73, 74, 75 and 81 the server side is identical. **The server sends the death; there is no server row to fix for any of the five bodies.** CURRENT CIMMERIA IMPLEMENTATION / Not tested (no packet tap in this packet).
 
@@ -77,7 +77,7 @@ These are reads of the cooked AnimTree, BodySet and AnimSet exports in each body
 | 75 Rhinolion (`MOB_Rhinolion`) | #11 `AnimNodeBlendList` | **none** | #10 `AnimNodeBlendBySpeed` `BlendBySpeed` | #166 `Playback` | FAIL |
 | 81 Ancient Drone (`MOB_AncientDrone`) | #131 `SGWAnim_MaskChooser` (no `NodeName`) | no blend list | `Masked`: #14 `AnimNodeBlendBySpeed` | `UnMasked`: #16 `AnimNodeSequence` | FAIL |
 
-The UAT results are from [uat-row-map-2.md](../evidence/uat-row-map-2.md), row 12, "Todesanimation vorhanden".
+The UAT results are from [uat-row-map-2.md](../evidence/uat-row-map-2.md), row 12 "Todesanimation vorhanden (Retest)" for 71, 73, 74 and 75, and row 11 "Todesanimation vorhanden" for 70 and 81.
 
 Notes on the reads:
 
@@ -102,10 +102,10 @@ Two links in the chain were not traced live:
 
 | Body | Death sequence the client asks for | In the body's AnimSet? | Server sends it? | Client can play it visibly? | Verdict | Labels |
 |---|---|---|---|---|---|---|
-| 71 Carnosaur | `sDeath1` (hook `MOB-Death`, float 1.0) | yes, 2.000 s | yes (2140 / 5001, set 1025) | yes: `PlaybackChooser` switches to `Playback` | **No change** | ORIGINAL CLIENT VERIFIED / Original asset verified (assets); UAT PASS |
-| 73 Lenny | `sDeath1` (hook) | yes, 1.733 s (NY-53e: STRONGLY INFERRED) | yes | yes | **No change** | as 71; the AnimSet entry STRONGLY INFERRED |
-| 74 AMBRat | `sDeath1` (hook `KD_MOBs.MOB-Death`) | yes, `Ambrat_Anim` export #12, 1.833 s, plus `sDeath1Pose` #16 | yes | **no**: the blend list is unnamed, so `Playback` stays at weight 0 | **Client patch**: name blend list #7 `PlaybackChooser` | assets ORIGINAL CLIENT VERIFIED / Original asset verified; cause STRONGLY INFERRED / Strongly inferred |
-| 75 Rhinolion | `sDeath1` (hook) | yes, 2.833 s (`MOB_Rhinolion_Anims`) | yes | **no**: same as 74 | **Client patch**: name blend list #11 `PlaybackChooser` | as 74 |
+| 71 Carnosaur | `sDeath1` (`MOB-Death` is in the name table; slot wiring is O3; float 1.0 from NY-53i-b) | yes, 2.000 s | yes (2140 / 5001, set 1025) | yes: `PlaybackChooser` switches to `Playback` | **No change** | ORIGINAL CLIENT VERIFIED / Original asset verified (assets); UAT PASS |
+| 73 Lenny | `sDeath1` (`MOB-Death` in the name table; wiring O3) | yes, 1.733 s (NY-53e: STRONGLY INFERRED) | yes | yes | **No change** | as 71; the AnimSet entry STRONGLY INFERRED |
+| 74 AMBRat | `sDeath1` (`MOB-Death` and `KD_MOBs` are in the name table; slot wiring is O3) | yes, `Ambrat_Anim` export #12, 1.833 s, plus `sDeath1Pose` #16 | yes | **no**: the blend list is unnamed, so `Playback` stays at weight 0 | **Client patch**: name blend list #7 `PlaybackChooser` | assets ORIGINAL CLIENT VERIFIED / Original asset verified; cause STRONGLY INFERRED / Strongly inferred |
+| 75 Rhinolion | `sDeath1` (`MOB-Death` in the name table; wiring O3) | yes, 2.833 s (`MOB_Rhinolion_Anims`) | yes | **no**: same as 74 | **Client patch**: name blend list #11 `PlaybackChooser` | as 74 |
 | 81 Ancient Drone | random `sDeath1` or `sDeath2` (no hook) | **no**: `AncientDrone_Anim` holds `Death1` 2.467 s and `Death2` 3.433 s | yes | **no**: no `Playback` node, no `PlaybackChooser`, and no matching name | **Client patch** (NM-K08 carries the body-81 edits) | tables ORIGINAL CLIENT VERIFIED / Original asset verified; screen result UNRESOLVED |
 
 No body needs a server row change, and no asset the patch would need is absent. **No body falls under "asset absent".** The Drone's death clips exist, under other names. Renaming them or wiring a tree for them is the client patch.
