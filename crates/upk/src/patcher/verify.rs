@@ -14,6 +14,7 @@ use byteorder::{ByteOrder, LittleEndian};
 use serde::Deserialize;
 
 use super::name_audit::audit_client_names;
+use super::verify_depends;
 use crate::error::{Result, UpkError};
 use crate::exports::ExportEntry;
 use crate::imports::ImportEntry;
@@ -52,7 +53,7 @@ pub fn parse_expect(json: &str) -> Result<Vec<Expect>> {
     serde_json::from_str(json).map_err(|e| UpkError::Parse(format!("expect list: {e}")))
 }
 
-/// Runs the six checks in order and stops at the first failure. Checks:
+/// Runs the seven checks in order and stops at the first failure. Checks:
 ///
 /// 1. both packages open (every export's data reads);
 /// 2. the stock name and import tables are an unchanged prefix of the patched
@@ -65,7 +66,8 @@ pub fn parse_expect(json: &str) -> Result<Vec<Expect>> {
 ///    `Expect.tail_bytes` bytes, 0 when unset);
 /// 5. every object ref in a touched or new export's properties, including
 ///    inside arrays and structs, is in range and matches `Expect.class`;
-/// 6. `name_audit` passes on the new exports (every name loads on the client).
+/// 6. `name_audit` passes on the new exports (every name loads on the client);
+/// 7. the depends table holds one list per export, every stock list is a prefix of its patched list, and every added ref is in range and not repeated in its list.
 ///
 /// Structural errors (a touched export that is not a stock export, a
 /// package without a property list) are reported as failed checks, not as
@@ -80,7 +82,7 @@ pub fn verify(
         lines: Vec::new(),
         ok: true,
     };
-    let steps: [(&str, &dyn Fn() -> Outcome); 6] = [
+    let steps: [(&str, &dyn Fn() -> Outcome); 7] = [
         ("1 open", &|| open_all(stock, patched)),
         ("2 tables", &|| tables(stock, patched, touched)),
         ("3 untouched data", &|| {
@@ -91,6 +93,7 @@ pub fn verify(
             object_refs(stock, patched, touched, expect)
         }),
         ("6 names", &|| names(stock, patched)),
+        ("7 depends", &|| verify_depends::check(stock, patched)),
     ];
     // Lazy on purpose: a later check does not run once an earlier one failed.
     for (step, check) in steps {

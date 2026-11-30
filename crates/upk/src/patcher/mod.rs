@@ -29,6 +29,7 @@ pub mod property_write;
 pub mod raw_tables;
 pub mod struct_write;
 pub mod verify;
+pub mod verify_depends;
 
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;

@@ -119,7 +119,7 @@ fn untouched_patch_verifies() {
         &texture_expect("Texture2D"),
     );
     assert!(report.ok, "{:?}", report.lines);
-    assert_eq!(report.lines.len(), 6, "{:?}", report.lines);
+    assert_eq!(report.lines.len(), 7, "{:?}", report.lines);
 }
 
 #[test]
@@ -347,7 +347,7 @@ fn set_properties_output_verifies() {
     let patched = session.finish().unwrap();
     let report = run("vf-sp", &stock_bytes, &patched, &[2], &[]);
     assert!(report.ok, "{:?}", report.lines);
-    assert_eq!(report.lines.len(), 6, "{:?}", report.lines);
+    assert_eq!(report.lines.len(), 7, "{:?}", report.lines);
     assert!(
         report.lines.iter().all(|l| l.contains(": ok,")),
         "{:?}",
