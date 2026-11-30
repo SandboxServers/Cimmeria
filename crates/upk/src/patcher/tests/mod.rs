@@ -3,6 +3,7 @@
 
 pub(crate) mod fixtures;
 mod property_write;
+mod verify;
 
 use byteorder::{ByteOrder, LittleEndian};
 
