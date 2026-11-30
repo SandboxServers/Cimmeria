@@ -1,0 +1,366 @@
+//! NM-A02 (TEST ONLY, NOT TESTED LIVE): measures, per attack class, which messages
+//! one NPC cast sends to a witnessing player, in which AoI pass each goes out, and
+//! how the 2 s AI cadence quantizes each cooldown. Findings: NF-01, NF-14. The
+//! measured tables go to `docs/analysis/npc-combat-master/worknotes/nm-a02-sync.md`.
+//!
+//! The loop mirrors `sync_cadence.rs` (and `message_loop.rs:100-253`): AoI tick,
+//! counter, `warmup_tick`, `npc_movement_tick`, `npc_ai_tick` on every 20th pass,
+//! `npc_ai_retry_sweep`, then drain and sleep 100 ms. Each class gets its own test,
+//! so the classes run in parallel. The tests pin today's ordering and change no
+//! runtime code.
+
+use std::f32::consts::FRAC_PI_2;
+
+/// The Straegis Beacon template (77) that carries ability 3510.
+const BEACON: i32 = 77;
+
+/// One recorded row, tagged with the pass that sent it.
+#[derive(Debug, Clone, PartialEq)]
+enum Row {
+    /// An avatar update for the NPC; `yaw` is `direction.y`.
+    Moved { pass: usize, yaw: f32 },
+    /// The NPC's cooldown for `ability` started (the AI launched it).
+    Launch { pass: usize, ability: i32 },
+    /// An `onSequence` from the NPC (a Source sequence): pass, sequence, cast.
+    Source(usize, i32, i32),
+    /// An `onSequence` for the player in 2002..=2006 (a hit): pass, sequence, cast.
+    Hit(usize, i32, i32),
+    /// Any other message to the player (effect results, stats): pass and name.
+    Other(usize, String),
+}
+
+impl Row {
+    fn pass(&self) -> usize {
+        match self {
+            Row::Moved { pass, .. }
+            | Row::Launch { pass, .. }
+            | Row::Source(pass, ..)
+            | Row::Hit(pass, ..)
+            | Row::Other(pass, _) => *pass,
+        }
+    }
+}
+
+/// Smallest absolute angle between two yaws, in radians.
+fn angle_diff(a: f32, b: f32) -> f32 {
+    let d = (a - b).rem_euclid(2.0 * std::f32::consts::PI);
+    d.min(2.0 * std::f32::consts::PI - d)
+}
+
+/// The first pass at or after `from` whose `Moved` yaw is within 10 degrees of
+/// `bearing` (the facing write that turns the caster toward the player).
+fn facing_pass_from(rows: &[Row], from: usize, bearing: f32) -> Option<usize> {
+    rows.iter().find_map(|r| match r {
+        Row::Moved { pass, yaw }
+            if *pass >= from && angle_diff(*yaw, bearing) <= 10f32.to_radians() =>
+        {
+            Some(*pass)
+        }
+        _ => None,
+    })
+}
+
+/// The first pass at or after `from` where a row matching `keep` is sent.
+fn first_pass_from(rows: &[Row], from: usize, keep: impl Fn(&Row) -> bool) -> Option<usize> {
+    rows.iter()
+        .filter(|r| r.pass() >= from && keep(r))
+        .map(Row::pass)
+        .min()
+}
+
+#[test]
+fn classifier_finds_the_first_facing_pass_at_or_after_a_launch() {
+    let bearing = -FRAC_PI_2;
+    let mv = |pass, yaw| Row::Moved { pass, yaw };
+    let rows = [
+        mv(0, FRAC_PI_2),
+        mv(1, bearing + 9f32.to_radians()),
+        mv(3, bearing),
+    ];
+    assert_eq!(facing_pass_from(&rows, 0, bearing), Some(1));
+    assert_eq!(facing_pass_from(&rows, 2, bearing), Some(3));
+    assert_eq!(facing_pass_from(&rows[..1], 0, bearing), None);
+}
+
+mod live_db {
+    use super::super::super::live_db::{fight_space, set_pools, spawn};
+    use super::super::super::PLAYER;
+    use super::super::{JAFFA_GUARD, NID, PRU, SCAVDOG};
+    use super::{facing_pass_from, first_pass_from, Row, BEACON, FRAC_PI_2};
+    use cimmeria_content_engine::chain::ChainEngine;
+    use tokio::sync::mpsc;
+
+    use crate::cell::content::EngineEvents;
+    use crate::cell::messages::CellToBaseMsg;
+    use crate::cell::space_manager::SpaceManager;
+    use crate::cell::spawner::{load_event_set_sequences, load_spawn_templates};
+    use crate::mercury::method_idx::ON_SEQUENCE;
+    use crate::test_support::require_db_or_skip;
+
+    const NPC: u32 = 0x7000_0055;
+    /// Passes per run (100 ms each): the first launch plus at least 3 more casts
+    /// for every class with a cooldown up to 6 s.
+    const PASSES: usize = 300;
+
+    /// One attack class: the ability, the seeded template (tag, id) that carries
+    /// it, and the NPC-to-player distance in metres.
+    struct Class {
+        ability: i32,
+        template: (&'static str, i32),
+        dist: f32,
+    }
+
+    /// The classes this packet can seed. 559 and 221 use the Z12 pens (NID,
+    /// PRU); 1433 the ScavDog pen; 584 and 710 the Praxis Jaffa Guard (the
+    /// spec's Jaffa 34 is not the seeded pen); 3510 the Beacon (77). 733, 983
+    /// and 1216 are skipped: their template binding is not in the seeds this
+    /// packet reads (see the worknote).
+    const CLASSES: [Class; 6] = [
+        Class {
+            ability: 559,
+            template: NID,
+            dist: 8.0,
+        },
+        Class {
+            ability: 221,
+            template: PRU,
+            dist: 8.0,
+        },
+        Class {
+            ability: 1433,
+            template: SCAVDOG,
+            dist: 2.0,
+        },
+        Class {
+            ability: 584,
+            template: JAFFA_GUARD,
+            dist: 15.0,
+        },
+        Class {
+            ability: 710,
+            template: JAFFA_GUARD,
+            dist: 2.0,
+        },
+        Class {
+            ability: 3510,
+            template: ("DebugArea_Ref_Beacon", BEACON),
+            dist: 8.0,
+        },
+    ];
+
+    fn name_of(m: &CellToBaseMsg) -> String {
+        let s = format!("{m:?}");
+        let kind = s.split([' ', '{', '(']).next().unwrap_or("");
+        match m {
+            CellToBaseMsg::WitnessEntityMethod {
+                entity_id,
+                method_index,
+                ..
+            }
+            | CellToBaseMsg::EntityMethodCall {
+                entity_id,
+                method_index,
+                ..
+            } => format!("{kind}(entity {entity_id}, method {method_index})"),
+            _ => kind.to_string(),
+        }
+    }
+
+    fn drain(rx: &mut mpsc::Receiver<CellToBaseMsg>, pass: usize, rows: &mut Vec<Row>) {
+        while let Ok(m) = rx.try_recv() {
+            match m {
+                CellToBaseMsg::EntityMoved {
+                    witness_id: PLAYER,
+                    entity_id: NPC,
+                    direction,
+                    ..
+                } => rows.push(Row::Moved {
+                    pass,
+                    yaw: direction[1],
+                }),
+                CellToBaseMsg::WitnessEntityMethod {
+                    witness_id: PLAYER,
+                    entity_id,
+                    method_index: ON_SEQUENCE,
+                    args,
+                    ..
+                } => {
+                    let sequence = i32::from_le_bytes(args[0..4].try_into().unwrap());
+                    let cast = i32::from_le_bytes(args[args.len() - 4..].try_into().unwrap());
+                    if entity_id == NPC {
+                        rows.push(Row::Source(pass, sequence, cast));
+                    } else if entity_id == PLAYER && (2002..=2006).contains(&sequence) {
+                        rows.push(Row::Hit(pass, sequence, cast));
+                    } else {
+                        rows.push(Row::Other(
+                            pass,
+                            format!("onSequence({entity_id},{sequence})"),
+                        ));
+                    }
+                }
+                CellToBaseMsg::EntityMethodCall {
+                    entity_id: PLAYER,
+                    method_index: ON_SEQUENCE,
+                    args,
+                } if (2002..=2006)
+                    .contains(&i32::from_le_bytes(args[0..4].try_into().unwrap())) =>
+                {
+                    let sequence = i32::from_le_bytes(args[0..4].try_into().unwrap());
+                    let cast = i32::from_le_bytes(args[args.len() - 4..].try_into().unwrap());
+                    rows.push(Row::Hit(pass, sequence, cast));
+                }
+                CellToBaseMsg::EntityMoved { .. } => {}
+                other => rows.push(Row::Other(pass, name_of(&other))),
+            }
+        }
+    }
+
+    /// Run one class: the NPC starts facing away from the player (bearing -pi/2
+    /// from the NPC to the player at x = 0), so its turn is observable.
+    async fn run(pool: &sqlx::PgPool, class: &Class) -> (Vec<Row>, Vec<usize>) {
+        let templates = load_spawn_templates(pool).await.expect("templates load");
+        let mut mgr: SpaceManager = fight_space(pool, [0.0, 0.0, 0.0]).await;
+        mgr.sequence_map = load_event_set_sequences(pool).await.expect("sequences");
+        set_pools(&mut mgr, PLAYER, 1_000_000, 1_000_000);
+        mgr.connect_entity(PLAYER);
+        spawn(&mut mgr, &templates, NPC, class.template.1, class.dist, 0.0);
+        let _ = mgr.compute_aoi_changes();
+        mgr.get_entity_mut(NPC).unwrap().direction.y = FRAC_PI_2;
+
+        let (tx, mut rx) = mpsc::channel(65_536);
+        let engine = ChainEngine::new();
+        let events = EngineEvents(&engine);
+        let mut rows = Vec::new();
+        let mut launches = Vec::new();
+        let mut counter: u64 = 0;
+        let mut was_cooling = false;
+        for pass in 0..PASSES {
+            crate::cell::service::ticks::run_aoi_tick(&tx, &mut mgr).await;
+            counter = counter.wrapping_add(1);
+            crate::cell::abilities::warmup_tick(&tx, &mut mgr, &events).await;
+            crate::cell::service::ticks::npc_movement_tick(&mut mgr);
+            if counter.is_multiple_of(20) {
+                crate::cell::service::npc_ai::npc_ai_tick(&tx, &mut mgr, &events).await;
+            }
+            crate::cell::service::npc_ai::npc_ai_retry_sweep(&tx, &mut mgr, &events).await;
+            let cooling = mgr
+                .get_entity(NPC)
+                .is_some_and(|e| e.abilities.is_on_cooldown(class.ability));
+            if cooling && !was_cooling {
+                rows.push(Row::Launch {
+                    pass,
+                    ability: class.ability,
+                });
+                launches.push(pass);
+            }
+            was_cooling = cooling;
+            drain(&mut rx, pass, &mut rows);
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+        }
+        (rows, launches)
+    }
+
+    /// Per launch: the first Source, Hit, facing and Other pass at or after the
+    /// launch, printed for the worknote. Labels are `Current Cimmeria runtime
+    /// observed` (CURRENT CIMMERIA IMPLEMENTATION).
+    fn report(class: &Class, rows: &[Row], launches: &[usize]) {
+        let bearing = -FRAC_PI_2;
+        let ability = class.ability;
+        eprintln!(
+            "NM-A02 ability {ability} ({}, {} m): {} launches at passes {launches:?}",
+            class.template.0,
+            class.dist,
+            launches.len()
+        );
+        for &launch in launches {
+            let src = first_pass_from(rows, launch, |r| matches!(r, Row::Source(..)));
+            let hit = first_pass_from(rows, launch, |r| matches!(r, Row::Hit(..)));
+            let face = facing_pass_from(rows, launch, bearing);
+            let other = first_pass_from(rows, launch, |r| matches!(r, Row::Other(..)));
+            eprintln!(
+                "NM-A02 ability {ability} launch {launch}: source {src:?}, hit {hit:?}, \
+                 facing {face:?}, other {other:?}"
+            );
+        }
+        for r in rows {
+            if !matches!(r, Row::Moved { .. }) {
+                eprintln!("NM-A02 ability {ability} row {r:?}");
+            }
+        }
+    }
+
+    /// Runs one class and checks the facts every class must show: the ability
+    /// launches at least once and the NPC sends a Source onSequence with it.
+    async fn investigate(pool: &sqlx::PgPool, class: &Class) {
+        let cooldown: f32 =
+            sqlx::query_scalar("SELECT cooldown FROM resources.abilities WHERE ability_id = $1")
+                .bind(class.ability)
+                .fetch_one(pool)
+                .await
+                .expect("seeded cooldown");
+        eprintln!(
+            "NM-A02 ability {} seeded cooldown {cooldown}",
+            class.ability
+        );
+        let (rows, launches) = run(pool, class).await;
+        report(class, &rows, &launches);
+        assert!(
+            !launches.is_empty(),
+            "ability {} launches at least once",
+            class.ability
+        );
+        assert!(
+            rows.iter().any(|r| matches!(r, Row::Source(..))),
+            "ability {} sends a Source onSequence",
+            class.ability
+        );
+    }
+
+    /// Investigation (NM-A02): pins current behaviour; TEST ONLY, not a fix.
+    /// Ability 559 (NID Guard, 8 m): the cast order and cooldown table.
+    #[tokio::test]
+    async fn live_db_investigation_sync_by_attack_class_559() {
+        let pool = require_db_or_skip!();
+        investigate(&pool, &CLASSES[0]).await;
+    }
+
+    /// Investigation (NM-A02): pins current behaviour; TEST ONLY, not a fix.
+    /// Ability 221 (PRU, 8 m): the cast order and cooldown table.
+    #[tokio::test]
+    async fn live_db_investigation_sync_by_attack_class_221() {
+        let pool = require_db_or_skip!();
+        investigate(&pool, &CLASSES[1]).await;
+    }
+
+    /// Investigation (NM-A02): pins current behaviour; TEST ONLY, not a fix.
+    /// Ability 1433 (ScavDog Mob Strike, 2 m): the cast order and cooldown table.
+    #[tokio::test]
+    async fn live_db_investigation_sync_by_attack_class_1433() {
+        let pool = require_db_or_skip!();
+        investigate(&pool, &CLASSES[2]).await;
+    }
+
+    /// Investigation (NM-A02): pins current behaviour; TEST ONLY, not a fix.
+    /// Ability 584 (Jaffa Guard staff ranged, 15 m): the cast order and cooldown table.
+    #[tokio::test]
+    async fn live_db_investigation_sync_by_attack_class_584() {
+        let pool = require_db_or_skip!();
+        investigate(&pool, &CLASSES[3]).await;
+    }
+
+    /// Investigation (NM-A02): pins current behaviour; TEST ONLY, not a fix.
+    /// Ability 710 (Jaffa Guard Staff Melee AA, 2 m): the cast order and cooldown table.
+    #[tokio::test]
+    async fn live_db_investigation_sync_by_attack_class_710() {
+        let pool = require_db_or_skip!();
+        investigate(&pool, &CLASSES[4]).await;
+    }
+
+    /// Investigation (NM-A02): pins current behaviour; TEST ONLY, not a fix.
+    /// Ability 3510 (Straegis Beacon Pulse, 8 m): the cast order and cooldown table.
+    #[tokio::test]
+    async fn live_db_investigation_sync_by_attack_class_3510() {
+        let pool = require_db_or_skip!();
+        investigate(&pool, &CLASSES[5]).await;
+    }
+}
