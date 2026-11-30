@@ -2,7 +2,7 @@
 
 > Part 1 ([work-packets-r3a.md](work-packets-r3a.md)) holds the summary, contracts C14-C16, wave K0 and wave V0. This part adds wave R1 (six RE packets), NM-F07 to wave F1, wave E0b, the reserved NM-A20, and the amendments to existing packets. Dispatch rules: [work-packets.md](work-packets.md). Ledger: [README.md](README.md).
 
-## Shared rules for the RE packets of this file (NM-A19, A21, A22, B10, D20, D21, A23, D22, F07, E16, E17)
+## Shared rules for the RE packets of this file (NM-A19, A21, A22, B10, D20, D21, A23, D22, D23, F07, E16, E17)
 
 Each brief quotes this block with `<wt>`, `<int>` and `<ID>` filled from the packet header.
 
@@ -178,6 +178,67 @@ Ghidra lock rule for both packets: before the first Ghidra step, check that the 
 - D22-2: the verdict (a), (b) or (c), with its evidence. For (a) and (b), the edit list is in the K11 row format, with export numbers in both bases.
 
 **Rules.** The shared block above, with `<ID>` = `NM-D22`, plus the Ghidra lock rule of this wave. No lab.
+
+## Wave R3: NM-D22 follow-up (RE, docs only)
+
+One RE packet from the NM-D22 ruling ([worknotes/NM-D22.md](worknotes/NM-D22.md)). There is no integration branch: one packet makes one PR, cut from `origin/main` once the wave-R2 PR merges. It feeds the NM-K07 gate. The Ghidra lock rule of wave R2 applies.
+
+### NM-D23 Twilla top tree: the three ComponentSlotAttachment links (RE)
+
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: R3. Status: BlockedDependency until the wave-R2 PR merges, then Ready. Depends: wave R2 merged (NM-D22 with its ruling fixes). `<wt>` `nm-d23`; no `<int>` (see Rules).
+- Branch `npc-combat-master/d23-twilla-slot-links` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d23-twilla-slot-links nm-d23`).
+- Commit subject: `docs(re): Twilla ComponentSlotAttachment links for NM-K07 (NM-D23)`. Findings: NF-19. Docs rows, all Analysis:
+  - `re/twilla-slot-links.md` (new, under 200 lines);
+  - in `re/twilla-top-tree.md`, only the verdict line and the "Unread links" paragraph of § Verdict (step 8);
+  - in `re/twilla-upper-half.md`, only the Q1 cell of § Open questions.
+
+**Goal.** NM-D22 showed that the Kismet play ops reach `TopPlayback` when `Target` is the top `SkeletalMeshComponent` (Original behavior verified (static)). It named one candidate data route, O11e:
+
+- `SeqAct_ComponentSlotAttachment` (`FUN_00dcb710`) puts the component on socket `TopSocket` into the object variable `Mesh`;
+- a `SeqAct_PlayOneShot` with that variable as `Target` plays `sDeath1` on `TopPlayback`.
+
+Its verdict is (d) UNRESOLVED ([re/twilla-top-tree.md § Verdict](re/twilla-top-tree.md#verdict-for-the-nm-k07-gate-step-5)) because three links are unread:
+
+1. whether `variant+0x2c` (stride 0x50) is the BodySocket array of `MOB_TwillaTree.upk` export #43 (0-based; 1-based 44);
+2. whether Twilla's top component sits in a `pawn+0x3c4` record whose active variant (selected by `pawn+0x3c0`) carries that entry;
+3. which value `FUN_00dca220` writes to `Mesh`.
+
+This packet reads them and returns the final verdict for the NM-K07 gate. It makes no scope ruling.
+
+**Read first.** `re/twilla-top-tree.md` (all). `re/twilla-upper-half.md` steps 1 and 6. `docs/reverse-engineering/findings/npc-ranged-weapon-fx-native.md` § Q1: the `pawn+0x3c4` records, the variants, the `pawn+0x3c0` selector and `FUN_00dcb710`; open question 1 is the `pawn+0x3c0` writer. `docs/reverse-engineering/findings/death-kismet-graph.md`. Also grep `.claude/agent-memory/` for `3c0`, `3c4`, `dcb710` and `ComponentSlot`.
+
+**Steps.** The package reads (steps 1-3, no Ghidra) come first, with `tools/upk_parser.py` or `upk_info` through the lane.
+
+1. Link 1, package side: decode element 0 of the BodySocket array of `MOB_TwillaTree.upk` export #43 (0-based; 1-based 44). List every field in serialized order with its type and value: slot `Weapon`, socket `TopSocket`, the tree, `bShareParentAnimTree`, `CachedNodeNames` and any others. Also list any variant or selector-list fields of BodySet #44 (1-based 45) and of BodyComponents #42 and #43 (1-based 43 and 44).
+2. Twilla placement: list every Kismet-class export in `MOB_TwillaTree.upk` (`Sequence`, `SequenceOp` subclasses, `SeqVar_*`, `ComponentKismetData`), or `none` with the class census. Say whether any of them would let the O11e branch live in the Twilla package instead of `KIS-abilities_human.upk`.
+3. Export numbers for K07 in `KIS-abilities_human.upk`, each in both bases:
+   - the `Target` variable of PlayOneShot #1362 (1-based 1363);
+   - the op whose output fires #1362's input;
+   - one `SeqVar_Object` donor inside `Sequence 'Death'` #2584 (1-based 2585).
+4. Link 3 (Ghidra). In `FUN_00dcb710`, find the `FUN_00dca220` call for `Mesh` (name string `0x019cbc68`) and read the disassembly at the call site. Name the value it passes: the `FUN_0060ae80` return, or something else. Then decompile `FUN_0060ae80`. Confirm that it returns the component of the given class attached to the given mesh at the given socket name, and say what it returns on a miss.
+5. Link 1, code side (Ghidra). Find what fills the variant entry array at `variant+0x2c` (stride 0x50; key at +0, socket name at +0xc). Search the appearance apply path: `FUN_00ec0840` (ApplyToPawn), `FUN_00e7bcf0` and their callees. Name the source structure that is copied, and match its offsets to step 1's field order. Also say whether the `pawn+0x430` attach-map entries walked by `FUN_00e7b7c0` (`CachedNodeNames` list at entry +0x3c) point into the same array.
+6. Link 2 (Ghidra). For a creature whose appearance is a BodySet with two BodyComponents (Twilla), find:
+   - what records `pawn+0x3c4` holds;
+   - which variant the selector loop in `FUN_00dcb710` and `FUN_00e7bcf0` takes as active, and what the loop does for an empty selector list and for no match;
+   - the initial value of `pawn+0x3c0` in the constructor `FUN_00e7d000`.
+
+   Search for the `pawn+0x3c0` writer only in two places: the callers of `FUN_00ec0840`, and the appearance job fields next to `job[0x1e]`. If it is not there, record it as UNRESOLVED with a C15 status and go on.
+7. Alternative op (Ghidra, short): list the xrefs of `FUN_0060ae80` and of the string at `0x019cbc68`. Name any other Kismet op that writes an attached component into an object variable, and say whether it needs the slot records.
+8. Write one verdict for the NM-K07 gate in the new doc:
+   - (b) All three links hold, each Original behavior verified (static) or Original asset verified. Give the O11e edit list in the K11 row format, with every export number in both bases, and name the package each row edits. If step 2 or step 7 gives a placement inside `MOB_TwillaTree.upk`, give that list instead and say so.
+   - (c) A link fails (the evidence shows it does not hold), and step 7 gives no other op. There is no data route.
+   - (d) A link stays UNRESOLVED. Name it, its C15 status and the next source.
+
+   Then, in `re/twilla-top-tree.md` § Verdict, replace only the verdict line and the "Unread links" paragraph with the result and a link to the new doc. Update the Q1 cell of `re/twilla-upper-half.md` § Open questions the same way.
+
+**Acceptance.**
+
+- D23-1: links 1, 2 and 3 each have an answer with an evidence class and a status label, or are UNRESOLVED with a C15 status and the next source. Every export number states its base, and every address is the one read.
+- D23-2: one verdict, (b), (c) or (d), with its evidence. For (b), the edit list is in the K11 row format and names the package.
+- D23-3: the step-3 export numbers, or each one UNRESOLVED with the reason.
+- D23-4: the doc makes no scope or owner ruling. It states the edited package as a fact. Whether that package needs OD-5 is decided at the NM-K07 gate (NM-D22 ruling).
+
+**Rules.** The shared block above, with `<ID>` = `NM-D23` and `<wt>` = `nm-d23`, plus the Ghidra lock rule of wave R2. Rule 1's first step is replaced by a check: `git grep -n "NM-D23" -- docs/analysis/npc-combat-master/re/twilla-top-tree.md` must return the "Unread links" paragraph, which shows that NM-D22's ruling fixes are on the branch. If it does not, return `blocked`. Ghidra (read-only, headless or MCP, per the `re-lookup` skill) is allowed for steps 4-7 only. No lab and no x64dbg.
 
 ## Wave F1 addition
 
