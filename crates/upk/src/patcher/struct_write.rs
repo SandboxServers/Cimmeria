@@ -83,7 +83,7 @@ fn type_of(edit: &PropertyEdit) -> Result<(&'static str, Option<&str>)> {
 }
 
 /// One complete tag (header, struct name when any, value) for a field.
-fn field_bytes(session: &mut PatchSession, f: &FieldEdit) -> Result<Vec<u8>> {
+pub(super) fn field_bytes(session: &mut PatchSession, f: &FieldEdit) -> Result<Vec<u8>> {
     let (ty, sname) = type_of(&f.value)?;
     let value = property_write::encode(session, &f.value, None, None)?;
     let size = if ty == "BoolProperty" {

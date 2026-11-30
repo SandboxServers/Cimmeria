@@ -13,6 +13,14 @@
 //!             [--strip-lightmaps]
 //!   upk-patch verify <stock.upk> <patched.upk> [--touched 12,40] [--expect <expect.json>]
 //!   (one line per check; exits 1 at the first failed check)
+//!   upk-patch create-exports <in> <out> --spec <exports.json> [--edits <edits.json>]
+//!   (appends the exports, applies the edits, then runs `verify` against <in> with every
+//!   created and edited export touched; any error or failed check writes no output.
+//!   The spec is a list of {name, class, class_package, outer, archetype?, object_flags?,
+//!   body: {"CloneOf": {"export": N}} | {"Properties": [fields]}, depends?, depends_parent?};
+//!   a later entry or the edits may write "@name" for an earlier entry's ref. Edits
+//!   change stock exports only, e.g. ObjectArrayAppend of "@name" to a parent's Children.
+//!   A CloneOf export is verified with the donor's native tail length.)
 //!
 //! `set-properties` applies a JSON list of tagged-property edits, in order:
 //! `[{"export": <1-based ref or Group.Object path>, "name": "...", "array_index": 0,
@@ -36,6 +44,7 @@
 //! sequence takes its own instance number (`_Seq`, `_Seq_0`, `_Seq_1`, ...).
 //! Both refuse to overwrite <in>, and both re-open the output to verify it.
 
+use cimmeria_upk::patcher::export_create::apply_spec;
 use cimmeria_upk::patcher::name_audit::audit_client_names;
 use cimmeria_upk::patcher::property_write::{apply_edits, parse_edits};
 use cimmeria_upk::patcher::verify::{self as patch_check, parse_expect};
@@ -54,7 +63,7 @@ fn fail(msg: &str) -> ! {
 
 fn usage() -> ! {
     eprintln!(
-        "Usage:\n  upk-patch roundtrip <in> <out>\n  upk-patch retain-level-actors <in> <out> --classes WorldInfo,Brush\n  upk-patch audit-names <package> [--from N]\n  upk-patch set-properties <in> <out> --edits <edits.json>\n  upk-patch clone-objects <target_in> <source> <out> --roots A,B,C [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST] [--yaw-degrees 0|90|180|270] [--strip-lightmaps]\n  upk-patch verify <stock.upk> <patched.upk> [--touched 12,40] [--expect <expect.json>]"
+        "Usage:\n  upk-patch roundtrip <in> <out>\n  upk-patch retain-level-actors <in> <out> --classes WorldInfo,Brush\n  upk-patch audit-names <package> [--from N]\n  upk-patch set-properties <in> <out> --edits <edits.json>\n  upk-patch clone-objects <target_in> <source> <out> --roots A,B,C [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST] [--yaw-degrees 0|90|180|270] [--strip-lightmaps]\n  upk-patch verify <stock.upk> <patched.upk> [--touched 12,40] [--expect <expect.json>]\n  upk-patch create-exports <in> <out> --spec <exports.json> [--edits <edits.json>]"
     );
     process::exit(1);
 }
@@ -384,6 +393,39 @@ fn main() {
             std::fs::write(output, &bytes).unwrap_or_else(|e| fail(&e.to_string()));
             println!("wrote {output} ({} bytes, uncompressed)", bytes.len());
             verify(input, output, &changed);
+        }
+        Some("create-exports") if args.len() >= 4 => {
+            let (input, output) = (&args[2], &args[3]);
+            refuse_in_place(input, output);
+            let read =
+                |p: &str| std::fs::read_to_string(p).unwrap_or_else(|e| fail(&e.to_string()));
+            let spec = read(flag(&args, "--spec").unwrap_or_else(|| usage()));
+            let edits = flag(&args, "--edits").map(read);
+            let mut session = PatchSession::open(input).unwrap_or_else(|e| fail(&e.to_string()));
+            let made = apply_spec(&mut session, &spec, edits.as_deref(), |l| println!("{l}"))
+                .unwrap_or_else(|e| fail(&e.to_string()));
+            let bytes = session.finish().unwrap_or_else(|e| fail(&e.to_string()));
+            // Verify a scratch copy and install it only when every check passes,
+            // so a failed run leaves no output behind.
+            let scratch = format!("{output}.partial");
+            std::fs::write(&scratch, &bytes).unwrap_or_else(|e| fail(&e.to_string()));
+            let report = Package::open(input).and_then(|stock| {
+                let patched = Package::open(&scratch)?;
+                patch_check::verify(&stock, &patched, &made.touched, &made.expect)
+            });
+            let report = report.unwrap_or_else(|e| {
+                let _ = std::fs::remove_file(&scratch);
+                fail(&e.to_string())
+            });
+            for line in &report.lines {
+                println!("{line}");
+            }
+            if !report.ok {
+                let _ = std::fs::remove_file(&scratch);
+                process::exit(1);
+            }
+            std::fs::rename(&scratch, output).unwrap_or_else(|e| fail(&e.to_string()));
+            println!("wrote {output} ({} bytes, uncompressed)", bytes.len());
         }
         Some("verify") if args.len() >= 4 => {
             // The checks run in order and stop at the first failure, so the last

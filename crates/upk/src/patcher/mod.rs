@@ -19,6 +19,7 @@
 //! Output is always uncompressed.
 
 pub mod depends;
+pub mod export_create;
 mod host_splice;
 pub mod name_audit;
 mod object_clone;
