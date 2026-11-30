@@ -8,8 +8,8 @@
 ## Summary
 
 - A Source `onSequence` is played by the client as soon as it arrives and the Source entity has a pawn. The Kismet script of the sequence starts at `SeqEvent_ActionEnd` (the client half of Ability_End). Sound nodes sit on that same start event, so the sound and the start of the animation are on one clock.
-- The animation one-shot is not queued behind a running one in the general case. It is gated by priority: a new one only starts when its priority is at least that of the running one. Whether a refused one waits and replays is UNRESOLVED.
-- The projectile and the weapon sound on a ranged NPC are delayed on the client, not by the server: the Kismet scripts read `ImpactTime` and divide the distance by a speed (10000 units per second, the constant in the script). A melee script (`KIS-SA_Melee_Source`) uses a fixed `Delay` node fed by a KD float instead.
+- The animation one-shot starts at once when the node is idle. When one is already playing or queued (`+0x128 > 0`) it is gated by priority: a new one only starts when its priority is at least that of the running one. Whether a refused one waits and replays is UNRESOLVED.
+- The projectile on a ranged NPC is delayed on the client, not by the server: the Kismet script reads `ImpactTime` and divides the distance by 10000 (the velocity var in the script). The weapon sound is delayed by distance / `SpeedSound` (value not recorded). A melee script (`KIS-SA_Melee_Source`) uses a `Delay` node fed by a weapon KD float instead.
 - The combat log line is written from the `CombatQueue` drain (`Event_UI_UnitCombat`), which is fed by effect results. It is not written on the sequence.
 - Remote entities are drawn behind their received state by a 0.1 to 1.0 s render delay (see [client limits: timing](../../../client/limits/timing.md)). That is the strongest client-side reason for "the sound and the effect lead the pose". STRONGLY INFERRED.
 - The legacy server had no fixed AI think interval. It decided again when an ability ended or was interrupted, and retried after 0.5 s when no ability was usable. The 2 s cadence in the Rust server is a Cimmeria departure. EARLIEST LEGACY DATA.
@@ -43,7 +43,7 @@ Three mechanisms appear in the evidence, one per script family:
 |---|---|---|
 | `ImpactTime` from the sequence (`onSequence` field) | `KIS-SA_Sing_Source` (sequence 3), `CompareFloat #2277` on Impact Time | At or below the threshold: travel time = source-to-target distance / 10000 (`MathOperations #1296`, velocity `#3049`). Above it: straight on. The server sends `ImpactTime` as 0.0 (`crates/cell-combat/src/cell/abilities/use_ability/sequence.rs:74`, `ability_sequence_args`), so the client computes its own. [npc-ranged-weapon-fx-kismet.md](../../../reverse-engineering/findings/npc-ranged-weapon-fx-kismet.md) |
 | `abilityDelay` NVP feeding a `Delay` | Scavdog and Straegis Titan scripts | `SetString` then `Delay` fans out to the VFX, animation and sound branches (scavdog). The Titan beam spawns `abilityDelay + 1.0 s` after ActionEnd. [scavdog-attack-binding.md](../../../reverse-engineering/findings/scavdog-attack-binding.md), [straegis-titan-beam-heart.md](../../../reverse-engineering/findings/straegis-titan-beam-heart.md) |
-| `Delay` on a fixed value | `KIS-SA_Melee_Source` (sequence 346; #2612, Source-only start), singmelee branch (`Delay #882`, KD float) | Fixed delay before the melee sound |
+| `Delay` from a weapon KD float | `KIS-SA_Melee_Source` (sequence 346; #2612, Source-only start), singmelee branch (`Delay #882`, KD float) | Delay before the melee sound, set per weapon in KD data (value not recorded) |
 
 The target hit sequence (2002 to 2006, Source = NPC) is a separate server message, not a client timer. The client does not derive the hit from the projectile.
 
@@ -53,12 +53,12 @@ AnimNotify: the client does have the mechanism. `USGWAnimNotify_Event` and `SGWA
 
 **Answer: at sequence start, after a fixed or a distance-based delay. Not at impact, except where a script reads `ImpactTime`. Label: ORIGINAL CLIENT VERIFIED (script structure), STRONGLY INFERRED for the delay values.**
 
-- Ranged, `KIS-SA_Sing_Source`: a brass-drop `PlaySound` (`alertXBR/brass/sing`) runs on the `CompareFloat` branch at start. The weapon sound `sing` goes through `SpeedSoundDelay #2615`, which is the distance divided by a named variable `SpeedSound`. So the weapon sound is delayed by the flight of the shot, not by the animation.
+- Ranged, `KIS-SA_Sing_Source`: a brass-drop `PlaySound` (`alertXBR/brass/sing`) runs on the `CompareFloat` branch at start. The weapon sound `sing` goes through `SpeedSoundDelay #2615`, which is the distance divided by a named variable `SpeedSound`. So the weapon sound is delayed by distance / `SpeedSound`; the value of `SpeedSound` was not recorded, so whether it is a speed-of-sound constant or the shot speed is UNRESOLVED (STRONGLY INFERRED: sound propagation). It is not tied to the animation.
 - Ranged, `KIS-SA_Burst_Source`: the same shape, with `SpeedSoundDelay #2595` and `#2596`, and `PlaySound #1529`. CompareFloat `#2268` (firing rate) plays the brass drop.
 - Melee, `KIS-SA_Melee_Source` (Source only, sequence 346; #2612): `Delay #882` (a KD float) before `PlaySound #1549` (`singmelee`). Source: [npc-ranged-weapon-fx-kismet.md](../../../reverse-engineering/findings/npc-ranged-weapon-fx-kismet.md) §`KIS-SA_Melee_Source`.
-- The player's own sound (`npc-attack-presentation.md`): the `burstF` sound plays at delivery without a weapon slot, which is why sequence 15's sound is audible on a guard even when its tracers are missing.
+- Observed on a guard (`npc-attack-presentation.md`, telemetry row 709438.99 s, guard 100149, sequence 15): the `burstF` sound is logged at delivery with no tracer emitters, because sequence 15's sound path (`Bool` -> `SpeedSoundDelay` -> `PlaySound`) does not need the weapon slot. CURRENT CIMMERIA IMPLEMENTATION (telemetry); it shows no visible lag at delivery for that shot, which fits a small `SpeedSound` delay at short range.
 
-So the sound timing on an NPC is "start, plus distance / speed" for ranged and "start, plus a fixed delay" for melee. It is never "at the server's impact message".
+So the sound timing on an NPC is "start, plus distance / `SpeedSound`" for ranged and "start, plus a per-weapon KD delay" for melee. It is never "at the server's impact message".
 
 ## Q4: when is the combat log line written?
 
@@ -66,6 +66,7 @@ So the sound timing on an NPC is "start, plus distance / speed" for ranged and "
 
 - `CombatQueue` is drained through the ability cache: `FUN_00eb11a0`, then `FUN_00eb1230`, then `FUN_00eb0a70`. That posts `Event_UI_UnitCombat` (`FUN_00eb0470` builds its emit info, `CME::EventSignal::TypedEmitInfo<Event_UI_UnitCombat>`). Source: [hit-reaction-pipeline.md §D-NY9b](../../../reverse-engineering/findings/hit-reaction-pipeline.md#d-ny9b-combatqueue-oneffectresults).
 - The queue is fed by `onEffectResults`, which the server sends after the hit. It is therefore a queued write, and its drain timing is not measured. UNRESOLVED for the drain delay.
+- Ingress gate (`FUN_00eb1630`): with the `playerOnlySCT` option set, a result is dropped unless the Source or Target is the local player or the player's pet; it also needs `AbilityID > 0`. So an NPC-vs-NPC hit writes no line for that client. ORIGINAL CLIENT VERIFIED (gate), STRONGLY INFERRED (which entities count). Source: hit-reaction-pipeline.md#d-ny9b-combatqueue-oneffectresults
 - The flinch does not come from this queue. The floating text and the combat log are fed by `Event_UI_UnitCombat`. Consumer binding in Lua (`CHAT_onUnitCombat`) is STRONGLY INFERRED, not traced ([combat-log-missing-ability.md](../../../reverse-engineering/findings/combat-log-missing-ability.md)).
 
 So a combat log line for an NPC hit lands when its effect results arrive, which the server sends in the same pass as the hit sequence (H4 in the sync note). It does not wait for the projectile.
@@ -86,6 +87,7 @@ What is known: a remote facing update is applied through the same render-delay f
 
 | Event | Legacy behaviour | Source |
 |---|---|---|
+| Entering the space | `enteredSpace` calls `doAiAction` once | `SGWMob.py:44-50` |
 | Entering combat | `aiBeginCombat` sets `AI_STATE_Fighting`, sets `BSF_InCombat`, then calls `doAiAction` at once | `SGWMob.py:157-163` |
 | An ability finished | `onAbilityFinished` calls `doAiAction` | `SGWMob.py:90-95` |
 | An ability was interrupted | `onAbilityInterrupted` calls `doAiAction` | `SGWMob.py:98-103` |
@@ -93,7 +95,7 @@ What is known: a remote facing update is applied through the same render-delay f
 | Threat list empty | Back to idle, clears `BSF_InCombat`, `doAiAction` | `SGWMob.py:288-293` |
 | Cooldown start | Cooldown timer set at launch: `now + cooldown + warmup`, with the speed and response stat scaling | `AbilityManager.py:600-606` |
 
-So the legacy cast-to-cast spacing for one NPC was: the ability's cooldown plus warmup, measured from the launch, and the next decision came when the ability ended. The original "think interval" is therefore the ability end, with a 0.5 s retry. Not established: whether the engine ran a separate per-entity timer outside these methods. Label for that point: UNRESOLVED.
+So the legacy cast-to-cast spacing for one NPC was: the ability's cooldown plus warmup, measured from the launch, and the next decision came when the ability ended. The original "think interval" is therefore the ability end, with a 0.5 s retry. Not established: whether the engine ran a separate per-entity timer outside these methods. Label for that point: UNRESOLVED. `doAiAction` only acts in the Fighting and Spawning states; the other states are a TODO in the legacy code (`SGWMob.py:308-322`).
 
 ## H1 to H7: what the client evidence says
 
@@ -101,8 +103,8 @@ The table below takes the hypotheses from [sync-hiccup-packets-2026-11-29.md §3
 
 | Id | Hypothesis (short) | What Q1 to Q6 say | Client verdict | Label |
 |---|---|---|---|---|
-| H1 | Server tick stalls and burst catch-up send near-duplicate updates | Client drops a same-timestamp position update whole (`timing.md`, `0x00e81970`), so duplicates in one bundle are wasted, not harmful. Not a client cause | Server-side only | STRONGLY INFERRED (client drop rule); server cause not checked here |
-| H2 | Attack reaches the client before the turn | The client plays the attack at arrival (Q1) and does not turn from the sequence (Q6 evidence). The turn arrives later as a position update through the render filter. Order on the wire is the server's | Consistent; the client does not fix the order | ORIGINAL CLIENT VERIFIED (no facing in the script read); UNRESOLVED (Q6) |
+| H1 | Server tick stalls and burst catch-up send near-duplicate updates | Client drops a same-timestamp position update whole (`timing.md`, `0x00e81970`), so of two updates for one entity in one bundle the stale one is kept, and a tiny non-zero dt can inflate speed into a teleport snap (`timing.md` rows 'Same-timestamp position update' and 'Teleport snap threshold'). A burst of near-duplicate updates from the server can therefore show on the client as a stale pose or a snap | Server cause, client amplifies | STRONGLY INFERRED (client drop rule); server cause not checked here |
+| H2 | Attack reaches the client before the turn | The client plays the attack at arrival (Q1) and does not turn from the sequence (Q6 evidence). The turn arrives later as a position update through the render filter. Order on the wire is the server's | Consistent; the client does not fix the order | STRONGLY INFERRED (no facing set in the scripts read); UNRESOLVED (Q6) |
 | H3 | The 2 s AI cadence makes reactions wait and bunch | Legacy decided on ability end and on a 0.5 s retry (Original cadence section). The 2 s grid is a Cimmeria departure. Client does not add its own delay | Server-side departure from legacy | EARLIEST LEGACY DATA for the legacy shape; CURRENT CIMMERIA for the 2 s grid |
 | H4 | Quick reactions: the hit lands in the same pass as the cast | Client projectile and weapon sound are delayed by distance / speed (Q2, Q3), but the combat log and the effect results are not (Q4). So the numbers appear before the projectile arrives | Supported in form: damage and log lead the visible shot | STRONGLY INFERRED (static); the delay in the client's own Kismet is ORIGINAL CLIENT VERIFIED |
 | H5 | Render-delay asymmetry: sound and FX lead the visible pose | The render delay of 0.1 to 1.0 s applies to remote entities (`timing.md`). Sound and sequence start are not on that filter (Q1, Q3). So the sound leads the pose by the filter lag | Supported | STRONGLY INFERRED (static RE); M3 with M7 in the lab |
