@@ -20,7 +20,9 @@ use crate::exports::ExportEntry;
 use crate::imports::ImportEntry;
 use crate::names::NameEntry;
 use crate::package::Package;
-use crate::properties::{parse_tagged_properties_with_end, PropValue, TaggedProperty};
+use crate::properties::{
+    parse_tagged_properties_strict, parse_tagged_properties_with_end, PropValue, TaggedProperty,
+};
 
 /// A class expectation: a reference to export `export` must resolve to an
 /// object of class `class` (its object name) when one is given.
@@ -262,12 +264,11 @@ fn tails(stock: &Package, patched: &Package, touched: &[i32], expect: &[Expect])
         let data = patched
             .read_export_data(export)
             .map_err(|e| e.to_string())?;
-        let (_, end) = parse_tagged_properties_with_end(&data, 0, &patched.names);
-        if !terminated(&data, end, &patched.names) {
+        let Some((_, end)) = parse_tagged_properties_strict(&data, 0, &patched.names) else {
             return Err(format!(
                 "export {number} does not reparse: no None terminator"
             ));
-        }
+        };
         let tail = &data[end..];
         if is_new {
             let wanted = expect
@@ -304,20 +305,10 @@ fn stock_tail(stock: &Package, index: usize) -> std::result::Result<Vec<u8>, Str
     let data = stock
         .read_export_data(&stock.exports[index])
         .map_err(|e| e.to_string())?;
-    let (_, end) = parse_tagged_properties_with_end(&data, 0, &stock.names);
-    if !terminated(&data, end, &stock.names) {
+    let Some((_, end)) = parse_tagged_properties_strict(&data, 0, &stock.names) else {
         return Err(format!("stock export {} has no None terminator", index + 1));
-    }
+    };
     Ok(data[end..].to_vec())
-}
-
-/// Whether the property list that ends at `end` closed with a `None` name.
-fn terminated(data: &[u8], end: usize, names: &[NameEntry]) -> bool {
-    end >= 8
-        && end <= data.len()
-        && names
-            .get(LittleEndian::read_i32(&data[end - 8..]) as usize)
-            .is_some_and(|n| n.name == "None")
 }
 
 fn object_refs(stock: &Package, patched: &Package, touched: &[i32], expect: &[Expect]) -> Outcome {

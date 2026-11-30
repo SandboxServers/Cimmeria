@@ -53,8 +53,32 @@ pub fn parse_tagged_properties_with_end(
     offset: usize,
     names: &[NameEntry],
 ) -> (Vec<TaggedProperty>, usize) {
+    let (props, end, _) = parse_tagged_list(data, offset, names);
+    (props, end)
+}
+
+/// Like [`parse_tagged_properties_with_end`] but returns `None` unless the list
+/// closed with its own `None` name. A list cut short by a bad size or index
+/// gives `None`, so a caller never mistakes a truncated list for a finished one.
+pub fn parse_tagged_properties_strict(
+    data: &[u8],
+    offset: usize,
+    names: &[NameEntry],
+) -> Option<(Vec<TaggedProperty>, usize)> {
+    let (props, end, closed) = parse_tagged_list(data, offset, names);
+    closed.then_some((props, end))
+}
+
+/// Shared tagged-list reader: the properties, the offset after the last byte read,
+/// and whether a `None` name closed the list.
+fn parse_tagged_list(
+    data: &[u8],
+    offset: usize,
+    names: &[NameEntry],
+) -> (Vec<TaggedProperty>, usize, bool) {
     let mut props = Vec::new();
     let mut pos = offset;
+    let mut closed = false;
 
     while pos + 8 <= data.len() {
         // Read property name FName
@@ -68,6 +92,7 @@ pub fn parse_tagged_properties_with_end(
 
         let name = &names[name_idx].name;
         if name == "None" {
+            closed = true;
             break;
         }
 
@@ -130,11 +155,12 @@ pub fn parse_tagged_properties_with_end(
         // property (InterpTrackMove.MoveFrame, SeqEvent.EventType, ...).
 
         // Read value data
-        if pos + prop_size > data.len() {
+        // A negative or oversized size must not wrap or panic: it ends the list.
+        let Some(value_end) = pos.checked_add(prop_size).filter(|&e| e <= data.len()) else {
             break;
-        }
-        let value_data = &data[pos..pos + prop_size];
-        pos += prop_size;
+        };
+        let value_data = &data[pos..value_end];
+        pos = value_end;
 
         let value = match type_name.as_str() {
             "FloatProperty" if prop_size == 4 => {
@@ -197,7 +223,7 @@ pub fn parse_tagged_properties_with_end(
         });
     }
 
-    (props, pos)
+    (props, pos, closed)
 }
 
 fn parse_fstring_from_bytes(data: &[u8]) -> String {

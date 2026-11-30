@@ -4,7 +4,7 @@ Campaign: master NPC combat reconstruction (handoff `evidence/lomiada-master-han
 
 ## State (2026-11-30)
 
-- Design: 128 packets, 34 waves (the NM-K11 ruling added NM-K16). Review 3 (main 0c2a641ec, after PR #2105) added 18 packets (K0, V0, R1, E0b, NM-F07, NM-A20); Lomiada's follow-up added NM-B11, B12, B13 (B2) and wave G0 (NM-G08). Every point §§ 1-18 has a disposition: [worknotes/lomiada-review-3.md](worknotes/lomiada-review-3.md), sub-points in [worknotes/lomiada-review-3-subpoints.md](worknotes/lomiada-review-3-subpoints.md). Nothing is live-verified.
+- Design: 129 packets, 34 waves (the NM-K11 ruling added NM-K16). Review 3 (main 0c2a641ec, after PR #2105) added 18 packets (K0, V0, R1, E0b, NM-F07, NM-A20); Lomiada's follow-up added NM-B11, B12, B13 (B2) and wave G0 (NM-G08). Every point §§ 1-18 has a disposition: [worknotes/lomiada-review-3.md](worknotes/lomiada-review-3.md), sub-points in [worknotes/lomiada-review-3-subpoints.md](worknotes/lomiada-review-3-subpoints.md). Nothing is live-verified.
 - The amendment and follow-up sit on branch `npc-combat-master/lomiada-review-3` (worktree `nm-review3`), committed, not pushed.
 - NM-K01 is on main (#2105). NM-C01's route stays STRONGLY INFERRED until NM-V00 or C14 verifies it (Lomiada accepted 2026-11-30). Other packet states: the README packet table.
 - Attribution: the Haiku trailers on NM-A04 (1bf76beda, 4c10bc727) and NM-B06 (b8384ed6d, 2078684b8) are truthful; never reword them.

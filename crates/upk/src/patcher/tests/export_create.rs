@@ -294,6 +294,20 @@ fn create_verified_refuses_dangling_ref_and_writes_nothing() {
 }
 
 #[test]
+fn create_verified_refuses_a_partial_scratch_that_is_the_input() {
+    // `{output}.partial` names the input: the scratch write must not clobber it.
+    let output = temp_path("ec-partial-same");
+    let input = format!("{}.partial", output.display());
+    let stock = plain_package();
+    std::fs::write(&input, &stock).unwrap();
+    let good = r#"[{"name":"Node","class":"Material","class_package":"Engine","outer":1,
+        "body":{"Properties":[{"name":"Count","value":{"Int":5}}]}}]"#;
+    let result = create_verified(&input, output.to_str().unwrap(), good, None, |_| {});
+    assert!(result.is_err());
+    assert_eq!(std::fs::read(&input).unwrap(), stock);
+}
+
+#[test]
 fn clone_of_copies_donor_and_passes_tail_to_expect() {
     let mut s = open("ec-cloneof", &plain_package());
     let spec = r#"[{"name":"Copy","class":"StaticMeshComponent","class_package":"Engine","outer":1,"body":{"CloneOf":{"export":2}}}]"#;

@@ -392,10 +392,16 @@ pub fn create_verified(
     edits_json: Option<&str>,
     report: impl FnMut(String),
 ) -> Result<VerifyReport> {
+    let scratch = format!("{output}.partial");
+    // The scratch file is written before the check, so it must never be the input.
+    if std::path::Path::new(input).canonicalize().ok()
+        == std::path::Path::new(&scratch).canonicalize().ok()
+    {
+        return bad(format!("{scratch} is the input; choose another output"));
+    }
     let mut session = PatchSession::open(input)?;
     let made = apply_spec(&mut session, spec_json, edits_json, report)?;
     let bytes = session.finish()?;
-    let scratch = format!("{output}.partial");
     std::fs::write(&scratch, &bytes)?;
     let verdict = Package::open(input).and_then(|stock| {
         let patched = Package::open(&scratch)?;
