@@ -18,7 +18,7 @@ The doc meets B10-1 and B10-2, and the r3c rows (a) and (b) are present and re-v
 - Verify, run from the worktree root, and paste the output into the report:
   - `rg -n "runtime value STRONGLY INFERRED" docs/analysis/npc-combat-master/re/body-dimensions.md` returns nothing.
   - `rg -c "runtime value UNRESOLVED" docs/analysis/npc-combat-master/re/body-dimensions.md` returns 6.
-  - `git diff --stat 228cab1cc..HEAD` shows one file and 298 insertions. Use the recorded base, not `origin/main`, which may have moved.
+  - `git diff --stat 228cab1cc..HEAD -- docs/analysis/npc-combat-master/re/body-dimensions.md` shows 298 insertions. Use the recorded base, not `origin/main`, which may have moved. The path filter leaves out this worknote, which is the branch's only other file.
   - `git ls-files --eol docs/analysis/npc-combat-master/re/body-dimensions.md` shows `w/crlf`.
   - `([regex]::Matches([IO.File]::ReadAllText('<abs path>'), '(?<!\r)\n')).Count` is 0.
   - Line 246 is blank, and line 247 is `## Spacing proposals for NM-B04 (RECONSTRUCTED)`.
