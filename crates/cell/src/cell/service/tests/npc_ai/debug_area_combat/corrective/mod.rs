@@ -7,7 +7,8 @@
 //! (NY-24), `names` (NY-25), `tactical_range` (NY-26), `scavdog` (NY-31),
 //! `lieutenant` (NY-34), `ai_audit` (NY-35), `regression` (NY-41), `sync_cadence` (NY-53n),
 //! `beacon_effect_lifecycle` (NM-A05), `peaceful_guard` (NM-D05: peaceful NPCs never attack),
-//! `disengage_and_switch` (NM-B08), `loot_and_respawn` (NM-B08), `sync_by_attack_class` (NM-A02) and `log_names_investigation` (NM-D02).
+//! `disengage_and_switch` (NM-B08), `loot_and_respawn` (NM-B08), `sync_by_attack_class` (NM-A02), `log_names_investigation` (NM-D02),
+//! `regression_section15` (NM-G08: § 15 guards for player death and Release, several attackers and seeded cooldowns).
 
 mod ai_audit;
 mod beacon_effect_lifecycle;
@@ -23,6 +24,7 @@ mod phase_sequences;
 mod presentation_binding;
 mod ranged_fx;
 mod regression;
+mod regression_section15;
 mod scavdog;
 mod sync_by_attack_class;
 mod sync_cadence;

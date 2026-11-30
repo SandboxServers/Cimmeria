@@ -8,6 +8,7 @@ mod property_values;
 mod property_write;
 mod struct_write;
 mod verify;
+mod verify_depends;
 
 use byteorder::{ByteOrder, LittleEndian};
 
