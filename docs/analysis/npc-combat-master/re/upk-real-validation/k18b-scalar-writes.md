@@ -6,7 +6,7 @@ Offline only. No lab, no SGW.exe, no write under the client install. Copies live
 
 ## Summary
 
-U2 verified (Name, Object, Int, Float, Bool; Byte not run: enum name not readable); U3 verified (NameArray; CopyFrom verified on the fallback source ref 193, the primary source gave an unchanged value); U4 verified; U16 check 4 holds on a tail-less export (#44, runs b-object, b-namearray, b-str).
+U2 partial (Name, Object, Int, Float, Bool verified; Byte not run: enum name not readable); U3 verified (NameArray; CopyFrom verified on the fallback source ref 193, the primary source gave an unchanged value); U4 verified; U16 check 4 holds on a tail-less export (#44, runs b-object, b-namearray, b-str).
 
 ## Setup
 
@@ -43,7 +43,7 @@ Numeric and string targets (from `upk_info --properties` on the AnimNode and SGW
 
 Paths are shown as `stock\` and `out\`. `set-properties` runs the same seven checks itself; the explicit `verify` run is the KV-4 check 2. Exit codes are `$LASTEXITCODE`. Every verify run printed 7 `ok` lines (checks 1-7).
 
-| Run | Row | Package | Command | Exit | verify | audit-names --strict | Readback | Verdict |
+| Run | Row | Package | Command (paths as stock/ and out/) | Exit | verify | audit-names --strict | Readback | Verdict |
 |---|---|---|---|---|---|---|---|---|
 | b-name | U2 Name | twilla | `upk_patch set-properties stock\MOB_TwillaTree.upk out\b-name.upk --edits json\b-name.json`; `verify ... --touched 195` | 0; 0 | 7 ok | same as stock baseline (0 unloadable; 199 audited) | `upk_info out\b-name.upk --properties 194`: BoneName reads `SOCKET` | verified on copies |
 | b-object | U2 Object | twilla | `set-properties ... b-object.upk --edits json\b-object.json`; `verify ... --touched 45` | 0; 0 | 7 ok | same as stock baseline | `--properties 44`: RefSkelMesh names ref 192 (`MOB_TwillaTree_Top`) | verified on copies |
@@ -78,6 +78,6 @@ b-copyfrom-fb: [{"export":194,"name":"BoneName","array_index":0,"value":{"CopyFr
 b-str:         [{"export":45,"name":"AnimationTreeName","array_index":0,"value":{"Str":"MOB_TwillaTree.MOB_TwillaTree_Animtree_Bottom_K18"}}]
 ```
 
-Failures: none. Not run: b-byte (`not run: enum name not readable`; no top-level Byte line in the dump, and no enum name was guessed). Twilla carries Byte properties outside the dumped exports (for example `RotationCompressionFormat` on export index 22, printed as `Byte([1])`); `upk_info --properties` and `inspect-export --props` both print the raw value only, so the enum name is not readable with the shipped tools.
+Failures: none. Not run: b-byte (`not run: enum name not readable`; no top-level Byte line in the dump, and no enum name was guessed). Twilla carries Byte properties outside the dumped exports (for example `RotationCompressionFormat` on export index 22, printed as a raw Byte value); `upk_info --properties` and `inspect-export --props` both print the raw value only, so the enum name is not readable with the shipped tools.
 
 Revert proof: n/a: docs-only record (no code changed).

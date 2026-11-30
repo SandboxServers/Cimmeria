@@ -18,7 +18,7 @@ Input: ORIGINAL CLIENT VERIFIED (export read) on copies of the user's 2009 clien
 | [k18b-scalar-writes.md](k18b-scalar-writes.md) | b | U2, U3, U4, U16 (tail-less) |
 | [k18c-struct-writes.md](k18c-struct-writes.md) | c | U5, U6, U7, U8, U16 (mesh tail) |
 | k18d (no record file) | d | code only: `clone-subtree` (worknotes/NM-K18d.md); its real run is k18e e-leaf |
-| [k18e-export-create.md](k18e-export-create.md) | e | U11, U12, U13, U15, U23 |
+| [k18e-export-create.md](k18e-export-create.md) | e | U11, U12, U13, U15, U23, U7 (Children, e-wire), U14 (edited-copy verify) |
 | [k18f-level.md](k18f-level.md) | f | U9, U10, U14 on a Level |
 
 ## Failed rows

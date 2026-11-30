@@ -42,7 +42,7 @@ Chosen: e-leaf root ref 21 (AnimNodeSequence); e-branch root ref 17 (first node 
 
 Paths shown as `stock\` and `out\`. Every `verify` printed 7 ok lines and exit 0 unless the Verdict says otherwise; every `audit-names --strict` printed `0 unloadable property name(s)` with the same 199 audited as the stock baseline (200 on the outputs that add a client-loaded export, 0 not audited).
 
-| Run | Row | Package | Command | Exit | verify | audit-names --strict | Readback | Verdict |
+| Run | Row | Package | Command (paths as stock/ and out/) | Exit | verify | audit-names --strict | Readback | Verdict |
 |---|---|---|---|---|---|---|---|---|
 | e-socket | U11 Properties, U23 | twilla | `create-exports stock\MOB_TwillaTree.upk out\e-socket.upk --spec json\e-socket-spec.json --edits json\e-socket-edits.json`; `verify ... --touched 192` | 0; 0 | 7 ok (the run's own and the standalone with `--touched 192`); without `--touched` verify exits 1 at "check 2 tables: FAILED, export 192 entry changed", expected for an edited stock export | 0 findings, 199 audited | new export #199 [200] `MOB_TwillaTree_Top.K18Socket`, class SkeletalMeshSocket, outer 192; #191 `Sockets` count 1 to 2, entries 196 then 200 | verified on copies |
 | e-clone-of | U11 CloneOf | twilla | `create-exports ... out\e-clone-of.upk --spec json\e-clone-of-spec.json`; `verify` | 0; 0 | 7 ok | 0 findings | new export #199 [200] `K18SocketClone`; its properties (SocketName Aim, BoneName SOCKET) equal #195's | verified on copies |
