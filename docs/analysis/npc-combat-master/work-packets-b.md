@@ -288,7 +288,7 @@
 **Steps.**
 
 1. Implement C8 exactly. Keep `COMBINED_RADII` as the floor; a template with no row keeps today's distances.
-2. Add a live-DB test that the seeded rows load and that template 79 keeps `reach_m` 7.2 plus its radius.
+2. Add a live-DB test that the seeded rows load and that template 79's total reach equals one reconciled value. The existing seed reach_m 7.2 already includes an inferred 4.2 m physics-box half-width (3.0 m + 4.2 m, `npc_melee_reach.sql`, STRONGLY INFERRED). If the gate selects a per-body radius for 79 (the report's 4.17 m), the cut reconciles the seed with it (for example reach_m back to the 3.0 m base with the selected radius in `body_radius_m`) instead of adding both, which would give 11.37 m. A template with no row keeps today's distances.
 
 **Test.** Unit: `melee_reach_m` returns `reach_m + body_radius_m`; `stop_distance` never below `COMBINED_RADII`. Revert proof: drop the radius from `melee_reach_m` and the unit test fails. Live-DB: rows load.
 
@@ -342,6 +342,10 @@
 
 - (a) a named writer, plus a per-body-set radius table (template, body set, radius uu and m, height, evidence class, label), in which ORIGINAL CLIENT VERIFIED rows are allowed; or
 - (b) UNRESOLVED, stating the address ranges and functions covered, plus one exact live recipe: a non-freezing x64dbg breakpoint on `0x00ebcb20` that logs `proxy+0x34..+0x40` per pawn (fast resume off). The recipe is written, not run.
+
+And, in either case, one more row (NM-B10 ruling, `worknotes/NM-B10.md`):
+
+- (c) Native override of pawn-pawn blocking: does native code clear or override `bBlockActors` or `CollisionCylinder.BlockActors` for SGW NPC pawns (the `APawn` native default, `SetCollision` callers on the `PawnAppearanceProxy` path)? ORIGINAL CLIENT VERIFIED or UNRESOLVED, static only. The script default blocks (NM-B10, verified); this row settles the runtime value.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 

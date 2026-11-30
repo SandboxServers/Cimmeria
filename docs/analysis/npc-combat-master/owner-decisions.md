@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | OD-1 | D-NM27: the patcher operations the client patches need | architect, per operation | Open (architect); listed for visibility | each wave K0 result; each K02, K03, K07, K08 edit |
 | OD-2 | Ashrak 211 armour and mask tier, if the original is not found | owner | Conditional, BlockedDecision | NM-D15 gate, only if NM-D20 step 5 is UNRESOLVED |
-| OD-3 | D-NM31: NPC-to-NPC separation, if no original evidence exists | owner (Lomiada advises) | Conditional, BlockedDecision | NM-B12 gate, only if NM-B10 finds no pawn-pawn blocking |
+| OD-3 | D-NM31: NPC-to-NPC separation, if no original evidence exists | owner (Lomiada advises) | Conditional, BlockedDecision | NM-B12 gate, only if NM-B09 finds an override that clears pawn-pawn blocking, or leaves runtime blocking UNRESOLVED (NM-B10 left it UNRESOLVED), or a server separation mechanism has no original evidence of its own |
 | OD-4 | Large-body radius source, if no per-body value is found | owner | Conditional, BlockedDecision | NM-B04 gate, only if NM-B09 and NM-B10 both stay UNRESOLVED |
 | OD-5 | A client patch outside D-NM8, D-NM10, D-NM11, D-NM24 and D-NM29 | owner | Conditional, BlockedDecision per patch | each NM-K09 cut |
 | OD-6 | Sign and publish each built patch | owner | BlockedDecision per patch (NM-K10) | after the patch's lab-load passes |
@@ -41,13 +41,13 @@ Nothing is open for the owner right now. Every owner item above is conditional o
 
 ## OD-3 D-NM31: NPC-to-NPC separation
 
-- **Question.** Several melee NPCs on one player stop at the same point today, so they stand inside each other. If the original client and legacy data show no pawn-pawn blocking (NM-B10), should the server space them apart?
+- **Question.** Several melee NPCs on one player stop at the same point today, so they stand inside each other. If the original client and legacy data show no pawn-pawn blocking (NM-B10 verified only the script default; NM-B09 owns the native override), should the server space them apart?
 - **Recommendation.** Option (a): a server-only separation, labelled RECONSTRUCTED, with the spacing read per template from the seeds so it can be turned off per body. The handoff asks that NPCs never stand inside each other or the player, and the fix needs no client patch (project rule: prefer server-authoritative changes).
 - **Options and consequences.**
   - (a) Server-only separation (RECONSTRUCTED). Each attacker takes a free spot on the ring around the player at its own reach, at least the combined radii from its neighbours. V02-C can pass. Costs: more repositioning when a neighbour dies or the player moves, which interacts with the aim gate (NM-A10: an NPC that moves must face again before it fires) and with cadence (A15). It is one more behaviour that is not original; the label stays in the code comment, the registry and the changelog.
   - (b) No separation; Known limitation. Faithful to the missing evidence. V02-C stays FAIL, and groups of melee NPCs keep stacking.
   - (c) Client-side pawn blocking through a client patch. Outside every approved patch decision, needs RE of the pawn collision path, and moves authority to the client. Not recommended.
-- **Not needed if** NM-B10 finds original pawn-pawn blocking: NM-B12 then implements it as ORIGINAL CLIENT VERIFIED.
+- **Not needed if** NM-B09 finds no native override of the script-default blocking (NM-B10: script default blocks, ORIGINAL CLIENT VERIFIED) and original evidence for the separation mechanism itself exists: NM-B12 then ships that mechanism as ORIGINAL CLIENT VERIFIED. No override verifies only the blocking flag, not how the original spread several attackers; a server separation mechanism with no evidence of its own stays RECONSTRUCTED and D-NM31 is raised. If B09 finds an override that clears blocking, D-NM31 is raised. If the question is still UNRESOLVED at the gate, it is raised as a BlockedDecision, and OD-3 states "script default blocks; runtime unresolved".
 
 ## OD-4 Large-body radius source (NM-B04 gate)
 
