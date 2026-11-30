@@ -12,7 +12,8 @@ mod live_db {
     /// (NM-C14a, was 1600 from NY-31), the Carnosaur (71) Bite (983) to set 1610
     /// and the Rhinolion (75) Mob Strike (1433) to set 1611 (NR-27a), and the
     /// Lenny (73) Mob Strike to 1625 (NM-C14a, was 1612), the Twilla Tree (80)
-    /// Mob Strike to 1613 and its Drone Ranged (1216) to 1614 (NR-27b). The query runs against the real schema, so dropping the
+    /// Mob Strike to 1613 and its Drone Ranged (1216) to 1614 (NR-27b).
+    /// The query runs against the real schema, so dropping the
     /// table (or its `\ir` line) fails here, and dropping a seed row shrinks the map.
     #[tokio::test]
     async fn live_db_npc_ability_presentation_loads() {
