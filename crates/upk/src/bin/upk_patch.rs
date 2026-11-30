@@ -3,6 +3,7 @@
 //! Usage:
 //!   upk-patch roundtrip <in> <out>
 //!   upk-patch audit-names <package> [--from FIRST_EXPORT_INDEX] [--strict]
+//!   upk-patch set-properties <in> <out> --edits <edits.json>
 //!   (clone-objects also audits its new objects, and fails on a property name
 //!   the client would read as None; --strict also fails on an object whose
 //!   property list the audit could not follow)
@@ -10,6 +11,11 @@
 //!             [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST]
 //!             [--yaw-degrees 0|90|180|270 with --first-at]
 //!             [--strip-lightmaps]
+//!
+//! `set-properties` applies a JSON list of tagged-property edits, in order:
+//! `[{"export": <1-based ref or Group.Object path>, "name": "...", "array_index": 0,
+//! "value": {"Int": 3}}]`; values are Int, Float, Bool, Byte {enum_name, value},
+//! Name, Object, NameArray and CopyFrom {export}. The first error writes nothing.
 //!
 //! `roundtrip` rewrites a package uncompressed with no content change.
 //! `clone-objects` copies each root (a 0-based export index in <source>) and
@@ -23,6 +29,7 @@
 //! Both refuse to overwrite <in>, and both re-open the output to verify it.
 
 use cimmeria_upk::patcher::name_audit::audit_client_names;
+use cimmeria_upk::patcher::property_write::{apply_edits, parse_edits};
 use cimmeria_upk::patcher::{
     clone_objects_with_options, CloneReport, CloneRequest, PatchSession, Placement,
 };
@@ -38,7 +45,7 @@ fn fail(msg: &str) -> ! {
 
 fn usage() -> ! {
     eprintln!(
-        "Usage:\n  upk-patch roundtrip <in> <out>\n  upk-patch retain-level-actors <in> <out> --classes WorldInfo,Brush\n  upk-patch audit-names <package> [--from N]\n  upk-patch clone-objects <target_in> <source> <out> --roots A,B,C [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST] [--yaw-degrees 0|90|180|270] [--strip-lightmaps]"
+        "Usage:\n  upk-patch roundtrip <in> <out>\n  upk-patch retain-level-actors <in> <out> --classes WorldInfo,Brush\n  upk-patch audit-names <package> [--from N]\n  upk-patch set-properties <in> <out> --edits <edits.json>\n  upk-patch clone-objects <target_in> <source> <out> --roots A,B,C [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST] [--yaw-degrees 0|90|180|270] [--strip-lightmaps]"
     );
     process::exit(1);
 }
@@ -351,6 +358,20 @@ fn main() {
             changed.sort_unstable();
             changed.dedup();
             let bytes = dst.finish().unwrap_or_else(|e| fail(&e.to_string()));
+            std::fs::write(output, &bytes).unwrap_or_else(|e| fail(&e.to_string()));
+            println!("wrote {output} ({} bytes, uncompressed)", bytes.len());
+            verify(input, output, &changed);
+        }
+        Some("set-properties") if args.len() >= 4 => {
+            let (input, output) = (&args[2], &args[3]);
+            refuse_in_place(input, output);
+            let path = flag(&args, "--edits").unwrap_or_else(|| usage());
+            let json = std::fs::read_to_string(path).unwrap_or_else(|e| fail(&e.to_string()));
+            let edits = parse_edits(&json).unwrap_or_else(|e| fail(&e.to_string()));
+            let mut session = PatchSession::open(input).unwrap_or_else(|e| fail(&e.to_string()));
+            let changed = apply_edits(&mut session, &edits, |line| println!("{line}"))
+                .unwrap_or_else(|e| fail(&e.to_string()));
+            let bytes = session.finish().unwrap_or_else(|e| fail(&e.to_string()));
             std::fs::write(output, &bytes).unwrap_or_else(|e| fail(&e.to_string()));
             println!("wrote {output} ({} bytes, uncompressed)", bytes.len());
             verify(input, output, &changed);
