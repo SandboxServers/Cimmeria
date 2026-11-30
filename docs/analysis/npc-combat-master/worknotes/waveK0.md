@@ -58,7 +58,7 @@ One Sonnet implementer applies N1-N4 on `k0-integration`, in one commit `waveK0 
 
 Input: `.claude/reports/npc-combat-master/pr2111-review-1.md` (verdict `decision`, range `d07661074..0fa94f2c8`) and `pr2111-fix-1.md`. Items 1-14 are the CodeRabbit comments on PR #2111.
 
-Ruling: **fix inside this PR.** Three bounded slices (S1-S3) close every open item on `k0-integration` before review pass 2. There is no follow-up packet and no NM-K18. The packet count stays at 129, and there is no BlockedDecision. PR #2111 does not merge until S1-S3 have landed and pass 2 is clean. The downstream gates therefore stay as written: NM-K05 waits on "NM-K14 merged", and NM-K02, K03, K04, K07 and K08 wait on "wave K0 merged". Both gates now mean a verifier that reads real export layouts.
+Ruling: **fix inside this PR.** Three bounded slices (S1-S3) close every open item on `k0-integration` before review pass 2. There is no follow-up packet and no NM-K18. The packet count stays at 132, and there is no BlockedDecision. PR #2111 had already merged (81de4087b) when this ruling was applied, so S1-S3 ship in a follow-up PR once pass 2 is clean. The downstream gates therefore stay as written: NM-K05 waits on "NM-K14 merged", and NM-K02, K03, K04, K07 and K08 wait on "wave K0 merged". Both gates now mean a verifier that reads real export layouts.
 
 ### Per item
 
