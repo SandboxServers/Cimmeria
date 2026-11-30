@@ -25,6 +25,7 @@ This file holds the dispatch rules, the contract every packet builds against, th
 | [work-packets-r3a.md](work-packets-r3a.md) | Review 3: contracts C14-C16, K0, V0 |
 | [work-packets-r3b.md](work-packets-r3b.md) | Review 3: R1, NM-F07 (F1), E0b, NM-A20 (K3), amendments to existing packets |
 | [work-packets-r3c.md](work-packets-r3c.md) | Review-3 follow-up: NM-B11, B12, B13 (B2), G0 (NM-G08), contract C15 amendment, more amendments to existing packets |
+| [work-packets-k18.md](work-packets-k18.md) | Wave KV and KVF: real-copy gate NM-K18a..g (D-NM33), contract KV-1..KV-7 |
 
 ## Dispatch rules
 

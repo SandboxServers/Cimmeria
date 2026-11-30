@@ -226,7 +226,7 @@ pub struct SubtreeRequest<'a> {
 /// Clones `req.root`'s subtree from `source` into `target_in` and writes `output`.
 /// Order: refuse `{output}.partial` equal to `target_in` (the canonicalize rule of
 /// `export_create::create_verified`); `PatchSession::open` both; `clone_subtree`;
-/// `add_depends(parent, new_root)` when `depends_parent` is set; `finish`; write
+/// `add_depends(parent, new_root)` when `depends_parent` is set; `finish`; call `report(format!("cloned {n} exports: {first}..{last}"))` once after `clone_subtree` succeeds; write
 /// `{output}.partial`; `verify(stock = target_in, patched = partial, touched = [],
 /// expect = one Expect { export: new_ref, class: None, tail_bytes: Some(t) } per clone,
 /// t = tail_len(source, source_ref)})`; rename to `output` only when the report is ok,
@@ -236,15 +236,15 @@ pub fn clone_subtree_verified(target_in: &str, source: &str, output: &str,
 /// The source refs `clone_subtree` will clone, in its order (root first, then depth-first
 /// through `object_clone::children_of`, children reversed onto a stack); 1-based.
 pub fn subtree_order(source: &PatchSession, root: i32) -> Result<Vec<i32>>;
-/// Bytes after the export's `None`-terminated property list, read with
-/// `property_write::{export_index, list_start, walk}` (the reader `export_create`'s donor path uses),
-/// with no refusal of the tail.
+/// Bytes after the `None` tag that ends the export's property list: `export_data(index).len() - (none_at + 8)`,
+/// where `none_at` is the offset `property_write::walk` returns (as `export_create::donor_bytes` computes `end`).
+/// Uses `export_index`, `list_start` and `walk`; it skips `donor_bytes`' self-ref and tail refusals.
 pub fn tail_len(source: &PatchSession, r: i32) -> Result<u32>;
 ```
 
 - `depends_parent` must be a stock export of the target (`1..=stock export count`), else `Err("depends parent <p> is not a stock export")` before anything is written. It is **not** added to `touched`: the depends table is checked by check 7, and the parent's data does not change.
 - `subtree_order` and `clone_subtree` must agree. If `subtree_order(...).len()` differs from the refs `clone_subtree` returns, the result is `Err("subtree order mismatch")`.
-- CLI arm: parse `--root`, `--outer` (required), `--rename` and `--depends-parent` (optional). Print `cloned <n> exports: <first>..<last>`, then each verify line. Exit 1 on an error or a failed check, as `create-exports` does.
+- CLI arm: parse `--root`, `--outer` (required), `--rename` and `--depends-parent` (optional). Print each line `report` gets, then each verify line. Exit 1 on an error or a failed check, as `create-exports` does.
 
 **Test** (`tests/subtree_verified.rs`, built from `tests/fixtures.rs` `Builder` and `write_temp`, as `tests/export_create.rs` builds its clone fixtures):
 
@@ -264,7 +264,7 @@ Revert proof (revert, run the filter, restore; name the failing test): pass `tai
 
 1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k18d`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k18d;`. First step: `git merge --ff-only npc-combat-master/kv-integration`; if it is not a fast-forward, return `blocked`.
 2. Compiling cargo runs only through the lane, in the foreground, with the three commands above. Never type `cargo` without the lane. Read the lane summary; never rerun only to see output. At most 5 reruns per check, then `blocked`.
-3. Edit only the files under **Files**. `mod.rs` and `tests/mod.rs` are over the soft cap and take only their one `mod` line each. If you need another file, return `blocked` naming it. Do not change `export_create.rs` or `object_clone.rs`. `children_of` is `pub(super)` and already visible from a sibling module.
+3. Edit only the files under **Files**. `mod.rs` and `tests/mod.rs` are over the soft cap (patcher/mod.rs, 513 lines) and the hard cap (tests/mod.rs, 836 lines, a known breach this packet does not fix); each takes only its one `mod` line. If you need another file, return `blocked` naming it. Do not change `export_create.rs` or `object_clone.rs`. `children_of` is `pub(super)` and already visible from a sibling module.
 4. The patcher stays generic: no body, package or export index in `crates/upk/src/`.
 5. Tests build packages with `crates/upk/src/patcher/tests/fixtures.rs` (`Builder`, `write_temp`). No test reads a client file; nothing from `C:\Users\Steve\source\projects\SGW` is copied or committed.
 6. Docs are CRLF. After editing the engine doc, run `$p='C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k18d\docs\engine\upk-patcher-capabilities.md'; $nl=[string][char]13+[char]10; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p) -replace '\r?\n',$nl))`; then `git ls-files --eol docs/engine/upk-patcher-capabilities.md` must show `w/crlf`. Never touch a `<!-- gen:NAME -->` block.
@@ -293,7 +293,7 @@ Revert proof (revert, run the filter, restore; name the failing test): pass `tai
 | `b-int`, `b-float`, `b-bool` | U2 numeric | see below | the new value |
 | `b-byte` | U2 Byte | see below | the new value |
 | `b-namearray` | U3 NameArray | `[{"export":45,"name":"CachedNodeNames","array_index":0,"value":{"NameArray":["Playback","PlaybackChooser"]}}]` | #44 `CachedNodeNames` in the new order |
-| `b-copyfrom` | U3 CopyFrom | `[{"export":194,"name":"BoneName","array_index":0,"value":{"CopyFrom":{"export":196}}}]` | #193 `BoneName` equals #195's |
+| `b-copyfrom` | U3 CopyFrom | `[{"export":194,"name":"BoneName","array_index":0,"value":{"CopyFrom":{"export":195}}}]` | #193 `BoneName` equals #194's and differs from the stock value in the stock dump. If stock #193 and #194 have the same BoneName, try source ref 193 (#192 TopSocket) once; if it is equal too, record `partial: value unchanged, write path only` |
 | `b-str` | U4 Str | `[{"export":45,"name":"AnimationTreeName","array_index":0,"value":{"Str":"<current value>_K18"}}]`, the current value read from the #44 dump | #44 `AnimationTreeName` ends `_K18` |
 
 - **Numeric targets.** Dump `--properties` for every `twilla` export whose class starts `AnimNode` or `SGWAnim` (from the index card), and for #44, #48 and #49, into one file under `$s\log`. For each of `= Int(`, `= Float(` and `= Bool(`, take the first top-level line in that dump order. Write Int as the value + 1, Float as the value + 1.5, and Bool negated. If a type has no line, the run is `not run: no top-level <type> property in twilla`, and you repeat the search on `rat` (its `AnimNode*` exports) before giving up.
@@ -385,6 +385,8 @@ Revert proof (revert, run the filter, restore; name the failing test): pass `tai
 **Goal.** This slice runs the operations the Titan, Drone and Twilla patches depend on most, on the package NM-K07 will patch. The runs are new exports in a package with real depends lists (U11, U13, U23), a subtree clone inside an AnimTree (U12), and its object refs (U15).
 
 **Files.** New `docs/analysis/npc-combat-master/re/upk-real-validation/k18e-export-create.md`. Nothing else.
+
+If the standalone verify fails only at check 4 on a new export, read its tail length with `upk_info <out> --tail <i>`, write `--expect` `[{"export":<ref>,"tail_bytes":<n>}]` for each such new export, rerun verify (at most 3 reruns), and record `verified with expect` beside the first result; that case is a verify-usability finding for the architect, not a U11 or U12 failure, as in K18f.
 
 **Runs** (`twilla`; `create-exports` and `clone-subtree` verify on their own, so record their printed verify lines, and also run a standalone `verify` and `audit-names --strict` on each final output):
 

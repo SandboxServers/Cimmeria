@@ -8,7 +8,7 @@ Campaign: master NPC combat reconstruction (handoff `evidence/lomiada-master-han
 - Wave K0 merged as #2111 (81de4087b) before the review fixes; the fixes (pass 1b, S1-S3, passes 2 and 3) merged as PR #2114 (d033bc49a); the review ruling is in [worknotes/waveK0.md § PR 2111 review ruling](worknotes/waveK0.md#pr-2111-review-ruling-2026-11-30). The review-3 amendment merged as #2106; #2112 (Debug Area wave F) and #2113 (NM-D23) are also on main.
 - **Gate NM-K18 (D-NM33, Lomiada 2026-11-30):** the patcher runs on copies of three stock packages (Twilla, AMBRat, CellBlock) before any Titan, Drone, Twilla or other `.upk` patch is built. Offline only, never the lab, no client install edit. NM-K02, K03, K04, K05, K07, K08 and `.upk` K09 cuts wait on it.
 - Kept in scope (Lomiada 2026-11-30): the remaining encounter improvements and suitable terrain beyond the Debug Area test positions (handoff § 12); cut after F2 and NM-G01 (README Deliverables).
-- NM-K01 is on main (#2105). NM-C01's route stays STRONGLY INFERRED until NM-V00 or C14 verifies it. Other packet states: the README packet table.
+- NM-K01 is on main (#2105). NM-C01's route stays STRONGLY INFERRED until NM-V00 or C14 verifies it (Lomiada accepted 2026-11-30). Other packet states: the README packet table.
 - Attribution: the Haiku trailers on NM-A04 (1bf76beda, 4c10bc727) and NM-B06 (b8384ed6d, 2078684b8) are truthful; never reword them.
 
 ## Decisions (see owner-decisions.md)
@@ -19,7 +19,7 @@ Campaign: master NPC combat reconstruction (handoff `evidence/lomiada-master-han
 
 ## Next actions
 
-1. `ops`: PR #2114 is merged; cut `npc-combat-master/kv-integration` (`nm-kv-int`) from `origin/main`.
+1. `ops`: branch `npc-combat-master/kv-integration` exists (cut from main d033bc49a, carrying the NM-K18 ledger commit). Push it, and merge the ledger as its own docs PR before any packet worktree is cut (see work-packets-k18.md § Wave KV).
 2. Dispatch NM-K18a and K18d (worktrees `nm-k18a`, `nm-k18d`). After K18a merges into KV: K18b, K18c, K18f together; after K18d: K18e; then K18g. Each packet's review loop as usual.
 3. A K18a report with U1 `failed` on a package: send it to the architect before dispatching the slices that use that package.
 4. Wave boundary: any `failed` row goes to the architect for `worknotes/waveKV.md`, which cuts `NM-K18-F<op>` packets (wave KVF) or rules a Known limitation; then the KV PR ships.
@@ -30,6 +30,7 @@ Campaign: master NPC combat reconstruction (handoff `evidence/lomiada-master-han
 
 ## Rules to remember
 
+- Orchestrator: nothing is open for the owner; ask (AskUserQuestion) only when an OD gate is reached, with the recommendation from owner-decisions.md, and record the answer with its date.
 - Lab only for NM-V00, V01..V04, G03 and patch lab-loads, each after the user's yes; wave KV never uses it. Each lab run also grades the § 15 smoke rows.
 - No client bytes in the repo: names, refs, sizes, hashes only. Stock originals are read, never written.
 - Every result records server commit, client build and patch versions (C14); merged is not deployed.
