@@ -41,8 +41,8 @@ These sets exist in the seeds but no seed row links them to ability 3510 or effe
 | 1505 "Straegis beacon death ability source" | 2830, 2935 | not read | not read |
 | 1506 "Straegis beacon heart ability source" | 2831, 2936 | not read | not read |
 | 1510 | 2835 | `Str-GroundCrystalHold`, socket `ground`, `pfx1LifeSpan` 30.0 (lines 3315 to 3319) | `KIS-SA_Deployable_Target` (`sequences.sql:2729`, event 2000) |
-| 1511 | 2836, 2939 | `Str-GroundCrystal`, socket `Heart`, `sAnimOneShot` `sAffectGround`, `useAnims` 1 (lines 3325 to 3331); 2939, 2940: not read | `KIS-SA_Effect_Source` (event 1001) |
-| 1512 | 2837, 2940 | `Str-GroundFrost`, socket `Heart` (lines 3339, 3341); 2939, 2940: not read | `KIS-SA_Effect_Source` (event 1001) |
+| 1511 | 2836, 2939 | `Str-GroundCrystal`, socket `Heart`, `sAnimOneShot` `sAffectGround`, `useAnims` 1 (lines 3325 to 3331); 2939: not read | `KIS-SA_Effect_Source` (event 1001) |
+| 1512 | 2837, 2940 | `Str-GroundFrost`, socket `Heart` (lines 3339, 3341); 2940: not read | `KIS-SA_Effect_Source` (event 1001) |
 | 1519 "Straegis beacon heart target" | 2844 | `Str-Beaconheart`, socket `Heart` (lines 3385, 3387) | `KIS-SA_Effect_Target` (event 2000) |
 | 1509 (ability 3510) | 2834, 2944 | see section 1 | see section 1 |
 
@@ -50,13 +50,13 @@ Event 1001 = `Ability_End`, 1002 = `Ability_Interrupt` (`crates/cell-catalog/src
 
 ## 3. Client assets (Straegis-VFX.upk, read-only)
 
-Evidence: ORIGINAL CLIENT VERIFIED for the export names only (read with `tools/upk_parser.py --all`; no particle body was decoded, and no client file was copied). Package: `CookedPC/Packages/Character/Straegis-VFX.upk`.
+Evidence: ORIGINAL CLIENT VERIFIED for the export names only (read with `tools/upk_parser.py --all`; no particle body was decoded in this packet except by reuse of the findings doc for `Str-StraegisBeacon00` (see below), and no client file was copied). Package: `CookedPC/Packages/Character/Straegis-VFX.upk`.
 
 Beacon-named exports: `Str-Beaconactivate` (#669), `Str-BeaconCall` (#670), `Str-BeaconDeactivate` (#671), `Str-BeaconDeath` (#672), `Str-Beaconheart` (#673), `Str-BeaconheartDeact` (#674), `Str-BeaconWakebegin` (#675), `Str-BeaconWakeBuff` (#676), `Str-BeaconWakeDarkArea`/`DarkBeam` (#677, #678), `Str-BeaconWakeEnergyArea`/`EnergyBeam` (#679, #680), `Str-BeaconWakeIdle` (#681), `Str-BeaconWakeLightArea`/`LightBeam` (#682, #683), and `Str-StraegisBeacon00` (#743).
 
 Circle and beam candidates: `Str-GroundCrystal` (#709), `Str-GroundCrystalHold` (#710), `Str-GroundFrost` (#711), `Str-GroundFrostHold` (#712), `Str-BeamWhiteLight` (#688; its name matches the Fighter's `STR-Sing_Beam_WhiteLight` Kismet key, `straegis-fighter-beacon-hostile.md:31`; the link was not decoded), `Str-StraegisRing00_MI` to `Str-StraegisRing02_MI` (#751 to #753), `Par-StraegisRing00_DaO` to `Par-StraegisRing02_DaO` (#512 to #514).
 
-The names do not give colour, loop state or attach mode. Those need the particle bodies, which were not decoded (see section 6), except `Str-StraegisBeacon00`, which the findings doc decodes (line 144 and section 5 table at line 175): 4 emitters and no `EmitterLoops` set, so it loops (STRONGLY INFERRED, UE3 default). It is a fixed vertical pillar with beam source (0, 0, -160) to (0, 0, -50) and target (0, 0, 4000) to (0, 0, 900) and no beam-target parameter. On the player it is therefore a pillar through them, the better match for the beam seen there (STRONGLY INFERRED).
+The names do not give colour, loop state or attach mode. Those need the particle bodies, which were not decoded (see section 6), except `Str-StraegisBeacon00`, which the findings doc decodes (line 144 and section 5 table at line 175): 4 emitters and no `EmitterLoops` set, so it loops (STRONGLY INFERRED, UE3 default). It is a fixed vertical pillar with beam source (0, 0, -160) to (0, 0, -50) and target (0, 0, 4000) to (0, 0, 900) and no beam-target parameter. On the player it is therefore a pillar through them, the better match for the beam seen there (STRONGLY INFERRED). The findings doc (line 176) alternatively reads set 1509 as a pillar on the caster; which of the two the red-white beam is stays UNRESOLVED.
 
 ## 4. Client Kismet that starts and ends the visuals
 
@@ -74,7 +74,7 @@ Evidence: ORIGINAL CLIENT VERIFIED for node names in `CookedPC/Packages/KIS-abil
 | --- | --- | --- | --- | --- | --- |
 | Beam on the player | `Str-StraegisBeacon00` (seq 2834, ability 3510) | Target, socket `Center` | loops (no `EmitterLoops` set; STRONGLY INFERRED, UE3 default) | no end in the particle; it keeps looping until the Kismet or the actor ends it; no server end message known | Owner: STRONGLY INFERRED. Loops: STRONGLY INFERRED. End event: UNRESOLVED |
 | Red circles at the player | not linked from the server seeds; candidates `Str-GroundCrystalHold` (set 1510), `Str-GroundCrystal`, `Str-GroundFrost` (1511, 1512) | Target, socket `ground` (1510) or `Heart` (1511, 1512) | not decoded | `Str-GroundCrystalHold`: LifeSpan 30.0 s in its seed row (client timer, not a server message). Others: not decoded | Owner: UNRESOLVED. End: UNRESOLVED (30 s timer candidate only) |
-| Beacon death effect | `Str-BeaconDeath` (#672), seq 2830 (set 1505) at `Origin`, and the body death Kismet at `Bone_Heart` (`docs/reverse-engineering/findings/death-kismet-graph.md:99`) | Beacon body | not decoded (findings line 156) | UNRESOLVED | Candidate for the red circles, STRONGLY INFERRED from timing only; owner still UNRESOLVED |
+| Beacon death effect | `Str-BeaconDeath` (#672), seq 2830 (set 1505) at `Origin`, and the body death Kismet at `Bone_Heart` (`docs/reverse-engineering/findings/death-kismet-graph.md:99`) | Beacon body | not decoded (findings line 156) | UNRESOLVED | Candidate for the red circles on timing alone (NF-03 order of events); no decode links it. Owner: UNRESOLVED |
 | Sound (interrupt) | `abil_hum/statecast/interupt` (seq 2944) | Caster | no | sequence end | Strongly inferred |
 
 "Attach mode" follows the Kismet name: `KIS-SA_Effect_Target` plays on the target. This is read from the node name, not from the particle body.
@@ -83,7 +83,7 @@ Evidence: ORIGINAL CLIENT VERIFIED for node names in `CookedPC/Packages/KIS-abil
 
 - The particle bodies of the Beacon00 siblings and of `Str-GroundCrystal*` and `Str-StraegisRing*` were not decoded here. `Str-StraegisBeacon00` is decoded in the findings doc (section 3 above); its colour, `bAutoActivate`, LifeSpan and kill rule are not checked.
 - The `ObjectRedirector` nodes in the KIS packages were not followed to their real packages.
-- The Beacon package (`MOB_StraegisBeacon.upk`) Kismet was not read again for this packet. The NR-08 note says it has no aura, beam or summon sequence. Whether its `ComponentKismetData` starts any of the visuals above is UNRESOLVED.
+- The Beacon package (`MOB_StraegisBeacon.upk`) Kismet was not read again for this packet; only its death Kismet is reused, from `death-kismet-graph.md:99`. The NR-08 note says it has no aura, beam or summon sequence. Whether its `ComponentKismetData` starts any of the visuals above is UNRESOLVED.
 - No Ghidra run. No live client. No copy of any client file.
 
 ## 7. Server messages NM-A12 must send, in order
@@ -94,6 +94,7 @@ No server message is verified as ending either visual. The order below is what t
 2. End: no verified message ends sequence 2834. The only server-sent candidate is `LeftAoI` on Beacon despawn (`despawn_npc`, NM-A05 case 5). Whether the client ends the emitter on `LeftAoI` is UNRESOLVED, and no other candidate is known. If NM-A12's gate finds no end path, this visual goes to NM-C12 as a client requirement (the NM-A12 gate in `docs/analysis/npc-combat-master/work-packets-a2.md`: "If a visual has no server end path, it goes to NM-C12").
 3. Effect 9180: nothing to remove. NM-A05 found no instance of 9180 on the player in any case, and effect 9180 has no event set, so no client effect script runs for it. NM-A12 should not invent an effect-remove for 9180 without a client path.
 4. Red circles: a 30 s client timer (`Str-GroundCrystalHold`) may end without any message. This is a candidate only, since the owner is not linked.
+5. Beacon death effect (`Str-BeaconDeath`): already started by the body death Kismet (findings line 156); no server end message is known; the end is UNRESOLVED.
 
 If NM-A12 needs a message that ends a visual, the packet needs the particle and Kismet decode from section 6 first. Until then, the Beacon's visuals have no verified end from the server.
 
@@ -102,4 +103,4 @@ If NM-A12 needs a message that ends a visual, the packet needs the particle and 
 - Seed chain (sections 1 and 2): CURRENT CIMMERIA IMPLEMENTATION, Reconstructed.
 - Client export names (section 3): ORIGINAL CLIENT VERIFIED (existence only).
 - Kismet node names (section 4): ORIGINAL CLIENT VERIFIED (names only); the semantics of each node are STRONGLY INFERRED.
-- Beam owner: STRONGLY INFERRED. Red-circle owner: UNRESOLVED. Ends: UNRESOLVED except the sound (sequence end, Strongly inferred) and the 30 s lifespan candidate.
+- Beam owner: STRONGLY INFERRED; beam loops: STRONGLY INFERRED. Red-circle owner: UNRESOLVED. Beacon death effect: candidate only, UNRESOLVED. Ends: UNRESOLVED except the sound (sequence end, Strongly inferred) and the 30 s lifespan candidate.
