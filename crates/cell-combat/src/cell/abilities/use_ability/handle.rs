@@ -527,7 +527,6 @@ pub async fn handle_use_ability(
     // id the client receives, and its telemetry `cast_id` (AB-T1). Every row
     // the cast causes, here or later from a tick, carries it.
     let effect_seq = entity.abilities.next_effect_id();
-    tracing::Span::current().record("cast_id", effect_seq);
 
     // A cast by or at a player or a pet is INFO; an NPC-on-NPC cast is DEBUG (TG-CMB-09).
     let pet_or_player = |e: &CellEntity| e.is_player || e.extensions.contains::<PetState>();
@@ -536,6 +535,7 @@ pub async fn handle_use_ability(
             .ok()
             .and_then(|t| space_mgr.get_entity(t))
             .is_some_and(pet_or_player);
+    super::super::cast_trace::warmup(space_mgr, effect_seq, entity_id, ability_id, target_id);
 
     // The launch row reuses the names the gate row resolved.
     let launched_wire_target_name = if wire_target_id == row.target_id {

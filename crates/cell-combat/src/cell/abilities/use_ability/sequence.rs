@@ -49,6 +49,7 @@ use super::super::super::space_manager::SpaceManager;
 use super::super::super::spawner::{
     EVENT_ABILITY_BEGIN, EVENT_ABILITY_END, EVENT_ABILITY_INTERRUPT,
 };
+use super::super::cast_trace::{self, CastPhase};
 use super::super::messaging::WireRoute;
 use super::super::wire_ledger::{self, WireCtx};
 
@@ -304,6 +305,22 @@ pub(in crate::cell::abilities) async fn play_ability_sequence(
         "onSequence broadcast: {}",
         phase.describe()
     );
+    // One `source_sequence` row per cast: the fire phase only. Warmup and
+    // interrupt sends carry no row of their own (cast_trace).
+    if phase == AbilityPhase::End {
+        cast_trace::trace(
+            CastPhase::SourceSequence,
+            Some(instance_id),
+            entity_id,
+            space_mgr.entity_label(entity_id).unwrap_or("unknown"),
+            ability_id as u32,
+            cimmeria_names::book()
+                .ability(ability_id)
+                .unwrap_or("unknown"),
+            u32::try_from(target_id).ok().filter(|&t| t != 0),
+            super::gate_rows::target_label(space_mgr, target_id).unwrap_or("none"),
+        );
+    }
 
     // Witnesses can only draw the muzzle flash and tracer of a shot whose
     // Source pawn is in its combat stance (`npc_ai::combat_stance`). A Fighting

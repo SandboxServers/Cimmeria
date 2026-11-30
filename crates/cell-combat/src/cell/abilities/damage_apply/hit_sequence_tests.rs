@@ -4,13 +4,17 @@
 //! its own, so the sequence ids are sentinels (`0x7000_0000` block).
 
 use super::super::use_ability::ability_sequence_args;
-use super::hit_sequence::{plan_effect_sequences, target_hit_event, EffectSequence};
+use super::hit_sequence::{
+    plan_effect_sequences, send_target_hit_sequences, target_hit_event, EffectSequence,
+};
 use super::tests::{drain, make_ability, make_mgr_player_vs_npc};
 use super::*;
+use crate::test_support::LogCapture;
 use cimmeria_entity::abilities::{
     EffectDef, RC_CRITICAL, RC_DOUBLE_CRITICAL, RC_GLANCING, RC_HIT, RC_MISS, RC_NONE,
 };
 use cimmeria_entity::stats::FOCUS;
+use tracing::Level;
 
 const PLAYER: u32 = 1;
 const NPC: u32 = 2;
@@ -199,4 +203,122 @@ async fn a_miss_sends_the_miss_sequence() {
         }
     }
     panic!("no roll in 1..400 sent the 2006 onSequence to the target");
+}
+
+/// The `abilities.sequence` rows of one outcome from a capture.
+fn outcome_rows(
+    logs: &crate::test_support::LogCaptureGuard,
+    outcome: &str,
+) -> Vec<crate::test_support::Captured> {
+    logs.all()
+        .into_iter()
+        .filter(|c| c.target == "abilities.sequence" && c.has_field("outcome", outcome))
+        .collect()
+}
+
+/// **Guard (NY-53h).** A hit whose effect has no event set plans nothing and
+/// writes one `no_hit_sequence` row at DEBUG. Revert proof: removing the
+/// `no_hit_sequence` row fails this test and the next one.
+#[tokio::test]
+async fn a_hit_with_no_event_set_logs_no_hit_sequence() {
+    let mut mgr = sequenced_mgr();
+    mgr.effect_defs.insert(
+        PLAIN_EFFECT,
+        EffectDef {
+            effect_id: PLAIN_EFFECT,
+            ..Default::default()
+        },
+    );
+    let (tx, mut rx) = mpsc::channel(64);
+    let logs = LogCapture::install();
+    send_target_hit_sequences(PLAYER, NPC, PISTOL_SHOT, &[PLAIN_EFFECT], RC_HIT, &tx, &mgr).await;
+    let rows = outcome_rows(&logs, "no_hit_sequence");
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    let r = &rows[0];
+    assert_eq!(r.level, Level::DEBUG);
+    for (k, v) in [
+        ("event", "effect_hit"),
+        ("ability_id", "592"),
+        ("event_id", "2002"),
+        ("effect_count", "1"),
+        ("effects_with_set", "0"),
+    ] {
+        assert!(r.has_field(k, v), "{k}={v} missing from {r:?}");
+    }
+    assert!(drain(&mut rx).is_empty());
+}
+
+/// **Guard (NY-53h).** A glance with no `Effect_Hit_Glancing` row logs the
+/// per-effect `no_sequence_for_event` and one `no_hit_sequence` with
+/// `effects_with_set = 1`. Revert proof: as above.
+#[tokio::test]
+async fn a_glance_with_no_set_row_logs_both_rows() {
+    let mgr = sequenced_mgr();
+    let (tx, _rx) = mpsc::channel(64);
+    let logs = LogCapture::install();
+    send_target_hit_sequences(
+        PLAYER,
+        NPC,
+        PISTOL_SHOT,
+        &[PISTOL_SHOT_EFFECT],
+        RC_GLANCING,
+        &tx,
+        &mgr,
+    )
+    .await;
+    assert_eq!(outcome_rows(&logs, "no_sequence_for_event").len(), 1);
+    let rows = outcome_rows(&logs, "no_hit_sequence");
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert!(rows[0].has_field("event_id", "2005"), "{rows:?}");
+    assert!(rows[0].has_field("effects_with_set", "1"), "{rows:?}");
+}
+
+/// **Guard (NY-53h).** A result code with no `Effect_Hit_*` event writes
+/// `no_event_for_result_code` and no `no_hit_sequence`. Revert proof: removing
+/// the `no_event_for_result_code` row fails this test.
+#[tokio::test]
+async fn a_result_code_with_no_event_logs_no_event_for_result_code() {
+    let mgr = sequenced_mgr();
+    let (tx, _rx) = mpsc::channel(64);
+    let logs = LogCapture::install();
+    send_target_hit_sequences(
+        PLAYER,
+        NPC,
+        PISTOL_SHOT,
+        &[PISTOL_SHOT_EFFECT],
+        RC_NONE,
+        &tx,
+        &mgr,
+    )
+    .await;
+    let rows = outcome_rows(&logs, "no_event_for_result_code");
+    assert_eq!(rows.len(), 1, "{rows:?}");
+    assert!(rows[0].has_field("result_code", "0"), "{rows:?}");
+    assert!(rows[0].has_field("ability_id", "592"), "{rows:?}");
+    assert!(outcome_rows(&logs, "no_hit_sequence").is_empty());
+}
+
+/// **Guard (NY-53h).** A hit that sends its sequence writes neither empty-plan
+/// row. Revert proof: writing `no_hit_sequence` unconditionally fails this test.
+#[tokio::test]
+async fn a_hit_that_sends_writes_no_empty_row() {
+    let mgr = sequenced_mgr();
+    let (tx, mut rx) = mpsc::channel(64);
+    let logs = LogCapture::install();
+    send_target_hit_sequences(
+        PLAYER,
+        NPC,
+        PISTOL_SHOT,
+        &[PISTOL_SHOT_EFFECT],
+        RC_HIT,
+        &tx,
+        &mgr,
+    )
+    .await;
+    assert!(sent_with_args(
+        &drain(&mut rx),
+        &ability_sequence_args(SEQ_HIT, PLAYER, NPC as i32, 0)
+    ));
+    assert!(outcome_rows(&logs, "no_hit_sequence").is_empty());
+    assert!(outcome_rows(&logs, "no_event_for_result_code").is_empty());
 }
