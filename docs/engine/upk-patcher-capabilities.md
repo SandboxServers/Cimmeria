@@ -10,7 +10,7 @@ A client restoration campaign (an animation tree, a socket, a map prop, a UI ass
 
 | File | Lines | What it does |
 |---|---|---|
-| `mod.rs` | 513 | `PatchSession`: open, append-only write, name and import helpers (`ensure_name_with_flags`), `level_export_index` |
+| `mod.rs` | 514 | `PatchSession`: open, append-only write, name and import helpers (`ensure_name_with_flags`), `level_export_index` |
 | `property_write.rs` | 480 | Tagged-property edits on existing exports (`set-properties`) |
 | `object_clone.rs` | 597 | Clones export subtrees between packages or within one; needs a `Level` export in both |
 | `property_remap.rs` | 315 | Remaps names and refs inside cloned data; `BINARY_STRUCTS` (12 atomic structs) and `OBJECT_ARRAYS` (9 names) |
@@ -20,17 +20,19 @@ A client restoration campaign (an animation tree, a socket, a map prop, a UI ass
 | `raw_tables.rs` | 299 | Byte-exact name, import and export table entries |
 | `depends.rs` | 120 | The depends table: one list per export (depends_list, add_depends) |
 | `export_create.rs` | 469 | New exports in a package with no Level, and CloneOf subtree clones (a donor that refers to itself or to its subobjects is refused) |
+| `subtree_verified.rs` | 130 | `clone-subtree`: a CloneOf-style subtree clone from the command line, with the parent's depends wiring and check 4 tail lengths; installs only when verify passes (unit-tested on synthetic packages) |
 | `layout.rs` | 21 | Where an export's serialized properties start |
 | `property_values.rs` | 61 | Value encoders for string and object-array tagged edits; read-modify-write of an object-ref array |
 | `verify.rs` | 424 | verify: reopen, append-only prefix, touched-export and object-ref checks |
 | `verify_depends.rs` | 112 | verify check 7: the depends table |
 | `verify_refs.rs` | 95 | Object refs inside a tagged property list, for verify check 5 |
 | `tests/` (new files: depends, export_create, property_values, struct_write, verify, verify_depends, verify_refs, verify_prefix) | 131, 495, 179, 456, 444, 182, 125, 51 | Fixture packages built in code; no test reads a client file |
-| `tests/mod.rs`, `tests/fixtures.rs`, `tests/property_write.rs` | 836, 389, 414 | Fixture packages built in code; no test reads a client file |
+| `tests/subtree_verified.rs` | 117 | `clone-subtree`: verified run, depends wiring, refusals that write nothing, native tail length |
+| `tests/mod.rs`, `tests/fixtures.rs`, `tests/property_write.rs` | 837, 389, 414 | Fixture packages built in code; no test reads a client file |
 
-CLI `upk_patch` (`crates/upk/src/bin/upk_patch.rs`): `roundtrip`, `audit-names [--from N] [--strict]`, `set-properties <in> <out> --edits <json>` (1-based export refs or `Group.Object` paths), `clone-objects <target_in> <source> <out> --roots ...` (0-based export indexes; `--map`, `--first-at`, `--offset`, `--anchor`, `--yaw-degrees`, `--strip-lightmaps`). Both writing commands refuse to overwrite their input and reopen the output.
+CLI `upk_patch` (`crates/upk/src/bin/upk_patch.rs`): `roundtrip`, `audit-names [--from N] [--strict]`, `set-properties <in> <out> --edits <json>` (1-based export refs or `Group.Object` paths), `clone-objects <target_in> <source> <out> --roots ...` (0-based export indexes; `--map`, `--first-at`, `--offset`, `--anchor`, `--yaw-degrees`, `--strip-lightmaps`), `clone-subtree <target_in> <source> <out> --root N --outer N [--rename NAME] [--depends-parent N]` (1-based refs; verified like `create-exports`). Both writing commands refuse to overwrite their input and reopen the output.
 
-`mod.rs` (513), `object_clone.rs` (597) and `tests/mod.rs` (836) are over the soft cap: new work goes in new files, and these take only `mod` lines or the minimum visibility edit.
+`mod.rs` (514), `object_clone.rs` (597) and `tests/mod.rs` (837) are over the soft cap: new work goes in new files, and these take only `mod` lines or the minimum visibility edit.
 
 ## Operation table
 
