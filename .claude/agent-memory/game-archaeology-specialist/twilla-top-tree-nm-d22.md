@@ -13,5 +13,5 @@ NM-D22 (2026-11-30), static reads only, full note `docs/analysis/npc-combat-mast
 - `FUN_00608320` = AnimSets refresh, not the per-frame tick.
 - Twilla: bottom 30 bones, top 95, only `SOCKET` shared -> bShareParentAnimTree (O11b) fails.
 
-**Why:** settles the NM-K07 gate route; death Kismet lives in shared KIS-abilities_human, so any top-half death edit is outside the Twilla package (scope ruling needed).
+**Why:** a candidate NM-K07 route only: verdict (d) per the NM-D22 ruling, with three links unread (variant+0x2c = BodySocket list, Twilla's pawn+0x3c4/0x3c0 variant, the value written to Mesh); NM-D23 reads them. The death Kismet lives in shared KIS-abilities_human, so a top-half death edit there is outside D-NM10: OD-5 at the K07 gate.
 **How to apply:** for any "play anim on an attached mesh" question, route Target through ComponentSlotAttachment.Mesh before proposing a client code change. Related: [[creature-animation-path-nx07]].

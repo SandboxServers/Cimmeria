@@ -28,19 +28,21 @@ read "Original asset verified".
 
 1. **Q2: the skeletons share one bone name, `SOCKET`.** O11b would drive 94 of
    the top mesh's 95 bones from nothing, so it would kill the living upper half.
-   O11b does not hold.
+   O11b does not hold (STRONGLY INFERRED; the skeleton mismatch is verified, the 2009 bone-map behaviour is not).
 2. **Q5: no stop.** A23 found that the BSF_Dead handlers leave attached
    components alone.
 3. **Q1: every caller passes the tree of the mesh its Kismet `Target`
    resolves to.** None is hard-wired to the main mesh. A `Target` bound to a
    pawn-owned `SkeletalMeshComponent` makes the op use that component's tree.
-   The shipped op `SeqAct_ComponentSlotAttachment` writes exactly such a
-   component into a Kismet variable.
+   The shipped op `SeqAct_ComponentSlotAttachment` can write a socket-attached
+   SkeletalMeshComponent into its Mesh variable (the written value is not visible in the decompile; STRONGLY INFERRED).
 4. **Q4: `FUN_00608320` is the AnimSets refresh, not the per-frame tick.**
-5. **Verdict (b): a Kismet data route exists, STRONGLY INFERRED.** It is a
-   package edit with no client code change. But it lives in the shared
-   `KIS-abilities_human.upk` death sequence, not in the Twilla package. See
-   § Verdict for the scope note the gate must rule on.
+   STRONGLY INFERRED (body and callers read; the vfunc +0x118 target and the TickComponent slot were not read).
+5. **Verdict (d): UNRESOLVED, with one candidate Kismet data route (O11e).**
+   Three links are unread (§ Verdict); NM-D23 reads them. The candidate is a
+   package edit with no client code change, but it lives in the shared
+   `KIS-abilities_human.upk` death sequence, not in the Twilla package, so it
+   needs OD-5 (§ Verdict, condition 1).
 
 ## Q2: bone tables (step 1)
 
@@ -131,7 +133,7 @@ STRONGLY INFERRED (stride 0x50, key at +0, socket name at +0xc). Twilla's
 BodySocket #43 [44] uses slot `Weapon` and socket `TopSocket` (NM-D21 step 1).
 
 Q1 answer: a caller passes an attached tree whenever its `Target` is an
-attached `SkeletalMeshComponent`. The route needs only Kismet data.
+attached `SkeletalMeshComponent`. The route needs only Kismet data if the unread links in § Verdict hold (NM-D23).
 STRONGLY INFERRED / Strongly inferred.
 
 C15 for the remaining links: whether any shipped Kismet already wires
@@ -152,7 +154,7 @@ Callers: `USeqAct_FreezeThaw__vfunc_85` (`0x006a5e24`), `FUN_00e7b4c0`
 `GameEntity__unknown_00e9d860`. Original behavior verified (static).
 
 Q4 answer: it is the component and AnimSets refresh (re-init) call, run when the
-mesh, the AnimSets or the freeze state changes. It is not the per-frame tick.
+mesh, the AnimSets or the freeze state changes. It is not the per-frame tick. STRONGLY INFERRED (body and callers read; the vfunc +0x118 target and the TickComponent slot were not read; the callers list above stays Original behavior verified (static)).
 `FUN_00e7b4c0` skips it for a frozen mesh. This changes only the wording of
 NM-D21 step 3: the top mesh keeps animating because nothing freezes it, not
 because a tick is skipped. C15 for the per-frame tick: not-searched-exhaustively;
@@ -161,7 +163,9 @@ searched: the callers of `0x00608320`; next source: the component tick
 
 ## Verdict for the NM-K07 gate (step 5)
 
-**(b) A Q1 route exists. STRONGLY INFERRED, not tested live.**
+**(d) UNRESOLVED, with one candidate data route (O11e). The play ops can reach TopPlayback when Target is the top component (Original behavior verified (static)). Whether ComponentSlotAttachment can hand that component to a Kismet variable for Twilla is UNRESOLVED (STRONGLY INFERRED at best). Not tested live.**
+
+Unread links that gate NM-K07: (1) whether variant+0x2c (stride 0x50) is the BodySocket array of MOB_TwillaTree #43 [44]; (2) the pawn+0x3c4 record and the pawn+0x3c0 selector that make Twilla's variant active, per npc-ranged-weapon-fx-native.md Q1 (the pawn+0x3c0 writer is UNRESOLVED there); (3) the value FUN_00dca220 writes to Mesh. C15: not-searched-exhaustively; next source: #43's BodySocket element bytes against the variant layout, and the FUN_00dca220 call site in FUN_00dcb710. [NM-D23](../work-packets-r3b.md#nm-d23-twilla-top-tree-the-three-componentslotattachment-links-re) reads them. Until NM-D23 merges, the O11e rows below are a candidate list, not the K07 gate's edit list; do not start K07 from them.
 
 At death, one extra branch in the shared death sequence plays the top half's
 own `sDeath1` on `TopPlayback`. The top AnimSet #39 [40] already holds
@@ -169,7 +173,7 @@ own `sDeath1` on `TopPlayback`. The top AnimSet #39 [40] already holds
 so the original data was built for this. The living idle is untouched: the
 branch runs only on death.
 
-Edit list, in the K11 op-row format. Package `KIS-abilities_human.upk`,
+Candidate edit list (not the gate's list until NM-D23 merges), in the K11 op-row format. Package `KIS-abilities_human.upk`,
 4511 exports; new exports are appended at #4511 [4512] and up.
 `Sequence 'Death'` is #2584 [2585]; the bottom death one-shot is #1362 [1363].
 
@@ -196,19 +200,19 @@ Not in the edit list, and why:
 
 Conditions and risks the gate must weigh:
 
-1. **Scope.** The K07 gate text expects (a) and (b) to be data edits to the
+1. **Scope.** The K07 gate text expected (a) and (b) to be data edits to the
    Twilla package. O11e edits `KIS-abilities_human.upk`, the shared death
-   sequence used by every body. Whether that is inside D-NM10 under the D-NM27
-   operation rule is an architect ruling, not a finding. If it is not, the
-   gate raises OD-5 for a package outside the Twilla set; that is still a data
-   edit, not O11c.
+   sequence used by every body. D-NM10 covers patches to the Twilla package,
+   not this one, and D-NM27 does not decide scope. So an O11e edit list raises
+   OD-5 (owner, "a client patch outside the approved set") at the K07 gate, as
+   a BlockedDecision, before K07 starts. It is still a data edit, not O11c.
 2. **Other bodies.** The branch runs on every death. A body with no `Weapon`
    socket entry leaves the variable empty, so `FUN_00dca410` returns 0 and the
    op does nothing. A humanoid weapon mesh has no `TopPlayback` in its tree, so
    the node lookup finds nothing. Both are STRONGLY INFERRED; K07 must
    lab-grade one humanoid death and one creature death with the patch loaded.
-3. **The unread links** (O11e-2's donor, O11e-4's source op, #1362's `Target`
-   variable) are numbers to read at K07, not open design questions.
+3. **The unread export numbers** (O11e-2's donor, O11e-4's source op, #1362's
+   `Target` variable) are read by NM-D23 with the three links above.
 4. **Tools.** U4, U7, U10 without a `Level` and U12 are not built. K07 waits on
    NM-K12, NM-K13 and NM-K15.
 
