@@ -38,8 +38,8 @@ So the full frame is rebuilt only on a mapping change, at registration and on an
 | 1 | `updateName` | `unitHostilityToPlayer` `0x00aa0b10` → `0x00aeb7f0`; `unitExists`; `unitName` | GameBeing+0x13c (hostility), name | See R2, R3. The `Colors` lookup runs **before** the exists check. |
 | 2 | `updateLevel` | `unitLevel` `0x00aa0250` → `0x00aeb7a0` | level | No raise found (returns a number). |
 | 3 | `updateImage` | `createCharacterPortrait` `0x00ac58d0` → `0x00ae2b20` → `0x00e6b890` | actor, mesh, head socket | No raise from entity data (R1). |
-| 4 | `onStatUpdated(nil, UnitID, Stat.Health)` | `getUnitStat` `0x00aa0ba0` → `0x00aebf80`; `unitHostilityToPlayer` | Health triple | No raise found (R5). |
-| 5 | `onStatUpdated(nil, UnitID, Stat.Focus)` | same | Focus triple | same |
+| 4 | `onStatUpdated(nil, UnitID, Stat.Health)` | `getUnitStat` `0x00aa0ba0` → `0x00aebf80`; `unitHostilityToPlayer` | Health triple | Raises when the `Colors` row is nil (R2: `colors.Health` at L159); otherwise no raise found (R5). |
+| 5 | `onStatUpdated(nil, UnitID, Stat.Focus)` | same | Focus triple | Raises when the `Colors` row is nil (`colors.Focus` at L163); otherwise none. |
 | 6 | `updatePVPFlag` | `unitAlignmentId`, `getUnitProperty(PVPFlag)` | alignment, PvP flag | No raise found. A missing faction icon falls back to `FactionIcons["Default"]`. |
 | 7 | `onUnitEffectsUpdate(nil, UnitID)` | `getEffectCount`, `getEffectInfo` `0x00aa11b0` → `0x00aec290` | effect list | Possible (R4). |
 | 8 | `ContainerWin:show()` | none | none | No. |
@@ -70,14 +70,14 @@ None of P1-P4 raises, so none of them can stop Health, Focus or `show()`.
 
 ## Lua abort analysis
 
-`refreshUnitFrame` calls its eight steps in a row with no `pcall`. A raise anywhere aborts the rest of that call. The stat event handler still runs on later `StatUpdated` events, so Health and Focus come back after the next stat change. A raise before step 4, however, leaves them blank (or stale) from target selection until the NPC's stats change. (ORIGINAL CLIENT VERIFIED / Original behavior verified, stock script.)
+`refreshUnitFrame` calls its eight steps in a row with no `pcall`. A raise anywhere aborts the rest of that call. The stat event handler still runs on later `StatUpdated` events, so Health and Focus come back after the next stat change, except when the cause is a nil `Colors` row (R2): `onStatUpdated` reads `colors.Health` and `colors.Focus` from the same row (L159, L163) and raises on every event. A raise before step 4, however, leaves them blank (or stale) from target selection until the NPC's stats change. (ORIGINAL CLIENT VERIFIED / Original behavior verified, stock script.)
 
 | Id | Candidate raise | Before stats? | Can the current server cause it? | Class / label |
 |---|---|---|---|---|
 | R1 | `createCharacterPortrait` raises | n/a (after name, level) | No. Only tolua argument types or a missing imageset raise. Neither depends on the entity. | STRONGLY INFERRED / Strongly inferred |
 | R2 | `UnitFramesMod.Colors[unitHostilityToPlayer(...)]` is nil → `colors.Name` raises in `updateName` | Yes | No; see below | STRONGLY INFERRED / Strongly inferred |
 | R3 | `unitName` returns a non-string → `NameText:setText(...)` tolua type error in `updateName` | Yes | Unknown. The `unitName` binding is in a region Ghidra never made a function (error string `0x0194b358`, referenced from `0x00ab9cd1`). | UNRESOLVED / Unresolved |
-| R4 | `getEffectInfo(...).IconLoc` is nil → `setProperty("Image", nil)` tolua type error in `onUnitEffectsUpdate` | No (after stats, before `show`) | Unknown; depends on the effects an NPC carries | UNRESOLVED / Unresolved |
+| R4 | `getEffectInfo(...).IconLoc` is nil → `setProperty("Image", nil)` tolua type error (L343, L359), or `TimeRemaining` / `TotalTime` is nil → arithmetic or type error (L349-350, L365-366), in `onUnitEffectsUpdate` | No (after stats, before `show`) | Unknown; depends on the effects an NPC carries | UNRESOLVED / Unresolved |
 | R5 | `getUnitStat` result has no fields | No raise | `0x00aebf80` fills `id`, `current`, `max`, `min`, `baseCurrent`, `baseMax`, `baseMin` only when the stat exists. With no fields `stat.id` is nil, neither branch runs and nothing raises. A max of 0 gives NaN or inf, not an error (H-b breaks the bar, not the frame). | STRONGLY INFERRED / Strongly inferred |
 
 ### Why R2 cannot happen with the current server
@@ -118,7 +118,8 @@ None of P1-P4 raises, so none of them can stop Health, Focus or `show()`.
 | Stock Lua file | `SGWGame/Content/UI/Core/UnitFrames/UnitFrames.lua` (exact case) |
 | Function to wrap | `UnitFramesMod.updateImage` |
 | Fallback the frame shows on failure | `frameData.Picture` set to `set:CoreWidgets2_2 image:CircleHighlight_64` and shown. This is a stock image the same file already uses as `FactionIcons["Default"]`, so no new asset. On the next successful call, set it back to `set:CoreMaterial_UnitPortrait<ufID> image:full_image` (the stock value from L487). |
-| Also wrap (recommended) | `UnitFramesMod.updateName`. On failure, set `NameText` to `frameData.Name` with the `Colors[AggressionLevel.Default]` colours. This covers R2 and R3, the two raises that come before the stats. |
+| Also wrap (recommended) | `UnitFramesMod.updateName`. On failure, set `NameText` to `frameData.Name` with the `Colors[AggressionLevel.Default]` colours. This covers the R2 and R3 raises that come before the stats; for R2 also wrap `onStatUpdated` (next row). |
+| Also wrap (recommended) | `UnitFramesMod.onStatUpdated`. On failure, set the Health or Focus text to `H:`/`F:` with the plain values and skip the colour step, or fall back to `Colors[AggressionLevel.Default]` when the row is nil. Needed only for R2 (L159, L163); R2 cannot happen with the current server (S1), so this is defence in depth. |
 | Also wrap (recommended) | `UnitFramesMod.onUnitEffectsUpdate`, so R4 cannot skip `ContainerWin:show()`. |
 | Expected under NM-V03-2 | The fallback portrait shows while Health and Focus keep updating. |
 
@@ -138,7 +139,7 @@ None of P1-P4 raises, so none of them can stop Health, Focus or `show()`.
 | Id | Question | Settling evidence |
 |---|---|---|
 | Q1 | What does `unitName` return for an entity whose name id has no text row? | Decompile the undefined region near `0x00ab9cd1` (create a function there), or lab X4: `type(unitName(Unit.Target))`. |
-| Q2 | Is `IconLoc` ever nil for an NPC effect? | Decompile `0x00aec290`; check NPC effect rows for missing icons. |
+| Q2 | Is `IconLoc`, `TimeRemaining` or `TotalTime` ever nil for an NPC effect? | Decompile `0x00aec290`; check NPC effect rows for missing icons. |
 | Q3 | Does the Titan skeleton carry the Face socket name at PortraitManager+0x38? | Read the FName at +0x38 at runtime and list `BS_MOB_StraegisTitan`'s skeleton sockets from the cooked package. |
 | Q4 | `AggressionLevel` constant values | Decompile the getter stubs registered at `0x00ad40c0` (`0x00a9e630`, `0x00aa2360`, `0x00a9eab0`, `0x00a9ea90`, `0x00a9e610`). |
 | Q5 | Faction-table rows 16-43 for column 10 | `BYTES:` reads at `0x019d3428 + (row × 44 + 10) × 4`. |
