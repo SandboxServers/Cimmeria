@@ -11,8 +11,8 @@ Export numbers are **1-based** unless marked; the 0-based index (the `--exports 
 | # | Question | Answer | Class / status |
 |---|---|---|---|
 | 1 | Does destroying the attach base destroy the emitter? | **No.** `UWorld::DestroyActor` detaches every attached child with `SetBase(NULL)`; it does not destroy them. The emitter stays in the world where its base was. | Detach: ORIGINAL CLIENT VERIFIED / Original behavior verified (static). Emitter script reaction to the detach: not read, so "survives": STRONGLY INFERRED |
-| 2 | Is lifespan 0 infinite? | **Yes.** The actor tick only counts the lifespan down when it is non-zero. But the node's own default is **5.0**, not 0; it becomes 0 only through the `EmitterLifeSpan` variable link (section 3.2). | Tick: Original behavior verified (static). Value reaching the actor for seq 2834: STRONGLY INFERRED |
-| 3 | `Default__ParticleModuleRequired`: `EmitterLoops` 0, `bUseLocalSpace` False? | **Yes.** Neither property is tagged in the class default object, so both are zero. Its `EmitterDuration` is 1.0. | Absence of the tags: ORIGINAL CLIENT VERIFIED / Original asset verified. Zero value: STRONGLY INFERRED (UE3 delta serialization) |
+| 2 | Is lifespan 0 infinite? | **Yes.** The actor tick only counts the lifespan down when it is non-zero. But the node's own default is **5.0**, not 0; it becomes 0 only through the `EmitterLifeSpan` variable link (section 3.2). | Tick on `+0x94`: Original behavior verified (static); that `+0x94` is `LifeSpan` and `+0x128` is `EmitterLifeSpan`: STRONGLY INFERRED (section 3.1). Value reaching the actor for seq 2834: STRONGLY INFERRED |
+| 3 | `Default__ParticleModuleRequired`: `EmitterLoops` 0, `bUseLocalSpace` False? | **Yes.** Neither property is tagged in the class default object, so both are zero. Its `EmitterDuration` is 1.0. | Absence of the tags: STRONGLY INFERRED (sync not confirmed, section 4). Zero value: STRONGLY INFERRED (UE3 delta serialization) |
 | 5 | Does death or Release end the beam? | **Death: no.** The two `BSF_Dead` handlers do not touch emitters, components or animation. **Release: the beam is detached, not destroyed** (item 1). | Handler bodies: Original behavior verified (static). Net result: STRONGLY INFERRED |
 | 7 | Does `Str-BeaconDeath` hold circles or a looping emitter? | It holds circle sprites and a short beam, but **every emitter plays once** (`EmitterLoops` 1). It cannot be the persisting circles. | ORIGINAL CLIENT VERIFIED / Original asset verified |
 | 8 | What does `ToggleHidden` #2149 target? | #2149 (0-based 2148) is in `KIS-SA_Deployable_Target`, not the Beacon graph. The `KIS-SA_Effect_Target` node is **#2150** (0-based 2149) and has **no links at all**. It cannot hide or end `pfx1`. | ORIGINAL CLIENT VERIFIED / Original asset verified |
@@ -71,7 +71,7 @@ if (actor+0x94 != 0.0f)            // constant PTR_017f94b8 = 00000000
         DestroyActor(actor);
 ```
 
-`AActor__Tick` `0x005e4200` dispatches on Role (byte `+0x5a`): 1 → vtable `+0x1a4`, 2 or more → vtable `+0x1a0` (slot 104). **Lifespan 0 never destroys.** Original behavior verified (static).
+`AActor__Tick` `0x005e4200` dispatches on Role (byte `+0x5a`): 1 → vtable `+0x1a4`, 2 or more → vtable `+0x1a0` (slot 104). **Field `+0x94` at 0 never destroys.** Original behavior verified (static); `+0x94` = `LifeSpan` is STRONGLY INFERRED (section 3.1).
 
 ### 3.4 Destroying the base
 
@@ -85,13 +85,13 @@ An `EmitterSpawnable` script reaction to losing its base (`BaseChange`) was not 
 
 ## 4. Item 3: `Engine.u` defaults
 
-`Default__ParticleModuleRequired`, `Engine.u` #9410 (0-based 9409), size 476. Tags present: `bUseMaxDrawCount` True, `EmitterDuration` 1.0, `MaxDrawCount` 500, `SpawnRate` (constant, #17800), `SubImages_Horizontal` 1, `SubImages_Vertical` 1, `bSpawnModule` True, `bUpdateModule` True. Bools are 4-byte values in this build (raw `01000000`).
+`Default__ParticleModuleRequired`, `Engine.u` #9410 (0-based 9409), size 476. Tags present: `bUseMaxDrawCount` True, `EmitterDuration` 1.0, `MaxDrawCount` 500, `SpawnRate` (constant, #17800), `SubImages_Horizontal` 1, `SubImages_Vertical` 1, `bSpawnModule` True, `bUpdateModule` True. Bools are 4-byte values in this build (raw `01000000`). `read_export_properties` loses sync on inline-value bool tags (NM-B10 ruling), so the bool values were read from the raw tag bytes with a scratch walker. Sync not confirmed: the walker's end on the `None` tag was not re-run for this note.
 
 **Not tagged:** `EmitterLoops`, `bUseLocalSpace`, `EmitterDelay`, `bKillOnDeactivate`, `bKillOnCompleted`. ORIGINAL CLIENT VERIFIED / Original asset verified. A class default object stores only values that differ from its parent's; `ParticleModule` does not declare these, so they are zero: `EmitterLoops` 0 (loop forever), `bUseLocalSpace` False (world space). STRONGLY INFERRED (UE3 serialization rule, not decompiled). The `beacon-circles.md` § 3.3 reading holds, with each `Str-StraegisBeacon00` loop lasting the default 1.0 s.
 
 ## 5. Item 7: `Str-BeaconDeath`
 
-`Straegis-VFX.upk` #35105 (0-based 35104), `ParticleSystem`, 19 sprite emitters, `FloorMesh` `StraegisTempPose.StraegisBeaconDeath`, `LODDistances` 2 (0 and 2500). LOD 0 `ParticleModuleRequired` per emitter:
+`Straegis-VFX.upk` #35105 (0-based 35104), `ParticleSystem`, 19 emitters (sprite emitters; `Beam_Dup_Dup` has Beam2 type data, `dome` and `orbit_chunks_Dup_Dup` have mesh type data), `FloorMesh` `StraegisTempPose.StraegisBeaconDeath`, `LODDistances` 2 (0 and 2500). LOD 0 `ParticleModuleRequired` per emitter:
 
 | Emitter (export) | Required | Material | Duration / delay (s) | Loops | Local |
 |---|---|---|---|---|---|
@@ -125,19 +125,19 @@ Dispatcher `FUN_00e01c90` XORs old and new state (`GameBeing+0x158`). At `0x00e0
 
 | Handler | Body | Touches emitters, components or animation? | Class / status |
 |---|---|---|---|
-| `0x00e6e330` (`GameBeing_OnDeadStateChanged`, address-map) | Toggles interaction flags `0x200000`, `0x400000`, `0x800000`, `0x20000000` at `+0x54`; swaps the client-component string via `GameEntity_remove/addClientComponent` (`+0x7c`); fires `Event_Entity_InteractionUpdate` through `FUN_00a372f0` | No call into particle, detach, `SetBase`, destroy or animation code | Original behavior verified (static) |
+| `0x00e6e330` (`GameBeing_OnDeadStateChanged`, address-map) | Toggles interaction flags `0x200000`, `0x400000`, `0x800000`, `0x20000000` at `+0x54`; swaps the client-component string via `GameEntity_remove/addClientComponent` (`+0x7c`); fires `Event_Entity_InteractionUpdate` through `FUN_00a372f0` | No call into particle, detach, `SetBase`, destroy or animation code | Original behavior verified (static) for the calls read; the unfollowed vtable calls and the component swap are open (section 6 note) |
 | `0x00e791d0` (`GameBeing_ApplyDeadInteraction`, address-map) | Looks up the `CharacterName` UI widget (`FUN_00e78f10`) and sets its colour (vtable `+0x158`, "Color") | No; UI only | Original behavior verified (static) |
 
-UNRESOLVED inside `0x00e6e330`: the indirect calls through vtable `+0x20`, `+0x24`, `+0x2c` and `+0x34`, and the side effects of the client-component swap, were not followed. C15: `not-searched-exhaustively`. Other tick paths that could stop a component: not searched.
+UNRESOLVED inside `0x00e6e330`: the indirect calls through vtable `+0x20`, `+0x24`, `+0x2c` and `+0x34`, and the side effects of the client-component swap, were not followed. C15: `not-searched-exhaustively`. Other tick paths that could stop a component: not searched. Earlier notes describe this function as a 'pawn actor update' (`findings_state_flags_s4.md`) and a 'visual refresh' (`address-map.md:1635`), and `address-map.md:1691` lists a second caller. This read finds the interaction flags, the client-component swap and the interaction event; the swap and the vtable calls are where a 'visual refresh' could hide, which is why the 'does not touch components' answer stays STRONGLY INFERRED, not verified.
 
 ## 7. For NM-A12
 
-- **Row 2 (player death): decided, negative.** The pawn is kept, and neither `BSF_Dead` handler touches the attached emitter (section 6). The beam persists through death. STRONGLY INFERRED (handler bodies Original behavior verified (static); the unfollowed vtable calls in `0x00e6e330` keep it short of verified). Not tested live.
-- **Row 7b (Release): decided.** The beam is **not** ended. When the client destroys the ragdolled pawn, `DestroyActor` detaches the emitter (verified static), its lifespan is 0 (sections 3.2, 3.3) and its system never finishes (section 3.5), so it stays as a world actor where the pawn was, looping, and is not moved to the new pawn. STRONGLY INFERRED (`EmitterSpawnable` `BaseChange` and the union conversion not read). Not tested live.
-- **Witness case: decided, same as 7b.** A witness that drops the carrier pawn on AoI leave keeps a detached, looping emitter where the pawn was last seen. STRONGLY INFERRED. Not tested live.
+- **Row 2 (player death): decided, negative.** The pawn is kept, and neither `BSF_Dead` handler touches the attached emitter (section 6). The client death Kismet (`Entity_Death`, event 5001, `respawn-lifecycle.md:71`) was not read here for a stop of an attached emitter. C15 `not-searched-exhaustively`; next source: `death-kismet-graph.md` and the `Entity_Death` graph. The beam persists through death. STRONGLY INFERRED (handler bodies Original behavior verified (static); the unfollowed vtable calls in `0x00e6e330` keep it short of verified). Not tested live.
+- **Row 7b (Release): decided.** The beam is **not** ended. When the client destroys the ragdolled pawn, `DestroyActor` detaches the emitter (verified static), its lifespan is 0 (sections 3.2, 3.3) and its system never finishes (section 3.5), so it stays as a world actor where the pawn was, looping, and is not moved to the new pawn. STRONGLY INFERRED (`EmitterSpawnable` `BaseChange` and the union conversion not read). Not tested live. Not read: the client entity-destroy path used on Release and on AoI leave; that it reaches `UWorld::DestroyActor` (`0x00875290`) is assumed. C15 `not-searched-exhaustively`. Next source: callers of `0x00875290` and the `GameEntity` destroy handler.
+- **Witness case: decided, same as 7b.** A witness that drops the carrier pawn on AoI leave keeps a detached, looping emitter where the pawn was last seen. STRONGLY INFERRED. Not tested live. Not read: the client entity-destroy path used on Release and on AoI leave; that it reaches `UWorld::DestroyActor` (`0x00875290`) is assumed. C15 `not-searched-exhaustively`. Next source: callers of `0x00875290` and the `GameEntity` destroy handler.
 - **Stays BlockedDependency:** none of the three for the server-side design. A claim of verified client behaviour for any of them stays blocked on a lab row (death, Release and AoI leave with a beam on). D-NM27 stays open.
 
-Consequence for NM-A12's options: no client-side event ends this emitter except level teardown. A finite `pfx1LifeSpan` on seq 2834 would end it through the tick in section 3.3, and through the same path after a Release or AoI leave, because lifespan is per actor and survives the detach (STRONGLY INFERRED).
+Consequence for NM-A12's options: STRONGLY INFERRED: no client-side event ends this emitter except level teardown (`EmitterSpawnable` `BaseChange` and `OnParticleSystemFinished` not read). A finite `pfx1LifeSpan` on seq 2834 would end it through the tick in section 3.3, and through the same path after a Release or AoI leave, because lifespan is per actor and survives the detach (STRONGLY INFERRED).
 
 ## 8. For NM-D21 Q5
 
@@ -146,6 +146,6 @@ The `BSF_Dead` handlers `0x00e6e330` and `0x00e791d0` do **not** stop, pause or 
 ## 9. Method and limits
 
 - Ghidra: `analyzeHeadless.bat '<client root>\Working\binaries' SGW -process SGW.exe -noanalysis -readOnly -scriptPath tools\re\ghidra-headless -postScript Probe.java <tokens>` with `D:` (decompile), `IF:` (instructions in a function), `VT:` (vtable slot), `PTR:`, `FNSUB:`, `S:` and `U16:` (string search) tokens.
-- Packages: a scratch tagged-property walker on top of `tools/upk_parser.py` (not committed). Bool values in these packages are 4 bytes; the walker detects the width from the next tag. Byte xrefs inside `KIS-SA_Effect_Target.*` were a search for the little-endian export number.
+- Packages: a scratch tagged-property walker on top of `tools/upk_parser.py` (not committed). Bool values in these packages are 4 bytes; the walker detects the width from the next tag. `read_export_properties` loses sync on inline-value bool tags (NM-B10 ruling), so the bool values were read from the raw tag bytes with a scratch walker. Sync not confirmed: the walker's end on the `None` tag was not re-run for this note. Byte xrefs inside `KIS-SA_Effect_Target.*` were a search for the little-endian export number.
 - Reproduce the package reads (from the worktree root): `python -I tools/upk_parser.py "<package>" --exports 0`, then read the export numbers above (listing index = number − 1). Packages: `<client root>\Working\SGWGame\CookedPC\Packages\KIS-abilities_human.upk`, `...\Packages\Character\Straegis-VFX.upk`, `<client root>\Working\SGWGame\Content\FRScript\Engine.u`.
 - Not read: `SeqVar_Union` float conversion, `PopulateLinkedVariableValues`, `EmitterSpawnable` / `Emitter` script (`BaseChange`, `OnParticleSystemFinished`), particle lifetimes of `Str-BeaconDeath`, the vtable targets inside `0x00e6e330`.
