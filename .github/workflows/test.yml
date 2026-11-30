@@ -61,7 +61,8 @@ jobs:
   # Markdown, agent config under .claude/, or an image under docs/ skips
   # them; a skipped job reports as passed. docs/protocol/ always counts as
   # code, because cimmeria-patch-wire's tests read the dispatch tables there,
-  # and so does tools/token-profile/, whose contract tests read its Markdown.
+  # and so does tools/token-profile/, whose contract tests read its Markdown, and
+  # the NPC roster register and completion matrices, which tools/npc-roster reads.
   # The generated weapon-requirement audit doc counts as code: the
   # build-and-test job's `--check` is what catches a hand edit to it.
   # A merge group is judged by its diff against the queue's base. The nightly
@@ -130,7 +131,8 @@ jobs:
             if ! echo "$files" | grep -Ev "$nocode" | grep -q . \
               && ! echo "$files" | grep -q '^docs/protocol/' \
               && ! echo "$files" | grep -q '^docs/analysis/class-start-v6/weapon-requirement-audit\.md$' \
-              && ! echo "$files" | grep -q '^tools/token-profile/'; then
+              && ! echo "$files" | grep -q '^tools/token-profile/' \
+              && ! echo "$files" | grep -Eq '^docs/analysis/npc-combat-master/(registry/|completion-matrix-)'; then
               code=false
             fi
           fi
@@ -155,6 +157,8 @@ jobs:
         run: python3 -m unittest discover -s tools/docs-gen -p "test_*.py"
       - name: token-profile contract and ingest tests
         run: python3 -m unittest discover -s tools/token-profile -p "test_*.py"
+      - name: npc-roster coverage check tests
+        run: python3 -m unittest discover -s tools/npc-roster -p "test_*.py"
       - name: CI runner and workflow policy tests
         run: |
           python3 -m venv "$RUNNER_TEMP/ci-policy"
