@@ -118,10 +118,23 @@ fn hostile_spawns(records: &[SpawnRecord]) -> Vec<&SpawnRecord> {
 #[test]
 fn layout_guard_no_non_group_pair_overlaps() {
     let records = world_records();
-    let spawns = hostile_spawns(&records);
+    // Every registry id must be seeded, so a deleted or renumbered row cannot
+    // silently shrink the guard.
+    let missing: Vec<i32> = COMBAT_SPAWNS
+        .iter()
+        .flat_map(|&(a, b)| a..=b)
+        .filter(|id| !records.iter().any(|r| r.spawn_id == *id))
+        .collect();
     assert!(
-        spawns.len() >= 40,
-        "fixture: hostile spawns of world 1300 ({})",
+        missing.is_empty(),
+        "registry spawns missing from the seeds: {missing:?}"
+    );
+    let spawns = hostile_spawns(&records);
+    // 50 registry spawns minus the 2 neutral ones. NM-D11 (14365) will add one,
+    // so this becomes 49 then.
+    assert!(
+        spawns.len() == 48,
+        "fixture: 50 registry spawns minus 2 neutral, got {}",
         spawns.len()
     );
     let mut violations = Vec::new();
@@ -147,8 +160,9 @@ fn layout_guard_no_non_group_pair_overlaps() {
     );
 }
 
-/// Every hostile spawn has a start polygon and stands within 1 m (horizontally)
-/// of the navmesh surface under its authored position.
+/// Every hostile spawn has a start polygon within a 0.5 m box (tighter than the
+/// 1 m spec) and stands within 1 m (horizontally) of the navmesh surface under its
+/// authored position.
 #[test]
 fn layout_guard_every_hostile_spawn_is_on_the_navmesh() {
     let Some(navmesh) = navmesh() else {
@@ -158,10 +172,17 @@ fn layout_guard_every_hostile_spawn_is_on_the_navmesh() {
     let mut off_mesh = Vec::new();
     for r in hostile_spawns(&records) {
         let authored = Vector3::new(r.x, r.y, r.z);
-        let nearest = navmesh.get_nearest_point(&authored);
-        let gap = ((nearest.x - r.x).powi(2) + (nearest.z - r.z).powi(2)).sqrt();
-        if navmesh.start_poly_snap(&authored).is_none() || gap > SNAP_TOLERANCE {
-            off_mesh.push(format!("{} {:?}: {gap:.2} m", r.spawn_id, r.tag));
+        match navmesh.start_poly_snap(&authored) {
+            None => off_mesh.push(format!(
+                "{} {:?}: no navmesh polygon within 0.5 m of ({:.2}, {:.2}, {:.2})",
+                r.spawn_id, r.tag, r.x, r.y, r.z
+            )),
+            Some(snap) => {
+                let gap = ((snap.x - r.x).powi(2) + (snap.z - r.z).powi(2)).sqrt();
+                if gap > SNAP_TOLERANCE {
+                    off_mesh.push(format!("{} {:?}: {gap:.2} m", r.spawn_id, r.tag));
+                }
+            }
         }
     }
     assert!(
