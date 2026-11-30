@@ -16,7 +16,8 @@
 use byteorder::{ByteOrder, LittleEndian};
 use serde::Deserialize;
 
-use super::{PatchSession, NAME_LOAD_MASK};
+use super::struct_write::{self, DonorElement, FieldEdit};
+use super::{property_values, PatchSession, NAME_LOAD_MASK};
 use crate::error::{Result, UpkError};
 use crate::package::Package;
 
@@ -46,6 +47,28 @@ pub enum PropertyEdit {
     /// Raw value bytes of the same-named property on another export. Refs
     /// inside the bytes are copied as they are.
     CopyFrom { export: i32 },
+    /// `StrProperty`: length-prefixed ASCII. Non-ASCII text is an error.
+    Str(String),
+    /// `ArrayProperty` of object refs, replaced whole.
+    ObjectArray(Vec<i32>),
+    /// `ArrayProperty` of object refs: the existing elements are kept and these
+    /// are appended. An absent property is inserted with these elements.
+    ObjectArrayAppend(Vec<i32>),
+    /// `StructProperty`: tagged fields then `None`, or a raw `Vector`/`Rotator`.
+    /// `base` seeds the fields from a donor element.
+    Struct {
+        struct_name: String,
+        #[serde(default)]
+        base: Option<DonorElement>,
+        fields: Vec<FieldEdit>,
+    },
+    /// `ArrayProperty` of structs: existing elements kept, `elements` appended.
+    StructArrayAppend {
+        struct_name: String,
+        #[serde(default)]
+        base: Option<DonorElement>,
+        elements: Vec<Vec<FieldEdit>>,
+    },
 }
 
 /// `export` is a 1-based export ref (> 0), like the refs inside the package.
@@ -93,14 +116,14 @@ pub enum ExportSpec {
     Path(String),
 }
 
-struct Tag {
-    start: usize,
-    end: usize,
-    name: String,
-    array_index: i32,
-    type_name: String,
-    struct_name: Option<String>,
-    value: std::ops::Range<usize>,
+pub(super) struct Tag {
+    pub(super) start: usize,
+    pub(super) end: usize,
+    pub(super) name: String,
+    pub(super) array_index: i32,
+    pub(super) type_name: String,
+    pub(super) struct_name: Option<String>,
+    pub(super) value: std::ops::Range<usize>,
 }
 
 fn bad(msg: impl Into<String>) -> UpkError {
@@ -108,7 +131,7 @@ fn bad(msg: impl Into<String>) -> UpkError {
 }
 
 /// Offset of the first tag in export `index`'s data.
-fn list_start(session: &PatchSession, index: usize) -> Result<usize> {
+pub(super) fn list_start(session: &PatchSession, index: usize) -> Result<usize> {
     let raw = session.raw_export(index)?;
     Ok(if raw.object_flags & RF_HAS_STACK != 0 {
         32
@@ -126,7 +149,7 @@ fn list_start(session: &PatchSession, index: usize) -> Result<usize> {
 }
 
 /// Walk one tagged list. Returns the tags and the offset of the `None` terminator.
-fn walk(session: &PatchSession, data: &[u8], start: usize) -> Result<(Vec<Tag>, usize)> {
+pub(super) fn walk(session: &PatchSession, data: &[u8], start: usize) -> Result<(Vec<Tag>, usize)> {
     let mut tags = Vec::new();
     let mut pos = start;
     loop {
@@ -178,7 +201,7 @@ fn find<'a>(tags: &'a [Tag], target: &PropertyTarget) -> Option<&'a Tag> {
         .find(|t| t.name.eq_ignore_ascii_case(&target.name) && t.array_index == target.array_index)
 }
 
-fn export_index(session: &PatchSession, export: i32) -> Result<usize> {
+pub(super) fn export_index(session: &PatchSession, export: i32) -> Result<usize> {
     if export <= 0 || export as usize > session.package.exports.len() {
         return Err(bad(format!("unknown export {export} (refs are 1-based)")));
     }
@@ -201,6 +224,12 @@ fn resolve(
         PropertyEdit::Name(_) => plain("NameProperty"),
         PropertyEdit::Object(_) => plain("ObjectProperty"),
         PropertyEdit::NameArray(_) => plain("ArrayProperty"),
+        PropertyEdit::Str(_) => plain("StrProperty"),
+        PropertyEdit::ObjectArray(_) | PropertyEdit::ObjectArrayAppend(_) => plain("ArrayProperty"),
+        PropertyEdit::StructArrayAppend { .. } => plain("ArrayProperty"),
+        PropertyEdit::Struct { struct_name, .. } => {
+            Ok(("StructProperty".into(), Some(struct_name.clone()), None))
+        }
         PropertyEdit::CopyFrom { export } => {
             let donor = export_index(session, *export)?;
             let data = session.export_data(donor)?;
@@ -228,10 +257,13 @@ fn name_value(session: &mut PatchSession, name: &str, out: &mut Vec<u8>) {
     out.extend_from_slice(&0i32.to_le_bytes());
 }
 
-fn encode(
+/// The value bytes for `edit`. `donor` is the `CopyFrom` source; `base` is the
+/// existing value an `ObjectArrayAppend` adds to (none when the property is absent).
+pub(super) fn encode(
     session: &mut PatchSession,
     edit: &PropertyEdit,
     donor: Option<Vec<u8>>,
+    base: Option<&[u8]>,
 ) -> Result<Vec<u8>> {
     let mut v = Vec::new();
     match edit {
@@ -252,6 +284,32 @@ fn encode(
             }
         }
         PropertyEdit::CopyFrom { .. } => v = donor.unwrap_or_default(),
+        PropertyEdit::Str(s) => v = property_values::encode_str(s)?,
+        PropertyEdit::ObjectArray(refs) => v = property_values::encode_object_array(refs),
+        PropertyEdit::ObjectArrayAppend(refs) => {
+            v = match base {
+                Some(b) => property_values::append_object_array(b, refs)?,
+                None => property_values::encode_object_array(refs),
+            }
+        }
+        PropertyEdit::Struct {
+            struct_name,
+            base: donor_el,
+            fields,
+        } => v = struct_write::encode_struct(session, struct_name, donor_el.as_ref(), fields)?,
+        PropertyEdit::StructArrayAppend {
+            struct_name,
+            base: donor_el,
+            elements,
+        } => {
+            v = struct_write::encode_struct_array_append(
+                session,
+                struct_name,
+                donor_el.as_ref(),
+                elements,
+                base,
+            )?
+        }
     }
     Ok(v)
 }
@@ -316,7 +374,19 @@ pub fn set_property_reporting(
             )));
         }
     }
-    let value = encode(session, edit, donor)?;
+    // An object-ref edit needs an existing array of 4-byte refs, or none.
+    if let (Some(t), PropertyEdit::ObjectArray(_) | PropertyEdit::ObjectArrayAppend(_)) =
+        (existing, edit)
+    {
+        property_values::object_array_refs(&data[t.value.clone()]).map_err(|_| {
+            bad(format!(
+                "property {} is an ArrayProperty that is not an object-ref array",
+                t.name
+            ))
+        })?;
+    }
+    let base = existing.map(|t| &data[t.value.clone()]);
+    let value = encode(session, edit, donor, base)?;
 
     let size = if type_name == "BoolProperty" {
         0
