@@ -14,6 +14,8 @@
 //! - [`cover`]: Z8, the cover course in the south compound's west wing.
 //! - [`death_respawn`]: Z9, the lethal squad and the respawn-timer targets
 //!   around respawner 131, and the navmesh placement of every DA-04 spawn.
+//! - [`layout_guard`]: NM-F05, the aggro-overlap rule and the navmesh check over
+//!   every hostile spawn (the NM-F03 layout, with its allow-list).
 //! - [`live_db`]: the same content through the database loaders, with the
 //!   seeded abilities and effects.
 //!
@@ -25,6 +27,7 @@ mod corrective;
 mod cover;
 mod creatures;
 mod death_respawn;
+mod layout_guard;
 mod live_db;
 mod reference;
 mod roster;
