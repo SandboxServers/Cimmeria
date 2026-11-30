@@ -2,21 +2,25 @@
 
 Input: ORIGINAL CLIENT VERIFIED (export read) on copies of the user's 2009 client files. Output: TEST ONLY / NOT TESTED LIVE; no client loaded any patched file.
 
-U9 partial; U10 partial (Actors: partial; SequenceObjects: partial with a spec gap)
+## Summary
 
-Offline only. No lab, no SGW.exe, no write under the client install. Copies live in the scratch folder; tools saw only `stock\` and `out\`. Nothing from the client is in this record except hashes, counts and names.
+U9 failed (f-actor: verify check 4 on the touched Level; f-seq Kismet subtree verified on copies); U10 failed (Actors: f-actor, verify check 4; SequenceObjects: f-seq verified on copies, f-seq-leaf failed readback)
+
+Offline only. No lab, no SGW.exe, no write under the client install. Copies live in the scratch folder; tools saw only `stock\` and `out\`. Nothing from the client is in this record except hashes, counts and names. Rulings that shaped this pass: worknotes/NM-K18f.md (fixes NM-K18-FU14 and NM-K18-FU10 are separate packets).
 
 ## Setup
 
 | Item | Value |
 |---|---|
 | Worktree HEAD | 8b4c1fe14864fdc990ce7771bf857f1871848588 (merge --no-ff of npc-combat-master/kv2-integration into npc-combat-master/k18f-real-gate-slice; K18a, d, b and c are in it) |
-| Build | `lane.ps1 cargo build -p cimmeria-upk --release --bin upk_patch --bin upk_info`, status=ok |
+| Build | `lane.ps1 cargo build -p cimmeria-upk --release --bin upk_patch --bin upk_info`, status=ok (not rebuilt in the review-fix pass: the two exe hashes below were re-checked and match) |
 | upk_patch.exe sha256 | f565ac9e0158eb77947a1998468aa26a890f820f068b928b9151cc72ce195def |
 | upk_info.exe sha256 | a8d3cdc8b3b17f9d8d2c8d18ce6a385abfc3e1284b93940e2143c242f537a77f |
 | Scratch folder | C:\Users\Steve\AppData\Local\Temp\nm-k18\k18f |
 
 Stock `cell` before and after the runs, and the original after the runs, all match KV-1: Castle_CellBlock-fffffffd.umap, 261870 bytes, bde1c54509e4c456eaf757356d55afb0650b379f02bfe2013d76ade04bf790db. The other two copies (twilla 30b5840e...4015ead, rat 8bb32687...af63ea) were copied but not used; their hashes also hold, copy and original.
+
+Review-fix pass (pass 1): `stock\*` re-hashed before the reruns and again after them (cell, twilla, rat: all three equal the values above); the three originals re-hashed before and after (all three equal the same values). Every tool call in the pass saw only `stock\` and `out\`.
 
 ## Numbering (the trap that cost two wrong runs)
 
@@ -31,8 +35,11 @@ Paths are shown as `stock\` and `out\`. `<p>` is Castle_CellBlock-fffffffd.umap.
 
 | Run | Row | Command | Exit | New refs | clone-objects own audit | audit-names --strict | Readback | Verdict |
 |---|---|---|---|---|---|---|---|---|
-| f-actor | U9 and U10 (Actors) | `clone-objects stock\<p> stock\<p> out\f-actor.umap --roots 245 --offset 100,0,0 --strip-lightmaps` | 0 (without `--strip-lightmaps`: exit 1, "export 310 has 5976 bytes of post-property data the cloner does not understand") | 435 StaticMeshActor, 436 StaticMeshComponent (owner 435) | "every property name in the 2 new client-loaded objects loads on the client"; 433 original exports byte-identical, 1 intentionally changed (the Level); actors parsed 138 (input 137) | 0 unloadable; 357 audited, 0 not audited (stock: 0; 355) | the Level tail's actor count word goes 0x89 to 0x8a and the new ref 0x1b3 (435) is appended to the actor list; the new actor's `Location` is x -9467.998 against the source's -9567.998 (+100, in UE units; `--offset` is UE units, not game units), y and z unchanged | partial: clone, audit and readback hold; `verify` cannot pass it (below) |
-| f-seq | U10 (SequenceObjects) | `clone-objects stock\<p> stock\<p> out\f-seq.umap --roots 218 --map 210:210` | 0 | 435 SeqVar_Bool (ParentSequence still the stock `EM-Toilet00_Pf0_Seq`, ref 211) | "every property name in the 1 new client-loaded objects loads on the client"; 434 original exports byte-identical, 0 intentionally changed | 0 unloadable; 356 audited, 0 not audited | the parent's `SequenceObjects` is unchanged (10 entries in stock and out): the cloner does not append the new ref | partial: clone and `verify` hold; the spec's "parent holds the new ref" does not (no writer does it) |
+| f-actor | U9 and U10 (Actors) | `clone-objects stock\<p> stock\<p> out\f-actor.umap --roots 245 --offset 100,0,0 --strip-lightmaps` | 0 (without `--strip-lightmaps`: exit 1, "export 310 has 5976 bytes of post-property data the cloner does not understand") | 435 StaticMeshActor, 436 StaticMeshComponent (owner 435) | "every property name in the 2 new client-loaded objects loads on the client"; 433 original exports byte-identical, 1 intentionally changed (the Level); actors parsed 138 (input 137) | 0 unloadable; 357 audited, 0 not audited (stock: 0; 355) | the Level tail's actor count goes 137 to 138 and the new ref 435 is appended to the actor list; the new actor's `Location` is x -9467.998 against the source's -9567.998 (+100, in UE units; `--offset` is UE units, not game units), y and z unchanged | failed: verify check 4, "export 60 native tail is 99727 bytes, stock has 99723, or the bytes differ"; clone, audit-names and readback hold; fix NM-K18-FU14 |
+| f-seq-v1 (first spec command) | U10 (SequenceObjects) | `clone-objects stock\<p> stock\<p> out\f-seq.umap --roots 209` | 1 | none | none | none | none | superseded: spec error (worknotes/NM-K18f.md); "data references source export 209 (TheWorld.PersistentLevel.Main_Sequence), which is not being cloned" |
+| f-seq-v1-map | U10 (SequenceObjects) | `clone-objects stock\<p> stock\<p> out\f-seq.umap --roots 209 --map 208:208` | 1 | none | none | none | none | superseded: spec error (worknotes/NM-K18f.md); "data references source export 426 (TheWorld.PersistentLevel.Trigger), which is not being cloned" |
+| f-seq-leaf (outside the packet's command) | U10 (SequenceObjects) | `clone-objects stock\<p> stock\<p> out\f-seq-leaf.umap --roots 218 --map 210:210` | 0 | 435 SeqVar_Bool (ParentSequence still the stock `EM-Toilet00_Pf0_Seq`, ref 211) | "every property name in the 1 new client-loaded objects loads on the client"; 434 original exports byte-identical, 0 intentionally changed | 0 unloadable; 356 audited, 0 not audited | the parent's `SequenceObjects` is unchanged (10 entries in stock and out): the cloner does not append the new ref | failed: readback (the parent's SequenceObjects does not hold the new ref); clone and verify of the leaf hold; fix NM-K18-FU10 |
+| f-seq (re-specced, worknotes/NM-K18f.md) | U9 (Kismet subtree), U10 (SequenceObjects) | `clone-objects stock\<p> stock\<p> out\f-seq.umap --roots 210 --map 209:209,425:425,282:282` | 0 | 435 Sequence (`EM-Toilet00_Pf0_Seq_7`, outer 210) and 10 linked children, refs 436 to 445 | "every property name in the 11 new client-loaded objects loads on the client"; 433 original exports byte-identical, 1 intentionally changed (the parent `#209 [210]` Prefabs); actors parsed 137 (input 137) | 0 unloadable; 366 audited, 0 not audited | the clone prints "sequence ref 435 attached to SequenceObjects of export 209" (0-based index, ref 210); the parent's `SequenceObjects` goes from 7 to 8 entries and the last entry is 435 (the first is still 211); 11 new exports `[434]` to `[444]`: 1 Sequence, 1 SeqAct_Delay, 1 SeqAct_Gate, 1 SeqAct_PlaySound, 2 SeqAct_SetBool, 1 SeqEvent_Touch, 3 SeqVar_Bool, 1 SeqVar_Object | KV-4 verified on copies: clone, `verify --touched 210` 7/7, audit-names --strict and readback all hold |
 
 `verify` results:
 
@@ -41,26 +48,45 @@ Paths are shown as `stock\` and `out\`. `<p>` is Castle_CellBlock-fffffffd.umap.
 | f-actor | `verify stock\<p> out\f-actor.umap --touched 60` | exit 1. Checks 1 to 3 ok (434 stock, 436 patched; 434 entries kept, +2 new; 433 untouched byte-identical). Check 4 FAILED: "export 60 native tail is 99727 bytes, stock has 99723, or the bytes differ" |
 | f-actor | `verify ... out\f-actor.umap` (no `--touched`, the rerun after the first) | exit 1. Check 2 FAILED: "export 60 entry changed" |
 | f-actor | `verify ... --touched 60 --expect json\f-actor-expect.json` with `[{"export":60,"tail_bytes":99727}]` | exit 1, the same check 4 failure: `--expect` is read only for new exports (verify.rs, `is_new` branch); a touched export must keep its stock tail byte for byte |
-| f-seq | `verify stock\<p> out\f-seq.umap --touched 211` | exit 0, all 7 checks ok (check 4: 2 touched or new exports reparse with their stock tails; check 5: 2 refs resolve; check 6: 1 new export audited; check 7: 435 lists, 1 new with 0 refs) |
+| f-seq-leaf | `verify stock\<p> out\f-seq-leaf.umap --touched 211` | exit 0, all 7 checks ok (check 4: 2 touched or new exports reparse with their stock tails; check 5: 2 refs resolve; check 6: 1 new export audited; check 7: 435 lists, 1 new with 0 refs); the same verify without --touched also exits 0 (F2), so naming 211 proves nothing about the parent |
+| f-seq-leaf | `verify stock\<p> out\f-seq-leaf.umap` (no `--touched`, F2) | exit 0, all 7 checks ok (check 3: 434 untouched exports byte-identical) |
+| f-seq | `verify stock\<p> out\f-seq.umap --touched 210` | exit 0, all 7 checks ok (check 2: 434 entries kept, +11 new; check 3: 433 untouched byte-identical; check 4: 12 touched or new exports reparse with their stock tails; check 5: 75 refs resolve; check 6: 11 new exports audited; check 7: 445 lists, 11 new with 0 refs) |
 
-The three f-actor `verify` reruns are the cap of 3 in the spec. The Level is the touched export of a splice, and its native tail legitimately grows by 4 bytes (a 4-byte ref) and one count word. `verify` offers no way to say that: check 2 fails if the Level is not named, and check 4 fails if it is. The spec's "tail length via `--tail`, then `--expect`" fallback does not apply, because `--expect` covers new exports only. This is a U14 usability finding for the architect: a splice into the Level actor list cannot be verified by `verify` as it stands (a new flag or an `--expect` entry for a touched export with `tail_delta` would fix it). It is not a U9 clone failure: the cloner's own verify and the readbacks hold.
+The three f-actor `verify` reruns are the cap of 3 in the spec. The Level is the touched export of a splice, and its native tail legitimately grows by 4 bytes (a 4-byte ref) and one count word. `verify` offers no way to say that: check 2 fails if the Level is not named, and check 4 fails if it is. The spec's "tail length via `--tail`, then `--expect`" fallback does not apply, because `--expect` covers new exports only. This is a defect in `verify`, not in the clone: the cloner's own verify and the readbacks hold. Fix packet NM-K18-FU14.
 
 ## Index card (cell, from K18a plus this run)
 
 - `#59 [60] Level TheWorld.PersistentLevel`; first StaticMeshActor `#245 [246]`; first Sequence `#208 [209] Main_Sequence`, whose `SequenceObjects` holds ref 210 only (`#209 [210] Prefabs`, a Sequence of 7 `EM-Toilet00_Pf0_Seq` sequences, refs 211 to 217).
 - Level `Actors` is in the native tail (the tagged-property dump of `#59` shows no Actors), so the actor readback reads `upk_info --tail 59`.
+- The re-specced f-seq root is `#210 [211]`, the first `EM-Toilet00_Pf0_Seq`; the map entries are `209` (Prefabs, the parent), `425` (the Trigger its SeqEvent_Touch reads) and `282` (the StaticMeshActor its SeqVar_Object holds), each mapped to itself.
+
+## JSON and failures
+
+```
+json\f-actor-expect.json (run f-actor, third verify)
+[{"export":60,"tail_bytes":99727}]
+```
+
+Exact failing lines, quoted:
+
+- f-actor, `verify --touched 60`: `check 4 tails: FAILED, export 60 native tail is 99727 bytes, stock has 99723, or the bytes differ`
+- f-actor, `verify` without `--touched`: check 2 FAILED, "export 60 entry changed"
+- f-actor, first clone (no `--strip-lightmaps`): `ERROR: Parse error: export 310 has 5976 bytes of post-property data the cloner does not understand`
+- f-seq-v1: `ERROR: Parse error: data references source export 209 (TheWorld.PersistentLevel.Main_Sequence), which is not being cloned`
+- f-seq-v1-map: `ERROR: Parse error: data references source export 426 (TheWorld.PersistentLevel.Trigger), which is not being cloned`
+- f-seq-leaf: no error line (clone and verify exit 0); the failure is the readback, the parent's `SequenceObjects` keeps 10 entries in stock and out.
 
 ## Fallbacks and failures (each recorded)
 
 1. f-actor: first run refused on lightmaps; rerun with `--strip-lightmaps` (once), the fallback the spec names. The refused data is the component's post-property block (5976 bytes); what the strip removes from the copy was not compared byte for byte.
-2. f-actor: two earlier runs used `--roots 246` (the second actor) and failed or succeeded on the wrong object because of the numbering trap above; their outputs were discarded (kept under `log\wrong-root`), and f-actor was rerun with 245.
-3. f-seq: the literal root (the first SequenceObject under the first Sequence) is `#209 Prefabs`. `--roots 209` (no `--map`): "data references source export 209 (Main_Sequence), which is not being cloned"; with `--map 208:208`: "data references source export 426 (TheWorld.PersistentLevel.Trigger), which is not being cloned" (the subtree under Prefabs links to level actors). Both are recorded results.
-4. f-seq: a leaf probe over the 10 objects in `#210`'s `SequenceObjects` (one run each): the SeqEvent_Touch (refs a level Trigger), SeqAct_Gate, SeqAct_PlaySound, SeqAct_Delay, SeqAct_SetBool x2 (links arrays: "cannot remap property OutputLinks/VariableLinks ... element is not a tagged struct") and SeqVar_Object (refs a StaticMeshActor) were refused. Three SeqVar_Bool objects cloned. The first in order, `#218 [219]`, was used. The probe outputs were deleted. This leaf choice and `--map 210:210` (the parent mapped to itself) deviate from the spec's command and are recorded as such; the cloner cannot clone linked Kismet nodes by itself, which is what `clone-subtree` (K18d) is for.
+2. f-actor: two earlier runs used `--roots 246` (the second actor) and failed or succeeded on the wrong object because of the numbering trap above; their outputs were discarded (kept under `log\wrong-root`), and f-actor was rerun with 245. The wrong-root runs also include four verify runs (log\wrong-root\f-actor-verify*.txt), not counted toward the cap of 3.
+3. f-seq: the spec's literal command and its `--map 208:208` follow-up are the two superseded rows `f-seq-v1` and `f-seq-v1-map` (spec error: no `--map` for the parent sequence or the level actors the prefab sequence references). The re-specced `f-seq` row replaces them.
+4. f-seq-leaf: a leaf probe over the 10 objects in `#210`'s `SequenceObjects` (one run each): the SeqEvent_Touch (refs a level Trigger), SeqAct_Gate, SeqAct_PlaySound, SeqAct_Delay, SeqAct_SetBool x2 (links arrays) and SeqVar_Object (refs a StaticMeshActor) were refused. Three SeqVar_Bool objects cloned. The first in order, `#218 [219]`, was used. The probe outputs were deleted. This leaf choice and `--map 210:210` deviate from the spec's command and are recorded as such. The full error of the first refused link run (log\f-seq-clone-leaf.txt): `ERROR: Parse error: cannot remap property OutputLinks (ArrayProperty, 605 bytes): Parse error: element 0 is not a tagged struct and OutputLinks is not a known object array (Parse error: cannot remap property Links (ArrayProperty, 68 bytes): Parse error: element 0 is not a tagged struct and Links is not a known object array (Parse error: data references source export 174 (TheWorld.PersistentLevel.Main_Sequence.Prefabs.EM-Toilet00_Pf0_Seq.SeqAct_Gate), which is not being cloned))`. The links point at ops outside the cloned set; f-seq clones the whole prefab sequence, links included.
 5. Not run: a `--first-at` or yaw placement, any clone of a Terrain, Brush or Trigger.
 
 ## What is verified and what is not
 
-Verified offline on copies: `clone-objects` appends a cloned StaticMeshActor and its component to the real CellBlock level, the Level actor list grows by one ref, the placement offset applies, the cloner's own audit and `audit-names --strict` hold, and a cloned leaf Kismet variable passes all 7 `verify` checks. Not verified: that the real client loads the patched map (no client was run), that the spliced actor renders or collides, that `verify` accepts a Level splice (it does not), and that a cloned sequence object is reachable (nothing adds it to the parent's `SequenceObjects`).
+Verified offline on copies: `clone-objects` appends a cloned StaticMeshActor and its component to the real CellBlock level, the Level actor list grows by one ref, the placement offset applies, the cloner's own audit and `audit-names --strict` hold; the re-specced f-seq clones the whole first prefab sequence (11 exports, links remapped), attaches it to its parent's `SequenceObjects` (7 to 8, last entry 435), and passes all 7 `verify` checks and `audit-names --strict`. Failed: f-actor fails `verify` check 4 on the touched Level (fix NM-K18-FU14), and f-seq-leaf fails its readback because a cloned non-Sequence root is not added to the parent's `SequenceObjects` (fix NM-K18-FU10). Not verified: that the real client loads either patched file (no client was run), and that the spliced actor renders or collides.
 
 ## Revert proof
 
