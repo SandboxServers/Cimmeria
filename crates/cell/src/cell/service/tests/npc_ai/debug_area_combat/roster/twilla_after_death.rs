@@ -1,7 +1,7 @@
 //! NM-D12: the Twilla Tree's upper half after death. Its lower half is the
 //! one-shot from server rows; its upper half only idles and turns (NY-54f).
-//! Once the Tree dies, no position or direction update for the corpse may
-//! reach the player, so the death pose stays frozen for the 10 s after it.
+//! Once the Tree dies, every position or direction row for the corpse that
+//! reaches the player carries the frozen death pose for the 10 s after it.
 
 use cimmeria_common::Vector3;
 use cimmeria_content_engine::chain::ChainEngine;
@@ -17,7 +17,7 @@ use crate::cell::spawner::load_spawn_templates;
 use crate::test_support::require_db_or_skip;
 
 /// One 100 ms loop pass, in `message_loop.rs` order: AoI, warmup, movement,
-/// an AI tick every fifth pass (2 s), and the retry sweep.
+/// an AI tick every 20th pass (2 s), and the retry sweep.
 async fn loop_pass(
     tx: &mpsc::Sender<CellToBaseMsg>,
     mgr: &mut SpaceManager,
@@ -27,6 +27,7 @@ async fn loop_pass(
     crate::cell::service::ticks::run_aoi_tick(tx, mgr).await;
     crate::cell::abilities::warmup_tick(tx, mgr, events).await;
     crate::cell::service::ticks::npc_movement_tick(mgr);
+    crate::cell::service::npc_ai::facing_tick(mgr);
     if counter.is_multiple_of(20) {
         crate::cell::service::npc_ai::npc_ai_tick(tx, mgr, events).await;
     }
@@ -67,6 +68,11 @@ async fn live_db_twilla_upper_half_gets_no_facing_after_death() {
         loop_pass(&tx, &mut mgr, &events, counter).await;
         counter += 1;
     }
+    assert_eq!(
+        mgr.get_entity(NPC).unwrap().ai_state(),
+        AiState::Fighting,
+        "the Tree is in combat before the kill"
+    );
     while rx.try_recv().is_ok() {}
 
     // The kill, then the pose the corpse keeps.
