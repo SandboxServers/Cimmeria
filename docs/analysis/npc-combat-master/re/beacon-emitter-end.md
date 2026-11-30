@@ -87,7 +87,7 @@ An `EmitterSpawnable` script reaction to losing its base (`BaseChange`) was not 
 
 `Default__ParticleModuleRequired`, `Engine.u` #9410 (0-based 9409), size 476. Tags present: `bUseMaxDrawCount` True, `EmitterDuration` 1.0, `MaxDrawCount` 500, `SpawnRate` (constant, #17800), `SubImages_Horizontal` 1, `SubImages_Vertical` 1, `bSpawnModule` True, `bUpdateModule` True. Bools are 4-byte values in this build (raw `01000000`). `read_export_properties` loses sync on inline-value bool tags (NM-B10 ruling), so the bool values were read from the raw tag bytes with a scratch walker. Sync not confirmed: the walker's end on the `None` tag was not re-run for this note.
 
-**Not tagged:** `EmitterLoops`, `bUseLocalSpace`, `EmitterDelay`, `bKillOnDeactivate`, `bKillOnCompleted`. ORIGINAL CLIENT VERIFIED / Original asset verified. A class default object stores only values that differ from its parent's; `ParticleModule` does not declare these, so they are zero: `EmitterLoops` 0 (loop forever), `bUseLocalSpace` False (world space). STRONGLY INFERRED (UE3 serialization rule, not decompiled). The `beacon-circles.md` § 3.3 reading holds, with each `Str-StraegisBeacon00` loop lasting the default 1.0 s.
+**Not tagged:** `EmitterLoops`, `bUseLocalSpace`, `EmitterDelay`, `bKillOnDeactivate`, `bKillOnCompleted`. STRONGLY INFERRED (the bool tag reads came from a walker whose sync on the `None` tag was not confirmed; section 9). A class default object stores only values that differ from its parent's; `ParticleModule` does not declare these, so they are zero: `EmitterLoops` 0 (loop forever), `bUseLocalSpace` False (world space). STRONGLY INFERRED (UE3 serialization rule, not decompiled). The `beacon-circles.md` § 3.3 reading holds, with each `Str-StraegisBeacon00` loop lasting the default 1.0 s.
 
 ## 5. Item 7: `Str-BeaconDeath`
 
@@ -141,7 +141,7 @@ Consequence for NM-A12's options: STRONGLY INFERRED: no client-side event ends t
 
 ## 8. For NM-D21 Q5
 
-The `BSF_Dead` handlers `0x00e6e330` and `0x00e791d0` do **not** stop, pause or detach attached components, and do not touch their animation: the first updates interaction flags, the client-component string and an interaction event; the second recolours the `CharacterName` widget. Original behavior verified (static) for both bodies. Two limits remain: the vtable calls `+0x20/+0x24/+0x2c/+0x34` inside `0x00e6e330` and the component-swap side effects were not followed, and no other tick path was searched. Both C15 `not-searched-exhaustively`. NM-D22 may treat "Q5 finds no stop" as STRONGLY INFERRED, not verified.
+The `BSF_Dead` handlers `0x00e6e330` and `0x00e791d0` show no call that stops, pauses or detaches attached components or touches their animation (STRONGLY INFERRED, not verified): the first updates interaction flags, the client-component string and an interaction event; the second recolours the `CharacterName` widget. Original behavior verified (static) for the calls read in both bodies. Two limits remain: the vtable calls `+0x20/+0x24/+0x2c/+0x34` inside `0x00e6e330` and the component-swap side effects were not followed, and no other tick path was searched. Both C15 `not-searched-exhaustively`. NM-D22 may treat "Q5 finds no stop" as STRONGLY INFERRED, not verified.
 
 ## 9. Method and limits
 
