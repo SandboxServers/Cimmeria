@@ -146,7 +146,8 @@ mod live_db {
     /// through the database loader. The spacing rule is checked against every
     /// other world-1300 row loaded, using the proposal's own radii for the
     /// two pairs the move was made to clear (14300-14302 needs 46 m; 14301
-    /// needs 40 m from 14361 and 46 m from 14300). Obstacles are UNVERIFIED
+    /// needs 40 m from 14361 and 46 m from 14300; 14302 needs 48 m from 14303
+    /// and 14304). Obstacles are UNVERIFIED
     /// against runtime collision (NM-F07 FU-3). Revert proof: restoring the
     /// old coordinates (60, -850) and (90, -900) fails the pins and puts
     /// 14300-14302 at 41.2 m.
@@ -193,6 +194,16 @@ mod live_db {
             gap(14301, 14303) >= 48.0,
             "14301-14303 {:.1}",
             gap(14301, 14303)
+        );
+        assert!(
+            gap(14302, 14303) >= 48.0,
+            "14302-14303 {:.1}",
+            gap(14302, 14303)
+        );
+        assert!(
+            gap(14302, 14304) >= 48.0,
+            "14302-14304 {:.1}",
+            gap(14302, 14304)
         );
         // The two moved rows stay 40 m from every other world-1300 mob row, so
         // the PRU and ScavDog pens do not pull a neighbour.

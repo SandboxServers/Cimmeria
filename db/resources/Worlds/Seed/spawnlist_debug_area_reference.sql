@@ -4,11 +4,12 @@
 -- Templates: 1380/1381 in Entities/Seed/entity_templates_debug_area_reference.sql; 24, 4, 76 are
 -- the real NID Guard, Prisoner retrieval unit and ScavDog templates.
 --
--- Four pens on the flat navmesh terrace west of the south compound (y about 5.2-5.5),
--- 41-70 m apart, so a fight in one pen never pulls another and the reach guards hold.
+-- Three pens on the flat navmesh terrace west of the south compound (y about 5.2-5.5), 41-70 m apart,
+-- and the PRU alone on the open plaza, so a fight in one pen never pulls another and the reach guards hold.
 -- NM-F04 (layout-proposal.md): 14301 PRU moved to the open plaza at (150, 0.12, -840) and
 -- 14302 ScavDog 5 m south to (90, 5.41, -905) to clear the 14300 NID aggro overlap; heights
--- are the navmesh surface. TEST ONLY, NOT TESTED LIVE; obstacles UNVERIFIED (NM-F07 FU-3). Every row is aggressive
+-- are the navmesh surface. TEST ONLY, NOT TESTED LIVE; obstacles UNVERIFIED (NM-F07 FU-3).
+-- Every row is aggressive
 -- (aggression_override NULL = template default) with a 20 s respawn and no loot override.
 -- Heading is yaw = atan2(dx, dz); all face east, toward the compound.
 
