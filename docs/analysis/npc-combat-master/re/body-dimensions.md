@@ -28,6 +28,7 @@ overrides the pawn cylinder natively through `PawnAppearanceProxy` `+0x34..+0x40
 (`0x00ebcb20` → `0x0076eb20` → `0x0061ce20`, NM-B03). The writer of those proxy
 fields is **UNRESOLVED**; NM-B09 is hunting it and has not found it. Until it
 does, the mesh and physics numbers here are size evidence only.
+Pawn-pawn blocking: the script default blocks (`Default__Pawn` `bBlockActors` true, see the B10 amendment); the runtime value is UNRESOLVED.
 
 Conventions:
 
@@ -214,8 +215,9 @@ runtime value); column 4 UNRESOLVED; column 5 CURRENT CIMMERIA IMPLEMENTATION.
 ## B10 amendment (r3c): pawn-pawn blocking and hover
 
 Status: static read of the same packages (scratch scan of every export's tagged
-properties, not committed). An absent tag is ORIGINAL CLIENT VERIFIED as absent;
-the effective value depends on the native class default, not read. Not tested live.
+properties, not committed). Bool tags are read from the raw tag bytes (the `upk_parser.py` tagged-property
+reader loses sync on them). The effective value can still be overridden
+natively, not read. Not tested live.
 
 ### (a) Pawn-pawn blocking
 
@@ -225,16 +227,14 @@ each template's BodySet, SkeletalMesh and PhysicsAsset.
 
 | Template | Collision flags read (export, 1-based) | Value | Evidence class | Status label |
 |---|---|---|---|---|
-| 71 Carnosaur | 536, 551-554, 10293; BodySet 45, SkeletalMesh 305, PhysicsAsset 48: no `bBlockActors`, `bCollideActors` or `CollisionType` tag | UNRESOLVED | ORIGINAL CLIENT VERIFIED (absence of tags) | Unresolved (native default not read) |
-| 73 Lenny | 536, 551-554, 10293; BodySet 78, SkeletalMesh 344, PhysicsAsset 83: no such tag | UNRESOLVED | ORIGINAL CLIENT VERIFIED (absence of tags) | Unresolved (native default not read) |
-| 75 Rhinolion | 536, 551-554, 10293; BodySet 31, SkeletalMesh 167, PhysicsAsset 38: no such tag | UNRESOLVED | ORIGINAL CLIENT VERIFIED (absence of tags) | Unresolved (native default not read) |
-| 76 ScavDog | 536, 551-554, 10293; BodySet 27, SkeletalMesh 174, PhysicsAsset 36: no such tag | UNRESOLVED | ORIGINAL CLIENT VERIFIED (absence of tags) | Unresolved (native default not read) |
-| 79 Titan | 536, 551-554, 10293; BodySet 33, SkeletalMesh 40, PhysicsAsset 36: no such tag | UNRESOLVED | ORIGINAL CLIENT VERIFIED (absence of tags) | Unresolved (native default not read) |
-| 24 human | 536, 551-554, 10293; BodySet 58, SkeletalMesh 316, PhysicsAsset 120: no such tag | UNRESOLVED | ORIGINAL CLIENT VERIFIED (absence of tags) | Unresolved (native default not read) |
+| 71 Carnosaur | `Default__Pawn` (10293): `bCollideActors` 1, `bBlockActors` 1, `bCollideWorld` 1; `Default__Pawn.CollisionCylinder` (12550): `CollideActors` 1, `BlockActors` 1, `BlockZeroExtent` 0, `BlockNonZeroExtent` 0; 536, 551-554 and BodySet 45, SkeletalMesh 305, PhysicsAsset 48 set none of them (554 `TargetingCylinder`: `CollideActors` 1, `BlockNonZeroExtent` 0) | Blocks other pawns by script default (`bBlockActors` true) | ORIGINAL CLIENT VERIFIED (script default); effective runtime value STRONGLY INFERRED | Original asset verified (script default); runtime override Unresolved |
+| 73 Lenny | `Default__Pawn` (10293): `bCollideActors` 1, `bBlockActors` 1, `bCollideWorld` 1; `Default__Pawn.CollisionCylinder` (12550): `CollideActors` 1, `BlockActors` 1, `BlockZeroExtent` 0, `BlockNonZeroExtent` 0; 536, 551-554 and BodySet 78, SkeletalMesh 344, PhysicsAsset 83 set none of them (554 `TargetingCylinder`: `CollideActors` 1, `BlockNonZeroExtent` 0) | Blocks other pawns by script default (`bBlockActors` true) | ORIGINAL CLIENT VERIFIED (script default); effective runtime value STRONGLY INFERRED | Original asset verified (script default); runtime override Unresolved |
+| 75 Rhinolion | `Default__Pawn` (10293): `bCollideActors` 1, `bBlockActors` 1, `bCollideWorld` 1; `Default__Pawn.CollisionCylinder` (12550): `CollideActors` 1, `BlockActors` 1, `BlockZeroExtent` 0, `BlockNonZeroExtent` 0; 536, 551-554 and BodySet 31, SkeletalMesh 167, PhysicsAsset 38 set none of them (554 `TargetingCylinder`: `CollideActors` 1, `BlockNonZeroExtent` 0) | Blocks other pawns by script default (`bBlockActors` true) | ORIGINAL CLIENT VERIFIED (script default); effective runtime value STRONGLY INFERRED | Original asset verified (script default); runtime override Unresolved |
+| 76 ScavDog | `Default__Pawn` (10293): `bCollideActors` 1, `bBlockActors` 1, `bCollideWorld` 1; `Default__Pawn.CollisionCylinder` (12550): `CollideActors` 1, `BlockActors` 1, `BlockZeroExtent` 0, `BlockNonZeroExtent` 0; 536, 551-554 and BodySet 27, SkeletalMesh 174, PhysicsAsset 36 set none of them (554 `TargetingCylinder`: `CollideActors` 1, `BlockNonZeroExtent` 0) | Blocks other pawns by script default (`bBlockActors` true) | ORIGINAL CLIENT VERIFIED (script default); effective runtime value STRONGLY INFERRED | Original asset verified (script default); runtime override Unresolved |
+| 79 Titan | `Default__Pawn` (10293): `bCollideActors` 1, `bBlockActors` 1, `bCollideWorld` 1; `Default__Pawn.CollisionCylinder` (12550): `CollideActors` 1, `BlockActors` 1, `BlockZeroExtent` 0, `BlockNonZeroExtent` 0; 536, 551-554 and BodySet 33, SkeletalMesh 40, PhysicsAsset 36 set none of them (554 `TargetingCylinder`: `CollideActors` 1, `BlockNonZeroExtent` 0) | Blocks other pawns by script default (`bBlockActors` true) | ORIGINAL CLIENT VERIFIED (script default); effective runtime value STRONGLY INFERRED | Original asset verified (script default); runtime override Unresolved |
+| 24 human | `Default__Pawn` (10293): `bCollideActors` 1, `bBlockActors` 1, `bCollideWorld` 1; `Default__Pawn.CollisionCylinder` (12550): `CollideActors` 1, `BlockActors` 1, `BlockZeroExtent` 0, `BlockNonZeroExtent` 0; 536, 551-554 and BodySet 58, SkeletalMesh 316, PhysicsAsset 120 set none of them (554 `TargetingCylinder`: `CollideActors` 1, `BlockNonZeroExtent` 0) | Blocks other pawns by script default (`bBlockActors` true) | ORIGINAL CLIENT VERIFIED (script default); effective runtime value STRONGLY INFERRED | Original asset verified (script default); runtime override Unresolved |
 
-`Default__CylinderComponent` (2848) sets `BlockZeroExtent` true, a component
-default, not a pawn flag; `Default__Pawn` sets only `AvgPhysicsTime`. Pawn-pawn
-blocking stays UNRESOLVED: next source is the native `APawn` default or NM-B09.
+`Default__CylinderComponent` (2848) sets `BlockZeroExtent` and `BlockNonZeroExtent` true; `Default__Pawn.CollisionCylinder` overrides both to false and keeps `BlockActors` and `CollideActors` true. The script default therefore blocks pawn-pawn. The client can override it natively through the `PawnAppearanceProxy` path (B10-2), so whether the running pawn blocks stays UNRESOLVED: next source is the native `APawn` default or NM-B09.
 
 ### (b) Hover and flight
 
@@ -282,7 +282,7 @@ above. They are not the client's collision radius (B10-2), and none is tested.
 | ScavDog forward axis by bones | Not checked | Bone positions of `MOB_ScavDog`, as NY-54d did for the others |
 | Human attack clips | Package not located | Find the AnimSet the human body sets reference |
 | Runtime rescale by map, Kismet or native code | Not searched | Map placement reads for these templates; the NM-B09 native pass |
-| Pawn-pawn blocking (r3c NM-B10 a): native `APawn` collision default | UNRESOLVED; no package tag sets it | The native `APawn` default, or the NM-B09 native pass |
+| Pawn-pawn blocking (r3c NM-B10 a): native override of the script default (`bBlockActors` true) | Script default read; runtime override not read | The native `APawn` default, or the NM-B09 native pass |
 | Hover or flight mode of templates 69, 81, 1396 (r3c NM-B10 b) | UNRESOLVED; no hover or float height tag | The script or native code that sets `PHYS_Flying` for these pawns |
 
 ## Method
@@ -297,3 +297,4 @@ above. They are not the client's collision radius (B10-2), and none is tested.
   body's `BoneName` and float tags `X`, `Y`, `Z` give the box.
 - Pawn defaults: every export whose path starts with `Default__SGWGamePawn` in
   `SGWGame.u`, and `Default__Actor` and `Default__Pawn` in `Engine.u`.
+- Bool flags: the raw tag (name, `BoolProperty`, size 0, array index 0, one value byte).
