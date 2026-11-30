@@ -11,13 +11,14 @@
 //! [name table]         original bytes + new entries
 //! [import table]       original bytes + new entries
 //! [export table]       original entries (size/offset patched where data was replaced) + new
-//! [depends table]      original bytes + one empty list per new export
+//! [depends table]      stock lists + added refs + one list per new export (verbatim when nothing is added)
 //! ```
 //!
 //! The tables stay contiguous from `name_offset` to `total_header_size`, which
 //! is the only layout assumption the UE3 linker makes (it precaches that span).
 //! Output is always uncompressed.
 
+pub mod depends;
 mod host_splice;
 pub mod name_audit;
 mod object_clone;
@@ -61,8 +62,8 @@ pub struct PatchSession {
     /// table more than once: see [`PatchSession::ensure_name_with_flags`].
     name_lookup: HashMap<String, Vec<i32>>,
     original_name_count: usize,
-    /// Whether the depends table is one empty list per export.
-    depends_all_empty: bool,
+    /// `(owner, dep)` pairs queued by [`PatchSession::add_depends`], in call order.
+    depends_added: Vec<(i32, i32)>,
     new_name_flags: u64,
     imports: Vec<RawImport>,
     original_import_count: usize,
@@ -110,11 +111,6 @@ impl PatchSession {
         if depends_start != exports_end || depends_start > header_end || header_end > image.len() {
             return Err(bad_depends());
         }
-        // Every QA map chunk has one empty list per export. A package with
-        // real dependency lists (a MapData package has one) is fine as long
-        // as no export is added: the table is copied as it is, and adding an
-        // export would need a proper walk, not an append (see `finish`).
-        let depends_all_empty = header_end - depends_start == exports.len() * 4;
 
         let all_names: Vec<String> = package.names.iter().map(|n| n.name.clone()).collect();
         let name_flags: Vec<u64> = package.names.iter().map(|n| n.flags).collect();
@@ -138,7 +134,7 @@ impl PatchSession {
 
         let mut session = Self {
             original_name_count: all_names.len(),
-            depends_all_empty,
+            depends_added: Vec::new(),
             original_import_count: imports.len(),
             package,
             image,
@@ -415,15 +411,65 @@ impl PatchSession {
         )
     }
 
+    /// Adds `dep` to the list of export `owner` (1-based, stock or new;
+    /// 1..=export_count()). `dep` must exist at call time: 1..=export_count()
+    /// or -1..=-(import count). A ref the list already holds is a no-op.
+    /// Applied in `finish`, in call order.
+    pub fn add_depends(&mut self, owner: i32, dep: i32) -> Result<()> {
+        let bad =
+            |what: &str, v: i32| UpkError::Parse(format!("add_depends: {what} {v} out of range"));
+        if owner < 1 || owner as usize > self.export_count() {
+            return Err(bad("owner", owner));
+        }
+        let in_range = if dep > 0 {
+            dep as usize <= self.export_count()
+        } else {
+            dep < 0 && dep.unsigned_abs() as usize <= self.imports.len()
+        };
+        if !in_range {
+            return Err(bad("dep", dep));
+        }
+        if !self.depends_list(owner)?.contains(&dep) {
+            self.depends_added.push((owner, dep));
+        }
+        Ok(())
+    }
+
+    /// The list `finish` writes for `owner`: its stock list (empty for a new
+    /// export) plus added refs.
+    pub fn depends_list(&self, owner: i32) -> Result<Vec<i32>> {
+        if owner < 1 || owner as usize > self.export_count() {
+            return Err(UpkError::Parse(format!(
+                "depends_list: owner {owner} out of range"
+            )));
+        }
+        Ok(self.depends_table()?.lists.swap_remove(owner as usize - 1))
+    }
+
+    /// Stock lists, one empty list per new export, then the queued additions.
+    fn depends_table(&self) -> Result<depends::DependsTable> {
+        let h = &self.package.header;
+        let stock = &self.image[h.depends_offset as usize..h.total_header_size as usize];
+        let mut table = depends::DependsTable::parse(stock, self.exports.len())?;
+        table.lists.resize(self.export_count(), Vec::new());
+        for &(owner, dep) in &self.depends_added {
+            let list = &mut table.lists[owner as usize - 1];
+            if !list.contains(&dep) {
+                list.push(dep);
+            }
+        }
+        Ok(table)
+    }
+
     /// Serialize the patched, uncompressed package.
     pub fn finish(mut self) -> Result<Vec<u8>> {
-        if !self.depends_all_empty && !self.new_exports.is_empty() {
-            return Err(UpkError::Parse(
-                "the depends table holds real lists: adding exports needs a proper walk, not an append"
-                    .into(),
-            ));
-        }
         let h = self.package.header.clone();
+        // Built before the image is taken: it reads the stock span from it.
+        let depends = if self.new_exports.is_empty() && self.depends_added.is_empty() {
+            None
+        } else {
+            Some(self.depends_table()?)
+        };
         let mut out = std::mem::take(&mut self.image);
 
         // Appended export data.
@@ -472,10 +518,10 @@ impl PatchSession {
         }
 
         let depends_offset = out.len();
-        let original_depends =
-            out[h.depends_offset as usize..h.total_header_size as usize].to_vec();
-        out.extend_from_slice(&original_depends);
-        out.resize(out.len() + self.new_exports.len() * 4, 0);
+        match depends {
+            Some(table) => table.write(&mut out),
+            None => out.extend_from_within(h.depends_offset as usize..h.total_header_size as usize),
+        }
         let total_header_size = out.len();
 
         // Summary.
