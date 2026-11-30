@@ -248,7 +248,7 @@ pub fn tail_len(source: &PatchSession, r: i32) -> Result<u32>;
 
 **Test** (`tests/subtree_verified.rs`, built from `tests/fixtures.rs` `Builder` and `write_temp`, as `tests/export_create.rs` builds its clone fixtures):
 
-- `clone_subtree_cli_writes_verified_output`: a parent export, a root under it with one child, and a donor with an 8-byte tail; clone into the same package under the parent with `depends_parent` set. The report is ok with 7 lines, the output exists, no `.partial` remains, and the parent's depends list ends with the new root.
+- `clone_subtree_cli_writes_verified_output`: a parent export, a root under it with one child, and a donor with an 8-byte tail; clone into the same package under the parent with `depends_parent` set. The report is ok with 7 lines, the `report` closure recorded exactly one line, starting `cloned 2 exports: `, the output exists, no `.partial` remains, and the parent's depends list ends with the new root.
 - `subtree_order_matches_clone_refs`: the order length equals the clone count, and the first entry is the root.
 - `bad_depends_parent_writes_nothing`: `depends_parent` 0 or past the stock count gives an Err, with no output and no partial.
 - `output_equal_to_input_is_refused`: `output` set so the partial path equals the input; an Err, and the input is byte-unchanged.

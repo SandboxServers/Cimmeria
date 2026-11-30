@@ -19,7 +19,7 @@ Campaign: master NPC combat reconstruction (handoff `evidence/lomiada-master-han
 
 ## Next actions
 
-1. `ops`: branch `npc-combat-master/kv-integration` exists (cut from main d033bc49a, carrying the NM-K18 ledger commit). Push it, and merge the ledger as its own docs PR before any packet worktree is cut (see work-packets-k18.md § Wave KV).
+1. `ops`: branch `npc-combat-master/kv-integration` exists (cut from main d033bc49a, carrying the NM-K18 ledger commit). Push it. The ship vehicle for the ledger commit (its own docs PR before any packet worktree is cut, or inside the one KV PR per D-NM18) is the orchestrator's call; confirm it before dispatching K18a or K18d.
 2. Dispatch NM-K18a and K18d (worktrees `nm-k18a`, `nm-k18d`). After K18a merges into KV: K18b, K18c, K18f together; after K18d: K18e; then K18g. Each packet's review loop as usual.
 3. A K18a report with U1 `failed` on a package: send it to the architect before dispatching the slices that use that package.
 4. Wave boundary: any `failed` row goes to the architect for `worknotes/waveKV.md`, which cuts `NM-K18-F<op>` packets (wave KVF) or rules a Known limitation; then the KV PR ships.
