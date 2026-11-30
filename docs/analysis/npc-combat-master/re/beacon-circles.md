@@ -39,7 +39,7 @@ Result: **the Beacon body owns neither visual.** Its package has no beam, no cir
 | Seq 2834 NVPs: `pfx1` = `Straegis-VFX.Str-StraegisBeacon00`, `pfx1Socket` = `Center`. **No `pfx1LifeSpan`.** | cooked `CookedDataKismetSeqEvent.pak` entry `_2834`; matches `db/resources/Events/Seed/sequences_nvp.sql:3311,3313` | ORIGINAL CLIENT VERIFIED / Original asset verified |
 | Contrast: seq 2835 (`Str-GroundCrystalHold`) does set `pfx1LifeSpan` = `30.0` | cooked `_2835` | ORIGINAL CLIENT VERIFIED / Original asset verified |
 | Event 1001 = `Ability_End`, 1002 = `Ability_Interrupt` | `beacon-effect-ownership.md` line 49 | RECONSTRUCTED / Reconstructed |
-| Cimmeria sends 3510's `Ability_End` sequence with `target_id` = the player | `crates/cell-combat/src/cell/abilities/use_ability/fire.rs:165-190` (`sequence_target`, `PhaseSequence { phase: AbilityPhase::End, target_id }`) | CURRENT CIMMERIA IMPLEMENTATION / Not tested |
+| Cimmeria sends 3510's `Ability_End` sequence with `target_id` = the NPC AI's selected target (`fight.rs:474` passes the top-threat `target_id` to `handle_use_ability`; `sequence_target` forwards it unless the caster-only fallback applies). That target is the player only when threat selection picks the player; this packet does not trace that selection, so the emitter owner depends on which entity is selected (the UAT report of a beam on the player supports the player case) | `crates/cell-combat/src/cell/abilities/use_ability/fire.rs:165-190` (`sequence_target`, `PhaseSequence { phase: AbilityPhase::End, target_id }`), `crates/cell-combat/src/cell/service/npc_ai/fight.rs:474` | CURRENT CIMMERIA IMPLEMENTATION / Not tested |
 
 ### 3.2 The Kismet graph `KIS-SA_Effect_Target` (#2611, `KIS-abilities_human.upk`)
 
@@ -85,7 +85,7 @@ Why the circles appear "where I walk": the system is attached to the moving play
 
 **C15 status for an engine end (base destruction):** `not-searched-exhaustively`. Not searched: the `SeqAct_SpawnEmitter` attach path and the actor destroy path in `SGW.exe` (section 5).
 
-## 4. Step 3: the ten lifecycle events (A22-2)
+## 4. Step 3: the eleven lifecycle events (A22-2)
 
 "Server today" is what Cimmeria sends, from NM-A05 ([worknotes/nm-a05-effect-lifecycle.md](../worknotes/nm-a05-effect-lifecycle.md)), CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (live-DB tests, no client). The circles column follows from section 3.4: circles stop at most 2.0 s after the beam's system stops.
 
@@ -103,7 +103,7 @@ Why the circles appear "where I walk": the system is attached to the moving play
 | 9 | Effect cancellation | No effect instance exists for 9180 (case 7) | **No server action.** 2834 is fired by the ability event set, not an effect, so `EffectRemoved` #2526 never fires for it; and its branch has no stop node anyway (section 3.2). ORIGINAL CLIENT VERIFIED (graph) / STRONGLY INFERRED (firing) | Same as the beam |
 | 10 | Effect expiry | Nothing to expire (case 7) | **No server action.** Same reason as row 9. Not tested | Same as the beam |
 
-Ends that do exist, outside the ten events (STRONGLY INFERRED, not tested):
+Ends that do exist, outside the eleven events (STRONGLY INFERRED, not tested):
 
 - **World change or logout.** Level teardown destroys every actor, including the emitter. Server action: a space change. Not a fix for a single fight.
 - **A witness watching another player.** When the carrier leaves the witness's area of interest, the witness client destroys that pawn. Whether its attached emitters go with it is UNRESOLVED (section 5).
@@ -136,7 +136,7 @@ Neither needs a client patch. A real "end on Beacon death" needs a client change
 |---|---|---|
 | §4: no `SeqEvent_EffectRemoved` instance in `KIS-abilities_human` | One exists, #2526 in `KIS-SA_Effect_Target`; it does not stop `pfx1` and does not fire for 2834 | Section 3.2; NY-54g line 166 |
 | NM-A09 §5: `Str-BeaconDeath` is a circles candidate | Not excluded. Its emitters were not decoded here. The `streaks_Dup` identity is STRONGLY INFERRED from circle material and walking trail, not proven | `straegis-fighter-beacon-hostile.md:156` |
-| §3/§5: circles owner UNRESOLVED, candidates `GroundCrystalHold` / `GroundCrystal` / `GroundFrost` | Circles are `streaks_Dup` of the beam's own system. The ground-crystal systems are local-space, play once (`EmitterLoops` 1) and are not linked to ability 3510 | Section 3.3 |
+| §3/§5: circles owner UNRESOLVED, candidates `GroundCrystalHold` / `GroundCrystal` / `GroundFrost` | Circles are most likely `streaks_Dup` of the beam's own system (STRONGLY INFERRED; `Str-BeaconDeath` stays an unexamined alternative, item 7). The ground-crystal systems are local-space, play once (`EmitterLoops` 1) and are not linked to ability 3510 | Section 3.3 |
 | §5: `LeftAoI` on Beacon despawn is the only server candidate end | `LeftAoI` destroys the Beacon, not the player carrying the emitter, so it does not end it | Section 4 row 6 |
 
 ## 7. Method and limits
@@ -145,6 +145,6 @@ Neither needs a client patch. A real "end on Beacon death" needs a client change
 - Reproduce the reads (`<client root>` is the read-only SGW client tree; run from the worktree root):
   - `KIS-abilities_human.upk`: `python -I tools/upk_parser.py "<client root>\Working\SGWGame\CookedPC\Packages\KIS-abilities_human.upk" --exports 0`, then read export #2611 (listing index 2610: the listing is 0-based, export numbers here are 1-based).
   - `Straegis-VFX.upk`: `python -I tools/upk_parser.py "<client root>\Working\SGWGame\CookedPC\Packages\Character\Straegis-VFX.upk" --exports 0`, then read export #35165 (listing index 35164).
-  - Cooked entries (prints the entry size only): `python -I -c "import zipfile,sys; print(len(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2])))" "<client root>\Working\SGWGame\SourceCache.en-us\CookedDataKismetSeqEvent.pak" _2834`, the same with `_2835`; for `_1509` use `CookedDataKismetSetEvent.pak`.
+  - Cooked entries (the first command prints the entry size; the second prints the entry text so you can check `pfx1`, `pfx1Socket` and the absence of `pfx1LifeSpan`; the entry encoding was not verified, so the decode uses replacement characters): `python -I -c "import zipfile,sys; print(len(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2])))" "<client root>\Working\SGWGame\SourceCache.en-us\CookedDataKismetSeqEvent.pak" _2834`; for contents, `python -I -c "import zipfile,sys; print(zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]).decode('utf-8','replace'))"` with the same arguments; the same with `_2835`; for `_1509` use `CookedDataKismetSetEvent.pak`.
 - No Ghidra, x64dbg or lab session. Every engine-behaviour claim is STRONGLY INFERRED from UE3 defaults.
 - The Kismet link wiring (`InputLinks`, `OutputLinks`, `VariableLinks`) was not decoded here; the per-node wiring is cited from NY-54g and NX.

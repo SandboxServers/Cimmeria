@@ -61,7 +61,8 @@ All `#N` in this table are 0-based `upk_info` indexes, as in
 
 Correction to earlier notes: adding TopPlayback to #44's `CachedNodeNames`
 (op U3) is **not** a fix and is not needed. The socket list already caches it;
-the block is the tree filter in the op.
+the block is the tree filter in the op. `creature-oneshot-activation.md` and
+`twilla-two-part-presentation.md` carry a superseded note pointing here.
 
 Other callers of `FUN_00dcf220` (`0x00dcc470`, `0x00dcc930`, `0x00dccfb0`,
 `0x00dcd0b0`, `0x00dcd160`, `0x00dcd630`) were not decompiled. If one passes
@@ -81,7 +82,7 @@ The bottom set is #38 (exports 22-29), the top set #39 (exports 30-37).
 | `sDeath1` | 1.2 | `Playback` #188, Kismet #1362 with `bSearchAnimTree` | `TopPlayback` #189, unreachable in the decompiled op | ORIGINAL CLIENT VERIFIED (death-kismet-graph.md) |
 | `sDeath1Pose` | 0.033 | none: the witness path never plays it | `TopPlayback` #189, unreachable in the decompiled op | ORIGINAL CLIENT VERIFIED / Original asset verified |
 
-Today the top half plays only `sIdle1`, in all states. This also settles O3 of
+On the paths examined (the one decompiled play op and the death Kismet), the top half plays only `sIdle1`. Other callers that could activate `TopPlayback` are unread (Q1), and whether death stops the top component is open (Q5), so this is not established for all states. This also settles O3 of
 `creature-oneshot-activation.md`: `sMAttack1` and `sRAttack1` are in the
 bottom AnimSet.
 
@@ -116,10 +117,14 @@ death is not shown to stop the upper half. Whether `sIdle1` reads as
 filter for other entities. `SGWAvatarFilter::Input` (`0x00e81970`) takes
 `yawDelta = new - stored`, clamps and damps it into an angular velocity;
 `Output` (`0x00e81dc0`) gives `yaw = lastYaw + yawVelocity * t`. An identical
-row gives a zero delta, so the velocity decays and the yaw holds (assuming the
-angular damping factor is below 1.0, which `position-updates.md` states only
-for the position term; not decompiled here). A repeated row cannot start a
-turn. A large jump snaps through the teleport threshold `DAT_01e69c90`.
+row gives a zero `yawDelta`, but the filter does not reset the velocity: it becomes
+`prevAngularVel * dampingFactor` (`position-updates.md:427`), and `Output` keeps
+extrapolating yaw from it (`position-updates.md:434`). Yaw holds exactly only
+when the prior angular velocity is zero; a corpse with nonzero angular velocity
+at death can keep advancing yaw while it decays, at a rate set by a damping
+factor not decompiled here (`position-updates.md` states a factor below 1.0 only
+for the position term). A repeated row cannot start a turn. NM-D12a must
+allow for this residual motion and assume no damping value. A large jump snaps through the teleport threshold `DAT_01e69c90`.
 
 Class: ORIGINAL CLIENT VERIFIED (static, from the existing doc's Ghidra RE) /
 Original behavior verified (static). Applied to the corpse: STRONGLY
@@ -131,7 +136,7 @@ INFERRED.
 |---|---|---|
 | Both components carry the same six `KD_MOBs` ability entries (same imports); `BodyParticles` and `BodySounds` are empty on both | `upk_info --properties 42, 43` | ORIGINAL CLIENT VERIFIED / Original asset verified |
 | The Twilla event rows 3123 and 3124 carry `sAnimOneShot` and `useAnims=1` only: no `pfx` or `sfx` | `db/resources/Events/Seed/creature_v2_events.sql` lines 22-70 | CURRENT CIMMERIA IMPLEMENTATION |
-| So no Twilla effect exists to clean up today, on either half. The "Ranged effect visible" FAIL row (`evidence/uat-row-map-2.md` line 117, row 5, NM-D12) is a missing-FX seed matter (reserved ids 1616-1617, 3126-3127, D-NM10), not a cleanup bug | rows above. C15 status: not-searched-exhaustively; searched: `creature_v2_events.sql` lines 22-70 (terms `pfx`, `sfx`), `BodyParticles` and `BodySounds` of both BodyComponents (empty); not searched: other client packages and the ability tables for a Twilla effect name | STRONGLY INFERRED / Strongly inferred |
+| So no Twilla effect exists in the seed rows and the two BodyComponent fields checked. Whether another source creates one is unread, so a cleanup defect is not ruled out. The "Ranged effect visible" FAIL row (`evidence/uat-row-map-2.md` line 117, row 5, NM-D12) fits a missing-FX seed matter (reserved ids 1616-1617, 3126-3127, D-NM10) on the sources read; UNRESOLVED until the ability tables and other client packages are searched | rows above. C15 status: not-searched-exhaustively; searched: `creature_v2_events.sql` lines 22-70 (terms `pfx`, `sfx`), `BodyParticles` and `BodySounds` of both BodyComponents (empty); not searched: other client packages and the ability tables for a Twilla effect name | STRONGLY INFERRED / Strongly inferred |
 | The FreezeThaw freeze does not reach the top mesh (step 3), so a future effect parented to a top-mesh socket would keep animating after death unless it is ended by its own sequence | step 3 | STRONGLY INFERRED / Strongly inferred |
 
 ## Step 6: NM-K07 edit list (O11)

@@ -141,7 +141,7 @@ What that means for the Ashrak:
 
 - **`WP_Ribbon_Elec_1A` declares `Weapon = 7`.** If the pawn byte is 7, the union is Generic + `RibbonDevice`, plus `Relaxed` while not in combat.
   - `RibbonDevice` is `GM_Animation.upk` export 1469, 141 sequences. It holds `sMAttack1`/`sMAttack2` and the aim grid.
-- **If the byte stays at the default 4,** the union is Generic + `Hand2Hand`, plus `Relaxed` while not in combat. `Hand2Hand` has `sMAttack*`-style fist attacks.
+- **If the byte stays at the default 4,** the union is Generic + `Hand2Hand` in combat (`Hand2Hand` has Combat 1, so it matches only `BSF_InCombat`), and Generic + `Relaxed` out of combat (Combat byte 2). `Hand2Hand` has `sMAttack*`-style fist attacks.
 - **Evidence class for both readings.** The row bytes are ORIGINAL CLIENT VERIFIED. That the component byte reaches `+0x3d2` is STRONGLY INFERRED at best.
 - **No staff AnimSet loads in either case.** Staff stances 3, 4 and 6 need weapon byte 3.
 
@@ -151,7 +151,7 @@ What that means for the Ashrak:
 |---|---|---|---|
 | Templates 210, 211, 1404, 1535, 1536, 1545 | component `WP_Ribbon_Elec_1A`, no item | set 4 (584 / 710) | CURRENT CIMMERIA IMPLEMENTATION |
 | Player Elec ribbon items | item | 584 / 710 | ORIGINAL CLIENT VERIFIED |
-| Player non-Elec ribbon items | item | 712 (set 300) / 711 | ORIGINAL CLIENT VERIFIED (items); set link STRONGLY INFERRED ([ability-animation-links.md](../../../reverse-engineering/findings/ability-animation-links.md)) |
+| Player non-Elec ribbon items | item | 712 / 711 (set 300) | ORIGINAL CLIENT VERIFIED (items); set link STRONGLY INFERRED ([ability-animation-links.md](../../../reverse-engineering/findings/ability-animation-links.md)) |
 
 ### Reading against the observation
 
@@ -211,7 +211,7 @@ Failing that, the next source is an NM-V lab probe that reads `pawn+0x3d0..0x3d2
 
 Fix routes for NM-D15 (the choice is the architect's):
 
-- server-side: the NPC enters its combat stance;
+- server-side: none established. Setting `BSF_InCombat` does not restore `sHitS` for candidate (a): it only removes `Relaxed` from the union, and the in-combat sets for weapon bytes 4 and 7 lack `sHitS`. A server route for candidate (b) would depend on the pawn weapon byte (U9), UNRESOLVED;
 - client-side: an AnimSet with `sHitS` added to `RibbonDevice`. This would be a new client patch outside the approved set, so it needs OD-5 (owner-decisions.md) before NM-D15 may cut it.
 
 Neither is decided here.

@@ -291,7 +291,7 @@ pub(super) fn defer_until_facing(
 
 ### NM-A13 Target-frame server fix (reserved)
 
-- `Host: windows`. Agent: packet-coder. Wave: A3. Status: BlockedDependency. Depends: NM-A04, NM-A08 merged.
+- `Host: windows`. Agent: packet-coder. Wave: A3. Status: **Done (closed at the wave-R1 ruling, worknotes/waveR1.md).** No server fix is cut: A19 leaves none. The work moves client-side to [NM-K06](work-packets-k1.md#nm-k06-target-frame-pcall-lua-patch-d-nm11) and NM-A20 (a server cause a later NM-V03 TF row shows becomes an NM-A20 cut). The original spec below is kept for history and is superseded by the closure. Original status: BlockedDependency; Depends: NM-A04, NM-A08 merged.
 - Branch `npc-combat-master/a13-target-frame-fix`, worktree `nm-a13` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/a13-target-frame-fix nm-a13`), integration branch `npc-combat-master/a3-integration`.
 - Commit subject: `fix(entity): target frame gets what it needs on every select (NM-A13)`.
 - Test type: live-DB (NM-A04 pins become assertions). Findings: NF-02. Docs rows: Protocol or gameplay doc named at gate.

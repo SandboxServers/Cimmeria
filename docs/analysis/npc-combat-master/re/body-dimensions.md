@@ -104,9 +104,10 @@ magnitude.
 | `entity_templates`, `body_sets` seeds | scale column | none exists | CURRENT CIMMERIA IMPLEMENTATION |
 
 So the effective static scale is **1.0** for every roster body: the script
-default is 1.0 and no package or seed overrides it (STRONGLY INFERRED: only a
-native writer, a map placement or a Kismet action could change it, and none
-was found). `Default__SGWGamePawn` has no mesh-component subobject, so
+default is 1.0 and no package or seed read here overrides it (STRONGLY INFERRED for those
+sources only: a native writer, a map placement or a Kismet action could
+change it, and none of the three was searched; they stay unexamined, so this
+is not evidence against a runtime rescale). `Default__SGWGamePawn` has no mesh-component subobject, so
 `Mesh.Scale` and `Mesh.Translation` come from the engine class default, not
 from SGW script. This closes NY-54d open questions 1 and 2 for the static data;
 a runtime rescale stays UNRESOLVED (C15: not searched natively; needs the
@@ -120,9 +121,9 @@ length. Each body is one `KBoxElem`. "Largest edge" is the biggest single
 
 | Template | PhysicsAsset (export) | Bodies (RB_BodySetup exports) | Largest box (export, bone, X × Y × Z UU) | Largest edge h (m) |
 |---|---|---|---|---|
-| 71 Carnosaur | `MOB_Carnosaur_Physics` (48) | 64 (114-176) | 145/156 `Bip01_L/R_Thigh` 48.927 × 25.706 × 86.357; head 176 is 36.262 × 80.590 × 27.642 | 0.43 |
+| 71 Carnosaur | `MOB_Carnosaur_Physics` (48) | 64 (114-176; that range holds 63 exports, the 64th is not identified here: UNRESOLVED, recount before reuse) | 145/156 `Bip01_L/R_Thigh` 48.927 × 25.706 × 86.357; head 176 is 36.262 × 80.590 × 27.642 | 0.43 |
 | 73 Lenny | `Lenny_Physics` (83) | 41 (152-192) | 166 `Bone_RWing01` 79.250 × 155.442 × 84.280; body 152 is 90.367 × 97.194 × 95.934 | 0.78 (body 0.49) |
-| 75 Rhinolion | `MOB_Rhinolion_Physics` (38) | 32 (72-102) | 99 `Bip01_Head` 377.029 × 346.661 × 367.685 | 1.89 |
+| 75 Rhinolion | `MOB_Rhinolion_Physics` (38) | 32 (72-102; that range holds 31 exports, the 32nd is not identified here: UNRESOLVED, recount before reuse) | 99 `Bip01_Head` 377.029 × 346.661 × 367.685 | 1.89 |
 | 76 ScavDog | `ScavDog_Physics` (36) | 33 (71-103) | 99 `Bip01_Head` 103.492 × 33.067 × 50.426; spine1 93 is 59.162 × 51.035 × 43.478 | 0.52 |
 | 79 Titan | `Mesh_StraegisTitan_Physics` (36) | 1 (39) | 39 `Leg01` 834.711 × 617.691 × 2094.359 | 10.47 (X 4.17, Y 3.09) |
 | 24 human | `HM_RefSkelMesh_Physics` (120) | 42 | 182/186 `Bip01_L/R_Thigh` 23.918 × 18.65 × 50.821 | 0.25 |

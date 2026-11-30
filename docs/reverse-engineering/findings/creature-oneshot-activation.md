@@ -15,7 +15,7 @@
 - **The one-shot finds its node in a per-pawn name cache, and the BodySet fills that cache.** The PlayOneShot node lookup `FUN_00dcf220` checks the pawn's node cache at pawn+0x3fc first. It searches the AnimTree by name only when the op's `bSearchAnimTree` is set. `FUN_00e7b7c0` fills the cache, and only with the names in the pawn BodySet's `CachedNodeNames`. ORIGINAL CLIENT VERIFIED (static) / Strongly inferred.
 - **Every `KIS-SA_Effect_Source` one-shot has `bSearchAnimTree` False.** The four ops #1389-#1392 leave it unset, and the class default is False. ORIGINAL CLIENT VERIFIED / Original asset verified.
 - **ScavDog, Carnosaur, Rhinolion, Lenny and AMBRat cannot play the one-shot.** Their BodySets carry no `CachedNodeNames`, so their `Playback` node is never cached. The op finds no node, and with no node it plays nothing. No NVP changes the node name or the search flag. The fix is a client patch (D-NY9): add `CachedNodeNames = (Playback)` to the BodySet. A server-side script swap to a tree-searching one-shot is not ruled out (O5). STRONGLY INFERRED / Strongly inferred.
-- **Twilla Tree (3123, 3124) can play it from server rows alone.** Its BodySet caches `PlaybackChooser` and `Playback`, but not `TopPlayback`, so only the lower half animates. STRONGLY INFERRED / Strongly inferred.
+- **Twilla Tree (3123, 3124) can play it from server rows alone.** Its BodySet caches `PlaybackChooser` and `Playback`, but not `TopPlayback`, so only the lower half animates. STRONGLY INFERRED / Strongly inferred. **Superseded in part (NM-D21):** the socket component's own `CachedNodeNames` already caches `TopPlayback`; the block is the tree filter in the play op `FUN_00dcc570`/`FUN_00dcf220`. See [twilla-upper-half.md](../../analysis/npc-combat-master/re/twilla-upper-half.md) Step 1.
 - **BattleWalker (70) could play a one-shot**, because it caches `Playback`. No sequence is seeded for it.
 - **Ancient Drone (81) has no SequenceListPlayer at all**, so it needs a client patch.
 - **H1 is refuted.** Missing mask nodes do not stop the one-shot. The mask pass runs after play starts and silently skips any node it cannot find. ORIGINAL CLIENT VERIFIED (static) / Strongly inferred.
@@ -205,7 +205,7 @@ Reasoning, per row:
   1. `sMAttack1` and `sRAttack1` must be in the Bottom mesh's AnimSets. NR-06 names them in `MOB_TwillaTree_Animset_Bottom/_Top`: STRONGLY INFERRED.
   2. The server must fire 1433 or 1216: NY-54e question 3.
 
-  `TopPlayback` is not cached. The 0x430 attached-mesh pass caches only the names in an attached component's own BodySet. So the top half shows no one-shot through these ops. That ties to NY-54f. STRONGLY INFERRED / Strongly inferred.
+  `TopPlayback` is not cached. The 0x430 attached-mesh pass caches only the names in an attached component's own BodySet. So the top half shows no one-shot through these ops. That ties to NY-54f. STRONGLY INFERRED / Strongly inferred. **Superseded in part (NM-D21):** the socket component's own `CachedNodeNames` already caches `TopPlayback`; the block is the tree filter in the play op `FUN_00dcc570`/`FUN_00dcf220`, not the attached-mesh cache pass. See [twilla-upper-half.md](../../analysis/npc-combat-master/re/twilla-upper-half.md) Step 1.
 - **Exact NVP set for Twilla (as seeded, unchanged).**
   - 3123: `sAnimOneShot=sMAttack1`, `useAnims=1`.
   - 3124: `sAnimOneShot=sRAttack1`, `useAnims=1`.

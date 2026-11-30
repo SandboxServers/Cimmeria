@@ -52,4 +52,4 @@ Yes, a light one. A packet-reviewer re-runs only the six verifies above against 
 
 ## Integration note
 
-The branch checked out in `nm-b10` is `npc-combat-master/nm-b10-body-dimensions`, not the `b10-body-dimensions` the spec names. Ops merges the branch that is actually checked out into `r1-integration`. README row 146 becomes Done at wave R1 integration (coordinator-owned). Retire the worktree once it is merged into the integration branch.
+The branch checked out in `nm-b10` is `npc-combat-master/nm-b10-body-dimensions`, not the `b10-body-dimensions` the spec names. Ops merges the branch that is actually checked out into `r1-integration`. The NM-B10 row of the packet index in README.md (find it by packet ID) becomes Done at wave R1 integration (coordinator-owned). Retire the worktree once it is merged into the integration branch.
