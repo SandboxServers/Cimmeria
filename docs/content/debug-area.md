@@ -773,7 +773,7 @@ Audience: the tester. Type: how-to. One stop per group of combat test spawns: te
 
 - Each command is a GM teleport, `.gotolocation DebugArea <x> <y> <z>`. It always moves you and never your selection (DA-F4); you need GM access (see the top of this guide).
 - Each stop is outside every aggro radius. To start a test, walk toward the NPC until you are 4-6 m off; the NPC pulls when you cross its radius. Then come back to the stop before the next one. The Distance column gives the distance (m) from the stop to the nearest spawn it covers.
-- Arena and yard stops are inside the fight. Leave the area (or wait for the NPCs to reset) before you move to the next group. The [spawn registry](../analysis/npc-combat-master/debug-area/spawn-registry.md) lists each spawn's own coordinates and respawn time.
+- The [spawn registry](../analysis/npc-combat-master/debug-area/spawn-registry.md) lists each spawn's own coordinates and respawn time.
 - Spawn 14365 (the NM-D11 Ashrak variant) is not seeded. Stop 2 covers it; skip the walk there until NM-D11 seeds it.
 - Stop 30 is last on purpose: it is 19.4 m from the lethal operatives and 25.5 m from respawner 131. Which respawner takes you after a death there is UNRESOLVED (Not tested).
 - Stops 12, 19 and 20 (patrol, leash, wanderer) can be nearer than the table says, because those NPCs move.
