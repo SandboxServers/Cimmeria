@@ -217,6 +217,20 @@ fn atomic_bytes(struct_name: &str, fields: &[FieldEdit]) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// Refuses `vector` or `rotator` spelled in another case: the name table
+/// dedupes case-insensitively, so such a tag would be stored under the
+/// existing `Vector`/`Rotator` name with the tagged layout.
+fn check_atomic_case(struct_name: &str) -> Result<()> {
+    let wrong_case = (struct_name.eq_ignore_ascii_case("Vector") && struct_name != "Vector")
+        || (struct_name.eq_ignore_ascii_case("Rotator") && struct_name != "Rotator");
+    if wrong_case {
+        return Err(bad(format!(
+            "write the struct name as Vector or Rotator, not {struct_name}"
+        )));
+    }
+    Ok(())
+}
+
 /// Value bytes of a struct property.
 pub(super) fn encode_struct(
     session: &mut PatchSession,
@@ -224,6 +238,7 @@ pub(super) fn encode_struct(
     base: Option<&DonorElement>,
     fields: &[FieldEdit],
 ) -> Result<Vec<u8>> {
+    check_atomic_case(struct_name)?;
     if struct_name == "Vector" || struct_name == "Rotator" {
         if base.is_some() {
             return Err(bad(format!(
@@ -252,6 +267,7 @@ pub(super) fn encode_struct_array_append(
     elements: &[Vec<FieldEdit>],
     existing: Option<&[u8]>,
 ) -> Result<Vec<u8>> {
+    check_atomic_case(struct_name)?;
     if matches!(struct_name, "Vector" | "Rotator")
         || UNSUPPORTED_ATOMIC
             .iter()

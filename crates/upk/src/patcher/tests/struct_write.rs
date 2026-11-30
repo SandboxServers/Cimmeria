@@ -255,6 +255,72 @@ fn vector_field_is_raw() {
 }
 
 #[test]
+fn rotator_field_is_raw_ints() {
+    let mut s = session("sw-rot");
+    let edit = PropertyEdit::Struct {
+        struct_name: "Rotator".into(),
+        base: None,
+        fields: vec![
+            f("Pitch", PropertyEdit::Int(16384)),
+            f("Yaw", PropertyEdit::Int(-2)),
+        ],
+    };
+    set_property(&mut s, &target("Rot"), &edit).unwrap();
+    let data = s.export_data(0).unwrap().to_vec();
+    let tail = &data[data.len() - 8 - 12..data.len() - 8];
+    let ints: Vec<i32> = tail.chunks(4).map(LittleEndian::read_i32).collect();
+    assert_eq!(ints, [16384, -2, 0]);
+    assert_eq!(
+        LittleEndian::read_i32(&data[data.len() - 8 - 12 - 8 - 8..]),
+        12
+    );
+}
+
+#[test]
+fn rotator_rejects_float_field() {
+    let mut s = session("sw-rot-f");
+    let edit = PropertyEdit::Struct {
+        struct_name: "Rotator".into(),
+        base: None,
+        fields: vec![f("Pitch", PropertyEdit::Float(1.0))],
+    };
+    let before = s.export_data(0).unwrap().to_vec();
+    let err = set_property(&mut s, &target("Rot"), &edit)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("Rotator.Pitch"), "{err}");
+    assert_eq!(s.export_data(0).unwrap(), &before[..]);
+}
+
+#[test]
+fn lowercase_vector_is_refused() {
+    let mut s = session("sw-vec-lc");
+    let edit = PropertyEdit::Struct {
+        struct_name: "vector".into(),
+        base: None,
+        fields: vec![f("X", PropertyEdit::Float(1.0))],
+    };
+    let before = s.export_data(0).unwrap().to_vec();
+    let err = set_property(&mut s, &target("Pos"), &edit)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("Vector"), "{err}");
+    assert_eq!(s.export_data(0).unwrap(), &before[..]);
+    // The append path refuses the same spelling.
+    let el = vec![vec![f("X", PropertyEdit::Float(1.0))]];
+    let edit = PropertyEdit::StructArrayAppend {
+        struct_name: "vector".into(),
+        base: None,
+        elements: el,
+    };
+    let err = set_property(&mut s, &target("Stances"), &edit)
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("Vector"), "{err}");
+    assert_eq!(s.export_data(0).unwrap(), &before[..]);
+}
+
+#[test]
 fn unknown_atomic_struct_is_an_error() {
     let mut s = session("sw-atomic");
     let edit = PropertyEdit::Struct {
@@ -320,14 +386,24 @@ fn k11_element_layouts_have_the_donor_byte_counts() {
         ),
     ];
     for (name, fields, bytes) in cases {
-        let mut s = session("sw-k11");
+        let mut s = session(&format!("sw-k11-{name}"));
         let edit = PropertyEdit::StructArrayAppend {
             struct_name: name.into(),
             base: None,
             elements: vec![fields],
         };
         set_property(&mut s, &target(name), &edit).unwrap();
-        let data = s.export_data(0).unwrap();
+        // Reparse the written export: the new array must be the last of the two
+        // tags (Stances, then the new one) and nothing may follow its value but None.
+        let p = Package::open(write_temp(
+            &format!("sw-k11-{name}-out"),
+            &s.finish().unwrap(),
+        ))
+        .unwrap();
+        let data = p.read_export_data(&p.exports[0]).unwrap();
+        let (props, _) = crate::properties::parse_tagged_properties_with_end(&data, 4, &p.names);
+        assert_eq!(props.len(), 2, "{name}");
+        assert_eq!(props.last().unwrap().name, name);
         // The new array is the last tag: its size field sits 8 bytes before its
         // value, which is count + element, then the export's None.
         let tag_size = LittleEndian::read_i32(&data[data.len() - 8 - 4 - bytes - 8..]);

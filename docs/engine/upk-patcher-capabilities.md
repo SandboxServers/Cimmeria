@@ -10,19 +10,19 @@ A client restoration campaign (an animation tree, a socket, a map prop, a UI ass
 
 | File | Lines | What it does |
 |---|---|---|
-| `mod.rs` | 510 | `PatchSession`: open, append-only write, name and import helpers (`ensure_name_with_flags`), `level_export_index` |
-| `property_write.rs` | 410 | Tagged-property edits on existing exports (`set-properties`) |
+| `mod.rs` | 513 | `PatchSession`: open, append-only write, name and import helpers (`ensure_name_with_flags`), `level_export_index` |
+| `property_write.rs` | 480 | Tagged-property edits on existing exports (`set-properties`) |
 | `object_clone.rs` | 571 | Clones export subtrees between packages or within one; needs a `Level` export in both |
 | `property_remap.rs` | 306 | Remaps names and refs inside cloned data; `BINARY_STRUCTS` (12 atomic structs) and `OBJECT_ARRAYS` (7 names) |
-| `struct_write.rs` | 297 | `Struct` and `StructArrayAppend` values: tagged elements (donor-seeded, then overridden) and raw `Vector`/`Rotator` |
+| `struct_write.rs` | 313 | `Struct` and `StructArrayAppend` values: tagged elements (donor-seeded, then overridden) and raw `Vector`/`Rotator` |
 | `host_splice.rs` | 169 | Registers a clone: level `Actors` array, parent `SequenceObjects` |
 | `name_audit.rs` | 201 | Finds property names the client would read as `None` (name load bits) |
 | `raw_tables.rs` | 299 | Byte-exact name, import and export table entries |
-| `tests/mod.rs`, `tests/fixtures.rs`, `tests/property_write.rs` | 840, 389, 414 | Fixture packages built in code; no test reads a client file |
+| `tests/mod.rs`, `tests/fixtures.rs`, `tests/property_write.rs` | 843, 389, 414 | Fixture packages built in code; no test reads a client file |
 
 CLI `upk_patch` (`crates/upk/src/bin/upk_patch.rs`): `roundtrip`, `audit-names [--from N] [--strict]`, `set-properties <in> <out> --edits <json>` (1-based export refs or `Group.Object` paths), `clone-objects <target_in> <source> <out> --roots ...` (0-based export indexes; `--map`, `--first-at`, `--offset`, `--anchor`, `--yaw-degrees`, `--strip-lightmaps`). Both writing commands refuse to overwrite their input and reopen the output.
 
-`mod.rs` (510) and `tests/mod.rs` (840) are over the soft cap: new work goes in new files, and these take only `mod` lines.
+`mod.rs` (513) and `tests/mod.rs` (843) are over the soft cap: new work goes in new files, and these take only `mod` lines.
 
 ## Operation table
 
