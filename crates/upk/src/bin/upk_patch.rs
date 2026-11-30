@@ -19,7 +19,11 @@
 //! "value": {"Int": 3}}]`; values are Int, Float, Bool, Byte {enum_name, value},
 //! Name, Object, NameArray, CopyFrom {export}, Str (plain ASCII), ObjectArray
 //! (replaces the object-ref array) and ObjectArrayAppend (keeps its elements,
-//! appends). The first error writes nothing.
+//! appends), Struct {struct_name, base?, fields: [{name, array_index?, value}]} (tagged
+//! fields then None; Vector = Float X/Y/Z and Rotator = Int Pitch/Yaw/Roll, raw, absent
+//! fields 0; other atomic structs refused) and StructArrayAppend {struct_name, base?,
+//! elements} (`base` = {export, name, index}, a donor element in the same package). The
+//! first error writes nothing.
 //!
 //! `roundtrip` rewrites a package uncompressed with no content change.
 //! `clone-objects` copies each root (a 0-based export index in <source>) and

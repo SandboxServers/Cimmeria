@@ -5,6 +5,7 @@ mod depends;
 pub(crate) mod fixtures;
 mod property_values;
 mod property_write;
+mod struct_write;
 mod verify;
 
 use byteorder::{ByteOrder, LittleEndian};

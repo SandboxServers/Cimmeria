@@ -26,6 +26,7 @@ mod property_remap;
 pub mod property_values;
 pub mod property_write;
 pub mod raw_tables;
+pub mod struct_write;
 pub mod verify;
 
 use std::collections::{BTreeMap, HashMap};

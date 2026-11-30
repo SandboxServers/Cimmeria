@@ -10,18 +10,19 @@ A client restoration campaign (an animation tree, a socket, a map prop, a UI ass
 
 | File | Lines | What it does |
 |---|---|---|
-| `mod.rs` | 510 | `PatchSession`: open, append-only write, name and import helpers (`ensure_name_with_flags`), `level_export_index` |
-| `property_write.rs` | 410 | Tagged-property edits on existing exports (`set-properties`) |
+| `mod.rs` | 513 | `PatchSession`: open, append-only write, name and import helpers (`ensure_name_with_flags`), `level_export_index` |
+| `property_write.rs` | 480 | Tagged-property edits on existing exports (`set-properties`) |
 | `object_clone.rs` | 571 | Clones export subtrees between packages or within one; needs a `Level` export in both |
 | `property_remap.rs` | 306 | Remaps names and refs inside cloned data; `BINARY_STRUCTS` (12 atomic structs) and `OBJECT_ARRAYS` (7 names) |
+| `struct_write.rs` | 313 | `Struct` and `StructArrayAppend` values: tagged elements (donor-seeded, then overridden) and raw `Vector`/`Rotator` |
 | `host_splice.rs` | 169 | Registers a clone: level `Actors` array, parent `SequenceObjects` |
 | `name_audit.rs` | 201 | Finds property names the client would read as `None` (name load bits) |
 | `raw_tables.rs` | 299 | Byte-exact name, import and export table entries |
-| `tests/mod.rs`, `tests/fixtures.rs`, `tests/property_write.rs` | 840, 389, 414 | Fixture packages built in code; no test reads a client file |
+| `tests/mod.rs`, `tests/fixtures.rs`, `tests/property_write.rs` | 843, 389, 414 | Fixture packages built in code; no test reads a client file |
 
 CLI `upk_patch` (`crates/upk/src/bin/upk_patch.rs`): `roundtrip`, `audit-names [--from N] [--strict]`, `set-properties <in> <out> --edits <json>` (1-based export refs or `Group.Object` paths), `clone-objects <target_in> <source> <out> --roots ...` (0-based export indexes; `--map`, `--first-at`, `--offset`, `--anchor`, `--yaw-degrees`, `--strip-lightmaps`). Both writing commands refuse to overwrite their input and reopen the output.
 
-`mod.rs` (510) and `tests/mod.rs` (840) are over the soft cap: new work goes in new files, and these take only `mod` lines.
+`mod.rs` (513) and `tests/mod.rs` (843) are over the soft cap: new work goes in new files, and these take only `mod` lines.
 
 ## Operation table
 
@@ -34,9 +35,9 @@ Status: **yes** (supported and tested on fixtures), **partial**, **no**, **never
 | U3 | Write a `NameArray`, or copy a property from another export (`CopyFrom`) | yes | `property_write.rs` | -- | as U2 | NM-K01 (done) |
 | U4 | Write a `StrProperty` | yes (`set-properties`) | U2 tag writer | -- | as U2 | NM-K12 (done) |
 | U5 | Replace or append an object-ref array (e.g. a mesh's `Sockets`) | yes (`set-properties`) | U2 tag writer | -- | existing elements kept (`object_array_append_keeps_existing`); refs in range (U14) | NM-K12 (done) |
-| U6 | Write a non-atomic struct (tagged fields, then `None`) | no | U2 tag writer | struct writer; field layout from a donor export | reparse; U14 | NM-K15 |
-| U7 | Append elements to a struct array (e.g. `BodyStances`, `Children`) | no | U6 | struct-array append; donor-element copy then override | array size tag matches bytes; refs resolve | NM-K15 |
-| U8 | Write an atomic struct (`Vector`, `Rotator`) as raw fields | no | `BINARY_STRUCTS` list | raw field encoder (other atomic structs refused) | reparse | NM-K15 |
+| U6 | Write a non-atomic struct (tagged fields, then `None`) | yes (`set-properties`, `Struct`) | `struct_write.rs` | -- (unit-tested on synthetic packages; not applied to a real client file) | reparse; U14 | NM-K15 (done) |
+| U7 | Append elements to a struct array (e.g. `BodyStances`, `Children`) | yes (`set-properties`, `StructArrayAppend`) | `struct_write.rs` | -- (donor element must be in the same package; unit-tested on synthetic packages with K11 byte counts; not applied to a real client file) | array size tag matches bytes; refs resolve | NM-K15 (done) |
+| U8 | Write an atomic struct (`Vector`, `Rotator`) as raw fields | yes (`set-properties`, `Struct`) | `struct_write.rs` | -- (the other ten atomic structs are refused by name; unit-tested only) | reparse | NM-K15 (done) |
 | U9 | Clone an actor or Kismet subtree into a map package, with placement | yes (`clone-objects`) | `object_clone.rs`, `property_remap.rs` | -- | reopen; `audit-names` on new objects; lab-load | client patches 010, 011, 014 (done) |
 | U10 | Register a clone with its host (level `Actors`, parent `SequenceObjects`) | yes | `host_splice.rs` | other host arrays | reopen; lab-load | -- |
 | U11 | Create a new export (class, outer, archetype, flags) in a package with no `Level` (creature, UI, AnimTree packages) | no | `object_clone.rs` remap helpers | `export_create.rs`; `Level` requirement lifted for non-map packages; U23 (add_depends) for the new export's own list and its parent's (MOB_StraegisTitan, MOB_AncientDrone, MOB_ScavDog and MOB_TwillaTree all have real depends lists) | new export reparses; class ref is the expected class; U14 | NM-K13 |
