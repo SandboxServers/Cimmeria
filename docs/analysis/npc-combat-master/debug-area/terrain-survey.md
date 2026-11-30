@@ -78,7 +78,7 @@ pwsh tools/build-lane/lane.ps1 cargo run --release -p cimmeria-navmesh-extractor
 | Unas lower | N-S z -642 to -562, x 405 | 56 m (z -618 to -562) | 14 cuts of 0.15-1.0 m between z -641 and -618 |
 | Plaza (6.88, 7.08-8.68) | E-W x 212-292, z -923 | 80 m (whole line) | none |
 | Plaza | N-S z -963 to -883, x 252 | 49.8 m (z -958.3 to -908.5); 23.8 m (z -906.8 to -883) | five thin cuts at z -962.6 to -958.3; z -908.5 to -908.3 and z -907.1 to -906.8 |
-| Left of arrival (7.41, 7.61-9.21) | E-W x 171-251, z -962 | 22.65 m (x 206.3-229.0); 16.9 m (x 182.6-199.5); 12 m (x 239-251) | x 181.1-182.3 (1.15 m); x 199.5-199.8; five cuts of 0.3 m or less; eight cuts of 0.15-0.5 m between x 229 and x 239 |
+| Left of arrival (7.41, 7.61-9.21) | E-W x 171-251, z -962 | 22.65 m (x 206.3-229.0); 16.9 m (x 182.6-199.5); 12 m (x 239-251) | x 181.1-182.3 (1.15 m); x 199.5-199.8 (0.3 m); four other cuts of 0.3 m or less; eight cuts of 0.15-0.5 m between x 229 and x 239 |
 | Left of arrival | N-S z -1002 to -922, x 211 | 44.5 m (z -973.2 to -928.7) | **z -1001.3 to -973.2 (28.15 m, solid on the x 211 line)**; z -928.3 to -928.1 |
 | Hall (6.58, 6.78-8.38) | E-W x 161.3-201.3, z -964.62 | 14.1 m (x 176.3-190.4, holds the marker x 181.33); 10.25 m (x 161.3-171.6) | x 171.6-174.1 (2.5 m); x 190.4-193.5 (3.05 m); x 196.2-199.3 (3.1 m); five cuts under 1 m (0.25-0.85 m) |
 | Hall | N-S z -984.62 to -944.62, x 181.33 | 11.35 m (z -984.6 to -973.3); 10.3 m (z -954.9 to -944.6); 4.7 m (z -960.4 to -955.7); 3.95 m (z -971.9 to -968.0); 3.2 m (z -966.9 to -963.7, holds the marker) | z -973.0 to -971.9 (1.05 m); **z -963.7 to -960.4 (3.3 m)**; z -955.7 to -954.9 (0.8 m); three cuts of 0.3 m or less |
