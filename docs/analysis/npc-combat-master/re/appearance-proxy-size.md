@@ -31,10 +31,14 @@
   are **STRONGLY INFERRED**, not ORIGINAL CLIENT VERIFIED: the runtime mesh the
   composite step produces was not observed. NM-B04's rule (only ORIGINAL CLIENT
   VERIFIED rows) therefore still has no qualifying row. See [OD-4 note](#od-4-note-for-the-nm-b04-gate).
-- **Row (c), pawn-pawn blocking**: no native code in the stated coverage
-  clears `bBlockActors` or the cylinder's `BlockActors` for SGW pawns. The apply
-  clears only `BlockZeroExtent` on the cylinder. ORIGINAL CLIENT VERIFIED
-  (static, bounded coverage), so D-NM31 is not raised.
+- **Row (c), pawn-pawn blocking**: within the stated coverage, no native code
+  clears `bBlockActors` or the cylinder's `BlockActors` for SGW pawns, and the
+  proxy apply clears only `BlockZeroExtent`. ORIGINAL CLIENT VERIFIED for the
+  proxy and composited apply paths and the scanned AND/OR forms only; the
+  whole-client question is UNRESOLVED (MOV-form writes, script `SetCollision`
+  calls, code outside `0x00d00000-0x00ec2000`, and the `0x0076f510` trigger
+  were not read). Whether that raises D-NM31 is the orchestrator's call (ruling
+  `worknotes/NM-B10.md`).
 
 ## Evidence classes
 
@@ -100,9 +104,9 @@ calls `0x0076eb20` at `00526629` with script `NewRadius` then `NewHeight`;
 `proxy+0x38` into the cylinder translation Z; and the skeletal writer passes
 `halfZ` as arg2. So `+0x34` is CollisionRadius and `+0x38` is CollisionHeight
 (half-height). `APlayerStart__vfunc_188` (`0x00704880`, call at `007048d5`) is
-a further caller. Class: ORIGINAL CLIENT VERIFIED (static). The exec's
-argument names come from UE3 `SetCollisionSize(NewRadius, NewHeight)`; the
-consistent use across three callers removes the doubt NM-B03 recorded.
+a further caller. Argument routing ORIGINAL CLIENT VERIFIED (static); the
+radius/half-height meaning of the two arguments STRONGLY INFERRED (UE3
+`SetCollisionSize(NewRadius, NewHeight)`, consistent across three callers).
 
 **Item 3, which job NPC pawns use.**
 
@@ -187,15 +191,20 @@ The callers of native `SetCollision` are `ADoorMarker`, `ALiftCenter`,
 from `APawn__vfunc_117` and `AActor` vfuncs 118/121/122). All are stock UE3
 classes; none is SGW-specific.
 
-**Answer:** ORIGINAL CLIENT VERIFIED (static, within the coverage above). No
-native code overrides `bBlockActors` or `CollisionCylinder.BlockActors` for
-SGW pawns. The proxy apply changes only `BlockZeroExtent`, which makes line
-traces (clicks, shots) skip the cylinder; with the composited apply setting
-`BlockZeroExtent` on the skeletal mesh, zero-extent traces hit the mesh
-instead (STRONGLY INFERRED intent: per-poly targeting). The `Default__Pawn`
-script default (blocks) stands. D-NM31 is not raised. A `0x0076f510` call on
-a pawn would turn blocking off; its trigger (likely a stock engine state such
-as leaving world bounds) was not identified: residual UNRESOLVED.
+**Answer:** ORIGINAL CLIENT VERIFIED (static) for the proxy and composited
+apply paths and the scanned `AND`/`OR` forms; UNRESOLVED for the whole client.
+Within that coverage no native code overrides `bBlockActors` or
+`CollisionCylinder.BlockActors` for SGW pawns. The proxy apply changes only
+`BlockZeroExtent`, which makes line traces (clicks, shots) skip the cylinder;
+with the composited apply setting `BlockZeroExtent` on the skeletal mesh,
+zero-extent traces hit the mesh instead (STRONGLY INFERRED intent: per-poly
+targeting). The `Default__Pawn` script default (blocks) stands within that
+coverage. Not read: `MOV`-form writes of `+0x74` / `+0x1c8`, UnrealScript
+`SetCollision` calls, code outside `0x00d00000-0x00ec2000`, and the trigger of
+`0x0076f510`. A `0x0076f510` call on a pawn would turn blocking off; its
+trigger (likely a stock engine state such as leaving world bounds) was not
+identified: residual UNRESOLVED. Whether this raises D-NM31 is the
+orchestrator's call (ruling `worknotes/NM-B10.md`).
 
 ## OD-4 note for the NM-B04 gate
 

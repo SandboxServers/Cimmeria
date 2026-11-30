@@ -96,7 +96,7 @@ Two traps to avoid:
 `0x00ebfad0` and `0x00ebf910`; and a grep of the committed decompile exports
 for `job+0x48` field stores. An instruction scan for `MOVSS [reg+0x3c]` hit
 the probe's 400-result cap before it reached `0x00eb....`, so it proves
-nothing. Class: UNRESOLVED.
+nothing. Class: SUPERSEDED, NM-B09 found the writers (Open item 1; appearance-proxy-size.md).
 
 Two readings are still open, and neither is verified:
 
@@ -216,8 +216,10 @@ owner should flag § 5 as disputed by this file; this packet does not edit it.
 2. **Which argument is radius and which is height.** Settled: arg1 is the
    radius (`+0x28c`), arg2 the half-height (`+0x288`), so `+0x34` is the
    radius and `+0x38` the half-height. `AActor_execSetCollisionSize` and the
-   NM-B09 skeletal writer pass them in that order. ORIGINAL CLIENT VERIFIED
-   (static); see appearance-proxy-size.md.
+   NM-B09 skeletal writer pass them in that order. Argument routing ORIGINAL
+   CLIENT VERIFIED (static); the radius/half-height meaning of the two
+   arguments STRONGLY INFERRED (UE3 `SetCollisionSize(NewRadius, NewHeight)`,
+   consistent across three callers); see appearance-proxy-size.md.
 3. **Whether NPC pawns go through `PawnAppearanceJob`.** Settled for the code
    path: `CompositedAppearanceJob` and both `StaticMeshAppearanceJob` ctors
    call the `PawnAppearanceJob` base ctor `0x00eb7780`, and the composited
