@@ -71,8 +71,8 @@ here is a presentation check on a reconstructed ability.
 
 | Row | Step | Expected client presentation | Expected server evidence | Pass / fail | Class target |
 |---|---|---|---|---|---|
-| S1 (NC-U4) | Stand 5 m off at 95 5.8 -900 for 5 s | No gun, no muzzle flash, no shot, no projectile at any point | No ability use from set 6 while you are out of reach | pass: no 592 | ORIGINAL CLIENT VERIFIED |
-| S2 (NC-U4) | Walk into reach (91.5 5.8 -900) | It bites: a creature attack animation and a creature attack sound | Ability 1433 used once you are in reach | pass: 1433, 180 rows; bite animation and sound not observed | RECONSTRUCTED (NC-13) |
+| S1 (NC-U4) | Stand 5 m off at 95 5.6 -905 for 5 s | No gun, no muzzle flash, no shot, no projectile at any point | No ability use from set 6 while you are out of reach | pass: no 592 | ORIGINAL CLIENT VERIFIED |
+| S2 (NC-U4) | Walk into reach (91.5 5.6 -905) | It bites: a creature attack animation and a creature attack sound | Ability 1433 used once you are in reach | pass: 1433, 180 rows; bite animation and sound not observed | RECONSTRUCTED (NC-13) |
 | S3 (NC-U4) | Read your Health after the bite | The health bar drops | Melee damage from the reconstructed set | pass: 1433 damage, 180 rows (RECONSTRUCTED set) | RECONSTRUCTED (NC-13) |
 | S4 (NC-U4) | Hit it, then kill it | It reacts to the hit and falls when killed | Death and respawn in 20 s | not run: 20 s respawn owed; reaction not observed | ORIGINAL CLIENT VERIFIED |
 
@@ -80,7 +80,7 @@ here is a presentation check on a reconstructed ability.
 
 | Row | Step | Expected client presentation | Expected server evidence | Pass / fail | Class target |
 |---|---|---|---|---|---|
-| P1 (NC-U5) | Stand 5 m off at 65 5.8 -850 and target it | An energy beam or projectile leaves its emitter toward you, with its sound | Ability 221 used by `DebugArea_Ref_PRU` | pass: ability 221, 23 rows; beam and sound not observed | ORIGINAL CLIENT VERIFIED |
+| P1 (NC-U5) | Stand 5 m off at 150 -0.1 -845 and target it | An energy beam or projectile leaves its emitter toward you, with its sound | Ability 221 used by `DebugArea_Ref_PRU` | pass: ability 221, 23 rows; beam and sound not observed | ORIGINAL CLIENT VERIFIED |
 | P2 (NC-U5) | Read your Health after the shock | The health bar drops | The shock damage (NC-14 pins the defs) | pass: effect 264 shock, 23 rows | ORIGINAL CLIENT VERIFIED |
 | P3 (NC-U5) | Watch the drone | The drone moves to its firing position and back | The drone's ability state in the log | not observed: drone movement is visual only | ORIGINAL CLIENT VERIFIED |
 
