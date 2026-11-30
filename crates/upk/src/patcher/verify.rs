@@ -6,24 +6,25 @@
 //! Export refs (`touched`, [`Expect::export`]) are 1-based, as in the property
 //! edits. Epic 486 array tags do not name their element type, so an
 //! `ArrayProperty` is read as a list of object refs whenever its size is
-//! `4 + 4 * count`; a changed or new 4-byte-element array of other data is
+//! `4 + 4 * count`, and as a struct array (each element's refs checked) when
+//! its count is followed by that many `None`-closed lists (see `verify_refs`).
+//! A changed or new array of other data that matches the ref-list size is
 //! checked as refs too and needs checking by hand. A top-level array equal
 //! byte for byte to the stock array is skipped. A touched or new export's
 //! property list is read after its serialization prefix (see `layout`).
 
-use byteorder::{ByteOrder, LittleEndian};
 use serde::Deserialize;
 
 use super::layout::props_start;
 use super::name_audit::audit_client_names;
 use super::verify_depends;
+use super::verify_refs::{collect_refs, object_class};
 use crate::error::{Result, UpkError};
 use crate::exports::ExportEntry;
 use crate::imports::ImportEntry;
-use crate::names::NameEntry;
 use crate::package::Package;
 use crate::properties::{
-    parse_tagged_properties_strict, parse_tagged_properties_with_end, PropValue, TaggedProperty,
+    parse_tagged_properties_strict, parse_tagged_properties_with_end, PropValue,
 };
 
 /// A class expectation: a reference to export `export` must resolve to an
@@ -399,50 +400,6 @@ fn object_refs(stock: &Package, patched: &Package, touched: &[i32], expect: &[Ex
     Ok(format!(
         "{seen} object refs in touched and new exports resolve"
     ))
-}
-
-/// Object refs in `props`, recursing into structs and into arrays read as ref lists.
-fn collect_refs(props: &[TaggedProperty], names: &[NameEntry], refs: &mut Vec<i32>) {
-    for prop in props {
-        match &prop.value {
-            PropValue::Object(r) => refs.push(*r),
-            PropValue::Struct { data, .. } => {
-                let (inner, _) = parse_tagged_properties_with_end(data, 0, names);
-                collect_refs(&inner, names, refs);
-            }
-            PropValue::Array(bytes) => refs.extend(ref_list(bytes)),
-            _ => {}
-        }
-    }
-}
-
-/// The elements of an array read as object refs, when its size is `4 + 4 * count`.
-fn ref_list(bytes: &[u8]) -> Vec<i32> {
-    if bytes.len() < 4 {
-        return Vec::new();
-    }
-    let count = LittleEndian::read_i32(bytes);
-    if count < 0 || 4 + 4 * count as usize != bytes.len() {
-        return Vec::new();
-    }
-    (4..bytes.len())
-        .step_by(4)
-        .map(|at| LittleEndian::read_i32(&bytes[at..]))
-        .collect()
-}
-
-/// The class of the object a ref resolves to: an export's class name, or an
-/// import's class name. `None` when the ref is out of range.
-fn object_class(package: &Package, r: i32) -> Option<String> {
-    if r > 0 {
-        package
-            .exports
-            .get(r as usize - 1)
-            .map(|e| package.export_class_name(e).to_string())
-    } else {
-        let index = usize::try_from(-(r as i64) - 1).ok()?;
-        package.imports.get(index).map(|i| i.class_name.clone())
-    }
 }
 
 fn names(stock: &Package, patched: &Package) -> Outcome {

@@ -10,6 +10,7 @@ mod struct_write;
 mod verify;
 mod verify_depends;
 mod verify_prefix;
+mod verify_refs;
 
 use byteorder::{ByteOrder, LittleEndian};
 
