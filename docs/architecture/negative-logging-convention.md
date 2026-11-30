@@ -1305,9 +1305,11 @@ Guard: `cell/service/tick_timing.rs` tests. `slow_tick_burst_writes_one_row_per_
 
 Guards: `startup_report.rs` tests `cache_failed_logs_structured_warn`, `startup_summary_counts_two_failures`, `startup_summary_logs_zero_when_nothing_failed`, and `start_logs_one_startup_summary_per_boot`, which asserts exactly one summary row per `start()`.
 
-## Target hit sequence seams (NY-11)
+## Target hit sequence seams (NY-11, NY-53h)
 
 - `no_sequence_for_event` (`abilities.sequence`, DEBUG, `outcome = "no_sequence_for_event"`): an effect's event set has no row for the event a hit sends (2002 to 2006). That effect plays nothing and the hit goes on. It is a negative log, not a WARN: a set without the row is content NY-03 tracks, not a fault in the cell. Fields: `effect_id`, `effect_script`, `event_set_id`, `event_id`, `event_name`.
+- `no_hit_sequence` (`abilities.sequence`, DEBUG, `event = "effect_hit"`, `outcome = "no_hit_sequence"`): a hit (2002 to 2006) whose plan is empty, so no `onSequence` went out and the target cannot flinch. One row per hit. `effects_with_set = 0` means no effect of the ability has an event set. A higher count means every set lacks the event's row, and each such effect also writes `no_sequence_for_event`. It is DEBUG because it is a content fact and NPC-vs-NPC hits write it too. Fields: `ability_id`, `ability_name`, `event_id`, `event_name`, `source_id`, `target_id`, `result_code`, `effect_count`, `effects_with_set`.
+- `no_event_for_result_code` (`abilities.sequence`, DEBUG, `event = "effect_hit"`, `outcome = "no_event_for_result_code"`): the hit's result code has no `Effect_Hit_*` event (`RC_NONE`, or a code outside `target_hit_event`'s table), so nothing is planned. Fields: `ability_id`, `ability_name`, `source_id`, `target_id`, `result_code`.
 
 ## Related
 
