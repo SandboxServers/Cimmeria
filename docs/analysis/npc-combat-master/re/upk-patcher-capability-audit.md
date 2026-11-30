@@ -1,6 +1,6 @@
 # UPK patcher capability audit for the K patches (NM-K11)
 
-> Packet NM-K11, wave K0, 2026-11-30. Spec: [work-packets-r3a.md § NM-K11](../work-packets-r3a.md#nm-k11-upk-patcher-capability-audit-re), amended by [work-packets-r3c.md](../work-packets-r3c.md) (row NM-K11). The campaign-neutral table is [docs/engine/upk-patcher-capabilities.md](../../../engine/upk-patcher-capabilities.md) (rows U1-U22); this file holds the body-specific reads and maps every O-row here to its U-row there. Code read at worktree base `228cab1cc`. No client bytes are in this file: only names, indexes, sizes and layouts (K11-3).
+> Packet NM-K11, wave K0, 2026-11-30. Spec: [work-packets-r3a.md § NM-K11](../work-packets-r3a.md#nm-k11-upk-patcher-capability-audit-re), amended by [work-packets-r3c.md](../work-packets-r3c.md) (row NM-K11). The campaign-neutral table is [docs/engine/upk-patcher-capabilities.md](../../../engine/upk-patcher-capabilities.md) (rows U1-U23); this file holds the body-specific reads and maps every O-row here to its U-row there. Code read at worktree base `228cab1cc`. No client bytes are in this file: only names, indexes, sizes and layouts (K11-3).
 
 ## Client build read
 
