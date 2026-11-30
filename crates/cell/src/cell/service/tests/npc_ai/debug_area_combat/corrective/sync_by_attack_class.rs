@@ -243,6 +243,9 @@ mod live_db {
             counter = counter.wrapping_add(1);
             crate::cell::abilities::warmup_tick(&tx, &mut mgr, &events).await;
             crate::cell::service::ticks::npc_movement_tick(&mut mgr);
+            // NM-A10: message_loop steps facing right after movement; without it the
+            // aim gate would never see the NPC turn.
+            crate::cell::service::npc_ai::facing_tick(&mut mgr);
             if counter.is_multiple_of(20) {
                 crate::cell::service::npc_ai::npc_ai_tick(&tx, &mut mgr, &events).await;
             }
@@ -320,16 +323,39 @@ mod live_db {
             "ability {} sends a Source onSequence",
             class.ability
         );
-        // Cadence: the first launch is at pass 39, then one launch per
-        // cooldown rounded up to the 2 s AI tick (20 passes per tick).
+        // Cadence: one launch per cooldown rounded up to the 2 s AI tick (20
+        // passes per tick).
+        // NM-A10: the NPC starts facing away, so the aim gate holds the first
+        // AI pass (pass 39) and the 100 ms retry sweep launches once the 17-step
+        // half turn is done, at pass 55. That launch is off the 2 s grid, so the
+        // cadence is pinned from the second launch on.
         let interval = ((cooldown / 2.0).ceil() * 2.0 * 10.0) as usize;
-        assert_eq!(launches[0], 39, "ability {} first launch", class.ability);
+        assert_eq!(launches[0], 55, "ability {} first launch", class.ability);
         assert!(
-            launches.windows(2).all(|w| w[1] - w[0] == interval),
+            launches[1..].windows(2).all(|w| w[1] - w[0] == interval),
             "ability {} cadence {interval} passes, got {launches:?}",
             class.ability
         );
-        // Source onSequence goes out in the launch pass of every launch.
+        // NM-A10 (A10-2, measured; NOT met on the wire for the first launch): the
+        // gate fires when the yaw in the entity state is within the tolerance, but
+        // `facing_tick` runs before the retry sweep in the same pass, so the avatar
+        // update that carries that yaw goes out one pass AFTER the Source
+        // onSequence, as it did before the gate. Later launches are already aimed.
+        let aimed = rows.iter().find_map(|r| match r {
+            Row::Moved { pass, yaw }
+                if super::angle_diff(*yaw, -FRAC_PI_2)
+                    <= crate::cell::service::npc_ai::NPC_AIM_TOLERANCE_RAD =>
+            {
+                Some(*pass)
+            }
+            _ => None,
+        });
+        assert_eq!(
+            aimed,
+            Some(launches[0] + 1),
+            "ability {} first in-tolerance avatar update",
+            class.ability
+        ); // Source onSequence goes out in the launch pass of every launch.
         for &l in &launches {
             assert_eq!(
                 first_pass_from(&rows, l, |r| matches!(r, Row::Source(..))),

@@ -119,6 +119,7 @@ mod dead_player_drop;
 mod debug_area;
 mod debug_area_combat;
 mod despawning_release;
+mod facing_gate;
 mod follow_resume;
 mod lab_dummy;
 mod leash_reset;

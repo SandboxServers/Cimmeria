@@ -438,6 +438,10 @@ pub(super) async fn npc_ai_fight(
             return;
         }
     };
+    // Aim gate (NM-A10): wait, turning, until the NPC faces its target.
+    if super::facing_gate::defers_now(space_mgr, npc_id, target_id, chosen_ability) {
+        return;
+    }
 
     super::note_outcome("attack_in_place");
     tracing::debug!(
