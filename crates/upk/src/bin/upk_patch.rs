@@ -11,6 +11,8 @@
 //!             [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST]
 //!             [--yaw-degrees 0|90|180|270 with --first-at]
 //!             [--strip-lightmaps]
+//!   upk-patch verify <stock.upk> <patched.upk> [--touched 12,40] [--expect <expect.json>]
+//!   (one line per check; exits 1 at the first failed check)
 //!
 //! `set-properties` applies a JSON list of tagged-property edits, in order:
 //! `[{"export": <1-based ref or Group.Object path>, "name": "...", "array_index": 0,
@@ -30,6 +32,7 @@
 
 use cimmeria_upk::patcher::name_audit::audit_client_names;
 use cimmeria_upk::patcher::property_write::{apply_edits, parse_edits};
+use cimmeria_upk::patcher::verify::{self as patch_check, parse_expect};
 use cimmeria_upk::patcher::{
     clone_objects_with_options, CloneReport, CloneRequest, PatchSession, Placement,
 };
@@ -45,7 +48,7 @@ fn fail(msg: &str) -> ! {
 
 fn usage() -> ! {
     eprintln!(
-        "Usage:\n  upk-patch roundtrip <in> <out>\n  upk-patch retain-level-actors <in> <out> --classes WorldInfo,Brush\n  upk-patch audit-names <package> [--from N]\n  upk-patch set-properties <in> <out> --edits <edits.json>\n  upk-patch clone-objects <target_in> <source> <out> --roots A,B,C [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST] [--yaw-degrees 0|90|180|270] [--strip-lightmaps]"
+        "Usage:\n  upk-patch roundtrip <in> <out>\n  upk-patch retain-level-actors <in> <out> --classes WorldInfo,Brush\n  upk-patch audit-names <package> [--from N]\n  upk-patch set-properties <in> <out> --edits <edits.json>\n  upk-patch clone-objects <target_in> <source> <out> --roots A,B,C [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST] [--yaw-degrees 0|90|180|270] [--strip-lightmaps]\n  upk-patch verify <stock.upk> <patched.upk> [--touched 12,40] [--expect <expect.json>]"
     );
     process::exit(1);
 }
@@ -375,6 +378,38 @@ fn main() {
             std::fs::write(output, &bytes).unwrap_or_else(|e| fail(&e.to_string()));
             println!("wrote {output} ({} bytes, uncompressed)", bytes.len());
             verify(input, output, &changed);
+        }
+        Some("verify") if args.len() >= 4 => {
+            // The checks run in order and stop at the first failure, so the last
+            // line printed names the failed check.
+            let stock = Package::open(&args[2]).unwrap_or_else(|e| fail(&e.to_string()));
+            let patched = Package::open(&args[3]).unwrap_or_else(|e| fail(&e.to_string()));
+            let touched: Vec<i32> = flag(&args, "--touched")
+                .unwrap_or("")
+                .split(',')
+                .filter(|p| !p.trim().is_empty())
+                .map(|p| {
+                    p.trim()
+                        .parse()
+                        .unwrap_or_else(|_| fail("bad --touched export"))
+                })
+                .collect();
+            let expect = match flag(&args, "--expect") {
+                Some(path) => {
+                    let json =
+                        std::fs::read_to_string(path).unwrap_or_else(|e| fail(&e.to_string()));
+                    parse_expect(&json).unwrap_or_else(|e| fail(&e.to_string()))
+                }
+                None => Vec::new(),
+            };
+            let report = patch_check::verify(&stock, &patched, &touched, &expect)
+                .unwrap_or_else(|e| fail(&e.to_string()));
+            for line in &report.lines {
+                println!("{line}");
+            }
+            if !report.ok {
+                process::exit(1);
+            }
         }
         _ => usage(),
     }
