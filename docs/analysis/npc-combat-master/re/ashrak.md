@@ -98,7 +98,7 @@ Status: Unresolved.
 
 Facts.
 
-- The combat-log name test helper is `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/corrective/names.rs`. It pins template `name_id` values for Z12 templates (NY-25). It does not pin ability names and does not cover 211.
+- The combat-log name test helper is `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/corrective/names.rs`. It pins template `name_id` values for Z12 templates (NY-25). It does not pin ability names and does not cover 211. NM-D02 pins 211 to "Ashrak Assassin" for the server and client unit name ([worknotes/nm-d02-log-names.md](../worknotes/nm-d02-log-names.md) section 2), so the unit name is not the "Staff" source; of the sources bound to 211 only the ability names remain.
 - Template 211 has `name_id` 7751 and `template_name` 'Ashrak Assassin'. The text behind 7751 was not read in this pass.
 - The only "Staff" strings bound to 211 are the ability names 584 "Staff Auto Attack" and 710 "Staff Melee AA".
 - Ability set 4 is described as 'Jaffa staff ability set' (ability_sets.sql), and 211 has weapon_item_id NULL, so the ability name is the only server-side "Staff" text on 211 (CURRENT CIMMERIA IMPLEMENTATION).
@@ -126,7 +126,7 @@ Each row names the id, the evidence class and the owner. Nothing is applied in t
 |---|---|---|---|---|
 | D15-F1 | Add the male `AR_G_Ashrak` armour rows (one tier only: one row each of AB, AG, AH, AL and AT with the same tier digit; which tier is UNRESOLVED and needs an architect or owner pick; never all 25) to the 211 `components` list, and mirror onto 1397 and 1536 in the same change | server-row-possible once the tier is chosen | component names ORIGINAL CLIENT VERIFIED; seed rows present; Ashrak wear STRONGLY INFERRED | NF-13 |
 | D15-F2 | Ribbon ability pair for 211: no change. D-NR7 (owner, 2026-11-28, docs/analysis/npc-combat-v2/README.md:71) decided set 4 (584/710); set 5 stays seeded and unused | none | EARLIEST LEGACY DATA (item pairing); set 5 RECONSTRUCTED | NF-11 |
-| D15-F3 | Log name: change the name the log reads ("Staff") once the source is known (ability 584/710 text or item name). Do not rename 584 or 710 in place; they are shared with Jaffa and player Staff users. | server-row-possible if the source is an ability or template row; UNRESOLVED which | source UNRESOLVED | NF-12 |
+| D15-F3 | Log name: change the name the log reads ("Staff") once the source is known (NM-D02: the unit name is "Ashrak Assassin", not "Staff") (ability 584/710 text or item name). Do not rename 584 or 710 in place; they are shared with Jaffa and player Staff users. | server-row-possible if the source is an ability or template row; UNRESOLVED which | source UNRESOLVED | NF-12 |
 | D15-F4 | Hit T-pose: supply or bind the male hit sequences (`RibbonDevice`, `Generic`) | UNRESOLVED until the male hit SequenceNames are decoded: server-row-possible if the sequence exists and only the event or binding row is missing; client-patch (route to NM-C12, then K09) only if the sequence or hook is absent | hit names UNRESOLVED | NF-07, NF-20 |
 | D15-F5 | Melee: bind a blade component (`WP_AshrakBlade_*`) to 211 and map a dagger ability | server-row-possible for the component; mapping UNRESOLVED | component names ORIGINAL CLIENT VERIFIED; mapping UNRESOLVED | NF-07, NF-20 |
 | D15-F6 | Hand device: no client asset found; either the ribbon stands in or a client asset is needed | client-patch if a device is wanted; otherwise no fix | no kara'kesh asset found (findings §1a) | NF-13 |

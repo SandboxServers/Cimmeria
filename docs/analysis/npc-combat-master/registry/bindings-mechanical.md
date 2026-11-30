@@ -25,7 +25,7 @@ Read in this order (O, then L, then C):
 7. `docs/reverse-engineering/findings/straegis-fighter-beacon-hostile.md` (NR-41c §1-2): Beacon and Fighter animation sets. `docs/reverse-engineering/findings/hit-reaction-pipeline.md` § 1-2: the target templates read the hit KD key from the attacker's `Weapon` slot.
 8. Parser check (read only, client tree untouched): `tools/upk_parser.py --exports 99999` on `MOB_Goauld_Drone.upk`, `MOB_BattleWalker.upk` and `MOB_StraegisBeacon.upk`. Each has one `SGWAnim_SequenceListPlayer`: Goauld drone [132], BattleWalker [240], Beacon [34]; the Fighter's `Playback` player is [1753]. Review 1 read each player's properties: they carry only `NodeName` = `Playback`, so there is no sequence list to decode. The BodySet `CachedNodeNames` decides playback: `[Playback]` on Goauld drone [45], BattleWalker [55], Beacon [24], Fighter [61] and drone tank [48]; absent on `BS_MOB_DroneFlyer` [47] and `MOB_AncientDrone_BS` [35].
 
-Not available: `docs/analysis/npc-combat-master/re/titan-restoration.md` (NM-D06, not in this tree; the Titan rows point at it only).
+Titan rows point at [re/titan-restoration.md](../re/titan-restoration.md) (NM-D06).
 
 ## 2 Registry table
 
@@ -121,6 +121,8 @@ One row per behaviour; the verdict is the pointer text, as the spec gives it. Th
 
 ## 3 Client-patch edits
 
+K01 edits.json takes a 1-based export (or a Package.Group.Object path): add 1 to every 0-based number in this file before writing it into edits.json (the AnimTree 33 row below becomes "export": 34).
+
 Form: `| # | package | export path | export index and base | property | array index | value read | value wanted | K01 variant | K packet | evidence class |`.
 
 | # | package | export path | export index and base | property | array index | value read | value wanted | K01 variant | K packet | evidence class |
@@ -134,7 +136,7 @@ No other body needs an edit: the Goauld drone, BattleWalker, Beacon and Fighter 
 - `MOB_Goauld_Drone00` `KismetData`, `BodyParticles` and `BodySounds`: undecoded (NR-06 §3).
 - `MOB_StraegisFighter.upk` `STR-Sing_Beam_*` KD hook bodies (exports 68-72): not read.
 - `MOB_AncientDrone` Kismet: no `ComponentKismetData` in the export list (NM-C05 open item 2).
-- `docs/analysis/npc-combat-master/re/titan-restoration.md` (NM-D06): not in this tree.
+- `docs/analysis/npc-combat-master/re/titan-restoration.md` (NM-D06).
 - Template 1562 (`MOB_AN_Android`): no template and no AnimTree (NR-06 §1).
 - `Flyer_Animset` (`MOB_CA_DroneTank.upk`, export 40): no attack sequence; `sFire` belongs to `Tank_Animset` (template 1563 body). Known limitation.
 

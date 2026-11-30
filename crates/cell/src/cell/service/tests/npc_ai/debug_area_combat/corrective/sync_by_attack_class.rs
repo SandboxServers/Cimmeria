@@ -11,6 +11,8 @@
 
 use std::f32::consts::FRAC_PI_2;
 
+use super::sync_cadence::angle_diff;
+
 /// The Straegis Beacon template (77) that carries ability 3510.
 const BEACON: i32 = 77;
 
@@ -39,12 +41,6 @@ impl Row {
             | Row::Other(pass, _) => *pass,
         }
     }
-}
-
-/// Smallest absolute angle between two yaws, in radians.
-fn angle_diff(a: f32, b: f32) -> f32 {
-    let d = (a - b).rem_euclid(2.0 * std::f32::consts::PI);
-    d.min(2.0 * std::f32::consts::PI - d)
 }
 
 /// The first pass at or after `from` whose `Moved` yaw is within 10 degrees of
@@ -85,6 +81,7 @@ fn classifier_finds_the_first_facing_pass_at_or_after_a_launch() {
 mod live_db {
     use super::super::super::live_db::{fight_space, set_pools, spawn};
     use super::super::super::PLAYER;
+    use super::super::sync_cadence::live_db::name_of;
     use super::super::{JAFFA_GUARD, NID, PRU, SCAVDOG};
     use super::{facing_pass_from, first_pass_from, Row, BEACON, FRAC_PI_2};
     use cimmeria_content_engine::chain::ChainEngine;
@@ -172,24 +169,6 @@ mod live_db {
             dist: 2.0,
         },
     ];
-
-    fn name_of(m: &CellToBaseMsg) -> String {
-        let s = format!("{m:?}");
-        let kind = s.split([' ', '{', '(']).next().unwrap_or("");
-        match m {
-            CellToBaseMsg::WitnessEntityMethod {
-                entity_id,
-                method_index,
-                ..
-            }
-            | CellToBaseMsg::EntityMethodCall {
-                entity_id,
-                method_index,
-                ..
-            } => format!("{kind}(entity {entity_id}, method {method_index})"),
-            _ => kind.to_string(),
-        }
-    }
 
     fn drain(rx: &mut mpsc::Receiver<CellToBaseMsg>, pass: usize, rows: &mut Vec<Row>) {
         while let Ok(m) = rx.try_recv() {

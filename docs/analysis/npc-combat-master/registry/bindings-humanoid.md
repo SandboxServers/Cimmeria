@@ -58,7 +58,7 @@ Column key: Tmpl = template id; Att = attack, Hit = reaction; Pkg = package and 
 | 24 NID Guard | Att | U (SMG stance set not traced) | `BS_HumanMale` | U | U | ability 559, set 3 (completion-matrix-world.md:10) | U | U | delayed or inconsistent audio (handoff 9.16) | SMG attack sequence not established | Trace in NM-D09 and NM-D18 | unresolved | UCUUCUUUUU |
 | 24 NID Guard | Hit | `HM_Animation` (stance sets) | `BS_HumanMale` | sHit, cHit, sHitS, cHitS in most stance sets (not StaffMelee or StaffRanged) | U | player weapon hit KD: Burst set 289 HitBurst to cHitS/sHitS, Single set 262 Hit to cHit/sHit (hit-reaction-pipeline.md, "Player hits NPC") | U | U | unreliable hit reactions (handoff 9.16) | which stance set is loaded is not established | Trace in NM-D18 | unresolved | OOOUSUUUSU |
 | 24 NID Guard | Death | U | `BS_HumanMale` | U | U | U | U | U | U | not traced | none until traced | unresolved | UCUUUUUUUU |
-| 350 Straegis Fighter (pet) | Att (melee) | `MOB_StraegisFighter` / `Generic` + `STR-HandToHand_Melee_*` (ComponentKismetData) | `MOB_StraegisFighter` | U (sequence name not in the set list) | U | summon ability 221, 1156 (completion-matrix-world) | U | U | U | melee sequence name is not in `Generic`'s named list | Resolved in NM-D07 | unresolved | OOUUCUUUUU |
+| 350 Straegis Fighter (pet) | Att (melee) | `MOB_StraegisFighter` / `Generic` + `STR-HandToHand_Melee_*` (ComponentKismetData) | `MOB_StraegisFighter` | U (sequence name not in the set list) | U | summon ability 221, 1156 (completion-matrix-world) | U | U | U | melee sequence name is not in `Generic`'s named list ; the same body's ranged attack for template 78 is in bindings-mechanical.md section 2.5 (`sBeamShoot`, ability 221); NM-C13 reconciles | Resolved in NM-D07 | unresolved | OOUUCUUUUU |
 | 350 Straegis Fighter (pet) | Hit | `MOB_StraegisFighter` / `Generic` | `MOB_StraegisFighter` | `sHit`, `sHitC` (no `sHitS`) | U | U | U | U | which one plays is UNRESOLVED (NM-C05) | see NM-C05 | Resolved by NM-C05 and NM-D07 | unresolved | OOOUUUUUSU |
 | 350 Straegis Fighter (pet) | Death | `MOB_StraegisFighter` / `Death_MOB_StraegisFighter` (ComponentKismetData) | `MOB_StraegisFighter` | `sDeath1` | U | U | U | U | U | none for the death hook | none needed for the death hook | server-row-possible | OOOUUUUUSS |
 | 351 Jaffa Soldier (pet) | Att | `JM_Animation` / `StaffMelee` | `BS_JaffaMale` | `sMAttack1`..`3` | U | ability 584, 710, 1652 | U | U | U | as 34 attack | as 34 attack (only if the stance routes to `StaffMelee`; the stance mapping is UNRESOLVED, goauld-and-unas-combat-evidence.md open question 1) | server-row-possible | OOOUCUUUSS |
@@ -78,7 +78,7 @@ Column key: Tmpl = template id; Att = attack, Hit = reaction; Pkg = package and 
 3. The death sets of the staff, unarmed and SMG families were not traced in this packet.
 4. The ribbon body mapping is taken from the completion matrices (210 male, 1404 female), not re-checked in the client. The cast question (aim grid versus a true cast sequence) is left for NM-D15.
 5. Template 353 (Lo'Taur Servant, `BS_GoauldMale`) and the other rows marked U need the same trace.
-6. The Straegis Fighter melee sequence name and the hit choice (`sHit` or `sHitC`) belong to NM-C05 and NM-D07.
+6. The Straegis Fighter melee sequence name and the hit choice (`sHit` or `sHitC`) belong to NM-C05 and NM-D07; the same body's ranged attack for template 78 is in bindings-mechanical.md section 2.5 (`sBeamShoot`, ability 221); NM-C13 reconciles.
 
 ## Missing-resource list
 

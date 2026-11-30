@@ -2,7 +2,7 @@
 
 Status: TEST ONLY / NOT TESTED LIVE. Nothing here is live-verified. Docs only: no code, no seed.
 Titan = template 79 (spawn 14320); Debug Area lineup 1570 shares the body.
-Base: `origin/main` db93bfe41. Every export number is 0-based unless marked `#` (1-based KIS export, as in NY-54g). The index base was confirmed with `tools/upk_parser.py`: AnimSet 29, AnimTree 30, BodyComponent 31, BodySet 32 in `MOB_StraegisTitan.upk`.
+Base: `origin/main` db93bfe41. Every export number is 0-based unless marked `#` (1-based KIS export, as in NY-54g). The index base was confirmed with `tools/upk_parser.py`: AnimSet 29, AnimTree 30, BodyComponent 31, BodySet 32 in `MOB_StraegisTitan.upk`. K01 edits.json takes a 1-based export (or a Package.Group.Object path): add 1 to every 0-based number in this file before writing it into edits.json (BodySet 32 becomes "export": 33).
 Labels: each claim carries an evidence class and a status label (packet rule 10). Abbreviated labels are not used.
 
 ## 1. Baseline (cited, not re-derived)
@@ -15,7 +15,7 @@ Labels: each claim carries an evidence class and a status label (packet rule 10)
 - **NX-05** `docs/reverse-engineering/findings/straegis-titan-vfx-and-tasker.md` §2-3, §6-8. ORIGINAL CLIENT VERIFIED / Original asset verified for the 17 particle systems, the `CreateTasker` (about 4.6 s) and `DetonateTasker` (about 3.3 s) timelines, and the absence of any tasker minion (display strings 8091, 8126, 8127 only).
 - **NY-54g** `docs/reverse-engineering/findings/straegis-titan-beam-heart.md` §1-4. ORIGINAL CLIENT VERIFIED / Original asset verified for the graph. H3 is confirmed: `Effect_Source` aims the beam at the source. The target-aimed route is `KIS-SA_Beam_Source_Generic`. Heart, Base and Idle have no shipped carrier (D-NY18).
 - **NY-54c** `docs/reverse-engineering/findings/creature-oneshot-activation.md` TL;DR and §5. A one-shot needs its node in the pawn's name cache, which the BodySet fills from `CachedNodeNames`. The Titan's BodySet caches none, so its one-shots play nothing. ORIGINAL CLIENT VERIFIED / Original asset verified (BodySet fact); STRONGLY INFERRED / Strongly inferred (the link). The Fighter and Beacon BodySets cache `Playback`.
-- Not cited: `worknotes/nm-d02-log-names.md` is absent from this branch.
+- Cited: [worknotes/nm-d02-log-names.md](../worknotes/nm-d02-log-names.md) sections 1 and 2 (which field the server telemetry and the client log read).
 
 ## 2. Behaviour table
 
@@ -37,7 +37,7 @@ Verdicts: `server-row-possible`, `client-patch`, `server-code`, `unresolved`. "S
 | 12 | Heart and base effects | `Str-TitanHeart` #35178, `Str-TitanBase` #35169, `Str-TitanIdle` #35181; no socket, no `BodyParticles` (NX-04 §4) | None (NY-54g §3) | client-patch | NM-K04 (D-NM8) | ORIGINAL CLIENT VERIFIED / Original asset verified (systems); placement STRONGLY INFERRED / Strongly inferred |
 | 13 | Damaged-phase effects | `Str-TitanHeartD` #35179, `Str-TitanIdleD` #35182 (no `BaseD`); `DIdle1` 23, `DRunF` 19 with no tree branch | Phase change at 50 % in `titan/phase.rs` spawns nothing (NY-54g §3) | client-patch (animation: NM-K03; particle: NM-K04) | NM-K03, NM-K04 | ORIGINAL CLIENT VERIFIED / Original asset verified (names, counts); the trigger is STRONGLY INFERRED / Strongly inferred |
 | 14 | Melee reach | Client cylinder 34 UU (NX-32d §5); box half-width 4.2 m; reach 7.2 m | Row 79 reach 7.2 m (NX-32d §5) | server-code | NM-B03, NM-B04 | ORIGINAL CLIENT VERIFIED / Original asset verified (cylinder); reach 7.2 m STRONGLY INFERRED / Strongly inferred |
-| 15 | Combat log and ability identification | Not in the four findings or NY-54c | Not read | unresolved | NM-E05 to NM-E07 | UNRESOLVED (NM-D06). The method is pending NM-D02 (worknote absent on this branch) |
+| 15 | Combat log and ability identification | Not in the four findings or NY-54c | Not read | unresolved | NM-E05 to NM-E07 | UNRESOLVED (NM-D06). The method is in worknotes/nm-d02-log-names.md section 1 (NM-D02); the Titan name pairing stays UNRESOLVED |
 | 16 | Target portrait and bars | Not in the cited sources | Not read | unresolved | NM-A04, A08, A13, K06 (step-3 candidates, not checked) | UNRESOLVED (NM-D06) |
 | 17 | Combat reset and effect cleanup | `SeqEvent_EffectRemoved` #2526 end branch (NY-54g §3); `SetObject` #1704 clears pfx1 (NX-05 §4.2) | Self-applied loop not seeded | server-code | NM-A12, B08 | ORIGINAL CLIENT VERIFIED / Original asset verified (nodes); whether the end ends a loop is UNRESOLVED (NY-54g OQ6) |
 
@@ -127,7 +127,7 @@ Answers:
 - **U5** (NX-32d). Does the client turn a remote NPC at `RotationRate`? Blocks answer (a).
 - **NR-41b H1 and U1; NX-07 U5** (mask nodes). Block E3.
 - **NY-54g OQ5, OQ6, OQ8.** Answer (b); the loop end; the beam end lag (probe line T-BM).
-- **Row 15.** The method is pending NM-D02 (worknote absent on this branch).
+- **Row 15.** The method is in worknotes/nm-d02-log-names.md section 1 (NM-D02).
 - **Row 16.** Not covered by the cited sources.
 - **Row 10 minion.** Architect ruling.
 - Repoint of 3501: `titan_kit.rs:13`, the ability seed and `sequence_overrides.rs` are outside NM-D13's Files list (architect).
