@@ -39,7 +39,7 @@ The seed rows use the same shapes (`INSERT INTO event_sets (event_set_id, name) 
 
 - Event sets: C3 blocks cover 1615-1699. Used on HEAD: 1600 (`scavdog_events.sql`) and 1610-1614 (`creature_v2_events.sql`). None in 1615-1699.
 - Sequences: C3 blocks cover 3125-3299 (NM-D18 from 3200 included). Used on HEAD: 3100 (`scavdog_events.sql`) and 3120-3124 (`creature_v2_events.sql`). None in 3125-3299.
-- `crates/resources/src/base/sequence_overrides.rs` (identical on every ref checked): fixed ids 10187 and 10188 (line 108), and `10189 + 2 * n + (event_id - 8000)` for Debug Area station `n` (line 91, the comment on line 87 says "ids `10189 + 2n`"). That range starts at 10187, above every C3 block, so it does not collide.
+- `crates/resources/src/base/sequence_overrides.rs` (identical on HEAD, d1, f1 and wave1): literal ids 3030-3034, 3100, 3120-3124, 10187, 10188, plus the computed 10189 + 2n + (event_id - 8000) ids. Only 3100 and 3120-3124 are near the C3 blocks, and none is inside 3125-3299.
 - Seed sequence ids on HEAD reach 10206 (`debug_area_ring_events.sql`); event set ids reach 13818. Both are outside the C3 blocks.
 
 ## Command (PowerShell, run from the worktree)
@@ -81,9 +81,10 @@ foreach ($b in $blocks) {
   }
 }
 $out
+foreach ($r in $refs) { git show "${r}:crates/resources/src/base/sequence_overrides.rs" | Select-String 'sequence_id:\s*(\d+)' | ForEach-Object { [int]$_.Matches[0].Groups[1].Value } | Where-Object { $_ -ge 3125 -and $_ -le 3299 } | ForEach-Object { "override collides: $r $_" } }
 ```
 
-The status is `free` when no seed row of that ref falls in the block; otherwise `collides: <file> <id>`. NM-C13 re-runs this command at its own start, on the then-current `origin/main` and the integration refs, and records the result in its own report.
+The status is `free` when no seed row of that ref falls in the block and no "override collides" line prints; otherwise `collides: <file> <id>`. NM-C13 re-runs this command at its own start, on the then-current `origin/main` and the integration refs, and records the result in its own report.
 
 Template 1397 and spawn 14365 (NM-D11) are not event-set or sequence ids and are not checked here.
 
