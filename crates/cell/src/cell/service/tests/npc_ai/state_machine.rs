@@ -598,6 +598,7 @@ async fn npc_ai_in_range_attacker_turns_to_face_its_target() {
         &crate::cell::content::EngineEvents(&cimmeria_content_engine::chain::ChainEngine::new()),
     )
     .await;
+    crate::cell::service::npc_ai::settle_facing(&mut mgr);
 
     let yaw = mgr.get_entity(200).unwrap().direction.y;
     assert!(

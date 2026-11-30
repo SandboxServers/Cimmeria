@@ -549,7 +549,7 @@ pub(super) fn face_target(
         return;
     }
     if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
-        npc.direction = cimmeria_common::Vector3::new(0.0, dx.atan2(dz), 0.0);
+        super::turn_rate::turn_toward(npc, dx.atan2(dz));
     }
 }
 
