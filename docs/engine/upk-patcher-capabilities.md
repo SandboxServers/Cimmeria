@@ -18,13 +18,13 @@ A client restoration campaign (an animation tree, a socket, a map prop, a UI ass
 | `host_splice.rs` | 169 | Registers a clone: level `Actors` array, parent `SequenceObjects` |
 | `name_audit.rs` | 194 | Finds property names the client would read as `None` (name load bits) |
 | `raw_tables.rs` | 299 | Byte-exact name, import and export table entries |
-| `depends.rs` | 120 | The depends table: one list per export (depends_list, dd_depends) |
+| `depends.rs` | 120 | The depends table: one list per export (depends_list, add_depends) |
 | `export_create.rs` | 469 | New exports in a package with no Level, and CloneOf subtree clones (a donor that refers to itself or to its subobjects is refused) |
 | `layout.rs` | 21 | Where an export's serialized properties start |
 | `property_values.rs` | 61 | Value encoders for string and object-array tagged edits; read-modify-write of an object-ref array |
-| `verify.rs` | 424 | erify: reopen, append-only prefix, touched-export and object-ref checks |
-| `verify_depends.rs` | 112 | erify check 7: the depends table |
-| `verify_refs.rs` | 95 | Object refs inside a tagged property list, for erify check 5 |
+| `verify.rs` | 424 | verify: reopen, append-only prefix, touched-export and object-ref checks |
+| `verify_depends.rs` | 112 | verify check 7: the depends table |
+| `verify_refs.rs` | 95 | Object refs inside a tagged property list, for verify check 5 |
 | `tests/` (new files: depends, export_create, property_values, struct_write, verify, verify_depends, verify_refs, verify_prefix) | 131, 495, 179, 456, 444, 182, 125, 51 | Fixture packages built in code; no test reads a client file |
 | `tests/mod.rs`, `tests/fixtures.rs`, `tests/property_write.rs` | 836, 389, 414 | Fixture packages built in code; no test reads a client file |
 
