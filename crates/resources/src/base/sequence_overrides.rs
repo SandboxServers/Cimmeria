@@ -245,6 +245,28 @@ pub const SEQUENCE_OVERRIDES: &[SequenceOverride] = &[
         kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
         nvps: &[("sAnimOneShot", "sRAttack1"), ("useAnims", "1")],
     },
+    // ScavDog and Lenny attacks through superAbilityGeneral (NM-C14a, D-NM28):
+    // NVPs as seeded in creature_v2_events.sql, in seed order.
+    SequenceOverride {
+        sequence_id: 3134,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-superAbilityGeneral",
+        nvps: &[
+            ("animMode", "1"),
+            ("oneShotAnim", "sAttack1"),
+            ("one_shot_anim", "sAttack1"),
+        ],
+    },
+    SequenceOverride {
+        sequence_id: 3135,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-superAbilityGeneral",
+        nvps: &[
+            ("animMode", "1"),
+            ("oneShotAnim", "sMAttack1"),
+            ("one_shot_anim", "sMAttack1"),
+        ],
+    },
 ];
 
 fn escape_xml_attr(text: &str) -> String {
