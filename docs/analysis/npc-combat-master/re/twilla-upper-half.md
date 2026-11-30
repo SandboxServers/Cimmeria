@@ -19,12 +19,7 @@ asks what the client keeps playing on its own.
 | CURRENT CIMMERIA IMPLEMENTATION | Read from this repo's code or tests |
 | UNRESOLVED | Not settled by any evidence gathered |
 
-Status labels follow the campaign: Original asset verified, Original client
-code verified (static), Strongly inferred, Current Cimmeria runtime observed
-(in-process tests only), Unresolved.
-'Original client code verified (static)' is a local label for a read of the
-decompile, not an observed run; it sits between Original asset verified and
-Strongly inferred.
+Status labels follow the campaign (C2): Original asset verified, Original behavior verified, Strongly inferred, Current Cimmeria runtime observed (in-process tests only), Unresolved. A read of the decompile is labelled "Original behavior verified (static)": read from the binary, not an observed run.
 
 ## Short answer
 
@@ -57,8 +52,8 @@ Strongly inferred.
 | The bottom tree's `Playback` is #188, same class, under `PlaybackChooser` | `upk_info` | ORIGINAL CLIENT VERIFIED / Original asset verified |
 | BodySet #44 `CachedNodeNames = [PlaybackChooser, Playback]`: TopPlayback is **not** in the main list | `upk_info --properties 44` | ORIGINAL CLIENT VERIFIED / Original asset verified |
 | BodySocket on #43 (`slot Weapon`, socket `TopSocket`, tree = top tree, `bShareParentAnimTree` false) carries its own `CachedNodeNames` listing all four names | `upk_info --properties 43` | ORIGINAL CLIENT VERIFIED / Original asset verified |
-| The socket's list **is** read by native code: `FUN_00e7b7c0` caches the main tree's nodes from `BodySet+0x3c`, then walks each attached component in the pawn's `+0x430` map and caches that mesh's tree nodes from the component entry's `+0x3c` list. So TopPlayback is cached in `pawn+0x3fc`, tagged with the **top** tree | decompile `0x00e7b7c0` (calls `FUN_00e7b690` twice; map lookup `FUN_01101e40`) | ORIGINAL CLIENT VERIFIED / Original client code verified (static) |
-| The play op filters on tree: `FUN_00dcc570` gets the mesh from `FUN_00dca410` (pawn => `pawn+0x34c`), then calls `FUN_00dcf220(pawn+0x3fc, name, number, mesh+0x2a0, bSearch)`. `FUN_00dcf220` returns a cached node only if `node+0x3c == tree+0x3c`; with `bSearch` it searches only that tree (`FUN_00687680(tree, name)`) | decompiles `0x00dcc570`, `0x00dcf220` | ORIGINAL CLIENT VERIFIED / Original client code verified (static) |
+| The socket's list **is** read by native code: `FUN_00e7b7c0` caches the main tree's nodes from `BodySet+0x3c`, then walks each attached component in the pawn's `+0x430` map and caches that mesh's tree nodes from the component entry's `+0x3c` list. So TopPlayback is cached in `pawn+0x3fc`, tagged with the **top** tree | decompile `0x00e7b7c0` (calls `FUN_00e7b690` twice; map lookup `FUN_01101e40`) | ORIGINAL CLIENT VERIFIED / Original behavior verified (static) |
+| The play op filters on tree: `FUN_00dcc570` gets the mesh from `FUN_00dca410` (pawn => `pawn+0x34c`), then calls `FUN_00dcf220(pawn+0x3fc, name, number, mesh+0x2a0, bSearch)`. `FUN_00dcf220` returns a cached node only if `node+0x3c == tree+0x3c`; with `bSearch` it searches only that tree (`FUN_00687680(tree, name)`) | decompiles `0x00dcc570`, `0x00dcf220` | ORIGINAL CLIENT VERIFIED / Original behavior verified (static) |
 | Nothing shipped activates TopPlayback; no Kismet op names it (NY-54f sweep) and the one play op decompiled could not reach it | NY-54f, `creature-oneshot-activation.md` §1.1-1.3 and §5, plus the two rows above. C15 status: not-found-by-search; searched: NY-54f Kismet sweep and `creature-oneshot-activation.md` §1.1-1.3 (term: `TopPlayback`); not searched: the six other `FUN_00dcf220` callers (Q1) | STRONGLY INFERRED / Strongly inferred |
 
 All `#N` in this table are 0-based `upk_info` indexes, as in
@@ -101,8 +96,8 @@ census: 16 `AnimSequence`, 4 `AnimNodeBlendList`, 2 `AnimNodeSequence`,
 | The top mesh has no own entity and no bone controller; it rides `TopSocket` on the bottom mesh, so its facing is the pawn's rotation plus the bottom pose at that socket | #43 BodySocket, class census, `FUN_00e7b7c0` attach map | STRONGLY INFERRED / Strongly inferred |
 | The server writes no yaw after death | NM-D12 guard and ruling 1; `turn_rate.rs:78-99` | CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (in-process only) |
 | Death Kismet: `sDeath1` on `Playback`, then `Completed` fires `SeqAct_FreezeThaw` #990 (Freeze) on the pawn | death-kismet-graph.md | ORIGINAL CLIENT VERIFIED / Original asset verified |
-| `USeqAct_FreezeThaw__vfunc_85` (`0x006a5d90`) resolves the target to `pawn+0x34c` (or a non-pawn actor's `+0x1b0`) and on Freeze sets bit `0x40000` at `mesh+0x380`. It touches no attached component | decompile `0x006a5d90` | ORIGINAL CLIENT VERIFIED / Original client code verified (static) |
-| The play op bails on a mesh with `0x40000` set (`FUN_00dcc570`), and the mesh refresh `FUN_00e7b4c0` skips `FUN_00608320` only for a mesh carrying `0x40000`, checked per attached mesh and for the main mesh separately | decompiles `0x00dcc570`, `0x00e7b4c0` | ORIGINAL CLIENT VERIFIED / Original client code verified (static) |
+| `USeqAct_FreezeThaw__vfunc_85` (`0x006a5d90`) resolves the target to `pawn+0x34c` (or a non-pawn actor's `+0x1b0`) and on Freeze sets bit `0x40000` at `mesh+0x380`. It touches no attached component | decompile `0x006a5d90` | ORIGINAL CLIENT VERIFIED / Original behavior verified (static) |
+| The play op bails on a mesh with `0x40000` set (`FUN_00dcc570`), and the mesh refresh `FUN_00e7b4c0` skips `FUN_00608320` only for a mesh carrying `0x40000`, checked per attached mesh and for the main mesh separately | decompiles `0x00dcc570`, `0x00e7b4c0` | ORIGINAL CLIENT VERIFIED / Original behavior verified (static) |
 | So after death the bottom mesh freezes on its last `sDeath1` frame, while the top mesh keeps ticking `#21 sIdle1` (`bLooping` true) on a frozen socket | the three rows above | STRONGLY INFERRED / Strongly inferred |
 
 The conclusion in the row above is conditional on Q5. The `BSF_Dead` handler
@@ -127,7 +122,7 @@ for the position term; not decompiled here). A repeated row cannot start a
 turn. A large jump snaps through the teleport threshold `DAT_01e69c90`.
 
 Class: ORIGINAL CLIENT VERIFIED (static, from the existing doc's Ghidra RE) /
-Original client code verified (static). Applied to the corpse: STRONGLY
+Original behavior verified (static). Applied to the corpse: STRONGLY
 INFERRED.
 
 ## Step 5: effect cleanup on death, both halves

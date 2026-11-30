@@ -5,7 +5,7 @@ metadata:
   type: reference
 ---
 
-Static reads for NM-D20. Full write-up: `docs/analysis/npc-combat-master/re/ashrak-weapon.md`.
+Static reads for NM-D20. Full write-up: `docs/analysis/npc-combat-master/re/ashrak-weapon.md`. Export numbers are 0-based upk_info indexes (re/body-dimensions.md uses 1-based; add 1).
 
 **Stance map.** `BS_GoauldMale` BodySet export 51 `BodyStances` maps stance to AnimSet (weapon byte):
 

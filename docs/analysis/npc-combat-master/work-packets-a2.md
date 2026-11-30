@@ -137,7 +137,7 @@
 
 ## Wave A3
 
-Integration branch `npc-combat-master/a3-integration`, worktree `nm-a3-int`. Merge order: NM-A10, NM-A11, NM-A12, NM-A13, NM-A14, NM-A18 (NM-A18 tests NM-A10's gate). One PR for the wave. Wave A4 (scheduling and projectile travel) is in [work-packets-a3.md](work-packets-a3.md).
+Integration branch `npc-combat-master/a3-integration`, worktree `nm-a3-int`. Merge order: NM-A10, NM-A11, NM-A12, NM-A14, NM-A18 (NM-A18 tests NM-A10's gate; NM-A13 was closed by the wave-R1 ruling). One PR for the wave. Wave A4 (scheduling and projectile travel) is in [work-packets-a3.md](work-packets-a3.md).
 
 ### NM-A10 NPC launches only when it actually faces its target (aim gate)
 

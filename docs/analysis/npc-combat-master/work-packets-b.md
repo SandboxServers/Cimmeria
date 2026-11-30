@@ -343,6 +343,10 @@
 - (a) a named writer, plus a per-body-set radius table (template, body set, radius uu and m, height, evidence class, label), in which ORIGINAL CLIENT VERIFIED rows are allowed; or
 - (b) UNRESOLVED, stating the address ranges and functions covered, plus one exact live recipe: a non-freezing x64dbg breakpoint on `0x00ebcb20` that logs `proxy+0x34..+0x40` per pawn (fast resume off). The recipe is written, not run.
 
+And, in either case, one more row (NM-B10 ruling, `worknotes/NM-B10.md`):
+
+- (c) Native override of pawn-pawn blocking: does native code clear or override `bBlockActors` or `CollisionCylinder.BlockActors` for SGW NPC pawns (the `APawn` native default, `SetCollision` callers on the `PawnAppearanceProxy` path)? ORIGINAL CLIENT VERIFIED or UNRESOLVED, static only. The script default blocks (NM-B10, verified); this row settles the runtime value.
+
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
 1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-b09`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-b09;`. First step: `git merge --ff-only npc-combat-master/b2-integration`; if it is not a fast-forward, return `blocked`.
