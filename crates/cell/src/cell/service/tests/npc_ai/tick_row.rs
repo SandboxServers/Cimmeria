@@ -24,7 +24,9 @@ async fn ai_tick_row_reports_state_target_facing_and_a_fight_outcome() {
     }
     if let Some(npc) = mgr.get_entity_mut(200) {
         npc.threat_list.insert(101, 10.0);
-        npc.direction = Vector3::new(0.0, 0.0, 0.0);
+        // Already facing the target (due west), so the turn rate does not
+        // delay the yaw this row reports.
+        npc.direction = Vector3::new(0.0, -std::f32::consts::FRAC_PI_2, 0.0);
     }
 
     let logs = LogCapture::install();
@@ -43,8 +45,8 @@ async fn ai_tick_row_reports_state_target_facing_and_a_fight_outcome() {
     assert!(row.has_field("npc_id", "200"));
     assert!(row.has_field("target_id", "101"));
     assert!(row.has_field("state_before", "Fighting"));
-    // Target is due west: the handler re-faced to -PI/2, which must go out as
-    // byte 192 (not the saturated 0 of the old pack_angle).
+    // Target is due west: the NPC faces -PI/2, which must go out as byte 192
+    // (not the saturated 0 of the old pack_angle).
     assert!(
         row.has_field("yaw_byte", "192"),
         "got {:?}",

@@ -25,9 +25,13 @@ evidence of any creature's size.
 
 **B10-2: none of the values below is the runtime collision radius.** The client
 overrides the pawn cylinder natively through `PawnAppearanceProxy` `+0x34..+0x40`
-(`0x00ebcb20` → `0x0076eb20` → `0x0061ce20`, NM-B03). The writer of those proxy
-fields is **UNRESOLVED**; NM-B09 is hunting it and has not found it. Until it
-does, the mesh and physics numbers here are size evidence only.
+(`0x00ebcb20` → `0x0076eb20` → `0x0061ce20`, NM-B03). The writers of those proxy
+fields are identified by NM-B09: `0x00ebca30` (+0x34/+0x38) and `0x00ebca50`
+(+0x3c/+0x40), ORIGINAL CLIENT VERIFIED (code); see
+[appearance-proxy-size.md](appearance-proxy-size.md). They take the size from
+mesh bounds, so the per-body values are STRONGLY INFERRED, and the runtime
+value stays UNRESOLVED until the live read. Until then, the mesh and physics
+numbers here are size evidence only.
 Pawn-pawn blocking: the script default blocks (`Default__Pawn` `bBlockActors` true, see the B10 amendment); the runtime value is UNRESOLVED.
 
 Conventions:
