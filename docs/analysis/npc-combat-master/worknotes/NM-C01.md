@@ -6,21 +6,20 @@ Status: deliverable written at `docs/analysis/npc-combat-master/re/oneshot-route
 
 - Session 1 facts kept (asgard op layout, 1-based export numbers).
 - Decoded the `AnimationName` link of every tree-searching op in all 12 pairs with a scratch script (outside the repo). Results are in § 2 of the doc.
-- O5 answered UNRESOLVED: NVP-fed names for `KIS-superAbilityGeneral` (#1441, #1444), `KIS-superAbilityCDEffectSource` (#1421) and `KIS-superAbilityGeneralEffect` (#1446); no NVP route for `KIS-SA_Beam_Source`, `KIS-SA_Burst_Target` and the Melee/asgard pairs.
+- O5 answered UNRESOLVED: NVP-fed names for `KIS-superAbilityGeneral` (#1441, #1444), `KIS-superAbilityCDEffectSource` (#1421) and `KIS-superAbilityGeneralEffect` (#1446). Human `KIS-SA_Beam_Source` is the only fixed-literal "No"; the other unset names are kismet-data variables fed by `SeqAct_ComponentSlotData`.
 - Sections 1-7 written. Section 3 has 5 rows (71, 73, 74, 75, 76). Death cited.
+- Review pass 1 (N1-N6): literals of #1442 and #968 read; `SeqAct_ComponentSlotData` feed read; BodySet numbers made 1-based; AnimSets of Carnosaur, Lenny, ScavDog and Rhinolion read; AMBRat attack and hit absent.
 
 ## Left
 
-1. Read the five BodySets' AnimSets for the NVP values (`sMAttack1`, `one_shot_anim` / `oneShotAnim`). Packages: `CookedPC\Packages`, the mesh packages named by each BodySet.
-2. Check tree search finds `Playback` in each of the five trees (`creature-oneshot-activation.md` § 5).
-3. Row 12 (`KIS-15_CA_DroneTankDeath`, #968): locate the `AnimationName` link (the window scan found only `Target`).
-4. Row 2 of § 2 `#1442` (superAbilityGeneral): the name link was not located by the window scan.
-5. Hit names for 74 and the hit verdicts for 71, 73, 75, 76 (from the c1-integration hit-sequence doc, not in this worktree).
+1. Check tree search finds `Playback` in each of the five trees (`creature-oneshot-activation.md` § 5).
+2. Kismet-data name feed (`SeqAct_ComponentSlotData` #19-#21 asgard, #758/#759/#779 human): byte-pattern match only; confirm the link direction and the KD field value per body.
+3. Hit names: read from `re/hit-sequence-names.md`.
 
 ## Next step
 
-Item 1: read the AnimSet sequence names for BodySet `BS_MOB_ScavDog` (#26) first.
+Item 1: check tree search for `Playback` in the `MOB_ScavDog.upk` tree first (`BS_MOB_ScavDog` #27).
 
 ## Last check
 
-`status=` not applicable (docs-only packet, no lane check run).
+`status=` not applicable (docs-only packet, no lane check run). Review pass 1: read-only `python -I` reads of the UPK files (scratch script outside the repo).
