@@ -477,7 +477,7 @@ never shifts anything:
 [name table]         original bytes + new entries
 [import table]       original bytes + new entries
 [export table]       original entries (size/offset patched where data was replaced) + new
-[depends table]      original bytes + one empty list per new export
+[depends table]      stock lists + added refs + one list per new export (verbatim when nothing is added)
 ```
 
 - The tables stay contiguous from `name_offset` to `total_header_size`, which

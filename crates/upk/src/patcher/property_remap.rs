@@ -78,7 +78,7 @@ impl Remapper<'_> {
 /// Array properties whose elements are object refs. The tag does not carry the
 /// element type, so a bare `count + 4 * count` array is only remapped when its
 /// property name is on this list; any other non-struct array is an error.
-const OBJECT_ARRAYS: [&str; 7] = [
+const OBJECT_ARRAYS: [&str; 9] = [
     "SequenceObjects",
     "LinkedVariables",
     "InterpGroups",
@@ -86,7 +86,15 @@ const OBJECT_ARRAYS: [&str; 7] = [
     "SMComponents",
     "Materials",
     "Targets",
+    "Sockets",
+    "Children",
 ];
+
+/// Names on [`OBJECT_ARRAYS`] that some class also uses for a struct array
+/// (`Children` on an AnimTree node is an array of structs). Such an array is an
+/// object array only when its value is exactly 4 bytes per element: a tagged
+/// element is at least 8 bytes (a `None` name), so the two cannot be confused.
+const STRUCT_ARRAY_NAMES: [&str; 1] = ["Children"];
 
 /// UE3 StaticMeshComponent light GUIDs have no package-local names or refs.
 /// Observed cooked values are a count followed by exactly 16 bytes per GUID.
@@ -107,7 +115,8 @@ fn rewrite_array(value: &mut [u8], prop_name: &str, rm: &mut Remapper) -> Result
             Err(UpkError::Parse("empty array with trailing bytes".into()))
         };
     }
-    if OBJECT_ARRAYS.contains(&prop_name) {
+    let may_be_structs = STRUCT_ARRAY_NAMES.contains(&prop_name) && value.len() != 4 + count * 4;
+    if OBJECT_ARRAYS.contains(&prop_name) && !may_be_structs {
         if value.len() != 4 + count * 4 {
             return Err(UpkError::Parse(
                 "object array is not 4 bytes per element".into(),
