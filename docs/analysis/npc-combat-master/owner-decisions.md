@@ -10,7 +10,7 @@
 | OD-2 | Ashrak 211 armour and mask tier, if the original is not found | owner | Conditional, BlockedDecision | NM-D15 gate, only if NM-D20 step 5 is UNRESOLVED |
 | OD-3 | D-NM31: NPC-to-NPC separation, if no original evidence exists | owner (Lomiada advises) | Conditional, BlockedDecision | NM-B12 gate, only if NM-B09 finds an override that clears pawn-pawn blocking, or leaves runtime blocking UNRESOLVED (NM-B10 left it UNRESOLVED), or a server separation mechanism has no original evidence of its own |
 | OD-4 | Large-body radius source, if no per-body value is found | owner | Conditional, BlockedDecision | NM-B04 gate, only if NM-B09 and NM-B10 both stay UNRESOLVED |
-| OD-5 | A client patch outside D-NM8, D-NM10, D-NM11, D-NM24 and D-NM29 | owner | Conditional, BlockedDecision per patch | each NM-K09 cut |
+| OD-5 | A client patch outside D-NM8, D-NM10, D-NM11, D-NM24 and D-NM29 | owner | Conditional, BlockedDecision per patch | each NM-K09 cut; the NM-K07 gate when its edit list leaves MOB_TwillaTree.upk or needs client code (NM-D22 ruling) |
 | OD-6 | Sign and publish each built patch | owner | BlockedDecision per patch (NM-K10) | after the patch's lab-load passes |
 | OD-7 | Each reconstruction proposal | owner | Conditional, BlockedDecision per item | NM-G07 `reconstruction-proposals.md` |
 | OD-8 | Each RECONSTRUCTED ability assignment | owner | Conditional, BlockedDecision per template | NM-E07 `registry/assignment-proposals.md` |
@@ -61,6 +61,7 @@ Nothing is open for the owner right now. Every owner item above is conditional o
 
 - **Question.** A later finding (an NM-C12 row, a V01..V04 or G03 client finding, or a `client only` roster defect) needs a client patch that D-NM8, D-NM10, D-NM11, D-NM24 and D-NM29 do not cover. Build it?
 - **Recommendation.** Decide per patch. Approve one when its RE names the exact edit, the edit uses only **yes** rows of the capability table, and the patch is separate, versioned and reversible. Refuse one that needs new opcodes, wire crypto or client UI beyond those decisions.
+- **NM-K07 case (NM-D22 ruling).** NM-D22's candidate route O11e edits the shared `KIS-abilities_human.upk` death sequence, which runs on every humanoid and creature death. It is raised only if NM-D23 leaves it the K07 route. The recommendation stays per patch; for this one, approve only with one humanoid and one creature control death graded unchanged with the patch loaded.
 - **Options and consequences.**
   - (a) Approve. One more manifest entry, one more lab-load, one more thing testers must install. The defect is fixed for testers who take the update.
   - (b) Refuse. The row stays a Known limitation with the patch recorded in `client-patch-requirements.md` for later.

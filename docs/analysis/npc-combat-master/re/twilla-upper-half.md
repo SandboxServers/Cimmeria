@@ -27,7 +27,7 @@ Status labels follow the campaign (C2): Original asset verified, Original behavi
    It is an `SGWAnim_SequenceListPlayer` in the top AnimTree, under
    `TopPlaybackChooser`. The client caches it, but the play op `FUN_00dcc570`
    filters its lookup to the pawn's main (bottom) tree; the other six callers
-   of `FUN_00dcf220` are not decompiled (Q1), so a route is not excluded
+   of `FUN_00dcf220` are not decompiled (Q1), so a route is not excluded (callers since read: NM-D22)
    (STRONGLY INFERRED).
 2. **The death freeze (`SeqAct_FreezeThaw`) reaches only the bottom mesh.**
    `SeqAct_FreezeThaw` sets its freeze bit on `pawn+0x34c` (the main mesh)
@@ -65,7 +65,7 @@ the block is the tree filter in the op. `creature-oneshot-activation.md` and
 `twilla-two-part-presentation.md` carry a superseded note pointing here.
 
 Other callers of `FUN_00dcf220` (`0x00dcc470`, `0x00dcc930`, `0x00dccfb0`,
-`0x00dcd0b0`, `0x00dcd160`, `0x00dcd630`) were not decompiled. If one passes
+`0x00dcd0b0`, `0x00dcd160`, `0x00dcd630`) were not decompiled (callers since read: NM-D22). If one passes
 an attached mesh's tree, it would be a native route to TopPlayback. UNRESOLVED.
 
 ## Step 2: upper-half clips and the node that plays each
@@ -159,8 +159,8 @@ what it would need and why it is not sufficient on its own.
 |---|---|---|---|---|---|---|---|---|
 | O11 | K07 | Twilla TopPlayback activation: neutral row U18 (activate an AnimTree node) | no | U7 + U11 | the node's parent and class are now known (#189 under #19, child 2); the decompiled play op cannot reach the top tree (tree filter in `FUN_00dcf220`; other callers open, Q1), so a data-only activation has no trigger | none until a route exists | U14; U22 lab-load | NM-K07 (decision), K11 records |
 | O11a | K07 | Add `TopPlaybackChooser`, `TopPlayback` to BodySet #44 `CachedNodeNames` | yes (U3) | `set-properties` NameArray | **not useful**: the socket list already caches them, and the op still filters on the main tree | `MOB_TwillaTree.upk` export #44 (0-based `upk_info` index; 1-based 45) | `audit-names --strict` | dropped (NM-D21 evidence) |
-| O11b | K07 | Set `bShareParentAnimTree = true` in #43's BodySocket struct, so the top mesh is driven by the bottom tree and freezes with it | no (U6/U7: the field sits inside a struct array) | U6 struct writer on a donor element | struct-array element write | export #43 (0-based; 1-based 44), BodySocket element 0; bone-name match between top and bottom skeletons not checked (risk in `twilla-two-part-presentation.md` §3.1 shape 2) | U14; U22 lab-load; V04-4 grading | NM-K15 builds U6/U7; NM-K07 applies |
-| O11c | K07 | Make the top tree hold a pose after death: switch `TopPlaybackChooser` #19 to `TopPlayback` and play `sDeath1` / `sDeath1Pose` there | no route | none in the patcher | a client code or script route that resolves an attached mesh's tree (native change, or a caller of `FUN_00dcf220` that passes an attached tree, not yet found) | none in the package | lab | owner decision (client code change) |
+| O11b | K07 | Set `bShareParentAnimTree = true` in #43's BodySocket struct, so the top mesh is driven by the bottom tree and freezes with it | no (U6/U7: the field sits inside a struct array) | U6 struct writer on a donor element | struct-array element write | export #43 (0-based; 1-based 44), BodySocket element 0; bone-name match between top and bottom skeletons not checked (risk in `twilla-two-part-presentation.md` §3.1 shape 2) | U14; U22 lab-load; V04-4 grading | not to be used: the skeletons share only `SOCKET`, so 94 of 95 top bones would hold the reference pose (STRONGLY INFERRED) (NM-D22, [twilla-top-tree.md § Q2](twilla-top-tree.md#q2-bone-tables-step-1)) |
+| O11c | K07 | Make the top tree hold a pose after death: switch `TopPlaybackChooser` #19 to `TopPlayback` and play `sDeath1` / `sDeath1Pose` there | no route | none in the patcher | a client code or script route that resolves an attached mesh's tree (native change, or a caller of `FUN_00dcf220` that passes an attached tree: every caller does when its Kismet `Target` is the top component (NM-D22); whether data can bind it is open (NM-D23); see [twilla-top-tree.md § Verdict](twilla-top-tree.md#verdict-for-the-nm-k07-gate-step-5)) | none in the package | lab | OD-5, only if NM-D23 finds no data route (client code change) |
 | O11d | K07 | Stop `sIdle1` on #21 (`bLooping` false or `bPlaying` false) | yes (U2 Bool) | `set-properties` | **rejected**: stops the idle while alive too | export #21 (0-based; 1-based 22) | -- | not to be used |
 
 Verdict for D21-2: **no K0-tool edit list is proven sufficient.** O11b is the
@@ -168,6 +168,8 @@ only candidate inside the patcher's design; it waits on NM-K15 and carries the
 bone-name risk, and it needs a lab load (U22) and a graded V04-4 row before it
 can be called a fix. O11c needs an owner decision. The settling evidence for a
 cheaper route is a decompile of the six other `FUN_00dcf220` callers.
+
+NM-D22 update: the six callers were read. They reach TopPlayback only through a Kismet Target bound to the top component. The candidate edit list O11e-1..5 is in [twilla-top-tree.md § Verdict](twilla-top-tree.md#verdict-for-the-nm-k07-gate-step-5); its verdict is (d), UNRESOLVED, until NM-D23 reads three links. O11b is not to be used. The statements above that the callers are unread are superseded.
 
 ### NM-D12a
 
@@ -182,11 +184,11 @@ confirms the loop and Q5 finds no stop of the top mesh.
 
 | # | Question | What settles it |
 |---|---|---|
-| Q1 | Does any other caller of `FUN_00dcf220` pass an attached mesh's tree? | decompile `0x00dcc470`, `0x00dcc930`, `0x00dccfb0`, `0x00dcd0b0`, `0x00dcd160`, `0x00dcd630` |
-| Q2 | Do the top and bottom skeletons share bone names, so `bShareParentAnimTree` can work? | read both meshes' bone tables (`upk_info` or `cimmeria-upk-objects inspect-export`) |
+| Q1 | Does any other caller of `FUN_00dcf220` pass an attached mesh's tree? | Answered (NM-D22): every caller passes the tree of the mesh its Kismet `Target` resolves to (`FUN_00dca410`), so a `Target` bound to the top component reaches `TopPlayback`. Original behavior verified (static); the Kismet route is a candidate, conditional, links unread (verdict (d); NM-D23 reads them). [twilla-top-tree.md § Q1](twilla-top-tree.md#q1-the-six-other-callers-of-fun_00dcf220-step-3) |
+| Q2 | Do the top and bottom skeletons share bone names, so `bShareParentAnimTree` can work? | Answered (NM-D22): no. Only `SOCKET` is shared (bottom 30 bones, top 95). Original asset verified; the effect on O11b is STRONGLY INFERRED. [twilla-top-tree.md § Q2](twilla-top-tree.md#q2-bone-tables-step-1) |
 | Q3 | Does the looping top `sIdle1` read as "turning" to a player after death? | V04-4 lab row (ask the user first) |
-| Q4 | Is `FUN_00608320` the anim-tick or the component-refresh call skipped for frozen meshes? | decompile `0x00608320`; affects only the wording of step 3 |
-| Q5 | Does the BSF_Dead handler (`0x00e6e330`, `0x00e791d0`) or any tick path stop attached components' animation? | decompile both |
+| Q4 | Is `FUN_00608320` the anim-tick or the component-refresh call skipped for frozen meshes? | Answered (NM-D22): the AnimSets refresh, not the per-frame tick; `FUN_00e7b4c0` skips it for frozen meshes. STRONGLY INFERRED (body and callers read; the vfunc +0x118 target and the TickComponent slot were not read); the callers list is Original behavior verified (static). [twilla-top-tree.md § Q4](twilla-top-tree.md#q4-fun_00608320-step-4) |
+| Q5 | Does the BSF_Dead handler (`0x00e6e330`, `0x00e791d0`) or any tick path stop attached components' animation? | Answered (NM-A23, cited by NM-D22): neither handler stops attached components; STRONGLY INFERRED (other tick paths not searched). [twilla-top-tree.md § Q5](twilla-top-tree.md#q5-bsf_dead-and-attached-components-step-2) |
 
 ## Sources
 
