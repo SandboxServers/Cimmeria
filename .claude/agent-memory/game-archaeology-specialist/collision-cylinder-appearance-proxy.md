@@ -1,40 +1,40 @@
 ---
 name: collision-cylinder-appearance-proxy
-description: Pawn collision cylinder - 34/78 UU script default for every body set, plus a native PawnAppearanceProxy resize whose size source is still unresolved (NM-B03, 2026-11-29)
+description: Pawn collision cylinder - 34/78 UU script default is overwritten natively by a size computed from mesh bounds (writers 0x00ebca30/0x00ebca50; NM-B03 2026-11-29, NM-B09 2026-11-30)
 metadata:
   type: project
 ---
 
-Every body set has the script default cylinder: radius 34 UU and half-height
-78 UU, at 100 UU = 1 m. It comes from `Engine.Default__Pawn.CollisionCylinder`
-through `SGWGamePawn`. No body-set .upk names any collision or scale property.
-The full table is in `docs/analysis/npc-combat-master/re/collision-radii.md`.
+The script default cylinder (radius 34 UU, half-height 78 UU, 100 UU = 1 m,
+from `Engine.Default__Pawn.CollisionCylinder` through `SGWGamePawn`) is NOT a
+per-body value: the native appearance apply overwrites it. Docs:
+`docs/analysis/npc-combat-master/re/collision-radii.md` (NM-B03) and
+`re/appearance-proxy-size.md` (NM-B09).
 
 The native path:
 
-- `PawnAppearanceJob` vtable `0x019ebaa4` has three steps. Slot 4
-  `0x00eb7890` creates the proxy with ctor `0x00ebca70`, which **zeroes
-  +0x34..+0x40**, and stores it at `job+0x48`. Slot 5 is `0x00eb79b0`. Slot
-  6 `0x00eb7840` is the apply.
-- The apply calls `0x00ebcb20`, which calls
-  `0x0076eb20(pawn, proxy+0x34, proxy+0x38)`. That is the native
-  set-collision-size, also used by `AActor_execSetCollisionSize`. It reaches
-  the cylinder set-size body `0x0061ce20`, which writes `+0x288`/`+0x28c`.
-  The TargetingCylinder (`pawn+0x39c`) is set from `proxy+0x3c/+0x40`.
-- `CompositedAppearanceJob` `0x00eb4be0` calls the same apply first, so
-  composited beings also go through it.
+- `PawnAppearanceJob` slot 4 `0x00eb7890` creates the proxy (ctor `0x00ebca70`
+  zeroes +0x34..+0x40) at `job+0x48`; slot 6 `0x00eb7840` applies it through
+  `0x00ebcb20` -> `0x0076eb20(pawn, radius=+0x34, halfheight=+0x38)`.
+- Writers: `0x00ebca30` sets +0x34/+0x38, `0x00ebca50` sets +0x3c/+0x40
+  (targeting cylinder). Only callers: `0x00eb48e0` (CompositedAppearanceJob
+  compositing callback, proxy = this-4) and `0x00eb6870` (StaticMeshAppearanceJob).
+- Formula: half = box half-extent (unioned with mesh +0x64 vector);
+  radius = 0.5 * max(halfX, halfY) (constant 0.5 at `0x01816a8c`),
+  height = halfZ; targeting radius = sqrt(halfX^2 + halfY^2).
+- Proxy apply clears only BlockZeroExtent (`+0x1c8` bit 3) on the pawn
+  cylinder; composited apply sets CollideActors+BlockZeroExtent on the skeletal
+  mesh. No native clear of bBlockActors (actor +0x74 bit 17) found in
+  `0x00d00000-0x00ec2000`.
 
-**Why:** this contradicts `straegis-titan-animation-path.md` § 5 ("no native
-resize"). The writer of proxy `+0x34..+0x40` was NOT found: not in the job
-slots and not in `0x00ebfad0` or `0x00ebf910`.
+**Why:** NM-B03 missed the writers because they are tiny 25-byte setters and
+the Probe `RE:` scan capped at 400 hits from low addresses.
 
 **How to apply:**
 
-- Don't re-trace the job slots. Next, scan stores in `0x00eb0000-0x00ec2000`
-  only; Probe `RE:` caps at 400 hits from low addresses, so a global scan
-  never reaches this range.
-- Or break on `0x00ebcb20` live, with the user's OK first.
-- Probe `RE:` arguments must not contain spaces or `|`, because cmd breaks
-  them up; use `\s` and separate tokens.
-- `CompositedAppearanceProxy+0x34` (weapon category) is a different field;
-  don't conflate the two classes.
+- Per-body values are only STRONGLY INFERRED (mesh bounds through the formula);
+  promote with a non-freezing x64dbg log on `0x00ebcb20`, user's OK first.
+- Range-limited scans (RangeScan `RS:<lo>:<hi>:<regex>`) work; global regex
+  scans don't reach 0x00eb.... Headless args: no parentheses, `|`, `^`, commas
+  or spaces (cmd breaks them).
+- `CompositedAppearanceProxy+0x34` (weapon category) is a different field.
