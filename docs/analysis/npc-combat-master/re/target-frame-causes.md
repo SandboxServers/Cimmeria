@@ -10,11 +10,11 @@ Evidence classes: ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMER
 
 | Question | Answer | Class / label |
 |---|---|---|
-| Can a Lua raise blank Health and Focus for one NPC body? | Not through any named path. R3 (`unitName`) and R4 (`getEffectInfo`) are now ruled out as raises, and R2 stays ruled out (the faction table and the server). No entity-dependent raise is left in `refreshUnitFrame`. | STRONGLY INFERRED / Strongly inferred |
+| Can a Lua raise blank Health and Focus for one NPC body? | Not through any named path. R3 (`unitName`) and R4 (`getEffectInfo`) are now ruled out as raises, and R2 stays ruled out (the faction table and the server). No entity-dependent raise is left in `refreshUnitFrame` (updateLevel and updatePVPFlag rest on A08, not re-read). | STRONGLY INFERRED / Strongly inferred |
 | Is the portrait framing per class or per body? | Per skeletal mesh. Every target portrait asks for the socket `Top` (one global INI value); a mesh without `Top` falls back to the bone `Origin`. | ORIGINAL CLIENT VERIFIED / Original behavior verified |
 | Does missing `Top` explain the four FAIL rows? | No. One FAIL body has `Top` (Fighter 78) and three PASS bodies lack it (70, 81, 1396). Two FAIL rows (34, 211) use humanoid skeletons that have `Top`. | ORIGINAL CLIENT VERIFIED (sockets) / STRONGLY INFERRED (the inference) |
-| Does the client recapture a portrait when the body finishes loading? | Yes. The PortraitManager subscribes to `Event_AppearanceJob_Completed` for the portrait's entity and re-attaches and recaptures. P2 only applies when the mesh is still not drawable after that event. | RECONSTRUCTED / Reconstructed from decompile |
-| Per-body cause named for each FAIL row? | **Partly.** Beacon 77 and Titan 79 have a named framing cause (P3). Fighter 78, Jaffa 34 and Ashrak 211 have no body-intrinsic cause; the tester saw the same frame "sometimes show, sometimes not" (row 14363 notes), which fits a timing cause (P1 or P2) or one part of a three-part criterion. These stay **UNRESOLVED** until the TF rows run. | UNRESOLVED / Unresolved |
+| Does the client recapture a portrait when the body finishes loading? | Yes. The PortraitManager subscribes to `Event_AppearanceJob_Completed` for the portrait's entity and re-attaches and recaptures. P2 only applies when the mesh is still not drawable after that event. | RECONSTRUCTED / Reconstructed |
+| Per-body cause named for each FAIL row? | **Partly.** Beacon 77 and Titan 79 have a named framing cause (P3). Fighter 78, Jaffa 34 and Ashrak 211 have no body-intrinsic cause; the tester wrote, under spawn 14363, that the portrait/Health/Focus UI "sometimes shows, sometimes not" in general (row-map-1 L216-218), which is a body-independent remark, which fits a timing cause (P1 or P2) or one part of a three-part criterion. These stay **UNRESOLVED** until the TF rows run. | UNRESOLVED / Unresolved |
 
 ## A08 open questions, answered
 
@@ -63,9 +63,9 @@ Sockets read from the cooked packages (ORIGINAL CLIENT VERIFIED / Original asset
 | 81 | `MOB_AncientDrone_BS` | `AncientDrone_Mesh` | none (`Loot` on `Origin`) | `Origin` (P3) |
 | 1396, 69 | `MOB_Goauld_Drone` | `MOB_GoauldDrone00` | none (`Muzzle` on `c_Head`) | `Origin` (P3) |
 
-The BodySet column is EARLIEST LEGACY DATA (seed rows in `entity_templates.sql` and `entity_templates_debug_area_roster.sql`). Correction to the A08 summary of NF-02 controls: PRU template 4 uses `BS_MOB_DroneFlyer`, which **has** `Top`; it is not an `Origin` body.
+The BodySet column is CURRENT CIMMERIA IMPLEMENTATION (seed rows in `entity_templates.sql` and `entity_templates_debug_area_roster.sql`). Correction to the A08 summary of NF-02 controls: PRU template 4 uses `BS_MOB_DroneFlyer`, which **has** `Top`; it is not an `Origin` body.
 
-**The Titan.** `Origin` is at the feet of a 35.27 m mesh (top at 3527.3 UU, straegis-titan-assets.md). A Face capture on `Origin` aims at the ground between its legs. STRONGLY INFERRED / Strongly inferred: the Titan portrait shows feet, ground or the inside of the mesh, not a face. The other `Origin` bodies (70, 81, 1396) are a few metres tall and PASSed, so `Origin` framing reads as acceptable on small bodies (EARLIEST LEGACY DATA: the UAT rows).
+**The Titan.** `Origin` is at the feet of a 35.27 m mesh (top at 3527.3 UU, straegis-titan-assets.md). A Face capture on `Origin` aims at the ground between its legs. STRONGLY INFERRED / Strongly inferred: the Titan portrait shows feet, ground or the inside of the mesh, not a face. The other `Origin` bodies (70, 81, 1396) are a few metres tall and PASSed, so `Origin` framing reads as acceptable on small bodies (CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (owner UAT, not this packet): the UAT rows).
 
 ### Q4 `AggressionLevel` constants
 
@@ -86,6 +86,7 @@ All rows: ORIGINAL CLIENT VERIFIED / Original behavior verified (stock `UnitFram
 | Health | `onStatUpdated(nil, id, Stat.Health)` (L145-171) → `getUnitStat` `0x00aebf80`; bar = `current / max`, text coloured by hostility | the being's stat `max` (server `onStatUpdate` / `onStatBaseUpdate`; `[0, H, H]` for every NF-02 template, nm-a04, CURRENT CIMMERIA IMPLEMENTATION) | No. Runs after the portrait call, which returns normally on every P path. Also runs alone on every `StatUpdated` event. |
 | Focus | same, `Stat.Focus` | `[0, 200, 200]` in every NF-02 template (nm-a04, CURRENT CIMMERIA IMPLEMENTATION) | No, as for Health. |
 | Effects | `onUnitEffectsUpdate` (L325-385) → `getEffectCount`, `getEffectInfo` `0x00aec290` | n/a | No. Q2 removes its only raise. |
+| Level and PvP flag | updateLevel (L234-242), updatePVPFlag | n/a | No. Not re-read here; A08 rows 2 and 6: no raise found (STRONGLY INFERRED). |
 | Show | `ContainerWin:show()` | n/a | Reached on every path now named. |
 
 A missing stat makes `getUnitStat` return a table without fields; neither branch runs and the bar keeps its previous value (R5, A08). That is a silent Health or Focus blank if the target is picked before the stat arrives. The server cascade sends stats before the client can select (A08 S4, CURRENT CIMMERIA IMPLEMENTATION), so this is not expected; STRONGLY INFERRED.
@@ -94,7 +95,7 @@ So Health and Focus do not depend on the portrait call, and the name and effects
 
 ## Late streaming and recapture
 
-- `0x00e6b890` ends with `0x00e6b480`, which registers a CME member callback `PortraitManager::*(Event_AppearanceJob_Completed const*, GameEntitySubject)` for the portrait's entity: handler `0x00e6b180`, registered through `0x00e6ca60` → `0x00a37790`. `0x00e6b540` (called from the release path `0x00e6b810`) unregisters it. RECONSTRUCTED / Reconstructed from decompile (RTTI names in the registration path).
+- `0x00e6b890` ends with `0x00e6b480`, which registers a CME member callback `PortraitManager::*(Event_AppearanceJob_Completed const*, GameEntitySubject)` for the portrait's entity: handler `0x00e6b180`, registered through `0x00e6ca60` → `0x00a37790`. `0x00e6b540` (called from the release path `0x00e6b810`) unregisters it. RECONSTRUCTED / Reconstructed (RTTI names in the registration path).
 - `0x00e6b180`: for each style (Face, FullBody) with a render target, it re-runs `0x00e6a430(..., create = 1)` (re-attach to `Top` or `Origin`), re-applies `0x00e69b20` with the stored rate, and calls `0x00e69bf0` (STRONGLY INFERRED: trigger capture). So a OneShot portrait taken before the body's appearance job finished is recaptured when it does finish. RECONSTRUCTED / Reconstructed.
 - The Lua side recaptures only on a mapping change, at registration and on `ExperienceUpdate` (A08). ORIGINAL CLIENT VERIFIED / Original behavior verified.
 - What is left of P2: the job completes, but the mesh or its textures are still streaming, so the recapture draws an empty or low-mip mesh. Or the job already completed before the target was picked, the select capture ran too early in the frame, and no later event fires. Both are STRONGLY INFERRED and need TF-9.
@@ -102,7 +103,7 @@ So Health and Focus do not depend on the portrait call, and the name and effects
 
 ## A19-1 Cause table
 
-UAT rows are the PR 2100 NF-02 rows (EARLIEST LEGACY DATA: owner UAT record, 2026-11-29). Status labels for the cause column: "Named" means a static cause is tied to the body; "Candidate" means one or more causes fit but none is confirmed; "None" means no failure to explain.
+UAT rows are the PR 2100 NF-02 rows (CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (owner UAT, not this packet): owner UAT record, 2026-11-29). Status labels for the cause column: "Named" means a static cause is tied to the body; "Candidate" means one or more causes fit but none is confirmed; "None" means no failure to explain.
 
 | # | Spawn / tmpl | Body (`RefSkelMesh`) | UAT | Cause | Evidence | Evidence class | Fix class |
 |---|---|---|---|---|---|---|---|
@@ -110,19 +111,21 @@ UAT rows are the PR 2100 NF-02 rows (EARLIEST LEGACY DATA: owner UAT record, 202
 | 2 | 14320 / 79 Titan, row 3 (Health and Focus) | same | NT | None named. Server sends Health 250/250 and Focus 200/200 (H-b refuted); no raise path left | nm-a04 row 79; Q1, Q2 | CURRENT CIMMERIA IMPLEMENTATION / STRONGLY INFERRED | none expected; prove with TF-3..TF-5 |
 | 3 | 14345 / 78 Straegis Fighter | `StraegisFighter`, `Top` on `Bone_Head` | FAIL | Candidate: P1 or P2 timing, or one part of the criterion. Not P3. Cascade identical in shape to NID 24 | Q3 table; nm-a04 row 78 | UNRESOLVED / Unresolved | per TF result: Lua (F-L2) or native (F-N2) |
 | 4 | 14346 / 77 Straegis Beacon | `Beacon_Mesh`, no `Top` | FAIL | Candidate: P3 (`Origin` on a stationary beacon) plus a P1/P2 timing cause. Health and Focus failure not explained | Q3 table; nm-a04 row 77 | ORIGINAL CLIENT VERIFIED (socket) / UNRESOLVED (failure) | `.upk` (F-U1) for framing; per TF result for the rest |
-| 5 | 14360 / 1395 armed human | `HM_RefSkelMesh`, `Top` | PASS | None | regression row | EARLIEST LEGACY DATA | n/a (control) |
+| 5 | 14360 / 1395 armed human | `HM_RefSkelMesh`, `Top` | PASS | None | regression row | CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (owner UAT, not this packet) | n/a (control) |
 | 6 | 14361 / 34 staff Jaffa | `JM_RefSkelMesh`, `Top` | FAIL | Candidate: P1 or P2 timing on an 11-component body. Same skeleton as Bull Jaffa 82, which PASSed, so not body-intrinsic. Its seed component list carries `BS_JM_Base_Torso00_00` twice; whether that delays the appearance job is UNRESOLVED | Q3 table; nm-a04 row 34; seed `entity_templates.sql` row 34 | UNRESOLVED / Unresolved | per TF result: Lua (F-L2) or native (F-N2) |
-| 7 | 14362 / 211 Ashrak | `GM_RefSkelMesh`, `Top` | FAIL | Candidate: P1 or P2 tied to a broken appearance. Row 1 of the same spawn FAILs (renders naked, T-poses on hit; [ashrak.md](ashrak.md)) | uat-row-map-1 rows 1, 4; ashrak.md Q1, Q2 | STRONGLY INFERRED (link) / UNRESOLVED (cause) | seed fix under NM-D15 first, then re-run TF-2 |
-| 8 | 14363 / 82 Bull Jaffa | `JM_RefSkelMesh`, `Top` | PASS (intermittent) | Candidate: the same timing cause as 34. Tester: "sometimes it shows, sometimes not" | raw UAT notes, spawn 14363 | EARLIEST LEGACY DATA / UNRESOLVED | per TF result |
-| 9 | 14364 / 1396 hostile drone | `MOB_GoauldDrone00`, no `Top` | PASS | None. `Origin` framing accepted on a small body | Q3 table | ORIGINAL CLIENT VERIFIED / EARLIEST LEGACY DATA | n/a (control) |
-| 10 | 14348 / 70 BattleWalker | `BattleWalker_Mesh`, no `Top` | PASS | None. Nameless and no method 11 (nm-a04), yet PASS: those differences do not blank the frame (Q1) | Q1; nm-a04 row 70 | ORIGINAL CLIENT VERIFIED / EARLIEST LEGACY DATA | n/a (control) |
-| 11 | 14349 / 81 Ancient Drone | `AncientDrone_Mesh`, no `Top` | PASS | None | Q3 table | ORIGINAL CLIENT VERIFIED / EARLIEST LEGACY DATA | n/a (control) |
-| 12 | 14300 / 24 NID Guard | `HM_RefSkelMesh`, `Top` | PASS | None | regression row; NY-54b baseline | EARLIEST LEGACY DATA | n/a (control) |
-| 13 | 14301 / 4 PRU | `CADRoneFlyer`, `Top` on `Body` | PASS | None | Q3 table | ORIGINAL CLIENT VERIFIED / EARLIEST LEGACY DATA | n/a (control) |
+| 7 | 14362 / 211 Ashrak | `GM_RefSkelMesh`, `Top` | FAIL | Candidate (weak): P1 or P2 timing. Row 1 of the same spawn also FAILs (naked render; ashrak.md Q1), but the naked body is a complete GM_RefSkelMesh with Top, so no path from the appearance to a blank portrait is shown | uat-row-map-1 rows 1, 4; ashrak.md Q1, Q2 | UNRESOLVED / Unresolved | seed fix under NM-D15 first, then re-run TF-2 |
+| 8 | 14363 / 82 Bull Jaffa | `JM_RefSkelMesh`, `Top` | PASS (intermittent) | Candidate: the same timing cause as 34. Tester: "sometimes it shows, sometimes not". The PASS is recorded "intermittent", so 82 is not a clean control. | raw UAT notes, spawn 14363 | CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (owner UAT, not this packet) / UNRESOLVED | per TF result |
+| 9 | 14364 / 1396 hostile drone | `MOB_GoauldDrone00`, no `Top` | PASS | None. `Origin` framing accepted on a small body | Q3 table | ORIGINAL CLIENT VERIFIED / CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (owner UAT, not this packet) | n/a (control) |
+| 10 | 14348 / 70 BattleWalker | `BattleWalker_Mesh`, no `Top` | PASS | None. Nameless and no method 11 (nm-a04), yet PASS: those differences do not blank the frame (Q1) | Q1; nm-a04 row 70 | ORIGINAL CLIENT VERIFIED / CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (owner UAT, not this packet) | n/a (control) |
+| 11 | 14349 / 81 Ancient Drone | `AncientDrone_Mesh`, no `Top` | PASS | None | Q3 table | ORIGINAL CLIENT VERIFIED / CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (owner UAT, not this packet) | n/a (control) |
+| 12 | 14300 / 24 NID Guard | `HM_RefSkelMesh`, `Top` | PASS | None | regression row; NY-54b baseline | CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (owner UAT, not this packet) | n/a (control) |
+| 13 | 14301 / 4 PRU | `CADRoneFlyer`, `Top` on `Body` | PASS | None | Q3 table | ORIGINAL CLIENT VERIFIED / CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria runtime observed (owner UAT, not this packet) | n/a (control) |
 
 **Working controls.** Head-socket controls: NID 24 and armed human 1395 (same `HM_RefSkelMesh`). `Origin`-fallback controls: BattleWalker 70 and Ancient Drone 81. The TF rows use 24 as the primary control and 70 as the `Origin` control.
 
-**Not caused by.** The FAIL set is not separated from the PASS set by socket presence, name presence (70 nameless PASS; 78, 34, 211 named FAIL), method 11 (70 and 82 lack it and PASS), component count, Health max or Focus (nm-a04). ORIGINAL CLIENT VERIFIED and CURRENT CIMMERIA IMPLEMENTATION for each input; the conclusion is STRONGLY INFERRED.
+**Not caused by.** The FAIL set is not separated from the PASS set by socket presence, name presence (70 nameless PASS; 78, 34, 211 named FAIL), method 11 (70 and 82 lack it and PASS) (82 PASSed only intermittently, so only 70 is a clean PASS for this), component count, Health max or Focus (nm-a04). ORIGINAL CLIENT VERIFIED and CURRENT CIMMERIA IMPLEMENTATION for each input; the conclusion is STRONGLY INFERRED.
+
+**P4.** No row ties P4 to a body: render-target creation depends on the 128x128 target, not on entity data (A08 P4, STRONGLY INFERRED / Strongly inferred). No FAIL row is attributed to P4. It stays UNRESOLVED until TF-2 shows a blank portrait with a drawn mesh and a K06-silent log. Fix class if it ever fires: native only (D-NM29, not proposed). UNRESOLVED / Unresolved.
 
 ## A19-2 Fix list per cause
 
@@ -131,18 +134,22 @@ UAT rows are the PR 2100 NF-02 rows (EARLIEST LEGACY DATA: owner UAT record, 202
 | F-S1 | R2 (out-of-range aggression override) | Keep sending overrides only in 1..5 and pin it with a test (A08 S1). | Server (NM-A13) | none | TF-1, TF-3, TF-4 | Proposed. Defence only: no row shows R2. |
 | F-S2 | R3 | Drop A08 S2 as a target-frame lever: `unitName` never returns nil. Nameless NPCs stay a naming question (D-NM15, D-NY2), not a frame fix. | Server (NM-A13) | none | TF-1 | Proposed: drop |
 | F-S3 | R4 | Drop A08 S3 as a target-frame lever: `IconLoc` is never nil for a listed effect. | Server (NM-A13) | none | TF-6 | Proposed: drop |
-| F-S4 | Ashrak appearance (row 7) | Fix the 211 component list under NM-D15, then re-run TF-2 on 211. | Server seed (NM-D15) | none | TF-2 | Proposed; belongs to the Ashrak packet, not A13 |
+| F-S4 | Ashrak appearance (row 7) | Fix the 211 component list under NM-D15, ; it is not a proposed portrait fix. Re-run TF-2 on 211 after the seed change only to see whether the portrait changes. | Server seed (NM-D15) | none | TF-2 | Proposed; belongs to the Ashrak packet, not A13 |
 | F-L1 | Any raise in `refreshUnitFrame` | NM-K06 as specified in A08 (pcall wrappers, fallback image, one log line per failure). With R2-R4 ruled out it is a guard and a probe: its log line shows any raise the static read missed. | Lua (D-NM11, NM-K06) | D-NM11 approved | TF-1..TF-8 with and without K06 | Proposed (K06 spec unchanged) |
-| F-L2 | P1 or P2 timing (rows 3, 4, 6, 8) | A20 cut: after `refreshUnitFrame` for the target frame, re-run `updateImage` once on a short delay (for example 0.5 s and 2 s) while the same unit stays mapped. Lua only; no new event. | Lua (D-NM11, NM-A20) | D-NM11 approved; report to owner before shipping (D-NM29 practice) | TF-2, TF-7, TF-9 | Proposed; cut only if TF-2/TF-9 show a timing cause |
+| F-L2 | P1 or P2 timing (rows 3, 4, 6, 8) | A20 cut: after `refreshUnitFrame` for the target frame, re-run `updateImage` once on a short delay (for example 0.5 s and 2 s) while the same unit stays mapped. Lua only; no new event. | Lua (D-NM11, NM-A20) | D-NM11 is a pcall patch only: the owner confirms that a delayed re-capture is inside D-NM11 (else OD-5) before this cut; then report to the owner before shipping | TF-2, TF-7, TF-9 | Proposed; cut only if TF-2/TF-9 show a timing cause |
 | F-U1 | P3 on large bodies (Titan 79, Beacon 77) | Add a `Top` `SkeletalMeshSocket` to `Mesh_StraegisTitan` (and `Beacon_Mesh` if TF-2 shows bad framing) on a head or upper-body bone, with a relative offset. Small `Origin` bodies (70, 81, 1396) PASS and need nothing. | `.upk` (NM-A20; the Titan socket may ride the D-NM24 Titan patch) | D-NM29 YES (2026-11-30): separate, versioned, reversible patch, reported to the owner before shipping | TF-2 | Proposed; needs a bone choice from the Titan skeleton (104 track bones) |
 | F-N1 | P3 alternative | Native: when the Face socket misses, fall back to the mesh bounds top instead of `Origin`. Only if a `.upk` edit is rejected. | Native | D-NM29 YES; report before shipping | TF-2 | Not proposed while F-U1 is open |
 | F-N2 | P1 (no actor at select, no event later) | Native: when `0x00e6a430` returns 0 for a mapped slot, register the appearance-job callback anyway so the recapture fires. Only if F-L2 cannot reach the case. | Native | D-NM29 YES; report before shipping | TF-2, TF-9 | Not proposed until TF-9 runs |
+| F-S5 | A08 S4, S5, S6 | None. A08 ruled all three out as levers (stats and appearance already precede select; no server trigger recaptures a portrait; capture mode and socket come from the client). Unchanged by this packet. | Server | none | n/a | Ruled out (A08) |
+| F-N3 | P4 | Native: log or retry when 0x00e6b890 cannot create the render target. | Native | D-NM29 YES; report before shipping | TF-2 | Not proposed; no row shows P4 |
 
 F-S1..F-S3 feed NM-A13's gate; F-L2, F-U1, F-N1 and F-N2 are NM-A20 cuts. A cause the TF rows do not reproduce gets no fix and stays a Known limitation in NF-02. STRONGLY INFERRED / Proposed.
 
 ## A19-3 Lab reproduction list for NM-V03 (TF-1..TF-9)
 
 Run each row on: control 24 (NID, head socket), control 70 (BattleWalker, `Origin`), failing 78, 77, 34, 211, 82 and Titan 79 (spawn 14320). Run the whole list twice: stock client, then with NM-K06. Debug Area, world 1300. Each pass first picks a target that is already fully drawn, and again within 1 s of the NPC entering view (fresh respawn or fresh login), because the candidates are timing causes. Record per cell: PASS, FAIL or blank, plus the K06 log line if any.
+
+Cause to templates: P3 (framing on Origin) = Titan 79 and Beacon 77, with 70 and 81 as Origin PASS controls. P1/P2 (timing) = 78, 34, 211 and 82, with 24 as the head-socket PASS control. Data or name = 70, 82 and 75/76 (nameless; TF-1, TF-5). R2-R4 (raise) = every row, read from the K06 log.
 
 | Row | Check | How | What separates the causes | Probe (read-only) |
 |---|---|---|---|---|
@@ -164,7 +171,7 @@ Expected under NM-K06 (A08 "Expected under NM-V03-2"): the fallback image shows 
 - A08 R4 row, S3 row and Q2: `IconLoc` defaults through `0x00d2d050`; R4 not reachable.
 - A08 R2 paragraph: `AggressionLevel` constants and faction column 10 rows 16-43 are now read (Q4, Q5).
 - A08 P2 row: the client has a native recapture on `Event_AppearanceJob_Completed` (`0x00e6b480` → `0x00e6b180`); "no recapture until the next refresh" is too strong.
-- A08 P3 row: framing is per skeletal mesh and the socket name is `Top` (INI); five roster bodies read from their packages lack it (79, 77, 70, 81, 1396/69), not only the Titan; the seed socket lists suggest more (Rhinolion, Carnosaur, AMBRat, Lenny; EARLIEST LEGACY DATA, packages not read).
+- A08 P3 row: framing is per skeletal mesh and the socket name is `Top` (INI); five roster bodies read from their packages lack it (79, 77, 70, 81, 1396/69), not only the Titan; the seed socket lists suggest more (Rhinolion, Carnosaur, AMBRat, Lenny; CURRENT CIMMERIA IMPLEMENTATION, packages not read).
 - NY-54a H-a: refuted for raises (A08); H-c ruled out for column 10 across all 44 rows.
 
 ## Open items
