@@ -160,13 +160,30 @@ fn element_bytes(
     base: Option<&DonorElement>,
     fields: &[FieldEdit],
 ) -> Result<Vec<u8>> {
-    let mut tags = match base {
+    let donor = match base {
         Some(d) => donor_fields(session, d)?,
         None => Vec::new(),
     };
+    let mut tags = donor.clone();
     for f in fields {
-        let bytes = field_bytes(session, f)?;
         let key = f.name.to_lowercase();
+        // An append encodes with no existing value, so it would replace the
+        // donor's items with the new ones only. Refused, not merged.
+        let appends = matches!(
+            f.value,
+            PropertyEdit::ObjectArrayAppend(_) | PropertyEdit::StructArrayAppend { .. }
+        );
+        if appends
+            && donor
+                .iter()
+                .any(|(n, i, _)| *n == key && *i == f.array_index)
+        {
+            return Err(bad(format!(
+                "{}: an append inside a donor element would drop the donor's items; not supported",
+                f.name
+            )));
+        }
+        let bytes = field_bytes(session, f)?;
         match tags
             .iter_mut()
             .find(|(n, i, _)| *n == key && *i == f.array_index)

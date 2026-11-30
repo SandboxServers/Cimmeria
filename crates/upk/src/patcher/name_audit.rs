@@ -23,13 +23,12 @@ use std::ops::Range;
 
 use byteorder::{ByteOrder, LittleEndian};
 
+use super::layout::props_start;
 use crate::error::{Result, UpkError};
 use crate::package::Package;
 
 /// `RF_LoadForClient`: in a name entry's flags, and in an object's flags.
 const LOAD_FOR_CLIENT: u64 = 0x0001_0000_0000_0000;
-/// `RF_HasStack`: the object serializes an `FStateFrame`. Set on every actor.
-const RF_HAS_STACK: u64 = 0x0200_0000_0000_0000;
 
 /// Structs UE3 serializes as raw binary, not as a tagged list.
 const BINARY_STRUCTS: [&str; 12] = [
@@ -84,13 +83,7 @@ pub fn audit_client_names(package: &Package, range: Range<usize>) -> Result<Name
             continue;
         }
         let data = package.read_export_data(export)?;
-        let start = if export.object_flags & RF_HAS_STACK != 0 {
-            32
-        } else if package.export_class_name(export).ends_with("Component") {
-            8
-        } else {
-            4
-        };
+        let start = props_start(package, export);
         if data.len() < start + 8 {
             out.not_audited.push(index);
             continue;

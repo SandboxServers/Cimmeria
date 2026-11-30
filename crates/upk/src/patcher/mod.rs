@@ -21,6 +21,7 @@
 pub mod depends;
 pub mod export_create;
 mod host_splice;
+mod layout;
 pub mod name_audit;
 mod object_clone;
 mod property_remap;
@@ -30,6 +31,7 @@ pub mod raw_tables;
 pub mod struct_write;
 pub mod verify;
 pub mod verify_depends;
+mod verify_refs;
 
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;

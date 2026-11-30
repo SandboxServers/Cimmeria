@@ -6,7 +6,8 @@ use crate::patcher::property_write::{set_property, PropertyEdit, PropertyTarget}
 use crate::patcher::raw_tables::RawExport;
 use crate::patcher::verify::{verify, Expect, VerifyReport};
 use crate::patcher::PatchSession;
-use crate::Package;
+use crate::properties::parse_tagged_properties_strict;
+use crate::{NameEntry, Package};
 
 /// A package whose Material export holds `Diffuse` = `diffuse` and then `tail`
 /// as native data. `lead` is a name put first in the name table, which shifts
@@ -30,8 +31,9 @@ fn package_plus(
     }
     let texture_class = b.import("Engine", "Class", 0, "Texture2D");
     let material_class = b.import("Engine", "Class", 0, "Material");
-    b.export(texture_class, 0, "Diffuse", texture.to_vec());
+    b.export(texture_class, 0, "Diffuse", [&[0; 4][..], texture].concat());
     let mut mat = Vec::new();
+    Builder::i32s(&mut mat, &[0]); // NetIndex
     b.object_prop(&mut mat, "Diffuse", diffuse);
     b.none(&mut mat);
     mat.extend_from_slice(tail);
@@ -45,7 +47,7 @@ fn stock() -> Vec<u8> {
 }
 
 /// Verifies `patched` against `stock` through temp files.
-fn run(
+pub(super) fn run(
     tag: &str,
     stock: &[u8],
     patched: &[u8],
@@ -106,7 +108,7 @@ fn untouched_patch_verifies() {
         package_guid: [0; 4],
     };
     let mut data = Vec::new();
-    Builder::i32s(&mut data, &[none, 0]);
+    Builder::i32s(&mut data, &[-1, none, 0]);
     session.add_export(entry, data);
     let patched = session.finish().unwrap();
     let _ = std::fs::remove_file(stock_path);
@@ -196,8 +198,14 @@ fn array_package(raw: &[i32]) -> Vec<u8> {
     let mut b = Builder::default();
     let texture_class = b.import("Engine", "Class", 0, "Texture2D");
     let material_class = b.import("Engine", "Class", 0, "Material");
-    b.export(texture_class, 0, "Diffuse", vec![0xCD; 16]);
+    b.export(
+        texture_class,
+        0,
+        "Diffuse",
+        [&[0; 4][..], &[0xCD; 16]].concat(),
+    );
     let mut mat = Vec::new();
+    Builder::i32s(&mut mat, &[0]); // NetIndex
     b.tag(&mut mat, "Values", "ArrayProperty", raw.len() as i32 * 4);
     Builder::i32s(&mut mat, raw);
     b.none(&mut mat);
@@ -232,7 +240,7 @@ fn with_new_export_class(tail: &[u8], class_index: i32) -> (Vec<u8>, Vec<u8>) {
         package_guid: [0; 4],
     };
     let mut data = Vec::new();
-    Builder::i32s(&mut data, &[none, 0]);
+    Builder::i32s(&mut data, &[-1, none, 0]);
     data.extend_from_slice(tail);
     session.add_export(entry, data);
     (stock_bytes, session.finish().unwrap())
@@ -380,6 +388,56 @@ fn new_export_with_dangling_class_fails() {
     let report = run("vf-class-dangling", &stock_bytes, &patched, &[], &[]);
     assert!(
         failure(&report).starts_with("check 2 ") && failure(&report).contains("class -99"),
+        "{:?}",
+        report.lines
+    );
+}
+
+/// One IntProperty tag named `name` with size -1 and array index 0: its value
+/// would run backwards, so the strict reader must end the list unclosed.
+fn negative_size_tag(name: i32, int_type: i32) -> Vec<u8> {
+    let mut data = Vec::new();
+    Builder::i32s(&mut data, &[name, 0, int_type, 0, -1, 0]);
+    data
+}
+
+#[test]
+fn negative_tag_size_does_not_reparse_or_panic() {
+    // The strict reader refuses the unclosed list; a closed list still reads.
+    let names = ["None", "Bad", "IntProperty"].map(|n| NameEntry {
+        name: n.to_string(),
+        flags: 0,
+    });
+    assert!(parse_tagged_properties_strict(&negative_size_tag(1, 2), 0, &names).is_none());
+    assert!(parse_tagged_properties_strict(&[0u8; 8], 0, &names).is_some());
+
+    // A patched new export holding that tag fails check 6 and does not panic.
+    let stock_bytes = stock();
+    let mut session = PatchSession::open(write_temp("vf-negsize-stock", &stock_bytes)).unwrap();
+    let bad = session.ensure_name_with_flags("Bad", NAME_FLAGS);
+    let int_type = session.ensure_name_with_flags("IntProperty", NAME_FLAGS);
+    let name = session.ensure_name_with_flags("Negative", NAME_FLAGS);
+    let entry = RawExport {
+        class_index: -1,
+        super_index: 0,
+        outer: 0,
+        object_name: (name, 0),
+        archetype: 0,
+        object_flags: 0,
+        serial_size: 0,
+        serial_offset: 0,
+        component_map: Vec::new(),
+        export_flags: 0,
+        gen_net_obj_count: Vec::new(),
+        package_guid: [0; 4],
+    };
+    let tag = negative_size_tag(bad, int_type);
+    session.add_export(entry, [&(-1i32).to_le_bytes()[..], &tag].concat());
+    let patched = session.finish().unwrap();
+    let report = run("vf-negsize", &stock_bytes, &patched, &[], &[]);
+    assert!(!report.ok, "{:?}", report.lines);
+    assert!(
+        report.lines.iter().any(|l| l.contains("does not reparse")),
         "{:?}",
         report.lines
     );

@@ -192,6 +192,50 @@ fn donor_element_fields_are_copied_then_overridden() {
     assert_eq!(new[1].1, vec![4]); // copied from donor element 1, not 0
 }
 
+/// [1] `Target` whose `Stances` element 0 has an `Items` ref list [5, 6].
+fn items_package() -> Vec<u8> {
+    let mut b = Builder::default();
+    let class = b.import("Core", "Class", 0, "Thing");
+    let mut e = Vec::new();
+    b.object_array_prop(&mut e, "Items", &[5, 6]);
+    b.none(&mut e);
+    let mut t = vec![0; 4];
+    b.struct_array_prop(&mut t, "Stances", &[e]);
+    b.none(&mut t);
+    b.export(class, 0, "Target", t);
+    b.mark_client_loaded();
+    b.build()
+}
+
+#[test]
+fn append_inside_a_donor_element_with_that_field_is_refused() {
+    let mut s = PatchSession::open(write_temp("sw-items-refused", &items_package())).unwrap();
+    let base = DonorElement {
+        export: 1,
+        name: "Stances".into(),
+        index: 0,
+    };
+    let el = vec![vec![f("Items", PropertyEdit::ObjectArrayAppend(vec![9]))]];
+    let err = set_property(&mut s, &target("Stances"), &append(el, Some(base)))
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("would drop the donor's items"), "{err}");
+}
+
+#[test]
+fn append_inside_an_element_without_that_donor_field_writes_the_items() {
+    let mut s = session("sw-items-free");
+    let base = DonorElement {
+        export: 2,
+        name: "Stances".into(),
+        index: 1,
+    };
+    let el = vec![vec![f("Items", PropertyEdit::ObjectArrayAppend(vec![9]))]];
+    set_property(&mut s, &target("Stances"), &append(el, Some(base))).unwrap();
+    let (_, e) = stances_of("sw-items-free-out", s);
+    assert!(e[1].iter().any(|x| x.0 == "Items"));
+}
+
 #[test]
 fn struct_with_object_ref_field() {
     let mut s = session("sw-ref");

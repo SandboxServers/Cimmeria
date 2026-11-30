@@ -9,10 +9,10 @@
 //! table (`PatchSession::add_depends`).
 //!
 //! Known limits, kept honest because the K14 verifier shares them:
-//! - A `Properties` body is tagged properties then `None` with no NetIndex
-//!   prefix, because `verify` check 4 parses a new export from offset 0. A
-//!   real `Object` export carries a 4-byte NetIndex first; that mismatch is the
-//!   known K14 gap and is not fixed here.
+//! - A `Properties` body is an `Object`: NetIndex -1, then its tagged
+//!   properties, then `None`. A new component or actor is refused: a component
+//!   needs its TemplateOwnerClass prefix (`CloneOf` a donor component instead),
+//!   and an actor needs a level.
 //! - `CloneOf` and `clone_subtree` copy a class's native tail only when K11's
 //!   `tail_copies_verbatim` allows it; any other tail is refused.
 
@@ -27,6 +27,7 @@ use super::property_write::{apply_edits, export_index, list_start, parse_edits, 
 use super::raw_tables::{RawExport, RawImport};
 use super::struct_write::{field_bytes, FieldEdit};
 use super::verify::{verify, Expect, VerifyReport};
+use super::verify_refs;
 use super::{PatchSession, NAME_LOAD_MASK};
 use crate::error::{Result, UpkError};
 use crate::package::Package;
@@ -35,12 +36,15 @@ fn bad<T>(msg: impl Into<String>) -> Result<T> {
     Err(UpkError::Parse(msg.into()))
 }
 
+/// `RF_HasStack`: the object serializes an `FStateFrame` first (as in `layout`).
+const RF_HAS_STACK: u64 = 0x0200_0000_0000_0000;
+
 /// What the new export's serial data is.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub enum ExportBody {
     /// The bytes of stock export `export` (1-based), NetIndex set to -1.
     CloneOf { export: i32 },
-    /// Tagged properties then `None`, no tail.
+    /// NetIndex -1, tagged properties, then `None`; no tail.
     Properties(Vec<FieldEdit>),
 }
 
@@ -112,6 +116,33 @@ fn ref_exists(s: &PatchSession, r: i32) -> bool {
     }
 }
 
+/// Refuses a donor whose refs reach itself or an export under it (its outer
+/// chain, recursively). `CloneOf` copies one object, so those refs would still
+/// point at the donor; `clone_subtree` remaps them instead.
+fn refuse_self_refs(s: &PatchSession, index: usize, data: &[u8], start: usize) -> Result<()> {
+    let mut inside = vec![index];
+    let mut at = 0;
+    while at < inside.len() {
+        for child in children_of(s, inside[at]) {
+            if !inside.contains(&child) {
+                inside.push(child);
+            }
+        }
+        at += 1;
+    }
+    let refs = verify_refs::refs_in(data, start, &s.package.names);
+    if let Some(r) = refs
+        .iter()
+        .find(|&&r| r > 0 && inside.contains(&(r as usize - 1)))
+    {
+        return bad(format!(
+            "export {} refers to export {r} inside itself; CloneOf copies one object, use clone_subtree",
+            index + 1
+        ));
+    }
+    Ok(())
+}
+
 /// A stock export's bytes ready to copy: (data with NetIndex -1, end of its
 /// property list). The tail after `end` is refused unless K11 allows it.
 fn donor_bytes(s: &PatchSession, class: &str, export: i32) -> Result<(Vec<u8>, usize)> {
@@ -122,7 +153,9 @@ fn donor_bytes(s: &PatchSession, class: &str, export: i32) -> Result<(Vec<u8>, u
         ));
     }
     let mut data = s.export_data(index)?.to_vec();
-    let (_, none_at) = walk(s, &data, list_start(s, index)?)?;
+    let start = list_start(s, index)?;
+    refuse_self_refs(s, index, &data, start)?;
+    let (_, none_at) = walk(s, &data, start)?;
     let end = none_at + 8;
     if !tail_copies_verbatim(class, &data[end..]) {
         return bad(format!(
@@ -145,7 +178,7 @@ pub fn donor_tail_len(s: &PatchSession, class: &str, export: i32) -> Result<u32>
 
 fn properties_bytes(s: &mut PatchSession, fields: &[FieldEdit]) -> Result<Vec<u8>> {
     let mut seen: Vec<(String, i32)> = Vec::new();
-    let mut out = Vec::new();
+    let mut out = (-1i32).to_le_bytes().to_vec();
     for f in fields {
         let key = (f.name.to_lowercase(), f.array_index);
         if seen.contains(&key) {
@@ -188,7 +221,19 @@ pub fn create_export(session: &mut PatchSession, spec: &NewExport) -> Result<i32
             let flags = session.raw_export(donor)?.export_flags;
             (donor_bytes(session, &spec.class, *export)?.0, flags)
         }
-        ExportBody::Properties(fields) => (properties_bytes(session, fields)?, 0),
+        ExportBody::Properties(fields) => {
+            // The prefix a Properties body cannot write: an FStateFrame (actor)
+            // or a TemplateOwnerClass (component) comes before the NetIndex.
+            if spec.object_flags & RF_HAS_STACK != 0 {
+                return bad("a new actor needs a level");
+            }
+            if spec.class.ends_with("Component") {
+                return bad(
+                    "a new component needs its template prefix; use CloneOf of a donor component",
+                );
+            }
+            (properties_bytes(session, fields)?, 0)
+        }
     };
     let class_index = class_import(session, &spec.class_package, &spec.class);
     let name_index = session.ensure_name_with_flags(&spec.name, NAME_LOAD_MASK);
@@ -392,10 +437,21 @@ pub fn create_verified(
     edits_json: Option<&str>,
     report: impl FnMut(String),
 ) -> Result<VerifyReport> {
+    let scratch = format!("{output}.partial");
+    // The scratch file is written before the check, so it must never be the input.
+    // Two missing paths do not count as the same file: both canonicalize to Err.
+    if matches!(
+        (
+            std::path::Path::new(input).canonicalize(),
+            std::path::Path::new(&scratch).canonicalize()
+        ),
+        (Ok(a), Ok(b)) if a == b
+    ) {
+        return bad(format!("{scratch} is the input; choose another output"));
+    }
     let mut session = PatchSession::open(input)?;
     let made = apply_spec(&mut session, spec_json, edits_json, report)?;
     let bytes = session.finish()?;
-    let scratch = format!("{output}.partial");
     std::fs::write(&scratch, &bytes)?;
     let verdict = Package::open(input).and_then(|stock| {
         let patched = Package::open(&scratch)?;
