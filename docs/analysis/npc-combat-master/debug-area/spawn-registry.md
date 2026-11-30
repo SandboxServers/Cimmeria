@@ -72,8 +72,8 @@ The two respawn targets are seeded neutral (`aggression_override` 3) and do not 
 | Spawn | Tag | Template | x | y | z | Heading | r | Respawn | Teleport |
 |---|---|---|---|---|---|---|---|---|---|
 | 14300 | DebugArea_Ref_NID | 24 NID Guard | 100 | 5.38 | -860 | 1.5708 | 18* | 20 | `.gotolocation DebugArea 100 5.38 -860` |
-| 14301 | DebugArea_Ref_PRU | 4 Prisoner retrieval unit | 60 | 5.52 | -850 | 1.5708 | 18* | 20 | `.gotolocation DebugArea 60 5.52 -850` |
-| 14302 | DebugArea_Ref_ScavDog | 76 ScavDog | 90 | 5.13 | -900 | 1.5708 | 18* | 20 | `.gotolocation DebugArea 90 5.13 -900` |
+| 14301 | DebugArea_Ref_PRU | 4 Prisoner retrieval unit | 150 | 0.12 | -840 | 1.5708 | 18* | 20 | `.gotolocation DebugArea 150 0.12 -840` |
+| 14302 | DebugArea_Ref_ScavDog | 76 ScavDog | 90 | 5.41 | -905 | 1.5708 | 18* | 20 | `.gotolocation DebugArea 90 5.41 -905` |
 | 14303 | DebugArea_Ref_JaffaGuard | 1380 Praxis Jaffa Guard | 40 | 5.38 | -890 | 1.5708 | 28 | 20 | `.gotolocation DebugArea 40 5.38 -890` |
 | 14304 | DebugArea_Ref_JaffaLieutenant | 1381 Praxis Jaffa Lieutenant | 40 | 5.25 | -900 | 1.5708 | 28 | 20 | `.gotolocation DebugArea 40 5.25 -900` |
 
@@ -130,7 +130,7 @@ Slope Patrol (13240, template 1340) and Wander (13241, template 1341) have no `a
 
 ## Overlapping aggro radii
 
-A pair is flagged when the two aggro circles intersect on the XZ plane: distance < r_a + r_b. The distance is between the two spawn points. The geometry comes from the table above (RECONSTRUCTED). 57 pairs are flagged, in the Z4, Z5, Z6, Z8, Z9 and Z12 groups. No roster pair (14340-14364), no Z13 pair and no Z14 pair is flagged. The Patrol and Wander rows (13240-13241) are not in any flagged pair.
+A pair is flagged when the two aggro circles intersect on the XZ plane: distance < r_a + r_b. The distance is between the two spawn points. The geometry comes from the table above (RECONSTRUCTED). 56 pairs are flagged (57 before NM-F04 moved 14301 out of the 14301-14303 overlap), in the Z4, Z5, Z6, Z8, Z9 and Z12 groups. No roster pair (14340-14364), no Z13 pair and no Z14 pair is flagged. The Patrol and Wander rows (13240-13241) are not in any flagged pair.
 
 - Z6 Praxis with Praxis: 13600-13601, 13600-13602, 13601-13602.
 - Z6 Praxis with NID: 13600-13603, 13600-13604, 13600-13605, 13601-13603, 13601-13604, 13601-13605, 13602-13603, 13602-13604, 13602-13605.
@@ -143,11 +143,13 @@ A pair is flagged when the two aggro circles intersect on the XZ plane: distance
 - Z6 Green with Yellow: 13610-13612, 13610-13613, 13611-13612, 13611-13613.
 - Z8 riflemen: 13620-13621, 13620-13622, 13621-13622.
 - Z9 operatives: 13630-13631, 13630-13632, 13630-13633, 13631-13632, 13631-13633, 13632-13633. Z9 respawn targets (neutral, do not aggro): 13640-13641 (12 u apart, radii 18 + 18).
-- Z12 reference: 14301-14303, 14303-14304.
+- Z12 reference: 14303-14304.
 - Z4 yard hostiles: 13210-13211, 13210-13212, 13211-13212.
 - Z5 slope assist trio: 13243-13244.
 
 The Z6 pairs are the designed fights; the sight and pull limits are in the file comment and are not restated here. The Z9 operatives overlap each other as a group of four. The Z8 riflemen overlap by radius only: their distance (37-40 u) is more than their 25 u radius.
+
+NM-F04 applied the layout plan's two moves (14301 to the plaza, 14302 5 m south). Spawn 14365 (the NM-D11 Ashrak variant, template 1397) is NOT seeded: NM-D11 had not merged on this branch, so template 1397 does not exist. When NM-D11 lands it takes (190, 6.66, -890) from the plan; recheck 14361, 13620 and 14301 margins then. Obstacles are UNVERIFIED (NM-F07 FU-3); nothing here is lab-tested.
 
 ## Open items
 
