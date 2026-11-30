@@ -22,17 +22,21 @@ asks what the client keeps playing on its own.
 Status labels follow the campaign: Original asset verified, Original client
 code verified (static), Strongly inferred, Current Cimmeria runtime observed
 (in-process tests only), Unknown.
+'Original client code verified (static)' is a local label for a read of the
+decompile, not an observed run; it sits between Original asset verified and
+Strongly inferred.
 
 ## Short answer
 
-1. **TopPlayback is real but unreachable.** It is an `SGWAnim_SequenceListPlayer`
+1. **TopPlayback is real, and the one decompiled play op cannot reach it.** It is an `SGWAnim_SequenceListPlayer`
    in the top AnimTree, under `TopPlaybackChooser`. The client caches it, but
-   every Kismet animation op filters its lookup to the pawn's main (bottom)
-   tree, so no shipped or patched Kismet op that targets the pawn can drive it.
+   the play op `FUN_00dcc570` filters its lookup to the pawn's main (bottom)
+   tree; the other six callers of `FUN_00dcf220` are not decompiled (Q1), so a
+   route is not excluded (STRONGLY INFERRED).
 2. **The death freeze stops only the bottom mesh.** `SeqAct_FreezeThaw` sets
    its freeze bit on `pawn+0x34c` (the main mesh) only. The top mesh, attached
-   by socket, keeps running its looping `sIdle1` after death. That loop is the
-   "upper half still moving" the testers saw.
+   by socket, keeps running its looping `sIdle1` after death. That loop is the likely cause of the
+   "upper half still moving" the testers saw (STRONGLY INFERRED; the tick path is not decompiled, Q4, Q5).
 3. **The server is not the cause.** Repeated unchanged corpse rows hold the
    client yaw still (filter maths); NM-D12a is not needed (strongly inferred).
 4. **No K0-tool edit list is proven sufficient.** Every candidate needs either
@@ -44,15 +48,18 @@ code verified (static), Strongly inferred, Current Cimmeria runtime observed
 
 | Fact | Evidence | Class / status |
 |---|---|---|
-| Export #189 is `SGWAnim_SequenceListPlayer`, `NodeName = TopPlayback` | `upk_info --exports 199`, `--properties 188` | ORIGINAL CLIENT VERIFIED / Original asset verified |
+| Export #189 is `SGWAnim_SequenceListPlayer`, `NodeName = TopPlayback` | `upk_info --exports 199`, `--properties 189` | ORIGINAL CLIENT VERIFIED / Original asset verified |
 | Its parent is `TopPlaybackChooser` #19 (`AnimNodeBlendList`), child 2; child 1 is #18 leading to `AnimNodeSequence` #21 (`sIdle1`, `bPlaying` true, `bLooping` true) | `upk_info --properties` on #19, #21 | ORIGINAL CLIENT VERIFIED / Original asset verified |
 | Top AnimTree #41: `Children` points to #19; `PreviewSkelMesh` #191; `PreviewAnimSets` #39 | `upk_info --properties` on #41 | ORIGINAL CLIENT VERIFIED / Original asset verified |
 | The bottom tree's `Playback` is #188, same class, under `PlaybackChooser` | `upk_info` | ORIGINAL CLIENT VERIFIED / Original asset verified |
-| BodySet #44 `CachedNodeNames = [PlaybackChooser, Playback]`: TopPlayback is **not** in the main list | `upk_info --properties 43` | ORIGINAL CLIENT VERIFIED / Original asset verified |
-| BodySocket on #43 (`slot Weapon`, socket `TopSocket`, tree = top tree, `bShareParentAnimTree` false) carries its own `CachedNodeNames` listing all four names | `upk_info --properties 42` | ORIGINAL CLIENT VERIFIED / Original asset verified |
+| BodySet #44 `CachedNodeNames = [PlaybackChooser, Playback]`: TopPlayback is **not** in the main list | `upk_info --properties 44` | ORIGINAL CLIENT VERIFIED / Original asset verified |
+| BodySocket on #43 (`slot Weapon`, socket `TopSocket`, tree = top tree, `bShareParentAnimTree` false) carries its own `CachedNodeNames` listing all four names | `upk_info --properties 43` | ORIGINAL CLIENT VERIFIED / Original asset verified |
 | The socket's list **is** read by native code: `FUN_00e7b7c0` caches the main tree's nodes from `BodySet+0x3c`, then walks each attached component in the pawn's `+0x430` map and caches that mesh's tree nodes from the component entry's `+0x3c` list. So TopPlayback is cached in `pawn+0x3fc`, tagged with the **top** tree | decompile `0x00e7b7c0` (calls `FUN_00e7b690` twice; map lookup `FUN_01101e40`) | ORIGINAL CLIENT VERIFIED / Original client code verified (static) |
 | The play op filters on tree: `FUN_00dcc570` gets the mesh from `FUN_00dca410` (pawn => `pawn+0x34c`), then calls `FUN_00dcf220(pawn+0x3fc, name, number, mesh+0x2a0, bSearch)`. `FUN_00dcf220` returns a cached node only if `node+0x3c == tree+0x3c`; with `bSearch` it searches only that tree (`FUN_00687680(tree, name)`) | decompiles `0x00dcc570`, `0x00dcf220` | ORIGINAL CLIENT VERIFIED / Original client code verified (static) |
-| Nothing shipped activates TopPlayback; no Kismet op names it (NY-54f sweep) and no op could reach it if one did | NY-54f, `creature-oneshot-activation.md` §1.1-1.3 and §5, plus the two rows above | STRONGLY INFERRED / Strongly inferred |
+| Nothing shipped activates TopPlayback; no Kismet op names it (NY-54f sweep) and the one play op decompiled could not reach it | NY-54f, `creature-oneshot-activation.md` §1.1-1.3 and §5, plus the two rows above | STRONGLY INFERRED / Strongly inferred |
+
+All `#N` in this table are 0-based `upk_info` indexes, as in
+`twilla-two-part-presentation.md`.
 
 Correction to earlier notes: adding TopPlayback to #44's `CachedNodeNames`
 (op U3) is **not** a fix and is not needed. The socket list already caches it;
@@ -70,11 +77,11 @@ The bottom set is #38 (exports 22-29), the top set #39 (exports 30-37).
 | Clip | Length | Bottom node that plays it today | Top node that could play it | Class / status |
 |---|---|---|---|---|
 | `sIdle1` | 1.867 | #20 `AnimNodeSequence` (loop) | #21 `AnimNodeSequence` (loop, always on) | ORIGINAL CLIENT VERIFIED / Original asset verified |
-| `sMAttack1` (melee) | 1.433 | `Playback` #188 via Kismet (seed 3123 `sAnimOneShot`) | `TopPlayback` #189, unreachable | as above; seed CURRENT CIMMERIA IMPLEMENTATION |
-| `sRAttack1` (ranged; also `sRAttack2` 1.367, `sRAttack3` 2.8) | 3.367 | `Playback` #188 (seed 3124) | `TopPlayback` #189, unreachable | as above |
-| `sHit` | 2.167 | `Playback` #188 | `TopPlayback` #189, unreachable | ORIGINAL CLIENT VERIFIED / Original asset verified |
-| `sDeath1` | 1.2 | `Playback` #188, Kismet #1362 with `bSearchAnimTree` | `TopPlayback` #189, unreachable | ORIGINAL CLIENT VERIFIED (death-kismet-graph.md) |
-| `sDeath1Pose` | 0.033 | none: the witness path never plays it | `TopPlayback` #189, unreachable | ORIGINAL CLIENT VERIFIED / Original asset verified |
+| `sMAttack1` (melee) | 1.433 | `Playback` #188 via Kismet (seed 3123 `sAnimOneShot`) | `TopPlayback` #189, unreachable in the decompiled op | as above; seed CURRENT CIMMERIA IMPLEMENTATION |
+| `sRAttack1` (ranged; also `sRAttack2` 1.367, `sRAttack3` 2.8) | 3.367 | `Playback` #188 (seed 3124) | `TopPlayback` #189, unreachable in the decompiled op | as above |
+| `sHit` | 2.167 | `Playback` #188 | `TopPlayback` #189, unreachable in the decompiled op | ORIGINAL CLIENT VERIFIED / Original asset verified |
+| `sDeath1` | 1.2 | `Playback` #188, Kismet #1362 with `bSearchAnimTree` | `TopPlayback` #189, unreachable in the decompiled op | ORIGINAL CLIENT VERIFIED (death-kismet-graph.md) |
+| `sDeath1Pose` | 0.033 | none: the witness path never plays it | `TopPlayback` #189, unreachable in the decompiled op | ORIGINAL CLIENT VERIFIED / Original asset verified |
 
 Today the top half plays only `sIdle1`, in all states. This also settles O3 of
 `creature-oneshot-activation.md`: `sMAttack1` and `sRAttack1` are in the
@@ -95,8 +102,14 @@ census: 16 `AnimSequence`, 4 `AnimNodeBlendList`, 2 `AnimNodeSequence`,
 | The play op bails on a mesh with `0x40000` set (`FUN_00dcc570`), and the mesh refresh `FUN_00e7b4c0` skips `FUN_00608320` only for a mesh carrying `0x40000`, checked per attached mesh and for the main mesh separately | decompiles `0x00dcc570`, `0x00e7b4c0` | ORIGINAL CLIENT VERIFIED / Original client code verified (static) |
 | So after death the bottom mesh freezes on its last `sDeath1` frame, while the top mesh keeps ticking `#21 sIdle1` (`bLooping` true) on a frozen socket | the three rows above | STRONGLY INFERRED / Strongly inferred |
 
+The conclusion in the row above is conditional on Q5. The `BSF_Dead` handler
+`0x00e6e330` (and `0x00e791d0` when actor `+0x398` is set), recorded in
+`docs/analysis/lab-autopilot/ue3-backport-verified.md` line 108, is not
+decompiled here, and either could pause or stop attached components. Until Q5
+is read, "the top mesh keeps ticking" is not established.
+
 This answers U4 of `twilla-two-part-presentation.md` on static evidence:
-death does not stop the upper half. Whether `sIdle1` reads as "turning" to a
+death is not shown to stop the upper half. Whether `sIdle1` reads as "turning" to a
 player is a lab question (V04-4).
 
 ## Step 4: a repeated unchanged movement row
@@ -105,7 +118,9 @@ player is a lab question (V04-4).
 filter for other entities. `SGWAvatarFilter::Input` (`0x00e81970`) takes
 `yawDelta = new - stored`, clamps and damps it into an angular velocity;
 `Output` (`0x00e81dc0`) gives `yaw = lastYaw + yawVelocity * t`. An identical
-row gives a zero delta, so the velocity decays and the yaw holds. A repeated
+row gives a zero delta, so the velocity decays and the yaw holds (assuming the angular damping factor is
+below 1.0, which `position-updates.md` states only for the position term; not
+decompiled here). A repeated
 row cannot start a turn. A large jump snaps through the teleport threshold
 `DAT_01e69c90`.
 
@@ -119,7 +134,7 @@ INFERRED.
 |---|---|---|
 | Both components carry the same six `KD_MOBs` ability entries (same imports); `BodyParticles` and `BodySounds` are empty on both | `upk_info --properties 42, 43` | ORIGINAL CLIENT VERIFIED / Original asset verified |
 | The Twilla event rows 3123 and 3124 carry `sAnimOneShot` and `useAnims=1` only: no `pfx` or `sfx` | `db/resources/Events/Seed/creature_v2_events.sql` lines 22-70 | CURRENT CIMMERIA IMPLEMENTATION |
-| So no Twilla effect exists to clean up today, on either half. The "ranged effect missing" FAIL row is a missing-FX seed matter (reserved ids 1616-1617, 3126-3127, D-NM10), not a cleanup bug | rows above | STRONGLY INFERRED / Strongly inferred |
+| So no Twilla effect exists to clean up today, on either half. The "ranged effect missing" FAIL row (`evidence/uat-row-map-2.md` line 117, row 5, NM-D12) is a missing-FX seed matter (reserved ids 1616-1617, 3126-3127, D-NM10), not a cleanup bug | rows above | STRONGLY INFERRED / Strongly inferred |
 | The FreezeThaw freeze does not reach the top mesh (step 3), so a future effect parented to a top-mesh socket would keep animating after death unless it is ended by its own sequence | step 3 | STRONGLY INFERRED / Strongly inferred |
 
 ## Step 6: NM-K07 edit list (O11)
@@ -140,11 +155,11 @@ what it would need and why it is not sufficient on its own.
 
 | Op | Packet | Operation | Supported today | Reuse | Missing feature | Ref or export work | Validation | Owner |
 |---|---|---|---|---|---|---|---|---|
-| O11 | K07 | Twilla TopPlayback activation: neutral row U18 (activate an AnimTree node) | no | U7 + U11 | the node's parent and class are now known (#189 under #19, child 2); no Kismet op can reach the top tree (tree filter in `FUN_00dcf220`), so a data-only activation has no trigger | none until a route exists | U14; U22 lab-load | NM-K07 (decision), K11 records |
-| O11a | K07 | Add `TopPlaybackChooser`, `TopPlayback` to BodySet #44 `CachedNodeNames` | yes (U3) | `set-properties` NameArray | **not useful**: the socket list already caches them, and the op still filters on the main tree | `MOB_TwillaTree.upk` export 44 (1-based) | `audit-names --strict` | dropped (NM-D21 evidence) |
-| O11b | K07 | Set `bShareParentAnimTree = true` in #43's BodySocket struct, so the top mesh is driven by the bottom tree and freezes with it | no (U6/U7: the field sits inside a struct array) | U6 struct writer on a donor element | struct-array element write | export 43 (1-based), BodySocket element 0; bone-name match between top and bottom skeletons not checked (risk in `twilla-two-part-presentation.md` §3.1 shape 2) | U14; U22 lab-load; V04-4 grading | NM-K15 builds U6/U7; NM-K07 applies |
+| O11 | K07 | Twilla TopPlayback activation: neutral row U18 (activate an AnimTree node) | no | U7 + U11 | the node's parent and class are now known (#189 under #19, child 2); the decompiled play op cannot reach the top tree (tree filter in `FUN_00dcf220`; other callers open, Q1), so a data-only activation has no trigger | none until a route exists | U14; U22 lab-load | NM-K07 (decision), K11 records |
+| O11a | K07 | Add `TopPlaybackChooser`, `TopPlayback` to BodySet #44 `CachedNodeNames` | yes (U3) | `set-properties` NameArray | **not useful**: the socket list already caches them, and the op still filters on the main tree | `MOB_TwillaTree.upk` export #44 (0-based `upk_info` index; 1-based 45) | `audit-names --strict` | dropped (NM-D21 evidence) |
+| O11b | K07 | Set `bShareParentAnimTree = true` in #43's BodySocket struct, so the top mesh is driven by the bottom tree and freezes with it | no (U6/U7: the field sits inside a struct array) | U6 struct writer on a donor element | struct-array element write | export #43 (0-based; 1-based 44), BodySocket element 0; bone-name match between top and bottom skeletons not checked (risk in `twilla-two-part-presentation.md` §3.1 shape 2) | U14; U22 lab-load; V04-4 grading | NM-K15 builds U6/U7; NM-K07 applies |
 | O11c | K07 | Make the top tree hold a pose after death: switch `TopPlaybackChooser` #19 to `TopPlayback` and play `sDeath1` / `sDeath1Pose` there | no route | none in the patcher | a client code or script route that resolves an attached mesh's tree (native change, or a caller of `FUN_00dcf220` that passes an attached tree, not yet found) | none in the package | lab | owner decision (client code change) |
-| O11d | K07 | Stop `sIdle1` on #21 (`bLooping` false or `bPlaying` false) | yes (U2 Bool) | `set-properties` | **rejected**: stops the idle while alive too | export 21 (1-based) | -- | not to be used |
+| O11d | K07 | Stop `sIdle1` on #21 (`bLooping` false or `bPlaying` false) | yes (U2 Bool) | `set-properties` | **rejected**: stops the idle while alive too | export #21 (0-based; 1-based 22) | -- | not to be used |
 
 Verdict for D21-2: **no K0-tool edit list is proven sufficient.** O11b is the
 only candidate inside the patcher's design; it waits on NM-K15 and carries the
@@ -168,6 +183,7 @@ NM-D12 ruling; this note recommends closing it if V04-4 confirms the loop.
 | Q2 | Do the top and bottom skeletons share bone names, so `bShareParentAnimTree` can work? | read both meshes' bone tables (`upk_info` or `cimmeria-upk-objects inspect-export`) |
 | Q3 | Does the looping top `sIdle1` read as "turning" to a player after death? | V04-4 lab row (ask the user first) |
 | Q4 | Is `FUN_00608320` the anim-tick or the component-refresh call skipped for frozen meshes? | decompile `0x00608320`; affects only the wording of step 3 |
+| Q5 | Does the BSF_Dead handler (`0x00e6e330`, `0x00e791d0`) or any tick path stop attached components' animation? | decompile both |
 
 ## Sources
 
@@ -176,6 +192,7 @@ NM-D12 ruling; this note recommends closing it if V04-4 confirms the loop.
 - `docs/reverse-engineering/findings/death-kismet-graph.md`
 - `docs/protocol/position-updates.md` lines 359-457
 - `docs/analysis/npc-combat-master/worknotes/nm-d12-twilla.md`, `NM-D12.md`
+- [uat-row-map-2.md](../evidence/uat-row-map-2.md), line 117 (row 5)
 - `docs/engine/upk-patcher-capabilities.md`
 - `db/resources/Events/Seed/creature_v2_events.sql`
 - Headless Ghidra (read-only) on 2026-11-30: `0x00dcf220`, `0x00dcc570`,
