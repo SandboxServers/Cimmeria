@@ -258,11 +258,11 @@ Each wave ships as one PR from its integration branch (D-NM18); details in [work
 |---|---|---|---|---|---|
 | A1 | 6 | P0 investigations and shared trace | campaign docs PR merged | `npc-combat-master/a1-integration` (`nm-a1-int`) | NM-A06, then NM-A01..A05 |
 | A2 | 3 | P0 client RE (docs only) | campaign docs PR merged | `npc-combat-master/a2-integration` (`nm-a2-int`) | NM-A07..A09 |
-| A3 | 6 | P0 fixes, aim-gate scenarios and the pipeline doc | A1, A2, B2 and R1 merged (R1 feeds A11, A12, A13); each reserved fix spec written at gate | `npc-combat-master/a3-integration` (`nm-a3-int`) | NM-A10..A14, then A18 |
+| A3 | 6 | P0 fixes, aim-gate scenarios and the pipeline doc | A1, A2, B2 and R1 merged (R1 feeds A11, A12, A13); G0 merged; each reserved fix spec written at gate | `npc-combat-master/a3-integration` (`nm-a3-int`) | NM-A10..A14, then A18 |
 | R1 | 6 | Review-3 investigations: player melee path, target-frame causes, Beacon circles, body dimensions, Ashrak weapon, Twilla upper half (docs only) | review-3 amendment merged | `npc-combat-master/r1-integration` (`nm-r1-int`) | NM-A21, A19, A22, B10, D20, D21 |
 | A4 | 3 | Per-ability cast scheduling and projectile travel (D-NM5, D-NM6) | A3 merged; NM-C08 merged (A16) | `npc-combat-master/a4-integration` (`nm-a4-int`) | NM-A15, A16, A17 |
 | B1 | 5 | Turn-rate core, collision RE, movement investigations | campaign docs PR merged | `npc-combat-master/b1-integration` (`nm-b1-int`) | NM-B01, B03, B05, B06, B08 |
-| B2 | 7 | Turn-rate callers, appearance-proxy size RE, body radius, NID cover fix, convergence and hold-distance investigations, spacing fix | B1 merged (B04 also NM-B10, wave R1; B12 also B04, B10, B11, B13 and its gate) | `npc-combat-master/b2-integration` (`nm-b2-int`) | NM-B02, B09, B11, B13, B04, B07, then B12 |
+| B2 | 7 | Turn-rate callers, appearance-proxy size RE, body radius, NID cover fix, convergence and hold-distance investigations, spacing fix | B1 and G0 merged (B04 also NM-B10, wave R1; B12 also B04, B10, B11, B13 and its gate) | `npc-combat-master/b2-integration` (`nm-b2-int`) | NM-B02, B09, B11, B13, B04, B07, then B12 |
 | C1 | 7 | One-shot route and binding registry (docs only) | campaign docs PR merged | `npc-combat-master/c1-integration` (`nm-c1-int`) | NM-C01..C06, then C06a |
 | C2 | 7 | Projectile, sound, death RE; hit coverage; patch register; player Abilities RE (optional) | C1 merged (C12, C06b); A1 merged (C11) | `npc-combat-master/c2-integration` (`nm-c2-int`) | NM-C07..C12, then C06b if scheduled |
 | V0 | 2 | Early one-shot route rows and lab probe (D-NM28) | C1 merged (NM-C01); review-3 amendment merged; V00 also lab yes (D-NM28 approved 2026-11-30) | `npc-combat-master/v0-integration` (`nm-v0-int`) | NM-C14a, then V00 |
@@ -286,7 +286,7 @@ Each wave ships as one PR from its integration branch (D-NM18); details in [work
 | V2 | 1 | Lab checkpoint: turning, spacing, cover, disengage (D-NM25) | B2 and A3 merged; lab yes | `npc-combat-master/v2-integration` (`nm-v2-int`) | NM-V02 |
 | V3 | 1 | Lab checkpoint: client patches and presentation rows (D-NM25) | K1a and C3 merged; lab yes | `npc-combat-master/v3-integration` (`nm-v3-int`) | NM-V03 |
 | V4 | 1 | Lab checkpoint: per-NPC corrections before the roster rollout (D-NM25) | D2, D3, K1b and K2 merged; NM-V03 done; lab yes | `npc-combat-master/v4-integration` (`nm-v4-int`) | NM-V04 |
-| G0 | 1 | § 15 regression guards: player death and Release, several attackers, seeded cooldowns | review-3 follow-up merged (before A3, A4 and B2 change those paths) | `npc-combat-master/g0-integration` (`nm-g0-int`) | NM-G08 |
+| G0 | 1 | § 15 regression guards: player death and Release, several attackers, seeded cooldowns | review-3 follow-up merged; A3 and B2 wait for it | `npc-combat-master/g0-integration` (`nm-g0-int`) | NM-G08 |
 | G1 | 2 | Coverage matrix and tester checklist | waves A-F, G0, K1a, K1b and K2 merged | `npc-combat-master/g1-integration` (`nm-g1-int`) | NM-G01, G02 |
 | G2 | 3 | Final lab run, tester retest, fix packets | G1, E3, K1b and K2 merged; V1-V4 run (D-NM25 approved); lab yes; colo deploy | `npc-combat-master/g2-integration` (`nm-g2-int`) | NM-G03, G04, then G05 |
 | G3 | 2 | Campaign review and close-out | G2 done | `npc-combat-master/g3-integration` (`nm-g3-int`) | NM-G06, then G07 |

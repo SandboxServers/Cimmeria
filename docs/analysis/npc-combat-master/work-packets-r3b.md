@@ -73,7 +73,7 @@ Six RE packets, docs only. Integration branch `npc-combat-master/r1-integration`
 
 **Steps.** 1. Read the Beacon package's `ComponentKismetData` and BodySet effect entries. 2. For the circles and for the beam separately: the emitter, who spawns it (sequence, op, event), what ends it (a stop event, LifeSpan, owner destruction, or nothing), and whether ending it needs a server event. 3. Map each of the ten lifecycle events below to the server event or packet that should end each effect: NPC death, player death, target loss, disengage, leash reset, despawn, respawn, ability interruption, effect cancellation, effect expiry.
 
-**Acceptance.** A22-1: circles and beam each have an owner and an end mechanism, or `UNRESOLVED` with the next source (C15). A22-2: the 10-event table, two columns (beam, circles), each cell a server action or "client ends it itself" with evidence.
+**Acceptance.** A22-1: circles and beam each have an owner and an end mechanism, or `UNRESOLVED` with the next source (C15). A22-2: the 10-event table, two columns (beam, circles), each cell a server action or "client ends it itself" with evidence. A beam cell with no evidence may be marked `UNRESOLVED` with the next source to check; the NM-A12 work on that cell then stays BlockedDependency until that evidence exists.
 
 **Rules.** The shared block above, with `<ID>` = `NM-A22`.
 

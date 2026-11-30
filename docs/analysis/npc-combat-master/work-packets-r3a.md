@@ -132,8 +132,8 @@ Baseline (main 0c2a641ec, CURRENT CIMMERIA IMPLEMENTATION): `property_write.rs` 
 ```rust
 pub struct Expect { pub export: i32, pub class: Option<String> }   // 1-based; class by object name
 pub struct VerifyReport { pub lines: Vec<String>, pub ok: bool }
-/// Checks, in order: (1) both packages open; (2) name, import and export tables of `stock`
-/// are an unchanged prefix of `patched`'s; (3) every stock export not in `touched` has
+/// Checks, in order: (1) both packages open; (2) the name and import tables of `patched` equal `stock`'s exactly; every stock export not in `touched` has an identical export-table entry; for a touched export only `serial_size` and `serial_offset` may differ from stock (the writer relocates a replaced export), and no other field of its entry may change;
+/// (3) every stock export not in `touched` has
 /// byte-identical data; (4) every touched or new export reparses with
 /// `parse_tagged_properties_with_end`, and its bytes after `None` equal the stock tail
 /// (new exports: no tail unless `Expect` allows it); (5) every object ref in a touched or
@@ -295,7 +295,7 @@ Two packets. Integration branch `npc-combat-master/v0-integration`, worktree `nm
 **Files.**
 
 - `db/resources/Events/Seed/creature_v2_events.sql` (70 lines): a `-- NM-C14a` block with the two event sets, two sequences, their `event_sets_sequences` rows and the six `sequences_nvp` rows, each preceded by a `-- STRONGLY INFERRED (NM-C01): ...` comment like the existing rows.
-- `db/resources/Entities/Seed/npc_ability_presentation.sql`: the `(76, 1433)` row's `event_set_id` 1600 -> 1624 and the `(73, 1433)` row's 1612 -> 1625, each comment line updated to cite NM-C14a. Sets 1600 and 1612 stay in the seed, unused.
+- `db/resources/Entities/Seed/npc_ability_presentation.sql`: the `(76, 1433)` row's `event_set_id` 1600 -> 1624 and the `(73, 1433)` row's 1612 -> 1625, each comment line updated to cite NM-C14a. Sets 1600 and 1612 stay in the seed, unused unless a creature rolls back under the NM-V00 outcome (its `event_set_id` returns to the standby set).
 - `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/corrective/scavdog.rs` (110 lines): update `live_db_scavdog_mob_strike_binds_set_1600` to the new binding (rename it `..._binds_set_1624`), and add `live_db_lenny_mob_strike_binds_set_1625` with the sequence's script name and three NVPs asserted.
 - `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/roster/presentation.rs` (217 lines): only assertions that pin `(73, 1433) -> 1612` or `(76, 1433) -> 1600`, if any; the set-1612 and set-1600 resolution assertions stay.
 
@@ -340,7 +340,7 @@ Two packets. Integration branch `npc-combat-master/v0-integration`, worktree `nm
 - V00-11: damage and animation stay in sync: the damage row lands within 100 ms of the clip's contact frame (packet tap against the screen recording).
 - V00-12: AMBRat 74 is not probed (no attack clip; NM-C03 searches for one, contract C15).
 
-**Outcome.** All of V00-1, 2, 6, 7, 8 and 9 pass on both bodies -> NM-C14 applies the route to Carnosaur and Rhinolion. ScavDog fails and Lenny passes -> the clip route is at fault for ScavDog; the architect rules. Both fail, or V00-6, 7 or 8 fails -> the route is not used: an NM-G05 cut restores the 1600 and 1612 bindings, and the `oneshot-route.md` § 5 Standby rows move to NM-K05's main table (D-NM10, approved).
+**Outcome (per creature; a campaign-internal decision, no owner call).** A creature keeps the one-shot route only if every one of its own gates passes: V00-1, 2, 6, 7, 8 and 9 on its body. A creature that fails any of them rolls back to its standby route: the `(76, 1433)` row's `event_set_id` returns to 1600 (ScavDog) or the `(73, 1433)` row's to 1612 (Lenny), and the matching `oneshot-route.md` § 5 Standby rows move to NM-K05's main table (D-NM10, approved) through an NM-G05 cut. Examples: both bodies pass, both keep the route; ScavDog passes and Lenny fails V00-1, 2 or 9, ScavDog keeps 1624 and Lenny rolls back to 1612; both fail, both roll back. Carnosaur and Rhinolion have no probe of their own, so NM-C14 applies the route to them only when both ScavDog and Lenny pass; otherwise they stay on the standby route. The architect records the per-creature outcome in the ledger.
 
 **Acceptance.** V00-A: every row graded with evidence, or `Test blocked` with the reason. V00-B: the header follows contract C14 (server commit of `v0-integration`, host, client build, "stock client, no campaign patch").
 

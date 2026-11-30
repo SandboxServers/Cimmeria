@@ -42,7 +42,7 @@ Status: **yes** (supported and tested on fixtures), **partial**, **no**, **never
 | U11 | Create a new export (class, outer, archetype, flags) in a package with no `Level` (creature, UI, AnimTree packages) | no | `object_clone.rs` remap helpers | `export_create.rs`; `Level` requirement lifted for non-map packages | new export reparses; class ref is the expected class; U14 | NM-K13 |
 | U12 | Clone a subtree within or between packages that have no `Level` | no | U9 | `clone_subtree` without a `Level` | as U11 | NM-K13 |
 | U13 | Add a missing class or object import | partial (only as part of U9 remap) | `ensure_import_from` | standalone import append | import table append-only; U14 | NM-K13 |
-| U14 | Verify a patched package against its stock source: table prefix unchanged, untouched exports byte-identical, touched exports reparse with their native tail, refs in range and of the expected class, names load | partial (U9 reopens and compares untouched bytes) | reopen in `object_clone.rs`; `name_audit.rs` | one `verify` command for every edit kind | its own fixture tests | NM-K14 |
+| U14 | Verify a patched package against its stock source: name and import tables equal stock, untouched export entries and bytes identical, touched entries change only `serial_size` and `serial_offset`, touched exports reparse with their native tail, refs in range and of the expected class, names load | partial (U9 reopens and compares untouched bytes) | reopen in `object_clone.rs`; `name_audit.rs` | one `verify` command for every edit kind | its own fixture tests | NM-K14 |
 | U15 | Remap refs inside object arrays beyond the 7 in `OBJECT_ARRAYS` (`Sockets`, `Children`) and inside struct fields | no | `property_remap.rs` | list entries; struct-field walk | U14 check 5 | NM-K13 |
 | U16 | Keep an export's native tail (bytes after `None`) through an edit | partial (U2 keeps it; no test pins it) | `property_write.rs` | a fixture with a tail | U14 check 4 | NM-K12 (test) |
 | U17 | Name load bits: reuse a name only when its client load bits match | yes (`ensure_name_with_flags`, `audit-names`) | `mod.rs`, `name_audit.rs` | -- | `audit-names --strict` empty on client-loaded exports | -- (patch 010 froze clients; 011 fixed it) |
@@ -58,7 +58,7 @@ Each step is a separate milestone. A later one never stands in for an earlier on
 
 1. The edit file names its op rows from the table above. A missing op means a packet, not a workaround.
 2. The output reopens and every touched export reparses (U2, U14).
-3. `upk_patch audit-names --strict` is empty on client-loaded exports (U17).
+3. `upk_patch audit-names <package> --strict` is empty on client-loaded exports (U17).
 4. `upk_patch verify` passes against the stock package (U14, once NM-K14 has merged).
 5. The original client loads it in the lab with no freeze or crash, before it goes into the signed manifest (U22). A swapped manifest entry keeps its `after` links valid.
 6. The behaviour the patch is for is graded in the lab or by a tester, as its own milestone.
