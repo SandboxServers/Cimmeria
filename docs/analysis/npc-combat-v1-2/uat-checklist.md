@@ -62,7 +62,7 @@ PRU (set 2) have no melee ability, so their melee item does not apply.
 
 | Row | Item | Setup | Expected result | Evidence (C8) | Class target | NY packet | Lab (NY-50/51) | Owner (NY-52) |
 |---|---|---|---|---|---|---|---|---|
-| P1 | Ranged attack animation | Stand 5 m off at 65 5.8 -850; target it | The drone moves to its firing position and back | screenshot; ability state in the server log | ORIGINAL CLIENT VERIFIED | none (reference) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| P1 | Ranged attack animation | Stand 5 m off at 150 -0.1 -845; target it | The drone moves to its firing position and back | screenshot; ability state in the server log | ORIGINAL CLIENT VERIFIED | none (reference) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
 | P2 | Projectile and particles | As P1 | The energy beam leaves its emitter toward you | screenshot; `spawn_actor` for the beam | ORIGINAL CLIENT VERIFIED (renders; findings §2) | none (reference) | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
 | P3 | Attack sound | As P1 | The beam's sound | `audio.event` | UNRESOLVED (not observed in V1) | none | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
 | P4 | Hit reaction, normal, crit, glancing, miss | Hit it; repeat until each result shows | It reacts; each result plays its own event | screenshot; `abilities.sequence` per result code | STRONGLY INFERRED (shared fix, NY-11) | NY-11 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
@@ -79,7 +79,7 @@ sequence 3100 (`npc_ability_presentation` row 76/1433).
 
 | Row | Item | Setup | Expected result | Evidence (C8) | Class target | NY packet | Lab (NY-50/51) | Owner (NY-52) |
 |---|---|---|---|---|---|---|---|---|
-| S1 | Melee attack animation | Stand 5 m off at 95 5.8 -900 for 5 s, then walk into reach (91.5 5.8 -900) | A bite: the dog plays `sAttack1` | screenshot; `abilities.sequence` 1433 | ORIGINAL CLIENT VERIFIED (asset); RECONSTRUCTED (pairing) | NY-31 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
+| S1 | Melee attack animation | Stand 5 m off at 95 5.6 -905 for 5 s, then walk into reach (91.5 5.6 -905) | A bite: the dog plays `sAttack1` | screenshot; `abilities.sequence` 1433 | ORIGINAL CLIENT VERIFIED (asset); RECONSTRUCTED (pairing) | NY-31 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
 | S2 | Attack sound | As S1 | The `mob_scav/s/attack` sound | `audio.event` for the scav bank path | ORIGINAL CLIENT VERIFIED (bank path); STRONGLY INFERRED (who plays it) | NY-31 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
 | S3 | Projectile and particles | As S1 | The VFX-ScavDog attack emitter at the top socket; no projectile | `spawn_actor` for the emitter | ORIGINAL CLIENT VERIFIED (asset); RECONSTRUCTED (pairing) | NY-31 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |
 | S4 | Hit reaction, normal, crit, glancing, miss | Hit it; repeat until each result shows | It reacts; each result uses its `KD_MOBs` entry | screenshot; `abilities.sequence` per result code | STRONGLY INFERRED (KD_MOBs keys ORIGINAL CLIENT VERIFIED) | NY-11, NY-31 | open | BlockedDependency (NY-52: Lomiada after L3 and the fixes) |

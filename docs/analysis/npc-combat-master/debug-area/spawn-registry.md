@@ -23,7 +23,7 @@
 
 ## Registry
 
-Teleport: `.gotolocation DebugArea <x> <y> <z>` (the form the Debug Area guide uses). `x`, `y`, `z` are the spawn's own coordinates.
+Teleport: each row shows a stop from the guide's [Combat test route](../../../content/debug-area.md#combat-test-route) (the layout proposal's Route order): outside every aggro radius, not the NPC's own coordinates. The x, y, z columns are the spawn's own coordinates.
 
 Aggro radius `r` is in game units. `18*` marks a template with no `aggro_radius` value, so the default applies (STRONGLY INFERRED). `respawn` is the row's `respawn_secs` or the template's when the row sets none.
 
@@ -33,16 +33,16 @@ Stationary: no row is stationary except 14344 and 14346 in Z14 (marked in that t
 
 | Spawn | Tag | Template | x | y | z | Heading | r | Respawn | Teleport |
 |---|---|---|---|---|---|---|---|---|---|
-| 13600 | DebugArea_Arena_Praxis1 | 1370 Op-CORE Soldier | 378 | -11.12 | -738 | -1.5708 | 28 | 30 | `.gotolocation DebugArea 378 -11.12 -738` |
-| 13601 | DebugArea_Arena_Praxis2 | 1371 Praxis Jaffa | 378 | -11.12 | -741 | -1.5708 | 28 | 30 | `.gotolocation DebugArea 378 -11.12 -741` |
-| 13602 | DebugArea_Arena_Praxis3 | 1370 Op-CORE Soldier | 378 | -11.12 | -744 | -1.5708 | 28 | 30 | `.gotolocation DebugArea 378 -11.12 -744` |
-| 13603 | DebugArea_Arena_NID1 | 1372 NID Guard | 354 | -11.12 | -738 | 1.5708 | 30 | 30 | `.gotolocation DebugArea 354 -11.12 -738` |
-| 13604 | DebugArea_Arena_NID2 | 1372 NID Guard | 354 | -11.12 | -741 | 1.5708 | 30 | 30 | `.gotolocation DebugArea 354 -11.12 -741` |
-| 13605 | DebugArea_Arena_NID3 | 1372 NID Guard | 354 | -11.12 | -744 | 1.5708 | 30 | 30 | `.gotolocation DebugArea 354 -11.12 -744` |
-| 13610 | DebugArea_Arena_Green1 | 1373 Green Sniper | 364 | -11.12 | -700 | -1.5708 | 26 | 30 | `.gotolocation DebugArea 364 -11.12 -700` |
-| 13611 | DebugArea_Arena_Green2 | 1373 Green Sniper | 364 | -11.12 | -696 | -1.5708 | 26 | 30 | `.gotolocation DebugArea 364 -11.12 -696` |
-| 13612 | DebugArea_Arena_Yellow1 | 1374 Yellow Faction | 343 | -11.12 | -700 | 1.5708 | 26 | 30 | `.gotolocation DebugArea 343 -11.12 -700` |
-| 13613 | DebugArea_Arena_Yellow2 | 1374 Yellow Faction | 343 | -11.12 | -696 | 1.5708 | 26 | 30 | `.gotolocation DebugArea 343 -11.12 -696` |
+| 13600 | DebugArea_Arena_Praxis1 | 1370 Op-CORE Soldier | 378 | -11.12 | -738 | -1.5708 | 28 | 30 | `stop 23: .gotolocation DebugArea 320 -10.81 -725` |
+| 13601 | DebugArea_Arena_Praxis2 | 1371 Praxis Jaffa | 378 | -11.12 | -741 | -1.5708 | 28 | 30 | `stop 23: .gotolocation DebugArea 320 -10.81 -725` |
+| 13602 | DebugArea_Arena_Praxis3 | 1370 Op-CORE Soldier | 378 | -11.12 | -744 | -1.5708 | 28 | 30 | `stop 23: .gotolocation DebugArea 320 -10.81 -725` |
+| 13603 | DebugArea_Arena_NID1 | 1372 NID Guard | 354 | -11.12 | -738 | 1.5708 | 30 | 30 | `stop 23: .gotolocation DebugArea 320 -10.81 -725` |
+| 13604 | DebugArea_Arena_NID2 | 1372 NID Guard | 354 | -11.12 | -741 | 1.5708 | 30 | 30 | `stop 23: .gotolocation DebugArea 320 -10.81 -725` |
+| 13605 | DebugArea_Arena_NID3 | 1372 NID Guard | 354 | -11.12 | -744 | 1.5708 | 30 | 30 | `stop 23: .gotolocation DebugArea 320 -10.81 -725` |
+| 13610 | DebugArea_Arena_Green1 | 1373 Green Sniper | 364 | -11.12 | -700 | -1.5708 | 26 | 30 | `stop 23: .gotolocation DebugArea 320 -10.81 -725` |
+| 13611 | DebugArea_Arena_Green2 | 1373 Green Sniper | 364 | -11.12 | -696 | -1.5708 | 26 | 30 | `stop 23: .gotolocation DebugArea 320 -10.81 -725` |
+| 13612 | DebugArea_Arena_Yellow1 | 1374 Yellow Faction | 343 | -11.12 | -700 | 1.5708 | 26 | 30 | `stop 23: .gotolocation DebugArea 320 -10.81 -725` |
+| 13613 | DebugArea_Arena_Yellow2 | 1374 Yellow Faction | 343 | -11.12 | -696 | 1.5708 | 26 | 30 | `stop 23: .gotolocation DebugArea 320 -10.81 -725` |
 
 Fight 1 is the NID squad against the Praxis squad. Fight 2 is the Green and Yellow pairs. The Z6 notes in the file give the sight and pull limits.
 
@@ -50,20 +50,20 @@ Fight 1 is the NID squad against the Praxis squad. Fight 2 is the Green and Yell
 
 | Spawn | Tag | Template | x | y | z | Heading | r | Respawn | Teleport |
 |---|---|---|---|---|---|---|---|---|---|
-| 13620 | DebugArea_Cover_Rifleman1 | 1375 Cover Rifleman (use cover) | 166 | 6.7 | -930 | 1.5708 | 25 | 30 | `.gotolocation DebugArea 166 6.7 -930` |
-| 13621 | DebugArea_Cover_Rifleman2 | 1375 Cover Rifleman (use cover) | 142 | 6.7 | -958 | 1.9415 | 25 | 30 | `.gotolocation DebugArea 142 6.7 -958` |
-| 13622 | DebugArea_Cover_Rifleman3 | 1375 Cover Rifleman (use cover) | 181.33 | 6.58 | -964.62 | 0.1133 | 25 | 30 | `.gotolocation DebugArea 181.33 6.58 -964.62` |
+| 13620 | DebugArea_Cover_Rifleman1 | 1375 Cover Rifleman (use cover) | 166 | 6.7 | -930 | 1.5708 | 25 | 30 | `stop 3: .gotolocation DebugArea 135 6.68 -925` |
+| 13621 | DebugArea_Cover_Rifleman2 | 1375 Cover Rifleman (use cover) | 142 | 6.7 | -958 | 1.9415 | 25 | 30 | `stop 3: .gotolocation DebugArea 135 6.68 -925` |
+| 13622 | DebugArea_Cover_Rifleman3 | 1375 Cover Rifleman (use cover) | 181.33 | 6.58 | -964.62 | 0.1133 | 25 | 30 | `stop 3: .gotolocation DebugArea 135 6.68 -925` |
 
 ### Z9 death and respawn (spawns 13630-13641)
 
 | Spawn | Tag | Template | x | y | z | Heading | r | Respawn | Teleport |
 |---|---|---|---|---|---|---|---|---|---|
-| 13630 | DebugArea_Death_Operative1 | 1376 NID Operative (lethal) | 466 | 13.33 | -911 | -1.5708 | 10 | 60 | `.gotolocation DebugArea 466 13.33 -911` |
-| 13631 | DebugArea_Death_Operative2 | 1376 NID Operative (lethal) | 466 | 13.91 | -915 | -1.5708 | 10 | 60 | `.gotolocation DebugArea 466 13.91 -915` |
-| 13632 | DebugArea_Death_Operative3 | 1376 NID Operative (lethal) | 466 | 14.25 | -919 | -1.5708 | 10 | 60 | `.gotolocation DebugArea 466 14.25 -919` |
-| 13633 | DebugArea_Death_Operative4 | 1376 NID Operative (lethal) | 469 | 12.86 | -913 | -1.5708 | 10 | 60 | `.gotolocation DebugArea 469 12.86 -913` |
-| 13640 | DebugArea_Respawn_Fast | 1377 Respawn Timer Target (neutral) | 430 | 9.86 | -910 | 2.2143 | 18* | 10 (row) | `.gotolocation DebugArea 430 9.86 -910` |
-| 13641 | DebugArea_Respawn_Slow | 1377 Respawn Timer Target (neutral) | 430 | 10.03 | -922 | 0.9273 | 18* | 30 (template) | `.gotolocation DebugArea 430 10.03 -922` |
+| 13630 | DebugArea_Death_Operative1 | 1376 NID Operative (lethal) | 466 | 13.33 | -911 | -1.5708 | 10 | 60 | `stop 30: .gotolocation DebugArea 455 14.77 -935` |
+| 13631 | DebugArea_Death_Operative2 | 1376 NID Operative (lethal) | 466 | 13.91 | -915 | -1.5708 | 10 | 60 | `stop 30: .gotolocation DebugArea 455 14.77 -935` |
+| 13632 | DebugArea_Death_Operative3 | 1376 NID Operative (lethal) | 466 | 14.25 | -919 | -1.5708 | 10 | 60 | `stop 30: .gotolocation DebugArea 455 14.77 -935` |
+| 13633 | DebugArea_Death_Operative4 | 1376 NID Operative (lethal) | 469 | 12.86 | -913 | -1.5708 | 10 | 60 | `stop 30: .gotolocation DebugArea 455 14.77 -935` |
+| 13640 | DebugArea_Respawn_Fast | 1377 Respawn Timer Target (neutral) | 430 | 9.86 | -910 | 2.2143 | 18* | 10 (row) | `stop 30: .gotolocation DebugArea 455 14.77 -935` |
+| 13641 | DebugArea_Respawn_Slow | 1377 Respawn Timer Target (neutral) | 430 | 10.03 | -922 | 0.9273 | 18* | 30 (template) | `stop 30: .gotolocation DebugArea 455 14.77 -935` |
 
 The two respawn targets are seeded neutral (`aggression_override` 3) and do not aggro.
 
@@ -71,18 +71,18 @@ The two respawn targets are seeded neutral (`aggression_override` 3) and do not 
 
 | Spawn | Tag | Template | x | y | z | Heading | r | Respawn | Teleport |
 |---|---|---|---|---|---|---|---|---|---|
-| 14300 | DebugArea_Ref_NID | 24 NID Guard | 100 | 5.38 | -860 | 1.5708 | 18* | 20 | `.gotolocation DebugArea 100 5.38 -860` |
-| 14301 | DebugArea_Ref_PRU | 4 Prisoner retrieval unit | 60 | 5.52 | -850 | 1.5708 | 18* | 20 | `.gotolocation DebugArea 60 5.52 -850` |
-| 14302 | DebugArea_Ref_ScavDog | 76 ScavDog | 90 | 5.13 | -900 | 1.5708 | 18* | 20 | `.gotolocation DebugArea 90 5.13 -900` |
-| 14303 | DebugArea_Ref_JaffaGuard | 1380 Praxis Jaffa Guard | 40 | 5.38 | -890 | 1.5708 | 28 | 20 | `.gotolocation DebugArea 40 5.38 -890` |
-| 14304 | DebugArea_Ref_JaffaLieutenant | 1381 Praxis Jaffa Lieutenant | 40 | 5.25 | -900 | 1.5708 | 28 | 20 | `.gotolocation DebugArea 40 5.25 -900` |
+| 14300 | DebugArea_Ref_NID | 24 NID Guard | 100 | 5.38 | -860 | 1.5708 | 18* | 20 | `stop 7: .gotolocation DebugArea 75 5.19 -880` |
+| 14301 | DebugArea_Ref_PRU | 4 Prisoner retrieval unit | 150 | 0.12 | -840 | 1.5708 | 18* | 20 | `stop 9: .gotolocation DebugArea 125 -3.96 -840` |
+| 14302 | DebugArea_Ref_ScavDog | 76 ScavDog | 90 | 5.41 | -905 | 1.5708 | 18* | 20 | `stop 5: .gotolocation DebugArea 70 9.56 -920` |
+| 14303 | DebugArea_Ref_JaffaGuard | 1380 Praxis Jaffa Guard | 40 | 5.38 | -890 | 1.5708 | 28 | 20 | `stop 6: .gotolocation DebugArea 75 5.19 -885` |
+| 14304 | DebugArea_Ref_JaffaLieutenant | 1381 Praxis Jaffa Lieutenant | 40 | 5.25 | -900 | 1.5708 | 28 | 20 | `stop 6: .gotolocation DebugArea 75 5.19 -885` |
 
 ### Z13 creatures (spawns 14320-14321)
 
 | Spawn | Tag | Template | x | y | z | Heading | r | Respawn | Teleport |
 |---|---|---|---|---|---|---|---|---|---|
-| 14320 | DebugArea_NT_Titan | 79 Straegis Titan | 540 | 16.62 | -710 | -2.2866 | 18* | 30 | `.gotolocation DebugArea 540 16.62 -710` |
-| 14321 | DebugArea_NT_Horden | 72 Horden | 320 | -1.93 | -820 | -2.6891 | 18* | 30 | `.gotolocation DebugArea 320 -1.93 -820` |
+| 14320 | DebugArea_NT_Titan | 79 Straegis Titan | 540 | 16.62 | -710 | -2.2866 | 18* | 30 | `stop 29: .gotolocation DebugArea 515 12.38 -710` |
+| 14321 | DebugArea_NT_Horden | 72 Horden | 320 | -1.93 | -820 | -2.6891 | 18* | 30 | `stop 26: .gotolocation DebugArea 295 -4.54 -820` |
 
 The Titan row sets no `aggression_override` (NULL, so the template default applies). The `40` on that row is its `loot_table_id` (the crystal drop, NX-13 and D-NX8 in the creatures file header), not an aggression value.
 
@@ -92,21 +92,21 @@ All rows have a 20 s respawn and heading 3.1416. Stationary rows are marked.
 
 | Spawn | Tag | Template | x | y | z | r | Stationary | Teleport |
 |---|---|---|---|---|---|---|---|---|
-| 14340 | DebugArea_NR_Creature_AMBRat | 74 AMBRat | -25 | 30.45 | -770 | 18* | no | `.gotolocation DebugArea -25 30.45 -770` |
-| 14341 | DebugArea_NR_Creature_Carnosaur | 71 Carnosaur | -20 | 33.16 | -725 | 18* | no | `.gotolocation DebugArea -20 33.16 -725` |
-| 14342 | DebugArea_NR_Creature_Rhinolion | 75 Rhinolion | -20 | 37.13 | -670 | 18* | no | `.gotolocation DebugArea -20 37.13 -670` |
-| 14343 | DebugArea_NR_Creature_Lenny | 73 Lenny | 5 | 16.10 | -800 | 18* | no | `.gotolocation DebugArea 5 16.10 -800` |
-| 14344 | DebugArea_NR_Creature_TwillaTree | 80 Twilla Tree | 125 | -12.10 | -765 | 18* | yes | `.gotolocation DebugArea 125 -12.10 -765` |
-| 14345 | DebugArea_NR_Straegis_Fighter | 78 Straegis Fighter | 120 | -8.87 | -810 | 18* | no | `.gotolocation DebugArea 120 -8.87 -810` |
-| 14346 | DebugArea_NR_Straegis_Beacon | 77 Straegis Beacon | 205 | -10.47 | -800 | 18* | yes | `.gotolocation DebugArea 205 -10.47 -800` |
-| 14347 | DebugArea_NR_Mechanical_MalfunctioningDrone | 69 Malfunctioning Drone | 250 | -8.61 | -805 | 18* | no | `.gotolocation DebugArea 250 -8.61 -805` |
-| 14348 | DebugArea_NR_Mechanical_BattleWalker | 70 BattleWalker | 275 | 5.35 | -665 | 18* | no | `.gotolocation DebugArea 275 5.35 -665` |
-| 14349 | DebugArea_NR_Mechanical_AncientDrone | 81 Ancient Drone | 195 | -2.16 | -845 | 18* | no | `.gotolocation DebugArea 195 -2.16 -845` |
-| 14360 | DebugArea_NR_Human_Firearm | 1395 NR Firearm Human | 80 | 21.31 | -960 | 18* | no | `.gotolocation DebugArea 80 21.31 -960` |
-| 14361 | DebugArea_NR_Jaffa_Staff | 34 SGC Jaffa | 150 | 5.62 | -880 | 18* | no | `.gotolocation DebugArea 150 5.62 -880` |
-| 14362 | DebugArea_NR_Goauld_Ribbon | 211 Ashrak Assassin | 46 | 5.19 | -810 | 18* | no | `.gotolocation DebugArea 46 5.19 -810` |
-| 14363 | DebugArea_NR_Unarmed_Fists | 82 Bull Jaffa | 10 | 5.19 | -850 | 18* | no | `.gotolocation DebugArea 10 5.19 -850` |
-| 14364 | DebugArea_NR_Mechanical_HostileDrone | 1396 NR Hostile Drone | 420 | 4.13 | -860 | 18* | no | `.gotolocation DebugArea 420 4.13 -860` |
+| 14340 | DebugArea_NR_Creature_AMBRat | 74 AMBRat | -25 | 30.45 | -770 | 18* | no | `stop 16: .gotolocation DebugArea -25 31.65 -795` |
+| 14341 | DebugArea_NR_Creature_Carnosaur | 71 Carnosaur | -20 | 33.16 | -725 | 18* | no | `stop 17: .gotolocation DebugArea -20 34.4 -700` |
+| 14342 | DebugArea_NR_Creature_Rhinolion | 75 Rhinolion | -20 | 37.13 | -670 | 18* | no | `stop 18: .gotolocation DebugArea -20 36.79 -695` |
+| 14343 | DebugArea_NR_Creature_Lenny | 73 Lenny | 5 | 16.10 | -800 | 18* | no | `stop 15: .gotolocation DebugArea -20 29.19 -800` |
+| 14344 | DebugArea_NR_Creature_TwillaTree | 80 Twilla Tree | 125 | -12.10 | -765 | 18* | yes | `stop 11: .gotolocation DebugArea 100 -4.48 -765` |
+| 14345 | DebugArea_NR_Straegis_Fighter | 78 Straegis Fighter | 120 | -8.87 | -810 | 18* | no | `stop 10: .gotolocation DebugArea 95 -4.45 -810` |
+| 14346 | DebugArea_NR_Straegis_Beacon | 77 Straegis Beacon | 205 | -10.47 | -800 | 18* | yes | `stop 24: .gotolocation DebugArea 185 -6.21 -815` |
+| 14347 | DebugArea_NR_Mechanical_MalfunctioningDrone | 69 Malfunctioning Drone | 250 | -8.61 | -805 | 18* | no | `stop 25: .gotolocation DebugArea 230 -5.29 -820` |
+| 14348 | DebugArea_NR_Mechanical_BattleWalker | 70 BattleWalker | 275 | 5.35 | -665 | 18* | no | `stop 22: .gotolocation DebugArea 250 0.59 -665` |
+| 14349 | DebugArea_NR_Mechanical_AncientDrone | 81 Ancient Drone | 195 | -2.16 | -845 | 18* | no | `stop 1: .gotolocation DebugArea 175 -0.05 -860` |
+| 14360 | DebugArea_NR_Human_Firearm | 1395 NR Firearm Human | 80 | 21.31 | -960 | 18* | no | `stop 4: .gotolocation DebugArea 55 29.73 -960` |
+| 14361 | DebugArea_NR_Jaffa_Staff | 34 SGC Jaffa | 150 | 5.62 | -880 | 18* | no | `stop 8: .gotolocation DebugArea 125 1.82 -880` |
+| 14362 | DebugArea_NR_Goauld_Ribbon | 211 Ashrak Assassin | 46 | 5.19 | -810 | 18* | no | `stop 13: .gotolocation DebugArea 70 3.5 -810` |
+| 14363 | DebugArea_NR_Unarmed_Fists | 82 Bull Jaffa | 10 | 5.19 | -850 | 18* | no | `stop 14: .gotolocation DebugArea -5 21.45 -830` |
+| 14364 | DebugArea_NR_Mechanical_HostileDrone | 1396 NR Hostile Drone | 420 | 4.13 | -860 | 18* | no | `stop 27: .gotolocation DebugArea 395 -2.81 -860` |
 
 The roster rows 14340-14349 and 14360-14364 are the NR pens in the Z14 block. The pen rows are 40 m or more apart.
 
@@ -114,15 +114,15 @@ The roster rows 14340-14349 and 14360-14364 are the NR pens in the Z14 block. Th
 
 | Spawn | Tag | Template | x | y | z | r | Teleport |
 |---|---|---|---|---|---|---|---|
-| 13210 | DebugArea_Yard_Hostile_1 | 35 SGC Ba'al Jaffa | 436 | -1.61 | -800 | 18* | `.gotolocation DebugArea 436 -1.61 -800` |
-| 13211 | DebugArea_Yard_Hostile_2 | 24 NID Guard | 440 | -1.11 | -796 | 18* | `.gotolocation DebugArea 440 -1.11 -796` |
-| 13212 | DebugArea_Yard_Hostile_3 | 78 Straegis Fighter | 436 | -1.86 | -792 | 18* | `.gotolocation DebugArea 436 -1.86 -792` |
-| 13240 | DebugArea_Slope_Patrol | 1340 Patroller (path 13200) | 28 | 12.39 | -760 | 18* | `.gotolocation DebugArea 28 12.39 -760` |
-| 13241 | DebugArea_Slope_Wander | 1341 Wanderer (roam radius 8 u) | 74 | -0.25 | -746 | 18* | `.gotolocation DebugArea 74 -0.25 -746` |
-| 13242 | DebugArea_Slope_Leash | 1342 Leash test | 60 | 5.08 | -680 | 12 (template 1342) | `.gotolocation DebugArea 60 5.08 -680` |
-| 13243 | DebugArea_Slope_Assist_A | 1343 Assist trio | 116 | -7.19 | -696 | 6 (template 1343) | `.gotolocation DebugArea 116 -7.19 -696` |
-| 13244 | DebugArea_Slope_Assist_B | 1343 Assist trio | 116 | -7.19 | -690 | 6 (template 1343) | `.gotolocation DebugArea 116 -7.19 -690` |
-| 13245 | DebugArea_Slope_Assist_C | 1343 Assist trio | 116 | -7.19 | -710 | 6 (template 1343) | `.gotolocation DebugArea 116 -7.19 -710` |
+| 13210 | DebugArea_Yard_Hostile_1 | 35 SGC Ba'al Jaffa | 436 | -1.61 | -800 | 18* | `stop 28: .gotolocation DebugArea 415 -6.67 -775` |
+| 13211 | DebugArea_Yard_Hostile_2 | 24 NID Guard | 440 | -1.11 | -796 | 18* | `stop 28: .gotolocation DebugArea 415 -6.67 -775` |
+| 13212 | DebugArea_Yard_Hostile_3 | 78 Straegis Fighter | 436 | -1.86 | -792 | 18* | `stop 28: .gotolocation DebugArea 415 -6.67 -775` |
+| 13240 | DebugArea_Slope_Patrol | 1340 Patroller (path 13200) | 28 | 12.39 | -760 | 18* | `stop 12: .gotolocation DebugArea 50 6.07 -770` |
+| 13241 | DebugArea_Slope_Wander | 1341 Wanderer (roam radius 8 u) | 74 | -0.25 | -746 | 18* | `stop 20: .gotolocation DebugArea 55 3.73 -720` |
+| 13242 | DebugArea_Slope_Leash | 1342 Leash test | 60 | 5.08 | -680 | 12 (template 1342) | `stop 19: .gotolocation DebugArea 45 10.25 -690` |
+| 13243 | DebugArea_Slope_Assist_A | 1343 Assist trio | 116 | -7.19 | -696 | 6 (template 1343) | `stop 21: .gotolocation DebugArea 100 -4.82 -700` |
+| 13244 | DebugArea_Slope_Assist_B | 1343 Assist trio | 116 | -7.19 | -690 | 6 (template 1343) | `stop 21: .gotolocation DebugArea 100 -4.82 -700` |
+| 13245 | DebugArea_Slope_Assist_C | 1343 Assist trio | 116 | -7.19 | -710 | 6 (template 1343) | `stop 21: .gotolocation DebugArea 100 -4.82 -700` |
 
 Respawn is 30 s on every row in this table (the row's `respawn_secs`). Heading: 13210-13212 -1.5708; 13240-13241 0.0; 13242-13245 -1.5708. Slope Patrol (13240) follows path 13200 with a 4 s point delay. None of these rows is stationary.
 
@@ -130,7 +130,7 @@ Slope Patrol (13240, template 1340) and Wander (13241, template 1341) have no `a
 
 ## Overlapping aggro radii
 
-A pair is flagged when the two aggro circles intersect on the XZ plane: distance < r_a + r_b. The distance is between the two spawn points. The geometry comes from the table above (RECONSTRUCTED). 57 pairs are flagged, in the Z4, Z5, Z6, Z8, Z9 and Z12 groups. No roster pair (14340-14364), no Z13 pair and no Z14 pair is flagged. The Patrol and Wander rows (13240-13241) are not in any flagged pair.
+A pair is flagged when the two aggro circles intersect on the XZ plane: distance < r_a + r_b. The distance is between the two spawn points. The geometry comes from the table above (RECONSTRUCTED). 56 pairs are flagged (57 before NM-F04 moved 14301 out of the 14301-14303 overlap), in the Z4, Z5, Z6, Z8, Z9 and Z12 groups. No roster pair (14340-14364), no Z13 pair and no Z14 pair is flagged. The Patrol and Wander rows (13240-13241) are not in any flagged pair.
 
 - Z6 Praxis with Praxis: 13600-13601, 13600-13602, 13601-13602.
 - Z6 Praxis with NID: 13600-13603, 13600-13604, 13600-13605, 13601-13603, 13601-13604, 13601-13605, 13602-13603, 13602-13604, 13602-13605.
@@ -143,11 +143,13 @@ A pair is flagged when the two aggro circles intersect on the XZ plane: distance
 - Z6 Green with Yellow: 13610-13612, 13610-13613, 13611-13612, 13611-13613.
 - Z8 riflemen: 13620-13621, 13620-13622, 13621-13622.
 - Z9 operatives: 13630-13631, 13630-13632, 13630-13633, 13631-13632, 13631-13633, 13632-13633. Z9 respawn targets (neutral, do not aggro): 13640-13641 (12 u apart, radii 18 + 18).
-- Z12 reference: 14301-14303, 14303-14304.
+- Z12 reference: 14303-14304.
 - Z4 yard hostiles: 13210-13211, 13210-13212, 13211-13212.
 - Z5 slope assist trio: 13243-13244.
 
 The Z6 pairs are the designed fights; the sight and pull limits are in the file comment and are not restated here. The Z9 operatives overlap each other as a group of four. The Z8 riflemen overlap by radius only: their distance (37-40 u) is more than their 25 u radius.
+
+NM-F04 applied the layout plan's two moves (14301 to the plaza, 14302 5 m south). Spawn 14365 (the NM-D11 Ashrak variant, template 1397) is NOT seeded: NM-D11 had not merged on this branch, so template 1397 does not exist. When NM-D11 lands it takes (190, 6.66, -890) from the plan; recheck 14361, 13620 and 14301 margins then. Obstacles are UNVERIFIED (NM-F07 FU-3); nothing here is lab-tested.
 
 ## Open items
 

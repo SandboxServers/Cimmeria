@@ -140,4 +140,78 @@ mod live_db {
             assert_eq!(r.faction, Some(HOSTILE_FACTION as i32), "{tag} faction");
         }
     }
+
+    /// NM-F04 (layout-proposal.md, TEST ONLY, NOT TESTED LIVE in a client):
+    /// the PRU and ScavDog sit where the approved layout puts them, read
+    /// through the database loader. The spacing rule is checked against every
+    /// other world-1300 row loaded, using the proposal's own radii for the
+    /// two pairs the move was made to clear (14300-14302 needs 46 m; 14301
+    /// needs 40 m from 14361 and 46 m from 14300; 14302 needs 48 m from 14303
+    /// and 14304). Obstacles are UNVERIFIED
+    /// against runtime collision (NM-F07 FU-3). Revert proof: restoring the
+    /// old coordinates (60, -850) and (90, -900) fails the pins and puts
+    /// 14300-14302 at 41.2 m.
+    #[tokio::test]
+    async fn live_db_debug_area_reference_spawn_moves() {
+        let pool = require_db_or_skip!();
+        let rows: Vec<SpawnRecord> = load_spawns_from_db(&pool)
+            .await
+            .expect("load_spawns_from_db must succeed")
+            .into_iter()
+            .filter(|r| {
+                r.world_name == crate::cell::service::tests::npc_ai::debug_area_combat::WORLD
+            })
+            .collect();
+        let at = |id: i32| {
+            rows.iter()
+                .find(|r| r.spawn_id == id)
+                .unwrap_or_else(|| panic!("no spawn {id}"))
+        };
+        let gap = |a: i32, b: i32| (at(a).x - at(b).x).hypot(at(a).z - at(b).z);
+
+        let pru = at(14301);
+        assert_eq!((pru.x, pru.y, pru.z), (150.0, 0.12, -840.0), "PRU spot");
+        let dog = at(14302);
+        assert_eq!((dog.x, dog.y, dog.z), (90.0, 5.41, -905.0), "ScavDog spot");
+
+        // Needs from the proposal: max(40, R(a) + R(b) + 2), R 26 for 14300, 18 for the rest.
+        assert!(
+            gap(14300, 14302) >= 46.0,
+            "14300-14302 {:.1}",
+            gap(14300, 14302)
+        );
+        assert!(
+            gap(14300, 14301) >= 46.0,
+            "14300-14301 {:.1}",
+            gap(14300, 14301)
+        );
+        assert!(
+            gap(14301, 14361) >= 40.0,
+            "14301-14361 {:.1}",
+            gap(14301, 14361)
+        );
+        assert!(
+            gap(14301, 14303) >= 48.0,
+            "14301-14303 {:.1}",
+            gap(14301, 14303)
+        );
+        assert!(
+            gap(14302, 14303) >= 48.0,
+            "14302-14303 {:.1}",
+            gap(14302, 14303)
+        );
+        assert!(
+            gap(14302, 14304) >= 48.0,
+            "14302-14304 {:.1}",
+            gap(14302, 14304)
+        );
+        // The two moved rows stay 40 m from every other world-1300 mob row, so
+        // the PRU and ScavDog pens do not pull a neighbour.
+        for moved in [14301, 14302] {
+            for r in rows.iter().filter(|r| r.spawn_id != moved) {
+                let d = (at(moved).x - r.x).hypot(at(moved).z - r.z);
+                assert!(d >= 40.0, "{moved} is {d:.1} m from {}", r.spawn_id);
+            }
+        }
+    }
 }

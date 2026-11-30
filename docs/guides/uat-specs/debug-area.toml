@@ -2151,14 +2151,14 @@ expected = "The ScavDog (DebugArea_Ref_ScavDog, spawn 14302) never shows a gun o
 notes = "NC-03 and NC-13. Checklist: docs/analysis/npc-combat-reference/uat-checklist.md (Block 3). Set 6 is RECONSTRUCTED (NC-13): the bite is the reconstructed Mob Strike, so the client sound and animation are the row's evidence, not an original capture."
 setup = [
   { chat = ".aggro on", tier = "G" },
-  { chat = ".gotolocation DebugArea 95 5.8 -900", tier = "G" },
+  { chat = ".gotolocation DebugArea 95 5.6 -905", tier = "G" },
   { tool = "client_wait_for", args = { lua_condition = "getCurrentWorldID() == 1300", timeout_ms = 60000 } },
   { wait_ms = 3000 },
 ]
 step = [
   { tool = "@target", args = { name = "ScavDog" }, label = "target" },
   { wait_ms = 5000, label = "at5m" },
-  { tool = "@move_to", args = { point = { x = 91.5, y = 5.8, z = -900 }, arrival_m = 1, timeout_ms = 20000 }, label = "reach" },
+  { tool = "@move_to", args = { point = { x = 91.5, y = 5.6, z = -905 }, arrival_m = 1, timeout_ms = 20000 }, label = "reach" },
   { wait_ms = 6000, label = "bitten" },
 ]
 teardown = [{ chat = ".gotolocation DebugArea 251 8 -962", optional = true }]
@@ -2195,7 +2195,7 @@ expected = "The Prisoner Retrieval Unit (DebugArea_Ref_PRU, spawn 14301) fires i
 notes = "NC-03 and NC-14. Checklist: docs/analysis/npc-combat-reference/uat-checklist.md (Block 4). The PRU's integrated weapon is the drone ability 221 (energy shock, NC-14 test pins the damage). Stand 4-6 m off."
 setup = [
   { chat = ".aggro on", tier = "G" },
-  { chat = ".gotolocation DebugArea 65 5.8 -850", tier = "G" },
+  { chat = ".gotolocation DebugArea 150 -0.1 -845", tier = "G" },
   { tool = "client_wait_for", args = { lua_condition = "getCurrentWorldID() == 1300", timeout_ms = 60000 } },
   { wait_ms = 3000 },
 ]
