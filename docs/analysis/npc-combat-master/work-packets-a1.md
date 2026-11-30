@@ -6,7 +6,7 @@
 
 ### NM-A01 Combat lifecycle trace rows
 
-- `Host: windows`. Agent: packet-coder. Wave: A1. Status: Ready. Depends: none.
+- `Host: windows`. Agent: packet-coder. Wave: A1. Status: Reviewed-ship. Depends: none.
 - Branch `npc-combat-master/a01-cast-trace`, worktree `nm-a01` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/a01-cast-trace nm-a01`), integration branch `npc-combat-master/a1-integration`.
 - Commit subject: `feat(abilities): one correlated trace row per cast phase (NM-A01)`.
 - Test type: unit (LogCapture). Findings: NF-01. Docs rows: Architecture: `docs/architecture/abilities-and-effects-system.md` (one paragraph); Telemetry: `docs/architecture/negative-logging-convention.md` is not touched.
@@ -105,7 +105,7 @@
 
 ### NM-A03 Player melee repro and ranged guard
 
-- `Host: windows`. Agent: rust-gameserver-dev. Wave: A1. Status: Ready. Depends: none.
+- `Host: windows`. Agent: rust-gameserver-dev. Wave: A1. Status: Reviewed-ship. Depends: none.
 - Branch `npc-combat-master/a03-player-melee-repro`, worktree `nm-a03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/a03-player-melee-repro nm-a03`), integration branch `npc-combat-master/a1-integration`.
 - Commit subject: `test(abilities): reproduce the player melee failure (NM-A03)`.
 - Test type: integration investigation + guard test. Findings: NF-04. Docs rows: Analysis: `docs/analysis/npc-combat-master/worknotes/nm-a03-player-melee.md` (new).
@@ -178,7 +178,7 @@
 **Acceptance.**
 
 - Every roster template has a cascade row set; entries 8 and 16 are compared.
-- The worknote ends with a verdict per template: server send identical to a working NPC (client-side cause) or a named difference (server-side candidate for NM-A13).
+- The worknote ends with a verdict per template: a named difference (server-side candidate for NM-A13), or "no difference found in this recording". An identical cascade is an observation, not proof of a client-side cause: an intermittent server timing fault can produce it, so NM-A13 keeps the server candidate open unless a repeat recording or a client-side finding closes it.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -242,7 +242,7 @@
 
 ### NM-A06 Hit sequences that send nothing write a row (carried NY-53h)
 
-- `Host: windows`. Agent: packet-coder. Wave: A1. Status: Ready. Depends: none.
+- `Host: windows`. Agent: packet-coder. Wave: A1. Status: Reviewed-ship. Depends: none.
 - Branch `npc-combat-master/a06-hit-sequence-no-send-rows`, worktree `nm-a06` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/a06-hit-sequence-no-send-rows nm-a06`), integration branch `npc-combat-master/a1-integration`.
 - Commit subject: `feat(abilities): log the hit sequences that send nothing (NM-A06, NY-53h)`.
 - Test type: unit (LogCapture). Findings: NF-08. Docs rows: Architecture: `docs/architecture/negative-logging-convention.md`, `docs/architecture/abilities-and-effects-system.md`.

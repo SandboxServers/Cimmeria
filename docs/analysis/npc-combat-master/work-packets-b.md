@@ -6,7 +6,7 @@
 
 ### NM-B01 NPC turn rate: core and tick (carried NY-53d-a)
 
-- `Host: windows`. Agent: packet-coder. Wave: B1. Status: Ready. Depends: none (D-NM2 removes the L3-R gate).
+- `Host: windows`. Agent: packet-coder. Wave: B1. Status: Reviewed-ship. Depends: none (D-NM2 removes the L3-R gate).
 - Branch `npc-combat-master/b01-turn-rate-core`, worktree `nm-b01` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/b01-turn-rate-core nm-b01`), integration branch `npc-combat-master/b1-integration`.
 - Commit subject: `feat(npc-ai): NPC turn-rate core and facing tick (NM-B01, NY-53d-a)`.
 - Test type: unit. Findings: NF-05. Docs rows: none in part 1.
@@ -48,7 +48,7 @@
 
 ### NM-B03 Client collision radii per combat body (RE)
 
-- `Host: windows`. Agent: game-archaeology-specialist. Wave: B1. Status: Ready. Depends: none.
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: B1. Status: Reviewed-ship. Depends: none.
 - Branch `npc-combat-master/b03-collision-radii`, worktree `nm-b03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/b03-collision-radii nm-b03`), integration branch `npc-combat-master/b1-integration`.
 - Commit subject: `docs(re): collision cylinder per combat body set (NM-B03)`.
 - Test type: none (docs). Findings: NF-06. Docs rows: Analysis: `docs/analysis/npc-combat-master/re/collision-radii.md` (new).
@@ -233,7 +233,7 @@
 
 **Files.**
 
-- `crates/cell-combat/src/cell/service/npc_ai/fight.rs` (one-line replace in `face_target`, about line 541; the only fight.rs edit this campaign allows); `crates/cell/src/cell/service/ticks/npc_movement.rs`; the test files the spec lists; new `crates/cell/src/cell/service/tests/npc_ai/turn_rate.rs`; `tests/npc_ai/mod.rs`; `docs/gameplay/npc-ai.md`.
+- `crates/cell-combat/src/cell/service/npc_ai/fight.rs` (one-line replace in `face_target`, about line 541; the only fight.rs edit this packet allows; NM-A10 and NM-A15 add their own named lines later); `crates/cell/src/cell/service/ticks/npc_movement.rs`; the test files the spec lists; new `crates/cell/src/cell/service/tests/npc_ai/turn_rate.rs`; `tests/npc_ai/mod.rs`; `docs/gameplay/npc-ai.md`.
 
 **Steps.**
 
@@ -249,7 +249,7 @@
 **Acceptance.**
 
 - Every test listed in the spec gets its settle call; no asserted value changes.
-- `fight.rs` line count unchanged.
+- `fight.rs` line count unchanged (NM-B02's own diff).
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -267,14 +267,14 @@
 
 ### NM-B04 Per-template body radius in melee reach and chase stop (NY-54l)
 
-- `Host: windows`. Agent: packet-coder. Wave: B2. Status: BlockedDependency. Depends: NM-B03, NM-B05 merged.
+- `Host: windows`. Agent: packet-coder. Wave: B2. Status: BlockedDependency. Depends: NM-B09, NM-B05 merged (NM-B03 rows come through B1).
 - Branch `npc-combat-master/b04-body-radius`, worktree `nm-b04` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/b04-body-radius nm-b04`), integration branch `npc-combat-master/b2-integration`.
 - Commit subject: `feat(npc-ai): melee reach and chase stop include the body radius (NM-B04, NY-54l)`.
 - Test type: unit + live-DB. Findings: NF-06. Docs rows: Gameplay: `docs/gameplay/npc-ai.md`; Seeds: `db/resources/` table note.
 
-**Goal.** Contract C8 (D-NM3): large bodies stop at a distance that clears their mesh, and their melee still lands. Values only from NM-B03 rows labelled ORIGINAL CLIENT VERIFIED.
+**Goal.** Contract C8 (D-NM3): large bodies stop at a distance that clears their mesh, and their melee still lands. Values only from NM-B03 or NM-B09 rows labelled ORIGINAL CLIENT VERIFIED.
 
-**Gate.** Spec at gate for the seed values only: the contract and files below are fixed; the architect lists the template rows from NM-B03 and NM-B05 before dispatch.
+**Gate.** Spec at gate for the seed values only: the contract and files below are fixed; the architect lists the template rows from NM-B03, NM-B09 and NM-B05 before dispatch. If NM-B09 returns acceptance (b), the orchestrator asks the user for lab time for its live recipe (D-NY11) and the architect rules at this gate whether the reading qualifies for C8. Only if both routes stay UNRESOLVED does the architect raise a BlockedDecision for the owner here: admit STRONGLY INFERRED physics extents for large bodies, or ship NM-B04 as mechanism only with zero seeded rows and NF-06's large-body rows as a Known limitation.
 
 **Files.**
 
@@ -297,7 +297,7 @@
 **Acceptance.**
 
 - C8 holds; templates without a row are unchanged (existing tests pass untouched).
-- Every seeded radius cites its NM-B03 row.
+- Every seeded radius cites its NM-B03 or NM-B09 row.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
@@ -313,6 +313,49 @@
 10. File caps: soft 500 lines, hard 700. Split along a natural seam before you cross 500.
 11. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Nothing here is live-verified: mark results `TEST ONLY / NOT TESTED LIVE`.
 12. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-b04\.claude\reports\npc-combat-master\NM-B04-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-B04 <done|blocked|failed> <commit-sha|-> <report-path>`.
+
+### NM-B09 PawnAppearanceProxy collision-size source (RE)
+
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: B2. Status: BlockedDependency (Ready once NM-B03 is merged into `npc-combat-master/b1-integration` and `b2-integration` is cut). Depends: wave B1 merged (NM-B03 integrated).
+- Branch `npc-combat-master/b09-appearance-proxy-size`, worktree `nm-b09` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/b09-appearance-proxy-size nm-b09`), integration branch `npc-combat-master/b2-integration`.
+- Commit subject: `docs(re): source of the PawnAppearanceProxy collision size (NM-B09)`.
+- Test type: none (docs). Findings: NF-06. Docs rows: Analysis: `docs/analysis/npc-combat-master/re/appearance-proxy-size.md` (new).
+
+**Goal.** NM-B03 (`re/collision-radii.md`) found that the client sizes a pawn's collision from `PawnAppearanceProxy` `+0x34..+0x40`, but not what writes those fields. NM-B04 needs radii labelled ORIGINAL CLIENT VERIFIED (contract C8, D-NM3); this packet looks for the writer and its data source by static RE only (ruling `worknotes/NM-B03.md`).
+
+**Files.**
+
+- New `docs/analysis/npc-combat-master/re/appearance-proxy-size.md` (under 300 lines).
+- `docs/analysis/npc-combat-master/re/collision-radii.md`: only the Evidence class cells and Open items 1 to 3; nothing else in that file.
+
+**Steps.** Static only: the Ghidra MCP first, then headless by the recipe; no lab, no x64dbg.
+
+1. Find every store to `+0x34`, `+0x38`, `+0x3c` or `+0x40` through a `PawnAppearanceProxy*`. Start with the xrefs to the ctor `0x00ebca70` and to the vtable `0x019f0288`, then the holders of `job+0x48`. Scan only the instructions in `0x00eb0000-0x00ec2000`, in chunks below the probe's 400-result cap, and state the coverage (ranges and functions read).
+2. If a writer exists, name its data source: package property, data table, body-set field or wire field. Read the per-body-set values for the NM-B03 priority templates (69-82, 1395, 1396, 24, 4, 34, 211, 1380, 1381). Give every value its evidence class.
+3. Settle `collision-radii.md` open item 2 (which argument of `0x0076eb20` is the radius) from its other callers, and open item 3 (whether NPC pawns go through `PawnAppearanceJob`).
+
+**Test.** None (docs-only).
+
+**Lane, in order.** None (docs-only). CRLF check; `Test-Path` on every path the doc cites.
+
+**Acceptance.** One of:
+
+- (a) a named writer, plus a per-body-set radius table (template, body set, radius uu and m, height, evidence class, label), in which ORIGINAL CLIENT VERIFIED rows are allowed; or
+- (b) UNRESOLVED, stating the address ranges and functions covered, plus one exact live recipe: a non-freezing x64dbg breakpoint on `0x00ebcb20` that logs `proxy+0x34..+0x40` per pawn (fast resume off). The recipe is written, not run.
+
+**Rules (inlined; they replace CLAUDE.md for this packet).**
+
+1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-b09`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-b09;`. First step: `git merge --ff-only npc-combat-master/b2-integration`; if it is not a fast-forward, return `blocked`.
+2. Look before you reverse-engineer: `docs/protocol/*-dispatch-table.md`, `docs/reverse-engineering/findings/`, `docs/analysis/npc-combat-v1-2/worknotes/`, `docs/analysis/npc-combat-v1-1/` and `.claude/agent-memory/game-archaeology-specialist/`. Cite what you reuse.
+3. The client tree `C:\Users\Steve\source\projects\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC` is read-only. Never copy, rehost or commit client files, cooked packages or decompiled function bodies; quote only names, package paths, export names, offsets, addresses and short property values.
+4. Ghidra: the MCP first; headless only by the recipe in `.claude/agent-memory/` (reference_ghidra_headless); never delete a lock file you did not create. No lab, no x64dbg, no live client: lab use needs the user's yes, and packets never ask.
+5. Output is documentation only: no code, no seed. Commit project-memory facts you learn in `.claude/agent-memory/game-archaeology-specialist/` with this change (no IPs, credentials or account names).
+6. No invented assets, names, abilities or behaviour; no borrowing another creature's animation or sound (handoff 13). A missing resource goes on the missing-resource list with where you looked.
+7. No `git stash`, no `git worktree prune`, no push, no amend, no rebase. One commit with the subject above and the attribution lines from your brief; add files by explicit path.
+8. Docs are CRLF. After writing a doc, run `$p='<abs path>'; $nl=[string][char]13+[char]10; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p) -replace '\r?\n',$nl))`; then `git ls-files --eol <file>` must show `w/crlf`. Never touch `docs/gap-analysis*`, `docs/project-status.md`, `docs/guides/unified-uat.md`, another campaign's ledger, the two files under `docs/analysis/npc-combat-master/evidence/` named `*Raw*` or `lomiada-*`, or a `<!-- gen:NAME -->` block.
+9. File caps: soft 500 lines, hard 700. Split along a natural seam before you cross 500.
+10. Every claim in your report or doc carries an evidence class (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED) and a status label (Original asset verified, Original behavior verified, Current Cimmeria runtime observed, Strongly inferred, Reconstructed, Known limitation, Test blocked, Not tested, Unresolved). Nothing here is live-verified: mark results `TEST ONLY / NOT TESTED LIVE`.
+11. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-b09\.claude\reports\npc-combat-master\NM-B09-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-B09 <done|blocked|failed> <commit-sha|-> <report-path>`.
 
 ### NM-B07 NID cover and distance fix (reserved)
 

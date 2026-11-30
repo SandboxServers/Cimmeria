@@ -4,36 +4,28 @@ Campaign: master NPC combat reconstruction (handoff `evidence/lomiada-master-han
 
 ## State (2026-11-29)
 
-- Design done: 76 packets, 18 waves (A1..G3). Nothing dispatched. Base main 3f87b7e1f.
-- Docs sit in worktree `npc-master` (branch `npc-combat-master/docs`). Nothing is live-verified; no PR #2100 UAT defect is fixed yet.
+- Design: 105 packets, 29 waves (the NM-D05 ruling added NM-D05-F1 to D1). Nothing is live-verified; no PR #2100 UAT defect is fixed on `main` yet.
+- Docs PR #2102 (branch `npc-combat-master/docs-2`, worktree `npc-master`) carries the amendment, its review fixes and these owner answers.
+- First wave: all 17 packets closed their packet loop (Reviewed-ship): NM-A01, A03, A04, A05, A06, B01, B03, B05, B06, B08, C05, C06, D03, D04, D05, F01, F02.
+- Integration branches `a1`/`a2`/`b1`/`c1`/`d1`/`f1-integration` sit at 4ab549d29; `ops` is filling them in the worktrees `int-a1`, `int-a2`, `int-b1`, `int-c1`, `int-d1`, `int-f1` (a `nm-int1` worktree also exists).
+- Attribution: the Haiku trailers on NM-A04 (1bf76beda, 4c10bc727) and NM-B06 (b8384ed6d, 2078684b8) are truthful; never reword them.
 
-## Decisions answered (owner, 2026-11-29; see README Decisions)
+## Decisions (see README Decisions)
 
-- D-NM5 per-ability AI timing (no blind tick bump); D-NM6 per-projectile travel delay; D-NM7 fire while repositioning only when facing the target.
-- D-NM8, D-NM10, D-NM11 client patches approved for build and distribution (separate, versioned, reversible).
-- D-NM9 Horden: disable after the audit, no reconstruction. D-NM15 names: RE first, else UNRESOLVED. D-NM19 Debug Area move pre-approved. D-NM20 no fallback ability without evidence.
-
-## Open
-
-No open decisions. D-NM21: the UAT ran on the colo at 3f87b7e1 (telemetry in colo SigNoz; never point lab-server MCP at the colo).
-
-## Standing rule (D-NM22)
-
-At each wave boundary: PR with full-ci label from the wave's integration branch, then /release via PowerShell (never Git Bash) after merge. The next wave starts at once, never waiting on the PR or CI. Waves in flight together ship as one PR and one release.
+- Owner 2026-11-29: D-NM5..D-NM11, D-NM15, D-NM19..D-NM21 as recorded.
+- Owner 2026-11-29: D-NM24 YES (D-NM8 widened to the whole Titan animation patch: K02, K03); D-NM25 YES (lab checkpoints V01..V04; each run still needs the user's yes); D-NM26 point 5 PRE-APPROVED (the release flow does the colo DEVELOPER_MODE step at each wave boundary without asking).
+- D-NM22, D-NM26 points 1-4 (user): PR, repo release and colo release per wave boundary; Daniel Jackson posts each release; owner signs any client manifest (NM-K10).
+- No owner decision is open. NM-K10 (per-patch signing) and spec-at-gate calls stay with the owner.
 
 ## Next actions
 
-1. `ops`: push this branch and open the docs PR with the full-ci label.
-2. `ops`: after the docs PR merges, cut each integration branch (nm-a1-int etc.) from the merged `origin/main` once its start condition holds (work-packets.md § Waves and shipping), then one packet worktree per Ready packet. Never cut from this branch head: later review edits to the packet contracts would be missed.
-3. Dispatch the Ready packets A1, A2, B1, C1, D1, F1 in one message (work-packets.md § Dispatch rules 3). A1 merges NM-A06 first.
-4. Now BlockedDependency, no longer BlockedDecision: NM-B07, C14, D17, D19, F04 (after their listed packets merge).
-
-## In flight
-
-None.
+1. `ops`: merge the Reviewed-ship packets into their integration branches in each wave's merge order (A1: NM-A06 first); mark each row Integrated on its report.
+2. Then dispatch: NM-C06a once NM-C06 is in `c1-integration`; NM-D05-F1 once NM-D05 is in `d1-integration`; NM-B09 once `b2-integration` is cut (NM-B04 waits on B09 and B05).
+3. Still Ready with no commit yet: NM-A02, A07, A09, C04, D01, D02, D12, E09, K01. Re-review NM-A08, C01, C02, D06 against their new text first (dispatch rule 11).
+4. When a wave's packets are all in: wave review loop, then the wave PR and release (D-NM22, D-NM26); DEVELOPER_MODE needs no question.
+5. NM-K02, K03 and V01..V04 left BlockedDecision; they are BlockedDependency now and dispatch when their waves merge. Ask the user "may I use the lab now?" before each V run.
 
 ## Rules to remember
 
-- Lab only for NM-G03 and only after the user's yes. Client patches are allowed as a parallel track (NM-C12 register); new opcodes and wire crypto still need their own decision.
-- Status docs change once, in NM-G07. Wave report per wave: `worknotes/wave-<W>-report.md`.
-- Gated packets ("Spec at gate") go back to the architect with their dependency reports before dispatch.
+- Lab only for NM-V01..V04, NM-G03 and patch lab-loads, each after the user's yes. New opcodes, wire crypto and client UI beyond D-NM8/10/11/24 need their own decision.
+- Status docs change once, in NM-G07. Spec-at-gate and rule-11 packets go back to the architect first.
