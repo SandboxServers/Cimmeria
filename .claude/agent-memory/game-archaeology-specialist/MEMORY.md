@@ -165,3 +165,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [NPC hit SequenceNames, bodies 74/78/81 (NM-C05)](npc-hit-sequence-names-nm-c05.md) — AMBRat no hit; Fighter sHit/sHitC on Playback; Ancient Drone Hit/Hit2 with no list player; playback UNRESOLVED
 - [Goa'uld male stances and hit names (NM-D20)](goauld-male-stances-hit-names.md) — stance weapon bytes, ribbon Weapon=7, no sHitS in in-combat union, log name = cooked AbilityName
 - [Collision cylinder + PawnAppearanceProxy (NM-B03)](collision-cylinder-appearance-proxy.md) — 34/78 UU default for all bodies; native resize 0x00ebcb20 from proxy +0x34..+0x40, writer UNRESOLVED
+- [Spawned emitter end paths](spawned-emitter-end-paths.md) — DestroyActor 0x00875290 detaches children; lifespan 0 infinite; EmitterSpawnable self-destroys on finish; BSF_Dead handlers (NM-A23)
