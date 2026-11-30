@@ -54,7 +54,7 @@ Every "missing" name, clip, sound or effect in a registry, worknote or `limitati
 
 ## Wave K0: UPK patcher capability (D-NM27)
 
-Six packets. Integration branch `npc-combat-master/k0-integration`, worktree `nm-k0-int`, cut from `origin/main` once this amendment merges. Merge order: NM-K11, K14, K12, K15, K16, K13. One PR. NM-K11, K12 and K14 start together; K16 waits on K11, K15 on K11 and K12, and K13 on K15 and K16. Waves K1b and K2 wait on K0 (§ Amendments in part 2). The patcher stays generic: no body name, export index or package name appears in `crates/upk/src/`; bodies live only in each patch's edit JSON under `data/client-patches/<id>/`.
+Seven packets (NM-K17 added by the wave K0 ruling, [worknotes/waveK0.md](worknotes/waveK0.md)). Integration branch `npc-combat-master/k0-integration`, worktree `nm-k0-int`, cut from `origin/main` once this amendment merges. Merge order: NM-K11, K14, K12, K15, K16, K13, the wave-review pass-1 fix commit (N1-N4), then NM-K17. One PR. NM-K11, K12 and K14 start together; K16 waits on K11, K15 on K11 and K12, and K13 on K15 and K16. Waves K1b and K2 wait on K0 (§ Amendments in part 2). The patcher stays generic: no body name, export index or package name appears in `crates/upk/src/`; bodies live only in each patch's edit JSON under `data/client-patches/<id>/`.
 
 Baseline (main 0c2a641ec, CURRENT CIMMERIA IMPLEMENTATION): `property_write.rs` (410 lines) writes Int, Float, Bool, Byte, Name, Object, NameArray and CopyFrom on existing exports. `object_clone.rs` (571) clones export subtrees, remaps names, imports and refs, and allows `<source>` to equal `<target_in>`. It requires a `Level` export in both packages (`clone_objects_with_options`, lines 178-179, through `PatchSession::level_export_index`, `mod.rs` line 235), so a creature package such as `MOB_*.upk` is refused today. `property_remap.rs` remaps refs only inside the 7 object arrays of `OBJECT_ARRAYS` (line 81; `Sockets` and `Children` are not among them). `mod.rs` is 510 lines and `tests/mod.rs` 840: each takes only `mod` lines.
 
@@ -333,6 +333,76 @@ pub fn clone_subtree(target: &mut PatchSession, source: &PatchSession, root: i32
 **Acceptance.** K13-1: the nine tests pass and the existing `object_clone` tests still pass. K13-2: a fixture "creature package" with no `Level` gains a node export, a parent `Children` entry pointing at it and a socket, and `verify` reports ok.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).** Rules 1-9 of NM-K14 above, with `nm-k14` read as `nm-k13` and `NM-K14` as `NM-K13` in every path, command and return line; rule 3 also allows the `object_clone.rs` and `property_remap.rs` changes named under **Files** (`object_clone.rs` is 571 lines: add nothing beyond the visibility change).
+
+### NM-K17 `verify` check 7: the depends table
+
+- `Host: windows`. Agent: packet-coder. Wave: K0. Status: BlockedDependency. Depends: the wave K0 review pass-1 fix commit (N1-N4) on `k0-integration`. Added by [worknotes/waveK0.md](worknotes/waveK0.md) (wave review D1).
+- Branch `npc-combat-master/k17-upk-verify-depends`, worktree `nm-k17` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k17-upk-verify-depends nm-k17`), integration branch `npc-combat-master/k0-integration`.
+- Commit subject: `feat(upk): verify checks the depends table (NM-K17)`.
+- Test type: unit (fixture packages). Findings: NF-07, NF-17, NF-19. Docs rows: Engine: `docs/engine/upk-patcher-capabilities.md` (Baseline, U14, U23).
+
+**Goal.** Audit ops O13 and O14 ("depends list count equals export count; untouched lists byte-equal; K14"). NM-K16 rewrites the depends table and NM-K13 queues refs into it, but `verify` has no depends check, so a creature-package patch has no tool proving its table. Add check 7 to `verify`; `create-exports` runs `verify`, so it gets the check too.
+
+**Files.**
+
+- New `crates/upk/src/patcher/verify_depends.rs` (under 160 lines); one `pub mod verify_depends;` line in `crates/upk/src/patcher/mod.rs`.
+- `crates/upk/src/patcher/verify.rs`: at most 12 changed lines, file under 465: `use super::verify_depends;`; "Runs the six checks" -> "Runs the seven checks"; doc item `/// 7. the depends table holds one list per export, every stock list is a prefix of its patched list, and every added ref is in range and not repeated in its list.`; the steps array type `6` -> `7` and one entry `("7 depends", &|| verify_depends::check(stock, patched)),`.
+- `crates/upk/src/patcher/tests/verify.rs`: the two `assert_eq!(report.lines.len(), 6, ...)` (`untouched_patch_verifies`, `set_properties_output_verifies`) become `7`. Nothing else.
+- New `crates/upk/src/patcher/tests/verify_depends.rs` (under 250 lines) and its `mod verify_depends;` line in `crates/upk/src/patcher/tests/mod.rs`.
+- `docs/engine/upk-patcher-capabilities.md`: Baseline rows `mod.rs` and `tests/mod.rs` and the soft-cap sentence get the new line counts (`(Get-Content <file>).Count` after your edit). U14: after `names load` in the Operation cell append `, depends table one list per export with every stock list a prefix of its patched list and added refs in range and not repeated (check 7)`; Validation `its own fixture tests` -> `fixture tests in patcher/tests/verify.rs and patcher/tests/verify_depends.rs`; Owner `NM-K14 (done)` -> `NM-K14 (done), NM-K17 (done)`. U23 Validation: `real-file reopen and U14 still owed to the first K patch` -> `U14 check 7 checks the written table (NM-K17); a real-file reopen and a U14 run on a real package pair are still owed to the first K patch`.
+
+**Contract.**
+
+```rust
+// verify_depends.rs
+/// Check 7 on raw depends spans (`depends_offset..total_header_size`). Ok = the summary line,
+/// Err = the reason, the same shape as verify's other checks.
+pub fn depends_lists(stock_span: &[u8], stock_exports: usize, patched_span: &[u8],
+                     patched_exports: usize, patched_imports: usize) -> std::result::Result<String, String>;
+/// `depends_offset..total_header_size` of `package.image()`; Err when the span is not inside the image.
+pub fn depends_span(package: &Package) -> crate::error::Result<Vec<u8>>;
+/// Check 7 for `verify`: both spans through `depends_span`, then `depends_lists` with
+/// `stock.exports.len()`, `patched.exports.len()`, `patched.imports.len()`.
+pub(super) fn check(stock: &Package, patched: &Package) -> std::result::Result<String, String>;
+```
+
+Rules of `depends_lists`, in this order (owner numbers 1-based; messages exact):
+
+1. `DependsTable::parse(stock_span, stock_exports)` (from `patcher/depends.rs`; do not write a second parser). When it fails, pass only if `patched_span == stock_span`: `stock depends span (<n> bytes) is not one list per export; patched span byte-equal`; otherwise `Err("stock depends span is not one list per export (<parse error>) and the patched span differs")`.
+2. `patched_exports < stock_exports` -> `patched has <p> exports, stock has <s>`.
+3. `DependsTable::parse(patched_span, patched_exports)` fails -> `patched depends table: <parse error>` (this is the list-count-equals-export-count rule: lists that run past the end or bytes left over).
+4. For each stock owner: `patched.lists[i].starts_with(&stock.lists[i])`, else `list <owner> does not start with its stock list (<len> refs)`.
+5. Added refs: `patched.lists[i][stock_len..]` for a stock owner, the whole list for a new owner. Each must be in `1..=patched_exports` or `-(patched_imports)..=-1`, else `list <owner> added ref <r> out of range`; and must not occur earlier in the same patched list, else `list <owner> holds ref <r> twice`.
+6. Ok: `<n> lists (<s> stock kept, <k> extended by <a> refs; <m> new with <b> refs)`.
+
+**Test** (`tests/verify_depends.rs`; `fn span(lists: &[&[i32]]) -> Vec<u8>` builds a span with `DependsTable::write`).
+
+- `appended_lists_and_added_refs_verify`: a Builder fixture as in `tests/verify.rs` (import -1 Texture2D, -2 Material; export 1 Texture2D data `[0xCD; 16]`; export 2 Material with `Diffuse` = 1, `None`, then `TAIL`) plus `b.depends.insert(1, vec![1])`. Through `PatchSession`, append export 3 exactly as `untouched_patch_verifies` does (`ensure_name_with_flags("None"...)`, a `Mat2` name, data `[none, 0]`), then `add_depends(2, 3)` and `add_depends(3, -1)`; `finish`. `verify(stock, patched, &[], &[])`: ok, 7 lines, line 7 starts `check 7 depends: ok,` and contains `1 extended by 1 refs` and `1 new with 1 refs`.
+- `replaced_stock_ref_fails_at_check_7`: two Builder fixtures identical but for `depends.insert(1, vec![1])` (stock) and `depends.insert(1, vec![-1])` (patched); same span length, so checks 1-6 pass. `verify(.., &[], &[])`: not ok, 7 lines, the last starts `check 7 depends: FAILED` and contains `list 2`.
+- `unchanged_table_passes` (direct): `depends_lists(&span(&[&[], &[1, 3]]), 2, <same>, 2, 1)` is Ok.
+- `dropped_stock_ref_fails` (direct): stock `[[], [1, 3]]`, patched `[[], [1]]` -> Err contains `list 2 does not start`.
+- `list_count_not_export_count_fails` (direct): patched span of 2 lists with `patched_exports` 3, and of 4 lists with 3 -> both Err starting `patched depends table`.
+- `added_ref_out_of_range_fails` (direct, stock 2 exports, patched 3 exports and 1 import): new list `[4]`, `[0]` and `[-2]` -> each Err contains `out of range`.
+- `repeated_added_ref_fails` (direct): stock `[[1]]`, patched `[[1, 1]]` -> Err contains `twice`.
+- `unparseable_stock_span_must_stay_byte_equal` (direct): stock span `(-1i32).to_le_bytes()` with 1 export; the same bytes as patched -> Ok containing `byte-equal`; `0i32` bytes as patched -> Err.
+
+Revert proofs (revert, run the filter, restore; name the failing test): (a) make rule 4 always pass; `replaced_stock_ref_fails_at_check_7` and `dropped_stock_ref_fails` fail. (b) remove the `"7 depends"` step from `verify`; `replaced_stock_ref_fails_at_check_7` fails.
+
+**Lane, in order.** `pwsh tools/build-lane/lane.ps1 cargo fmt -p cimmeria-upk -- --check`; `pwsh tools/build-lane/lane.ps1 cargo clippy -p cimmeria-upk --all-targets -- -D warnings`; `pwsh tools/build-lane/lane.ps1 cargo nextest run -p cimmeria-upk patcher`. The whole `patcher` filter runs because NM-K13's `create-exports` tests now pass through check 7.
+
+**Acceptance.** K17-1: the eight tests pass and both revert proofs fail as named. K17-2: every other `patcher` test passes unchanged; if a K13 or K16 test now fails at check 7, return `blocked` naming the test and its check-7 line (that is a writer defect for a ruling, not something to fix here). K17-3: U14 and U23 read as above; the Baseline counts match `(Get-Content <file>).Count`.
+
+**Rules (inlined; they replace CLAUDE.md for this packet).**
+
+1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k17`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k17;`. First step: `git merge --ff-only npc-combat-master/k0-integration`; if it is not a fast-forward, return `blocked`.
+2. Compiling cargo runs only through the lane, in the foreground, with the three commands above. Never type `cargo` without the lane. Read the lane summary; never rerun only to see output. At most 5 reruns per check, then `blocked`.
+3. Edit only the files under **Files**. `mod.rs` and `tests/mod.rs` are over the soft cap and take only their one `mod` line. Another file needed -> return `blocked` naming it.
+4. The patcher stays generic: no body, package or export index in `crates/upk/src/`. Reuse `DependsTable` from `patcher/depends.rs`.
+5. Tests build packages with `crates/upk/src/patcher/tests/fixtures.rs` (`Builder`, `write_temp`). No test reads a client file; nothing from `C:\Users\Steve\source\projects\SGW\Stargate Worlds-QA` is copied or committed.
+6. Docs are CRLF. After editing the engine doc run `$p='C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k17\docs\engine\upk-patcher-capabilities.md'; $nl=[string][char]13+[char]10; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p) -replace '\r?\n',$nl))` (absolute path), then `git ls-files --eol docs/engine/upk-patcher-capabilities.md` must show `w/crlf`. Never touch a `<!-- gen:NAME -->` block.
+7. No `git stash`, no `git worktree prune`, no push, no amend, no rebase. One commit with the subject above and the attribution lines from your brief; add files by explicit path.
+8. File caps: soft 500 lines, hard 700. Results are `TEST ONLY / NOT TESTED LIVE`; the doc text says unit-tested on synthetic packages.
+9. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k17\.claude\reports\npc-combat-master\NM-K17-coder.md` (sections: Summary, Changes, Checks run with results, Revert proof, Open items). Return exactly one line: `NM-K17 <done|blocked|failed> <commit-sha|-> <report-path>`.
 
 ## Wave V0: early one-shot route probe (D-NM28)
 

@@ -25,7 +25,7 @@ This campaign keeps investigation, implementation, client-patch approval, techni
 | Synchronization and timing findings | `worknotes/nm-a02-sync.md`, `re/client-combat-timing.md` | NM-A02, A07 |
 | Client patch requirements | `client-patch-requirements.md` | NM-C12 |
 | Client patches (versioned, reversible) | `data/client-patches/<id>/`, the `.upk` property writer in `crates/upk/` | NM-K01..K09 |
-| UPK patcher capability audit and tooling | [docs/engine/upk-patcher-capabilities.md](../../engine/upk-patcher-capabilities.md) (campaign-neutral, reusable); `re/upk-patcher-capability-audit.md` (body-specific); `upk_patch verify`, `create-exports`, string, struct and object-array writes | NM-K11..K16 (wave K0) |
+| UPK patcher capability audit and tooling | [docs/engine/upk-patcher-capabilities.md](../../engine/upk-patcher-capabilities.md) (campaign-neutral, reusable); `re/upk-patcher-capability-audit.md` (body-specific); `upk_patch verify`, `create-exports`, string, struct and object-array writes | NM-K11..K17 (wave K0) |
 | Patch publishing records | `worknotes/publish-<id>.md` | NM-K10 (the owner signs) |
 | Missing original asset inventory | `re/sound-inventory.md` (missing list), `worknotes/nm-d04-horden-audit.md`, `limitations.md`; reconstruction proposals kept apart in `reconstruction-proposals.md` | NM-C09, D04, G07 |
 | Corrective implementation backlog | [§ Packets](#packets) and the work-packet files | this PR |
@@ -237,6 +237,7 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-K15](work-packets-r3a.md#nm-k15-struct-and-struct-array-property-writes) | Struct and struct-array property writes | K0 | BlockedDependency | NM-K11, NM-K12 merged into the K0 integration branch | NF-07, NF-17 |
 | [NM-K16](work-packets-r3a.md#nm-k16-depends-table-rewrite-for-packages-with-real-depends-lists) | Depends-table rewrite for packages with real depends lists | K0 | BlockedDependency | NM-K11 merged into the K0 integration branch | NF-07, NF-17, NF-19 |
 | [NM-K13](work-packets-r3a.md#nm-k13-export-creation-and-subtree-clone-in-packages-without-a-level) | Export creation and subtree clone in packages without a Level | K0 | BlockedDependency | NM-K11, NM-K15, NM-K16 merged into the K0 integration branch | NF-07, NF-17, NF-19 |
+| [NM-K17](work-packets-r3a.md#nm-k17-verify-check-7-the-depends-table) | `verify` check 7: the depends table (wave K0 ruling D1) | K0 | BlockedDependency | wave K0 review pass-1 fix commit (N1-N4) on the K0 integration branch | NF-07, NF-17, NF-19 |
 | [NM-K01](work-packets-k1.md#nm-k01-upk-property-writer-and-upk_patch-set-properties) | upk property writer and `upk_patch set-properties` | K1a | Integrated (on main via #2105, 0c2a641ec) | none | NF-07, NF-17 |
 | [NM-K06](work-packets-k1.md#nm-k06-target-frame-pcall-lua-patch-d-nm11) | Target-frame pcall Lua patch (D-NM11) | K1a | BlockedDependency | NM-A08 merged; NM-A13 closed (wave-R1 ruling); patch id assigned | NF-02 |
 | [NM-K04](work-packets-k1.md#nm-k04-titan-heart-and-base-effects-patch-d-nm8) | Titan Heart and base effects patch (D-NM8) | K1b | BlockedDependency | waves K1a, K0 merged; NM-D06, NM-D13 merged; patch id assigned | NF-17 |
