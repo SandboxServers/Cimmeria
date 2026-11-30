@@ -5,13 +5,19 @@
 //! One file per owning packet, so later packets never share a file: `hit_reaction`
 //! (NY-11), `phase_sequences` (NY-21), `ranged_fx` (NY-22), `presentation_binding`
 //! (NY-24), `names` (NY-25), `tactical_range` (NY-26), `scavdog` (NY-31),
-//! `lieutenant` (NY-34), `ai_audit` (NY-35), `regression` (NY-41) and `sync_cadence` (NY-53n).
+//! `lieutenant` (NY-34), `ai_audit` (NY-35), `regression` (NY-41), `sync_cadence` (NY-53n),
+//! `beacon_effect_lifecycle` (NM-A05), `peaceful_guard` (NM-D05: peaceful NPCs never attack),
+//! `disengage_and_switch` (NM-B08) and `loot_and_respawn` (NM-B08).
 
 mod ai_audit;
+mod beacon_effect_lifecycle;
+mod disengage_and_switch;
 mod hit_reaction;
 mod jaffa_melee_casts;
 mod lieutenant;
+mod loot_and_respawn;
 mod names;
+mod peaceful_guard;
 mod phase_sequences;
 mod presentation_binding;
 mod ranged_fx;

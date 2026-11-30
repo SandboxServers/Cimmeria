@@ -6,6 +6,7 @@ use tokio::sync::mpsc;
 
 use cimmeria_entity::abilities::{serialize_effect_results, ClientEffectResult};
 
+use super::super::cast_trace::{self, CastPhase};
 use super::super::messaging::WireRoute;
 use super::super::wire_ledger::{self, WireCtx};
 use crate::cell::messages::CellToBaseMsg;
@@ -115,4 +116,16 @@ pub(super) async fn send_hit_results(
         space_mgr,
     )
     .await;
+    cast_trace::trace(
+        CastPhase::StatUpdate,
+        Some(effect_seq as i32),
+        entity_id,
+        space_mgr.entity_label(entity_id).unwrap_or("unknown"),
+        ability_id as u32,
+        cimmeria_names::book()
+            .ability(ability_id)
+            .unwrap_or("unknown"),
+        Some(target_eid),
+        space_mgr.entity_label(target_eid).unwrap_or("unknown"),
+    );
 }

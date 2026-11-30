@@ -18,6 +18,7 @@ mod jaffa;
 mod lenny;
 mod lineup;
 mod mechanical;
+mod melee_spacing_investigation;
 mod placeholder_retired;
 mod presentation;
 mod reach;

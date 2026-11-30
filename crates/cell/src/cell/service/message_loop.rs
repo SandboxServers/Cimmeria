@@ -230,6 +230,7 @@ pub(super) async fn run_cell_loop(
 
                 // NPC movement runs every AoI tick (100ms) for smooth pathing
                 super::ticks::npc_movement_tick(&mut space_mgr);
+                super::npc_ai::facing_tick(&mut space_mgr);
                 // NA02 detectors over every NPC (running in place, ...).
                 super::npc_ai::detectors::movement::after_movement_tick(
                     &mut space_mgr,

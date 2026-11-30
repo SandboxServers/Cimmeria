@@ -155,5 +155,8 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Straegis Titan VFX and tasker (NX-05)](straegis-titan-vfx-tasker-nx05.md) — 17 Str-Titan* systems, no sockets, only RangedAttack aims; DetonateTasker fixed +X beam; tasker is name-only
 - [NPC weapon-slot natives (NY-05)](npc-weapon-slot-native-ny05.md) — Loaded needs slot key in pawn+0x410 (from WP-* appearance); GetAmmoType = entity property 3; no target gate
 - [Weapon-source Kismet (NY-04)](weapon-source-kismet-ny04.md) — Sing/Burst/Melee/Beam gates; getAmmoType is the Sing-only input; staff/SMG KD keys
+- [Sing_Target gate 2368 (NM-C06)](sing-target-gate-2368.md) — export 2368 is the local-player compare; PlayOneShot 1411/1412; 1-based export numbering
 - [Hit-reaction pipeline (NY-03)](hit-reaction-pipeline-ny03.md) — onEffectResults plays nothing; Target KIS keys Hit/HitBurst/HitMelee from Source Weapon KD; Source pawn required
 - [ScavDog attack binding (NY-06)](scavdog-attack-binding-ny06.md) — Effect_Source NVP/useAnims map; FMOD is mob_scav/s/attack; cooked statecast/interupt misses "interrupt"
+- [NPC hit SequenceNames, bodies 74/78/81 (NM-C05)](npc-hit-sequence-names-nm-c05.md) — AMBRat no hit; Fighter sHit/sHitC on Playback; Ancient Drone Hit/Hit2 with no list player; playback UNRESOLVED
+- [Collision cylinder + PawnAppearanceProxy (NM-B03)](collision-cylinder-appearance-proxy.md) — 34/78 UU default for all bodies; native resize 0x00ebcb20 from proxy +0x34..+0x40, writer UNRESOLVED
