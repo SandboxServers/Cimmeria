@@ -163,15 +163,16 @@ mod live_db {
     }
 
     /// The Lenny (73) at 1.5 m strikes with Mob Strike (1433), and the first
-    /// `onSequence` the player receives from it is sequence 3122. Revert proof:
-    /// dropping the `(73, 1433)` presentation row sends the humanoid 346 and fails.
+    /// `onSequence` the player receives from it is sequence 3135, the one-shot
+    /// route of NM-C14a (set 1625). Revert proof: dropping the `(73, 1433)`
+    /// presentation row sends the humanoid 346 and fails.
     #[tokio::test]
-    async fn live_db_lenny_strike_sends_sequence_3122() {
+    async fn live_db_lenny_strike_sends_sequence_3135() {
         let pool = require_db_or_skip!();
         assert_eq!(
             first_sequence(&pool, 73, LENNY, 1.5, false).await,
-            Some(3122),
-            "the Lenny's Mob Strike plays sequence 3122"
+            Some(3135),
+            "the Lenny's Mob Strike plays sequence 3135"
         );
     }
 

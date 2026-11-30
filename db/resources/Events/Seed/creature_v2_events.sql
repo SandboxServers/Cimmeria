@@ -68,3 +68,38 @@ INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3123, 'useAnims', '
 INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3124, 'sAnimOneShot', 'sRAttack1');
 -- RECONSTRUCTED (NR-27b): sRAttack1 is in MOB_TwillaTree_Animset_Bottom/_Top (STRONGLY INFERRED, NR-06); pairing it with 1216 is RECONSTRUCTED
 INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3124, 'useAnims', '1');
+
+-- NM-C14a (wave V0, D-NM28): one-shot route rows for ScavDog (76) and Lenny (73), the probe
+-- for NM-V00. Contract C3 ids: event sets 1624-1625 and sequences 3134-3135, kept by NM-C14.
+-- Route per re/oneshot-route.md section 4: event 1001 Ability_End runs KIS-superAbilityGeneral.
+-- Event sets
+-- STRONGLY INFERRED (NM-C01): ScavDog one-shot route source (template 76, Mob Strike 1433)
+INSERT INTO event_sets (event_set_id, name) VALUES (1624, 'ScavDog one-shot route source');
+-- STRONGLY INFERRED (NM-C01): Lenny one-shot route source (template 73, Mob Strike 1433)
+INSERT INTO event_sets (event_set_id, name) VALUES (1625, 'Lenny one-shot route source');
+
+-- Sequences (event 1001 Ability_End, KIS-superAbilityGeneral)
+-- STRONGLY INFERRED (NM-C01): sAttack1 is the ScavDog attack clip (re/oneshot-route.md section 4)
+INSERT INTO sequences (sequence_id, event_id, kismet_script_name) VALUES (3134, 1001, 'KIS-abilities_human.KIS-superAbilityGeneral');
+-- STRONGLY INFERRED (NM-C01): sMAttack1 is the Lenny attack clip (re/oneshot-route.md section 4)
+INSERT INTO sequences (sequence_id, event_id, kismet_script_name) VALUES (3135, 1001, 'KIS-abilities_human.KIS-superAbilityGeneral');
+
+-- Event set to sequence
+-- STRONGLY INFERRED (NM-C01): ScavDog one-shot route, sAttack1
+INSERT INTO event_sets_sequences (event_set_id, sequence_id) VALUES (1624, 3134);
+-- STRONGLY INFERRED (NM-C01): Lenny one-shot route, sMAttack1
+INSERT INTO event_sets_sequences (event_set_id, sequence_id) VALUES (1625, 3135);
+
+-- Sequence NVPs, in override order (animMode, oneShotAnim, one_shot_anim; nothing else)
+-- STRONGLY INFERRED (NM-C01): ScavDog one-shot route, sAttack1
+INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3134, 'animMode', '1');
+-- STRONGLY INFERRED (NM-C01): ScavDog one-shot route, sAttack1
+INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3134, 'oneShotAnim', 'sAttack1');
+-- STRONGLY INFERRED (NM-C01): ScavDog one-shot route, sAttack1
+INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3134, 'one_shot_anim', 'sAttack1');
+-- STRONGLY INFERRED (NM-C01): Lenny one-shot route, sMAttack1
+INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3135, 'animMode', '1');
+-- STRONGLY INFERRED (NM-C01): Lenny one-shot route, sMAttack1
+INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3135, 'oneShotAnim', 'sMAttack1');
+-- STRONGLY INFERRED (NM-C01): Lenny one-shot route, sMAttack1
+INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3135, 'one_shot_anim', 'sMAttack1');
