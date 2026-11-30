@@ -169,3 +169,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Spawned emitter end paths](spawned-emitter-end-paths.md) — DestroyActor 0x00875290 detaches children; lifespan 0 infinite; EmitterSpawnable self-destroys on finish; BSF_Dead handlers (NM-A23)
 - [Twilla top tree (NM-D22)](twilla-top-tree-nm-d22.md) — Kismet Target resolve uses the resolved mesh's tree; ComponentSlotAttachment.Mesh reaches attached meshes; only SOCKET shared
 - [Pawn BodySet + variant layout (NM-D23)](pawn-bodyset-variant-layout.md) — pawn+0x3c0 = BodySet (writer FUN_00eb4be0); variant = BodyVisuals; socket stride 0x50; dca220 value in EDI
+- [Combat sound inventory (NM-C09)](combat-sound-inventory-nm-c09.md) — sounds live in weapon KD; only CA_DroneTank and Goauld_Drone bodies hold FMOD paths; ini ashrakblade lines lack =; no melee_punch project
