@@ -115,6 +115,16 @@ fn str_non_ascii_is_an_error() {
 }
 
 #[test]
+fn str_embedded_nul_is_an_error() {
+    let mut s = session_of("pv-str-nul", &package_with(&[], |_, _| {}));
+    let edit = PropertyEdit::Str("a\0b".into());
+    assert!(set_property(&mut s, &target("AnimationTreeName"), &edit).is_err());
+    // The failed edit wrote nothing.
+    let p = reopen("pv-str-nul-out", s);
+    assert!(props(&p).is_empty());
+}
+
+#[test]
 fn object_array_append_keeps_existing() {
     let mut s = session_of("pv-append", &socketed(&[12, -3]));
     let edit = PropertyEdit::ObjectArrayAppend(vec![41]);
@@ -156,4 +166,14 @@ fn native_tail_survives_an_edit() {
     let data = p.read_export_data(&p.exports[0]).unwrap();
     assert!(data.ends_with(&tail));
     assert_eq!(refs(value(&props(&p), "Sockets")), vec![12, 41]);
+}
+
+#[test]
+fn json_edit_list_accepts_the_new_shapes() {
+    let json = r#"[{"export": 1, "name": "AnimationTreeName", "value": {"Str": "SGWTitan"}}, {"export": 1, "name": "Sockets", "value": {"ObjectArray": [12, -3]}}, {"export": 1, "name": "Sockets", "value": {"ObjectArrayAppend": [41]}}]"#;
+    let edits = crate::patcher::property_write::parse_edits(json).unwrap();
+    assert_eq!(edits.len(), 3);
+    assert_eq!(edits[0].value, PropertyEdit::Str("SGWTitan".into()));
+    assert_eq!(edits[1].value, PropertyEdit::ObjectArray(vec![12, -3]));
+    assert_eq!(edits[2].value, PropertyEdit::ObjectArrayAppend(vec![41]));
 }
