@@ -1,28 +1,22 @@
-# NM-C01 worknote (coder session 2)
+# NM-C01 worknote (coder, ruling 1 applied)
 
-Status: deliverable written at `docs/analysis/npc-combat-master/re/oneshot-route.md` (85 lines, CRLF). The packet's checks are docs-only (no lane). Commit made with the subject from the packet.
+Status: ruling 1 applied to `docs/analysis/npc-combat-master/re/oneshot-route.md` (119 lines, CRLF). Docs-only, no lane. Attack verdict for 71, 73, 75, 76 is `server route exists (KIS-abilities_human.KIS-superAbilityGeneral)` through op #1444 (STRONGLY INFERRED); hit is the existing `KIS-SA_Melee_Target` op 1399 route; O5 is `yes` for those four, `no` for 74. No client patch needed; § 5 has a Standby table only.
 
 ## Done
 
-- Session 1 facts kept (asgard op layout, 1-based export numbers).
-- Decoded the `AnimationName` link of every tree-searching op in all 12 pairs with a scratch script (outside the repo). Results are in § 2 of the doc.
-- O5 answered UNRESOLVED: NVP-fed names for `KIS-superAbilityGeneral` (#1441, #1444), `KIS-superAbilityCDEffectSource` (#1421) and `KIS-superAbilityGeneralEffect` (#1446). Human `KIS-SA_Beam_Source` is the only fixed-literal "No"; the other unset names are kismet-data variables fed by `SeqAct_ComponentSlotData`.
-- Sections 1-7 written. Section 3 has 5 rows (71, 73, 74, 75, 76). Death cited.
-- Review pass 1 (N1-N6): literals of #1442 and #968 read; `SeqAct_ComponentSlotData` feed read; BodySet numbers made 1-based; AnimSets of Carnosaur, Lenny, ScavDog and Rhinolion read; AMBRat attack and hit absent.
+- R1: all five `Playback` `NodeName` values read; tree search cited to baseline § 1.2 step 2, § 4 L147, § 1.5.
+- R2: hit verdicts cite `hit-reaction-pipeline.md` § NY-53a. Op 1412 (`Sing_Target`) has `bSearchAnimTree` False: census difference recorded in § 2 notes and § 7.
+- R3: path and side effects of #2623 traced (§ 3a); `animMode=1` plus `oneShotAnim=<clip>`. `FUN_00d02140` not decompiled (stays STRONGLY INFERRED).
+- R4, R5, R6: § 4, § 5 (Standby), stale text, probe line and O5 rewritten.
 
 ## Left
 
-1. The `Playback` node exists in each of the five trees (doc § 3, export numbers there). Trace the client's tree search for it (`creature-oneshot-activation.md` § 5).
-2. Kismet-data name feed (`SeqAct_ComponentSlotData` #19-#21 asgard, #758/#759/#779 human): byte-pattern match only; confirm the link direction and the KD field value per body.
-3. Hit names: read from `re/hit-sequence-names.md`.
+1. Live check (NM-V03): the `animMode` Switch value and the binding are inferred, not decompiled or tested.
+2. `hit-reaction-pipeline.md` § NY-53a says op 1412 searches the tree; reconcile.
 
 ## Next step
 
-Item 1: trace the client's tree search for `Playback` from the ScavDog node first (`SGWAnim_SequenceListPlayer` #172 in `MOB_ScavDog.upk`, `BS_MOB_ScavDog` #27).
-
-## Last check
-
-`status=` not applicable (docs-only packet, no lane check run). Review pass 1: read-only `python -I` reads of the UPK files (scratch script outside the repo).
+Ruling check by a fresh `packet-reviewer` (orchestrator), then NM-C14 may author rows from § 4.
 
 ## Ruling (architect, 2026-11-30): re-spec
 
