@@ -166,3 +166,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Goa'uld male stances and hit names (NM-D20)](goauld-male-stances-hit-names.md) — stance weapon bytes, ribbon Weapon=7, no sHitS in in-combat union, log name = cooked AbilityName
 - [Collision cylinder + PawnAppearanceProxy (NM-B03)](collision-cylinder-appearance-proxy.md) — 34/78 UU default for all bodies; native resize 0x00ebcb20 from proxy +0x34..+0x40, writer UNRESOLVED
 - [Spawned emitter end paths](spawned-emitter-end-paths.md) — DestroyActor 0x00875290 detaches children; lifespan 0 infinite; EmitterSpawnable self-destroys on finish; BSF_Dead handlers (NM-A23)
+- [Twilla top tree (NM-D22)](twilla-top-tree-nm-d22.md) — Kismet Target resolve uses the resolved mesh's tree; ComponentSlotAttachment.Mesh reaches attached meshes; only SOCKET shared
