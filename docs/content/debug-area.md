@@ -667,7 +667,7 @@ NPC attacks a player who comes inside its aggro radius. The enemy gallery (Z7)
 stays neutral.
 
 Three pens stand on a flat navmesh terrace west of the south compound (y about
-5.1 to 5.5, around x 40 to 100, z -860 to -905), 41 to 70 m apart. The PRU (14301)
+5.1 to 5.5, around x 40 to 100, z -860 to -905), 46 to 72 m apart. The PRU (14301)
 stands apart on open plaza ground at (150, 0.12, -840), beside the roster block, because
 the layout plan (NM-F04) cleared its overlap with the NID and Jaffa pens. Placements
 are TEST ONLY and NOT TESTED LIVE; obstacles are UNVERIFIED against runtime collision
@@ -772,7 +772,7 @@ faces -Z toward the Z1 plaza.
 Audience: the tester. Type: how-to. One stop per group of combat test spawns: teleport to the stop with the command in the table, and you stand there. Every combat test spawn in world 1300 is covered by one of these 30 stops, so you never search for an NPC. The stops are walked in table order.
 
 - Each command is a GM teleport, `.gotolocation DebugArea <x> <y> <z>`. It always moves you and never your selection (DA-F4); you need GM access (see the top of this guide).
-- Each stop is outside every aggro radius. To start a test, walk toward the NPC until you are 4-6 m off; the NPC pulls when you cross its radius. Then come back to the stop before the next one. The Distance column gives the distance (m) from the stop to the nearest spawn it covers.
+- Each stop is outside every aggro radius. To start a test, walk toward the NPC until you are 4-6 m off; the NPC pulls when you cross its radius. Then come back to the stop before the next one. The Distance column gives the distance (m) from the stop to the nearest combat spawn of any group; for stops 6 and 7 that is the ScavDog (14302), not a spawn the stop covers.
 - The [spawn registry](../analysis/npc-combat-master/debug-area/spawn-registry.md) lists each spawn's own coordinates and respawn time.
 - Spawn 14365 (the NM-D11 Ashrak variant) is not seeded. Stop 2 covers it; skip the walk there until NM-D11 seeds it.
 - Stop 30 is last on purpose: it is 19.4 m from the lethal operatives and 25.5 m from respawner 131. Which respawner takes you after a death there is UNRESOLVED (Not tested).

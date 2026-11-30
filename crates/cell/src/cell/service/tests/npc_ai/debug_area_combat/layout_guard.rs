@@ -166,6 +166,7 @@ fn layout_guard_no_non_group_pair_overlaps() {
 #[test]
 fn layout_guard_every_hostile_spawn_is_on_the_navmesh() {
     let Some(navmesh) = navmesh() else {
+        eprintln!("SKIPPED: ihpet_crater_light.nav absent");
         return;
     };
     let records = world_records();
