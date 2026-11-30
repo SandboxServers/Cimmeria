@@ -12,7 +12,7 @@
 
 ## Waves K1a and K1b
 
-K1 is split in two so the client track has no cycle (D1 ruling of the amendment review, recorded in [RESUME.md](RESUME.md) and the wave table of [work-packets.md](work-packets.md)). **Wave K1a** (NM-K01, K06, K05): integration branch `npc-combat-master/k1a-integration`, worktree `nm-k1a-int`; NM-K01 starts once the campaign docs PR merges, K06 and K05 when their dependencies merge; merge order NM-K01, NM-K06, NM-K05; one PR. Wave C3 (NM-C14) and wave K2 wait on K1a, never on K1b. **Wave K1b** (NM-K04, K02, K03): integration branch `npc-combat-master/k1b-integration`, worktree `nm-k1b-int`, cut after wave K1a and wave D3 have merged (NM-K04 needs NM-D13); merge order NM-K04, NM-K02, NM-K03; one PR. If D-NM24 is refused, K1b ships NM-K04 alone. Each wave joins any wave PR in flight with it (D-NM22).
+K1 is split in two so the client track has no cycle (D1 ruling of the amendment review, recorded in [RESUME.md](RESUME.md) and the wave table of [work-packets.md](work-packets.md)). **Wave K1a** (NM-K01, K06, K05): integration branch `npc-combat-master/k1a-integration`, worktree `nm-k1a-int`; NM-K01 starts once the campaign docs PR merges, K06 and K05 when their dependencies merge; merge order NM-K01, NM-K06, NM-K05; one PR. Wave C3 (NM-C14) and wave K2 wait on K1a, never on K1b. **Wave K1b** (NM-K04, K02, K03): integration branch `npc-combat-master/k1b-integration`, worktree `nm-k1b-int`, cut after wave K1a and wave D3 have merged (NM-K04 needs NM-D13); merge order NM-K04, NM-K02, NM-K03; one PR. D-NM24 approved NM-K02 and K03 (owner 2026-11-29), so K1b ships all three. Each wave joins any wave PR in flight with it (D-NM22).
 
 ### NM-K01 upk property writer and `upk_patch set-properties`
 
@@ -234,14 +234,14 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K02 Titan AnimTree, BodyStances, idle, movement and attack playback (D-NM24)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDecision (D-NM24). Depends: wave K1a merged (NM-K01); NM-D06, NM-C12 merged; `worknotes/k-plan-coordination.md` names the id.
+- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency (D-NM24 approved 2026-11-29). Depends: wave K1a merged (NM-K01); NM-D06, NM-C12 merged; `worknotes/k-plan-coordination.md` names the id.
 - Branch `npc-combat-master/k02-titan-animtree`, worktree `nm-k02` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k02-titan-animtree nm-k02`), integration branch `npc-combat-master/k1b-integration`.
 - Commit subject: `feat(client-patch): Straegis Titan animation tree, stances, movement and attacks (NM-K02)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-17, NF-07. Docs rows: Client: `data/client-patches/README.md`.
 
-**Goal.** The Titan's body presentation: its AnimTree, `BodyStances`, idle, movement and attack playback, from `re/titan-restoration.md` (NM-D06). D-NM8 as approved covers the Heart only (NM-K04); widening it to the whole Titan animation patch is D-NM24 (owner). Server rows that select the attack sequences are cut as NM-K02a (ids 1670-1673, 3170-3173).
+**Goal.** The Titan's body presentation: its AnimTree, `BodyStances`, idle, movement and attack playback, from `re/titan-restoration.md` (NM-D06). D-NM8 covers the Heart (NM-K04); the owner widened it to the whole Titan animation patch on 2026-11-29 (D-NM24), which covers this packet and NM-K03. Server rows that select the attack sequences are cut as NM-K02a (ids 1670-1673, 3170-3173).
 
-**Gate.** D-NM24 decided by the owner, then spec at gate: the architect copies from NM-D06 the AnimTree export, the node edits, the `BodyStances` values and the attack sequences into `edits.json` lists, and decides whether NM-K02a is needed.
+**Gate.** D-NM24 is approved (owner 2026-11-29); spec at gate: the architect copies from NM-D06 the AnimTree export, the node edits, the `BodyStances` values and the attack sequences into `edits.json` lists, and decides whether NM-K02a is needed.
 
 **Files.**
 
@@ -280,7 +280,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K03 Titan hit reactions, death and phase presentation (D-NM24)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDecision (D-NM24). Depends: NM-K02 merged (this patch starts from its output); NM-D06 merged.
+- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency (D-NM24 approved 2026-11-29). Depends: NM-K02 merged (this patch starts from its output); NM-D06 merged.
 - Branch `npc-combat-master/k03-titan-hit-death-phases`, worktree `nm-k03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k03-titan-hit-death-phases nm-k03`), integration branch `npc-combat-master/k1b-integration`.
 - Commit subject: `feat(client-patch): Straegis Titan hit, death and phase presentation (NM-K03)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-17, NF-08, NF-09. Docs rows: Client: `data/client-patches/README.md`.

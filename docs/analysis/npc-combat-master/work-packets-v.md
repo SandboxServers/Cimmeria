@@ -4,7 +4,7 @@
 
 How the checkpoints work:
 
-- **Approval.** The checkpoint plan needs the owner's approval (D-NM25, BlockedDecision), and every run needs the user's yes to "may I use the lab now?" at the time (D-NY11). The orchestrator asks both; the packet never asks.
+- **Approval.** The owner approved the checkpoint plan on 2026-11-29 (D-NM25). Every run still needs the user's yes to "may I use the lab now?" at the time (D-NY11); the orchestrator asks it, the packet never asks.
 - **Each checkpoint is a wave of one.** `ops` cuts `npc-combat-master/v<n>-integration` (worktree `nm-v<n>-int`) from `origin/main` when the checkpoint's waves have merged, and the packet worktree `nm-v0<n>` from it. The results file ships as one docs PR per checkpoint; a wave of one has no wave review loop.
 - **What a run records** (contract C12): the server commit and host; the client build; every client patch applied to the lab client with its id, version and zip SHA-256, or "stock client, no campaign patch".
 - **A failing row** becomes a finding with its evidence. The architect cuts its fix as an NM-G05 packet, and that fix's mandatory retest row goes into the next checkpoint or NM-G03 (NM-G05 rule). A fix cut from a failed row names its retest row in the next checkpoint listed here, not only in NM-G03.
@@ -14,7 +14,7 @@ How the checkpoints work:
 
 ### NM-V01 Lab checkpoint: cast scheduling, aim, projectile timing and player melee
 
-- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: V1. Status: BlockedDecision (D-NM25; the user's yes at run time). Depends: waves A3 and A4 merged.
+- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: V1. Status: BlockedDependency (D-NM25 approved; the user's yes at run time). Depends: waves A3 and A4 merged.
 - Branch `npc-combat-master/v01-lab-checkpoint`, worktree `nm-v01` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/v01-lab-checkpoint nm-v01`), integration branch `npc-combat-master/v1-integration`.
 - Commit subject: `docs(analysis): lab checkpoint V01, timing and melee (NM-V01)`.
 - Test type: lab (live client). Findings: NF-01, NF-02, NF-03, NF-04. Docs rows: Analysis: `docs/analysis/npc-combat-master/lab/nm-v01-results.md` (new).
@@ -48,7 +48,7 @@ How the checkpoints work:
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
 1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-v01`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-v01;`. First step: `git merge --ff-only npc-combat-master/v1-integration`; if it is not a fast-forward, return `blocked`.
-2. This packet drives the lab. The orchestrator asks the user "may I use the lab now?" and dispatches it only after a yes; the brief must quote that yes with its time. Without it, return `blocked lab-not-approved`. The owner's approval of the lab checkpoints (README § Decisions, D-NM25) is also required; without it, return `blocked checkpoint-not-approved`.
+2. This packet drives the lab. The orchestrator asks the user "may I use the lab now?" and dispatches it only after a yes; the brief must quote that yes with its time. Without it, return `blocked lab-not-approved`. The owner approved the lab checkpoints on 2026-11-29 (README § Decisions, D-NM25); that approval does not replace the run-time yes.
 3. Load the `lab-uat` skill. Take the lab lease, use a Haiku `lab-driver` with an exact step list, front-load the gotchas (stand 4-6 m off targets, clear dialogs first) and verify every driver claim against the server log and the packet tap.
 4. No code, seed or patch changes. A failing row becomes a finding with its evidence, not a fix; the architect cuts the fix as a NM-G05 packet.
 5. A row is live-verified only with live-client evidence. Every run records the server commit and host, and every client patch applied to the lab client with its id, version and zip SHA-256 (or "stock client, no campaign patch").
@@ -62,7 +62,7 @@ How the checkpoints work:
 
 ### NM-V02 Lab checkpoint: turning, spacing, cover and disengage
 
-- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: V2. Status: BlockedDecision (D-NM25; the user's yes at run time). Depends: waves B2 and A3 merged.
+- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: V2. Status: BlockedDependency (D-NM25 approved; the user's yes at run time). Depends: waves B2 and A3 merged.
 - Branch `npc-combat-master/v02-lab-checkpoint`, worktree `nm-v02` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/v02-lab-checkpoint nm-v02`), integration branch `npc-combat-master/v2-integration`.
 - Commit subject: `docs(analysis): lab checkpoint V02, movement and spacing (NM-V02)`.
 - Test type: lab (live client). Findings: NF-05, NF-06, NF-14, NF-21. Docs rows: Analysis: `docs/analysis/npc-combat-master/lab/nm-v02-results.md` (new).
@@ -94,7 +94,7 @@ How the checkpoints work:
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
 1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-v02`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-v02;`. First step: `git merge --ff-only npc-combat-master/v2-integration`; if it is not a fast-forward, return `blocked`.
-2. This packet drives the lab. The orchestrator asks the user "may I use the lab now?" and dispatches it only after a yes; the brief must quote that yes with its time. Without it, return `blocked lab-not-approved`. The owner's approval of the lab checkpoints (README § Decisions, D-NM25) is also required; without it, return `blocked checkpoint-not-approved`.
+2. This packet drives the lab. The orchestrator asks the user "may I use the lab now?" and dispatches it only after a yes; the brief must quote that yes with its time. Without it, return `blocked lab-not-approved`. The owner approved the lab checkpoints on 2026-11-29 (README § Decisions, D-NM25); that approval does not replace the run-time yes.
 3. Load the `lab-uat` skill. Take the lab lease, use a Haiku `lab-driver` with an exact step list, front-load the gotchas (stand 4-6 m off targets, clear dialogs first) and verify every driver claim against the server log and the packet tap.
 4. No code, seed or patch changes. A failing row becomes a finding with its evidence, not a fix; the architect cuts the fix as a NM-G05 packet.
 5. A row is live-verified only with live-client evidence. Every run records the server commit and host, and every client patch applied to the lab client with its id, version and zip SHA-256 (or "stock client, no campaign patch").
@@ -108,12 +108,12 @@ How the checkpoints work:
 
 ### NM-V03 Lab checkpoint: client patches and presentation rows
 
-- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: V3. Status: BlockedDecision (D-NM25; the user's yes at run time). Depends: waves K1a and C3 merged.
+- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: V3. Status: BlockedDependency (D-NM25 approved; the user's yes at run time). Depends: waves K1a and C3 merged.
 - Branch `npc-combat-master/v03-lab-checkpoint`, worktree `nm-v03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/v03-lab-checkpoint nm-v03`), integration branch `npc-combat-master/v3-integration`.
 - Commit subject: `docs(analysis): lab checkpoint V03, client patches and presentation (NM-V03)`.
 - Test type: lab (live client, patched). Findings: NF-02, NF-07, NF-08, NF-09, NF-17. Docs rows: Analysis: `docs/analysis/npc-combat-master/lab/nm-v03-results.md` (new).
 
-**Goal.** The lab-load of the wave K1a patches before any of them is published (NM-K10 depends on it), and the presentation rows of wave C3 on top of them: the target-frame pcall (NM-K06) and the creature CachedNodeNames (NM-K05). The wave K1b patches (Titan Heart and base NM-K04, and NM-K02, K03 if D-NM24 approved them) are lab-loaded in NM-V04.
+**Goal.** The lab-load of the wave K1a patches before any of them is published (NM-K10 depends on it), and the presentation rows of wave C3 on top of them: the target-frame pcall (NM-K06) and the creature CachedNodeNames (NM-K05). The wave K1b patches (Titan Heart and base NM-K04, and NM-K02, K03 under D-NM24) are lab-loaded in NM-V04.
 
 **Files.**
 
@@ -141,7 +141,7 @@ How the checkpoints work:
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
 1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-v03`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-v03;`. First step: `git merge --ff-only npc-combat-master/v3-integration`; if it is not a fast-forward, return `blocked`.
-2. This packet drives the lab. The orchestrator asks the user "may I use the lab now?" and dispatches it only after a yes; the brief must quote that yes with its time. Without it, return `blocked lab-not-approved`. The owner's approval of the lab checkpoints (README § Decisions, D-NM25) is also required; without it, return `blocked checkpoint-not-approved`.
+2. This packet drives the lab. The orchestrator asks the user "may I use the lab now?" and dispatches it only after a yes; the brief must quote that yes with its time. Without it, return `blocked lab-not-approved`. The owner approved the lab checkpoints on 2026-11-29 (README § Decisions, D-NM25); that approval does not replace the run-time yes.
 3. Load the `lab-uat` skill. Take the lab lease, use a Haiku `lab-driver` with an exact step list, front-load the gotchas (stand 4-6 m off targets, clear dialogs first) and verify every driver claim against the server log and the packet tap.
 4. No code, seed or patch changes. A failing row becomes a finding with its evidence, not a fix; the architect cuts the fix as a NM-G05 packet.
 5. A row is live-verified only with live-client evidence. Every run records the server commit and host, and every client patch applied to the lab client with its id, version and zip SHA-256 (or "stock client, no campaign patch").
@@ -155,12 +155,12 @@ How the checkpoints work:
 
 ### NM-V04 Lab checkpoint: individual NPC corrections before the roster rollout
 
-- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: V4. Status: BlockedDecision (D-NM25; the user's yes at run time). Depends: waves D2, D3, K1b and K2 merged; NM-V03 done.
+- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: V4. Status: BlockedDependency (D-NM25 approved; the user's yes at run time). Depends: waves D2, D3, K1b and K2 merged; NM-V03 done.
 - Branch `npc-combat-master/v04-lab-checkpoint`, worktree `nm-v04` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/v04-lab-checkpoint nm-v04`), integration branch `npc-combat-master/v4-integration`.
 - Commit subject: `docs(analysis): lab checkpoint V04, per-NPC corrections (NM-V04)`.
 - Test type: lab (live client, patched). Findings: NF-10, NF-11, NF-12, NF-17, NF-19, NF-20. Docs rows: Analysis: `docs/analysis/npc-combat-master/lab/nm-v04-results.md` (new).
 
-**Goal.** Confirm the per-NPC fixes of waves D2 and D3 before wave E3 applies the same patterns to the whole roster, and lab-load the wave K1b and K2 patches (NM-K04 Titan Heart and base, NM-K02 and K03 if D-NM24 approved them, NM-K07 Twilla, NM-K08 Ancient Drone, and any merged NM-K09 cut).
+**Goal.** Confirm the per-NPC fixes of waves D2 and D3 before wave E3 applies the same patterns to the whole roster, and lab-load the wave K1b and K2 patches (NM-K04 Titan Heart and base, NM-K02 and K03 (D-NM24), NM-K07 Twilla, NM-K08 Ancient Drone, and any merged NM-K09 cut).
 
 **Files.**
 
@@ -176,7 +176,7 @@ How the checkpoints work:
    - V04-4: kill the Twilla Tree -> its upper half stops turning (NM-D12 with NM-K07).
    - V04-5: the Ancient Drone 81 -> it activates and animates (NM-D17 with NM-K08).
    - V04-6: the Titan beam -> it leaves the generic beam source and the Heart and base effects show as NM-D06 describes (NM-D13, K04).
-   - V04-7: NM-K02 and K03 only if merged -> the Titan's idle, movement, attacks, hit, death and phases play; otherwise `Test blocked (D-NM24)`.
+   - V04-7: NM-K02 and K03 only if merged -> the Titan's idle, movement, attacks, hit, death and phases play; otherwise `Test blocked (NM-K02/K03 not merged)`.
 3. Per K1b, K2 or K09 patch, one verdict line `lab-load <id> <pass|fail>`.
 
 **Test.** Live client, graded against the server log and the packet tap.
@@ -191,7 +191,7 @@ How the checkpoints work:
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
 1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-v04`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-v04;`. First step: `git merge --ff-only npc-combat-master/v4-integration`; if it is not a fast-forward, return `blocked`.
-2. This packet drives the lab. The orchestrator asks the user "may I use the lab now?" and dispatches it only after a yes; the brief must quote that yes with its time. Without it, return `blocked lab-not-approved`. The owner's approval of the lab checkpoints (README § Decisions, D-NM25) is also required; without it, return `blocked checkpoint-not-approved`.
+2. This packet drives the lab. The orchestrator asks the user "may I use the lab now?" and dispatches it only after a yes; the brief must quote that yes with its time. Without it, return `blocked lab-not-approved`. The owner approved the lab checkpoints on 2026-11-29 (README § Decisions, D-NM25); that approval does not replace the run-time yes.
 3. Load the `lab-uat` skill. Take the lab lease, use a Haiku `lab-driver` with an exact step list, front-load the gotchas (stand 4-6 m off targets, clear dialogs first) and verify every driver claim against the server log and the packet tap.
 4. No code, seed or patch changes. A failing row becomes a finding with its evidence, not a fix; the architect cuts the fix as a NM-G05 packet.
 5. A row is live-verified only with live-client evidence. Every run records the server commit and host, and every client patch applied to the lab client with its id, version and zip SHA-256 (or "stock client, no campaign patch").

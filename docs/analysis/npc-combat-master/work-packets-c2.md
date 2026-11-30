@@ -227,7 +227,7 @@
 
 **Steps.**
 
-1. One row per requirement: id `CP-nn`, what it fixes (finding and UAT rows), the client asset or code it changes, why no server-only route exists (link the RE doc), reversibility, distribution (signed manifest, NM-K10), decision id, the K packet that builds it (NM-K02..K08, or `NM-K09` for a later client defect), and status (`approved`, or `BlockedDecision` when its decision is open, as D-NM24 is for the Titan animation rows).
+1. One row per requirement: id `CP-nn`, what it fixes (finding and UAT rows), the client asset or code it changes, why no server-only route exists (link the RE doc), reversibility, distribution (signed manifest, NM-K10), decision id, the K packet that builds it (NM-K02..K08, or `NM-K09` for a later client defect), and status (`approved`, or `BlockedDecision` when its decision is open; the Titan animation rows are `approved` under D-NM24, owner 2026-11-29).
 2. Sources: NM-A08, NM-A09, NM-C01-C04, NM-C08-C10, and the D-NY18/D-NY19 history. Append later rows (NM-A11, NM-A12, NM-A13, NM-D15, NM-D17) as `pending <packet>`.
 
 **Test.** None (docs-only).

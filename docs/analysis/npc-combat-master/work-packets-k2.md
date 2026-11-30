@@ -111,7 +111,7 @@ No integration branch of its own. Each NM-K09 cut is cut at gate and merges into
 
 **Goal.** Client defects found during the campaign (handoff: "additional client defects") get a patch packet each, instead of a register row only. Server rows a cut needs use ids 1678-1679 and 3178-3179 (contract C3); more needs a new block from the architect.
 
-**Gate.** The architect cuts NM-K09a, b, ... with the NM-K07 shape. A cut covered by D-NM8, D-NM10 or D-NM11 (or by D-NM24 once decided) is dispatchable when its inputs merge. A cut outside them is BlockedDecision until the owner approves that patch (new opcodes, wire crypto and client UI beyond those decisions need a maintainer decision).
+**Gate.** The architect cuts NM-K09a, b, ... with the NM-K07 shape. A cut covered by D-NM8, D-NM10 or D-NM11 (or by D-NM24, approved 2026-11-29) is dispatchable when its inputs merge. A cut outside them is BlockedDecision until the owner approves that patch (new opcodes, wire crypto and client UI beyond those decisions need a maintainer decision).
 
 **Files.**
 
