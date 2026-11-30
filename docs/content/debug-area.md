@@ -2,7 +2,7 @@
 title: "Debug Area"
 type: reference
 audience: engineers, testers
-last_updated: 2026-11-27
+last_updated: 2026-11-30
 ---
 
 # Debug Area
@@ -766,6 +766,53 @@ BattleWalker, 14348, is about 269 m). Headings are 3.1416, which
 faces -Z toward the Z1 plaza.
 
 **Route.** The test `roster_pens_stand_on_mesh_and_reach_from_arrival` finds a navmesh path from the Z1 arrival (251, 8, -962) to every pen; the longest navmesh route (to the BattleWalker, 14348) is about 577 m, and the shortest (the Ancient Drone, 14349) about 177 m. The route to the hostile drone (14364) is not measured. Nobody has walked the route in the client.
+
+## Combat test route
+
+Audience: the tester. Type: how-to. One stop per group of combat test spawns: teleport to the stop with the command in the table, and you stand there. Every combat test spawn in world 1300 is covered by one of these 30 stops, so you never search for an NPC. The stops are walked in table order.
+
+- Each command is a GM teleport, `.gotolocation DebugArea <x> <y> <z>`. It always moves you and never your selection (DA-F4); you need GM access (see the top of this guide).
+- Each stop is outside every aggro radius. To start a test, walk toward the NPC until you are 4-6 m off; the NPC pulls when you cross its radius. Then come back to the stop before the next one. The Distance column gives the distance (m) from the stop to the nearest spawn it covers.
+- The [spawn registry](../analysis/npc-combat-master/debug-area/spawn-registry.md) lists each spawn's own coordinates and respawn time.
+- Spawn 14365 (the NM-D11 Ashrak variant) is not seeded. Stop 2 covers it; skip the walk there until NM-D11 seeds it.
+- Stop 30 is last on purpose: it is 19.4 m from the lethal operatives and 25.5 m from respawner 131. Which respawner takes you after a death there is UNRESOLVED (Not tested).
+- Stops 12, 19 and 20 (patrol, leash, wanderer) can be nearer than the table says, because those NPCs move.
+- The full layout reasoning is in the [layout proposal](../analysis/npc-combat-master/debug-area/layout-proposal.md#route-order).
+
+Evidence: CURRENT CIMMERIA IMPLEMENTATION for the spawn coordinates (read from the seed files; the registry lists each row). The stops are RECONSTRUCTED from the layout proposal's navmesh check (component 17, within 0.8 m horizontally and 0.2 m vertically), not live-verified. Obstacles unverified. Status: TEST ONLY / NOT TESTED LIVE. If a stop puts you inside geometry, move 1 m and note it.
+
+| # | Stop | Teleport | Covers | Distance to the nearest spawn (m) |
+|---|---|---|---|---|
+| 1 | mechanical | `.gotolocation DebugArea 175 -0.05 -860` | 14349 | 25.0 |
+| 2 | Ashrak variant (kill test) | `.gotolocation DebugArea 175 0.91 -870` | 14365 | 25.0 |
+| 3 | cover course (3) | `.gotolocation DebugArea 135 6.68 -925` | 13620, 13621, 13622 | 31.4 |
+| 4 | ranged human | `.gotolocation DebugArea 55 29.73 -960` | 14360 | 25.0 |
+| 5 | melee reference | `.gotolocation DebugArea 70 9.56 -920` | 14302 | 25.0 |
+| 6 | pinned Jaffa pair | `.gotolocation DebugArea 75 5.19 -885` | 14303, 14304 | 25.0 |
+| 7 | ranged reference | `.gotolocation DebugArea 75 5.19 -880` | 14300 | 29.2 |
+| 8 | melee Jaffa | `.gotolocation DebugArea 125 1.82 -880` | 14361 | 25.0 |
+| 9 | ranged reference (drone) | `.gotolocation DebugArea 125 -3.96 -840` | 14301 | 25.0 |
+| 10 | melee | `.gotolocation DebugArea 95 -4.45 -810` | 14345 | 25.0 |
+| 11 | stationary | `.gotolocation DebugArea 100 -4.48 -765` | 14344 | 25.0 |
+| 12 | patrol | `.gotolocation DebugArea 50 6.07 -770` | 13240 | 24.2 |
+| 13 | Goa'uld ribbon | `.gotolocation DebugArea 70 3.5 -810` | 14362 | 24.0 |
+| 14 | unarmed melee | `.gotolocation DebugArea -5 21.45 -830` | 14363 | 25.0 |
+| 15 | creature | `.gotolocation DebugArea -20 29.19 -800` | 14343 | 25.0 |
+| 16 | creature | `.gotolocation DebugArea -25 31.65 -795` | 14340 | 25.0 |
+| 17 | creature (large) | `.gotolocation DebugArea -20 34.4 -700` | 14341 | 25.0 |
+| 18 | creature (large) | `.gotolocation DebugArea -20 36.79 -695` | 14342 | 25.0 |
+| 19 | leash | `.gotolocation DebugArea 45 10.25 -690` | 13242 | 18.0 |
+| 20 | wanderer | `.gotolocation DebugArea 55 3.73 -720` | 13241 | 32.2 |
+| 21 | assist trio (3) | `.gotolocation DebugArea 100 -4.82 -700` | 13243, 13244, 13245 | 16.5 |
+| 22 | mechanical (large) | `.gotolocation DebugArea 250 0.59 -665` | 14348 | 25.0 |
+| 23 | arena (10) | `.gotolocation DebugArea 320 -10.81 -725` | 13600..13613 | 34.0 |
+| 24 | stationary | `.gotolocation DebugArea 185 -6.21 -815` | 14346 | 25.0 |
+| 25 | mechanical | `.gotolocation DebugArea 230 -5.29 -820` | 14347 | 25.0 |
+| 26 | large creature | `.gotolocation DebugArea 295 -4.54 -820` | 14321 | 25.0 |
+| 27 | mechanical | `.gotolocation DebugArea 395 -2.81 -860` | 14364 | 25.0 |
+| 28 | yard hostiles (3) | `.gotolocation DebugArea 415 -6.67 -775` | 13210, 13211, 13212 | 27.0 |
+| 29 | large creature | `.gotolocation DebugArea 515 12.38 -710` | 14320 | 25.0 |
+| 30 | respawn test (6) | `.gotolocation DebugArea 455 14.77 -935` | 13630..13641 | 19.4 |
 
 ## Reach between stations
 
