@@ -99,6 +99,10 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 
 - [Client entity lifecycle + telemetry hooks](client-entity-lifecycle-telemetry.md) — **[PROMOTE DONE → findings/client-entity-lifecycle.md]** — EntityManager four maps, create parks at enter count < 1 (#838 hypothesis), `ret N` beats the decompiler, don't hook the shared dispatcher `0x00c6f8f0`, harness command quirks.
 
+## Target-frame portrait (NM-A08, 2026-11-29)
+
+- [Target-frame portrait failure path](target-frame-portrait-nm-a08.md) — portrait native can't raise from NPC data; +0x13c is hostility; refresh has no pcall; unitName open
+
 ## Phase −0.5 maintenance notes (2026-05-13)
 
 - This MEMORY.md was merged from two trees during Phase −0.5 agent surgery (orchestrator commit `1917d20`). The previous index referenced several files that didn't exist (`findings_cover_system_s4.md`, `findings_respawn_lifecycle_s7.md`, `findings_mission_state_s4b.md`, `findings_world_entry_s4b.md`, `findings_mercury_layer_s5b.md`, `mercury-protocol-internals.md`) — those were hallucinated references. The triage step (this commit) resolves them by either annotating present files with bucket tags or noting their absence here.
