@@ -9,6 +9,7 @@
 mod jaffa;
 mod melee_preference;
 mod nid;
+mod nid_cover_selection_investigation;
 mod placeholder_policy;
 mod pru;
 mod pru_melee_investigation;
