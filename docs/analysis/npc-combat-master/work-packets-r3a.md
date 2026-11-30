@@ -281,7 +281,7 @@ pub fn clone_subtree(target: &mut PatchSession, source: &PatchSession, root: i32
 
 ## Wave V0: early one-shot route probe (D-NM28)
 
-Two packets. Integration branch `npc-combat-master/v0-integration`, worktree `nm-v0-int`, cut from `origin/main` once wave C1 (NM-C01) has merged. Merge order: NM-C14a, then NM-V00. One docs-and-seed PR. NM-V00 is BlockedDecision until the owner answers D-NM28; if the owner declines, NM-C14a still ships (its rows are the ScavDog and Lenny part of NM-C14) and NM-V03 grades the route as before.
+Two packets. Integration branch `npc-combat-master/v0-integration`, worktree `nm-v0-int`, cut from `origin/main` once wave C1 (NM-C01) has merged. Merge order: NM-C14a, then NM-V00. One docs-and-seed PR. D-NM28 was approved 2026-11-30, so NM-V00 is BlockedDependency only on NM-C14a merged into this branch and the user's yes at run time. NM-C14a's rows are the ScavDog and Lenny part of NM-C14.
 
 ### NM-C14a One-shot route rows for ScavDog and Lenny (probe)
 
@@ -318,7 +318,7 @@ Two packets. Integration branch `npc-combat-master/v0-integration`, worktree `nm
 
 ### NM-V00 Focused lab probe: the one-shot route on ScavDog and Lenny
 
-- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: V0. Status: BlockedDecision (D-NM28: an extra lab run outside D-NM25 needs the owner's approval; then the user's yes at run time). Depends: NM-C14a merged into `v0-integration`.
+- `Host: windows`. Agent: orchestrator-run lab session (lab-uat skill). Wave: V0. Status: BlockedDependency (D-NM28 APPROVED 2026-11-30; the user's yes at run time). Depends: NM-C14a merged into `v0-integration`.
 - Branch `npc-combat-master/v00-oneshot-probe`, worktree `nm-v00` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/v00-oneshot-probe nm-v00`), integration branch `npc-combat-master/v0-integration`.
 - Commit subject: `docs(analysis): lab probe V00, creature one-shot route (NM-V00)`.
 - Test type: lab (live client). Findings: NF-07, NF-08, NF-09. Docs rows: Analysis: `docs/analysis/npc-combat-master/lab/nm-v00-results.md` (new, under 250 lines).

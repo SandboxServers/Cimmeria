@@ -29,8 +29,8 @@ Verdicts: **accepted** (taken as written), **amended** (taken with a correction 
 
 ## Owner decisions raised
 
-- D-NM28: the extra NM-V00 lab run (BlockedDecision, owner).
-- D-NM29: target-frame fixes outside D-NM11 (BlockedDecision, owner).
+- D-NM28: APPROVED 2026-11-30 (owner): the extra NM-V00 lab run; each run still needs the user's yes.
+- D-NM29: YES 2026-11-30 (owner): target-frame fixes beyond D-NM11 as separate, versioned, reversible patches where they touch the client, each reported to the owner before shipping.
 - Conditional: the Ashrak armour tier, only if NM-D20 finds no evidence (raised at the NM-D15 gate).
 
 ## What is tested

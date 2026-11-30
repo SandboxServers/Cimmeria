@@ -196,7 +196,7 @@ Three packets. Integration branch `npc-combat-master/e0b-integration`, worktree 
 
 ### NM-A20 Target-frame cause fixes (reserved, cut per cause)
 
-- `Host: windows`. Agent: named at gate (packet-coder for a Lua patch; rust-gameserver-dev for a server part). Wave: K3 (rolling; merges into the wave in flight, named at gate). Status: BlockedDependency; any cause whose fix is outside D-NM11 (a `.upk` portrait socket or framing edit, or a native change) is BlockedDecision D-NM29. Depends: NM-A19 merged.
+- `Host: windows`. Agent: named at gate (packet-coder for a Lua patch; rust-gameserver-dev for a server part). Wave: K3 (rolling; merges into the wave in flight, named at gate). Status: BlockedDependency; any cause whose fix is outside D-NM11 (a `.upk` portrait socket or framing edit, or a native change) ships under D-NM29 (YES 2026-11-30) as a separate, versioned, reversible patch, reported to the owner before shipping. Depends: NM-A19 merged.
 - Spec at gate: the architect writes one cut per cause from A19's fix list (files, test, lane, acceptance against TF-1..TF-9). Server avoidances go to NM-A13's gate instead.
 
 ## Amendments to existing packets
@@ -213,7 +213,7 @@ Each item below is part of that packet's spec. A brief for one of these packets 
 | NM-B09 | Report states that the 34 UU default is not a per-body value; B10 is the static companion. |
 | NM-C03 | AMBRat 74: an exhaustive clip search for an attack and a hit clip in every package that references the body (contract C15 status required). |
 | NM-C06a | Also correct `docs/reverse-engineering/findings/hit-reaction-pipeline.md` § NY-53a: op 1412 (`Sing_Target`) has `bSearchAnimTree` False (`re/oneshot-route.md` § 2 notes); the searching single-target op is 1399. |
-| NM-C14 | Depends also on NM-V00 graded, or D-NM28 declined (then unchanged). Keeps NM-C14a's rows and ids; adds Carnosaur 71 and Rhinolion 75 only if V00 passed; on a V00 failure it writes no route rows and NM-K05 takes the Standby rows. |
+| NM-C14 | Depends also on NM-V00 graded (D-NM28 approved 2026-11-30). Keeps NM-C14a's rows and ids; adds Carnosaur 71 and Rhinolion 75 only if V00 passed; on a V00 failure it writes no route rows and NM-K05 takes the Standby rows. |
 | NM-D12a | Stays conditional: only if NM-D21 or V04 shows the repeated rows move the client. |
 | NM-D15 | Depends also on NM-D20 merged. Acceptance takes the review's eight items: original armour and mask; weapon representation; ranged and melee behaviour; Ribbon effects and sounds; hit animations; no T-pose; combat-log attribution; death and respawn. NM-D11's variant 1397 mirrors every change (D-NM14). If D20 leaves the armour tier UNRESOLVED, the gate raises it as a BlockedDecision (owner). |
 | NM-D19 | The gate lists the sources NM-D02 did not search and searches them before any `UNRESOLVED` (C15). |
