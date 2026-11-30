@@ -17,26 +17,29 @@ asks what the client keeps playing on its own.
 | ORIGINAL CLIENT VERIFIED (static) | Read from the shipped package (`upk_info`) or a decompile of `SGW.exe`; not observed running |
 | STRONGLY INFERRED | Follows from two or more static facts; no runtime trace |
 | CURRENT CIMMERIA IMPLEMENTATION | Read from this repo's code or tests |
-| OPEN | Not settled by any evidence gathered |
+| UNRESOLVED | Not settled by any evidence gathered |
 
 Status labels follow the campaign: Original asset verified, Original client
 code verified (static), Strongly inferred, Current Cimmeria runtime observed
-(in-process tests only), Unknown.
+(in-process tests only), Unresolved.
 'Original client code verified (static)' is a local label for a read of the
 decompile, not an observed run; it sits between Original asset verified and
 Strongly inferred.
 
 ## Short answer
 
-1. **TopPlayback is real, and the one decompiled play op cannot reach it.** It is an `SGWAnim_SequenceListPlayer`
-   in the top AnimTree, under `TopPlaybackChooser`. The client caches it, but
-   the play op `FUN_00dcc570` filters its lookup to the pawn's main (bottom)
-   tree; the other six callers of `FUN_00dcf220` are not decompiled (Q1), so a
-   route is not excluded (STRONGLY INFERRED).
-2. **The death freeze stops only the bottom mesh.** `SeqAct_FreezeThaw` sets
-   its freeze bit on `pawn+0x34c` (the main mesh) only. The top mesh, attached
-   by socket, keeps running its looping `sIdle1` after death. That loop is the likely cause of the
-   "upper half still moving" the testers saw (STRONGLY INFERRED; the tick path is not decompiled, Q4, Q5).
+1. **TopPlayback is real, and the one decompiled play op cannot reach it.**
+   It is an `SGWAnim_SequenceListPlayer` in the top AnimTree, under
+   `TopPlaybackChooser`. The client caches it, but the play op `FUN_00dcc570`
+   filters its lookup to the pawn's main (bottom) tree; the other six callers
+   of `FUN_00dcf220` are not decompiled (Q1), so a route is not excluded
+   (STRONGLY INFERRED).
+2. **The death freeze (`SeqAct_FreezeThaw`) reaches only the bottom mesh.**
+   `SeqAct_FreezeThaw` sets its freeze bit on `pawn+0x34c` (the main mesh)
+   only. The top mesh, attached by socket, keeps running its looping `sIdle1`
+   after death (conditional on Q5). That loop is the likely cause of the
+   "upper half still moving" the testers saw (STRONGLY INFERRED; the tick path
+   is not decompiled, Q4, Q5).
 3. **The server is not the cause.** Repeated unchanged corpse rows hold the
    client yaw still (filter maths); NM-D12a is not needed (strongly inferred).
 4. **No K0-tool edit list is proven sufficient.** Every candidate needs either
@@ -56,7 +59,7 @@ Strongly inferred.
 | BodySocket on #43 (`slot Weapon`, socket `TopSocket`, tree = top tree, `bShareParentAnimTree` false) carries its own `CachedNodeNames` listing all four names | `upk_info --properties 43` | ORIGINAL CLIENT VERIFIED / Original asset verified |
 | The socket's list **is** read by native code: `FUN_00e7b7c0` caches the main tree's nodes from `BodySet+0x3c`, then walks each attached component in the pawn's `+0x430` map and caches that mesh's tree nodes from the component entry's `+0x3c` list. So TopPlayback is cached in `pawn+0x3fc`, tagged with the **top** tree | decompile `0x00e7b7c0` (calls `FUN_00e7b690` twice; map lookup `FUN_01101e40`) | ORIGINAL CLIENT VERIFIED / Original client code verified (static) |
 | The play op filters on tree: `FUN_00dcc570` gets the mesh from `FUN_00dca410` (pawn => `pawn+0x34c`), then calls `FUN_00dcf220(pawn+0x3fc, name, number, mesh+0x2a0, bSearch)`. `FUN_00dcf220` returns a cached node only if `node+0x3c == tree+0x3c`; with `bSearch` it searches only that tree (`FUN_00687680(tree, name)`) | decompiles `0x00dcc570`, `0x00dcf220` | ORIGINAL CLIENT VERIFIED / Original client code verified (static) |
-| Nothing shipped activates TopPlayback; no Kismet op names it (NY-54f sweep) and the one play op decompiled could not reach it | NY-54f, `creature-oneshot-activation.md` §1.1-1.3 and §5, plus the two rows above | STRONGLY INFERRED / Strongly inferred |
+| Nothing shipped activates TopPlayback; no Kismet op names it (NY-54f sweep) and the one play op decompiled could not reach it | NY-54f, `creature-oneshot-activation.md` §1.1-1.3 and §5, plus the two rows above. C15 status: not-found-by-search; searched: NY-54f Kismet sweep and `creature-oneshot-activation.md` §1.1-1.3 (term: `TopPlayback`); not searched: the six other `FUN_00dcf220` callers (Q1) | STRONGLY INFERRED / Strongly inferred |
 
 All `#N` in this table are 0-based `upk_info` indexes, as in
 `twilla-two-part-presentation.md`.
@@ -67,7 +70,7 @@ the block is the tree filter in the op.
 
 Other callers of `FUN_00dcf220` (`0x00dcc470`, `0x00dcc930`, `0x00dccfb0`,
 `0x00dcd0b0`, `0x00dcd160`, `0x00dcd630`) were not decompiled. If one passes
-an attached mesh's tree, it would be a native route to TopPlayback. OPEN.
+an attached mesh's tree, it would be a native route to TopPlayback. UNRESOLVED.
 
 ## Step 2: upper-half clips and the node that plays each
 
@@ -109,8 +112,8 @@ decompiled here, and either could pause or stop attached components. Until Q5
 is read, "the top mesh keeps ticking" is not established.
 
 This answers U4 of `twilla-two-part-presentation.md` on static evidence:
-death is not shown to stop the upper half. Whether `sIdle1` reads as "turning" to a
-player is a lab question (V04-4).
+death is not shown to stop the upper half. Whether `sIdle1` reads as
+"turning" to a player is a lab question (V04-4).
 
 ## Step 4: a repeated unchanged movement row
 
@@ -118,11 +121,10 @@ player is a lab question (V04-4).
 filter for other entities. `SGWAvatarFilter::Input` (`0x00e81970`) takes
 `yawDelta = new - stored`, clamps and damps it into an angular velocity;
 `Output` (`0x00e81dc0`) gives `yaw = lastYaw + yawVelocity * t`. An identical
-row gives a zero delta, so the velocity decays and the yaw holds (assuming the angular damping factor is
-below 1.0, which `position-updates.md` states only for the position term; not
-decompiled here). A repeated
-row cannot start a turn. A large jump snaps through the teleport threshold
-`DAT_01e69c90`.
+row gives a zero delta, so the velocity decays and the yaw holds (assuming the
+angular damping factor is below 1.0, which `position-updates.md` states only
+for the position term; not decompiled here). A repeated row cannot start a
+turn. A large jump snaps through the teleport threshold `DAT_01e69c90`.
 
 Class: ORIGINAL CLIENT VERIFIED (static, from the existing doc's Ghidra RE) /
 Original client code verified (static). Applied to the corpse: STRONGLY
@@ -134,7 +136,7 @@ INFERRED.
 |---|---|---|
 | Both components carry the same six `KD_MOBs` ability entries (same imports); `BodyParticles` and `BodySounds` are empty on both | `upk_info --properties 42, 43` | ORIGINAL CLIENT VERIFIED / Original asset verified |
 | The Twilla event rows 3123 and 3124 carry `sAnimOneShot` and `useAnims=1` only: no `pfx` or `sfx` | `db/resources/Events/Seed/creature_v2_events.sql` lines 22-70 | CURRENT CIMMERIA IMPLEMENTATION |
-| So no Twilla effect exists to clean up today, on either half. The "ranged effect missing" FAIL row (`evidence/uat-row-map-2.md` line 117, row 5, NM-D12) is a missing-FX seed matter (reserved ids 1616-1617, 3126-3127, D-NM10), not a cleanup bug | rows above | STRONGLY INFERRED / Strongly inferred |
+| So no Twilla effect exists to clean up today, on either half. The "Ranged effect visible" FAIL row (`evidence/uat-row-map-2.md` line 117, row 5, NM-D12) is a missing-FX seed matter (reserved ids 1616-1617, 3126-3127, D-NM10), not a cleanup bug | rows above. C15 status: not-searched-exhaustively; searched: `creature_v2_events.sql` lines 22-70 (terms `pfx`, `sfx`), `BodyParticles` and `BodySounds` of both BodyComponents (empty); not searched: other client packages and the ability tables for a Twilla effect name | STRONGLY INFERRED / Strongly inferred |
 | The FreezeThaw freeze does not reach the top mesh (step 3), so a future effect parented to a top-mesh socket would keep animating after death unless it is ended by its own sequence | step 3 | STRONGLY INFERRED / Strongly inferred |
 
 ## Step 6: NM-K07 edit list (O11)
@@ -171,9 +173,10 @@ cheaper route is a decompile of the six other `FUN_00dcf220` callers.
 
 **Not needed** (STRONGLY INFERRED / Strongly inferred). Identical corpse rows
 give a zero yaw delta in the client filter (step 4), and the visible motion
-comes from the top mesh's unfrozen `sIdle1` loop (step 3), which no server row
-can stop. NM-D12a stays formally conditional on the V04-4 lab row, per the
-NM-D12 ruling; this note recommends closing it if V04-4 confirms the loop.
+most likely comes from the top mesh's `sIdle1` loop (step 3, conditional on
+Q5), which no server row can stop. NM-D12a stays formally conditional on the
+V04-4 lab row, per the NM-D12 ruling; this note recommends closing it if V04-4
+confirms the loop and Q5 finds no stop of the top mesh.
 
 ## Open questions
 
