@@ -23,6 +23,7 @@ mod phase_sequences;
 mod presentation_binding;
 mod ranged_fx;
 mod regression;
+mod regression_section15;
 mod scavdog;
 mod sync_by_attack_class;
 mod sync_cadence;
