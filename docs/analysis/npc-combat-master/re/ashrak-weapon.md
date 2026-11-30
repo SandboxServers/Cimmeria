@@ -16,7 +16,7 @@ Template 211 "Ashrak Assassin":
 - `weapon_item_id` NULL;
 - ability set 4: 584 on event set 3, and 710 on event set 300.
 
-Templates 1397 and 1536 mirror it.
+Template 1536 (debug-area lineup copy) mirrors it; the planned test variant 1397 (NM-D11) is not seeded yet.
 
 The tester's observation (Z-row map, [evidence/uat-row-map-1.md](../evidence/uat-row-map-1.md) line 188), in short:
 
@@ -37,7 +37,7 @@ The client root is `Stargate Worlds-QA\Working\SGWGame`, shortened to `<client>`
 
 ### Answer
 
-- The Electricity ribbon devices are the items that bind 584 and 710, so they are the device this ability pair belongs to.
+- The Electricity ribbon devices (27 items) bind 584 and 710. So do about 177 Staff weapon items, so 584 and 710 are the Staff abilities that the Electricity ribbons share.
 - The level-43 item that best fits is 4476 "Surge Ribbon Device". This is a candidate only, not a recovered fact.
 - No ribbon NPC in the seeds sets `weapon_item_id`, and no server code reads it at runtime. Setting it is optional and changes nothing visible. Whether retail set it is UNRESOLVED.
 
@@ -45,20 +45,22 @@ The client root is `Stargate Worlds-QA\Working\SGWGame`, shortened to `<client>`
 
 | Claim | Evidence class | Status |
 |---|---|---|
-| The Electricity ribbon items 4458-4461, 4463-4480 and 8339-8341 (plus 4506 Sun and 4571 Serpent) carry `ItemEventSet` AbilityID 584 EventID 7 and AbilityID 710 EventID 6. Example: `_4458` "Discharge Ribbon Device (Electricity Damage)", TechComp 5, Tier 1. `MeleeRanges` max 2, `RangeRanges` max 30. | ORIGINAL CLIENT VERIFIED (`CookedDataItems.pak`) | Original asset verified |
+| The Electricity ribbon items 4458-4461, 4463-4480 and 8339-8341 (plus 4506 Sun and 4571 Serpent) carry `ItemEventSet` AbilityID 584 EventID 7 and AbilityID 710 EventID 6. Example: `_4458` "Discharge Ribbon Device (Electricity Damage)", TechComp 5, Tier 1. `MeleeRanges` max 2, `RangeRanges` max 30. Count: 204 items bind 584 EventID 7 (27 ribbon devices, 177 Staff weapons). | ORIGINAL CLIENT VERIFIED (`CookedDataItems.pak`) | Original asset verified |
 | Non-Electricity ribbon items bind 711 "Ribbon Device Melee AA" and 712 "Ribbon Device Auto Attack" instead. | ORIGINAL CLIENT VERIFIED ([goauld-and-unas-combat-evidence.md](../../../reverse-engineering/findings/goauld-and-unas-combat-evidence.md) line 17; cooked abilities `_711`, `_712`) | Original asset verified |
 | `_4476` "Surge Ribbon Device" is TechComp 43, Tier 3: the only Electricity ribbon whose level matches template 211's level 43. | ORIGINAL CLIENT VERIFIED (item fields); the pick is STRONGLY INFERRED | Strongly inferred |
-| Only the human guards (items 21 and 55) set `weapon_item_id`. Ribbon templates 210, 211, 1404, 1535, 1536 and 1545 all have `weapon_item_id` NULL and ability set 4. | CURRENT CIMMERIA IMPLEMENTATION (`entity_templates` seed) | Current Cimmeria runtime observed (seed read) |
-| `weapon_item_id` has no runtime consumer under `crates/`. The only reader is the test `crates/cell-catalog/src/cell/spawner/tests/npc_ability_animation.rs` (lines 199-253). | CURRENT CIMMERIA IMPLEMENTATION (`crates/cell-combat/src/cell/combat/threat/aggro.rs` lines 106-112 comment, plus a grep) | Current Cimmeria runtime observed (code read) |
-| What the visible weapon actually is: the BodyComponent `WP-Goauld.WP_Ribbon_Elec_1A` on the template, not an item. | CURRENT CIMMERIA IMPLEMENTATION | Current Cimmeria runtime observed (seed read) |
+| Only the human guards (items 21 and 55) set `weapon_item_id`. Ribbon templates 210, 211, 1404, 1535, 1536 and 1545 all have `weapon_item_id` NULL and ability set 4. | CURRENT CIMMERIA IMPLEMENTATION (`entity_templates` seed) | Current Cimmeria implementation (seed read) |
+| `weapon_item_id` has no runtime consumer under `crates/`. The only readers are tests: `crates/cell-catalog/src/cell/spawner/tests/npc_ability_animation.rs` (lines 199-253) and a NULL assertion in `crates/cell-catalog/src/cell/spawner/tests/live_db_debug_area_lineup.rs` line 229. Neither is runtime code. | CURRENT CIMMERIA IMPLEMENTATION (`crates/cell-combat/src/cell/combat/threat/aggro.rs` lines 106-112 comment, plus a grep) | Current Cimmeria implementation (code read) |
+| What the visible weapon actually is: the BodyComponent `WP-Goauld.WP_Ribbon_Elec_1A` on the template, not an item. | CURRENT CIMMERIA IMPLEMENTATION | Current Cimmeria implementation (seed read) |
 | Whether the retail server gave the Ashrak a `weapon_item_id`, and which. | UNRESOLVED | Unresolved |
 
 C15 status of the retail `weapon_item_id`: `not-searched-exhaustively`. The cooked item and ability paks and the seeds were searched. The next sources are retail spawn data or packet captures, if any are found, and another client build.
 
 ### Guidance for NM-D15
 
-- If NM-D15 wants the column filled for clarity, 4476 is the evidenced candidate. Label it STRONGLY INFERRED, and mirror it onto 1397 and 1536.
+- If NM-D15 wants the column filled for clarity, 4476 is the evidenced candidate. Label it STRONGLY INFERRED, and mirror it onto 1536, and onto 1397 once NM-D11 seeds it.
 - It changes no runtime behaviour today.
+
+`pets/research/content-inventory.md` line 170 says "ability set 5" for template 211. The seed has set 4, the set NM-D20 and D-NR7 use. The inventory line is stale and was not edited here.
 
 ## Step 2: How 584 and 710 reach the presentation
 
@@ -219,7 +221,7 @@ Neither is decided here.
 ### Answer
 
 - **The ability text is client-side.** The words "Staff Auto Attack" and "Staff Melee AA" come from the client's own cooked ability resource, not from the server.
-- **The name is shipped data.** The log saying "staff" is the original 2009 name for the ribbon's ability pair.
+- **The name is shipped data.** The log saying "staff" is the shipped name of 584 and 710, which the Electricity ribbons share with the Staff weapons.
 - **Not renamed.** Per the packet rule, the abilities are not renamed.
 
 ### Evidence
@@ -230,7 +232,7 @@ Neither is decided here.
 | `<client>\Content\UI\Core\ChatWindow\ChatEvents.lua` line 63 `CHAT_onUnitCombat( window, abilityId, hitType, statList )`; line 65 `getAbilityInfo(abilityId)`; line 66 `abilityInfo and abilityInfo.name or Constants_Error.UnknownAbility`; line 204 subscribes `Events.UnitCombat`. | ORIGINAL CLIENT VERIFIED | Original behavior verified (static read) |
 | `ChatWindow.int` line 59 `Chatter_AbilityUse = "{PossesiveSourceName} {AbilityName} {HitVerb} {TargetName} for {Damage}."`; line 62 `Chatter_DamageToPlayer` the same with "you". | ORIGINAL CLIENT VERIFIED | Original asset verified |
 | `getAbilityInfo` reads the cooked ability resource, not a server row. Server ability additions skip any id the pak already ships (`crates/resources/src/base/resources/apply_ability_additions.rs`), so `db/resources` ability names cannot override 584/710. | STRONGLY INFERRED (Lua plus server code read) | Strongly inferred |
-| The source name "Ashrak Assassin" is the server's name_id 7751 ([nm-d02-log-names.md](../worknotes/nm-d02-log-names.md)). | CURRENT CIMMERIA IMPLEMENTATION | Current Cimmeria runtime observed (seed read) |
+| The source name "Ashrak Assassin" is the server's name_id 7751 ([nm-d02-log-names.md](../worknotes/nm-d02-log-names.md)). | CURRENT CIMMERIA IMPLEMENTATION | Current Cimmeria implementation (seed read) |
 
 C15 status of a non-"Staff" ribbon ability name for 584/710: `absent-verified` for this client build. Both cooked paks were searched; the ribbon-named abilities are 711 and 712, which the Electricity items do not bind. Using 711/712 instead would change D-NR7, which this packet does not reopen.
 
