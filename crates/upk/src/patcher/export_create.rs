@@ -27,6 +27,7 @@ use super::property_write::{apply_edits, export_index, list_start, parse_edits, 
 use super::raw_tables::{RawExport, RawImport};
 use super::struct_write::{field_bytes, FieldEdit};
 use super::verify::{verify, Expect, VerifyReport};
+use super::verify_refs;
 use super::{PatchSession, NAME_LOAD_MASK};
 use crate::error::{Result, UpkError};
 use crate::package::Package;
@@ -115,6 +116,33 @@ fn ref_exists(s: &PatchSession, r: i32) -> bool {
     }
 }
 
+/// Refuses a donor whose refs reach itself or an export under it (its outer
+/// chain, recursively). `CloneOf` copies one object, so those refs would still
+/// point at the donor; `clone_subtree` remaps them instead.
+fn refuse_self_refs(s: &PatchSession, index: usize, data: &[u8], start: usize) -> Result<()> {
+    let mut inside = vec![index];
+    let mut at = 0;
+    while at < inside.len() {
+        for child in children_of(s, inside[at]) {
+            if !inside.contains(&child) {
+                inside.push(child);
+            }
+        }
+        at += 1;
+    }
+    let refs = verify_refs::refs_in(data, start, &s.package.names);
+    if let Some(r) = refs
+        .iter()
+        .find(|&&r| r > 0 && inside.contains(&(r as usize - 1)))
+    {
+        return bad(format!(
+            "export {} refers to export {r} inside itself; CloneOf copies one object, use clone_subtree",
+            index + 1
+        ));
+    }
+    Ok(())
+}
+
 /// A stock export's bytes ready to copy: (data with NetIndex -1, end of its
 /// property list). The tail after `end` is refused unless K11 allows it.
 fn donor_bytes(s: &PatchSession, class: &str, export: i32) -> Result<(Vec<u8>, usize)> {
@@ -125,7 +153,9 @@ fn donor_bytes(s: &PatchSession, class: &str, export: i32) -> Result<(Vec<u8>, u
         ));
     }
     let mut data = s.export_data(index)?.to_vec();
-    let (_, none_at) = walk(s, &data, list_start(s, index)?)?;
+    let start = list_start(s, index)?;
+    refuse_self_refs(s, index, &data, start)?;
+    let (_, none_at) = walk(s, &data, start)?;
     let end = none_at + 8;
     if !tail_copies_verbatim(class, &data[end..]) {
         return bad(format!(

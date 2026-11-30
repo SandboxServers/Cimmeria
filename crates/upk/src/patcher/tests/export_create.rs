@@ -439,6 +439,29 @@ fn new_export_depends_and_parent_list_are_written() {
     assert_eq!(r.depends_list(2).unwrap(), vec![-1, 3]);
 }
 
+/// Refusal text of a `CloneOf` of export 2 (Seq) whose `Mat` names export `mat`.
+fn refused_clone(tag: &str, mat: i32) -> String {
+    let pkg = tree_with(false, |b, d| b.object_prop(d, "Mat", mat), &[]);
+    let mut s = open(tag, &pkg);
+    let spec = node("Copy", "Sequence", 0, ExportBody::CloneOf { export: 2 });
+    let err = create_export(&mut s, &spec).unwrap_err().to_string();
+    assert_eq!(s.export_count(), 3);
+    err
+}
+
+#[test]
+fn clone_of_a_donor_that_refers_to_itself_is_refused() {
+    let err = refused_clone("ec-self-ref", 2);
+    assert!(err.contains("refers to export 2 inside itself"), "{err}");
+    assert!(err.contains("use clone_subtree"), "{err}");
+}
+
+#[test]
+fn clone_of_a_donor_that_refers_to_its_subobject_is_refused() {
+    let err = refused_clone("ec-sub-ref", 3);
+    assert!(err.contains("refers to export 3 inside itself"), "{err}");
+}
+
 #[test]
 fn created_properties_export_starts_with_netindex() {
     let input = write_temp("ec-netindex-in", &plain_package());
