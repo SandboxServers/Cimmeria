@@ -24,6 +24,7 @@ This file holds the dispatch rules, the contract every packet builds against, th
 | [work-packets-v.md](work-packets-v.md) | V1, V2, V3, V4 (lab checkpoints) |
 | [work-packets-r3a.md](work-packets-r3a.md) | Review 3: contracts C14-C16, K0, V0 |
 | [work-packets-r3b.md](work-packets-r3b.md) | Review 3: R1, NM-F07 (F1), E0b, NM-A20 (K3), amendments to existing packets |
+| [work-packets-r3c.md](work-packets-r3c.md) | Review-3 follow-up: NM-B11, B12, B13 (B2), G0 (NM-G08), contract C15 amendment, more amendments to existing packets |
 
 ## Dispatch rules
 
@@ -164,6 +165,7 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 - NM-A06 merges before NM-A01 because NM-C11 depends on it and A01 avoids its file. NM-C13 merges before NM-C14. NM-E01 merges before E02..E06 start (they branch from the integration branch after E01 is in). NM-A18 merges after NM-A10 (it tests A10's gate). NM-K01 merges first in K1a. NM-C06a merges after NM-C06 in C1; NM-D05-F1 merges after NM-D05 in D1 (it branches from the integration branch once D05 is in); NM-B09 merges before NM-B04 in B2.
 - Parallel from the start: A1, A2, B1, C1, D1, F1, and E0 and K1a's NM-K01. E1 starts when C1 and E0 have merged.
 - Review 3 (D-NM30): waves K0 and R1 start together once the amendment PR merges, with NM-F07 in F1; V0 starts when C1 has merged; E0b when E0 has merged. In K0, NM-K11, K12 and K14 run in parallel; K15 waits on K11 and K12, K13 on K15. Merge orders are in the table.
+- Review-3 follow-up (2026-11-30, [work-packets-r3c.md](work-packets-r3c.md)): wave G0 (NM-G08) starts as soon as the follow-up merges, before A3, A4 and B2 change the paths its guards cover; G1 waits on it. NM-B11 and B13 join B2 when B1 has merged; NM-B12 is cut at its gate after B04, B10, B11 and B13. B2 has seven packets: B11 and B13 are short investigations and B12 is reserved.
 - The lab checkpoints V1-V4 are waves of one docs-only packet each; they run between the code waves they check; a failing row becomes an NM-G05 cut with a retest row (D-NM23 point 7), and the cut lists every not-yet-dispatched packet whose spec it changes; those packets stay BlockedDependency until the architect has rewritten their section (dispatch rule 11). NM-G03 stays the final integrated run.
 - Wave size is about six; D3 has seven because three of them are short gated seed packets, C1 and C2 have seven because NM-C06a and NM-C06b are short RE follow-ups, and D1 has seven because NM-D05-F1 is a short investigation follow-up (NM-D05 ruling, `worknotes/nm-d05.md`). Colo releases happen between waves (D-NM26).
 
@@ -175,7 +177,7 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 | R1 | 6 | Review-3 investigations: player melee path, target-frame causes, Beacon circles, body dimensions, Ashrak weapon, Twilla upper half (docs only) | review-3 amendment merged | `npc-combat-master/r1-integration` (`nm-r1-int`) | NM-A21, A19, A22, B10, D20, D21 |
 | A4 | 3 | Per-ability cast scheduling and projectile travel (D-NM5, D-NM6) | A3 merged; NM-C08 merged (A16) | `npc-combat-master/a4-integration` (`nm-a4-int`) | NM-A15, A16, A17 |
 | B1 | 5 | Turn-rate core, collision RE, movement investigations | campaign docs PR merged | `npc-combat-master/b1-integration` (`nm-b1-int`) | NM-B01, B03, B05, B06, B08 |
-| B2 | 4 | Turn-rate callers, appearance-proxy size RE, body radius, NID cover fix | B1 merged (B04 also NM-B10, wave R1) | `npc-combat-master/b2-integration` (`nm-b2-int`) | NM-B02, B09, B04, B07 |
+| B2 | 7 | Turn-rate callers, appearance-proxy size RE, body radius, NID cover fix, convergence and hold-distance investigations, spacing fix | B1 merged (B04 also NM-B10, wave R1; B12 also B04, B10, B11, B13 and its gate) | `npc-combat-master/b2-integration` (`nm-b2-int`) | NM-B02, B09, B11, B13, B04, B07, then B12 |
 | C1 | 7 | One-shot route and binding registry (docs only) | campaign docs PR merged | `npc-combat-master/c1-integration` (`nm-c1-int`) | NM-C01..C06, then C06a |
 | C2 | 7 | Projectile, sound, death RE; hit coverage; patch register; player Abilities RE (optional) | C1 merged (C12, C06b); A1 merged (C11) | `npc-combat-master/c2-integration` (`nm-c2-int`) | NM-C07..C12, then C06b if scheduled |
 | V0 | 2 | Early one-shot route rows and lab probe (D-NM28) | C1 merged (NM-C01); review-3 amendment merged; V00 also lab yes (D-NM28 approved 2026-11-30) | `npc-combat-master/v0-integration` (`nm-v0-int`) | NM-C14a, then V00 |
@@ -199,7 +201,8 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 | V2 | 1 | Lab checkpoint: turning, spacing, cover, disengage (D-NM25) | B2 and A3 merged; lab yes | `npc-combat-master/v2-integration` (`nm-v2-int`) | NM-V02 |
 | V3 | 1 | Lab checkpoint: client patches and presentation rows (D-NM25) | K1a and C3 merged; lab yes | `npc-combat-master/v3-integration` (`nm-v3-int`) | NM-V03 |
 | V4 | 1 | Lab checkpoint: per-NPC corrections before the roster rollout (D-NM25) | D2, D3, K1b and K2 merged; NM-V03 done; lab yes | `npc-combat-master/v4-integration` (`nm-v4-int`) | NM-V04 |
-| G1 | 2 | Coverage matrix and tester checklist | waves A-F, K1a, K1b and K2 merged | `npc-combat-master/g1-integration` (`nm-g1-int`) | NM-G01, G02 |
+| G0 | 1 | § 15 regression guards: player death and Release, several attackers, seeded cooldowns | review-3 follow-up merged | `npc-combat-master/g0-integration` (`nm-g0-int`) | NM-G08 |
+| G1 | 2 | Coverage matrix and tester checklist | waves A-F, G0, K1a, K1b and K2 merged | `npc-combat-master/g1-integration` (`nm-g1-int`) | NM-G01, G02 |
 | G2 | 3 | Final lab run, tester retest, fix packets | G1, E3, K1b and K2 merged; V1-V4 run (D-NM25 approved); lab yes; colo deploy | `npc-combat-master/g2-integration` (`nm-g2-int`) | NM-G03, G04, then G05 |
 | G3 | 2 | Campaign review and close-out | G2 done | `npc-combat-master/g3-integration` (`nm-g3-int`) | NM-G06, then G07 |
 
@@ -240,6 +243,9 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 | [NM-B04](work-packets-b.md#nm-b04-per-template-body-radius-in-melee-reach-and-chase-stop-ny-54l) | Per-template body radius in melee reach and chase stop (NY-54l) | B2 | packet-coder | BlockedDependency | NM-B09, NM-B05, NM-B10 merged (r3b amendment) |
 | [NM-B09](work-packets-b.md#nm-b09-pawnappearanceproxy-collision-size-source-re) | PawnAppearanceProxy collision-size source (RE) | B2 | game-archaeology-specialist | BlockedDependency | wave B1 merged (NM-B03 integrated; `b2-integration` cut) |
 | [NM-B07](work-packets-b.md#nm-b07-nid-cover-and-distance-fix-reserved) | NID cover and distance fix (reserved) | B2 | packet-coder | BlockedDependency | NM-B06 merged; D-NM7 decided (fire while walking only when facing the target) |
+| [NM-B11](work-packets-r3c.md#nm-b11-several-melee-npcs-converging-on-one-player-investigation) | Several melee NPCs converging on one player (investigation) | B2 | packet-coder | BlockedDependency | wave B1 merged (`b2-integration` cut) |
+| [NM-B13](work-packets-r3c.md#nm-b13-ranged-hold-distance-per-family-stationary-and-flying-bodies-investigation) | Ranged hold distance per family, stationary and flying bodies (investigation) | B2 | packet-coder | BlockedDependency | wave B1 merged (`b2-integration` cut) |
+| [NM-B12](work-packets-r3c.md#nm-b12-spacing-fix-separation-hold-distance-and-body-height-reserved) | Spacing fix: separation, hold distance and body height (reserved) | B2 | named at gate | BlockedDependency | NM-B04, B10, B11, B13 merged; a separation cut with no original evidence also D-NM31 |
 | [NM-C01](work-packets-c1.md#nm-c01-server-only-one-shot-route-for-bodies-without-cachednodenames-re) | Server-only one-shot route for bodies without CachedNodeNames (RE) | C1 | game-archaeology-specialist | Ready (respecified 2026-11-29 after the rule-11 review) | none |
 | [NM-C02](work-packets-c1.md#nm-c02-binding-registry-mechanical-bodies-and-the-id-block-check-re) | Binding registry: mechanical bodies, and the id-block check (RE) | C1 | game-archaeology-specialist | Ready (respecified 2026-11-29 after the rule-11 review) | none |
 | [NM-C03](work-packets-c1.md#nm-c03-binding-registry-organic-creatures-re) | Binding registry: organic creatures (RE) | C1 | game-archaeology-specialist | BlockedDependency | NM-C01 merged |
@@ -302,6 +308,7 @@ pub(crate) fn trace(phase: CastPhase, cast: Option<InstanceId>, caster_id: Entit
 | [NM-F04](work-packets-f.md#nm-f04-move-the-debug-area-spawns-gated-on-d-nm19) | Move the Debug Area spawns (gated on D-NM19) | F2 | packet-coder | BlockedDependency | NM-F03 merged; D-NM19 pre-approved |
 | [NM-F05](work-packets-f.md#nm-f05-aggro-overlap-and-on-navmesh-guard-for-debug-area-combat-spawns) | Aggro-overlap and on-navmesh guard for Debug Area combat spawns | F2 | packet-coder | BlockedDependency | NM-F04 merged |
 | [NM-F06](work-packets-f.md#nm-f06-teleport-commands-and-the-manual-test-route) | Teleport commands and the manual test route | F2 | documentation-writer | BlockedDependency | NM-F04 merged |
+| [NM-G08](work-packets-r3c.md#nm-g08-regression-guards-player-death-and-release-several-attackers-seeded-cooldowns) | Regression guards: player death and Release, several attackers, seeded cooldowns | G0 | packet-coder | BlockedDependency | review-3 follow-up merged |
 | [NM-G01](work-packets-g.md#nm-g01-test-coverage-matrix) | Test coverage matrix | G1 | documentation-writer | BlockedDependency | waves A-E, K1a, K1b, K2 merged |
 | [NM-G02](work-packets-g.md#nm-g02-tester-checklist-handoff-18) | Tester checklist (handoff 18) | G1 | documentation-writer | BlockedDependency | waves A-F, K1a, K1b, K2 merged |
 | [NM-G03](work-packets-g.md#nm-g03-lab-run-integrated-client-measurements-l3-and-carried-lab-rows) | Lab run: integrated client measurements (L3 and carried lab rows) | G2 | orchestrator-run lab session (lab-uat skill) | BlockedDependency | waves A-E, K1a, K1b, K2 merged; NM-V01..V04 run; the user's yes at run time |

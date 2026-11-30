@@ -1,0 +1,134 @@
+# NPC combat master: owner decisions, one list
+
+> Type: decision register (architect). Last updated 2026-11-30, after Lomiada's review-3 follow-up. Every decision this campaign has open, conditional or already answered, in one place. The ledger's [§ Decisions](README.md#decisions) keeps the full decision rows; this file gives, per open or conditional item, the question, the architect's recommendation, and the technical consequence of each option. The orchestrator asks the owner (AskUserQuestion) when the gate named in the item is reached; the architect never asks (dispatch rule 6). Answers go into README § Decisions with the date, and the item here moves to [§ Answered](#answered).
+
+## Summary
+
+| Item | Decision | Who decides | Status | Raised at |
+|---|---|---|---|---|
+| OD-1 | D-NM27: the patcher operations the client patches need | architect, per operation | Open (architect); listed for visibility | each wave K0 result; each K02, K03, K07, K08 edit |
+| OD-2 | Ashrak 211 armour and mask tier, if the original is not found | owner | Conditional, BlockedDecision | NM-D15 gate, only if NM-D20 step 5 is UNRESOLVED |
+| OD-3 | D-NM31: NPC-to-NPC separation, if no original evidence exists | owner (Lomiada advises) | Conditional, BlockedDecision | NM-B12 gate, only if NM-B10 finds no pawn-pawn blocking |
+| OD-4 | Large-body radius source, if no per-body value is found | owner | Conditional, BlockedDecision | NM-B04 gate, only if NM-B09 and NM-B10 both stay UNRESOLVED |
+| OD-5 | A client patch outside D-NM8, D-NM10, D-NM11, D-NM24 and D-NM29 | owner | Conditional, BlockedDecision per patch | each NM-K09 cut |
+| OD-6 | Sign and publish each built patch | owner | BlockedDecision per patch (NM-K10) | after the patch's lab-load passes |
+| OD-7 | Each reconstruction proposal | owner | Conditional, BlockedDecision per item | NM-G07 `reconstruction-proposals.md` |
+| OD-8 | Each RECONSTRUCTED ability assignment | owner | Conditional, BlockedDecision per template | NM-E07 `registry/assignment-proposals.md` |
+| OD-9 | Lab use, per run | user | Asked at run time (D-NY11) | NM-V00, V01..V04, G03 |
+| D-NM28 | Extra focused lab probe NM-V00 | owner | **Answered: APPROVED 2026-11-30** | -- |
+| D-NM29 | Target-frame fixes outside D-NM11 | owner | **Answered: YES 2026-11-30** | -- |
+
+Nothing is open for the owner right now. Every owner item above is conditional on a result that has not come in, or recurs per patch or per run.
+
+## OD-1 D-NM27: patcher operations (architect; for visibility)
+
+- **Question.** The Titan, Ancient Drone and Twilla edits need patcher operations that do not exist yet: string, struct, struct-array and object-array writes, and export creation in packages with no `Level`. Build them, or record a Known limitation for the one-shots they serve?
+- **Recommendation.** Build them (wave K0: NM-K11..K15), and rule per operation under [work-packets-r3a.md § D-NM27 ruling rule](work-packets-r3a.md#d-nm27-ruling-rule-architect). Per-operation status is tracked in the campaign-neutral [docs/engine/upk-patcher-capabilities.md](../../engine/upk-patcher-capabilities.md).
+- **Options and consequences.**
+  - (a) Build the operations. Five packets (about 40k working tokens each) before the Titan, Drone and Twilla patches. The patcher stays generic and the next restoration campaign reuses it. Each patched package passes `upk_patch verify` (NM-K14) and a lab-load before it ships, so a freeze like client patch 010 is caught before testers see it.
+  - (b) Known limitation for the operations that are missing. No patcher work. The Drone and Titan one-shots, the Twilla upper half and the Titan phases stay broken. NF-07, NF-17 and NF-19 stay open.
+  - (c) Treat "clone exports" as the answer. Rejected: `object_clone.rs` needs a `Level` export, which creature and AnimTree packages lack, and it writes no structs.
+- **Why it is not an owner decision.** Every operation stays inside D-NM10 and D-NM24. It becomes one only if an edit needs bulk-data rewriting (row U20 of the capability table), which would be a new OD item.
+
+## OD-2 Ashrak 211 armour and mask tier
+
+- **Question.** If NM-D20 cannot find the Ashrak Assassin's original armour and mask tier, what does template 211 (and its test variant 1397) wear?
+- **Recommendation.** Option (a): keep today's appearance, label it UNRESOLVED, and enter it in `reconstruction-proposals.md` (OD-7). Choose (b) only if the tester needs the look to tell the Ashrak apart in combat.
+- **Options and consequences.**
+  - (a) Keep today's appearance; UNRESOLVED. Nothing is invented (D-NY2). Review-3 item 10.1 stays open in V04 and in `limitations.md` once C15's searches are exhaustive.
+  - (b) Use the closest evidenced Goa'uld armour tier, labelled RECONSTRUCTED. The Ashrak looks finished. It may be wrong, the label must stay in the registry and the changelog, and NM-D11 mirrors it onto 1397.
+  - (c) Wait for another original client build to be searched (C15 amendment). Nothing changes now; the item reopens when a build is found.
+
+## OD-3 D-NM31: NPC-to-NPC separation
+
+- **Question.** Several melee NPCs on one player stop at the same point today, so they stand inside each other. If the original client and legacy data show no pawn-pawn blocking (NM-B10), should the server space them apart?
+- **Recommendation.** Option (a): a server-only separation, labelled RECONSTRUCTED, with the spacing read per template from the seeds so it can be turned off per body. The handoff asks that NPCs never stand inside each other or the player, and the fix needs no client patch (project rule: prefer server-authoritative changes).
+- **Options and consequences.**
+  - (a) Server-only separation (RECONSTRUCTED). Each attacker takes a free spot on the ring around the player at its own reach, at least the combined radii from its neighbours. V02-C can pass. Costs: more repositioning when a neighbour dies or the player moves, which interacts with the aim gate (NM-A10: an NPC that moves must face again before it fires) and with cadence (A15). It is one more behaviour that is not original; the label stays in the code comment, the registry and the changelog.
+  - (b) No separation; Known limitation. Faithful to the missing evidence. V02-C stays FAIL, and groups of melee NPCs keep stacking.
+  - (c) Client-side pawn blocking through a client patch. Outside every approved patch decision, needs RE of the pawn collision path, and moves authority to the client. Not recommended.
+- **Not needed if** NM-B10 finds original pawn-pawn blocking: NM-B12 then implements it as ORIGINAL CLIENT VERIFIED.
+
+## OD-4 Large-body radius source (NM-B04 gate)
+
+- **Question.** If neither the runtime writer (NM-B09) nor the static body data (NM-B10) gives per-body collision radii, may NM-B04 use the physics extents of each body's mesh as STRONGLY INFERRED radii?
+- **Recommendation.** Option (a), labelled. The UAT shows the player inside the Carnosaur, Rhinolion and Lenny, and the extents come from the client's own mesh data, not from a guess.
+- **Options and consequences.**
+  - (a) STRONGLY INFERRED physics extents. Large bodies get a sensible reach and chase stop now. A value may be off by some units; each row carries the label, and V02-R grades visual reach against gameplay reach.
+  - (b) Mechanism only, with zero seeded rows. Contract C8's formula ships but every body uses `COMBINED_RADII`. The large-body rows of NF-06 stay FAIL as a Known limitation.
+
+## OD-5 A client patch outside the approved set (NM-K09 cuts)
+
+- **Question.** A later finding (an NM-C12 row, a V01..V04 or G03 client finding, or a `client only` roster defect) needs a client patch that D-NM8, D-NM10, D-NM11, D-NM24 and D-NM29 do not cover. Build it?
+- **Recommendation.** Decide per patch. Approve one when its RE names the exact edit, the edit uses only **yes** rows of the capability table, and the patch is separate, versioned and reversible. Refuse one that needs new opcodes, wire crypto or client UI beyond those decisions.
+- **Options and consequences.**
+  - (a) Approve. One more manifest entry, one more lab-load, one more thing testers must install. The defect is fixed for testers who take the update.
+  - (b) Refuse. The row stays a Known limitation with the patch recorded in `client-patch-requirements.md` for later.
+
+## OD-6 Sign and publish each built patch (NM-K10)
+
+- **Question.** A patch has merged and passed its lab-load. Sign it and publish it in the client-update manifest?
+- **Recommendation.** Sign each one after its lab-load passes, in the release that ships its server side (D-NM26). Only the owner signs; no agent reads the signing key.
+- **Options and consequences.**
+  - (a) Sign and publish. Testers receive it on the next launcher update; NM-G04 can retest its rows.
+  - (b) Hold. The patch stays in the repo. Its rows stay `Test blocked` for testers, and NM-G04 cannot close them.
+
+## OD-7 Reconstruction proposals (NM-G07)
+
+- **Question.** For each `needs-new-reconstruction` item in `reconstruction-proposals.md` (a missing clip, sound, effect, armour tier or name), build the proposed reconstruction in a later campaign?
+- **Recommendation.** Default no. Approve an item only when it blocks a core combat row (an attack, a hit or a death that has no original asset at all) and the proposal reuses only this body's own assets. The Horden stays out (D-NM9).
+- **Options and consequences.**
+  - (a) Approve an item. A later packet builds it, labelled RECONSTRUCTED in the asset, the registry and the changelog.
+  - (b) Refuse. The item stays in `limitations.md` with its C15 search trail.
+
+## OD-8 RECONSTRUCTED ability assignments (NM-E07)
+
+- **Question.** For a roster template with no evidenced ability set, assign the proposed RECONSTRUCTED set?
+- **Recommendation.** Approve only for templates that sit in a combat zone and otherwise cannot fight; leave others `passive-current-unknown`.
+- **Options and consequences.**
+  - (a) Approve. NM-E08 applies the set; the template fights, with the label in the seed comment and the registry. No damage or cooldown value is invented (each comes from the ability's own seed row).
+  - (b) Refuse. The template stays passive, and NM-E17's sub-disposition explains why.
+
+## OD-9 Lab use, per run (user)
+
+- **Question.** May the next lab run (NM-V00, V01, V02, V03, V04 or G03) use the lab now?
+- **Recommendation.** Yes at each checkpoint once its waves have merged and the lab is free.
+- **Options and consequences.**
+  - (a) Yes. The run grades its rows and the § 15 smoke rows (r3c amendment).
+  - (b) No or later. The run writes `lab/nm-v0<n>-skipped.md` listing every row that stays `Test blocked`; later waves still proceed (D-NM25), but NM-G03 cannot start until every checkpoint has run.
+
+## Answered
+
+### D-NM28 Extra focused lab probe (NM-V00)
+
+- **Question.** Run a focused lab probe of the one-shot route on ScavDog 76 and Lenny 73 right after NM-C14a, before NM-C14 applies the route to the roster?
+- **Recommendation given.** Yes: the route is STRONGLY INFERRED only, and an early failure saves rewriting NM-C14.
+- **Consequences.** Yes: one lab run outside the D-NM25 checkpoints; C14 waits on V00's grade; on failure the bodies move to NM-K05's Standby edits. No: C14 would apply an unverified route to every body.
+- **Answer.** Owner 2026-11-30: **APPROVED**. The run still needs the user's yes at run time (OD-9).
+
+### D-NM29 Target-frame fixes outside D-NM11
+
+- **Question.** If NM-A19 names a target-frame cause whose fix is a `.upk` portrait socket or framing edit, or a native client change, may it be built?
+- **Recommendation given.** Yes, as separate, versioned, reversible patches, each reported to the owner before shipping.
+- **Consequences.** Yes: NM-A20 cuts of that kind proceed under the K-track rules. No: those causes would stay Known limitations, and NF-02 could not close.
+- **Answer.** Owner 2026-11-30: **YES**.
+
+### Earlier answers
+
+| Id | Question | Answer |
+|---|---|---|
+| D-NM5 | Change the 2 s AI cadence to per-ability timing | YES (owner 2026-11-29); NM-A15 |
+| D-NM6 | Delay between a projectile shot and its damage | YES (owner 2026-11-29); NM-A16, A17 |
+| D-NM7 | NPCs fire while walking to cover | Only when facing the target (owner 2026-11-29); NM-B07 |
+| D-NM8 | Titan Heart client patch | APPROVED (owner 2026-11-29); widened by D-NM24 |
+| D-NM9 | Reconstruct the Horden | NO; disable after the audit (owner 2026-11-29) |
+| D-NM10 | Creature `CachedNodeNames` client patches | APPROVED (owner 2026-11-29) |
+| D-NM11 | Target-frame pcall Lua patch | APPROVED (owner 2026-11-29) |
+| D-NM15 | Names for nameless creatures | RE first, else UNRESOLVED (owner 2026-11-29) |
+| D-NM19 | Debug Area layout | PRE-APPROVED (owner 2026-11-29) |
+| D-NM20 | PRU melee fallback ability 592 | Investigate first; no fallback without evidence (owner 2026-11-29) |
+| D-NM21 | Which build and host the UAT ran on | Colo, build 3f87b7e1 (user 2026-11-29) |
+| D-NM22 | Release cadence | A PR and a release at each wave boundary (user 2026-11-29) |
+| D-NM24 | Widen D-NM8 to the whole Titan animation patch | YES (owner 2026-11-29) |
+| D-NM25 | Lab checkpoints NM-V01..V04 | YES (owner 2026-11-29) |
+| D-NM26 | Colo releases and patch publishing across waves | Points 1-4 user, point 5 owner (2026-11-29) |

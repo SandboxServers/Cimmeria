@@ -1,6 +1,6 @@
 # NPC combat master campaign
 
-> Ledger. Packets: [work-packets.md](work-packets.md); review-3 amendment (2026-11-30): [work-packets-r3a.md](work-packets-r3a.md), [work-packets-r3b.md](work-packets-r3b.md), weighed in [worknotes/lomiada-review-3.md](worknotes/lomiada-review-3.md). Resume card: [RESUME.md](RESUME.md). Prior items: [prior-items-reconciliation.md](prior-items-reconciliation.md). Roster: [completion-matrix.md](completion-matrix.md). UAT evidence: [evidence/uat-row-reconciliation.md](evidence/uat-row-reconciliation.md).
+> Ledger. Packets: [work-packets.md](work-packets.md); review-3 amendment (2026-11-30): [work-packets-r3a.md](work-packets-r3a.md), [work-packets-r3b.md](work-packets-r3b.md), [work-packets-r3c.md](work-packets-r3c.md) (follow-up), weighed in [worknotes/lomiada-review-3.md](worknotes/lomiada-review-3.md) and [worknotes/lomiada-review-3-subpoints.md](worknotes/lomiada-review-3-subpoints.md). Owner decisions, one list: [owner-decisions.md](owner-decisions.md). Resume card: [RESUME.md](RESUME.md). Prior items: [prior-items-reconciliation.md](prior-items-reconciliation.md). Roster: [completion-matrix.md](completion-matrix.md). UAT evidence: [evidence/uat-row-reconciliation.md](evidence/uat-row-reconciliation.md).
 
 ## Purpose
 
@@ -8,7 +8,7 @@ The PR #2100 live UAT (2026-11-29, 334 rows) shows that NPC combat deals damage 
 
 This campaign keeps investigation, implementation, client-patch approval, technical verification and live UAT apart (handoff 19). Nothing here is marked done on automated tests alone: a row is Done only after NM-G03 (lab) or NM-G04 (tester) confirms it live, or when an approved limitation is recorded.
 
-- Base: main 3f87b7e1f (PR #2100 merged). Host: Windows. 123 packets in 33 waves (Lomiada's PR #2101 review added waves A4, E0, E3, K1, K2 and V1-V4, D-NM23; the amendment review split K1 into K1a and K1b, added the rolling wave K3 and the follow-up packets NM-B09, C06a and C06b; the NM-D05 pass-3 ruling added the follow-up NM-D05-F1 to wave D1; Lomiada's review 3 (2026-11-30, D-NM30) added waves K0, V0, R1 and E0b, NM-F07 to F1 and NM-A20 to K3: 18 packets).
+- Base: main 3f87b7e1f (PR #2100 merged). Host: Windows. 127 packets in 34 waves (Lomiada's PR #2101 review added waves A4, E0, E3, K1, K2 and V1-V4, D-NM23; the amendment review split K1 into K1a and K1b, added the rolling wave K3 and the follow-up packets NM-B09, C06a and C06b; the NM-D05 pass-3 ruling added the follow-up NM-D05-F1 to wave D1; Lomiada's review 3 (2026-11-30, D-NM30) added waves K0, V0, R1 and E0b, NM-F07 to F1 and NM-A20 to K3: 18 packets; her follow-up the same day added NM-B11, B12 and B13 to B2 and the new wave G0 with NM-G08: 4 packets).
 - What is tested: nothing in this folder is live-verified. The UAT rows are the tester's observations on the build the raw header names (D-NM21).
 
 ## Deliverables (handoff 17)
@@ -25,14 +25,14 @@ This campaign keeps investigation, implementation, client-patch approval, techni
 | Synchronization and timing findings | `worknotes/nm-a02-sync.md`, `re/client-combat-timing.md` | NM-A02, A07 |
 | Client patch requirements | `client-patch-requirements.md` | NM-C12 |
 | Client patches (versioned, reversible) | `data/client-patches/<id>/`, the `.upk` property writer in `crates/upk/` | NM-K01..K09 |
-| UPK patcher capability audit and tooling | `re/upk-patcher-capability-audit.md`; `upk_patch verify`, `create-exports`, string, struct and object-array writes | NM-K11..K15 (wave K0) |
+| UPK patcher capability audit and tooling | [docs/engine/upk-patcher-capabilities.md](../../engine/upk-patcher-capabilities.md) (campaign-neutral, reusable); `re/upk-patcher-capability-audit.md` (body-specific); `upk_patch verify`, `create-exports`, string, struct and object-array writes | NM-K11..K15 (wave K0) |
 | Patch publishing records | `worknotes/publish-<id>.md` | NM-K10 (the owner signs) |
-| Missing original asset inventory | `re/sound-inventory.md` (missing list), `worknotes/nm-d04-horden-audit.md`, `limitations.md` | NM-C09, D04, G07 |
+| Missing original asset inventory | `re/sound-inventory.md` (missing list), `worknotes/nm-d04-horden-audit.md`, `limitations.md`; reconstruction proposals kept apart in `reconstruction-proposals.md` | NM-C09, D04, G07 |
 | Corrective implementation backlog | [§ Packets](#packets) and the work-packet files | this PR |
 | Debug Area spawn and encounter registry | `debug-area/spawn-registry.md` | NM-F01, F04 |
 | Automated and integrated test coverage matrix | `test-coverage-matrix.md` | NM-G01 |
 | Manual UAT results | [evidence/uat-row-reconciliation.md](evidence/uat-row-reconciliation.md); `lab/nm-v0<n>-results.md` checkpoints; `uat/` retest results | this PR; NM-V01..V04, G03, G04 |
-| Open maintainer decisions | [§ Decisions](#decisions) | this PR |
+| Open maintainer decisions | [owner-decisions.md](owner-decisions.md) (one list); full rows in [§ Decisions](#decisions) | this PR |
 | Explicit unresolved limitations | `limitations.md` | NM-G07 |
 | Final changelog | `changelog.md` | NM-G07 |
 | Wave reports | `worknotes/wave-<W>-report.md` (C11 headings) | each wave boundary |
@@ -48,7 +48,7 @@ Counts are UAT rows per finding (a row can carry one finding). Row-level mapping
 | NF-03 | Persistent effects and attacks after death (Beacon beam, red circles) | 7 | 12 / 1 / 1 | NM-A05, A09, A22 -> A12 (10 cleanup events), D08 |
 | NF-04 | Player melee does not land | 5 | 6 / 1 / 0 | NM-A03, A21 -> A11 |
 | NF-05 | Turning snaps instead of rotating | 8 | 4 / 7 / 0 | NM-B01 -> B02, A10, A18 |
-| NF-06 | Spacing and collision: NPCs stand inside the player or too far | 8 | 11 / 4 / 1 | NM-B03, B09, B10, B05 -> B04; roster E14 |
+| NF-06 | Spacing and collision: NPCs stand inside the player or too far | 8 | 11 / 4 / 1 | NM-B03, B09, B10, B05 -> B04; B11, B13 -> B12 (D-NM31 conditional); roster E14 |
 | NF-07 | Attack, idle and move animations missing; T-pose | 9, 10 | 23 / 12 / 3 | NM-C01..C04 -> C14a, V00, C13, C14, D07..D17, K0, K05; roster E12 |
 | NF-08 | Hit reactions missing or intermittent | 10 | 2 / 17 / 1 | NM-C05, C06, C06a, C06b, C11 -> C13, C14; roster E12 |
 | NF-09 | Death animations missing | 10 | 16 / 3 / 1 | NM-C10 -> C14, D17, K08 |
@@ -63,7 +63,7 @@ Counts are UAT rows per finding (a row can carry one finding). Row-level mapping
 | NF-18 | Horden has no complete client assets (no UAT row) | 9.20 | no row | NM-D04 -> D14 (D-NM12, D-NM9) |
 | NF-19 | Twilla Tree upper half keeps turning, also after death | 9.13 | 0 / 4 / 0 | NM-D12, D21 -> K0, K07 (D-NM10) |
 | NF-20 | Ashrak Assassin ribbon, T-pose on hit, cannot be killed | 9.6 | 1 / 3 / 0 | NM-D01, D20 -> D15; D11 |
-| NF-21 | Regression: disengage, return, re-aggro, target clear, two-player switch | 15 | 6 / 0 / 1 | NM-B08; V02, G03, G04 |
+| NF-21 | Regression: disengage, return, re-aggro, target clear, two-player switch | 15 | 6 / 0 / 1 | NM-B08, G08; V01..V04 § 15 smoke rows, G03, G04 |
 | NF-22 | Debug Area test layout (no UAT row) | 12 | no row | NM-F01..F07 (D-NM19) |
 
 NF-21 and NF-16 have no FAIL rows: their PASS rows need guards before waves B-D change the code paths they cover.
@@ -102,8 +102,9 @@ NF-21 and NF-16 have no FAIL rows: their PASS rows need guards before waves B-D 
 | D-NM28 | Run an extra focused lab probe (NM-V00) of the one-shot route on ScavDog 76 and Lenny 73 right after NM-C14a, before NM-C14 applies the route to the roster. | Decided (owner) | Review 3 § 5. The route is STRONGLY INFERRED only; an early failure saves a C14 rewrite and moves the bodies to NM-K05's Standby edits. It is a lab run outside the four D-NM25 checkpoints, Owner 2026-11-30: APPROVED. Each lab run still needs the user's yes at the time. |
 | D-NM29 | Target-frame fixes outside D-NM11: a `.upk` portrait socket or framing edit (outside D-NM24's Titan animation scope) or a native client change, if NM-A19 names one. | Decided (owner) | Review 3 § 6. Owner 2026-11-30: YES. Target-frame fixes beyond D-NM11 ship as separate, versioned, reversible patches where they touch the client, each reported to the owner before shipping. D-NM11 covers the Lua pcall patch only. Raised now so NM-A20 cuts of that kind wait on the owner; Lua and server fixes go ahead without it. |
 | D-NM30 | How the campaign answers Lomiada's review 3 (2026-11-30): accepted points become wave K0, V0, R1, E0b, NM-F07, NM-A20, contracts C14-C16, dispatch rule 12 and the packet amendments in [work-packets-r3b.md](work-packets-r3b.md). Two points are amended: the NM-C01 route is op #1444 of `KIS-superAbilityGeneral` with `animMode=1` and `oneShotAnim`, STRONGLY INFERRED (op 1412 does not search the tree); and NM-K06 is still built, as a logging guard that does not close NF-02. | Decided (architect) | Point-by-point weighing in [worknotes/lomiada-review-3.md](worknotes/lomiada-review-3.md). |
+| D-NM31 | NPC-to-NPC separation: if NM-B10 finds no original pawn-pawn blocking, does the server space several NPCs around one player (RECONSTRUCTED, tunable per template), or do they keep stacking as a Known limitation? | Conditional, BlockedDecision (owner; Lomiada advises), raised at the NM-B12 gate | Review-3 follow-up § 7.8. Architect recommends the server-only, labelled separation; options and consequences in [owner-decisions.md § OD-3](owner-decisions.md#od-3-d-nm31-npc-to-npc-separation). Not raised if B10 finds original blocking. |
 
-Lab use always needs the user's yes first (inherits D-NY11). Owner decisions D-NM28 and D-NM29 were answered 2026-11-30 (rows above); none is open. Conditional: if NM-D20 cannot find the Ashrak's original armour tier, the NM-D15 gate raises it as a BlockedDecision (owner). What else waits on the owner per item: each patch's signature (NM-K10), any client patch outside D-NM8, D-NM10, D-NM11 and D-NM24 (an NM-K09 cut), and any spec-at-gate BlockedDecision a gate raises.
+Lab use always needs the user's yes first (inherits D-NY11). Owner decisions D-NM28 and D-NM29 were answered 2026-11-30 (rows above); none is open now. Every open, conditional and answered decision, each with the question, the recommended answer and the consequence of each option, is in one list: [owner-decisions.md](owner-decisions.md) (OD-1..OD-9: D-NM27, the Ashrak armour tier, D-NM31, the NM-B04 radius source, K09 cuts, per-patch signatures, reconstruction proposals, reconstructed ability sets, lab use per run).
 
 ## Packets
 
@@ -112,6 +113,8 @@ Status values: Ready / BlockedDependency / BlockedDecision / Writing / Review / 
 Specs changed by the amendment review (2026-11-29, dispatch rule 11): NM-A08, C01, C02, D06 (branches exist with no commit; the rule-11 review rated A08 ready and C01, C02 and D06 respec; those three were respecified the same day, and their briefs read the spec from `origin/main`, because the packet worktrees fast-forward to integration branches that hold the older text), NM-B04, C14, D11, E02..E06, E09, E10, E11..E15, F03, F04, F05, G03, K02, K04, K07, K08, K09, K10, V03 and V04. NM-A05, B06 and D05 ran on unchanged specs and closed their loops (Reviewed-ship).
 
 Specs changed by review 3 (2026-11-30, D-NM30): NM-A11, A12, A13, A15..A18, B04, B09, C03, C06a, C14, D12a, D15, D19, E06, E07, F03, K02..K08, V01..V04, G01 and G07. Their amendments are written ([work-packets-r3b.md § Amendments to existing packets](work-packets-r3b.md#amendments-to-existing-packets)), so dispatch rule 11 is met; a brief for one of them cites the packet section and its amendment row, and the amendment wins. The 18 new packets are dispatchable once the amendment PR merges; dispatch rule 12 orders them.
+
+Specs changed by the review-3 follow-up (2026-11-30): NM-B10, D21, F03, F04, F05, G01, G02, G03, G05, G07, K11..K15, V01..V04 and contract C15 ([work-packets-r3c.md § Amendments to existing packets](work-packets-r3c.md#amendments-to-existing-packets)); dispatch rule 11 is met for them. The 4 new packets (NM-B11, B12, B13, G08) are in the same file; every review-3 point has a disposition in [worknotes/lomiada-review-3.md](worknotes/lomiada-review-3.md).
 
 First wave (2026-11-29): 17 packets have a closed packet loop (Reviewed-ship): NM-A01, A03, A04, A05, A06, B01, B03, B05, B06, B08, C05, C06, D03, D04, D05, F01 and F02. They are being merged into their wave integration worktrees (`int-a1`, `int-a2`, `int-b1`, `int-c1`, `int-d1`, `int-f1`); a row turns Integrated when `ops` reports its merge. The answers to D-NM24 and D-NM25 move NM-K02, K03 and V01..V04 from BlockedDecision to BlockedDependency: none is dispatchable until its waves merge.
 
@@ -152,6 +155,9 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-B04](work-packets-b.md#nm-b04-per-template-body-radius-in-melee-reach-and-chase-stop-ny-54l) | Per-template body radius in melee reach and chase stop (NY-54l) | B2 | BlockedDependency | NM-B09, NM-B05, NM-B10 merged (r3b amendment) | NF-06 |
 | [NM-B09](work-packets-b.md#nm-b09-pawnappearanceproxy-collision-size-source-re) | PawnAppearanceProxy collision-size source (RE) | B2 | BlockedDependency | wave B1 merged (NM-B03 integrated; `b2-integration` cut) | NF-06 |
 | [NM-B07](work-packets-b.md#nm-b07-nid-cover-and-distance-fix-reserved) | NID cover and distance fix (reserved) | B2 | BlockedDependency | NM-B06 merged; D-NM7 decided (fire while walking only when facing the target) | NF-14 |
+| [NM-B11](work-packets-r3c.md#nm-b11-several-melee-npcs-converging-on-one-player-investigation) | Several melee NPCs converging on one player (investigation) | B2 | BlockedDependency | wave B1 merged (`b2-integration` cut) | NF-06 |
+| [NM-B13](work-packets-r3c.md#nm-b13-ranged-hold-distance-per-family-stationary-and-flying-bodies-investigation) | Ranged hold distance per family, stationary and flying bodies (investigation) | B2 | BlockedDependency | wave B1 merged (`b2-integration` cut) | NF-06, NF-14 |
+| [NM-B12](work-packets-r3c.md#nm-b12-spacing-fix-separation-hold-distance-and-body-height-reserved) | Spacing fix: separation, hold distance and body height (reserved) | B2 | BlockedDependency | NM-B04, B10, B11, B13 merged; a separation cut with no original evidence also D-NM31 | NF-06, NF-14 |
 | [NM-C01](work-packets-c1.md#nm-c01-server-only-one-shot-route-for-bodies-without-cachednodenames-re) | Server-only one-shot route for bodies without CachedNodeNames (RE) | C1 | Ready (respecified 2026-11-29 after the rule-11 review) | none | NF-07, NF-08, NF-09 |
 | [NM-C02](work-packets-c1.md#nm-c02-binding-registry-mechanical-bodies-and-the-id-block-check-re) | Binding registry: mechanical bodies, and the id-block check (RE) | C1 | Ready (respecified 2026-11-29 after the rule-11 review) | none | NF-07, NF-10, NF-11, NF-08 |
 | [NM-C03](work-packets-c1.md#nm-c03-binding-registry-organic-creatures-re) | Binding registry: organic creatures (RE) | C1 | BlockedDependency | NM-C01 merged | NF-07, NF-08, NF-09 |
@@ -214,6 +220,7 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-F04](work-packets-f.md#nm-f04-move-the-debug-area-spawns-gated-on-d-nm19) | Move the Debug Area spawns (gated on D-NM19) | F2 | BlockedDependency | NM-F03 merged; D-NM19 pre-approved | NF-22 |
 | [NM-F05](work-packets-f.md#nm-f05-aggro-overlap-and-on-navmesh-guard-for-debug-area-combat-spawns) | Aggro-overlap and on-navmesh guard for Debug Area combat spawns | F2 | BlockedDependency | NM-F04 merged | NF-22 |
 | [NM-F06](work-packets-f.md#nm-f06-teleport-commands-and-the-manual-test-route) | Teleport commands and the manual test route | F2 | BlockedDependency | NM-F04 merged | NF-22 |
+| [NM-G08](work-packets-r3c.md#nm-g08-regression-guards-player-death-and-release-several-attackers-seeded-cooldowns) | Regression guards: player death and Release, several attackers, seeded cooldowns | G0 | BlockedDependency | review-3 follow-up merged | NF-21 |
 | [NM-G01](work-packets-g.md#nm-g01-test-coverage-matrix) | Test coverage matrix | G1 | BlockedDependency | waves A-E, K1a, K1b, K2 merged | all |
 | [NM-G02](work-packets-g.md#nm-g02-tester-checklist-handoff-18) | Tester checklist (handoff 18) | G1 | BlockedDependency | waves A-F, K1a, K1b, K2 merged | all |
 | [NM-G03](work-packets-g.md#nm-g03-lab-run-integrated-client-measurements-l3-and-carried-lab-rows) | Lab run: integrated client measurements (L3 and carried lab rows) | G2 | BlockedDependency | waves A-E, K1a, K1b, K2 merged; NM-V01..V04 run; the user's yes at run time | all |
@@ -255,7 +262,7 @@ Each wave ships as one PR from its integration branch (D-NM18); details in [work
 | R1 | 6 | Review-3 investigations: player melee path, target-frame causes, Beacon circles, body dimensions, Ashrak weapon, Twilla upper half (docs only) | review-3 amendment merged | `npc-combat-master/r1-integration` (`nm-r1-int`) | NM-A21, A19, A22, B10, D20, D21 |
 | A4 | 3 | Per-ability cast scheduling and projectile travel (D-NM5, D-NM6) | A3 merged; NM-C08 merged (A16) | `npc-combat-master/a4-integration` (`nm-a4-int`) | NM-A15, A16, A17 |
 | B1 | 5 | Turn-rate core, collision RE, movement investigations | campaign docs PR merged | `npc-combat-master/b1-integration` (`nm-b1-int`) | NM-B01, B03, B05, B06, B08 |
-| B2 | 4 | Turn-rate callers, appearance-proxy size RE, body radius, NID cover fix | B1 merged (B04 also NM-B10, wave R1) | `npc-combat-master/b2-integration` (`nm-b2-int`) | NM-B02, B09, B04, B07 |
+| B2 | 7 | Turn-rate callers, appearance-proxy size RE, body radius, NID cover fix, convergence and hold-distance investigations, spacing fix | B1 merged (B04 also NM-B10, wave R1; B12 also B04, B10, B11, B13 and its gate) | `npc-combat-master/b2-integration` (`nm-b2-int`) | NM-B02, B09, B11, B13, B04, B07, then B12 |
 | C1 | 7 | One-shot route and binding registry (docs only) | campaign docs PR merged | `npc-combat-master/c1-integration` (`nm-c1-int`) | NM-C01..C06, then C06a |
 | C2 | 7 | Projectile, sound, death RE; hit coverage; patch register; player Abilities RE (optional) | C1 merged (C12, C06b); A1 merged (C11) | `npc-combat-master/c2-integration` (`nm-c2-int`) | NM-C07..C12, then C06b if scheduled |
 | V0 | 2 | Early one-shot route rows and lab probe (D-NM28) | C1 merged (NM-C01); review-3 amendment merged; V00 also lab yes (D-NM28 approved 2026-11-30) | `npc-combat-master/v0-integration` (`nm-v0-int`) | NM-C14a, then V00 |
@@ -279,6 +286,7 @@ Each wave ships as one PR from its integration branch (D-NM18); details in [work
 | V2 | 1 | Lab checkpoint: turning, spacing, cover, disengage (D-NM25) | B2 and A3 merged; lab yes | `npc-combat-master/v2-integration` (`nm-v2-int`) | NM-V02 |
 | V3 | 1 | Lab checkpoint: client patches and presentation rows (D-NM25) | K1a and C3 merged; lab yes | `npc-combat-master/v3-integration` (`nm-v3-int`) | NM-V03 |
 | V4 | 1 | Lab checkpoint: per-NPC corrections before the roster rollout (D-NM25) | D2, D3, K1b and K2 merged; NM-V03 done; lab yes | `npc-combat-master/v4-integration` (`nm-v4-int`) | NM-V04 |
-| G1 | 2 | Coverage matrix and tester checklist | waves A-F, K1a, K1b and K2 merged | `npc-combat-master/g1-integration` (`nm-g1-int`) | NM-G01, G02 |
+| G0 | 1 | § 15 regression guards: player death and Release, several attackers, seeded cooldowns | review-3 follow-up merged (before A3, A4 and B2 change those paths) | `npc-combat-master/g0-integration` (`nm-g0-int`) | NM-G08 |
+| G1 | 2 | Coverage matrix and tester checklist | waves A-F, G0, K1a, K1b and K2 merged | `npc-combat-master/g1-integration` (`nm-g1-int`) | NM-G01, G02 |
 | G2 | 3 | Final lab run, tester retest, fix packets | G1, E3, K1b and K2 merged; V1-V4 run (D-NM25 approved); lab yes; colo deploy | `npc-combat-master/g2-integration` (`nm-g2-int`) | NM-G03, G04, then G05 |
 | G3 | 2 | Campaign review and close-out | G2 done | `npc-combat-master/g3-integration` (`nm-g3-int`) | NM-G06, then G07 |
