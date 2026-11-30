@@ -24,7 +24,7 @@ Seven packets. Integration branch `npc-combat-master/kv-integration`, worktree `
 
 - Merge order into `kv-integration`: NM-K18a, K18d, K18b, K18c, K18f, K18e, K18g.
 - K18a and K18d dispatch together. K18b, K18c and K18f dispatch together after K18a merges into KV. K18e follows after K18d merges. K18g is last. Each packet's worktree is cut from `kv-integration` once its "starts after" condition holds.
-- If K18a records U1 **failed** on a package, the slices that use that package are not dispatched. The orchestrator sends the K18a report to the architect, who writes a ruling.
+- If K18a records U1 **failed** on a package, the slices that use that package are not dispatched. The orchestrator sends the K18a report to the architect, who writes a ruling. Until that ruling is merged, the slices that use the package stay BlockedDependency. If the KV PR must ship first, it ships the slices that do not use that package; the blocked slices then move to `kvf-integration`, each row recorded `not run: blocked by U1 failure (<pkg>)` and rerun there once U1 is fixed or ruled a Known limitation.
 - **Run slices return `done` when every planned run has been executed and recorded, pass or fail.** A failed row is a finding, not a failed packet. The first line of the report's Summary lists each row and its verdict, e.g. `U2 verified; U3 verified; U4 failed (check 5)`.
 - Packet loop: one packet-reviewer pass per packet as usual. The reviewer of a run slice checks the record against the contract: hashes, commands, verdict rules and the no-client-bytes rule. It does not rerun the commands. Wave loop: one wave review over `kv-integration` before the PR.
 
@@ -35,6 +35,8 @@ A row recorded `failed` is not fixed in its run slice. At the wave boundary the 
 - a synthetic fixture test that fails without the fix (rule 5 below; no client file in tests);
 - a rerun of the failing real-copy command from the record, with its new result written into the slice's record file;
 - the update of that row's `Real client copy (NM-K18)` cell.
+
+A row recorded `not run` is neither verified nor failed, and the gate does not count it. The architect's ruling in `worknotes/waveKV.md` gives each such row one closure path. (a) **Rerun:** when the reason is a fixture gap (no such property, no Sockets array, no Sequence, every candidate class imported) or an index mismatch, the ruling names another package or export that can carry the run, and the rerun is cut into wave KVF as a `NM-K18-F<op>` packet that writes its own record line. (b) **Unrunnable:** when no stock package can carry the operation, the ruling records the row as a Known limitation (see below), and the cell stays `not run: <reason>`. Until one path is ruled, the row stays open and the gate stays closed.
 
 Fix packets form **wave KVF** (integration branch `npc-combat-master/kvf-integration`, cut from `origin/main` once the KV PR has merged; one PR). The architect may instead rule a row a **Known limitation**: the cell says so, and the consumers (NM-K02, K03, K04, K05, K07, K08) are re-specced around it. Any owner call in that ruling is BlockedDecision.
 
@@ -327,7 +329,7 @@ Revert proof (revert, run the filter, restore; name the failing test): pass `tai
 | `c-sockets` | U5 and U16 | `twilla` | `[{"export":192,"name":"Sockets","array_index":0,"value":{"ObjectArrayAppend":[R]}}]`, R the first of 196, 193, 194, 195 **not** already in #191's `Sockets` | #191 `Sockets` holds the old refs then R; `verify` check 4 holds on the mesh tail |
 | `c-stances` | U7 | `twilla` | `[{"export":45,"name":"BodyStances","array_index":0,"value":{"StructArrayAppend":{"struct_name":"BodyStance","base":{"export":45,"name":"BodyStances","index":0},"elements":[[]]}}}]` | #44 `BodyStances` array is longer by one element (size from the dump) |
 | `c-vector` | U8 | `twilla` | `[{"export":193,"name":"RelativeLocation","array_index":0,"value":{"Struct":{"struct_name":"Vector","fields":[{"name":"X","array_index":0,"value":{"Float":0.0}},{"name":"Y","array_index":0,"value":{"Float":0.0}},{"name":"Z","array_index":0,"value":{"Float":-200.0}}]}}}]` | #192 `RelativeLocation` reads z -200 |
-| `c-struct` | U6 | `cell` | `[{"export":R,"name":"LightingChannels","array_index":0,"value":{"Struct":{"struct_name":"<struct_type>","fields":[{"name":"bInitialized","array_index":0,"value":{"Bool":true}},{"name":"Dynamic","array_index":0,"value":{"Bool":true}}]}}}]` | the property is still a `Struct` of the same `struct_type`; `verify` ok |
+| `c-struct` | U6 | `cell` | `[{"export":R,"name":"LightingChannels","array_index":0,"value":{"Struct":{"struct_name":"<struct_type>","fields":[{"name":"bInitialized","array_index":0,"value":{"Bool":true}},{"name":"Dynamic","array_index":0,"value":{"Bool":true}}]}}}]` | the property is still a `Struct` of the same `struct_type`, with `bInitialized` and `Dynamic` both reading `true`; `verify` ok |
 
 - `c-sockets`: if #191 has no `Sockets` property, try #190 (ref 191) and record which one you used. If neither has one, the run is `not run: no Sockets array`. A refusal by the writer is `failed`.
 - `c-stances`: if the writer refuses `struct_name` `BodyStance`, read the `struct_type` the #44 dump gives for `BodyStances` elements and run once more with that name. Record both attempts. No other retries.
@@ -437,7 +439,7 @@ If the standalone verify fails only at check 4 on a new export, read its tail le
 
 **Acceptance.**
 
-- K18g-1: 23 rows each have the new cell, and every cell can be traced to a run id in a record.
+- K18g-1: 23 rows each have the new cell. Each run-backed cell (any cell except `n/a`) cites a run ID in a record. U18-U22 may instead be `n/a (<status>)` with the reason stated in the cell.
 - K18g-2: no row says `verified on copies` without a record line that says so.
 - K18g-3: the doc stays under 140 lines (`(Get-Content <file>).Count`), and both files show `w/crlf`.
 - K18g-4: the report's Open items lists every failed row, as it is listed in the README.
