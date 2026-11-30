@@ -51,12 +51,12 @@ AnimNotify: the client does have the mechanism. `USGWAnimNotify_Event` and `SGWA
 
 ## Q3: when does the FMOD sound trigger?
 
-**Answer: at sequence start, after a fixed or a distance-based delay. Not at impact, except where a script reads `ImpactTime`. Label: ORIGINAL CLIENT VERIFIED (script structure), STRONGLY INFERRED for the delay values.**
+**Answer: at sequence start, after a per-weapon KD delay (melee) or a distance-based delay (ranged). Not at impact, except where a script reads `ImpactTime`. Label: ORIGINAL CLIENT VERIFIED (script structure), STRONGLY INFERRED for the delay values.**
 
 - Ranged, `KIS-SA_Sing_Source`: a brass-drop `PlaySound` (`alertXBR/brass/sing`) runs on the `CompareFloat` branch at start. The weapon sound `sing` goes through `SpeedSoundDelay #2615`, which is the distance divided by a named variable `SpeedSound`. So the weapon sound is delayed by distance / `SpeedSound`; the value of `SpeedSound` was not recorded, so whether it is a speed-of-sound constant or the shot speed is UNRESOLVED (STRONGLY INFERRED: sound propagation). It is not tied to the animation.
 - Ranged, `KIS-SA_Burst_Source`: the same shape, with `SpeedSoundDelay #2595` and `#2596`, and `PlaySound #1529`. CompareFloat `#2268` (firing rate) plays the brass drop.
 - Melee, `KIS-SA_Melee_Source` (Source only, sequence 346; #2612): `Delay #882` (a KD float) before `PlaySound #1549` (`singmelee`). Source: [npc-ranged-weapon-fx-kismet.md](../../../reverse-engineering/findings/npc-ranged-weapon-fx-kismet.md) §`KIS-SA_Melee_Source`.
-- Observed on a guard (`npc-attack-presentation.md`, telemetry row 709438.99 s, guard 100149, sequence 15): the `burstF` sound is logged at delivery with no tracer emitters, because sequence 15's sound path (`Bool` -> `SpeedSoundDelay` -> `PlaySound`) does not need the weapon slot. CURRENT CIMMERIA IMPLEMENTATION (telemetry); it shows no visible lag at delivery for that shot, which fits a small `SpeedSound` delay at short range.
+- Observed on a guard (`npc-attack-presentation.md`, telemetry row 709438.99 s, guard 100149, sequence 15): the `burstF` sound is logged at delivery with no tracer emitters, because sequence 15's sound path (`Bool` -> `SpeedSoundDelay` -> `PlaySound`) does not need the weapon slot. CURRENT CIMMERIA IMPLEMENTATION (telemetry). The telemetry does not record the `SpeedSound` value or any delay between delivery and the sound.
 
 So the sound timing on an NPC is "start, plus distance / `SpeedSound`" for ranged and "start, plus a per-weapon KD delay" for melee. It is never "at the server's impact message".
 
@@ -66,7 +66,7 @@ So the sound timing on an NPC is "start, plus distance / `SpeedSound`" for range
 
 - `CombatQueue` is drained through the ability cache: `FUN_00eb11a0`, then `FUN_00eb1230`, then `FUN_00eb0a70`. That posts `Event_UI_UnitCombat` (`FUN_00eb0470` builds its emit info, `CME::EventSignal::TypedEmitInfo<Event_UI_UnitCombat>`). Source: [hit-reaction-pipeline.md §D-NY9b](../../../reverse-engineering/findings/hit-reaction-pipeline.md#d-ny9b-combatqueue-oneffectresults).
 - The queue is fed by `onEffectResults`, which the server sends after the hit. It is therefore a queued write, and its drain timing is not measured. UNRESOLVED for the drain delay.
-- Ingress gate (`FUN_00eb1630`): with the `playerOnlySCT` option set, a result is dropped unless the Source or Target is the local player or the player's pet; it also needs `AbilityID > 0`. So an NPC-vs-NPC hit writes no line for that client. ORIGINAL CLIENT VERIFIED (gate), STRONGLY INFERRED (which entities count). Source: hit-reaction-pipeline.md#d-ny9b-combatqueue-oneffectresults
+- Ingress gate (`FUN_00eb1630`): with the `playerOnlySCT` option set, a result is dropped unless the Source or Target is the local player or the player's pet; it also needs `AbilityID > 0`. So an NPC-vs-NPC hit writes no line for that client. ORIGINAL CLIENT VERIFIED (gate), STRONGLY INFERRED (which entities count). Source: [hit-reaction-pipeline.md §D-NY9b](../../../reverse-engineering/findings/hit-reaction-pipeline.md#d-ny9b-combatqueue-oneffectresults)
 - The flinch does not come from this queue. The floating text and the combat log are fed by `Event_UI_UnitCombat`. Consumer binding in Lua (`CHAT_onUnitCombat`) is STRONGLY INFERRED, not traced ([combat-log-missing-ability.md](../../../reverse-engineering/findings/combat-log-missing-ability.md)).
 
 So a combat log line for an NPC hit lands when its effect results arrive, which the server sends in the same pass as the hit sequence (H4 in the sync note). It does not wait for the projectile.
