@@ -8,8 +8,8 @@ Prior state: [beacon-effect-ownership.md](beacon-effect-ownership.md) (NM-A09). 
 
 ## 1. Summary
 
-- **The beam and the red circles are one particle system.** `Straegis-VFX.Str-StraegisBeacon00` has a beam emitter and a circle-sprite emitter. Sequence 2834 spawns that system on the player at `Center` each time the Beacon's ability 3510 reaches `Ability_End`. The circles are its `streaks_Dup` emitter, not a separate ground effect (STRONGLY INFERRED for the identity with the reported circles), or `Str-BeaconDeath`, UNRESOLVED (item 7).
-- **Nothing ends it.** The shipped cooked sequence 2834 sets no `pfx1LifeSpan`. The Kismet graph has no node that stops or destroys an emitter. The system sets no loop count, so it loops forever (STRONGLY INFERRED: engine default, item 2 and 3 of section 5). The server has no message that stops a client-spawned emitter. (authored absence: ORIGINAL CLIENT VERIFIED; engine behaviour: STRONGLY INFERRED)
+- **The beam and the red circles most likely come from one particle system.** `Straegis-VFX.Str-StraegisBeacon00` has a beam emitter and a circle-sprite emitter. Sequence 2834 spawns that system on the player at `Center` each time the Beacon's ability 3510 reaches `Ability_End`. The circles are most likely its `streaks_Dup` emitter, not a separate ground effect (STRONGLY INFERRED for the identity with the reported circles). `Str-BeaconDeath` is not excluded as the circles' owner: UNRESOLVED (item 7).
+- **Nothing ends it.** The shipped cooked sequence 2834 sets no `pfx1LifeSpan`. The Kismet graph has no node that stops or destroys an emitter. (authored absence: ORIGINAL CLIENT VERIFIED) The system sets no loop count, so it loops forever (STRONGLY INFERRED: engine default, item 2 and 3 of section 5). The server has no message that stops a client-spawned emitter. (RECONSTRUCTED from the NM-A05 message lists)
 - **Owner is the player, not the Beacon.** The emitter is attached to the cast's target (the player). The Beacon dying, leashing or despawning does not touch it. That matches the UAT report.
 - **Each cast adds another one.** Every `Ability_End` of 3510 spawns a new emitter on the player. None are removed, so they accumulate (STRONGLY INFERRED, section 4).
 - **Each circle dies by itself 1.5 to 2.0 s after it spawns, but the system keeps spawning new ones while it lives.**
@@ -98,7 +98,7 @@ Why the circles appear "where I walk": the system is attached to the moving play
 | 5 | Leash reset | `onStateFieldUpdate`, `onTargetUpdate`, `onStatUpdate`; no effect end (case 4) | **No server action; client does not end it.** STRONGLY INFERRED | Follows the beam |
 | 6 | Beacon despawn | `LeftAoI` for the Beacon only (case 5) | **No server action.** `LeftAoI` destroys the Beacon actor, not the player the emitter is attached to. STRONGLY INFERRED | Follows the beam, or `Str-BeaconDeath`, UNRESOLVED (item 7) |
 | 7a | Beacon respawn | New casts (case 6) | **No server action; each new cast adds another emitter.** STRONGLY INFERRED | More circle emitters; each circle still fades in 2 s |
-| 7b | Player respawn (Release) | `onStateFieldUpdate` clear of `BSF_Dead`, stat reset, teleport (`respawn-lifecycle.md:253-256`); no effect end. CURRENT CIMMERIA IMPLEMENTATION / Not tested (NM-A05 has no player-respawn case) | No server action; same pawn survives, emitter moves with it. STRONGLY INFERRED | Follow the beam |
+| 7b | Player respawn (Release) | `onEndAidWait`, HEALTH/FOCUS reset, `clear_all_state_flags`, `clear_all_cooldowns`, position update, `onStatUpdate`, `onStateFieldUpdate(0)`, then `CREATE_BASE_PLAYER` (the client destroys the ragdolled pawn and builds a new one), `CREATE_CELL_PLAYER`, `FORCED_POSITION` (`respawn-lifecycle.md:253-270`); no effect end. CURRENT CIMMERIA IMPLEMENTATION / Not tested (NM-A05 has no player-respawn case) | **UNRESOLVED.** The pawn is destroyed and recreated on Release, so the beam survives only if the emitter outlives its attach base (item 1). Next source: item 1, then a lab Release with a beam on | Follow the beam. UNRESOLVED with it |
 | 8 | Ability interruption | Seq 2944 on 1002 plays only an interrupt sound on the caster | **Before `Ability_End`: no beam was spawned, nothing to end. After: no server action** (2944 is a sound on the source, ORIGINAL CLIENT VERIFIED) | Same as the beam |
 | 9 | Effect cancellation | No effect instance exists for 9180 (case 7) | **No server action.** 2834 is fired by the ability event set, not an effect, so `EffectRemoved` #2526 never fires for it; and its branch has no stop node anyway (section 3.2). ORIGINAL CLIENT VERIFIED (graph) / STRONGLY INFERRED (firing) | Same as the beam |
 | 10 | Effect expiry | Nothing to expire (case 7) | **No server action.** Same reason as row 9. Not tested | Same as the beam |
@@ -112,15 +112,15 @@ Ends that do exist, outside the ten events (STRONGLY INFERRED, not tested):
 
 | # | Question | Next source | C15 / status |
 |---|---|---|---|
-| 1 | Does destroying the attach base (pawn) destroy a spawned emitter actor? | Decompile `USeqAct_SpawnEmitter__vfunc_84` at `0x006ba5c0` and the actor destroy path for `Attached` children in `SGW.exe` (Ghidra); then a lab row | `not-searched-exhaustively` / Unresolved |
+| 1 | Does destroying the attach base (pawn) destroy a spawned emitter actor? This also decides row 7b (Release recreates the pawn). | Decompile `USeqAct_SpawnEmitter__vfunc_84` at `0x006ba5c0` and the actor destroy path for `Attached` children in `SGW.exe` (Ghidra); then a lab row | `not-searched-exhaustively` / Unresolved |
 | 2 | Is a lifespan of 0 "infinite" in this build? | Same decompile: the `EmitterLifeSpan > 0` branch | `not-searched-exhaustively` / Strongly inferred |
 | 3 | Do the UE3 defaults hold (`EmitterLoops` 0, `bUseLocalSpace` False)? | `Default__ParticleModuleRequired` in `SGWGame\Content\FRScript\Engine.u` | `not-searched-exhaustively` / Strongly inferred |
 | 4 | Are the reported circles the `streaks_Dup` trail? | Lab: one 3510 cast on a standing, then walking, player; screenshot | Not tested |
-| 5 | Does the in-place pawn keep its emitter across death and respawn? | lab death and Release with a beam on | Not tested |
+| 5 | Does the emitter survive a death (same pawn) and a Release (pawn destroyed and recreated, `respawn-lifecycle.md:266-270`)? | lab death and Release with a beam on | Release: `not-searched-exhaustively` / Unresolved (same decompile as item 1); death: Not tested |
 | 6 | Do beams stack per cast? | Lab: count `spawn_actor` emitter rows over several casts (client telemetry) | Not tested |
 | 7 | Does `Str-BeaconDeath` (Straegis-VFX #672, seq 2830, set 1505) hold circle sprites or a looping emitter? | Decode its `ParticleModuleRequired` and material per emitter with `tools/upk_parser.py` | `not-searched-exhaustively` / Unresolved |
 
-For NM-A12: only the witness case is `UNRESOLVED`, so its work stays BlockedDependency until item 1 or 5 is answered. Every other row has an inferred negative (no authored end, section 3.4); it stays STRONGLY INFERRED until items 2 and 3 are read. NM-A12 may rely on it for the server side but must not claim a verified client behaviour.
+For NM-A12: the witness case and the player-respawn case (row 7b) are `UNRESOLVED`, so their work stays BlockedDependency until item 1 is answered. Every other row has an inferred negative (no authored end, section 3.4); it stays STRONGLY INFERRED until items 2 and 3 are read. NM-A12 may rely on it for the server side but must not claim a verified client behaviour.
 
 Server-only options for NM-A12 to weigh (RECONSTRUCTED; nothing changed here):
 
