@@ -30,7 +30,7 @@ A client restoration campaign (an animation tree, a socket, a map prop, a UI ass
 | `tests/subtree_verified.rs` | 117 | `clone-subtree`: verified run, depends wiring, refusals that write nothing, native tail length |
 | `tests/mod.rs`, `tests/fixtures.rs`, `tests/property_write.rs` | 837, 389, 414 | Fixture packages built in code; no test reads a client file |
 
-CLI `upk_patch` (`crates/upk/src/bin/upk_patch.rs`): `roundtrip`, `audit-names [--from N] [--strict]`, `set-properties <in> <out> --edits <json>` (1-based export refs or `Group.Object` paths), `clone-objects <target_in> <source> <out> --roots ...` (0-based export indexes; `--map`, `--first-at`, `--offset`, `--anchor`, `--yaw-degrees`, `--strip-lightmaps`), `clone-subtree <target_in> <source> <out> --root N --outer N [--rename NAME] [--depends-parent N]` (1-based refs; verified like `create-exports`). Both writing commands refuse to overwrite their input and reopen the output.
+CLI `upk_patch` (`crates/upk/src/bin/upk_patch.rs`): `roundtrip`, `audit-names [--from N] [--strict]`, `set-properties <in> <out> --edits <json>` (1-based export refs or `Group.Object` paths), `clone-objects <target_in> <source> <out> --roots ...` (0-based export indexes; `--map`, `--first-at`, `--offset`, `--anchor`, `--yaw-degrees`, `--strip-lightmaps`), `clone-subtree <target_in> <source> <out> --root N --outer N [--rename NAME] [--depends-parent N]` (1-based refs; verified like `create-exports`). Every writing command refuses to overwrite its input and reopens the output.
 
 `mod.rs` (514), `object_clone.rs` (597) and `tests/mod.rs` (837) are over the soft cap: new work goes in new files, and these take only `mod` lines or the minimum visibility edit.
 
