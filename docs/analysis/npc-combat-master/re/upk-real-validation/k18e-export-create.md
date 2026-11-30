@@ -1,0 +1,78 @@
+# NM-K18e: export creation and subtree clone on a real Twilla copy
+
+Input: ORIGINAL CLIENT VERIFIED (export read) on copies of the user's 2009 client files. Output: TEST ONLY / NOT TESTED LIVE; no client loaded any patched file.
+
+Offline only. No lab, no SGW.exe, no write under the client install. Tools saw only `stock\` and `out\` in the scratch folder.
+
+## Summary
+
+U11 verified on copies (e-socket Properties, e-clone-of CloneOf); U12 failed (e-branch: remap of TargetWeight; leaf clone verified on copies: e-leaf, e-wire); U13 verified on copies (e-new-class); U15 failed (e-branch: no clone produced); U23 verified on copies (check 7 line of e-socket, e-new-class, e-leaf).
+
+## Setup
+
+| Item | Value |
+|---|---|
+| Worktree HEAD at build | 0f4c17eaffbeae3a92b860eb44c96b8f8577b80b (merge of kv2-integration, K18a, b, c, d, f in it) |
+| Branch | npc-combat-master/k18e-real-gate-e (integration branch is kv2-integration; merged with --no-ff) |
+| Build | `lane.ps1 cargo build -p cimmeria-upk --release --bin upk_patch --bin upk_info`, status=ok |
+| upk_patch.exe sha256 | 3a3e04e258ca1fe16ee8049ef96f7e69fcf2d38ef7eb0868bfa3d8a24acc8b3c |
+| upk_info.exe sha256 | 10b59036aad7e6a01b67c7f948adf57b8d0b02d4cc145938aa1d9a8a69be3120 |
+| Scratch folder | C:\Users\Steve\AppData\Local\Temp\nm-k18\k18e |
+
+Stock hashes before and after the runs (`$s\stock\*`) equal KV-1: MOB_TwillaTree.upk 2704312 30b5840eb7307bf86947d5700d16559f31266f1e5da70e4806bcc946e4015ead; MOB_AMBRat.upk 279652 8bb32687abdb9de6aa2c4fca262af32287a2d6af7cf4f26c947f184c08af63ea; Castle_CellBlock-fffffffd.umap 261870 bde1c54509e4c456eaf757356d55afb0650b379f02bfe2013d76ade04bf790db. The three originals, hashed read-only after the runs, show the same three values (unchanged).
+
+## Node choice and outer list
+
+All AnimNode and SGWAnim exports of twilla, with `#i [r] class outer` (0-based index, 1-based ref). Every one of them is outered to the AnimTree itself (outer 41 bottom, 42 top), so no node has a subtree below it:
+
+| Node | Class | Outer |
+|---|---|---|
+| #16 [17] | AnimNodeBlendList (has Children, 1 child: Anim = ref 21) | 41 (Bottom AnimTree) |
+| #17 [18] | AnimNodeBlendList, NodeName PlaybackChooser (has Children) | 41 |
+| #18 [19], #19 [20] | AnimNodeBlendList | 42 (Top AnimTree) |
+| #20 [21] | AnimNodeSequence, first under the bottom AnimTree | 41 |
+| #21 [22] | AnimNodeSequence | 42 |
+| #188 [189] | SGWAnim_SequenceListPlayer, NodeName Playback | 41 |
+| #189 [190] | SGWAnim_SequenceListPlayer | 42 |
+| #40 [41] | AnimTree Bottom (Children holds ref 18) | 0 |
+
+Chosen: e-leaf root ref 21 (AnimNodeSequence); e-branch root ref 17 (first node with a `Children` property; `--properties 16` lists `TargetWeight` and `Children` as raw arrays); P for e-wire = ref 17, because its `Children` has one element whose `Anim` is ref 21 (decoded by the tag layout, no bytes recorded). Bottom AnimTree ref 41. `AnimNodeBlendPerBone` is not in `--imports` (imports hold AnimNodeBlendList, AnimNodeSequence, AnimSequence, AnimSet, AnimTree, SGWAnim_SequenceListPlayer), so it is the e-new-class class.
+
+## Results
+
+Paths shown as `stock\` and `out\`. Every `verify` printed 7 ok lines and exit 0 unless the Verdict says otherwise; every `audit-names --strict` printed `0 unloadable property name(s)` with the same 199 audited as the stock baseline (200 on the outputs that add a client-loaded export, 0 not audited).
+
+| Run | Row | Package | Command | Exit | verify | audit-names --strict | Readback | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| e-socket | U11 Properties, U23 | twilla | `create-exports stock\MOB_TwillaTree.upk out\e-socket.upk --spec json\e-socket-spec.json --edits json\e-socket-edits.json`; `verify ... --touched 192` | 0; 0 | 7 ok (the run's own and the standalone with `--touched 192`); without `--touched` verify exits 1 at "check 2 tables: FAILED, export 192 entry changed", expected for an edited stock export | 0 findings, 199 audited | new export #199 [200] `MOB_TwillaTree_Top.K18Socket`, class SkeletalMeshSocket, outer 192; #191 `Sockets` count 1 to 2, entries 196 then 200 | verified on copies |
+| e-clone-of | U11 CloneOf | twilla | `create-exports ... out\e-clone-of.upk --spec json\e-clone-of-spec.json`; `verify` | 0; 0 | 7 ok | 0 findings | new export #199 [200] `K18SocketClone`; its properties (SocketName Aim, BoneName SOCKET) equal #195's | verified on copies |
+| e-new-class | U13 | twilla | `create-exports ... out\e-new-class.upk --spec json\e-new-class-spec.json`; `verify` | 0; 0 | 7 ok | 0 findings | imports 32 to 33 (new `Engine.AnimNodeBlendPerBone` at [32] ref -33; the Engine package import already existed); names +2; new export #199 [200] `K18PerBone` class AnimNodeBlendPerBone, outer 41 | verified on copies |
+| e-leaf | U12 | twilla | `clone-subtree stock\MOB_TwillaTree.upk stock\MOB_TwillaTree.upk out\e-leaf.upk --root 21 --outer 41 --rename K18Seq --depends-parent 41`; `verify` | 0; 0 | 7 ok | 0 findings, 200 audited | `cloned 1 exports: 200..200`; new export #199 [200] `K18Seq` class AnimNodeSequence, outer 41, 296 b (same size as the source) | verified on copies |
+| e-wire | U7 on Children, after U12 | twilla | `set-properties out\e-leaf.upk out\e-wire.upk --edits json\e-wire.json`; `verify stock\MOB_TwillaTree.upk out\e-wire.upk --touched 17` | 0; 0 | 7 ok | 0 findings, 200 audited | `--properties 16`: `Children` count word 1 to 2; the Anim refs read by the tag layout are 21 (stock) and now 21 and 200 (the clone) | verified on copies |
+| e-branch | U12, U15 | twilla | `clone-subtree stock\MOB_TwillaTree.upk stock\MOB_TwillaTree.upk out\e-branch.upk --root 17 --outer 41 --rename K18Branch --depends-parent 41` | 1 | not run (no output) | not run | none: no output written | failed: `ERROR: Parse error: cannot remap property TargetWeight (ArrayProperty, 8 bytes): Parse error: element 0 is not a tagged struct and TargetWeight is not a known object array (Parse error: property list ran off the end at 4 (no None terminator))`; proposed fix NM-K18-FU15 (architect to name) |
+
+### U23 check 7 lines
+
+- e-socket: `check 7 depends: ok, 200 lists (199 stock kept, 1 extended by 1 refs; 1 new with 0 refs)`
+- e-new-class: `check 7 depends: ok, 200 lists (199 stock kept, 1 extended by 1 refs; 1 new with 0 refs)`
+- e-leaf: `check 7 depends: ok, 200 lists (199 stock kept, 1 extended by 1 refs; 1 new with 0 refs)`
+
+Each shows the AnimTree's or mesh's list extended by 1 ref and 1 new list (U23 verified on copies for these three).
+
+### e-branch and U15
+
+e-branch fails before any clone is written, so the question "each cloned Children ref points at a cloned export or the source's export" has no answer: U15 failed (no clone to read back). The cause is not the expected sibling-ref refusal: the first failure is the remap of `TargetWeight` (a float array, 8 bytes) inside the AnimNodeBlendList, which is not on the remapper's object-array list, so it falls through to the tagged-struct reader and fails there. Proposed fix packet (architect to name): `NM-K18-FU15` (property remap must skip scalar arrays such as TargetWeight, and then rerun e-branch to see whether the sibling-ref refusal follows, given that every node is outered to the AnimTree). Not fixed here.
+
+## JSON and failures
+
+```json
+json\e-socket-spec.json: [{"name":"K18Socket","class":"SkeletalMeshSocket","class_package":"Engine","outer":192,"body":{"Properties":[{"name":"SocketName","array_index":0,"value":{"Name":"K18Socket"}},{"name":"BoneName","array_index":0,"value":{"Name":"SOCKET"}}]},"depends_parent":192}]
+json\e-socket-edits.json: [{"export":192,"name":"Sockets","array_index":0,"value":{"ObjectArrayAppend":["@K18Socket"]}}]
+json\e-clone-of-spec.json: [{"name":"K18SocketClone","class":"SkeletalMeshSocket","class_package":"Engine","outer":192,"body":{"CloneOf":{"export":196}},"depends_parent":192}]
+json\e-new-class-spec.json: [{"name":"K18PerBone","class":"AnimNodeBlendPerBone","class_package":"Engine","outer":41,"body":{"Properties":[]},"depends_parent":41}]
+json\e-wire.json: [{"export":17,"name":"Children","array_index":0,"value":{"StructArrayAppend":{"struct_name":"AnimBlendChild","base":{"export":17,"name":"Children","index":0},"elements":[[{"name":"Anim","array_index":0,"value":{"Object":200}}]]}}}]
+```
+
+Failure, quoted: e-branch, `ERROR: Parse error: cannot remap property TargetWeight (ArrayProperty, 8 bytes): Parse error: element 0 is not a tagged struct and TargetWeight is not a known object array (Parse error: property list ran off the end at 4 (no None terminator))`.
+
+Not run: none beyond the e-branch downstream checks. Fallbacks used: none (e-new-class: AnimNodeBlendPerBone was the first candidate not imported). Tail-length `--expect`: not needed.
