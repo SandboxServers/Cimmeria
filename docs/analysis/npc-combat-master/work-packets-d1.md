@@ -220,32 +220,50 @@
 
 ### NM-D06 Straegis Titan restoration (RE)
 
-- `Host: windows`. Agent: game-archaeology-specialist. Wave: D1. Status: Ready. Depends: none.
-- Branch `npc-combat-master/d06-titan-re`, worktree `nm-d06` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d06-titan-re nm-d06`), integration branch `npc-combat-master/d1-integration`.
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: D1. Status: Ready (respecified 2026-11-29 after the rule-11 review). Depends: none. About 40k working tokens: most rows are citations of four finished findings; the new work is the edit lists. Not split (see step 6).
+- Branch `npc-combat-master/NM-D06`, worktree `nm-d06` (both exist at 4ab549d29 with no commit; if the worktree is gone, `ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/NM-D06 nm-d06`), integration branch `npc-combat-master/d1-integration`.
 - Commit subject: `docs(re): what the Titan needs to fight as designed (NM-D06)`.
-- Test type: none (docs). Findings: NF-17, NF-07, NF-11, NF-14. Docs rows: Analysis: `docs/analysis/npc-combat-master/re/titan-restoration.md` (new).
+- Test type: none (docs). Findings: NF-17, NF-07, NF-11, NF-14. Docs rows: Analysis: `docs/analysis/npc-combat-master/re/titan-restoration.md` (new). No row in `docs/reverse-engineering/findings/README.md` (NM-C12 adds them).
+- Feeds: NM-D13 (beam server rows, ids 1615 and 3125), NM-K02 (body, idle, movement, attacks), NM-K03 (hit, death, phase), NM-K04 (Heart and base, D-NM8); their gates copy your edit tables into `edits.json` (`work-packets-k1.md`). NM-C02 points its Titan rows at your doc: it is the only source for Titan edits.
+- Spec source: this section as it stands on `origin/main` (`git show origin/main:docs/analysis/npc-combat-master/work-packets-d1.md`). The copy in your worktree after the fast-forward is the older text; where they differ, `origin/main` wins.
 
-**Goal.** Titan 79 (spawn 14320): all 25 rows NOT TESTED this round, but the earlier findings stand (handoff 9.1): ranged at range, melee near 7 m, phase change below 50 %, explosion attack, beam, Heart and glow.
+**Goal.** Titan 79 (spawn 14320; Debug Area lineup 1570 shares the body): one verdict, one owner and, for client work, one exact edit list per handoff 9.1 behaviour, so the D-NM8 and D-NM24 patches (approved) and the server beam can be built without more RE. All 25 UAT rows were NOT TESTED this round; the earlier findings stand.
+
+**Baseline (do not redo; cite section numbers and add only what D-NM24 now needs).**
+
+- `docs/reverse-engineering/findings/straegis-titan-assets.md` (NX-04): `MOB_StraegisTitan.upk`; AnimTree exports 12-16 (`BlendBySpeed` → `sIdle1`, `sWalkF`, `sRunF`; no `AnimNodeSlot`, no one-shot player); the 12 sequences at exports 17-28 with `SequenceLength` and `NumFrames`, none with AnimNotifies; AnimSet `StraegisTitan_Anim`; BodySet export 32. Export indices there are 0-based.
+- `straegis-titan-animation-path.md` (NX-32d): the BodySet has no `AnimationTreeName` (+0x74, inferred U2) and no `BodyStances`, so the stance filter empties the mesh's AnimSets; per-sequence paths (§ 3); collision radius (§ 5); `RotationRate` 20000 from `Engine.u` `Default__Pawn` (§ 6), and U5 (does the client turn a remote NPC at that rate).
+- `straegis-titan-vfx-and-tasker.md` (NX-05): the `Str-Titan*` particle systems, `CreateTasker` and `DetonateTasker` timelines, no tasker minion in the client (§ 8 answer 7).
+- `straegis-titan-beam-heart.md` (NY-54g): the beam route and its rows (§ 2, L122-127: event set 1615, sequence 3125 `KIS-abilities_human.KIS-SA_Beam_Source_Generic`, NVPs `pfxBeam` = `Straegis-VFX.Str-TitanRangedAttack` and `abilityDelay` = `0`, ability 3501 repointed from set 1551), Heart, Base and Idle (§ 3), open question 5.
+- `creature-oneshot-activation.md` (NY-54c): the Titan BodySet caches no node names, so a one-shot cannot play either.
+- Seeds and tests: `db/resources/Events/Seed/straegis_titan_events.sql` (sets 1550-1554, sequences 3030-3034, abilities 3500-3503); `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/creatures/titan.rs`, `titan_kit.rs`, `titan_presentation.rs`, `titan_set.rs`.
+- The 9.1 list: `docs/analysis/npc-combat-master/evidence/lomiada-master-handoff-2026-11-29.txt` L320-345 (read only).
 
 **Files.**
 
-- New `docs/analysis/npc-combat-master/re/titan-restoration.md` (under 450 lines).
+- New `docs/analysis/npc-combat-master/re/titan-restoration.md` (under 450 lines). Sections: 1 Baseline (citations); 2 Behaviour table; 3 Edit lists, one subsection per K packet (K02, K03, K04); 4 Beam rows for NM-D13; 5 Missing resources; 6 Open items.
+- Optional: one fact file under `.claude/agent-memory/game-archaeology-specialist/` and its `MEMORY.md` line.
 
 **Steps.**
 
-1. Start from NY-54g (the beam route `KIS-abilities_human.KIS-SA_Beam_Source_Generic`, NVPs `pfxBeam` and `abilityDelay`) and the Titan tests in `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/creatures/titan*.rs`.
-2. Answer: the AnimSet and AnimTree the Titan body uses and its BodyStances; the original phase trigger and the explosion ability; the tasker or AI hooks; what the Heart and glow are and which need the client (D-NM8).
-3. A row per behaviour: server-row-possible (spec it for NM-D13), client-patch (NM-C12 row), or UNRESOLVED.
+1. Read packages with `python -I tools/upk_parser.py <pkg> --exports N --imports N` and tagged properties with `PackageReader(path).parse()` then `read_export_properties(pkg.exports[i])` (0-based), as in `straegis-titan-assets.md` § Reproduce; Kismet with `python -I tools/kismet_extractor.py <pkg> --graph` (1-based). Build no Rust tool (no lane in this packet). State the index base of every export number.
+2. Section 2: write the table first, one row per item, in this order: (1) AnimSet and AnimTree; (2) BodySet `AnimationTreeName` and `BodyStances`; (3) idle; (4) walk and run; (5) melee attack; (6) ranged attack; (7) hit reactions; (8) death; (9) phase transition; (10) tasker creation and detonation; (11) ranged beam targeting; (12) Heart and base effects; (13) damaged-phase effects; (14) melee reach; (15) combat log and ability identification; (16) target portrait and bars; (17) combat reset and effect cleanup. Columns: item; what the client has (asset, export, base); what the server does today (seed or test line); verdict (`server-row-possible`, `client-patch`, `server-code`, `unresolved`); owner; evidence class; status label.
+3. Owners, by verdict: `server-row-possible` in block 1615/3125 → NM-D13 (any other server row: `owner: architect (needs a C3 block)`); `client-patch` → NM-K02 for items 1-6, NM-K03 for 7-9 and the 13 animation part, NM-K04 for 12 and the 13 particle part; item 14 → NM-B03, B04 (give the radius from NX-32d § 5); item 15 → NM-E05 through NM-E07 (no D packet covers the Titan's log names; describe the gap with the method of `worknotes/nm-d02-log-names.md` if it is in your branch); item 16 → NM-A04, A08, A13, K06; item 17 → NM-A12, B08. A row with no fitting owner says `owner: none (architect)` and goes in section 6.
+4. Section 3, the edit lists, one table row per edit: `| # | package (file name only) | export path (Package.Group.Object) | export index and base | property | array index | value read (or absent) | value wanted | K01 PropertyEdit variant | K packet | evidence class |`. Variants are `Int`, `Float`, `Bool`, `Byte`, `Name`, `Object`, `NameArray`, `CopyFrom` (NM-K01 contract, `work-packets-k1.md`: `set_property` replaces or inserts a tagged property on an existing export; `Object` takes a package reference, export index + 1 or a negative import). When the property is absent today (`AnimationTreeName`, `BodyStances`), value read is `absent` and the insert is the edit. A `CopyFrom` donor must be the Titan's own shipped export (for example in `MOB_StraegisTitan.upk`), never another creature's (no borrowing, rule 6). A struct array with no own donor (likely `BodyStances`) is `none fits: struct array, no own donor`, with the wanted value written out in full (key, AnimSet, every field). The tree has no `AnimNodeSlot` or sequence-list player, so the one-shots (attacks, hit, death, phase) need a node that does not exist: write `none fits: needs a new export` (node class, parent, child index, node name), and record whether `CachedNodeNames` on the BodySet must then name it. The architect rules on new exports (D-NM27: extend K01 through `crates/upk/src/patcher/object_clone.rs`, or record a limitation).
+5. Section 4, the beam: restate the NY-54g rows (do not re-derive), checked against `titan_presentation.rs` (it hard-codes (1551, 3031)) and contract C3 (NM-D13 owns event set 1615 and sequence 3125 only). Then: (a) whether the beam launch needs the NM-A10 aim gate (D-NM4: faces the target within an angle tolerance before the Source onSequence), given `RotationRate` 20000 and U5; (b) beam-heart open question 5: once 3501 uses 3125, what carries `DRAttack_FINAL` (a second event in set 1615 is possible only if the `(set, event)` map has room, `crates/cell-catalog/src/cell/spawner/abilities.rs`); (c) field 7 timing from `SequenceLength`, no universal delay (D-NM5, D-NM6).
+6. Fill rows in the order of step 2. A row you cannot reach says `UNRESOLVED (NM-D06)` with the places you looked; a partial table is a valid `done`, committed with the open rows listed under Open items in the report. An input only a live read can settle is a probe line for NM-V03 (D-NM25), not a guess.
 
-**Test.** None (docs-only).
+**Test.** None (docs-only). No code, no seed.
 
-**Lane, in order.** None (docs-only). CRLF check.
+**Lane, in order.** None (docs-only). CRLF check (rule 8); line count with `[IO.File]::ReadAllLines('<abs path>').Count` (`Get-Content` and `Select-String` on files are blocked by a hook; use the Read and Grep tools).
 
 **Acceptance.**
 
-- Every handoff 9.1 behaviour has a verdict.
-- The beam rows give NM-D13 exact sequence and NVP values.
-- Every row marked client-patch carries, per edit: package path (name only), export path or index, property name, array index, the value read from the client and the value wanted, and the K packet that builds it (NM-K02, K03 or K04); the Heart and base effects (NM-K04, D-NM8) are separated from the body animation (NM-K02, K03, D-NM24).
+- D06-1: section 1 cites the four Titan findings and NY-54c by section; nothing they settle is re-derived.
+- D06-2: section 2 has the 17 rows of step 2 in that order, each with a verdict and an owner from step 3 (or `UNRESOLVED (NM-D06)` and an Open item).
+- D06-3: every `client-patch` row has its edits in section 3 in the per-edit form, under the right K packet, with a K01 variant, `absent` where the property is missing, or a stated `none fits`; the Heart and base effects (NM-K04, D-NM8) are separate from the body animation (NM-K02, K03, D-NM24).
+- D06-4: section 4 gives NM-D13 the beam rows validated against the tests and C3, and answers the aim-gate question and open question 5 (or marks them UNRESOLVED with the probe line).
+- D06-5: every claim carries an evidence class and a status label; the doc says `TEST ONLY / NOT TESTED LIVE`, is under 450 lines and `w/crlf`.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
