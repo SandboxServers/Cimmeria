@@ -32,8 +32,8 @@ Status: **yes** (supported and tested on fixtures), **partial**, **no**, **never
 | U1 | Rewrite a package uncompressed, no content change | yes (`roundtrip`) | `mod.rs` writer | -- | reopen; untouched exports byte-identical | -- |
 | U2 | Write Int, Float, Bool, Byte, Name or Object on an existing export (insert before `None` or replace) | yes (`set-properties`) | `property_write.rs` | -- | reparse with `parse_tagged_properties_with_end`; `audit-names --strict` | NM-K01 (done) |
 | U3 | Write a `NameArray`, or copy a property from another export (`CopyFrom`) | yes | `property_write.rs` | -- | as U2 | NM-K01 (done) |
-| U4 | Write a `StrProperty` | no | U2 tag writer | length-prefixed ASCII encoder | as U2 | NM-K12 |
-| U5 | Replace or append an object-ref array (e.g. a mesh's `Sockets`) | no | U2 tag writer | array read-modify-write; element-size check | refs in range; existing elements kept | NM-K12 |
+| U4 | Write a `StrProperty` | yes (`set-properties`) | U2 tag writer | -- | as U2 | NM-K12 (done) |
+| U5 | Replace or append an object-ref array (e.g. a mesh's `Sockets`) | yes (`set-properties`) | U2 tag writer | -- | existing elements kept (`object_array_append_keeps_existing`); refs in range (U14) | NM-K12 (done) |
 | U6 | Write a non-atomic struct (tagged fields, then `None`) | no | U2 tag writer | struct writer; field layout from a donor export | reparse; U14 | NM-K15 |
 | U7 | Append elements to a struct array (e.g. `BodyStances`, `Children`) | no | U6 | struct-array append; donor-element copy then override | array size tag matches bytes; refs resolve | NM-K15 |
 | U8 | Write an atomic struct (`Vector`, `Rotator`) as raw fields | no | `BINARY_STRUCTS` list | raw field encoder (other atomic structs refused) | reparse | NM-K15 |
@@ -44,7 +44,7 @@ Status: **yes** (supported and tested on fixtures), **partial**, **no**, **never
 | U13 | Add a missing class or object import | partial (only as part of U9 remap) | `ensure_import_from` | standalone import append | import table append-only; U14 | NM-K13 |
 | U14 | Verify a patched package against its stock source: name and import tables equal stock, untouched export entries and bytes identical, touched entries change only `serial_size` and `serial_offset`, touched exports reparse with their native tail, refs in range and of the expected class, names load | partial (U9 reopens and compares untouched bytes) | reopen in `object_clone.rs`; `name_audit.rs` | one `verify` command for every edit kind | its own fixture tests | NM-K14 |
 | U15 | Remap refs inside object arrays beyond the 7 in `OBJECT_ARRAYS` (`Sockets`, `Children`) and inside struct fields | no | `property_remap.rs` | list entries; struct-field walk | U14 check 5 | NM-K13 |
-| U16 | Keep an export's native tail (bytes after `None`) through an edit | partial (U2 keeps it; no test pins it) | `property_write.rs` | a fixture with a tail | U14 check 4 | NM-K12 (test) |
+| U16 | Keep an export's native tail (bytes after `None`) through an edit | yes (`native_tail_survives_an_edit`) | `property_write.rs` | -- | U14 check 4 | NM-K12 (done) |
 | U17 | Name load bits: reuse a name only when its client load bits match | yes (`ensure_name_with_flags`, `audit-names`) | `mod.rs`, `name_audit.rs` | -- | `audit-names --strict` empty on client-loaded exports | -- (patch 010 froze clients; 011 fixed it) |
 | U18 | Activate an AnimTree node, or wire a new node into its parent | no | U7 + U11 | the node's parent and class come from RE per body | U14; lab-load | campaign-specific (NPC combat: NM-K07, K02, K08) |
 | U19 | Delete, rename or reorder an existing export, name or import | never | -- | the format needs every existing byte in place | -- | none (by design) |
