@@ -183,4 +183,4 @@
 
 | Tid | Template name (name text) | Fam | Host fac | Lvl | Body | Weapon | Set: abilities | Ev | Pres | Reach m | Spawns world:n | UAT PR #2100 | Audit, bindings |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 400 | Deployable: Microwave Emitter (no text) | deploy | N 1 | - | WP-Human.BS_DeployableLow | - | no set: none | - | - | - | none | NOT TESTED (NM-G04) | NM-E05, UNRESOLVED (NM-E05) |
+| 400 | Deployable: Microwave Emitter (no text) | deploy | F 1 | 1 | WP-Human.BS_DeployableLow | - | no set: none | - | - | - | none | NOT TESTED (NM-G04) | NM-E05, UNRESOLVED (NM-E05) |

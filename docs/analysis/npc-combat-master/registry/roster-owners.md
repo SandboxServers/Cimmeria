@@ -46,12 +46,12 @@ Per owner and disposition:
 | NM-E04 | 6 | 37 | 0 | 0 | 43 |
 | NM-E05 | 32 | 1 | 2 | 0 | 35 |
 | NM-E06 | 5 | 14 | 0 | 0 | 19 |
-| - | 0 | 0 | 0 | 87 | 87 |
-| Total | 239 | 241 | 2 | 87 | 569 |
+| - | 0 | 0 | 0 | 88 | 88 |
+| Total | 239 | 241 | 2 | 88 | 570 |
 
-Per seed file (the row count equals the `INSERT INTO entity_templates` count):
+Per seed file (the row count equals the number of VALUES rows; the Tollana file has one INSERT with two rows):
 
-| Seed file | Rows | INSERT count |
+| Seed file | Rows | INSERT statements |
 |---|---|---|
 | entity_templates.sql | 244 | 244 |
 | entity_templates_beta_e1.sql | 22 | 22 |
@@ -67,18 +67,18 @@ Per seed file (the row count equals the `INSERT INTO entity_templates` count):
 | entity_templates_debug_area_reference.sql | 2 | 2 |
 | entity_templates_debug_area_roster.sql | 2 | 2 |
 | entity_templates_sgc_w1_union.sql | 3 | 3 |
-| entity_templates_tollana.sql | 1 | 1 |
+| entity_templates_tollana.sql | 2 | 1 |
 | entity_templates_union_omega.sql | 58 | 58 |
-| Total | 569 | 569 |
+| Total | 570 | 569 |
 
 ## Where the register overrides an audit packet's list
 
 - NM-E05 names `1331-1343 except 1341`. Owners by the register: 1331 NM-E02, 1332 NM-E02, 1333 NM-E03, 1340 NM-E03, 1341 NM-E02, 1342 NM-E03, 1343 NM-E03. Only the human and Jaffa rows that fight are `audit`.
-- NM-E06 names the lineup `1410-1570 except 1429 and 1430`. By the register those 161 ids split as NM-E02 audit 12, NM-E02 preserve-passive 33, NM-E03 audit 54, NM-E03 preserve-passive 20, NM-E04 audit 3, NM-E04 preserve-passive 17, NM-E05 audit 16, NM-E05 removed (D-NM12) 1, NM-E06 preserve-passive 5. The set-390 Jaffa lineup templates (1455-1524) are NM-E03's by the fixed-owner rule; the lineup humans, Goa'uld and Asgard follow their body family.
+- NM-E06 names the lineup `1410-1570 except 1429 and 1430`. By the register those 159 ids split as NM-E02 audit 10, NM-E02 preserve-passive 33, NM-E03 audit 54, NM-E03 preserve-passive 20, NM-E04 audit 3, NM-E04 preserve-passive 17, NM-E05 audit 16, NM-E05 removed (D-NM12) 1, NM-E06 preserve-passive 5. The set-390 Jaffa lineup templates (1455-1524) are NM-E03's by the fixed-owner rule; the lineup humans, Goa'uld and Asgard follow their body family.
 - The matrix gave the DHD (template 1) to NM-E06. The register marks it `not-npc`.
 - Template 400 (the Microwave Emitter deployable) had no matrix row. It is `audit` for NM-E05 and now has one (see [completion-matrix-world.md](../completion-matrix-world.md)).
 
-Reconciled sources: the completion matrix (247 rows), [placeholder-inventory.md](../../npc-combat-reference/placeholder-inventory.md) (its tables list 506 template ids; its summary counts 566 templates, 506 with a NULL set at NC-15), [roster-followup.md](../../npc-combat-reference/roster-followup.md) and [evidence-registry.md](../../npc-combat-reference/evidence-registry.md). Seeds hold 569 templates; the 3 beyond the inventory's 566 were added after NC-15. Template 420 is one: it has a NULL set and no inventory row. The other two are UNRESOLVED, see the NM-E09 report.
+Reconciled sources: the completion matrix (247 rows), [placeholder-inventory.md](../../npc-combat-reference/placeholder-inventory.md) (its tables list 506 template ids; its summary counts 566 templates, 506 with a NULL set at NC-15), [roster-followup.md](../../npc-combat-reference/roster-followup.md) and [evidence-registry.md](../../npc-combat-reference/evidence-registry.md). Seeds hold 570 templates (569 INSERT statements; the Tollana INSERT carries two rows); the 4 beyond the inventory's 566 were added after NC-15. Templates 420 and 421 are two: each has a NULL set and no inventory row. The other two are UNRESOLVED, see the NM-E09 report.
 
 ## Rows with disposition `audit`
 

@@ -1,6 +1,6 @@
 # NPC combat master: roster owner register (excluded rows)
 
-> Type: reference. Audience: engineers and the wave E audit agents (NM-E02..E06), plus the NM-E10 coverage check. Last updated: 2026-11-30. Packet: NM-E09 (contract C13 in [work-packets.md](../work-packets.md)). Companions: [roster-owners-excluded.md](roster-owners-excluded.md), [work-packets-e3.md](../work-packets-e3.md), [completion-matrix.md](../completion-matrix.md), [README.md](../README.md).
+> Type: reference. Audience: engineers and the wave E audit agents (NM-E02..E06), plus the NM-E10 coverage check. Last updated: 2026-11-30. Packet: NM-E09 (contract C13 in [work-packets.md](../work-packets.md)). Companions: [roster-owners.md](roster-owners.md), [work-packets-e3.md](../work-packets-e3.md), [completion-matrix.md](../completion-matrix.md), [README.md](../README.md).
 
 Every row here has a disposition other than `audit`: `preserve-passive`, `removed (D-NM12)` or `not-npc`. The rules, owner map and counts are in [roster-owners.md](roster-owners.md).
 
@@ -120,6 +120,7 @@ Every row here has a disposition other than `audit`: `preserve-passive`, `remove
 | 416 | Castle file cabinet | entity_templates.sql | not an NPC | - | not-npc | added-E09 | CURRENT CIMMERIA IMPLEMENTATION |
 | 417 | Castle_Overlooked_Prisoner | entity_templates.sql | armed and unarmed humans | NM-E02 | preserve-passive | added-E09 | CURRENT CIMMERIA IMPLEMENTATION |
 | 420 | Tollana - Capt. Copplemann | entity_templates_tollana.sql | armed and unarmed humans | NM-E02 | preserve-passive | added-E09 | CURRENT CIMMERIA IMPLEMENTATION |
+| 421 | Tollana - Food Duplication Unit | entity_templates_tollana.sql | not an NPC | - | not-npc | added-E09 | CURRENT CIMMERIA IMPLEMENTATION |
 | 424 | Castle_HubSupplyOfficer | entity_templates.sql | armed and unarmed humans | NM-E02 | preserve-passive | added-E09 | CURRENT CIMMERIA IMPLEMENTATION |
 | 441 | Dakara E1 - Rak'nor | entity_templates_dakara_e1.sql | Jaffa | NM-E03 | preserve-passive | added-E09 | CURRENT CIMMERIA IMPLEMENTATION |
 | 443 | Dakara E1 - Ba'al (Hologram) | entity_templates_dakara_e1.sql | Goa'uld | NM-E04 | preserve-passive | added-E09, scripted-spawn | CURRENT CIMMERIA IMPLEMENTATION |
