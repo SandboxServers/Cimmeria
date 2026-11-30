@@ -134,6 +134,14 @@ fn list_count_not_export_count_fails() {
 }
 
 #[test]
+fn fewer_patched_exports_than_stock_fails() {
+    let stock = span(&[&[], &[]]);
+    let patched = span(&[&[]]);
+    let err = depends_lists(&stock, 2, &patched, 1, 0).unwrap_err();
+    assert!(err.contains("patched has 1 exports, stock has 2"), "{err}");
+}
+
+#[test]
 fn added_ref_out_of_range_fails() {
     // Two stock exports; the patch has three exports and one import, so the
     // only legal added refs are 1..=3 and -1.
