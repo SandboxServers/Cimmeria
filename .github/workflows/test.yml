@@ -155,6 +155,8 @@ jobs:
         run: python3 -m unittest discover -s tools/docs-gen -p "test_*.py"
       - name: token-profile contract and ingest tests
         run: python3 -m unittest discover -s tools/token-profile -p "test_*.py"
+      - name: npc-roster coverage check tests
+        run: python3 -m unittest discover -s tools/npc-roster -p "test_*.py"
       - name: CI runner and workflow policy tests
         run: |
           python3 -m venv "$RUNNER_TEMP/ci-policy"
