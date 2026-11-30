@@ -87,7 +87,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K06 Target-frame pcall Lua patch (D-NM11)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1a. Status: BlockedDependency. Depends: NM-A08 merged (its pcall proposal); NM-A13 cut (so the server half and this client half do not overlap); `worknotes/k-plan-coordination.md` names the id.
+- `Host: windows`. Agent: packet-coder. Wave: K1a. Status: BlockedDependency. Depends: NM-A08 merged (its pcall proposal); NM-A13 closed by the wave-R1 ruling (no server half; K06 and NM-A20 carry the fix); `worknotes/k-plan-coordination.md` names the id.
 - Branch `npc-combat-master/k06-target-frame-pcall`, worktree `nm-k06` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k06-target-frame-pcall nm-k06`), integration branch `npc-combat-master/k1a-integration`.
 - Commit subject: `feat(client-patch): target frame survives a failing portrait call (NM-K06)`.
 - Test type: Lua logic UAT (lupa, CI overlay-lua job) + patchset unit. Findings: NF-02. Docs rows: Client: `data/client-patches/README.md` (table row and section).
