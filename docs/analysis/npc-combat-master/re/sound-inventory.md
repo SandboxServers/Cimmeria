@@ -75,16 +75,15 @@ Status labels: **OAV** = Original asset verified; **SI** = Strongly inferred; **
 | | hit | `ribbon_elec_1a/atk/hit`, `hitCrit`, `hitGlance` | Hit-seq | `KD_WP-Goauld` [81], [123], [163], [204] | ORIGINAL CLIENT VERIFIED / OAV |
 | | equip | `ribbon_elec_1a/hand/arm`, `hand/away` | weapon equip | `KD_WP-Goauld` [40], [324] | ORIGINAL CLIENT VERIFIED / OAV |
 | | attack (blade melee) | `ashrakblade_1a/atk/sing` and the hit set | Seq-melee | `KD_WP-Goauld` [283..287], [76..80] | ORIGINAL CLIENT VERIFIED / KL: the project is not registered. Missing M3 |
-| | melee (unarmed) | `melee_punch` per [ashrak-weapon.md](ashrak-weapon.md) | Seq-melee | no `melee_punch` project | KL. Missing M4 |
+| | melee (unarmed) | `melee_punch` per [ashrak-weapon.md](ashrak-weapon.md) | Seq-melee | KD_WP-Goauld [280] GA-Ribbon_Melee_01, [281] GA-Ribbon_Melee_Info (melee_punch/atk/hit); [0..2] Anm_Hand2Hand_Knife_* (melee_punch/atk/miss) | ORIGINAL CLIENT VERIFIED / KL: strings present, project not registered. Missing M4 |
 | | pain, death | none | - | `BS_GoauldMale`: no FMOD path; no Goa'uld VOX KD | ORIGINAL CLIENT VERIFIED / KL. Missing M2 |
 
 ### Unarmed humanoid
 
 | Template | Sound | Path | Trigger | Where found | Class / status |
 |---|---|---|---|---|---|
-| 82 Bull Jaffa (no weapon; ability 733) | attack | candidate `melee_gen/h2h/miss` (`JF-Sing_MELSM` [443] or `JF-Sing_MEL1H` [442]) | Seq-melee | `KD_WP-Jaffa` | ORIGINAL CLIENT VERIFIED (strings) / U: which KD the fists item binds is not read |
-| | hit | candidate `melee_gen/sm/hit`, `hitcrit`, `hitglance` (`JF-Hit_MELSM_Sing` [52], [131], [208], [286]) | Hit-seq | `KD_WP-Jaffa` | as above, U; "case" on `hitcrit` and `hitglance` |
-| | staff-melee punch | `melee_punch/atk/miss`, `melee_punch/atk/hit` | Seq-melee | `KD_WP-Jaffa` [514], [515] `JF-Staff_Melee_01/02`, [0] `Anm_JF-Staff_Melee_Info` | ORIGINAL CLIENT VERIFIED / KL. Missing M4 |
+| 82 Bull Jaffa (no weapon; ability 733) | attack | none found | - | no Jaffa Hand2Hand KD in `KD_WP-Jaffa`; only `KD_WP-Human` `HM-Hand2Hand_*` [216..223] exists ([bindings-humanoid.md](../registry/bindings-humanoid.md) rows for 82); the MEL1H and MELSM KDs are for melee-weapon items, not fists | ORIGINAL CLIENT VERIFIED (absence in `KD_WP-Jaffa`) / KL; whether item 2699 "Fists" reaches any sound: U3 |
+| | hit | none found | - | no Jaffa Hand2Hand KD in `KD_WP-Jaffa`; only `KD_WP-Human` `HM-Hand2Hand_*` [216..223] exists ([bindings-humanoid.md](../registry/bindings-humanoid.md) rows for 82); the MEL1H and MELSM KDs are for melee-weapon items, not fists | ORIGINAL CLIENT VERIFIED (absence in `KD_WP-Jaffa`) / KL; whether item 2699 "Fists" reaches any sound: U3 |
 | | pain, death | none | - | as for Jaffa | KL. Missing M2 |
 
 ### Mechanical
@@ -150,13 +149,14 @@ Which school event belongs to which Straegis attack is **UNRESOLVED**. The bank 
 | M1 | 24, 1395 | SMG hit on target | `KD_WP-Human` (no `HM-Hit_SMG_1A`); `SMG_1A.fev` (no hit event) | absent in client |
 | M2 | 24, 1395 (Jaffa and Goa'uld: 34, 1380, 1381, 211, 82) | pain and death vocals | Human: `KD_VOX-Human` has `Hit_HM*` and `Death_HM*`, bank `animSFX_avatar/vox` has them, but no NPC binding was found. Jaffa and Goa'uld: no VOX KD package; `BS_JaffaMale`, `BS_GoauldMale` hold no FMOD path | Human: present but not activated. Jaffa and Goa'uld: absent in client |
 | M3 | 211 | Ashrak blade attack and hit | `KD_WP-Goauld` [76..80], [118..122], [158..162], [199..203], [283..287]; `weapGoa\melee\ashrakblade_1a..5a.fev` exist; ini lines 116 to 120 have no `=` | present but not activated (a client patch to the ini) |
-| M4 | 82, 211 (and any staff-melee) | `melee_punch/atk/miss`, `melee_punch/atk/hit` | `KD_WP-Jaffa` [0], [514], [515]; `KD_WP-Human` [216], [217]; no `melee_punch` project in the ini or the audio folder; the waves sit inside `melee_gen.fev` | absent in client (no project of that name) |
+| M4 | 211 (the Ashrak punch) | `melee_punch/atk/miss`, `melee_punch/atk/hit` | `KD_WP-Goauld` [0..2], [280], [281]; `KD_WP-Jaffa` [0], [514], [515]; `KD_WP-Human` [216], [217]; no `melee_punch` project in the ini or the audio folder; the waves sit inside `melee_gen.fev` | absent in client (no project of that name) |
 | M5 | 4, 77 | `abil_hum/statecast/interupt` | the seed and 132 cooked `.pak` rows; `abil_hum.fev` spells it `interrupt` | present but not activated (misspelled path; fix is a seed string change, owner call) |
 | M6 | 69, 1396 | Goa'uld drone hit on target | `MOB_Goauld_Drone` (no `Hit_*` KD); bank `ribbon_plasma_1a/atk/hit` exists | present but not activated |
 | M7 | 70, 81 | attack, hit, death | `MOB_BattleWalker`, `MOB_AncientDrone`, `KD_MOBs`: no FMOD path; the ini has only two mob projects | absent in client |
 | M8 | 77, 78, 79 | Straegis attack and death | three `MOB_Straegis*` bodies and `KIS-abilities_straegis`: no FMOD path; no Straegis mob FEV | absent in client for body sounds; the beam family is `abil_strae`: present but not activated |
 | M9 | 76 | ScavDog hit, death, breathe, shake | `mob_scav.fev` has them; no cooked row names `mob_scav/` (NC-05); `MOB_ScavDog`: no FMOD path | present but not activated |
 | M10 | 71, 72, 73, 74, 75, 80 | attack, hit, death | body packages: no FMOD path; no AnimNotify; no mob FEV for any of them | absent in client |
+| M11 | 82 | attack and hit sounds for unarmed melee | `KD_WP-Jaffa` (no Hand2Hand export; Staff_Melee and MEL* KDs are weapon items); `KD_WP-Human` `HM-Hand2Hand_*` are the only unarmed set | absent in client |
 
 ## Corrections to earlier docs
 
