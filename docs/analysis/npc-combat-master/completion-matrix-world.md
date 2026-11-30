@@ -177,4 +177,10 @@
 
 | Tid | Template name (name text) | Fam | Host fac | Lvl | Body | Weapon | Set: abilities | Ev | Pres | Reach m | Spawns world:n | UAT PR #2100 | Audit, bindings |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 1 | DHD (no text) | object | N - | - | GLB_Components | - | no set: none | - | - | - | 1300:1, 15:1, 18:1, 19:1, 23:1, 57:1, 61:1, 72:1, 73:1, 77:1 | NOT TESTED (NM-G04) | NM-E06, - |
+| 1 | DHD (no text) | object | N - | - | GLB_Components | - | no set: none | - | - | - | 1300:1, 15:1, 18:1, 19:1, 23:1, 57:1, 61:1, 72:1, 73:1, 77:1 | NOT TESTED (NM-G04) | -, - |
+
+## Turrets and deployables (1)
+
+| Tid | Template name (name text) | Fam | Host fac | Lvl | Body | Weapon | Set: abilities | Ev | Pres | Reach m | Spawns world:n | UAT PR #2100 | Audit, bindings |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 400 | Deployable: Microwave Emitter (no text) | deploy | N 1 | - | WP-Human.BS_DeployableLow | - | no set: none | - | - | - | none | NOT TESTED (NM-G04) | NM-E05, UNRESOLVED (NM-E05) |
