@@ -110,12 +110,12 @@ mod live_db {
         dist: f32,
     }
 
-    /// The classes this packet can seed. 559 and 221 use the Z12 pens (NID,
-    /// PRU); 1433 the ScavDog pen; 584 and 710 the Praxis Jaffa Guard (the
-    /// spec's Jaffa 34 is not the seeded pen); 3510 the Beacon (77). 733, 983
-    /// and 1216 are skipped: their template binding is not in the seeds this
-    /// packet reads (see the worknote).
-    const CLASSES: [Class; 6] = [
+    /// The classes under test. Each spec template id is a seeded template, and
+    /// `spawn` takes any seeded id. The first six rows are the pens of the first
+    /// pass (NID 24, PRU 4, ScavDog 76, Jaffa Guard 1380, Beacon 77); rows 6 to
+    /// 10 are the spec's ids (1395, 1396, 71, 34). 733 (set 390) is not here:
+    /// its only template (1455) never launches (see the worknote).
+    const CLASSES: [Class; 11] = [
         Class {
             ability: 559,
             template: NID,
@@ -145,6 +145,31 @@ mod live_db {
             ability: 3510,
             template: ("DebugArea_Ref_Beacon", BEACON),
             dist: 8.0,
+        },
+        Class {
+            ability: 559,
+            template: ("NR36_1395", 1395),
+            dist: 8.0,
+        },
+        Class {
+            ability: 1216,
+            template: ("NR41a_1396", 1396),
+            dist: 8.0,
+        },
+        Class {
+            ability: 983,
+            template: ("Carnosaur_71", 71),
+            dist: 2.0,
+        },
+        Class {
+            ability: 584,
+            template: ("Jaffa_34", 34),
+            dist: 15.0,
+        },
+        Class {
+            ability: 710,
+            template: ("Jaffa_34", 34),
+            dist: 2.0,
         },
     ];
 
@@ -289,8 +314,10 @@ mod live_db {
         }
     }
 
-    /// Runs one class and checks the facts every class must show: the ability
-    /// launches at least once and the NPC sends a Source onSequence with it.
+    /// Runs one class and pins the facts every class must show: the ability
+    /// launches at least once, it launches at pass 39 and then at the cadence
+    /// its cooldown gives, the Source onSequence and the facing write sit in
+    /// the passes the worknote records, and no hit row appears.
     async fn investigate(pool: &sqlx::PgPool, class: &Class) {
         let cooldown: f32 =
             sqlx::query_scalar("SELECT cooldown FROM resources.abilities WHERE ability_id = $1")
@@ -312,6 +339,46 @@ mod live_db {
         assert!(
             rows.iter().any(|r| matches!(r, Row::Source(..))),
             "ability {} sends a Source onSequence",
+            class.ability
+        );
+        // Cadence: the first launch is at pass 39, then one launch per
+        // cooldown rounded up to the 2 s AI tick (20 passes per tick).
+        let interval = ((cooldown / 2.0).ceil() * 2.0 * 10.0) as usize;
+        assert_eq!(launches[0], 39, "ability {} first launch", class.ability);
+        assert!(
+            launches.windows(2).all(|w| w[1] - w[0] == interval),
+            "ability {} cadence {interval} passes, got {launches:?}",
+            class.ability
+        );
+        // Source onSequence goes out in the launch pass of every launch.
+        for &l in &launches {
+            assert_eq!(
+                first_pass_from(&rows, l, |r| matches!(r, Row::Source(..))),
+                Some(l),
+                "ability {} Source onSequence in launch pass {l}",
+                class.ability
+            );
+        }
+        // Facing: the first launch turns the NPC one pass later (pass 40);
+        // later launches find it already facing the player in the launch pass.
+        assert_eq!(
+            facing_pass_from(&rows, launches[0], -FRAC_PI_2),
+            Some(launches[0] + 1),
+            "ability {} facing one pass after the first launch",
+            class.ability
+        );
+        for &l in &launches[1..] {
+            assert_eq!(
+                facing_pass_from(&rows, l, -FRAC_PI_2),
+                Some(l),
+                "ability {} facing in launch pass {l}",
+                class.ability
+            );
+        }
+        // No hit row in 300 passes: H4 is undetermined (NM-A10 updates this).
+        assert!(
+            !rows.iter().any(|r| matches!(r, Row::Hit(..))),
+            "ability {} no hit row observed (H4 undetermined)",
             class.ability
         );
     }
@@ -362,5 +429,45 @@ mod live_db {
     async fn live_db_investigation_sync_by_attack_class_3510() {
         let pool = require_db_or_skip!();
         investigate(&pool, &CLASSES[5]).await;
+    }
+
+    /// Investigation (NM-A02): pins current behaviour; TEST ONLY, not a fix.
+    /// Ability 559 on template 1395 (NR36, 8 m): the cast order and cooldown table.
+    #[tokio::test]
+    async fn live_db_investigation_sync_by_attack_class_559_on_1395() {
+        let pool = require_db_or_skip!();
+        investigate(&pool, &CLASSES[6]).await;
+    }
+
+    /// Investigation (NM-A02): pins current behaviour; TEST ONLY, not a fix.
+    /// Ability 1216 on template 1396 (NR41a, 8 m): the cast order and cooldown table.
+    #[tokio::test]
+    async fn live_db_investigation_sync_by_attack_class_1216_on_1396() {
+        let pool = require_db_or_skip!();
+        investigate(&pool, &CLASSES[7]).await;
+    }
+
+    /// Investigation (NM-A02): pins current behaviour; TEST ONLY, not a fix.
+    /// Ability 983 on template 71 (Carnosaur, 2 m): the cast order and cooldown table.
+    #[tokio::test]
+    async fn live_db_investigation_sync_by_attack_class_983_on_71() {
+        let pool = require_db_or_skip!();
+        investigate(&pool, &CLASSES[8]).await;
+    }
+
+    /// Investigation (NM-A02): pins current behaviour; TEST ONLY, not a fix.
+    /// Ability 584 on template 34 (Jaffa, 15 m): the cast order and cooldown table.
+    #[tokio::test]
+    async fn live_db_investigation_sync_by_attack_class_584_on_34() {
+        let pool = require_db_or_skip!();
+        investigate(&pool, &CLASSES[9]).await;
+    }
+
+    /// Investigation (NM-A02): pins current behaviour; TEST ONLY, not a fix.
+    /// Ability 710 on template 34 (Jaffa, 2 m): the cast order and cooldown table.
+    #[tokio::test]
+    async fn live_db_investigation_sync_by_attack_class_710_on_34() {
+        let pool = require_db_or_skip!();
+        investigate(&pool, &CLASSES[10]).await;
     }
 }
