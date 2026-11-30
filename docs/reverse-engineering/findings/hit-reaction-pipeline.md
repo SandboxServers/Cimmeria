@@ -207,7 +207,7 @@ Changes for NY-21 / NY-23:
 ### Summary
 
 - **The server sends the right thing for a player hitting an NPC.** Whether the NPC flinches then depends on the player's weapon KD and on the NPC body's AnimSet and AnimTree. Several bodies cannot flinch at all.
-- **An NPC hitting the player gets no flinch on the player's own screen** from the attacker's weapon KD for burst weapons (ORIGINAL CLIENT VERIFIED) and, probably, single-shot weapons (STRONGLY INFERRED). The `Burst_Target` target-body lookup (758) has no local-player compare; whether the player's own `Abilities` slot adds a flinch is UNRESOLVED. The client's `Burst_Target` skips the animation when the target is the local player (ORIGINAL CLIENT VERIFIED, `SeqCond_CompareObject` 2338). `Sing_Target` is STRONGLY INFERRED to skip the same way, because its compare export is not named. Only melee (`Melee_Target`) plays on the local player.
+- **An NPC hitting the player gets no flinch on the player's own screen** from the attacker's weapon KD for burst weapons (ORIGINAL CLIENT VERIFIED) and for single-shot weapons (ORIGINAL CLIENT VERIFIED wiring; what 1411 and 1412 play is UNRESOLVED). The `Burst_Target` target-body lookup (758) has no local-player compare; whether the player's own `Abilities` slot adds a flinch is UNRESOLVED. The client's `Burst_Target` skips the animation when the target is the local player (ORIGINAL CLIENT VERIFIED, `SeqCond_CompareObject` 2338). `Sing_Target` skips the same way (ORIGINAL CLIENT VERIFIED wiring: `SeqCond_CompareObject` 2368, `A != B` -> 1411, 1412). Only melee (`Melee_Target`) plays on the local player.
 - **The Jaffa reaction is probably intermittent by design (STRONGLY INFERRED; no live run, which weapon and which stance Lomiada used is unknown).** A glance or miss from the Jaffa staff KD names no animation, and the Jaffa body's staff-stance AnimSets have no `sHitS`/`cHitS` for burst hits. The two remaining candidates, the instance cap and the attack animation overriding the flinch, are unproven.
 - **The evidence does not support a shared server-only flinch fix.** The proposed NY-53h is a server telemetry field plus corrected UAT expectations, not a wire change. See [§ NY-53h proposal](#ny-53h-proposal).
 
@@ -345,7 +345,7 @@ Decoded from the `VariableLinks` of the three target templates (ORIGINAL CLIENT 
 |---|---|---|---|---|---|
 | NID burst (559) | 289 | `HitBurst` → `cHitS`/`sHitS` | none from the weapon KD (2338 local-player skip); 758 on the player's `Abilities` slot UNRESOLVED | `sHitS` on the player | ORIGINAL CLIENT VERIFIED (skip); STRONGLY INFERRED (rest) |
 | NID single shot (584) | 262 | `Hit` → `cHit`/`sHit` | none (local-player skip) | `sHit` | ORIGINAL CLIENT VERIFIED (`Sing_Target` skip wiring, 2368); what 1411/1412 play UNRESOLVED |
-| PRU (221) | 803 | `EnergyShock` | none: the KD names no animation | none | STRONGLY INFERRED (`Sing_Target` skip not verified; KD names no animation) |
+| PRU (221) | 803 | `EnergyShock` | none: the KD names no animation | none | ORIGINAL CLIENT VERIFIED (`Sing_Target` skip wiring, 2368); STRONGLY INFERRED (KD names no animation) |
 | ScavDog (1433) | 301 | `HitMelee` on the dog's `Weapon` slot | none: the dog has no `Weapon`-slot KD | none | STRONGLY INFERRED |
 | Jaffa melee (1433 / 710) | 301 | `HitMelee` → `JF-Hit_MELSM_Sing` (53) `cHit`/`sHit` | `sHit` (no local-player skip on melee) | `sHit` | STRONGLY INFERRED |
 | Jaffa staff shot | 262 | `Hit` → `JF-Hit_Staff_Plasma_4A` (77) `cHit`/`sHit` | none (local-player skip) | `sHit` | STRONGLY INFERRED |
@@ -371,7 +371,7 @@ Ranked by evidence:
 2. **Burst hits on a staff-stance Jaffa find no `sHitS` (ORIGINAL CLIENT VERIFIED for the AnimSets; STRONGLY INFERRED for the effect).**
    - The JM StaffMelee and StaffRanged sets have no `sHitS`/`cHitS`, and JM has no StaffShared set. So a player's burst weapon can fail to make a Jaffa flinch, while a single shot (`sHit`) works.
    - If the stance changes between relaxed and combat, the same weapon would flinch the Jaffa sometimes. That depends on which sets are loaded, which is UNRESOLVED.
-3. **The local-player skip (ORIGINAL CLIENT VERIFIED for Burst_Target and for the absence of a skip on Melee_Target; STRONGLY INFERRED for Sing_Target).** A Jaffa staff *shot* never flinches the player on their own screen, but a Jaffa *melee* hit does. A Jaffa that mixes 262 and 301 attacks looks intermittent.
+3. **The local-player skip (ORIGINAL CLIENT VERIFIED for Burst_Target and Sing_Target, and for the absence of a skip on Melee_Target).** A Jaffa staff *shot* never flinches the player on their own screen, but a Jaffa *melee* hit does. A Jaffa that mixes 262 and 301 attacks looks intermittent.
 4. **Set coverage is not the cause (CURRENT CIMMERIA IMPLEMENTATION plus cooked pak).** Sets 262 (263, 309-312) and 301 (348-352) have a row for every event 2002-2006, so every result code sends a sequence.
 5. **The cull is not the cause at reference range.** 70 m is beyond the Debug Area reference spacing (`spawnlist_debug_area_reference.sql`). STRONGLY INFERRED; the per-mode radius copy is not traced.
 6. **The instance cap of 50 is a hypothesis (UNRESOLVED).** It can only bite under heavy multi-NPC fire: instances live up to the 10 s timeout, and each hit and swing creates one on the Source pawn.
@@ -400,7 +400,7 @@ The 983 Carnosaur bite, Titan and Beacon effects have no event set (NULL). Addin
 
 ### Corrections to NY-03 above
 
-- **Summary, third bullet.** `Burst_Target` also reads the Target's `Abilities` slot (758), so not every flinch name comes from the attacker's weapon. `Burst_Target` skips the source-KD animation when the target is the local player (ORIGINAL CLIENT VERIFIED, 2338); `Sing_Target` probably does the same (STRONGLY INFERRED).
+- **Summary, third bullet.** `Burst_Target` also reads the Target's `Abilities` slot (758), so not every flinch name comes from the attacker's weapon. `Burst_Target` skips the source-KD animation when the target is the local player (ORIGINAL CLIENT VERIFIED, 2338); `Sing_Target` does the same (ORIGINAL CLIENT VERIFIED wiring, 2368).
 - **§2 item 3.** `Abilities` is not a fallback. It is a separate target-body lookup fed by NORMAL, CRIT and DOUBLE CRIT only.
 - **§3 NID row.** `sHitS` exists in the HM stance sets except StaffMelee and StaffRanged. The NY-03 export numbers are 0-based (289 = 1-based 290).
 - **§3 ScavDog row.** Answered by D-NY9g above.
