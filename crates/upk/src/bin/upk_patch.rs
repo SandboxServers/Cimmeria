@@ -21,6 +21,10 @@
 //!   a later entry or the edits may write "@name" for an earlier entry's ref. Edits
 //!   change stock exports only, e.g. ObjectArrayAppend of "@name" to a parent's Children.
 //!   A CloneOf export is verified with the donor's native tail length.)
+//!   upk-patch clone-subtree <target_in> <source> <out> --root N --outer N [--rename NAME] [--depends-parent N]
+//!   (clones export N (1-based, with everything outered to it) from <source> under export N of
+//!   <target_in>, adds the new root to --depends-parent's depends list, and verifies like create-exports.
+//!   Any error or failed check writes no output; the verify lines print as for verify.)
 //!
 //! `set-properties` applies a JSON list of tagged-property edits, in order:
 //! `[{"export": <1-based ref or Group.Object path>, "name": "...", "array_index": 0,
@@ -47,6 +51,7 @@
 use cimmeria_upk::patcher::export_create::create_verified;
 use cimmeria_upk::patcher::name_audit::audit_client_names;
 use cimmeria_upk::patcher::property_write::{apply_edits, parse_edits};
+use cimmeria_upk::patcher::subtree_verified::{clone_subtree_verified, SubtreeRequest};
 use cimmeria_upk::patcher::verify::{self as patch_check, parse_expect};
 use cimmeria_upk::patcher::{
     clone_objects_with_options, CloneReport, CloneRequest, PatchSession, Placement,
@@ -63,7 +68,7 @@ fn fail(msg: &str) -> ! {
 
 fn usage() -> ! {
     eprintln!(
-        "Usage:\n  upk-patch roundtrip <in> <out>\n  upk-patch retain-level-actors <in> <out> --classes WorldInfo,Brush\n  upk-patch audit-names <package> [--from N]\n  upk-patch set-properties <in> <out> --edits <edits.json>\n  upk-patch clone-objects <target_in> <source> <out> --roots A,B,C [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST] [--yaw-degrees 0|90|180|270] [--strip-lightmaps]\n  upk-patch verify <stock.upk> <patched.upk> [--touched 12,40] [--expect <expect.json>]\n  upk-patch create-exports <in> <out> --spec <exports.json> [--edits <edits.json>]"
+        "Usage:\n  upk-patch roundtrip <in> <out>\n  upk-patch retain-level-actors <in> <out> --classes WorldInfo,Brush\n  upk-patch audit-names <package> [--from N]\n  upk-patch set-properties <in> <out> --edits <edits.json>\n  upk-patch clone-objects <target_in> <source> <out> --roots A,B,C [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST] [--yaw-degrees 0|90|180|270] [--strip-lightmaps]\n  upk-patch verify <stock.upk> <patched.upk> [--touched 12,40] [--expect <expect.json>]\n  upk-patch create-exports <in> <out> --spec <exports.json> [--edits <edits.json>]\n  upk-patch clone-subtree <target_in> <source> <out> --root N --outer N [--rename NAME] [--depends-parent N]"
     );
     process::exit(1);
 }
@@ -404,6 +409,34 @@ fn main() {
             // create_verified installs the output only when every check passes.
             let report =
                 create_verified(input, output, &spec, edits.as_deref(), |l| println!("{l}"))
+                    .unwrap_or_else(|e| fail(&e.to_string()));
+            for line in &report.lines {
+                println!("{line}");
+            }
+            if !report.ok {
+                process::exit(1);
+            }
+            let size = std::fs::metadata(output).map_or(0, |m| m.len());
+            println!("wrote {output} ({size} bytes, uncompressed)");
+        }
+        Some("clone-subtree") if args.len() >= 5 => {
+            let (input, source, output) = (&args[2], &args[3], &args[4]);
+            refuse_in_place(input, output);
+            let number = |name: &str| -> i32 {
+                flag(&args, name)
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or_else(|| usage())
+            };
+            let req = SubtreeRequest {
+                root: number("--root"),
+                outer: number("--outer"),
+                rename: flag(&args, "--rename"),
+                depends_parent: flag(&args, "--depends-parent")
+                    .map(|v| v.parse().unwrap_or_else(|_| fail("bad --depends-parent"))),
+            };
+            // clone_subtree_verified installs the output only when every check passes.
+            let (_, report) =
+                clone_subtree_verified(input, source, output, &req, |l| println!("{l}"))
                     .unwrap_or_else(|e| fail(&e.to_string()));
             for line in &report.lines {
                 println!("{line}");
