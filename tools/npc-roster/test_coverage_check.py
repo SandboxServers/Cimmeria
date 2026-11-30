@@ -143,6 +143,11 @@ class CoverageCheckTests(TreeTests):
         self.make_tree(seeds=(13,), register=[register_row(13, **NOT_NPC)], spawns=(13,), bodies={13: body})
         self.assertEqual(self.kinds(), [("not-npc-in-use", 13)])
 
+    def test_not_npc_world_object_hostile_faction_is_reported(self):
+        body = ("'GLB_Components.WorldObject_Small'", "NULL", "10")
+        self.make_tree(seeds=(13,), register=[register_row(13, **NOT_NPC)], spawns=(13,), bodies={13: body})
+        self.assertEqual(self.kinds(), [("not-npc-in-use", 13)])
+
     def test_not_npc_summoned_is_reported(self):
         self.make_tree(seeds=(13,), register=[register_row(13, **NOT_NPC)], pets=(13,), bodies={13: WORLD_OBJECT})
         self.assertEqual(self.kinds(), [("not-npc-in-use", 13)])

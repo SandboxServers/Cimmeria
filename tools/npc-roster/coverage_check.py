@@ -385,7 +385,7 @@ def main(argv: list[str] | None = None) -> int:
     """Run the check from the command line and return the exit code."""
     parser = argparse.ArgumentParser(description="NPC roster coverage check (contract C13).")
     parser.add_argument("--root", type=Path, default=REPO_ROOT, help="repository root (default: this checkout)")
-    parser.add_argument("--require-audits", action="store_true", help="also check audit headings and defect routes")
+    parser.add_argument("--require-audits", action="store_true", help="also check audit headings")
     parser.add_argument("--json", action="store_true", help="print the findings as a JSON list")
     args = parser.parse_args(argv)
     try:
