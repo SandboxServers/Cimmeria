@@ -6,7 +6,7 @@ Offline only. No lab, no SGW.exe, no write under the client install. Tools saw o
 
 ## Summary
 
-U11 verified on copies (e-socket Properties, e-clone-of CloneOf); U12 leaf clone verified on copies (e-leaf, e-wire) but branch clone failed (e-branch: remap of TargetWeight); U13 verified on copies (e-new-class); U15 failed (e-branch: no clone produced); U23 verified on copies (check 7 line of e-socket, e-new-class, e-leaf).
+U11 verified on copies (e-socket Properties, e-clone-of CloneOf); U12 failed (e-branch: remap of TargetWeight; leaf clone verified on copies: e-leaf, e-wire); U13 verified on copies (e-new-class); U15 failed (e-branch: no clone produced); U23 verified on copies (check 7 line of e-socket, e-new-class, e-leaf).
 
 ## Setup
 
@@ -49,7 +49,7 @@ Paths shown as `stock\` and `out\`. Every `verify` printed 7 ok lines and exit 0
 | e-new-class | U13 | twilla | `create-exports ... out\e-new-class.upk --spec json\e-new-class-spec.json`; `verify` | 0; 0 | 7 ok | 0 findings | imports 32 to 33 (new `Engine.AnimNodeBlendPerBone` at [32] ref -33; the Engine package import already existed); names +2; new export #199 [200] `K18PerBone` class AnimNodeBlendPerBone, outer 41 | verified on copies |
 | e-leaf | U12 | twilla | `clone-subtree stock\MOB_TwillaTree.upk stock\MOB_TwillaTree.upk out\e-leaf.upk --root 21 --outer 41 --rename K18Seq --depends-parent 41`; `verify` | 0; 0 | 7 ok | 0 findings, 200 audited | `cloned 1 exports: 200..200`; new export #199 [200] `K18Seq` class AnimNodeSequence, outer 41, 296 b (same size as the source) | verified on copies |
 | e-wire | U7 on Children, after U12 | twilla | `set-properties out\e-leaf.upk out\e-wire.upk --edits json\e-wire.json`; `verify stock\MOB_TwillaTree.upk out\e-wire.upk --touched 17` | 0; 0 | 7 ok | 0 findings, 200 audited | `--properties 16`: `Children` count word 1 to 2; the Anim refs read by the tag layout are 21 (stock) and now 21 and 200 (the clone) | verified on copies |
-| e-branch | U12, U15 | twilla | `clone-subtree stock\MOB_TwillaTree.upk stock\MOB_TwillaTree.upk out\e-branch.upk --root 17 --outer 41 --rename K18Branch --depends-parent 41` | 1 | not run (no output) | not run | none: no output written | failed: `ERROR: Parse error: cannot remap property TargetWeight (ArrayProperty, 8 bytes): Parse error: element 0 is not a tagged struct and TargetWeight is not a known object array (Parse error: property list ran off the end at 4 (no None terminator))` |
+| e-branch | U12, U15 | twilla | `clone-subtree stock\MOB_TwillaTree.upk stock\MOB_TwillaTree.upk out\e-branch.upk --root 17 --outer 41 --rename K18Branch --depends-parent 41` | 1 | not run (no output) | not run | none: no output written | failed: `ERROR: Parse error: cannot remap property TargetWeight (ArrayProperty, 8 bytes): Parse error: element 0 is not a tagged struct and TargetWeight is not a known object array (Parse error: property list ran off the end at 4 (no None terminator))`; proposed fix NM-K18-FU15 (architect to name) |
 
 ### U23 check 7 lines
 
@@ -61,7 +61,7 @@ Each shows the AnimTree's or mesh's list extended by 1 ref and 1 new list (U23 v
 
 ### e-branch and U15
 
-e-branch fails before any clone is written, so the question "each cloned Children ref points at a cloned export or the source's export" has no answer: U15 failed (no clone to read back). The cause is not the expected sibling-ref refusal: the first failure is the remap of `TargetWeight` (a float array, 8 bytes) inside the AnimNodeBlendList, which the remapper tries to read as an object array. Proposed fix packet (architect to name): `NM-K18-FU15` (property remap must skip scalar arrays such as TargetWeight, and then rerun e-branch to see whether the sibling-ref refusal follows, given that every node is outered to the AnimTree). Not fixed here.
+e-branch fails before any clone is written, so the question "each cloned Children ref points at a cloned export or the source's export" has no answer: U15 failed (no clone to read back). The cause is not the expected sibling-ref refusal: the first failure is the remap of `TargetWeight` (a float array, 8 bytes) inside the AnimNodeBlendList, which is not on the remapper's object-array list, so it falls through to the tagged-struct reader and fails there. Proposed fix packet (architect to name): `NM-K18-FU15` (property remap must skip scalar arrays such as TargetWeight, and then rerun e-branch to see whether the sibling-ref refusal follows, given that every node is outered to the AnimTree). Not fixed here.
 
 ## JSON and failures
 
