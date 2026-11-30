@@ -411,56 +411,6 @@ impl PatchSession {
         )
     }
 
-    /// Adds `dep` to the list of export `owner` (1-based, stock or new;
-    /// 1..=export_count()). `dep` must exist at call time: 1..=export_count()
-    /// or -1..=-(import count). A ref the list already holds is a no-op.
-    /// Applied in `finish`, in call order.
-    pub fn add_depends(&mut self, owner: i32, dep: i32) -> Result<()> {
-        let bad =
-            |what: &str, v: i32| UpkError::Parse(format!("add_depends: {what} {v} out of range"));
-        if owner < 1 || owner as usize > self.export_count() {
-            return Err(bad("owner", owner));
-        }
-        let in_range = if dep > 0 {
-            dep as usize <= self.export_count()
-        } else {
-            dep < 0 && dep.unsigned_abs() as usize <= self.imports.len()
-        };
-        if !in_range {
-            return Err(bad("dep", dep));
-        }
-        if !self.depends_list(owner)?.contains(&dep) {
-            self.depends_added.push((owner, dep));
-        }
-        Ok(())
-    }
-
-    /// The list `finish` writes for `owner`: its stock list (empty for a new
-    /// export) plus added refs.
-    pub fn depends_list(&self, owner: i32) -> Result<Vec<i32>> {
-        if owner < 1 || owner as usize > self.export_count() {
-            return Err(UpkError::Parse(format!(
-                "depends_list: owner {owner} out of range"
-            )));
-        }
-        Ok(self.depends_table()?.lists.swap_remove(owner as usize - 1))
-    }
-
-    /// Stock lists, one empty list per new export, then the queued additions.
-    fn depends_table(&self) -> Result<depends::DependsTable> {
-        let h = &self.package.header;
-        let stock = &self.image[h.depends_offset as usize..h.total_header_size as usize];
-        let mut table = depends::DependsTable::parse(stock, self.exports.len())?;
-        table.lists.resize(self.export_count(), Vec::new());
-        for &(owner, dep) in &self.depends_added {
-            let list = &mut table.lists[owner as usize - 1];
-            if !list.contains(&dep) {
-                list.push(dep);
-            }
-        }
-        Ok(table)
-    }
-
     /// Serialize the patched, uncompressed package.
     pub fn finish(mut self) -> Result<Vec<u8>> {
         let h = self.package.header.clone();

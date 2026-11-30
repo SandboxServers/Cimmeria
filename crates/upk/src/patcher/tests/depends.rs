@@ -17,10 +17,13 @@ fn real_depends() -> Vec<u8> {
 }
 
 fn depends_bytes(bytes: &[u8]) -> (Vec<u8>, usize) {
-    let pkg = Package::open(write_temp("dep-read", bytes)).unwrap();
+    let path = write_temp("dep-read", bytes);
+    let pkg = Package::open(&path).unwrap();
     let h = &pkg.header;
     let span = bytes[h.depends_offset as usize..h.total_header_size as usize].to_vec();
-    (span, pkg.exports.len())
+    let n = pkg.exports.len();
+    let _ = std::fs::remove_file(path);
+    (span, n)
 }
 
 fn tables(bytes: &[u8]) -> Vec<Vec<i32>> {
