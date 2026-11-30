@@ -19,13 +19,21 @@ The native path:
 - Writers: `0x00ebca30` sets +0x34/+0x38, `0x00ebca50` sets +0x3c/+0x40
   (targeting cylinder). Only callers: `0x00eb48e0` (CompositedAppearanceJob
   compositing callback, proxy = this-4) and `0x00eb6870` (StaticMeshAppearanceJob).
-- Formula: half = box half-extent (unioned with mesh +0x64 vector);
-  radius = 0.5 * max(halfX, halfY) (constant 0.5 at `0x01816a8c`),
-  height = halfZ; targeting radius = sqrt(halfX^2 + halfY^2).
+- Skeletal path (composited apply, `0x00eb48e0`): half = box half-extent
+  unioned with the mesh +0x64 vector; radius = 0.5 * max(halfX, halfY)
+  (constant 0.5 at `0x01816a8c`), height = halfZ; targeting radius =
+  sqrt(halfX^2 + halfY^2).
+- Static-mesh path (`0x00eb6870`): the static mesh extents (+0x9c, +0xa0,
+  +0xa4) are used directly, with no union with the +0x64 vector; radius =
+  0.5 * max(+0x9c, +0xa0), targeting radius = sqrt(+0x9c^2 + +0xa0^2).
+- Evidence: the writers and the formula are ORIGINAL CLIENT VERIFIED (code);
+  the per-body values are STRONGLY INFERRED. Durable home:
+  `docs/analysis/npc-combat-master/re/appearance-proxy-size.md`.
 - Proxy apply clears only BlockZeroExtent (`+0x1c8` bit 3) on the pawn
   cylinder; composited apply sets CollideActors+BlockZeroExtent on the skeletal
   mesh. No native clear of bBlockActors (actor +0x74 bit 17) found in
-  `0x00d00000-0x00ec2000`.
+  `0x00d00000-0x00ec2000`. That scan is not exhaustive: MOV-form writes are
+  excluded, and the SetCollision trigger (`0x0076f510`) is unresolved.
 
 **Why:** NM-B03 missed the writers because they are tiny 25-byte setters and
 the Probe `RE:` scan capped at 400 hits from low addresses.

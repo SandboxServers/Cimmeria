@@ -237,9 +237,9 @@ before any live use.
 - collision-radii.md (NM-B03) said the ctor zeroes the fields and no writer was
   found. The ctor part is confirmed; the writers are above. Its open items 1-3
   are updated to point here.
-- body-dimensions.md (NM-B10) line 29 says NM-B09 "has not found" the writer.
-  That is now stale; this packet does not edit NM-B10's file. A doc owner
-  should update it.
+- body-dimensions.md (NM-B10) line 29 said NM-B09 "has not found" the writer.
+  That was stale; the NM-B10 note now names the writers and their evidence
+  limits (CodeRabbit fix, wave B2).
 - `straegis-titan-animation-path.md` § 5 (no native BodySet resize): disputed
   by NM-B03; this doc adds that the resize is from mesh bounds.
 

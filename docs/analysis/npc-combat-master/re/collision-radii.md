@@ -15,10 +15,12 @@ x64dbg, no live client. Nothing here was measured on a running pawn.
   the pawn's set-collision-size routine with values held in that proxy. This
   contradicts `straegis-titan-animation-path.md` § 5, which says no native
   resize from a BodySet exists (see [Reconciliation](#reconciliation)).
-- This pass did not find what fills the proxy's size fields. The constructor
-  zeroes them, and none of the job's own steps writes them. So the
-  **effective runtime radius is UNRESOLVED** for every body set. The 34/78
-  default is the only value with evidence behind it.
+- Superseded by NM-B09: the writers are identified (see
+  [appearance-proxy-size.md](appearance-proxy-size.md)). The constructor zeroes
+  the fields, and the writers fill them from mesh bounds. The per-body values
+  are STRONGLY INFERRED, so the **effective runtime radius is UNRESOLVED** for
+  every body set until the live read. The 34/78 default is the only value with
+  evidence behind it.
 - For combat reach, treat 34 UU as the client's script default only. Do not
   read it as a measured per-creature gameplay radius. Large meshes such as the
   Straegis Titan are far wider than 0.34 m (see [Large bodies](#large-bodies)).
@@ -98,14 +100,12 @@ for `job+0x48` field stores. An instruction scan for `MOVSS [reg+0x3c]` hit
 the probe's 400-result cap before it reached `0x00eb....`, so it proves
 nothing. Class: SUPERSEDED, NM-B09 found the writers (Open item 1; appearance-proxy-size.md).
 
-Two readings are still open, and neither is verified:
+Both readings below are superseded by NM-B09, which found the writers (see
+[appearance-proxy-size.md](appearance-proxy-size.md)). Reading 2 (no writer) is
+false. They are kept for the record:
 
-1. A writer exists outside the functions read here, for example a body-set or
-   data-table loader that reaches the proxy through `job+0x48`. In that case
-   the size is per appearance.
-2. No writer exists, and pawns built by `PawnAppearanceJob` get 0/0. That
-   would break movement collision for every such pawn, so it is unlikely for
-   a game that shipped to QA.
+1. (superseded) A writer exists outside the functions read here.
+2. (superseded: writers found) No writer exists, and pawns get 0/0.
 
 Neither reading tells us a per-creature value. The bytes are at runtime only.
 
