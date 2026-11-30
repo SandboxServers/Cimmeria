@@ -20,6 +20,7 @@ use cimmeria_entity::abilities::AbilityDef;
 
 use super::super::super::messages::CellToBaseMsg;
 use super::super::super::space_manager::SpaceManager;
+use super::super::cast_trace::{self, CastPhase};
 use super::super::effect_routing::{land_effects, plan_cast, RoutedCast};
 use super::super::messaging::flush_attacker_ammo_stat;
 
@@ -174,7 +175,7 @@ pub(in crate::cell::abilities) async fn fire_cast(
     // an NPC attack that cannot animate WARNs there (NA43).
     match ability_def.as_ref() {
         Some(def) => {
-            play_ability_sequence(
+            let sequence_sent = play_ability_sequence(
                 PhaseSequence {
                     phase: AbilityPhase::End,
                     entity_id,
@@ -187,6 +188,19 @@ pub(in crate::cell::abilities) async fn fire_cast(
                 space_mgr,
             )
             .await;
+            // Only a sent fire sequence has an `ability_end` row (cast_trace).
+            if sequence_sent.is_some() {
+                cast_trace::trace(
+                    CastPhase::AbilityEnd,
+                    Some(effect_seq),
+                    entity_id,
+                    space_mgr.entity_label(entity_id).unwrap_or("unknown"),
+                    ability_id as u32,
+                    def.name.as_str(),
+                    u32::try_from(sequence_target).ok().filter(|&t| t != 0),
+                    super::gate_rows::target_label(space_mgr, sequence_target).unwrap_or("none"),
+                );
+            }
         }
         None => warn_unanimated_npc_attack(
             space_mgr,

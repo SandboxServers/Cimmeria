@@ -34,6 +34,7 @@
 //! Reference: `python/cell/AbilityManager.py:1004-1056`
 
 mod auto_cycle_state;
+pub(crate) mod cast_trace;
 mod cone_aoe;
 mod cooldown_reset;
 mod damage_apply;
