@@ -10,13 +10,13 @@ Method (same setup as NY-54e, `spacing_investigation.rs`, not edited): still pla
 
 | Template | Name | Reach m (`npc_melee_reach`, else `NPC_MELEE_RANGE`) | Stop m (centre to centre) | First launch (ability, distance m) | `stop_distance` (raw def min/max, reference) | NM-B03 radius |
 |---|---|---|---|---|---|---|
-| 82 | Bull Jaffa (unarmed) | 3.00 (no row, fallback) | 3.00 | 733 at 3.00 | 1.00 (min 0, max 0) | pending NM-B03 |
-| 71 | Carnosaur | 3.00 (no row, fallback) | 3.00 | 983 at 3.00 | 1.00 (min 0, max 0) | pending NM-B03 |
-| 73 | Lenny | 3.00 (no row, fallback) | 3.00 | 1433 at 3.00 | 1.00 (min 0, max 0) | pending NM-B03 |
-| 74 | AMBRat | 3.00 (no row, fallback) | 3.00 | 983 at 3.00 | 1.00 (min 0, max 0) | pending NM-B03 |
-| 75 | Rhinolion | 3.00 (no row, fallback) | 3.00 | 1433 at 3.00 | 1.00 (min 0, max 0) | pending NM-B03 |
-| 1395 | Firearm human | 3.00 (no row, fallback) | 0.00 (never chases) | 559 at 15.00 (in place) | 1.00 (min 0, max 0) | pending NM-B03 |
-| 34 | SGC Jaffa (staff) | 3.00 (no row, fallback) | 0.00 (never chases) | 584 at 15.00 (in place) | 1.00 (min 0, max 0) | pending NM-B03 |
+| 82 | Bull Jaffa (unarmed) | 3.00 (no row, fallback) | 3.00 | 733 at 3.00 | 1.00 (min 0, max 0) | 0.34 m script default, effective UNRESOLVED (re/collision-radii.md) |
+| 71 | Carnosaur | 3.00 (no row, fallback) | 3.00 | 983 at 3.00 | 1.00 (min 0, max 0) | 0.34 m script default, effective UNRESOLVED (re/collision-radii.md) |
+| 73 | Lenny | 3.00 (no row, fallback) | 3.00 | 1433 at 3.00 | 1.00 (min 0, max 0) | 0.34 m script default, effective UNRESOLVED (re/collision-radii.md) |
+| 74 | AMBRat | 3.00 (no row, fallback) | 3.00 | 983 at 3.00 | 1.00 (min 0, max 0) | 0.34 m script default, effective UNRESOLVED (re/collision-radii.md) |
+| 75 | Rhinolion | 3.00 (no row, fallback) | 3.00 | 1433 at 3.00 | 1.00 (min 0, max 0) | 0.34 m script default, effective UNRESOLVED (re/collision-radii.md) |
+| 1395 | Firearm human | 3.00 (no row, fallback) | 0.00 (never chases) | 559 at 15.00 (in place) | 1.00 (min 0, max 0) | 0.34 m script default, effective UNRESOLVED (re/collision-radii.md) |
+| 34 | SGC Jaffa (staff) | 3.00 (no row, fallback) | 0.00 (never chases) | 584 at 15.00 (in place) | 1.00 (min 0, max 0) | 0.34 m script default, effective UNRESOLVED (re/collision-radii.md) |
 
 The "Stop m" column reads 0.00 where the NPC never had a route, so no stop was recorded.
 
@@ -28,7 +28,7 @@ The "Stop m" column reads 0.00 where the NPC never had a route, so no stop was r
 
 ## Bull Jaffa (row 8) and the spacing
 
-(a) Bull Jaffa (row 8) is template 82, not 34. It walks from 15 m to 3.00 m centre to centre and strikes there with 733. 3.00 m is `NPC_MELEE_RANGE` (`threat/aggro.rs:112`): `npc_melee_reach` has no row for 82 (the seed holds only template 79, 7.2 m), and ability 733 is `is_ranged = false` with min 0 and max 0, so `effective_max_range` returns the melee reach. No body radius enters it; `COMBINED_RADII` (1.0 m) is only the floor in `stop_distance`. Whether 3.00 m centre to centre is sensible for the Bull Jaffa mesh depends on the NM-B03 radius, pending NM-B03. CURRENT CIMMERIA IMPLEMENTATION, Current Cimmeria runtime observed, TEST ONLY / NOT TESTED LIVE.
+(a) Bull Jaffa (row 8) is template 82, not 34. It walks from 15 m to 3.00 m centre to centre and strikes there with 733. 3.00 m is `NPC_MELEE_RANGE` (`threat/aggro.rs:112`): `npc_melee_reach` has no row for 82 (the seed holds only template 79, 7.2 m), and ability 733 is `is_ranged = false` with min 0 and max 0, so `effective_max_range` returns the melee reach. No body radius enters it; `COMBINED_RADII` (1.0 m) is only the floor in `stop_distance`. Whether 3.00 m centre to centre is sensible for the Bull Jaffa mesh depends on the body radius, which NM-B03 left UNRESOLVED for every body ([collision-radii.md](../re/collision-radii.md)). CURRENT CIMMERIA IMPLEMENTATION, Current Cimmeria runtime observed, TEST ONLY / NOT TESTED LIVE.
 
 (b) Template 34 (SGC Jaffa, staff set 4: 584, 710) never chases from 15 m. 584 is `is_ranged = true` with `max_range` 0, so `effective_max_range` resolves it to NPC_ATTACK_RANGE (30 m); 584 is in reach at 15 m and `choose_npc_ability_within_reach` returns it, so no route is planned. 1395 (set 3, ability 559, same 0 sentinel) behaves the same. Whether 584 should hold at 15 m is a content or seed question, UNRESOLVED.
 
@@ -38,6 +38,6 @@ The test asserts: the five melee bodies stop at 3.00 m and strike at 3.00 m with
 
 ## Not in this packet
 
-- NM-B03 radius column: pending NM-B03.
+- A verified body radius: UNRESOLVED after NM-B03 (NM-B09 follows up).
 - Whether 584 should be ranged at 15 m (a content or seed question): UNRESOLVED.
 - No damage, Health, cooldown, level or difficulty change. No seed change.

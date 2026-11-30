@@ -36,7 +36,7 @@ Method names are from the `--no-capture` run (lane log `20261129-161803-27220.lo
 - `RefreshAppearance` (case 6, the respawned Beacon's casts): sent at `abilities/messaging.rs:530` by `request_appearance_refresh` (`abilities/messaging.rs:486`), called from `abilities/damage_apply/mod.rs:475` (hit path) and `abilities/use_ability/weapon_gate.rs:138`. An appearance refresh, not a cast-start visual; it is not sent on the kill (case 1), so no kill-time counterpart is needed.
 - `onBeginAidWait` (case 2, player death): on the death path, documented at `abilities/death/side_effects.rs:484` (the send follows). A Defeat Window message, not an effect visual.
 - `InteractionType` (case 1, corpse flip): documented at `abilities/death/mod.rs:21-25`. A corpse-loot visual, not an effect end.
-- `onEffectResults` (cases 6 and 7, damage on the player): sent per landed hit by `send_hit_results` at `abilities/damage_apply/hit_wire.rs:65` (attacker, self and witnesses) and `hit_wire.rs:82` (a player target). A damage result, not an effect visual or an end message; it is not sent on the kill (case 1), so it needs no kill-time counterpart.
+- `onEffectResults` (cases 6 and 7, damage on the player): sent per landed hit by `send_hit_results` at `abilities/damage_apply/hit_wire.rs:66` (attacker, self and witnesses) and `hit_wire.rs:83` (a player target). A damage result, not an effect visual or an end message; it is not sent on the kill (case 1), so it needs no kill-time counterpart.
 - No cast-start visual is paired or unpaired on the kill path for the names above; every sender is traced and none is an effect-start visual with a missing end, so no NM-A12 candidate is established from the visuals.
 
 ## Simplifications

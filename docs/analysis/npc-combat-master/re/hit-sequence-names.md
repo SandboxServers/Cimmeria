@@ -14,7 +14,7 @@ Carried NY-53l, from finding F4 in [ny-53a-ruling.md](../../npc-combat-v1-2/work
 | Straegis Fighter (78) | `MOB_StraegisFighter.upk` | `sHit` (export 55), `sHitC` (export 56); AnimSet `Generic`, export 58. No `sHitS` | `Playback` (`SGWAnim_SequenceListPlayer`, export 1753) | Answered from the package. |
 | Ancient Drone (81) | `MOB_AncientDrone.upk` | `Hit` (export 28), `Hit2` (export 25); AnimSet `AncientDrone_Anim`, export 32 | none. The AnimTree has no `SGWAnim_SequenceListPlayer`; it uses four `AnimNodeSequence` nodes (exports 15-18) with `AnimSeqName` values `Idle1`, `Idle2_Idle` and `run` (export 15 has none) | Hit sequences answered. The node that plays them is UNRESOLVED. |
 
-Export numbers are 0-based `upk_info --exports` indices. Names are quoted as `SequenceName` (or `NodeName`) property values.
+Export numbers are 0-based `upk_info --exports` indices. Names are quoted as `SequenceName` (or `NodeName`) property values. [player-hit-slot.md](player-hit-slot.md) numbers exports 1-based, so its export N is [N-1] here.
 
 ## Body detail
 
