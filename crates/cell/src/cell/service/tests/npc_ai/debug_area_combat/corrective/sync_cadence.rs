@@ -33,7 +33,7 @@ enum Row {
 }
 
 /// Smallest absolute angle between two yaws, in radians.
-fn angle_diff(a: f32, b: f32) -> f32 {
+pub(super) fn angle_diff(a: f32, b: f32) -> f32 {
     let d = (a - b).rem_euclid(2.0 * PI);
     d.min(2.0 * PI - d)
 }
@@ -83,7 +83,7 @@ fn facing_classifier_reads_yaw_within_ten_degrees() {
     assert_eq!(first_facing_pass(&rows[..2], bearing), None);
 }
 
-mod live_db {
+pub(super) mod live_db {
     use super::super::super::live_db::{fight_space, set_pools, spawn};
     use super::super::super::PLAYER;
     use super::super::{JAFFA_GUARD, NID};
@@ -128,7 +128,7 @@ mod live_db {
         mgr
     }
 
-    fn name_of(m: &CellToBaseMsg) -> String {
+    pub(in super::super) fn name_of(m: &CellToBaseMsg) -> String {
         let s = format!("{m:?}");
         let kind = s.split([' ', '{', '(']).next().unwrap_or("");
         match m {

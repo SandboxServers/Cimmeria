@@ -26,6 +26,7 @@ mod rhinolion;
 mod spacing_investigation;
 mod straegis;
 mod twilla;
+mod twilla_after_death;
 mod unarmed;
 
 use super::{opt, seed_rows, world_records, WORLD};

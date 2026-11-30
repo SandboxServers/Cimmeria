@@ -130,6 +130,7 @@ This directory contains <!-- gen:re-findings-count -->131<!-- /gen:re-findings-c
 | `twilla-two-part-presentation.md` | NY-54f (npc-combat-v1-2, 2026-11-29) | Twilla Tree top and bottom halves on attack, hit and death (static reads) | Class per row (see file); TEST ONLY / NOT TESTED LIVE |
 | `straegis-titan-beam-heart.md` | NY-54g (npc-combat-v1-2, 2026-11-29) | Straegis Titan beam aim, Heart and base looping effects; proposed rows for NY-54n | Class per row (see file); TEST ONLY / NOT TESTED LIVE |
 | `straegis-sound-evidence.md` | NY-54h (npc-combat-v1-2, 2026-11-29) | Straegis Titan, Fighter and Beacon sound evidence from cooked files and seeds; changes nothing | Class per row (see file); TEST ONLY / NOT TESTED LIVE |
+| `client-combat-timing.md` (in `docs/analysis/npc-combat-master/re/`) | NM-A07 (npc-combat-master, 2026-11-30) | Client combat presentation timing: when the client plays the attack, its impact, sound and log line (Q1-Q6), the H1-H7 table and the legacy AI cadence | Class per row (see file); TEST ONLY / NOT TESTED LIVE |
 | `organic-creature-assets.md` | NR-05 (npc-combat-v2, 2026-11-28) | AMBRat, Carnosaur and Rhinolion combat assets | Class per row (see file) |
 | `mechanical-and-other-creature-assets.md` | NR-06 (npc-combat-v2, 2026-11-28) | Lenny, Twilla Tree, drone, BattleWalker and Android combat assets | Class per row (see file) |
 | `straegis-fighter-beacon-hostile.md` | NR-08 (npc-combat-v2, 2026-11-28) | Straegis Fighter and Beacon as hostile NPCs; the Beacon attacks (D-NR13) | Class per row (see file) |
