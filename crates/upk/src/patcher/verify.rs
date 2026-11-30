@@ -6,8 +6,9 @@
 //! Export refs (`touched`, [`Expect::export`]) are 1-based, as in the property
 //! edits. Epic 486 array tags do not name their element type, so an
 //! `ArrayProperty` is read as a list of object refs whenever its size is
-//! `4 + 4 * count`; a 4-byte-element array of other data is checked as refs
-//! too, and such a patch needs its array checked by hand.
+//! `4 + 4 * count`; a changed or new 4-byte-element array of other data is
+//! checked as refs too and needs checking by hand. A top-level array equal
+//! byte for byte to the stock array is skipped.
 
 use byteorder::{ByteOrder, LittleEndian};
 use serde::Deserialize;
@@ -28,12 +29,18 @@ pub struct Expect {
     pub export: i32,
     /// Object name of the class the referenced export must have.
     pub class: Option<String>,
+    /// New export only: the exact length of its bytes after `None` (a cloned
+    /// class may carry a native tail). Unset means no tail.
+    #[serde(default)]
+    pub tail_bytes: Option<u32>,
 }
 
 /// The outcome of [`verify`]: one line per check that ran, and whether all passed.
 #[derive(Debug, Clone)]
 pub struct VerifyReport {
+    /// One line per check that ran, in order.
     pub lines: Vec<String>,
+    /// True when every check that ran passed (the checks after the first failure do not run).
     pub ok: bool,
 }
 
@@ -48,12 +55,14 @@ pub fn parse_expect(json: &str) -> Result<Vec<Expect>> {
 /// Runs the six checks in order and stops at the first failure. Checks:
 ///
 /// 1. both packages open (every export's data reads);
-/// 2. the name and import tables of `patched` equal `stock`'s exactly; every
-///    stock export keeps its entry, and a touched export may change only
-///    `serial_size` and `serial_offset`;
+/// 2. the stock name and import tables are an unchanged prefix of the patched
+///    ones (appends allowed); every appended import and new export points at
+///    a real entry; every stock export keeps its entry, and a touched export
+///    may change only `serial_size` and `serial_offset`;
 /// 3. every stock export not in `touched` has byte-identical data;
 /// 4. every touched or new export reparses with its `None` terminator, and
-///    its bytes after it equal the stock tail (a new export has none);
+///    its bytes after it equal the stock tail (a new export carries exactly
+///    `Expect.tail_bytes` bytes, 0 when unset);
 /// 5. every object ref in a touched or new export's properties, including
 ///    inside arrays and structs, is in range and matches `Expect.class`;
 /// 6. `name_audit` passes on the new exports (every name loads on the client).
@@ -77,7 +86,7 @@ pub fn verify(
         ("3 untouched data", &|| {
             untouched_data(stock, patched, touched)
         }),
-        ("4 tails", &|| tails(stock, patched, touched)),
+        ("4 tails", &|| tails(stock, patched, touched, expect)),
         ("5 object refs", &|| {
             object_refs(stock, patched, touched, expect)
         }),
@@ -124,27 +133,51 @@ fn open_all(stock: &Package, patched: &Package) -> Outcome {
 fn tables(stock: &Package, patched: &Package, touched: &[i32]) -> Outcome {
     if let Some(t) = touched
         .iter()
-        .find(|&&t| t < 1 || t as usize > stock.exports.len())
+        .find(|&&t| t < 1 || t as usize > patched.exports.len())
     {
-        return Err(format!("touched export {t} is not a stock export"));
+        return Err(format!(
+            "touched export {t} is not an export of the patched package"
+        ));
     }
-    let names_kept = patched.names.len() == stock.names.len()
+    // Prefix, not equality: patches append names (a new property or export
+    // name) and imports (a new class); a stock entry never moves or changes.
+    let names_kept = patched.names.len() >= stock.names.len()
         && stock
             .names
             .iter()
             .zip(&patched.names)
             .all(|(a, b)| a.name == b.name && a.flags == b.flags);
     if !names_kept {
-        return Err("name table differs from the stock table".into());
+        return Err("name table does not start with the stock table".into());
     }
-    let imports_kept = patched.imports.len() == stock.imports.len()
+    let imports_kept = patched.imports.len() >= stock.imports.len()
         && stock
             .imports
             .iter()
             .zip(&patched.imports)
             .all(|(a, b)| same_import(a, b));
     if !imports_kept {
-        return Err("import table differs from the stock table".into());
+        return Err("import table does not start with the stock table".into());
+    }
+    let in_range = |r: i32| r == 0 || object_class(patched, r).is_some();
+    let mut new_imports = patched.imports.iter().enumerate().skip(stock.imports.len());
+    if let Some((i, m)) = new_imports.find(|(_, m)| !in_range(m.package_index)) {
+        return Err(format!(
+            "import {} outer {} out of range",
+            i + 1,
+            m.package_index
+        ));
+    }
+    for (i, e) in patched.exports.iter().enumerate().skip(stock.exports.len()) {
+        let fields = [
+            ("class", e.class_index),
+            ("super", e.super_index),
+            ("outer", e.package_index),
+            ("archetype", e.archetype),
+        ];
+        if let Some((f, r)) = fields.iter().find(|(_, r)| !in_range(*r)) {
+            return Err(format!("export {} {f} {r} out of range", i + 1));
+        }
     }
     if patched.exports.len() < stock.exports.len() {
         return Err(format!(
@@ -162,10 +195,13 @@ fn tables(stock: &Package, patched: &Package, touched: &[i32]) -> Outcome {
         }
     }
     Ok(format!(
-        "{} names, {} imports and {} export entries kept",
+        "{} names (+{}), {} imports (+{}), {} export entries kept (+{} new)",
         stock.names.len(),
+        patched.names.len() - stock.names.len(),
         stock.imports.len(),
-        stock.exports.len()
+        patched.imports.len() - stock.imports.len(),
+        stock.exports.len(),
+        patched.exports.len() - stock.exports.len()
     ))
 }
 
@@ -212,7 +248,7 @@ fn untouched_data(stock: &Package, patched: &Package, touched: &[i32]) -> Outcom
     Ok(format!("{identical} untouched exports byte-identical"))
 }
 
-fn tails(stock: &Package, patched: &Package, touched: &[i32]) -> Outcome {
+fn tails(stock: &Package, patched: &Package, touched: &[i32], expect: &[Expect]) -> Outcome {
     let mut checked = 0;
     for (index, export) in patched.exports.iter().enumerate() {
         let number = index as i32 + 1;
@@ -230,11 +266,22 @@ fn tails(stock: &Package, patched: &Package, touched: &[i32]) -> Outcome {
             ));
         }
         let tail = &data[end..];
-        let expected = if is_new {
-            Vec::new()
-        } else {
-            stock_tail(stock, index)?
-        };
+        if is_new {
+            let wanted = expect
+                .iter()
+                .find(|e| e.export == number)
+                .and_then(|e| e.tail_bytes)
+                .unwrap_or(0);
+            if tail.len() != wanted as usize {
+                return Err(format!(
+                    "new export {number} native tail is {} bytes, expected {wanted}",
+                    tail.len()
+                ));
+            }
+            checked += 1;
+            continue;
+        }
+        let expected = stock_tail(stock, index)?;
         if tail != expected.as_slice() {
             return Err(format!(
                 "export {number} native tail is {} bytes, stock has {}, or the bytes differ",
@@ -271,6 +318,20 @@ fn terminated(data: &[u8], end: usize, names: &[NameEntry]) -> bool {
 }
 
 fn object_refs(stock: &Package, patched: &Package, touched: &[i32], expect: &[Expect]) -> Outcome {
+    for e in expect {
+        if e.export < 1 || e.export as usize > patched.exports.len() {
+            return Err(format!(
+                "expect names export {}, which is not an export of the patched package",
+                e.export
+            ));
+        }
+        if e.tail_bytes.is_some() && e.export as usize <= stock.exports.len() {
+            return Err(format!(
+                "expect gives tail_bytes for stock export {}; a stock export keeps its stock tail",
+                e.export
+            ));
+        }
+    }
     let mut seen = 0;
     for (index, export) in patched.exports.iter().enumerate() {
         let number = index as i32 + 1;
@@ -280,7 +341,22 @@ fn object_refs(stock: &Package, patched: &Package, touched: &[i32], expect: &[Ex
         let data = patched
             .read_export_data(export)
             .map_err(|e| e.to_string())?;
-        let (props, _) = parse_tagged_properties_with_end(&data, 0, &patched.names);
+        let (mut props, _) = parse_tagged_properties_with_end(&data, 0, &patched.names);
+        if index < stock.exports.len() {
+            // A stock array the patch left alone is not ours to judge: a float
+            // or int array of size 4 + 4n would read as bogus object refs.
+            let old = stock
+                .read_export_data(&stock.exports[index])
+                .map_err(|e| e.to_string())?;
+            let (stock_props, _) = parse_tagged_properties_with_end(&old, 0, &stock.names);
+            props.retain(|p| {
+                !matches!(&p.value, PropValue::Array(b) if stock_props.iter().any(|s| {
+                    s.name == p.name
+                        && s.array_index == p.array_index
+                        && matches!(&s.value, PropValue::Array(sb) if sb == b)
+                }))
+            });
+        }
         let mut refs = Vec::new();
         collect_refs(&props, &patched.names, &mut refs);
         for r in refs {
