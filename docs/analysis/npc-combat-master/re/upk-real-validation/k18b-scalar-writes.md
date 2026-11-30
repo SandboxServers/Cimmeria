@@ -58,7 +58,7 @@ Paths are shown as `stock\` and `out\`. `set-properties` runs the same seven che
 
 Fallback used: b-copyfrom's primary source (ref 195, #194) has the same `BoneName` as the stock #193, so the primary run changed nothing. As the packet allows, one fallback run used source ref 193 (#192 TopSocket); its readback differs from stock, so the row is verified on the fallback.
 
-U16 (check 4 on a tail-less export): #44 has no native tail. Check 4 printed `ok, 1 touched or new exports reparse with their stock tails` in b-object, b-namearray and b-str (the touched export is #44, ref 45). Check 4 also printed ok in the other runs, whose touched exports are #16, #20 and #193 (a socket); those are not tail-less cases and are not counted for U16.
+U16 (check 4 on a tail-less export): #44 has no native tail. Check 4 printed `ok, 1 touched or new exports reparse with their stock tails` in b-object, b-namearray and b-str (the touched export is #44, ref 45). Check 4 also printed ok in the other runs, whose touched exports are #16, #20, #193 and #194. They also have 0-byte tails (`upk_info --tail`), so all nine runs exercise check 4 on a tail-less export only; no run here covers a non-empty tail (NM-K18c does).
 
 Audit baseline: `audit-names stock\MOB_TwillaTree.upk --strict` gave `0 unloadable property name(s); 199 client-loaded export(s) audited, 0 not audited`, the same as the NM-K18a baseline. Each out file gave the same output.
 
@@ -78,6 +78,6 @@ b-copyfrom-fb: [{"export":194,"name":"BoneName","array_index":0,"value":{"CopyFr
 b-str:         [{"export":45,"name":"AnimationTreeName","array_index":0,"value":{"Str":"MOB_TwillaTree.MOB_TwillaTree_Animtree_Bottom_K18"}}]
 ```
 
-Failures: none. Not run: b-byte (`not run: enum name not readable`; no top-level Byte line in the dump, and no enum name was guessed).
+Failures: none. Not run: b-byte (`not run: enum name not readable`; no top-level Byte line in the dump, and no enum name was guessed). Twilla carries Byte properties outside the dumped exports (for example `RotationCompressionFormat` on export index 22, printed as `Byte([1])`); `upk_info --properties` and `inspect-export --props` both print the raw value only, so the enum name is not readable with the shipped tools.
 
 Revert proof: n/a: docs-only record (no code changed).
