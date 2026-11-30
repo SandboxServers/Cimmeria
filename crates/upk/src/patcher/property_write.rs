@@ -28,15 +28,16 @@ const RF_HAS_STACK: u64 = 0x0200_0000_0000_0000;
 /// `{"CopyFrom": {"export": 5}}` in an edit list.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub enum PropertyEdit {
+    /// `IntProperty`, 4 bytes.
     Int(i32),
+    /// `FloatProperty`, 4 bytes.
     Float(f32),
+    /// `BoolProperty`: size 0 in the tag, the 4-byte value after it.
     Bool(bool),
     /// `value` is a decimal byte. `enum_name` is accepted for the edit list's
     /// sake but never written: an Epic 486 byte tag has no enum name.
-    Byte {
-        enum_name: String,
-        value: String,
-    },
+    Byte { enum_name: String, value: String },
+    /// `NameProperty`: the name is stored as an FName (index, number).
     Name(String),
     /// Package object reference (export > 0, import < 0).
     Object(i32),
@@ -44,33 +45,41 @@ pub enum PropertyEdit {
     NameArray(Vec<String>),
     /// Raw value bytes of the same-named property on another export. Refs
     /// inside the bytes are copied as they are.
-    CopyFrom {
-        export: i32,
-    },
+    CopyFrom { export: i32 },
 }
 
 /// `export` is a 1-based export ref (> 0), like the refs inside the package.
 #[derive(Debug, Clone)]
 pub struct PropertyTarget {
+    /// 1-based export ref (> 0).
     pub export: i32,
+    /// Property name, matched case-insensitively.
     pub name: String,
+    /// Fixed-array element; 0 for a plain property.
     pub array_index: i32,
 }
 
 /// What `set_property` did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
+    /// An existing tag was overwritten in place.
     Replaced,
+    /// The property was absent and a new tag was added before `None`.
     Inserted,
 }
 
 /// One entry of an `edits.json` list.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct EditSpec {
+    /// Export ref or `Group.Object` path.
     pub export: ExportSpec,
+    /// Property name.
     pub name: String,
+    /// Fixed-array element; defaults to 0.
     #[serde(default)]
     pub array_index: i32,
+    /// The value to write.
     pub value: PropertyEdit,
 }
 
@@ -78,7 +87,9 @@ pub struct EditSpec {
 #[derive(Debug, Clone, Deserialize)]
 #[serde(untagged)]
 pub enum ExportSpec {
+    /// 1-based export ref.
     Index(i32),
+    /// `Group.Object`, with or without the package segment.
     Path(String),
 }
 
@@ -289,22 +300,45 @@ pub fn set_property_reporting(
             )));
         }
     }
+    // An ArrayProperty is only a name array if its bytes are a count and
+    // that many 8-byte FNames; anything else is refused, not overwritten.
+    if let (Some(t), PropertyEdit::NameArray(_)) = (existing, edit) {
+        let v = &data[t.value.clone()];
+        let n = if v.len() >= 4 {
+            LittleEndian::read_i32(v)
+        } else {
+            -1
+        };
+        if n < 0 || v.len() != 4 + 8 * n as usize {
+            return Err(bad(format!(
+                "property {} is an ArrayProperty that is not a name array",
+                t.name
+            )));
+        }
+    }
     let value = encode(session, edit, donor)?;
 
-    let mut tag = Vec::new();
-    // The property's own name keeps the entry the existing tag used.
-    let name_idx = match existing {
-        Some(t) => LittleEndian::read_i32(&data[t.start..]),
-        None => session.ensure_name_with_flags(&target.name, NAME_LOAD_MASK),
-    };
-    let type_idx = session.ensure_name_with_flags(&type_name, NAME_LOAD_MASK);
     let size = if type_name == "BoolProperty" {
         0
     } else {
         value.len() as i32
     };
-    for v in [name_idx, 0, type_idx, 0, size, target.array_index] {
-        tag.extend_from_slice(&v.to_le_bytes());
+    let mut tag = Vec::new();
+    match existing {
+        // The type was checked to match, so the old name and type FNames
+        // (numbers included) are kept as they are.
+        Some(t) => {
+            tag.extend_from_slice(&data[t.start..t.start + 16]);
+            tag.extend_from_slice(&size.to_le_bytes());
+            tag.extend_from_slice(&target.array_index.to_le_bytes());
+        }
+        None => {
+            let name_idx = session.ensure_name_with_flags(&target.name, NAME_LOAD_MASK);
+            let type_idx = session.ensure_name_with_flags(&type_name, NAME_LOAD_MASK);
+            for v in [name_idx, 0, type_idx, 0, size, target.array_index] {
+                tag.extend_from_slice(&v.to_le_bytes());
+            }
+        }
     }
     if let Some(s) = &struct_name {
         name_value(session, s, &mut tag);
@@ -339,6 +373,7 @@ pub fn resolve_export_path(package: &Package, path: &str) -> Result<i32> {
     }
 }
 
+/// Parse an `edits.json` list; an unknown key or value type is an error.
 pub fn parse_edits(json: &str) -> Result<Vec<EditSpec>> {
     serde_json::from_str(json).map_err(|e| bad(format!("edit list: {e}")))
 }

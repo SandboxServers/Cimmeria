@@ -13,7 +13,8 @@ use crate::Package;
 
 /// Exports (1-based): 1 = target `Rig` with `Count` Int 5, `Location` Vector, `Alive` Bool;
 /// 2 = donor `Donor` with `Location` Vector (1, 2, 3) and `Scale` Vector (4, 5, 6).
-fn package() -> Vec<u8> {
+/// `extra` runs on the rig after `Alive`, before its `None` terminator.
+fn package_with(extra: impl FnOnce(&mut Builder, &mut Vec<u8>)) -> Vec<u8> {
     let mut b = Builder::default();
     for n in [
         "CachedNodeNames",
@@ -29,6 +30,7 @@ fn package() -> Vec<u8> {
     Builder::i32s(&mut rig, &[5]);
     b.vector_prop(&mut rig, "Location", [9.0, 9.0, 9.0]);
     b.bool_prop(&mut rig, "Alive", false);
+    extra(&mut b, &mut rig);
     b.none(&mut rig);
     b.export(class, 0, "Rig", rig);
     b.mark_client_loaded();
@@ -41,9 +43,26 @@ fn package() -> Vec<u8> {
     b.build()
 }
 
-fn session(tag: &str) -> PatchSession {
+fn package() -> Vec<u8> {
+    package_with(|_, _| {})
+}
+
+/// The package, with `Walk` as an editor-only name (no load-for-client bit),
+/// the way a name the stock client never loads is stored.
+fn package_with_editor_only_walk() -> Vec<u8> {
+    package_with(|b, _| {
+        b.name("Walk");
+        b.name_flags.insert("Walk".into(), 0x0004_0000_0000_0000);
+    })
+}
+
+fn session_of(tag: &str, bytes: &[u8]) -> PatchSession {
     // Temp files are left: packages read their bytes lazily.
-    PatchSession::open(write_temp(tag, &package())).unwrap()
+    PatchSession::open(write_temp(tag, bytes)).unwrap()
+}
+
+fn session(tag: &str) -> PatchSession {
+    session_of(tag, &package())
 }
 
 fn target(name: &str) -> PropertyTarget {
@@ -83,6 +102,51 @@ fn replaces_an_int_and_reparses() {
     assert_eq!(names, ["Count", "Location", "Alive"]);
     assert!(matches!(get(&props, "Location"), PropValue::Vector { x, .. } if *x == 9.0));
     assert!(matches!(get(&props, "Alive"), PropValue::Bool(false)));
+}
+
+#[test]
+fn replaces_a_bool_keeping_the_four_byte_value() {
+    let mut s = session("pw-bool");
+    set_property(&mut s, &target("Alive"), &PropertyEdit::Bool(true)).unwrap();
+    let p = finish_and_open("pw-bool-out", s);
+    let props = props(&p, 0);
+    assert!(matches!(get(&props, "Alive"), PropValue::Bool(true)));
+    let names: Vec<_> = props.iter().map(|p| p.name.as_str()).collect();
+    assert_eq!(names, ["Count", "Location", "Alive"]);
+    assert!(matches!(get(&props, "Count"), PropValue::Int(5)));
+}
+
+#[test]
+fn array_index_selects_the_element() {
+    let mut s = session("pw-index");
+    let second = PropertyTarget {
+        array_index: 1,
+        ..target("Count")
+    };
+    set_property(&mut s, &second, &PropertyEdit::Int(7)).unwrap();
+    let p = finish_and_open("pw-index-out", s);
+    let got: Vec<(i32, i32)> = props(&p, 0)
+        .iter()
+        .filter_map(|x| match (x.name.as_str(), &x.value) {
+            ("Count", PropValue::Int(v)) => Some((x.array_index, *v)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(got, [(0, 5), (1, 7)]);
+}
+
+#[test]
+fn replace_keeps_the_name_number() {
+    let mut s = session("pw-number");
+    // Count's tag starts at 4 (after NetIndex); its name FName number is at 8..12.
+    let mut data = s.export_data(0).unwrap().to_vec();
+    LittleEndian::write_i32(&mut data[8..], 2);
+    s.replace_export_data(0, data).unwrap();
+    set_property(&mut s, &target("Count"), &PropertyEdit::Int(9)).unwrap();
+    let p = finish_and_open("pw-number-out", s);
+    let data = p.read_export_data(&p.exports[0]).unwrap();
+    assert_eq!(LittleEndian::read_i32(&data[8..]), 2);
+    assert!(matches!(get(&props(&p, 0), "Count"), PropValue::Int(9)));
 }
 
 #[test]
@@ -148,6 +212,24 @@ fn name_array_adds_new_names_once() {
 }
 
 #[test]
+fn name_array_refuses_a_non_name_array() {
+    let mut s = session_of(
+        "pw-int-array",
+        &package_with(|b, rig| {
+            // Three ints in 12 bytes: the count reads as 2, which 12 bytes cannot hold as names.
+            b.tag(rig, "Values", "ArrayProperty", 12);
+            Builder::i32s(rig, &[2, 67, 68]);
+        }),
+    );
+    let before = s.export_data(0).unwrap().to_vec();
+    let counts = s.additions();
+    let edit = PropertyEdit::NameArray(vec!["A".into()]);
+    assert!(set_property(&mut s, &target("Values"), &edit).is_err());
+    assert_eq!(s.export_data(0).unwrap(), &before[..]);
+    assert_eq!(s.additions(), counts, "a refused edit adds no names");
+}
+
+#[test]
 fn copy_from_takes_the_donor_bytes() {
     let mut s = session("pw-copy");
     // Replace: the target's Location becomes the donor's.
@@ -184,17 +266,19 @@ fn type_mismatch_is_an_error_and_writes_nothing() {
     let mut s = session("pw-mismatch");
     let before = s.export_data(0).unwrap().to_vec();
     let counts = s.additions();
-    for edit in [
-        PropertyEdit::Float(1.0),
-        PropertyEdit::NameArray(vec!["Brand_New_Name".into()]),
-        // The donor has no Count: also refused.        PropertyEdit::CopyFrom { export: 2 },
+    for (name, edit) in [
+        ("Count", PropertyEdit::Float(1.0)),
+        (
+            "Location",
+            PropertyEdit::NameArray(vec!["Brand_New_Name".into()]),
+        ),
+        // The donor has no Count: also refused.
+        ("Count", PropertyEdit::CopyFrom { export: 2 }),
     ] {
-        let t = if matches!(edit, PropertyEdit::NameArray(_)) {
-            target("Location")
-        } else {
-            target("Count")
-        };
-        assert!(set_property(&mut s, &t, &edit).is_err(), "{edit:?}");
+        assert!(
+            set_property(&mut s, &target(name), &edit).is_err(),
+            "{name} {edit:?}"
+        );
     }
     assert!(set_property(&mut s, &target("Location"), &PropertyEdit::Bool(true)).is_err());
     assert_eq!(s.export_data(0).unwrap(), &before[..]);
@@ -266,6 +350,32 @@ fn audit_names_stays_clean_after_edits() {
     assert!(audit.unloadable.is_empty(), "{audit:?}");
     assert!(audit.not_audited.is_empty(), "{audit:?}");
     assert_eq!(audit.audited, 2);
+    // The edits landed, so a writer that did nothing cannot pass this.
+    let pr = props(&p, 0);
+    assert!(matches!(get(&pr, "Count"), PropValue::Int(2)));
+    assert!(matches!(get(&pr, "Brand_New_Prop"), PropValue::Name(n) if n == "Brand_New_Value"));
+    assert!(pr.iter().any(|x| x.name == "Scale"));
+}
+
+#[test]
+fn audit_flags_an_editor_only_name_that_an_edit_reuses() {
+    let mut s = session_of("pw-audit-flags", &package_with_editor_only_walk());
+    let edit = PropertyEdit::NameArray(vec!["Walk".into()]);
+    set_property(&mut s, &target("CachedNodeNames"), &edit).unwrap();
+    let p = finish_and_open("pw-audit-flags-out", s);
+    let audit = audit_client_names(&p, 0..p.exports.len()).unwrap();
+    assert!(audit.unloadable.is_empty(), "{audit:?}");
+    // The array element must point at a name the client loads, not the editor-only entry.
+    let pr = props(&p, 0);
+    let PropValue::Array(bytes) = get(&pr, "CachedNodeNames") else {
+        panic!("not an array: {pr:?}");
+    };
+    let idx = LittleEndian::read_i32(&bytes[4..]) as usize;
+    assert!(
+        p.names[idx].flags & 0x0001_0000_0000_0000 != 0,
+        "{}",
+        p.names[idx].name
+    );
 }
 
 #[test]
@@ -296,4 +406,9 @@ fn json_edit_list_applies_by_path_and_index() {
     let mut s = session("pw-json-bad");
     assert!(apply_edits(&mut s, &bad, |_| {}).is_err());
     assert!(parse_edits(r#"[{"export": 1, "name": "X", "value": {"Nope": 1}}]"#).is_err());
+    // A misspelt key is an error, not a silent write to element 0.
+    assert!(parse_edits(
+        r#"[{"export": 1, "name": "Count", "arrayindex": 2, "value": {"Int": 1}}]"#
+    )
+    .is_err());
 }
