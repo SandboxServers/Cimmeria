@@ -269,8 +269,8 @@ fn tails(stock: &Package, patched: &Package, touched: &[i32], expect: &[Expect])
         if is_new {
             let wanted = expect
                 .iter()
-                .find(|e| e.export == number)
-                .and_then(|e| e.tail_bytes)
+                .filter(|e| e.export == number)
+                .find_map(|e| e.tail_bytes)
                 .unwrap_or(0);
             if tail.len() != wanted as usize {
                 return Err(format!(

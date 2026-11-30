@@ -209,12 +209,16 @@ fn array_package(raw: &[i32]) -> Vec<u8> {
 /// real writer (which keeps stock offsets), whose data is an empty property
 /// list followed by `tail`.
 fn with_new_export(tail: &[u8]) -> (Vec<u8>, Vec<u8>) {
+    with_new_export_class(tail, -1)
+}
+
+fn with_new_export_class(tail: &[u8], class_index: i32) -> (Vec<u8>, Vec<u8>) {
     let stock_bytes = stock();
     let mut session = PatchSession::open(write_temp("vf-new-stock", &stock_bytes)).unwrap();
     let none = session.ensure_name_with_flags("None", NAME_FLAGS);
     let name = session.ensure_name_with_flags("Extra", NAME_FLAGS);
     let entry = RawExport {
-        class_index: -1,
+        class_index,
         super_index: 0,
         outer: 0,
         object_name: (name, 0),
@@ -233,6 +237,7 @@ fn with_new_export(tail: &[u8]) -> (Vec<u8>, Vec<u8>) {
     session.add_export(entry, data);
     (stock_bytes, session.finish().unwrap())
 }
+
 #[test]
 fn appended_import_with_dangling_outer_fails() {
     let patched = package_plus(None, &[0xCD; 16], 1, b"TAIL", |b| {
@@ -345,6 +350,36 @@ fn set_properties_output_verifies() {
     assert_eq!(report.lines.len(), 6, "{:?}", report.lines);
     assert!(
         report.lines.iter().all(|l| l.contains(": ok,")),
+        "{:?}",
+        report.lines
+    );
+}
+
+#[test]
+fn tail_bytes_found_on_second_expect_for_same_export() {
+    let (stock_bytes, patched) = with_new_export(b"ABCD");
+    let expect = [
+        Expect {
+            export: 3,
+            class: None,
+            tail_bytes: None,
+        },
+        Expect {
+            export: 3,
+            class: None,
+            tail_bytes: Some(4),
+        },
+    ];
+    let report = run("vf-tail-second", &stock_bytes, &patched, &[], &expect);
+    assert!(report.ok, "{:?}", report.lines);
+}
+
+#[test]
+fn new_export_with_dangling_class_fails() {
+    let (stock_bytes, patched) = with_new_export_class(b"", -99);
+    let report = run("vf-class-dangling", &stock_bytes, &patched, &[], &[]);
+    assert!(
+        failure(&report).starts_with("check 2 ") && failure(&report).contains("class -99"),
         "{:?}",
         report.lines
     );
