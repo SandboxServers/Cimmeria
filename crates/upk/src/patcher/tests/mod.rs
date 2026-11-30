@@ -2,7 +2,9 @@
 //! temp dir, so they need no client files.
 
 pub(crate) mod fixtures;
+mod property_values;
 mod property_write;
+mod verify;
 
 use byteorder::{ByteOrder, LittleEndian};
 
