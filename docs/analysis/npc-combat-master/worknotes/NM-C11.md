@@ -1,0 +1,23 @@
+# NM-C11 ruling: re-spec (test moves into cell-combat)
+
+Architect ruling on the coder's blocked report (`.claude/reports/npc-combat-master/NM-C11-coder.md`, worktree `nm-c11`, base `d033bc49a`). Verdict: **re-spec**. No visibility change, no runtime change, no new owner decision.
+
+## What blocked
+
+The spec put the test in `cimmeria-cell` (`crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/presentation/hit_react_coverage.rs`). The code under test lives in `cimmeria-cell-combat`, in `damage_apply/hit_sequence.rs`: `target_hit_event` (line 27, `pub(super)`), `plan_effect_sequences` (line 51, `pub(in crate::cell::abilities)`) and `send_target_hit_sequences` (line 139, `pub(super)`). Another crate cannot reach them. The coder was right to stop.
+
+## Ruling
+
+1. **Move the test into cell-combat, as a sibling of `hit_sequence.rs`.** New file `crates/cell-combat/src/cell/abilities/damage_apply/hit_react_coverage_live_db_tests.rs`. A child module of `damage_apply` already sees all three `pub(super)` items; `hit_sequence_tests.rs:7-9` imports them this way today. `damage_seed_live_db_tests.rs` is the precedent for a live-DB test in this module.
+2. **The only other code edit is one `mod` line.** Add `#[cfg(test)]` and `mod hit_react_coverage_live_db_tests;` (two lines) in `crates/cell-combat/src/cell/abilities/damage_apply/mod.rs`, right after `mod god_mode_tests;` (line 660), in alphabetical order. That file goes from 678 to 680 lines, still under the 700 hard cap. This packet is exempt from the soft cap for these two lines only. Any other edit to `mod.rs` means stop and return `blocked`.
+3. **Rejected: widening visibility** (`pub(crate)` seams in `hit_sequence.rs`, `damage_apply/mod.rs` and `abilities/mod.rs`). It touches three production files to serve a test, and a `pub(crate)` re-export still would not cross into `cimmeria-cell`, which would need a `pub` API on cell-combat as well. Rejected also: adding the test to `hit_sequence_tests.rs`. That file is 324 lines of seedless unit guards and should stay free of the DB.
+4. **Drop the cell-crate files.** No `presentation/` module and no `debug_area_combat/mod.rs` edit.
+5. **The table comes from the two calls `send_target_hit_sequences` makes,** `target_hit_event(rc)` (hit_sequence.rs:152) and then `plan_effect_sequences(mgr, effect_ids, event)` (hit_sequence.rs:165). The empty-cell reason uses the `effects_with_set` count from hit_sequence.rs:167-176: 0 means `no_event_set`, more than 0 means `no_sequence_for_event`. This avoids an async send, a channel and a `LogCapture` per cell, and gives the same answer: all five codes (RC_HIT, RC_CRITICAL, RC_DOUBLE_CRITICAL, RC_GLANCING, RC_MISS) map to an event (2002 to 2006), so `no_event_for_result_code` never fires for them. The worknote says so. The NM-A06 log rows are already guarded by `hit_sequence_tests.rs:219-324`. `effect_ids` is `ability_def.effect_ids`, as at the real call site (`damage_apply/mod.rs:405-407`).
+6. **Pin the table, so the test fails when behaviour changes.** The test builds one line per (attacker, ability) and `assert_eq!`s the list against a `PINNED` const, in the `target_frame_roster.rs` `PINNED_ENTER` style. Revert proof: change one pinned value, run the test, and it must fail naming that line; then restore it and the test is green again. A failing run also proves the DB ran, because a skipped test passes.
+7. **Attackers:** the 21 template ids in `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/creatures/target_frame_roster.rs:35-37`. They come from the same two roster spawnlists, plus 79. The player body is the debug kit, read with `SELECT ability_id FROM resources.char_creation_debug_kit_abilities ORDER BY ability_id`. A template's abilities are `load_spawn_templates(&pool)[&t].ability_ids`.
+8. **Integration branch.** `npc-combat-master/c2-integration` exists. It is checked out in another worktree and sits at `d033bc49a`, the same commit as this worktree's HEAD. `git merge --ff-only npc-combat-master/c2-integration` prints "Already up to date", and that counts as a pass. NM-A06 is in HEAD (squash-merged), so the dependency is met.
+9. **The lane filter is unchanged.** `live-db-test.ps1 hit_react_coverage` matches the new test name, so NM-E3's lane line (work-packets-e3.md:204) still works.
+
+## Budget
+
+One new test file (about 250 lines, under 350), two lines in `mod.rs`, one new worknote (under 200 lines). It stays within the roughly 40k-token packet. The packet section in `work-packets-c2.md` is re-specced to match. Status stays as the orchestrator sets it; this ruling does not touch README status rows.
