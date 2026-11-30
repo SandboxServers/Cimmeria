@@ -17,7 +17,7 @@ Scope: the five questions from the NM-D01 packet (handoff 9.6; findings NF-07, N
 
 | # | Question | Answer | Class |
 |---|---|---|---|
-| 1 | Original body set and components (armour, mask); why the seed renders naked | The seed gives base body only. The client has the male `AR_G_Ashrak` armour and mask rows and the seed defines them, but template 211 does not reference them. | CURRENT CIMMERIA IMPLEMENTATION (cause); CURRENT CIMMERIA IMPLEMENTATION (seed rows extracted from the client; client package not re-read here) |
+| 1 | Original body set and components (armour, mask); why the seed renders naked | The seed gives base body only. The client has the male `AR_G_Ashrak` armour and mask rows and the seed defines them, but template 211 does not reference them. | CURRENT CIMMERIA IMPLEMENTATION (seed rows; client package not re-read here); STRONGLY INFERRED (cause) |
 | 2 | Why a hit T-poses | UNRESOLVED. The ribbon's hit Kismet exists; the male hit sequence names are not decoded in the repo. | UNRESOLVED |
 | 3 | Are 584/710 the original Ashrak abilities; which cast and effect | Template 211 binds set 4 (584 Staff Auto Attack, 710 Staff Melee AA). Those are the Electricity ribbon pair. The cast and effect the Ashrak should play are STRONGLY INFERRED from that pair; the NPC binding is UNRESOLVED. | CURRENT CIMMERIA IMPLEMENTATION (set 4); EARLIEST LEGACY DATA (item pairing); STRONGLY INFERRED (cast) |
 | 4 | Where the "Staff" log name comes from | UNRESOLVED whether the log uses the ability name or the weapon name. The only "Staff" names bound to 211 are abilities 584 and 710. | UNRESOLVED |
@@ -140,10 +140,10 @@ Each entry records where it was looked for.
 
 1. Male hit sequence names in `GM_Animation` sets `RibbonDevice`, `Generic` and `Knife`. Looked in: `docs/reverse-engineering/findings/goauld-and-unas-combat-evidence.md`, `docs/reverse-engineering/findings/death-kismet-graph.md`, `docs/analysis/npc-combat-master/re/hit-sequence-names.md` (covers 74, 78, 81 only), `.claude/agent-memory/game-archaeology-specialist/goauld-unas-combat-evidence-nr07.md`. Not found.
 2. Which sequence and effect event sets 3 and 300 give an NPC that has no weapon item (weapon_item_id NULL). Looked in: ability-animation-links.md, abilities.sql. Not found.
-4. Hand-device (kara'kesh) asset. Looked in: `WP-Goauld`, `NPC_Goauld` (findings §1a). Not found.
-5. Blade-to-ability mapping for `WP_AshrakBlade_1A..5A`. Not found in seed or findings.
-6. Text behind name_id 7751. Not read here.
-7. Ghidra decode of the `GM_Animation` `SequenceName` values. Not run in this pass (headless recipe in the agent memory; not started).
+3. Hand-device (kara'kesh) asset. Looked in: `WP-Goauld`, `NPC_Goauld` (findings §1a). Not found.
+4. Blade-to-ability mapping for `WP_AshrakBlade_1A..5A`. Not found in seed or findings.
+5. Text behind name_id 7751. Not read here.
+6. Ghidra decode of the `GM_Animation` `SequenceName` values. Not run in this pass (headless recipe in the agent memory; not started).
 
 ## Checks
 
