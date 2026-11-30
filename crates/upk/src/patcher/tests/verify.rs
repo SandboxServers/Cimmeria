@@ -31,8 +31,9 @@ fn package_plus(
     }
     let texture_class = b.import("Engine", "Class", 0, "Texture2D");
     let material_class = b.import("Engine", "Class", 0, "Material");
-    b.export(texture_class, 0, "Diffuse", texture.to_vec());
+    b.export(texture_class, 0, "Diffuse", [&[0; 4][..], texture].concat());
     let mut mat = Vec::new();
+    Builder::i32s(&mut mat, &[0]); // NetIndex
     b.object_prop(&mut mat, "Diffuse", diffuse);
     b.none(&mut mat);
     mat.extend_from_slice(tail);
@@ -46,7 +47,7 @@ fn stock() -> Vec<u8> {
 }
 
 /// Verifies `patched` against `stock` through temp files.
-fn run(
+pub(super) fn run(
     tag: &str,
     stock: &[u8],
     patched: &[u8],
@@ -107,7 +108,7 @@ fn untouched_patch_verifies() {
         package_guid: [0; 4],
     };
     let mut data = Vec::new();
-    Builder::i32s(&mut data, &[none, 0]);
+    Builder::i32s(&mut data, &[-1, none, 0]);
     session.add_export(entry, data);
     let patched = session.finish().unwrap();
     let _ = std::fs::remove_file(stock_path);
@@ -197,8 +198,14 @@ fn array_package(raw: &[i32]) -> Vec<u8> {
     let mut b = Builder::default();
     let texture_class = b.import("Engine", "Class", 0, "Texture2D");
     let material_class = b.import("Engine", "Class", 0, "Material");
-    b.export(texture_class, 0, "Diffuse", vec![0xCD; 16]);
+    b.export(
+        texture_class,
+        0,
+        "Diffuse",
+        [&[0; 4][..], &[0xCD; 16]].concat(),
+    );
     let mut mat = Vec::new();
+    Builder::i32s(&mut mat, &[0]); // NetIndex
     b.tag(&mut mat, "Values", "ArrayProperty", raw.len() as i32 * 4);
     Builder::i32s(&mut mat, raw);
     b.none(&mut mat);
@@ -233,7 +240,7 @@ fn with_new_export_class(tail: &[u8], class_index: i32) -> (Vec<u8>, Vec<u8>) {
         package_guid: [0; 4],
     };
     let mut data = Vec::new();
-    Builder::i32s(&mut data, &[none, 0]);
+    Builder::i32s(&mut data, &[-1, none, 0]);
     data.extend_from_slice(tail);
     session.add_export(entry, data);
     (stock_bytes, session.finish().unwrap())
@@ -424,7 +431,8 @@ fn negative_tag_size_does_not_reparse_or_panic() {
         gen_net_obj_count: Vec::new(),
         package_guid: [0; 4],
     };
-    session.add_export(entry, negative_size_tag(bad, int_type));
+    let tag = negative_size_tag(bad, int_type);
+    session.add_export(entry, [&(-1i32).to_le_bytes()[..], &tag].concat());
     let patched = session.finish().unwrap();
     let report = run("vf-negsize", &stock_bytes, &patched, &[], &[]);
     assert!(!report.ok, "{:?}", report.lines);

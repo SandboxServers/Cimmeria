@@ -9,10 +9,10 @@
 //! table (`PatchSession::add_depends`).
 //!
 //! Known limits, kept honest because the K14 verifier shares them:
-//! - A `Properties` body is tagged properties then `None` with no NetIndex
-//!   prefix, because `verify` check 4 parses a new export from offset 0. A
-//!   real `Object` export carries a 4-byte NetIndex first; that mismatch is the
-//!   known K14 gap and is not fixed here.
+//! - A `Properties` body is an `Object`: NetIndex -1, then its tagged
+//!   properties, then `None`. A new component or actor is refused: a component
+//!   needs its TemplateOwnerClass prefix (`CloneOf` a donor component instead),
+//!   and an actor needs a level.
 //! - `CloneOf` and `clone_subtree` copy a class's native tail only when K11's
 //!   `tail_copies_verbatim` allows it; any other tail is refused.
 
@@ -35,12 +35,15 @@ fn bad<T>(msg: impl Into<String>) -> Result<T> {
     Err(UpkError::Parse(msg.into()))
 }
 
+/// `RF_HasStack`: the object serializes an `FStateFrame` first (as in `layout`).
+const RF_HAS_STACK: u64 = 0x0200_0000_0000_0000;
+
 /// What the new export's serial data is.
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 pub enum ExportBody {
     /// The bytes of stock export `export` (1-based), NetIndex set to -1.
     CloneOf { export: i32 },
-    /// Tagged properties then `None`, no tail.
+    /// NetIndex -1, tagged properties, then `None`; no tail.
     Properties(Vec<FieldEdit>),
 }
 
@@ -145,7 +148,7 @@ pub fn donor_tail_len(s: &PatchSession, class: &str, export: i32) -> Result<u32>
 
 fn properties_bytes(s: &mut PatchSession, fields: &[FieldEdit]) -> Result<Vec<u8>> {
     let mut seen: Vec<(String, i32)> = Vec::new();
-    let mut out = Vec::new();
+    let mut out = (-1i32).to_le_bytes().to_vec();
     for f in fields {
         let key = (f.name.to_lowercase(), f.array_index);
         if seen.contains(&key) {
@@ -188,7 +191,19 @@ pub fn create_export(session: &mut PatchSession, spec: &NewExport) -> Result<i32
             let flags = session.raw_export(donor)?.export_flags;
             (donor_bytes(session, &spec.class, *export)?.0, flags)
         }
-        ExportBody::Properties(fields) => (properties_bytes(session, fields)?, 0),
+        ExportBody::Properties(fields) => {
+            // The prefix a Properties body cannot write: an FStateFrame (actor)
+            // or a TemplateOwnerClass (component) comes before the NetIndex.
+            if spec.object_flags & RF_HAS_STACK != 0 {
+                return bad("a new actor needs a level");
+            }
+            if spec.class.ends_with("Component") {
+                return bad(
+                    "a new component needs its template prefix; use CloneOf of a donor component",
+                );
+            }
+            (properties_bytes(session, fields)?, 0)
+        }
     };
     let class_index = class_import(session, &spec.class_package, &spec.class);
     let name_index = session.ensure_name_with_flags(&spec.name, NAME_LOAD_MASK);

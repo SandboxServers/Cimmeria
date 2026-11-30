@@ -21,6 +21,7 @@
 pub mod depends;
 pub mod export_create;
 mod host_splice;
+mod layout;
 pub mod name_audit;
 mod object_clone;
 mod property_remap;

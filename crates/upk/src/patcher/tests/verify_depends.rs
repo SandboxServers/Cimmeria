@@ -78,7 +78,7 @@ fn appended_lists_and_added_refs_verify() {
         package_guid: [0; 4],
     };
     let mut data = Vec::new();
-    Builder::i32s(&mut data, &[none, 0]);
+    Builder::i32s(&mut data, &[-1, none, 0]);
     session.add_export(entry, data);
     session.add_depends(2, 3).unwrap();
     session.add_depends(3, -1).unwrap();

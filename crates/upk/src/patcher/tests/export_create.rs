@@ -438,3 +438,35 @@ fn new_export_depends_and_parent_list_are_written() {
     assert_eq!(r.depends_list(3).unwrap(), vec![1]);
     assert_eq!(r.depends_list(2).unwrap(), vec![-1, 3]);
 }
+
+#[test]
+fn created_properties_export_starts_with_netindex() {
+    let input = write_temp("ec-netindex-in", &plain_package());
+    let output = temp_path("ec-netindex-out");
+    // 0x0001_0000_0000_0000 is RF_LoadForClient, so check 6 walks the export.
+    let spec = r#"[{"name":"Node","class":"Material","class_package":"Engine","outer":1,
+        "object_flags":281474976710656,
+        "body":{"Properties":[{"name":"Count","value":{"Int":5}}]}}]"#;
+    let (input, output_s) = (input.to_str().unwrap(), output.to_str().unwrap());
+    let report = create_verified(input, output_s, spec, None, |_| {}).unwrap();
+    assert!(report.ok, "{:?}", report.lines);
+    let out = Package::open(&output).unwrap();
+    let data = out.read_export_data(&out.exports[2]).unwrap();
+    assert_eq!(data[..4], (-1i32).to_le_bytes());
+}
+
+#[test]
+fn created_properties_component_or_actor_is_refused() {
+    let mut s = open("ec-refuse", &plain_package());
+    let props = || ExportBody::Properties(vec![int_field("Count", 1)]);
+    let component = node("C", "StaticMeshComponent", 1, props());
+    let err = create_export(&mut s, &component).unwrap_err().to_string();
+    assert!(
+        err.contains("a new component needs its template prefix"),
+        "{err}"
+    );
+    let mut actor = node("A", "Material", 1, props());
+    actor.object_flags = 0x0200_0000_0000_0000; // RF_HasStack
+    let err = create_export(&mut s, &actor).unwrap_err().to_string();
+    assert!(err.contains("a new actor needs a level"), "{err}");
+}

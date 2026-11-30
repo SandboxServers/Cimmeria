@@ -8,11 +8,13 @@
 //! `ArrayProperty` is read as a list of object refs whenever its size is
 //! `4 + 4 * count`; a changed or new 4-byte-element array of other data is
 //! checked as refs too and needs checking by hand. A top-level array equal
-//! byte for byte to the stock array is skipped.
+//! byte for byte to the stock array is skipped. A touched or new export's
+//! property list is read after its serialization prefix (see `layout`).
 
 use byteorder::{ByteOrder, LittleEndian};
 use serde::Deserialize;
 
+use super::layout::props_start;
 use super::name_audit::audit_client_names;
 use super::verify_depends;
 use crate::error::{Result, UpkError};
@@ -63,7 +65,8 @@ pub fn parse_expect(json: &str) -> Result<Vec<Expect>> {
 ///    a real entry; every stock export keeps its entry, and a touched export
 ///    may change only `serial_size` and `serial_offset`;
 /// 3. every stock export not in `touched` has byte-identical data;
-/// 4. every touched or new export reparses with its `None` terminator, and
+/// 4. every touched or new export reparses after its serialization prefix
+///    with its `None` terminator, and
 ///    its bytes after it equal the stock tail (a new export carries exactly
 ///    `Expect.tail_bytes` bytes, 0 when unset);
 /// 5. every object ref in a touched or new export's properties, including
@@ -264,7 +267,8 @@ fn tails(stock: &Package, patched: &Package, touched: &[i32], expect: &[Expect])
         let data = patched
             .read_export_data(export)
             .map_err(|e| e.to_string())?;
-        let Some((_, end)) = parse_tagged_properties_strict(&data, 0, &patched.names) else {
+        let start = list_offset(patched, export, number as usize, &data)?;
+        let Some((_, end)) = parse_tagged_properties_strict(&data, start, &patched.names) else {
             return Err(format!(
                 "export {number} does not reparse: no None terminator"
             ));
@@ -302,13 +306,30 @@ fn tails(stock: &Package, patched: &Package, touched: &[i32], expect: &[Expect])
 
 /// The bytes after the `None` terminator of stock export `index` (0-based).
 fn stock_tail(stock: &Package, index: usize) -> std::result::Result<Vec<u8>, String> {
-    let data = stock
-        .read_export_data(&stock.exports[index])
-        .map_err(|e| e.to_string())?;
-    let Some((_, end)) = parse_tagged_properties_strict(&data, 0, &stock.names) else {
+    let export = &stock.exports[index];
+    let data = stock.read_export_data(export).map_err(|e| e.to_string())?;
+    let start = list_offset(stock, export, index + 1, &data)?;
+    let Some((_, end)) = parse_tagged_properties_strict(&data, start, &stock.names) else {
         return Err(format!("stock export {} has no None terminator", index + 1));
     };
     Ok(data[end..].to_vec())
+}
+
+/// Where export `number`'s property list starts in `data`. Fails when the data
+/// is too short to hold its serialization prefix and one tag's worth of bytes.
+fn list_offset(
+    package: &Package,
+    export: &ExportEntry,
+    number: usize,
+    data: &[u8],
+) -> std::result::Result<usize, String> {
+    let start = props_start(package, export);
+    if data.len() < start + 8 {
+        return Err(format!(
+            "export {number} is shorter than its serialization prefix"
+        ));
+    }
+    Ok(start)
 }
 
 fn object_refs(stock: &Package, patched: &Package, touched: &[i32], expect: &[Expect]) -> Outcome {
@@ -335,14 +356,17 @@ fn object_refs(stock: &Package, patched: &Package, touched: &[i32], expect: &[Ex
         let data = patched
             .read_export_data(export)
             .map_err(|e| e.to_string())?;
-        let (mut props, _) = parse_tagged_properties_with_end(&data, 0, &patched.names);
+        let start = list_offset(patched, export, number as usize, &data)?;
+        let (mut props, _) = parse_tagged_properties_with_end(&data, start, &patched.names);
         if index < stock.exports.len() {
             // A stock array the patch left alone is not ours to judge: a float
             // or int array of size 4 + 4n would read as bogus object refs.
+            let stock_export = &stock.exports[index];
             let old = stock
-                .read_export_data(&stock.exports[index])
+                .read_export_data(stock_export)
                 .map_err(|e| e.to_string())?;
-            let (stock_props, _) = parse_tagged_properties_with_end(&old, 0, &stock.names);
+            let old_start = list_offset(stock, stock_export, index + 1, &old)?;
+            let (stock_props, _) = parse_tagged_properties_with_end(&old, old_start, &stock.names);
             props.retain(|p| {
                 !matches!(&p.value, PropValue::Array(b) if stock_props.iter().any(|s| {
                     s.name == p.name
