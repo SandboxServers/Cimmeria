@@ -394,9 +394,14 @@ pub fn create_verified(
 ) -> Result<VerifyReport> {
     let scratch = format!("{output}.partial");
     // The scratch file is written before the check, so it must never be the input.
-    if std::path::Path::new(input).canonicalize().ok()
-        == std::path::Path::new(&scratch).canonicalize().ok()
-    {
+    // Two missing paths do not count as the same file: both canonicalize to Err.
+    if matches!(
+        (
+            std::path::Path::new(input).canonicalize(),
+            std::path::Path::new(&scratch).canonicalize()
+        ),
+        (Ok(a), Ok(b)) if a == b
+    ) {
         return bad(format!("{scratch} is the input; choose another output"));
     }
     let mut session = PatchSession::open(input)?;

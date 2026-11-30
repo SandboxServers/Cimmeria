@@ -308,6 +308,25 @@ fn create_verified_refuses_a_partial_scratch_that_is_the_input() {
 }
 
 #[test]
+fn create_verified_with_missing_input_reports_the_open_error() {
+    // Both paths missing: neither canonicalizes, so the input is not "the input".
+    let input = temp_path("ec-missing-in");
+    let output = temp_path("ec-missing-out");
+    let good = r#"[{"name":"Node","class":"Material","class_package":"Engine","outer":1,
+        "body":{"Properties":[{"name":"Count","value":{"Int":5}}]}}]"#;
+    let err = create_verified(
+        input.to_str().unwrap(),
+        output.to_str().unwrap(),
+        good,
+        None,
+        |_| {},
+    )
+    .unwrap_err()
+    .to_string();
+    assert!(!err.contains("is the input"), "{err}");
+}
+
+#[test]
 fn clone_of_copies_donor_and_passes_tail_to_expect() {
     let mut s = open("ec-cloneof", &plain_package());
     let spec = r#"[{"name":"Copy","class":"StaticMeshComponent","class_package":"Engine","outer":1,"body":{"CloneOf":{"export":2}}}]"#;

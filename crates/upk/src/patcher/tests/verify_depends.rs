@@ -170,3 +170,13 @@ fn unparseable_stock_span_must_stay_byte_equal() {
     let changed = 0i32.to_le_bytes();
     assert!(depends_lists(&stock, 1, &changed, 1, 0).is_err());
 }
+
+#[test]
+fn unparseable_stock_span_with_added_exports_fails() {
+    // Three bytes are not list form. Same span with one export added must fail:
+    // no list was appended, so the table is no longer one list per export.
+    let span = [1u8, 2, 3];
+    let err = depends_lists(&span, 2, &span, 3, 0).unwrap_err();
+    assert!(err.contains("exports were added"), "{err}");
+    assert!(depends_lists(&span, 2, &span, 2, 0).is_ok());
+}

@@ -19,8 +19,8 @@ pub fn depends_lists(
 ) -> std::result::Result<String, String> {
     let stock = match DependsTable::parse(stock_span, stock_exports) {
         Ok(table) => table,
-        // Not list form: only a patch that left the span alone can pass.
-        Err(_) if patched_span == stock_span => {
+        // Not list form: only a patch that left the span and the export count alone can pass.
+        Err(_) if patched_span == stock_span && patched_exports == stock_exports => {
             return Ok(format!(
                 "stock depends span ({} bytes) is not one list per export; patched span byte-equal",
                 stock_span.len()
@@ -28,7 +28,7 @@ pub fn depends_lists(
         }
         Err(e) => {
             return Err(format!(
-                "stock depends span is not one list per export ({e}) and the patched span differs"
+                "stock depends span is not one list per export ({e}) and the patched span differs or exports were added"
             ));
         }
     };
