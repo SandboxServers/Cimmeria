@@ -22,7 +22,7 @@ All five result codes map to an event (2002 to 2006), so `no_event_for_result_co
 - Rows for the NM-D09 and NM-D18 readers:
   - NID (template 24): `T24 A559 "Automatic Weapon Auto Attack"` has sequences on every hit cell (313 to 317). NID is not `no_event_set` on any cell.
   - The armed human 1395: `T1395 A559` (313 to 317) and `T1395 A595 "Automatic Weapon Melee AA"` (348 to 352). Both have full sequence coverage.
-  - Bull Jaffa: the test uses template ids only, and this worknote does not map a name to an id. Bull Jaffa's template id is UNRESOLVED here; its rows are in the table once its id is confirmed.
+  - Bull Jaffa (template 82, spawn 14363; id from registry/roster-owners.md): `T82 A733 "Fists Melee AA"` has sequences on every hit cell (348 to 352). It is not `no_event_set` on any cell, so a missing hit animation on Bull Jaffa does not come from an empty event set; the cause lies elsewhere (stance set, see registry/bindings-humanoid.md rows 46-47).
 - Empty cells: the `no_event_set` rows are the Bite (T74, T71 with A983), the Straegis Beacon Pulse (T77 A3510), the Titan abilities (T79 A3500 to A3503) and the player's Pistol Shot (A592), Heal Focus (A597), Medical Attention (A1218) and Health Heal (A1646). No row shows `no_sequence_for_event`.
 - The revert proof was run: one pinned value (T75 A1433 `2002=348`) was changed to 999, and the test failed with 0 passed, 1 failed. The value was restored and the test passed again (1 passed, 0 skipped), so the DB ran.
 

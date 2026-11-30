@@ -1,5 +1,5 @@
-//! Hit-reaction coverage per combat event set (NM-C11, `TEST ONLY / NOT
-//! TESTED LIVE` until the lane run is recorded).
+//! Hit-reaction coverage per combat event set (NM-C11, TEST ONLY: pins
+//! current behaviour, not a fix).
 //!
 //! For every roster NPC's abilities and the player's debug kit, the table
 //! shows which result code (events 2002-2006) plays a hit sequence and which
