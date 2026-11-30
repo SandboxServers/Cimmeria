@@ -164,7 +164,7 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [ScavDog attack binding (NY-06)](scavdog-attack-binding-ny06.md) — Effect_Source NVP/useAnims map; FMOD is mob_scav/s/attack; cooked statecast/interupt misses "interrupt"
 - [NPC hit SequenceNames, bodies 74/78/81 (NM-C05)](npc-hit-sequence-names-nm-c05.md) — AMBRat no hit; Fighter sHit/sHitC on Playback; Ancient Drone Hit/Hit2 with no list player; playback UNRESOLVED
 - [Goa'uld male stances and hit names (NM-D20)](goauld-male-stances-hit-names.md) — stance weapon bytes, ribbon Weapon=7, no sHitS in in-combat union, log name = cooked AbilityName
-- [Collision cylinder + PawnAppearanceProxy (NM-B03)](collision-cylinder-appearance-proxy.md) — 34/78 UU default for all bodies; native resize 0x00ebcb20 from proxy +0x34..+0x40, writer UNRESOLVED
+- [Collision cylinder + PawnAppearanceProxy (NM-B03/B09)](collision-cylinder-appearance-proxy.md) — 34/78 UU default overwritten; writers 0x00ebca30/50 from mesh bounds, r=0.5*max half-extent
 - [Spawned emitter end paths](spawned-emitter-end-paths.md) — DestroyActor 0x00875290 detaches children; lifespan 0 infinite; EmitterSpawnable self-destroys on finish; BSF_Dead handlers (NM-A23)
 - [Twilla top tree (NM-D22)](twilla-top-tree-nm-d22.md) — Kismet Target resolve uses the resolved mesh's tree; ComponentSlotAttachment.Mesh reaches attached meshes; only SOCKET shared
 - [Pawn BodySet + variant layout (NM-D23)](pawn-bodyset-variant-layout.md) — pawn+0x3c0 = BodySet (writer FUN_00eb4be0); variant = BodyVisuals; socket stride 0x50; dca220 value in EDI

@@ -337,6 +337,8 @@ fallbacks. The reach gate and the melee-first rule are described in [NPC combat 
 **Reach gate and melee-first (NC-20, D-NC4).** The distance gate and the melee-first rule inside
 `NPC_MELEE_RANGE` are described with the selector in [npc-combat-references.md](npc-combat-references.md#shared-stages).
 
+**Turn rate (NY-53d).** NPC facing turns at most 20000 rotator units/s (about 110 deg/s, 1.92 rad/s), the engine `Default__Pawn` RotationRate yaw component (ORIGINAL CLIENT VERIFIED, NR-41b). `facing_tick` steps each NPC yaw toward its `FacingGoal` every 100 ms, and `face_target` and the movement facing writes go through `turn_toward`, so a turn no longer snaps. The PR 2100 UAT shows the client snaps to server facing (Current Cimmeria runtime observed, D-NM2; owner UAT record, not lab-verified). Respawn still sets facing at once. TEST ONLY / NOT TESTED LIVE.
+
 **D-NY3: hold the ranged band (NY-26; RECONSTRUCTED, the legacy had no rule).**
 Owner decision of 2026-11-28. Beyond melee reach, an NPC whose ranged ability
 reaches the target stays in that band and waits for the ability to cool,

@@ -55,6 +55,7 @@ async fn tick(mgr: &mut SpaceManager) {
 async fn stationary_npc_holding_fire_turns_to_face_its_target() {
     let mut mgr = pinned_sentry_fighting([-40.0, 0.0, 0.0]);
     tick(&mut mgr).await;
+    crate::cell::service::npc_ai::settle_facing(&mut mgr);
 
     let npc = mgr.get_entity(200).unwrap();
     assert!(
@@ -77,6 +78,7 @@ async fn stationary_npc_holding_fire_turns_to_face_its_target() {
 async fn target_directly_overhead_does_not_snap_the_npc_to_north() {
     let mut mgr = pinned_sentry_fighting([0.0, 5.0, 0.0]);
     tick(&mut mgr).await;
+    crate::cell::service::npc_ai::settle_facing(&mut mgr);
 
     let yaw = mgr.get_entity(200).unwrap().direction.y;
     assert!(

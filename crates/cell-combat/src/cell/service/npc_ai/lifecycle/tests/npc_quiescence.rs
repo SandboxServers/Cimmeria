@@ -277,6 +277,7 @@ async fn submit_turns_the_npc_to_face_the_player_it_surrendered_to() {
     content_sets_submit(&mut mgr, NPC);
     let (tx, _rx) = mpsc::channel(64);
     run_ai_tick(&tx, &mut mgr).await;
+    crate::cell::service::npc_ai::settle_facing(&mut mgr);
 
     let npc = mgr.get_entity(NPC).unwrap();
     let expected = 10.0_f32.atan2(20.0);
@@ -321,6 +322,7 @@ async fn submit_faces_the_highest_threat_attacker() {
     content_sets_submit(&mut mgr, NPC);
     let (tx, _rx) = mpsc::channel(64);
     run_ai_tick(&tx, &mut mgr).await;
+    crate::cell::service::npc_ai::settle_facing(&mut mgr);
 
     let yaw = mgr.get_entity(NPC).unwrap().direction.y;
     assert!(
