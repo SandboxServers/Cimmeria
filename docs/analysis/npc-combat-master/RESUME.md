@@ -1,32 +1,32 @@
 # RESUME: npc-combat-master
 
-Campaign: master NPC combat reconstruction (handoff `evidence/lomiada-master-handoff-2026-11-29.txt`, UAT of PR #2100). Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md).
+Campaign: master NPC combat reconstruction (handoff `evidence/lomiada-master-handoff-2026-11-29.txt`, UAT of PR #2100). Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md); review 3 [work-packets-r3a.md](work-packets-r3a.md), [work-packets-r3b.md](work-packets-r3b.md), follow-up [work-packets-r3c.md](work-packets-r3c.md). Owner decisions, one list: [owner-decisions.md](owner-decisions.md). Patcher reference (campaign-neutral): [docs/engine/upk-patcher-capabilities.md](../../engine/upk-patcher-capabilities.md).
 
-## State (2026-11-29)
+## State (2026-11-30)
 
-- Design: 105 packets, 29 waves (the NM-D05 ruling added NM-D05-F1 to D1). Nothing is live-verified; no PR #2100 UAT defect is fixed on `main` yet.
-- Docs PR #2102 (branch `npc-combat-master/docs-2`, worktree `npc-master`) carries the amendment, its review fixes and these owner answers. Docs branch `npc-combat-master/docs-3` (worktree `npc-master3`) carries the rule-11 respec of NM-C01, C02 and D06 (2026-11-29).
-- First wave: all 17 packets closed their packet loop (Reviewed-ship): NM-A01, A03, A04, A05, A06, B01, B03, B05, B06, B08, C05, C06, D03, D04, D05, F01, F02.
-- Integration branches `a1`/`a2`/`b1`/`c1`/`d1`/`f1-integration` sit at 4ab549d29; `ops` is filling them in the worktrees `int-a1`, `int-a2`, `int-b1`, `int-c1`, `int-d1`, `int-f1` (a `nm-int1` worktree also exists).
+- Design: 127 packets, 34 waves. Review 3 (main 0c2a641ec, after PR #2105) added 18 packets (K0, V0, R1, E0b, NM-F07, NM-A20); Lomiada's follow-up added NM-B11, B12, B13 (B2) and wave G0 (NM-G08). Every point §§ 1-18 has a disposition: [worknotes/lomiada-review-3.md](worknotes/lomiada-review-3.md), sub-points in [worknotes/lomiada-review-3-subpoints.md](worknotes/lomiada-review-3-subpoints.md). Nothing is live-verified.
+- The amendment and follow-up sit on branch `npc-combat-master/lomiada-review-3` (worktree `nm-review3`), committed, not pushed.
+- NM-K01 is on main (#2105). NM-C01's route stays STRONGLY INFERRED until NM-V00 or C14 verifies it (Lomiada accepted 2026-11-30). Other packet states: the README packet table.
 - Attribution: the Haiku trailers on NM-A04 (1bf76beda, 4c10bc727) and NM-B06 (b8384ed6d, 2078684b8) are truthful; never reword them.
 
-## Decisions (see README Decisions)
+## Decisions (see owner-decisions.md)
 
-- Owner 2026-11-29: D-NM5..D-NM11, D-NM15, D-NM19..D-NM21 as recorded.
-- Owner 2026-11-29: D-NM24 YES (D-NM8 widened to the whole Titan animation patch: K02, K03); D-NM25 YES (lab checkpoints V01..V04; each run still needs the user's yes); D-NM26 point 5 PRE-APPROVED (the release flow does the colo DEVELOPER_MODE step at each wave boundary without asking).
-- D-NM22, D-NM26 points 1-4 (user): PR, repo release and colo release per wave boundary; Daniel Jackson posts each release; owner signs any client manifest (NM-K10).
-- D-NM27 (architect, pending): K01 node-export creation vs a Known limitation for the Ancient Drone 81 and Titan one-shots; ruled when NM-C02 and NM-D06 return `none fits: needs a new export`. NM-K02, K03 and K08 gates wait on it.
-- No owner decision is open. NM-K10 (per-patch signing) and spec-at-gate calls stay with the owner.
+- Answered: D-NM5..11, 15, 19..22, 24..26; 2026-11-30 **D-NM28** APPROVED, **D-NM29** YES.
+- D-NM27 (architect): ruled per operation after NM-K11 and NM-K13 (OD-1).
+- Conditional, BlockedDecision when their gate is reached: OD-2 Ashrak armour tier (NM-D15), OD-3 D-NM31 NPC-to-NPC separation (NM-B12), OD-4 large-body radius source (NM-B04). Per item: OD-5..OD-8. Lab yes per run (OD-9, user).
 
 ## Next actions
 
-1. `ops`: merge the Reviewed-ship packets into their integration branches in each wave's merge order (A1: NM-A06 first); mark each row Integrated on its report.
-2. Then dispatch: NM-C06a once NM-C06 is in `c1-integration`; NM-D05-F1 once NM-D05 is in `d1-integration`; NM-B09 once `b2-integration` is cut (NM-B04 waits on B09 and B05).
-3. Still Ready with no commit yet: NM-A02, A07, A09, C04, D01, D02, D12, E09, K01. Rule-11 review done: NM-A08 is ready as written; NM-C01, C02 and D06 were respecified and are Ready. Their briefs name the existing branches `npc-combat-master/NM-<id>` and worktrees `nm-<id>` (at 4ab549d29), and tell the agent to read its section from `origin/main` once docs-3 merges, since the integration branches hold the older text.
-4. When a wave's packets are all in: wave review loop, then the wave PR and release (D-NM22, D-NM26); DEVELOPER_MODE needs no question.
-5. NM-K02, K03 and V01..V04 left BlockedDecision; they are BlockedDependency now and dispatch when their waves merge. Ask the user "may I use the lab now?" before each V run.
+1. `ops`: push `npc-combat-master/lomiada-review-3` and open the docs PR; a fresh `packet-reviewer` reviews it first.
+2. Orchestrator: nothing open for the owner now; ask (AskUserQuestion) only when an OD gate is reached, with the recommendation from owner-decisions.md; record answers with the date.
+3. `ops`: confirm the Desktop Launcher workflow rerun on main after #2105 passed (review 3 § 16); record the run id.
+4. After the PR merges: cut `g0-integration`, dispatch NM-G08; cut `k0-integration` and `r1-integration`, dispatch NM-K11, K12, K14 and the six R1 packets; NM-F07 into `f1-integration`. Rule 12 breaks ties.
+5. After NM-C01 merges (C1): cut `v0-integration`, dispatch NM-C14a; NM-V00 once C14a merges and the user says yes.
+6. After wave B1 merges: cut `b2-integration`; NM-B11 and B13 run with B02 and B09. NM-B12 goes to the architect at its gate.
+7. After wave E0 merges: cut `e0b-integration`, dispatch NM-E16. Amended packets' briefs cite their r3b or r3c row.
 
 ## Rules to remember
 
-- Lab only for NM-V01..V04, NM-G03 and patch lab-loads, each after the user's yes. New opcodes, wire crypto and client UI beyond D-NM8/10/11/24 need their own decision.
+- Lab only for NM-V00, V01..V04, G03 and patch lab-loads, each after the user's yes; each run also grades the § 15 smoke rows.
+- Every result records server commit, client build and patch versions (C14); merged is not deployed.
 - Status docs change once, in NM-G07. Spec-at-gate and rule-11 packets go back to the architect first.

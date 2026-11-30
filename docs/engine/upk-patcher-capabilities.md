@@ -1,0 +1,87 @@
+# UPK patcher capabilities: what a client restoration can edit today
+
+> **Last verified against**: main `0c2a641ec` (2026-11-30). Campaign-neutral reference for any client restoration campaign that edits cooked `.upk` or `.umap` packages through [`crates/upk/src/patcher/`](../../crates/upk/src/patcher/). The binary format and the append-only layout are in [ue3-package-format.md § Writing packages](ue3-package-format.md#writing-packages--the-append-only-patcher). Evidence class of every row: CURRENT CIMMERIA IMPLEMENTATION (code read), TEST ONLY / NOT TESTED LIVE unless the row says a client loaded it.
+
+## Why this file exists
+
+A client restoration campaign (an animation tree, a socket, a map prop, a UI asset) first needs to know which package edits the patcher can make, which it cannot, and how a patched package is proven safe before a client loads it. The NPC combat campaign found that "clone exports" covers only part of what its Titan, Drone and Twilla patches need (Lomiada review 3 § 3, 2026-11-30). This table is the shared answer. A campaign looks up each edit it needs here before it designs a packet, and adds a row for an operation the table does not list.
+
+## Baseline (main 0c2a641ec)
+
+| File | Lines | What it does |
+|---|---|---|
+| `mod.rs` | 510 | `PatchSession`: open, append-only write, name and import helpers (`ensure_name_with_flags`), `level_export_index` |
+| `property_write.rs` | 410 | Tagged-property edits on existing exports (`set-properties`) |
+| `object_clone.rs` | 571 | Clones export subtrees between packages or within one; needs a `Level` export in both |
+| `property_remap.rs` | 306 | Remaps names and refs inside cloned data; `BINARY_STRUCTS` (12 atomic structs) and `OBJECT_ARRAYS` (7 names) |
+| `host_splice.rs` | 169 | Registers a clone: level `Actors` array, parent `SequenceObjects` |
+| `name_audit.rs` | 201 | Finds property names the client would read as `None` (name load bits) |
+| `raw_tables.rs` | 299 | Byte-exact name, import and export table entries |
+| `tests/mod.rs`, `tests/fixtures.rs`, `tests/property_write.rs` | 840, 389, 414 | Fixture packages built in code; no test reads a client file |
+
+CLI `upk_patch` (`crates/upk/src/bin/upk_patch.rs`): `roundtrip`, `audit-names [--from N] [--strict]`, `set-properties <in> <out> --edits <json>` (1-based export refs or `Group.Object` paths), `clone-objects <target_in> <source> <out> --roots ...` (0-based export indexes; `--map`, `--first-at`, `--offset`, `--anchor`, `--yaw-degrees`, `--strip-lightmaps`). Both writing commands refuse to overwrite their input and reopen the output.
+
+`mod.rs` (510) and `tests/mod.rs` (840) are over the soft cap: new work goes in new files, and these take only `mod` lines.
+
+## Operation table
+
+Status: **yes** (supported and tested on fixtures), **partial**, **no**, **never** (outside the append-only design). Owner packet: the packet that builds or extends it. A campaign that changes a row updates it in the same commit.
+
+| Op | Operation | Supported | Reuse | Missing | Validation | Owner packet |
+|---|---|---|---|---|---|---|
+| U1 | Rewrite a package uncompressed, no content change | yes (`roundtrip`) | `mod.rs` writer | -- | reopen; untouched exports byte-identical | -- |
+| U2 | Write Int, Float, Bool, Byte, Name or Object on an existing export (insert before `None` or replace) | yes (`set-properties`) | `property_write.rs` | -- | reparse with `parse_tagged_properties_with_end`; `audit-names --strict` | NM-K01 (done) |
+| U3 | Write a `NameArray`, or copy a property from another export (`CopyFrom`) | yes | `property_write.rs` | -- | as U2 | NM-K01 (done) |
+| U4 | Write a `StrProperty` | no | U2 tag writer | length-prefixed ASCII encoder | as U2 | NM-K12 |
+| U5 | Replace or append an object-ref array (e.g. a mesh's `Sockets`) | no | U2 tag writer | array read-modify-write; element-size check | refs in range; existing elements kept | NM-K12 |
+| U6 | Write a non-atomic struct (tagged fields, then `None`) | no | U2 tag writer | struct writer; field layout from a donor export | reparse; U14 | NM-K15 |
+| U7 | Append elements to a struct array (e.g. `BodyStances`, `Children`) | no | U6 | struct-array append; donor-element copy then override | array size tag matches bytes; refs resolve | NM-K15 |
+| U8 | Write an atomic struct (`Vector`, `Rotator`) as raw fields | no | `BINARY_STRUCTS` list | raw field encoder (other atomic structs refused) | reparse | NM-K15 |
+| U9 | Clone an actor or Kismet subtree into a map package, with placement | yes (`clone-objects`) | `object_clone.rs`, `property_remap.rs` | -- | reopen; `audit-names` on new objects; lab-load | client patches 010, 011, 014 (done) |
+| U10 | Register a clone with its host (level `Actors`, parent `SequenceObjects`) | yes | `host_splice.rs` | other host arrays | reopen; lab-load | -- |
+| U11 | Create a new export (class, outer, archetype, flags) in a package with no `Level` (creature, UI, AnimTree packages) | no | `object_clone.rs` remap helpers | `export_create.rs`; `Level` requirement lifted for non-map packages | new export reparses; class ref is the expected class; U14 | NM-K13 |
+| U12 | Clone a subtree within or between packages that have no `Level` | no | U9 | `clone_subtree` without a `Level` | as U11 | NM-K13 |
+| U13 | Add a missing class or object import | partial (only as part of U9 remap) | `ensure_import_from` | standalone import append | import table append-only; U14 | NM-K13 |
+| U14 | Verify a patched package against its stock source: name and import tables equal stock, untouched export entries and bytes identical, touched entries change only `serial_size` and `serial_offset`, touched exports reparse with their native tail, refs in range and of the expected class, names load | partial (U9 reopens and compares untouched bytes) | reopen in `object_clone.rs`; `name_audit.rs` | one `verify` command for every edit kind | its own fixture tests | NM-K14 |
+| U15 | Remap refs inside object arrays beyond the 7 in `OBJECT_ARRAYS` (`Sockets`, `Children`) and inside struct fields | no | `property_remap.rs` | list entries; struct-field walk | U14 check 5 | NM-K13 |
+| U16 | Keep an export's native tail (bytes after `None`) through an edit | partial (U2 keeps it; no test pins it) | `property_write.rs` | a fixture with a tail | U14 check 4 | NM-K12 (test) |
+| U17 | Name load bits: reuse a name only when its client load bits match | yes (`ensure_name_with_flags`, `audit-names`) | `mod.rs`, `name_audit.rs` | -- | `audit-names --strict` empty on client-loaded exports | -- (patch 010 froze clients; 011 fixed it) |
+| U18 | Activate an AnimTree node, or wire a new node into its parent | no | U7 + U11 | the node's parent and class come from RE per body | U14; lab-load | campaign-specific (NPC combat: NM-K07, K02, K08) |
+| U19 | Delete, rename or reorder an existing export, name or import | never | -- | the format needs every existing byte in place | -- | none (by design) |
+| U20 | Edit bulk data (textures, mesh geometry, sound data) | never in this patcher | -- | a re-layout writer with a bulk-offset fix pass | -- | none; a campaign that needs it raises an owner decision |
+| U21 | Write compressed output | never | -- | output is always uncompressed (`PKG_StoreCompressed` cleared) | -- | none (by design) |
+| U22 | Prove the original client loads the patch | process, not a tool | the lab (`lab-uat` skill) | -- | lab-load before the patch enters a signed manifest | each campaign's lab checkpoint |
+
+## Validation ladder for every patched package
+
+Each step is a separate milestone. A later one never stands in for an earlier one.
+
+1. The edit file names its op rows from the table above. A missing op means a packet, not a workaround.
+2. The output reopens and every touched export reparses (U2, U14).
+3. `upk_patch audit-names <package> --strict` is empty on client-loaded exports (U17).
+4. `upk_patch verify` passes against the stock package (U14, once NM-K14 has merged).
+5. The original client loads it in the lab with no freeze or crash, before it goes into the signed manifest (U22). A swapped manifest entry keeps its `after` links valid.
+6. The behaviour the patch is for is graded in the lab or by a tester, as its own milestone.
+
+## Using this table in a new restoration campaign
+
+1. List each package edit the campaign needs. For each one, record the package, the export (1-based for `set-properties`, 0-based for `clone-objects --roots`) and the op row.
+2. For a row marked **no** or **partial**, check its owner packet. If that packet has merged, the row should already say **yes**; if not, wait for it or cut a packet in the same shape (one op family per packet, fixture tests only, the patcher stays generic).
+3. For a struct or node layout nobody has read yet, find a donor: an export of the same class that already carries the property, in the client's cooked packages (read-only). Use `upk_info --classes` and the `cimmeria-upk-objects` `inspect-export` and `query-index` tools. Record the donor package, the export and the field layout. A donor supplies structure only, never another body's clips, AnimSets or particles.
+4. Rules that hold for every campaign:
+   - No body, package or export index in `crates/upk/src/`. Per-patch edits live in `data/client-patches/<id>/`.
+   - No client bytes are committed; only names, indexes, sizes and layouts.
+   - Every compile goes through the build lane.
+   - A row stays **no** until its tests have merged.
+
+## Consumers
+
+| Campaign | Use | Body-specific detail |
+|---|---|---|
+| npc-combat-master (wave K0) | Titan, Ancient Drone and Twilla animation patches; target-frame Lua patches | `docs/analysis/npc-combat-master/re/upk-patcher-capability-audit.md` (written by NM-K11; its ops O1-O13 map to U4-U18); ledger [npc-combat-master](../analysis/npc-combat-master/README.md) |
+| Debug Area ring patches (client patches 010, 011, 014) | U9, U10, U17 | `data/client-patches/README.md` |
+
+## Related documents
+
+- [ue3-package-format.md](ue3-package-format.md): package layout, property tags, name load bits.
+- [crash-dumps.md](../client/crash-dumps.md): what to do when the client rejects a written package.

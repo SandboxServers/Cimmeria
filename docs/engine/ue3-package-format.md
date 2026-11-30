@@ -558,6 +558,10 @@ upk_patch clone-objects <target_in> <source> <out> --roots 772,1192,216,218 \
 Both commands refuse to write over their input and re-open the output to check
 that every untouched export reads back byte-identical.
 
+Which edits the patcher supports today, which are missing, how a patched
+package is validated and which packet adds each missing edit:
+[upk-patcher-capabilities.md](upk-patcher-capabilities.md).
+
 **Client-load status:** confirmed 2026-09-19. A patched `Castle_CellBlock-fffdfffc`
 (uncompressed, tables at the end, 6 cloned exports) loads in the QA client and
 the cloned actors render. See
@@ -636,5 +640,8 @@ world space; `Brush`/`BlockingVolume` → actor transform;
 - [cover-system.md](../reverse-engineering/findings/cover-system.md) — what the
   cover nodes in these packages do at the gameplay layer, and why the QA build's
   missing nodes matter.
+- [upk-patcher-capabilities.md](upk-patcher-capabilities.md) — per-operation
+  table of what the append-only patcher can edit, and the validation ladder
+  every patched package passes before a client loads it.
 - [crash-dumps.md](../client/crash-dumps.md) — the minidump pipeline to reach
   for when the client rejects a package you have written.
