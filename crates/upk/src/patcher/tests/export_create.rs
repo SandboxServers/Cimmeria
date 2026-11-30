@@ -1,11 +1,11 @@
 //! Tests for `export_create`: new exports and subtree clones in packages that
 //! have no `Level`. Synthetic packages only; nothing here touches a real client file.
 
-use super::fixtures::{write_temp, Builder};
+use super::fixtures::{temp_path, write_temp, Builder};
 use crate::patcher::export_create::{
-    apply_spec, clone_subtree, create_export, ExportBody, NewExport,
+    apply_spec, clone_subtree, create_export, create_verified, ExportBody, NewExport,
 };
-use crate::patcher::property_write::PropertyEdit;
+use crate::patcher::property_write::{list_start, walk, PropertyEdit};
 use crate::patcher::struct_write::FieldEdit;
 use crate::patcher::verify::{verify, Expect, VerifyReport};
 use crate::patcher::PatchSession;
@@ -61,6 +61,16 @@ fn plain_package() -> Vec<u8> {
 /// [1] Root, [2] Seq (outer 1, ParentSequence -> 1, plus `Mat` -> an Engine
 /// import when `with_import`), [3] Leaf (outer 2, ParentSequence -> 2).
 fn tree_package(with_import: bool) -> Vec<u8> {
+    tree_with(with_import, |_, _| {}, &[])
+}
+
+/// [`tree_package`] with `seq_props` writing extra properties into Seq and
+/// `depends` (0-based export index, list) set on the Builder.
+fn tree_with(
+    with_import: bool,
+    seq_props: impl FnOnce(&mut Builder, &mut Vec<u8>),
+    depends: &[(usize, Vec<i32>)],
+) -> Vec<u8> {
     let mut b = Builder::default();
     let seq = b.import("Core", "Class", 0, "Sequence");
     let mat = with_import.then(|| {
@@ -75,13 +85,27 @@ fn tree_package(with_import: bool) -> Vec<u8> {
     if let Some(m) = mat {
         b.object_prop(&mut d, "Mat", m);
     }
+    seq_props(&mut b, &mut d);
     b.none(&mut d);
     b.export(seq, 1, "Seq", d);
     let mut d = vec![0, 0, 0, 0];
     b.object_prop(&mut d, "ParentSequence", 2);
     b.none(&mut d);
     b.export(seq, 2, "Leaf", d);
+    for (index, list) in depends {
+        b.depends.insert(*index, list.clone());
+    }
     b.build()
+}
+
+/// The raw value bytes (count first for an array) of tag `name` in export
+/// `index` (0-based).
+fn tag_value(s: &PatchSession, index: usize, name: &str) -> Vec<u8> {
+    let data = s.export_data(index).unwrap();
+    let start = list_start(s, index).unwrap();
+    let (tags, _) = walk(s, data, start).unwrap();
+    let tag = tags.iter().find(|t| t.name == name).unwrap();
+    data[tag.value.clone()].to_vec()
 }
 
 fn word(data: &[u8], at: usize) -> i32 {
@@ -196,6 +220,9 @@ fn new_node_wired_into_parent_children() {
     let made = apply_spec(&mut s, spec, Some(edits), |_| {}).unwrap();
     assert_eq!(made.created, vec![("Node".to_string(), 3)]);
     assert_eq!(made.touched, vec![1, 3]);
+    assert_eq!(made.expect.len(), 1);
+    assert_eq!(made.expect[0].class.as_deref(), Some("Material"));
+    assert_eq!(made.expect[0].tail_bytes, None);
     let out = s.finish().unwrap();
     let r = reopen("ec-wire-out", &out);
     let parent = r.export_data(0).unwrap();
@@ -242,22 +269,116 @@ fn class_with_uncopyable_tail_is_refused() {
 }
 
 #[test]
-fn cli_runs_verify_and_fails_on_dangling_ref() {
-    // The CLI arm is apply_spec, finish, then verify with the touched refs and
-    // expectations: run that sequence on a spec whose Object ref is out of range.
-    let stock = plain_package();
-    let mut s = open("ec-dangle", &stock);
-    let spec = r#"[{"name":"Bad","class":"Material","class_package":"Engine","outer":1,
+fn create_verified_refuses_dangling_ref_and_writes_nothing() {
+    let input = write_temp("ec-cv-in", &plain_package());
+    let output = temp_path("ec-cv-out");
+    let partial = format!("{}.partial", output.display());
+    let (input, output_s) = (input.to_str().unwrap(), output.to_str().unwrap());
+    let bad = r#"[{"name":"Bad","class":"Material","class_package":"Engine","outer":1,
         "body":{"Properties":[{"name":"Target","value":{"Object":999}}]}}]"#;
-    let made = apply_spec(&mut s, spec, None, |_| {}).unwrap();
-    let out = s.finish().unwrap();
-    let report = run_verify("ec-dangle", &stock, &out, &made.touched, &made.expect);
+    let report = create_verified(input, output_s, bad, None, |_| {}).unwrap();
     assert!(!report.ok, "{:?}", report.lines);
     assert!(
         report.lines.last().unwrap().starts_with("check 5 "),
         "{:?}",
         report.lines
     );
+    assert!(!output.exists());
+    assert!(!std::path::Path::new(&partial).exists());
+    let good = r#"[{"name":"Node","class":"Material","class_package":"Engine","outer":1,
+        "body":{"Properties":[{"name":"Count","value":{"Int":5}}]}}]"#;
+    let report = create_verified(input, output_s, good, None, |_| {}).unwrap();
+    assert!(report.ok, "{:?}", report.lines);
+    assert!(output.exists());
+    assert!(!std::path::Path::new(&partial).exists());
+}
+
+#[test]
+fn clone_of_copies_donor_and_passes_tail_to_expect() {
+    let mut s = open("ec-cloneof", &plain_package());
+    let spec = r#"[{"name":"Copy","class":"StaticMeshComponent","class_package":"Engine","outer":1,"body":{"CloneOf":{"export":2}}}]"#;
+    let made = apply_spec(&mut s, spec, None, |_| {}).unwrap();
+    assert_eq!(made.expect.len(), 1);
+    assert_eq!(made.expect[0].export, 3);
+    assert_eq!(made.expect[0].tail_bytes, Some(4));
+    let out = s.finish().unwrap();
+    let r = reopen("ec-cloneof-out", &out);
+    let d = r.export_data(2).unwrap();
+    assert_eq!(word(d, 0), 0);
+    assert_eq!(word(d, 4), -1);
+    assert_eq!(d[d.len() - 4..], [0u8; 4]);
+}
+
+#[test]
+fn duplicate_spec_names_are_refused() {
+    let mut s = open("ec-dup", &plain_package());
+    let spec = r#"[{"name":"A","class":"Material","class_package":"Engine","outer":1,"body":{"Properties":[]}},
+        {"name":"A","class":"Material","class_package":"Engine","outer":1,"body":{"Properties":[]}}]"#;
+    let err = apply_spec(&mut s, spec, None, |_| {})
+        .unwrap_err()
+        .to_string();
+    assert!(err.contains("already used"), "{err}");
+}
+
+#[test]
+fn clone_subtree_copies_depends_through_the_map() {
+    // Seq (export 2) depends on the Sequence class import; Leaf (export 3)
+    // depends on Seq.
+    let bytes = tree_with(false, |_, _| {}, &[(1, vec![-1]), (2, vec![2])]);
+    let mut target = open("ec-dep-t", &bytes);
+    let source = open("ec-dep-s", &bytes);
+    clone_subtree(&mut target, &source, 2, 1, None).unwrap();
+    let out = target.finish().unwrap();
+    let r = reopen("ec-dep-out", &out);
+    assert_eq!(r.depends_list(4).unwrap(), vec![-1]);
+    assert_eq!(r.depends_list(5).unwrap(), vec![4]);
+}
+
+#[test]
+fn clone_subtree_remaps_sockets_and_children_object_arrays() {
+    let bytes = tree_with(
+        false,
+        |b, d| {
+            b.object_array_prop(d, "Sockets", &[3]);
+            b.object_array_prop(d, "Children", &[3]);
+        },
+        &[],
+    );
+    let mut target = open("ec-arr-t", &bytes);
+    let source = open("ec-arr-s", &bytes);
+    clone_subtree(&mut target, &source, 2, 1, None).unwrap();
+    let out = target.finish().unwrap();
+    let r = reopen("ec-arr-out", &out);
+    // The clone is export 4; its arrays hold the cloned leaf, export 5.
+    for name in ["Sockets", "Children"] {
+        let value = tag_value(&r, 3, name);
+        assert_eq!(word(&value, 0), 1, "{name}");
+        assert_eq!(word(&value, 4), 5, "{name}");
+    }
+}
+
+#[test]
+fn clone_subtree_keeps_children_struct_array() {
+    let bytes = tree_with(
+        false,
+        |b, d| {
+            // One element: a tagged ObjectProperty `Anim` to export 3, then None.
+            let mut element = Vec::new();
+            b.object_prop(&mut element, "Anim", 3);
+            b.none(&mut element);
+            b.struct_array_prop(d, "Children", &[element]);
+        },
+        &[],
+    );
+    let mut target = open("ec-struct-t", &bytes);
+    let source = open("ec-struct-s", &bytes);
+    clone_subtree(&mut target, &source, 2, 1, None).unwrap();
+    let out = target.finish().unwrap();
+    let r = reopen("ec-struct-out", &out);
+    let value = tag_value(&r, 3, "Children");
+    // The element ends with the 4-byte Anim value and the 8-byte None name.
+    let anim = value.len() - 12;
+    assert_eq!(word(&value, anim), 5);
 }
 
 #[test]

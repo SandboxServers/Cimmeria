@@ -44,7 +44,7 @@
 //! sequence takes its own instance number (`_Seq`, `_Seq_0`, `_Seq_1`, ...).
 //! Both refuse to overwrite <in>, and both re-open the output to verify it.
 
-use cimmeria_upk::patcher::export_create::apply_spec;
+use cimmeria_upk::patcher::export_create::create_verified;
 use cimmeria_upk::patcher::name_audit::audit_client_names;
 use cimmeria_upk::patcher::property_write::{apply_edits, parse_edits};
 use cimmeria_upk::patcher::verify::{self as patch_check, parse_expect};
@@ -401,31 +401,18 @@ fn main() {
                 |p: &str| std::fs::read_to_string(p).unwrap_or_else(|e| fail(&e.to_string()));
             let spec = read(flag(&args, "--spec").unwrap_or_else(|| usage()));
             let edits = flag(&args, "--edits").map(read);
-            let mut session = PatchSession::open(input).unwrap_or_else(|e| fail(&e.to_string()));
-            let made = apply_spec(&mut session, &spec, edits.as_deref(), |l| println!("{l}"))
-                .unwrap_or_else(|e| fail(&e.to_string()));
-            let bytes = session.finish().unwrap_or_else(|e| fail(&e.to_string()));
-            // Verify a scratch copy and install it only when every check passes,
-            // so a failed run leaves no output behind.
-            let scratch = format!("{output}.partial");
-            std::fs::write(&scratch, &bytes).unwrap_or_else(|e| fail(&e.to_string()));
-            let report = Package::open(input).and_then(|stock| {
-                let patched = Package::open(&scratch)?;
-                patch_check::verify(&stock, &patched, &made.touched, &made.expect)
-            });
-            let report = report.unwrap_or_else(|e| {
-                let _ = std::fs::remove_file(&scratch);
-                fail(&e.to_string())
-            });
+            // create_verified installs the output only when every check passes.
+            let report =
+                create_verified(input, output, &spec, edits.as_deref(), |l| println!("{l}"))
+                    .unwrap_or_else(|e| fail(&e.to_string()));
             for line in &report.lines {
                 println!("{line}");
             }
             if !report.ok {
-                let _ = std::fs::remove_file(&scratch);
                 process::exit(1);
             }
-            std::fs::rename(&scratch, output).unwrap_or_else(|e| fail(&e.to_string()));
-            println!("wrote {output} ({} bytes, uncompressed)", bytes.len());
+            let size = std::fs::metadata(output).map_or(0, |m| m.len());
+            println!("wrote {output} ({size} bytes, uncompressed)");
         }
         Some("verify") if args.len() >= 4 => {
             // The checks run in order and stop at the first failure, so the last

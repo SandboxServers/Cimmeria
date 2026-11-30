@@ -26,9 +26,10 @@ use super::property_remap::Remapper;
 use super::property_write::{apply_edits, export_index, list_start, parse_edits, walk};
 use super::raw_tables::{RawExport, RawImport};
 use super::struct_write::{field_bytes, FieldEdit};
-use super::verify::Expect;
+use super::verify::{verify, Expect, VerifyReport};
 use super::{PatchSession, NAME_LOAD_MASK};
 use crate::error::{Result, UpkError};
+use crate::package::Package;
 
 fn bad<T>(msg: impl Into<String>) -> Result<T> {
     Err(UpkError::Parse(msg.into()))
@@ -310,7 +311,7 @@ pub struct SpecOutcome {
     pub created: Vec<(String, i32)>,
     /// Created refs plus every stock export an edit changed (1-based).
     pub touched: Vec<i32>,
-    /// One per `CloneOf` export, carrying the donor's tail length.
+    /// One per created export: its class, and the donor's tail length for a `CloneOf`.
     pub expect: Vec<Expect>,
 }
 
@@ -342,14 +343,22 @@ pub fn apply_spec(
         let text = substitute(&item.to_string(), &created);
         let spec: NewExport = serde_json::from_str(&text)
             .map_err(|e| UpkError::Parse(format!("export spec entry {n}: {e}")))?;
-        let new_ref = create_export(session, &spec)?;
-        if let ExportBody::CloneOf { export } = spec.body {
-            expect.push(Expect {
-                export: new_ref,
-                class: Some(spec.class.clone()),
-                tail_bytes: Some(donor_tail_len(session, &spec.class, export)?),
-            });
+        if created.iter().any(|(n, _)| n == &spec.name) {
+            return bad(format!(
+                "export spec entry {n}: name {} is already used; \"@name\" must be unambiguous",
+                spec.name
+            ));
         }
+        let new_ref = create_export(session, &spec)?;
+        let tail_bytes = match spec.body {
+            ExportBody::CloneOf { export } => Some(donor_tail_len(session, &spec.class, export)?),
+            ExportBody::Properties(_) => None,
+        };
+        expect.push(Expect {
+            export: new_ref,
+            class: Some(spec.class.clone()),
+            tail_bytes,
+        });
         report(format!(
             "created {} ({}) as export {new_ref}",
             spec.name, spec.class
@@ -370,4 +379,35 @@ pub fn apply_spec(
         touched,
         expect,
     })
+}
+
+/// The `create-exports` run: applies the spec to `input`, writes the result to
+/// `{output}.partial`, verifies it against `input`, and renames it to `output`
+/// only when every check passes. A failed check removes the scratch file, so no
+/// output is left behind. `report` gets the spec and edit lines as they happen.
+pub fn create_verified(
+    input: &str,
+    output: &str,
+    spec_json: &str,
+    edits_json: Option<&str>,
+    report: impl FnMut(String),
+) -> Result<VerifyReport> {
+    let mut session = PatchSession::open(input)?;
+    let made = apply_spec(&mut session, spec_json, edits_json, report)?;
+    let bytes = session.finish()?;
+    let scratch = format!("{output}.partial");
+    std::fs::write(&scratch, &bytes)?;
+    let verdict = Package::open(input).and_then(|stock| {
+        let patched = Package::open(&scratch)?;
+        verify(&stock, &patched, &made.touched, &made.expect)
+    });
+    let report = match verdict {
+        Ok(report) if report.ok => report,
+        other => {
+            let _ = std::fs::remove_file(&scratch);
+            return other;
+        }
+    };
+    std::fs::rename(&scratch, output)?;
+    Ok(report)
 }
