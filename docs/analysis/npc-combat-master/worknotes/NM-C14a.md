@@ -12,13 +12,13 @@ Worktree: C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-c14a, bra
 
 ## Left
 
-- SequenceOverride entries for 3134 and 3135 in crates/resources/src/base/sequence_overrides.rs are not added. The DB load and server event resolution do not read them. Clients need them to resolve the ids in a live probe; the spec file list excludes that file.
+- SequenceOverride entries for 3134 and 3135: added in review fix pass 1 (see the last section).
 - Sets 1600 and 1612 stay in the seed, unused by the presentation rows.
 - Blocked-on-merge state of NM-V00 unchanged.
 
 ## Next step
 
-Owner decision for NM-V00 or a follow-up: add the two SequenceOverride entries (3134 -> 1001 superAbilityGeneral with the three NVPs each) before the lab probe, if the client must play them.
+None for the overrides: added in review fix pass 1. NM-V00 runs the lab probe.
 
 Last check: clippy -p cimmeria-cell --all-targets -D warnings status=ok exit=0.
 
