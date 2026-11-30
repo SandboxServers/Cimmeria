@@ -12,13 +12,13 @@ Status: deliverable written at `docs/analysis/npc-combat-master/re/oneshot-route
 
 ## Left
 
-1. Check tree search finds `Playback` in each of the five trees (`creature-oneshot-activation.md` § 5).
+1. The `Playback` node exists in each of the five trees (doc § 3, export numbers there). Trace the client's tree search for it (`creature-oneshot-activation.md` § 5).
 2. Kismet-data name feed (`SeqAct_ComponentSlotData` #19-#21 asgard, #758/#759/#779 human): byte-pattern match only; confirm the link direction and the KD field value per body.
 3. Hit names: read from `re/hit-sequence-names.md`.
 
 ## Next step
 
-Item 1: check tree search for `Playback` in the `MOB_ScavDog.upk` tree first (`BS_MOB_ScavDog` #27).
+Item 1: trace the client's tree search for `Playback` from the ScavDog node first (`SGWAnim_SequenceListPlayer` #172 in `MOB_ScavDog.upk`, `BS_MOB_ScavDog` #27).
 
 ## Last check
 
