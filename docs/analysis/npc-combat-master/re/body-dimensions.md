@@ -1,6 +1,7 @@
 # Combat body dimensions per body (NM-B10)
 
 > **Packet**: NM-B10, campaign npc-combat-master, wave R1. Finding: NF-06.
+> Also covers the r3c row NM-B10 (`work-packets-r3c.md:154`); see "B10 amendment".
 > **Date**: 2026-11-30
 > **Status**: `TEST ONLY / NOT TESTED LIVE`. Every value here is a static read of
 > cooked client packages or of the Cimmeria tree. No lab, no x64dbg, no live
@@ -46,7 +47,7 @@ Each value carries an evidence class and a status label:
 | Class | Status label used here |
 |---|---|
 | ORIGINAL CLIENT VERIFIED | Original asset verified |
-| CURRENT CIMMERIA IMPLEMENTATION | Current Cimmeria runtime observed (read from code and seed, not run) |
+| CURRENT CIMMERIA IMPLEMENTATION | Not tested (read from code and seed, not run) |
 | STRONGLY INFERRED | Strongly inferred |
 | RECONSTRUCTED | Reconstructed |
 | UNRESOLVED | Unresolved |
@@ -81,6 +82,10 @@ above, in metres):
 | 76 ScavDog | +Y | 1.07 | 0.79 | 0.46 | STRONGLY INFERRED: the longest axis is Y, as for the other quadrupeds. Bones not checked |
 | 79 Titan | UNRESOLVED | x ±18.5, y ±15.1 | | | UNRESOLVED (NY-54d) |
 | 24 human | +Y? | 0.16 | 0.18 | 0.51 | Reference pose: the X width includes the arms, so the side half-width overstates the body |
+
+Side half-width includes the origin X offset (NY-54d method); the spacing
+proposals below use the box half-extent alone. Check: 115.171 + 1.854 gives
+1.17, 115.171 alone 1.15; 45.440 + 0.184 gives 0.46, 45.440 alone 0.45.
 
 The Titan's bounds span z 0.40-35.27 m; it is the largest body by an order of
 magnitude.
@@ -158,8 +163,8 @@ does not show whether an attack lunges: UNRESOLVED.
 
 ### 5. Seeded server radius or reach today
 
-All rows: CURRENT CIMMERIA IMPLEMENTATION, Current Cimmeria runtime observed
-(read from code and seed at `228cab1cc`; not run).
+All rows: CURRENT CIMMERIA IMPLEMENTATION, Not tested (read from code and seed
+at `228cab1cc`; not run).
 
 | Template | Melee ability (`abilities.sql`) | Melee reach used | Chase stop | Body radius |
 |---|---|---|---|---|
@@ -169,6 +174,11 @@ All rows: CURRENT CIMMERIA IMPLEMENTATION, Current Cimmeria runtime observed
 | 76 | 1433 (ability set 6) | 3.0 m | 1.0 m | none |
 | 79 | 3500 Titan Melee: `is_ranged` false, max 0 | 7.2 m (`npc_melee_reach` row) | 1.0 m | none |
 | 24 | per its ability set (not a melee roster body) | 3.0 m | 1.0 m | none |
+
+Chase stop is `stop_distance(min_range, max_range)` (`policy.rs:58`): 1.0 m for
+every row here because abilities 983, 1433 and 3500 have `min_range` 0; a larger
+minimum raises it. Row 24's 3.0 / 1.0 is the generic default, not read from its
+ability set.
 
 - `NPC_MELEE_RANGE = 3.0`: `crates/cell-combat/src/cell/combat/threat/aggro.rs:112`.
 - `COMBINED_RADII = 1.0`, the chase stop distance:
@@ -201,6 +211,41 @@ Exports column: BodySet, SkeletalMesh, PhysicsAsset, attack AnimSequence.
 Classes: columns 1-3 ORIGINAL CLIENT VERIFIED (scale: STRONGLY INFERRED as the
 runtime value); column 4 UNRESOLVED; column 5 CURRENT CIMMERIA IMPLEMENTATION.
 
+## B10 amendment (r3c): pawn-pawn blocking and hover
+
+Status: static read of the same packages (scratch scan of every export's tagged
+properties, not committed). An absent tag is ORIGINAL CLIENT VERIFIED as absent;
+the effective value depends on the native class default, not read. Not tested live.
+
+### (a) Pawn-pawn blocking
+
+Pawn class: `Default__SGWGamePawn` (536, `SGWGame.u`; collision component 552)
+with subobjects 551-554, and `Default__Pawn` (10293, `Engine.u`). Archetype:
+each template's BodySet, SkeletalMesh and PhysicsAsset.
+
+| Template | Collision flags read (export, 1-based) | Value | Evidence class | Status label |
+|---|---|---|---|---|
+| 71 Carnosaur | 536, 551-554, 10293; BodySet 45, SkeletalMesh 305, PhysicsAsset 48: no `bBlockActors`, `bCollideActors` or `CollisionType` tag | UNRESOLVED | ORIGINAL CLIENT VERIFIED (absence of tags) | Unresolved (native default not read) |
+| 73 Lenny | 536, 551-554, 10293; BodySet 78, SkeletalMesh 344, PhysicsAsset 83: no such tag | UNRESOLVED | ORIGINAL CLIENT VERIFIED (absence of tags) | Unresolved (native default not read) |
+| 75 Rhinolion | 536, 551-554, 10293; BodySet 31, SkeletalMesh 167, PhysicsAsset 38: no such tag | UNRESOLVED | ORIGINAL CLIENT VERIFIED (absence of tags) | Unresolved (native default not read) |
+| 76 ScavDog | 536, 551-554, 10293; BodySet 27, SkeletalMesh 174, PhysicsAsset 36: no such tag | UNRESOLVED | ORIGINAL CLIENT VERIFIED (absence of tags) | Unresolved (native default not read) |
+| 79 Titan | 536, 551-554, 10293; BodySet 33, SkeletalMesh 40, PhysicsAsset 36: no such tag | UNRESOLVED | ORIGINAL CLIENT VERIFIED (absence of tags) | Unresolved (native default not read) |
+| 24 human | 536, 551-554, 10293; BodySet 58, SkeletalMesh 316, PhysicsAsset 120: no such tag | UNRESOLVED | ORIGINAL CLIENT VERIFIED (absence of tags) | Unresolved (native default not read) |
+
+`Default__CylinderComponent` (2848) sets `BlockZeroExtent` true, a component
+default, not a pawn flag; `Default__Pawn` sets only `AvgPhysicsTime`. Pawn-pawn
+blocking stays UNRESOLVED: next source is the native `APawn` default or NM-B09.
+
+### (b) Hover and flight
+
+| Template | Physics mode | Hover height | Export | Evidence class | Status label |
+|---|---|---|---|---|---|
+| 69 Goauld Drone | UNRESOLVED (no per-body flight tag; `PHYS_Flying` is in `SGWGame.u` names with no link to this body) | UNRESOLVED (no hover or float height tag in `MOB_Goauld_Drone.upk`) | BodySet 46, PhysicsAsset 57 | UNRESOLVED | Unresolved (next source: the script or native code that sets the drone's physics mode) |
+| 81 Ancient Drone | UNRESOLVED (no per-body flight tag; `PHYS_Flying` as above) | UNRESOLVED (no hover or float height tag in `MOB_AncientDrone.upk`) | BodySet 36, PhysicsAsset 43 | UNRESOLVED | Unresolved (next source: as for 69) |
+| 1396 Goauld Drone | UNRESOLVED (same body as 69) | UNRESOLVED (same body as 69) | BodySet 46, PhysicsAsset 57 | UNRESOLVED | Unresolved (next source: as for 69) |
+
+Both feed NM-B12 and V02-F. Neither row is closed here.
+
 ## Spacing proposals for NM-B04 (RECONSTRUCTED)
 
 Status: Reconstructed. These are candidates derived from the static numbers
@@ -213,7 +258,7 @@ above. They are not the client's collision radius (B10-2), and none is tested.
 | 75 Rhinolion | 1.72 m | 7.77 m | |
 | 76 ScavDog | 0.45 m | 4.07 m | |
 | 79 Titan | UNRESOLVED | 7.2 m (keep the seeded value) | Bounds include the whole rig; axis unknown |
-| 24 human | 0.34 m (keep the script default) | 3.0 m (unchanged) | The mesh depth (0.17 m) is below the default; the width includes the arms |
+| 24 human | UNRESOLVED (the 0.34 m script default stays only as the current placeholder; mesh depth 0.17 m, width 0.51 m includes the arms) | 3.0 m (unchanged) | The width includes the arms |
 
 - Chase stop candidate: attacker radius + target radius in place of the flat
   1.0 m, with a player at 0.34 m. Example: Rhinolion versus a player would stop
@@ -237,6 +282,8 @@ above. They are not the client's collision radius (B10-2), and none is tested.
 | ScavDog forward axis by bones | Not checked | Bone positions of `MOB_ScavDog`, as NY-54d did for the others |
 | Human attack clips | Package not located | Find the AnimSet the human body sets reference |
 | Runtime rescale by map, Kismet or native code | Not searched | Map placement reads for these templates; the NM-B09 native pass |
+| Pawn-pawn blocking (r3c NM-B10 a): native `APawn` collision default | UNRESOLVED; no package tag sets it | The native `APawn` default, or the NM-B09 native pass |
+| Hover or flight mode of templates 69, 81, 1396 (r3c NM-B10 b) | UNRESOLVED; no hover or float height tag | The script or native code that sets `PHYS_Flying` for these pawns |
 
 ## Method
 
