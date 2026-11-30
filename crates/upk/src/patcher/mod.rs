@@ -22,8 +22,10 @@ mod host_splice;
 pub mod name_audit;
 mod object_clone;
 mod property_remap;
+pub mod property_values;
 pub mod property_write;
 pub mod raw_tables;
+pub mod verify;
 
 use std::collections::{BTreeMap, HashMap};
 use std::ops::Range;

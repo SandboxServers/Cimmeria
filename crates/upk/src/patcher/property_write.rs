@@ -16,7 +16,7 @@
 use byteorder::{ByteOrder, LittleEndian};
 use serde::Deserialize;
 
-use super::{PatchSession, NAME_LOAD_MASK};
+use super::{property_values, PatchSession, NAME_LOAD_MASK};
 use crate::error::{Result, UpkError};
 use crate::package::Package;
 
@@ -46,6 +46,13 @@ pub enum PropertyEdit {
     /// Raw value bytes of the same-named property on another export. Refs
     /// inside the bytes are copied as they are.
     CopyFrom { export: i32 },
+    /// `StrProperty`: length-prefixed ASCII. Non-ASCII text is an error.
+    Str(String),
+    /// `ArrayProperty` of object refs, replaced whole.
+    ObjectArray(Vec<i32>),
+    /// `ArrayProperty` of object refs: the existing elements are kept and these
+    /// are appended. An absent property is inserted with these elements.
+    ObjectArrayAppend(Vec<i32>),
 }
 
 /// `export` is a 1-based export ref (> 0), like the refs inside the package.
@@ -201,6 +208,8 @@ fn resolve(
         PropertyEdit::Name(_) => plain("NameProperty"),
         PropertyEdit::Object(_) => plain("ObjectProperty"),
         PropertyEdit::NameArray(_) => plain("ArrayProperty"),
+        PropertyEdit::Str(_) => plain("StrProperty"),
+        PropertyEdit::ObjectArray(_) | PropertyEdit::ObjectArrayAppend(_) => plain("ArrayProperty"),
         PropertyEdit::CopyFrom { export } => {
             let donor = export_index(session, *export)?;
             let data = session.export_data(donor)?;
@@ -228,10 +237,13 @@ fn name_value(session: &mut PatchSession, name: &str, out: &mut Vec<u8>) {
     out.extend_from_slice(&0i32.to_le_bytes());
 }
 
+/// The value bytes for `edit`. `donor` is the `CopyFrom` source; `base` is the
+/// existing value an `ObjectArrayAppend` adds to (none when the property is absent).
 fn encode(
     session: &mut PatchSession,
     edit: &PropertyEdit,
     donor: Option<Vec<u8>>,
+    base: Option<&[u8]>,
 ) -> Result<Vec<u8>> {
     let mut v = Vec::new();
     match edit {
@@ -252,6 +264,14 @@ fn encode(
             }
         }
         PropertyEdit::CopyFrom { .. } => v = donor.unwrap_or_default(),
+        PropertyEdit::Str(s) => v = property_values::encode_str(s)?,
+        PropertyEdit::ObjectArray(refs) => v = property_values::encode_object_array(refs),
+        PropertyEdit::ObjectArrayAppend(refs) => {
+            v = match base {
+                Some(b) => property_values::append_object_array(b, refs)?,
+                None => property_values::encode_object_array(refs),
+            }
+        }
     }
     Ok(v)
 }
@@ -316,7 +336,19 @@ pub fn set_property_reporting(
             )));
         }
     }
-    let value = encode(session, edit, donor)?;
+    // An object-ref edit needs an existing array of 4-byte refs, or none.
+    if let (Some(t), PropertyEdit::ObjectArray(_) | PropertyEdit::ObjectArrayAppend(_)) =
+        (existing, edit)
+    {
+        property_values::object_array_refs(&data[t.value.clone()]).map_err(|_| {
+            bad(format!(
+                "property {} is an ArrayProperty that is not an object-ref array",
+                t.name
+            ))
+        })?;
+    }
+    let base = existing.map(|t| &data[t.value.clone()]);
+    let value = encode(session, edit, donor, base)?;
 
     let size = if type_name == "BoolProperty" {
         0
