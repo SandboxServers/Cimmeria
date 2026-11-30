@@ -32,25 +32,26 @@ Status: **yes** (supported and tested on fixtures), **partial**, **no**, **never
 | U1 | Rewrite a package uncompressed, no content change | yes (`roundtrip`) | `mod.rs` writer | -- | reopen; untouched exports byte-identical | -- |
 | U2 | Write Int, Float, Bool, Byte, Name or Object on an existing export (insert before `None` or replace) | yes (`set-properties`) | `property_write.rs` | -- | reparse with `parse_tagged_properties_with_end`; `audit-names --strict` | NM-K01 (done) |
 | U3 | Write a `NameArray`, or copy a property from another export (`CopyFrom`) | yes | `property_write.rs` | -- | as U2 | NM-K01 (done) |
-| U4 | Write a `StrProperty` | no | U2 tag writer | length-prefixed ASCII encoder | as U2 | NM-K12 |
+| U4 | Write a `StrProperty` (e.g. a BodySet's `AnimationTreeName`, `Package.Object` form on every client BodySet that has one; also `BodySlot` and `SocketName` inside struct elements) | no | U2 tag writer | length-prefixed ASCII encoder (i32 length including the NUL, the bytes, NUL) | as U2 | NM-K12 |
 | U5 | Replace or append an object-ref array (e.g. a mesh's `Sockets`) | no | U2 tag writer | array read-modify-write; element-size check | refs in range; existing elements kept | NM-K12 |
 | U6 | Write a non-atomic struct (tagged fields, then `None`) | no | U2 tag writer | struct writer; field layout from a donor export | reparse; U14 | NM-K15 |
 | U7 | Append elements to a struct array (e.g. `BodyStances`, `Children`) | no | U6 | struct-array append; donor-element copy then override | array size tag matches bytes; refs resolve | NM-K15 |
 | U8 | Write an atomic struct (`Vector`, `Rotator`) as raw fields | no | `BINARY_STRUCTS` list | raw field encoder (other atomic structs refused) | reparse | NM-K15 |
 | U9 | Clone an actor or Kismet subtree into a map package, with placement | yes (`clone-objects`) | `object_clone.rs`, `property_remap.rs` | -- | reopen; `audit-names` on new objects; lab-load | client patches 010, 011, 014 (done) |
 | U10 | Register a clone with its host (level `Actors`, parent `SequenceObjects`) | yes | `host_splice.rs` | other host arrays | reopen; lab-load | -- |
-| U11 | Create a new export (class, outer, archetype, flags) in a package with no `Level` (creature, UI, AnimTree packages) | no | `object_clone.rs` remap helpers | `export_create.rs`; `Level` requirement lifted for non-map packages | new export reparses; class ref is the expected class; U14 | NM-K13 |
-| U12 | Clone a subtree within or between packages that have no `Level` | no | U9 | `clone_subtree` without a `Level` | as U11 | NM-K13 |
+| U11 | Create a new export (class, outer, archetype, flags) in a package with no `Level` (creature, UI, AnimTree packages) | no | `object_clone.rs` remap helpers | `export_create.rs`; `Level` requirement lifted for non-map packages; U23 for any package with real depends lists (`finish`, `mod.rs:418`, refuses new exports there, and the client's creature packages all have them) | new export reparses; class ref is the expected class; U14 | NM-K13 |
+| U12 | Clone a subtree within or between packages that have no `Level` | no | U9 | `clone_subtree` without a `Level`; U23 as for U11 | as U11 | NM-K13 |
 | U13 | Add a missing class or object import | partial (only as part of U9 remap) | `ensure_import_from` | standalone import append | import table append-only; U14 | NM-K13 |
 | U14 | Verify a patched package against its stock source: name and import tables equal stock, untouched export entries and bytes identical, touched entries change only `serial_size` and `serial_offset`, touched exports reparse with their native tail, refs in range and of the expected class, names load | partial (U9 reopens and compares untouched bytes) | reopen in `object_clone.rs`; `name_audit.rs` | one `verify` command for every edit kind | its own fixture tests | NM-K14 |
 | U15 | Remap refs inside object arrays beyond the 7 in `OBJECT_ARRAYS` (`Sockets`, `Children`) and inside struct fields | no | `property_remap.rs` | list entries; struct-field walk | U14 check 5 | NM-K13 |
-| U16 | Keep an export's native tail (bytes after `None`) through an edit | partial (U2 keeps it; no test pins it) | `property_write.rs` | a fixture with a tail | U14 check 4 | NM-K12 (test) |
+| U16 | Keep an export's native tail (bytes after `None`) through an edit | partial (U2 keeps it; no test pins it; U9 copies a tail only if it is at most 8 zero bytes or an empty-LOD SMC tail, `object_clone.rs:333-344`) | `property_write.rs` | a fixture with a non-zero tail. Client reads: AnimTree node classes, `SkeletalMeshSocket`, `ComponentKismetData`, `AnimTree` and `BodySet` have no tail; `BodyComponent` has 8 bytes, not all zero (edit in place only); `SkeletalMesh` has its whole mesh as tail (about 1 MB on the Titan) | U14 check 4 | NM-K12 (test) |
 | U17 | Name load bits: reuse a name only when its client load bits match | yes (`ensure_name_with_flags`, `audit-names`) | `mod.rs`, `name_audit.rs` | -- | `audit-names --strict` empty on client-loaded exports | -- (patch 010 froze clients; 011 fixed it) |
 | U18 | Activate an AnimTree node, or wire a new node into its parent | no | U7 + U11 | the node's parent and class come from RE per body | U14; lab-load | campaign-specific (NPC combat: NM-K07, K02, K08) |
 | U19 | Delete, rename or reorder an existing export, name or import | never | -- | the format needs every existing byte in place | -- | none (by design) |
 | U20 | Edit bulk data (textures, mesh geometry, sound data) | never in this patcher | -- | a re-layout writer with a bulk-offset fix pass | -- | none; a campaign that needs it raises an owner decision |
 | U21 | Write compressed output | never | -- | output is always uncompressed (`PKG_StoreCompressed` cleared) | -- | none (by design) |
 | U22 | Prove the original client loads the patch | process, not a tool | the lab (`lab-uat` skill) | -- | lab-load before the patch enters a signed manifest | each campaign's lab checkpoint |
+| U23 | Add exports to a package whose depends table holds real lists (every creature package read: one list per export, a node's list holds its children, an AnimTree's holds its mesh, AnimSet and root node) | no (`finish`, `mod.rs:418`, refuses; `depends_all_empty` at `mod.rs:115`) | `raw_tables.rs` | depends-table walk and rewrite: existing lists kept, one list appended per new export, the new ref added to its parent's list | reopen; list count equals export count; untouched lists byte-equal; U14 | NM-K13 |
 
 ## Validation ladder for every patched package
 
@@ -78,7 +79,7 @@ Each step is a separate milestone. A later one never stands in for an earlier on
 
 | Campaign | Use | Body-specific detail |
 |---|---|---|
-| npc-combat-master (wave K0) | Titan, Ancient Drone and Twilla animation patches; target-frame Lua patches | `docs/analysis/npc-combat-master/re/upk-patcher-capability-audit.md` (written by NM-K11; its ops O1-O13 map to U4-U18); ledger [npc-combat-master](../analysis/npc-combat-master/README.md) |
+| npc-combat-master (wave K0) | Titan, Ancient Drone and Twilla animation patches; target-frame Lua patches | `docs/analysis/npc-combat-master/re/upk-patcher-capability-audit.md` (written by NM-K11; its ops O1-O17 map to U3-U23, and it holds the donor layouts for `Children`, `BodyStances`, `BodyParticles`, `KismetData` and sockets); ledger [npc-combat-master](../analysis/npc-combat-master/README.md) |
 | Debug Area ring patches (client patches 010, 011, 014) | U9, U10, U17 | `data/client-patches/README.md` |
 
 ## Related documents
