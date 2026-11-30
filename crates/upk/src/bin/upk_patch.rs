@@ -17,7 +17,9 @@
 //! `set-properties` applies a JSON list of tagged-property edits, in order:
 //! `[{"export": <1-based ref or Group.Object path>, "name": "...", "array_index": 0,
 //! "value": {"Int": 3}}]`; values are Int, Float, Bool, Byte {enum_name, value},
-//! Name, Object, NameArray and CopyFrom {export}. The first error writes nothing.
+//! Name, Object, NameArray, CopyFrom {export}, Str (plain ASCII), ObjectArray
+//! (replaces the object-ref array) and ObjectArrayAppend (keeps its elements,
+//! appends). The first error writes nothing.
 //!
 //! `roundtrip` rewrites a package uncompressed with no content change.
 //! `clone-objects` copies each root (a 0-based export index in <source>) and
