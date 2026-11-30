@@ -29,6 +29,7 @@ pub mod property_values;
 pub mod property_write;
 pub mod raw_tables;
 pub mod struct_write;
+pub mod subtree_verified;
 pub mod verify;
 pub mod verify_depends;
 mod verify_refs;

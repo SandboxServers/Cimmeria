@@ -7,6 +7,7 @@ pub(crate) mod fixtures;
 mod property_values;
 mod property_write;
 mod struct_write;
+mod subtree_verified;
 mod verify;
 mod verify_depends;
 mod verify_prefix;
