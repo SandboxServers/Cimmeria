@@ -157,3 +157,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Weapon-source Kismet (NY-04)](weapon-source-kismet-ny04.md) — Sing/Burst/Melee/Beam gates; getAmmoType is the Sing-only input; staff/SMG KD keys
 - [Hit-reaction pipeline (NY-03)](hit-reaction-pipeline-ny03.md) — onEffectResults plays nothing; Target KIS keys Hit/HitBurst/HitMelee from Source Weapon KD; Source pawn required
 - [ScavDog attack binding (NY-06)](scavdog-attack-binding-ny06.md) — Effect_Source NVP/useAnims map; FMOD is mob_scav/s/attack; cooked statecast/interupt misses "interrupt"
+- [Collision cylinder + PawnAppearanceProxy (NM-B03)](collision-cylinder-appearance-proxy.md) — 34/78 UU default for all bodies; native resize 0x00ebcb20 from proxy +0x34..+0x40, writer UNRESOLVED
