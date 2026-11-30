@@ -138,7 +138,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K04 Titan Heart and base effects patch (D-NM8)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency. Depends: wave K1a merged (NM-K01); NM-D06, NM-D13 merged; `worknotes/k-plan-coordination.md` names the id.
+- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency. Depends: wave K1a merged (NM-K01); NM-D06, NM-D13 merged; `worknotes/k-plan-coordination.md` names the id; the NM-K18 gate closed ([D-NM33](README.md#decisions), [work-packets-k18.md § Gate closure](work-packets-k18.md#gate-closure)).
 - Branch `npc-combat-master/k04-titan-heart`, worktree `nm-k04` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k04-titan-heart nm-k04`), integration branch `npc-combat-master/k1b-integration`.
 - Commit subject: `feat(client-patch): Straegis Titan Heart and base effects (NM-K04)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-17. Docs rows: Client: `data/client-patches/README.md`.
@@ -188,7 +188,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K05 Creature CachedNodeNames and one-shot activation (D-NM10)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1a. Status: BlockedDependency. Depends: NM-K01, NM-C01, NM-C03, NM-C12 merged; `worknotes/k-plan-coordination.md` names the id.
+- `Host: windows`. Agent: packet-coder. Wave: K1a. Status: BlockedDependency. Depends: NM-K01, NM-C01, NM-C03, NM-C12 merged; `worknotes/k-plan-coordination.md` names the id; the NM-K18 gate closed ([D-NM33](README.md#decisions), [work-packets-k18.md § Gate closure](work-packets-k18.md#gate-closure)).
 - Branch `npc-combat-master/k05-creature-cached-nodes`, worktree `nm-k05` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k05-creature-cached-nodes nm-k05`), integration branch `npc-combat-master/k1a-integration`.
 - Commit subject: `feat(client-patch): one-shot nodes for creature bodies 71, 73-76 (NM-K05)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-07, NF-08, NF-09. Docs rows: Client: `data/client-patches/README.md`.
@@ -234,7 +234,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K02 Titan AnimTree, BodyStances, idle, movement and attack playback (D-NM24)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency (D-NM24 approved 2026-11-29). Depends: wave K1a merged (NM-K01); NM-D06, NM-C12 merged; `worknotes/k-plan-coordination.md` names the id.
+- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency (D-NM24 approved 2026-11-29). Depends: wave K1a merged (NM-K01); NM-D06, NM-C12 merged; `worknotes/k-plan-coordination.md` names the id; the NM-K18 gate closed ([D-NM33](README.md#decisions), [work-packets-k18.md § Gate closure](work-packets-k18.md#gate-closure)).
 - Branch `npc-combat-master/k02-titan-animtree`, worktree `nm-k02` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k02-titan-animtree nm-k02`), integration branch `npc-combat-master/k1b-integration`.
 - Commit subject: `feat(client-patch): Straegis Titan animation tree, stances, movement and attacks (NM-K02)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-17, NF-07. Docs rows: Client: `data/client-patches/README.md`.
@@ -280,7 +280,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K03 Titan hit reactions, death and phase presentation (D-NM24)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency (D-NM24 approved 2026-11-29). Depends: NM-K02 merged (this patch starts from its output); NM-D06 merged.
+- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency (D-NM24 approved 2026-11-29). Depends: NM-K02 merged (this patch starts from its output); NM-D06 merged; the NM-K18 gate closed ([D-NM33](README.md#decisions), [work-packets-k18.md § Gate closure](work-packets-k18.md#gate-closure)).
 - Branch `npc-combat-master/k03-titan-hit-death-phases`, worktree `nm-k03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k03-titan-hit-death-phases nm-k03`), integration branch `npc-combat-master/k1b-integration`.
 - Commit subject: `feat(client-patch): Straegis Titan hit, death and phase presentation (NM-K03)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-17, NF-08, NF-09. Docs rows: Client: `data/client-patches/README.md`.
