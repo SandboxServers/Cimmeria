@@ -15,6 +15,7 @@ mod disengage_and_switch;
 mod hit_reaction;
 mod jaffa_melee_casts;
 mod lieutenant;
+mod log_names_investigation;
 mod loot_and_respawn;
 mod names;
 mod peaceful_guard;
