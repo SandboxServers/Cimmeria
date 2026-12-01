@@ -6,7 +6,7 @@ Offline only. No lab, no SGW.exe, no write under the client install. Tools saw o
 
 ## Summary
 
-U11 verified on copies (e-socket Properties, e-clone-of CloneOf); U12 verified on copies (leaf e-leaf; branch e-branch-map with --map, after NM-K18-FU15; verify 7/7; audit-names --strict 0 findings); U13 verified on copies (e-new-class); U15 verified on copies (Children: e-branch-map, the cloned Children Anim points at the cloned leaf through --map); U23 verified on copies (check 7 line of e-socket, e-new-class, e-leaf).
+U11 verified on copies (e-socket Properties, e-clone-of CloneOf); U12 verified on copies (leaf e-leaf; branch e-branch-map with --map, after NM-K18-FU15 and NM-K18-FU12; verify 7/7; audit-names --strict 0 findings); U13 verified on copies (e-new-class); U15 verified on copies (Children: e-branch-map, the cloned Children Anim points at the cloned leaf through --map); U23 verified on copies (check 7 line of e-socket, e-new-class, e-leaf).
 
 ## Setup
 
@@ -18,6 +18,7 @@ U11 verified on copies (e-socket Properties, e-clone-of CloneOf); U12 verified o
 | upk_patch.exe sha256 | 3a3e04e258ca1fe16ee8049ef96f7e69fcf2d38ef7eb0868bfa3d8a24acc8b3c |
 | upk_info.exe sha256 | 10b59036aad7e6a01b67c7f948adf57b8d0b02d4cc145938aa1d9a8a69be3120 |
 | Scratch folder | C:\Users\Steve\AppData\Local\Temp\nm-k18\k18e |
+| NM-K18h rerun | worktree base 6816a3252 (merge --no-ff of kvf-integration; FU14, FU2, FU6, FU10, FU15, FU12 in it); upk_patch.exe sha256 D11AE4EA6D886EA61243EAA2BBD83288F102842F8FFA4957313C45B417DEF050, upk_info.exe sha256 2A39F5F8D43E90AA33AC670AF2C73B8040590270615C293C88088B7F17833C40; scratch C:\Users\Steve\AppData\Local\Temp\nm-k18\k18h; the stock copies and the client originals were hashed before and after and are all equal: MOB_TwillaTree.upk 30b5840eb7307bf86947d5700d16559f31266f1e5da70e4806bcc946e4015ead, Castle_CellBlock-fffffffd.umap bde1c54509e4c456eaf757356d55afb0650b379f02bfe2013d76ade04bf790db |
 
 Stock hashes before and after the runs (`$s\stock\*`) equal KV-1: MOB_TwillaTree.upk 2704312 30b5840eb7307bf86947d5700d16559f31266f1e5da70e4806bcc946e4015ead; MOB_AMBRat.upk 279652 8bb32687abdb9de6aa2c4fca262af32287a2d6af7cf4f26c947f184c08af63ea; Castle_CellBlock-fffffffd.umap 261870 bde1c54509e4c456eaf757356d55afb0650b379f02bfe2013d76ade04bf790db. The three originals, hashed read-only after the runs, show the same three values (unchanged).
 
