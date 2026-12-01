@@ -138,6 +138,7 @@ mod off_mesh_sentry;
 mod path_robustness;
 mod pet_kill_credit;
 mod projectile_travel_load;
+mod rooted_body;
 mod selector;
 mod state_machine;
 mod stationary_facing;

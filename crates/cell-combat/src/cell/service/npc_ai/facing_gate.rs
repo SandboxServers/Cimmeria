@@ -58,6 +58,13 @@ pub(super) fn defer_until_facing(
     if target_id == npc_id {
         return false;
     }
+    // A rooted body fires in any direction: it cannot turn to aim (NM-D29).
+    if space_mgr
+        .get_entity(npc_id)
+        .is_some_and(|n| n.is_rooted_body())
+    {
+        return false;
+    }
     let Some((npc, target)) = space_mgr
         .get_entity(npc_id)
         .zip(space_mgr.get_entity(target_id))
