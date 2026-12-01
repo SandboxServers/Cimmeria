@@ -140,6 +140,10 @@ fn rewrite_array(value: &mut [u8], prop_name: &str, rm: &mut Remapper) -> Result
     for i in 0..count {
         let mut ignore = |_: &str, _: &str, _: &mut [u8]| Ok(());
         pos = rewrite_properties(value, pos, rm, &mut ignore).map_err(|e| {
+            // A ref to an uncloned object is the real fault; keep its message.
+            if e.to_string().contains("which is not being cloned") {
+                return e;
+            }
             UpkError::Parse(format!(
                 "element {i} is not a tagged struct and {prop_name} is not a known object array ({e})"
             ))
