@@ -176,6 +176,7 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Organic binding registry + C15 sweep (NM-C03)](organic-binding-registry-c15.md) — name-table sweep recipe; AMBRat/Rhinolion absences verified; Lenny test Kismet in KIS-abilities_tests
 - [Remote yaw filter (NM-T01)](remote-yaw-filter-sgw-avatar.md) — USGWAvatarFilter for mobs/players; extrapolates from previous row, w=(2D/dt+w)/3, no clamp, no render delay
 - [Humanoid turn-in-place (NM-T02)](humanoid-turn-in-place.md) — accumulated yaw > 90 deg plays sTurnR/L; any pawn; hold movement during NPC turns
+- [Client hostility compute (NM-O04)](client-hostility-compute.md) — 0x00dea140 order; generic prop 6 IS read; GameMob vtable slot 11 recompute; only name text coloured, no grey
 - [Remote pawn locomotion (NM-T04)](remote-pawn-locomotion-nm-t04.md) — filter Output writes Actor.Velocity; creature trees speed-only so Run plays while turning; ScavDog Run 975 vs 600 UU/s
 - [NPC tap and loot rights (NM-O01)](npc-tap-and-loot-rights-evidence.md) — tap props CELL_PUBLIC, never client-side; no tap strings in SGW.exe; handler 1301 open
 - [Squad affinity is not original (NM-H04c)](squad-affinity-not-original.md) — cover scorer ally spread has no original weight; only slot exclusivity is data-backed
