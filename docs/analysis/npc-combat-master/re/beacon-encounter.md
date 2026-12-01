@@ -28,8 +28,8 @@ and are the red circles it leaves a telegraph or a residue? It builds on
 
 ## Bottom line
 
-The Beacon was not built to attack. Its client assets describe a stationary relay that wakes,
-calls down reinforcements, links to Straegis Fighters and dies with a large one-shot burst. The
+No Beacon attack is evidenced in the inspected build. Its client assets describe a stationary relay that wakes,
+plays a sky-summon effect (Str-BeaconCall; what it summons is UNRESOLVED), links to Straegis Fighters and dies with a large one-shot burst. The
 only "Beacon attack" in the game today, ability 3510 "Beacon Pulse", is a Cimmeria reconstruction
 (NR-34r option A). It reuses the Beacon's own sky-pillar effect, Str-StraegisBeacon00, on the
 player. The red circles are that pillar's rising ring sprites. They appear after the hit, deal no
@@ -188,7 +188,7 @@ From NM-A22 (export #35165), by name and module type only:
 C2: STRONGLY INFERRED. C18: Strongly inferred, from Original client asset verified module data and
 the Current Cimmeria implementation of 3510.
 
-Reading: on the caster it was authored for, a fixed Beacon, streaks_Dup would emit flat red rings
+Reading: on a fixed body (which body is UNRESOLVED, see Step 1.5), streaks_Dup would emit flat red rings
 that rise up the pillar and fade within about two seconds. That is an ambient "signal" effect. On a
 moving player, the rings are left behind in world space where the player was. Each new cast attaches
 another forever-looping copy (NM-A22, NM-A09), so the circles multiply.
@@ -227,9 +227,9 @@ Not implemented in the inspected original build (for the Straegis set only).
 ## Step 4: the most strongly evidenced design
 
 **Design.** The Straegis Beacon is a stationary, killable relay with no attack of its own. Its life
-cycle is: wake (Str-Beaconactivate, BeaconWake*), stand as a signal pillar (Str-StraegisBeacon00 and
+cycle is (order inferred from asset and anim names; no graph orders the stages): wake (Str-Beaconactivate, BeaconWake*), stand as a signal pillar (Str-StraegisBeacon00 and
 Str-Beaconheart, looping while active), call reinforcements from the sky (Str-BeaconCall,
-`sSkySummon`), link to and buff nearby Fighters (BeaconWakeBuff, the classification-212 dialogs),
+`sSkySummon`), link to Fighters (the classification-212 dialogs; BeaconWakeBuff is a one-shot wake burst, and only its name suggests a buff),
 deactivate (Str-BeaconDeactivate) and die in a one-shot burst (Str-BeaconDeath). The danger to the
 player is the Fighters it calls and supports, not the Beacon itself.
 
@@ -238,8 +238,7 @@ player is the Fighters it calls and supports, not the Beacon itself.
   orbit and levitate (SGW-H05-h1, Retrospective developer recollection) is consistent but adds no
   attack.
 
-**What this means for the red circles.** They belong to the pillar, on the Beacon, while it is
-active. Under this design they should never appear on a player. If the server keeps a Beacon attack,
+**What this means for the red circles.** They belong to the pillar. Whether the pillar was placed on the Beacon is UNRESOLVED: seq 2834 attaches at `Center` and the Beacon mesh has no `Center` socket (NR-41c). Under the relay design they should not appear on a player. If the server keeps a Beacon attack,
 the attack needs its own effect, and the pillar should end (patch 019, a finite `pfx1LifeSpan`, or
 stop sending seq 2834 on the player, per NM-A22).
 
@@ -253,6 +252,7 @@ stop sending seq 2834 on the player, per NM-A22).
 | Where are the Center and Heart sockets? | Beacon mesh has only Loot/Origin | `needs-new-reconstruction` |
 | What do "beacons occasionally show aggression" mean in play? | dialogs only; no ability, effect or anim supports an attack | `needs-new-reconstruction` |
 | What did the 36-50 Beacon (text 8094) do differently? | display name only, empty | `not-searched-exhaustively` |
+| Which body was Str-StraegisBeacon00 authored for, given the Beacon mesh has no Center socket? | Beacon mesh sockets (NR-41c) | `needs-new-reconstruction` |
 
 ### Questions for D-NM40
 
