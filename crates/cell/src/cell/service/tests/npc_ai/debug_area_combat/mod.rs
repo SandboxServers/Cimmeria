@@ -29,7 +29,7 @@ mod cover;
 mod creatures;
 mod death_respawn;
 mod layout_guard;
-pub(crate) mod live_db;
+pub(in crate::cell::service::tests::npc_ai) mod live_db;
 mod reference;
 mod roster;
 

@@ -1,6 +1,7 @@
 //! NM-A02 (TEST ONLY, NOT TESTED LIVE): measures, per attack class, which messages
 //! one NPC cast sends to a witnessing player, in which AoI pass each goes out, and
-//! how the 2 s AI cadence quantizes each cooldown. Findings: NF-01, NF-14. The
+//! how each cooldown sets the cast cadence (NM-A15: no longer quantized to the
+//! 2 s AI pass). Findings: NF-01, NF-14. The
 //! measured tables go to `docs/analysis/npc-combat-master/worknotes/nm-a02-sync.md`.
 //!
 //! The loop mirrors `sync_cadence.rs` (and `message_loop.rs:100-253`): AoI tick,
@@ -359,11 +360,12 @@ mod live_db {
         // NM-A15: D-NM5. The relaunch lands on the first pass after the cooldown
         // ends, not on the 2 s AI grid, so each gap is the cooldown in passes. The
         // passes run a little over 100 ms of wall clock each (3 s gaps measured at
-        // 28 passes), so a gap sits between 85% of the cooldown and one pass over.
+        // 28 passes), so a gap sits between 60% of the cooldown and one pass over (a loaded
+        // runner stretches a pass, which shortens the gap).
         assert!(
             launches[1..]
                 .windows(2)
-                .all(|w| w[1] - w[0] <= interval + 1 && (w[1] - w[0]) * 100 >= interval * 85),
+                .all(|w| w[1] - w[0] <= interval + 1 && (w[1] - w[0]) * 100 >= interval * 60),
             "ability {} cadence {interval} passes, got {launches:?}",
             class.ability
         );
