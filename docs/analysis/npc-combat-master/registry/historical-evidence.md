@@ -264,6 +264,8 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 
 - SGW-H04-f and SGW-H04-g: the transcript is untimed; the level-building remark is placed in the 55:10 chapter by topic switch only.
 - SGW-C15 to SGW-C22: footage, featurette and trailer chapters are Unresolved; not watched, no source or date.
+- SGW-C10 to SGW-C14, SGW-H01-a and SGW-H01-i (EP398 and EP412 archive clips, the 10:30 Leipzig interview and the post-interview chapter): Unresolved; not watched or read, and the pages give no source or date.
+- SGW-H02-g: Unresolved; only the host describes NPCs flanking, and no developer confirms it in that passage.
 - SGW-C23 to SGW-C26: the Bernert and Toole interview bodies and the linked stargateworlds.com interviews are not read for combat; Unresolved.
 - SGW-C45, SGW-C46, SGW-C48, SGW-C50, SGW-C51, SGW-C55, SGW-C59, SGW-C60 (Ten Ton Hammer pages) and SGW-C76 to SGW-C80 (GameSpot video, news and listing pages; one Escapist news page): Unresolved; not read or not watched.
 - Wayback timestamps for L01-L10 and L12-L17 were rechecked on 2026-12-01 (rule 5); L07-L10 and L17 read `none`.
