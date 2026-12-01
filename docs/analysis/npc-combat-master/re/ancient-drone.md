@@ -30,7 +30,7 @@ All rows: ORIGINAL CLIENT VERIFIED, Original asset verified (export properties r
 | 32 | AnimSet | `AncientDrone_Anim` | 13 sequences; `bAnimRotationOnly` False; `PreviewSkelMeshName` `MOB_AN_Android.AN_Android` (an authoring leftover) |
 | 35 | BodySet | `MOB_AncientDrone_BS` | `AnimationTreeName` `MOB_AncientDrone.MOB_AncientDrone_AnimTree`; no `CachedNodeNames` (no `Playback`) |
 
-BlendBySpeed child order (child 0 = random [14], child 1 = `run` [18]) is taken from [turning-creatures.md § 2.8](../registry/turning-creatures.md#28-template-81-lineup-1566-ancient-drone-hover); this pass did not re-decode the `Children` bytes. STRONGLY INFERRED for this pass, ORIGINAL CLIENT VERIFIED in T03b.
+BlendBySpeed child order (child 0 = random [14], child 1 = `run` [18]) is taken from [turning-creatures.md § 2.8](../registry/turning-creatures.md#28-template-81-lineup-1566-ancient-drone-hover); re-decoded in this pass from the `Children` bytes of exports 13 and 14 (object refs 15 and 19 for [13]; 17 and 18 for [14]; refs are 1-based). ORIGINAL CLIENT VERIFIED, Original asset verified.
 
 The package has no `SGWAnim_SequenceListPlayer` (so no `Playback`), no `PlaybackChooser`, no SkelControl, no AimOffset and no Kismet export (§ 7 S1). ORIGINAL CLIENT VERIFIED, confirmed missing from the inspected sources.
 
