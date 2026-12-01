@@ -25,22 +25,28 @@ pub(in crate::cell::service::tests::npc_ai) async fn finish_aim(
 ) {
     // NM-A10b: a deferred NPC holds `AimHeld`: the first forced pass turns it
     // into tolerance and holds it one more tick, the second fires. At most two.
-    let deferred = mgr.pending_ai_retries.iter().any(|id| {
-        mgr.get_entity(*id).is_some_and(|e| {
-            e.extensions.contains::<AimHeld>()
-                || e.extensions.get::<FacingGoal>().is_some_and(|g| {
-                    let d = (g.0 - e.direction.y).rem_euclid(TAU);
-                    d.min(TAU - d) > NPC_AIM_TOLERANCE_RAD
-                })
+    // The held set is captured before the first settle, so only the NPCs the
+    // gate held this tick have their retry deadlines forced, on both passes.
+    let held: Vec<u32> = mgr
+        .pending_ai_retries
+        .iter()
+        .copied()
+        .filter(|id| {
+            mgr.get_entity(*id).is_some_and(|e| {
+                e.extensions.contains::<AimHeld>()
+                    || e.extensions.get::<FacingGoal>().is_some_and(|g| {
+                        let d = (g.0 - e.direction.y).rem_euclid(TAU);
+                        d.min(TAU - d) > NPC_AIM_TOLERANCE_RAD
+                    })
+            })
         })
-    });
-    if !deferred {
+        .collect();
+    if held.is_empty() {
         return;
     }
     for _ in 0..2 {
         settle_facing(mgr);
-        let ids: Vec<u32> = mgr.pending_ai_retries.iter().copied().collect();
-        for id in ids {
+        for &id in &held {
             if let Some(e) = mgr.get_entity_mut(id) {
                 e.ai_retry_at = Some(std::time::Instant::now());
             }

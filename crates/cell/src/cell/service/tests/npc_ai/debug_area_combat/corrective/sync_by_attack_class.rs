@@ -333,6 +333,22 @@ mod live_db {
         let interval = ((cooldown / 2.0).ceil() * 2.0 * 10.0) as usize;
         assert_eq!(launches[0], 56, "ability {} first launch", class.ability);
         assert!(
+            launches.len() >= 2,
+            "ability {} launches again after the first, got {launches:?}",
+            class.ability
+        );
+        // The later launches sit on the grid from the second launch, and the run
+        // must reach every grid slot before its last pass: a stalled sequence
+        // leaves slots empty and fails the count or the spacing.
+        let expected = 1 + (PASSES - 1 - launches[1]) / interval;
+        assert_eq!(
+            launches.len() - 1,
+            expected,
+            "ability {} launches from pass {} every {interval} passes, got {launches:?}",
+            class.ability,
+            launches[1]
+        );
+        assert!(
             launches[1..].windows(2).all(|w| w[1] - w[0] == interval),
             "ability {} cadence {interval} passes, got {launches:?}",
             class.ability
