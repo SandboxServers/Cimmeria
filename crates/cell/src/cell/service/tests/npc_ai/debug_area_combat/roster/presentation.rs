@@ -35,6 +35,12 @@ mod live_db {
     const TWILLA_RANGED: u32 = 340_274;
     /// The Straegis Beacon spawned for the Beacon Pulse test (NR-27b).
     const BEACON: u32 = 340_275;
+    /// The BattleWalker spawned for the Drone Strike test (NM-C13a).
+    const BATTLEWALKER_MELEE: u32 = 340_276;
+    /// The BattleWalker spawned for the Drone Ranged test (NM-C13a).
+    const BATTLEWALKER_RANGED: u32 = 340_277;
+    /// The hostile Malfunctioning Drone spawned for the Drone Ranged test (NM-C13a).
+    const HOSTILE_DRONE: u32 = 340_278;
 
     /// The first `onSequence` id the player receives from `npc_id`, over at
     /// most six passes (an AI tick, then a warmup tick fired at once).
@@ -168,15 +174,16 @@ mod live_db {
     }
 
     /// The Lenny (73) at 1.5 m strikes with Mob Strike (1433), and the first
-    /// `onSequence` the player receives from it is sequence 3122. Revert proof:
-    /// dropping the `(73, 1433)` presentation row sends the humanoid 346 and fails.
+    /// `onSequence` the player receives from it is sequence 3135, the one-shot
+    /// route of NM-C14a (set 1625). Revert proof: dropping the `(73, 1433)`
+    /// presentation row sends the humanoid 346 and fails.
     #[tokio::test]
-    async fn live_db_lenny_strike_sends_sequence_3122() {
+    async fn live_db_lenny_strike_sends_sequence_3135() {
         let pool = require_db_or_skip!();
         assert_eq!(
             first_sequence(&pool, 73, LENNY, 1.5, false).await,
-            Some(3122),
-            "the Lenny's Mob Strike plays sequence 3122"
+            Some(3135),
+            "the Lenny's Mob Strike plays sequence 3135"
         );
     }
 
@@ -217,6 +224,72 @@ mod live_db {
             first_sequence(&pool, 77, BEACON, 8.0, true).await,
             Some(2834),
             "the Beacon Pulse plays sequence 2834"
+        );
+    }
+
+    /// Event sets 1618 to 1620 each resolve their Ability_End event 1001 to their
+    /// own sequence, 3128 to 3130 (NM-C13a). Revert proof: dropping a seed row or
+    /// its `event_sets_sequences` line leaves that key unmapped and fails here.
+    #[tokio::test]
+    async fn live_db_npc_master_sets_resolve() {
+        let pool = require_db_or_skip!();
+        let sequences = load_event_set_sequences(&pool)
+            .await
+            .expect("event set sequences load");
+        assert_eq!(
+            sequences.get(&(1618, 1001)),
+            Some(&3128),
+            "set 1618's Ability_End is sequence 3128"
+        );
+        assert_eq!(
+            sequences.get(&(1619, 1001)),
+            Some(&3129),
+            "set 1619's Ability_End is sequence 3129"
+        );
+        assert_eq!(
+            sequences.get(&(1620, 1001)),
+            Some(&3130),
+            "set 1620's Ability_End is sequence 3130"
+        );
+    }
+
+    /// The BattleWalker (70) at 1.5 m strikes with Drone Strike (1186), and the
+    /// first `onSequence` the player receives from it is sequence 3128, not the
+    /// humanoid 346. Revert proof: dropping the `(70, 1186)` presentation row
+    /// sends 346 and fails here.
+    #[tokio::test]
+    async fn live_db_battlewalker_strike_sends_sequence_3128() {
+        let pool = require_db_or_skip!();
+        assert_eq!(
+            first_sequence(&pool, 70, BATTLEWALKER_MELEE, 1.5, true).await,
+            Some(3128),
+            "the BattleWalker's Drone Strike plays sequence 3128"
+        );
+    }
+
+    /// The BattleWalker (70) at 8 m stays put and fires Drone Ranged (1216), so the
+    /// first sequence is 3129. Revert proof: dropping the `(70, 1216)` presentation
+    /// row makes it play the borrowed drone set and fails here.
+    #[tokio::test]
+    async fn live_db_battlewalker_ranged_sends_sequence_3129() {
+        let pool = require_db_or_skip!();
+        assert_eq!(
+            first_sequence(&pool, 70, BATTLEWALKER_RANGED, 8.0, true).await,
+            Some(3129),
+            "the BattleWalker's Drone Ranged plays sequence 3129"
+        );
+    }
+
+    /// The hostile Malfunctioning Drone (1396) at 8 m stays put and fires Drone
+    /// Ranged (1216), so the first sequence is 3130. Revert proof: dropping the
+    /// `(1396, 1216)` presentation row makes it play the borrowed drone set and fails.
+    #[tokio::test]
+    async fn live_db_hostile_drone_ranged_sends_sequence_3130() {
+        let pool = require_db_or_skip!();
+        assert_eq!(
+            first_sequence(&pool, 1396, HOSTILE_DRONE, 8.0, true).await,
+            Some(3130),
+            "the hostile drone's Drone Ranged plays sequence 3130"
         );
     }
 }

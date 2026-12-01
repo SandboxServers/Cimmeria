@@ -1,7 +1,7 @@
-//! The ScavDog Mob Strike presentation (NY-31, D-NY2, D-NY4). The dog's bite on
-//! 1433 plays its own event set 1600 and sequence 3100 (`scavdog_events.sql`),
-//! not the humanoid set 300. Evidence: `docs/reverse-engineering/findings/
-//! scavdog-attack-binding.md`.
+//! The ScavDog Mob Strike presentation (NY-31, D-NY2, D-NY4), moved onto the
+//! one-shot route by NM-C14a. The dog's bite on 1433 plays its own event set 1624
+//! and sequence 3134 (`creature_v2_events.sql`), not the humanoid set 300. Evidence:
+//! `docs/reverse-engineering/findings/scavdog-attack-binding.md`.
 
 mod live_db {
     use std::time::Instant;
@@ -23,36 +23,102 @@ mod live_db {
 
     /// The ScavDog (template 76) and its test entity id.
     const SCAV_DOG: u32 = 300_210;
+    /// The Kismet route of the one-shot sequences (NM-C14a).
+    const ONE_SHOT_KIS: &str = "KIS-abilities_human.KIS-superAbilityGeneral";
 
-    /// The seeded binding: `(76, 1433)` plays set 1600, whose Ability_End is
-    /// sequence 3100. Revert proof: dropping either seed row fails one assert.
+    /// Sequence `sequence_id` is the one-shot route: event 1001 runs the Kismet
+    /// route, and its NVPs are exactly `animMode`, `oneShotAnim` and
+    /// `one_shot_anim` in seed order, the last two naming `anim`. Revert proof:
+    /// dropping the sequence row or any of the three NVPs fails here.
+    async fn assert_one_shot_sequence(pool: &sqlx::PgPool, sequence_id: i32, anim: &str) {
+        let seqs: Vec<(i32, String)> = sqlx::query_as(
+            "SELECT event_id, kismet_script_name FROM resources.sequences \
+             WHERE sequence_id = $1",
+        )
+        .bind(sequence_id)
+        .fetch_all(pool)
+        .await
+        .expect("sequence query");
+        assert_eq!(
+            seqs,
+            vec![(1001, ONE_SHOT_KIS.to_owned())],
+            "sequence {sequence_id} is the Ability_End route"
+        );
+        let nvps: Vec<(String, String)> = sqlx::query_as(
+            "SELECT name, value FROM resources.sequences_nvp \
+             WHERE sequence_id = $1 ORDER BY ctid",
+        )
+        .bind(sequence_id)
+        .fetch_all(pool)
+        .await
+        .expect("sequence NVP query");
+        assert_eq!(
+            nvps,
+            vec![
+                ("animMode".to_owned(), "1".to_owned()),
+                ("oneShotAnim".to_owned(), anim.to_owned()),
+                ("one_shot_anim".to_owned(), anim.to_owned()),
+            ],
+            "sequence {sequence_id} has exactly the three one-shot NVPs"
+        );
+    }
+
+    /// The seeded binding: `(76, 1433)` plays set 1624, whose Ability_End is
+    /// sequence 3134 with the sAttack1 route (NM-C14a). Revert proof: restoring
+    /// the 1600 presentation row fails the first assert.
     #[tokio::test]
-    async fn live_db_scavdog_mob_strike_binds_set_1600() {
+    async fn live_db_scavdog_mob_strike_binds_set_1624() {
         let pool = require_db_or_skip!();
         let presentation = load_npc_ability_presentation(&pool)
             .await
             .expect("npc_ability_presentation loads");
         assert_eq!(
             presentation.get(&(76, 1433)),
-            Some(&1600),
-            "the ScavDog's Mob Strike plays set 1600"
+            Some(&1624),
+            "the ScavDog's Mob Strike plays set 1624"
         );
         let sequences = load_event_set_sequences(&pool)
             .await
             .expect("event set sequences load");
         assert_eq!(
-            sequences.get(&(1600, 1001)),
-            Some(&3100),
-            "set 1600's Ability_End is sequence 3100"
+            sequences.get(&(1624, 1001)),
+            Some(&3134),
+            "set 1624's Ability_End is sequence 3134"
         );
+        assert_one_shot_sequence(&pool, 3134, "sAttack1").await;
+    }
+
+    /// The seeded binding: `(73, 1433)` plays set 1625, whose Ability_End is
+    /// sequence 3135 with the sMAttack1 route (NM-C14a). Revert proof: restoring
+    /// the 1612 presentation row fails the first assert.
+    #[tokio::test]
+    async fn live_db_lenny_mob_strike_binds_set_1625() {
+        let pool = require_db_or_skip!();
+        let presentation = load_npc_ability_presentation(&pool)
+            .await
+            .expect("npc_ability_presentation loads");
+        assert_eq!(
+            presentation.get(&(73, 1433)),
+            Some(&1625),
+            "the Lenny's Mob Strike plays set 1625"
+        );
+        let sequences = load_event_set_sequences(&pool)
+            .await
+            .expect("event set sequences load");
+        assert_eq!(
+            sequences.get(&(1625, 1001)),
+            Some(&3135),
+            "set 1625's Ability_End is sequence 3135"
+        );
+        assert_one_shot_sequence(&pool, 3135, "sMAttack1").await;
     }
 
     /// The ScavDog (76) at 1.5 m bites with Mob Strike, and the first
-    /// `onSequence` the player receives from the dog is sequence 3100, not the
+    /// `onSequence` the player receives from the dog is sequence 3134, not the
     /// humanoid 346. Revert proof: dropping the `(76, 1433)` presentation row
     /// sends 346 and this fails.
     #[tokio::test]
-    async fn live_db_scavdog_cast_sends_sequence_3100() {
+    async fn live_db_scavdog_cast_sends_sequence_3134() {
         let pool = require_db_or_skip!();
         let templates = load_spawn_templates(&pool).await.expect("templates load");
         let mut mgr = fight_space(&pool, [0.0, 0.0, 0.0]).await;
@@ -108,8 +174,8 @@ mod live_db {
         }
         assert_eq!(
             sent.first(),
-            Some(&3100),
-            "the ScavDog's bite plays sequence 3100, got {sent:?}"
+            Some(&3134),
+            "the ScavDog's bite plays sequence 3134, got {sent:?}"
         );
     }
 }
