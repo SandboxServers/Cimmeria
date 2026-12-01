@@ -48,6 +48,8 @@ fn fixture() -> SpaceManager {
     npc.abilities
         .add_ability(crate::cell::combat::NPC_DEFAULT_ABILITY);
     npc.threat_list.insert(TARGET, 10.0);
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, NPC, TARGET);
     let _ = mgr.compute_aoi_changes();
     mgr
 }

@@ -168,6 +168,8 @@ async fn investigation_a_standing_at_the_slot_the_next_ai_tick_fires_559() {
         npc.nav_path.clear();
     }
     assert!(!on_cooldown(&mgr), "arriving fires nothing by itself");
+    // NM-A10: fixture is not about aim.
+    crate::test_fixtures::aim_npc_at(&mut mgr, NPC, crate::test_fixtures::npc_detectors::PLAYER);
     let logs = LogCapture::install();
     ai_tick(&mut mgr).await;
     assert_eq!(outcomes(&logs, "attack_in_place"), 1, "{:#?}", logs.all());

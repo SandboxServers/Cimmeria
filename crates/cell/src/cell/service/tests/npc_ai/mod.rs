@@ -119,6 +119,8 @@ mod dead_player_drop;
 mod debug_area;
 mod debug_area_combat;
 mod despawning_release;
+mod facing_gate;
+mod facing_gate_scenarios;
 mod follow_resume;
 mod lab_dummy;
 mod leash_reset;
@@ -265,3 +267,5 @@ pub(super) fn seed_target_with_threat(
         npc.threat_list.insert(target_id, 1.0);
     }
 }
+
+pub(super) use cimmeria_cell_combat::test_fixtures::aim_npc_at;
