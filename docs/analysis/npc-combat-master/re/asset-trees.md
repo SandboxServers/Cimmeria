@@ -43,6 +43,7 @@ $edH = @{}; foreach ($f in $ed) { $edH[$f.K] = $f }
 $edOnly = $ed | Where-Object { -not $qaH.ContainsKey($_.K) }
 $qaOnly = $qa | Where-Object { -not $edH.ContainsKey($_.K) }
 $diff = $ed | Where-Object { $qaH.ContainsKey($_.K) -and $qaH[$_.K] -ne $_.S }
+$diff | Group-Object { [IO.Path]::GetExtension($_.K) } | ForEach-Object { "$($_.Name) $($_.Count)" }
 "editor-only $($edOnly.Count); QA-only $($qaOnly.Count); same name, size differs $($diff.Count)"
 ```
 
@@ -50,7 +51,7 @@ Results:
 
 - Editor-only: **792** (the packet expected 769). Common to both: 6407.
 - QA-only: **568**.
-- Same name, different size: **677** (the packet expected 3). The three named files: `CookedPC\Maps\Agnos\Agnos_MapData.upk` (Editor 2823222 bytes, QA 480), `CookedPC\Maps\Ihpet_Crater_Light\Ihpet_Crater_Light_MapData.upk` (Editor 6167790, QA 6608373) and `CookedPC\Packages\HT-Building.upk` (Editor 66246330, QA 66048982). All three differ, as the packet expected. The other 674 same-name differences span `.umap`, `Config`, `Content` script and UI files; they were not classified further.
+- Same name, different size: **677** (the packet expected 3). The three named files: `CookedPC\Maps\Agnos\Agnos_MapData.upk` (Editor 2823222 bytes, QA 480), `CookedPC\Maps\Ihpet_Crater_Light\Ihpet_Crater_Light_MapData.upk` (Editor 6167790, QA 6608373) and `CookedPC\Packages\HT-Building.upk` (Editor 66246330, QA 66048982). All three differ, as the packet expected. The other 674 differ by extension: `.umap` 652, `.ini` 10, `.lua` 8, `.layout` 3, `.scheme` 1. The packet's 3 is the `.upk`-only count; the three `.upk` named above are the only `.upk` that differ.
 
 Editor-only by extension: `.umap` 552, `.fsb` 72, `.fev` 12, `.upk` 6, `.u` 9, `.ini` 9, other 132 (`.bmp` 121, `.txt` 7, `.rar` 2, `.bin` 1, `.log` 1). Editor-only by top folder: `CookedPC` 678, `Content` 98, `Config` 15, `Logs` 1.
 
