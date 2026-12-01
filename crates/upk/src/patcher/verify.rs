@@ -15,6 +15,7 @@
 
 use serde::Deserialize;
 
+use super::host_splice::read_level_actors;
 use super::layout::props_start;
 use super::name_audit::audit_client_names;
 use super::verify_depends;
@@ -67,9 +68,11 @@ pub fn parse_expect(json: &str) -> Result<Vec<Expect>> {
 ///    may change only `serial_size` and `serial_offset`;
 /// 3. every stock export not in `touched` has byte-identical data;
 /// 4. every touched or new export reparses after its serialization prefix
-///    with its `None` terminator, and
-///    its bytes after it equal the stock tail (a new export carries exactly
-///    `Expect.tail_bytes` bytes, 0 when unset);
+///    with its `None` terminator, and its bytes after it equal the stock tail (a
+///    new export carries exactly `Expect.tail_bytes` bytes, 0 when unset); a
+///    touched stock `Level` may instead grow its actor list (owner and stock
+///    refs unchanged, appended refs are new exports, bytes after the list
+///    stock);
 /// 5. every object ref in a touched or new export's properties, including
 ///    inside arrays and structs, is in range and matches `Expect.class`;
 /// 6. `name_audit` passes on the new exports (every name loads on the client);
@@ -259,6 +262,7 @@ fn untouched_data(stock: &Package, patched: &Package, touched: &[i32]) -> Outcom
 
 fn tails(stock: &Package, patched: &Package, touched: &[i32], expect: &[Expect]) -> Outcome {
     let mut checked = 0;
+    let mut level_notes = Vec::new();
     for (index, export) in patched.exports.iter().enumerate() {
         let number = index as i32 + 1;
         let is_new = index >= stock.exports.len();
@@ -290,6 +294,11 @@ fn tails(stock: &Package, patched: &Package, touched: &[i32], expect: &[Expect])
             checked += 1;
             continue;
         }
+        if stock.export_class_name(&stock.exports[index]) == "Level" {
+            level_notes.push(level_splice(stock, patched, index, &data, end)?);
+            checked += 1;
+            continue;
+        }
         let expected = stock_tail(stock, index)?;
         if tail != expected.as_slice() {
             return Err(format!(
@@ -300,8 +309,53 @@ fn tails(stock: &Package, patched: &Package, touched: &[i32], expect: &[Expect])
         }
         checked += 1;
     }
+    let mut summary = format!("{checked} touched or new exports reparse with their stock tails");
+    for note in level_notes {
+        summary.push_str("; ");
+        summary.push_str(&note);
+    }
+    Ok(summary)
+}
+
+/// A touched stock Level may grow its actor list: the owner stays, the stock
+/// list is a prefix, every appended ref is a new export, and the bytes after
+/// the list are the stock bytes. Anything else is the usual tail failure.
+fn level_splice(
+    stock: &Package,
+    patched: &Package,
+    index: usize,
+    data: &[u8],
+    end: usize,
+) -> std::result::Result<String, String> {
+    let number = index + 1;
+    let stock_data = stock
+        .read_export_data(&stock.exports[index])
+        .map_err(|e| e.to_string())?;
+    let start = list_offset(stock, &stock.exports[index], number, &stock_data)?;
+    let Some((_, stock_end)) = parse_tagged_properties_strict(&stock_data, start, &stock.names)
+    else {
+        return Err(format!("stock export {number} has no None terminator"));
+    };
+    let (owner, refs, list_end) =
+        read_level_actors(data, end).map_err(|e| format!("export {number}: {e}"))?;
+    let (stock_owner, stock_refs, stock_list_end) = read_level_actors(&stock_data, stock_end)
+        .map_err(|e| format!("stock export {number}: {e}"))?;
+    let stock_count = stock.exports.len() as i32;
+    if owner != stock_owner
+        || !refs.starts_with(&stock_refs)
+        || refs[stock_refs.len()..]
+            .iter()
+            .any(|&r| r <= stock_count || r as usize > patched.exports.len())
+        || data[list_end..] != stock_data[stock_list_end..]
+    {
+        return Err(format!(
+            "export {number} Level actor list is not the stock list plus new exports, or the bytes after it differ"
+        ));
+    }
     Ok(format!(
-        "{checked} touched or new exports reparse with their stock tails"
+        "Level {number} actor list {} -> {}",
+        stock_refs.len(),
+        refs.len()
     ))
 }
 
