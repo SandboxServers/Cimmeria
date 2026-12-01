@@ -4,6 +4,7 @@
 
 use byteorder::{ByteOrder, LittleEndian};
 
+use super::property_remap::SCALAR_ARRAYS;
 use crate::names::NameEntry;
 use crate::package::Package;
 use crate::properties::{
@@ -31,6 +32,10 @@ pub(super) fn collect_refs(props: &[TaggedProperty], names: &[NameEntry], refs: 
         match &prop.value {
             PropValue::Object(r) => refs.push(*r),
             PropValue::Struct { data, .. } => refs.extend(refs_in(data, 0, names)),
+            // A float array is 4 + 4 * count bytes like a ref list, so its
+            // name decides: its elements are not refs (TargetWeight 1.0f reads as
+            // 1065353216). Same list the remapper copies through.
+            PropValue::Array(_) if SCALAR_ARRAYS.iter().any(|(n, _)| *n == prop.name) => {}
             PropValue::Array(bytes) => {
                 if let Some(list) = ref_list(bytes) {
                     refs.extend(list);

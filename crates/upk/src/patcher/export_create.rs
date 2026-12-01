@@ -272,12 +272,28 @@ pub fn create_export(session: &mut PatchSession, spec: &NewExport) -> Result<i32
 /// mapped (appended when missing); a ref to anything else in `source` is an
 /// error. Each clone's depends list is the source's, run through the same map.
 /// The caller wires the root into its parent's lists (`add_depends`).
+/// [`clone_subtree_mapped`] redirects refs to source exports outside the
+/// subtree to existing target exports (1-based pairs).
 pub fn clone_subtree(
     target: &mut PatchSession,
     source: &PatchSession,
     root: i32,
     outer: i32,
     rename: Option<&str>,
+) -> Result<Vec<i32>> {
+    clone_subtree_mapped(target, source, root, outer, rename, &[])
+}
+
+/// [`clone_subtree`] with explicit redirects for refs outside the subtree:
+/// `mapped` redirects refs to source exports outside the subtree to existing
+/// target exports (1-based pairs).
+pub fn clone_subtree_mapped(
+    target: &mut PatchSession,
+    source: &PatchSession,
+    root: i32,
+    outer: i32,
+    rename: Option<&str>,
+    mapped: &[(i32, i32)],
 ) -> Result<Vec<i32>> {
     if root < 1
         || root as usize > source.export_count()
@@ -307,6 +323,24 @@ pub fn clone_subtree(
     let first_ref = target.next_export_ref();
     let mut export_map: HashMap<i32, i32> = HashMap::new();
     export_map.insert(src_outer, outer);
+    let mut seen: Vec<i32> = Vec::new();
+    for &(s, t) in mapped {
+        if s < 1
+            || s as usize > source.export_count()
+            || t < 1
+            || t as usize > target.export_count()
+        {
+            return bad(format!("map pair {s}:{t} is out of range"));
+        }
+        if s == src_outer || order.contains(&(s as usize - 1)) {
+            return bad(format!("source export {s} is both cloned and mapped"));
+        }
+        if seen.contains(&s) {
+            return bad(format!("source export {s} is mapped twice"));
+        }
+        seen.push(s);
+        export_map.insert(s, t);
+    }
     for (n, &index) in order.iter().enumerate() {
         export_map.insert(index as i32 + 1, first_ref + n as i32);
     }
