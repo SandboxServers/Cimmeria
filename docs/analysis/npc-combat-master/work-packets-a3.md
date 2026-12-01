@@ -44,7 +44,7 @@ pub(super) fn next_cast_at(expiries: &[Instant], now: Instant, floor: Duration) 
 /// (`AbilityManager::ability_cooldowns()`, crates/entity/src/abilities/manager.rs:314),
 /// keep the entries of abilities the NPC knows whose `expires_at > now`,
 /// and set `ai_retry_at` to `next_cast_at(..)` and insert the id in
-/// `space_mgr.pending_ai_retries`. Keeps an earlier `ai_retry_at` if one is set.
+/// `space_mgr.pending_ai_retries`. Replaces any earlier `ai_retry_at` (a fired cast spends it).
 /// Logs one debug row: event="npc_cast_scheduled", npc id and name, ability id and name, delay_ms.
 pub(super) fn schedule_next_cast(space_mgr: &mut SpaceManager, npc_id: u32, now: Instant);
 ```
