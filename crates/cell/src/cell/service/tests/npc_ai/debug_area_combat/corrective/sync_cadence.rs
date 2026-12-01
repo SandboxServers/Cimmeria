@@ -225,12 +225,11 @@ pub(super) mod live_db {
             counter = counter.wrapping_add(1);
             crate::cell::abilities::warmup_tick(&tx, &mut mgr, &events).await;
             crate::cell::service::ticks::npc_movement_tick(&mut mgr);
+            // NM-A10: message_loop steps facing right after movement; without it the
+            // aim gate would never see the NPC turn.
+            crate::cell::service::npc_ai::facing_tick(&mut mgr);
             if counter.is_multiple_of(20) {
                 crate::cell::service::npc_ai::npc_ai_tick(&tx, &mut mgr, &events).await;
-                // NM-B02: the turn is capped per AoI tick now. This loop does not run
-                // acing_tick, and the pinned timing is a turn written in the AI
-                // pass and sent the next pass, so finish the turn here.
-                crate::cell::service::npc_ai::settle_facing(&mut mgr);
             }
             crate::cell::service::npc_ai::npc_ai_retry_sweep(&tx, &mut mgr, &events).await;
             for ability in ABILITIES {
@@ -297,6 +296,8 @@ pub(super) mod live_db {
             launch, src,
             "{label}: the launch and its onSequence share a pass"
         );
+        // NM-A10: the NPC now turns before it fires. facing == src + 1 is the A10-2 lag
+        // (in-tolerance yaw sent one AoI pass after the first Source onSequence); NM-A10b flips it.
         assert_eq!(
             facing,
             Some(src + 1),
@@ -316,7 +317,10 @@ pub(super) mod live_db {
         pin_o1_o4("NID 8 m", &rows);
         // O3: cooldown 1.5 s is rounded up to the 2 s AI cadence (20 passes).
         let l = launch_passes(&rows);
-        assert_eq!(l[..3], [39, 59, 79], "O3: {l:?}");
+        // NM-A10: the aim gate holds the first launch (pass 39 -> 55); the cadence
+        // pins from the second launch on, the first is the turn plus retries.
+        assert_eq!(l[0], 55, "first launch: {l:?}");
+        assert_eq!(l[1..], [79, 99, 119], "O3: {l:?}");
     }
 
     #[tokio::test]
@@ -328,7 +332,9 @@ pub(super) mod live_db {
         pin_o1_o4("Jaffa 15 m", &rows);
         // O3: the 3 s cooldown of 584 is rounded up to 4 s (40 passes).
         let l = launch_passes(&rows);
-        assert_eq!(l[..3], [39, 79, 119], "O3: {l:?}");
+        // NM-A10: first launch held by the gate (39 -> 55); the 40-pass cadence
+        // holds from the second launch (measured).
+        assert_eq!(l, [55, 99], "O3: {l:?}");
     }
 
     /// O2: the reaction waits for the 20-pass AI cycle. The player arrives at
@@ -352,11 +358,18 @@ pub(super) mod live_db {
                 "NY-53n S3 k={k} O2 latency {:?} passes; O3 launches {l:?}",
                 l.first().map(|p| p - k)
             );
-            assert_eq!(l.first().copied(), Some(39), "k={k}: {l:?}");
-            assert_eq!(l.get(1).copied(), Some(59), "k={k} O3: {l:?}");
+            // NM-A10: the NPC faces +z and must turn 90 degrees first, so the
+            // aim gate holds the first launch to pass 46 for every k (it was 39);
+            // the cadence pins from the second launch.
+            assert_eq!(l.first().copied(), Some(46), "k={k}: {l:?}");
+            // NM-A10: the second launch moves 59 -> 79 with the first.
+            assert_eq!(l.get(1).copied(), Some(79), "k={k} O3: {l:?}");
             assert!(
                 rows.iter().all(|r| match r {
-                    Row::Launch { pass, .. } | Row::Source(pass, ..) => *pass % 20 == 19,
+                    // NM-A10: the first launch is a gate retry, off the AI cadence.
+                    Row::Launch { pass, .. } | Row::Source(pass, ..) => {
+                        *pass == 46 || *pass % 20 == 19
+                    }
                     _ => true,
                 }),
                 "k={k}: every launch and attack lands on a 20-pass AI pass: {rows:#?}"

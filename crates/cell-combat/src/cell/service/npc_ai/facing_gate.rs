@@ -1,0 +1,178 @@
+//! Aim gate (NM-A10): an NPC launches an aimed ability only once its current
+//! yaw is within [`NPC_AIM_TOLERANCE_RAD`] of the bearing to its target.
+//! Until then it keeps turning (its [`super::turn_rate`] goal) and the AI
+//! retries on the next 100 ms tick. The gate only delays the launch: it never
+//! changes a cooldown or the chosen ability, and it sends nothing itself.
+//!
+//! The tolerance is RECONSTRUCTED: no NM-A07 row records an aim tolerance.
+//! TEST ONLY / NOT TESTED LIVE.
+
+use std::f32::consts::{PI, TAU};
+use std::time::{Duration, Instant};
+
+use crate::cell::space_manager::SpaceManager;
+
+use super::turn_rate::turn_toward;
+
+/// Largest yaw error at which an NPC may launch an aimed ability.
+/// Value: RECONSTRUCTED, 15 degrees. It is about one 100 ms turn step at
+/// `NPC_TURN_RATE_RAD_PER_SEC` (1.92 rad/s x 0.1 s = 0.19 rad) plus margin, so
+/// a turning NPC waits at most one tick past alignment. The legacy 45 degree
+/// front arc (`CAS_FRONT_FACING`, EARLIEST LEGACY DATA) was rejected: it names
+/// a side of the target, not aim, and would still fire before the NPC faces.
+pub const NPC_AIM_TOLERANCE_RAD: f32 = 0.2618;
+
+/// Retry delay while a deferred NPC turns: one AoI tick.
+const AIM_RETRY_DELAY: Duration = Duration::from_millis(100);
+
+/// Signed smallest difference `wanted - current`, wrapped to [-PI, PI].
+pub(super) fn yaw_error(current: f32, wanted: f32) -> f32 {
+    let diff = (wanted - current).rem_euclid(TAU);
+    if diff > PI {
+        diff - TAU
+    } else {
+        diff
+    }
+}
+
+/// True when the cast must wait: the ability needs aim (its target is not the
+/// caster) and the NPC's yaw is more than [`NPC_AIM_TOLERANCE_RAD`] off the
+/// bearing to the target. When it returns true it has turned the NPC toward
+/// the bearing, set its `ai_retry_at` to 100 ms after `now`, queued it in
+/// `pending_ai_retries`, and logged one debug row. A target with no bearing
+/// (coincident in XZ, or missing) never defers.
+pub(super) fn defer_until_facing(
+    space_mgr: &mut SpaceManager,
+    npc_id: u32,
+    target_id: u32,
+    ability_id: i32,
+    now: Instant,
+) -> bool {
+    if target_id == npc_id {
+        return false;
+    }
+    let Some((npc, target)) = space_mgr
+        .get_entity(npc_id)
+        .zip(space_mgr.get_entity(target_id))
+    else {
+        return false;
+    };
+    let (dx, dz) = (
+        target.position.x - npc.position.x,
+        target.position.z - npc.position.z,
+    );
+    if dx * dx + dz * dz < f32::EPSILON {
+        return false;
+    }
+    let bearing = dx.atan2(dz);
+    let error = yaw_error(npc.direction.y, bearing);
+    if error.abs() <= NPC_AIM_TOLERANCE_RAD {
+        return false;
+    }
+    let yaw_error_deg = error.to_degrees();
+
+    if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
+        turn_toward(npc, bearing);
+        npc.ai_retry_at = Some(now + AIM_RETRY_DELAY);
+    }
+    space_mgr.pending_ai_retries.insert(npc_id);
+    tracing::debug!(
+        target: "npc_ai",
+        event = "npc_ai_decision",
+        decision_outcome = "facing",
+        npc_id,
+        npc_name = space_mgr.entity_label(npc_id),
+        target_id,
+        target_name = space_mgr.entity_label(target_id),
+        ability_id,
+        ability_name = cimmeria_names::book().ability(ability_id),
+        yaw_error_deg,
+        "NPC AI: turning to face target before launch"
+    );
+    true
+}
+
+/// [`defer_until_facing`] at the current clock, so the `fight.rs` call stays
+/// within its added-line cap.
+pub(super) fn defers_now(
+    space_mgr: &mut SpaceManager,
+    npc_id: u32,
+    target_id: u32,
+    ability_id: i32,
+) -> bool {
+    defer_until_facing(space_mgr, npc_id, target_id, ability_id, Instant::now())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::turn_rate::FacingGoal;
+    use super::*;
+    use cimmeria_common::Vector3;
+
+    const NPC: u32 = 900;
+    const TARGET: u32 = 901;
+
+    /// NPC at the origin facing `yaw`, one target at `target_at`.
+    fn world(yaw: f32, target_at: [f32; 3]) -> SpaceManager {
+        let mut mgr = SpaceManager::new(1);
+        mgr.parse_spaces_xml(
+            r#"<?xml version="1.0"?><Spaces>
+            <Space WorldName="Castle" Instanced="false" MinX="-800" MaxX="800" MinY="-800" MaxY="800" />
+            </Spaces>"#,
+        )
+        .unwrap();
+        mgr.create_startup_spaces(
+            r#"<?xml version="1.0"?><Spaces><Space WorldName="Castle" /></Spaces>"#,
+        )
+        .unwrap();
+        mgr.spawn_npc(NPC, "Castle", [0.0, 0.0, 0.0], [0.0; 3])
+            .unwrap();
+        mgr.spawn_npc(TARGET, "Castle", target_at, [0.0; 3])
+            .unwrap();
+        if let Some(npc) = mgr.get_entity_mut(NPC) {
+            npc.direction = Vector3::new(0.0, yaw, 0.0);
+        }
+        mgr
+    }
+
+    #[test]
+    fn yaw_error_wraps_across_pi() {
+        // From 3.0 to -3.0 the short way crosses PI: about +0.283, not -6.0.
+        let e = yaw_error(3.0, -3.0);
+        assert!((e - 0.283).abs() < 1e-3, "expected about 0.283, got {e}");
+    }
+
+    #[test]
+    fn within_tolerance_does_not_defer() {
+        // Yaw 0 and the target due +Z: the bearing is 0, no error.
+        let mut mgr = world(0.0, [0.0, 0.0, 10.0]);
+        let now = Instant::now();
+        assert!(!defer_until_facing(&mut mgr, NPC, TARGET, 1, now));
+        let npc = mgr.get_entity(NPC).unwrap();
+        assert_eq!(npc.ai_retry_at, None);
+        assert!(!npc.extensions.contains::<FacingGoal>());
+        assert!(!mgr.pending_ai_retries.contains(&NPC));
+    }
+
+    #[test]
+    fn outside_tolerance_defers_and_sets_a_retry() {
+        // Yaw 0 and the target due +X: the bearing is PI/2, far outside 15 deg.
+        let mut mgr = world(0.0, [10.0, 0.0, 0.0]);
+        let now = Instant::now();
+        assert!(defer_until_facing(&mut mgr, NPC, TARGET, 1, now));
+        let npc = mgr.get_entity(NPC).unwrap();
+        assert_eq!(npc.ai_retry_at, Some(now + AIM_RETRY_DELAY));
+        assert_eq!(
+            npc.extensions.get::<FacingGoal>(),
+            Some(&FacingGoal(PI / 2.0))
+        );
+        assert!(mgr.pending_ai_retries.contains(&NPC));
+    }
+
+    #[test]
+    fn self_target_is_never_gated() {
+        let mut mgr = world(0.0, [10.0, 0.0, 0.0]);
+        assert!(!defer_until_facing(&mut mgr, NPC, NPC, 1, Instant::now()));
+        assert_eq!(mgr.get_entity(NPC).unwrap().ai_retry_at, None);
+    }
+}

@@ -204,6 +204,8 @@ async fn a_tester_killed_at_respawner_131_is_not_killed_again_on_respawn() {
     for tick in 0..400 {
         if tick % 10 == 0 {
             crate::cell::service::npc_ai::npc_ai_tick(&tx, &mut mgr, &events).await;
+            // NM-A10: finish the turn the aim gate held
+            super::aim::finish_aim(&tx, &mut mgr, &events).await;
         }
         crate::cell::service::npc_ai::npc_ai_retry_sweep(&tx, &mut mgr, &events).await;
         crate::cell::service::ticks::npc_movement_tick(&mut mgr);
