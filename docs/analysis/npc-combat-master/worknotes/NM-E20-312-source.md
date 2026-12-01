@@ -6,7 +6,7 @@ Docs only. This note edits no register row, seed, code or other doc.
 
 ## 1. Result
 
-**No source states "312 templates", and none of the sources searched (section 3) lists 312 NPC or creature templates; the cooked client .upk content, the agent board export and any legacy server database dump were not searched.** The 570 register stays the roster of record. The owner is asking Lomiada for her source (decision BD-L1), and this note gives her one concrete guess to confirm or reject.
+**No source states "312 templates", and none of the sources searched (section 3) lists 312 NPC or creature templates; the cooked client .upk content and the agent board export were not searched; `external/` holds no legacy server database dump.** The 570 register stays the roster of record. The owner is asking Lomiada for her source (decision BD-L1), and this note gives her one concrete guess to confirm or reject.
 
 | Question | Answer |
 |---|---|
@@ -32,7 +32,7 @@ Evidence classes used below: ORIGINAL EVIDENCE (the 2009 client, the Editor-down
 
 | # | Source | Evidence class | Command or method | Counts it gave | 312? |
 |---|---|---|---|---|---|
-| A | `git log -S312` commits | CURRENT CIMMERIA IMPLEMENTATION | `git log -S312 --format=%h -- docs/analysis` (and each commit's diff, `git show <sha> -- docs/analysis`, lines with `\b312\b`) | 93 commits match the pickaxe before this note's own commits (the note itself adds more) (the brief's 15 is the subset from one earlier slice); none states a template inventory | No (3.2) |
+| A | `git log -S312` commits | CURRENT CIMMERIA IMPLEMENTATION | `git log -S312 --format=%h -- docs/analysis` (and each commit's diff, `git show <sha> -- docs/analysis`, lines with `\b312\b`) | 93 commits match the pickaxe before this note's own commits (the note itself adds more); none states a template inventory | No (3.2) |
 | B | `entities.xml` copies in all worktrees | ORIGINAL (the file is the client's) | `Get-FileHash` of `entities\entities.xml` in each of 309 worktrees plus the main checkout | 302 copies, one hash; 7 worktrees lack the file; 18 entity types | No |
 | C | Client tree `entities.xml` | ORIGINAL (client install) | compare `Stargate Worlds-QA\Common\res\entities` with `entities/` of the repo | 41 of 43 files byte-identical; 1 differs (`SGWEntity.def`); 1 client-only (`editor/DO_NOT_DELETE.txt`) | No |
 | D | Client `.def` files in depth | ORIGINAL (client install) | `python -I` ElementTree count of `Properties`, `ClientMethods`, `CellMethods`, `BaseMethods` per `.def` | 36 `.def` files; 1233 members in 34 parsed files (431 properties, 172 client methods, 468 cell methods, 162 base methods) | No (3.3) |
@@ -244,8 +244,6 @@ Why it is not accepted as the source:
 
 ## 7. Documentation debt and follow-ups
 
-- `registry/roster-sources.md` section 2 and gap G10 still say "not located". This packet may not edit it; NM-E07 or the integration owner should add a pointer to this note and the section 5 candidate. G10 stays `not-found-by-search` until Lomiada answers.
-- The brief names `e07_link_check.py`; the script does not exist in this checkout, so I checked this note's links by hand (every relative link above points at a file that exists).
-- Decisions BD-L1 and BD-L2 are named in the packet brief, but I did not find a text of either in `docs/analysis/npc-combat-master/`; the owner-decisions file should carry them.
+- Decisions BD-L1 and BD-L2 are in [owner-decisions.md](../owner-decisions.md#bd-l1-the-312-template-inventory-partly-answered) and [BD-L2](../owner-decisions.md#bd-l2-editor-download-tree-as-original-evidence).
 - The mob-with-event-set count was 312 only from 2026-11-29. If Lomiada counted earlier, this grouping cannot be her source; the history table in 3.6 shows the dates.
 - Not done: the agent board export (no board access in this run) and the client's cooked `.upk` content for creature template tables (the client holds no templates; see 3.3).
