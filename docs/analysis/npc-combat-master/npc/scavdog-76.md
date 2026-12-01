@@ -168,7 +168,7 @@ Filled only with stages reached (contract C17, `work-packets-ad4c.md` § Contrac
 
 | 1 Research complete | 2 Original asset verified | 3 Original behaviour statically verified | 4 Implementation complete | 5 Automated tests passed | 6 Offline package validation passed | 7 Client patch successfully loaded | 8 Deployed to the test environment | 9 Actual gameplay observed | 10 Manual UAT accepted |
 |---|---|---|---|---|---|---|---|---|---|
-|  |  |  |  | 2026-11-30 (commit 6fe760963): worknotes/NM-C14a.md:9-10, live-DB scavdog 7 passed, revert proof; merged in #2132 2026-12-01 | n/a | | blank: #2132 in no tag, not deployed (provenance/uat-2026-12-01.md:71) | | |
+|  |  |  |  | 2026-11-30 (commit 6fe760963): worknotes/NM-C14a.md:9-10, live-DB scavdog 7 passed, revert proof; merged in #2132 2026-12-01 | n/a: no client patch is involved in this packet | | | | |
 
 Reasons for the blank and n/a cells:
 
@@ -178,6 +178,7 @@ Reasons for the blank and n/a cells:
 - Stage 4: NM-C14a rows are on main (`registry/test-readiness.md:129`) but not verified.
 - Stage 6: n/a, no client patch is involved in this packet.
 - Stage 7: no patch for the ScavDog is loaded.
+- Stage 8: #2132 is in no tag and is not deployed (provenance/uat-2026-12-01.md:71).
 - Stage 9: NM-V00 not run (`registry/test-readiness.md:134`).
 - Stage 10: needs a tester.
 
