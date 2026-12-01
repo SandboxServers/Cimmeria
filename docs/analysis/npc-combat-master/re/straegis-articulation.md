@@ -38,7 +38,7 @@ Label rule applied: no claim that rests on the developer recollection, or on a r
 | `Cine-Marsh_Straegis.upk` | 2548823 | 81E50479FE58 | yes | yes | yes |
 | `Straegis.upk` | 13615177 | 226D218FB3A6 | yes | yes | **no** |
 
-Where a package is in more than one tree, every copy has the same SHA-256, so a fact read from the QA copy holds for every tree that has the file. In the tables below "3T" means QA = ED = LA (byte-identical) and "QA+ED" means the file is absent from LA. The reader was `tools/upk_parser.py` (`PackageReader`), with throwaway scripts kept outside the repo.
+Where a package is in more than one tree, every copy has the same SHA-256, so a fact read from the QA copy holds for every tree that has the file. In the tables below "3T" means QA = ED = LA (byte-identical) and "QA+ED" means the file is absent from LA. The reader was `tools/upk_parser.py` (`PackageReader`), with throwaway scripts kept outside the repo. Export numbers in square brackets are 0-based (the reader's own numbering is 1-based, one higher). "The inspected original build" means the three trees in the table above, with the byte-identical package copies listed there.
 
 Prior work cited and not re-derived: [titan-restoration.md](titan-restoration.md) (NM-D06), [straegis-fighter-beacon-hostile.md](../../../reverse-engineering/findings/straegis-fighter-beacon-hostile.md) (NR-08, NR-41c), [straegis-sound-evidence.md](../../../reverse-engineering/findings/straegis-sound-evidence.md) (NY-54h), [turning-creatures.md](../registry/turning-creatures.md) (NM-T03b, the "T03b registry"), [bindings-mechanical.md](../registry/bindings-mechanical.md) (NM-C02), [beacon-circles.md](beacon-circles.md) (NM-A22), [hit-sequence-names.md](hit-sequence-names.md) (NM-C05), [death-presentation.md](death-presentation.md) (NM-C10).
 
@@ -88,7 +88,7 @@ Sources: `db/resources/Entities/Seed/entity_templates.sql`, `entity_templates_de
 | The death KD spawns `Straegis-VFX.Str-BeaconDeath` at `Bone_Heart` (NR-41c § 2; bindings § 2.4) | Original client asset verified / ORIGINAL CLIENT VERIFIED | 3T |
 | `Straegis-VFX.upk` holds Beacon systems `Str-Beaconactivate`, `Str-BeaconCall`, `Str-BeaconDeactivate`, `Str-BeaconDeath`, `Str-Beaconheart`, `Str-BeaconheartDeact`, `Str-BeaconWakebegin`, `Str-BeaconWakeIdle`, `Str-BeaconWakeBuff`, `Str-BeaconWake{Dark,Energy,Light}{Area,Beam}`, `Str-StraegisBeacon00` | Original client asset verified / ORIGINAL CLIENT VERIFIED | 3T |
 | Emitters named `smoketrail` sit in `Str-Beaconactivate`, `Str-Beaconheart` and `Str-BeaconheartDeact`; `orbit_chunks_Dup*` sit in `Str-Beaconheart`, `Str-BeaconheartDeact` and `Str-BeaconDeath` | Original client asset verified / ORIGINAL CLIENT VERIFIED | 3T |
-| Seed sequences 2827-2831 and 2834 (and 2844) put `Str-Beaconactivate`, `Str-BeaconCall`, `Str-BeaconDeactivate`, `Str-BeaconDeath`, `Str-Beaconheart` and `Str-StraegisBeacon00` on the body (`sequences_nvp.sql`) | Current Cimmeria implementation / CURRENT CIMMERIA IMPLEMENTATION | repo |
+| Seed sequences name these systems: 2827 `Str-Beaconactivate`, 2829 `Str-BeaconDeactivate` and 2830 `Str-BeaconDeath` at `Origin` (a bone on the Beacon); 2828 `Str-BeaconCall` at `Heart` with the Fighter clip `sSkySummon`; 2831 `Str-Beaconheart` and 2834 `Str-StraegisBeacon00` at `Center`; 2844 `Str-Beaconheart` at `Heart` (`sequences_nvp.sql`). The Beacon mesh has only the `Loot` socket, so 2828, 2831, 2834 and 2844 name sockets this body lacks (NR-41c, socket evidence) | Current Cimmeria implementation / CURRENT CIMMERIA IMPLEMENTATION | repo |
 | No sound cue by name: no SoundCue or SoundNodeWave export, `BodySounds` 0; the only Straegis audio bank is `abilities\abil_strae.fev`, group `beam`, which nothing names (NY-54h) | Not implemented in the inspected original build / ORIGINAL CLIENT VERIFIED (absence), S-3 | 3T |
 
 ### 3.4 Attack, hit and death
@@ -97,7 +97,7 @@ Sources: `db/resources/Entities/Seed/entity_templates.sql`, `entity_templates_de
 |---|---|---|
 | No attack sequence and no attack-specific component motion; ability 3510 has no clip (bindings § 2.4) | Not implemented in the inspected original build / ORIGINAL CLIENT VERIFIED (absence) | 3T |
 | Hit: the body's flinch is `Hit`; the weapon hit KD asks for `sHit`, so a standard hit plays nothing on this body (NR-41c § 4) | Original client asset verified / ORIGINAL CLIENT VERIFIED (names); that nothing plays is STRONGLY INFERRED | 3T |
-| Death: event set 570 → sequence 1104 → `Playback` plays `sDeath1`; the KD adds `Str-BeaconDeath` at `Bone_Heart` ([death-presentation.md](death-presentation.md)) | Current Cimmeria implementation / CURRENT CIMMERIA IMPLEMENTATION (seed); asset names ORIGINAL CLIENT VERIFIED | repo, 3T |
+| Death: the server death packet is event set 1025 → sequence 2140 ([death-presentation.md](death-presentation.md) § 1), not set 570; the Beacon tree names its chooser `PlaybackChooser` [33], which the death one-shot masks, and the AnimSet holds `sDeath1`, so the clip is reachable (STRONGLY INFERRED; the Beacon is not in NM-C10's table and was not tested); the body KD adds `Str-BeaconDeath` at `Bone_Heart` ([death-presentation.md](death-presentation.md)) | Current Cimmeria implementation / CURRENT CIMMERIA IMPLEMENTATION (server path); asset names ORIGINAL CLIENT VERIFIED | repo, 3T |
 
 ## 4. Straegis Fighter (templates 78 and 1567; pet 350)
 
@@ -184,8 +184,8 @@ Unlike the Beacon and Titan, the Fighter has a `Center` socket, so a standard hi
 |---|---|---|
 | Attack: ability 221 (set 385) plays `sBeamShoot`, with the `STR-Sing_Beam_*` KDs as the beam hooks (bindings § 2.5) | Reconstructed / RECONSTRUCTED (pairing); asset names ORIGINAL CLIENT VERIFIED | repo, 3T |
 | Attack-specific component motion: none beyond what the clip and its KD particles do; no attached component moves on its own | Not implemented in the inspected original build / ORIGINAL CLIENT VERIFIED (absence: `BodySockets` and `BodyParticles` 0) | 3T |
-| Hit: `sHit` and `sHitC` match the weapon KD names, so a hit has a clip ([hit-sequence-names.md](hit-sequence-names.md)) | Original client asset verified / ORIGINAL CLIENT VERIFIED | 3T |
-| Death: `sDeath1` (5.333 s) on `Playback`, plus the Death KD | Original client asset verified / ORIGINAL CLIENT VERIFIED (assets); the row that reaches it is CURRENT CIMMERIA IMPLEMENTATION | 3T, repo |
+| The AnimSet holds `sHit` and `sHitC`, the names the weapon KD asks for ([hit-sequence-names.md](hit-sequence-names.md)); whether the `Playback` node reaches either is not decoded | Original client asset verified / ORIGINAL CLIENT VERIFIED (names); reachability UNRESOLVED | 3T |
+| Death: `sDeath1` (5.333 s) on `Playback`, plus the Death KD; the Fighter's MaskChooser has no NodeName, and NM-C10 did not cover body 78, so whether sDeath1 shows on screen is UNRESOLVED | Original client asset verified / ORIGINAL CLIENT VERIFIED (assets); the row that reaches it is CURRENT CIMMERIA IMPLEMENTATION | 3T, repo |
 
 ### 4.8 Sounds
 
@@ -247,7 +247,7 @@ The recollection is Retrospective developer recollection, capped at STRONGLY INF
 | Recalled feature | Asset evidence | Result | Class / label |
 |---|---|---|---|
 | Not animated like humans | Fighter, Beacon and Titan rigs are plate, ring and noise-bone hierarchies with no humanoid spine or limb bones (§§ 3.1, 4.1, 5.1) | Consistent | Strongly inferred / STRONGLY INFERRED |
-| Turning 180 degrees by flipping parts | No turn clip, turn node, SkelControl or flip name in any Straegis package (S-1, S-2; T03b S1-S3) | Not in the inspected build. If it existed, it was cut or lived inside generic clips that were not decoded | Not implemented in the inspected original build / ORIGINAL CLIENT VERIFIED (absence) |
+| Turning 180 degrees by flipping parts | No turn clip, turn node, SkelControl or flip name in any Straegis package (S-1, S-2; T03b S1-S3) | Not in the inspected build. If it existed, it was cut or lived inside generic clips that were not decoded | Not implemented in the inspected original build / ORIGINAL CLIENT VERIFIED (absence of a turn clip, node or control by name, S-1, S-2); a flip inside the undecoded clips is UNRESOLVED |
 | Separating and reassembling | No sequence by that name. Candidate carriers: Beacon deploy cycle (`Wakeup_*`, `Activate`, `Deactivate_*`), Fighter `sBeacon`, `sSkySummon`, `sReTask`, Titan `DTransition` | UNRESOLVED until the bone tracks are sampled | Unresolved / UNRESOLVED |
 | Parts orbiting a central torso and head, levitating | Fighter `Anchor_*`/`Point_*`/`BoneNoise*` per plate; Titan `InnerRing01-04` with `Object##`; Beacon `Object##` with `BoneNoise*`; particle emitters `orbit_chunks` | Consistent; driven by the client's clips and particles | Strongly inferred / STRONGLY INFERRED |
 | Smoke emitted | `smoketrail` emitters in `Str-Idle`, `Str-FlameMainBody00`, `Str-Beaconheart`, `Str-TitanHeart`; smoke materials in the Fighter package | Consistent; only the Beacon systems are wired by seed rows today | Original client asset verified / ORIGINAL CLIENT VERIFIED (assets); "is the recalled smoke" STRONGLY INFERRED |
@@ -260,11 +260,11 @@ The recollection is Retrospective developer recollection, capped at STRONGLY INF
 |---|---|---|---|
 | Idle loop, plate drift and orbiting parts inside the idle | Client, from the AnimTree's looping leaf (`Idle`, `sIdle`/`cIdle1`, `sIdle1`) | Trees §§ 3.2, 4.3, 5.1 | Original client asset verified / ORIGINAL CLIENT VERIFIED (tree); that the drift is in the clip is STRONGLY INFERRED |
 | Run (Fighter, Titan) | Client, from filter velocity through BlendBySpeed; the server only moves the pawn | T03b § 3, [movement-rotation-integration.md](movement-rotation-integration.md) § 1.1 | Original client asset verified / ORIGINAL CLIENT VERIFIED |
-| Facing (all) | Server sends yaw; the whole pawn turns; no part turns alone | T03b § 3 and S1-S3 | Original client asset verified / ORIGINAL CLIENT VERIFIED (absence of part-turn); server cap CURRENT CIMMERIA IMPLEMENTATION |
+| Facing (all) | Server sends yaw; the whole pawn turns; no part turns alone | T03b § 3 and S1-S3 | Not implemented in the inspected original build / ORIGINAL CLIENT VERIFIED (absence of part-turn, S-1); server cap Current Cimmeria implementation / CURRENT CIMMERIA IMPLEMENTATION |
 | Attack, emit-aura, summon, knockdown, stun clips | Server: an event that names the sequence (seed event-set rows to `Playback`) | bindings §§ 2.4-2.7 | Current Cimmeria implementation / CURRENT CIMMERIA IMPLEMENTATION |
 | Beacon deploy cycle (`Wakeup_*`, `Activate`, `Deactivate_*`) | Server would have to send it; no seed row does (NR-41c) | NR-41c § 6 | Unresolved / UNRESOLVED |
-| Hit flinch | Client, from the attacker's weapon KD key; Beacon name mismatch means nothing plays | § 3.4, § 4.7 | Original client asset verified / ORIGINAL CLIENT VERIFIED (names) |
-| Death clip and death KD particles | Server sends the death event; the client plays the clip and the KD | [death-presentation.md](death-presentation.md) | Current Cimmeria implementation / CURRENT CIMMERIA IMPLEMENTATION |
+| Hit flinch | Client, from the attacker's weapon KD key; Beacon name mismatch means nothing plays | § 3.4, § 4.7 (Fighter: reachability UNRESOLVED) | Original client asset verified / ORIGINAL CLIENT VERIFIED (names) |
+| Death clip and death KD particles | Server sends the death event; the client plays the clip and the KD where the tree allows it (Fighter UNRESOLVED, § 4.7) | [death-presentation.md](death-presentation.md) | Current Cimmeria implementation / CURRENT CIMMERIA IMPLEMENTATION |
 | Titan state change (`DTransition`, `D*` set) | Server would have to send it; no tree node selects it (titan-restoration § 2) | NM-D06 | Unresolved / UNRESOLVED |
 | Separation or reassembly as its own event | Nothing to drive: no sequence or node exists | S-2 | Not implemented in the inspected original build / ORIGINAL CLIENT VERIFIED (absence) |
 
@@ -274,7 +274,7 @@ Row shape as [turning-creatures.md § 3](../registry/turning-creatures.md#3-rota
 
 | Body class | Bodies | Rule | Evidence |
 |---|---|---|---|
-| walker (bipedal mechanical) | Straegis Fighter 78, 1567, pet 350 | rotate whole pawn; the server cap of 20000 units/s (`turn_rate.rs`) is the only turn rate the client sees | No turn node, clip, SkelControl or aim node (ORIGINAL CLIENT VERIFIED, absence, S-1). Plates are separate bones but nothing rotates them on a yaw change, so a "flip 180 by parts" turn is impossible without a client patch (STRONGLY INFERRED). Server cap CURRENT CIMMERIA IMPLEMENTATION |
+| walker (bipedal mechanical) | Straegis Fighter 78, 1567, pet 350 | rotate whole pawn; the server cap of 20000 units/s (`turn_rate.rs`) is the only turn rate the client sees | No turn node, clip, SkelControl or aim node (ORIGINAL CLIENT VERIFIED, absence, S-1). Plates are separate bones but nothing rotates them on a yaw change, so no asset shows a part-turn on a yaw change; a flip inside an undecoded clip is UNRESOLVED (§ 11 item 1). Server cap CURRENT CIMMERIA IMPLEMENTATION |
 | walker (multi-legged) | Straegis Titan 79, 1570 | rotate whole pawn; same server cap | As the Fighter. `AimBone` is a name only. The runtime tree is UNRESOLVED (§ 5.1) |
 | stationary (extra class) | Straegis Beacon 77, 1568 | UNRESOLVED | No locomotion (ORIGINAL CLIENT VERIFIED, absence). Nothing shows whether the original turned it to face a target. Do not add it to `ROOTED_BODY_SETS` without an owner call; "never rotate" would be RECONSTRUCTED |
 
@@ -285,7 +285,7 @@ These match T03b § 3; this packet adds no new rule.
 | ID | Search | Scope (copies) | Result | C15 status |
 |---|---|---|---|---|
 | S-1 | Export classes `SkelControl*`, `AnimNodeAimOffset`, any turn or rotate node; sequence names with `turn`, `rot`, `flip`, `aim` | `MOB_StraegisBeacon`, `MOB_StraegisFighter`, `MOB_StraegisTitan`, `Straegis` | None found | Confirmed missing from the inspected sources |
-| S-2 | Name table, regex `flip|separ|assem|orbit|levit|hover|split|detach|piece|spin|turn` | the same four plus `Cine-Marsh_Straegis`, `KIS-abilities_straegis` | No sequence, node or bone names match except Titan `Leg0xPiece0y` bones; no motion name | Confirmed missing from the inspected sources |
+| S-2 | Name table, regex `flip|separ|assem|orbit|levit|hover|split|detach|piece|spin|turn` | the same four plus `Cine-Marsh_Straegis`, `KIS-abilities_straegis` | No sequence, node or bone names match except Titan `Leg0xPiece0y` bones and the Fighter and `Straegis` particle-system name `Str-Flame_Pieces` (§ 4.6); none is a motion name | Confirmed missing from the inspected sources |
 | S-3 | Export classes `SoundCue`, `SoundNodeWave`; `BodySounds` arrays | the four body packages | None; every `BodySounds` is 0 | Confirmed missing from the inspected sources |
 | S-4 | Same regex over `Straegis-VFX.upk` names and emitter `EmitterName` values | `Straegis-VFX` | Emitters `orbit_chunks*`, `smoketrail`, `Smoke*`, `spin_crystal` (in `Str-RangedAuraShell*`) | Found |
 | S-5 | `db/resources` for `StraegisFighter`, `StraegisBeacon`, `StraegisTitan`, `Str-Idle`, `Str-FlameMainBody00`, `Str-FlameArm`, `Str-Beaconheart` | repo seeds | Body sets only for 77/78/79/350 and lineup copies; `Str-Beaconheart` in seq 2831 and 2844; no Fighter body particle row | Found (seed rows); Fighter particles confirmed missing |
