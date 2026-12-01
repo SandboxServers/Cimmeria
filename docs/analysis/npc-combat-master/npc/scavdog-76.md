@@ -164,24 +164,26 @@ Each row: evidence, cause if known, fix packet, verification, status. The four o
 
 ## 12. Contract C17 stages
 
-Filled only with stages reached (contract C17, `work-packets-ad4c.md` § Contract C17). Stage 1 (research complete) is not reached: sections 2, 5 (ability detail), 6 (aggro and effects), 8 and 10 are open. No stage is reached, so each cell is blank and the reason is given below.
+Filled only with stages reached (contract C17, `work-packets-ad4c.md` § Contract C17). Stage 5 has a dated cell. Stage 1 (research complete) is not reached: sections 2, 4, 5, 6, 7, 8, 9 and 10 are open.
 
-| Stage | Cell |
-|---|---|
-| 1 Research complete | blank: open rows in sections 2, 4, 6, 7, 8 and 10 |
-| 2 Original asset verified | blank: no dated link to a verification report from this packet |
-| 3 Original behaviour statically verified | blank |
-| 4 Implementation complete | blank: NM-C14a rows are on main (`registry/test-readiness.md:129`) but not verified |
-| 5 Automated tests passed | blank: test names exist (`live_db_scavdog_mob_strike_binds_set_1624`, `live_db_scavdog_cast_sends_sequence_3134`, TEST ONLY) and were not run here |
-| 6 Offline package validation passed | n/a (no client patch involved in this packet) |
-| 7 Client patch successfully loaded | blank: no patch for the ScavDog is loaded |
-| 8 Deployed to the test environment | blank |
-| 9 Actual gameplay observed | blank: NM-V00 not run (`registry/test-readiness.md:134`) |
-| 10 Manual UAT accepted | blank: needs a tester |
+| 1 Research complete | 2 Original asset verified | 3 Original behaviour statically verified | 4 Implementation complete | 5 Automated tests passed | 6 Offline package validation passed | 7 Client patch successfully loaded | 8 Deployed to the test environment | 9 Actual gameplay observed | 10 Manual UAT accepted |
+|---|---|---|---|---|---|---|---|---|---|
+|  |  |  |  | 2026-11-30 (commit 6fe760963): worknotes/NM-C14a.md:9-10, live-DB scavdog 7 passed, revert proof; merged in #2132 2026-12-01 | n/a | | blank: #2132 in no tag, not deployed (provenance/uat-2026-12-01.md:71) | | |
+
+Reasons for the blank and n/a cells:
+
+- Stage 1: open rows in sections 2, 4, 5, 6, 7, 8, 9 and 10.
+- Stage 2: no dated link to a verification report from this packet.
+- Stage 3: no static behaviour verification recorded in this packet.
+- Stage 4: NM-C14a rows are on main (`registry/test-readiness.md:129`) but not verified.
+- Stage 6: n/a, no client patch is involved in this packet.
+- Stage 7: no patch for the ScavDog is loaded.
+- Stage 9: NM-V00 not run (`registry/test-readiness.md:134`).
+- Stage 10: needs a tester.
 
 ## 13. Gaps for NM-M01 (what this dossier lacks against the template)
 
-- § 2 original role (NM-B14), § 4 per-clip fields (14), § 5 full ability list, § 6 aggro, hit and death sounds, § 7 hit and death effects, § 8 original stats and test variants, § 9 leash and return, § 10 entering-combat presentation, the issue list fields (cause for I6 to I8), C17 stages 1-10 (blank).
+- § 2 original role (NM-B14), § 4 per-clip fields (14), § 5 full ability list, § 6 aggro, hit and death sounds, § 7 hit and death effects, § 8 original stats and test variants, § 9 leash and return, § 10 entering-combat presentation, the issue list fields (cause for I6 to I8), C17 stages 1 to 4, 7, 9 and 10 (blank, see section 12).
 
 ## Open items
 
