@@ -3,7 +3,8 @@
 //! the Carnosaur Bite and the Rhinolion Mob Strike, NR-27b adds the Lenny Mob
 //! Strike, the Twilla Tree Mob Strike and the Twilla Tree Drone Ranged, NM-C13a adds
 //! the BattleWalker Drone Strike and Drone Ranged and the hostile drone 1396 Drone
-//! Ranged, NM-D07 adds the Straegis Fighter Energy Shock, and the guard asserts
+//! Ranged, NM-D07 adds the Straegis Fighter Energy Shock, NM-D10 adds the three staff
+//! Jaffa Staff Auto Attack rows, and the guard asserts
 //! exactly those rows.
 
 mod live_db {
@@ -17,7 +18,9 @@ mod live_db {
     /// Mob Strike to 1613 and its Drone Ranged (1216) to 1614 (NR-27b). The
     /// BattleWalker (70) Drone Strike (1186) and Drone Ranged (1216) bind to 1618
     /// and 1619, and the hostile drone (1396) Drone Ranged to 1620 (NM-C13a).
-    /// The Straegis Fighter (78) Energy Shock (221) binds to 1632 (NM-D07).
+    /// The Straegis Fighter (78) Energy Shock (221) binds to 1632 (NM-D07). The
+    /// SGC Jaffa (34) and the staff Jaffa Guard (1380) and Lieutenant (1381) Staff
+    /// Auto Attack (584) bind to 1644 (NM-D10).
     /// The query runs against the real schema, so dropping the
     /// table (or its `\ir` line) fails here, and dropping a seed row shrinks the map.
     #[tokio::test]
@@ -28,8 +31,8 @@ mod live_db {
             .expect("npc_ability_presentation loads");
         assert_eq!(
             map.len(),
-            10,
-            "one NY-31 row, two NR-27a rows, three NR-27b rows, three NM-C13a rows and one NM-D07 row: {map:?}"
+            13,
+            "one NY-31 row, two NR-27a rows, three NR-27b rows, three NM-C13a rows, one NM-D07 row and three NM-D10 rows: {map:?}"
         );
         assert_eq!(
             map.get(&(78, 221)),
@@ -60,6 +63,21 @@ mod live_db {
             map.get(&(1396, 1216)),
             Some(&1620),
             "hostile drone Drone Ranged"
+        );
+        assert_eq!(
+            map.get(&(34, 584)),
+            Some(&1644),
+            "SGC Jaffa Staff Auto Attack"
+        );
+        assert_eq!(
+            map.get(&(1380, 584)),
+            Some(&1644),
+            "staff Jaffa Guard Staff Auto Attack"
+        );
+        assert_eq!(
+            map.get(&(1381, 584)),
+            Some(&1644),
+            "staff Jaffa Lieutenant Staff Auto Attack"
         );
     }
 }
