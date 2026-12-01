@@ -17,15 +17,15 @@ Sources are cited, not restated, in this order: [completion-matrix-world.md](../
 
 Shared facts. Every row is level 1. Every template with an ability set uses event set 570 (death sequence 1104) unless noted. No ability assignment in this audit is ORIGINAL CLIENT VERIFIED (AE § 3). The AE § 4 fallback `NPC_DEFAULT_ABILITY` 592 (`aggro.rs:116`) applies only to an empty ability list; D-NC13 makes a template with no set and no firearm hold fire.
 
-## Prisoner retrieval unit body (4, 145, 1563)
+## Prisoner retrieval unit bodies (4, 145, 1563)
 
-All three use `MOB_CA_DroneTank` / `BS_MOB_DroneTank`. BM: the BodySet [47] caches no node names, and `Flyer_Animset` has no attack sequence (Known limitation). The attack is presented by ability 221's event set 802 (beam sequences 1866 and 2894). Death is event set 570 -> 1104 (`sDeath1` 2.167 s). Sound (NM-C09): `zat_elec_1a` beam and hit, `mob_caDroneFlyer` death notifies; the interrupt path is misspelled `interupt` (M5).
+4 and 145 use package `MOB_CA_DroneTank`, BodySet `BS_MOB_DroneFlyer` (components `MOB_DroneFlyer00`); 1563 uses the same package but the tank BodySet `BS_MOB_DroneTank` (BM § 2.1 pointer rows). BM: BodySet `BS_MOB_DroneFlyer` [47] caches no node names, and `Flyer_Animset` has no attack sequence (Known limitation). The attack is presented by ability 221's event set 802 (beam sequences 1866 and 2894). Death is event set 570 -> 1104 (`sDeath1` 2.167 s). Sound (NM-C09): `zat_elec_1a` beam and hit, `mob_caDroneFlyer` death notifies; the interrupt path is misspelled `interupt` (M5).
 
 ### 4 Prisoner retrieval unit
 
-- **Fields:** body `MOB_CA_DroneTank` (CURRENT CIMMERIA IMPLEMENTATION; asset ORIGINAL CLIENT VERIFIED, BM); no weapon (component beam via event set 802, BM); set 2 = 221 Energy Shock (EARLIEST LEGACY DATA, AE § 3); event set 570; faction H 10 (matrix). Spawns 12:1, 1300:2.
+- **Fields:** body `MOB_CA_DroneTank.BS_MOB_DroneFlyer` (CURRENT CIMMERIA IMPLEMENTATION; asset ORIGINAL CLIENT VERIFIED, BM); no weapon (component beam via event set 802, BM); set 2 = 221 Energy Shock (EARLIEST LEGACY DATA, AE § 3); event set 570; faction H 10 (matrix). Spawns 12:1, 1300:2.
 - **Assignment:** EARLIEST LEGACY DATA (AE set 2 row and template 4). No client record ties set 2 to the PRU.
-- **Preserve:** none.
+- **Preserve:** the stationary spawn and no cover use (`entity_templates.sql:8`, NA22, CURRENT CIMMERIA IMPLEMENTATION).
 - **Acceptance:**
 - 4-1: aggro the 1300 spawn at 10 m -> Energy Shock fires; the beam (802 -> 1866/2894) draws from the drone to the player and `zat_elec_1a` plays.
 - 4-2: take a hit from 221 -> damage lands in the combat log and the beam hit sound plays.
@@ -35,9 +35,9 @@ All three use `MOB_CA_DroneTank` / `BS_MOB_DroneTank`. BM: the BodySet [47] cach
 
 ### 145 Prisoner retrieval unit - Castle
 
-- **Fields:** as 4: body `MOB_CA_DroneTank`, set 2 = 221, event set 570, faction H 10 (CURRENT CIMMERIA IMPLEMENTATION, matrix). Spawns 1300:1, 8:8.
+- **Fields:** as 4: body `MOB_CA_DroneTank.BS_MOB_DroneFlyer`, set 2 = 221, event set 570, faction H 10 (CURRENT CIMMERIA IMPLEMENTATION, matrix). Spawns 1300:1, 8:8.
 - **Assignment:** RECONSTRUCTED: set 2 came from NA43 (AE § 3); no client record ties it to the PRU.
-- **Preserve:** world 8 (Castle) placement and its eight spawns; patrol or noncombat role UNRESOLVED (NM-E07).
+- **Preserve:** world 8 (Castle) placement and its eight spawns; patrol or noncombat role UNRESOLVED (NM-E07), and no cover use (`entity_templates.sql:8`, NA22).
 - **Acceptance:**
 - 145-1: aggro a world 8 spawn -> 221 fires with the 802 beam, as 4-1.
 - 145-2: kill it -> `sDeath1` plays once with the death sound, as 4-3.
@@ -46,14 +46,14 @@ All three use `MOB_CA_DroneTank` / `BS_MOB_DroneTank`. BM: the BodySet [47] cach
 
 ### 1563 DebugArea Visual Lineup - MOB_CA_DroneTank.BS_MOB_DroneTank (no template)
 
-- **Fields:** no source template. Body `BS_MOB_DroneTank` (same as 4; BM); no ability set (why is UNRESOLVED: NR-06 found no source); no event set; faction F 1 (matrix). Spawn 1300:1. `sFire` exists on `Tank_Animset` but has no combat binding (BM).
+- **Fields:** no source template. Body `MOB_CA_DroneTank.BS_MOB_DroneTank`, components `MOB_DroneTank00` and `MOB_DroneTreads00` (CURRENT CIMMERIA IMPLEMENTATION; the tank body, not the flyer body of 4; BM § 2.1); no ability set (why is UNRESOLVED: NR-06 found no source); no event set; faction F 1 (matrix). Spawn 1300:1. `sFire` exists on `Tank_Animset` but has no combat binding (BM).
 - **Assignment:** none. Proposal for NM-E07 only if the lineup is meant to fight; today it is a visual row.
 - **Preserve:** the lineup row stands still and friendly, as a body showcase.
 - **Acceptance:**
 - 1563-1: open the lineup -> the drone body renders, not a T-pose.
 - 1563-2: target it -> it is friendly and offers no attack.
 - 1563-3: wait 30 s nearby -> it never casts (no set, D-NC13 hold-fire).
-- 1563-4: compare with 4 -> same mesh and materials.
+- 1563-4: compare with 4 -> same package, but the tank body with treads, not the flyer body.
 
 ## Goauld drone body (69, 1396)
 
@@ -125,7 +125,7 @@ The Straegis abilities 3500-3503 and 3510 are RECONSTRUCTED Cimmeria ids; the cl
 
 ### 78 Straegis Fighter
 
-- **Fields:** body `MOB_StraegisFighter` (BodySet caches `Playback`, NM-D06 § 1); set 385 = 221 Energy Shock (RECONSTRUCTED, NR-31); event set 570; faction H 10. Spawns 1300:3. UAT #2100 P8 F7 (s14345).
+- **Fields:** body `MOB_StraegisFighter` (BodySet [61] caches `Playback`, BM § 1 item 8); set 385 = 221 Energy Shock (RECONSTRUCTED, NR-31); event set 570; faction H 10. Spawns 1300:3. UAT #2100 P8 F7 (s14345).
 - **Assignment:** RECONSTRUCTED (AE set 385). Presentation is owned by NM-D07.
 - **Preserve:** none.
 - **Acceptance:**
@@ -222,8 +222,8 @@ Lineup event set NULL means no death 1104 link (BO). Neither row has an ability 
 
 ### 1557 DebugArea Visual Lineup - MOB_Lenny.BS_MOB_LennyBaby (no template)
 
-- **Fields:** no source template. Body `MOB_Lenny` / `BS_MOB_LennyBaby`; `LennyBabyAnim` holds only `LennyBabyRun`, no attack, hit or death clip (ORIGINAL CLIENT VERIFIED absent, BO M5, D-NR3); no set; no event set; faction F 1. Spawn 1300:1. Not tested (NM-G04).
-- **Assignment:** none; no combat kit can be presented with this AnimSet.
+- **Fields:** no source template. Body `MOB_Lenny` / `BS_MOB_LennyBaby`; `LennyBabyAnim` holds only `LennyBabyRun`, no attack, hit or death clip (ORIGINAL CLIENT VERIFIED for that AnimSet; whether `Lenny_AnimSet` applies to this BodySet is UNRESOLVED, BO M5 not-searched-exhaustively, D-NR3); no set; no event set; faction F 1. Spawn 1300:1. Not tested (NM-G04).
+- **Assignment:** none; no combat kit can be presented with `LennyBabyAnim`, and whether another AnimSet applies is UNRESOLVED (BO M5).
 - **Preserve:** visual lineup row only.
 - **Acceptance:**
 - 1557-1: open the lineup -> the baby body renders, using `LennyBabyRun` or a static pose.
@@ -232,7 +232,7 @@ Lineup event set NULL means no death 1104 link (BO). Neither row has an ability 
 
 ### 1562 DebugArea Visual Lineup - MOB_AN_Android.BS_AN_Android (no template)
 
-- **Fields:** no source template. Body `MOB_AN_Android`: an empty 44-byte AnimSet stub and no AnimTree (ORIGINAL CLIENT VERIFIED, NR-06 § 1); no combat body (gate A1); no set; no event set; faction F 1. Spawn 1300:1. Not tested (NM-G04).
+- **Fields:** no source template. Body `MOB_AN_Android`: an empty 44-byte AnimSet stub and no AnimTree (ORIGINAL CLIENT VERIFIED, NR-06 § 1); no combat body (BM § 2 pointer rows, NR-06 § 1); no set; no event set; faction F 1. Spawn 1300:1. Not tested (NM-G04).
 - **Assignment:** none.
 - **Preserve:** visual lineup row only.
 - **Acceptance:**
@@ -242,16 +242,16 @@ Lineup event set NULL means no death 1104 link (BO). Neither row has an ability 
 
 ## Deployable (400)
 
-Summoned by ability 1012 (Scientist, Support branch) through `db/resources/Entities/Seed/deployables.sql` line 15: template 400, lifetime effect 5065 "Pulser" (30 pulses x 1 s), pulse effect 5066 "Damage" in a 10 m radius, one active at a time. The seed itself says no original data encodes this binding (RECONSTRUCTED).
+Summoned by ability 1012 (Scientist, Support branch) through `db/resources/Entities/Seed/deployables.sql` line 15: template 400, lifetime effect 5065 "Pulser" (30 pulses x 1 s), pulse effect 5066 "Damage" in a 10 m radius, one active at a time. The seed and [docs/analysis/deployables/README.md](../../deployables/README.md) record the 1012 -> 400 binding as a Phase 0 design (owner in-client UAT pending; Q-DP1 asks whether the body look is right); this audit finds no client record of it.
 
 ### 400 Deployable: Microwave Emitter
 
 - **Fields:** body `WP-Human.BS_DeployableLow` (matrix); no set and no event set (by design: damage comes from effect 5066, not an ability); faction F 1 (the owner's side); no spawns. Binding UNRESOLVED (NM-E05): no client asset ties this body to 1012.
-- **Assignment:** RECONSTRUCTED (deployables.sql, Deployables Phase 0).
+- **Assignment:** RECONSTRUCTED by the auditor from `deployables.sql` and `docs/analysis/deployables/README.md` (Phase 0 design, Reconstructed); no client record pairs 1012 with template 400.
 - **Preserve:** non-moving, non-attacking entity; it dies after 30 s or on a re-cast.
 - **Acceptance:**
 - 400-1: cast 1012 as a Scientist -> one emitter appears at the cast point with the deployable body.
 - 400-2: stand a hostile within 10 m -> 5066 damages it once per second for 30 s.
 - 400-3: wait 30 s -> the emitter despawns.
 - 400-4: re-cast after a GM cooldown reset -> the first emitter is replaced (max 1).
-- 400-5: target it -> it shows as friendly and never casts an ability.
+- 400-5: click it -> record whether it can be targeted and what the target frame shows (the seed says a `being` is in no AoE or cone candidate list; UNRESOLVED, NM-E07); it never casts an ability.
