@@ -62,7 +62,7 @@ pub use ai_integration::{
     horizontal, lock_or_recover, maintain_cover_for_npc, maintain_cover_for_npc_checked,
     maintain_cover_for_npc_traced, CoverDecision, CoverQuery, CoverTrace, NoCoverReason,
     ReleaseReason, COVER_ARRIVE_RADIUS, COVER_BLIND_GRACE, COVER_REPICK_COOLDOWN,
-    IN_RANGE_MAX_MOVE, PICK_RANGE_MARGIN, SEEK_RETRY,
+    IN_RANGE_MAX_MOVE, PICK_RANGE_MARGIN, RANGED_ENGAGE_FLOOR_FRACTION, SEEK_RETRY,
 };
 pub use coverage::{log_space_coverage, space_coverage, SpaceCoverage, NODE_FLOOR_TOLERANCE};
 pub use detection::{
