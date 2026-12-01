@@ -12,6 +12,7 @@
 //! `observed_pass` and `drone_1396_cast` (NM-D05-F1: the hostile drone's cast ability and sequence).
 
 mod ai_audit;
+mod beacon_cleanup_rows;
 mod beacon_effect_lifecycle;
 mod disengage_and_switch;
 mod drone_1396_cast;
