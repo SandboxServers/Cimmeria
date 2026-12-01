@@ -15,10 +15,13 @@ Key: **Row** = one fact. **Src** = the file (and line) the fact comes from. Repo
 | Template id | 76 | `db/resources/Entities/Seed/entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
 | Template name | `ScavDog` (`template_name`), class `mob`, interaction type 0, level 1, alignment 0, faction 10 | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
 | Client name (`name_id`, `name`) | NULL in the seed. No client text names the ScavDog. Candidate `6971` "Guard Dog" is a Cellblock mob text and is not tied to this body | `entity_templates.sql:169`; `worknotes/nm-d02-log-names.md` § 3 (C15: `not found by the searches performed` for a client name; the archive scan is ORIGINAL CLIENT VERIFIED for absence) | UNRESOLVED (candidate only) |
-| Pointer rows | Debug lineup 1555 "DebugArea Visual Lineup - ScavDog" (same body and set as 76; event set NULL) | `db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:415-417`; `registry/roster-owners.md:339` | STRONGLY INFERRED (lineup mirrors its source, NR-26b) |
+| Pointer rows | Debug lineup 1555 "DebugArea Visual Lineup - ScavDog" (same body and set as 76; event set NULL; faction 1 (76 has 10)) | `db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:415-417`; `registry/roster-owners.md:339` | STRONGLY INFERRED (lineup mirrors its source, NR-26b) |
 | Reference pen | `DebugArea_Ref_ScavDog` (76), used by the Z12 reference tests | `worknotes/nm-d02-log-names.md:16`; `worknotes/nm-a02-sync.md:24` | CURRENT CIMMERIA IMPLEMENTATION |
+| Spawn | spawn 14302 (90, 5.41, -905), heading 1.5708, world 1300, template 76, tag DebugArea_Ref_ScavDog, respawn_secs 20 | `db/resources/Worlds/Seed/spawnlist_debug_area_reference.sql:18`; `docs/analysis/npc-combat-master/debug-area/spawn-registry.md:76` | CURRENT CIMMERIA IMPLEMENTATION |
+| Lineup spawn | 1555 | `db/resources/Worlds/Seed/spawnlist_debug_area_lineup.sql:331` | CURRENT CIMMERIA IMPLEMENTATION |
+| Template event set | event_set_id 570 (death route; Players default event set) | `db/resources/Entities/Seed/entity_templates.sql:169`; `docs/analysis/npc-combat-master/audit/creatures-mechanicals.md:199` | CURRENT CIMMERIA IMPLEMENTATION |
 | Roster row | `registry/roster-owners.md:127` (owner NM-E05, class `audit`, set 6) | `registry/roster-owners.md:127` | CURRENT CIMMERIA IMPLEMENTATION |
-| Debug-area location | World 1300, `.gotolocation DebugArea 70 9.56 -920` (stop 5) | `registry/test-readiness.md:62` | CURRENT CIMMERIA IMPLEMENTATION |
+| Debug-area location | World 1300, `.gotolocation DebugArea 70 9.56 -920` (stop 5); spawn point 90, 5.41, -905 (row Spawn above) | `registry/test-readiness.md:62` | CURRENT CIMMERIA IMPLEMENTATION |
 | Species and rig | Quadruped (rig is `Bip01` with arm bones as forelegs). Quadruped is STRONGLY INFERRED | `registry/turning-creatures.md:116` | STRONGLY INFERRED |
 
 ## 2. Role (original)
@@ -35,6 +38,8 @@ Key: **Row** = one fact. **Src** = the file (and line) the fact comes from. Repo
 |---|---|---|---|
 | Body set | `MOB_ScavDog.BS_MOB_ScavDog` (BodySet 26 in the cooked package; `BS_MOB_ScavDog` [27] named for the standby edit) | `entity_templates.sql:169`; `registry/bindings-organic.md:37`; `re/oneshot-route.md:106` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED; the index differs by source, 26 and 27 are both cited, the convention is not settled) |
 | Components and mesh | `MOB_ScavDog.MOB_ScavDog_00`; mesh `MOB_ScavDog` (173/174 by source) | `entity_templates.sql:169`; `re/body-dimensions.md:72` | STRONGLY INFERRED |
+| Body set row | eye_height 1.01 | `db/resources/Visuals/Seed/body_sets.sql:71` | CURRENT CIMMERIA IMPLEMENTATION |
+| Component row | MOB_ScavDog.MOB_ScavDog_00, body set BS_MOB_ScavDog, slot Main, mesh MOB_ScavDog | `db/resources/Visuals/Seed/body_components.sql:1825` | CURRENT CIMMERIA IMPLEMENTATION |
 | Body dimensions | Bounds about ±45 × ±93 × ±57 UU, radius 118 UU; longest axis Y | `re/body-dimensions.md:72, 212`; `re/body-dimensions.md:87` | STRONGLY INFERRED (bones not checked) |
 | Collision radius | Script default 34 UU, 0.34 m; effective radius UNRESOLVED (native apply overwrites the default with a size from mesh bounds) | `re/collision-radii.md:140`; `re/appearance-proxy-size.md:139` | UNRESOLVED |
 | Proxy size | 46.38 UU, 0.46 m (STRONGLY INFERRED; TEST ONLY) | `re/appearance-proxy-size.md:139, 215` | STRONGLY INFERRED |
