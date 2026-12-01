@@ -7,7 +7,7 @@ This registry lists what developers said about Stargate Worlds combat, in 2006-2
 ## Method and limits
 
 - The Dial the Gate episode pages for EP430, EP433, EP442 and EP459 were fetched on 2026-12-01. Their transcripts carry **no inline timestamps**, only a chapter list. Each chapter row is matched by chapter title to the nearest passage; speaker attribution within a chapter is inferred from the page's named guests and is marked `inferred`.
-- The six YouTube pages (L01-L06) were fetched by NM-H01c on 2026-12-01 and read `ok` from the page metadata; no video was downloaded. EP398 and EP412 were fetched by NM-H01b on 2026-12-01 (L16, L17); their chapter rows are in the SGW-H01 and SGW-H02 tables.
+- The six YouTube pages (L01-L06) were fetched by NM-H01c on 2026-12-01 and read `ok`; the title cells are the pages' `og:title` metadata (the HTML `<title>` is only `YouTube`); no video was downloaded. EP398 and EP412 were fetched by NM-H01b on 2026-12-01 (L16, L17); their chapter rows are in the SGW-H01 and SGW-H02 tables.
 - web.archive.org is blocked for the page fetcher, and the Wayback service timed out or reported "Temporarily Offline" during the search sweep, so step 3b is incomplete and says so.
 - Nothing here was checked against the client binary or packages. Every row stays at or below STRONGLY INFERRED.
 
@@ -17,12 +17,12 @@ Fetched 2026-12-01. The Wayback column is the closest capture from `archive.org/
 
 | URL id | URL | Result | Wayback capture |
 |---|---|---|---|
-| L01 | `https://www.youtube.com/watch?v=oO-l9_wbBGY` (EP398) | ok, fetched 2026-12-01 (page title: EP398 Stargate Worlds Premiere) | 20260212174028 |
-| L02 | `https://www.youtube.com/watch?v=EiIhQk3giUs` (EP412) | ok, fetched 2026-12-01 (page title: EP412 Stargate Worlds Part 2) | 20260228071815 |
-| L03 | `https://www.youtube.com/watch?v=NAAdmCbqU94` (EP430) | ok, fetched 2026-12-01 (page title: EP430 Story of Stargate Worlds) | 20260422150915 |
-| L04 | `https://www.youtube.com/watch?v=c-TptxgqSlc` (EP433) | ok, fetched 2026-12-01 (page title: EP433 Stargate Worlds Part 3) | 20260427221755 |
-| L05 | `https://www.youtube.com/watch?v=DOD1oMY6LaY` (EP442) | ok, fetched 2026-12-01 (page title: EP442 Stargate Worlds Part 4) | 20260627233903 |
-| L06 | `https://www.youtube.com/watch?v=3uKha0QJo14` (EP459) | ok, fetched 2026-12-01 (page title: EP459 Stargate Worlds Part 5) | 20260809175951 |
+| L01 | `https://www.youtube.com/watch?v=oO-l9_wbBGY` (EP398) | ok, fetched 2026-12-01 (og:title: 398: Stargate Worlds Premiere with Nick LaMartina, Senior Sound Designer (Special)) | 20260212174028 |
+| L02 | `https://www.youtube.com/watch?v=EiIhQk3giUs` (EP412) | ok, fetched 2026-12-01 (og:title: 412: Stargate Worlds Part 2 with Dan Elggren, Studio Lead (Special)) | 20260228071815 |
+| L03 | `https://www.youtube.com/watch?v=NAAdmCbqU94` (EP430) | ok, fetched 2026-12-01 (og:title: 430: The Story of Stargate Worlds, Narrated by Torri Higginson (Special)) | 20260422150915 |
+| L04 | `https://www.youtube.com/watch?v=c-TptxgqSlc` (EP433) | ok, fetched 2026-12-01 (og:title: 433: Stargate Worlds Part 3 with Christopher Klug, Creative Director (Special)) | 20260427221755 |
+| L05 | `https://www.youtube.com/watch?v=DOD1oMY6LaY` (EP442) | ok, fetched 2026-12-01 (og:title: 442: Stargate Worlds Part 4 with Howard Lyon, Art Director (Special)) | 20260627233903 |
+| L06 | `https://www.youtube.com/watch?v=3uKha0QJo14` (EP459) | ok, fetched 2026-12-01 (og:title: 459: Stargate Worlds Part 5 with Steve Garvin and Sean Dugan, Content Leads (Special)) | 20260809175951 |
 | L07 | `https://www.dialthegate.com/dtg/430-the-story-of-stargate-worlds-narrated-by-torri-higginson` | ok (transcript present, about 1,100 words) | none |
 | L08 | `https://www.dialthegate.com/dtg/433-stargate-worlds-part-3-with-christopher-klug-creative-director` | ok (transcript untimed, chapter list) | none |
 | L09 | `https://www.dialthegate.com/dtg/442-stargate-worlds-part-4-with-howard-lyon-art-director` | ok (transcript untimed, chapter list; last 2,648 characters read 2026-12-01: art-direction talk, no combat or Straegis passage) | none |
@@ -43,7 +43,7 @@ Class for all rows: Contemporary developer statement. C2 ceiling: STRONGLY INFER
 |---|---|---|---|---|---|---|
 | SGW-C01a | L12, 2008-09-12 (Leipzig GC) | Dan Elggren, studio head | cover-based combat | Combat is a cover-based RPG system with dice-style resolution, not a shooter; players use suppression, sustained fire, grenades and abilities. | A track, B | The client's ability and cover scripts and `docs/protocol/` combat opcodes |
 | SGW-C01b | L12 | Dan Elggren | cover HUD | A circular HUD element shows cover type and angle and the direction of incoming damage, coloured by protection level. | H04a, H04b (directional cover) | HUD Lua and Scaleform assets; a client-side search for the incoming-damage indicator |
-| SGW-C01c | L12 | Dan Elggren | enemy AI | Mobs take cover while being shot; mobs and players both use the environment to take flanking positions; cover is described as a buff in the environment, not a first-person-shooter mechanic. | H04a, H04b, H04c | NPC AI scripts in the cooked packages; C15 search of every tree for flank or cover-seek logic |
+| SGW-C01c | L12 | Dan Elggren | enemy AI | Mobs take cover while being shot; mobs and players use the environment to take flanking positions; cover is a buff. Elggren says cover was chosen to make the AI smarter and force players to move and anticipate. | H04a, H04b, H04c | NPC AI scripts in the cooked packages; C15 search of every tree for flank or cover-seek logic |
 | SGW-C01d | L12 | Dan Elggren | content | Post-launch content was to add new creatures; no types named. | none | not relevant to NPC combat: no detail |
 | SGW-C01e | L12, 2008-09-12 | Dan Elggren, studio head | Health and Focus | The HUD shows health and Focus as two bars; Focus is described as battlefield focus, and losing it makes the player lose much more health; abilities restore it. | H05 (role of Focus) | ability and effect data for Focus changes; client HUD Lua; docs/protocol combat fields |
 | SGW-C01f | L12, 2008-09-12 | Dan Elggren, studio head | cover feedback | Cover is described as a buff, not a snap-to-cover mechanic. The indicator shows cover type and angle (yellow medium, green high) and where damage lands, and a top-of-screen readout shows the target's cover and the player's cover to the target. | H04b (directional cover), directive 6.2 (no snap-to-cover) | as SGW-C01b |
@@ -105,8 +105,8 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | SGW-H04-c | 32:03 Stargate Worlds Story | Story is serial, picking up after season eight; no lore required. | Retrospective developer recollection | none (story) | n/a |
 | SGW-H04-d | 36:29 Ra's Rebirth | Ra as central villain was proposed by the team and accepted by the show's writer. | Retrospective developer recollection | roster (Ra encounters) | Ra data in seeds and client |
 | SGW-H04-e | 40:14 Six Playable Races | Six factions: three Union races plus Goa'uld, Fundamentalist Jaffa and OP-CORE. | Retrospective developer recollection | faction labels | as SGW-H03-a |
-| SGW-H04-f | 49:32 MMO's Should Be Fun | Klug says combat had to be built and balanced first, that the cover system debate took long, and that the combat system itself worked but level building was too slow (checked 2026-12-01 against the EP433 transcript: the cover-system and combat-first remarks sit in the discussion that opens the 49:32 chapter, after the WoW talk; the transcript is untimed, so the band is matched by content). | Retrospective developer recollection | known-limitation wording, H04a/H04b, A track | C15 search before any Known limitation |
-| SGW-H04-g | 55:10 Storytelling in MMOs | not relevant to NPC combat: storytelling remark | n/a | none | n/a |
+| SGW-H04-f | 49:32 MMO's Should Be Fun | Klug says combat systems must be built and tested first, because unbalanced combat undermines world-building, and that the cover-system debate took a long time; this displaced time for the mini-game path. Transcript is untimed; band matched by content. | Retrospective developer recollection | known-limitation wording, H04a/H04b, A track | C15 search before any Known limitation |
+| SGW-H04-g | 55:10 Storytelling in MMOs | Klug recalls the design staff could deliver an interesting combat system; the problem was not whether combat worked but how long it took to build levels. Placed here by the topic switch to story; transcript untimed. | Retrospective developer recollection | known-limitation wording, A track | C15 search before any Known limitation |
 | SGW-H04-h | 1:00:02 Whimsy in the Game | not relevant to NPC combat: voice-cost trade-off | n/a | none | n/a |
 | SGW-H04-i | 1:11:06 A Series of Missions | not relevant to NPC combat: missions written as player verbs | n/a | none | n/a |
 | SGW-H04-j | 1:16:55 The New Goa'uld | Art proposed the fashion-house Goa'uld look; design followed. Appearance only. | Retrospective developer recollection | roster look | Goa'uld models in client |
@@ -168,13 +168,13 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | Cover direction is shown to the player | SGW-C01b | none | Needs an asset or Lua finding; lower classes only direct the search |
 | Cover maths ran in C++ not Python | SGW-C04a | none | Binary finding wins; the search is open |
 | The combat system was unfinished | SGW-H06-e | possibly a client or binary finding of working cover AI | An asset or binary finding beats the recollection; no `Known limitation` without the C15 search |
-| Combat system was advanced versus unfinished | SGW-H04-f (Klug: the combat system itself worked; level building was the bottleneck). The L14 reporter's remark that it "survived the prototype phase" is not a developer statement and is not counted. | SGW-H06-e | An asset or binary finding wins; no `Known limitation` without the C15 search |
+| Combat system was advanced versus unfinished | SGW-H04-g (Klug: the combat system itself worked; level building was the bottleneck). The L14 reporter's remark that it "survived the prototype phase" is not a developer statement and is not counted. | SGW-H06-e | An asset or binary finding wins; no `Known limitation` without the C15 search |
 | Focus lowers survivability | SGW-C01e | none | Ability and effect data decides |
 | Original sound arrived late by distance | SGW-H01-g (recollection: the delay grew with distance, a designed effect) | none | `re/sound-inventory.md` and A26b decide the value |
 
 ## Open items
 
-- SGW-H04-f: the transcript is untimed, so its 49:32 band stays approximate.
+- SGW-H04-f and SGW-H04-g: the transcript is untimed; the level-building remark is placed in the 55:10 chapter by topic switch only.
 - SGW-C02 and SGW-C06: NM-H01d reads their archive.org captures.
 - SGW-C07 to SGW-C09: NM-H01d reruns the CDX queries and the footage listing (step 3b).
 - Wayback timestamps for L01-L10 and L12-L17 were rechecked on 2026-12-01 (rule 5); L07-L10 and L17 read `none`.
