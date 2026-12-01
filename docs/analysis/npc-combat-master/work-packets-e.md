@@ -2,7 +2,7 @@
 
 > Handoff 14 Wave E. Contract and dispatch rules: [work-packets.md](work-packets.md). Ledger: [README.md](README.md).
 
-> **Re-sliced 2026-12-01 (architect gate).** NM-E02..E06 below are superseded by [work-packets-gate2.md § Wave E1](work-packets-gate2.md#wave-e1-npc-combat-mastere1-integration): E02, E04, E05 and E06 re-scoped to their non-lineup `audit` rows, E03 split into NM-E03a (set 4, staff family, no-set Jaffa) and NM-E03b (set 390), and the 85 lineup clone rows and 241 `preserve-passive` rows moved to the new NM-E19 (generated headings, its own PR, [§ NM-E19](work-packets-gate2.md#nm-e19-generated-headings-for-passive-and-lineup-rows-new)). Why: `--require-audits` needs a heading for every `audit` and `preserve-passive` row, so the old one-file specs were several times the 40k budget. Wave E1 merged as #2130 (E02, E03a, E03b, E04, E05, E06); NM-E01 merged in #2124. NM-E07 and E08 (wave E2) are unchanged and wait on OD-8.
+> **Re-sliced 2026-12-01 (architect gate).** NM-E02..E06 below are superseded by [work-packets-gate2.md § Wave E1](work-packets-gate2.md#wave-e1-npc-combat-mastere1-integration): E02, E04, E05 and E06 re-scoped to their non-lineup `audit` rows, E03 split into NM-E03a (set 4, staff family, no-set Jaffa) and NM-E03b (set 390), and the 85 lineup clone rows and 241 `preserve-passive` rows moved to the new NM-E19 (generated headings, its own PR, [§ NM-E19](work-packets-gate2.md#nm-e19-generated-headings-for-passive-and-lineup-rows-new)). Why: `--require-audits` needs a heading for every `audit` and `preserve-passive` row, so the old one-file specs were several times the 40k budget. Wave E1 merged as #2130 (E02, E03a, E03b, E04, E05, E06); NM-E01 merged in #2124. NM-E07 re-sliced 2026-12-01 into NM-E07a..f ([work-packets-e2.md](work-packets-e2.md)); NM-E08 moved to wave E2b.
 
 ## Wave E1
 
@@ -263,6 +263,8 @@
 
 ### NM-E07 Placeholder revalidation and missing-assignment proposals (carried NC-15)
 
+> Superseded by [work-packets-e2.md](work-packets-e2.md).
+
 - `Host: windows`. Agent: documentation-writer. Wave: E2. Status: BlockedDependency. Depends: NM-E02..E06 merged.
 - Branch `npc-combat-master/e07-assignment-proposals`, worktree `nm-e07` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e07-assignment-proposals nm-e07`), integration branch `npc-combat-master/e2-integration`.
 - Commit subject: `docs(analysis): placeholder and missing ability proposals (NM-E07)`.
@@ -307,12 +309,12 @@
 
 ### NM-E08 Apply the evidence-backed roster fixes (reserved)
 
-- `Host: windows`. Agent: packet-coder. Wave: E2. Status: BlockedDependency. Depends: NM-E07 merged and its architect rows.
-- Branch `npc-combat-master/e08-roster-fixes`, worktree `nm-e08` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e08-roster-fixes nm-e08`), integration branch `npc-combat-master/e2-integration`.
+- `Host: windows`. Agent: packet-coder. Wave: E2b. Status: BlockedDecision (OD-8a..c) and BlockedDependency. Depends: the E2 PR (NM-E07a..f) merged; OD-8a..c answered; spec at gate.
+- Branch `npc-combat-master/e08-roster-fixes`, worktree `nm-e08` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e08-roster-fixes nm-e08`), cut from `origin/main` after the E2 PR merges; wave E2b ships as its own PR (no integration branch unless the gate splits it).
 - Commit subject: `fix(seeds): evidence-backed roster ability corrections (NM-E08)`.
 - Test type: live-DB. Findings: NF-13, NF-14. Docs rows: Seeds: row comments.
 
-**Goal.** Apply the NM-E07 ability-assignment rows marked `architect` (evidence-backed), and the `ability` rows of `registry/roster-defects.md`. Every other defect category goes to wave E3 (NM-E11..E15, [work-packets-e3.md](work-packets-e3.md)). Split into several packets at gate if more than about eight templates change.
+**Goal.** Apply the `architect` rows of `registry/assignment-proposals*.md` (evidence-backed) and the OD-8 groups the owner approved, and the `ability` rows of `registry/roster-defects*.md`. Every other defect category goes to wave E3 (NM-E11..E15, [work-packets-e3.md](work-packets-e3.md)). Split into several packets at gate if more than about eight templates change.
 
 **Gate.** Spec at gate from NM-E07.
 
