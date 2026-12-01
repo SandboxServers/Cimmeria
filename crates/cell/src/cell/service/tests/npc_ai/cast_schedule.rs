@@ -171,7 +171,8 @@ async fn live_db_cast_schedule_uses_the_seeded_cooldown() {
     let mut mgr = fight_space(&pool, [0.0, 0.0, 0.0]).await;
     const PLAYER: u32 = 1;
     const JAFFA: u32 = 300_000;
-    spawn(&mut mgr, &templates, JAFFA, BULL_JAFFA, 8.0, 0.0);
+    // 2 m: inside the Jaffa's melee reach (`jaffa_melee_casts` fires from here).
+    spawn(&mut mgr, &templates, JAFFA, BULL_JAFFA, 2.0, 0.0);
     mgr.connect_entity(PLAYER);
     crate::cell::service::npc_ai::force_ai_state(
         mgr.get_entity_mut(JAFFA).unwrap(),
@@ -188,6 +189,10 @@ async fn live_db_cast_schedule_uses_the_seeded_cooldown() {
         crate::cell::content::EngineEvents(&cimmeria_content_engine::chain::ChainEngine::new());
     let before = Instant::now();
     npc_ai_tick(&tx, &mut mgr, &events).await;
+    // NM-A10: the aim gate holds the first pass while the Jaffa turns; finish
+    // the turn so the fixture fires in the tick it always did.
+    crate::cell::service::tests::npc_ai::debug_area_combat::aim::finish_aim(&tx, &mut mgr, &events)
+        .await;
     let after = Instant::now();
 
     let npc = mgr.get_entity(JAFFA).unwrap();

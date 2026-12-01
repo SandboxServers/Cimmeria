@@ -58,12 +58,18 @@ fn first_source_pass(rows: &[Row]) -> Option<usize> {
 }
 
 fn launch_passes(rows: &[Row]) -> Vec<usize> {
-    rows.iter()
+    // NM-A15: D-NM5. A cooldown-end relaunch fires in the pass the cooldown
+    // expires, so the `Launch` rows (a cooling edge seen between passes) miss
+    // it. One Source `onSequence` goes out per launch; count those, one per pass.
+    let mut passes: Vec<usize> = rows
+        .iter()
         .filter_map(|r| match r {
-            Row::Launch { pass, .. } => Some(*pass),
+            Row::Source(pass, ..) => Some(*pass),
             _ => None,
         })
-        .collect()
+        .collect();
+    passes.dedup();
+    passes
 }
 
 #[test]
@@ -251,6 +257,22 @@ pub(super) mod live_db {
         rows
     }
 
+    /// NM-A15: D-NM5. The NPC relaunches when the cooldown ends, not on the 2 s AI
+    /// grid, so each gap is the cooldown in passes (`interval`). A pass runs a
+    /// little over 100 ms of wall clock (measured 14 passes for 1.5 s, 28 for 3 s),
+    /// so a gap sits between 85% of the interval and one pass over it. The first
+    /// gap is skipped: the first launch is the aim-gate retry, off the schedule.
+    fn assert_gaps_follow_cooldown(l: &[usize], interval: usize, label: &str) {
+        assert!(l.len() >= 3, "{label}: want 3+ launches, got {l:?}");
+        assert!(
+            l.windows(2).skip(1).all(|w| {
+                let gap = w[1] - w[0];
+                gap <= interval + 1 && gap * 100 >= interval * 85
+            }),
+            "{label}: gaps follow the {interval}-pass cooldown: {l:?}"
+        );
+    }
+
     fn show(label: &str, rows: &[Row]) {
         eprintln!("NY-53n {label}: {} rows", rows.len());
         for r in rows {
@@ -320,7 +342,7 @@ pub(super) mod live_db {
         // NM-A10: the aim gate holds the first launch (pass 39 -> 56 with the NM-A10b hold); the cadence
         // pins from the second launch on, the first is the turn plus retries.
         assert_eq!(l[0], 56, "first launch: {l:?}");
-        assert_eq!(l[1..], [79, 99, 119], "O3: {l:?}");
+        assert_gaps_follow_cooldown(&l, 15, "O3");
     }
 
     #[tokio::test]
@@ -334,7 +356,8 @@ pub(super) mod live_db {
         let l = launch_passes(&rows);
         // NM-A10: first launch held by the gate (39 -> 56, NM-A10b); the 40-pass cadence
         // holds from the second launch (measured).
-        assert_eq!(l, [56, 99], "O3: {l:?}");
+        assert_eq!(l[0], 56, "first launch: {l:?}");
+        assert_gaps_follow_cooldown(&l, 30, "O3");
     }
 
     /// O2: the reaction waits for the 20-pass AI cycle. The player arrives at
@@ -362,18 +385,10 @@ pub(super) mod live_db {
             // aim gate holds the first launch to pass 47 for every k (NM-A10b hold) (it was 39);
             // the cadence pins from the second launch.
             assert_eq!(l.first().copied(), Some(47), "k={k}: {l:?}");
-            // NM-A10: the second launch moves 59 -> 79 with the first.
-            assert_eq!(l.get(1).copied(), Some(79), "k={k} O3: {l:?}");
-            assert!(
-                rows.iter().all(|r| match r {
-                    // NM-A10: the first launch is a gate retry, off the AI cadence.
-                    Row::Launch { pass, .. } | Row::Source(pass, ..) => {
-                        *pass == 47 || *pass % 20 == 19
-                    }
-                    _ => true,
-                }),
-                "k={k}: every launch and attack lands on a 20-pass AI pass: {rows:#?}"
-            );
+            // NM-A15: D-NM5. Later launches follow the cooldown, not the 20-pass AI
+            // grid, so the old "every launch on an AI pass" check is replaced by
+            // the gap check.
+            assert_gaps_follow_cooldown(&l, 15, &format!("k={k} O3"));
         }
     }
 

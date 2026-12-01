@@ -330,14 +330,14 @@ mod live_db {
             "ability {} sends a Source onSequence",
             class.ability
         );
-        // Cadence: one launch per cooldown rounded up to the 2 s AI tick (20
-        // passes per tick).
+        // Cadence: one launch per cooldown. NM-A15: D-NM5, the NPC relaunches when
+        // the cooldown ends (100 ms passes), not on the 2 s AI tick.
         // NM-A10: the NPC starts facing away, so the aim gate holds the first
         // AI pass (pass 39) and the 100 ms retry sweep launches once the 17-step
         // half turn is done, then holds one more pass (NM-A10b) so the aimed yaw is
-        // sent first: pass 56. That launch is off the 2 s grid, so the
+        // sent first: pass 56. That launch is off the cooldown grid, so the
         // cadence is pinned from the second launch on.
-        let interval = ((cooldown / 2.0).ceil() * 2.0 * 10.0) as usize;
+        let interval = (cooldown * 10.0).ceil() as usize;
         assert_eq!(launches[0], 56, "ability {} first launch", class.ability);
         assert!(
             launches.len() >= 2,
@@ -347,16 +347,23 @@ mod live_db {
         // The later launches sit on the grid from the second launch, and the run
         // must reach every grid slot before its last pass: a stalled sequence
         // leaves slots empty and fails the count or the spacing.
+        // NM-A15: D-NM5 gaps carry one pass of wall-clock jitter, so the count
+        // may differ from the grid by one launch.
         let expected = 1 + (PASSES - 1 - launches[1]) / interval;
-        assert_eq!(
-            launches.len() - 1,
-            expected,
+        assert!(
+            (launches.len() - 1).abs_diff(expected) <= 1,
             "ability {} launches from pass {} every {interval} passes, got {launches:?}",
             class.ability,
             launches[1]
         );
+        // NM-A15: D-NM5. The relaunch lands on the first pass after the cooldown
+        // ends, not on the 2 s AI grid, so each gap is the cooldown in passes. The
+        // passes run a little over 100 ms of wall clock each (3 s gaps measured at
+        // 28 passes), so a gap sits between 85% of the cooldown and one pass over.
         assert!(
-            launches[1..].windows(2).all(|w| w[1] - w[0] == interval),
+            launches[1..]
+                .windows(2)
+                .all(|w| w[1] - w[0] <= interval + 1 && (w[1] - w[0]) * 100 >= interval * 85),
             "ability {} cadence {interval} passes, got {launches:?}",
             class.ability
         );
