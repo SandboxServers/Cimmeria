@@ -128,7 +128,7 @@ fn ability_name(mgr: &SpaceManager, id: i32) -> String {
 struct Hold {
     /// Per AI tick, the distance after the tick.
     trace: Vec<f32>,
-    /// `(tick, distance before the tick, ability)` of the first launch.
+    /// `(tick, distance after the step's movement, i.e. the distance the AI tick launched at, ability)` of the first launch.
     first: Option<(u32, f32, i32)>,
     /// The smallest distance seen.
     closest: f32,
@@ -146,12 +146,11 @@ async fn ranged_row(pool: &sqlx::PgPool, template: i32, start: f32) -> Option<()
         ..Hold::default()
     };
     for t in 1..=24 {
-        let before = flat(pos(&mgr, NPC), pos(&mgr, PLAYER));
         step(&mut mgr, &tx, &mut rx).await;
-        if let (None, Some(a)) = (hold.first, launched(&mgr, NPC)) {
-            hold.first = Some((t, before, a));
-        }
         let d = flat(pos(&mgr, NPC), pos(&mgr, PLAYER));
+        if let (None, Some(a)) = (hold.first, launched(&mgr, NPC)) {
+            hold.first = Some((t, d, a));
+        }
         hold.closest = hold.closest.min(d);
         hold.trace.push(d);
     }
@@ -199,6 +198,18 @@ async fn ranged_row(pool: &sqlx::PgPool, template: i32, start: f32) -> Option<()
         // Observed: no row steps back from 5 m; only templates 24 and 1396 move
         // (to 5.00) from 1.5 m.
         assert!(back.iter().all(|d| *d >= gap - 0.05), "closed in: {back:?}");
+        if gap == 1.5 {
+            let end = *back.last().unwrap();
+            let want_end = if matches!(template, 24 | 1396) {
+                5.0
+            } else {
+                1.5
+            };
+            assert!(
+                (end - want_end).abs() < 0.05,
+                "template {template} from 1.5 m ended at {end}"
+            );
+        }
     }
     // Pin the observed stop: the step is 6 m per tick, so the NPC stops at the
     // first tick whose distance is inside the 30 m attack range, not at a band.
