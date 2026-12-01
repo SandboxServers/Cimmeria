@@ -104,6 +104,7 @@ use crate::cell::space_manager::SpaceManager;
 use cimmeria_entity::cell_entity::AiState;
 use cimmeria_entity::stats::HEALTH;
 
+mod a4_checks;
 mod ability_range;
 mod aggression;
 mod aggro_castle;

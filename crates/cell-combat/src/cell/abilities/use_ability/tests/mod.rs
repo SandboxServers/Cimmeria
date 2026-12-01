@@ -12,6 +12,7 @@ use crate::mercury::method_idx;
 use cimmeria_entity::abilities::AbilityDef;
 use tokio::sync::mpsc;
 
+mod a4_checks;
 mod auto_cycle;
 mod beneficial;
 mod beneficial_cast_rows;
