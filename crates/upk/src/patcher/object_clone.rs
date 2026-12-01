@@ -278,8 +278,28 @@ pub fn clone_objects_with_options(
         if kind == Kind::Actor {
             new_actor_refs.push(cloned.target_ref);
         }
-        if is_root && cloned.class == "Sequence" {
-            new_sequences.push(cloned.target_ref);
+        // Kismet objects (ops, vars, events, sequences) are reachable only through
+        // their parent sequence's SequenceObjects.
+        if is_root && kind == Kind::Object {
+            let outer = target.new_export_outer(cloned.target_ref)?;
+            let outer_is_sequence = if outer > 0 {
+                match objects
+                    .iter()
+                    .find(|o: &&ClonedObject| o.target_ref == outer)
+                {
+                    Some(o) => o.class == "Sequence",
+                    None => target
+                        .package
+                        .exports
+                        .get(outer as usize - 1)
+                        .is_some_and(|e| target.package.export_class_name(e) == "Sequence"),
+                }
+            } else {
+                false
+            };
+            if cloned.class == "Sequence" || outer_is_sequence {
+                new_sequences.push(cloned.target_ref);
+            }
         }
         objects.push(cloned);
     }

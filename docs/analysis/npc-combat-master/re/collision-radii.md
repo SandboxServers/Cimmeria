@@ -15,10 +15,12 @@ x64dbg, no live client. Nothing here was measured on a running pawn.
   the pawn's set-collision-size routine with values held in that proxy. This
   contradicts `straegis-titan-animation-path.md` § 5, which says no native
   resize from a BodySet exists (see [Reconciliation](#reconciliation)).
-- This pass did not find what fills the proxy's size fields. The constructor
-  zeroes them, and none of the job's own steps writes them. So the
-  **effective runtime radius is UNRESOLVED** for every body set. The 34/78
-  default is the only value with evidence behind it.
+- Superseded by NM-B09: the writers are identified (see
+  [appearance-proxy-size.md](appearance-proxy-size.md)). The constructor zeroes
+  the fields, and the writers fill them from mesh bounds. The per-body values
+  are STRONGLY INFERRED, so the **effective runtime radius is UNRESOLVED** for
+  every body set until the live read. The 34/78 default is the only value with
+  evidence behind it.
 - For combat reach, treat 34 UU as the client's script default only. Do not
   read it as a measured per-creature gameplay radius. Large meshes such as the
   Straegis Titan are far wider than 0.34 m (see [Large bodies](#large-bodies)).
@@ -96,16 +98,14 @@ Two traps to avoid:
 `0x00ebfad0` and `0x00ebf910`; and a grep of the committed decompile exports
 for `job+0x48` field stores. An instruction scan for `MOVSS [reg+0x3c]` hit
 the probe's 400-result cap before it reached `0x00eb....`, so it proves
-nothing. Class: UNRESOLVED.
+nothing. Class: SUPERSEDED, NM-B09 found the writers (Open item 1; appearance-proxy-size.md).
 
-Two readings are still open, and neither is verified:
+Both readings below are superseded by NM-B09, which found the writers (see
+[appearance-proxy-size.md](appearance-proxy-size.md)). Reading 2 (no writer) is
+false. They are kept for the record:
 
-1. A writer exists outside the functions read here, for example a body-set or
-   data-table loader that reaches the proxy through `job+0x48`. In that case
-   the size is per appearance.
-2. No writer exists, and pawns built by `PawnAppearanceJob` get 0/0. That
-   would break movement collision for every such pawn, so it is unlikely for
-   a game that shipped to QA.
+1. (superseded) A writer exists outside the functions read here.
+2. (superseded: writers found) No writer exists, and pawns get 0/0.
 
 Neither reading tells us a per-creature value. The bytes are at runtime only.
 
@@ -127,28 +127,28 @@ No row in this document is a verified per-template radius for NM-B04. Do not see
 
 | Template | Body set | Pawn class / archetype | Radius (uu) | Radius (m) | Height (uu, half) | Evidence class | Label |
 |---|---|---|---|---|---|---|---|
-| 4 | `MOB_CA_DroneTank.BS_MOB_DroneFlyer` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 24 | `BS_HumanMale.BS_HumanMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 34 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 69 | `MOB_Goauld_Drone.MOB_Goauld_Drone` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 70 | `MOB_BattleWalker.BS_MOB_BattleWalker` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 71 | `MOB_Carnosaur.BS_MOB_Carnosaur` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED (also docs/reverse-engineering/findings/pru-scavdog-attack-anims.md § 3) | TEST ONLY / NOT TESTED LIVE |
-| 72 | `MOB_Horden.BS_MOB_Horden` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED. Package names no PhysicsAsset | TEST ONLY / NOT TESTED LIVE |
-| 73 | `MOB_Lenny.BS_MOB_Lenny` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 74 | `MOB_AMBRat.BS_MOB_Rat` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED. Mesh is only 27 UU tall | TEST ONLY / NOT TESTED LIVE |
-| 75 | `MOB_Rhinolion.BS_MOB_Rhinolion00` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED (pru-scavdog-attack-anims.md § 3) | TEST ONLY / NOT TESTED LIVE |
-| 76 | `MOB_ScavDog.BS_MOB_ScavDog` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED (pru-scavdog-attack-anims.md § 3) | TEST ONLY / NOT TESTED LIVE |
-| 77 | `MOB_StraegisBeacon.BS_MOB_StraegisBeacon` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 78 | `MOB_StraegisFighter.BS_MOB_StraegisFighter` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 79 | `MOB_StraegisTitan.BS_MOB_StraegisTitan` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED. Physics box about 4.2 × 3.1 m half-widths (docs/analysis/npc-combat-v1-1/worknotes/NX-04.md) | TEST ONLY / NOT TESTED LIVE |
-| 80 | `MOB_TwillaTree.BS_MOB_TwillaTree` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED (pru-scavdog-attack-anims.md § 3) | TEST ONLY / NOT TESTED LIVE |
-| 81 | `MOB_AncientDrone.MOB_AncientDrone_BS` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 82 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 211 | `BS_GoauldMale.BS_GoauldMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1380 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1381 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1395 | `BS_HumanMale.BS_HumanMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1396 | `MOB_Goauld_Drone.MOB_Goauld_Drone` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 4 | `MOB_CA_DroneTank.BS_MOB_DroneFlyer` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 24 | `BS_HumanMale.BS_HumanMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 34 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 69 | `MOB_Goauld_Drone.MOB_Goauld_Drone` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 70 | `MOB_BattleWalker.BS_MOB_BattleWalker` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 71 | `MOB_Carnosaur.BS_MOB_Carnosaur` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED (also docs/reverse-engineering/findings/pru-scavdog-attack-anims.md § 3) | TEST ONLY / NOT TESTED LIVE |
+| 72 | `MOB_Horden.BS_MOB_Horden` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED. Package names no PhysicsAsset | TEST ONLY / NOT TESTED LIVE |
+| 73 | `MOB_Lenny.BS_MOB_Lenny` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 74 | `MOB_AMBRat.BS_MOB_Rat` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED. Mesh is only 27 UU tall | TEST ONLY / NOT TESTED LIVE |
+| 75 | `MOB_Rhinolion.BS_MOB_Rhinolion00` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED (pru-scavdog-attack-anims.md § 3) | TEST ONLY / NOT TESTED LIVE |
+| 76 | `MOB_ScavDog.BS_MOB_ScavDog` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED (pru-scavdog-attack-anims.md § 3) | TEST ONLY / NOT TESTED LIVE |
+| 77 | `MOB_StraegisBeacon.BS_MOB_StraegisBeacon` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 78 | `MOB_StraegisFighter.BS_MOB_StraegisFighter` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 79 | `MOB_StraegisTitan.BS_MOB_StraegisTitan` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED. Physics box about 4.2 × 3.1 m half-widths (docs/analysis/npc-combat-v1-1/worknotes/NX-04.md) | TEST ONLY / NOT TESTED LIVE |
+| 80 | `MOB_TwillaTree.BS_MOB_TwillaTree` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED (pru-scavdog-attack-anims.md § 3) | TEST ONLY / NOT TESTED LIVE |
+| 81 | `MOB_AncientDrone.MOB_AncientDrone_BS` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 82 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 211 | `BS_GoauldMale.BS_GoauldMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1380 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1381 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1395 | `BS_HumanMale.BS_HumanMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1396 | `MOB_Goauld_Drone.MOB_Goauld_Drone` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
 
 ### Remaining body sets in the seed and completion matrices
 
@@ -158,30 +158,30 @@ Seed body sets outside the combat matrices (BS_Asgard, BS_RaJaff, HM_BodySet, BS
 
 | Templates | Body set | Pawn class / archetype | Radius (uu) | Radius (m) | Height (uu, half) | Evidence class | Label |
 |---|---|---|---|---|---|---|---|
-| 145, 1564 | `MOB_CA_DroneTank.BS_MOB_DroneFlyer` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1563 | `MOB_CA_DroneTank.BS_MOB_DroneTank` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1565 | `MOB_Goauld_Drone.MOB_Goauld_Drone` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1569 | `MOB_BattleWalker.BS_MOB_BattleWalker` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1559 | `MOB_Carnosaur.BS_MOB_Carnosaur` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1558 | `MOB_Horden.BS_MOB_Horden` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1556 | `MOB_Lenny.BS_MOB_Lenny` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1557 | `MOB_Lenny.BS_MOB_LennyBaby` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1554 | `MOB_AMBRat.BS_MOB_Rat` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1560 | `MOB_Rhinolion.BS_MOB_Rhinolion00` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1555 | `MOB_ScavDog.BS_MOB_ScavDog` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1568 | `MOB_StraegisBeacon.BS_MOB_StraegisBeacon` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 350, 1567 | `MOB_StraegisFighter.BS_MOB_StraegisFighter` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1570 | `MOB_StraegisTitan.BS_MOB_StraegisTitan` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1561 | `MOB_TwillaTree.BS_MOB_TwillaTree` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1566 | `MOB_AncientDrone.MOB_AncientDrone_BS` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1562 | `MOB_AN_Android.BS_AN_Android` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 51 templates, among them 10, 15, 146, 148, 151, 152, 169, 171, 174, 175, 178 | `BS_HumanMale.BS_HumanMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 96 templates, among them 35 and 83-91 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 50 templates, from 112 | `BS_JaffaFemale.BS_JaffaFemale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 170, 219, 260, 420, 1374, 1448, 1450 | `BS_HumanFemale.BS_HumanFemale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 210, 353, 1535, 1536 | `BS_GoauldMale.BS_GoauldMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 1404, 1545 | `BS_GoauldFemale.BS_GoauldFemale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
-| 140, 141 | `NPC_Child.NPC_Child_BS` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 145, 1564 | `MOB_CA_DroneTank.BS_MOB_DroneFlyer` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1563 | `MOB_CA_DroneTank.BS_MOB_DroneTank` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1565 | `MOB_Goauld_Drone.MOB_Goauld_Drone` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1569 | `MOB_BattleWalker.BS_MOB_BattleWalker` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1559 | `MOB_Carnosaur.BS_MOB_Carnosaur` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1558 | `MOB_Horden.BS_MOB_Horden` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1556 | `MOB_Lenny.BS_MOB_Lenny` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1557 | `MOB_Lenny.BS_MOB_LennyBaby` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1554 | `MOB_AMBRat.BS_MOB_Rat` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1560 | `MOB_Rhinolion.BS_MOB_Rhinolion00` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1555 | `MOB_ScavDog.BS_MOB_ScavDog` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1568 | `MOB_StraegisBeacon.BS_MOB_StraegisBeacon` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 350, 1567 | `MOB_StraegisFighter.BS_MOB_StraegisFighter` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1570 | `MOB_StraegisTitan.BS_MOB_StraegisTitan` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1561 | `MOB_TwillaTree.BS_MOB_TwillaTree` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1566 | `MOB_AncientDrone.MOB_AncientDrone_BS` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1562 | `MOB_AN_Android.BS_AN_Android` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 51 templates, among them 10, 15, 146, 148, 151, 152, 169, 171, 174, 175, 178 | `BS_HumanMale.BS_HumanMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 96 templates, among them 35 and 83-91 | `BS_JaffaMale.BS_JaffaMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 50 templates, from 112 | `BS_JaffaFemale.BS_JaffaFemale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 170, 219, 260, 420, 1374, 1448, 1450 | `BS_HumanFemale.BS_HumanFemale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 210, 353, 1535, 1536 | `BS_GoauldMale.BS_GoauldMale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 1404, 1545 | `BS_GoauldFemale.BS_GoauldFemale` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
+| 140, 141 | `NPC_Child.NPC_Child_BS` | SGWGamePawn / Default__Pawn | 34 | 0.34 | 78 | UNRESOLVED (effective radius: native apply overwrites the default with a size computed from mesh bounds, see appearance-proxy-size.md, NM-B09); script default ORIGINAL CLIENT VERIFIED | TEST ONLY / NOT TESTED LIVE |
 | 1 | `GLB_Components.WorldObject_Small` (DHD, not a combat body) | not established | UNRESOLVED | UNRESOLVED | UNRESOLVED | UNRESOLVED | TEST ONLY / NOT TESTED LIVE |
 
 ## Large bodies
@@ -207,15 +207,22 @@ owner should flag § 5 as disputed by this file; this packet does not edit it.
 
 ## Open items
 
-1. **What writes `PawnAppearanceProxy` `+0x34..+0x40`.** Find stores to those
-   offsets in functions that hold `job+0x48` (an instruction scan over
-   `0x00eb0000-0x00ec2000` only), or read the values live by breaking on
-   `0x00ebcb20`. Live work needs the user's OK first.
-2. **Which argument is radius and which is height.** `0x0061ce20(cyl, a, b)`
-   writes `+0x288 = b` and `+0x28c = a`, and `0x00ebcb20` puts `proxy+0x38`
-   into the collision translation Z. That suggests `+0x38` is the height, but
-   it is still STRONGLY INFERRED.
-3. **Whether NPC pawns go through `PawnAppearanceJob`** or through
-   `CompositedAppearanceJob` (`0x00eb4be0` calls `0x00eb7840` first, then the
-   composited apply `0x00ec0840`). The PawnAppearanceProxy apply would then
-   run for composited beings too.
+1. **What writes `PawnAppearanceProxy` `+0x34..+0x40`.** Settled by NM-B09
+   ([appearance-proxy-size.md](appearance-proxy-size.md)): `0x00ebca30`
+   (radius, height) and `0x00ebca50` (targeting radius, height), called only
+   from `0x00eb48e0` (composited skeletal mesh bounds) and `0x00eb6870` (static
+   mesh bounds). ORIGINAL CLIENT VERIFIED (static). Per-body values derived
+   from them are STRONGLY INFERRED.
+2. **Which argument is radius and which is height.** Settled: arg1 is the
+   radius (`+0x28c`), arg2 the half-height (`+0x288`), so `+0x34` is the
+   radius and `+0x38` the half-height. `AActor_execSetCollisionSize` and the
+   NM-B09 skeletal writer pass them in that order. Argument routing ORIGINAL
+   CLIENT VERIFIED (static); the radius/half-height meaning of the two
+   arguments STRONGLY INFERRED (UE3 `SetCollisionSize(NewRadius, NewHeight)`,
+   consistent across three callers); see appearance-proxy-size.md.
+3. **Whether NPC pawns go through `PawnAppearanceJob`.** Settled for the code
+   path: `CompositedAppearanceJob` and both `StaticMeshAppearanceJob` ctors
+   call the `PawnAppearanceJob` base ctor `0x00eb7780`, and the composited
+   slots run proxy create `0x00eb7890` and apply `0x00eb7840` before the
+   composited apply. ORIGINAL CLIENT VERIFIED (static). That skeletal NPC
+   bodies take the composited job is STRONGLY INFERRED.

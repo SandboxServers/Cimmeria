@@ -14,6 +14,7 @@
 //! harness does not satisfy). The geometry diagnosis itself is pinned in
 //! `cimmeria-entity`'s `navigation::line_of_sight_policy_tests`.
 
+use super::aim_npc_at;
 use super::{make_ai_fixture, seed_default_ability, seed_target_with_threat};
 use crate::cell::combat::NPC_DEFAULT_ABILITY;
 use crate::cell::space_manager::SpaceManager;
@@ -79,6 +80,8 @@ async fn the_stationary_drone_fires_across_the_med_station_desk() {
         "a stationary attacker on the same storey is not stopped by a navmesh Blocked"
     );
 
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, 200, 100);
     let capture = LogCapture::install();
     tick(&mut mgr).await;
 

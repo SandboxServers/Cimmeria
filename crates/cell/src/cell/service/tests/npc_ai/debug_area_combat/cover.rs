@@ -76,6 +76,13 @@ async fn ai_tick(mgr: &mut SpaceManager) {
         &crate::cell::content::EngineEvents(&cimmeria_content_engine::chain::ChainEngine::new()),
     )
     .await;
+    // NM-A10: finish the turn the aim gate held
+    super::aim::finish_aim(
+        &tx,
+        mgr,
+        &crate::cell::content::EngineEvents(&cimmeria_content_engine::chain::ChainEngine::new()),
+    )
+    .await;
 }
 
 /// Put `npc` into a fight with a player at `spot`.
