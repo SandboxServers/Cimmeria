@@ -166,8 +166,8 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | Id | Search target | Result |
 |---|---|---|
 | SGW-C05 | Wayback CDX, `videogamer.com/previews/stargate-worlds*` | hit: only the interview already in L12 (capture 2026-03-02); nothing further |
-| SGW-C06 | Wayback CDX, `gamespot.com/stargate-worlds*` | hit: the Q&A preview capture of 2012-02-08, read in NM-H01d as SGW-C06a and SGW-C06b |
-| SGW-C07 | Wayback CDX, Escapist and Ten Ton Hammer Stargate Worlds pages | hit: Escapist prefix query `escapistmagazine.com/stargate*` completed (46 rows, 2026-12-01; the Stargate Worlds pages are SGW-C28 to SGW-C41). Ten Ton Hammer wildcard: `not completed` (500, 500, 503), superseded by the prefix query `tentonhammer.com/articles/stargate*` completed with 33 rows (the Stargate Worlds pages are SGW-C42 to SGW-C61; the Bernert interview is SGW-C23 and the Toole chat SGW-C24) |
+| SGW-C06 | Wayback CDX, `gamespot.com/stargate-worlds*` | hit: the Q&A preview capture of 2012-02-08, read in NM-H01d as SGW-C06a and SGW-C06b; the same query also lists the video, news, image and listing pages (SGW-C76 to SGW-C79) |
+| SGW-C07 | Wayback CDX, Escapist and Ten Ton Hammer Stargate Worlds pages | hit: Escapist prefix query `escapistmagazine.com/stargate*` completed (46 rows, 2026-12-01; the Stargate Worlds pages are SGW-C28 to SGW-C41 and SGW-C80). Ten Ton Hammer wildcard: `not completed` (500, 500, 503), superseded by the prefix query `tentonhammer.com/articles/stargate*` completed with 33 rows (the Stargate Worlds pages are SGW-C42 to SGW-C61; the Bernert interview is SGW-C23 and the Toole chat SGW-C24) |
 | SGW-C08 | Wayback CDX, `stargateworlds.com/*` (developer diary and video pages) | hit: query refiltered (`original:.*(diary|video|trailer|interview|developer).*`, limit 200, not truncated: 15 rows) and completed; rows SGW-C62 to SGW-C75 (all 15 rows). Listing captures `?fromthedevelopers` (20060828084708) and `?interviews` (20060828115614) read; they name Anne Toole and Jake Simpson interviews (SGW-C25, SGW-C26) |
 | SGW-C09 | Linked footage on the Dial the Gate and YouTube pages of SGW-H01..H06 | hit: the EP433 and EP442 chapter lists give footage and featurette chapters, rows SGW-C15 to SGW-C21 (class Unresolved: the page gives no source or date) |
 | SGW-C10 | Archive chapter 37:33 on EP398 (L16, https://www.dialthegate.com/dtg/398-stargate-worlds-premiere-with-nick-lamartina-senior-sound-designer) | Unresolved: archive Q&A with Nick LaMartina, clip not read; the page gives no date for it. Provenance as stated on the page: an archive clip on the EP398 episode page. Class: Unresolved. |
@@ -204,10 +204,10 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | SGW-C41 | Wayback 20231107035313 of https://www.escapistmagazine.com/stargate-worlds-studio-sued-for-unpaid-bills/ (2009-03-17) | n/a: not relevant to NPC combat: lawsuit over unpaid bills |
 | SGW-C42 | Wayback 20220521030728 of https://www.tentonhammer.com/articles/stargate-worlds-a-post-trailer-interview-with-the-team | Contemporary developer statement: rows SGW-C01l, SGW-C01o to SGW-C01q |
 | SGW-C43 | Wayback 20201019152757 of https://www.tentonhammer.com/articles/stargate-worlds-chris-klug-q-a | Contemporary developer statement: row SGW-C01m |
-| SGW-C44 | Wayback 20220512001354 of https://www.tentonhammer.com/articles/stargate-worlds-exclusive-artwork-and-an-interview-with-kevin-balentine | Unresolved: opening read only (company background); no combat answer reached. Not read further. |
+| SGW-C44 | Wayback 20220512001354 of https://www.tentonhammer.com/articles/stargate-worlds-exclusive-artwork-and-an-interview-with-kevin-balentine | n/a: not relevant to NPC combat: 2007-10-22 interview on concept art and market conditions; read in full (`https://web.archive.org/web/20220512001354/...` form; the Bernert teaser in the sidebar is not the interview) |
 | SGW-C45 | Wayback 20160529020525 of http://www.tentonhammer.com:80/articles/stargate-worlds-developer-profile | Unresolved: capture returned navigation text only; not read. |
 | SGW-C46 | Wayback 20160529110938 of http://www.tentonhammer.com:80/articles/stargate-worlds-an-exclusive-ion-interview-with-joe-ybarra | Unresolved: opening read only (publishing role); no combat answer reached. |
-| SGW-C47 | Wayback 20190721092045 of http://www.tentonhammer.com/articles/stargate-worlds-q-a-first-look-behind-the-stargate | Unresolved: opening read only; no combat answer reached. |
+| SGW-C47 | Wayback 20190721092045 of http://www.tentonhammer.com/articles/stargate-worlds-q-a-first-look-behind-the-stargate | n/a: not relevant to NPC combat: link post summarising the GameSpot Nakamoto Q&A (rows SGW-C06a, SGW-C06b); the interview body is on GameSpot |
 | SGW-C48 | Wayback 20190717193413 of http://www.tentonhammer.com/articles/stargate-worlds-closed-beta-combat-screenshots | Unresolved: screenshot announcement; no developer statement read; screenshots not examined. |
 | SGW-C49 | Wayback 20250917145844 of https://www.tentonhammer.com/articles/stargate-worlds-occupying-comic-con | n/a: not relevant to NPC combat: convention news |
 | SGW-C50 | Wayback 20160529020530 of http://www.tentonhammer.com:80/articles/stargate-worlds-preview | Unresolved: capture not read beyond navigation text. |
@@ -236,6 +236,11 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | SGW-C73 | Wayback 20070730061428 of http://www.stargateworlds.com/system/theme//sgw/label/248_podcasts_video.jpg | n/a: not relevant to NPC combat: site image |
 | SGW-C74 | Wayback 20071021214458 of http://www.stargateworlds.com/system/theme//sgw/label/698_interview.jpg | n/a: not relevant to NPC combat: site image |
 | SGW-C75 | Wayback 20070730060645 of http://www.stargateworlds.com/system/theme/sgw/rss_video.gif | n/a: not relevant to NPC combat: site image |
+| SGW-C76 | Wayback 20120205132443 of http://www.gamespot.com:80/stargate-worlds/videos/stargate-worlds-gameplay-movie-1-6198029 | Unresolved: video page; footage not watched; no source or date beyond the capture |
+| SGW-C77 | Wayback 20120331220418 of http://www.gamespot.com:80/stargate-worlds/videos/stargate-worlds-official-trailer-2-6196475 | Unresolved: video page; not watched; no source or date beyond the capture |
+| SGW-C78 | Wayback 20170424034431 of https://www.gamespot.com/stargate-worlds/news | Unresolved: listing page, not read |
+| SGW-C79 | Wayback captures under http://www.gamespot.com:80/stargate-worlds of: /images/ (20160505143248), /images/652686/ (20120821142155), /images/669548 (20120331183009), /images/669549/ (20120403002150), /images/669550 (20120208123231), /images/669551 (20120208123235), /videos/ (20160512215941), /videos/platform/pc/ (20120208175825), /reviews/ (20160505143253), the game page (20111127213754) | Unresolved: listing and image pages; not read |
+| SGW-C80 | Wayback 20211020071520 of http://www.escapistmagazine.com/Stargate-Worlds-is-Gone-But-Lawsuits-Persist/ | Unresolved: page not read (title suggests lawsuit news) |
 
 ## Claim reconciliation (closing table)
 
