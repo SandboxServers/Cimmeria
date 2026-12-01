@@ -1,0 +1,169 @@
+# ScavDog 76: dossier
+
+Type: analysis (per-NPC dossier). Packet NM-D24. Feeds NM-D25 (what remains) and the NM-M01 template (`npc/audit-template.md`, not yet written; the field order below follows NM-M01 step 1).
+
+Status of this dossier: research gathered from the campaign's existing files; nothing new was searched and no client tree was read in this packet. Not tested in the game. Nothing here is live-verified: any result is `TEST ONLY / NOT TESTED LIVE` (code) or `Not tested` in the game (docs).
+
+Label rule for this dossier: no label above STRONGLY INFERRED is assigned here. Where a source file carries a stronger label it is quoted as "source label: ..." so the origin stays visible. Evidence class and C15 search class are on each row where the source gives them.
+
+Key: **Row** = one fact. **Src** = the file (and line) the fact comes from. Repo paths are relative to the worktree root. Campaign files are under `docs/analysis/npc-combat-master/`.
+
+## 1. Identity
+
+| Item | Value | Src | Status |
+|---|---|---|---|
+| Template id | 76 | `db/resources/Entities/Seed/entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
+| Template name | `ScavDog` (`template_name`), class `mob`, interaction type 0, level 1, alignment 0, faction 10 | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
+| Client name (`name_id`, `name`) | NULL in the seed. No client text names the ScavDog. Candidate `6971` "Guard Dog" is a Cellblock mob text and is not tied to this body | `entity_templates.sql:169`; `worknotes/nm-d02-log-names.md` § 3 (C15: `not found by the searches performed` for a client name; the archive scan is ORIGINAL CLIENT VERIFIED for absence) | UNRESOLVED (candidate only) |
+| Pointer rows | Debug lineup 1555 "DebugArea Visual Lineup - ScavDog" (same body and set as 76; event set NULL) | `db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:415-417`; `registry/roster-owners.md:339` | STRONGLY INFERRED (lineup mirrors its source, NR-26b) |
+| Reference pen | `DebugArea_Ref_ScavDog` (76), used by the Z12 reference tests | `worknotes/nm-d02-log-names.md:16`; `worknotes/nm-a02-sync.md:24` | CURRENT CIMMERIA IMPLEMENTATION |
+| Roster row | `registry/roster-owners.md:127` (owner NM-E05, class `audit`, set 6) | `registry/roster-owners.md:127` | CURRENT CIMMERIA IMPLEMENTATION |
+| Debug-area location | World 1300, `.gotolocation DebugArea 70 9.56 -920` (stop 5) | `registry/test-readiness.md:62` | CURRENT CIMMERIA IMPLEMENTATION |
+| Species and rig | Quadruped (rig is `Bip01` with arm bones as forelegs). Quadruped is STRONGLY INFERRED | `registry/turning-creatures.md:116` | STRONGLY INFERRED |
+
+## 2. Role (original)
+
+| Item | Finding | Src | Status |
+|---|---|---|---|
+| Original role | Not researched. The campaign has no source for the original tactical role (range, cover, flanking, retreat, group behaviour) | — | Not researched: NM-D25 to list; NM-B14 owns the role table |
+| Faction and alignment | Faction 10, alignment 0 (seed). The original values are not compared here | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
+| Use cover, `CombatStance`, `minIdealRange`, `maxIdealRange` | Not researched in this packet | — | Not researched: NM-B14 (role table) |
+
+## 3. Appearance and equipment
+
+| Item | Finding | Src | Status |
+|---|---|---|---|
+| Body set | `MOB_ScavDog.BS_MOB_ScavDog` (BodySet 26 in the cooked package; `BS_MOB_ScavDog` [27] named for the standby edit) | `entity_templates.sql:169`; `registry/bindings-organic.md:37`; `re/oneshot-route.md:106` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED; the index differs by source, 26 and 27 are both cited, the convention is not settled) |
+| Components and mesh | `MOB_ScavDog.MOB_ScavDog_00`; mesh `MOB_ScavDog` (173/174 by source) | `entity_templates.sql:169`; `re/body-dimensions.md:72` | STRONGLY INFERRED |
+| Body dimensions | Bounds about ±45 × ±93 × ±57 UU, radius 118 UU; longest axis Y | `re/body-dimensions.md:72, 212`; `re/body-dimensions.md:87` | STRONGLY INFERRED (bones not checked) |
+| Collision radius | Script default 34 UU, 0.34 m; effective radius UNRESOLVED (native apply overwrites the default with a size from mesh bounds) | `re/collision-radii.md:140`; `re/appearance-proxy-size.md:139` | UNRESOLVED |
+| Proxy size | 46.38 UU, 0.46 m (STRONGLY INFERRED; TEST ONLY) | `re/appearance-proxy-size.md:139, 215` | STRONGLY INFERRED |
+| Colours and skin | `primary_color_id` 0, `secondary_color_id` 0, `skin_tint` -52773120 | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
+| Equipment | None (`weapon_item_id` NULL, no loot table) | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
+
+## 4. Animation inventory
+
+The tree and the clips are read from the cooked package. The source files label clip names, durations and node names as original client data; the labels here stay at STRONGLY INFERRED.
+
+| Item | Finding | Src | Status |
+|---|---|---|---|
+| AnimTree | `MOB_ScavDog_AnimTree` [24] → `PlaybackChooser` [9] → {`BlendBySpeed` [8], `Playback` [171]} | `registry/turning-creatures.md:117` | STRONGLY INFERRED (source label: confirmed original asset) |
+| Idle | `AnimNodeRandom` [10] over `Idle1` 1.5 s and `Idle2` 1.7 s | `registry/turning-creatures.md:118` | STRONGLY INFERRED |
+| Walk | `Walk` 1.067 s; used at 180-350 UU/s | `re/movement-rotation-integration.md:103` | STRONGLY INFERRED |
+| Run | `run` 0.667 s, covers 975 UU/s; no speed-scaling node and no stored `Rate` | `re/movement-rotation-integration.md:104, 119` | STRONGLY INFERRED |
+| Turn | No directional node and no turn-in-place clip. Rotation is the whole mesh with the pawn | `re/movement-rotation-integration.md:16`; `registry/turning-creatures.md:121` | STRONGLY INFERRED |
+| Attack one-shot | `sAttack1` 1.133 s, 34 frames, export 16 (`MOB_ScavDog.upk`) | `registry/bindings-organic.md:119`; `re/body-dimensions.md:161` | STRONGLY INFERRED |
+| Hit one-shot | `sHit` 0.900 s, 27 frames, export 18; played by `Playback` 171 via op 1399 (melee) or op 1412 (ranged, not shown to play) | `registry/bindings-organic.md:120-121` | STRONGLY INFERRED |
+| Death one-shot | `sDeath1` 1.700 s, 51 frames, export 17, pose 15 | `registry/bindings-organic.md:122` | STRONGLY INFERRED |
+| Clip `sMAttack1` | Absent from the ScavDog AnimSet; not a valid probe for this body | `worknotes/NM-C01.md:49` | STRONGLY INFERRED |
+| Hit-burst and crit clips (`sHitS`, `sHitC`) | Absent | `registry/bindings-organic.md:165` (M4) | STRONGLY INFERRED (source label: absent-verified) |
+| Per-clip fields (14 fields, NM-M01) | Not filled beyond the rows above (the 14 fields are not all on record) | — | Not researched: NM-M01 template; NM-D25 to list |
+
+## 5. Abilities
+
+| Item | Finding | Src | Status |
+|---|---|---|---|
+| Ability set | Set 6 holds 1433 Mob Strike (chosen for the ScavDog by NC-13, D-NC5). Its event-set link (300) is a PR #822 judgement call | `db/resources/Abilities/Seed/ability_sets.sql:43-44`; `registry/ability-evidence.md:209-211` | RECONSTRUCTED |
+| Unassigned ability | 983 Bite stays unassigned in set 6 | `db/resources/Abilities/Seed/ability_set_abilities.sql:126` | RECONSTRUCTED |
+| Template ability set | `ability_set_id` 6 (replaces the NULL set that fired 592 Pistol Shot) | `entity_templates.sql:168-169` | RECONSTRUCTED (NC-13) |
+| Presentation row | (76, 1433) → event set 1624 (one-shot route, sAttack1; was 1600, and not the humanoid set 300) | `db/resources/Entities/Seed/npc_ability_presentation.sql:7-8` | RECONSTRUCTED (NY-31, NM-C14a) |
+| Old binding | Event set 1600 → sequence 3100 (`KIS-SA_Effect_Source`, `sAnimOneShot=sAttack1`, `pfx1=VFX-ScavDog.VFX-Attack`, `pfx1Socket=Top`, `sfx1=mob_scav/s/attack`) plays no clip | `db/resources/Events/Seed/scavdog_events.sql:16-36`; `registry/bindings-organic.md:119` | RECONSTRUCTED; STRONGLY INFERRED (pairing by name) |
+| One-shot route | Event set 1624 → sequence 3134 on event 1001 with `KIS-abilities_human.KIS-superAbilityGeneral`; NVPs `animMode=1`, `oneShotAnim=sAttack1`, `one_shot_anim=sAttack1` | `db/resources/Events/Seed/creature_v2_events.sql:72-101`; `re/oneshot-route.md:60` | STRONGLY INFERRED |
+| Reference spawn | `DebugArea_Ref_ScavDog` (76) fires 1433 every 20 passes (2 s) | `worknotes/nm-a02-sync.md:24` | CURRENT CIMMERIA IMPLEMENTATION |
+| Hit route | Melee hit on the existing route (`KIS-abilities_human.KIS-SA_Melee_Target`, op 1399), no new server row. Ranged hit: standby edit (a) on BodySet 26 | `re/oneshot-route.md:60, 106, 117`; `registry/bindings-organic.md:121` | STRONGLY INFERRED (ranged: UNRESOLVED) |
+| Death route | `KIS-abilities_human.Death`, event set 570 → sequence 1104; cited, no new row | `re/oneshot-route.md:60`; `registry/bindings-organic.md:122` | STRONGLY INFERRED (not observed) |
+| Other abilities | Not researched beyond 1433 and 983. The original "all available relevant abilities" list (her § 12.1) is open | `evidence/lomiada-addendum-2026-12-01.txt:1105` | Not researched: NM-D25 to list |
+
+## 6. Sound
+
+| Item | Finding | Src | Status |
+|---|---|---|---|
+| Sound bank | `mob_scav` (`mobs\mob_scav.fev`), group `s`: attack, breathe, death, hit, shake | `re/sound-inventory.md:50` | STRONGLY INFERRED (source label for the bank path: ORIGINAL CLIENT VERIFIED) |
+| Attack sound | `mob_scav/s/attack` as `sfx1` on sequence 3100 (old route only) | `db/resources/Events/Seed/scavdog_events.sql:36`; `re/sound-inventory.md:112` | RECONSTRUCTED (binding); runtime resolution UNRESOLVED (U3) |
+| Hit and death sounds | `mob_scav/s/hit`, `s/death`: no cooked row names any `mob_scav/` path; present but not activated | `re/sound-inventory.md:113, 157` (M9); `registry/roster-defects-creatures-pets.md:30`; `audit/creatures-mechanicals.md:205` | STRONGLY INFERRED (C15: not searched exhaustively) |
+| Breathe, shake | Bank groups exist; no binding found | `re/sound-inventory.md:157` | STRONGLY INFERRED |
+| Aggro and threat sounds | Not researched | — | Not researched: NM-D25 to list |
+| Music on engage | Not researched for this body | `re/engage-music.md` | Not researched: NM-S02 row |
+
+## 7. Effects
+
+| Item | Finding | Src | Status |
+|---|---|---|---|
+| Attack effect | `VFX-ScavDog.VFX-Attack` on `pfx1`, socket `Top`, on the old sequence 3100 | `db/resources/Events/Seed/scavdog_events.sql:32-34` | RECONSTRUCTED (pairing by name) |
+| Attach point and end event | Socket `Top`. End event not recorded; the effect is not shown to end on the one-shot route | `scavdog_events.sql:34`; `re/oneshot-route.md` | UNRESOLVED (NM-M01 fields) |
+| Hit effect | Not researched (no hit-effect row found) | — | Not researched: NM-C08 (per-effect rows) |
+| Death presentation | Route cited; no effect or burst row | `re/oneshot-route.md:60` | Not researched: NM-C08 |
+
+## 8. Stats
+
+| Item | Finding | Src | Status |
+|---|---|---|---|
+| Seed stats | The template row carries no health, damage or level stats beyond `level` 1 | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
+| Move speed | `move_speed` NULL; the spawner uses `COALESCE(move_speed, 0.6)` | `re/movement-rotation-integration.md:95` | CURRENT CIMMERIA IMPLEMENTATION |
+| Test variants | Kept apart from the original values (D-NM14, NM-D11). No ScavDog test variant is recorded in this packet | `registry/roster-owners.md` (NM-D11 context) | Not researched: NM-D25 to list |
+| Original statistics | Not researched | — | Not researched: NM-D25 to list |
+
+## 9. Turning and locomotion
+
+| Item | Finding | Src | Status |
+|---|---|---|---|
+| Turn clip | None. The dog runs its forward `run` clip whatever its heading | `re/movement-rotation-integration.md:16` | STRONGLY INFERRED |
+| Yaw rate | Server yaw catches up at 11° per tick, so a new heading gives a run clip drifting sideways. The turn looks stepped | `re/movement-rotation-integration.md:16, 4` | STRONGLY INFERRED |
+| Speed mismatch | Run clip 975 UU/s; server speed 600 UU/s; feet cover about 1.6 times the ground distance (skating) | `re/movement-rotation-integration.md:19, 104, 119` | STRONGLY INFERRED (NM-T06 options: accept, client patch, or move speed) |
+| Walk-run thresholds | Idle below 180 UU/s, walk 180-350, run above 350 (engine defaults) | `re/movement-rotation-integration.md:103`; `registry/turning-creatures.md:118` | STRONGLY INFERRED |
+| Stop behaviour | `stop_npc_movement` then `face_target` at `chase/mod.rs:136-137` and `:376-379` | `re/movement-rotation-integration.md:165, 182` | CURRENT CIMMERIA IMPLEMENTATION |
+| Root motion | `RootBoneOption` absent; `RootMotionMode` not read (U6) | `re/movement-rotation-integration.md:83, 86, 202` | UNRESOLVED |
+| Leash and return | Test scenario only (`registry/test-readiness.md:81`); no leash evidence recorded | `registry/test-readiness.md:81` | Not researched: NM-D25 to list |
+
+## 10. Aggro presentation
+
+| Item | Finding | Src | Status |
+|---|---|---|---|
+| Entering combat (clip, sound, effect, bark, stance) | Not researched in this packet. No ScavDog row in the NM-S02 table was read | — | Not researched: NM-S02 row (ad4b) |
+| Target frame | `method 11` absent, name None | `worknotes/nm-a04-target-frame.md:53` | CURRENT CIMMERIA IMPLEMENTATION |
+| Faction on the target frame | Faction 10 (seed) | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
+
+## 11. Issues
+
+Each row: evidence, cause if known, fix packet, verification, status. The four observations of her § 2.3 map to rows I1, I2, I3 and I4. Observation numbering follows the sentences of `evidence/lomiada-addendum-2026-12-01.txt` § 2.3 (lines 79-85): **a** moved towards and ran away, **b** running animation while rotating and pursuing, **c** stepped turning, **d** combat animation and presentation unsatisfactory.
+
+| ID | Issue | Evidence | Cause if known | Fix packet | Verification | Status |
+|---|---|---|---|---|---|---|
+| I1 | Runs while rotating; direction and body orientation look unnatural (obs. 2.3 **a**, **b**) | `re/movement-rotation-integration.md:16` | No directional node; yaw catch-up 11° per tick (STRONGLY INFERRED) | T04 (addendum § 2 row 2.3); D24 and D25 as the campaign names them | NM-V05 (per addendum row 2.3); lab, not run | open |
+| I2 | Turning is visibly stepped (obs. 2.3 **c**) | `re/movement-rotation-integration.md:4, 16` | Same yaw rate; D-NM34 open owner decision (server first) | T04 | lab, not run | open |
+| I3 | Run clip speed does not match server speed (feet skate); part of the pursuit look (obs. 2.3 **b**) | `re/movement-rotation-integration.md:19, 104, 189` | 975 UU/s clip vs 600 UU/s server | NM-T06 (decision: accept, client patch, or move speed) | owner decision first | open (decision) |
+| I4 | Combat animation and presentation unsatisfactory (obs. 2.3 **d**) | `audit/creatures-mechanicals.md:204` (76-2); `re/oneshot-route.md:60, 117` | Old sequence 3100 plays no clip; route not deployed (addendum § 2 row 2.3, "likely"); body has no `CachedNodeNames` (NM-C01) | NM-C14a (rows on main, #2132); NM-V00 (lab probe, not run); NM-K05 (patch, if the route fails) | NM-V00 V00-1 (`sAttack1` plays on the ScavDog); not run | open |
+| I5 | No hit or death sound (M9) | `re/sound-inventory.md:157`; `audit/creatures-mechanicals.md:205` | Bank present; no cooked row names `mob_scav/` paths | NM-E13 (per roster-defects row 30) | lab | open (Known limitation) |
+| I6 | Attack sound and effect may not play at runtime | `db/resources/Events/Seed/scavdog_events.sql:36`; `registry/roster-owners.md` | Runtime resolution of `mob_scav/s/attack` UNRESOLVED (U3) | NM-C14 (whether `pfx1`/`sfx1` carry over) | lab | UNRESOLVED |
+| I7 | Ranged hit may not show a hit reaction | `re/oneshot-route.md:106`; `registry/bindings-organic.md:121` | Op 1412 path has no cache; standby edit (a) | NM-V03 probe (per `re/oneshot-route.md:117`) | lab | open (UNRESOLVED) |
+| I8 | Death presentation not observed | `registry/bindings-organic.md:122` | Route cited; not observed | NM-V03 family (lab); NM-C08 for effects | lab | open (not observed) |
+| I9 | No client name; the template is nameless | `entity_templates.sql:169`; `worknotes/nm-d02-log-names.md` § 3 | No client text names the body | none (UNRESOLVED) | none | UNRESOLVED |
+| I10 | Original attack range, cover and role | Not researched | — | NM-B14 (role table, gap row) | — | Not researched |
+| I11 | Aggro recognition, leash and return, respawn, multiplayer ownership presentation (her § 12.2 list) | Not researched in this packet | — | NM-S02 row; NM-E05 audit; NM-D25 to list | lab | Not researched |
+
+## 12. Contract C17 stages
+
+Filled only with stages reached (contract C17, `work-packets-ad4c.md` § Contract C17). Stage 1 (research complete) is not reached: sections 2, 5 (ability detail), 6 (aggro and effects), 8 and 10 are open. No stage is reached, so each cell is blank and the reason is given below.
+
+| Stage | Cell |
+|---|---|
+| 1 Research complete | blank: open rows in sections 2, 4, 6, 7, 8 and 10 |
+| 2 Original asset verified | blank: no dated link to a verification report from this packet |
+| 3 Original behaviour statically verified | blank |
+| 4 Implementation complete | blank: NM-C14a rows are on main (`registry/test-readiness.md:129`) but not verified |
+| 5 Automated tests passed | blank: test names exist (`live_db_scavdog_mob_strike_binds_set_1624`, `live_db_scavdog_cast_sends_sequence_3134`, TEST ONLY) and were not run here |
+| 6 Offline package validation passed | n/a (no client patch involved in this packet) |
+| 7 Client patch successfully loaded | blank: no patch for the ScavDog is loaded |
+| 8 Deployed to the test environment | blank |
+| 9 Actual gameplay observed | blank: NM-V00 not run (`registry/test-readiness.md:134`) |
+| 10 Manual UAT accepted | blank: needs a tester |
+
+## 13. Gaps for NM-M01 (what this dossier lacks against the template)
+
+- § 2 original role (NM-B14), § 4 per-clip fields (14), § 5 full ability list, § 6 aggro, hit and death sounds, § 7 hit and death effects, § 8 original stats and test variants, § 9 leash and return, § 10 entering-combat presentation, the issue list fields (cause for I6 to I8), C17 stages 1-10 (blank).
+
+## Open items
+
+- Stats source, leash and return, and the entering-combat row need research (NM-D25 lists them).
+- NM-V00 and NM-V03 are lab gates; no result is recorded here. `TEST ONLY / NOT TESTED LIVE`.
+- The campaign's `registry/npc-completion.md` is not merged yet (NM-M02). No completion figure is given. Packets are ledger work; this dossier is not a gameplay result.
