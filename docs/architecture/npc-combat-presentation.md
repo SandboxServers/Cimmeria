@@ -31,7 +31,9 @@ sequenceDiagram
     else aimed (or self/ground cast)
         Gate->>Cast: launch
     end
-    Cast->>C: warmup sequence (event 1000, Begin)
+    opt ability warmup greater than 0 s
+        Cast->>C: warmup sequence (event 1000, Begin)
+    end
     Cast->>C: Source onSequence (fire, Ability_End)
     Cast->>C: onEffectResults (14)
     Cast->>C: target hit onSequence (2002..2006)
@@ -47,7 +49,7 @@ One cast has four phases. Each writes one `abilities.lifecycle` debug row, and e
 
 | Phase row | What goes out | Where it is written |
 |---|---|---|
-| `warmup` | The cast's `InstanceId` is minted and the warmup animation (Kismet event 1000, `AbilityPhase::Begin`) is sent at launch | `use_ability/handle.rs` (launch), `cast_trace::warmup` |
+| `warmup` | The cast's `InstanceId` is minted at launch for every cast. Only when the ability has a warmup above 0 s is the warmup animation (Kismet event 1000, `AbilityPhase::Begin`) sent, by `use_ability/warmup/mod.rs` (`begin_warmup`); a zero-warmup cast sends none and fires in the same pass | `use_ability/handle.rs` (launch, `cast_trace::warmup`, line 538) |
 | `source_sequence` | The Source's `onSequence` for the cast | `use_ability/sequence.rs` (`CastPhase::SourceSequence`, about line 312) |
 | `ability_end` | The fire animation (`Ability_End`, `AbilityPhase::End`) | `use_ability/fire.rs` (`CastPhase::AbilityEnd`, about line 194) |
 | `stat_update` | The target's `onStatUpdate`, once per hit target | the hit path, after the damage apply |
@@ -99,18 +101,18 @@ Two clocks sit in front of every cast.
 | 559 (NID Guard, NR36), 221 (PRU), 1216 (NR41a), 1433 (ScavDog), 710 (Jaffa staff melee) | 2 to 8 m | 1.5 to 2 s | every 20 passes (2 s) |
 | 983 (Carnosaur), 3510 (Beacon Pulse), 584 (Jaffa staff ranged) | 2 to 15 m | 3 s | every 40 passes (4 s) |
 
-Source: the cooldown table in [nm-a02-sync.md](../analysis/npc-combat-master/worknotes/nm-a02-sync.md). The first launch was pass 39 in every class (aggro at pass 19, then the next tick). Five of the eleven class rows are asserted by the test but their per-pass values were not logged.
+Source: the cooldown table in [nm-a02-sync.md](../analysis/npc-combat-master/worknotes/nm-a02-sync.md). Before the aim gate the first launch was pass 39 in every class (aggro at pass 19, then the next tick). Five of the eleven class rows are asserted by the test but their per-pass values were not logged.
 
 **The retry sweep (100 ms).** `npc_ai_retry_sweep` runs every AoI tick and visits only NPCs in `space_mgr.pending_ai_retries` (`message_loop.rs`, after the AI tick). A launch failure retries after 500 ms (`AI_LAUNCH_FAILURE_RETRY_DELAY`, `fight.rs`); the aim gate retries after 100 ms (`AIM_RETRY_DELAY`, `facing_gate.rs:26`). CURRENT CIMMERIA IMPLEMENTATION.
 
 **The aim gate (merged).** An aimed ability, one whose target is another entity, launches only when the NPC's yaw is within `NPC_AIM_TOLERANCE_RAD` of the bearing to its target. Otherwise the fight returns, asks `turn_toward` for the bearing, and retries in 100 ms; an NPC that reaches tolerance is held one more 100 ms tick so the AoI tick sends the aimed yaw before the Source `onSequence` (`decision_outcome="facing"` then `"facing_sent"`). The turn rate is the engine pawn rate, `NPC_TURN_RATE_RAD_PER_SEC` (`npc_ai/turn_rate.rs:29`; value ORIGINAL CLIENT VERIFIED, NR-41b). The tolerance, 0.2618 rad (15 degrees), is RECONSTRUCTED, status Reconstructed: NM-A07 records no client or legacy aim tolerance. Details and rationale: [npc-ai.md, "Aim gate (NM-A10)"](../gameplay/npc-ai.md#rust-reach-filtered-selection). Merged in wave A3 (#2120). TEST ONLY / NOT TESTED LIVE.
 
-NM-A02's per-class message order was measured **before** the gate merged. It showed the first launch at pass 39 with the facing update at pass 40: the attack left one pass before the turn. Later launches had the facing in the same pass, order within the pass not recorded. That is the measurement the gate answers. The pins in `sync_by_attack_class.rs` were updated with the gate; the numbers above were not re-measured, so treat the pass 40 figure as the pre-gate state.
+NM-A02's per-class message order was measured **before** the gate merged. It showed the first launch at pass 39 with the facing update at pass 40: the attack left one pass before the turn. Later launches had the facing in the same pass, order within the pass not recorded. That is the measurement the gate answers. The pins in `sync_by_attack_class.rs` were updated with the gate and now assert, for the test setup where the NPC starts facing away: first launch at pass 56 (the gate holds pass 39, then the 100 ms sweep launches after the half turn and one hold tick), the 2 s cadence from the second launch on, the aimed yaw sent in the launch pass before the Source onSequence, and facing in the launch pass on every launch. CURRENT CIMMERIA IMPLEMENTATION (test pins), TEST ONLY. The pass 39 / 40 figures and the per-class tables above were not re-measured after the gate: treat them as the pre-gate state, and the cadence column as valid from the second launch.
 
 What the 2 s grid does and does not quantize:
 
 - It quantizes when a cast can start, so cast-to-cast spacing is a multiple of 2 s whatever the cooldown says.
-- It does not quantize the wire order within a launch pass: warmup, Source sequence, `onEffectResults`, the player's hit-side messages and `onStatUpdate` all go out in the launch pass (pass 39 in the measured classes).
+- It does not quantize the wire order within a launch pass: the Source sequence (plus the warmup sequence when the ability has a warmup), `onEffectResults`, the player's hit-side messages and `onStatUpdate` all go out in the launch pass (pass 39 in the pre-gate measurement, see below).
 - It is a Cimmeria departure. The legacy server had no fixed think interval: it decided again when an ability finished or was interrupted, and retried after 0.5 s when nothing was usable (`deprecated/python/cell/SGWMob.py:90-103, 285-287`). EARLIEST LEGACY DATA. Whether the legacy engine ran a separate per-entity timer is UNRESOLVED.
 
 ## What we know for each hypothesis
@@ -137,8 +139,8 @@ NM-A07 mapped the seven sync hypotheses (H1 to H7) from the 2026-11-29 sync note
 | Aim tolerance value on a real client | NM-V01 (lab) | Not run; the value is Reconstructed |
 | Moving, switching and orbiting targets against the gate | NM-A18 | Scenario tests merged with the gate (#2120); they are TEST ONLY |
 | No hit row was ever seen in the 300-pass measurement, so the hit pass is undetermined | None named; the NM-A02 note defers it to "a case that lands a hit" | Open |
-| Target hit sequence never seen in a real client | NY-50 | Open |
-| Server cause of near-duplicate position updates (H1) | NY-53n, NY-53p | Open |
+| Target hit sequence never seen in a real client | NY-50, folded into NM-G03 (lab) | Open |
+| Server cause of near-duplicate position updates (H1) | NY-53p, folded into NM-G03 (lab); the send-order half, NY-53n, is NM-A02 (merged) | Open |
 | Refused one-shot behaviour (Q1), cancel on second sequence (Q5), facing update during a sequence (Q6), `SpeedSound` and melee KD delay values, drain delay of the combat queue | None assigned in the sources read for this page | Unresolved; each needs a decompile or a lab probe, and each is a candidate for a new packet |
 | Which AnimNotify, if any, fires the impact in the NPC scripts not read | NM-C09 (per-row fire-sound trigger notes) | Open |
 
