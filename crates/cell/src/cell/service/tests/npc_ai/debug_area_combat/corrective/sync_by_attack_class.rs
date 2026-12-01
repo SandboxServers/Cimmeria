@@ -237,7 +237,11 @@ mod live_db {
         let mut rows = Vec::new();
         let mut launches = Vec::new();
         let mut counter: u64 = 0;
-        let mut was_cooling = false;
+        // A launch is a new cooldown entry (its `expires_at` moved), not a
+        // not-cooling to cooling edge: a 2 s cooldown can still be running in the
+        // pass the next AI tick relaunches it, so the edge is wall-clock jitter
+        // and CI missed it.
+        let mut last_expiry = None;
         for pass in 0..PASSES {
             crate::cell::service::ticks::run_aoi_tick(&tx, &mut mgr).await;
             counter = counter.wrapping_add(1);
@@ -250,17 +254,20 @@ mod live_db {
                 crate::cell::service::npc_ai::npc_ai_tick(&tx, &mut mgr, &events).await;
             }
             crate::cell::service::npc_ai::npc_ai_retry_sweep(&tx, &mut mgr, &events).await;
-            let cooling = mgr
-                .get_entity(NPC)
-                .is_some_and(|e| e.abilities.is_on_cooldown(class.ability));
-            if cooling && !was_cooling {
+            let expiry = mgr.get_entity(NPC).and_then(|e| {
+                e.abilities
+                    .ability_cooldowns()
+                    .find(|(id, _)| *id == class.ability)
+                    .map(|(_, c)| c.expires_at)
+            });
+            if expiry.is_some() && expiry != last_expiry {
                 rows.push(Row::Launch {
                     pass,
                     ability: class.ability,
                 });
                 launches.push(pass);
             }
-            was_cooling = cooling;
+            last_expiry = expiry;
             drain(&mut rx, pass, &mut rows);
             tokio::time::sleep(std::time::Duration::from_millis(100)).await;
         }
