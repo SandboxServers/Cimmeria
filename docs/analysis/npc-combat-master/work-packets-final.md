@@ -192,6 +192,7 @@ Rules every follow-up packet carries (inline these in the brief):
 **Acceptance.** H01-5 is met (every 3b target has a hit row or a `none found` row citing a completed query), and no row names a class for a source it says it did not read.
 
 **Merge order.** NM-H01 merges first. Then H01b, H01c and H01d go serially on `npc-combat-master/h01b-historical-fetch` and ship as one PR once H01d's review passes. If H01b's review passes and H01c/d stall, the orchestrator may ship H01b alone. Retire `nm-h01` once NM-H01 merges.
+
 ### NM-H02 Sound propagation, observer timing and the double-delay audit (RE)
 
 - `Host: windows`. Agent: game-archaeology-specialist. Wave: J0. Status: Ready. Depends: none (reads A26b's `re/client-combat-timing-2.md` if it has merged).

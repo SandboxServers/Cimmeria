@@ -156,7 +156,7 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 
 ## Open items
 
-- Fetch L01-L06 (YouTube) again and record each result; the first attempt failed on the page headers. Retry packet NM-H01b.
+- Fetch L01-L06 (YouTube) again and record each result; the first attempt failed on the page headers. Retry packet NM-H01c.
 - Verify every SGW-H01 and SGW-H02 chapter row, including the EP398 and EP412 transcript pages; those rows carry no finding yet.
 - Re-check the SGW-H04-f time band (49:32 onward) against the EP433 transcript before the row is used.
 - SGW-C02 and SGW-C06: NM-H01d reads their archive.org captures; L09's last 2,648 characters are still unread and may hold combat or Straegis passages.
