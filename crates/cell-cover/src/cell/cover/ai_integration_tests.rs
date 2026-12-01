@@ -424,7 +424,8 @@ fn band_cover(nodes: &[(i32, f32)]) -> Cover {
 }
 
 /// A ranged-only NPC closer to its target than its floor takes the far node
-/// from its band, though the near node scores higher on the normal pass.
+/// from its band: the 12 u walk is over the 10 u short-walk cap, so only the
+/// band pass reaches it. The floor clause is pinned by the fallback test below.
 #[test]
 fn ranged_npc_too_close_takes_cover_in_its_band() {
     let cover = band_cover(&[(1, 5.0), (2, -12.0)]);
