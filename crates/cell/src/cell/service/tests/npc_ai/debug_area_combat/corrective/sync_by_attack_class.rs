@@ -327,20 +327,19 @@ mod live_db {
         // passes per tick).
         // NM-A10: the NPC starts facing away, so the aim gate holds the first
         // AI pass (pass 39) and the 100 ms retry sweep launches once the 17-step
-        // half turn is done, at pass 55. That launch is off the 2 s grid, so the
+        // half turn is done, then holds one more pass (NM-A10b) so the aimed yaw is
+        // sent first: pass 56. That launch is off the 2 s grid, so the
         // cadence is pinned from the second launch on.
         let interval = ((cooldown / 2.0).ceil() * 2.0 * 10.0) as usize;
-        assert_eq!(launches[0], 55, "ability {} first launch", class.ability);
+        assert_eq!(launches[0], 56, "ability {} first launch", class.ability);
         assert!(
             launches[1..].windows(2).all(|w| w[1] - w[0] == interval),
             "ability {} cadence {interval} passes, got {launches:?}",
             class.ability
         );
-        // NM-A10 (A10-2, measured; NOT met on the wire for the first launch): the
-        // gate fires when the yaw in the entity state is within the tolerance, but
-        // `facing_tick` runs before the retry sweep in the same pass, so the avatar
-        // update that carries that yaw goes out one pass AFTER the Source
-        // onSequence, as it did before the gate. Later launches are already aimed.
+        // NM-A10b (A10-2 closed): an in-tolerance NPC is held one more tick
+        // (`AimHeld`), so the avatar update carrying the aimed yaw goes out in the
+        // launch pass, before the Source onSequence row.
         let aimed = rows.iter().find_map(|r| match r {
             Row::Moved { pass, yaw }
                 if super::angle_diff(*yaw, -FRAC_PI_2)
@@ -352,8 +351,21 @@ mod live_db {
         });
         assert_eq!(
             aimed,
-            Some(launches[0] + 1),
+            Some(launches[0]),
             "ability {} first in-tolerance avatar update",
+            class.ability
+        );
+        let moved_at = rows.iter().position(|r| {
+            matches!(r, Row::Moved { pass, yaw } if *pass == launches[0]
+                && super::angle_diff(*yaw, -FRAC_PI_2)
+                    <= crate::cell::service::npc_ai::NPC_AIM_TOLERANCE_RAD)
+        });
+        let source_at = rows
+            .iter()
+            .position(|r| matches!(r, Row::Source(p, ..) if *p == launches[0]));
+        assert!(
+            moved_at.zip(source_at).is_some_and(|(m, s)| m < s),
+            "ability {} aimed yaw precedes the first Source row",
             class.ability
         ); // Source onSequence goes out in the launch pass of every launch.
         for &l in &launches {
@@ -364,12 +376,12 @@ mod live_db {
                 class.ability
             );
         }
-        // Facing: the first launch turns the NPC one pass later (pass 40);
-        // later launches find it already facing the player in the launch pass.
+        // Facing: since NM-A10b every launch, the first included, goes out
+        // already facing the player in the launch pass.
         assert_eq!(
             facing_pass_from(&rows, launches[0], -FRAC_PI_2),
-            Some(launches[0] + 1),
-            "ability {} facing one pass after the first launch",
+            Some(launches[0]),
+            "ability {} facing in the first launch pass",
             class.ability
         );
         for &l in &launches[1..] {

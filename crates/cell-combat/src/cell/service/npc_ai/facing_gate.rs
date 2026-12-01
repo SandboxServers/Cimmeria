@@ -17,13 +17,20 @@ use super::turn_rate::turn_toward;
 /// Largest yaw error at which an NPC may launch an aimed ability.
 /// Value: RECONSTRUCTED, 15 degrees. It is about one 100 ms turn step at
 /// `NPC_TURN_RATE_RAD_PER_SEC` (1.92 rad/s x 0.1 s = 0.19 rad) plus margin, so
-/// a turning NPC waits at most one tick past alignment. The legacy 45 degree
-/// front arc (`CAS_FRONT_FACING`, EARLIEST LEGACY DATA) was rejected: it names
-/// a side of the target, not aim, and would still fire before the NPC faces.
+/// a turning NPC waits at most two ticks past alignment (one is the NM-A10b hold).
+/// The legacy 45 degree front arc (`CAS_FRONT_FACING`, EARLIEST LEGACY DATA) was
+/// rejected: it names a side of the target, not aim, and would still fire before the NPC faces.
 pub const NPC_AIM_TOLERANCE_RAD: f32 = 0.2618;
 
 /// Retry delay while a deferred NPC turns: one AoI tick.
 const AIM_RETRY_DELAY: Duration = Duration::from_millis(100);
+
+/// Marker (target id) on an NPC the gate deferred. When its yaw next reaches
+/// tolerance the NPC is held one more tick: the AoI tick that sends the aimed
+/// yaw runs before the retry that fires, so witnesses see the yaw before the
+/// Source `onSequence` (NM-A10b, D-NM4). Already-aimed NPCs never get it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AimHeld(pub u32);
 
 /// Signed smallest difference `wanted - current`, wrapped to [-PI, PI].
 pub(super) fn yaw_error(current: f32, wanted: f32) -> f32 {
@@ -67,12 +74,32 @@ pub(super) fn defer_until_facing(
     let bearing = dx.atan2(dz);
     let error = yaw_error(npc.direction.y, bearing);
     if error.abs() <= NPC_AIM_TOLERANCE_RAD {
-        return false;
+        let held = space_mgr
+            .get_entity_mut(npc_id)
+            .and_then(|npc| npc.extensions.remove::<AimHeld>());
+        if held != Some(AimHeld(target_id)) {
+            return false;
+        }
+        if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
+            npc.ai_retry_at = Some(now + AIM_RETRY_DELAY);
+        }
+        space_mgr.pending_ai_retries.insert(npc_id);
+        tracing::debug!(
+            target: "npc_ai",
+            event = "npc_ai_decision",
+            decision_outcome = "facing_sent",
+            npc_id,
+            target_id,
+            ability_id,
+            "NPC AI: holding one tick so the aimed yaw is sent before launch"
+        );
+        return true;
     }
     let yaw_error_deg = error.to_degrees();
 
     if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
         turn_toward(npc, bearing);
+        npc.extensions.insert(AimHeld(target_id));
         npc.ai_retry_at = Some(now + AIM_RETRY_DELAY);
     }
     space_mgr.pending_ai_retries.insert(npc_id);
@@ -167,6 +194,44 @@ mod tests {
             Some(&FacingGoal(PI / 2.0))
         );
         assert!(mgr.pending_ai_retries.contains(&NPC));
+    }
+
+    #[test]
+    fn in_tolerance_after_a_hold_waits_one_more_tick() {
+        let mut mgr = world(0.0, [10.0, 0.0, 0.0]);
+        let now = Instant::now();
+        assert!(defer_until_facing(&mut mgr, NPC, TARGET, 1, now));
+        mgr.get_entity_mut(NPC).unwrap().direction = Vector3::new(0.0, PI / 2.0, 0.0);
+        assert!(defer_until_facing(&mut mgr, NPC, TARGET, 1, now));
+        let npc = mgr.get_entity(NPC).unwrap();
+        assert!(!npc.extensions.contains::<AimHeld>());
+        assert_eq!(npc.ai_retry_at, Some(now + AIM_RETRY_DELAY));
+        assert!(mgr.pending_ai_retries.contains(&NPC));
+        // The extra hold is spent: the next pass fires.
+        assert!(!defer_until_facing(&mut mgr, NPC, TARGET, 1, now));
+    }
+
+    #[test]
+    fn already_aimed_npc_fires_without_an_extra_hold() {
+        let mut mgr = world(0.0, [0.0, 0.0, 10.0]);
+        let now = Instant::now();
+        assert!(!defer_until_facing(&mut mgr, NPC, TARGET, 1, now));
+    }
+
+    #[test]
+    fn marker_for_an_old_target_is_dropped() {
+        let mut mgr = world(0.0, [0.0, 0.0, 10.0]);
+        let now = Instant::now();
+        mgr.get_entity_mut(NPC)
+            .unwrap()
+            .extensions
+            .insert(AimHeld(555));
+        assert!(!defer_until_facing(&mut mgr, NPC, TARGET, 1, now));
+        assert!(!mgr
+            .get_entity(NPC)
+            .unwrap()
+            .extensions
+            .contains::<AimHeld>());
     }
 
     #[test]
