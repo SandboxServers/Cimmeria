@@ -30,6 +30,7 @@ Key: **Row** = one fact. **Src** = the file (and line) the fact comes from. Repo
 |---|---|---|---|
 | Original role | Not researched. The campaign has no source for the original tactical role (range, cover, flanking, retreat, group behaviour) | — | Not researched: NM-D25 to list; NM-B14 owns the role table |
 | Faction and alignment | Faction 10, alignment 0 (seed). The original values are not compared here | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
+| Stance and reach | BodyStances[0] = Combat 0, MeleeDistance 0, Weapon 0; 1433 and 983 have MinRange 0, MaxRange 0; no client reach value, any server reach is RECONSTRUCTED; what the client does with MeleeDistance is UNRESOLVED | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 4 and § 7 answer 3 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
 | Use cover, `CombatStance`, `minIdealRange`, `maxIdealRange` | Not researched in this packet | — | Not researched: NM-B14 (role table) |
 
 ## 3. Appearance and equipment
@@ -45,10 +46,11 @@ Key: **Row** = one fact. **Src** = the file (and line) the fact comes from. Repo
 | Proxy size | 46.38 UU, 0.46 m (STRONGLY INFERRED; TEST ONLY) | `re/appearance-proxy-size.md:139, 215` | STRONGLY INFERRED |
 | Colours and skin | `primary_color_id` 0, `secondary_color_id` 0, `skin_tint` -52773120 | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
 | Equipment | None (`weapon_item_id` NULL, no loot table) | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
+| Second mesh | MOB_Pitbull is in the same package but not on the ScavDog body | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 1 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
 
 ## 4. Animation inventory
 
-The tree and the clips are read from the cooked package. The source files label clip names, durations and node names as original client data; the labels here stay at STRONGLY INFERRED.
+The tree and the clips are read from the cooked package. The source files label clip names, durations and node names as original client data; the labels here stay at STRONGLY INFERRED. The package has eight sequences, none with a `Notifies` property.
 
 | Item | Finding | Src | Status |
 |---|---|---|---|
@@ -62,6 +64,8 @@ The tree and the clips are read from the cooked package. The source files label 
 | Death one-shot | `sDeath1` 1.700 s, 51 frames, export 17, pose 15 | `registry/bindings-organic.md:122` | STRONGLY INFERRED |
 | Clip `sMAttack1` | Absent from the ScavDog AnimSet; not a valid probe for this body | `worknotes/NM-C01.md:49` | STRONGLY INFERRED |
 | Hit-burst and crit clips (`sHitS`, `sHitC`) | Absent | `registry/bindings-organic.md:165` (M4) | STRONGLY INFERRED (source label: absent-verified) |
+| Combat idle | none; no combat-idle sequence exists | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 2 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
+| Death pose | sDeath1Pose export 15, 0.033 s, 1 frame | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 2 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
 | Per-clip fields (14 fields, NM-M01) | Not filled beyond the rows above (the 14 fields are not all on record) | — | Not researched: NM-M01 template; NM-D25 to list |
 
 ## 5. Abilities
@@ -77,7 +81,9 @@ The tree and the clips are read from the cooked package. The source files label 
 | Reference spawn | `DebugArea_Ref_ScavDog` (76) fires 1433 every 20 passes (2 s) | `worknotes/nm-a02-sync.md:24` | CURRENT CIMMERIA IMPLEMENTATION |
 | Hit route | Melee hit on the existing route (`KIS-abilities_human.KIS-SA_Melee_Target`, op 1399), no new server row. Ranged hit: standby edit (a) on BodySet 26 | `re/oneshot-route.md:60, 106, 117`; `registry/bindings-organic.md:121` | STRONGLY INFERRED (ranged: UNRESOLVED) |
 | Death route | `KIS-abilities_human.Death`, event set 570 → sequence 1104; cited, no new row | `re/oneshot-route.md:60`; `registry/bindings-organic.md:122` | STRONGLY INFERRED (not observed) |
-| Other abilities | Not researched beyond 1433 and 983. The original "all available relevant abilities" list (her § 12.1) is open | `evidence/lomiada-addendum-2026-12-01.txt:1105` | Not researched: NM-D25 to list |
+| Cooked ability data | 1433 Mob Strike: AbilityTypeId 5, TargetTypeId 2, IsRanged false, CooldownSeconds 2, Flags 261, desc "Melee Attack -125F -15H", effect 1717 Strike Damage; 983 Bite: CooldownSeconds 3, effect 1092; 984 Infected Bite: CooldownSeconds 25 | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 6 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
+| 1433 and 983 event set 300 | cooked ability has no event-set field; the 300 link is seed only (PR #822, RECONSTRUCTED); 983 has no client link to the ScavDog | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 7 answers 1-2 | RECONSTRUCTED |
+| Other abilities | Not researched beyond 1433, 983 and 984. The original "all available relevant abilities" list (her § 12.1) is open | `evidence/lomiada-addendum-2026-12-01.txt:1105` | Not researched: NM-D25 to list |
 
 ## 6. Sound
 
@@ -88,6 +94,7 @@ The tree and the clips are read from the cooked package. The source files label 
 | Hit and death sounds | `mob_scav/s/hit`, `s/death`: no cooked row names any `mob_scav/` path; present but not activated | `re/sound-inventory.md:113, 157` (M9); `registry/roster-defects-creatures-pets.md:30`; `audit/creatures-mechanicals.md:205` | STRONGLY INFERRED (C15: not searched exhaustively) |
 | Breathe, shake | Bank groups exist; no binding found | `re/sound-inventory.md:157` | STRONGLY INFERRED |
 | Aggro and threat sounds | Not researched | — | Not researched: NM-D25 to list |
+| Sound ownership | mob_scav.fev: attack (5 wave variants), breathe (2), death (3), hit (5), shake (3); no ScavDog notify and no cooked string names any mob_scav event path; BodySounds count 0; who plays them UNRESOLVED | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 5 | UNRESOLVED; source label: ORIGINAL CLIENT VERIFIED for the bank contents |
 | Music on engage | Not researched for this body | `re/engage-music.md` | Not researched: NM-S02 row |
 
 ## 7. Effects
@@ -95,9 +102,12 @@ The tree and the clips are read from the cooked package. The source files label 
 | Item | Finding | Src | Status |
 |---|---|---|---|
 | Attack effect | `VFX-ScavDog.VFX-Attack` on `pfx1`, socket `Top`, on the old sequence 3100 | `db/resources/Events/Seed/scavdog_events.sql:32-34` | RECONSTRUCTED (pairing by name) |
-| Attach point and end event | Socket `Top`. End event not recorded; the effect is not shown to end on the one-shot route | `scavdog_events.sql:34`; `re/oneshot-route.md` | UNRESOLVED (NM-M01 fields) |
-| Hit effect | Not researched (no hit-effect row found) | — | Not researched: NM-C08 (per-effect rows) |
-| Death presentation | Route cited; no effect or burst row | `re/oneshot-route.md:60` | Not researched: NM-C08 |
+| Attach point and end event | Socket `Top` (bone `Bip01_Head`). End event not recorded; the effect is not shown to end on the one-shot route | `scavdog_events.sql:34`; `re/oneshot-route.md` | UNRESOLVED (NM-M01 fields) |
+| Hit effect | Not researched (no hit-effect row found) | — | hooks listed above; effects Not researched: NM-C08 |
+| Death presentation | Route cited; no effect or burst row | `re/oneshot-route.md:60` | hooks listed above; effects Not researched: NM-C08 |
+| Idle effects | VFX-Idle1Drool and VFX-Idle2Drool particle systems exist in VFX-ScavDog.upk; what triggers them is not recorded in the source | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 1 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
+| Hit and death hooks | KD_MOBs MOB-Hit, MOB-HitCrit, MOB-HitCrit2x, MOB-HitGlance, MOB-HitMiss, MOB-Death on MOB_ScavDog_00 and four local Mul_MOB_ScavDog_* exports; no attack hook | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 3 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
+| Sockets | Loot, ground, Priority, Buff, DeBuff, Top (Bip01_Head), Center (Bone_AllFur); no mouth, jaw or weapon socket | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 4 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
 
 ## 8. Stats
 
