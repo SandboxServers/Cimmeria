@@ -251,11 +251,11 @@ pub(in crate::cell::abilities) async fn fire_cast(
 
 /// The ids of one cast.
 #[derive(Debug, Clone, Copy)]
-struct CastIds {
-    entity_id: u32,
-    ability_id: i32,
-    target_id: i32,
-    effect_seq: i32,
+pub(super) struct CastIds {
+    pub(super) entity_id: u32,
+    pub(super) ability_id: i32,
+    pub(super) target_id: i32,
+    pub(super) effect_seq: i32,
 }
 
 /// The target part of a non-beneficial cast (`routed.target_def`): the
@@ -330,6 +330,35 @@ async fn fire_at_target(
         return;
     }
 
+    // NM-A17: an NPC projectile with a travel row lands when it arrives.
+    if super::projectile_travel::defer_target_part(ids, &routed.target_def, space_mgr) {
+        if needs_ammo_stat_send {
+            flush_attacker_ammo_stat(entity_id, tx, space_mgr).await;
+        }
+        return;
+    }
+
+    resolve_target_part(ids, &routed.target_def, needs_ammo_stat_send, tx, space_mgr).await;
+}
+
+/// The damage half of a target cast: the channel cancel, the damage pipeline
+/// and the cone fan-out. Runs at launch, or from
+/// [`super::projectile_travel::drain_due_hits`] when a deferred projectile
+/// lands (NM-A17); the wire order is the same on both paths.
+pub(super) async fn resolve_target_part(
+    ids: CastIds,
+    target_def: &Option<AbilityDef>,
+    needs_ammo_stat_send: bool,
+    tx: &mpsc::Sender<CellToBaseMsg>,
+    space_mgr: &mut SpaceManager,
+) {
+    let CastIds {
+        entity_id,
+        ability_id,
+        target_id,
+        effect_seq,
+    } = ids;
+
     // Phase J: cancel any channelled effects this attacker started
     // with a DIFFERENT ability. Same-ability re-fire keeps the channel
     // alive (it'll refresh via `register_active_effect`'s same-source
@@ -339,7 +368,6 @@ async fn fire_at_target(
         .await;
 
     // The target takes the cast minus its off-target halves.
-    let target_def = &routed.target_def;
     super::super::damage_apply::apply_damage_to_target(
         entity_id,
         target_id as u32,

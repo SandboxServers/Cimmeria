@@ -4,7 +4,9 @@
 //! NPC projectile's damage until impact.
 
 use std::collections::HashMap;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+use cimmeria_entity::abilities::AbilityDef;
 
 use crate::cell::spawner::TravelRow;
 
@@ -42,7 +44,10 @@ impl NpcCombatTiming {
             };
             projectile_travel.entry(id).or_default().insert(weapon, t);
         }
-        Self { projectile_travel }
+        Self {
+            projectile_travel,
+            pending_hits: Vec::new(),
+        }
     }
 
     /// Travel for `ability_id` cast by an NPC whose visual components are
@@ -57,12 +62,28 @@ impl NpcCombatTiming {
     }
 }
 
+/// The target part of an NPC cast whose projectile is still in flight
+/// (NM-A17). `drain_due_hits` resolves it when `due` passes.
+#[derive(Debug)]
+pub struct PendingHit {
+    pub due: Instant,
+    pub caster_id: u32,
+    pub target_id: u32,
+    pub ability_id: i32,
+    pub effect_seq: u32,
+    /// `routed.target_def`, cloned at launch: the cast minus its off-target halves.
+    pub target_def: Option<AbilityDef>,
+}
+
 /// Per-ability combat timing rows. Abilities without a row keep immediate damage.
 #[derive(Debug, Default)]
 pub struct NpcCombatTiming {
     /// ability_id -> weapon component -> travel.
     pub projectile_travel: HashMap<i32, HashMap<String, ProjectileTravel>>,
+    /// Hits whose projectile has not landed yet, in launch order.
+    pub pending_hits: Vec<PendingHit>,
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;

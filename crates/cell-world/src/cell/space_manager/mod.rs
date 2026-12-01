@@ -67,7 +67,7 @@ mod movement_telemetry;
 mod navmesh_containment;
 mod npc_combat_timing;
 pub mod npc_identity;
-pub use npc_combat_timing::{NpcCombatTiming, ProjectileTravel};
+pub use npc_combat_timing::{NpcCombatTiming, PendingHit, ProjectileTravel};
 mod npc_population;
 pub use npc_population::{spawn_instance_npcs_from_records, spawn_npcs_from_records};
 // Moved to `test_fixtures`; re-exported at its old path.

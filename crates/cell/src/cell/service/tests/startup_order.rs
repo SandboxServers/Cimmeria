@@ -33,3 +33,12 @@ fn projectile_travel_rows_reach_the_space_manager_at_startup() {
     assert!(src.contains("spawner::load_npc_projectile_travel(pool)"));
     assert!(src.contains("space_mgr.npc_combat_timing = NpcCombatTiming::from_rows(rows)"));
 }
+
+/// NM-A17: the tick loop must drain landed projectiles, or every deferred
+/// hit queues forever and NPC damage never lands. Revert proof: delete the
+/// `drain_due_hits` call in `message_loop.rs` and this fails.
+#[test]
+fn message_loop_drains_due_projectile_hits() {
+    let src = include_str!("../message_loop.rs");
+    assert!(src.contains("crate::cell::abilities::drain_due_hits(tx, &mut space_mgr"));
+}
