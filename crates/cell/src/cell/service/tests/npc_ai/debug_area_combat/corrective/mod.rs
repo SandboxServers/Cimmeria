@@ -9,16 +9,19 @@
 //! `beacon_effect_lifecycle` (NM-A05), `peaceful_guard` (NM-D05: peaceful NPCs never attack),
 //! `disengage_and_switch` (NM-B08), `loot_and_respawn` (NM-B08), `sync_by_attack_class` (NM-A02), `log_names_investigation` (NM-D02),
 //! `regression_section15` (NM-G08: § 15 guards for player death and Release, several attackers and seeded cooldowns).
+//! `observed_pass` and `drone_1396_cast` (NM-D05-F1: the hostile drone's cast ability and sequence).
 
 mod ai_audit;
 mod beacon_effect_lifecycle;
 mod disengage_and_switch;
+mod drone_1396_cast;
 mod hit_reaction;
 mod jaffa_melee_casts;
 mod lieutenant;
 mod log_names_investigation;
 mod loot_and_respawn;
 mod names;
+mod observed_pass;
 mod peaceful_guard;
 mod phase_sequences;
 mod presentation_binding;
