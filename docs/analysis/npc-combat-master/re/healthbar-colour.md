@@ -2,7 +2,7 @@
 
 **TEST ONLY / NOT TESTED LIVE.** Static analysis only: headless Ghidra on the QA `SGW.exe` (SHA-256 `109F3077…5783`, 31,228,448 bytes; private project copy, `-readOnly`, Probe tokens), the stock UI Lua under `Working\SGWGame\Content\UI\`, and cooked `.upk` packages read with a property-tag dumper built on `tools/upk_parser.py`. No lab, no x64dbg, no live client. Nothing here was seen running. No code, seed or patch changes.
 
-Feeds owner decision **D-NM38**. Builds on [target-frame-causes.md](target-frame-causes.md) (NM-A19, Q4 `AggressionLevel` constants, Q5 faction table), [target-frame-portrait.md](target-frame-portrait.md) (NM-A08, `unitHostilityToPlayer` and the compute order) and NM-O01's `encounter-ownership.md` (tap properties; read on its branch, not yet merged). Prior findings reused: [npc-aggression-broadcast.md](../../../reverse-engineering/findings/npc-aggression-broadcast.md) (indices 27 and 28, handler `0x00d31bd0`) and [pet-client-contract.md](../../../reverse-engineering/findings/pet-client-contract.md) (`0x00e6dd30` = `GameEntityBase__GetGenericPropertyInt32`).
+Feeds owner decision **D-NM38**. Builds on [target-frame-causes.md](target-frame-causes.md) (NM-A19, Q4 `AggressionLevel` constants, Q5 faction table), [target-frame-portrait.md](target-frame-portrait.md) (NM-A08, `unitHostilityToPlayer` and the compute order) and [encounter-ownership.md](encounter-ownership.md) (NM-O01, merged in #2166; tap properties). Prior findings reused: [npc-aggression-broadcast.md](../../../reverse-engineering/findings/npc-aggression-broadcast.md) (indices 27 and 28, handler `0x00d31bd0`) and [pet-client-contract.md](../../../reverse-engineering/findings/pet-client-contract.md) (`0x00e6dd30` = `GameEntityBase__GetGenericPropertyInt32`).
 
 Each finding carries a C2 label and a C18 class, written `LABEL / class`. C15 search statuses are quoted as written in the contract.
 
@@ -12,15 +12,17 @@ Owner § 11: green for an NPC I may fight; red for one fighting me or claimed by
 
 ## Verdict for D-NM38
 
+D-NM38 stays an owner decision (BlockedDecision in the ledger). This verdict is evidence for it, not the decision; D-NM29 owner review applies before any patch ships.
+
 **`patch needed`.** The stock client has no grey (tapped-by-other) state, and the health-bar fill never changes colour with hostility at all. Only the **name text** changes colour, from five fixed rows.
 
 - Patch target: client UI Lua `UnitFrames.lua` (module `UnitFramesMod`), the `Colors` table (L10-34) and the two readers `updateName` (L222-232) and `onStatUpdated` (L145-171). Change: add a sixth row keyed by a new level value (for example 6 = "claimed by another") with a grey Name colour, give the rows distinct Health colours, and, for a coloured bar fill, set the meter material's `AlertColor` and `M_HealthAlert` from `onStatUpdated` with `setMaterialVectorProperty` and `setMaterialScalarProperty`. No `SGW.exe` change is required for the value to reach Lua (see [Step 5](#step-5-verdict)). D-NM29 applies.
-- What works with **no patch**, if the owner accepts the name colour instead of the bar: per-player red and green name text through the mob's `onAggressionOverrideUpdate` (SGWMob client method 27) or `onAggressionOverrideCleared` (28). Grey cannot be shown; yellow (3) or orange (2) is the closest stand-in.
+- What works with **no patch**, if the owner accepts the name colour instead of the bar: per-player red and green name text through the mob's `onAggressionOverrideUpdate` (SGWMob client method 27) or `onAggressionOverrideCleared` (28). Grey cannot be shown; yellow (3) or orange (2) is the closest stand-in. The colour shows after the next retarget or frame refresh, not live; see Step 2c.
 
 | Step | Answer | Label / class |
 |---|---|---|
 | 1. Colour paths | One: `UnitFrames.lua`, shared by the target, party and self frames. Name text from `Colors[unitHostilityToPlayer(id)].Name`; Health and Focus text are constant; the bar fill is a fixed material. No nameplate path found. | ORIGINAL CLIENT VERIFIED / Original client asset verified (Lua, material); UNRESOLVED / Unresolved (nameplates) |
-| 2. Per-observer input | Yes. The hostility value is computed per local player by `0x00dea140`; two of its inputs come from per-client messages the server addresses to chosen players. | ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified |
+| 2. Per-observer input | Yes. The hostility value is computed per local player by `0x00dea140`; two of its inputs come from per-client messages the server addresses to chosen players. | ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified (per-observer compute); STRONGLY INFERRED / Strongly inferred (server addressing) |
 | 3. Grey as an original state | No. Five rows only, none grey or tapped. | ORIGINAL CLIENT VERIFIED / Not implemented in the inspected original build |
 | 4. Server data per colour | Level 1 = red name; 4 or 5 = green name; 3 = yellow; 2 = orange; sent per observer with method 27. | ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified (client side); STRONGLY INFERRED / Strongly inferred (server recipe) |
 | 5. Verdict | `patch needed` (above). | STRONGLY INFERRED / Strongly inferred |
@@ -89,7 +91,7 @@ The +0x135 byte gates steps 4, 6 and 7 like a PvP side or alignment flag; its me
 
 - `onAggressionOverrideUpdate` (`0x00d31bd0`, `GameMob.cpp`) stores the INT8 at +0x16c **with no range check**, then calls `0x00e6e330(this, 1)`. `onAggressionOverrideCleared` (`0x00d31770`, force-created for this read) stores 5 and makes the same call. ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified.
 - `0x00e6e330` with argument 1 calls the entity's vtable slot +0x2c. In the GameMob vtable at `0x019bbb34`, slot 11 (`0x019bbb60`) is `0x00dffae0`. ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified.
-- `0x00dffae0` calls `0x00dea140`; if the result differs from +0x13c it stores it, refreshes the actor, and emits `Event_Entity_HostilityUpdate {entityId, old, new}` (RTTI at VA `0x01e59148`, referenced only from `0x00dffb43`). ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified. That the unit frames repaint on this event was not traced: STRONGLY INFERRED / Strongly inferred.
+- `0x00dffae0` calls `0x00dea140`; if the result differs from +0x13c it stores it, refreshes the actor, and emits `Event_Entity_HostilityUpdate {entityId, old, new}` (RTTI at VA `0x01e59148`, referenced only from `0x00dffb43`). ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified. `UnitFrames.lua` subscribes no hostility event (L492-499) and calls `updateName` only from `refreshUnitFrame` (L108, L247, L412), so a live recolour of the current target is NOT expected without a patch: ORIGINAL CLIENT VERIFIED / Original client asset verified for the Lua; whether a native event reaches the Lua another way is UNRESOLVED / Unresolved.
 - `0x00e6e330` then recomputes the interaction flags (+0x54 bits `0x200000`/`0x400000`/`0x800000` from `0x00e719d0`) and emits `Event_Entity_InteractionUpdate`. Whether those flags read +0x13c, so that a Friendly 4 would block attacking, is UNRESOLVED / Unresolved.
 - Whether an `onEntityProperty(6, …)` arrival also calls slot 11 was not traced: UNRESOLVED / Unresolved. Until it is, step 4's input may only take effect at the next recompute.
 
@@ -98,20 +100,20 @@ The +0x135 byte gates steps 4, 6 and 7 like a PvP side or alignment flag; its me
 | Input | Per observer? | How it reaches the client | Label / class |
 |---|---|---|---|
 | Group or pet-owner membership (→ 4) | Yes, by construction (the local player's own set) | Squad and pet messages | STRONGLY INFERRED / Strongly inferred |
-| Override +0x16c | Yes | SGWMob client method 27 or 28, sent by the server only to the clients it chooses | ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified (client); BigWorld per-mailbox addressing |
+| Override +0x16c | Yes | SGWMob client method 27 or 28, sent by the server only to the clients it chooses | ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified (client handler); STRONGLY INFERRED / Strongly inferred (server sends only to chosen clients, BigWorld per-mailbox addressing) |
 | Generic property 6 | Yes | `onEntityProperty(6, level)`, also per mailbox | STRONGLY INFERRED / Strongly inferred (see below) |
 | Set at player+0x178 (→ 1) | Yes (the local player's own set) | UNRESOLVED | UNRESOLVED / Unresolved |
-| Faction table, +0x135 compare | Per pair of factions, not per encounter | Entity creation data | ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified |
+| Faction table, +0x135 compare | Per pair of factions, not per encounter | Entity creation data | ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified (table read); STRONGLY INFERRED / Strongly inferred (the source is entity creation data) |
 
-**Dispute note for generic property 6.** [npc-aggression-broadcast.md](../../../reverse-engineering/findings/npc-aggression-broadcast.md) (NA33) and NA13 record that no client consumer of `onEntityProperty` type 6 was found. Step 4 shows `0x00dea140` reading generic property 6 through `0x00e6dd30`, the same getter that [pet-client-contract.md](../../../reverse-engineering/findings/pet-client-contract.md) ties to `onEntityProperty(5)`. So a consumer does exist, gated on the player's +0x135 byte and ranking below the override. The read is ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified; that `onEntityProperty(6)` writes the store it reads is STRONGLY INFERRED / Strongly inferred. Not reconciled here; flagged for NA33's owner.
+**Dispute note for generic property 6.** [npc-aggression-broadcast.md](../../../reverse-engineering/findings/npc-aggression-broadcast.md) (NA33) and NA13 record that no client consumer of `onEntityProperty` type 6 was found. Step 2b item 4 shows `0x00dea140` reading generic property 6 through `0x00e6dd30`, the same getter that [pet-client-contract.md](../../../reverse-engineering/findings/pet-client-contract.md) ties to `onEntityProperty(5)`. So a consumer does exist, gated on the player's +0x135 byte and ranking below the override. The read is ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified; that `onEntityProperty(6)` writes the store it reads is STRONGLY INFERRED / Strongly inferred. Not reconciled here; flagged for NA33's owner. NM-A08's compute order (target-frame-portrait.md L87) omits item 4 of Step 2b; this file's order supersedes it.
 
 ### 2e. Tap state
 
-The O01 tap properties (`tappedEntity`, `tappedSquad`, `tappedSquadMembers`) are `CELL_PUBLIC` and never reach a client. The only client-visible tap effect in the original defs is `onOverrideAggressionToTappedEntities` → `overrideAggression` → client method 27 to the tapping squad (O01). So the original design coloured a claimed mob **for the claimers only**, through the override. STRONGLY INFERRED / Strongly inferred (the defs chain is EARLIEST LEGACY DATA; no original server code was read).
+The O01 tap properties (`tappedEntity`, `tappedSquad`, `tappedSquadMembers`) are `CELL_PUBLIC` and never reach a client. The only client-visible tap effect in the original defs is `onOverrideAggressionToTappedEntities` → `overrideAggression` → client method 27 to the tapping squad ([encounter-ownership.md](encounter-ownership.md) steps 1-2). So the original design coloured a claimed mob **for the claimers only**, through the override. STRONGLY INFERRED / Strongly inferred (the defs chain is EARLIEST LEGACY DATA; no original server code was read).
 
 ## Step 3: is grey an original state?
 
-No. The `Colors` table has five rows, keyed 1..5, and none is grey or tapped. Grey `FFC8C8C8` appears only in `Greet.lua` and in comments elsewhere, unrelated to unit frames. No `Tapped` string exists in `SGW.exe`, the UI Lua or the script packages. ORIGINAL CLIENT VERIFIED / Not implemented in the inspected original build; C15 `confirmed missing from the inspected sources` for the stock UI Lua tree, the QA `SGW.exe` strings and the script `.u` packages.
+No. The `Colors` table has five rows, keyed 1..5, and none is grey or tapped. Grey `FFC8C8C8` appears in the UI Lua only in `Greet.lua` (one hit), unrelated to unit frames. No `Tapped` string exists in `SGW.exe`, the UI Lua or the script packages. ORIGINAL CLIENT VERIFIED / Not implemented in the inspected original build; C15 `confirmed missing from the inspected sources` for the stock UI Lua tree (all `Colors` rows read); `not found by the searches performed` for the QA `SGW.exe` strings and the script `.u` packages (string scans, no cross-references).
 
 ## Step 4: server data per colour, without a patch
 
@@ -120,11 +122,11 @@ Only the name text changes. All sends are per observer.
 | Wanted (owner § 11) | Send to that player | Resulting name colour | Label / class |
 |---|---|---|---|
 | Red: fighting me or claimed by me | method 27 `onAggressionOverrideUpdate(1)` | red | ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified |
-| Green: I may fight | method 28 `onAggressionOverrideCleared()` (falls back to steps 4-7) or method 27 with 5 | green only if steps 4-7 give 4 or 5; the faction table holds 1, 3 or 4 for NPC factions (NM-A19 Q5), so a faction-1 mob stays red | ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified |
+| Green: I may fight | method 28 `onAggressionOverrideCleared()` (falls back to items 4-7 of Step 2b) or method 27 with 5 | green only if steps 4-7 give 4 or 5; the faction table holds 1, 3 or 4 for NPC factions (NM-A19 Q5), so a faction-1 mob stays red | ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified |
 | Green, forced | method 27 with 4 (Friendly) | green, but Friendly also drives the hit flash and may change interaction (Step 2c, UNRESOLVED) | STRONGLY INFERRED / Strongly inferred |
 | Grey: claimed by another | not available; nearest is method 27 with 3 (yellow) or 2 (orange) | yellow or orange | ORIGINAL CLIENT VERIFIED / Not implemented in the inspected original build |
 
-A value of 5 sent through method 27 does not stick: step 3 only returns the override when it is not 5, so 5 behaves like a clear. ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified.
+A value of 5 sent through method 27 does not stick: item 3 of Step 2b only returns the override when it is not 5, so 5 behaves like a clear. ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified.
 
 Current Cimmeria sends methods 27 and 28 from `set_aggression`, the console `.aggression` command, NPC AI, and AoI replay (NA33). Today these are broadcast to every witness, not per observer, and Cimmeria has no tap state (O01). CURRENT CIMMERIA IMPLEMENTATION / Current Cimmeria implementation, as recorded in NA33 and O01; not re-read here.
 
@@ -133,7 +135,7 @@ Current Cimmeria sends methods 27 and 28 from `set_aggression`, the console `.ag
 **`patch needed`** for the owner's goal as written (a grey state, and a health-bar colour).
 
 - Function: `UnitFramesMod.updateName` and `UnitFramesMod.onStatUpdated` with the `Colors` table in `Content\UI\Core\UnitFrames\UnitFrames.lua`.
-- Change: add a sixth `Colors` row (key 6 suggested) with a grey `Name`; give rows their own `Health` colours; optionally tint the fill by setting `AlertColor` and `M_HealthAlert` on `CoreMaterial_UnitHealthMeters<id>` in `onStatUpdated`.
+- Change: add a sixth `Colors` row (key 6 suggested) with a grey `Name`; give rows their own `Health` colours; optionally tint the fill by setting `AlertColor` and `M_HealthAlert` on `CoreMaterial_UnitHealthMeters<id>` in `onStatUpdated`, and call `updateName` for the tracked frames when hostility changes (a subscription or a refresh from `onPropertyUpdated`), because stock Lua has none.
 - Why no `SGW.exe` change: `0x00d31bd0` stores any INT8 unchecked, `0x00dea140` returns it (any value but 5), and `unitHostilityToPlayer` returns +0x13c unchanged, so 6 reaches Lua as is. ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified for the path; that nothing else breaks on 6 is UNRESOLVED / Unresolved (other +0x13c readers, the interaction flags).
 - Hazard: the **stock** Lua indexes `Colors[6]` as nil, so a server must never send 6 to an unpatched client. STRONGLY INFERRED / Strongly inferred (the Lua error itself was not run).
 - D-NM29 applies to distributing the patch.
@@ -150,7 +152,7 @@ The no-patch fallback (red and green name text, yellow for "claimed by another")
 | Do the interaction flags read +0x13c (does Friendly block attack)? | UNRESOLVED | Decompile `0x00e719d0` |
 | How `M_HealthAlert` mixes `AlertColor` into the fill | UNRESOLVED | Read the `UI-Unlit_E_TargetStatsMeters` expression graph |
 | Native nameplate under another name | UNRESOLVED | Wider string and RTTI search, or a lab look at an NPC overhead |
-| Unit frames repaint on `Event_Entity_HostilityUpdate` | STRONGLY INFERRED | Lab check: send method 27 and watch the target name colour (ask first) |
+| Does a hostility change repaint the current target's name without a retarget? | UNRESOLVED (stock Lua has no subscription) | Lab check: send method 27 and watch the target name colour (ask first) |
 
 ## Evidence index
 
