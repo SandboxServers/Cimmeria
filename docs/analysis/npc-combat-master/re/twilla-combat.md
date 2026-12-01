@@ -46,10 +46,11 @@ were not used. No claim here rests on one.
    CIMMERIA IMPLEMENTATION.
 4. **The vines are not separate actors.** "Twilla Vines" is the display name
    (text 26844) of the whole creature. Template 1561 is the debug-lineup clone
-   of template 80 with the same body. The vines are the top mesh's tentacle
-   bones on `TopSocket`; there are no vine particles, sounds or extra actors.
-   ORIGINAL CLIENT VERIFIED (body and package), CURRENT CIMMERIA IMPLEMENTATION
-   (templates).
+   of template 80 with the same body. No vine actor, particle or sound was found
+   in the package or the body components (ORIGINAL CLIENT VERIFIED for the body
+   and package census; CURRENT CIMMERIA IMPLEMENTATION for the templates). That
+   the vines are the top mesh's tentacle bones on `TopSocket` is STRONGLY
+   INFERRED (bone names only).
 5. **Recommendation for D-NM35: keep "attacks in every direction".** Class of
    the recommendation: RECONSTRUCTED, resting on STRONGLY INFERRED and
    EARLIEST LEGACY DATA rows. See [Step 5](#step-5-recommendation-for-d-nm35).
@@ -58,7 +59,7 @@ were not used. No claim here rests on one.
 
 | Claim | Class | Status | Source |
 |---|---|---|---|
-| `MOB_TwillaTree.upk` holds 16 AnimSequence, 4 AnimNodeBlendList, 2 AnimNodeSequence, 2 AnimTree, 2 AnimSet and 4 SkeletalMeshSocket exports, and no `SkelControl*`, `AnimNodeAimOffset` or look-at class. | ORIGINAL CLIENT VERIFIED | Original asset verified | [twilla-upper-half.md, step 3](twilla-upper-half.md#step-3-what-drives-upper-half-facing-and-whether-death-stops-it); [turning-creatures.md § 1a](../registry/turning-creatures.md#1a-search-log-c15) S1 |
+| `MOB_TwillaTree.upk` holds 16 AnimSequence, 4 AnimNodeBlendList, 2 AnimNodeSequence, 2 AnimTree, 2 AnimSet and 4 SkeletalMeshSocket exports, and no `SkelControl*`, `AnimNodeAimOffset` or look-at class. | ORIGINAL CLIENT VERIFIED | Original asset verified | [twilla-upper-half.md, step 2](twilla-upper-half.md#step-2-upper-half-clips-and-the-node-that-plays-each); [turning-creatures.md § 1a](../registry/turning-creatures.md#1a-search-log-c15) S1 |
 | No name in the package contains `RotationRate`, `AimOffset`, `SkelControlLookAt`, Turn, Strafe, Yaw, Look or Direction. | ORIGINAL CLIENT VERIFIED | Original asset verified | [turning-creatures.md § 1a](../registry/turning-creatures.md#1a-search-log-c15) S2, S3 |
 | The two trees are blend lists over sequences only: `PlaybackChooser` #17 over `Playback` #188 (bottom) and `TopPlaybackChooser` #19 over `TopPlayback` #189 (top). Nothing in them reads a target. | ORIGINAL CLIENT VERIFIED | Original asset verified | [twilla-upper-half.md, step 1](twilla-upper-half.md#step-1-topplayback-its-parent-what-activates-it-cachednodenames) |
 | Sockets: `TopSocket` #192 on bone `SOCKET`, offset (0, 0, -208.5); `Aim` #193 and `Loot` #194 on `Origin` (bottom); `Aim` #195 on `SOCKET` (top). A socket is a fixed offset on a bone; it does not turn. | ORIGINAL CLIENT VERIFIED | Original asset verified | [twilla-top-tree.md, Q2](twilla-top-tree.md#q2-bone-tables-step-1) |
@@ -66,8 +67,10 @@ were not used. No claim here rests on one.
 | The top mesh has no entity and no bone controller. It faces wherever the pawn faces, plus the bottom pose at `SOCKET`. | STRONGLY INFERRED | Strongly inferred | [twilla-upper-half.md, step 3](twilla-upper-half.md#step-3-what-drives-upper-half-facing-and-whether-death-stops-it) |
 
 **Answer.** No node of either tree rotates any part of the tree toward a target,
-and no property exists that could drive one. Facing comes only from the pawn's
-yaw. C15: **confirmed missing from the inspected sources** (tree: QA client
+and the package holds no property that could drive one (ORIGINAL CLIENT
+VERIFIED, package census). That facing comes only from the pawn's yaw is
+STRONGLY INFERRED (row above); native or script-side facing of an attached
+mesh was not searched exhaustively (turning-creatures.md S4). C15: **confirmed missing from the inspected sources** (tree: QA client
 `CookedPC`, package `MOB_TwillaTree.upk`; terms: the class and name lists above;
 tool: the package parsers named in NM-D21 and NM-T03b).
 
@@ -110,14 +113,22 @@ wherever the pawn faces, and hit resolution is the server's.
 | Before launch it computes `facingType(target)` on the **user**: the target's bearing against the user's own yaw. Front is within 45 degrees of the user's heading, rear within 45 degrees of its back, flank between. A bit missing from the mask refuses the launch with a PositionCheck feedback code. | EARLIEST LEGACY DATA | Strongly inferred | `deprecated/python/cell/AbilityManager.py` lines 493-498 and 566-570; `cell/SGWSpawnableEntity.py` lines 304-352; `common/Constants.py` lines 92-100 |
 | The legacy mob AI calls `self.lookAt(entity.position)` before choosing and launching each attack, so a legacy mob always faced its target when it attacked, whatever its body. | EARLIEST LEGACY DATA | Strongly inferred | `deprecated/python/cell/SGWMob.py` lines 272-284 |
 | Seeded abilities with a narrower mask exist (12 rows `{CAS_POSITION_FRONT}`, one REAR/ABOVE), but none is in set 384. | CURRENT CIMMERIA IMPLEMENTATION | Current Cimmeria runtime observed (seed read) | [directional-cover.md, Q2](directional-cover.md#q2-cover-in-hit-resolution) |
-| No client-side range or facing refusal is known for a targeted ability. | ORIGINAL CLIENT VERIFIED (absence within the paths read) | Original behavior verified | `re/player-melee-path.md` 3b |
+| No client-side range or facing refusal is known for a targeted ability (not searched exhaustively for melee). | ORIGINAL CLIENT VERIFIED (absence within the paths read) | Original behavior verified | [player-melee-path.md, step 3b](player-melee-path.md) |
+
+Caveat: the legacy Python mirrors the original `.def` names, but its values and
+AI behaviour (the default mask 31, the 45-degree cones, `lookAt` before an
+attack) are the emulator authors' own; [combat-formulas-status.md](../../../reverse-engineering/findings/combat-formulas-status.md)
+classes them FAN-GUESS. These rows show what the earlier emulator did, not what
+the original server did.
 
 **Answer.** No original evidence gives the Twilla an attack arc. Its abilities
 have no `positions` restriction, and the legacy code treats that as every
-direction. The legacy AI would have turned the whole pawn to face the target
-before each strike; the rooted tree has no turn animation for that
+direction. The earlier emulator's AI turned the pawn to face its target before each
+strike. Whether the original did is UNRESOLVED; the rooted tree has no turn
+animation for that
 ([turning-creatures.md § 2.7](../registry/turning-creatures.md#27-template-80-lineup-1561-twilla-tree-rooted)),
-so the turn would have been an instant yaw snap. C15 for an original arc
+so such a turn could only have been an instant yaw snap (STRONGLY
+INFERRED). C15 for an original arc
 value: **not found by the searches performed** (trees: `db/resources/`,
 `deprecated/python/`, `deprecated/db-monolithic-sql/`, `docs/`; terms:
 `positions`, `CAS_POSITION`, `facing`, `arc`, `angle`, `TwillaTree`; tool:
@@ -132,17 +143,21 @@ original value is unknown, not proven absent.
 | Template 1561 is the debug-area lineup clone of template 80: same body set `MOB_TwillaTree.BS_MOB_TwillaTree`, faction 1, no event set. It is not a vine actor. | CURRENT CIMMERIA IMPLEMENTATION | Current Cimmeria runtime observed (seed read) | `db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:433` |
 | The body has two meshes: the bottom (30 bones, bone 29 `SOCKET`) and the top (95 bones: root `SOCKET` plus 94 tentacle and trunk bones), joined by `BC_MOB_TwillaTreeTop` #43 on `TopSocket`. | ORIGINAL CLIENT VERIFIED | Original asset verified | [twilla-top-tree.md, Q2](twilla-top-tree.md#q2-bone-tables-step-1); [twilla-slot-links.md, link 1](twilla-slot-links.md#link-1-variant0x2c-is-the-bodysocket-array-of-43-44) |
 | `BodyParticles` and `BodySounds` are empty. `MOB_TwillaTree.upk` holds no Kismet exports and no particle system. | ORIGINAL CLIENT VERIFIED | Original asset verified | [twilla-slot-links.md, step 2](twilla-slot-links.md#step-2-kismet-exports-in-mob_twillatreeupk) |
-| No other package, map or pak names `TwillaTree`, `TopPlayback`, `TopPlaybackChooser` or `TopSocket`. | ORIGINAL CLIENT VERIFIED | Original asset verified | [twilla-two-part-presentation.md](../../../reverse-engineering/findings/twilla-two-part-presentation.md) (405 upk, 5,083 umap, 24 pak) |
+| `TopPlayback`, `TopPlaybackChooser` and `TopSocket` occur in no package or map other than `MOB_TwillaTree.upk`; no pak names `TopPlayback` or `TwillaTree`. | ORIGINAL CLIENT VERIFIED | Original asset verified | [twilla-two-part-presentation.md](../../../reverse-engineering/findings/twilla-two-part-presentation.md) (405 upk, 5,083 umap, 24 pak) |
 | Today the vines attack only through whole-body clips on the bottom tree's `Playback`; the top tree's `TopPlayback` is never driven. | ORIGINAL CLIENT VERIFIED (play op) and CURRENT CIMMERIA IMPLEMENTATION (bindings) | Known limitation | [twilla-top-tree.md, verdict](twilla-top-tree.md#verdict-for-the-nm-k07-gate-step-5) |
 | The lore lines ("Think Twilla vines, a hundred times stronger", dialog 771; "Clear out the Twilla infestation", mission step 725) treat the vines as the creature itself. | CURRENT CIMMERIA IMPLEMENTATION (older Giza text) | Strongly inferred | `resources.sql` dialogs 602 and 771, mission 207 |
 
-**Answer.** The vines are the creature, not separate actors, sockets or
-effects. The spec's "template 1561 shares the body" is right about the body but
+**Answer.** The vines are the creature (STRONGLY INFERRED: the top mesh's tentacle
+bones), not separate actors, sockets or effects (ORIGINAL CLIENT VERIFIED
+absence in the inspected sources). The spec's "template 1561 shares the body" is right about the body but
 1561 is the lineup copy of the same Twilla, not a vine entity. The vines can
 only attack by the tree's own clips, and those play wherever the pawn faces.
-C15 for a separate vine actor: **confirmed missing from the inspected sources**
-(trees: QA client `CookedPC` maps, packages and paks; `db/resources/`; terms:
-`TwillaTree`, `Twilla`, `Vine`; tools: NY-54f sweep, Grep).
+C15 for a separate vine actor: **not found by the searches performed**
+(client: NY-54f name-table sweep of `.upk` and `.umap` for `TopPlayback`,
+`TopPlaybackChooser`, `TopSocket`, raw search of the paks for `TopPlayback` and
+`TwillaTree`, and the package class census; repo: Grep of `db/resources/` for
+`TwillaTree`, `Twilla`, `Vine`). `Twilla` and `Vine` were not searched in the
+client trees.
 
 ## Step 5: recommendation for D-NM35
 
@@ -155,12 +170,14 @@ Reasons, each with its class:
 2. Nothing in the clip set marks a front-only attack. ORIGINAL CLIENT VERIFIED
    for the names; the swing direction is UNRESOLVED (step 2).
 3. No arc exists in any data we hold, and the legacy code reads a missing
-   `positions` as every direction. EARLIEST LEGACY DATA (step 3).
+   `positions` as every direction. EARLIEST LEGACY DATA (step 3; emulator
+   behaviour, FAN-GUESS caveat above; supports but does not set the rule).
 4. The legacy AI faced every target before attacking, so a legacy Twilla would
    never have refused a target behind it; it would have snapped round. NM-D29
    keeps the rooted body still instead, which matches a rooted tree better and
    gives the same result: the attack lands. EARLIEST LEGACY DATA for the AI;
-   STRONGLY INFERRED for the outcome.
+   STRONGLY INFERRED for the outcome (emulator behaviour, FAN-GUESS caveat
+   above; supports but does not set the rule).
 
 Class of the recommendation: **RECONSTRUCTED**. No ORIGINAL CLIENT VERIFIED or
 EARLIEST LEGACY DATA row sets the Twilla's arc. A front arc would be a new rule
@@ -180,7 +197,7 @@ forward swing (that alone would set presentation, not the rule).
 | Swing direction from bone tracks | Same | none run | none | not searched exhaustively |
 | Original Twilla attack arc | `db/resources/`, `deprecated/python/`, `deprecated/db-monolithic-sql/`, `docs/` | `positions`, `CAS_POSITION`, `facing`, `arc`, `angle`, `TwillaTree` | Grep | not found by the searches performed |
 | Legacy facing semantics | `deprecated/python/` | `facingType`, `positions`, `lookAt` | Grep, Read | confirmed (EARLIEST LEGACY DATA) |
-| Separate vine actor, socket or effect | QA client maps, packages, paks (NY-54f); `db/resources/` | `TwillaTree`, `Twilla`, `Vine`, `TopSocket` | NY-54f sweep, Grep | confirmed missing from the inspected sources |
+| Separate vine actor, socket or effect | QA client maps, packages, paks (NY-54f); `db/resources/` | `TopPlayback`, `TopPlaybackChooser`, `TopSocket` (client); `TwillaTree`, `Twilla`, `Vine` (repo) | NY-54f sweep, Grep | not found by the searches performed |
 
 ## Open questions
 
