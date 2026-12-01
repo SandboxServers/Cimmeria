@@ -59,6 +59,8 @@ fn fixture(training_dummy: bool, faction: i32) -> (SpaceManager, u32) {
     let e = mgr.get_entity_mut(npc).unwrap();
     crate::cell::service::npc_ai::force_ai_state(e, AiState::Fighting);
     e.threat_list.insert(TARGET, 10.0);
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, npc, TARGET);
     let _ = mgr.compute_aoi_changes();
     (mgr, npc)
 }

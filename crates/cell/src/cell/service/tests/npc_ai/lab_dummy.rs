@@ -65,6 +65,8 @@ fn fixture_with(marked: bool, caster: bool) -> SpaceManager {
             next_cast_at: std::time::Instant::now(),
         });
     }
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, NPC, TARGET);
     let _ = mgr.compute_aoi_changes();
     mgr
 }

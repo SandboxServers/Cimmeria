@@ -62,6 +62,13 @@ async fn ai_tick_msgs(mgr: &mut crate::cell::space_manager::SpaceManager) -> Vec
         &crate::cell::content::EngineEvents(&cimmeria_content_engine::chain::ChainEngine::new()),
     )
     .await;
+    // NM-A10: finish the turn the aim gate held
+    crate::cell::service::tests::npc_ai::debug_area_combat::aim::finish_aim(
+        &tx,
+        mgr,
+        &crate::cell::content::EngineEvents(&cimmeria_content_engine::chain::ChainEngine::new()),
+    )
+    .await;
     let mut out = Vec::new();
     while let Ok(m) = rx.try_recv() {
         out.push(m);
