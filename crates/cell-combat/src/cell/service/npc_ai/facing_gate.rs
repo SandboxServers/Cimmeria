@@ -214,29 +214,19 @@ mod tests {
     #[test]
     fn already_aimed_npc_fires_without_an_extra_hold() {
         let mut mgr = world(0.0, [0.0, 0.0, 10.0]);
-        assert!(!defer_until_facing(
-            &mut mgr,
-            NPC,
-            TARGET,
-            1,
-            Instant::now()
-        ));
+        let now = Instant::now();
+        assert!(!defer_until_facing(&mut mgr, NPC, TARGET, 1, now));
     }
 
     #[test]
     fn marker_for_an_old_target_is_dropped() {
         let mut mgr = world(0.0, [0.0, 0.0, 10.0]);
+        let now = Instant::now();
         mgr.get_entity_mut(NPC)
             .unwrap()
             .extensions
             .insert(AimHeld(555));
-        assert!(!defer_until_facing(
-            &mut mgr,
-            NPC,
-            TARGET,
-            1,
-            Instant::now()
-        ));
+        assert!(!defer_until_facing(&mut mgr, NPC, TARGET, 1, now));
         assert!(!mgr
             .get_entity(NPC)
             .unwrap()
