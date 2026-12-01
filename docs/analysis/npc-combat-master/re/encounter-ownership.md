@@ -16,7 +16,7 @@ C2 labels: ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPL
 | Original server data verified | EARLIEST LEGACY DATA (`db/resources` does not qualify: it is Project Giza's reconstruction) |
 | Current Cimmeria implementation (read from code) | CURRENT CIMMERIA IMPLEMENTATION |
 
-**What the `.def` files prove.** The six def files cited here are byte-identical to the copies the QA client ships (SHA-256 prefixes below), so their names, types, flags, defaults, argument lists and comments are an *original client asset*. They prove the original server **declared** these properties and methods. They do not prove what the original server code did with them: that code is lost. A rule read off a method name or comment is therefore STRONGLY INFERRED, never verified.
+**What the `.def` files prove.** The eight def files cited here are byte-identical to the copies the QA client ships (SHA-256 prefixes below), so their names, types, flags, defaults, argument lists and comments are an *original client asset*. They prove the original server **declared** these properties and methods. They do not prove what the original server code did with them: that code is lost. A rule read off a method name or comment is therefore STRONGLY INFERRED, never verified.
 
 **Legacy Python caveat.** The campaign labels `deprecated/python/` EARLIEST LEGACY DATA. It is the emulator authors' Python, not the 2009 server: its names mirror the `.def`s, its behaviour is theirs. Where it is silent, that is "not implemented in the inspected legacy build", not evidence that the original had no such rule.
 
@@ -26,7 +26,7 @@ Each search carries one of the ten C15 statuses of [work-packets-ad4c.md](../wor
 
 | Tree | What was read | Identity | C15 status |
 |---|---|---|---|
-| QA client, `Common\res\entities\defs\` | `SGWMob.def`, `interfaces\Lootable.def`, `interfaces\OrganizationMember.def`, `SGWPlayer.def`, `alias.xml`, `enumerations.xml` | SHA-256 `3A6AAED5…`, `034023D3…`, `D24C58FA…`, `8E155589…`, `0E1CCB5A…`, `36BABF9C…`; each equal to the repo copy under `entities/defs/` | `confirmed original asset` |
+| QA client, `Common\res\entities\defs\` | `SGWMob.def`, `interfaces\Lootable.def`, `interfaces\OrganizationMember.def`, `SGWPlayer.def`, `alias.xml`, `enumerations.xml`, `SGWPlayerGroupAuthority.def`, `interfaces\GroupAuthority.def` | SHA-256 `3A6AAED5…`, `034023D3…`, `D24C58FA…`, `8E155589…`, `0E1CCB5A…`, `36BABF9C…`, `8D51797E…`, `C40A75F2…`; each equal to the repo copy under `entities/defs/` | `confirmed original asset` |
 | QA client, `Working\Binaries\SGW.exe` | ASCII and UTF-16 string scan, file offsets mapped to VAs through the section table | SHA-256 `109F3077…5783` (the same build as [health-focus.md](health-focus.md)) | `not searched exhaustively`: strings only, no Ghidra cross-references |
 | QA client, `Working\SGWGame\Content\UI\` | all 93 `.lua` files: keyword search (`tapped`, `tap`, `LootType`, `LootMode`, `RoundRobin`, `FreeForAll`); `Loot.lua`, `UnitFrames.lua`, `SelfWindow.lua` read | stock files | `confirmed original asset` for the files cited |
 | QA client, `Working\SGWGame\Content\FRScript\` | the eight `.u` packages, byte search for `tapped`, `Tapped`, `lootright` | stock files | `not searched exhaustively` (keyword scan) |
