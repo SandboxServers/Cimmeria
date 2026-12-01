@@ -40,10 +40,11 @@ were not used. No claim here rests on one.
    Which way each swing travels was not measured. Clip names: ORIGINAL CLIENT
    VERIFIED. Swing direction: UNRESOLVED.
 3. **No original arc is known.** The two seeded abilities (1433 and 1216) have
-   `positions` NULL. The legacy Python reads NULL as "all positions" (mask 31)
-   and also turned every mob to face its target before each attack. No source
-   restricts the tree to a front arc. EARLIEST LEGACY DATA and CURRENT
-   CIMMERIA IMPLEMENTATION.
+   `positions` NULL. The earlier emulator's Python reads NULL as "all positions"
+   (mask 31) and turned every mob to face its target before each attack; that is
+   emulator behaviour (FAN-GUESS, see the Step 3 caveat), not original server
+   data. No source restricts the tree to a front arc. EARLIEST LEGACY DATA and
+   CURRENT CIMMERIA IMPLEMENTATION.
 4. **The vines are not separate actors.** "Twilla Vines" is the display name
    (text 26844) of the whole creature. Template 1561 is the debug-lineup clone
    of template 80 with the same body. No vine actor, particle or sound was found
@@ -70,7 +71,8 @@ were not used. No claim here rests on one.
 and the package holds no property that could drive one (ORIGINAL CLIENT
 VERIFIED, package census). That facing comes only from the pawn's yaw is
 STRONGLY INFERRED (row above); native or script-side facing of an attached
-mesh was not searched exhaustively (turning-creatures.md S4). C15: **confirmed missing from the inspected sources** (tree: QA client
+mesh was not searched exhaustively (turning-creatures.md S4).
+C15: **confirmed missing from the inspected sources** (tree: QA client
 `CookedPC`, package `MOB_TwillaTree.upk`; terms: the class and name lists above;
 tool: the package parsers named in NM-D21 and NM-T03b).
 
@@ -149,7 +151,8 @@ original value is unknown, not proven absent.
 
 **Answer.** The vines are the creature (STRONGLY INFERRED: the top mesh's tentacle
 bones), not separate actors, sockets or effects (ORIGINAL CLIENT VERIFIED
-absence in the inspected sources). The spec's "template 1561 shares the body" is right about the body but
+absence in the inspected sources).
+The spec's "template 1561 shares the body" is right about the body but
 1561 is the lineup copy of the same Twilla, not a vine entity. The vines can
 only attack by the tree's own clips, and those play wherever the pawn faces.
 C15 for a separate vine actor: **not found by the searches performed**
