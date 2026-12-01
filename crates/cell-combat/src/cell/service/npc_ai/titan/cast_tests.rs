@@ -166,6 +166,8 @@ async fn fight_tick_cast_creates_the_tasker() {
     let titan = mgr.get_entity_mut(TITAN).unwrap();
     titan.threat_list.insert(PLAYER_IN, 10.0);
     crate::cell::service::npc_ai::force_ai_state(titan, AiState::Fighting);
+    // NM-A10: fixture is not about aim.
+    crate::test_fixtures::aim_npc_at(&mut mgr, TITAN, PLAYER_IN);
     let (tx, _rx) = mpsc::channel(4096);
     crate::cell::service::npc_ai::npc_ai_tick_for_test(
         &tx,

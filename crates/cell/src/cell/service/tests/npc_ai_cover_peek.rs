@@ -293,6 +293,8 @@ async fn a_flanked_guard_fires_in_place_and_does_not_re_pick_its_slot() {
     );
     let before = logs.all().len();
     move_player(&mut s.mgr, behind);
+    // NM-A10: fixture is not about aim.
+    super::npc_ai::aim_npc_at(&mut s.mgr, NPC, PLAYER);
     ai_tick(&mut s.mgr).await;
     assert_ne!(held(&s.mgr), Some(MESS_HALL2_SLOT), "released as flanked");
     assert_eq!(cooling(&s.mgr, Instant::now()), Some(MESS_HALL2_SLOT));
