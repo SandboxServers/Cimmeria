@@ -100,14 +100,14 @@ C18: Current Cimmeria implementation of a legacy reconstruction (the Python is G
 | Tree | What was read | Result | C15 |
 |---|---|---|---|
 | `entities/entities.xml` | entity registrations | `SGWMob` (12), `SGWSpawnSet` (25), `SGWCoverSet` (27); no AI template, role or archetype attribute | `absent-verified` for this file |
-| `entities/` (all defs) | `roleId\|useCover\|IdealRange\|CombatStance\|intelligenceId\|mobTypeId` | only the `SGWMob.def` declarations | `absent-verified` for readers |
+| `entities/` (all defs) | `roleId\|useCover\|IdealRange\|CombatStance\|intelligenceId\|mobTypeId` | only the `SGWMob.def` declarations (original server scripts not available) | `not-found-by-search` |
 | `entities/defs/enumerations.xml` | role, mob type, tactic enumerations | none; only `EStance`, `EMobIntel`, `EMobRank`, `EMobMovementType`, `ECASPosition` | `absent-verified` for this file |
 | Client `Working\SGWGame\Config\*.ini` (read-only copy of the client tree) | all files | stubs of 57-1858 bytes; no AI, cover or role section | `not-found-by-search` |
 | Client `Working\Engine\Config\*.ini` | `cover\|stance\|role\|archetype\|sniper\|tactic\|flank\|AIController\|mobtype\|SGWMob` | editor-thumbnail "Archetype" and distance settings only | `not-found-by-search` |
 | Client `SGW.exe` and `SGWGame.u` (via NM-H04a E6) | flank, roleid, intelligenceid, tactic strings | no hits; cover actors, `Event_SlashCmd_SetMobStance`, `Event_NetOut_ChangeCoverStanceWeight`, `IsPrivateBehaviorSet` present | `not-found-by-search` (NM-H04a) |
 | `db/resources/` | `role\|archetype\|intelligence` | 1897 matching lines in 83 files: player archetypes (`Archetypes/`), trainer abilities, chain text, template names; no mob role column | `not-searched-exhaustively` (not refined per hit) |
 | `db/resources/Entities/Tables/entity_templates.sql` | column list | `use_cover` only; no role, stance, ideal range, intelligence, mob type or rank column | `absent-verified` for this table |
-| `crates/` | `roleId\|useCover\|IdealRange\|CombatStance\|intelligenceId\|mobTypeId\|bCoverFromTarget` | doc comments only (`cell-cover/.../ai_integration.rs:58-59`, `cell-world/.../spawn.rs:468`, `entity/.../entity_struct.rs:102`, `wire/.../spawn_record.rs:119`); `combat_stance.rs` hits are the `UpdateCombatStanceWeaponSet` pawn bit, not `EStance` | `absent-verified` for readers |
+| `crates/` | `roleId\|useCover\|IdealRange\|CombatStance\|intelligenceId\|mobTypeId\|bCoverFromTarget` | doc comments only (`cell-cover/.../ai_integration.rs:58-59`, `cell-world/.../spawn.rs:468`, `entity/.../entity_struct.rs:102`, `wire/.../spawn_record.rs:119`); `combat_stance.rs` hits are the `UpdateCombatStanceWeaponSet` pawn bit, not `EStance` (original server scripts not available) | `not-found-by-search` |
 
 No Ghidra session was opened for this packet; the binary-string evidence is NM-H04a's E6 scan, cited, not repeated.
 
@@ -179,13 +179,13 @@ There is no `roleId`, `intelligenceId`, `CombatStance` or ideal-range value on t
 |---|---|---|---|---|
 | S1 | `deprecated/` (cpp, python, db-monolithic, editor) | `idealrange\|ideal_range\|usecover\|use_cover\|combatstance\|coverfromtarget\|roleid\|intelligenceid\|mobtypeid\|raceid` (case-insensitive) | 0 hits | `not-found-by-search` |
 | S2 | `deprecated/` | `intelligence` | player stat and minigame hits only | `not-found-by-search` |
-| S3 | `entities/` | `roleId\|useCover\|IdealRange\|CombatStance\|intelligenceId\|mobTypeId` | `SGWMob.def` declarations only | `absent-verified` (readers) |
+| S3 | `entities/` | `roleId\|useCover\|IdealRange\|CombatStance\|intelligenceId\|mobTypeId` | `SGWMob.def` declarations only (original server scripts not available) | `not-found-by-search` |
 | S4 | `entities/defs/enumerations.xml` | role, mob type, tactic enumerations | none | `absent-verified` |
 | S5 | client `Working\SGWGame\Config\*.ini` | whole files | stubs, no AI content | `not-found-by-search` |
 | S6 | client `Working\Engine\Config\*.ini` | `cover\|stance\|role\|archetype\|sniper\|tactic\|flank\|AIController\|mobtype\|SGWMob` | no AI content | `not-found-by-search` |
 | S7 | `db/resources/` | `role\|archetype\|intelligence` | 1897 matching lines in 83 files; no mob role column | `not-searched-exhaustively` |
 | S8 | `db/resources/` | `use_cover` | 348 matching lines, 15 files (14 seed files and the table); tallied in section 1.3 | `not-searched-exhaustively` (source not tallied: `entity_templates_tollana.sql:16`) |
-| S9 | `crates/` | `roleId\|useCover\|IdealRange\|CombatStance\|intelligenceId\|mobTypeId\|bCoverFromTarget` | doc comments and the unrelated pawn combat-stance bit | `absent-verified` (readers) |
+| S9 | `crates/` | `roleId\|useCover\|IdealRange\|CombatStance\|intelligenceId\|mobTypeId\|bCoverFromTarget` | doc comments and the unrelated pawn combat-stance bit (original server scripts not available) | `not-found-by-search` |
 | S10 | client binaries (NM-H04a E6) | flank, roleid, intelligenceid, tactic | no hits | `not-found-by-search` |
 
 ## Open items
