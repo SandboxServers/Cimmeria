@@ -302,3 +302,7 @@ These were considered and deliberately deferred:
 - [`docs/content/content-engine.md`](../content/content-engine.md) — the `entity_health_below` trigger's authoring shape and band-test semantics (decision 17), and the `launch_ability` / `apply_effect` action rows (decision 16)
 - [`docs/protocol/client-method-dispatch-table.md`](../protocol/client-method-dispatch-table.md) — `onTimerUpdate` (12), `onEffectResults` (14), `onKnownAbilitiesUpdate` (101)
 - [`npc-combat-presentation.md`](npc-combat-presentation.md) — how an NPC cast becomes animation, effect, sound, hit reaction, damage and log line, with the measured timing
+
+## NPC projectile travel (NM-A17)
+
+An NPC cast whose ability has a travel row defers its target part (channel cancel, damage, cone fan-out) until the projectile arrives; the launch `onSequence`, cooldown and ammo flush stay at launch. The delay is keyed on the ability AND the caster's weapon component, because ability 584 is shared by the Jaffa staff (travel row) and the Ashrak ribbon beam (no row, lands at once). Players, pets and other credited casters never defer. QR and damage are computed at impact. Code: `cell-combat` `use_ability/projectile_travel.rs`, drained by the cell tick loop.

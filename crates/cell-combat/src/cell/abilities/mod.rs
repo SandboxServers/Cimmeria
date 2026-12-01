@@ -94,8 +94,8 @@ pub use use_ability::{
 pub(crate) use use_ability::{
     credited_player, interrupt_pending_cast, is_casting, InterruptReason,
 };
+pub use use_ability::{drain_due_hits, is_owner_pet_ability, owner_pet_tick, owner_pet_tick_at};
 pub use use_ability::{handle_use_ability, handle_use_ability_with_kill_credit};
-pub use use_ability::{is_owner_pet_ability, owner_pet_tick, owner_pet_tick_at};
 
 pub(crate) use damage_apply::apply_damage_to_target;
 #[cfg(any(test, feature = "test-support"))]

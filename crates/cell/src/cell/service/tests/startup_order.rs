@@ -22,3 +22,30 @@ fn spawn_behaviour_row_ability_defs_load_before_the_startup_spawn() {
         "ability defs must be loaded before the startup NPC spawn"
     );
 }
+
+/// `start()` keeps `space_mgr` local and needs a database and a message
+/// loop, so the NM-A16 wiring is pinned in the source: dropping the load
+/// leaves every NPC projectile dealing damage at launch. Revert proof: delete
+/// the `load_npc_projectile_travel` block in `startup.rs` and this fails.
+#[test]
+fn projectile_travel_rows_reach_the_space_manager_at_startup() {
+    let src = include_str!("../startup.rs");
+    assert!(src.contains("spawner::load_npc_projectile_travel(pool)"));
+    assert!(src.contains("space_mgr.npc_combat_timing = NpcCombatTiming::from_rows(rows)"));
+}
+
+/// NM-A17: the tick loop must drain landed projectiles, or every deferred
+/// hit queues forever and NPC damage never lands. Revert proof: delete or
+/// comment out the `drain_due_hits` call in `message_loop.rs` and this fails.
+#[test]
+fn message_loop_drains_due_projectile_hits() {
+    let src = include_str!("../message_loop.rs");
+    assert!(
+        src.lines().any(|l| {
+            let l = l.trim_start();
+            !l.starts_with("//")
+                && l.contains("crate::cell::abilities::drain_due_hits(tx, &mut space_mgr")
+        }),
+        "run_cell_loop must call drain_due_hits outside a comment"
+    );
+}

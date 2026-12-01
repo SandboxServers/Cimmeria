@@ -485,6 +485,7 @@ pub(super) async fn npc_ai_fight(
         .await
     };
     if fired {
+        super::cast_schedule::schedule_next_cast(space_mgr, npc_id, std::time::Instant::now());
         super::titan::on_npc_cast(npc_id, chosen_ability, target_id, tx, space_mgr).await;
     }
     if !fired {

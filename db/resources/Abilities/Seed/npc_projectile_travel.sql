@@ -1,0 +1,11 @@
+--
+-- Data for Name: npc_projectile_travel; Type: TABLE DATA; Schema: resources; Owner: -
+--
+-- D-NM6 / NM-A16. Keyed on (ability_id, weapon_component). Ability 584 is shared by the Jaffa staff and the
+-- Ashrak Electricity ribbon (WP-Goauld.WP_Ribbon_Elec_1A; templates 210, 211, 1404, 1535, 1536, 1545;
+-- re/ashrak-weapon.md). The ribbon draws a singBeam beam, not a tracer; its impact delay is UNRESOLVED: no row.
+-- Launch Grenade, mission grenades and thrown items are UNRESOLVED: no row (re/staff-projectile.md section 6).
+-- 584 + WP-Jaffa.WP_Staff_Plasma_4A: tracer WFX-SerpentStaffTracer (KD_WP-Jaffa export 546), drawn at
+-- KIS #3049 FloatValue 10000.0 UU/s (ORIGINAL CLIENT VERIFIED, static). 10000 UU/s / 100 UU per metre
+-- (ABILITY_RANGE_UNITS_PER_METRE) = 100 m/s. The component on templates 34, 1380, 1381 is RECONSTRUCTED (NC-22/D-NC3).
+INSERT INTO npc_projectile_travel (ability_id, weapon_component, speed_m_per_s, fixed_ms, source) VALUES (584, 'WP-Jaffa.WP_Staff_Plasma_4A', 100, NULL, 'NM-C08 ORIGINAL CLIENT VERIFIED (re/staff-projectile.md section 6, KD_WP-Jaffa export 546)');

@@ -10,7 +10,7 @@ use cimmeria_cell_world::cell::effects::registry::needs_no_script;
 use super::super::content;
 use super::super::cover;
 use super::super::messages::CellToBaseMsg;
-use super::super::space_manager::SpaceManager;
+use super::super::space_manager::{NpcCombatTiming, SpaceManager};
 use super::super::{spawner, CellError};
 use super::start_profile_audit::audit_start_profiles;
 use super::startup_report::{cache_failed, startup_summary};
@@ -481,6 +481,14 @@ impl CellService {
                         "NPC melee reach is not loaded; creatures use the 3.0 m default",
                     ));
                 }
+            }
+            match spawner::load_npc_projectile_travel(pool).await {
+                Ok(rows) => space_mgr.npc_combat_timing = NpcCombatTiming::from_rows(rows),
+                Err(e) => failed_caches.push(cache_failed(
+                    "npc_projectile_travel",
+                    e,
+                    "NPC projectiles deal damage at launch",
+                )),
             }
             // Cover-system data. Builds the per-world spatial index from
             // `resources.cover_sets` + `resources.cover_nodes`. Initialises

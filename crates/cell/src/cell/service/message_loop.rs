@@ -252,6 +252,8 @@ pub(super) async fn run_cell_loop(
                 // and an empty set returns at once. See
                 // `npc_ai::npc_ai_retry_sweep` for the rationale.
                 super::npc_ai::npc_ai_retry_sweep(tx, &mut space_mgr, &content::EngineEvents(&engine)).await;
+                // NM-A17: land NPC projectiles that have arrived.
+                crate::cell::abilities::drain_due_hits(tx, &mut space_mgr, std::time::Instant::now()).await;
 
                 // In-combat player vitals sample (`vitals` `combat_sample`),
                 // every 2 s; see `ticks::vitals` for the budget.

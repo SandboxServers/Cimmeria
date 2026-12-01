@@ -71,6 +71,7 @@ mod ability_select;
 mod aggro_acquired;
 mod aggro_gates;
 mod assist;
+mod cast_schedule;
 mod chase;
 mod combat_stance;
 #[cfg(test)]
