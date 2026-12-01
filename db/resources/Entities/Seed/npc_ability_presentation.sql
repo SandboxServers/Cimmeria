@@ -30,6 +30,8 @@ INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VAL
 -- NM-C14 end
 
 -- NM-D07 begin (owner NM-D07; ids per contract C3)
+-- RECONSTRUCTED (NM-D07): Straegis Fighter (t78) Energy Shock plays sBeamShoot (export 33, 2.433 s) through set 1632, not set 802's Beam_Source (D-NY2, D-NY4)
+INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (78, 221, 1632);
 -- NM-D07 end
 
 -- NM-D08 begin (owner NM-D08; ids per contract C3)
