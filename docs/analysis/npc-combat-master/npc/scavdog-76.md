@@ -4,7 +4,7 @@ Type: analysis (per-NPC dossier). Packet NM-D24. Feeds NM-D25 (what remains) and
 
 Status of this dossier: research gathered from the campaign's existing files; nothing new was searched and no client tree was read in this packet. Not tested in the game. Nothing here is live-verified: any result is `TEST ONLY / NOT TESTED LIVE` (code) or `Not tested` in the game (docs).
 
-Label rule for this dossier: no label above STRONGLY INFERRED is assigned here. Where a source file carries a stronger label it is quoted as "source label: ..." so the origin stays visible. Evidence class and C15 search class are on each row where the source gives them.
+Label rule for this dossier: no label above STRONGLY INFERRED is assigned here. Where a source file carries a stronger label it is quoted as "source label: ..." so the origin stays visible. Evidence class and C15 search class are on each row where the source gives them. Evidence class (contract C18) of a client-derived row is `Original client asset verified` (second hand, read from the cited doc); of a seed or code row `Current Cimmeria implementation`; a row marked RECONSTRUCTED is `Reconstructed`.
 
 Key: **Row** = one fact. **Src** = the file (and line) the fact comes from. Repo paths are relative to the worktree root. Campaign files are under `docs/analysis/npc-combat-master/`.
 
@@ -14,7 +14,7 @@ Key: **Row** = one fact. **Src** = the file (and line) the fact comes from. Repo
 |---|---|---|---|
 | Template id | 76 | `db/resources/Entities/Seed/entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
 | Template name | `ScavDog` (`template_name`), class `mob`, interaction type 0, level 1, alignment 0, faction 10 | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
-| Client name (`name_id`, `name`) | NULL in the seed. No client text names the ScavDog. Candidate `6971` "Guard Dog" is a Cellblock mob text and is not tied to this body | `entity_templates.sql:169`; `worknotes/nm-d02-log-names.md` § 3 (C15: `not found by the searches performed` for a client name; the archive scan is ORIGINAL CLIENT VERIFIED for absence) | UNRESOLVED (candidate only) |
+| Client name (`name_id`, `name`) | NULL in the seed. No client text names the ScavDog. Candidate `6971` "Guard Dog" is a Cellblock mob text and is not tied to this body | `entity_templates.sql:169`; `worknotes/nm-d02-log-names.md` § 3 (C15: `not found by the searches performed` for a client name; source label for the archive scan: ORIGINAL CLIENT VERIFIED, absence) | UNRESOLVED (candidate only) |
 | Pointer rows | Debug lineup 1555 "DebugArea Visual Lineup - ScavDog" (same body and set as 76; event set NULL; faction 1 (76 has 10)) | `db/resources/Entities/Seed/entity_templates_debug_area_lineup.sql:415-417`; `registry/roster-owners.md:339` | STRONGLY INFERRED (lineup mirrors its source, NR-26b) |
 | Reference pen | `DebugArea_Ref_ScavDog` (76), used by the Z12 reference tests | `worknotes/nm-d02-log-names.md:16`; `worknotes/nm-a02-sync.md:24` | CURRENT CIMMERIA IMPLEMENTATION |
 | Spawn | spawn 14302 (90, 5.41, -905), heading 1.5708, world 1300, template 76, tag DebugArea_Ref_ScavDog, respawn_secs 20 | `db/resources/Worlds/Seed/spawnlist_debug_area_reference.sql:18`; `docs/analysis/npc-combat-master/debug-area/spawn-registry.md:76` | CURRENT CIMMERIA IMPLEMENTATION |
@@ -37,8 +37,8 @@ Key: **Row** = one fact. **Src** = the file (and line) the fact comes from. Repo
 
 | Item | Finding | Src | Status |
 |---|---|---|---|
-| Body set | `MOB_ScavDog.BS_MOB_ScavDog` (BodySet 26 in the cooked package; `BS_MOB_ScavDog` [27] named for the standby edit) | `entity_templates.sql:169`; `registry/bindings-organic.md:37`; `re/oneshot-route.md:106` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED; the index differs by source, 26 and 27 are both cited, the convention is not settled) |
-| Components and mesh | `MOB_ScavDog.MOB_ScavDog_00`; mesh `MOB_ScavDog` (173/174 by source) | `entity_templates.sql:169`; `re/body-dimensions.md:72` | STRONGLY INFERRED |
+| Body set | `MOB_ScavDog.BS_MOB_ScavDog` (BodySet 26 in the cooked package; `BS_MOB_ScavDog` [27] named for the standby edit) | `entity_templates.sql:169`; `registry/bindings-organic.md:37`; `re/oneshot-route.md:106` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED; the index differs by source, 26 and 27 are both cited, the convention is not settled); class: original client asset verified (second hand) |
+| Components and mesh | `MOB_ScavDog.MOB_ScavDog_00`; mesh `MOB_ScavDog` (173/174 by source) | `entity_templates.sql:169`; `re/body-dimensions.md:72` | STRONGLY INFERRED; class: original client asset verified (second hand) |
 | Body set row | eye_height 1.01 | `db/resources/Visuals/Seed/body_sets.sql:71` | CURRENT CIMMERIA IMPLEMENTATION |
 | Component row | MOB_ScavDog.MOB_ScavDog_00, body set BS_MOB_ScavDog, slot Main, mesh MOB_ScavDog | `db/resources/Visuals/Seed/body_components.sql:1825` | CURRENT CIMMERIA IMPLEMENTATION |
 | Body dimensions | Bounds about ±45 × ±93 × ±57 UU, radius 118 UU; longest axis Y | `re/body-dimensions.md:72, 212`; `re/body-dimensions.md:87` | STRONGLY INFERRED (bones not checked) |
@@ -46,7 +46,7 @@ Key: **Row** = one fact. **Src** = the file (and line) the fact comes from. Repo
 | Proxy size | 46.38 UU, 0.46 m (STRONGLY INFERRED; TEST ONLY) | `re/appearance-proxy-size.md:139, 215` | STRONGLY INFERRED |
 | Colours and skin | `primary_color_id` 0, `secondary_color_id` 0, `skin_tint` -52773120 | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
 | Equipment | None (`weapon_item_id` NULL, no loot table) | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
-| Second mesh | MOB_Pitbull is in the same package but not on the ScavDog body | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 1 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
+| Second mesh | MOB_Pitbull is in the same package but not on the ScavDog body | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 1 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED; class: original client asset verified (second hand) |
 
 ## 4. Animation inventory
 
@@ -54,18 +54,18 @@ The tree and the clips are read from the cooked package. The source files label 
 
 | Item | Finding | Src | Status |
 |---|---|---|---|
-| AnimTree | `MOB_ScavDog_AnimTree` [24] → `PlaybackChooser` [9] → {`BlendBySpeed` [8], `Playback` [171]} | `registry/turning-creatures.md:117` | STRONGLY INFERRED (source label: confirmed original asset) |
-| Idle | `AnimNodeRandom` [10] over `Idle1` 1.5 s and `Idle2` 1.7 s | `registry/turning-creatures.md:118` | STRONGLY INFERRED |
-| Walk | `Walk` 1.067 s; used at 180-350 UU/s | `re/movement-rotation-integration.md:103` | STRONGLY INFERRED |
-| Run | `run` 0.667 s, covers 975 UU/s; no speed-scaling node and no stored `Rate` | `re/movement-rotation-integration.md:104, 119` | STRONGLY INFERRED |
-| Turn | No directional node and no turn-in-place clip. Rotation is the whole mesh with the pawn | `re/movement-rotation-integration.md:16`; `registry/turning-creatures.md:121` | STRONGLY INFERRED |
-| Attack one-shot | `sAttack1` 1.133 s, 34 frames, export 16 (`MOB_ScavDog.upk`); `re/body-dimensions.md:161` and `:212` give 17 (index convention differs, not reconciled) | `registry/bindings-organic.md:119`; `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 2 | STRONGLY INFERRED |
-| Hit one-shot | `sHit` 0.900 s, 27 frames, export 18; played by `Playback` 171 via op 1399 (melee) or op 1412 (ranged, not shown to play) | `registry/bindings-organic.md:120-121` | STRONGLY INFERRED |
-| Death one-shot | `sDeath1` 1.700 s, 51 frames, export 17, pose 15 | `registry/bindings-organic.md:122` | STRONGLY INFERRED |
+| AnimTree | `MOB_ScavDog_AnimTree` [24] → `PlaybackChooser` [9] → {`BlendBySpeed` [8], `Playback` [171]} | `registry/turning-creatures.md:117` | STRONGLY INFERRED (source label: confirmed original asset); class: original client asset verified (second hand) |
+| Idle | `AnimNodeRandom` [10] over `Idle1` 1.5 s and `Idle2` 1.7 s | `registry/turning-creatures.md:118` | STRONGLY INFERRED; class: original client asset verified (second hand) |
+| Walk | `Walk` 1.067 s; used at 180-350 UU/s | `re/movement-rotation-integration.md:103` | STRONGLY INFERRED; class: original client asset verified (second hand) |
+| Run | `run` 0.667 s, covers 975 UU/s; no speed-scaling node and no stored `Rate` | `re/movement-rotation-integration.md:104, 119` | STRONGLY INFERRED; class: original client asset verified (second hand) |
+| Turn | No directional node and no turn-in-place clip. Rotation is the whole mesh with the pawn | `re/movement-rotation-integration.md:16`; `registry/turning-creatures.md:121` | STRONGLY INFERRED; class: original client asset verified (second hand) |
+| Attack one-shot | `sAttack1` 1.133 s, 34 frames, export 16 (`MOB_ScavDog.upk`); `re/body-dimensions.md:161` and `:212` give 17 (index convention differs, not reconciled) | `registry/bindings-organic.md:119`; `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 2 | STRONGLY INFERRED; class: original client asset verified (second hand) |
+| Hit one-shot | `sHit` 0.900 s, 27 frames, export 18; played by `Playback` 171 via op 1399 (melee) or op 1412 (ranged, not shown to play) | `registry/bindings-organic.md:120-121` | STRONGLY INFERRED; class: original client asset verified (second hand) |
+| Death one-shot | `sDeath1` 1.700 s, 51 frames, export 17, pose 15 | `registry/bindings-organic.md:122` | STRONGLY INFERRED; class: original client asset verified (second hand) |
 | Clip `sMAttack1` | Absent from the ScavDog AnimSet; not a valid probe for this body | `worknotes/NM-C01.md:49` | STRONGLY INFERRED |
-| Hit-burst and crit clips (`sHitS`, `sHitC`) | Absent | `registry/bindings-organic.md:165` (M4) | STRONGLY INFERRED (source label: absent-verified) |
+| Hit-burst and crit clips (`sHitS`, `sHitC`) | Absent | `registry/bindings-organic.md:165` (M4) | STRONGLY INFERRED (source label: absent-verified); class: original client asset verified (second hand) |
 | Combat idle | none; no combat-idle sequence exists | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 2 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
-| Death pose | sDeath1Pose export 15, 0.033 s, 1 frame | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 2 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
+| Death pose | sDeath1Pose export 15, 0.033 s, 1 frame | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 2 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED; class: original client asset verified (second hand) |
 | Per-clip fields (14 fields, NM-M01) | Not filled beyond the rows above (the 14 fields are not all on record) | — | Not researched: NM-M01 template; NM-D25 to list |
 
 ## 5. Abilities
@@ -89,12 +89,12 @@ The tree and the clips are read from the cooked package. The source files label 
 
 | Item | Finding | Src | Status |
 |---|---|---|---|
-| Sound bank | `mob_scav` (`mobs\mob_scav.fev`), group `s`: attack, breathe, death, hit, shake | `re/sound-inventory.md:50` | STRONGLY INFERRED (source label for the bank path: ORIGINAL CLIENT VERIFIED) |
-| Attack sound | `mob_scav/s/attack` as `sfx1` on sequence 3100 (old route only) | `db/resources/Events/Seed/scavdog_events.sql:36`; `re/sound-inventory.md:112` | RECONSTRUCTED (binding); runtime resolution UNRESOLVED (U3) |
-| Hit and death sounds | `mob_scav/s/hit`, `s/death`: no cooked row names any `mob_scav/` path; present but not activated | `re/sound-inventory.md:113, 157` (M9); `registry/roster-defects-creatures-pets.md:30`; `audit/creatures-mechanicals.md:205` | STRONGLY INFERRED (C15: not searched exhaustively) |
-| Breathe, shake | Bank groups exist; no binding found | `re/sound-inventory.md:157` | STRONGLY INFERRED |
+| Sound bank | `mob_scav` (`mobs\mob_scav.fev`), group `s`: attack, breathe, death, hit, shake | `re/sound-inventory.md:50` | STRONGLY INFERRED (source label for the bank path: ORIGINAL CLIENT VERIFIED); class: original client asset verified (second hand) |
+| Attack sound | `mob_scav/s/attack` as `sfx1` on sequence 3100 (old route only) | `db/resources/Events/Seed/scavdog_events.sql:36`; `re/sound-inventory.md:112` | RECONSTRUCTED (binding); runtime resolution UNRESOLVED (U3); class: original client asset verified (second hand) |
+| Hit and death sounds | `mob_scav/s/hit`, `s/death`: no cooked row names any `mob_scav/` path; present but not activated | `re/sound-inventory.md:113, 157` (M9); `registry/roster-defects-creatures-pets.md:30`; `audit/creatures-mechanicals.md:205` | STRONGLY INFERRED (C15: not searched exhaustively); class: original client asset verified (second hand) |
+| Breathe, shake | Bank groups exist; no binding found | `re/sound-inventory.md:157` | STRONGLY INFERRED; class: original client asset verified (second hand) |
 | Aggro and threat sounds | Not researched | — | Not researched: NM-D25 to list |
-| Sound ownership | mob_scav.fev: attack (5 wave variants), breathe (2), death (3), hit (5), shake (3); no ScavDog notify and no cooked string names any mob_scav event path; BodySounds count 0; who plays them UNRESOLVED | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 5 | UNRESOLVED; source label: ORIGINAL CLIENT VERIFIED for the bank contents |
+| Sound ownership | mob_scav.fev: attack (5 wave variants), breathe (2), death (3), hit (5), shake (3); no ScavDog notify and no cooked string names any mob_scav event path; BodySounds count 0; who plays them UNRESOLVED | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 5 | UNRESOLVED; source label: ORIGINAL CLIENT VERIFIED for the bank contents; class: original client asset verified (second hand) |
 | Music on engage | Not researched for this body | `re/engage-music.md` | Not researched: NM-S02 row |
 
 ## 7. Effects
