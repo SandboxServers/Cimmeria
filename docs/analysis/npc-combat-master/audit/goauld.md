@@ -7,7 +7,7 @@ Packet NM-E04, wave E1, findings NF-13 and NF-14. Docs only: no code, seed, regi
 ## Scope
 
 - Hand-audited here: the three `audit` rows the register (`registry/roster-owners.md` lines 196, 197, 239) gives NM-E04: **210, 211, 1404**.
-- Not here: the lineup clones 1535, 1536, 1545 (`audit`, sources 210, 211, 1404) and the `preserve-passive` rows 45 Morrigan and 1542 (`registry/roster-owners-excluded.md` lines 39, 226). They get generated headings from NM-E19 in `goauld-lineup.md` and `goauld-passive-1.md`.
+- Not here: the lineup clones 1535, 1536, 1545 (`audit`, sources 210, 211, 1404) and the 37 `preserve-passive` rows the register gives NM-E04 (`registry/roster-owners-excluded.md`; for example 45 Morrigan at line 39 and 1542 at line 226). They get generated headings from NM-E19 in `goauld-lineup.md` and `goauld-passive-1.md`.
 - Template 1397 (NM-D11, the killable Ashrak test variant, D-NM14) has no register row on this base (`origin/main` a33d62060), so it has no heading here. When NM-D11 merges, its `test-variant-of 211` row gets its pointer heading from NM-E19 rule (c); everything below for 211 applies to it except `level`.
 
 ## Audit format
