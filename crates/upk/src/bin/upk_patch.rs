@@ -241,7 +241,10 @@ fn print_report(report: &CloneReport) {
         println!("level actors {from} -> {to}");
     }
     for (parent, seq) in &report.sequences_attached {
-        println!("sequence ref {seq} attached to SequenceObjects of export {parent}");
+        println!(
+            "object ref {seq} attached to SequenceObjects of ref {}",
+            parent + 1
+        );
     }
 }
 
