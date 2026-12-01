@@ -271,3 +271,65 @@ One wildcard stance row is enough because the Horden has no weapon and Cimmeria 
 | H4 | Does server movement set the pawn's `Velocity`, so `BlendBySpeed` leaves idle? (NX-07 U6) | Closed for the filter path: `SGWAvatarFilter::Output` writes `Actor.Velocity` every frame, so `BlendBySpeed` sees the moving speed ([movement-rotation-integration.md § 1.1](../../analysis/npc-combat-master/re/movement-rotation-integration.md#11-velocity-comes-through-the-filter-output-and-input-original-client-verified); the `Input` side per [remote-yaw-filter.md Q2](../../analysis/npc-combat-master/re/remote-yaw-filter.md#q2-the-damping-the-clamp-and-the-per-frame-formula)). A lab watch of `Velocity` on a walking ScavDog would confirm it live | ORIGINAL CLIENT VERIFIED for `Output`, per Q2 for `Input` / Not tested live |
 | H5 | Does the client accept added names in a patched `MOB_Horden.upk`? | A lab load of a names-only patch, then the full patch, checking the BodySet properties after load | UNRESOLVED / Unresolved |
 | H6 | Is a toolchain that writes 3004 / licensee 8 packages available? | A successful build of the `..\SGW\Src` port and a round-trip of an existing package byte for byte | UNRESOLVED / Unresolved |
+
+## Bounded multi-tree search (NM-D33)
+
+> **Campaign**: [npc-combat-master](../../analysis/npc-combat-master/README.md), packet NM-D33 (`work-packets-ad4b.md`). **Date**: 2026-12-01. **Question** (Her § 17): before D-NM12's spawn removal (NM-D14), does any tree hold the Horden's package, AnimSet, AnimTree, sounds or effects? Read-only. No client file was copied or written. The only bytes read were the SHA-256 of the three package copies and the central directories (entry names, no extraction) of the cooked `.pak` archives.
+
+### Terms
+
+| Term | Matches | Why |
+|---|---|---|
+| T1 `Horden` | any file name containing `orden` | An AnimSet, AnimTree, sound bank or effect package would carry the creature's name. T1 covers those kinds |
+| T2 `MOB_Horden` | the package file, or a `.pak` entry | The package, §1 |
+| T3 `BS_MOB_Horden` | the body set | An export inside `MOB_Horden.upk` (§1 export 1), not a file. Found where the package is found |
+| T4 `Tol-Horden00` | the material and the four textures | Exports 2 and 6-9 of the package (§1). Found where the package is found |
+
+### Method (the recipe NM-C15b reuses)
+
+1. **File names:** `Glob` `**/*orden*` under each tree's `SGWGame` root. NTFS matches case-insensitively.
+2. **Archive names:** for each `*.pak` under the same root, list the ZIP central directory and match `orden` against each entry name. Nothing is extracted.
+3. **Hits:** record the size and the SHA-256 of each file found. Do not record bytes.
+4. **Identity across trees:** equal SHA-256 means equal export names, so T3 and T4 carry over to every copy with the same hash.
+5. **Git:** `git log --all --diff-filter=D --name-only` filtered on `horden`, for removed repo files. `git log --all -S '<term>'` for commits that add or remove each term.
+6. **Other folders:** the same name glob on `..\SGW\map-backups` and `..\SGW\Src`, the two non-install folders the project knows.
+
+### Results
+
+| Tree | Term | Path or command | Result | Size (B) and SHA-256 | Class |
+|---|---|---|---|---|---|
+| QA `..\SGW\Stargate Worlds-QA\Working\SGWGame` | T1 | `Glob **/*orden*` | 1 file: `CookedPC\Packages\Character\MOB_Horden.upk` | 530,673; `22C4CB6A…E24EE5D50` | STRONGLY INFERRED *(name search)* |
+| QA | T2 | same file | found | same | STRONGLY INFERRED *(name search)* |
+| QA | T3 | export table of the package | found: export 1 | same file | STRONGLY INFERRED *(package read, §1)* |
+| QA | T4 | export table of the package | found: export 2 and 6-9 | same file | STRONGLY INFERRED *(package read, §1)* |
+| QA | T1, paks | central directories of 24 `.pak` archives | 0 entries | - | STRONGLY INFERRED *(name search)* |
+| Launcher `..\SGW\Client\game\Working\SGWGame` | T1 | `Glob **/*orden*` | 1 file, same path | 530,673; same hash | STRONGLY INFERRED *(name search)* |
+| Launcher | T2 | same file | found | same | STRONGLY INFERRED *(name search)* |
+| Launcher | T3 | export table (hash equal to QA) | found | same | STRONGLY INFERRED *(hash)* |
+| Launcher | T4 | export table (hash equal to QA) | found | same | STRONGLY INFERRED *(hash)* |
+| Launcher | T1, paks | central directories of 24 `.pak` archives | 0 entries | - | STRONGLY INFERRED *(name search)* |
+| Editor-download `..\SGW\Editor-download\extracted\SGWGame` | T1 | `Glob **/*orden*` | 1 file, same path | 530,673; same hash | STRONGLY INFERRED *(name search)* |
+| Editor-download | T2 | same file | found | same | STRONGLY INFERRED *(name search)* |
+| Editor-download | T3 | export table (hash equal to QA) | found | same | STRONGLY INFERRED *(hash)* |
+| Editor-download | T4 | export table (hash equal to QA) | found | same | STRONGLY INFERRED *(hash)* |
+| Editor-download | T1, paks | no `.pak` file under the root | 0 archives | - | STRONGLY INFERRED *(name search)* |
+| git `git log --all` | T1 | `--diff-filter=D` on paths, filter `horden` | 0 removed files. The 5 repo files that name the Horden still exist (`horden-assets-nx06.md`, `horden.rs`, `ability_sets_horden.sql`, `nm-d04-horden-audit.md`, this file) | - | STRONGLY INFERRED *(git)* |
+| git | T2 | `git log --all -S 'MOB_Horden'` | 45 commits add or remove the string; no removed file | - | STRONGLY INFERRED *(git)* |
+| git | T3 | `git log --all -S 'BS_MOB_Horden'` | 34 commits; no removed file | - | STRONGLY INFERRED *(git)* |
+| git | T4 | `git log --all -S 'Tol-Horden00'` | 5 commits, all docs or the seed; no removed file | - | STRONGLY INFERRED *(git)* |
+| map-backups `..\SGW\map-backups` | T1 | `Glob **/*orden*` | 0 names | - | STRONGLY INFERRED *(name search)* |
+| Src `..\SGW\Src` | T1 | `Glob **/*orden*` | 0 names | - | STRONGLY INFERRED *(name search)* |
+
+SGW_FINAL manifests are not a tree. Their Horden rows are in §2 and are unchanged by this search. They list the same five builds and no other Horden file.
+
+### Disposition
+
+**Partial.** What exists: the Horden's package `MOB_Horden.upk` (a SkeletalMesh with 54 bones, the body set `BS_MOB_Horden`, one material and four textures). It is byte-identical in the QA, launcher and Editor-download trees. What does not exist: any AnimSet, AnimTree, sound or effect, in any tree, pak, or the repo history. Evidence class: **STRONGLY INFERRED** (name searches, hashes and the package read; no visual check).
+
+Consequence: the spec releases NM-D14 for `not found` only. For `partial`, D-NM41 asks the owner whether to reconstruct from the existing mesh (its wording: "D-NM12 stands, or reconstruct if NM-D33 finds partial assets"). This packet does not decide D-NM41. Reconstruction stays RECONSTRUCTED, as §10 says.
+
+### Recipe notes
+
+- The recipe is name-based. It cannot find an asset whose file name lacks `orden`, such as an animation package named for another creature that references the Horden inside its content. That case needs the byte search of §2 and §9.
+- The pak check reads names only. A match in pak content (not name) would need the byte search of §2 and §9.
+- Repeat the recipe for NM-C15b with the same terms and the other creature's name in place of `orden`.
