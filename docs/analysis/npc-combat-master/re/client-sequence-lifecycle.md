@@ -81,9 +81,9 @@ Path, in order:
    - **Pawn present:** it goes to `FUN_00d06dd0` (cull, then play).
    - After the loop `FUN_00d153f0` erases the whole pending range for that key.
 3. `FUN_00d05450(5, +0x48)`, run from the ready handler, erases entries filed 31 s or more ago only while more than 5 requests remain (an entry is kept while its age is under `0x1f`; the meaning of the argument 5 follows client-telemetry.md:393). It runs only when some cooked element becomes ready, so a request whose own element never arrives can wait past 31 s. On a cache failure (`*param_1 != 1`) the entries are not erased here; only this sweep removes them.
-4. `FUN_00d055f0` (one of the handlers `FUN_00d07120` unregisters, through `FUN_00d097f0`; that it is the `Event_AppearanceJob_Completed` handler is inferred from its pairing and from [npc-attack-presentation.md](../../../reverse-engineering/findings/npc-attack-presentation.md), not from an event-name string) finds the deferral entry for the entity, calls `FUN_00d06dd0` with the stored cooked data and request, and erases the entry (`FUN_00d14d30`).
+4. `FUN_00d055f0` (one of the handlers `FUN_00d07120` unregisters, through `FUN_00d097f0`; that it is the `Event_AppearanceJob_Completed` handler is inferred from its pairing and from [npc-attack-presentation.md](../../../reverse-engineering/findings/npc-attack-presentation.md), not from an event-name string; [client-telemetry.md](../../../architecture/client-telemetry.md) line 397 also names `0x00d055f0` as the `Event_AppearanceJob_Completed` path) finds the deferral entry for the entity, calls `FUN_00d06dd0` with the stored cooked data and request, and erases the entry (`FUN_00d14d30`).
 
-So a deferred 5001 or ViewType 1/2 sequence plays once, when the Source pawn's appearance completes. A Witness sequence that arrives before the pawn is gone for good. One deferral slot per Source means a burst of deferred requests keeps only the first.
+So a deferred 5001 or ViewType 1/2 sequence plays once, when the Source pawn's appearance completes. Any other sequence (ViewType 0 or 3, for example) that arrives before the pawn is gone for good. One deferral slot per Source means a burst of deferred requests keeps only the first.
 
 ## Q4 detail: the view-distance cull
 
