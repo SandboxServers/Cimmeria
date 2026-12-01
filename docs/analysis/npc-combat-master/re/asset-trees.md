@@ -67,9 +67,9 @@ Editor-only `.fsb` (72), by folder (count; names in the same folder, `Content\au
 - `agnos\mus` 1: `agnosMR.fsb`.
 - `dialog\agnos` 8: `d_agnos_DisablePowerFacility`, `d_agnos_Extermination`, `d_agnos_IfWeCantHaveIt`, `d_agnos_NoOneCan`, `d_agnos_OrbInnoculation`, `d_agnos_TowerSoundsImportant`, `d_agnos_TrapForMetcalfe`, `d_agnos_WholeStory` (all `.fsb`).
 - `dialog\castle` 2: `lore_castle.fsb`, `quest_castle.fsb`.
-- `dialog\harset` 22: `d_Harset_*.fsb`, names as the 22 `d_Harset_` entries of the editor tree (for example `d_Harset_GateToAgnos.fsb`, `d_Harset_ReinsOfRa.fsb`).
-- `dialog\lucia` 13: `d_lucia_*.fsb` (for example `d_lucia_HeistPlans.fsb`, `d_lucia_ValasBigScore.fsb`).
-- `dialog\tollana` 19: `d_tollana_*.fsb` (for example `d_tollana_BlackMarket.fsb`, `d_tollana_DataStream.fsb`).
+- `dialog\harset` 22: d_Harset_AncientReadingsOnLucia, d_Harset_BurtonolCampusRaid, d_Harset_ButteringUpOpheltes, d_Harset_DidThatJustHappen, d_Harset_ExtraordinaryRecon, d_Harset_ForStudyExperimentation, d_Harset_GateToAgnos, d_Harset_GoldamsInterception, d_Harset_HarsetTurnIn, d_Harset_HowDidBurtonolGetHere, d_Harset_HungryInfo, d_Harset_IllanasBurtonolPayoff, d_Harset_MagmaLifeRaid, d_Harset_MakingBandersnatch, d_Harset_PresentForEnemies, d_Harset_PuttingItTogether, d_Harset_ReinsOfRa, d_Harset_RollosBandersnatch, d_Harset_ToHebridan, d_Harset_TollaksDrone, d_Harset_TollanTech, d_Harset_ValasTrulyEnormousScore (all `.fsb`).
+- `dialog\lucia` 13: d_lucia_AudienceWithOpheltes, d_lucia_BurtonolBribe, d_lucia_BurtonolCampusRaid, d_lucia_CargoTheft, d_lucia_DirtOnJordin, d_lucia_GreenBootBreakIn, d_lucia_HeistPlans, d_lucia_MendSlaveCages, d_lucia_NetansAid, d_lucia_TaintedKassa, d_lucia_ValasBigScore, d_lucia_ValasEvenBiggerScore, d_lucia_ValasTrulyEnormousScore (all `.fsb`).
+- `dialog\tollana` 19: d_tollana_ApartmentHunting, d_tollana_AsmodaiSafari, d_tollana_BelethsOtherLackey, d_tollana_BelethsRetreat, d_tollana_BlackMarket, d_tollana_BookDelivery, d_tollana_BookoftheGates, d_tollana_DataStream, d_tollana_GaapProspects, d_tollana_HarsetTurnIn, d_tollana_HungryInfo, d_tollana_InfiltrateResort, d_tollana_InternRescue, d_tollana_MuseumRubbleSearch, d_tollana_RaidingNarimsLibrary, d_tollana_TiesThatBind, d_tollana_TollanaTech, d_tollana_TravellsBetrayal, d_tollana_VacationsOver (all `.fsb`).
 - `genmus` 2: `generalMR_discov.fsb`, `generalMR_myst.fsb`.
 - `lucia\mus` 1: `luciaMR_poi.fsb`.
 - `weapTau\heav` 4: `gatGun.fsb`, `heavy_m2bro.fsb`, `heavy_m60.fsb`, `heavy_mk48m0.fsb`.
@@ -120,7 +120,7 @@ Audit rows of [worknotes/known-limitation-audit.md](../worknotes/known-limitatio
 
 Rows 6 to 9 (ED `n/a`) and row 20 (ED `n/a`) are not searched in this census.
 
-Overflow: the search `git grep -n -E "absent-verified|not-found-by-search|not-searched-exhaustively" -- docs/analysis/npc-combat-master/re docs/analysis/npc-combat-master/registry docs/analysis/npc-combat-master/audit` returns **434 lines** (the packet expected about 75), in 18 files. The audit rows above (18) plus those lines are past the 80-row limit. The audit rows were finished first; the grep lines are listed as `not-searched (C15a overflow)` under Open items, and the architect cuts the follow-up.
+Overflow: the search `git grep -n -E "absent-verified|not-found-by-search|not-searched-exhaustively" -- docs/analysis/npc-combat-master/re docs/analysis/npc-combat-master/registry docs/analysis/npc-combat-master/audit` returns **434 lines** in 19 files on the census base (442 lines in 20 files once this file is added, because it quotes the three labels; add the pathspec `:!docs/analysis/npc-combat-master/re/asset-trees.md` to reproduce 434). `origin/main` has since added `re/tactical-roles.md` (21 lines), so the same search there gives 455 lines in 20 files. The packet expected about 75. The audit rows above (18) plus those lines are past the 80-row limit. The audit rows were finished first; the grep lines are listed as `not-searched (C15a overflow)` under Open items, and the architect cuts the follow-up.
 
 ## § 5 Provenance
 
@@ -139,5 +139,5 @@ Facts known from the tree (names only; no content read):
 ## Open items
 
 - Editor-only `.fev` and `.fsb` content: not read (C09b).
-- Overflow (C15a): the 434 `git grep` lines in the 18 files named in § 4, not searched in this census.
+- Overflow (C15a), `not-searched (C15a overflow)`: the 434 `git grep` lines on the census base, per file: `re/ashrak-weapon.md` 6, `re/beacon-circles.md` 5, `re/beacon-emitter-end.md` 8, `re/group-tactics.md` 14, `re/mechanical-unfold.md` 10, `re/player-melee-path.md` 3, `re/sound-propagation.md` 3, `re/twilla-slot-links.md` 3, `re/twilla-top-tree.md` 6, `re/twilla-upper-half.md` 2, `re/upk-patcher-capability-audit.md` 17, `registry/bindings-organic.md` 10, `registry/roster-defects-creatures-pets.md` 35, `registry/roster-defects-humanoid-goauld.md` 34, `registry/roster-defects-jaffa-set390.md` 248, `registry/roster-defects-jaffa.md` 18, `registry/roster-sources.md` 10, `audit/creatures-mechanicals.md` 1, `audit/goauld.md` 1 (all under `docs/analysis/npc-combat-master/`).
 - Owner decisions still open, not changed here: BD-L3 (row 2), BD-L5, BD-L7 (row 19).
