@@ -32,7 +32,7 @@ Status: TEST ONLY / NOT TESTED LIVE. Only template 82 has tester rows (Z14, `evi
 | Attack animation | `JM_Animation` / `Hand2Hand`: `sMAttack1`..`sMAttack4` (male body); the female `JF_Animation` stance set is not traced | male: STRONGLY INFERRED (server-row-possible); female: UNRESOLVED (NM-C04) | `bindings-humanoid.md` lines 24, 46 |
 | Hit reaction | `Hand2Hand` has `sHitS`/`cHitS`, `sHit` in every stance; which stance set is loaded is open | UNRESOLVED (NM-C11, NM-A10) | `bindings-humanoid.md` line 47 |
 | Death | not traced | UNRESOLVED (NM-C04 follow-up) | `bindings-humanoid.md` lines 48, 78 |
-| Kismet | no unarmed melee Kismet for the Jaffa body; the only one is `KD_WP-Human` `HM-Hand2Hand_Melee_*` (human) | ORIGINAL CLIENT VERIFIED (absence, per NM-C04) | `bindings-humanoid.md` line 24 |
+| Kismet | no unarmed melee Kismet for the Jaffa body; the only one is `KD_WP-Human` `HM-Hand2Hand_Melee_*` (human) | STRONGLY INFERRED (absence; NM-C04 register row 46 classes it S; the listed client packages show only KD_WP-Human HM-Hand2Hand_Melee_*) | `bindings-humanoid.md` line 24 |
 | Melee reach and stop distance | not settled; Z14 row 8 FAIL (NF-06) | UNRESOLVED (NM-B05 -> NM-B04) | `uat-row-map-1.md` Z14 |
 | Target frame | portrait, Health, Focus intermittent on 82 (NF-02) | UNRESOLVED (NM-A13) | `uat-row-map-1.md` Z14 row 4 |
 | Name text | `name_id` NULL (no text) except 143 (8920), 144 (7455) and the Debug Area rows | EARLIEST LEGACY DATA | seeds |
@@ -406,7 +406,7 @@ Rows from `entity_templates_debug_area_npcs.sql`: body `BS_JaffaMale`, no weapon
 - **Fields:** armour `AR_J_Svarog`; `name_id` 7406; `leash_distance` 15.0, `aggro_radius` 12.0 (EARLIEST LEGACY DATA, seed); rest as the group.
 - **Assignment:** set 390 = {733}, STRONGLY INFERRED; `registry/ability-evidence.md` set 390 row (line 171) and per-set note (lines 251-253).
 - **Preserve:** leash 15.0 and aggro 12.0 (the test purpose); do not change them in an audit fix.
-- **Acceptance:** 1342-1: spawn it in world 1300 and look at it -> Svarog armour on the Jaffa male body, name text 7406, no weapon mesh, no T-pose (NF-13, NF-07); 1342-2: walk into its aggro range -> it runs to the player and attacks unprompted with 733 Fists Melee AA (NF-14); 1342-3: take a hit -> fist damage and a `Fists Melee AA` combat-log line, no firearm effects (NF-11, NF-12); 1342-4: kill it -> death plays, no attack after death, respawn after the spawn timer (NF-03, NF-15); 1342-5: pull it and run more than 15 m from its spawn -> it drops the fight and returns to its spawn; 1342-6: approach to 12 m but not closer -> it aggros at about 12 m, not before.
+- **Acceptance:** 1342-1: spawn it in world 1300 and look at it -> Svarog armour on the Jaffa male body, name text 7406, no weapon mesh, no T-pose (NF-13, NF-07); 1342-2: walk into its aggro range -> it runs to the player and attacks unprompted with 733 Fists Melee AA (NF-14); 1342-3: take a hit -> fist damage and a `Fists Melee AA` combat-log line, no firearm effects (NF-11, NF-12); 1342-4: kill it -> death plays, no attack after death, respawn after the spawn timer (NF-03, NF-15); 1342-5: pull it and keep backing away until it is more than 15 m from its spawn (it must break off by 20 m at the latest) -> it drops the fight and returns to its spawn; 1342-6: approach to 12 m but not closer -> it aggros at about 12 m, not before.
 
 ### 1343 DebugArea - Assist trio
 
