@@ -12,23 +12,23 @@ Every status below comes from git and gh at origin/main a659e5295 (#2130) and th
 
 **Tested live: nothing.** Every merged packet is tested offline only: unit tests, live-DB tests against a local test database, RE documents, and the NM-K18 real-copy patcher runs on copies of stock packages. No campaign change has been graded in the lab or by a tester, no campaign client patch has been loaded by a client (U22 never tested), and whether any merged wave is deployed on the colo is unverified from git (merged is not deployed). Every result is TEST ONLY / NOT TESTED LIVE until NM-V00..V04, G03 or G04 grade it.
 
-**Final directive update (2026-12-01, main ba4f1b330 (#2141)).** Merged since 77856b5d4: #2134, #2135 (wave A4), #2136 (NM-K06), #2137 (wave E2), #2138 (NM-B07a, B07b), #2139 (addendum 4), #2140 (NM-D32), #2141 (NM-T05, D29), #2142 (NM-A29). Open: #2143 (wave H0), #2144 (NM-A28, review fix pass 1). The packet rows of those PRs are updated; the counts and Remaining PRs tables below are not re-derived. The directive adds 13 packets (waves J0..J2) and D-NM42..D-NM45. **Reporting rule (D-NM42):** every status report and checkpoint leads with the per-NPC C17 matrix (NM-M02, `registry/npc-completion.md`); until M02 merges it says so and gives no completion figure. Packet completion is ledger work, not gameplay completion: a Done packet leaves its NPC open until stages 7-10 are met, and a negative UAT result reopens it.
+**Final directive update (2026-12-01, main ba4f1b330 (#2141)).** Merged since 77856b5d4: #2134, #2135 (wave A4), #2136 (NM-K06), #2137 (wave E2), #2138 (NM-B07a, B07b), #2139 (addendum 4), #2140 (NM-D32), #2141 (NM-T05, D29), #2142 (NM-A29). Open: #2143 (wave H0), #2144 (NM-A28, review fix pass 1). The packet rows, the counts and the Remaining PRs table below are re-derived from the packet table. The directive adds 13 packets (waves J0..J2) and D-NM42..D-NM45. **Reporting rule (D-NM42):** every status report and checkpoint leads with the per-NPC C17 matrix (NM-M02, `registry/npc-completion.md`); until M02 merges it says so and gives no completion figure. Packet completion is ledger work, not gameplay completion: a Done packet leaves its NPC open until stages 7-10 are met, and a negative UAT result reopens it.
 
-### Counts by status (175 packets)
+### Counts by status (228 packets)
 
 | Status | Count | Packets |
 |---|---|---|
-| Done (merged, or closed with no change) | 101 | 99 merged in 26 PRs (#2103..#2132, not counting docs-only #2133); NM-A13 closed at gate; NM-D16 closed with zero rows |
-| Shipped-unmerged (loop said `ship`; on a packet or integration branch, not on main) | 19 | NM-C14a, A15, A16, A17, B11, B13, D11, D09a, E07a..f, E20 (integrated into e2-integration; the E2 PR is unmerged), A12b-1 (run record; gate superseded by 1b), A12b-1a, A12b-1b, A12b-3 |
-| In flight (coding, review or fix) | 3 | NM-A12b-2 (review), D07 (review), B07a (coding) |
-| Ready | 5 | NM-K06 (patch id at dispatch), A24, A26a, A26b, C15a (r3d) |
-| BlockedDecision | 8 | NM-A12b-4, B04, B12, D15, E08 (OD-8a..c), K07, K10, V00 |
+| Done (merged, or closed with no change) | 118 | see the packet table (Status Done) |
+| Shipped-unmerged (loop said `ship`; on a packet or integration branch, not on main) | 15 | NM-C14a, NM-B11, NM-B13, NM-D11, NM-D09a, NM-A12b-1 (run record), NM-A12b-1a, NM-A12b-1b, NM-A12b-3, NM-P01, NM-T01, NM-T02, NM-T03a, NM-T03b, NM-T04 (H0, #2143) |
+| In flight (coding, review or fix) | 3 | NM-A12b-2 (review), NM-D07 (review), NM-A28 (review, #2144) |
+| Ready | 25 | NM-A24, NM-A26a, NM-A26b, NM-A27, NM-C15a, NM-S01, NM-B14, NM-D24, NM-D26, NM-D30, NM-D31, NM-D33, NM-O01, NM-O04, NM-M01, NM-F08, NM-Q01, NM-H01, NM-H02, NM-H04a, NM-H04b, NM-H03, NM-H05, NM-H06a, NM-H06b |
+| BlockedDecision | 10 | NM-A12b-4, NM-B04, NM-B12, NM-V00, NM-D15, NM-E08, NM-K07, NM-K10, NM-V01, NM-V07 |
 | BlockedEvidence | 1 | NM-D19 (no original name found; stays UNRESOLVED under D-NM15) |
-| BlockedDependency | 35 | NM-A12b-5, A25, A27, B07b, C09b, C13c, C14, D08, D09b, D10, D13, D14, D17, D18, E11..E15, G01..G07, K02, K03, K04, K05, K08, V01..V04 |
-| Rolling (cut per finding) | 2 | NM-K09, A20 |
+| BlockedDependency | 53 | NM-A12b-5, NM-C14, NM-D08, NM-D09b, NM-D10, NM-D13, NM-D14, NM-D17, NM-D18, NM-E11, NM-E12, NM-E13, NM-E14, NM-E15, NM-G01, NM-G02, NM-G03, NM-G04, NM-G05, NM-G06, NM-G07, NM-K05, NM-K04, NM-K02, NM-K03, NM-K08, NM-V02, NM-V03, NM-V04, NM-A25, NM-C09b, NM-C13c, NM-S02, NM-A30, NM-M02, NM-M03, NM-C15b, NM-T06, NM-T07, NM-S03, NM-D25, NM-D27, NM-D28, NM-D34, NM-O02, NM-O03, NM-O05, NM-V05, NM-V06, NM-Q02, NM-H03b, NM-H04c, NM-Q03 |
+| Rolling (cut per finding) | 2 | NM-K09, NM-A20 |
 | Optional | 1 | NM-C06b |
 
-175 = the 139 designed packets, plus NM-A10b and A10c (A10 ruling), C06a-FU1, the seven KVF packets (NM-K18-FU2, FU6, FU10, FU12, FU14, FU15, K18h), and the gate splits (A12 into A12a and A12b-1..5, C13 into C13a and C13b, D09 into D09a and D09b, E03 into E03a and E03b), NM-E19, the nine r3d packets (NM-E20, A24, A25, A26a, A26b, A27, C15a, C09b, C13c), and the 2026-12-01 re-slices (A12b ruling 1 adds A12b-1a and A12b-1b; B07 into B07a and B07b; E07 into E07a..f). Split parents (A12, B07, C13, D09, E03, E07) are not counted.
+228 = the packet table's NM- rows (234) less the five split parents (A12, B07, C13, D09, E03) and the superseded E07.
 
 ### Remaining PRs, in merge order
 
@@ -47,7 +47,7 @@ Every status below comes from git and gh at origin/main a659e5295 (#2130) and th
 
 C3 (#2132) and E1c (#2131) merged on 2026-12-01. NM-E20 rides the E2 PR with NM-E07a..f; NM-E08 is wave E2b, its own PR after the E2 PR merges and OD-8a..c are answered.
 
-Then, as dependencies and decisions clear: K1a (NM-K06, K05), D3 (D13, D14, D18, D15, D17, D19), K1b (K04, K02, K03), K2 (K07, K08), B2c (B07a, B07b, B04, B12; `ops` cuts `b2c-integration` from origin/main, B07a is already coding), E2b (E08), the V checkpoints, E3, and G1..G3.
+Then, as dependencies and decisions clear: K1a (NM-K05; NM-K06 merged in #2136), D3 (D13, D14, D18, D15, D17, D19), K1b (K04, K02, K03), K2 (K07, K08), B2c (B04, B12; B07a and B07b merged in #2138), E2b (E08), the V checkpoints, E3, and G1..G3.
 
 ### Critical path
 
