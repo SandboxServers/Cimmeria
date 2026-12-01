@@ -1,6 +1,6 @@
 # NPC combat master: owner decisions, one list
 
-> Type: decision register (architect). Last updated 2026-11-30, after Lomiada's review-3 follow-up. Every decision this campaign has open, conditional or already answered, in one place. The ledger's [§ Decisions](README.md#decisions) keeps the full decision rows; this file gives, per open or conditional item, the question, the architect's recommendation, and the technical consequence of each option. The orchestrator asks the owner (AskUserQuestion) when the gate named in the item is reached; the architect never asks (dispatch rule 6). Answers go into README § Decisions with the date, and the item here moves to [§ Answered](#answered).
+> Type: decision register (architect). Last updated 2026-12-01, after Lomiada's three scope points (r3d, [work-packets-r3d.md](work-packets-r3d.md)) and the owner's answers to BD-L1, BD-L2 and BD-L4. Every decision this campaign has open, conditional or already answered, in one place. The ledger's [§ Decisions](README.md#decisions) keeps the full decision rows; this file gives, per open or conditional item, the question, the architect's recommendation, and the technical consequence of each option. The orchestrator asks the owner (AskUserQuestion) when the gate named in the item is reached; the architect never asks (dispatch rule 6). Answers go into README § Decisions with the date, and the item here moves to [§ Answered](#answered).
 
 ## Summary
 
@@ -17,8 +17,16 @@
 | OD-9 | Lab use, per run | user | Asked at run time (D-NY11) | NM-V00, V01..V04, G03 |
 | D-NM28 | Extra focused lab probe NM-V00 | owner | **Answered: APPROVED 2026-11-30** | -- |
 | D-NM29 | Target-frame fixes outside D-NM11 | owner | **Answered: YES 2026-11-30** | -- |
+| OD-10 | Beacon beam-end client patch | owner | **Answered: "Approved for client patch" 2026-12-01** (wave A12b; its BD-1..BD-5 are in [work-packets-a12b.md](work-packets-a12b.md)) | -- |
+| BD-L1 | Where the 312-template inventory comes from | owner, asking Lomiada | **Partly answered 2026-12-01**: the owner is asking Lomiada for the source; NM-E20 searches meanwhile | NM-E20 result |
+| BD-L2 | Editor-download tree as original evidence | owner | **Answered: YES 2026-12-01** | -- |
+| BD-L3 | U5: the school `abil_strae` maps to for the Straegis bodies (sound row M8) | owner | Conditional, BlockedDecision | NM-C09b row M8, if its outcome hangs on the mapping |
+| BD-L4 | Bind a same-function donor asset, labelled RECONSTRUCTED | owner | **Answered: YES 2026-12-01** | -- |
+| BD-L5 | Server remap of `<Unknown Ability>` ids 77, 3500-3503, 3510 to client-known ids | owner | Conditional, BlockedDecision | NM-C13c candidates, at the NM-E13b gate |
+| BD-L6 | A client-side preload patch for a first-use load hitch (H6) | owner | Conditional, BlockedDecision | only if NM-A24 or NM-G03 confirms the hitch |
+| BD-L7 | Whether NM or the pets follow-up owns the Lo'taur and Prime pet event sets | owner | Conditional, BlockedDecision | NM-C13c candidates, at the NM-E13b gate |
 
-Nothing is open for the owner right now. Every owner item above is conditional on a result that has not come in, or recurs per patch or per run.
+Open for the owner now (2026-12-01): BD-1, BD-2 and BD-5 of wave A12b, after the NM-A12b-1 ruling ([work-packets-a12b.md](work-packets-a12b.md)); OD-4 (its NM-B04 gate is reached); BD-L1 (the owner is asking Lomiada). Every other item above is conditional on a result that has not come in, or recurs per patch or per run.
 
 ## OD-1 D-NM27: patcher operations (architect; for visibility)
 
@@ -98,7 +106,62 @@ Nothing is open for the owner right now. Every owner item above is conditional o
   - (a) Yes. The run grades its rows and the § 15 smoke rows (r3c amendment).
   - (b) No or later. The run writes `lab/nm-v0<n>-skipped.md` listing every row that stays `Test blocked`; later waves still proceed (D-NM25), but NM-G03 cannot start until every checkpoint has run.
 
+## BD-L items (Lomiada's scope points, 2026-12-01)
+
+Raised by the r3d amendment ([work-packets-r3d.md](work-packets-r3d.md), [work-packets-c4.md](work-packets-c4.md)). BD-L2 and BD-L4 are answered ([§ Answered](#answered)). The orchestrator asks the rest when the gate named in each item is reached.
+
+### BD-L1 The 312-template inventory (partly answered)
+
+- **Question.** Where is the original 312-template inventory: the file, the message, or the source of the count?
+- **State.** Owner 2026-12-01: asking Lomiada for the source. NM-E20 runs its own search regardless.
+- **Consequences.** Found (by Lomiada or by NM-E20): NM-E20 diffs it against the 570-row register and routes every unmatched template to NM-E07 or NM-E17. Not found: G10 stays `not-found-by-search`, names BD-L1, and the 570-row register stays the roster of record.
+
+### BD-L3 U5: the `abil_strae` school for the Straegis bodies
+
+- **Question.** The Straegis 77-79 have no body sound bank; the beam family `abil_strae` is present but not activated. Which school does it map to for these bodies?
+- **Recommendation.** Wait for NM-C09b's candidates per school; choose the school whose events the Straegis abilities' own sequences already name (STRONGLY INFERRED), else leave M8 pending.
+- **Options and consequences.**
+  - (a) Map it to a named school. The Straegis attack sounds play, labelled STRONGLY INFERRED; NM-E13 binds them.
+  - (b) Leave M8 pending. The Straegis stay silent; M8 enters `limitations.md` with its route trail.
+
+### BD-L5 Server remap of `<Unknown Ability>` ids
+
+- **Question.** Ability ids 77, 3500-3503 and 3510 show `<Unknown Ability>` on the client (D-NX4). May the server send a client-known ability id with the same effect and event set instead, with no client patch?
+- **Recommendation.** Yes, per id, only where NM-C13c finds a client-known id whose effect and event set both match; labelled RECONSTRUCTED in the seed and the registry. Server-authoritative, no client patch (project rule).
+- **Options and consequences.**
+  - (a) Remap. The client shows a real name and plays the matching presentation. The name may be the donor ability's, not the original's; the label says so.
+  - (b) Client patch instead. An OD-5 request per id; needs RE of the client ability table.
+  - (c) Keep `<Unknown Ability>`. A Known limitation with its route trail.
+
+### BD-L6 Client-side preload for a first-use hitch (H6)
+
+- **Question.** If NM-A24 or NM-G03 confirms that loading an effect on its first use causes a client hitch, is a client-side preload patch in scope?
+- **Recommendation.** Decide only on a measured hitch; then treat it as an OD-5 patch with its own lab-load.
+- **Options and consequences.**
+  - (a) In scope. A K09 cut builds a preload patch; one more client patch to sign and ship.
+  - (b) Out of scope. The hitch is measured and reported only, and recorded in `limitations.md`.
+
+### BD-L7 Who owns the Lo'taur and Prime pet event sets
+
+- **Question.** Lo'taur and Prime pet abilities have no event set (`registry/ability-evidence.md`, "Pets follow-up"). Does NM own the fix, or the pets follow-up?
+- **Recommendation.** The pets follow-up: pets have their own lifecycle and tests; NM-C13c hands over its candidates.
+- **Options and consequences.**
+  - (a) NM owns it. The architect cuts a packet at the NM-E13b gate from NM-C13c's candidates.
+  - (b) Pets follow-up. NM records the candidates and the hand-over; nothing changes in this campaign.
+
 ## Answered
+
+### BD-L2 Editor-download tree as original evidence
+
+- **Question.** May the Editor-download tree (`SGW\Editor-download\extracted\SGWGame`, the community 64-bit editor distribution; 769 file names the QA tree lacks) count as original evidence, and may assets found only there be bound in seeds?
+- **Recommendation given.** Census first; count it as original only with its provenance stated.
+- **Answer.** Owner 2026-12-01: **YES**. It counts as original evidence; provenance "community 64-bit editor distribution, source stated per use". Assets found only there may be bound in seeds. Applied in NM-C15a, C09b, C13c, A26b and the C15 amendment ([work-packets-r3d.md](work-packets-r3d.md#contract-c15-amendment-asset-trees)).
+
+### BD-L4 Same-function donor assets
+
+- **Question.** May a donor asset of the same function (another body's sound bank or AnimSet) be bound and labelled RECONSTRUCTED, under the handoff's "continue searching available original builds before considering any reconstruction" (line 350)?
+- **Recommendation given.** Yes, only after both trees are searched by name, with each use listed.
+- **Answer.** Owner 2026-12-01: **YES**, after the original sources are exhausted; each use is listed for review. NM-C09b and C13c list every use in a "Donor uses for review" table; NM-E13 and E13b bind them; NM-G07 lists them in `limitations.md`.
 
 ### D-NM28 Extra focused lab probe (NM-V00)
 
@@ -133,3 +196,4 @@ Nothing is open for the owner right now. Every owner item above is conditional o
 | D-NM24 | Widen D-NM8 to the whole Titan animation patch | YES (owner 2026-11-29) |
 | D-NM25 | Lab checkpoints NM-V01..V04 | YES (owner 2026-11-29) |
 | D-NM26 | Colo releases and patch publishing across waves | Points 1-4 user, point 5 owner (2026-11-29) |
+| OD-10 | Beacon beam-end client patch (`Straegis-VFX.upk`) | "Approved for client patch" (owner 2026-12-01); wave A12b ([work-packets-a12b.md](work-packets-a12b.md)); the chosen write (`EmitterLoops = 3`, not OD-10's literal stop node) waits on BD-1 (open) |
