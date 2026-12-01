@@ -188,7 +188,7 @@ async fn live_db_debug_area_respawn_timers_resolve() {
 
 /// A meshless fight space with the seeded abilities, effects and loot, and a
 /// player watching from `watcher`.
-pub(super) async fn fight_space(pool: &sqlx::PgPool, watcher: [f32; 3]) -> SpaceManager {
+pub(crate) async fn fight_space(pool: &sqlx::PgPool, watcher: [f32; 3]) -> SpaceManager {
     let mut mgr = SpaceManager::new(1);
     crate::test_support::install_effect_scripts(&mut mgr);
     mgr.parse_spaces_xml(
@@ -212,7 +212,7 @@ pub(super) async fn fight_space(pool: &sqlx::PgPool, watcher: [f32; 3]) -> Space
 const PLAYER: u32 = 1;
 
 /// Spawn template `template_id` as `id` at `(x, 0, z)`, Idle.
-pub(super) fn spawn(
+pub(crate) fn spawn(
     mgr: &mut SpaceManager,
     templates: &HashMap<i32, SpawnRecord>,
     id: u32,

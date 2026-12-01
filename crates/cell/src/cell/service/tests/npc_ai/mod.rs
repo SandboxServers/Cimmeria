@@ -112,6 +112,7 @@ mod assist_barracks;
 mod assist_castle;
 mod attack_sequence;
 mod being_follower;
+mod cast_schedule;
 mod castle_standoff;
 mod combat_stance;
 mod crowd_control;

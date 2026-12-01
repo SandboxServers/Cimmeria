@@ -29,7 +29,7 @@ mod cover;
 mod creatures;
 mod death_respawn;
 mod layout_guard;
-mod live_db;
+pub(crate) mod live_db;
 mod reference;
 mod roster;
 
