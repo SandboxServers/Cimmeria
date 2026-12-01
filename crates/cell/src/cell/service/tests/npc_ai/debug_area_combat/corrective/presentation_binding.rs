@@ -1,18 +1,22 @@
 //! NY-24a (D-NY4): the `resources.npc_ability_presentation` table loads through
 //! the startup loader. NY-31 adds the first row (ScavDog Mob Strike), NR-27a adds
 //! the Carnosaur Bite and the Rhinolion Mob Strike, NR-27b adds the Lenny Mob
-//! Strike, the Twilla Tree Mob Strike and the Twilla Tree Drone Ranged, and the
-//! guard asserts exactly those rows.
+//! Strike, the Twilla Tree Mob Strike and the Twilla Tree Drone Ranged, NM-C13a adds
+//! the BattleWalker Drone Strike and Drone Ranged and the hostile drone 1396 Drone
+//! Ranged, and the guard asserts exactly those rows.
 
 mod live_db {
     use crate::cell::spawner::load_npc_ability_presentation;
     use crate::test_support::require_db_or_skip;
 
-    /// The seeded table binds the ScavDog (76) Mob Strike (1433) to set 1600
-    /// (NY-31), the Carnosaur (71) Bite (983) to set 1610 and the Rhinolion (75)
-    /// Mob Strike (1433) to set 1611 (NR-27a), and the Lenny (73) Mob Strike to
-    /// 1612, the Twilla Tree (80) Mob Strike to 1613 and its Drone Ranged (1216)
-    /// to 1614 (NR-27b). The query runs against the real schema, so dropping the
+    /// The seeded table binds the ScavDog (76) Mob Strike (1433) to set 1624
+    /// (NM-C14a, was 1600 from NY-31), the Carnosaur (71) Bite (983) to set 1610
+    /// and the Rhinolion (75) Mob Strike (1433) to set 1611 (NR-27a), and the
+    /// Lenny (73) Mob Strike to 1625 (NM-C14a, was 1612), the Twilla Tree (80)
+    /// Mob Strike to 1613 and its Drone Ranged (1216) to 1614 (NR-27b). The
+    /// BattleWalker (70) Drone Strike (1186) and Drone Ranged (1216) bind to 1618
+    /// and 1619, and the hostile drone (1396) Drone Ranged to 1620 (NM-C13a).
+    /// The query runs against the real schema, so dropping the
     /// table (or its `\ir` line) fails here, and dropping a seed row shrinks the map.
     #[tokio::test]
     async fn live_db_npc_ability_presentation_loads() {
@@ -22,18 +26,33 @@ mod live_db {
             .expect("npc_ability_presentation loads");
         assert_eq!(
             map.len(),
-            6,
-            "one NY-31 row, two NR-27a rows and three NR-27b rows: {map:?}"
+            9,
+            "one NY-31 row, two NR-27a rows, three NR-27b rows and three NM-C13a rows: {map:?}"
         );
-        assert_eq!(map.get(&(76, 1433)), Some(&1600), "ScavDog Mob Strike");
+        assert_eq!(map.get(&(76, 1433)), Some(&1624), "ScavDog Mob Strike");
         assert_eq!(map.get(&(71, 983)), Some(&1610), "Carnosaur Bite");
         assert_eq!(map.get(&(75, 1433)), Some(&1611), "Rhinolion Mob Strike");
-        assert_eq!(map.get(&(73, 1433)), Some(&1612), "Lenny Mob Strike");
+        assert_eq!(map.get(&(73, 1433)), Some(&1625), "Lenny Mob Strike");
         assert_eq!(map.get(&(80, 1433)), Some(&1613), "Twilla Tree Mob Strike");
         assert_eq!(
             map.get(&(80, 1216)),
             Some(&1614),
             "Twilla Tree Drone Ranged"
+        );
+        assert_eq!(
+            map.get(&(70, 1186)),
+            Some(&1618),
+            "BattleWalker Drone Strike"
+        );
+        assert_eq!(
+            map.get(&(70, 1216)),
+            Some(&1619),
+            "BattleWalker Drone Ranged"
+        );
+        assert_eq!(
+            map.get(&(1396, 1216)),
+            Some(&1620),
+            "hostile drone Drone Ranged"
         );
     }
 }
