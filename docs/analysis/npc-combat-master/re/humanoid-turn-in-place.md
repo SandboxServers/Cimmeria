@@ -24,7 +24,7 @@ No client bytes are reproduced here: only names, sizes, offsets, addresses and s
   - the `SGWAnim_TurnInPlace_Rotator` counter-rotates the root bone, so the feet stay planted;
   - the `SGWAnim_AimOffset` nodes with `bUseTurnInPlaceOffset` twist the upper body toward the new heading (YawOffset / 90°, clamped to ±1);
   - once the offset passes **90°** (cooked `TransitionThresholdAngle = 0`, transitions ±16384), it plays a 0.833 s turn clip (`sTurnR`/`sTurnL`, crouched `cTurnR`/`cTurnL`) that unwinds 90° of the offset. That is the "upper body first, lower body follows".
-- The input is **only the pawn's `Rotation.Yaw`** (`pawn+0xEC`). For a remote pawn this is written every frame by `SGWAvatarFilter::Output`. Nothing gates it to the local player, and nothing the server sends today switches it off.
+- The input is **only the pawn's `Rotation.Yaw`** (`pawn+0xEC`). For a remote pawn this is written every frame by `SGWAvatarFilter::Output`. Nothing gates it to the local player, and no stance or flag the server sends today disables it. Movement at 30 units/s or more drops its weight and resets the offset (Q8), and the effect of a one-shot attack sequence on it is UNRESOLVED (Q8 row 6).
 - **H-T1 is refuted as stated.** The trigger is the *accumulated* yaw while stationary, not the size of one row. An 11-degree-per-row turn that totals more than 90° crosses the same threshold as a 90°+ snap; turns of 90° or less never play the clip under either scheme. **R2 is dropped in its stated form**, with one narrower timing risk left for NM-T06 (§ Q10).
 
 ## Q1: which AnimTree nodes produce the upper-then-lower turn
@@ -133,9 +133,9 @@ Labels:
 - `SGWAvatarFilter::Input` `0x00e81970`:
   - It snaps position and rotation when the implied speed exceeds 2500 (`0x451c4000`) or flag `+0x21C` bit 1 is set.
   - Otherwise it damps the yaw rate: `(wrappedDelta × 2 / dt + oldRate) / 3`.
-  - The wrap constant reads as ±0x4001 in the decompile; not checked further.
+  - The angle step folds by 0x4001, not a modulo ([docs/client/limits/timing.md](../../../client/limits/timing.md), row "Velocity smoothing"), so a row-to-row yaw jump above about 90 degrees gives a wrong yaw rate. STRONGLY INFERRED (prior doc); the effect on the turn node is UNRESOLVED.
 - `SGWAvatarFilter::Output` `0x00e81dc0` extrapolates yaw from the last sample by that rate and writes `pawn+0xEC`/`+0xE8` every frame. A remote pawn therefore turns continuously between rows, and the turn node sees a non-zero `PawnRotationRate` while it turns.
-- `ResetTurnInPlace` `0x00e7b3f0` (zero the offset, stop the clip) is called only from local-player paths: a console command handler `0x00c7a7f0`, `GameProxyPlayer` setup `0x00de8670` and level change `0x00df27f0`, and a stats routine at `0x00dee8ee`.
+- `ResetTurnInPlace` `0x00e7b3f0` (zero the offset, stop the clip) has four callers found (none per-frame; whether each is local-player-only was not checked): a console command handler `0x00c7a7f0`, `GameProxyPlayer` setup `0x00de8670` and level change `0x00df27f0`, and a stats routine at `0x00dee8ee`.
 
 Labels:
 
@@ -197,7 +197,7 @@ Labels:
 
 - The threshold applies to the **accumulated** `YawOffset`, not to one row (Q3, Q5). The filter writes the pawn yaw every frame, so the node integrates the whole turn whatever the row size.
 - A stationary NPC that turns more than 90° plays the clip under both schemes. One that turns 90° or less never plays it under either: it twists its torso with planted feet.
-- The part that survives: a pre-B02 snap of more than 90° crossed the threshold within about one row (about 100 ms plus filter smoothing). A capped turn crosses it after about 0.82 s (90° / 109.86°/s), so the clip starts later. The capped turn rate (about 110°/s) is close to the clip's own unwind rate (about 108°/s), so the capped turn suits the clip better than a snap.
+- The part that survives: a pre-B02 snap of more than 90° crossed the threshold within about one row (about 100 ms plus filter smoothing). A capped turn crosses it after about 0.82 s (90° / 109.86°/s), so the clip starts later. The capped turn rate (about 110°/s) is close to the clip's own unwind rate (about 108°/s), so the capped turn suits the clip better than a snap. Caveat: a snap above about 90 degrees also hits the 0x4001 fold (Q6), so the yaw written after it may drift for one row; whether that changes the first crossing is UNRESOLVED.
 - Evidence: ORIGINAL CLIENT VERIFIED mechanism; the timing comparison is RECONSTRUCTED.
 
 **R2** (NM-B02 #2116 possibly suppressed the humanoid turn): **dropped in its stated form.** Its upgrade condition was "NM-T02 shows a size threshold the 11-degree rows fall under"; no per-row size threshold exists. One narrower risk is handed to NM-T06 and NM-P01:
@@ -235,6 +235,7 @@ No new opcode, property or client patch is needed: the turn is driven by the yaw
 - Q5: behaviour after a clip ends during a turn of more than 180° (one clip or two).
 - Q8 row 9: whether `PlaybackChooser` one-shots drop the turn node's weight.
 - Q9: where `BS_HumanMale` binds `AvatarAnimTree`.
+- Q6/Q10: the yaw the filter writes in the rows after a snap above about 90 degrees (0x4001 fold).
 - All of the above are lab questions for NM-T06/V07, under the lab rules (ask first).
 
 ## Addresses
