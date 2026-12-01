@@ -89,7 +89,7 @@ Two traps for the patch. First, the MaskChooser [130] has no `NodeName`, so the 
 - **No bob clip.** The idle hover is whatever motion the artist baked into `Idle1` (1.7 s) and `Idle2_Idle` (2.3 s); the random node alternates them. That the bob lives in those clips is STRONGLY INFERRED (the bone tracks were not decoded).
 - **What drives it.** Only the BlendBySpeed band: at rest the idle clips loop; moving, the 1-frame `run` freezes the drone in one pose with no bob or bank. This matches Lomiada's "stiff" report ([turning-creatures.md § 2.8](../registry/turning-creatures.md#28-template-81-lineup-1566-ancient-drone-hover)). Clip lengths ORIGINAL CLIENT VERIFIED; the link to the report STRONGLY INFERRED.
 - **Physics.** Physics asset `AncientDrone_Mesh_Physics` [42]: 22 bodies, 21 constraints, used for ragdoll and hit bodies. Nothing in the package sets a flying physics mode or a hover height. UNRESOLVED ([body-dimensions.md](body-dimensions.md) line 249 has the flight tag UNRESOLVED too). Next source: the script or native code that sets `PHYS_Flying` for a creature, or a capture of the original spawn Z.
-- **Server.** The debug-area spawn row is `spawnlist` id 14349, world 1300, y -2.16 (`db/resources/Worlds/Seed/spawnlist_debug_area_roster.sql` line 21); `move_speed` is NULL in the template. CURRENT CIMMERIA IMPLEMENTATION. The server adds no hover offset.
+- **Server.** The debug-area spawn row is `spawnlist` id 14349, world 1300, y -2.16 (`db/resources/Worlds/Seed/spawnlist_debug_area_roster.sql` line 21); `move_speed` is NULL in the template. CURRENT CIMMERIA IMPLEMENTATION. The server adds no hover offset. A moving NPC's Y is clamped to the navmesh floor on every step (`npc_movement.rs:242`, `grounded_y` in `npc_ground.rs:45`), with no flying-body exemption, so a moving drone drops to floor height; a drone at rest keeps its spawn Z. CURRENT CIMMERIA IMPLEMENTATION; not tested live.
 
 ## 4 How it should turn (step 4)
 
@@ -160,7 +160,7 @@ For the orchestrator. `work-packets-ad4c.md` line 170 asks K08 and D17 to add th
 | D17-A1 | Hover idle: the server sends no animation for idle; the stock tree plays `Idle1`/`Idle2_Idle` itself. Probe: `TEST ONLY / NOT TESTED LIVE` drone at rest shows the idle hover | step 2 | STRONGLY INFERRED |
 | D17-A2 | Locomotion: a moving drone shows the `run` frame; the row records it as Known limitation, not a server bug | step 3 | ORIGINAL CLIENT VERIFIED (asset) |
 | D17-A3 | Turning: whole-pawn yaw at the server cap (20000 units/s); the row links D-NM34 and passes only on its decision | step 4 | CURRENT CIMMERIA IMPLEMENTATION |
-| D17-A4 | Hover height: the spawn Z puts the drone off the ground the way it looked in 2009, or the row is UNRESOLVED | § 3 | UNRESOLVED |
+| D17-A4 | Hover height: the spawn Z puts the drone off the ground the way it looked in 2009, or the row is UNRESOLVED; the row also records that the movement tick clamps a moving NPC's Y to the navmesh floor, so a hover height survives only while the drone stands still | § 3 | UNRESOLVED |
 | D17-A5 | Attack, hit and death rows stay `client-patch` until K08 lands; without K08 the server rows play nothing | step 2 | ORIGINAL CLIENT VERIFIED (absence) |
 | D17-A6 | Sound: none (M7); effects: the generic event sets 300 and 15 are recorded as Not tested on this body | step 5 | Known limitation / Not tested |
 
