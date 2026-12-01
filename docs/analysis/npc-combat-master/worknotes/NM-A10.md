@@ -372,3 +372,5 @@ If any lane fails, do not fix it. Return `blocked` with the failing tests and th
 ### A10 acceptance, amended
 
 - **A10-5 (added): open until NM-A10c.** The NPC-vs-NPC retry path is unverified, and `finish_aim` does not model it yet. TEST ONLY / NOT TESTED LIVE.
+
+- **A10-5: closed by NM-A10c.** Cause: `npc_ai_retry_sweep` runs a snapshot (`to_run`); an earlier fighter in the same sweep killed a later one (arena NID guard, `dispatch.rs`), and `npc_ai_fight` on the corpse found an empty threat list and leashed it from Dead on `threat_empty`. The tick path re-checks state per NPC. Fix: `run_due_retries` re-checks `Fighting` per id (1 runtime file). `finish_aim` now runs `npc_ai_retry_sweep`. Guard: `facing_gate::tests::a_retry_for_an_npc_killed_mid_sweep_is_dropped` (revert proof: Leashing instead of Dead). TEST ONLY / NOT TESTED LIVE.
