@@ -114,6 +114,7 @@ The tree and the clips are read from the cooked package. The source files label 
 | Stop behaviour | `stop_npc_movement` then `face_target` at `chase/mod.rs:136-137` and `:376-379` | `re/movement-rotation-integration.md:165, 182` | CURRENT CIMMERIA IMPLEMENTATION |
 | Root motion | `RootBoneOption` absent; `RootMotionMode` not read (U6) | `re/movement-rotation-integration.md:83, 86, 202` | UNRESOLVED |
 | Leash and return | Test scenario only (`registry/test-readiness.md:81`); no leash evidence recorded | `registry/test-readiness.md:81` | Not researched: NM-D25 to list |
+| Respawn | works in UAT (Z12 row 9, NF-15 PASS) | `evidence/uat-row-map-3.md:63` | CURRENT CIMMERIA IMPLEMENTATION |
 
 ## 10. Aggro presentation
 
@@ -125,7 +126,7 @@ The tree and the clips are read from the cooked package. The source files label 
 
 ## 11. Issues
 
-Each row: evidence, cause if known, fix packet, verification, status. The four observations of her § 2.3 map to rows I1, I2, I3 and I4. Observation numbering follows the sentences of `evidence/lomiada-addendum-2026-12-01.txt` § 2.3 (lines 79-85): **a** moved towards and ran away, **b** running animation while rotating and pursuing, **c** stepped turning, **d** combat animation and presentation unsatisfactory.
+Each row: evidence, cause if known, fix packet, verification, status. The four observations of her § 2.3 map to rows I1 to I4; I12 to I16 come from the UAT of PR #2100. Observation numbering follows the sentences of `evidence/lomiada-addendum-2026-12-01.txt` § 2.3 (lines 79-85): **a** moved towards and ran away, **b** running animation while rotating and pursuing, **c** stepped turning, **d** combat animation and presentation unsatisfactory.
 
 | ID | Issue | Evidence | Cause if known | Fix packet | Verification | Status |
 |---|---|---|---|---|---|---|
@@ -134,12 +135,17 @@ Each row: evidence, cause if known, fix packet, verification, status. The four o
 | I3 | Run clip speed does not match server speed (feet skate); part of the pursuit look (obs. 2.3 **b**) | `re/movement-rotation-integration.md:19, 104, 189` | 975 UU/s clip vs 600 UU/s server | NM-T06 (decision: accept, client patch, or move speed) | owner decision first | open (decision) |
 | I4 | Combat animation and presentation unsatisfactory (obs. 2.3 **d**) | `audit/creatures-mechanicals.md:204` (76-2); `re/oneshot-route.md:60, 117` | Old sequence 3100 plays no clip; route not deployed (addendum § 2 row 2.3, "likely"); body has no `CachedNodeNames` (NM-C01) | NM-C14a (rows on main, #2132); NM-V00 (lab probe, not run); NM-K05 (patch, if the route fails) | NM-V00 V00-1 (`sAttack1` plays on the ScavDog); not run | open |
 | I5 | No hit or death sound (M9) | `re/sound-inventory.md:157`; `audit/creatures-mechanicals.md:205` | Bank present; no cooked row names `mob_scav/` paths | NM-E13 (per roster-defects row 30) | lab | open (Known limitation) |
-| I6 | Attack sound and effect may not play at runtime | `db/resources/Events/Seed/scavdog_events.sql:36`; `registry/roster-owners.md` | Runtime resolution of `mob_scav/s/attack` UNRESOLVED (U3) | NM-C14 (whether `pfx1`/`sfx1` carry over) | lab | UNRESOLVED |
+| I6 | Attack sound and effect may not play at runtime | `db/resources/Events/Seed/scavdog_events.sql:36`; `registry/roster-owners.md`; UAT #2100 Z12 rows 2-3 PASS (effect, attack sound), `evidence/uat-row-map-3.md:56-57` | Runtime resolution of `mob_scav/s/attack` UNRESOLVED (U3) | NM-C14 (whether `pfx1`/`sfx1` carry over) | lab | UNRESOLVED |
 | I7 | Ranged hit may not show a hit reaction | `re/oneshot-route.md:106`; `registry/bindings-organic.md:121` | Op 1412 path has no cache; standby edit (a) | NM-V03 probe (per `re/oneshot-route.md:117`) | lab | open (UNRESOLVED) |
-| I8 | Death presentation not observed | `registry/bindings-organic.md:122` | Route cited; not observed | NM-V03 family (lab); NM-C08 for effects | lab | open (not observed) |
+| I8 | Death presentation: animation present in UAT, effects and pose not observed | `evidence/uat-row-map-3.md:62` (Z12 row 8, NF-09 PASS) | Route cited (`registry/bindings-organic.md:122`); effects and pose not observed | NM-V03 family (lab); NM-C08 for effects | lab | open (effects and pose not observed) |
 | I9 | No client name; the template is nameless | `entity_templates.sql:169`; `worknotes/nm-d02-log-names.md` § 3 | No client text names the body | none (UNRESOLVED) | none | UNRESOLVED |
 | I10 | Original attack range, cover and role | Not researched | — | NM-B14 (role table, gap row) | — | Not researched |
-| I11 | Aggro recognition, leash and return, respawn, multiplayer ownership presentation (her § 12.2 list) | Not researched in this packet | — | NM-S02 row; NM-E05 audit; NM-D25 to list | lab | Not researched |
+| I11 | Aggro recognition, leash and return, multiplayer ownership presentation (her § 12.2 list) | Not researched in this packet | — | NM-S02 row; NM-E05 audit; NM-D25 to list | lab | Not researched |
+| I12 | Bite animation missing (Z12 row 1) | `evidence/uat-row-map-3.md:55-63` (row 1, NF-07, FAIL) | Not traced in this packet | NM-C14a rows and NM-C14 | NM-V00 V00-1 | open; class: Current Cimmeria runtime observed (tester's note) |
+| I13 | Bite, sound and damage not synchronized (row 4) | `evidence/uat-row-map-3.md:55-63` (row 4, NF-01, FAIL) | Not traced in this packet | NM-C14 | lab | open; class: Current Cimmeria runtime observed (tester's note) |
+| I14 | Turning shows abrupt snapping (row 5) | `evidence/uat-row-map-3.md:55-63` (row 5, NF-05, FAIL) | Not traced in this packet | NM-B02 (for I2 also NM-T06 and NM-T07) | lab | open; class: Current Cimmeria runtime observed (tester's note) |
+| I15 | Hit animation missing (row 7) | `evidence/uat-row-map-3.md:55-63` (row 7, NF-08, FAIL) | Not traced in this packet | NM-C11, then NM-C14 | lab | open; class: Current Cimmeria runtime observed (tester's note) |
+| I16 | Attacker name missing from the combat log | `evidence/uat-row-map-3.md:65`; `evidence/uat-row-reconciliation.md:86` | Not traced in this packet | NM-D19 (D-NM15, gated) | lab | open; class: Current Cimmeria runtime observed (tester's note) |
 
 ## 12. Contract C17 stages
 
