@@ -233,7 +233,7 @@ No new opcode, property or client patch is needed: the turn is driven by the yaw
 
 - Q4: whether `0x00608320` restarts a turn clip that is playing when the stance changes.
 - Q5: behaviour after a clip ends during a turn of more than 180° (one clip or two).
-- Q8 row 9: whether `PlaybackChooser` one-shots drop the turn node's weight.
+- Q8 row 6 (closing table row 9): whether `PlaybackChooser` one-shots drop the turn node's weight.
 - Q9: where `BS_HumanMale` binds `AvatarAnimTree`.
 - Q6/Q10: the yaw the filter writes in the rows after a snap above about 90 degrees (0x4001 fold).
 - All of the above are lab questions for NM-T06/V07, under the lab rules (ask first).
