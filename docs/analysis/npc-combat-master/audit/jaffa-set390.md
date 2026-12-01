@@ -8,7 +8,7 @@ Status: TEST ONLY / NOT TESTED LIVE. Only template 82 has tester rows (Z14, `evi
 
 - The 50 templates below are the `| Jaffa | NM-E03 | audit | set-390 |` rows of `registry/roster-owners.md` (contract C13; the register wins over any packet list).
 - The set-390 human templates 151, 152 and 1341 belong to NM-E02, not here.
-- Lineup clones (1429, 1430, 1455-1475, 1482-1484, 1497-1516, 1523, 1524) and preserve-passive rows get their headings in NM-E19's files.
+- Lineup clones (1453, 1455-1475, 1482-1484, 1486, 1488-1492, 1494, 1497-1516, 1523, 1524) and preserve-passive rows get their headings in NM-E19's files.
 - `audit/jaffa.md` is NM-E03a's file (the armed Jaffa). Before NM-E18 the `--require-audits` check reads `jaffa.md` only, so this file is not run through it.
 
 ## Audit format (shared, copied from the spec)
