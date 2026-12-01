@@ -2,6 +2,8 @@
 
 > Handoff 14 Wave E. Contract and dispatch rules: [work-packets.md](work-packets.md). Ledger: [README.md](README.md).
 
+> **Re-sliced 2026-12-01 (architect gate).** NM-E02..E06 below are superseded by [work-packets-gate2.md § Wave E1](work-packets-gate2.md#wave-e1-npc-combat-mastere1-integration): E02, E04, E05 and E06 re-scoped to their non-lineup `audit` rows, E03 split into NM-E03a (set 4, staff family, no-set Jaffa) and NM-E03b (set 390), and the 85 lineup clone rows and 241 `preserve-passive` rows moved to the new NM-E19 (generated headings, its own PR, [§ NM-E19](work-packets-gate2.md#nm-e19-generated-headings-for-passive-and-lineup-rows-new)). Why: `--require-audits` needs a heading for every `audit` and `preserve-passive` row, so the old one-file specs were several times the 40k budget. Wave E1 merged as #2130 (E02, E03a, E03b, E04, E05, E06); NM-E01 merged in #2124. NM-E07 and E08 (wave E2) are unchanged and wait on OD-8.
+
 ## Wave E1
 
 ### NM-E01 Inventory revalidation and the ability evidence registry

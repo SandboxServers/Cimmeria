@@ -186,7 +186,7 @@
 
 **Goal.** Ancient Drone: no attack animation, effect, sound or death; body 81 has no SequenceListPlayer (NY-54c).
 
-**Gate.** Spec at gate. D-NM10 is approved; unless NM-C02/NM-C10 find a server route, NM-K08 ([work-packets-k2.md](work-packets-k2.md)) builds the client patch and this packet adds the server rows that drive it.
+**Gate.** Ruled 2026-12-01 ([work-packets-gate2.md § NM-D17](work-packets-gate2.md#nm-d17-ancient-drone-81)): no server route, so no spec until NM-K08 merges. D-NM10 is approved; unless NM-C02/NM-C10 find a server route, NM-K08 ([work-packets-k2.md](work-packets-k2.md)) builds the client patch and this packet adds the server rows that drive it.
 
 **Files.**
 

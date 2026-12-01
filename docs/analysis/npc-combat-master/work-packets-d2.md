@@ -13,7 +13,7 @@
 
 **Goal.** Fighter: no sounds, no combat animations; hit intermittent; idles after death.
 
-**Gate.** Spec at gate from NM-C02 (bindings), NM-C05 (hit names) and NM-C09 (sounds).
+**Gate.** Written 2026-12-01: [work-packets-gate2.md § NM-D07](work-packets-gate2.md#nm-d07-straegis-fighter-78-attack-presentation-row) replaces this section. Starts after NM-C13b reaches `main` (Y4 order: C13b, D07, D10).
 
 **Files.**
 
@@ -56,7 +56,7 @@
 
 **Goal.** Beacon: doubtful attack animation, beam stays after death, "must not count as finished". D-NM16 keeps its placeholder damage.
 
-**Gate.** Spec at gate after NM-A12 (cleanup) merges.
+**Gate.** [work-packets-gate2.md § NM-D08](work-packets-gate2.md#nm-d08-straegis-beacon-77): no spec yet. NM-A12a has merged (#2127); NM-D08 waits on NM-A12b-2 merged ([work-packets-a12b.md](work-packets-a12b.md); OD-10 answered 2026-12-01).
 
 **Files.**
 
@@ -99,7 +99,7 @@
 
 **Goal.** Armed human (spawn 14360): fires without a shot animation, aims late, hit animation intermittent, audio not synchronous.
 
-**Gate.** Spec at gate from NM-A02 (which cast lacks the sequence), NM-A10 (facing) and NM-C11 (hit coverage).
+**Gate.** Written 2026-12-01 and split: [NM-D09a](work-packets-gate1.md#nm-d09a-smg-stance-and-shot-trace-for-bs_humanmale-1395-24-10) (RE trace; done on its branch, verdict exists-plays-today) and [NM-D09b](work-packets-gate1.md#nm-d09b-armed-human-presentation-rows-blockedevidence-on-nm-d09a) (rows). Architect ruling 2026-12-01: NM-D09b closes with no rows when D09a merges; the residual audio goes to NM-D18 and the live check to NM-V04.
 
 **Files.**
 
@@ -141,7 +141,7 @@
 
 **Goal.** No projectile from the staff, unsynchronised sound and damage, no hit animation; the Guard and Lieutenant differ on ranged sync.
 
-**Gate.** Spec at gate from NM-C08. The projectile travel delay is decided (D-NM6, 2026-11-29: per-projectile, no universal constant). NM-A16 (travel table and loader) and NM-A17 (damage lands on impact) implement it in wave A4 ([work-packets-a3.md](work-packets-a3.md)); this packet adds only the presentation rows and relies on them for the impact timing.
+**Gate.** Written 2026-12-01: [work-packets-gate2.md § NM-D10](work-packets-gate2.md#nm-d10-staff-jaffa-family-34-1380-1381-the-pfxdart-bolt-row) replaces this section; it starts after NM-D07 is in `d2-integration`, and the D2 PR merges after the A4 PR. Original gate note: the projectile travel delay is decided (D-NM6, 2026-11-29: per-projectile, no universal constant). NM-A16 (travel table and loader) and NM-A17 (damage lands on impact) implement it in wave A4 ([work-packets-a3.md](work-packets-a3.md)); this packet adds only the presentation rows and relies on them for the impact timing.
 
 **Files.**
 

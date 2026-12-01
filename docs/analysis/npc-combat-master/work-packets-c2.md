@@ -345,7 +345,7 @@
 
 **Goal.** Part of carried NY-54p: author `npc_ability_presentation` rows and event sets for BattleWalker 70, hostile Malfunctioning Drone 1396 and PRU 4, whose bodies have CachedNodeNames, from the NM-C02 rows marked `server-row-possible`. Also create the shared seed file the D-wave packets append to (contract C10).
 
-**Gate.** Spec at gate for the values: the architect copies the NM-C02 rows (sequence names, NVPs) into this section before dispatch. The file and marker work below is fixed.
+**Gate.** Written 2026-12-01 and split: [NM-C13a](work-packets-gate1.md#nm-c13a-presentation-rows-for-battlewalker-70-and-hostile-drone-1396) (seeds, include, marker blocks, live-DB tests) and [NM-C13b](work-packets-gate1.md#nm-c13b-sequence-overrides-for-3128-3130) (sequence overrides). Those sections replace this one; both ship in the C3 PR.
 
 **Files.**
 
