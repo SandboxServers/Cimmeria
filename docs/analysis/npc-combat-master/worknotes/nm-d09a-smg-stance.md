@@ -71,7 +71,7 @@ Server-controlled inputs, each with its current state:
 | `WP-Human.WP_SMG_1A` in the NPC's appearance components | `pawn+0x410` slot map has slot `Weapon`; stance byte 2 | seeded on 1395 (`entity_templates_debug_area_roster.sql:7`), 24 (`entity_templates.sql:438`), 10 (`entity_templates.sql:37`) | CURRENT CIMMERIA IMPLEMENTATION |
 | `onSequence` seq 15 on event 1001, Source = the NPC | the script runs at all | sent in the launch pass (NM-A02, `nm-a02-sync.md`) | CURRENT CIMMERIA IMPLEMENTATION (test) |
 | NVP `getAmmoType=false` | ammo key falls back to `Standard` | sent on NPC phase sequences (`crates/cell-combat/src/cell/abilities/use_ability/npc_weapon_nvps.rs:13`) | CURRENT CIMMERIA IMPLEMENTATION; that the NVP overrides the named var is STRONGLY INFERRED |
-| Template weapon_item_id | whether an item id gates the shot | 21 on 1395 and 24, NULL on 10; no server runtime consumer reads it (aggro.rs:106, re/ashrak-weapon.md lines 51-52), so the server sends no item id to the client | CURRENT CIMMERIA IMPLEMENTATION (code and seed read); whether the client keys the shot to an NPC item id is UNRESOLVED |
+| Template weapon_item_id | whether an item id gates the shot | 21 on 1395 and 24, NULL on 10; no server runtime consumer reads it (crates/cell-combat/src/cell/combat/threat/aggro.rs:106; docs/analysis/npc-combat-master/re/ashrak-weapon.md lines 51-52), so the server sends no item id to the client | CURRENT CIMMERIA IMPLEMENTATION (code and seed read); whether the client keys the shot to an NPC item id is UNRESOLVED |
 | Target id with a client pawn, Witness view inside the cull radius | tracer direction; no drop | `ability_sequence_args` (`hit-reaction-pipeline.md` NY-03) | CURRENT CIMMERIA IMPLEMENTATION |
 | `BSF_InCombat`, `onMeleeRangeUpdate` | not needed for `TwoHanded` | n/a | STRONGLY INFERRED |
 
@@ -83,9 +83,9 @@ No other server-controlled input that gates the one-shot was found in the source
 |---|---|---|---|---|
 | 1395 NR36 armed human | `exists-plays-today` | present in `TwoHanded` | ORIGINAL CLIENT VERIFIED (clips, stance rows); STRONGLY INFERRED (client links, F1 and F4) | Strongly inferred; Not tested |
 | 24 NID Guard | `exists-plays-today` | present in `TwoHanded` | ORIGINAL CLIENT VERIFIED (clips, stance rows); STRONGLY INFERRED (client links, F1 and F4) | Strongly inferred; Not tested |
-| 10 Col Marsh (pet) | `exists-plays-today` (559 only; 595 melee not traced, open item 3) | present in `TwoHanded` | ORIGINAL CLIENT VERIFIED (clips, stance rows); STRONGLY INFERRED (client links, F1 and F4) | Strongly inferred; Not tested |
+| 10 Col Marsh (pet) | `exists-plays-today` (559 only; 595 melee not traced, open item 3); weapon_item_id NULL, not a gate on this evidence (F4) | present in `TwoHanded` | ORIGINAL CLIENT VERIFIED (clips, stance rows); STRONGLY INFERRED (client links, F1 and F4) | Strongly inferred; Not tested |
 
-Server state that must hold: the four "Current state" rows in F4. They all hold in the seeds and code today. If 1395 still shows no recoil in the lab, the cause is client-side or one of the STRONGLY INFERRED links (NVP override, stance byte write, import resolution); lab row V04-2 decides.
+Server state that must hold: the first four rows of the F4 table (WP_SMG_1A in the appearance components, onSequence seq 15 on event 1001, the getAmmoType=false NVP, a target with a client pawn inside the cull radius). They all hold in the seeds and code today. The weapon_item_id row is not a precondition on this evidence (NULL on 10, no server consumer; the client side is UNRESOLVED), and the BSF_InCombat row is not needed. If 1395 still shows no recoil in the lab, the cause is client-side or one of the STRONGLY INFERRED links (NVP override, stance byte write, import resolution); lab row V04-2 decides.
 
 ## f6 for D09b
 
