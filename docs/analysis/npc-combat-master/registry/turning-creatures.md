@@ -24,12 +24,12 @@ Input to: NM-T06 (turn sequencing) and NM-D29 (rooted bodies; `ROOTED_BODY_SETS`
 
 - `registry/bindings-organic.md`, `registry/bindings-mechanical.md`: the body set list and template ids.
 - `re/twilla-top-tree.md` (NM-D22) and `re/twilla-upper-half.md` (NM-D21): how the Twilla top half is attached and what turns it.
-- `re/titan-restoration.md`, `re/straegis-titan-animation-path.md` § 6:
+- `re/titan-restoration.md`; `docs/reverse-engineering/findings/straegis-titan-animation-path.md` § 6:
   - `Default__Pawn` RotationRate is 20000 (Engine.u).
   - `SGWGame.u` has no `RotationRate` name, so no SGW class overrides it.
   - ORIGINAL CLIENT VERIFIED.
-- `creature-animation-path.md` § 4: `UAnimNodeBlendBySpeed` vfunc_96 at `0x00684c90` picks a child from the owner's Velocity length (actor+0xf4..0xfc), or its Acceleration when `bUseAcceleration` is set. ORIGINAL CLIENT VERIFIED.
-- `horden-assets.md` H4: whether server-driven movement fills the remote pawn's Velocity is UNRESOLVED.
+- `docs/reverse-engineering/findings/creature-animation-path.md` § 4: `UAnimNodeBlendBySpeed` vfunc_96 at `0x00684c90` picks a child from the owner's Velocity length (actor+0xf4..0xfc), or its Acceleration when `bUseAcceleration` is set. ORIGINAL CLIENT VERIFIED.
+- `docs/reverse-engineering/findings/horden-assets.md` H4: whether server-driven movement fills the remote pawn's Velocity is UNRESOLVED.
 - `crates/cell-combat/src/cell/service/npc_ai/turn_rate.rs`:
   - `NPC_TURN_RATE_UNITS_PER_SEC = 20000.0`, which is 109.86 deg/s, or about 0.19 rad per 100 ms row.
   - No yaw is written after death.
@@ -74,7 +74,7 @@ The packages are self-contained for animation. Their only external animation imp
 | S1 | Export classes `SkelControl*`, `AnimNodeAimOffset`, `SGWAnim_*Turn*` or any class with `Turn` in all 15 packages | QA, read; other two byte-identical (§ 1.1) | none | absent-verified |
 | S2 | Names `RotationRate`, `RotationRateZ`, `bRotateToDesired`, `DesiredRotation`, `AimOffset`, `AnimNodeAimOffset`, `SkelControlLookAt`, `SkelControlSingleBone` | same | none in any of the 15 | absent-verified |
 | S3 | Names containing `Turn`, `Strafe`, `Hover`, `Yaw`, `Look`, `Direction` (case-insensitive) | same | none | absent-verified |
-| S4 | `RotationRate` in `SGWGame.u` | per `straegis-titan-animation-path.md` § 6 | none; `Default__Pawn` 20000 applies | as recorded there; not re-run here |
+| S4 | `RotationRate` in `SGWGame.u` | per `docs/reverse-engineering/findings/straegis-titan-animation-path.md` § 6 | none; `Default__Pawn` 20000 applies | as recorded there; not re-run here |
 | S5 | Names `Aim`, `AimSocket`, `AimBone` | same as S1 | `Aim`, `AimSocket` in TwillaTree (sockets, not nodes); `AimBone` in StraegisTitan | found (3 trees) |
 | S6 | External animation imports | same | only `MOB_AN_Android` → `HF_Animation.Relaxed` | found (3 trees) |
 
@@ -165,7 +165,7 @@ Body class is read from the limb bone names, which are noted in each row. A clas
 - **Locomotion:** no BlendBySpeed and no walk or run clips in either tree, so the body has no locomotion at all. ORIGINAL CLIENT VERIFIED, absent-verified.
 - **Whole mesh rotates:** the engine allows it, because the Twilla is an ordinary pawn whose yaw turns both halves. It must not rotate (Lomiada § 2.8; NM-D29). STRONGLY INFERRED from `re/twilla-top-tree.md` and `re/twilla-upper-half.md` step 3.
 - **Separate part rotates:**
-  - The top mesh rides the `TopSocket` BodySocket (#192, bone `SOCKET`, offset 0,0,-208.5).
+  - The top mesh rides the `TopSocket` skeletal mesh socket (#192, bone `SOCKET`, offset 0,0,-208.5), which a BodySocket (slot `Weapon`) names.
   - It has no entity of its own, no bone controller and no look-at node in either tree. ORIGINAL CLIENT VERIFIED (`re/twilla-top-tree.md`, S1).
   - Its facing is the pawn rotation plus the bottom pose, so it cannot turn on its own without a client patch. STRONGLY INFERRED (`re/twilla-upper-half.md`).
 - **Aim:** the names `Aim` and `AimSocket` are sockets (projectile origin), not aim nodes (S5).
@@ -183,7 +183,7 @@ Body class is read from the limb bone names, which are noted in each row. A clas
   - Known limitation. ORIGINAL CLIENT VERIFIED (lengths); the link to the report is STRONGLY INFERRED.
 - **Other clips:** Spawn 1.167, mAttack1 2.133, RAttack1 2.167, Hit 0.2, Hit2 0.733, Death1 2.467, Death2 3.433.
 - **Body set:** `MOB_AncientDrone_BS` [35].
-- **Whole mesh rotates:** yes. A stepped turn is the pawn yaw arriving in 0.19 rad steps every 100 ms with no client-side blend. The client side is U5/NM-T01, UNRESOLVED; the server fix is D-NM34.
+- **Whole mesh rotates:** yes. On the server, the yaw cap (`turn_rate.rs`) gives at most about 0.19 rad per 100 ms row (CURRENT CIMMERIA IMPLEMENTATION); whether the client blends between rows is UNRESOLVED (U5), so whether this looks stepped on the client is UNRESOLVED. The client side is U5/NM-T01, UNRESOLVED; the server fix is D-NM34.
 
 ### 2.9 Templates 69 and 1396 (lineup 1565), Goa'uld drone (Malfunctioning Drone): hover
 
@@ -261,7 +261,7 @@ Body class is read from the limb bone names, which are noted in each row. A clas
 | biped creature | Carnosaur 71 | rotate whole pawn at RotationRate | as quadruped |
 | walker | BattleWalker 70, Fighter 78, Titan 79/1570, drone tank 1563 | rotate whole pawn at RotationRate | as quadruped. The Titan has no runtime tree (`re/titan-restoration.md`) |
 | flyer | drone flyer 4/145/1564 | rotate whole pawn at RotationRate | as quadruped |
-| hover | Ancient Drone 81, Goa'uld drone 69/1396 | rotate whole pawn at RotationRate | As quadruped. The Ancient Drone's stiffness comes from its 0.033 s placeholder locomotion clips: Known limitation, ORIGINAL CLIENT VERIFIED. A turn cannot fix that; this is for NM-T06 and the owner |
+| hover | Ancient Drone 81, Goa'uld drone 69/1396 | rotate whole pawn at RotationRate | As quadruped. The Ancient Drone's `Walk` and `run` clips are 0.033 s placeholders (ORIGINAL CLIENT VERIFIED, Known limitation); that they cause the reported stiffness is STRONGLY INFERRED, and they play only if the pawn's Velocity is non-zero (open item 2, H4). A turn cannot fix that; this is for NM-T06 and the owner |
 | rooted | Twilla Tree 80/1561 (`MOB_TwillaTree.BS_MOB_TwillaTree`) | never rotate | The top half has no own entity, controller or look-at: ORIGINAL CLIENT VERIFIED (`re/twilla-top-tree.md`). Its facing is the pawn yaw: STRONGLY INFERRED (`re/twilla-upper-half.md`). So "rotate part only" is impossible without a client patch, and any server yaw change turns the whole tree. Lomiada § 2.8 asks for no turn. Matches D-NM35 and NM-D29's `ROOTED_BODY_SETS` |
 | stationary (extra class) | Straegis Beacon 77/1568 | UNRESOLVED | No locomotion (ORIGINAL CLIENT VERIFIED), but nothing shows whether the original turned it. Do not add it to `ROOTED_BODY_SETS` without an owner call. A "never rotate" rule would be RECONSTRUCTED |
 
@@ -272,7 +272,7 @@ NM-D29 needs one row in `ROOTED_BODY_SETS`, the Twilla. This registry adds no ot
 ## 4 Open items
 
 1. **U5 (NM-T01):** whether the client smooths, clamps or snaps a remote pawn's yaw between rows. This decides whether the server rate of 20000 alone looks smooth. UNRESOLVED.
-2. **Velocity, `horden-assets.md` H4:** whether server movement sets the remote pawn's Velocity, which BlendBySpeed reads to pick idle, walk or run. If it stays zero, every row above idles while moving. UNRESOLVED.
+2. **Velocity, `docs/reverse-engineering/findings/horden-assets.md` H4:** whether server movement sets the remote pawn's Velocity, which BlendBySpeed reads to pick idle, walk or run. If it stays zero, every row above idles while moving. UNRESOLVED.
 3. **Ancient Drone placeholder clips:** `Walk` and `run` are 0.033 s (§ 2.8). A real hover-move clip needs a client asset change, so it needs an owner decision. Known limitation.
 4. **Goa'uld drone `Attack2` in the third speed band** (§ 2.9): at high speed it would play the attack clip. Not tested.
 5. **BlendBySpeed Constraints:** ScavDog [8] and Ancient Drone [13] use the engine default, whose values were not read. Rhinolion [9] and Lenny [32] were not recorded in this pass. UNRESOLVED.
