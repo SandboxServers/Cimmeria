@@ -53,7 +53,7 @@ ORIGINAL CLIENT VERIFIED; Original asset verified (names, export numbers and `Se
 
 ### F3. The 559 shot plays `sRecoilBlend` / `cRecoilBlend` through the `Weapon` KD
 
-- 559 'Automatic Weapon Auto Attack' has `event_set_id = 15` (`abilities.sql`, seed line 5252 block). Event set 15 holds sequence 15 = event 1001, `KIS-abilities_human.KIS-SA_Burst_Source` (`event_sets_sequences.sql`, `sequences.sql`). The test `npc_ability_animation.rs:184` asserts set 15. CURRENT CIMMERIA IMPLEMENTATION; Current Cimmeria runtime observed is not claimed.
+- 559 'Automatic Weapon Auto Attack' has `event_set_id = 15` (`abilities.sql`, seed line 5252 block). Event set 15 holds sequence 15 = event 1001, `KIS-abilities_human.KIS-SA_Burst_Source` (`event_sets_sequences.sql`, `sequences.sql`). The test `crates/cell-catalog/src/cell/spawner/tests/npc_ability_animation.rs:184` asserts set 15. CURRENT CIMMERIA IMPLEMENTATION; Current Cimmeria runtime observed is not claimed.
 - Reconciliation: the gate spec says the 559 cast sends "set 3's Source sequence (seq 3, `KIS-SA_Sing_Source`)". The seeds say set 15 / seq 15 / `KIS-SA_Burst_Source`. Sequence 3 is the Sing script (event set 3, ability 584). Template 24's ability set is 3 (`entity_templates.sql:438`), which is probably the source of the "set 3" wording. This trace follows the seed: seq 15. Both scripts play the same two clips (below), so the verdict does not depend on which is sent.
 - In `KIS-abilities_human.upk`, `KIS-SA_Burst_Source` (export 2593) PlayOneShot 1380 uses node `cRecoilPlayer` and links its `AnimationName` to SeqVar_Name 3250 `cRecoilBlend`; PlayOneShot 1381 uses node `sRecoilPlayer` and links SeqVar_Name 3249 `sRecoilBlend`. Both have `PriorityOverride = 12`. ORIGINAL CLIENT VERIFIED; Original asset verified.
 - `KIS-SA_Sing_Source` (export 2613) PlayOneShot 1399 links SeqVar_Name 3325 `cRecoilBlend`, and 1401 links 3326 `sRecoilBlend`. ORIGINAL CLIENT VERIFIED.
@@ -70,19 +70,20 @@ Server-controlled inputs, each with its current state:
 |---|---|---|---|
 | `WP-Human.WP_SMG_1A` in the NPC's appearance components | `pawn+0x410` slot map has slot `Weapon`; stance byte 2 | seeded on 1395 (`entity_templates_debug_area_roster.sql:7`), 24 (`entity_templates.sql:438`), 10 (`entity_templates.sql:37`) | CURRENT CIMMERIA IMPLEMENTATION |
 | `onSequence` seq 15 on event 1001, Source = the NPC | the script runs at all | sent in the launch pass (NM-A02, `nm-a02-sync.md`) | CURRENT CIMMERIA IMPLEMENTATION (test) |
-| NVP `getAmmoType=false` | ammo key falls back to `Standard` | sent on NPC phase sequences (`npc_weapon_nvps.rs:13`) | CURRENT CIMMERIA IMPLEMENTATION; that the NVP overrides the named var is STRONGLY INFERRED |
+| NVP `getAmmoType=false` | ammo key falls back to `Standard` | sent on NPC phase sequences (`crates/cell-combat/src/cell/abilities/use_ability/npc_weapon_nvps.rs:13`) | CURRENT CIMMERIA IMPLEMENTATION; that the NVP overrides the named var is STRONGLY INFERRED |
+| Template weapon_item_id | whether an item id gates the shot | 21 on 1395 and 24, NULL on 10; no server runtime consumer reads it (aggro.rs:106, re/ashrak-weapon.md lines 51-52), so the server sends no item id to the client | CURRENT CIMMERIA IMPLEMENTATION (code and seed read); whether the client keys the shot to an NPC item id is UNRESOLVED |
 | Target id with a client pawn, Witness view inside the cull radius | tracer direction; no drop | `ability_sequence_args` (`hit-reaction-pipeline.md` NY-03) | CURRENT CIMMERIA IMPLEMENTATION |
 | `BSF_InCombat`, `onMeleeRangeUpdate` | not needed for `TwoHanded` | n/a | STRONGLY INFERRED |
 
-No item id in visible equipment, stance state or other NVP gates the one-shot. A ranged NPC needs no new row.
+No other server-controlled input that gates the one-shot was found in the sources read (not-searched-exhaustively: no Ghidra read of the native appearance and stance code, no lab run). That the item id and the stance state do not gate it is STRONGLY INFERRED, not verified. A ranged NPC needs no new row on this evidence.
 
 ## Verdict per template
 
-| Template | Attack (shot) | Hit clips | Status |
-|---|---|---|---|
-| 1395 NR36 armed human | `exists-plays-today` | present in `TwoHanded` | Strongly inferred; Not tested |
-| 24 NID Guard | `exists-plays-today` | present in `TwoHanded` | Strongly inferred; Not tested |
-| 10 Col Marsh (pet) | `exists-plays-today` | present in `TwoHanded` | Strongly inferred; Not tested |
+| Template | Attack (shot) | Hit clips | Evidence class | Status |
+|---|---|---|---|---|
+| 1395 NR36 armed human | `exists-plays-today` | present in `TwoHanded` | ORIGINAL CLIENT VERIFIED (clips, stance rows); STRONGLY INFERRED (client links, F1 and F4) | Strongly inferred; Not tested |
+| 24 NID Guard | `exists-plays-today` | present in `TwoHanded` | ORIGINAL CLIENT VERIFIED (clips, stance rows); STRONGLY INFERRED (client links, F1 and F4) | Strongly inferred; Not tested |
+| 10 Col Marsh (pet) | `exists-plays-today` (559 only; 595 melee not traced, open item 3) | present in `TwoHanded` | ORIGINAL CLIENT VERIFIED (clips, stance rows); STRONGLY INFERRED (client links, F1 and F4) | Strongly inferred; Not tested |
 
 Server state that must hold: the four "Current state" rows in F4. They all hold in the seeds and code today. If 1395 still shows no recoil in the lab, the cause is client-side or one of the STRONGLY INFERRED links (NVP override, stance byte write, import resolution); lab row V04-2 decides.
 
@@ -95,10 +96,10 @@ None. No verdict is `server-row-possible`, so NM-D09b closes under its `exists-p
 - `WP-Human.upk` export 137 (`WP_SMG_1A`) tagged properties.
 - `BS_HumanMale.upk` export 57 (`BodyStances`, `CachedNodeNames`).
 - `HM_Animation.upk` every AnimSet export (1856-1864) and their AnimSequence names and lengths.
-- `KIS-abilities_human.upk` exports 1380, 1381, 1399, 1401 (PlayOneShot), 3249, 3250, 3325, 3326 (SeqVar_Name), 2986, 3487.
+- `KIS-abilities_human.upk` exports 1380, 1381, 1399, 1401 (PlayOneShot), 3249, 3250, 3325, 3326 (SeqVar_Name).
 - Seeds: `abilities.sql` (559, 595), `event_sets_sequences.sql` (set 15), `sequences.sql` (3, 15), `entity_templates.sql` (10, 24), `entity_templates_debug_area_roster.sql` (1395).
 - Docs: `npc-ranged-weapon-fx-kismet.md`, `npc-ranged-weapon-fx-native.md`, `hit-reaction-pipeline.md`, `creature-animation-path.md`, `bindings-humanoid.md`, `nm-a02-sync.md`, `NM-C11.md`.
-- Code: `npc_weapon_nvps.rs`, `npc_ability_animation.rs`.
+- Code: `crates/cell-combat/src/cell/abilities/use_ability/npc_weapon_nvps.rs`, `crates/cell-catalog/src/cell/spawner/tests/npc_ability_animation.rs`.
 - Tool: `tools/upk_parser.py` as a library with a throwaway scratchpad walker (not committed). No Ghidra.
 
 ## Open items
