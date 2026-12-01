@@ -173,4 +173,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Death presentation (NM-C10)](death-presentation-nm-c10.md) — 74/75 blend list lacks NodeName PlaybackChooser so sDeath1 plays at weight 0; 81 has no Playback; client patch
 - [CombatQueue head-of-line blocking](combatqueue-head-of-line-blocking.md) - one uncached ability id stalls all later combat-log lines; the "+0x14 list" is the CME system's (NM-C07)
 - [Organic binding registry + C15 sweep (NM-C03)](organic-binding-registry-c15.md) — name-table sweep recipe; AMBRat/Rhinolion absences verified; Lenny test Kismet in KIS-abilities_tests
-- [Remote pawn locomotion (NM-T04)](remote-pawn-locomotion-nm-t04.md) — filter Output writes Velocity from positions; creature trees speed-only so Run plays while turning; ScavDog Run 975 vs 600 UU/s
+- [Remote pawn locomotion (NM-T04)](remote-pawn-locomotion-nm-t04.md) — filter Output writes Actor.Velocity (source of the velocity: U7); creature trees speed-only so Run plays while turning; ScavDog Run 975 vs 600 UU/s

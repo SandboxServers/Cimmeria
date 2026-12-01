@@ -14,11 +14,11 @@ Sources read for this packet:
 
 - Every AoI row carries a packed velocity (`update.rs:28-41`; `npc_movement.rs` sets it per step, `movement_stop/mod.rs:87` zeroes it on a stop). `SGWAvatarFilter::Output` writes `Actor.Velocity` (`+0xf4`) from the filter's own velocity, and the speed blend reads its length. **EVIDENCE** for Output; **STRONGLY INFERRED** (from `docs/protocol/position-updates.md` 416-421) that the filter derives that velocity from successive positions and does not take the wire velocity.
 - **The ScavDog tree has no directional node and no turn-in-place.** At any speed above 350 UU/s it plays its forward `run` clip, wherever its body points. When the server moves it along a new heading while its yaw is still catching up at 11° per tick, the dog runs forward-facing while drifting sideways. That is the "runs while it rotates" look. **STRONGLY INFERRED**
-- The humanoid (Jaffa) tree does have directional blends and turn-in-place nodes, so the same rows would make a humanoid strafe instead.
+- The humanoid (Jaffa) tree does have directional blends and turn-in-place nodes, so the same rows would make a humanoid strafe instead. The tree properties are **EVIDENCE**; the strafe look is **STRONGLY INFERRED** (U2).
 - No NPC locomotion clip uses root motion. **STRONGLY INFERRED**: the sequence-level options are absent, and the mesh-component `RootMotionMode` was not read (U6).
-- The ScavDog run clip covers 975 UU/s and the dog has no speed-scaling node. The server moves it at 600 UU/s, so its feet travel about 1.6 times the ground distance: visible skating.
-- The server advances position first and calls `turn_toward` second. `facing_tick` then steps the yaw once. Both changes leave in the same row on the next tick.
-- The fix direction for NM-T06 is to couple yaw to the travel heading in the rows (§ 6), not to change the tick rate.
+- The ScavDog run clip covers 975 UU/s and the dog has no speed-scaling node. The server moves it at 600 UU/s, so its feet travel about 1.6 times the ground distance: visible skating. Numbers **EVIDENCE**; the skating is **STRONGLY INFERRED** and assumes the filter reports 600 UU/s (U8).
+- The server advances position first and calls `turn_toward` second. `facing_tick` then steps the yaw once. Both changes leave in the same row on the next tick. **EVIDENCE** (§ 5).
+- The fix direction for NM-T06 is to couple yaw to the travel heading in the rows (§ 6), not to change the tick rate. **RECONSTRUCTED**.
 
 ## 1. Velocity source and the locomotion node
 
