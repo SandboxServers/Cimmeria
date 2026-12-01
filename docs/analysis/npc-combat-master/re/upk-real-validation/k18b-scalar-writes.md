@@ -6,7 +6,7 @@ Offline only. No lab, no SGW.exe, no write under the client install. Copies live
 
 ## Summary
 
-U2 partial (Name, Object, Int, Float, Bool verified; Byte not run: enum name not readable); U3 verified (NameArray; CopyFrom verified on the fallback source ref 193, the primary source gave an unchanged value); U4 verified; U16 check 4 holds on a tail-less export (#44, runs b-object, b-namearray, b-str).
+U2 verified on copies (twilla; Name, Object, Int, Float, Bool, Byte (NM-K18-FU2 rerun); verify 7/7; audit-names --strict = stock); U3 verified (NameArray; CopyFrom verified on the fallback source ref 193, the primary source gave an unchanged value); U4 verified; U16 check 4 holds on a tail-less export (#44, runs b-object, b-namearray, b-str).
 
 ## Setup
 
@@ -50,7 +50,8 @@ Paths are shown as `stock\` and `out\`. `set-properties` runs the same seven che
 | b-int | U2 Int | twilla | `set-properties ... b-int.upk`; `verify ... --touched 17` | 0; 0 | 7 ok | same as stock baseline | `--properties 16`: DrawWidth = Int(133) (was 132) | verified on copies |
 | b-float | U2 Float | twilla | `set-properties ... b-float.upk`; `verify ... --touched 17` | 0; 0 | 7 ok | same as stock baseline | `--properties 16`: NodeTotalWeight = Float(2.5) (was 1.0) | verified on copies |
 | b-bool | U2 Bool | twilla | `set-properties ... b-bool.upk`; `verify ... --touched 21` | 0; 0 | 7 ok | same as stock baseline | `--properties 20`: bPlaying = Bool(false) (was true) | verified on copies |
-| b-byte | U2 Byte | twilla | not run | - | - | - | - | not run: enum name not readable |
+| b-byte (NM-K18-FU2 rerun) | U2 Byte | twilla | `upk_patch set-properties stock\MOB_TwillaTree.upk out\b-byte.upk --edits json\b-byte.json`; `verify ... --touched 23` | 0; 0 | 7 ok (198 original exports byte-identical, 1 intentionally changed) | same as stock baseline (0 unloadable; 199 audited, 0 not audited) | `upk_info out\b-byte.upk --properties 22`: top-level `RotationCompressionFormat` on export index 22 (ref 23) is a single-element Byte and reads the written value, which differs from stock; property and tag size (1) unchanged. Value not printed here. | verified on copies |
+
 | b-namearray | U3 NameArray | twilla | `set-properties ... b-namearray.upk`; `verify ... --touched 45` | 0; 0 | 7 ok | same as stock baseline | `--properties 44`: CachedNodeNames holds the two names in the reverse of the stock order (raw name indices, not copied here) | verified on copies |
 | b-copyfrom | U3 CopyFrom | twilla | `set-properties ... b-copyfrom.upk` (source export 195); `verify ... --touched 194` | 0; 0 | 7 ok | same as stock baseline | `--properties 193`: BoneName = Name("Origin"), equal to the stock value | value unchanged, write path only (primary source; see fallback) |
 | b-copyfrom-fb | U3 CopyFrom (fallback) | twilla | `set-properties ... b-copyfrom-fb.upk` (source export 193); `verify ... --touched 194` | 0; 0 | 7 ok | same as stock baseline | `--properties 193`: BoneName = Name("SOCKET"), differs from stock `Origin` | verified on copies |
@@ -72,12 +73,15 @@ b-object:      [{"export":45,"name":"RefSkelMesh","array_index":0,"value":{"Obje
 b-int:         [{"export":17,"name":"DrawWidth","array_index":0,"value":{"Int":133}}]
 b-float:       [{"export":17,"name":"NodeTotalWeight","array_index":0,"value":{"Float":2.5}}]
 b-bool:        [{"export":21,"name":"bPlaying","array_index":0,"value":{"Bool":false}}]
+b-byte:        [{"export":23,"name":"RotationCompressionFormat","array_index":0,"value":{"Byte":{"enum_name":"AnimationCompressionFormat","value":"0"}}}]
 b-namearray:   [{"export":45,"name":"CachedNodeNames","array_index":0,"value":{"NameArray":["Playback","PlaybackChooser"]}}]
 b-copyfrom:    [{"export":194,"name":"BoneName","array_index":0,"value":{"CopyFrom":{"export":195}}}]
 b-copyfrom-fb: [{"export":194,"name":"BoneName","array_index":0,"value":{"CopyFrom":{"export":193}}}]
 b-str:         [{"export":45,"name":"AnimationTreeName","array_index":0,"value":{"Str":"MOB_TwillaTree.MOB_TwillaTree_Animtree_Bottom_K18"}}]
 ```
 
-Failures: none. Not run: b-byte (`not run: enum name not readable`; no top-level Byte line in the dump, and no enum name was guessed). Twilla carries Byte properties outside the dumped exports (for example `RotationCompressionFormat` on export index 22, printed as a raw Byte value); `upk_info --properties` and `inspect-export --props` both print the raw value only, so the enum name is not readable with the shipped tools.
+Failures: none. b-byte was first not run (the original spec wanted a readable enum name) and was rerun as NM-K18-FU2 on a fresh stock copy (size 2704312, sha256 30b5840eb7307bf86947d5700d16559f31266f1e5da70e4806bcc946e4015ead, matches the table above). Tools for the rerun: upk_patch sha256 0bd71e01a2f226beec6a4b525d619a924c2e6e343b3d3c33540865e18cc54e2d, upk_info sha256 72d6f7af4062007c1047663aecbc0caadd5baa280fcc4efdb5e94977bb92d7ec
+
+Findings: The K18b spec's "enum name readable" precondition was an architect spec error: Epic 486 byte tags carry no enum name and the writer never writes one (waveKV.md).
 
 Revert proof: n/a: docs-only record (no code changed).
