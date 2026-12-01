@@ -364,15 +364,17 @@ SGW uses a filter-based movement system implemented in `BWFilter.cpp`. The class
 
 ```
 UBWFilter (.\Src\BWFilter.cpp)
-  |-- UBWAvatarFilter        (base BW interpolation filter)
-        |-- USGWAvatarFilter  (SGW-customized filter with velocity damping)
+  |-- UBWAvatarFilter        (BW interpolation filter; registered, never built)
+  |-- USGWAvatarFilter       (SGW filter; built for mobs and players)
 ```
+
+The shipped `SGWGame.u` declares `class SGWAvatarFilter extends BWFilter`, and the client builds only `USGWAvatarFilter`, at the mob and player construction sites ([remote-yaw-filter.md § The classes and who builds them](../analysis/npc-combat-master/re/remote-yaw-filter.md#the-classes-and-who-builds-them), [§ Frame layout](../analysis/npc-combat-master/re/remote-yaw-filter.md#frame-layout), ORIGINAL CLIENT VERIFIED).
 
 All filters are UE3 UObjects with `execInput`, `execOutput`, `execReset`, and `execGetLastInput` UnrealScript-callable methods. The filter is stored at entity offset `+0x394`.
 
 ### Ring Buffer Frame Storage
 
-Both filter types maintain a ring buffer of position frames. Each frame is **0x38 bytes (56 bytes)**:
+Both filter types allocate an array of position frames; `USGWAvatarFilter` uses only three slots: 0 newest, 1 previous, 2 output ([§ Frame layout](../analysis/npc-combat-master/re/remote-yaw-filter.md#frame-layout), ORIGINAL CLIENT VERIFIED). Each frame is **0x38 bytes (56 bytes)**:
 
 ```
 Frame structure (0x38 bytes):
@@ -380,16 +382,19 @@ Frame structure (0x38 bytes):
   +0x04  float    spaceViewportX     (x component of space reference)
   +0x08  float    spaceViewportY     (y component)
   +0x0C  float[3] position           (world position x, y, z)
-  +0x18  float    speed              (scalar speed)
-  +0x1C  float[3] velocity           (velocity vector x, y, z)
-  +0x28  int      yaw                (packed yaw angle, int representation)
+  +0x18  float[3] velocity           (velocity vector x, y, z)
+  +0x24  int      yaw                (packed yaw angle, int representation; +0x28 is YawVelocity, float)
   +0x30  int      pitch              (packed pitch, int representation)
   +0x34  uint8    onGround           (on-ground flag)
 ```
 
+Offsets follow [remote-yaw-filter.md § Frame layout](../analysis/npc-combat-master/re/remote-yaw-filter.md#frame-layout) (ORIGINAL CLIENT VERIFIED): `+0x04` is SpaceID, `+0x08` vehicleID, `+0x34` Physics; the names above for those fields are older guesses.
+
 The ring buffer size is stored at `DAT_01e69c8c` with a minimum of 5 frames (asserted: `"FrameCount > 4"` at BWFilter.cpp line 0x1ac for SGW, line 0x35 for BW). The current write index is at filter offset `+0x200`.
 
 ### BWAvatarFilter Output: Weighted Multi-Frame Interpolation
+
+> The client never builds this class, so nothing in this section applies to remote NPCs or remote players; it is kept as a record of the code ([remote-yaw-filter.md § The classes and who builds them](../analysis/npc-combat-master/re/remote-yaw-filter.md#the-classes-and-who-builds-them), ORIGINAL CLIENT VERIFIED).
 
 `BWAvatarFilter::Output` (at `0x00e824f0`) implements a sophisticated interpolation scheme:
 
@@ -415,17 +420,19 @@ The ring buffer size is stored at `DAT_01e69c8c` with a minimum of 5 frames (ass
 
 2. **Velocity smoothing**: For normal movement, it **does not directly use the server's position**. Instead, it:
    - Computes a position delta between the current and previous frame
-   - Scales this delta by `DAT_01816a84` (a damping factor < 1.0) multiplied by the inverse time delta
-   - Further scales by `DAT_01903cd4` (another damping constant)
+   - Scales this delta by `DAT_01816a84` (the constant 2.0, the weight of the new sample) divided by the time delta (ORIGINAL CLIENT VERIFIED, [remote-yaw-filter.md Q2](../analysis/npc-combat-master/re/remote-yaw-filter.md#q2-the-damping-the-clamp-and-the-per-frame-formula); the yaw frame offset is in its [Frame layout](../analysis/npc-combat-master/re/remote-yaw-filter.md#frame-layout))
+   - Further scales by `DAT_01903cd4` (0.33333, the damping divisor, so the old value keeps a 1/3 weight and the new sample 2/3)
    - This produces smoothed velocity that is written to the interpolation frame
    - The effect is a low-pass filter on velocity changes, preventing jerky movement
 
 3. **Angular velocity estimation**: Computes yaw and pitch angular velocities from the deltas between the new and stored angles:
    ```
-   // Angle wrapping at +/- 0x4001 (16385 angle units)
-   yawDelta = clamp(newYaw - storedYaw, -0x4001, 0x4001)
-   angularYawVelocity = (yawDelta * 2 * inverseDt + prevAngularVel) * dampingFactor
+   // One fold by 0x4001 (16385 angle units, about 90 degrees), not a clamp and not a full wrap:
+   //   d = newYaw - storedYaw; if d >= 0x4002: d -= 0x4001; if d < -0x4001: d += 0x4001
+   angularYawVelocity = ((float)(d * 2) / dt + prevAngularYawVelocity) * 0.33333
    ```
+
+The per-row formula and its constants are recorded in [remote-yaw-filter.md Q2](../analysis/npc-combat-master/re/remote-yaw-filter.md#q2-the-damping-the-clamp-and-the-per-frame-formula) (ORIGINAL CLIENT VERIFIED).
 
 `USGWAvatarFilter::Output` (at `0x00e81dc0`) performs **linear extrapolation**:
 ```
@@ -452,13 +459,13 @@ The forced position includes: entityID, spaceViewportID, position (Vec3), veloci
 | Aspect | Mechanism |
 |--------|-----------|
 | **Own player** | Client-authoritative; sends position to server via `avatarUpdateImplicit/Explicit` |
-| **Other entities** | Server sends positions; client interpolates between buffered frames |
-| **Interpolation** | BWAvatarFilter: weighted multi-frame lerp with adaptive time offset |
+| **Other entities** | Server sends positions; client extrapolates from the previous row with `USGWAvatarFilter`; no interpolation and no render delay ([remote-yaw-filter.md Q1 and Q3](../analysis/npc-combat-master/re/remote-yaw-filter.md#q1-interpolate-or-set-on-arrival-which-fields-carry-yaw), ORIGINAL CLIENT VERIFIED) |
+| **Interpolation** | BWAvatarFilter: weighted multi-frame lerp with adaptive time offset; the client never builds this class, so it is unused |
 | **Extrapolation** | SGWAvatarFilter: velocity-damped linear extrapolation beyond last known frame |
 | **Teleport detection** | Position delta threshold triggers hard snap to new position |
 | **Server correction** | `forcedPosition` message overrides client position; `addMove` echoes it back |
-| **Buffer depth** | Minimum 5 frames; configurable via static data |
-| **Direction smoothing** | Angular velocity computed from frame deltas with low-pass damping |
+| **Buffer depth** | Minimum 5 frames; configurable via static data; `USGWAvatarFilter` reads only three slots |
+| **Direction smoothing** | Angular velocity computed from frame deltas with a low-pass that keeps 1/3 of the old rate (one fold by 0x4001, no clamp), then extrapolated from the previous row with no render delay (ORIGINAL CLIENT VERIFIED, [remote-yaw-filter.md Q2 and Q3](../analysis/npc-combat-master/re/remote-yaw-filter.md#q2-the-damping-the-clamp-and-the-per-frame-formula)) |
 
 ## Related Documents
 
@@ -473,5 +480,5 @@ The forced position includes: entityID, spaceViewportID, position (Vec3), veloci
 - [x] Determine the packed position/direction formats used by SGW (PackedXYZ, PackedXZ, etc.) -- Client-to-server uses raw float32 positions + int8-packed angles (256 steps/circle); server-to-client supports compressed formats via the 32 handler variants
 - [ ] Document the vehicle/mount position system (setVehicle message)
 - [x] Verify if SGW uses entity ID aliasing (BW EntityCache supports IDAlias -- see `engine/space-management.md` EntityCache section) -- Yes, fully supported via SVID (Space Viewport ID) system; 1-byte viewport aliases mapped via spaceViewportInfo message
-- [x] Document client-side prediction and server reconciliation algorithm -- BWAvatarFilter (weighted multi-frame interpolation) and SGWAvatarFilter (velocity-damped linear extrapolation); forced position for server corrections
+- [x] Document client-side prediction and server reconciliation algorithm -- SGWAvatarFilter (velocity-damped linear extrapolation; the only class the client builds) and BWAvatarFilter (weighted multi-frame interpolation; registered, unused); forced position for server corrections
 - [ ] Measure actual bandwidth usage of position updates in a typical session

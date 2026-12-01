@@ -220,6 +220,8 @@ Not edited by this packet (outside its file list); listed for the doc-update map
 - [client-entity-capacity.md](../../../reverse-engineering/findings/client-entity-capacity.md): its open question about which filter class an entity gets is answered: `USGWAvatarFilter` for mobs and players.
 - [straegis-titan-animation-path.md](../../../reverse-engineering/findings/straegis-titan-animation-path.md): `RotationRate` exists in `SGWGame.u` as part of `PawnRotationRate`.
 
+Reconciled by NM-T08 ([work packet](../work-packets-ad4a.md#nm-t08-older-yaw-path-docs-agree-with-nm-t01-and-nm-t04-docs)).
+
 ## Open questions
 
 - The value of `_DAT_019d5e88` (the back-dating of `Reset`).
