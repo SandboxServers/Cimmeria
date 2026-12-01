@@ -230,10 +230,6 @@ pub(super) mod live_db {
             crate::cell::service::npc_ai::facing_tick(&mut mgr);
             if counter.is_multiple_of(20) {
                 crate::cell::service::npc_ai::npc_ai_tick(&tx, &mut mgr, &events).await;
-                // NM-B02: the turn is capped per AoI tick now. This loop does not run
-                // acing_tick, and the pinned timing is a turn written in the AI
-                // pass and sent the next pass, so finish the turn here.
-                crate::cell::service::npc_ai::settle_facing(&mut mgr);
             }
             crate::cell::service::npc_ai::npc_ai_retry_sweep(&tx, &mut mgr, &events).await;
             for ability in ABILITIES {
@@ -300,6 +296,8 @@ pub(super) mod live_db {
             launch, src,
             "{label}: the launch and its onSequence share a pass"
         );
+        // NM-A10: the NPC now turns before it fires. facing == src + 1 is the A10-2 lag
+        // (in-tolerance yaw sent one AoI pass after the first Source onSequence); NM-A10b flips it.
         assert_eq!(
             facing,
             Some(src + 1),
