@@ -61,6 +61,7 @@ mod not_known;
 mod npc_weapon_nvps;
 mod owner_pet;
 mod presentation;
+mod projectile_travel;
 mod sequence;
 mod shield_full;
 mod summon;
@@ -77,6 +78,7 @@ mod tests;
 pub use handle::handle_use_ability;
 pub use kill_credit::handle_use_ability_with_kill_credit;
 pub use owner_pet::{is_owner_pet_ability, owner_pet_tick, owner_pet_tick_at};
+pub use projectile_travel::drain_due_hits;
 
 pub(super) use fire::fire_cast;
 pub use kill_credit::credit_ground_deaths;

@@ -45,6 +45,7 @@ mod passive_cast;
 mod pet_kill_credit;
 mod player_melee_investigation;
 mod presentation_override;
+mod projectile_travel;
 mod range_units;
 mod range_units_live_db;
 mod registered_pet_kill_credit;

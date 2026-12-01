@@ -728,3 +728,7 @@ Cell methods `addBehaviorSet(name)` and `removeBehaviorSet(name)` are declared f
 | Behavior event sets | NOT IMPL | addBehaviorSet/removeBehaviorSet declared; deferred. |
 | Tapping (kill credit) | DONE | Content-engine kill chains supersede the Python tap design. |
 | Group mate threat assist | NOT IMPL | Methods declared, no logic. |
+
+## Projectile travel
+
+NPC projectile damage lands on impact, not at launch: see [NPC projectile travel](../architecture/abilities-and-effects-system.md#npc-projectile-travel-nm-a17).
