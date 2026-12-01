@@ -169,3 +169,7 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Spawned emitter end paths](spawned-emitter-end-paths.md) — DestroyActor 0x00875290 detaches children; lifespan 0 infinite; EmitterSpawnable self-destroys on finish; BSF_Dead handlers (NM-A23)
 - [Twilla top tree (NM-D22)](twilla-top-tree-nm-d22.md) — Kismet Target resolve uses the resolved mesh's tree; ComponentSlotAttachment.Mesh reaches attached meshes; only SOCKET shared
 - [Pawn BodySet + variant layout (NM-D23)](pawn-bodyset-variant-layout.md) — pawn+0x3c0 = BodySet (writer FUN_00eb4be0); variant = BodyVisuals; socket stride 0x50; dca220 value in EDI
+- [Combat sound inventory (NM-C09)](combat-sound-inventory-nm-c09.md) — sounds live in weapon KD; only CA_DroneTank and Goauld_Drone bodies hold FMOD paths; ini ashrakblade lines lack =; no melee_punch project
+- [Death presentation (NM-C10)](death-presentation-nm-c10.md) — 74/75 blend list lacks NodeName PlaybackChooser so sDeath1 plays at weight 0; 81 has no Playback; client patch
+- [CombatQueue head-of-line blocking](combatqueue-head-of-line-blocking.md) - one uncached ability id stalls all later combat-log lines; the "+0x14 list" is the CME system's (NM-C07)
+- [Organic binding registry + C15 sweep (NM-C03)](organic-binding-registry-c15.md) — name-table sweep recipe; AMBRat/Rhinolion absences verified; Lenny test Kismet in KIS-abilities_tests

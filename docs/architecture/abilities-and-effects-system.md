@@ -301,6 +301,7 @@ These were considered and deliberately deferred:
 - [`docs/game-systems.md`](../game-systems.md) — top-level systems overview (abilities + effects section gets updated alongside this ADR)
 - [`docs/content/content-engine.md`](../content/content-engine.md) — the `entity_health_below` trigger's authoring shape and band-test semantics (decision 17), and the `launch_ability` / `apply_effect` action rows (decision 16)
 - [`docs/protocol/client-method-dispatch-table.md`](../protocol/client-method-dispatch-table.md) — `onTimerUpdate` (12), `onEffectResults` (14), `onKnownAbilitiesUpdate` (101)
+- [`npc-combat-presentation.md`](npc-combat-presentation.md) — how an NPC cast becomes animation, effect, sound, hit reaction, damage and log line, with the measured timing
 
 ## NPC projectile travel (NM-A17)
 

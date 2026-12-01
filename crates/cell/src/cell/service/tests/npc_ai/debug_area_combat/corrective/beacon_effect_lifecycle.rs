@@ -22,37 +22,37 @@ use crate::cell::spawner::{load_spawn_templates, SpawnRecord};
 use crate::test_support::require_db_or_skip;
 
 /// The Straegis Beacon's template (set 386, ability 3510).
-const BEACON: i32 = 77;
+pub(super) const BEACON: i32 = 77;
 /// The NPC id the Beacon spawns as in these tests.
-const NPC: u32 = 340_316;
+pub(super) const NPC: u32 = 340_316;
 /// Effect 9180, the Beacon Pulse Damage effect applied by ability 3510.
-const PULSE_EFFECT: i32 = 9180;
+pub(super) const PULSE_EFFECT: i32 = 9180;
 /// AI passes observed after each event.
 const STEPS: usize = 4;
 
 /// What one event left behind, read over `STEPS` AI passes.
 #[derive(Debug)]
-struct Left {
+pub(super) struct Left {
     /// Pulsing instances of effect 9180 still registered on the player.
-    pulses_on_player: usize,
+    pub(super) pulses_on_player: usize,
     /// The `effect_id` of every instance on the player, whatever the effect.
-    effects_on_player: Vec<i32>,
+    pub(super) effects_on_player: Vec<i32>,
     /// The player's `state_field` (dead bits live here).
-    state_field: u32,
+    pub(super) state_field: u32,
     /// The target of the Beacon's pending cast, if it holds one.
-    pending_target: Option<i32>,
+    pub(super) pending_target: Option<i32>,
     /// Whether the Beacon still holds a pending cast.
-    beacon_casting: bool,
+    pub(super) beacon_casting: bool,
     /// Health plus Focus the player lost over the passes.
-    lost: i32,
+    pub(super) lost: i32,
     /// Messages sent over the passes, each named by its method (see [`describe`]).
-    sent: Vec<String>,
+    pub(super) sent: Vec<String>,
 }
 
 /// The Beacon in the fight space, watched by the player at the origin. The Beacon is
 /// stationary as the seeded spawnlist rows for template 77 set it; `load_spawn_templates`
 /// alone leaves `is_stationary` false, so it is set here.
-async fn open(pool: &sqlx::PgPool) -> (SpaceManager, HashMap<i32, SpawnRecord>) {
+pub(super) async fn open(pool: &sqlx::PgPool) -> (SpaceManager, HashMap<i32, SpawnRecord>) {
     let mut templates = load_spawn_templates(pool).await.expect("templates load");
     templates
         .get_mut(&BEACON)
@@ -70,7 +70,7 @@ async fn open(pool: &sqlx::PgPool) -> (SpaceManager, HashMap<i32, SpawnRecord>) 
 /// The method is resolved through the entity's own type table while the manager
 /// still holds it; an unknown entity falls back to the shared table, so a name
 /// resolved after the entity is gone can differ from the one sent.
-fn describe(m: &CellToBaseMsg, mgr: &SpaceManager) -> String {
+pub(super) fn describe(m: &CellToBaseMsg, mgr: &SpaceManager) -> String {
     let variant: String = format!("{m:?}")
         .chars()
         .take_while(|c| c.is_alphanumeric() || *c == '_')
@@ -102,13 +102,13 @@ fn describe(m: &CellToBaseMsg, mgr: &SpaceManager) -> String {
 }
 
 /// Health plus Focus of the player.
-fn pools(mgr: &SpaceManager) -> i32 {
+pub(super) fn pools(mgr: &SpaceManager) -> i32 {
     let p = mgr.get_entity(PLAYER).expect("player");
     p.stats.get(HEALTH).expect("health").cur + p.stats.get(FOCUS).expect("focus").cur
 }
 
 /// One AI pass as `pass` in `live_db.rs` runs it, but it keeps the messages sent.
-async fn step(
+pub(super) async fn step(
     mgr: &mut SpaceManager,
     tx: &mpsc::Sender<CellToBaseMsg>,
     rx: &mut mpsc::Receiver<CellToBaseMsg>,
@@ -138,7 +138,7 @@ async fn step(
 
 /// Runs the first pulse: passes until the player has lost Health or Focus. The
 /// pulse is a one-shot, so no instance of 9180 may be left to clean up after it.
-async fn land_first_pulse(
+pub(super) async fn land_first_pulse(
     mgr: &mut SpaceManager,
     tx: &mpsc::Sender<CellToBaseMsg>,
     rx: &mut mpsc::Receiver<CellToBaseMsg>,
@@ -164,7 +164,7 @@ async fn land_first_pulse(
 
 /// Reads what the event left: `STEPS` passes, then the player's effects and state,
 /// the Beacon's cast, the loss and the messages.
-async fn observe(
+pub(super) async fn observe(
     mgr: &mut SpaceManager,
     tx: &mpsc::Sender<CellToBaseMsg>,
     rx: &mut mpsc::Receiver<CellToBaseMsg>,
