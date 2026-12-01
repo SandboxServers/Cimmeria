@@ -1,7 +1,8 @@
 //! Right-click on a live hostile with the active weapon (CS-07 review
-//! finding 2): the RANGED binding fires; a weapon with no RANGED binding
-//! fires nothing and says so, where the old `592 Pistol Shot` fallback was
-//! refused by the weapon requirement with a misleading line.
+//! finding 2; NM-A11): the RANGED binding fires, else the MELEE binding; a
+//! weapon with neither fires nothing and says so, where the old
+//! `592 Pistol Shot` fallback was refused by the weapon requirement with a
+//! misleading line.
 
 use tokio::sync::mpsc;
 
@@ -120,10 +121,11 @@ async fn right_click(mgr: &mut SpaceManager, npc: u32) -> Vec<(u16, Vec<u8>)> {
     out
 }
 
-/// **Regression guard.** A blade has no RANGED or MELEE binding in this fixture: right-click targets
-/// the mob, fires nothing, charges nothing and sends exactly the
-/// no-ranged-attack line. With the old 592 fallback back, the press would
-/// be refused with `onErrorCode(.., 63)` and "You need a different weapon".
+/// **Regression guard.** A blade has no RANGED or MELEE binding in this
+/// fixture: right-click targets the mob, fires nothing, charges nothing and
+/// sends exactly the no-ranged-attack line. With the old 592 fallback back,
+/// the press would be refused with `onErrorCode(.., 63)` and "You need a
+/// different weapon".
 #[tokio::test]
 async fn right_click_with_no_ranged_binding_says_so_and_fires_nothing() {
     let (mut mgr, npc) = scene(COMBAT_KNIFE, vec![ITEM_BLADE], 2.0);
@@ -222,8 +224,8 @@ async fn unarmed_right_click_swings_strike() {
 /// **Live-DB regression guard (seed).** Every ITEM_Rifle sniper rifle now
 /// carries a RANGED binding: right-click with the seeded SR1 .50-Cal Rifle
 /// (3287) fires 581 Rifle Auto Attack from the real seed rows (binding,
-/// ability def, monikers, weapon range). Without the CS-07 seed rows 3287
-/// has no RANGED binding and nothing fires.
+/// ability def, monikers, weapon range). Without the CS-07 seed row 3287 has
+/// no RANGED binding, so right-click would fall to its MELEE binding.
 #[tokio::test]
 async fn sniper_rifle_right_click_fires_rifle_auto_attack_live_db() {
     let pool = require_db_or_skip!();
