@@ -23,14 +23,16 @@ pub enum TravelRow {
 pub async fn load_npc_projectile_travel(
     pool: &PgPool,
 ) -> Result<Vec<(i32, String, TravelRow)>, sqlx::Error> {
-    let rows: Vec<(i32, String, Option<f32>, Option<i32>)> = sqlx::query_as(
-        "SELECT ability_id, weapon_component, speed_m_per_s, fixed_ms \
-         FROM resources.npc_projectile_travel ORDER BY ability_id, weapon_component",
+    let rows: Vec<(i32, String, Option<f32>, Option<i32>, Option<String>)> = sqlx::query_as(
+        "SELECT p.ability_id, p.weapon_component, p.speed_m_per_s, p.fixed_ms, a.name \
+         FROM resources.npc_projectile_travel p \
+         LEFT JOIN resources.abilities a ON a.ability_id = p.ability_id \
+         ORDER BY p.ability_id, p.weapon_component",
     )
     .fetch_all(pool)
     .await?;
     let mut out = Vec::with_capacity(rows.len());
-    for (ability_id, weapon_component, speed, fixed) in rows {
+    for (ability_id, weapon_component, speed, fixed, ability_name) in rows {
         match (speed, fixed) {
             (Some(s), None) if s.is_finite() && s > 0.0 => {
                 out.push((ability_id, weapon_component, TravelRow::Speed(s)));
@@ -42,9 +44,9 @@ pub async fn load_npc_projectile_travel(
                     TravelRow::Fixed(Duration::from_millis(ms as u64)),
                 ));
             }
-            // nt:id-only the ability name is not loaded in this catalog query
             _ => tracing::warn!(
                 ability_id,
+                ability_name = ability_name.as_deref().filter(|n| !n.trim().is_empty()),
                 weapon_component = %weapon_component,
                 "npc_projectile_travel row skipped: bad value"
             ),
