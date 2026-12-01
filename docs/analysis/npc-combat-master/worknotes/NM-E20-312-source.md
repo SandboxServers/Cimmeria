@@ -15,7 +15,7 @@ Docs only. This note edits no register row, seed, code or other doc.
 | Is that grouping the source? | Unconfirmed. Nothing documents it as an inventory, and a scan of about 100 column properties finds a second, unrelated 312 (section 4), so chance is a live explanation. Treat it as a question for Lomiada, not a finding. |
 | Does the register need to change? | No. All 312 ids are already in the register (148 `audit`, 163 `preserve-passive`, 1 `removed (D-NM12)`), so nothing is missing or misrouted. |
 
-Evidence classes used below: ORIGINAL EVIDENCE (the 2009 client, the Editor-download tree) and the legacy Giza database is classed UNRESOLVED (a reconstruction), CURRENT CIMMERIA IMPLEMENTATION (seeds, register, code), UNRESOLVED.
+Evidence classes used below: ORIGINAL EVIDENCE (the 2009 client, the Editor-download tree), CURRENT CIMMERIA IMPLEMENTATION (seeds, register, code), UNRESOLVED (anything else, including the legacy Giza database, which is a reconstruction).
 
 ## 2. Method
 
@@ -32,7 +32,7 @@ Evidence classes used below: ORIGINAL EVIDENCE (the 2009 client, the Editor-down
 
 | # | Source | Evidence class | Command or method | Counts it gave | 312? |
 |---|---|---|---|---|---|
-| A | `git log -S312` commits | CURRENT CIMMERIA IMPLEMENTATION | `git log -S312 --format=%h -- docs/analysis` (and each commit's diff, `git show <sha> -- docs/analysis`, lines with `\b312\b`) | 93 commits match the pickaxe before this note's own commit (94 at HEAD) (the brief's 15 is the subset from one earlier slice); none states a template inventory | No (3.2) |
+| A | `git log -S312` commits | CURRENT CIMMERIA IMPLEMENTATION | `git log -S312 --format=%h -- docs/analysis` (and each commit's diff, `git show <sha> -- docs/analysis`, lines with `\b312\b`) | 93 commits match the pickaxe before this note's own commits (the note itself adds more) (the brief's 15 is the subset from one earlier slice); none states a template inventory | No (3.2) |
 | B | `entities.xml` copies in all worktrees | ORIGINAL (the file is the client's) | `Get-FileHash` of `entities\entities.xml` in each of 309 worktrees plus the main checkout | 302 copies, one hash; 7 worktrees lack the file; 18 entity types | No |
 | C | Client tree `entities.xml` | ORIGINAL (client install) | compare `Stargate Worlds-QA\Common\res\entities` with `entities/` of the repo | 41 of 43 files byte-identical; 1 differs (`SGWEntity.def`); 1 client-only (`editor/DO_NOT_DELETE.txt`) | No |
 | D | Client `.def` files in depth | ORIGINAL (client install) | `python -I` ElementTree count of `Properties`, `ClientMethods`, `CellMethods`, `BaseMethods` per `.def` | 36 `.def` files; 1233 members in 34 parsed files (431 properties, 172 client methods, 468 cell methods, 162 base methods) | No (3.3) |
@@ -219,12 +219,12 @@ Why it is a candidate: it is the set "mob templates that behave as combat-capabl
 Why it is not accepted as the source:
 
 - **Chance is a live explanation.** I scanned all 102 single-column values across 25 template properties and every combination of up to 3 of them, looking for a group of exactly 312 or 258 (570 minus 312). That found 29 hits. At two properties, the hits are `class = mob AND event_set not null` (312), the same set restated as `event_set not null AND flags = 0` (312), and `name_id not null AND respawn_secs null` (312, an unrelated group). The scan covers about 5 000 pairs against 570 possible counts, so a few exact hits are what chance alone produces. (scan script not kept; the two named pair hits were re-checked by SQL and are exact: event_set_id IS NOT NULL AND flags = 0 gives 312, name_id IS NOT NULL AND respawn_secs IS NULL gives 312)
-- **No document defines the set this way.** Nothing in the repo, the board export or the handoff text names "mobs with the default event set" as an inventory.
+- **No document defines the set this way.** Nothing in the repo or the handoff text names (the board export was not searched) "mobs with the default event set" as an inventory.
 - **The handoff text itself never says "312".** It says "the previously established NPC and creature master inventory" (handoff line 831). The number comes from the review message, which is not committed.
 
 ## 6. Conclusion
 
-1. None of the original-data sources searched (client tree, Editor-download tree, Giza table, handoff pack) lists 312 NPC or creature templates. The cooked .upk content was not searched. The largest original table (Giza) has 153.
+1. None of the sources searched (client tree, Editor-download tree, Giza table, handoff pack) lists 312 NPC or creature templates. The cooked .upk content was not searched. The largest older table (the Giza reconstruction) has 153.
 2. No repo document or commit states a 312-template inventory; every `312` is another namespace (a crafting station template, a mission id, an ability sequence, a map-file count, a line number).
 3. No count of templates, spawns, ability sets, names, looks, defs or register groups equals 312, with one exception: the 312 `mob` templates that carry the default event set (section 5). That match is unconfirmed and may be chance.
 4. **The 570 register stays the roster of record.** The register already contains all 312 candidate ids, so even if that is Lomiada's list, no template is missing and no row changes.
