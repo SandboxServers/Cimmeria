@@ -23,7 +23,7 @@
 | `UBWAvatarFilter` | `FUN_00e82d10` | | only the class registration `FUN_00c66120`; no script creator found in `SGWGame.u` | ORIGINAL CLIENT VERIFIED |
 | `UBWNullFilter` | `FUN_00e82c40` | | only `FUN_00c66120` | ORIGINAL CLIENT VERIFIED |
 
-C15 for the BW classes: `not-found-by-search` for any construction site. Searched: all xrefs to the three StaticClass functions in `SGW.exe` (headless Ghidra, read only, project copy in the scratchpad).
+C15 for the BW classes: `not-found-by-search` for any construction site. Searched: all xrefs to the three StaticClass functions in `SGW.exe` (headless Ghidra, read only, project copy in the scratchpad), and the `SGWGame.u` script text for `BWAvatarFilter`, `BWNullFilter` and `Filter` assignments (Q5).
 
 The mob construction site `FUN_00d31790` creates the filter through `T_StaticClass_130(FUN_00e82f30())`, calls pawn vfunc `+0x1d0 (1, 0, 0, 1.0)`, clears pawn `+0x1e4` bits `0x10000` and `0x2000`, sets pawn `+0x74 |= 0xc000`, sets filter `+0x21c |= 4`, then links both ways: filter `+0x3c` = pawn, pawn `+0x394` = filter. ORIGINAL CLIENT VERIFIED.
 
@@ -170,7 +170,7 @@ Searches made: xrefs from the filter and its four callers; the `SGWGame.u` text 
 
 ## Q6: which row shape renders as one smooth turn (input to NM-T06)
 
-**Answer: (a).** Label: STRONGLY INFERRED from the recovered formula; not lab-confirmed. C15: `reconstructed` (the renderings below are computed, not observed).
+**Answer: (a).** Label: STRONGLY INFERRED from the recovered formula; not lab-confirmed. C15: n/a (the renderings below are computed, not observed; RECONSTRUCTED).
 
 | Shape | What the filter draws | Smooth? |
 |---|---|---|
