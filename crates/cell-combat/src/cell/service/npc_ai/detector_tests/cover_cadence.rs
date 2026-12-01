@@ -108,8 +108,9 @@ fn on_cooldown(mgr: &SpaceManager) -> bool {
 /// The AI tick that picks a slot installs the route to it in that same
 /// tick (so the NPC moves on the next 100 ms movement tick: movement runs
 /// before the AI in a pass, `message_loop.rs:232` then `:240`), and fires
-/// nothing that tick: facing away, `fight.rs` returns on walking (D-NM7). Class CURRENT CIMMERIA IMPLEMENTATION; Lomiada label
-/// "Current Cimmeria runtime observed" is NOT claimed (no live run).
+/// nothing that tick: facing away, `fight.rs` returns while walking (D-NM7).
+/// Class CURRENT CIMMERIA IMPLEMENTATION; Lomiada label "Current Cimmeria
+/// runtime observed" is NOT claimed (no live run).
 #[tokio::test]
 async fn a_cover_pick_facing_away_installs_the_route_and_drops_the_launch() {
     let mut mgr = fight();
