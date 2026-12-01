@@ -19,6 +19,11 @@ Type: registry (analysis). Packet NM-E07b. Source audit: [jaffa.md](../audit/jaf
 | 1371 | BS_JaffaMale / set 4 | targeting | Faction 3 response toward a player not resolved | `audit/jaffa.md:68`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E14 |
 | 1380 | BS_JaffaMale / set 4 | ability | Row 6 ranged and damage sync FAILed; 1381 passed | `audit/jaffa.md:237`, UNRESOLVED, Known limitation, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 |
 | 1381 | BS_JaffaMale / set 4 | ability | Row 6 needs retest after PASS (category by default) | `audit/jaffa.md:247`, UNRESOLVED, Known limitation, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 |
+| 34 | section: Staff Jaffa, the three set-4 sections | ability | Section-wide, 23 templates (lines 71-301): `StaffRanged` sequence names not traced; category by default | `audit/jaffa.md:52`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 (audit names NM-D10) |
+| 34 | section: Staff Jaffa, the three set-4 sections | lifecycle | Section-wide, 23 templates (lines 71-301): death set not traced | `audit/jaffa.md:53`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E15 (audit names NM-E12) |
+| 34 | section: Staff Jaffa, the three set-4 sections | effect | Section-wide, 23 templates (lines 71-301): muzzle bone (H4) unresolved | `audit/jaffa.md:54`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E13 (audit names NM-D10) |
+| 34 | section: Staff Jaffa, the three set-4 sections | effect | Section-wide, 23 templates (lines 71-301): ammo rewrite on the target side (H1) unresolved | `audit/jaffa.md:55`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E13 (audit names NM-D10) |
+| 34 | section: Staff Jaffa, the three set-4 sections | effect | Section-wide, 23 templates (lines 71-301): shot effects of melee 710 not traced | `audit/jaffa.md:56`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E13 (audit names NM-D10) |
 
 ## Flagged lines that are not defects
 
@@ -27,11 +32,6 @@ Type: registry (analysis). Packet NM-E07b. Source audit: [jaffa.md](../audit/jaf
 | `audit/jaffa.md:18` | narrative | Format legend for the Fields line. |
 | `audit/jaffa.md:19` | narrative | Format legend for the Assignment line. A missing assignment goes to the proposals file. |
 | `audit/jaffa.md:23` | narrative | Evidence class and status label legend. |
-| `audit/jaffa.md:52` | evidence-only | Ranged sequence names of the staff chain not traced; open question. |
-| `audit/jaffa.md:53` | evidence-only | Death set not traced; open question. |
-| `audit/jaffa.md:54` | evidence-only | Muzzle bone (H4) open; no template state given. |
-| `audit/jaffa.md:55` | evidence-only | Ammo rewrite on the target side (H1) open. |
-| `audit/jaffa.md:56` | evidence-only | Shot effects of melee 710 not traced. |
 | `audit/jaffa.md:69` | evidence-only | Who provides a hostile-override spawn is open. |
 | `audit/jaffa.md:77` | evidence-only | Assignment source for 206-208 is Harset H11, defect H-B8; evidence origin, not a template state. |
 | `audit/jaffa.md:102` | evidence-only | Non-combat role of 206 not proved. |
