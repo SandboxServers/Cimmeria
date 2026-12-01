@@ -79,6 +79,31 @@ INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3142, 'useAnims', '
 -- NM-D09 end
 
 -- NM-D10 begin (owner NM-D10; ids per contract C3)
+-- Event set
+-- RECONSTRUCTED (NM-D10, re/staff-projectile.md § 4 D0): staff Jaffa Staff Auto Attack source (ability 584, the pfxDart bolt); set name only, STRONGLY INFERRED
+INSERT INTO event_sets (event_set_id, name) VALUES (1644, 'Staff Jaffa Staff Auto Attack source (pfxDart)');
+
+-- Sequence (event 1001 Ability_End, the Sing_Source route of set 3's sequence 3, which carries no seed NVP)
+-- RECONSTRUCTED (NM-D10, re/staff-projectile.md § 2 C10 and § 4 D0): set 1644's Ability_End; the pfxDart definition NVP is the NM-C12 R1 lab check
+INSERT INTO sequences (sequence_id, event_id, kismet_script_name) VALUES (3154, 1001, 'KIS-abilities_human.KIS-SA_Sing_Source');
+
+-- Event set to sequence
+-- RECONSTRUCTED (NM-D10, re/staff-projectile.md § 2 C10): set 1644 takes 3154 for 1001 in place of set 3's sequence 3
+INSERT INTO event_sets_sequences (event_set_id, sequence_id) VALUES (1644, 3154);
+-- Set 3's own row, kept (event 1000)
+INSERT INTO event_sets_sequences (event_set_id, sequence_id) VALUES (1644, 2182);
+-- Set 3's own row, kept (event 1004)
+INSERT INTO event_sets_sequences (event_set_id, sequence_id) VALUES (1644, 2617);
+-- Set 3's own row, kept (event 1007)
+INSERT INTO event_sets_sequences (event_set_id, sequence_id) VALUES (1644, 2618);
+-- Set 3's own row, kept (event 1006)
+INSERT INTO event_sets_sequences (event_set_id, sequence_id) VALUES (1644, 2619);
+-- Set 3's own row, kept (event 1002)
+INSERT INTO event_sets_sequences (event_set_id, sequence_id) VALUES (1644, 2969);
+
+-- Sequence NVPs, in override order
+-- RECONSTRUCTED (NM-D10, re/staff-projectile.md § 4 D0): definition NVP, the Jaffa staff tracer (KD export 546 tracer) as sequence 1723 sends its tracer
+INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3154, 'pfxDart', 'VFX-Weapons.Jaffa.WFX-SerpentStaffTracer');
 -- NM-D10 end
 
 -- NM-D12 begin (owner NM-D12; ids per contract C3)

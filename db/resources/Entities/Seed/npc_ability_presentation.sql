@@ -41,6 +41,10 @@ INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VAL
 -- NM-D09 end
 
 -- NM-D10 begin (owner NM-D10; ids per contract C3)
+-- RECONSTRUCTED (NM-D10, re/staff-projectile.md D0): staff Jaffa Staff Auto Attack sends pfxDart (KD export 546 tracer) through set 1644
+INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (34, 584, 1644);
+INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (1380, 584, 1644);
+INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (1381, 584, 1644);
 -- NM-D10 end
 
 -- NM-D12 begin (owner NM-D12; ids per contract C3)
