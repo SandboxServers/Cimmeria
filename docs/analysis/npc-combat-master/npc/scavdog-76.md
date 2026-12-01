@@ -59,7 +59,7 @@ The tree and the clips are read from the cooked package. The source files label 
 | Walk | `Walk` 1.067 s; used at 180-350 UU/s | `re/movement-rotation-integration.md:103` | STRONGLY INFERRED |
 | Run | `run` 0.667 s, covers 975 UU/s; no speed-scaling node and no stored `Rate` | `re/movement-rotation-integration.md:104, 119` | STRONGLY INFERRED |
 | Turn | No directional node and no turn-in-place clip. Rotation is the whole mesh with the pawn | `re/movement-rotation-integration.md:16`; `registry/turning-creatures.md:121` | STRONGLY INFERRED |
-| Attack one-shot | `sAttack1` 1.133 s, 34 frames, export 16 (`MOB_ScavDog.upk`) | `registry/bindings-organic.md:119`; `re/body-dimensions.md:161` | STRONGLY INFERRED |
+| Attack one-shot | `sAttack1` 1.133 s, 34 frames, export 16 (`MOB_ScavDog.upk`); `re/body-dimensions.md:161` and `:212` give 17 (index convention differs, not reconciled) | `registry/bindings-organic.md:119`; `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 2 | STRONGLY INFERRED |
 | Hit one-shot | `sHit` 0.900 s, 27 frames, export 18; played by `Playback` 171 via op 1399 (melee) or op 1412 (ranged, not shown to play) | `registry/bindings-organic.md:120-121` | STRONGLY INFERRED |
 | Death one-shot | `sDeath1` 1.700 s, 51 frames, export 17, pose 15 | `registry/bindings-organic.md:122` | STRONGLY INFERRED |
 | Clip `sMAttack1` | Absent from the ScavDog AnimSet; not a valid probe for this body | `worknotes/NM-C01.md:49` | STRONGLY INFERRED |
