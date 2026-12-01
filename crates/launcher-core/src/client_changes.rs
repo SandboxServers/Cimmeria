@@ -415,6 +415,13 @@ pub fn builtin_description(id: &str) -> Option<(&'static str, &'static str)> {
              no ranged attack now says so. Changes ActionProfileDefault1.lua and needs the \
              weapon shot patch (015) first.",
         ),
+        "018-nm-target-frame-pcall" => (
+            "Target frame survives a failing portrait call",
+            "A Lua error while the target, self or pet frame refreshes no longer leaves \
+             Health, Focus and the frame blank: the name, portrait, stat and effect steps \
+             each recover on their own, and a failed portrait shows a plain placeholder \
+             circle. Changes UnitFrames.lua only.",
+        ),
         "017-launcher-sign-in" => (
             "Login screen: sign in through the launcher",
             "Lets the launcher sign you in: when you pressed Play after signing in, the login \
