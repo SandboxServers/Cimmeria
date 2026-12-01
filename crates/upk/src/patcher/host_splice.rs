@@ -14,6 +14,26 @@ fn err<T>(msg: String) -> Result<T> {
     Err(UpkError::Parse(msg))
 }
 
+/// Read the Level actor array that follows the tagged properties (which end at
+/// `props_end`): the owner ref, the actor refs, and the byte offset where the
+/// list ends. Shared with `verify`, which must agree with the splice on layout.
+pub(super) fn read_level_actors(data: &[u8], props_end: usize) -> Result<(i32, Vec<i32>, usize)> {
+    if props_end + 8 > data.len() {
+        return err("Level export too short for an actor array".into());
+    }
+    let owner = LittleEndian::read_i32(&data[props_end..]);
+    let count = LittleEndian::read_i32(&data[props_end + 4..]);
+    let refs_at = props_end + 8;
+    let refs_end = refs_at + count.max(0) as usize * 4;
+    if count < 0 || refs_end > data.len() {
+        return err(format!("Level actor count {count} is implausible"));
+    }
+    let refs = (0..count as usize)
+        .map(|i| LittleEndian::read_i32(&data[refs_at + i * 4..]))
+        .collect();
+    Ok((owner, refs, refs_end))
+}
+
 /// Append `new_refs` to the level's actor array. Returns (old count, new count).
 pub(super) fn splice_level_actors(
     target: &mut PatchSession,
@@ -28,23 +48,14 @@ pub(super) fn splice_level_actors(
     // Level serial data: NetIndex, tagged properties, then the actor TTransArray
     // (owner ref, count, refs).
     let (_, props_end) = crate::parse_tagged_properties_with_end(&data, 4, &target.package.names);
-    if props_end + 8 > data.len() {
-        return err("Level export too short for an actor array".into());
-    }
-    let owner = LittleEndian::read_i32(&data[props_end..]);
+    let (owner, refs, refs_end) = read_level_actors(&data, props_end)?;
     if owner != level_ref {
         return err(format!(
             "Level actor array owner is {owner}, expected the level itself ({level_ref})"
         ));
     }
-    let count = LittleEndian::read_i32(&data[props_end + 4..]);
-    let refs_at = props_end + 8;
-    let refs_end = refs_at + count.max(0) as usize * 4;
-    if count < 0 || refs_end > data.len() {
-        return err(format!("Level actor count {count} is implausible"));
-    }
-    for i in 0..count as usize {
-        let r = LittleEndian::read_i32(&data[refs_at + i * 4..]);
+    let count = refs.len() as i32;
+    for (i, &r) in refs.iter().enumerate() {
         if r < 0 || r > table_len {
             return err(format!("Level actor slot {i} holds {r}, not an export ref"));
         }

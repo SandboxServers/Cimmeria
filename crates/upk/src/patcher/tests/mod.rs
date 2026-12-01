@@ -10,6 +10,7 @@ mod struct_write;
 mod subtree_verified;
 mod verify;
 mod verify_depends;
+mod verify_level;
 mod verify_prefix;
 mod verify_refs;
 
