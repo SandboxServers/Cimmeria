@@ -23,13 +23,13 @@ Revert proof: setting `MissedTickBehavior::Delay` in `tick_interval()` locally m
 | Holster / pending holster | `ticks/holster.rs:34`, `ticks/pending_holster.rs:32` (`Instant::now()` vs. deadline) | elapsed | CURRENT CIMMERIA IMPLEMENTATION (code reading) |
 | Reload completion | `ticks/reload_completion.rs:28` | elapsed | CURRENT CIMMERIA IMPLEMENTATION (code reading) |
 | Vitals sample | `ticks/vitals.rs:27` | elapsed | CURRENT CIMMERIA IMPLEMENTATION (code reading) |
-| Auto-cycle cooldown | `ticks/auto_cycle.rs:178` (`is_on_cooldown`) | not traced: the defining file was not located in this packet | UNRESOLVED |
+| Ability cooldown gate (auto-cycle fire check) | `crates/cell/src/cell/service/ticks/auto_cycle.rs:178` calling `crates/entity/src/abilities/manager.rs:247` (`Instant::now() < expires_at`) | elapsed | CURRENT CIMMERIA IMPLEMENTATION (code reading) |
 
 Result: at least one fixed-step consumer (NPC movement) exists. A burst of missed ticks runs it several times in under 1 ms, so the step-2 criterion is met.
 
 ## Step 3: colo read
 
-Skipped by the brief (optional). No `NM-A24-colo.txt` was supplied. The slow-tick counts, p50, p99 and maxima of `elapsed_ms` and `late_ms` are not in this note.
+Test blocked: colo read not supplied. It was skipped by the brief (optional); no `NM-A24-colo.txt` exists. The slow-tick counts, p50, p99 and maxima of `elapsed_ms` and `late_ms` are not in this note.
 
 ## A25 gate
 
