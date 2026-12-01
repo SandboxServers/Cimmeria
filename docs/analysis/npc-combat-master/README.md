@@ -122,6 +122,7 @@ This campaign keeps investigation, implementation, client-patch approval, techni
 | Ability assignment evidence registry | `registry/ability-evidence.md`, `registry/placeholder-revalidation.md`, `registry/assignment-proposals*.md` | NM-E01, E07a..f |
 | Roster owner register and coverage check | `registry/roster-owners.md`, `tools/npc-roster/coverage_check.py` | NM-E09, E10 |
 | Roster defect routing | `registry/roster-defects*.md` | NM-E07b..f (C13a); fixed by NM-E11..E15, K09 |
+| Historical developer evidence registry | [registry/historical-evidence.md](registry/historical-evidence.md) | NM-H01 |
 | Shared combat pipeline documentation | `docs/architecture/npc-combat-presentation.md` | NM-A14 |
 | Synchronization and timing findings | `worknotes/nm-a02-sync.md`, `re/client-combat-timing.md` | NM-A02, A07 |
 | Client patch requirements | `client-patch-requirements.md` | NM-C12 |
