@@ -28,8 +28,8 @@ pub(super) fn next_cast_at(expiries: &[Instant], now: Instant, floor: Duration) 
 
 /// After a fired cast: read the NPC's ability cooldowns, keep the entries of
 /// abilities the NPC knows whose `expires_at > now`, and set `ai_retry_at` to
-/// the next cast instant, registering the NPC in `pending_ai_retries`. An
-/// earlier `ai_retry_at` that is already set is kept.
+/// the next cast instant, registering the NPC in `pending_ai_retries`. Any
+/// earlier `ai_retry_at` is replaced: the cast that fired spent it.
 pub(super) fn schedule_next_cast(space_mgr: &mut SpaceManager, npc_id: u32, now: Instant) {
     let Some(npc) = space_mgr.get_entity(npc_id) else {
         return;
@@ -62,14 +62,11 @@ pub(super) fn schedule_next_cast(space_mgr: &mut SpaceManager, npc_id: u32, now:
         "NPC AI: next cast scheduled at the earliest cooldown expiry"
     );
 
-    let earlier_kept = space_mgr
-        .get_entity(npc_id)
-        .and_then(|e| e.ai_retry_at)
-        .is_some_and(|t| t < at);
-    if !earlier_kept {
-        if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
-            npc.ai_retry_at = Some(at);
-        }
+    // The cast fired, so any earlier `ai_retry_at` (a failure or aim retry, or the wake
+    // that fired this cast) is spent. Keeping it would wake the NPC while the new
+    // cooldown runs, hold fire, and drop the schedule back to the 2 s pass.
+    if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
+        npc.ai_retry_at = Some(at);
     }
     space_mgr.pending_ai_retries.insert(npc_id);
 }

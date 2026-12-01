@@ -220,3 +220,40 @@ async fn live_db_cast_schedule_uses_the_seeded_cooldown() {
         "ability {ability_id}: scheduled delay {delay:?} != seeded cooldown {seeded:?}"
     );
 }
+
+/// A due wake left over from the previous cast must not shadow the new
+/// schedule when the regular 2 s pass fires in the same pass as the wake.
+#[tokio::test]
+async fn a_spent_wake_does_not_shadow_the_new_schedule() {
+    let mut mgr = fixture();
+    assert_eq!(launches(&run_tick(&mut mgr, false).await), 1);
+    let npc = mgr.get_entity_mut(NPC).unwrap();
+    npc.abilities.clear_ability_cooldown(NPC_DEFAULT_ABILITY);
+    npc.ai_retry_at = Some(Instant::now() - Duration::from_millis(10));
+    mgr.pending_ai_retries.insert(NPC);
+    assert_eq!(
+        launches(&run_tick(&mut mgr, false).await),
+        1,
+        "the 2 s pass fires"
+    );
+    assert_eq!(
+        launches(&run_tick(&mut mgr, true).await),
+        0,
+        "the sweep holds"
+    );
+    let expires = default_cooldown_expiry(&mgr);
+    let wake = mgr
+        .get_entity(NPC)
+        .unwrap()
+        .ai_retry_at
+        .expect("wake survives the sweep");
+    let gap = if wake > expires {
+        wake - expires
+    } else {
+        expires - wake
+    };
+    assert!(
+        gap <= Duration::from_millis(1),
+        "wake={wake:?} expiry={expires:?}"
+    );
+}
