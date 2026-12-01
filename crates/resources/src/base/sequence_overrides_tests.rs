@@ -169,6 +169,7 @@ fn every_override_matches_its_seeded_sequence_row() {
     seeded.extend(seeded_sequences("straegis_titan_events.sql"));
     seeded.extend(seeded_sequences("scavdog_events.sql"));
     seeded.extend(seeded_sequences("creature_v2_events.sql"));
+    seeded.extend(seeded_sequences("npc_master_events.sql"));
     for ov in SEQUENCE_OVERRIDES {
         let rows: Vec<_> = seeded.iter().filter(|r| r.0 == ov.sequence_id).collect();
         assert_eq!(
@@ -293,6 +294,33 @@ fn nm_c14a_overrides_carry_their_seeded_nvps() {
             .map(|r| (r.1.as_str(), r.2.as_str()))
             .collect();
         assert_eq!(rows.len(), 3, "sequence {id} seeds three NVPs");
+        assert_eq!(ov.nvps, rows.as_slice(), "sequence {id} NVPs");
+    }
+}
+
+/// The NM-C13 sequences (3128 BattleWalker Drone Strike, 3129 BattleWalker
+/// Drone Ranged, 3130 hostile Malfunctioning Drone Ranged) must be overridden,
+/// or the client cannot resolve the ids. Each carries exactly the two NVPs its
+/// seeded rows hold, in seed order.
+#[test]
+fn nm_c13_overrides_carry_their_seeded_nvps() {
+    let seeded = seeded_nvps("npc_master_events.sql");
+    for id in [3128, 3129, 3130] {
+        let ov = SEQUENCE_OVERRIDES
+            .iter()
+            .find(|o| o.sequence_id == id)
+            .unwrap_or_else(|| panic!("sequence {id} must be overridden"));
+        assert_eq!(ov.event_id, 1001, "sequence {id} event");
+        assert_eq!(
+            ov.kismet_script_name, "KIS-abilities_human.KIS-SA_Effect_Source",
+            "sequence {id} script"
+        );
+        let rows: Vec<(&str, &str)> = seeded
+            .iter()
+            .filter(|r| r.0 == id)
+            .map(|r| (r.1.as_str(), r.2.as_str()))
+            .collect();
+        assert_eq!(rows.len(), 2, "sequence {id} seeds two NVPs");
         assert_eq!(ov.nvps, rows.as_slice(), "sequence {id} NVPs");
     }
 }

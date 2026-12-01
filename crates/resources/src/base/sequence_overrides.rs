@@ -267,6 +267,29 @@ pub const SEQUENCE_OVERRIDES: &[SequenceOverride] = &[
             ("one_shot_anim", "sMAttack1"),
         ],
     },
+    // BattleWalker and hostile drone attacks through SA_Effect_Source (NM-C13a, NM-C13b):
+    // NVPs as seeded in npc_master_events.sql, in seed order.
+    // 3128 BattleWalker Drone Strike (MAttack).
+    SequenceOverride {
+        sequence_id: 3128,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "MAttack"), ("useAnims", "1")],
+    },
+    // 3129 BattleWalker Drone Ranged (RAttack1).
+    SequenceOverride {
+        sequence_id: 3129,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "RAttack1"), ("useAnims", "1")],
+    },
+    // 3130 hostile Malfunctioning Drone Ranged (Attack2).
+    SequenceOverride {
+        sequence_id: 3130,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "Attack2"), ("useAnims", "1")],
+    },
 ];
 
 fn escape_xml_attr(text: &str) -> String {
