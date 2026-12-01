@@ -145,6 +145,7 @@ async fn a_rooted_body_behind_it_does_not_defer_for_aim() {
     let engine = ChainEngine::new();
     let events = crate::cell::content::EngineEvents(&engine);
 
+    let t0 = std::time::Instant::now();
     npc_ai_tick(&tx, &mut mgr, &events).await;
 
     let first = drain(&mut rx);
@@ -164,7 +165,7 @@ async fn a_rooted_body_behind_it_does_not_defer_for_aim() {
     );
     if let Some(at) = npc.ai_retry_at {
         assert!(
-            at >= std::time::Instant::now() + std::time::Duration::from_millis(400),
+            at >= t0 + std::time::Duration::from_millis(500),
             "a retry on a rooted body is the cast schedule, not an aim retry"
         );
     }
