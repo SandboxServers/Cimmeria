@@ -22,7 +22,8 @@ impl ProjectileTravel {
     pub fn delay(self, distance_m: f32) -> Duration {
         match self {
             Self::Speed(s) if s > 0.0 && distance_m > 0.0 => {
-                Duration::from_secs_f64(f64::from(distance_m) / f64::from(s))
+                Duration::try_from_secs_f64(f64::from(distance_m) / f64::from(s))
+                    .unwrap_or(Duration::ZERO)
             }
             Self::Speed(_) => Duration::ZERO,
             Self::Fixed(d) => d,
@@ -32,28 +33,36 @@ impl ProjectileTravel {
 
 impl NpcCombatTiming {
     /// Build from the loader's rows (`resources.npc_projectile_travel`).
-    pub fn from_rows(rows: HashMap<i32, TravelRow>) -> Self {
-        let projectile_travel = rows
-            .into_iter()
-            .map(|(id, row)| {
-                let t = match row {
-                    TravelRow::Speed(s) => ProjectileTravel::Speed(s),
-                    TravelRow::Fixed(d) => ProjectileTravel::Fixed(d),
-                };
-                (id, t)
-            })
-            .collect();
+    pub fn from_rows(rows: Vec<(i32, String, TravelRow)>) -> Self {
+        let mut projectile_travel: HashMap<i32, HashMap<String, ProjectileTravel>> = HashMap::new();
+        for (id, weapon, row) in rows {
+            let t = match row {
+                TravelRow::Speed(s) => ProjectileTravel::Speed(s),
+                TravelRow::Fixed(d) => ProjectileTravel::Fixed(d),
+            };
+            projectile_travel.entry(id).or_default().insert(weapon, t);
+        }
         Self { projectile_travel }
+    }
+
+    /// Travel for `ability_id` cast by an NPC whose visual components are
+    /// `components`; the first component with a row wins. `None` keeps
+    /// immediate damage (D-A16-1: ability 584 is shared by the Jaffa staff
+    /// and the Ashrak ribbon, whose beam delay is UNRESOLVED).
+    pub fn travel_for(&self, ability_id: i32, components: &[String]) -> Option<ProjectileTravel> {
+        let by_weapon = self.projectile_travel.get(&ability_id)?;
+        components
+            .iter()
+            .find_map(|c| by_weapon.get(c.as_str()).copied())
     }
 }
 
 /// Per-ability combat timing rows. Abilities without a row keep immediate damage.
 #[derive(Debug, Default)]
 pub struct NpcCombatTiming {
-    /// ability_id -> projectile travel, from `resources.npc_projectile_travel`.
-    pub projectile_travel: HashMap<i32, ProjectileTravel>,
+    /// ability_id -> weapon component -> travel.
+    pub projectile_travel: HashMap<i32, HashMap<String, ProjectileTravel>>,
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,5 +80,36 @@ mod tests {
         let t = ProjectileTravel::Fixed(Duration::from_millis(350));
         assert_eq!(t.delay(1.0), Duration::from_millis(350));
         assert_eq!(t.delay(80.0), Duration::from_millis(350));
+    }
+
+    #[test]
+    fn speed_delay_never_panics() {
+        assert_eq!(
+            ProjectileTravel::Speed(f32::MIN_POSITIVE).delay(f32::MAX),
+            Duration::ZERO
+        );
+        assert_eq!(
+            ProjectileTravel::Speed(100.0).delay(f32::INFINITY),
+            Duration::ZERO
+        );
+    }
+
+    #[test]
+    fn travel_for_needs_the_weapon_component() {
+        let t = NpcCombatTiming::from_rows(vec![(
+            584,
+            "WP-Jaffa.WP_Staff_Plasma_4A".into(),
+            TravelRow::Speed(100.0),
+        )]);
+        let staff: Vec<String> = ["BS_JaffaMale.BS_JM_Head_00", "WP-Jaffa.WP_Staff_Plasma_4A"]
+            .map(String::from)
+            .into();
+        let ribbon: Vec<String> = vec!["WP-Goauld.WP_Ribbon_Elec_1A".into()];
+        assert_eq!(
+            t.travel_for(584, &staff),
+            Some(ProjectileTravel::Speed(100.0))
+        );
+        assert_eq!(t.travel_for(584, &ribbon), None);
+        assert_eq!(t.travel_for(985, &staff), None);
     }
 }

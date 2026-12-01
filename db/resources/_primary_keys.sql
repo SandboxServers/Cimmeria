@@ -533,7 +533,7 @@ ALTER TABLE ONLY npc_melee_reach
 --
 
 ALTER TABLE ONLY npc_projectile_travel
-    ADD CONSTRAINT npc_projectile_travel_pkey PRIMARY KEY (ability_id);
+    ADD CONSTRAINT npc_projectile_travel_pkey PRIMARY KEY (ability_id, weapon_component);
 
 --
 -- TOC entry 3007 (class 2606 OID 63287)
