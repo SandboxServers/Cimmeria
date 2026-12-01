@@ -7,7 +7,7 @@ use tokio::sync::mpsc;
 
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::service::npc_ai::{
-    npc_ai_tick, settle_facing, AimHeld, FacingGoal, NPC_AIM_TOLERANCE_RAD,
+    npc_ai_retry_sweep, settle_facing, AimHeld, FacingGoal, NPC_AIM_TOLERANCE_RAD,
 };
 use crate::cell::space_manager::SpaceManager;
 
@@ -16,10 +16,8 @@ use crate::cell::space_manager::SpaceManager;
 /// pending-retry NPCs whose `FacingGoal` is still more than
 /// `NPC_AIM_TOLERANCE_RAD` from their yaw. Finish their turn and run the fight
 /// pass again, so a fixture that is not about aim fires in the tick it always
-/// did. A second `npc_ai_tick`, not `npc_ai_retry_sweep`: the sweep runs the
-/// held NPCs in hash order, and the arena's NPC-vs-NPC fighters then give up on
-/// `threat_empty` (the leash-loop guard fails). Call it right after
-/// `npc_ai_tick`, before any drain or `pending_cast` edit.
+/// did. It runs `npc_ai_retry_sweep`, as `message_loop` does (NM-A10c). Call it
+/// right after `npc_ai_tick`, before any drain or `pending_cast` edit.
 pub(in crate::cell::service::tests::npc_ai) async fn finish_aim(
     tx: &mpsc::Sender<CellToBaseMsg>,
     mgr: &mut SpaceManager,
@@ -41,6 +39,12 @@ pub(in crate::cell::service::tests::npc_ai) async fn finish_aim(
     }
     for _ in 0..2 {
         settle_facing(mgr);
-        npc_ai_tick(tx, mgr, events).await;
+        let ids: Vec<u32> = mgr.pending_ai_retries.iter().copied().collect();
+        for id in ids {
+            if let Some(e) = mgr.get_entity_mut(id) {
+                e.ai_retry_at = Some(std::time::Instant::now());
+            }
+        }
+        npc_ai_retry_sweep(tx, mgr, events).await;
     }
 }

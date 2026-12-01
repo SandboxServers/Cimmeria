@@ -234,6 +234,35 @@ mod tests {
             .contains::<AimHeld>());
     }
 
+    /// NM-A10c: the retry sweep's snapshot can hold an NPC that an earlier
+    /// fighter in the same sweep killed. Running it leashed the corpse from
+    /// Dead on `threat_empty` (the arena's NPC-vs-NPC fighters). Fails when
+    /// the `Fighting` re-check in `run_due_retries` is removed.
+    #[tokio::test]
+    async fn a_retry_for_an_npc_killed_mid_sweep_is_dropped() {
+        use cimmeria_entity::cell_entity::AiState;
+
+        let mut mgr = world(0.0, [0.0, 0.0, 10.0]);
+        {
+            let npc = mgr.get_entity_mut(NPC).unwrap();
+            crate::cell::service::npc_ai::force_ai_state(npc, AiState::Dead);
+            npc.ai_retry_at = Some(Instant::now());
+        }
+        mgr.pending_ai_retries.insert(NPC);
+        let (tx, _rx) = tokio::sync::mpsc::channel(64);
+        super::super::dispatch::run_due_retries(
+            vec![NPC],
+            &tx,
+            &mut mgr,
+            &crate::test_support::NoContentEvents,
+        )
+        .await;
+        let npc = mgr.get_entity(NPC).unwrap();
+        assert_eq!(npc.ai_state(), AiState::Dead, "a corpse is not leashed");
+        assert_eq!(npc.ai_retry_at, None);
+        assert!(!mgr.pending_ai_retries.contains(&NPC));
+    }
+
     #[test]
     fn self_target_is_never_gated() {
         let mut mgr = world(0.0, [10.0, 0.0, 0.0]);
