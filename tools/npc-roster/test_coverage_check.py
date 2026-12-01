@@ -19,6 +19,7 @@ CAMPAIGN = pathlib.Path(cc.CAMPAIGN)
 HEADER = "| Tid | Name | Seed file | Category | Owner | Disposition | Tags | Evidence |\n|---|---|---|---|---|---|---|---|\n"
 MATRIX_HEADER = "| Tid | Template name (name text) | Fam | Host fac | Lvl | Body | Weapon | Set: abilities | Ev | Pres | Reach m | Spawns world:n | UAT PR #2100 | Audit, bindings |\n|---|---|---|---|---|---|---|---|---|---|---|---|---|---|\n"
 DEFECT_HEADER = "| Tid | Family | Category | Defect | Evidence | Fix packet |\n|---|---|---|---|---|---|\n"
+EXCLUDED_HEADER = "| Tid | Name | Seed file | Category | Owner | Disposition | Tags | Evidence | Sub-disposition | Sub-disposition evidence |\n|---|---|---|---|---|---|---|---|---|---|\n"
 SPAWN_HEADER = "INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name) VALUES (1, 0, 0, 0, 0, 12, {tid}, 'x', NULL);\n"
 
 
@@ -35,6 +36,18 @@ def register_row(tid, owner="NM-E02", disposition="audit", category="hostile hum
 def matrix_row(tid, owner_cell="NM-E02, NM-C04"):
     """Return one 14-cell completion-matrix row whose last cell is `owner_cell`."""
     return f"| {tid} | Name {tid} (t1) | human | H 10 | 1 | BS_HumanMale | WP_Pistol_1A | 1: 579 | 570 | - | - | 12:1 | NOT TESTED | {owner_cell} |"
+
+
+def excluded_row(tid, sub="-", sub_evidence="-", owner="NM-E02", disposition="preserve-passive"):
+    """Return one 10-cell row of roster-owners-excluded.md with its NM-E17 sub-disposition pair."""
+    return f"| {tid} | Name {tid} | entity_templates.sql | hostile humanoids | {owner} | {disposition} | set-1 | CURRENT CIMMERIA IMPLEMENTATION | {sub} | {sub_evidence} |"
+
+
+def write_excluded(root, rows):
+    """Write registry/roster-owners-excluded.md with the 10-cell header under `root`."""
+    path = pathlib.Path(root) / CAMPAIGN / "registry/roster-owners-excluded.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("# excluded\n\n" + EXCLUDED_HEADER + "\n".join(rows) + "\n", encoding="utf-8")
 
 
 class TreeTests(unittest.TestCase):
@@ -175,6 +188,60 @@ class CoverageCheckTests(TreeTests):
         with contextlib.redirect_stderr(err):
             code = cc.main(["--root", str(self.root)])
         self.assertEqual(code, 2)
+
+
+SUB_VALUES = ("passive-verified-original", "passive-current-unknown", "incomplete-assignment", "script-controlled", "summoned-friendly", "test-only-passive")
+
+
+class SubDispositionTests(TreeTests):
+    """The NM-E17 sub-dispositions on preserve-passive rows, the 10-cell file and multi-file audits."""
+
+    def test_missing_sub_disposition_fails(self):
+        self.make_tree(register=(), matrix=[matrix_row(151)])
+        write_excluded(self.root, [excluded_row(151)])
+        self.assertIn(("sub-disposition", 151), self.kinds())
+
+    def test_unknown_sub_disposition_fails(self):
+        self.make_tree(register=(), matrix=[matrix_row(151)])
+        write_excluded(self.root, [excluded_row(151, sub="passive-maybe", sub_evidence="seed: x")])
+        self.assertIn(("sub-disposition", 151), self.kinds())
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = cc.main(["--root", str(self.root)])
+        self.assertEqual(code, 1)
+        self.assertIn("sub-disposition 151 unknown sub-disposition 'passive-maybe'", out.getvalue())
+
+    def test_each_sub_disposition_passes(self):
+        tids = tuple(range(151, 151 + len(SUB_VALUES)))
+        self.make_tree(seeds=tids, register=(), matrix=[matrix_row(tid) for tid in tids])
+        write_excluded(self.root, [excluded_row(tid, sub=value, sub_evidence="seed: x") for tid, value in zip(tids, SUB_VALUES)])
+        self.assertNotIn("sub-disposition", [kind for kind, _ in self.kinds()])
+
+    def test_sub_disposition_needs_evidence(self):
+        self.make_tree(register=(), matrix=[matrix_row(151)])
+        write_excluded(self.root, [excluded_row(151, sub="passive-current-unknown", sub_evidence="-")])
+        self.assertIn(("sub-disposition", 151), self.kinds())
+
+    def test_non_passive_row_takes_no_sub_disposition(self):
+        self.make_tree(register=(), matrix=[matrix_row(151)])
+        write_excluded(self.root, [excluded_row(151, sub="script-controlled", sub_evidence="seed: x", disposition="audit")])
+        self.assertIn(("sub-disposition", 151), self.kinds())
+
+    def test_eight_and_ten_cell_files_parse_together(self):
+        self.make_tree(seeds=(151, 152), register=[register_row(151)], matrix=[matrix_row(151), matrix_row(152)])
+        write_excluded(self.root, [excluded_row(152, sub="passive-current-unknown", sub_evidence="seed: x")])
+        self.assertEqual(self.kinds(), [])
+
+    def test_nine_cells_is_an_input_error(self):
+        self.make_tree(register=["| 151 | Name | f | c | NM-E02 | audit | t | ev | extra |"], matrix=[matrix_row(151)])
+        with self.assertRaises(cc.InputError):
+            cc.check(self.root, False)
+
+    def test_audit_headings_span_stem_files(self):
+        self.make_tree(register=[register_row(151, owner="NM-E03")], matrix=[matrix_row(151, "NM-E03, NM-C04")])
+        self.write(CAMPAIGN / "audit/jaffa.md", "# jaffa\n")
+        self.write(CAMPAIGN / "audit/jaffa-set390.md", "### 151 Name 151\n")
+        self.assertEqual(self.kinds(require_audits=True), [])
 
 
 class RepoRegisterTests(unittest.TestCase):
