@@ -167,11 +167,11 @@ player sees "You do not have Line of Sight to your target"
 | Row | When |
 |---|---|
 | `npc_ai decision_outcome=move_to_cover` (INFO) | a slot was picked; carries `in_range`, `arrived`, `engage_band` |
-| `npc_ai decision_outcome=stay_in_cover` (DEBUG) | holding a slot; the terminal outcome while walking to it, unless the NPC fires on the way (`attack_while_walking`) |
+| `npc_ai decision_outcome=stay_in_cover` (DEBUG) | holding a slot; the terminal outcome while walking to it, unless the NPC fires on the way (`attack_while_walking`); on a tick that fires, the counter `npc_ai_decisions_total` counts both outcomes and the span carries `attack_while_walking` |
 | `npc_ai decision_outcome=cover_released_flanked` / `_out_of_range` / `_unreachable` / `_no_shot` / `_stale` (INFO) | a slot was given up |
 | `npc_ai decision_outcome=no_cover` (DEBUG, sampled) | `reason` adds `seek_cooldown`; `out_of_reach` counts candidates rejected by range, walk or flank |
 | `npc_ai decision_outcome=attack_in_place` | carries `in_cover` |
-| `npc_ai decision_outcome=attack_while_walking` (DEBUG) | a ranged-only NPC walking to its slot fired without stopping: target in range, line of sight, yaw within 15 degrees of the bearing (D-NM7, NM-B07b); facing away it holds fire |
+| `npc_ai decision_outcome=attack_while_walking` (DEBUG) | a ranged-only NPC walking to its slot fired without stopping: target in range, line of sight, yaw within 15 degrees of the bearing (D-NM7, NM-B07b); facing away it holds fire; the same tick also counts `stay_in_cover` or `move_to_cover` in `npc_ai_decisions_total` |
 | `cover.hold event=spawn_reserved` (INFO) / `event=startup_summary` / `event=released` (DEBUG) | the spawn hold and every release through `release_npc_cover` |
 | `cover.stance event=granted` / `revoked` (DEBUG); `event=effect_missing` (WARN) | Cover Stance; the WARN means the seed lost the effect row or its `script_name` |
 | `movement.npc event=stop reason=in_cover` | the arrival stop |
