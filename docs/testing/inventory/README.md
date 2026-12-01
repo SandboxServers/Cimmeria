@@ -35,11 +35,11 @@ many tests also updates the catalogue.
 
 | Metric | Count |
 |---|---:|
-| Tests (`#[test]` / `#[tokio::test]`) | 17,871 |
-| Files with tests | 2,977 |
-| Gated in CI (every crate but CI's exclude list) | 14,913 |
-| Live-DB tests (`require_db_or_skip!` in the body) | 2,916 |
-| Inventory threshold (5% of the tests) | 894 |
+| Tests (`#[test]` / `#[tokio::test]`) | 17,991 |
+| Files with tests | 2,993 |
+| Gated in CI (every crate but CI's exclude list) | 15,033 |
+| Live-DB tests (`require_db_or_skip!` in the body) | 2,934 |
+| Inventory threshold (5% of the tests) | 900 |
 
 <!-- /gen:tests-totals -->
 
@@ -88,9 +88,9 @@ with no file in this directory yet.
 | `crates/lab` | `cimmeria-lab` | 1,957 | 280 | 0 | no | none |
 | `crates/cell-content` | `cimmeria-cell-content` | 1,695 | 287 | 1,229 | yes | none |
 | `crates/lab-cli` | `cimmeria-lab-cli` | 1,202 | 108 | 0 | yes | none |
-| `crates/cell-combat` | `cimmeria-cell-combat` | 1,009 | 186 | 55 | yes | none |
+| `crates/cell-combat` | `cimmeria-cell-combat` | 1,010 | 187 | 56 | yes | none |
+| `crates/cell` | `cimmeria-cell` | 883 | 228 | 153 | yes | none |
 | `crates/client-telemetry` | `cimmeria-client-telemetry` | 883 | 157 | 0 | no | none |
-| `crates/cell` | `cimmeria-cell` | 863 | 223 | 136 | yes | none |
 | `crates/cell-world` | `cimmeria-cell-world` | 762 | 143 | 94 | yes | none |
 | `crates/base-methods` | `cimmeria-base-methods` | 685 | 149 | 481 | yes | none |
 | `crates/base-session` | `cimmeria-base-session` | 587 | 100 | 213 | yes | none |
@@ -114,6 +114,7 @@ with no file in this directory yet.
 | `crates/cell-effect-scripts` | `cimmeria-cell-effect-scripts` | 178 | 23 | 23 | yes | none |
 | `crates/wireclient` | `cimmeria-wireclient` | 166 | 34 | 19 | yes | [wireclient.md](wireclient.md) |
 | `crates/auth` | `cimmeria-auth` | 157 | 24 | 31 | yes | none |
+| `crates/upk` | `cimmeria-upk` | 136 | 15 | 0 | yes | none |
 | `crates/server` | `cimmeria-server` | 133 | 25 | 0 | yes | [server.md](server.md) |
 | `crates/discord` | `cimmeria-discord` | 117 | 24 | 0 | yes | none |
 | `crates/client-patches` | `cimmeria-client-patches` | 99 | 16 | 0 | no | none |
@@ -130,7 +131,6 @@ with no file in this directory yet.
 | `crates/patch-wire` | `cimmeria-patch-wire` | 47 | 6 | 0 | yes | none |
 | `crates/common` | `cimmeria-common` | 45 | 5 | 0 | yes | [common.md](common.md) |
 | `crates/client-launch` | `cimmeria-client-launch` | 41 | 4 | 0 | yes | none |
-| `crates/upk` | `cimmeria-upk` | 37 | 5 | 0 | yes | none |
 | `crates/cooked-pak` | `cimmeria-cooked-pak` | 30 | 5 | 0 | yes | none |
 | `crates/occluder` | `cimmeria-occluder` | 30 | 3 | 0 | yes | none |
 | `crates/commands` | `cimmeria-commands` | 29 | 3 | 0 | yes | [commands.md](commands.md) |
