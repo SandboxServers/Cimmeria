@@ -25,6 +25,7 @@
 //!   (clones export N (1-based, with everything outered to it) from <source> under export N of
 //!   <target_in>, adds the new root to --depends-parent's depends list, and verifies like create-exports.
 //!   Any error or failed check writes no output; the verify lines print as for verify.)
+//!   clone-subtree --map pairs are 1-based refs (unlike clone-objects --map, which is 0-based).
 //!
 //! `set-properties` applies a JSON list of tagged-property edits, in order:
 //! `[{"export": <1-based ref or Group.Object path>, "name": "...", "array_index": 0,

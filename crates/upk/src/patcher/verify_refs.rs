@@ -20,7 +20,9 @@ pub(super) fn refs_in(data: &[u8], start: usize, names: &[NameEntry]) -> Vec<i32
     refs
 }
 
-/// Object refs in `props`, recursing into structs and into arrays. An array of
+/// Object refs in `props`, recursing into structs and into arrays. An array
+/// named in `SCALAR_ARRAYS` (a float array such as TargetWeight) is skipped first,
+/// because 1.0f has the bytes of a one-element ref list. An array of
 /// `4 + 4 * count` bytes is a ref list. Otherwise it is a struct array when its
 /// count is followed by that many tagged lists, each closed by its own `None`,
 /// filling the bytes exactly; each element is walked in turn. Any other array

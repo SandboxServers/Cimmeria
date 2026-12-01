@@ -53,6 +53,7 @@ Paths shown as `stock\` and `out\`. Every `verify` printed 7 ok lines and exit 0
 | e-branch (NM-K18-FU15 rerun) | U12, U15 | twilla | `clone-subtree stock\MOB_TwillaTree.upk stock\MOB_TwillaTree.upk out\e-branch.upk --root 17 --outer 41 --rename K18Branch --depends-parent 41` (unchanged; fresh copy in scratch `fu15`) | 1 | not run (no output) | not run | none: no output written | failed: `ERROR: Parse error: cannot remap property Children (ArrayProperty, 184 bytes): Parse error: data references source export 21 (MOB_TwillaTree_Animtree_Bottom.AnimNodeSequence), which is not being cloned`. TargetWeight now passes; the line has no `is not a tagged struct`; fix NM-K18-FU12 |
 | e-leaf (NM-K18-FU12 setup) | U12 | twilla | `clone-subtree stock\MOB_TwillaTree.upk stock\MOB_TwillaTree.upk out\e-leaf.upk --root 21 --outer 41 --rename K18Seq --depends-parent 41` (fresh copy, scratch `fu12`) | 0 | 7 ok | not run (the e-branch-map output covers it) | `cloned 1 exports: 200..200` (the leaf ref is 200, as expected) | verified on copies |
 | e-branch-map (NM-K18-FU12) | U12, U15 | twilla | `clone-subtree out\e-leaf.upk stock\MOB_TwillaTree.upk out\e-branch-map.upk --root 17 --outer 41 --rename K18Branch --depends-parent 41 --map 21:200`; `verify stock\MOB_TwillaTree.upk out\e-branch-map.upk`; `audit-names out\e-branch-map.upk --strict` | 0; 0; 0 | 7 ok | 0 findings, 201 audited, 0 not audited | `cloned 1 exports: 201..201`; `upk_info --properties 200`: `K18Branch` class AnimNodeBlendList, outer 41; `TargetWeight` count 1 (same as stock export 17); `Children` count 1, `Anim` 21 in stock, 200 in the clone (the leaf) | verified on copies |
+
 ### U23 check 7 lines
 
 - e-socket: `check 7 depends: ok, 200 lists (199 stock kept, 1 extended by 1 refs; 1 new with 0 refs)`
@@ -70,6 +71,7 @@ e-branch fails before any clone is written, so the question "each cloned Childre
 Offline, on a fresh copy of the original MOB_TwillaTree.upk (scratch `fu15`; verified offline on copies only, no lab, no client load). The copy and the original hashed 30b5840eb7307bf86947d5700d16559f31266f1e5da70e4806bcc946e4015ead before and after the run (equal to KV-1; unchanged). Build: `lane.ps1 cargo build -p cimmeria-upk --release --bin upk_patch --bin upk_info`, status=ok. upk_patch.exe sha256 7a41ddd2e9dbc481243b65e0770138287928e019be3b994fc384de674ee0e462; upk_info.exe sha256 fe02811f51648d4430a6d184a6a12f28d7cb599f9d1d1b8e8ac96574b9a58da2.
 
 The run exits 1 on the sibling ref, as ruled: the `Children` array (184 bytes) reaches source export 21, an AnimNodeSequence outered to the AnimTree and not in the subtree, which the remapper refuses. No `--expect` was needed because no output was produced and no verify ran. The next fix is NM-K18-FU12 (`clone-subtree --map`).
+
 ### NM-K18-FU12 rerun
 
 Offline, on a fresh copy of the original MOB_TwillaTree.upk (scratch `fu12`; verified offline on copies only, no lab, no client load). The copy and the original hashed 30b5840eb7307bf86947d5700d16559f31266f1e5da70e4806bcc946e4015ead before and after the runs (equal to KV-1; unchanged). Build: `lane.ps1 cargo build -p cimmeria-upk --release --bin upk_patch --bin upk_info`, status=ok. upk_patch.exe sha256 5B6D92C92FAD4A2B5F7112347716B4AAE30E8BEF5519717A3DD1C1EEFA424C97; upk_info.exe sha256 E7BFBF25F8A2863E9E8F43F1F25B60B0D2B879DE771A595A830C1AABA6DAA36C.
@@ -79,6 +81,7 @@ Offline, on a fresh copy of the original MOB_TwillaTree.upk (scratch `fu12`; ver
 First attempt (before the check 5 fix): the clone passed `clone-subtree`'s own checks 1 to 4, then check 5 failed: `export 201 holds object ref 1065353216, which is out of range`. Cause: `TargetWeight` is a float array of `4 + 4 * count` bytes, which check 5 reads as a ref list, and 1.0f is 0x3F800000 = 1065353216. The verifier skipped unchanged stock arrays but not arrays in new cloned exports. Fixed in `verify_refs.rs`: `collect_refs` skips arrays named in the remapper's `SCALAR_ARRAYS` (today only `TargetWeight`), the same list the remapper copies through. Residual: any other float or int array of a cloned export whose name is not on that list still reads as refs and would fail check 5 the same way; add the name to `SCALAR_ARRAYS` when one is met.
 
 After the fix the rerun passes: e-leaf exit 0; e-branch-map exit 0 with `check 5 object refs: ok, 1 object refs in touched and new exports resolve`; standalone verify 7 ok, exit 0; audit-names --strict exit 0.
+
 ## JSON and failures
 
 ```json

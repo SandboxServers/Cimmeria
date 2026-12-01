@@ -272,8 +272,6 @@ pub fn create_export(session: &mut PatchSession, spec: &NewExport) -> Result<i32
 /// mapped (appended when missing); a ref to anything else in `source` is an
 /// error. Each clone's depends list is the source's, run through the same map.
 /// The caller wires the root into its parent's lists (`add_depends`).
-/// [`clone_subtree_mapped`] redirects refs to source exports outside the
-/// subtree to existing target exports (1-based pairs).
 pub fn clone_subtree(
     target: &mut PatchSession,
     source: &PatchSession,

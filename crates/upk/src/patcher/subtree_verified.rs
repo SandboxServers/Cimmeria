@@ -1,7 +1,7 @@
 //! The `clone-subtree` run: clones one export subtree of a package (the same
 //! one or another) under a stock export of the target, wires the parent's
 //! depends list, and verifies the result against the input. The command-line
-//! form of [`export_create::clone_subtree`], which leaves the parent wiring and
+//! form of [`export_create::clone_subtree`] and [`export_create::clone_subtree_mapped`], which leave the parent wiring and
 //! the tail lengths to its caller.
 //!
 //! Nothing is installed unless every check passes. The result is checked on
