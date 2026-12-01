@@ -13,13 +13,13 @@ use crate::cell::combat::HOSTILE_FACTION;
 use crate::test_support::LogCapture;
 use cimmeria_cell_world::cell::space_manager::ProjectileTravel;
 
-const TARGET: u32 = 5;
-const STAFF: &str = "WP-Jaffa.WP_Staff_Plasma_4A";
+pub(super) const TARGET: u32 = 5;
+pub(super) const STAFF: &str = "WP-Jaffa.WP_Staff_Plasma_4A";
 const RIBBON: &str = "WP-Goauld.WP_Ribbon_Elec_1A";
 
 /// `duel_mgr` with MOB casting INSTANT_ABILITY, a hostile NPC 20 m away, and
 /// a 10 m/s travel row (2 s) for the staff component when `row` is set.
-fn mgr(row: bool, component: &str) -> SpaceManager {
+pub(super) fn mgr(row: bool, component: &str) -> SpaceManager {
     let mut m = duel_mgr();
     m.spawn_npc(TARGET, "Castle", [22.0, 0.0, 0.0], [0.0; 3])
         .unwrap();
@@ -36,12 +36,12 @@ fn mgr(row: bool, component: &str) -> SpaceManager {
     m
 }
 
-async fn cast(m: &mut SpaceManager, caster: u32) {
+pub(super) async fn cast(m: &mut SpaceManager, caster: u32) {
     let (tx, _rx) = mpsc::channel(1024);
     handle_use_ability(caster, INSTANT_ABILITY, TARGET as i32, &tx, m).await;
 }
 
-async fn drain(m: &mut SpaceManager, at: Instant) {
+pub(super) async fn drain(m: &mut SpaceManager, at: Instant) {
     let (tx, _rx) = mpsc::channel(1024);
     drain_due_hits(&tx, m, at).await;
 }

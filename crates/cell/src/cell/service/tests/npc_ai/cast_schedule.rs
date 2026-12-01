@@ -18,8 +18,8 @@ use crate::test_support::require_db_or_skip;
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 
-const NPC: u32 = 200;
-const TARGET: u32 = 100;
+pub(super) const NPC: u32 = 200;
+pub(super) const TARGET: u32 = 100;
 /// Pistol Shot's seeded event set and its Ability_End sequence, as in
 /// `attack_sequence`.
 const EVENT_SET: i32 = 3;
@@ -30,7 +30,7 @@ const BULL_JAFFA: i32 = 82;
 /// A Fighting NPC at the origin with the default ability (cooldown 1.0 s),
 /// one connected player 10 u away that it has threat on, and the player in
 /// the NPC's AoI so the Ability_End sequence reaches a witness.
-fn fixture() -> SpaceManager {
+pub(super) fn fixture() -> SpaceManager {
     let mut mgr = make_ai_fixture([0.0; 3], [0.0; 3]);
     seed_default_ability(&mut mgr, 0, 30);
     mgr.ability_defs
@@ -51,7 +51,7 @@ fn fixture() -> SpaceManager {
 }
 
 /// One AI tick (`npc_ai_tick`) or one retry sweep, then the messages sent.
-async fn run_tick(mgr: &mut SpaceManager, sweep: bool) -> Vec<CellToBaseMsg> {
+pub(super) async fn run_tick(mgr: &mut SpaceManager, sweep: bool) -> Vec<CellToBaseMsg> {
     let (tx, mut rx) = mpsc::channel(512);
     let events =
         crate::cell::content::EngineEvents(&cimmeria_content_engine::chain::ChainEngine::new());
@@ -68,7 +68,7 @@ async fn run_tick(mgr: &mut SpaceManager, sweep: bool) -> Vec<CellToBaseMsg> {
 }
 
 /// How many launches reached the target: one Ability_End `onSequence` each.
-fn launches(msgs: &[CellToBaseMsg]) -> usize {
+pub(super) fn launches(msgs: &[CellToBaseMsg]) -> usize {
     msgs.iter()
         .filter(|m| {
             matches!(
