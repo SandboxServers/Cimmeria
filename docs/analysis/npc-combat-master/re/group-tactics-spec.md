@@ -28,7 +28,7 @@ Inputs: [group-tactics.md](group-tactics.md) (NM-H04a), [directional-cover.md](d
 | L1 | Group hooks: `onGroupMateEnteredCombat(mailbox, mailbox)`, `onGroupMateThreatTransfer(mailbox, mailbox, INT32)`, `mobJoinGroup()`, `threatXferMultpr`, `mobGroup` | `entities/defs/SGWMob.def:566-577, 759`; H04a E1 | Strongly inferred | STRONGLY INFERRED (interface exists; no body, no value) | `not-found-by-search` for senders and values (H04a Searches) |
 | L2 | `POI` "something I need to check out or tell other mobs about"; `onNoise`, `hearingRadius` | `SGWMob.def:31`; H04a row 12 | Strongly inferred | STRONGLY INFERRED (interface) | `not-found-by-search` for a body |
 | L3 | `healRequests`, `addHealToThreatList` | `SGWMob.def:361, 612`; H04a row 2 | Strongly inferred | STRONGLY INFERRED (interface) | `not-found-by-search` |
-| L4 | Cover-slot reservation: one holder per slot; reserving releases the caller's old slot | `entities/defs/SGWCoverSet.def:34, 42-44, 61-66; H04a row 11` | Strongly inferred | STRONGLY INFERRED (auto-release is stated at 61-66; one holder per slot is inferred from the data shape, the .def states no collision rule) | no gap for exclusivity |
+| L4 | Cover-slot reservation: one holder per slot; reserving releases the caller's old slot | `entities/defs/SGWCoverSet.def:34, 42-44, 61-66`; H04a row 11 | Strongly inferred | STRONGLY INFERRED (auto-release is stated at 61-66; one holder per slot is inferred from the data shape, the .def states no collision rule) | no gap for exclusivity |
 | L5 | `grenadeDetectorID` (CONTROLLER_ID) and `EMobMovementType` Avoid 6 | `SGWMob.def:416-420`; H04a row 7 | Strongly inferred | STRONGLY INFERRED (it existed); behaviour UNRESOLVED | `not-searched-exhaustively` in the client |
 | L6 | `threatSystemEnabled` INT8 default 1, `threatenedMobsWhenDisabled` ARRAY of INT32 | `SGWMob.def:422-430` | Strongly inferred | STRONGLY INFERRED (interface); semantics UNRESOLVED | `not-found-by-search` for a reader |
 | L7 | `intelligenceId` → `EMobIntel` Low/Med/High; client string `IsPrivateBehaviorSet` | `SGWMob.def:131`; H04a row 13 | Strongly inferred (def); Original executable behaviour statically verified (string name only) | STRONGLY INFERRED (cap) | `not-searched-exhaustively` |
@@ -140,7 +140,7 @@ The acceptance line asks for tests "only where the data supports it". The data s
 | `reserve_collision_returns_holder` | `crates/cell-cover/src/cell/cover/tests.rs:41` | a held slot refuses a second holder | pins current behaviour; L4 supports it by inference |
 | `reserve_auto_releases_prior_slot` | `tests.rs:53` | reserving releases the caller's old slot | matches L4 (`SGWCoverSet.def:61-66`) |
 | `pick_best_skips_reserved_slots` | `crates/cell-cover/src/cell/cover/scoring_tests.rs:155` | the scorer never offers a held slot | pins current behaviour; L4 supports it by inference |
-| T1's new test | `crates/cell-cover/` | exclusivity alone separates two NPCs | matches L4 |
+| T1's new test | `crates/cell-cover/` | exclusivity alone separates two NPCs | pins current behaviour; L4 supports it by inference |
 | `squad_affinity_routes_two_npcs_to_different_obstacles` | `ai_integration_tests.rs:231` | spread by distance | RECONSTRUCTED (L15), O-12 |
 | `squad_affinity_ignores_a_distant_ally_in_the_same_set` | `ai_integration_tests.rs:261` | same | RECONSTRUCTED (L15), O-12 |
 | `squad_affinity_penalises_clustered_chunks` | `scoring_tests.rs:137` | same | RECONSTRUCTED (L15), O-12 |
