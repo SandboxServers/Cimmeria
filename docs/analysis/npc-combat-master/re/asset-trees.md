@@ -2,7 +2,7 @@
 
 Part of wave C4 ([work-packets-c4.md](../work-packets-c4.md#nm-c15a-census-of-the-editor-download-asset-tree)). Contract C15 amendment: [work-packets-r3d.md](../work-packets-r3d.md#contract-c15-amendment-asset-trees). Owner answer BD-L2 (2026-12-01): the Editor-download tree counts as original evidence.
 
-Evidence class of this file: ORIGINAL CLIENT VERIFIED for the file names, sizes and hashes below (read by name and size only; no package, audio or map bytes were read or copied). Provenance of the Editor-download tree: "community 64-bit editor distribution, source stated per use". Nothing here is live-verified.
+Evidence class of this file: ORIGINAL CLIENT VERIFIED for the file names, sizes and hashes below (read by name and size only; no package, audio or map bytes were read or copied). The editor `.ini` FMOD lines are a generated, adapted config, so they are STRONGLY INFERRED as to the original binding, not ORIGINAL CLIENT VERIFIED; the QA `GameplayEngine.ini` stays ORIGINAL CLIENT VERIFIED. Provenance of the Editor-download tree: "community 64-bit editor distribution, source stated per use". Nothing here is live-verified.
 
 Reading rule for this file: every search names the tree it read. Name and ini-line searches only; no package reads. Commands are PowerShell; the three roots are referred to as QA, Launcher and Editor below.
 
@@ -80,7 +80,7 @@ The `Development\Src` is present one level above the census root, at `Editor-dow
 
 ## § 3 FMOD
 
-Read: the `[FMODAudio.Projects]` block of each ini (content lines only; no `.fev` or `.fsb` read).
+Read: the `[FMODAudio.Projects]` block of each ini (content lines only; no `.fev` or `.fsb` read). Editor-block lines are STRONGLY INFERRED as to the original binding (generated, adapted config; § 5), not ORIGINAL CLIENT VERIFIED.
 
 - Editor: `Config\SGWEngine.ini`, block at lines 690 to 960 (269 `key=value` entries).
 - QA: no `SGWEngine.ini`. The FMOD block is in `Stargate Worlds-QA\Working\Engine\Config\GameplayEngine.ini`, lines 64 to 345 (269 `key=value` entries; the same file the launcher reads, and the ledger's `re/sound-inventory.md` line 9 cites it as ORIGINAL CLIENT VERIFIED).
@@ -127,8 +127,9 @@ Overflow: the search `git grep -n -E "absent-verified|not-found-by-search|not-se
 Facts known from the tree (names only; no content read):
 
 - The Editor tree carries `ChangeLog\README_Fix*.txt` files, from `README_Fix75.txt` to `README_Fix170.txt` (gaps in the numbering), and `Development\README_Fix165.txt`. These are the editor distribution's own change notes.
+- `extracted\README_CONFIG.txt` says the editor configs are adapted from SGW's ("Adaptations vs. original SGW"; FMOD audio device -> ALAudio.ALAudioDevice), and that `SGWGame\Config\SGW*.ini`, including `SGWEngine.ini`, are generated: "Delete generated SGWGame\Config\SGW*.ini after replacing configs so they regenerate." File times: `ChangeLog\README_Fix75.txt` 2026-10-11 15:04, `ChangeLog\README_Fix170.txt` 2026-10-14 23:39, `extracted` folder 2026-10-16. `ChangeLog` also holds `bwexport_button_fix116.md`.
 - Source, download date and version of the distribution are not recorded in the tree. The per-use provenance string is "community 64-bit editor distribution, source stated per use" (BD-L2).
-- Evidence class of every Editor-tree find: ORIGINAL CLIENT VERIFIED, the same class as a QA-tree find (BD-L2). Each citation names the tree and this provenance.
+- Evidence class of every Editor-tree find: ORIGINAL CLIENT VERIFIED, the same class as a QA-tree find (BD-L2). Each citation names the tree and this provenance. This class covers file existence by name; a config line in an adapted file is not original-era evidence.
 
 ## § 6 Leads
 
