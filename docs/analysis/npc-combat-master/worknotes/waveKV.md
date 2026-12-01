@@ -90,7 +90,7 @@ Copied from `worknotes/NM-K18f.md` finding 1, unchanged in substance.
 
 - **Code.**
   - In `crates/upk/src/patcher/host_splice.rs`, factor the actor-array read out of `splice_level_actors` into `pub(super) fn read_level_actors(data: &[u8], props_end: usize) -> Result<(i32, Vec<i32>, usize)>` (owner, refs, the byte offset where the list ends), and use it there.
-  - In `crates/upk/src/patcher/verify.rs` `tails()`, handle a touched stock export whose stock class is `Level`: read both actor arrays at the tail start. It passes only when all four hold:
+  - In `crates/upk/src/patcher/verify.rs` `tails()`, handle a touched stock export whose stock class is `Level`: read the actor array at the tail start of both the stock and the patched export. It passes only when all four hold:
     - the owner is unchanged;
     - the patched list starts with the stock list, unchanged;
     - every appended ref is a new export (a ref above the stock export count);

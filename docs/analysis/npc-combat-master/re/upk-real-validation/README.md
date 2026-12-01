@@ -27,13 +27,13 @@ Input: ORIGINAL CLIENT VERIFIED (export read) on copies of the user's 2009 clien
 |---|---|---|---|
 | k18f f-actor | U9, U10 (Actors), U14 | verify check 4: "export 60 native tail is 99727 bytes, stock has 99723, or the bytes differ" | NM-K18-FU14 (verify accepts a Level actor-list splice) |
 | k18f f-seq-leaf | U10 (SequenceObjects) | readback: the parent's `SequenceObjects` is unchanged (10 entries), the new ref is not appended | NM-K18-FU10 (merge after FU14) |
-| k18e e-branch | U12, U15 | "cannot remap property TargetWeight (ArrayProperty, 8 bytes): ... not a tagged struct and TargetWeight is not a known object array" | NM-K18-FU15 (proposed by k18e; the architect names and rules it) |
+| k18e e-branch | U12, U15 | "cannot remap property TargetWeight (ArrayProperty, 8 bytes): ... not a tagged struct and TargetWeight is not a known object array" | NM-K18-FU15 (ruled in worknotes/waveKV.md; its rerun is expected to stop at the sibling ref, then NM-K18-FU12) |
 
 Superseded spec commands (not failures): k18f f-seq-v1, f-seq-v1-map (worknotes/NM-K18f.md).
 
 ## Not run and partial
 
 - U2 Byte (k18b b-byte): not run, the enum name is not readable with the shipped tools; U2 is partial.
-- U6 (k18c c-struct): partial, written values equal stock so no changed-value proof; k18c names a candidate NM-K18-FU6, not decided.
+- U6 (k18c c-struct): partial, written values equal stock so no changed-value proof; NM-K18-FU6 is ruled in worknotes/waveKV.md.
 - U18 to U22: n/a (no, never, never, never, process); no run.
 - Not covered by any run: Sockets and Children remap inside a clone (U15), blocked behind e-branch.
