@@ -203,7 +203,7 @@ impl NpcCombatTiming {
 - `crates/cell-combat/src/cell/abilities/use_ability/mod.rs`: one `mod projectile_travel;` line.
 - `crates/cell-world/src/cell/space_manager/npc_combat_timing.rs` (from NM-A16): add `pub pending_hits: Vec<PendingHit>` (the type lives here so `SpaceManager` owns the queue) and keep the file under 200 lines. `travel_for` and the `(ability_id, weapon_component)` map already exist from NM-A16; do not change them.
 - `crates/cell/src/cell/service/message_loop.rs` (381 lines): one call `super::abilities::drain_due_hits(tx, &mut space_mgr, std::time::Instant::now()).await;` directly after the `npc_ai_retry_sweep` line (253), reaching it through the existing re-export path the sweep uses.
-- New `crates/cell/src/cell/service/tests/npc_ai/projectile_travel.rs` (under 300 lines) and its mod line.
+- New `crates/cell-combat/src/cell/abilities/use_ability/tests/projectile_travel.rs` (under 300 lines) and its mod line in `use_ability/tests/mod.rs`.
 - The two docs paragraphs named above.
 
 **Contract.**
@@ -229,23 +229,23 @@ pub struct PendingHit {
 2. Add the queue, the deferral and the drain.
 3. Tests, then docs. If `resolve_target_part` cannot run from the drain without a value only `fire_at_target` holds, return `blocked` naming it.
 
-**Test.** In `tests/npc_ai/projectile_travel.rs`, with rows set by `NpcCombatTiming::from_rows(vec![(ability_id, "WP-Jaffa.WP_Staff_Plasma_4A".into(), TravelRow::Speed(10.0))])`, and an NPC caster whose `components` include that string:
+**Test.** In `use_ability/tests/projectile_travel.rs` (cimmeria-cell-combat), with rows set by `NpcCombatTiming::from_rows(vec![(ability_id, "WP-Jaffa.WP_Staff_Plasma_4A".into(), TravelRow::Speed(10.0))])`, and an NPC caster whose `components` include that string:
 
 - `projectile_damage_waits_for_its_travel_time`: an NPC 20 m away with `Speed(10.0)` fires; right after the cast the target's Health is unchanged and one `PendingHit` with `due` about 2 s ahead exists; after `drain_due_hits` at `due` the Health drops by the same amount as the immediate-path control below.
 - `ability_without_a_row_lands_at_once`: same setup, no row; damage in the same pass (today's behaviour).
 - `ribbon_caster_lands_at_once`: same row, caster `components = ["WP-Goauld.WP_Ribbon_Elec_1A"]`, ability 584. Damage lands in the same pass and no `PendingHit` exists.
 - `hit_is_dropped_when_the_target_died_in_flight`: kill the target before `due`; the drain applies nothing and logs the drop.
 - `pet_projectile_is_never_deferred`: a pet caster with a row lands at once.
-- `deferred_and_immediate_damage_are_equal`: with QR rolls pinned the way existing damage tests pin them, the deferred amount equals the immediate amount.
+- Equality with the immediate path is asserted inside `projectile_damage_waits_for_its_travel_time`: a no-row control cast gives `immediate`, and the deferred hit lowers Health by exactly that amount at `due`.
 - Revert proof: make `defer_target_part` return false; the first test fails on its "Health unchanged" assertion.
 
-**Lane, in order.** fmt, clippy, `nextest run` on `-p cimmeria-cell-combat use_ability`; fmt, clippy on `-p cimmeria-cell-world`; fmt, clippy, `nextest run -p cimmeria-cell projectile_travel` and `nextest run -p cimmeria-cell npc_ai` on `-p cimmeria-cell`.
+**Lane, in order.** fmt, clippy, `nextest run` on `-p cimmeria-cell-combat use_ability`; fmt, clippy on `-p cimmeria-cell-world`; fmt, clippy, `nextest run -p cimmeria-cell-combat projectile_travel` and `nextest run -p cimmeria-cell npc_ai` on `-p cimmeria-cell`.
 
 **Acceptance.**
 
 - A17-1: an NPC projectile with a travel row hits after the travel time -> the first test passes.
 - A17-2: melee, abilities without a row, players, pets and a caster without the row's weapon component (the Ashrak ribbon on 584) behave as before -> the existing suites stay green, the scope tests pass and the ribbon test passes.
-- A17-3: no damage amount, cooldown or QR change -> the equality test passes and no seed file changes.
+- A17-3: no damage amount, cooldown or QR change -> the equality assertion in `projectile_damage_waits_for_its_travel_time` passes and no seed file changes.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
