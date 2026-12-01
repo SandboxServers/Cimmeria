@@ -431,6 +431,10 @@ jobs:
       # scenarios again with 016's block appended (016 must not break them).
       - name: run the hotbar learn and feedback logic UAT
         run: lua5.1 data/client-patches/016-hotbar-learn-and-feedback/test/run.lua
+      # 018-nm-target-frame-pcall: the portrait call raises, Health and Focus still
+      # update. Model variant only (CI has no stock client).
+      - name: run the target frame pcall logic UAT
+        run: lua5.1 data/client-patches/018-nm-target-frame-pcall/test/run.lua
       # 017-launcher-sign-in's Login.lua against the launcher's ticket
       # LoginInternal.lua (the golden file); the old-screen case needs a client.
       - name: 017 launcher sign-in login screen
