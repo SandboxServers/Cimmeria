@@ -35,10 +35,3 @@ test = false
 name = "upk_info"
 path = "src/bin/upk_info.rs"
 test = false
-
-# No tests in this binary: `test = false` stops cargo building a test harness for it
-# (an uncacheable compile and link on every CI run). Remove it if you add a test.
-[[bin]]
-name = "upk_patch"
-path = "src/bin/upk_patch.rs"
-test = false

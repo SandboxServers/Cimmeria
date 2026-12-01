@@ -77,7 +77,8 @@ impl Remapper<'_> {
 
 /// Array properties whose elements are object refs. The tag does not carry the
 /// element type, so a bare `count + 4 * count` array is only remapped when its
-/// property name is on this list; any other non-struct array is an error.
+/// property name is on this list; any other non-struct array that is not on
+/// SCALAR_ARRAYS or GUID_ARRAYS is an error.
 const OBJECT_ARRAYS: [&str; 9] = [
     "SequenceObjects",
     "LinkedVariables",
@@ -99,6 +100,10 @@ const STRUCT_ARRAY_NAMES: [&str; 1] = ["Children"];
 /// UE3 StaticMeshComponent light GUIDs have no package-local names or refs.
 /// Observed cooked values are a count followed by exactly 16 bytes per GUID.
 const GUID_ARRAYS: [&str; 1] = ["IrrelevantLights"];
+
+/// Arrays of plain numbers (no names, no refs), by property name and element
+/// width in bytes. Observed: AnimNodeBlendList.TargetWeight (one f32 per child).
+pub(super) const SCALAR_ARRAYS: [(&str, usize); 1] = [("TargetWeight", 4)];
 
 /// Rewrite one array value (`count` then elements). Struct arrays are
 /// self-describing: each element is a tagged list ending in `None`.
@@ -136,10 +141,23 @@ fn rewrite_array(value: &mut [u8], prop_name: &str, rm: &mut Remapper) -> Result
             )))
         };
     }
+    if let Some(&(_, w)) = SCALAR_ARRAYS.iter().find(|(n, _)| *n == prop_name) {
+        return if value.len() == 4 + count * w {
+            Ok(())
+        } else {
+            Err(UpkError::Parse(format!(
+                "{prop_name} is not {w} bytes per element"
+            )))
+        };
+    }
     let mut pos = 4;
     for i in 0..count {
         let mut ignore = |_: &str, _: &str, _: &mut [u8]| Ok(());
         pos = rewrite_properties(value, pos, rm, &mut ignore).map_err(|e| {
+            // A ref to an uncloned object is the real fault; keep its message.
+            if e.to_string().contains("which is not being cloned") {
+                return e;
+            }
             UpkError::Parse(format!(
                 "element {i} is not a tagged struct and {prop_name} is not a known object array ({e})"
             ))
