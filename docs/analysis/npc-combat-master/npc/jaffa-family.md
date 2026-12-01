@@ -28,7 +28,7 @@ Every result here is a desk result. **Not tested in game** unless a row quotes a
 
 ## The three attacks a hostile Jaffa can hold
 
-Every hostile Jaffa template in the four audits holds ability set 4, set 390 or no set (`audit/jaffa.md` §Shared facts; `audit/jaffa-set390.md` §Facts shared). No other set is bound to a Jaffa template in those files.
+Every Jaffa template in the four audits that can attack holds ability set 4, set 390 or no set (`audit/jaffa.md` §Shared facts; `audit/jaffa-set390.md` §Facts shared). No other set is bound to a Jaffa template in those files.
 
 | Ability | Seed row | Kind | Event set (caster / effect) | Evidence class |
 |---|---|---|---|---|
@@ -72,7 +72,7 @@ Why the UAT saw sound and no bolt: the bolt emitter reads variable `pfxDart`, wh
 - **Body and weapon:** `BS_JaffaMale`, Praxis armour; Guard and Lieutenant differ only in shoulders and cape (`praxis-jaffa-lieutenant-ny08.md`, cited `bindings-humanoid.md:44`). No NPC-type data on the client side. Staff `WP_Staff_Plasma_4A`.
 - **Abilities:** 584 and 710, as V1. EARLIEST LEGACY DATA (Harset H11 for 159, 160, 200, 201, 209, 221).
 - **Ranged attack:** projectile, as V1. ORIGINAL CLIENT VERIFIED static.
-- **Tester evidence:** UAT row 6, 1380 FAIL on ranged and damage sync, 1381 PASS (`audit/jaffa.md:237,247`). The same Kismet serves both, so the split is UNRESOLVED (candidate causes H1-H4, or timing); needs a retest.
+- **Tester evidence:** UAT row 6, 1380 FAIL on ranged and damage sync, 1381 PASS (`audit/jaffa.md:237,247`). The same Kismet serves both, so the split is UNRESOLVED (candidate causes H1-H4, or timing); needs a retest. Ammo type differs between 34 (`Bullet_Default`) and 1380/1381 (NULL), but 1380 and 1381 match each other, so ammo does not explain the split (NM-C08 §1 S1).
 - **Faction 3 rows:** 1371 (and 189 in V3) are faction 3; their response to a player is UNRESOLVED (`audit/jaffa.md:68`, NM-E14).
 - **Intent:** same staff fighter as V1 in Praxis dress; the Lieutenant is not shown to fight differently. STRONGLY INFERRED (no rank-specific data found; C15 not searched exhaustively).
 
@@ -136,7 +136,7 @@ Why the UAT saw sound and no bolt: the bolt emitter reads variable `pfxDart`, wh
 ## V11 Unas, male and female (no set)
 
 - **Templates and spawns:** male 105-110 Unas_1..6 (spawns 13365-13370), `AR_J_Unas` on `BS_JaffaMale`; female 132-137 Unas 1..6 Female (spawns 13393-13398), male `AR_JM_U*` parts on `BS_JaffaFemale`. Source `audit/jaffa.md` lines 302-432.
-- **Abilities:** none; the server holds fire (CURRENT CIMMERIA IMPLEMENTATION). Mission text says Unas throw explosives (EARLIEST LEGACY DATA for intent) but names no ability (`goauld-and-unas-combat-evidence.md` §1 line 53, §6.2 lines 230-231, 249).
+- **Abilities:** none; the server holds fire (CURRENT CIMMERIA IMPLEMENTATION). Mission text says Unas throw explosives (EARLIEST LEGACY DATA for intent) but names no ability (`docs/reverse-engineering/findings/goauld-and-unas-combat-evidence.md` lines 204, 243, 266).
 - **Ranged attack:** UNRESOLVED. An explosive throw would be a thrown projectile, not a staff bolt; no ability, Kismet or asset is found. C15: not found by the searches performed (NR-07, client tree).
 - **Decision:** blocked, OD-8a Gb1 (male) and Gb2 (female) (`registry/assignment-proposals-jaffa.md`).
 
@@ -155,7 +155,10 @@ Why the UAT saw sound and no bolt: the bolt emitter reads variable `pfxDart`, wh
 | 1486 (→160), 1488 (→200), 1492 (→221), 1494 (→1371) | V2 |
 | 1489 (→202), 1490 (→203) | V4 |
 | 1491 (→206) | V1 |
-| 1455-1475, 1482 | V7 (male styled; one-to-one per `audit/jaffa-lineup.md`) |
+| 1455 (→82) | V5 |
+| 1465 (→92) | V6 |
+| 1472 (→99) | V9 |
+| 1456-1464, 1466-1471, 1473-1475, 1482 | V7 (male styled; one-to-one per `audit/jaffa-lineup.md`) |
 | 1483 (→142), 1484 (→143) | V9 |
 | 1497-1516, 1523, 1524 | V8 (female, →112-139) |
 
@@ -179,7 +182,7 @@ No attack is assigned, so none is shown. Whether any of these should fight (for 
 
 | Field | V1/V2/V4 staff | V3 189 | V5-V10 unarmed | V11/V12 no set | V13 | V14 |
 |---|---|---|---|---|---|---|
-| Identity, role | hostile staff Jaffa | standoff extra, U | hostile brawler | Unas / neutral, hold fire | clone of source | passive, no combat |
+| Identity, role | staff Jaffa; faction 10 rows aggro, faction 1 rows engage only when made hostile (`audit/jaffa.md:67-69`), faction 3 UNRESOLVED | standoff extra, U | hostile brawler | Unas / neutral, hold fire | clone of source | passive, no combat |
 | Appearance, equipment | armour family + `WP_Staff_Plasma_4A` | Praxis, no weapon | styled armour, no weapon (92 HandToHand) | `AR_J_Unas` / none | source | per audit |
 | Animation inventory | `StaffMelee sMAttack1..3`; `StaffRanged` U; hits `sHit/cHit/sHitC/cHitC`; death U | U | `Hand2Hand sMAttack1..4` (male); female U; death U | U | source | n/a |
 | Abilities, execution, timing | 584 ranged, 3 s; 710 melee, 2 s; bolt travel distance/100 m/s | set 4, U | 733 melee, 2 s | none | source | none |
