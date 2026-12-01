@@ -152,8 +152,22 @@ async fn a_rooted_body_behind_it_does_not_defer_for_aim() {
         first.iter().any(npc_on_sequence),
         "the rooted body launches at once: {first:#?}"
     );
-    assert!(!mgr.pending_ai_retries.contains(&NPC));
-    assert!(mgr.get_entity(NPC).unwrap().ai_retry_at.is_none());
+    // Since NM-A15 a fired cast registers the NPC for its next-cast wake
+    // (`cast_schedule`), so the NPC may sit in `pending_ai_retries`. That wake
+    // is at least the 500 ms cast floor away; the aim defer's retry is 100 ms
+    // and leaves an `AimHeld` mark. Neither aim artefact may exist here.
+    let npc = mgr.get_entity(NPC).unwrap();
+    assert!(
+        !npc.extensions
+            .contains::<crate::cell::service::npc_ai::AimHeld>(),
+        "a rooted body never holds for aim"
+    );
+    if let Some(at) = npc.ai_retry_at {
+        assert!(
+            at >= std::time::Instant::now() + std::time::Duration::from_millis(400),
+            "a retry on a rooted body is the cast schedule, not an aim retry"
+        );
+    }
     assert!((npc_yaw(&mgr)).abs() < f32::EPSILON);
 }
 
