@@ -21,14 +21,14 @@ One row per audit row of [roster-owners.md](roster-owners.md) (239 rows). The sp
 | 9 Actual gameplay observed | 0 |
 | 10 Manual UAT accepted | 0 |
 
-Completion is not a percentage here: no row is complete, and a packet being Done does not change a stage count (directive § 22).
+Completion is not a percentage here: no row is complete, and a packet being Done does not change a stage count (her § 3, [addendum-4-disposition.md](../addendum-4-disposition.md)).
 
 ## How the cells are filled
 
 - **Stage cells** hold a date and a link, or are blank (contract C17 rule 2). Stage 1 is blank for every row: the roster audits (NM-E02..E06, under [audit/](../audit/)) classify and list defects, they do not complete a template, and only a per-template dossier (`npc/README.md`) takes stage 1. The audits are TEST ONLY / NOT TESTED LIVE.
 - **Stages 1 to 10 are blank for every row.** The inspected sources (the addendum, the registers, the audit files, `npc/`) hold no original-asset check, no lab result file, no release tag and no tester note for any template. Stage 8 to 10 cells must not be filled without one (M02-2).
 - **Audit or dossier**: the audit file whose heading `### <id> <name>` holds the template. `npc/jaffa-family.md` (NM-D32) is the only dossier; it is a family dossier, linked on the Jaffa rows, not a per-template dossier. Rows with no audit file say `none`.
-- **Observations** are the ids of [addendum § 2](addendum-4-disposition.md). Observations 2.1 and 2.2 concern every combat NPC (timing and turning), so they are on every row. 2.4 applies to humanoid bodies, 2.5 to Jaffa, and 2.3, 2.6, 2.7 and 2.8 to the one template each names (ScavDog 76, Straegis Beacon 77, Ancient Drone 81, Twilla Tree 80). This mapping is this packet's inference (STRONGLY INFERRED), not her wording.
+- **Observations** are the ids of [addendum § 2](../addendum-4-disposition.md). Observations 2.1 and 2.2 concern every combat NPC (timing and turning), so they are on every row. 2.4 applies to humanoid bodies, 2.5 to Jaffa, and 2.3, 2.6, 2.7 and 2.8 to the one template each names (ScavDog 76, Straegis Beacon 77, Ancient Drone 81, Twilla Tree 80). This mapping is this packet's inference (STRONGLY INFERRED), not her wording.
 - **Disposition**: `open: <observation ids>` for every row with an observation id (every row) (no observation has a stage 10 acceptance); `not started` where no audit covers the row. `complete` is not used: no row meets stages 1 to 10.
 - **Evidence classes**: the template and family cells are CURRENT CIMMERIA IMPLEMENTATION (the roster register). No cell claims ORIGINAL CLIENT VERIFIED. The observation mapping is at most STRONGLY INFERRED.
 
