@@ -4,7 +4,7 @@ Packet NM-E16 (wave E0b). Docs only: no seed, code or register row changed here.
 
 Status: `TEST ONLY / NOT TESTED LIVE`. Nothing here was checked in the running game. Evidence classes are the contract C2 set; every missing item carries a C15 status (`work-packets-r3a.md`, section C15).
 
-Base: origin/main 55bf85ea7. The coverage check (`tools/npc-roster/coverage_check.py`) is the machine view of the register against the seeds; this file is the human view against every other source.
+Base: origin/main 55bf85ea7 when written; the counts were rechecked on a33d62060 (the E0b integration base). The coverage check (`tools/npc-roster/coverage_check.py`) is the machine view of the register against the seeds; this file is the human view against every other source.
 
 ## 1. Result in one table (E16-1)
 
@@ -199,7 +199,7 @@ No template is invented here. A proposed binding stays a proposal until its owne
 
 | Id | Disagreement | Register row | Proposed change | Owner |
 |---|---|---|---|---|
-| D1 | Templates 140, 141, 1310, 1311, 1312, 1313 are `preserve-passive` (no ability set). Faction 10 reads hostile (`completion-matrix.md` legend, `npc-ai.md`); the register keeps these six passive by name as children and training dummies, which contradicts its own 'no hostile faction' rule text; NM-E17 resolves the wording or the disposition | those six rows in `roster-owners-excluded.md` | NM-E06 confirms they are inert and records why they stay passive although faction 10 is hostile, or flips them to `audit` | NM-E06 |
+| D1 | Templates 140, 141, 1310, 1311, 1312, 1313 are `preserve-passive` (no ability set). Faction 10 reads hostile (`completion-matrix.md` legend, `npc-ai.md`); the register keeps these six passive by name as children and training dummies, which contradicts its own 'no hostile faction' rule text; NM-E17 resolved it as a sub-disposition; the rule text is fixed in roster-owners.md | those six rows in `roster-owners-excluded.md` | Resolved by NM-E17: the six rows are sub-disposition `incomplete-assignment` (roster-owners.md, Passive sub-dispositions, rule 4); NM-E07 proposes an ability set or a flip to `audit`, NM-E08 applies it | NM-E07 |
 | D2 | Matrix set cell `no set: none` against seed NULL (25 rows) | none (wording only) | none to the register | NM-E02 |
 | D3 | A summon with no template cannot appear in the register | new rows only when a template is added (G1 to G3, G6) | one `audit` row per new template, owner as in section 11 | NM-E08 |
 | D4 | Template 1397 (Ashrak test variant, D-NM14) is named in the README but is not a seed row at this base | no row | the register gains the row in NM-D11 when the seed lands | NM-D11 |
