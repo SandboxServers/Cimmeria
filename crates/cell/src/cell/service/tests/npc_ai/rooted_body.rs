@@ -7,7 +7,7 @@
 //! Revert proofs (the guards are named in the commit body): removing the
 //! `turn_toward` guard fails the yaw assertions; removing the
 //! `defer_until_facing` guard fails the 180-degree launch; removing the
-//! `fight_target` change lets the NPC walk toward the 40 m player.
+//! `fight_target` change sends the NPC down the movement arm (`npc_ai.path_fail`) instead of the stationary hold branch.
 
 use super::*;
 use crate::cell::messages::CellToBaseMsg;
