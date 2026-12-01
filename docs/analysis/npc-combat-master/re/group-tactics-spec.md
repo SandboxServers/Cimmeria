@@ -8,7 +8,7 @@ Inputs: [group-tactics.md](group-tactics.md) (NM-H04a), [directional-cover.md](d
 
 - **Not wholly gated.** Five RE packets, one server packet and one test-and-label packet need no D-NM45 ruling (§ 4). Each has its evidence row.
 - **Everything that moves one NPC because of another NPC is RECONSTRUCTED.** The original declares coordination hooks (`onGroupMateEnteredCombat`, `onGroupMateThreatTransfer`, `mobJoinGroup`, `POI`, `healRequests`) but no tree holds a body for any of them (H04a, "Independent or coordinated"). Those rules go to the owner (§ 6).
-- **The only data-supported way two NPCs of one group take different positions is slot exclusivity**: `SGWCoverSet` reservations let one mob hold a slot (H04a row 11). Today's server already enforces it and tests it (§ 5).
+- **The only data-supported way two NPCs of one group take different positions is slot exclusivity**: inferred from the data shape, `SGWCoverSet` reservations let one mob hold a slot (H04a row 11). Today's server already enforces it and tests it (§ 5).
 - **New finding.** The current cover scorer has a squad-affinity term that spreads NPCs apart by distance (`crates/cell-cover/src/cell/cover/scoring.rs:285-287`). The original GM cover-weight hooks have six named weights and no ally term, so this spread is RECONSTRUCTED, not original. H04a did not list it. It is item O-12 of § 6.
 - **No snap-to-cover and no hit-resolution change** is cut anywhere in this spec. Cover damage stays as D-NA15/D-NA15a ruled.
 
@@ -26,16 +26,16 @@ Inputs: [group-tactics.md](group-tactics.md) (NM-H04a), [directional-cover.md](d
 | # | Evidence | Where | C18 class | C2 | C15 |
 |---|---|---|---|---|---|
 | L1 | Group hooks: `onGroupMateEnteredCombat(mailbox, mailbox)`, `onGroupMateThreatTransfer(mailbox, mailbox, INT32)`, `mobJoinGroup()`, `threatXferMultpr`, `mobGroup` | `entities/defs/SGWMob.def:566-577, 759`; H04a E1 | Strongly inferred | STRONGLY INFERRED (interface exists; no body, no value) | `not-found-by-search` for senders and values (H04a Searches) |
-| L2 | `POI` "something I need to check out or tell other mobs about"; `onNoise`, `hearingRadius` | `SGWMob.def:29-31`; H04a row 12 | Strongly inferred | STRONGLY INFERRED (interface) | `not-found-by-search` for a body |
+| L2 | `POI` "something I need to check out or tell other mobs about"; `onNoise`, `hearingRadius` | `SGWMob.def:31`; H04a row 12 | Strongly inferred | STRONGLY INFERRED (interface) | `not-found-by-search` for a body |
 | L3 | `healRequests`, `addHealToThreatList` | `SGWMob.def:361, 612`; H04a row 2 | Strongly inferred | STRONGLY INFERRED (interface) | `not-found-by-search` |
-| L4 | Cover-slot reservation: one holder per slot; reserving releases the caller's old slot | `entities/defs/SGWCoverSet.def:42-44, 61-66`; H04a row 11 | Strongly inferred | STRONGLY INFERRED | no gap for exclusivity |
+| L4 | Cover-slot reservation: one holder per slot; reserving releases the caller's old slot | `entities/defs/SGWCoverSet.def:34, 42-44, 61-66; H04a row 11` | Strongly inferred | STRONGLY INFERRED (auto-release is stated at 61-66; one holder per slot is inferred from the data shape, the .def states no collision rule) | no gap for exclusivity |
 | L5 | `grenadeDetectorID` (CONTROLLER_ID) and `EMobMovementType` Avoid 6 | `SGWMob.def:416-420`; H04a row 7 | Strongly inferred | STRONGLY INFERRED (it existed); behaviour UNRESOLVED | `not-searched-exhaustively` in the client |
 | L6 | `threatSystemEnabled` INT8 default 1, `threatenedMobsWhenDisabled` ARRAY of INT32 | `SGWMob.def:422-430` | Strongly inferred | STRONGLY INFERRED (interface); semantics UNRESOLVED | `not-found-by-search` for a reader |
 | L7 | `intelligenceId` → `EMobIntel` Low/Med/High; client string `IsPrivateBehaviorSet` | `SGWMob.def:131`; H04a row 13 | Strongly inferred (def); Original executable behaviour statically verified (string name only) | STRONGLY INFERRED (cap) | `not-searched-exhaustively` |
 | L8 | `ECASPosition` FRONT 0, FLANK 1, REAR 2, ABOVE 3, BELOW 4 | `entities/defs/enumerations.xml:458-466` | Strongly inferred | STRONGLY INFERRED | n/a |
-| L9 | Client condition-feedback codes `PositionCheck*` ("Invalid facing direction") | `docs/gameplay/ability-system.md:242` | Original executable behaviour statically verified, via that doc | STRONGLY INFERRED (cap) | the client-side check itself `not-searched-exhaustively` |
+| L9 | Client condition-feedback codes `PositionCheck*` ("Invalid facing direction") | `docs/gameplay/ability-system.md:242` | Strongly inferred (enumeration in enumerations.xml:1226-1230; the doc line restates it) | STRONGLY INFERRED | the client-side check itself not-searched-exhaustively; H04a E6 found no flank string in SGW.exe or SGWGame.u |
 | L10 | Ability `positions` column, `"ECASPosition"[]`; 12 seed rows `{CAS_POSITION_FRONT}`, 1 row `{CAS_POSITION_REAR,CAS_POSITION_ABOVE}` | `db/resources/Abilities/Tables/abilities.sql:31`; `db/resources/Abilities/Seed/abilities.sql` | Current Cimmeria implementation (Giza seeds) | CURRENT CIMMERIA IMPLEMENTATION | complete for the seed file |
-| L11 | Legacy facing test: `facingType` returns ABOVE/BELOW/FRONT/REAR/else FLANK with `CAS_FRONT_FACING = CAS_REAR_FACING = 0.78539816` rad, `CAS_ABOVE_TAN = 1.732`, `CAS_ENTITY_HEIGHT = 2.5`; ability rejected when `!(positions & (1 << facing))` | `deprecated/python/common/Constants.py:90-99`; `deprecated/python/cell/SGWSpawnableEntity.py:304, 324-352`; `deprecated/python/cell/AbilityManager.py:493-498, 567` | Current Cimmeria implementation (legacy emulator) | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| L11 | Legacy facing test: `facingType` returns ABOVE/BELOW/FRONT/REAR/else FLANK with `CAS_FRONT_FACING = CAS_REAR_FACING = 0.78539816` rad, `CAS_ABOVE_TAN = 1.732`, `CAS_ENTITY_HEIGHT = 2.5`; ability rejected when `!(positions & (1 << facing))` | `deprecated/python/common/Constants.py:90-99`; `deprecated/python/cell/SGWSpawnableEntity.py:304, 324-352`; `deprecated/python/cell/AbilityManager.py:493-499, 567` | Current Cimmeria implementation (legacy emulator) | CURRENT CIMMERIA IMPLEMENTATION | n/a |
 | L12 | No ability `positions` check in `crates/` | grep of `crates/cell-combat/src/cell/abilities/` for `facing`, `PositionCheck`, `position_check`: no validation hit | Current Cimmeria implementation | CURRENT CIMMERIA IMPLEMENTATION | `absent-verified` for that folder |
 | L13 | `INT_Attackable_In_{Poor,Normal,Good}_Cover` (bits 53-55) defined, never set | `crates/entity/src/interaction_flags.rs:90-94, 163-165, 213-220`; `docs/content/interaction-flags.md:123-135` | Current Cimmeria implementation | CURRENT CIMMERIA IMPLEMENTATION | H04b G22 |
 | L14 | Original GM cover weights: `ChangeCoverWeight` handler `0x00c87430` takes six floats (`aDistanceWeight`, `aDefCoverWeight`, `aOffCoverWeight`, `aMoveWeight`, `aCrossPathWeight`, `aCoverWeight`); `ChangeCoverStanceWeight` `0x00c87d00` the same six plus `aStanceName` | `docs/reverse-engineering/findings/cover-system.md` (assert strings from `SGWTextCommandManager.cpp`) | Original executable behaviour statically verified | STRONGLY INFERRED (cap); the six names are verified there, the weighted-sum formula is that doc's inference | no ally or squad weight among the six |
@@ -109,7 +109,7 @@ Each packet is docs-only RE unless it says otherwise. RE packets follow Rules bl
 
 - Agent: game-archaeology-specialist. Depends: none.
 - Evidence rows: L8, L9, L11.
-- Question: does the client test `positions` before sending an ability (it has the `PositionCheck*` feedback codes, L9)? If so: the address, how it classifies FRONT/FLANK/REAR/ABOVE/BELOW, and each cone or height constant with its address.
+- Question: does the client test `positions` before sending an ability (it has the `PositionCheck*` feedback codes, L9)? If so: the address, how it classifies FRONT/FLANK/REAR/ABOVE/BELOW, and each cone or height constant with its address. H04a E6 found no `flank` string in `SGW.exe` or `SGWGame.u`; if the check was server-only, R5 records `no client constant` (with the searches named) and § 6 item O-17 applies.
 - Output: `re/ability-position-check.md`.
 - Acceptance: the five classes each have a rule with an evidence class, or are UNRESOLVED with the search named. The legacy constants of L11 are compared and the result stated (match, differ, or no client constant).
 
@@ -117,7 +117,7 @@ Each packet is docs-only RE unless it says otherwise. RE packets follow Rules bl
 
 - Agent: rust-gameserver-dev. Depends: H04c-R5 merged. Server-only; no client patch, no new opcode (the condition-feedback codes exist, L9).
 - Evidence rows: L8-L12, plus R5's answer.
-- Scope: validate an ability's seeded `positions` against the caster's position relative to the target before the ability runs, and answer the client's existing `PositionCheck*` code on failure. Applies to players and NPCs.
+- Scope: validate an ability's seeded `positions` against the caster's position relative to the target before the ability runs, and answer the client's existing `PositionCheck*` code on failure. Applies to players and NPCs. On failure return `CONDITION_FEEDBACK_PositionCheck{Above,Below,Front,Flank,Rear}` (values 16-20, `enumerations.xml:1226-1230`), the family the legacy emulator returns (`AbilityManager.py:493-499`), mapped by the failing class; do not use the `PositionCheckNot*` family unless R5 shows the client expects it.
 - Constants: from R5 when R5 finds client constants (label from R5). **If R5 finds none, S1 does not start**: the cone angles become owner item O-17 (§ 6), because the only other source is the legacy emulator (L11, CURRENT CIMMERIA IMPLEMENTATION).
 - Risk: the 12 FRONT-only seed rows (L10) would start rejecting use from behind or the side. NPC ability choice must skip an ability whose position check fails, or the NPC stalls.
 - Tests: one per class (FRONT, FLANK, REAR, ABOVE, BELOW) passing and failing; an NPC whose only ability is FRONT-only and who stands behind its target picks another ability or repositions instead of stalling; a test that fails when the check is removed.
@@ -127,7 +127,7 @@ Each packet is docs-only RE unless it says otherwise. RE packets follow Rules bl
 
 - Agent: packet-coder. Depends: none. One test plus comment and doc labels; no behaviour change.
 - Evidence rows: L4, L14, L15.
-- Test: in `crates/cell-cover/`, two NPCs aimed at the same best slot with `squad_affinity_penalty_per_ally = 0.0` end in different slots by reservation alone; with both the reservation and the affinity term removed they would share. This separates the data-supported spread (L4) from the reconstructed one (L15). The test must fail if `pick_best` stops skipping reserved slots.
+- Test: in `crates/cell-cover/src/cell/cover/ai_integration_tests.rs`, through `decide` (as `squad_affinity_routes_two_npcs_to_different_obstacles`, line 231, does) with `squad_affinity_penalty_per_ally = 0.0`: NPC #1 holds slot A, NPC #2 is offered A and an equal slot B, and ends in B. It must fail when the reservation filter in `pick_best` is removed. It is not a second copy of `scoring_tests.rs:155`, because it goes through `decide`.
 - Labels: the comment at `scoring.rs` "Defaults from the V5 RE notes" names the six L14 weights as from the RE notes and marks `squad_affinity_penalty_per_ally` and `SQUAD_AFFINITY_RADIUS` as RECONSTRUCTED (NA22); `docs/architecture/cover-system.md` § 8 gets the same label and a link to this spec.
 - Must not change any default value: D-NM45 item O-12 decides the term's fate.
 
@@ -137,9 +137,9 @@ The acceptance line asks for tests "only where the data supports it". The data s
 
 | Test | File | What it proves | Label |
 |---|---|---|---|
-| `reserve_collision_returns_holder` | `crates/cell-cover/src/cell/cover/tests.rs:41` | a held slot refuses a second holder | matches L4 |
+| `reserve_collision_returns_holder` | `crates/cell-cover/src/cell/cover/tests.rs:41` | a held slot refuses a second holder | pins current behaviour; L4 supports it by inference |
 | `reserve_auto_releases_prior_slot` | `tests.rs:53` | reserving releases the caller's old slot | matches L4 (`SGWCoverSet.def:61-66`) |
-| `pick_best_skips_reserved_slots` | `crates/cell-cover/src/cell/cover/scoring_tests.rs:155` | the scorer never offers a held slot | matches L4 |
+| `pick_best_skips_reserved_slots` | `crates/cell-cover/src/cell/cover/scoring_tests.rs:155` | the scorer never offers a held slot | pins current behaviour; L4 supports it by inference |
 | T1's new test | `crates/cell-cover/` | exclusivity alone separates two NPCs | matches L4 |
 | `squad_affinity_routes_two_npcs_to_different_obstacles` | `ai_integration_tests.rs:231` | spread by distance | RECONSTRUCTED (L15), O-12 |
 | `squad_affinity_ignores_a_distant_ally_in_the_same_set` | `ai_integration_tests.rs:261` | same | RECONSTRUCTED (L15), O-12 |
