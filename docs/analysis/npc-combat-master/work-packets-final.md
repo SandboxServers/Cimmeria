@@ -137,6 +137,62 @@ Contemporary leads (SGW-C01..C04): `https://www.videogamer.com/previews/stargate
 
 **Acceptance.** H01-1: every chapter listed above has a row or `not relevant to NPC combat: <one line>`. H01-2: every URL has a link-check result. H01-3: no row carries a C2 label higher than its C18 class allows. H01-4: no quotation longer than ten words. H01-5: step 3b has a hit row or a "none found" row per search target.
 
+#### NM-H01 follow-up packets: NM-H01b, NM-H01c, NM-H01d
+
+The fetch work that NM-H01 left open (acceptance H01-1 for SGW-H01 and SGW-H02, H01-2 for L01-L06 and the Wayback cells of L07-L10, H01-5 for SGW-C07..C09) moves to three serial packets. Ruling: `.claude/reports/npc-combat-master/NM-H01-ruling-1.md`.
+
+Shared header:
+
+- `Host: windows`. Agent: packet-coder. Wave: J0 tail. Depends: NM-H01 merged.
+- All three run serially on one branch, `npc-combat-master/h01b-historical-fetch`, in worktree `nm-h01b` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/h01b-historical-fetch nm-h01b`). `<int>` = `main`. Order: H01b, then H01c, then H01d. Each packet gets its own packet-reviewer loop and commits on the branch. The branch ships as one PR after H01d.
+- Commit subjects: `docs(npc): EP398 and EP412 chapter rows (NM-H01b)`, `docs(npc): historical registry link-check retries (NM-H01c)`, `docs(npc): historical registry archive search (NM-H01d)`.
+- Test type: docs-only. No lane and no cargo. Docs row: Analysis, `registry/historical-evidence.md` (split to `historical-evidence-2.md` at 450 lines).
+- Wayback reading: a page that refuses automated fetching stays `not fetched: <reason>` and is never evaded (no changed user agent, proxy, headless browser, cookies or non-archive.org mirror). A capture that archive.org serves to a plain GET is a separate public source and may be read. The live URL's row keeps its refusal; the capture row names `Wayback <timestamp> of <original URL>`, and its class follows the content.
+
+Rules every follow-up packet carries (inline these in the brief):
+
+1. Use PowerShell only. Fetch with `Invoke-WebRequest -UseBasicParsing -Uri <url> -OutFile <scratchpad>\<name>.html` using the default user agent. Never save a fetched page inside the worktree.
+2. Do not read a whole page into context. Use `Select-String` on the saved file for chapter titles and keywords (`speed of sound`, `cover`, `flank`, `engagement`, `music`, `Straegis`, `AI`, `Focus`), then read only a window of about 2,000 characters around each hit.
+3. Never commit a transcript, an excerpt over ten words, audio, video or an image. Paraphrase in the campaign's words, at most 40 words per finding. Do not download video.
+4. On a refusal, write `not fetched: <HTTP status or error text>, Invoke-WebRequest` and do not evade it: no user-agent change, proxy, headless browser or cookies. An archive.org capture served to a plain GET is allowed (see the Wayback reading bullet). Its provenance cell reads `Wayback <ts> of <url>`.
+5. Wayback availability: `https://archive.org/wayback/available?url=<url>&timestamp=20260601`. Try up to 3 times, 10 s apart. Write the snapshot timestamp if one comes back. Write `none` only when `archived_snapshots` is empty and the response has no `error` key. Otherwise write `unknown: timeout after 3 tries`.
+6. Use C18 classes only (§ Contract C18). The 2026 interviews are `Retrospective developer recollection`. 2006-2010 press is `Contemporary developer statement`. Footage is `Original gameplay recording verified` only when its source and date are both known, else `Unresolved`. No row claims a C2 label above STRONGLY INFERRED.
+7. Chapter rows use the SGW-H04 table format: chapter time and title, speaker (`inferred` when it comes from the guest list), finding, class, informs, confirm. A chapter with no combat content is `not relevant to NPC combat: <one line>`, class `n/a`.
+8. Files under `docs/` are CRLF. After editing, `git ls-files --eol <file>` must show `w/crlf`, with no bare LF.
+9. Edit only `registry/historical-evidence.md` (plus `-2` if a split is needed). Do not touch README.md, work-packets or story-research.md.
+10. Report: `.claude/reports/npc-combat-master/<ID>-coder.md`, listing what was fetched, what was refused and which rows changed.
+
+##### NM-H01b EP398 and EP412 chapter rows (about 35k)
+
+1. Fetch `https://www.dialthegate.com/dtg/398-stargate-worlds-premiere-with-nick-lamartina-senior-sound-designer` and `https://www.dialthegate.com/dtg/412-stargate-worlds-part-2-with-dan-elggren-studio-lead`. Add them to the link table as L16 and L17 (result, fetched date; leave the Wayback cell `pending NM-H01c`).
+2. Replace the SGW-H01/H02 section (the intro paragraph and table at lines 61-76) with two SGW-H04-format tables: one row per spec chapter, with the chapter title from the page's chapter list. EP398: 37:33, 38:29, 1:08:28, 1:28:10, 1:32:13, 1:37:59, 1:41:32, 1:47:20, 2:07:45. EP412: 11:47, 18:29, 25:24, 43:03, 45:20, 1:08:07, 1:11:06, 1:12:21, 1:17:34. Split the lumped H01-a and H02-a rows. Row ids are SGW-H01-a.. and SGW-H02-a.. in time order.
+3. Required informs: H01 1:32:13 informs H03 and H03b. 1:41:32 informs H02. 1:37:59 informs H06b. H01 1:47:20, H02 1:08:07 and H02 1:11:06 inform H04a and H04b. H02 1:12:21 informs H04b.
+4. Archive-footage chapters on these two pages (EP398 37:33 and 2:07:45, EP412 0:27 and 10:30, and any other chapter titled Archive or Interview): one step 3b row each, SGW-C10 onward, with the DTG URL, provenance as stated on the page, and class per rule 6.
+5. Update the Method bullet at line 10. Update the closing-table row "Original sound arrived late by distance" with the verified SGW-H01 row id, or `none verified` if the chapter does not say it. Drop the Open items line about EP398 and EP412.
+
+**Acceptance.** Every time in the spec table rows SGW-H01 and SGW-H02 appears exactly once. No SGW-H01 or SGW-H02 row says `unverified`. L16 and L17 have results.
+
+##### NM-H01c Link-check retries and confirmations (about 30k)
+
+1. YouTube L01-L06: fetch each one and record `ok` with the page `<title>`, or a rule-4 reason. Do not download video.
+2. Wayback per rule 5 for L01-L10 and L12-L17. Replace every `unknown: query timed out, not retried` cell and every `pending NM-H01c` cell.
+3. L09 (EP442): read the last 2,648 characters. Add rows for any combat or Straegis passage, then drop "last 2,648 characters unread" from line 28 and from Open items.
+4. Confirm SGW-H04-f against the EP433 transcript, with keyword windows for `combat systems first` and `cover`. Fix its band text, or move the finding to the chapter it actually falls in. Confirm SGW-C01c, C01e and C01f against L12. Each of these rows was entered from a reviewer's reading, so correct any finding the page does not support.
+
+**Acceptance.** No link row lacks a result or a Wayback cell, and the file contains no `not retried` and no `unread`.
+
+##### NM-H01d Step 3b archive search (about 35k)
+
+1. Read the SGW-C02 capture (`http://web.archive.org/web/20250114031205/https://www.gamespot.com/articles/stargate-worlds-developer-qanda/1100-6198034/`) and the SGW-C06 capture (the URL in that row; its first read got HTTP 429, so apply the rule-5 retry spacing). Replace both rows with one row per relevant answer: class Contemporary developer statement, the article date, speaker (Klug or Ambrosini as the page states), and provenance `Wayback <ts> of <url>`.
+2. Rerun SGW-C07 (CDX for the Escapist and Ten Ton Hammer Stargate Worlds pages) and SGW-C08 (CDX `stargateworlds.com/*`). Write `none found` only after a query that completed without an error.
+3. SGW-C09: list the footage and featurette chapters from the EP433 and EP442 chapter lists, one row each as in H01b step 4.
+4. Register as rows, and read where fetchable: `https://www.dialthegate.com/dtg/watch-the-hd-stargate-worlds-trailer-and-hear-how-it-created-the-theme`; part two of the Elggren VideoGamer interview (search videogamer.com and the Wayback CDX); the Ten Ton Hammer items "Interview with Chris Bernert (Combat, Space Travel and Unreal Engines)" and "Stargate Game Chats With Anne Toole". Give each read source finding rows in the SGW-C01 format.
+5. Rebuild Open items and the closing table from what remains. Add any combat claims the new rows support or contradict.
+
+**Acceptance.** H01-5 is met (every 3b target has a hit row or a `none found` row citing a completed query), and no row names a class for a source it says it did not read.
+
+**Merge order.** NM-H01 merges first. Then H01b, H01c and H01d go serially on `npc-combat-master/h01b-historical-fetch` and ship as one PR once H01d's review passes. If H01b's review passes and H01c/d stall, the orchestrator may ship H01b alone. Retire `nm-h01` once NM-H01 merges.
+
 ### NM-H02 Sound propagation, observer timing and the double-delay audit (RE)
 
 - `Host: windows`. Agent: game-archaeology-specialist. Wave: J0. Status: Ready. Depends: none (reads A26b's `re/client-combat-timing-2.md` if it has merged).
