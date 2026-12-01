@@ -58,6 +58,7 @@ Evidence notes: a note starting `seed:` is CURRENT CIMMERIA IMPLEMENTATION read 
 **The coverage check proves an owner and a disposition per template, not that the disposition is right.** `tools/npc-roster/coverage_check.py` confirms each template has exactly one owner and one disposition, and (after NM-E18) that each `preserve-passive` row names one of the six sub-dispositions. It cannot tell whether `passive-current-unknown` is correct for a template the original game made hostile. Rows `passive-current-unknown` and `incomplete-assignment` are the audit queue of NM-E07.
 
 Counts: `passive-current-unknown` 235, `incomplete-assignment` 6 (templates 140, 141, 1310 to 1313), every other sub-disposition 0. The table at the end of this file counts dispositions, not sub-dispositions.
+
 ### Tags
 
 `set-<id>` (the ability set), `scripted-spawn` (a `spawn_entity` step under `db/resources/Content/Seed/`: 34, 47, 443), `summoned-by <ability id>` (350-353 by `pet_summons.sql`, 400 by `deployables.sql`), `test-variant-of <tid>` (1380 of 160, 1381 of 159: D-NC3 clones), `added-E09` (not in the completion matrix before this packet). The `encounter` and `mission` tags are unused: no seed field says a template is encounter- or mission-specific, and E09 does not guess.
