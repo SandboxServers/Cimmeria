@@ -43,6 +43,7 @@ $edH = @{}; foreach ($f in $ed) { $edH[$f.K] = $f }
 $edOnly = $ed | Where-Object { -not $qaH.ContainsKey($_.K) }
 $qaOnly = $qa | Where-Object { -not $edH.ContainsKey($_.K) }
 $diff = $ed | Where-Object { $qaH.ContainsKey($_.K) -and $qaH[$_.K] -ne $_.S }
+"editor-only $($edOnly.Count); QA-only $($qaOnly.Count); same name, size differs $($diff.Count)"
 ```
 
 Results:
