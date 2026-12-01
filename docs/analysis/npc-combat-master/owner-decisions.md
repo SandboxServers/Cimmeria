@@ -13,7 +13,7 @@
 | OD-5 | A client patch outside D-NM8, D-NM10, D-NM11, D-NM24 and D-NM29 | owner | Conditional, BlockedDecision per patch | each NM-K09 cut; the NM-K07 gate when its edit list leaves MOB_TwillaTree.upk or needs client code (NM-D22 ruling) |
 | OD-6 | Sign and publish each built patch | owner | BlockedDecision per patch (NM-K10) | after the patch's lab-load passes |
 | OD-7 | Each reconstruction proposal | owner | Conditional, BlockedDecision per item | NM-G07 `reconstruction-proposals.md` |
-| OD-8 | Each RECONSTRUCTED ability assignment | owner | Conditional, BlockedDecision per template | NM-E07 `registry/assignment-proposals.md` |
+| OD-8 | Each RECONSTRUCTED ability assignment | owner | Conditional, BlockedDecision per template group, asked as OD-8a, OD-8b, OD-8c | `registry/assignment-proposals.md` § OD-8 batches (NM-E07f; [work-packets-e2.md](work-packets-e2.md)) |
 | OD-9 | Lab use, per run | user | Asked at run time (D-NY11) | NM-V00, V01..V04, G03 |
 | D-NM28 | Extra focused lab probe NM-V00 | owner | **Answered: APPROVED 2026-11-30** | -- |
 | D-NM29 | Target-frame fixes outside D-NM11 | owner | **Answered: YES 2026-11-30** | -- |
@@ -26,7 +26,7 @@
 | BD-L6 | A client-side preload patch for a first-use load hitch (H6) | owner | Conditional, BlockedDecision | only if NM-A24 or NM-G03 confirms the hitch |
 | BD-L7 | Whether NM or the pets follow-up owns the Lo'taur and Prime pet event sets | owner | Conditional, BlockedDecision | NM-C13c candidates, at the NM-E13b gate |
 
-Open for the owner now (2026-12-01): BD-1, BD-2 and BD-5 of wave A12b, after the NM-A12b-1 ruling ([work-packets-a12b.md](work-packets-a12b.md)); OD-4 (its NM-B04 gate is reached); BD-L1 (the owner is asking Lomiada). Every other item above is conditional on a result that has not come in, or recurs per patch or per run.
+Open for the owner now (2026-12-01): OD-4 (its NM-B04 gate is reached); BD-L1 (the owner is asking Lomiada). Every other item above is conditional on a result that has not come in, or recurs per patch or per run. Wave A12b's BD-1 (yes: the Beacon's own system, `EmitterLoops`) and BD-2 (K = 3) are answered ([worknotes/NM-A12b.md](worknotes/NM-A12b.md)); BD-5 (patch id) was settled at the NM-A12b-2 dispatch as `019-nm-beacon-beam-end` (68198a3eb, in review). OD-8 comes next, in three batches, once NM-E07f writes its table.
 
 ## OD-1 D-NM27: patcher operations (architect; for visibility)
 
@@ -89,6 +89,8 @@ Open for the owner now (2026-12-01): BD-1, BD-2 and BD-5 of wave A12b, after the
 - **Options and consequences.**
   - (a) Approve an item. A later packet builds it, labelled RECONSTRUCTED in the asset, the registry and the changelog.
   - (b) Refuse. The item stays in `limitations.md` with its C15 search trail.
+- **Reconstructed values in code, listed for NM-G07** (no owner gate; NM-G07 carries each into `reconstruction-proposals.md` with its label):
+  - NID and other ranged-only cover users: engagement floor `RANGED_ENGAGE_FLOOR_FRACTION` = 0.5 x attack range (NID band [15, 28] m). RECONSTRUCTED; the only legacy trace is `SGWMob.def` `minIdealRange` 0 / `maxIdealRange` 35 (defaults only, EARLIEST LEGACY DATA). NM-B07a ([work-packets-b2c.md](work-packets-b2c.md#nm-b07a-ranged-cover-users-keep-their-distance-engagement-band-cover-pick)).
 
 ## OD-8 RECONSTRUCTED ability assignments (NM-E07)
 
@@ -97,6 +99,7 @@ Open for the owner now (2026-12-01): BD-1, BD-2 and BD-5 of wave A12b, after the
 - **Options and consequences.**
   - (a) Approve. NM-E08 applies the set; the template fights, with the label in the seed comment and the registry. No damage or cooldown value is invented (each comes from the ability's own seed row).
   - (b) Refuse. The template stays passive, and NM-E17's sub-disposition explains why.
+- **Batches (NM-E07 re-slice, 2026-12-01).** Asked in three batches: OD-8a Jaffa and Unas, OD-8b humanoid ranged and Goa'uld, OD-8c creatures, mechanicals, pets, dummies and deployables. One approve or refuse answer per template group (`G<p><n>`), recorded with its date. NM-E07f writes the batch table ([work-packets-e2.md](work-packets-e2.md#nm-e07f-roster-defect-and-proposal-register-index)).
 
 ## OD-9 Lab use, per run (user)
 
@@ -196,4 +199,4 @@ Raised by the r3d amendment ([work-packets-r3d.md](work-packets-r3d.md), [work-p
 | D-NM24 | Widen D-NM8 to the whole Titan animation patch | YES (owner 2026-11-29) |
 | D-NM25 | Lab checkpoints NM-V01..V04 | YES (owner 2026-11-29) |
 | D-NM26 | Colo releases and patch publishing across waves | Points 1-4 user, point 5 owner (2026-11-29) |
-| OD-10 | Beacon beam-end client patch (`Straegis-VFX.upk`) | "Approved for client patch" (owner 2026-12-01); wave A12b ([work-packets-a12b.md](work-packets-a12b.md)); the chosen write (`EmitterLoops = 3`, not OD-10's literal stop node) waits on BD-1 (open) |
+| OD-10 | Beacon beam-end client patch (`Straegis-VFX.upk`) | "Approved for client patch" (owner 2026-12-01); wave A12b ([work-packets-a12b.md](work-packets-a12b.md)); the chosen write (`EmitterLoops = 3`, not OD-10's literal stop node) is BD-1, answered yes; BD-2 K = 3; patch id 019 (BD-5) |

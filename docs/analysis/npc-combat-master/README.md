@@ -1,6 +1,6 @@
 # NPC combat master campaign
 
-> Ledger. Packets: [work-packets.md](work-packets.md); review-3 amendment (2026-11-30): [work-packets-r3a.md](work-packets-r3a.md), [work-packets-r3b.md](work-packets-r3b.md), [work-packets-r3c.md](work-packets-r3c.md) (follow-up), real-copy gate (D-NM33): [work-packets-k18.md](work-packets-k18.md), weighed in [worknotes/lomiada-review-3.md](worknotes/lomiada-review-3.md) and [worknotes/lomiada-review-3-subpoints.md](worknotes/lomiada-review-3-subpoints.md). Gate specs (2026-12-01): [work-packets-gate1.md](work-packets-gate1.md) (A11, A12a, A12b, C13a, C13b, D09a, D09b), [work-packets-gate2.md](work-packets-gate2.md) (E1, E19, D07, D08, D10, D17), [work-packets-a12b.md](work-packets-a12b.md) (wave A12b, OD-10). Lomiada's three scope points (r3d, 2026-12-01): [work-packets-r3d.md](work-packets-r3d.md) (NM-E20, wave A6, amendments), [work-packets-c4.md](work-packets-c4.md) (wave C4), [worknotes/known-limitation-audit.md](worknotes/known-limitation-audit.md) (33 claims). Owner decisions, one list: [owner-decisions.md](owner-decisions.md). Resume card: [RESUME.md](RESUME.md). Prior items: [prior-items-reconciliation.md](prior-items-reconciliation.md). Roster: [completion-matrix.md](completion-matrix.md). UAT evidence: [evidence/uat-row-reconciliation.md](evidence/uat-row-reconciliation.md). Lessons and follow-ups: [worknotes/lessons-2026-12-01.md](worknotes/lessons-2026-12-01.md).
+> Ledger. Packets: [work-packets.md](work-packets.md); review-3 amendment (2026-11-30): [work-packets-r3a.md](work-packets-r3a.md), [work-packets-r3b.md](work-packets-r3b.md), [work-packets-r3c.md](work-packets-r3c.md) (follow-up), real-copy gate (D-NM33): [work-packets-k18.md](work-packets-k18.md), weighed in [worknotes/lomiada-review-3.md](worknotes/lomiada-review-3.md) and [worknotes/lomiada-review-3-subpoints.md](worknotes/lomiada-review-3-subpoints.md). Gate specs (2026-12-01): [work-packets-gate1.md](work-packets-gate1.md) (A11, A12a, A12b, C13a, C13b, D09a, D09b), [work-packets-gate2.md](work-packets-gate2.md) (E1, E19, D07, D08, D10, D17), [work-packets-a12b.md](work-packets-a12b.md) (wave A12b, OD-10). Lomiada's three scope points (r3d, 2026-12-01): [work-packets-r3d.md](work-packets-r3d.md) (NM-E20, wave A6, amendments), [work-packets-c4.md](work-packets-c4.md) (wave C4), [worknotes/known-limitation-audit.md](worknotes/known-limitation-audit.md) (33 claims). Re-slices (2026-12-01): [work-packets-e2.md](work-packets-e2.md) (NM-E07a..f, contract C13a; scripts [work-packets-e2-scripts.md](work-packets-e2-scripts.md)), [work-packets-b2c.md](work-packets-b2c.md) (NM-B07a, B07b), [worknotes/NM-A12b.md](worknotes/NM-A12b.md) (A12b ruling 1: NM-A12b-1a, A12b-1b). Owner decisions, one list: [owner-decisions.md](owner-decisions.md). Resume card: [RESUME.md](RESUME.md). Prior items: [prior-items-reconciliation.md](prior-items-reconciliation.md). Roster: [completion-matrix.md](completion-matrix.md). UAT evidence: [evidence/uat-row-reconciliation.md](evidence/uat-row-reconciliation.md). Lessons and follow-ups: [worknotes/lessons-2026-12-01.md](worknotes/lessons-2026-12-01.md).
 
 ## End-to-end position (2026-12-01, main a659e5295)
 
@@ -8,46 +8,49 @@ Every status below comes from git and gh at origin/main a659e5295 (#2130) and th
 
 **r3d update (2026-12-01, main 77856b5d4).** Since a659e5295, #2133 (ledger refresh), #2132 (wave C3: NM-C13a, C13b) and #2131 (wave E1c: NM-E19) merged; the counts, remaining PRs and rows below include them and the nine r3d packets. No other status was re-derived.
 
+**Re-slice and status update (2026-12-01, same base).** NM-E07 is re-sliced into NM-E07a..f (wave E2, one PR with NM-E20) and NM-E08 moves to wave E2b; NM-B07 is split into NM-B07a and B07b (wave B2c); the A12b ruling-1 rows (NM-A12b-1a, A12b-1b) are added. Packet statuses in this update come from the local branch heads: E07a passed review (58772add7, branch `e07a-nc15-revalidate`); E07b (d79ffe320) and E07c (b1f871842) are at review-fix pass 1; E07d (c883d4fce) and E07e (f7cec0f36) are coded, in review; D07 is coded (513d91f00, in review); A12b-2 is coded (68198a3eb, patch 019, in review); `a12b-integration` (4f2e69db7) holds A12b-1, 1a, 1b and 3; `a4-integration` is at fb6181b03 (wave review pass 1 fixes; pass 2 running); B07a is in coding in `nm-b07` (branch `b07-npc-b07`, no commit yet). `b2c-integration` is not in any local or origin ref yet: **unverified**.
+
 **Tested live: nothing.** Every merged packet is tested offline only: unit tests, live-DB tests against a local test database, RE documents, and the NM-K18 real-copy patcher runs on copies of stock packages. No campaign change has been graded in the lab or by a tester, no campaign client patch has been loaded by a client (U22 never tested), and whether any merged wave is deployed on the colo is unverified from git (merged is not deployed). Every result is TEST ONLY / NOT TESTED LIVE until NM-V00..V04, G03 or G04 grade it.
 
-### Counts by status (167 packets)
+### Counts by status (175 packets)
 
 | Status | Count | Packets |
 |---|---|---|
 | Done (merged, or closed with no change) | 101 | 99 merged in 26 PRs (#2103..#2132, not counting docs-only #2133); NM-A13 closed at gate; NM-D16 closed with zero rows |
-| Shipped-unmerged (loop said `ship`; on a packet or integration branch, not on main) | 8 | NM-C14a, A15, A16, A17, B11, B13, D11, D09a |
-| Review / fix | 1 | NM-A12b-1 (returned blocked: `verify` check 5 fails on the stock copy too; architect ruling owed) |
-| Ready | 10 | NM-A12b-3, B07 (spec at gate owed), E07, K06 (patch id at dispatch), D07 (C3 on main), E20, A24, A26a, A26b, C15a (r3d) |
-| BlockedDecision | 9 | NM-A12b-2, A12b-4, B04, B12, D15, E08, K07, K10, V00 |
+| Shipped-unmerged (loop said `ship`; on a packet or integration branch, not on main) | 13 | NM-C14a, A15, A16, A17, B11, B13, D11, D09a, E07a, A12b-1 (run record; gate superseded by 1b), A12b-1a, A12b-1b, A12b-3 |
+| In flight (coding, review or fix) | 7 | NM-A12b-2 (review), D07 (review), B07a (coding), E07b, E07c (review-fix pass 1), E07d, E07e (review) |
+| Ready | 6 | NM-K06 (patch id at dispatch), E20, A24, A26a, A26b, C15a (r3d) |
+| BlockedDecision | 8 | NM-A12b-4, B04, B12, D15, E08 (OD-8a..c), K07, K10, V00 |
 | BlockedEvidence | 1 | NM-D19 (no original name found; stays UNRESOLVED under D-NM15) |
-| BlockedDependency | 34 | NM-A12b-5, A25, A27, C09b, C13c, C14, D08, D09b, D10, D13, D14, D17, D18, E11..E15, G01..G07, K02, K03, K04, K05, K08, V01..V04 |
+| BlockedDependency | 36 | NM-A12b-5, A25, A27, B07b, C09b, C13c, C14, D08, D09b, D10, D13, D14, D17, D18, E07f, E11..E15, G01..G07, K02, K03, K04, K05, K08, V01..V04 |
 | Rolling (cut per finding) | 2 | NM-K09, A20 |
 | Optional | 1 | NM-C06b |
 
-167 = the 139 designed packets, plus NM-A10b and A10c (A10 ruling), C06a-FU1, the seven KVF packets (NM-K18-FU2, FU6, FU10, FU12, FU14, FU15, K18h), and the gate splits (A12 into A12a and A12b-1..5, C13 into C13a and C13b, D09 into D09a and D09b, E03 into E03a and E03b), NM-E19, and the nine r3d packets (NM-E20, A24, A25, A26a, A26b, A27, C15a, C09b, C13c). Split parents (A12, C13, D09, E03) are not counted.
+175 = the 139 designed packets, plus NM-A10b and A10c (A10 ruling), C06a-FU1, the seven KVF packets (NM-K18-FU2, FU6, FU10, FU12, FU14, FU15, K18h), and the gate splits (A12 into A12a and A12b-1..5, C13 into C13a and C13b, D09 into D09a and D09b, E03 into E03a and E03b), NM-E19, the nine r3d packets (NM-E20, A24, A25, A26a, A26b, A27, C15a, C09b, C13c), and the 2026-12-01 re-slices (A12b ruling 1 adds A12b-1a and A12b-1b; B07 into B07a and B07b; E07 into E07a..f). Split parents (A12, B07, C13, D09, E03, E07) are not counted.
 
 ### Remaining PRs, in merge order
 
 | # | PR | Contents | Branch (head) | What is left before it opens |
 |---|---|---|---|---|
 | 1 | V0 | NM-C14a | `npc-combat-master/v0-integration` (16fab1d9c) | nothing: review 3 `ship`; open it |
-| 2 | A4 | NM-A15, A16, A17 (D-NM5, D-NM6) | `npc-combat-master/a4-integration` (bc66d073e; the committed worker report is already dropped) | the wave A4 review (none found) |
+| 2 | A4 | NM-A15, A16, A17 (D-NM5, D-NM6) | `npc-combat-master/a4-integration` (fb6181b03: wave review pass 1 fixes) | wave A4 review pass 2 (running) |
 | 3 | B2b | NM-B11, B13 | `b2b-integration` (ec154176b) | merge NM-B13 (c0a0d45f4, not yet in it), then the wave review |
-| 4 | D2 | NM-D11, D09a, D07, D10 (D09b closes with no rows when D09a merges) | `d2-integration` not cut | cut it now (C3 is on main, #2132): merge D11 and D09a, dispatch D07, then D10 after D07 (Y4); the PR merges after A4 |
-| 5 | A12b | NM-A12b-1, A12b-3, A12b-2, A12b-5 | `npc-combat-master/a12b-integration` (a659e5295, empty) | the A12b-1 ruling, BD-1, BD-2, BD-5, then the A12b-4 lab-load (BD-3); NM-D08 follows in the next D branch open |
+| 4 | D2 | NM-D11, D09a, D07, D10 (D09b closes with no rows when D09a merges) | `d2-integration` not cut | D07 coded (513d91f00 on `d07-npc-d07`, in review); cut d2-integration, merge D11, D09a and D07 after its `ship`, then D10 (Y4); the PR merges after A4 |
+| 5 | A12b | NM-A12b-1, A12b-1a, A12b-3, A12b-1b, A12b-2, A12b-5 | `npc-combat-master/a12b-integration` (4f2e69db7: A12b-1, 1a, 1b and 3 merged) | A12b-2 review (68198a3eb, patch 019), merge it, the wave review, then the A12b-4 lab-load (BD-3) and A12b-5; NM-D08 follows in the next D branch open |
 | 6 | A6 (r3d) | NM-A26a, A26b, A24, A27, then A25 if its gate opens | `npc-combat-master/a6-integration` (not cut) | dispatch A24, A26a, A26b now; A27 after the A4 PR |
 | 7 | C4 (r3d) | NM-C15a, then C09b and C13c (docs only) | `npc-combat-master/c4-integration` (not cut) | dispatch C15a now |
+| 8 | E2 | NM-E07a..f, E20 (docs only) | `npc-combat-master/e2-integration` (77856b5d4; the re-slice spec commit not yet on it) | `ops` commits work-packets-e2*.md on it; merge E07a..e and E20 after each `ship`; dispatch E07f; wave review |
 
-C3 (#2132) and E1c (#2131) merged on 2026-12-01. NM-E20 rides the E2 PR with E07 and E08.
+C3 (#2132) and E1c (#2131) merged on 2026-12-01. NM-E20 rides the E2 PR with NM-E07a..f; NM-E08 is wave E2b, its own PR after the E2 PR merges and OD-8a..c are answered.
 
-Then, as dependencies and decisions clear: K1a (NM-K06, K05), D3 (D13, D14, D18, D15, D17, D19), K1b (K04, K02, K03), K2 (K07, K08), B2c (B04, B07, B12), E2 (E07, E20, E08), the V checkpoints, E3, and G1..G3.
+Then, as dependencies and decisions clear: K1a (NM-K06, K05), D3 (D13, D14, D18, D15, D17, D19), K1b (K04, K02, K03), K2 (K07, K08), B2c (B07a, B07b, B04, B12; `ops` cuts `b2c-integration` from origin/main, B07a is already coding), E2b (E08), the V checkpoints, E3, and G1..G3.
 
 ### Critical path
 
 The campaign ends at NM-G07, which needs NM-G03 (final lab run) and G04 (tester retest), which need waves A-E, K1a, K1b and K2 merged and V01..V04 run. Three chains meet there:
 
 1. **Patch chain (longest).** V0 PR -> NM-V00 (lab yes) -> NM-K05 and C14 -> K1a and C3 complete -> NM-V03. In parallel D2 -> D3 (NM-D13) -> K1b (K04, K02, K03) and K2 (K07 needs OD-5 if its edit list leaves the Twilla package; K08) -> NM-V04.
-2. **Roster chain.** NM-E07 (Ready) -> OD-8 -> NM-E08 -> E2 merged -> E3 (E11..E15, also after V03 and V04) -> G1.
+2. **Roster chain.** NM-E07a..e -> E07f -> E2 PR -> OD-8a..c -> NM-E08 (E2b); E3 (E11..E15) after E2, V03 and V04 -> G1.
 3. **Movement chain.** OD-4 -> NM-B04 -> (B11, B13 merged; OD-3) -> NM-B12 -> NM-V02.
 
 Every lab step needs the user's yes at run time; every client patch also needs its own lab-load before the owner signs it (NM-K10, D-NM26).
@@ -56,8 +59,8 @@ Every lab step needs the user's yes at run time; every client patch also needs i
 
 | Rank | Decision | Asked of | Unblocks | When it is reached |
 |---|---|---|---|---|
-| 1 | OD-8 reconstructed ability sets | owner | NM-E08 -> wave E2 -> E11..E15 -> G01..G07 (13 packets) | after NM-E07 (Ready) writes its proposals |
-| 2 | BD-1 (EmitterLoops write instead of OD-10's literal option (c) stop node), BD-2 (K = 3), BD-5 (patch id, likely 018) | owner (BD-1, BD-2), user (BD-5) | NM-A12b-2 -> A12b-4, A12b-5, D08 (4) | now, but only after the A12b-1 `verify` ruling |
+| 1 | OD-8 reconstructed ability sets | owner | NM-E08 (E2b) -> E11..E15 -> G01..G07 (13 packets) | after NM-E07f writes the OD-8 batch table (asked as OD-8a, b, c) |
+| 2 | Answered: BD-1 yes, BD-2 K = 3 ([worknotes/NM-A12b.md](worknotes/NM-A12b.md)); BD-5 settled at dispatch as patch id 019 | owner (BD-1, BD-2), user (BD-5) | NM-A12b-2 (now in review) -> A12b-4, A12b-5, D08 (4) | done; A12b-4 now waits on BD-3 (lab-load) |
 | 3 | OD-4 large-body radius source | owner | NM-B04 -> B12, E14, V02 (4) | now: B04's dependencies (B05, B09, B10) are merged |
 | 4 | Lab yes for NM-V00 (D-NM28 approved) | user | NM-V00 -> C14, K05 (3), then V03 | after the V0 PR merges |
 | 5 | OD-3 (D-NM31) NPC-to-NPC separation | owner | NM-B12 -> V02 (2) | at the B12 gate (B04, B11, B13 merged) |
@@ -94,6 +97,7 @@ Register edits owed outside this folder's packets: CP-10 in client-patch-require
 - NM-B13 (c0a0d45f4) is not in `b2b-integration` (ec154176b); only NM-B11 is.
 - NM-D19 is BlockedEvidence, not owner-gated: NM-D02 found no original name, so under D-NM15 it stays UNRESOLVED unless the owner supplies a literal (D-NY5).
 - NM-E19 and NM-A12b-1 moved during this update: E19 has its ruling-1 commit 7faa1ae18 with a `ship` check; A12b-1 returned blocked at 34148564f.
+- Re-slice update (2026-12-01): the brief said NM-E07b..e were "coded or in review"; git agrees for all four (E07e committed f7cec0f36). It said B07a is in coding: `nm-b07` is on `b07-npc-b07` at 77856b5d4 with no commit, consistent. It said A4 is in wave review pass 2: `a4-integration` holds the pass-1 fixes (fb6181b03); pass 2 itself is not visible in git. NM-E19 was already Done (#2131) in the r3d update.
 
 ## Purpose
 
@@ -111,9 +115,9 @@ This campaign keeps investigation, implementation, client-patch approval, techni
 | Master combat NPC inventory | [completion-matrix-world.md](completion-matrix-world.md), [completion-matrix-debug-area.md](completion-matrix-debug-area.md) (seed-derived) | this PR; revalidated by NM-E01 |
 | Per-template completion matrix | [completion-matrix.md](completion-matrix.md) | this PR; NM-E02..E06, G01, G04 |
 | Original animation and presentation binding registry | `registry/bindings-*.md` | NM-C02, C03, C04 |
-| Ability assignment evidence registry | `registry/ability-evidence.md`, `registry/assignment-proposals.md` | NM-E01, E07 |
+| Ability assignment evidence registry | `registry/ability-evidence.md`, `registry/placeholder-revalidation.md`, `registry/assignment-proposals*.md` | NM-E01, E07a..f |
 | Roster owner register and coverage check | `registry/roster-owners.md`, `tools/npc-roster/coverage_check.py` | NM-E09, E10 |
-| Roster defect routing | `registry/roster-defects*.md` | NM-E07; fixed by NM-E11..E15 |
+| Roster defect routing | `registry/roster-defects*.md` | NM-E07b..f (C13a); fixed by NM-E11..E15, K09 |
 | Shared combat pipeline documentation | `docs/architecture/npc-combat-presentation.md` | NM-A14 |
 | Synchronization and timing findings | `worknotes/nm-a02-sync.md`, `re/client-combat-timing.md` | NM-A02, A07 |
 | Client patch requirements | `client-patch-requirements.md` | NM-C12 |
@@ -225,6 +229,8 @@ Gate specs written 2026-12-01: [work-packets-gate1.md](work-packets-gate1.md), [
 
 Specs changed by r3d (2026-12-01, Lomiada's three scope points): NM-V01, E13, D18, G07, E07 and client-patch-requirements § 3, plus contract C15 (asset trees) ([work-packets-r3d.md § Amendments to existing packets](work-packets-r3d.md#amendments-to-existing-packets)); dispatch rule 11 is met for them. The nine new packets are in [work-packets-r3d.md](work-packets-r3d.md) (NM-E20, A24..A27) and [work-packets-c4.md](work-packets-c4.md) (NM-C15a, C09b, C13c).
 
+Re-slices and rulings written 2026-12-01 after r3d: NM-E07 into NM-E07a..f and contract C13a, which amends C13 (defect registers per family, the Known-limitation search rule) and NM-E08, E11..E15 and K09 (`roster-defects*.md`; the C15 and alternative-binding search first) ([work-packets-e2.md](work-packets-e2.md), scripts in [work-packets-e2-scripts.md](work-packets-e2-scripts.md)); NM-E08 moves to wave E2b and OD-8 is asked in batches OD-8a..c. NM-B07 into NM-B07a and B07b ([work-packets-b2c.md](work-packets-b2c.md)); the engagement floor (0.5 x reach, RECONSTRUCTED) is on the OD-7 list. The A12b ruling 1 ([worknotes/NM-A12b.md](worknotes/NM-A12b.md)) adds NM-A12b-1a and A12b-1b and amends A12b-2 and A12b-5. Dispatch rule 11 is met for all of them; the new section wins over the older one, which carries a pointer.
+
 Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 and 2) and the NM-B06 commits b8384ed6d (the packet commit) and 2078684b8 (pass-1 worknote) carry `Co-Authored-By: Claude Haiku 5.5`. Those sessions ran on Haiku, so the trailer is truthful attribution; the commits are not reworded.
 
 | Packet | Title | Wave | Status | Depends | Findings |
@@ -245,9 +251,11 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-A11](work-packets-gate1.md#nm-a11-right-click-fires-the-weapons-melee-binding) | Right-click fires the weapon's melee binding (corrected 2026-12-01: items 2699, 3325 are melee-only) | A5 | Done (#2127) | met | NF-04 |
 | [NM-A12](work-packets-a2.md#nm-a12-persistent-effect-cleanup-fix-reserved) | Persistent-effect cleanup fix | A5 | Split: NM-A12a, A12b-1..5 | - | NF-03 |
 | [NM-A12a](work-packets-gate1.md#nm-a12a-beacon-cleanup-rows-as-server-side-tests) | Beacon cleanup rows as server-side tests | A5 | Done (#2127) | met | NF-03 |
-| [NM-A12b-1](work-packets-a12b.md#nm-a12b-1-recon-and-dry-run-on-a-straegis-vfx-copy) | Recon and dry run on a Straegis-VFX copy | A12b | Review: returned blocked at 34148564f (readback correct; `verify` check 5 fails on the stock copy too; patched copy +3,025,781 bytes UNRESOLVED); architect ruling owed | OD-10 approved | NF-03, NF-11 |
-| [NM-A12b-2](work-packets-a12b.md#nm-a12b-2-build-client-patch-0nn-nm-beacon-beam-end) | Build client patch `0NN-nm-beacon-beam-end` | A12b | BlockedDecision (BD-1, BD-2 owner; BD-5 user) | NM-A12b-1 merged into a12b-integration with `verify` 7/7 | NF-03, NF-11 |
-| [NM-A12b-3](work-packets-a12b.md#nm-a12b-3-seed-guard-the-beacon-beam-is-the-patched-system) | Seed guard: the Beacon beam is the patched system | A12b | Ready (branch `a12b3-beacon-beam-guard`, no commit) | none | NF-03 |
+| [NM-A12b-1](work-packets-a12b.md#nm-a12b-1-recon-and-dry-run-on-a-straegis-vfx-copy) | Recon and dry run on a Straegis-VFX copy | A12b | Shipped-unmerged: run record (34148564f), merged into a12b-integration (e9a267175); gate not met at check 5, superseded by A12b-1b ([ruling](worknotes/NM-A12b.md)) | OD-10 approved | NF-03, NF-11 |
+| [NM-A12b-1a](worknotes/NM-A12b.md#nm-a12b-1a-verify-check-5-and-the-remapper-read-lookuptable-as-floats) | `verify` check 5 and the remapper read `LookupTable` as floats | A12b | Shipped-unmerged (8578b1b0f, merged into a12b-integration 26046cd07) | met | NF-03, NF-11 |
+| [NM-A12b-1b](worknotes/NM-A12b.md#nm-a12b-1b-rerun-the-dry-run-on-a-copy-with-the-fixed-checker) | Rerun the dry run on a copy with the fixed checker | A12b | Shipped-unmerged (0050a8aea, `verify` 7/7; review fixes 00ddf8f84; merged into a12b-integration 4f2e69db7) | met | NF-03, NF-11 |
+| [NM-A12b-2](work-packets-a12b.md#nm-a12b-2-build-client-patch-0nn-nm-beacon-beam-end) | Build client patch `0NN-nm-beacon-beam-end` | A12b | Review: coded as patch `019-nm-beacon-beam-end` (68198a3eb on `a12b2-beacon-patch-build`); BD-1 yes, BD-2 K = 3, BD-5 = 019 | NM-A12b-1b merged with `verify` 7/7 (met) | NF-03, NF-11 |
+| [NM-A12b-3](work-packets-a12b.md#nm-a12b-3-seed-guard-the-beacon-beam-is-the-patched-system) | Seed guard: the Beacon beam is the patched system | A12b | Shipped-unmerged (b20ef7d4d, merged into a12b-integration 5de764a50) | none | NF-03 |
 | [NM-A12b-4](work-packets-a12b.md#nm-a12b-4-lab-load-orchestrator-run-lab-uat-skill) | Lab-load (orchestrator-run) | A12b | BlockedDecision (BD-3 lab yes) | NM-A12b-2 merged into a12b-integration | NF-03 |
 | [NM-A12b-5](work-packets-a12b.md#nm-a12b-5-owner-report-d-nm29) | Owner report (D-NM29) | A12b | BlockedDependency | NM-A12b-4 passed | NF-03 |
 | [NM-A13](work-packets-a2.md#nm-a13-target-frame-server-fix-reserved) | Target-frame server fix (reserved) | A3 | Done (closed at gate: client-side, NM-K06 and A20) | - | NF-02 |
@@ -274,7 +282,9 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-B11](work-packets-r3c.md#nm-b11-several-melee-npcs-converging-on-one-player-investigation) | Several melee NPCs converging on one player (investigation) | B2b | Shipped-unmerged (ship after the review-3 ruling; in b2b-integration ec154176b) | met | NF-06 |
 | [NM-B13](work-packets-r3c.md#nm-b13-ranged-hold-distance-per-family-stationary-and-flying-bodies-investigation) | Ranged hold distance per family, stationary and flying bodies (investigation) | B2b | Shipped-unmerged (review 3 `ship`, c0a0d45f4; NOT yet in b2b-integration) | met | NF-06, NF-14 |
 | [NM-B04](work-packets-b.md#nm-b04-per-template-body-radius-in-melee-reach-and-chase-stop-ny-54l) | Per-template body radius in melee reach and chase stop (NY-54l) | B2c | BlockedDecision (OD-4, gate reached) | NM-B05, B09, B10 merged (met) | NF-06 |
-| [NM-B07](work-packets-b.md#nm-b07-nid-cover-and-distance-fix-reserved) | NID cover and distance fix (reserved) | B2c | Ready (architect spec at gate from the NM-B06 worknote owed; no owner gate) | NM-B06 merged; D-NM7 decided (met) | NF-14 |
+| [NM-B07](work-packets-b.md#nm-b07-nid-cover-and-distance-fix-reserved) | NID cover and distance fix (reserved) | B2c | Split: NM-B07a, B07b (gate spec 2026-12-01) | - | NF-14 |
+| [NM-B07a](work-packets-b2c.md#nm-b07a-ranged-cover-users-keep-their-distance-engagement-band-cover-pick) | Ranged cover users keep their distance: engagement-band cover pick | B2c | In flight: coding in `nm-b07` (branch `npc-combat-master/b07-npc-b07`, no commit yet) | NM-B06 merged; D-NM7 decided (met); `b2c-integration` cut (unverified) | NF-14 |
+| [NM-B07b](work-packets-b2c.md#nm-b07b-ranged-npcs-fire-while-walking-to-cover-only-when-facing-the-target-d-nm7) | Ranged NPCs fire while walking to cover, only when facing the target (D-NM7) | B2c | BlockedDependency | NM-B07a merged into b2c-integration | NF-14 |
 | [NM-B12](work-packets-r3c.md#nm-b12-spacing-fix-separation-hold-distance-and-body-height-reserved) | Spacing fix: separation, hold distance and body height (reserved) | B2c | BlockedDecision (OD-3 at its gate) and BlockedDependency | NM-B04, B11, B13 merged | NF-06, NF-14 |
 | [NM-C01](work-packets-c1.md#nm-c01-server-only-one-shot-route-for-bodies-without-cachednodenames-re) | Server-only one-shot route for bodies without CachedNodeNames (RE) | C1 | Done (#2105) | met | NF-07, NF-08, NF-09 |
 | [NM-C02](work-packets-c1.md#nm-c02-binding-registry-mechanical-bodies-and-the-id-block-check-re) | Binding registry: mechanical bodies, and the id-block check (RE) | C1 | Done (#2105) | met | NF-07, NF-10, NF-11, NF-08 |
@@ -304,7 +314,7 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-D05](work-packets-d1.md#nm-d05-peaceful-npcs-stay-peaceful-guard-and-the-hostile-drone-pin) | Peaceful NPCs stay peaceful (guard), and the hostile drone pin | D1 | Done (#2103) | met | NF-16, NF-21 |
 | [NM-D06](work-packets-d1.md#nm-d06-straegis-titan-restoration-re) | Straegis Titan restoration (RE) | D1 | Done (#2105) | met | NF-17, NF-07, NF-11, NF-14 |
 | [NM-D05-F1](work-packets-d1.md#nm-d05-f1-hostile-drone-1396-name-its-cast-ability-and-sequence-follow-up) | Hostile drone 1396: name its cast ability and sequence (follow-up) | D1 | Done (#2121) | met | NF-16, NF-21 |
-| [NM-D07](work-packets-gate2.md#nm-d07-straegis-fighter-78-attack-presentation-row) | Straegis Fighter 78 attack presentation row | D2 | Ready (d2-integration to be cut) | met (NM-C13b on main, #2132) | NF-07, NF-08, NF-10, NF-11 |
+| [NM-D07](work-packets-gate2.md#nm-d07-straegis-fighter-78-attack-presentation-row) | Straegis Fighter 78 attack presentation row | D2 | Review: coded 513d91f00 on `d07-npc-d07` (d2-integration not cut) | met (NM-C13b on main, #2132) | NF-07, NF-08, NF-10, NF-11 |
 | [NM-D08](work-packets-gate2.md#nm-d08-straegis-beacon-77) | Straegis Beacon 77 presentation and sound | D2 (lands in the next D branch open) | BlockedDependency (through BD-1, BD-2, BD-5) | NM-A12b-2 merged | NF-03, NF-07, NF-10, NF-11 |
 | [NM-D09](work-packets-d2.md#nm-d09-armed-human-1395-shot-animation-aim-and-hit-reliability) | Armed human 1395: shot animation, aim and hit reliability | D2 | Split: NM-D09a, D09b | - | NF-01, NF-07, NF-08, NF-10, NF-11 |
 | [NM-D09a](work-packets-gate1.md#nm-d09a-smg-stance-and-shot-trace-for-bs_humanmale-1395-24-10) | SMG stance and shot trace for BS_HumanMale 1395, 24, 10 | D2 | Shipped-unmerged (review 3 and ruling: exists-plays-today; 7f087de44) | met | NF-01, NF-07, NF-11 |
@@ -333,13 +343,19 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-E05](work-packets-e.md#nm-e05-creatures-and-mechanicals-audit) | Creatures and mechanicals audit | E1 | Done (#2130) | met | NF-07, NF-13, NF-16 |
 | [NM-E06](work-packets-e.md#nm-e06-pets-children-dummies-and-peaceful-variants-audit) | Pets, children, dummies and peaceful variants audit | E1 | Done (#2130) | met | NF-16, NF-13 |
 | [NM-E19](work-packets-gate2.md#nm-e19-generated-headings-for-passive-and-lineup-rows-new) | Generated headings for passive and lineup rows (amended by [ruling 1](worknotes/NM-E19.md)) | E1c | Done (#2131; 241 passive and 82 lineup headings, 1410 the one (b2) row) | met | NF-13, NF-14 |
-| [NM-E07](work-packets-e.md#nm-e07-placeholder-revalidation-and-missing-assignment-proposals-carried-nc-15) | Placeholder revalidation and missing-assignment proposals (carried NC-15) | E2 | Ready (no owner gate; its output raises OD-8) | NM-E02..E06 and wave E0b merged (met) | NF-13, NF-14 |
-| [NM-E08](work-packets-e.md#nm-e08-apply-the-evidence-backed-roster-fixes-reserved) | Apply the evidence-backed roster fixes (reserved) | E2 | BlockedDecision (OD-8) and BlockedDependency | NM-E07 merged and its architect rows | NF-13, NF-14 |
-| [NM-E11](work-packets-e3.md#nm-e11-roster-appearance-and-equipment-fixes) | Roster appearance and equipment fixes | E3 | BlockedDependency | NM-E07 merged; NM-V03 and V04 done or recorded `Test blocked`; spec at gate | NF-13 |
-| [NM-E12](work-packets-e3.md#nm-e12-roster-animation-and-event-binding-fixes) | Roster animation and event-binding fixes | E3 | BlockedDependency | NM-E07, C13a, C13b merged; NM-V03 and V04; spec at gate | NF-07, NF-08, NF-09 |
-| [NM-E13](work-packets-e3.md#nm-e13-roster-effect-and-sound-fixes) | Roster effect and sound fixes | E3 | BlockedDependency | NM-E07 merged; NM-V03 and V04; NM-C09b merged (r3d); spec at gate | NF-10, NF-11 |
-| [NM-E14](work-packets-e3.md#nm-e14-roster-movement-and-targeting-fixes) | Roster movement and targeting fixes | E3 | BlockedDependency | NM-E07, B04 merged; NM-V03 and V04; spec at gate | NF-05, NF-06, NF-14 |
-| [NM-E15](work-packets-e3.md#nm-e15-roster-combat-lifecycle-fixes) | Roster combat lifecycle fixes | E3 | BlockedDependency | NM-E07 merged; NM-V03 and V04; spec at gate | NF-09, NF-15, NF-21 |
+| [NM-E07](work-packets-e.md#nm-e07-placeholder-revalidation-and-missing-assignment-proposals-carried-nc-15) | Placeholder revalidation and missing-assignment proposals (carried NC-15) | E2 | Superseded 2026-12-01: re-sliced into NM-E07a..f ([work-packets-e2.md](work-packets-e2.md)) | - | NF-13, NF-14 |
+| [NM-E07a](work-packets-e2.md#nm-e07a-nc-15-placeholder-revalidation-scripted) | NC-15 placeholder revalidation (scripted) | E2 | Shipped-unmerged: review `ship` (58772add7 on `e07a-nc15-revalidate`), not yet merged into e2-integration | e2-integration cut (met) | NF-13, NF-14 |
+| [NM-E07b](work-packets-e2.md#nm-e07b-jaffa-and-unas-defects-and-proposals) | Jaffa and Unas defects and proposals | E2 | Review / fix: pass-1 fixes d79ffe320 on `e07b-jaffa` | e2-integration cut (met) | NF-13, NF-14 |
+| [NM-E07c](work-packets-e2.md#nm-e07c-set-390-jaffa-defects-and-proposals) | Set-390 Jaffa defects and proposals | E2 | Review / fix: pass-1 fixes b1f871842 on `e07c-jaffa-set390` | e2-integration cut (met) | NF-13, NF-14 |
+| [NM-E07d](work-packets-e2.md#nm-e07d-humanoid-ranged-and-goauld-defects-and-proposals) | Humanoid ranged and Goa'uld defects and proposals | E2 | Review: coded c883d4fce on `e07d-humanoid-goauld` | e2-integration cut (met) | NF-13, NF-14 |
+| [NM-E07e](work-packets-e2.md#nm-e07e-creature-mechanical-pet-and-dummy-defects-and-proposals) | Creature, mechanical, pet and dummy defects and proposals | E2 | Review: coded f7cec0f36 on `e07e-creatures-pets` | e2-integration cut (met) | NF-13, NF-14 |
+| [NM-E07f](work-packets-e2.md#nm-e07f-roster-defect-and-proposal-register-index) | Roster defect and proposal register index | E2 | BlockedDependency | NM-E07a..e merged into e2-integration | NF-13, NF-14 |
+| [NM-E08](work-packets-e.md#nm-e08-apply-the-evidence-backed-roster-fixes-reserved) | Apply the evidence-backed roster fixes (reserved) | E2b | BlockedDecision (OD-8a..c) and BlockedDependency | E2 PR merged (NM-E07a..f); OD-8a..c answered; spec at gate | NF-13, NF-14 |
+| [NM-E11](work-packets-e3.md#nm-e11-roster-appearance-and-equipment-fixes) | Roster appearance and equipment fixes | E3 | BlockedDependency | E2 PR merged; NM-V03 and V04 done or recorded `Test blocked`; spec at gate | NF-13 |
+| [NM-E12](work-packets-e3.md#nm-e12-roster-animation-and-event-binding-fixes) | Roster animation and event-binding fixes | E3 | BlockedDependency | E2 PR, C13a, C13b merged; NM-V03 and V04; spec at gate | NF-07, NF-08, NF-09 |
+| [NM-E13](work-packets-e3.md#nm-e13-roster-effect-and-sound-fixes) | Roster effect and sound fixes | E3 | BlockedDependency | E2 PR merged; NM-V03 and V04; NM-C09b merged (r3d); spec at gate | NF-10, NF-11 |
+| [NM-E14](work-packets-e3.md#nm-e14-roster-movement-and-targeting-fixes) | Roster movement and targeting fixes | E3 | BlockedDependency | E2 PR, B04 merged; NM-V03 and V04; spec at gate | NF-05, NF-06, NF-14 |
+| [NM-E15](work-packets-e3.md#nm-e15-roster-combat-lifecycle-fixes) | Roster combat lifecycle fixes | E3 | BlockedDependency | E2 PR merged; NM-V03 and V04; spec at gate | NF-09, NF-15, NF-21 |
 | [NM-F01](work-packets-f.md#nm-f01-debug-area-combat-spawn-registry) | Debug Area combat spawn registry | F1 | Done (#2103) | met | NF-22 |
 | [NM-F02](work-packets-f.md#nm-f02-terrain-navmesh-and-cover-survey-of-candidate-test-areas) | Terrain, navmesh and cover survey of candidate test areas | F1 | Done (#2103) | met | NF-22, NF-14 |
 | [NM-F07](work-packets-r3b.md#nm-f07-debug-area-chunk-objs-and-the-obstacle-pass) | Debug Area chunk OBJs and the obstacle pass | F1 | Done (#2108) | met | NF-22 |
@@ -411,30 +427,31 @@ Each wave ships as one PR from its integration branch (D-NM18); details in [work
 | A2 | 3 | P0 client RE (docs only) | campaign docs PR merged | `npc-combat-master/a2-integration` (`int-a2`) | NM-A07..A09 | Done: #2105 |
 | A3 | 6 | Aim gate, its follow-ups and scenarios; the pipeline doc | A1, A2, B2 and R1 merged; G0 merged | `npc-combat-master/a3-integration` | NM-A10, A10b, A10c, A18; A14 | Done: #2120 (A10, A10b, A10c, A18), #2126 (A14); A13 closed at gate |
 | A5 | 2 | Player melee fix and the Beacon cleanup rows (gate specs 1) | R1 and R2 merged | per gate-specs-1 | NM-A11, A12a | Done: #2127 |
-| A12b | 5 | Beacon beam end: dry run, client patch, seed guard, lab-load, owner report (OD-10) | OD-10 approved (2026-12-01) | `npc-combat-master/a12b-integration` (`a12b-integration`); packet branches `a12b1-beacon-patch-recon` (`nm-a12b1`), `a12b3-beacon-beam-guard` (`nm-a12b3`) | NM-A12b-1, A12b-3, A12b-2, then A12b-5 (A12b-4 is a lab run, no commit) | In flight: A12b-1 blocked (ruling owed), A12b-3 Ready, A12b-2 BD-1/2/5; one PR after A12b-4 passes |
+| A12b | 7 | Beacon beam end: dry run, checker fix, rerun, client patch, seed guard, lab-load, owner report (OD-10) | OD-10 approved (2026-12-01) | `npc-combat-master/a12b-integration` (`a12b-integration`, 4f2e69db7); packet branches `a12b1-beacon-patch-recon`, `a12b1a-lookuptable-scalar`, `a12b1b-beacon-patch-rerun`, `a12b2-beacon-patch-build`, `a12b3-beacon-beam-guard` | NM-A12b-1, A12b-1a, A12b-3, A12b-1b, A12b-2, then A12b-5 (A12b-4 is a lab run, no commit) | In flight: A12b-1, 1a, 1b, 3 merged into it; A12b-2 in review (68198a3eb); wave review, then A12b-4 (BD-3); one PR after A12b-4 passes |
 | R1 | 6 | Review-3 investigations (docs only) | review-3 amendment merged | `npc-combat-master/r1-integration` | NM-A21, A19, A22, B10, D20, D21 | Done: #2107 |
 | R2 | 2 | Beacon emitter end, Twilla top-tree callers (docs only) | R1 merged | `npc-combat-master/r2-integration` | NM-A23, then D22 | Done: #2110 |
 | R3 | 1 | The three Twilla ComponentSlotAttachment links (docs only) | R2 merged | branch `npc-combat-master/d23-twilla-slot-links` (`nm-d23`) | NM-D23 | Done: #2113 |
-| A4 | 3 | Per-ability cast scheduling and projectile travel (D-NM5, D-NM6) | A3 merged; NM-C08 merged | `npc-combat-master/a4-integration` (`a4-integration`, bc66d073e) | NM-A16, A17, A15 (all merged into it) | Shipped-unmerged: wave A4 review owed, then PR 2 of [§ Remaining PRs](#remaining-prs-in-merge-order) |
+| A4 | 3 | Per-ability cast scheduling and projectile travel (D-NM5, D-NM6) | A3 merged; NM-C08 merged | `npc-combat-master/a4-integration` (`a4-integration`, fb6181b03) | NM-A16, A17, A15 (all merged into it) | Shipped-unmerged: wave A4 review pass 2 (pass-1 fixes at fb6181b03), then PR 2 of [§ Remaining PRs](#remaining-prs-in-merge-order) |
 | A6 | 5 | Synchronization follow-ups (r3d): tick-burst evidence and conditional fix, client sequence RE, one sequence per witness | none (A24, A26a, A26b); A27 after the A4 PR; A25 after A24's gate opens | `npc-combat-master/a6-integration` (`nm-a6-int`, not cut) | NM-A26a, A26b, A24, A27, then A25 | A24, A26a, A26b Ready; PR 6 |
 | B1 | 5 | Turn-rate core, collision RE, movement investigations | campaign docs PR merged | `npc-combat-master/b1-integration` (`int-b1`) | NM-B01, B03, B05, B06, B08 | Done: #2103 |
 | B2 | 2 | Turn-rate callers, appearance-proxy size RE | B1 and G0 merged | `npc-combat-master/b2-integration` | NM-B02, B09 | Done: #2116 |
 | B2b | 2 | Convergence and hold-distance investigations | B1 merged | `b2b-integration` (`b2b-integration`, ec154176b) | NM-B11 (in), then B13 (c0a0d45f4, not yet in) | Shipped-unmerged: merge B13, wave review, then PR 3 |
-| B2c | 3 | Body radius, NID cover fix, spacing fix | B2 merged; B04 OD-4; B12 also B04, B11, B13 and OD-3 at its gate | not cut | NM-B04, B07, then B12 | B07 Ready (spec at gate); B04 OD-4; B12 after B04 and OD-3 |
+| B2c | 4 | Body radius, NID cover fix (engagement band; fire while walking when facing, D-NM7), spacing fix | B2 merged; B04 OD-4; B12 also B04, B11, B13 and OD-3 at its gate | `npc-combat-master/b2c-integration`, cut by `ops` from origin/main, not the stale `b2-integration` (not in any ref yet: unverified) | NM-B07a, B07b, then B04, then B12; one PR | B07a coding (`nm-b07`, branch `b07-npc-b07`); B07b after B07a; B04 OD-4; B12 after B04 and OD-3 |
 | C1 | 9 | One-shot route and binding registry (docs only); C06a and its follow-up | campaign docs PR merged | `npc-combat-master/c1-integration` (`c1-integration`) | NM-C01..C06, then C06a, C06a-FU1 | Done: #2103 (C05, C06), #2105 (C01, C02, C04), #2124 (C03, C06a, C06a-FU1, with E01) |
 | C2 | 7 | Projectile, sound, death RE; hit coverage; patch register; optional player Abilities RE | C1 merged (C12, C06b); A1 merged (C11) | `npc-combat-master/c2-integration`, then `c2b-integration` | NM-C08, C11; C07, C09, C10; C12; C06b if scheduled | Done: #2117 (C08, C11), #2125 (C07, C09, C10), #2129 (C12); C06b Optional |
 | V0 | 2 | Early one-shot route rows and lab probe (D-NM28) | C1 merged | `npc-combat-master/v0-integration` (`v0-integration`, 16fab1d9c) | NM-C14a, then V00 (lab run) | Shipped-unmerged: PR 1, open now; V00 after it merges and the user's yes |
 | C3 | 3 | Presentation rows (C13 split into C13a and C13b); C14 | C1 merged; C14 also a C01 route or wave K1a, and V0 graded | `npc-combat-master/c3-integration` (`nm-c3-int`, f9a72f426) | NM-C13a, C13b; C14 later | Done: #2132 (C13a, C13b); C14 rides a later C3b PR |
 | C4 | 3 | Editor-download census, alternative sound sources, animation donors and hit keys (r3d; docs only) | none (C15a); C09b and C13c after C15a | `npc-combat-master/c4-integration` (`nm-c4-int`, not cut) | NM-C15a, then C09b and C13c | C15a Ready; PR 7 |
 | D1 | 7 | Per-NPC investigations and the NM-D05 follow-up | campaign docs PR merged | `npc-combat-master/d1-integration` (`int-d1`) | NM-D01..D06, then D05-F1 | Done: #2103 (D03..D05), #2105 (D01, D02, D06), #2121 (D05-F1) |
-| D2 | 6 | Per-NPC fixes: D11, D09a, D07, D10 (D09b closes with no rows; D08 follows A12b-2) | C3 PR on main (D07; met, #2132); A4 PR merged before the D2 PR (D10 timing) | `npc-combat-master/d2-integration` (not cut) | NM-D11, D09a, D07, then D10 | D12 done in #2105; D11, D09a Shipped-unmerged on packet branches; D07 Ready; PR 4 |
+| D2 | 6 | Per-NPC fixes: D11, D09a, D07, D10 (D09b closes with no rows; D08 follows A12b-2) | C3 PR on main (D07; met, #2132); A4 PR merged before the D2 PR (D10 timing) | `npc-combat-master/d2-integration` (not cut) | NM-D11, D09a, D07, then D10 | D12 done in #2105; D11, D09a Shipped-unmerged on packet branches; D07 in review (513d91f00); PR 4 |
 | D3 | 7 | Per-NPC fixes, gated | D1 and D2 merged | `npc-combat-master/d3-integration` (not cut) | NM-D13, D14, D18, D15, D17, D19 (D16 closed no-op; D08 joins if A12b-2 merged by then) | D13, D14, D18 at gate after D2; D15 OD-2; D17 after K08; D19 BlockedEvidence |
 | E0 | 2 | Roster owner register and its coverage check | campaign docs PR merged | `npc-combat-master/e0-integration` | NM-E09, then E10 | Done: #2105 (E09), #2118 (E10) |
 | E0b | 3 | Roster source reconciliation, passive sub-dispositions, coverage check | E0 merged | `npc-combat-master/e0b-integration` | NM-E16, E17, E18 | Done: #2128 |
 | E1 | 7 | Roster audit (docs only; E03 split) | C1 and E0 merged | `npc-combat-master/e1-integration` (remote only now) | NM-E01, then E02, E03a, E03b, E04..E06 | Done: #2124 (E01), #2130 (E02..E06) |
 | E1c | 1 | Generated passive and lineup headings (`--require-audits` exits 0) | E0b and E1 PRs merged | none: branch `npc-combat-master/e19-lineup-passive-headings` (`nm-e19`, 7faa1ae18) is the PR | NM-E19 | Done: #2131 |
-| E2 | 3 | Placeholder proposals, defect routing and ability fixes; the 312-inventory search (r3d) | E1 and E0b merged (NM-E20: none) | `npc-combat-master/e2-integration` (not cut) | NM-E07, then E08; NM-E20 before or after E07 | E07, E20 Ready; E08 OD-8 |
-| E3 | 5 | Roster fixes per category | E2, C3 and D2 merged; NM-V03 and V04 done or `Test blocked`; each spec at gate | `npc-combat-master/e3-integration` (not cut) | NM-E11..E15 | BlockedDependency |
+| E2 | 7 | NC-15 revalidation, roster defect routing and ability proposals (NM-E07a..f); the 312-inventory search (NM-E20, r3d) | E1 and E0b merged | `npc-combat-master/e2-integration` (cut, 77856b5d4; `ops` commits work-packets-e2*.md on it) | NM-E07a..e and E20 (any order), then E07f; one PR | E07a reviewed `ship` (58772add7); E07b..e in review or fix; E07f BlockedDependency; E20 Ready |
+| E2b | 1 | Evidence-backed ability fixes | E2 merged; OD-8a..c answered | own branch, own PR | NM-E08 (spec at gate) | BlockedDecision |
+| E3 | 5 | Roster fixes per category | E2, C3 and D2 merged (does not wait for E2b); NM-V03 and V04 done or `Test blocked`; each spec at gate | `npc-combat-master/e3-integration` (not cut) | NM-E11..E15 | BlockedDependency |
 | F1 | 4 | Debug Area registry, survey, chunk-OBJ obstacle pass, layout proposal | campaign docs PR merged | `npc-combat-master/f1-integration` (`int-f1`) | NM-F01, F02, F07, F03 | Done: #2103 (F01, F02), #2108 (F07), #2112 (F03) |
 | F2 | 3 | Debug Area moves, guard, test route | F1 merged and D-NM19 | `npc-combat-master/f2-integration` | NM-F04..F06 | Done: #2112 |
 | K0 | 7 | UPK patcher capability audit and operations (D-NM27) | review-3 amendment merged | `npc-combat-master/k0-integration` (`k0-integration`) | NM-K11, K14, K12, K15, K16, K13, K17 | Done: #2111, review fixes #2114 |
@@ -458,7 +475,8 @@ Each wave ships as one PR from its integration branch (D-NM18); details in [work
 Each item goes to `ops` with the user's or orchestrator's go; retire with `rm-worktree.ps1`, never `git worktree prune`. **Do not touch `nm-b06` or `nm-f07` without approval.**
 
 - Worktrees whose work is merged and not retired: `c1-integration`, `c2b-integration`, `int-a2`, `k0-integration`, `nm-a11`, `nm-a12a`, `nm-a14`, `nm-c03`, `nm-c06a`, `nm-c07`, `nm-c09`, `nm-c10`, `nm-d16`, `nm-d23`, `nm-e01`, `nm-gate-specs` (detached at 4a2a98e99), and since #2131 and #2132 `nm-c13a`, `nm-c13b`, `nm-c3-int` and `nm-e19`.
-- Retire after their PRs merge: `nm-c14a`, `v0-integration` (V0); `nm-a15`, `nm-a16`, `nm-a17`, `a4-integration` (A4); `nm-b11`, `nm-b13`, `b2b-integration` (B2b); `nm-d11`, `nm-d09a` (D2); `a12b-integration`, `nm-a12b1`, `nm-a12b3` (A12b); this ledger worktree `nm-ledger3` after its commit ships (`nm-ledger2` too, if #2133's worktree is still registered; unverified).
+- Retire after their PRs merge: `nm-c14a`, `v0-integration` (V0); `nm-a15`, `nm-a16`, `nm-a17`, `a4-integration` (A4); `nm-b11`, `nm-b13`, `b2b-integration` (B2b); `nm-d11`, `nm-d09a` (D2); `a12b-integration`, `nm-a12b1`, `nm-a12b1a`, `nm-a12b1b`, `nm-a12b2`, `nm-a12b3` (A12b); `e2-integration`, `nm-e07a`..`nm-e07e` and later `nm-e07f` (E2); `nm-b07` and later `nm-b07b` (B2c); `nm-d07` (D2); this ledger worktree `nm-ledger3` after its commit ships (`nm-ledger2` too, if #2133's worktree is still registered; unverified).
+- Retire now (superseded by the E07 re-slice): worktree `nm-e07` and its local branch `npc-combat-master/e07-npc-e07` (at 77856b5d4, clean, no commits), with `ops` rm-worktree on the user's go.
 - Folders under `.claude/worktrees/` that git does not list: `a3-integration`, `nm-f03` (unverified whether they hold anything).
 - Local branches with no open work: `b2-integration-6ac8c4a5a`, `nm-d05f1-sync-main`, `ops-origin-main-sync`, `npc-combat-master/e0-integration`, `npc-combat-master/k18b-scalar-name-string-writes`, `npc-combat-master/k18c-array-struct-tail-writes`.
 - Remote branches of merged waves: `origin/kvf-integration`, `origin/npc-combat-master/kv2-integration`, `origin/npc-combat-master/wave1-integration`, `origin/npc-combat-master/c12-client-patch-register`, `origin/npc-combat-master/e1-integration`.
