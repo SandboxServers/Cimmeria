@@ -45,7 +45,7 @@ Class for all rows: Contemporary developer statement. C2 ceiling: STRONGLY INFER
 | SGW-C01d | L12 | Dan Elggren | content | Post-launch content was to add new creatures; no types named. | none | not relevant to NPC combat: no detail |
 | SGW-C01e | L12, 2008-09-12 | Dan Elggren, studio head | Health and Focus | The HUD shows health and Focus as two bars; Focus is described as battlefield focus, and losing it makes the player lose much more health; abilities restore it. | H05 (role of Focus) | ability and effect data for Focus changes; client HUD Lua; docs/protocol combat fields |
 | SGW-C01f | L12, 2008-09-12 | Dan Elggren, studio head | cover feedback | Cover is described as a buff, not a snap-to-cover mechanic. The indicator shows cover type and angle (yellow medium, green high) and where damage lands, and a top-of-screen readout shows the target's cover and the player's cover to the target. | H04b (directional cover), directive 6.2 (no snap-to-cover) | as SGW-C01b |
-| SGW-C02 | L13 | unknown | not fetched | `not fetched: HTTP 403`; a capture exists (L13); not read, per the rule that a refusing page is not worked around. | open | Read the capture by hand or via another route |
+| SGW-C02 | L13 | unknown | not fetched | `not fetched: HTTP 403`; a capture exists (L13); not read yet. NM-H01d reads the archive.org capture (ruling NM-H01-ruling-1). | open | NM-H01d |
 | SGW-C03a | L14, 2007-09-10 (AGDC 07) | Kevin Balentine, speaking for Cheyenne Mountain (title not stated) | combat style | Tactical third-person RPG combat that rewards planning and cover use. | A track, H04 | As SGW-C01a |
 | SGW-C03b | L14 | Kevin Balentine | AI evaluation | Enemies assess the situation in real time rather than following scripted encounters; their response depends on where the player entered (one door versus another). | H04a, H04c, B (aggro) | Spawner and AI-state data in the original server scripts; decoded NPC behaviour tables |
 | SGW-C03c | L14 | Kevin Balentine | factions | Names the Op-Core as a new group made with the show's writers. | roster context | not relevant to NPC combat beyond faction context |
@@ -114,7 +114,7 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | SGW-H05-h2 | 1:17:11 Developing the Straegis | Lyon imagined bullets passing through the gaps between parts; the hosts joked that hits would not hurt it. Not a stated rule. | Retrospective developer recollection | none (does not establish hit or immunity rules; directive 9) | seed and effect data for Straegis |
 | SGW-H05-i | 1:21:51 Straegis Could Have Been the Titans | The show's writers suggested the name Titans for them; Lyon says a Titan name would have pushed the look elsewhere. Naming only. | Retrospective developer recollection | none | n/a |
 | SGW-H05-j | 1:25:28 An Android Artwork | not relevant to NPC combat: single concept piece | n/a | none | n/a |
-| SGW-H05-k | 1:29:32 Different Jaffa Concepts | Jaffa were designed at about three times human size, with opening headdresses and several armour sets. Appearance only. | Retrospective developer recollection | roster look, Jaffa NPC scale (scale is a search lead only; no number is set here) | Jaffa model scale in the cooked packages; compare with seeds |
+| SGW-H05-k | 1:29:32 Different Jaffa Concepts | Jaffa were designed at about three times human size, with opening headdresses and several armour sets. Appearance only. | Retrospective developer recollection | roster look, Jaffa NPC scale (scale is only a search hint; no number is set here) | Jaffa model scale in the cooked packages; compare with seeds |
 
 ### SGW-H06 (EP459, 2026-08-08; Steve Garvin and Sean Dugan, content leads)
 
@@ -137,7 +137,7 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | Id | Search target | Result |
 |---|---|---|
 | SGW-C05 | Wayback CDX, `videogamer.com/previews/stargate-worlds*` | hit: only the interview already in L12 (capture 2026-03-02); nothing further |
-| SGW-C06 | Wayback CDX, `gamespot.com/stargate-worlds*` | hit: `http://www.gamespot.com/stargate-worlds/previews/stargate-worlds-qanda-first-look-behind-the-stargate-6184182/`, capture 2012-02-08; a Q&A preview; not read, so no class or date is assigned. Capture URL recorded as a lead only |
+| SGW-C06 | Wayback CDX, `gamespot.com/stargate-worlds*` | hit: `http://www.gamespot.com/stargate-worlds/previews/stargate-worlds-qanda-first-look-behind-the-stargate-6184182/`, capture 2012-02-08; a Q&A preview; not read, so no class or date is assigned. NM-H01d reads the capture |
 | SGW-C07 | Wayback CDX, Escapist and Ten Ton Hammer Stargate Worlds pages | none found: the CDX wildcard query returned no rows (may be an outage artefact; retry) |
 | SGW-C08 | Wayback CDX, `stargateworlds.com/*` (developer diary and video pages) | not searched: archive.org returned "Temporarily Offline" |
 | SGW-C09 | Linked footage on the Dial the Gate and YouTube pages of SGW-H01..H06 | none found: pages not fetchable (L01-L06); episode pages L07-L10 were read for chapter content only, not for footage links |
@@ -159,5 +159,5 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 - Fetch L01-L06 (YouTube) again and record each result; the first attempt failed on the page headers. Retry packet NM-H01b.
 - Verify every SGW-H01 and SGW-H02 chapter row, including the EP398 and EP412 transcript pages; those rows carry no finding yet.
 - Re-check the SGW-H04-f time band (49:32 onward) against the EP433 transcript before the row is used.
-- Read L13's capture (GameSpot Q&A, SGW-C02) and the SGW-C06 capture; L09's last 2,648 characters are still unread and may hold combat or Straegis passages.
-- Repeat SGW-C07 to SGW-C09 and the Wayback timestamp checks for L01-L06 and L12-L15 when Wayback is back; L07-L10 are marked `none` without a retry.
+- SGW-C02 and SGW-C06: NM-H01d reads their archive.org captures; L09's last 2,648 characters are still unread and may hold combat or Straegis passages.
+- Repeat SGW-C07 to SGW-C09 and the Wayback timestamp checks for L01-L06 and L12-L15 when Wayback is back; L07-L10 read `unknown: query timed out, not retried`.
