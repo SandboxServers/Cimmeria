@@ -643,6 +643,7 @@ failing to engage and why" via a single `groupBy=decision_outcome`:
 | `decision_outcome` | Meaning |
 |---|---|
 | `attack_in_place` | In range + LOS + ability ready — NPC fires |
+| `attack_while_walking` | NM-B07b (D-NM7): a ranged-only NPC walking to its cover slot fires while facing its target (in range, LOS, within 15 degrees); it keeps walking and does not turn |
 | `chase` | Out of range / LOS — pathfinding toward target |
 | `no_path` | WARN — pathfinder returned no path (typically: zone missing navmesh). Raised from INFO when it moved onto the throttled `npc_ai.path_fail` target; a stuck NPC is a standing condition, and at INFO it was one row per tick forever |
 | `min_range_backup` | Target inside ability `min_range` — stepping back |
@@ -666,7 +667,7 @@ failing to engage and why" via a single `groupBy=decision_outcome`:
 | `follow_target_lost` | WARN — follow target no longer resolves; follow is cleared and the escort idles until a chain re-arms it |
 | `follow_dropped_no_target` | Follow state with no follow target — dropped to Idle |
 | `stationary_holds` | Stationary NPC out of range / no LOS — holds fire |
-| `stay_in_cover` | NPC holds a cover slot that still defends and reaches the target. Terminal while it walks to the slot; once it stands there the attack branch's outcome (`attack_in_place` with `in_cover=true`) is terminal ([cover-system.md](cover-system.md)) |
+| `stay_in_cover` | NPC holds a cover slot that still defends and reaches the target. Terminal while it walks to the slot, unless it fires on the way (`attack_while_walking`); once it stands there the attack branch's outcome (`attack_in_place` with `in_cover=true`) is terminal ([cover-system.md](cover-system.md)) |
 | `move_to_cover` | NPC picked a fresh cover slot that reaches its target (NA22: also when already in range) — paths to it |
 | `cover_released_flanked` | Threat flanked the cover — released, re-eval next tick |
 | `cover_released_out_of_range` / `cover_released_unreachable` / `cover_released_stale` | NA22 — the target left attack range from the slot / no route to the slot (the next seek waits 4 s) / the reservation named a node the index lacks |

@@ -6,9 +6,10 @@
 //! `message_loop.rs:240`) is not re-measured here; this file pins only the
 //! cover-specific parts.
 //!
-//! - a cover pick installs its route in the same AI tick and fires nothing
-//!   that tick (`fight.rs` `CoverRoute::ToSlot => return`);
-//! - the launch stays dropped on every AI tick until the NPC has arrived;
+//! - a cover pick installs its route in the same AI tick; an NPC walking to
+//!   its slot fires only when it faces its target with line of sight (D-NM7,
+//!   NM-B07b), and otherwise launches nothing (the first two tests pin the
+//!   facing-away case);
 //! - arrival is noticed only by an AI tick, and then the launch fires from
 //!   the slot in that same tick;
 //! - a seek that finds no slot is retried after `SEEK_RETRY` (4 s), not on
@@ -107,12 +108,15 @@ fn on_cooldown(mgr: &SpaceManager) -> bool {
 /// The AI tick that picks a slot installs the route to it in that same
 /// tick (so the NPC moves on the next 100 ms movement tick: movement runs
 /// before the AI in a pass, `message_loop.rs:232` then `:240`), and fires
-/// nothing that tick: `fight.rs` returns on `CoverRoute::ToSlot` before
-/// the launch. Class CURRENT CIMMERIA IMPLEMENTATION; Lomiada label
-/// "Current Cimmeria runtime observed" is NOT claimed (no live run).
+/// nothing that tick: facing away, `fight.rs` returns while walking (D-NM7).
+/// Class CURRENT CIMMERIA IMPLEMENTATION; Lomiada label "Current Cimmeria
+/// runtime observed" is NOT claimed (no live run).
 #[tokio::test]
-async fn investigation_a_cover_pick_installs_the_route_and_drops_the_launch() {
+async fn a_cover_pick_facing_away_installs_the_route_and_drops_the_launch() {
     let mut mgr = fight();
+    // D-NM7 facing-away pin: facing -X, away from the player at +X.
+    mgr.get_entity_mut(NPC).unwrap().direction =
+        Vector3::new(0.0, -std::f32::consts::FRAC_PI_2, 0.0);
     let logs = LogCapture::install();
     ai_tick(&mut mgr).await;
     let npc = mgr.get_entity(NPC).unwrap();
@@ -132,17 +136,27 @@ async fn investigation_a_cover_pick_installs_the_route_and_drops_the_launch() {
 /// Investigation (NY-54j): pins current behaviour; TEST ONLY, not a fix.
 ///
 /// While the NPC is still walking (route left, not within the arrive
-/// radius) every later AI tick keeps the route and again launches nothing:
-/// the walk costs one dropped launch per 2 s AI tick for its whole length.
+/// radius) and faces away, every later AI tick keeps the route and launches
+/// nothing.
 #[tokio::test]
-async fn investigation_a_walking_npc_launches_nothing_on_later_ai_ticks() {
+async fn a_walking_npc_facing_away_launches_nothing() {
     let mut mgr = fight();
     ai_tick(&mut mgr).await;
     let logs = LogCapture::install();
     // 2 s later: the NPC has moved 3 u, a route is left, the slot is 3 u off.
-    mgr.get_entity_mut(NPC).unwrap().position = Vector3::new(3.0, 0.0, 0.0);
+    {
+        let npc = mgr.get_entity_mut(NPC).unwrap();
+        npc.position = Vector3::new(3.0, 0.0, 0.0);
+        npc.direction = Vector3::new(0.0, -std::f32::consts::FRAC_PI_2, 0.0);
+    }
     ai_tick(&mut mgr).await;
     assert_eq!(outcomes(&logs, "attack_in_place"), 0, "{:#?}", logs.all());
+    assert_eq!(
+        outcomes(&logs, "attack_while_walking"),
+        0,
+        "{:#?}",
+        logs.all()
+    );
     assert_eq!(
         outcomes(&logs, "move_to_cover"),
         0,
@@ -150,6 +164,31 @@ async fn investigation_a_walking_npc_launches_nothing_on_later_ai_ticks() {
     );
     assert!(!mgr.get_entity(NPC).unwrap().nav_path.is_empty());
     assert!(!on_cooldown(&mgr));
+}
+
+/// D-NM7 (NM-B07b): TEST ONLY / NOT TESTED LIVE. Walking to its slot and facing
+/// its target, the NPC fires 559 and keeps its route.
+#[tokio::test]
+async fn a_walking_npc_facing_its_target_fires_559_and_keeps_walking() {
+    let mut mgr = fight();
+    ai_tick(&mut mgr).await;
+    mgr.get_entity_mut(NPC).unwrap().position = Vector3::new(3.0, 0.0, 0.0);
+    crate::test_fixtures::aim_npc_at(&mut mgr, NPC, crate::test_fixtures::npc_detectors::PLAYER);
+    let logs = LogCapture::install();
+    ai_tick(&mut mgr).await;
+    assert_eq!(
+        outcomes(&logs, "attack_while_walking"),
+        1,
+        "{:#?}",
+        logs.all()
+    );
+    assert_eq!(outcomes(&logs, "attack_in_place"), 0, "{:#?}", logs.all());
+    assert_eq!(outcomes(&logs, "move_to_cover"), 0, "{:#?}", logs.all());
+    assert!(on_cooldown(&mgr), "559 launched while walking");
+    assert!(
+        !mgr.get_entity(NPC).unwrap().nav_path.is_empty(),
+        "still walking"
+    );
 }
 
 /// Investigation (NY-54j): pins current behaviour; TEST ONLY, not a fix.
