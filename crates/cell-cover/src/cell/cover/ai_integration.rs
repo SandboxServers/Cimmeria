@@ -51,6 +51,13 @@ use super::types::{Cover, CoverNode, CoverSlotKey};
 pub const PICK_RANGE_MARGIN: f32 = 2.0;
 /// The longest walk to cover an NPC that already has a shot will take.
 pub const IN_RANGE_MAX_MOVE: f32 = 10.0;
+/// The engagement floor as a fraction of the attack range (NM-B07a). A
+/// ranged-only NPC closer to its target than `attack_range` x this
+/// fraction looks for cover in its band, walking up to
+/// `MAX_COVER_DISTANCE`. RECONSTRUCTED: no seed field or client value
+/// gives a per-mob engagement range (SGWMob.def `minIdealRange` and
+/// `maxIdealRange` are defaults only, 0 and 35).
+pub const RANGED_ENGAGE_FLOOR_FRACTION: f32 = 0.5;
 /// After a seek finds nothing (in range) or the chosen slot turns out to
 /// be unreachable, the NPC does not look again for this long.
 pub const SEEK_RETRY: Duration = Duration::from_secs(4);
@@ -235,6 +242,8 @@ pub struct CoverTrace {
     pub no_cover: Option<NoCoverReason>,
     /// The scoring pass, when one ran.
     pub pick: Option<PickTrace>,
+    /// The pick came from the engagement-band pass.
+    pub engage_band: bool,
 }
 
 /// The NPC-side inputs of one cover decision.
@@ -253,6 +262,8 @@ pub struct CoverQuery {
     pub attack_range: f32,
     /// `CellEntity.use_cover`. False short-circuits to `NoCover`.
     pub use_cover: bool,
+    /// Every known ability is ranged; enables the engagement-band pass (NM-B07a).
+    pub ranged_only: bool,
     pub now: Instant,
 }
 
@@ -296,6 +307,7 @@ pub fn maintain_cover_for_npc_checked(
             CoverTrace {
                 no_cover: Some(reason),
                 pick,
+                engage_band: false,
             },
         )
     };
@@ -394,24 +406,44 @@ pub fn maintain_cover_for_npc_checked(
         .filter(|&(other_id, _)| other_id != npc_id)
         .filter_map(|(_, slot)| cover.index.node_by_key(slot).map(|n| n.pos))
         .collect();
-    let max_move = if q.in_range {
-        IN_RANGE_MAX_MOVE
-    } else {
-        super::MAX_COVER_DISTANCE
-    };
     let cooling = reservations_guard.cooling_slot(npc_id, q.now);
-    let ctx = ScoringContext::new(q.npc_pos, q.threat_pos)
-        .with_limits((q.attack_range - PICK_RANGE_MARGIN).max(0.0), max_move)
-        .excluding(cooling);
-    let pick = pick_best_filtered(
-        &cover.index,
-        world_id,
-        &reservations_guard,
-        &ctx,
-        weights,
-        &ally_slots,
-        has_shot,
-    );
+    let threat_limit = (q.attack_range - PICK_RANGE_MARGIN).max(0.0);
+    let floor = q.attack_range * RANGED_ENGAGE_FLOOR_FRACTION;
+    let base = ScoringContext::new(q.npc_pos, q.threat_pos).excluding(cooling);
+    let run = |ctx: &ScoringContext| {
+        pick_best_filtered(
+            &cover.index,
+            world_id,
+            &reservations_guard,
+            ctx,
+            weights,
+            &ally_slots,
+            has_shot,
+        )
+    };
+    // NM-B07a: a ranged-only NPC nearer its target than its engagement
+    // floor first looks for cover in its band, with the full walk. When the
+    // band has nothing, the normal pick runs unchanged.
+    let too_close = q.in_range && q.ranged_only && q.npc_pos.distance_to(&q.threat_pos) < floor;
+    let band = too_close
+        .then(|| {
+            run(&base
+                .with_limits(threat_limit, super::MAX_COVER_DISTANCE)
+                .with_floor(floor))
+        })
+        .filter(|p| p.best.is_some());
+    let engage_band = band.is_some();
+    let pick = match band {
+        Some(p) => p,
+        None => {
+            let max_move = if q.in_range {
+                IN_RANGE_MAX_MOVE
+            } else {
+                super::MAX_COVER_DISTANCE
+            };
+            run(&base.with_limits(threat_limit, max_move))
+        }
+    };
     let chosen_idx = match pick.best {
         Some(c) => c.idx,
         None if q.in_range => {
@@ -444,6 +476,7 @@ pub fn maintain_cover_for_npc_checked(
         CoverTrace {
             no_cover: None,
             pick: Some(pick),
+            engage_band,
         },
     )
 }

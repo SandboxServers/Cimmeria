@@ -42,6 +42,32 @@ pub(super) fn yaw_error(current: f32, wanted: f32) -> f32 {
     }
 }
 
+/// The bearing to `target_id` and the NPC's signed yaw error to it, or
+/// `None` when either entity is missing or the target is coincident in XZ.
+fn aim_error(space_mgr: &SpaceManager, npc_id: u32, target_id: u32) -> Option<(f32, f32)> {
+    let (npc, target) = space_mgr
+        .get_entity(npc_id)
+        .zip(space_mgr.get_entity(target_id))?;
+    let (dx, dz) = (
+        target.position.x - npc.position.x,
+        target.position.z - npc.position.z,
+    );
+    if dx * dx + dz * dz < f32::EPSILON {
+        return None;
+    }
+    let bearing = dx.atan2(dz);
+    Some((bearing, yaw_error(npc.direction.y, bearing)))
+}
+
+/// D-NM7: a ranged NPC walking to cover may shoot only when it already
+/// faces its target. True when its yaw is within NPC_AIM_TOLERANCE_RAD of
+/// the bearing; never turns it and never defers.
+pub(super) fn faces_target(space_mgr: &SpaceManager, npc_id: u32, target_id: u32) -> bool {
+    target_id != npc_id
+        && aim_error(space_mgr, npc_id, target_id)
+            .is_some_and(|(_, e)| e.abs() <= NPC_AIM_TOLERANCE_RAD)
+}
+
 /// True when the cast must wait: the ability needs aim (its target is not the
 /// caster) and the NPC's yaw is more than [`NPC_AIM_TOLERANCE_RAD`] off the
 /// bearing to the target. When it returns true it has turned the NPC toward
@@ -58,21 +84,9 @@ pub(super) fn defer_until_facing(
     if target_id == npc_id {
         return false;
     }
-    let Some((npc, target)) = space_mgr
-        .get_entity(npc_id)
-        .zip(space_mgr.get_entity(target_id))
-    else {
+    let Some((bearing, error)) = aim_error(space_mgr, npc_id, target_id) else {
         return false;
     };
-    let (dx, dz) = (
-        target.position.x - npc.position.x,
-        target.position.z - npc.position.z,
-    );
-    if dx * dx + dz * dz < f32::EPSILON {
-        return false;
-    }
-    let bearing = dx.atan2(dz);
-    let error = yaw_error(npc.direction.y, bearing);
     if error.abs() <= NPC_AIM_TOLERANCE_RAD {
         let held = space_mgr
             .get_entity_mut(npc_id)
@@ -182,6 +196,18 @@ mod tests {
         assert_eq!(npc.ai_retry_at, None);
         assert!(!npc.extensions.contains::<FacingGoal>());
         assert!(!mgr.pending_ai_retries.contains(&NPC));
+    }
+
+    #[test]
+    fn faces_target_reads_yaw_and_never_turns() {
+        assert!(faces_target(&world(0.0, [0.0, 0.0, 10.0]), NPC, TARGET));
+        let mgr = world(0.0, [10.0, 0.0, 0.0]);
+        assert!(!faces_target(&mgr, NPC, TARGET));
+        let npc = mgr.get_entity(NPC).unwrap();
+        assert!(!npc.extensions.contains::<FacingGoal>());
+        assert_eq!(npc.ai_retry_at, None);
+        assert!(!mgr.pending_ai_retries.contains(&NPC));
+        assert!(!faces_target(&world(0.0, [0.0, 0.0, 0.0]), NPC, TARGET));
     }
 
     #[test]

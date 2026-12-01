@@ -228,6 +228,7 @@ pub(super) async fn npc_ai_fight(
             use_cover,
             is_stationary,
             melee_only,
+            ranged_only,
         },
         tx,
         space_mgr,
@@ -236,12 +237,10 @@ pub(super) async fn npc_ai_fight(
     .await;
     // Standing at its slot the NPC fires over the cover and does not chase.
     // The cover step only holds a slot while the target is in range, so
-    // `in_cover` implies `in_range`.
-    let in_cover = match route {
-        super::fight_cover::CoverRoute::ToSlot => return,
-        super::fight_cover::CoverRoute::InSlot => true,
-        super::fight_cover::CoverRoute::Target => false,
-    };
+    // `in_cover` implies `in_range`. Walking to its slot, a ranged NPC fires
+    // only when facing its target (D-NM7); otherwise it launches nothing.
+    let walking = route == super::fight_cover::CoverRoute::ToSlot;
+    let in_cover = route == super::fight_cover::CoverRoute::InSlot;
     let nav_target_pos = target_pos;
 
     // A stationary NPC does not treat a same-storey navmesh `Blocked` as a
@@ -254,6 +253,15 @@ pub(super) async fn npc_ai_fight(
     // NA23, D-NA12). Computed after the cover step, which may have just
     // walked it onto its slot.
     let has_los = space_mgr.attack_line_of_sight(npc_id, target_id, is_stationary);
+    if walking
+        && !(ranged_only
+            && in_range
+            && has_los
+            && chosen_ability.is_some()
+            && super::facing_gate::faces_target(space_mgr, npc_id, target_id))
+    {
+        return;
+    }
     // In cover with no line from the peek point (a wall past the cover, or a
     // slot with no peek point): hold fire, then give the slot up (NA23).
     let in_cover = if in_cover && !has_los {
@@ -372,7 +380,7 @@ pub(super) async fn npc_ai_fight(
     // Stationary NPCs are pinned by design: a sniper turret with a
     // min-range gap just won't fire on a close target. An NPC in cover
     // holds its slot (NA22); a flanked one has given it up already.
-    if !is_stationary && !in_cover {
+    if !is_stationary && !in_cover && !walking {
         let step = super::step_back::step_back(
             space_mgr,
             super::step_back::StepBackStep {
@@ -410,8 +418,10 @@ pub(super) async fn npc_ai_fight(
     // strafed around it. Done before the ability check so a mob waiting on a
     // cooldown still tracks its target. No extra wire traffic: the AoI tick
     // already sends direction with every position update.
-    super::stop_npc_movement(space_mgr, npc_id, super::StopReason::AttackInPlace);
-    face_target(space_mgr, npc_id, npc_pos, target_pos);
+    if !walking {
+        super::stop_npc_movement(space_mgr, npc_id, super::StopReason::AttackInPlace);
+        face_target(space_mgr, npc_id, npc_pos, target_pos);
+    }
     // It can hit its target: whatever chase came before, the target is not
     // unreachable (NA15).
     if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
@@ -439,15 +449,20 @@ pub(super) async fn npc_ai_fight(
         }
     };
     // Aim gate (NM-A10): wait, turning, until the NPC faces its target.
-    if super::facing_gate::defers_now(space_mgr, npc_id, target_id, chosen_ability) {
+    if !walking && super::facing_gate::defers_now(space_mgr, npc_id, target_id, chosen_ability) {
         return;
     }
 
-    super::note_outcome("attack_in_place");
+    let outcome = if walking {
+        "attack_while_walking"
+    } else {
+        "attack_in_place"
+    };
+    super::note_outcome(outcome);
     tracing::debug!(
         target: "npc_ai",
         event = "decision",
-        decision_outcome = "attack_in_place",
+        decision_outcome = outcome,
         npc_id,
         npc_name = space_mgr.entity_label(npc_id),
         target_id,
@@ -485,6 +500,7 @@ pub(super) async fn npc_ai_fight(
         .await
     };
     if fired {
+        super::cast_schedule::schedule_next_cast(space_mgr, npc_id, std::time::Instant::now());
         super::titan::on_npc_cast(npc_id, chosen_ability, target_id, tx, space_mgr).await;
     }
     if !fired {

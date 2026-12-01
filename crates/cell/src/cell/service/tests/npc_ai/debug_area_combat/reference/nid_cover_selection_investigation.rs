@@ -5,8 +5,12 @@
 //! Two picks are shown. The unlimited pick is the scorer's raw preference (no
 //! reach limits). The seek pick applies the reach limits the AI uses when the
 //! target is in range (`IN_RANGE_MAX_MOVE`), so it is what the NID can choose.
-//! TEST ONLY / NOT TESTED LIVE: these pin current behaviour and change no
-//! runtime code. The findings are in `docs/analysis/npc-combat-master/worknotes/nm-b06-nid-cover.md`.
+//! Since NM-B07a, a ranged-only NPC nearer its target than half its reach
+//! (`RANGED_ENGAGE_FLOOR_FRACTION`, RECONSTRUCTED) looks for cover in its
+//! engagement band with the full walk. At 8 and 12 m the NID's pick is
+//! `TABLE_PICK`; at 18 m it is outside its floor and keeps `NEAR_NODE`.
+//! TEST ONLY / NOT TESTED LIVE: these pin current behaviour. The findings are in
+//! `docs/analysis/npc-combat-master/worknotes/nm-b06-nid-cover.md`.
 
 use cimmeria_common::Vector3;
 use tokio::sync::mpsc;
@@ -17,7 +21,7 @@ use super::ref_row;
 use crate::cell::cover::{
     load_cover_nodes, load_cover_sets, pick_best_traced, score_node, Cover, CoverNode,
     CoverReservations, CoverSlotKey, CoverWeights, PickTrace, ScoringContext, IN_RANGE_MAX_MOVE,
-    MAX_COVER_DISTANCE, PICK_RANGE_MARGIN,
+    MAX_COVER_DISTANCE, PICK_RANGE_MARGIN, RANGED_ENGAGE_FLOOR_FRACTION,
 };
 use crate::cell::spawner::{load_spawns_from_db, SpawnRecord};
 
@@ -34,6 +38,8 @@ const NEAR_NODE: (i32, i32) = (130000145, 1);
 /// range in `fight.rs`. The NID ability's own range may be lower, which only
 /// narrows the limit.
 const SEEK_ATTACK_RANGE: f32 = 30.0;
+/// The NID's engagement floor (NM-B07a): half its reach, 15 m.
+const ENGAGE_FLOOR: f32 = SEEK_ATTACK_RANGE * RANGED_ENGAGE_FLOOR_FRACTION;
 
 /// The NID row from the seed spawnlist.
 fn nid_seed_row() -> SpawnRecord {
@@ -165,11 +171,38 @@ fn pick_seek(cover: &Cover, npc: Vector3, threat: Vector3) -> PickTrace {
     )
 }
 
-/// Investigation (NM-B06): pins current behaviour; TEST ONLY, not a fix.
+/// The pick for the NID's engagement band (NM-B07a): the seek's limits, with
+/// the floor `ENGAGE_FLOOR` and the full 30 m walk. The shot check and the
+/// reservation are not modelled, as in `pick_seek`.
+fn pick_band(cover: &Cover, npc: Vector3, threat: Vector3) -> PickTrace {
+    pick_best_traced(
+        &cover.index,
+        WORLD_ID,
+        &CoverReservations::default(),
+        &ScoringContext::new(npc, threat)
+            .with_limits(SEEK_ATTACK_RANGE - PICK_RANGE_MARGIN, MAX_COVER_DISTANCE)
+            .with_floor(ENGAGE_FLOOR),
+        &CoverWeights::default(),
+        &[],
+    )
+}
+
+/// The pick the NID should hold at `d` metres under NM-B07a: the band pick
+/// (`TABLE_PICK`) inside the engagement floor, else the seek pick (`NEAR_NODE`).
+fn expected_pick(d: f32) -> (i32, i32) {
+    if d < ENGAGE_FLOOR {
+        TABLE_PICK
+    } else {
+        NEAR_NODE
+    }
+}
+
+/// Investigation (NM-B06, extended NM-B07a): pins current behaviour; TEST ONLY.
 /// The seed cover, scored by the scorer for the NID at each player distance.
-/// Prints the candidate table, the unlimited pick and the seek pick, and
-/// asserts the unlimited pick is `130000176/0`, the seek pick is `130000145/1`
-/// and `130000145/1` is a candidate, at each distance.
+/// Prints the candidate table, the unlimited pick, the seek pick and the band
+/// pick, and asserts the unlimited pick is `130000176/0` at each distance.
+/// Inside the engagement floor the band pick is `130000176/0`; outside it the
+/// seek pick is `130000145/1`, which is a candidate at each distance.
 #[test]
 fn investigation_nid_cover_scores() {
     let row = nid_seed_row();
@@ -179,6 +212,7 @@ fn investigation_nid_cover_scores() {
         let threat = player_east(npc, d);
         let trace = pick_unlimited(&cover, npc, threat);
         let seek = pick_seek(&cover, npc, threat);
+        let band = pick_band(&cover, npc, threat);
         let lines = candidate_table(&cover, npc, threat);
         eprintln!("NID vs player {d} m east: scanned {}", trace.scanned);
         for line in &lines {
@@ -188,16 +222,25 @@ fn investigation_nid_cover_scores() {
         eprintln!("  unlimited runners-up {:?}", trace.runners_up);
         eprintln!("  seek pick {:?}", seek.best);
         eprintln!("  seek runners-up {:?}", seek.runners_up);
+        eprintln!("  band pick {:?}", band.best);
         assert_eq!(
             trace.best.map(|c| (c.chunk_id, c.node_id)),
             Some(TABLE_PICK),
             "table pick at {d} m"
         );
-        assert_eq!(
-            seek.best.map(|c| (c.chunk_id, c.node_id)),
-            Some(NEAR_NODE),
-            "seek pick at {d} m"
-        );
+        if d < ENGAGE_FLOOR {
+            assert_eq!(
+                band.best.map(|c| (c.chunk_id, c.node_id)),
+                Some(TABLE_PICK),
+                "band pick at {d} m"
+            );
+        } else {
+            assert_eq!(
+                seek.best.map(|c| (c.chunk_id, c.node_id)),
+                Some(NEAR_NODE),
+                "seek pick at {d} m"
+            );
+        }
         let near = format!("{}/{} ", NEAR_NODE.0, NEAR_NODE.1);
         assert!(
             lines.iter().any(|l| l.starts_with(&near)),
@@ -206,13 +249,14 @@ fn investigation_nid_cover_scores() {
     }
 }
 
-/// Investigation (NM-B06): pins current behaviour; TEST ONLY, not a fix.
-/// The live AI, over the DB cover: the NID at each player distance, 6 AI
-/// passes each, recording the slot it holds after each pass. Pass 1 holds
-/// nothing and the last pass holds `130000145/1`. Needs the database (the
-/// cover and the spawn row come from it).
+/// NM-B07a: TEST ONLY / NOT TESTED LIVE. The live AI, over the DB cover: the
+/// NID at each player distance, 6 AI passes each, recording the slot it holds
+/// after each pass. Pass 1 holds nothing. From the last pass it holds the
+/// `expected_pick` for that distance (`130000176/0` inside its 15 m floor,
+/// `130000145/1` outside it), and it never hops to another slot. Needs the
+/// database (the cover and the spawn row come from it).
 #[tokio::test]
-async fn live_db_investigation_nid_cover_choice() {
+async fn live_db_nid_cover_keeps_its_distance() {
     let pool = crate::test_support::require_db_or_skip!();
     let sets = load_cover_sets(&pool).await.expect("cover sets load");
     let nodes = load_cover_nodes(&pool).await.expect("cover nodes load");
@@ -243,11 +287,19 @@ async fn live_db_investigation_nid_cover_choice() {
             slots.push(held(&mgr, id));
         }
         eprintln!("NID vs player {d} m east: held per pass {slots:?}");
+        let want = expected_pick(d);
         assert_eq!(slots[0], None, "pass 1 holds nothing at {d} m");
         assert_eq!(
             slots[PASSES - 1],
-            Some(CoverSlotKey::new(NEAR_NODE.0, NEAR_NODE.1)),
+            Some(CoverSlotKey::new(want.0, want.1)),
             "held after pass {PASSES} at {d} m"
+        );
+        assert!(
+            slots
+                .iter()
+                .flatten()
+                .all(|s| *s == CoverSlotKey::new(want.0, want.1)),
+            "no hop at {d} m: {slots:?}"
         );
     }
 }

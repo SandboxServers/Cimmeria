@@ -48,6 +48,8 @@ pub const PATCH_TARGETS: &[&str] = &[
     // 009-starter-hotbar; 015-weapon-shot-bar and 016-hotbar-learn-and-feedback
     // write the same file.
     "Working/SGWGame/Content/UI/Core/ActionButtons/ActionProfileDefault1.lua",
+    // 018-nm-target-frame-pcall
+    "Working/SGWGame/Content/UI/Core/UnitFrames/UnitFrames.lua",
     // 010-debug-area-rings (retired); 011-debug-area-rings-fix writes the same file.
     "Working/SGWGame/CookedPC/Maps/Ihpet_Crater_Light/Ihpet_Crater_Light-fff80002.umap",
     // 012-gm-slash-commands: a new file, next to the stock `SlashCommands.xml`
