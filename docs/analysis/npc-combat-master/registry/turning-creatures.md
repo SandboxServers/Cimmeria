@@ -4,7 +4,7 @@ Packet NM-T03b, wave H0. This is a docs-only registry. Every row is `TEST ONLY /
 
 Scope: every body set in `registry/bindings-organic.md` and `registry/bindings-mechanical.md`. That is, Carnosaur 71, Lenny 73, Lenny baby 1557, AMBRat 74, Rhinolion 75, ScavDog 76, Twilla Tree 80/1561, drone bodies 4/145/1563/1564, Goa'uld drone 69/1396, BattleWalker 70, Straegis Beacon 77, Straegis Fighter 78, Ancient Drone 81, Titan 79/1570, Android 1562 and Horden 72/1558, plus pointer rows for the debug-area lineups 1554-1570, pets 350-353 and children 140-141.
 
-Input to: NM-T06 (turn sequencing) and NM-D29 (rooted bodies; `ROOTED_BODY_SETS`). Context: Lomiada § 2.7 (the Ancient Drone hovers stiffly and turns in steps), § 2.8 (the Twilla is rooted and must not turn toward the player), disposition 2.7 (the drone's hover idle and locomotion were never researched), D-NM34 (fix the stepped turn server-side first).
+Input to: NM-T06 (turn sequencing) and NM-D29 (rooted bodies; `ROOTED_BODY_SETS`). Context: Lomiada § 2.7 (the Ancient Drone hovers stiffly and turns in steps), § 2.8 (the Twilla is rooted and must not turn toward the player), disposition 2.7 (the drone's hover idle and locomotion were never researched), D-NM34 (open owner decision: fix the stepped turn server-side or by a client patch).
 
 ## Conventions
 
@@ -166,7 +166,7 @@ Body class is read from the limb bone names, which are noted in each row. A clas
 - **Whole mesh rotates:** the engine allows it, because the Twilla is an ordinary pawn whose yaw turns both halves. It must not rotate (Lomiada § 2.8; NM-D29). STRONGLY INFERRED from `re/twilla-top-tree.md` and `re/twilla-upper-half.md` step 3.
 - **Separate part rotates:**
   - The top mesh rides the `TopSocket` skeletal mesh socket (#192, bone `SOCKET`, offset 0,0,-208.5), which a BodySocket (slot `Weapon`) names.
-  - It has no entity of its own, no bone controller and no look-at node in either tree. ORIGINAL CLIENT VERIFIED (`re/twilla-top-tree.md`, S1).
+  - It has no SkelControl and no look-at node in either tree: ORIGINAL CLIENT VERIFIED (`re/twilla-upper-half.md` lines 89-91, S1). That it has no entity of its own is STRONGLY INFERRED (`re/twilla-upper-half.md` line 97).
   - Its facing is the pawn rotation plus the bottom pose, so it cannot turn on its own without a client patch. STRONGLY INFERRED (`re/twilla-upper-half.md`).
 - **Aim:** the names `Aim` and `AimSocket` are sockets (projectile origin), not aim nodes (S5).
 
@@ -183,7 +183,7 @@ Body class is read from the limb bone names, which are noted in each row. A clas
   - Known limitation. ORIGINAL CLIENT VERIFIED (lengths); the link to the report is STRONGLY INFERRED.
 - **Other clips:** Spawn 1.167, mAttack1 2.133, RAttack1 2.167, Hit 0.2, Hit2 0.733, Death1 2.467, Death2 3.433.
 - **Body set:** `MOB_AncientDrone_BS` [35].
-- **Whole mesh rotates:** yes. On the server, the yaw cap (`turn_rate.rs`) gives at most about 0.19 rad per 100 ms row (CURRENT CIMMERIA IMPLEMENTATION); whether the client blends between rows is UNRESOLVED (U5), so whether this looks stepped on the client is UNRESOLVED. The client side is U5/NM-T01, UNRESOLVED; the server fix is D-NM34.
+- **Whole mesh rotates:** yes. On the server, the yaw cap (`turn_rate.rs`) gives at most about 0.19 rad per 100 ms row (CURRENT CIMMERIA IMPLEMENTATION); whether the client blends between rows is UNRESOLVED (U5), so whether this looks stepped on the client is UNRESOLVED. The client side is U5/NM-T01, UNRESOLVED; the choice between a server fix and a client patch is D-NM34 (open owner decision).
 
 ### 2.9 Templates 69 and 1396 (lineup 1565), Goa'uld drone (Malfunctioning Drone): hover
 
@@ -262,7 +262,7 @@ Body class is read from the limb bone names, which are noted in each row. A clas
 | walker | BattleWalker 70, Fighter 78, Titan 79/1570, drone tank 1563 | rotate whole pawn at RotationRate | as quadruped. The Titan has no runtime tree (`re/titan-restoration.md`) |
 | flyer | drone flyer 4/145/1564 | rotate whole pawn at RotationRate | as quadruped |
 | hover | Ancient Drone 81, Goa'uld drone 69/1396 | rotate whole pawn at RotationRate | As quadruped. The Ancient Drone's `Walk` and `run` clips are 0.033 s placeholders (ORIGINAL CLIENT VERIFIED, Known limitation); that they cause the reported stiffness is STRONGLY INFERRED, and they play only if the pawn's Velocity is non-zero (open item 2, H4). A turn cannot fix that; this is for NM-T06 and the owner |
-| rooted | Twilla Tree 80/1561 (`MOB_TwillaTree.BS_MOB_TwillaTree`) | never rotate | The top half has no own entity, controller or look-at: ORIGINAL CLIENT VERIFIED (`re/twilla-top-tree.md`). Its facing is the pawn yaw: STRONGLY INFERRED (`re/twilla-upper-half.md`). So "rotate part only" is impossible without a client patch, and any server yaw change turns the whole tree. Lomiada § 2.8 asks for no turn. Matches D-NM35 and NM-D29's `ROOTED_BODY_SETS` |
+| rooted | Twilla Tree 80/1561 (`MOB_TwillaTree.BS_MOB_TwillaTree`) | never rotate | The top half has no SkelControl or look-at node: ORIGINAL CLIENT VERIFIED (`re/twilla-upper-half.md` lines 89-91). It has no own entity, and its facing is the pawn yaw: STRONGLY INFERRED (`re/twilla-upper-half.md` line 97). So "rotate part only" is impossible without a client patch, and any server yaw change turns the whole tree. Lomiada § 2.8 asks for no turn. Matches D-NM35 and NM-D29's `ROOTED_BODY_SETS` |
 | stationary (extra class) | Straegis Beacon 77/1568 | UNRESOLVED | No locomotion (ORIGINAL CLIENT VERIFIED), but nothing shows whether the original turned it. Do not add it to `ROOTED_BODY_SETS` without an owner call. A "never rotate" rule would be RECONSTRUCTED |
 
 No body class gets "rotate part only": no body in the 15 packages has a part that can rotate independently (S1, absent-verified).
@@ -278,6 +278,6 @@ NM-D29 needs one row in `ROOTED_BODY_SETS`, the Twilla. This registry adds no ot
 5. **BlendBySpeed Constraints:** ScavDog [8] and Ancient Drone [13] use the engine default, whose values were not read. Rhinolion [9] and Lenny [32] were not recorded in this pass. UNRESOLVED.
 6. **Lenny baby** clip resolution against the shared Lenny tree (§ 2.6). UNRESOLVED.
 7. **Beacon rotation rule** (§ 3). UNRESOLVED; owner call.
-8. **D-NM34:** fix the stepped turn server-side first. Nothing in the assets blocks that: every turning body turns as a whole pawn.
+8. **D-NM34 (open owner decision, asked at the NM-T06 gate):** nothing in these assets blocks a server-side fix, because every turning body turns as a whole pawn; this registry does not choose between the server fix and a client patch.
 
 Every row is TEST ONLY / NOT TESTED LIVE.
