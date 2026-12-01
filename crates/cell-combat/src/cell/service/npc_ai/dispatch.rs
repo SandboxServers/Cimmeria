@@ -388,17 +388,38 @@ pub async fn npc_ai_retry_sweep(
         space_mgr.pending_ai_retries.remove(&npc_id);
     }
 
+    run_due_retries(to_run, tx, space_mgr, events).await;
+}
+
+/// Run the fight pass for each id the sweep selected. `to_run` is a snapshot,
+/// and an earlier fighter in the same sweep may have killed (or leashed) a
+/// later one (NM-A10c): a corpse run through `npc_ai_fight` finds its threat
+/// list empty and leashes from Dead (`threat_empty`), so each id is re-checked
+/// for `Fighting` before it runs.
+pub(super) async fn run_due_retries(
+    to_run: Vec<u32>,
+    tx: &mpsc::Sender<CellToBaseMsg>,
+    space_mgr: &mut SpaceManager,
+    events: &dyn crate::cell::content_events::ContentEvents,
+) {
+    use cimmeria_entity::cell_entity::AiState;
+
     for npc_id in to_run {
+        let fighting = space_mgr
+            .get_entity(npc_id)
+            .is_some_and(|e| e.ai_state() == AiState::Fighting);
         // Clear the retry slot BEFORE running the fight pass, so a
         // failure inside the pass can set a fresh deadline without
         // racing this sweep's iteration. Same idempotence rationale
-        // for the set — `npc_ai_fight`'s failure path will re-insert
+        // for the set; `npc_ai_fight`'s failure path will re-insert
         // if it schedules a new retry.
         if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
             npc.ai_retry_at = None;
         }
         space_mgr.pending_ai_retries.remove(&npc_id);
-        npc_ai_fight(npc_id, tx, space_mgr, events).await;
+        if fighting {
+            npc_ai_fight(npc_id, tx, space_mgr, events).await;
+        }
     }
 }
 

@@ -132,6 +132,8 @@ fn kill_count_engine() -> ChainEngine {
 #[tokio::test]
 async fn a_pet_ai_kill_advances_the_owners_kill_count() {
     let (mut mgr, pet, mob) = world();
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, pet, mob);
     let engine = kill_count_engine();
     let (tx, mut rx) = mpsc::channel(1024);
 
