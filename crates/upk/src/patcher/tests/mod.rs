@@ -1,15 +1,19 @@
 //! Patcher tests run against small synthetic Epic-486 packages written to the
 //! temp dir, so they need no client files.
 
+mod clone_kismet_attach;
 mod depends;
 mod export_create;
 pub(crate) mod fixtures;
 mod property_values;
 mod property_write;
+mod remap_scalar_arrays;
 mod struct_write;
+mod subtree_map;
 mod subtree_verified;
 mod verify;
 mod verify_depends;
+mod verify_level;
 mod verify_prefix;
 mod verify_refs;
 
