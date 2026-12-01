@@ -37,7 +37,7 @@ Fetched 2026-12-01. The Wayback column is the closest capture from `archive.org/
 
 ## Contemporary press rows (SGW-C01..C04)
 
-Class for all rows: Contemporary developer statement. C2 ceiling: STRONGLY INFERRED. Rows SGW-C02a..d and SGW-C06a..b cite archive.org captures; the live-URL rows keep their own results (L13 refusal).
+Class for all rows: Contemporary developer statement. C2 ceiling: STRONGLY INFERRED. Rows SGW-C01g..C01q, SGW-C02a..d and SGW-C06a..b cite archive.org captures; the live-URL rows keep their own results (L13 refusal).
 
 | Id | Source, date | Speaker and role | Topic | Finding (paraphrase) | Informs | What would confirm it |
 |---|---|---|---|---|---|---|
@@ -65,8 +65,11 @@ Class for all rows: Contemporary developer statement. C2 ceiling: STRONGLY INFER
 | SGW-C01i | Escapist interview, 2007-01-09 (Wayback 20211022034226) | Dan Elggren | combat tactics | Players and mobs were to use cover, flanking and suppressing fire, with squad-based tactics rather than bunny-hopping. | A track, H04a, H04b | As SGW-C01c; AI scripts in the cooked packages |
 | SGW-C01j | Escapist interview, 2007-10-30 (Wayback 20220117225146) | Kevin Balentine, PR manager | launch scope | Launch focuses on the early episodes, so the Ori are not part of the launch context; no combat statement. | roster context | not relevant to NPC combat beyond faction context |
 | SGW-C01k | Escapist preview, 2008-04-09 (Wayback 20220122140810) | Chris Klug, creative director | enemy AI | The AI was said to set the game apart: enemies react to the player, which brings cover, flanking and teamwork. | H04a, H04b, H04c | As SGW-C01c; AI scripts in the cooked packages |
-| SGW-C01l | TTH post-trailer interview (Wayback 20220521030728) | Chris Klug | Asgard drones | Asgard drones do much of the Asgard heavy lifting, combat included. | roster context, H04 | drone and Asgard NPC data in the cooked packages |
-| SGW-C01m | TTH Klug Q&A (Wayback 20201019152757) | Chris Klug; Jay Ambrosini (relayed) | cover system and weapons | Klug showed a gameplay video of the cover system; Ambrosini walked through each weapon type, including the Goa'uld list. | H04b, A track | cover data; weapon data (C02d search) |
+| SGW-C01l | TTH post-trailer interview, 2008-01-14 (Wayback 20220521030728) | Chris Klug | Asgard drones | Asgard drones do much of the Asgard heavy lifting, combat included. | roster context, H04 | drone and Asgard NPC data in the cooked packages |
+| SGW-C01m | TTH Klug Q&A, 2008-09-24 (Wayback 20201019152757) | Chris Klug; Jay Ambrosini (relayed) | cover system and weapons | Klug showed a gameplay video of the cover system; Ambrosini walked through each weapon type, including the Goa'uld list. | H04b, A track | cover data; weapon data (C02d search) |
+| SGW-C01o | TTH post-trailer interview, 2008-01-14 (same capture) | Dan Elggren (named Dan in the Q&A) | combat style | Combat was described as not a shooter or twitch game: players click a target as in a typical MMORPG, enemies use cover, and managing group and targets matters. | A track, H04a, H04b | As SGW-C01a; AI scripts in the cooked packages |
+| SGW-C01p | same capture | Chris Klug | range and cover | Combat was said to happen at range about nine times in ten; enemies shoot from range instead of rushing into melee, players should look for enemy cover and take their own, and standing in the open is more dangerous. | H04a, H04b, B | AI scripts and ability range data; as SGW-C01c |
+| SGW-C01q | same capture | Chris Klug; Dan Elggren | drone control | The drone was described as under the player's direct control, unlike the classic pets that also exist; Elggren likened it to body armour. | roster context, pets | pet and drone entity data in the cooked packages |
 
 ## Dial the Gate chapter rows
 
@@ -198,7 +201,7 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | SGW-C39 | Wayback 20220120082555 of https://www.escapistmagazine.com/stargate-worlds-exclusive-screenshots-1/ (2007-10-30) | n/a: not relevant to NPC combat: two screenshots (Agos, Jaffa tent); no developer named |
 | SGW-C40 | Wayback 20231107131401 of https://www.escapistmagazine.com/stargate-worlds-store-goes-live-game-still-uncertain/ (2008-12-18) | n/a: not relevant to NPC combat: store launch and studio status |
 | SGW-C41 | Wayback 20231107035313 of https://www.escapistmagazine.com/stargate-worlds-studio-sued-for-unpaid-bills/ (2009-03-17) | n/a: not relevant to NPC combat: lawsuit over unpaid bills |
-| SGW-C42 | Wayback 20220521030728 of https://www.tentonhammer.com/articles/stargate-worlds-a-post-trailer-interview-with-the-team | Contemporary developer statement: row SGW-C01l |
+| SGW-C42 | Wayback 20220521030728 of https://www.tentonhammer.com/articles/stargate-worlds-a-post-trailer-interview-with-the-team | Contemporary developer statement: rows SGW-C01l, SGW-C01o to SGW-C01q |
 | SGW-C43 | Wayback 20201019152757 of https://www.tentonhammer.com/articles/stargate-worlds-chris-klug-q-a | Contemporary developer statement: row SGW-C01m |
 | SGW-C44 | Wayback 20220512001354 of https://www.tentonhammer.com/articles/stargate-worlds-exclusive-artwork-and-an-interview-with-kevin-balentine | Unresolved: opening read only (company background); no combat answer reached. Not read further. |
 | SGW-C45 | Wayback 20160529020525 of http://www.tentonhammer.com:80/articles/stargate-worlds-developer-profile | Unresolved: capture returned navigation text only; not read. |
