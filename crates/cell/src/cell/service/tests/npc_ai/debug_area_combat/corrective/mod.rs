@@ -11,6 +11,7 @@
 //! `regression_section15` (NM-G08: § 15 guards for player death and Release, several attackers and seeded cooldowns).
 
 mod ai_audit;
+mod beacon_cleanup_rows;
 mod beacon_effect_lifecycle;
 mod disengage_and_switch;
 mod hit_reaction;
