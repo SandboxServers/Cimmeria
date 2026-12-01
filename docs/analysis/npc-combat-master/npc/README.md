@@ -13,7 +13,7 @@ The roster audits E01 to E07 (see [registry/roster-owners.md](../registry/roster
 
 ## Order of work for one NPC
 
-1. **Dossier.** Fill the template from the inputs below. Label every field with an evidence class and a C15 class. Nothing is above `STRONGLY INFERRED` without a first-hand read of the original asset in this packet.
+1. **Dossier.** Fill the template from the inputs below. Label every field with an evidence class and a C15 class. Nothing is labelled `ORIGINAL CLIENT VERIFIED` without a first-hand read of the original asset in this packet; a recollection or a reading of names is at most `STRONGLY INFERRED`.
 2. **Issue list.** Section 10 of the template: one row per defect, with evidence, root cause, correction, owning packet, dependencies, client change needed, verification.
 3. **Implementation packets.** Each issue row names the packet that fixes it; shared fixes are reused and checked against this NPC. Anything that needs a client patch, a new opcode or wire crypto goes to a maintainer first (D-NM29).
 4. **Lab proof.** Stages 9 and 10 of C17 come only from the original client (a lab result file or a tester's recording, then a tester's words). CI, live-DB tests and pinning tests never fill them. Ask the user before any lab use.

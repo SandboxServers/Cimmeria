@@ -1,7 +1,7 @@
 # Per-NPC audit template
 
 > **Type:** reference. **Audience:** engineers and documentation writers filling one NPC audit. **Last updated:** 2026-12-01.
-> **Companions:** [README.md](README.md) (the method and the order of work), [her addendum](../evidence/lomiada-addendum-2026-12-01.txt) § 5 and § 23 item 7, [work-packets-ad4c.md](../work-packets-ad4c.md) (contracts C15 amendment and C17), [registry/roster-owners.md](../registry/roster-owners.md).
+> **Companions:** [README.md](README.md) (the method and the order of work), [her addendum](../evidence/lomiada-addendum-2026-12-01.txt) § 5 and § 23 item 7, [work-packets-ad4c.md](../work-packets-ad4c.md) (contracts C15 amendment and C17), [registry/roster-owners.md](../registry/roster-owners.md), [work-packets-final.md](../work-packets-final.md).
 
 Copy everything below the rule into `npc/<name>-<template>.md`, one file per combat NPC template. Fill every field. A field with no answer says `UNRESOLVED` and lists the searches made; it is never deleted and never left empty.
 
@@ -9,7 +9,7 @@ Copy everything below the rule into `npc/<name>-<template>.md`, one file per com
 
 Every field carries two labels.
 
-**Evidence class** (the claim's source), exactly one of: `ORIGINAL CLIENT VERIFIED`, `EARLIEST LEGACY DATA`, `CURRENT CIMMERIA IMPLEMENTATION`, `STRONGLY INFERRED`, `RECONSTRUCTED`, `UNRESOLVED`. Nothing is labelled above `STRONGLY INFERRED` unless you read the original asset or ran the original client yourself in this packet. A claim copied from another file keeps that file's label or a lower one.
+**Evidence class** (the claim's source), exactly one of: `ORIGINAL CLIENT VERIFIED`, `EARLIEST LEGACY DATA`, `CURRENT CIMMERIA IMPLEMENTATION`, `STRONGLY INFERRED`, `RECONSTRUCTED`, `UNRESOLVED`. Nothing is labelled `ORIGINAL CLIENT VERIFIED` unless you read the original asset, or ran the original client, in this packet. A claim that rests on a recollection, a press statement or a reading of names is at most `STRONGLY INFERRED`. A claim copied from another file keeps that file's label or a lower one. A claim drawn from a historical source (an interview, press, concept art, a developer recollection) also names its class from [work-packets-final.md § Contract C18](../work-packets-final.md#contract-c18-historical-evidence-classes) in the Source cell; the C18 class never raises the label.
 
 **C15 class** (the asset search result), exactly one of: `confirmed original asset`; `original asset in another distribution` (name it); `available but incorrectly bound`; `available but not activated`; `incompatible with the current body or client build`; `not found by the searches performed`; `not searched exhaustively`; `confirmed missing from the inspected sources`; `reconstructed`; `unresolved`. A search result also records tree, terms and tool. `Known limitation` needs `not found by the searches performed` or `confirmed missing from the inspected sources`, with every tree of NM-C15b listed.
 
@@ -51,6 +51,8 @@ Then, for each clip, the 14 fields (her § 5.3, verbatim):
 | 12 | Expected gameplay behaviour |
 | 13 | Required correction |
 | 14 | Actual verification status |
+
+Each clip row also carries an `Evidence class` and a `C15 class` for the clip as a whole, and one `Source (file:line)` per field that has a finding.
 
 ## 4. Abilities and attacks (§ 5.4)
 
@@ -94,6 +96,8 @@ The audit does not end as an inventory of missing features. One row per issue:
 |---|---|---|---|---|---|---|---|---|---|
 
 `Result` is the observed outcome, or `not tested`. `Client change needed` follows D-NM29 (a maintainer decision, not a coder's).
+
+The `Evidence` cell names the evidence class of the issue's evidence.
 
 ## 11. Contract C17 stages
 
