@@ -40,9 +40,10 @@ Each search carries one of the ten C15 statuses of [work-packets-ad4c.md](../wor
 | QA, `Working\SGWGame\SourceCache.en-us\` | `CookedDataKismetSetEvent.pak` (676 entries), `CookedDataKismetSeqEvent.pak` (1974 entries), `CookedBehaviorEvents.pak` | SHA-256 `7001949F…56FC`, `D2417385…4A74B` | `confirmed original asset`. In this install the cooked paks live here, not under `CookedData\` as health-focus.md names it |
 | QA, `Working\SGWGame\CookedPC\Packages\Character\` | All 130 packages (543 MB): name tables, plus the class of every `AnimSequence` export (5,599 sequences) | parsed with `tools/upk_parser.py` | `confirmed original asset` for the names cited |
 | QA, `Working\SGWGame\Content\audio\` | All 281 `.fev` banks, byte scan for event names | | `confirmed original asset` for the names cited |
+| QA, `Working\SGWGame\CookedPC\` maps and packages (`.umap`, `.upk`; 5,488 files, 5.31 GB, none over 200 MB) | Level Kismet: whole-file byte scan for `SeqEvent_EntityAlert`, `SeqEvent_EntityEnemyCombat`, `SeqEvent_CombatStateChanged` | | `not searched exhaustively`: `SeqEvent_EntityAlert` in no file; `SeqEvent_EntityEnemyCombat` only in `KIS-abilities_human.upk`; `SeqEvent_CombatStateChanged` in `KIS-abilities_human.upk` and `Cimmeria_Lab1.umap` |
 | QA, `Working\binaries\SGW.exe` | Not re-read; addresses are cited from the repo's RE findings | SHA-256 `109F3077…5783` | `not searched exhaustively` by this packet |
-| Launcher install, `SGW\Client\game` | Not copied | Packages 408 identical to QA, 0 differ; maps and FEV 4,173 identical ([mechanical-unfold.md § 2.1](mechanical-unfold.md#21-trees-read)) | `original asset in another distribution` (identical by hash) |
-| Editor download, `SGW\Editor-download\extracted\SGWGame` | Not read for this packet | 10 packages and 652 maps differ from QA (same source) | `not searched exhaustively` |
+| Launcher install, `SGW\Client\game` | Not copied; the two Kismet paks hashed, both equal to QA (`7001949F`, `D2417385`) | Packages 408 identical to QA, 0 differ; maps and FEV 4,173 identical ([mechanical-unfold.md § 2.1](mechanical-unfold.md#21-trees-read)) | `original asset in another distribution` (identical by hash) |
+| Editor download, `SGW\Editor-download\extracted\SGWGame` | `CookedPC\Packages\Character` and `Content\audio` `.fev` hashed against QA; `CookedPC` `.umap` and `.upk` compared by size; no `SourceCache.en-us`, so no Kismet paks | Character: 129 of 130 identical by hash (`wep_ag.upk` in QA, `Wep-AG.upk` in Editor); `.fev`: 280 identical by hash, 12 Editor-only (music, dialog, heavy weapons), 1 QA-only (`ui\prp_gen.fev`); other `Packages`: `HT-Building.upk` differs, `HT-Building_orig.upk` Editor-only; `Maps`: 654 differ by size, 509 QA-only, 553 Editor-only | `confirmed original asset` for the 409 identical files; `not searched exhaustively` for the differing and extra files |
 | Repo | `entities/defs/`, `deprecated/python/`, `db/resources/`, `crates/`, `docs/` | `main` at `6dbe77aa0` | current |
 
 ## 1. State inventory
@@ -65,14 +66,14 @@ The original server's code is lost. Column "Legacy emulator" is what `deprecated
 
 | Transition | Legacy emulator send (file:line) | Client method and function reached | Original server: evidence | Label, C15 |
 |---|---|---|---|---|
-| Spawn → Idle | `doAiSpawnAction` 296: state only, no send; `createOnClient` sends `onAggressionOverrideUpdate` and `onEntityProperty` | `onAggressionOverrideUpdate` (SGWMob flat 27) → `GameMob_onAggressionLevelUpdate` `0x00d31bd0`, stores at `GameMob+0x16c` | Kismet 5000 is bound in set 1025 (seq 2753 → `KIS-abilities_human.Death`), so a spawn sequence existed in data | Client side OCV (*exe*, [npc-aggression-broadcast.md](../../../reverse-engineering/findings/npc-aggression-broadcast.md)); server use UNRESOLVED, `unresolved` |
+| Spawn → Idle | `doAiSpawnAction` 296-305 reloads the ammo stat and sets Idle; `createOnClient` 36-41 sends `onAggressionOverrideUpdate` and `onEntityProperty` only when `aggressionOverride` is set | `onAggressionOverrideUpdate` (SGWMob flat 27) → `GameMob_onAggressionLevelUpdate` `0x00d31bd0`, stores at `GameMob+0x16c` | Kismet 5000 is bound in set 1025 (seq 2753 → `KIS-abilities_human.Death`), so a spawn sequence existed in data | Client side OCV (*exe*, [npc-aggression-broadcast.md](../../../reverse-engineering/findings/npc-aggression-broadcast.md)); server use UNRESOLVED, `unresolved` |
 | Idle → Investigating | none (no Investigating state: "TODO: Add other states here!") | none: no client method carries this state | `Entity_Alert` 5003 has no sequence in either Kismet pak or any seed | OCV (*absence*, QA build, `confirmed missing from the inspected sources`) |
-| Idle → Fighting (aggro) | `threatGenerated` 72 → `aiBeginCombat` 157-163: `setStateFlag(BSF_InCombat)`, broadcast to witnesses (`SGWBeing.py` 746-755) | `onStateFieldUpdate` → `GameBeing_OnStateFieldUpdate` `0x00e01c90` (XOR delta, bits 0-7) → on the bit-3 edge `UpdateCombatStanceWeaponSet` `0x00e7b4c0`; also fires `StateFieldChanged` to `GameProxyPlayer` and `USGWTargetIndicator` | The bit and its client consumer exist; the flag is the only per-NPC channel the client reads | Client OCV (*exe*, [state-flag-broadcast.md](../../../reverse-engineering/findings/state-flag-broadcast.md)); legacy ELD |
+| Idle → Fighting (aggro) | `threatGenerated` 72 → `aiBeginCombat` 157-163: `setStateFlag(BSF_InCombat)`, broadcast to witnesses (`SGWBeing.py` 746-755) | `onStateFieldUpdate` → `GameBeing_OnStateFieldUpdate` `0x00e01c90` (XOR delta, bits 0-7) → on the bit-3 edge `UpdateCombatStanceWeaponSet` `0x00e7b4c0`; also fires `StateFieldChanged` to `GameProxyPlayer` and `USGWTargetIndicator` | The bit and its client consumer exist; the flag is the only per-NPC channel the client reads | Client OCV (*exe*, [state-flag-broadcast.md](../../../reverse-engineering/findings/state-flag-broadcast.md)); legacy emulator logic RECONSTRUCTED (names ELD) |
 | Idle → Fighting, threat list | `onAddedToThreatList` (`SGWCombatant.def` 202) | `GamePlayer_onHasThreatUpdate` `0x00e07570` → indicator add `0x00c6bd20` | Player-side HUD, not NPC presentation | OCV (*exe*, finding) |
 | Idle → Fighting, target | none in legacy | `onTargetUpdate` (`interfaces/SGWBeing.def` 185) | Target-of-target, not presentation | OCV (*asset*) |
 | Idle → Fighting, Kismet | none (enums.py 548-561 define the ids; nothing fires them) | `onSequence` (`SGWSpawnableEntity.def` 87) → set 1025 / 570 → 5005 or 5012 → Engage Music (§ 3.1) | Bound in cooked data; no record of the original server firing it | Binding OCV (*asset*); firing UNRESOLVED, `unresolved` |
 | Fighting → Leashing | none (no Leashing state) | none per NPC; 5013 → Engage Music (music off) | Bound in data, firing unknown | Binding OCV (*asset*); firing UNRESOLVED |
-| Fighting → Idle | `doAiFightingAction` 272: unset `BSF_InCombat`, broadcast | same `0x00e01c90` → `0x00e7b4c0` on the falling edge | as above | Client OCV (*exe*); legacy ELD |
+| Fighting → Idle | `doAiFightingAction` 272: unset `BSF_InCombat`, broadcast | same `0x00e01c90` → `0x00e7b4c0` on the falling edge | as above | Client OCV (*exe*); legacy emulator logic RECONSTRUCTED (names ELD) |
 | any → Dead | `doAiAction` 308; `onDead` → `onRemovedFromThreatList` | `GamePlayer_onHasThreatUpdate` → indicator remove `0x00e083a0`; 5001 → `KIS-abilities_human.Death` | 5001 bound in sets 1025 (seq 2140) and 570 (seq 1104) | OCV (*asset*/*exe*); see [death-presentation.md](death-presentation.md) |
 | Despawning | none | 5002 has no sequence | | OCV (*absence*, QA build, `confirmed missing from the inspected sources`) |
 | Stance change | none | 5100-5105 have no sequence; stance AnimSet follows `BSF_InCombat`, not `CombatStance` | | OCV (*absence*, QA build, `confirmed missing from the inspected sources`) |
@@ -97,6 +98,8 @@ Label OCV (*asset*), C15 `confirmed original asset`; the empty rows are OCV (*ab
 
 The client Kismet classes exist (`SeqEvent_EntityAlert`, `SeqEvent_EntityEnemyCombat` with EventType Aggro/Leash/Death, `SeqEvent_CombatStateChanged` RTTI `0x01e519c0`, `SeqCond_IsInCombat` `0x01dc56d0`), so a level designer *could* have wired them: C15 `available but not activated` for Entity_Alert. OCV (*exe*, [npc-ai-state-machine.md](../../../reverse-engineering/findings/npc-ai-state-machine.md#kismet-ai-events)).
 
+Level Kismet (QA `CookedPC`, `.umap` and `.upk`), byte scan without size limits: no file holds `SeqEvent_EntityAlert`; `SeqEvent_EntityEnemyCombat` appears only in `KIS-abilities_human.upk`; `SeqEvent_CombatStateChanged` appears in `KIS-abilities_human.upk` and `Cimmeria_Lab1.umap`. C15 `not searched exhaustively`: the bindings inside those level graphs were not parsed.
+
 ### 3.2 AnimSet clips
 
 Search: name-table scan of all 130 QA `Character` packages for `alert|notice|aggro|taunt|roar|draw|equip|holster|unholster|growl|howl|threat|warn|shout|bark|engage|combatidle|ready|weaponup|raise` (case-insensitive), and the class of each hit export.
@@ -105,7 +108,7 @@ Search: name-table scan of all 130 QA `Character` packages for `alert|notice|agg
 |---|---|---|---|
 | `xShout` | `HM_`, `HF_`, `GM_`, `GF_`, `JM_`, `JF_Animation.upk` | an avatar body clip name (the `x` prefix family); no NPC binding found | OCV (*asset*), `confirmed original asset`; use as an NPC alert is not shown |
 | `HM-`/`JF-`/`GA-`/`AS-Equip` and `-Unequip` (per weapon class) | `KD_WP-Human`, `KD_WP-Jaffa`, `KD_WP-Goauld`, `KD_WP-Asgard`, and the `WP-*` packages | `ComponentKismetData` exports: the weapon's draw and holster cue, owned by the weapon | OCV (*asset*), `confirmed original asset` |
-| `*Holster*` | `AR_*` packages | armour meshes and textures (holster straps) | not animation |
+| `*Holster*` | `AR_*` packages; body-set packages `BS_HumanMale`, `BS_HumanFemale`, `BS_JaffaMale`, `BS_JaffaFemale`, `BS_GoauldMale`, `BS_GoauldFemale`; and `HM_Mesh` | `AR_*`: armour meshes and textures (holster straps); `BS_*` and `HM_Mesh`: a name `Holster` whose kind (socket, bone, slot) was not determined | `AR_*`: not animation; `BS_*` and `HM_Mesh`: `not searched exhaustively` |
 | `PFX-aggro`, `PFX-aggroPlayer`, `PFX-aggroTarget`, `PFX-ThreatenAll` | `PFX-abilities.upk` | particle effects for abilities | OCV (*asset*); ability VFX, not an NPC state reaction |
 | `*Detaunt*` | `KD_WP-Asgard`, `WP-Asgard`, `VFX-Weapons` | Asgard detaunt beam hits | not aggro presentation |
 | Alert, Notice, Aggro, Taunt, Roar, Growl | every `MOB_*` and `NPC_*` package | **no hit** | OCV (*absence*, QA build), `not found by the searches performed` |
@@ -129,7 +132,7 @@ Search: byte scan of all 281 QA `.fev` banks for the same family plus `vox|vocal
 
 | Channel | Chosen by | Replays? | Label |
 |---|---|---|---|
-| `BSF_InCombat` stance re-key | **Client**: the server sends a bit; `0x00e01c90` reacts only to an XOR edge | No: once per edge; a resend with the same bit changes nothing | OCV (*exe*) |
+| `BSF_InCombat` stance re-key | **Client**: the server sends a bit; `0x00e01c90` reacts only to an XOR edge | No: once per edge; a resend with the same bit changes nothing. A target change while still Fighting leaves the bit set, so the XOR delta is 0 and the client does not re-key (OCV, exe) | OCV (*exe*) |
 | `onSequence` 5005/5012 Engage Music | **Server** picks event and view type; the client plays whatever set and script the data binds | Plays once per `onSequence` call; replay depends on how often the server sends it | Binding OCV (*asset*); original send cadence UNRESOLVED |
 | Aggression override | Server value, client stores it | No visual reaction found | OCV (*exe*) |
 | Threat indicator | Server (`onAddedToThreatList`), client HUD | Per add/remove | OCV (*exe*) |
@@ -147,10 +150,11 @@ All CCI (*current*), read at `6dbe77aa0`. Paths under `crates/cell-combat/src/ce
 | Preemptable → Fighting (threat) | `combat/threat/aggro.rs`: preemptable states 247-254, `set_ai_state_on(.., Fighting, ..)` 262-267, `log_aggro_acquired` 279 | none directly |
 | `BSF_InCombat` edge | `service/npc_ai/combat_stance.rs`: `sync_combat_stance` 82, set/clear 102-105, announce 110, `send_entity_method_to_witnesses(ON_STATE_FIELD_UPDATE)` 124-127 | `onStateFieldUpdate` to witnesses on each edge |
 | Idle → Investigating | `service/npc_ai/investigate.rs` 30; entered only by content `SetNpcPoi` (`crates/cell-content/src/cell/content/executor/world/mod.rs` 208, 249; dispatch `dispatch.rs` 239) | movement only; back to Idle 57/129 |
-| Fighting → Leashing → Idle | `leash/begin.rs` 222; `leash/mod.rs` 247-248 | movement only; gates reject Leashing targets (`service/npc_ai/aggro_gates.rs` 117) |
+| Fighting → Leashing → Idle | `service/npc_ai/leash/begin.rs` 222; `service/npc_ai/leash/mod.rs` 247-248 | movement only; gates reject Leashing targets (`service/npc_ai/aggro_gates.rs` 117) |
 | any → Dead | `combat/state.rs` 71; `abilities/death/side_effects.rs` 26, 41 | `onSequence` 5001 via set 1025; `onTargetUpdate` (`death/mod.rs` 205) |
-| Spawn | `lifecycle/mod.rs` 201 | `onAggressionOverrideUpdate` |
-| Pet → Fighting | `pet/engage.rs` 214 | as the threat path |
+| Spawn (witness enters view) | `crates/cell-world/src/cell/space_manager/aoi.rs` 167-177 (outside the base path above) | `onAggressionOverrideUpdate`, only when an override is set; a faction-derived NPC sends nothing, as in legacy |
+| Submit (surrender) | `service/npc_ai/lifecycle/mod.rs` 192-206 | `onAggressionOverrideUpdate` NEUTRAL to witnesses |
+| Pet → Fighting | `service/npc_ai/pet/engage.rs` 214 | as the threat path |
 | 5005/5012/5013 Kismet | not sent anywhere | none (see [engage-music.md](engage-music.md)) |
 
 ## 6. Closing table: per family
@@ -159,7 +163,7 @@ One row per body family in [roster-owners.md](../registry/roster-owners.md). "Pe
 
 | Family (templates) | Per-NPC aggro look in the QA build | Alert/roar clip | Aggro sound | Label, C15 |
 |---|---|---|---|---|
-| Human (24 NID Guard and similar) | `BSF_InCombat` stance re-key; weapon `HM-Equip_*` cue | none (`xShout` avatar clip unbound) | none per NPC; Engage Music global | OCV; `available but not activated` (`xShout`) |
+| Human (24 NID Guard and similar) | `BSF_InCombat` stance re-key; weapon `HM-Equip_*` cue | none (`xShout` avatar clip unbound) | none per NPC; Engage Music global | OCV; `not searched exhaustively` (`xShout` binding not traced) |
 | Jaffa | stance re-key; `JF-Equip_*` | none | none per NPC | OCV; `not found by the searches performed` |
 | Unas (105-110, 132-137) | `BSF_InCombat` edge only; body rig not traced | none | none | OCV (*absence*); `not found by the searches performed` |
 | Goa'uld (210, 1404/1545) | stance re-key; `GA-Equip_Ribbon_*` | none | ribbon `arm` sound via weapon KD | OCV; `confirmed original asset` (equip) |
@@ -183,7 +187,7 @@ Every family: the server-chosen Engage Music cue (5005/5012) is bound in data bu
 ## Open items
 
 - **Original send of 5005/5012/5013.** No original server data; would be resolved by a period capture or a developer statement (the latter caps at SI).
-- **Editor tree** not read for this packet; its 10 differing packages could hold extra clips.
+- **Editor tree**: no differing Character package and no Kismet pak; the 12 Editor-only `.fev` are music, dialog and heavy-weapon banks.
 - **AnimSequence names** were scanned by keyword only; a full per-family clip table is not tabulated.
 - **`vocalizations` and `xShout`**: whether any NPC KD binds them was not traced.
 - **`SGW.exe`** addresses are cited from findings, not re-verified in this packet.
