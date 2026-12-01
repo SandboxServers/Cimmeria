@@ -63,6 +63,10 @@ pub(super) fn defer_target_part(
     if delay.is_zero() {
         return false;
     }
+    // A delay the clock cannot represent resolves at once, not as a panic.
+    let Some(due) = Instant::now().checked_add(delay) else {
+        return false;
+    };
     tracing::debug!(
         target: "abilities",
         event = "projectile_in_flight",
@@ -77,7 +81,7 @@ pub(super) fn defer_target_part(
         "NPC projectile launched: the target part of the cast lands when it arrives"
     );
     space_mgr.npc_combat_timing.pending_hits.push(PendingHit {
-        due: Instant::now() + delay,
+        due,
         caster_id: entity_id,
         target_id,
         ability_id,
@@ -116,8 +120,13 @@ pub async fn drain_due_hits(
             target_id: hit.target_id as i32,
             effect_seq: hit.effect_seq as i32,
         };
-        // The ammo flush stayed at launch (an NPC consumes none anyway).
+        // The ammo flush stayed at launch (an NPC consumes none anyway). The
+        // impact runs in the launch's cast scope, as every deferred fire does,
+        // so its rows carry the cast id and its combat-debug notes flush here.
+        let outer = space_mgr.enter_cast_scope(Some(ids.effect_seq));
         resolve_target_part(ids, &hit.target_def, false, tx, space_mgr).await;
+        space_mgr.exit_cast_scope(outer);
+        cimmeria_cell_world::cell::combat_debug::flush(tx, space_mgr).await;
     }
 }
 

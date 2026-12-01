@@ -119,5 +119,61 @@ async fn pet_projectile_is_never_deferred() {
     cast(&mut m, pet).await;
     assert!(health(&m, TARGET) < full, "pet damage lands at launch");
     assert!(m.npc_combat_timing.pending_hits.is_empty());
-    let _ = A;
+}
+
+/// The impact runs in the launch's cast scope, so the rows it logs carry the
+/// launch's `cast_id` and the scope is closed afterwards. Without the scope
+/// lines in `drain_due_hits` the impact rows have no `cast_id`.
+#[tokio::test]
+async fn impact_rows_carry_the_launch_cast_id() {
+    let mut m = mgr(true, STAFF);
+    let logs = LogCapture::install();
+    tracing::callsite::rebuild_interest_cache();
+    cast(&mut m, MOB).await;
+    let all = logs.all();
+    let cast_id = all
+        .iter()
+        .find(|c| c.has_field("event", "projectile_in_flight"))
+        .and_then(|c| c.fields.get("cast_id").cloned())
+        .expect("the launch row carries cast_id");
+    let due = m.npc_combat_timing.pending_hits[0].due;
+    let before = all.len();
+    drain(&mut m, due).await;
+    let all = logs.all();
+    let impact = &all[before..];
+    assert!(
+        impact
+            .iter()
+            .any(|c| c.fields.get("cast_id") == Some(&cast_id)),
+        "an impact row must carry the launch's cast_id {cast_id}: {impact:#?}"
+    );
+    assert!(
+        impact
+            .iter()
+            .filter_map(|c| c.fields.get("cast_id"))
+            .all(|v| *v == cast_id),
+        "no impact row may carry another cast_id (None included): {impact:#?}"
+    );
+    assert_eq!(
+        m.current_cast_id(),
+        None,
+        "the impact closes its cast scope"
+    );
+}
+
+/// Players never defer, even with a travel row for their staff: their kill
+/// credit is read synchronously, so the hit lands at launch.
+#[tokio::test]
+async fn player_projectile_is_never_deferred() {
+    let mut m = mgr(true, STAFF);
+    m.get_entity_mut(A)
+        .unwrap()
+        .abilities
+        .add_ability(INSTANT_ABILITY);
+    m.get_entity_mut(A).unwrap().components = vec![STAFF.to_string()];
+    m.get_entity_mut(TARGET).unwrap().position = cimmeria_common::Vector3::new(10.0, 0.0, 0.0);
+    let full = health(&m, TARGET);
+    cast(&mut m, A).await;
+    assert!(health(&m, TARGET) < full, "player damage lands at launch");
+    assert!(m.npc_combat_timing.pending_hits.is_empty());
 }

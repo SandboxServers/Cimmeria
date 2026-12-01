@@ -66,10 +66,15 @@ impl NpcCombatTiming {
 /// (NM-A17). `drain_due_hits` resolves it when `due` passes.
 #[derive(Debug)]
 pub struct PendingHit {
+    /// When the projectile arrives.
     pub due: Instant,
+    /// The NPC that fired it.
     pub caster_id: u32,
+    /// The entity it was aimed at.
     pub target_id: u32,
+    /// The ability fired.
     pub ability_id: i32,
+    /// The launch's per-cast sequence number (the cast id).
     pub effect_seq: u32,
     /// `routed.target_def`, cloned at launch: the cast minus its off-target halves.
     pub target_def: Option<AbilityDef>,

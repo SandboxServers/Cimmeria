@@ -35,10 +35,17 @@ fn projectile_travel_rows_reach_the_space_manager_at_startup() {
 }
 
 /// NM-A17: the tick loop must drain landed projectiles, or every deferred
-/// hit queues forever and NPC damage never lands. Revert proof: delete the
-/// `drain_due_hits` call in `message_loop.rs` and this fails.
+/// hit queues forever and NPC damage never lands. Revert proof: delete or
+/// comment out the `drain_due_hits` call in `message_loop.rs` and this fails.
 #[test]
 fn message_loop_drains_due_projectile_hits() {
     let src = include_str!("../message_loop.rs");
-    assert!(src.contains("crate::cell::abilities::drain_due_hits(tx, &mut space_mgr"));
+    assert!(
+        src.lines().any(|l| {
+            let l = l.trim_start();
+            !l.starts_with("//")
+                && l.contains("crate::cell::abilities::drain_due_hits(tx, &mut space_mgr")
+        }),
+        "run_cell_loop must call drain_due_hits outside a comment"
+    );
 }
