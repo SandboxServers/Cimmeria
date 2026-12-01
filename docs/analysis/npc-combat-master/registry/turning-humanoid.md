@@ -2,7 +2,7 @@
 
 Packet: NM-T03a (docs only, no runtime change). Answers Lomiada's addendum § 7.2 for humanoids; creatures are NM-T03b. Spec: `work-packets-ad4a.md`, section `NM-T03a`. Body-set list: [bindings-humanoid.md](bindings-humanoid.md).
 
-Status: TEST ONLY / NOT TESTED LIVE. Every fact below comes from the cooked client packages, read with a Python tagged-property walk over `tools/upk_parser.py`. No lab run and no live client were used. Whether a remote NPC actually plays these turns is the subject of NM-T02 (`re/humanoid-turn-in-place.md`, not yet merged at this commit) and is not claimed here.
+Status: TEST ONLY / NOT TESTED LIVE. Every fact below comes from the cooked client packages, read with a Python tagged-property walk over `tools/upk_parser.py`. No lab run and no live client were used. Whether a remote NPC actually plays these turns is the subject of NM-T02 ([re/humanoid-turn-in-place.md](../re/humanoid-turn-in-place.md)) and is not claimed here.
 
 ## How to read this file
 
@@ -42,8 +42,8 @@ One row per humanoid body set. "Turn clips" lists the clips the turn-in-place pl
 
 Notes on the rows:
 
-- "Inherited" for RotationRate means the pawn class sets none of its own (§ 4). Whether the client turns a remote NPC at that rate is U5 in `re/titan-restoration.md` and stays UNRESOLVED.
-- The Android's body set holds one stance whose AnimSet is the import `Relaxed`, and its AnimSet preview mesh is `BS_HumanMale.HM_RefSkelMesh` (**O**). That the import resolves to `HM_Animation.Relaxed`, and so gives the Android the human turn and walk clips, is **S**: the import's outer package was not resolved.
+- "Inherited" for RotationRate means the pawn class sets none of its own (§ 4). Whether the client turns a remote NPC at that rate is U5 in `re/titan-restoration.md` and stays UNRESOLVED; narrowed by NM-T01 ([remote-yaw-filter.md Q5](../re/remote-yaw-filter.md)): STRONGLY INFERRED that a remote pawn is not turned at `RotationRate`; the turn the client draws is the filter's extrapolation of the yaw rows.
+- The Android's body set holds one stance whose AnimSet is the import `Relaxed`, which the outer package resolves to `HF_Animation.Relaxed` (**O**, the import `AnimSet:Relaxed` from `HF_Animation`, read in `registry/turning-creatures.md` § 1.1). Which AnimSet it binds at runtime, and so whether the Android gets the human turn and walk clips, is **S**. Its AnimSet preview mesh is `BS_HumanMale.HM_RefSkelMesh`, a separate fact (**O**).
 - The Degenerated Asgard body set carries only `RefSkelMesh` and `Physics` (**O**). With no stances it has no AnimSets, so the default tree has nothing to play unless something outside the body set supplies them. Not searched further.
 
 ## 2. Which AnimTree each body set uses
@@ -90,7 +90,7 @@ The rotator nodes are #599..#602, each named `TurnInPlaceRotator` and each point
 | Player class defaults | `bForceLoopingInterpolation` 1; `RootRotationOption` 1 on all three axes | `SGWGame.u` #336 | O |
 | `PawnRotationRate` | a float property of `SGWAnim_TurnInPlace` (`SGWGame.u` #321); no saved value, so it is filled at run time | `SGWGame.u` | O (property); S (filled from the pawn) |
 
-What the settings mean (**S**, from the property names and UE3's turn-in-place pattern, not from the native code): when the pawn's facing moves far enough from the lower body, the node picks the `Rt` or `Lt` transition, plays the 90° turn clip for the posture, and rotates the lower body by `RotationOffset`. The threshold of 0.0 in every tree means any accumulated offset can trigger a turn; the true trigger is native code and is NM-T02's question.
+What the settings mean (**S**, from the property names and UE3's turn-in-place pattern, not from the native code): when the pawn's facing moves far enough from the lower body, the node picks the `Rt` or `Lt` transition, plays the 90° turn clip for the posture, and rotates the lower body by `RotationOffset`. The threshold of 0.0 adds nothing to the two `RotTransitions` entries, so the turn clip starts only when the accumulated yaw offset passes 16384 (90 degrees); below that the upper body twists and the legs hold (NM-T02, [humanoid-turn-in-place.md Q5](../re/humanoid-turn-in-place.md#q5-thresholds-and-rate), ORIGINAL CLIENT VERIFIED).
 
 Arithmetic (**R**): a 90° turn in 0.83 s is about 108°/s, close to the 109.86°/s of `RotationRate` 20000. Whether this match is designed is not known.
 
@@ -135,7 +135,7 @@ Every `TurnOffset` node has `bUseTurnInPlaceOffset` 1 and `bUseForAiming` 0 (**O
 - `Content\FRScript\Engine.u` #10292 `Default__Pawn`: `RotationRate` = (20000, 20000, 20000) (**O**), 109.86°/s (NX-32d in `re/titan-restoration.md`).
 - `Content\FRScript\SGWGame.u` #535 `Default__SGWGamePawn` and #555 `Default__SGWOfflineGamePawn` set no `RotationRate` (**O**). No other `Default__` export in `SGWGame.u` sets one (**O**, searched all defaults for the property name).
 - No body set carries a rotation rate; it is a pawn property, so no species differs (**S**: every body set in the table is worn by the same pawn classes).
-- Whether the client applies it to a remote NPC: UNRESOLVED (U5).
+- Whether the client applies it to a remote NPC: UNRESOLVED (U5); narrowed by NM-T01 ([remote-yaw-filter.md Q5](../re/remote-yaw-filter.md)): STRONGLY INFERRED that a remote pawn is not turned at `RotationRate`; the turn the client draws is the filter's extrapolation of the yaw rows.
 
 ## 5. Searches for other humanoid body sets
 
@@ -171,7 +171,7 @@ The other packages were read in the QA tree only; their cross-check is `not exha
 | Goa'uld male | Own tree, `GoauldAnimTree`; aim offsets as Jaffa. `RibbonDevice` stance set instead of `TwoHanded` (with turn clips) | O |
 | Goa'uld female | As Goa'uld male. Her cached node names end in `None` instead of `MaskStyleChooser` (not a turning field) | O |
 | Asgard | Same turn node, turn angles and 0.83 s turn clips. Otherwise: 3 stances (Combat, Generic, Relaxed) instead of 9; no `BlendByAim`, no `AimPlaybackSwitch`, no `BlendByWeapon`; one aim offset without weapon profiles; `TurnOffset` also moves `DroneSocket` and `ScreenSocket`; 9 direction blends instead of 11; faster walk clips (0.80 s against 0.93 s; crouch walk 1.00 s against 1.33 s) | O |
-| Android | Human tree; its stance set is probably the human `Relaxed` | O / S |
+| Android | Human tree; its stance set is probably `HF_Animation.Relaxed` | O / S |
 | Degenerated Asgard | Human tree with no stance sets: nothing to play | O (no stance sets); S (Human tree by class default); how it animates U |
 | Human child | Own tree with no turn node and no aim offset; its walk and run clips were not read (`not exhaustive`) | O |
 | Straegis Fighter | Not a humanoid rig: no turn node, no direction blend, only `sRunF` | O |
@@ -181,7 +181,7 @@ No species has a different turn angle, turn clip length, threshold or rotation r
 
 ## 8. Open questions
 
-1. Does the native turn node use `PawnRotationRate`, and for a remote NPC is the pawn's rotation driven by `RotationRate` or by the server's yaw updates? (U5; NM-T02.)
+1. Does the native turn node use `PawnRotationRate`, and for a remote NPC is the pawn's rotation driven by `RotationRate` or by the server's yaw updates? (U5, UNRESOLVED; narrowed by NM-T01 Q5, see § 1 and line 138.)
 2. How does the Degenerated Asgard animate with no stance sets? (`unresolved`.)
 3. Which body set does a Serrakin NPC wear? (`not exhaustive`.)
 4. Which `AnimNodeSequence` under each `BlendByDirection` names which walk or run clip? The binding is **S** from the clip names; the node `AnimSeqName` values were not read.

@@ -23,7 +23,7 @@
 | `UBWAvatarFilter` | `FUN_00e82d10` | | only the class registration `FUN_00c66120`; no script creator found in `SGWGame.u` | ORIGINAL CLIENT VERIFIED |
 | `UBWNullFilter` | `FUN_00e82c40` | | only `FUN_00c66120` | ORIGINAL CLIENT VERIFIED |
 
-C15 for the BW classes: `not-found-by-search` for any construction site. Searched: all xrefs to the three StaticClass functions in `SGW.exe` (headless Ghidra, read only, project copy in the scratchpad), and the `SGWGame.u` script text for `BWAvatarFilter`, `BWNullFilter` and `Filter` assignments (Q5).
+C15 for the BW classes: `not found by the searches performed` for any construction site. Searched: all xrefs to the three StaticClass functions in `SGW.exe` (headless Ghidra, read only, project copy in the scratchpad), and the `SGWGame.u` script text for `BWAvatarFilter`, `BWNullFilter` and `Filter` assignments (Q5).
 
 The mob construction site `FUN_00d31790` creates the filter through `T_StaticClass_130(FUN_00e82f30())`, calls pawn vfunc `+0x1d0 (1, 0, 0, 1.0)`, clears pawn `+0x1e4` bits `0x10000` and `0x2000`, sets pawn `+0x74 |= 0xc000`, sets filter `+0x21c |= 4`, then links both ways: filter `+0x3c` = pawn, pawn `+0x394` = filter. ORIGINAL CLIENT VERIFIED.
 
@@ -84,6 +84,7 @@ slot2.YawVelocity = ((float)(d · 2) / dt + slot2.YawVelocity) · 0.33333
 (the same for pitch, against slot1.Pitch)
 slot0 ← the new row
 ```
+`slot0.Velocity` is the velocity of the wire row copied into slot 0 at line 85 (STRONGLY INFERRED: the step copies the row, and the Output path reads only slot2); slot 1 receives it at line 77, and `slot2.Velocity` is the filter output.
 
 | Address | Value | Use |
 |---|---|---|
@@ -153,7 +154,7 @@ The yaw delta is not part of the test, so no yaw change, of any size, snaps. A y
 
 ## Q5 (U5): does a remote pawn's yaw also go through `RotationRate`?
 
-**Answer: not in the filter path; the UE3 physics path probably skips it. Narrowed, not closed.** Labels below. C15: `not-searched-exhaustively`.
+**Answer: not in the filter path; the UE3 physics path probably skips it. Narrowed, not closed.** Labels below. C15: `not searched exhaustively`.
 
 What is verified (ORIGINAL CLIENT VERIFIED):
 
@@ -189,12 +190,12 @@ Server-side options within (a), for NM-T06 to weigh (RECONSTRUCTED, not tested):
 
 ## Q7: what the original `yawID` controller sent
 
-**Answer: the controller's output is not recorded anywhere in the repo.** Label: EARLIEST LEGACY DATA for the property and method, STRONGLY INFERRED for the mechanism. C15: `not-found-by-search` for the controller's behaviour.
+**Answer: the controller's output is not recorded anywhere in the repo.** Label: EARLIEST LEGACY DATA for the property and method, STRONGLY INFERRED for the mechanism. C15: `not found by the searches performed` for the controller's behaviour.
 
 - `entities/defs/SGWMob.def` lines 21-25: `yawID`, type `CONTROLLER_ID`, `CELL_PRIVATE`, comment "ID of the yaw controller we're using to rotate". EARLIEST LEGACY DATA.
 - `entities/defs/SGWMob.def` lines 730-733, under `<CellMethods>`: `setYawRotation(FLOAT aAngle, FLOAT aSpeed)`. So the original server turned a mob toward an angle at a speed. EARLIEST LEGACY DATA.
 - `entities/defs/SGWMob.def` line 8 leaves out `<Volatile/>` on purpose, inheriting the volatile `yaw`/`pitch`/`roll` set of `SGWEntity.def` lines 10-15. EARLIEST LEGACY DATA.
-- `deprecated/python/` has no `yawID`, `setYawRotation` or yaw rotator use. Its yaw uses are teleport and `moveTo` arguments (`cell/SGWSpawnableEntity.py:271-287`, `cell/SGWPlayer.py:593-606`). That tree is the Atrea reimplementation, not the 2009 server. C15: `not-found-by-search` (searched: `deprecated/python/` for `yawID`, `setYawRotation`, `YawRotator`).
+- `deprecated/python/` has no `yawID`, `setYawRotation` or yaw rotator use. Its yaw uses are teleport and `moveTo` arguments (`cell/SGWSpawnableEntity.py:271-287`, `cell/SGWPlayer.py:593-606`). That tree is the Atrea reimplementation, not the 2009 server. C15: `not found by the searches performed` (searched: `deprecated/python/` for `yawID`, `setYawRotation`, `YawRotator`).
 - STRONGLY INFERRED (BigWorld engine practice, not SGW evidence): a cell yaw controller changes the entity's direction a little on every cell tick, and the cell sends the new direction in its normal volatile position update. On that reading the original server sent shape (a): capped steps at the cell's update rate, with the step size set by `aSpeed`. The `aSpeed` values the original AI used are not known.
 
 Searches made: `git grep -i "yawID|yaw_id|setYawRotation|YawRotator"` over `deprecated/`, `entities/`, `docs/` and `crates/` in this worktree; `git grep -i yaw` over `deprecated/*.py` and `entities/defs/`.

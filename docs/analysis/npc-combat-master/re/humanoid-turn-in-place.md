@@ -50,7 +50,7 @@ Native classes (QA `SGW.exe`, headless Ghidra):
 `USGWAnim_MaskChooser::TickAnim` (`0x00e93400`, address map § USGWAnim_MaskChooser) is **not** part of the turn: it picks child 1 when its mask test `0x00e93370(this+0xE8)` passes, else child 0 or a default. In these trees the MaskChooser above the turn picks between locomotion (`Masked`, which holds the turn) and `FallingBlendBySpeed` (`UnMasked`).
 
 - Evidence: ORIGINAL CLIENT VERIFIED (cooked tree topology, native vtables and decompiles).
-- C15: exists-needs-binding (the nodes exist; no NPC path is known to fail them yet).
+- C15: confirmed original asset (the nodes exist; no NPC path is known to fail them yet).
 
 ## Q2: which clips it plays
 
@@ -65,13 +65,13 @@ They exist once per weapon AnimSet, in the QA `CookedPC\Packages\Character\*_Ani
 | `JM_Animation` (`07bd23774a47f00a`) | same seven |
 | `JF_Animation` (`4f8bf58715a2ca29`) | same seven |
 | `GM_Animation` (`2f0c564d345be4ee`) | as HM without TwoHanded, plus RibbonDevice |
-| `GF_Animation` (`6f32a7d3b6cc3639`) | as HM plus RibbonDevice and StaffShared (partial) |
+| `GF_Animation` (`6f32a7d3b6cc3639`) | as GM (HM with RibbonDevice in place of TwoHanded; re-read of the AnimSet exports, 9 sets) |
 | `AS_Animation` (`b92a162058c52ba5`) | Combat, Relaxed |
 
 Some unrelated sequences in HM (16), JM (4) and GF (1) did not parse with the repo parser; none of them is a turn clip by name, but the count is noted. Editor-download `HM_Animation.upk` has the same size as QA (15,640,699 B); launcher packages exist at the same relative path and were not hashed.
 
 - Evidence: ORIGINAL CLIENT VERIFIED (cooked `SequenceName`, `SequenceLength`, `NumFrames`).
-- C15: exists-needs-binding.
+- C15: confirmed original asset.
 
 ## Q3: procedural, clip, or both
 
@@ -83,7 +83,7 @@ Some unrelated sequences in HM (16), JM (4) and GF (1) did not parse with the re
 4. **Clip** (TickAnim, when not playing): `GetBestIndex` `0x00e8d670` picks a transition; the node blends `TurnTransition` to 1.0 over `TransitionBlendTime` (0.10 s), and each PlayerNode resolves the clip by name (`0x00e8dca0`: SetAnim, then PlayAnim non-looping from 0). While it plays, `YawOffset −= RotationOffset / clipLength × dt`: the clip unwinds 16384 units in 0.833 s (about 108°/s), as the feet step round.
 
 - Evidence: ORIGINAL CLIENT VERIFIED (decompiles above; constants `0x019e4810` = 1/16384, `0x01814190` = −1.0).
-- C15: exists-needs-binding.
+- C15: confirmed original asset.
 
 ## Q4: the effect of combat stance
 
@@ -98,7 +98,7 @@ Labels:
 - ORIGINAL CLIENT VERIFIED for the decompile.
 - STRONGLY INFERRED that `mesh+0x2F8/+0x2FC` is the `AnimSets` array and that `0x00608320` re-binds the sequence nodes (UE3 `SkeletalMeshComponent` layout; not decompiled here).
 - UNRESOLVED: whether that re-bind restarts a turn clip already playing.
-- C15: exists-needs-binding.
+- C15: confirmed original asset.
 
 ## Q5: thresholds and rate
 
@@ -123,7 +123,7 @@ Labels:
 - ORIGINAL CLIENT VERIFIED for the code and the cooked values.
 - STRONGLY INFERRED that a speed of 30 units/s or more drops the node's weight to 0 (UE3 `BlendBySpeed` semantics; blend times 0.3 s up and 0.2 s down).
 - RECONSTRUCTED: what happens after the clip ends while the pawn keeps turning in the same direction (no opposite-sign restart; the playing flag clears only when the transition weight falls). A turn of 180° or more may show one clip and a held twist rather than two clips.
-- C15: exists-needs-binding.
+- C15: confirmed original asset.
 
 ## Q6: local versus remote pawn
 
@@ -141,7 +141,7 @@ Labels:
 
 - ORIGINAL CLIENT VERIFIED for the code.
 - STRONGLY INFERRED that no other per-frame writer of a remote pawn's yaw exists. Not searched exhaustively; [docs/protocol/position-updates.md](../../../protocol/position-updates.md) lines 359-457 list the filter as the writer.
-- C15: exists-needs-binding.
+- C15: confirmed original asset.
 
 ## Q7: the activating input
 
@@ -156,7 +156,7 @@ Labels:
 
 - ORIGINAL CLIENT VERIFIED (code, single caller).
 - STRONGLY INFERRED that in-world pawns are never disabled (only one writer was found).
-- C15: exists-needs-binding.
+- C15: confirmed original asset.
 
 ## Q8: whether anything the server sends today suppresses it
 
@@ -173,7 +173,7 @@ Labels:
 
 No aim property or aim message reaches the node.
 
-- C15: not-searched-exhaustively for other per-frame resets (only the four `ResetTurnInPlace` callers were found).
+- C15: not searched exhaustively for other per-frame resets (only the four `ResetTurnInPlace` callers were found).
 
 ## Q9: whether SGWMob NPC pawns have the same nodes
 
@@ -182,14 +182,14 @@ No aim property or aim message reaches the node.
 - `BS_JaffaMale` and `BS_JaffaFemale` name `SGWAnimTrees.JaffaAnimTree`; `BS_GoauldMale` and `BS_GoauldFemale` name `SGWAnimTrees.GoauldAnimTree` (QA `CookedPC\Packages\Character\BS_*.upk`, string reads).
 - Each of those trees has the Q1 nodes.
 - Humanoid NPC templates use these same BodySets: e.g. 1395 and 24 use `BS_HumanMale` ([registry/bindings-humanoid.md](../registry/bindings-humanoid.md)). `BS_GoauldMale`'s `CachedNodeNames` match `BS_HumanMale`'s ([ashrak-weapon.md](ashrak-weapon.md) § ruled-out table).
-- `BS_HumanMale` / `BS_HumanFemale` hold no `AnimTree` string. Their tree is presumably the remaining `AvatarAnimTree`, set by a default not found in the QA `Config\*.ini` or the Editor-download `*.uc` / `*.ini`.
+- `BS_HumanMale` / `BS_HumanFemale` hold no `AnimationTreeName` string of their own. The link is the class default: `Engine.u` export #3257 `Default__BodySet` sets `AnimationTreeName` = `SGWAnimTrees.AvatarAnimTree` (ORIGINAL CLIENT VERIFIED), and a BodySet without the property keeps the class default ([registry/turning-humanoid.md § 2](../registry/turning-humanoid.md#2-which-animtree-each-body-set-uses)).
 - The native node has no class gate (Q6).
 
 Labels:
 
 - ORIGINAL CLIENT VERIFIED for Jaffa and Goauld, and for the node layouts.
 - STRONGLY INFERRED for Human.
-- C15: not-found-by-search for the Human BodySet → AvatarAnimTree link (searched: BodySet name table and raw strings, QA `Config\*.ini`, Editor-download `*.uc` / `*.ini`).
+- C15: confirmed original asset for the Human BodySet → AvatarAnimTree link (the class default; an earlier search of the BodySet name table, raw strings, QA `Config\*.ini` and Editor-download `*.uc` / `*.ini` did not find it, and the registry read found it in `Engine.u`).
 
 ## Q10: verdict on H-T1, and R1 / R2
 
@@ -209,7 +209,7 @@ Labels:
 
 **Relation to R1** (11-degree rows seen as steps): **unchanged.** R1 moves only if the old snap played a turn the steps no longer play. For a stationary turn they play the same one (above). The steps R1 describes come from the row cadence and the filter, not from this node. That belongs to NM-T01.
 
-- C15: exists-needs-binding.
+- C15: confirmed original asset.
 
 ## T02-3: what the server must send for a remote humanoid NPC to play this turn
 
@@ -234,7 +234,6 @@ No new opcode, property or client patch is needed: the turn is driven by the yaw
 - Q4: whether `0x00608320` restarts a turn clip that is playing when the stance changes.
 - Q5: behaviour after a clip ends during a turn of more than 180° (one clip or two).
 - Q8 row 6 (closing table row 9): whether `PlaybackChooser` one-shots drop the turn node's weight.
-- Q9: where `BS_HumanMale` binds `AvatarAnimTree`.
 - Q6/Q10: the yaw the filter writes in the rows after a snap above about 90 degrees (0x4001 fold).
 - All of the above are lab questions for NM-T06/V07, under the lab rules (ask first).
 
