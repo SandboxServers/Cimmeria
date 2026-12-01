@@ -85,7 +85,7 @@ Read from the disassembly in full. Each check runs in this order; the first that
 6. If either the player's or the being's byte +0x135 is 0, read the faction table `0x019d3428[player+0x134][being+0x134]` (44×44); if it is not 5, return it.
 7. Otherwise return 5 when the two +0x135 bytes match, else 1.
 
-The +0x135 byte gates steps 4, 6 and 7 like a PvP side or alignment flag; its meaning is UNRESOLVED / Unresolved.
+The +0x135 byte gates items 4, 6 and 7 like a PvP side or alignment flag; its meaning is UNRESOLVED / Unresolved.
 
 ### 2c. When +0x13c is recomputed
 
@@ -93,7 +93,7 @@ The +0x135 byte gates steps 4, 6 and 7 like a PvP side or alignment flag; its me
 - `0x00e6e330` with argument 1 calls the entity's vtable slot +0x2c. In the GameMob vtable at `0x019bbb34`, slot 11 (`0x019bbb60`) is `0x00dffae0`. ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified.
 - `0x00dffae0` calls `0x00dea140`; if the result differs from +0x13c it stores it, refreshes the actor, and emits `Event_Entity_HostilityUpdate {entityId, old, new}` (RTTI at VA `0x01e59148`, referenced only from `0x00dffb43`). ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified. `UnitFrames.lua` subscribes no hostility event (L492-499) and calls `updateName` only from `refreshUnitFrame` (L108, L247, L412), so a live recolour of the current target is NOT expected without a patch: ORIGINAL CLIENT VERIFIED / Original client asset verified for the Lua; whether a native event reaches the Lua another way is UNRESOLVED / Unresolved.
 - `0x00e6e330` then recomputes the interaction flags (+0x54 bits `0x200000`/`0x400000`/`0x800000` from `0x00e719d0`) and emits `Event_Entity_InteractionUpdate`. Whether those flags read +0x13c, so that a Friendly 4 would block attacking, is UNRESOLVED / Unresolved.
-- Whether an `onEntityProperty(6, …)` arrival also calls slot 11 was not traced: UNRESOLVED / Unresolved. Until it is, step 4's input may only take effect at the next recompute.
+- Whether an `onEntityProperty(6, …)` arrival also calls slot 11 was not traced: UNRESOLVED / Unresolved. Until it is, item 4 of Step 2b's input may only take effect at the next recompute.
 
 ### 2d. Which inputs are per observer
 
@@ -122,7 +122,7 @@ Only the name text changes. All sends are per observer.
 | Wanted (owner § 11) | Send to that player | Resulting name colour | Label / class |
 |---|---|---|---|
 | Red: fighting me or claimed by me | method 27 `onAggressionOverrideUpdate(1)` | red | ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified |
-| Green: I may fight | method 28 `onAggressionOverrideCleared()` (falls back to items 4-7 of Step 2b) or method 27 with 5 | green only if steps 4-7 give 4 or 5; the faction table holds 1, 3 or 4 for NPC factions (NM-A19 Q5), so a faction-1 mob stays red | ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified |
+| Green: I may fight | method 28 `onAggressionOverrideCleared()` (falls back to items 4-7 of Step 2b) or method 27 with 5 | green only if items 4-7 of Step 2b give 4 or 5; the faction table was read only for column 10 (the faction both NY-54b templates carry), where it holds 1, 3 or 4 (NM-A19 Q5), so a mob whose table value is 1 stays red; other columns were not read | ORIGINAL CLIENT VERIFIED / Original executable behaviour statically verified |
 | Green, forced | method 27 with 4 (Friendly) | green, but Friendly also drives the hit flash and may change interaction (Step 2c, UNRESOLVED) | STRONGLY INFERRED / Strongly inferred |
 | Grey: claimed by another | not available; nearest is method 27 with 3 (yellow) or 2 (orange) | yellow or orange | ORIGINAL CLIENT VERIFIED / Not implemented in the inspected original build |
 
