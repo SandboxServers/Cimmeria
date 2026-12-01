@@ -146,9 +146,9 @@ The AI picks the lowest-id ability that is off cooldown (`choose_npc_ability`; H
 | Set | Abilities (primary first) | Templates | Assignment class | Status |
 |---|---|---|---|---|
 | 1 | 579 | 15, 219, 1374, 1377, 1411, 1450 | EARLIEST LEGACY DATA (set); lineup and debug rows CURRENT CIMMERIA IMPLEMENTATION | Not tested live |
-| 2 | 221 | 4, 145, 1564 | EARLIEST LEGACY DATA | Not tested live |
-| 3 | 559 | 32 templates (below) | EARLIEST LEGACY DATA (set); weapon pairing STRONGLY INFERRED | Not tested live |
-| 4 | 584, 710 | 37 templates (below) | EARLIEST LEGACY DATA (pair binding); per-template STRONGLY INFERRED or RECONSTRUCTED | Not tested live |
+| 2 | 221 | 4, 145, 1564 | set row EARLIEST LEGACY DATA; per-template assignment mixed, see below | Not tested live |
+| 3 | 559 | 32 templates (below) | set row EARLIEST LEGACY DATA; per-template assignment mixed, see below | Not tested live |
+| 4 | 584, 710 | 37 templates (below) | set row EARLIEST LEGACY DATA; per-template assignment STRONGLY INFERRED or RECONSTRUCTED (Harset H11, NC-22, NR-21, NR-32, DK-03) | Not tested live |
 | 5 | 711, 712 | none | EARLIEST LEGACY DATA (pair binding) | Known limitation: seeded, unused |
 | 6 | 1433 | 76, 1555 | RECONSTRUCTED (NC-13, D-NC5) | Not tested live |
 | 350 | 221, 1156 | 350 | RECONSTRUCTED (pets campaign) | Not tested live |
@@ -181,13 +181,14 @@ Every set listed by the spec has a row. No other set id is assigned to a templat
 
 **Set 2: 221 Energy Shock.**
 - Set row from the original dump: EARLIEST LEGACY DATA.
-- Templates: 4 Prisoner retrieval unit, 145 Prisoner retrieval unit - Castle, 1564 lineup mirror.
+- Templates: 4 Prisoner retrieval unit, 145 Prisoner retrieval unit - Castle, 1564 lineup mirror. 145 got set 2 from NA43 (`entity_templates.sql:7`): RECONSTRUCTED; 4 and the set row are EARLIEST LEGACY DATA.
 - No client record ties Energy Shock to the retrieval unit; the assignment is only as good as the dump. UNRESOLVED beyond that.
 
 **Set 3: 559 Automatic Weapon Auto Attack.**
 - Set row from the original dump: EARLIEST LEGACY DATA. Described as `NID guard (SMG) ability set`.
 - Templates (32): 24, 146, 148, 169, 170, 171, 181-186, 212-218, 220, 222, 223, 260, 1370, 1372, 1373, 1375, 1376, 1412, 1426, 1438, 1448. Lineup rows 1412, 1426, 1438, 1448 mirror sources 24, 146, 215, 170 (NR-12 ruling, D-NR4).
 - Pairing with the `WP_SMG_` component: STRONGLY INFERRED (`weapon-map.md`, SMG row).
+- Class by template: 146, 148, 169, 170, 171 got set 3 from NA43 (`entity_templates.sql:7`) and 181-186 clone 148 and 146: RECONSTRUCTED. 212-218, 220, 222, 223 are Harset-authored (templates 200-248): RECONSTRUCTED, weapon match STRONGLY INFERRED where `WP_SMG_1A` is present. 260 Sgt. Kaerlia: set 3 is a PROVISIONAL block-guard placeholder (FZ-19, D-FZ10), no SMG component, she never fights: RECONSTRUCTED, not weapon-matched.
 - Effect 5310 is RECONSTRUCTED (V1 NC-25; `npc-combat-v2/evidence-registry.md` § B1).
 
 **Set 4: 584 Staff Auto Attack, 710 Staff Melee AA.**
@@ -196,7 +197,9 @@ Every set listed by the spec has a row. No other set id is assigned to a templat
 - Per-template class:
   - Staff-armed Jaffa (34, 35, 1406, lineup 1453, 1488-1492, 1494): STRONGLY INFERRED from `WP-Jaffa.WP_Staff_Plasma_4A` (NR-21; registry § B2).
   - Ribbon-armed Goa'uld (1404, 1535, 1536, 1545, and 210, 211 moved from set 5): RECONSTRUCTED. A ribbon device gets the staff pair (NR-32a, NR-32b, D-NR7; registry § B6). The client-side ribbon binding (712/711) is not what they use.
-  - The legacy set-4 rows (159, 160, 189, 200-209, 221, 440, 442, 444, 1371, 1380, 1381, 1486): set id as seeded, EARLIEST LEGACY DATA or a debug-area copy of one.
+  - Harset-authored rows (159, 160, 200-209, 211, 221): RECONSTRUCTED. Set 4 was assigned by Harset H11 (defect H-B8) to match the staff component; the component on 159 and 160 was added by NC-22 (D-NC3). The set row itself is EARLIEST LEGACY DATA.
+  - Dakara E1 rows (440, 442, 444): RECONSTRUCTED (DK-03; `entity_templates_dakara_e1.sql` copies 206's look and set).
+  - Debug-area copies and rows with no staff component (189, 1371, 1380, 1381, 1486): CURRENT CIMMERIA IMPLEMENTATION (copies of the Harset rows above; 189 and 1486 carry no weapon component).
 
 **Set 5: 711 Ribbon Device Melee AA, 712 Ribbon Device Auto Attack.**
 - Members from the 151 ribbon-device item bindings (H11/H09): EARLIEST LEGACY DATA.
@@ -257,10 +260,11 @@ So an empty bucket splits into two kinds:
 
 | Bucket | Templates | What happens today | Class |
 |---|---|---|---|
-| Faction 10, no set, no firearm | Unas 105-110, 132-137; NPC Child 140, 141 | Hold fire, pinned by `hold_fire_rows_have_no_set` (NR-34) | CURRENT CIMMERIA IMPLEMENTATION |
+| Faction 10, no set, no firearm | Unas 105-110, 132-137 | Hold fire, pinned by `hold_fire_rows_have_no_set` (NR-34) | CURRENT CIMMERIA IMPLEMENTATION |
+| Faction 10, no set, no firearm | NPC Child 140, 141 | Seed set pinned NULL by `unarmed_neighbours_stay_unarmed` (D-NR6); that they hold fire at runtime follows from the placeholder policy, no test pins it | CURRENT CIMMERIA IMPLEMENTATION (seed); runtime behaviour STRONGLY INFERRED |
 | Faction 10 training dummies, no set | 1310-1313 (`training_dummy = true`) | No AI turn, so no ability at all | CURRENT CIMMERIA IMPLEMENTATION |
 | Faction 10, spawn pinned neutral | 1333 Neutral Jaffa | Does not engage | CURRENT CIMMERIA IMPLEMENTATION |
-| Lineup creatures, no set | 1557 LennyBaby, 1558 Horden, 1562 Android, 1563 DroneTank | No combat body for 1562 (gate A1); the others have no source set | CURRENT CIMMERIA IMPLEMENTATION; reason UNRESOLVED for 1558 and 1563 |
+| Lineup creatures, no set | 1557 LennyBaby, 1558 Horden, 1562 Android, 1563 DroneTank | No combat body for 1562 (gate A1); the others have no source set | CURRENT CIMMERIA IMPLEMENTATION; 1558 pinned display-only by `hold_fire.rs:65` (NX-17 left the lineup row NULL; why, while world 72 has set 361, is UNRESOLVED); 1563 reason UNRESOLVED |
 | Faction 1, weapon item 21, no set | 48 CaptCoppleman, 149 Sgt. Gerschon, 168 Castle_Zuritska, 420 Tollana Copplemann | Friendly; would reach the 592 path only if made hostile | EARLIEST LEGACY DATA |
 
 The friendly mobs without a set are outside the matrix and are not listed one by one. 1314 Friendly Training Dummy is faction 9 and outside the matrix rule.
@@ -275,7 +279,7 @@ No faction-10 template that is in a spawn today reaches 592 by its seed alone; e
 | Matrix states 247 rows; its tables hold 248 tids | UNRESOLVED (count) | Matrix owner |
 | Set 2 Energy Shock on the Prisoner retrieval unit: no evidence beyond the dump | EARLIEST LEGACY DATA only | Client presentation research |
 | Set 5 seeded and unused; `weapon-map.md` still says it has two users | Known limitation (stale doc line) | Next edit of `npc-combat-v2/weapon-map.md` |
-| Lineup 1558 Horden and 1563 DroneTank have no set while their world rows do (72) or have no source (1563) | UNRESOLVED | Lineup owner |
+| Lineup 1558 Horden (pinned display-only, `hold_fire.rs:65`) and 1563 DroneTank have no set while world 72 has set 361 and 1563 has no source | UNRESOLVED | Lineup owner |
 | Lo'taur and Prime pet abilities (1653, 1654, 3326-3329) have no event set and play nothing | Known limitation (H11 rule) | Pets follow-up |
 | 1652, 1156 and the other Straegis pet abilities deal no damage | Known limitation | Pets follow-up |
 | 3500-3503 and 3510 show `<Unknown Ability>` on the client (D-NX4) | Known limitation | Needs a client patch decision |
