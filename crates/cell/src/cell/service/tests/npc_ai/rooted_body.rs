@@ -74,6 +74,7 @@ fn fixture(target_at: [f32; 3], body_set: Option<&str>) -> SpaceManager {
     npc.threat_list.insert(TARGET, 10.0);
     npc.direction = Vector3::new(0.0, 0.0, 0.0);
     npc.is_stationary = false;
+    npc.move_speed = 0.6;
     npc.body_set = body_set.map(str::to_string);
     let _ = mgr.compute_aoi_changes();
     mgr
@@ -156,24 +157,66 @@ async fn a_rooted_body_behind_it_does_not_defer_for_aim() {
     assert!((npc_yaw(&mgr)).abs() < f32::EPSILON);
 }
 
-/// NM-D29 acceptance D29-1 (movement): a rooted body does not chase a player
-/// at 40 m, which is beyond its 30 m reach. Ten AI passes and movement ticks
-/// leave its position unchanged.
-#[tokio::test]
-async fn a_rooted_body_does_not_chase_out_of_range() {
-    let mut mgr = fixture([0.0, 0.0, 40.0], Some(TWILLA));
+/// Ten AI passes, each followed by a movement tick.
+async fn ten_passes(mgr: &mut SpaceManager) {
     let (tx, mut rx) = mpsc::channel(512);
     let engine = ChainEngine::new();
     let events = crate::cell::content::EngineEvents(&engine);
-    let pos0 = npc_position(&mgr);
-
     for _ in 0..10 {
-        npc_ai_tick(&tx, &mut mgr, &events).await;
-        npc_movement_tick(&mut mgr);
+        npc_ai_tick(&tx, mgr, &events).await;
+        npc_movement_tick(mgr);
         drain(&mut rx);
     }
+}
 
+/// NM-D29 acceptance D29-1 (movement): a rooted body does not chase a player
+/// at 40 m, which is beyond its 30 m reach. Ten AI passes and movement ticks
+/// leave its position unchanged. This fixture has no navmesh, so a mobile NPC
+/// would take the movement arm (`npc_ai.path_fail`); the rooted body must
+/// take the stationary hold branch instead. The control is the same fixture
+/// without a root, which takes the movement arm.
+#[tokio::test]
+async fn a_rooted_body_does_not_chase_out_of_range() {
+    use crate::test_support::LogCapture;
+    use tracing::Level;
+
+    let mut mgr = fixture([0.0, 0.0, 40.0], Some(TWILLA));
+    let pos0 = npc_position(&mgr);
+    let capture = LogCapture::install();
+    ten_passes(&mut mgr).await;
     assert_eq!(npc_position(&mgr), pos0, "a rooted body never walks");
+    assert!(
+        capture
+            .find_message(Level::INFO, "NPC AI: stationary mob holding fire")
+            .is_some(),
+        "a rooted body takes the stationary hold branch. Captured: {:#?}",
+        capture.all()
+    );
+    assert!(
+        capture
+            .find_message(
+                Level::WARN,
+                "npc_ai.path_fail: fight got no usable navmesh route and enqueued nothing"
+            )
+            .is_none(),
+        "a rooted body never takes the movement arm"
+    );
+    drop(capture);
+
+    let mobile_capture = LogCapture::install();
+    let mut mobile = fixture([0.0, 0.0, 40.0], None);
+    ten_passes(&mut mobile).await;
+    assert!(
+        mobile_capture
+            .find_message(
+                Level::WARN,
+                "npc_ai.path_fail: fight got no usable navmesh route and enqueued nothing"
+            )
+            .is_some(),
+        "control: an unrooted NPC takes the movement arm. Captured: {:#?}",
+        mobile_capture.all()
+    );
+    drop(mobile_capture);
 }
 
 /// Control: the same fixture without a rooting body set is a mobile NPC that
