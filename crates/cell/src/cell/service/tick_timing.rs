@@ -13,6 +13,12 @@ use std::time::{Duration, Instant};
 /// Period of the cell tick loop.
 pub(super) const TICK_PERIOD: Duration = Duration::from_millis(100);
 
+/// The cell tick interval. The loop and the tests share it, so a test pins
+/// the missed-tick behaviour the loop actually has.
+pub(super) fn tick_interval() -> tokio::time::Interval {
+    tokio::time::interval(TICK_PERIOD)
+}
+
 /// A tick body or start lateness at or over this is a slow tick.
 pub(super) const SLOW_TICK: Duration = Duration::from_millis(100);
 
