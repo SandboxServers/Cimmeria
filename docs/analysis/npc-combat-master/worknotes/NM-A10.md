@@ -269,3 +269,106 @@ The result: the fire lands in the next pass, whose AoI tick already sent the in-
   - `live-db-test.ps1 live_db` shows no failure beyond the b2-integration baseline.
   - Every message_loop-style driver runs `facing_tick` in message_loop's order.
 - NM-A10 pass 3: finish_aim (aim.rs) added after npc_ai_tick in 18 tight drivers (17 plus live_db_npc_vs_npc.rs); sync_cadence re-pinned (first launch 39 to 55 or 46, O3 from the second launch), settle_facing removed from the real-loop drivers. finish_aim runs a second npc_ai_tick, not npc_ai_retry_sweep (the sweep leashes arena NPC-vs-NPC fighters on threat_empty; follow-up). TEST ONLY / NOT TESTED LIVE.
+
+## Ruling 3 (after review pass 3): the main merge, the O1 note and the sweep deviation
+
+Status: architect ruling on review pass 3 (`.claude/reports/npc-combat-master/NM-A10-review-3.md`, verdict `fix`, head 5bdb249c2) and coder-4. This section amends Ruling 2. Where they differ, this section wins. No owner decision is needed, and there is no BlockedDecision.
+
+### Decision summary
+
+1. **N1: re-spec.** Ruling 2's merge-order step 3 was wrong. #2116 reached main as the squash c12694f32, so a main merge brings #2116's `settle_facing` lines back into both sync files with no conflict (checked with `git merge-tree`). The fix is a pass 4 in `nm-a10`. It merges `origin/main` into the branch now and then deletes those lines again in its own commit. `a3-integration` (6a898fa01) is already an ancestor of HEAD, so it needs no separate main merge.
+2. **N2: re-spec, applied as the reviewer wrote it.** Two comment lines, with no assert change.
+3. **N0 (`finish_aim` runs a second `npc_ai_tick`, not the retry sweep): accept with a follow-up, NM-A10c (below).** The sweep path leashes NPC-vs-NPC fighters on `threat_empty`. That is the production path for a held NPC, so it is a likely gameplay regression in the arena and the castle standoff, not just a test artefact. The wave A3 PR does not open until NM-A10c is merged.
+4. **"Not proven individually" (whether all 18 `finish_aim` sites are needed): accept, no action.** The revert proof passed. NM-A10c moves `finish_aim` onto the sweep path and reruns the whole tier anyway.
+
+### Pass 4 (packet-coder, Sonnet, about 15k tokens, `Host: windows`)
+
+Report: `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-a10\.claude\reports\npc-combat-master\NM-A10-coder-5.md`, with a one-line history of passes 1-3 at the top.
+
+**Step 1: merge main (one merge commit).**
+
+1. `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-a10; git status --short --untracked-files=no` must print nothing, and `git rev-parse HEAD` must be 5bdb249c2 (or this ruling's commit on top of it). Otherwise return `blocked`.
+2. `git fetch origin main`, then `git merge --no-ff --no-commit origin/main`.
+3. Expect exactly one conflict, `docs/gameplay/npc-ai.md`. If any other file conflicts, run `git merge --abort` and return `blocked` with the list.
+4. Resolve `npc-ai.md`. The main side of the hunk is empty and the HEAD side is the `**Aim gate (NM-A10)**` paragraph. Keep the HEAD paragraph, delete the three marker lines (`<<<<<<< `, `=======`, `>>>>>>> `) and leave the rest of the file as merged. Main's `**Turn rate (NY-53d)**` paragraph sits above the hunk and stays as main wrote it. Convert the file to CRLF (rule 6). Then `Select-String '^(<<<<<<<|=======|>>>>>>>)' docs/gameplay/npc-ai.md` must print nothing, and `git ls-files --eol docs/gameplay/npc-ai.md` must show `w/crlf`.
+5. Run `git add docs/gameplay/npc-ai.md` and commit the merge with `git commit -F <msg file>`. The subject is `Merge origin/main into npc-combat-master/a10-aim-gate (NM-A10, #2116 squash)`, and the message ends with the brief's attribution lines.
+
+**Step 2: re-apply Ruling 2's deletions, plus N2 (one commit).**
+
+- `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/corrective/sync_by_attack_class.rs` and `.../corrective/sync_cadence.rs`: in each file, delete exactly these 4 lines, which follow `crate::cell::service::npc_ai::npc_ai_tick(&tx, &mut mgr, &events).await;`:
+  - `// NM-B02: the turn is capped per AoI tick now. This loop does not run`
+  - `// facing_tick, and the pinned timing is a turn written in the AI`
+  - `// pass and sent the next pass, so finish the turn here.`
+  - `crate::cell::service::npc_ai::settle_facing(&mut mgr);`
+  
+  Keep the NM-A10 `facing_tick` lines after `npc_movement_tick`.
+- `sync_cadence.rs`, in `pin_o1_o4`: insert these two lines directly above the `assert_eq!(` whose first argument is `facing,` (about line 299). Do not change the assert or the doc comment above the function.
+  - `// NM-A10: the NPC now turns before it fires. facing == src + 1 is the A10-2 lag`
+  - `// (in-tolerance yaw sent one AoI pass after the first Source onSequence); NM-A10b flips it.`
+- Verify:
+  - `Select-String settle_facing` over the two files prints nothing.
+  - `git diff --stat` shows `sync_by_attack_class.rs` with 4 deletions and `sync_cadence.rs` with 4 deletions and 2 insertions. No other file appears.
+- Commit by explicit path with the subject `test(npc-ai): drop #2116's settle_facing again after the main merge (NM-A10, pass 4)`, ending with the brief's attribution lines.
+
+**Step 3: lanes, in the foreground, in order.**
+
+1. `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p cimmeria-cell`
+2. `pwsh tools/build-lane/lane.ps1 cargo clippy -p cimmeria-cell -p cimmeria-cell-combat --all-targets -- -D warnings`
+3. `pwsh tools/build-lane/lane.ps1 cargo nextest run -p cimmeria-cell -p cimmeria-cell-combat --no-fail-fast`
+4. `pwsh tools/build-lane/live-db-test.ps1 debug_area_combat`, which must show 0 failed. Pinned values must not move.
+5. `pwsh tools/build-lane/live-db-test.ps1 live_db`, which must show 0 failed. Record the passed count, which may be above 3009 because main added tests.
+
+If any lane fails, do not fix it. Return `blocked` with the failing tests and their panic lines. Then append one Progress line (CRLF) to this note, commit it by explicit path, and return.
+
+**Rules (inlined; packet-coder skips CLAUDE.md).**
+
+1. PowerShell only. Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-a10;`. Every cargo call goes through `lane.ps1` or `live-db-test.ps1`, in the foreground. Never call cargo directly. Read the lane summary; never rerun only to see output.
+2. The only merge allowed is step 1. No `git stash`, `git worktree prune`, push, amend or rebase. Add files by explicit path.
+3. Edit only `docs/gameplay/npc-ai.md` (the conflict hunk only), the two sync files and this note. No runtime file, seed, `fight.rs`, `facing_gate.rs` or `aim.rs`.
+4. No `#[ignore]`, and no assert or pinned value changes.
+5. Files stay under 700 lines.
+6. `docs/` files are CRLF. Convert with `$p='<abs path>'; $nl=[string][char]13+[char]10; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p) -replace '\r?\n',$nl))`, using an absolute path.
+7. Label results TEST ONLY / NOT TESTED LIVE. The lab is not touched.
+
+**Confirm review.** The orchestrator runs one bounded packet-reviewer check on `git diff 5bdb249c2..HEAD` against N1's and N2's verify lines only. Any `fix` from it comes back to the architect.
+
+### Merge order (replaces Ruling 2's steps 2-5)
+
+1. #2116 is on main (c12694f32). Pass 4 merges `origin/main` into `nm-a10`.
+2. After the confirm review passes, ops merges `nm-a10` into `npc-combat-master/a3-integration` with `--no-ff`. This also carries main into a3. Retire `nm-a10` the same day.
+3. NM-A10b next. NM-A18 depends on NM-A10b only.
+4. NM-A10c after NM-A10b, because both edit `dac/aim.rs`. It may run alongside NM-A18.
+5. The wave A3 PR opens only after NM-A10b and NM-A10c are merged into a3-integration. The orchestrator adds NM-A10c to the README's wave A3 table.
+
+### NM-A10c: a held NPC-vs-NPC fighter keeps its target through the retry sweep
+
+`Host: windows`. Agent: packet-coder (Sonnet), about 40k tokens. Wave A3. Depends on NM-A10b merged into a3-integration.
+
+- Branch `npc-combat-master/a10c-sweep-target`, worktree `nm-a10c`.
+- Commit subject: `fix(npc-ai): an aim-held NPC-vs-NPC fighter does not leash on its retry (NM-A10c)`.
+
+**Problem.** In production, an NPC that the gate holds fires through `npc_ai_retry_sweep` (`crates/cell-combat/src/cell/service/npc_ai/dispatch.rs:340`), then `npc_ai_fight`, then `select_target` (`fight_target.rs:75`). `select_target` leashes with `threat_empty` when `threat_list` is empty (`fight_target.rs:103-110`). With Ruling 2's sweep body in `finish_aim`, `live_db_debug_area_arena_fight_cycles_without_a_leash_loop` failed at `live_db.rs:478` on exactly those leashes. So the tick path engages NPC-vs-NPC targets in a way the sweep path does not see.
+
+**Steps.**
+
+1. Red. In `dac/aim.rs`, replace the second `npc_ai_tick` with Ruling 2's body steps 3-5: `settle_facing`, then `ai_retry_at = Some(Instant::now())` for each held NPC, then `npc_ai_retry_sweep`. Run `live-db-test.ps1 debug_area_combat` and confirm that the arena test fails on `threat_empty`. If it passes, record that, keep the sweep body, skip steps 2-4 and go to step 5.
+2. Diagnose. Find what the `npc_ai_tick` path does for an NPC-vs-NPC fighter before `npc_ai_fight` that the sweep skips (hostile acquisition, a threat seed, or threat cleared between the tick and the sweep). Grep `threat_list.insert` and the NPC-vs-NPC acquisition under `crates/cell-combat/src/cell/service/npc_ai/`. Write the cause, with file:line references, in the report.
+3. Fix it server-authoritatively in `cimmeria-cell-combat` runtime code: at most 2 runtime files and about 30 changed lines. The sweep must keep the target that the tick path engaged. Return `blocked` with the diagnosis, and change nothing, if the fix needs a third runtime file, changes leash or threat behavior for player targets, or touches `death/mod.rs` or a seed.
+4. Guard. Add a cell-combat test that fails with the fix reverted. In it, an NPC-vs-NPC fighter is held by the gate, turns into tolerance, and on the retry sweep stays `Fighting` and fires, with no `threat_empty` leash. Do the revert proof.
+5. Keep `finish_aim` on the sweep path and delete the deviation sentence from its doc comment. `finish_aim` now models `message_loop`.
+6. Docs: one sentence in `docs/gameplay/npc-ai.md` "Aim gate (NM-A10)" (CRLF), only if runtime behavior changed.
+
+**Lane.**
+
+- fmt and clippy `-D warnings` on both crates.
+- `nextest -p cimmeria-cell-combat`.
+- `nextest -p cimmeria-cell npc_ai`.
+- `live-db-test.ps1 debug_area_combat` and `live-db-test.ps1 live_db`, both with 0 failed.
+
+**Rules.** The pass 4 rules 1, 4, 5, 6 and 7 apply, with the `Set-Location` path changed to the `nm-a10c` worktree. There is no merge.
+
+**Acceptance.** An aim-held NPC-vs-NPC fighter fires on its retry sweep and does not leash on `threat_empty`. The arena and castle-standoff live-DB tests pass through the production retry path. This closes N0.
+
+### A10 acceptance, amended
+
+- **A10-5 (added): open until NM-A10c.** The NPC-vs-NPC retry path is unverified, and `finish_aim` does not model it yet. TEST ONLY / NOT TESTED LIVE.
