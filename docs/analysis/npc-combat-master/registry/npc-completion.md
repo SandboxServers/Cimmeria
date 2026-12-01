@@ -29,7 +29,7 @@ Completion is not a percentage here: no row is complete, and a packet being Done
 - **Stages 1 to 10 are blank for every row.** The inspected sources (the addendum, the registers, the audit files, `npc/`) hold no original-asset check, no lab result file, no release tag and no tester note for any template. Stage 8 to 10 cells must not be filled without one (M02-2).
 - **Audit or dossier**: the audit file whose heading `### <id> <name>` holds the template. `npc/jaffa-family.md` (NM-D32) is the only dossier; it is a family dossier, linked on the Jaffa rows, not a per-template dossier. Rows with no audit file say `none`.
 - **Observations** are the ids of [addendum § 2](../addendum-4-disposition.md). Observations 2.1 and 2.2 concern every combat NPC (timing and turning), so they are on every row. 2.4 applies to humanoid bodies, 2.5 to Jaffa, and 2.3, 2.6, 2.7 and 2.8 to the one template each names (ScavDog 76, Straegis Beacon 77, Ancient Drone 81, Twilla Tree 80). This mapping is this packet's inference (STRONGLY INFERRED), not her wording.
-- **Disposition**: `open: <observation ids>` for every row with an observation id (every row) (no observation has a stage 10 acceptance); `not started` where no audit covers the row. `complete` is not used: no row meets stages 1 to 10.
+- **Disposition**: `open: <observation ids>` on every row, because every row has an observation id and no observation has a stage 10 acceptance. `not started` is not used (every row is covered by an observation). `complete` is not used: no row meets stages 1 to 10.
 - **Evidence classes**: the template and family cells are CURRENT CIMMERIA IMPLEMENTATION (the roster register). No cell claims ORIGINAL CLIENT VERIFIED. The observation mapping is at most STRONGLY INFERRED.
 
 ## Matrix
