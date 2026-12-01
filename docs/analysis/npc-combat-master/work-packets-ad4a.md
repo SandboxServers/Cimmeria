@@ -241,7 +241,7 @@ Integration branch `npc-combat-master/h0-integration`, worktree `nm-h0-int`, cut
 
 ## Wave H1: turning baseline, rooted bodies, A4 checks
 
-Integration branch `npc-combat-master/h1-integration`, worktree `nm-h1-int`, cut from `origin/main` once this ledger merges, for NM-T05 and D29 (one PR, merge order T05, D29). NM-A28 ships its own PR after #2135 merges.
+Integration branch `npc-combat-master/h1-integration`, worktree `nm-h1-int`, cut from `origin/main` once this ledger merges, for NM-T05 and D29 (one PR, merge order T05, D29). NM-A28 ships its own PR after #2135 merges. NM-T08 (wave-H0 ruling, [worknotes/waveH0.md](worknotes/waveH0.md)) ships its own PR after the H0 PR merges.
 
 ### NM-T05 Yaw trace for the turning scenarios (pinning test)
 
@@ -339,3 +339,31 @@ Integration branch `npc-combat-master/h1-integration`, worktree `nm-h1-int`, cut
 
 - A28-1: all eight checks have a row with a test or an ignored test and a defect.
 - A28-2: every new passing test has a revert proof.
+
+### NM-T08 Older yaw-path docs agree with NM-T01 and NM-T04 (docs)
+
+- `Host: windows`. Agent: documentation-writer. Wave: H1. Status: BlockedDependency until the wave-H0 PR merges, then Ready. Depends: wave H0 merged.
+- Branch `npc-combat-master/t08-yaw-doc-sync`, worktree `nm-t08` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/t08-yaw-doc-sync nm-t08`), its own PR to `main`. `<wt>` = `nm-t08`, `<int>` = `main`, `<ID>` = `NM-T08`.
+- Commit subject: `docs: older yaw-path docs follow NM-T01 and NM-T04 (NM-T08)`.
+- Test type: docs-only. Docs row: Analysis and Protocol (`docs/protocol/position-updates.md`); list the doc-update-map rows touched in the PR body.
+- Rules: Rules block D, with rule 2 widened to exactly the eight files of steps 1-8 (five of them outside this folder; in `addendum-4-disposition.md` only the § 1 body) and the one line of T08-4 in `re/remote-yaw-filter.md`.
+
+**Goal.** Wave H0 recorded the client's remote yaw path (NM-T01, `re/remote-yaw-filter.md`) and the remote locomotion path (NM-T04, `re/movement-rotation-integration.md`). Older docs still contradict them; T01 lists them under "Docs that disagree with this record". NM-T06 must not read a contradicting doc. New RE is out of scope: every edit copies a finding, its evidence class and its status label from the H0 record it cites, and links it.
+
+**Steps.** In each file, change only the named claim, add the link, and keep CRLF.
+
+1. `docs/protocol/position-updates.md`: the frame-layout yaw offset `+0x28` (is `+0x24`); "damping factor < 1.0" at `DAT_01816a84` (is 2.0; `DAT_01903cd4` = 0.33333); the yaw "clamp" (is a single fold by 0x4001, no clamp); replace the formula at about line 427 with the one in `re/remote-yaw-filter.md` Q2. Check the summary table row "Direction smoothing" against Q2 and Q3. Cite remote-yaw-filter.md Q2 (and § Frame layout for the offset).
+2. `docs/client/limits/timing.md` rows 17-18, and `docs/analysis/npc-combat-master/re/client-combat-timing.md` line 14: the 0.1 to 1.0 s render delay belongs to the unused BW filter, not to remote NPCs (remote-yaw-filter.md Q3). Rows 22-23 already agree; leave them.
+3. `docs/reverse-engineering/findings/client-entity-capacity.md`: answer its open question on the filter class: `USGWAvatarFilter` for mobs and players (remote-yaw-filter.md § The classes and who builds them).
+4. `docs/reverse-engineering/findings/straegis-titan-animation-path.md`: `RotationRate` occurs in `SGWGame.u` only inside the `PawnRotationRate` AnimNode variable; no `SGWGame.u` class overrides `RotationRate` (remote-yaw-filter.md Q5).
+5. `docs/analysis/npc-combat-master/re/titan-restoration.md`: at the NX-32d bullet (line 14), answer (a) (line 100) and U5 (line 127), add: narrowed by NM-T01 Q5, STRONGLY INFERRED that the client does not turn a remote pawn at `RotationRate`; the turn it draws is `SGWAvatarFilter`'s extrapolation of the yaw rows (remote-yaw-filter.md Q3), neither a snap nor a RotationRate turn. U5 stays open until the NM-V07 lab grid confirms it. At U2, link the default-tree conflict: [turning-creatures.md § 2.15](registry/turning-creatures.md#215-templates-79-and-1570-straegis-titan-walker-multi-legged).
+6. `docs/reverse-engineering/findings/horden-assets.md`: H4 is closed for the filter path: `SGWAvatarFilter::Output` writes `Actor.Velocity` every frame, so BlendBySpeed sees the moving speed (movement-rotation-integration.md § 1.1; ORIGINAL CLIENT VERIFIED for Output, the Input side per remote-yaw-filter.md Q2). At H1, add the same § 2.15 default-tree link as step 5.
+7. Each of steps 1-6 that names a line number: match on the text; line numbers are from origin/main at `763010efc`.
+8. `docs/analysis/npc-combat-master/addendum-4-disposition.md` § 1 body only: replace the preliminary inference with a two- or three-sentence summary of `provenance/uat-2026-12-01.md` and a link to it. Keep the § 1 heading text unchanged: `provenance/uat-2026-12-01.md` links to its anchor.
+
+**Acceptance.**
+
+- T08-1: each of the eight files carries the corrected claim with a link to the H0 record and that record's evidence class and status label. No new evidence and no changed status label beyond what the cited H0 record states.
+- T08-2: `git grep -n "damping factor < 1.0\|+0x28  int      yaw" -- docs/protocol/position-updates.md` returns nothing; every `U5` hit in `re/titan-restoration.md` cites NM-T01.
+- T08-3: every relative link and anchor in the eight files resolves; the anchor `#1-deployment-provenance-of-the-2026-12-01-uat-her--3-preliminary` still exists; zero bare LF in each file.
+- T08-4: the "Docs that disagree with this record" section of `re/remote-yaw-filter.md` gets one line: "Reconciled by NM-T08 (link)." (the ninth file edit, that line only).

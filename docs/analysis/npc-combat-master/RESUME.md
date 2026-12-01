@@ -4,14 +4,14 @@ Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md). Fina
 
 ## State (2026-12-01, origin/main ba4f1b330)
 
-- Merged since 77856b5d4: #2134, #2135 (A4), #2136 (K06, patch not lab-loaded), #2137 (E2), #2138 (B07a, B07b), #2139 (addendum 4), #2140 (D32), #2141 (T05, D29), #2142 (A29).
-- Open: #2143 (wave H0: P01, T01..T04); #2144 (NM-A28, review fix pass 1 at d59ee83f6).
+- Merged since 77856b5d4: #2134, #2135 (A4), #2136 (K06, patch not lab-loaded), #2137 (E2), #2138 (B07a, B07b), #2139 (addendum 4), #2140 (D32), #2141 (T05, D29), #2142 (A29), #2143 (wave H0: P01, T01..T04), #2144 (NM-A28).
+- Open: none from the earlier waves; PR #2145 (final directive) carries this ledger.
 - The final directive adds 13 packets: J0 (Q01, Q02, H01, H02, H04a, H04b), J1 (H03, H05, H06a, H06b), J2 gated (H03b, H04c, Q03), and amends D34, M02, C15b, V01, D18, A30, T06, B14 (rule 11 met).
 - Nothing is live-verified. No campaign patch has been client-loaded.
 
 ## Next actions (in order)
 
-1. Finish NM-A28's review loop (pass 2 on #2144); merge #2143 after its review.
+1. Dispatch NM-T08 (older yaw-path docs; H0 merged).
 2. Dispatch wave J0: NM-Q01 first (one PR per packet); H01, H02, H04a, H04b in parallel. Q02 after Q01 merges; it writes the first checkpoint, then runs every 24 h.
 3. Continue H2..H4 and A6 (A24, A26a, A26b, A27 Ready) per README § Waves; J1 as slots free.
 4. Ask D-NM43 when Q01 marks the first test batch ready (non-blocking; D-NM22 and D-NM26 stand until then).
