@@ -138,11 +138,11 @@ Finding kinds, in the order they are checked:
 
 ## Wave E3
 
-Integration branch `npc-combat-master/e3-integration`, worktree `nm-e3-int`. Starts once waves E2, C3 and D2 have merged (it reads `registry/roster-defects.md` from NM-E07 and appends to the presentation files NM-C13 creates). Merge order: NM-E11, E12, E13, E14, E15. One PR for the wave.
+Integration branch `npc-combat-master/e3-integration`, worktree `nm-e3-int`. Starts once waves E2, C3 and D2 have merged (it reads `registry/roster-defects*.md` from NM-E07b..f and appends to the presentation files NM-C13 creates). Merge order: NM-E11, E12, E13, E14, E15. One PR for the wave.
 
 How every E3 packet works (D-NM23 point 5):
 
-- **Spec at gate.** Before dispatch the architect reads the rows of `registry/roster-defects.md` routed to the packet (C13) and rewrites its **Files**, **Families** and test lists with the exact rows. A packet with more than about eight families splits at gate into `NM-E11a`, `b`, ... with the same shape and a share of the id block.
+- **Spec at gate.** Before dispatch the architect reads the rows of `registry/roster-defects*.md` routed to the packet (C13) and rewrites its **Files**, **Families** and test lists with the exact rows. A packet with more than about eight families splits at gate into `NM-E11a`, `b`, ... with the same shape and a share of the id block. For each routed row whose Evidence says Known limitation, whose `Original asset (C15)` is not `absent-verified`, or whose `Alternative binding` is `owed`, the gate spec's first step is the C15 original-asset search and the alternative-binding search (C13a, [work-packets-e2.md](work-packets-e2.md#contract-c13a-defect-registers-amends-c13)). Record both results in the row before any fix. A row reaches limitations.md only as `absent-verified` + `none-found`, or by owner decision.
 - **Fixes are family-level.** One seed change per family (a body family, a weapon class or an ability set), applied to every template the register lists for it, never one template at a time. A family with no evidence-backed fix keeps its defect row open with the packet that would resolve it.
 - **Verification is per template.** For every template the family fix touches, one live-DB assertion names that template id, so a template that drops out of the family fails by name.
 - **No overlap.** The gate gives each seed file to one E3 packet. If two packets must touch the same file, the later one in merge order depends on the earlier one being Integrated and starts from the integration branch after it. Rows in the presentation files stay inside the packet's own C10 marker block, appended at the end of the file (NM-C13 created no block for E3 packets).
@@ -150,10 +150,10 @@ How every E3 packet works (D-NM23 point 5):
 
 ### NM-E11 Roster appearance and equipment fixes
 
-- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E11; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
+- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: the E2 PR (NM-E07a..f) merged and its rows routed to NM-E11; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
 - Branch `npc-combat-master/e11-roster-appearance`, worktree `nm-e11` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e11-roster-appearance nm-e11`), integration branch `npc-combat-master/e3-integration`.
 - Commit subject: `fix(seeds): roster appearance and equipment, per family (NM-E11)`.
-- Test type: live-DB. Findings: NF-13, NF-16. Docs rows: Seeds: row comments citing the audit row; Analysis: the closed rows in `registry/roster-defects.md`.
+- Test type: live-DB. Findings: NF-13, NF-16. Docs rows: Seeds: row comments citing the audit row; Analysis: the closed rows in `registry/roster-defects*.md`.
 
 **Goal.** The audited templates look and hold what the original did: body set, body components, colours, and the equipped weapon or tool, for every `appearance` and `equipment` row of the defect register.
 
@@ -188,10 +188,10 @@ How every E3 packet works (D-NM23 point 5):
 
 ### NM-E12 Roster animation and event-binding fixes
 
-- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E12; NM-C13 merged; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
+- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: the E2 PR (NM-E07a..f) merged and its rows routed to NM-E12; NM-C13 merged; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
 - Branch `npc-combat-master/e12-roster-animation`, worktree `nm-e12` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e12-roster-animation nm-e12`), integration branch `npc-combat-master/e3-integration`.
 - Commit subject: `fix(seeds): roster attack, hit and death bindings, per family (NM-E12)`.
-- Test type: live-DB. Findings: NF-07, NF-08, NF-09, NF-13. Docs rows: Seeds: row comments citing the binding registry (C5); Analysis: the closed rows in `registry/roster-defects.md`.
+- Test type: live-DB. Findings: NF-07, NF-08, NF-09, NF-13. Docs rows: Seeds: row comments citing the binding registry (C5); Analysis: the closed rows in `registry/roster-defects*.md`.
 
 **Goal.** Every audited template plays its own attack, hit and death sequences: `animation` and `event binding` rows (a template's `event_set_id`, its sequences, and its `npc_ability_presentation` rows), only where the C5 binding registry says `server-row-possible`.
 
@@ -226,10 +226,10 @@ How every E3 packet works (D-NM23 point 5):
 
 ### NM-E13 Roster effect and sound fixes
 
-- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E13; NM-C09 merged; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
+- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: the E2 PR (NM-E07a..f) merged and its rows routed to NM-E13; NM-C09 merged; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
 - Branch `npc-combat-master/e13-roster-effects`, worktree `nm-e13` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e13-roster-effects nm-e13`), integration branch `npc-combat-master/e3-integration`.
 - Commit subject: `fix(seeds): roster combat effects and sounds, per family (NM-E13)`.
-- Test type: live-DB. Findings: NF-10, NF-11, NF-13. Docs rows: Seeds: row comments citing NM-C09 and the binding registry; Analysis: the closed rows in `registry/roster-defects.md`.
+- Test type: live-DB. Findings: NF-10, NF-11, NF-13. Docs rows: Seeds: row comments citing NM-C09 and the binding registry; Analysis: the closed rows in `registry/roster-defects*.md`.
 
 **Goal.** `effect` and `sound` rows: the projectile, impact and persistent effects and the combat sounds each family's original resources provide (NM-C09 inventory), and nothing where the resource is missing (it stays on NM-C09's missing list).
 
@@ -263,10 +263,10 @@ How every E3 packet works (D-NM23 point 5):
 
 ### NM-E14 Roster movement and targeting fixes
 
-- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E14; NM-B04 merged; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
+- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: the E2 PR (NM-E07a..f) merged and its rows routed to NM-E14; NM-B04 merged; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
 - Branch `npc-combat-master/e14-roster-movement`, worktree `nm-e14` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e14-roster-movement nm-e14`), integration branch `npc-combat-master/e3-integration`.
 - Commit subject: `fix(seeds): roster reach, cover, patrol and aggro, per family (NM-E14)`.
-- Test type: live-DB. Findings: NF-06, NF-14, NF-13. Docs rows: Seeds: row comments; Gameplay: `docs/gameplay/npc-ai.md` only if a family default changes; Analysis: the closed rows in `registry/roster-defects.md`.
+- Test type: live-DB. Findings: NF-06, NF-14, NF-13. Docs rows: Seeds: row comments; Gameplay: `docs/gameplay/npc-ai.md` only if a family default changes; Analysis: the closed rows in `registry/roster-defects*.md`.
 
 **Goal.** `movement` and `targeting` rows: melee reach and body radius (contract C8), cover use, patrol path, wander, and aggro and assist radii per family, from evidence (NM-B03, B05, B06 rows or the audits).
 
@@ -300,10 +300,10 @@ How every E3 packet works (D-NM23 point 5):
 
 ### NM-E15 Roster combat lifecycle fixes
 
-- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: NM-E07 merged and its rows routed to NM-E15; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
+- `Host: windows`. Agent: packet-coder. Wave: E3. Status: BlockedDependency. Depends: the E2 PR (NM-E07a..f) merged and its rows routed to NM-E15; NM-V03 and NM-V04 done or recorded `Test blocked`; spec at gate.
 - Branch `npc-combat-master/e15-roster-lifecycle`, worktree `nm-e15` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/e15-roster-lifecycle nm-e15`), integration branch `npc-combat-master/e3-integration`.
 - Commit subject: `fix(seeds): roster hostility, respawn, reset and corpse rows, per family (NM-E15)`.
-- Test type: live-DB. Findings: NF-15, NF-16, NF-21. Docs rows: Seeds: row comments; Analysis: the closed rows in `registry/roster-defects.md`.
+- Test type: live-DB. Findings: NF-15, NF-16, NF-21. Docs rows: Seeds: row comments; Analysis: the closed rows in `registry/roster-defects*.md`.
 
 **Goal.** `lifecycle` rows: hostility and faction, respawn timers and respawners, reset and leash, corpse and loot hand-off, and peaceful variants that must stay passive, per family.
 

@@ -51,10 +51,12 @@ NM-D10's `pfxDart` row (D0 in [re/staff-projectile.md § 4](re/staff-projectile.
 
 ## 3 Known limitations (no patch proposed)
 
+Entry rule (r3d, 2026-12-01, [work-packets-r3d.md § Amendments](work-packets-r3d.md#amendments-to-existing-packets)): a CP-L row carries (1) a C15 search status per asset tree listed in `re/asset-trees.md` (NM-C15a); (2) the NM-C09b or NM-C13c route trail, each route tried with the reason it was rejected; (3) the D-NM27 condition that applies. A row without all three is pending, not a limitation. The 33 claims checked against this rule: [worknotes/known-limitation-audit.md](worknotes/known-limitation-audit.md).
+
 | Id | What | Evidence | Status |
 |---|---|---|---|
-| CP-L1 | Sound M7: Battle Walker 70 and Ancient Drone 81 have no attack, hit or death sound. `MOB_BattleWalker`, `MOB_AncientDrone` and `KD_MOBs` name no FMOD path, and the ini has only two mob projects | [re/sound-inventory.md](re/sound-inventory.md) M7. ORIGINAL CLIENT VERIFIED (absence) | Known limitation. The asset is absent in the client; no patch is proposed, because a patch would have to invent a sound (D-NY2) |
-| CP-L2 | Sound M8: Straegis 77, 78 and 79 have no body attack or death sound; no Straegis mob FEV exists. The beam family `abil_strae` is present but not activated | [re/sound-inventory.md](re/sound-inventory.md) M8 and § 3 item 2 | Known limitation for body sounds; the beam family is a seed matter, not a client one. Evidence: ORIGINAL CLIENT VERIFIED (absence of a mob FMOD path) / Known limitation |
+| CP-L1 | Sound M7: Battle Walker 70 and Ancient Drone 81 have no attack, hit or death sound. `MOB_BattleWalker`, `MOB_AncientDrone` and `KD_MOBs` name no FMOD path, and the ini has only two mob projects | [re/sound-inventory.md](re/sound-inventory.md) M7. ORIGINAL CLIENT VERIFIED (absence, QA tree only) | **Pending NM-C09b** (r3d). Not exhausted: the `weapAsg drone_attack_*` banks (present, not activated), the Seq-effect `sfx1` route and the Editor-download tree are untried (audit row 1). No patch is proposed: a patch would have to invent a sound (D-NY2) |
+| CP-L2 | Sound M8: Straegis 77, 78 and 79 have no body attack or death sound; no Straegis mob FEV exists. The beam family `abil_strae` is present but not activated | [re/sound-inventory.md](re/sound-inventory.md) M8 and § 3 item 2. ORIGINAL CLIENT VERIFIED (absence of a mob FMOD path, QA tree only) | **Pending NM-C09b** (r3d). Not exhausted: the Editor-download tree and a donor body bank are untried; the `abil_strae` mapping is BD-L3 (audit row 2). The beam family is a seed matter, not a client one |
 
 ## 4 Pending rows (packet not merged)
 
@@ -74,6 +76,6 @@ The packet owns its row. This register lists it, and does not copy it, so there 
 1. CP-06, CP-07: D-NM27 (new export or a recorded limitation) is the single decision that unblocks the body-81 patch.
 2. CP-08, CP-09, CP-10, CP-11: each is an OD-5 request; the K09 cuts wait on it ([owner-decisions.md § OD-5](owner-decisions.md#od-5-a-client-patch-outside-the-approved-set-nm-k09-cuts)).
 3. CP-05: the architect cuts the K09 packet and confirms the D-NM10 scope reading.
-4. Ability ids 3500-3503 and 3510 show `<Unknown Ability>` on the client (D-NX4): [registry/ability-evidence.md](registry/ability-evidence.md) marks it as needing a client patch decision. No row here yet; the coordinator adds one if the owner asks.
+4. Ability ids 3500-3503 and 3510 show `<Unknown Ability>` on the client (D-NX4): [registry/ability-evidence.md](registry/ability-evidence.md) marks it as needing a client patch decision. No row here yet. A server-side route comes first: NM-C13c ([work-packets-c4.md](work-packets-c4.md#nm-c13c-animation-donors-hit-keys-and-ability-id-candidates)) lists client-known ids with the same effect, and BD-L5 ([owner-decisions.md](owner-decisions.md#bd-l5-server-remap-of-unknown-ability-ids)) decides the remap. A row is added here only if the owner chooses a client patch instead.
 5. NF-18 and D-NM9 (Horden) are decided NO (README.md decision D-NM9): no reconstruction and no patch row.
 6. Every client-side claim in this file is Not tested live. NM-V03 and NM-V04 are where a row becomes verified.
