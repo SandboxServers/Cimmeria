@@ -2,7 +2,7 @@
 
 Purpose: the Debug Area proves single NPCs on flat ground. Combat must also be checked on real terrain, navmesh, collision and groups. This register lists one row per site, picked from the seed spawn files, for the combat validation in the lab.
 
-Search (C15): read `db/resources/Worlds/Seed/spawnlist*.sql` excluding the `spawnlist_debug_area*` files (474 spawn rows in 19 files), the navmesh file listing under `data/spaces/`, `registry/roster-owners.md` (family owners) and §20.1 of `evidence/lomiada-addendum-2026-12-01.txt`. Scope is these files only, not a full-tree search. Evidence for seed rows: CURRENT CIMMERIA IMPLEMENTATION. Terrain and cover claims: STRONGLY INFERRED from tag names and spawn layout, not yet walked in the lab.
+Search (C15): read `db/resources/Worlds/Seed/spawnlist*.sql` excluding the `spawnlist_debug_area*` files (474 spawn rows in 9 files), the navmesh file listing under `data/spaces/`, `registry/roster-owners.md` (family owners) and §20.1 of `evidence/lomiada-addendum-2026-12-01.txt`. Scope is these files only, not a full-tree search. Evidence for seed rows: CURRENT CIMMERIA IMPLEMENTATION. Terrain and cover claims: STRONGLY INFERRED from tag names and spawn layout, not yet walked in the lab. C15 status: `not-searched-exhaustively` (not searched: scripted `spawn_entity` steps and spawn tables outside `db/resources/Worlds/Seed/`). In-game status: Not tested; no site was visited in the lab.
 
 ## Family coverage (F08-1)
 
