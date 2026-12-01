@@ -106,11 +106,11 @@ Labels:
 
 | Quantity | Value | Source |
 |---|---|---|
-| Clip trigger | accumulated `|YawOffset|` **greater than 16384 (90°)** while the node has weight | cooked `TransitionThresholdAngle = 0.0`, `RotTransitions = [{16384, Rt}, {−16384, Lt}]`; GetBestIndex condition `|RotationOffset| − Threshold < |predicted|` |
+| Clip trigger | accumulated `abs(YawOffset)` **greater than 16384 (90°)** while the node has weight | cooked `TransitionThresholdAngle = 0.0`, `RotTransitions = [{16384, Rt}, {−16384, Lt}]`; GetBestIndex condition `abs(RotationOffset) − Threshold < abs(predicted)` |
 | Script default (not cooked) | 4096 (22.5°) threshold with ±90° and ±180° entries: it would fire past 67.5° | Editor-download `SGWAnim_TurnInPlace.uc` defaults |
 | Prediction while a clip plays | `predicted = YawOffset + PawnRotationRate × remaining clip time`; a new clip starts only if the best index has the **opposite** sign | GetBestIndex `0x00e8d670`; TickAnim |
 | Clip blend in / out | 0.10 s (`TransitionBlendTime`) | cooked / script default |
-| Early blend-out | non-looping clip, target weight ≠ 0 and `|PawnRotationRate| ≤ 1e-4` (the pawn stopped turning) | TickAnim, double at `0x01816aa0` |
+| Early blend-out | non-looping clip, target weight ≠ 0 and `abs(PawnRotationRate) ≤ 1e-4` (the pawn stopped turning) | TickAnim, double at `0x01816aa0` |
 | Unwind rate during the clip | 16384 / 0.833 s ≈ 19,660 units/s ≈ 108°/s | Q2, Q3 |
 | Upper-body twist | linear in `YawOffset`, full at 90° | Q3 |
 | "Stationary" (node has weight) | filter speed under **30 units/s** (Idle band of StandingBlendBySpeed `0, 30, 500, 900`; Crouching `0, 30, 300, 900`) | cooked `Constraints` |
@@ -133,7 +133,7 @@ Labels:
 - `SGWAvatarFilter::Input` `0x00e81970`:
   - It snaps position and rotation when the implied speed exceeds 2500 (`0x451c4000`) or flag `+0x21C` bit 1 is set.
   - Otherwise it damps the yaw rate: `(wrappedDelta × 2 / dt + oldRate) / 3`.
-  - The angle step folds by 0x4001, not a modulo ([docs/client/limits/timing.md](../../../client/limits/timing.md), row "Velocity smoothing"), so a row-to-row yaw jump above about 90 degrees gives a wrong yaw rate. STRONGLY INFERRED (prior doc); the effect on the turn node is UNRESOLVED.
+  - The angle step folds by 0x4001, not a modulo ([docs/client/limits/timing.md](../../../client/limits/timing.md), row "Velocity smoothing"), so a row-to-row yaw jump above about 90 degrees gives a wrong yaw rate. ORIGINAL CLIENT VERIFIED (NM-T01 Q2: a single fold, not a modulo); the effect on the turn node is UNRESOLVED.
 - `SGWAvatarFilter::Output` `0x00e81dc0` extrapolates yaw from the last sample by that rate and writes `pawn+0xEC`/`+0xE8` every frame. A remote pawn therefore turns continuously between rows, and the turn node sees a non-zero `PawnRotationRate` while it turns.
 - `ResetTurnInPlace` `0x00e7b3f0` (zero the offset, stop the clip) has four callers found (none per-frame; whether each is local-player-only was not checked): a console command handler `0x00c7a7f0`, `GameProxyPlayer` setup `0x00de8670` and level change `0x00df27f0`, and a stats routine at `0x00dee8ee`.
 

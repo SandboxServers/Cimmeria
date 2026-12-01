@@ -240,7 +240,7 @@ Body class is read from the limb bone names, which are noted in each row. A clas
 
 - **Rig:** `Leg01-07`, `LegControl01-07`.
 - **AnimTree:** `MOB_StraegisTitan_Animtree` [30] → BlendBySpeed [12] {Idle → BlendList [13] → `sIdle1` 2.667, Walking → `sWalkF` 2.0, Running → `sRunF` 2.0}.
-- **Body set:** `BS_MOB_StraegisTitan` [32] has `AnimationTreeName` None, so no tree runs at runtime (`re/titan-restoration.md`).
+- **Body set:** `BS_MOB_StraegisTitan` [32] has no `AnimationTreeName` property (absent; `re/titan-restoration.md` NX-04 § 4). NM-T03a § 2 reads an absent property as the `Default__BodySet` value `SGWAnimTrees.AvatarAnimTree` (STRONGLY INFERRED), which would give the Titan the Avatar tree; `re/titan-restoration.md` assumes none. UNRESOLVED (C15: not searched exhaustively); the lab read of BodySet `+0x74` (`re/titan-restoration.md` U2) decides.
 - **Name:** `AimBone` is a name only (S5).
 - **Whole mesh rotates:** yes.
 
@@ -248,8 +248,8 @@ Body class is read from the limb bone names, which are noted in each row. A clas
 
 | Body | Body class | Row |
 |---|---|---|
-| 1562 `MOB_AN_Android` (`BS_AN_Android` [2], tree None) | biped humanoid rig | no tree, no template; only its idle import `HF_Animation.Relaxed` (S6). Turning as § 2 defaults; locomotion: none in the package. Known limitation |
-| 72 and 1558 Horden (`BS_MOB_Horden` [1], tree None) | n/a | removed under D-NM12/D-NM9 (`bindings-organic.md` § 2.8). No row. CURRENT CIMMERIA IMPLEMENTATION |
+| 1562 `MOB_AN_Android` (`BS_AN_Android` [2], `AnimationTreeName` absent (default-tree conflict, § 2.15)) | biped humanoid rig | no tree, no template; only its idle import `HF_Animation.Relaxed` (S6). Turning as § 2 defaults; locomotion: none in the package. Known limitation |
+| 72 and 1558 Horden (`BS_MOB_Horden` [1], `AnimationTreeName` absent (default-tree conflict, § 2.15)) | n/a | removed under D-NM12/D-NM9 (`bindings-organic.md` § 2.8). No row. CURRENT CIMMERIA IMPLEMENTATION |
 | Lineups 1554-1561, 1565-1570 | as their template | same body set as the template rows above |
 | Pets 351-353 (`BS_JaffaMale`, `BS_GoauldMale`), children 140-141 (`NPC_Child_BS`) | humanoid | covered by NM-T03a `turning-humanoid.md`, not here |
 
@@ -259,7 +259,7 @@ Body class is read from the limb bone names, which are noted in each row. A clas
 |---|---|---|---|
 | quadruped | ScavDog 76, Rhinolion 75, AMBRat 74, Lenny 73, Lenny baby 1557 | rotate whole pawn; the server cap of 20000 units/s (`turn_rate.rs`) is the only turn rate the client sees | No turn node, clip, aim or controller: ORIGINAL CLIENT VERIFIED, confirmed missing from the inspected sources. `Default__Pawn` 20000 exists (ORIGINAL CLIENT VERIFIED) but the client does not apply it to a remote pawn (T01 Q5, STRONGLY INFERRED); the yaw is drawn by `SGWAvatarFilter` (T01). The server cap is CURRENT CIMMERIA IMPLEMENTATION |
 | biped creature | Carnosaur 71 | rotate whole pawn; the server cap of 20000 units/s (`turn_rate.rs`) is the only turn rate the client sees | as quadruped |
-| walker | BattleWalker 70, Fighter 78, Titan 79/1570, drone tank 1563 | rotate whole pawn; the server cap of 20000 units/s (`turn_rate.rs`) is the only turn rate the client sees | as quadruped. The Titan has no runtime tree (`re/titan-restoration.md`) |
+| walker | BattleWalker 70, Fighter 78, Titan 79/1570, drone tank 1563 | rotate whole pawn; the server cap of 20000 units/s (`turn_rate.rs`) is the only turn rate the client sees | as quadruped. The Titan's runtime tree is UNRESOLVED (§ 2.15) |
 | flyer | drone flyer 4/145/1564 | rotate whole pawn; the server cap of 20000 units/s (`turn_rate.rs`) is the only turn rate the client sees | as quadruped |
 | hover | Ancient Drone 81, Goa'uld drone 69/1396 | rotate whole pawn; the server cap of 20000 units/s (`turn_rate.rs`) is the only turn rate the client sees | As quadruped. The Ancient Drone's `Walk` and `run` clips are 0.033 s placeholders (ORIGINAL CLIENT VERIFIED, Known limitation); that they cause the reported stiffness is STRONGLY INFERRED, and they play whenever the filter velocity exceeds the Run band (item 2). A turn cannot fix that; this is for NM-T06 and the owner |
 | rooted | Twilla Tree 80/1561 (`MOB_TwillaTree.BS_MOB_TwillaTree`) | never rotate | The top half has no SkelControl or look-at node: ORIGINAL CLIENT VERIFIED (`re/twilla-upper-half.md` lines 89-91). It has no own entity, and its facing is the pawn yaw: STRONGLY INFERRED (`re/twilla-upper-half.md` line 97). So "rotate part only" is impossible without a client patch, and any server yaw change turns the whole tree. Lomiada § 2.8 asks for no turn. Matches D-NM35 and NM-D29's `ROOTED_BODY_SETS` |

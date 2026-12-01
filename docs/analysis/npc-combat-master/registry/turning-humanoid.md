@@ -50,7 +50,7 @@ Notes on the rows:
 
 - `Content\FRScript\Engine.u` export #3257 `Default__BodySet` sets `AnimationTreeName` = `SGWAnimTrees.AvatarAnimTree` (**O**).
 - Jaffa, Goa'uld and Asgard body sets override it with their own tree (**O**, the `AnimationTreeName` property of each export in the table).
-- Human male, Human female, Android and Degenerated Asgard carry no `AnimationTreeName`, so they keep the class default `AvatarAnimTree` (absence of the property is **O**; that an absent property means the class default is **S**, from UE3 serialisation).
+- Human male, Human female, Android and Degenerated Asgard carry no `AnimationTreeName`, so they keep the class default `AvatarAnimTree` (absence of the property is **O**; that an absent property means the class default is **S**, from UE3 serialisation). The same reading would give the Titan (`re/titan-restoration.md`) and Horden (`horden-assets.md` H1) body sets `AvatarAnimTree`, which those documents assume they lack; UNRESOLVED, see [turning-creatures.md § 2.15](turning-creatures.md#215-templates-79-and-1570-straegis-titan-walker-multi-legged).
 - `SGWAnimTrees.upk` holds four AnimTrees: #252 `AsgardAnimTree`, #253 `AvatarAnimTree`, #254 `GoauldAnimTree`, #255 `JaffaAnimTree`. Every node is outered to its tree (**O**).
 
 ## 3. The turn mechanism in the four humanoid trees
@@ -181,7 +181,8 @@ No species has a different turn angle, turn clip length, threshold or rotation r
 
 ## 8. Open questions
 
-1. Does the native turn node use `PawnRotationRate`, and for a remote NPC is the pawn's rotation driven by `RotationRate` or by the server's yaw updates? (U5, UNRESOLVED; narrowed by NM-T01 Q5, see § 1 and line 138.)
+1. For a remote NPC, is the pawn's rotation driven by `RotationRate` or by the server's yaw updates? (U5, UNRESOLVED; narrowed by NM-T01 Q5, see § 1 note 1 and § 4. The node's own use of `PawnRotationRate` is answered by NM-T02 Q3 and Q5: it is the per-frame yaw delta over dt, used for the clip prediction.)
 2. How does the Degenerated Asgard animate with no stance sets? (`unresolved`.)
 3. Which body set does a Serrakin NPC wear? (`not exhaustive`.)
 4. Which `AnimNodeSequence` under each `BlendByDirection` names which walk or run clip? The binding is **S** from the clip names; the node `AnimSeqName` values were not read.
+5. Does a BodySet without `AnimationTreeName` run `Default__BodySet`'s tree at runtime? (Titan, Horden, Android; `unresolved`.)

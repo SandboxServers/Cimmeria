@@ -161,7 +161,8 @@ Each item names the rows the server should send at 10 rows per second, with no t
 
 ### 6.1 Pursuit start
 
-1. **Turn first, standing.** Rows with the position unchanged and yaw stepping toward the first leg's heading at the turn rate, until the remaining error is at most about 30-40°.   - The filter then sees zero displacement, so `Velocity` stays under 180 UU/s and the ScavDog plays idle (§ 1.1, § 1.2). The quadruped pivots in place instead of running sideways (§ 2).
+1. **Turn first, standing.** Rows with the position unchanged and yaw stepping toward the first leg's heading at the turn rate, until the remaining error is at most about 30-40°.
+   - The filter then sees zero displacement, so `Velocity` stays under 180 UU/s and the ScavDog plays idle (§ 1.1, § 1.2). The quadruped pivots in place instead of running sideways (§ 2).
    - A humanoid gets its `TurnInPlace` clips (§ 1.3) only for an accumulated turn over 90 degrees while the filter speed is under 30 UU/s (NM-T02 Q5, T02-3 rows 2-3); a smaller turn gives the torso twist only.
    - 40° is the humanoid `DirTolerance`; the dog has no tolerance, so smaller is better.
 2. **Then move along the facing.** The first moving rows place the position along the current yaw, not the raw leg. One or two rows at a walk-band speed (180-350 UU/s for the dog, 30-500 for the Jaffa) can soften the idle-to-run pop. This is optional: the blend already eases in over `BlendUpTime` 0.1 s for the dog and 0.3 s for the Jaffa (§ 1.2, § 1.3).
@@ -178,7 +179,8 @@ Each item names the rows the server should send at 10 rows per second, with no t
 
 ### 6.3 Pursuit stop
 
-1. **Stop the position first.** The last moving row lands on the stop point. The following rows repeat the same position, so the filter's velocity falls below 180 UU/s and the dog drops to idle over `BlendDownTime` 0.1 s (§ 1.1, § 1.2). The existing `stop_npc_movement` then `face_target` order at `chase/mod.rs:136-137` and `:376-379` already does this (§ 5).2. **Then turn to face**, with yaw-only rows at the turn rate. The dog pivots in idle and the humanoid plays `TurnInPlace` only for an accumulated turn over 90 degrees while the filter speed is under 30 UU/s (NM-T02 Q5, T02-3 rows 2-3) (§ 1.3, § 2).
+1. **Stop the position first.** The last moving row lands on the stop point. The following rows repeat the same position, so the filter's velocity falls below 180 UU/s and the dog drops to idle over `BlendDownTime` 0.1 s (§ 1.1, § 1.2). The existing `stop_npc_movement` then `face_target` order at `chase/mod.rs:136-137` and `:376-379` already does this (§ 5).
+2. **Then turn to face**, with yaw-only rows at the turn rate. The dog pivots in idle and the humanoid plays `TurnInPlace` only for an accumulated turn over 90 degrees while the filter speed is under 30 UU/s (NM-T02 Q5, T02-3 rows 2-3) (§ 1.3, § 2).
 3. Do not send a yaw-only turn and a final positional step in the same row. In today's tick order (§ 5) that row shows the forward run while turning.
 4. Arrival on the last waypoint keeps the last leg's heading (`npc_movement.rs:185-187`). That is fine provided 6.2 has already aligned the yaw.
 
