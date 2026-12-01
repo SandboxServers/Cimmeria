@@ -81,7 +81,7 @@ Source: `db/resources/Entities/Tables/entity_templates.sql`. C18: Current Cimmer
 | `Aggression` | none as such | `aggro_radius` (109), `assist_radius` (117) and `faction` stand in |
 | `followMinDistance`, `followMaxDistance` | `follow_min_distance`, `follow_max_distance` (80-81) | |
 
-`use_cover` appears 348 times across 15 seed files (one table definition plus the template rows). The NA22 note at `db/resources/Entities/Seed/entity_templates.sql:8` says it is set on the Cellblock and Castle combat templates (ranged guards true, the two retrieval drones false) and left NULL elsewhere. A per-row tally of true / false / NULL was not made (`not-searched-exhaustively`).
+`use_cover` appears 348 times across 15 seed files (one table definition plus the template rows). The NA22 note at `db/resources/Entities/Seed/entity_templates.sql:8` says it is set on the Cellblock and Castle combat templates (ranged guards true, the two retrieval drones false) and left NULL elsewhere. Tally of the single-line `INSERT INTO entity_templates` rows in `db/resources/Entities/Seed/entity_templates*.sql` (568 rows): `use_cover` true 18, false 87, explicit NULL 233, column omitted (so NULL) 230. The multi-line insert at `entity_templates_tollana.sql:16` (templates 420 and 421) is not in the tally. The 348 matching lines are the table file, comments and these rows.
 
 ### 1.4 Legacy code that reads them
 
@@ -184,7 +184,7 @@ There is no `roleId`, `intelligenceId`, `CombatStance` or ideal-range value on t
 | S5 | client `Working\SGWGame\Config\*.ini` | whole files | stubs, no AI content | `not-found-by-search` |
 | S6 | client `Working\Engine\Config\*.ini` | `cover\|stance\|role\|archetype\|sniper\|tactic\|flank\|AIController\|mobtype\|SGWMob` | no AI content | `not-found-by-search` |
 | S7 | `db/resources/` | `role\|archetype\|intelligence` | 1897 matching lines in 83 files; no mob role column | `not-searched-exhaustively` |
-| S8 | `db/resources/` | `use_cover` | 348 hits, 15 files; per-row values not tallied | `not-searched-exhaustively` |
+| S8 | `db/resources/` | `use_cover` | 348 matching lines, 15 files (14 seed files and the table); tallied in section 1.3 | `not-searched-exhaustively` (source not tallied: `entity_templates_tollana.sql:16`) |
 | S9 | `crates/` | `roleId\|useCover\|IdealRange\|CombatStance\|intelligenceId\|mobTypeId\|bCoverFromTarget` | doc comments and the unrelated pawn combat-stance bit | `absent-verified` (readers) |
 | S10 | client binaries (NM-H04a E6) | flank, roleid, intelligenceid, tactic | no hits | `not-found-by-search` |
 
