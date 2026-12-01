@@ -2,11 +2,12 @@
 
 Packet: NM-T03a (docs only, no runtime change). Answers Lomiada's addendum § 7.2 for humanoids; creatures are NM-T03b. Spec: `work-packets-ad4a.md`, section `NM-T03a`. Body-set list: [bindings-humanoid.md](bindings-humanoid.md).
 
-Status: TEST ONLY / NOT TESTED LIVE. Every fact below comes from the cooked client packages, read with a Python tagged-property walk over `tools/upk_parser.py`. No lab run and no live client were used. Whether a remote NPC actually plays these turns is the subject of NM-T02 (`re/humanoid-turn-in-place.md`) and is not claimed here.
+Status: TEST ONLY / NOT TESTED LIVE. Every fact below comes from the cooked client packages, read with a Python tagged-property walk over `tools/upk_parser.py`. No lab run and no live client were used. Whether a remote NPC actually plays these turns is the subject of NM-T02 (`re/humanoid-turn-in-place.md`, not yet merged at this commit) and is not claimed here.
 
 ## How to read this file
 
 - Evidence classes (contract C2): **O** = ORIGINAL CLIENT VERIFIED, **S** = STRONGLY INFERRED, **R** = RECONSTRUCTED, **U** = UNRESOLVED. No row here uses EARLIEST LEGACY DATA or CURRENT CIMMERIA IMPLEMENTATION.
+- Status labels (contract C2): O = Original asset verified, S = Strongly inferred, R = Reconstructed, U = Unresolved. Every result is also Not tested live.
 - Search status: the ten classes of contract C15 as amended in `work-packets-ad4c.md` § "Contract C15 amendment". The short forms used in the tables are:
   - `confirmed` = confirmed original asset
   - `not found` = not found by the searches performed
@@ -26,16 +27,16 @@ One row per humanoid body set. "Turn clips" lists the clips the turn-in-place pl
 
 | Body set (package, export) | Species | AnimTree | Turn-in-place node | Turn clips | Upper-body aim offset | Walk, run, strafe clips | Class RotationRate | Evidence | C15 status |
 |---|---|---|---|---|---|---|---|---|---|
-| `BS_HumanMale` (`BS_HumanMale.upk` #57) | Human male | `SGWAnimTrees.AvatarAnimTree`, by default (§ 2) | yes | `sTurnR`, `sTurnL`, `cTurnR`, `cTurnL`, 0.83 s each | yes: `TurnOffset` + 2 `AimOffset` + `FingerOffset` + `LShldrOffset` | `sWalkF/B/L/R` 0.93; `sRunF/B/L/R` 0.80; `cWalkF/B/L/R` 1.33; `cRunF/B/L/R` 0.80 (`HM_Animation`) | 20000, inherited (§ 4) | tree O; clips O; clip-to-node binding S; rotation S | all fields `confirmed` |
-| `BS_HumanFemale` (`BS_HumanFemale.upk` #38) | Human female | `AvatarAnimTree`, by default | yes | as human male, 0.83 s (`HF_Animation`) | yes, as human male | as human male (`HF_Animation`) | 20000, inherited | as human male | all fields `confirmed` |
-| `BS_JaffaMale` (`BS_JaffaMale.upk` #52) | Jaffa male | `SGWAnimTrees.JaffaAnimTree` | yes | as human male, 0.83 s (`JM_Animation`) | yes: `TurnOffset` + 2 `AimOffset` | as human male, except `sWalkL`/`sWalkR` are 0.97 s in one stance set (§ 3.3) | 20000, inherited | as human male | all fields `confirmed` |
-| `BS_JaffaFemale` (`BS_JaffaFemale.upk` #38) | Jaffa female | `JaffaAnimTree` | yes | as human male, 0.83 s (`JF_Animation`) | yes, as Jaffa male | as human male (`JF_Animation`) | 20000, inherited | as human male | all fields `confirmed` |
-| `BS_GoauldMale` (`BS_GoauldMale.upk` #51) | Goa'uld male | `SGWAnimTrees.GoauldAnimTree` | yes | as human male, 0.83 s (`GM_Animation`) | yes: `TurnOffset` + 2 `AimOffset` | as human male (`GM_Animation`) | 20000, inherited | as human male | all fields `confirmed` |
-| `BS_GoauldFemale` (`BS_GoauldFemale.upk` #41) | Goa'uld female | `GoauldAnimTree` | yes | as human male, 0.83 s (`GF_Animation`) | yes, as Goa'uld male | as human male (`GF_Animation`) | 20000, inherited | as human male | all fields `confirmed` |
-| `BS_Asgard` (`BS_Asgard.upk` #28) | Asgard (player and NPC) | `SGWAnimTrees.AsgardAnimTree` | yes | as human male, 0.83 s (`AS_Animation`) | partial: `TurnOffset` + 1 `AimOffset`, no weapon aim profiles (§ 3.1) | `sWalkF/L/R` 0.80, `sWalkB` 0.93; `sRun*` 0.80; `cWalkF` 1.00; `cRunF` 0.80 (`AS_Animation`) | 20000, inherited | as human male | all fields `confirmed` |
-| `BS_AN_Android` (`MOB_AN_Android.upk` #2) | Android (human skeleton) | `AvatarAnimTree`, by default | yes (the Avatar tree's) | depends on the imported stance set (below) | yes (the Avatar tree's) | depends on the imported stance set | 20000, inherited | tree O; stance set S | turn and loco clips `unresolved` |
-| `BS_Degenerated_Asgard` (`NPC_Asgard.upk` #2) | Degenerated Asgard | `AvatarAnimTree`, by default | yes (the Avatar tree's) | none: the body set lists no stances | yes (the Avatar tree's) | none: no stances | 20000, inherited | tree O; no stances O; how it animates U | clips `unresolved` |
-| `NPC_Child_BS` (`NPC_Child.upk` #73) | Human child | `NPC_Child_AnimTree` (`NPC_Child.upk` #33) | no | none | no | one `Relaxed` set; not listed further | 20000, inherited | O | turn node and aim `confirmed` absent from this tree |
+| `BS_HumanMale` (`BS_HumanMale.upk` #57) | Human male | `SGWAnimTrees.AvatarAnimTree`, by default (§ 2) | yes | `sTurnR`, `sTurnL`, `cTurnR`, `cTurnL`, 0.83 s each | yes: `TurnOffset` + 2 `AimOffset` + `FingerOffset` + `LShldrOffset` | `sWalkF/B/L/R` 0.93; `sRunF/B/L/R` 0.80; `cWalkF/B/L/R` 1.33; `cRunF/B/L/R` 0.80 (`HM_Animation`) | 20000, inherited (§ 4) | tree S (class default inherited); clips O; clip-to-node binding S; rotation S | turn node, turn clips, aim offset, walk and run clip names `confirmed`; strafe clips (L and R directional clips) and RotationRate applied to a remote NPC `unresolved` |
+| `BS_HumanFemale` (`BS_HumanFemale.upk` #38) | Human female | `AvatarAnimTree`, by default | yes | as human male, 0.83 s (`HF_Animation`) | yes, as human male | as human male (`HF_Animation`) | 20000, inherited | as human male | as human male |
+| `BS_JaffaMale` (`BS_JaffaMale.upk` #52) | Jaffa male | `SGWAnimTrees.JaffaAnimTree` | yes | as human male, 0.83 s (`JM_Animation`) | yes: `TurnOffset` + 2 `AimOffset` | as human male, except `sWalkL`/`sWalkR` are 0.97 s in one stance set (§ 3.3) | 20000, inherited | as human male | as human male |
+| `BS_JaffaFemale` (`BS_JaffaFemale.upk` #38) | Jaffa female | `JaffaAnimTree` | yes | as human male, 0.83 s (`JF_Animation`) | yes, as Jaffa male | as human male (`JF_Animation`) | 20000, inherited | as human male | as human male |
+| `BS_GoauldMale` (`BS_GoauldMale.upk` #51) | Goa'uld male | `SGWAnimTrees.GoauldAnimTree` | yes | as human male, 0.83 s (`GM_Animation`) | yes: `TurnOffset` + 2 `AimOffset` | as human male (`GM_Animation`) | 20000, inherited | as human male | as human male |
+| `BS_GoauldFemale` (`BS_GoauldFemale.upk` #41) | Goa'uld female | `GoauldAnimTree` | yes | as human male, 0.83 s (`GF_Animation`) | yes, as Goa'uld male | as human male (`GF_Animation`) | 20000, inherited | as human male | as human male |
+| `BS_Asgard` (`BS_Asgard.upk` #28) | Asgard (player and NPC) | `SGWAnimTrees.AsgardAnimTree` | yes | as human male, 0.83 s (`AS_Animation`) | partial: `TurnOffset` + 1 `AimOffset`, no weapon aim profiles (§ 3.1) | `sWalkF/L/R` 0.80, `sWalkB` 0.93; `sRun*` 0.80; `cWalkF` 1.00; `cRunF` 0.80 (`AS_Animation`) | 20000, inherited | as human male | as human male |
+| `BS_AN_Android` (`MOB_AN_Android.upk` #2) | Android (human skeleton) | `AvatarAnimTree`, by default | yes (the Avatar tree's) | depends on the imported stance set (below) | yes (the Avatar tree's) | depends on the imported stance set | 20000, inherited | tree S (class default inherited); stance set S | turn and loco clips `unresolved` |
+| `BS_Degenerated_Asgard` (`NPC_Asgard.upk` #2) | Degenerated Asgard | `AvatarAnimTree`, by default | yes (the Avatar tree's) | none: the body set lists no stances | yes (the Avatar tree's) | none: no stances | 20000, inherited | tree S (class default inherited); no stances O; how it animates U | clips `unresolved` |
+| `NPC_Child_BS` (`NPC_Child.upk` #73) | Human child | `NPC_Child_AnimTree` (`NPC_Child.upk` #33) | no | none | no | `Relaxed` set only; clip names not read | 20000, inherited | O | turn node and aim `confirmed` absent from this tree; walk, run and strafe clip names `not exhaustive` |
 | `MOB_StraegisFighter` (`MOB_StraegisFighter.upk` #61) | Straegis Fighter (pet 350; not a humanoid rig, listed because `bindings-humanoid.md` lists it) | `MOB_StraegisFighter_AnimTree` | no | none | no | `sRunF` 2.00 only; no walk, no strafe | 20000, inherited | O | turn clips `confirmed` absent from the package (25 sequences, none a turn) |
 | Unas | Unas | none of its own: rides `BS_JaffaMale` | as Jaffa male | as Jaffa male | as Jaffa male | as Jaffa male | as Jaffa male | S (existing finding) | own body set `not found` (§ 5) |
 
@@ -49,7 +50,7 @@ Notes on the rows:
 
 - `Content\FRScript\Engine.u` export #3257 `Default__BodySet` sets `AnimationTreeName` = `SGWAnimTrees.AvatarAnimTree` (**O**).
 - Jaffa, Goa'uld and Asgard body sets override it with their own tree (**O**, the `AnimationTreeName` property of each export in the table).
-- Human male, Human female, Android and Degenerated Asgard carry no `AnimationTreeName`, so they keep the class default `AvatarAnimTree` (**O**: UE3 writes a tagged property only when it differs from the class default).
+- Human male, Human female, Android and Degenerated Asgard carry no `AnimationTreeName`, so they keep the class default `AvatarAnimTree` (absence of the property is **O**; that an absent property means the class default is **S**, from UE3 serialisation).
 - `SGWAnimTrees.upk` holds four AnimTrees: #252 `AsgardAnimTree`, #253 `AvatarAnimTree`, #254 `GoauldAnimTree`, #255 `JaffaAnimTree`. Every node is outered to its tree (**O**).
 
 ## 3. The turn mechanism in the four humanoid trees
@@ -172,7 +173,7 @@ The other packages were read in the QA tree only; their cross-check is `not exha
 | Asgard | Same turn node, turn angles and 0.83 s turn clips. Otherwise: 3 stances (Combat, Generic, Relaxed) instead of 9; no `BlendByAim`, no `AimPlaybackSwitch`, no `BlendByWeapon`; one aim offset without weapon profiles; `TurnOffset` also moves `DroneSocket` and `ScreenSocket`; 9 direction blends instead of 11; faster walk clips (0.80 s against 0.93 s; crouch walk 1.00 s against 1.33 s) | O |
 | Android | Human tree; its stance set is probably the human `Relaxed` | O / S |
 | Degenerated Asgard | Human tree with no stance sets: nothing to play | O; how it animates U |
-| Human child | Own tree with no turn node and no aim offset | O |
+| Human child | Own tree with no turn node and no aim offset; its walk and run clips were not read (`not exhaustive`) | O |
 | Straegis Fighter | Not a humanoid rig: no turn node, no direction blend, only `sRunF` | O |
 | Unas | None: uses the Jaffa male body | S |
 
