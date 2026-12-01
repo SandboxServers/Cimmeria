@@ -1,6 +1,7 @@
 //! Patcher tests run against small synthetic Epic-486 packages written to the
 //! temp dir, so they need no client files.
 
+mod clone_kismet_attach;
 mod depends;
 mod export_create;
 pub(crate) mod fixtures;
