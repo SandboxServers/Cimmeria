@@ -65,7 +65,9 @@ mod method_names;
 mod movement_lock;
 mod movement_telemetry;
 mod navmesh_containment;
+mod npc_combat_timing;
 pub mod npc_identity;
+pub use npc_combat_timing::{NpcCombatTiming, ProjectileTravel};
 mod npc_population;
 pub use npc_population::{spawn_instance_npcs_from_records, spawn_npcs_from_records};
 // Moved to `test_fixtures`; re-exported at its old path.
@@ -281,6 +283,8 @@ pub struct SpaceManager {
     /// template_id -> melee reach in metres from the NPC centre (NX-32c, D-NY13).
     /// Templates without a row keep `NPC_MELEE_RANGE`. Loaded from `resources.npc_melee_reach`.
     pub npc_melee_reach: HashMap<i32, f32>,
+    /// Per-ability projectile travel rows (D-NM6, NM-A16).
+    pub npc_combat_timing: NpcCombatTiming,
     /// Item → preferred container mapping from `resources.items.container_sets`.
     /// Loaded at startup so runtime item grants go into the correct inventory bag
     /// (e.g. mission items into INV_Mission, weapons into bandolier).
@@ -621,6 +625,7 @@ impl SpaceManager {
             sequence_map: HashMap::new(),
             ability_presentation: HashMap::new(),
             npc_melee_reach: HashMap::new(),
+            npc_combat_timing: NpcCombatTiming::default(),
             item_containers: HashMap::new(),
             item_event_set_abilities: HashMap::new(),
             ability_tree_catalog: crate::ability_tree::AbilityTreeCatalog::default(),
