@@ -6,7 +6,7 @@ Docs only. This note edits no register row, seed, code or other doc.
 
 ## 1. Result
 
-**No source states "312 templates", and no source of original (2009) data lists 312 NPC or creature templates.** The 570 register stays the roster of record. The owner is asking Lomiada for her source (decision BD-L1), and this note gives her one concrete guess to confirm or reject.
+**No source states "312 templates", and none of the sources searched (section 3) lists 312 NPC or creature templates; the cooked client .upk content, the agent board export and any legacy server database dump were not searched.** The 570 register stays the roster of record. The owner is asking Lomiada for her source (decision BD-L1), and this note gives her one concrete guess to confirm or reject.
 
 | Question | Answer |
 |---|---|
@@ -15,11 +15,11 @@ Docs only. This note edits no register row, seed, code or other doc.
 | Is that grouping the source? | Unconfirmed. Nothing documents it as an inventory, and a scan of about 100 column properties finds a second, unrelated 312 (section 4), so chance is a live explanation. Treat it as a question for Lomiada, not a finding. |
 | Does the register need to change? | No. All 312 ids are already in the register (148 `audit`, 163 `preserve-passive`, 1 `removed (D-NM12)`), so nothing is missing or misrouted. |
 
-Evidence classes used below: ORIGINAL EVIDENCE (the 2009 client, the Editor-download tree, the legacy Giza database), CURRENT CIMMERIA IMPLEMENTATION (seeds, register, code), UNRESOLVED.
+Evidence classes used below: ORIGINAL EVIDENCE (the 2009 client, the Editor-download tree) and the legacy Giza database is classed UNRESOLVED (a reconstruction), CURRENT CIMMERIA IMPLEMENTATION (seeds, register, code), UNRESOLVED.
 
 ## 2. Method
 
-- **Database counts.** Read-only `SELECT`s against a scratch database on the bundled Postgres whose `resources.entity_templates` holds the seeds of this branch (570 rows). Nothing was written, reloaded or run in the lab. Helper tool: `psql` from `external/postgresql_server/bin`.
+- **Database counts.** Read-only `SELECT`s against a scratch database on the bundled Postgres whose `resources.entity_templates` holds the seeds of this branch (570 rows). Nothing was written, reloaded or run in the lab. Helper tool: `psql` from `external/postgresql_server/bin`. The history rows in 3.6 came from a parser that is not in the repo; the rule is: count distinct template_id in every db/resources/Entities/Seed/entity_templates*.sql INSERT at the named revision.
 - **Seed cross-check.** A small throwaway Python parser (`python -I`, kept outside the repo) reads every `entity_templates*.sql` at a given revision. At `HEAD` it reproduces the database exactly: 570 templates, 477 `mob`, 223 with an ability set, 312 `mob` with an event set. I used the parser for the history rows in section 3.
 - **Register counts.** The register tables in `registry/roster-owners*.md`, parsed by a throwaway script. `python -I tools/npc-roster/coverage_check.py` exits 0 with no findings, so the register and the seeds agree.
 - **Grep counts.** `Select-String -Pattern '\b312\b'` over the named paths.
@@ -32,14 +32,14 @@ Evidence classes used below: ORIGINAL EVIDENCE (the 2009 client, the Editor-down
 
 | # | Source | Evidence class | Command or method | Counts it gave | 312? |
 |---|---|---|---|---|---|
-| A | `git log -S312` commits | CURRENT CIMMERIA IMPLEMENTATION | `git log -S312 --format=%h -- docs/analysis` (and each commit's diff, `git show <sha> -- docs/analysis`, lines with `\b312\b`) | 93 commits touch the pickaxe on this branch (the brief's 15 is the subset from one earlier slice); none states a template inventory | No (3.2) |
+| A | `git log -S312` commits | CURRENT CIMMERIA IMPLEMENTATION | `git log -S312 --format=%h -- docs/analysis` (and each commit's diff, `git show <sha> -- docs/analysis`, lines with `\b312\b`) | 93 commits match the pickaxe before this note's own commit (94 at HEAD) (the brief's 15 is the subset from one earlier slice); none states a template inventory | No (3.2) |
 | B | `entities.xml` copies in all worktrees | ORIGINAL (the file is the client's) | `Get-FileHash` of `entities\entities.xml` in each of 309 worktrees plus the main checkout | 302 copies, one hash; 7 worktrees lack the file; 18 entity types | No |
 | C | Client tree `entities.xml` | ORIGINAL (client install) | compare `Stargate Worlds-QA\Common\res\entities` with `entities/` of the repo | 41 of 43 files byte-identical; 1 differs (`SGWEntity.def`); 1 client-only (`editor/DO_NOT_DELETE.txt`) | No |
 | D | Client `.def` files in depth | ORIGINAL (client install) | `python -I` ElementTree count of `Properties`, `ClientMethods`, `CellMethods`, `BaseMethods` per `.def` | 36 `.def` files; 1233 members in 34 parsed files (431 properties, 172 client methods, 468 cell methods, 162 base methods) | No (3.3) |
 | E | `docs/gap-analysis*` | CURRENT CIMMERIA IMPLEMENTATION | `Select-String '\b312\b'` over `docs/gap-analysis.md` and the other `gap-analysis*` files | 0 lines | No |
 | F | SGW handoff pack v1.2 | UNRESOLVED (a third-party pack) | same grep over `docs/analysis/sgw-handoff-pack-v1.2` | 2 lines, neither about NPCs (3.4) | No |
 | G | Editor-download tree | ORIGINAL (the Editor-download tree, BD-L2) | path listing, grep of `SGWGame\Config`, `Content\XML`, `Development\Src\SGW*`, file counts by type | 7199 files under `SGWGame`; no NPC or creature template data (3.5) | No |
-| H | Project Giza references and the Giza database | ORIGINAL (the Giza-era table) | `git show 4b8dea9f2:.../entity_templates.sql` and `deprecated/db-monolithic-sql/db-deprecated/resources.sql`, rows counted by parser | **153** templates (133 mob, 14 being, 6 spawnable); 167 spawnlist rows | No (3.6) |
+| H | Project Giza references and the Giza database | UNRESOLVED (third-party reconstruction, not 2009 server data) | `git show 4b8dea9f2:.../entity_templates.sql` and `deprecated/db-monolithic-sql/db-deprecated/resources.sql`, rows counted by parser | **153** templates (133 mob, 14 being, 6 spawnable); 167 spawnlist rows | No (3.6) |
 | I | `crates/.../debug_area_combat/roster/` code | CURRENT CIMMERIA IMPLEMENTATION | file list, line counts, grep | 22 test files, no template count, 0 lines with 312 | No |
 | J | `tools/npc-roster/` output | CURRENT CIMMERIA IMPLEMENTATION | `python -I tools/npc-roster/coverage_check.py` | exit 0, no findings; the tool prints nothing on a pass; 0 lines with 312 in its files | No |
 | K | The register | CURRENT CIMMERIA IMPLEMENTATION | parse of `roster-owners.md` and `roster-owners-excluded.md` | 570 rows; groupings in 3.7 | No |
@@ -53,7 +53,7 @@ The pickaxe finds commits that add or remove the text `312` anywhere in their di
 
 | Group | Commits (short) | What `312` is |
 |---|---|---|
-| This campaign | `ca036bdc6` (#2128), `0c2a641ec` (#2105), `228cab1cc` (#2106) | template id 312, the "Debug Hub - Power Systems Crafting Station" (`not-npc`); and the packet text asking for "the 312-template inventory" (NM-E16, step 1). The latter is the only place the phrase is written, and it is a request, not a list. |
+| This campaign | `ca036bdc6` (#2128), `0c2a641ec` (#2105), `228cab1cc` (#2106) | template id 312, the "Debug Hub - Power Systems Crafting Station" (`not-npc`); and the packet text asking for "the 312-template inventory" (NM-E16, step 1). The phrase is written only in the NM-E16 packet text (work-packets-r3b.md:271) and in roster-sources.md (S1, G10); in both it is a request or a not-found record, not a list. |
 | NPC combat docs | `5abdce319` (#2089), `05564fe10` (#2083), `e80c3b262` (#2117) | the same crafting station row in the placeholder inventory; ability sequence id 312 (`KIS-SA_Sing_Target`); sequence range 309-312 |
 | UPK patcher | `4a2a98e99` (#2122), `a12994a0b` (#2119), `5c6af71c9` (#2115) | a name-table index `Dynamic [312]` and a file size containing `...704,312` |
 | Crafting | `b3c384408` (#909), `4f3e0db03` (#868) | entity templates **310 to 314** are crafting stations; a blueprint line with a `312` column |
@@ -63,7 +63,7 @@ The pickaxe finds commits that add or remove the text `312` anywhere in their di
 | Numbers in tools output | `b82e54f5b`, `ee899c2c0`, `8384862b8`, `733b183ad`, `32bb51b5d`, `2e813e7ab` | "312 events", "312.55 seconds", `$312.00` token cost |
 | Map and asset data | `c32b28714`, `2e63719d4`, `d02501165`, `ce6da5adf`, `ea992a46f` | a StaticMesh row, `"names": 312`, actor coordinates |
 | Docs prose | `ca52713b6` (#1948) | "`spawnlist.sql:1171` is `spawn_id` 412 with `template_id` 312. These are other namespaces." |
-| No visible 312 in the added lines | about 40 commits (the rest) | the match is inside a long hash, a table row or a file the diff view truncates; none of those commit subjects concerns NPC counts |
+| No visible 312 in the added lines | About 53 commits (the rest) | no whole-word 312 in the diff; the pickaxe matched 312 inside a longer number such as 1312, 13312, 3123 or 3125 (spot-checked in 5 commits); none concerns NPC counts |
 
 Conclusion for A: no commit adds or removes a statement that an inventory of 312 NPC or creature templates exists. The earlier search's reading ("none obviously about NPC counts") is confirmed by reading the diffs.
 
@@ -117,7 +117,7 @@ Closest figure: 310 `Ihpet` `.umap` files, which is the same family as the hando
 
 ### 3.6 H: Project Giza references and the Giza-era table
 
-Giza is the reconstruction the seeds started from. The table in `deprecated/db-monolithic-sql/db-deprecated/resources.sql`, and the first per-object seed (`4b8dea9f2`, 2026-03-02), are the earliest data in the repository. Both parse to the same 153 templates:
+Giza is the reconstruction the seeds started from, so it is not original evidence. The table in `deprecated/db-monolithic-sql/db-deprecated/resources.sql`, and the first per-object seed (`4b8dea9f2`, 2026-03-02), are the earliest data in the repository. Both parse to the same 153 templates:
 
 | Count | Value |
 |---|---|
@@ -153,6 +153,14 @@ The seed history gives the growth of the current table, which matters for sectio
 ## 4. Counts of the live templates table
 
 All from `resources.entity_templates` (570 rows) and `resources.spawnlist` (853 rows, 17 worlds). A "312?" of "no" also means no value within 2 unless stated.
+
+Reproduce the key counts with these queries. Run them against any database whose resources.entity_templates was loaded from the seeds at HEAD (570 rows).
+
+```sql
+SELECT count(*), count(*) FILTER (WHERE class='mob'), count(ability_set_id), count(event_set_id), count(*) FILTER (WHERE class='mob' AND event_set_id IS NOT NULL) FROM resources.entity_templates;  -- 570, 477, 223, 316, 312
+SELECT count(*), count(DISTINCT template_id) FROM resources.spawnlist;  -- 853, 517
+SELECT count(*) FILTER (WHERE class='mob'), count(*) FILTER (WHERE class IN ('mob','pet')) FROM resources.entity_templates WHERE template_id NOT BETWEEN 1410 AND 1599;  -- 310, 314
+```
 
 | Count | Value | 312? |
 |---|---|---|
@@ -210,13 +218,13 @@ Why it is a candidate: it is the set "mob templates that behave as combat-capabl
 
 Why it is not accepted as the source:
 
-- **Chance is a live explanation.** I scanned all 102 single-column values across 25 template properties and every combination of up to 3 of them, looking for a group of exactly 312 or 258 (570 minus 312). That found 29 hits. At two properties, the hits are `class = mob AND event_set not null` (312), the same set restated as `event_set not null AND flags = 0` (312), and `name_id not null AND respawn_secs null` (312, an unrelated group). The scan covers about 5 000 pairs against 570 possible counts, so a few exact hits are what chance alone produces.
+- **Chance is a live explanation.** I scanned all 102 single-column values across 25 template properties and every combination of up to 3 of them, looking for a group of exactly 312 or 258 (570 minus 312). That found 29 hits. At two properties, the hits are `class = mob AND event_set not null` (312), the same set restated as `event_set not null AND flags = 0` (312), and `name_id not null AND respawn_secs null` (312, an unrelated group). The scan covers about 5 000 pairs against 570 possible counts, so a few exact hits are what chance alone produces. (scan script not kept; the two named pair hits were re-checked by SQL and are exact: event_set_id IS NOT NULL AND flags = 0 gives 312, name_id IS NOT NULL AND respawn_secs IS NULL gives 312)
 - **No document defines the set this way.** Nothing in the repo, the board export or the handoff text names "mobs with the default event set" as an inventory.
 - **The handoff text itself never says "312".** It says "the previously established NPC and creature master inventory" (handoff line 831). The number comes from the review message, which is not committed.
 
 ## 6. Conclusion
 
-1. No original-data source (client tree, Editor-download tree, Giza table, handoff pack) lists 312 NPC or creature templates. The largest original table (Giza) has 153.
+1. None of the original-data sources searched (client tree, Editor-download tree, Giza table, handoff pack) lists 312 NPC or creature templates. The cooked .upk content was not searched. The largest original table (Giza) has 153.
 2. No repo document or commit states a 312-template inventory; every `312` is another namespace (a crafting station template, a mission id, an ability sequence, a map-file count, a line number).
 3. No count of templates, spawns, ability sets, names, looks, defs or register groups equals 312, with one exception: the 312 `mob` templates that carry the default event set (section 5). That match is unconfirmed and may be chance.
 4. **The 570 register stays the roster of record.** The register already contains all 312 candidate ids, so even if that is Lomiada's list, no template is missing and no row changes.
