@@ -6,16 +6,7 @@ Written by the architect, 2026-12-01, at origin/main 339eda7e8 (#2134). Nothing 
 
 ## 1. Deployment provenance of the 2026-12-01 UAT (her § 3; preliminary)
 
-What the architect could read without touching the colo (`gh release list`, `gh pr view`, `git rev-list` on the tags). The deployed build is **not established**: NM-P01 asks `ops` for the colo's own record.
-
-| Release tag | Published (UTC) | Commit | Contains |
-|---|---|---|---|
-| v2026-11-30.3 | 2026-11-30 18:59 | 20060acdc | #2103 (NM-B01 turn rate core, merged 2026-11-30 01:00) |
-| v2026-12-01.1 | 2026-12-01 00:23 | c12694f32 (the #2116 merge) | adds #2117 (staff-projectile research, hit coverage) and #2116 (NM-B02: every facing write routed through the 110 degrees per second cap) |
-| v2026-12-01.2 | 2026-12-01 05:06 | 7200913f7 (the #2120 merge) | adds #2120 (NM-A10, A10b, A10c, A18 aim gate) |
-| none after .2 when read | - | - | #2127 (merged 10:59), #2132 (11:35), #2134 (12:21) are in no release; #2135 (wave A4) and #2136 (K06) are unmerged |
-
-STRONGLY INFERRED, not established: if the colo ran the newest release at 14:52 local, it ran v2026-12-01.2, so her session had the stepped turning (B01, B02) and the aim gate (A10, A18), and did **not** have the ScavDog and Lenny presentation rows (#2132), the Beacon cleanup rows and melee fallback (#2127), per-ability scheduling or projectile travel (#2135), or any campaign client patch (018 and 019 are unpublished). Her time zone, the colo's container image, its deploy time, its seed revision, the published manifest and the session telemetry are what NM-P01 records. Until NM-P01 merges, no row below is called a confirmed regression.
+The colo's own record, read on 2026-12-01 at 15:01 UTC, replaces the architect's inference: the running image is revision `7200913f` (release v2026-12-01.2), swapped in at 05:08:25 UTC with the database rebuilt from that tag, so the build holds #2103, #2116, #2117 and #2120 and not #2127, #2132 or #2134, which are in no release. Her time zone, and so which of the two builds her session ran, is UNRESOLVED: any offset from UTC+0 to UTC+9 puts it on `7200913f`, UTC+10 or more on `c12694f3` (v2026-12-01.1, without #2120). The release table, the PR-by-PR deploy state and the client-side record are in [provenance/uat-2026-12-01.md](provenance/uat-2026-12-01.md).
 
 ## 2. Her § 2 observations, classified (§ 3 taxonomy)
 

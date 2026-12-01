@@ -382,7 +382,7 @@ Frame structure (0x38 bytes):
   +0x0C  float[3] position           (world position x, y, z)
   +0x18  float    speed              (scalar speed)
   +0x1C  float[3] velocity           (velocity vector x, y, z)
-  +0x28  int      yaw                (packed yaw angle, int representation)
+  +0x24  int      yaw                (packed yaw angle, int representation; +0x28 is YawVelocity, float)
   +0x30  int      pitch              (packed pitch, int representation)
   +0x34  uint8    onGround           (on-ground flag)
 ```
@@ -415,17 +415,19 @@ The ring buffer size is stored at `DAT_01e69c8c` with a minimum of 5 frames (ass
 
 2. **Velocity smoothing**: For normal movement, it **does not directly use the server's position**. Instead, it:
    - Computes a position delta between the current and previous frame
-   - Scales this delta by `DAT_01816a84` (a damping factor < 1.0) multiplied by the inverse time delta
-   - Further scales by `DAT_01903cd4` (another damping constant)
+   - Scales this delta by `DAT_01816a84` (the constant 2.0, the weight of the new sample) divided by the time delta (ORIGINAL CLIENT VERIFIED, [remote-yaw-filter.md Q2](../analysis/npc-combat-master/re/remote-yaw-filter.md#q2-the-damping-the-clamp-and-the-per-frame-formula); the yaw frame offset is in its [Frame layout](../analysis/npc-combat-master/re/remote-yaw-filter.md#frame-layout))
+   - Further scales by `DAT_01903cd4` (0.33333, the damping divisor, so each new sample carries a 1/3 weight against the old value)
    - This produces smoothed velocity that is written to the interpolation frame
    - The effect is a low-pass filter on velocity changes, preventing jerky movement
 
 3. **Angular velocity estimation**: Computes yaw and pitch angular velocities from the deltas between the new and stored angles:
    ```
-   // Angle wrapping at +/- 0x4001 (16385 angle units)
-   yawDelta = clamp(newYaw - storedYaw, -0x4001, 0x4001)
-   angularYawVelocity = (yawDelta * 2 * inverseDt + prevAngularVel) * dampingFactor
+   // One fold by 0x4001 (16385 angle units, about 90 degrees), not a clamp and not a full wrap:
+   //   d = newYaw - storedYaw; if d >= 0x4002: d -= 0x4001; if d < -0x4001: d += 0x4001
+   angularYawVelocity = ((float)(d * 2) / dt + prevAngularYawVelocity) * 0.33333
    ```
+
+The per-row formula and its constants are recorded in [remote-yaw-filter.md Q2](../analysis/npc-combat-master/re/remote-yaw-filter.md#q2-the-damping-the-clamp-and-the-per-frame-formula) (ORIGINAL CLIENT VERIFIED).
 
 `USGWAvatarFilter::Output` (at `0x00e81dc0`) performs **linear extrapolation**:
 ```
@@ -458,7 +460,7 @@ The forced position includes: entityID, spaceViewportID, position (Vec3), veloci
 | **Teleport detection** | Position delta threshold triggers hard snap to new position |
 | **Server correction** | `forcedPosition` message overrides client position; `addMove` echoes it back |
 | **Buffer depth** | Minimum 5 frames; configurable via static data |
-| **Direction smoothing** | Angular velocity computed from frame deltas with low-pass damping |
+| **Direction smoothing** | Angular velocity computed from frame deltas with a 1/3-weight low-pass (one fold by 0x4001, no clamp), then extrapolated from the previous row with no render delay (ORIGINAL CLIENT VERIFIED, [remote-yaw-filter.md Q2 and Q3](../analysis/npc-combat-master/re/remote-yaw-filter.md#q2-the-damping-the-clamp-and-the-per-frame-formula)) |
 
 ## Related Documents
 

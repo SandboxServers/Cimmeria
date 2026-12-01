@@ -81,8 +81,7 @@ Searched `.rdata` for `radiusofinterest`, `areaofinterest`, `maxentit`, `aoi`. O
 - The path from an entity event to `FUN_00e69070` / `SpawnActor` (the appearance job runner) is untraced.
 - Whether `ABigWorldEntity` actors are ever pooled or reused; the wrapper spawns without a template.
 - The SGW filter constructor `0x00e82a30` was not decompiled, so the sample count `+0x228` and spacing `+0x22c` defaults are unknown.
-- Which filter class each entity type gets, and what time the callers pass to `Input` (receipt time or a server timestamp), need a live probe or the entity defs.
-- Who sets reset bit 1 (`+0x21c`): both `Input` functions only test or clear it.
+- Which filter class each entity type gets is answered: `USGWAvatarFilter` for mobs and players, built at the two native construction sites, with no BW filter built anywhere ([remote-yaw-filter.md § The classes and who builds them](../../analysis/npc-combat-master/re/remote-yaw-filter.md#the-classes-and-who-builds-them), ORIGINAL CLIENT VERIFIED). The same record answers the time source: `Input` is given a client clock read on arrival, not a server timestamp ([Q3](../../analysis/npc-combat-master/re/remote-yaw-filter.md#q3-render-delay-cadence-and-a-worked-60-fps-example), ORIGINAL CLIENT VERIFIED).- Who sets reset bit 1 (`+0x21c`): both `Input` functions only test or clear it.
 - The teleport threshold unit needs a live probe.
 - UE3 render-side culling (cull distance volumes, maximum draw distance, LOD) is unexamined.
 - BigWorld-side claims (the bandwidth-budget lever, stock `AvatarFilter` parameters, 100 ms update spacing) are not from this binary. The 100 ms spacing is the server's: see `crates/cell/src/cell/service/message_loop.rs` and `tick_rate` 100 in `crates/wire/src/mercury/game_clock/mod.rs`.
