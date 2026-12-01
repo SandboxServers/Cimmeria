@@ -108,30 +108,46 @@ pub(super) fn schedule_next_cast(space_mgr: &mut SpaceManager, npc_id: u32, now:
 - New `db/resources/Abilities/Seed/npc_projectile_travel.sql`, and its `\ir` line in `db/database.sql` next to the `npc_melee_reach` seed include (line 351).
 - `db/resources/_primary_keys.sql` and `db/resources/_foreign_keys.sql`: one entry each, next to the `npc_melee_reach` entries (about 525-529 and 589-593).
 - New `crates/cell-catalog/src/cell/spawner/npc_projectile_travel.rs` (copy the shape of `npc_melee_reach.rs` in the same folder) and its `mod`/`pub use` lines in `crates/cell-catalog/src/cell/spawner/mod.rs` next to the reach ones (lines 47 and 91).
-- New `crates/cell-world/src/cell/space_manager/npc_combat_timing.rs` (under 150 lines): `pub struct NpcCombatTiming { pub projectile_travel: HashMap<i32, ProjectileTravel> }` with `Default`. `space_manager/mod.rs` (685 lines) gets only `mod npc_combat_timing; pub use npc_combat_timing::{NpcCombatTiming, ProjectileTravel};`, one field `pub npc_combat_timing: NpcCombatTiming,` and its `Default::default()` init: at most 4 lines.
+- New `crates/cell-world/src/cell/space_manager/npc_combat_timing.rs` (under 150 lines): `pub struct NpcCombatTiming { pub projectile_travel: HashMap<i32, HashMap<String, ProjectileTravel>> }` (ability_id -> weapon component -> travel; D-A16-1, `worknotes/NM-A16.md`) with `Default`. `space_manager/mod.rs` (685 lines) gets only `mod npc_combat_timing; pub use npc_combat_timing::{NpcCombatTiming, ProjectileTravel};`, one field `pub npc_combat_timing: NpcCombatTiming,` and its `Default::default()` init: at most 4 lines.
 - `crates/cell/src/cell/service/startup.rs` (895 lines, over the cap already): at most 6 lines, directly after the `npc_melee_reach` load block (lines 473-479), with the same match-and-log shape.
 - New live-DB test `crates/cell/src/cell/service/tests/npc_ai/projectile_travel_load.rs` (under 150 lines) and its mod line.
+- `crates/cell/src/cell/service/tests/startup_order.rs` (24 lines): the source-pin test `projectile_travel_rows_reach_the_space_manager_at_startup` (D-A16-1).
 
 **Contract.**
 
 ```sql
 -- Abilities/Tables/npc_projectile_travel.sql
-CREATE TABLE resources.npc_projectile_travel (
-    ability_id     integer NOT NULL,   -- PK, FK resources.abilities(ability_id)
-    speed_m_per_s  real    NULL,       -- travel speed; due = distance / speed
-    fixed_ms       integer NULL,       -- or a fixed launch-to-impact delay
-    source         text    NOT NULL,   -- packet + evidence class, e.g. 'NM-C08 ORIGINAL CLIENT VERIFIED'
-    CONSTRAINT npc_projectile_travel_one_of CHECK ((speed_m_per_s IS NULL) <> (fixed_ms IS NULL))
+CREATE TABLE npc_projectile_travel (
+    ability_id integer NOT NULL,                        -- FK abilities(ability_id)
+    weapon_component character varying(1000) NOT NULL,  -- FK body_components(component_name)
+    speed_m_per_s real,
+    fixed_ms integer,
+    source text NOT NULL,
+    CONSTRAINT npc_projectile_travel_one_of CHECK (((speed_m_per_s IS NULL) <> (fixed_ms IS NULL)))
 );
+-- _primary_keys.sql: npc_projectile_travel_pkey PRIMARY KEY (ability_id, weapon_component)
+-- _foreign_keys.sql: keep the ability FK; add npc_projectile_travel_weapon_component_fkey
+--   FOREIGN KEY (weapon_component) REFERENCES body_components(component_name) ON UPDATE RESTRICT ON DELETE RESTRICT
 ```
 
 ```rust
+// cell-catalog spawner/npc_projectile_travel.rs
+pub async fn load_npc_projectile_travel(pool: &PgPool)
+    -> Result<Vec<(i32, String, TravelRow)>, sqlx::Error>;
+// ORDER BY ability_id, weapon_component; the skip warn also logs weapon_component.
+
 // cell-world space_manager/npc_combat_timing.rs
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum ProjectileTravel { Speed(f32), Fixed(std::time::Duration) }
 impl ProjectileTravel {
     /// Launch-to-impact delay over `distance_m` metres.
     pub fn delay(self, distance_m: f32) -> std::time::Duration;
+}
+impl NpcCombatTiming {
+    pub fn from_rows(rows: Vec<(i32, String, TravelRow)>) -> Self;
+    /// Travel for `ability_id` cast by an NPC whose visual components are `components`;
+    /// the first component with a row wins. `None` keeps immediate damage.
+    pub fn travel_for(&self, ability_id: i32, components: &[String]) -> Option<ProjectileTravel>;
 }
 ```
 
@@ -141,7 +157,7 @@ impl ProjectileTravel {
 2. Units: the client works in UE units; convert to metres with the factor the repo already uses (grep `UNITS_PER_METER` or `units_per_metre` under `crates/`); never a new factor. Note the conversion in the row comment.
 3. Loader, sub-struct, startup wiring as the Files list says.
 
-**Test.** Live-DB `live_db_projectile_travel_rows_load`: every seed row appears in `space_mgr.npc_combat_timing.projectile_travel` with its value, and an ability without a row is absent. Unit, in `npc_combat_timing.rs`: `speed_delay_scales_with_distance`, `fixed_delay_ignores_distance`. Revert proof: drop the startup lines; the live-DB test fails (if the seed is empty, the test inserts nothing and asserts the map is empty and the table exists; then the revert proof is the unit tests against a stub `delay`).
+**Test.** Live-DB `live_db_projectile_travel_rows_load`: every seed row appears in `space_mgr.npc_combat_timing.projectile_travel` with its value, and an ability without a row is absent. Unit, in `npc_combat_timing.rs`: `speed_delay_scales_with_distance`, `fixed_delay_ignores_distance`. Revert proof: drop the startup lines; `startup_order` fails (D-A16-1).
 
 **Lane, in order.** fmt, clippy, `nextest run` on `-p cimmeria-cell-world npc_combat_timing`; fmt and clippy on `-p cimmeria-cell-catalog` and `-p cimmeria-cell`; `pwsh tools/build-lane/live-db-test.ps1 projectile_travel`.
 
@@ -170,21 +186,22 @@ impl ProjectileTravel {
 - `Host: windows`. Agent: rust-gameserver-dev (a deferral seam through the damage pipeline; too design-heavy for a 40k packet-coder run). Wave: A4. Status: BlockedDependency. Depends: NM-A16 merged.
 - Branch `npc-combat-master/a17-projectile-travel-runtime`, worktree `nm-a17` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/a17-projectile-travel-runtime nm-a17`), integration branch `npc-combat-master/a4-integration`.
 - Commit subject: `feat(abilities): NPC projectile damage lands after its travel time (NM-A17)`.
-- Test type: integration (cell service). Findings: NF-11, NF-01. Docs rows: Architecture: `docs/architecture/abilities-and-effects-system.md` (one paragraph); Gameplay: `docs/gameplay/npc-ai.md` (one line linking it).
+- Test type: integration (cell service). Findings: NF-11, NF-01. Docs rows: Architecture: `docs/architecture/abilities-and-effects-system.md` (one paragraph; it says the delay is keyed on the ability plus the caster's weapon component, and why: 584 is shared with the Ashrak ribbon beam); Gameplay: `docs/gameplay/npc-ai.md` (one line linking it).
 
-**Goal.** For an NPC caster whose ability has a `ProjectileTravel` row, the target part of the cast (the channel cancel, `apply_damage_to_target` and the cone fan-out, `fire.rs` lines 319-364 in `fire_at_target`) runs when the projectile arrives instead of at launch. The Source `onSequence`, cooldown start and ammo flush stay at launch. The damage amount and the QR roll are unchanged; only their time moves.
+**Goal.** For an NPC caster for which `space_mgr.npc_combat_timing.travel_for(ability_id, &caster.components)` returns `Some` (a row for the ability and one of the caster's weapon components; D-A16-1, `worknotes/NM-A16.md`), the target part of the cast (the channel cancel, `apply_damage_to_target` and the cone fan-out, `fire.rs` lines 319-364 in `fire_at_target`) runs when the projectile arrives instead of at launch. The Source `onSequence`, cooldown start and ammo flush stay at launch. The damage amount and the QR roll are unchanged; only their time moves.
 
 **Scope limits (each one keeps today's path, unchanged).**
 
 - Player casters, and any caster for which `space_mgr.credit_recipient_quiet(entity_id).is_some()` (pets and credited casts: their kill credit is read synchronously by `handle_use_ability_with_kill_credit`).
 - Abilities without a row, melee, self and ground casts, support shots (`support_shot::beneficial_shot`).
+- A caster whose `components` carry no row for the ability, for example the Ashrak Electricity ribbon (`WP-Goauld.WP_Ribbon_Elec_1A`, templates 210, 211, 1404, 1535, 1536, 1545) casting 584. Its beam delay is UNRESOLVED (`re/staff-projectile.md` section 6), so it lands at once. D-NR7 is unchanged.
 
 **Files.**
 
 - New `crates/cell-combat/src/cell/abilities/use_ability/projectile_travel.rs` (under 300 lines): the pending-hit type, `defer_target_part(..) -> bool`, and `drain_due_hits(tx, space_mgr, now)`.
 - `crates/cell-combat/src/cell/abilities/use_ability/fire.rs` (407 lines): move lines 319-364 into one `async fn resolve_target_part(..)` in the same file, called from `fire_at_target` (unchanged behaviour), and before that call one `if super::projectile_travel::defer_target_part(..) { return; }` (flush the ammo stat first if `needs_ammo_stat_send`, as the early return at 294 does).
 - `crates/cell-combat/src/cell/abilities/use_ability/mod.rs`: one `mod projectile_travel;` line.
-- `crates/cell-world/src/cell/space_manager/npc_combat_timing.rs` (from NM-A16): add `pub pending_hits: Vec<PendingHit>` (the type lives here so `SpaceManager` owns the queue) and keep the file under 200 lines.
+- `crates/cell-world/src/cell/space_manager/npc_combat_timing.rs` (from NM-A16): add `pub pending_hits: Vec<PendingHit>` (the type lives here so `SpaceManager` owns the queue) and keep the file under 200 lines. `travel_for` and the `(ability_id, weapon_component)` map already exist from NM-A16; do not change them.
 - `crates/cell/src/cell/service/message_loop.rs` (381 lines): one call `super::abilities::drain_due_hits(tx, &mut space_mgr, std::time::Instant::now()).await;` directly after the `npc_ai_retry_sweep` line (253), reaching it through the existing re-export path the sweep uses.
 - New `crates/cell/src/cell/service/tests/npc_ai/projectile_travel.rs` (under 300 lines) and its mod line.
 - The two docs paragraphs named above.
@@ -203,7 +220,7 @@ pub struct PendingHit {
 }
 ```
 
-- `defer_target_part` returns false (no deferral) outside the scope above. Otherwise it computes `travel.delay(distance)` from the caster and target positions at launch, pushes a `PendingHit`, logs one debug row (`event="projectile_in_flight"`, caster, target and ability ids with names, `delay_ms`) and returns true.
+- `defer_target_part` returns false (no deferral) outside the scope above. Otherwise it looks up `travel_for(ability_id, &caster.components)` (`None` returns false), then computes `travel.delay(distance)` from the caster and target positions at launch, pushes a `PendingHit`, logs one debug row (`event="projectile_in_flight"`, caster, target and ability ids with names, `delay_ms`) and returns true.
 - `drain_due_hits` takes every `PendingHit` with `due <= now`, in `due` order. For each: if the caster or target is gone, or the target is dead, it drops the hit and logs `event="projectile_dropped"` with the reason at debug (WARN only if the target is a player); otherwise it calls `resolve_target_part` with the stored values, so the wire order (channel cancel, damage, cone) is the same as today. Basis: QR and damage are computed at impact from the attacker and target stats and cover at that moment (`resolve_target_part` runs when the projectile lands); only `target_def` is captured at launch. "Unchanged" holds when no such state changes during flight; the test below pins this basis.
 
 **Steps.**
@@ -212,10 +229,11 @@ pub struct PendingHit {
 2. Add the queue, the deferral and the drain.
 3. Tests, then docs. If `resolve_target_part` cannot run from the drain without a value only `fire_at_target` holds, return `blocked` naming it.
 
-**Test.** In `tests/npc_ai/projectile_travel.rs`, with a test-inserted `ProjectileTravel` row (the seed may hold none):
+**Test.** In `tests/npc_ai/projectile_travel.rs`, with rows set by `NpcCombatTiming::from_rows(vec![(ability_id, "WP-Jaffa.WP_Staff_Plasma_4A".into(), TravelRow::Speed(10.0))])`, and an NPC caster whose `components` include that string:
 
 - `projectile_damage_waits_for_its_travel_time`: an NPC 20 m away with `Speed(10.0)` fires; right after the cast the target's Health is unchanged and one `PendingHit` with `due` about 2 s ahead exists; after `drain_due_hits` at `due` the Health drops by the same amount as the immediate-path control below.
 - `ability_without_a_row_lands_at_once`: same setup, no row; damage in the same pass (today's behaviour).
+- `ribbon_caster_lands_at_once`: same row, caster `components = ["WP-Goauld.WP_Ribbon_Elec_1A"]`, ability 584. Damage lands in the same pass and no `PendingHit` exists.
 - `hit_is_dropped_when_the_target_died_in_flight`: kill the target before `due`; the drain applies nothing and logs the drop.
 - `pet_projectile_is_never_deferred`: a pet caster with a row lands at once.
 - `deferred_and_immediate_damage_are_equal`: with QR rolls pinned the way existing damage tests pin them, the deferred amount equals the immediate amount.
@@ -226,7 +244,7 @@ pub struct PendingHit {
 **Acceptance.**
 
 - A17-1: an NPC projectile with a travel row hits after the travel time -> the first test passes.
-- A17-2: melee, abilities without a row, players and pets behave as before -> the existing suites stay green and the scope tests pass.
+- A17-2: melee, abilities without a row, players, pets and a caster without the row's weapon component (the Ashrak ribbon on 584) behave as before -> the existing suites stay green, the scope tests pass and the ribbon test passes.
 - A17-3: no damage amount, cooldown or QR change -> the equality test passes and no seed file changes.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
