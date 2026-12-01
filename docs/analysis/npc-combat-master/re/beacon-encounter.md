@@ -47,9 +47,9 @@ emitter rides a moving player.
 | Text 6979 `DN_Mb_StraBeacon_Pvt*_Agnos_34-36` | TextStrings.pak `_6979`; seed texts.sql:53006 | "Straegis Beacon" | STRONGLY INFERRED / Original client asset verified |
 | Text 8094 `DN_Mb_Agnos_Straegis_Beacon_36-50` | TextStrings.pak `_8094` | empty display name | STRONGLY INFERRED / Original client asset verified |
 | Text 8634 `DN_Mob_PH_BetaE2_StraegisBeacon_Placeholder` | TextStrings.pak `_8634` | placeholder name | STRONGLY INFERRED / Original client asset verified |
-| Entity template 77 "Straegis Beacon" | seed entity_templates.sql:165 | body set `MOB_StraegisBeacon.BS_MOB_StraegisBeacon`, name 6979, ability set 386, event set 570 | STRONGLY INFERRED / Strongly inferred (Giza data) |
-| Item "Straegis beacon core" | seed items.sql:5182 | mission loot | STRONGLY INFERRED / Strongly inferred (Giza data) |
-| Ability 3510 "Beacon Pulse" | seed abilities_npc_v2_beacon.sql | HealthDamage 16, FocusDamage 80, cooldown 3, target type 2, event set 1509 | RECONSTRUCTED / Reconstructed (NR-34r) |
+| Entity template 77 "Straegis Beacon" | seed entity_templates.sql:166 | body set `MOB_StraegisBeacon.BS_MOB_StraegisBeacon`, name 6979, ability set 386, event set 570 | STRONGLY INFERRED / Current Cimmeria implementation |
+| Item "Straegis beacon core" | seed items.sql:5182 | mission loot | STRONGLY INFERRED / Current Cimmeria implementation |
+| Ability 3510 "Straegis Beacon Pulse" | seed abilities_npc_v2_beacon.sql (ability); effects_npc_v2_beacon.sql (effect 9180, "Beacon Pulse Damage") | HealthDamage 16, FocusDamage 80, cooldown 3, target type 2, event set 1509 | RECONSTRUCTED / Reconstructed (NR-34r) |
 
 The display names say the Beacon is an Agnos mob for levels 34 to 36, with a 36 to 50 variant whose
 name was never filled in. No tooltip or description text describes a Beacon attack.
@@ -98,7 +98,7 @@ Mission and step text in `CookedDataMissions.pak` (10 records mention "beacon"):
 | 181, 319 | steps 637, 1167 | Destroy Straegis and their beacons to draw reinforcements away from the Tower | Straegis Beacon |
 | 1487 | objective 5045 | "Kill the Straegis and the beacon." | Straegis Beacon |
 | 636 | step 2243 | Recover a Straegis Beacon Core | Straegis Beacon |
-| 848 | step 2682 | Destroy the Central Beacon | Straegis (SGC2) |
+| 848 | step 2682 | Destroy the Central Beacon | unclear (mission "Endgame"; the record names no faction) |
 | 1241 | step 3616 | "Kill the infiltrators and dismantle their beacon." | unclear |
 | 267 | steps 957, 1283, 1284 | makeshift Straegis communication beacon | player-built |
 | 130 | step 2813 | "Scramble the Red Collar Spaceport Landing Beacon" | unrelated |
@@ -127,8 +127,8 @@ hostile. It ties the aggression to Fighters transmitting back through the Beacon
 the Beacon. C2: STRONGLY INFERRED. C18: Original client asset verified (the text), Strongly inferred
 (the reading).
 
-Items (`CookedDataItems.pak`): 2621 "Makeshift Beacon" and 2726 "Parts of a Beacon"; records 3615 and
-5146 also mention a beacon but their names were not read here. None of the read records is a weapon. C15: `found`. C2: STRONGLY INFERRED. C18: Original client asset verified.
+Items (`CookedDataItems.pak`): 2621 "Makeshift Beacon" and 2726 "Parts of a Beacon"; records 5146 "Straegis beacon core" (seed items.sql:5182, the mission 636 loot) and 3615 "Prisoner Tracking Beacon" (Internment Camp, unrelated; seed items.sql:12030) also mention a beacon.
+None of the read records is a weapon. C15: `found`. C2: STRONGLY INFERRED. C18: Original client asset verified.
 
 ### 1.5 Kismet graphs that name it
 
@@ -180,9 +180,9 @@ From NM-A22 (export #35165), by name and module type only:
 |---|---|---|---|
 | Timing | appears before the hit | seq 2834 fires on 1001 Ability_End, after the effect lands | residue |
 | Lifetime | ends when the hit lands | loops forever; no lifespan; no stop node in KIS-SA_Effect_Target | residue |
-| Spawn location | fixed on the ground at the impact point | spawned at the emitter origin, 2/s, rising 80-125 uu/s | rising rings, not a ground mark |
+| Spawn location | fixed on the ground at the impact point | attached to the ability target (the player in the 3510 reconstruction) at socket Center by seq 2834; 2/s, rising 80-125 uu/s | rising rings, not a ground mark |
 | Space | world-fixed decal | world-space sprites from a moving attach point | trail on a moving target |
-| Damage delay | damage after the marker | ability 3510 resolves at once; the circles carry no effect | not a warning |
+| Damage delay | damage after the marker | effect 9180 has delay 0 (effects_npc_v2_beacon.sql:6); the client holds no delay; the circles carry no effect | not a warning |
 | Ground marker module | Location or decal on the ground | streaks_Dup has no Location module | not a ground marker |
 
 C2: STRONGLY INFERRED. C18: Strongly inferred, from Original client asset verified module data and
@@ -283,5 +283,6 @@ note does not change that default; it adds that the "evidenced part" is a relay,
 | S8 | Beacon anims, sockets and particle systems | prior decode (NR-08, NR-41c, NM-A22, NM-A23) | `found` |
 | S9 | map Kismet, `Cine-Marsh_Straegis.upk` | client packages | `not-searched-exhaustively` |
 | S10 | telegraph or ring systems outside Straegis-VFX | client packages | `not-searched-exhaustively` |
+| S11 | items 5146 and 3615 by id | CookedDataItems.pak | `found` |
 
 Ghidra was not used: the question is about data, not code. The client was not launched or patched.
