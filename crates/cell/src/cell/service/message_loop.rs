@@ -35,7 +35,7 @@ pub(super) async fn run_cell_loop(
 ) {
     tracing::debug!("Cell service message loop started");
 
-    let mut tick_interval = tokio::time::interval(super::tick_timing::TICK_PERIOD);
+    let mut tick_interval = super::tick_timing::tick_interval();
     let mut aoi_tick_counter: u32 = 0;
     let mut timing = super::tick_timing::TickTiming::default();
 

@@ -36,6 +36,7 @@ mod regen;
 mod reload;
 mod spawn_batch_loop;
 mod startup_order;
+mod tick_burst;
 
 /// Castle_CellBlock instanced fixture used by reload + bandolier tests.
 /// NPC AI tests use their own non-instanced fixture in [`npc_ai`] so
