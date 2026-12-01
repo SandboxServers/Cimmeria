@@ -67,6 +67,7 @@ Class for all rows: Contemporary developer statement. C2 ceiling: STRONGLY INFER
 | SGW-C01k | Escapist preview, 2008-04-09 (Wayback 20220122140810) | Chris Klug, creative director | enemy AI | The AI was said to set the game apart: enemies react to the player, which brings cover, flanking and teamwork. | H04a, H04b, H04c | As SGW-C01c; AI scripts in the cooked packages |
 | SGW-C01l | TTH post-trailer interview, 2008-01-14 (Wayback 20220521030728) | Chris Klug | Asgard drones | Asgard drones do much of the Asgard heavy lifting, combat included. | roster context, H04 | drone and Asgard NPC data in the cooked packages |
 | SGW-C01m | TTH Klug Q&A, 2008-09-24 (Wayback 20201019152757) | Chris Klug; Jay Ambrosini (relayed) | cover system and weapons | Klug showed a gameplay video of the cover system; Ambrosini walked through each weapon type, including the Goa'uld list. | H04b, A track | cover data; weapon data (C02d search) |
+| SGW-C01n | Wayback 20070821192040 of `http://www.stargateworlds.com:80/interview/20/554/`, page date 2007-06-18 | Dan Elggren, studio head | combat design | Combat mechanics were still being fleshed out at production week 50; the combat dynamics were said to allow a new style of gameplay; non-combat play was described as mini-games and exploration. | A track | formula and hit-resolution data (as SGW-C02a); this row only directs the search |
 | SGW-C01o | TTH post-trailer interview, 2008-01-14 (same capture) | Dan Elggren (named Dan in the Q&A) | combat style | Combat was described as not a shooter or twitch game: players click a target as in a typical MMORPG, enemies use cover, and managing group and targets matters. | A track, H04a, H04b | As SGW-C01a; AI scripts in the cooked packages |
 | SGW-C01p | same capture | Chris Klug | range and cover | Combat was said to happen at range about nine times in ten; enemies shoot from range instead of rushing into melee, players should look for enemy cover and take their own, and standing in the open is more dangerous. | H04a, H04b, B | AI scripts and ability range data; as SGW-C01c |
 | SGW-C01q | same capture | Chris Klug; Dan Elggren | drone control | The drone was described as under the player's direct control, unlike the classic pets that also exist; Elggren likened it to body armour. | roster context, pets | pet and drone entity data in the cooked packages |
@@ -167,7 +168,7 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | SGW-C05 | Wayback CDX, `videogamer.com/previews/stargate-worlds*` | hit: only the interview already in L12 (capture 2026-03-02); nothing further |
 | SGW-C06 | Wayback CDX, `gamespot.com/stargate-worlds*` | hit: the Q&A preview capture of 2012-02-08, read in NM-H01d as SGW-C06a and SGW-C06b |
 | SGW-C07 | Wayback CDX, Escapist and Ten Ton Hammer Stargate Worlds pages | hit: Escapist prefix query `escapistmagazine.com/stargate*` completed (46 rows, 2026-12-01; the Stargate Worlds pages are SGW-C28 to SGW-C41). Ten Ton Hammer wildcard: `not completed` (500, 500, 503), superseded by the prefix query `tentonhammer.com/articles/stargate*` completed with 33 rows (the Stargate Worlds pages are SGW-C42 to SGW-C61; the Bernert interview is SGW-C23 and the Toole chat SGW-C24) |
-| SGW-C08 | Wayback CDX, `stargateworlds.com/*` (developer diary and video pages) | hit: query refiltered (`original:.*(diary|video|trailer|interview|developer).*`, limit 200, not truncated: 15 rows) and completed; rows SGW-C62 to SGW-C67. Listing captures `?fromthedevelopers` (20060828084708) and `?interviews` (20060828115614) read; they name Anne Toole and Jake Simpson interviews (SGW-C25, SGW-C26). Index pages carry no statement: class n/a |
+| SGW-C08 | Wayback CDX, `stargateworlds.com/*` (developer diary and video pages) | hit: query refiltered (`original:.*(diary|video|trailer|interview|developer).*`, limit 200, not truncated: 15 rows) and completed; rows SGW-C62 to SGW-C75 (all 15 rows). Listing captures `?fromthedevelopers` (20060828084708) and `?interviews` (20060828115614) read; they name Anne Toole and Jake Simpson interviews (SGW-C25, SGW-C26) |
 | SGW-C09 | Linked footage on the Dial the Gate and YouTube pages of SGW-H01..H06 | hit: the EP433 and EP442 chapter lists give footage and featurette chapters, rows SGW-C15 to SGW-C21 (class Unresolved: the page gives no source or date) |
 | SGW-C10 | Archive chapter 37:33 on EP398 (L16, https://www.dialthegate.com/dtg/398-stargate-worlds-premiere-with-nick-lamartina-senior-sound-designer) | Unresolved: archive Q&A with Nick LaMartina, clip not read; the page gives no date for it. Provenance as stated on the page: an archive clip on the EP398 episode page. Class: Unresolved. |
 | SGW-C11 | Archive chapter 2:07:45 on EP398 (L16, https://www.dialthegate.com/dtg/398-stargate-worlds-premiere-with-nick-lamartina-senior-sound-designer) | Unresolved: archive developer profile with Nick LaMartina, clip not read; the page gives no date for it. Provenance as stated on the page: an archive clip on the EP398 episode page. Class: Unresolved. |
@@ -186,7 +187,7 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | SGW-C24 | Wayback 20160529110741 of `http://www.tentonhammer.com:80/articles/stargate-worlds-stargate-game-chats-with-anne-toole`, page date 2006-08-14 | Unresolved: Anne Toole, lead writer. The capture shows only the opening answers, about writing; no combat answer was reached. |
 | SGW-C25 | Linked interview on the `?interviews` listing (Wayback 20060828115614 of `http://www.stargateworlds.com/?interviews`) | Unresolved: Anne Toole interview named on the listing; linked page not read. |
 | SGW-C26 | Linked interview on the `?interviews` listing (same capture) | Unresolved: Jake Simpson interview named on the listing; linked page not read. |
-| SGW-C27 | Wayback CDX prefix query for the VideoGamer Elggren interview, part two | not completed: the CDX query returned 504, 503 and 504 over three tries; a site search did not find part two. Retry in a later pass. |
+| SGW-C27 | Wayback CDX prefix query for the VideoGamer Elggren interview, part two | none found: Wayback CDX queries completed on 2026-12-01 (videogamer.com/previews/stargate* returned only the part-one page of L12 and its Firefox variant; videogamer.com/previews/*elggren* and videogamer.com/features/stargate* returned no rows); the L12 page links no part two |
 | SGW-C28 | Wayback 20211022164455 of https://www.escapistmagazine.com/stargate-worlds-dev-journal-cover-in-combat-an-interrogation/ (page date 2007-11-27) | Contemporary developer statement: row SGW-C01g |
 | SGW-C29 | Wayback 20211027001800 of https://www.escapistmagazine.com/stargate-worlds-dev-journal-whose-stargate-is-it/ (2008-02-05) | Contemporary developer statement: row SGW-C01h |
 | SGW-C30 | Wayback 20211022034226 of https://www.escapistmagazine.com/stargate-worlds-exclusive-interview-with-dan-elggren/ (2007-01-09) | Contemporary developer statement: row SGW-C01i |
@@ -222,11 +223,19 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | SGW-C60 | Wayback 20160529110624 of http://www.tentonhammer.com:80/articles/stargate-worlds-new-screenshots-5e4c3069-5817-45c1-a15c-1d2cd83f897f | Unresolved: capture not read. |
 | SGW-C61 | Wayback 20240601175801 of https://www.tentonhammer.com/articles/stargate-worlds-tollana-concept-art | n/a: not relevant to NPC combat: Tollan concept art and lore |
 | SGW-C62 | Wayback 20060828084708 of http://www.stargateworlds.com:80/?fromthedevelopers (also `?id=fromthedevelopers`, 20060515160610) | n/a: not relevant to NPC combat: index page, no statement |
-| SGW-C63 | Wayback 20070821192040 of http://www.stargateworlds.com:80/interview/20/554/ | Unresolved: interview page listed by the refiltered query; not read. |
+| SGW-C63 | Wayback 20070821192040 of http://www.stargateworlds.com:80/interview/20/554/ (page date 2007-06-18) | Contemporary developer statement: row SGW-C01n |
 | SGW-C64 | Wayback 20071103054735 of http://www.stargateworlds.com:80/cmoc/interview/ | n/a: not relevant to NPC combat: listing page, no statement |
 | SGW-C65 | Wayback 20070627043056 of http://www.stargateworlds.com:80/interview/ | n/a: not relevant to NPC combat: listing page, no statement |
 | SGW-C66 | Wayback 20070702162842 of http://www.stargateworlds.com:80/rss/video/ | n/a: not relevant to NPC combat: video feed; footage not watched |
-| SGW-C67 | Wayback captures of the `cmoc/interview` add and modify forms and theme image assets (remaining refiltered rows) | n/a: not relevant to NPC combat: CMS forms and images, no statement |
+| SGW-C67 | Wayback 20060515160229 of http://stargateworlds.com:80/?id=interviews | n/a: not relevant to NPC combat: listing page, no statement |
+| SGW-C68 | Wayback 20060828115614 of http://www.stargateworlds.com:80/?interviews | n/a: not relevant to NPC combat: index page; it names the Toole and Jake Simpson interviews (SGW-C25, SGW-C26) |
+| SGW-C69 | Wayback 20071103180523 of http://www.stargateworlds.com:80/cmoc/interview/category/add/ | n/a: not relevant to NPC combat: CMS form, no statement |
+| SGW-C70 | Wayback 20071103180528 of http://www.stargateworlds.com:80/cmoc/interview/category/modify/20/ | n/a: not relevant to NPC combat: CMS form, no statement |
+| SGW-C71 | Wayback 20071103180533 of http://www.stargateworlds.com:80/cmoc/interview/item/add/ | n/a: not relevant to NPC combat: CMS form, no statement |
+| SGW-C72 | Wayback 20071103180538 of http://www.stargateworlds.com:80/cmoc/interview/item/modify/554/ | n/a: not relevant to NPC combat: CMS form, no statement |
+| SGW-C73 | Wayback 20070730061428 of http://www.stargateworlds.com/system/theme//sgw/label/248_podcasts_video.jpg | n/a: not relevant to NPC combat: site image |
+| SGW-C74 | Wayback 20071021214458 of http://www.stargateworlds.com/system/theme//sgw/label/698_interview.jpg | n/a: not relevant to NPC combat: site image |
+| SGW-C75 | Wayback 20070730060645 of http://www.stargateworlds.com/system/theme/sgw/rss_video.gif | n/a: not relevant to NPC combat: site image |
 
 ## Claim reconciliation (closing table)
 
@@ -247,7 +256,6 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 ## Open items
 
 - SGW-H04-f and SGW-H04-g: the transcript is untimed; the level-building remark is placed in the 55:10 chapter by topic switch only.
-- SGW-C27 (VideoGamer Elggren interview, part two): the CDX query is `not completed`; retry in a later pass, then add a row or `none found`.
 - SGW-C15 to SGW-C22: footage, featurette and trailer chapters are Unresolved; not watched, no source or date.
 - SGW-C23 to SGW-C26: the Bernert and Toole interview bodies and the linked stargateworlds.com interviews are not read for combat; Unresolved.
 - Wayback timestamps for L01-L10 and L12-L17 were rechecked on 2026-12-01 (rule 5); L07-L10 and L17 read `none`.
