@@ -11,6 +11,7 @@ mod ambrat;
 mod backlog;
 mod beacon;
 mod carnosaur;
+mod convergence_investigation;
 mod firearms;
 mod goauld;
 mod hold_fire;
