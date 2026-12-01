@@ -309,9 +309,9 @@ Assignment classes ([`ability-evidence.md:198-200`](../registry/ability-evidence
 
 **Fallback.** Not 592. They resolve Unresolved and hold fire ([`ability-evidence.md:255-272`](../registry/ability-evidence.md), NM-E01 § 4, first bucket). CURRENT CIMMERIA IMPLEMENTATION.
 
-**Client evidence.** From [`goauld-and-unas-combat-evidence.md`](../../../reverse-engineering/findings/goauld-and-unas-combat-evidence.md) § 6.2 (lines 226-231). ORIGINAL CLIENT VERIFIED:
+**Client evidence.** From [`goauld-and-unas-combat-evidence.md`](../../../reverse-engineering/findings/goauld-and-unas-combat-evidence.md) § 1 (line 53) and § 6.2 (lines 230-231, 249). ORIGINAL CLIENT VERIFIED:
 - `AR_J_Unas` holds no AnimSet, Kismet or particle.
-- The Unas ride the Jaffa body, which has the `Hand2Hand` set `sMAttack1..4`.
+- The Unas ride the Jaffa body, which has the `Hand2Hand` set `sMAttack1..4` ([`bindings-humanoid.md:46`](../registry/bindings-humanoid.md)).
 - No Jaffa-body unarmed Kismet exists.
 
 The same findings doc (line 249) says D-NR1 stands: "hold fire unless evidence is found".
