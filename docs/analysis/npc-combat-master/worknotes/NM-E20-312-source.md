@@ -43,7 +43,7 @@ Evidence classes used below: ORIGINAL EVIDENCE (the 2009 client, the Editor-down
 | I | `crates/.../debug_area_combat/roster/` code | CURRENT CIMMERIA IMPLEMENTATION | file list, line counts, grep | 22 test files, no template count, 0 lines with 312 | No |
 | J | `tools/npc-roster/` output | CURRENT CIMMERIA IMPLEMENTATION | `python -I tools/npc-roster/coverage_check.py` | exit 0, no findings; the tool prints nothing on a pass; 0 lines with 312 in its files | No |
 | K | The register | CURRENT CIMMERIA IMPLEMENTATION | parse of `roster-owners.md` and `roster-owners-excluded.md` | 570 rows; groupings in 3.7 | No |
-| L | The live templates table (from the brief) | CURRENT CIMMERIA IMPLEMENTATION | SQL counts in section 4 | 570, 477, 223, 517, 305, 310, 314 (all ruled out before this packet) | No, except the grouping in section 5 |
+| L | The live templates table (the seeds, `db/resources/Entities/Seed/entity_templates*.sql`) | CURRENT CIMMERIA IMPLEMENTATION | SQL counts in section 4 | 570, 477, 223, 517, 305, 310, 314 (all ruled out before this packet) | No, except the grouping in section 5 |
 
 Rows A to K were not searched before this packet. L is repeated so the table is complete.
 
