@@ -39,6 +39,7 @@ fn q(npc: i32, npc_pos: Vector3, threat_pos: Vector3) -> CoverQuery {
         in_range: npc_pos.distance_to(&threat_pos) <= 30.0,
         attack_range: 30.0,
         use_cover: true,
+        ranged_only: false,
         now: Instant::now(),
     }
 }
@@ -407,4 +408,85 @@ fn flanked_slot_is_not_re_picked_during_the_cooldown() {
         decide(front(t0 + COVER_REPICK_COOLDOWN + Duration::from_millis(1)), &cover),
         CoverDecision::MoveToCover { slot: s, .. } if s == slot
     ));
+}
+
+/// NM-B07a geometry: the NPC at the origin with a 30 u reach, so the
+/// engagement floor is 15 u and the band is [15, 28] from the threat. The
+/// near node (5 u walk) sits 3 u from a threat at (8, 0, 0); the far node
+/// (12 u walk, behind the NPC) is 20 u from it. Both face +X.
+fn band_cover(nodes: &[(i32, f32)]) -> Cover {
+    cover_with(
+        nodes
+            .iter()
+            .map(|&(chunk_id, x)| n(chunk_id, 0, x, 0.0, 0.0))
+            .collect(),
+    )
+}
+
+/// A ranged-only NPC closer to its target than its floor takes the far node
+/// from its band: the 12 u walk is over the 10 u short-walk cap, so only the
+/// band pass reaches it. The floor clause is pinned by the fallback test below.
+#[test]
+fn ranged_npc_too_close_takes_cover_in_its_band() {
+    let cover = band_cover(&[(1, 5.0), (2, -12.0)]);
+    let query = CoverQuery {
+        ranged_only: true,
+        ..q(1, Vector3::zero(), Vector3::new(8.0, 0.0, 0.0))
+    };
+    let (dec, trace) = maintain_cover_for_npc_traced(query, &cover, &CoverWeights::default());
+    assert!(
+        matches!(dec, CoverDecision::MoveToCover { slot, .. } if slot == CoverSlotKey::new(2, 0)),
+        "ranged NPC 8 u from its target: {dec:?}"
+    );
+    assert!(trace.engage_band);
+}
+
+/// A mixed NPC keeps the short walk: the far node is 12 u, over the 10 u cap.
+#[test]
+fn mixed_npc_too_close_keeps_the_short_walk() {
+    let cover = band_cover(&[(1, 5.0), (2, -12.0)]);
+    let query = CoverQuery {
+        ranged_only: false,
+        ..q(1, Vector3::zero(), Vector3::new(8.0, 0.0, 0.0))
+    };
+    let (dec, trace) = maintain_cover_for_npc_traced(query, &cover, &CoverWeights::default());
+    assert!(
+        matches!(dec, CoverDecision::MoveToCover { slot, .. } if slot == CoverSlotKey::new(1, 0)),
+        "mixed NPC 8 u from its target: {dec:?}"
+    );
+    assert!(!trace.engage_band);
+}
+
+/// A ranged-only NPC already outside its floor (15.5 u) picks as before.
+#[test]
+fn ranged_npc_outside_its_floor_picks_as_before() {
+    let cover = band_cover(&[(1, 5.0), (2, -12.0)]);
+    let query = CoverQuery {
+        ranged_only: true,
+        ..q(1, Vector3::zero(), Vector3::new(15.5, 0.0, 0.0))
+    };
+    let (dec, trace) = maintain_cover_for_npc_traced(query, &cover, &CoverWeights::default());
+    assert!(
+        matches!(dec, CoverDecision::MoveToCover { slot, .. } if slot == CoverSlotKey::new(1, 0)),
+        "ranged NPC 15.5 u from its target: {dec:?}"
+    );
+    assert!(!trace.engage_band);
+}
+
+/// When the band has no candidate, the normal pick runs unchanged. The only
+/// node is 3 u from the threat, under the floor, so the band pass finds
+/// nothing and the short-walk pick takes it.
+#[test]
+fn band_with_no_candidate_falls_back_to_the_normal_pick() {
+    let cover = band_cover(&[(1, 5.0)]);
+    let query = CoverQuery {
+        ranged_only: true,
+        ..q(1, Vector3::zero(), Vector3::new(8.0, 0.0, 0.0))
+    };
+    let (dec, trace) = maintain_cover_for_npc_traced(query, &cover, &CoverWeights::default());
+    assert!(
+        matches!(dec, CoverDecision::MoveToCover { slot, .. } if slot == CoverSlotKey::new(1, 0)),
+        "band empty, normal pick: {dec:?}"
+    );
+    assert!(!trace.engage_band);
 }
