@@ -135,6 +135,7 @@ Facts known from the tree (names only; no content read):
 ## § 6 Leads
 
 - `Packages\Character\Wep-AG.upk` (Editor-only): against [owner-decisions.md](../owner-decisions.md) option (c) "wait for another original build", and `re/ashrak-weapon.md` "another client build is the next source" (audit row 33). Name hit only; C09b and C13c read it. Its content is not read here.
+- `extracted\Development\Src` (editor-side source, one level above the census root, § 2: 4229 files, 2012 `.uc`, 918 `.cpp`, 839 `.h`): against [owner-decisions.md](../owner-decisions.md) option (c) and `re/ashrak-weapon.md` "another client build is the next source" (audit row 33). Name hit only; C09b and C13c read it. Its content is not read here.
 - `HT-Building_orig.upk` (Editor-only) and the 552 editor-only `.umap` (§ 2): against BabyLenny 1557, the G4 turret model and the D19 log names (audit row 32). Name hits only. `MOB_Lenny.upk` is a name hit in the Editor tree (common to both trees by name). The turret model is a miss by name.
 
 ## Open items
