@@ -117,7 +117,7 @@ The original data has role slots but no named roles, so the four roles from the 
 
 | Role | Preferred range | Cover use | Flanking or retreat | Group behaviour | C2 |
 |---|---|---|---|---|---|
-| Soldier (ranged humanoid, mixed kit) | a band `[minIdealRange, maxIdealRange]`; default 0-35 m, per-mob values UNRESOLVED | `useCover` per mob; `CombatStance` sets how readily (Defensive / Conservative / Aggressive) | `EMobMovementType` CombatAdvance and Cover; flank as `ECASPosition` FLANK; retreat logic absent (legacy "TODO: Flee?") | per-role data only: `mobGroup`, follow formation fields; see [group-tactics.md](group-tactics.md) rows 1-4 | STRONGLY INFERRED (slots); values UNRESOLVED |
+| Soldier (ranged humanoid, mixed kit) | a band `[minIdealRange, maxIdealRange]`; default 0-35 m, per-mob values UNRESOLVED | `useCover` per mob; `CombatStance` sets how readily (Defensive / Conservative / Aggressive) | `EMobMovementType` CombatAdvance and Cover; no flank movement type (`ECASPosition` FLANK is an ability position check, see [group-tactics.md](group-tactics.md) row 3); retreat logic absent (legacy "TODO: Flee?") | per-role data only: `mobGroup`, follow formation fields; see [group-tactics.md](group-tactics.md) rows 1-4 | STRONGLY INFERRED (slots); values UNRESOLVED |
 | Sniper (long-range humanoid) | a high `minIdealRange` would express it; no value or template found | `useCover` and a Defensive stance would fit; UNRESOLVED | holds distance; no evidence of a retreat rule | [group-tactics.md](group-tactics.md) row 2 (ranged support) | UNRESOLVED |
 | Melee brute (melee humanoid) | `minIdealRange` 0 and a small `maxIdealRange` would express it; no value found | `useCover` 0 (the def default) is consistent; UNRESOLVED | CombatAdvance; no flank or retreat data | [group-tactics.md](group-tactics.md) row 1 (frontline attacker) | UNRESOLVED |
 | Creature (animal, `EMobRank` Animal / EliteAnimal) | no evidence beyond the 0-35 default | no evidence a creature took cover; `useCover` default 0 | no evidence | no per-role data | UNRESOLVED |
@@ -160,7 +160,7 @@ C18: Current Cimmeria implementation. C2: CURRENT CIMMERIA IMPLEMENTATION, read 
 | Melee brute | melee-only kit | `melee_reach_m` | never (`fight_cover.rs:94`) | no flank or retreat rule; chases |
 | Creature | no separate kind: decided by kit and `use_cover` | as its kit | NULL + hostile faction would make a creature with a ranged ability take cover; a melee-only creature never does | as its kit |
 
-There is no `roleId`, `intelligenceId`, `CombatStance` or ideal-range value on the server entity. `EStance` is used for pets only (`crates/cell-pets`), per [group-tactics.md](group-tactics.md) row 5.
+There is no `roleId`, `intelligenceId`, `CombatStance` or ideal-range value on the server entity. No `EStance` consumer exists for mobs in `crates/`; `crates/cell-pets` has its own pet stance command (`petChangeStance`, CM 90), which is not the NPC AI stance ([group-tactics.md](group-tactics.md) row 5).
 
 ## 5. Gap table
 
