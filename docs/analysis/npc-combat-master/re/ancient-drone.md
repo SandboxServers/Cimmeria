@@ -131,7 +131,7 @@ CURRENT CIMMERIA IMPLEMENTATION (seeds; Project Giza reconstruction, not the ori
 
 Template event set 570 is `Players default event set`. These are generic human-ability Kismet sequences. Whether any of them draws a beam or plays a sound on a body with no sockets and no Kismet is Not tested; the drone has no muzzle socket for a burst source to attach to. STRONGLY INFERRED that the burst source finds no anchor.
 
-So the drone's weapon has no effect and no sound of its own in the inspected sources. Any laser beam is new authoring (RECONSTRUCTED).
+So the drone's weapon has no effect or sound of its own in `MOB_AncientDrone.upk` and no sound in the FMOD inventory (S9). The effect and beam names the weapon uses in other client packages are UNRESOLVED: S8 was not run. Any laser beam is new authoring (RECONSTRUCTED).
 
 ## 6 Rows NM-K08 and NM-D17 must add (step 6)
 
@@ -175,7 +175,7 @@ For the orchestrator. `work-packets-ad4c.md` line 170 asks K08 and D17 to add th
 | S5 | same package | `BodyComponent` arrays, sockets | same | all empty; one `Loot` socket | confirmed original asset |
 | S6 | QA, launcher, Editor-download | package hash | T03b § 1.1 | byte-identical | confirmed original asset |
 | S7 | Cimmeria `db/resources` | `Ancient`, `AncientDrone`, abilities 1209/1216, event sets 15/300/570 | Grep | § 5.3 rows | CURRENT CIMMERIA IMPLEMENTATION (not a client search) |
-| S8 | other client packages (KIS-abilities, particle packages) | `Drone`, `Laser` effect names | not run | | not searched exhaustively |
+| S8 | other client packages (KIS-abilities, particle packages) | `Drone`, `Laser` effect names | not run | | not searched |
 | S9 | client sound ini and FMOD projects | drone event path | NM-C09 ([sound-inventory.md](sound-inventory.md)) | none | confirmed missing from the inspected sources |
 
 ## 8 Open items
@@ -184,7 +184,7 @@ For the orchestrator. `work-packets-ad4c.md` line 170 asks K08 and D17 to add th
 2. Which of `Hit` and `Hit2` the original played: UNRESOLVED; owner call in K08-A5.
 3. The full skeleton (bones without physics bodies) was not decoded; read `AncientDrone_Mesh` [131] `RefSkeleton` if a turret patch is ever scoped.
 4. The idle clips' bone tracks were not decoded, so the "bob is baked in" claim stays STRONGLY INFERRED.
-5. Effect packages were not searched for a drone laser (S8).
+5. Effect packages were not searched for a drone laser (S8). Step 5 effect names stay UNRESOLVED until it runs.
 6. The MaskChooser lookup-by-name rule needs the native read before K08 relies on it (K08-A3).
 7. D-NM34 (turning fix side) stays an open owner decision.
 
