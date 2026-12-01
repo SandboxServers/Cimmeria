@@ -50,6 +50,8 @@ pub(super) struct CoverStep {
     pub is_stationary: bool,
     /// Every known ability is a melee swing: cover is not for this NPC.
     pub melee_only: bool,
+    /// Every known ability is ranged: the cover pick keeps its engagement band (NM-B07a).
+    pub ranged_only: bool,
 }
 
 /// Where the fight tick goes after the cover step.
@@ -83,6 +85,7 @@ pub(super) async fn route_via_cover(
         use_cover,
         is_stationary,
         melee_only,
+        ranged_only,
     } = step;
     // An NPC that does not use cover, cannot move, or only swings never
     // asks. Not logged: it would be one row per fight tick for a fact the
@@ -107,6 +110,7 @@ pub(super) async fn route_via_cover(
             in_range,
             attack_range,
             use_cover: true,
+            ranged_only,
             now,
         },
         &sm.cover,
@@ -143,6 +147,7 @@ pub(super) async fn route_via_cover(
                     node_id = slot.node_id, // nt:id-only cover nodes carry no names
                     in_range,
                     arrived,
+                    engage_band = trace.engage_band,
                     "NPC AI: picked cover slot"
                 );
             } else {
