@@ -64,7 +64,11 @@ pub fn step_yaw(current: f32, wanted: f32, max_step: f32) -> f32 {
 }
 
 /// Ask the NPC to face `yaw`. No goal is kept when it already faces it.
+/// A rooted body never turns (NM-D29).
 pub fn turn_toward(npc: &mut CellEntity, yaw: f32) {
+    if npc.is_rooted_body() {
+        return;
+    }
     if wrap_angle(yaw - npc.direction.y).abs() <= FACING_EPSILON {
         npc.extensions.remove::<FacingGoal>();
     } else {
