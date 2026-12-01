@@ -123,7 +123,8 @@ async fn pet_projectile_is_never_deferred() {
 
 /// The impact runs in the launch's cast scope, so the rows it logs carry the
 /// launch's `cast_id` and the scope is closed afterwards. Without the scope
-/// lines in `drain_due_hits` the impact rows have no `cast_id`.
+/// lines in `drain_due_hits` the `effect_planned` and `wire_fanned_out` rows
+/// have no `cast_id`.
 #[tokio::test]
 async fn impact_rows_carry_the_launch_cast_id() {
     let mut m = mgr(true, STAFF);
@@ -154,6 +155,14 @@ async fn impact_rows_carry_the_launch_cast_id() {
             .all(|v| *v == cast_id),
         "no impact row may carry another cast_id (None included): {impact:#?}"
     );
+    for ev in ["effect_planned", "wire_fanned_out"] {
+        assert!(
+            impact
+                .iter()
+                .any(|c| c.has_field("event", ev) && c.fields.get("cast_id") == Some(&cast_id)),
+            "the {ev} row at impact must carry the launch cast_id {cast_id}"
+        );
+    }
     assert_eq!(
         m.current_cast_id(),
         None,
