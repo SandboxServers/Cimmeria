@@ -8,7 +8,7 @@ This registry lists what developers said about Stargate Worlds combat, in 2006-2
 
 - The Dial the Gate episode pages for EP430, EP433, EP442 and EP459 were fetched on 2026-12-01. Their transcripts carry **no inline timestamps**, only a chapter list. Each chapter row is matched by chapter title to the nearest passage; speaker attribution within a chapter is inferred from the page's named guests and is marked `inferred`.
 - The six YouTube pages (L01-L06) were fetched by NM-H01c on 2026-12-01 and read `ok`; the title cells are the pages' `og:title` metadata (the HTML `<title>` is only `YouTube`); no video was downloaded. EP398 and EP412 were fetched by NM-H01b on 2026-12-01 (L16, L17); their chapter rows are in the SGW-H01 and SGW-H02 tables.
-- web.archive.org is blocked for the page fetcher, and the Wayback service timed out or reported "Temporarily Offline" during the search sweep, so step 3b is incomplete and says so.
+- web.archive.org was blocked for the NM-H01 page fetcher. NM-H01d read archive.org captures with plain GETs (each row gives the capture timestamp). Every Wayback CDX query that failed is marked `not completed` with its status codes; no `none found` rests on a failed query.
 - Nothing here was checked against the client binary or packages. Every row stays at or below STRONGLY INFERRED.
 
 ## Link check (H01-2)
@@ -37,7 +37,7 @@ Fetched 2026-12-01. The Wayback column is the closest capture from `archive.org/
 
 ## Contemporary press rows (SGW-C01..C04)
 
-Class for all rows: Contemporary developer statement. C2 ceiling: STRONGLY INFERRED. SGW-C02 carries no class: nothing was read.
+Class for all rows: Contemporary developer statement. C2 ceiling: STRONGLY INFERRED. Rows SGW-C02a..d and SGW-C06a..b cite archive.org captures; the live-URL rows keep their own results (L13 refusal).
 
 | Id | Source, date | Speaker and role | Topic | Finding (paraphrase) | Informs | What would confirm it |
 |---|---|---|---|---|---|---|
@@ -47,7 +47,10 @@ Class for all rows: Contemporary developer statement. C2 ceiling: STRONGLY INFER
 | SGW-C01d | L12 | Dan Elggren | content | Post-launch content was to add new creatures; no types named. | none | not relevant to NPC combat: no detail |
 | SGW-C01e | L12, 2008-09-12 | Dan Elggren, studio head | Health and Focus | The HUD shows health and Focus as two bars; Focus is described as battlefield focus, and losing it makes the player lose much more health; abilities restore it. | H05 (role of Focus) | ability and effect data for Focus changes; client HUD Lua; docs/protocol combat fields |
 | SGW-C01f | L12, 2008-09-12 | Dan Elggren, studio head | cover feedback | Cover is described as a buff, not a snap-to-cover mechanic. The indicator shows cover type and angle (yellow medium, green high) and where damage lands, and a top-of-screen readout shows the target's cover and the player's cover to the target. | H04b (directional cover), directive 6.2 (no snap-to-cover) | as SGW-C01b |
-| SGW-C02 | L13 | unknown | not fetched | `not fetched: HTTP 403`; a capture exists (L13); not read yet. NM-H01d reads the archive.org capture (ruling NM-H01-ruling-1). | open | NM-H01d |
+| SGW-C02a | Wayback 20250114031205 of `https://www.gamespot.com/articles/stargate-worlds-developer-qanda/1100-6198034/` (L13), page date 2008-09-22 | Chris Klug, creative director | combat design | Combat was described as maneuver and tactics, not a hit-point battle. | A track, H04a | formula and hit-resolution data (binary or `.def` search); this row only directs it |
+| SGW-C02b | same capture | Chris Klug | cover placement | Cover was described as hand-placed, neither destructible nor mobile. | H02-f, H04b | cover-element placement in the cooked packages (C15 search) |
+| SGW-C02c | same capture | Chris Klug | mini-games and guards | A mini-game could distract an enemy guard. | H04a, B | guard AI scripts in the cooked packages |
+| SGW-C02d | same capture | Jay Ambrosini (weapon answers) | weapons | not relevant to NPC combat: weapon answers only | n/a | n/a |
 | SGW-C03a | L14, 2007-09-10 (AGDC 07) | Kevin Balentine, speaking for Cheyenne Mountain (title not stated) | combat style | Tactical third-person RPG combat that rewards planning and cover use. | A track, H04 | As SGW-C01a |
 | SGW-C03b | L14 | Kevin Balentine | AI evaluation | Enemies assess the situation in real time rather than following scripted encounters; their response depends on where the player entered (one door versus another). | H04a, H04c, B (aggro) | Spawner and AI-state data in the original server scripts; decoded NPC behaviour tables |
 | SGW-C03c | L14 | Kevin Balentine | factions | Names the Op-Core as a new group made with the show's writers. | roster context | not relevant to NPC combat beyond faction context |
@@ -55,6 +58,8 @@ Class for all rows: Contemporary developer statement. C2 ceiling: STRONGLY INFER
 | SGW-C04b | L15 | Demetrius Comes | latency | Client-side prediction against server authority plus latency-offset techniques keep combat from feeling sluggish. | A track (synchronization) | `re/client-combat-timing.md`, packet traces |
 | SGW-C04c | L15 | Demetrius Comes | content tool | An internal tool, SpecSuite, set up spawns, event-driven AI data, mobs and loot tables. | D (data), roster | `tools/` and `docs/content/` searches for SpecSuite-shaped exports |
 | SGW-C04d | L15 | Demetrius Comes | sound and music | none found: article carries no sound or music answer | O | n/a |
+| SGW-C06a | Wayback 20120208175826 of `http://www.gamespot.com/stargate-worlds/previews/stargate-worlds-qanda-first-look-behind-the-stargate-6184182/` (step 3b hit), posted 2008-01-05 | Rod Nakamoto, Cheyenne Mountain | enemy AI | Enemy AI was described as really smart. | A track, H04a | As SGW-C01c; AI scripts in the cooked packages |
+| SGW-C06b | same capture | Rod Nakamoto | cover system | The cover system was described as far beyond anything in the genre. Reader comments on the page are not used. | H04b | As SGW-C01b and SGW-C01f |
 
 ## Dial the Gate chapter rows
 
@@ -150,22 +155,39 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | Id | Search target | Result |
 |---|---|---|
 | SGW-C05 | Wayback CDX, `videogamer.com/previews/stargate-worlds*` | hit: only the interview already in L12 (capture 2026-03-02); nothing further |
-| SGW-C06 | Wayback CDX, `gamespot.com/stargate-worlds*` | hit: `http://www.gamespot.com/stargate-worlds/previews/stargate-worlds-qanda-first-look-behind-the-stargate-6184182/`, capture 2012-02-08; a Q&A preview; not read, so no class or date is assigned. NM-H01d reads the capture |
-| SGW-C07 | Wayback CDX, Escapist and Ten Ton Hammer Stargate Worlds pages | none found: the CDX wildcard query returned no rows (may be an outage artefact; retry) |
-| SGW-C08 | Wayback CDX, `stargateworlds.com/*` (developer diary and video pages) | not searched: archive.org returned "Temporarily Offline" |
-| SGW-C09 | Linked footage on the Dial the Gate and YouTube pages of SGW-H01..H06 | none found: L01-L06 were fetched for their og:title metadata only and not searched for footage links; L07-L10 were read for chapter content only, not for footage links. NM-H01d lists the footage chapters. |
+| SGW-C06 | Wayback CDX, `gamespot.com/stargate-worlds*` | hit: the Q&A preview capture of 2012-02-08, read in NM-H01d as SGW-C06a and SGW-C06b |
+| SGW-C07 | Wayback CDX, Escapist and Ten Ton Hammer Stargate Worlds pages | hit on the Ten Ton Hammer prefix query only. Escapist: `not completed` (CDX returned 500, 500, 503; the later retry returned 503 three times). Ten Ton Hammer wildcard: `not completed` (500, 500, 503). Prefix `tentonhammer.com/articles/stargate` completed with 33 rows; its Stargate Worlds rows include the Bernert interview (SGW-C23) and the Toole chat (SGW-C24) |
+| SGW-C08 | Wayback CDX, `stargateworlds.com/*` (developer diary and video pages) | hit: query completed (limit 1000, result truncated). Listing captures `?fromthedevelopers` (20060828084708) and `?interviews` (20060828115614) read; they name Anne Toole and Jake Simpson interviews (SGW-C25, SGW-C26). Index pages carry no statement: class n/a |
+| SGW-C09 | Linked footage on the Dial the Gate and YouTube pages of SGW-H01..H06 | hit: the EP433 and EP442 chapter lists give footage and featurette chapters, rows SGW-C15 to SGW-C21 (class Unresolved: the page gives no source or date) |
 | SGW-C10 | Archive chapter 37:33 on EP398 (L16, https://www.dialthegate.com/dtg/398-stargate-worlds-premiere-with-nick-lamartina-senior-sound-designer) | Unresolved: archive Q&A with Nick LaMartina, clip not read; the page gives no date for it. Provenance as stated on the page: an archive clip on the EP398 episode page. Class: Unresolved. |
 | SGW-C11 | Archive chapter 2:07:45 on EP398 (L16, https://www.dialthegate.com/dtg/398-stargate-worlds-premiere-with-nick-lamartina-senior-sound-designer) | Unresolved: archive developer profile with Nick LaMartina, clip not read; the page gives no date for it. Provenance as stated on the page: an archive clip on the EP398 episode page. Class: Unresolved. |
 | SGW-C12 | Archive chapter 0:27 on EP412 (L17, https://www.dialthegate.com/dtg/412-stargate-worlds-part-2-with-dan-elggren-studio-lead) | Unresolved: archive USS Midway footage, not watched; the page gives no source or date for the footage. Class: Unresolved. |
 | SGW-C13 | Interview chapter 10:30 on EP412 (L17, https://www.dialthegate.com/dtg/412-stargate-worlds-part-2-with-dan-elggren-studio-lead) | Unresolved: TenTonHammer interview from Leipzig, clip not read; the page gives no date for it. Class: Unresolved. |
 | SGW-C14 | Chapter 2:08:37 "Post-Interview Discussion" on EP412 (L17, https://www.dialthegate.com/dtg/412-stargate-worlds-part-2-with-dan-elggren-studio-lead) | Unresolved: a post-interview discussion, not footage; not read; the page gives no date for it. Class: Unresolved. |
+| SGW-C15 | Footage chapter 1:06:57 "Teasers" on EP433 (L08, https://www.dialthegate.com/dtg/433-stargate-worlds-part-3-with-christopher-klug-creative-director) | Unresolved: chapter title only; not watched; no source or date on the page. |
+| SGW-C16 | Footage chapter 1:54:05 "The Comic Con Panel" on EP433 (L08) | Unresolved: chapter title only; not watched; no source or date on the page. |
+| SGW-C17 | Interview chapter 57:58 "IRS interview" on EP442 (L09, https://www.dialthegate.com/dtg/442-stargate-worlds-part-4-with-howard-lyon-art-director) | Unresolved: chapter title only; not watched; no source or date on the page. |
+| SGW-C18 | Footage chapter 1:00:52 "E3" on EP442 (L09) | Unresolved: chapter title only; not watched; no source or date on the page. |
+| SGW-C19 | Footage chapter 1:02:50 "San Diego Comic-Con" on EP442 (L09) | Unresolved: chapter title only; not watched; no source or date on the page. |
+| SGW-C20 | Footage chapter 1:36:52 "USS Midway Screening" on EP442 (L09) | Unresolved: chapter title only; not watched; no source or date on the page. |
+| SGW-C21 | Featurette chapter 1:43:10 on EP442 (L09) | Unresolved: chapter title only; not watched; no source or date on the page. |
+| SGW-C22 | Trailer page `https://www.dialthegate.com/dtg/watch-the-hd-stargate-worlds-trailer-and-hear-how-it-created-the-theme` | Unresolved: trailer clip dated 2026-02-08, 6:50 long; no transcript; not watched. Not relevant to NPC combat as far as the page shows. |
+| SGW-C23 | Wayback 20160529020931 of `http://www.tentonhammer.com:80/articles/stargate-worlds-interview-with-chris-bernert`, page date 2006-09-13 | Unresolved: Chris Bernert, senior game designer. The capture text holds the article summary (it promises a look at combat) and no question-and-answer body; not read for combat statements. |
+| SGW-C24 | Wayback 20160529110741 of `http://www.tentonhammer.com:80/articles/stargate-worlds-stargate-game-chats-with-anne-toole`, page date 2006-08-14 | Unresolved: Anne Toole, lead writer. The capture shows only the opening answers, about writing; no combat answer was reached. |
+| SGW-C25 | Linked interview on the `?interviews` listing (Wayback 20060828115614 of `http://www.stargateworlds.com/?interviews`) | Unresolved: Anne Toole interview named on the listing; linked page not read. |
+| SGW-C26 | Linked interview on the `?interviews` listing (same capture) | Unresolved: Jake Simpson interview named on the listing; linked page not read. |
+| SGW-C27 | Wayback CDX prefix query for the VideoGamer Elggren interview, part two | not completed: the CDX query returned 504, 503 and 504 over three tries; a site search did not find part two. Retry in a later pass. |
 
 ## Claim reconciliation (closing table)
 
 | Claim | Sources that agree | Sources that conflict | Winner under C18 |
 |---|---|---|---|
-| NPCs take cover and flank | SGW-C01c, SGW-C03b (statements), SGW-H06-d (recollection) | none | None yet decides it: a client script or asset finding would win; until then STRONGLY INFERRED as design intent |
-| Cover direction is shown to the player | SGW-C01b | none | Needs an asset or Lua finding; lower classes only direct the search |
+| NPCs take cover and flank | SGW-C01c, SGW-C03b, SGW-C06a (statements), SGW-H06-d, SGW-H01-h (recollection) | none | None yet decides it: a client script or asset finding would win; until then STRONGLY INFERRED as design intent |
+| Cover is hand-placed, neither destructible nor mobile | SGW-C02b, SGW-H02-f (cover elements placed in the world) | none | Cover-element placement in the cooked packages decides; statements only direct |
+| Combat is maneuver and tactics, not a hit-point battle | SGW-C02a, SGW-C01a, SGW-C03a | none | Hit-resolution formulas or binary data decide; statements only direct |
+| Enemy AI is smart and reacts to the situation | SGW-C06a, SGW-C03b, SGW-C01c | none | AI scripts in the cooked packages decide; no class here sets a behaviour |
+| A mini-game can distract an enemy guard | SGW-C02c | none | Guard AI scripts in the cooked packages decide |
+| Cover direction is shown to the player | SGW-C01b, SGW-C01f | none | Needs an asset or Lua finding; lower classes only direct the search |
 | Cover maths ran in C++ not Python | SGW-C04a | none | Binary finding wins; the search is open |
 | The combat system was unfinished | SGW-H06-e | possibly a client or binary finding of working cover AI | An asset or binary finding beats the recollection; no `Known limitation` without the C15 search |
 | Combat system was advanced versus unfinished | SGW-H04-g (Klug: the combat system itself worked; level building was the bottleneck). The L14 reporter's remark that it "survived the prototype phase" is not a developer statement and is not counted. | SGW-H06-e | An asset or binary finding wins; no `Known limitation` without the C15 search |
@@ -175,6 +197,8 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 ## Open items
 
 - SGW-H04-f and SGW-H04-g: the transcript is untimed; the level-building remark is placed in the 55:10 chapter by topic switch only.
-- SGW-C02 and SGW-C06: NM-H01d reads their archive.org captures.
-- SGW-C07 to SGW-C09: NM-H01d reruns the CDX queries and the footage listing (step 3b).
+- SGW-C27 (VideoGamer Elggren interview, part two): the CDX query is `not completed`; retry in a later pass, then add a row or `none found`.
+- SGW-C07: the Escapist and Ten Ton Hammer wildcard CDX queries are `not completed`; a later retry may complete them.
+- SGW-C15 to SGW-C22: footage, featurette and trailer chapters are Unresolved; not watched, no source or date.
+- SGW-C23 to SGW-C26: the Bernert and Toole interview bodies and the linked stargateworlds.com interviews are not read for combat; Unresolved.
 - Wayback timestamps for L01-L10 and L12-L17 were rechecked on 2026-12-01 (rule 5); L07-L10 and L17 read `none`.
