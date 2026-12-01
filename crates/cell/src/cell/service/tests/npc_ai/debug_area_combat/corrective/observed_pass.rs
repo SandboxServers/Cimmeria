@@ -27,6 +27,10 @@ pub(super) async fn pass_observed(
     let events =
         crate::cell::content::EngineEvents(&cimmeria_content_engine::chain::ChainEngine::new());
     crate::cell::service::npc_ai::npc_ai_tick(tx, mgr, &events).await;
+    // NM-A10 (wave A3): the aim gate holds a launch until the NPC faces its
+    // target; without the 100 ms loop the pass must finish that turn, as
+    // `live_db::pass` does, or the drone never launches and the test sees 0.
+    super::super::aim::finish_aim(tx, mgr, &events).await;
     if let Some(pc) = mgr
         .get_entity_mut(npc)
         .and_then(|e| e.pending_cast.as_mut())
