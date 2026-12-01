@@ -21,7 +21,7 @@ A tester session on the test server is requested only for a **meaningful batch**
 - a turning and locomotion reconstruction;
 - an encounter reconstruction.
 
-**Technical lab gates are not batches.** Each still needs the user's yes and a lab lease, and each is asked for on its own: NM-V00 (first one-shot route), every patch lab-load (for example NM-A12b-4, original-client package loading), the NM-V07 turning baseline (before NM-T07), and any shared client patch that could break others.
+**Technical lab gates are not batches.** Each still needs the user's yes and a lab lease, and each is asked for on its own: NM-V00 (first one-shot route), every patch lab-load (for example NM-A12b-4, original-client package loading), the NM-V07 turning baseline (before NM-T07), and any shared client patch that could break others. When the orchestrator asks for one, it says which work it unblocks and why it cannot wait for the next batch.
 
 ## States
 
@@ -66,7 +66,7 @@ Candidates are every PR merged since #2100 whose packet changes something a play
 
 ### RQ-002 NPC turn-rate callers and facing cap
 
-- **Packets:** NM-B02 (wave B2).
+- **Packets:** NM-B02 (wave B2); NM-B09 (RE, research note only, no player-visible change).
 - **PR:** #2116 (merge `c12694f32`).
 - **Server version:** `v2026-12-01.1`.
 - **DB changes:** none.
@@ -124,24 +124,24 @@ Candidates are every PR merged since #2100 whose packet changes something a play
 - **Retest triggers:** any change to `hostile_attack.rs` or the weapon ability bindings.
 - **State:** `waiting: release (unreleased) and deployment confirmation`.
 
-### RQ-005 Creature and mechanical presentation rows: ScavDog and Lenny one-shots
+### RQ-005 Creature and mechanical presentation rows: ScavDog, Lenny, BattleWalker and drone one-shots
 
-- **Packets:** NM-C13a, NM-C13b.
+- **Packets:** NM-C13a, NM-C13b, and the NM-C14a ScavDog and Lenny rows (they reached main through the c3-integration base of #2132; the ledger still lists NM-C14a as shipped-unmerged).
 - **PR:** #2132 (merge `59dfbabc0`).
 - **Server version:** `unreleased`.
 - **DB changes:** `db/database.sql`, `db/resources/Entities/Seed/npc_ability_presentation.sql`, `db/resources/Events/Seed/creature_v2_events.sql`, `db/resources/Events/Seed/npc_master_events.sql`.
 - **Client patch:** none. The body has no `CachedNodeNames` of its own, so a visible one-shot may need NM-K05; `not lab-loaded`.
-- **Dependency status:** NM-V00 (first one-shot route, a lab gate) not run; NM-C14a unmerged.
-- **Automated tests:** `live_db_scavdog_mob_strike_binds_set_1624`, `live_db_lenny_mob_strike_binds_set_1625`, `live_db_scavdog_cast_sends_sequence_3134`, `live_db_lenny_strike_sends_sequence_3135`. TEST ONLY / NOT TESTED LIVE.
+- **Dependency status:** NM-V00 (first one-shot route, a lab gate) not run; NM-C14a rows are on main in #2132 but the ledger row says unmerged (state mismatch, not resolved here).
+- **Automated tests:** `live_db_scavdog_mob_strike_binds_set_1624`, `live_db_lenny_mob_strike_binds_set_1625`, `live_db_scavdog_cast_sends_sequence_3134`, `live_db_lenny_strike_sends_sequence_3135`, `live_db_battlewalker_strike_sends_sequence_3128`, `live_db_battlewalker_ranged_sends_sequence_3129`, `live_db_hostile_drone_ranged_sends_sequence_3130`. TEST ONLY / NOT TESTED LIVE.
 - **Offline package status:** n/a (no package).
 - **Client-load status:** `unconfirmed`; the rows are a probe and no client has shown them.
 - **Known limitations:** ScavDog still runs while rotating ([addendum-4-disposition.md § 2](../addendum-4-disposition.md#2-her--2-observations-classified--3-taxonomy), row 2.3); the one-shot is unverified in the real client.
-- **Scenario:** let ScavDog 76 and Lenny 73 each attack you through one full exchange.
-- **Expected result:** a one-shot attack animation plays on each strike (sequences 3134 and 3135).
-- **NPCs:** ScavDog 76, Lenny 73.
-- **Location:** world 1300; `.gotolocation DebugArea 70 9.56 -920` (stop 5) and `.gotolocation DebugArea -20 29.19 -800` (stop 15).
+- **Scenario:** let ScavDog 76, Lenny 73, BattleWalker 70 and the NR Hostile Drone 1396 each attack you through one full exchange.
+- **Expected result:** a one-shot attack animation plays on each strike (sequences 3134 and 3135 for ScavDog and Lenny); BattleWalker and the drone play an attack animation on each strike (sequences 3128, 3129 and 3130).
+- **NPCs:** ScavDog 76, Lenny 73, BattleWalker 70 (spawn 14348), NR Hostile Drone 1396 (spawn 14364).
+- **Location:** world 1300; `.gotolocation DebugArea 70 9.56 -920` (stop 5) and `.gotolocation DebugArea -20 29.19 -800` (stop 15), `.gotolocation DebugArea 250 0.59 -665` (stop 22, BattleWalker) and `.gotolocation DebugArea 395 -2.81 -860` (stop 27, drone).
 - **Players needed:** 1.
-- **Retest triggers:** any change to the four seed files, NM-C14a, NM-K05, NM-V00 or the `sequence_overrides.rs` loader.
+- **Retest triggers:** any change to the four seed files, NM-C14a, NM-K05, NM-V00, sequences 3128-3130 or the `sequence_overrides.rs` loader.
 - **State:** `waiting: release; database rebuild from it; NM-V00 lab gate; deployment confirmation`.
 
 ### RQ-006 Per-ability NPC cast scheduling and projectile travel time
@@ -252,6 +252,6 @@ At most three groupings by the definition above. A grouping is `batch-ready` onl
 |---|---|---|---|---|
 | PB-1 Turning, facing and aim | RQ-001, RQ-002, RQ-003, RQ-009, RQ-010 | a turning and locomotion reconstruction | `waiting` | RQ-009 is unreleased (so a release and deployment confirmation); the NM-V07 turning baseline lab gate; a fresh `ops` read of the running commit (the last is 2026-12-01 15:01 UTC); D-NM35. |
 | PB-2 Ranged fight timing and cover | RQ-004, RQ-006, RQ-008 | a shared foundation change across attack types | `waiting` | all three unreleased; the database rebuild for RQ-006; no deployment evidence; NM-B14 for the real cover band. |
-| PB-3 ScavDog proof | RQ-005, RQ-007 | a complete NPC proof | `waiting` | RQ-005 unreleased; NM-V00 and the patch lab-load gates; the owner's signature and manifest approval for patch 018; NM-C14a and NM-K05 for a visible one-shot. |
+| PB-3 ScavDog proof | RQ-005, RQ-007 | a complete NPC proof | `waiting` | RQ-005 unreleased; NM-V00 and the patch lab-load gates; the owner's signature and manifest approval for patch 018; NM-K05 for a visible one-shot (NM-C14a rows are already on main). |
 
 The orchestrator asks the user before any lab gate. When a grouping becomes ready, copy [templates/test-handoff.md](../templates/test-handoff.md) and run its 16-step release check.

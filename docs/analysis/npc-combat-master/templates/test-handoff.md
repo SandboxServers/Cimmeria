@@ -9,28 +9,9 @@
 
 Copy this file to `batches/TB-<yyyymmdd>-<n>.md` when a batch is handed off. Fill every field, or write `none`, `unknown` or `unconfirmed`. Never leave a field blank, and never write a value you did not read from evidence.
 
-A batch is a meaningful group of related work (see the definition in [registry/test-readiness.md](../registry/test-readiness.md#what-a-batch-is)). Nothing is handed to a tester because a PR merged.
+A batch is a meaningful group of related work (see the definition in [registry/test-readiness.md](../registry/test-readiness.md#what-a-batch-is)). Nothing is handed to a tester because a PR merged. Ids and results are defined once, in § 5.
 
-## 1. Result vocabulary and id rules
-
-This section is the only place these are defined. The queue, the checkpoints and every handoff link here.
-
-**Ids.** A batch is `TB-<yyyymmdd>-<n>` (date of handoff, `<n>` from 1 within that day). A case is `TC-<subject>-<nnn>`. The subject is `T<template id>` for one NPC (for example `T76` for ScavDog), or one shared area: `TURN`, `AGGRO`, `SYNC`, `SOUND`, `COVER`, `OWN`, `MUSIC`, `REG`. **Ids are never reused**, not after a case is dropped, merged or re-run.
-
-**Results.** Exactly one per case:
-
-| Result | Meaning |
-|---|---|
-| PASS | Every "what to observe" bullet held. |
-| FAIL | At least one bullet did not hold. |
-| PARTIAL | Some bullets held, some did not, or the tester could not finish. |
-| NOT TESTED | The tester did not run it. |
-| NOT APPLICABLE | The case does not apply to this build or setup (name why). |
-| BLOCKED | Something outside the case stopped it (name what). |
-
-PARTIAL is not a pass. A PASS stands until a listed dependency changes. A FAIL or PARTIAL reopens the item: the same mechanism as [addendum-4-disposition.md § 5](../addendum-4-disposition.md#5-reopen-and-follow-up-list) (the row stays open whatever stages 1-8 say, and its issue becomes an NM-G05 cut).
-
-## 2. Batch header
+## 1. Batch header
 
 | Field | Value |
 |---|---|
@@ -47,12 +28,12 @@ PARTIAL is not a pass. A PASS stands until a listed dependency changes. A FAIL o
 | Equipment | `<weapons, level, character setup>` |
 | Recording instructions | `<what to record, where to attach it, whether voice is wanted>` |
 
-## 3. Release check
+## 2. Release check
 
 Tick a box only with its evidence beside it: a PR link, a `gh run` id, an `ops` colo-check file under `provenance/`, or a lab result file. A box with no evidence stays empty.
 
 - [ ] 1. Identify the batch (RQ ids from the queue, one definition-matching reason). Evidence: the `RQ-` list.
-- [ ] 2. Summarize the player-visible changes, in gameplay words. Evidence: this file § 2 "Included PRs and fixes".
+- [ ] 2. Summarize the player-visible changes, in gameplay words. Evidence: this file § 1 "Included PRs and fixes".
 - [ ] 3. List the exact PRs and commits. Evidence: `gh pr view <n> --json mergeCommit` for each.
 - [ ] 4. List the remaining merge requirements (open PRs, reviews, queue position). Evidence: `gh pr list` output.
 - [ ] 5. List the database and client-package requirements (seed files, patch ids, manifest entries). Evidence: `gh pr view <n> --json files`.
@@ -72,15 +53,15 @@ Rollback, named before step 11: previous release tag `<tag>`; database rebuilt f
 
 Published is not deployed. Deployed is not tested. Never bypass an owner signature or the patch-manifest approval. Deploy only to the designated test server. Name the rollback (the previous release tag and the database rebuild from it) before step 11. Never deploy an incomplete or incompatible batch only because its PRs are merged.
 
-## 4. Test order
+## 3. Test order
 
 | Order | Case id | NPC or area | Why this position |
 |---|---|---|---|
 | 1 | `TC-<subject>-<nnn>` | `<name, template id>` | `<for example: shared foundation first>` |
 
-## 5. Case blocks
+## 4. Case blocks
 
-One block per case, in the order of § 4. Copy the block below.
+One block per case, in the order of § 3. Copy the block below.
 
 ### TC-`<subject>`-`<nnn>` `<short title>`
 
@@ -96,13 +77,32 @@ One block per case, in the order of § 4. Copy the block below.
 - **Result:** `<PASS | FAIL | PARTIAL | NOT TESTED | NOT APPLICABLE | BLOCKED>`
 - **Notes:** `<free text>`
 
+## 5. Result vocabulary and id rules
+
+This section is the only place these are defined. The queue, the checkpoints and every handoff link here.
+
+**Ids.** A batch is `TB-<yyyymmdd>-<n>` (date of handoff, `<n>` from 1 within that day). A case is `TC-<subject>-<nnn>`. The subject is `T<template id>` for one NPC (for example `T76` for ScavDog), or one shared area: `TURN`, `AGGRO`, `SYNC`, `SOUND`, `COVER`, `OWN`, `MUSIC`, `REG`. **Ids are never reused**, not after a case is dropped, merged or re-run.
+
+**Results.** Exactly one per case:
+
+| Result | Meaning |
+|---|---|
+| PASS | Every "what to observe" bullet held. |
+| FAIL | At least one bullet did not hold. |
+| PARTIAL | Some bullets held, some did not, or the tester could not finish. |
+| NOT TESTED | The tester did not run it. |
+| NOT APPLICABLE | The case does not apply to this build or setup (name why). |
+| BLOCKED | Something outside the case stopped it (name what). |
+
+PARTIAL is not a pass. A PASS stands until a listed dependency changes. A FAIL or PARTIAL reopens the item: the same mechanism as [addendum-4-disposition.md § 5](../addendum-4-disposition.md#5-reopen-and-follow-up-list) (contract C17 rule 4: the row stays open whatever stages 1-8 say, and its issue becomes an NM-G05 cut).
+
 ## 6. Known incomplete features
 
 List every feature in the batch that is known not to work yet, so a tester does not file it as a new bug. One line each with the packet or limitation id. `none` is a valid entry.
 
 ## 7. Regression cases
 
-Case ids from earlier batches that this batch must not break. One line each: `TC-...-...` and the batch it passed in. `none` is a valid entry.
+Case ids from earlier batches that this batch must not break. One line each: `TC-...-...` and the batch it passed in. `none` is a valid entry. A batch that includes a shared-system change (turning, aim gate, scheduling, presentation loader, a shared client patch) lists here every earlier case whose dependencies it changes; those cases are rerun in this batch and their earlier PASS no longer stands.
 
 ## 8. Example case
 
@@ -121,7 +121,7 @@ Case ids from earlier batches that this batch must not break. One line each: `TC
   - It does not slide while rotating (the stepped turn from the turn-rate packets).
   - The target frame shows its portrait and health.
 - **What makes it differ from other roles:** a melee creature with no `CachedNodeNames` of its own, so its one-shot depends on a server route, not on the body's own animation nodes.
-- **Dependencies:** NM-C13a, NM-C13b (PR #2132), NM-B01, NM-B02 (turn rate). A change to any of them invalidates an earlier PASS.
+- **Dependencies:** NM-C14a (rows merged in PR #2132), NM-B01, NM-B02 (turn rate). A change to any of them invalidates an earlier PASS.
 - **C17 stage a PASS fills:** stage 9 (lab or the tester's recording); stage 10 only with the tester's own acceptance.
 - **Result:** NOT TESTED (an example is never graded)
 - **Notes:** The ScavDog rows are not deployed as of the last provenance file; this case could not be issued until release-check steps 12 and 13 name a commit that contains #2132.
