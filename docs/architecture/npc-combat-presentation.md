@@ -112,7 +112,7 @@ NM-A02's per-class message order was measured **before** the gate merged. It sho
 What the 2 s grid does and does not quantize:
 
 - It quantizes when a cast can start, so cast-to-cast spacing is a multiple of 2 s whatever the cooldown says.
-- It does not quantize the wire order within a launch pass: the Source sequence (plus the warmup sequence when the ability has a warmup), `onEffectResults`, the player's hit-side messages and `onStatUpdate` all go out in the launch pass (pass 39 in the pre-gate measurement, see below).
+- It does not quantize the wire order within a launch pass: the Source sequence (plus the warmup sequence when the ability has a warmup), `onEffectResults`, the player's hit-side messages and `onStatUpdate` all go out in the launch pass (pass 39 in the pre-gate measurement, see above).
 - It is a Cimmeria departure. The legacy server had no fixed think interval: it decided again when an ability finished or was interrupted, and retried after 0.5 s when nothing was usable (`deprecated/python/cell/SGWMob.py:90-103, 285-287`). EARLIEST LEGACY DATA. Whether the legacy engine ran a separate per-entity timer is UNRESOLVED.
 
 ## What we know for each hypothesis
