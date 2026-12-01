@@ -12,6 +12,7 @@ row without a valid NM-E17 sub-disposition and evidence, or a sub-disposition on
 matrix-missing, matrix-owner, unknown-tid, audit-missing, defect-route, not-npc-in-use (a not-npc
 row that is summoned, or placed and combat-capable), register-unknown-tid (register id absent from
 the seeds). An owner's audit may span `audit/<stem>*.md`.
+With --completion, also the NM-Q03 completion-* kinds (completion_check.py: matrix row, dossier link or reason, disposition, follow-up).
 
 Exit 0: no finding. Exit 1: one or more findings, one `<kind> <tid> <detail>` line
 each. Exit 2: an input file is missing or unparseable.
@@ -25,6 +26,13 @@ import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
+
+# `python -I` leaves the script's folder off sys.path; completion_check.py is a sibling.
+_HERE = str(Path(__file__).resolve().parent)
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+# completion_check imports this module by name; run as a script it is __main__, so alias it.
+sys.modules.setdefault("coverage_check", sys.modules[__name__])
 
 # The repository root: this file is tools/npc-roster/coverage_check.py.
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -432,9 +440,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=REPO_ROOT, help="repository root (default: this checkout)")
     parser.add_argument("--require-audits", action="store_true", help="also check audit headings")
     parser.add_argument("--json", action="store_true", help="print the findings as a JSON list")
+    parser.add_argument("--completion", action="store_true", help="also check the per-NPC completion matrix (NM-Q03, completion_check.py)")
     args = parser.parse_args(argv)
     try:
         findings = check(args.root, args.require_audits)
+        if args.completion:
+            import completion_check
+
+            findings = findings + completion_check.check_completion(args.root)
     except InputError as error:
         print(f"coverage_check: {error}", file=sys.stderr)
         return 2
