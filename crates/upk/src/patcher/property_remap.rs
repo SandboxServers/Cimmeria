@@ -103,7 +103,7 @@ const GUID_ARRAYS: [&str; 1] = ["IrrelevantLights"];
 
 /// Arrays of plain numbers (no names, no refs), by property name and element
 /// width in bytes. Observed: AnimNodeBlendList.TargetWeight (one f32 per child).
-const SCALAR_ARRAYS: [(&str, usize); 1] = [("TargetWeight", 4)];
+pub(super) const SCALAR_ARRAYS: [(&str, usize); 1] = [("TargetWeight", 4)];
 
 /// Rewrite one array value (`count` then elements). Struct arrays are
 /// self-describing: each element is a tagged list ending in `None`.

@@ -9,6 +9,7 @@ mod property_values;
 mod property_write;
 mod remap_scalar_arrays;
 mod struct_write;
+mod subtree_map;
 mod subtree_verified;
 mod verify;
 mod verify_depends;

@@ -21,10 +21,11 @@
 //!   a later entry or the edits may write "@name" for an earlier entry's ref. Edits
 //!   change stock exports only, e.g. ObjectArrayAppend of "@name" to a parent's Children.
 //!   A CloneOf export is verified with the donor's native tail length.)
-//!   upk-patch clone-subtree <target_in> <source> <out> --root N --outer N [--rename NAME] [--depends-parent N]
+//!   upk-patch clone-subtree <target_in> <source> <out> --root N --outer N [--rename NAME] [--depends-parent N] [--map SRC:DST,...]
 //!   (clones export N (1-based, with everything outered to it) from <source> under export N of
 //!   <target_in>, adds the new root to --depends-parent's depends list, and verifies like create-exports.
 //!   Any error or failed check writes no output; the verify lines print as for verify.)
+//!   clone-subtree --map pairs are 1-based refs (unlike clone-objects --map, which is 0-based).
 //!
 //! `set-properties` applies a JSON list of tagged-property edits, in order:
 //! `[{"export": <1-based ref or Group.Object path>, "name": "...", "array_index": 0,
@@ -68,7 +69,7 @@ fn fail(msg: &str) -> ! {
 
 fn usage() -> ! {
     eprintln!(
-        "Usage:\n  upk-patch roundtrip <in> <out>\n  upk-patch retain-level-actors <in> <out> --classes WorldInfo,Brush\n  upk-patch audit-names <package> [--from N]\n  upk-patch set-properties <in> <out> --edits <edits.json>\n  upk-patch clone-objects <target_in> <source> <out> --roots A,B,C [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST] [--yaw-degrees 0|90|180|270] [--strip-lightmaps]\n  upk-patch verify <stock.upk> <patched.upk> [--touched 12,40] [--expect <expect.json>]\n  upk-patch create-exports <in> <out> --spec <exports.json> [--edits <edits.json>]\n  upk-patch clone-subtree <target_in> <source> <out> --root N --outer N [--rename NAME] [--depends-parent N]"
+        "Usage:\n  upk-patch roundtrip <in> <out>\n  upk-patch retain-level-actors <in> <out> --classes WorldInfo,Brush\n  upk-patch audit-names <package> [--from N]\n  upk-patch set-properties <in> <out> --edits <edits.json>\n  upk-patch clone-objects <target_in> <source> <out> --roots A,B,C [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST] [--yaw-degrees 0|90|180|270] [--strip-lightmaps]\n  upk-patch verify <stock.upk> <patched.upk> [--touched 12,40] [--expect <expect.json>]\n  upk-patch create-exports <in> <out> --spec <exports.json> [--edits <edits.json>]\n  upk-patch clone-subtree <target_in> <source> <out> --root N --outer N [--rename NAME] [--depends-parent N] [--map SRC:DST,...]"
     );
     process::exit(1);
 }
@@ -430,12 +431,18 @@ fn main() {
                     .and_then(|v| v.parse().ok())
                     .unwrap_or_else(|| usage())
             };
+            // 1-based refs, unlike clone-objects --map (0-based).
+            let pairs: Vec<(i32, i32)> = parse_pairs(flag(&args, "--map").unwrap_or(""))
+                .into_iter()
+                .map(|(a, b)| (a as i32, b as i32))
+                .collect();
             let req = SubtreeRequest {
                 root: number("--root"),
                 outer: number("--outer"),
                 rename: flag(&args, "--rename"),
                 depends_parent: flag(&args, "--depends-parent")
                     .map(|v| v.parse().unwrap_or_else(|_| fail("bad --depends-parent"))),
+                map: &pairs,
             };
             // clone_subtree_verified installs the output only when every check passes.
             let (_, report) =
