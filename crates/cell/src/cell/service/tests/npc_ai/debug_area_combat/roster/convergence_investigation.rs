@@ -192,8 +192,7 @@ async fn live_db_investigation_three_melee_npcs_from_three_sides() {
     };
     report("A", &specs, &o);
     // Pinned today: the 82 stops on its 3 m reach; the other two close to 1 m
-    // (the combined radii) before their first launch, so the pair 71-73 ends
-    // 1.73 m apart, 0.8 m under their 3 m reach each.
+    // before their first launch, so the pair 71-73 ends 1.73 m apart.
     assert!(
         (o.to_player[0] - 3.0).abs() < 0.05,
         "82 stops at 3 m: {:?}",
