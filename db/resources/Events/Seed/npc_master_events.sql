@@ -1,7 +1,7 @@
 -- NEW CONTENT (NM-C13a, contract C3 and C10): attack presentation for the BattleWalker (70) and the
 -- hostile Malfunctioning Drone (1396). The shared D-wave seed file; each packet owns one marker block.
 -- Id block (NM-C13): event sets 1618-1623 and sequences 3128-3133. NM-C13a takes 1618-1620 and
--- 3128-3130; 1621-1623 and 3131-3133 stay reserved to NM-C13b (sequence overrides). NM-C14a takes 1624-1625
+-- 3128-3130 (NM-C13b adds their SequenceOverride entries, no new ids); 1621-1623 and 3131-3133 stay free. NM-C14a takes 1624-1625
 -- and 3134-3135 (contract C3).
 -- Clips are ORIGINAL CLIENT VERIFIED in the registry (bindings-mechanical.md:50, 54, 64, 65). Pairing a clip
 -- with its ability is RECONSTRUCTED. Playback rests on the BodySets cache rule (CachedNodeNames = [Playback]),

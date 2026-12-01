@@ -6,8 +6,8 @@
 -- No pfx, sfx or socket rows: NR-05 and NR-06 found no attack particle system or sound bank for these creatures (D-NY2).
 --
 -- Id block (NR-27a, NR-27b, C2): event sets 1610-1619 and sequences 3120-3129. NR-27a takes
--- 1610-1611 and 3120-3121, NR-27b takes 1612-1614 and 3122-3124, and 1615-1619 and 3125-3129
--- stay free. NY-53 keeps event sets 1601-1609 and sequences 3101-3119.
+-- 1610-1611 and 3120-3121, NR-27b takes 1612-1614 and 3122-3124, and 1615-1617 and 3125-3127
+-- stay free (1618-1619 and 3128-3129 went to NM-C13a, see npc_master_events.sql). NY-53 keeps event sets 1601-1609 and sequences 3101-3119.
 
 SET search_path = resources, pg_catalog;
 
