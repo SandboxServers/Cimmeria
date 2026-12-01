@@ -77,7 +77,7 @@ Editor-only `.fsb` (72), by folder (count; names in the same folder, `Content\au
 
 Editor-only `.ini` and `.u`: `Config\` `DefaultLightmass.ini`, `SGWEditor.ini`, `SGWEditorKeyBindings.ini`, `SGWEditorUserSettings.ini`, `SGWEngine.ini`, `SGWGame.ini`, `SGWInput.ini`, `SGWLightmass.ini`, `SGWPort.ini`; `Content\Script\` `Core.u`, `Engine.u`, `GameFramework.u`, `GFxUI.u`, `GFxUIEditor.u`, `IpDrv.u`, `SGWEditor.u`, `SGWGame.u`, `UnrealEd.u`.
 
-The `Development\Src` is present one level above the census root, at `Editor-download\extracted\Development\Src` (names only: 4229 files, 2012 `.uc`, 918 `.cpp`, 839 `.h`; its `SGWGame` folder holds 51 files). `extracted\Development` also holds `README_Fix165.txt` (2008 bytes), `Src.rar` and `Src Fix121.rar`. The census root `SGWGame` contains none of this; its siblings under `extracted` are `Binaries`, `ChangeLog`, `Development`, `Engine` and `reports`.
+`Development\Src` is present one level above the census root, at `Editor-download\extracted\Development\Src` (names only: 4229 files, 2012 `.uc`, 918 `.cpp`, 839 `.h`; its `SGWGame` folder holds 51 files). `extracted\Development` also holds `README_Fix165.txt` (2008 bytes), `Src.rar` and `Src Fix121.rar`. The census root `SGWGame` contains none of this; its siblings under `extracted` are `Binaries`, `ChangeLog`, `Development`, `Engine` and `reports`.
 
 ## § 3 FMOD
 
