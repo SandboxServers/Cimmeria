@@ -58,7 +58,7 @@ Key types: `tappedEntity` is an `INT32`. Whether it holds an entity id or a char
 
 ## Step 2. Client functions that read them
 
-**None found.** The client cannot read a `CELL_PUBLIC` property, and no client path names one.
+**None found.** The client cannot read a `CELL_PUBLIC` property, and no client path names one. STRONGLY INFERRED / Design intention read from a name or comment (flag meaning); the search status is `not searched exhaustively` (strings only).
 
 | Client surface | What it reads instead | Evidence | Label |
 |---|---|---|---|
@@ -96,11 +96,11 @@ Conclusion for NM-O02: in the original design the only client-visible effect of 
 
 ### Legacy Python (`deprecated/python/`)
 
-- No tap, damage-tracking or squad-looter logic. None of `tappedEntity`, `tappedSquad`, `entityDamageList`, `addToDamageTracking`, `onSquadLooterResponse`, `onTappedSquadUpdate`, `awardSquadXP` is implemented. EARLIEST LEGACY DATA / Original server data verified (legacy build: not implemented) (`confirmed missing from the inspected sources`).
+- No tap, damage-tracking or squad-looter logic. None of `tappedEntity`, `tappedSquad`, `entityDamageList`, `addToDamageTracking`, `onSquadLooterResponse`, `onTappedSquadUpdate`, `awardSquadXP` is implemented. EARLIEST LEGACY DATA / campaign precedent for `deprecated/python/` (see Legacy Python caveat; not C18 original server data) (legacy build: not implemented) (`confirmed missing from the inspected sources`).
 - Threat: `SGWMob.onAttacked` adds `-healthChange * 2 - focusChange` to the threat table (`cell/SGWMob.py` 106-115). The factor is the emulator authors' value. EARLIEST LEGACY DATA (names) / RECONSTRUCTED (the factor).
-- Loot: `SGWMob.onDead` builds a `Lootable`, rolls it and sets `INT_NormalLoot` (118-130). `LootableItem.eligiblePlayerList` holds character DBIDs, "*NOT* entityId"; an empty list lets anyone loot (`cell/interactions/Lootable.py` 17-41). `addEligiblePlayer` has **no caller**, so every item is open to anyone. EARLIEST LEGACY DATA / Original server data verified (as the legacy build's behaviour).
-- Mission credit: `SGWBeing.onDead` fires `entity.dead.tag::<tag>` and `entity.dead.template::<name>` with only the dead entity (`cell/SGWBeing.py` 546-550). Mission scripts subscribe space-wide (for example `missions/Castle_CellBlock/Hallway01Controller.py` 25), so every subscribed player in the space advances, killer or not. EARLIEST LEGACY DATA / Original server data verified (legacy behaviour; not the 2009 rule).
-- XP: no kill XP on mob death. `squadSetLootMode` is a stub (`cell/SGWPlayer.py` 1893). EARLIEST LEGACY DATA / Original server data verified (legacy build: not implemented).
+- Loot: `SGWMob.onDead` builds a `Lootable`, rolls it and sets `INT_NormalLoot` (118-130). `LootableItem.eligiblePlayerList` holds character DBIDs, "*NOT* entityId"; an empty list lets anyone loot (`cell/interactions/Lootable.py` 17-41). `addEligiblePlayer` has **no caller**, so every item is open to anyone. EARLIEST LEGACY DATA / campaign precedent for `deprecated/python/` (see Legacy Python caveat; not C18 original server data) (as the legacy build's behaviour).
+- Mission credit: `SGWBeing.onDead` fires `entity.dead.tag::<tag>` and `entity.dead.template::<name>` with only the dead entity (`cell/SGWBeing.py` 546-550). Mission scripts subscribe space-wide (for example `missions/Castle_CellBlock/Hallway01Controller.py` 25), so every subscribed player in the space advances, killer or not. EARLIEST LEGACY DATA / campaign precedent for `deprecated/python/` (see Legacy Python caveat; not C18 original server data) (legacy behaviour; not the 2009 rule).
+- XP: no kill XP on mob death. `squadSetLootMode` is a stub (`cell/SGWPlayer.py` 1893). EARLIEST LEGACY DATA / campaign precedent for `deprecated/python/` (see Legacy Python caveat; not C18 original server data) (legacy build: not implemented).
 
 ### DB columns
 
@@ -141,7 +141,7 @@ Docs drift found: `docs/gameplay/npc-ai.md` § Tapping System says loot runs wit
 
 ## Step 6. Edge cases (input to NM-O02)
 
-Her § 10.3 list, one row each. **Answered** means the shipped def or enum names fix the shape of the answer (at the label shown); **open** means nothing inspected answers it. C18 classes in this section, to keep the rows short: ORIGINAL CLIENT VERIFIED is *original client asset verified*; STRONGLY INFERRED is *design intention read from a name or comment*; EARLIEST LEGACY DATA is *original server data verified* (the legacy build); UNRESOLVED rows have no class (C15 `unresolved` unless another status is shown).
+Her § 10.3 list, one row each. **Answered** means the shipped def or enum names fix the shape of the answer (at the label shown); **open** means nothing inspected answers it. C18 classes in this section, to keep the rows short: ORIGINAL CLIENT VERIFIED is *original client asset verified*; STRONGLY INFERRED is *design intention read from a name or comment*; EARLIEST LEGACY DATA is the campaign's label for `deprecated/python/` (emulator code, not C18 original server data); UNRESOLVED rows have no class (C15 `unresolved` unless another status is shown).
 
 ### Answered by the original data
 
