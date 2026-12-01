@@ -50,6 +50,9 @@ async fn tick(mgr: &mut SpaceManager, ids: &[u32]) -> Vec<CellToBaseMsg> {
     let engine = cimmeria_content_engine::chain::ChainEngine::new();
     let events = crate::cell::content::EngineEvents(&engine);
     npc_ai_tick(&tx, mgr, &events).await;
+    // NM-A10: finish the turn the aim gate held
+    crate::cell::service::tests::npc_ai::debug_area_combat::aim::finish_aim(&tx, mgr, &events)
+        .await;
     for &id in ids {
         if let Some(pc) = mgr.get_entity_mut(id).and_then(|e| e.pending_cast.as_mut()) {
             pc.fire_at = Instant::now();

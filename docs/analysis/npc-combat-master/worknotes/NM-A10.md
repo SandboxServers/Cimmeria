@@ -268,3 +268,4 @@ The result: the fire lands in the next pass, whose AoI tick already sent the in-
   - `live-db-test.ps1 debug_area_combat` shows 0 failures.
   - `live-db-test.ps1 live_db` shows no failure beyond the b2-integration baseline.
   - Every message_loop-style driver runs `facing_tick` in message_loop's order.
+- NM-A10 pass 3: finish_aim (aim.rs) added after npc_ai_tick in 18 tight drivers (17 plus live_db_npc_vs_npc.rs); sync_cadence re-pinned (first launch 39 to 55 or 46, O3 from the second launch), settle_facing removed from the real-loop drivers. finish_aim runs a second npc_ai_tick, not npc_ai_retry_sweep (the sweep leashes arena NPC-vs-NPC fighters on threat_empty; follow-up). TEST ONLY / NOT TESTED LIVE.

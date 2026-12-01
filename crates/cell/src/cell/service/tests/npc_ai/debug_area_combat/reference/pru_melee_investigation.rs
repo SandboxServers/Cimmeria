@@ -71,6 +71,11 @@ async fn run_pru(pool: &sqlx::PgPool, start_x: f32, secs: u64) -> Vec<Row> {
     let mut last_launch = -1;
     for _ in 0..secs * 10 {
         npc_ai_tick(&tx, &mut mgr, &events).await;
+        // NM-A10: finish the turn the aim gate held
+        crate::cell::service::tests::npc_ai::debug_area_combat::aim::finish_aim(
+            &tx, &mut mgr, &events,
+        )
+        .await;
         if let Some(pc) = mgr
             .get_entity_mut(NPC)
             .and_then(|e| e.pending_cast.as_mut())
