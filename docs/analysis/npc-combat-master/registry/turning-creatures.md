@@ -74,7 +74,7 @@ The packages are self-contained for animation. Their only external animation imp
 | S1 | Export classes `SkelControl*`, `AnimNodeAimOffset`, `SGWAnim_*Turn*` or any class with `Turn` in all 15 packages | QA, read; other two byte-identical (§ 1.1) | none | confirmed missing from the inspected sources |
 | S2 | Names `RotationRate`, `RotationRateZ`, `bRotateToDesired`, `DesiredRotation`, `AimOffset`, `AnimNodeAimOffset`, `SkelControlLookAt`, `SkelControlSingleBone` | same | none in any of the 15 | confirmed missing from the inspected sources |
 | S3 | Names containing `Turn`, `Strafe`, `Hover`, `Yaw`, `Look`, `Direction` (case-insensitive) | same | none | confirmed missing from the inspected sources |
-| S4 | `RotationRate` in `SGWGame.u` | per `docs/reverse-engineering/findings/straegis-titan-animation-path.md` § 6 | none; `Default__Pawn` 20000 applies | as recorded there; not re-run here |
+| S4 | `RotationRate` in `SGWGame.u` | per `docs/reverse-engineering/findings/straegis-titan-animation-path.md` § 6 | none; `Default__Pawn` 20000 applies (the name occurs only in the `PawnRotationRate` AnimNode variable, NM-T01 Q5) | not searched exhaustively |
 | S5 | Names `Aim`, `AimSocket`, `AimBone` | same as S1 | `Aim`, `AimSocket` in TwillaTree (sockets, not nodes); `AimBone` in StraegisTitan | confirmed original asset |
 | S6 | External animation imports | same | only `MOB_AN_Android` → `HF_Animation.Relaxed` | confirmed original asset |
 
@@ -107,7 +107,7 @@ Fields that every row in § 2 shares, unless a row says otherwise:
 | strafe clips | none | ORIGINAL CLIENT VERIFIED | confirmed missing from the inspected sources (S3) |
 | RotationRate | `Default__Pawn` 20000, no override | ORIGINAL CLIENT VERIFIED | confirmed missing from the inspected sources (S2) plus S4 |
 | separate part rotates | no | ORIGINAL CLIENT VERIFIED (no SkelControl) | confirmed missing from the inspected sources (S1) |
-| remote yaw smoothing on the client | answered by NM-T01 Q1-Q5: the filter extrapolates yaw from the previous row, no clamp, no snap (ORIGINAL CLIENT VERIFIED); no `RotationRate` on a remote pawn (STRONGLY INFERRED); native turn decision still U5 | answered in part | not searched exhaustively |
+| remote yaw smoothing on the client | answered by NM-T01 Q1-Q5: the filter extrapolates yaw from the previous row, no clamp, no snap (ORIGINAL CLIENT VERIFIED); no `RotationRate` on a remote pawn (STRONGLY INFERRED); native turn decision still U5 | ORIGINAL CLIENT VERIFIED (filter); STRONGLY INFERRED (`RotationRate` not applied to a remote pawn) | not searched exhaustively |
 
 Body class is read from the limb bone names, which are noted in each row. A class is STRONGLY INFERRED where the bone names do not settle it.
 

@@ -84,7 +84,7 @@ slot2.YawVelocity = ((float)(d · 2) / dt + slot2.YawVelocity) · 0.33333
 (the same for pitch, against slot1.Pitch)
 slot0 ← the new row
 ```
-`slot0.Velocity` is the velocity of the wire row copied into slot 0 at line 85 (STRONGLY INFERRED: the step copies the row, and the Output path reads only slot2); slot 1 receives it at line 77, and `slot2.Velocity` is the filter output.
+`slot0.Velocity` is the velocity of the wire row copied into slot 0 at the last step of the pseudocode (STRONGLY INFERRED: the step copies the row, and the Output path reads only slot2); slot 1 receives it at the first step, and `slot2.Velocity` is the filter output.
 
 | Address | Value | Use |
 |---|---|---|
@@ -207,7 +207,7 @@ Searches made: `git grep -i "yawID|yaw_id|setYawRotation|YawRotator"` over `depr
 | `SGW.exe` (2009 client, headless Ghidra, read-only project copy) | all function and constant reads | `confirmed original asset` |
 | `Stargate Worlds-QA\Working\SGWGame\Content\FRScript\SGWGame.u` | script text: filter classes, frame struct, `RotationRate` names | `confirmed original asset` |
 | `Editor-download\extracted\Development\Src\` | `BWFilter.uc` family (no SGW class), `UnPhysic.cpp` | `original asset in another distribution` for UE3 engine source; the SGW filter scripts there are inert donor stubs (`SGWGame.cpp` line 153) |
-| this worktree: `entities/defs/`, `deprecated/python/`, `docs/`, `crates/` | Q7, the server cap, prior docs | as stated per question |
+| this worktree: `entities/defs/`, `deprecated/python/`, `docs/`, `crates/` | Q7, the server cap, prior docs | `confirmed original asset` (`entities/defs/`, EARLIEST LEGACY DATA); `not found by the searches performed` (`deprecated/python/` for `yawID`, Q7); n/a (`crates/`, CURRENT CIMMERIA IMPLEMENTATION) |
 
 The client tree was read only; nothing was copied into the repo.
 
