@@ -438,6 +438,10 @@ pub(super) async fn npc_ai_fight(
             return;
         }
     };
+    // Aim gate (NM-A10): wait, turning, until the NPC faces its target.
+    if super::facing_gate::defers_now(space_mgr, npc_id, target_id, chosen_ability) {
+        return;
+    }
 
     super::note_outcome("attack_in_place");
     tracing::debug!(
@@ -549,7 +553,7 @@ pub(super) fn face_target(
         return;
     }
     if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
-        npc.direction = cimmeria_common::Vector3::new(0.0, dx.atan2(dz), 0.0);
+        super::turn_rate::turn_toward(npc, dx.atan2(dz));
     }
 }
 

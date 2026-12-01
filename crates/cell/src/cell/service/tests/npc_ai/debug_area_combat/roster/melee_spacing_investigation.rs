@@ -140,6 +140,8 @@ async fn ai_step(
     let events =
         crate::cell::content::EngineEvents(&cimmeria_content_engine::chain::ChainEngine::new());
     crate::cell::service::npc_ai::npc_ai_tick(tx, mgr, &events).await;
+    // NM-A10: finish the turn the aim gate held
+    crate::cell::service::tests::npc_ai::debug_area_combat::aim::finish_aim(tx, mgr, &events).await;
     let got = launched(mgr);
     if let Some(pc) = mgr
         .get_entity_mut(NPC)

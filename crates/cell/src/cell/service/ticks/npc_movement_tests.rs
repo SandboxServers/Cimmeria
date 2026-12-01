@@ -145,6 +145,7 @@ fn final_waypoint_on_the_npc_keeps_its_yaw() {
         .push_back(cimmeria_common::Vector3::new(5.0, 0.0, 3.0));
 
     npc_movement_tick(&mut mgr);
+    crate::cell::service::npc_ai::settle_facing(&mut mgr);
 
     let npc = mgr.get_entity(200).unwrap();
     assert!(npc.nav_path.is_empty(), "the waypoint is consumed");
@@ -162,6 +163,7 @@ fn final_waypoint_on_the_npc_keeps_its_yaw() {
         .nav_path
         .push_back(cimmeria_common::Vector3::new(4.9, 0.0, 3.0));
     npc_movement_tick(&mut mgr);
+    crate::cell::service::npc_ai::settle_facing(&mut mgr);
     let yaw = mgr.get_entity(200).unwrap().direction.y;
     assert!((yaw + FRAC_PI_2).abs() < 1e-4, "faces west; got {yaw}");
 }

@@ -25,7 +25,7 @@ class WorkflowPolicy(unittest.TestCase):
         contracts = jobs["contracts"]
         self.assertEqual(contracts["needs"], "changes")
         self.assertEqual(contracts["if"], jobs["build-and-test"]["if"])
-        for suite in ["build-lane", "docs-gen", "token-profile", "ci-runners"]:
+        for suite in ["build-lane", "docs-gen", "token-profile", "npc-roster", "ci-runners"]:
             command = f"-m unittest discover -s tools/{suite}"
             self.assertIn(command, commands(contracts))
             self.assertNotIn(command, commands(jobs["build-and-test"]))

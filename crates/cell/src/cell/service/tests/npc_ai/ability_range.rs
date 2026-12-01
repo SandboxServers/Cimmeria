@@ -16,6 +16,7 @@
 //! fallback to `NPC_ATTACK_RANGE` so prior NPCs (no def or `max_range`
 //! = 0 sentinel) keep working at the flat 30.
 
+use super::aim_npc_at;
 use super::{make_ai_fixture, seed_default_ability, seed_target_with_threat};
 use cimmeria_entity::stats::HEALTH;
 use tokio::sync::mpsc;
@@ -80,6 +81,8 @@ async fn npc_ai_fight_warns_when_handle_use_ability_returns_false() {
             .add_ability(crate::cell::combat::NPC_DEFAULT_ABILITY);
     }
     stage_melee_reach_mismatch(&mut mgr);
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, 200, 100);
 
     let capture = LogCapture::install();
     let (tx, _rx) = mpsc::channel(8);
@@ -175,6 +178,8 @@ async fn npc_ai_fight_with_short_max_range_fires_when_target_inside() {
             .add_ability(crate::cell::combat::NPC_DEFAULT_ABILITY);
     }
 
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, 200, 100);
     let (tx, _rx) = mpsc::channel(64);
     crate::cell::service::npc_ai::npc_ai_tick(
         &tx,
@@ -213,6 +218,8 @@ async fn npc_ai_fight_max_range_zero_falls_back_to_npc_attack_range() {
             .add_ability(crate::cell::combat::NPC_DEFAULT_ABILITY);
     }
 
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, 200, 100);
     let (tx, _rx) = mpsc::channel(64);
     crate::cell::service::npc_ai::npc_ai_tick(
         &tx,
@@ -324,6 +331,8 @@ async fn npc_ai_fight_schedules_retry_on_handle_use_ability_failure() {
         assert!(npc.ai_retry_at.is_none());
     }
     stage_melee_reach_mismatch(&mut mgr);
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, 200, 100);
 
     let before = std::time::Instant::now();
     let (tx, _rx) = mpsc::channel(16);
@@ -437,6 +446,8 @@ async fn npc_ai_fight_missing_ability_def_falls_back_to_npc_attack_range() {
             .add_ability(crate::cell::combat::NPC_DEFAULT_ABILITY);
     }
 
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, 200, 100);
     let (tx, _rx) = mpsc::channel(64);
     crate::cell::service::npc_ai::npc_ai_tick(
         &tx,

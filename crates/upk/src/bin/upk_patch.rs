@@ -21,6 +21,11 @@
 //!   a later entry or the edits may write "@name" for an earlier entry's ref. Edits
 //!   change stock exports only, e.g. ObjectArrayAppend of "@name" to a parent's Children.
 //!   A CloneOf export is verified with the donor's native tail length.)
+//!   upk-patch clone-subtree <target_in> <source> <out> --root N --outer N [--rename NAME] [--depends-parent N] [--map SRC:DST,...]
+//!   (clones export N (1-based, with everything outered to it) from <source> under export N of
+//!   <target_in>, adds the new root to --depends-parent's depends list, and verifies like create-exports.
+//!   Any error or failed check writes no output; the verify lines print as for verify.)
+//!   clone-subtree --map pairs are 1-based refs (unlike clone-objects --map, which is 0-based).
 //!
 //! `set-properties` applies a JSON list of tagged-property edits, in order:
 //! `[{"export": <1-based ref or Group.Object path>, "name": "...", "array_index": 0,
@@ -47,6 +52,7 @@
 use cimmeria_upk::patcher::export_create::create_verified;
 use cimmeria_upk::patcher::name_audit::audit_client_names;
 use cimmeria_upk::patcher::property_write::{apply_edits, parse_edits};
+use cimmeria_upk::patcher::subtree_verified::{clone_subtree_verified, SubtreeRequest};
 use cimmeria_upk::patcher::verify::{self as patch_check, parse_expect};
 use cimmeria_upk::patcher::{
     clone_objects_with_options, CloneReport, CloneRequest, PatchSession, Placement,
@@ -63,7 +69,7 @@ fn fail(msg: &str) -> ! {
 
 fn usage() -> ! {
     eprintln!(
-        "Usage:\n  upk-patch roundtrip <in> <out>\n  upk-patch retain-level-actors <in> <out> --classes WorldInfo,Brush\n  upk-patch audit-names <package> [--from N]\n  upk-patch set-properties <in> <out> --edits <edits.json>\n  upk-patch clone-objects <target_in> <source> <out> --roots A,B,C [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST] [--yaw-degrees 0|90|180|270] [--strip-lightmaps]\n  upk-patch verify <stock.upk> <patched.upk> [--touched 12,40] [--expect <expect.json>]\n  upk-patch create-exports <in> <out> --spec <exports.json> [--edits <edits.json>]"
+        "Usage:\n  upk-patch roundtrip <in> <out>\n  upk-patch retain-level-actors <in> <out> --classes WorldInfo,Brush\n  upk-patch audit-names <package> [--from N]\n  upk-patch set-properties <in> <out> --edits <edits.json>\n  upk-patch clone-objects <target_in> <source> <out> --roots A,B,C [--map SRC:DST,...] [--first-at X,Y,Z ... | --offset DX,DY,DZ | --anchor SRC:DST] [--yaw-degrees 0|90|180|270] [--strip-lightmaps]\n  upk-patch verify <stock.upk> <patched.upk> [--touched 12,40] [--expect <expect.json>]\n  upk-patch create-exports <in> <out> --spec <exports.json> [--edits <edits.json>]\n  upk-patch clone-subtree <target_in> <source> <out> --root N --outer N [--rename NAME] [--depends-parent N] [--map SRC:DST,...]"
     );
     process::exit(1);
 }
@@ -108,6 +114,20 @@ fn parse_pairs(s: &str) -> Vec<(usize, usize)> {
         .map(|p| match parse_indices(&p.replace(':', ","))[..] {
             [a, b] => (a, b),
             _ => fail("expected SRC:DST"),
+        })
+        .collect()
+}
+
+/// Parse `--map SRC:DST,...` into object refs. A value that does not fit in
+/// i32 is an error, not a wrapped ref.
+fn map_refs(s: &str) -> Result<Vec<(i32, i32)>, String> {
+    parse_pairs(s)
+        .into_iter()
+        .map(|(a, b)| {
+            let to_ref = |v: usize| {
+                i32::try_from(v).map_err(|_| format!("invalid reference {v}: does not fit in i32"))
+            };
+            Ok((to_ref(a)?, to_ref(b)?))
         })
         .collect()
 }
@@ -236,7 +256,10 @@ fn print_report(report: &CloneReport) {
         println!("level actors {from} -> {to}");
     }
     for (parent, seq) in &report.sequences_attached {
-        println!("sequence ref {seq} attached to SequenceObjects of export {parent}");
+        println!(
+            "object ref {seq} attached to SequenceObjects of ref {}",
+            parent + 1
+        );
     }
 }
 
@@ -414,6 +437,37 @@ fn main() {
             let size = std::fs::metadata(output).map_or(0, |m| m.len());
             println!("wrote {output} ({size} bytes, uncompressed)");
         }
+        Some("clone-subtree") if args.len() >= 5 => {
+            let (input, source, output) = (&args[2], &args[3], &args[4]);
+            refuse_in_place(input, output);
+            let number = |name: &str| -> i32 {
+                flag(&args, name)
+                    .and_then(|v| v.parse().ok())
+                    .unwrap_or_else(|| usage())
+            };
+            // 1-based refs, unlike clone-objects --map (0-based).
+            let pairs = map_refs(flag(&args, "--map").unwrap_or("")).unwrap_or_else(|e| fail(&e));
+            let req = SubtreeRequest {
+                root: number("--root"),
+                outer: number("--outer"),
+                rename: flag(&args, "--rename"),
+                depends_parent: flag(&args, "--depends-parent")
+                    .map(|v| v.parse().unwrap_or_else(|_| fail("bad --depends-parent"))),
+                map: &pairs,
+            };
+            // clone_subtree_verified installs the output only when every check passes.
+            let (_, report) =
+                clone_subtree_verified(input, source, output, &req, |l| println!("{l}"))
+                    .unwrap_or_else(|e| fail(&e.to_string()));
+            for line in &report.lines {
+                println!("{line}");
+            }
+            if !report.ok {
+                process::exit(1);
+            }
+            let size = std::fs::metadata(output).map_or(0, |m| m.len());
+            println!("wrote {output} ({size} bytes, uncompressed)");
+        }
         Some("verify") if args.len() >= 4 => {
             // The checks run in order and stop at the first failure, so the last
             // line printed names the failed check.
@@ -447,5 +501,18 @@ fn main() {
             }
         }
         _ => usage(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::map_refs;
+
+    #[test]
+    fn map_refs_rejects_a_value_outside_i32() {
+        assert_eq!(map_refs("1:2,30:40").unwrap(), vec![(1, 2), (30, 40)]);
+        // 2^32 + 1 truncates to 1 under `as i32`; the checked conversion rejects it.
+        assert!(map_refs("4294967297:2").is_err());
+        assert!(map_refs("2:2147483648").is_err());
     }
 }

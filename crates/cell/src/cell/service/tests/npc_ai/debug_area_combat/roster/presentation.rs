@@ -70,6 +70,11 @@ mod live_db {
         let mut sent: Vec<i32> = Vec::new();
         for _ in 0..6 {
             npc_ai_tick(&tx, &mut mgr, &events).await;
+            // NM-A10: finish the turn the aim gate held
+            crate::cell::service::tests::npc_ai::debug_area_combat::aim::finish_aim(
+                &tx, &mut mgr, &events,
+            )
+            .await;
             if let Some(pc) = mgr
                 .get_entity_mut(npc_id)
                 .and_then(|e| e.pending_cast.as_mut())
