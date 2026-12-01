@@ -24,7 +24,7 @@ The category comes from the template's body family (`body_set` prefix: `BS_Human
 
 ### Dispositions
 
-- `audit`: the owner audits it. A template is `audit` when it carries an `ability_set_id`, has the hostile faction 10, (except the six `incomplete-assignment` rows named under `preserve-passive`) is a pet or deployable summon (`pet_summons.sql`, `deployables.sql`), or is a matrix row that is not passive.
+- `audit`: the owner audits it. A template is `audit` when it carries an `ability_set_id`, has the hostile faction 10 (except the six `incomplete-assignment` rows named under `preserve-passive`), is a pet or deployable summon (`pet_summons.sql`, `deployables.sql`), or is a matrix row that is not passive.
 - `preserve-passive`: no ability set, no hostile faction, with one exception: templates 140, 141 and 1310 to 1313 have faction 10 and no ability set. They stay `preserve-passive` and carry the sub-disposition `incomplete-assignment` (see Passive sub-dispositions) until NM-E07 proposes and NM-E08 fixes an assignment; the owner audits only that it stays passive. This holds the friendly (faction 1), neutral (7), friendly (9) and non-fighting faction 3 templates and the matrix's children and training dummies.
 - `removed (D-NM12)`: the Horden templates 72 and 1558.
 - `not-npc`: no combat body (terminals, crates, corpses, tent flaps, test-avatar placeholders).
