@@ -147,6 +147,7 @@ mod stop_hygiene;
 mod tick_row;
 mod training_dummy;
 mod turn_rate;
+mod turn_yaw_trace;
 mod zero_health_guard;
 
 /// Build a non-instanced "Castle" space and seed an NPC at id=200 in
