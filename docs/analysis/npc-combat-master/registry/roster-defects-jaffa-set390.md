@@ -140,7 +140,7 @@ Type: registry (analysis). Packet NM-E07c. Audit source: [jaffa-set390.md](../au
 | 139 | BS_JaffaFemale / set 390 | appearance | Female body with male AR_JM_* armour part names; display unverified. | `audit/jaffa-set390.md:205`, `audit/jaffa-set390.md:356`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
 | 82 | BS_JaffaMale / set 390 | ability | Hit reaction stance set not established; category by default. | `audit/jaffa-set390.md:33`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 |
 | 82 | BS_JaffaMale / set 390 | lifecycle | Death behaviour not traced for the Jaffa body. | `audit/jaffa-set390.md:34`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E15 |
-| 82 | BS_JaffaMale / set 390 | ability | Melee stop distance FAIL on Z14 row 8; category by default. | `audit/jaffa-set390.md:51`, `audit/jaffa-set390.md:36`, `audit/jaffa-set390.md:50`; UNRESOLVED; Known limitation; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 |
+| 82 | BS_JaffaMale / set 390 | ability | Melee stop distance FAIL on Z14 row 8; category by default. | `audit/jaffa-set390.md:51`, `audit/jaffa-set390.md:36`, `audit/jaffa-set390.md:50`, `audit/jaffa-set390.md:46`; UNRESOLVED; Known limitation; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 |
 | 82 | BS_JaffaMale / set 390 | targeting | Target frame portrait, Health and Focus not settled. | `audit/jaffa-set390.md:37`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E14 |
 | 83 | BS_JaffaMale / set 390 | ability | Hit reaction stance set not established; category by default. | `audit/jaffa-set390.md:33`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 |
 | 83 | BS_JaffaMale / set 390 | lifecycle | Death behaviour not traced for the Jaffa body. | `audit/jaffa-set390.md:34`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E15 |
@@ -261,4 +261,3 @@ Type: registry (analysis). Packet NM-E07c. Audit source: [jaffa-set390.md](../au
 |---|---|---|
 | `audit/jaffa-set390.md:17` | narrative | format rule for template sections |
 | `audit/jaffa-set390.md:19` | narrative | evidence-class and status-label legend |
-| `audit/jaffa-set390.md:46` | resolved | tester PASS summary for 82; FAIL row 8 is cited at line 51 |
