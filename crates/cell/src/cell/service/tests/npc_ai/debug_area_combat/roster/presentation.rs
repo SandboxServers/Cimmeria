@@ -41,6 +41,8 @@ mod live_db {
     const BATTLEWALKER_RANGED: u32 = 340_277;
     /// The hostile Malfunctioning Drone spawned for the Drone Ranged test (NM-C13a).
     const HOSTILE_DRONE: u32 = 340_278;
+    /// The Straegis Fighter spawned for the Energy Shock test (NM-D07).
+    const FIGHTER: u32 = 340_285;
 
     /// The first `onSequence` id the player receives from `npc_id`, over at
     /// most six passes (an AI tick, then a warmup tick fired at once).
@@ -228,8 +230,9 @@ mod live_db {
     }
 
     /// Event sets 1618 to 1620 each resolve their Ability_End event 1001 to their
-    /// own sequence, 3128 to 3130 (NM-C13a). Revert proof: dropping a seed row or
-    /// its `event_sets_sequences` line leaves that key unmapped and fails here.
+    /// own sequence, 3128 to 3130 (NM-C13a). Event set 1632 resolves 1001 to 3142
+    /// and 1002 to 2894 (NM-D07). Revert proof: dropping a seed row or its
+    /// `event_sets_sequences` line leaves that key unmapped and fails here.
     #[tokio::test]
     async fn live_db_npc_master_sets_resolve() {
         let pool = require_db_or_skip!();
@@ -250,6 +253,16 @@ mod live_db {
             sequences.get(&(1620, 1001)),
             Some(&3130),
             "set 1620's Ability_End is sequence 3130"
+        );
+        assert_eq!(
+            sequences.get(&(1632, 1001)),
+            Some(&3142),
+            "set 1632's Ability_End is sequence 3142 (NM-D07)"
+        );
+        assert_eq!(
+            sequences.get(&(1632, 1002)),
+            Some(&2894),
+            "set 1632's interrupt row is sequence 2894 (NM-D07)"
         );
     }
 
@@ -290,6 +303,20 @@ mod live_db {
             first_sequence(&pool, 1396, HOSTILE_DRONE, 8.0, true).await,
             Some(3130),
             "the hostile drone's Drone Ranged plays sequence 3130"
+        );
+    }
+
+    /// The Straegis Fighter (78) at 8 m stays put and fires Energy Shock (221), so
+    /// the first sequence is 3142 (NM-D07), not the Beam_Source 1866 of set 802.
+    /// Revert proof: dropping the `(78, 221, 1632)` presentation row sends 1866
+    /// and fails here.
+    #[tokio::test]
+    async fn live_db_fighter_energy_shock_sends_sequence_3142() {
+        let pool = require_db_or_skip!();
+        assert_eq!(
+            first_sequence(&pool, 78, FIGHTER, 8.0, true).await,
+            Some(3142),
+            "the Straegis Fighter's Energy Shock plays sequence 3142"
         );
     }
 }

@@ -52,6 +52,24 @@ INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3130, 'useAnims', '
 -- NM-C14 end
 
 -- NM-D07 begin (owner NM-D07; ids per contract C3)
+-- Event set
+-- RECONSTRUCTED (NM-D07, registry/bindings-mechanical.md:90): Straegis Fighter Energy Shock source (ability 221); set name only, STRONGLY INFERRED
+INSERT INTO event_sets (event_set_id, name) VALUES (1632, 'Straegis Fighter Energy Shock source');
+
+-- Sequence (event 1001 Ability_End, generic KIS route of 3128 as on the NM-C13 sets)
+-- ORIGINAL CLIENT VERIFIED clip sBeamShoot (MOB_StraegisFighter.upk, Generic export 33, 2.433 s); pairing with ability 221 is RECONSTRUCTED
+INSERT INTO sequences (sequence_id, event_id, kismet_script_name) VALUES (3142, 1001, 'KIS-abilities_human.KIS-SA_Effect_Source');
+
+-- Event set to sequence
+-- RECONSTRUCTED (NM-D07, registry/bindings-mechanical.md:90): Straegis Fighter sBeamShoot (3142) on set 1632, replaces 1866 Beam_Source for t78
+INSERT INTO event_sets_sequences (event_set_id, sequence_id) VALUES (1632, 3142);
+-- Kept from set 802: the ability's own 1002 interrupt row (2894)
+INSERT INTO event_sets_sequences (event_set_id, sequence_id) VALUES (1632, 2894);
+
+-- Sequence NVPs, in override order
+-- ORIGINAL CLIENT VERIFIED clip sBeamShoot (MOB_StraegisFighter.upk, export 33); pairing with ability 221 is RECONSTRUCTED
+INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3142, 'sAnimOneShot', 'sBeamShoot');
+INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3142, 'useAnims', '1');
 -- NM-D07 end
 
 -- NM-D08 begin (owner NM-D08; ids per contract C3)
