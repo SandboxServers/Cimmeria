@@ -171,3 +171,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Pawn BodySet + variant layout (NM-D23)](pawn-bodyset-variant-layout.md) — pawn+0x3c0 = BodySet (writer FUN_00eb4be0); variant = BodyVisuals; socket stride 0x50; dca220 value in EDI
 - [Combat sound inventory (NM-C09)](combat-sound-inventory-nm-c09.md) — sounds live in weapon KD; only CA_DroneTank and Goauld_Drone bodies hold FMOD paths; ini ashrakblade lines lack =; no melee_punch project
 - [Death presentation (NM-C10)](death-presentation-nm-c10.md) — 74/75 blend list lacks NodeName PlaybackChooser so sDeath1 plays at weight 0; 81 has no Playback; client patch
+- [CombatQueue head-of-line blocking](combatqueue-head-of-line-blocking.md) - one uncached ability id stalls all later combat-log lines; the "+0x14 list" is the CME system's (NM-C07)

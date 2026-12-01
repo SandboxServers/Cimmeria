@@ -1726,10 +1726,11 @@ Full findings in `findings/combat-wire-formats.md` (threat), `findings/effect-ex
 | `0x00eb1630` | `CombatQueue_HandleOnEffectResults` | Full subscriber; `CombatQueue.cpp:0x2b–0x54` |
 | `0x00eb0ef0` | Combat entry struct ctor | 5 fields: SourceID, TargetID, AbilityID, ResultCode, EffectList |
 | `0x00eb0f70` | Per-stat entry initializer | 5 fields: StatID, DamageCode, StatResultCode, Delta, RefCount |
-| `0x00eb14d0` | CombatQueue drain loop | Drains ring buffer; gates on ability cache; emits text |
-| `0x00eb11a0` | Ability-data gate check | `FUN_00ae6b50` ability cache lookup; drops entry if not cached |
+| `0x00eb14d0` | CombatQueue drain loop | Drains the queue, a `std::list` (sentinel node at `CombatQueue+4`, size at `+8`), not a ring buffer. While non-empty: tests the head with `FUN_00eb11a0`; on false **breaks with the head kept** (head-of-line blocking); on true erases the head (`FUN_00eb1410`) and emits it (`FUN_00eb1230`). Callers: `0x00eb1630`, `0x00eb1590` (ElementReady stub), `0x00eb15a0`. ORIGINAL CLIENT VERIFIED, static ([combat-log-missing-ability.md](findings/combat-log-missing-ability.md), NM-C07) |
+| `0x00eb11a0` | Ability-data gate check | `FUN_00ae6b50` category-2 (ability) cache lookup on entry `+8`; returns true if cached. Posts no request and drops nothing: on false the drain `0x00eb14d0` stops with the entry kept at the head. Only `0x00eb15a0` drops entries. ORIGINAL CLIENT VERIFIED, static (corrects the earlier "drops entry if not cached"; [combat-log-missing-ability.md](findings/combat-log-missing-ability.md)) |
+| `0x00eb15a0` | CombatQueue `ElementError<long,Ability>` handler | Erases every queued entry whose ability id (`entry+8`) equals the event's id, with no emit, then drains. The only path that drops a queued combat line. ORIGINAL CLIENT VERIFIED, static ([combat-log-missing-ability.md](findings/combat-log-missing-ability.md)) |
 | `0x00eb1230` | Combat text event emitter | Allocs 0x14 per entry; `FUN_00eb0a70` → `FUN_00e6beb0` |
-| `0x00eb0a70` | CME combat text emitter | `NoSubject` pattern; inserts to list at `CombatQueue+0x14` |
+| `0x00eb0a70` | CME combat text emitter | `NoSubject` pattern. Allocates a 0x18-byte `TypedEmitInfo<Event_UI_UnitCombat>` (ctor `FUN_00eb0470`) and appends it, through the node allocator `FUN_00e6beb0`, to the **CME system's** pending-emit list at `system+0x14` (size at `+0x10`). `this` is the `thunk_FUN_0054c900` singleton passed in by `FUN_00eb1230`, not the CombatQueue; the CombatQueue has no `+0x14` field (its ctor `0x00eb2160` sets only `+4`, `+8`, `+0xc`). Only caller `0x00eb12e1`. ORIGINAL CLIENT VERIFIED, static (NM-C07; corrects the earlier "list at `CombatQueue+0x14`") |
 | `0x00be32d0` | Kismet console command parser | Full `TestSequence` keyword→EventID table |
 | `0x01e6ce00` | QR result code string table | 20-entry pointer table; UTF-16LE strings |
 | `0x019e913c` | String: `ABILITY_INTERRUPT` | Index 0; result code table |
