@@ -20,7 +20,7 @@ A client restoration campaign (an animation tree, a socket, a map prop, a UI ass
 | `raw_tables.rs` | 299 | Byte-exact name, import and export table entries |
 | `depends.rs` | 120 | The depends table: one list per export (depends_list, add_depends) |
 | `export_create.rs` | 501 | New exports in a package with no Level, and CloneOf subtree clones (a donor that refers to itself or to its subobjects is refused); `clone_subtree_mapped` |
-| `subtree_verified.rs` | 132 | `clone-subtree`: a CloneOf-style subtree clone from the command line, with the parent's depends wiring and check 4 tail lengths, `--map` redirects; installs only when verify passes (unit-tested on synthetic packages) |
+| `subtree_verified.rs` | 133 | `clone-subtree`: a CloneOf-style subtree clone from the command line, with the parent's depends wiring and check 4 tail lengths, `--map` redirects; installs only when verify passes (unit-tested on synthetic packages) |
 | `layout.rs` | 21 | Where an export's serialized properties start |
 | `property_values.rs` | 61 | Value encoders for string and object-array tagged edits; read-modify-write of an object-ref array |
 | `verify.rs` | 478 | verify: reopen, append-only prefix, touched-export and object-ref checks, Level actor-list splice |
