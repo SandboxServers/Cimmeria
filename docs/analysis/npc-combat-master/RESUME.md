@@ -2,7 +2,7 @@
 
 Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md). Final directive (2026-12-01): [directive-final-disposition.md](directive-final-disposition.md), packets [work-packets-final.md](work-packets-final.md). Addendum 4: [addendum-4-disposition.md](addendum-4-disposition.md), [work-packets-ad4a.md](work-packets-ad4a.md). Owner decisions: [owner-decisions.md](owner-decisions.md). Lessons: [worknotes/lessons-2026-12-01.md](worknotes/lessons-2026-12-01.md).
 
-## State (2026-12-01, origin/main 4cc628a62, plus #2141)
+## State (2026-12-01, origin/main ba4f1b330)
 
 - Merged since 77856b5d4: #2134, #2135 (A4), #2136 (K06, patch not lab-loaded), #2137 (E2), #2138 (B07a, B07b), #2139 (addendum 4), #2140 (D32), #2141 (T05, D29), #2142 (A29).
 - Open: #2143 (wave H0: P01, T01..T04); #2144 (NM-A28, review fix pass 1 at d59ee83f6).

@@ -12,7 +12,7 @@ Every status below comes from git and gh at origin/main a659e5295 (#2130) and th
 
 **Tested live: nothing.** Every merged packet is tested offline only: unit tests, live-DB tests against a local test database, RE documents, and the NM-K18 real-copy patcher runs on copies of stock packages. No campaign change has been graded in the lab or by a tester, no campaign client patch has been loaded by a client (U22 never tested), and whether any merged wave is deployed on the colo is unverified from git (merged is not deployed). Every result is TEST ONLY / NOT TESTED LIVE until NM-V00..V04, G03 or G04 grade it.
 
-**Final directive update (2026-12-01, main 4cc628a62; #2141 merged after it).** Merged since 77856b5d4: #2134, #2135 (wave A4), #2136 (NM-K06), #2137 (wave E2), #2138 (NM-B07a, B07b), #2139 (addendum 4), #2140 (NM-D32), #2141 (NM-T05, D29), #2142 (NM-A29). Open: #2143 (wave H0), #2144 (NM-A28, review fix pass 1). The packet rows of those PRs are updated; the counts and Remaining PRs tables below are not re-derived. The directive adds 13 packets (waves J0..J2) and D-NM42..D-NM45. **Reporting rule (D-NM42):** every status report and checkpoint leads with the per-NPC C17 matrix (NM-M02, `registry/npc-completion.md`); until M02 merges it says so and gives no completion figure. Packet completion is ledger work, not gameplay completion: a Done packet leaves its NPC open until stages 7-10 are met, and a negative UAT result reopens it.
+**Final directive update (2026-12-01, main ba4f1b330 (#2141)).** Merged since 77856b5d4: #2134, #2135 (wave A4), #2136 (NM-K06), #2137 (wave E2), #2138 (NM-B07a, B07b), #2139 (addendum 4), #2140 (NM-D32), #2141 (NM-T05, D29), #2142 (NM-A29). Open: #2143 (wave H0), #2144 (NM-A28, review fix pass 1). The packet rows of those PRs are updated; the counts and Remaining PRs tables below are not re-derived. The directive adds 13 packets (waves J0..J2) and D-NM42..D-NM45. **Reporting rule (D-NM42):** every status report and checkpoint leads with the per-NPC C17 matrix (NM-M02, `registry/npc-completion.md`); until M02 merges it says so and gives no completion figure. Packet completion is ledger work, not gameplay completion: a Done packet leaves its NPC open until stages 7-10 are met, and a negative UAT result reopens it.
 
 ### Counts by status (175 packets)
 
@@ -35,13 +35,15 @@ Every status below comes from git and gh at origin/main a659e5295 (#2130) and th
 | # | PR | Contents | Branch (head) | What is left before it opens |
 |---|---|---|---|---|
 | 1 | V0 | NM-C14a | `npc-combat-master/v0-integration` (16fab1d9c) | nothing: review 3 `ship`; open it |
-| 2 | A4 | NM-A15, A16, A17 (D-NM5, D-NM6) | `npc-combat-master/a4-integration` (fb6181b03: wave review pass 1 fixes) | wave A4 review pass 2 (running) |
+| 2 | A4 | NM-A15, A16, A17 (D-NM5, D-NM6) | `npc-combat-master/a4-integration` (fb6181b03: wave review pass 1 fixes) | merged #2135 |
 | 3 | B2b | NM-B11, B13 | `b2b-integration` (ec154176b) | merge NM-B13 (c0a0d45f4, not yet in it), then the wave review |
 | 4 | D2 | NM-D11, D09a, D07, D10 (D09b closes with no rows when D09a merges) | `d2-integration` not cut | D07 coded (513d91f00 on `d07-npc-d07`, in review); cut d2-integration, merge D11, D09a and D07 after its `ship`, then D10 (Y4); the PR merges after A4 |
 | 5 | A12b | NM-A12b-1, A12b-1a, A12b-3, A12b-1b, A12b-2, A12b-5 | `npc-combat-master/a12b-integration` (4f2e69db7: A12b-1, 1a, 1b and 3 merged) | A12b-2 review (68198a3eb, patch 019), merge it, the wave review, then the A12b-4 lab-load (BD-3) and A12b-5; NM-D08 follows in the next D branch open |
 | 6 | A6 (r3d) | NM-A26a, A26b, A24, A27, then A25 if its gate opens | `npc-combat-master/a6-integration` (not cut) | dispatch A24, A26a, A26b now; A27 after the A4 PR |
 | 7 | C4 (r3d) | NM-C15a, then C09b and C13c (docs only) | `npc-combat-master/c4-integration` (not cut) | dispatch C15a now |
-| 8 | E2 | NM-E07a..f, E20 (docs only) | `npc-combat-master/e2-integration` (head 32785ec50; work-packets-e2*.md is on it) | E07a..f and E20 are integrated and wave review 3 said `ship`; open and merge the E2 PR, then ask OD-8a, b, c |
+| 8 | E2 | NM-E07a..f, E20 (docs only) | `npc-combat-master/e2-integration` (head 32785ec50; work-packets-e2*.md is on it) | merged #2137; then ask OD-8a, b, c |
+| 9 | H0 | NM-P01, T01, T02, T03a, T03b, T04 | `npc-combat-master/h0-integration` | open PR #2143 (Shipped-unmerged) |
+| 10 | A28 | NM-A28 | its own PR | PR #2144 is in review (fix pass 1) |
 
 C3 (#2132) and E1c (#2131) merged on 2026-12-01. NM-E20 rides the E2 PR with NM-E07a..f; NM-E08 is wave E2b, its own PR after the E2 PR merges and OD-8a..c are answered.
 
