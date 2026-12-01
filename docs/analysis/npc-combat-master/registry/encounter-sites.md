@@ -9,7 +9,7 @@ Search (C15): read `db/resources/Worlds/Seed/spawnlist*.sql` excluding the `spaw
 | Family (owner) | Covered by | Note |
 |---|---|---|
 | hostile humanoids, armed and unarmed humans (NM-E02) | S1, S2, S7, S8 | group rows |
-| Jaffa (NM-E03) | S1, S3, S6, S7, S8, S9 | S9 is a single NPC |
+| Jaffa (NM-E03) | S3, S6, S7, S8, S9 | S9 is a single NPC |
 | Goa'uld (NM-E04) | S8 | preserve-passive only; no combat site (see Note 2) |
 | organic creatures (NM-E05) | none | `no world spawn` |
 | mechanical, bosses, stationary, turrets (NM-E05) | S4 | mechanical retrieval units only |
@@ -36,6 +36,6 @@ Columns: `Site` (id), `World` (id, name, navmesh file under `data/spaces/`), `Sp
 1. Spawn ids and templates are read from the seed files; no coordinates are copied. The seed x, y, z values stay in the seed files and in the lab tool.
 2. E04 Goa'uld has a world spawn (Harset command centre), but all three rows are passive, so the family has no combat site yet. Combat use needs an assignment packet first. The family is not marked `no world spawn`.
 3. E05 organic creatures: `no world spawn`. No organic-creature template appears in any world spawn in the non-debug seed set.
-4. Worlds with little or no audit-disposition spawn rows, not used as combat sites: Menfa_Dark (77), Lucia (15), Tollana (19), Beta_Site_Evo_1 (23). Omega_Site (18) and Omega_Site_CmdCenter (80) hold mostly preserve-passive trainers and vendors. Castle_CellBlock (12, `castle_cellblock.nav`) has 12 NID Guard rows (template 24) and templates 15, 4 and 10; it is not a listed site because S1-S5 already cover families E02, E03, E05 and E06. Add it as a site if a second navmesh for the NID Guard family is wanted.
+4. Worlds not used as combat sites. Little or no audit-disposition spawn rows: Menfa_Dark (77), Lucia (15), Tollana (19), Beta_Site_Evo_1 (23). Omega_Site (18) and Omega_Site_CmdCenter (80) hold mostly preserve-passive trainers and vendors. Audit rows but not listed as a site: Castle_CellBlock (12, `castle_cellblock.nav`) has 12 NID Guard rows (template 24) and templates 15, 4 and 10; it is not a listed site because S1-S5 already cover families E02, E03, E05 and E06. Add it as a site if a second navmesh for the NID Guard family is wanted.
 5. The `Lab steps` use `/gmgotolocation <WorldName> 0 0 0` from `../../../commands.md`. That command takes a world name, not a player name, so `.goto` does not apply. The `0 0 0` entry point may not be the spawn area, so walk from it to the site tag area.
 6. The §20.1 scenario numbers follow the order of the list in `../evidence/lomiada-addendum-2026-12-01.txt`. Which scenario a site can exercise is STRONGLY INFERRED from the site type; each scenario still needs a lab run per NPC (§20.2).
