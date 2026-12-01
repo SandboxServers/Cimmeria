@@ -258,7 +258,7 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | Focus lowers survivability | SGW-C01e | none | Ability and effect data decides |
 | Original sound arrived late by distance | SGW-H01-g (recollection: the delay grew with distance, a designed effect) | none | `re/sound-inventory.md` and A26b decide the value |
 | Combat is mostly at range; enemies shoot instead of rushing into melee | SGW-C01p, SGW-C01g | none | AI scripts and ability range data in the cooked packages decide; statements only direct |
-| Goa'uld staff weapons are slow and heavy with piercing beam shots; the zat is short-range and fast | SGW-C02d, SGW-C01m | none | Staff and zat ability data and projectile scripts decide; statements only direct |
+| Goa'uld staff weapons are slow and heavy with piercing beam shots; the zat is short-range and fast | SGW-C02d | none | Staff and zat ability data and projectile scripts decide; statements only direct |
 
 ## Open items
 
