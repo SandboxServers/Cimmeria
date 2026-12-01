@@ -3,7 +3,8 @@
 //! the Carnosaur Bite and the Rhinolion Mob Strike, NR-27b adds the Lenny Mob
 //! Strike, the Twilla Tree Mob Strike and the Twilla Tree Drone Ranged, NM-C13a adds
 //! the BattleWalker Drone Strike and Drone Ranged and the hostile drone 1396 Drone
-//! Ranged, and the guard asserts exactly those rows.
+//! Ranged, NM-D07 adds the Straegis Fighter Energy Shock, and the guard asserts
+//! exactly those rows.
 
 mod live_db {
     use crate::cell::spawner::load_npc_ability_presentation;
@@ -16,6 +17,7 @@ mod live_db {
     /// Mob Strike to 1613 and its Drone Ranged (1216) to 1614 (NR-27b). The
     /// BattleWalker (70) Drone Strike (1186) and Drone Ranged (1216) bind to 1618
     /// and 1619, and the hostile drone (1396) Drone Ranged to 1620 (NM-C13a).
+    /// The Straegis Fighter (78) Energy Shock (221) binds to 1632 (NM-D07).
     /// The query runs against the real schema, so dropping the
     /// table (or its `\ir` line) fails here, and dropping a seed row shrinks the map.
     #[tokio::test]
@@ -26,8 +28,13 @@ mod live_db {
             .expect("npc_ability_presentation loads");
         assert_eq!(
             map.len(),
-            9,
-            "one NY-31 row, two NR-27a rows, three NR-27b rows and three NM-C13a rows: {map:?}"
+            10,
+            "one NY-31 row, two NR-27a rows, three NR-27b rows, three NM-C13a rows and one NM-D07 row: {map:?}"
+        );
+        assert_eq!(
+            map.get(&(78, 221)),
+            Some(&1632),
+            "Straegis Fighter Energy Shock"
         );
         assert_eq!(map.get(&(76, 1433)), Some(&1624), "ScavDog Mob Strike");
         assert_eq!(map.get(&(71, 983)), Some(&1610), "Carnosaur Bite");
