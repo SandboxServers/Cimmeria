@@ -172,7 +172,7 @@ The other packages were read in the QA tree only; their cross-check is `not exha
 | Goa'uld female | As Goa'uld male. Her cached node names end in `None` instead of `MaskStyleChooser` (not a turning field) | O |
 | Asgard | Same turn node, turn angles and 0.83 s turn clips. Otherwise: 3 stances (Combat, Generic, Relaxed) instead of 9; no `BlendByAim`, no `AimPlaybackSwitch`, no `BlendByWeapon`; one aim offset without weapon profiles; `TurnOffset` also moves `DroneSocket` and `ScreenSocket`; 9 direction blends instead of 11; faster walk clips (0.80 s against 0.93 s; crouch walk 1.00 s against 1.33 s) | O |
 | Android | Human tree; its stance set is probably the human `Relaxed` | O / S |
-| Degenerated Asgard | Human tree with no stance sets: nothing to play | O; how it animates U |
+| Degenerated Asgard | Human tree with no stance sets: nothing to play | O (no stance sets); S (Human tree by class default); how it animates U |
 | Human child | Own tree with no turn node and no aim offset; its walk and run clips were not read (`not exhaustive`) | O |
 | Straegis Fighter | Not a humanoid rig: no turn node, no direction blend, only `sRunF` | O |
 | Unas | None: uses the Jaffa male body | S |
