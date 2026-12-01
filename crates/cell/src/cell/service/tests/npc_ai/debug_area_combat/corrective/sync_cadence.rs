@@ -296,12 +296,12 @@ pub(super) mod live_db {
             launch, src,
             "{label}: the launch and its onSequence share a pass"
         );
-        // NM-A10: the NPC now turns before it fires. facing == src + 1 is the A10-2 lag
-        // (in-tolerance yaw sent one AoI pass after the first Source onSequence); NM-A10b flips it.
+        // NM-A10b: the NPC turns, is held one more tick, and the aimed yaw is
+        // sent in the launch pass (D-NM4), before the Source onSequence.
         assert_eq!(
             facing,
-            Some(src + 1),
-            "{label}: O1, the turn is sent the pass AFTER the attack (H2): {rows:#?}"
+            Some(src),
+            "{label}: O1, the aimed yaw is sent in the attack pass (D-NM4): {rows:#?}"
         );
         assert!(
             rows.iter().any(|r| matches!(r, Row::Other { pass, name }
@@ -317,9 +317,9 @@ pub(super) mod live_db {
         pin_o1_o4("NID 8 m", &rows);
         // O3: cooldown 1.5 s is rounded up to the 2 s AI cadence (20 passes).
         let l = launch_passes(&rows);
-        // NM-A10: the aim gate holds the first launch (pass 39 -> 55); the cadence
+        // NM-A10: the aim gate holds the first launch (pass 39 -> 56 with the NM-A10b hold); the cadence
         // pins from the second launch on, the first is the turn plus retries.
-        assert_eq!(l[0], 55, "first launch: {l:?}");
+        assert_eq!(l[0], 56, "first launch: {l:?}");
         assert_eq!(l[1..], [79, 99, 119], "O3: {l:?}");
     }
 
@@ -332,9 +332,9 @@ pub(super) mod live_db {
         pin_o1_o4("Jaffa 15 m", &rows);
         // O3: the 3 s cooldown of 584 is rounded up to 4 s (40 passes).
         let l = launch_passes(&rows);
-        // NM-A10: first launch held by the gate (39 -> 55); the 40-pass cadence
+        // NM-A10: first launch held by the gate (39 -> 56, NM-A10b); the 40-pass cadence
         // holds from the second launch (measured).
-        assert_eq!(l, [55, 99], "O3: {l:?}");
+        assert_eq!(l, [56, 99], "O3: {l:?}");
     }
 
     /// O2: the reaction waits for the 20-pass AI cycle. The player arrives at
@@ -359,16 +359,16 @@ pub(super) mod live_db {
                 l.first().map(|p| p - k)
             );
             // NM-A10: the NPC faces +z and must turn 90 degrees first, so the
-            // aim gate holds the first launch to pass 46 for every k (it was 39);
+            // aim gate holds the first launch to pass 47 for every k (NM-A10b hold) (it was 39);
             // the cadence pins from the second launch.
-            assert_eq!(l.first().copied(), Some(46), "k={k}: {l:?}");
+            assert_eq!(l.first().copied(), Some(47), "k={k}: {l:?}");
             // NM-A10: the second launch moves 59 -> 79 with the first.
             assert_eq!(l.get(1).copied(), Some(79), "k={k} O3: {l:?}");
             assert!(
                 rows.iter().all(|r| match r {
                     // NM-A10: the first launch is a gate retry, off the AI cadence.
                     Row::Launch { pass, .. } | Row::Source(pass, ..) => {
-                        *pass == 46 || *pass % 20 == 19
+                        *pass == 47 || *pass % 20 == 19
                     }
                     _ => true,
                 }),

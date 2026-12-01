@@ -6,7 +6,9 @@ use std::f32::consts::TAU;
 use tokio::sync::mpsc;
 
 use crate::cell::messages::CellToBaseMsg;
-use crate::cell::service::npc_ai::{npc_ai_tick, settle_facing, FacingGoal, NPC_AIM_TOLERANCE_RAD};
+use crate::cell::service::npc_ai::{
+    npc_ai_tick, settle_facing, AimHeld, FacingGoal, NPC_AIM_TOLERANCE_RAD,
+};
 use crate::cell::space_manager::SpaceManager;
 
 /// NM-A10: for drivers that call `npc_ai_tick` without the 100 ms loop (no
@@ -23,17 +25,22 @@ pub(in crate::cell::service::tests::npc_ai) async fn finish_aim(
     mgr: &mut SpaceManager,
     events: &crate::cell::content::EngineEvents<'_>,
 ) {
-    let held = mgr.pending_ai_retries.iter().any(|id| {
+    // NM-A10b: a deferred NPC holds `AimHeld`: the first forced pass turns it
+    // into tolerance and holds it one more tick, the second fires. At most two.
+    let deferred = mgr.pending_ai_retries.iter().any(|id| {
         mgr.get_entity(*id).is_some_and(|e| {
-            e.extensions.get::<FacingGoal>().is_some_and(|g| {
-                let d = (g.0 - e.direction.y).rem_euclid(TAU);
-                d.min(TAU - d) > NPC_AIM_TOLERANCE_RAD
-            })
+            e.extensions.contains::<AimHeld>()
+                || e.extensions.get::<FacingGoal>().is_some_and(|g| {
+                    let d = (g.0 - e.direction.y).rem_euclid(TAU);
+                    d.min(TAU - d) > NPC_AIM_TOLERANCE_RAD
+                })
         })
     });
-    if !held {
+    if !deferred {
         return;
     }
-    settle_facing(mgr);
-    npc_ai_tick(tx, mgr, events).await;
+    for _ in 0..2 {
+        settle_facing(mgr);
+        npc_ai_tick(tx, mgr, events).await;
+    }
 }

@@ -98,12 +98,20 @@ async fn npc_facing_away_turns_before_it_fires() {
     assert!(npc.ai_retry_at.is_some(), "a retry must be scheduled");
     assert!(mgr.pending_ai_retries.contains(&NPC));
 
-    // The turn finishes; the AoI tick sends the new yaw; the 100 ms retry fires.
+    // The turn finishes; the first sweep holds one more tick (NM-A10b); the AoI
+    // tick sends the new yaw; the next 100 ms retry fires.
     settle_facing(&mut mgr);
     let yaw = mgr.get_entity(NPC).unwrap().direction.y;
     assert!(
         (yaw.abs() - PI).abs() <= NPC_AIM_TOLERANCE_RAD,
         "the settled NPC must face the target behind it (PI); got {yaw}"
+    );
+    tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+    npc_ai_retry_sweep(&tx, &mut mgr, &events).await;
+    let held = drain(&mut rx);
+    assert!(
+        !held.iter().any(npc_on_sequence),
+        "an in-tolerance NPC holds one more tick before firing: {held:#?}"
     );
     crate::cell::service::ticks::run_aoi_tick(&tx, &mut mgr).await;
     tokio::time::sleep(std::time::Duration::from_millis(150)).await;
