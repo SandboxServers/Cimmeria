@@ -7,7 +7,7 @@ This registry lists what developers said about Stargate Worlds combat, in 2006-2
 ## Method and limits
 
 - The Dial the Gate episode pages for EP430, EP433, EP442 and EP459 were fetched on 2026-12-01. Their transcripts carry **no inline timestamps**, only a chapter list. Each chapter row is matched by chapter title to the nearest passage; speaker attribution within a chapter is inferred from the page's named guests and is marked `inferred`.
-- Not fetched in this pass: the six YouTube pages (L01-L06), which failed with a parser error on the page headers. EP398 and EP412 have no transcript read here, so their chapter rows say `unverified` and lean on [story-research.md](../../four-zone-planning/story-research.md) where it already records the topic. The fix review for this registry reports that both episode pages carry transcripts; that is not yet confirmed by a fetch in this registry, and the retry packet NM-H01b covers it.
+- Not fetched in this pass: the six YouTube pages (L01-L06), which failed with a parser error on the page headers. EP398 and EP412 were not fetched in this pass, so their chapter rows say `unverified` and lean on [story-research.md](../../four-zone-planning/story-research.md) where it already records the topic. NM-H01b fetches their episode pages.
 - web.archive.org is blocked for the page fetcher, and the Wayback service timed out or reported "Temporarily Offline" during the search sweep, so step 3b is incomplete and says so.
 - Nothing here was checked against the client binary or packages. Every row stays at or below STRONGLY INFERRED.
 
@@ -23,10 +23,10 @@ Fetched 2026-12-01. The Wayback column is the closest capture from `archive.org/
 | L04 | `https://www.youtube.com/watch?v=c-TptxgqSlc` (EP433) | not fetched: parser error on the page headers | 20260427221755 |
 | L05 | `https://www.youtube.com/watch?v=DOD1oMY6LaY` (EP442) | not fetched: parser error on the page headers | 20260627233903 |
 | L06 | `https://www.youtube.com/watch?v=3uKha0QJo14` (EP459) | not fetched: parser error on the page headers | 20260809175951 |
-| L07 | `https://www.dialthegate.com/dtg/430-the-story-of-stargate-worlds-narrated-by-torri-higginson` | ok (transcript present, about 1,100 words) | none |
-| L08 | `https://www.dialthegate.com/dtg/433-stargate-worlds-part-3-with-christopher-klug-creative-director` | ok (transcript untimed, chapter list) | none |
-| L09 | `https://www.dialthegate.com/dtg/442-stargate-worlds-part-4-with-howard-lyon-art-director` | ok (transcript untimed, chapter list; last 2,648 characters unread) | none |
-| L10 | `https://www.dialthegate.com/dtg/459-stargate-worlds-part-5-with-steve-garvin-and-sean-dugan-content-leads` | ok (transcript untimed, chapter list) | none |
+| L07 | `https://www.dialthegate.com/dtg/430-the-story-of-stargate-worlds-narrated-by-torri-higginson` | ok (transcript present, about 1,100 words) | unknown: query timed out, not retried |
+| L08 | `https://www.dialthegate.com/dtg/433-stargate-worlds-part-3-with-christopher-klug-creative-director` | ok (transcript untimed, chapter list) | unknown: query timed out, not retried |
+| L09 | `https://www.dialthegate.com/dtg/442-stargate-worlds-part-4-with-howard-lyon-art-director` | ok (transcript untimed, chapter list; last 2,648 characters unread) | unknown: query timed out, not retried |
+| L10 | `https://www.dialthegate.com/dtg/459-stargate-worlds-part-5-with-steve-garvin-and-sean-dugan-content-leads` | ok (transcript untimed, chapter list) | unknown: query timed out, not retried |
 | L11 | `https://www.dialthegate.com/transcripts/` | ok, but the first page lists only EP431-480; EP398 and EP412 are not on it | 20260510000114 |
 | L12 | `https://www.videogamer.com/previews/stargate-worlds-interview/` | ok | 20260306044630 |
 | L13 | `https://www.gamespot.com/articles/stargate-worlds-developer-qanda/1100-6198034/` | not fetched: HTTP 403 from the site; not worked around | 20250114031205 |
@@ -35,17 +35,17 @@ Fetched 2026-12-01. The Wayback column is the closest capture from `archive.org/
 
 ## Contemporary press rows (SGW-C01..C04)
 
-Class for all rows: Contemporary developer statement. C2 ceiling: STRONGLY INFERRED.
+Class for all rows: Contemporary developer statement. C2 ceiling: STRONGLY INFERRED. SGW-C02 carries no class: nothing was read.
 
 | Id | Source, date | Speaker and role | Topic | Finding (paraphrase) | Informs | What would confirm it |
 |---|---|---|---|---|---|---|
 | SGW-C01a | L12, 2008-09-12 (Leipzig GC) | Dan Elggren, studio head | cover-based combat | Combat is a cover-based RPG system with dice-style resolution, not a shooter; players use suppression, sustained fire, grenades and abilities. | A track, B | The client's ability and cover scripts and `docs/protocol/` combat opcodes |
 | SGW-C01b | L12 | Dan Elggren | cover HUD | A circular HUD element shows cover type and angle and the direction of incoming damage, coloured by protection level. | H04a, H04b (directional cover) | HUD Lua and Scaleform assets; a client-side search for the incoming-damage indicator |
 | SGW-C01c | L12 | Dan Elggren | enemy AI | Enemies take cover when shot at and try to flank; mobs take cover while being shot; cover lets the AI move through the environment, and players must anticipate it. | H04a, H04b, H04c | NPC AI scripts in the cooked packages; C15 search of every tree for flank or cover-seek logic |
+| SGW-C01d | L12 | Dan Elggren | content | Post-launch content was to add new creatures; no types named. | none | not relevant to NPC combat: no detail |
 | SGW-C01e | L12, 2008-09-12 | Dan Elggren, studio head | Health and Focus | The HUD shows health and Focus as two bars; Focus is described as battlefield focus, and losing it makes the player lose much more health; abilities restore it. | H05 (role of Focus) | ability and effect data for Focus changes; client HUD Lua; docs/protocol combat fields |
 | SGW-C01f | L12, 2008-09-12 | Dan Elggren, studio head | cover feedback | Cover is described as a buff, not a snap-to-cover mechanic. The indicator shows cover type and angle (yellow medium, green high) and where damage lands, and a top-of-screen readout shows the target's cover and the player's cover to the target. | H04b (directional cover), directive 6.2 (no snap-to-cover) | as SGW-C01b |
-| SGW-C01d | L12 | Dan Elggren | content | Post-launch content was to add new creatures; no types named. | none | not relevant to NPC combat: no detail |
-| SGW-C02 | L13 | unknown | not fetched | `not fetched: HTTP 403`; a capture exists (L13) but was not read. | open | Read the capture by hand or via another route |
+| SGW-C02 | L13 | unknown | not fetched | `not fetched: HTTP 403`; a capture exists (L13); not read, per the rule that a refusing page is not worked around. | open | Read the capture by hand or via another route |
 | SGW-C03a | L14, 2007-09-10 (AGDC 07) | Kevin Balentine, speaking for Cheyenne Mountain (title not stated) | combat style | Tactical third-person RPG combat that rewards planning and cover use. | A track, H04 | As SGW-C01a |
 | SGW-C03b | L14 | Kevin Balentine | AI evaluation | Enemies assess the situation in real time rather than following scripted encounters; their response depends on where the player entered (one door versus another). | H04a, H04c, B (aggro) | Spawner and AI-state data in the original server scripts; decoded NPC behaviour tables |
 | SGW-C03c | L14 | Kevin Balentine | factions | Names the Op-Core as a new group made with the show's writers. | roster context | not relevant to NPC combat beyond faction context |
@@ -92,7 +92,7 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | SGW-H04-c | 32:03 Stargate Worlds Story | Story is serial, picking up after season eight; no lore required. | Retrospective developer recollection | none (story) | n/a |
 | SGW-H04-d | 36:29 Ra's Rebirth | Ra as central villain was proposed by the team and accepted by the show's writer. | Retrospective developer recollection | roster (Ra encounters) | Ra data in seeds and client |
 | SGW-H04-e | 40:14 Six Playable Races | Six factions: three Union races plus Goa'uld, Fundamentalist Jaffa and OP-CORE. | Retrospective developer recollection | faction labels | as SGW-H03-a |
-| SGW-H04-f | 49:32 MMOs Should Be Fun | Klug says combat had to be built and balanced first, that the cover system debate took long, and that the combat system itself worked but level building was too slow. | Retrospective developer recollection | known-limitation wording, H04a/H04b, A track | C15 search before any Known limitation |
+| SGW-H04-f | 49:32 MMOs Should Be Fun | Klug says combat had to be built and balanced first, that the cover system debate took long, and that the combat system itself worked but level building was too slow (band not yet matched to the chapter by timestamp; the transcript has no timestamps). | Retrospective developer recollection | known-limitation wording, H04a/H04b, A track | C15 search before any Known limitation |
 | SGW-H04-g | 55:10 Storytelling in MMOs | not relevant to NPC combat: storytelling remark | n/a | none | n/a |
 | SGW-H04-h | 1:00:02 Whimsy in the Game | not relevant to NPC combat: voice-cost trade-off | n/a | none | n/a |
 | SGW-H04-i | 1:11:06 A Series of Missions | not relevant to NPC combat: missions written as player verbs | n/a | none | n/a |
@@ -137,7 +137,7 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | Id | Search target | Result |
 |---|---|---|
 | SGW-C05 | Wayback CDX, `videogamer.com/previews/stargate-worlds*` | hit: only the interview already in L12 (capture 2026-03-02); nothing further |
-| SGW-C06 | Wayback CDX, `gamespot.com/stargate-worlds*` | hit: `http://www.gamespot.com/stargate-worlds/previews/stargate-worlds-qanda-first-look-behind-the-stargate-6184182/`, capture 2012-02-08; a Q&A preview, class Contemporary developer statement (original date unconfirmed); not read |
+| SGW-C06 | Wayback CDX, `gamespot.com/stargate-worlds*` | hit: `http://www.gamespot.com/stargate-worlds/previews/stargate-worlds-qanda-first-look-behind-the-stargate-6184182/`, capture 2012-02-08; a Q&A preview; not read, so no class or date is assigned. Capture URL recorded as a lead only |
 | SGW-C07 | Wayback CDX, Escapist and Ten Ton Hammer Stargate Worlds pages | none found: the CDX wildcard query returned no rows (may be an outage artefact; retry) |
 | SGW-C08 | Wayback CDX, `stargateworlds.com/*` (developer diary and video pages) | not searched: archive.org returned "Temporarily Offline" |
 | SGW-C09 | Linked footage on the Dial the Gate and YouTube pages of SGW-H01..H06 | none found: pages not fetchable (L01-L06); episode pages L07-L10 were read for chapter content only, not for footage links |
