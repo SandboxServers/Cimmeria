@@ -89,8 +89,11 @@ pub(super) fn defer_until_facing(
             event = "npc_ai_decision",
             decision_outcome = "facing_sent",
             npc_id,
+            npc_name = space_mgr.entity_label(npc_id),
             target_id,
+            target_name = space_mgr.entity_label(target_id),
             ability_id,
+            ability_name = cimmeria_names::book().ability(ability_id),
             "NPC AI: holding one tick so the aimed yaw is sent before launch"
         );
         return true;

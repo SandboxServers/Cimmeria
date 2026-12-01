@@ -367,7 +367,8 @@ mod live_db {
             moved_at.zip(source_at).is_some_and(|(m, s)| m < s),
             "ability {} aimed yaw precedes the first Source row",
             class.ability
-        ); // Source onSequence goes out in the launch pass of every launch.
+        );
+        // Source onSequence goes out in the launch pass of every launch.
         for &l in &launches {
             assert_eq!(
                 first_pass_from(&rows, l, |r| matches!(r, Row::Source(..))),

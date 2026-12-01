@@ -268,19 +268,4 @@ pub(super) fn seed_target_with_threat(
     }
 }
 
-/// NM-A10: aim NPC `npc_id` straight at `target_id` (yaw = dx.atan2(dz), the
-/// `face_target` convention) for fixtures that are not about aim, so the aim
-/// gate lets the first AI pass fire. Call it once both entities stand where
-/// the test fires. A coincident target (no XZ bearing) is left alone.
-pub(super) fn aim_npc_at(mgr: &mut SpaceManager, npc_id: u32, target_id: u32) {
-    let (Some(n), Some(t)) = (mgr.get_entity(npc_id), mgr.get_entity(target_id)) else {
-        return;
-    };
-    let (dx, dz) = (t.position.x - n.position.x, t.position.z - n.position.z);
-    if dx * dx + dz * dz < f32::EPSILON {
-        return;
-    }
-    if let Some(npc) = mgr.get_entity_mut(npc_id) {
-        npc.direction = cimmeria_common::Vector3::new(0.0, dx.atan2(dz), 0.0);
-    }
-}
+pub(super) use cimmeria_cell_combat::test_fixtures::aim_npc_at;

@@ -15,9 +15,9 @@ pub mod npc_surrender;
 
 /// NM-A10: aim NPC `npc_id` straight at `target_id` (yaw = dx.atan2(dz), the
 /// `face_target` convention) for fixtures that are not about aim, so the aim
-/// gate lets the first AI pass fire. Same contract as `cimmeria-cell`'s
-/// `aim_npc_at`, which this crate's tests cannot reach. A coincident target
-/// (no XZ bearing) is left alone.
+/// gate lets the first AI pass fire. Shared with `cimmeria-cell`'s npc_ai
+/// tests through the `test-support` feature. A coincident target (no XZ
+/// bearing) is left alone.
 pub fn aim_npc_at(
     mgr: &mut cimmeria_cell_world::cell::space_manager::SpaceManager,
     npc_id: u32,
