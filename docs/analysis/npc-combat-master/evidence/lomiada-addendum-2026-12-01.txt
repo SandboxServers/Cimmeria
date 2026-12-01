@@ -1,0 +1,1723 @@
+# STARGATE WORLDS – MASTER NPC COMBAT RECONSTRUCTION
+## Master Handoff Addendum: Live UAT Regression Review, Complete Per-NPC Reconstruction, Animation Quality and Multiplayer Combat Design
+
+**Date:** December 1, 2026
+**Author:** Lomiada
+**Campaign:** NPC Combat Master Reconstruction
+**Repository baseline:** Main `339eda7e829fd282b48753795110e03d019d6647`
+**Related active development:** Wave A4, PR #2135
+
+---
+
+# 1. Executive objective and critical live UAT feedback
+
+I have performed another gameplay test, and I am currently extremely dissatisfied with the overall quality of NPC combat.
+
+The current result does not yet resemble a convincing, responsive or enjoyable MMORPG combat system. In several situations, particularly NPC turning and the combination of movement and animations, the gameplay subjectively feels worse than before the recent changes.
+
+I appreciate the technical progress, research, patcher improvements and automated verification. However, passing code tests and merging implementation packets cannot be treated as evidence that the actual gameplay quality is satisfactory.
+
+I want the entire NPC combat system investigated, reconstructed, implemented and validated as a coherent gameplay experience.
+
+This includes:
+
+- NPC behaviour.
+- Movement and navigation.
+- Turning animations.
+- Combat and non-combat animations.
+- Aggro presentation.
+- Weapon handling.
+- Attacks and ability assignments.
+- Sounds and visual effects.
+- Projectile behaviour.
+- Damage and hit reactions.
+- Combat synchronization.
+- Tactical cover behaviour.
+- Multiplayer encounter ownership.
+- Health bars and combat-state presentation.
+- Death, loot, reset and respawn.
+
+Stargate Worlds is a cover-based, tab-target MMORPG. Its combat system should be reconstructed accordingly.
+
+My personal reference for enjoyable MMORPG combat is Star Wars: The Old Republic. Use this as a quality reference for responsiveness, animation quality, combat readability, enemy behaviour and multiplayer consistency.
+
+Do not blindly copy SWTOR mechanics. The original Stargate Worlds design, original game resources, original behaviour and evidence-based reconstruction must remain the foundation.
+
+**This document is an additive expansion of the existing Master Handoff and its subsequent reviews. It does not replace or reduce any existing requirements.**
+
+---
+
+# 2. Latest live UAT evidence
+
+The following gameplay recordings were made on December 1:
+
+- Stargate Worlds 2026-12-01 14-52-40.mp4
+- Stargate Worlds 2026-12-01 14-56-20.mp4
+
+Additional observations were made during subsequent gameplay.
+
+## 2.1 General combat presentation
+
+The combination of animations, sounds, effects and damage does not feel synchronized.
+
+Individual elements appear disconnected rather than forming one convincing attack.
+
+I am not satisfied with the current combat flow, responsiveness or visual presentation.
+
+## 2.2 NPC turning
+
+The previous implementation sometimes caused NPCs to snap immediately into another direction.
+
+The current implementation appears to replace these large snaps with smaller, visibly discrete rotation steps.
+
+This is not acceptable as the final solution.
+
+NPCs must turn naturally and continuously, using appropriate animations wherever available.
+
+## 2.3 ScavDog
+
+While testing ScavDog, I moved towards the creature and then ran away.
+
+ScavDog played its running animation while rotating and pursuing me. The combination of movement direction, body orientation and animation looked extremely unnatural.
+
+Its turning remains visibly stepped.
+
+Its complete combat animation and presentation are still unsatisfactory.
+
+## 2.4 Humanoid turning
+
+Humanoid characters have dedicated turning behaviour and animations.
+
+The upper body can turn first, followed by the lower body, legs and feet.
+
+This is the type of natural turning presentation I want NPCs to use.
+
+Investigate the actual original implementation and determine how this functionality can be activated for NPCs.
+
+Do not replace an existing dedicated turning animation with static rotation of the entire character model.
+
+## 2.5 Jaffa
+
+The Jaffa combat tested during the latest session was unsatisfactory.
+
+The attack animation, sounds, effects and damage did not appear to work together correctly.
+
+I did not see a visible staff-weapon projectile.
+
+However, whether a visible projectile is actually intended for this specific attack still needs to be established from original evidence.
+
+## 2.6 Straegis Beacon
+
+The Beacon's behaviour remains confusing and visually incorrect.
+
+When I approach it, it attacks me.
+
+As I move around, additional red circles appear at locations where I previously stood.
+
+A beam continues to appear on my character.
+
+It remains unclear what the intended attack actually is, what the individual visual effects represent and how the player is supposed to respond.
+
+I want a complete independent investigation of the Beacon, not merely a patch that stops the effect from looping indefinitely.
+
+## 2.7 Ancient Drone
+
+Ancient Drone appeared almost completely unanimated.
+
+It hovered stiffly above the ground without convincing hovering or movement animation.
+
+It rotated towards me in visible steps.
+
+Its current presentation resembles a static model being moved and rotated rather than an animated mechanical enemy.
+
+## 2.8 Twilla Tree
+
+Twilla Tree must be treated as a rooted stationary creature.
+
+Its lower body and trunk must remain anchored to the ground.
+
+The entire tree must not rotate towards the player like an ordinary mobile NPC.
+
+The intended behaviour of the upper body, vines and attack animations must be established separately through original evidence.
+
+---
+
+# 3. Reconcile the UAT with the current repository and deployment
+
+Before deciding which defects are regressions, establish the exact versions used during my gameplay session.
+
+Record:
+
+- Server commit deployed on COLO.
+- Container or server release version.
+- Database seed and migration revision.
+- Active server configuration.
+- Original client build.
+- Installed client patches and manifest versions.
+- Deployment timestamps.
+- Relevant server telemetry during the recordings.
+
+Compare this with the current GitHub repository.
+
+The repository inspected during preparation of this handoff includes:
+
+- PR #2116: NPC turn-rate routing.
+- PR #2120: Aim gate and related combat-facing changes.
+- PR #2117: Staff-projectile research/data and hit-reaction coverage.
+- PR #2127: Player melee fallback and Beacon cleanup tests.
+- PR #2132: Creature and mechanical combat presentation rows, including ScavDog and Lenny bindings.
+- PR #2134: Additional synchronization, roster and original-asset research requirements.
+- PR #2135: Open Wave A4 implementation for per-ability cast scheduling and projectile travel.
+
+The real-package UPK validation gate is closed for the operations established by its offline evidence. This does not constitute a successful game-client load.
+
+The latest campaign ledger records 175 work packets, including 101 merged or closed packets. These numbers must not be interpreted as a percentage of satisfactory gameplay.
+
+Distinguish explicitly between:
+
+1. Existing defects.
+2. Confirmed regressions.
+3. Suspected regressions.
+4. Implementations not yet deployed.
+5. Incomplete implementations.
+6. Incorrect original-behaviour assumptions.
+7. Missing client bindings.
+8. Missing original resources.
+9. Behaviour requiring reconstruction.
+
+Do not automatically classify every observation as a regression before establishing deployment provenance.
+
+Nevertheless, every observed quality defect must remain tracked.
+
+---
+
+# 4. Complete original Stargate Worlds combat design investigation
+
+Investigate the original intended gameplay model comprehensively.
+
+Stargate Worlds is a cover-based, tab-target MMORPG, not a generic action-combat game.
+
+Research and reconstruct the relationship between:
+
+- Target selection.
+- Weapon range.
+- Ability range.
+- Hostility.
+- Aggro.
+- Threat.
+- Positioning.
+- Cover.
+- Line of sight.
+- Facing.
+- Aiming.
+- Weapon stances.
+- Attack selection.
+- Health and Focus.
+- Damage and effects.
+- Crowd control.
+- Tactical movement.
+- Enemy roles.
+- Group encounters.
+- Combat ownership.
+
+Investigate original combat requirements and classifications rather than assuming all enemies should follow the same generic behaviour.
+
+For example:
+
+- A ranged NID Guard should behave differently from a charging ScavDog.
+- A Jaffa staff user should behave differently from an unarmed Jaffa.
+- An Asgard combatant should use appropriate technology, animations and abilities.
+- A hovering drone should not behave like a human infantry NPC.
+- A rooted tree should not rotate and pursue players like an animal.
+- A stationary Beacon should have a coherent encounter design appropriate to its original function.
+
+Identify the original design from available client resources, historical server sources, data tables, scripts and other trustworthy original-era evidence.
+
+Where evidence is incomplete, clearly identify the required reconstruction.
+
+---
+
+# 5. Mandatory comprehensive individual NPC audit
+
+This is one of the most important requirements of this addendum.
+
+**Every individual combat NPC template must be audited.**
+
+Do not limit the audit to broad NPC families, previously tested creatures or NPCs currently present in the Debug Area.
+
+A family-level investigation is useful for discovering shared behaviour and reusable assets, but it does not replace individual NPC validation.
+
+A shared ability assignment does not establish that the presentation is correct for every body type.
+
+A shared skeleton does not establish that all animations are correctly configured.
+
+A shared sound event does not establish that the correct sound actually plays.
+
+A successful attack event does not establish that the attack looks, sounds and behaves correctly.
+
+## 5.1 Identity and original role
+
+For every relevant NPC, establish:
+
+- Template ID.
+- Original template identity.
+- Original name.
+- Display name.
+- Creature or species classification.
+- Faction.
+- Archetype.
+- Intended gameplay role.
+- Hostility classification.
+- Original and current world placements.
+- Encounter membership.
+- Relevant missions or scripted behaviour.
+- Normal, elite, boss or special status.
+- Parent template and clone relationships.
+- Whether the NPC should actually participate in combat.
+
+## 5.2 Appearance and equipment
+
+Audit:
+
+- BodySet.
+- BodyComponents.
+- Skeletal meshes.
+- Static meshes.
+- Skeleton.
+- Materials.
+- Armour.
+- Clothing.
+- Accessories.
+- Weapons.
+- Weapon attachments.
+- Body sockets.
+- Effect attachments.
+- Missing or incorrect models.
+- Multipart body construction.
+- Appearance transitions.
+- Combat stance presentation.
+
+## 5.3 Complete animation inventory
+
+For every NPC, investigate every relevant original animation, not only the attack animation currently used.
+
+Include:
+
+- Idle animations and variations.
+- Ambient animations.
+- Awareness and alert animations.
+- Aggro animations.
+- Threat displays.
+- Weapon draw and holster animations.
+- Combat idle.
+- Walking.
+- Running.
+- Forward movement.
+- Backward movement.
+- Strafing.
+- Directional locomotion.
+- Turning left and right.
+- Turn-in-place animations.
+- Upper-body rotation.
+- Lower-body rotation.
+- Start and stop movement.
+- Acceleration and deceleration.
+- Crouching.
+- Cover entry and exit.
+- Cover idle.
+- Cover attacks.
+- Aiming.
+- Attack preparation.
+- Every available attack animation.
+- Reloading, where applicable.
+- Ability-specific animations.
+- Casting.
+- Channeling.
+- Recovery.
+- Normal hit reactions.
+- Critical hit reactions.
+- Glancing hit reactions.
+- Stunned or interrupted states.
+- Death animations.
+- Corpse presentation.
+- Respawn presentation.
+- Hovering and flying animations where applicable.
+- Special multipart animations.
+
+For every animation, record:
+
+1. Original package.
+2. Asset and export name.
+3. Applicable skeleton and body type.
+4. Animation length.
+5. Original AnimSet.
+6. AnimTree and relevant node.
+7. Blend and transition configuration.
+8. Original animation notifications.
+9. Associated event or ability.
+10. Current server and client binding.
+11. Missing links.
+12. Expected gameplay behaviour.
+13. Required correction.
+14. Actual verification status.
+
+Do not invent an animation simply because it sounds appropriate. First establish whether it exists and how it was originally intended to be used.
+
+## 5.4 Complete ability and attack audit
+
+For each individual NPC, examine:
+
+- Original available abilities.
+- Current ability set.
+- Missing assignments.
+- Incorrect assignments.
+- Placeholder abilities.
+- Ability requirements.
+- Weapon requirements.
+- Range.
+- Minimum range.
+- Cooldowns.
+- Warmup.
+- Attack preparation time.
+- Animation duration.
+- Recovery.
+- Damage.
+- Focus consumption and damage.
+- Hit and critical behaviour.
+- Damage-over-time effects.
+- Area effects.
+- Buffs and debuffs.
+- Crowd control.
+- Summoning abilities.
+- Special attacks.
+- Targeting rules.
+- Original AI selection logic.
+- Ability priority.
+- Conditions for melee and ranged attacks.
+- Behaviour when an ability cannot be executed.
+
+Investigate all relevant original abilities and effect definitions, including currently unused or incompletely assigned abilities.
+
+Do not restrict the search to abilities currently assigned in Cimmeria.
+
+Identify whether unused original abilities belong to the NPC or its family.
+
+Do not assign abilities solely because they have a visually compatible animation. Ability identity, original purpose, effect logic and presentation must agree.
+
+## 5.5 Complete sound audit
+
+For every NPC, investigate:
+
+- Ambient sounds.
+- Idle sounds.
+- Alert and awareness sounds.
+- Aggro sounds.
+- Threat vocalizations.
+- Creature growls.
+- Weapon draw sounds.
+- Footsteps.
+- Locomotion sounds.
+- Mechanical movement sounds.
+- Hovering sounds.
+- Ability preparation sounds.
+- Weapon discharge sounds.
+- Melee attack sounds.
+- Projectile sounds.
+- Impact sounds.
+- Hit reaction sounds.
+- Pain sounds.
+- Death sounds.
+- Reset and despawn sounds, if intended.
+
+Record the original sound cue, audio resource, package, trigger, attachment point and timing.
+
+Determine whether the resource exists but is not activated, is bound incorrectly, is missing from one particular client distribution, or cannot currently be recovered.
+
+Silence must not automatically be interpreted as intended behaviour.
+
+## 5.6 Complete visual-effect audit
+
+For every NPC, investigate:
+
+- Ambient effects.
+- Body-mounted effects.
+- Weapon effects.
+- Aggro effects.
+- Ability preparation effects.
+- Attack telegraphs.
+- Muzzle effects.
+- Melee effects.
+- Projectiles.
+- Beams.
+- Ground effects.
+- Area-of-effect indicators.
+- Impact effects.
+- Damage-over-time presentation.
+- Status effects.
+- Hit effects.
+- Death and destruction effects.
+- Effect attachment points.
+- Effect timing.
+- Effect lifetime.
+- Effect cancellation and cleanup.
+
+For every effect, establish its original source, intended purpose and relationship to the actual ability.
+
+Determine whether the effect is attached to:
+
+- The source NPC.
+- A weapon.
+- A skeletal socket.
+- A target.
+- A fixed world position.
+- A projectile.
+- Another game object.
+
+## 5.7 NPC statistics and gameplay values
+
+Audit all relevant values for each individual NPC.
+
+Include:
+
+- Level.
+- Health.
+- Focus.
+- Regeneration.
+- Damage output.
+- Defences and resistances.
+- Attack cadence.
+- Ability cooldowns.
+- Movement speed.
+- Turning behaviour.
+- Aggro range.
+- Assistance range.
+- Melee range.
+- Ranged range.
+- Collision size.
+- Body dimensions.
+- Pursuit distance.
+- Leash distance.
+- Reset behaviour.
+- Respawn time.
+- Experience.
+- Loot.
+- Encounter difficulty.
+- Cover-related values.
+- AI configuration.
+
+Preserve evidenced original values. Do not arbitrarily rebalance the complete NPC roster simply to make the Debug Area easier to test.
+
+Use separately identified test variants where necessary.
+
+## 5.8 Implementation requirement
+
+This audit must not end as an inventory of missing features.
+
+For every identified issue, provide:
+
+- Evidence.
+- Root cause.
+- Required correction.
+- Owning implementation packet.
+- Dependencies.
+- Client modification requirements.
+- Verification requirements.
+- Actual result.
+
+Then implement the supported corrections.
+
+Every individual NPC must have an explicit completion disposition. Reuse shared fixes where appropriate, but validate their applicability to each NPC.
+
+---
+
+# 6. Complete original asset search, including historical clients
+
+Search all accessible original-era sources for the assets required by the complete NPC audit.
+
+Do not restrict the search to the current installed game client.
+
+Include, where available:
+
+- Original QA client.
+- Launcher client distribution.
+- Historical client builds.
+- Other available original-era client distributions.
+- Community editor distribution.
+- Editor-downloaded packages.
+- Original server sources.
+- Legacy Python implementation.
+- Historical database revisions.
+- Ability and effect definitions.
+- Original animation maps.
+- AnimSets and AnimTrees.
+- BodySets and BodyComponents.
+- Kismet packages.
+- Animation notifications.
+- Weapon packages.
+- Audio packages.
+- Sound cues and sound waves.
+- Particle-system packages.
+- Projectile resources.
+- Map and encounter resources.
+- Configuration files.
+- Original development tools and export metadata.
+- Localisation and original naming data.
+
+Use the existing C4 asset-search work and the C15 evidence policy as the foundation.
+
+Expand it as necessary to cover the full NPC lifecycle, not only existing missing combat presentation rows.
+
+For every source, record:
+
+- Build or distribution identity.
+- Provenance.
+- Package inventory.
+- Relevant assets.
+- Version differences.
+- Compatibility considerations.
+- Search coverage.
+- Missing or inaccessible files.
+
+Historical availability does not automatically establish compatibility with the current QA client.
+
+Where an original resource exists only in another distribution, investigate whether it can be used or reconstructed safely.
+
+Keep all stock packages unchanged.
+
+Do not commit proprietary client binaries or extracted asset payloads to the repository.
+
+Before declaring an animation, sound or effect unavailable, exhaust relevant original sources and alternative original bindings.
+
+Distinguish carefully between:
+
+- Confirmed original asset.
+- Original asset found in another distribution.
+- Available but incorrectly bound.
+- Available but not activated.
+- Incompatible with the current body or client build.
+- Not found by the searches performed.
+- Not searched exhaustively.
+- Confirmed missing from the inspected sources.
+- Reconstructed.
+- Unresolved.
+
+Do not use “Known limitation” as a substitute for an incomplete search.
+
+---
+
+# 7. Critical priority: actual animated NPC turning
+
+The current rotation implementation requires renewed investigation.
+
+The repository documents a server-side turn rate of approximately 110 degrees per second, with facing updates at 100 ms intervals.
+
+This results in discrete server-side rotation steps.
+
+A previous aim-gate test also recorded a first-launch witness discrepancy of approximately 100 ms and up to 26 degrees.
+
+These are useful technical findings, but they do not establish satisfactory visible gameplay.
+
+## 7.1 Humanoid turning animation
+
+Humanoid characters have dedicated turning behaviour.
+
+The upper body rotates first, followed by the lower body, legs and feet.
+
+Investigate the exact original animation and client-code path responsible for this behaviour.
+
+Determine:
+
+- Whether it uses dedicated animation clips.
+- Whether it uses an AnimTree blend.
+- Whether it uses procedural skeletal rotation.
+- Whether it combines procedural rotation with animation clips.
+- Whether turn-in-place behaviour depends on movement state.
+- Whether it depends on weapon stance.
+- Whether it depends on angular thresholds.
+- Whether the local player and remote NPCs use different paths.
+- Whether existing NPC movement or facing messages can activate it.
+- Whether the current server implementation prevents the original behaviour from activating.
+
+Do not assume that visible rotation of the entity transform is equivalent to animated turning.
+
+The actual legs and feet must participate naturally in the turn where supported by the original animation system.
+
+Investigate the previous implementation and determine whether recent changes suppressed or degraded behaviour that was already functional.
+
+## 7.2 Species-specific turning
+
+Investigate the turning capabilities independently for:
+
+- Humans.
+- Jaffa.
+- Asgard.
+- Goa'uld.
+- Other humanoid species.
+- Quadrupeds.
+- Large creatures.
+- Small creatures.
+- Flying enemies.
+- Hovering mechanical enemies.
+- Walkers.
+- Stationary enemies.
+- Rooted creatures.
+
+Identify the original animation resources and supported movement mechanisms for each body.
+
+Do not assume that every species has the same turning animation or movement model.
+
+## 7.3 Movement and rotation integration
+
+Investigate:
+
+- Server movement updates.
+- Server facing updates.
+- Packet cadence.
+- Client interpolation.
+- Client render delay.
+- Client-side angular velocity.
+- Directional movement.
+- Target tracking.
+- Body orientation relative to velocity.
+- Animation blending.
+- Root motion versus in-place animation.
+- Foot placement.
+- Turning while standing.
+- Turning while walking.
+- Turning while running.
+- Turning during combat.
+- Turning while aiming.
+- Turning during an ability.
+- Interaction with pathfinding.
+- Interaction with collision.
+- Interaction with melee positioning.
+- Interaction with cover.
+
+A pursuing NPC must not play an inappropriate forward-running animation while visually sliding or turning unnaturally.
+
+Avoid replacing one large snap with multiple smaller snaps.
+
+Do not use global tick-rate changes, arbitrary speed increases or excessive artificial delays as substitutes for understanding the original client behaviour.
+
+Where different movement implementations are required for different body types, implement those distinctions.
+
+## 7.4 Acceptance criteria
+
+Test actual client-visible behaviour for turns through:
+
+- 45 degrees.
+- 90 degrees.
+- 180 degrees.
+- Repeated changes of target direction.
+- Continuous tracking of a moving player.
+- A player circling an NPC.
+- A player running past an NPC.
+- An NPC beginning pursuit.
+- An NPC stopping pursuit.
+- Target switching.
+- Leashing.
+
+The visible result must be natural, coherent and appropriately animated.
+
+A server-side yaw tolerance test alone is insufficient.
+
+---
+
+# 8. NPC state transitions and recognizable aggro presentation
+
+I want players to recognize when an NPC has noticed them and is entering combat.
+
+Investigate the complete original NPC behaviour-state system and its presentation.
+
+Conceptual states include:
+
+- Idle.
+- Ambient activity.
+- Patrol.
+- Wander.
+- Awareness.
+- Investigation.
+- Alert.
+- Aggro.
+- Weapon preparation.
+- Combat readiness.
+- Pursuit.
+- Combat positioning.
+- Ability preparation.
+- Attack execution.
+- Recovery.
+- Interruption.
+- Crowd control.
+- Evade.
+- Leash.
+- Return to spawn.
+- Reset.
+- Death.
+- Lootable corpse.
+- Respawn.
+
+These conceptual states are not a request to arbitrarily replace the original state machine or add every state as a new enum.
+
+Determine which transitions already exist, which are missing and which require client presentation.
+
+## 8.1 Example: NID Guard
+
+When I approach an NID Guard and it becomes aggressive, investigate whether the original game provides any corresponding presentation.
+
+Examples to investigate include:
+
+- Raising its weapon.
+- Drawing its weapon.
+- Changing to a combat stance.
+- Turning towards the player.
+- Alert animation.
+- A shouted warning.
+- An aggressive vocalization.
+- A mechanical or equipment sound.
+- Movement into cover.
+- Other original combat-readiness behaviour.
+
+These examples are research questions, not predetermined original functionality.
+
+Only implement them if supported by evidence or approved reconstruction.
+
+## 8.2 Example: ScavDog
+
+Investigate whether ScavDog has:
+
+- An alert posture.
+- A growl.
+- A bark.
+- A threat animation.
+- A distinct transition into pursuit.
+- A preparation animation before attacking.
+- Any original audible or visible indication that it has become aggressive.
+
+Perform equivalent investigations for every relevant NPC.
+
+## 8.3 State-transition requirements
+
+Where appropriate, aggro presentation must:
+
+- Be visible to the affected player.
+- Replicate appropriately to other observers.
+- Not repeatedly restart on every AI tick.
+- Not repeatedly replay because a target changes position.
+- Not overlap incorrectly with attack animations.
+- Respect interruption and target loss.
+- Reset correctly when combat ends.
+- Distinguish entering combat from already being in combat.
+
+Ensure peaceful NPCs remain peaceful unless an original scripted transition or appropriate hostile action changes their state.
+
+---
+
+# 9. Complete combat synchronization and presentation pipeline
+
+The synchronization of combat is currently one of my biggest concerns.
+
+Animations, sounds, effects, projectiles, damage and hit reactions must operate as one coherent event.
+
+Review and complete the existing NM-A14 architecture and Wave A4/A6 work.
+
+Do not consider the pipeline finished solely because damage occurs at a technically correct server timestamp.
+
+For every relevant ability and NPC, establish the intended order and timing of:
+
+1. Ability selection.
+2. Target validation.
+3. Facing and aiming.
+4. Wind-up.
+5. Ability preparation.
+6. Source animation.
+7. Animation notification.
+8. Weapon discharge or melee contact.
+9. Attack sound.
+10. Muzzle or source effect.
+11. Projectile creation.
+12. Projectile travel.
+13. Beam or continuous-effect activation.
+14. Impact.
+15. Damage and effect application.
+16. Impact sound.
+17. Impact visual effect.
+18. Target reaction.
+19. Health and Focus update.
+20. Floating combat text.
+21. Combat log.
+22. Recovery.
+23. Transition to the next attack.
+
+Not every attack requires every phase.
+
+Determine the original execution model individually.
+
+An attack may be:
+
+- Melee contact.
+- Hitscan.
+- Projectile-based.
+- Beam-based.
+- Channelled.
+- Ground-targeted.
+- Area-of-effect.
+- Damage-over-time.
+- Delayed impact.
+- A special scripted ability.
+
+Do not force all attack types through one arbitrary presentation sequence.
+
+## 9.1 Timing investigation
+
+Investigate:
+
+- Server tick cadence.
+- AI decision cadence.
+- Client rendering delay.
+- Packet arrival order.
+- Source and target sequence order.
+- ImpactTime.
+- NameValuePairs.
+- Delay.
+- AbilityDelay.
+- SpeedSoundDelay.
+- Animation notifications.
+- Client-side projectile timing.
+- Client-side sound timing.
+- CombatQueue.
+- Sequence priority.
+- Sequence cancellation.
+- Sequence interruption.
+- One-shot rejection.
+- Sequence replay.
+- Cache misses.
+- First-use asset loading.
+- Duplicate sequence execution.
+- Mid-sequence movement and facing.
+- Network latency.
+- Multiple witnesses.
+
+Use the existing cast_trace/effect_seq correlation infrastructure and extend it where necessary.
+
+For a single attack, correlate the authoritative server lifecycle with what is actually visible and audible in the client.
+
+## 9.2 Wave A4 and A6
+
+PR #2135 introduces per-ability NPC attack scheduling and configured projectile travel times.
+
+This is relevant progress, but its behaviour must be evaluated against the intended presentation of individual abilities.
+
+Ensure that:
+
+- Cooldowns remain correct.
+- Attack preparation is not cut off.
+- Animations are not repeatedly overwritten.
+- Damage does not occur prematurely.
+- Projectiles do not hit twice.
+- Interrupted attacks follow the intended original rules.
+- Target death does not create inappropriate post-death effects.
+- Combat remains responsive.
+
+The proposed minimum scheduling interval must not become a universal substitute for actual ability-specific timing.
+
+Continue the NM-A24 through A27 investigations, including the unresolved client sequence paths.
+
+The eventual investigation must cover all relevant NPC attack scripts, not permanently stop at the most frequently used scripts.
+
+---
+
+# 10. First-hit encounter ownership, kill-credit and loot
+
+I want a clear multiplayer combat ownership system.
+
+The desired default for ordinary combat enemies is first-hit tagging.
+
+## 10.1 Required scenario
+
+Two unrelated players approach the same unclaimed NPC.
+
+Player A successfully hits the NPC first.
+
+Player A receives the encounter's kill-credit and loot entitlement, subject to explicitly established eligibility and reset rules.
+
+Player B is not in Player A's group.
+
+Player B attacks the same NPC.
+
+Player B may even deal more damage or deliver the killing blow.
+
+Player B must not steal Player A's ownership simply by delivering the final hit.
+
+When the NPC dies, loot entitlement belongs to Player A under the default ordinary-enemy rule.
+
+## 10.2 Separate ownership from threat
+
+Encounter ownership must be independent of:
+
+- Current aggro target.
+- Highest threat.
+- Highest damage.
+- Most recent attacker.
+- Final blow.
+- Current facing target.
+
+An NPC may change its combat target without changing its loot owner.
+
+Investigate the existing original Stargate Worlds ownership, threat, loot, experience and quest-credit systems before designing the implementation.
+
+Reuse original functionality where appropriate.
+
+## 10.3 Multiplayer edge cases
+
+Investigate and document rules for:
+
+- Group and party membership.
+- Simultaneous first hits.
+- Missed attacks.
+- Resisted attacks.
+- Zero-damage abilities.
+- Debuffs.
+- Damage-over-time effects.
+- Area-of-effect attacks.
+- Pets.
+- Summoned creatures.
+- Deployable objects.
+- Healing and support actions.
+- NPC-versus-NPC combat.
+- Owner death.
+- Owner disconnection.
+- Owner leaving the encounter.
+- Owner leaving the world.
+- Group changes.
+- Encounter reset.
+- Leash.
+- Respawn.
+- Quest credit.
+- Experience.
+- Special encounters and bosses.
+- Shared encounters.
+- Loot visibility.
+- Loot access.
+- Potential ownership abuse and griefing.
+
+The first-hit rule is my desired default for ordinary enemies.
+
+Do not silently expand this into a universal policy for all group and boss encounters without researching their intended behaviour.
+
+Where an important design choice remains unresolved, present a recommendation and request the relevant owner decision.
+
+---
+
+# 11. Dynamic health-bar colours and combat readability
+
+I want to visually recognize an NPC's current combat and ownership state.
+
+Investigate the original client functionality for:
+
+- Overhead health bars.
+- Target-frame health bars.
+- Nameplates.
+- Target indicators.
+- Faction colours.
+- Hostility colours.
+- Aggression states.
+- Engagement indicators.
+- Loot ownership indicators.
+- Per-player UI information.
+
+## 11.1 Desired presentation
+
+The following colour scheme is an example of the requested functionality:
+
+- Unclaimed, out-of-combat NPC: appropriate default colour, for example green.
+- NPC engaged in combat and owned by the local player: red.
+- NPC owned by another unrelated player: grey.
+
+Investigate the currently implemented colours and the original client design.
+
+The final implementation should preserve appropriate existing faction distinctions and original visual conventions where possible.
+
+## 11.2 Two-player example
+
+Before combat:
+
+- Player A sees the unclaimed NPC with its default colour.
+- Player B sees the same default colour.
+
+Player A successfully attacks first:
+
+- Player A sees the NPC change to the appropriate own-combat colour.
+- Player B sees the NPC become grey or otherwise clearly marked as belonging to another player.
+
+Player B attacks:
+
+- The ownership display remains correct.
+- Player B does not become the loot owner merely through damage contribution or the final blow.
+
+When the encounter resets or the NPC respawns:
+
+- Ownership is cleared according to the agreed rules.
+- Both players receive the correct updated presentation.
+
+## 11.3 Aggro without ownership
+
+A hostile NPC may acquire aggro through proximity before either player successfully attacks it.
+
+The UI must distinguish combat engagement from first-hit ownership.
+
+Do not automatically equate proximity aggro with loot entitlement.
+
+Do not globally modify an NPC's faction or aggression classification solely to force a health-bar colour change.
+
+Determine whether the original client supports per-observer presentation or requires a separate compatible UI modification.
+
+Validate the entire system using at least two independent clients.
+
+---
+
+# 12. Dedicated complete ScavDog reconstruction and proof NPC
+
+Use ScavDog, template 76, as an early complete proof of the expanded NPC reconstruction methodology.
+
+This should be more than the existing one-shot animation probe.
+
+The ScavDog proof must eventually cover its entire gameplay lifecycle and presentation.
+
+## 12.1 Required original asset dossier
+
+Locate and document:
+
+- Original ScavDog identity.
+- BodySet.
+- BodyComponents.
+- Skeleton.
+- Meshes.
+- AnimSets.
+- AnimTree.
+- Every relevant animation.
+- Original movement and turning configuration.
+- Original creature sounds.
+- Aggro and threat sounds.
+- Attack sounds.
+- Attack effects.
+- Hit effects.
+- Death presentation.
+- All available relevant abilities.
+- Original and current statistics.
+- Collision dimensions.
+- Original attack range and behaviour.
+
+Search all relevant available original client distributions.
+
+## 12.2 Required implementation
+
+Correct the supported issues involving:
+
+- Idle presentation.
+- Aggro recognition.
+- Pursuit.
+- Walking and running.
+- Natural animated turning.
+- Direction changes.
+- Movement speed.
+- Animation blending.
+- Foot sliding.
+- Combat positioning.
+- Bite or other original attacks.
+- Attack timing.
+- Contact and damage timing.
+- Creature vocalization.
+- Attack effects.
+- Hit reaction.
+- Death.
+- Leash and return.
+- Reset.
+- Respawn.
+- Multiplayer ownership presentation.
+
+The current NM-C13b/NM-C14a and NM-V00 one-shot route should remain useful technical inputs.
+
+However, a successful one-shot test does not constitute a completed ScavDog.
+
+## 12.3 Proof deliverable
+
+Produce a complete ScavDog proof containing:
+
+- Original asset and behaviour evidence.
+- Before-state findings.
+- Implemented corrections.
+- Client and server changes.
+- Automated verification.
+- Client-load verification.
+- Actual gameplay verification.
+- Remaining limitations.
+- Before/after gameplay comparison where possible.
+
+Demonstrate the complete NPC against a real game client before declaring its gameplay reconstruction complete.
+
+Use this as the reference methodology for the remaining NPC roster.
+
+Do not require every other workstream to wait for this proof if independent work can proceed safely.
+
+---
+
+# 13. Dedicated complete Straegis Beacon reconstruction
+
+Perform an independent full reconstruction of Straegis Beacon, template 77.
+
+Do not reduce this work to the existing persistent-effect cleanup task.
+
+The planned patch 019, including the proposed EmitterLoops change, may address an effect lifetime problem. It does not establish that the entire encounter behaves as intended.
+
+## 13.1 Establish the intended encounter
+
+Determine:
+
+- What the Beacon is.
+- Its intended gameplay role.
+- Whether it is a stationary enemy, deployable, environmental hazard or another specific encounter object.
+- How it acquires targets.
+- Whether it should rotate.
+- Whether it should have distinct combat states.
+- Which abilities belong to it.
+- Whether additional abilities are missing.
+- Whether its current ability assignment is correct.
+- Whether it attacks one target or several.
+- Whether its attacks are direct or area-based.
+- Whether it is intended to create ground hazards.
+
+## 13.2 Beam and circles
+
+Determine precisely:
+
+- The original beam source.
+- Why the beam appears on the player's character.
+- Its intended attachment.
+- Its original lifetime.
+- The intended damage relationship.
+- Whether the beam is continuous or periodic.
+- What creates the red circles.
+- Whether the circles are intended as ground hazards, cosmetic particles or attack telegraphs.
+- Whether circles should remain at previous player positions.
+- Whether multiple circles are intended.
+- Their correct lifetime.
+- Whether circles cause damage.
+- Whether the beam and circles belong to the same ability.
+- Whether additional sequences or effects are involved.
+
+Investigate the original ability and effect definitions, Kismet graphs, particles, sounds and original client behaviour.
+
+Do not simply remove the circles or shorten the beam if doing so would destroy intended gameplay.
+
+## 13.3 Complete presentation
+
+Audit and implement:
+
+- Idle effects.
+- Aggro presentation.
+- Attack animation, where intended.
+- Ability selection.
+- Sounds.
+- Effects.
+- Attack timing.
+- Damage intervals.
+- Telegraphs.
+- Hit reactions.
+- Death effects.
+- Effect cleanup.
+- Respawn.
+- Multiplayer presentation.
+
+The completed Beacon encounter must be understandable to a player.
+
+A player should be able to recognize what it is doing and, where the original design supports it, respond appropriately.
+
+---
+
+# 14. Twilla Tree: rooted stationary creature
+
+Twilla Tree, template 80, must have a fixed, rooted lower body.
+
+This is an explicit gameplay requirement.
+
+The lower portion must not:
+
+- Translate across the ground.
+- Walk or run.
+- Pursue players.
+- Slide.
+- Rotate towards a target.
+- Turn its entire body as an ordinary NPC.
+- Rise or sink because of ordinary combat movement.
+- Be displaced by ordinary combat positioning or crowd separation.
+
+Preserve legitimate animations that deform or move the tree without moving its rooted base.
+
+Investigate the intended upper-body behaviour independently.
+
+Determine whether the original upper body supports:
+
+- Independent rotation.
+- Directional attack animations.
+- Skeletal aiming.
+- Vine movement.
+- Direction-independent attacks.
+- Projectile emission from attachments.
+- Other original multipart animation behaviour.
+
+Do not automatically apply generic facing updates to both halves.
+
+Research all original attacks, animations, sounds and effects before deciding whether upper-body rotation is required.
+
+Complete the existing NM-D21, NM-D22, NM-D23 and NM-K07 findings with actual implementation and client validation.
+
+Where a shared Kismet package modification is required, retain the established owner-approval gate and protect other NPCs using that package.
+
+Test combat from multiple directions around the tree.
+
+Its rooted presentation must remain correct during idle, attacks, hit reactions, death, reset and respawn.
+
+---
+
+# 15. Ancient Drone: complete mechanical hovering reconstruction
+
+Ancient Drone, template 81, requires a complete animation and behaviour reconstruction.
+
+Merely placing the model above the ground does not constitute hovering animation.
+
+Investigate:
+
+- Original hover idle.
+- Hovering movement.
+- Body movement.
+- Mechanical articulation.
+- Flight or floating locomotion.
+- Turning.
+- Directional movement.
+- Acceleration.
+- Deceleration.
+- Aiming.
+- Attack preparation.
+- Every original attack.
+- Attack animations.
+- Weapon effects.
+- Projectile or beam behaviour.
+- Mechanical sounds.
+- Impact effects.
+- Hit reactions.
+- Death or destruction.
+- Reset and respawn.
+
+Determine which AnimTree and BodySet links are missing.
+
+Complete the existing NM-K08 and NM-D17 work with all other required corrections.
+
+The final Drone must behave like an animated mechanical enemy, not a static mesh being translated and rotated.
+
+---
+
+# 16. Jaffa: complete individual and family reconstruction
+
+Perform a complete investigation of the Jaffa combat family.
+
+This includes the previously tested staff-weapon Jaffa, Bull Jaffa, Praxis Guard and Lieutenant, as well as other combat-capable Jaffa templates.
+
+Investigate independently:
+
+- Weapon and unarmed stances.
+- Turning animations.
+- Weapon draw.
+- Aggro presentation.
+- Walking and running.
+- Aiming.
+- Melee attacks.
+- Ranged attacks.
+- All appropriate abilities.
+- Staff-weapon effects.
+- Projectile or beam behaviour.
+- Muzzle effects.
+- Discharge sounds.
+- Impact effects.
+- Hit reactions.
+- Death animations.
+- Tactical positioning.
+- Cover usage where appropriate.
+- Attack cadence.
+- Synchronization.
+
+Determine whether each specific staff attack should have a visible travelling projectile.
+
+Do not add an arbitrary projectile simply because the current attack looks incomplete.
+
+If original evidence supports a projectile, restore its correct origin, movement, timing, impact and associated damage.
+
+If original evidence supports a different attack model, reconstruct that model instead.
+
+The result must be assessed in the actual game client.
+
+---
+
+# 17. Horden and genuinely incomplete original enemies
+
+Horden is an example of an NPC for which we currently believe essential animations and sound resources may be missing.
+
+Do not automatically treat this belief as a final proven limitation.
+
+Perform a bounded but comprehensive investigation across the available original and historical client resources.
+
+Establish:
+
+- Which Horden assets actually exist.
+- Whether a skeleton exists.
+- Whether suitable original animations exist.
+- Whether original sounds exist.
+- Whether original abilities exist.
+- Whether relevant resources were present in another available client distribution.
+- Whether the NPC was unfinished or intentionally unused.
+- Whether any world or mission depends on it.
+- Whether another original variant supplies evidence.
+
+If the available evidence confirms that it cannot currently be reconstructed to an acceptable standard, preserve the existing decision to remove its active test spawns and avoid presenting it as a completed combat NPC.
+
+Do not delete historical template evidence or invent arbitrary creature behaviour merely to keep it active.
+
+Maintain a documented, unresolved or excluded disposition.
+
+Apply this approach to other genuinely incomplete enemies.
+
+---
+
+# 18. Tactical AI, cover and combat positioning
+
+A functioning Stargate Worlds combat system must preserve its cover-based gameplay identity.
+
+Investigate:
+
+- Cover selection.
+- Appropriate cover distance.
+- Cover reservation.
+- Moving into cover.
+- Leaving cover.
+- Cover entry and exit animations.
+- Crouching.
+- Cover idle.
+- Cover-specific attacks.
+- Aiming from cover.
+- Line of sight.
+- Flanking.
+- Repositioning.
+- Minimum and maximum combat distance.
+- Ranged hold distance.
+- Enemy pursuit.
+- Melee attack spacing.
+- Body collision.
+- Multiple NPCs attacking one target.
+- Friendly and hostile NPC interactions.
+- Group encounters.
+- Assistance behaviour.
+- Leash and disengagement.
+
+Do not make every ranged NPC stand still at one generic distance.
+
+Do not make every creature behave like a cover-using humanoid.
+
+Different roles require different behaviour.
+
+Continue the existing B-series investigations, including per-template body dimensions and NPC separation.
+
+Preserve original behaviour where established.
+
+Where reconstruction is necessary, make it role-appropriate and explicitly identified.
+
+The result must be judged by actual encounters, not merely mathematically valid distances.
+
+---
+
+# 19. Debug Area and realistic encounter validation
+
+The current Debug Area layout and teleport route are useful initial improvements.
+
+They are not the final desired testing environment.
+
+Continue the original Master Handoff requirements for realistic encounter reconstruction.
+
+Use appropriate available terrain for:
+
+- Isolated humanoid combat.
+- Cover-based ranged encounters.
+- Open terrain.
+- Quadruped pursuit.
+- Large creatures.
+- Mechanical enemies.
+- Rooted stationary enemies.
+- Mixed encounters.
+- Multiple simultaneous attackers.
+- Multiplayer ownership tests.
+- Group encounters.
+- Terrain-dependent behaviour.
+
+Investigate original map geometry, navmesh and collision.
+
+Do not assume that a navmesh-valid position is free of runtime collision.
+
+Preserve a predictable test route, exact teleport commands, encounter isolation and meaningful test conditions.
+
+Where the final gameplay behaviour needs a real encounter environment beyond the Debug Area, establish suitable validation locations in the original game worlds.
+
+---
+
+# 20. Automated, integrated and live verification
+
+Maintain a strict distinction between:
+
+1. Research complete.
+2. Original asset verified.
+3. Original behaviour statically verified.
+4. Implementation complete.
+5. Automated tests passed.
+6. Offline package validation passed.
+7. Client patch successfully loaded.
+8. Deployed to the test environment.
+9. Actual gameplay observed.
+10. Manual UAT accepted.
+
+Do not merge these categories into one generic completion status.
+
+An implementation that passes automated tests but produces unacceptable gameplay must remain open for quality correction.
+
+## 20.1 Mandatory gameplay scenarios
+
+Validate:
+
+- Passive NPC becoming aggressive.
+- Appropriate aggro animation and sound.
+- Weapon preparation.
+- Standing turns.
+- Animated turns during movement.
+- Player circling an NPC.
+- Player running away.
+- Player running past an NPC.
+- Direction reversal.
+- Target switching.
+- Melee attack.
+- Ranged attack.
+- Staff-weapon attack.
+- Projectile impact.
+- Beam attack.
+- Area effect.
+- Repeated attacks.
+- Hit reactions.
+- Damage synchronization.
+- Attack interruption.
+- Target death during an attack.
+- NPC death during an attack.
+- Movement and attack transitions.
+- Cover behaviour.
+- Multiple NPC attackers.
+- Multiple independent players.
+- First-hit ownership.
+- Grey health-bar presentation for another player's claimed NPC.
+- Final-blow ownership protection.
+- Loot entitlement.
+- Combat reset.
+- Leash.
+- Respawn.
+- Effect cleanup.
+
+## 20.2 Per-NPC evidence
+
+Each combat NPC must eventually have a meaningful verification record.
+
+Shared-system tests may be reused, but the individual NPC's presentation, ability assignments and gameplay role must still be checked.
+
+Where it is impossible to test an individual NPC, record the exact reason and do not mark it as successfully live-verified.
+
+## 20.3 Preserve existing safety gates
+
+Keep all established safeguards:
+
+- Original package preservation.
+- Offline UPK validation.
+- Package integrity checks.
+- Name and reference validation.
+- Client lab-load requirements.
+- Owner approval for additional client modification scope.
+- Explicit approval before individual lab runs.
+- Signed and versioned client patches.
+- Reversible changes.
+- Regression tests.
+- Deployment provenance.
+- Mandatory retests.
+
+This addendum does not authorize bypassing any existing safety or approval requirement.
+
+---
+
+# 21. Required campaign integration and deliverables
+
+Integrate this entire addendum into the existing NPC combat master campaign.
+
+Do not create a disconnected second campaign that loses the relationship with the original work.
+
+Reuse existing packets, registries and research.
+
+Amend insufficient packets and create new packets where actual requirements are not covered.
+
+Maintain:
+
+- Complete individual NPC master inventory.
+- Original ability evidence registry.
+- Per-NPC statistics audit.
+- Complete animation registry.
+- Turning and locomotion registry.
+- Aggro presentation registry.
+- Complete sound registry.
+- Complete effect registry.
+- Per-ability synchronization records.
+- Original and historical client asset census.
+- Missing-resource register.
+- Client patch requirements.
+- Multiplayer ownership design.
+- Combat-state UI design.
+- Debug Area and encounter registry.
+- Automated test matrix.
+- Integrated client verification matrix.
+- Per-NPC completion matrix.
+- Manual UAT results.
+- Open owner decisions.
+- Corrective implementation backlog.
+- Explicit unresolved limitations.
+- Final changelog.
+
+Each NPC record should link to the relevant implementation and test evidence.
+
+A documentation-only inventory of missing features is not the final deliverable.
+
+The deliverable is the actual implemented and verified gameplay reconstruction.
+
+---
+
+# 22. Recommended implementation priorities
+
+## Priority 0 – Immediate regression and gameplay investigation
+
+- Establish the exact deployed versions used in my latest UAT.
+- Investigate the stepped NPC turning.
+- Investigate the previously observed humanoid turning animation.
+- Determine whether recent changes introduced visual regressions.
+- Reconcile current combat synchronization work with the latest UAT.
+
+## Priority 1 – Shared combat foundation
+
+- Complete and validate per-ability attack timing.
+- Complete projectile and impact timing.
+- Investigate animation blending and movement integration.
+- Establish body-specific turning behaviour.
+- Complete the original combat-state transition investigation.
+- Establish appropriate aggro presentation.
+
+## Priority 2 – Early complete NPC proof
+
+- Complete the ScavDog asset and gameplay dossier.
+- Validate the one-shot animation route.
+- Reconstruct ScavDog as a complete working combat NPC.
+- Use its actual client behaviour to validate the reconstruction methodology.
+
+## Priority 3 – Multiplayer combat ownership and presentation
+
+- Research original tagging and entitlement functionality.
+- Implement the agreed first-hit ownership behaviour.
+- Implement appropriate per-player health-bar presentation.
+- Validate two-client combat, kill-credit and loot behaviour.
+
+## Priority 4 – Dedicated individual NPC reconstruction
+
+- Straegis Beacon.
+- Twilla Tree.
+- Ancient Drone.
+- Jaffa combat variants.
+- Straegis Titan.
+- Straegis Fighter.
+- Ashrak.
+- BattleWalker.
+- NID Guard.
+- Prisoner Retrieval Unit.
+- All remaining individual NPCs and creature families.
+
+## Priority 5 – Complete roster rollout and verification
+
+- Apply verified shared foundations to every relevant combat NPC.
+- Implement individual evidence-backed corrections.
+- Validate abilities, animations, sounds, effects and statistics.
+- Complete tactical behaviour and encounter reconstruction.
+- Complete integrated multiplayer and live-client verification.
+- Perform final manual UAT and corrective follow-up work.
+
+These priorities define the intended direction, not a requirement to stop independent work unnecessarily.
+
+Parallelize compatible tasks safely.
+
+Do not block unrelated server-side work on client-package investigations.
+
+---
+
+# 23. Required response to this handoff
+
+In the next campaign status report, provide:
+
+1. A disposition for every major requirement in this addendum.
+2. The existing packet or new packet responsible for each requirement.
+3. The actual deployment versions used during the latest UAT, where recoverable.
+4. Confirmed and suspected regressions.
+5. Previously completed packets requiring reopening or follow-up work.
+6. The planned turning and locomotion investigation.
+7. The complete individual NPC audit methodology.
+8. The ScavDog complete proof plan.
+9. The dedicated Beacon investigation.
+10. The Twilla Tree rooted-body solution plan.
+11. The Ancient Drone reconstruction plan.
+12. The Jaffa combat reconstruction plan.
+13. The original and historical client asset-search plan.
+14. The first-hit ownership and health-bar presentation plan.
+15. Outstanding owner decisions.
+16. Updated dependencies and implementation priorities.
+17. Actual client verification status.
+18. Which work can proceed immediately in parallel.
+
+Do not respond merely by saying that the requirements are already covered by the existing campaign.
+
+If an existing packet genuinely covers a requirement, identify the packet and explain how its acceptance criteria cover the requested behaviour.
+
+If the acceptance criteria are insufficient, amend them.
+
+Continue implementation after integrating the requirements.
+
+---
+
+# 24. Final instruction
+
+I am currently not satisfied with the NPC combat gameplay.
+
+The objective is not to make NPCs technically capable of attacking.
+
+The objective is to reconstruct a convincing, responsive, synchronized, readable, visually coherent and enjoyable cover-based tab-target MMORPG combat system that fits the original Stargate Worlds design.
+
+Every combat NPC should have an appropriate identity, role, behaviour, movement model, animation presentation, abilities, sounds, effects and combat timing.
+
+I want to recognize when an enemy becomes aggressive.
+
+I want enemies to turn naturally using appropriate original animations rather than rotating like static objects.
+
+I want attacks to look and sound correct.
+
+I want damage and reactions to correspond to the attack that actually occurred.
+
+I want multiplayer ownership and loot eligibility to be understandable.
+
+I want individual creatures to behave according to their intended design.
+
+Preserve original functionality wherever it can be established. Reconstruct missing functionality carefully and transparently where necessary.
+
+Do not prematurely settle for poor gameplay simply because it is technically functional.
+
+**Research everything relevant. Audit every individual NPC. Implement the necessary corrections. Validate them in the actual game client. Continue until the combat experience meets the intended gameplay quality.**
