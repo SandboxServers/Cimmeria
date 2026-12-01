@@ -63,10 +63,10 @@ SGW-C01e ([historical-evidence.md](../registry/historical-evidence.md) lines 46 
 
 ### 3. Ability effectiveness (does the attacker's Focus scale their abilities?)
 
-- **Original evidence.** No effect or ability text scales output by the user's Focus (pak scan, C15 `not found by the searches performed`). `Ability.xsd` (not re-read in this packet; see ability-system.md:389) has no Focus field; C15 `not searched exhaustively` for the schema. No `SGW.exe` string ties Focus to accuracy or effectiveness (C15 `not searched exhaustively`, strings only).
+- **Original evidence.** No effect or ability text scales output by the user's Focus (pak scan, C15 `not found by the searches performed`). `Ability.xsd` (not re-read in this packet; see ability-system.md:389) was not read, so whether it has a Focus field is UNRESOLVED; C15 `not searched exhaustively` for the schema. No `SGW.exe` string ties Focus to accuracy or effectiveness (C15 `not searched exhaustively`, strings only).
 - **C2.** UNRESOLVED; no positive evidence for a link.
 - **Current server.** `none`: `crates/cell-combat/src/cell/combat/damage/qr.rs:50` (`calculate_qr`) has no Focus term.
-- **Gap and disposition.** No gap shown. **Excluded with evidence** (pak and schema searches above) unless a later native read finds a term; the native read stays open (Open items).
+- **Gap and disposition.** No gap shown. **Excluded with evidence** (pak searches above; the schema was not read) unless a later native read finds a term; the native read stays open (Open items).
 
 ### 4. Suppression
 
@@ -84,7 +84,7 @@ SGW-C01e ([historical-evidence.md](../registry/historical-evidence.md) lines 46 
 
 ### 6. Ability execution (costs, interrupts)
 
-- **Original evidence.** Costs: no ability text names a Focus cost (0 hits). Costs are ammunition (149 descriptions) or gigajoules (22, for example A1539). `Ability.xsd` (not re-read in this packet; see ability-system.md:389) has no cost field; C15 `not searched exhaustively` for the schema. Interrupts: 19 abilities and 18 effects name interruption; 4 abilities carry a Focus damage column (for example E722 "Interrupting Shot Damage"), and A811 "Concentration: Focused" grants interruption resistance (link by name only). `entities/defs/interfaces/SGWAbilityManager.def:88-93` declares `bIgnoreFocus` beside `bIgnoreHealth` (`:82-86`), and `SGW.exe` has `Event_SlashCmd_SetIgnoreFocus` (VA `0x18415b0`) and the message "Amount of focus must be greater than or equal to 0." (`0x19adce0`), which reads as a GM setter. C15 `confirmed original asset` (paks, `.def`); `not searched exhaustively` (exe).
+- **Original evidence.** Costs: no ability text names a Focus cost (0 hits). Costs are ammunition (149 descriptions) or gigajoules (22, for example A1539). `Ability.xsd` (not re-read in this packet; see ability-system.md:389) was not read, so whether it has a cost field is UNRESOLVED; C15 `not searched exhaustively` for the schema. Interrupts: 19 abilities and 18 effects name interruption; 4 abilities carry a Focus damage column (for example E722 "Interrupting Shot Damage"), and A811 "Concentration: Focused" grants interruption resistance (link by name only). `entities/defs/interfaces/SGWAbilityManager.def:88-93` declares `bIgnoreFocus` beside `bIgnoreHealth` (`:82-86`), and `SGW.exe` has `Event_SlashCmd_SetIgnoreFocus` (VA `0x18415b0`) and a non-negative-amount error string for the Focus value (`0x19adce0`, paraphrased), which reads as a GM setter. C15 `confirmed original asset` (paks, `.def`); `not searched exhaustively` (exe).
 - **C2.** ORIGINAL CLIENT VERIFIED that no authored ability spends Focus. What `bIgnoreFocus` ignores: UNRESOLVED (a GM toggle like `bIgnoreHealth` is STRONGLY INFERRED from the pairing; its target is not known).
 - **Current server.** Costs: `none` (no Focus cost path). Interrupts: `crates/cell-combat/src/cell/effects/interrupt.rs:44,133` use interruption resistance and coordination, no Focus. `bIgnoreFocus`: `none`.
 - **Gap and disposition.** Focus cost: **excluded with evidence** (0 of 1886 abilities). Interrupt link: no gap shown beyond A811's name. `bIgnoreFocus`: **blocked** on a native read (Open items).
