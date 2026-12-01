@@ -21,7 +21,7 @@ const ID: &str = "018-nm-target-frame-pcall";
 const TARGET: &str = "Working/SGWGame/Content/UI/Core/UnitFrames/UnitFrames.lua";
 const STOCK_LEN: usize = 21867;
 const STOCK_SHA256: &str = "dcdfdb3400b246f7cf36afbacbb67cb9a395ec9fa2ea1be56c7339a28055f72a";
-const RESULT_SHA256: &str = "790ccafc19bccfe601818f61f7d45bac9a195fe02b9edbcd7e63c13bdc289b3b";
+const RESULT_SHA256: &str = "3b43ca2b90e8c91bb2f6fbb4442e6c1050f0cb5160ded36984a22b7dc09cd65a";
 
 fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")

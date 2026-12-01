@@ -37,11 +37,12 @@ end
 -- Stub client. Windows record what is set on them; natives are driven by
 -- `world`, which each scenario edits (failures are named there).
 local function newEnv()
-    local env = { printed = {}, world = { units = { [7] = { name = 'Titan', level = 40, hostility = 3 } },
+    local env = { printed = {}, printedByPrint = {}, world = { units = { [7] = { name = 'Titan', level = 40, hostility = 3 } },
                                           fail = {}, effects = {} } }
     local G = setmetatable({}, { __index = _G })
     env.G = G
-    G.print = function( msg ) env.printed[#env.printed + 1] = msg end
+    G.print = function( msg ) env.printedByPrint[#env.printedByPrint + 1] = msg end
+    G.Debug = { log = function( _, msg ) env.printed[#env.printed + 1] = msg end }
 
     local function win( name )
         local w = { name = name, props = {}, text = '', shown = false, shows = 0 }
@@ -94,7 +95,10 @@ local function newEnv()
         return w.units[id].name
     end
     G.unitLevel = function( id ) return w.units[id].level end
-    G.unitHostilityToPlayer = function( id ) return w.units[id].hostility end
+    G.unitHostilityToPlayer = function( id )
+        if w.fail.hostility then error('unitHostilityToPlayer: bad unit') end
+        return w.units[id].hostility
+    end
     G.unitAlignmentId = function() return 1 end
     G.getUnitProperty = function() return 0 end
     G.getUnitStat = function( _, statID )
@@ -102,7 +106,7 @@ local function newEnv()
         return { id = statID, current = 40, max = 50 }
     end
     G.createCharacterPortrait = function()
-        if w.fail.portrait then error('createCharacterPortrait: tolua type error') end
+        if w.fail.portrait then error('createCharacterPortrait: tolua type error '..tostring(w.fail.portrait)) end
     end
     G.getEffectCount = function() return #w.effects end
     G.getEffectInfo = function( _, i ) return w.effects[i] end
@@ -143,7 +147,9 @@ function UnitFramesMod.refreshUnitFrame( ufID )
 end
 function UnitFramesMod.updateName( ufID )
     local f = UnitFramesMod.UnitFrames[ufID]
+    local colors = UnitFramesMod.Colors[unitHostilityToPlayer(f.UnitID)]
     f.NameText:setText(unitName(f.UnitID))
+    f.NameText:setProperty('TextColours', string.format('tl:%s tr:%s bl:%s br:%s', colors.Name, colors.Name, colors.Name, colors.Name))
 end
 function UnitFramesMod.updateLevel( ufID )
     local f = UnitFramesMod.UnitFrames[ufID]
@@ -173,6 +179,7 @@ function UnitFramesMod.onUnitEffectsUpdate( win, unitID )
     for _, ufID in pairs(UnitFramesMod.TrackedUnits[unitID] or {}) do
         for i = 1, getEffectCount(unitID) do
             local info = getEffectInfo(unitID, i)
+            local pct = info.TimeRemaining / info.TotalTime
             UnitFramesMod.UnitFrames[ufID].Buffs[1]:setProperty('Image', info.IconLoc)
         end
     end
@@ -263,6 +270,7 @@ scenario('a failing name step does not skip Health and Focus', function( v )
     e.world.fail.unitName = true
     e.M.refreshUnitFrame(1)
     eq(e.f.NameText.text, 'TargetFrame', 'name falls back to the frame name')
+    eq(e.f.NameText.props.TextColours, 'tl:FF00FF00 tr:FF00FF00 bl:FF00FF00 br:FF00FF00', 'default name colours')
     eq(e.f.HealthText.text, 'H:90/100', 'health text')
     eq(e.f.ContainerWin.shown, true, 'frame shown')
 end)
@@ -273,6 +281,7 @@ scenario('a failing stat colour step still shows the plain numbers', function( v
     e.M.refreshUnitFrame(1)
     eq(e.f.HealthText.text, 'H:90/100', 'health text')
     eq(e.f.FocusText.text, 'F:40/50', 'focus text')
+    eq(e.f.NameText.props.TextColours, 'tl:FF00FF00 tr:FF00FF00 bl:FF00FF00 br:FF00FF00', 'default name colours')
     eq(e.f.ContainerWin.shown, true, 'frame shown')
 end)
 
@@ -283,6 +292,40 @@ scenario('a failing effect step still shows the frame', function( v )
     eq(e.f.ContainerWin.shown, true, 'frame shown')
 end)
 
+scenario('the failure goes to Debug:log', function( v )
+    local e = boot(v, true)
+    e.world.fail.portrait = true
+    e.M.refreshUnitFrame(1)
+    eq(#e.printed, 1, 'log lines')
+    assert(e.printed[1]:find('updateImage', 1, true), 'the line names the step')
+end)
+
+scenario('without Debug the failure falls back to print', function( v )
+    local e = boot(v, true)
+    e.G.Debug = nil
+    e.world.fail.portrait = true
+    e.M.refreshUnitFrame(1)
+    eq(#e.printedByPrint, 1, 'print lines')
+end)
+
+scenario('a different error at the same step is logged again', function( v )
+    local e = boot(v, true)
+    e.world.fail.portrait = 'a'
+    e.M.refreshUnitFrame(1)
+    e.world.fail.portrait = 'b'
+    e.M.refreshUnitFrame(1)
+    e.M.refreshUnitFrame(1)
+    eq(#e.printed, 2, 'log lines')
+end)
+
+scenario('a stat step that raises before any text is set still shows the numbers', function( v )
+    local e = boot(v, true)
+    e.world.fail.hostility = true
+    e.M.refreshUnitFrame(1)
+    eq(e.f.HealthText.text, 'H:90/100', 'health text')
+    eq(e.f.FocusText.text, 'F:40/50', 'focus text')
+    eq(e.f.ContainerWin.shown, true, 'frame shown')
+end)
 scenario('a failure is logged once per frame and unit', function( v )
     local e = boot(v, true)
     e.world.fail.portrait = true

@@ -21,12 +21,11 @@ if UnitFramesMod and not UnitFramesMod.__nmPcallWrapped then
     -- Once per step, frame and unit, so a failing refresh does not spam.
     local function report( step, ufID, err )
         local frame = UnitFramesMod.UnitFrames and UnitFramesMod.UnitFrames[ufID]
-        local key = tostring(step)..":"..tostring(ufID)..":"..tostring(frame and frame.UnitID)
+        local key = tostring(step)..":"..tostring(ufID)..":"..tostring(frame and frame.UnitID)..":"..tostring(err)
         if reported[key] then return end
         reported[key] = true
-        if type(print) == "function" then
-            pcall(print, "[nm-target-frame] "..step.." failed for unit frame "..tostring(ufID)..": "..tostring(err))
-        end
+        local line = "[cimmeria] nm target frame: "..step.." failed for unit frame "..tostring(ufID)..": "..tostring(err)
+        if not pcall(function() Debug:log(line) end) then pcall(print, line) end
     end
 
     local stockUpdateImage = UnitFramesMod.updateImage
@@ -57,6 +56,8 @@ if UnitFramesMod and not UnitFramesMod.__nmPcallWrapped then
         pcall(function()
             local frame = UnitFramesMod.UnitFrames[ufID]
             frame.NameText:setText(frame.Name)
+            local c = UnitFramesMod.Colors[AggressionLevel.Default].Name
+            frame.NameText:setProperty("TextColours", string.format("tl:%s tr:%s bl:%s br:%s", c, c, c, c))
         end)
     end
 
