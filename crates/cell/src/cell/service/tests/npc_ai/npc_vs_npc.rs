@@ -8,6 +8,7 @@
 //! client's reaction table; 10 and 10 are FRIENDLY. Players are faction 0
 //! server-side and react as faction 3.
 
+use super::aim_npc_at;
 use super::seed_default_ability;
 use cimmeria_entity::cell_entity::AiState;
 use cimmeria_entity::stats::HEALTH;
@@ -279,6 +280,8 @@ async fn a_mixed_threat_table_survives_an_npc_death() {
     }
     let _ = crate::cell::combat::enter_player_combat(&mut mgr, PLAYER, HOSTILE);
 
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, HOSTILE, FRIENDLY);
     let logs = LogCapture::install();
     tick(&mut mgr).await;
     let attacked = |logs: &LogCaptureGuard, target: u32| {
@@ -328,6 +331,7 @@ async fn a_mixed_threat_table_survives_an_npc_death() {
         crate::cell::content::EngineEvents(&cimmeria_content_engine::chain::ChainEngine::new());
     mgr.get_entity_mut(HOSTILE).unwrap().ai_retry_at = Some(std::time::Instant::now());
     mgr.pending_ai_retries.insert(HOSTILE);
+    aim_npc_at(&mut mgr, HOSTILE, PLAYER); // NM-A10: re-aim, the bearing changed.
     crate::cell::service::npc_ai::npc_ai_retry_sweep(&tx, &mut mgr, &events).await;
     tick(&mut mgr).await;
     assert!(attacked(&logs, PLAYER), "the guard turns on the player");
@@ -387,6 +391,8 @@ async fn an_npc_only_kill_through_the_tick_pays_nothing() {
         crate::cell::service::npc_ai::force_ai_state(f, AiState::Fighting);
     }
 
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, FRIENDLY, HOSTILE);
     let recorder = RecordingContentEvents::new();
     let (tx, mut rx) = mpsc::channel(1024);
     for _ in 0..20 {
@@ -457,6 +463,9 @@ async fn an_npc_killed_by_another_npc_gets_no_turn_that_tick() {
         crate::cell::service::npc_ai::force_ai_state(e, AiState::Fighting);
     }
 
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, FRIENDLY, HOSTILE);
+    aim_npc_at(&mut mgr, HOSTILE, FRIENDLY);
     let (tx, _rx) = mpsc::channel(1024);
     let events =
         crate::cell::content::EngineEvents(&cimmeria_content_engine::chain::ChainEngine::new());

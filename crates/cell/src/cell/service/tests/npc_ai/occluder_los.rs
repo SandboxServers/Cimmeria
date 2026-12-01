@@ -25,6 +25,7 @@ use cimmeria_entity::stats::HEALTH;
 use cimmeria_occluder::PagedOccluder;
 use tokio::sync::mpsc;
 
+use super::aim_npc_at;
 use super::seed_default_ability;
 use crate::cell::combat::{HOSTILE_FACTION, NPC_DEFAULT_ABILITY};
 use crate::cell::space_manager::{AttackLosPolicy, SpaceManager};
@@ -139,6 +140,8 @@ async fn the_drone_sees_over_the_med_station_desk_and_fires_on_the_occluder() {
         mgr.attack_los_policy(NPC, PLAYER, true, LineOfSight::Clear),
         AttackLosPolicy::Occluder(true)
     );
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, NPC, PLAYER);
     let capture = LogCapture::install();
     tick(&mut mgr).await;
     assert!(
