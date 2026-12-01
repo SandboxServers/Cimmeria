@@ -65,11 +65,11 @@ When the chosen flag is set, the handler gets the local player and the player's 
 
 The remote entity filter's output function `0x00e81dc0` (USGWAvatarFilter, BWFilter.cpp assert at line 0x213) runs per output tick with the current time:
 
-- It takes the two newest stored samples. If the newest is newer than the previous one and newer than the output time, it writes the previous sample's position and yaw plus the newest sample's rates times the elapsed time, per [remote-yaw-filter.md](remote-yaw-filter.md) lines 54-63.
+- It runs when the newest sample (slot 0) is newer than the previous (slot 1) and `now` is later than the newest sample's time. It writes the previous sample's position and yaw plus the output frame's damped rates times `now - slot0.Time`, per [remote-yaw-filter.md](remote-yaw-filter.md) lines 46 and 54-63 (the damping is in its Q2).
 - It writes position to `entity+0xdc`, velocity to `+0xf4`, yaw to `+0xec`, pitch to `+0xe8` and the physics byte to `+0x58`, bracketed by entity vfuncs `+0x170` and `+0x174` (offsets as in [remote-yaw-filter.md](remote-yaw-filter.md) lines 54-63; the AActor layout is STRONGLY INFERRED there).
 - It reads no animation, Kismet or ability state. There is no branch that holds the yaw while a sequence runs.
 
-Answer to Q6, filter layer: a facing update shows in the entity's yaw one row later (the drawn yaw is the previous row's yaw plus rate times elapsed time) and is not held while a sequence runs whether or not a Kismet sequence or an animation is running. The filter does not wait.
+Answer to Q6, filter layer: a facing update shows in the entity's yaw one row later (the drawn yaw is the previous row's yaw plus rate times elapsed time) and is not held while a Kismet sequence or an animation is running. The filter does not wait.
 
 - C18: Original executable behaviour statically verified. C2: ORIGINAL CLIENT VERIFIED (filter layer only). C15 `found` (binary: `0x00e81dc0`; the input side `0x00e81970` is covered in [remote-yaw-filter.md](remote-yaw-filter.md)).
 - Whether the **visible pawn** snaps or blends after the entity's direction changes is decided downstream of the filter, in the pawn's rotation and turn-in-place code: see [humanoid-turn-in-place.md](humanoid-turn-in-place.md) (`0x00e8dd40`) and [movement-rotation-integration.md](movement-rotation-integration.md). There, the `SGWAnim_TurnInPlace` node plays a turn clip only when the yaw accumulated while stationary passes 90 degrees, the `SGWAnim_AimOffset` nodes twist the upper body, and every cooked TurnInPlace node has `bDelayBlendOutToPlayAnim = True`, so a playing one-shot delays the turn node's blend-out rather than the yaw itself. C2 for "blends, does not wait": STRONGLY INFERRED (C18 Strongly inferred, joining this read with those docs). What `+0x170` and `+0x174` do is UNRESOLVED; next step: resolve them on the entity vtable with Ghidra `VT:`. C15 `not-searched-exhaustively`.
@@ -89,9 +89,9 @@ All in `KIS-abilities_human.upk` unless noted. "Delay" lists `SeqAct_Delay` expo
 
 | Script (export) | Delay | ImpactTime | SpeedSoundDelay | AnimNotify | Other timing |
 |---|---|---|---|---|---|
-| `KIS-SA_Effect_Source` (#2610) | #868 3.0, #869 0, #870 2.0, #871 0.01, #872 0, #873 0 | see 3.3 | none | none | PlayOneShot #1390, #1391 EndTimeOverride 0.3, BeginTargetOverride 1.0; #1392, #1393 |
+| `KIS-SA_Effect_Source` (#2610) | #868 3.0, #869 0, #870 2.0, #871 0.01, #872 0, #873 0 | output exposed, not connected (#2421, #2468) | none | none | PlayOneShot #1390, #1391 EndTimeOverride 0.3, BeginTargetOverride 1.0; #1392, #1393 |
 | `KIS-SA_Effect_Target` (#2611) | #874-#880 all 0.0 | none | none | none | Interp #1107; PlayOneShot #1394-#1396 (#1396 bSearchAnimTree); EffectPulse, EffectRemoved |
-| `KIS-SA_Beam_Source` (#2592) | #820 0.38, #821 0.10, #822 unset | see 3.3 | none | none | PlayOneShot #1377, #1378; SeqVar_Float #2981 20.0, #2982 2.0, #2984 2.0 |
+| `KIS-SA_Beam_Source` (#2592) | #820 0.38, #821 0.10, #822 unset | output exposed, not connected (#2411, #2462) | none | none | PlayOneShot #1377, #1378; SeqVar_Float #2981 20.0, #2982 2.0, #2984 2.0 |
 | `KIS-SA_Melee_Target` (#2613) | #884 unset | none | none | none | PlayOneShot #1398, #1399 (bSearchAnimTree); 5 EffectPulse events; SeqVar_Float #3047 2.0 |
 | `KIS-SA_Sing_Target` (#2620) | #899-#901 0.01, #902 0.8, #903 0.15, #904 0.0 | none | yes: subsequence #2621 (GetDistance #1060, MathOperations #1306 Divide, Delay #905, SeqVar_Named #3423 `SpeedSound`) | none | CompareFloat #2285 (ValueB 1.0), #2286; PlayOneShot #1411, #1412 |
 | `KIS-SA_Burst_Target` (#2597) | #836 0.15, #837 unset, #838 0.01, #839 unset | none | yes, twice: #2598 and #2599 (Delays #840, #841; GetDistance #1048, #1049; MathOperations #1285, #1286 Divide; SeqVar_Named #3414, #3415) | none | CompareFloat #2270 (ValueB 1.0); PlayOneShot #1383-#1385; SeqVar_Float #3006 0.5, #3007 4.0 |
@@ -104,7 +104,7 @@ All in `KIS-abilities_human.upk` unless noted. "Delay" lists `SeqAct_Delay` expo
 
 ### 3.3 ImpactTime and AnimNotify
 
-- **ImpactTime:** the name is in the name tables of `KIS-abilities_human`, `KIS-abilities_tests`, `KIS-Abilities`, and the asgard, commando, scientist and soldier ability packages. Of the scripts above, only Source-side scripts and `superAbilityGeneral` connect an Impact Time output ([sound-propagation.md](sound-propagation.md) line 84). No Target-side script reads it. C18 Original client asset verified; C2 ORIGINAL CLIENT VERIFIED; C15 `found`.
+- **ImpactTime:** the name is in the name tables of `KIS-abilities_human`, `KIS-abilities_tests`, `KIS-Abilities`, and the asgard, commando, scientist and soldier ability packages. Of the scripts above, only `KIS-superAbilityGeneral` connects an Impact Time output (#2430; [sound-propagation.md](sound-propagation.md) line 84 lists the connected scripts). `Effect_Source`, `Beam_Source`, `Death` and every Target script above expose the output with no connection. C18 Original client asset verified; C2 ORIGINAL CLIENT VERIFIED; C15 `found`.
 - **AnimNotify:** the name `animnotify` is absent from the name tables of `KIS-abilities_human`, `KIS-LogicModules`, `KIS-abilities_tests`, `KIS-Abilities` and the global package, and no AnimNotify class appears in any script's class histogram. No NPC attack script times anything off an animation notify; timing is Delay nodes and the ImpactTime output. C18 Not implemented in the inspected original build; C2 ORIGINAL CLIENT VERIFIED (absence); C15 `not-searched-exhaustively` (QA CookedPC only; absent in those five packages). Whether AnimSets in the character packages carry notifies used by native code was not searched: C15 `not-searched-exhaustively`.
 
 ## 4. U1: the SpeedSound value
