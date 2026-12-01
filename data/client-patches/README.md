@@ -1003,7 +1003,7 @@ stock `UnitFrames.lua` byte for byte (stock lines are not edited) and wraps
   good call puts the stock portrait image back. A failed name shows the
   frame's own name. A failed stat step shows plain `H:`/`F:` numbers without
   the colour step. A failed effect step is skipped so the frame still shows.
-  Each failure prints one `[nm-target-frame]` line per step, frame and unit.
+  Each failure logs one `[cimmeria] nm target frame: <step> failed ...` line per step, frame, unit and distinct error.
   Each line goes to the client's Lua log through `Debug:log`, the call patch 009 uses, and falls back to `print` when `Debug` is absent. That a line reaches client telemetry is Not tested live.
 - **Wrapped once.** `UnitFramesMod.__nmPcallWrapped` stops a second run from
   wrapping the wrappers. The stock event subscriptions name the functions by
@@ -1015,7 +1015,7 @@ stock `UnitFrames.lua` byte for byte (stock lines are not edited) and wraps
   The committed zip's `blob` URL points at `main`; NM-K10 fills the commit.
   Any edit to the block needs a rebuilt zip (the patchset test pins both).
 - **Logic UAT.** `lua5.1 data/client-patches/018-nm-target-frame-pcall/test/run.lua`
-  (or `python .../test/run_lupa.py`) runs nine scenarios against a clean-room
+  (or `python .../test/run_lupa.py`) runs 13 scenarios against a clean-room
   model; with `SGW_UI_DIR` set to a client's `Working/SGWGame/Content/UI` it
   runs them again against the client's own script. Both passed on 2026-12-01
   (K06-1: the portrait call raises, Health and Focus still update).
