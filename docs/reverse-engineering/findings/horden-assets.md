@@ -274,7 +274,7 @@ One wildcard stance row is enough because the Horden has no weapon and Cimmeria 
 
 ## Bounded multi-tree search (NM-D33)
 
-> **Campaign**: [npc-combat-master](../../analysis/npc-combat-master/README.md), packet NM-D33 (`work-packets-ad4b.md`). **Date**: 2026-12-01. **Question** (Her § 17): before D-NM12's spawn removal (NM-D14), does any tree hold the Horden's package, AnimSet, AnimTree, sounds or effects? Read-only. No client file was copied or written. The only bytes read were the SHA-256 of the three package copies and the central directories (entry names, no extraction) of the cooked `.pak` archives.
+> **Campaign**: [npc-combat-master](../../analysis/npc-combat-master/README.md), packet NM-D33 (`work-packets-ad4b.md`). **Date**: 2026-12-01. **Question** (Her § 17): before D-NM12's spawn removal (NM-D14), does any tree hold the Horden's package, AnimSet, AnimTree, sounds or effects? The disposition is measured against the missing set; the package NM-D04 audited is the baseline. Read-only. No client file was copied or written. The only bytes read were the SHA-256 of the three package copies and the central directories (entry names, no extraction) of the cooked `.pak` archives.
 
 ### Terms
 
@@ -291,42 +291,50 @@ One wildcard stance row is enough because the Horden has no weapon and Cimmeria 
 2. **Archive names:** for each `*.pak` under the same root, list the ZIP central directory and match `orden` against each entry name. Nothing is extracted.
 3. **Hits:** record the size and the SHA-256 of each file found. Do not record bytes.
 4. **Identity across trees:** equal SHA-256 means equal export names, so T3 and T4 carry over to every copy with the same hash.
-5. **Git:** `git log --all --diff-filter=D --name-only` filtered on `horden`, for removed repo files. `git log --all -S '<term>'` for commits that add or remove each term.
-6. **Other folders:** the same name glob on `..\SGW\map-backups` and `..\SGW\Src`, the two non-install folders the project knows.
+5. **Git:** `git log --all --diff-filter=D --name-only` filtered on `horden`, for removed repo files. `git log --all --no-ext-diff --no-textconv -S '<term>' --oneline` for commits that add or remove each term, with the real term in place of `<term>`. Without the two flags, an external diff driver aborts the walk and the list comes back short. Counts were taken on 2026-12-01 and grow as branches land.
+6. **Other folders:** the same name glob on `..\SGW\map-backups` and `..\SGW\Src`, the two non-install folders the project knows, plus the central directory of any `.pak` under them.
 
 ### Results
 
-| Tree | Term | Path or command | Result | Size (B) and SHA-256 | Class |
-|---|---|---|---|---|---|
-| QA `..\SGW\Stargate Worlds-QA\Working\SGWGame` | T1 | `Glob **/*orden*` | 1 file: `CookedPC\Packages\Character\MOB_Horden.upk` | 530,673; `22C4CB6A…E24EE5D50` | STRONGLY INFERRED *(name search)* |
-| QA | T2 | same file | found | same | STRONGLY INFERRED *(name search)* |
-| QA | T3 | export table of the package | found: export 1 | same file | STRONGLY INFERRED *(package read, §1)* |
-| QA | T4 | export table of the package | found: export 2 and 6-9 | same file | STRONGLY INFERRED *(package read, §1)* |
-| QA | T1, paks | central directories of 24 `.pak` archives | 0 entries | - | STRONGLY INFERRED *(name search)* |
-| Launcher `..\SGW\Client\game\Working\SGWGame` | T1 | `Glob **/*orden*` | 1 file, same path | 530,673; same hash | STRONGLY INFERRED *(name search)* |
-| Launcher | T2 | same file | found | same | STRONGLY INFERRED *(name search)* |
-| Launcher | T3 | export table (hash equal to QA) | found | same | STRONGLY INFERRED *(hash)* |
-| Launcher | T4 | export table (hash equal to QA) | found | same | STRONGLY INFERRED *(hash)* |
-| Launcher | T1, paks | central directories of 24 `.pak` archives | 0 entries | - | STRONGLY INFERRED *(name search)* |
-| Editor-download `..\SGW\Editor-download\extracted\SGWGame` | T1 | `Glob **/*orden*` | 1 file, same path | 530,673; same hash | STRONGLY INFERRED *(name search)* |
-| Editor-download | T2 | same file | found | same | STRONGLY INFERRED *(name search)* |
-| Editor-download | T3 | export table (hash equal to QA) | found | same | STRONGLY INFERRED *(hash)* |
-| Editor-download | T4 | export table (hash equal to QA) | found | same | STRONGLY INFERRED *(hash)* |
-| Editor-download | T1, paks | no `.pak` file under the root | 0 archives | - | STRONGLY INFERRED *(name search)* |
-| git `git log --all` | T1 | `--diff-filter=D` on paths, filter `horden` | 0 removed files. The 5 repo files that name the Horden still exist (`horden-assets-nx06.md`, `horden.rs`, `ability_sets_horden.sql`, `nm-d04-horden-audit.md`, this file) | - | STRONGLY INFERRED *(git)* |
-| git | T2 | `git log --all -S 'MOB_Horden'` | 45 commits add or remove the string; no removed file | - | STRONGLY INFERRED *(git)* |
-| git | T3 | `git log --all -S 'BS_MOB_Horden'` | 34 commits; no removed file | - | STRONGLY INFERRED *(git)* |
-| git | T4 | `git log --all -S 'Tol-Horden00'` | 5 commits, all docs or the seed; no removed file | - | STRONGLY INFERRED *(git)* |
-| map-backups `..\SGW\map-backups` | T1 | `Glob **/*orden*` | 0 names | - | STRONGLY INFERRED *(name search)* |
-| Src `..\SGW\Src` | T1 | `Glob **/*orden*` | 0 names | - | STRONGLY INFERRED *(name search)* |
+| Tree | Term | Path or command | Result | Size (B) and SHA-256 | Class | C15 status |
+|---|---|---|---|---|---|---|
+| QA `..\SGW\Stargate Worlds-QA\Working\SGWGame` | T1 | `Glob **/*orden*` | 1 file: `CookedPC\Packages\Character\MOB_Horden.upk` | 530,673; `22C4CB6A…E24EE5D50` | STRONGLY INFERRED *(name search)* | confirmed original asset |
+| QA | T2 | same file | found | same | STRONGLY INFERRED *(name search)* | confirmed original asset |
+| QA | T3 | export table of the package | found: export 1 | same file | STRONGLY INFERRED *(package read, §1)* | confirmed original asset |
+| QA | T4 | export table of the package | found: export 2 and 6-9 | same file | STRONGLY INFERRED *(package read, §1)* | confirmed original asset |
+| QA | T1, paks | central directories of 24 `.pak` archives | 0 entries | - | STRONGLY INFERRED *(name search)* | not found by the searches performed |
+| Launcher `..\SGW\Client\game\Working\SGWGame` | T1 | `Glob **/*orden*` | 1 file, same path | 530,673; same hash | STRONGLY INFERRED *(name search)* | original asset in another distribution (launcher install) |
+| Launcher | T2 | same file | found | same | STRONGLY INFERRED *(name search)* | original asset in another distribution (launcher install) |
+| Launcher | T3 | export table (hash equal to QA) | found | same | STRONGLY INFERRED *(hash)* | original asset in another distribution (launcher install) |
+| Launcher | T4 | export table (hash equal to QA) | found | same | STRONGLY INFERRED *(hash)* | original asset in another distribution (launcher install) |
+| Launcher | T1, paks | central directories of 24 `.pak` archives | 0 entries | - | STRONGLY INFERRED *(name search)* | not found by the searches performed |
+| Editor-download `..\SGW\Editor-download\extracted\SGWGame` | T1 | `Glob **/*orden*` | 1 file, same path | 530,673; same hash | STRONGLY INFERRED *(name search)* | original asset in another distribution (Editor download) |
+| Editor-download | T2 | same file | found | same | STRONGLY INFERRED *(name search)* | original asset in another distribution (Editor download) |
+| Editor-download | T3 | export table (hash equal to QA) | found | same | STRONGLY INFERRED *(hash)* | original asset in another distribution (Editor download) |
+| Editor-download | T4 | export table (hash equal to QA) | found | same | STRONGLY INFERRED *(hash)* | original asset in another distribution (Editor download) |
+| Editor-download | T1, paks | no `.pak` file under the root | 0 archives | - | STRONGLY INFERRED *(name search)* | not found by the searches performed |
+| git `git log --all` | T1 | `--diff-filter=D` on paths, filter `horden` | 0 removed files. The 5 repo files that name the Horden still exist (`horden-assets-nx06.md`, `horden.rs`, `ability_sets_horden.sql`, `nm-d04-horden-audit.md`, this file) | - | STRONGLY INFERRED *(git)* | not found by the searches performed |
+| git | T2 | `git log --all --no-ext-diff --no-textconv -S 'MOB_Horden' --oneline` | at least 45 commits add or remove the string (the count grows as branches land); no removed file | - | STRONGLY INFERRED *(git)* | not found by the searches performed |
+| git | T3 | `git log --all --no-ext-diff --no-textconv -S 'BS_MOB_Horden' --oneline` | at least 34 commits (grows as branches land); no removed file | - | STRONGLY INFERRED *(git)* | not found by the searches performed |
+| git | T4 | `git log --all --no-ext-diff --no-textconv -S 'Tol-Horden00' --oneline` | at least 5 commits (grows as branches land), all docs; no removed file | - | STRONGLY INFERRED *(git)* | not found by the searches performed |
+| map-backups `..\SGW\map-backups` | T1 | `Glob **/*orden*` | 0 names | - | STRONGLY INFERRED *(name search)* | not found by the searches performed |
+| map-backups | T2 | same glob (`*orden*` also matches `MOB_Horden`) | 0 names | - | STRONGLY INFERRED *(name search)* | not found by the searches performed |
+| map-backups | T3 | same glob | 0 names (the T1 glob covers the package name; export names are not file names, so none can be found without the package) | - | STRONGLY INFERRED *(name search)* | not found by the searches performed |
+| map-backups | T4 | same glob | 0 names (the T1 glob covers the package name; export names are not file names, so none can be found without the package) | - | STRONGLY INFERRED *(name search)* | not found by the searches performed |
+| map-backups | T1, paks | central directory of 1 `.pak` archive | 0 entries (1 entry in total) | - | STRONGLY INFERRED *(name search)* | not found by the searches performed |
+| Src `..\SGW\Src` | T1 | `Glob **/*orden*` | 0 names | - | STRONGLY INFERRED *(name search)* | not found by the searches performed |
+| Src | T2 | same glob (`*orden*` also matches `MOB_Horden`) | 0 names | - | STRONGLY INFERRED *(name search)* | not found by the searches performed |
+| Src | T3 | same glob | 0 names (the T1 glob covers the package name; export names are not file names, so none can be found without the package) | - | STRONGLY INFERRED *(name search)* | not found by the searches performed |
+| Src | T4 | same glob | 0 names (the T1 glob covers the package name; export names are not file names, so none can be found without the package) | - | STRONGLY INFERRED *(name search)* | not found by the searches performed |
+| Src | T1, paks | no `.pak` file under the root | 0 archives | - | STRONGLY INFERRED *(name search)* | not found by the searches performed |
 
 SGW_FINAL manifests are not a tree. Their Horden rows are in §2 and are unchanged by this search. They list the same five builds and no other Horden file.
 
 ### Disposition
 
-**Partial.** What exists: the Horden's package `MOB_Horden.upk` (a SkeletalMesh with 54 bones, the body set `BS_MOB_Horden`, one material and four textures). It is byte-identical in the QA, launcher and Editor-download trees. What does not exist: any AnimSet, AnimTree, sound or effect, in any tree, pak, or the repo history. Evidence class: **STRONGLY INFERRED** (name searches, hashes and the package read; no visual check).
+**Not found** for the missing set. The disposition is measured against the Horden's missing set: AnimSet, AnimTree, sounds and effects. The package `MOB_Horden.upk` (a SkeletalMesh with 54 bones, the body set `BS_MOB_Horden`, one material and four textures) is the baseline NM-D04 already audited (§1). This search found it again, byte-identical in the QA, launcher and Editor-download trees, and it is not a new find. The searches did not find any AnimSet, AnimTree, sound or effect, by name, in any of the three client trees, their paks, map-backups, Src or the repo history. A byte-level search covered the QA tree only (§2). C15 status for the missing set: not found by the searches performed; not confirmed missing. Evidence class: **STRONGLY INFERRED** (name searches, hashes and the package read; no visual check).
 
-Consequence: the spec releases NM-D14 for `not found` only. For `partial`, D-NM41 asks the owner whether to reconstruct from the existing mesh (its wording: "D-NM12 stands, or reconstruct if NM-D33 finds partial assets"). This packet does not decide D-NM41. Reconstruction stays RECONSTRUCTED, as §10 says.
+Consequence: D-NM41 is asked "only if NM-D33 finds the missing set" ([README.md](../../analysis/npc-combat-master/README.md), decision ledger). Its default is "D-NM12 stands unless NM-D33 finds the missing animation set" ([addendum-4-disposition.md § 6](../../analysis/npc-combat-master/addendum-4-disposition.md#6-new-owner-decisions-blockeddecision-asked-by-the-orchestrator-at-each-gate)). The missing set was not found, so D-NM41 is not triggered: D-NM12 stands and NM-D14 may proceed. A later find of an animation, sound or effect package that names or references the Horden reopens D-NM41. Reconstruction stays RECONSTRUCTED, as §10 says.
 
 ### Recipe notes
 
