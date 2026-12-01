@@ -30,8 +30,10 @@ mod live_db {
     /// 1397 equals 211 in every column except `template_id` and `level`, and
     /// its level is 82's. Every other table keyed by `template_id` (the
     /// presentation bindings) carries the same rows for 1397 as for 211.
-    /// Revert proof: dropping the 1397 row fails both asserts at the template
-    /// load; dropping a binding row copied for 1397 fails the binding loop.
+    /// Revert proof: dropping the 1397 template row and spawn row 14365 fails
+    /// at the template load (dropping the template alone fails the seed load
+    /// on spawnlist_template_id_fkey); dropping a binding row copied for 1397
+    /// fails the binding loop.
     #[tokio::test]
     async fn live_db_ashrak_variant_parity() {
         let pool = require_db_or_skip!();
