@@ -372,6 +372,7 @@
 \ir resources/Events/Seed/straegis_titan_events.sql
 \ir resources/Events/Seed/scavdog_events.sql
 \ir resources/Events/Seed/creature_v2_events.sql
+\ir resources/Events/Seed/npc_master_events.sql
 \ir resources/Items/Seed/bank_expansion_price.sql
 \ir resources/Items/Seed/containers.sql
 \ir resources/Items/Seed/crafting_item_effects.sql
