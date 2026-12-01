@@ -1,6 +1,6 @@
 # ScavDog 76: dossier
 
-Type: analysis (per-NPC dossier). Packet NM-D24. Feeds NM-D25 (what remains) and the NM-M01 template (`npc/audit-template.md`, not yet written; the field order below follows NM-M01 step 1).
+Type: analysis (per-NPC dossier). Packet NM-D24. Feeds NM-D25 (what remains) and the NM-M01 template (`npc/audit-template.md`, on main since #2160; the section order below follows the NM-M01 step 1 field list, which the template later fixed in a different order and with per-row C15 columns; follow-up packet NM-D24b realigns this file).
 
 Status of this dossier: research gathered from the campaign's existing files; nothing new was searched and no client tree was read in this packet. Not tested in the game. Nothing here is live-verified: any result is `TEST ONLY / NOT TESTED LIVE` (code) or `Not tested` in the game (docs).
 
@@ -184,7 +184,11 @@ Reasons for the blank and n/a cells:
 
 ## 13. Gaps for NM-M01 (what this dossier lacks against the template)
 
-- § 2 original role (NM-B14), § 4 per-clip fields (14), § 5 full ability list, § 6 aggro, hit and death sounds, § 7 hit and death effects, § 8 original stats and test variants, § 9 leash and return, § 10 entering-combat presentation, the issue list fields (cause for I6 to I8), C17 stages 1 to 4, 7, 9 and 10 (blank, see section 12).
+- § 2 original role (NM-B14), § 4 per-clip fields (14), § 5 full ability list, § 6 aggro, hit and death sounds, § 7 hit and death effects, § 8 original stats and test variants, § 9 leash and return, § 10 entering-combat presentation, the issue list fields (cause for I6 to I8), C17 stages 1 to 4 and 7 to 10 (blank, see section 12).
+
+## 14. Completion disposition
+
+`Open`. Open issue rows: I1 to I16. I3 waits on a decision; I6, I7 and I9 are UNRESOLVED; I10 and I11 are Not researched; I5 is a candidate Known limitation, not yet accepted. Section 12 stages 1 to 4 and 7 to 10 are blank, so the dossier cannot be `Complete`. NM-D25 lists what remains.
 
 ## Open items
 
