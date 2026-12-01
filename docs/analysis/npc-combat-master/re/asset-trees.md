@@ -93,29 +93,29 @@ Mob projects (row M7): the editor block declares only `mob_caDroneFlyer` (line 7
 
 ## § 4 Editor-tree column
 
-Columns: claim, source, search terms, editor tree `hit` (path), `miss` or `n/a`, new C15 status. A name hit shows the file exists in the Editor tree, not that the claim's asset content matches; the content step belongs to NM-C09b and NM-C13c. New C15 status: `hit` = a candidate for C09b or C13c to read; `miss` by name with no alternative route tried here = `not-searched-exhaustively` until the C09b or C13c route trail is recorded.
+Columns: claim, source, search terms, editor tree `hit` (path), `miss` or `n/a`, new C15 status. A name hit shows the file exists in the Editor tree, not that the claim's asset content matches; the content step belongs to NM-C09b and NM-C13c. New C15 status: `hit` = a candidate for C09b or C13c to read; `miss` by name with no alternative route tried here = `not-searched-exhaustively` until the C09b or C13c route trail is recorded. A hit marked `also in QA` is not new evidence; only rows marked `editor-only` are.
 
 Audit rows of [worknotes/known-limitation-audit.md](../worknotes/known-limitation-audit.md) whose ED column is `no`, plus rows 29, 32 and 33:
 
 | Row | Claim | Source | Search terms (names) | Editor tree | New C15 status |
 |---|---|---|---|---|---|
-| 1 | 70 and 81 attack and hit sound | `client-patch-requirements.md` § 3 | `drone`, `weapAsg` | hit: `Content\audio\weapAsg\attack\drone_attack_1a.fev` (10 `weapAsg` names) | hit (C09b reads the banks) |
-| 2 | Straegis 77-79 body sound (`abil_strae`) | `creatures-mechanicals.md` line 135 | `abil_strae`, `Straegis` | hit: `Content\audio\abilities\abil_strae_beams1.fsb`, `..._beams2.fsb` (4 names); ini declares `abil_strae` (line 692) | hit (BD-L3 still open for the school mapping) |
-| 3 | SMG hit on target for 24 and 1395 | `re/sound-inventory.md` M1 | `SMG`, `SMG_1A` | hit: `Content\audio\weapTau\smg\SMG_1A.fev` (60 `SMG` names; no hit-named event by name) | hit (C09b checks the event content) |
-| 4 | Jaffa and Goa'uld pain and death | `audit/goauld.md` line 51 | `Jaffa`, `Goauld`, editor `.fsb` dialog banks | hit: 11 `Jaffa` and 17 `Goauld` names (for example `Content\audio\goauld\prp_goa_appliances.fsb`); no Jaffa- or Goa'uld-named dialog bank among the 72 editor-only `.fsb` | hit (for the banks named, C09b reads) |
-| 5 | Ashrak blade event, not activated | `re/sound-inventory.md` M3 | `ashrakblade` | hit: `weapGoa\melee\ashrakblade_1a..5a` `.fev` and `.fsb`; ini: **miss** (no `ashrakblade` key in `SGWEngine.ini`) | hit (files); ini miss (client patch stays, NM-D15) |
-| 10 | Absent for 71-75 and 80 | `creatures-mechanicals.md` | `MOB_*` body names | hit for `MOB_BattleWalker`, `MOB_AncientDrone`, `MOB_StraegisTitan`, `MOB_StraegisBeacon` (packages, by name) | hit (packages only; sounds not read) |
+| 1 | 70 and 81 attack and hit sound | `client-patch-requirements.md` § 3 | `drone`, `weapAsg` | hit: `Content\audio\weapAsg\attack\drone_attack_1a.fev` (10 `weapAsg` names) | hit (also in QA; no new editor find; C09b reads the banks) |
+| 2 | Straegis 77-79 body sound (`abil_strae`) | `creatures-mechanicals.md` line 135 | `abil_strae`, `Straegis` | hit: `Content\audio\abilities\abil_strae_beams1.fsb`, `..._beams2.fsb` (4 names); ini declares `abil_strae` (line 692) | hit (also in QA; no new editor find; BD-L3 still open for the school mapping) |
+| 3 | SMG hit on target for 24 and 1395 | `re/sound-inventory.md` M1 | `SMG`, `SMG_1A` | hit: `Content\audio\weapTau\smg\SMG_1A.fev` (60 `SMG` names; no hit-named event by name) | hit (also in QA; no new editor find; C09b checks the event content) |
+| 4 | Jaffa and Goa'uld pain and death | `audit/goauld.md` line 51 | `Jaffa`, `Goauld`, editor `.fsb` dialog banks | hit: 11 `Jaffa` and 17 `Goauld` names (for example `Content\audio\goauld\prp_goa_appliances.fsb`); no Jaffa- or Goa'uld-named dialog bank among the 72 editor-only `.fsb` | hit (also in QA; no new editor find; for the banks named, C09b reads) |
+| 5 | Ashrak blade event, not activated | `re/sound-inventory.md` M3 | `ashrakblade` | hit: `weapGoa\melee\ashrakblade_1a..5a` `.fev` and `.fsb`; ini: **miss** (no `ashrakblade` key in `SGWEngine.ini`) | hit (files, also in QA; no new editor find); ini miss (client patch stays, NM-D15) |
+| 10 | Absent for 71-75 and 80 | `creatures-mechanicals.md` | `MOB_*` body names | hit for `MOB_BattleWalker`, `MOB_AncientDrone`, `MOB_StraegisTitan`, `MOB_StraegisBeacon` (packages, by name) | hit (also in QA; no new editor find; packages only; sounds not read) |
 | 11 | Bull Jaffa 82 unarmed | `KD_WP-Human` `HM-Hand2Hand_*` | `Hand2Hand`, `HM-Hand2Hand` | miss (0 names) | not-searched-exhaustively |
-| 12 | U4 (HMn voice) and U2 (FMOD case) | `re/sound-inventory.md` open items | `HMn`, FMOD keys | n/a (U2: no key case differs, § 3) | open item; no status change |
+| 12 | U4 (HMn voice) and U2 (FMOD case) | `re/sound-inventory.md` open items | `HMn`, FMOD keys | n/a (U2: no key case differs, § 3) | not-searched-exhaustively (U4: `HMn` 0 names; U2 closed by § 3) |
 | 13 | PRU `Flyer_Animset` has no attack clip | `creatures-mechanicals.md` lines 22, 33 | `Flyer_Animset` | miss (0 names) | not-searched-exhaustively |
-| 14 | 74 AMBRat has no attack clip | `creatures-mechanicals.md` line 181 | `AMBRat` | hit: `CookedPC\Packages\Character\MOB_AMBRat.upk` (package name; clip not read) | hit (C13c reads the AnimSet) |
+| 14 | 74 AMBRat has no attack clip | `creatures-mechanicals.md` line 181 | `AMBRat` | hit: `CookedPC\Packages\Character\MOB_AMBRat.upk` (package name; clip not read) | hit (also in QA; no new editor find; C13c reads the AnimSet) |
 | 15 | Female ribbon melee `sMAttack` | `audit/goauld.md` line 64 | `sMAttack` | miss (0 names) | not-searched-exhaustively |
 | 16 | Burst and crit hits `sHitS` / `sHitC` | `re/oneshot-route.md` line 66 | `sHitS`, `sHitC` | miss (0 names) | not-searched-exhaustively |
 | 17 | 1562 lineup bind pose | `creatures-mechanicals.md` line 239 | `1562` | miss (0 names) | not-searched-exhaustively |
-| 18 | 77 `<Unknown Ability>` | `creatures-mechanicals.md` line 120 | `Unknown` | n/a (ability ids are server data, not asset names) | n/a |
+| 18 | 77 `<Unknown Ability>` | `creatures-mechanicals.md` line 120 | `Unknown` | miss by name (not answerable by name; ability tables are package content) | not-searched-exhaustively (C13c) |
 | 19 | Lo'taur and Prime pet event sets | `ability-evidence.md` line 283 | `Lo_taur`, `Lotaur`, `Prime` | miss (0 names) | not-searched-exhaustively; BD-L7 open |
-| 29 | Twilla upper half (OD-5) | `worknotes/NM-D22.md` | `Twilla` | hit: `CookedPC\Packages\Character\MOB_TwillaTree.upk` (package name) | owner-gated (OD-5); no change |
-| 32 | NM-D19 log names, BabyLenny 1557, G4 turret model | `worknotes/known-limitation-audit.md` row 32 | `HT-Building`, `Lenny`, `turret` | hit: `CookedPC\Packages\HT-Building_orig.upk` (editor-only, § 2); `CookedPC\Packages\Character\MOB_Lenny.upk`; turret: only `Content\audio\weapTau\turret\turret_gen.fev` and `.fsb`, no turret model by name (miss) | hit (`HT-Building_orig.upk`, `MOB_Lenny.upk`); turret model miss |
+| 29 | Twilla upper half (OD-5) | `worknotes/NM-D22.md` | `Twilla` | hit: `CookedPC\Packages\Character\MOB_TwillaTree.upk` (package name) | hit (also in QA; no new editor find); owner-gated (OD-5) |
+| 32 | NM-D19 log names, BabyLenny 1557, G4 turret model | `worknotes/known-limitation-audit.md` row 32 | `HT-Building`, `Lenny`, `turret` | hit: `CookedPC\Packages\HT-Building_orig.upk` (editor-only, § 2); `CookedPC\Packages\Character\MOB_Lenny.upk`; turret: only `Content\audio\weapTau\turret\turret_gen.fev` and `.fsb`, no turret model by name (miss) | hit: `HT-Building_orig.upk` (editor-only), `MOB_Lenny.upk` (also in QA; no new editor find); turret model miss |
 | 33 | OD-2 option (c), "another client build" (`re/ashrak-weapon.md` lines 56, 258) | `owner-decisions.md` | `Wep-AG`, `Development` | hit: `CookedPC\Packages\Character\Wep-AG.upk` (editor-only, § 2); `Development\Src` hit: `extracted\Development\Src` (names only; C09b and C13c read it) | hit (`Wep-AG.upk`, editor-only; `Development\Src`); C09b and C13c read them |
 
 Rows 6 to 9 (ED `n/a`) and row 20 (ED `n/a`) are not searched in this census.
