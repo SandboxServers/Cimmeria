@@ -68,9 +68,11 @@ pub fn parse_expect(json: &str) -> Result<Vec<Expect>> {
 ///    may change only `serial_size` and `serial_offset`;
 /// 3. every stock export not in `touched` has byte-identical data;
 /// 4. every touched or new export reparses after its serialization prefix
-///    with its `None` terminator, and
-///    its bytes after it equal the stock tail (a new export carries exactly
-///    `Expect.tail_bytes` bytes, 0 when unset);
+///    with its `None` terminator, and its bytes after it equal the stock tail (a
+///    new export carries exactly `Expect.tail_bytes` bytes, 0 when unset); a
+///    touched stock `Level` may instead grow its actor list (owner and stock
+///    refs unchanged, appended refs are new exports, bytes after the list
+///    stock);
 /// 5. every object ref in a touched or new export's properties, including
 ///    inside arrays and structs, is in range and matches `Expect.class`;
 /// 6. `name_audit` passes on the new exports (every name loads on the client);
