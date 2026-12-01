@@ -2,6 +2,8 @@
 //! an orbiting target, a rapid target switch, a repositioned NPC and a smooth
 //! half turn. TEST ONLY / NOT TESTED LIVE.
 //!
+//! A launch is judged against the bearing of the player the scenario names as current; in the switch test the two players are 180 degrees apart, so a launch within tolerance of that bearing cannot be at the other one.
+//!
 //! Time is driven only through `facing_tick`, the AI pass and the retry sweep.
 //! Each "tick" stands for one 100 ms AoI tick: the test moves the world, runs
 //! one AI pass (the sweep when a retry is pending, else `npc_ai_tick`), then
@@ -191,6 +193,31 @@ async fn rapid_target_switch_never_fires_at_the_old_bearing() {
     // No "fires again" check: after each switch the NPC needs the turn back
     // plus the NM-A10b hold tick, and the 300 ms windows are shorter, so it
     // legitimately never launches at the switched-to target.
+    assert_aimed(&launches);
+}
+
+/// Two players 180 degrees apart; the NPC starts aimed at A, then the threat top
+/// moves to B and stays there for 3 s. Once the NPC has turned to B it must fire
+/// at B, and every launch is within tolerance of its bearing.
+#[tokio::test]
+async fn switched_target_is_fired_at_once_it_is_faced() {
+    let mut mgr = fixture(&[(A, [0.0, 0.0, 8.0]), (B, [0.0, 0.0, -8.0])]);
+    let (tx, mut rx) = mpsc::channel(4096);
+    for _ in 0..3 {
+        set_top(&mut mgr, &[A, B], A);
+        tick(&mut mgr, &tx, &mut rx, A).await;
+    }
+    let mut launches = Vec::new();
+    for k in 0..30u32 {
+        set_top(&mut mgr, &[A, B], B);
+        if let Some(error) = tick(&mut mgr, &tx, &mut rx, B).await {
+            launches.push((k, error));
+        }
+    }
+    assert!(
+        launches.iter().any(|&(k, _)| k >= 10),
+        "the NPC turns to B and fires at it: {launches:?}"
+    );
     assert_aimed(&launches);
 }
 
