@@ -28,13 +28,13 @@ and are the red circles it leaves a telegraph or a residue? It builds on
 
 ## Bottom line
 
-No Beacon attack is evidenced in the inspected build. Its client assets describe a stationary relay that wakes,
-plays a sky-summon effect (Str-BeaconCall; what it summons is UNRESOLVED), links to Straegis Fighters and dies with a large one-shot burst. The
-only "Beacon attack" in the game today, ability 3510 "Straegis Beacon Pulse", is a Cimmeria reconstruction
-(NR-34r option A). It reuses the Beacon's own sky-pillar effect, Str-StraegisBeacon00, on the
-player. The red circles are that pillar's rising ring sprites. They appear after the hit, deal no
-damage and loop forever, so they are residue, not a telegraph. They become a trail only because the
-emitter rides a moving player.
+No Beacon attack is evidenced in the inspected build. Its client assets describe a stationary relay
+that wakes, plays a sky-summon effect (Str-BeaconCall; what it summons is UNRESOLVED), links to
+Straegis Fighters and dies with a large one-shot burst. The only "Beacon attack" in the game today,
+ability 3510 "Straegis Beacon Pulse", is a Cimmeria reconstruction (NR-34r option A). It reuses the
+Beacon's own sky-pillar effect, Str-StraegisBeacon00, on the player. The red circles are that
+pillar's rising ring sprites. They appear after the hit, deal no damage and loop forever, so they
+are residue, not a telegraph. They become a trail only because the emitter rides a moving player.
 
 - C2: STRONGLY INFERRED. C18: Strongly inferred (from Original client asset verified facts below).
 
@@ -127,8 +127,11 @@ hostile. It ties the aggression to Fighters transmitting back through the Beacon
 the Beacon. C2: STRONGLY INFERRED. C18: Original client asset verified (the text), Strongly inferred
 (the reading).
 
-Items (`CookedDataItems.pak`): 2621 "Makeshift Beacon" and 2726 "Parts of a Beacon"; records 5146 "Straegis beacon core" (seed items.sql:5182; its name matches the mission 636 objective \"Recover a Straegis Beacon Core\", with no id link in either record) and 3615 "Prisoner Tracking Beacon" (Internment Camp, unrelated; seed items.sql:12030) also mention a beacon.
-None of the read records is a weapon. C15: `found`. C2: STRONGLY INFERRED. C18: Original client asset verified.
+Items (`CookedDataItems.pak`): 2621 "Makeshift Beacon" and 2726 "Parts of a Beacon"; records 5146
+"Straegis beacon core" (seed items.sql:5182; its name matches the mission 636 objective "Recover a
+Straegis Beacon Core", with no id link in either record) and 3615 "Prisoner Tracking Beacon"
+(Internment Camp, unrelated; seed items.sql:12030) also mention a beacon. None of the read records
+is a weapon. C15: `found`. C2: STRONGLY INFERRED. C18: Original client asset verified.
 
 ### 1.5 Kismet graphs that name it
 
@@ -226,21 +229,25 @@ Not implemented in the inspected original build (for the Straegis set only).
 
 ## Step 4: the most strongly evidenced design
 
-**Design.** The Straegis Beacon is a stationary, killable relay with no attack of its own. Its life
-cycle is (order inferred from asset and anim names; no graph orders the stages): wake (Str-Beaconactivate, BeaconWake*), stand as a signal pillar (Str-StraegisBeacon00 and
-Str-Beaconheart, looping while active), call reinforcements from the sky (Str-BeaconCall,
-`sSkySummon`), link to Fighters (the classification-212 dialogs; BeaconWakeBuff is a one-shot wake burst, and only its name suggests a buff),
-deactivate (Str-BeaconDeactivate) and die in a one-shot burst (Str-BeaconDeath). The danger to the
-player is the Fighters it calls and supports, not the Beacon itself.
+**Design.** The Straegis Beacon is a stationary, killable relay with no attack evidenced. Its life
+cycle is (order inferred from asset and anim names; no graph orders the stages): wake
+(Str-Beaconactivate, BeaconWake*), stand as a signal pillar (Str-StraegisBeacon00 and
+Str-Beaconheart, looping while active), play a sky-summon effect (Str-BeaconCall; what it summons is
+UNRESOLVED, `sSkySummon`), link to Fighters (the classification-212 dialogs; BeaconWakeBuff is a
+one-shot wake burst, and only its name suggests a buff), deactivate (Str-BeaconDeactivate) and die
+in a one-shot burst (Str-BeaconDeath). The danger to the player is the Fighters linked to it, not an
+evidenced Beacon attack.
 
 - C2: STRONGLY INFERRED. C18: Strongly inferred, resting on Original client asset verified data
   (anims, VFX, Kismet records, mission and dialog text). The dev recollection that Straegis parts
   orbit and levitate (SGW-H05-h1, Retrospective developer recollection) is consistent but adds no
   attack.
 
-**What this means for the red circles.** They belong to the pillar. Whether the pillar was placed on the Beacon is UNRESOLVED: seq 2834 attaches at `Center` and the Beacon mesh has no `Center` socket (NR-41c). Under the relay design they should not appear on a player. If the server keeps a Beacon attack,
-the attack needs its own effect, and the pillar should end (patch 019, a finite `pfx1LifeSpan`, or
-stop sending seq 2834 on the player, per NM-A22).
+**What this means for the red circles.** They belong to the pillar. Whether the pillar was placed on
+the Beacon is UNRESOLVED: seq 2834 attaches at `Center` and the Beacon mesh has no `Center` socket
+(NR-41c). Under the relay design they should not appear on a player. If the server keeps a Beacon
+attack, the attack needs its own effect, and the pillar should end (patch 019, a finite
+`pfx1LifeSpan`, or stop sending seq 2834 on the player, per NM-A22).
 
 ### UNRESOLVED
 
@@ -256,18 +263,19 @@ stop sending seq 2834 on the player, per NM-A22).
 
 ### Questions for D-NM40
 
-1. Does the Beacon attack at all, or does it only summon and buff Fighters? The evidence says it
-   does not attack; keeping 3510 is a reconstruction choice.
+1. Does the Beacon attack at all, or does it only play its sky-summon effect and link to
+   Fighters? No attack is evidenced in the inspected build; keeping 3510 is a reconstruction choice.
 2. If it keeps an attack, should the pillar move off the player and onto the Beacon (as a looping
    state effect ended by death or deactivation), with the attack given its own effect?
 3. Should a reconstructed attack use a Str-BeaconWake*Beam, the only Beacon effects that can aim?
 4. Should a telegraph be reconstructed at all? None exists in the client, so any telegraph is
    RECONSTRUCTED and, per the addendum-4 default, needs Lomiada's review (NM-D27).
-5. Should the Beacon call reinforcements (Str-BeaconCall) as its threat instead of damage?
+5. Should the Beacon's threat be its sky-summon effect (Str-BeaconCall) instead of damage, once
+   what it summons is known?
 
 The addendum-4 default for D-NM40 is "keep evidenced parts, end the loop (019), and reconstruct the
 telegraph only with her review" ([addendum-4-disposition.md](../addendum-4-disposition.md)). This
-note does not change that default; it adds that the "evidenced part" is a relay, not an attack.
+note does not change that default; it adds that the "evidenced part" is a relay; no attack is evidenced.
 
 ## Searches
 
