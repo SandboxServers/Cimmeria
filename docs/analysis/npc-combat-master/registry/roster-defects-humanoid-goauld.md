@@ -1,6 +1,6 @@
 # NPC combat master: roster defects, humanoid ranged and Goa'uld
 
-Type: registry (analysis). Packet NM-E07d. Source audits: [humanoid-ranged.md](../audit/humanoid-ranged.md) and [goauld.md](../audit/goauld.md). Contract C13a (defect registers, amends C13) is in the NM-E07 re-slice; its work-packets-e2 file is not on main, so it is named here as plain text. Evidence classes and status labels are copied from the cited audit lines; TEST ONLY / NOT TESTED LIVE.
+Type: registry (analysis). Packet NM-E07d. Source audits: [humanoid-ranged.md](../audit/humanoid-ranged.md) and [goauld.md](../audit/goauld.md). Contract [C13a (defect registers, amends C13)](../work-packets-e2.md#contract-c13a-defect-registers-amends-c13). Evidence classes and status labels are copied from the cited audit lines; TEST ONLY / NOT TESTED LIVE.
 
 ## Defects
 

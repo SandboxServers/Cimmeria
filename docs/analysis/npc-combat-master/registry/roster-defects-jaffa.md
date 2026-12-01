@@ -1,29 +1,29 @@
 # NPC combat master: roster defects, Jaffa and Unas
 
-Type: registry (analysis). Packet NM-E07b. Source audit: [jaffa.md](../audit/jaffa.md). Contract C13a (defect registers, amends C13) is in work-packets-e2.md, which is not in this worktree yet. Evidence classes and status labels are copied from the cited audit lines; TEST ONLY / NOT TESTED LIVE.
+Type: registry (analysis). Packet NM-E07b. Source audit: [jaffa.md](../audit/jaffa.md). Contract [C13a (defect registers, amends C13)](../work-packets-e2.md#contract-c13a-defect-registers-amends-c13). Evidence classes and status labels are copied from the cited audit lines; TEST ONLY / NOT TESTED LIVE.
 
 ## Defects
 
 | Tid | Family | Category | Defect | Evidence | Original asset (C15) | Alternative binding | Fix packet |
 |---|---|---|---|---|---|---|---|
-| 132 | BS_JaffaFemale / set none | appearance | Male parts on a female body; may be a defect | `audit/jaffa.md:377`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
-| 133 | BS_JaffaFemale / set none | appearance | Male parts on a female body; may be a defect | `audit/jaffa.md:377`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
-| 134 | BS_JaffaFemale / set none | appearance | Male parts on a female body; may be a defect | `audit/jaffa.md:377`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
-| 135 | BS_JaffaFemale / set none | appearance | Male parts on a female body; may be a defect | `audit/jaffa.md:377`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
-| 136 | BS_JaffaFemale / set none | appearance | Male parts on a female body; may be a defect | `audit/jaffa.md:377`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
-| 137 | BS_JaffaFemale / set none | appearance | Male parts on a female body; may be a defect | `audit/jaffa.md:377`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
-| 34 | BS_JaffaMale / set 4 | ability | Ranged shot draws no projectile; UAT sync FAIL (category by default) | `audit/jaffa.md:83`, UNRESOLVED, Known limitation, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 |
-| 34 | BS_JaffaMale / set 4 | lifecycle | Death sequence not traced; death behaviour unresolved | `audit/jaffa.md:89`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E15 |
-| 189 | BS_JaffaMale / set 4 | equipment | Set 4 with no staff component; audit calls it an equipment defect | `audit/jaffa.md:184`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
-| 189 | BS_JaffaMale / set 4 | targeting | Faction 3 response toward a player not resolved | `audit/jaffa.md:68`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E14 |
-| 1371 | BS_JaffaMale / set 4 | targeting | Faction 3 response toward a player not resolved | `audit/jaffa.md:68`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E14 |
-| 1380 | BS_JaffaMale / set 4 | ability | Row 6 ranged and damage sync FAILed; 1381 passed | `audit/jaffa.md:237`, UNRESOLVED, Known limitation, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 |
-| 1381 | BS_JaffaMale / set 4 | ability | Row 6 needs retest after PASS (category by default) | `audit/jaffa.md:247`, UNRESOLVED, Known limitation, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 |
-| 34 | section: Staff Jaffa, the three set-4 sections | ability | Section-wide, 23 templates (lines 71-301): `StaffRanged` sequence names not traced; category by default | `audit/jaffa.md:52`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 (audit names NM-D10) |
-| 34 | section: Staff Jaffa, the three set-4 sections | lifecycle | Section-wide, 23 templates (lines 71-301): death set not traced | `audit/jaffa.md:53`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E15 (audit names NM-E12) |
-| 34 | section: Staff Jaffa, the three set-4 sections | effect | Section-wide, 23 templates (lines 71-301): muzzle bone (H4) unresolved | `audit/jaffa.md:54`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E13 (audit names NM-D10) |
-| 34 | section: Staff Jaffa, the three set-4 sections | effect | Section-wide, 23 templates (lines 71-301): ammo rewrite on the target side (H1) unresolved | `audit/jaffa.md:55`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E13 (audit names NM-D10) |
-| 34 | section: Staff Jaffa, the three set-4 sections | effect | Section-wide, 23 templates (lines 71-301): shot effects of melee 710 not traced | `audit/jaffa.md:56`, UNRESOLVED, Unresolved, TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E13 (audit names NM-D10) |
+| 132 | BS_JaffaFemale / set none | appearance | Male parts on a female body; may be a defect | `audit/jaffa.md:377`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
+| 133 | BS_JaffaFemale / set none | appearance | Male parts on a female body; may be a defect | `audit/jaffa.md:377`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
+| 134 | BS_JaffaFemale / set none | appearance | Male parts on a female body; may be a defect | `audit/jaffa.md:377`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
+| 135 | BS_JaffaFemale / set none | appearance | Male parts on a female body; may be a defect | `audit/jaffa.md:377`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
+| 136 | BS_JaffaFemale / set none | appearance | Male parts on a female body; may be a defect | `audit/jaffa.md:377`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
+| 137 | BS_JaffaFemale / set none | appearance | Male parts on a female body; may be a defect | `audit/jaffa.md:377`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
+| 34 | BS_JaffaMale / set 4 | ability | Ranged shot draws no projectile; UAT sync FAIL (category by default) | `audit/jaffa.md:83`; UNRESOLVED; Known limitation; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 |
+| 34 | BS_JaffaMale / set 4 | lifecycle | Death sequence not traced; death behaviour unresolved | `audit/jaffa.md:89`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E15 |
+| 189 | BS_JaffaMale / set 4 | equipment | Set 4 with no staff component; audit calls it an equipment defect | `audit/jaffa.md:184`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E11 |
+| 189 | BS_JaffaMale / set 4 | targeting | Faction 3 response toward a player not resolved | `audit/jaffa.md:68`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E14 |
+| 1371 | BS_JaffaMale / set 4 | targeting | Faction 3 response toward a player not resolved | `audit/jaffa.md:68`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E14 |
+| 1380 | BS_JaffaMale / set 4 | ability | Row 6 ranged and damage sync FAILed; 1381 passed | `audit/jaffa.md:237`; UNRESOLVED; Known limitation; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 |
+| 1381 | BS_JaffaMale / set 4 | ability | Row 6 needs retest after PASS (category by default) | `audit/jaffa.md:247`; UNRESOLVED; Known limitation; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 |
+| 34 | section: Staff Jaffa, the three set-4 sections | ability | Section-wide, 23 templates (lines 71-301): `StaffRanged` sequence names not traced; category by default | `audit/jaffa.md:52`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E08 (audit names NM-D10) |
+| 34 | section: Staff Jaffa, the three set-4 sections | lifecycle | Section-wide, 23 templates (lines 71-301): death set not traced | `audit/jaffa.md:53`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E15 (audit names NM-E12) |
+| 34 | section: Staff Jaffa, the three set-4 sections | effect | Section-wide, 23 templates (lines 71-301): muzzle bone (H4) unresolved | `audit/jaffa.md:54`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E13 (audit names NM-D10) |
+| 34 | section: Staff Jaffa, the three set-4 sections | effect | Section-wide, 23 templates (lines 71-301): ammo rewrite on the target side (H1) unresolved | `audit/jaffa.md:55`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E13 (audit names NM-D10) |
+| 34 | section: Staff Jaffa, the three set-4 sections | effect | Section-wide, 23 templates (lines 71-301): shot effects of melee 710 not traced | `audit/jaffa.md:56`; UNRESOLVED; Unresolved; TEST ONLY / NOT TESTED LIVE | not-searched-exhaustively | owed | NM-E13 (audit names NM-D10) |
 
 ## Flagged lines that are not defects
 

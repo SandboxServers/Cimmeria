@@ -2,7 +2,7 @@
 
 Type: registry (analysis). Packet NM-E07f.
 
-This index links the four family registers, [roster-defects-jaffa.md](roster-defects-jaffa.md), [roster-defects-jaffa-set390.md](roster-defects-jaffa-set390.md), [roster-defects-humanoid-goauld.md](roster-defects-humanoid-goauld.md) and [roster-defects-creatures-pets.md](roster-defects-creatures-pets.md). The defect header, the triage rule and the Known-limitation rule are in Contract C13a (defect registers, amends C13) of work-packets-e2.md, which is not on this branch yet.
+This index links the four family registers, [roster-defects-jaffa.md](roster-defects-jaffa.md), [roster-defects-jaffa-set390.md](roster-defects-jaffa-set390.md), [roster-defects-humanoid-goauld.md](roster-defects-humanoid-goauld.md) and [roster-defects-creatures-pets.md](roster-defects-creatures-pets.md). The defect header, the triage rule and the Known-limitation rule are in Contract [C13a (defect registers, amends C13)](../work-packets-e2.md#contract-c13a-defect-registers-amends-c13).
 
 ## Routes
 

@@ -1,6 +1,6 @@
 # NPC combat master: ability assignment proposals, humanoid ranged and Goa'uld
 
-Type: registry (analysis). Packet NM-E07d. Sources: [humanoid-ranged.md](../audit/humanoid-ranged.md) and [goauld.md](../audit/goauld.md) (goauld.md names no missing assignment, see its line 74). Contract C13a in the NM-E07 re-slice (plain text; its work-packets-e2 file is not on main). Evidence classes and status labels are copied from the cited audit lines; TEST ONLY / NOT TESTED LIVE.
+Type: registry (analysis). Packet NM-E07d. Sources: [humanoid-ranged.md](../audit/humanoid-ranged.md) and [goauld.md](../audit/goauld.md) (goauld.md names no missing assignment, see its line 74). Contract [C13a (defect registers, amends C13)](../work-packets-e2.md#contract-c13a-defect-registers-amends-c13). Evidence classes and status labels are copied from the cited audit lines; TEST ONLY / NOT TESTED LIVE.
 
 OD-8 batch OD-8b.
 
