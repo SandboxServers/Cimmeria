@@ -65,8 +65,9 @@ async fn the_wake_never_precedes_the_end_of_the_warmup() {
 /// Check 2 and 3. A wake that is due while the warmup still runs (a stale
 /// wake, a zeroed cooldown) must not start a second cast over the first: the
 /// parked cast keeps its id and fire time, and no second Ability_Begin goes
-/// out. Without the "already warming up" refusal in `handle_use_ability` the
-/// sweep overwrites `pending_cast` and this fails.
+/// out. Two guards cover this (the `AlreadyWarming` refusal in `handle_use_ability`
+/// and the `is_casting` hold in `npc_ai/fight.rs`), so the test fails only when
+/// both are removed; it pins the pair.
 #[tokio::test]
 async fn a_due_wake_mid_warmup_does_not_replace_the_cast_in_flight() {
     let mut mgr = warming_up().await;

@@ -86,7 +86,9 @@ async fn a_landed_projectile_is_applied_once() {
 /// Check 6. An interrupt during the warmup of a projectile ability leaves no
 /// hit behind: the control run proves the same cast queues a hit once its
 /// warmup ends, so the empty queue after the interrupt is the interrupt's
-/// doing. Making `interrupt_pending_cast` a no-op queues the hit and fails.
+/// doing. Leaving the cast both parked on the entity and in the `pending_casts`
+/// index (`interrupt_pending_cast` clearing neither) fires the warmup and queues
+/// the hit, and this fails.
 #[tokio::test]
 async fn an_interrupted_projectile_warmup_queues_no_hit() {
     async fn warming() -> SpaceManager {
