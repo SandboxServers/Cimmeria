@@ -9,7 +9,7 @@
 
 ## TL;DR
 
-- **No sequence named `unfold` or `fold` exists on any mechanical mesh in any of the three trees.** The only `fold` names are static props and a material-expression class. C18 Not implemented in the inspected original build. ORIGINAL CLIENT VERIFIED (absence), QA tree, Editor download and launcher install, C15 `absent-verified` for AnimSequence names.
+- **No sequence named `unfold` or `fold` exists on any mechanical mesh in any of the three trees.** The only `fold` names are static props and a material-expression class. C18 Not implemented in the inspected original build. ORIGINAL CLIENT VERIFIED (absence), QA tree build (`SGW.exe` 31,228,448 bytes, § 2.1), Editor download and launcher install, C15 `absent-verified` for AnimSequence names.
 - **So which robot the developer meant is UNRESOLVED.** No template can be called "the unfolding robot" on asset evidence alone. Nothing below assigns the recollection to a body.
 - **The strongest dormant-to-awake candidate is the Straegis Beacon** (templates 77 and 1568). Its one package holds a full cycle: `Wakeup_PreBegin`, `Wakeup_Begin`, `Wakeup_End`, `Wakeup_Idle`, `Activate`, `Deactivate_Begin` and `Deactivate_Idle`. The clips are ORIGINAL CLIENT VERIFIED. The match to the recollection is STRONGLY INFERRED at most, and only as a candidate.
 - **The second candidate is the BattleWalker** (templates 70 and 1569). Its `sRtoT` and `sTtoR` clips pair with a separate `BattleWalker_Turret_Anim` set. A robot-to-turret transform is STRONGLY INFERRED from the names and the set. The packet rule forbids assigning the unfold to it without asset evidence, and no asset names it an unfold.
@@ -20,7 +20,7 @@
 
 | Row | What it says (paraphrase) | C18 class | C2 label |
 |---|---|---|---|
-| SGW-H01-d (EP398, 1:37:59) | A sound designer describes giving a robot a "mechanical personality" as it unfolds | Retrospective developer recollection | STRONGLY INFERRED at most; the registry lists the row as unverified |
+| SGW-H01-d (EP398, 1:37:59) | Chapter titled "mechanical personality" in the EP398 sound chapter list (1:37:59); the transcript was not read. The robot and the unfold come from the packet brief, not the source | Retrospective developer recollection | UNRESOLVED (the registry lists the row as unverified; EP398 not fetched) |
 | SGW-H05-h1 (EP442, 1:17:11) | Straegis parts were meant to separate, reassemble, orbit a torso and levitate | Retrospective developer recollection | STRONGLY INFERRED at most |
 
 The registry's "what would confirm it" for SGW-H01-d is a search of the cooked packages for the trigger-time script. § 2 is that search. It found clips but no trigger (§ 4.2).
@@ -52,13 +52,13 @@ Every read was on a copy in the session scratchpad. Nothing was written to a cli
 | S7 | `SGW.exe` copy, ASCII and UTF-16, for the transform names | QA | None | `absent-verified` |
 | S8 | All 281 `.fev` banks for `beacon`, `battlewalker`, `walker`, `straegis`, `unfold`, `wakeup`, `robot`, `mech` | QA | None. The mechanical banks are `mob_caDroneFlyer`, `turret_gen`, `drone_attack_*` and `abil_strae` (nine beam schools) | `absent-verified` |
 | S9 | `BodyComponent.KismetData`, `BodySounds`, `BodySet` and AnimTree nodes of the Beacon and BattleWalker packages | QA | § 4 | `found` |
-| S10 | Seeds: `entity_templates*.sql`, `body_components.sql`, `body_sets.sql` for the mechanical bodies | Repo | § 3 template column | `found` |
+| S10 | Seeds: `entity_templates*.sql`, `db/resources/Visuals/Seed/body_components.sql`, `db/resources/Visuals/Seed/body_sets.sql` for the mechanical bodies | Repo | § 3 template column | `found` |
 
 The `.pak` and `.fev` searches (S6, S8) ran on the QA tree only. The launcher tree holds no differing map or FEV file. The Editor tree's 652 differing maps were name-table scanned (S3, S4) but not byte-grepped for Matinee curve data.
 
 ## 3. Candidates
 
-Every row is ORIGINAL CLIENT VERIFIED (C18 Original client asset verified) for the clip, unless marked otherwise. The templates come from `db/resources/Entities/Seed/entity_templates.sql` and `entity_templates_debug_area_lineup.sql` (CURRENT CIMMERIA IMPLEMENTATION) and from [bindings-mechanical.md](../registry/bindings-mechanical.md). Package paths are under `CookedPC\Packages\Character\` in the QA tree.
+Every row is ORIGINAL CLIENT VERIFIED (C18 Original client asset verified) for the clip, unless marked otherwise. The templates come from `db/resources/Entities/Seed/entity_templates.sql`, `entity_templates_debug_area_lineup.sql` (1562-1570), `entity_templates_debug_area_roster.sql` (1396) and `entity_templates_beta_e1.sql` (2333) (CURRENT CIMMERIA IMPLEMENTATION) and from [bindings-mechanical.md](../registry/bindings-mechanical.md). Package paths are under `CookedPC\Packages\Character\` in the QA tree.
 
 | Body package (size, SHA-256 prefix) | Mesh export | Clip (export, length, frames, AnimSet) | Templates (mesh link) | Reading of the clip | Label |
 |---|---|---|---|---|---|
@@ -86,7 +86,7 @@ The Beacon is the best candidate because it is the only mechanical body with a f
 | Activation trigger | No cooked asset starts the cycle (§ 2.2 S4, S6, S7). The tree is `AnimTree` 22 to `SGWAnim_MaskChooser` 33 (`PlaybackChooser`, choice `Playback`) over the `Idle` node 10 and `SGWAnim_SequenceListPlayer` 34 (`Playback`, with an empty cooked `Sequences` list). A wake can play only as a one-shot on `Playback` | Original client asset verified | ORIGINAL CLIENT VERIFIED (tree); UNRESOLVED (trigger) |
 | Unfold | `Wakeup_PreBegin`, `Wakeup_Begin`, `Wakeup_End` (5.9 s together), then `Wakeup_Idle` or `Activate`. The order comes from the names | Original client asset verified | ORIGINAL CLIENT VERIFIED (clips); STRONGLY INFERRED (order) |
 | Deactivation | `Deactivate_Begin` (1.333 s) into `Deactivate_Idle` | Original client asset verified | ORIGINAL CLIENT VERIFIED (clips); STRONGLY INFERRED (order) |
-| Sounds by name | None. No FEV bank, `BodySounds` is empty, and the only `KismetData` entry is `Abilities` to `Death_MOB_StraegisBeacon` (export 25) | Not implemented in the inspected original build | ORIGINAL CLIENT VERIFIED (absence), QA, `absent-verified` |
+| Sounds by name | None. No FEV bank, `BodySounds` is empty, and the only `KismetData` entry is `Abilities` to `Death_MOB_StraegisBeacon` (export 25) | Not implemented in the inspected original build | ORIGINAL CLIENT VERIFIED (absence), QA tree build (`SGW.exe` 31,228,448 bytes), `absent-verified` |
 | Defensive posture | No guard or shield clip. The Beacon has `Hit` (11) and `sDeath1` (20) only | Not implemented in the inspected original build | ORIGINAL CLIENT VERIFIED (absence) |
 | Mechanical locomotion | None. The tree has no `BlendBySpeed` and the set has no walk or run clip. The Beacon is a stationary body | Original client asset verified | ORIGINAL CLIENT VERIFIED |
 | Vocalisations and threat sounds | None found (same searches as sounds) | Not implemented in the inspected original build | ORIGINAL CLIENT VERIFIED (absence) |
@@ -94,7 +94,7 @@ The Beacon is the best candidate because it is the only mechanical body with a f
 
 ### 4.2 What the server would send
 
-No original sequence row plays any Beacon clip (S6). A restoration would need a new sequence row in `db/resources/` with a one-shot NVP that names `Wakeup_Begin` (and so on), sent when the Beacon aggroes. That is new authoring (RECONSTRUCTED), not restoration. It needs an owner decision before a packet writes it. No client patch is needed for playback, because the BodySet already caches `Playback`. The one-shot NVP key and the chaining of several clips are not verified here (open item O3).
+No original sequence row plays any Beacon clip (S6). A restoration would need a new sequence row in `db/resources/` with a one-shot NVP that names `Wakeup_Begin` (and so on), sent when the Beacon aggroes. That is new authoring (RECONSTRUCTED), not restoration. It needs an owner decision before a packet writes it. Whether playback needs a client patch is STRONGLY INFERRED at most: the BodySet caches `Playback`, but what fills `SequenceListPlayer.Sequences` is unread (open item O3). The one-shot NVP key and the chaining of several clips are not verified here (open item O3).
 
 ### 4.3 The second candidate: BattleWalker (templates 70, 1569)
 
@@ -111,7 +111,7 @@ A turret transform is not an unfold, and the packet rule forbids assigning the r
 
 ## 5. A lead that is not asset evidence
 
-Two cooked dialogs (`CookedDataDialogs.pak` entries `_1514` and `_1566`) ask the player to activate drones at the Loop of Kon Garat. C18 Original client asset verified (the text). This names no body, mesh or template. Linking it to a drone body is UNRESOLVED and needs the mission's spawn data (open item O4).
+Two cooked dialogs (`CookedDataDialogs.pak` entries `_1514` and `_1566`) ask the player to activate drones at the Loop of Kon Garat. C18 Original client asset verified (the text). This names no body, mesh or template. Linking it to a drone body is UNRESOLVED and needs the mission's spawn data (open item O4). The seeds hold one body that fits: template 2333, the disabled malfunctioning drone (`MOB_Goauld_Drone` body, `entity_templates_beta_e1.sql`). Whether the dialogs mean it is UNRESOLVED; the drone has `PtoA` (§ 3), a passive-to-active clip, and no unfold clip.
 
 ## 6. Corrections and confirmations
 
@@ -129,4 +129,4 @@ Two cooked dialogs (`CookedDataDialogs.pak` entries `_1514` and `_1566`) ask the
 | O4 | Which bodies are the Kon Garat drones? | The mission's spawn and interaction rows for dialogs 1514 and 1566 |
 | O5 | Does any of the 652 differing Editor maps hold a Matinee that drives a Beacon or BattleWalker clip? | A Matinee track decoder over those maps; the name-table scan (S4) found no reference |
 
-Proposed client-patch rows: none. Playback needs no patch on either candidate. Adding sounds would need a new FEV bank (a client asset), which is already covered by the missing-sound rows (M7, M8) in [sound-inventory.md](sound-inventory.md).
+Proposed client-patch rows: none proposed. That playback needs no patch is STRONGLY INFERRED for the Beacon and UNRESOLVED for the BattleWalker turret set (§ 4.3). Adding sounds would need a new FEV bank (a client asset), which is already covered by the missing-sound rows (M7, M8) in [sound-inventory.md](sound-inventory.md).
