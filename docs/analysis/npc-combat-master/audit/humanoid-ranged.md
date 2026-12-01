@@ -31,8 +31,8 @@ All 44 rows carry these values in `db/resources/Entities/Seed/entity_templates*.
 - Class `mob`, flags 0, event set 570, no interaction set and no template patrol path.
 - **Event set 570.** This is the standard mob event set. It binds death event 5001 to sequence 1104, `KIS-abilities_human.Death` ([bindings-mechanical.md](../registry/bindings-mechanical.md) row 4). The server's death path does not read it: it sends event set 1025, sequence 2140, to the same script for every entity ([death-presentation.md](../re/death-presentation.md) § 1).
 - **Human death on screen.** UNRESOLVED (NM-C10 follow-up): [bindings-humanoid.md](../registry/bindings-humanoid.md) leaves the human death row open.
-- **Hit reaction.** The `HM_Animation` stance sets hold `sHit`, `cHit`, `sHitS` and `cHitS`: ORIGINAL CLIENT VERIFIED / Original asset verified ([bindings-humanoid.md](../registry/bindings-humanoid.md)). Whether a hit on an NPC plays one is intermittent on 1395 and fails on 24. UNRESOLVED (NM-C11 -> NM-D09, NM-D18). Pipeline: [hit-reaction-pipeline.md](../../../reverse-engineering/findings/hit-reaction-pipeline.md).
-- **Ability choice.** The AI uses the lowest-id ability that is off cooldown (`choose_npc_ability`), falling back to `NPC_DEFAULT_ABILITY` 592. CURRENT CIMMERIA IMPLEMENTATION.
+- **Hit reaction.** Most `HM_Animation` human stance sets (not `StaffMelee` or `StaffRanged`) hold `sHit`, `cHit`, `sHitS` and `cHitS`: ORIGINAL CLIENT VERIFIED / Original asset verified; the SMG stance set itself is UNRESOLVED (NM-D09, NM-D18) ([bindings-humanoid.md](../registry/bindings-humanoid.md)). Whether a hit on an NPC plays one is intermittent on 1395 and fails on 24. UNRESOLVED (NM-C11 -> NM-D09, NM-D18). Pipeline: [hit-reaction-pipeline.md](../../../reverse-engineering/findings/hit-reaction-pipeline.md).
+- **Ability choice.** `choose_npc_ability_within_reach` (`crates/cell-combat/src/cell/service/npc_ai/ability_select.rs`) picks an off-cooldown melee ability first when the target is inside melee reach (NC-20), then the lowest-id off-cooldown ability that reaches the target, else the unfiltered lowest-id pick (`choose_npc_ability`). A template with no ability set holds fire: `PLACEHOLDER_POLICY` is `Never` (NR-15), so 592 is not granted. CURRENT CIMMERIA IMPLEMENTATION.
 - **Assignment.** No ability-set assignment here is ORIGINAL CLIENT VERIFIED. That is the NM-E01 headline: [ability-evidence.md](../registry/ability-evidence.md).
 - **Aggro.** Faction 10 is hostile on sight. Faction 3 is the players' own faction, so a faction-3 NPC never attacks a player. An `aggression_override` on a spawn row replaces both: 3 is NEUTRAL (`db/resources/Worlds/Tables/spawnlist.sql` comment). Every `DebugArea_Gallery_<tid>` spawn sets override 3, so a gallery copy only fights after a player attacks it.
 - **Spawn counts.** As in [completion-matrix-world.md](../completion-matrix-world.md) and [completion-matrix-debug-area.md](../completion-matrix-debug-area.md). They are not repeated here.
@@ -93,7 +93,7 @@ Set 3 holds one ability, 559 Automatic Weapon Auto Attack. The set row ("NID gua
 ### 24 NID Guard
 - **Fields.** HM, `AR_H_SGC`, `WP_SMG_1A`, item 21, level 1, faction 10, set 3, loot 2, `use_cover` true. EARLIEST LEGACY DATA (legacy row).
 - **Assignment.** EARLIEST LEGACY DATA (ability-evidence, set 3 row).
-- **Preserve.** The twelve Cellblock guard posts (mess hall, barracks, hallways). Two Debug Area copies; the gallery one is neutral.
+- **Preserve.** The twelve Cellblock guard posts (mess hall, barracks, hallways). Three Debug Area copies: `DebugArea_Yard_Hostile_2`, `DebugArea_Ref_NID` (the Z12 test spawn) and `DebugArea_Gallery_24` (override 3, neutral).
 - **UAT (Z12, spawn 14300).** P8 F4. Fails: shot sound #4, impact effect #5, sync #6, hit animation #10. #7 moves to cover is uncertain (NM-B06 -> NM-B07). Current Cimmeria runtime observed, pre-fix.
 - **Acceptance.**
   - 24-1: approach `DebugArea_Ref_NID` -> it aggroes, plays the SMG shot animation and shows a muzzle flash and projectile.
@@ -333,11 +333,11 @@ Debug rows, all CURRENT CIMMERIA IMPLEMENTATION (ability-evidence, set 3 row). T
 
 ## Set 366: Op-CORE soldiers
 
-Set 366 holds 559 Automatic Weapon Auto Attack and 595 Automatic Weapon Melee AA. It is STRONGLY INFERRED (NR-12, [NR-12-ruling.md](../../npc-combat-v2/worknotes/NR-12-ruling.md); weapon map). Body: HM, `AR_H_Prisoner/PL/PT`, an SMG, item 21. The head varies.
+Set 366 holds 559 Automatic Weapon Auto Attack and 595 Automatic Weapon Melee AA. It is STRONGLY INFERRED (NR-12, [NR-12-ruling.md](../../npc-combat-v2/worknotes/NR-12-ruling.md); weapon map). Body: HM, `AR_Global.Prisoner_Boots` plus `AR_H_Clothing00` PL1 and PT1, an SMG, item 21. The head varies.
 
 The world rows are faction 1 or 3. They stay friendly (`live_db_b1_world_templates_stay_friendly`, NR-12), so set 366 only matters if a spawn overrides aggression. Only 1395 is hostile.
 
-The melee swing pick is the lowest id off cooldown, so 559 fires first and 595 when 559 waits. The SMG sequences are UNRESOLVED (NM-D09).
+Inside its melee reach an NPC takes an off-cooldown melee ability first (NC-20), so 595 swings at close range and 559 fires beyond it. The SMG sequences are UNRESOLVED (NM-D09).
 
 ### 174 Castle_OpCoreSoldier
 - **Fields.** Head_02, level 4, faction 1.
