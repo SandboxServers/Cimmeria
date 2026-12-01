@@ -30,7 +30,7 @@ and are the red circles it leaves a telegraph or a residue? It builds on
 
 No Beacon attack is evidenced in the inspected build. Its client assets describe a stationary relay that wakes,
 plays a sky-summon effect (Str-BeaconCall; what it summons is UNRESOLVED), links to Straegis Fighters and dies with a large one-shot burst. The
-only "Beacon attack" in the game today, ability 3510 "Beacon Pulse", is a Cimmeria reconstruction
+only "Beacon attack" in the game today, ability 3510 "Straegis Beacon Pulse", is a Cimmeria reconstruction
 (NR-34r option A). It reuses the Beacon's own sky-pillar effect, Str-StraegisBeacon00, on the
 player. The red circles are that pillar's rising ring sprites. They appear after the hit, deal no
 damage and loop forever, so they are residue, not a telegraph. They become a trail only because the
@@ -48,7 +48,7 @@ emitter rides a moving player.
 | Text 8094 `DN_Mb_Agnos_Straegis_Beacon_36-50` | TextStrings.pak `_8094` | empty display name | STRONGLY INFERRED / Original client asset verified |
 | Text 8634 `DN_Mob_PH_BetaE2_StraegisBeacon_Placeholder` | TextStrings.pak `_8634` | placeholder name | STRONGLY INFERRED / Original client asset verified |
 | Entity template 77 "Straegis Beacon" | seed entity_templates.sql:166 | body set `MOB_StraegisBeacon.BS_MOB_StraegisBeacon`, name 6979, ability set 386, event set 570 | STRONGLY INFERRED / Current Cimmeria implementation |
-| Item "Straegis beacon core" | seed items.sql:5182 | mission loot | STRONGLY INFERRED / Current Cimmeria implementation |
+| Item "Straegis beacon core" | seed items.sql:5182 | name matches the mission 636 objective; no id link | STRONGLY INFERRED / Current Cimmeria implementation |
 | Ability 3510 "Straegis Beacon Pulse" | seed abilities_npc_v2_beacon.sql (ability); effects_npc_v2_beacon.sql (effect 9180, "Beacon Pulse Damage") | HealthDamage 16, FocusDamage 80, cooldown 3, target type 2, event set 1509 | RECONSTRUCTED / Reconstructed (NR-34r) |
 
 The display names say the Beacon is an Agnos mob for levels 34 to 36, with a 36 to 50 variant whose
@@ -127,7 +127,7 @@ hostile. It ties the aggression to Fighters transmitting back through the Beacon
 the Beacon. C2: STRONGLY INFERRED. C18: Original client asset verified (the text), Strongly inferred
 (the reading).
 
-Items (`CookedDataItems.pak`): 2621 "Makeshift Beacon" and 2726 "Parts of a Beacon"; records 5146 "Straegis beacon core" (seed items.sql:5182, the mission 636 loot) and 3615 "Prisoner Tracking Beacon" (Internment Camp, unrelated; seed items.sql:12030) also mention a beacon.
+Items (`CookedDataItems.pak`): 2621 "Makeshift Beacon" and 2726 "Parts of a Beacon"; records 5146 "Straegis beacon core" (seed items.sql:5182; its name matches the mission 636 objective \"Recover a Straegis Beacon Core\", with no id link in either record) and 3615 "Prisoner Tracking Beacon" (Internment Camp, unrelated; seed items.sql:12030) also mention a beacon.
 None of the read records is a weapon. C15: `found`. C2: STRONGLY INFERRED. C18: Original client asset verified.
 
 ### 1.5 Kismet graphs that name it
