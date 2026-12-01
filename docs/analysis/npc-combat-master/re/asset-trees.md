@@ -76,7 +76,7 @@ Editor-only `.fsb` (72), by folder (count; names in the same folder, `Content\au
 
 Editor-only `.ini` and `.u`: `Config\` `DefaultLightmass.ini`, `SGWEditor.ini`, `SGWEditorKeyBindings.ini`, `SGWEditorUserSettings.ini`, `SGWEngine.ini`, `SGWGame.ini`, `SGWInput.ini`, `SGWLightmass.ini`, `SGWPort.ini`; `Content\Script\` `Core.u`, `Engine.u`, `GameFramework.u`, `GFxUI.u`, `GFxUIEditor.u`, `IpDrv.u`, `SGWEditor.u`, `SGWGame.u`, `UnrealEd.u`.
 
-The `Development\Src` tree the wave brief expected is **not present**: `Test-Path` on `Development\Src` is false. The only `Development` entry is `Development\README_Fix165.txt` (2008 bytes). This is the one correction to the packet's premise.
+The `Development\Src` is present one level above the census root, at `Editor-download\extracted\Development\Src` (names only: 4229 files, 2012 `.uc`, 918 `.cpp`, 839 `.h`; its `SGWGame` folder holds 51 files). `extracted\Development` also holds `README_Fix165.txt` (2008 bytes), `Src.rar` and `Src Fix121.rar`. The census root `SGWGame` contains none of this; its siblings under `extracted` are `Binaries`, `ChangeLog`, `Development`, `Engine` and `reports`.
 
 ## § 3 FMOD
 
@@ -116,7 +116,7 @@ Audit rows of [worknotes/known-limitation-audit.md](../worknotes/known-limitatio
 | 19 | Lo'taur and Prime pet event sets | `ability-evidence.md` line 283 | `Lo_taur`, `Lotaur`, `Prime` | miss (0 names) | not-searched-exhaustively; BD-L7 open |
 | 29 | Twilla upper half (OD-5) | `worknotes/NM-D22.md` | `Twilla` | hit: `CookedPC\Packages\Character\MOB_TwillaTree.upk` (package name) | owner-gated (OD-5); no change |
 | 32 | NM-D19 log names, BabyLenny 1557, G4 turret model | `worknotes/known-limitation-audit.md` row 32 | `HT-Building`, `Lenny`, `turret` | hit: `CookedPC\Packages\HT-Building_orig.upk` (editor-only, § 2); `CookedPC\Packages\Character\MOB_Lenny.upk`; turret: only `Content\audio\weapTau\turret\turret_gen.fev` and `.fsb`, no turret model by name (miss) | hit (`HT-Building_orig.upk`, `MOB_Lenny.upk`); turret model miss |
-| 33 | OD-2 option (c), "another client build" (`re/ashrak-weapon.md` lines 56, 258) | `owner-decisions.md` | `Wep-AG`, `Development` | hit: `CookedPC\Packages\Character\Wep-AG.upk` (editor-only, § 2); `Development\Src` miss (absent) | hit (`Wep-AG.upk`); C09b and C13c read it |
+| 33 | OD-2 option (c), "another client build" (`re/ashrak-weapon.md` lines 56, 258) | `owner-decisions.md` | `Wep-AG`, `Development` | hit: `CookedPC\Packages\Character\Wep-AG.upk` (editor-only, § 2); `Development\Src` hit: `extracted\Development\Src` (names only; C09b and C13c read it) | hit (`Wep-AG.upk`, editor-only; `Development\Src`); C09b and C13c read them |
 
 Rows 6 to 9 (ED `n/a`) and row 20 (ED `n/a`) are not searched in this census.
 
