@@ -13,14 +13,14 @@ A client restoration campaign (an animation tree, a socket, a map prop, a UI ass
 | `mod.rs` | 514 | `PatchSession`: open, append-only write, name and import helpers (`ensure_name_with_flags`), `level_export_index` |
 | `property_write.rs` | 480 | Tagged-property edits on existing exports (`set-properties`) |
 | `object_clone.rs` | 617 | Clones export subtrees between packages or within one; needs a `Level` export in both |
-| `property_remap.rs` | 333 | Remaps names and refs inside cloned data; `BINARY_STRUCTS` (12 atomic structs) and `OBJECT_ARRAYS` (9 names), SCALAR_ARRAYS (TargetWeight) |
+| `property_remap.rs` | 333 | Remaps names and refs inside cloned data; `BINARY_STRUCTS` (12 atomic structs) and `OBJECT_ARRAYS` (9 names), `SCALAR_ARRAYS` (`TargetWeight`) |
 | `struct_write.rs` | 330 | `Struct` and `StructArrayAppend` values: tagged elements (donor-seeded, then overridden) and raw `Vector`/`Rotator` |
-| `host_splice.rs` | 180 | Registers a clone: level `Actors` array, parent `SequenceObjects`; read_level_actors shared with verify |
+| `host_splice.rs` | 180 | Registers a clone: level `Actors` array, parent `SequenceObjects`; `read_level_actors` shared with verify |
 | `name_audit.rs` | 194 | Finds property names the client would read as `None` (name load bits) |
 | `raw_tables.rs` | 299 | Byte-exact name, import and export table entries |
 | `depends.rs` | 120 | The depends table: one list per export (depends_list, add_depends) |
-| `export_create.rs` | 501 | New exports in a package with no Level, and CloneOf subtree clones (a donor that refers to itself or to its subobjects is refused); clone_subtree_mapped |
-| `subtree_verified.rs` | 132 | `clone-subtree`: a CloneOf-style subtree clone from the command line, with the parent's depends wiring and check 4 tail lengths, --map redirects; installs only when verify passes (unit-tested on synthetic packages) |
+| `export_create.rs` | 501 | New exports in a package with no Level, and CloneOf subtree clones (a donor that refers to itself or to its subobjects is refused); `clone_subtree_mapped` |
+| `subtree_verified.rs` | 132 | `clone-subtree`: a CloneOf-style subtree clone from the command line, with the parent's depends wiring and check 4 tail lengths, `--map` redirects; installs only when verify passes (unit-tested on synthetic packages) |
 | `layout.rs` | 21 | Where an export's serialized properties start |
 | `property_values.rs` | 61 | Value encoders for string and object-array tagged edits; read-modify-write of an object-ref array |
 | `verify.rs` | 478 | verify: reopen, append-only prefix, touched-export and object-ref checks, Level actor-list splice |
