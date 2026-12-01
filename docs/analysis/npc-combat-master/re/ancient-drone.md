@@ -160,7 +160,7 @@ For the orchestrator. `work-packets-ad4c.md` line 170 asks K08 and D17 to add th
 | D17-A1 | Hover idle: the server sends no animation for idle; the stock tree plays `Idle1`/`Idle2_Idle` itself. Probe: `TEST ONLY / NOT TESTED LIVE` drone at rest shows the idle hover | step 2 | STRONGLY INFERRED |
 | D17-A2 | Locomotion: a moving drone shows the `run` frame; the row records it as Known limitation, not a server bug | step 3 | ORIGINAL CLIENT VERIFIED (asset) |
 | D17-A3 | Turning: whole-pawn yaw at the server cap (20000 units/s); the row links D-NM34 and passes only on its decision | step 4 | CURRENT CIMMERIA IMPLEMENTATION |
-| D17-A4 | Hover height: the spawn Z puts the drone off the ground the way it looked in 2009, or the row is UNRESOLVED; the row also records that the movement tick clamps a moving NPC's Y to the navmesh floor, so a hover height survives only while the drone stands still | § 3 | UNRESOLVED |
+| D17-A4 | Hover height: the spawn Z puts the drone off the ground at the height the original client showed it (no source gives that height; UNRESOLVED), or the row is UNRESOLVED; the row also records that the movement tick clamps a moving NPC's Y to the navmesh floor, so a hover height survives only while the drone stands still | § 3 | UNRESOLVED |
 | D17-A5 | Attack, hit and death rows stay `client-patch` until K08 lands; without K08 the server rows play nothing | step 2 | ORIGINAL CLIENT VERIFIED (absence) |
 | D17-A6 | Sound: none (M7); effects: the generic event sets 300 and 15 are recorded as Not tested on this body | step 5 | Known limitation / Not tested |
 
