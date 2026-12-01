@@ -432,6 +432,7 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-T04](work-packets-ad4a.md#nm-t04-movement-and-rotation-integration-for-remote-pawns-re) | Movement and rotation integration for remote pawns (RE) (ad4) | H0 | Ready | none | addendum 4 § 7.3, § 9 |
 | [NM-T05](work-packets-ad4a.md#nm-t05-yaw-trace-for-the-turning-scenarios-pinning-test) | Yaw trace for the turning scenarios (pinning test) (ad4) | H1 | Ready | none | addendum 4 § 7.4 |
 | [NM-D29](work-packets-ad4a.md#nm-d29-rooted-bodies-never-turn-or-move-and-fire-in-any-direction-twilla) | Rooted bodies never turn or move, and fire in any direction (Twilla) (ad4) | H1 | Ready | none (D-NM35 default shipped) | addendum 4 § 2, § 14 |
+| [NM-T08](work-packets-ad4a.md#nm-t08-older-yaw-path-docs-agree-with-nm-t01-and-nm-t04-docs) | Older yaw-path docs agree with NM-T01 and NM-T04 (docs) (ad4) | H1 | BlockedDependency | wave H0 merged | addendum 4 § 7 (wave-H0 ruling) |
 | [NM-A28](work-packets-ad4a.md#nm-a28-tests-for-the-a4-synchronization-checks-her--92) | Tests for the A4 synchronization checks (her § 9.2) (ad4) | H1 | BlockedDependency | #2135 merged | addendum 4 § 9.2 |
 | [NM-S01](work-packets-ad4b.md#nm-s01-original-state-transitions-and-aggro-presentation-re) | Original state transitions and aggro presentation (RE) (ad4) | H2 | Ready | none | addendum 4 § 8 |
 | [NM-S02](work-packets-ad4b.md#nm-s02-aggro-presentation-registry) | Aggro presentation registry (ad4) | H2 | BlockedDependency | NM-S01 | addendum 4 § 8 |
@@ -451,7 +452,7 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-M03](work-packets-ad4c.md#nm-m03-mandatory-scenario-matrix-her--201) | Mandatory scenario matrix (her § 20.1) (ad4) | H4 | BlockedDependency | NM-M01 | addendum 4 § 20.1 |
 | [NM-F08](work-packets-ad4c.md#nm-f08-realistic-encounter-site-registry) | Realistic encounter site registry (ad4) | H4 | Ready | none | addendum 4 § 19 |
 | [NM-C15b](work-packets-ad4c.md#nm-c15b-historical-client-census-beyond-the-editor-download-tree) | Historical-client census beyond the Editor-download tree (ad4) | C4 | BlockedDependency | NM-C15a merged into the C4 integration branch | addendum 4 § 6 |
-| [NM-T06](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Turning fix specification (gate) (ad4) | H5 | BlockedDependency | NM-P01, T01..T04 merged; D-NM34 | addendum 4 § 7 |
+| [NM-T06](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Turning fix specification (gate) (ad4) | H5 | BlockedDependency | NM-P01, T01..T04, T08 merged; D-NM34 | addendum 4 § 7 |
 | [NM-T07](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Turning implementation (gate) (ad4) | H5 | BlockedDependency | NM-T06; D-NM34 | addendum 4 § 7 |
 | [NM-S03](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Aggro presentation implementation (gate) (ad4) | H5 | BlockedDependency | NM-S02; D-NM39 | addendum 4 § 8 |
 | [NM-D25](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | ScavDog implementation list (gate) (ad4) | H5 | BlockedDependency | NM-D24, T04, V00 | addendum 4 § 12 |
@@ -518,7 +519,7 @@ Each wave ships as one PR from its integration branch (D-NM18); details in [work
 | G2 | 3 | Final lab run, tester retest, fix packets | G1, E3, K1b and K2 merged; V1-V4 run; lab yes; colo deploy | `npc-combat-master/g2-integration` | NM-G03, G04, then G05 | BlockedDependency |
 | G3 | 2 | Campaign review and close-out | G2 done | `npc-combat-master/g3-integration` | NM-G06, then G07 | BlockedDependency |
 | H0 | 6 | Provenance and turning research (addendum 4, P0; docs and RE) | now | `npc-combat-master/h0-integration` | NM-P01, T01, T02, T03a, T03b, T04 | Ready |
-| H1 | 3 | Yaw trace pins, rooted bodies, A4 synchronization tests | T05, D29 now; A28 after #2135 | `npc-combat-master/h1-integration` (T05, D29); A28 its own PR | NM-T05, D29; A28 | Ready (T05, D29); A28 BlockedDependency |
+| H1 | 4 | Yaw trace pins, rooted bodies, A4 synchronization tests | T05, D29 now; A28 after #2135; T08 after H0 merges | `npc-combat-master/h1-integration` (T05, D29); A28 and T08 each their own PR | NM-T05, D29; A28; T08 | Ready (T05, D29); A28 BlockedDependency; T08 BlockedDependency |
 | H2 | 6 | State and aggro presentation, ability execution registry, tactics, ScavDog dossier | S01, B14, D24 now | one PR per packet | NM-S01, S02, A29, A30, B14, D24 | Ready (S01, B14, D24) |
 | H3 | 6 | Beacon, Twilla, Drone, Jaffa, Horden, ownership evidence | D32 after #2137 | one PR per packet | NM-D26, D30, D31, D32, D33, O01 | Ready (all but D32) |
 | H4 | 5 | Audit method, completion and scenario matrices, health-bar RE, realistic sites | M02 after M01 and #2137; M03 after M01 | one PR per packet | NM-O04, M01, M02, M03, F08 | Ready (O04, M01, F08) |
