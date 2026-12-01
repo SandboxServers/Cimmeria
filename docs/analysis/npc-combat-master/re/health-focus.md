@@ -18,6 +18,8 @@ C2 labels: ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPL
 
 Each search carries one of the ten C15 statuses of [work-packets-ad4c.md](../work-packets-ad4c.md) and names its tree. "Original client verified" here always means read from a shipped file, never seen running.
 
+**Excluded with evidence** means the searches named in the row found no link, at the C15 status shown; it is not proof of absence. A row whose question depends on an unread source says "no gap shown" instead and lists the source under Open items.
+
 **Legacy Python caveat.** The campaign labels `deprecated/python/` EARLIEST LEGACY DATA. Its *names and argument lists* mirror the original `.def`s, but several *values* are the emulator authors' own. The Focus-to-Health spillover divisor (`/300`) is one: [combat-formulas-status.md](../../../reverse-engineering/findings/combat-formulas-status.md) line 74 classes it FAN-GUESS. Rows below separate legacy names (EARLIEST LEGACY DATA) from legacy values (RECONSTRUCTED where marked so).
 
 ## Trees searched
@@ -63,10 +65,10 @@ SGW-C01e ([historical-evidence.md](../registry/historical-evidence.md) lines 46 
 
 ### 3. Ability effectiveness (does the attacker's Focus scale their abilities?)
 
-- **Original evidence.** No effect or ability text scales output by the user's Focus (pak scan, C15 `not found by the searches performed`). `Ability.xsd` (not re-read in this packet; see ability-system.md:389) was not read, so whether it has a Focus field is UNRESOLVED; C15 `not searched exhaustively` for the schema. No `SGW.exe` string ties Focus to accuracy or effectiveness (C15 `not searched exhaustively`, strings only).
+- **Original evidence.** No effect or ability text scales output by the user's Focus (pak scan, C15 `not found by the searches performed`). `Ability.xsd` (named at `docs/gameplay/ability-system.md:389`; not read in this packet), so whether it has a Focus field is UNRESOLVED; C15 `not searched exhaustively` for the schema. No `SGW.exe` string ties Focus to accuracy or effectiveness (C15 `not searched exhaustively`, strings only).
 - **C2.** UNRESOLVED; no positive evidence for a link.
 - **Current server.** `none`: `crates/cell-combat/src/cell/combat/damage/qr.rs:50` (`calculate_qr`) has no Focus term.
-- **Gap and disposition.** No gap shown. **Excluded with evidence** (pak searches above; the schema was not read) unless a later native read finds a term; the native read stays open (Open items).
+- **Gap and disposition.** No gap shown in the ability and effect text or the `SGW.exe` strings. The schema read and a native read stay open (Open items).
 
 ### 4. Suppression
 
@@ -84,10 +86,10 @@ SGW-C01e ([historical-evidence.md](../registry/historical-evidence.md) lines 46 
 
 ### 6. Ability execution (costs, interrupts)
 
-- **Original evidence.** Costs: no ability text names a Focus cost (0 hits). Costs are ammunition (149 descriptions) or gigajoules (22, for example A1539). `Ability.xsd` (not re-read in this packet; see ability-system.md:389) was not read, so whether it has a cost field is UNRESOLVED; C15 `not searched exhaustively` for the schema. Interrupts: 19 abilities and 18 effects name interruption; 4 abilities carry a Focus damage column (for example E722 "Interrupting Shot Damage"), and A811 "Concentration: Focused" grants interruption resistance (link by name only). `entities/defs/interfaces/SGWAbilityManager.def:88-93` declares `bIgnoreFocus` beside `bIgnoreHealth` (`:82-86`), and `SGW.exe` has `Event_SlashCmd_SetIgnoreFocus` (VA `0x18415b0`) and a non-negative-amount error string for the Focus value (`0x19adce0`, paraphrased), which reads as a GM setter. C15 `confirmed original asset` (paks, `.def`); `not searched exhaustively` (exe).
-- **C2.** ORIGINAL CLIENT VERIFIED that no authored ability spends Focus. What `bIgnoreFocus` ignores: UNRESOLVED (a GM toggle like `bIgnoreHealth` is STRONGLY INFERRED from the pairing; its target is not known).
+- **Original evidence.** Costs: no ability text names a Focus cost (0 hits; description text only, C15 `not found by the searches performed`). Costs are ammunition (149 descriptions) or gigajoules (22, for example A1539). `Ability.xsd` (named at `docs/gameplay/ability-system.md:389`; not read in this packet), so whether it has a cost field is UNRESOLVED; C15 `not searched exhaustively` for the schema. Interrupts: 19 abilities and 18 effects name interruption; 4 abilities carry a Focus damage column (for example E722 "Interrupting Shot Damage"), and A811 "Concentration: Focused" grants interruption resistance (link by name only). `entities/defs/interfaces/SGWAbilityManager.def:88-93` declares `bIgnoreFocus` beside `bIgnoreHealth` (`:82-86`), and `SGW.exe` has `Event_SlashCmd_SetIgnoreFocus` (VA `0x18415b0`) and a non-negative-amount error string for the Focus value (`0x19adce0`, paraphrased), which reads as a GM setter. C15 `confirmed original asset` (interrupt names, `.def`); `not searched exhaustively` (exe).
+- **C2.** UNRESOLVED whether any ability spends Focus: no ability description names a Focus cost (0 of 1886, text only), and the schema was not read. What `bIgnoreFocus` ignores: UNRESOLVED (a GM toggle like `bIgnoreHealth` is STRONGLY INFERRED from the pairing; its target is not known).
 - **Current server.** Costs: `none` (no Focus cost path). Interrupts: `crates/cell-combat/src/cell/effects/interrupt.rs:44,133` use interruption resistance and coordination, no Focus. `bIgnoreFocus`: `none`.
-- **Gap and disposition.** Focus cost: **excluded with evidence** (0 of 1886 abilities). Interrupt link: no gap shown beyond A811's name. `bIgnoreFocus`: **blocked** on a native read (Open items).
+- **Gap and disposition.** Focus cost: no gap shown in the description text (0 of 1886 abilities); the schema read stays open (Open items). Interrupt link: no gap shown beyond A811's name. `bIgnoreFocus`: **blocked** on a native read (Open items).
 
 ### 7. Defence
 
@@ -123,10 +125,10 @@ SGW-C01e ([historical-evidence.md](../registry/historical-evidence.md) lines 46 
 |---|---|---|
 | 1 Vulnerability | Yes, 5 effects, 8 abilities | New packet; composition RECONSTRUCTED (owner call, no decision id) |
 | 2 Mitigation | No | RECONSTRUCTED (owner call, no decision id) keep or drop |
-| 3 Effectiveness | No | Excluded with evidence |
+| 3 Effectiveness | No | No gap in text; schema unread |
 | 4 Suppression | Yes, state and F-heavy attacks | New packet (E2710); state meaning blocked |
 | 5 Recovery | Yes, pool, regen, heals, drains | New packet (drains); NPC regen RECONSTRUCTED (owner call, no decision id) |
-| 6 Execution | Costs: no. `bIgnoreFocus`: yes | Cost excluded; `bIgnoreFocus` blocked |
+| 6 Execution | Costs: no. `bIgnoreFocus`: yes | No cost in text, schema unread; `bIgnoreFocus` blocked |
 | 7 Defence | Name only | Excluded with evidence |
 | 8 Cover | No | Excluded with evidence |
 | 9 Crowd control | Placeholder only | Excluded with evidence |
@@ -135,9 +137,10 @@ SGW-C01e ([historical-evidence.md](../registry/historical-evidence.md) lines 46 
 ## Open items
 
 - A native read (Ghidra MCP or headless) of the `SGW.exe` functions behind `SeqEvent_FocusMonitor` parameters, the suppression state flag (2048) and `Event_SlashCmd_SetIgnoreFocus`. Each could move a row from UNRESOLVED or blocked to answered. Not run here: no Ghidra instance was running.
+- Read `Ability.xsd` (named at `docs/gameplay/ability-system.md:389`; its tree was not located in this packet) for a Focus field (row 3) and a Focus cost field (row 6). Either finding reopens that row.
 - Rows 1, 2, 5 and 10 need an owner decision that does not exist yet; D-NM45 covers group tactics and cover only.
 - The launcher and Editor trees were not read; a match there would be `original asset in another distribution`.
 
 ## Conclusion
 
-Original data shows Focus as a pool that attacks damage beside Health, that buffs raise and heal, that drains lower, and that some executes test (under 25 % or 50 %). It shows no Focus cost, no Focus-scaled effectiveness, and no link to defence, cover or crowd control. **Focus is not shown to be a second health bar**: beyond the authored F/H damage pairs and the low-Focus executes, no original file says Focus shields Health. The overflow-and-spillover model in the current server (`crates/cell-effect-scripts/src/cell/effects/scripts.rs:343-458`) is the legacy emulator's (FAN-GUESS). **No formula or number is proposed** by this document.
+Original data shows Focus as a pool that attacks damage beside Health, that buffs raise and heal, that drains lower, and that some executes test (under 25 % or 50 %). Its ability and effect text names no Focus cost and no Focus-scaled effectiveness (the `Ability.xsd` schema was not read), and the searches found no link to defence, cover or crowd control. **Focus is not shown to be a second health bar**: beyond the authored F/H damage pairs and the low-Focus executes, no original file says Focus shields Health. The overflow-and-spillover model in the current server (`crates/cell-effect-scripts/src/cell/effects/scripts.rs:343-458`) is the legacy emulator's (FAN-GUESS). **No formula or number is proposed** by this document.
