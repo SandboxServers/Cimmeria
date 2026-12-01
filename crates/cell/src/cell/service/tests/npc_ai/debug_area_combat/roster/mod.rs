@@ -14,6 +14,7 @@ mod carnosaur;
 mod convergence_investigation;
 mod firearms;
 mod goauld;
+mod hold_distance_investigation;
 mod hold_fire;
 mod jaffa;
 mod lenny;
