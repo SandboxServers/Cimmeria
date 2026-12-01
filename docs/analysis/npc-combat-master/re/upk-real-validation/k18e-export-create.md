@@ -6,7 +6,7 @@ Offline only. No lab, no SGW.exe, no write under the client install. Tools saw o
 
 ## Summary
 
-U11 verified on copies (e-socket Properties, e-clone-of CloneOf); U12 failed (e-branch: remap of TargetWeight; leaf clone verified on copies: e-leaf, e-wire); U13 verified on copies (e-new-class); U15 failed (e-branch: no clone produced); U23 verified on copies (check 7 line of e-socket, e-new-class, e-leaf).
+U11 verified on copies (e-socket Properties, e-clone-of CloneOf); U12 failed (e-branch rerun after NM-K18-FU15 passes TargetWeight and stops at the sibling ref Children Anim 21, not cloned; leaf clone verified on copies: e-leaf, e-wire); U13 verified on copies (e-new-class); U15 failed (e-branch: no clone produced; the sibling ref is refused); U23 verified on copies (check 7 line of e-socket, e-new-class, e-leaf).
 
 ## Setup
 
@@ -50,6 +50,7 @@ Paths shown as `stock\` and `out\`. Every `verify` printed 7 ok lines and exit 0
 | e-leaf | U12 | twilla | `clone-subtree stock\MOB_TwillaTree.upk stock\MOB_TwillaTree.upk out\e-leaf.upk --root 21 --outer 41 --rename K18Seq --depends-parent 41`; `verify` | 0; 0 | 7 ok | 0 findings, 200 audited | `cloned 1 exports: 200..200`; new export #199 [200] `K18Seq` class AnimNodeSequence, outer 41, 296 b (same size as the source) | verified on copies |
 | e-wire | U7 on Children, after U12 | twilla | `set-properties out\e-leaf.upk out\e-wire.upk --edits json\e-wire.json`; `verify stock\MOB_TwillaTree.upk out\e-wire.upk --touched 17` | 0; 0 | 7 ok | 0 findings, 200 audited | `--properties 16`: `Children` count word 1 to 2; the Anim refs read by the tag layout are 21 (stock) and now 21 and 200 (the clone) | verified on copies |
 | e-branch | U12, U15 | twilla | `clone-subtree stock\MOB_TwillaTree.upk stock\MOB_TwillaTree.upk out\e-branch.upk --root 17 --outer 41 --rename K18Branch --depends-parent 41` | 1 | not run (no output) | not run | none: no output written | failed: `ERROR: Parse error: cannot remap property TargetWeight (ArrayProperty, 8 bytes): Parse error: element 0 is not a tagged struct and TargetWeight is not a known object array (Parse error: property list ran off the end at 4 (no None terminator))`; proposed fix NM-K18-FU15 (architect to name) |
+| e-branch (NM-K18-FU15 rerun) | U12, U15 | twilla | `clone-subtree stock\MOB_TwillaTree.upk stock\MOB_TwillaTree.upk out\e-branch.upk --root 17 --outer 41 --rename K18Branch --depends-parent 41` (unchanged; fresh copy in scratch `fu15`) | 1 | not run (no output) | not run | none: no output written | failed: `ERROR: Parse error: cannot remap property Children (ArrayProperty, 184 bytes): Parse error: data references source export 21 (MOB_TwillaTree_Animtree_Bottom.AnimNodeSequence), which is not being cloned`. TargetWeight now passes; the line has no `is not a tagged struct`; fix NM-K18-FU12 |
 
 ### U23 check 7 lines
 
@@ -62,6 +63,12 @@ Each shows the AnimTree's or mesh's list extended by 1 ref and 1 new list (U23 v
 ### e-branch and U15
 
 e-branch fails before any clone is written, so the question "each cloned Children ref points at a cloned export or the source's export" has no answer: U15 failed (no clone to read back). The cause is not the expected sibling-ref refusal: the first failure is the remap of `TargetWeight` (a float array, 8 bytes) inside the AnimNodeBlendList, which is not on the remapper's object-array list, so it falls through to the tagged-struct reader and fails there. Proposed fix packet (architect to name): `NM-K18-FU15` (property remap must skip scalar arrays such as TargetWeight, and then rerun e-branch to see whether the sibling-ref refusal follows, given that every node is outered to the AnimTree). Not fixed here.
+
+### NM-K18-FU15 rerun
+
+Offline, on a fresh copy of the original MOB_TwillaTree.upk (scratch `fu15`; verified offline on copies only, no lab, no client load). The copy and the original hashed 30b5840eb7307bf86947d5700d16559f31266f1e5da70e4806bcc946e4015ead before and after the run (equal to KV-1; unchanged). Build: `lane.ps1 cargo build -p cimmeria-upk --release --bin upk_patch --bin upk_info`, status=ok. upk_patch.exe sha256 7a41ddd2e9dbc481243b65e0770138287928e019be3b994fc384de674ee0e462; upk_info.exe sha256 fe02811f51648d4430a6d184a6a12f28d7cb599f9d1d1b8e8ac96574b9a58da2.
+
+The run exits 1 on the sibling ref, as ruled: the `Children` array (184 bytes) reaches source export 21, an AnimNodeSequence outered to the AnimTree and not in the subtree, which the remapper refuses. No `--expect` was needed because no output was produced and no verify ran. The next fix is NM-K18-FU12 (`clone-subtree --map`).
 
 ## JSON and failures
 
