@@ -316,7 +316,7 @@
 
 **Goal.** Apply the `architect` rows of `registry/assignment-proposals*.md` (evidence-backed) and the OD-8 groups the owner approved, and the `ability` rows of `registry/roster-defects*.md`. Every other defect category goes to wave E3 (NM-E11..E15, [work-packets-e3.md](work-packets-e3.md)). Split into several packets at gate if more than about eight templates change.
 
-**Gate.** Spec at gate from NM-E07.
+**Gate.** Spec at gate from NM-E07. Rows whose Defect says `category by default` (including section rows for untraced sequences) are rerouted at this gate to the category the trace shows; NM-E08 makes no ability-set change for them.
 
 **Files.**
 
