@@ -246,10 +246,10 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 
 | Claim | Sources that agree | Sources that conflict | Winner under C18 |
 |---|---|---|---|
-| NPCs take cover and flank | SGW-C01c, SGW-C03b, SGW-C06a (statements), SGW-H06-d, SGW-H01-h (recollection) | none | None yet decides it: a client script or asset finding would win; until then STRONGLY INFERRED as design intent |
+| NPCs take cover and flank | SGW-C01c, SGW-C03b, SGW-C06a (statements), SGW-C01i, SGW-C01k, SGW-C01o, SGW-H06-d, SGW-H01-h (recollection) | none | None yet decides it: a client script or asset finding would win; until then STRONGLY INFERRED as design intent |
 | Cover is hand-placed, neither destructible nor mobile | SGW-C02b, SGW-H02-f (cover elements placed in the world) | none | Cover-element placement in the cooked packages decides; statements only direct |
 | Combat is maneuver and tactics, not a hit-point battle | SGW-C02a, SGW-C01a, SGW-C03a | none | Hit-resolution formulas or binary data decide; statements only direct |
-| Enemy AI is smart and reacts to the situation | SGW-C06a, SGW-C03b, SGW-C01c | none | AI scripts in the cooked packages decide; no class here sets a behaviour |
+| Enemy AI is smart and reacts to the situation | SGW-C06a, SGW-C03b, SGW-C01c, SGW-C01k | none | AI scripts in the cooked packages decide; no class here sets a behaviour |
 | A mini-game can distract an enemy guard | SGW-C02c | none | Guard AI scripts in the cooked packages decide |
 | Cover direction is shown to the player | SGW-C01b, SGW-C01f | none | Needs an asset or Lua finding; lower classes only direct the search |
 | Cover maths ran in C++ not Python | SGW-C04a | none | Binary finding wins; the search is open |
@@ -257,10 +257,13 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | Combat system was advanced versus unfinished | SGW-H04-g (Klug: the combat system itself worked; level building was the bottleneck). The L14 reporter's remark that it "survived the prototype phase" is not a developer statement and is not counted. | SGW-H06-e | An asset or binary finding wins; no `Known limitation` without the C15 search |
 | Focus lowers survivability | SGW-C01e | none | Ability and effect data decides |
 | Original sound arrived late by distance | SGW-H01-g (recollection: the delay grew with distance, a designed effect) | none | `re/sound-inventory.md` and A26b decide the value |
+| Combat is mostly at range; enemies shoot instead of rushing into melee | SGW-C01p, SGW-C01g | none | AI scripts and ability range data in the cooked packages decide; statements only direct |
+| Goa'uld staff weapons are slow and heavy with piercing beam shots; the zat is short-range and fast | SGW-C02d, SGW-C01m | none | Staff and zat ability data and projectile scripts decide; statements only direct |
 
 ## Open items
 
 - SGW-H04-f and SGW-H04-g: the transcript is untimed; the level-building remark is placed in the 55:10 chapter by topic switch only.
 - SGW-C15 to SGW-C22: footage, featurette and trailer chapters are Unresolved; not watched, no source or date.
 - SGW-C23 to SGW-C26: the Bernert and Toole interview bodies and the linked stargateworlds.com interviews are not read for combat; Unresolved.
+- SGW-C45, SGW-C46, SGW-C48, SGW-C50, SGW-C51, SGW-C55, SGW-C59, SGW-C60 (Ten Ton Hammer pages) and SGW-C76 to SGW-C80 (GameSpot video, news and listing pages; one Escapist news page): Unresolved; not read or not watched.
 - Wayback timestamps for L01-L10 and L12-L17 were rechecked on 2026-12-01 (rule 5); L07-L10 and L17 read `none`.
