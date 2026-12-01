@@ -118,6 +118,20 @@ fn parse_pairs(s: &str) -> Vec<(usize, usize)> {
         .collect()
 }
 
+/// Parse `--map SRC:DST,...` into object refs. A value that does not fit in
+/// i32 is an error, not a wrapped ref.
+fn map_refs(s: &str) -> Result<Vec<(i32, i32)>, String> {
+    parse_pairs(s)
+        .into_iter()
+        .map(|(a, b)| {
+            let to_ref = |v: usize| {
+                i32::try_from(v).map_err(|_| format!("invalid reference {v}: does not fit in i32"))
+            };
+            Ok((to_ref(a)?, to_ref(b)?))
+        })
+        .collect()
+}
+
 fn refuse_in_place(input: &str, output: &str) {
     let same = Path::new(input).canonicalize().ok() == Path::new(output).canonicalize().ok()
         && Path::new(output).exists();
@@ -432,10 +446,7 @@ fn main() {
                     .unwrap_or_else(|| usage())
             };
             // 1-based refs, unlike clone-objects --map (0-based).
-            let pairs: Vec<(i32, i32)> = parse_pairs(flag(&args, "--map").unwrap_or(""))
-                .into_iter()
-                .map(|(a, b)| (a as i32, b as i32))
-                .collect();
+            let pairs = map_refs(flag(&args, "--map").unwrap_or("")).unwrap_or_else(|e| fail(&e));
             let req = SubtreeRequest {
                 root: number("--root"),
                 outer: number("--outer"),
@@ -490,5 +501,18 @@ fn main() {
             }
         }
         _ => usage(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::map_refs;
+
+    #[test]
+    fn map_refs_rejects_a_value_outside_i32() {
+        assert_eq!(map_refs("1:2,30:40").unwrap(), vec![(1, 2), (30, 40)]);
+        // 2^32 + 1 truncates to 1 under `as i32`; the checked conversion rejects it.
+        assert!(map_refs("4294967297:2").is_err());
+        assert!(map_refs("2:2147483648").is_err());
     }
 }
