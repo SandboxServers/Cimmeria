@@ -1,13 +1,14 @@
 //! The `clone-subtree` run: clones one export subtree of a package (the same
 //! one or another) under a stock export of the target, wires the parent's
 //! depends list, and verifies the result against the input. The command-line
-//! form of [`export_create::clone_subtree`], which leaves the parent wiring and
+//! form of [`export_create::clone_subtree`] and
+//! [`export_create::clone_subtree_mapped`], which leave the parent wiring and
 //! the tail lengths to its caller.
 //!
 //! Nothing is installed unless every check passes. The result is checked on
 //! synthetic packages only (unit tests); it is not proof that a client loads it.
 
-use super::export_create::clone_subtree;
+use super::export_create::clone_subtree_mapped;
 use super::object_clone::children_of;
 use super::property_write::{export_index, list_start, walk};
 use super::verify::{verify, Expect, VerifyReport};
@@ -29,6 +30,8 @@ pub struct SubtreeRequest<'a> {
     pub rename: Option<&'a str>,
     /// A stock export of the target whose depends list gets the new root.
     pub depends_parent: Option<i32>,
+    /// Source export -> target export redirects for refs outside the subtree (1-based).
+    pub map: &'a [(i32, i32)],
 }
 
 /// Clones `req.root`'s subtree from `source` into `target_in` and writes `output`.
@@ -60,7 +63,7 @@ pub fn clone_subtree_verified(
         }
     }
     let order = subtree_order(&src, req.root)?;
-    let refs = clone_subtree(&mut target, &src, req.root, req.outer, req.rename)?;
+    let refs = clone_subtree_mapped(&mut target, &src, req.root, req.outer, req.rename, req.map)?;
     if refs.len() != order.len() {
         return bad("subtree order mismatch");
     }

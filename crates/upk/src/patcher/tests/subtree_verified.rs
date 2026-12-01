@@ -33,6 +33,7 @@ fn request(depends_parent: Option<i32>) -> SubtreeRequest<'static> {
         outer: 1,
         rename: None,
         depends_parent,
+        map: &[],
     }
 }
 
