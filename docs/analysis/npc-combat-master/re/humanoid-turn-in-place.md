@@ -1,7 +1,7 @@
 # Humanoid turn-in-place: upper body, lower body, thresholds (NM-T02)
 
 > **Diataxis type**: reference (evidence record)
-> **Audience**: NM-T06 (what the server must send), NM-T01/T05/T07, NM-P01 and the R1/R2 rows of the reopen list (`addendum-4-disposition.md`, on the ledger branch)
+> **Audience**: NM-T06 (what the server must send), NM-T01/T05/T07, NM-P01 and the R1/R2 rows of the reopen list ([addendum-4-disposition.md](../addendum-4-disposition.md))
 > **Scope**: static reads only: headless Ghidra on the QA `SGW.exe`, cooked packages read through `tools/upk_parser.py`, the Editor-download UnrealScript source, and the current Rust code. Nothing here was seen in a running client: every result is `TEST ONLY / NOT TESTED LIVE`.
 > **Campaign**: [npc-combat-master](../README.md). Packet: NM-T02 (docs only, no code, no seed).
 

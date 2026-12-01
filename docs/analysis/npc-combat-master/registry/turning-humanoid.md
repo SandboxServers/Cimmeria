@@ -1,6 +1,6 @@
 # Turning and locomotion registry: humanoid species (NM-T03a)
 
-Packet: NM-T03a (docs only, no runtime change). Answers Lomiada's addendum § 7.2 for humanoids; creatures are NM-T03b. Spec: `work-packets-ad4a.md`, section `NM-T03a`. Body-set list: [bindings-humanoid.md](bindings-humanoid.md).
+Packet: NM-T03a (docs only, no runtime change). Answers Lomiada's addendum § 7.2 for humanoids; creatures are NM-T03b. Spec: [work-packets-ad4a.md § NM-T03a](../work-packets-ad4a.md#nm-t03a-turning-capabilities-per-humanoid-species-registry). Body-set list: [bindings-humanoid.md](bindings-humanoid.md).
 
 Status: TEST ONLY / NOT TESTED LIVE. Every fact below comes from the cooked client packages, read with a Python tagged-property walk over `tools/upk_parser.py`. No lab run and no live client were used. Whether a remote NPC actually plays these turns is the subject of NM-T02 ([re/humanoid-turn-in-place.md](../re/humanoid-turn-in-place.md)) and is not claimed here.
 
@@ -8,7 +8,7 @@ Status: TEST ONLY / NOT TESTED LIVE. Every fact below comes from the cooked clie
 
 - Evidence classes (contract C2): **O** = ORIGINAL CLIENT VERIFIED, **S** = STRONGLY INFERRED, **R** = RECONSTRUCTED, **U** = UNRESOLVED. No row here uses EARLIEST LEGACY DATA or CURRENT CIMMERIA IMPLEMENTATION.
 - Status labels (contract C2): O = Original asset verified, S = Strongly inferred, R = Reconstructed, U = Unresolved. Every result is also Not tested live.
-- Search status: the ten classes of contract C15 as amended in `work-packets-ad4c.md` § "Contract C15 amendment". The short forms used in the tables are:
+- Search status: the ten classes of contract C15 as amended in [work-packets-ad4c.md § Contract C15 amendment](../work-packets-ad4c.md#contract-c15-amendment-ten-asset-search-classes-her--6). The short forms used in the tables are:
   - `confirmed` = confirmed original asset
   - `not found` = not found by the searches performed
   - `not exhaustive` = not searched exhaustively
