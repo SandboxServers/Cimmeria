@@ -169,3 +169,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Spawned emitter end paths](spawned-emitter-end-paths.md) — DestroyActor 0x00875290 detaches children; lifespan 0 infinite; EmitterSpawnable self-destroys on finish; BSF_Dead handlers (NM-A23)
 - [Twilla top tree (NM-D22)](twilla-top-tree-nm-d22.md) — Kismet Target resolve uses the resolved mesh's tree; ComponentSlotAttachment.Mesh reaches attached meshes; only SOCKET shared
 - [Pawn BodySet + variant layout (NM-D23)](pawn-bodyset-variant-layout.md) — pawn+0x3c0 = BodySet (writer FUN_00eb4be0); variant = BodyVisuals; socket stride 0x50; dca220 value in EDI
+- [SMG stance and shot clip (NM-D09a)](smg-stance-nm-d09a.md) — BS_HumanMale stance table; SMG Weapon=2 -> TwoHanded; shot = s/cRecoilBlend; 559 = set 15 Burst
