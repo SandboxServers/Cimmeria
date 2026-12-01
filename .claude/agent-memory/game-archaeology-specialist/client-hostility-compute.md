@@ -11,4 +11,5 @@ Recovered in NM-O04 (2026-12-01), full write-up in `docs/analysis/npc-combat-mas
 - `0x00e6dd30` is `GameEntityBase__GetGenericPropertyInt32` (pet-client-contract). Key 6 IS read by the client, contradicting NA13/NA33's "no consumer for onEntityProperty 6".
 - Override handlers `0x00d31bd0` (unchecked INT8) / `0x00d31770` (store 5) -> `0x00e6e330(this,1)` -> vtable +0x2c; GameMob vtable `0x019bbb34`, slot 11 = `0x00dffae0` (recompute, emits Event_Entity_HostilityUpdate).
 - UnitFrames.lua colours only the NAME text by hostility (5 rows, no grey); health bar fill is a fixed material (`AlertColor` param exists, unused).
+- Stock UnitFrames.lua subscribes no hostility event; `updateName` runs only via `refreshUnitFrame` (registerFrame, onUnitMappingChanged, onExperienceUpdate), so a method 27/28 recolour shows after the next retarget or experience update unless a patch adds a refresh.
 - Gotcha: headless Ghidra on a nearly full C: logs PreSaveTask disk errors but read-only probes still complete.
