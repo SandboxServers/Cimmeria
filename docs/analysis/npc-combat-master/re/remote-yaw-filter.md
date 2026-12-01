@@ -10,20 +10,20 @@
 - Remote NPCs and remote players are smoothed by `USGWAvatarFilter`, not by `BWAvatarFilter` or `BWNPCFilter`. Both native construction sites (`FUN_00d31790` for mobs, `FUN_00e07030` for players) build the SGW class. ORIGINAL CLIENT VERIFIED.
 - The filter neither interpolates between rows nor sets yaw on arrival. It **extrapolates**: the rendered yaw is the *previous* row's yaw plus a damped angular rate multiplied by the time since the *newest* row arrived. ORIGINAL CLIENT VERIFIED.
 - The rate is `w = (2·Δyaw/dt + w_old) / 3`, constants `2.0` at `0x01816a84` and `0.33333` at `0x01903cd4`. There is **no clamp** on the rate or on the extrapolation time. The "clamp" in `position-updates.md` is a one-step fold by `0x4001` (about 90 degrees), which is not a full wrap. ORIGINAL CLIENT VERIFIED.
-- There is **no render delay** in the SGW filter. Rows are stamped with the client clock when they arrive, and `Output` reads the same clock. The 0.1 to 1.0 s latency window belongs to the BW filters, which the client never builds. ORIGINAL CLIENT VERIFIED.
+- There is **no render delay** in the SGW filter. Rows are stamped with the client clock when they arrive, and `Output` reads the same clock. The 0.1 to 1.0 s latency window belongs to the BW filters. The client builds no BW filter at any native site, and the shipped `SGWGame.u` script text creates no filter (Q5). ORIGINAL CLIENT VERIFIED.
 - The teleport test (`2500.0` at `0x01e69c90`) is on position speed only. Yaw never triggers a snap. ORIGINAL CLIENT VERIFIED.
 - U5: the filter writes `Rotation.Yaw` straight into the actor and nothing in the filter or its callers reads `RotationRate`. The donor UE3 `APawn::physicsRotation` returns at once when the pawn has no Controller. Narrowed, not closed: STRONGLY INFERRED that remote pawns are not turned at `RotationRate`.
-- Q6 verdict for NM-T06: **(a), today's capped steps, is the row shape the filter renders as one smooth turn**, after a two to three row ramp, one row behind. (b) one final-yaw row renders as a fast partial turn, a jump, and a decaying wobble. (c) only matters as "keep `dt` uniform". The visible steps are the ramp at the start and the overshoot at the end, which matter most on short turns. STRONGLY INFERRED from the recovered formula; not lab-confirmed.
+- Q6 verdict for NM-T06: **(a), today's capped steps, is the row shape the filter renders as one smooth turn**, after a two to three row ramp, one row behind. Every shape fails across the yaw seam (Q2); NM-T06 must find where the seam is. (b) one final-yaw row renders as a fast partial turn, a jump, and a decaying wobble. (c) only matters as "keep `dt` uniform". The visible steps are the ramp at the start and the overshoot at the end, which matter most on short turns. STRONGLY INFERRED from the recovered formula; not lab-confirmed.
 
 ## The classes and who builds them
 
 | Class | StaticClass | Size | Built by | Status |
 |---|---|---|---|---|
 | `USGWAvatarFilter` | `FUN_00e82f30` (`BWFilter.cpp` line 0x278, name `L"SGWAvatarFilter"`) | 0x230 | `FUN_00d31790` (`GameMob.cpp` lines 0x3b, 0x40), `FUN_00e07030` (`GamePlayer.cpp` lines 0x4a, 0x4e) | ORIGINAL CLIENT VERIFIED |
-| `UBWAvatarFilter` | `FUN_00e82d10` | | only the class registration `FUN_00c66120` | ORIGINAL CLIENT VERIFIED |
+| `UBWAvatarFilter` | `FUN_00e82d10` | | only the class registration `FUN_00c66120`; no script creator found in `SGWGame.u` | ORIGINAL CLIENT VERIFIED |
 | `UBWNullFilter` | `FUN_00e82c40` | | only `FUN_00c66120` | ORIGINAL CLIENT VERIFIED |
 
-C15 for the BW classes: `available but not activated`. Searched: all xrefs to the three StaticClass functions in `SGW.exe` (headless Ghidra, read only, project copy in the scratchpad).
+C15 for the BW classes: `not-found-by-search` for any construction site. Searched: all xrefs to the three StaticClass functions in `SGW.exe` (headless Ghidra, read only, project copy in the scratchpad).
 
 The mob construction site `FUN_00d31790` creates the filter through `T_StaticClass_130(FUN_00e82f30())`, calls pawn vfunc `+0x1d0 (1, 0, 0, 1.0)`, clears pawn `+0x1e4` bits `0x10000` and `0x2000`, sets pawn `+0x74 |= 0xc000`, sets filter `+0x21c |= 4`, then links both ways: filter `+0x3c` = pawn, pawn `+0x394` = filter. ORIGINAL CLIENT VERIFIED.
 
@@ -49,7 +49,7 @@ Reconciliation: [position-updates.md](../../../protocol/position-updates.md) lin
 
 ## Q1: interpolate, or set on arrival? Which fields carry yaw?
 
-**Answer: neither. It extrapolates from the previous row.** Label: ORIGINAL CLIENT VERIFIED. C15: `confirmed original asset` (the `SGW.exe` code that runs for mobs).
+**Answer: neither. It extrapolates from the previous row.** Label: ORIGINAL CLIENT VERIFIED. C15: n/a (code, not an asset) (the `SGW.exe` code that runs for mobs).
 
 `Output` (`FUN_00e81dc0(this, now)`, `BWFilter.cpp` line 0x213) runs only when `slot0.Time − slot1.Time > 0` and `e = now − slot0.Time > 0`. It then writes:
 
@@ -68,7 +68,7 @@ Fields: yaw is the row's yaw (frame `+0x24`), pitch is the row's pitch (frame `+
 
 ## Q2: the damping, the clamp and the per-frame formula
 
-**Answer: one damped rate, a one-step fold, no clamp.** Label: ORIGINAL CLIENT VERIFIED. C15: `confirmed original asset`.
+**Answer: one damped rate, a one-step fold, no clamp.** Label: ORIGINAL CLIENT VERIFIED. C15: n/a (code, not an asset).
 
 `Input` (`FUN_00e81970`, `BWFilter.cpp` line 0x1b1), for a row at time `t` that is not a snap:
 
@@ -100,25 +100,25 @@ There is **no clamp**:
 
 - `e = now − slot0.Time` has no upper bound. If rows stop, the yaw keeps turning at the last `w` forever.
 - `w` has no upper bound.
-- The only bound on `d` is the fold. It subtracts or adds `0x4001` (16385, about 90 degrees) once. A delta over about 90 degrees is not brought into range, and a delta across the `0`/`65535` seam gives a rate with the wrong size and possibly the wrong sign. The effect on the seam depends on how `FUN_00e68a30` normalises the wire angle, which was not traced. STRONGLY INFERRED for the effect.
+- The only bound on `d` is the fold. It subtracts or adds `0x4001` (16385, about 90 degrees) once. A delta over about 90 degrees is not brought into range. The int yaw is made by `FUN_0084a9d0` (0x0084a9d0, called from `BW_client_entity_manager_6` 0x00dd1650 line 182): `(int)(yawRadians * 10430.378)`, where 10430.378 (`0x4622f983` at `0x018cafcc`) is 65536 / 2 pi; pitch and roll use the negated constant at `0x018cafd0`; truncation, no wrap. ORIGINAL CLIENT VERIFIED. The filter therefore sees a signed rotator unit, and a turn across the end of the decoded yaw range arrives as a delta near 65536, which the single fold leaves near 49150. That gives a rate near 3.3e5 units/s (about 1800 deg/s) for one row. RECONSTRUCTED from the formula; not lab-confirmed. Where the decoded yaw range ends (the 8-bit wire decode upstream of `BW_client_entity_manager_6`) was not traced: UNRESOLVED, searched: xrefs to 0x00dd1650 (data only, vtable slots 0x019aaeec and 0x019ce99c).
 
 Reconciliation: [position-updates.md](../../../protocol/position-updates.md) lines 418-427 describe this as `clamp(newYaw − storedYaw, −0x4001, 0x4001)`. The code is a single fold, not a clamp, and the "damping factor < 1.0" at `0x01816a84` is 2.0.
 
 ## Q3: render delay, cadence, and a worked 60 fps example
 
-**Answer: no render delay; the filter assumes nothing about cadence and uses each row's own `dt`.** Label: ORIGINAL CLIENT VERIFIED for the mechanism, RECONSTRUCTED for the worked numbers. C15: `confirmed original asset`.
+**Answer: no render delay; the filter assumes nothing about cadence and uses each row's own `dt`.** Label: ORIGINAL CLIENT VERIFIED for the mechanism, RECONSTRUCTED for the worked numbers. C15: n/a (code, not an asset).
 
 Time source: `FUN_00e68a30` (position update) calls `Input` (vt `+0x10c`) with `FUN_00c6e220(Mercury__unknown_00c6f870())`, a client clock read on arrival. `FUN_00e79f70` (per tick) calls `Output` (vt `+0x110`) with the same clock. A server timestamp is not used. `FUN_00e68670` (set position) and `FUN_00e688c0` call `Reset` (vt `+0x114`) with `now − _DAT_019d5e88`; the value of `_DAT_019d5e88` was not read. ORIGINAL CLIENT VERIFIED.
 
-Both callers skip the filter when pawn vfunc `+0x3b0` returns nonzero or pawn `+0x70 & 0x200000` is set. With no filter, the handler writes the actor directly. STRONGLY INFERRED: those are the local-control cases.
+`FUN_00e79f70` (Output) does nothing when pawn vfunc `+0x3b0` returns nonzero or pawn `+0x70 & 0x200000` is set. `FUN_00e68a30` returns without writing when the `0x200000` bit is set, sends the position through the object at pawn `+0x1d0` (via `FUN_00e69690`) when `+0x3b0` returns nonzero, and writes the actor directly only when the pawn has no filter (`+0x394` is 0). STRONGLY INFERRED: the first two are the local-control or attached cases.
 
 So `dt` is the gap between arrivals on the client, and network jitter feeds straight into `w`. The only delay is structural: the drawn yaw starts from the previous row, so a turn is drawn about one row (100 ms) late.
 
-The 0.1 to 1.0 s latency window in [client limits: timing](../../../client/limits/timing.md) (rows 16-22) and in [client-combat-timing.md](client-combat-timing.md) line 14 is the `BWAvatarFilter::Output` latency (`FUN_00e824f0`, `0.3` s/s convergence at `0x01e69c80`, floor `0.1` at `0x01e69c84`, ceiling `1.0` at `0x01e69c88`). That class is not built (see the table above), so the window does not apply to NPCs or remote players.
+The 0.1 to 1.0 s latency window in [client limits: timing](../../../client/limits/timing.md) (rows 17-18) and in [client-combat-timing.md](client-combat-timing.md) line 14 is the `BWAvatarFilter::Output` latency (`FUN_00e824f0`, `0.3` s/s convergence at `0x01e69c80`, floor `0.1` at `0x01e69c84`, ceiling `1.0` at `0x01e69c88`). That class is not built (see the table above), so the window does not apply to NPCs or remote players.
 
 ### Worked example: 2000 units every 100 ms at 60 fps
 
-Server: `NPC_TURN_RATE_UNITS_PER_SEC = 20000.0` (`crates/cell-combat/src/cell/service/npc_ai/turn_rate.rs`), so a 100 ms row moves yaw by 2000 units (10.99 degrees). CURRENT CIMMERIA IMPLEMENTATION. Assumptions: rows arrive exactly 100 ms apart, the NPC was at rest (`w = 0`), frames at `e = 0, 1/60, …, 5/60` after each arrival, and rows keep arriving with the final yaw after the turn. RECONSTRUCTED.
+Server: `NPC_TURN_RATE_UNITS_PER_SEC = 20000.0` (`crates/cell-combat/src/cell/service/npc_ai/turn_rate.rs`), so a 100 ms row moves yaw by 2000 units (10.99 degrees). CURRENT CIMMERIA IMPLEMENTATION. Assumptions: rows arrive exactly 100 ms apart, the NPC was at rest (`w = 0`), frames at `e = 0, 1/60, …, 5/60` after each arrival, and rows keep arriving with the final yaw after the turn. RECONSTRUCTED. Yaw units are the filter's signed rotator units, 65536 per turn (Q2), so 2000 units is 10.99 degrees.
 
 `w_k = (40000 + w_{k−1}) / 3`:
 
@@ -145,7 +145,7 @@ So the NPC overshoots by about 3 degrees, snaps back, overshoots by 1 degree, sn
 
 ## Q4: the snap threshold and `DAT_01e69c90`
 
-**Answer: `DAT_01e69c90` = 2500.0, a position speed; yaw has no snap.** Label: ORIGINAL CLIENT VERIFIED. C15: `confirmed original asset`.
+**Answer: `DAT_01e69c90` = 2500.0, a position speed; yaw has no snap.** Label: ORIGINAL CLIENT VERIFIED. C15: n/a (code, not an asset).
 
 In `Input`, a row snaps when `|newPos − slot2.Location| / dt > 2500.0` or when the reset bit (`+0x21c` bit 1) is set. `slot2.Location` is the drawn position, so the test measures against what is on screen, not the last row. On a snap all three slots take the row's position, velocity, physics, space, vehicle, yaw and pitch, both angular rates are zeroed, the actor is written directly (between vfuncs `+0x170` and `+0x174`), and the reset bit is cleared.
 
@@ -153,7 +153,7 @@ The yaw delta is not part of the test, so no yaw change, of any size, snaps. A y
 
 ## Q5 (U5): does a remote pawn's yaw also go through `RotationRate`?
 
-**Answer: not in the filter path; the UE3 physics path probably skips it. Narrowed, not closed.** Labels below. C15: `not searched exhaustively`.
+**Answer: not in the filter path; the UE3 physics path probably skips it. Narrowed, not closed.** Labels below. C15: `not-searched-exhaustively`.
 
 What is verified (ORIGINAL CLIENT VERIFIED):
 
@@ -174,14 +174,14 @@ Searches made: xrefs from the filter and its four callers; the `SGWGame.u` text 
 
 | Shape | What the filter draws | Smooth? |
 |---|---|---|
-| (a) capped steps, 2000 u per 100 ms | Converges on 20000 u/s. Boundary steps of 4.9, 2.9, 2.2 degrees on the first three rows, then even. Overshoot of about 3 degrees then about 1 degree at the end, if rows keep coming. | **Yes, after a two to three row ramp**, drawn one row late. |
+| (a) capped steps, 2000 u per 100 ms | Converges on 20000 u/s. Boundary steps of 4.9, 2.9, 2.2 degrees on the first three rows, then even. Overshoot of about 3 degrees then about 1 degree at the end, if rows keep coming. | **Yes, after a two to three row ramp**, drawn one row late, except for a turn that crosses the end of the decoded yaw range (Q2), which renders as a fast reverse spin in all three shapes. |
 | (b) one row with the final yaw `D` | `w = 2D/(3·dt)`: for `D` = 90 degrees, 600 deg/s for one row, which covers 60 degrees, then a 30 degree jump at the next row, then an overshoot of 20 degrees, snap back, 7 degrees, and so on. Turns over about 90 degrees are folded wrongly (Q2). | **No.** A fast partial turn, a jump and a wobble. |
 | (c) a different cadence | Only `Δ/dt` and the uniformity of `dt` matter. Uneven arrival gaps make `w` jump from row to row. A slower cadence makes each ramp and overshoot step larger. A faster tick is out of scope (her § 7.3). | Only as "keep `dt` uniform". |
 
 Why she still sees steps with (a) (hypotheses for NM-T06, all STRONGLY INFERRED, none tested):
 
 1. Most combat turns are short. A 30 degree turn is three rows, which is all ramp and overshoot.
-2. Rows that arrive unevenly (two in one frame, or a late one) give a `dt` far from 100 ms and a rate spike; a `dt` of 0 drops the row.
+2. Rows that arrive unevenly (two in one frame, or a late one) give a `dt` far from 100 ms and a rate spike; a `dt` of 0 drops the row. timing.md row 23 already advises the server to coalesce rows to the latest per entity per bundle; NM-T06 should apply that.
 3. If the server stops sending rows once the yaw stops changing, the last rate keeps turning the NPC until the next row, and then it snaps back.
 4. A wire angle quantised to 256 steps per turn (see [mercury memory](../../../../.claude/agent-memory/game-archaeology-specialist/mercury-section-2-live-capture-findings.md)) alternates 7 and 8 steps per row, which adds about 0.4 degrees of jitter at each boundary. Small.
 
@@ -189,12 +189,12 @@ Server-side options within (a), for NM-T06 to weigh (RECONSTRUCTED, not tested):
 
 ## Q7: what the original `yawID` controller sent
 
-**Answer: the controller's output is not recorded anywhere in the repo.** Label: EARLIEST LEGACY DATA for the property and method, STRONGLY INFERRED for the mechanism. C15: `not found by the searches performed` for the controller's behaviour.
+**Answer: the controller's output is not recorded anywhere in the repo.** Label: EARLIEST LEGACY DATA for the property and method, STRONGLY INFERRED for the mechanism. C15: `not-found-by-search` for the controller's behaviour.
 
 - `entities/defs/SGWMob.def` lines 21-25: `yawID`, type `CONTROLLER_ID`, `CELL_PRIVATE`, comment "ID of the yaw controller we're using to rotate". EARLIEST LEGACY DATA.
 - `entities/defs/SGWMob.def` lines 730-733, under `<CellMethods>`: `setYawRotation(FLOAT aAngle, FLOAT aSpeed)`. So the original server turned a mob toward an angle at a speed. EARLIEST LEGACY DATA.
 - `entities/defs/SGWMob.def` line 8 leaves out `<Volatile/>` on purpose, inheriting the volatile `yaw`/`pitch`/`roll` set of `SGWEntity.def` lines 10-15. EARLIEST LEGACY DATA.
-- `deprecated/python/` has no `yawID`, `setYawRotation` or yaw rotator use. Its yaw uses are teleport and `moveTo` arguments (`cell/SGWSpawnableEntity.py:271-287`, `cell/SGWPlayer.py:593-606`). That tree is the Atrea reimplementation, not the 2009 server. C15: `confirmed missing from the inspected sources`.
+- `deprecated/python/` has no `yawID`, `setYawRotation` or yaw rotator use. Its yaw uses are teleport and `moveTo` arguments (`cell/SGWSpawnableEntity.py:271-287`, `cell/SGWPlayer.py:593-606`). That tree is the Atrea reimplementation, not the 2009 server. C15: `not-found-by-search` (searched: `deprecated/python/` for `yawID`, `setYawRotation`, `YawRotator`).
 - STRONGLY INFERRED (BigWorld engine practice, not SGW evidence): a cell yaw controller changes the entity's direction a little on every cell tick, and the cell sends the new direction in its normal volatile position update. On that reading the original server sent shape (a): capped steps at the cell's update rate, with the step size set by `aSpeed`. The `aSpeed` values the original AI used are not known.
 
 Searches made: `git grep -i "yawID|yaw_id|setYawRotation|YawRotator"` over `deprecated/`, `entities/`, `docs/` and `crates/` in this worktree; `git grep -i yaw` over `deprecated/*.py` and `entities/defs/`.
@@ -215,13 +215,13 @@ The client tree was read only; nothing was copied into the repo.
 Not edited by this packet (outside its file list); listed for the doc-update map:
 
 - [position-updates.md](../../../protocol/position-updates.md) lines 385, 418-427: yaw offset `+0x28` (is `+0x24`); "clamp" (is a single fold); "damping factor < 1.0" at `0x01816a84` (is 2.0).
-- [client limits: timing](../../../client/limits/timing.md) rows 16-22 and [client-combat-timing.md](client-combat-timing.md) line 14: the 0.1 to 1.0 s render delay belongs to the unused BW filter, not to remote NPCs.
+- [client limits: timing](../../../client/limits/timing.md) rows 17-18 (render delay and convergence; rows 22-23 already record the fold and the same-timestamp drop, and this record agrees) and [client-combat-timing.md](client-combat-timing.md) line 14: the 0.1 to 1.0 s render delay belongs to the unused BW filter, not to remote NPCs.
 - [client-entity-capacity.md](../../../reverse-engineering/findings/client-entity-capacity.md): its open question about which filter class an entity gets is answered: `USGWAvatarFilter` for mobs and players.
 - [straegis-titan-animation-path.md](../../../reverse-engineering/findings/straegis-titan-animation-path.md): `RotationRate` exists in `SGWGame.u` as part of `PawnRotationRate`.
 
 ## Open questions
 
 - The value of `_DAT_019d5e88` (the back-dating of `Reset`).
-- How `FUN_00e68a30` turns the wire angle into the int yaw (sign, range), which decides the seam behaviour in Q2.
+- Where the decoded wire yaw range ends (the 8-bit angle decode upstream of `BW_client_entity_manager_6`, reached through the two vtable slots that hold 0x00dd1650): it decides which heading is the seam in Q2.
 - U5 closure: the shipped `APawn::physicsRotation` and the Controller of a remote mob.
 - A lab capture of drawn yaw per frame during a server turn would confirm the Q3 tables. Not run (no lab use in this packet).
