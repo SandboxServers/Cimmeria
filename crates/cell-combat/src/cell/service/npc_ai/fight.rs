@@ -228,6 +228,7 @@ pub(super) async fn npc_ai_fight(
             use_cover,
             is_stationary,
             melee_only,
+            ranged_only,
         },
         tx,
         space_mgr,

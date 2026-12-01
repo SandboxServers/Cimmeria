@@ -193,6 +193,7 @@ fn investigation_a_seek_with_no_slot_waits_out_seek_retry() {
         in_range: true,
         attack_range: 30.0,
         use_cover: true,
+        ranged_only: false,
         now,
     };
     let reason = |now| {

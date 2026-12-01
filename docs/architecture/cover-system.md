@@ -35,8 +35,9 @@ A slot is only worth holding or taking if the NPC can shoot its target from it.
 The cover step runs on every fight tick for a mobile NPC with `use_cover`, whether or not the target is in range (C3).
 
 - An NPC that already has a shot only takes a short walk: `IN_RANGE_MAX_MOVE` (10 u).
+  - Exception (NM-B07a): a ranged-only NPC nearer its target than `RANGED_ENGAGE_FLOOR_FRACTION` (0.5) of its attack range first picks within its engagement band, [0.5 x range, range - 2 u] from the target, with the full `MAX_COVER_DISTANCE` walk. If the band has no candidate, the short-walk pick runs. The floor is RECONSTRUCTED (no seed or client value; `SGWMob.def` ideal ranges are defaults only). It is not D-NY3's ranged band, which is ability selection.
 - When an in-range seek finds nothing, the NPC does not look again for `SEEK_RETRY` (4 s). The deferral lives with the reservation table and is cleared on release.
-- A held slot is kept until it is flanked or out of range. There is no "better slot" re-evaluation, so an NPC in cover never hops.
+- A held slot is kept until it is flanked or out of range. There is no "better slot" re-evaluation, so an NPC in cover never hops. An NPC already holding a slot keeps it even if the target walks inside its engagement floor (Known limitation, NM-B07a).
 - The flank test is a hysteresis band (NA23). A held slot is released as flanked only once the threat is 20 degrees past side-on (`FLANK_RELEASE_DOT`, normalised dot below -0.342). A free slot is picked only with the threat in front of side-on (`FLANK_PICK_DOT`, dot at least 0). NA22's 5 degree band flipped on a strafe in the tight Cellblock mess hall: UAT-1's three `cover_released_flanked` rows were all 10-12 degrees past side-on.
 - A slot given up as flanked, blind (decision 4) or unreachable cannot be picked again by the same NPC for `COVER_REPICK_COOLDOWN` (6 s). UAT-1's NPC 100160 re-picked the slot it had been flanked out of 6 s later.
 - A pick must give the NPC a shot at its target from the slot (`SpaceManager::slot_has_shot`, decision 9); candidates that fail are counted as `no_shot` on the `no_cover` row.
@@ -165,7 +166,7 @@ player sees "You do not have Line of Sight to your target"
 
 | Row | When |
 |---|---|
-| `npc_ai decision_outcome=move_to_cover` (INFO) | a slot was picked; carries `in_range`, `arrived` |
+| `npc_ai decision_outcome=move_to_cover` (INFO) | a slot was picked; carries `in_range`, `arrived`, `engage_band` |
 | `npc_ai decision_outcome=stay_in_cover` (DEBUG) | holding a slot; the terminal outcome while walking to it |
 | `npc_ai decision_outcome=cover_released_flanked` / `_out_of_range` / `_unreachable` / `_no_shot` / `_stale` (INFO) | a slot was given up |
 | `npc_ai decision_outcome=no_cover` (DEBUG, sampled) | `reason` adds `seek_cooldown`; `out_of_reach` counts candidates rejected by range, walk or flank |
@@ -181,7 +182,7 @@ player sees "You do not have Line of Sight to your target"
 
 ## Consequences
 
-- Guards authored in cover stay there and shoot; guards in the open walk up to 10 u to cover that reaches their target.
+- Guards authored in cover stay there and shoot; guards in the open walk up to 10 u to cover that reaches their target; a ranged-only guard whose target is inside half its range walks up to 30 u to cover in its band.
 - An NPC holding cover does not chase. A target that retreats past attack range releases the slot and the NPC advances normally.
 - An NPC in its slot takes 10-60% less damage from in front (NA32, D-NA15a), never more than 60%, so it is not a bullet sponge. Flanking removes it; cover accuracy reduces it.
 - Worlds without extracted cover rows (everything except 12 and 8 today) behave as before: no candidates, `no_cover`.
