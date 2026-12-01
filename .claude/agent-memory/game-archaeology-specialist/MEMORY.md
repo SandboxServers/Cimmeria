@@ -173,3 +173,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Death presentation (NM-C10)](death-presentation-nm-c10.md) — 74/75 blend list lacks NodeName PlaybackChooser so sDeath1 plays at weight 0; 81 has no Playback; client patch
 - [CombatQueue head-of-line blocking](combatqueue-head-of-line-blocking.md) - one uncached ability id stalls all later combat-log lines; the "+0x14 list" is the CME system's (NM-C07)
 - [Organic binding registry + C15 sweep (NM-C03)](organic-binding-registry-c15.md) — name-table sweep recipe; AMBRat/Rhinolion absences verified; Lenny test Kismet in KIS-abilities_tests
+- [Remote yaw filter (NM-T01)](remote-yaw-filter-sgw-avatar.md) — USGWAvatarFilter for mobs/players; extrapolates from previous row, w=(2D/dt+w)/3, no clamp, no render delay
