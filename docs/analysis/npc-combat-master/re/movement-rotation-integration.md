@@ -12,20 +12,21 @@ Sources read for this packet:
 
 ## TL;DR
 
-- The client never receives a velocity for a remote pawn. `SGWAvatarFilter` derives one from successive server positions. `Output` writes it to `Actor.Velocity`, and the speed blend reads its length. **EVIDENCE**
+- Every AoI row carries a packed velocity (`update.rs:28-41`; `npc_movement.rs` sets it per step, `movement_stop/mod.rs:87` zeroes it on a stop). `SGWAvatarFilter::Output` writes `Actor.Velocity` (`+0xf4`) from the filter's own velocity, and the speed blend reads its length. **EVIDENCE** for Output; **STRONGLY INFERRED** (from `docs/protocol/position-updates.md` 416-421) that the filter derives that velocity from successive positions and does not take the wire velocity.
 - **The ScavDog tree has no directional node and no turn-in-place.** At any speed above 350 UU/s it plays its forward `run` clip, wherever its body points. When the server moves it along a new heading while its yaw is still catching up at 11° per tick, the dog runs forward-facing while drifting sideways. That is the "runs while it rotates" look. **STRONGLY INFERRED**
 - The humanoid (Jaffa) tree does have directional blends and turn-in-place nodes, so the same rows would make a humanoid strafe instead.
-- No NPC locomotion clip uses root motion. **EVIDENCE** for the absent properties; **STRONGLY INFERRED** for the engine default.
+- No NPC locomotion clip uses root motion. **STRONGLY INFERRED**: the sequence-level options are absent, and the mesh-component `RootMotionMode` was not read (U6).
 - The ScavDog run clip covers 975 UU/s and the dog has no speed-scaling node. The server moves it at 600 UU/s, so its feet travel about 1.6 times the ground distance: visible skating.
 - The server advances position first and calls `turn_toward` second. `facing_tick` then steps the yaw once. Both changes leave in the same row on the next tick.
 - The fix direction for NM-T06 is to couple yaw to the travel heading in the rows (§ 6), not to change the tick rate.
 
 ## 1. Velocity source and the locomotion node
 
-### 1.1 Velocity comes from positions, through the filter (EVIDENCE)
+### 1.1 Velocity comes through the filter (Output EVIDENCE; Input STRONGLY INFERRED)
 
-- `SGWAvatarFilter::Input` (`0x00e81970`, vtable slot `0x019e24d0`) stores each server sample in a ring of 0x38-byte frames that starts at `this+0x40`. It derives a velocity and a yaw rate from the change between samples.
+- `SGWAvatarFilter::Input` (`0x00e81970`, vtable slot `0x019e24d0`) stores each server sample in a ring of 0x38-byte frames that starts at `this+0x40`. It derives a velocity and a yaw rate from the change between samples (from `docs/protocol/position-updates.md` lines 410-428; `Input` itself was not decompiled here).
   - Architecture: `docs/protocol/position-updates.md` lines 359-461.
+  - `Input` damps the derived velocity (constants `DAT_01816a84`, `DAT_01903cd4`, values not read) and low-pass filters the yaw rate (`position-updates.md` 416-428). So the speed seen by `BlendBySpeed` is the damped value, not necessarily 600 UU/s. **STRONGLY INFERRED**.
   - Class defaults (`Engine.u` / `SGWGame.u`): 8 frames, `SampleCount` 3, `SampleInterval` 1.0.
 - `SGWAvatarFilter::Output` (`0x00e81dc0`, vtable slot `0x019e24d4`) was decompiled for this packet. It does the following each frame:
   1. Asserts that the owner at `this+0x3c` is set ("Entity", `BWFilter.cpp` line 0x213).
@@ -34,7 +35,7 @@ Sources read for this packet:
   4. Extrapolates the angles: yaw (`+0x64`, int) = previous yaw + yaw velocity (`+0x68`) × dt, and pitch (`+0x70`) = previous + pitch velocity (`+0x6c`) × dt. It copies the physics byte (`+0x74`).
   5. Calls owner vfunc `0x170`, then writes the owner's **Velocity** (`+0xf4..+0xfc`) from the filter velocity, **Location** (`+0xdc..+0xe4`), **Rotation** yaw (`+0xec`) and pitch (`+0xe8`), and **Physics** (`+0x58`).
   6. Ends with owner vfunc `0x174`.
-- So a remote pawn's `Actor.Velocity` is the velocity the filter derived from the server's position stream. It is independent of the pawn's facing. The wire facing only reaches `Rotation`.
+- So a remote pawn's `Actor.Velocity` is the velocity the filter reports (U7 decides whether it is differenced from positions or taken from the wire). It is independent of the pawn's facing. The wire facing only reaches `Rotation`.
 - This resolves U6 in `docs/reverse-engineering/findings/creature-animation-path.md` (line 126): the velocity that `BlendBySpeed` reads at `+0xf4` (`vfunc_96` `0x00684c90`, lines 91-100 of that finding) is written by `Output` `0x00e81dc0`.
 - No player-class `TickSimulated` or `CalcVelocity` overrides this for NPCs. An FNSUB search for both names found no named function; the only writers found are the `execInput` (`0x00c65020`) and `execOutput` (`0x00c651b0`) script thunks, which call the same filter. That this is the only writer is **STRONGLY INFERRED**, because no full write-xref sweep of `+0xf4` was run.
 
@@ -49,7 +50,7 @@ Sources read for this packet:
 
 ### 1.3 Humanoid (Jaffa), `SGWAnimTrees.upk` `JaffaAnimTree` (EVIDENCE)
 
-The tree is named in `reference-npc-presentation.md` line 193. The package also holds `Asgard`, `Avatar` and `Goauld` trees. Its locomotion nodes:
+The tree is named in `docs/reverse-engineering/findings/reference-npc-presentation.md` line 193. The package also holds `Asgard`, `Avatar` and `Goauld` trees. Its locomotion nodes:
 
 | Node (class, name) | Stored settings | Role |
 |---|---|---|
@@ -64,7 +65,7 @@ The tree is named in `reference-npc-presentation.md` line 193. The package also 
 
 Across all trees, 70 sequences carry `SynchGroupName` 'Movement'.
 
-Native code for the SGW nodes: `USGWAnim_BlendByDirection__vfunc_0` `0x00e8f0c0`, `USGWAnim_ScaleBySpeed__vfunc_0` `0x00e93be0`, `USGWAnim_TurnInPlace__vfunc_0` `0x00e8d1e0`, `_Player` `0x00e8d340` and `_Rotator` `0x00e8d4a0`. The bodies were not decompiled (§ Unresolved).
+Native code for the SGW nodes: `USGWAnim_BlendByDirection__vfunc_0` `0x00e8f0c0`, `USGWAnim_ScaleBySpeed__vfunc_0` `0x00e93be0`, `USGWAnim_TurnInPlace__vfunc_0` `0x00e8d1e0`, `_Player` `0x00e8d340` and `_Rotator` `0x00e8d4a0`. A headless decompile (`Probe.java`) of the three `vfunc_0` addresses returns only `return 1;`, so the decision code is elsewhere (§ Unresolved, U2, U3, U5).
 
 **Per body class:**
 
@@ -74,12 +75,13 @@ Native code for the SGW nodes: `USGWAnim_BlendByDirection__vfunc_0` `0x00e8f0c0`
 ## 2. When velocity and facing disagree
 
 - **Quadruped (ScavDog).** Nothing in the tree reads facing, so the clip depends only on speed. While the server moves the dog along a heading its yaw has not reached, the dog plays its forward `Run` clip, oriented by `Rotation`, while `Location` moves sideways or diagonally. On screen, the dog runs forward and slides across the ground while its body visibly swings round. The swing is either stepped (one 11° row per tick) or extrapolated by the filter's yaw rate. **STRONGLY INFERRED** (tree EVIDENCE plus filter EVIDENCE; not watched live). This matches observation 2.3, "runs while it rotates", and is the ScavDog look.
-- **Humanoid (Jaffa).** `SGWAnim_BlendByDirection` measures the angle between Velocity and facing and switches to strafe (`sRunL`/`sRunR`) or backward (`sRunB`) clips outside `DirTolerance` 40°. The same rows would therefore show a humanoid running sideways or backward, which reads as a deliberate strafe, not a slide. **STRONGLY INFERRED** (node properties are EVIDENCE; the native decision body `0x00e8f0c0` was not read).
+- **Humanoid (Jaffa).** `SGWAnim_BlendByDirection` measures the angle between Velocity and facing and switches to strafe (`sRunL`/`sRunR`) or backward (`sRunB`) clips outside `DirTolerance` 40°. The same rows would therefore show a humanoid running sideways or backward, which reads as a deliberate strafe, not a slide. **STRONGLY INFERRED** (node properties are EVIDENCE; `0x00e8f0c0` decompiles to `return 1;` only, so the decision body is elsewhere (U2)).
 - **The stepped turn.** The server steps yaw by 0.19 rad (11°) per 100 ms tick (§ 5). Whether the filter smooths that between rows, or the 8-bit wire angle plus a correction jump makes the steps visible, is NM-T01's question. It is listed as UNRESOLVED below and not answered here.
 
 ## 3. Root motion
 
-- No `RootBoneOption`, `RootRotationOption` or `RootMotionMode` property is stored on any `AnimNodeSequence` or `AnimTree` in `MOB_ScavDog.upk`, `SGWAnimTrees.upk` or `JM_Animation.upk`. `Default__AnimNodeSequence` in `Engine.u` has `Rate` 1.0 and `bSynchronize` True and also stores no root-bone option. **EVIDENCE**
+- No `RootBoneOption` or `RootRotationOption` property is stored on any `AnimNodeSequence` in `MOB_ScavDog.upk`, `SGWAnimTrees.upk` or `JM_Animation.upk`. `Default__AnimNodeSequence` in `Engine.u` has `Rate` 1.0 and `bSynchronize` True and also stores no root-bone option. **EVIDENCE**
+- `RootMotionMode` belongs to `SkeletalMeshComponent`; its stored value on the ScavDog and Jaffa mesh components and its class default were not read here (U6). **UNRESOLVED**
 - The UE3 engine defaults for those properties are `RBA_Default` and `RMM_Ignore` (root motion discarded). **STRONGLY INFERRED** (stock UE3 default; the enum default was not read from the binary).
 - Conclusion: NPC locomotion is driven purely by `Location` from the filter. The clips do not move the pawn, so there is no root-motion contribution to fight or to match.
 
@@ -90,6 +92,7 @@ Server speed (EVIDENCE):
 - `move_speed` is "world units per 100 ms tick" (`db/resources/Entities/Tables/entity_templates.sql` lines 82-85).
 - The ScavDog (template 76) and both Jaffa rows checked (templates 30 and 35) store `move_speed` NULL in `db/resources/Entities/Seed/entity_templates.sql`. The spawner falls back to `COALESCE(t.move_speed, 0.6)` (`cell-catalog` `spawner/npcs.rs:46`, `templates.rs:90`).
 - `npc_movement.rs:149` converts it with `speed_per_sec = move_speed / MOVEMENT_TICK_SECS` (`npc_ground.rs:30`, 0.1 s). That gives 6.0 m/s = **600 UU/s**.
+- `npc_movement.rs:132` multiplies this by `effective_move_speed` (`:81-83`, `StatList::movement_speed_scale`). The 600 UU/s figure and the ratios in the table assume the default modifier.
 
 Clip speeds: a clip's speed is `MovementCycleDistance / SequenceLength`, with both read from the `AnimSequence` exports (EVIDENCE).
 
@@ -110,10 +113,11 @@ Other Jaffa MCDs:
 
 Reading:
 
+- The ratios below assume the filter reports the server speed unchanged (U8).
 - **ScavDog.** The tree has no rate-scaling node and the sequences store no `Rate` (default 1.0), so the run clip always plays at 975 UU/s. At 600 UU/s its feet cover about 1.6 times the ground distance: visible skating. **STRONGLY INFERRED** (clip and server numbers are EVIDENCE; the absence of any native rate scaling is read from the tree, not the binary).
   - A ground speed matching the clip would be 9.75 m/s (`move_speed` 0.975). That is faster than a player can run, so changing the seed is not a free fix.
   - Walking at 1.875 m/s (`move_speed` 0.1875) would match `Walk`.
-- **Jaffa.** `SGWAnim_ScaleBySpeed` nodes sit in the locomotion branches. If they scale the clip rate by speed over MCD, a 600 UU/s Jaffa plays `sRunF` at about 0.74 times and does not slide. **STRONGLY INFERRED** from the node name and the authored MCDs; `0x00e93be0` not decompiled (UNRESOLVED U3).
+- **Jaffa.** `SGWAnim_ScaleBySpeed` nodes sit in the locomotion branches. If they scale the clip rate by speed over MCD, a 600 UU/s Jaffa plays `sRunF` at about 0.74 times and does not slide. **STRONGLY INFERRED** from the node name and the authored MCDs; `0x00e93be0` decompiles to `return 1;` only (UNRESOLVED U3).
 
 ## 5. Server side: where facing is set while moving, and the order within one tick (CURRENT CIMMERIA IMPLEMENTATION, EVIDENCE)
 
@@ -155,7 +159,7 @@ Each item names the rows the server should send at 10 rows per second, with no t
 
 ### 6.1 Pursuit start
 
-1. **Turn first, standing.** Rows with the position unchanged and yaw stepping toward the first leg's heading at the turn rate, until the remaining error is at most about 30-40°.
+1. **Turn first, standing.** Rows with the position unchanged and yaw stepping toward the first leg's heading at the turn rate, until the remaining error is at most about 30-40°. (If the filter instead takes the wire velocity, the rows must also carry velocity 0 on the standing and stopping rows; the server already does that, `movement_stop/mod.rs:87`.)
    - The filter then sees zero displacement, so `Velocity` stays under 180 UU/s and the ScavDog plays idle (§ 1.1, § 1.2). The quadruped pivots in place instead of running sideways (§ 2).
    - A humanoid gets its `TurnInPlace` clips (§ 1.3).
    - 40° is the humanoid `DirTolerance`; the dog has no tolerance, so smaller is better.
@@ -173,7 +177,7 @@ Each item names the rows the server should send at 10 rows per second, with no t
 
 ### 6.3 Pursuit stop
 
-1. **Stop the position first.** The last moving row lands on the stop point. The following rows repeat the same position, so the filter's velocity falls below 180 UU/s and the dog drops to idle over `BlendDownTime` 0.1 s (§ 1.1, § 1.2). The existing `stop_npc_movement` then `face_target` order at `chase/mod.rs:136-137` and `:376-379` already does this (§ 5).
+1. **Stop the position first.** The last moving row lands on the stop point. The following rows repeat the same position, so the filter's velocity falls below 180 UU/s and the dog drops to idle over `BlendDownTime` 0.1 s (§ 1.1, § 1.2). The existing `stop_npc_movement` then `face_target` order at `chase/mod.rs:136-137` and `:376-379` already does this (§ 5). (If the filter instead takes the wire velocity, the rows must also carry velocity 0 on the standing and stopping rows; the server already does that, `movement_stop/mod.rs:87`.)
 2. **Then turn to face**, with yaw-only rows at the turn rate. The dog pivots in idle and the humanoid plays `TurnInPlace` (§ 1.3, § 2).
 3. Do not send a yaw-only turn and a final positional step in the same row. In today's tick order (§ 5) that row shows the forward run while turning.
 4. Arrival on the last waypoint keeps the last leg's heading (`npc_movement.rs:185-187`). That is fine provided 6.2 has already aligned the yaw.
@@ -191,8 +195,10 @@ The ScavDog run clip expects 975 UU/s against a server speed of 600 UU/s (§ 4).
 | # | Question | Searches made | Who closes it |
 |---|---|---|---|
 | U1 | Is `SGWAvatarFilter::Output` the only writer of `Actor.Velocity` (`+0xf4`) for a remote NPC? | FNSUB name search for `TickSimulated` and `CalcVelocity` (no hits); `execInput`/`execOutput` thunks found. No full write-xref of `+0xf4`. | A Ghidra write-xref sweep or a live watchpoint |
-| U2 | The exact angle rule in `SGWAnim_BlendByDirection` (`0x00e8f0c0`): how `DirTolerance` 40 and `bReverseBackwards` pick F, B, L or R | Properties read from `SGWAnimTrees.upk` and `SGWGame.u`; body not decompiled | Headless decompile of `0x00e8f0c0` |
-| U3 | What `SGWAnim_ScaleBySpeed` (`0x00e93be0`) scales by: speed / MCD, or a fixed reference | No stored properties in any tree; body not decompiled | Headless decompile of `0x00e93be0` |
-| U4 | Does the filter smooth an 11° yaw step between rows, or does a new sample jump the yaw (the stepped look)? | `Output` extrapolates yaw from a yaw rate (EVIDENCE); `Input`'s yaw-rate derivation not read | NM-T01 |
-| U5 | Does `SGWAnim_TurnInPlace` fire for a filter-driven NPC, or only for the local player? | Class and tree properties read; `0x00e8d1e0`, `0x00e8d340`, `0x00e8d4a0` not decompiled | Decompile, or a lab watch of a Jaffa yaw-only turn |
-| U6 | The engine defaults for `RootBoneOption` and `RootMotionMode` in this build | No stored property anywhere; stock UE3 default assumed | Read the `AnimNodeSequence` enum defaults from `Engine.u` |
+| U2 | The exact angle rule in `SGWAnim_BlendByDirection` (`0x00e8f0c0`): how `DirTolerance` 40 and `bReverseBackwards` pick F, B, L or R | Properties read from `SGWAnimTrees.upk` and `SGWGame.u`; `0x00e8f0c0` decompiled with `Probe.java`: `return 1;` only, so not the decision body | Find the decision body (the class's update slot or its callers), then decompile it |
+| U3 | What `SGWAnim_ScaleBySpeed` (`0x00e93be0`) scales by: speed / MCD, or a fixed reference | No stored properties in any tree; `0x00e93be0` decompiled with `Probe.java`: `return 1;` only | Find the real rate-scaling body (the update slot or its callers), then decompile it |
+| U4 | Does the filter smooth an 11° yaw step between rows, or does a new sample jump the yaw (the stepped look)? | `Output` extrapolates yaw from a yaw rate (EVIDENCE); `position-updates.md` 423-428 says the rate is damped (not re-verified); damping constant values not read | NM-T01 |
+| U5 | Does `SGWAnim_TurnInPlace` fire for a filter-driven NPC, or only for the local player? | Class and tree properties read; `0x00e8d1e0` decompiled with `Probe.java`: `return 1;` only; `0x00e8d340`, `0x00e8d4a0` not decompiled | Decompile those two, or a lab watch of a Jaffa yaw-only turn |
+| U6 | The engine defaults for `RootBoneOption` and `RootMotionMode` in this build | `RootBoneOption`/`RootRotationOption` searched on every `AnimNodeSequence` export in the three packages (none stored); `RootMotionMode` not searched; stock UE3 default assumed | Read `RootMotionMode` on the mesh-component exports in `MOB_ScavDog.upk` and `SGWAnimTrees.upk`, and the `SkeletalMeshComponent` default in `Engine.u` |
+| U7 | Does `SGWAvatarFilter::Input` store the wire velocity (5-byte packXYZ) in the frame, or recompute it from the position delta? | Read of `position-updates.md` 410-428 only; `Input` not decompiled | Headless decompile of `0x00e81970` |
+| U8 | Values of `DAT_01816a84` and `DAT_01903cd4`, and so the steady-state speed the filter reports for a 600 UU/s mover | None beyond the doc above | Read both floats in Ghidra (`0x01816a84`, `0x01903cd4`) |
