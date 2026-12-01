@@ -29,6 +29,7 @@
 //!
 //! Plus the no-change guard for every set that predates H09.
 
+use super::aim_npc_at;
 use super::{make_ai_fixture, seed_target_with_threat};
 use crate::cell::combat::{NPC_ATTACK_RANGE, NPC_MELEE_RANGE};
 use crate::cell::service::npc_ai::{choose_npc_ability, choose_npc_ability_within_reach};
@@ -237,6 +238,8 @@ async fn melee_only_npc_closes_the_distance_instead_of_swinging_from_range() {
 
     let mut mgr = npc_with_set(&[STAFF_MELEE_AA], BEYOND_MELEE);
 
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, 200, 100);
     let capture = LogCapture::install();
     tick(&mut mgr).await;
 
@@ -304,6 +307,8 @@ async fn pinned_npc_uses_its_ranged_half_rather_than_miming_a_swing() {
         npc.is_stationary = true;
     }
 
+    // NM-A10: fixture is not about aim.
+    aim_npc_at(&mut mgr, 200, 100);
     tick(&mut mgr).await;
 
     let npc = mgr.get_entity(200).unwrap();

@@ -120,6 +120,8 @@ async fn live_db_castle_standoff_marine_and_guard_fight_to_a_death() {
     let (mut f_min, mut g_min) = (f0, g0);
     for _ in 0..400 {
         crate::cell::service::npc_ai::npc_ai_tick(&tx, &mut mgr, &events).await;
+        // NM-A10: no facing_tick here, so finish the turn the gate held.
+        super::debug_area_combat::aim::finish_aim(&tx, &mut mgr, &events).await;
         for id in [FRIENDLY, GUARD] {
             if let Some(e) = mgr.get_entity_mut(id) {
                 if let Some(pc) = e.pending_cast.as_mut() {
