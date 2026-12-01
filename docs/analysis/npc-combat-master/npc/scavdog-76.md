@@ -129,7 +129,7 @@ The tree and the clips are read from the cooked package. The source files label 
 | Stop behaviour | `stop_npc_movement` then `face_target` at `chase/mod.rs:136-137` and `:376-379` | `re/movement-rotation-integration.md:165, 182` | CURRENT CIMMERIA IMPLEMENTATION |
 | Root motion | `RootBoneOption` absent; `RootMotionMode` not read (U6) | `re/movement-rotation-integration.md:83, 86, 202` | UNRESOLVED |
 | Leash and return | Test scenario only (`registry/test-readiness.md:81`); no leash evidence recorded | `registry/test-readiness.md:81` | Not researched: NM-D25 to list |
-| Respawn | works in UAT (Z12 row 9, NF-15 PASS) | `evidence/uat-row-map-3.md:63` | CURRENT CIMMERIA IMPLEMENTATION |
+| Respawn | works in UAT (Z12 row 9, NF-15 PASS) | `evidence/uat-row-map-3.md:63` | CURRENT CIMMERIA IMPLEMENTATION; class: Current Cimmeria runtime observed (tester's note) |
 
 ## 10. Aggro presentation
 
