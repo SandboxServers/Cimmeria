@@ -7,7 +7,7 @@ This registry lists what developers said about Stargate Worlds combat, in 2006-2
 ## Method and limits
 
 - The Dial the Gate episode pages for EP430, EP433, EP442 and EP459 were fetched on 2026-12-01. Their transcripts carry **no inline timestamps**, only a chapter list. Each chapter row is matched by chapter title to the nearest passage; speaker attribution within a chapter is inferred from the page's named guests and is marked `inferred`.
-- Not fetched in this pass: the six YouTube pages (L01-L06), which failed with a parser error on the page headers. EP398 and EP412 were not fetched in this pass, so their chapter rows say `unverified` and lean on [story-research.md](../../four-zone-planning/story-research.md) where it already records the topic. NM-H01b fetches their episode pages.
+- Not fetched in this pass: the six YouTube pages (L01-L06), which failed with a parser error on the page headers; NM-H01c retries them. EP398 and EP412 were fetched by NM-H01b on 2026-12-01 (L16, L17); their chapter rows are in the SGW-H01 and SGW-H02 tables.
 - web.archive.org is blocked for the page fetcher, and the Wayback service timed out or reported "Temporarily Offline" during the search sweep, so step 3b is incomplete and says so.
 - Nothing here was checked against the client binary or packages. Every row stays at or below STRONGLY INFERRED.
 
@@ -32,6 +32,8 @@ Fetched 2026-12-01. The Wayback column is the closest capture from `archive.org/
 | L13 | `https://www.gamespot.com/articles/stargate-worlds-developer-qanda/1100-6198034/` | not fetched: HTTP 403 from the site; not worked around | 20250114031205 |
 | L14 | `https://www.escapistmagazine.com/agdc-07-stargate-worlds-interview-with-kevin-balentine/` | ok (full article read) | 20260318051740 |
 | L15 | `https://www.tentonhammer.com/articles/stargate-worlds-exclusive-technical-interview` | ok (images and some markup broken) | 20210126013022 |
+| L16 | `https://www.dialthegate.com/dtg/398-stargate-worlds-premiere-with-nick-lamartina-senior-sound-designer` (EP398) | ok, fetched 2026-12-01 (transcript present, 19,513 words; chapter list) | pending NM-H01c |
+| L17 | `https://www.dialthegate.com/dtg/412-stargate-worlds-part-2-with-dan-elggren-studio-lead` (EP412) | ok, fetched 2026-12-01 (transcript present, 22,036 words; chapter list) | pending NM-H01c |
 
 ## Contemporary press rows (SGW-C01..C04)
 
@@ -60,20 +62,31 @@ Class for all rows unless stated: Retrospective developer recollection (2026 int
 
 ### SGW-H01 (EP398, 2026-02-12) and SGW-H02 (EP412, 2026-02-27)
 
-Both YouTube pages failed to fetch and neither has a transcript page read here, so no chapter below could be verified. The only prior record is [story-research.md](../../four-zone-planning/story-research.md): EP398 is Nick LaMartina on sound, music and presentation (a trailer captured in-engine); EP412 is Dan Elggren, with a milestone clip listing mission icons, vendors, pets, gates and rings, a discussion of environmental cover and NPC encounters between about 1:08:00 and 1:20:59, and a recollection that minigames became core.
+Fetched 2026-12-01 from the Dial the Gate episode pages (L16, L17). The transcripts are untimed, so each chapter row is matched by its chapter title to the nearest passage. Speakers are the transcript's own labels. Archive chapters are not read here; each has a step 3b row (SGW-C10 to SGW-C13).
 
-| Id | Chapter time | Topic named in the packet | Status | Informs | What would confirm it |
-|---|---|---|---|---|---|
-| SGW-H01-a | 37:33, 38:29, 1:08:28, 2:07:45 | unlabelled in the spec | unverified: page not fetched | none yet | Open the video and read the chapter titles by hand |
-| SGW-H01-b | 1:28:10 | unlabelled | unverified: page not fetched | none yet | as above |
-| SGW-H01-c | 1:32:13 | combat engagement system | unverified: finding not read; class would be Retrospective developer recollection | H03, H03b (engagement music) | find the engagement-music state in client sound scripts (O) |
-| SGW-H01-d | 1:37:59 | mechanical personality | unverified; class would be Retrospective developer recollection | H06a, H06b | search the cooked packages for the trigger-time script |
-| SGW-H01-e | 1:41:32 | speed of sound | unverified; the spec itself calls it a recollection | H02 (sound propagation) | the SpeedSound read in `re/sound-inventory.md` (A26b owns U1) |
-| SGW-H01-f | 1:47:20 | flanking and cover | unverified; consistent in topic with SGW-C01c | H04a, H04b | as SGW-C01c |
-| SGW-H02-a | 11:47, 18:29, 25:24, 43:03, 45:20, 1:17:34 | unlabelled | unverified: page not fetched | none yet | Open the video |
-| SGW-H02-b | 1:08:07 | cover | unverified; Dan Elggren per story-research.md (inferred) | H04a, H04b | as SGW-C01b |
-| SGW-H02-c | 1:11:06 | flanking | unverified | H04a, H04c | as SGW-C01c |
-| SGW-H02-d | 1:12:21 | UI | unverified | H04b (directional cover indicator) | as SGW-C01b |
+| Id | Chapter time and title | Speaker | Finding (paraphrase) | Class | Informs | Confirm |
+|---|---|---|---|---|---|---|
+| SGW-H01-a | 37:33 Archive Stargate Worlds Q&A with Nick LaMartina | archive clip | Archive clip of an earlier Q&A, not read here. | Unresolved | none yet | SGW-C10 |
+| SGW-H01-b | 38:29 Finding the Tone for Stargate Worlds | Nick LaMartina; David Read | not relevant to NPC combat: title theme and series tone | n/a | none | n/a |
+| SGW-H01-c | 1:08:28 Chris Klug's Stargate Worlds Bible | David Read | not relevant to NPC combat: Klug's outline of the game's ultimate goal, earning ascension | n/a | none | n/a |
+| SGW-H01-d | 1:28:10 Collaborating with the Designers | Nick LaMartina | not relevant to NPC combat: music feedback from the design lead; the "AI" in the passage is a character, not game AI | n/a | none | n/a |
+| SGW-H01-e | 1:32:13 Combat Engagement System | Nick LaMartina; David Read | The engage music scaled with the number and level of enemies against the player, rising in intensity as health fell, and predicted the likely outcome from levels. | Retrospective developer recollection | H03, H03b (engagement music) | engagement-music state in client sound scripts (O) |
+| SGW-H01-f | 1:37:59 Bringing Life to Inanimate Things | Nick LaMartina; David Read | Sound gave a box-like device a grumpy, mechanical personality as it unfolded in about a second and a half; proximity-triggered sounds let players hear objects before seeing them. | Retrospective developer recollection | H06b (mechanical personality) | trigger-time script search in the cooked packages |
+| SGW-H01-g | 1:41:32 "Speed-of-Sound Propagation" | Nick LaMartina | A grenade test made sound arrive after the visuals, with muffling and a delay that grew with distance; the effect was built into the ability system and tied to planet temperature and humidity. | Retrospective developer recollection | H02 (sound propagation) | SpeedSound read in `re/sound-inventory.md` (A26b owns U1) |
+| SGW-H01-h | 1:47:20 Flanking and Cover | David Read; Nick LaMartina | In the test, enemies coordinated: when fired on, some flanked while others came straight; David Read called the cover design unprecedented for MMOs. | Retrospective developer recollection | H04a, H04b | as SGW-C01c |
+| SGW-H01-i | 2:07:45 Archive Stargate Worlds Developer Profile: Nick LaMartina | archive clip | Archive clip, not read here; the page gives no date for it. | Unresolved | none yet | SGW-C11 |
+
+| Id | Chapter time and title | Speaker | Finding (paraphrase) | Class | Informs | Confirm |
+|---|---|---|---|---|---|---|
+| SGW-H02-a | 11:47 Stargate Worlds Was 20% From Completion | Dan Elggren; Katie Postma | not relevant to NPC combat: the last 20 percent of production and its schedule | n/a | none | n/a |
+| SGW-H02-b | 18:29 BigWorld (Backend) and Unreal (Front End) | Dan Elggren | not relevant to NPC combat: engine pipeline; artists could not get assets through the BigWorld front end | n/a | none | n/a |
+| SGW-H02-c | 25:24 A Complicated Piece of Software | David Read; Dan Elggren | not relevant to NPC combat: development cost and software complexity | n/a | none | n/a |
+| SGW-H02-d | 43:03 Demetrius Comes, Technical Director | Dan Elggren; David Read | not relevant to NPC combat: technical leadership and the colour-blind UI test case | n/a | none | n/a |
+| SGW-H02-e | 45:20 BigWorld and Unreal Part 2 | Dan Elggren | not relevant to NPC combat: merging the BigWorld back end with the Unreal front end | n/a | none | n/a |
+| SGW-H02-f | 1:08:07 Cover System | Dan Elggren | NPCs cannot see cover as players do, so the team placed cover elements in the world; the aim was NPC encounters that changed each time, not the standard MMO fight. | Retrospective developer recollection | H04a, H04b | cover-element placement and NPC cover-use scripts in the cooked packages (C15 search) |
+| SGW-H02-g | 1:11:06 Flanking | David Read (host) | The host says NPCs spotted the player and then flanked from the sides, which he calls new for games; no developer confirms the detail in this passage. | Unresolved | H04a, H04b | AI scripts in the cooked packages; SGW-C01c |
+| SGW-H02-h | 1:12:21 Cluttered User Interface VS Immersion | Dan Elggren; Katie Postma | The cover indicator showed cover state and shifted with position in the object; reviewers called the UI busy, and the team iterated on feel to balance MMO UI with shooter play. | Retrospective developer recollection | H04b (directional cover indicator) | as SGW-C01b |
+| SGW-H02-i | 1:17:34 Minigames | David Read; Dan Elggren | not relevant to NPC combat: anecdote about mini-games first working | n/a | none | n/a |
 
 ### SGW-H03 (EP430, 2026-04-21)
 
@@ -141,6 +154,10 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | SGW-C07 | Wayback CDX, Escapist and Ten Ton Hammer Stargate Worlds pages | none found: the CDX wildcard query returned no rows (may be an outage artefact; retry) |
 | SGW-C08 | Wayback CDX, `stargateworlds.com/*` (developer diary and video pages) | not searched: archive.org returned "Temporarily Offline" |
 | SGW-C09 | Linked footage on the Dial the Gate and YouTube pages of SGW-H01..H06 | none found: pages not fetchable (L01-L06); episode pages L07-L10 were read for chapter content only, not for footage links |
+| SGW-C10 | Archive chapter 37:33 on EP398 (L16) | Unresolved: archive Q&A with Nick LaMartina, clip not read; the page gives no date for it. Provenance as stated on the page: an archive clip on the EP398 episode page. |
+| SGW-C11 | Archive chapter 2:07:45 on EP398 (L16) | Unresolved: archive developer profile with Nick LaMartina, clip not read; the page gives no date for it. Provenance as stated on the page: an archive clip on the EP398 episode page. |
+| SGW-C12 | Archive chapter 0:27 on EP412 (L17) | Unresolved: archive USS Midway footage, not watched; the page gives no source or date for the footage. No class assigned. |
+| SGW-C13 | Interview chapter 10:30 on EP412 (L17) | Unresolved: TenTonHammer interview from Leipzig, clip not read; the page gives no date for it. No class assigned. |
 
 ## Claim reconciliation (closing table)
 
@@ -152,12 +169,11 @@ Chapter titles come from L08. Speaker is Klug unless stated.
 | The combat system was unfinished | SGW-H06-e | possibly a client or binary finding of working cover AI | An asset or binary finding beats the recollection; no `Known limitation` without the C15 search |
 | Combat system was advanced versus unfinished | SGW-H04-f (Klug: the combat system itself worked; level building was the bottleneck). The L14 reporter's remark that it "survived the prototype phase" is not a developer statement and is not counted. | SGW-H06-e | An asset or binary finding wins; no `Known limitation` without the C15 search |
 | Focus lowers survivability | SGW-C01e | none | Ability and effect data decides |
-| Original sound arrived late by distance | none verified (SGW-H01-e not yet verified) | none | `re/sound-inventory.md` and A26b decide the value |
+| Original sound arrived late by distance | SGW-H01-g (recollection: the delay grew with distance, a designed effect) | none | `re/sound-inventory.md` and A26b decide the value |
 
 ## Open items
 
 - Fetch L01-L06 (YouTube) again and record each result; the first attempt failed on the page headers. Retry packet NM-H01c.
-- Verify every SGW-H01 and SGW-H02 chapter row, including the EP398 and EP412 transcript pages; those rows carry no finding yet.
 - Re-check the SGW-H04-f time band (49:32 onward) against the EP433 transcript before the row is used.
 - SGW-C02 and SGW-C06: NM-H01d reads their archive.org captures; L09's last 2,648 characters are still unread and may hold combat or Straegis passages.
 - Repeat SGW-C07 to SGW-C09 and the Wayback timestamp checks for L01-L06 and L12-L15 when Wayback is back; L07-L10 read `unknown: query timed out, not retried`.
