@@ -85,9 +85,9 @@ Read: the `[FMODAudio.Projects]` block of each ini (content lines only; no `.fev
 - Editor: `Config\SGWEngine.ini`, block at lines 690 to 960 (269 `key=value` entries).
 - QA: no `SGWEngine.ini`. The FMOD block is in `Stargate Worlds-QA\Working\Engine\Config\GameplayEngine.ini`, lines 64 to 345 (269 `key=value` entries; the same file the launcher reads, and the ledger's `re/sound-inventory.md` line 9 cites it as ORIGINAL CLIENT VERIFIED).
 
-Diff by key: **no project or event key is present in one block and not the other, and no key has a different value.** Raw `.fev` line counts differ (QA 274 across the whole file, Editor 269 across the whole file); the 5 extra QA lines were not traced and are recorded as an open item.
+Diff by key: all 269 `key=value` entries are identical in both blocks. The only lines present in one block and not the other are the 5 QA lines 116 to 120 (`ashrakblade_1a` to `ashrakblade_5a`, written without `=`), which the editor `SGWEngine.ini` block does not carry. Raw `.fev` line counts differ (QA 274 across the whole file, Editor 269 across the whole file).
 
-Ashrak blade (sound row M3, [re/sound-inventory.md](sound-inventory.md) line 151): the event set `ashrakblade_1a` to `ashrakblade_5a` (`weapGoa\melee\ashrakblade_N a.fev`, and `.fsb`) exists in both QA and Editor trees by name (10 files each). **The Editor `SGWEngine.ini` declares no `ashrakblade` key**, so the blade event is not activated there either. The Editor block declares `abil_strae` (line 692) and `humanblade_1a` to `humanblade_5a` (lines 898 to 902). The client's `GameplayEngine.ini` lines 116 to 120 carry the ashrak lines without a `=`, which is the M3 finding (ini patch needed). M3 keeps its verdict: present but not activated; the editor ini does not supply the binding.
+Ashrak blade (sound row M3, [re/sound-inventory.md](sound-inventory.md) line 151): the event set `ashrakblade_1a` to `ashrakblade_5a` (`weapGoa\melee\ashrakblade_N a.fev`, and `.fsb`) exists in both QA and Editor trees by name (10 files each). **The Editor `SGWEngine.ini` declares no `ashrakblade` key**, so the blade event is not activated there either. The Editor block declares `abil_strae` (line 692) and `humanblade_1a` to `humanblade_5a` (lines 898 to 902). The client's `GameplayEngine.ini` lines 116 to 120 carry the ashrak lines without a `=`, which is the M3 finding (ini patch needed). M3 keeps its verdict: present but not activated; the editor ini does not supply the binding. The editor tree's own `extracted\Engine\Config\GameplayEngine.ini` (SHA256 `BA1CE47E174C4B3FC047AFBE4455E52C49A2DD0196896A72A74101654E2E7217`) has the same five lines without `=` at lines 120 to 124 and `abil_strae` at line 70, so M3 is the same in both.
 
 Mob projects (row M7): the editor block declares only `mob_caDroneFlyer` (line 715) and `mob_scav` (line 716), the same two as QA. No change.
 
@@ -138,6 +138,5 @@ Facts known from the tree (names only; no content read):
 ## Open items
 
 - Editor-only `.fev` and `.fsb` content: not read (C09b).
-- 5 extra raw `.fev` lines in the QA `GameplayEngine.ini` FMOD block (§ 3): not traced.
 - Overflow (C15a): the 434 `git grep` lines in the 18 files named in § 4, not searched in this census.
 - Owner decisions still open, not changed here: BD-L3 (row 2), BD-L5, BD-L7 (row 19).
