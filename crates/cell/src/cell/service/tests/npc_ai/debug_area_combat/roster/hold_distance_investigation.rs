@@ -154,11 +154,8 @@ async fn ranged_row(pool: &sqlx::PgPool, template: i32, start: f32) -> Option<()
         hold.closest = hold.closest.min(d);
         hold.trace.push(d);
     }
-    let known = {
-        let mut k = mgr.get_entity(NPC).unwrap().abilities.known_ability_ids();
-        k.sort_unstable();
-        k
-    };
+    let mut known = mgr.get_entity(NPC).unwrap().abilities.known_ability_ids();
+    known.sort_unstable();
     let ranges: Vec<String> = known
         .iter()
         .filter_map(|a| mgr.ability_defs.get(a))
@@ -182,8 +179,7 @@ async fn ranged_row(pool: &sqlx::PgPool, template: i32, start: f32) -> Option<()
         hold.trace
     );
     eprintln!("NM-B13 R t={template} start={start} abilities={ranges:?}");
-    // Back-off: the player walks to 5 m, then 1.5 m (inside the 2 m step-back
-    // comfort range), from the NPC on the NPC's near side.
+    // Back-off: the player walks to 5 m, then 1.5 m (inside the 2 m comfort range).
     for gap in [5.0_f32, 1.5] {
         let n = pos(&mgr, NPC);
         mgr.get_entity_mut(PLAYER).unwrap().position.x = n.0 - gap;
@@ -195,8 +191,6 @@ async fn ranged_row(pool: &sqlx::PgPool, template: i32, start: f32) -> Option<()
             back.push(flat(pos(&mgr, NPC), pos(&mgr, PLAYER)));
         }
         eprintln!("NM-B13 R t={template} start={start} from{gap}m trace={back:.2?}");
-        // Observed: no row steps back from 5 m; only templates 24 and 1396 move
-        // (to 5.00) from 1.5 m.
         assert!(back.iter().all(|d| *d >= gap - 0.05), "closed in: {back:?}");
         if gap == 1.5 {
             let end = *back.last().unwrap();
@@ -207,12 +201,11 @@ async fn ranged_row(pool: &sqlx::PgPool, template: i32, start: f32) -> Option<()
             };
             assert!(
                 (end - want_end).abs() < 0.05,
-                "template {template} from 1.5 m ended at {end}"
+                "template {template} from 1.5 m ended at {end} (only 24 and 1396 step back, to 5.00)"
             );
         }
     }
-    // Pin the observed stop: the step is 6 m per tick, so the NPC stops at the
-    // first tick whose distance is inside the 30 m attack range, not at a band.
+    // The step is 6 m per tick: the NPC stops at the first tick inside the 30 m range.
     let want = if start < 35.0 { 24.0 } else { 28.0 };
     assert!(
         (stop - want).abs() < 0.05,

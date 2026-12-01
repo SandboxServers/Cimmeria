@@ -1,6 +1,6 @@
 # NM-B13 worknote: ranged hold distance, stationary and flying bodies
 
-Investigation only. No runtime code changed. Test: `roster/hold_distance_investigation.rs` (3 live-DB tests, TEST ONLY, NOT TESTED LIVE against the real client). Date 2026-11-30. Lane log: `logs/nm-b13/20261130-224919-81768.log` (3 passed). Evidence classes: CURRENT CIMMERIA IMPLEMENTATION (CCI), STRONGLY INFERRED (SI), UNRESOLVED, Test blocked. Status labels used: Current Cimmeria runtime observed (the CCI rows), Known limitation (Part 2 placed at the pit centre; flying rows ground-clamped), Not tested (original client, the per-tick turn cap, lab).
+Investigation only. No runtime code changed. Test: `roster/hold_distance_investigation.rs` (3 live-DB tests, TEST ONLY, NOT TESTED LIVE against the real client). Date 2026-11-30. Lane log: `logs/nm-b13/20261130-231242-77332.log` (3 passed). Evidence classes: CURRENT CIMMERIA IMPLEMENTATION (CCI), STRONGLY INFERRED (SI), UNRESOLVED, Test blocked. Status labels used: Current Cimmeria runtime observed (the CCI rows), Known limitation (Part 2 placed at the pit centre; flying rows ground-clamped), Not tested (original client, the per-tick turn cap, lab).
 
 Harness: NM-B05/B11 pattern. Still player on the flat pit (250, -725); NPC forced to Fighting with a threat entry; one step = 10 movement ticks + facing tick, then AI tick, then forced warmup. Cooldowns are NOT cleared (B05/B11 cleared them).
 
