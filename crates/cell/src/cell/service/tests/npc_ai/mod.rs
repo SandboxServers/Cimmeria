@@ -138,6 +138,7 @@ mod off_mesh_sentry;
 mod path_robustness;
 mod pet_kill_credit;
 mod projectile_travel_load;
+mod rooted_body;
 mod selector;
 mod state_machine;
 mod stationary_facing;
@@ -147,6 +148,7 @@ mod stop_hygiene;
 mod tick_row;
 mod training_dummy;
 mod turn_rate;
+mod turn_yaw_trace;
 mod zero_health_guard;
 
 /// Build a non-instanced "Castle" space and seed an NPC at id=200 in

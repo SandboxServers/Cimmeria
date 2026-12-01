@@ -86,6 +86,12 @@ def doAiAction(self):
 
 ---
 
+### Rooted bodies
+
+A rooted body (NM-D29) is an NPC whose body set is listed in `ROOTED_BODY_SETS` (`crates/entity/src/cell_entity/rooted_body.rs`). Today that is the Twilla Tree, `MOB_TwillaTree.BS_MOB_TwillaTree`: its top mesh rides `TopSocket` on the bottom mesh, so the whole tree turns with its body (`docs/analysis/npc-combat-master/re/twilla-top-tree.md`). A rooted body never turns or moves. `turn_toward` keeps no goal for it, it counts as stationary for line of sight and cover, and the aim gate (`defer_until_facing`) does not hold its fire, so it launches its ability on the first pass in any direction. The body set list and the 360-degree attacks a rooted body needs are RECONSTRUCTED (D-NM35) and still open.
+
+---
+
 ## Threat System
 
 ### Data Structure
