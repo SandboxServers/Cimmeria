@@ -1,0 +1,293 @@
+# NPC combat master: final directive packets (waves J0, J1, J2)
+
+> The owner's final combat master directive (2026-12-01). Disposition of every section and the reasons each packet exists: [directive-final-disposition.md](directive-final-disposition.md). Dispatch rules and contracts C1-C17 stay as in [work-packets.md](work-packets.md) and [work-packets-ad4c.md](work-packets-ad4c.md); rule 11 (a later amendment wins) applies to this file. Rules blocks D and R: [work-packets-ad4a.md § Rules block D](work-packets-ad4a.md#rules-block-d-docs-and-re-packets) and [§ Rules block R](work-packets-ad4a.md#rules-block-r-rust-and-test-packets); the "Common to every packet" list under block R applies here too.
+
+## Summary
+
+13 new packets, all `Host: windows`. None uses the lab. None of the ten non-gated packets edits code, a seed, a wire constant or the client.
+
+| Group | Packets | Count |
+|---|---|---|
+| Test readiness and checkpoints (its § 19-23) | NM-Q01, Q02, Q03 | 3 |
+| Historical evidence (its § 3-5) | NM-H01 | 1 |
+| Sound propagation (its § 7) | NM-H02 | 1 |
+| Combat Engagement Music (its § 8) | NM-H03, H03b | 2 |
+| Group tactics and directional cover (its § 6.1, 6.2) | NM-H04a, H04b, H04c | 3 |
+| Focus (its § 6.3) | NM-H05 | 1 |
+| Straegis and the mechanical unfold robot (its § 9) | NM-H06a, H06b | 2 |
+
+Three are gated (H03b, H04c, Q03): the architect cuts or re-specs each at its gate (rule 11). The other ten are prescriptive now.
+
+## Waves
+
+| Wave | Packets | PR shape | Merge order | Starts |
+|---|---|---|---|---|
+| J0 | NM-Q01, Q02, H01, H02, H04a, H04b | one PR per packet (disjoint new files) | Q01 before Q02 (Q02's first record reads the queue); the rest any order | now |
+| J1 | NM-H03, H05, H06a, H06b | one PR per packet | any order | now, as slots free after J0 |
+| J2 | NM-H03b, H04c, Q03 | each ships alone | gate order | H03b: H03 merged (and D-NM44 if a client patch). H04c: H04a, H04b, B14 merged and D-NM45. Q03: M02 merged |
+
+Priority: the directive puts turning (T track) and synchronization (A track) first, and engagement music explicitly behind them. J0 and J1 are research and take only free worker slots: H0, H1 and the A6 packets keep theirs. Q01 and Q02 go first in J0 because the directive's reporting rules depend on them.
+
+## Contract C18: historical evidence classes
+
+Every claim drawn from a historical source records one class from this list in addition to its C2 label, never instead of it. The third column is the highest C2 label the class can earn on its own. A class in the first five rows never sets a number, formula, binding, timing or asset name; it directs a search, and the search result carries the C2 label.
+
+| Class | Meaning | Highest C2 label alone |
+|---|---|---|
+| Original design intention | what the team planned | STRONGLY INFERRED |
+| Contemporary developer statement | a developer statement made 2006-2010 | STRONGLY INFERRED |
+| Retrospective developer recollection | a developer recalling later (the 2026 interviews) | STRONGLY INFERRED |
+| Developer recollection of working functionality | a developer recalls it working in a build | STRONGLY INFERRED; requires a C15 search of every tree before any `Known limitation` |
+| Original concept artwork | concept art | STRONGLY INFERRED, for appearance only |
+| Original client asset verified | found in a client package or file | ORIGINAL CLIENT VERIFIED |
+| Original server data verified | a capture or data proven to come from the original servers | EARLIEST LEGACY DATA (`db/resources/` is a later reconstruction and does not qualify) |
+| Original executable behaviour statically verified | read from the client binary or scripts | ORIGINAL CLIENT VERIFIED |
+| Original gameplay recording verified | a 2006-2010 recording, source and date known | ORIGINAL CLIENT VERIFIED for what is on screen; numbers read from it STRONGLY INFERRED |
+| Current Cimmeria implementation | today's code or seeds | CURRENT CIMMERIA IMPLEMENTATION |
+| Current Cimmeria runtime observed | a test, lab file or tester's note | CURRENT CIMMERIA IMPLEMENTATION, with the reference |
+| Strongly inferred | reasoning across evidence | STRONGLY INFERRED |
+| Reconstructed | designed by the campaign | RECONSTRUCTED |
+| Unresolved | not known | UNRESOLVED |
+| Not implemented in the inspected original build | searched and absent in a named build | ORIGINAL CLIENT VERIFIED (absence), with the build and the C15 search status |
+
+## Conflict rules added
+
+- **Y1** (`tools/npc-roster/coverage_check.py` and its test): NM-E18 has merged (#2128); the next owner is NM-Q03, alone.
+- **Y4** (the serial seed and presentation chain C13b, D07, D10, D09b): no packet here edits those files. If H03b's cut needs `npc_master_events.sql` or `npc_ability_presentation.sql`, it joins the end of the chain.
+- **Y7** (`client-patch-requirements.md`, owner NM-C12): H02, H03, H04b, H06a and H06b put any proposed row in their report's Open items; the orchestrator adds it.
+- **Y8 (new)**: `registry/test-readiness.md` is written by NM-Q01 and then only by NM-Q02's rolling runs; `checkpoints/` only by NM-Q02. Other packets list queue candidates in their report's Open items.
+
+## Wave J0
+
+### NM-Q01 Test-readiness queue and the gameplay test-handoff template
+
+- `Host: windows`. Agent: packet-coder. Wave: J0. Status: Ready. Depends: none.
+- Branch `npc-combat-master/q01-test-readiness`, worktree `nm-q01` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/q01-test-readiness nm-q01`). `<wt>` = `nm-q01`, `<ID>` = `NM-Q01`, `<int>` = `main`.
+- Commit subject: `docs(npc): test-readiness queue and gameplay test-handoff template (NM-Q01)`.
+- Test type: docs-only. Docs rows: Analysis, new `registry/test-readiness.md` and `templates/test-handoff.md` (new folder).
+- Rules: Rules block D. Also: `gh pr view` and `git` reads only; no colo access (deployment status comes from `provenance/` files or stays `unconfirmed`).
+
+**Goal.** Its § 19-21: gameplay tests are asked for in meaningful batches, each with one practical handoff. Nothing in the campaign records which merged work is waiting for a tester.
+
+**Steps.**
+
+1. `templates/test-handoff.md` (under 250 lines), sections in this order:
+   - **Batch header** fields: batch id `TB-<yyyymmdd>-<n>`, date, server release tag, confirmed running server commit, database revision (the release tag the colo rebuilt from), client build, required client patch ids, manifest version, included PRs and fixes, players needed, equipment, recording instructions.
+   - **Release check**, 16 numbered checkboxes in this order: identify the batch; summarize the player-visible changes; list the exact PRs and commits; list remaining merge requirements; list database and client-package requirements; confirm the automated checks; confirm offline package validation; obtain the lab, client-patch and deployment approvals; complete the merges; build the test release; deploy to the designated test server by the established process; confirm the running server version; confirm the active database revision; confirm the client build and patch manifest; confirm availability and a basic smoke test; write the test instructions. Each box names its evidence (a PR link, a `gh run` id, an `ops` colo-check file, a lab file). Under the list: "Published is not deployed. Deployed is not tested."
+   - **Test order**: a table of case ids in run order.
+   - **Case block**, one per case: `TC-<subject>-<nnn>` (subject `T<template id>` for one NPC, or `TURN`, `AGGRO`, `SYNC`, `SOUND`, `COVER`, `OWN`, `MUSIC`, `REG`), NPC and template id, location and the verified teleport command (from `docs/`), what to do (numbered actions), what to observe (one bullet per expected result), what makes it differ from other roles (its § 6.4), dependencies (packet ids; a change to any of them invalidates an earlier PASS), the C17 stage a PASS fills (stage 10 only with the tester's acceptance), result, notes.
+   - **Results**: PASS, FAIL, PARTIAL, NOT TESTED, NOT APPLICABLE, BLOCKED. "PARTIAL is not a pass. A PASS stands until a listed dependency changes. Ids are never reused." A FAIL or PARTIAL reopens the item (addendum-4 § 5 mechanism).
+   - **Known incomplete features** and **Regression cases** (case ids from earlier batches).
+   - One filled example case for ScavDog 76 built from `npc/scavdog-76.md` if it exists, else from `addendum-4-disposition.md`, marked `EXAMPLE, not a request`.
+2. `registry/test-readiness.md` (under 450 lines):
+   - Header: the meaningful-batch definition (several related NPC improvements; a complete NPC proof; a shared foundation change across attack types; a complete ownership or UI feature; a turning and locomotion reconstruction; an encounter reconstruction), "no minimum PR count", and the technical lab gates that are not batches (NM-V00, every patch lab-load such as A12b-4, the V07 turning baseline, a shared patch that could break others), each still needing the user's yes.
+   - States: `candidate`, `waiting: <what>`, `batch-ready`, `handed-off: TB-...`, `graded`.
+   - One `### RQ-<nnn>` block per candidate with these fields: packets, PR, server version (first tag containing the merge commit via `git tag --contains`, or `unreleased`), DB changes (seed files from `gh pr view <n> --json files`), client patch (id or `none`; `not lab-loaded` unless a `lab/` file proves it), dependency status, automated tests (names, `TEST ONLY / NOT TESTED LIVE`), offline package status, client-load status, known limitations, scenario, expected result, NPCs, location (world and command), players needed, retest triggers, state.
+   - Candidates: every PR merged since #2100 whose packet changes something a player can see or hear (read each from the ledger README packet table and `gh pr view`; at least #2135, #2136, #2137, #2138 and #2141). Docs-only packets are not candidates.
+   - A **Proposed batches** section: at most three groupings by the definition above, each with its missing items. A grouping is `batch-ready` only when every field is known and the deployment is confirmed in a `provenance/` file; otherwise `waiting`.
+
+**Acceptance.** Q01-1: the template has all 16 release-check steps and every handoff field above. Q01-2: every candidate row has all 15 fields (a value, `none`, `unknown` or `unconfirmed`). Q01-3: no row is `batch-ready` without confirmed deployment evidence. Q01-4: the result vocabulary and id rules are stated once, in the template.
+
+### NM-Q02 The 24-hour checkpoint template and the first record
+
+- `Host: windows`. Agent: packet-coder. Wave: J0. Status: BlockedDependency (NM-Q01 merged); afterwards Rolling (one run per checkpoint, about every 24 hours). Depends: NM-Q01.
+- Branch `npc-combat-master/q02-checkpoint-<yyyymmdd>`, worktree `nm-q02` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/q02-checkpoint-<yyyymmdd> nm-q02`). `<wt>` = `nm-q02`, `<ID>` = `NM-Q02`, `<int>` = `main`.
+- Commit subject: `docs(npc): combat checkpoint <yyyy-mm-dd> (NM-Q02)` (the first run: `docs(npc): checkpoint template and first combat checkpoint (NM-Q02)`).
+- Test type: docs-only. Docs rows: Analysis, new `checkpoints/TEMPLATE.md` (first run only) and `checkpoints/<yyyy-mm-dd>.md`; may update state fields in `registry/test-readiness.md` (Y8).
+- Rules: Rules block D. Also: `git` and `gh` reads only.
+
+**Goal.** Its § 23: a reviewer must be able to see from the repository alone what changed in the last 24 hours.
+
+**Steps.**
+
+1. First run only: `checkpoints/TEMPLATE.md` (under 120 lines) with one section per item: changes in the window; merged commits (`git log --since=<window start> origin/main --oneline`); open PRs (`gh pr list --search "npc-combat-master in:head"`); packets that changed status (diff the ledger README packet table between the window's first and last commit); new original evidence (new or changed `re/`, `registry/`, `npc/` files, with their C2 labels); changed assumptions; regressions found (issues labelled or ledger rows reopened); implementations that passed automated tests (`TEST ONLY / NOT TESTED LIVE`); NPCs that advanced a C17 stage (from `registry/npc-completion.md`, or "the C17 matrix (NM-M02) is not merged yet; no completion figure is given"); unresolved issues; batches approaching readiness (from `registry/test-readiness.md`); owner decisions needed (from `owner-decisions.md` Summary rows still open); whether gameplay testing is worthwhile now.
+2. Every run: copy the template to `checkpoints/<yyyy-mm-dd>.md` and fill it for the 24 hours ending at the run. The record opens with the C17 stage counts, then the sentence "Packets are ledger work; the C17 matrix is the gameplay measure." When no batch in the queue is `batch-ready`, the last section is exactly: "No meaningful new gameplay test batch is ready yet. Development is continuing."
+3. Update only the `state` field of queue rows whose evidence changed (a merge, a tag, a `provenance/` file). Do not add candidates' plans or new packets; the checkpoint is a record, not a plan.
+
+**Acceptance.** Q02-1: every section filled or `none in window`. Q02-2: the no-batch sentence appears verbatim exactly when no row is `batch-ready`. Q02-3: no completion percentage derived from packet counts appears.
+
+### NM-H01 Historical developer evidence registry
+
+- `Host: windows`. Agent: documentation-writer (fetches public web pages). Wave: J0. Status: Ready. Depends: none.
+- Branch `npc-combat-master/h01-historical-evidence`, worktree `nm-h01` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/h01-historical-evidence nm-h01`). `<wt>` = `nm-h01`, `<ID>` = `NM-H01`, `<int>` = `main`.
+- Commit subject: `docs(npc): historical developer evidence registry (NM-H01)`.
+- Test type: docs-only. Docs row: Analysis, new `registry/historical-evidence.md` (split to `-2` at 450 lines).
+- Rules: Rules block D, plus: never commit a transcript, a transcript excerpt longer than ten words, audio, video or an image; paraphrase in the campaign's words. A page that refuses automated fetching is `not fetched: <reason>`, never worked around.
+
+**Sources (public pages).** The six Dial the Gate episodes; each has a YouTube page and, from EP430 on, an episode page with a transcript (index: `https://www.dialthegate.com/transcripts/`). Read the transcript only to locate and paraphrase the chapter.
+
+| Id | Episode, date | URLs | Chapters to register |
+|---|---|---|---|
+| SGW-H01 | EP398, 2026-02-12 | `https://www.youtube.com/watch?v=oO-l9_wbBGY` | 37:33, 38:29, 1:08:28, 1:28:10, 1:32:13 (combat engagement system), 1:37:59 (mechanical personality), 1:41:32 (speed of sound), 1:47:20 (flanking and cover), 2:07:45 |
+| SGW-H02 | EP412, 2026-02-27 | `https://www.youtube.com/watch?v=EiIhQk3giUs` | 11:47, 18:29, 25:24, 43:03, 45:20, 1:08:07 (cover), 1:11:06 (flanking), 1:12:21 (UI), 1:17:34 |
+| SGW-H03 | EP430, 2026-04-21 | `https://www.youtube.com/watch?v=NAAdmCbqU94`, `https://www.dialthegate.com/dtg/430-the-story-of-stargate-worlds-narrated-by-torri-higginson` | faction identity only (no post-Ra story work) |
+| SGW-H04 | EP433, 2026-04-26 | `https://www.youtube.com/watch?v=c-TptxgqSlc`, `https://www.dialthegate.com/dtg/433-stargate-worlds-part-3-with-christopher-klug-creative-director` | 13:14, 22:55, 32:03, 36:29, 40:14, 49:32, 55:10, 1:00:02, 1:11:06, 1:16:55, 1:52:00 |
+| SGW-H05 | EP442, 2026-05-16 | `https://www.youtube.com/watch?v=DOD1oMY6LaY`, `https://www.dialthegate.com/dtg/442-stargate-worlds-part-4-with-howard-lyon-art-director` | 17:38-36:59, 37:08, 42:01, 43:16 (Asgard drones), 45:04-54:28, 1:05:20, 1:09:00, 1:17:11 (Straegis), 1:21:51 (Straegis, Titan), 1:25:28, 1:29:32 (Jaffa) |
+| SGW-H06 | EP459, 2026-08-08 | `https://www.youtube.com/watch?v=3uKha0QJo14`, `https://www.dialthegate.com/dtg/459-stargate-worlds-part-5-with-steve-garvin-and-sean-dugan-content-leads` | 11:32, 13:00, 16:34, 19:03 (combat system), 19:36 (unfinished development), 24:34, 25:52, 38:30, 40:59, 1:21:52, 1:23:06 |
+
+Contemporary leads (SGW-C01..C04): `https://www.videogamer.com/previews/stargate-worlds-interview/`, `https://www.gamespot.com/articles/stargate-worlds-developer-qanda/1100-6198034/`, `https://www.escapistmagazine.com/agdc-07-stargate-worlds-interview-with-kevin-balentine/`, `https://www.tentonhammer.com/articles/stargate-worlds-exclusive-technical-interview`.
+
+**Steps.**
+
+1. Read `docs/analysis/four-zone-planning/story-research.md` and its README first; cite, do not repeat, what they already record.
+2. One row per source chapter: source id, chapter time, speaker and role, topic, finding (at most 40 words, paraphrased), C18 class, the campaign packets or areas it informs (T, A, B, H02..H06, O, D ids), and "what would confirm it" (the search that turns it into C2 evidence).
+3. Link check per URL: fetched date, result (`ok`, `moved: <new URL>`, `dead`, `not fetched: <reason>`), and the Wayback capture URL from `https://archive.org/wayback/available?url=<url>` (or `none`). For SGW-C01..C04, a row per relevant answer, class "Contemporary developer statement", and its date.
+4. A closing table: claim, sources that agree, sources that conflict, and which wins under C18 (an asset or binary finding beats any recollection).
+
+**Acceptance.** H01-1: every chapter listed above has a row or `not relevant to NPC combat: <one line>`. H01-2: every URL has a link-check result. H01-3: no row carries a C2 label higher than its C18 class allows. H01-4: no quotation longer than ten words.
+
+### NM-H02 Sound propagation, observer timing and the double-delay audit (RE)
+
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: J0. Status: Ready. Depends: none (reads A26b's `re/client-combat-timing-2.md` if it has merged).
+- Branch `npc-combat-master/h02-sound-propagation`, worktree `nm-h02` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/h02-sound-propagation nm-h02`). `<wt>` = `nm-h02`, `<ID>` = `NM-H02`, `<int>` = `main`.
+- Commit subject: `docs(re): sound propagation, observer timing and double-delay audit (NM-H02)`.
+- Test type: docs-only (RE). Docs row: Analysis, new `re/sound-propagation.md` (under 450 lines).
+- Rules: Rules block D. Also: NM-A26b owns U1 (the SpeedSound value) and per-script `SpeedSoundDelay` reads; do not edit `re/sound-inventory.md` or re-derive U1. Packages are read offline from copies (D-NM33).
+
+**Goal.** Its § 7: original sound may arrive after the visual by distance (SGW-H01 1:41:32, a recollection). The campaign has the formula start + distance / SpeedSound (`re/client-combat-timing.md` lines 57-61) but not the world parameters, the observer reference or a check that the server's merged impact delay (A15..A17, #2135) does not stack with a client delay.
+
+**Read first.** `re/sound-inventory.md` (U1), `re/client-combat-timing.md`, `re/staff-projectile.md` (SpeedSoundDelay #2621, var #3423), `registry/ability-execution.md` (A29), `docs/architecture/npc-combat-presentation.md`, `docs/reverse-engineering/findings/npc-ranged-weapon-fx-kismet.md`, `db/resources/Abilities/Seed/npc_projectile_travel.sql`, `crates/cell-catalog/src/cell/spawner/npc_projectile_travel.rs`, `crates/cell-world/src/cell/space_manager/npc_combat_timing.rs`, `crates/cell-combat/src/cell/abilities/use_ability/fire.rs`.
+
+**Questions.**
+
+1. The seven timings, one row each, with where it is decided (server file:line or client address or Kismet node) and its C2 label: sound source time, propagation delay, projectile flight, impact, animation timing, network and render latency, and erroneous timing (a delay that is a bug).
+2. Client propagation: which actor's distance is used (local pawn, camera, listener), when it is sampled, whether it is per observer; any world, map or planet parameter (WorldInfo properties, `.ini` keys, map package properties, names only), temperature or atmosphere values; attenuation and filtering (SoundCue attenuation and low-pass nodes, radii). Each found or UNRESOLVED with the trees searched (C15).
+3. Replication: does any server message carry sound timing? Expected answer: no; confirm from the dispatch tables.
+4. Double-delay audit: for every `npc_projectile_travel` row and every A29 row with a delay, the server's delay before damage and effect versus the client's own delays (Kismet `Delay`, `ImpactTime`, `SpeedSoundDelay`) for the same sequence. Verdict per row: `single`, `double: <which two>`, or `unknown`. Mark every `double` row for the orchestrator (it reopens the A16/A17 item).
+5. A four-observer measurement plan: attacker near the shooter, the target, a distant bystander, a bystander behind cover. Per observer: what to measure (sound onset, visual, impact, damage number), the expected relation from questions 1-2 (no invented constants: unknown values stay symbolic), the tolerance and the lab rows to add to NM-V01 and NM-D18.
+
+**Acceptance.** H02-1: seven rows. H02-2: questions 2-3 answered or UNRESOLVED with the searches. H02-3: every travel row and every delayed A29 row has a verdict. H02-4: the plan has four observers and no numeric constant without a source.
+
+### NM-H04a Group tactics and encounter coordination (RE)
+
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: J0. Status: Ready. Depends: none (reads `re/tactical-roles.md` if NM-B14 has merged).
+- Branch `npc-combat-master/h04a-group-tactics`, worktree `nm-h04a` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/h04a-group-tactics nm-h04a`). `<wt>` = `nm-h04a`, `<ID>` = `NM-H04a`, `<int>` = `main`.
+- Commit subject: `docs(re): group tactics and encounter coordination evidence (NM-H04a)`.
+- Test type: docs-only (RE). Docs row: Analysis, new `re/group-tactics.md` (under 450 lines).
+- Rules: Rules block D. Also: NM-B14 owns per-role data (`minIdealRange`, `maxIdealRange`, `useCover`, `bCoverFromTarget`, `CombatStance`); do not redo it. This packet covers what NPCs do together.
+
+**Goal.** Its § 6.1: developers recall flanking and cover play (SGW-H01 1:47:20, SGW-H02 1:11:06). An NPC that picks its own target or cover independently is not coordination; find out whether the original had any coordination.
+
+**Questions.** For each behaviour: frontline attacker, ranged support, flanker, cover user, defensive NPC, pursuer, retreat, assist and group aggro, repositioning, suppression, cover denial:
+
+1. Original evidence: `.def` properties and methods (`entities/defs/`), `entities.xml`, AI or squad classes and properties in the client scripts (class and property names via the Ghidra MCP or the script package names), the legacy Python server under `deprecated/python/` (grep `squad`, `group`, `assist`, `flank`, `link`, `social`, `leader`), and seeds (spawn sets, group or squad tables and columns, counts). Each with its C2 label, C15 status and tree.
+2. Current server: file:line in `crates/cell-combat/src/cell/service/npc_ai/` (threat, assist, `fight_cover.rs`, `ability_select.rs`) or `none`.
+3. Gap and proposed disposition: existing packet (id), new packet, RECONSTRUCTED (needs D-NM45), excluded with evidence, or blocked.
+
+A closing paragraph states which behaviours are independent and which, if any, are coordinated, with the evidence.
+
+**Acceptance.** H04a-1: all eleven behaviours have a row. H04a-2: every `coordinated` claim cites original data, not a recollection alone. H04a-3: every gap has a disposition.
+
+### NM-H04b Directional cover, cover modifiers and the cover indicator (RE)
+
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: J0. Status: Ready. Depends: none.
+- Branch `npc-combat-master/h04b-directional-cover`, worktree `nm-h04b` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/h04b-directional-cover nm-h04b`). `<wt>` = `nm-h04b`, `<ID>` = `NM-H04b`, `<int>` = `main`.
+- Commit subject: `docs(re): directional cover, modifiers and the cover indicator (NM-H04b)`.
+- Test type: docs-only (RE). Docs row: Analysis, new `re/directional-cover.md` (under 450 lines).
+- Rules: Rules block D. Also: map packages are read offline from copies (D-NM33); cite actor class names and counts, never coordinates beyond the seeds.
+
+**Goal.** Its § 6.2: cover in Stargate Worlds was recalled as directional and partial (SGW-H02 1:08:07), not a snap-to-cover shooter. The server's cover (`docs/architecture/cover-system.md`, `crates/cell-cover/`, `fight_cover.rs`, B07a/b) picks positions; nothing applies cover to hits.
+
+**Questions.**
+
+1. Cover data in the client: cover node or link actor classes in map packages (class names, counts for two maps), cover rays or traces in the client code (functions and addresses), posture (crouch or lean AnimSet sequence names).
+2. Cover in hit resolution: any cover, direction, flank or rear term in the combat formulas (`docs/reverse-engineering/findings/combat-formulas-*.md`, `stat-scaling-formulas.md`, effect and `.def` names), and whether it depends on weapon type.
+3. The client cover indicator: any UI element, Lua, string or texture name for cover state; who sets it (server property, client trace).
+4. NPC cover selection, entry and exit in the original (legacy Python, `.def`), against the current server.
+5. A gap table: item, original, current (file:line), disposition as in NM-H04a.
+
+**Acceptance.** H04b-1: each question answered or UNRESOLVED with the trees searched. H04b-2: no cover modifier value is proposed without original data (a reconstructed one is marked for D-NM45). H04b-3: the gap table covers every item of questions 1-4.
+
+## Wave J1
+
+### NM-H03 Combat Engagement Music system (RE)
+
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: J1. Status: Ready. Depends: none.
+- Branch `npc-combat-master/h03-engage-music`, worktree `nm-h03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/h03-engage-music nm-h03`). `<wt>` = `nm-h03`, `<ID>` = `NM-H03`, `<int>` = `main`.
+- Commit subject: `docs(re): combat engagement music, states and triggers (NM-H03)`.
+- Test type: docs-only (RE). Docs row: Analysis, new `re/engage-music.md` (under 400 lines).
+- Rules: Rules block D. Also: no seed edits (Y4); no audio extraction; music cue names only.
+
+**Goal.** Its § 8: developers recall engagement music that escalates from Engage Grey to Engage Blue as more opponents join (SGW-H01 1:32:13). The seeds already hold the lead: sequences 2694-2722 run `KIS-abilities_human.EngageMusicSystem_Default` on event ids 5005-5018, in event sets 570 (2694-2707) and 1025 "Mob event set" (2708-2722) (`db/resources/Events/Seed/sequences.sql` lines 2451-2505). No server code names them.
+
+**Questions.**
+
+1. The Kismet sequence `EngageMusicSystem_Default`: its nodes, variables and the music cues it plays (read offline from a package copy; names only).
+2. Events 5005-5018: their names (client data, `.def`, Kismet event names), and who raises them in the original (client-side, a server event, an ability).
+3. The states (Grey, Blue, any other), their inputs (player health, level, opponent levels and count, odds of winning) and transitions; where each input is computed.
+4. Is it present but undriven today? Which templates carry sets 570 and 1025; does the server ever fire 5005-5018 (grep the crates and the event dispatch).
+5. Restoration paths: server fires the existing events (no client patch); a client patch (D-NM44); not recoverable. For each, how it avoids restarting per attack, target switch or AI tick, and how it behaves for several players.
+
+**Acceptance.** H03-1: questions 1-4 answered or UNRESOLVED with the trees searched. H03-2: the recommended path is classed `server-only`, `client-patch` or `not recoverable`. H03-3: any client-patch row is in the report's Open items (Y7).
+
+### NM-H05 The role of Focus in combat (RE)
+
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: J1. Status: Ready. Depends: none.
+- Branch `npc-combat-master/h05-focus`, worktree `nm-h05` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/h05-focus nm-h05`). `<wt>` = `nm-h05`, `<ID>` = `NM-H05`, `<int>` = `main`.
+- Commit subject: `docs(re): what Focus does in combat (NM-H05)`.
+- Test type: docs-only (RE). Docs row: Analysis, new `re/health-focus.md` (under 350 lines).
+- Rules: Rules block D. Also: no formula is proposed; Focus is never treated as a second health bar without evidence.
+
+**Goal.** Its § 6.3. The campaign displays Focus (A13, K06) but has not asked what it does.
+
+**Steps.** Read `docs/reverse-engineering/findings/combat-formulas-status.md`, `combat-formulas-client-evidence.md`, `combat-formulas-game-data-evidence.md` and `stat-scaling-formulas.md` first. Then one row each for: vulnerability, mitigation, ability effectiveness, suppression, recovery and regeneration, ability execution (costs, interrupts), defence, cover, crowd control, NPC Focus (do NPCs have and use it). Per row: original evidence (`.def`, effect and ability seeds by name and count, client code), C2 label, current server (file:line or `none`), gap and disposition as in NM-H04a.
+
+**Acceptance.** H05-1: ten rows, each answered or UNRESOLVED with the searches. H05-2: no proposed number or formula.
+
+### NM-H06a Straegis articulation per NPC (RE)
+
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: J1. Status: Ready. Depends: none.
+- Branch `npc-combat-master/h06a-straegis-articulation`, worktree `nm-h06a` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/h06a-straegis-articulation nm-h06a`). `<wt>` = `nm-h06a`, `<ID>` = `NM-H06a`, `<int>` = `main`.
+- Commit subject: `docs(re): Straegis bodies, components and motion (NM-H06a)`.
+- Test type: docs-only (RE). Docs row: Analysis, new `re/straegis-articulation.md` (under 450 lines).
+- Rules: Rules block D. Also: packages offline from copies (D-NM33); no immunity, armour-penetration or damage claim without data.
+
+**Goal.** Its § 9: the art director recalls Straegis as articulated machines (SGW-H05 1:17:11, 1:21:51), not humanoids.
+
+**Steps.** Read `re/titan-restoration.md`, `re/beacon-*.md`, `re/body-dimensions.md`, the T03b registry and `registry/bindings-mechanical.md` first. For every Straegis template in `registry/roster-owners.md` (Fighter, Beacon 77, Titan and any other): skeletal mesh, AnimTree, AnimSets and sequence names, PhysicsAsset or BodySetup, attached components and sockets, hover, rotation and separation or reassembly sequences, sound cues by name; what the server must drive (an event or sequence) versus what the client animates itself; and a row for T06 (body class, turning). Name the tree for each fact.
+
+**Acceptance.** H06a-1: every Straegis template has a section. H06a-2: each fact has a C2 label and tree. H06a-3: the T06 row per body is filled or UNRESOLVED.
+
+### NM-H06b Identify the mechanical unfolding robot (RE)
+
+- `Host: windows`. Agent: game-archaeology-specialist. Wave: J1. Status: Ready. Depends: none.
+- Branch `npc-combat-master/h06b-mechanical-unfold`, worktree `nm-h06b` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/h06b-mechanical-unfold nm-h06b`). `<wt>` = `nm-h06b`, `<ID>` = `NM-H06b`, `<int>` = `main`.
+- Commit subject: `docs(re): which robot unfolds, and how (NM-H06b)`.
+- Test type: docs-only (RE). Docs row: Analysis, new `re/mechanical-unfold.md` (under 300 lines).
+- Rules: Rules block D. Also: do not assign the unfold to BattleWalker or a drone without asset evidence.
+
+**Goal.** Its § 9: a developer recalls a robot with a mechanical unfold. Which NPC it is has not been established.
+
+**Steps.**
+
+1. Search every tree (QA, Editor download, launcher install) for sequence names containing `unfold`, `fold`, `deploy`, `transform`, `activate`, `deactivate`, `open`, `close` on mechanical meshes; list each mesh, package and sequence.
+2. Map each mesh to templates (seeds, `registry/bindings-mechanical.md`).
+3. For the best candidate: folded idle, activation trigger, unfold, deactivation, sounds by name, and whether the server must send an event to start it.
+4. If nothing matches, UNRESOLVED with the full search list.
+
+**Acceptance.** H06b-1: the candidate list with evidence, or UNRESOLVED with the searches. H06b-2: no assignment without a mesh-to-template link.
+
+## Wave J2: gated
+
+Each is a placeholder with a fixed scope, gate and decision. When its gate opens, the orchestrator dispatches the architect, who rewrites the section in place (rule 11); then the packet ships alone.
+
+| Id | Title | Agent at run | Gate | Decision | Acceptance outline |
+|---|---|---|---|---|---|
+| NM-H03b | Engagement music restoration | rust-gameserver-dev (server-only) or the K-track patch flow | NM-H03 merged | D-NM44 only if a client patch or non-original music | a per-player music state with hysteresis; tests: starts once on entering combat, escalates once when the opponent count crosses the H03 threshold, never restarts per attack, target switch or AI tick, ends when combat ends; seeds via the Y4 chain if needed; lower priority than the T and A tracks |
+| NM-H04c | Group tactics and directional cover specification | architect | NM-H04a, H04b, B14 merged | D-NM45 for any reconstructed rule | one packet per supported behaviour, each with its evidence row; no snap-to-cover; no change to hit resolution without original data; tests that two NPCs of one group take different positions only where the data supports it |
+| NM-Q03 | Mechanical completion-mapping check | packet-coder | NM-M02 merged | none | `coverage_check.py` mode `--completion` (Y1 owner) that fails when a combat-capable template has no `registry/npc-completion.md` row, no dossier link or reason, or no disposition for an open stage; Python unittest lane `python -m unittest discover -s tools/npc-roster -p "test_*.py"` then `python -I tools/npc-roster/coverage_check.py`; a test that fails when a row is removed |
+
+## Amendments to existing packets
+
+Rule 11: each row below replaces the named part of the earlier text.
+
+| Packet | Section | Change |
+|---|---|---|
+| NM-D34 | gated row, acceptance outline | Each dossier ends with a **deficiency table**: one row per gap, each with one disposition: `existing packet <id>`, `new packet (proposed: <title>)`, `approved reconstruction <decision id>`, `excluded: <evidence>`, `blocked: <blocker>`. On return the architect cuts the proposed packets; the NPC's M02 row stays open until every row is closed. D34 is not docs-only in effect: its output is work |
+| NM-M02 | Steps | Two more columns: `historical` (NM-H01 row ids or `none`) and `follow-up` (the D34 dispositions or packet ids). The header paragraph is the block that leads every status report and checkpoint |
+| NM-C15b | Steps 1 | Add sources: any local build matching the historical version leads 0.8293/8294.0.43485, 0.8299.0.47977, 0.8315.0.62429, 0.8317.0.63682, 0.8348.1.4046 (record the identity read from the files; `not present locally` otherwise); the public betaarchive thread `https://www.betaarchive.com/forum/viewtopic.php?t=25622` and the Naquadah project's public notes as leads only (read pages, download nothing, commit nothing from them); any local original packet logs (names, sizes, dates) |
+| NM-V01 | Steps | If NM-H02 has merged before the run, add its four-observer rows as V01-8a..d; otherwise unchanged |
+| NM-D18 | gate spec | The architect's cut uses the NM-H02 timing taxonomy and double-delay verdicts |
+| NM-A30 | per-batch rows | Each ability row records which of the seven H02 timings it sets, once H02 has merged |
+| NM-T06 | acceptance outline | The row shape covers hovering, flying, stationary and rooted bodies explicitly; Straegis rows come from NM-H06a when merged |
+| NM-B14 | Step 3 | "group behaviour" records per-role data only; group-level coordination is NM-H04a's, and B14 cites it |

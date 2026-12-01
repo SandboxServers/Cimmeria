@@ -1,6 +1,6 @@
 # NPC combat master: owner decisions, one list
 
-> Type: decision register (architect). Last updated 2026-12-01, after Lomiada's three scope points (r3d, [work-packets-r3d.md](work-packets-r3d.md)) and the owner's answers to BD-L1, BD-L2 and BD-L4. Every decision this campaign has open, conditional or already answered, in one place. The ledger's [§ Decisions](README.md#decisions) keeps the full decision rows; this file gives, per open or conditional item, the question, the architect's recommendation, and the technical consequence of each option. The orchestrator asks the owner (AskUserQuestion) when the gate named in the item is reached; the architect never asks (dispatch rule 6). Answers go into README § Decisions with the date, and the item here moves to [§ Answered](#answered).
+> Type: decision register (architect). Last updated 2026-12-01, after the final combat master directive ([directive-final-disposition.md](directive-final-disposition.md)); before that, after Lomiada's three scope points (r3d, [work-packets-r3d.md](work-packets-r3d.md)) and the owner's answers to BD-L1, BD-L2 and BD-L4. Every decision this campaign has open, conditional or already answered, in one place. The ledger's [§ Decisions](README.md#decisions) keeps the full decision rows; this file gives, per open or conditional item, the question, the architect's recommendation, and the technical consequence of each option. The orchestrator asks the owner (AskUserQuestion) when the gate named in the item is reached; the architect never asks (dispatch rule 6). Answers go into README § Decisions with the date, and the item here moves to [§ Answered](#answered).
 
 ## Summary
 
@@ -25,8 +25,12 @@
 | BD-L5 | Server remap of `<Unknown Ability>` ids 77, 3500-3503, 3510 to client-known ids | owner | Conditional, BlockedDecision | NM-C13c candidates, at the NM-E13b gate |
 | BD-L6 | A client-side preload patch for a first-use load hitch (H6) | owner | Conditional, BlockedDecision | only if NM-A24 or NM-G03 confirms the hitch |
 | BD-L7 | Whether NM or the pets follow-up owns the Lo'taur and Prime pet event sets | owner | Conditional, BlockedDecision | NM-C13c candidates, at the NM-E13b gate |
+| D-NM34..D-NM41 | Addendum 4 decisions | owner | Conditional, BlockedDecision; question and options in [addendum-4-disposition.md § 6](addendum-4-disposition.md#6-new-owner-decisions-blockeddecision-asked-by-the-orchestrator-at-each-gate) | each at its own gate |
+| D-NM43 | Colo release cadence: wave boundaries (D-NM22, D-NM26) or test batches | owner | BlockedDecision, non-blocking (D-NM22 and D-NM26 stand until answered) | the first test batch NM-Q01 marks ready |
+| D-NM44 | Engagement music: a client patch or non-original music, or a limitation | owner | Conditional, BlockedDecision | NM-H03b gate, only if NM-H03 finds the server cannot drive the client system alone |
+| D-NM45 | Group tactics and directional cover with no original data: reconstruct, or keep independent behaviour | owner | Conditional, BlockedDecision | NM-H04c gate, after NM-H04a, H04b and B14 |
 
-Open for the owner now (2026-12-01): OD-4 (its NM-B04 gate is reached); BD-L1 (the owner is asking Lomiada). Every other item above is conditional on a result that has not come in, or recurs per patch or per run. Wave A12b's BD-1 (yes: the Beacon's own system, `EmitterLoops`) and BD-2 (K = 3) are answered ([worknotes/NM-A12b.md](worknotes/NM-A12b.md)); BD-5 (patch id) was settled at the NM-A12b-2 dispatch as `019-nm-beacon-beam-end` (68198a3eb, in review). OD-8 comes next, in three batches; NM-E07f has written its table ([registry/assignment-proposals.md](registry/assignment-proposals.md)), integrated in the E2 PR.
+Open for the owner now (2026-12-01): OD-4 (its NM-B04 gate is reached); BD-L1 (the owner is asking Lomiada). Every other item above is conditional on a result that has not come in, or recurs per patch or per run. Wave A12b's BD-1 (yes: the Beacon's own system, `EmitterLoops`) and BD-2 (K = 3) are answered ([worknotes/NM-A12b.md](worknotes/NM-A12b.md)); BD-5 (patch id) was settled at the NM-A12b-2 dispatch as `019-nm-beacon-beam-end` (68198a3eb, in review). OD-8 comes next, in three batches; NM-E07f has written its table ([registry/assignment-proposals.md](registry/assignment-proposals.md)), merged with the E2 PR (#2137). The final directive (2026-12-01) adds D-NM43 (open now, non-blocking: the cadence stands until answered) and the conditional D-NM44 and D-NM45.
 
 ## OD-1 D-NM27: patcher operations (architect; for visibility)
 
@@ -151,6 +155,35 @@ Raised by the r3d amendment ([work-packets-r3d.md](work-packets-r3d.md), [work-p
 - **Options and consequences.**
   - (a) NM owns it. The architect cuts a packet at the NM-E13b gate from NM-C13c's candidates.
   - (b) Pets follow-up. NM records the candidates and the hand-over; nothing changes in this campaign.
+
+## Final directive items (2026-12-01)
+
+Source: [directive-final-disposition.md § 5](directive-final-disposition.md#5-new-decisions). D-NM42 (the operating policies) is an architect decision and is not asked.
+
+### D-NM43 Colo release cadence
+
+- **Question.** The directive batches gameplay testing. Do colo releases still follow the wave-boundary cadence (D-NM22, D-NM26), or wait until a test batch is ready?
+- **Recommendation.** Keep the cadence. A test batch names a release that is already deployed; only the handoff and the manifest are batched.
+- **Options and consequences.**
+  - (a) Keep the cadence. Fixes reach the colo as each wave merges; testers get one handoff per batch (NM-Q01) that points at the running release.
+  - (b) Release per batch. Fewer deploys; merged work waits on the colo until the batch is ready, and a defect found in a batch waits for the next one.
+
+### D-NM44 Engagement music
+
+- **Question.** If NM-H03 finds the server cannot start the client's engagement music on its own, approve a client patch or non-original music, or record a limitation?
+- **Recommendation.** Decide on NM-H03's result. Prefer a server-only trigger; a patch is an OD-5 item with its own lab-load.
+- **Options and consequences.**
+  - (a) Client patch. One more patch to build, lab-load, sign and ship.
+  - (b) Non-original music. Labelled RECONSTRUCTED; departs from the original client.
+  - (c) Limitation. No music change; recorded in `limitations.md`.
+
+### D-NM45 Group tactics and directional cover without original data
+
+- **Question.** Where NM-H04a and H04b find no original data, reconstruct group tactics and directional cover modifiers per template (RECONSTRUCTED), or keep each NPC acting on its own?
+- **Recommendation.** Decide at the NM-H04c gate, per template, from what H04a, H04b and B14 found.
+- **Options and consequences.**
+  - (a) Reconstruct. NM-H04c writes a specification and the architect cuts code packets from it; each result is labelled RECONSTRUCTED.
+  - (b) Independent behaviour. No new packets; the gap is recorded in `limitations.md`.
 
 ## Answered
 

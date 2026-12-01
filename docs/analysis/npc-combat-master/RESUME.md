@@ -1,34 +1,35 @@
 # RESUME: npc-combat-master
 
-Campaign: master NPC combat reconstruction (handoff `evidence/lomiada-master-handoff-2026-11-29.txt`, UAT of PR #2100). Ledger and the end-to-end position: [README.md](README.md#end-to-end-position-2026-12-01-main-a659e5295). Gate specs: [work-packets-gate1.md](work-packets-gate1.md), [work-packets-gate2.md](work-packets-gate2.md), [work-packets-a12b.md](work-packets-a12b.md), [work-packets-e2.md](work-packets-e2.md), [work-packets-b2c.md](work-packets-b2c.md). Lomiada's scope points (r3d): [work-packets-r3d.md](work-packets-r3d.md), [work-packets-c4.md](work-packets-c4.md), [worknotes/known-limitation-audit.md](worknotes/known-limitation-audit.md). Owner decisions: [owner-decisions.md](owner-decisions.md). Lessons: [worknotes/lessons-2026-12-01.md](worknotes/lessons-2026-12-01.md).
+Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md). Final directive (2026-12-01): [directive-final-disposition.md](directive-final-disposition.md), packets [work-packets-final.md](work-packets-final.md). Addendum 4: [addendum-4-disposition.md](addendum-4-disposition.md), [work-packets-ad4a.md](work-packets-ad4a.md). Owner decisions: [owner-decisions.md](owner-decisions.md). Lessons: [worknotes/lessons-2026-12-01.md](worknotes/lessons-2026-12-01.md).
 
-## State (2026-12-01, origin/main 77856b5d4)
+## State (2026-12-01, origin/main 4cc628a62, plus #2141)
 
-- 175 packets: 101 Done (26 PRs, #2103..#2132), 19 Shipped-unmerged, 3 in flight (coding, review or fix), 5 Ready, 8 BlockedDecision, 1 BlockedEvidence, 35 BlockedDependency, 2 Rolling, 1 Optional. Nothing is live-verified; no campaign patch has been client-loaded.
-- Waves C3 (#2132) and E1c (#2131, NM-E19) merged. Gate NM-K18 (D-NM33) is closed; U22 (client or lab load) never tested.
-- Re-slices 2026-12-01: NM-E07 -> NM-E07a..f (wave E2, one PR with NM-E20, [work-packets-e2.md](work-packets-e2.md)); NM-E08 -> wave E2b (own PR, after OD-8a..c). NM-B07 -> NM-B07a, B07b (wave B2c, [work-packets-b2c.md](work-packets-b2c.md)). A12b ruling 1 added NM-A12b-1a, 1b ([worknotes/NM-A12b.md](worknotes/NM-A12b.md)).
-- In flight: D07 in review (513d91f00); A12b-2 in review (68198a3eb, patch 019); B07a coding in `nm-b07`; A4 wave review pass 2 (fb6181b03).
-- Owner: BD-1 yes, BD-2 K = 3, BD-5 = 019; BD-L2 and BD-L4 YES; BD-L1 asked of Lomiada (NM-E20 searched: not found; the 570 register stays the roster of record). OD-4 open; OD-8 comes as OD-8a..c after the E2 PR merges.
+- Merged since 77856b5d4: #2134, #2135 (A4), #2136 (K06, patch not lab-loaded), #2137 (E2), #2138 (B07a, B07b), #2139 (addendum 4), #2140 (D32), #2141 (T05, D29), #2142 (A29).
+- Open: #2143 (wave H0: P01, T01..T04); #2144 (NM-A28, review fix pass 1 at d59ee83f6).
+- The final directive adds 13 packets: J0 (Q01, Q02, H01, H02, H04a, H04b), J1 (H03, H05, H06a, H06b), J2 gated (H03b, H04c, Q03), and amends D34, M02, C15b, V01, D18, A30, T06, B14 (rule 11 met).
+- Nothing is live-verified. No campaign patch has been client-loaded.
 
 ## Next actions (in order)
 
-1. `ops`: open the V0 PR (NM-C14a, `v0-integration` 16fab1d9c).
-2. Finish wave A4 review pass 2 on `a4-integration` -> A4 PR. Then dispatch NM-A27.
-3. `ops`: merge NM-B13 (c0a0d45f4) into `b2b-integration`; wave review -> B2b PR.
-4. A12b: finish the A12b-2 review; merge it into `a12b-integration` (4f2e69db7); wave review; then A12b-4 lab-load (user's yes) and A12b-5.
-5. D2: finish the D07 review; `ops` cuts `d2-integration`, merges D11, D09a, D07, then dispatch D10 (Y4); D2 PR after A4.
-6. E2: NM-E07a..f and E20 are integrated on `e2-integration` (32785ec50), wave review 3 `ship`; `ops` opens and merges the E2 PR; then name a proposed set per OD-8 group and ask OD-8a, b, c. Dispatch K06 (patch id at dispatch).
-7. B2c: `ops` cuts `b2c-integration` from origin/main (not `b2-integration`); B07a finishes and merges; then cut and dispatch B07b at the integration head. Ask OD-4 for NM-B04.
-8. Cut `a6-integration` and `c4-integration`; dispatch NM-A24, A26a, A26b and C15a. `ops` runs A24's colo SigNoz read into its worktree report.
-9. After the V0 PR merges: ask the user's lab yes for NM-V00.
-10. Cleanup list in README § Cleanup (now also `nm-e07`) goes to `ops` only with a go; never touch `nm-b06` or `nm-f07` without approval.
+1. Finish NM-A28's review loop (pass 2 on #2144); merge #2143 after its review.
+2. Dispatch wave J0: NM-Q01 first (one PR per packet); H01, H02, H04a, H04b in parallel. Q02 after Q01 merges; it writes the first checkpoint, then runs every 24 h.
+3. Continue H2..H4 and A6 (A24, A26a, A26b, A27 Ready) per README § Waves; J1 as slots free.
+4. Ask D-NM43 when Q01 marks the first test batch ready (non-blocking; D-NM22 and D-NM26 stand until then).
+5. Keep the earlier waves (V0, B2b, D2, A12b, C4, E2b) moving per README § Remaining PRs.
+
+## Policies (D-NM42; directive-final-disposition.md § 2)
+
+- P1 autonomy: keep dispatching while a packet is Ready; ask only at a gate, on new client-patch scope, a lab or deploy action, a serious regression, or when no work remains; batch non-urgent questions with the checkpoint.
+- P2 batched gameplay testing through the NM-Q01 test-readiness queue; P3 technical lab gates (V00, patch lab-loads such as A12b-4, the V07 baseline, shared patches) run outside batches, each after the user's yes and a lease.
+- P4 merged is not deployed: a batch handoff passes the 16-step check first. P5 ids `TB-<yyyymmdd>-<n>`, `TC-<subject>-<nnn>`; results PASS, FAIL, PARTIAL, NOT TESTED, NOT APPLICABLE, BLOCKED.
+- P6 C17 first: every status report leads with the per-NPC C17 matrix (NM-M02, `registry/npc-completion.md`); until M02 merges it says so and gives no completion figure. Packet completion is not gameplay completion.
+- P7 a 24-hour checkpoint (NM-Q02); with nothing ready it says "No meaningful new gameplay test batch is ready yet. Development is continuing."
+
+## Open decisions
+
+- New: D-NM43 (release cadence, non-blocking); D-NM44 (music, NM-H03b gate); D-NM45 (tactics and cover, NM-H04c gate).
+- Existing: OD-4 (NM-B04 gate), OD-8a..c, BD-L1 (Lomiada), D-NM34..D-NM41 at their gates; OD-6 and OD-9 per patch and per run.
 
 ## Rules to remember
 
-- Orchestrator: ask (AskUserQuestion) only when an OD, BD or BD-L gate is reached, with the recommendation from owner-decisions.md, and record the answer with its date.
-- Lab only for NM-V00, V01..V04, G03 and patch lab-loads (A12b-4), each after the user's yes.
-- No client bytes in the repo: names, refs, sizes, hashes only. Stock originals are read, never written.
-- Before a Known limitation: QA tree, Editor-download tree and alternative bindings first (r3d entry rule).
-- Every result records server commit, client build and patch versions (C14); merged is not deployed.
-- Status docs change once, in NM-G07. Spec-at-gate and rule-11 packets go back to the architect first.
-- Reviewers and fix coders run the live-DB tiers locally: PR-branch CI skips the Rust jobs.
+- No client bytes in the repo; status docs change once, in NM-G07; reviewers run the live-DB tiers locally.
