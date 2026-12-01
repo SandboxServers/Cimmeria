@@ -17,9 +17,9 @@ use super::turn_rate::turn_toward;
 /// Largest yaw error at which an NPC may launch an aimed ability.
 /// Value: RECONSTRUCTED, 15 degrees. It is about one 100 ms turn step at
 /// `NPC_TURN_RATE_RAD_PER_SEC` (1.92 rad/s x 0.1 s = 0.19 rad) plus margin, so
-/// a turning NPC waits at most one tick past alignment. The legacy 45 degree
-/// front arc (`CAS_FRONT_FACING`, EARLIEST LEGACY DATA) was rejected: it names
-/// a side of the target, not aim, and would still fire before the NPC faces.
+/// a turning NPC waits at most two ticks past alignment (one is the NM-A10b hold).
+/// The legacy 45 degree front arc (`CAS_FRONT_FACING`, EARLIEST LEGACY DATA) was
+/// rejected: it names a side of the target, not aim, and would still fire before the NPC faces.
 pub const NPC_AIM_TOLERANCE_RAD: f32 = 0.2618;
 
 /// Retry delay while a deferred NPC turns: one AoI tick.
