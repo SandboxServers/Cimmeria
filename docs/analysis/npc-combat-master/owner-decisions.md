@@ -18,7 +18,7 @@
 | D-NM28 | Extra focused lab probe NM-V00 | owner | **Answered: APPROVED 2026-11-30** | -- |
 | D-NM29 | Target-frame fixes outside D-NM11 | owner | **Answered: YES 2026-11-30** | -- |
 | OD-10 | Beacon beam-end client patch | owner | **Answered: "Approved for client patch" 2026-12-01** (wave A12b; its BD-1..BD-5 are in [work-packets-a12b.md](work-packets-a12b.md)) | -- |
-| BD-L1 | Where the 312-template inventory comes from | owner, asking Lomiada | **Partly answered 2026-12-01**: the owner is asking Lomiada for the source; NM-E20 searches meanwhile | NM-E20 result |
+| BD-L1 | Where the 312-template inventory comes from | owner, asking Lomiada | **Partly answered 2026-12-01**: the owner is asking Lomiada for the source; NM-E20 searched and did not find it ([worknotes/NM-E20-312-source.md](worknotes/NM-E20-312-source.md)) | NM-E20 result |
 | BD-L2 | Editor-download tree as original evidence | owner | **Answered: YES 2026-12-01** | -- |
 | BD-L3 | U5: the school `abil_strae` maps to for the Straegis bodies (sound row M8) | owner | Conditional, BlockedDecision | NM-C09b row M8, if its outcome hangs on the mapping |
 | BD-L4 | Bind a same-function donor asset, labelled RECONSTRUCTED | owner | **Answered: YES 2026-12-01** | -- |
@@ -26,7 +26,7 @@
 | BD-L6 | A client-side preload patch for a first-use load hitch (H6) | owner | Conditional, BlockedDecision | only if NM-A24 or NM-G03 confirms the hitch |
 | BD-L7 | Whether NM or the pets follow-up owns the Lo'taur and Prime pet event sets | owner | Conditional, BlockedDecision | NM-C13c candidates, at the NM-E13b gate |
 
-Open for the owner now (2026-12-01): OD-4 (its NM-B04 gate is reached); BD-L1 (the owner is asking Lomiada). Every other item above is conditional on a result that has not come in, or recurs per patch or per run. Wave A12b's BD-1 (yes: the Beacon's own system, `EmitterLoops`) and BD-2 (K = 3) are answered ([worknotes/NM-A12b.md](worknotes/NM-A12b.md)); BD-5 (patch id) was settled at the NM-A12b-2 dispatch as `019-nm-beacon-beam-end` (68198a3eb, in review). OD-8 comes next, in three batches, once NM-E07f writes its table.
+Open for the owner now (2026-12-01): OD-4 (its NM-B04 gate is reached); BD-L1 (the owner is asking Lomiada). Every other item above is conditional on a result that has not come in, or recurs per patch or per run. Wave A12b's BD-1 (yes: the Beacon's own system, `EmitterLoops`) and BD-2 (K = 3) are answered ([worknotes/NM-A12b.md](worknotes/NM-A12b.md)); BD-5 (patch id) was settled at the NM-A12b-2 dispatch as `019-nm-beacon-beam-end` (68198a3eb, in review). OD-8 comes next, in three batches; NM-E07f has written its table ([registry/assignment-proposals.md](registry/assignment-proposals.md)), integrated in the E2 PR.
 
 ## OD-1 D-NM27: patcher operations (architect; for visibility)
 
@@ -99,7 +99,7 @@ Open for the owner now (2026-12-01): OD-4 (its NM-B04 gate is reached); BD-L1 (t
 - **Options and consequences.**
   - (a) Approve. NM-E08 applies the set; the template fights, with the label in the seed comment and the registry. No damage or cooldown value is invented (each comes from the ability's own seed row).
   - (b) Refuse. The template stays passive, and NM-E17's sub-disposition explains why.
-- **Batches (NM-E07 re-slice, 2026-12-01).** Asked in three batches: OD-8a Jaffa and Unas, OD-8b humanoid ranged and Goa'uld, OD-8c creatures, mechanicals, pets, dummies and deployables. One approve or refuse answer per template group (`G<p><n>`), recorded with its date. NM-E07f writes the batch table ([work-packets-e2.md](work-packets-e2.md#nm-e07f-roster-defect-and-proposal-register-index)).
+- **Batches (NM-E07 re-slice, 2026-12-01).** Asked in three batches: OD-8a Jaffa and Unas, OD-8b humanoid ranged and Goa'uld, OD-8c creatures, mechanicals, pets, dummies and deployables. One approve or refuse answer per template group (`G<p><n>`), recorded with its date. NM-E07f wrote the batch table ([registry/assignment-proposals.md](registry/assignment-proposals.md); spec [work-packets-e2.md](work-packets-e2.md#nm-e07f-roster-defect-and-proposal-register-index)). Every group still has `Proposed set = none named`: the architect or owner names a set per group, or rewords the question, before OD-8a..c are asked.
 
 ## OD-9 Lab use, per run (user)
 
@@ -116,8 +116,8 @@ Raised by the r3d amendment ([work-packets-r3d.md](work-packets-r3d.md), [work-p
 ### BD-L1 The 312-template inventory (partly answered)
 
 - **Question.** Where is the original 312-template inventory: the file, the message, or the source of the count?
-- **State.** Owner 2026-12-01: asking Lomiada for the source. NM-E20 runs its own search regardless.
-- **Consequences.** Found (by Lomiada or by NM-E20): NM-E20 diffs it against the 570-row register and routes every unmatched template to NM-E07 or NM-E17. Not found: G10 stays `not-found-by-search`, names BD-L1, and the 570-row register stays the roster of record.
+- **State.** Owner 2026-12-01: asking Lomiada for the source. NM-E20 searched: not found.
+- **Consequences.** Found (by Lomiada or by NM-E20): NM-E20 diffs it against the 570-row register and routes every unmatched template to NM-E07 or NM-E17. Not found (the realised case: NM-E20 searched and found nothing): G10 stays `not-found-by-search`, names BD-L1, and the 570-row register stays the roster of record.
 
 ### BD-L3 U5: the `abil_strae` school for the Straegis bodies
 

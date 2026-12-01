@@ -35,8 +35,13 @@ The packet names "the 312-template inventory". No file in the repository states 
 | 2 | row counts of each matrix and inventory file | `completion-matrix*.md`, `placeholder-inventory.md`, `roster-followup.md` | 248 across the three matrices; the placeholder inventory is a subset; none is 312 |
 | 3 | the seeds | `db/resources/Entities/Seed/entity_templates*.sql` | 570 templates in 569 INSERT statements |
 | 4 | the agent board | `312` | no results |
+| 5 | `312`, `inventory` | `docs/analysis/npc-combat-v1-2/` (`git grep -n -i -E "\b312\b" -- docs/analysis/npc-combat-v1-2`) | two hits, both source line numbers (`ai-audit.md:26`, `:56`), no inventory |
+| 6 | `git log --all -S"312 templates"` and `-S"312 NPC"` | git history | only the NM-E20 commit `7f8d59394` and the ledger commits `55380148c`, `339eda7e8` (the campaign's own request text); no earlier file |
+| 7 | NY-52 baseline | `git log --oneline --grep NY-52` | no commit with that subject; the entity_templates ability-set count at the 2026-10-12 revision is 57 (worknote section 3.6), not 312 |
+| 8 | legacy server DB dumps | `external/` | no dump (only `postgresql_server` and tool trees); `not-searched: no legacy dump under external/`; Giza-era dump is covered in the worknote section 3.6 (153 templates) |
+| 9 | client `entities.xml`, `.def` counts, gap-analysis*, handoff pack v1.2, 570-register groupings | see `../worknotes/NM-E20-312-source.md` section 3 | none is 312 |
 
-None of the derived counts is 312 either: 570 minus 88 `not-npc` is 482; minus the 241 passive rows is 241. Next sources to try (do not repeat the searches above): the handoff documents named in `roster-followup.md`, the NY-52 tester notes, and the original client's NPC class list. Owner packet: NM-E07. C15: `not-found-by-search`.
+None of the derived counts is 312 either: 570 minus 88 `not-npc` is 482; minus the 241 passive rows is 241. Roster of record: the 570-row register, until BD-L1 (asked of Lomiada by the owner, 2026-12-01) is answered. The one grouping that gives 312 is in [NM-E20-312-source.md](../worknotes/NM-E20-312-source.md) section 5 (unconfirmed). Owner packet: NM-E07. C15: `not-found-by-search`.
 
 Consequence: the diff in sections 3 to 9 uses the 570 seeds as its base, because the register and the check are built on them.
 
@@ -188,7 +193,7 @@ No earliest-legacy-data file lists NPC templates by id. `db/resources` is a reco
 | G7 | Ability set 5 has no template user (follows from G1) | NM-E04 | `exists-needs-binding` |
 | G8 | Call Drone body (937, 1688); candidates 4, 69, 81 (inferred) | NM-E05 | `exists-needs-binding` |
 | G9 | Unused id blocks 354 to 369 and 401 to 409 | NM-E06 and G5's owner decide whether to use them | none (a reservation, not a missing item) |
-| G10 | 312-template inventory not located | NM-E07 | `not-found-by-search` |
+| G10 | 312-template inventory not located; BD-L1 asked of Lomiada by the owner (2026-12-01); the 570 register stays the roster of record | NM-E07 | `not-found-by-search` |
 | G11 | 420 and 421 (NULL ability set, not in the placeholder inventory); the other 62 seeds outside it are not placeholders | NM-E07 | `exists-needs-binding` |
 | G12 | Legacy per-template list | NM-E07 | `not-found-by-search` |
 | G13 | Completion matrices omit 322 register rows (235 preserve-passive, 87 not-npc), including 420 and 421 | NM-E07 | `exists-needs-binding` |

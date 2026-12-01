@@ -17,7 +17,7 @@
 - **Audit defect.** A flagged line that says a template's current state differs from the intended state, whatever its label: defect, wrong in seed, FAIL, Known limitation, or an UNRESOLVED behaviour gap. It gets one defect row per (template, defect).
 - **Known limitation is a status, not an exemption.** A Known limitation line (other than the evidence-class legend) is cited only in a defect row; the check enforces this. The row's `Original asset (C15)` and `Alternative binding` cells record what the audit says. Its fix packet's gate spec starts with the C15 original-asset search and the alternative-binding search (other shipped animsets, sequences, Kismet paths, sound cues, emitters). It reaches `limitations.md` (NM-G07) only as `absent-verified` + `none-found`, or by owner decision. A needed client patch never ends the search; that work routes to `client only` (NM-K09).
 - **Defect header** (exact): `| Tid | Family | Category | Defect | Evidence | Original asset (C15) | Alternative binding | Fix packet |`.
-- **Triage header** (exact): `| Audit line | Kind | Note |`. Kind is one of `proposal` (cited again in the proposals file), `resolved` (the line records a fix, PASS or verified state), `evidence-only` (an open question about where evidence comes from, with no behaviour gap), `narrative` (legend, method, heading or cross-reference), `duplicate of audit/<file>:<line>`.
+- **Triage header** (exact): `| Audit line | Kind | Note |`. Kind is one of `proposal` (cited again in the proposals file), `resolved` (the line records a fix, PASS or verified state), `evidence-only` (an open question that claims no behaviour gap: who supplies a fixture, where an assignment came from, whether a role is intended; a line saying a behaviour or presentation is untraced, UNRESOLVED or failing is a defect), `narrative` (legend, method, heading or cross-reference), `duplicate of audit/<file>:<line>`.
 - **Proposal header** (exact): `| Tid | Name | Family | Current set | Proposed set | Evidence | Source | Placed in | Decision |`. Decision is `architect` (the proposed set is named and its class is ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA or STRONGLY INFERRED), `no-change: audit/<file>:<line>` (only when that line says the template must not fight), or `BlockedDecision (OD-8<x> G<p><n>)` for everything else. A group `G<p><n>` (`<p>` = packet letter, `<n>` from 1 in order of first appearance) is every row with the same `Family` and the same `Proposed set`.
 - **OD-8 batches.** OD-8a = NM-E07b, NM-E07c (Jaffa and Unas); OD-8b = NM-E07d (humanoid ranged and Goa'uld); OD-8c = NM-E07e (creatures, mechanicals, pets, dummies, deployables).
 
@@ -44,6 +44,7 @@ No match: category `ability`, and note `category by default` in the Defect cell.
 ### Cell rules (defect and proposal rows)
 
 - `Tid`: the template id, bare. A line under `### <tid> <name>` belongs to that tid. A line that names several templates gets one row per template, each citing the same line.
+- Section row: a defect line that names no template but covers a section (a `## ` group or the whole file) gets one row: `Tid` = the first `### <tid>` in scope; `Family` = `section: <scope>`; `Defect` starts `Section-wide, <n> templates (lines <a>-<b>):` (outside the 15-word cap; no `audit/` prefix on the range); `Fix packet` may add `(audit names <packet>)`. Section rows go after the template rows, in audit line order. A fix packet applies the row to every `### <tid>` in the range. Per-template rows already written for such a line stay valid.
 - `Family`: the output of the family lookup (rule 4), e.g. `BS_JaffaMale / set 4`.
 - `Defect`: at most 15 words that paraphrase the wrong part. No new claims.
 - `Evidence`: `` `audit/<file>:<line>` ``, the evidence class and the status label as the line or its template section states them (default `UNRESOLVED`; label `Known limitation` if the line says so, else `Unresolved` or `Not tested`), then `TEST ONLY / NOT TESTED LIVE`.
@@ -174,12 +175,12 @@ No match: category `ability`, and note `category by default` in the Defect cell.
 
 **Goal.** Deliverable 17.9 (corrective backlog, roster part): one entry point per register, and the OD-8 batch table the orchestrator asks from. Prove that nothing flagged in any audit file is unrouted.
 
-**Files.** New `docs/analysis/npc-combat-master/registry/roster-defects.md` and `docs/analysis/npc-combat-master/registry/assignment-proposals.md`, each under 200 lines.
+**Files.** New `docs/analysis/npc-combat-master/registry/roster-defects.md` and `docs/analysis/npc-combat-master/registry/assignment-proposals.md`, each under 200 lines. Exception to "never edit a family file" (ruling NM-E07 ruling 1, ledger note L2): in each of the eight `roster-defects-<family>.md` and `assignment-proposals-<family>.md` files, replace the Type-line sentence that names C13a as plain text with a link (target `../work-packets-e2.md#contract-c13a-defect-registers-amends-c13`), and change nothing else.
 
 **Steps.**
 
 1. Extract the scripts (rule 3) to `$env:TEMP\nm-e07f`.
-2. `python -I $env:TEMP\nm-e07f\e07_index_facts.py C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-e07f > $env:TEMP\nm-e07f\facts.md`. It must exit 0. If it exits 1, return `blocked` with the problem lines; never edit a family file.
+2. `python -I $env:TEMP\nm-e07f\e07_index_facts.py C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-e07f > $env:TEMP\nm-e07f\facts.md`. It must exit 0. If it exits 1, return `blocked` with the problem lines; never edit a family file (one named exception: step 4b).
 3. `roster-defects.md`:
    - Title `# NPC combat master: roster defects (index)`, then a `Type: registry (analysis). Packet NM-E07f.` line.
    - One sentence that links the four `roster-defects-<family>.md` files and C13a (link target `../work-packets-e2.md#contract-c13a-defect-registers-amends-c13`).
@@ -191,7 +192,8 @@ No match: category `ability`, and note `category by default` in the Defect cell.
    - `## Decisions`: the third table, verbatim.
    - `## OD-8 batches`: the fourth table, verbatim. Then the batch legend (OD-8a Jaffa and Unas; OD-8b humanoid ranged and Goa'uld; OD-8c creatures, mechanicals, pets, dummies and deployables).
    - Then two sentences copied from `owner-decisions.md` § OD-8 (link target `../owner-decisions.md#od-8-reconstructed-ability-assignments-nm-e07`): the question, and the recommendation. The owner answers approve or refuse once per group.
-5. Run the checks under **Lane**, then commit.
+5. Family Type lines: apply the exception named under **Files**. The link sentence is `Contract: ` + a markdown link with the text `C13a` and `<target>` + ` (defect registers, amends C13).` for E07b, E07c and E07d; for E07e it is `amended by ` + the same link + ` (defect registers).` where `<target>` is the link target named under **Files**. Lane check 4 (the link check) then proves every link.
+6. Run the checks under **Lane**, then commit.
 
 **Test.** None (docs-only).
 
