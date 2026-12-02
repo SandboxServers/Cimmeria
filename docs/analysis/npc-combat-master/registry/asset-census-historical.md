@@ -6,7 +6,7 @@ Part of wave C4. Builds on the Editor-download census ([re/asset-trees.md](../re
 
 - Read only. No file was opened for its bytes, copied, or written into any client tree. Packages, audio, maps and `.fev` content were not read.
 - Method: file names, file counts, file sizes and SHA256 hashes, one scoped listing per source. The name-level recipe of NM-D33 (work-packets-ad4b.md, NM-D33 step 1) was applied to three trees: QA, Launcher and Editor. The other sources were searched by name only where listed in § 2.
-- Evidence labels (Contract C18). Hashes, counts and names observed in this packet are ORIGINAL CLIENT VERIFIED for the file they name. Class assignments in § 3 are STRONGLY INFERRED from name-level searches. Nothing was tried in game or in the lab. Nothing here is a C2 label above STRONGLY INFERRED.
+- Evidence labels (Contract C18). Hashes, counts and names observed in this packet are recorded as observations of the named file (marked "verified") and carry no C2 label of their own. Every claim and class assignment in § 3 is labelled STRONGLY INFERRED, from name-level searches. Nothing was tried in game or in the lab. No label here is above STRONGLY INFERRED.
 - Lines marked *carried from session 1, not re-verified* come from the first coder session of this packet. They were not repeated in this session.
 - Trees: QA = `SGW\Stargate Worlds-QA\Working\SGWGame`; Launcher = `SGW\Client\game` (its `Working\SGWGame`); Editor = `SGW\Editor-download\extracted\SGWGame`. The root names are the same as in [re/asset-trees.md](../re/asset-trees.md) § 1.
 - C15 classes are the ten of the packet's Contract C15 amendment. A row is a `Known limitation` only with `not found by the searches performed` or `confirmed missing from the inspected sources`, and only with every tree of NM-C15b listed. No row meets that bar yet (§ 6).
@@ -48,17 +48,18 @@ Top-level folders (names only, verified): `Client`, `Editor-download`, `map-back
 
 ### § 1.5 Seed history (`git log --all -- db/resources/`)
 
-Deleted NPC-related seed files, by commit (verified with `--diff-filter=D`):
+Deleted seed files under db/resources/, by commit (verified with `--diff-filter=D`). None is an NPC-row file:
 
 - `space_castle_cellblock_chains.sql` (`Content/Seed`): 3 deletion events (`73a99e6bc`, `33cbc7522`, `bfca38bd4`), all dated 2026-09-17.
 - `consumables_chains.sql` (`Content/Seed`): 2 events (`23dc0e30f`, `e27f8c17e`), dated 2026-09-28.
 - `cover_nodes_manifest.json` (`AI/Seed`): 1 event (`e9653a73b`), dated 2026-09-25.
+- Row-level NPC deletions inside modified seed files were not searched in this packet (not searched exhaustively).
 
 Total: 6 events on 3 paths (verified). These are server seed files. They bind server ids to content and are not client assets. Their rows were not reconstructed here.
 
 ### § 1.6 Not read
 
-- Betaarchive and Naquadah leads: **not read** (no web tool in this packet). Stated deviation from the spec step 1.
+- Betaarchive and Naquadah leads: **not read** (no web tool in this packet). The leads come from the packet brief, not from spec step 1.
 
 ## § 2 Name-level search matrix
 
@@ -69,7 +70,7 @@ Counts of file names per tree (verified this session, name only; names are match
 | `melee_gen.fev` | 1 | 1 | 1 | present in all three trees |
 | `Hand2Hand` | 0 | 0 | 0 | body-package names are not in file names |
 | `47977`, `4046` (leads 0.8299, 0.8348) | 0 | 0 | 0 | `not present locally` |
-| `Horden` | 1 | 1 | 1 | one name hit per tree, not identified in this packet; see § 7 |
+| `Horden` | 1 | 1 | 1 | one name hit per tree: CookedPC\Packages\Character\MOB_Horden.upk (package contents not read); see § 7 |
 | `drone` | 19 | 19 | 20 | matches the spec's 19-20 |
 
 Other terms (`ashrakblade` 10, `Jaffa` 11, `Goauld` 14) are the session 1 figures for the same three trees (*carried, not re-verified*). Zero name hits for `Flyer_Animset`, `sMAttack`, `sHitS`, `sHitC`, `1562`, `Lo'taur`, `Prime`, `Unknown` and `HMn` (*carried, not re-verified*). A zero name hit does not exclude a clip or a row inside a package; those are `not searched exhaustively` below.
@@ -110,7 +111,7 @@ Columns: row (audit numbering), claim (short), C15 class, prior verdict in the a
 | 28 | Target-frame portrait P1-P4 | NE (owned) | owned | no | NM-A20 |
 | 29 | Twilla upper half (OD-5) | U (owner-gated) | owner-gated | no | OD-5 (owner) |
 | 30 | U15 Sockets | U (tooling, no consumer) | fine | no | none |
-| 31 | Horden (D-NM9) | U (one `Horden` name hit per tree, unidentified) | owner decided, no reconstruction | yes | NM-D33, then D-NM41 |
+| 31 | Horden (D-NM9) | U (MOB_Horden.upk present by name in QA, Launcher and Editor; contents and the missing assets not read) | owner decided, no reconstruction | yes | NM-D33, then D-NM41 |
 | 32 | BabyLenny 1557, G4 turret, D19 log names | NE (`MOB_Lenny.upk` name hit; turret model miss by name) | not exhausted | yes | NM-C13c |
 | 33 | `Wep-AG.upk` and editor `Src` for OD-2 option (c) | OA (`Wep-AG.upk` present, Editor only; content not read) | owner NM-C15a | yes | NM-C09b, NM-C13c |
 
@@ -155,7 +156,8 @@ Every changed row names a packet (C15b-3). Row 7 changes wording only (§ 3).
 ## § 7 Deviations, gaps and open items
 
 - Betaarchive and Naquadah leads: **not read** (no web tool). Recorded as a deviation.
-- The `Horden` name hit (one per tree) was not identified in this packet. It must be opened by NM-D33, not here.
+- The Horden name hit is MOB_Horden.upk in all three trees; its contents are not read here and are left to NM-D33.
+- Row-level NPC deletions inside modified seed files were not searched in this packet (not searched exhaustively).
 - The file `docs/reverse-engineering/findings/horden-assets.md` exists in this worktree; its NM-D33 section was not read in this packet.
 - Session 1 figures marked *carried* were not re-verified in this session.
 - External count: 37580 here against 37605 in session 1; not reconciled.
