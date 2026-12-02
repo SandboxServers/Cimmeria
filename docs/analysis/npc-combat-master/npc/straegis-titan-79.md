@@ -340,7 +340,7 @@ Rows follow the D34 amendment: one row per § 10 issue, then one row per further
 | Corpse hold after `Death` | blocked: U3 | Animation file, corpse row |
 | D set: combat stance or damage phase (F11, section 2 Combat stance row) | blocked: U3 | `F/straegis-titan-assets.md:159-163`; TR:125; settled together with how `DIdle1` and `DRunF` were meant to play |
 | Original template identity | excluded: not found in sources a-e (`L/re/straegis-original-data.md` § 1) | searched by NM-D34-79d; legacy row only, no original record; § 1 |
-| Reconstructed kit values (damage 30, 25 and 40; cooldowns 3, 4, 20 and 8 s) | approved reconstruction D-NX3 (rows 3500-3503) and D-NX5 | The seeds label these RECONSTRUCTED (`abilities_straegis_titan.sql:1-6`); section 7 names no test-only variant. D-NX3 is at `docs/analysis/npc-combat-v1-1/README.md:78`, D-NX5 at `:80` (owner decisions 2026-11-28). TEST ONLY / NOT TESTED LIVE |
+| Reconstructed kit values (damage 30, 25 and 40; cooldowns 3, 4, 20 and 8 s) | excluded: approved reconstruction D-NX3 (rows 3500-3503) and D-NX5 | The seeds label these RECONSTRUCTED (`abilities_straegis_titan.sql:1-6`); section 7 names no test-only variant. D-NX3 is at `docs/analysis/npc-combat-v1-1/README.md:78`, D-NX5 at `:80` (owner decisions 2026-11-28). TEST ONLY / NOT TESTED LIVE |
 
 ## Open items
 
