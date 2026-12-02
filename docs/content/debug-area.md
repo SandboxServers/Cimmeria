@@ -70,7 +70,7 @@ in their own seed files:
 - DR-03b (the Armory, [debug-armory campaign](../analysis/debug-armory/README.md)): `entity_templates_debug_area_armory.sql` (templates 1610-1616), `spawnlist_debug_area_armory.sql` (spawns 14110-14116) and `item_lists_debug_area_armory.sql` (buy lists 1310-1316, sell list 1349), inside the free block templates 1610-1659, spawns 14110-14299, item lists 1310-1349. See [Armory](#armory).
 - NC-03 (Z12, the combat reference range, [npc-combat-reference campaign](../analysis/npc-combat-reference/README.md)): `entity_templates_debug_area_reference.sql` (templates 1380-1381; 1382-1389 reserved) and `spawnlist_debug_area_reference.sql` (spawns 14300-14304; 14305-14319 reserved), inside the block templates 1380-1389, spawns 14300-14319. See [Combat reference range](#combat-reference-range).
 - NX-03 (Z13, the creature range, [npc-combat-v1-1 campaign](../analysis/npc-combat-v1-1/README.md)): `spawnlist_debug_area_creatures.sql` (spawns 14320-14321; 14322-14339 reserved), inside the block spawns 14320-14339. See [Creature range](#creature-range).
-- NR-03 (Z14, the roster range, [npc-combat-v2 campaign](../analysis/npc-combat-v2/README.md)): `spawnlist_debug_area_roster.sql` (spawns 14340-14349 and 14360-14364; 14350-14399 reserved; NR-36 adds the human, Jaffa, Goa'uld and unarmed rows from 14360; NR-41a adds the hostile drone 14364), inside the block spawns 14340-14399. See [Roster range](#roster-range).
+- NR-03 (Z14, the roster range, [npc-combat-v2 campaign](../analysis/npc-combat-v2/README.md)): `spawnlist_debug_area_roster.sql` (spawns 14340-14349 and 14360-14365; 14350-14399 reserved; NR-36 adds the human, Jaffa, Goa'uld and unarmed rows from 14360; NR-41a adds the hostile drone 14364; NM-D11 adds the Ashrak test variant 14365), inside the block spawns 14340-14399. See [Roster range](#roster-range).
 
 Heading 0 faces +Z and -1.5708 faces -X.
 
@@ -730,8 +730,8 @@ Z14 (NR-03) is where the NPC combat V2 campaign
 ([docs/analysis/npc-combat-v2](../analysis/npc-combat-v2/README.md))
 adds the first pens for the V2 creature, Straegis and mechanical families. It
 is seed only (`spawnlist_debug_area_roster.sql`, spawns 14340 to 14349 and 14360
-to 14364; 14350 to 14399 are reserved). NR-36 adds the human, Jaffa, Goa'uld and
-unarmed rows. NR-41a adds the hostile drone 14364. Templates 69 to 81 are the creature and mechanical rows already in
+to 14365; 14350 to 14399 are reserved). NR-36 adds the human, Jaffa, Goa'uld and
+unarmed rows. NR-41a adds the hostile drone 14364. NM-D11 adds the Ashrak test variant 14365 (template 1397). Templates 69 to 81 are the creature and mechanical rows already in
 `entity_templates.sql`. Template 1395 (NR-36) is a hostile copy of 174 in
 `entity_templates_debug_area_roster.sql` (set 366, faction 10); template 1396 (NR-41a)
 is a hostile copy of 69 there (set 373, faction 10), and world template 69 and spawn 14347
@@ -756,8 +756,9 @@ override.
 | `DebugArea_NR_Goauld_Ribbon` | 14362 | 211 Goa'uld ribbon | (46, 5.19, -810) | Carries set 5 (711, 712) today; NR-32 re-bases it. NOT TESTED LIVE |
 | `DebugArea_NR_Unarmed_Fists` | 14363 | 82 Unarmed fists | (10, 5.19, -850) | TEST ONLY: fights with fists (set 390 = 733 Fists Melee AA, STRONGLY INFERRED, NR-33a); NOT TESTED LIVE |
 | `DebugArea_NR_Mechanical_HostileDrone` | 14364 | 1396 Malfunctioning Drone (copy of 69, faction 10, set 373) | (420, 4.13, -860) | TEST ONLY: fires Drone Ranged 1216 (set 373, STRONGLY INFERRED, NR-41a); NOT TESTED LIVE |
+| `DebugArea_NR_Goauld_RibbonTestVariant` | 14365 | 1397 Ashrak test variant of 211 (D-NM14, level 1 so the tester can kill it) | (190, 6.66, -890) | Spot from the aggro and wander radii and the navmesh (component 17, same as the arrival). NOT TESTED LIVE (NM-D11) |
 
-The fifteen pens are on the Z1 plaza ground that the arrival reaches, with y grounded
+The sixteen pens are on the Z1 plaza ground that the arrival reaches, with y grounded
 from `ihpet_crater_light.nav`. Each pen is 40 m or more from every other pen and
 from every world-1300 spawn, cover node and fixed point, 50 m or more from Horden,
 and clear of the Slope patrol and every other station by the reach guard's distance.
@@ -774,7 +775,7 @@ Audience: the tester. Type: how-to. One stop per group of combat test spawns: te
 - Each command is a GM teleport, `.gotolocation DebugArea <x> <y> <z>`. It always moves you and never your selection (DA-F4); you need GM access (see the top of this guide).
 - Each stop is outside every aggro radius. To start a test, walk toward the NPC until you are 4-6 m off; the NPC pulls when you cross its radius. Then come back to the stop before the next one. The Distance column gives the distance (m) from the stop to the nearest combat spawn of any group; for stops 6 and 7 that is the ScavDog (14302), not a spawn the stop covers.
 - The [spawn registry](../analysis/npc-combat-master/debug-area/spawn-registry.md) lists each spawn's own coordinates and respawn time.
-- Spawn 14365 (the NM-D11 Ashrak variant) is not seeded. Stop 2 covers it; skip the walk there until NM-D11 seeds it.
+- Spawn 14365 (the NM-D11 Ashrak variant) is seeded; walk to it from the arrival at Stop 2.
 - Stop 30 is last on purpose: it is 19.4 m from the lethal operatives and 25.5 m from respawner 131. Which respawner takes you after a death there is UNRESOLVED (Not tested).
 - Stops 12, 19 and 20 (patrol, leash, wanderer) can be nearer than the table says, because those NPCs move.
 - The full layout reasoning is in the [layout proposal](../analysis/npc-combat-master/debug-area/layout-proposal.md#route-order).

@@ -96,10 +96,11 @@
 | 1523 | DebugArea Visual Lineup - Viking Jaffa Female (no text) | jaffa | F 1 | 1 | BS_JaffaFemale | - | 390: 733 | - | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E03, NM-C04 |
 | 1524 | DebugArea Visual Lineup - Clothed Jaffa Female 1 (no text) | jaffa | F 1 | 1 | BS_JaffaFemale | - | 390: 733 | - | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E03, NM-C04 |
 
-## Goa'uld and lords (4)
+## Goa'uld and lords (5)
 
 | Tid | Template name (name text) | Fam | Host fac | Lvl | Body | Weapon | Set: abilities | Ev | Pres | Reach m | Spawns world:n | UAT PR #2100 | Audit, bindings |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1397 | Ashrak Assassin test variant of 211 (t7751) | goauld | H 10 | 1 | BS_GoauldMale | WP_Ribbon_Elec_1A | 4: 584, 710 | 570 | - | - | 1300:1 | NOT TESTED (NM-D11, s14365) | NM-E04, NM-D11 |
 | 1404 | Debug Area - Morrigan (t7521) | goauld | F 1 | 50 | BS_GoauldFemale | WP_Ribbon_Elec_1A | 4: 584, 710 | 570 | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E04, NM-C04 |
 | 1535 | DebugArea Visual Lineup - Haughty Goa'uld (t8461) | goauld | F 1 | 50 | BS_GoauldMale | WP_Ribbon_Elec_1A | 4: 584, 710 | - | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E04, NM-C04 |
 | 1536 | DebugArea Visual Lineup - Ashrak Assassin (t7751) | goauld | F 1 | 43 | BS_GoauldMale | WP_Ribbon_Elec_1A | 4: 584, 710 | - | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E04, NM-C04 |

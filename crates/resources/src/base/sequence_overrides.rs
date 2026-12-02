@@ -290,6 +290,22 @@ pub const SEQUENCE_OVERRIDES: &[SequenceOverride] = &[
         kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
         nvps: &[("sAnimOneShot", "Attack2"), ("useAnims", "1")],
     },
+    // Straegis Fighter attack through SA_Effect_Source (NM-D07): NVPs as seeded in npc_master_events.sql, in seed order.
+    // 3142 Straegis Fighter Energy Shock (sBeamShoot).
+    SequenceOverride {
+        sequence_id: 3142,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "sBeamShoot"), ("useAnims", "1")],
+    },
+    // Staff Jaffa bolt through Sing_Source with pfxDart (NM-D10): NVPs as seeded in npc_master_events.sql.
+    // 3154 Staff Jaffa Staff Auto Attack (pfxDart).
+    SequenceOverride {
+        sequence_id: 3154,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Sing_Source",
+        nvps: &[("pfxDart", "VFX-Weapons.Jaffa.WFX-SerpentStaffTracer")],
+    },
 ];
 
 fn escape_xml_attr(text: &str) -> String {

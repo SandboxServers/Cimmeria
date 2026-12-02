@@ -60,7 +60,7 @@ All eight items are owned by NM-D20 (RE) and fixed by NM-D15 (r3b amendment). NM
 | 13.6 | A missing-resource list | covered | C09 (sounds), D04 (Horden), G07 (`limitations.md`, `absent-verified` or owner-decided only). | NM-C09, D04, G07 |
 | 13.7 | A reconstruction proposal kept separate from the missing list | **amended** | Nothing wrote one. NM-G07 (r3c) adds `reconstruction-proposals.md`: each `needs-new-reconstruction` item, why recovery failed, the proposal labelled RECONSTRUCTED, and the owner decision it needs before anything is built. Nothing in it is built in this campaign. | NM-G07 amendment (r3c) |
 | 13.8 | Original names (combat log, templates) | covered | D-NM15: RE first, else UNRESOLVED. NM-D02 and D19 cover the nameless creatures. NM-E16 reconciles roster names against every source. | NM-D02, D19, E16 |
-| 13.9 | No balancing while restoring | covered | Rule 6 of every code packet: no damage, Health, cooldown, level or difficulty change. D-NM16 keeps the Beacon damage. 1397's level is the only recorded exemption (D-NM14). | Packet rule 6; D-NM14, D-NM16 |
+| 13.9 | No balancing while restoring | covered | Rule 6 of every code packet: no damage, Health, cooldown, level or difficulty change. D-NM16 keeps the Beacon damage. 1397's level and its UNIQUE template_name are the only recorded differences (D-NM14). | Packet rule 6; D-NM14, D-NM16 |
 
 ## § 14 Debug Area quality
 

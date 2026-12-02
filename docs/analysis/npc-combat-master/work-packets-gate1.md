@@ -16,9 +16,9 @@ A coordinator applies these sections to the ledger. They replace the "Spec at ga
 | NM-C13a | **Specced** (seeds, include, marker blocks, live-DB tests, registry note) | packet-coder | `c3-integration` (= `origin/main` + `v0-integration`) | C3, 1 PR | about 32k |
 | NM-C13b | **Specced** (sequence overrides for 3128-3130) | packet-coder | `c3-integration` after C13a | C3 | about 15k |
 | NM-D09a | **Specced** (RE trace of the SMG stance and shot, docs only) | game-archaeology-specialist | `origin/main` | D2, `d2-integration` | about 40k |
-| NM-D09b | **BlockedEvidence** on NM-D09a (rows 1640-1643 / 3150-3153) | packet-coder | `d2-integration` after C3 merges | D2 | about 30k |
+| NM-D09b | **Closed, no rows** (D09a verdict `exists-plays-today`, no f6; ids 1640-1643 / 3150-3153 unused) | packet-coder | `d2-integration` after C3 merges | D2 | about 30k |
 
-Counts: 5 packets specced (A11, A12a, C13a, C13b, D09a), 1 blocked on an owner decision (A12b, OD-10), 1 blocked on evidence (D09b; not an owner decision).
+Counts: 5 packets specced (A11, A12a, C13a, C13b, D09a), 1 blocked on an owner decision (A12b, OD-10), D09b closed with no rows.
 
 Why the splits:
 
@@ -563,7 +563,7 @@ What is left for D09 is the shot animation. A02 shows that the 559 cast sends se
   - the rules block of NM-C13a, with paths changed to `nm-d09b` and the base to `d2-integration`.
 - The architect writes rows, values, files and tests at gate from D09a's f6.
 - If D09a's verdict is `exists-plays-today`, `client-patch` or `unresolved`, D09b closes:
-  - **`exists-plays-today`:** the server-state fix is re-specced.
+  - **`exists-plays-today`:** D09b closes with no rows. D09a returned this verdict for 1395, 24 and 10 with no f6 (`worknotes/nm-d09a-smg-stance.md`, "f6 for D09b"). Ids 1640-1643 and 3150-3153 stay reserved and unused. If the lab (V04-2) shows no recoil, re-spec against that observation.
   - **`client-patch`:** it goes to NM-C12 / K.
   - **`unresolved`:** Known limitation, with lab row V04-2.
 

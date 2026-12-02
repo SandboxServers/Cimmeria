@@ -12,11 +12,12 @@ use super::super::live_db::{fight_space, spawn};
 use crate::cell::spawner::load_spawn_templates;
 use crate::test_support::require_db_or_skip;
 
-/// The roster NPCs: the Z14 roster (`roster/mod.rs`, 15 templates) and the Z12
-/// reference pens (`corrective/mod.rs`: NID 24, PRU 4, ScavDog 76, Jaffa 1380
-/// and 1381). Horden (72) is in neither list and is not pinned here.
-const ROSTER_TEMPLATES: [i32; 20] = [
-    74, 71, 75, 73, 80, 78, 77, 69, 70, 81, 1395, 34, 211, 82, 1396, 24, 4, 76, 1380, 1381,
+/// The roster NPCs: the Z14 roster (`roster/mod.rs`, 15 templates) plus the Ashrak
+/// test variant 1397 (NM-D11), and the Z12 reference pens (`corrective/mod.rs`:
+/// NID 24, PRU 4, ScavDog 76, Jaffa 1380 and 1381). Horden (72) is in neither
+/// list and is not pinned here.
+const ROSTER_TEMPLATES: [i32; 21] = [
+    74, 71, 75, 73, 80, 78, 77, 69, 70, 81, 1395, 34, 211, 1397, 82, 1396, 24, 4, 76, 1380, 1381,
 ];
 
 /// Pinned `(template_id, name_id, display_name, server attacker_name, client_name)`
@@ -74,6 +75,13 @@ const PINNED: &[(i32, Option<i32>, Option<&str>, Option<&str>, Option<&str>)] = 
     (34, Some(8168), None, Some("Jaffa"), Some("Jaffa")),
     (
         211,
+        Some(7751),
+        None,
+        Some("Ashrak Assassin"),
+        Some("Ashrak Assassin"),
+    ),
+    (
+        1397,
         Some(7751),
         None,
         Some("Ashrak Assassin"),

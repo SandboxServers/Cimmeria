@@ -41,6 +41,14 @@ mod live_db {
     const BATTLEWALKER_RANGED: u32 = 340_277;
     /// The hostile Malfunctioning Drone spawned for the Drone Ranged test (NM-C13a).
     const HOSTILE_DRONE: u32 = 340_278;
+    /// The Straegis Fighter spawned for the Energy Shock test (NM-D07).
+    const FIGHTER: u32 = 340_285;
+    /// The SGC Jaffa spawned for the staff bolt test (NM-D10).
+    const SGC_JAFFA: u32 = 340_286;
+    /// The staff Jaffa Guard spawned for the staff bolt test (NM-D10).
+    const STAFF_GUARD: u32 = 340_287;
+    /// The staff Jaffa Lieutenant spawned for the staff bolt test (NM-D10).
+    const STAFF_LIEUTENANT: u32 = 340_288;
 
     /// The first `onSequence` id the player receives from `npc_id`, over at
     /// most six passes (an AI tick, then a warmup tick fired at once).
@@ -228,8 +236,10 @@ mod live_db {
     }
 
     /// Event sets 1618 to 1620 each resolve their Ability_End event 1001 to their
-    /// own sequence, 3128 to 3130 (NM-C13a). Revert proof: dropping a seed row or
-    /// its `event_sets_sequences` line leaves that key unmapped and fails here.
+    /// own sequence, 3128 to 3130 (NM-C13a). Event set 1632 resolves 1001 to 3142
+    /// and 1002 to 2894 (NM-D07). Event set 1644 resolves 1001 to 3154 and keeps
+    /// set 3's 1000, 1002 rows (NM-D10). Revert proof: dropping a seed row or its
+    /// `event_sets_sequences` line leaves that key unmapped and fails here.
     #[tokio::test]
     async fn live_db_npc_master_sets_resolve() {
         let pool = require_db_or_skip!();
@@ -250,6 +260,31 @@ mod live_db {
             sequences.get(&(1620, 1001)),
             Some(&3130),
             "set 1620's Ability_End is sequence 3130"
+        );
+        assert_eq!(
+            sequences.get(&(1632, 1001)),
+            Some(&3142),
+            "set 1632's Ability_End is sequence 3142 (NM-D07)"
+        );
+        assert_eq!(
+            sequences.get(&(1632, 1002)),
+            Some(&2894),
+            "set 1632's interrupt row is sequence 2894 (NM-D07)"
+        );
+        assert_eq!(
+            sequences.get(&(1644, 1001)),
+            Some(&3154),
+            "set 1644's Ability_End is sequence 3154 (NM-D10)"
+        );
+        assert_eq!(
+            sequences.get(&(1644, 1000)),
+            Some(&2182),
+            "set 1644 keeps set 3's event 1000 row (NM-D10)"
+        );
+        assert_eq!(
+            sequences.get(&(1644, 1002)),
+            Some(&2969),
+            "set 1644 keeps set 3's event 1002 row (NM-D10)"
         );
     }
 
@@ -290,6 +325,60 @@ mod live_db {
             first_sequence(&pool, 1396, HOSTILE_DRONE, 8.0, true).await,
             Some(3130),
             "the hostile drone's Drone Ranged plays sequence 3130"
+        );
+    }
+
+    /// The Straegis Fighter (78) at 8 m stays put and fires Energy Shock (221), so
+    /// the first sequence is 3142 (NM-D07), not the Beam_Source 1866 of set 802.
+    /// Revert proof: dropping the `(78, 221, 1632)` presentation row sends 1866
+    /// and fails here.
+    #[tokio::test]
+    async fn live_db_fighter_energy_shock_sends_sequence_3142() {
+        let pool = require_db_or_skip!();
+        assert_eq!(
+            first_sequence(&pool, 78, FIGHTER, 8.0, true).await,
+            Some(3142),
+            "the Straegis Fighter's Energy Shock plays sequence 3142"
+        );
+    }
+
+    /// The SGC Jaffa (34) at 8 m stays put and fires Staff Auto Attack (584), so
+    /// the first sequence is 3154 (NM-D10), the pfxDart bolt. Revert proof:
+    /// dropping the `(34, 584, 1644)` presentation row sends the borrowed set's
+    /// sequence and fails here.
+    #[tokio::test]
+    async fn live_db_sgc_jaffa_staff_shot_sends_sequence_3154() {
+        let pool = require_db_or_skip!();
+        assert_eq!(
+            first_sequence(&pool, 34, SGC_JAFFA, 8.0, true).await,
+            Some(3154),
+            "the SGC Jaffa's Staff Auto Attack plays sequence 3154"
+        );
+    }
+
+    /// The staff Jaffa Guard (1380) at 8 m fires Staff Auto Attack (584), so the
+    /// first sequence is 3154 (NM-D10). Revert proof: dropping the `(1380, 584,
+    /// 1644)` presentation row sends the borrowed set's sequence and fails here.
+    #[tokio::test]
+    async fn live_db_staff_guard_staff_shot_sends_sequence_3154() {
+        let pool = require_db_or_skip!();
+        assert_eq!(
+            first_sequence(&pool, 1380, STAFF_GUARD, 8.0, true).await,
+            Some(3154),
+            "the staff Jaffa Guard's Staff Auto Attack plays sequence 3154"
+        );
+    }
+
+    /// The staff Jaffa Lieutenant (1381) at 8 m fires Staff Auto Attack (584), so
+    /// the first sequence is 3154 (NM-D10). Revert proof: dropping the `(1381, 584,
+    /// 1644)` presentation row sends the borrowed set's sequence and fails here.
+    #[tokio::test]
+    async fn live_db_staff_lieutenant_staff_shot_sends_sequence_3154() {
+        let pool = require_db_or_skip!();
+        assert_eq!(
+            first_sequence(&pool, 1381, STAFF_LIEUTENANT, 8.0, true).await,
+            Some(3154),
+            "the staff Jaffa Lieutenant's Staff Auto Attack plays sequence 3154"
         );
     }
 }

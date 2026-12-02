@@ -30,6 +30,8 @@ INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VAL
 -- NM-C14 end
 
 -- NM-D07 begin (owner NM-D07; ids per contract C3)
+-- RECONSTRUCTED (NM-D07): Straegis Fighter (t78) Energy Shock plays sBeamShoot (export 33, 2.433 s) through set 1632, not set 802's Beam_Source (D-NY2, D-NY4)
+INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (78, 221, 1632);
 -- NM-D07 end
 
 -- NM-D08 begin (owner NM-D08; ids per contract C3)
@@ -39,6 +41,10 @@ INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VAL
 -- NM-D09 end
 
 -- NM-D10 begin (owner NM-D10; ids per contract C3)
+-- RECONSTRUCTED (NM-D10, re/staff-projectile.md D0): staff Jaffa Staff Auto Attack sends pfxDart (KD export 546 tracer) through set 1644
+INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (34, 584, 1644);
+INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (1380, 584, 1644);
+INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (1381, 584, 1644);
 -- NM-D10 end
 
 -- NM-D12 begin (owner NM-D12; ids per contract C3)

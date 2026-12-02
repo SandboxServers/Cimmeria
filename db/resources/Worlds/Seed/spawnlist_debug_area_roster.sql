@@ -25,6 +25,10 @@ INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, s
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14363, 10, 5.19, -850, 3.1416, 1300, 82, 'DebugArea_NR_Unarmed_Fists', NULL, 20);
 -- STRONGLY INFERRED (NR-41a): a hostile Malfunctioning Drone pen (template 1396) for set 373 (1216); 14347 stays friendly
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14364, 420, 4.13, -860, 3.1416, 1300, 1396, 'DebugArea_NR_Mechanical_HostileDrone', NULL, 20);
+-- NM-D11 (D-NM14, TEST ONLY / NOT TESTED LIVE): the killable Ashrak variant (template 1397, level 1 = template 82's), same world, set and respawn as 14362.
+-- Spot from radii and navmesh: R(1397) = R(211) = 18 (aggro and assist null -> 18, wander null -> 0). Nearest: 14361 R 18 at 41.2 m (need 40), 13620 R 25 at 46.6 m (need 45).
+-- nav_inspect ihpet_crater_light.nav --probe arrival=251,8,-962 --probe ashrak_test=190,6.66,-890 exit 0: component 17 for both, h 0.00 m, dy -0.00 m.
+INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14365, 190, 6.66, -890, 3.1416, 1300, 1397, 'DebugArea_NR_Goauld_RibbonTestVariant', NULL, 20);
 
 -- Reserve 14350-14399 for the rest of the Z14 block (NR-10).
 SELECT pg_catalog.setval('spawnlist_spawn_id_seq', GREATEST((SELECT MAX(spawn_id) FROM spawnlist), (SELECT last_value FROM spawnlist_spawn_id_seq), 14399), true);

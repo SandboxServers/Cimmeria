@@ -264,6 +264,7 @@ Reconciled sources: the completion matrix (247 rows), [placeholder-inventory.md]
 | 1381 | DebugArea Ref Praxis Jaffa Lieutenant | entity_templates_debug_area_reference.sql | Jaffa | NM-E03 | audit | set-4, test-variant-of 159 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1395 | Debug Area - NR Firearm Human | entity_templates_debug_area_roster.sql | hostile humanoids | NM-E02 | audit | set-366 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1396 | Debug Area - NR Hostile Drone | entity_templates_debug_area_roster.sql | mechanical | NM-E05 | audit | set-373 | CURRENT CIMMERIA IMPLEMENTATION |
+| 1397 | Ashrak test variant of 211 | entity_templates.sql | Goa'uld | NM-E04 | audit | test-variant-of 211 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1404 | Debug Area - Morrigan | entity_templates_debug_area_lords.sql | Goa'uld | NM-E04 | audit | set-4 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1406 | Debug Area - Ra's Jaffa | entity_templates_debug_area_lords.sql | Jaffa | NM-E03 | audit | set-4 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1410 | DebugArea Visual Lineup - Col Marsh (pet) | entity_templates_debug_area_lineup.sql | armed and unarmed humans | NM-E02 | audit | set-366 | CURRENT CIMMERIA IMPLEMENTATION |
