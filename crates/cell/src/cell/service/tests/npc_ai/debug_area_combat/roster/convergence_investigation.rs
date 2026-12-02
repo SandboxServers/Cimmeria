@@ -127,6 +127,11 @@ async fn run(pool: &sqlx::PgPool, specs: &[Spec]) -> Option<Outcome> {
         }
         let before: Vec<f32> = ids.iter().map(|&i| gap(pos(&mgr, i), player)).collect();
         crate::cell::service::npc_ai::npc_ai_tick(&tx, &mut mgr, &events).await;
+        // NM-A10: finish the turn the aim gate held
+        crate::cell::service::tests::npc_ai::debug_area_combat::aim::finish_aim(
+            &tx, &mut mgr, &events,
+        )
+        .await;
         for (k, &id) in ids.iter().enumerate() {
             if let (None, Some(a)) = (tracks[k].first, launched(&mgr, id)) {
                 tracks[k].first = Some((step, before[k], a));

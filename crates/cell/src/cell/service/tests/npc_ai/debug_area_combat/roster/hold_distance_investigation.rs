@@ -236,6 +236,7 @@ async fn stationary_row(pool: &sqlx::PgPool, template: i32, spawn: i32) -> Optio
     let (tx, mut rx) = mpsc::channel::<CellToBaseMsg>(65_536);
     let home = pos(&mgr, NPC);
     let mut last = yaw_deg(&mgr);
+    let yaw0 = last;
     eprintln!("NM-B13 S spawn={spawn} t={template} home={home:.2?} yaw0={last:.1}");
     let mut moved: f32 = 0.0;
     for (label, dx, dz, ticks) in [("10m", -10.0_f32, 0.0_f32, 10), ("30m", -30.0, 0.0, 10)] {
@@ -278,6 +279,13 @@ async fn stationary_row(pool: &sqlx::PgPool, template: i32, spawn: i32) -> Optio
     }
     eprintln!("NM-B13 S spawn={spawn} max_move_from_home={moved:.2}");
     assert!(moved < 0.1, "stationary spawn {spawn} moved {moved:.2} m");
+    // D29: the Twilla (template 80) is a rooted body and never turns; the Beacon ends the circle at -18 deg.
+    let end = yaw_deg(&mgr);
+    let want = if template == 80 { yaw0 } else { -18.0 };
+    assert!(
+        (end - want).abs() < 0.5,
+        "template {template} ended at yaw {end}, want {want}"
+    );
     Some(())
 }
 

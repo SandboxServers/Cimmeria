@@ -1,6 +1,6 @@
 # NM-B13 worknote: ranged hold distance, stationary and flying bodies
 
-Investigation only. No runtime code changed. Test: `roster/hold_distance_investigation.rs` (3 live-DB tests, TEST ONLY, NOT TESTED LIVE against the real client). Date 2026-11-30. Lane log: `logs/nm-b13/20261130-231242-77332.log` (3 passed). Evidence classes: CURRENT CIMMERIA IMPLEMENTATION (CCI), STRONGLY INFERRED (SI), UNRESOLVED, Test blocked. Status labels used: Current Cimmeria runtime observed (the CCI rows), Known limitation (Part 2 placed at the pit centre; flying rows ground-clamped), Not tested (original client, the per-tick turn cap, lab).
+Investigation only. No runtime code changed. Test: `roster/hold_distance_investigation.rs` (3 live-DB tests, TEST ONLY, NOT TESTED LIVE against the real client). Date 2026-11-30. Lane log: `logs/nm-b13/20261130-231242-77332.log` (3 passed). Evidence classes: CURRENT CIMMERIA IMPLEMENTATION (CCI), STRONGLY INFERRED (SI), UNRESOLVED, Test blocked. Status labels used: Current Cimmeria runtime observed (the CCI rows), Known limitation (Part 2 placed at the pit centre; flying rows ground-clamped), Not tested (original client, the per-tick turn cap, lab). Re-run 2026-12-01 on b2b-integration (origin/main 109dd1f17 incl. D29, A4, B07): Parts 1 and 3 unchanged, Part 2 spawn 14344 changed (see below).
 
 Harness: NM-B05/B11 pattern. Still player on the flat pit (250, -725); NPC forced to Fighting with a threat entry; one step = 10 movement ticks + facing tick, then AI tick, then forced warmup. Cooldowns are NOT cleared (B05/B11 cleared them).
 
@@ -30,12 +30,12 @@ Real spawns 14344 (template 80, (125, -12.10, -765)) and 14346 (template 77, (20
 
 | Spawn | Player 10 m (10 ticks) | Player 30 m (10 ticks) | Facing (AI step: yaw deg) | Max move from home |
 |---|---|---|---|---|
-| 14344 | no move, holds | no move | 1: 0.0; 2: -90.0 (snap), held to tick 10 and through 30 m | 0.00 |
-| 14346 | no move, holds | no move | same | 0.00 |
+| 14344 | no move, holds | no move | 1 to 10: 0.0 and held at 0.0 through 30 m (rooted body, NM-D29: the body never turns) | 0.00 |
+| 14346 | no move, holds | no move | 1: 0.0; 2: -90.0 (snap), held to tick 10 and through 30 m | 0.00 |
 
-Circle at 10 m, 18 deg steps over 5 ticks: yaw 1: -90.0 (no turn), 2: -72, 3: -54, 4: -36, 5: -18 (18 deg per tick; one-tick lag behind the bearing). `face_target` only sets a `FacingGoal` (`turn_toward`); `facing_tick` then steps the yaw at `NPC_TURN_RATE_RAD_PER_SEC` (~109.9 deg/s). The harness runs ten facing ticks (1.0 s, ~110 deg of budget) before each AI tick, so the "tick" in these rows is one AI step, a goal set in step N lands in step N+1, and a 90 deg turn completes inside one step. The test pins position and per-step facing only; it does not measure the per-tick turn cap (Not tested).
+14346 (Beacon): circle at 10 m, 18 deg steps over 5 ticks: yaw 1: -90.0 (no turn), 2: -72, 3: -54, 4: -36, 5: -18 (18 deg per tick; one-tick lag behind the bearing). `face_target` only sets a `FacingGoal` (`turn_toward`) except a rooted body, for which turn_toward returns without setting a goal; `facing_tick` then steps the yaw at `NPC_TURN_RATE_RAD_PER_SEC` (~109.9 deg/s). The harness runs ten facing ticks (1.0 s, ~110 deg of budget) before each AI tick, so the "tick" in these rows is one AI step, a goal set in step N lands in step N+1, and a 90 deg turn completes inside one step. The test pins position and the final yaw only (Twilla 0.0, Beacon -18.0); the per-step facing is printed, not asserted; it does not measure the per-tick turn cap (Not tested). 14344 (Twilla): yaw 0.0 on all five circle ticks, no turn (rooted body, NM-D29, RECONSTRUCTED under D-NM35).
 
-B12 proposal: no change for position (stationary holds at every range). The one-step facing lag comes from the harness order (facing ticks before the AI tick); it is not evidence about what a client sees, so no facing change is proposed from this data (Not tested against the client).
+B12 proposal: no change for position (stationary holds at every range). The one-step facing lag comes from the harness order (facing ticks before the AI tick); it is not evidence about what a client sees, so no facing change is proposed from this data (Not tested against the client). 14344 needs no facing change from this data: D29 made it a rooted body on purpose, and V02-S must not expect the Twilla to turn to a circling player (only the Beacon turns).
 
 ## Part 3: flying bodies
 
