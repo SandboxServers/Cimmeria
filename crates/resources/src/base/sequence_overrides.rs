@@ -327,6 +327,17 @@ pub const SEQUENCE_OVERRIDES: &[SequenceOverride] = &[
         kismet_script_name: "KIS-abilities_human.KIS-SA_Sing_Source",
         nvps: &[("pfxDart", "VFX-Weapons.Jaffa.WFX-SerpentStaffTracer")],
     },
+    // Straegis Titan target beam through Beam_Source_Generic (NM-D13): NVPs as seeded in creature_v2_events.sql, in seed order.
+    // 3125 Straegis Titan Ranged Attack (pfxBeam).
+    SequenceOverride {
+        sequence_id: 3125,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Beam_Source_Generic",
+        nvps: &[
+            ("pfxBeam", "Straegis-VFX.Str-TitanRangedAttack"),
+            ("abilityDelay", "0"),
+        ],
+    },
 ];
 
 fn escape_xml_attr(text: &str) -> String {

@@ -34,9 +34,10 @@ mod live_db {
     /// Hostile templates the gallery leaves out, and why. Read the PR that
     /// adds a hostile template before adding it here: the gallery exists so a
     /// tester can find every enemy in one place.
-    const GALLERY_EXCLUSIONS: [(i32, &str); 2] = [
+    const GALLERY_EXCLUSIONS: [(i32, &str); 3] = [
         (140, "NPC Child 1: a child, not an enemy"),
         (141, "NPC Child 2: a child, not an enemy"),
+        (72, "Horden: spawn 13310 removed until its client assets exist (D-NM12, NM-D14a); template kept"),
     ];
 
     /// The Debug Area's own station templates (DA-02..DA-04 blocks). They are
@@ -109,7 +110,11 @@ mod live_db {
         .fetch_all(&pool)
         .await
         .expect("spawnlist query must succeed");
-        assert_eq!(rows.len(), 116, "DA-03 seeds 116 spawns");
+        assert_eq!(
+            rows.len(),
+            115,
+            "DA-03 seeds 115 spawns (13310 removed, D-NM12)"
+        );
         for (id, world, t) in &rows {
             assert_eq!(*world, WORLD_ID, "spawn {id} world");
             assert!(

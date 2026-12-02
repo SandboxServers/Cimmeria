@@ -46,7 +46,7 @@ async fn walking_the_gallery_pulls_nothing() {
         .into_iter()
         .cloned()
         .collect();
-    assert_eq!(gallery.len(), 99, "gallery rows");
+    assert_eq!(gallery.len(), 98, "gallery rows (13310 removed, D-NM12)");
     if navmesh().is_none() {
         return;
     }

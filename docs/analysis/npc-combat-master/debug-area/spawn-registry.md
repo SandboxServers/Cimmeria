@@ -77,12 +77,12 @@ The two respawn targets are seeded neutral (`aggression_override` 3) and do not 
 | 14303 | DebugArea_Ref_JaffaGuard | 1380 Praxis Jaffa Guard | 40 | 5.38 | -890 | 1.5708 | 28 | 20 | `stop 6: .gotolocation DebugArea 75 5.19 -885` |
 | 14304 | DebugArea_Ref_JaffaLieutenant | 1381 Praxis Jaffa Lieutenant | 40 | 5.25 | -900 | 1.5708 | 28 | 20 | `stop 6: .gotolocation DebugArea 75 5.19 -885` |
 
-### Z13 creatures (spawns 14320-14321)
+### Z13 creatures (spawn 14320; 14321 removed, D-NM12)
 
 | Spawn | Tag | Template | x | y | z | Heading | r | Respawn | Teleport |
 |---|---|---|---|---|---|---|---|---|---|
 | 14320 | DebugArea_NT_Titan | 79 Straegis Titan | 540 | 16.62 | -710 | -2.2866 | 18* | 30 | `stop 29: .gotolocation DebugArea 515 12.38 -710` |
-| 14321 | DebugArea_NT_Horden | 72 Horden | 320 | -1.93 | -820 | -2.6891 | 18* | 30 | `stop 26: .gotolocation DebugArea 295 -4.54 -820` |
+| 14321 | REMOVED (D-NM12, NM-D14): DebugArea_NT_Horden | 72 Horden | 320 | -1.93 | -820 | -2.6891 | 18* | 30 | `stop 26: .gotolocation DebugArea 295 -4.54 -820` |
 
 The Titan row sets no `aggression_override` (NULL, so the template default applies). The `40` on that row is its `loot_table_id` (the crystal drop, NX-13 and D-NX8 in the creatures file header), not an aggression value.
 

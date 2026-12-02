@@ -149,7 +149,7 @@
 | Tid | Template name (name text) | Fam | Host fac | Lvl | Body | Weapon | Set: abilities | Ev | Pres | Reach m | Spawns world:n | UAT PR #2100 | Audit, bindings |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 71 | Carnosaur (t26846) | organic | H 10 | 1 | MOB_Carnosaur | - | 381: 983 | 570 | 1 | - | 1300:2 | P10 F4 NT0 (s14341) | NM-E05, NM-C03 |
-| 72 | Horden (no text) | organic | H 10 | 1 | MOB_Horden | - | 361: 983 | 570 | - | - | 1300:2 | P5 F2 NT0 (s14321) | NM-E05, NM-C03 |
+| 72 | Horden (no text) | organic | H 10 | 1 | MOB_Horden | - | 361: 983 | 570 | - | - | no spawn | P5 F2 NT0 (s14321) | NM-E05, NM-C03 (14321, 13310 removed, D-NM12) |
 | 73 | Lenny (t7485) | organic | H 10 | 1 | MOB_Lenny | - | 383: 1433 | 570 | 1 | - | 1300:2 | P10 F4 NT0 (s14343) | NM-E05, NM-C03 |
 | 74 | AMBRat (t7940) | organic | H 10 | 1 | MOB_AMBRat | - | 380: 983 | 570 | - | - | 1300:2 | P10 F4 NT0 (s14340) | NM-E05, NM-C03 |
 | 75 | Rhinolion (no text) | organic | H 10 | 1 | MOB_Rhinolion | - | 382: 1433 | 570 | 1 | - | 1300:2 | P9 F5 NT0 (s14342) | NM-E05, NM-C03 |

@@ -390,3 +390,28 @@ fn nm_d10_override_carries_its_seeded_nvps() {
     assert_eq!(rows.len(), 1, "sequence {id} seeds one NVP");
     assert_eq!(ov.nvps, rows.as_slice(), "sequence {id} NVPs");
 }
+
+/// The NM-D13 sequence 3125 (Straegis Titan target beam through
+/// Beam_Source_Generic) must be overridden, or the client cannot resolve the
+/// id. It carries exactly the two NVPs its seeded rows hold, in seed order.
+#[test]
+fn nm_d13_override_carries_its_seeded_nvps() {
+    let seeded = seeded_nvps("creature_v2_events.sql");
+    let id = 3125;
+    let ov = SEQUENCE_OVERRIDES
+        .iter()
+        .find(|o| o.sequence_id == id)
+        .unwrap_or_else(|| panic!("sequence {id} must be overridden"));
+    assert_eq!(ov.event_id, 1001, "sequence {id} event");
+    assert_eq!(
+        ov.kismet_script_name, "KIS-abilities_human.KIS-SA_Beam_Source_Generic",
+        "sequence {id} script"
+    );
+    let rows: Vec<(&str, &str)> = seeded
+        .iter()
+        .filter(|r| r.0 == id)
+        .map(|r| (r.1.as_str(), r.2.as_str()))
+        .collect();
+    assert_eq!(rows.len(), 2, "sequence {id} seeds two NVPs");
+    assert_eq!(ov.nvps, rows.as_slice(), "sequence {id} NVPs");
+}

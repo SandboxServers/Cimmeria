@@ -58,7 +58,7 @@ const COMBAT_SPAWNS: &[(i32, i32)] = &[
     (13630, 13633),
     (13640, 13641),
     (14300, 14304),
-    (14320, 14321),
+    (14320, 14320), // 14321 Horden removed (D-NM12, NM-D14a)
     (14340, 14349),
     (14360, 14365),
 ];
@@ -130,10 +130,10 @@ fn layout_guard_no_non_group_pair_overlaps() {
         "registry spawns missing from the seeds: {missing:?}"
     );
     let spawns = hostile_spawns(&records);
-    // 51 registry spawns (14365 included) minus the 2 neutral ones.
+    // 50 registry spawns (14365 included; 14321 removed, D-NM12) minus the 2 neutral ones.
     assert!(
-        spawns.len() == 49,
-        "fixture: 51 registry spawns minus 2 neutral, got {}",
+        spawns.len() == 48,
+        "fixture: 50 registry spawns minus 2 neutral, got {}",
         spawns.len()
     );
     let mut violations = Vec::new();
