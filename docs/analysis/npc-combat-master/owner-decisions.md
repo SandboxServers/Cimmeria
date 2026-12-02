@@ -29,6 +29,7 @@
 | D-NM43 | Colo release cadence: wave boundaries (D-NM22, D-NM26) or test batches | owner | BlockedDecision, non-blocking (D-NM22 and D-NM26 stand until answered) | the first test batch NM-Q01 marks ready |
 | D-NM44 | Engagement music: a client patch or non-original music, or a limitation | owner | Conditional, BlockedDecision | NM-H03b gate, only if NM-H03 finds the server cannot drive the client system alone |
 | D-NM45 | Group tactics and directional cover with no original data: reconstruct, or keep independent behaviour | owner | Conditional, BlockedDecision | NM-H04c gate, after NM-H04a, H04b and B14 |
+| D-NM49 | NID Guard shot sound: accept the 345.708 UU/s SpeedSound delay or approve a map or client change; allow the M1 reconstruction for the missing SMG hit sound (D-NY2) | owner | BlockedDecision | NM-D18 |
 
 Open for the owner now (2026-12-01): OD-4 (its NM-B04 gate is reached); BD-L1 (the owner is asking Lomiada). Every other item above is conditional on a result that has not come in, or recurs per patch or per run. Wave A12b's BD-1 (yes: the Beacon's own system, `EmitterLoops`) and BD-2 (K = 3) are answered ([worknotes/NM-A12b.md](worknotes/NM-A12b.md)); BD-5 (patch id) was settled at the NM-A12b-2 dispatch as `019-nm-beacon-beam-end` (68198a3eb, in review). OD-8 comes next, in three batches; NM-E07f has written its table ([registry/assignment-proposals.md](registry/assignment-proposals.md)), merged with the E2 PR (#2137). The final directive (2026-12-01) adds D-NM43 (open now, non-blocking: the cadence stands until answered) and the conditional D-NM44 and D-NM45.
 
@@ -196,6 +197,14 @@ Source: [directive-final-disposition.md § 5](directive-final-disposition.md#5-n
 - **Options and consequences.**
   - (a) Reconstruct. NM-H04c writes a specification and the architect cuts code packets from it; each result is labelled RECONSTRUCTED.
   - (b) Independent behaviour. No new packets; the gap is recorded in `limitations.md`.
+
+### D-NM49 NID Guard shot sound (NM-D18)
+
+- **Question.** (a) Accept the client's 345.708 UU/s SpeedSound delay as original design, or approve a map or client change to shorten it. (b) Allow the M1 reconstruction, a hit sound for row 59 (the SMG hit has none; D-NY2 forbids a substitute).
+- **Recommendation.** None is recorded in the D-NM49 row. The NM-D18-RE finding is that no server row changes the delay; that it is the 345.708 delay is STRONGLY INFERRED, and lab row D18-L1 has not run.
+- **Options and consequences.**
+  - (a) Accept the delay. The shot sound keeps the client's 345.708 UU/s timing; no change ships and NM-D18 proceeds on that basis. Shortening it needs a map or client change, which is a separate decision and patch.
+  - (b) Allow M1. A hit sound for row 59 is reconstructed and labelled RECONSTRUCTED ([re/sound-alternatives.md](re/sound-alternatives.md)). Declining leaves the SMG hit without a sound, since D-NY2 forbids a substitute.
 
 ## Answered
 
