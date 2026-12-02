@@ -69,7 +69,7 @@ in their own seed files:
   14100-14109, chains 24050-24069. See [Minigame terminals](#minigame-terminals).
 - DR-03b (the Armory, [debug-armory campaign](../analysis/debug-armory/README.md)): `entity_templates_debug_area_armory.sql` (templates 1610-1616), `spawnlist_debug_area_armory.sql` (spawns 14110-14116) and `item_lists_debug_area_armory.sql` (buy lists 1310-1316, sell list 1349), inside the free block templates 1610-1659, spawns 14110-14299, item lists 1310-1349. See [Armory](#armory).
 - NC-03 (Z12, the combat reference range, [npc-combat-reference campaign](../analysis/npc-combat-reference/README.md)): `entity_templates_debug_area_reference.sql` (templates 1380-1381; 1382-1389 reserved) and `spawnlist_debug_area_reference.sql` (spawns 14300-14304; 14305-14319 reserved), inside the block templates 1380-1389, spawns 14300-14319. See [Combat reference range](#combat-reference-range).
-- NX-03 (Z13, the creature range, [npc-combat-v1-1 campaign](../analysis/npc-combat-v1-1/README.md)): `spawnlist_debug_area_creatures.sql` (spawns 14320-14321; 14322-14339 reserved), inside the block spawns 14320-14339. See [Creature range](#creature-range).
+- NX-03 (Z13, the creature range, [npc-combat-v1-1 campaign](../analysis/npc-combat-v1-1/README.md)): `spawnlist_debug_area_creatures.sql` (spawn 14320; 14321 removed by D-NM12, NM-D14; 14322-14339 reserved), inside the block spawns 14320-14339. See [Creature range](#creature-range).
 - NR-03 (Z14, the roster range, [npc-combat-v2 campaign](../analysis/npc-combat-v2/README.md)): `spawnlist_debug_area_roster.sql` (spawns 14340-14349 and 14360-14365; 14350-14399 reserved; NR-36 adds the human, Jaffa, Goa'uld and unarmed rows from 14360; NR-41a adds the hostile drone 14364; NM-D11 adds the Ashrak test variant 14365), inside the block spawns 14340-14399. See [Roster range](#roster-range).
 
 Heading 0 faces +Z and -1.5708 faces -X.
@@ -107,7 +107,7 @@ DA-05's map from each restored system to the station that tests it. The step ids
 | Cover and line of sight | Z8 cover course | DA-U35, DA-U36 |
 | Death and respawn | Z9 death yard, respawners 130 and 131 | DA-U37, DA-U38 |
 | NPC combat reference (NID, PRU, ScavDog, Jaffa) | Z12 combat reference range | NC-03; the NC packets (docs/analysis/npc-combat-reference/) |
-| Creature range (Straegis Titan, Horden) | Z13 creature range | NX-03; the NX packets (docs/analysis/npc-combat-v1-1/) |
+| Creature range (Straegis Titan; Horden removed, D-NM12) | Z13 creature range | NX-03; the NX packets (docs/analysis/npc-combat-v1-1/) |
 | Roster range (V2 creatures, Straegis, mechanicals) | Z14 roster range | NR-03; the NR packets (docs/analysis/npc-combat-v2/) |
 | Starter kit and seeded characters | A new character at Z3; the seed | DA-U39 to DA-U44 |
 | Gate travel (outbound) | The Debug Area stargate (DA-07, #1232) | DA-U45 |
@@ -333,7 +333,7 @@ Carnosaur, Horden, Rhinolion, Straegis Titan, Twilla Tree), grouped by family:
 |---|---:|---|
 | Machines and drones | 4 | z -592, x 55-69 |
 | Straegis | 3 | z -592, x 79-89 |
-| Creatures | 7 | z -592, x 99-137 |
+| Creatures | 6 | z -592, x 99-137 |
 | Humans: NID and SGC | 16 | z -592 x 147-171, then z -612 x 55-95 |
 | Humans: Lucian | 2 | z -612, x 103-107 |
 | Goa'uld | 1 | z -612, x 115 |
@@ -369,8 +369,8 @@ Every gallery look also stands, friendly and passive, in
 [Z10, the Visual NPC Lineup](#visual-npc-lineup), with every other
 character look.
 
-**Placed: 99 of the 101 hostile templates.** 30 carry an ability set (sets 1
-to 6, 360, 361, 374, 375 and 380: the drones, the NID and SGC humans, the named Jaffa, the Goa'uld, the ScavDog's Mob Strike, Horden's RECONSTRUCTED Bite 983, the Straegis Titan's RECONSTRUCTED kit 3500-3503 (set 360), and the Ancient Drone, BattleWalker and AMBRat kits (sets 374, 375 and 380)); the other 69 have no set and no human firearm component, so they idle and log combat_profile_unresolved (NC-30, narrowed to firearms by NC-50b and D-NC13: template 92 Hyena Jaffa carries only WP_HandToHand_1A, a melee weapon, so it idles and no gallery NPC fires 592)
+**Placed: 98 of the 101 hostile templates** (Horden 72 removed by D-NM12). 29 carry an ability set (sets 1
+to 6, 360, 361, 374, 375 and 380: the drones, the NID and SGC humans, the named Jaffa, the Goa'uld, the ScavDog's Mob Strike, the Straegis Titan's RECONSTRUCTED kit 3500-3503 (set 360), and the Ancient Drone, BattleWalker and AMBRat kits (sets 374, 375 and 380)); the other 69 have no set and no human firearm component, so they idle and log combat_profile_unresolved (NC-30, narrowed to firearms by NC-50b and D-NC13: template 92 Hyena Jaffa carries only WP_HandToHand_1A, a melee weapon, so it idles and no gallery NPC fires 592)
 until they get their own kit. 62 have no display name (no `name_id`, or an
 empty moniker such as 4's): their nameplate is blank, which is why each one
 has a tag.
@@ -704,24 +704,20 @@ to 14319 are reserved for it.
 
 Z13 (NX-03) is where the NPC combat V1.1 campaign
 ([docs/analysis/npc-combat-v1-1](../analysis/npc-combat-v1-1/README.md))
-checks the two creatures it adds kits for: the Straegis Titan (template 79) and
-Horden (72). It is seed only (`spawnlist_debug_area_creatures.sql`, spawns
+checks the creature it adds a kit for: the Straegis Titan (template 79). Horden's pen (spawn 14321) was removed by D-NM12 (NM-D14; the row is in [removed-spawns.md](../analysis/npc-combat-master/worknotes/removed-spawns.md)) and its template 72 stays. It is seed only (`spawnlist_debug_area_creatures.sql`, spawns
 14320 to 14339, 14322 to 14339 reserved), so later packets change behaviour and
-these rows stay. Both rows are aggressive on purpose (`aggression_override` NULL,
-30 s respawn, Titan loot table 40 on spawn 14320 only, Horden none), while gallery spawn
-13306 stays neutral.
+these rows stay. The row is aggressive on purpose (`aggression_override` NULL,
+30 s respawn, Titan loot table 40 on spawn 14320 only). The gallery Horden 13310 is removed too.
 
 | Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
 |---|---|---|---|---|
 | `DebugArea_NT_Titan` | 14320 | 79 Straegis Titan | (540, 16.62, -710) | Fights with its RECONSTRUCTED kit (set 360: abilities 3500-3503); switches to its D phase once at 50% health (RECONSTRUCTED, D-NX6); drops loot item 2041 on this spawn only (RECONSTRUCTED, D-NX8); animation and sound UNRESOLVED (G1, G2) |
-| `DebugArea_NT_Horden` | 14321 | 72 Horden | (320, -1.93, -820) | Bites (983, RECONSTRUCTED; no animation, G1) |
+| `DebugArea_NT_Horden` | 14321 | 72 Horden | (320, -1.93, -820) | Removed (D-NM12, NM-D14): no complete client assets (NY-54i) |
 
 The Titan is about 35 m tall at native scale (its render envelope is 35.3 m; 35.15 is its eye height for line of sight, not a scale), so its pen is on open east ground 131 m or
-more from every other world-1300 spawn, respawner and ring pad, Horden included.
-Horden is on the flat ground south of the arena, 68 m or more from every spawn.
-Reach them on foot from the Z1 arrival (251, 8, -962): Horden is about 160 m
-north-north-east; the Titan is about 380 m north-east, east of Horden.
-Both y values are grounded from
+more from every other world-1300 spawn, respawner and ring pad.
+Reach it on foot from the Z1 arrival (251, 8, -962): the Titan is about 380 m north-east.
+Its y is grounded from
 `ihpet_crater_light.nav`.
 
 ## Roster range
@@ -760,7 +756,7 @@ override.
 
 The sixteen pens are on the Z1 plaza ground that the arrival reaches, with y grounded
 from `ihpet_crater_light.nav`. Each pen is 40 m or more from every other pen and
-from every world-1300 spawn, cover node and fixed point, 50 m or more from Horden,
+from every world-1300 spawn, cover node and fixed point,
 and clear of the Slope patrol and every other station by the reach guard's distance.
 The nearest one to the Z13 Titan is now the hostile drone 14364, about 192 m away (the
 BattleWalker, 14348, is about 269 m). Headings are 3.1416, which
@@ -809,7 +805,7 @@ Evidence: CURRENT CIMMERIA IMPLEMENTATION for the spawn coordinates (read from t
 | 23 | arena (10) | `.gotolocation DebugArea 320 -10.81 -725` | 13600..13613 | 34.0 |
 | 24 | stationary | `.gotolocation DebugArea 185 -6.21 -815` | 14346 | 25.0 |
 | 25 | mechanical | `.gotolocation DebugArea 230 -5.29 -820` | 14347 | 25.0 |
-| 26 | large creature | `.gotolocation DebugArea 295 -4.54 -820` | 14321 | 25.0 |
+| 26 | large creature (removed, D-NM12) | `.gotolocation DebugArea 295 -4.54 -820` | 14321 (removed) | 25.0 |
 | 27 | mechanical | `.gotolocation DebugArea 395 -2.81 -860` | 14364 | 25.0 |
 | 28 | yard hostiles (3) | `.gotolocation DebugArea 415 -6.67 -775` | 13210, 13211, 13212 | 27.0 |
 | 29 | large creature | `.gotolocation DebugArea 515 12.38 -710` | 14320 | 25.0 |
@@ -873,10 +869,10 @@ seed file, so another packet's NPCs take part as soon as they are seeded:
   template's abilities today, and (live DB) that the loaders return the five
   rows with the Jaffa clones on faction 10. The sibling files (nid, jaffa, scavdog, pru, melee_preference, placeholder_policy) hold the per-reference tests.
 - `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/creatures/` (NX-03)
-  pins the Z13 rows: the two tags on templates 79 and 72 with a 30 s respawn and
-  no aggression override, the Titan 120 m and Horden 50 m or more from everything,
-  both templates' ability sets (Titan 3500-3503, Horden 983), and (live DB) that the loaders return
-  the two rows. The siblings titan_kit, titan_presentation, titan_set, horden and v1_regression
+  pins the Z13 row: the Titan tag on template 79 with a 30 s respawn and no
+  aggression override, 120 m or more from everything, its ability set (3500-3503),
+  that the Horden spawns 14321 and 13310 stay removed (D-NM12), and (live DB) that the loader returns
+  the one row. The siblings titan_kit, titan_presentation, titan_set, horden (spawns template 72 directly) and v1_regression
   hold the per-kit tests; stance and tasker are pointers to the Titan fight in titan.rs.
   titan (NX-16) runs the live Titan fight: its own kit, melee against ranged by
   distance, the tasker held until half health, sequence 3030.
@@ -920,7 +916,7 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
   seen in this map.
 - DA-03: the patroller walks navmesh heights, which float up to about 2.6 m
   above the terrain on the slope between z -690 and -650.
-- DA-03: 69 gallery NPCs have no ability set and idle (NC-30; NC-13 moved the ScavDog to set 6; NX-17 gave Horden set 361, neutral by override; NX-13 gave the Titan, Ancient Drone and BattleWalker sets 360, 374 and 375; NC-50b: template 92 Hyena Jaffa carries only WP_HandToHand_1A, a melee weapon, so it idles too), so they play no attack
+- DA-03: 69 gallery NPCs have no ability set and idle (NC-30; NC-13 moved the ScavDog to set 6; NX-17 gave Horden set 361 (its spawns are removed, D-NM12); NX-13 gave the Titan, Ancient Drone and BattleWalker sets 360, 374 and 375; NC-50b: template 92 Hyena Jaffa carries only WP_HandToHand_1A, a melee weapon, so it idles too), so they play no attack
   animation; 62 have blank nameplates.
 - DA-03: how the client colours a passive (NEUTRAL-override) faction-10 NPC has
   not been seen on this map. The largest gallery bodies may overlap at 8 m.
@@ -984,7 +980,7 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
 | 13307 | 74 | AMBRat | Rat | 1 | 380 (Bite 983, RECONSTRUCTED; neutral by aggression_override 3) | (99, -592) |
 | 13308 | 76 | ScavDog | (none) | 1 | 6 (Mob Strike) | (103, -592) |
 | 13309 | 73 | Lenny | Lenny | 1 | 383 (Mob Strike 1433, RECONSTRUCTED; neutral by aggression_override 3) | (107, -592) |
-| 13310 | 72 | Horden | (none) | 1 | 361 (Bite 983, RECONSTRUCTED; neutral by aggression_override 3) | (113, -592) |
+| 13310 | 72 | Horden | (none) | 1 | removed (D-NM12, NM-D14) | - |
 | 13311 | 75 | Rhinolion | (none) | 1 | 382 (Mob Strike 1433, RECONSTRUCTED; neutral by aggression_override 3) | (121, -592) |
 | 13312 | 71 | Carnosaur | Carnosaur | 1 | 381 (Bite 983, RECONSTRUCTED; neutral by aggression_override 3) | (129, -592) |
 | 13313 | 80 | Twilla Tree | Twilla Vines | 1 | 384 (Mob Strike 1433 + Drone Ranged 1216, RECONSTRUCTED; neutral by aggression_override 3) | (137, -592) |

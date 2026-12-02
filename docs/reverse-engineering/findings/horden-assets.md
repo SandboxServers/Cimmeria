@@ -148,6 +148,8 @@ Every Horden spawn in `db/resources` (a search of every `INSERT` with `template_
 
 Two spawns, both in world 1300 and both added by Cimmeria. No shipped world spawns a Horden, and no respawner, spawn set or patrol names one. Where the Horden was meant to live is **UNRESOLVED** (§2: the Tol association is an unproven guess).
 
+> NM-D14 (2026-12-01, D-NM12) removed spawn 13310 (and the Z13 spawn 14321, added after this finding). The rows are in docs/analysis/npc-combat-master/worknotes/removed-spawns.md. Spawn 14018 (template 1558) stays.
+
 ## 6. Options
 
 | Option | What it gives | Cost | Gates | Class |
