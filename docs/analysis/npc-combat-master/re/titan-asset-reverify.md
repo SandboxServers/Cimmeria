@@ -30,7 +30,7 @@
 
 ## 2. Clips outside AnimSet 29
 
-**Search (C15).** Tree: QA `CookedPC`. Method: `query-index --class AnimSet` over the whole-tree index gave **229 AnimSet exports in 46 packages**; a direct package scan of those 46 packages found the same 229, with 0 parse errors and every property walk clean. For each AnimSet the walker read `TrackBoneNames` (FName numbers decoded as `_<n-1>`) and `Sequences`, and for each sequence `SequenceName`, `SequenceLength` and `NumFrames`. The 229 AnimSets reference 5621 sequences, which matches the index's 5621 `AnimSequence` exports. Terms: object or package name matching `Titan|Straegis`; same track count as the Titan (104); bone-name overlap with the Titan.
+**Search (C15).** Tree: QA `CookedPC`. Method: `query-index --class AnimSet` over the whole-tree index gave **229 AnimSet exports in 46 packages**; a direct scan of those 46 packages (real AnimSet exports only) also found 229, with 0 parse errors and every property walk clean. The two lists differ in 5 entries, because the index keys by object name and another export with the same name replaced a real AnimSet (index 957, 949, 367, 368 and 76 stand in for the real exports 58, 50, 45, 46 and 41); the scan list is the one used below. For each AnimSet the walker read `TrackBoneNames` (FName numbers decoded as `_<n-1>`) and `Sequences`, and for each sequence `SequenceName`, `SequenceLength` and `NumFrames`. The 229 AnimSets reference 5621 sequences, which matches the index's 5621 `AnimSequence` exports. Terms: object or package name matching `Titan|Straegis`; same track count as the Titan (104); bone-name overlap with the Titan.
 
 **AnimSet 29** (`StraegisTitan_Anim`, `MOB_StraegisTitan.upk`): 104 tracks, all distinct. First five: `Origin`, `Main`, `Outer`, `LegControl01`, `Leg01`. Last five: `Object36`, `BoneNoise_18`, `Object38`, `BoneNoise_09`, `Bone_Heart`.
 
@@ -51,7 +51,7 @@ The Beacon's ten (`Activate`, `Deactivate_Begin`, `Deactivate_Idle`, `Hit`, `Idl
 
 **Mapping to the "no sequence" kinds.** None of the Titan's twelve sequences is a separate clip for any of the fourteen kinds; `CreateTasker` is the summon action itself (the tasker row of the dossier), not a preparation or channel clip that precedes another attack (STRONGLY INFERRED, by name and by its own 4.6 s effect `Str-TitanCreateTasker`). No Titan-rig clip exists outside AnimSet 29.
 
-**Verdict for each "no sequence" kind:** C15 `confirmed missing from the inspected sources`. Sources: QA `CookedPC`, 229 AnimSets in 46 packages (the whole-tree index), 217 bone lists compared against the Titan's 104 tracks, 12 empty sets; terms `Titan|Straegis`, track count 104, bone overlap. Evidence class: Not implemented in the inspected original build / ORIGINAL CLIENT VERIFIED (absence). The per-kind rows are in § 5.
+**Verdict for each "no sequence" kind:** C15 `confirmed missing from the inspected sources`. Sources: QA `CookedPC`, 229 AnimSets in 46 packages (whole-tree index, checked by direct scan), 217 bone lists compared against the Titan's 104 tracks, 12 empty sets; terms `Titan|Straegis`, track count 104, bone overlap. Evidence class: Not implemented in the inspected original build / ORIGINAL CLIENT VERIFIED (absence). The per-kind rows are in § 5.
 
 ## 3. Particle systems and effect kinds
 
@@ -76,10 +76,10 @@ The Beacon's ten (`Activate`, `Deactivate_Begin`, `Deactivate_Idle`, `Hit`, `Idl
 | `Str-TitanDeathLegs` (35176) | 1 / 2 / 0 | all 1 | 6.0 | 2 | `GLB-Debris00_MI`, `Str-StraegisShard01_MI` (2) | Death, one-shot |
 | `Str-TitanDetonateTasker` (35177) | 10 / 0 / 3 | all 1 | 3.3 | 9 | `GLB-LaserFlash_MI` (emitter `muzzleFlash`), `GLB-electricbeam00_MI` (3) | Detonation, with muzzle (`muzzleFlash`) and beam (`Beam`, `shootingEnergy`) emitters inside |
 | `Str-TitanHeart` (35178) | 6 / 3 / 0 | all forever | 1.4 per cycle | 8 | `Str-StraegisHeart01_MI`, `Str-StraegisNebula02_MI`, `Str-Vortex01_MI` | Body-mounted (heart) |
-| `Str-TitanHeartD` (35179) | 7 / 4 / 1 | all forever | n/a | 7 | `Str-StraegisHeart02_MI`, `GLB-Fireball04_MI`, `GLB-electricbeam00_MI` | Body-mounted, damaged variant (naming) |
+| `Str-TitanHeartD` (35179) | 7 / 4 / 1 | all forever | 3.0 per cycle | 7 | `Str-StraegisHeart02_MI`, `GLB-Fireball04_MI`, `GLB-electricbeam00_MI` | Body-mounted, damaged variant (naming) |
 | `Str-TitanHit` (35180) | 5 / 1 / 1 | all 1 | 1.0 | 4 | `Str-StraegisHeart02_MI`, `GLB-Fireball04_MI`, `GLB-electricbeam00_MI` | Hit, one-shot |
 | `Str-TitanIdle` (35181) | 7 / 4 / 0 | all forever | 4.0 per cycle | 8 | `Str-StraegisNebula02_MI`, `Str-StraegisHeart01_MI`, `Str-StraegisShard01_MI` (3) | Ambient |
-| `Str-TitanIdleD` (35182) | 7 / 4 / 1 | all forever | n/a | 7 | `Str-StraegisHeart02_MI`, `GLB-Fireball04_MI`, `GLB-electricbeam00_MI` | Ambient, damaged variant (naming) |
+| `Str-TitanIdleD` (35182) | 7 / 4 / 1 | all forever | 4.0 per cycle | 7 | `Str-StraegisHeart02_MI`, `GLB-Fireball04_MI`, `GLB-electricbeam00_MI` | Ambient, damaged variant (naming) |
 | `Str-TitanMelee` (35183) | 3 / 2 / 0 | all 1 | 1.0 | 3 | `GLB-SmokePuff04_MI`, `GLB-evapCloud01_DB_MI`, `Str-StraegisShard01_MI` | Melee; ground impact emitters `groundHit1`, `dome1` |
 | `Str-TitanRangedAttack` (35184) | 10 / 2 / 6 | all 1 | 3.0 | 9 | `GLB-electricbeam00_MI` (6), `GLB-LaserFlash_MI`, `GLB-energyring01_MI` (2) | Beam; impact emitters `ring`, `groundHit1_Dup` at the far end |
 | `Str-TitanTransition` (35185) | 9 / 1 / 1 | all 1 | 1.0 | 7 | `Str-StraegisHeart01_MI`, `Str-StraegisNebula02_MI`, `GLB-electricbeam00_MI` | Phase transition, **one-shot** |
@@ -142,7 +142,7 @@ All rows: Original client asset verified / ORIGINAL CLIENT VERIFIED (asset value
 
 ## 5. For the Titan dossier
 
-`A` = `L/npc/straegis-titan-79-animation.md`; `D` = `L/npc/straegis-titan-79.md`; `R` = this doc. "Missing" = C15 `confirmed missing from the inspected sources`, sources as in § 2 (229 AnimSets, 46 packages, QA tree) or § 3 (17 systems, 1795 `ParticleSystem` exports). Evidence class for a missing clip or effect: Not implemented in the inspected original build / ORIGINAL CLIENT VERIFIED (absence).
+`A` = `L/npc/straegis-titan-79-animation.md`; `D` = `L/npc/straegis-titan-79.md`; `R` = this doc. "Missing" = C15 `confirmed missing from the inspected sources`, sources as in § 2 (229 AnimSets by direct scan, 46 packages, QA tree) or § 3 (17 systems, 1795 `ParticleSystem` exports). Evidence class for a missing clip or effect: Not implemented in the inspected original build / ORIGINAL CLIENT VERIFIED (absence).
 
 | Dossier file | Section | Row | New finding | Evidence class | C15 class | Source |
 |---|---|---|---|---|---|---|
@@ -176,6 +176,9 @@ All rows: Original client asset verified / ORIGINAL CLIENT VERIFIED (asset value
 | D | § 6 | Phase transition (extra) | One-shot, about 1.0 s, 11 emitters all `EmitterLoops` 1 (replaces "looping state, duration UNRESOLVED") | Original client asset verified | Found | R § 3 |
 | D | § 6 | intro prose and every row citing `#3516x`/`#3518x` | Numbers are 0-based; write "0-based 35169-35185" or 1-based 35170-35186 | Original client asset verified | n/a | R § 1 |
 | D | § 10 | T79-26 | Seven kinds missing, two found: ambient (`Str-TitanIdle`), impact (embedded emitters) | as in § 3 | as in § 3 | R § 3 |
+| D | § 13 | T79-26 Missing effect kinds | Closed by § 3: seven kinds missing, ambient and impact found | as in § 3 | as in § 3 | R § 3 |
+| D | § 13 | Template clip kinds with no AnimSet sequence | Closed by § 2: all 14 kinds confirmed missing from the inspected sources | ORIGINAL CLIENT VERIFIED (absence) | Missing | R § 2 |
+| D | § 13 | Per-child blend times (BlendBySpeed) | Closed by § 4: no per-child BlendTime exists in this build; node [12] uses class defaults | Original client asset verified | n/a | R § 4 |
 
 ## 6. For C17 stages 2 and 3
 
