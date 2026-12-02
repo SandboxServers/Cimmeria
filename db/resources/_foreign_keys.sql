@@ -593,6 +593,20 @@ ALTER TABLE ONLY npc_melee_reach
     ADD CONSTRAINT npc_melee_reach_template_id_fkey FOREIGN KEY (template_id) REFERENCES entity_templates(template_id) ON UPDATE RESTRICT ON DELETE RESTRICT;
 
 --
+-- Name: npc_projectile_travel_ability_id_fkey; Type: FK CONSTRAINT; Schema: resources; Owner: -
+--
+
+ALTER TABLE ONLY npc_projectile_travel
+    ADD CONSTRAINT npc_projectile_travel_ability_id_fkey FOREIGN KEY (ability_id) REFERENCES abilities(ability_id) ON UPDATE RESTRICT ON DELETE RESTRICT;
+
+--
+-- Name: npc_projectile_travel_weapon_component_fkey; Type: FK CONSTRAINT; Schema: resources; Owner: -
+--
+
+ALTER TABLE ONLY npc_projectile_travel
+    ADD CONSTRAINT npc_projectile_travel_weapon_component_fkey FOREIGN KEY (weapon_component) REFERENCES body_components(component_name) ON UPDATE RESTRICT ON DELETE RESTRICT;
+
+--
 -- TOC entry 3120 (class 2606 OID 63627)
 -- Name: point_set_points_set_id_fkey; Type: FK CONSTRAINT; Schema: resources; Owner: -
 --

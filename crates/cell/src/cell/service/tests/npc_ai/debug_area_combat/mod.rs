@@ -21,6 +21,7 @@
 //!
 //! Skips (with a SKIPPED line) on a checkout without the navmesh or occluder.
 
+pub(in crate::cell::service::tests::npc_ai) mod aim;
 mod arena;
 mod arena_pull_map;
 mod corrective;
@@ -28,7 +29,7 @@ mod cover;
 mod creatures;
 mod death_respawn;
 mod layout_guard;
-mod live_db;
+pub(in crate::cell::service::tests::npc_ai) mod live_db;
 mod reference;
 mod roster;
 

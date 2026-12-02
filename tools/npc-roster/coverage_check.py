@@ -7,9 +7,12 @@ deployable seeds for the not-npc check. Contract C13 in
 docs/analysis/npc-combat-master/work-packets.md. Writes nothing; needs no network
 or database.
 
-Finding kinds: missing-template, duplicate-owner, bad-owner, matrix-missing, matrix-owner,
-unknown-tid, audit-missing, defect-route, not-npc-in-use (a not-npc row that is summoned, or
-placed and combat-capable), register-unknown-tid (register id absent from the seeds).
+Finding kinds: missing-template, duplicate-owner, bad-owner, sub-disposition (a preserve-passive
+row without a valid NM-E17 sub-disposition and evidence, or a sub-disposition on any other row),
+matrix-missing, matrix-owner, unknown-tid, audit-missing, defect-route, not-npc-in-use (a not-npc
+row that is summoned, or placed and combat-capable), register-unknown-tid (register id absent from
+the seeds). An owner's audit may span `audit/<stem>*.md`.
+With --completion, also the NM-Q03 completion-* kinds (completion_check.py: matrix row, dossier link or reason, disposition, follow-up).
 
 Exit 0: no finding. Exit 1: one or more findings, one `<kind> <tid> <detail>` line
 each. Exit 2: an input file is missing or unparseable.
@@ -23,6 +26,13 @@ import re
 import sys
 from dataclasses import asdict, dataclass
 from pathlib import Path
+
+# `python -I` leaves the script's folder off sys.path; completion_check.py is a sibling.
+_HERE = str(Path(__file__).resolve().parent)
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+# completion_check imports this module by name; run as a script it is __main__, so alias it.
+sys.modules.setdefault("coverage_check", sys.modules[__name__])
 
 # The repository root: this file is tools/npc-roster/coverage_check.py.
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -60,7 +70,17 @@ ROUTES = {
     "ability": "NM-E08",
     "client only": "NM-K09",
 }
-REGISTER_CELLS = 8
+# The NM-E17 sub-dispositions a preserve-passive row must carry (roster-owners.md rule text).
+SUB_DISPOSITIONS = (
+    "passive-verified-original",
+    "passive-current-unknown",
+    "incomplete-assignment",
+    "script-controlled",
+    "summoned-friendly",
+    "test-only-passive",
+)
+# Register rows have 8 cells; roster-owners-excluded.md adds the sub-disposition pair (10).
+REGISTER_CELLS = (8, 10)
 
 _INSERT_ANY = re.compile(r"INSERT\s+INTO\s+(\w+)\s*\(([^)]*)\)\s*VALUES\s*\(", re.IGNORECASE)
 _ROW_START = re.compile(r"^\|\s*(\d+)\s*\|")
@@ -74,7 +94,7 @@ class InputError(Exception):
 
 @dataclass(frozen=True)
 class Row:
-    """One register row: a template id and its owner, disposition and evidence."""
+    """One register row: a template id and its owner, disposition and evidence and, for a preserve-passive row, its NM-E17 sub-disposition."""
 
     tid: int
     name: str
@@ -85,6 +105,8 @@ class Row:
     tags: str
     evidence: str
     source: str
+    sub_disposition: str = "-"
+    sub_evidence: str = "-"
 
 
 @dataclass(frozen=True)
@@ -209,9 +231,19 @@ def register_rows(root: Path) -> list[Row]:
             if not _ROW_START.match(line):
                 continue
             cells = _cells(line)
-            if len(cells) != REGISTER_CELLS:
-                raise InputError(f"{path.name}:{number}: {len(cells)} cells, want {REGISTER_CELLS}")
-            rows.append(Row(int(cells[0]), *cells[1:], source=path.name))
+            if len(cells) not in REGISTER_CELLS:
+                wanted = " or ".join(str(count) for count in REGISTER_CELLS)
+                raise InputError(f"{path.name}:{number}: {len(cells)} cells, want {wanted}")
+            ten = len(cells) == 10
+            rows.append(
+                Row(
+                    int(cells[0]),
+                    *cells[1:8],
+                    source=path.name,
+                    sub_disposition=cells[8] if ten else "-",
+                    sub_evidence=cells[9] if ten else "-",
+                )
+            )
     return rows
 
 
@@ -292,11 +324,28 @@ def _combat_capable(cols: dict[str, str]) -> str:
 
 
 def _audit_headings(root: Path, owner: str) -> set[int]:
-    """Return the template ids with a `### <tid> ` heading in the owner's audit file (empty if absent)."""
-    path = Path(root) / CAMPAIGN / OWNER_FILES[owner]
-    if not path.exists():
-        return set()
-    return {int(m.group(1)) for m in _HEADING.finditer(_read(path))}
+    """Return the template ids with a `### <tid> ` heading in the owner's audit files `<stem>*.md` (empty if none)."""
+    path = Path(OWNER_FILES[owner])
+    found: set[int] = set()
+    for audit in sorted((Path(root) / CAMPAIGN / path.parent).glob(f"{path.stem}*.md")):
+        found |= {int(m.group(1)) for m in _HEADING.finditer(_read(audit))}
+    return found
+
+
+def _sub_disposition_findings(row: Row) -> list[Finding]:
+    """Return the sub-disposition findings for one row: a preserve-passive row needs a valid value and evidence."""
+    value = row.sub_disposition
+    if row.disposition == "preserve-passive":
+        if value in ("-", ""):
+            return [Finding("sub-disposition", row.tid, "preserve-passive needs one of the six NM-E17 sub-dispositions")]
+        if value not in SUB_DISPOSITIONS:
+            return [Finding("sub-disposition", row.tid, f"unknown sub-disposition '{value}'")]
+        if row.sub_evidence in ("-", ""):
+            return [Finding("sub-disposition", row.tid, f"sub-disposition '{value}' has no evidence")]
+        return []
+    if value != "-":
+        return [Finding("sub-disposition", row.tid, f"{row.disposition} takes no sub-disposition, has '{value}'")]
+    return []
 
 
 def check(root: Path, require_audits: bool) -> list[Finding]:
@@ -328,6 +377,10 @@ def check(root: Path, require_audits: bool) -> list[Finding]:
                 findings.append(Finding("bad-owner", tid, f"not-npc takes no owner, has {row.owner}"))
 
     for tid in sorted(by_tid):
+        for row in by_tid[tid]:
+            findings.extend(_sub_disposition_findings(row))
+
+    for tid in sorted(by_tid):
         if tid not in matrix_owner and any(row.disposition == "audit" for row in by_tid[tid]):
             findings.append(Finding("matrix-missing", tid, "audit row has no completion-matrix row"))
 
@@ -351,7 +404,7 @@ def check(root: Path, require_audits: bool) -> list[Finding]:
             if row.disposition in ("audit", "preserve-passive") and row.owner in OWNER_FILES:
                 if tid not in _audit_headings(root, row.owner):
                     findings.append(
-                        Finding("audit-missing", tid, f"no '### {tid} ' heading in {OWNER_FILES[row.owner]}")
+                        Finding("audit-missing", tid, f"no '### {tid} ' heading in audit/{Path(OWNER_FILES[row.owner]).stem}*.md")
                     )
 
     for tid, category, fix_cell, source in _defect_rows(root):
@@ -387,9 +440,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--root", type=Path, default=REPO_ROOT, help="repository root (default: this checkout)")
     parser.add_argument("--require-audits", action="store_true", help="also check audit headings")
     parser.add_argument("--json", action="store_true", help="print the findings as a JSON list")
+    parser.add_argument("--completion", action="store_true", help="also check the per-NPC completion matrix (NM-Q03, completion_check.py)")
     args = parser.parse_args(argv)
     try:
         findings = check(args.root, args.require_audits)
+        if args.completion:
+            import completion_check
+
+            findings = findings + completion_check.check_completion(args.root)
     except InputError as error:
         print(f"coverage_check: {error}", file=sys.stderr)
         return 2

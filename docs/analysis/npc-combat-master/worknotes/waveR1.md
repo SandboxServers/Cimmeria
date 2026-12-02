@@ -179,3 +179,7 @@ Yes, a light one. One fresh packet-reviewer checks only the fix commit against t
 ## Implementer type
 
 documentation-writer: the work is docs and ledger edits only, with no code or tests. Wave R2's packets go to game-archaeology-specialist, one after the other, after the wave-R1 PR merges.
+
+## Correction (architect, 2026-12-01)
+
+The NM-A11 and NM-V01 replacement texts above name items 55 (708) and 21 (595) as melee weapons that fire their event-6 ability in reach, with "item 55 gets NoRangedAttack" as the revert proof. The A11 gate found that both items also bind a ranged ability on event 7 (`items_event_sets.sql:3995,3997` and lines 17, 19) and fire RANGED today and after the fix. The melee-only seed items are 2699 Fists (733) and 3325 Combat Knife (740); A11's tests, its revert proof and V01-5a use those. The ruling text above is kept as written; the live rows are [work-packets-r3b.md](../work-packets-r3b.md) (corrected) and [work-packets-gate1.md § NM-A11](../work-packets-gate1.md#nm-a11-right-click-fires-the-weapons-melee-binding).

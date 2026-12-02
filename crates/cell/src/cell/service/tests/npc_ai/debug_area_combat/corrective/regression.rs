@@ -52,7 +52,7 @@ mod live_db {
 
     /// The Z12 templates keep their V1 pens and their NY name ids, the Lieutenant
     /// keeps the NY-34 torso, and NY-31 binds ScavDog Mob Strike (1433) to set
-    /// 1600 (the exact table is pinned in `presentation_binding.rs`). Revert
+    /// 1624 (NM-C14a, was 1600) (the exact table is pinned in `presentation_binding.rs`). Revert
     /// proof: restoring the 7599 name on template 4, the old torso on 1381 or
     /// dropping the presentation row fails.
     #[tokio::test]
@@ -86,8 +86,8 @@ mod live_db {
             .expect("npc_ability_presentation loads");
         assert_eq!(
             presentation.get(&(76, 1433)),
-            Some(&1600),
-            "NY-31 binds ScavDog Mob Strike to set 1600"
+            Some(&1624),
+            "NY-31 binds ScavDog Mob Strike to set 1624 (NM-C14a, was 1600)"
         );
     }
 }

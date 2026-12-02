@@ -1,6 +1,7 @@
 //! NM-A02 (TEST ONLY, NOT TESTED LIVE): measures, per attack class, which messages
 //! one NPC cast sends to a witnessing player, in which AoI pass each goes out, and
-//! how the 2 s AI cadence quantizes each cooldown. Findings: NF-01, NF-14. The
+//! how each cooldown sets the cast cadence (NM-A15: no longer quantized to the
+//! 2 s AI pass). Findings: NF-01, NF-14. The
 //! measured tables go to `docs/analysis/npc-combat-master/worknotes/nm-a02-sync.md`.
 //!
 //! The loop mirrors `sync_cadence.rs` (and `message_loop.rs:100-253`): AoI tick,
@@ -237,31 +238,37 @@ mod live_db {
         let mut rows = Vec::new();
         let mut launches = Vec::new();
         let mut counter: u64 = 0;
-        let mut was_cooling = false;
+        // A launch is a new cooldown entry (its `expires_at` moved), not a
+        // not-cooling to cooling edge: a 2 s cooldown can still be running in the
+        // pass the next AI tick relaunches it, so the edge is wall-clock jitter
+        // and CI missed it.
+        let mut last_expiry = None;
         for pass in 0..PASSES {
             crate::cell::service::ticks::run_aoi_tick(&tx, &mut mgr).await;
             counter = counter.wrapping_add(1);
             crate::cell::abilities::warmup_tick(&tx, &mut mgr, &events).await;
             crate::cell::service::ticks::npc_movement_tick(&mut mgr);
+            // NM-A10: message_loop steps facing right after movement; without it the
+            // aim gate would never see the NPC turn.
+            crate::cell::service::npc_ai::facing_tick(&mut mgr);
             if counter.is_multiple_of(20) {
                 crate::cell::service::npc_ai::npc_ai_tick(&tx, &mut mgr, &events).await;
-                // NM-B02: the turn is capped per AoI tick now. This loop does not run
-                // acing_tick, and the pinned timing is a turn written in the AI
-                // pass and sent the next pass, so finish the turn here.
-                crate::cell::service::npc_ai::settle_facing(&mut mgr);
             }
             crate::cell::service::npc_ai::npc_ai_retry_sweep(&tx, &mut mgr, &events).await;
-            let cooling = mgr
-                .get_entity(NPC)
-                .is_some_and(|e| e.abilities.is_on_cooldown(class.ability));
-            if cooling && !was_cooling {
+            let expiry = mgr.get_entity(NPC).and_then(|e| {
+                e.abilities
+                    .ability_cooldowns()
+                    .find(|(id, _)| *id == class.ability)
+                    .map(|(_, c)| c.expires_at)
+            });
+            if expiry.is_some() && expiry != last_expiry {
                 rows.push(Row::Launch {
                     pass,
                     ability: class.ability,
                 });
                 launches.push(pass);
             }
-            was_cooling = cooling;
+            last_expiry = expiry;
             drain(&mut rx, pass, &mut rows);
             tokio::time::sleep(std::time::Duration::from_millis(100)).await;
         }
@@ -324,13 +331,73 @@ mod live_db {
             "ability {} sends a Source onSequence",
             class.ability
         );
-        // Cadence: the first launch is at pass 39, then one launch per
-        // cooldown rounded up to the 2 s AI tick (20 passes per tick).
-        let interval = ((cooldown / 2.0).ceil() * 2.0 * 10.0) as usize;
-        assert_eq!(launches[0], 39, "ability {} first launch", class.ability);
+        // Cadence: one launch per cooldown. NM-A15: D-NM5, the NPC relaunches when
+        // the cooldown ends (100 ms passes), not on the 2 s AI tick.
+        // NM-A10: the NPC starts facing away, so the aim gate holds the first
+        // AI pass (pass 39) and the 100 ms retry sweep launches once the 17-step
+        // half turn is done, then holds one more pass (NM-A10b) so the aimed yaw is
+        // sent first: pass 56. That launch is off the cooldown grid, so the
+        // cadence is pinned from the second launch on.
+        let interval = (cooldown * 10.0).ceil() as usize;
+        assert_eq!(launches[0], 56, "ability {} first launch", class.ability);
         assert!(
-            launches.windows(2).all(|w| w[1] - w[0] == interval),
+            launches.len() >= 2,
+            "ability {} launches again after the first, got {launches:?}",
+            class.ability
+        );
+        // The later launches sit on the grid from the second launch, and the run
+        // must reach every grid slot before its last pass: a stalled sequence
+        // leaves slots empty and fails the count or the spacing.
+        // NM-A15: D-NM5 gaps carry one pass of wall-clock jitter, so the count
+        // may differ from the grid by one launch.
+        let expected = 1 + (PASSES - 1 - launches[1]) / interval;
+        assert!(
+            (launches.len() - 1).abs_diff(expected) <= 1,
+            "ability {} launches from pass {} every {interval} passes, got {launches:?}",
+            class.ability,
+            launches[1]
+        );
+        // NM-A15: D-NM5. The relaunch lands on the first pass after the cooldown
+        // ends, not on the 2 s AI grid, so each gap is the cooldown in passes. The
+        // passes run a little over 100 ms of wall clock each (3 s gaps measured at
+        // 28 passes), so a gap sits between 60% of the cooldown and one pass over (a loaded
+        // runner stretches a pass, which shortens the gap).
+        assert!(
+            launches[1..]
+                .windows(2)
+                .all(|w| w[1] - w[0] <= interval + 1 && (w[1] - w[0]) * 100 >= interval * 60),
             "ability {} cadence {interval} passes, got {launches:?}",
+            class.ability
+        );
+        // NM-A10b (A10-2 closed): an in-tolerance NPC is held one more tick
+        // (`AimHeld`), so the avatar update carrying the aimed yaw goes out in the
+        // launch pass, before the Source onSequence row.
+        let aimed = rows.iter().find_map(|r| match r {
+            Row::Moved { pass, yaw }
+                if super::angle_diff(*yaw, -FRAC_PI_2)
+                    <= crate::cell::service::npc_ai::NPC_AIM_TOLERANCE_RAD =>
+            {
+                Some(*pass)
+            }
+            _ => None,
+        });
+        assert_eq!(
+            aimed,
+            Some(launches[0]),
+            "ability {} first in-tolerance avatar update",
+            class.ability
+        );
+        let moved_at = rows.iter().position(|r| {
+            matches!(r, Row::Moved { pass, yaw } if *pass == launches[0]
+                && super::angle_diff(*yaw, -FRAC_PI_2)
+                    <= crate::cell::service::npc_ai::NPC_AIM_TOLERANCE_RAD)
+        });
+        let source_at = rows
+            .iter()
+            .position(|r| matches!(r, Row::Source(p, ..) if *p == launches[0]));
+        assert!(
+            moved_at.zip(source_at).is_some_and(|(m, s)| m < s),
+            "ability {} aimed yaw precedes the first Source row",
             class.ability
         );
         // Source onSequence goes out in the launch pass of every launch.
@@ -342,12 +409,12 @@ mod live_db {
                 class.ability
             );
         }
-        // Facing: the first launch turns the NPC one pass later (pass 40);
-        // later launches find it already facing the player in the launch pass.
+        // Facing: since NM-A10b every launch, the first included, goes out
+        // already facing the player in the launch pass.
         assert_eq!(
             facing_pass_from(&rows, launches[0], -FRAC_PI_2),
-            Some(launches[0] + 1),
-            "ability {} facing one pass after the first launch",
+            Some(launches[0]),
+            "ability {} facing in the first launch pass",
             class.ability
         );
         for &l in &launches[1..] {

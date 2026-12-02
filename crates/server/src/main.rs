@@ -23,6 +23,7 @@
 //! | `CIMMERIA_IDP_GOOGLE_SECRET` | unset | Client secret of the `google` provider. Example of the `CIMMERIA_IDP_<ID>_SECRET` pattern, as above. |
 //! | `CIMMERIA_IDP_DISABLED` | off | Set to `1` to run with no sign-in providers: `/auth/v1/*` answers `503 {"error":"disabled"}`, except `providers` and the launch-ticket routes. |
 //! | `CIMMERIA_IDP_SIGNUP_DISABLED` | off | Set to `1` to close new account creation through sign-in (`signup_open=false`); existing accounts still sign in. |
+//! | `CIMMERIA_ENGAGE_MUSIC` | off | `1`, `true` or `yes` makes the cell send the client's engagement-music sequences (onSequence 5005 combat enter/leave, 5012 enemy aggro, 5013 leash, 5014 death; set 1025) on each player's combat edges. Off by default until a lab probe proves the client handles them (NM-H03c). Read once at cell start. See docs/gameplay/combat-system.md § Engagement music. |
 //! | `CIMMERIA_SOAP_RELAY_DISABLED` | off | Set to `1` to report `soap_relay=false` on `GET /auth/v1/providers`, so launchers do not use the SOAP relay. |
 //! | `BASE_HOST` | `0.0.0.0` | BaseApp UDP bind address |
 //! | `BASE_EXTERNAL` | `127.0.0.1` | BaseApp address advertised to game clients |

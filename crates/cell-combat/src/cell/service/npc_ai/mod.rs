@@ -71,6 +71,7 @@ mod ability_select;
 mod aggro_acquired;
 mod aggro_gates;
 mod assist;
+mod cast_schedule;
 mod chase;
 mod combat_stance;
 #[cfg(test)]
@@ -80,6 +81,7 @@ mod detector_tests;
 // system calls them. Imported at their old paths.
 pub use cimmeria_cell_world::cell::service::npc_ai::detectors;
 mod dispatch;
+mod facing_gate;
 mod fight;
 // Public (hidden) only for the NA23 blind-slot guard in
 // `cimmeria-services`' `service::tests::npc_ai_cover_peek`, which drives
@@ -116,6 +118,7 @@ mod wander;
 // (its tests) through its `npc_ai` module, which re-exports this one, so
 // those paths did not change when the AI moved here (wave C2).
 pub use dispatch::{npc_ai_retry_sweep, npc_ai_tick};
+pub use facing_gate::{AimHeld, NPC_AIM_TOLERANCE_RAD};
 
 // Combat reaches these here. NA24: `abilities::death::resolve_death` purges a
 // dead player from every NPC's threat list at the moment of death. NA14:

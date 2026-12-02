@@ -245,6 +245,51 @@ pub const SEQUENCE_OVERRIDES: &[SequenceOverride] = &[
         kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
         nvps: &[("sAnimOneShot", "sRAttack1"), ("useAnims", "1")],
     },
+    // ScavDog and Lenny attacks through superAbilityGeneral (NM-C14a, D-NM28):
+    // NVPs as seeded in creature_v2_events.sql, in seed order.
+    SequenceOverride {
+        sequence_id: 3134,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-superAbilityGeneral",
+        nvps: &[
+            ("animMode", "1"),
+            ("oneShotAnim", "sAttack1"),
+            ("one_shot_anim", "sAttack1"),
+        ],
+    },
+    SequenceOverride {
+        sequence_id: 3135,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-superAbilityGeneral",
+        nvps: &[
+            ("animMode", "1"),
+            ("oneShotAnim", "sMAttack1"),
+            ("one_shot_anim", "sMAttack1"),
+        ],
+    },
+    // BattleWalker and hostile drone attacks through SA_Effect_Source (NM-C13a, NM-C13b):
+    // NVPs as seeded in npc_master_events.sql, in seed order.
+    // 3128 BattleWalker Drone Strike (MAttack).
+    SequenceOverride {
+        sequence_id: 3128,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "MAttack"), ("useAnims", "1")],
+    },
+    // 3129 BattleWalker Drone Ranged (RAttack1).
+    SequenceOverride {
+        sequence_id: 3129,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "RAttack1"), ("useAnims", "1")],
+    },
+    // 3130 hostile Malfunctioning Drone Ranged (Attack2).
+    SequenceOverride {
+        sequence_id: 3130,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "Attack2"), ("useAnims", "1")],
+    },
 ];
 
 fn escape_xml_attr(text: &str) -> String {

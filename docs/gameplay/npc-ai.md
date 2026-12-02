@@ -86,6 +86,12 @@ def doAiAction(self):
 
 ---
 
+### Rooted bodies
+
+A rooted body (NM-D29) is an NPC whose body set is listed in `ROOTED_BODY_SETS` (`crates/entity/src/cell_entity/rooted_body.rs`). Today that is the Twilla Tree, `MOB_TwillaTree.BS_MOB_TwillaTree`: its top mesh rides `TopSocket` on the bottom mesh, so the whole tree turns with its body (`docs/analysis/npc-combat-master/re/twilla-top-tree.md`). A rooted body never turns or moves. `turn_toward` keeps no goal for it, it counts as stationary for line of sight and cover, and the aim gate (`defer_until_facing`) does not hold its fire, so it launches its ability on the first pass in any direction. The body set list and the 360-degree attacks a rooted body needs are RECONSTRUCTED (D-NM35) and still open.
+
+---
+
 ## Threat System
 
 ### Data Structure
@@ -338,6 +344,10 @@ fallbacks. The reach gate and the melee-first rule are described in [NPC combat 
 `NPC_MELEE_RANGE` are described with the selector in [npc-combat-references.md](npc-combat-references.md#shared-stages).
 
 **Turn rate (NY-53d).** NPC facing turns at most 20000 rotator units/s (about 110 deg/s, 1.92 rad/s), the engine `Default__Pawn` RotationRate yaw component (ORIGINAL CLIENT VERIFIED, NR-41b). `facing_tick` steps each NPC yaw toward its `FacingGoal` every 100 ms, and `face_target` and the movement facing writes go through `turn_toward`, so a turn no longer snaps. The PR 2100 UAT shows the client snaps to server facing (Current Cimmeria runtime observed, D-NM2; owner UAT record, not lab-verified). Respawn still sets facing at once. TEST ONLY / NOT TESTED LIVE.
+
+**Cast scheduling (NM-A15, D-NM5).** After a fired cast, the NPC's next launch is set to the moment its earliest running ability cooldown ends, not to the next 2 s AI pass. The wake rides the existing retry sweep (`npc_ai_retry_sweep`, every 100 ms AoI tick), so the NPC relaunches within one tick of the expiry and never before it, when the ability that expired can launch at that moment. The gap between two casts is floored at `NPC_CAST_FLOOR` (500 ms; EARLIEST LEGACY DATA, the legacy launch-retry delay in `deprecated/python/cell/SGWMob.py:287`, because NM-A07 recorded no think interval). A 2.5 s cooldown therefore fires at 0 s, 2.5 s and 5 s, where the 2 s pass had quantized it to 0 s, 4 s and 8 s. Known limit: if the wake finds no usable ability (for example a melee ability expires first while the target is beyond melee reach and the ranged ability is still cooling), the `no_ability` branch of `npc_ai_fight` does not schedule another wake, and that NPC waits for the next 2 s AI pass, up to 2 s after the ranged ability's expiry (the cadence it had before NM-A15). The seeded cooldowns are unchanged: the live-DB test reads them from the loaded `AbilityDef`. CURRENT CIMMERIA IMPLEMENTATION, TEST ONLY / NOT TESTED LIVE.
+
+**Aim gate (NM-A10).** An aimed ability (its target is another entity; self and ground casts are never gated) launches only when the NPC's current yaw is within `NPC_AIM_TOLERANCE_RAD` of the bearing to its target, taken from the current positions in the `face_target` convention (`dx.atan2(dz)`). Otherwise `npc_ai_fight` returns before the launch: it asks `turn_toward` for the bearing, sets `ai_retry_at` to 100 ms ahead, queues the NPC in `pending_ai_retries` and logs one debug row (`decision_outcome="facing"`, with `yaw_error_deg`). The retry sweep then runs the fight again on a later tick, so a turning NPC waits at most two ticks past alignment (one of them the NM-A10b hold). The gate sends nothing and never changes a cooldown or the chosen ability. The tolerance is 0.2618 rad (15 degrees), RECONSTRUCTED, status Reconstructed: one 100 ms turn step is 1.92 rad/s x 0.1 s = 0.19 rad (11 degrees; the rate is ORIGINAL CLIENT VERIFIED, NR-41b) plus margin. The legacy 45 degree front arc `CAS_FRONT_FACING` (EARLIEST LEGACY DATA, `deprecated/python/common/Constants.py`) was rejected: it says which side of a target an attacker stands on, not whether it is aimed, and at 45 degrees the NPC would still fire before it visibly faces the player. NM-A07 records no client or legacy aim tolerance, so NM-V01 should check the value in the lab. CURRENT CIMMERIA IMPLEMENTATION, TEST ONLY / NOT TESTED LIVE. NM-A10b: a deferred NPC carries an `AimHeld` marker (the target id); when its yaw reaches tolerance it is held one more 100 ms tick (`decision_outcome="facing_sent"`), so the AoI tick sends the aimed yaw before the Source `onSequence`. An NPC that was already aimed never gets the extra hold. The retry sweep re-checks that each NPC it selected is still `Fighting` before it runs the fight pass (NM-A10c): a fighter killed earlier in the same sweep is dropped instead of leashing from Dead on `threat_empty`.
 
 **D-NY3: hold the ranged band (NY-26; RECONSTRUCTED, the legacy had no rule).**
 Owner decision of 2026-11-28. Beyond melee reach, an NPC whose ranged ability
@@ -661,7 +671,8 @@ The Python reference implemented none of this. The Rust server does (NA22); the 
 
 - **Who:** `entity_templates.use_cover`, or a hostile (`faction = 10`) NPC when it is NULL. Stationary NPCs, props and melee-only NPCs never take cover.
 - **Spawned in cover:** an NPC authored within 1.5 u of a cover marker spawns holding that slot and keeps it while its target is in front of the cover and in range.
-- **Seeking cover:** in a fight, an NPC takes the best free slot that reaches its target (within attack range less 2 u), whether or not it already has a shot. With a shot it walks at most 10 u, and after a seek that finds nothing it waits 4 s before looking again.
+- **Seeking cover:** in a fight, an NPC takes the best free slot that reaches its target (within attack range less 2 u), whether or not it already has a shot. With a shot it walks at most 10 u; a ranged-only NPC closer to its target than half its attack range instead looks for a slot in its engagement band (at least half its range from the target, still within range less 2 u), walking up to 30 u, and falls back to the short walk when the band has none (NM-B07a; the half-range floor is RECONSTRUCTED), and after a seek that finds nothing it waits 4 s before looking again.
+- **Walking to cover (D-NM7):** a ranged-only NPC fires on the way only when it already faces its target with line of sight; it does not stop or turn to do so, and facing away it holds fire (NM-B07b). Mixed melee-and-ranged NPCs hold fire until they arrive.
 - **In cover:** on reaching the slot the NPC stops with zero velocity, gains Cover Stance (ability 1451, +100 `COVER_DEFENSE`), and fires from the slot without chasing. In its slot it takes 10-60% less damage (25% for the typical slot, 35% with the stance) from shots the cover faces, and nothing off a flanking shot (NA32, D-NA15a, [combat-system.md](combat-system.md#cover-as-damage-reduction-na32)). An NPC holding its slot does not step back from a close target.
 - **Sight from cover (NA23):** an NPC at its slot looks from the slot's peek point past its prop, for aggro, assist and the shot alike. A wall past the cover still blocks. With no line it holds fire, and after 3 s gives the slot up. A slot is only picked if the NPC would have a shot from it.
 - **Leaving:** the slot and the stance go when the target flanks the cover (20 degrees past side-on, NA23) or leaves attack range, after 3 s with no shot, and on leash, death or surrender. A slot left as flanked, blind or unreachable is not re-taken by the same NPC for 6 s.
@@ -726,3 +737,7 @@ Cell methods `addBehaviorSet(name)` and `removeBehaviorSet(name)` are declared f
 | Behavior event sets | NOT IMPL | addBehaviorSet/removeBehaviorSet declared; deferred. |
 | Tapping (kill credit) | DONE | Content-engine kill chains supersede the Python tap design. |
 | Group mate threat assist | NOT IMPL | Methods declared, no logic. |
+
+## Projectile travel
+
+NPC projectile damage lands on impact, not at launch: see [NPC projectile travel](../architecture/abilities-and-effects-system.md#npc-projectile-travel-nm-a17).

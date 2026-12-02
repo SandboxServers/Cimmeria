@@ -137,7 +137,7 @@
 
 ## Wave A3
 
-Integration branch `npc-combat-master/a3-integration`, worktree `nm-a3-int`. Merge order: NM-A10, NM-A11, NM-A12, NM-A14, NM-A18 (NM-A18 tests NM-A10's gate; NM-A13 was closed by the wave-R1 ruling). One PR for the wave. Wave A4 (scheduling and projectile travel) is in [work-packets-a3.md](work-packets-a3.md).
+Integration branch `npc-combat-master/a3-integration`, worktree `nm-a3-int`. Merge order: NM-A10, NM-A10b, NM-A10c, NM-A11, NM-A12, NM-A14, NM-A18 (NM-A18 tests NM-A10's gate as changed by NM-A10b; NM-A13 was closed by the wave-R1 ruling). One PR for the wave. Wave A4 (scheduling and projectile travel) is in [work-packets-a3.md](work-packets-a3.md).
 
 ### NM-A10 NPC launches only when it actually faces its target (aim gate)
 
@@ -236,7 +236,7 @@ pub(super) fn defer_until_facing(
 
 **Goal.** Fix the gate NM-A03 names. If NM-A03 proves the server accepts melee and the gap is client-side, this packet becomes a client-patch requirement in NM-C12 and closes as "accepted with follow-up".
 
-**Gate.** Spec at gate from the NM-A03 worknote's fix-shape paragraph.
+**Gate.** Written 2026-12-01: [work-packets-gate1.md § NM-A11](work-packets-gate1.md#nm-a11-right-click-fires-the-weapons-melee-binding) replaces this section (including its ruling correction: items 55 and 21 fire RANGED; the melee-only items are 2699 Fists and 3325 Combat Knife). Merged in the wave A5 PR #2127.
 
 **Files.**
 
@@ -267,7 +267,7 @@ pub(super) fn defer_until_facing(
 
 **Goal.** End every effect, its visuals and its damage when NM-A05 shows they outlive their cause, by sending the end messages NM-A09 names.
 
-**Gate.** Spec at gate from NM-A05 (cases and functions) and NM-A09 (end messages). If a visual has no server end path, it goes to NM-C12 as a client requirement.
+**Gate.** Written 2026-12-01 and split: [NM-A12a](work-packets-gate1.md#nm-a12a-beacon-cleanup-rows-as-server-side-tests) (the eleven rows as server-side tests; merged in #2127) and [NM-A12b](work-packets-gate1.md#nm-a12b-beacon-beam-end-blockeddecision-od-10) (the beam end). OD-10 was answered 2026-12-01 "Approved for client patch", so NM-A12b becomes a client-patch wave: [work-packets-a12b.md](work-packets-a12b.md) (NM-A12b-1..5, written 2026-12-01).
 
 **Files.**
 

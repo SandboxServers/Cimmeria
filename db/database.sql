@@ -186,6 +186,7 @@
 \ir resources/AI/Tables/cover_sets.sql
 \ir resources/AI/Tables/cover_nodes.sql
 \ir resources/Abilities/Tables/abilities.sql
+\ir resources/Abilities/Tables/npc_projectile_travel.sql
 \ir resources/Abilities/Tables/ability_moniker_groups.sql
 \ir resources/Abilities/Tables/ability_set_abilities.sql
 \ir resources/Abilities/Tables/ability_sets.sql
@@ -349,6 +350,7 @@
 \ir resources/Entities/Seed/monikers.sql
 \ir resources/Entities/Seed/npc_ability_presentation.sql
 \ir resources/Entities/Seed/npc_melee_reach.sql
+\ir resources/Abilities/Seed/npc_projectile_travel.sql
 \ir resources/Entities/Seed/pet_summons.sql
 \ir resources/Entities/Seed/resource_types.sql
 \ir resources/Entities/Seed/resource_versions.sql
@@ -372,6 +374,7 @@
 \ir resources/Events/Seed/straegis_titan_events.sql
 \ir resources/Events/Seed/scavdog_events.sql
 \ir resources/Events/Seed/creature_v2_events.sql
+\ir resources/Events/Seed/npc_master_events.sql
 \ir resources/Items/Seed/bank_expansion_price.sql
 \ir resources/Items/Seed/containers.sql
 \ir resources/Items/Seed/crafting_item_effects.sql

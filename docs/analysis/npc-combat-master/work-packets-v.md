@@ -32,6 +32,7 @@ How the checkpoints work:
    - V01-2: circle the armed human at 6 m -> it keeps turning; every shot leaves while facing you (NM-A18's orbit case).
    - V01-3: fight the Bull Jaffa 82 for 30 s -> the gap between casts matches the seeded cooldown within one 100 ms tick (read the `npc_cast_scheduled` rows).
    - V01-4: let a staff Jaffa (34) fire at 20 m -> damage and the hit reaction come when the bolt arrives, not at launch (only if NM-A16 seeded a row for it; otherwise `Test blocked`, no row).
+   - V01-4b: an Ashrak (211) ribbon shot lands at once (no travel row, D-A16-1).
    - V01-5: melee an NPC from 2 m -> the hit lands and the combat log shows it.
    - V01-6: kill the Straegis Beacon 77 -> its beam and red circle end with it.
    - V01-7: target three different NPCs -> the frame shows portrait, Health and Focus each time.
