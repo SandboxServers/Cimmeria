@@ -39,6 +39,7 @@ pub(super) async fn run_cell_loop(
     let mut aoi_tick_counter: u32 = 0;
     let engage_music_on = crate::cell::combat::engage_music::enabled_from_env();
     let mut timing = super::tick_timing::TickTiming::default();
+    let mut last_tick_started: Option<tokio::time::Instant> = None;
 
     loop {
         tokio::select! {
@@ -89,6 +90,11 @@ pub(super) async fn run_cell_loop(
             }
             scheduled = tick_interval.tick() => {
                 let started = tokio::time::Instant::now();
+                // NM-A25: the movement tick after a stall covers the elapsed time.
+                let step_scale = last_tick_started.map_or(1.0, |prev| {
+                    super::tick_timing::movement_step_scale(started.saturating_duration_since(prev))
+                });
+                last_tick_started = Some(started);
                 // `.instrument()` wrapping `async { … }.await` — the tick
                 // body awaits, so a thread-local guard from `.entered()`
                 // would silently fall off across runtime thread switches.
@@ -230,8 +236,9 @@ pub(super) async fn run_cell_loop(
                     .run_tick(TickStage::AfterStatBuffs, tx, &mut space_mgr)
                     .await;
 
-                // NPC movement runs every AoI tick (100ms) for smooth pathing
-                super::ticks::npc_movement_tick(&mut space_mgr);
+                // NPC movement runs every AoI tick (100ms) for smooth pathing; after a
+                // stall one tick steps the elapsed time, capped (NM-A25).
+                super::ticks::npc_movement_tick_scaled(&mut space_mgr, step_scale);
                 super::npc_ai::facing_tick(&mut space_mgr);
                 // NA02 detectors over every NPC (running in place, ...).
                 super::npc_ai::detectors::movement::after_movement_tick(
