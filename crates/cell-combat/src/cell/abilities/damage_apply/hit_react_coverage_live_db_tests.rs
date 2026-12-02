@@ -21,7 +21,7 @@ use crate::cell::spawner::{
 };
 use crate::test_support::require_db_or_skip;
 
-/// The two roster spawnlists (rows 14340-14349 and 14360-14364), the
+/// The two roster spawnlists (rows 14340-14349 and 14360-14365, with the Ashrak variant 1397), the
 /// reference rows 14300-14304, and the Titan (79).
 const TEMPLATES: [i32; 22] = [
     74, 71, 75, 73, 80, 78, 77, 69, 70, 81, 1395, 34, 211, 1397, 82, 1396, 24, 4, 76, 1380, 1381,

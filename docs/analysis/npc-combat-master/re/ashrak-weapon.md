@@ -16,7 +16,7 @@ Template 211 "Ashrak Assassin":
 - `weapon_item_id` NULL;
 - ability set 4: 584 on event set 3, and 710 on event set 300.
 
-Template 1536 (debug-area lineup copy) mirrors it; the planned test variant 1397 (NM-D11) is not seeded yet.
+Template 1536 (debug-area lineup copy) mirrors it; the test variant 1397 (NM-D11) is seeded and mirrors 211 except level and template_name.
 
 The tester's observation (Z-row map, [evidence/uat-row-map-1.md](../evidence/uat-row-map-1.md) line 188), in short:
 

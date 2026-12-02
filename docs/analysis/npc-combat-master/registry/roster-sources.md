@@ -209,7 +209,7 @@ No template is invented here. A proposed binding stays a proposal until its owne
 | D3 | A summon with no template cannot appear in the register | new rows only when a template is added (G1 to G3, G6) | one `audit` row per new template, owner as in section 11 | NM-E08 |
 | D4 | Template 1397 (Ashrak test variant, D-NM14) is seeded by NM-D11 (`entity_templates.sql`, after 211) and has a `test-variant-of 211` row in `roster-owners.md` | closed | none | NM-D11 |
 
-D4 evidence: the seed lookup for id 1397 fails (no such template); 211 is `Ashrak Assassin`, ability set 4, body `BS_GoauldMale`.
+D4 evidence: at the register's base the seed lookup for id 1397 failed (no such template; NM-D11 has since seeded it); 211 is `Ashrak Assassin`, ability set 4, body `BS_GoauldMale`.
 
 ## 13. What was not checked
 
