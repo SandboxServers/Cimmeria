@@ -260,6 +260,17 @@ Do not change `TICK_PERIOD`. Do not add a second timer.
 
 **Acceptance.** A27-1: three cases green, or a `failed` report naming each red case.
 
+## Amended by the NM-A27 ruling
+
+NM-A27 (#2181) merged test-only. Its case 3 (the NPC dies mid-cast, nothing lands after) was red for an NPC projectile whose caster died in flight, so under the red-case rule above the fix became a ruling (D-NM46) and a new packet, NM-A31. The A6 merge order is now A26a, A26b, A24, A27, A31, then A25 (conditional on A24, now merged; its gate state is read from the A24 evidence).
+
+### NM-A31 Drop an NPC projectile whose caster died in flight
+
+- `Host: windows`. Agent: packet-coder. Wave: A6. Status: Done (#2183, merged; not tried in the game or the lab). Depends: NM-A27 (#2181) merged, so the BlockedDependency on A27 is cleared.
+- Ruling (D-NM46): a projectile in flight whose NPC caster died is dropped with reason `caster_dead`, the same as a despawned caster. Accepted edge: an NPC respawning under the same entity id before the bolt lands.
+- As merged: the in-flight drop path treats a dead caster like a missing one; NM-A27 case 3 is the pinning test for it. Server-only; no client patch, no seed change.
+- Companions: [NM-A27](#nm-a27-exactly-one-source-sequence-per-witness-per-launch), [README § Decisions](README.md) (D-NM46).
+
 ## Contract C15 amendment (asset trees)
 
 This amends the r3c C15 amendment, which assumed only the QA build was available. Three original-era trees are on the host, listed with their roots and roles in `re/asset-trees.md` (NM-C15a): the QA build, the launcher install, and the Editor-download tree (the community 64-bit editor distribution; owner 2026-12-01, BD-L2: counts as original evidence, source stated per use). Every C15 search names each tree it read. `absent-verified` means absent in every tree `re/asset-trees.md` lists, and in every route C09b or C13c tried. A row that searched only the QA tree is `not-searched-exhaustively` until NM-C15a gives its editor-tree column.

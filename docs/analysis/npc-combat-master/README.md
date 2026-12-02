@@ -14,21 +14,23 @@ Every status below comes from git and gh at origin/main a659e5295 (#2130) and th
 
 **Final directive update (2026-12-01, origin/main after #2144).** Merged since 77856b5d4: #2134, #2135 (wave A4), #2136 (NM-K06), #2137 (wave E2), #2138 (NM-B07a, B07b), #2139 (addendum 4), #2140 (NM-D32), #2141 (NM-T05, D29), #2142 (NM-A29), #2143 (wave H0), #2144 (NM-A28). Wave H0 (#2143) and NM-A28 (#2144) have merged; nothing is open. The packet rows, the counts and the Remaining PRs table below are re-derived from the packet table. The directive adds 13 packets (waves J0..J2) and D-NM42..D-NM45. **Reporting rule (D-NM42):** every status report and checkpoint leads with the per-NPC C17 matrix (NM-M02, `registry/npc-completion.md`); until M02 merges it says so and gives no completion figure. Packet completion is ledger work, not gameplay completion: a Done packet leaves its NPC open until stages 7-10 are met, and a negative UAT result reopens it.
 
-### Counts by status (228 packets)
+**A6 ledger sweep (2026-12-01, origin/main after #2183).** Merged, not tried in the game or the lab: wave J0 (Q01 #2147, H01 #2148, H04a #2149, H04b #2150, H02 #2151, Q02 #2152), J1 (H06a #2153, H05 #2154, H06b #2155, H03 #2156, H01b, H01c, H01d #2158), T08 #2157 and wave H1..H4 and C4 packets (A24 #2159 .. A27 #2181, H03b #2182, A31 #2183) as marked in the packet table. NM-A31 is new (wave A6, D-NM46). No per-NPC C17 row is verified by these merges.
+
+### Counts by status (229 packets)
 
 | Status | Count | Packets |
 |---|---|---|
-| Done (merged, or closed with no change) | 125 | see the packet table (Status Done) |
+| Done (merged, or closed with no change) | 160 | see the packet table (Status Done) |
 | Shipped-unmerged (loop said `ship`; on a packet or integration branch, not on main) | 9 | NM-C14a, NM-B11, NM-B13, NM-D11, NM-D09a, NM-A12b-1 (run record), NM-A12b-1a, NM-A12b-1b, NM-A12b-3 |
 | In flight (coding, review or fix) | 2 | NM-A12b-2 (review), NM-D07 (review) |
-| Ready | 26 | NM-A24, NM-A26a, NM-A26b, NM-A27, NM-C15a, NM-S01, NM-B14, NM-D24, NM-D26, NM-D30, NM-D31, NM-D33, NM-T08, NM-O01, NM-O04, NM-M01, NM-F08, NM-Q01, NM-H01, NM-H02, NM-H04a, NM-H04b, NM-H03, NM-H05, NM-H06a, NM-H06b |
+| Ready | 0 | none (every Ready packet merged in J0, J1, H1..H4, A6 and C4) |
 | BlockedDecision | 10 | NM-A12b-4, NM-B04, NM-B12, NM-V00, NM-D15, NM-E08, NM-K07, NM-K10, NM-V01, NM-V07 |
 | BlockedEvidence | 1 | NM-D19 (no original name found; stays UNRESOLVED under D-NM15) |
-| BlockedDependency | 51 | NM-A12b-5, NM-C14, NM-D08, NM-D09b, NM-D10, NM-D13, NM-D14, NM-D17, NM-D18, NM-E11, NM-E12, NM-E13, NM-E14, NM-E15, NM-G01, NM-G02, NM-G03, NM-G04, NM-G05, NM-G06, NM-G07, NM-K05, NM-K04, NM-K02, NM-K03, NM-K08, NM-V02, NM-V03, NM-V04, NM-A25, NM-C09b, NM-C13c, NM-S02, NM-A30, NM-M02, NM-M03, NM-C15b, NM-T06, NM-T07, NM-S03, NM-D25, NM-D27, NM-D28, NM-D34, NM-O02, NM-O03, NM-O05, NM-V05, NM-V06, NM-Q02, NM-H03b, NM-H04c, NM-Q03 |
+| BlockedDependency | 45 | NM-A12b-5, NM-C14, NM-D08, NM-D09b, NM-D10, NM-D13, NM-D14, NM-D17, NM-D18, NM-E11, NM-E12, NM-E13, NM-E14, NM-E15, NM-G01, NM-G02, NM-G03, NM-G04, NM-G05, NM-G06, NM-G07, NM-K05, NM-K04, NM-K02, NM-K03, NM-K08, NM-V02, NM-V03, NM-V04, NM-A25, NM-A30, NM-M03, NM-C15b, NM-T06, NM-T07, NM-S03, NM-D25, NM-D27, NM-D28, NM-D34, NM-O02, NM-O03, NM-O05, NM-V05, NM-V06 |
 | Rolling (cut per finding) | 2 | NM-K09, NM-A20 |
 | Optional | 1 | NM-C06b |
 
-228 = the packet table's NM- rows (234) less the five split parents (A12, B07, C13, D09, E03) and the superseded E07.
+229 = the packet table's NM- rows (235) less the five split parents (A12, B07, C13, D09, E03) and the superseded E07.
 
 ### Remaining PRs, in merge order
 
@@ -39,8 +41,8 @@ Every status below comes from git and gh at origin/main a659e5295 (#2130) and th
 | 3 | B2b | NM-B11, B13 | `b2b-integration` (ec154176b) | merge NM-B13 (c0a0d45f4, not yet in it), then the wave review |
 | 4 | D2 | NM-D11, D09a, D07, D10 (D09b closes with no rows when D09a merges) | `d2-integration` not cut | D07 coded (513d91f00 on `d07-npc-d07`, in review); cut d2-integration, merge D11, D09a and D07 after its `ship`, then D10 (Y4); the PR merges after A4 |
 | 5 | A12b | NM-A12b-1, A12b-1a, A12b-3, A12b-1b, A12b-2, A12b-5 | `npc-combat-master/a12b-integration` (4f2e69db7: A12b-1, 1a, 1b and 3 merged) | A12b-2 review (68198a3eb, patch 019), merge it, the wave review, then the A12b-4 lab-load (BD-3) and A12b-5; NM-D08 follows in the next D branch open |
-| 6 | A6 (r3d) | NM-A26a, A26b, A24, A27, then A25 if its gate opens | `npc-combat-master/a6-integration` (not cut) | dispatch A24, A26a, A26b now; A27 after the A4 PR |
-| 7 | C4 (r3d) | NM-C15a, then C09b and C13c (docs only) | `npc-combat-master/c4-integration` (not cut) | dispatch C15a now |
+| 6 | A6 (r3d) | NM-A26a, A26b, A24, A27, A31, then A25 if its gate opens | merged one PR per packet (#2172, #2175, #2164, #2181, #2183) | merged; A25 is conditional on A24 (now merged) |
+| 7 | C4 (r3d) | NM-C15a, then C09b and C13c (docs only) | one PR per packet | merged (C15a #2170, C09b #2179, C13c #2180) |
 | 8 | E2 | NM-E07a..f, E20 (docs only) | `npc-combat-master/e2-integration` (head 32785ec50; work-packets-e2*.md is on it) | merged #2137; then ask OD-8a, b, c |
 | 9 | H0 | NM-P01, T01, T02, T03a, T03b, T04 | `npc-combat-master/h0-integration` | merged (#2143) |
 | 10 | A28 | NM-A28 | its own PR | merged (#2144) |
@@ -229,6 +231,7 @@ NF-21 and NF-16 have no FAIL rows: their PASS rows need guards before waves B-D 
 | D-NM43 | Do colo releases keep the D-NM22/D-NM26 wave-boundary cadence, or wait for a test batch? | BlockedDecision (owner), non-blocking | Recommend keeping the cadence; a batch names an already deployed release. Until answered, D-NM22 and D-NM26 stand. |
 | D-NM44 | Engagement music: approve a client patch or any non-original music, or record a limitation. | Conditional, BlockedDecision (owner) | Raised at the NM-H03b gate only if NM-H03 finds the server cannot drive the client system alone. |
 | D-NM45 | Where no original data exists: reconstruct group tactics and directional cover modifiers (RECONSTRUCTED, per template), or keep independent NPC behaviour. | Conditional, BlockedDecision (owner) | Raised at the NM-H04c gate after NM-H04a, H04b and B14. |
+| D-NM46 | A projectile in flight whose NPC caster died is dropped (reason `caster_dead`), the same as a despawned caster. Accepted edge: an NPC respawning under the same entity id before the bolt lands. | Decided (architect), no owner decision needed | Implemented by NM-A31 (#2183) after the NM-A27 ruling; a bolt must not damage or present after its caster is gone. |
 
 Lab use always needs the user's yes first (inherits D-NY11). Owner decisions D-NM28 and D-NM29 were answered 2026-11-30 (rows above) and OD-10 (the Beacon beam-end client patch) on 2026-12-01: "Approved for client patch"; BD-L2 and BD-L4 on 2026-12-01: YES. Open now: BD-1..BD-5 of wave A12b ([work-packets-a12b.md](work-packets-a12b.md)), OD-4 (its NM-B04 gate is reached) and BD-L1 (the owner is asking Lomiada); BD-L3, L5, L6 and L7 are conditional; OD-2, OD-3, OD-5..OD-8 stay conditional until their gates (ranked in [§ End-to-end position](#owner-decisions-ranked-by-packets-unblocked)). Every open, conditional and answered decision, each with the question, the recommended answer and the consequence of each option, is in one list: [owner-decisions.md](owner-decisions.md) (OD-1..OD-9: D-NM27, the Ashrak armour tier, D-NM31, the NM-B04 radius source, K09 cuts, per-patch signatures, reconstruction proposals, reconstructed ability sets, lab use per run; OD-10, the Beacon beam end; BD-L1..L7, Lomiada's scope points).
 
@@ -427,14 +430,15 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-V03](work-packets-v.md#nm-v03-lab-checkpoint-client-patches-and-presentation-rows) | Lab checkpoint: client patches and presentation rows | V3 | BlockedDependency | waves K1a, C3 merged; the user's yes at run time | NF-02, NF-07, NF-08, NF-17 |
 | [NM-V04](work-packets-v.md#nm-v04-lab-checkpoint-individual-npc-corrections-before-the-roster-rollout) | Lab checkpoint: individual NPC corrections before the roster rollout | V4 | BlockedDependency | waves D2, D3, K1b, K2 merged; NM-V03 done; the user's yes at run time | NF-15, NF-17, NF-19, NF-20 |
 | [NM-E20](work-packets-r3d.md#nm-e20-locate-and-reconcile-the-312-template-inventory) | Locate and reconcile the 312-template inventory (r3d) | E2 | Done (#2137) | none | NF-13 |
-| [NM-A24](work-packets-r3d.md#nm-a24-tick-burst-evidence-and-a-pinning-test) | Tick-burst evidence and a pinning test (r3d) | A6 | Ready | none | NF-01 |
-| [NM-A25](work-packets-r3d.md#nm-a25-missed-tick-behaviour-conditional) | Missed-tick behaviour (conditional, r3d) | A6 | BlockedDependency | NM-A24 merged with its gate `open` | NF-01 |
-| [NM-A26a](work-packets-r3d.md#nm-a26a-client-sequence-replay-cancellation-and-drop-thresholds-re) | Client sequence replay, cancellation and drop thresholds (RE, r3d) | A6 | Ready | none | NF-01, NF-08 |
-| [NM-A26b](work-packets-r3d.md#nm-a26b-combatqueue-drain-mid-sequence-facing-and-the-unread-npc-scripts-re) | CombatQueue drain, mid-sequence facing and the unread NPC scripts (RE, r3d) | A6 | Ready | none | NF-01, NF-10 |
-| [NM-A27](work-packets-r3d.md#nm-a27-exactly-one-source-sequence-per-witness-per-launch) | Exactly one Source sequence per witness per launch (r3d) | A6 | Ready | met (#2135) | NF-01, NF-08 |
-| [NM-C15a](work-packets-c4.md#nm-c15a-census-of-the-editor-download-asset-tree) | Census of the Editor-download asset tree (r3d) | C4 | Ready | none | NF-07, NF-10, NF-11 |
-| [NM-C09b](work-packets-c4.md#nm-c09b-alternative-sound-sources-for-the-absent-rows) | Alternative sound sources for the absent rows (r3d) | C4 | BlockedDependency | NM-C15a merged into the C4 integration branch | NF-10, NF-11 |
-| [NM-C13c](work-packets-c4.md#nm-c13c-animation-donors-hit-keys-and-ability-id-candidates) | Animation donors, hit keys and ability-id candidates (r3d) | C4 | BlockedDependency | NM-C15a merged into the C4 integration branch | NF-07, NF-11 |
+| [NM-A24](work-packets-r3d.md#nm-a24-tick-burst-evidence-and-a-pinning-test) | Tick-burst evidence and a pinning test (r3d) | A6 | Done (#2159) | met | NF-01 |
+| [NM-A25](work-packets-r3d.md#nm-a25-missed-tick-behaviour-conditional) | Missed-tick behaviour (conditional, r3d) | A6 | BlockedDependency | NM-A24 merged (#2164, met), gate `open` | NF-01 |
+| [NM-A26a](work-packets-r3d.md#nm-a26a-client-sequence-replay-cancellation-and-drop-thresholds-re) | Client sequence replay, cancellation and drop thresholds (RE, r3d) | A6 | Done (#2172) | met | NF-01, NF-08 |
+| [NM-A26b](work-packets-r3d.md#nm-a26b-combatqueue-drain-mid-sequence-facing-and-the-unread-npc-scripts-re) | CombatQueue drain, mid-sequence facing and the unread NPC scripts (RE, r3d) | A6 | Done (#2175) | met | NF-01, NF-10 |
+| [NM-A27](work-packets-r3d.md#nm-a27-exactly-one-source-sequence-per-witness-per-launch) | Exactly one Source sequence per witness per launch (r3d) | A6 | Done (#2181, test-only; case 3 picked up by A31) | met | NF-01, NF-08 |
+| [NM-A31](work-packets-r3d.md#nm-a31-drop-an-npc-projectile-whose-caster-died-in-flight) | Drop an NPC projectile whose caster died in flight (r3d, NM-A27 ruling) | A6 | Done (#2183) | met (A27 #2181) | NF-01, NF-08 |
+| [NM-C15a](work-packets-c4.md#nm-c15a-census-of-the-editor-download-asset-tree) | Census of the Editor-download asset tree (r3d) | C4 | Done (#2170) | met | NF-07, NF-10, NF-11 |
+| [NM-C09b](work-packets-c4.md#nm-c09b-alternative-sound-sources-for-the-absent-rows) | Alternative sound sources for the absent rows (r3d) | C4 | Done (#2179) | met | NF-10, NF-11 |
+| [NM-C13c](work-packets-c4.md#nm-c13c-animation-donors-hit-keys-and-ability-id-candidates) | Animation donors, hit keys and ability-id candidates (r3d) | C4 | Done (#2180) | met | NF-07, NF-11 |
 | [NM-P01](work-packets-ad4a.md#nm-p01-deployment-provenance-of-the-2026-12-01-uat) | Deployment provenance of the 2026-12-01 UAT (ad4) | H0 | Done (#2143) | none | addendum 4 § 2-3 (provenance) |
 | [NM-T01](work-packets-ad4a.md#nm-t01-client-remote-npc-yaw-path-filter-damping-clamp-and-cadence-re) | Client remote-NPC yaw path: filter, damping, clamp and cadence (RE) (ad4) | H0 | Done (#2143) | none | addendum 4 § 7 |
 | [NM-T02](work-packets-ad4a.md#nm-t02-humanoid-turn-in-place-upper-body-lower-body-thresholds-re) | Humanoid turn-in-place: upper body, lower body, thresholds (RE) (ad4) | H0 | Done (#2143) | none | addendum 4 § 7.1 |
@@ -443,25 +447,25 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-T04](work-packets-ad4a.md#nm-t04-movement-and-rotation-integration-for-remote-pawns-re) | Movement and rotation integration for remote pawns (RE) (ad4) | H0 | Done (#2143) | none | addendum 4 § 7.3, § 9 |
 | [NM-T05](work-packets-ad4a.md#nm-t05-yaw-trace-for-the-turning-scenarios-pinning-test) | Yaw trace for the turning scenarios (pinning test) (ad4) | H1 | Done (#2141) | none | addendum 4 § 7.4 |
 | [NM-D29](work-packets-ad4a.md#nm-d29-rooted-bodies-never-turn-or-move-and-fire-in-any-direction-twilla) | Rooted bodies never turn or move, and fire in any direction (Twilla) (ad4) | H1 | Done (#2141) | none (D-NM35 default shipped) | addendum 4 § 2, § 14 |
-| [NM-T08](work-packets-ad4a.md#nm-t08-older-yaw-path-docs-agree-with-nm-t01-and-nm-t04-docs) | Older yaw-path docs agree with NM-T01 and NM-T04 (docs) (ad4) | H1 | Ready | wave H0 merged (#2143) | addendum 4 § 7 (wave-H0 ruling) |
+| [NM-T08](work-packets-ad4a.md#nm-t08-older-yaw-path-docs-agree-with-nm-t01-and-nm-t04-docs) | Older yaw-path docs agree with NM-T01 and NM-T04 (docs) (ad4) | H1 | Done (#2157) | met | addendum 4 § 7 (wave-H0 ruling) |
 | [NM-A28](work-packets-ad4a.md#nm-a28-tests-for-the-a4-synchronization-checks-her--92) | Tests for the A4 synchronization checks (her § 9.2) (ad4) | H1 | Done (#2144) | met (#2135) | addendum 4 § 9.2 |
-| [NM-S01](work-packets-ad4b.md#nm-s01-original-state-transitions-and-aggro-presentation-re) | Original state transitions and aggro presentation (RE) (ad4) | H2 | Ready | none | addendum 4 § 8 |
-| [NM-S02](work-packets-ad4b.md#nm-s02-aggro-presentation-registry) | Aggro presentation registry (ad4) | H2 | BlockedDependency | NM-S01 | addendum 4 § 8 |
+| [NM-S01](work-packets-ad4b.md#nm-s01-original-state-transitions-and-aggro-presentation-re) | Original state transitions and aggro presentation (RE) (ad4) | H2 | Done (#2169) | met | addendum 4 § 8 |
+| [NM-S02](work-packets-ad4b.md#nm-s02-aggro-presentation-registry) | Aggro presentation registry (ad4) | H2 | Done (#2174) | met | addendum 4 § 8 |
 | [NM-A29](work-packets-ad4b.md#nm-a29-per-ability-execution-model-and-timing-source) | Per-ability execution model and timing source (ad4) | H2 | Done (#2142) | met | addendum 4 § 9 |
-| [NM-A30](work-packets-ad4b.md#nm-a30-remaining-npc-abilities-and-scripts-rolling-batches) | Remaining NPC abilities and scripts (rolling batches) (ad4) | H2 | BlockedDependency | NM-A26b (A29 met) | addendum 4 § 9, § 16 |
-| [NM-B14](work-packets-ad4b.md#nm-b14-tactical-roles-and-cover-per-role-research-continuation) | Tactical roles and cover, per role (research continuation) (ad4) | H2 | Ready | none | addendum 4 § 18 |
-| [NM-D24](work-packets-ad4b.md#nm-d24-scavdog-76-dossier) | ScavDog 76 dossier (ad4) | H2 | Ready | none | addendum 4 § 12 |
-| [NM-D26](work-packets-ad4b.md#nm-d26-beacon-the-intended-encounter-re) | Beacon: the intended encounter (RE) (ad4) | H3 | Ready | none | addendum 4 § 13 |
-| [NM-D30](work-packets-ad4b.md#nm-d30-twilla-upper-body-and-vines-in-combat-re) | Twilla upper body and vines in combat (RE) (ad4) | H3 | Ready | none | addendum 4 § 14 |
-| [NM-D31](work-packets-ad4b.md#nm-d31-ancient-drone-81-hover-locomotion-and-turning-re) | Ancient Drone 81: hover, locomotion and turning (RE) (ad4) | H3 | Ready | none | addendum 4 § 15 |
+| [NM-A30](work-packets-ad4b.md#nm-a30-remaining-npc-abilities-and-scripts-rolling-batches) | Remaining NPC abilities and scripts (rolling batches) (ad4) | H2 | BlockedDependency | NM-A26b (met, #2175; A29 met); first batch A30-1 merged (#2178), rolling | addendum 4 § 9, § 16 |
+| [NM-B14](work-packets-ad4b.md#nm-b14-tactical-roles-and-cover-per-role-research-continuation) | Tactical roles and cover, per role (research continuation) (ad4) | H2 | Done (#2161) | met | addendum 4 § 18 |
+| [NM-D24](work-packets-ad4b.md#nm-d24-scavdog-76-dossier) | ScavDog 76 dossier (ad4) | H2 | Done (#2164) | met | addendum 4 § 12 |
+| [NM-D26](work-packets-ad4b.md#nm-d26-beacon-the-intended-encounter-re) | Beacon: the intended encounter (RE) (ad4) | H3 | Done (#2162) | met | addendum 4 § 13 |
+| [NM-D30](work-packets-ad4b.md#nm-d30-twilla-upper-body-and-vines-in-combat-re) | Twilla upper body and vines in combat (RE) (ad4) | H3 | Done (#2168) | met | addendum 4 § 14 |
+| [NM-D31](work-packets-ad4b.md#nm-d31-ancient-drone-81-hover-locomotion-and-turning-re) | Ancient Drone 81: hover, locomotion and turning (RE) (ad4) | H3 | Done (#2167) | met | addendum 4 § 15 |
 | [NM-D32](work-packets-ad4b.md#nm-d32-jaffa-family-dossier) | Jaffa family dossier (ad4) | H3 | Done (#2140) | met | addendum 4 § 16 |
-| [NM-D33](work-packets-ad4b.md#nm-d33-horden-bounded-multi-tree-search) | Horden: bounded multi-tree search (ad4) | H3 | Ready | none | addendum 4 § 17 |
-| [NM-O01](work-packets-ad4b.md#nm-o01-original-tagging-kill-credit-and-loot-re) | Original tagging, kill credit and loot (RE) (ad4) | H3 | Ready | none | addendum 4 § 10 |
-| [NM-O04](work-packets-ad4c.md#nm-o04-per-observer-health-bar-colour-in-the-client-re) | Per-observer health-bar colour in the client (RE) (ad4) | H4 | Ready | none | addendum 4 § 11 |
-| [NM-M01](work-packets-ad4c.md#nm-m01-per-npc-audit-method-template-and-contract-c17-adoption) | Per-NPC audit method, template and contract C17 adoption (ad4) | H4 | Ready | none | addendum 4 § 5, § 20 |
-| [NM-M02](work-packets-ad4c.md#nm-m02-integrated-per-npc-completion-matrix) | Integrated per-NPC completion matrix (ad4) | H4 | BlockedDependency | NM-M01 (#2137 met) | addendum 4 § 20, § 21 |
+| [NM-D33](work-packets-ad4b.md#nm-d33-horden-bounded-multi-tree-search) | Horden: bounded multi-tree search (ad4) | H3 | Done (#2163) | met | addendum 4 § 17 |
+| [NM-O01](work-packets-ad4b.md#nm-o01-original-tagging-kill-credit-and-loot-re) | Original tagging, kill credit and loot (RE) (ad4) | H3 | Done (#2166) | met | addendum 4 § 10 |
+| [NM-O04](work-packets-ad4c.md#nm-o04-per-observer-health-bar-colour-in-the-client-re) | Per-observer health-bar colour in the client (RE) (ad4) | H4 | Done (#2176) | met | addendum 4 § 11 |
+| [NM-M01](work-packets-ad4c.md#nm-m01-per-npc-audit-method-template-and-contract-c17-adoption) | Per-NPC audit method, template and contract C17 adoption (ad4) | H4 | Done (#2160) | met | addendum 4 § 5, § 20 |
+| [NM-M02](work-packets-ad4c.md#nm-m02-integrated-per-npc-completion-matrix) | Integrated per-NPC completion matrix (ad4) | H4 | Done (#2171) | met | addendum 4 § 20, § 21 |
 | [NM-M03](work-packets-ad4c.md#nm-m03-mandatory-scenario-matrix-her--201) | Mandatory scenario matrix (her § 20.1) (ad4) | H4 | BlockedDependency | NM-M01 | addendum 4 § 20.1 |
-| [NM-F08](work-packets-ad4c.md#nm-f08-realistic-encounter-site-registry) | Realistic encounter site registry (ad4) | H4 | Ready | none | addendum 4 § 19 |
+| [NM-F08](work-packets-ad4c.md#nm-f08-realistic-encounter-site-registry) | Realistic encounter site registry (ad4) | H4 | Done (#2165) | met | addendum 4 § 19 |
 | [NM-C15b](work-packets-ad4c.md#nm-c15b-historical-client-census-beyond-the-editor-download-tree) | Historical-client census beyond the Editor-download tree (ad4) | C4 | BlockedDependency | NM-C15a merged into the C4 integration branch | addendum 4 § 6 |
 | [NM-T06](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Turning fix specification (gate) (ad4) | H5 | BlockedDependency | NM-P01, T01..T04, T08 merged; D-NM34 | addendum 4 § 7 |
 | [NM-T07](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Turning implementation (gate) (ad4) | H5 | BlockedDependency | NM-T06; D-NM34 | addendum 4 § 7 |
@@ -476,19 +480,19 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-V05](work-packets-ad4c.md#nm-v05-scavdog-proof-run) | ScavDog proof run (ad4) | V5 | BlockedDependency | NM-D25 packets, V00; the user's lab yes | addendum 4 § 12 |
 | [NM-V06](work-packets-ad4c.md#nm-v06-two-client-ownership-and-health-bar-run) | Two-client ownership and health-bar run (ad4) | V6 | BlockedDependency | NM-O03, O05; the user's lab yes | addendum 4 § 10, § 11 |
 | [NM-V07](work-packets-ad4c.md#nm-v07-client-visible-turning-grid) | Client-visible turning grid (ad4) | V7 | BlockedDecision | the user's lab yes (baseline); NM-T07 (after-run) | addendum 4 § 7.4 |
-| [NM-Q01](work-packets-final.md#nm-q01-test-readiness-queue-and-the-gameplay-test-handoff-template) | Test-readiness queue and the gameplay test-handoff template (final) | J0 | Ready | none | directive § 19-21 |
-| [NM-Q02](work-packets-final.md#nm-q02-the-24-hour-checkpoint-template-and-the-first-record) | The 24-hour checkpoint template and the first record; then rolling (final) | J0 | BlockedDependency | NM-Q01 | directive § 23 |
-| [NM-H01](work-packets-final.md#nm-h01-historical-developer-evidence-registry) | Historical developer evidence registry (final) | J0 | Ready | none | directive § 3-5 |
-| [NM-H02](work-packets-final.md#nm-h02-sound-propagation-observer-timing-and-the-double-delay-audit-re) | Sound propagation, observer timing and the double-delay audit (RE, final) | J0 | Ready | none | directive § 7 |
-| [NM-H04a](work-packets-final.md#nm-h04a-group-tactics-and-encounter-coordination-re) | Group tactics and encounter coordination (RE, final) | J0 | Ready | none | directive § 6.1 |
-| [NM-H04b](work-packets-final.md#nm-h04b-directional-cover-cover-modifiers-and-the-cover-indicator-re) | Directional cover, cover modifiers and the cover indicator (RE, final) | J0 | Ready | none | directive § 6.2 |
-| [NM-H03](work-packets-final.md#nm-h03-combat-engagement-music-system-re) | Combat Engagement Music system (RE, final) | J1 | Ready | none | directive § 8 |
-| [NM-H05](work-packets-final.md#nm-h05-the-role-of-focus-in-combat-re) | The role of Focus in combat (RE, final) | J1 | Ready | none | directive § 6.3 |
-| [NM-H06a](work-packets-final.md#nm-h06a-straegis-articulation-per-npc-re) | Straegis articulation per NPC (RE, final) | J1 | Ready | none | directive § 9 |
-| [NM-H06b](work-packets-final.md#nm-h06b-identify-the-mechanical-unfolding-robot-re) | Identify the mechanical unfolding robot (RE, final) | J1 | Ready | none | directive § 9 |
-| [NM-H03b](work-packets-final.md#wave-j2-gated) | Engagement music restoration (gate, final) | J2 | BlockedDependency | NM-H03; D-NM44 if a client patch | directive § 8 |
-| [NM-H04c](work-packets-final.md#wave-j2-gated) | Group tactics and directional cover specification (gate, final) | J2 | BlockedDependency | NM-H04a, H04b, B14; D-NM45 | directive § 6.1, 6.2 |
-| [NM-Q03](work-packets-final.md#wave-j2-gated) | Mechanical completion-mapping check (gate, final) | J2 | BlockedDependency | NM-M02 | directive § 10 |
+| [NM-Q01](work-packets-final.md#nm-q01-test-readiness-queue-and-the-gameplay-test-handoff-template) | Test-readiness queue and the gameplay test-handoff template (final) | J0 | Done (#2147) | met | directive § 19-21 |
+| [NM-Q02](work-packets-final.md#nm-q02-the-24-hour-checkpoint-template-and-the-first-record) | The 24-hour checkpoint template and the first record; then rolling (final) | J0 | Done (#2152) | met | directive § 23 |
+| [NM-H01](work-packets-final.md#nm-h01-historical-developer-evidence-registry) | Historical developer evidence registry (final) | J0 | Done (#2148; follow-ups H01b, H01c, H01d #2158) | met | directive § 3-5 |
+| [NM-H02](work-packets-final.md#nm-h02-sound-propagation-observer-timing-and-the-double-delay-audit-re) | Sound propagation, observer timing and the double-delay audit (RE, final) | J0 | Done (#2151) | met | directive § 7 |
+| [NM-H04a](work-packets-final.md#nm-h04a-group-tactics-and-encounter-coordination-re) | Group tactics and encounter coordination (RE, final) | J0 | Done (#2149) | met | directive § 6.1 |
+| [NM-H04b](work-packets-final.md#nm-h04b-directional-cover-cover-modifiers-and-the-cover-indicator-re) | Directional cover, cover modifiers and the cover indicator (RE, final) | J0 | Done (#2150) | met | directive § 6.2 |
+| [NM-H03](work-packets-final.md#nm-h03-combat-engagement-music-system-re) | Combat Engagement Music system (RE, final) | J1 | Done (#2156) | met | directive § 8 |
+| [NM-H05](work-packets-final.md#nm-h05-the-role-of-focus-in-combat-re) | The role of Focus in combat (RE, final) | J1 | Done (#2154) | met | directive § 6.3 |
+| [NM-H06a](work-packets-final.md#nm-h06a-straegis-articulation-per-npc-re) | Straegis articulation per NPC (RE, final) | J1 | Done (#2153) | met | directive § 9 |
+| [NM-H06b](work-packets-final.md#nm-h06b-identify-the-mechanical-unfolding-robot-re) | Identify the mechanical unfolding robot (RE, final) | J1 | Done (#2155) | met | directive § 9 |
+| [NM-H03b](work-packets-final.md#wave-j2-gated) | Engagement music restoration (gate, final) | J2 | Done (#2182, server-only engagement music, default off) | met | directive § 8 |
+| [NM-H04c](work-packets-final.md#wave-j2-gated) | Group tactics and directional cover specification (gate, final) | J2 | Done (#2173) | met | directive § 6.1, 6.2 |
+| [NM-Q03](work-packets-final.md#wave-j2-gated) | Mechanical completion-mapping check (gate, final) | J2 | Done (#2177) | met | directive § 10 |
 
 ## Waves
 
