@@ -61,6 +61,8 @@ pub const PATCH_TARGETS: &[&str] = &[
     // 017-launcher-sign-in: whole stock login files.
     "Working/SGWGame/Content/UI/Startup/Login/Login.layout",
     "Working/SGWGame/Content/UI/Startup/Login/Login.lua",
+    // 020-nm-titan-heart: the Titan's package, which holds its effects.
+    "Working/SGWGame/CookedPC/Packages/Character/MOB_StraegisTitan.upk",
 ];
 
 /// One file [`restore`] renamed, as paths relative to the install.

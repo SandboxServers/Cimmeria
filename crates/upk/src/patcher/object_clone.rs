@@ -36,10 +36,7 @@ impl Kind {
         Ok(
             if session.raw_export(index)?.object_flags & RF_HAS_STACK != 0 {
                 Kind::Actor
-            } else if session
-                .package
-                .export_class_name(export)
-                .ends_with("Component")
+            } else if super::layout::has_template_prefix(session.package.export_class_name(export))
             {
                 Kind::Component
             } else {

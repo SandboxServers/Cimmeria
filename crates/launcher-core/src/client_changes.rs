@@ -430,6 +430,11 @@ pub fn builtin_description(id: &str) -> Option<(&'static str, &'static str)> {
              sign-in it behaves like the stock screen. Replaces Login.lua and Login.layout with \
              whole files.",
         ),
+        "020-nm-titan-heart" => (
+            "Straegis Titan: heart and base effects",
+            "Gives the Straegis Titan its glowing heart, the sparks around it and the effect at its \
+             base, using the game's own Straegis effects. Changes MOB_StraegisTitan.upk only.",
+        ),
         _ if id.starts_with(DEFAULT_ID_PREFIX) => (OVERLAY_TITLE, OVERLAY_DESCRIPTION),
         _ => return None,
     };

@@ -185,6 +185,8 @@ instead: one `FStaticMeshComponentLODInfo` whose `ShadowMaps` and
 copies that shape verbatim, since it names no object, and refuses any non-zero
 word in it.
 
+SGW's `BodyComponent` is the exception to the 8-byte prefix of the other `*Component` classes: it carries only `NetIndex` (4 bytes) before its tags, with no `TemplateOwnerClass`. In `MOB_StraegisTitan.upk`, `MOB_StraegisTitan00` is NetIndex 31, then `BodyVisuals` (ArrayProperty, 610 bytes), then `None`; 4 + 24 + 610 + 8 is its full 646 bytes, with no native tail (ORIGINAL CLIENT VERIFIED, NM-K04-T3). The patcher's `layout::has_template_prefix` holds the exception list.
+
 ## Component serial blob — 226-byte prefix + 594-byte suffix
 
 `SGWCoverNodeComponent` exports wrap their property stream in substantial

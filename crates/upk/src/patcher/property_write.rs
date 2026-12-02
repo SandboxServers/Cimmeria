@@ -16,7 +16,8 @@
 use byteorder::{ByteOrder, LittleEndian};
 use serde::Deserialize;
 
-use super::struct_write::{self, DonorElement, FieldEdit};
+use super::property_encode::{encode, name_value};
+use super::struct_write::{DonorElement, FieldEdit};
 use super::{property_values, PatchSession, NAME_LOAD_MASK};
 use crate::error::{Result, UpkError};
 use crate::package::Package;
@@ -42,6 +43,9 @@ pub enum PropertyEdit {
     Name(String),
     /// Package object reference (export > 0, import < 0).
     Object(i32),
+    /// `ObjectProperty` naming an object in another package; its `Core.Package`
+    /// and object imports are appended once when missing.
+    Import(super::import_ref::ImportRef),
     /// Array of names, e.g. `CachedNodeNames`.
     NameArray(Vec<String>),
     /// Raw value bytes of the same-named property on another export. Refs
@@ -68,6 +72,14 @@ pub enum PropertyEdit {
         #[serde(default)]
         base: Option<DonorElement>,
         elements: Vec<Vec<FieldEdit>>,
+    },
+    /// `ArrayProperty` of structs: element `index` of the existing array edited in
+    /// place (each field replaced, or inserted before the element's `None`; an
+    /// ObjectArrayAppend/StructArrayAppend field extends the element's own value).
+    /// Every other element and tag is kept. An absent property is an error.
+    StructArrayElement {
+        index: usize,
+        fields: Vec<FieldEdit>,
     },
 }
 
@@ -139,7 +151,7 @@ pub(super) fn list_start(session: &PatchSession, index: usize) -> Result<usize> 
         .package
         .exports
         .get(index)
-        .map(|e| session.package.export_class_name(e).ends_with("Component"))
+        .map(|e| super::layout::has_template_prefix(session.package.export_class_name(e)))
         .unwrap_or(false)
     {
         8
@@ -223,10 +235,12 @@ fn resolve(
         PropertyEdit::Byte { .. } => plain("ByteProperty"),
         PropertyEdit::Name(_) => plain("NameProperty"),
         PropertyEdit::Object(_) => plain("ObjectProperty"),
+        PropertyEdit::Import(_) => plain("ObjectProperty"),
         PropertyEdit::NameArray(_) => plain("ArrayProperty"),
         PropertyEdit::Str(_) => plain("StrProperty"),
         PropertyEdit::ObjectArray(_) | PropertyEdit::ObjectArrayAppend(_) => plain("ArrayProperty"),
         PropertyEdit::StructArrayAppend { .. } => plain("ArrayProperty"),
+        PropertyEdit::StructArrayElement { .. } => plain("ArrayProperty"),
         PropertyEdit::Struct { struct_name, .. } => {
             Ok(("StructProperty".into(), Some(struct_name.clone()), None))
         }
@@ -247,71 +261,6 @@ fn resolve(
             ))
         }
     }
-}
-
-fn name_value(session: &mut PatchSession, name: &str, out: &mut Vec<u8>) {
-    // Wanted flags: every build reads the name, so a stricter existing entry
-    // is not reused (see `ensure_name_with_flags`).
-    let i = session.ensure_name_with_flags(name, NAME_LOAD_MASK);
-    out.extend_from_slice(&i.to_le_bytes());
-    out.extend_from_slice(&0i32.to_le_bytes());
-}
-
-/// The value bytes for `edit`. `donor` is the `CopyFrom` source; `base` is the
-/// existing value an `ObjectArrayAppend` adds to (none when the property is absent).
-pub(super) fn encode(
-    session: &mut PatchSession,
-    edit: &PropertyEdit,
-    donor: Option<Vec<u8>>,
-    base: Option<&[u8]>,
-) -> Result<Vec<u8>> {
-    let mut v = Vec::new();
-    match edit {
-        PropertyEdit::Int(x) => v.extend_from_slice(&x.to_le_bytes()),
-        PropertyEdit::Float(x) => v.extend_from_slice(&x.to_le_bytes()),
-        PropertyEdit::Bool(x) => v.extend_from_slice(&(*x as i32).to_le_bytes()),
-        PropertyEdit::Byte { value, .. } => v.push(
-            value
-                .parse::<u8>()
-                .map_err(|_| bad(format!("Byte value '{value}' is not a number 0..255")))?,
-        ),
-        PropertyEdit::Name(n) => name_value(session, n, &mut v),
-        PropertyEdit::Object(r) => v.extend_from_slice(&r.to_le_bytes()),
-        PropertyEdit::NameArray(names) => {
-            v.extend_from_slice(&(names.len() as i32).to_le_bytes());
-            for n in names {
-                name_value(session, n, &mut v);
-            }
-        }
-        PropertyEdit::CopyFrom { .. } => v = donor.unwrap_or_default(),
-        PropertyEdit::Str(s) => v = property_values::encode_str(s)?,
-        PropertyEdit::ObjectArray(refs) => v = property_values::encode_object_array(refs),
-        PropertyEdit::ObjectArrayAppend(refs) => {
-            v = match base {
-                Some(b) => property_values::append_object_array(b, refs)?,
-                None => property_values::encode_object_array(refs),
-            }
-        }
-        PropertyEdit::Struct {
-            struct_name,
-            base: donor_el,
-            fields,
-        } => v = struct_write::encode_struct(session, struct_name, donor_el.as_ref(), fields)?,
-        PropertyEdit::StructArrayAppend {
-            struct_name,
-            base: donor_el,
-            elements,
-        } => {
-            v = struct_write::encode_struct_array_append(
-                session,
-                struct_name,
-                donor_el.as_ref(),
-                elements,
-                base,
-            )?
-        }
-    }
-    Ok(v)
 }
 
 /// Replaces the property (name + array_index) on the export, or inserts it
