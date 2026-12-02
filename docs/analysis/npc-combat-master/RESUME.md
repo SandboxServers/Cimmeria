@@ -5,12 +5,12 @@ Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md). Fina
 ## State (2026-12-01, origin/main after #2183)
 
 - Merged: J0 (Q01, H01, H04a, H04b, H02, Q02: #2147..#2152), J1 (H06a, H05, H06b, H03, T08, H01b+c+d: #2153..#2158), then #2159..#2183 (A24, M01, B14, D26, D33, D24, F08, O01, D31, D30, S01, C15a, M02, A26a, H04c, S02, A26b, O04, Q03, A30-1, C09b, C13c, A27, H03b, A31). A31 is new (D-NM46).
-- Nothing in flight. No Ready packet is left; the ledger (README) is current.
+- Nothing in flight. Ready: NM-A25 (gate open per #2159), NM-M03, NM-C15b. The ledger (README) is current.
 - Merged, not verified: nothing was tried in the game or the lab, and no per-NPC C17 row is verified.
 
 ## Next actions
 
-1. J2 gated: S03 waits on D-NM39; A25 is conditional (A24 merged, read its gate).
+1. J2 gated: S03 waits on D-NM39; A25 is dispatchable (gate open per #2159).
 2. E08 (OD-8 answers).
 3. V0 / C14a: needs the owner's lab yes first.
 4. B2 follow-up PR (B11, B13) before D11.

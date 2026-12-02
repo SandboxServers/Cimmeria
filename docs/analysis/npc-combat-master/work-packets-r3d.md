@@ -7,14 +7,15 @@
 | Packet | Wave | Agent | Size | Status | Depends | What (scope point) |
 |---|---|---|---|---|---|---|
 | NM-E20 | E2 | packet-coder | ~30k | Ready | none | Search for the 312-template inventory and diff it against the register (1) |
-| NM-A24 | A6 | packet-coder | ~35k | Ready | none | Tick-burst evidence and a pinning test; gate for A25 (2, H1) |
-| NM-A25 | A6 | packet-coder | ~30k | BlockedDependency | NM-A24 merged with its gate `open` | Missed-tick behaviour fix, conditional (2, H1) |
-| NM-A26a | A6 | game-archaeology-specialist | ~40k | Ready | none | Client sequence replay, cancellation and drop thresholds (RE) (2, S3, S6) |
-| NM-A26b | A6 | game-archaeology-specialist | ~40k | Ready | none | CombatQueue drain, mid-sequence facing, the unread NPC scripts, U1 (RE) (2, S4, S5) |
-| NM-A27 | A6 | packet-coder | ~35k | BlockedDependency | wave A4 merged | Exactly one Source sequence per witness per launch (test) (2, S6) |
-| NM-C15a | C4 | packet-coder | ~30k | Ready | none | Census of the Editor-download asset tree ([work-packets-c4.md](work-packets-c4.md)) (3) |
-| NM-C09b | C4 | packet-coder | ~40k | BlockedDependency | NM-C15a merged | Alternative sound sources for the absent rows (3) |
-| NM-C13c | C4 | packet-coder | ~40k | BlockedDependency | NM-C15a merged | Animation donors, hit keys, ability-id candidates (3) |
+| NM-A24 | A6 | packet-coder | ~35k | Done (#2159) | none | Tick-burst evidence and a pinning test; gate for A25 (2, H1) |
+| NM-A25 | A6 | packet-coder | ~30k | BlockedDependency | NM-A24 merged (#2159), gate open | Missed-tick behaviour fix, conditional (2, H1) |
+| NM-A26a | A6 | game-archaeology-specialist | ~40k | Done (#2172) | none | Client sequence replay, cancellation and drop thresholds (RE) (2, S3, S6) |
+| NM-A26b | A6 | game-archaeology-specialist | ~40k | Done (#2175) | none | CombatQueue drain, mid-sequence facing, the unread NPC scripts, U1 (RE) (2, S4, S5) |
+| NM-A27 | A6 | packet-coder | ~35k | Done (#2181) | wave A4 merged | Exactly one Source sequence per witness per launch (test) (2, S6) |
+| NM-A31 | A6 | packet-coder | not stated | Done (#2183) | NM-A27 merged (#2181) | Drop an NPC projectile whose caster died in flight (2, S6; NM-A27 ruling) |
+| NM-C15a | C4 | packet-coder | ~30k | Done (#2170) | none | Census of the Editor-download asset tree ([work-packets-c4.md](work-packets-c4.md)) (3) |
+| NM-C09b | C4 | packet-coder | ~40k | Done (#2179) | NM-C15a merged | Alternative sound sources for the absent rows (3) |
+| NM-C13c | C4 | packet-coder | ~40k | Done (#2180) | NM-C15a merged | Animation donors, hit keys, ability-id candidates (3) |
 
 Plus the amendments at the end of this file (NM-V01, E13, D18, G07, client-patch-requirements § 3, contract C15), which meet dispatch rule 11 for those packets. Totals after this file: 167 packets.
 
@@ -268,8 +269,8 @@ NM-A27 (#2181) merged test-only. Its case 3 (the NPC dies mid-cast, nothing land
 
 - `Host: windows`. Agent: packet-coder. Wave: A6. Status: Done (#2183, merged; not tried in the game or the lab). Depends: NM-A27 (#2181) merged, so the BlockedDependency on A27 is cleared.
 - Ruling (D-NM46): a projectile in flight whose NPC caster died is dropped with reason `caster_dead`, the same as a despawned caster. Accepted edge: an NPC respawning under the same entity id before the bolt lands.
-- As merged: the in-flight drop path treats a dead caster like a missing one; NM-A27 case 3 is the pinning test for it. Server-only; no client patch, no seed change.
-- Companions: [NM-A27](#nm-a27-exactly-one-source-sequence-per-witness-per-launch), [README § Decisions](README.md) (D-NM46).
+- As merged: the in-flight drop path treats a dead caster like a missing one; three tests pin it: a4_checks::a_hit_in_flight_when_the_caster_dies_is_dropped, projectile_travel::hit_is_dropped_when_the_caster_died_in_flight, and the un-ignored NM-A27 case presentation_once::a_caster_dying_mid_flight_sends_no_hit_sequence. Server-only; no client patch, no seed change.
+- Companions: [NM-A27](#nm-a27-exactly-one-source-sequence-per-witness-per-launch), [README § Decisions](README.md#decisions) (D-NM46).
 
 ## Contract C15 amendment (asset trees)
 
