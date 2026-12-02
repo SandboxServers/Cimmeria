@@ -135,8 +135,6 @@ Computed by script over all 1205 non-group pairs of the 51 spawns (the 50 regist
 
 > NM-D14 (D-NM12) removed spawn 14321 after these figures were computed; rows that name it are history.
 
-> NM-D14 (D-NM12) removed spawn 14321 after these figures were computed; rows that name it are history.
-
 The closest pairs, in margin order (all pass):
 
 | Pair | Distance | Need | Margin |
