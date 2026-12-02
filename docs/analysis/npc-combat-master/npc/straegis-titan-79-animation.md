@@ -137,7 +137,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 13 | Required correction | Client patch, edits E1 to E4 (NM-K02); no server change | `L/re/titan-restoration.md:30` |
 | 14 | Actual verification status | `not tested` | n/a |
 
-**Evidence class:** STRONGLY INFERRED (sequence ORIGINAL CLIENT VERIFIED; the play path STRONGLY INFERRED); server rows RECONSTRUCTED.
+**Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence; the play path is STRONGLY INFERRED); server rows RECONSTRUCTED.
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.5 `DRAttack_FINAL` (export 28)
@@ -159,7 +159,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 13 | Required correction | Client patch, edits E1 to E4 (NM-K02) | `L/re/titan-restoration.md:31` |
 | 14 | Actual verification status | `not tested` | n/a |
 
-**Evidence class:** STRONGLY INFERRED (sequence ORIGINAL CLIENT VERIFIED; the play path STRONGLY INFERRED); server rows RECONSTRUCTED.
+**Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence; the play path is STRONGLY INFERRED); server rows RECONSTRUCTED.
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.6 `sHit` (export 18)
@@ -181,7 +181,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 13 | Required correction | Client patch (NM-K03); a hit-reaction row is a server gap, not cut here | `L/re/titan-restoration.md:32` |
 | 14 | Actual verification status | `not tested` | n/a |
 
-**Evidence class:** STRONGLY INFERRED (sequence ORIGINAL CLIENT VERIFIED; the play path STRONGLY INFERRED).
+**Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence; the play path is STRONGLY INFERRED).
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.7 `Death` (export 21)
@@ -203,7 +203,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 13 | Required correction | Client patch (NM-K03), blocked on U3 | `L/re/titan-restoration.md:33` |
 | 14 | Actual verification status | `not tested` | n/a |
 
-**Evidence class:** UNRESOLVED (node); the sequence is ORIGINAL CLIENT VERIFIED.
+**Evidence class:** UNRESOLVED (node); source label for the sequence: ORIGINAL CLIENT VERIFIED.
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.8 `DTransition` (export 17)
@@ -225,7 +225,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 13 | Required correction | Client patch (NM-K03) | `L/re/titan-restoration.md:34` |
 | 14 | Actual verification status | `not tested` | n/a |
 
-**Evidence class:** STRONGLY INFERRED (sequence ORIGINAL CLIENT VERIFIED; the play path STRONGLY INFERRED); server rows RECONSTRUCTED.
+**Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence; the play path is STRONGLY INFERRED); server rows RECONSTRUCTED.
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.9 `CreateTasker` (export 22)
@@ -247,7 +247,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 13 | Required correction | Client patch (NM-K02); the minion question stays with the architect | `L/re/titan-restoration.md:35` |
 | 14 | Actual verification status | `not tested` | n/a |
 
-**Evidence class:** STRONGLY INFERRED (sequence ORIGINAL CLIENT VERIFIED; the play path STRONGLY INFERRED); server rows RECONSTRUCTED.
+**Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence; the play path is STRONGLY INFERRED); server rows RECONSTRUCTED.
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.10 `DentonateTasker_FINAL` (export 26)
@@ -269,7 +269,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 13 | Required correction | Client patch (NM-K02) | `L/re/titan-restoration.md:35` |
 | 14 | Actual verification status | `not tested` | n/a |
 
-**Evidence class:** STRONGLY INFERRED (sequence ORIGINAL CLIENT VERIFIED; the play path STRONGLY INFERRED); server rows RECONSTRUCTED.
+**Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence; the play path is STRONGLY INFERRED); server rows RECONSTRUCTED.
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.11 `DIdle1` (export 23)
@@ -291,7 +291,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 13 | Required correction | Client patch (NM-K03), blocked on U3 | `L/re/titan-restoration.md:38` |
 | 14 | Actual verification status | `not tested` | n/a |
 
-**Evidence class:** UNRESOLVED (branch); the sequence is ORIGINAL CLIENT VERIFIED.
+**Evidence class:** UNRESOLVED (branch); source label for the sequence: ORIGINAL CLIENT VERIFIED.
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.12 `DRunF` (export 19)
@@ -313,7 +313,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 13 | Required correction | Client patch (NM-K03), blocked on U3 | `L/re/titan-restoration.md:38` |
 | 14 | Actual verification status | `not tested` | n/a |
 
-**Evidence class:** UNRESOLVED (branch); the sequence is ORIGINAL CLIENT VERIFIED.
+**Evidence class:** UNRESOLVED (branch); source label for the sequence: ORIGINAL CLIENT VERIFIED.
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 
