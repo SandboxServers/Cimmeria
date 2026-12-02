@@ -69,8 +69,8 @@ fn particle_item(b: &mut Builder) -> Vec<u8> {
     item
 }
 
-/// Export 1 `Body`: `BodyVisuals` (two elements), a top-level `BodySockets`, an
-/// `Other` int and the 8-byte native tail. Element 0 holds a `BodyParticles`
+/// Export 1 `Body`: its tags start after its 4-byte NetIndex. `BodyVisuals` (two
+/// elements), a top-level `BodySockets`, an `Other` int and the 8-byte native tail. Element 0 holds a `BodyParticles`
 /// array of one item when `with_particles` is set.
 fn body_package(with_particles: bool) -> Vec<u8> {
     let mut b = Builder::default();
@@ -86,7 +86,7 @@ fn body_package(with_particles: bool) -> Vec<u8> {
     let mut e1 = Vec::new();
     b.object_array_prop(&mut e1, "BodySockets", &[6]);
     b.none(&mut e1);
-    let mut body = vec![0u8; 8];
+    let mut body = vec![31u8, 0, 0, 0];
     b.struct_array_prop(&mut body, "BodyVisuals", &[e0, e1]);
     b.object_array_prop(&mut body, "BodySockets", &[5]);
     b.tag(&mut body, "Other", "IntProperty", 4);
@@ -105,7 +105,7 @@ fn open(bytes: &[u8], tag: &str) -> PatchSession {
 /// Export 1's data and its top-level tags.
 fn body(session: &PatchSession) -> (Vec<u8>, Vec<Tag>) {
     let data = session.export_data(0).unwrap().to_vec();
-    let (tags, _) = walk(session, &data, 8).unwrap();
+    let (tags, _) = walk(session, &data, 4).unwrap();
     (data, tags)
 }
 

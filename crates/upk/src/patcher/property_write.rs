@@ -151,7 +151,7 @@ pub(super) fn list_start(session: &PatchSession, index: usize) -> Result<usize> 
         .package
         .exports
         .get(index)
-        .map(|e| session.package.export_class_name(e).ends_with("Component"))
+        .map(|e| super::layout::has_template_prefix(session.package.export_class_name(e)))
         .unwrap_or(false)
     {
         8
