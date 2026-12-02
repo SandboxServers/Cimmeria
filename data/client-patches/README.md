@@ -41,7 +41,7 @@ for how the launcher applies a patch zip.
 | `016-hotbar-learn-and-feedback` | A starting ability reaches the bar the first time it is known, in any session; Staff Swing joins the starting abilities; a shot button pressed with a weapon that has no ranged attack says so (see below). Needs 015 applied first | 1 delta from 015's output (`ActionProfileDefault1.lua`) | 5.1 KB |
 | `017-launcher-sign-in` | The login screen shows a launcher sign-in and an Enter button; stock behaviour without one (see its [README](017-launcher-sign-in/README.md)) | 2 whole files | not built yet |
 | `018-nm-target-frame-pcall` | **Reserved, built, not published.** The target, self and pet frames survive a Lua error in the name, portrait, stat or effect step (NPC combat master NM-K06, D-NM11; see below) | 1 delta (`UnitFrames.lua`) | 2.2 KB |
-| `020-nm-titan-heart` | **Built, not published.** Straegis Titan Heart, Base and Idle effects on the NPC combat master boss, `MOB_StraegisTitan` (NPC combat master NM-K04, D-NM8; see below) | 1 UPK (`MOB_StraegisTitan.upk`: 3 imports, 2 sockets, 1 extra block) | 1.7 KB |
+| `020-nm-titan-heart` | **Built, not published.** Straegis Titan Heart, Base and Idle effects on the NPC combat master boss, `MOB_StraegisTitan` (NPC combat master NM-K04, D-NM8; see below) | 1 UPK (`MOB_StraegisTitan.upk`: 4 imports, 2 sockets, 1 extra block) | 1.7 KB |
 
 `002-castle-ring-transport` was **removed from the signed content
 manifest on 2026-09-29**, and `007-castle-armory-ring` supersedes it.
@@ -1047,8 +1047,8 @@ two `SkeletalMeshSocket` objects (`TitanHeartSocket`, `TitanBaseSocket`) and the
 - **Starts from.** The stock `MOB_StraegisTitan.upk` (sha256 `c453d28597a9b202323ab34b2d24c0a09c3583cf84c54cb1c5e10d14136f80cf`),
   nothing else. Another file is refused and left alone. Result sha256
   `1594b0b17031643b2bd95476987480234beff6b3fe0c185efe4341e825062d2a`.
-- **Size.** The export table grows from 646 to 1131 bytes (`MOB_StraegisTitan00`
-  is edited from +4, its NetIndex stays, no native tail), names +11, imports +4.
+- **Size.** The `MOB_StraegisTitan00` export grows from 646 to 1131 bytes (it is edited
+  from +4, its NetIndex stays, no native tail); the package gains 11 names and 4 imports.
   The extra block is under the 192-byte bound the patchset test pins.
 - **Zip.** `020-nm-titan-heart.zip`, 1,688 bytes, sha256
   `b144e04f9fc3180e6446b0aa6d09d3c8452e0c6e1b419c3bab9593f4ae9905ab`. Any edit

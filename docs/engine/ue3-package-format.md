@@ -178,14 +178,14 @@ numbering. `+16..19` copies through from a source actor of the same class.
 lighting ends with 4 zero bytes after its property list (an empty `LODData`
 array); one with a vertex lightmap carries kilobytes of inline bulk data there.
 
-SGW's `BodyComponent` is the exception: it carries only `NetIndex` (4 bytes) before its tags, with no `TemplateOwnerClass`. In `MOB_StraegisTitan.upk`, `MOB_StraegisTitan00` is NetIndex 31, then `BodyVisuals` (ArrayProperty, 610 bytes), then `None`; 4 + 24 + 610 + 8 is its full 646 bytes, with no native tail (ORIGINAL CLIENT VERIFIED, NM-K04-T3). The patcher's `layout::has_template_prefix` holds the exception list.
-
 A component placed without lighting but with an LOD entry carries `1, 0, 0, 0`
 instead: one `FStaticMeshComponentLODInfo` whose `ShadowMaps` and
 `ShadowVertexBuffers` arrays are empty and whose `LightMap` type is `LMT_None`
 (region 3's ring base, `Castle_CellBlock-fffeffff` export 1616). The cloner
 copies that shape verbatim, since it names no object, and refuses any non-zero
 word in it.
+
+SGW's `BodyComponent` is the exception to the 8-byte prefix of the other `*Component` classes: it carries only `NetIndex` (4 bytes) before its tags, with no `TemplateOwnerClass`. In `MOB_StraegisTitan.upk`, `MOB_StraegisTitan00` is NetIndex 31, then `BodyVisuals` (ArrayProperty, 610 bytes), then `None`; 4 + 24 + 610 + 8 is its full 646 bytes, with no native tail (ORIGINAL CLIENT VERIFIED, NM-K04-T3). The patcher's `layout::has_template_prefix` holds the exception list.
 
 ## Component serial blob — 226-byte prefix + 594-byte suffix
 
