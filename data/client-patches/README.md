@@ -1058,7 +1058,7 @@ two `SkeletalMeshSocket` objects (`TitanHeartSocket`, `TitanBaseSocket`) and the
 - **Rebuilding.** Put the stock `MOB_StraegisTitan.upk` under `<stock>` and the
   patched copy under `<patched>`, then
   `cimmeria-patchset build data/client-patches/020-nm-titan-heart/patch.json --stock <stock> --patched <patched> --out data/client-patches/020-nm-titan-heart.zip --blob-url <url>`.
-  The committed zip's `blob` URL points at `main`; NM-K10 fills the commit.
+  The committed zip's recipe has no blob URL (the delta ships inside the zip), so NM-K10 has no commit to fill in.
 - **Tests.** `cargo test -p cimmeria-patchset titan_heart` (synthetic package
   and recipe checks, plus the README pin). With `SGW_STOCK_CLIENT` set to a
   stock client install root, `real_client_titan_heart` (ignored by default)
@@ -1067,6 +1067,10 @@ two `SkeletalMeshSocket` objects (`TitanHeartSocket`, `TitanBaseSocket`) and the
   overlay. The corpse keeps its glow. The first spawn loads Straegis-VFX.
 - **Not yet seen in a client.** Nothing here was loaded into a running client.
   The lab rows L1-L8 are owed (NM-V04).
+- **What a stock client sees.** The Titan has no heart glow, no base effect and no sparks. The damaged-phase effect from the server overlay (R2) still shows.
+- **How to reverse.** Remove the manifest entry. The launcher restores the stock file.
+- **Evidence.** The three systems (`Str-TitanHeart`, `Str-TitanBase`, `Str-TitanIdle` in Straegis-VFX): ORIGINAL CLIENT VERIFIED, original asset verified. The placement (socket bones, `BodySlot Systems`): RECONSTRUCTED. That the client consumes `BodyParticles` for this body: STRONGLY INFERRED, from the `Mission_Loot` entry on the Titan's own `Loot` socket.
+- **Ordering.** NM-K02 and NM-K03 edit the same file and chain on this output (`output_of` this id, with alternatives).
 - **Manifest entry.** None yet. When published it appends after the last entry.
 
 ## Rebuilding a patch
