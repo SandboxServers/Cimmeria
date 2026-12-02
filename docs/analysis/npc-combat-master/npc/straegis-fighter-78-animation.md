@@ -64,7 +64,7 @@ The AnimSet lists exactly 25 sequences, so every kind below has no sequence of i
 
 ### The AnimTree
 
-Tree `MOB_StraegisFighter.MOB_StraegisFighter_AnimTree` [59]; BodySet [61] `AnimationTreeName` points at it and `CachedNodeNames` is [Playback] (AR:108). Unlike the Titan, the Fighter has its tree bound. Source label for every row: ORIGINAL CLIENT VERIFIED (AR:135-138); the dossier class is STRONGLY INFERRED.
+Tree `MOB_StraegisFighter.MOB_StraegisFighter_AnimTree` [59]; BodySet [61] `AnimationTreeName` points at it and `CachedNodeNames` is [Playback] (AR:108). Unlike the Titan, the Fighter has its tree bound. For every row, source label: ORIGINAL CLIENT VERIFIED (AR:135-138); the dossier class is STRONGLY INFERRED.
 
 | Node | Class | Export | Children and constraints | Source | C15 class |
 |---|---|---|---|---|---|
