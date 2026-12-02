@@ -139,7 +139,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 ### NM-K04 Titan Heart and base effects patch (D-NM8)
 
 - `Host: windows`. Agent: packet-coder. Wave: K1c (moved out of K1b). Status: Done (#2201; patch `020-nm-titan-heart`, not lab-loaded, not signed, not published). Depends: NM-K01 merged; NM-D06, NM-D13 merged; `worknotes/k-plan-coordination.md` names the id; the NM-K18 gate closed ([D-NM33](README.md#decisions), [work-packets-k18.md § Gate closure](work-packets-k18.md#gate-closure)).
-- Branch `npc-combat-master/k04-titan-heart`, worktree `nm-k04` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k04-titan-heart nm-k04`), integration branch `npc-combat-master/k1b-integration`.
+- Branch `npc-combat-master/k04-titan-heart`, worktree `nm-k04` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k04-titan-heart nm-k04`), integration branch `npc-combat-master/k04-integration` (wave K1c).
 - Commit subject: `feat(client-patch): Straegis Titan Heart and base effects (NM-K04)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-17. Docs rows: Client: `data/client-patches/README.md`.
 
