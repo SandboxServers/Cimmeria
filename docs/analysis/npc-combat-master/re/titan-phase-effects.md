@@ -50,7 +50,7 @@ All rows: C2 *original asset verified* (cooked `KIS-abilities_human.upk`).
 | `SeqCond_CompareObject` #2357 | A = `pfxEnd` #3594, B = null #3589. `A != B` → `SetString` #1852 (pfxEnd delay) → `Delay` #880 → `SpawnEmitter` #2021 input 0 (`pfxEnd`, bone `Origin`, attach = #3587). |
 | `SpawnEmitter` #2022 (pfx1) | Inputs `Spawn Emitter`, `Enable`, `Disable`, `Toggle`. Only incoming link: `SpawnEmitter` #2023 `Finished` → input 0. Spawn Point and AttachTarget = #3587, Spawned = #3592, ParticleSystem = #3591 (`pfx1`), EmitterLifeSpan = union #4361. |
 | `SpawnEmitter` #2023 (dummy) | ParticleSystem = import `blank`; `bHardAttach` raw true; `EmitterLifeSpan` 3.0; comment "Buff and DeBuff need a dummy object to draw a line to". Answers NY-54g OQ2: import -135 is `blank`. |
-| `SetObject` #1708 | After #2022 → `SetParticleSysParam` #1749. Target = #3591 (the **template** variable `pfx1`), Value = null. Comment "TTP 7478 - TEMPORARY FIX FOR OBJECTS NOT GOING AWAY AFTER ABILITY HAS BEEN FIRED". |
+| `SetObject` #1708 | Wired `#2022 Finished` → `SetParticleSysParam` #1749 → #1708. Target = #3591 (the **template** variable `pfx1`), Value = null. Comment "TTP 7478 - TEMPORARY FIX FOR OBJECTS NOT GOING AWAY AFTER ABILITY HAS BEEN FIRED". |
 | `SetObject` #1706, #1707 | Same comment. Null `pfx2` #3588 and `pfxEnd` #3594. |
 
 ### 2.2 Answers
@@ -84,11 +84,11 @@ C2: *original asset verified* for the wiring; event ids from `cinematic-system.m
 Read from `Q\Packages\Character\Straegis-VFX.upk`. For each system: its `Emitters` array, then each emitter's `LODLevels[0]`, its `RequiredModule` (the Required columns: Material, `EmitterDuration`, `EmitterDelay`, `EmitterLoops`, `bUseLocalSpace`) and its `ParticleModuleLocation*` modules.
 
 - **Export numbers.** 1-based here: `Str-TitanBase` #35170, `Str-TitanHeart` #35179, `Str-TitanHeartD` #35180, `Str-TitanIdle` #35182, `Str-TitanIdleD` #35183. NX-05 § 2 lists them one lower, so its numbers are 0-based.
-- **Defaults.** An untagged value takes the `Default__ParticleModuleRequired` value from A23 § 4: `EmitterLoops` 0, `bUseLocalSpace` false, `EmitterDuration` 1.0, `EmitterDelay` 0. The tables show those as "(1.0)", "0" and "no".
+- **Defaults.** An untagged value takes the `Default__ParticleModuleRequired` value from A23 § 4: `EmitterLoops` 0, `bUseLocalSpace` false, `EmitterDuration` 1.0, `EmitterDelay` 0. The tables show those as "(1.0)", "0" and "no". No emitter tags `EmitterLoops`, so every "0" in the Loops columns is this default.
 - **Bools** are read from the raw tag bytes (NM-B10 parser defect): "yes" is a tag whose value bytes are `01000000`.
-- **Offsets** come from each `DistributionVectorConstant` lookup table, read as a (min, max) header followed by samples. That layout reading is STRONGLY INFERRED; the `Constant` property itself is not tagged. Units are Unreal units, in the emitter's frame.
+- **Offsets** come from the tagged `Constant` (StructProperty `Vector`, 12 bytes) of each `DistributionVectorConstant` export. The export has 8 bytes before its first tag, so a walker that starts at byte 4 desyncs; start at byte 8. Units are Unreal units, in the emitter's frame.
 
-C2 for every table: *original asset verified* (cooked package, tagged read). STRONGLY INFERRED for the lookup-table offsets and for what the client draws.
+C2 for every table: *original asset verified* (cooked package, tagged read). STRONGLY INFERRED for what the client draws only. The cylinder and sphere extents (sucked_in_Dup, lead2) are float distributions read from their lookup tables, layout STRONGLY INFERRED.
 
 **`Str-TitanHeart` #35179** (9 emitters):
 
@@ -144,7 +144,7 @@ All five systems also carry an editor `FloorMesh` `StraegisTempPose.StraegisTita
 | IdleD | yes | no | same as HeartD |
 | Base | yes | no | three emitters at Z +600, flame ring at Z +30 |
 
-So every system loops forever (C2: *original asset verified* for the tags; STRONGLY INFERRED for the client behaviour, with A23 § 3.5). None ends unless its actor is destroyed. Placed at bone `Origin`, the Heart core draws at that bone, not at a chest point: no system carries an offset that lifts the core. Whether `Origin` is the Titan's root (feet) or a body point is not read here and stays open (§ 8). The Base system's Z +600 looks authored for a pawn whose emitter origin is at the feet.
+So every system loops forever (C2: *original asset verified* that no emitter tags `EmitterLoops`; the value 0 (loop forever) is the A23 § 4 class default, STRONGLY INFERRED; client behaviour STRONGLY INFERRED, with A23 § 3.5). None ends unless its actor is destroyed. Placed at bone `Origin`, the Heart core draws at that bone, not at a chest point: no system carries an offset that lifts the core. Whether `Origin` is the Titan's root (feet) or a body point is not read here and stays open (§ 8). The Base system's Z +600 looks authored for a pawn whose emitter origin is at the feet.
 
 ## 4. Lifespan
 
