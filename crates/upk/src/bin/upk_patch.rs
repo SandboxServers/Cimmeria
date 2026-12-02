@@ -31,8 +31,9 @@
 //! `[{"export": <1-based ref or Group.Object path>, "name": "...", "array_index": 0,
 //! "value": {"Int": 3}}]`; values are Int, Float, Bool, Byte {enum_name, value},
 //! Name, Object, Import {package, class_package, class, name} (an object in another
-//! package; its Core.Package and object imports are appended once when missing), NameArray,
-//! CopyFrom {export}, Str (plain ASCII), ObjectArray (replaces the object-ref array) and ObjectArrayAppend (keeps its elements,
+//! package; its Core.Package and object imports are appended once when missing),
+//! NameArray, CopyFrom {export}, Str (plain ASCII), ObjectArray (replaces the object-ref array)
+//! and ObjectArrayAppend (keeps its elements,
 //! appends), Struct {struct_name, base?, fields: [{name, array_index?, value}]} (tagged
 //! fields then None; Vector = Float X/Y/Z and Rotator = Int Pitch/Yaw/Roll, raw, absent
 //! fields 0; other atomic structs refused) and StructArrayAppend {struct_name, base?,
