@@ -251,9 +251,9 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 8 | Original animation notifications | None: no sequence has a `Notifies` property, so none carries a sound cue or timed event | `F/straegis-titan-assets.md:56` |
 | 9 | Associated event or ability | Event set 1552 "Straegis Titan Create Tasker", sequence 3032; ability 3502 by name (STRONGLY INFERRED) | `S/Events/Seed/straegis_titan_events.sql:31, :57, :85`; `L/re/titan-restoration.md:35` |
 | 10 | Current server and client binding | `sAnimOneShot` and `cAnimOneShot` = `CreateTasker` on sequence 3032, RECONSTRUCTED. Same missing client path. No tasker minion exists in the client (assets only name two particle systems and three text strings) | `F/straegis-titan-animation-path.md:140`; `L/re/titan-restoration.md:35`; `S/Events/Seed/straegis_titan_events.sql:57, :59` |
-| 11 | Missing links | Edits E1 to E4. Owner NM-K02 for the animation; the minion has no owner (titan-restoration row 10, architect) | `L/re/titan-restoration.md:52-66` |
+| 11 | Missing links | Edits E1 to E4. Owner NM-K02 for the animation; no minion exists: closed by D-NX5 (titan-restoration row 10 still reads architect; it predates D-NX5) | `L/re/titan-restoration.md:52-66` |
 | 12 | Expected gameplay behaviour | Tasker creation (intended path: one-shot on `Playback`) | `F/straegis-titan-animation-path.md:140` |
-| 13 | Required correction | Client patch (NM-K02); the minion question stays with the architect | `L/re/titan-restoration.md:35` |
+| 13 | Required correction | Client patch (NM-K02); no minion is built (D-NX5) | `L/re/titan-restoration.md:35` |
 | 14 | Actual verification status | `not tested` | n/a |
 
 **Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence; the play path is STRONGLY INFERRED); server rows RECONSTRUCTED.
