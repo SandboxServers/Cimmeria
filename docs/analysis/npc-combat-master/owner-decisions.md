@@ -113,6 +113,18 @@ Open for the owner now (2026-12-01): OD-4 (its NM-B04 gate is reached); BD-L1 (t
   - (a) Yes. The run grades its rows and the § 15 smoke rows (r3c amendment).
   - (b) No or later. The run writes `lab/nm-v0<n>-skipped.md` listing every row that stays `Test blocked`; later waves still proceed (D-NM25), but NM-G03 cannot start until every checkpoint has run.
 
+## D-NM12 open questions (non-blocking)
+
+BlockedDecision style, non-blocking: NM-D14 merged (#2195) with the cut's reading, and the answers only change what is kept inert. Asked of the owner when convenient; no packet waits on them.
+
+- **Question 1.** Are lineup spawn 14018 (template 1558, Horden in the visual lineup) and template 1558 inside D-NM12 (disable the Horden spawns)?
+  - **Recommendation.** Leave them: the lineup is a model gallery, not a test fight, and removing it loses a visual row. The lineup rows in docs/content/debug-area.md (the E1 lineup table, spawn 14018) stay as authored.
+  - (a) Keep 14018 and 1558 (as merged). (b) Remove them in a small seed packet, with the removed-spawns record in `worknotes/removed-spawns.md`.
+- **Question 2.** Keep template 72 (Horden) and ability set 361 inert in the seed, or remove them?
+  - **Recommendation.** Keep them inert: NX-17 gave the set to the template, templates are cheap, and a future restoration needs both.
+  - (a) Keep inert (as merged). (b) Remove both with their tests.
+- Status: both open, nothing tested live, no evidence label above STRONGLY INFERRED applies to either; the merged state is the cut's reading, not a decision.
+
 ## BD-L items (Lomiada's scope points, 2026-12-01)
 
 Raised by the r3d amendment ([work-packets-r3d.md](work-packets-r3d.md), [work-packets-c4.md](work-packets-c4.md)). BD-L2 and BD-L4 are answered ([§ Answered](#answered)). The orchestrator asks the rest when the gate named in each item is reached.

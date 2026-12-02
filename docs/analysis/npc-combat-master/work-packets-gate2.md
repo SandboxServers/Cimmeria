@@ -320,7 +320,7 @@ NM-C12's spec in `work-packets-c2.md` (§ NM-C12) stands as written: agent, file
 
 ### NM-D07 Straegis Fighter 78 attack presentation row
 
-- `Host: windows`. Agent: packet-coder. Wave: D2. Status: **BlockedDependency** on NM-C13b merged into `c3-integration`; then Ready.
+- `Host: windows`. Agent: packet-coder. Wave: D2. Status: Done (#2190).
 - Branch `npc-combat-master/d07-fighter-rows`, worktree `nm-d07` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d07-fighter-rows nm-d07`), integration branch `npc-combat-master/d2-integration`.
 - Commit subject: `feat(seeds): Straegis Fighter attack presentation (NM-D07)`.
 - Test type: live-DB plus unit. Findings: NF-07, NF-08, NF-10, NF-11. Docs rows: Seeds: row comments; Registry: `registry/bindings-mechanical.md` row 90 (fix-route cell).
@@ -400,7 +400,7 @@ NM-C12's spec in `work-packets-c2.md` (§ NM-C12) stands as written: agent, file
 
 ### NM-D10 Staff Jaffa family 34, 1380, 1381: the `pfxDart` bolt row
 
-- `Host: windows`. Agent: packet-coder. Wave: D2. Status: **BlockedDependency** on NM-D07 merged into `d2-integration` (Y4); then Ready.
+- `Host: windows`. Agent: packet-coder. Wave: D2. Status: Done (#2190).
 - Branch `npc-combat-master/d10-staff-family`, worktree `nm-d10` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d10-staff-family nm-d10`), integration branch `npc-combat-master/d2-integration`.
 - Commit subject: `feat(seeds): staff Jaffa bolt presentation (NM-D10)`.
 - Test type: live-DB plus unit. Findings: NF-01, NF-07, NF-10, NF-11. Docs rows: Seeds: row comments; Analysis: `re/staff-projectile.md` § 4 row D0 (Blocked-on cell).

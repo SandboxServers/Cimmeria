@@ -489,7 +489,7 @@ What is left for D09 is the shot animation. A02 shows that the 559 cast sends se
 
 ### NM-D09a SMG stance and shot trace for BS_HumanMale (1395, 24, 10)
 
-- `Host: windows`. Agent: game-archaeology-specialist (docs only). Wave: D2. Status: Ready (Depends NM-A02, NM-A10, NM-C04, NM-C11 merged: all are on `origin/main`).
+- `Host: windows`. Agent: game-archaeology-specialist (docs only). Wave: D2. Status: Done (#2190).
 - Branch `npc-combat-master/d09a-smg-stance-trace`, worktree `nm-d09a` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d09a-smg-stance-trace nm-d09a`), integration branch `npc-combat-master/d2-integration`. Ops cuts that branch from `origin/main` and merges D11 first (`dispatch-list-1.md:59`).
 - Commit subject: `docs(npc-combat-master): SMG stance and shot trace for the armed human (NM-D09a)`.
 - Test type: none (RE, docs). Findings: NF-01, NF-07. Docs rows: Registry `registry/bindings-humanoid.md`; a new worknote; one memory note.
@@ -553,7 +553,7 @@ What is left for D09 is the shot animation. A02 shows that the 559 cast sends se
 
 ### NM-D09b Armed human presentation rows (BlockedEvidence on NM-D09a)
 
-- `Host: windows`. Agent: packet-coder. Wave: D2. Status: **BlockedEvidence**: it waits on NM-D09a's verdict and on the C3 PR having merged (`npc_master_events.sql` with the `-- NM-D09` block). This is not an owner decision.
+- `Host: windows`. Agent: packet-coder. Wave: D2. Status: Done (#2190; closed with no rows).
 - Branch `npc-combat-master/d09b-armed-human-rows`, worktree `nm-d09b`, integration branch `npc-combat-master/d2-integration`.
 - Commit subject: `feat(seeds): armed human shot presentation (NM-D09b)`.
 - What is fixed now:

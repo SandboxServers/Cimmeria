@@ -50,5 +50,8 @@ One NPC per packet, one dossier per packet, in this order: Straegis Titan, Strae
 | File | NPC | Packet | Status |
 |---|---|---|---|
 | [jaffa-family.md](jaffa-family.md) | Jaffa family (shared findings, not a per-NPC dossier) | earlier campaign packet | reference |
+| [scavdog-76.md](scavdog-76.md) | ScavDog 76 | NM-D24 (#2164) | merged |
+| [straegis-titan-79.md](straegis-titan-79.md), [animation](straegis-titan-79-animation.md) | Straegis Titan 79 | NM-D34 Titan (#2191); follow-ups #2192, #2194, #2196 | merged; docs only, 79e-2 phase effects merged and NOT tested live |
+| [straegis-fighter-78.md](straegis-fighter-78.md), [animation](straegis-fighter-78-animation.md) | Straegis Fighter 78 (pointer rows for lineup 1567 and pet 350) | NM-D34b-F1..F4 (#2193) | merged; docs only, nothing tested |
 
-Dossiers from NM-D24 (ScavDog 76) onward join this table when their packets merge.
+Dossiers from the next NPC in the P4 order (Ashrak) onward join this table when their packets merge.

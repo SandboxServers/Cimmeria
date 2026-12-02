@@ -167,7 +167,7 @@ Common to every packet in this file and in [work-packets-c4.md](work-packets-c4.
 
 ### NM-A25 Missed-tick behaviour (conditional)
 
-- `Host: windows`. Agent: packet-coder. Wave: A6. Status: Ready. Depends: NM-A24 merged (#2159) with `A25 gate: open` (met, per the #2159 commit message; code reading only, the colo read was not run). A closed gate closes this packet with no change (Done, no PR content).
+- `Host: windows`. Agent: packet-coder. Wave: A6. Status: Done (#2187). Depends: NM-A24 merged (#2159) with `A25 gate: open` (met, per the #2159 commit message; code reading only, the colo read was not run). A closed gate closes this packet with no change (Done, no PR content).
 - Branch `npc-combat-master/a25-missed-tick`, worktree `nm-a25` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/a25-missed-tick nm-a25`), integration branch `npc-combat-master/a6-integration`. `<wt>` = `nm-a25`, `<int>` = `a6-integration`, `<ID>` = `NM-A25`.
 - Commit subject: `fix(cell): do not burst missed ticks after a slow tick (NM-A25)`.
 - Test type: unit, plus a revert proof. Docs row: the cell tick section of `docs/architecture/` if one exists (`git grep -n -i "TICK_PERIOD\|tick loop" -- docs/architecture`), otherwise `worknotes/nm-a24-tick.md` (append a § NM-A25 paragraph).
