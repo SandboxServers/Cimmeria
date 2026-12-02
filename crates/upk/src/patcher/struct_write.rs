@@ -15,7 +15,7 @@
 use byteorder::{ByteOrder, LittleEndian};
 use serde::Deserialize;
 
-use super::property_write::{self, export_index, list_start, walk, PropertyEdit};
+use super::property_write::{export_index, list_start, walk, PropertyEdit};
 use super::{PatchSession, NAME_LOAD_MASK};
 use crate::error::{Result, UpkError};
 
@@ -72,6 +72,7 @@ fn type_of(edit: &PropertyEdit) -> Result<(&'static str, Option<&str>)> {
         E::Byte { .. } => ("ByteProperty", None),
         E::Name(_) => ("NameProperty", None),
         E::Object(_) => ("ObjectProperty", None),
+        E::Import(_) => ("ObjectProperty", None),
         E::Str(_) => ("StrProperty", None),
         E::NameArray(_)
         | E::ObjectArray(_)
@@ -85,7 +86,7 @@ fn type_of(edit: &PropertyEdit) -> Result<(&'static str, Option<&str>)> {
 /// One complete tag (header, struct name when any, value) for a field.
 pub(super) fn field_bytes(session: &mut PatchSession, f: &FieldEdit) -> Result<Vec<u8>> {
     let (ty, sname) = type_of(&f.value)?;
-    let value = property_write::encode(session, &f.value, None, None)?;
+    let value = super::property_encode::encode(session, &f.value, None, None)?;
     let size = if ty == "BoolProperty" {
         0
     } else {

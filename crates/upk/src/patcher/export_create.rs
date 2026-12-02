@@ -74,7 +74,7 @@ pub struct NewExport {
 }
 
 /// An import by (class package, class, parent name, name), appended when absent.
-fn ensure_import(
+pub(super) fn ensure_import(
     s: &mut PatchSession,
     class: (&str, &str),
     outer: i32,
