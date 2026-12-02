@@ -112,10 +112,11 @@ impl SpaceManager {
         let Some(space) = self.spaces.get(&space_id) else {
             return;
         };
+        // A rooted body never seeks cover (NM-D29, NM-D35).
         let cover_npcs = space
             .entities
             .values()
-            .filter(|e| !e.is_player && e.use_cover && !e.is_stationary)
+            .filter(|e| !e.is_player && e.use_cover && !e.is_stationary && !e.is_rooted_body())
             .count();
         let coverage = super::super::cover::space_coverage(
             &self.cover,
