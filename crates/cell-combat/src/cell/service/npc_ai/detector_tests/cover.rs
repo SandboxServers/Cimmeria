@@ -1,7 +1,7 @@
 //! `decision_outcome=no_cover` reasons and `cover.coverage event=space_summary`.
 
 use cimmeria_common::Vector3;
-use cimmeria_entity::cell_entity::AiState;
+use cimmeria_entity::cell_entity::{AiState, ROOTED_BODY_SETS};
 use tracing::Level;
 
 use super::{add_npc, add_threat_player, ai_tick, castle_mgr, cellblock_mgr, rows, NPC};
@@ -134,6 +134,74 @@ fn a_world_without_cover_npcs_does_not_warn() {
     assert_eq!(found.len(), 1);
     assert_eq!(found[0].level, Level::INFO, "{:?}", found[0]);
     assert!(found[0].has_field("cover_npcs", "0"));
+}
+
+/// NM-D35: a rooted body (Twilla) is stationary for cover, so it never
+/// reserves the node it spawns on. Revert proof: dropping
+/// `|| npc.is_rooted_body()` in `hold_spawn_cover` returns `Some`.
+#[test]
+fn a_rooted_body_holds_no_cover_slot_at_spawn() {
+    let mut mgr = castle_mgr();
+    let node = CoverNode {
+        chunk_id: 800_001,
+        node_id: 0,
+        world_id: 8,
+        pos: Vector3::new(0.0, 0.0, 0.0),
+        orient: 0.0,
+        height: CoverHeight::Mid,
+        quality: CoverQuality::Good,
+        width: 1.0,
+        tail: [0; 4],
+    };
+    mgr.cover = Cover::from_loaded(Vec::new(), vec![node]);
+    add_npc(&mut mgr, "Castle", [0.0; 3], None, AiState::Idle);
+    {
+        let npc = mgr.get_entity_mut(NPC).unwrap();
+        npc.use_cover = true;
+        npc.is_stationary = false;
+        npc.body_set = Some(ROOTED_BODY_SETS[0].to_string());
+    }
+    assert_eq!(
+        crate::cell::cover::hold_spawn_cover(&mut mgr, NPC, "spawn"),
+        None,
+        "a rooted body reserved a cover slot"
+    );
+    // Control: the same NPC without the rooted body set holds the node,
+    // so the fixture is one where a hold is possible.
+    mgr.get_entity_mut(NPC).unwrap().body_set = None;
+    assert!(
+        crate::cell::cover::hold_spawn_cover(&mut mgr, NPC, "spawn").is_some(),
+        "fixture: a mobile cover NPC on the node must hold it"
+    );
+}
+
+/// NM-D35: a rooted body is not counted as cover-seeking, so a world whose
+/// only "cover NPC" is a rooted body does not WARN. Revert proof: dropping
+/// `&& !e.is_rooted_body()` in `log_cover_coverage` gives WARN and
+/// cover_npcs 1.
+#[test]
+fn a_rooted_body_is_not_a_cover_npc() {
+    let (mut mgr, _) = cellblock_mgr();
+    let elsewhere = CoverNode {
+        chunk_id: 800_001,
+        node_id: 0,
+        world_id: 8,
+        pos: Vector3::new(-96.25, 34.6, -91.59),
+        orient: 0.0,
+        height: CoverHeight::Mid,
+        quality: CoverQuality::Good,
+        width: 1.0,
+        tail: [0; 4],
+    };
+    mgr.cover = Cover::from_loaded(Vec::new(), vec![elsewhere]);
+    make_cover_npc(&mut mgr, [-96.25, 34.591, -91.59]);
+    mgr.get_entity_mut(NPC).unwrap().body_set = Some(ROOTED_BODY_SETS[0].to_string());
+    let logs = LogCapture::install();
+    mgr.cover_loaded();
+    let found = rows(&logs, "cover.coverage", "space_summary");
+    assert_eq!(found.len(), 1, "{found:#?}");
+    assert_eq!(found[0].level, Level::INFO, "{:?}", found[0]);
+    assert!(found[0].has_field("cover_npcs", "0"), "{:?}", found[0]);
 }
 
 fn no_cover_rows(

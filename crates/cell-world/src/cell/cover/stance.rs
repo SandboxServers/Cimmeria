@@ -172,7 +172,8 @@ pub fn release_npc_cover(
 
 /// Reserve the cover slot an NPC stands at, if any: the nearest free node
 /// of its world within [`COVER_ARRIVE_RADIUS`] horizontally and
-/// `SPAWN_HOLD_MAX_DY` vertically. Only for a mobile NPC with `use_cover`.
+/// `SPAWN_HOLD_MAX_DY` vertically. Only for a mobile NPC with `use_cover`;
+/// a rooted body (NM-D29) counts as stationary (NM-D35).
 /// Returns the held slot (an NPC already holding one keeps it).
 pub fn hold_spawn_cover(
     space_mgr: &mut SpaceManager,
@@ -180,7 +181,7 @@ pub fn hold_spawn_cover(
     cause: &'static str,
 ) -> Option<CoverSlotKey> {
     let npc = space_mgr.get_entity(npc_id)?;
-    if !npc.use_cover || npc.is_stationary || npc.is_player {
+    if !npc.use_cover || npc.is_stationary || npc.is_rooted_body() || npc.is_player {
         return None;
     }
     let pos = npc.position;
