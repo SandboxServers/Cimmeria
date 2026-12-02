@@ -108,7 +108,11 @@ fn import_value_inside_a_struct_array_element() {
     assert_eq!(s.imports.len(), before + 2);
     let r = -(before as i32 + 2);
     let data = s.export_data(0).unwrap();
-    assert!(data.windows(4).any(|w| w == r.to_le_bytes()));
+    let (tags, _) = walk(&s, data, list_start(&s, 0).unwrap()).unwrap();
+    let emitters = tags.iter().find(|t| t.name == "Emitters").unwrap();
+    assert!(data[emitters.value.clone()]
+        .windows(4)
+        .any(|w| w == r.to_le_bytes()));
 }
 
 #[test]
