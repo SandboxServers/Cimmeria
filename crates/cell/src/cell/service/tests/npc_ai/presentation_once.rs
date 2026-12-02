@@ -30,7 +30,7 @@ const EVENT_SET: i32 = 3;
 const END_SEQ: i32 = 0x7000_0301;
 const HIT_SEQ: i32 = 0x7000_0302;
 const EFFECT: i32 = 654;
-const HIT_SET: i32 = 0x7000_C0DE;
+const HIT_SET: i32 = 0x7000_C0DF;
 const STAFF: &str = "WP-Jaffa.WP_Staff_Plasma_4A";
 
 fn add_player(mgr: &mut SpaceManager, id: u32, pos: [f32; 3]) {
