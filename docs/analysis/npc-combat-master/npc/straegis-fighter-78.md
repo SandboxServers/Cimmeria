@@ -1,4 +1,4 @@
-﻿# Straegis Fighter 78: dossier
+# Straegis Fighter 78: dossier
 
 > **Type:** reference. **Audience:** engineers. **Last updated:** 2026-12-01. **Packet:** NM-D34b-F1..F4. **Result:** ledger work, not a gameplay result.
 > **Companions:** [audit-template.md](audit-template.md) (the field lists and labels), [straegis-fighter-78-animation.md](straegis-fighter-78-animation.md) (§ 3), [straegis-titan-79.md](straegis-titan-79.md) (format model and shared-text link target), [../re/straegis-articulation.md](../re/straegis-articulation.md), [../registry/turning-creatures.md](../registry/turning-creatures.md).
