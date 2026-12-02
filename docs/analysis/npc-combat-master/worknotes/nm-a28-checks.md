@@ -15,7 +15,7 @@ Evidence class for every row: CURRENT CIMMERIA IMPLEMENTATION. Status: Current C
 
 ## Defects found
 
-- D1 (check 7): `drain_due_hits` drops a landed projectile only when the caster is gone, the target is gone or the target is dead (`projectile_travel.rs` `drop_reason`). A caster that died while its projectile flew still deals the damage. Observed: target at 100 health takes 8 with the caster dead. The test stays `#[ignore = "NM-A28: ..."]`; report it for an NM-G05 cut. Whether a launched projectile should survive its caster is a design call; her section 9.2 says nothing lands after the NPC dies. Fixed by NM-A31 (D-NM46: a dead caster's hit is dropped).
+- D1 (check 7): `drain_due_hits` drops a landed projectile only when the caster is gone, the target is gone or the target is dead (`projectile_travel.rs` `drop_reason`). A caster that died while its projectile flew still deals the damage. Observed: target at 100 health takes 8 with the caster dead. Her section 9.2 says nothing lands after the NPC dies. Fixed by NM-A31 (D-NM46: a dead caster's hit is dropped); the test is no longer ignored.
 
 ## Notes
 
