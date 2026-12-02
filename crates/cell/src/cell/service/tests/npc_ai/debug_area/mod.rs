@@ -99,7 +99,11 @@ fn is_da03(r: &SpawnRecord) -> bool {
 /// Every DA-03 spawn row (the 13200-13599 block of world 1300).
 fn da03_records() -> Vec<SpawnRecord> {
     let rows: Vec<SpawnRecord> = world_records().into_iter().filter(is_da03).collect();
-    assert_eq!(rows.len(), 116, "DA-03 seeds 116 spawns");
+    assert_eq!(
+        rows.len(),
+        115,
+        "DA-03 seeds 115 spawns (13310 removed, D-NM12)"
+    );
     rows
 }
 

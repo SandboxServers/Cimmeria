@@ -1,8 +1,9 @@
 //! The Z13 creature range (NX-03, `docs/content/debug-area.md`): one lone pen
-//! each for the Straegis Titan (template 79) and Horden (72), in world 1300,
-//! spawns 14320-14339 (V1.1 contract C2). Later NX packets pin each creature's
-//! kit, stance and presentation in the sibling files; this file pins the seed
-//! rows and their spacing.
+//! for the Straegis Titan (template 79) in world 1300, spawns 14320-14339 (V1.1
+//! contract C2). Horden's pen (spawn 14321) was removed by D-NM12 (NM-D14a), and
+//! its template 72 stays. Later NX packets pin each creature's kit, stance and
+//! presentation in the sibling files; this file pins the seed rows and their
+//! spacing.
 //!
 //! Layout and owners: `docs/analysis/npc-combat-v1-1/work-packets.md` C4.
 
@@ -55,12 +56,12 @@ fn xz(a: &SpawnRecord, b: &SpawnRecord) -> f32 {
     (a.x - b.x).hypot(a.z - b.z)
 }
 
-/// The creature rows in [`CREATURE_SPAWNS`]: exactly the two tags, on
-/// templates 79 and 72, aggressive (no override) with a 30 s respawn.
+/// The creature rows in [`CREATURE_SPAWNS`]: exactly the Titan tag, on
+/// template 79, aggressive (no override) with a 30 s respawn.
 /// Revert proof: dropping the spawnlist seed (or its `\ir` line) leaves no
 /// rows; changing a template, tag, respawn or setting an override fails here.
 #[test]
-fn creature_range_holds_titan_and_horden() {
+fn creature_range_holds_titan() {
     let records = world_records();
     let mut in_block: Vec<&SpawnRecord> = records
         .iter()
@@ -71,7 +72,7 @@ fn creature_range_holds_titan_and_horden() {
         .iter()
         .map(|r| (r.tag.as_deref().unwrap_or(""), r.template_id))
         .collect();
-    assert_eq!(got, vec![(TITAN_TAG, 79), (HORDEN_TAG, 72)]);
+    assert_eq!(got, vec![(TITAN_TAG, 79)]);
     for r in in_block {
         assert_eq!(r.respawn_secs, Some(30), "{:?} respawns in 30 s", r.tag);
         assert_eq!(r.aggression_override, None, "{:?} is aggressive", r.tag);
@@ -80,32 +81,29 @@ fn creature_range_holds_titan_and_horden() {
 }
 
 /// The Titan pen is 120 m or more from every other world-1300 spawn and fixed
-/// point (it is 35 m tall, so a fight must not pull anything), and Horden is
-/// 50 m or more from everything, the Titan included. Revert proof: moving
-/// either row inside its radius fails by name.
+/// point (it is 35 m tall, so a fight must not pull anything). Revert proof:
+/// moving the row inside that radius fails by name.
 #[test]
 fn creature_pens_are_apart() {
     let records = world_records();
     let titan = creature_row(&records, TITAN_TAG);
-    let horden = creature_row(&records, HORDEN_TAG);
-    for (row, min) in [(titan, 120.0_f32), (horden, 50.0_f32)] {
-        for o in records.iter().filter(|o| o.spawn_id != row.spawn_id) {
-            let gap = xz(row, o);
-            assert!(
-                gap >= min,
-                "{:?} is {gap:.1} m from {:?} (< {min})",
-                row.tag,
-                o.tag
-            );
-        }
-        for (x, z) in FIXED_POINTS {
-            let gap = (row.x - x).hypot(row.z - z);
-            assert!(
-                gap >= min,
-                "{:?} is {gap:.1} m from fixed point ({x}, {z}) (< {min})",
-                row.tag
-            );
-        }
+    let min = 120.0_f32;
+    for o in records.iter().filter(|o| o.spawn_id != titan.spawn_id) {
+        let gap = xz(titan, o);
+        assert!(
+            gap >= min,
+            "{:?} is {gap:.1} m from {:?} (< {min})",
+            titan.tag,
+            o.tag
+        );
+    }
+    for (x, z) in FIXED_POINTS {
+        let gap = (titan.x - x).hypot(titan.z - z);
+        assert!(
+            gap >= min,
+            "{:?} is {gap:.1} m from fixed point ({x}, {z}) (< {min})",
+            titan.tag
+        );
     }
 }
 
@@ -122,16 +120,30 @@ fn titan_profile_today() {
     );
 }
 
-/// Horden (72) knows 983 Bite alone (D-NX2, NX-17; RECONSTRUCTED, no animation).
-/// Revert proof: a NULL set on template 72 leaves it empty, so this fails.
+/// D-NM12 (NM-D14a): the Horden spawns 14321 (Z13) and 13310 (gallery) are
+/// removed until its client assets exist; template 72 stays. No world-1300
+/// row has either spawn id, a Horden tag or template 72. Revert proof:
+/// pasting either row back from worknotes/removed-spawns.md fails here.
 #[test]
-fn horden_profile_today() {
-    let records = world_records();
-    assert_eq!(
-        creature_row(&records, HORDEN_TAG).ability_ids,
-        vec![983],
-        "{HORDEN_TAG}"
-    );
+fn horden_spawns_are_removed() {
+    for r in world_records() {
+        assert!(
+            r.spawn_id != 14321 && r.spawn_id != 13310,
+            "Horden spawn {} is seeded (D-NM12)",
+            r.spawn_id
+        );
+        assert_ne!(
+            r.template_id, 72,
+            "spawn {} places a Horden (D-NM12)",
+            r.spawn_id
+        );
+        assert!(
+            !matches!(r.tag.as_deref(), Some(HORDEN_TAG | "DebugArea_Gallery_72")),
+            "spawn {} carries a Horden tag {:?}",
+            r.spawn_id,
+            r.tag
+        );
+    }
 }
 
 mod live_db {
@@ -139,7 +151,7 @@ mod live_db {
     use crate::cell::spawner::load_spawns_from_db;
     use crate::test_support::require_db_or_skip;
 
-    /// The loaders see the two rows. Revert proof: dropping the seed file or
+    /// The loaders see the Titan row. Revert proof: dropping the seed file or
     /// its `\ir` line in db/database.sql leaves no rows.
     #[tokio::test]
     async fn live_db_debug_area_creature_rows_load() {
@@ -150,8 +162,11 @@ mod live_db {
             .into_iter()
             .filter(|r| CREATURE_SPAWNS.contains(&r.spawn_id))
             .collect();
-        assert_eq!(rows.len(), 2, "two creature rows load");
+        assert_eq!(
+            rows.len(),
+            1,
+            "one creature row loads (Horden removed, D-NM12)"
+        );
         creature_row(&rows, TITAN_TAG);
-        creature_row(&rows, HORDEN_TAG);
     }
 }

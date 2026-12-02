@@ -1,24 +1,22 @@
-//! The Horden (template 72, `DebugArea_NT_Horden`, spawn 14321) and its gallery
-//! spawn 13310. NX-17 gives Horden set 361 = {983 Bite} (D-NX2): a RECONSTRUCTED
-//! creature melee with no animation (G1), so the bite is invisible on the
-//! client. The gallery spawn stays neutral through its `aggression_override`.
-
+//! The Horden (template 72, `DebugArea_NT_Horden`). D-NM12 (NM-D14a) removed its
+//! spawns 14321 (Z13, `DebugArea_NT_Horden`) and 13310 (gallery) until its client
+//! assets exist; the template keeps set 361 = {983 Bite} (NX-17, D-NX2), a
+//! RECONSTRUCTED creature melee with no animation (G1), and these tests spawn it
+//! directly.
 mod live_db {
     use cimmeria_cell_world::cell::combat::combat_profile::{
         resolve_npc_combat_profile, CombatProfileSource, PlaceholderPolicy,
     };
-    use cimmeria_entity::cell_entity::{AiState, MobAggression};
     use cimmeria_entity::stats::{FOCUS, HEALTH};
     use tokio::sync::mpsc;
 
     use super::super::super::live_db::{fight_space, pass, set_pools, spawn};
     use super::super::super::PLAYER;
-    use super::super::{creature_row, CREATURE_SPAWNS, HORDEN_TAG};
     use crate::cell::spawner::{load_spawn_templates, load_spawns_from_db};
     use crate::test_support::require_db_or_skip;
 
     /// Horden's template 72 holds set 361 alone: [983] resolves `ExplicitSet`
-    /// under both placeholder policies, and the Z13 row carries it. Revert
+    /// under both placeholder policies. Revert
     /// proof: a NULL set on template 72 leaves the list empty, so this fails.
     #[tokio::test]
     async fn live_db_horden_picks_set_361() {
@@ -26,13 +24,7 @@ mod live_db {
         let templates = load_spawn_templates(&pool).await.expect("templates load");
         let horden = templates.get(&72).expect("template 72 is seeded");
         assert_eq!(horden.ability_ids, vec![983], "set 361 is Bite alone");
-        let rows: Vec<_> = load_spawns_from_db(&pool)
-            .await
-            .expect("spawns load")
-            .into_iter()
-            .filter(|r| CREATURE_SPAWNS.contains(&r.spawn_id))
-            .collect();
-        assert_eq!(creature_row(&rows, HORDEN_TAG).template_id, 72);
+
         for policy in [
             PlaceholderPolicy::Legacy,
             PlaceholderPolicy::RequireWeaponEvidence,
@@ -86,40 +78,30 @@ mod live_db {
         );
     }
 
-    /// The gallery Horden (spawn 13310) keeps its neutral override and never
-    /// acquires aggro: a player two metres away, through three passes, is
-    /// never on its threat list and takes no damage. Revert proof: dropping
-    /// the override, or making the row aggressive, fails the first assertion
-    /// or the threat check.
+    /// D-NM12 (NM-D14a): spawns 14321 and 13310 no longer load and no loaded
+    /// spawn uses template 72, while templates 72 (Horden) and 1558 (its visual
+    /// lineup copy, spawn 14018) still load. Revert proof: restoring either row
+    /// from worknotes/removed-spawns.md fails the first check.
     #[tokio::test]
-    async fn live_db_gallery_horden_stays_neutral() {
+    async fn live_db_horden_spawns_removed() {
         let pool = require_db_or_skip!();
-        let gallery = load_spawns_from_db(&pool)
-            .await
-            .expect("spawns load")
-            .into_iter()
-            .find(|r| r.spawn_id == 13310)
-            .expect("gallery Horden 13310 loads");
-        assert_eq!(gallery.template_id, 72, "13310 is a Horden");
-        assert_eq!(gallery.aggression_override, Some(MobAggression::Neutral));
-        const NPC: u32 = 300_731;
-        let (tx, mut rx) = mpsc::channel(65_536);
-
-        let mut mgr = fight_space(&pool, [gallery.x + 2.0, gallery.y, gallery.z]).await;
-        set_pools(&mut mgr, PLAYER, 1000, 1000);
-        mgr.connect_entity(PLAYER);
-        mgr.spawn_npc_from_record(NPC, &gallery).expect("spawn");
-        crate::cell::service::npc_ai::force_ai_state(
-            mgr.get_entity_mut(NPC).unwrap(),
-            AiState::Idle,
-        );
-        let _ = mgr.compute_aoi_changes();
-        for _ in 0..3 {
-            pass(&mut mgr, &[NPC], &tx, &mut rx).await;
-            let e = mgr.get_entity(NPC).unwrap();
-            assert!(!e.threat_list.contains_key(&PLAYER), "13310 aggroed");
+        for r in load_spawns_from_db(&pool).await.expect("spawns load") {
+            assert!(
+                r.spawn_id != 14321 && r.spawn_id != 13310,
+                "Horden spawn {} loads (D-NM12)",
+                r.spawn_id
+            );
+            assert_ne!(
+                r.template_id, 72,
+                "spawn {} places a Horden (D-NM12)",
+                r.spawn_id
+            );
         }
-        let p = mgr.get_entity(PLAYER).unwrap();
-        assert_eq!(p.stats.get(HEALTH).unwrap().cur, 1000, "no bite at 2 m");
+        let templates = load_spawn_templates(&pool).await.expect("templates load");
+        assert!(templates.contains_key(&72), "template 72 Horden is kept");
+        assert!(
+            templates.contains_key(&1558),
+            "lineup template 1558 is kept"
+        );
     }
 }
