@@ -181,3 +181,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [Remote pawn locomotion (NM-T04)](remote-pawn-locomotion-nm-t04.md) — filter Output writes Actor.Velocity; creature trees speed-only so Run plays while turning; ScavDog Run 975 vs 600 UU/s
 - [NPC tap and loot rights (NM-O01)](npc-tap-and-loot-rights-evidence.md) — tap props CELL_PUBLIC, never client-side; no tap strings in SGW.exe; handler 1301 open
 - [Squad affinity is not original (NM-H04c)](squad-affinity-not-original.md) — cover scorer ally spread has no original weight; only slot exclusivity is data-backed
+- [SeqVar_Named resolver](seqvar-named-resolver.md) — 0x006c92f0 climbs ParentSequence only; SpeedSound not in binary; relink vfunc_96
