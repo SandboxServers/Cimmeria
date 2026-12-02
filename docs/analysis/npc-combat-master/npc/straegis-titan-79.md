@@ -263,7 +263,7 @@ Key: `L` = `docs/analysis/npc-combat-master/`; "TR" = `L/re/titan-restoration.md
 | T79-16 | Combat log names for abilities 3500-3503 are unresolved; the client shows `<Unknown Ability>` | TR:40; RD:37. UNRESOLVED | No original ability exists to name | Apply the log-name method of `L/worknotes/nm-d02-log-names.md` | NM-E08 | NM-E05 to E07 | no | Lab row, read the combat log | not tested |
 | T79-17 | The target portrait and bars for the Titan are not checked | TR:41. UNRESOLVED | Not in the cited sources | Step-3 check of the candidate packets named there | none (A04, A08, K06 Done; A13 closed client-side) | none | no | Lab row, target the Titan | not tested |
 | T79-18 | Combat reset and effect cleanup: whether the end branch of the effect-removed event ends a loop is open | TR:42. UNRESOLVED | A self-applied loop is not seeded | Server code for reset and cleanup | none (NM-A12a #2127 and NM-B08 #2103 merged) | NM-A22 (per work-packets-r3b.md:330) | no | Lab row, reset the Titan | not tested |
-| T79-19 | Melee reach 7.2 m comes from a 3.0 m plus 4.2 m box half-width; the 34 UU script default must not be used | TR:39; `L/work-packets-r3b.md:333`. STRONGLY INFERRED | Reach and chase stop need a runtime or per-body source | Server code reading the per-body source | NM-B03, NM-B04 | NM-B10 | no | Lab row, melee at range | not tested |
+| T79-19 | Melee reach 7.2 m comes from a 3.0 m plus 4.2 m box half-width; the 34 UU script default must not be used | TR:39; `L/work-packets-r3b.md:333`. STRONGLY INFERRED | Reach and chase stop need a runtime or per-body source | Server code reading the per-body source | NM-B04 (NM-B03 Done #2103) | NM-B10 | no | Lab row, melee at range | not tested |
 | T79-20 | Original preparation, recovery and hit or crit values for the Titan are unknown; timing is cooldown expiry only (obs 2.1) | § 4 Preparation, Recovery and Hit rows; NC:57. UNRESOLVED | No original ability was cooked | Re-verify packet to look for original timing | none | none | no | Re-verify packet | not tested |
 | T79-21 | No Titan sound cue is bound or found: the FMOD banks hold no Titan, tasker or beacon event | § 5 rows; the SE searches in § 5. STRONGLY INFERRED (per the findings doc's own label) | The cues were not cooked, or are in another distribution | A sound plan, or a ruling that the cues cannot be recovered | none | D-NM39 for aggro cues | yes: maintainer decision | Re-verify packet | not tested |
 | T79-22 | Original identity, placement, rank, level, health, focus and other stats are unknown | § 1 and § 7 UNRESOLVED rows | No source states an original value | Re-verify packet; keep the seed values labelled RECONSTRUCTED | none | none | no | Re-verify packet | not tested |
@@ -300,7 +300,7 @@ No stage is filled by this packet. Every cell is blank, `n/a` with a reason, or 
 
 ## 13. Deficiency table
 
-Rows follow the D34 amendment: one row per § 10 issue, then one row per further `UNRESOLVED` field that is a gap. An owner packet is cited only as the ledger names it in TR; its merge status was not established, so a gap that is still open after an owner merges returns as `new packet`. The architect cuts the proposed packets later.
+Rows follow the D34 amendment: one row per § 10 issue, then one row per further `UNRESOLVED` field that is a gap. An owner packet is cited as the ledger names it; its status is the one in section 10, and a gap that is still open after an owner merges returns as `new packet`. The architect cuts the proposed packets later.
 
 | Gap | Disposition | Detail |
 |---|---|---|
