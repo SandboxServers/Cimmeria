@@ -245,7 +245,7 @@ fn main() {
             // often carries no StaticMesh property of its own and inherits it from
             // the archetype, so the ref has to be printed to follow the chain.
             println!(
-                "  [{:4}] (ref {:5}) {:<30} {} ({}b @ 0x{:08X}) archetype={} outer={}",
+                "  [{:4}] (ref {:5}) {:<30} {} ({}b @ 0x{:08X}) archetype={} outer={} flags=0x{:016X}",
                 i,
                 i as i32 + 1,
                 cls,
@@ -253,7 +253,8 @@ fn main() {
                 export.serial_size,
                 export.serial_offset,
                 export.archetype,
-                export.package_index
+                export.package_index,
+                export.object_flags
             );
         }
         println!();
