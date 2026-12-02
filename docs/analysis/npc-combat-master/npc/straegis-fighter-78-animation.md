@@ -49,7 +49,7 @@ The AnimSet lists exactly 25 sequences, so every kind below has no sequence of i
 |---|---|---|---|---|
 | ambient, variations | none beyond `sIdle` and `cIdle1` | AR:144-147 | UNRESOLVED | not searched exhaustively |
 | awareness and alert; aggro; threat display | none in the AnimSet | AR:144-154 | UNRESOLVED | not searched exhaustively |
-| weapon draw and holster; reload; aim | none; `BodySockets` is 0 and no aim node exists | AR:138, :166, :211 | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED, absence) | confirmed missing from the inspected sources (per AR § 10, S-1) |
+| weapon draw and holster; reload; aim | none; `BodySockets` is 0 and no aim node exists | AR:138, :166, :287 | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED, absence) | confirmed missing from the inspected sources (per AR § 10, S-1) |
 | walk | none: no `sWalkF` and no walk band in the speed node | AR:138 | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED, absence) | confirmed missing from the inspected sources (per AR § 10, S-1) |
 | backward, strafe, directional | none in the AnimSet; only `sRunF` exists | AR:144-154 | UNRESOLVED | not searched exhaustively |
 | turn left and right; turn in place; upper-body and lower-body rotation | none; no turn node, SkelControl or aim node. Same search as [Titan clip kinds with no sequence](straegis-titan-79-animation.md#clip-kinds-with-no-sequence): nothing in the four Straegis packages. See dossier § 8 | AR:138, :159, :287-288 | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED, absence) | confirmed missing from the inspected sources (per AR § 10, S-1 and S-2) |
@@ -71,7 +71,7 @@ Tree `MOB_StraegisFighter.MOB_StraegisFighter_AnimTree` [59]; BodySet [61] `Anim
 | Root | AnimTree | 59 | `SGWAnim_MaskChooser` [1752] | AR:135 | confirmed original asset |
 | `MaskChooser` | `SGWAnim_MaskChooser` | 1752 | `ChoiceSequences` [Playback]; children `TransitionByPosture` and `Playback`; no `NodeName` | AR:135, :188 | confirmed original asset |
 | `TransitionByPosture` | `SGWAnim_TransitionByPosture` | 1754 | child of the MaskChooser; its inner nodes are not listed | AR:135 | confirmed original asset |
-| `Playback` | `SGWAnim_SequenceListPlayer` | 1753 | child of the MaskChooser; carries only `NodeName` = `Playback`, so no sequence list to decode; the only player in the package | AR:135; `L/re/hit-sequence-names.md:30`; `F/creature-oneshot-activation.md:24` | confirmed original asset |
+| `Playback` | `SGWAnim_SequenceListPlayer` | 1753 | child of the MaskChooser; its sequence list was not decoded (UNRESOLVED; `L/re/hit-sequence-names.md:33`, `:54`); the only player in the package | AR:135; `L/re/hit-sequence-names.md:30`, `:33`, `:54`; `F/creature-oneshot-activation.md:24` | confirmed original asset |
 | `BlendByPosture` | `SGWAnim_BlendByPosture` | 1751 | under the posture nodes; the children are the nodes and leaves below | AR:136 | confirmed original asset |
 | `StandingBlendBySpeed` | `AnimNodeBlendBySpeed` | 25 | Constraints [0, 30, 300, 900]; no walk band | AR:136, :138 | confirmed original asset |
 | Random pair | `AnimNodeRandom` | 26, 27 | two nodes; which leaves each holds is UNRESOLVED | AR:136 | confirmed original asset |
@@ -196,4 +196,4 @@ Keys: D1 `L/re/straegis-articulation.md:144-154`; D2 `L/re/straegis-articulation
 | | Evidence class | STRONGLY INFERRED | STRONGLY INFERRED | STRONGLY INFERRED | STRONGLY INFERRED | STRONGLY INFERRED (row CURRENT CIMMERIA IMPLEMENTATION) |
 | | C15 class | confirmed original asset | confirmed original asset | confirmed original asset | confirmed original asset | confirmed original asset |
 
-Keys: E1 `L/re/straegis-articulation.md:144-154`; E2 `L/re/hit-sequence-names.md:14`, `:53-54`, `:61`; `L/re/straegis-articulation.md:187`; E3 `L/registry/bindings-mechanical.md:92`; E4 `L/re/straegis-articulation.md:188`; E5 `L/re/straegis-articulation.md:158`; E6 `L/re/straegis-articulation.md:179`; E7 `F/death-kismet-graph.md:100`; E8 `S/Events/Seed/sequences.sql:209`, `S/Events/Seed/event_sets_sequences.sql:2123`, `S/Entities/Seed/entity_templates.sql:197` (template 78, `event_set_id` 570).
+Keys: E1 `L/re/straegis-articulation.md:144-154`; E2 `L/re/hit-sequence-names.md:14`, `:53-54`, `:61`; `L/re/straegis-articulation.md:187`; `L/registry/bindings-mechanical.md:91`; E3 `L/registry/bindings-mechanical.md:92`; E4 `L/re/straegis-articulation.md:188`; E5 `L/re/straegis-articulation.md:158`; E6 `L/re/straegis-articulation.md:179`; E7 `F/death-kismet-graph.md:100`; E8 `S/Events/Seed/sequences.sql:209`, `S/Events/Seed/event_sets_sequences.sql:2123`, `S/Entities/Seed/entity_templates.sql:197` (template 78, `event_set_id` 570).
