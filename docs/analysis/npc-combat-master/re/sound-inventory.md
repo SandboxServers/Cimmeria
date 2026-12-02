@@ -144,19 +144,21 @@ Which school event belongs to which Straegis attack is **UNRESOLVED**. The bank 
 
 ## Missing-asset table
 
+Outcome per row (NM-C09b, alternative sources and donor uses): [sound-alternatives.md](sound-alternatives.md).
+
 | # | Template | Sound expected | Where looked | Verdict |
 |---|---|---|---|---|
-| M1 | 24, 1395 | SMG hit on target | `KD_WP-Human` (no `HM-Hit_SMG_1A`); `SMG_1A.fev` (no hit event) | absent in client |
-| M2 | 24, 1395 (Jaffa and Goa'uld: 34, 1380, 1381, 211, 82) | pain and death vocals | Human: `KD_VOX-Human` has `Hit_HM*` and `Death_HM*`, bank `animSFX_avatar/vox` has them, but no NPC binding was found. Jaffa and Goa'uld: no VOX KD package; `BS_JaffaMale`, `BS_GoauldMale` hold no FMOD path | Human: present but not activated. Jaffa and Goa'uld: absent in client |
+| M1 | 24, 1395 | SMG hit on target | `KD_WP-Human` (no `HM-Hit_SMG_1A`); `SMG_1A.fev` (no hit event) | absent in client; C09b: reconstruction-proposal |
+| M2 | 24, 1395 (Jaffa and Goa'uld: 34, 1380, 1381, 211, 82) | pain and death vocals | Human: `KD_VOX-Human` has `Hit_HM*` and `Death_HM*`, bank `animSFX_avatar/vox` has them, but no NPC binding was found. Jaffa and Goa'uld: no VOX KD package; `BS_JaffaMale`, `BS_GoauldMale` hold no FMOD path | Human: present but not activated. Jaffa and Goa'uld: absent in client; C09b: recover (human), rebind (Jaffa and Goa'uld) |
 | M3 | 211 | Ashrak blade attack and hit | `KD_WP-Goauld` [76..80], [118..122], [158..162], [199..203], [283..287]; `weapGoa\melee\ashrakblade_1a..5a.fev` exist; ini lines 116 to 120 have no `=` | present but not activated (a client patch to the ini) |
 | M4 | 211 (the Ashrak punch) | `melee_punch/atk/miss`, `melee_punch/atk/hit` | `KD_WP-Goauld` [0..2], [280], [281]; `KD_WP-Jaffa` [0], [514], [515]; `KD_WP-Human` [216], [217]; no `melee_punch` project in the ini or the audio folder; the waves sit inside `melee_gen.fev` | absent in client (no project of that name) |
 | M5 | 4, 77 | `abil_hum/statecast/interupt` | the seed and 132 cooked `.pak` rows; `abil_hum.fev` spells it `interrupt` | present but not activated (misspelled path; fix is a seed string change, owner call) |
 | M6 | 69, 1396 | Goa'uld drone hit on target | `MOB_Goauld_Drone` (no `Hit_*` KD); bank `ribbon_plasma_1a/atk/hit` exists | present but not activated |
-| M7 | 70, 81 | attack, hit, death | `MOB_BattleWalker`, `MOB_AncientDrone`, `KD_MOBs`: no FMOD path; the ini has only two mob projects | absent in client |
-| M8 | 77, 78, 79 | Straegis attack and death | three `MOB_Straegis*` bodies and `KIS-abilities_straegis`: no FMOD path; no Straegis mob FEV | absent in client for body sounds; the beam family is `abil_strae`: present but not activated |
+| M7 | 70, 81 | attack, hit, death | `MOB_BattleWalker`, `MOB_AncientDrone`, `KD_MOBs`: no FMOD path; the ini has only two mob projects | absent in client; C09b: rebind (70 and 81 attack and hit), reconstruction-proposal (death) |
+| M8 | 77, 78, 79 | Straegis attack and death | three `MOB_Straegis*` bodies and `KIS-abilities_straegis`: no FMOD path; no Straegis mob FEV | absent in client for body sounds; the beam family is `abil_strae`: present but not activated; C09b: owner decision (BD-L3) for the beam family, reconstruction-proposal for body sounds |
 | M9 | 76 | ScavDog hit, death, breathe, shake | `mob_scav.fev` has them; no cooked row names `mob_scav/` (NC-05); `MOB_ScavDog`: no FMOD path | present but not activated |
-| M10 | 71, 72, 73, 74, 75, 80 | attack, hit, death | body packages: no FMOD path; no AnimNotify; no mob FEV for any of them | absent in client |
-| M11 | 82 | attack and hit sounds for unarmed melee | `KD_WP-Jaffa` (no Hand2Hand export; Staff_Melee and MEL* KDs are weapon items); `KD_WP-Human` `HM-Hand2Hand_*` are the only unarmed set | absent in client |
+| M10 | 71, 72, 73, 74, 75, 80 | attack, hit, death | body packages: no FMOD path; no AnimNotify; no mob FEV for any of them | absent in client; C09b: reconstruction-proposal |
+| M11 | 82 | attack and hit sounds for unarmed melee | `KD_WP-Jaffa` (no Hand2Hand export; Staff_Melee and MEL* KDs are weapon items); `KD_WP-Human` `HM-Hand2Hand_*` are the only unarmed set | absent in client; C09b: rebind |
 
 ## Corrections to earlier docs
 
