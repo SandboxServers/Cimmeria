@@ -138,12 +138,18 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K04 Titan Heart and base effects patch (D-NM8)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency. Depends: wave K1a merged (NM-K01); NM-D06, NM-D13 merged; `worknotes/k-plan-coordination.md` names the id; the NM-K18 gate closed ([D-NM33](README.md#decisions), [work-packets-k18.md § Gate closure](work-packets-k18.md#gate-closure)).
+- `Host: windows`. Agent: packet-coder. Wave: K1c (moved out of K1b). Status: Done (#2201; patch `020-nm-titan-heart`, not lab-loaded, not signed, not published). Depends: NM-K01 merged; NM-D06, NM-D13 merged; `worknotes/k-plan-coordination.md` names the id; the NM-K18 gate closed ([D-NM33](README.md#decisions), [work-packets-k18.md § Gate closure](work-packets-k18.md#gate-closure)).
 - Branch `npc-combat-master/k04-titan-heart`, worktree `nm-k04` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k04-titan-heart nm-k04`), integration branch `npc-combat-master/k1b-integration`.
 - Commit subject: `feat(client-patch): Straegis Titan Heart and base effects (NM-K04)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-17. Docs rows: Client: `data/client-patches/README.md`.
 
 **Goal.** D-NM8 (approved) as decided: the Titan Heart presentation and the effects of the Titan's base, from the edits `re/titan-restoration.md` (NM-D06) names. The Titan's body animation is NM-K02 and K03 (D-NM24). Server rows the patch needs, if any, are cut as NM-K04a (ids 1676-1677, 3176-3177, contract C3).
+
+**Re-cut 2026-12-02 (`.claude/reports-scratch/NM-K04-cut-2.md`), merged in #2201.**
+- Mini-wave K1c on `npc-combat-master/k04-integration`; merge order T1, T2, T3, K04; one PR. T1 adds `PropertyEdit::Import`, T2 `PropertyEdit::StructArrayElement`, T3 the SGW `BodyComponent` 4-byte header rule (Step 0 had failed on that patcher layout bug; no owner decision).
+- The patch is `020-nm-titan-heart` on `MOB_StraegisTitan.upk`: sockets `Heart` on `Bone_Heart` and `Base` on `Origin` (RECONSTRUCTED), three `BodyParticles` entries in `BodyVisuals[0]`. Zip sha256 B144E04F9FC3180E6446B0AA6D09D3C8452E0C6E1B419C3BAB9593F4AE9905AB.
+- NM-K04a is not cut; C3 ids 1676-1677 and 3176-3177 stay reserved (3176-3177 is a candidate for the DRAttack carrier at the NM-K02 gate, not 3126). E10 is dropped.
+- Not lab-loaded and not signed or published; lab rows L1-L8 (NM-V04, after the user's yes); the owner signs through NM-K10 after the lab-load.
 
 **Gate.** Spec at gate: the architect copies from NM-D06 into this section the package, the exports and the property edits as an `edits.json`, and states whether the Heart needs a server row (then NM-K04a is cut).
 

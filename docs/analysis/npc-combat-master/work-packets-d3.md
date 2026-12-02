@@ -232,7 +232,7 @@
 
 ### NM-D18 NID Guard sound timing and impact (reserved)
 
-- `Host: windows`. Agent: packet-coder. Wave: D3. Status: BlockedDependency. Depends: NM-C09, NM-C11 merged.
+- `Host: windows`. Agent: packet-coder. Wave: D3. Status: BlockedDecision (D-NM49, owner; NM-D18-RE merged in #2200). Depends: NM-C09, NM-C11 merged.
 - Branch `npc-combat-master/d18-nid-sound-impact`, worktree `nm-d18` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d18-nid-sound-impact nm-d18`), integration branch `npc-combat-master/d3-integration`.
 - Commit subject: `fix(seeds): NID shot sound and impact on time (NM-D18)`.
 - Test type: live-DB. Findings: NF-10, NF-11, NF-08. Docs rows: Seeds: row comments; Gameplay: `docs/gameplay/npc-ai.md` if behaviour changes.
