@@ -37,7 +37,9 @@
 //! appends), Struct {struct_name, base?, fields: [{name, array_index?, value}]} (tagged
 //! fields then None; Vector = Float X/Y/Z and Rotator = Int Pitch/Yaw/Roll, raw, absent
 //! fields 0; other atomic structs refused) and StructArrayAppend {struct_name, base?,
-//! elements} (`base` = {export, name, index}, a donor element in the same package). The
+//! elements} (`base` = {export, name, index}, a donor element in the same package) and
+//! StructArrayElement {index, fields} (element `index` of an existing struct array, edited in
+//! place: fields replace or insert; an append field extends that element's own array). The
 //! first error writes nothing.
 //!
 //! `roundtrip` rewrites a package uncompressed with no content change.

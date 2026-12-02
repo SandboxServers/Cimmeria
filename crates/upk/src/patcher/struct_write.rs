@@ -63,7 +63,7 @@ fn bad(msg: impl Into<String>) -> UpkError {
 }
 
 /// Type name and struct name of a field value, for its tag.
-fn type_of(edit: &PropertyEdit) -> Result<(&'static str, Option<&str>)> {
+pub(super) fn type_of(edit: &PropertyEdit) -> Result<(&'static str, Option<&str>)> {
     use PropertyEdit as E;
     Ok(match edit {
         E::Int(_) => ("IntProperty", None),
@@ -77,16 +77,22 @@ fn type_of(edit: &PropertyEdit) -> Result<(&'static str, Option<&str>)> {
         E::NameArray(_)
         | E::ObjectArray(_)
         | E::ObjectArrayAppend(_)
-        | E::StructArrayAppend { .. } => ("ArrayProperty", None),
+        | E::StructArrayAppend { .. }
+        | E::StructArrayElement { .. } => ("ArrayProperty", None),
         E::Struct { struct_name, .. } => ("StructProperty", Some(struct_name)),
         E::CopyFrom { .. } => return Err(bad("CopyFrom is not accepted inside a struct field")),
     })
 }
 
-/// One complete tag (header, struct name when any, value) for a field.
-pub(super) fn field_bytes(session: &mut PatchSession, f: &FieldEdit) -> Result<Vec<u8>> {
+/// One complete tag (header, struct name when any, value) for a field. `base` is
+/// the field's existing value, when the field replaces or extends one.
+pub(super) fn field_bytes(
+    session: &mut PatchSession,
+    f: &FieldEdit,
+    base: Option<&[u8]>,
+) -> Result<Vec<u8>> {
     let (ty, sname) = type_of(&f.value)?;
-    let value = super::property_encode::encode(session, &f.value, None, None)?;
+    let value = super::property_encode::encode(session, &f.value, None, base)?;
     let size = if ty == "BoolProperty" {
         0
     } else {
@@ -184,7 +190,7 @@ fn element_bytes(
                 f.name
             )));
         }
-        let bytes = field_bytes(session, f)?;
+        let bytes = field_bytes(session, f, None)?;
         match tags
             .iter_mut()
             .find(|(n, i, _)| *n == key && *i == f.array_index)
@@ -312,7 +318,7 @@ pub(super) fn encode_struct_array_append(
 }
 
 /// `value` must be a count and exactly that many tagged-list elements.
-fn check_struct_array(session: &PatchSession, value: &[u8]) -> Result<()> {
+pub(super) fn check_struct_array(session: &PatchSession, value: &[u8]) -> Result<()> {
     let not = || bad("existing property is an array but not a struct array");
     let count = value.get(..4).map_or(-1, LittleEndian::read_i32);
     if count < 0 {

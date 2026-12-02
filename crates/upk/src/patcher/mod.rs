@@ -30,6 +30,7 @@ mod property_remap;
 pub mod property_values;
 pub mod property_write;
 pub mod raw_tables;
+mod struct_elem;
 pub mod struct_write;
 pub mod subtree_verified;
 pub mod verify;

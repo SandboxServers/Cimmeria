@@ -185,7 +185,7 @@ fn properties_bytes(s: &mut PatchSession, fields: &[FieldEdit]) -> Result<Vec<u8
             return bad(format!("property {} is given twice", f.name));
         }
         seen.push(key);
-        out.extend(field_bytes(s, f)?);
+        out.extend(field_bytes(s, f, None)?);
     }
     let none = s.ensure_name_with_flags("None", NAME_LOAD_MASK);
     out.extend_from_slice(&none.to_le_bytes());

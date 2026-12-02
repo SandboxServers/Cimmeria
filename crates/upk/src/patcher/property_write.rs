@@ -73,6 +73,14 @@ pub enum PropertyEdit {
         base: Option<DonorElement>,
         elements: Vec<Vec<FieldEdit>>,
     },
+    /// `ArrayProperty` of structs: element `index` of the existing array edited in
+    /// place (each field replaced, or inserted before the element's `None`; an
+    /// ObjectArrayAppend/StructArrayAppend field extends the element's own value).
+    /// Every other element and tag is kept. An absent property is an error.
+    StructArrayElement {
+        index: usize,
+        fields: Vec<FieldEdit>,
+    },
 }
 
 /// `export` is a 1-based export ref (> 0), like the refs inside the package.
@@ -232,6 +240,7 @@ fn resolve(
         PropertyEdit::Str(_) => plain("StrProperty"),
         PropertyEdit::ObjectArray(_) | PropertyEdit::ObjectArrayAppend(_) => plain("ArrayProperty"),
         PropertyEdit::StructArrayAppend { .. } => plain("ArrayProperty"),
+        PropertyEdit::StructArrayElement { .. } => plain("ArrayProperty"),
         PropertyEdit::Struct { struct_name, .. } => {
             Ok(("StructProperty".into(), Some(struct_name.clone()), None))
         }

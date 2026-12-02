@@ -73,6 +73,9 @@ pub(super) fn encode(
                 base,
             )?
         }
+        PropertyEdit::StructArrayElement { index, fields } => {
+            v = super::struct_elem::encode_struct_array_element(session, base, *index, fields)?
+        }
     }
     Ok(v)
 }
