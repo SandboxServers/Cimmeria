@@ -241,20 +241,109 @@ Source key: "AP" = `L/registry/aggro-presentation.md`; "S01" = `L/re/state-trans
 
 ## 10. Issues (§ 5.8)
 
-PENDING (NM-D34-T4)
+Key: `L` = `docs/analysis/npc-combat-master/`; "TR" = `L/re/titan-restoration.md`; "NC" = `L/registry/npc-completion.md`; "CPR" = `L/client-patch-requirements.md`; "RD" = `L/registry/roster-defects-creatures-pets.md`; "OD" = `L/owner-decisions.md`. Observation 2.1 is the combat timing observation and 2.2 the turning observation (NC:33 says both concern every combat NPC; that mapping is STRONGLY INFERRED). NC:57 and NC:280 list both as open for 79 and 1570. The evidence class in each cell is the dossier's class, never above STRONGLY INFERRED. Client change follows D-NM29 (OD:19): `yes: maintainer decision` or `no`. D-NM8 and D-NM24 (OD:223, OD:232) already approve the Titan animation and Heart patch, so the cell notes them. Every Result is `not tested`. Owner packets are cited as TR names them; whether each has merged was not established in the files read (see Open items).
+
+| Id | Issue | Evidence (class) | Root cause | Required correction | Owning packet | Dependencies | Client change needed | Verification | Result |
+|---|---|---|---|---|---|---|---|---|---|
+| T79-01 | The Titan plays no idle, walk or run clip: no AnimSet or AnimTree is bound to the mesh | Obs 2.1 and 2.2; TR:26, TR:28-29; CPR:24 (CP-01). STRONGLY INFERRED (binding); source label: ORIGINAL CLIENT VERIFIED for the assets | No seed row can bind an AnimSet to the mesh | Client patch: bind AnimSet 29 and AnimTree 30 to BodySet 32 (E1, E2) | NM-K02 | NM-K14 verify | yes: maintainer decision (covered by D-NM8 and D-NM24) | Lab row after the patch; none assigned | not tested |
+| T79-02 | BodySet 32 has no `AnimationTreeName` and no `BodyStances`, and the patch tool has no string variant for the first | Obs 2.1; TR:27, TR:52; CPR:24. STRONGLY INFERRED (field identity) | The properties are absent from the shipped package | Write both properties; the string case needs a K01 extension or a ruling | NM-K02 | T79-09 (U2); D-NM27 ruling rule for an edit that fails | yes: maintainer decision (D-NM24) | `upk_patch verify`, then lab load | not tested |
+| T79-03 | Melee, ranged and tasker attack clips (`DMelee_FINAL`, `DRAttack_FINAL`, `CreateTasker`, `DentonateTasker_FINAL`) are not in the tree | Obs 2.1; TR:30-31, TR:35; § 3 clip rows. STRONGLY INFERRED (play path) | The clips sit in the AnimSet but not in the tree, and no node plays them | Client edits E1-E4 so the seed one-shots 3030-3033 can play | NM-K02 | T79-01, T79-07 | yes: maintainer decision (D-NM24) | Lab row, ability use against a target | not tested |
+| T79-04 | `sHit` is not in the tree and no hit one-shot is seeded | TR:32; § 3 `sHit` table; CPR:25 (CP-02). STRONGLY INFERRED | No server row spawns a hit reaction; the client has no node for it | A seeded hit one-shot (server gap) and edits E3, E4, E8 | NM-K03 | T79-01 | yes: maintainer decision (D-NM24) | Lab row, take a hit | not tested |
+| T79-05 | No death node exists in the tree; `Death` (10.967 s) cannot play | TR:33, TR:64, TR:125. UNRESOLVED (node) | The original death design is unknown (U3) | A death node (E6), blocked until U3 is answered | NM-K03 | U3 | yes: maintainer decision (D-NM24) | Lab row, kill the Titan | not tested |
+| T79-06 | The 50 percent phase transition and the damaged set (`DTransition`, `DIdle1`, `DRunF`) have no play path | TR:34, TR:38, TR:65; CPR:25. UNRESOLVED (D-branch), STRONGLY INFERRED (transition path) | No `D*` branch in the tree; the phase code spawns nothing | One-shot for `DTransition` and a `D*` locomotion branch (E7), blocked on U3 | NM-K03 | U3 | yes: maintainer decision (D-NM24) | Lab row, drop the Titan below 50 percent | not tested |
+| T79-07 | The `PlaybackChooser` and `Playback` mask nodes (E3) are blocked | TR:54, TR:128. UNRESOLVED | NR-41b H1 and NX-07 U5 are open | Answer both, then cut E3 | NM-K02 | NR-41b H1; NX-07 U5 | yes: maintainer decision (D-NM24) | Re-verify packet, then lab | not tested |
+| T79-08 | Does the client turn a remote Titan at `RotationRate` 20000? Unanswered (U5) | Obs 2.2; TR:14, TR:127; § 8. STRONGLY INFERRED (client does not use `RotationRate` for a remote pawn) | The remote yaw path is not confirmed in the client | Settle U5; § 8 states the rule only as STRONGLY INFERRED | NM-T01 follow-up | U5 | no | Lab turn trace with the user's yes | not tested |
+| T79-09 | Is BodySet `+0x74` the `AnimationTreeName` property, and which tree does an absent property read as (U2)? | TR:124; § 8 AnimTree source row. UNRESOLVED | The field identity and the `Default__BodySet` default conflict are not probed | Probe `+0x74` on the Fighter's BodySet (NM-V03 line) | NM-V03 | none | no | NM-V03 probe line (TR:124) | not tested |
+| T79-10 | Does the live Titan have no AnimTree and zero AnimSets (U1)? | TR:123; TR:12. STRONGLY INFERRED (bind-pose result) | Never probed in a live client | Probe mesh `+0x2a0` and `+0x2fc`, and take a screenshot | NM-V03 | none | no | NM-V03 probe line (TR:123) | not tested |
+| T79-11 | Compressed packages were not scanned (U4); the original data may hold more Titan assets | TR:126. UNRESOLVED | The byte scan covered uncompressed packages only | Scan the compressed packages, or propose a re-verify packet | none | none | no | Re-verify packet | not tested |
+| T79-12 | The Heart, Base and Idle effects (`Str-TitanHeart`, `Str-TitanBase`, `Str-TitanIdle`) have no carrier | TR:37; CPR:26 (CP-03); § 6 Body-mounted and Ambient rows. STRONGLY INFERRED (placement) | No socket and no `BodyParticles` entry exist; the BodySet offers `Origin` only | Add `BodyParticles` entries (sockets UNRESOLVED) | NM-K04 | D-NM8 | yes: maintainer decision (D-NM8, D-NM24) | Lab row, look at the Titan | not tested |
+| T79-13 | The damaged-phase effects (`Str-TitanHeartD`, `Str-TitanIdleD`) never spawn | TR:38; RD:38. STRONGLY INFERRED (trigger) | The 50 percent phase change spawns no particle system | Client carrier (NM-K04) and a server trigger | NM-K04 | T79-06, D-NM8 | yes: maintainer decision (D-NM8) | Lab row at the phase change | not tested |
+| T79-14 | The ranged beam aims at the source, not the target: ability 3501 uses `Effect_Source` in event set 1551 | TR:36, TR:80 onward (§ 4 beam rows). RECONSTRUCTED (new row), STRONGLY INFERRED (graph reading) | The seeded sequence 3031 targets the wrong actor | A server row using the generic beam-source graph (block 1615, sequence 3125) | NM-D13 | none | no | Lab row, ranged attack | not tested |
+| T79-15 | The tasker (3502) spawns no minion and the detonation (3503) has no area or damage shape | TR:35; § 4 and § 6 tasker rows. UNRESOLVED | No minion exists in the client or the sources | Architect ruling on the minion; the animation follows T79-03 | architect | T79-03 | no | Architect ruling | not tested |
+| T79-16 | Combat log names for abilities 3500-3503 are unresolved; the client shows `<Unknown Ability>` | TR:40; RD:37. UNRESOLVED | No original ability exists to name | Apply the log-name method of `L/worknotes/nm-d02-log-names.md` | NM-E08 | NM-E05 to E07 | no | Lab row, read the combat log | not tested |
+| T79-17 | The target portrait and bars for the Titan are not checked | TR:41. UNRESOLVED | Not in the cited sources | Step-3 check of the candidate packets named there | NM-A04, A08, A13, K06 | none | no | Lab row, target the Titan | not tested |
+| T79-18 | Combat reset and effect cleanup: whether the end branch of the effect-removed event ends a loop is open | TR:42. UNRESOLVED | A self-applied loop is not seeded | Server code for reset and cleanup | NM-A12, NM-B08 | NM-A22 (per work-packets-r3b.md:330) | no | Lab row, reset the Titan | not tested |
+| T79-19 | Melee reach 7.2 m comes from a 3.0 m plus 4.2 m box half-width; the 34 UU script default must not be used | TR:39; `L/work-packets-r3b.md:333`. STRONGLY INFERRED | Reach and chase stop need a runtime or per-body source | Server code reading the per-body source | NM-B03, NM-B04 | NM-B10 | no | Lab row, melee at range | not tested |
+| T79-20 | Original preparation, recovery and hit or crit values for the Titan are unknown; timing is cooldown expiry only (obs 2.1) | § 4 Preparation, Recovery and Hit rows; NC:57. UNRESOLVED | No original ability was cooked | Re-verify packet to look for original timing | none | none | no | Re-verify packet | not tested |
+| T79-21 | No Titan sound cue is bound or found: the FMOD banks hold no Titan, tasker or beacon event | § 5 rows; the SE searches in § 5. STRONGLY INFERRED (per the findings doc's own label) | The cues were not cooked, or are in another distribution | A sound plan, or a ruling that the cues cannot be recovered | none | D-NM39 for aggro cues | yes: maintainer decision | Re-verify packet | not tested |
+| T79-22 | Original identity, placement, rank, level, health, focus and other stats are unknown | § 1 and § 7 UNRESOLVED rows | No source states an original value | Re-verify packet; keep the seed values labelled RECONSTRUCTED | none | none | no | Re-verify packet | not tested |
+| T79-23 | The original AI selection, priority and the behaviour when an ability cannot run are unknown; the melee against ranged choice at 7.2 m is inferred | § 4 NPC-level rows. UNRESOLVED | Only the current server code is described, by its source docs | Architect cut of the selection rule | NM-E05 | none | no | Lab row, move the Titan across 7.2 m | not tested |
+| T79-24 | Aggro presentation: no effect, cue or colour change on entering combat is evidenced | § 9; § 6 Aggro row. UNRESOLVED | None found; D-NM39 is open | Await D-NM39 | none | D-NM39 | yes: maintainer decision | Re-verify packet | not tested |
+| T79-25 | The effective client collision radius and the physics box frame are unknown | § 2 size rows; § 7 collision row. UNRESOLVED | The native apply may overwrite the 34 UU default | Probe the radius in a live client | NM-B04 | NM-B10 | no | Probe line, lab with the user's yes | not tested |
+| T79-26 | Ambient, aggro, telegraph, area-indicator, status and projectile effects: none found | § 6 rows. UNRESOLVED | No evidence in the 17 particle systems | Re-verify packet | none | none | no | Re-verify packet | not tested |
+| T79-27 | No draw scale is evidenced: "35.15" is an eye height, not a scale | § 2 scale row; § 1 original placement row. UNRESOLVED | No map placement was searched for a scale | Look for a draw scale in map placements (NX-05, per the assets findings) | none | none | no | Re-verify packet | not tested |
 
 ## 11. Contract C17 stages
 
-PENDING (NM-D34-T4)
+No stage is filled by this packet. Every cell is blank, `n/a` with a reason, or carries the reason it stays blank. Stages 9 and 10 are blank because nothing ran.
+
+| Stage | Template 79 | Reason |
+|---|---|---|
+| 1 | blank | Filled at merge by the orchestrator (merge date and PR). |
+| 2 | blank | The dossier carries no label above STRONGLY INFERRED; a re-verify packet against `L/re/titan-restoration.md` and the assets findings would fill it. |
+| 3 | blank | As stage 2. |
+| 4 | blank | No merged PR implemented a Titan row and its test in the sources read. |
+| 5 | blank | As stage 4. |
+| 6 | blank | The Titan has client patch rows CP-01 to CP-03 (CPR:24-26); none is built. |
+| 7 | blank | As stage 6. |
+| 8 | blank | Nothing was run. |
+| 9 | blank | Needs the original client and a lab result file under the V5-V7 lab rules, with the user's yes. |
+| 10 | blank | Nothing was run. |
+
+| Template | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1570 (lineup copy of 79; same body and set 360) | blank | blank | blank | blank | blank | blank | blank | blank | blank | blank |
 
 ## 12. Completion disposition
 
-PENDING (NM-D34-T4)
+`Open`: T79-01 to T79-27. NC:57 and NC:280 already list observations 2.1 and 2.2 as open for 79 and 1570. Nothing in this dossier was tested in the game.
 
 ## 13. Deficiency table
 
-PENDING (NM-D34-T4)
+Rows follow the D34 amendment: one row per § 10 issue, then one row per further `UNRESOLVED` field that is a gap. An owner packet is cited only as the ledger names it in TR; its merge status was not established, so a gap that is still open after an owner merges returns as `new packet`. The architect cuts the proposed packets later.
+
+| Gap | Disposition | Detail |
+|---|---|---|
+| T79-01 AnimSet and AnimTree unbound | existing packet NM-K02 | TR:26; E1, E2 |
+| T79-02 BodySet properties absent | existing packet NM-K02 | TR:27; the string variant is a K01 gap |
+| T79-03 Attack clips not in the tree | existing packet NM-K02 | TR:30-31, TR:35 |
+| T79-04 `sHit` unplayable, no hit one-shot | existing packet NM-K03 | TR:32; the seeded hit row is a server gap |
+| T79-05 No death node | blocked: U3 | TR:125; NM-K03 waits |
+| T79-06 Phase transition and `D*` branch | blocked: U3 | TR:34, TR:38 |
+| T79-07 Mask nodes (E3) | blocked: NR-41b H1 and NX-07 U5 | TR:128 |
+| T79-08 Remote turn rate (U5) | new packet (proposed: remote-NPC turn rate probe in a live client) | TR:127 |
+| T79-09 `+0x74` identity (U2) | existing packet NM-V03 | TR:124 |
+| T79-10 Live Titan has no tree (U1) | existing packet NM-V03 | TR:123 |
+| T79-11 Compressed packages unscanned (U4) | new packet (proposed: Titan compressed-package scan) | TR:126 |
+| T79-12 Heart, Base, Idle carriers | existing packet NM-K04 | TR:37; D-NM8 |
+| T79-13 Damaged-phase effects | new packet (proposed: Titan damaged-phase effect trigger, server side) | TR:38; the client carrier stays with NM-K04 |
+| T79-14 Beam aims at the source | existing packet NM-D13 | TR:36 |
+| T79-15 Tasker minion and detonation shape | blocked: architect ruling on the minion (TR:35) | |
+| T79-16 Combat log names | existing packet NM-E08 | RD:37 |
+| T79-17 Target portrait and bars | new packet (proposed: Titan target-frame portrait and bars check) | TR:41 |
+| T79-18 Reset and cleanup | existing packet NM-A12 | TR:42; NM-B08 shares it |
+| T79-19 Melee reach source | existing packet NM-B04 | TR:39; NM-B03 shares it |
+| T79-20 Original timing values | new packet (proposed: Titan original-timing re-verify) | § 4 |
+| T79-21 Titan sound cues | new packet (proposed: Titan sound plan) | § 5 |
+| T79-22 Original identity and stats | new packet (proposed: Titan identity and stats re-verify) | § 1, § 7 |
+| T79-23 AI selection rule | new packet (proposed: Titan ability-selection rule) | § 4 |
+| T79-24 Aggro presentation | blocked: D-NM39 | § 9 |
+| T79-25 Effective collision radius | new packet (proposed: Titan collision radius probe) | § 2 |
+| T79-26 Missing effect kinds | new packet (proposed: Titan effects re-verify) | § 6 |
+| T79-27 Draw scale | new packet (proposed: Titan draw scale in map placements) | § 2 |
+| Original placement (§ 1) | new packet (proposed: Titan original placement search) | cosmetic gap |
+| Rank, boss or not (§ 1) | blocked: D-NM39 | The text key suggests a boss; a reading of a name only |
+| Per-child blend times (`BlendBySpeed`) | new packet (proposed: Titan tree blend-time read) | `straegis-titan-79-animation.md` row 7 of the idle, walk and run tables |
+| Corpse hold after `Death` | blocked: U3 | Animation file, corpse row |
+| Original template identity | new packet (proposed: Titan identity re-verify) | § 1 |
+| Test-only values (damage 30 and 25, cooldowns 3 and 4 s) | approved reconstruction D-NX3 | Set 360 is RECONSTRUCTED; D-NX3 is the decision id § 1 cites for the set (grep of `owner-decisions.md` found no D-NX3 entry, so the id is as the source docs cite it). TEST ONLY / NOT TESTED LIVE |
 
 ## Open items
 
-PENDING (NM-D34-T4)
+TEST ONLY / NOT TESTED LIVE applies to the whole dossier. No game, client, lab or Ghidra run backs any row, and every result is `not tested`.
+
+- Lab gate owed: C17 stage 9 needs the original client and a lab result file under the V5-V7 lab rules, with the user's yes. Stages 9 and 10 stay blank.
+- Never tested: every § 10 verification; the live Titan tree probes (U1, U2); the remote turn rate (U5); the Titan effects; the Titan sound; the 50 percent phase; the melee against ranged switch at 7.2 m.
+- Owner packet status: the files read here do not give the merge status of NM-K02, K03, K04, D13, B03, B04, A12, B08 or E08. `work-packets-gate2.md:16` lists NM-E05 as Ready. A reader must check the ledger before treating an `existing packet` row as live.
+- Raising any label above STRONGLY INFERRED needs a separate re-verify packet; this dossier proposes several (§ 13).
+- Orchestrator after merge: fill C17 stage 1 for 79 and 1570, update the M02 row in `L/registry/npc-completion.md` and the Dossiers index in `L/npc/README.md`, and ask the architect to cut the proposed packets.
