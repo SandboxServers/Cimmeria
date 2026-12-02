@@ -49,3 +49,24 @@ fn message_loop_drains_due_projectile_hits() {
         "run_cell_loop must call drain_due_hits outside a comment"
     );
 }
+
+/// NM-A25: the loop must feed the measured gap to the movement tick. Revert
+/// proof: pass 1.0 and this fails.
+#[test]
+fn message_loop_steps_npc_movement_by_the_catch_up_scale() {
+    let src = include_str!("../message_loop.rs");
+    let live = |needle: &str| {
+        src.lines().any(|l| {
+            let l = l.trim_start();
+            !l.starts_with("//") && l.contains(needle)
+        })
+    };
+    assert!(
+        live("npc_movement_tick_scaled(&mut space_mgr, step_scale)"),
+        "the loop must pass step_scale to npc_movement_tick_scaled"
+    );
+    assert!(
+        live("movement_step_scale(started.saturating_duration_since(prev))"),
+        "the loop must measure the gap since the previous tick"
+    );
+}

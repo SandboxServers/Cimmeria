@@ -34,3 +34,11 @@ Test blocked: colo read not supplied. It was skipped by the brief (optional); no
 ## A25 gate
 
 A25 gate: open. Reason: the code reading finds a fixed-step consumer (NPC movement, `npc_movement.rs:149-151`), which opens the gate on its own. The colo read was not run, so the gate rests on the code reading alone; the 2x `TICK_PERIOD` threshold in the colo data was not checked.
+
+## NM-A25 (option b)
+
+- D-NM47 points 1-2: `tick_interval()` sets `MissedTickBehavior::Delay`, so a slow tick is not followed by a burst of missed ticks. `TICK_PERIOD` is unchanged and no second timer was added. The NPC movement tick (fixed step) covers the elapsed periods after a stall: scale 1.0 up to one period plus 5 ms, then the elapsed periods, capped at 4.0. The scale multiplies the distance stepped; the speed sent is unchanged and the vertical speed divides by the step's duration.
+- D-NM47 points 3-4: counter-based cadences (AI turn, regen, respawn, vitals) stay counted in ticks and are delayed by a stall, not repeated. Facing is not scaled. Both are accepted losses.
+- Tests: `a_slow_tick_is_not_followed_by_a_burst`, `the_step_scale_counts_missed_periods_up_to_four`, `a_catch_up_tick_steps_the_elapsed_periods_at_the_same_speed`, `a_catch_up_step_snaps_to_a_waypoint_inside_it`, `scale_one_is_todays_step`, `vertical_speed_divides_the_rise_by_the_step_duration`, `message_loop_steps_npc_movement_by_the_catch_up_scale`.
+- Revert proofs: removing the `set_missed_tick_behavior` line fails `a_slow_tick_is_not_followed_by_a_burst` with "missed ticks burst after the stall". Setting `step = move_speed` fails `a_catch_up_tick_steps_the_elapsed_periods_at_the_same_speed` (left 5.0, right 20.0).
+- TEST ONLY / NOT TESTED LIVE.
