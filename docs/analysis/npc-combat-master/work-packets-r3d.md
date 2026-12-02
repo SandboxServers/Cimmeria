@@ -7,16 +7,17 @@
 | Packet | Wave | Agent | Size | Status | Depends | What (scope point) |
 |---|---|---|---|---|---|---|
 | NM-E20 | E2 | packet-coder | ~30k | Ready | none | Search for the 312-template inventory and diff it against the register (1) |
-| NM-A24 | A6 | packet-coder | ~35k | Ready | none | Tick-burst evidence and a pinning test; gate for A25 (2, H1) |
-| NM-A25 | A6 | packet-coder | ~30k | BlockedDependency | NM-A24 merged with its gate `open` | Missed-tick behaviour fix, conditional (2, H1) |
-| NM-A26a | A6 | game-archaeology-specialist | ~40k | Ready | none | Client sequence replay, cancellation and drop thresholds (RE) (2, S3, S6) |
-| NM-A26b | A6 | game-archaeology-specialist | ~40k | Ready | none | CombatQueue drain, mid-sequence facing, the unread NPC scripts, U1 (RE) (2, S4, S5) |
-| NM-A27 | A6 | packet-coder | ~35k | BlockedDependency | wave A4 merged | Exactly one Source sequence per witness per launch (test) (2, S6) |
-| NM-C15a | C4 | packet-coder | ~30k | Ready | none | Census of the Editor-download asset tree ([work-packets-c4.md](work-packets-c4.md)) (3) |
-| NM-C09b | C4 | packet-coder | ~40k | BlockedDependency | NM-C15a merged | Alternative sound sources for the absent rows (3) |
-| NM-C13c | C4 | packet-coder | ~40k | BlockedDependency | NM-C15a merged | Animation donors, hit keys, ability-id candidates (3) |
+| NM-A24 | A6 | packet-coder | ~35k | Done (#2159) | none | Tick-burst evidence and a pinning test; gate for A25 (2, H1) |
+| NM-A25 | A6 | packet-coder | ~30k | Ready | NM-A24 merged (#2159), gate open | Missed-tick behaviour fix, conditional (2, H1) |
+| NM-A26a | A6 | game-archaeology-specialist | ~40k | Done (#2172) | none | Client sequence replay, cancellation and drop thresholds (RE) (2, S3, S6) |
+| NM-A26b | A6 | game-archaeology-specialist | ~40k | Done (#2175) | none | CombatQueue drain, mid-sequence facing, the unread NPC scripts, U1 (RE) (2, S4, S5) |
+| NM-A27 | A6 | packet-coder | ~35k | Done (#2181) | wave A4 merged | Exactly one Source sequence per witness per launch (test) (2, S6) |
+| NM-A31 | A6 | packet-coder | not stated | Done (#2183) | NM-A27 merged (#2181) | Drop an NPC projectile whose caster died in flight (2, S6; NM-A27 ruling) |
+| NM-C15a | C4 | packet-coder | ~30k | Done (#2170) | none | Census of the Editor-download asset tree ([work-packets-c4.md](work-packets-c4.md)) (3) |
+| NM-C09b | C4 | packet-coder | ~40k | Done (#2179) | NM-C15a merged | Alternative sound sources for the absent rows (3) |
+| NM-C13c | C4 | packet-coder | ~40k | Done (#2180) | NM-C15a merged | Animation donors, hit keys, ability-id candidates (3) |
 
-Plus the amendments at the end of this file (NM-V01, E13, D18, G07, client-patch-requirements § 3, contract C15), which meet dispatch rule 11 for those packets. Totals after this file: 167 packets.
+Plus the amendments at the end of this file (NM-V01, E13, D18, G07, client-patch-requirements § 3, contract C15), which meet dispatch rule 11 for those packets. Totals after this file: 167 packets (168 with NM-A31, added at A6 after #2181).
 
 Not a packet: the H6 first-use hitch fix. If NM-A24 or NM-G03 confirms that first-use effect loading causes a hitch, the fix is a client-side preload, routed to BD-L6, not to a packet. Suppressing EntityMoved when nothing changed is rejected, not deferred: avatar updates are unreliable and self-correcting (`crates/base-world-entry/src/base/world_entry/cell_dispatch/aoi.rs` lines 312-314, the NM-D12 note).
 
@@ -166,7 +167,7 @@ Common to every packet in this file and in [work-packets-c4.md](work-packets-c4.
 
 ### NM-A25 Missed-tick behaviour (conditional)
 
-- `Host: windows`. Agent: packet-coder. Wave: A6. Status: BlockedDependency. Depends: NM-A24 merged into `a6-integration` with `A25 gate: open`. A closed gate closes this packet with no change (Done, no PR content).
+- `Host: windows`. Agent: packet-coder. Wave: A6. Status: Ready. Depends: NM-A24 merged (#2159) with `A25 gate: open` (met, per the #2159 commit message; code reading only, the colo read was not run). A closed gate closes this packet with no change (Done, no PR content).
 - Branch `npc-combat-master/a25-missed-tick`, worktree `nm-a25` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/a25-missed-tick nm-a25`), integration branch `npc-combat-master/a6-integration`. `<wt>` = `nm-a25`, `<int>` = `a6-integration`, `<ID>` = `NM-A25`.
 - Commit subject: `fix(cell): do not burst missed ticks after a slow tick (NM-A25)`.
 - Test type: unit, plus a revert proof. Docs row: the cell tick section of `docs/architecture/` if one exists (`git grep -n -i "TICK_PERIOD\|tick loop" -- docs/architecture`), otherwise `worknotes/nm-a24-tick.md` (append a § NM-A25 paragraph).
@@ -259,6 +260,17 @@ Do not change `TICK_PERIOD`. Do not add a second timer.
 **Lane, in order.** fmt, clippy on `-p cimmeria-cell`; `pwsh tools/build-lane/lane.ps1 cargo nextest run -p cimmeria-cell presentation_once`.
 
 **Acceptance.** A27-1: three cases green, or a `failed` report naming each red case.
+
+## Amended by the NM-A27 ruling
+
+NM-A27 (#2181) merged test-only. Its case 3 (the NPC dies mid-cast, nothing lands after) was red for an NPC projectile whose caster died in flight, so under the red-case rule above the fix became a ruling (D-NM46) and a new packet, NM-A31. The A6 merge order is now A26a, A26b, A24, A27, A31, then A25 (conditional on A24, now merged; its gate state is read from the A24 evidence).
+
+### NM-A31 Drop an NPC projectile whose caster died in flight
+
+- `Host: windows`. Agent: packet-coder. Wave: A6. Status: Done (#2183, merged; not tried in the game or the lab). Depends: NM-A27 (#2181) merged, so the BlockedDependency on A27 is cleared.
+- Ruling (D-NM46): a projectile in flight whose NPC caster died is dropped with reason `caster_dead`, the same as a despawned caster. Accepted edge: an NPC respawning under the same entity id before the bolt lands.
+- As merged: the in-flight drop path treats a dead caster like a missing one; three tests pin it: a4_checks::a_hit_in_flight_when_the_caster_dies_is_dropped, projectile_travel::hit_is_dropped_when_the_caster_died_in_flight, and the un-ignored NM-A27 case presentation_once::a_caster_dying_mid_flight_sends_no_hit_sequence. Server-only; no client patch, no seed change.
+- Companions: [NM-A27](#nm-a27-exactly-one-source-sequence-per-witness-per-launch), [README § Decisions](README.md#decisions) (D-NM46).
 
 ## Contract C15 amendment (asset trees)
 
