@@ -46,7 +46,7 @@ fn thousands(n: usize) -> String {
     let digits = n.to_string();
     let mut out = String::new();
     for (i, c) in digits.chars().enumerate() {
-        if i > 0 && (digits.len() - i) % 3 == 0 {
+        if i > 0 && (digits.len() - i).is_multiple_of(3) {
             out.push(',');
         }
         out.push(c);
@@ -86,7 +86,10 @@ fn committed_k04_delta_carries_no_package_bytes() {
     let (r, mut z) = recipe(ID);
     let delta = entry(&mut z, &r.ops[0].delta);
     let (_, _, extra, _) = bsdiff_blocks(&delta);
-    assert!(extra <= EXTRA_BOUND, "extra block is {extra} compressed bytes");
+    assert!(
+        extra <= EXTRA_BOUND,
+        "extra block is {extra} compressed bytes"
+    );
     assert!(delta.len() < 64 * 1024, "delta is {} bytes", delta.len());
 }
 
@@ -122,9 +125,17 @@ fn the_k04_edit_files_name_the_three_original_systems() {
         let import = &field(item, "ParticleSystem")["Import"];
         assert_eq!(import["package"], "Straegis-VFX");
         system_names.push(import["name"].as_str().unwrap().to_string());
-        socket_names.push(field(item, "SocketName")["Str"].as_str().unwrap().to_string());
+        socket_names.push(
+            field(item, "SocketName")["Str"]
+                .as_str()
+                .unwrap()
+                .to_string(),
+        );
     }
-    assert_eq!(system_names, ["Str-TitanHeart", "Str-TitanBase", "Str-TitanIdle"]);
+    assert_eq!(
+        system_names,
+        ["Str-TitanHeart", "Str-TitanBase", "Str-TitanIdle"]
+    );
     assert_eq!(socket_names, ["Heart", "Base", "Heart"]);
 
     let spec = edit_file("MOB_StraegisTitan.spec.json");
@@ -250,7 +261,12 @@ fn real_client_titan_heart() {
     assert_eq!(names(&elem), names(&stock_elem));
     for p in elem.iter().filter(|p| p.name != "BodyParticles") {
         let same = stock_elem.iter().find(|s| s.name == p.name).unwrap();
-        assert_eq!(format!("{:?}", p.value), format!("{:?}", same.value), "{}", p.name);
+        assert_eq!(
+            format!("{:?}", p.value),
+            format!("{:?}", same.value),
+            "{}",
+            p.name
+        );
     }
     let particles = match &prop(&elem, "BodyParticles").value {
         PropValue::Array(bytes) => bytes,
@@ -273,7 +289,13 @@ fn real_client_titan_heart() {
     for (item, (socket, system)) in items.iter().zip(want) {
         assert_eq!(
             names(item),
-            ["BodySlot", "SocketName", "ParticleSystem", "bHidden", "InstanceParameters"]
+            [
+                "BodySlot",
+                "SocketName",
+                "ParticleSystem",
+                "bHidden",
+                "InstanceParameters"
+            ]
         );
         assert_eq!(text(&prop(item, "SocketName").value), socket);
         let PropValue::Object(r) = prop(item, "ParticleSystem").value else {
