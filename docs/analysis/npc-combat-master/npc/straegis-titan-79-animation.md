@@ -52,6 +52,7 @@ The AnimSet lists exactly twelve sequences, so every kind below has no sequence 
 ## Per-clip tables (the 14 fields)
 
 Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15 class under each table. Field 14 reads `not tested` in every table.
+
 ### 3.1 `sIdle1` (export 25)
 
 | # | Field | Finding | Source |
@@ -72,6 +73,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 14 | Actual verification status | `not tested` | n/a |
 
 **Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence and the tree; the play path is STRONGLY INFERRED).
+
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.2 `sWalkF` (export 24)
@@ -94,6 +96,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 14 | Actual verification status | `not tested` | n/a |
 
 **Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence and the tree; the play path is STRONGLY INFERRED).
+
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.3 `sRunF` (export 20)
@@ -116,6 +119,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 14 | Actual verification status | `not tested` | n/a |
 
 **Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence and the tree; the play path is STRONGLY INFERRED).
+
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.4 `DMelee_FINAL` (export 27)
@@ -130,14 +134,15 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 6 | AnimTree and relevant node | None: not in the tree, which has no `AnimNodeSlot` and no `SGWAnim_SequenceListPlayer`; a one-shot needs a `Playback` node (edit E3). Tree MOB_StraegisTitan_Animtree, export 30 | `F/straegis-titan-assets.md:75-86` |
 | 7 | Blend and transition configuration | None: no node plays it. A `Playback` child and its mask nodes are not authored (NR-41b U1, open) | `F/straegis-titan-assets.md:79-83` |
 | 8 | Original animation notifications | None: no sequence has a `Notifies` property, so none carries a sound cue or timed event | `F/straegis-titan-assets.md:56` |
-| 9 | Associated event or ability | Event set 1550 "Straegis Titan Melee", sequence 3030; the pairing with ability 3500 is by name (STRONGLY INFERRED). Which ability row references set 1550 is a § 4 matter; effect 9170 carries `event_set_id` NULL | `S/Events/Seed/straegis_titan_events.sql:27, :41, :81; L/re/titan-restoration.md:30` |
-| 10 | Current server and client binding | `sAnimOneShot` and `cAnimOneShot` = `DMelee_FINAL` on sequence 3030 (KIS `Effect_Source`), RECONSTRUCTED. The client has no AnimSet and no `Playback` node, so the one-shot finds nothing | `F/straegis-titan-animation-path.md:138`; `L/re/titan-restoration.md:30` |
+| 9 | Associated event or ability | Event set 1550 "Straegis Titan Melee", sequence 3030; the pairing with ability 3500 is by name (STRONGLY INFERRED). Which ability row references set 1550 is a § 4 matter; effect 9170 carries `event_set_id` NULL | `S/Events/Seed/straegis_titan_events.sql:27, :41, :81`; `L/re/titan-restoration.md:30` |
+| 10 | Current server and client binding | `sAnimOneShot` and `cAnimOneShot` = `DMelee_FINAL` on sequence 3030 (KIS `Effect_Source`), RECONSTRUCTED. The client has no AnimSet and no `Playback` node, so the one-shot finds nothing | `F/straegis-titan-animation-path.md:138`; `L/re/titan-restoration.md:30`; `S/Events/Seed/straegis_titan_events.sql:41, :43` |
 | 11 | Missing links | Edits E1 to E4 (AnimTree, stances, `PlaybackChooser`/`Playback`, `CachedNodeNames`). Owner NM-K02 | `L/re/titan-restoration.md:52-66` |
 | 12 | Expected gameplay behaviour | Melee swing (intended path: KIS `SeqAct_PlayOneShot` on `Playback`) | `F/straegis-titan-animation-path.md:138` |
 | 13 | Required correction | Client patch, edits E1 to E4 (NM-K02); no server change | `L/re/titan-restoration.md:30` |
 | 14 | Actual verification status | `not tested` | n/a |
 
 **Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence; the play path is STRONGLY INFERRED); server rows RECONSTRUCTED.
+
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.5 `DRAttack_FINAL` (export 28)
@@ -152,14 +157,15 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 6 | AnimTree and relevant node | None: not in the tree; same missing `Playback` node as `DMelee_FINAL`. Tree MOB_StraegisTitan_Animtree, export 30 | `F/straegis-titan-assets.md:75-86` |
 | 7 | Blend and transition configuration | None: no node plays it | `F/straegis-titan-assets.md:79-83` |
 | 8 | Original animation notifications | None: no sequence has a `Notifies` property, so none carries a sound cue or timed event | `F/straegis-titan-assets.md:56` |
-| 9 | Associated event or ability | Event set 1551 "Straegis Titan Ranged Attack", sequence 3031; pairing with ability 3501 by name (STRONGLY INFERRED); the set-to-ability reference is a § 4 matter | `S/Events/Seed/straegis_titan_events.sql:29, :49, :83; L/re/titan-restoration.md:31` |
-| 10 | Current server and client binding | `sAnimOneShot` and `cAnimOneShot` = `DRAttack_FINAL` on sequence 3031, RECONSTRUCTED. Same missing client path | `F/straegis-titan-animation-path.md:139`; `L/re/titan-restoration.md:31` |
+| 9 | Associated event or ability | Event set 1551 "Straegis Titan Ranged Attack", sequence 3031; pairing with ability 3501 by name (STRONGLY INFERRED); the set-to-ability reference is a § 4 matter | `S/Events/Seed/straegis_titan_events.sql:29, :49, :83`; `L/re/titan-restoration.md:31` |
+| 10 | Current server and client binding | `sAnimOneShot` and `cAnimOneShot` = `DRAttack_FINAL` on sequence 3031, RECONSTRUCTED. Same missing client path | `F/straegis-titan-animation-path.md:139`; `L/re/titan-restoration.md:31`; `S/Events/Seed/straegis_titan_events.sql:49, :51` |
 | 11 | Missing links | Edits E1 to E4. Owner NM-K02. The 3501 repoint is the beam row in § 6 | `L/re/titan-restoration.md:52-66` |
 | 12 | Expected gameplay behaviour | Ranged attack (intended path: one-shot on `Playback`) | `F/straegis-titan-animation-path.md:139` |
 | 13 | Required correction | Client patch, edits E1 to E4 (NM-K02) | `L/re/titan-restoration.md:31` |
 | 14 | Actual verification status | `not tested` | n/a |
 
 **Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence; the play path is STRONGLY INFERRED); server rows RECONSTRUCTED.
+
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.6 `sHit` (export 18)
@@ -182,6 +188,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 14 | Actual verification status | `not tested` | n/a |
 
 **Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence; the play path is STRONGLY INFERRED).
+
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.7 `Death` (export 21)
@@ -204,6 +211,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 14 | Actual verification status | `not tested` | n/a |
 
 **Evidence class:** UNRESOLVED (node); source label for the sequence: ORIGINAL CLIENT VERIFIED.
+
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.8 `DTransition` (export 17)
@@ -218,14 +226,15 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 6 | AnimTree and relevant node | None: not in the tree. Tree MOB_StraegisTitan_Animtree, export 30 | `F/straegis-titan-assets.md:75-86` |
 | 7 | Blend and transition configuration | None | `F/straegis-titan-assets.md:79-83` |
 | 8 | Original animation notifications | None: no sequence has a `Notifies` property, so none carries a sound cue or timed event | `F/straegis-titan-assets.md:56` |
-| 9 | Associated event or ability | Event set 1554 "Straegis Titan Phase Transition", sequence 3034; the 50 percent phase is `titan/phase.rs` as cited in titan-restoration row 13; ability link UNRESOLVED here (§ 4) | `S/Events/Seed/straegis_titan_events.sql:35, :73, :89; L/re/titan-restoration.md:34` |
-| 10 | Current server and client binding | `sAnimOneShot` and `cAnimOneShot` = `DTransition` on sequence 3034, RECONSTRUCTED. Same missing client path | `F/straegis-titan-animation-path.md:142`; `L/re/titan-restoration.md:34` |
+| 9 | Associated event or ability | Event set 1554 "Straegis Titan Phase Transition", sequence 3034; the 50 percent phase is `titan/phase.rs` as cited in titan-restoration row 13; ability link UNRESOLVED here (§ 4) | `S/Events/Seed/straegis_titan_events.sql:35, :73, :89`; `L/re/titan-restoration.md:34` |
+| 10 | Current server and client binding | `sAnimOneShot` and `cAnimOneShot` = `DTransition` on sequence 3034, RECONSTRUCTED. Same missing client path | `F/straegis-titan-animation-path.md:142`; `L/re/titan-restoration.md:34`; `S/Events/Seed/straegis_titan_events.sql:73, :75` |
 | 11 | Missing links | Edits E3, E4, E8. Owner NM-K03 | `L/re/titan-restoration.md:52-66` |
 | 12 | Expected gameplay behaviour | Phase change at 50 percent (intended path: one-shot on `Playback`); a switch to the `D*` locomotion set afterwards is UNRESOLVED (U3) | `F/straegis-titan-animation-path.md:142` |
 | 13 | Required correction | Client patch (NM-K03) | `L/re/titan-restoration.md:34` |
 | 14 | Actual verification status | `not tested` | n/a |
 
 **Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence; the play path is STRONGLY INFERRED); server rows RECONSTRUCTED.
+
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.9 `CreateTasker` (export 22)
@@ -240,14 +249,15 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 6 | AnimTree and relevant node | None: not in the tree. Tree MOB_StraegisTitan_Animtree, export 30 | `F/straegis-titan-assets.md:75-86` |
 | 7 | Blend and transition configuration | None | `F/straegis-titan-assets.md:79-83` |
 | 8 | Original animation notifications | None: no sequence has a `Notifies` property, so none carries a sound cue or timed event | `F/straegis-titan-assets.md:56` |
-| 9 | Associated event or ability | Event set 1552 "Straegis Titan Create Tasker", sequence 3032; ability 3502 by name (STRONGLY INFERRED) | `S/Events/Seed/straegis_titan_events.sql:31, :57, :85; L/re/titan-restoration.md:35` |
-| 10 | Current server and client binding | `sAnimOneShot` and `cAnimOneShot` = `CreateTasker` on sequence 3032, RECONSTRUCTED. Same missing client path. No tasker minion exists in the client (assets only name two particle systems and three text strings) | `F/straegis-titan-animation-path.md:140`; `L/re/titan-restoration.md:35` |
+| 9 | Associated event or ability | Event set 1552 "Straegis Titan Create Tasker", sequence 3032; ability 3502 by name (STRONGLY INFERRED) | `S/Events/Seed/straegis_titan_events.sql:31, :57, :85`; `L/re/titan-restoration.md:35` |
+| 10 | Current server and client binding | `sAnimOneShot` and `cAnimOneShot` = `CreateTasker` on sequence 3032, RECONSTRUCTED. Same missing client path. No tasker minion exists in the client (assets only name two particle systems and three text strings) | `F/straegis-titan-animation-path.md:140`; `L/re/titan-restoration.md:35`; `S/Events/Seed/straegis_titan_events.sql:57, :59` |
 | 11 | Missing links | Edits E1 to E4. Owner NM-K02 for the animation; the minion has no owner (titan-restoration row 10, architect) | `L/re/titan-restoration.md:52-66` |
 | 12 | Expected gameplay behaviour | Tasker creation (intended path: one-shot on `Playback`) | `F/straegis-titan-animation-path.md:140` |
 | 13 | Required correction | Client patch (NM-K02); the minion question stays with the architect | `L/re/titan-restoration.md:35` |
 | 14 | Actual verification status | `not tested` | n/a |
 
 **Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence; the play path is STRONGLY INFERRED); server rows RECONSTRUCTED.
+
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.10 `DentonateTasker_FINAL` (export 26)
@@ -262,14 +272,15 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 6 | AnimTree and relevant node | None: not in the tree. Tree MOB_StraegisTitan_Animtree, export 30 | `F/straegis-titan-assets.md:75-86` |
 | 7 | Blend and transition configuration | None | `F/straegis-titan-assets.md:79-83` |
 | 8 | Original animation notifications | None: no sequence has a `Notifies` property, so none carries a sound cue or timed event | `F/straegis-titan-assets.md:56` |
-| 9 | Associated event or ability | Event set 1553 "Straegis Titan Detonate Tasker", sequence 3033; ability 3503 by name (STRONGLY INFERRED) | `S/Events/Seed/straegis_titan_events.sql:33, :65, :87; L/re/titan-restoration.md:35` |
-| 10 | Current server and client binding | `sAnimOneShot` and `cAnimOneShot` = `DentonateTasker_FINAL` on sequence 3033, RECONSTRUCTED. Same missing client path | `F/straegis-titan-animation-path.md:141`; `L/re/titan-restoration.md:35` |
+| 9 | Associated event or ability | Event set 1553 "Straegis Titan Detonate Tasker", sequence 3033; ability 3503 by name (STRONGLY INFERRED) | `S/Events/Seed/straegis_titan_events.sql:33, :65, :87`; `L/re/titan-restoration.md:35` |
+| 10 | Current server and client binding | `sAnimOneShot` and `cAnimOneShot` = `DentonateTasker_FINAL` on sequence 3033, RECONSTRUCTED. Same missing client path | `F/straegis-titan-animation-path.md:141`; `L/re/titan-restoration.md:35`; `S/Events/Seed/straegis_titan_events.sql:65, :67` |
 | 11 | Missing links | Edits E1 to E4. Owner NM-K02 | `L/re/titan-restoration.md:52-66` |
 | 12 | Expected gameplay behaviour | Tasker detonation (intended path: one-shot on `Playback`) | `F/straegis-titan-animation-path.md:141` |
 | 13 | Required correction | Client patch (NM-K02) | `L/re/titan-restoration.md:35` |
 | 14 | Actual verification status | `not tested` | n/a |
 
 **Evidence class:** STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the sequence; the play path is STRONGLY INFERRED); server rows RECONSTRUCTED.
+
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.11 `DIdle1` (export 23)
@@ -292,6 +303,7 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 14 | Actual verification status | `not tested` | n/a |
 
 **Evidence class:** UNRESOLVED (branch); source label for the sequence: ORIGINAL CLIENT VERIFIED.
+
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
 
 ### 3.12 `DRunF` (export 19)
@@ -314,7 +326,5 @@ Row form: `# | Field | Finding | Source`, with the clip's evidence class and C15
 | 14 | Actual verification status | `not tested` | n/a |
 
 **Evidence class:** UNRESOLVED (branch); source label for the sequence: ORIGINAL CLIENT VERIFIED.
+
 **C15 class:** confirmed original asset (dossier mapping of assets findings § 2; that doc states no C15 class).
-
-
-
