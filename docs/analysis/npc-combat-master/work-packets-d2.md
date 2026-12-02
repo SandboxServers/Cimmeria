@@ -177,7 +177,7 @@
 
 ### NM-D11 Ashrak test-only variant the tester can kill
 
-- `Host: windows`. Agent: packet-coder. Wave: D2. Status: BlockedDependency. Depends: wave E0 merged (NM-E09 register, NM-E10 check).
+- `Host: windows`. Agent: packet-coder. Wave: D2. Status: Done (#2190). Depends: wave E0 merged (NM-E09 register, NM-E10 check).
 - Branch `npc-combat-master/d11-ashrak-test-variant`, worktree `nm-d11` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d11-ashrak-test-variant nm-d11`), integration branch `npc-combat-master/d2-integration`.
 - Commit subject: `feat(seeds): a killable Ashrak test variant in the Debug Area (NM-D11)`.
 - Test type: live-DB. Findings: NF-15, NF-14. Docs rows: Seeds: row comments; Guide: the Debug Area spawn table if `docs/` has one (grep 14362).

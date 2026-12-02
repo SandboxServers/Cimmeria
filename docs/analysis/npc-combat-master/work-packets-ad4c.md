@@ -66,7 +66,7 @@ Every packet ships its own PR to `main` (`<int>` = `main`). Merge order: NM-M01 
 
 ### NM-M03 Mandatory scenario matrix (her § 20.1)
 
-- `Host: windows`. Agent: packet-coder. Wave: H4. Status: BlockedDependency (NM-M01 merged). Depends: NM-M01.
+- `Host: windows`. Agent: packet-coder. Wave: H4. Status: Done (#2186). Depends: NM-M01.
 - Branch `npc-combat-master/m03-scenarios`, worktree `nm-m03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/m03-scenarios nm-m03`). `<wt>` = `nm-m03`, `<ID>` = `NM-M03`.
 - Commit subject: `docs(npc): map every mandatory gameplay scenario to a test and a lab row (NM-M03)`.
 - Test type: docs-only. Docs row: Analysis, new `registry/scenario-matrix.md`.
@@ -94,7 +94,7 @@ Every packet ships its own PR to `main` (`<int>` = `main`). Merge order: NM-M01 
 
 ### NM-C15b Historical-client census beyond the Editor-download tree
 
-- `Host: windows`. Agent: packet-coder. Wave: C4. Status: BlockedDependency (NM-C15a merged). Depends: NM-C15a.
+- `Host: windows`. Agent: packet-coder. Wave: C4. Status: Done (#2185). Depends: NM-C15a.
 - Branch `npc-combat-master/c15b-historical-census`, worktree `nm-c15b` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/c15b-historical-census nm-c15b`), integration branch `npc-combat-master/c4-integration`. `<wt>` = `nm-c15b`, `<int>` = `c4-integration`, `<ID>` = `NM-C15b`.
 - Commit subject: `docs(npc): census of the launcher install and other historical sources (NM-C15b)`.
 - Test type: docs-only. Docs row: Analysis, new `registry/asset-census-historical.md`.
@@ -127,6 +127,50 @@ Each is a placeholder with a fixed scope, gate and decision. When the gate opens
 | NM-O03 | Ownership implementation | rust-gameserver-dev | NM-O02 merged; D-NM36, D-NM37 answered | none further | tests per edge case; `tappedEntity` and `tappedSquad` set per O01; loot and XP gated |
 | NM-O05 | Health-bar colour implementation | rust-gameserver-dev (server) or the K-track patch flow | NM-O04, O03 merged | D-NM38 if a patch; D-NM29 owner review before shipping | `design/health-bar-colours.md`; tests per colour and observer; V06 |
 
+### NM-D34 follow-ups (Rule-11 amendments)
+
+Rule 11: a later amendment wins. The architect cuts of 2026-12-01 follow. Merged: first batch Titan 79 (#2191, `npc-combat-master/d34-straegis-titan`); second batch Straegis Fighter 78 as NM-D34b-F1..F4 (#2193); follow-ups 79a, 79b, 79c, 79e-1 and 79f (wave TF1, #2192), 79d (#2194) and 79e-2 (#2196). Docs and RE packets were read, not run; 79e-2 is server code and seeds, TEST ONLY / NOT TESTED LIVE. The `Spec:` paths below name architect cut files that were scratch files and are not in git; the packet content is the paragraph itself and the reports in `.claude/reports/npc-combat-master/`.
+
+**First batch (Titan 79).**
+
+> **NM-D34 (rolling), first batch: Straegis Titan 79.** Cut 2026-12-01 into NM-D34-T1..T4, serial, on one branch `npc-combat-master/d34-straegis-titan` (worktree `nm-d34`), one file `npc/straegis-titan-79.md`, one PR. Spec: `.claude/reports-scratch/NM-D34-cut.md` (copied into `worknotes/nm-d34-titan-cut.md` by the orchestrator if it should be committed). Each later NPC in the P4 order gets its own architect cut on the same pattern. Most NPCs will need two packets, not four, because their evidence is thinner. The orchestrator updates the M02 row and the `npc/README.md` Dossiers index after the merge. D34 packets edit neither.
+
+**Second batch (Fighter 78).**
+
+> **NM-D34 (rolling), second batch: Straegis Fighter 78.** Cut 2026-12-01 into NM-D34b-F1..F4, serial, on one branch `npc-combat-master/d34-straegis-fighter` (worktree `nm-d34-fighter`), two files (`npc/straegis-fighter-78.md` and `npc/straegis-fighter-78-animation.md`), one PR. Spec: `.claude/reports-scratch/NM-D34b-cut.md`. Lineup 1567 and pet 350 (the same body) get pointer rows only. The orchestrator updates the M02 rows for 78, 1567 and 350 and the `npc/README.md` Dossiers index after the merge. D34b packets edit neither.
+
+**Titan follow-ups (wave TF1: 79a, 79b, 79c, 79e-1, 79f; wave TF2: 79d, 79e-2).**
+
+- NM-D34-79a:
+
+> **NM-D34-79a, Titan dossier server-code corrections (docs-only).** Wave TF1, first packet. Branch `npc-combat-master/d34-79a-code-corrections`, worktree `nm-d34-79a`, integration branch `npc-combat-master/d34-titan-followups`. It edits only `npc/straegis-titan-79.md`. Spec: `.claude/reports-scratch/NM-D34-79a-cut.md`.
+
+- NM-D34-79b:
+
+> **NM-D34-79b, Titan client-data scan (RE, docs-only output).** Wave TF1. Branch `npc-combat-master/d34-79b-client-scan`, worktree `nm-d34-79b`, integration branch `npc-combat-master/d34-titan-followups`. It writes a new `re/titan-client-data-scan.md` and edits nothing else. Spec: `.claude/reports-scratch/NM-D34-79b-cut.md`.
+
+- NM-D34-79c:
+
+> **NM-D34-79c, Titan asset re-verify (RE, docs-only output).** Wave TF1. Branch `npc-combat-master/d34-79c-asset-reverify`, worktree `nm-d34-79c`, integration branch `npc-combat-master/d34-titan-followups`. It writes a new `re/titan-asset-reverify.md` and edits nothing else. Spec: `.claude/reports-scratch/NM-D34-79c-cut.md`.
+
+- NM-D34-79e-1:
+
+> **NM-D34-79e, Titan damaged-phase effects and loop cleanup.** Split into 79e-1 (RE, wave TF1, Ready) and 79e-2 (implementation, wave TF2, BlockedDependency on 79e-1; re-cut by the architect at its gate). 79e-1: branch `npc-combat-master/d34-79e1-phase-effects-re`, worktree `nm-d34-79e1`, integration branch `npc-combat-master/d34-titan-followups`; it writes `re/titan-phase-effects.md`. Spec: `.claude/reports-scratch/NM-D34-79e-cut.md`.
+
+- NM-D34-79f:
+
+> **NM-D34-79f, Titan dossier sync (docs-only).** Wave TF1, last packet, BlockedDependency on 79a, 79b, 79c and 79e-1 merged into the integration branch. Branch `npc-combat-master/d34-79f-dossier-sync`, worktree `nm-d34-79f`. It edits `npc/straegis-titan-79.md` and `npc/straegis-titan-79-animation.md`. Spec: `.claude/reports-scratch/NM-D34-79f-cut.md`.
+
+- NM-D34-79d:
+
+> **NM-D34-79d, Straegis original-data re-verify (docs-only).** Wave TF2. Ready: NM-C15b merged (#2185), and TF1 merged (#2192). Agent: game-archaeology-specialist. Branch `npc-combat-master/d34-79d-original-data`, worktree `nm-d34-79d`, from main; it ships alone as one PR. It writes a new `re/straegis-original-data.md` and edits only the Titan dossier rows it settles (§ 1 identity and rank, § 4 selection, § 7 original values, § 10 T79-20/22/23, § 13 T79-20/22/23, Rank and Original template identity). It edits the placement rows only if it finds a server spawn value. Spec: `.claude/reports-scratch/NM-D34-79d-cut-2.md`.
+
+- NM-D34-79e-2:
+
+> **NM-D34-79e-2, Titan damaged-phase effects (route R2, server-only; deviates from the titan-restoration client-patch mapping).** Wave TF2. Ready: 79e-1 merged (#2192) with verdict R2. Split into **79e-2a** (data: event sets 1555 and 1556, sequences 3035 and 3036 on `KIS-SA_Effect_Target` with `pfx1` HeartD and IdleD, `pfx1Socket=Origin` and `pfx1LifeSpan=8.0`; two `SequenceOverride` entries; a live-DB test) and **79e-2b** (server: `titan/phase_effects.rs`, which re-sends both sequences every 5 s while in D and stops on `on_reset`; unit tests; dossier rows T79-13 and T79-18). Both are packet-coder packets, run serially on branch `npc-combat-master/d34-79e2-phase-effects` (worktree `nm-d34-79e2`) from main, and ship as one PR. Lab rows L1-L9 are owed and gated on the user's yes. NM-K04 keeps T79-12, and R4 (K03/K04) is the fallback. Spec: `.claude/reports-scratch/NM-D34-79e2-cut.md`.
+
+**The NM-V07 amendment** is V07-12 in the NM-V07 row list below. The deduped § 13 rows of the Titan dossier name NM-V07 (T79-08), NM-V03 (T79-17), NM-E13 (T79-21) and NM-V02 (T79-25).
+
 ## Lab packets (V5, V6, V7)
 
 Common rules for the three, in addition to the Rules block D items 1, 6 and 10: orchestrator-run with the lab-uat skill; the user's yes for this run quoted with its time in the result file, else return `blocked lab-not-approved`; a lab lease for the run; game-driving through a Haiku `lab-driver`; every driver claim verified against the server log and the packet tap; no code changes during the run; never the lab-server MCP against the colo (D-NM21); record the server commit, client build and every loaded patch id in the result file (C14); a failing row becomes an NM-G05 cut with a retest row. Result files go under `docs/analysis/npc-combat-master/lab/` and ship as one docs PR per run. Contract C17: a passing row fills stage 9 only.
@@ -151,6 +195,8 @@ Common rules for the three, in addition to the Rules block D items 1, 6 and 10: 
 - Result files: `lab/nm-v07-baseline.md` (before T07), `lab/nm-v07-after.md`. Commit subject: `docs(npc): client-visible turning grid, <baseline|after> (NM-V07)`.
 
 **Rows.** For each body class of NM-T03b present in the Debug Area (a Jaffa or human soldier, ScavDog, the Ancient Drone, the Twilla Tree), each of her § 7.4 scenarios: V07-1 45 degrees, V07-2 90, V07-3 180, V07-4 repeated direction changes, V07-5 tracking a moving player, V07-6 circling, V07-7 running past, V07-8 pursuit start, V07-9 pursuit stop, V07-10 target switch, V07-11 leash return. Grade each `natural`, `stepped`, `snap`, `slide` or `no turn` (the Twilla must be `no turn`); add the packet-tap yaw rows for the same seconds so the grade can be compared with NM-T05's trace. The after-run passes only if no row is `stepped`, `snap` or `slide`.
+
+> **V07-12, the Straegis Titan 79 (walker; spawn 14320).** Same procedure as V07-2, -3, -5 and -6: a remote witness watches the Titan turn to a target that moves 90 and 180 degrees around it. Record the yaw from the packet tap against the rendered facing, at the server turn-rate cap. Result: not tested. D-NM34 governs any fix; this row only measures.
 
 ## Amendments to existing packets
 
