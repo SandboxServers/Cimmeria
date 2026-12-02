@@ -81,7 +81,70 @@ C2: *original asset verified* for the wiring; event ids from `cinematic-system.m
 
 ## 3. The Heart, Idle and Base systems (OQ7)
 
-Pending: emitter tables.
+Read from `Q\Packages\Character\Straegis-VFX.upk`. For each system: its `Emitters` array, then each emitter's `LODLevels[0]`, its `RequiredModule` (the Required columns: Material, `EmitterDuration`, `EmitterDelay`, `EmitterLoops`, `bUseLocalSpace`) and its `ParticleModuleLocation*` modules.
+
+- **Export numbers.** 1-based here: `Str-TitanBase` #35170, `Str-TitanHeart` #35179, `Str-TitanHeartD` #35180, `Str-TitanIdle` #35182, `Str-TitanIdleD` #35183. NX-05 § 2 lists them one lower, so its numbers are 0-based.
+- **Defaults.** An untagged value takes the `Default__ParticleModuleRequired` value from A23 § 4: `EmitterLoops` 0, `bUseLocalSpace` false, `EmitterDuration` 1.0, `EmitterDelay` 0. The tables show those as "(1.0)", "0" and "no".
+- **Bools** are read from the raw tag bytes (NM-B10 parser defect): "yes" is a tag whose value bytes are `01000000`.
+- **Offsets** come from each `DistributionVectorConstant` lookup table, read as a (min, max) header followed by samples. That layout reading is STRONGLY INFERRED; the `Constant` property itself is not tagged. Units are Unreal units, in the emitter's frame.
+
+C2 for every table: *original asset verified* (cooked package, tagged read). STRONGLY INFERRED for the lookup-table offsets and for what the client draws.
+
+**`Str-TitanHeart` #35179** (9 emitters):
+
+| Emitter | Material | Duration / delay (s) | Loops | Local | Location offset |
+|---|---|---|---|---|---|
+| smoketrail | Str-StraegisNebula02_MI | (1.0) / 0 | 0 | no | none |
+| Distortion | GLB-DistortionFlame_MI | (1.0) / 0 | 0 | yes | none |
+| flame00 | Str-StraegisNebula03_MI | (1.0) / 0 | 0 | yes | none |
+| heart04_Dup | GLB-roundglow_MI | 0.5 / 0 | 0 | yes | none |
+| heart03 | Str-StraegisHeart01_MI | 0.5 / 0 | 0 | yes | none |
+| orbit_chunks (mesh) | Str-StraegisShard01_MI | 0.4 / 0.5 | 0 | yes | X -200 |
+| sucked_in_Dup | GLB-grainysmoke_DaO_MI | 0.8 / 0.2 | 0 | yes | cylinder r 90, Z -250 |
+| orbit_chunks_Dup (mesh) | Str-StraegisShard01_MI | 0.4 / 0.3 | 0 | yes | X -225 |
+| ground_Dup (mesh) | Str-Vortex01_MI | 0.1 / 1.3 | 0 | yes | Z +10 |
+
+**`Str-TitanHeartD` #35180** (12 emitters). Same layout as Heart, with fire materials and shorter lifetimes, plus:
+
+| Emitter | Material | Duration / delay (s) | Loops | Local | Location offset |
+|---|---|---|---|---|---|
+| smoketrail | GLB-Fireball04_MI | (1.0) / 0 | 0 | no | none |
+| Distortion, flame00, heart04_Dup | as Heart | (1.0) or 0.5 / 0 | 0 | yes | none |
+| ash_Dup_Dup (mesh) | Str-StraegisShard01_MI | 0.4 / 0.8 | 0 | no | none |
+| heart03 | GLB-Fireball00_DaO_MI | 0.5 / 0 | 0 | yes | none |
+| orbit_chunks, orbit_chunks_Dup (mesh) | Str-StraegisShard01_MI | 0.4 / 0.5, 0.3 | 0 | yes | X -200, X -225 |
+| ground_Dup (mesh) | Str-Vortex01_MI | 0.1 / 0 | 0 | no | Z +10 |
+| center_energy1_Dup | Str-StraegisHeart02_MI | (1.0) / 0 | 0 | yes | none |
+| electricalBuild_Dup (Beam2, 3 beams) | GLB-electricbeam00_MI | 0.5 / 0 | 0 | no | none |
+| leader_Dup | GLB-circleParticle_MI | 3.0 / 0 | 0 | no | none |
+
+**`Str-TitanIdle` #35182** (11 emitters): smoketrail, Distortion and flame00 at 3.7 / 0.3; heart04_Dup and heart03 at 0.5 / 0; ash_Dup_Dup 0.4 / 0.8; orbit_chunks and orbit_chunks_Dup (X -200, X -225); sucked_in_Dup (cylinder, Z -250); ground_Dup 0.1 / 1.3 (Z +10); lead2 (GLB-StretchSpark00_MI, 3.0 / 1.0, local yes), a sphere surface of radius 600-1000 with inward velocity. Every `EmitterLoops` is 0.
+
+**`Str-TitanIdleD` #35183** (12 emitters): the HeartD set with Idle timings (smoketrail, flame00 and electricalBuild_Dup at 3.7 / 0.3; Beam2 with 2 beams); no lead2 sphere. Every `EmitterLoops` is 0.
+
+**`Str-TitanBase` #35170** (5 emitters):
+
+| Emitter | Material | Duration / delay (s) | Loops | Local | Location offset |
+|---|---|---|---|---|---|
+| Distortion | GLB-DistortionFlame_MI | (1.0) / 0 | 0 | yes | Z +600 |
+| flame00 | GLB-Shockwave01_MI | (1.0) / 0 | 0 | yes | Z +30 |
+| sucked_in_Dup | GLB-grainysmoke_DaO_MI | 0.8 / 0.2 | 0 | yes | cylinder r 90, at origin |
+| Distortion_Dup | GLB-sparkcluster02 | (1.0) / 0 | 0 | yes | Z +600 |
+| end_embers_Dup_Dup | GLB-circleParticle4_MI | (1.0) / 0 | 0 | no | Z +600 |
+
+All five systems also carry an editor `FloorMesh` `StraegisTempPose.StraegisTitanIdle` (Base: `FloorPosition` about (-299, 0, -105)). That is the preview floor in the particle editor, not a runtime offset. C2: STRONGLY INFERRED from the UE3 idiom.
+
+**Answers (OQ7).**
+
+| System | Loops? | Finishes on its own? | Offset away from `Origin`? |
+|---|---|---|---|
+| Heart | yes, every emitter `EmitterLoops` 0 | no | orbit ring at X -200/-225, intake at Z -250, ground at Z +10; the core (heart03, heart04, flame) sits at the emitter origin |
+| HeartD | yes | no | same as Heart |
+| Idle | yes | no | same as Heart, plus an inward sphere of radius 6-10 m |
+| IdleD | yes | no | same as HeartD |
+| Base | yes | no | three emitters at Z +600, flame ring at Z +30 |
+
+So every system loops forever (C2: *original asset verified* for the tags; STRONGLY INFERRED for the client behaviour, with A23 § 3.5). None ends unless its actor is destroyed. Placed at bone `Origin`, the Heart core draws at that bone, not at a chest point: no system carries an offset that lifts the core. Whether `Origin` is the Titan's root (feet) or a body point is not read here and stays open (§ 8). The Base system's Z +600 looks authored for a pawn whose emitter origin is at the feet.
 
 ## 4. Lifespan
 
@@ -93,20 +156,68 @@ A23 answers step 4; no Ghidra was needed.
 - `DestroyActor` (`FUN_00875290`) detaches attached children; it does not destroy them (A23 § 3.4). An emitter attached to the Titan (AttachTarget #3587) therefore survives the Titan's own destroy.
 - `EmitterSpawnable` has `bDestroyOnSystemFinish` true (A23 § 3.5), so a system that finishes destroys its actor. A looping system never finishes.
 
-**Answer.** `EmitterLifeSpan > 0` destroys the spawned emitter when it elapses, looping system or not. C2: STRONGLY INFERRED (A23's static read of `SGW.exe`). Status: answered from A23.
+**Answer.** `EmitterLifeSpan > 0` destroys the spawned emitter when it elapses, looping system or not. The countdown runs on the emitter actor itself, so it still runs after the emitter is detached from a destroyed Titan. C2: STRONGLY INFERRED (A23's static read of `SGW.exe`). Status: answered from A23.
+
+**pfx2.** `SpawnEmitter` #2024 (pfx2, ParticleSystem #3588, bone #3305, `bHardAttach` true) has no `EmitterLifeSpan` variable link and no tagged `EmitterLifeSpan`. By A23's archetype reading it starts from the class default 5.0, so a pfx2 emitter is STRONGLY INFERRED to destroy itself after 5 s on every spawn. C2: *original asset verified* (absence); STRONGLY INFERRED (default).
+
+**Per-request NVPs.** NM-A26a's read of `FUN_00d06dd0` sets the NVPs (`FUN_00d02140`) on the instance for every `onSequence` before it starts it. So a re-sent sequence restores `pfx1` after #1708 nulled it, and a re-sent `EffectInit` sequence spawns a fresh pfx1. C2: STRONGLY INFERRED (two static reads joined). This is the basis of R2.
 
 ## 5. Routes
 
-Pending.
+All four routes are TEST ONLY / NOT TESTED LIVE. "Ends" means the emitter actor is destroyed on every witness client.
+
+| | R1: server-only persistent effect | R2: server-only, re-sent with a lifespan | R3: the 3034 route | R4: client carrier (NM-K04 + NM-K03) |
+|---|---|---|---|---|
+| **Start at 50%** | `tick_phase` applies an inert self effect; its `EffectInit` (2000) sequence on `KIS-SA_Effect_Target` carries `pfx1=Straegis-VFX.Str-TitanHeartD`, socket `Origin`, no `pfx1LifeSpan`. | Same, with `pfx1LifeSpan` = L. The server re-sends the 2000 sequence every P seconds (P < L) while the effect is active. `pfx2` (IdleD) would self-destroy at the fixed 5 s, so it needs P < 5 or a second sequence with its own `pfx1LifeSpan`. | Add NVPs to 3034 (`KIS-SA_Effect_Source`, event 1001), or add a second phase sequence. | Always-on `BodyParticles` on the Titan pawn (K04); the D branch (K03) switches S to D on a server-visible state. |
+| **Swap S → D** | Overlay only. The server never starts S (K04 owns it), so nothing to stop. | Overlay only, as R1. | Overlay only. | K03 switches the body systems. |
+| **Leash reset** | `on_reset` removes the effect; the 2001 sequence runs the end branch, which leaves pfx1 alive (§ 2.2). **Leaks.** | `on_reset` stops the re-sends; the last emitter dies within L. | No end event: ability sequences never get `EffectRemoved` (beacon-circles line 103). Ends only by lifespan. | Needs a D → S switch on a state the server already sends; `on_reset` sends nothing today. |
+| **Death** | Same as reset: leaks; the loop stays attached to the corpse. | Ends within L after the last re-send. | As reset. | Stays on the body until despawn; whether a dead Titan should show D is a design call. |
+| **Despawn** | `DestroyActor` detaches the emitter (A23 § 3.4): an orphan loop at the last spot, forever. | Orphan dies within L (its own countdown). | Orphan, unless a lifespan is set. | Components die with the pawn: ends. |
+| **Witness AoI leave and return** | Leave: pawn destroyed, orphan loop stays. Return: a new pawn and, if the server re-sends, a second loop. | Leave: orphan dies within L. Return: the next re-send (≤ P) draws it again. | One-shot: a returning witness never sees it again. | Leave: ends with the pawn. Return: rebuilt from appearance. |
+| **Left unproven** | Nothing: § 2 rules it out. | The restart seam: destroying an emitter at L kills its live particles at once (D orbit chunks live 4-6 s), and P < L doubles density during the overlap. UNRESOLVED until a lab look. Also the Source instance-map replacement (NM-A26a Q5) when 3034 and the phase sequence share the Titan as Source. | Whether `KIS-SA_Effect_Source` has a lifespan input for its pfx (not read). A re-send would replay `DTransition`. | K03 is blocked on U3; the switch state is not chosen. |
+| **Client patch** | No | No | No for NVPs only; a new Kismet sequence would be a shared-package edit (`KIS-abilities_human.upk`). | Yes (approved: D-NM8, D-NM24) |
+| **C2** | STRONGLY INFERRED: does not end | STRONGLY INFERRED: ends within L | STRONGLY INFERRED: does not end without a lifespan, and the end needs a new sequence | STRONGLY INFERRED: ends with the pawn |
+
+**Seed support.** The `EffectInit` plus `pfx1LifeSpan` pattern is already seeded: 183 `KIS-SA_Effect_Target` sequences use event 2000 and 29 `pfx1LifeSpan` rows exist, while no seeded `KIS-SA_Effect_Target` sequence uses a pulse event (2002-2008). R2 therefore re-sends the 2000 sequence, not an `EffectPulse` one. C15: `sequences.sql`, terms `VALUES (<id>, <event>, 'KIS-abilities_human.KIS-SA_Effect_Target'`, searched for this question (1001: 16, 2000: 183, 2001: 12).
 
 ## 6. Verdict for NM-D34-79e-2
 
-Pending.
+**R2.** It is the only server-only route that ends in all four cases, it needs no client patch, and it uses an existing graph and an already-seeded NVP. R1 leaks on every end case (§ 2.2). R3 either leaks or turns into R2 with a replayed transition, and a new Kismet sequence would raise the shared-package BlockedDecision. R4 stays the owner of T79-12 (the S systems) and remains the fallback for D if the R2 seam proves unacceptable in the lab. C2: STRONGLY INFERRED.
+
+What the re-cut should fix, from this read:
+
+- one inert phase-D effect, and one event set with a 2000 sequence on `KIS-abilities_human.KIS-SA_Effect_Target`: `pfx1=Straegis-VFX.Str-TitanHeartD`, `pfx1Socket=Origin` (explicit: the graph default is `Center`, § 8 item 3), `pfx1LifeSpan` = L;
+- IdleD either as a second sequence of the same shape, or through `pfx2` with P < 5 s;
+- a server re-send every P < L while the phase is D, stopped by `on_reset`; a starting pair to tune in the lab is L = 8, P = 6 (the D orbit chunks live up to 6 s);
+- the re-send goes to the Titan's witnesses, like 3034, so an AoI re-entry catches up within P.
+
+**Lab rows owed** (79e-2 adds these to its acceptance; run later under the V-wave rules, with the user's yes):
+
+1. **Start at 50%:** damage the Titan from above 50% to at or below it; HeartD and IdleD appear on the Titan within P, together with the 3034 transition, and not before the switch.
+2. **Swap:** the D systems show where the Heart draws; note whether they sit at the feet or the body (§ 8, `Origin`).
+3. **Seam:** watch one re-send cycle; record any pop or doubling at each restart.
+4. **Leash reset:** pull the Titan past its leash; the D systems are gone within L of the reset and do not come back.
+5. **Death:** kill the Titan; the D systems are gone within L of death.
+6. **Despawn:** let the corpse despawn (or force it); no orphan effect remains at its spot after L.
+7. **Witness AoI:** a second client walks out of the Titan's AoI and back while it is in D; on return it sees the D systems within P, and while away no orphan stayed at the old spot.
 
 ## 7. For the Titan dossier
 
-Pending.
+For NM-D34-79f to apply. All TEST ONLY / NOT TESTED LIVE.
+
+| Row | Text |
+|---|---|
+| T79-13 (damaged-phase effect trigger) | Carrier chosen: R2, a self effect on `KIS-SA_Effect_Target` with `pfx1=Str-TitanHeartD` (and IdleD), `pfx1LifeSpan` L, re-sent every P < L while in D. Evidence: `re/titan-phase-effects.md` § 5-6. Status: route chosen, not implemented (79e-2). |
+| T79-18 (reset and cleanup) | OQ6 static part answered: the `EffectRemoved` #2526 branch does not end pfx1 (no `Disable`, `Toggle` or destroy on the spawned actor; #1708 nulls only the template variable). Cleanup is by lifespan: the last emitter dies within L of the last re-send, on reset, death, despawn and AoI leave. Lab check owed (§ 6 rows 4-7). |
+| § 6 Body-mounted | Heart, HeartD, Idle, IdleD and Base all loop forever (`EmitterLoops` 0 on every emitter) and never finish on their own. No system lifts its core off the emitter origin; Base puts three emitters at Z +600. The S systems stay with NM-K04. |
+| § 6 Ambient | Idle adds a 6-10 m inward spark sphere (`lead2`); IdleD has none. Both loop forever. |
 
 ## 8. Open items
 
-Pending.
+1. **Where `Origin` is** on the Titan skeleton (root or body). It decides whether the Heart core draws at the feet. Next source: the Titan skeletal mesh's bone list in its package (`upk_parser.py`), or the lab row 2.
+2. **Restart seam** of R2 (§ 5): UNRESOLVED until the lab.
+3. **`pfx1Socket` default.** Settled: #3298 is a `SeqVar_Name` with VarName `pfx1Socket` and default `Center`, and seeds already use the key `pfx1Socket`. So a 79e-2 row without that NVP would attach at `Center`, which NY-54g § 4 does not list for the Titan; 79e-2 must seed `pfx1Socket=Origin` explicitly. C2: *original asset verified*.
+4. **#2496 event id.** `EventType` 5 with comment `BEGIN` is read as pulse begin (2007); the mapping from `EventType` to event id is not traced. R2 does not depend on it.
+5. **NX-05 "#1704" (0-based)** Effect_Source `SetObject` was not dumped; § 2.2 reasons only from the Effect_Target nodes #1706-#1708.
+6. **A23's `ToggleHidden` #2150** is described there as a disconnected stub in #2611; this read did not find it among the nodes linked to #2526 or #2022, which agrees with "disconnected".
+7. **Instance replacement** (NM-A26a Q5): whether a phase-D re-send on the Titan as Source stops a running 3034 instance. The emitters are separate actors and should survive it; STRONGLY INFERRED.
