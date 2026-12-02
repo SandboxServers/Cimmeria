@@ -85,13 +85,12 @@ Outcome vocabulary: `recover`, `rebind (donor)`, `server-route`, `owner decision
   - `send_target_hit_sequences` (line 139) sends the planned sequence.
   - The `AbilityPhase` in `use_ability/sequence.rs` is the ability phase (Begin, End, Interrupt), not the hit; it is not the hit code site.
 - Seed rows that carry the route (not edited here):
-  - Event set 1048: sequence 2172 (event 2002) and 2173 (event 2003), both `KIS-SA_Burst_Target` (`db/resources/Events/Seed/event_sets_sequences.sql` lines 141 and 143; `sequences.sql` lines 1667 and 1669).
-  - Event set 1070: sequence 2199 (event 2002) and 2200 (event 2003), both `KIS-SA_Melee_Target` (`event_sets_sequences.sql` lines 213 and 215; `sequences.sql` lines 1721 and 1723).
-  - Which creature effect event sets reference set 1048 or 1070 is not traced in this packet.
+  - Event set 289 (Burst_Target): sequences 313 (event 2002) to 317 (event 2006), `KIS-SA_Burst_Target` (`event_sets_sequences.sql` rows for set 289; `sequences.sql` rows 313-317). Event set 301 (Melee_Target): sequences 348 (event 2002) to 352 (event 2006), `KIS-SA_Melee_Target` (`event_sets_sequences.sql` rows for set 301; `sequences.sql` rows 348-352). Sets 1048 and 1070 are referenced by no effect row and are not on this route.
 - Clip chosen by the target template: `KIS-SA_Burst_Target` reads `HitBurst`, which is `sHitS`; `KIS-SA_Melee_Target` reads `HitMelee`, which is `sHit` (`docs/reverse-engineering/findings/hit-reaction-pipeline.md` lines 12 and 62). The flinch name comes from the attacker's `Weapon`-slot KD key (STRONGLY INFERRED, `hit-reaction-pipeline.md` line 12).
 - Creature targets that would take the hit key: body 71 (`sHit`, `registry/bindings-organic.md` line 57, export 25, copy 33), body 78 (`sHit` export 55 and `sHitC` export 56). Body 78 has no `sHitS`, so a burst hit on 78 has no burst clip from its AnimSet.
+- Single-shot route (`KIS-SA_Sing_Target`, key `Hit`, clip `sHit`): not taken, op 1412 does not search the AnimTree and is not shown to play (`re/oneshot-route.md` line 66, UNRESOLVED).
 - Crit hit on 78 is UNRESOLVED: the node list that the Playback node reaches is not decoded (`re/hit-sequence-names.md` open item 1).
-- Outcome: `server-route`. The server sets the hit event by result code and plays the event-set sequence for it. The change for NM-E13b is the event-set rows for events 2002 and 2003 of the creature-target effect sets: point them at the `Melee_Target` sequence (set 1070) where the clip should be `sHit`. Whether a melee hit stands in for the burst hit is the architect's call at the E13 gate. No seed file is edited here.
+- Outcome: `server-route`. The server sets the hit event by result code and plays the event-set sequence for it. The change for NM-E13b is in the `event_set_id` column of the creature-target effect rows that use set 289 (for example effect 1381 of ability 1216; the other effect ids on set 289 are 1393, 1386, 644, 698, 621, 5310, 2036, 3226, 3559, each to be checked for a creature target by the architect): change 289 to 301 (`Melee_Target`) where the clip should be `sHit`. Whether a melee hit stands in for the burst hit is the architect's call at the E13 gate. No seed file is edited here. The melee route plays only when the attacker's `Weapon` slot KD has a `HitMelee` entry (`hit-reaction-pipeline.md` line 273); a ranged player weapon without it plays nothing, so the architect checks the weapon KDs at the E13 gate.
 
 ### Row 6: `<Unknown Ability>` 77, 3500-3503 and 3510
 
@@ -127,7 +126,7 @@ Each use is listed here so NM-E13 and NM-E13b can take it with the label RECONST
 ## Acceptance check
 
 - C13c-1: each row has both-tree results (name level, table above) and one outcome.
-- C13c-2: each `recover`, `rebind (donor)` and `server-route` names its seed row or code site. Row 1 names body 4 and `sFire`; row 5 names `hit_sequence.rs` lines 27 to 65 and the event-set rows 1048 and 1070. No row carries `recover`.
+- C13c-2: each `recover`, `rebind (donor)` and `server-route` names its seed row or code site. Row 1 names body 4 and `sFire`; row 5 names `hit_sequence.rs` lines 27 to 65 and the event-set rows 289 and 301. No row carries `recover`.
 - C13c-3: the table in § "Donor uses for review" lists the one `rebind (donor)` row.
 
 ## Open items
@@ -135,5 +134,5 @@ Each use is listed here so NM-E13 and NM-E13b can take it with the label RECONST
 - The AnimSet and ability-table content steps (rows 1 to 4, 6, 8) need a package read on copies, not in this packet (D-NM33). The read is not run here: Rules block D item 7 bars a build for a docs-only packet, so the `upk_info` export read is not performed.
 - D-NM27: defined in `README.md` line 206; the ruling rule is in `work-packets-r3a.md` § D-NM27 ruling rule. Rows 2, 4 and 8 (turret) are `reconstruction-proposal` until the architect rules.
 - Row 1: whether a rebind that needs a client edit (`CachedNodeNames` on `BS_MOB_DroneFlyer`) counts as `rebind (donor)` is the architect's call at the E13 gate.
-- Row 5: `server-route`; the architect decides at the E13 gate which event-set rows change (sets 1048 and 1070) and whether a melee hit stands in for the burst hit.
+- Row 5: `server-route`; the architect decides at the E13 gate which event-set rows change (sets 289 and 301) and whether a melee hit stands in for the burst hit.
 - BD-L5 (row 6), BD-L7 (row 7).
