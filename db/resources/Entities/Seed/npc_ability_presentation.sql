@@ -51,6 +51,8 @@ INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VAL
 -- NM-D12 end
 
 -- NM-D13 begin (owner NM-D13; ids per contract C3)
+-- RECONSTRUCTED (NM-D13, NY-54g §2): Straegis Titan (t79) Ranged Attack (3501) plays set 1615 (KIS-SA_Beam_Source_Generic, sequence 3125), not set 1551's Effect_Source (D-NY2, D-NY4)
+INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (79, 3501, 1615);
 -- NM-D13 end
 
 -- NM-D15 begin (owner NM-D15; ids per contract C3)

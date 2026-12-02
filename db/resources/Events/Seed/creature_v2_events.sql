@@ -6,8 +6,8 @@
 -- No pfx, sfx or socket rows: NR-05 and NR-06 found no attack particle system or sound bank for these creatures (D-NY2).
 --
 -- Id block (NR-27a, NR-27b, C2): event sets 1610-1619 and sequences 3120-3129. NR-27a takes
--- 1610-1611 and 3120-3121, NR-27b takes 1612-1614 and 3122-3124, and 1615-1617 and 3125-3127
--- stay free (1618-1619 and 3128-3129 went to NM-C13a, see npc_master_events.sql). NY-53 keeps event sets 1601-1609 and sequences 3101-3119.
+-- 1610-1611 and 3120-3121, NR-27b takes 1612-1614 and 3122-3124, NM-D13 takes 1615 and 3125, and 1616-1617 and 3126-3127 go to NM-K07
+-- (1618-1619 and 3128-3129 went to NM-C13a, see npc_master_events.sql). NY-53 keeps event sets 1601-1609 and sequences 3101-3119.
 
 SET search_path = resources, pg_catalog;
 
@@ -103,3 +103,16 @@ INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3135, 'animMode', '
 INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3135, 'oneShotAnim', 'sMAttack1');
 -- STRONGLY INFERRED (NM-C01): Lenny one-shot route, sMAttack1
 INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3135, 'one_shot_anim', 'sMAttack1');
+
+-- NM-D13 (NY-54n): Straegis Titan Ranged Attack aimed at the target through Beam_Source_Generic.
+-- Not in the cooked pak; needs the SequenceOverride 3125 in crates/resources/src/base/sequence_overrides.rs.
+-- RECONSTRUCTED (NM-D13, NY-54g §2, re/titan-restoration.md §4): Straegis Titan target beam set
+INSERT INTO event_sets (event_set_id, name) VALUES (1615, 'Straegis Titan Ranged Attack (target beam)');
+-- RECONSTRUCTED (NM-D13, NY-54g §2): Beam_Source_Generic aims pfxBeam at the target (ORIGINAL CLIENT VERIFIED graph)
+INSERT INTO sequences (sequence_id, event_id, kismet_script_name) VALUES (3125, 1001, 'KIS-abilities_human.KIS-SA_Beam_Source_Generic');
+-- RECONSTRUCTED (NM-D13): Straegis Titan target beam set
+INSERT INTO event_sets_sequences (event_set_id, sequence_id) VALUES (1615, 3125);
+-- RECONSTRUCTED (NM-D13, NY-54g §2): the Titan's ranged particle as the beam
+INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3125, 'pfxBeam', 'Straegis-VFX.Str-TitanRangedAttack');
+-- RECONSTRUCTED (NM-D13, NY-54g §2): abilityDelay 0 (SpawnDelay 1.0 s is in the graph)
+INSERT INTO sequences_nvp (sequence_id, name, value) VALUES (3125, 'abilityDelay', '0');

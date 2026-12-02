@@ -3,7 +3,8 @@
 //! attack set, not the humanoid set 300 or a borrowed set, and the player receives
 //! that set's sequence; the Straegis Beacon (77) plays its own event set 1509. Each
 //! test runs against the seeded `npc_ability_presentation` and `creature_v2_events`
-//! rows.
+//! rows. NM-D13 adds the Straegis Titan (79) Ranged Attack, which sends the
+//! target beam 3125.
 
 mod live_db {
     use std::time::Instant;
@@ -49,6 +50,8 @@ mod live_db {
     const STAFF_GUARD: u32 = 340_287;
     /// The staff Jaffa Lieutenant spawned for the staff bolt test (NM-D10).
     const STAFF_LIEUTENANT: u32 = 340_288;
+    /// The Straegis Titan spawned for the Ranged Attack beam test (NM-D13).
+    const TITAN_RANGED: u32 = 340_289;
 
     /// The first `onSequence` id the player receives from `npc_id`, over at
     /// most six passes (an AI tick, then a warmup tick fired at once).
@@ -379,6 +382,21 @@ mod live_db {
             first_sequence(&pool, 1381, STAFF_LIEUTENANT, 8.0, true).await,
             Some(3154),
             "the staff Jaffa Lieutenant's Staff Auto Attack plays sequence 3154"
+        );
+    }
+
+    /// The Straegis Titan (79) at 12 m, outside its 3 m melee reach and inside
+    /// its 18 m aggro radius, stays put and fires Ranged Attack (3501), so the
+    /// first sequence is 3125 (NM-D13), the target beam, not 3031 of set 1551.
+    /// Revert proof: dropping the `(79, 3501, 1615)` presentation row sends
+    /// 3031 and fails here.
+    #[tokio::test]
+    async fn live_db_titan_ranged_sends_sequence_3125() {
+        let pool = require_db_or_skip!();
+        assert_eq!(
+            first_sequence(&pool, 79, TITAN_RANGED, 12.0, true).await,
+            Some(3125),
+            "the Straegis Titan's Ranged Attack plays sequence 3125"
         );
     }
 }
