@@ -191,6 +191,27 @@ pub const SEQUENCE_OVERRIDES: &[SequenceOverride] = &[
             ("useAnims", "1"),
         ],
     },
+    // Titan damaged phase (NM-D34-79e-2, route R2): re-sent by the server; lifespan ends the loop.
+    SequenceOverride {
+        sequence_id: 3035,
+        event_id: 2000,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Target",
+        nvps: &[
+            ("pfx1", "Straegis-VFX.Str-TitanHeartD"),
+            ("pfx1Socket", "Origin"),
+            ("pfx1LifeSpan", "8.0"),
+        ],
+    },
+    SequenceOverride {
+        sequence_id: 3036,
+        event_id: 2000,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Target",
+        nvps: &[
+            ("pfx1", "Straegis-VFX.Str-TitanIdleD"),
+            ("pfx1Socket", "Origin"),
+            ("pfx1LifeSpan", "8.0"),
+        ],
+    },
     // ScavDog bite (NY-31, RECONSTRUCTED, D-NY2): NVPs as seeded in
     // scavdog_events.sql, in seed order.
     SequenceOverride {

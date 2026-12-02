@@ -219,16 +219,32 @@ fn titan_overrides_carry_their_kit_nvps() {
     let seeded = seeded_nvps("straegis_titan_events.sql");
     let titan: Vec<&SequenceOverride> = SEQUENCE_OVERRIDES
         .iter()
-        .filter(|o| (3030..=3034).contains(&o.sequence_id))
+        .filter(|o| (3030..=3036).contains(&o.sequence_id))
         .collect();
-    assert_eq!(titan.len(), 5, "sequences 3030-3034 must all be overridden");
-    for ov in titan {
+    assert_eq!(titan.len(), 7, "sequences 3030-3036 must all be overridden");
+    for ov in &titan {
         let rows: Vec<(&str, &str)> = seeded
             .iter()
             .filter(|r| r.0 == ov.sequence_id)
             .map(|r| (r.1.as_str(), r.2.as_str()))
             .collect();
         assert_eq!(ov.nvps, rows.as_slice(), "sequence {} NVPs", ov.sequence_id);
+    }
+    // The damaged-phase pair (NM-D34-79e-2) must anchor at the feet and
+    // expire on the 8 s lifespan that the server re-send cadence relies on.
+    for id in [3035, 3036] {
+        let ov = titan
+            .iter()
+            .find(|o| o.sequence_id == id)
+            .unwrap_or_else(|| panic!("sequence {id} must be overridden"));
+        assert!(
+            ov.nvps.contains(&("pfx1Socket", "Origin")),
+            "sequence {id} pfx1Socket must be Origin"
+        );
+        assert!(
+            ov.nvps.contains(&("pfx1LifeSpan", "8.0")),
+            "sequence {id} pfx1LifeSpan must be 8.0"
+        );
     }
 }
 
