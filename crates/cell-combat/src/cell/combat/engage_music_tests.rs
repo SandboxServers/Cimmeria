@@ -189,6 +189,27 @@ async fn player_death_leashes_all_then_leaves_at_once() {
 }
 
 #[tokio::test]
+async fn dead_player_with_lingering_threat_sends_nothing_after_reset() {
+    let mut mgr = make_mgr(&[100, 101]);
+    let (tx, mut rx) = mpsc::channel(256);
+    for n in [100, 101] {
+        let _ = enter_player_combat(&mut mgr, 1, n);
+    }
+    tick(&mut mgr, &mut rx, &tx).await;
+    mgr.get_entity_mut(1).unwrap().state_field |= crate::cell::combat::PLAYER_STATE_DEAD;
+    let sent = tick(&mut mgr, &mut rx, &tx).await;
+    assert_eq!(
+        sent,
+        vec![(SEQ_LEASH, 1, 100), (SEQ_LEASH, 1, 101), (SEQ_STATE, 1, 1)]
+    );
+    // threatened_mobs still lists the NPCs: no Enter/Aggro while dead.
+    for _ in 0..3 {
+        assert!(tick(&mut mgr, &mut rx, &tx).await.is_empty());
+        assert!(state(&mgr).unwrap().engaged.is_empty());
+    }
+}
+
+#[tokio::test]
 async fn npc_death_sends_death_not_leash() {
     let mut mgr = make_mgr(&[100]);
     let (tx, mut rx) = mpsc::channel(256);

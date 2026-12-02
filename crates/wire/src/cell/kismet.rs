@@ -42,6 +42,7 @@ pub fn build_on_sequence_args_pair(
     args.extend_from_slice(&0i32.to_le_bytes()); // InstanceId
     args
 }
+
 #[cfg(test)]
 mod tests {
     use super::*;

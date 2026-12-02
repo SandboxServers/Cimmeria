@@ -381,6 +381,7 @@ With `CIMMERIA_ENGAGE_MUSIC=1` (read once at cell start) the cell reconciles eac
 - Player death: 5013 for every engaged enemy, then 5005 Leave at once.
 
 RECONSTRUCTED, not proven: the source/target orientation (`engage_sequence_endpoints`), the player-death rule and the Enter/Leave selector. Not done: ally edges (5017/5018), health and focus (5006/5015/5016), level-up and mission sounds (5007-5011), and defining the `EMS_*` variables in stock zones (path B, a client patch). An NPC despawned before the tick sees its corpse is announced as leash, not death. NM-H03c (lab probe) decides whether the default flips on.
+
 ## Data References
 
 - **Abilities**: 1,886 in `db/resources/Abilities/Seed/abilities.sql`

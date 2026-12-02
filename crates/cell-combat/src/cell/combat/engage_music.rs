@@ -26,13 +26,20 @@ use crate::cell::combat::{is_dead_state, OOC_HOLSTER_DELAY};
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 
+/// Event set of the client's EngageMusicSystem sequences.
 pub const EMS_EVENT_SET: i32 = 1025;
+/// 5005, combat enter and leave share the id.
 pub const EMS_COMBAT_STATE: i32 = 5005; // Enter and Leave share the id
+/// 5012, an enemy joined the fight.
 pub const EMS_ENEMY_AGGRO: i32 = 5012;
+/// 5013, an enemy leashed, was released or despawned.
 pub const EMS_ENEMY_LEASH: i32 = 5013;
+/// 5014, an enemy died.
 pub const EMS_ENEMY_DEATH: i32 = 5014;
+/// Env var that turns the feature on (default off).
 pub const ENV_VAR: &str = "CIMMERIA_ENGAGE_MUSIC";
 
+/// Music tier the client's Balance_Calculator would pick.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum EmsColor {
     Grey,
@@ -41,6 +48,7 @@ pub enum EmsColor {
     Red,
 }
 
+/// Per-player announced state, kept in `CellEntity::extensions`.
 #[derive(Default, Debug)]
 pub struct EngageMusicState {
     pub playing: bool,
@@ -50,6 +58,7 @@ pub struct EngageMusicState {
     pub color: Option<EmsColor>,
 }
 
+/// One wire edge the reconciler wants sent.
 #[derive(Debug, PartialEq, Eq)]
 pub enum EmsEdge {
     Enter,
@@ -59,6 +68,7 @@ pub enum EmsEdge {
     Death(u32),
 }
 
+/// `1`, `true` or `yes` (trimmed, any case) means on.
 pub fn parse_enabled(v: Option<&str>) -> bool {
     v.is_some_and(|s| {
         let s = s.trim();
@@ -66,6 +76,7 @@ pub fn parse_enabled(v: Option<&str>) -> bool {
     })
 }
 
+/// Reads `CIMMERIA_ENGAGE_MUSIC` once and logs the mode.
 pub fn enabled_from_env() -> bool {
     let on = parse_enabled(std::env::var(ENV_VAR).ok().as_deref());
     tracing::info!(target: "threat", event = "engage_music_mode", enabled = on);
@@ -83,6 +94,7 @@ pub fn ems_spread(player_level: u32, enemy_levels: &[u32]) -> Option<f32> {
     Some((sum / n - player_level as f32) + (n - 1.0))
 }
 
+/// Colour tier for the engaged enemy levels; None when no enemies.
 pub fn ems_color(player_level: u32, enemy_levels: &[u32]) -> Option<EmsColor> {
     let spread = ems_spread(player_level, enemy_levels)?;
     Some(if spread <= 2.0 {
@@ -125,6 +137,10 @@ pub fn plan_edges(
             out.push(EmsEdge::Leave);
         }
         *state = EngageMusicState::default();
+        return out;
+    }
+    // A dead player gets no new Enter/Aggro; respawn clears threatened_mobs.
+    if player_dead {
         return out;
     }
     let removed: Vec<u32> = state.engaged.difference(desired).copied().collect();
@@ -180,6 +196,7 @@ fn edge_npc(e: &EmsEdge) -> Option<u32> {
     }
 }
 
+/// 100 ms reconciler: diffs each player's threat set and sends the edges; no-op when disabled.
 pub async fn engage_music_tick(
     tx: &mpsc::Sender<CellToBaseMsg>,
     space_mgr: &mut SpaceManager,
