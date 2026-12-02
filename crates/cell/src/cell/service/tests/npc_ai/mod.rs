@@ -138,6 +138,7 @@ mod occluder_los_eye_heights;
 mod off_mesh_sentry;
 mod path_robustness;
 mod pet_kill_credit;
+mod presentation_once;
 mod projectile_travel_load;
 mod rooted_body;
 mod selector;
