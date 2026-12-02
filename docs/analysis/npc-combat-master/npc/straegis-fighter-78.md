@@ -1,4 +1,4 @@
-# Straegis Fighter 78: dossier
+﻿# Straegis Fighter 78: dossier
 
 > **Type:** reference. **Audience:** engineers. **Last updated:** 2026-12-01. **Packet:** NM-D34b-F1..F4. **Result:** ledger work, not a gameplay result.
 > **Companions:** [audit-template.md](audit-template.md) (the field lists and labels), [straegis-fighter-78-animation.md](straegis-fighter-78-animation.md) (§ 3), [straegis-titan-79.md](straegis-titan-79.md) (format model and shared-text link target), [../re/straegis-articulation.md](../re/straegis-articulation.md), [../registry/turning-creatures.md](../registry/turning-creatures.md).
@@ -249,7 +249,7 @@ Key: "NC" = `L/registry/npc-completion.md`; "RD" = `L/registry/roster-defects-cr
 | F78-09 | The effective client collision radius and the physics box frames are unknown | § 2 collision and physics rows. UNRESOLVED | V02-R lists 71, 73, 75, 76 and 79 and not 78 (`L/work-packets-r3b.md:350`); the 34 UU default may be overwritten by the native apply | Add 78 to the live radius probe | none (new packet proposed: Fighter collision radius in V02-R) | NM-V02 | no | Probe line, lab with the user's yes | not tested |
 | F78-10 | The AnimTree leaf asks for `sCrounchtoStand`; the AnimSet holds `sCrouchtoStand`, so the stand-up transition finds no sequence | [animation file](straegis-fighter-78-animation.md) leaf and posture rows; AR:137, :298. STRONGLY INFERRED (that nothing plays; not seen); source label: ORIGINAL CLIENT VERIFIED (both names) | A name mismatch in the shipped tree | A client asset patch that renames the leaf or the clip; no owner packet in `L/client-patch-requirements.md` names it | none (new packet proposed: Fighter `sCrounchtoStand` asset patch) | D-NM29 | yes: maintainer decision | `upk_patch verify`, then lab load | not tested |
 | F78-11 | Sixteen AnimSet clips have no ability, and the NR-08 candidates 1156, 2847 and 1240 are not in set 385 | § 4.1 Missing assignments row; § 4.2 unused clips. STRONGLY INFERRED (names); RECONSTRUCTED (221 as the attack) | No source says which ability the original Fighter used | Re-verify the original kit before adding any ability; NM-E08 is BlockedDecision and carries the roster fixes only | none (new packet proposed: Fighter ability-set re-verify) | NM-E08 (OD-8a..c) | no | Re-verify packet | not tested |
-| F78-12 | Original identity, rank, level, health, focus, stats, timing and AI selection are unknown | § 1 and § 7 UNRESOLVED rows; NC:56. UNRESOLVED | No 2009 server record is read here | Search the original data (NM-D34-79d is the open search id in this dossier; no ledger packet carries it) | none (new packet proposed: Fighter original data re-verify) | none | no | Re-verify packet | not tested |
+| F78-12 | Original identity, rank, level, health, focus, stats, timing and AI selection are unknown | § 1 and § 7 UNRESOLVED rows; NC:56. UNRESOLVED | No 2009 server record is read here | Search the original data (cut as NM-D34-79d, whose cut covers template 78; its ledger row is not yet added, as in Titan T79-20 to T79-23) | none (new packet proposed: Fighter original data re-verify) | none | no | Re-verify packet | not tested |
 | F78-13 | No aggro presentation (look, clip, sound or effect) is evidenced for combat entry | § 9. STRONGLY INFERRED (absence) | None found; the family row says "Not implemented in the inspected original build" | Await D-NM39 | none | D-NM39 | yes: maintainer decision | Re-verify packet | not tested |
 | F78-14 | The four embedded particle systems and the Fighter-named systems in `Straegis-VFX` have no found referencing object; `BodyParticles` is 0 | § 6 Body-mounted row; AR:299. UNRESOLVED (the referencer) | The package holds the systems but no found object binds them | Search for the referencer; effect rows go through the NM-E13 effect line | NM-E13 | NM-V03; NM-V04 | yes: maintainer decision, if a carrier patch is needed | Re-verify packet | not tested |
 | F78-15 | The Death KismetData entry's target and bone are undecoded, and whether the death effect shows is unknown | § 6 Death row; AR:162-168, :188. UNRESOLVED | The entry is not decoded in the sources | Decode the entry; death is a regression row in the tester checklist (UAT row 13 PASS) | none (new packet proposed: Fighter AnimSequence and KismetData decode, as F78-08) | none | no | Re-verify packet; AUD 78-3 | not tested |
@@ -267,7 +267,7 @@ No stage is filled by this packet. Every cell is blank, `n/a` with a reason, or 
 | 3 | blank | As stage 2. |
 | 4 | blank | The Fighter attack row (78, 221 -> set 1632) is on main (#2190); no test of it is recorded and the NM-D07 ledger row still reads Review. |
 | 5 | blank | As stage 4. |
-| 6 | blank | `L/client-patch-requirements.md:59` CP-L2 (sound M8, pending NM-C09b) names 78 and is not built; F78-10 (`sCrounchtoStand`) has no row there. |
+| 6 | blank | `L/client-patch-requirements.md:59` CP-L2 (sound M8; that file gates it on NM-C09b, now Done #2179) names 78 and is not built; F78-10 (`sCrounchtoStand`) has no row there. |
 | 7 | blank | As stage 6. |
 | 8 | blank | Nothing was run. |
 | 9 | blank | Needs the original client and a lab result file under the V5-V7 lab rules, with the user's yes. |
@@ -299,7 +299,7 @@ Rows follow the D34 amendment: one row per § 10 issue, then one row per further
 | F78-09 Collision radius and physics frames | new packet (proposed: Fighter collision radius in V02-R) | V02-R names 71, 73, 75, 76 and 79 only |
 | F78-10 `sCrounchtoStand` leaf name | new packet (proposed: Fighter `sCrounchtoStand` asset patch) | A client patch; D-NM29 applies |
 | F78-11 Unused clips and candidate abilities | new packet (proposed: Fighter ability-set re-verify) | NM-E08 stays BlockedDecision (OD-8a..c) |
-| F78-12 Original identity, rank, stats, timing, AI selection | new packet (proposed: Fighter original data re-verify) | see NM-D34-79d (named in no ledger doc at HEAD, so no `existing packet` form); the Titan's own rows propose the same kind of packet |
+| F78-12 Original identity, rank, stats, timing, AI selection | new packet (proposed: Fighter original data re-verify) | cut as NM-D34-79d, which covers template 78 (its ledger row is not yet added, so no `existing packet` form; Titan rows T79-20 to T79-23 say the same); the orchestrator should widen that cut, not cut a second packet |
 | F78-13 Aggro presentation | blocked: D-NM39 | § 9 |
 | F78-14 Particle-system referencer | existing packet NM-E13 | AR:299; a carrier patch needs D-NM29 |
 | F78-15 Death KismetData target | new packet (proposed: Fighter AnimSequence and KismetData decode) | Same packet as F78-08 |
@@ -317,7 +317,7 @@ Rows follow the D34 amendment: one row per § 10 issue, then one row per further
 | Template clip kinds with no AnimSet sequence (the `UNRESOLVED` rows of the animation file) | new packet (proposed: Fighter clip-kind re-verify) | [clip kinds table](straegis-fighter-78-animation.md#clip-kinds-with-no-sequence) |
 | Corpse hold after `sDeath1` | new packet (proposed: Fighter AnimSequence and KismetData decode) | Animation file, corpse row |
 | Health, focus, regeneration, experience (§ 7) | new packet (proposed: Fighter original data re-verify) | Runtime defaults are not read; see NM-D34-79d |
-| Sound cues with no source (§ 5 ambient, idle, alert, aggro, footsteps, locomotion, mechanical, preparation, impact, reset) | new packet (proposed: Fighter sound re-verify) | The aggro cues wait on D-NM39 |
+| Sound cues with no source (§ 5 ambient, idle, alert, aggro, footsteps, locomotion, mechanical, preparation, impact, reset) | existing packet NM-E13 | Same gap as F78-03: M8 via NM-C09b (Done, #2179); the beam family waits on BD-L3, body sounds on OD-7 at NM-G07, and the aggro cues on D-NM39 |
 | Set 385 = 221 (reconstructed kit) | existing packet NM-D07 | The seed labels it RECONSTRUCTED (NR-31); no approval id was found, so it is not recorded as an approved reconstruction. TEST ONLY / NOT TESTED LIVE |
 
 ## Open items
@@ -328,6 +328,6 @@ TEST ONLY / NOT TESTED LIVE applies to the whole dossier. No game, client, lab o
 - Never tested: every § 10 verification; the 221 presentation row (NM-D07, on main in #2190, never played); the beam; the sounds; the hit reaction; the target frame for spawn 14345; the remote turn rate (U5); the plate motion.
 - Owner packet status: taken from the `L/README.md` ledger table on 2026-12-01 (see § 10); re-check it before treating an `existing packet` row as live.
 - Numbering: the articulation findings number exports 0-based and NR-08 numbers them 1-based; the two are not reconciled here (§ 2).
-- Proposed packets (titles only, for the architect): Fighter AnimSequence and KismetData decode; Fighter collision radius in V02-R; Fighter `sCrounchtoStand` asset patch; Fighter ability-set re-verify; Fighter original data re-verify; Fighter original placement search; Fighter package re-verify; Fighter clip-kind re-verify; Fighter sound re-verify; correct the stale pet 350 seed comment. A Fighter row for NM-V07 and NM-V03's V02-R line is a possible amendment instead of a new packet.
+- Proposed packets (titles only, for the architect): Fighter AnimSequence and KismetData decode; Fighter collision radius in V02-R; Fighter `sCrounchtoStand` asset patch; Fighter ability-set re-verify; Fighter original data re-verify; Fighter original placement search; Fighter package re-verify; Fighter clip-kind re-verify; correct the stale pet 350 seed comment. A Fighter row for NM-V07 and NM-V03's V02-R line is a possible amendment instead of a new packet. "Fighter original data re-verify" is covered by NM-D34-79d once its ledger row is added; do not cut it separately.
 - Raising any label above STRONGLY INFERRED needs a separate re-verify packet.
 - Orchestrator after merge: fill C17 stage 1 for 78, 350 and 1567, update the M02 rows in `L/registry/npc-completion.md` and the Dossiers index in `L/npc/README.md`, and ask the architect to cut the proposed packets.
