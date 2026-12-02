@@ -8,7 +8,7 @@
 |---|---|---|---|---|---|---|
 | NM-E20 | E2 | packet-coder | ~30k | Ready | none | Search for the 312-template inventory and diff it against the register (1) |
 | NM-A24 | A6 | packet-coder | ~35k | Done (#2159) | none | Tick-burst evidence and a pinning test; gate for A25 (2, H1) |
-| NM-A25 | A6 | packet-coder | ~30k | BlockedDependency | NM-A24 merged (#2159), gate open | Missed-tick behaviour fix, conditional (2, H1) |
+| NM-A25 | A6 | packet-coder | ~30k | Ready | NM-A24 merged (#2159), gate open | Missed-tick behaviour fix, conditional (2, H1) |
 | NM-A26a | A6 | game-archaeology-specialist | ~40k | Done (#2172) | none | Client sequence replay, cancellation and drop thresholds (RE) (2, S3, S6) |
 | NM-A26b | A6 | game-archaeology-specialist | ~40k | Done (#2175) | none | CombatQueue drain, mid-sequence facing, the unread NPC scripts, U1 (RE) (2, S4, S5) |
 | NM-A27 | A6 | packet-coder | ~35k | Done (#2181) | wave A4 merged | Exactly one Source sequence per witness per launch (test) (2, S6) |
@@ -17,7 +17,7 @@
 | NM-C09b | C4 | packet-coder | ~40k | Done (#2179) | NM-C15a merged | Alternative sound sources for the absent rows (3) |
 | NM-C13c | C4 | packet-coder | ~40k | Done (#2180) | NM-C15a merged | Animation donors, hit keys, ability-id candidates (3) |
 
-Plus the amendments at the end of this file (NM-V01, E13, D18, G07, client-patch-requirements § 3, contract C15), which meet dispatch rule 11 for those packets. Totals after this file: 167 packets.
+Plus the amendments at the end of this file (NM-V01, E13, D18, G07, client-patch-requirements § 3, contract C15), which meet dispatch rule 11 for those packets. Totals after this file: 167 packets (168 with NM-A31, added at A6 after #2181).
 
 Not a packet: the H6 first-use hitch fix. If NM-A24 or NM-G03 confirms that first-use effect loading causes a hitch, the fix is a client-side preload, routed to BD-L6, not to a packet. Suppressing EntityMoved when nothing changed is rejected, not deferred: avatar updates are unreliable and self-correcting (`crates/base-world-entry/src/base/world_entry/cell_dispatch/aoi.rs` lines 312-314, the NM-D12 note).
 
@@ -167,7 +167,7 @@ Common to every packet in this file and in [work-packets-c4.md](work-packets-c4.
 
 ### NM-A25 Missed-tick behaviour (conditional)
 
-- `Host: windows`. Agent: packet-coder. Wave: A6. Status: BlockedDependency. Depends: NM-A24 merged into `a6-integration` with `A25 gate: open`. A closed gate closes this packet with no change (Done, no PR content).
+- `Host: windows`. Agent: packet-coder. Wave: A6. Status: Ready. Depends: NM-A24 merged (#2159) with `A25 gate: open` (met, per the #2159 commit message; code reading only, the colo read was not run). A closed gate closes this packet with no change (Done, no PR content).
 - Branch `npc-combat-master/a25-missed-tick`, worktree `nm-a25` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/a25-missed-tick nm-a25`), integration branch `npc-combat-master/a6-integration`. `<wt>` = `nm-a25`, `<int>` = `a6-integration`, `<ID>` = `NM-A25`.
 - Commit subject: `fix(cell): do not burst missed ticks after a slow tick (NM-A25)`.
 - Test type: unit, plus a revert proof. Docs row: the cell tick section of `docs/architecture/` if one exists (`git grep -n -i "TICK_PERIOD\|tick loop" -- docs/architecture`), otherwise `worknotes/nm-a24-tick.md` (append a § NM-A25 paragraph).
