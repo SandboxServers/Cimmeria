@@ -29,9 +29,9 @@ pub(super) struct TitanPhaseFx {
     pub(super) sent_at: Option<Instant>,
 }
 
-/// The 28-byte `onSequence` args, NPC as source and target.
+/// The 26-byte `onSequence` args, NPC as source and target.
 pub(super) fn sequence_args(sequence: i32, npc_id: u32) -> Vec<u8> {
-    let mut args = Vec::with_capacity(28);
+    let mut args = Vec::with_capacity(26);
     args.extend_from_slice(&sequence.to_le_bytes()); // KismetEventSetSeqID
     args.extend_from_slice(&(npc_id as i32).to_le_bytes()); // SourceID
     args.extend_from_slice(&(npc_id as i32).to_le_bytes()); // TargetID
