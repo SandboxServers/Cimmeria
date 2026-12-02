@@ -75,19 +75,134 @@ See [straegis-fighter-78-animation.md](straegis-fighter-78-animation.md).
 
 ## 4. Abilities and attacks (§ 5.4)
 
-PENDING (NM-D34b-F3)
+### 4.1 Ability 221 Energy Shock (the only ability in set 385)
+
+Set 385 ("NPC V2 Straegis Fighter (hostile)") holds ability 221 and nothing else. The seed comment reads "RECONSTRUCTED (NR-31): no client record names a hostile Fighter attack; 221 per NR-08 section 4" (`S/Abilities/Seed/ability_sets_npc_v2_straegis.sql:4-6`). Every row below carries that cap: the assignment is RECONSTRUCTED, and the ability's own row is current seed data.
+
+| Field | Finding | Source (file:line) | Evidence class | C15 class |
+|---|---|---|---|---|
+| Original available ability | UNRESOLVED. No source records which ability the original Fighter used. NR-08 proposed 1156 Disengage, 2847 Dissonance and 221; 221 is the one the seed ships. Searched: `F/straegis-fighter-beacon-hostile.md` § 1 and § 4, `L/registry/ability-evidence.md` (rows 105, 154, 169), `L/audit/creatures-mechanicals.md` (§ 78) | `F/straegis-fighter-beacon-hostile.md:11-20`, `:53-61`; `L/registry/ability-evidence.md:105`, `:169` | UNRESOLVED | not found by the searches performed |
+| Current ability set | Set 385 = {221}. The pet (350) uses set 350 = {221, 1156}; the lineup copy (1567) shares set 385 | `S/Abilities/Seed/ability_sets_npc_v2_straegis.sql:4-6`; `L/registry/ability-evidence.md:154`, `:169` | CURRENT CIMMERIA IMPLEMENTATION; RECONSTRUCTED (the assignment) | n/a |
+| Missing, incorrect and placeholder assignments | Missing: 1156 Disengage (knockdown trio `sKnockdownBegin`, `sKnockdownIdle`, `sKnockdownEnd`), 2847 Dissonance (`sEmitAura`, 1.87 s) and 1240 Explode (`sDeath1`, 5.33 s) are NR-08 candidates, not set rows. Placeholder: 221 itself is a stand-in pairing, since no client record names a hostile Fighter attack. Incorrect: none shown. Whether the stance selects 1156, 2847 or 1240 on the body is UNRESOLVED | `F/straegis-fighter-beacon-hostile.md:11-20`, `:53-61`; `L/registry/ability-evidence.md:247-248` | RECONSTRUCTED (221 as the attack); UNRESOLVED (stance binding) | unresolved |
+| Ability requirements | None stored: `required_ammo` 0, `positions` NULL, `item_monikers` `{}`, `moniker_ids` `{}`, `param1` and `param2` NULL, `training_cost` 0, flags 0, passive false | `S/Abilities/Seed/abilities.sql:5078-5079` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Weapon requirement | None. The template has no weapon (`weapon_item_id` NULL) and the ability stores no item moniker | `S/Entities/Seed/entity_templates.sql:197`; `S/Abilities/Seed/abilities.sql:5078-5079` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Range and minimum range | `is_ranged` true, `min_range` 0, `max_range` 0 as stored. How the runtime reads a max_range of 0 for an NPC cast is not read in this packet: UNRESOLVED | `S/Abilities/Seed/abilities.sql:5078-5079` | CURRENT CIMMERIA IMPLEMENTATION (the stored values); UNRESOLVED (how 0 is applied) | n/a |
+| Cooldown | 2 s. Cast schedule floor `NPC_CAST_FLOOR` 500 ms does not bind a single-ability set | `S/Abilities/Seed/abilities.sql:5078-5079`; `L/registry/ability-execution.md:20`, `:55`; `crates/cell-combat/src/cell/service/npc_ai/cast_schedule.rs:20` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Warmup | 0 | `S/Abilities/Seed/abilities.sql:5078-5079` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Preparation time | None stored. The AnimSet has `BuildupBegin` 0.367 s and `BuildupIdle` 1.033 s; nothing binds them to 221 (§ 3) | `S/Abilities/Seed/abilities.sql:5078-5079`; [animation inventory](straegis-fighter-78-animation.md) | CURRENT CIMMERIA IMPLEMENTATION (none stored); STRONGLY INFERRED (the clips read as preparation by name) | confirmed original asset (the clips) |
+| Animation duration | 2.433 s for `sBeamShoot` (export 33), the clip event set 1632 plays for 221. The pairing is RECONSTRUCTED | `S/Events/Seed/npc_master_events.sql:56-72`; `S/Entities/Seed/npc_ability_presentation.sql:33-34`; `L/re/straegis-articulation.md:181-188` | RECONSTRUCTED (the pairing); STRONGLY INFERRED (source label for the clip length: ORIGINAL CLIENT VERIFIED) | confirmed original asset (the clip); reconstructed (the binding) |
+| Recovery | None stored. The next cast is `next_cast_at` set from the 2 s cooldown; no recovery lock exists in the ability row | `L/registry/ability-execution.md:32`; `crates/cell-combat/src/cell/service/npc_ai/cast_schedule.rs:24`, `:33` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Damage | 16 health damage (NVP HealthDamage). The description reads "80F\n16H" | `S/Effects/Seed/effect_nvps.sql:33`; `S/Abilities/Seed/abilities.sql:5078-5079` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Focus consumption and damage | Focus damage 80 (NVP FocusDamage). Focus consumed by the caster: none stored | `S/Effects/Seed/effect_nvps.sql:35` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Hit and critical behaviour | Effect 264 "Energy Blast Damage", script `RangedEnergyDamage`, pulse_count 1, event set 803. Critical rules are the script's, not read here: UNRESOLVED. `sHit` (0.467 s) and `sHitC` (1.367 s) exist on the body; which one a hit picks is UNRESOLVED | `S/Effects/Seed/effects.sql:7816`; `L/re/straegis-articulation.md:181-188` | CURRENT CIMMERIA IMPLEMENTATION (the effect row); UNRESOLVED (critical rule, reaction pick) | not searched exhaustively |
+| Damage over time | None: pulse_count 1, ability type `ABILITY_TYPE_DD` (direct damage) | `S/Effects/Seed/effects.sql:7816`; `S/Abilities/Seed/abilities.sql:5078-5079` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Area effects | None: `TCM_Single` on the ability and the effect | `S/Abilities/Seed/abilities.sql:5078-5079`; `S/Effects/Seed/effects.sql:7816` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Buffs and debuffs | None stored | `S/Effects/Seed/effects.sql:7816` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Crowd control | None stored. The knockdown trio and `sStunned` are clips with no ability | `S/Effects/Seed/effects.sql:7816`; [animation inventory](straegis-fighter-78-animation.md) | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Summoning | None on 221. Ability 2826 Summon Straegis belongs to the pet link (§ 1) | `S/Entities/Seed/pet_summons.sql:5-6` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Special attacks | None. `sBeacon`, `sSkySummon`, `sReTask`, `sAffectGround` and the `sGT*` clips read as special attacks by name only | [animation inventory](straegis-fighter-78-animation.md) | STRONGLY INFERRED (names) | confirmed original asset (the clips) |
+| Targeting rules | `target_type_id` 2, `TCM_Single`; taunt_adjustment 0; threat level `THREAT_LEVEL_Undefined`; velocity 100 | `S/Abilities/Seed/abilities.sql:5078-5079` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Event set bound | Ability event set 802 (the source set the seed keeps for the interrupt row). For the NPC the presentation row binds set 1632 "Straegis Fighter Energy Shock source": sequence 3142 (event 1001, kismet `KIS-abilities_human.KIS-SA_Effect_Source`, `sAnimOneShot` = `sBeamShoot`, `useAnims` 1) plus 2894. RECONSTRUCTED (NM-D07) | `S/Entities/Seed/npc_ability_presentation.sql:33-34`; `S/Events/Seed/npc_master_events.sql:56-72` | RECONSTRUCTED | reconstructed |
+| Execution type and timing source | Ranged hitscan; beam against hitscan is UNRESOLVED. Timing source: `next_cast_at` from the 2 s cooldown, phases 1-3, 5-10 and 14-23 (H). Type is STRONGLY INFERRED from the ability row; timing is the current server schedule, not an original value | `L/registry/ability-execution.md:15-17`, `:32`; `crates/cell-combat/src/cell/service/npc_ai/cast_schedule.rs:20`, `:24`, `:33` | STRONGLY INFERRED (type); CURRENT CIMMERIA IMPLEMENTATION (timing); UNRESOLVED (beam against hitscan) | n/a |
+
+### 4.2 NPC-level rows
+
+| Field | Finding | Source (file:line) | Evidence class | C15 class |
+|---|---|---|---|---|
+| Original AI selection logic | UNRESOLVED. No source gives original selection for the Fighter. Searched: `F/straegis-fighter-beacon-hostile.md`, `L/registry/ability-evidence.md`, `L/registry/ability-execution.md`; the 2009 server data is not read here (NM-D34-79d, cited by F4) | `F/straegis-fighter-beacon-hostile.md:53-61` | UNRESOLVED | not searched exhaustively |
+| Ability priority | n/a for the current set: one ability. The original order is UNRESOLVED | `S/Abilities/Seed/ability_sets_npc_v2_straegis.sql:4-6` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Melee against ranged conditions | One ranged ability, no melee row (no `npc_melee_reach` row, § 2). The `sMAttack1` and `sPBAOEMAttack` clips are the melee candidates by name and have no ability | `S/Entities/Seed/npc_melee_reach.sql:1-8`; [animation inventory](straegis-fighter-78-animation.md) | CURRENT CIMMERIA IMPLEMENTATION; STRONGLY INFERRED (clip names) | confirmed original asset (the clips) |
+| Behaviour when an ability cannot run | The single-ability set has nothing to fall back to; whether the NPC then closes the distance or idles follows the generic AI and is not read here: UNRESOLVED | `L/registry/ability-execution.md:55` | UNRESOLVED | not searched exhaustively |
+| Unused original abilities | NR-08 lists 1156, 2847, 1240 and the Summon family (2826 and others) as Fighter-body abilities not in set 385. The clips below have no ability at all | `F/straegis-fighter-beacon-hostile.md:11-20` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED, ability names); UNRESOLVED (whether any was bound to the Fighter) | not found by the searches performed |
+
+**Unused attack and ability clips (no ability binds them).** `sMAttack1` (2.133 s), `sPBAOEMAttack` (2.033 s), `sEmitAura` (1.867 s), `sAffectGround` (2.367 s), `sGTBegin` (0.6 s), `sGTIdle` (1.067 s), `sGTEnd` (0.667 s), `sSkySummon` (2.167 s), `sBeacon` (5.367 s), `sReTask` (1.4 s), `BuildupBegin` (0.367 s), `BuildupIdle` (1.033 s), `sKnockdownBegin`, `sKnockdownIdle`, `sKnockdownEnd`, `sStunned` (1.967 s). Only `sBeamShoot` is paired with 221 (RECONSTRUCTED). Lengths and bindings: [the clip list](straegis-fighter-78-animation.md#clip-list-the-25-animset-sequences). Evidence class STRONGLY INFERRED (the readings are from names), C15 `confirmed original asset`.
 
 ## 5. Sound (§ 5.5)
 
-PENDING (NM-D34b-F3)
+Shared sound searches (the 281-FEV scan, the nine `abil_strae` beam events, `BodySounds` empty, the missing creature bank) are in [Titan § 5](straegis-titan-79.md#5-sound--55); the Fighter-specific findings are in `F/straegis-sound-evidence.md` § 6. Facts for every row: `strae` appears only in `abilities\abil_strae.fev`; `fighter` appears in no FEV; `MOB_StraegisFighter.upk` has 691 names and 91 imports with no sound or notify class import; `BodySounds` is 0; the 11 KismetData entries are beams and melee (`F/straegis-sound-evidence.md:30-31`, `:111`). The sound inventory lists row 78 (attack, hit, death) with no FMOD path, marked missing (M8); the alternatives doc leaves the beam family and the body sounds to owner decision (BD-L3) and reconstruction proposal. No row below is assigned "intended silence". Each row's status is UNRESOLVED plus the searches above unless the Status cell names one of the four allowed statuses.
+
+| Cue kind | Original cue | Trigger | Status | Source (file:line) | Evidence class | C15 class |
+|---|---|---|---|---|---|---|
+| Ambient | None found | n/a | UNRESOLVED; searched the FEV list for `strae` and `fighter`, `BodySounds` | `F/straegis-sound-evidence.md:30-31`, `:111` | UNRESOLVED | not found by the searches performed |
+| Idle | None found | n/a | UNRESOLVED; same searches | `F/straegis-sound-evidence.md:111` | UNRESOLVED | not found by the searches performed |
+| Alert | None found | n/a | UNRESOLVED; same searches | `L/registry/aggro-presentation.md:36` | UNRESOLVED | not found by the searches performed |
+| Aggro | None found; the aggro row reads "no FMOD bank" for 78 and 79 | combat entry | UNRESOLVED; same searches | `L/registry/aggro-presentation.md:36`; `L/re/state-transitions-aggro.md:176` | UNRESOLVED | not found by the searches performed |
+| Threat vocalisation | None found | n/a | UNRESOLVED; same searches | `F/straegis-sound-evidence.md:129-139` | UNRESOLVED | not found by the searches performed |
+| Growl | None found | n/a | UNRESOLVED; same searches | `F/straegis-sound-evidence.md:129-139` | UNRESOLVED | not found by the searches performed |
+| Weapon draw | n/a: no weapon item (§ 2). No cue found | n/a | UNRESOLVED; same searches | `S/Entities/Seed/entity_templates.sql:197` | UNRESOLVED | not found by the searches performed |
+| Footsteps | None found. The tree has run `sRunF` but no step notify or sound class import exists in the package | `sRunF` | UNRESOLVED; same searches | `F/straegis-sound-evidence.md:111` | UNRESOLVED | not found by the searches performed |
+| Locomotion | None found | run | UNRESOLVED; same searches | `F/straegis-sound-evidence.md:111` | UNRESOLVED | not found by the searches performed |
+| Mechanical movement | None found; a plate-and-arm rig, so a cue is plausible, not evidenced | plate motion | UNRESOLVED; same searches | `L/re/straegis-articulation.md:110-113` | UNRESOLVED | not found by the searches performed |
+| Hover | None found; no hover clip exists | n/a | UNRESOLVED; same searches | `L/re/straegis-articulation.md:250` | UNRESOLVED | not found by the searches performed |
+| Ability preparation | None found for `BuildupBegin` and `BuildupIdle` | clip play (unbound) | UNRESOLVED; same searches | `F/straegis-sound-evidence.md:129-139` | UNRESOLVED | not found by the searches performed |
+| Weapon discharge | Candidate: the nine `abil_strae.fev` beam events (`life`, `comm`, `alleg`, `force`, `know`, `dest`, `matt`, `conf`, `creat`). The Fighter's five beam KismetData names do not match them, and nothing names `abil_strae`. `KIS-SA_Beam_Source` has no PlaySound, so a `sfx1` on the five beam sequences would not sound without a client patch (STRONGLY INFERRED, not tested) | 221 cast | UNRESOLVED; the beam family binding is owner decision BD-L3 | `F/straegis-sound-evidence.md:121-122`, `:135`; `L/re/sound-alternatives.md:40`, `:53` | STRONGLY INFERRED | not found by the searches performed |
+| Melee | None found for `sMAttack1` or the five `STR-HandToHand_Melee_*` entries | no ability | UNRESOLVED; same searches | `F/straegis-sound-evidence.md:134` | UNRESOLVED | not found by the searches performed |
+| Projectile | n/a: 221 is hitscan or a beam; no projectile asset found | n/a | UNRESOLVED | `L/registry/ability-execution.md:32` | UNRESOLVED | not found by the searches performed |
+| Impact | None found | 221 hit | UNRESOLVED; same searches | `F/straegis-sound-evidence.md:129-139` | UNRESOLVED | not found by the searches performed |
+| Hit reaction | None found for `sHit` and `sHitC` | hit | UNRESOLVED; same searches | `F/straegis-sound-evidence.md:129-139`; `L/re/sound-inventory.md:105` | UNRESOLVED | not found by the searches performed |
+| Pain | None found | hit | UNRESOLVED; same searches | `L/re/sound-inventory.md:105` | UNRESOLVED | not found by the searches performed |
+| Death | None found for `sDeath1` (5.33 s) and the Death KismetData | death | UNRESOLVED; the sound inventory marks 78 death missing (M8) | `L/re/sound-inventory.md:105`, `:158`; `F/straegis-sound-evidence.md:138` | UNRESOLVED | not found by the searches performed |
+| Reset and despawn | None found | leash reset, respawn | UNRESOLVED; same searches | `F/straegis-sound-evidence.md:111` | UNRESOLVED | not found by the searches performed |
+| Working interrupt cue | `abil_hum/statecast/interupt` names no event, so a cast-interrupt cue is bound incorrectly in the shared data | cast interrupt | bound incorrectly | `F/straegis-sound-evidence.md:139` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED) | available but incorrectly bound |
 
 ## 6. Effects (§ 5.6)
 
-PENDING (NM-D34b-F3)
+Shared search results (what a particle system is, where `Straegis-VFX` sits, the missing referencing object) are in [Titan § 6](straegis-titan-79.md#6-effects--56). Fighter facts: the BodyComponent has no `BodyParticles` (count 0) and 11 KismetData entries, all in slot `Weapon`: Death [62], five `STR-HandToHand_Melee_*` [63-67] and five `STR-Sing_Beam_*` [68-72]; the Death entry's target and bone are not decoded. Four particle systems are embedded in the package: `Str-Flame_Pieces` [1720], `Str-FlameArm00` [1721], `Str-FlameMainBody00` [1722] and `Str-PowerRing00` [1723] (38 sprite emitters); no referencing object was found. `Straegis-VFX.upk` holds Fighter-named systems: `Str-FlameArm01`, `Str-FlameCrown00`, `Str-FlameNeck00`, `Str-Buildup`, `Str-Retask`, `Str-Stunned`, `Str-GTStart`, `Str-GTEnd`, `Str-HitCritical`, `Str-Death`, plus Melee, Sweep, Aura, Ground and Sky families; `Str-FlameMainBody00` and `Str-Idle` each carry `orbit_chunks`, `orbit_chunks_Dup` and `smoketrail`. A pairing of a system with a clip is STRONGLY INFERRED from names. Every row's attach point and end event are given or UNRESOLVED. Sockets are the 13 in § 2.
+
+| Kind | Original source | Purpose | Attach point | Timing | End event | Source (file:line) | Evidence class | C15 class |
+|---|---|---|---|---|---|---|---|---|
+| Ambient | `Str-Idle` in `Straegis-VFX` (not confirmed as the Fighter's) | idle glow | UNRESOLVED | UNRESOLVED | UNRESOLVED | `L/re/straegis-articulation.md:170-179` | STRONGLY INFERRED (name) | not found by the searches performed |
+| Body-mounted | The four embedded systems (`Str-Flame_Pieces`, `Str-FlameArm00`, `Str-FlameMainBody00`, `Str-PowerRing00`) | flame and ring on the body | UNRESOLVED (no referencing object found; `BodyParticles` 0) | UNRESOLVED | UNRESOLVED | `L/re/straegis-articulation.md:170-179`; `F/straegis-fighter-beacon-hostile.md:30`, `:47` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED, existence) | confirmed original asset |
+| Weapon | None: no weapon item | n/a | n/a | n/a | n/a | `S/Entities/Seed/entity_templates.sql:197` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Aggro | None found | combat entry | UNRESOLVED | UNRESOLVED | UNRESOLVED | `L/registry/aggro-presentation.md:36` | UNRESOLVED | not found by the searches performed |
+| Preparation | `Str-Buildup`, paired with `BuildupBegin` and `BuildupIdle` by name only | attack build-up | UNRESOLVED | UNRESOLVED | UNRESOLVED | `L/re/straegis-articulation.md:170-179` | STRONGLY INFERRED (names) | confirmed original asset (the system by name) |
+| Telegraph | None found | n/a | UNRESOLVED | UNRESOLVED | UNRESOLVED | `L/re/straegis-articulation.md:170-179` | UNRESOLVED | not found by the searches performed |
+| Muzzle | None found; the sockets `LLow`, `RLow`, `LHigh` and `RHigh` are candidate points, from names | 221 cast | UNRESOLVED (candidate: those four sockets) | UNRESOLVED | UNRESOLVED | `L/re/straegis-articulation.md:121-124` | STRONGLY INFERRED (socket names) | not found by the searches performed |
+| Melee | Five `STR-HandToHand_Melee_*` KismetData entries and the Melee family in `Straegis-VFX`; no ability binds them | `sMAttack1` (unbound) | UNRESOLVED (entries sit in slot `Weapon`) | UNRESOLVED | UNRESOLVED | `L/re/straegis-articulation.md:162-168` | STRONGLY INFERRED (names) | confirmed original asset |
+| Projectile | n/a: no projectile asset found | n/a | n/a | n/a | n/a | `L/registry/ability-execution.md:32` | UNRESOLVED | not found by the searches performed |
+| Beam | Five `STR-Sing_Beam_*` KismetData entries [68-72] (slot `Weapon`); the seed plays `sBeamShoot` through event set 1632 and `KIS-SA_Effect_Source`, not the beam family. The entry names `singBeamDarkLight`..`WhiteLight` are #562-#566 | 221 cast | UNRESOLVED (target and bone not decoded) | the clip is 2.433 s; the effect timing is UNRESOLVED | UNRESOLVED | `L/re/straegis-articulation.md:162-168`, `:181-188`; `S/Events/Seed/npc_master_events.sql:56-72`; `F/straegis-sound-evidence.md:111` | RECONSTRUCTED (the 221 binding, NM-D07); STRONGLY INFERRED (the entry names) | reconstructed |
+| Ground | `Str-GTStart` and `Str-GTEnd` with the Ground family, paired with the `sGT*` clips by name only | no ability | UNRESOLVED | UNRESOLVED | UNRESOLVED | `L/re/straegis-articulation.md:170-179` | STRONGLY INFERRED (names) | confirmed original asset (the systems by name) |
+| Area indicator | None found | n/a | UNRESOLVED | UNRESOLVED | UNRESOLVED | `L/re/straegis-articulation.md:170-179` | UNRESOLVED | not found by the searches performed |
+| Impact | `Str-HitCritical` by name; the `Center` socket (on `Bone_Chest`, offset -1.2, 6.0, 0) gives a standard hit impact a place to spawn | hit | `Center` socket (candidate, STRONGLY INFERRED from NR-41c § 4) | UNRESOLVED | UNRESOLVED | `L/re/straegis-articulation.md:117-129`, `:170-179` | STRONGLY INFERRED | not found by the searches performed |
+| Damage over time | None: 221 has one pulse | n/a | n/a | n/a | n/a | `S/Effects/Seed/effects.sql:7816` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Status | `Str-Stunned` by name, with `sStunned`; no ability applies a stun | no ability | UNRESOLVED | UNRESOLVED | UNRESOLVED | `L/re/straegis-articulation.md:170-179` | STRONGLY INFERRED (names) | confirmed original asset (the system by name) |
+| Hit | `Str-HitCritical` and the clips `sHit`, `sHitC`; whether a hit reaches them is UNRESOLVED | hit | UNRESOLVED | `sHit` 0.467 s, `sHitC` 1.367 s | clip end | `L/re/straegis-articulation.md:181-188` | STRONGLY INFERRED (source label for lengths: ORIGINAL CLIENT VERIFIED) | confirmed original asset |
+| Death and destruction | `Str-Death` by name, the Death KismetData [62] and `sDeath1` (5.33 s); whether the death shows on screen is UNRESOLVED | death | UNRESOLVED (the Death entry's target and bone are not decoded) | `sDeath1` 5.333 s | UNRESOLVED | `L/re/straegis-articulation.md:162-168`, `:181-188` | STRONGLY INFERRED | confirmed original asset |
+| Server effect 264 (current) | `RangedEnergyDamage`, event set 803; no presentation data read for set 803 | 221 hit | UNRESOLVED | pulse_count 1 | UNRESOLVED | `S/Effects/Seed/effects.sql:7816` | CURRENT CIMMERIA IMPLEMENTATION; UNRESOLVED (the presentation) | not searched exhaustively |
 
 ## 7. Stats and gameplay values (§ 5.7)
 
-PENDING (NM-D34b-F3)
+Every "Original" cell reads UNRESOLVED: no 2009 server record is read in this packet (the original-data search is NM-D34-79d, which F4 cites). The "Current" column is the seed or runtime value. No test value overwrites an original; there is no test variant of template 78.
+
+| Value | Original | Source | Current | Source (file:line) | Evidence class | C15 class |
+|---|---|---|---|---|---|---|
+| Level | UNRESOLVED (the name key carries a "36-50" range suffix, not a level) | `F/npc-name-ids.md:122` | 1 | `S/Entities/Seed/entity_templates.sql:197` | CURRENT CIMMERIA IMPLEMENTATION | not searched exhaustively |
+| Health | UNRESOLVED | none found | not stored on the template; the runtime default is not read here: UNRESOLVED | `S/Entities/Seed/entity_templates.sql:197` | UNRESOLVED | not searched exhaustively |
+| Focus | UNRESOLVED | none found | not stored on the template; UNRESOLVED | `S/Entities/Seed/entity_templates.sql:197` | UNRESOLVED | not searched exhaustively |
+| Regeneration | UNRESOLVED | none found | UNRESOLVED | none | UNRESOLVED | not searched exhaustively |
+| Damage output | UNRESOLVED | none found | 16 health and 80 focus per 221 hit | `S/Effects/Seed/effect_nvps.sql:33`, `:35` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Defences and resistances | UNRESOLVED | none found | none stored | `S/Entities/Seed/entity_templates.sql:197` | CURRENT CIMMERIA IMPLEMENTATION | not searched exhaustively |
+| Attack cadence | UNRESOLVED | none found | one cast per 2 s (`next_cast_at`); the 500 ms floor does not bind | `L/registry/ability-execution.md:32`, `:55` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Ability cooldowns | UNRESOLVED | none found | 221: 2 s | `S/Abilities/Seed/abilities.sql:5078-5079` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Movement speed | UNRESOLVED | none found | NULL, so the runtime default of 0.6 per 100 ms tick (6.0 units per s) applies | `S/Entities/Seed/entity_templates.sql:197`; `S/Entities/Tables/entity_templates.sql:82-95` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Turning behaviour | UNRESOLVED | see § 8 | server cap 20000 units/s; whole pawn rotates | § 8 above | STRONGLY INFERRED | unresolved |
+| Aggro range | UNRESOLVED | none found | NULL, so the runtime default of 18 applies | `S/Entities/Tables/entity_templates.sql:103-109` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Assistance range | UNRESOLVED | none found | NULL, so the default of 10 applies | `S/Entities/Tables/entity_templates.sql:110-117` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Melee range | UNRESOLVED | none found | no row in `npc_melee_reach`; no melee ability | `S/Entities/Seed/npc_melee_reach.sql:1-8` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Ranged range | UNRESOLVED | none found | 221 `max_range` 0 as stored; how 0 is applied is UNRESOLVED | `S/Abilities/Seed/abilities.sql:5078-5079` | CURRENT CIMMERIA IMPLEMENTATION (stored); UNRESOLVED (applied) | n/a |
+| Collision size | UNRESOLVED | none found | client default cylinder 34 UU radius, half-height 78 UU; effective size UNRESOLVED | `L/re/collision-radii.md:142` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the default) | unresolved |
+| Body dimensions | UNRESOLVED | none found | bounds origin (-0.550, -38.674, 148.685), extent (119.443, 112.725, 128.571); eye height 2.65 | § 2 size facts | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED) | confirmed original asset |
+| Pursuit distance | UNRESOLVED | none found | not set; follows the leash default | `S/Entities/Tables/entity_templates.sql:96-102` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Leash distance | UNRESOLVED | none found | NULL, so the default of 50 applies | `S/Entities/Tables/entity_templates.sql:96-102` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Reset behaviour | UNRESOLVED | none found | give up the fight and walk home past the leash plus a 5-unit hysteresis band | `S/Entities/Tables/entity_templates.sql:96-102` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Respawn time | UNRESOLVED | none found | 20 s (spawns 14345 and 13305), 30 s (spawn 13212) | § 1 current placements | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Experience | UNRESOLVED | none found | none stored on the template; UNRESOLVED | `S/Entities/Seed/entity_templates.sql:197` | UNRESOLVED | not searched exhaustively |
+| Loot | UNRESOLVED | none found | `loot_table_id` NULL | `S/Entities/Seed/entity_templates.sql:197` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Encounter difficulty | UNRESOLVED | none found | no encounter row names 78 (§ 1) | § 1 encounter membership | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Cover values | UNRESOLVED | none found | `use_cover` not set on 78; the default for a faction-10 NPC is to take cover, but a melee-only NPC is skipped and this one has a ranged ability | `S/Entities/Tables/entity_templates.sql:122-127` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| AI configuration | UNRESOLVED | none found | event set 570, ability set 385, faction 10, `aggression_override` NULL (13305: 3) | § 1 | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+
+**Test variants.** None: no seeded variant of template 78 exists. The gallery spawn 13305 overrides aggression only (3, neutral) and changes no stat.
 
 ## 8. Turning and locomotion
 
@@ -104,7 +219,18 @@ PENDING (NM-D34b-F3)
 
 ## 9. Aggro presentation
 
-PENDING (NM-D34b-F3)
+The shared family row, sound and effect rules are in [Titan § 9](straegis-titan-79.md#9-aggro-presentation). The aggro registry gives the Fighter (78) and Titan (79) one row.
+
+| Field | Finding | Source (file:line) | Evidence class | C15 class |
+|---|---|---|---|---|
+| Family row | Aggro look none; alert and roar clip none; sound and effect not applicable. Source label: "Not implemented in the inspected original build (QA `Working\SGWGame`): ORIGINAL CLIENT VERIFIED (absence; no FMOD bank)". Shared with the Titan | `L/registry/aggro-presentation.md:36`; `L/re/state-transitions-aggro.md:176` | STRONGLY INFERRED | not found by the searches performed |
+| Clip on combat entry | None found. No alert or roar clip exists among the 25 sequences (§ 3); the nearest candidates are `BuildupBegin` and `sEmitAura`, with no source that binds them | [animation inventory](straegis-fighter-78-animation.md); `L/registry/aggro-presentation.md:36` | STRONGLY INFERRED (absence by name) | not found by the searches performed |
+| Sound on combat entry | None found; see § 5 (aggro, alert and threat rows) | § 5 above | UNRESOLVED | not found by the searches performed |
+| Effect on combat entry | None found; see § 6 (aggro row) | § 6 above | UNRESOLVED | not found by the searches performed |
+| Health-bar colour | Not read for the Fighter. Target-frame causes lists template 78 (spawn 14345) as a FAIL row whose cause is UNRESOLVED until the frame tests run | `L/re/target-frame-causes.md:112`, `:180` | UNRESOLVED | unresolved |
+| Difference from the family row | None found: the Fighter has no look, clip, sound or effect that the family row lacks | `L/registry/aggro-presentation.md:36` | STRONGLY INFERRED | not found by the searches performed |
+| Open decision | D-NM39 (aggro presentation) is open; this dossier makes no choice | `L/registry/aggro-presentation.md:9`, `:75`, `:86`, `:96` | n/a | n/a |
+| Result | `not tested` | n/a | n/a | n/a |
 
 ## 10. Issues (§ 5.8)
 
