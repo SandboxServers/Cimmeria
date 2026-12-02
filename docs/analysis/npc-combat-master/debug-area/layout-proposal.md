@@ -13,7 +13,7 @@
 You get a layout in which no two hostile combat spawns in world 1300 overlap their aggro, with two moves and one new row:
 
 - **Two spawns move.** 14301 (PRU) moves from (60, -850) to (150, -840). 14302 (ScavDog) moves 5 m south, from (90, -900) to (90, -905).
-- **One spawn is placed.** 14365 (the NM-D11 Ashrak variant, template 1397, row not seeded yet) goes to (190, -890).
+- **One spawn is placed.** 14365 (the NM-D11 Ashrak variant, template 1397, seeded by NM-D11) goes to (190, -890).
 - **Every other spawn keeps its coordinates.** That includes the arena shelf, the cover course, both respawners and 14300 (the NID reference pinned by the cover investigation).
 - **The rule is met for all 1205 non-group pairs** (51 spawns with 14365). Today 3 non-group pairs fail (14300-14301, 14300-14302, 14301-14303); the two moves clear all 3. Pairs inside an allow-list group are exempt, as in NM-F05. The smallest margin is 0.0 m (14301-14361, exactly 40 m), so NM-F04 must copy the coordinates without rounding.
 - **Teleport route:** 30 stops, one per group or lone spawn, in the order under [Route order](#route-order).
@@ -53,7 +53,7 @@ Each entry is one `ALLOWED_GROUPS` constant with the comment shown. Pairs inside
 |---|---|---|---|---|---|---|
 | 14301 PRU (template 4) | 60, 5.52, -850 | 150, 0.12, -840 | 90.5 m | Z12 combat reference -> plaza, beside 14361 (Z14 roster block) | Failed 14300-14301 (41.2 m, need 46) and 14301-14303 (44.7 m, need 48). The nearest open navmesh that clears every spawn, the patrol segment and the hub rows is at (150, -840): it is a ranged reference, so it needs open ground, not cover. It lands 40.0 m from 14361 (need 40). | Unverified |
 | 14302 ScavDog (template 76) | 90, 5.13, -900 | 90, 5.41, -905 | 5.0 m | Z12 combat reference -> Z12 (unchanged) | Failed 14300-14302 (41.2 m, need 46). A 5 m step south is the smallest move that clears it (now 46.1 m) and keeps the melee reference on the same slope. | Unverified |
-| 14365 Ashrak variant (template 1397) | not seeded | 190, 6.66, -890 | new | none -> plaza, Z14 roster block | NM-D11 adds the row; its spot comes from the radii and the navmesh. It sits 41.2 m from 14361, 46.6 m from 13620, 94 m from the arrival so a tester reaches it in one walk from spawn. R is 18 (template 211's value, which 14362 also uses). | Unverified |
+| 14365 Ashrak variant (template 1397) | seeded (NM-D11) | 190, 6.66, -890 | new | none -> plaza, Z14 roster block | NM-D11 adds the row; its spot comes from the radii and the navmesh. It sits 41.2 m from 14361, 46.6 m from 13620, 94 m from the arrival so a tester reaches it in one walk from spawn. R is 18 (template 211's value, which 14362 also uses). | Unverified |
 
 The registry's Z12 block (14300-14304) loses 14301.
 

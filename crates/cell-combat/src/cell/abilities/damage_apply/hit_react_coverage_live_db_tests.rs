@@ -23,8 +23,9 @@ use crate::test_support::require_db_or_skip;
 
 /// The two roster spawnlists (rows 14340-14349 and 14360-14364), the
 /// reference rows 14300-14304, and the Titan (79).
-const TEMPLATES: [i32; 21] = [
-    74, 71, 75, 73, 80, 78, 77, 69, 70, 81, 1395, 34, 211, 82, 1396, 24, 4, 76, 1380, 1381, 79,
+const TEMPLATES: [i32; 22] = [
+    74, 71, 75, 73, 80, 78, 77, 69, 70, 81, 1395, 34, 211, 1397, 82, 1396, 24, 4, 76, 1380, 1381,
+    79,
 ];
 /// Label for the player's debug-kit abilities.
 const PLAYER: &str = "PLAYER";
@@ -59,6 +60,8 @@ const PINNED: &[&str] = &[
     r#"T34 A710 "Staff Melee AA": 2002=348 2003=349 2004=350 2005=351 2006=352"#,
     r#"T211 A584 "Staff Auto Attack": 2002=263 2003=309 2004=310 2005=311 2006=312"#,
     r#"T211 A710 "Staff Melee AA": 2002=348 2003=349 2004=350 2005=351 2006=352"#,
+    r#"T1397 A584 "Staff Auto Attack": 2002=263 2003=309 2004=310 2005=311 2006=312"#,
+    r#"T1397 A710 "Staff Melee AA": 2002=348 2003=349 2004=350 2005=351 2006=352"#,
     r#"T82 A733 "Fists Melee AA": 2002=348 2003=349 2004=350 2005=351 2006=352"#,
     r#"T1396 A1216 "Drone Ranged AA": 2002=313 2003=314 2004=315 2005=316 2006=317"#,
     r#"T24 A559 "Automatic Weapon Auto Attack": 2002=313 2003=314 2004=315 2005=316 2006=317"#,

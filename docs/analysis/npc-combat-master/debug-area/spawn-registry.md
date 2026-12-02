@@ -86,7 +86,7 @@ The two respawn targets are seeded neutral (`aggression_override` 3) and do not 
 
 The Titan row sets no `aggression_override` (NULL, so the template default applies). The `40` on that row is its `loot_table_id` (the crystal drop, NX-13 and D-NX8 in the creatures file header), not an aggression value.
 
-### Z14 roster (spawns 14340-14364)
+### Z14 roster (spawns 14340-14365)
 
 All rows have a 20 s respawn and heading 3.1416. Stationary rows are marked.
 
@@ -107,8 +107,9 @@ All rows have a 20 s respawn and heading 3.1416. Stationary rows are marked.
 | 14362 | DebugArea_NR_Goauld_Ribbon | 211 Ashrak Assassin | 46 | 5.19 | -810 | 18* | no | `stop 13: .gotolocation DebugArea 70 3.5 -810` |
 | 14363 | DebugArea_NR_Unarmed_Fists | 82 Bull Jaffa | 10 | 5.19 | -850 | 18* | no | `stop 14: .gotolocation DebugArea -5 21.45 -830` |
 | 14364 | DebugArea_NR_Mechanical_HostileDrone | 1396 NR Hostile Drone | 420 | 4.13 | -860 | 18* | no | `stop 27: .gotolocation DebugArea 395 -2.81 -860` |
+| 14365 | DebugArea_NR_Goauld_RibbonTestVariant | 1397 Ashrak test variant of 211 | 190 | 6.66 | -890 | 18* | no | - |
 
-The roster rows 14340-14349 and 14360-14364 are the NR pens in the Z14 block. The pen rows are 40 m or more apart.
+The roster rows 14340-14349 and 14360-14365 are the NR pens in the Z14 block. The pen rows are 40 m or more apart.
 
 ### Z4 faction yard hostiles and Z5 slope (spawns 13210-13212, 13240-13245)
 
@@ -130,7 +131,7 @@ Slope Patrol (13240, template 1340) and Wander (13241, template 1341) have no `a
 
 ## Overlapping aggro radii
 
-A pair is flagged when the two aggro circles intersect on the XZ plane: distance < r_a + r_b. The distance is between the two spawn points. The geometry comes from the table above (RECONSTRUCTED). 56 pairs are flagged (57 before NM-F04 moved 14301 out of the 14301-14303 overlap), in the Z4, Z5, Z6, Z8, Z9 and Z12 groups. No roster pair (14340-14364), no Z13 pair and no Z14 pair is flagged. The Patrol and Wander rows (13240-13241) are not in any flagged pair.
+A pair is flagged when the two aggro circles intersect on the XZ plane: distance < r_a + r_b. The distance is between the two spawn points. The geometry comes from the table above (RECONSTRUCTED). 56 pairs are flagged (57 before NM-F04 moved 14301 out of the 14301-14303 overlap), in the Z4, Z5, Z6, Z8, Z9 and Z12 groups. No roster pair (14340-14365), no Z13 pair and no Z14 pair is flagged. The Patrol and Wander rows (13240-13241) are not in any flagged pair.
 
 - Z6 Praxis with Praxis: 13600-13601, 13600-13602, 13601-13602.
 - Z6 Praxis with NID: 13600-13603, 13600-13604, 13600-13605, 13601-13603, 13601-13604, 13601-13605, 13602-13603, 13602-13604, 13602-13605.
@@ -149,7 +150,7 @@ A pair is flagged when the two aggro circles intersect on the XZ plane: distance
 
 The Z6 pairs are the designed fights; the sight and pull limits are in the file comment and are not restated here. The Z9 operatives overlap each other as a group of four. The Z8 riflemen overlap by radius only: their distance (37-40 u) is more than their 25 u radius.
 
-NM-F04 applied the layout plan's two moves (14301 to the plaza, 14302 5 m south). Spawn 14365 (the NM-D11 Ashrak variant, template 1397) is NOT seeded: NM-D11 had not merged on this branch, so template 1397 does not exist. When NM-D11 lands it takes (190, 6.66, -890) from the plan; recheck 14361, 13620 and 14301 margins then. Obstacles are UNVERIFIED (NM-F07 FU-3); nothing here is lab-tested.
+NM-F04 applied the layout plan's two moves (14301 to the plaza, 14302 5 m south). Spawn 14365 (the NM-D11 Ashrak variant, template 1397) is seeded at (190, 6.66, -890) from the plan; margins 41.2 m to 14361 (need 40) and 46.6 m to 13620 (need 45) are checked by `layout_guard`. Obstacles are UNVERIFIED (NM-F07 FU-3); nothing here is lab-tested.
 
 ## Open items
 

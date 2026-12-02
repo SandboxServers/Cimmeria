@@ -195,13 +195,13 @@
 **Steps.**
 
 1. First confirm 1397 is not a template id and 14365 not a spawn id anywhere in `db/resources/` (grep with word boundaries). If either is taken, return `blocked` naming the row.
-2. Template 1397: every column equal to 211 except `level`, which equals template 82's level (the Bull Jaffa the tester killed), and the comment `-- NM-D11 test-only variant of 211 (D-NM14); not used outside the Debug Area`.
+2. Template 1397: every column equal to 211 except `level` and `template_name` (UNIQUE), which equals template 82's level (the Bull Jaffa the tester killed), and the comment `-- NM-D11 test-only variant of 211 (D-NM14); not used outside the Debug Area`.
 3. Spawn 14365: same world, set and respawn as 14362. Choose its spot from the radii and the navmesh, not a fixed distance (D-NM23 point 6):
    - For every mob spawn in world 1300, take its template's radius R = max(aggro radius, assist radius; 18 m where both are null) + its wander radius. R(1397) equals R(211).
    - The spot must be at least max(40 m, R(1397) + R(n) + 2 m) from every world-1300 mob spawn n, 14362 included, so neither the variant nor its neighbours pull each other.
    - It must be on the same navmesh component as the Debug Area arrival point (251, 8, -962): `pwsh tools/build-lane/lane.ps1 cargo run -p cimmeria-navmesh-extractor --bin nav_inspect -- data/spaces/ihpet_crater_light.nav --probe arrival=251,8,-962 --probe ashrak_test=X,Y,Z --quiet` exits 0 (exit 2 is off the mesh, exit 3 is another component). Use the z the probe reports.
    - Write the radii you used, each distance and the nav_inspect exit code into the seed row comment. If no spot fits, return `blocked` with the candidates you tried and their results.
-4. Rule 6 exempts this packet's `level` on template 1397 only (D-NM14 test-only exemption). Every other column, stat, ability, cooldown and damage value stays equal to 211.
+4. Rule 6 exempts this packet's `level` on template 1397; `template_name` also differs because it is UNIQUE (D-NM14 test-only exemption). Every other column, stat, ability, cooldown and damage value stays equal to 211.
 5. Later fixes to 211 (NM-D15 and any roster fix of wave E) apply to 1397 too, in the same change; the parity test below keeps them in step.
 6. Run `python -I tools/npc-roster/coverage_check.py`; it must exit 0.
 7. Tell the F wave: NM-F01's registry lists 14365 once this packet merges (`debug-area/spawn-registry.md`, NM-F04 updates it).
