@@ -1,5 +1,7 @@
 //! The `S` to `D` switch and its reset (NX-14).
 
+use std::time::Instant;
+
 use tokio::sync::mpsc;
 
 use crate::cell::abilities::wire_ledger::{self, WireCtx};
@@ -7,6 +9,7 @@ use crate::cell::abilities::WireRoute;
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::{EntityNames, SpaceManager};
 
+use super::phase_effects::{due, log_fx, send, sequence_args, TitanPhaseFx};
 use super::{is_titan, Phase, TitanState};
 
 /// Sequence 3034, `Straegis-VFX.Str-TitanTransition` (kit-spec section 4).
@@ -50,27 +53,43 @@ pub(in crate::cell) async fn tick_phase(
     let Some(state) = npc.extensions.get_mut::<TitanState>() else {
         return;
     };
-    if state.phase != Phase::S || !half_or_less {
+    if state.phase == Phase::D {
+        // Re-send the D effects once per period. The first send waits one tick
+        // after 3034 (the switch tick), so the transition is not cut short.
+        let now = Instant::now();
+        let Some(fx) = npc.extensions.get_mut::<TitanPhaseFx>() else {
+            return;
+        };
+        if !due(fx.sent_at, now) {
+            return;
+        }
+        let reason = if fx.sent_at.is_none() {
+            "phase_effects"
+        } else {
+            "phase_effects_resend"
+        };
+        fx.sent_at = Some(now);
+        send(npc_id, reason, tx, space_mgr).await;
+        return;
+    }
+    if !half_or_less {
         return;
     }
     state.phase = Phase::D;
     let names = EntityNames::of(npc);
     log_change(names, npc_id, Phase::S, Phase::D, "health_below_50");
+    npc.extensions.insert(TitanPhaseFx::default());
+    log_fx(
+        names,
+        npc_id,
+        "titan_phase_effects_started",
+        "health_below_50",
+    );
 
-    // Same 28-byte onSequence as `send_death_sequence`, NPC as source and target.
-    let mut args = Vec::with_capacity(28);
-    args.extend_from_slice(&PHASE_TRANSITION_SEQUENCE.to_le_bytes()); // KismetEventSetSeqID
-    args.extend_from_slice(&(npc_id as i32).to_le_bytes()); // SourceID
-    args.extend_from_slice(&(npc_id as i32).to_le_bytes()); // TargetID
-    args.push(1); // PrimaryTarget
-    args.extend_from_slice(&0.0f32.to_le_bytes()); // ImpactTime
-    args.extend_from_slice(&0u32.to_le_bytes()); // NameValuePairs count
-    args.push(0); // ViewType
-    args.extend_from_slice(&0i32.to_le_bytes()); // InstanceId
     wire_ledger::send(
         npc_id,
         crate::mercury::method_idx::ON_SEQUENCE,
-        args,
+        sequence_args(PHASE_TRANSITION_SEQUENCE, npc_id),
         WireRoute::SelfAndWitnesses,
         WireCtx::new("titan").reason("phase_transition"),
         tx,
@@ -85,6 +104,14 @@ pub(in crate::cell) fn on_reset(space_mgr: &mut SpaceManager, npc_id: u32, cause
     let Some(npc) = space_mgr.get_entity_mut(npc_id) else {
         return;
     };
+    if npc.extensions.remove::<TitanPhaseFx>().is_some() {
+        log_fx(
+            EntityNames::of(npc),
+            npc_id,
+            "titan_phase_effects_stopped",
+            cause,
+        );
+    }
     let Some(state) = npc.extensions.get_mut::<TitanState>() else {
         return;
     };

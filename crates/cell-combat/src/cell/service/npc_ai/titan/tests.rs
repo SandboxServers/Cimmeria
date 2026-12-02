@@ -42,7 +42,7 @@ pub(super) fn add_npc(mgr: &mut SpaceManager, id: u32, hp: i32, kit: bool) {
     }
 }
 
-fn set_health(mgr: &mut SpaceManager, id: u32, hp: i32) {
+pub(super) fn set_health(mgr: &mut SpaceManager, id: u32, hp: i32) {
     let h = mgr
         .get_entity_mut(id)
         .unwrap()
@@ -52,7 +52,7 @@ fn set_health(mgr: &mut SpaceManager, id: u32, hp: i32) {
     h.update(0, hp, 100);
 }
 
-fn phase(mgr: &SpaceManager) -> Option<Phase> {
+pub(super) fn phase(mgr: &SpaceManager) -> Option<Phase> {
     mgr.get_entity(TITAN)
         .unwrap()
         .extensions
@@ -60,7 +60,7 @@ fn phase(mgr: &SpaceManager) -> Option<Phase> {
         .map(|s| s.phase)
 }
 
-async fn tick_phase(mgr: &mut SpaceManager) -> Vec<CellToBaseMsg> {
+pub(super) async fn tick_phase(mgr: &mut SpaceManager) -> Vec<CellToBaseMsg> {
     let (tx, mut rx) = mpsc::channel(64);
     super::tick_phase(TITAN, &tx, mgr).await;
     drop(tx);
