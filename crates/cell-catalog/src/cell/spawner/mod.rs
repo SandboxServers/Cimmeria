@@ -45,6 +45,7 @@ mod loot;
 mod missions;
 mod navmesh_mode;
 mod npc_melee_reach;
+mod npc_projectile_travel;
 mod npcs;
 mod pet_summons;
 mod regions;
@@ -89,6 +90,7 @@ pub use missions::{
 };
 pub use navmesh_mode::NavmeshMode;
 pub use npc_melee_reach::load_npc_melee_reach;
+pub use npc_projectile_travel::{load_npc_projectile_travel, TravelRow};
 pub use npcs::{class_id_for_class, load_spawns_from_db, SpawnRecord};
 pub use pet_summons::{load_pet_summons, PetSummon, PetSummonCatalog};
 // Reused by the base-side GM spawn handler

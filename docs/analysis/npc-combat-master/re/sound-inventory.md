@@ -126,7 +126,7 @@ The tester reports that the NID Guard's gunfire is heard too late.
 
 1. **Server side (CURRENT CIMMERIA IMPLEMENTATION).** Cimmeria sends the Ability_End (1001) sequence "when the cast fires" (`crates/cell-combat/src/cell/abilities/use_ability/sequence.rs`, the `1001` doc comment). The damage and the target hit sequence go out in the same pass.
 2. **Client side (ORIGINAL CLIENT VERIFIED, structure).** The SMG attack is a Sing or Burst Source script. Neither plays the weapon sound when the sequence arrives. Both run it through `SpeedSoundDelay`, which waits for the source-to-listener distance divided by the named variable `SpeedSound` ([client-combat-timing.md §Q3](client-combat-timing.md#q3-when-does-the-fmod-sound-trigger)). The brass drop (`alertXBR/brass/sing`) is the only part that plays at once. The muzzle flash and tracer run on their own timing. So at range the gunfire is meant to arrive after the flash and after the damage number. **STRONGLY INFERRED**: this models the speed of sound.
-3. **Remote render delay (ORIGINAL CLIENT VERIFIED).** The client renders remote pawns 0.1 to 1.0 s behind. That moves the pose, not the sound, so the delay here is not the render buffer.
+3. **Remote render delay (ORIGINAL CLIENT VERIFIED).** There is none for remote pawns: the client builds only `USGWAvatarFilter`, which has no render delay and draws a turn about one row (100 ms) late ([remote-yaw-filter.md Q3](remote-yaw-filter.md#q3-render-delay-cadence-and-a-worked-60-fps-example)). So the delay here is not a render buffer.
 4. **What is not known.** The value of `SpeedSound` is not recorded, nor whether the KD lead float (Float #3051 on the Sing path; 0.15 on the staff) shortens the wait or lengthens it. Without them, "too late" cannot be split into "original design" and "Cimmeria sends 1001 late". **UNRESOLVED.** Where looked: `client-combat-timing.md`, `npc-ranged-weapon-fx-kismet.md`. To resolve it, read the `SpeedSound` SeqVar default in `KIS-abilities_human`, or break on `FUN_009035f0` in an offline client session and compare the play time with the 1001 arrival time.
 
 Recommendation for the sound fix packet: do not move the 1001 sequence earlier to "fix" the sound until `SpeedSound` is known. If the gap at about 10 m is near 30 ms, it is the original design. If it is hundreds of milliseconds, look at the server's 1001 timing.
@@ -144,19 +144,21 @@ Which school event belongs to which Straegis attack is **UNRESOLVED**. The bank 
 
 ## Missing-asset table
 
+Outcome per row (NM-C09b, alternative sources and donor uses): [sound-alternatives.md](sound-alternatives.md).
+
 | # | Template | Sound expected | Where looked | Verdict |
 |---|---|---|---|---|
-| M1 | 24, 1395 | SMG hit on target | `KD_WP-Human` (no `HM-Hit_SMG_1A`); `SMG_1A.fev` (no hit event) | absent in client |
-| M2 | 24, 1395 (Jaffa and Goa'uld: 34, 1380, 1381, 211, 82) | pain and death vocals | Human: `KD_VOX-Human` has `Hit_HM*` and `Death_HM*`, bank `animSFX_avatar/vox` has them, but no NPC binding was found. Jaffa and Goa'uld: no VOX KD package; `BS_JaffaMale`, `BS_GoauldMale` hold no FMOD path | Human: present but not activated. Jaffa and Goa'uld: absent in client |
+| M1 | 24, 1395 | SMG hit on target | `KD_WP-Human` (no `HM-Hit_SMG_1A`); `SMG_1A.fev` (no hit event) | absent in client; C09b: reconstruction-proposal |
+| M2 | 24, 1395 (Jaffa and Goa'uld: 34, 1380, 1381, 211, 82) | pain and death vocals | Human: `KD_VOX-Human` has `Hit_HM*` and `Death_HM*`, bank `animSFX_avatar/vox` has them, but no NPC binding was found. Jaffa and Goa'uld: no VOX KD package; `BS_JaffaMale`, `BS_GoauldMale` hold no FMOD path | Human: present but not activated. Jaffa and Goa'uld: absent in client; C09b: recover (human), rebind (Jaffa and Goa'uld) |
 | M3 | 211 | Ashrak blade attack and hit | `KD_WP-Goauld` [76..80], [118..122], [158..162], [199..203], [283..287]; `weapGoa\melee\ashrakblade_1a..5a.fev` exist; ini lines 116 to 120 have no `=` | present but not activated (a client patch to the ini) |
 | M4 | 211 (the Ashrak punch) | `melee_punch/atk/miss`, `melee_punch/atk/hit` | `KD_WP-Goauld` [0..2], [280], [281]; `KD_WP-Jaffa` [0], [514], [515]; `KD_WP-Human` [216], [217]; no `melee_punch` project in the ini or the audio folder; the waves sit inside `melee_gen.fev` | absent in client (no project of that name) |
 | M5 | 4, 77 | `abil_hum/statecast/interupt` | the seed and 132 cooked `.pak` rows; `abil_hum.fev` spells it `interrupt` | present but not activated (misspelled path; fix is a seed string change, owner call) |
 | M6 | 69, 1396 | Goa'uld drone hit on target | `MOB_Goauld_Drone` (no `Hit_*` KD); bank `ribbon_plasma_1a/atk/hit` exists | present but not activated |
-| M7 | 70, 81 | attack, hit, death | `MOB_BattleWalker`, `MOB_AncientDrone`, `KD_MOBs`: no FMOD path; the ini has only two mob projects | absent in client |
-| M8 | 77, 78, 79 | Straegis attack and death | three `MOB_Straegis*` bodies and `KIS-abilities_straegis`: no FMOD path; no Straegis mob FEV | absent in client for body sounds; the beam family is `abil_strae`: present but not activated |
+| M7 | 70, 81 | attack, hit, death | `MOB_BattleWalker`, `MOB_AncientDrone`, `KD_MOBs`: no FMOD path; the ini has only two mob projects | absent in client; C09b: rebind (70 and 81 attack and hit), reconstruction-proposal (death) |
+| M8 | 77, 78, 79 | Straegis attack and death | three `MOB_Straegis*` bodies and `KIS-abilities_straegis`: no FMOD path; no Straegis mob FEV | absent in client for body sounds; the beam family is `abil_strae`: present but not activated; C09b: owner decision (BD-L3) for the beam family, reconstruction-proposal for body sounds |
 | M9 | 76 | ScavDog hit, death, breathe, shake | `mob_scav.fev` has them; no cooked row names `mob_scav/` (NC-05); `MOB_ScavDog`: no FMOD path | present but not activated |
-| M10 | 71, 72, 73, 74, 75, 80 | attack, hit, death | body packages: no FMOD path; no AnimNotify; no mob FEV for any of them | absent in client |
-| M11 | 82 | attack and hit sounds for unarmed melee | `KD_WP-Jaffa` (no Hand2Hand export; Staff_Melee and MEL* KDs are weapon items); `KD_WP-Human` `HM-Hand2Hand_*` are the only unarmed set | absent in client |
+| M10 | 71, 72, 73, 74, 75, 80 | attack, hit, death | body packages: no FMOD path; no AnimNotify; no mob FEV for any of them | absent in client; C09b: reconstruction-proposal |
+| M11 | 82 | attack and hit sounds for unarmed melee | `KD_WP-Jaffa` (no Hand2Hand export; Staff_Melee and MEL* KDs are weapon items); `KD_WP-Human` `HM-Hand2Hand_*` are the only unarmed set | absent in client; C09b: rebind |
 
 ## Corrections to earlier docs
 

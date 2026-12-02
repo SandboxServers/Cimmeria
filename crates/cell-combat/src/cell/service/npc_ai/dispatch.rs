@@ -568,7 +568,7 @@ fn log_ai_tick(
         // held fire.
         los_policy = los.map(|l| {
             space_mgr
-                .attack_los_policy(npc_id, target_id, e.is_stationary, l)
+                .attack_los_policy(npc_id, target_id, e.is_stationary || e.is_rooted_body(), l)
                 .label()
         }),
         follow_target_id = e.follow_target_id,

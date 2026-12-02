@@ -107,7 +107,7 @@ One row per bound. The area file holds the grade, the source and the notes.
 | Idle display loss | about 10 min, then `D3DERR_NOTAVAILABLE` | [engine.md](engine.md) |
 | Server tick | 10 Hz (100 ms) | [timing.md](timing.md) |
 | Server position-update spacing | 100 ms | [timing.md](timing.md) |
-| Client render delay of remote entities (BigWorld filter class) | target 0.1 to 1.0 s, 8-frame ring | [timing.md](timing.md) |
+| Client render delay (BigWorld filter class, never built: remote entities have none) | target 0.1 to 1.0 s, 8-frame ring, unused | [timing.md](timing.md) |
 | Client teleport snap (SGW filter class) | 2500 position units/s | [timing.md](timing.md) |
 | World entry (`playCharacter` to `onClientReady`) | p50 4.5 s, p95 24.6 s | [timing.md](timing.md) |
 | Teleport to AoI refresh | not measured | [timing.md](timing.md) |

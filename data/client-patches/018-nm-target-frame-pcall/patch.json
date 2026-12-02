@@ -1,0 +1,8 @@
+{
+  "id": "018-nm-target-frame-pcall",
+  "title": "Target frame survives a failing portrait call",
+  "description": "A Lua error while the target, self or pet frame refreshes no longer leaves Health, Focus and the frame blank: the name, portrait, stat and effect steps each recover on their own, and a failed portrait shows a plain placeholder circle. Changes UnitFrames.lua only.",
+  "ops": [
+    {"target": "Working/SGWGame/Content/UI/Core/UnitFrames/UnitFrames.lua", "sources": [{"path": "Working/SGWGame/Content/UI/Core/UnitFrames/UnitFrames.lua"}]}
+  ]
+}

@@ -80,14 +80,14 @@ This is the table to keep open when someone says "the sound is early". Every row
 | Weapon sound, melee | The Source `onSequence` start | A `Delay` node fed by a per-weapon KD float (`KIS-SA_Melee_Source`); value not recorded | ORIGINAL CLIENT VERIFIED (script), value UNRESOLVED (Q3) |
 | Target flinch or hit effect | The target `onSequence` 2002..2006, a separate server message | Not derived from the projectile; plays when it arrives | ORIGINAL CLIENT VERIFIED (script structure); not seen live (NY-50) |
 | Floating number and combat log line | `onEffectResults` (method 14), through the `CombatQueue` drain that posts `Event_UI_UnitCombat` | Written from the queue, not from the sequence; the drain delay is not measured. With `playerOnlySCT`, a result is dropped unless the Source or Target is the local player or its pet, so an NPC-vs-NPC hit writes no line | Event emit ORIGINAL CLIENT VERIFIED; chat consumer STRONGLY INFERRED; drain delay UNRESOLVED (Q4) |
-| Remote NPC pose and facing | The position update, through the client's render-delay filter | Remote entities are drawn 0.1 to 1.0 s behind the received state ([client limits: timing](../client/limits/timing.md)). A facing change arrives as a position update, with the same lag as the pose | STRONGLY INFERRED (Q6, H5) |
+| Remote NPC pose and facing | The position update, through `USGWAvatarFilter` | No render delay: the client extrapolates from the previous row, so a turn is drawn about one row (100 ms) late ([remote-yaw-filter.md Q3](../analysis/npc-combat-master/re/remote-yaw-filter.md#q3-render-delay-cadence-and-a-worked-60-fps-example)). A facing change arrives as a position update and goes through the same filter as the pose | ORIGINAL CLIENT VERIFIED (filter, remote-yaw-filter.md Q3); STRONGLY INFERRED (Q6) |
 | NPC turns to face during a sequence | Not known | Whether a facing update is held while a script runs was not found | UNRESOLVED (Q6) |
 | A second sequence while one runs | Not known | Whether it cancels the running script was not found | UNRESOLVED (Q5) |
 
 What follows from the table, kept to what the evidence supports:
 
 - The numbers can appear before the shot lands. `onEffectResults` is sent in the same pass as the fire sequence and is not delayed by the projectile (hypothesis H4). STRONGLY INFERRED (static); the delay inside the client's own Kismet is ORIGINAL CLIENT VERIFIED.
-- The sound and the sequence start are not on the render-delay filter, but the pose is, so the sound can lead the pose (H5). STRONGLY INFERRED; the lab measurement (NM-V01) has not run.
+- The 0.1 to 1.0 s render delay does not apply to remote NPCs (the client builds only `USGWAvatarFilter`, [remote-yaw-filter.md Q3](../analysis/npc-combat-master/re/remote-yaw-filter.md#q3-render-delay-cadence-and-a-worked-60-fps-example), ORIGINAL CLIENT VERIFIED), so it does not explain the sound leading the pose (H5). The sound and the sequence start play on arrival, and a turn is drawn about one row late. Whether the sound visibly leads the pose is open; the lab measurement (NM-V01) has not run.
 - The server cannot make a client animation faster or slower. It can only choose when it sends, and what it puts in the NVPs and `ImpactTime`.
 
 ## The cadences, and what each one quantizes
@@ -125,7 +125,7 @@ NM-A07 mapped the seven sync hypotheses (H1 to H7) from the 2026-11-29 sync note
 | H2 | The attack reaches the client before the turn | Consistent with the pass 39 / 40 measurement and with a client that does not turn from a sequence. The aim gate (NM-A10) is the fix. Gate is merged, effect on a real client Not tested |
 | H3 | The 2 s AI cadence makes reactions bunch | Real: the grid is a Cimmeria departure from legacy (above). Per-ability scheduling is NM-A15, not merged |
 | H4 | The hit lands in the same pass as the cast | Supported in form: log and numbers lead the visible shot. The hit pass itself is undetermined, because NM-A02 saw no hit row in 300 passes |
-| H5 | Render-delay asymmetry: sound leads the pose | Supported by the static reads, STRONGLY INFERRED; needs the lab (NM-V01) |
+| H5 | Render-delay asymmetry: sound leads the pose | Not supported as stated: no render delay applies to remote NPCs ([remote-yaw-filter.md Q3](../analysis/npc-combat-master/re/remote-yaw-filter.md#q3-render-delay-cadence-and-a-worked-60-fps-example), ORIGINAL CLIENT VERIFIED); whether the sound leads the pose is open and needs the lab (NM-V01) |
 | H6 | Client hitches on first use | Not answered (UNRESOLVED) |
 | H7 | Reliable-channel stalls | Not a client question (UNRESOLVED) |
 

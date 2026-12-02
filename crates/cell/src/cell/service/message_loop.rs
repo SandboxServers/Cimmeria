@@ -35,8 +35,9 @@ pub(super) async fn run_cell_loop(
 ) {
     tracing::debug!("Cell service message loop started");
 
-    let mut tick_interval = tokio::time::interval(super::tick_timing::TICK_PERIOD);
+    let mut tick_interval = super::tick_timing::tick_interval();
     let mut aoi_tick_counter: u32 = 0;
+    let engage_music_on = crate::cell::combat::engage_music::enabled_from_env();
     let mut timing = super::tick_timing::TickTiming::default();
 
     loop {
@@ -111,6 +112,7 @@ pub(super) async fn run_cell_loop(
                 // ). Cheap — the inner filter short-circuits to
                 // the empty set unless someone just exited combat.
                 super::ticks::holster_timer_tick(tx, &mut space_mgr).await;
+                crate::cell::combat::engage_music::engage_music_tick(tx, &mut space_mgr, engage_music_on).await;
 
                 // Promote pending reload-while-holstered (Phase A → B):
                 // any player whose draw animation has had time to play
@@ -252,6 +254,8 @@ pub(super) async fn run_cell_loop(
                 // and an empty set returns at once. See
                 // `npc_ai::npc_ai_retry_sweep` for the rationale.
                 super::npc_ai::npc_ai_retry_sweep(tx, &mut space_mgr, &content::EngineEvents(&engine)).await;
+                // NM-A17: land NPC projectiles that have arrived.
+                crate::cell::abilities::drain_due_hits(tx, &mut space_mgr, std::time::Instant::now()).await;
 
                 // In-combat player vitals sample (`vitals` `combat_sample`),
                 // every 2 s; see `ticks::vitals` for the budget.

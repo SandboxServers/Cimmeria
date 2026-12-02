@@ -7,7 +7,7 @@
 
 ## Summary
 
-The client has **no fixed-size entity table and no entity-count check** on the create path, and **no actor-count limit** in `SpawnActor`. Every table on the path is a growable `std::map`. The practical ceiling is address space, memory and the appearance scheduler, not a count. The client also has **no entity-lifecycle AoI cull of its own**: it creates whatever the server introduces and removes whatever the server withdraws (UE3 render culling was not examined). There are **two avatar filter classes** with different timing. The BigWorld-style one renders remote entities **0.1 to 1.0 s behind** the stream (adaptive) from an **8-frame** ring. The SGW one has no render delay: it extrapolates from the newest sample and snaps on a speed above **2500** units/s. Which class a given entity type uses is not recorded.
+The client has **no fixed-size entity table and no entity-count check** on the create path, and **no actor-count limit** in `SpawnActor`. Every table on the path is a growable `std::map`. The practical ceiling is address space, memory and the appearance scheduler, not a count. The client also has **no entity-lifecycle AoI cull of its own**: it creates whatever the server introduces and removes whatever the server withdraws (UE3 render culling was not examined). There are **two avatar filter classes** with different timing. The BigWorld-style one would render remote entities **0.1 to 1.0 s behind** the stream (adaptive) from an **8-frame** ring, but the client never builds it. The SGW one, built for mobs and players, has no render delay: it extrapolates from the previous sample, timed from the newest, and snaps on a speed above **2500** units/s ([remote-yaw-filter.md § The classes and who builds them](../../analysis/npc-combat-master/re/remote-yaw-filter.md#the-classes-and-who-builds-them), ORIGINAL CLIENT VERIFIED).
 
 ## Q1. Entity table
 
@@ -39,9 +39,9 @@ The filter objects are UObjects with an input and an output function in a vtable
 | BigWorld avatar filter (`BWAvatarFilter`) | `0x00e81030` | `0x00e824f0` | `0x019e23b0` / `0x019e23b4` |
 | SGW avatar filter (`USGWAvatarFilter`) | `0x00e81970` | `0x00e81dc0` | `0x019e24d0` / `0x019e24d4` |
 
-The ring, the render delay, its target and convergence belong to the BigWorld class. The velocity smoothing, the teleport snap and the angle fold belong to the SGW class. An earlier draft of this document attributed all of them to one filter.
+The ring, the render delay, its target and convergence belong to the BigWorld class. The velocity smoothing, the teleport snap and the angle fold belong to the SGW class. An earlier draft of this document attributed all of them to one filter. The client builds only the SGW class; the BigWorld class is registered but never built, so its ring, render delay and convergence apply to no entity ([remote-yaw-filter.md § The classes and who builds them](../../analysis/npc-combat-master/re/remote-yaw-filter.md#the-classes-and-who-builds-them), ORIGINAL CLIENT VERIFIED).
 
-### BigWorld class constants
+### BigWorld class constants (class never built)
 
 | Constant | Address | Value | Role |
 |---|---|---|---|
@@ -63,6 +63,8 @@ Units: positions are floats in the filter's units; angles are integers (UE3 styl
 
 ### Behaviour
 
+Bullets marked "BigWorld class" describe code the client never runs; see the class note above.
+
 - **Render delay target (BigWorld class).** `Output` recomputes the target only on the first call after reset bit 0 (`+0x21c`) was set, as `clamp(now - T, 0.1, 1.0)` where `T` is the time of frame `(idx + 7) % 8`, the sample **before** the newest (the newest is `idx`; `Input` advances `idx` before writing). The BigWorld `Input` sets bit 0 on every accepted frame, so the target is refreshed on each arrival. That reads as a gap-since-previous-sample measure. Whether it tracks network latency depends on what time `Input` is given: **inferred**, if that is client-local receipt time (as in stock BigWorld) the target sits near the 0.1 floor except after hitches or gaps. What time the callers pass is not traced. The SGW `Input` never sets bit 0 and the SGW class has no render delay at all.
 - **Oldest-frame clamp.** After sampling, if `now - delay` is earlier than the oldest frame (`(idx + 1) % 8`) and entity flag `+0x1b0` bit 0 is set, `Output` pulls the delay to `now - oldest` (lines setting `+0x204`). At 10 Hz the 8 frames span about 0.7 s (7 intervals), so for those entities the real ceiling is the buffer span, not 1.0 s.
 - **Sampling.** The sampler (`0x00e81430`) lerps between the two frames bracketing the requested time and, past the newest frame, **holds the last position** (velocity term multiplied by 0.0).
@@ -81,7 +83,7 @@ Searched `.rdata` for `radiusofinterest`, `areaofinterest`, `maxentit`, `aoi`. O
 - The path from an entity event to `FUN_00e69070` / `SpawnActor` (the appearance job runner) is untraced.
 - Whether `ABigWorldEntity` actors are ever pooled or reused; the wrapper spawns without a template.
 - The SGW filter constructor `0x00e82a30` was not decompiled, so the sample count `+0x228` and spacing `+0x22c` defaults are unknown.
-- Which filter class each entity type gets, and what time the callers pass to `Input` (receipt time or a server timestamp), need a live probe or the entity defs.
+- Which filter class each entity type gets is answered: `USGWAvatarFilter` for mobs and players, built at the two native construction sites, with no BW filter built anywhere ([remote-yaw-filter.md § The classes and who builds them](../../analysis/npc-combat-master/re/remote-yaw-filter.md#the-classes-and-who-builds-them), ORIGINAL CLIENT VERIFIED). The same record answers the time source: `Input` is given a client clock read on arrival, not a server timestamp ([Q3](../../analysis/npc-combat-master/re/remote-yaw-filter.md#q3-render-delay-cadence-and-a-worked-60-fps-example), ORIGINAL CLIENT VERIFIED).
 - Who sets reset bit 1 (`+0x21c`): both `Input` functions only test or clear it.
 - The teleport threshold unit needs a live probe.
 - UE3 render-side culling (cull distance volumes, maximum draw distance, LOD) is unexamined.

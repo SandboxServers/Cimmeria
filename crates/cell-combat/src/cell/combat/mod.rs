@@ -24,6 +24,7 @@ pub use cimmeria_cell_world::cell::combat::{
 pub mod auto_cycle;
 pub mod damage;
 pub mod damage_credit;
+pub mod engage_music;
 pub mod god_mode;
 pub mod state;
 pub mod threat;
