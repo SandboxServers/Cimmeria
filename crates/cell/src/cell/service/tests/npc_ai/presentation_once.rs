@@ -241,7 +241,6 @@ async fn a_witness_entering_mid_cast_gets_the_enter_before_any_sequence() {
 /// Case 3. The NPC launches a staff bolt, then dies while it flies: no hit
 /// sequence and no damage after the death (NM-A17's in-flight drop).
 #[tokio::test]
-#[ignore = "NM-A31: a caster that died in flight still lands its hit (projectile_travel.rs drop_reason); NM-A31 un-ignores this"]
 async fn a_caster_dying_mid_flight_sends_no_hit_sequence() {
     let mut mgr = make_ai_fixture([0.0; 3], [0.0; 3]);
     seed_launch(&mut mgr);

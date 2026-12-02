@@ -139,11 +139,9 @@ async fn a_dead_npc_launches_no_projectile() {
     assert_eq!(health(&m, TARGET), full);
 }
 
-/// Check 7, in-flight half. The caster dies while its projectile flies; the
-/// design says nothing lands after the NPC dies (her section 9.2).
-/// `drop_reason` only checks `caster_gone`, so the dead caster's hit lands.
+/// The caster dies while its projectile flies: the hit is dropped (`caster_dead`,
+/// D-NM46). Revert: removing the `caster_dead` arm in `drop_reason` lands the damage.
 #[tokio::test]
-#[ignore = "NM-A28: drain_due_hits drops a hit for a missing caster only; a caster that died in flight still lands damage (projectile_travel.rs drop_reason)"]
 async fn a_hit_in_flight_when_the_caster_dies_is_dropped() {
     let mut m = mgr(true, STAFF);
     let full = health(&m, TARGET);
