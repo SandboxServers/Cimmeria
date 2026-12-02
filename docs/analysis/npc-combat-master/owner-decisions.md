@@ -118,7 +118,7 @@ Open for the owner now (2026-12-01): OD-4 (its NM-B04 gate is reached); BD-L1 (t
 BlockedDecision style, non-blocking: NM-D14 merged (#2195) with the cut's reading, and the answers only change what is kept inert. Asked of the owner when convenient; no packet waits on them.
 
 - **Question 1.** Are lineup spawn 14018 (template 1558, Horden in the visual lineup) and template 1558 inside D-NM12 (disable the Horden spawns)?
-  - **Recommendation.** Leave them: the lineup is a model gallery, not a test fight, and removing it loses a visual row. Rows 1663 and 2190 of the lineup stay as authored.
+  - **Recommendation.** Leave them: the lineup is a model gallery, not a test fight, and removing it loses a visual row. The lineup rows in docs/content/debug-area.md (the E1 lineup table, spawn 14018) stay as authored.
   - (a) Keep 14018 and 1558 (as merged). (b) Remove them in a small seed packet, with the removed-spawns record in `worknotes/removed-spawns.md`.
 - **Question 2.** Keep template 72 (Horden) and ability set 361 inert in the seed, or remove them?
   - **Recommendation.** Keep them inert: NX-17 gave the set to the template, templates are cheap, and a future restoration needs both.
