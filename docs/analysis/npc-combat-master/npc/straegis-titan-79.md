@@ -318,12 +318,12 @@ Rows follow the D34 amendment: one row per § 10 issue, then one row per further
 | T79-10 Live Titan has no tree (U1) | existing packet NM-V03 | TR:123 |
 | T79-11 Compressed packages unscanned (U4) | excluded: no Titan name in 3,890 compressed QA maps or 4,537 Editor maps after decompression (`L/re/titan-client-data-scan.md` § 2) | U4; cut as NM-D34-79b (pending ledger amendment); TR:126; synced by NM-D34-79f. Open: string property values in compressed exports were not searched (79b § 6) |
 | T79-12 Heart, Base, Idle carriers | existing packet NM-K04 | TR:37; D-NM8 |
-| T79-13 Damaged-phase effects | existing packet NM-D34-79e | carrier choice at NM-D34-79e-2; NM-K04 is the client alternative (D-NM8); cut as NM-D34-79e (pending ledger amendment); TR:38; the client carrier stays with NM-K04; 79e-1 chose R2, so the work is 79e-2 (`L/re/titan-phase-effects.md` § 6); NM-K04 stays the client alternative for the S systems |
+| T79-13 Damaged-phase effects | blocked: packet NM-D34-79e-2, pending ledger amendment for NM-D34-79e | carrier choice at NM-D34-79e-2; NM-K04 is the client alternative (D-NM8); cut as NM-D34-79e (pending ledger amendment); TR:38; the client carrier stays with NM-K04; 79e-1 chose R2, so the work is 79e-2 (`L/re/titan-phase-effects.md` § 6); NM-K04 stays the client alternative for the S systems |
 | T79-14 Beam aims at the source | existing packet NM-D13 | TR:36 |
-| T79-15 Tasker minion and detonation shape | approved reconstruction D-NX5 | `tasker.rs`, `cast.rs`; tests `detonate_damages_players_in_radius_only` and others; the minion is closed by D-NX5, an original shape is UNRESOLVED (no source) |
+| T79-15 Tasker minion and detonation shape | excluded: approved reconstruction D-NX5 | `tasker.rs`, `cast.rs`; tests `detonate_damages_players_in_radius_only` and others; the minion is closed by D-NX5, an original shape is UNRESOLVED (no source) |
 | T79-16 Combat log names | existing packet NM-E08 | RD:37 |
 | T79-17 Target portrait and bars | existing packet NM-V03 | TF-1..TF-9 on the failing templates, Titan 79 included (`L/work-packets-r3b.md` NM-V03 row); TR:41 |
-| T79-18 Reset and cleanup | existing packet NM-D34-79e | loop end only; the reset is implemented; cut as NM-D34-79e (pending ledger amendment); NM-A12a (#2127) and NM-B08 (#2103) are merged and do not cover the Titan; loop end answered statically by 79e-1 (lifespan cleanup under R2); lab rows owed; work is 79e-2 |
+| T79-18 Reset and cleanup | blocked: packet NM-D34-79e-2, pending ledger amendment for NM-D34-79e | loop end only; the reset is implemented; cut as NM-D34-79e (pending ledger amendment); NM-A12a (#2127) and NM-B08 (#2103) are merged and do not cover the Titan; loop end answered statically by 79e-1 (lifespan cleanup under R2); lab rows owed; work is 79e-2 |
 | T79-19 Melee reach source | existing packet NM-B04 | TR:39; NM-B03 shares it |
 | T79-20 Original timing values | excluded: not found in sources a-e (`L/re/straegis-original-data.md` § 1) | searched by NM-D34-79d; no legacy or original row for 3500-3503; § 4 |
 | T79-21 Titan sound cues | existing packet NM-E13 | sound row M8 (`L/re/sound-alternatives.md`): the beam family is blocked on BD-L3; body sounds are a reconstruction-proposal (OD-7, NM-G07); aggro cues D-NM39; § 5 |
@@ -340,7 +340,7 @@ Rows follow the D34 amendment: one row per § 10 issue, then one row per further
 | Corpse hold after `Death` | blocked: U3 | Animation file, corpse row |
 | D set: combat stance or damage phase (F11, section 2 Combat stance row) | blocked: U3 | `F/straegis-titan-assets.md:159-163`; TR:125; settled together with how `DIdle1` and `DRunF` were meant to play |
 | Original template identity | excluded: not found in sources a-e (`L/re/straegis-original-data.md` § 1) | searched by NM-D34-79d; legacy row only, no original record; § 1 |
-| Reconstructed kit values (damage 30, 25 and 40; cooldowns 3, 4, 20 and 8 s) | approved reconstruction D-NX3 (rows 3500-3503) and D-NX5 | The seeds label these RECONSTRUCTED (`abilities_straegis_titan.sql:1-6`); section 7 names no test-only variant. D-NX3 is at `docs/analysis/npc-combat-v1-1/README.md:78`, D-NX5 at `:80` (owner decisions 2026-11-28). TEST ONLY / NOT TESTED LIVE |
+| Reconstructed kit values (damage 30, 25 and 40; cooldowns 3, 4, 20 and 8 s) | excluded: approved reconstruction D-NX3 (rows 3500-3503) and D-NX5 | The seeds label these RECONSTRUCTED (`abilities_straegis_titan.sql:1-6`); section 7 names no test-only variant. D-NX3 is at `docs/analysis/npc-combat-v1-1/README.md:78`, D-NX5 at `:80` (owner decisions 2026-11-28). TEST ONLY / NOT TESTED LIVE |
 
 ## Open items
 
