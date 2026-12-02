@@ -70,11 +70,85 @@ The animation inventory (the clip list and the 14-field tables) is in [straegis-
 
 ## 4. Abilities and attacks (§ 5.4)
 
-PENDING (NM-D34-T3)
+Key for this section: "AB" = `S/Abilities/Seed/abilities_straegis_titan.sql`; "AS" = `S/Abilities/Seed/ability_sets_straegis_titan.sql`; "NVP" = `S/Effects/Seed/effect_nvps_straegis_titan.sql`; "AE" = `L/registry/ability-execution.md`; "EV" = `L/registry/ability-evidence.md`; "ANIM" = [straegis-titan-79-animation.md](straegis-titan-79-animation.md); "TR" = `L/re/titan-restoration.md`; "CL" = `F/combat-log-missing-ability.md`. Every seed value is RECONSTRUCTED (source label: "RECONSTRUCTED (NX-11): ... no original kit was cooked (README F7)"). Code paths are cited as AE cites them; no code was opened.
+
+### 4.1 Per-ability fields (3500 Titan Melee, 3501 Titan Ranged Attack, 3502 Create Tasker, 3503 Detonate Tasker)
+
+| Field | 3500 | 3501 | 3502 | 3503 | Source (file:line) | Evidence class | C15 class |
+|---|---|---|---|---|---|---|---|
+| Original available ability | None cooked | None cooked | None cooked | None cooked. The shipped `CookedDataAbilities.pak` holds ids 34 to 3498; `_3500` to `_3503` are absent. These are Cimmeria ids, not 2009 ids | `CL:53`; `EV:136`; `AB:2-3` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED, one pak) | confirmed missing from the inspected sources (per `F/combat-log-missing-ability.md` line 53, `CookedDataAbilities.pak`) |
+| Current ability set | Set 360 (D-NX3) | Set 360 (D-NX3) | Set 360 (D-NX5) | Set 360 (D-NX5); templates 79 and 1570 | `AS:8`, `:10`, `:12`, `:14`; `EV:158`, `:218-220` | RECONSTRUCTED | n/a |
+| Missing, incorrect and placeholder assignments | The client shows `<Unknown Ability>` (D-NX4); icon is the placeholder `IconMissing`; the combat-log name is UNRESOLVED (owner NM-E08) | As 3500. The `miss_refused` for key 3501 holds the combat-log queue head (CL steps 2-7). The beam seed `pfx1` goes through `Effect_Source`, so it collapses onto the Titan (§ 6); repointing to event set 1615 and sequence 3125 is owned by NM-D13 | As 3500. Effect 9172 carries no script and no damage | As 3500. Effect 9173 carries no script and no damage; the damage lives on effect 9174 | `AB:7`, `:9`, `:11`, `:13`; `EV:136`; `CL:60-65`; `L/registry/roster-defects-creatures-pets.md:37`; `TR:95` | STRONGLY INFERRED (client behaviour, source label: ORIGINAL CLIENT VERIFIED for the head-of-line block); RECONSTRUCTED (seed) | n/a |
+| Ability requirements | None seeded: `passive_yn` false, `param1` and `param2` NULL, `moniker_ids` empty, `required_ammo` 0, `positions` NULL | Same | Same | Same | `AB:7`, `:9`, `:11`, `:13` | RECONSTRUCTED | n/a |
+| Weapon requirement | None: `item_monikers` empty, and the template `weapon_item_id` is NULL | Same | Same | Same | `AB:7`; `S/Entities/Seed/entity_templates.sql:179` | RECONSTRUCTED (ability rows); CURRENT CIMMERIA IMPLEMENTATION (template) | n/a |
+| Range and minimum range | `is_ranged` false, `min_range` 0, `max_range` 0. Melee reach is the separate `reach_m` 7.2 for template 79 (D-NY13) | `is_ranged` true, `min_range` 0, `max_range` 3000 | `is_ranged` true, 0, 3000 | `is_ranged` true, 0, 3000. The seed states no unit for 3000 | `AB:7`, `:9`, `:11`, `:13`; `S/Entities/Seed/npc_melee_reach.sql:7` | RECONSTRUCTED (ability rows); STRONGLY INFERRED (the 7.2 m figure, NX-32c, source label: ORIGINAL CLIENT VERIFIED box) | n/a |
+| Cooldown | 3 s | 4 s | 20 s | 8 s | `AB:7`, `:9`, `:11`, `:13`; `AE:20` | RECONSTRUCTED | n/a |
+| Warmup | 0 | 0 | 0 | 0 | `AB:7`, `:9`, `:11`, `:13` | RECONSTRUCTED | n/a |
+| Preparation time | UNRESOLVED. Searched: the seed row (warmup 0), `ANIM` rows 19-20, `TR` rows 1-17: no original preparation value | UNRESOLVED (as 3500) | Particle timeline of `Str-TitanCreateTasker` about 4.6 s (converge about 3.4 s, then ring and flash); not tied to the seed | `Str-TitanDetonateTasker` about 3.3 s (energy drawn in about 1 s, then the discharge); not tied to the seed | `AB:7`; `TR:35`; dossier § 6 (Preparation and Detonation rows) | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the timelines) | n/a |
+| Animation duration | `DMelee_FINAL` 5.000 s, if the clip is the right one. Not bound today | `DRAttack_FINAL` 4.333 s, same caveat | `CreateTasker` 5.633 s | `DentonateTasker_FINAL` 4.333 s | `ANIM:19-20`; `TR:35` | STRONGLY INFERRED (names by reading; no clip is assigned to an ability here) | confirmed original asset (dossier mapping of `ANIM` § 3; that doc states its own C15 classes) |
+| Recovery | UNRESOLVED. Searched: seed ability columns (no recovery column), `AE` (timing is cooldown expiry only), `TR` rows 1-17 | UNRESOLVED | UNRESOLVED | UNRESOLVED | `AB:7`; `AE:45-48` | UNRESOLVED | n/a |
+| Damage | Effect 9170: HealthDamage 30, FocusDamage 300 (description "-300F -30H") | Effect 9171: HealthDamage 25, FocusDamage 250 ("-250F -25H") | None: effect 9172 has no damage NVP | None on 9173. Tasker Blast effect 9174 carries HealthDamage 40, FocusDamage 400 (description "-400F -40H"), applied by tasker code only | `NVP:6-16`; `AB:7`, `:9`, `:13`; `S/Effects/Seed/effects_straegis_titan.sql:8`, `:10`, `:12`, `:14`, `:16` | RECONSTRUCTED | n/a |
+| Focus consumption | No focus cost: the ability table has no cost column and the description names none | Same | Same | Same | `AB:7`, `:9`, `:11`, `:13` | RECONSTRUCTED (absence in the seed); original UNRESOLVED (no source states one) | n/a |
+| Focus damage | 300 | 250 | none | 400 (on 9174) | `NVP:8`, `:12`, `:16` | RECONSTRUCTED | n/a |
+| Hit and critical behaviour | UNRESOLVED. Searched: `AE` (no hit-roll column for these ids), `EV` rows 3500-3503, `CL`; none states a hit or crit rule for the Titan | UNRESOLVED | UNRESOLVED | UNRESOLVED | `AE:45-48`; `EV:127-130` | UNRESOLVED | n/a |
+| Damage over time | None | None | None | None | `S/Effects/Seed/effects_straegis_titan.sql:8-16` (one pulse each, per § 6) | RECONSTRUCTED (absence) | n/a |
+| Area effects | None | None | None | The "area hit" of the detonation is RECONSTRUCTED. The assets show no area, radius or shape for it, and `TR` reads the asset as a forward discharge about 4000 UU along local +X (contested) | `AS:13`; `AE:48`; `F/straegis-titan-vfx-and-tasker.md:135` | RECONSTRUCTED (the area); STRONGLY INFERRED (the asset reading) | n/a |
+| Buffs and debuffs | None | None | None | None | `AB:7`, `:9`, `:11`, `:13` (effect ids 9170-9173 apply damage or nothing) | RECONSTRUCTED (absence) | n/a |
+| Crowd control | None | None | None | None | as above | RECONSTRUCTED (absence) | n/a |
+| Summoning | None | None | None: the tasker is a Titan cast, not a minion. The client has no tasker minion (no package, mesh or template; name strings 8091, 8126, 8127 only) | None | `AS:11`; `TR:116`; `TR:15` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED, absence of a minion) | confirmed missing from the inspected sources (per `L/re/titan-restoration.md` line 116, NX-05 § 6) |
+| Special attacks | None | The beam, with the target-aimed route open (NM-D13) | "Marks a tasker point under the target" (a ground marker) | "Detonates the tasker point"; the tasker is spawned and detonated by Titan code. Type contested (delayed impact against forward beam) | `AB:11`, `:13`; `AE:46-48`; `TR:35`, `:95` | RECONSTRUCTED (seed); STRONGLY INFERRED (types, AE) | n/a |
+| Targeting rules | `target_type_id` 2, `TCM_Single`, `threat_level_id` `THREAT_LEVEL_Undefined`, `taunt_adjustment` 0 | Same | Same | Same | `AB:7`, `:9`, `:11`, `:13` | RECONSTRUCTED | n/a |
+| Execution type | melee contact | beam | ground-targeted (marker under the target) | delayed impact (contested; `F/straegis-titan-vfx-and-tasker.md:217` reads a forward beam) | `AE:45-48` | STRONGLY INFERRED (type, no client sequence read for the phase sets); seed RECONSTRUCTED (NX-11) | n/a |
+| Timing source | cooldown expiry (`cast_schedule.rs:24`, as AE cites it) | same | same | same | `AE:45-48` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Floor table value | Cooldown 3 s is above the 500 ms floor; the floor does not bind on its own cooldown (0 of 17 ids). Set 360 is one of six multi-ability sets where the per-NPC floor can bind (shortest other unexpired cooldown under 500 ms) | same | same | same | `AE:55` | CURRENT CIMMERIA IMPLEMENTATION; the multi-ability case is NOT TESTED LIVE | n/a |
+| Phase set (client event keys) | H (1-3, 5-10, 14-23) | B (1-3, 5-10, 13-23) | H | H; impact delayed | `AE:26`, `:45-48` | STRONGLY INFERRED (not read from client sequences) | n/a |
+| Event set bound on the ability | 1550 | 1551 | 1552 | 1553 | `AB:7`, `:9`, `:11`, `:13`; `S/Events/Seed/straegis_titan_events.sql:39`, `:47`, `:55`, `:63` | RECONSTRUCTED | n/a |
+| Result | not tested | not tested | not tested | not tested | n/a | n/a | n/a |
+
+### 4.2 NPC-level rows
+
+| Field | Finding | Source (file:line) | Evidence class | C15 class |
+|---|---|---|---|---|
+| Original AI selection logic | UNRESOLVED. No source gives the original Titan's selection logic. Searched: `L/registry/ability-execution.md`, `ability-evidence.md` (set 360 block), `L/re/titan-restoration.md`, `L/re/tactical-roles.md` (grep `Titan|3500|3501`: no Titan row), `L/audit/creatures-mechanicals.md` (§ 79) | `L/re/tactical-roles.md:142` (no Titan hit) | UNRESOLVED | not searched exhaustively |
+| Current selection | Cooldown expiry: `schedule_next_cast` takes the earliest unexpired cooldown over every ability the NPC knows, then `max(earliest, now + 500 ms)`, as AE cites it. Which ability the Titan picks among the four is not stated in the files read | `L/registry/ability-execution.md:55` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Ability priority | UNRESOLVED (original). Current priority is not stated in the files read; the code (`titan_kit.rs`, `titan/phase.rs`) is cited by source docs only and was not opened | `L/re/titan-restoration.md:95` | UNRESOLVED | n/a |
+| Melee against ranged at 7.2 m | The seed gives a melee ability (range 0, `is_ranged` false) and three ranged ones (max 3000), and a melee reach of 7.2 m for template 79 (3.0 m plus the 4.2 m box half-width). That the Titan switches at 7.2 m is not stated in the files read: UNRESOLVED. Owners of reach: NM-B03 and NM-B04 | `S/Entities/Seed/npc_melee_reach.sql:6-7`; `AB:7`, `:9`; `L/re/titan-restoration.md:39` | STRONGLY INFERRED (the reach, source label ORIGINAL CLIENT VERIFIED box); UNRESOLVED (the switch rule) | n/a |
+| Behaviour when an ability cannot run | UNRESOLVED. Searched: AE, EV, TR (grep `cooldown|phase|titan_kit|cast_schedule`): no row | `L/registry/ability-execution.md:55` | UNRESOLVED | n/a |
+| The 50 percent phase | Preserved as NM-D06 row 13; the phase code in `titan/phase.rs` fires once at 50 percent and spawns nothing today (no animation, no particle); damaged-phase visuals need NM-K03 and NM-K04. The 50 percent trigger itself is STRONGLY INFERRED | `L/audit/creatures-mechanicals.md:141`, `:145`; `L/re/titan-restoration.md:38` | STRONGLY INFERRED; CURRENT CIMMERIA IMPLEMENTATION (the phase code, as cited) | n/a |
+| Unused original abilities | None found. No original Titan ability was cooked (README F7), so none belongs to the Titan or its family in the shipped data searched | `F/combat-log-missing-ability.md:53`; `L/registry/ability-evidence.md:219` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED, one pak) | confirmed missing from the inspected sources (per `F/combat-log-missing-ability.md` line 53) |
+| Do not assign by clip | No ability is assigned to a clip here. The clips `DMelee_FINAL`, `DRAttack_FINAL`, `CreateTasker`, `DentonateTasker_FINAL` are listed beside the abilities by name only; the pairing is a reading (STRONGLY INFERRED), not a binding | `ANIM:19-20`; `TR:35` | STRONGLY INFERRED | n/a |
 
 ## 5. Sound (§ 5.5)
 
-PENDING (NM-D34-T3)
+Key: "SE" = `F/straegis-sound-evidence.md`; "SI" = `L/re/sound-inventory.md`. Searches behind every absence (SE § 1, § 3, § 6): all 281 `.fev` files under `SGWGame\Content\audio` (no `titan`, `tasker`, `beacon` or `fighter` hit; `strae` only in `abilities\abil_strae.fev`); every `.pak` under `SourceCache.en-us`; every `.upk` and `.umap` under `CookedPC`; `MOB_StraegisTitan.upk` (zero sound or notify class imports, empty `BodySounds`); `KIS-abilities_straegis.upk` (no `SeqAct_PlaySound`). Tree: the QA client copy `Working`, one client distribution. No other distribution was read, so every absence below is "missing from one client distribution". Source label for the absences: ORIGINAL CLIENT VERIFIED; the dossier labels them STRONGLY INFERRED. No sound was played and the FSB bank contents were not scanned (SE open question 4, UNRESOLVED).
+
+The only Straegis-named sound asset is `abilities\abil_strae.fev`: group `beam`, nine events (`life`, `comm`, `alleg`, `force`, `know`, `dest`, `matt`, `conf`, `creat`), loaded by `GameplayEngine.ini` and named by nothing else (SE:35, :39-55, :61-66). No client file ties any of them to the Titan, so none is assigned to a row below (SE:120). C15 for every row: `confirmed missing from the inspected sources` (dossier mapping of SE § 8, which states no C15 class), unless the row says otherwise.
+
+| Cue kind | Original cue, resource, package | Trigger, attach point, timing | Status | Source (file:line) | Evidence class | C15 class |
+|---|---|---|---|---|---|---|
+| Ambient | None found. No Titan FEV or mob project | none | missing from one client distribution | `SE:131`, `:138`; `SI:106` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Idle | None found (covered by "Vocals, idle, alert, attack, hit reaction and death") | none | missing from one client distribution | `SE:131` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Alert | None found; also no alert clip (see § 9) | none | missing from one client distribution | `SE:131`; `L/registry/aggro-presentation.md:36` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Aggro | None found | none; see § 9 | missing from one client distribution | `SE:131`; `L/registry/aggro-presentation.md:36` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Threat vocalisation | None found. The only creature FEVs are `mob_caDroneFlyer` and `mob_scav` | none | missing from one client distribution | `SE:33`, `:131` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Growl | None found (same search as Threat vocalisation) | none | missing from one client distribution | `SE:33`, `:131` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Weapon draw | UNRESOLVED. The Titan has no weapon (`weapon_item_id` NULL, no weapon socket), so no draw cue is expected; no source speaks to it. Searched: SE § 1-8, SI row 79, dossier § 2 | none | UNRESOLVED | `SE:110`; `S/Entities/Seed/entity_templates.sql:179` | UNRESOLVED | not searched exhaustively |
+| Footsteps | None found. `BodySounds` is empty, and no AnimNotify sound object exists in the Titan package | none | missing from one client distribution | `SE:110`, `:138` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Locomotion | None found (same as Footsteps; the walk and run clips carry no notify) | none | missing from one client distribution | `SE:110`, `:138` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Mechanical movement | None found. SE § 8 lists "Any Titan sound ... movement" | none | missing from one client distribution | `SE:132` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Hover | UNRESOLVED as a cue kind: the Titan is a walker (§ 8), and no source lists a hover cue for it. Searched: SE § 1-8, SI row 79 | none | UNRESOLVED | `SE:132`; `L/registry/turning-creatures.md:239` | UNRESOLVED | not searched exhaustively |
+| Ability preparation | None found for `CreateTasker` or `DetonateTasker` ("Any tasker sound": the tasker exists only as animation, VFX and text names) | none | missing from one client distribution | `SE:132-133`; `SI:158` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Weapon discharge | None found for the ranged beam. `abil_strae/beam/*` exists but is named nowhere and `KIS-SA_Beam_Source` has no PlaySound, so an `sfx1` on the seed sequence would not sound without a client patch (STRONGLY INFERRED, not tested). Not assigned to the Titan | `Effect_Source` carries `sfx1` only if the sequence has a PlaySound action | missing from one client distribution | `SE:100`, `:121`, `:132`, `:135` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Melee | None found ("Titan attacks") | none | missing from one client distribution | `SE:132`; `SI:106` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Projectile | None found; the ranged attack is a beam (§ 6) | none | missing from one client distribution | `SE:132`, `:135` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Impact | None found | none | missing from one client distribution | `SE:131-132` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Hit reaction | None found (covered by SE § 8 row 1) | none | missing from one client distribution | `SE:131` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Pain | None found (same search as Hit reaction and Threat vocalisation) | none | missing from one client distribution | `SE:131` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Death | None found. The `Death` clip exists (§ 3) with no sound | none | missing from one client distribution | `SE:132`; `SI:106` | STRONGLY INFERRED | confirmed missing from the inspected sources |
+| Reset and despawn | UNRESOLVED. No source lists a reset or despawn cue for the Titan. Searched: SE § 1-8, SI row 79 | none | UNRESOLVED | `SE:131-139` | UNRESOLVED | not searched exhaustively |
+| Interrupt (extra) | The set string `abil_hum/statecast/interupt` (a human path) on interrupt sequences of Straegis event sets names no FMOD event (the event is `interrupt`); it is not a Titan cue. That the lookup fails and plays nothing is STRONGLY INFERRED, not tested | EventID 1002 on `Effect_Source` | bound incorrectly (the string names no event; applies to the Straegis event sets, not shown to be on the Titan's) | `SE:92-94`, `:139` | STRONGLY INFERRED | confirmed original asset (the string, per SE § 4) |
+| Client playback path (extra) | One call site for `FMOD::Event::start` (`FUN_009035f0`, the `USGWAudioComponent` play routine); a failed lookup is silent. Reported by unmerged sound-telemetry work; not re-verified | UNRESOLVED (re-check against the merged version) | n/a | `SE:145-147` | STRONGLY INFERRED (source label: unmerged static reading) | n/a |
+| Result | not tested for every row above. Audio sign-off is Lomiada's (D-NY8); no sound is proposed here | n/a | n/a | `SE:10`, `:141` | n/a | n/a |
 
 ## 6. Effects (§ 5.6)
 
@@ -106,7 +180,37 @@ All 17 `Str-Titan*` particle systems are in `Character\Straegis-VFX.upk` (export
 
 ## 7. Stats and gameplay values (§ 5.7)
 
-PENDING (NM-D34-T3)
+Key: "ET" = `S/Entities/Seed/entity_templates.sql:179` (template 79 row); "TFC" = `L/re/target-frame-causes.md`; "AE" = `L/registry/ability-execution.md`. The original column is UNRESOLVED unless a source gives it. The template insert sets no `move_speed`, `leash_distance`, `aggro_radius`, `assist_radius`, `use_cover`, wander or follow column (all NULL on the row). What the runtime does with a NULL is not read here (code is not opened). Searches for every original below: `L/audit/creatures-mechanicals.md` (§ 79), `L/registry/roster-owners.md`, `L/re/titan-restoration.md`, the three Debug Area spawn seeds, the assets findings; grep `Titan|79`. No source gives an original Titan stat.
+
+| Value | Original (evidenced) | Source (original) | Current seed value | Source (current) | Evidence class | C15 class |
+|---|---|---|---|---|---|---|
+| Level | UNRESOLVED | searches above | 1 | `ET` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Health | UNRESOLVED | searches above | The server sends Health 250/250 for template 79 (the target frame, per NY-54b). The seed row has no health column | `TFC:111` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Focus | UNRESOLVED | searches above | The server sends Focus 200/200 | `TFC:111` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Regeneration | UNRESOLVED | searches above | No seed column; value not stated in the files read | `ET` | UNRESOLVED | n/a |
+| Damage output | UNRESOLVED | searches above | Melee 30 health and 300 focus; ranged 25 and 250; tasker blast 40 and 400 (effects 9170, 9171, 9174). TEST ONLY / NOT TESTED LIVE | `S/Effects/Seed/effect_nvps_straegis_titan.sql:6-16` | RECONSTRUCTED | n/a |
+| Defences and resistances | UNRESOLVED | searches above | No seed column on the template; none stated | `ET` | UNRESOLVED | n/a |
+| Attack cadence | UNRESOLVED | searches above | Cooldown expiry with a 500 ms per-NPC floor; cooldowns 3, 4, 20 and 8 s | `AE:45-48`, `:55` | CURRENT CIMMERIA IMPLEMENTATION; seed RECONSTRUCTED | n/a |
+| Ability cooldowns | UNRESOLVED (no original ability was cooked, § 4) | `F/combat-log-missing-ability.md:53` | 3500: 3 s; 3501: 4 s; 3502: 20 s; 3503: 8 s | `S/Abilities/Seed/abilities_straegis_titan.sql:7`, `:9`, `:11`, `:13` | RECONSTRUCTED | n/a |
+| Movement speed | UNRESOLVED | searches above | NULL on the row; the effective default is not read here | `ET` | UNRESOLVED | n/a |
+| Turning behaviour | `RotationRate` 20000 (109.86 degrees per second), the `Default__Pawn` value; whether the client applies it to a remote NPC is UNRESOLVED (U5). See § 8 | `L/re/titan-restoration.md:14`, `:127` | Server cap 20000 units per second, per the registry | `L/registry/turning-creatures.md:262` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the default) | n/a |
+| Aggro range | UNRESOLVED | searches above | `aggro_radius` NULL; the spawn is aggressive with `aggression_override` NULL (template default) | `ET`; `S/Worlds/Seed/spawnlist_debug_area_creatures.sql:8-10` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Assistance range | UNRESOLVED | searches above | `assist_radius` NULL | `ET` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Melee range | 7.2 m is a derived figure (3.0 m plus the 4.2 m box half-width), not an original value; see § 2 | `S/Entities/Seed/npc_melee_reach.sql:6-7` | `reach_m` 7.2 (D-NY13, NX-32c) | `S/Entities/Seed/npc_melee_reach.sql:7` | STRONGLY INFERRED | n/a |
+| Ranged range | UNRESOLVED | searches above | `max_range` 3000 on 3501, 3502, 3503; no unit is stated in the seed | `S/Abilities/Seed/abilities_straegis_titan.sql:9`, `:11`, `:13` | RECONSTRUCTED | n/a |
+| Collision size | Client cylinder radius 34 UU and half-height 78 (script default; effective value UNRESOLVED); physics box about 8.3 x 6.2 x 20.9 m. See § 2 size facts | dossier § 2 (Size facts) | No server collision column on the row | `ET` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED for the numbers); UNRESOLVED (use) | n/a |
+| Body dimensions | Mesh about 35.27 m tall, extent (1850.36, 1511.84, 1743.72) UU. See § 2 | dossier § 2 (Size facts) | `body_sets.eye_height` 35.15 | `S/Visuals/Seed/body_sets.sql:61` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED); CURRENT CIMMERIA IMPLEMENTATION (the column) | confirmed original asset (dossier § 2, bounds) |
+| Pursuit distance | UNRESOLVED | searches above | No pursuit column on the template; the follow columns are NULL | `ET` | UNRESOLVED | n/a |
+| Leash distance | UNRESOLVED | searches above | `leash_distance` NULL | `ET` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Reset behaviour | UNRESOLVED | searches above | Not stated in the files read | `ET` | UNRESOLVED | n/a |
+| Respawn time | UNRESOLVED | searches above | 30 s on spawn 14320; the template `respawn_secs` is NULL; the lineup copy 1570 is stationary | `S/Worlds/Seed/spawnlist_debug_area_creatures.sql:13` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| Experience | UNRESOLVED | searches above | No experience column on the template | `ET` | UNRESOLVED | n/a |
+| Loot | UNRESOLVED | searches above | Loot table 40 (the crystal drop) on spawn 14320 only; the template `loot_table_id` is NULL (D-NX8, RECONSTRUCTED) | `S/Worlds/Seed/spawnlist_debug_area_creatures.sql:12-13` | RECONSTRUCTED | n/a |
+| Encounter difficulty | UNRESOLVED. The name key suggests a boss; that is a reading of the name only (§ 1) | `F/npc-name-ids.md:123` | A lone pen with at least 40 m clearance; no encounter row | `S/Worlds/Seed/spawnlist_debug_area_creatures.sql:5-8` | STRONGLY INFERRED (boss reading); CURRENT CIMMERIA IMPLEMENTATION (the pen) | n/a |
+| Cover values | UNRESOLVED | searches above | `use_cover` NULL | `ET` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+| AI configuration | UNRESOLVED | searches above | `has_dynamic_properties` true; event set 570; wander, follow and patrol columns NULL; the 50 percent phase change is code, not a row (§ 4) | `ET` | CURRENT CIMMERIA IMPLEMENTATION | n/a |
+
+**Test variants.** No test variant: no seed comment read (`entity_templates.sql:179`, `spawnlist_debug_area_creatures.sql:1-13`, `npc_melee_reach.sql:4-6`, `abilities_straegis_titan.sql:1-6`) names a Titan value as test-only. The lineup template 1570 is a passive display actor, a clone for visual comparison and not a stat variant (D-NR4); it changes faction and event set, not a stat. Template 79 stays the original row (D-NM14). Result for every row: not tested.
 
 ## 8. Turning and locomotion
 
@@ -122,7 +226,18 @@ PENDING (NM-D34-T3)
 
 ## 9. Aggro presentation
 
-PENDING (NM-D34-T3)
+Source key: "AP" = `L/registry/aggro-presentation.md`; "S01" = `L/re/state-transitions-aggro.md`.
+
+| Field | Finding | Source (file:line) | Evidence class | C15 class |
+|---|---|---|---|---|
+| Family row | Straegis Fighter (78) and Titan (79) share one row: per-NPC aggro look none, alert or roar clip `none`, aggro sound not applicable, effect not applicable. Source label: "Not implemented in the inspected original build (QA `Working\SGWGame`): ORIGINAL CLIENT VERIFIED (absence; no FMOD bank)" | `AP:36`; `S01:176` | STRONGLY INFERRED (source label: ORIGINAL CLIENT VERIFIED, absence) | not found by the searches performed (per `L/registry/aggro-presentation.md` line 36) |
+| Clip on entering combat | None. The registry lists no alert or roar clip; the AnimSet has no aggro or alert sequence and the BodySet gives the mesh no AnimTree (§ 3) | `AP:36`; `L/re/state-transitions-aggro.md:116` | STRONGLY INFERRED | not found by the searches performed (per `AP:36`) |
+| Sound on entering combat | None: no FMOD bank for the Titan (§ 5) | `AP:36`; `F/straegis-sound-evidence.md:131` | STRONGLY INFERRED | not found by the searches performed (per `AP:36`) |
+| Effect on entering combat | None found among the 17 `Str-Titan*` systems (§ 6, Aggro row) | dossier § 6 | UNRESOLVED | not searched exhaustively |
+| Health-bar colour | UNRESOLVED for the aggro edge. The target frame colour comes from hostility (faction 10, alignment 0, `aggression_override` NULL); no source for the Titan describes a colour change at combat entry. Searched: `AP`, `S01` row 176, `L/re/target-frame-causes.md` (grep `Titan`) | `AP:36`; `L/re/target-frame-causes.md:111` | UNRESOLVED | not searched exhaustively |
+| Difference from the family row | None recorded. The Titan has no separate row; the registry makes no distinction between the Fighter and the Titan. Whether the Titan's body (a 35 m walker without a bound AnimTree) differs in a way the family row hides is UNRESOLVED | `AP:36`, `:86` | STRONGLY INFERRED | n/a |
+| Open decision | D-NM39: whether to reconstruct a reaction (donor one-shot, bark) or show only the stance change. `BlockedDecision (owner)`, asked at the NM-S03 gate per NPC. Every row above with no evidence waits on it. This dossier chooses neither option | `AP:9`, `:75`, `:86`, `:96` | n/a | n/a |
+| Result | not tested | n/a | n/a | n/a |
 
 ## 10. Issues (§ 5.8)
 
