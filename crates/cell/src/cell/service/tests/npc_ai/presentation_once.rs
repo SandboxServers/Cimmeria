@@ -126,9 +126,11 @@ fn health(mgr: &SpaceManager, id: u32) -> i32 {
 /// witness of the target and the target gets its own copy), and each witness's
 /// facing update precedes the Source sequence (D-NM4).
 ///
-/// Revert proof: sending the Source phase twice (a Begin on the End id, or a
-/// second `play_ability_sequence` in `fire`) makes a count 2; moving the AoI
-/// tick after the fire makes the facing position follow the sequence.
+/// Revert proofs, both executed for NM-A27: duplicating the End-phase
+/// `play_ability_sequence` call in `fire.rs` fails "exactly one Source
+/// onSequence per launch"; making `defer_until_facing` in `facing_gate.rs`
+/// `return false;` first (no turn-then-fire) fails "the first pass only starts
+/// the turn".
 #[tokio::test]
 async fn a_ranged_launch_sends_each_witness_one_source_and_one_hit_sequence() {
     let mut mgr = make_ai_fixture([0.0; 3], [0.0; 3]);
@@ -186,9 +188,9 @@ async fn a_ranged_launch_sends_each_witness_one_source_and_one_hit_sequence() {
 }
 
 /// Case 2. A player who walks into AoI while the NPC winds up is told the NPC
-/// exists before it is told anything the NPC does. Revert proof: a sequence
-/// fan-out that reaches a witness the enter has not reached sorts before the
-/// `EnteredAoI` and fails the ordering.
+/// exists before it is told anything the NPC does. Revert proof, executed for
+/// NM-A27: removing the `events.push(CellToBaseMsg::EnteredAoI { .. })` in
+/// `aoi.rs` (witness-list update kept) fails "LATE enters".
 #[tokio::test]
 async fn a_witness_entering_mid_cast_gets_the_enter_before_any_sequence() {
     let mut mgr = make_ai_fixture([0.0; 3], [0.0; 3]);
@@ -239,7 +241,7 @@ async fn a_witness_entering_mid_cast_gets_the_enter_before_any_sequence() {
 /// Case 3. The NPC launches a staff bolt, then dies while it flies: no hit
 /// sequence and no damage after the death (NM-A17's in-flight drop).
 #[tokio::test]
-#[ignore = "NM-A27 red: case 3 (dies mid-cast, no hit sequence after death); ruling owed. drop_reason in projectile_travel.rs checks caster_gone only, so a dead caster's hit still lands (same finding as NM-A28's a_hit_in_flight_when_the_caster_dies_is_dropped)"]
+#[ignore = "NM-A31: a caster that died in flight still lands its hit (projectile_travel.rs drop_reason); NM-A31 un-ignores this"]
 async fn a_caster_dying_mid_flight_sends_no_hit_sequence() {
     let mut mgr = make_ai_fixture([0.0; 3], [0.0; 3]);
     seed_launch(&mut mgr);
