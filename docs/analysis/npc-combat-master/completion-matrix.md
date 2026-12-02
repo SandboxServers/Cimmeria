@@ -80,6 +80,6 @@ The 22 NPCs of the PR #2100 UAT with their row counts. Each row's finding and pa
 | 14302 | ScavDog | 76 | P5 F4 NT0 | Current Cimmeria runtime observed: FAILs open |
 | 14303 | Praxis Jaffa Guard | 1380 | P9 F5 NT0 | Current Cimmeria runtime observed: FAILs open |
 | 14304 | Praxis Jaffa Lieutenant | 1381 | P10 F4 NT0 | Current Cimmeria runtime observed: FAILs open |
-| 14321 | Horden | 72 | P5 F2 NT0 | Current Cimmeria runtime observed: FAILs open |
+| 14321 | Horden | 72 | P5 F2 NT0 | removed (D-NM12, NM-D14); was: Current Cimmeria runtime observed: FAILs open |
 
 No template is complete: every tested NPC either has FAIL rows or was rated before the shared fixes of waves A-C (handoff 9: no NPC is marked complete until fully verified).

@@ -4,7 +4,7 @@
 |---|---|
 | Type | Reference (a plan NM-F04 applies as written; the reasons are inline, not a tutorial) |
 | Audience | Engineers and packet writers applying or guarding the layout (NM-F04, NM-F05, NM-F06) |
-| Last updated | 2026-11-30 |
+| Last updated | 2026-12-01 |
 | Status | Proposal for D-NM19. **TEST ONLY / NOT TESTED LIVE.** No seed, code or test changed by this document. |
 | Companions | [spawn-registry.md](spawn-registry.md) (what exists today), [terrain-survey.md](terrain-survey.md) (navmesh and obstacle survey), [NM-F07 ruling](../worknotes/NM-F07.md) (obstacles are unverified), [NM-F03 spec](../work-packets-f.md#nm-f03-debug-area-layout-proposal-for-d-nm19), [NM-F04](../work-packets-f.md#nm-f04-move-the-debug-area-spawns-gated-on-d-nm19), [NM-F05](../work-packets-f.md#nm-f05-aggro-overlap-and-on-navmesh-guard-for-debug-area-combat-spawns), [NM-F06](../work-packets-f.md#nm-f06-teleport-commands-and-the-manual-test-route), [NM-D11](../work-packets-d2.md#nm-d11-ashrak-test-only-variant-the-tester-can-kill), [Debug Area station guide](../../../content/debug-area.md#reach-between-stations) |
 
@@ -132,6 +132,10 @@ Computed by script over all 1205 non-group pairs of the 51 spawns (the 50 regist
 | 14363 | 82 | 10 | 5.19 | -850 | 18 | 14303 | 28 | 50.0 | 48 | +2.0 |
 | 14364 | 1396 | 420 | 4.13 | -860 | 18 | 13640 | 18 | 51.0 | 40 | +11.0 |
 | 14365 | 1397 | 190 | 6.66 | -890 | 18 | 14361 | 18 | 41.2 | 40 | +1.2 |
+
+> NM-D14 (D-NM12) removed spawn 14321 after these figures were computed; rows that name it are history.
+
+> NM-D14 (D-NM12) removed spawn 14321 after these figures were computed; rows that name it are history.
 
 The closest pairs, in margin order (all pass):
 
