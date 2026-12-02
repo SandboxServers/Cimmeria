@@ -295,13 +295,14 @@ async fn step_player(
             .and_then(|id| tags.iter().find(|t| t.0 == id))
             .and_then(|t| t.1.clone());
         let Some(&seq) = space_mgr.sequence_map.get(&(EMS_EVENT_SET, event_id)) else {
-            tracing::debug!(
+            // info: the `threat` target only reaches SigNoz from INFO up.
+            tracing::info!(
                 target: "threat", event = "engage_music_skipped", reason = "no_sequence",
                 event_id, event_name = name, edge = name, player_id, player_name = who.player_name
             );
             continue;
         };
-        tracing::debug!(
+        tracing::info!(
             target: "threat", event = "engage_music_edge", edge = name, event_id, event_name = name,
             sequence_id = seq, sequence_name = name, player_id, player_name = who.player_name, account_id,
             account_name = who.account_name, npc_id = ?npc, npc_name = ?npc_name, npc_tag = ?npc_tag
