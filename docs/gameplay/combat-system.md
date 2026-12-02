@@ -369,6 +369,18 @@ immediate fire) and tick-driven re-fire paths (`auto_cycle_tick`,
 the AoE flow returns a `Vec<entity_id>` of every NPC that died during
 the cast (primary + secondaries).
 
+## Engagement music
+
+**Not lab-tested; default off.** The client plays combat music from its shipped Kismet `EngageMusicSystem_Default`, which listens for `onSequence` events of event set 1025 and escalates Grey, Blue, Yellow, Red with enemy count and level spread. Detail: [engage-music RE](../analysis/npc-combat-master/re/engage-music.md).
+
+With `CIMMERIA_ENGAGE_MUSIC=1` (read once at cell start) the cell reconciles each player's `threatened_mobs` every 100 ms and sends, to that player only:
+
+- 5005 combat state: Enter on the first engaged enemy, Leave 10 s (`OOC_HOLSTER_DELAY`) after the last one goes. Re-engaging inside the grace sends no new Enter, so the music does not restart between pulls.
+- 5012 enemy aggro, one per enemy entering the set.
+- 5013 leash for an enemy that leashed, was released or despawned; 5014 death for an enemy that died. Every 5012 is paired with exactly one 5013 or 5014, because the client never resets its counters.
+- Player death: 5013 for every engaged enemy, then 5005 Leave at once.
+
+RECONSTRUCTED, not proven: the source/target orientation (`engage_sequence_endpoints`), the player-death rule and the Enter/Leave selector. Not done: ally edges (5017/5018), health and focus (5006/5015/5016), level-up and mission sounds (5007-5011), and defining the `EMS_*` variables in stock zones (path B, a client patch). An NPC despawned before the tick sees its corpse is announced as leash, not death. NM-H03c (lab probe) decides whether the default flips on.
 ## Data References
 
 - **Abilities**: 1,886 in `db/resources/Abilities/Seed/abilities.sql`

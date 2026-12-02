@@ -19,10 +19,22 @@ pub const KISMET_VIEW_EVENT_INVOKER: u8 = 3;
 /// (`deprecated/python/cell/SGWPlayer.py:2112`, `:2124` pass
 /// `self.entityId` twice).
 pub fn build_on_sequence_args(seq_id: i32, entity_id: u32, view_type: u8) -> Vec<u8> {
+    build_on_sequence_args_pair(seq_id, entity_id, entity_id, view_type)
+}
+
+/// Same 26-byte payload with distinct source and target entities. The
+/// engagement-music edges need it: the client's per-enemy dedup keys on
+/// the target, so each enemy must arrive as a different target.
+pub fn build_on_sequence_args_pair(
+    seq_id: i32,
+    source_id: u32,
+    target_id: u32,
+    view_type: u8,
+) -> Vec<u8> {
     let mut args = Vec::with_capacity(26);
     args.extend_from_slice(&seq_id.to_le_bytes()); // KismetEventSetSeqID
-    args.extend_from_slice(&(entity_id as i32).to_le_bytes()); // SourceID
-    args.extend_from_slice(&(entity_id as i32).to_le_bytes()); // TargetID
+    args.extend_from_slice(&(source_id as i32).to_le_bytes()); // SourceID
+    args.extend_from_slice(&(target_id as i32).to_le_bytes()); // TargetID
     args.push(1); // PrimaryTarget = true
     args.extend_from_slice(&0.0f32.to_le_bytes()); // ImpactTime
     args.extend_from_slice(&0u32.to_le_bytes()); // NameValuePairs count = 0
@@ -30,7 +42,6 @@ pub fn build_on_sequence_args(seq_id: i32, entity_id: u32, view_type: u8) -> Vec
     args.extend_from_slice(&0i32.to_le_bytes()); // InstanceId
     args
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -54,5 +65,13 @@ mod tests {
                 0x00, 0x00, 0x00, 0x00, // InstanceId
             ]
         );
+    }
+
+    #[test]
+    fn on_sequence_pair_args_put_source_then_target() {
+        let args = build_on_sequence_args_pair(7, 0x11, 0x22, 0);
+        assert_eq!(args.len(), 26);
+        assert_eq!(&args[4..8], &0x11u32.to_le_bytes());
+        assert_eq!(&args[8..12], &0x22u32.to_le_bytes());
     }
 }
