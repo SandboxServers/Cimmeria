@@ -10,12 +10,12 @@ Evidence class for every row: CURRENT CIMMERIA IMPLEMENTATION. Status: Current C
 | 4 | Damage never lands before the hit time | `use_ability/tests/projectile_travel.rs::projectile_damage_waits_for_its_travel_time`; `warmup.rs::warmup_damage_waits_for_the_warmup_and_lands_once` | none needed | CURRENT CIMMERIA IMPLEMENTATION |
 | 5 | A projectile hit is applied once | none (A17 asserts the queue is empty, not that a second drain deals nothing) | `a4_checks.rs::a_landed_projectile_is_applied_once` | CURRENT CIMMERIA IMPLEMENTATION |
 | 6 | An interrupt (stun, target death) cancels the pending hit | target death in flight: `projectile_travel.rs::hit_is_dropped_when_the_target_died_in_flight`; stun in warmup: `incapacitated.rs::a_stun_cancels_an_npc_warmup` (no projectile involved) | `a4_checks.rs::an_interrupted_projectile_warmup_queues_no_hit` | CURRENT CIMMERIA IMPLEMENTATION |
-| 7 | No effect or damage after the NPC dies | warmup: `warmup_interrupt.rs::caster_death_interrupts_the_warmup` | `a4_checks.rs::a_dead_npc_launches_no_projectile`; `npc_ai/a4_checks.rs::a_dead_npc_with_a_due_wake_launches_nothing`; `a4_checks.rs::a_hit_in_flight_when_the_caster_dies_is_dropped` (`#[ignore]`, defect D1) | CURRENT CIMMERIA IMPLEMENTATION |
+| 7 | No effect or damage after the NPC dies | warmup: `warmup_interrupt.rs::caster_death_interrupts_the_warmup` | `a4_checks.rs::a_dead_npc_launches_no_projectile`; `npc_ai/a4_checks.rs::a_dead_npc_with_a_due_wake_launches_nothing`; `a4_checks.rs::a_hit_in_flight_when_the_caster_dies_is_dropped` (defect D1, fixed by NM-A31) | CURRENT CIMMERIA IMPLEMENTATION |
 | 8 | The NPC does not stall (a cast follows within one floor interval of the cooldown ending) | `cast_schedule.rs::fired_cast_schedules_a_wake_at_the_cooldown_expiry`, `sweep_relaunches_when_the_cooldown_has_expired`, `a_spent_wake_does_not_shadow_the_new_schedule`; unit `next_cast_at_never_goes_below_the_floor` | none needed | CURRENT CIMMERIA IMPLEMENTATION |
 
 ## Defects found
 
-- D1 (check 7): `drain_due_hits` drops a landed projectile only when the caster is gone, the target is gone or the target is dead (`projectile_travel.rs` `drop_reason`). A caster that died while its projectile flew still deals the damage. Observed: target at 100 health takes 8 with the caster dead. The test stays `#[ignore = "NM-A28: ..."]`; report it for an NM-G05 cut. Whether a launched projectile should survive its caster is a design call; her section 9.2 says nothing lands after the NPC dies.
+- D1 (check 7): `drain_due_hits` drops a landed projectile only when the caster is gone, the target is gone or the target is dead (`projectile_travel.rs` `drop_reason`). A caster that died while its projectile flew still deals the damage. Observed: target at 100 health takes 8 with the caster dead. Her section 9.2 says nothing lands after the NPC dies. Fixed by NM-A31 (D-NM46: a dead caster's hit is dropped); the test is no longer ignored.
 
 ## Notes
 

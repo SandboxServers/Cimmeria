@@ -92,7 +92,7 @@ pub(super) fn defer_target_part(
 }
 
 /// Resolve every pending hit whose `due` has passed, in `due` order. A hit
-/// whose caster or target is gone, or whose target died in flight, is dropped.
+/// whose caster or target is gone or dead is dropped.
 /// `now` is a parameter so tests can step to the impact without sleeping.
 pub async fn drain_due_hits(
     tx: &mpsc::Sender<CellToBaseMsg>,
@@ -132,8 +132,10 @@ pub async fn drain_due_hits(
 
 /// Why a landed projectile has nothing to hit, if it has not.
 fn drop_reason(space_mgr: &SpaceManager, hit: &PendingHit) -> Option<&'static str> {
-    if space_mgr.get_entity(hit.caster_id).is_none() {
-        return Some("caster_gone");
+    match space_mgr.get_entity(hit.caster_id) {
+        None => return Some("caster_gone"),
+        Some(c) if is_dead_state(c.state_field) => return Some("caster_dead"),
+        Some(_) => {}
     }
     match space_mgr.get_entity(hit.target_id) {
         None => Some("target_gone"),
@@ -164,7 +166,8 @@ fn log_dropped(space_mgr: &SpaceManager, hit: &PendingHit, reason: &'static str)
             )
         };
     }
-    if player_target {
+    // A player who kills the shooter before its bolt lands is routine, not an anomaly.
+    if player_target && reason != "caster_dead" {
         row!(warn);
     } else {
         row!(debug);

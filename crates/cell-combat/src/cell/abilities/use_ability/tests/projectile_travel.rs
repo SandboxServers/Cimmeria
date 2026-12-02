@@ -104,6 +104,22 @@ async fn hit_is_dropped_when_the_target_died_in_flight() {
 }
 
 #[tokio::test]
+async fn hit_is_dropped_when_the_caster_died_in_flight() {
+    let mut m = mgr(true, STAFF);
+    let logs = LogCapture::install();
+    tracing::callsite::rebuild_interest_cache();
+    cast(&mut m, MOB).await;
+    let full = health(&m, TARGET);
+    let due = m.npc_combat_timing.pending_hits[0].due;
+    m.get_entity_mut(MOB).unwrap().state_field |= crate::cell::combat::BSF_DEAD;
+    drain(&mut m, due).await;
+    assert_eq!(health(&m, TARGET), full);
+    assert!(logs.all().iter().any(|c| c.level == tracing::Level::DEBUG
+        && c.has_field("event", "projectile_dropped")
+        && c.has_field("reason", "caster_dead")));
+}
+
+#[tokio::test]
 async fn pet_projectile_is_never_deferred() {
     use crate::test_support::{add_pet_owner, seed_pet_template, PET_FIXTURE_TEMPLATE_ID};
     let mut m = mgr(true, STAFF);
