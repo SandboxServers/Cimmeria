@@ -4,7 +4,7 @@
 //! Strike, the Twilla Tree Mob Strike and the Twilla Tree Drone Ranged, NM-C13a adds
 //! the BattleWalker Drone Strike and Drone Ranged and the hostile drone 1396 Drone
 //! Ranged, NM-D07 adds the Straegis Fighter Energy Shock, NM-D10 adds the three staff
-//! Jaffa Staff Auto Attack rows, and the guard asserts
+//! Jaffa Staff Auto Attack rows, NM-D13 adds the Straegis Titan Ranged Attack, and the guard asserts
 //! exactly those rows.
 
 mod live_db {
@@ -20,7 +20,8 @@ mod live_db {
     /// and 1619, and the hostile drone (1396) Drone Ranged to 1620 (NM-C13a).
     /// The Straegis Fighter (78) Energy Shock (221) binds to 1632 (NM-D07). The
     /// SGC Jaffa (34) and the staff Jaffa Guard (1380) and Lieutenant (1381) Staff
-    /// Auto Attack (584) bind to 1644 (NM-D10).
+    /// Auto Attack (584) bind to 1644 (NM-D10). The Straegis Titan (79) Ranged
+    /// Attack (3501) binds to 1615 (NM-D13).
     /// The query runs against the real schema, so dropping the
     /// table (or its `\ir` line) fails here, and dropping a seed row shrinks the map.
     #[tokio::test]
@@ -31,8 +32,8 @@ mod live_db {
             .expect("npc_ability_presentation loads");
         assert_eq!(
             map.len(),
-            13,
-            "one NY-31 row, two NR-27a rows, three NR-27b rows, three NM-C13a rows, one NM-D07 row and three NM-D10 rows: {map:?}"
+            14,
+            "one NY-31 row, two NR-27a rows, three NR-27b rows, three NM-C13a rows, one NM-D07 row, three NM-D10 rows and one NM-D13 row: {map:?}"
         );
         assert_eq!(
             map.get(&(78, 221)),
@@ -78,6 +79,11 @@ mod live_db {
             map.get(&(1381, 584)),
             Some(&1644),
             "staff Jaffa Lieutenant Staff Auto Attack"
+        );
+        assert_eq!(
+            map.get(&(79, 3501)),
+            Some(&1615),
+            "Straegis Titan Ranged Attack"
         );
     }
 }
