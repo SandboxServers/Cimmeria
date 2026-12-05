@@ -19,6 +19,8 @@ mod phase;
 #[cfg(test)]
 mod phase_effect_tests;
 mod phase_effects;
+#[cfg(test)]
+mod phase_hold_tests;
 mod tasker;
 #[cfg(test)]
 mod tests;
@@ -29,7 +31,7 @@ use crate::cell::space_manager::SpaceManager;
 use cimmeria_entity::cell_entity::CellEntity;
 
 pub(crate) use cast::{on_npc_cast, tick_tasker};
-pub(in crate::cell) use phase::{on_reset, tick_phase};
+pub(in crate::cell) use phase::{keep_phase_effects, on_reset, tick_phase};
 
 /// Ability 3502: marks a ground point under the target.
 pub(super) const CREATE_TASKER: i32 = 3502;
@@ -59,6 +61,14 @@ impl Phase {
 pub(in crate::cell) struct TitanState {
     pub(in crate::cell) phase: Phase,
     pub(in crate::cell) tasker: Option<tasker::Tasker>,
+}
+
+/// Drops the Titan fight state: `TitanState` (phase and tasker) and the
+/// damaged-phase effect slot `TitanPhaseFx`. A respawn calls this so the
+/// reused entity id starts as a fresh Titan (NM-D38).
+pub(in crate::cell) fn forget_titan_state(npc: &mut CellEntity) {
+    npc.extensions.remove::<TitanState>();
+    npc.extensions.remove::<phase_effects::TitanPhaseFx>();
 }
 
 /// Whether `npc` is a Titan: its kit includes the Create Tasker ability.

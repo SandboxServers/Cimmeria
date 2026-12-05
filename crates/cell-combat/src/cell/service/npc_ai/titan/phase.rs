@@ -98,6 +98,31 @@ pub(in crate::cell) async fn tick_phase(
     .await;
 }
 
+/// Re-send the `D` effects while the Titan walks home (D-NM52): the effects
+/// follow the authoritative state, which only ends at the leash reset, death
+/// or despawn, not when the walk begins. No phase switch and no 3034.
+pub(in crate::cell) async fn keep_phase_effects(
+    npc_id: u32,
+    tx: &mpsc::Sender<CellToBaseMsg>,
+    space_mgr: &mut SpaceManager,
+) {
+    let Some(npc) = space_mgr.get_entity_mut(npc_id) else {
+        return;
+    };
+    if !is_titan(npc) {
+        return;
+    }
+    let now = Instant::now();
+    let Some(fx) = npc.extensions.get_mut::<TitanPhaseFx>() else {
+        return;
+    };
+    if !due(fx.sent_at, now) {
+        return;
+    }
+    fx.sent_at = Some(now);
+    send(npc_id, "phase_effects_hold", tx, space_mgr).await;
+}
+
 /// Back to phase `S` with the tasker cleared (leash reset or death). Logs only
 /// when the phase was `D`.
 pub(in crate::cell) fn on_reset(space_mgr: &mut SpaceManager, npc_id: u32, cause: &'static str) {
