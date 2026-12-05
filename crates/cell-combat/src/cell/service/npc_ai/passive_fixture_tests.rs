@@ -54,7 +54,10 @@ fn world(faction: u8) -> SpaceManager {
 
 #[test]
 fn a_faction_one_fixture_with_a_combat_kit_cannot_fight_or_be_fought() {
-    let mgr = world(FACTION_WORLD_OBJECT);
+    let mut mgr = world(FACTION_WORLD_OBJECT);
+    mgr.spawn_npc(200, "Agnos", [12.0, 0.0, 10.0], [0.0; 3])
+        .unwrap();
+    mgr.get_entity_mut(200).unwrap().faction = FACTION_HOSTILE;
     let player = mgr.get_entity(PLAYER).unwrap();
     let fixture = mgr.get_entity(FIXTURE).unwrap();
     assert!(fixture.abilities.known_ability_ids().contains(&BITE));
@@ -70,6 +73,10 @@ fn a_faction_one_fixture_with_a_combat_kit_cannot_fight_or_be_fought() {
     assert!(
         !combat::may_hit_in_area(player, fixture, &Default::default()),
         "a player's area ability skips it"
+    );
+    assert!(
+        !combat::npc_may_target_npc(mgr.get_entity(200).unwrap(), fixture),
+        "no hostile NPC takes the fixture as a target"
     );
     assert_eq!(fixture.ai_state(), AiState::Idle);
 }
