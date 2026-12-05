@@ -67,7 +67,7 @@ The colo host already runs the game server, the board, SigNoz, 15 self-hosted Gi
 
 ### 3.3 The edge proxy
 
-Ports 80/443 belong to the board's Caddy, configured from the private `agent-board` repo. The proposal is one site block there that forwards `wiki.cimmeria.app` (and an uploads hostname) to the wiki's own inner Caddy on loopback. Everything wiki-specific (headers, rate limits, bot challenge, body limits) lives in the inner Caddy, owned by the public repo.
+Ports 80/443 belong to the board's Caddy, configured from the private `agent-board` repo. The proposal is one site block there that forwards `wiki.cimmeria.app` (and the uploads hostname `wiki-files.cimmeria.app`) to the wiki's own inner Caddy on the VM, across the wiki VLAN (D-W24, R5-2). The gateway allows only that one host-to-port path; the upstream address comes from an untracked env file, never the repo. Everything wiki-specific (headers, rate limits, bot challenge, body limits) lives in the inner Caddy, owned by the public repo.
 
 - **Real client IPs (GATE).** The inner Caddy must trust only the outer proxy, and MediaWiki must be told the proxy's address. If this is wrong, every user looks like `127.0.0.1`: one autoblock blocks everyone, and per-IP rate limits throttle everyone together. This is the most likely configuration mistake in this topology. *Low (MediaWiki settings to verify on 1.47).*
 - **Shared fate.** The wiki and the game share one public address. A volumetric flood aimed at the wiki hits the game too. Rate limits can't fix a full pipe; only a CDN or a separate address can. That is a later decision, not a launch blocker for a small wiki. *Medium.*
