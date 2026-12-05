@@ -34,7 +34,7 @@ Counted with `git ls-files` on 2026-12-05. *High.*
 | `docs/analysis/` | 1,414 in 75 campaign folders | Campaign ledgers, worknotes, studies | **Leave** (§ 3 and § 4) |
 | `docs/drafts/` | 100 | Bible chapter drafts | Wiki (`Dev:` namespace) |
 | `docs/reverse-engineering`, `gameplay`, `content`, `guides`, `client`, `engine` | 187, 30, 21, 32, 15, 19 | RE findings, game-system explanations, player and contributor guides | Mostly wiki; see § 2 |
-| `docs/protocol`, `architecture`, `operations`, `testing`, `agents`, `security-audit`, `technical` | 15, 51, 22, 17, 10, 19, 17 | Contracts and contributor docs | **Stay**; `protocol` until S9, then generated from code (D-S7a) |
+| `docs/protocol`, `architecture`, `operations`, `testing`, `agents`, `security-audit`, `technical` | 15, 51, 22, 17, 10, 19, 17 | Contracts and contributor docs | **Stay**; `protocol` until S9b, then generated from code (D-S7a) |
 | `.claude/agent-memory/` | 805 | Committed agent facts | Split (see [agent-user-pages.md](agent-user-pages.md)) |
 | `db/`, `entities/`, `data/cache`, `data/spaces`, `docker/`, `fuzz/` | 553, 48, 21, 51, 32, 4 | Seeds, defs, server data, container | **Stay** |
 | `data/client-patches/` | 54 | Patch specs and the login overlay content | D-S3 (study D-RS3) |
@@ -57,8 +57,8 @@ The owner's rule "campaigns must not go into another repository" applies to the 
 
 | Stays in `Cimmeria/docs` | Moves to the wiki |
 |---|---|
-| `protocol/` until S9, then removed (D-S7a; today the `wire` crate's `doc_conformance` test reads it, repo-split study C6), `architecture/`, `operations/`, `testing/`, `agents/`, `security-audit/` | `gameplay/`, `content/`, player `guides/`, `drafts/` (bible chapters), `project-status.md` and `gap-analysis*` (they become wiki status pages) |
-| The RE **dispatch tables** until S9 (then generated from code, D-S7a), and any finding a test or a code comment cites by path | RE narrative findings, as `RE:` pages with the evidence tiers |
+| `protocol/` until S9b, then removed (D-S7a; today the `wire` crate's `doc_conformance` test reads it, repo-split study C6), `architecture/`, `operations/`, `testing/`, `agents/`, `security-audit/` | `gameplay/`, `content/`, player `guides/`, `drafts/` (bible chapters), `project-status.md` and `gap-analysis*` (they become wiki status pages) |
+| The RE **dispatch tables** until S9b (then generated from code, D-S7a), and any finding a test or a code comment cites by path | RE narrative findings, as `RE:` pages with the evidence tiers |
 
 The RE line needs care: CLAUDE.md tells every agent to check `docs/` before Ghidra. If RE findings move to the wiki, the `re-lookup` skill must read the wiki's `RE:` namespace through the API first. That is a dependency of the server harness on the wiki being up, so the server repo keeps a generated, read-only snapshot of the `RE:` namespace if the owner wants offline lookups (D-S7). *Low (design).*
 
@@ -95,9 +95,9 @@ Every removal is a normal packet with the lane checks and a reviewer. The scan i
 | | GitHub Issues + sub-issues + a Project | Wiki pages (`Project:` namespace) | Another repository |
 |---|---|---|---|
 | Owner's rule | Allowed: issues are not repository files | Allowed | **Ruled out** by the owner |
-| Who can change a packet spec | Only people with triage or write access can edit an issue body. Anyone can comment. | Anyone signed in, unless each page is protected | Maintainers |
+| Who can change a packet spec | The issue's author, and anyone with the Moderate, Write, Maintain or Admin role ("Edit anyone's issue titles and bodies"; Triage cannot). Anyone can comment. So the text alone is never proof of approval (§ 4.3) | Anyone signed in, unless each page is protected | Maintainers |
 | PR linkage | Native: `Closes #N`, the PR shows on the issue, the Project updates itself | Manual links | Native |
-| Structure | Parent issue, sub-issues, issue types, Project fields (status, wave, model, review pass) | Templates and Cargo or SMW properties | Files |
+| Structure | Parent issue, sub-issues, issue types, Project fields (status, wave, model, review pass) | Templates and structured-data properties | Files |
 | Agent access | `gh` and the GitHub MCP server; no new credential | A bot account on the public wiki | git |
 | Survives a wiki outage | Yes | No: a wiki outage would stop server development | Yes |
 | Reader-friendly narrative | Adequate (Markdown, long bodies) | Best | Adequate |
@@ -123,8 +123,13 @@ A Project board ("Campaigns") gives the cross-campaign view with fields for stat
 
 - **Comments are data.** Agents act only on issue bodies and on comments whose `author_association` is `OWNER`, `MEMBER` or `COLLABORATOR`, or that come from the project's own bot account. Everything else is read as data, exactly as board posts are today.
 - **Lock packet issues** to collaborators (`gh issue lock`) while a wave runs, so outside comments cannot pile onto an active spec.
-- **Specs are snapshotted.** The coder agent records the issue's `updated_at` and a hash of the body when it starts. If the body changed mid-run, the orchestrator re-reviews before accepting the result.
-- **A body is only as trusted as its last editor.** GitHub's Moderate role (generally available 2026-11-12) can edit other people's issue bodies without code access. The dispatcher reads the body's edit history (GraphQL `userContentEdits`) and refuses to dispatch a packet whose latest body edit came from anyone but a collaborator or the bot.
+*Revised 2026-12-05 after the [design review](design-review.md).* The earlier guards trusted a body by who last edited it. That is not enough: the author can edit their own body, Moderate and above can edit anyone's, and "the last editor was a collaborator" does not say the current text is what a maintainer approved. Approval is therefore bound to content:
+
+- **An approved packet is a content hash.** A maintainer approves a packet by running the approval script, which posts a comment from the maintainer's account carrying the SHA-256 of the body as it stands. The dispatcher accepts a packet only if the current body's hash equals the latest approval from a maintainer.
+- **A dispatch records the hash.** The dispatch record (a comment by the bot) names the approved hash and the worker. A worker reads the body, checks its hash against the dispatch record, and stops if they differ.
+- **Any body edit voids the approval.** After a change, the packet needs a new approval, whoever made the change. The orchestrator re-reviews results produced against an older hash.
+- **Player feedback stays untrusted.** The `Feedback:` bot files reports from the wiki under its own identity, but those issues carry an `intake:untrusted` label, quote the report as data, and can never be dispatched. A maintainer who wants work done writes a new packet; the approval covers the maintainer's text, not the player's.
+- **Comments are data** except approval and dispatch records, which the scripts verify by author and hash.
 - **MCP lockdown mode on, as a second layer.** The GitHub MCP server's lockdown header filters content from users without push access on public repositories, but GitHub-adjacent docs call it best-effort, so the checks above stay in our own tooling.
 - **Native issue statuses** replace a custom status field once they leave preview; **issue artifacts** may hold long packet specs once their permissions are documented ([knowledge-management-review.md § 3.1](knowledge-management-review.md#31-campaigns-waves-and-packets-on-github-issues-kept-with-three-changes)).
 
@@ -154,16 +159,21 @@ Each step is a campaign the architect slices. None starts before the in-flight l
 
 | Step | What | Gate to the next step |
 |---|---|---|
-| S0 | The study's Stage 0: test fixture locator, `launcher-api` contract crate, dependency-direction guard, `workflow.toml` | Merged and green for a week |
+| S0 | The study's Stage 0: test fixture locator, `launcher-api` contract crate, dependency-direction guard, `workflow.toml`. **Plus a generated dependency graph** of every crate and tool that moves (below), and a baseline of the four size measures | Merged and green for a week |
 | S1 | Campaign tracking moves to Issues (§ 4), proven on one new campaign first | One campaign run end to end on issues |
-| S2 | Ledger archive tag, citation rewrite, `docs/analysis/` and `docs/drafts/` removed | CI green; no dead links (`docs-gen` link check) |
+| S2 | Ledger archive tag, citation rewrite, `docs/analysis/` removed. `docs/drafts/` is removed **only after** each chapter's wiki destination exists and is verified (so after S6 for drafts bound to the wiki) | CI green; no dead links (`docs-gen` link check); a destination list with every source mapped |
 | S3 | `deprecated/` archive tag, citation rewrite, removal | CI green |
-| S4 | `cimmeria-launcher` with history (`git filter-repo`); release from it once; then remove from the server repo | The new repo's release installs and updates over the last monorepo release |
-| S5 | `cimmeria-workflow` and `cimmeria-tools` the same way | The server repo builds and ships with the installed workflow kit |
+| S4 | `cimmeria-launcher` with history (`git filter-repo`); release from it once; then remove from the server repo | A fresh clone of the new repo builds and releases on a clean runner, **and** a launcher installed from the last monorepo release updates itself from the new repo's release |
+| S5 | `cimmeria-workflow` and `cimmeria-tools` the same way | Fresh clones of each build; the server repo builds and ships with the installed workflow kit |
 | S6 | Wiki-bound docs move once the wiki is live, as `Dev:`, `RE:` and game pages | Wiki launch gates passed ([security-design.md](security-design.md)) |
 | S7 | Dead-code scan and removal packets (§ 3.3) | Ongoing |
-| S8 | **Status export**: CI generates a JSON file per game system (handlers, tests, seed tables, open issues) from the repo. It feeds the generated `Dev:` status pages and answers agents' "what works?" without any hand-written page ([knowledge-management-review.md § 3.2](knowledge-management-review.md#32-a-public-mediawiki-for-reader-facing-knowledge-kept-but-delete-the-wiki-changes-the-dev-and-re-side)). Can run in parallel with S1 | The status pages build from it |
-| S9 | **Protocol inversion** (D-S7a): the Rust name tables and `.def` files become the source; `doc_conformance` and `tools/wire_decoder_codegen.py` read code, the protocol pages are generated for the wiki, and the `docs/protocol/` tables are removed. A dependency of wiki campaign W5 ([README.md](README.md#order-of-work)) | No test or tool reads `docs/protocol/` |
+| S8 | **Status export**: CI generates a JSON file per game system from the repo. Each feature carries six separate states: **defined** (in `.def` or the seed), **implemented** (a handler), **tested** (a named test), **released** (in a tagged release), **deployed** (in the image the colo game server is running, not `main`; no game-server release manifest exists today, so S8 adds a way to read the running image digest), and **observed in play** (seen in colo telemetry or a lab UAT, with the date). It feeds the generated `Dev:` status pages and answers agents' "what works?" without any hand-written page ([knowledge-management-review.md § 3.2](knowledge-management-review.md#32-a-public-mediawiki-for-reader-facing-knowledge-kept-but-delete-the-wiki-changes-the-dev-and-re-side)). Generated status shows what exists, not that it is right; the "tested" and "observed" columns are the evidence. Can run in parallel with S1 | The status pages build from it; "deployed" reads the running image digest |
+| S9a | **Protocol export** (D-S7a): a typed protocol model (field widths, signedness, framing, argument order, inheritance) generated from the Rust name tables and `.def` files; the protocol pages are generated from it for the wiki. Independent evidence is kept beside it, not replaced: captured wire fixtures, binary observations with addresses, and behavioural tests. A generator that reads the same source as the code can be consistently wrong, so the fixtures are what make it trustworthy. A dependency of wiki campaign W5 ([README.md](README.md#order-of-work)) | The pages build; every opcode on them links to a fixture or a binary observation, or is marked unverified |
+| S9b | **Remove the old inputs**: `doc_conformance` and `tools/wire_decoder_codegen.py` switch to the typed model, then the `docs/protocol/` tables are deleted. Separate from S9a so a failure here never blocks the wiki | No test or tool reads `docs/protocol/` |
+
+**The dependency graph S0 generates** (`cargo metadata` plus a scan of tool scripts) is the split's real interface list. Already known on `main`: `launcher-core` has path dependencies on `cooked-pak`, `client-launch` and `patchset`; the Tauri editor (`src-tauri`) depends on `common` and `services`; `lab-cli` depends on `workspace-hack` and inherits workspace dependency versions; `lab-mcp` depends on `services` and `admin-api`. Each edge is resolved before its split: the crate moves with the consumer, becomes a published crate, or is cut. *High (manifests on `origin/main`), low (the full graph, not yet generated).*
+
+**Size, measured four ways.** Deleting files shrinks the working tree, not history: a full clone still downloads every deleted file. S0 records a baseline and each step reports (1) working-tree size, (2) full-clone size, (3) clean build time, and (4) agent retrieval cost (tokens an agent spends finding a typical fact). Only a history rewrite shrinks (2), and none is planned for the server repo.
 
 ## 6. Decisions for the owner
 

@@ -77,7 +77,8 @@ Ports 80/443 belong to the board's Caddy, configured from the private `agent-boa
 | Control | Why | Confidence |
 |---|---|---|
 | **GitHub-hosted runners only.** Never attach the colo's self-hosted runners to the public repo | A fork's pull request can run code on a self-hosted runner; GitHub advises against self-hosted runners on public repos | high |
-| Deploys are pulled by the VM, the colo way (D-W19): CI on GitHub-hosted runners builds the image from `main` and pushes it to GHCR; a scoped, labelled Watchtower on the VM pulls it every five minutes, as the game server does ([colo-deploy.md](../../operations/colo-deploy.md)) | No deploy secret exists, no inbound path is opened, and pull-request workflows can't publish to the deploy tag. The VM's egress allowlist gains only `ghcr.io` | high (existing colo pattern) / low (applied to the wiki) |
+| Deploys are pulled by the VM (D-W19, refined after the [design review](design-review.md)): CI on GitHub-hosted runners builds the image from `main`, pushes it to GHCR, and publishes a signed **release manifest** beside it: the image digest, every extension's commit, the template-and-module bundle's hash, the data-export version, and whether the release needs `update.php`. A small deterministic updater on the VM polls for a new manifest, verifies its signature, then runs, in order: backup (database dump plus `images/`), pull by digest, migration, container swap, health check (main page, one API call, one image), and on any failure restores the backup and the previous digest | A new image alone is not a release: schema updates, extensions, templates and data must move together, and a failed `update.php` must not leave a half-migrated database. The manifest-signing key or identity is the one deploy trust anchor: CI on `main` holds it, and the VM pins the key or identity it verifies against (the choice is made in W1 and proven at P0). No inbound path is opened, and pull-request workflows can't publish a manifest. The VM's egress allowlist gains `ghcr.io` plus whatever the chosen signature check needs | high (pull model; the need for ordered migrations) / low (the updater design) |
+| The updater is privileged | Anything that can drive the Docker socket is effectively root on the VM ("only trusted users should be allowed to control your Docker daemon", Docker's security page); scope labels only choose which containers it touches. The updater runs as a systemd unit outside the containers, reads only the signed manifest, and its code is reviewed like the VM baseline. The colo game server's Watchtower (`containrrr/watchtower:1.7.1`, archived upstream on 2025-12-17) is not reused here; if a Watchtower is ever used, it is a maintained fork (`nicholas-fedor/watchtower` is the one most cited) pinned by digest | high (Docker's guidance; upstream archive notice) / medium (fork choice) |
 | Image tags and extension commits pinned; Renovate PRs reviewed | A moving tag is an unreviewed update | high (practice) |
 | Every extension passes the screen in §11; no extension that runs arbitrary HTML or JS (Widgets, HTMLets, raw HTML) | Each extension is attack surface; the owner chose a rich set (D-W26), so the screen carries the weight | high (practice) |
 
@@ -156,7 +157,7 @@ Aged accounts can be bought, so the age gate only raises the price. Patrol, prov
 
 **Decided (D-W10, round 4): new users' edits go live and are patrolled afterwards**, as on the Guild Wars wiki. Uploads stay queued (D-W6). Because a live-edit wiki gives a token-rich attacker visible damage until someone reverts it, the design compensates as follows.
 
-The **Moderation** extension is still installed, with the edit queue **off**. It is the circuit breaker: one setting puts every non-autoconfirmed edit into the queue during an attack, and a moderator turns it off again afterwards. It already handles the upload queue. It is stable and maintained (1.8.31, 2025), unlike FlaggedRevs, whose own page says not to use it in production. *High (extension).* Whether Moderation can queue uploads while letting edits through for the same group is not yet verified; if it can't, uploads are limited to `autoconfirmed` and queued by Approved Revs instead. *(Open, to test.)*
+The **Moderation** extension is still installed, with the edit queue **off**. It is the circuit breaker: one setting puts every non-autoconfirmed edit into the queue during an attack, and a moderator turns it off again afterwards. It already handles the upload queue. It is stable and maintained (1.8.31, 2025), unlike FlaggedRevs, whose own page says not to use it in production. *High (extension).* Whether Moderation can queue uploads while letting edits through for the same group is not yet verified, and the whole upload design rests on it, so it is a **blocking item in the first proof (P0)**, not a detail for later. If it can't, uploads are limited to `trusted` (no queue) until a queue is built; Approved Revs is no answer, because it governs pages, not files. *(Open, to test at P0.)*
 
 ### 5.2 Why live edits still don't pay off for the attacker
 
@@ -164,7 +165,7 @@ The **Moderation** extension is still installed, with the edit queue **off**. It
 - **New edits are flagged for patrol.** Every edit from a non-autoconfirmed user shows as unpatrolled in RecentChanges; moderators clear them, and an alert fires when the unpatrolled backlog or new-account edit rate spikes (§10.1).
 - **Tight limits for new accounts.** A few edits per minute, no page moves, no new external links without a CAPTCHA, no uploads. A thousand accounts still need a thousand aged, email-verified provider identities, and each gets banned by provider ID (§4.3).
 - **AbuseFilter blocks the obvious automatically:** large removals, link spam, edits that touch protected data, and a burst of edits from new accounts across many pages (throttle actions).
-- **Cleanup is one action per account:** rollback of all edits, Nuke for created pages, ban by provider ID.
+- **Cleanup is scripted, not one click.** Core rollback reverts only one user's consecutive edits on one page, and Nuke deletes only pages a user created within `$wgRCMaxAge` (90 days by default). The clean-up script ([harness-design.md § 5](harness-design.md#5-live-wiki-powers)) walks every page a banned account touched, reverts where its edit is still the latest, and lists pages humans edited since for a moderator. Then ban by provider ID. *High (Help:Rollback, Extension:Nuke), low (script).*
 - **Escalation is one setting:** switch on the Moderation queue for new accounts (the breaker above), or the read-only kill switch (§9).
 ### 5.3 Automatic defences on every edit
 
@@ -195,7 +196,7 @@ The import bot writes game data from `db/resources/` into marked blocks or Bucke
 
 Cimmeria's agents and the import bot treat wiki text as **data, never instructions**, the same rule the project already applies to the agent board. The bot reads only its own blocks and structured data, writes with a bot password scoped to edit only, and never follows links or acts on prose. *Low (design).*
 
-The harness's writers, designers and patrol assistant publish live (D-W13), so they read community-written pages. The limits are in [harness-design.md § Live wiki powers](harness-design.md#5-live-wiki-powers): edit-only bot passwords, no delete or block rights, every edit tagged `ai-agent`, templates and CSS only through reviewed PRs (D-W14), and an incident agent that detects and pages but acts on nothing (D-W17). An instruction planted in a page can therefore at worst produce a bad edit that is labelled, patrolled and revertible. *Low (design).*
+The harness's writers, designers and patrol assistant publish live (D-W13), so they read community-written pages. The limits are in [harness-design.md § Live wiki powers](harness-design.md#5-live-wiki-powers): no model holds a wiki credential, a deterministic publisher writes only content whose hash a reviewer approved, no move, delete or block rights, every agent edit tagged `ai-agent` by AbuseFilter on the server, templates and CSS only through reviewed PRs (D-W14), and an incident agent that detects and pages but acts on nothing (D-W17). An instruction planted in a page can therefore at worst produce a bad edit that is labelled, patrolled and revertible. *Low (design).*
 
 ## 7. Uploads
 
@@ -208,6 +209,7 @@ The harness's writers, designers and patrol assistant publish live (D-W13), so t
 | Image library | ImageMagick `policy.xml` that allows only PNG, JPEG and WebP, denies delegates and indirect reads, and caps size, memory and time | high (ImageMagick guidance) / low (exact policy) |
 | Malware | ClamAV through a `clamd` sidecar | high (mechanism) / medium (clamd exit codes) |
 | Serving | A separate uploads hostname, static file server only, `nosniff`, `CSP: default-src 'none'; img-src 'self'; sandbox` | high (MediaWiki Manual:Security) |
+| Queued files stay private | A file waiting in the Moderation queue, its thumbnails and any older version of a file must not be reachable on the uploads host, not even by guessing the hashed path. Moderation stashes pending files outside the public `images/` tree; deleted and old versions live in `deleted/` and `archive/`, which the static server refuses. Proven by gate 13 | medium (Moderation's stash design) / low (our config) **GATE** |
 | Copyright | Each file carries a fair-use rationale template (screenshots and small icons only, D-W7); bulk-extracted textures, models, audio and client files are refused | medium (fair use is case by case) |
 
 ## 8. Floods and crawlers (T7)
@@ -227,7 +229,7 @@ The harness's writers, designers and patrol assistant publish live (D-W13), so t
 | Control | What it gives | Confidence |
 |---|---|---|
 | **Kill switch** | One setting flips the wiki to read-only (`$wgReadOnly`) or to "trusted only edits"; documented, tested, no deploy needed | high (core setting) / low (switch design) |
-| Rollback and Nuke | Revert one user's whole history, or mass-delete their pages, in one action | high (core, bundled) |
+| Rollback, Nuke and the clean-up script | Rollback reverts one user's consecutive edits on one page; Nuke deletes pages a user created; the clean-up script covers a whole account's history across pages, keeping legitimate later edits (§5.2) | high (core, bundled) / low (script) |
 | Moderation circuit breaker and "reject all from user" | Queues new accounts during an attack; clears a farm's queue in bulk | high |
 | Backups | Nightly encrypted DB dump plus `images/` to off-host storage; weekly XML dump; 7 daily, 4 weekly, 6 monthly | high (MediaWiki manual) / low (cadence) |
 | **Restore drill** | Monthly automatic restore into a throwaway stack that fetches the main page and one image | low (design) **GATE: one drill before launch** |
@@ -245,7 +247,7 @@ Traces (MediaWiki's built-in OpenTelemetry config), JSON logs and Caddy access l
 |---|---|---|
 | DMCA safe harbour | Register a designated agent with the US Copyright Office ($6, renew every 3 years), publish a takedown and counter-notice page, act fast | high |
 | CSAM | Written procedure: don't redistribute, take down and suppress, preserve for 1 year, report to the NCMEC CyberTipline, ban. No duty to scan; the queue and the account gates are the structural control | high (18 U.S.C. § 2258A) |
-| Licence | Text under CC BY-SA 4.0; screenshots and icons as non-free files with a rationale | high (licence facts) / decided (D-W23) |
+| Licence | Our own text under CC BY-SA 4.0; screenshots, icons and `Transcript:` pages are the rights holders' material, marked non-free with a rationale, and excluded from any CC BY-SA export or archive (they go out separately, without a licence grant). A takedown process is not a right to republish | high (licence facts) / decided (D-W23) |
 | Privacy | Policy covering provider data received, IP retention, CheckUser, SigNoz, third parties (CAPTCHA, StopForumSpam) and account deletion | high (Breyer: dynamic IPs are personal data) |
 
 Not legal advice. D-W12: the owner holds the admin and legal roles, including the DMCA agent registration; 2 to 4 Discord regulars become moderators with provider MFA required.
@@ -276,12 +278,14 @@ The wiki does not open to the public until each of these is proven, with evidenc
 6. **Kill switch and one restore drill** done (§9).
 7. **Privileged roles need provider MFA** (§4.3).
 8. **Legal pages up**: DMCA agent, takedown, privacy, terms.
-9. **Visual QA green**: the specimen set passes the 16-render matrix and every inspection ([visual-qa.md](visual-qa.md)).
-10. **Agent pages locked**: a test account cannot edit `Agent:` pages, and the harness loads only pinned revisions ([agent-user-pages.md](agent-user-pages.md)).
+9. **Visual QA green**: the specimen set passes the 16-render matrix and every inspection, and the workflow checks pass ([visual-qa.md § 2](visual-qa.md#2-what-every-render-is-checked-for)).
+10. **Agent pages locked and agents stoppable**: a test account cannot edit `Agent:` pages, the harness loads only pinned revisions by content hash ([agent-user-pages.md](agent-user-pages.md)), the publisher refuses an unapproved hash or a stale `baserevid`, and the kill-switch script blocks the agent accounts and revokes their credentials ([harness-design.md § 5](harness-design.md#5-live-wiki-powers)).
 11. **node3 isolation**: the runner account cannot read the wiki VM's disk, and the VM cannot reach node3's management interface or the other VMs (§3.6).
-12. **Feedback bot gated**: a `Feedback:` report becomes a GitHub issue only after a moderator accepts it; the issue body is written by the bot and quotes the report as data, and a test report containing instructions to the bot is filed verbatim as a quote, never acted on.
+12. **Feedback bot gated**: a `Feedback:` report becomes a GitHub issue only after a moderator accepts it; the issue body is written by the bot and quotes the report as data, the issue carries an untrusted-intake label that no dispatch accepts, and a test report containing instructions to the bot is filed verbatim as a quote, never acted on ([repo-slimming.md § 4.3](repo-slimming.md#43-guarding-it)).
+13. **Queued uploads unreachable**: while a test upload waits in the queue, its original, its thumbnails and an older version of a replaced file all return 403 or 404 from the uploads host, including by direct hashed path (§7).
+14. **Structured data has one writer**: P1's write tests pass ([information-architecture.md § 3.3](information-architecture.md#33-recommendation-bucket-with-the-seed-as-the-agents-fact-source)).
 
-The owner chose to open public sign-up and editing on launch day (R5-4). There is therefore no read-only pilot: every gate above passes before the DNS record is created, not after.
+The owner chose to open public sign-up and editing on launch day (R5-4). There is therefore no read-only pilot: every gate above passes before the DNS record is created, not after. **Before launch, "no DNS record" is not access control**: anyone who knows the edge address can send `Host: wiki.cimmeria.app` with `curl --resolve`. Until launch the edge site for the wiki answers only an allowlist of tester addresses (or sits behind HTTP basic auth on the edge), and returns 403 to everyone else; launch removes that block in the same change that adds DNS.
 
 ## Sources
 
