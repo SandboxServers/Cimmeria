@@ -1,7 +1,7 @@
 # Combat music: #2182 validation and the escalation system (NM-H07)
 
 > **Diataxis type**: reference (evidence record)
-> **Audience**: the lab row that validates combat music (NM-V13 or its own row), and anyone restoring combat music
+> **Audience**: the lab row that validates combat music (its own lab row; NM-V13 is the sound-propagation row of NM-H08), and anyone restoring combat music
 > **Scope**: a code read of PR #2182, and static reads of offline copies of the client music project and `SGW.exe`. No audio was extracted or played; only names, ids, sizes and hashes are cited. **Not tested in the game.**
 > **Campaign**: [npc-combat-master](../README.md). Packet: NM-H07 ([work-packets-add5b.md](../work-packets-add5b.md)), decision D-NM44 ([addendum-5-disposition.md](../addendum-5-disposition.md)). Builds on the NM-H03 record [engage-music.md](engage-music.md); read that first for the Kismet script.
 
@@ -29,7 +29,7 @@ C2 labels and C18 classes as in the [contract](../README.md). Each search names 
 |---|---|---|
 | `SGWGame\Content\audio\globalMR\globalMR.fev` | 20,916 | `8A61A0F8...76DE1AC5` (same as NM-H03) |
 | `SGWGame\Content\audio\genmus\genStings.fev` | 3,728 | `B08755CC...3549BA61` |
-| `binaries\SGW.exe` | 31,228,448 | `109F3077...4E925783` |
+| `binaries\SGW.exe` | 31,228,448 | `109F3077...E4925783` |
 
 Bank sizes in `globalMR\`: `emsG` 1,930,240; `emsB` 1,892,064; `emsY` 1,852,864; `emsR` 1,687,744; `emsSt` 1,981,120 (the combat banks); plus `cast1-3`, `toll1-4`, `sgc1`, `beta1`, `logMain`, `logPrax`, `logSGU`.
 
@@ -170,7 +170,7 @@ Segment lengths, tempo and fade rules were not decoded.
 
 FEV1 file, version bytes `00 00 3A 00`. Each music sub-chunk is `u32 size` (including the 8-byte header) plus a four-letter tag, nested; a scratch script tiled the `comp` chunk exactly with no remainder. Field layouts used: `cprm` = u16 operator, u16 parameter id, u16 zero, f32 low, f32 high; `lnkd` = u32 link id, u32 target segment; `lfsd` = u32 segment id, u16 link count, then link ids; `sgmd` = u32 segment id, u32 theme id, then sample records naming a bank; `scnd` = u32 scene id, u16 count, then (cue id, theme id) pairs; the `cues` and `prms` name lists are `entl` records (count, ids, then NUL-separated names in the same order). Byte values: ORIGINAL CLIENT VERIFIED. Field meanings: STRONGLY INFERRED from internal consistency: every cue and theme id the scene names exists; each hub has exactly four colour links, one per value 0-3; every `Color` range set is contiguous; every segment that names an `ems` bank belongs to the theme of that colour. No published FMOD Ex format description was consulted. The scripts and dumps stay in the session scratchpad, not in the repo.
 
-## 3. Technical validation plan (for NM-V13 or its own lab row)
+## 3. Technical validation plan (for its own lab row, not NM-V13)
 
 Purpose: decide whether #2182 may leave "default off". Nothing below has been run. It needs the user's OK and a lab lease; a server-only flag on the lab cell, no client patch.
 
