@@ -218,6 +218,7 @@ pub(in crate::cell::service) async fn npc_respawn_tick(
             // skipped damage_apply).
             entity.threat_list.clear();
             crate::cell::service::npc_ai::forget_shown_target(entity);
+            crate::cell::service::npc_ai::forget_encounter_extensions(entity);
             crate::cell::service::npc_ai::stop_movement_on(entity);
             entity.last_aoe_deaths.clear();
             entity.last_movement_type = None;
@@ -244,6 +245,11 @@ pub(in crate::cell::service) async fn npc_respawn_tick(
             let template_id = entity.template_id;
             (state_field, interaction_flags, template_id)
         };
+        // NM-D38: an in-flight projectile keyed by this id must not land on the respawned NPC.
+        space_mgr
+            .npc_combat_timing
+            .pending_hits
+            .retain(|h| h.caster_id != entity_id && h.target_id != entity_id);
 
         // Phase 3a: close any open loot windows pointing at this
         // corpse. A player who right-clicked the corpse before
