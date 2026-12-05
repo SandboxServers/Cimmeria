@@ -61,6 +61,14 @@ pub(in crate::cell) struct TitanState {
     pub(in crate::cell) tasker: Option<tasker::Tasker>,
 }
 
+/// Drops the Titan fight state: `TitanState` (phase and tasker) and the
+/// damaged-phase effect slot `TitanPhaseFx`. A respawn calls this so the
+/// reused entity id starts as a fresh Titan (NM-D38).
+pub(in crate::cell) fn forget_titan_state(npc: &mut CellEntity) {
+    npc.extensions.remove::<TitanState>();
+    npc.extensions.remove::<phase_effects::TitanPhaseFx>();
+}
+
 /// Whether `npc` is a Titan: its kit includes the Create Tasker ability.
 pub(super) fn is_titan(npc: &CellEntity) -> bool {
     npc.abilities.has_ability(CREATE_TASKER)

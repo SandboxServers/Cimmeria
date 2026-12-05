@@ -218,6 +218,7 @@ pub(in crate::cell::service) async fn npc_respawn_tick(
             // skipped damage_apply).
             entity.threat_list.clear();
             crate::cell::service::npc_ai::forget_shown_target(entity);
+            crate::cell::service::npc_ai::forget_encounter_extensions(entity);
             crate::cell::service::npc_ai::stop_movement_on(entity);
             entity.last_aoe_deaths.clear();
             entity.last_movement_type = None;

@@ -79,3 +79,16 @@ pub(in crate::cell::service::npc_ai) async fn show_target(
 pub fn forget_shown_target(npc: &mut cimmeria_entity::cell_entity::CellEntity) {
     npc.extensions.remove::<ShownTarget>();
 }
+
+/// Forgets the per-encounter extensions a fight left on this NPC: the Titan
+/// state, the combat stance, the aim hold and the facing goal. The respawn
+/// calls this with `forget_shown_target`, so a reused entity id inherits no
+/// encounter state (NM-D38). Survivors, kept on purpose: `EntitySquad`,
+/// `PhaseState`, `PetState`, the lab and training dummies, `RegenTelemetry`.
+pub fn forget_encounter_extensions(npc: &mut cimmeria_entity::cell_entity::CellEntity) {
+    super::titan::forget_titan_state(npc);
+    npc.extensions
+        .remove::<super::combat_stance::NpcCombatStance>();
+    npc.extensions.remove::<super::facing_gate::AimHeld>();
+    npc.extensions.remove::<super::turn_rate::FacingGoal>();
+}
