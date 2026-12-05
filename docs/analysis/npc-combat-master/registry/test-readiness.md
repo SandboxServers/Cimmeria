@@ -211,18 +211,18 @@ Candidates are every PR merged since #2100 whose packet changes something a play
 - **Server version:** `unreleased`.
 - **DB changes:** none.
 - **Client patch:** none.
-- **Dependency status:** builds on RQ-003. Owner decision D-NM35 (every direction or a front arc) is open; the shipped default is RECONSTRUCTED.
+- **Dependency status:** builds on RQ-003. Owner decision D-NM35 (every direction or a front arc) was answered 2026-12-05: keep the provisional rooted 360-degree attack, so the shipped default stands (RECONSTRUCTED).
 - **Automated tests:** `a_rooted_body_keeps_its_heading_and_fires_in_every_direction`, `a_rooted_body_behind_it_does_not_defer_for_aim`, `a_rooted_body_does_not_chase_out_of_range`, `a_body_without_a_root_turns_first_and_defers`, `turn_90_degrees_from_rest`. TEST ONLY / NOT TESTED LIVE.
 - **Offline package status:** n/a.
 - **Client-load status:** n/a (server only).
-- **Known limitations:** the front-arc alternative is undecided (D-NM35); NM-D30 reports on the original behaviour.
+- **Known limitations:** the front-arc alternative was not chosen (D-NM35 answered 2026-12-05); NM-D30 reports on the original behaviour.
 - **Scenario:** stand behind Twilla Tree 80, then beside it, inside its range.
 - **Expected result:** it attacks from behind without turning; it does not walk toward you.
 - **NPCs:** Twilla Tree 80.
 - **Location:** world 1300; `.gotolocation DebugArea 100 -4.48 -765` (stop 11).
 - **Players needed:** 1.
-- **Retest triggers:** D-NM35's answer, NM-D30, any change to `rooted_body.rs` or `facing_gate.rs`.
-- **State:** `waiting: release; deployment confirmation; D-NM35 (asked again when NM-D30 reports)`.
+- **Retest triggers:** NM-D30, any change to `rooted_body.rs` or `facing_gate.rs`.
+- **State:** `waiting: release; deployment confirmation`.
 
 ### RQ-010 Debug Area test layout
 
@@ -412,7 +412,7 @@ At most three groupings by the definition above. A grouping is `batch-ready` onl
 
 | Grouping | Members | Definition it meets | Status | Missing |
 |---|---|---|---|---|
-| PB-1 Turning, facing and aim | RQ-001, RQ-002, RQ-003, RQ-009, RQ-010 | a turning and locomotion reconstruction | `waiting` | RQ-009 is unreleased (so a release and deployment confirmation); the NM-V07 turning baseline lab gate; a fresh `ops` read of the running commit (the last is 2026-12-01 15:01 UTC); D-NM35. |
+| PB-1 Turning, facing and aim | RQ-001, RQ-002, RQ-003, RQ-009, RQ-010 | a turning and locomotion reconstruction | `waiting` | RQ-009 is unreleased (so a release and deployment confirmation); the NM-V07 turning baseline lab gate; a fresh `ops` read of the running commit (the last is 2026-12-01 15:01 UTC). |
 | PB-2 Ranged fight timing and cover | RQ-004, RQ-006, RQ-008 | a shared foundation change across attack types | `waiting` | all three unreleased; the database rebuild for RQ-006; no deployment evidence; NM-B14 for the real cover band. |
 | PB-3 ScavDog proof | RQ-005, RQ-007 | a complete NPC proof | `waiting` | RQ-005 unreleased; NM-V00 and the patch lab-load gates; the owner's signature and manifest approval for patch 018; NM-K05 for a visible one-shot (NM-C14a rows are already on main). |
 
