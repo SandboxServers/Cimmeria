@@ -24,14 +24,39 @@ A namespace is a prefix with its own rules: who may edit, whether search shows i
 | `Archive:` | 3012 | Summaries of 2006–2009 sources (dev blogs, FAQs, interviews, beta notes), each cited by Wayback URL, never copied | Signed-in users | yes | yes |
 | `Update:` | 3014 | One page per Cimmeria server release, generated from the release notes | Bot-only plus human annotations below the generated block | yes | yes |
 | `Agent:` | 3016 | Agent profiles, lessons and advice ([agent-user-pages.md](agent-user-pages.md)) | Agents and admins only (`editagentpages`); talk open | no | no |
+| `Calculator:` | 3018 | Interactive calculators (damage, crafting, experience, Black Market fees) built from Lua modules and repo-owned gadgets over the structured data, the OSRS pattern (D-IA1, round 8) | Through the repo, like templates | no | yes |
+| `Feedback:` | 3020 | Bug reports and suggestions from players without GitHub accounts; a moderator accepts a report and a bot files it as a GitHub issue and links back (D-IA1a) | Signed-in users; moderators triage | no | no |
 | `Map:` | per extension | Interactive maps, if DataMaps is adopted (§ 5) | Through the repo (D-W14) | no | yes |
 | `Project:` (built in) | 4 | Policies, the style guide's public copy, "How this wiki is written", the campaign archive | Admins and moderators; talk open | no | yes |
 | `Template:`, `Module:`, `MediaWiki:` (built in) | 10, 828, 8 | Templates, Lua modules, interface and CSS | Only the sync bot and admins (D-W14, D-W15) | no | no |
 | `Help:`, `Category:`, `File:`, `User:` (built in) | 12, 14, 6, 2 | As usual | As usual | no | yes |
 
-Settings that carry the table: `$wgExtraNamespaces`, `$wgContentNamespaces`, `$wgNamespacesWithSubpages` (Guide, RE, Dev, Agent, Project), `$wgNamespaceProtection` with custom rights for Data, Transcript, Update, Agent, Template and Module, `$wgNamespacesToBeSearchedDefault` (Main, Lore, Guide) and `$wgNamespaceRobotPolicies` (`noindex` for Data and Agent). Custom IDs start at 3000 by MediaWiki convention, even for the subject and odd for its talk namespace. *High (core settings), low (the list).*
+Settings that carry the table: `$wgExtraNamespaces`, `$wgContentNamespaces`, `$wgNamespacesWithSubpages` (Guide, RE, Dev, Agent, Feedback, Project), `$wgNamespaceProtection` with custom rights for Data, Transcript, Update, Agent, Calculator, Template and Module, `$wgNamespacesToBeSearchedDefault` (Main, Lore, Guide) and `$wgNamespaceRobotPolicies` (`noindex` for Data, Agent and Feedback). Custom IDs start at 3000 by MediaWiki convention, even for the subject and odd for its talk namespace. *High (core settings), low (the list).*
 
 **Why these and not more.** Every namespace exists because its pages have a different audience or a different edit rule from main-namespace reference pages. A topic that only needs grouping (for example "Goa'uld" or "Crafting") is a category, not a namespace.
+
+### 1.1 Namespace audit
+
+The owner asked for a second, wider look (D-IA1). The test for a namespace stays the same: a different audience, edit rule, index rule or lifecycle from the pages around it. Each audience was walked through in turn.
+
+| Audience or angle | Candidate | Verdict |
+|---|---|---|
+| Players who want numbers | `Calculator:` | **Added** (owner). OSRS keeps calculators apart because they are tools, not articles, and are edited only through the repo |
+| Players without GitHub | `Feedback:` | **Added** (owner). The Guild Wars wiki had one; ours feeds GitHub Issues through a moderator-gated bot |
+| Player guilds | `Guild:` | Offered, not chosen. Guild pages go in `User:` subpages of a guild officer if wanted |
+| New contributors and agents | `Draft:` | Offered, not chosen. The Moderation extension already holds new users' edits, and agents draft in git |
+| Community events | `Event:` | Offered, not chosen. Events are `Update:` pages or main-namespace pages in an events category |
+| Translators | Translate extension's language subpages | Not needed: English only (D-IA1b) |
+| Server hosts running their own Cimmeria | `Hosting:` | Folded into `Dev:` as a `Dev:Hosting/` subtree; same writers, too few pages for a namespace |
+| Lore readers wanting franchise context | `Franchise:` | Folded into `Lore:` with the source label (SGW design / franchise / community) |
+| Source records cited by many pages | `Source:` | Folded into `Archive:` (one page per source) plus a Bucket table of citations, so every page can cite by key |
+| Black Market prices over time | `Exchange:` (OSRS) | Not needed: OSRS needs one page per price series; Bucket rows do that job, and live prices would be generated per the "Delete the Wiki" rule |
+| Navigation hubs | `Portal:` | Not needed: Citizen's main page and main-namespace hub pages do it |
+| Protocol reference | `Protocol:` | Folded into `RE:` as a generated `RE:Protocol/` subtree, since `docs/protocol/` now generates from code (D-S7a) |
+| Live player profiles (armoury) | `Character:` | Not now: it would publish player data from the live server; a privacy decision first |
+| Extensions' own namespaces | `Bucket:` (9592), `Module:`, `Gadget:`, `Gadget definition:`, `TimedText:` (not installed) | Created by their extensions; protected to admins and the sync bot |
+
+The final list has eleven custom namespaces plus `Map:`. *Low (judgement); high for the OSRS and Guild Wars precedents.*
 
 **The evidence tiers cross namespaces.** A main-namespace ability page states what the 2009 data says (labelled `RECONSTRUCTED` where it comes from the Giza seed), what Cimmeria does today (`CIMMERIA`, "as of <date>"), and links to the `RE:` page that proves a mechanic. The style guide's four tiers apply everywhere ([writing-and-design.md](writing-and-design.md)).
 
@@ -302,8 +327,9 @@ Added:
 
 | ID | Decision | Options | Recommendation |
 |---|---|---|---|
-| D-IA1 | Namespace list | As § 1 / fewer (fold `Transcript`, `Update`, `Archive` into Main) / more | As § 1 |
-| D-IA2 | Dialog transcripts | Full generated transcripts / summaries only | PENDING: dialog text is game text owned by the rights holders. OSRS publishes full transcripts, but that is a fan-wiki practice, not a licence |
+| D-IA1 | Namespace list | As § 1 / fewer (fold `Transcript`, `Update`, `Archive` into Main) / more | **Decided (round 8):** § 1 plus `Calculator:` and `Feedback:`, after the audit in § 1.1 |
+| D-IA2 | Dialog transcripts | Full generated transcripts / summaries only | **Decided (round 8): full transcripts**, indexed, with the takedown process ready. Dialog text belongs to the rights holders; OSRS's practice is a precedent, not a licence |
+| D-IA1a, D-IA1b | Player feedback; languages | See [interview-log.md](interview-log.md#round-8-every-open-decision-2026-12-05) | **Decided:** `Feedback:` with a moderator-gated bot to Issues; English only |
 | D-IA3 | Structured-data store | Bucket / Cargo / Semantic MediaWiki | Bucket, behind a `Module:Data` wrapper so Cargo can replace it (§ 3.3) |
 | D-IA5 | Wiki database engine | MySQL 8.4 LTS / MariaDB 11.4 (test Bucket first) | Test Bucket on MariaDB in the first build packet; MySQL if it fails |
 | D-IA6 | Extension set | As § 5.2 / smaller / larger | As § 5.2, with CirrusSearch and Chart in phase 2 |

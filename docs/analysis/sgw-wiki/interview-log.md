@@ -75,9 +75,38 @@ Not an AskUserQuestion round: the owner widened the scope in one message. The st
 | D-W29 | "I also want included the rest of the split of the launcher, our tooling, scrubbing of dead code, and everything else that slims this repo down to just the Cimmeria server code itself." | [repo-slimming.md](repo-slimming.md): the target layout, the clean-up and the order of work; decisions D-S1 to D-S8. |
 | D-W30 | "Wikis support user pages, can we incorporate that concept into the agents so they can grow and learn and improve themselves and others can read their pages to get their own advise?" | [agent-user-pages.md](agent-user-pages.md): an `Agent:` namespace, a curated learning loop, revisions pinned in git; decisions D-A1 to D-A4. |
 
+## Round 8: every open decision (2026-12-05)
+
+The owner asked to be interviewed on all open and pending decisions. This round closes round 3, round 5, the round 4 leftovers, D-S1 to D-S8, D-A1 to D-A5 and D-IA1 to D-IA6. Where the answer differs from the recommendation, the consequence column says what changes.
+
+| ID | Question | Owner's answer | Consequence |
+|---|---|---|---|
+| D-S1 | Campaign tracking | **GitHub Issues** (recommended) | [repo-slimming.md § 4](repo-slimming.md#4-campaigns-waves-and-packets-github-issues) as written. |
+| D-S2 | Old ledgers | **Convert to closed issues** (not the recommendation) | Each finished campaign becomes one closed issue with an `archive` label and the `archive/ledger` type, its README as the body and the packet table as a checklist; no sub-issues, so the tracker stays light. The git tag is still made before deletion, so citations to file paths keep working. |
+| D-S3 | What leaves with the launcher | **Launcher plus DLLs, client telemetry and patch content** (recommended) | As written. |
+| D-S4 | The lab | **Split** (not the recommendation) | The client-side daemon and CLI move with the launcher; `lab-mcp` stays with the server. Precondition: the 29 repo-path reads are cut first, as their own packet. |
+| D-S5 | Number of repos | **Three** | `cimmeria-launcher`, `cimmeria-tools`, `cimmeria-workflow`. |
+| D-S6 | Colo, runner and SigNoz deploy code | **Public** (not the recommendation), **scrubbed, secrets from Key Vault** | It lives in the public workflow repo. No host names, addresses, ports or network layout in git; everything host-specific comes from `cimmeria-kv` or an untracked env file at deploy time; a CI secret and host scan blocks merges. Existing history is scanned before the move, and anything found is rewritten out with `git filter-repo`. |
+| D-S7 | RE findings | **Wiki only** (not the recommendation) | `RE:` is the only home of narrative findings. The `re-lookup` skill reads them through the wiki's MCP server, with a local cache for offline work. |
+| D-S7a | Does that include `docs/protocol/`? | **Yes, by inverting it: the code is the source** (recommended) | The dispatch tables are a build input today (a conformance test, `wire_decoder_codegen.py`, CI path filters, about 60 citing source files). The Rust name tables and the `.def` files become the single source; the wiki's protocol pages are bot-generated from them; the repo `.md` tables are deleted and the conformance test becomes a generation check. Nothing in CI reads the wiki. |
+| D-S8 | `data/spaces/` | **Keep as is** | Stays in plain git. |
+| D-A1 | Where agent pages live | **`Agent:` namespace** (recommended) | As written. |
+| D-A2 | How lessons become loadable | **Pinned revisions via PR** (recommended) | As written. |
+| D-A3 | Private agent memory | First "a private wiki namespace", then, told that MediaWiki read restriction leaks, **a private repo** | A private repo next to `agent-board`. Nothing private goes on the wiki. |
+| D-A4, D-A5 | Scope; Copilot Memory | **Both harnesses; Copilot Memory off** (recommended) | As written. |
+| D-IA1 | Namespaces | "Give it some big brain think and see if you missed anything" | Audit in [information-architecture.md § 1.1](information-architecture.md#11-namespace-audit). Owner then chose to add **`Calculator:`** and **`Feedback:`**; `Guild:`, `Draft:` and `Event:` were offered and not chosen. |
+| D-IA1a | Where non-GitHub players report bugs | **`Feedback:` namespace, with a bot that files accepted reports as GitHub issues** (recommended) | Reports are untrusted text: the bot files an issue only after a moderator marks the report accepted, quotes it as data, and the issue body is written by the bot ([security-design.md § 5](security-design.md#5-editing-making-scale-worthless)). |
+| D-IA1b | Languages | **English only** (recommended) | No Translate extension. |
+| D-IA2 | Dialog and mission text | **Full transcripts** | `Transcript:` holds full generated transcripts, indexed, with the takedown process from launch gate 8 ready to remove them per rights-holder request. |
+| D-IA3, D-IA5 | Data store and database | **Bucket; test it on MariaDB first** (recommended) | As written. |
+| D-IA4, D-IA6 | Page types and extensions | **All 55 types; the full extension set, CirrusSearch and Chart in phase 2** (recommended) | As written. |
+| R5-1 | Who administers node3 | **The owner only** | The trust boundary is the owner plus the CI runner accounts; launch gate 11 stays. |
+| R5-2 | Network and edge | **Own VLAN, the existing colo Caddy, no CDN** (recommended) | The VM sits on its own segment; only the edge proxy may reach it. The site block goes into the existing Caddy. |
+| R5-3 | Creating the VM | **Approved, after the plan PR merges**, commands shown first | The VM is created after merge; the exact commands are shown before they run, and nothing else on node3 is touched. |
+| R5-4 | Phasing | **Open from day one** (not the recommendation) | Public sign-up and editing at launch. Every launch gate must pass before the DNS record goes live, and the moderation stack (Moderation, AbuseFilter, rate limits) is active from the first minute. |
+| R5-5 | Day-one content | **Game reference, lore and archive, Dev and RE** | Player guides follow after launch. |
+| R5-6 | Game assets | **Fair-use subset** (recommended) | Icons and reduced screenshots with attribution; no music, models or full textures. |
+
 ## Rounds still to come
 
-- Round 3, remaining: confirm the namespace list, the structured-data store and the page-type list in [information-architecture.md](information-architecture.md).
-- Round 4 leftovers, for round 5: the network segment on node3, who administers node3 and its other VMs (part of the wiki's trust boundary), who owns the edge-proxy site block, and a CDN later or never.
-- Repo slimming and agent pages: D-S1 to D-S8, D-A1 to D-A4.
-- Round 5: before the final plan. Phasing, launch content, what may be published on day one.
+None. Remaining work: the dossier README and final plan, the prepared DNS and Caddy commands, and the PR.

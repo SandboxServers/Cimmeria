@@ -146,7 +146,7 @@ A Project board ("Campaigns") gives the cross-campaign view with fields for stat
 
 ### 4.5 The 75 existing ledgers
 
-Do **not** convert finished ledgers into issues; that would bury the tracker in history. Tag the last commit that has them (`archive/ledgers`), rewrite the citations, delete `docs/analysis/`, and publish one wiki page, `Project:Campaign archive`, that lists each campaign with its outcome and a link to the tagged tree. Only in-flight campaigns are re-created as issues, by their own orchestrator, at a wave boundary. *Low (design).*
+*Superseded by D-S2 (round 8): the owner chose to convert each finished campaign into one closed issue; the tag is still made first.* Original recommendation: do **not** convert finished ledgers into issues; that would bury the tracker in history. Tag the last commit that has them (`archive/ledgers`), rewrite the citations, delete `docs/analysis/`, and publish one wiki page, `Project:Campaign archive`, that lists each campaign with its outcome and a link to the tagged tree. Only in-flight campaigns are re-created as issues, by their own orchestrator, at a wave boundary. *Low (design).*
 
 ## 5. Order of work
 
@@ -165,6 +165,8 @@ Each step is a campaign the architect slices. None starts before the in-flight l
 | S8 | **Status export**: CI generates a JSON file per game system (handlers, tests, seed tables, open issues) from the repo. It feeds the generated `Dev:` status pages and answers agents' "what works?" without any hand-written page ([knowledge-management-review.md § 3.2](knowledge-management-review.md#32-a-public-mediawiki-for-reader-facing-knowledge-kept-but-delete-the-wiki-changes-the-dev-and-re-side)). Can run in parallel with S1 | The status pages build from it |
 
 ## 6. Decisions for the owner
+
+Decided in round 8 ([interview-log.md](interview-log.md#round-8-every-open-decision-2026-12-05)). Four answers differ from the recommendations below, and win: **D-S2** finished ledgers become closed issues (one per campaign, `archive` label, after the git tag); **D-S4** the lab splits once its repo-path reads are cut; **D-S6** the colo deploy code is public, scrubbed, with every host detail from Key Vault and a CI scan; **D-S7** RE findings live only on the wiki, and `docs/protocol/` is inverted so the Rust name tables and `.def` files are the source and the wiki pages are generated from them. **D-S8**: `data/spaces/` stays in git.
 
 | ID | Decision | Options | Recommendation |
 |---|---|---|---|

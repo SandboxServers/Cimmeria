@@ -279,6 +279,9 @@ The wiki does not open to the public until each of these is proven, with evidenc
 9. **Visual QA green**: the specimen set passes the 16-render matrix and every inspection ([visual-qa.md](visual-qa.md)).
 10. **Agent pages locked**: a test account cannot edit `Agent:` pages, and the harness loads only pinned revisions ([agent-user-pages.md](agent-user-pages.md)).
 11. **node3 isolation**: the runner account cannot read the wiki VM's disk, and the VM cannot reach node3's management interface or the other VMs (§3.6).
+12. **Feedback bot gated**: a `Feedback:` report becomes a GitHub issue only after a moderator accepts it; the issue body is written by the bot and quotes the report as data, and a test report containing instructions to the bot is filed verbatim as a quote, never acted on.
+
+The owner chose to open public sign-up and editing on launch day (R5-4). There is therefore no read-only pilot: every gate above passes before the DNS record is created, not after.
 
 ## Sources
 

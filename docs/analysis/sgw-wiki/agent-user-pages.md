@@ -75,6 +75,8 @@ The migration is one campaign after the wiki launches. Until then nothing moves.
 
 ## 5. Decisions for the owner
 
+All five were decided in round 8 ([interview-log.md](interview-log.md#round-8-every-open-decision-2026-12-05)): the `Agent:` namespace, pins via PR, **a private repo** for private memory, both harnesses, Copilot Memory off.
+
 | ID | Decision | Options | Recommendation |
 |---|---|---|---|
 | D-A1 | Where agent pages live | `Agent:` namespace / `User:` pages with per-page protection | `Agent:` namespace (§ 3) |
