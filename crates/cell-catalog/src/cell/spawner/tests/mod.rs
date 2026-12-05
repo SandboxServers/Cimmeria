@@ -65,6 +65,9 @@
 //!   (world 1300, templates 1330-1369, spawns 13200-13599): every row in its
 //!   zone, the stations' behaviour columns, and a passive gallery holding every
 //!   hostile template once or naming why not.
+//! - [`live_db_npc_seed_pins`]: live-DB pins for the addendum 5 § 12.2 seed
+//!   facts (NM-E24): the drone, ribbon Goa'uld and Staff Jaffa templates, and
+//!   ability 559's effect, as the seed holds them.
 //! - [`live_db_debug_area_plaza`]: live-DB guards for the Debug Area
 //!   services plaza and dummies range (DA-02, world 1300): placement, the
 //!   stationary flag, `DebugArea_*` tags, the training-dummy templates, the
@@ -174,6 +177,7 @@ mod live_db_debug_registrars;
 mod live_db_deployables;
 mod live_db_loaders;
 mod live_db_mail_clerk;
+mod live_db_npc_seed_pins;
 mod live_db_pet_roster;
 mod live_db_pet_summons;
 mod live_db_pet_trainer;

@@ -15,8 +15,11 @@ use crate::cell::space_manager::{EntityNames, SpaceManager};
 
 /// Sequences 3035 (HeartD) and 3036 (IdleD), `straegis_titan_events.sql`.
 pub(super) const PHASE_EFFECT_SEQUENCES: [i32; 2] = [3035, 3036];
-/// How often the pair is re-sent while in `D`.
-pub(super) const RESEND_PERIOD: Duration = Duration::from_secs(5);
+/// How often the pair is re-sent while in `D`. The period is a whole number of
+/// the 2 s fight ticks, so the nominal gap equals the period. Provisional
+/// (D-NM51), not the original timing: `due` runs only on the tick, so a 5 s
+/// period fired on the third tick (6 s) and measured 7.17 to 7.91 s.
+pub(super) const RESEND_PERIOD: Duration = Duration::from_secs(4);
 /// Must match `pfx1LifeSpan` `8.0` in the seed.
 pub(super) const LIFESPAN: Duration = Duration::from_secs(8);
 // Re-sends ride the NPC fight tick, which runs every 2 s (`message_loop.rs`),

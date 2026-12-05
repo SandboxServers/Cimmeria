@@ -711,7 +711,7 @@ these rows stay. The row is aggressive on purpose (`aggression_override` NULL,
 
 | Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
 |---|---|---|---|---|
-| `DebugArea_NT_Titan` | 14320 | 79 Straegis Titan | (540, 16.62, -710) | Fights with its RECONSTRUCTED kit (set 360: abilities 3500-3503); switches to its D phase once at 50% health (RECONSTRUCTED, D-NX6); drops loot item 2041 on this spawn only (RECONSTRUCTED, D-NX8); ranged beam row authored (NM-D13, #2195) and damaged-phase HeartD and IdleD sequences 3035-3036 re-sent every 5 s (NM-D34-79e-2, #2196), both merged and NOT tested live; animation and sound otherwise UNRESOLVED (G1, G2) |
+| `DebugArea_NT_Titan` | 14320 | 79 Straegis Titan | (540, 16.62, -710) | Fights with its RECONSTRUCTED kit (set 360: abilities 3500-3503); switches to its D phase once at 50% health (RECONSTRUCTED, D-NX6); drops loot item 2041 on this spawn only (RECONSTRUCTED, D-NX8); ranged beam row authored (NM-D13, #2195) and damaged-phase HeartD and IdleD sequences 3035-3036 re-sent every 4 s (NM-D34-79e-2, #2196; period 5 s to 4 s by NM-D36, provisional D-NM51), both merged and NOT tested live; animation and sound otherwise UNRESOLVED (G1, G2) |
 | `DebugArea_NT_Horden` | 14321 | 72 Horden | (320, -1.93, -820) | Removed (D-NM12, NM-D14): no complete client assets (NY-54i) |
 
 The Titan is about 35 m tall at native scale (its render envelope is 35.3 m; 35.15 is its eye height for line of sight, not a scale), so its pen is on open east ground 131 m or
@@ -749,7 +749,7 @@ override.
 | `DebugArea_NR_Mechanical_AncientDrone` | 14349 | 81 Ancient Drone | (195, -2.16, -845) | Seeded set 374 = 1209, 1216 (STRONGLY INFERRED, NR-13); no NR presentation row |
 | `DebugArea_NR_Human_Firearm` | 14360 | 1395 Firearm human (copy of 174, set 366) | (80, 21.31, -960) | TEST ONLY: fires 559 and 595 (set 366); NOT TESTED LIVE |
 | `DebugArea_NR_Jaffa_Staff` | 14361 | 34 Jaffa staff | (150, 5.62, -880) | TEST ONLY: fires 584 and 710 (set 4, NR-21); NOT TESTED LIVE |
-| `DebugArea_NR_Goauld_Ribbon` | 14362 | 211 Goa'uld ribbon | (46, 5.19, -810) | Carries set 5 (711, 712) today; NR-32 re-bases it. NOT TESTED LIVE |
+| `DebugArea_NR_Goauld_Ribbon` | 14362 | 211 Goa'uld ribbon | (46, 5.19, -810) | Carries ability set 4 (584, 710), pinned by NM-E24 (`npc_seed_pins_ribbon_goauld_templates_210_and_211`); NOT TESTED LIVE |
 | `DebugArea_NR_Unarmed_Fists` | 14363 | 82 Unarmed fists | (10, 5.19, -850) | TEST ONLY: fights with fists (set 390 = 733 Fists Melee AA, STRONGLY INFERRED, NR-33a); NOT TESTED LIVE |
 | `DebugArea_NR_Mechanical_HostileDrone` | 14364 | 1396 Malfunctioning Drone (copy of 69, faction 10, set 373) | (420, 4.13, -860) | TEST ONLY: fires Drone Ranged 1216 (set 373, STRONGLY INFERRED, NR-41a); NOT TESTED LIVE |
 | `DebugArea_NR_Goauld_RibbonTestVariant` | 14365 | 1397 Ashrak test variant of 211 (D-NM14, level 1 so the tester can kill it) | (190, 6.66, -890) | Spot from the aggro and wander radii and the navmesh (component 17, same as the arrival). NOT TESTED LIVE (NM-D11) |
