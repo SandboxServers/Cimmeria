@@ -31,9 +31,9 @@ Every row carries one of the six V1 classes: ORIGINAL CLIENT VERIFIED, EARLIEST 
 | 80; 1561 | Twilla Tree | `MOB_TwillaTree.BS_MOB_TwillaTree` | `BC_MOB_TwillaTreeBottom`, `BC_MOB_TwillaTreeTop` | no ability set; event set 570 on template 80, NULL on lineup 1561 | EARLIEST LEGACY DATA (80) |
 | 4, 145; 1564 | Prisoner retrieval unit | `MOB_CA_DroneTank.BS_MOB_DroneFlyer` | `MOB_DroneFlyer00` | templates 4, 145: ability set 2 = {221}, template event set 570; lineup 1564: ability set NULL, event set NULL | EARLIEST LEGACY DATA |
 | 1563 | Drone tank | `MOB_CA_DroneTank.BS_MOB_DroneTank` | `MOB_DroneTank00`, `MOB_DroneTreads00` | none | CURRENT CIMMERIA IMPLEMENTATION |
-| 69; 1565 | Malfunctioning Drone | `MOB_Goauld_Drone.MOB_Goauld_Drone` | `MOB_Goauld_Drone00` | no ability set; event set 570 on template 69, NULL on lineup 1565 | EARLIEST LEGACY DATA (69) |
+| 69; 1565 | Malfunctioning Drone | `MOB_Goauld_Drone.MOB_Goauld_Drone` | `MOB_Goauld_Drone00` | ability set 373 on template 69 and lineup 1565 (V2-seeded; pinned by NM-E24 `npc_seed_pins_debug_area_drone_templates_69_and_1396`; the pre-V2 state had no set); event set 570 on template 69, NULL on lineup 1565 | EARLIEST LEGACY DATA (69) |
 | 81; 1566 | Ancient Drone | `MOB_AncientDrone.MOB_AncientDrone_BS` | `MOB_AncientDrone_BC` | no ability set; event set 570 on template 81, NULL on lineup 1566 | EARLIEST LEGACY DATA (81) |
-| 70; 1569 | BattleWalker | `MOB_BattleWalker.BS_MOB_BattleWalker` | `MOB_BattleWalker00` | no ability set; event set 570 on template 70, NULL on lineup 1569 | EARLIEST LEGACY DATA (70) |
+| 70; 1569 | BattleWalker | `MOB_BattleWalker.BS_MOB_BattleWalker` | `MOB_BattleWalker00` | ability set 375 on template 70 and lineup 1569 (V2-seeded; pinned by NM-E24 `npc_seed_pins_templates_70_and_71_ability_sets`; the pre-V2 state had no set); event set 570 on template 70, NULL on lineup 1569 | EARLIEST LEGACY DATA (70) |
 | 1562 | Android | `MOB_AN_Android.BS_AN_Android` | `MOB_Android00` | none (D-NR9: holds fire) | CURRENT CIMMERIA IMPLEMENTATION |
 
 Template 570 is "Players default event set": only music-engage and `Death` Kismet, no attack content (cooked `CookedDataKismetSetEvent.pak` `_570`). STRONGLY INFERRED (cooked file).
