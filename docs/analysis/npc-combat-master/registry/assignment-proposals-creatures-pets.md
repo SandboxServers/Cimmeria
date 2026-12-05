@@ -32,7 +32,7 @@ Every claim carries its C2 label and its C18 class ([work-packets-final.md](../w
 - Current ability set: 366 = 559 Automatic Weapon Auto Attack and 595 Automatic Weapon Melee AA (STRONGLY INFERRED, NR-12; ability-evidence.md line 160); inert, since a being never enters combat.
 - Proposed ability ids: none (no change: set 366 stays attached and inert; no attack is added). An attack would contradict the being's no-combat design; any change is the owner's OD-8c answer (Ge1).
 - Evidence: pets-dummies.md lines 22-27; ability-evidence.md lines 160, 226-229; bindings-humanoid.md line 69 (row 10 with 559 on sequence 15, event 1001).
-- Weapon compatibility: `WP-Human.WP_SMG_1A` (EARLIEST LEGACY DATA); the SMG attack sequence is UNRESOLVED (NM-D09); bindings-humanoid.md line 69 records 559 on sequence 15, event 1001 (a 0.667 s clip, NOT TESTED LIVE); what stays UNRESOLVED is the 2009 weapon-fire sequence for the SMG (NM-D09) and the 595 melee trace (nm-d09a open item 3).
+- Weapon compatibility: `WP-Human.WP_SMG_1A` (EARLIEST LEGACY DATA); bindings-humanoid.md line 69 records 559 on sequence 15, event 1001 (a 0.667 s clip, NOT TESTED LIVE); what stays UNRESOLVED is the 2009 weapon-fire sequence for the SMG (NM-D09) and the 595 melee trace (nm-d09a open item 3).
 - Animation compatibility: `HM_Animation` / `TwoHanded` (export 1864) as cited at bindings-humanoid.md line 69; UNVERIFIED here.
 - Effect and sound compatibility: recoil blend and player recoil rows (`sRecoilBlend`, `cRecoilBlend`, `sRecoilPlayer`, `cRecoilPlayer`) as cited at bindings-humanoid.md line 69; UNVERIFIED here.
 - Rationale: a passive escort may not be given an attack (E22-2); the set is kept as it is and recorded as the current state.
