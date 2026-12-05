@@ -298,4 +298,3 @@ Open items for this register:
 - NM-H10-OI-2: the QR basis of the perception formula (H10-06) was not re-read from its finding.
 
 No packet proposed.
-
