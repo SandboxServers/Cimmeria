@@ -100,6 +100,8 @@ mod melee_reach;
 #[cfg(test)]
 mod melee_reach_tests;
 use cimmeria_cell_world::cell::service::npc_ai::movement_stop;
+#[cfg(test)]
+mod passive_fixture_tests;
 mod path_failure;
 mod path_request;
 mod patrol;
@@ -137,7 +139,7 @@ pub(in crate::cell) use fight_target::purge_dead_target_from_threat;
 pub use movement_stop::{
     replace_nav_path_on, snap_npc_to, stop_movement_on, stop_npc_movement, StopReason,
 };
-pub use target_update::forget_shown_target;
+pub use target_update::{forget_encounter_extensions, forget_shown_target};
 pub use transition::{set_ai_state, set_ai_state_on, world_label, AiTransitionReason};
 pub use turn_rate::{
     facing_tick, settle_facing, step_yaw, turn_toward, FacingGoal, NPC_TURN_RATE_RAD_PER_SEC,

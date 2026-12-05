@@ -121,3 +121,121 @@ Every row is `Not tested`. Two clients are needed for O3 to O5 (the lab allows s
 - `pfxCharge` per weapon (gates `Delay` #902, 0.8 s) and the "sfx lead" float per weapon (#888, #904) are weapon-data reads; their values per NPC weapon belong to the per-script reads (NM-A26b).
 - 3503: offset of the detonation inside `DentonateTasker_FINAL` (decides whether server damage is early).
 - Bolt speed: settled statically. #3049 is 10000 UU/s (`re/staff-projectile.md` C2), 100 m/s at 100 UU per metre, which equals the seeded `npc_projectile_travel` row (`db/resources/Abilities/Seed/npc_projectile_travel.sql`). ORIGINAL CLIENT VERIFIED (static). Only an in-game check that the drawn bolt arrives with the server hit remains (O2 row), `Not tested`.
+
+Sections 7 to 11 were added by NM-H08 and answer some of the items above (FMOD settings, the native `GetDistance`). The bullets above are kept as written by NM-H02.
+
+## 7. NM-H08: how the runtime resolves the unit of `SpeedSound` 345.708
+
+Packet NM-H08 (spec `work-packets-add5b.md` lines 111-116; owner decision D-NM49a). Docs-only. Nothing here was tested in the game. `SGW.exe` was read offline from a copy (QA build `Working\binaries`, SHA-256 `109F3077...E4925783`, 31,228,448 B) with headless Ghidra (`tools/re/ghidra-headless/Probe.java`, `IF:`, `BYTES:`, `X:` tokens, read-only, `-noanalysis`); the import table was dumped from the same copy with `pefile`. `Engine.u` script text was read from a copy of QA `SGWGame\Content\FRScript\Engine.u`. Addresses are virtual addresses at image base `0x00400000`.
+
+### 7.1 Where the value lives
+
+| Claim | Evidence | C2 | C15 and tree |
+|---|---|---|---|
+| 345.708 (`FloatValue` 345.7080078125, comment `UM/sec`) is held only by a `SeqVar_Float` named `SpeedSound` in each persistent map's `TheWorld.<Map>.Main_Sequence`, 23 maps. | NM-A26b, `re/client-combat-timing-2.md` § 4.1 (name-table scan of 5488 packages and maps). Not re-scanned here. | ORIGINAL CLIENT VERIFIED (cited) | `found`; QA `CookedPC` only |
+| Native code never sets it. | `SpeedSound` absent from `SGW.exe` as ASCII and UTF-16 (`client-combat-timing-2.md` § 4.4). | ORIGINAL CLIENT VERIFIED (cited) | `found` (whole-binary scan) |
+| FMOD initialisation does not set it or any speed-of-sound value. | FMOD init is `FUN_0055f5f0` (§ 8.1); no float near 343 or 345 is passed; FMOD Ex has no speed-of-sound parameter (§ 7.3). | ORIGINAL CLIENT VERIFIED (init read) | `found` (function read in full) |
+| No `.ini` key holds it. | § 2.4 row 3; `client-combat-timing-2.md` § 4.1. | ORIGINAL CLIENT VERIFIED (absence, cited) | not found by the searches performed; QA `Working` `.ini` files |
+
+### 7.2 The unit chain, step by step
+
+`SpeedSoundDelay` computes `Delay.Duration = GetDistance(Origin, local pawn) / SpeedSound` (§ 2.1, § 2.2). Each step's unit:
+
+1. **`SeqAct_GetDistance` returns Unreal units.** Native `Activated` is `USeqAct_GetDistance__vfunc_85` at `0x006b85c0` (read `0x006b85c0`..`0x006b8969`). It collects the object variables linked as `A` and `B` (the names at `0x0186d998` and `0x0186d99c` are the UTF-16 strings `A` and `B`, bytes `41 00 00 00 42 00 00 00`), and for each object: if it is of the class cached at `0x01ee3a48` (loaded by `0x00770e90`) and has a non-null `+0x1b0`, it uses that object instead (STRONGLY INFERRED: a Controller swapped for its Pawn); then it adds the actor's `+0xdc`/`+0xe0`/`+0xe4` floats (the actor `Location`, STRONGLY INFERRED from the stock UE3 layout). Each sum is scaled by `1.0 / count` (the 1.0f is `[0x017f7ea0]` = `00 00 80 3f`), so each side is the mean location of its linked objects. The result is `sqrt(dx*dx + dy*dy + dz*dz)` stored to the action's `+0xdc` (`0x006b8912`..`0x006b8931`). There is no scale factor anywhere in the function. So the distance is actor `Location` to actor `Location` in Unreal units, not eye height or a bone. ORIGINAL CLIENT VERIFIED (instruction read); C15 `found`. This closes the § 2.1 and § 6 item on the native body.
+2. **`SeqAct_MathOperations` divides with no scaling.** Its `Activated` is UnrealScript: `case OPER_Divide: Result=A/B;` (copy of `Engine.u`, script text at file offset 4,468,681). ORIGINAL CLIENT VERIFIED; C15 `found`.
+3. **`SeqAct_Delay` takes seconds.** Stock UE3 `Duration` is in seconds; the ability scripts' fixed delays (0.04 s, 0.8 s) only make sense as seconds (`re/client-combat-timing-2.md` § 3). STRONGLY INFERRED (stock engine plus usage).
+4. **The client's world scale is 100 UU per metre.** The float at `0x018cad90` is `00 00 c8 42` (100.0f); `FUN_00eaf310` divides the pawn location by it ([client-generic-region-hit-test.md](../../../reverse-engineering/findings/client-generic-region-hit-test.md) line 31), and about 55 code references read it, including the move sender `FUN_00dd06a0` and entity-manager code. A second constant agrees: the FMOD position feed scales UU by `[0x01812f3c]` = `0a d7 23 3c` (0.01f) before handing positions to FMOD (§ 7.3). ORIGINAL CLIENT VERIFIED (both constants read); C15 `found`.
+
+**Result.** The runtime takes `SpeedSound` as Unreal units per second: delay = distance in UU / 345.708. That is 3.457 m/s, so 0.2893 s per metre of distance (2.89 s at 10 m, 5.79 s at 20 m). Read as metres per second it would be 0.00289 s per metre (0.029 s at 10 m). The comment `UM/sec` agrees with the runtime unit (UU per second, NM-A26b's reading). 345.708 m/s is close to the physical speed of sound in air (about 343 m/s at 20 °C), so a designer typing metres per second into a UU per second field is the likely origin of a factor-100 mismatch: STRONGLY INFERRED (C18: Strongly inferred; no design document or developer statement was found).
+
+**H08-1 label.** The unit resolution is ORIGINAL CLIENT VERIFIED for every step from distance to delay: UU / (value) = seconds, with no hidden scale in `GetDistance`, `MathOperations` or FMOD. What is not resolved is whether an ability script's `SpeedSound` link reaches the map's 345.708 at all. That link is **UNRESOLVED**, with this missing step: the resolver `0x006c92f0` climbs `ParentSequence` (`+0x44`) only (`client-combat-timing-2.md` § 4.4), and nobody has shown how the client parents a runtime ability-script instance. The lead `0x00f86f60` was read to `0x00f87183` here: it tests the object against several sequence-object classes (caches `0x01ee328c`, `0x01ee32a8`, `0x01ee32a4`, `0x01ee3288`, `0x01ee3270`) and, for a `SeqVar_Named` with a set `FindVarName` (`+0x94`), passes the name to `0x00f86e40` with constants (2, 1, 1); the read part never calls `0x006c92f0` or touches `+0x44`. It looks like code that builds a node's label, not a resolver (STRONGLY INFERRED from shape); C2 UNRESOLVED; C15 `not-searched-exhaustively`. To close it, any one of: (a) read the caller of `USequence__vfunc_96` for ability-script instances and the `+0x44` writer for them; (b) a non-freezing logging breakpoint on `0x006c93cf` (found) and `0x006c93be` (chain exhausted) while a Burst NPC fires, on a lab client (lab use needs the owner's yes); (c) the timestamps of § 10, whose slope alone tells which branch the client takes (§ 9).
+
+### 7.3 FMOD does not add or change a propagation delay
+
+- **FMOD Ex has no propagation delay.** Its 3D model applies distance attenuation and Doppler pitch shift; it has no speed-of-sound or delay-by-distance setting. `System::set3DSettings(dopplerscale, distancefactor, rolloffscale)` sets only the Doppler scale, the units per metre and the rolloff scale. Source: the FMOD Ex 4.x programmer's API documentation (third-party product documentation, not the client). C2 STRONGLY INFERRED (applies documented SDK behaviour to the shipped DLLs).
+- **`SGW.exe` never calls `set3DSettings`.** The import table from `fmodex.dll`, `fmod_event.dll` and `fmod_event_net.dll` (all three in QA `Working\binaries`) has no `set3DSettings`, and the strings `set3DSettings`, `DistanceFactor`, `DopplerScale`, `RolloffScale` and `SpeedOfSound` occur in `SGW.exe` neither as ASCII nor as UTF-16. ORIGINAL CLIENT VERIFIED (absence); C15 not found by the searches performed (import table and whole-binary string scan of the copy). The system object could still be reached through a vtable call rather than an import; none was seen in the init function (§ 8.1).
+- So FMOD's distance factor stays at its default 1.0 (one FMOD unit per metre), Doppler scale 1.0 and rolloff scale 1.0. Defaults from the FMOD documentation; C2 STRONGLY INFERRED.
+- **The client feeds FMOD in metres.** `Event::set3DAttributes` (IAT `0x017f00a0`, thunk `0x013945c2`) is called only from `FUN_00903410`. That function takes the source location (`+0x68`..`+0x70`, transformed through the owner's matrix when bit 0 of `+0x64` and `+0x50` are set), multiplies the position and the owner's velocity (`+0xf4`..`+0xfc`) by `[0x01812f3c]` = 0.01f, and passes the orientation vector (`+0x80`..`+0x88`) unscaled (`0x00903546`..`0x009035e6`). UU times 0.01 is metres, which matches distance factor 1.0. ORIGINAL CLIENT VERIFIED (instruction read); C15 `found`.
+
+Consequence: the only distance-based sound delay in the client is the Kismet `SpeedSoundDelay`. FMOD attenuates and Doppler-shifts in metres correctly, so a factor-100 mismatch, if there is one, sits only in the map variable, not in the audio engine.
+
+## 8. NM-H08: the three effects, kept apart
+
+### 8.1 FMOD buffering: what the init sets
+
+`FUN_0055f5f0` (a constructor, vtable `0x0183cfcc`) builds the audio system only if `[0x01ee1254]` is set and bit `0x10` of `+0x40` is set. In order: `FMOD::EventSystem_Create` (IAT `0x017f007c`); a call to thunk `0x013945da` with `0x464d` (not identified); two vtable calls (`+0x10`, `+0x1c`) that return the low-level system; `getDriverCaps` (thunk `0x0139453e`); `setSpeakerMode` (thunk `0x01394538`); **`setDSPBufferSize(1024, 10)` only when the driver caps have bit `0x2`** (`TEST byte ptr [ESP+0x14],0x2`); `EventSystem::init(300, 0x80, 0, 0)`; then `setAdvancedSettings` (thunk `0x0139452c`) with a 0x44-byte struct whose only set field (struct offset `0x30`) is 0.01f from `[0x01812f3c]`; if init returns `0x39` it retries with speaker mode 2. ORIGINAL CLIENT VERIFIED (instruction read).
+
+- Bit `0x2` of the caps is `FMOD_CAPS_HARDWARE_EMULATED` and `0x39` is `FMOD_ERR_OUTPUT_CREATEBUFFER`; offset `0x30` of a 0x44-byte FMOD Ex `FMOD_ADVANCEDSETTINGS` is `vol0virtualvol`. All three names come from the FMOD Ex 4.2x headers, not the binary. STRONGLY INFERRED. None of them is a distance or delay setting.
+- **Latency bound.** On the emulated-driver path the mixer buffer is 1024 × 10 = 10,240 samples: about 213 ms at 48 kHz, 232 ms at 44.1 kHz. Otherwise FMOD's default applies (1024 × 4 = 4096 samples, about 85 to 93 ms; FMOD documentation, STRONGLY INFERRED). The output sample rate was not read (`setSoftwareFormat` is not imported, so it is the FMOD default; value not confirmed). Which path a given lab machine takes is UNRESOLVED until it is measured.
+- The buffering is a **constant per machine**: it does not depend on distance, on the ability or on the observer's role.
+
+### 8.2 How the three effects differ
+
+| Effect | Where it comes from | How it grows with distance `d` (observer to sound origin) | Expected size | C2 |
+|---|---|---|---|---|
+| E1 factor-100 unit mismatch | `SpeedSoundDelay`: `d_UU / 345.708` (§ 7.2) | Linear: slope 0.2893 s per metre if the map value is reached; 0.00289 s per metre if the value were meant and read as m/s; if the link is empty, no distance term at all (the divisor's default was not read) | 2.89 s at 10 m (as shipped and linked) | ORIGINAL CLIENT VERIFIED (formula); link UNRESOLVED |
+| E2 ability timing | Server send time of the Source and Target sequences (T1, T4), the projectile row `D/v` (§ 4), and the fixed Kismet delays: Sing Source `Delay` #886 0.04 s and #888 ("sfx lead") gate recoil and emitters, not the shot sound; Sing Target `Delay` #904 ("sfx lead") and #902 (0.8 s, charged only) | None from the observer's distance. `D/v` grows with shooter-to-target distance `D` at 0.01 s per metre (100 m/s), which is the same for every observer | 0 to about 0.85 s plus `D/v` | ORIGINAL CLIENT VERIFIED (client delays); CURRENT CIMMERIA IMPLEMENTATION (server) |
+| E3 FMOD buffering | `setDSPBufferSize` and the output device (§ 8.1) | None | about 0.09 to 0.23 s, constant per machine | STRONGLY INFERRED (size) |
+
+The separating rules:
+
+- **E1 is the only term that depends on the observer's own distance.** Hold the shooter and target fixed and move only the observer: any change in audible-shot time is E1. A slope near 0.29 s/m means the map value is linked and the mismatch is live; a slope near 0.003 s/m (below the 100 ms tolerance over 20 m) is indistinguishable from zero and means the link is empty or the value is not used.
+- **E2 is the same for every observer** once client receipt is subtracted: it shows as the gap between client receipt and animation or muzzle onset (visual), and does not depend on distance.
+- **E3 is the gap between the client handing an event to FMOD and the sound leaving the speaker.** It is measured directly by § 10's `t_fmod` vs `t_aud` pair, so it never needs to be inferred from a slope.
+
+## 9. NM-H08: what a double delay would look like
+
+D-NM49a says "no double delay". A double delay would be the same physical interval counted twice. The candidates, and their signatures in the § 10 data:
+
+| Candidate | Signature | How to rule out |
+|---|---|---|
+| Server travel `D/v` and the client bolt life `D/#3049` both holding the hit | Impact visual later than `t_rx(target part) + L`, by about `D/v` | § 4 found no client hold on the target part (`single`); confirm with `t_imp - t_rx(target)` = `L` (plus #902 if charged) at all three distances |
+| Propagation applied by Kismet and again by FMOD | Audible-shot slope about twice the E1 slope, or `t_aud - t_fmod` growing with distance | § 7.3: FMOD has no propagation delay; confirm `t_aud - t_fmod` is flat in distance |
+| Propagation applied on the shot and again on the hit sound for the same sound | Hit sound later than the impact visual by more than `d_target/S` | The two subsequences are separate (#2615 Source, #2621 Target) and have different origins (§ 2.1); confirm the hit-sound gap uses the target's distance only |
+| A server-side sound delay on top of the client one | Source `onSequence` sent later than fire, growing with distance | No server message carries sound timing (§ 3); confirm `t_srv` of the Source sequence is the fire tick |
+
+A slope of 0.58 s/m (2 × E1) on audible shot or audible impact, or any distance term in `t_aud - t_fmod`, is a double delay. None is expected from the static evidence; every row is `Not tested`.
+
+## 10. NM-H08: NM-V13 measurement plan
+
+NM-V13 is the lab row for this plan. It extends § 5 (O1-O5) with the timestamps D-NM49a lists; it does not replace V01-15a..d, D18-L1 or D18-L2. Running it needs the owner's yes and a lab lease; this packet ran nothing.
+
+**Setup.** One NPC shooter with a `SpeedSoundDelay` script (a Sing or Burst weapon: staff Jaffa (34) for Sing; any Burst NPC for the D18-L1 check), one target player, and observers on separate clients. Shooter and target stay fixed at `D` = 10 m. Observers stand at three distances from the shooter, `d` = 5 m, 10 m and 20 m (positions from the server entity snapshot, not by eye), at least 4 m off any target line. Each observer repeats at least five shots. Run one map that defines `SpeedSound` (Castle_CellBlock) and, if an NPC can be staged there, one that does not (a consumers-only map, § 11) so the empty-link case shows.
+
+**Audio isolation.** Several clients on one machine mix into one output. Each observer's audio must be captured per process (Windows process-loopback capture, Windows 10 2004 or later) or on its own machine, or the onsets cannot be told apart. The FMOD output device and sample rate of each machine are recorded with the run, since E3 depends on them.
+
+| # | Timestamp | What it marks | How it is captured | C2 of the capture method |
+|---|---|---|---|---|
+| 1 | `t_srv` server event | Server sends the Source `onSequence` (event 1001) for the shot | `server_packet_tap_read` row time for that session; cross-check the fire line in `server_log_tail` | CURRENT CIMMERIA IMPLEMENTATION (tools exist) |
+| 2 | `t_rx` client receipt | The observer's client receives that `onSequence` | Client telemetry DLL event on the client-method receive for `onSequence`, merged onto the server clock by `lab_timeline`. Which existing hook covers this receive is UNRESOLVED; if none, a new hook is a lab-tooling change (not in this packet) | UNRESOLVED |
+| 3 | `t_anim` animation onset | Shooter's attack animation starts on the observer's screen | Screen recording (`lab_record_start`) frame of first shooter motion; or a telemetry hook on the sequence play path (addresses in agent memory `npc-attack-presentation.md`, not yet a finding) | STRONGLY INFERRED (method) |
+| 4 | `t_muz` muzzle onset | First muzzle or emitter frame (#2031 for Sing) | Same recording, first frame with the flash | STRONGLY INFERRED (method) |
+| 5 | `t_fmod` shot handed to FMOD | The shot `PlaySound` reaches FMOD (after Kismet's `SpeedSoundDelay`) | The existing client-telemetry FMOD seam: telemetry target `client.audio.event`, `action` = `start`, event `name`, IAT `0x017f00a4` (`crates/client-telemetry/src/hooks/seams/fmod.rs`); it is rate-limited per (action, name), so check the throttle does not drop repeated shots before relying on it for five shots per distance; or Kismet `PlaySound` activation | ORIGINAL CLIENT VERIFIED (import address); the seam is static code, "not yet seen from a live client" per its own header, so STRONGLY INFERRED that it emits |
+| 6 | `t_aud` audible shot | Shot sound leaves the speaker | Per-process loopback audio, onset by energy threshold, aligned to the client clock by a known marker (for example a UI click sound with a telemetry timestamp) | STRONGLY INFERRED (method) |
+| 7 | `t_imp` impact | Hit effect first drawn at the target | Screen recording, first impact frame; server side, `t_srv` of the target-part sequence from the packet tap | STRONGLY INFERRED (method) |
+| 8 | `t_fmod_hit`, `t_aud_hit` audible impact | Hit sound handed to FMOD, then heard | As rows 5 and 6, for the hit event | as rows 5 and 6 |
+| 9 | `d`, `D` distance | Observer to shooter, observer to target, shooter to target, at `t_srv` | `server_entity_get` positions at fire; the client samples distance once at subsequence start (§ 2.2), so positions must not change during the shot | CURRENT CIMMERIA IMPLEMENTATION |
+
+**Derived intervals and expected values.**
+
+- `t_rx - t_srv`: transport (T6), any value; subtracted from everything after.
+- `t_anim - t_rx`, `t_muz - t_rx`: E2 visual timing, expected flat in `d`.
+- `t_fmod - t_rx`: E1 plus any fixed Kismet delay before the shot `PlaySound` (no Delay node sits before the shot `PlaySound` on the Sing path, § 1 T1; the start event `SeqEvent_ActionEnd` #2425 may add a latency after receipt that was not measured, so the intercept holds it). Expected: `d / 3.457 m/s` (1.45 s, 2.89 s, 5.79 s at 5, 10, 20 m) if linked; flat if not.
+- `t_aud - t_fmod`: E3, expected flat in `d`, about 0.09 to 0.23 s.
+- `t_imp - t_rx(target part)`: E2 hit timing, `L` (plus 0.8 s if charged).
+- `t_aud_hit - t_fmod_hit`: E3 again. `t_fmod_hit` minus the target-part receipt: E1 from the observer-to-target distance (the hit subsequence's `Origin` is the target, § 2.1), after the `SetString` #1881 start point (T4).
+
+Fit `t_fmod - t_rx` against `d` by least squares over the three distances. Slope 0.29 s/m: E1 live as shipped. Slope under 0.01 s/m: no E1 (empty link or the value is not used). Slope 0.58 s/m: double delay (§ 9). Intercept: fixed Kismet delays. Tolerance per point: one 100 ms server tick plus one video frame; at least five shots per distance.
+
+## 11. NM-H08: planetary and per-map differences
+
+- **One value everywhere it is defined.** Every one of the 23 defining maps holds 345.708 (`client-combat-timing-2.md` § 4.1 table: Beta_Site_Evo_1, the CellBlock instances, Castle, Dakara_E1, Harset, Ihpet, Lucia, Menfa, Omega_Site, Sewer_Falls, SGC_W1, Tollana and their variants). No planet has its own speed of sound. ORIGINAL CLIENT VERIFIED (cited); C15 `found`, QA `CookedPC` only.
+- **Seven maps define no value** (Cimmeria_Lab1, Dakara_E1_StoryRm, Harset_Market, Harset_StorageRm, SGC, SGC_W1-00000002, Tollana_Curia). Their consumers come from the `WeatherSystem_Default_Seq` prefab. Whether an ability sound on these maps gets any propagation delay is UNRESOLVED (same missing link as § 7.2, plus the divisor default). These maps are where per-map behaviour could differ, not by value but by presence.
+- **No other per-world parameter.** No temperature, atmosphere or per-planet sound field in the scripts, `.ini` files, wire messages or server seeds (§ 2.4, § 3). The weather prefab's use of `SpeedSound` (`KIS-LogicModules.upk` #1016 and #1039, consumers only) may delay thunder by distance; not read (UNRESOLVED).
+- The Editor-download tree was not read. C15 `not-searched-exhaustively` for that tree.
+
+**H08 acceptance.**
+
+- H08-1: unit resolution labelled ORIGINAL CLIENT VERIFIED for the runtime chain (UU / 345.708 = seconds, § 7.2); the ability-script link to the map value is UNRESOLVED with its missing step and three ways to close it (§ 7.2).
+- H08-2: every timestamp D-NM49a names (server event, client receipt, animation, muzzle, audible shot, impact, audible impact, distance) is in § 10 with its capture method, plus `t_fmod` to isolate buffering.
+- H08-3: no change is proposed. 345.708 stays as shipped; the factor-100 reading stays STRONGLY INFERRED until § 10 shows a slope.
