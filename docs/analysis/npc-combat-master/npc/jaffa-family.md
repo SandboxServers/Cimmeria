@@ -217,6 +217,7 @@ Only stage 1 is reached by this packet. Stage 3 (original behaviour statically v
 | Unas explosive throw ability or asset | seeds, client tree (NR-07) | not found by the searches performed |
 | Other ability sets on Jaffa templates | the four audits; `abilities.sql` for 584, 710, 733, 1652, 1654 | confirmed missing from the inspected sources |
 | Rank-specific Lieutenant or Officer behaviour | seeds, `praxis-jaffa-lieutenant-ny08.md` | not searched exhaustively |
+| Jaffa pain and death vox (NM-C16, audit row 4) | `KD_VOX-Human`, `animSFX_avatar.fev` `VOX` group, `BS_JaffaMale`, both cooked event paks; QA, launcher and Editor trees byte-identical (static read, not tested in the game) | absent-verified for a Jaffa vox (only `hm1`-`hm4`); the ED dialog `.fsb` banks are not searched exhaustively ([audit § NM-C16 batch 1](../worknotes/known-limitation-audit.md#nm-c16-batch-1-content-level-re-search-p0-rows-game-archaeology-specialist-2026-12-05)) |
 
 ## Template to variant map (D32-1)
 

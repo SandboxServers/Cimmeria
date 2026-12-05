@@ -11,7 +11,7 @@
 | The addendum text | yes | this file |
 | Luna's `_revisions` collection (one zip, 23 revision folders, 496 files, about 21.6 MB) | yes | [intake-add5.md](intake-add5.md) |
 | `20261205_master_npc_research_consolidation` and `20261205_zat_item_cimmeria_reconciliation` | yes (folders and zips; the master zip matches its folder file for file) | intake § 2 |
-| `SGW_24h_Review_Evidence_Paket.zip` (§ 5) and its six members, including the 734-image archive and the two workbooks | **no** | NM-H11b and NM-E21b are BlockedEvidence; the decisions that cite them (2.9, 2.13, § 6, § 7) proceed on the repository and the pinned snapshots, and say so |
+| `SGW_24h_Review_Evidence_Paket.zip` (§ 5) and its six members, including the 734-image archive and the two workbooks | **no** at first; **yes**, complete (corrected 2026-12-05, NM-C16; registered in `intake-add5.md` § 5) | NM-H11b and NM-E21b are BlockedEvidence; the decisions that cite them (2.9, 2.13, § 6, § 7) proceed on the repository and the pinned snapshots, and say so |
 | The raw sources Luna cites (clients, UPKs, FEV/FSB banks, the 114 GB archive) | no, by design (§ 12.1) | narrow requests to Luna per § 12.5, only when a packet is blocked |
 
 The two § 7 snapshots `21329df89` and `4b8dea9f2` are commits in this repository, so the 312 reconciliation (NM-E21) runs without the workbooks; the workbook columns (body sets, ordered components, weapon associations) wait for NM-E21b.
@@ -144,4 +144,4 @@ Asked by the orchestrator, together, when the packets that need them reach their
 4. **SMG impact sound (D-NM49b)**: a human listening comparison of NM-H09's shortlist; the owner or the user picks.
 5. **Patch 019 signature (OD-6)** after NM-V10, and **patch 020 signature** only after NM-V11.
 6. **Lab yes** per run: NM-V00 rerun, V10, V11, V12, V13, V07 baseline.
-7. **The Evidence Package** (§ 5): it did not arrive; ask for `SGW_24h_Review_Evidence_Paket.zip` again (NM-H11b, E21b, D44b wait on it).
+7. **The Evidence Package** (§ 5): it did not arrive; ask for `SGW_24h_Review_Evidence_Paket.zip` again (NM-H11b, E21b, D44b wait on it). **Corrected 2026-12-05 (NM-C16):** it arrived complete. The package is registered in [intake-add5.md § 5](intake-add5.md#5-the-evidence-package--5-received-correction-nm-c16-2026-12-05), so there is no need to ask for it again.

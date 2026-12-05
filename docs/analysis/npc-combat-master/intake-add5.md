@@ -50,7 +50,11 @@ Every item below carries one of: **already implemented**, **already documented**
 | Shared Effect_Source, hit and interrupt (VFX-016..028) | not covered by a packet | new actionable evidence | NM-A32 |
 | Fighter beam keys and sound provider (VFX-004..006, 019) | Fighter dossier #2193 | targeted verification required | NM-D34-78a |
 
-## 5. The Evidence Package (§ 5): not received
+## 5. The Evidence Package (§ 5): received (correction, NM-C16, 2026-12-05)
+
+**Correction.** The "not received" finding below is stale. The package arrived complete as `SGW_24h_Review_Evidence_Paket.zip` (SHA-256 `2336CE307B3C5A8E6828B22F76F5180E3F0EE06A34C89C175540458E15E7DA94`, 26,471,468 bytes). It has six members: `SGW_Historical_Visual_Evidence_Archive.zip` (769 entries), `SGW_Claude_Evidence_Brief.md` (image ids `Y-C###`, 342 concept entries, and `Y-S###`, 392 screenshot entries), `SGW_24h_Review_Evidence_Addendum.md`, `sgw_review_selected.jpg`, `SGW_NPC_Appearances_Legacy_plus_Cimmeria_2026-11-15.xlsx` (21 sheets) and `SGW_NPC_Combat_Abilities_Full_Reaudit_2026-11-24.xlsx` (22 sheets, including `2026 Ability Catalog` with 1,887 rows and `2026 Straegis`). C18 class: the workbooks are third-party research workbooks and the images are presentation evidence. Neither is original client evidence, and neither satisfies a C17 gate on its own. Only references are registered here. No image, workbook or transcript enters git. NM-H11b, NM-E21b and NM-D44b are no longer blocked on receipt. Whether they may proceed is the orchestrator's call.
+
+Original finding (superseded):
 
 Searched the whole collection (496 files, both zips' entry lists). None of these is present or referenced: `SGW_24h_Review_Evidence_Paket.zip`, `SGW_Historical_Visual_Evidence_Archive.zip` (the 734-image archive), the appearances workbook, and the combat-abilities reaudit workbook (cited only by register row CIMM-002, marked superseded). The six-member package is registered as **blocked (not received)**; NM-H11b, NM-E21b and NM-D44b wait on it. The image ids § 6 lists (Titan Y-C108, Y-S377, Y-S379, Y-C293, Y-C114, Y-S368; Beacon Y-S378; creatures Y-C110, Y-C119, Y-C118, Y-C128; UI Y-S103, Y-S081, Y-S088, Y-S121, Y-S207; Ashrak Y-C010..012; weapons Y-C297..303, Y-C327; stealth Y-C002) are recorded by id only. No image enters git when it arrives.
 
