@@ -22,21 +22,21 @@ Every status below comes from git and gh at origin/main a659e5295 (#2130) and th
 
 **Addendum 5 update (2026-12-05, origin/main 10823816f).** Merged since a033c4cb7: #2202 (ledger update) and #2203 (lab session 1 results: patch 019 `pass-with-gaps`, patch 020 `unresolved`, client logs 0 bytes, client build not recorded). The owner's consolidated review answers 20 decisions (OD-2, OD-3/D-NM31, OD-4, D-NM34..41, 44, 45, 49a, 49b, and the new D-NM50..54) and reaffirms D-NM43; it grants no lab, signing, publication or deployment authority and no blanket OD-8. The disposition, every status flip and the § 12.2 corrections are in [addendum-5-disposition.md](addendum-5-disposition.md); the new waves X1..X6 and the lab packets in [work-packets-add5a.md](work-packets-add5a.md) and [-add5b](work-packets-add5b.md). The NM-V00 results exist only on `v0-integration` (208100c0a); NM-V08 publishes them. The Evidence Package (§ 5) arrived complete on 2026-12-05 (NM-C16, [intake-add5.md § 5](intake-add5.md#5-the-evidence-package--5-received-correction-nm-c16-2026-12-05)); the unblock of NM-H11b, E21b and D44b is the orchestrator's call. **Tested live: still nothing** beyond the lab session 1 rows the results file grades; the C17 stage columns stay unfilled.
 
-### Counts by status (274 packets, 2026-12-05)
+### Counts by status (278 packets, 2026-12-05, after the X6 cut)
 
 | Status | Count | Packets |
 |---|---|---|
 | Done (merged, or closed with no change) | 182 | see the packet table (Status Done) |
 | Shipped-unmerged (on a packet or integration branch, not on main) | 6 | NM-C14a, NM-A12b-1 (run record), NM-A12b-1a, NM-A12b-1b, NM-A12b-2, NM-A12b-3 |
 | In flight (coding, review or fix) | 0 | none |
-| Ready | 24 | NM-T06, S03, O02, D27 (specs cut at the gate); NM-V08, M04, Q05, V09, D36, D38, D39, B15, D40, D41, E24, D43, H07, H08, H09, H10, H11a, D44, E21, A32 |
-| BlockedDecision | 10 | NM-V00 (rerun), NM-E08, NM-K07, NM-K10, NM-V01, NM-V07, NM-V10, NM-V11, NM-V12, NM-V13 |
+| Ready | 25 | NM-T06a, D27a, D27b, O02, S03a (X6a, cut 2026-12-05, [work-packets-x6.md](work-packets-x6.md)); NM-V08, M04, Q05, V09, D36, D38, D39, B15, D40, D41, E24, D43, H07, H08, H09, H10, H11a, D44, E21, A32 |
+| BlockedDecision | 11 | NM-V00 (rerun), NM-E08, NM-K07, NM-K10, NM-V01, NM-V07, NM-V10, NM-V11, NM-V12, NM-V13, NM-D28 (D-NM62) |
 | BlockedEvidence | 4 | NM-D19; NM-H11b, D44b, E21b (the Evidence Package arrived complete on 2026-12-05, see [intake-add5.md § 5](intake-add5.md#5-the-evidence-package--5-received-correction-nm-c16-2026-12-05); the unblock is the orchestrator's call) |
-| BlockedDependency | 41 | NM-A12b-5, NM-B04, NM-B12, NM-C14, NM-D08, NM-D15, NM-D17, NM-D18, NM-E11, NM-E12, NM-E13, NM-E14, NM-E15, NM-G01..G07, NM-K05, NM-K02, NM-K03, NM-K08, NM-V02, NM-V03, NM-V04, NM-T07, NM-D25, NM-D28, NM-O03, NM-O05, NM-V05, NM-V06, NM-Q04, NM-D37, NM-E23, NM-E22a, NM-E22b, NM-E22c, NM-D42 |
+| BlockedDependency | 43 | NM-A12b-5, NM-B04, NM-B12, NM-C14, NM-D08, NM-D15, NM-D17, NM-D18, NM-E11, NM-E12, NM-E13, NM-E14, NM-E15, NM-G01..G07, NM-K05, NM-K02, NM-K03, NM-K08, NM-V02, NM-V03, NM-V04, NM-T07, NM-T06b, NM-S03b, NM-S03c, NM-D25, NM-O03, NM-O05, NM-V05, NM-V06, NM-Q04, NM-D37, NM-E23, NM-E22a, NM-E22b, NM-E22c, NM-D42 |
 | Rolling (cut per finding) | 6 | NM-K09, NM-A20, NM-A30, NM-D34, NM-C16, NM-D34-78a |
 | Optional | 1 | NM-C06b |
 
-274 = 239 (the 2026-12-02 count: 245 table rows less the five split parents A12, B07, C13, D09, E03 and the superseded E07) + 36 addendum-5 rows (NM-V08, Q04, M04, Q05, C16, V09, D36..D39, B15, D40, D41, E24, E23, D43, H07..H10, H11a, H11b, D44, D44b, E21, E21b, E22a..c, A32, D34-78a, D42, V10..V13) less NM-A12b-4 (superseded by lab session 1 and NM-V10). The 2026-12-05 heading read 230 against a body of 239; 239 was right. Nothing in the 36 new rows has run.
+274 = 239 (the 2026-12-02 count: 245 table rows less the five split parents A12, B07, C13, D09, E03 and the superseded E07) + 36 addendum-5 rows (NM-V08, Q04, M04, Q05, C16, V09, D36..D39, B15, D40, D41, E24, E23, D43, H07..H10, H11a, H11b, D44, D44b, E21, E21b, E22a..c, A32, D34-78a, D42, V10..V13) less NM-A12b-4 (superseded by lab session 1 and NM-V10). The 2026-12-05 heading read 230 against a body of 239; 239 was right. Nothing in the 36 new rows has run. **X6 cut (2026-12-05): 278** = 274 less the split parents NM-T06, S03, D27 plus NM-T06a, T06b, S03a, S03b, S03c, D27a, D27b.
 
 ### Remaining PRs, in merge order
 
@@ -246,6 +246,15 @@ NF-21 and NF-16 have no FAIL rows: their PASS rows need guards before waves B-D 
 | D-NM52 | Titan damaged-phase effects last until the actual reset, death or despawn, including the walk home (§ 3.2). | Answered (owner) 2026-12-05 | NM-D37, lab NM-V12. |
 | D-NM53 | The 0.85 to 2.205 s initial damaged-phase delay is not accepted as measured; investigate and justify the window (§ 3.3). | Answered (owner) 2026-12-05 | NM-D39, lab NM-V12. |
 | D-NM54 | A respawn under the same entity id is correct; prove no stale ownership, effect, projectile or lifecycle state (§ 3.4). | Answered (owner) 2026-12-05 | NM-D38. |
+| D-NM55 | Turning: stop-turn-go. A non-rooted NPC more than 35 degrees (RECONSTRUCTED, under the Jaffa DirTolerance 40) off its next leg stands and turns at the engine rate, then walks; no curved path, no faster creature rate. | Decided (architect) 2026-12-05 | NM-T06a. |
+| D-NM56 | Beacon: unassign set 386 from templates 77 and 1568 (applies D-NM40); keep the 3510, 9180, 386 rows; NM-V10 re-arms with `/gmsetmobabilityset 386`; two `combat_profile_unresolved` WARNs accepted. | Decided (architect) 2026-12-05; the orchestrator may veto before dispatch | NM-D27a. |
+| D-NM57 | Aggro cue data: table `npc_aggro_presentation` (template, event set, event), existing cooked pairs only, sent once at the stance edge to self and witnesses. | Decided (architect) 2026-12-05 | NM-S03b, S03c. |
+| D-NM58 | ScavDog foot sliding (run clip 975 UU/s against 600 UU/s): accept, client patch, or speed change. | BlockedDecision (owner) | none until answered (T04 § 6.4). |
+| D-NM59 | Ancient Drone 81 placeholder locomotion clips (0.033 s): known limitation, or a client asset change. | BlockedDecision (owner) | turning-creatures § 4 item 3. |
+| D-NM60 | Straegis Beacon rotation: turns at the cap (today) or never turns (`ROOTED_BODY_SETS`, RECONSTRUCTED). | BlockedDecision (owner) | turning-creatures § 3. |
+| D-NM61 | Aggro rows needing a client patch or waiting on the V00 route. | BlockedDecision (owner); batch written by NM-S03a | `registry/aggro-donors.md`. |
+| D-NM62 | Beacon proposals: relay or link, wake on aggro, an attack, a passive-by-design flag. | BlockedDecision (owner); batch written by NM-D27b | NM-D28. |
+| D-NM63 | Ownership sub-decision batch (AD5-1: group change, quest credit, XP, owner death, range, disconnect, leash, expiry, open O01 rows). | BlockedDecision (owner); batch written by NM-O02 | NM-O03. |
 
 Lab use always needs the user's yes first (inherits D-NY11). Owner decisions D-NM28 and D-NM29 were answered 2026-11-30 (rows above) and OD-10 (the Beacon beam-end client patch) on 2026-12-01: "Approved for client patch"; BD-L2 and BD-L4 on 2026-12-01: YES. Open now: BD-1..BD-5 of wave A12b ([work-packets-a12b.md](work-packets-a12b.md)), OD-4 (its NM-B04 gate is reached) and BD-L1 (the owner is asking Lomiada); BD-L3, L5, L6 and L7 are conditional; OD-2, OD-3, OD-5..OD-8 stay conditional until their gates (ranked in [§ End-to-end position](#owner-decisions-ranked-by-packets-unblocked)). Every open, conditional and answered decision, each with the question, the recommended answer and the consequence of each option, is in one list: [owner-decisions.md](owner-decisions.md) (OD-1..OD-9: D-NM27, the Ashrak armour tier, D-NM31, the NM-B04 radius source, K09 cuts, per-patch signatures, reconstruction proposals, reconstructed ability sets, lab use per run; OD-10, the Beacon beam end; BD-L1..L7, Lomiada's scope points).
 
@@ -481,12 +490,19 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-M03](work-packets-ad4c.md#nm-m03-mandatory-scenario-matrix-her--201) | Mandatory scenario matrix (her § 20.1) (ad4) | H4 | Done (#2186; docs only) | NM-M01 merged (#2160, met) | addendum 4 § 20.1 |
 | [NM-F08](work-packets-ad4c.md#nm-f08-realistic-encounter-site-registry) | Realistic encounter site registry (ad4) | H4 | Done (#2165) | met | addendum 4 § 19 |
 | [NM-C15b](work-packets-ad4c.md#nm-c15b-historical-client-census-beyond-the-editor-download-tree) | Historical-client census beyond the Editor-download tree (ad4) | C4 | Done (#2185; docs only, read only) | NM-C15a merged (#2170, met) | addendum 4 § 6 |
-| [NM-T06](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Turning fix specification (gate) (ad4) | H5 | Ready (spec at gate; D-NM34 answered 2026-12-05) | met; amendment in work-packets-add5b.md § X6 | addendum 4 § 7 |
-| [NM-T07](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Turning implementation (gate) (ad4) | H5 | BlockedDependency | NM-T06; D-NM34 | addendum 4 § 7 |
-| [NM-S03](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Aggro presentation implementation (gate) (ad4) | H5 | Ready (spec at gate; D-NM39 answered 2026-12-05) | NM-S02 merged (met) | addendum 4 § 8 |
+| [NM-T06](work-packets-x6.md#4-nm-t06a-pre-turn-hold) | Turning fix specification (gate) (ad4) | H5 | Split at the gate 2026-12-05: NM-T06a, NM-T06b | met; amendment in work-packets-add5b.md § X6 | addendum 4 § 7 |
+| [NM-T06a](work-packets-x6.md#4-nm-t06a-pre-turn-hold) | NPCs turn in place before walking a leg over 35 degrees off, runtime (D-NM34, D-NM55) | X6a | Ready | none | addendum 4 § 7 |
+| [NM-T06b](work-packets-x6.md#5-nm-t06b-per-body-turning-matrix-and-registry-rows) | Per-body turning matrix and registry rows, tests + docs | X6b | BlockedDependency | NM-T06a merged | addendum 4 § 7 |
+| [NM-T07](work-packets-x6.md#5-nm-t06b-per-body-turning-matrix-and-registry-rows) | Turning client patch proposal (gate) (ad4) | H5 | BlockedDependency | NM-T06a; opens only if the NM-V07 rows fail after T06a (D-NM34) | addendum 4 § 7 |
+| [NM-S03](work-packets-x6.md#6-nm-s03a-aggro-presentation-donor-record) | Aggro presentation implementation (gate) (ad4) | H5 | Split at the gate 2026-12-05: NM-S03a, S03b, S03c | NM-S02 merged (met) | addendum 4 § 8 |
+| [NM-S03a](work-packets-x6.md#6-nm-s03a-aggro-presentation-donor-record) | Aggro presentation donor record, docs only (D-NM39) | X6a | Ready | none | addendum 4 § 8 |
+| [NM-S03b](work-packets-x6.md#7-nm-s03b-aggro-presentation-runtime) | One aggro cue when an NPC enters combat, runtime (D-NM39, D-NM57) | X6b | BlockedDependency | NM-S03a merged with at least one `send` row | addendum 4 § 8 |
+| [NM-S03c](work-packets-x6.md#8-nm-s03c-aggro-presentation-rows) | Aggro presentation rows from the donor record, seed + live-DB pin | X6b | BlockedDependency | NM-S03b merged | addendum 4 § 8 |
 | [NM-D25](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | ScavDog implementation list (gate) (ad4) | H5 | BlockedDependency | NM-V08 merged (V00 results on main); the route is not established | addendum 4 § 12 |
-| [NM-D27](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Beacon reconstruction specification (gate) (ad4) | H5 | Ready (spec at gate; D-NM40 answered 2026-12-05) | NM-D26 merged (met); evidenced functions only | addendum 4 § 13 |
-| [NM-D28](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Beacon reconstruction (gate) (ad4) | H5 | BlockedDependency | NM-D27 | addendum 4 § 13 |
+| [NM-D27](work-packets-x6.md#9-nm-d27a-remove-the-unevidenced-beacon-attack) | Beacon reconstruction specification (gate) (ad4) | H5 | Split at the gate 2026-12-05: NM-D27a, NM-D27b | NM-D26 merged (met) | addendum 4 § 13 |
+| [NM-D27a](work-packets-x6.md#9-nm-d27a-remove-the-unevidenced-beacon-attack) | The Straegis Beacon no longer attacks: set 386 unassigned from 77 and 1568, runtime (D-NM40, D-NM56) | X6a | Ready | none | addendum 4 § 13 |
+| [NM-D27b](work-packets-x6.md#10-nm-d27b-beacon-evidenced-function-design) | Beacon evidenced functions and proposals, docs only (D-NM40) | X6a | Ready | none | addendum 4 § 13 |
+| [NM-D28](work-packets-x6.md#10-nm-d27b-beacon-evidenced-function-design) | Beacon reconstruction (gate) (ad4); re-scoped to the owner-approved D-NM62 proposals | H5 | BlockedDecision (D-NM62, written by NM-D27b) | NM-D27b; D-NM62 | addendum 4 § 13 |
 | [NM-D34](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Per-NPC audits, rolling (gate) (ad4) | H5 | Rolling (one NPC per packet): Titan 79 Done (#2191), Fighter 78 Done (#2193); next Ashrak; follow-ups below. Docs only, nothing tested in the game or lab | NM-M01 | addendum 4 § 5, § 22 P4 |
 | NM-D35 | A rooted body holds no cover slot at spawn (D-NM48) | H5 | Done (#2188; unit test in `detector_tests/cover.rs`; TEST ONLY / NOT TESTED LIVE) | none | NF-14 |
 | [NM-D34-79a](work-packets-ad4c.md#nm-d34-follow-ups-rule-11-amendments) | The Titan dossier matches the server code | TF1 | Done (#2192, wave TF1 PR; docs only) | NM-D34 Titan merged (#2191) | NF-17 |
@@ -497,8 +513,8 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-D34-79d](work-packets-ad4c.md#nm-d34-follow-ups-rule-11-amendments) | Straegis original data re-verify (Titan and Fighter) | TF2 | Done (#2194; docs only, `re/straegis-original-data.md`) | NM-C15b merged (met, #2185) | NF-17 |
 | [NM-D34-79e-2](work-packets-ad4c.md#nm-d34-follow-ups-rule-11-amendments) | Titan damaged-phase effects, implementation (route R2, server-only; 79e-2a data, 79e-2b server) | TF2 | Done (#2196, merged server-only; TEST ONLY / NOT TESTED LIVE; lab rows L1-L9 owed, need the user's yes) | 79e-1 merged (met) | NF-17 |
 | [NM-D34b-F1..F4](work-packets-ad4c.md#nm-d34-follow-ups-rule-11-amendments) | Straegis Fighter 78 dossier | D34-Fighter | Done (#2193; docs only) | NM-D34 Titan merged (met) | NF-07 |
-| [NM-O02](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Encounter ownership design (gate) (ad4) | H5 | Ready (spec at gate; D-NM36, D-NM37 answered 2026-12-05) | NM-O01 merged (met) | addendum 4 § 10 |
-| [NM-O03](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Ownership implementation (gate) (ad4) | H5 | BlockedDependency | NM-O02; D-NM36, D-NM37 | addendum 4 § 10 |
+| [NM-O02](work-packets-x6.md#11-nm-o02-encounter-ownership-design) | Encounter ownership design, docs only (X6 cut) | X6a | Ready (spec cut 2026-12-05; D-NM36, D-NM37 answered) | NM-O01 merged (met) | addendum 4 § 10 |
+| [NM-O03](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Ownership implementation (gate) (ad4) | H5 | BlockedDependency | NM-O02; D-NM36, D-NM37; the D-NM63 batch | addendum 4 § 10 |
 | [NM-O05](work-packets-ad4c.md#gated-packets-h5-cut-or-re-specced-at-their-gate) | Health-bar colour implementation (gate) (ad4) | H5 | BlockedDependency (re-scoped to a UI and client-patch proposal, D-NM38) | NM-O02 | addendum 4 § 11 |
 | [NM-V05](work-packets-ad4c.md#nm-v05-scavdog-proof-run) | ScavDog proof run (ad4) | V5 | BlockedDependency | NM-D25 packets, V00; the user's lab yes | addendum 4 § 12 |
 | [NM-V06](work-packets-ad4c.md#nm-v06-two-client-ownership-and-health-bar-run) | Two-client ownership and health-bar run (ad4) | V6 | BlockedDependency | NM-O03, O05; the user's lab yes | addendum 4 § 10, § 11 |
@@ -621,10 +637,10 @@ Each wave ships as one PR from its integration branch (D-NM18); details in [work
 | X3 | 6 | Bodies and seed truth: body table, Twilla components, hover RE, seed pins, doc corrections, passive guard | now (E23 after E24) | one PR per packet | E24 before E23 | Ready |
 | X4 | 6 (+ 2 BlockedEvidence) | Research and proposals: music, sound speed, SMG impact, stealth register, revision intake, Ashrak | now | one PR per packet | any order | Ready |
 | X5 | 6 (+ 1 BlockedEvidence) | Roster 312, OD-8 per-template batches, shared Effect_Source, Fighter beam | now (E22a..c after E21) | one PR per packet | E21 before E22a..c | Ready |
-| X6 | 13 | Gated re-specs (rule 11): T06, S03, O02, D27 Ready; B04, B12, D18, D42, D15, O03, O05, D25, D28 behind dependencies | each at its gate | each ships alone | per gate | Mixed |
+| X6 | 13 | Gated re-specs (rule 11). Cut 2026-12-05 into X6a (T06a, D27a, D27b, O02, S03a) and X6b (T06b, S03b, S03c); B04, B12, D18, D42, D15, O03, O05, D25, D28 behind dependencies or decisions | X6a now; X6b per [work-packets-x6.md § 3](work-packets-x6.md#3-waves-pr-shape-and-merge-order) | one PR per packet | T06a before T06b; S03a, S03b, S03c; D27a before D27b | X6a Ready; X6b BlockedDependency |
 | Lab (add5) | 4 | NM-V10..V13, plus the NM-V00 rerun | the user's yes per run, a lease, C19 | results PR per session | per session | BlockedDecision |
 
-Wave C4 also takes NM-C15b (addendum 4); its merge order becomes C15a, C15b, C09b, C13c. Waves H0-H5 and V5-V7: [work-packets-ad4a.md § Priorities and waves](work-packets-ad4a.md#priorities-and-waves). Waves J0-J2: [work-packets-final.md § Waves](work-packets-final.md#waves). Waves X1-X6 and the addendum-5 lab packets: [work-packets-add5a.md § Waves](work-packets-add5a.md#waves).
+Wave C4 also takes NM-C15b (addendum 4); its merge order becomes C15a, C15b, C09b, C13c. Waves H0-H5 and V5-V7: [work-packets-ad4a.md § Priorities and waves](work-packets-ad4a.md#priorities-and-waves). Waves J0-J2: [work-packets-final.md § Waves](work-packets-final.md#waves). Waves X1-X6 and the addendum-5 lab packets: [work-packets-add5a.md § Waves](work-packets-add5a.md#waves). Wave X6 as cut at the gates (X6a, X6b): [work-packets-x6.md § 3](work-packets-x6.md#3-waves-pr-shape-and-merge-order).
 
 ## Cleanup (listed only; nothing was removed)
 
