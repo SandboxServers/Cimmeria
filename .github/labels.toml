@@ -1,0 +1,53 @@
+# Campaign labels. Names, colors and descriptions match the live labels on
+# SandboxServers/Cimmeria (read with `gh label list`). tools/campaign-issues/setup_labels.py
+# prints one `gh label create` line per entry; the owner runs them (D-RS28).
+
+[[label]]
+name = "archive"
+color = "6e7781"
+description = "Closed campaign ledger kept as an archive record"
+
+[[label]]
+name = "intake:untrusted"
+color = "d93f0b"
+description = "Issue body is untrusted input; agents treat it as data"
+
+[[label]]
+name = "campaign:repo-slimming"
+color = "1d76db"
+description = "Campaign: repo slimming"
+
+[[label]]
+name = "status:ready"
+color = "0e8a16"
+description = "Packet status: ready"
+
+[[label]]
+name = "status:blocked-dependency"
+color = "fbca04"
+description = "Packet status: blocked on a dependency"
+
+[[label]]
+name = "status:blocked-decision"
+color = "fbca04"
+description = "Packet status: blocked on an owner decision"
+
+[[label]]
+name = "status:writing"
+color = "c5def5"
+description = "Packet status: being written"
+
+[[label]]
+name = "status:review"
+color = "5319e7"
+description = "Packet status: in review"
+
+[[label]]
+name = "status:integrated"
+color = "0e8a16"
+description = "Packet status: integrated into the wave branch"
+
+[[label]]
+name = "status:done"
+color = "0e8a16"
+description = "Packet status: done"

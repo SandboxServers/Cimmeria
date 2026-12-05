@@ -161,6 +161,8 @@ jobs:
         run: python3 -m unittest discover -s tools/npc-roster -p "test_*.py"
       - name: Repo-slimming tool tests
         run: python3 -m unittest discover -s tools/repo-slimming -p "test_*.py"
+      - name: Campaign-issues tests
+        run: python3 -m unittest discover -s tools/campaign-issues -p "test_*.py"
       - name: Crate-graph direction tests
         run: python3 -m unittest discover -s tools/crate-graph -p "test_*.py"
       - name: Crate-graph dependency-direction check

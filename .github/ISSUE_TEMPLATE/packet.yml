@@ -1,0 +1,62 @@
+name: "Packet"
+description: "Campaign packet spec. An approval is an `approved-sha256:` comment, and editing the body voids it."
+title: "[Packet] "
+labels: ["intake:untrusted", "status:writing"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        An approval is an `approved-sha256:` comment from a write, maintain or admin account (never the author, never a bot). The hash is SHA-256 of this body after CRLF becomes LF, so any edit to the body voids the approval.
+  - type: input
+    id: packet-id
+    attributes:
+      label: "Packet ID"
+      description: "Packet ID such as RS-13."
+    validations:
+      required: true
+  - type: dropdown
+    id: host
+    attributes:
+      label: "Host"
+      description: "Where the packet runs."
+      options:
+        - windows
+        - linux
+        - both
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: "Agent"
+      description: "Agent that codes the packet, such as packet-coder."
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: "Depends"
+      description: "Packet IDs that must merge first, or none."
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: "Files"
+      description: "Files the packet creates or edits."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps"
+      description: "The work, in order."
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Acceptance"
+      description: "The check that proves the packet is done."
+    validations:
+      required: true
