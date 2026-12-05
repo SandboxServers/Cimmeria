@@ -4,7 +4,7 @@ Packet NM-D44. This collects every reference to the look of template 211 "Ashrak
 
 **TEST ONLY / NOT TESTED LIVE.** Every result is a static read of the repo and of a copy of the original client files. No lab, no x64dbg, no running server. Nothing from the client tree is copied into the repo; client files are named by path, export and size only.
 
-Owner decision OD-2 (2026-12-05): research first, keep the look. NM-D15 stays blocked on this packet and on NM-D44b.
+Owner decision OD-2 (2026-12-05): research first, keep the look. NM-D15 waited on this packet and on NM-D44b. NM-D44b is the last section, [The owner's references (NM-D44b)](#the-owners-references-nm-d44b); it changes no row.
 
 ## Result in one paragraph
 
@@ -16,7 +16,7 @@ The original client ships a complete male Ashrak armour package (`AR_G_Ashrak.up
 - Here, ORIGINAL CLIENT VERIFIED means "read from the cooked client package bytes" (the QA build tree, see Method). It does not mean the client was run.
 - Seed rows under `db/resources/` are CURRENT CIMMERIA IMPLEMENTATION, whatever their source. The seed is a reconstruction, not the original server database.
 - Every search below is C15 `not-searched-exhaustively`, because only one client build was read (see "Not searched").
-- No historical third-party evidence is used. The evidence package and its Ashrak images Y-C010..012 ([intake-add5.md](../intake-add5.md) lines 55 and 59, C18: third-party) belong to NM-D44b and were not opened.
+- The sections before the NM-D44b section use no historical third-party evidence. The evidence package and its Ashrak images Y-C010..012 ([intake-add5.md](../intake-add5.md) lines 55 and 59) are read only in the NM-D44b section.
 
 ## Method and tools
 
@@ -104,10 +104,68 @@ What A15 means:
 - String and property values inside decompressed map and Kismet packages (only name, import and export tables were swept).
 - `CookedData*.pak` and the client Lua for component names stored as text.
 - Retail spawn data or original server data (not in the repo).
-- The third-party evidence package and its images (NM-D44b, blocked).
+- The third-party evidence package and its images (read later, in the NM-D44b section).
 
 ## Hand-off
 
 - NM-D15 stays blocked. Nothing here changes D15-F1 or the owner options in [ashrak-weapon.md](ashrak-weapon.md).
-- NM-D44b (workbooks and images Y-C010..012) may add historical evidence. Under OD-2 that evidence would still have to meet the bar in "The current look" before any row changes.
+- NM-D44b (workbooks and images Y-C010..012) may add historical evidence. Under OD-2 that evidence would still have to meet the bar in "The current look" before any row changes. It did not meet that bar (next section).
 - R3 (female body sets on the `AR_G_Ashrak` seed rows) is a seed reconstruction the client does not support. It does not affect template 211, so it is recorded here and not changed.
+
+## The owner's references (NM-D44b)
+
+Packet NM-D44b, 2026-12-05. This compares template 211 against the owner's references in the evidence package: the Ashrak images Y-C010..012 and the two workbooks. **TEST ONLY / NOT TESTED LIVE**: a static read of an offline copy of the package. No image, workbook or transcript enters git; they are named here by id, file name and hash only. No script from the package was run; the workbooks and the archive index were read with stdlib Python under `-I`, from a scratch directory outside the extracted files.
+
+### Sources read
+
+The package is `SGW_24h_Review_Evidence_Paket.zip` (SHA-256 and size as recorded in [intake-add5.md](../intake-add5.md) § 5; not re-hashed here). Its members were hashed by this packet:
+
+| Member | Bytes | SHA-256 | C18 class | Read here |
+|---|---|---|---|---|
+| `SGW_Historical_Visual_Evidence_Archive.zip` | 25,471,593 | `82ECB9B518637D15A7F01BDB0F67E11C0E9DFD76CFCEAA033B2E5A774AB843E0` | Original concept artwork (the three Ashrak rows) | `Bildregister.json` rows Y-C010..012 and their previews `thumbs/Y-C010.jpg` .. `Y-C012.jpg` |
+| `SGW_NPC_Appearances_Legacy_plus_Cimmeria_2026-11-15.xlsx` | 413,696 | `EE919655034BAC28A120736DB6CEEDB3D455F0B56B5509F65A667AB525F11363` | Current Cimmeria implementation (a transcription of repo seeds at pinned commits; the intake calls it a third-party research workbook) | every sheet, for `ashrak` and template ids 211, 1397, 1536 |
+| `SGW_NPC_Combat_Abilities_Full_Reaudit_2026-11-24.xlsx` | 456,984 | `8A740DB9047D34BFB794510542D79F77A1B198FB209FC1F5A2F24A4831EFF2DD` | Current Cimmeria implementation (as above) | every sheet, same search |
+| `SGW_24h_Review_Evidence_Addendum.md` | 7,641 | `4A3F254CE5A382FDA86389A5F088A4732F0DCC60BE4361420BB535F0F7081349` | n/a (review note) | the Y-C010..012 row |
+| `SGW_Claude_Evidence_Brief.md` | 11,470 | `C227BA7467471FF20DFB9AABF0BC836CA935153505C255A326CC54478615DA2E` | n/a (review note) | lead V10 |
+| `sgw_review_selected.jpg` | 232,202 | `AC309C91C644DB97E076246D53EB0C4BF699C78DD1ED0478B807F5FEF2179149` | Original concept artwork (a contact sheet of 20 previews) | the Y-C010..012 tiles |
+
+**Previews only.** The archive holds 734 previews (`thumbs/`) and 29 contact sheets, not the full images. The originals are in the owner's source ZIP `SGW_Concepts(1).zip`, which is not in the package, so the image hashes below are the registry's, not checked here (UNVERIFIED). Every observation is from a preview, about 15 KB each.
+
+### The three images (C18: Original concept artwork; STRONGLY INFERRED at most, for appearance only)
+
+| Id | Registry path and original size | Registry note | What the preview shows |
+|---|---|---|---|
+| Y-C010 | `armour-concept/goa'uld/SGW-Ashrak_T2-T3.jpg`, 480 x 600, SHA-256 `37652bec5c6a50d110c4b77b1071a9fba82a74332ba5c2c36435d4264ed8f66e` | "Ashrak tier 2/3 dark female outfits"; `template_status` unverified, `template_candidate` empty | Two female figures, front view, full head covering with a mask, dark body suit with orange accents, clawed gloves; one holds a curved blade. Branded concept sheet (Stargate Worlds header). |
+| Y-C011 | `armour-concept/goa'uld/SGW-Ashrak_T4-T5.jpg`, 480 x 600, SHA-256 `94942e1339576eeb11a4c84f486586109393ae6a2445f50d90edc2e65f08c222` | "Ashrak tier 4/5 dark female outfits"; same status | Same layout. Two female figures; the second suit is red-brown with gold lines; one holds a curved blade. |
+| Y-C012 | `armour-concept/goa'uld/ashrak.jpg`, 1416 x 590, SHA-256 `1a0261159a39d4e72036aa2effc11904a7d1438cd6f7609fe0e14ed189b9ac89` | "Five dark Ashrak outfit variants"; same status | Five figures side by side in a model-render style, all masked, dark suits with different accent colours (orange, green, gold, teal, red). No tier label. Body sex not decidable at preview size. |
+
+All three registry rows give source id SGW-H13, archive `SGW_Concepts(1).zip`, and `evidence_type` "design/asset presentation (not runtime proof)". None names a template, an NPC, a level or a zone.
+
+### Comparison with the client package and with template 211
+
+| # | Point | Owner's reference | Client (A rows) or seed (R rows) | Result and label |
+|---|---|---|---|---|
+| B1 | Number of tiers | Tiers T2..T5 in two file names; five variants in Y-C012 | `AR_G_Ashrak` has five tiers per slot, suffixes 100..500 (A2-A6) | Consistent. That concept tier N is client suffix N00 rests on the file names only: STRONGLY INFERRED |
+| B2 | Sex | Y-C010 and Y-C011 are female | Female meshes `GF_Ashrak_*` and female material instances exist (A8, A9), but every BodyComponent is male (A11) | The female designs reached mesh and material in the QA build, but no female component makes them wearable. Client half ORIGINAL CLIENT VERIFIED; the concept-to-`GF_` link STRONGLY INFERRED (names) |
+| B3 | Mask | Every figure is masked | Head tier AH1 uses slot `FaceMask` (A4) | Consistent; STRONGLY INFERRED. It does not pick a tier for 211 |
+| B4 | Blade | A curved blade in Y-C010 and Y-C011 | `WP_AshrakBlade_1A..5A` exist (A12); 211 carries the Elec ribbon (R1) | Not an appearance question; the weapon stays with NM-D20 and NM-D15. No change |
+| B5 | Male look | Y-C012 sex not decidable at preview size | The only wearable Ashrak parts are male (A2-A7) | Whether Y-C012 shows the male set: UNRESOLVED (needs the full-size original) |
+| B6 | Colours and materials | Accent colours per tier | `Ashrak_torso100_MI` .. `500_MI` and the `Ashrak_*` textures (A6, A8, A10) | Not compared: the textures were not decoded or viewed. UNVERIFIED |
+| B7 | Tie to template 211 | None: no image names a template or NPC | 211 is base `BS_GoauldMale` parts plus the ribbon (R1) | No tie. UNRESOLVED |
+
+### The workbooks (C18: Current Cimmeria implementation)
+
+Both workbooks transcribe repo seeds at pinned commits (`4b8dea9f2`, the 2026-03-02 legacy seed, and `21329df89`, 2026-11-09). They hold no original client or server data for the Ashrak.
+
+- **Template 211 is a 2026 Cimmeria addition.** The appearances workbook (`All NPC Looks` row 168, `Cimmeria NPCs` row 43) gives 211 the data tier "Cimmeria-added (post-baseline)", the same seven components as today's seed, and the note "origin of specific look not fully verified". Checked against git: `git show 4b8dea9f2:db/resources/Entities/Seed/entity_templates.sql` has no template 211 and no `Ashrak` string; 211 first appears in `77ca711c9` (2026-09-17, Harset H11), whose seed comment reads "INFERRED: components cloned from template 158 (GoauldMale base); no Ashrak art assignment survives". CURRENT CIMMERIA IMPLEMENTATION; the look itself is RECONSTRUCTED, as the seed comment says.
+- **No template in either snapshot wears an Ashrak part.** Neither `Component Library` (legacy) nor `Cimmeria Component Map` lists an `AR_G_Ashrak` component. Checked against git: the legacy `body_components.sql` at `4b8dea9f2` has the 25 `AR_G_Ashrak` component rows, and no template at that commit uses one. CURRENT CIMMERIA IMPLEMENTATION (seed at those commits).
+- **Template 1397** is not in either workbook: it was added on 2026-12-02 (`b08ae0c82`, NM-D11), after both were made. Template 1536 is `Display Lineup` row 126 (appearances) and row 128 (reaudit), "display/test only", the same look as 211.
+- **Stale ability set.** The reaudit workbook lists 211 with ability set 5 (712, 711). Today's seed has set 4 (NR-32b, `entity_templates.sql` comment above line 875). Not an appearance point; recorded only so nobody reads the workbook as current.
+- **Developer statement.** The reaudit workbook (`2026 Historical Sources` row 2, `2026 Dev Worklist` ASH-01) cites a 2008-09-22 GameSpot developer Q&A for "Ashrak dagger uses stealth/snares". C18: Contemporary developer statement, seen second-hand through the workbook; the article was not opened here (UNVERIFIED). It is about weapons and abilities, not the look, and it names no template. It belongs to NM-D15 and NM-D20; nothing is changed.
+
+### Result
+
+- **No appearance change is proposed** (D44-2). None of the owner's references is ORIGINAL CLIENT VERIFIED evidence that ties a body set or component list to template 211. Concept art can reach STRONGLY INFERRED for appearance at most (contract C18), and these images name no NPC. Template 211, 1397 and 1536 keep their look.
+- **New finding.** The female Ashrak concepts (Y-C010, Y-C011) match the female `GF_Ashrak_*` meshes and materials that the client ships without a female BodyComponent (B2). This explains why the package holds female art, and fits the "huntress Ashrak" dialog line (R12). It does not upgrade R3: the female half of the seed's `AR_G_Ashrak` rows stays RECONSTRUCTED, because the client still has no female BodyComponent.
+- **What would change the answer.** An original record naming a component list for 211 or an Ashrak NPC: property strings in decompressed map or Kismet packages, the `CookedData*.pak` files or client Lua, or original server data (all in "Not searched"). Full-size originals of Y-C012 could settle B5, and decoded `Ashrak_*` textures could settle B6, but neither would tie a tier to 211.
+- **NM-D15.** Both research packets OD-2 asked for (NM-D44 and NM-D44b) are now done, and neither found evidence for a change. Whether NM-D15 moves is the orchestrator's call.
