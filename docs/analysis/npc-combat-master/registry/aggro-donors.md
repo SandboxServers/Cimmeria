@@ -2,13 +2,13 @@
 
 > Type: reference. Audience: NM-S03b and NM-S03c implementers, the owner (D-NM61), and the NM-D24 dossier. Packet: NM-S03a (docs only, donor research). Inputs: [aggro-presentation.md](aggro-presentation.md) (NM-S02), [state-transitions-aggro.md](../re/state-transitions-aggro.md) (NM-S01), the event seeds under `db/resources/Events/Seed/`, [creature-animation-path.md](../../../reverse-engineering/findings/creature-animation-path.md). Last updated: 2026-12-05.
 
-**Not tested in the game.** Static reading of seeds and repo docs only. No lab, no client launch, no Ghidra session (the Ghidra MCP had no running instance), no client bytes read or copied. Nothing here changes runtime behaviour.
+**Not tested in the game.** Static reading of seeds and repo docs only. No lab, no client launch, no live Ghidra session (the Ghidra MCP had no running instance); one read-only headless Ghidra run on an offline copy of the project kept outside the repo and the client tree (§ 2). Nothing here changes runtime behaviour.
 
 ## Summary
 
 - **One family has a `send` row: Human (template 24 and the humanoid bodies that share its AnimSets).** The donor is the existing event set 792 ("Signal rally source"), event 1001, sequence 1845, which plays only the `xSignalRally` body clip (no sound, no particle). Label STRONGLY INFERRED: the seed rows are exact, but that the clip is present in the NPC body's loaded AnimSets, and that a rally gesture reads as aggro, are both untested.
 - **Jaffa and Goa'uld humanoids** get the same donor as a **candidate**, route `send`, with one open check: `xSignalRally` must exist in the `JM_/JF_/GM_/GF_` animation packages (not checked here). If it does not, those rows become `wait-V00` (a new sequence).
-- **The equip-cue question is answered: no.** `UpdateCombatStanceWeaponSet` swaps the mesh's AnimSets and re-resolves the AnimTree; it contains no weapon-Kismet draw cue. Human, Jaffa and Goa'uld are therefore **not** `own`, and the equip cue is not an aggro presentation. See § 2.
+- **The equip-cue question is not closed: no evidence that the client plays it.** The documented body of `UpdateCombatStanceWeaponSet` swaps the mesh's AnimSets and re-resolves the AnimTree and shows no weapon-Kismet draw cue. The headless decompile of its callees `0x00e79fc0` and `0x00608320` (§ 2) shows no Kismet or sequence call in either body, but `0x00608320` makes an unresolved virtual call and two functions called by `0x00e79fc0` were not decompiled. STRONGLY INFERRED, not ORIGINAL CLIENT VERIFIED. Human, Jaffa and Goa'uld are therefore not `own` with route already sent. See § 2.
 - **Every non-humanoid family is `stance-only`**, because no cooked (event set, event) pair plays a creature clip, and D-NM39 forbids a human clip or sound on a creature. Two of them have a clip that could be the source of a new sequence (ScavDog, Straegis Beacon); those are the D-NM61 rows.
 - **D-NM61 is not decided here.** It is recorded as `BlockedDecision (owner)` in § 4.
 
@@ -32,14 +32,20 @@ Seed lookups (CURRENT CIMMERIA IMPLEMENTATION): set 792 name `event_sets.sql`; s
 
 | Family (templates) | Presentation | Set, event, sequence | Plays | Donor and package | Compatibility | Rationale | Route | Label |
 |---|---|---|---|---|---|---|---|---|
-| Human (24 NID Guard; humanoid hostile bodies) | `donor` | 792, 1001, 1845 | `xSignalRally` body one-shot, nothing else | the avatar clip itself; humanoid NPC bodies borrow the avatar AnimSets (`NPC_Human` holds no sequences, S01 § 3.2) | skeleton: human avatar (same family); body class human; size n/a | the only cooked pair found whose whole content is one human body clip | `send` | STRONGLY INFERRED (seed exact; presence on the NPC pawn and look in game untested) |
+| Human (24 NID Guard only; other hostile humanoid templates are not named by S01 § 6 and get no row until checked per template) | `donor` | 792, 1001, 1845 | `xSignalRally` body one-shot, nothing else | the avatar clip itself; humanoid NPC bodies borrow the avatar AnimSets (`NPC_Human` holds no sequences, S01 § 3.2) | skeleton: human avatar (same family); body class human; size n/a | the only cooked pair found whose whole content is one human body clip | `send`, pending the `HM_` package check (open item 1); else `wait-V00` | STRONGLY INFERRED (seed exact; presence on the NPC pawn and look in game untested); package presence UNRESOLVED |
 | Jaffa (`JM_`/`JF_` bodies) | `donor` (candidate) | 792, 1001, 1845 | as above | as above | Jaffa bodies also borrow avatar AnimSets (S01 § 3.2); `xSignalRally` in `JM_/JF_Animation.upk` not checked | same body class as the clip's owner (humanoid) | `send`, pending the package check; else `wait-V00` | STRONGLY INFERRED; package presence UNRESOLVED |
 | Goa'uld (210, 1404, 1545) | `donor` (candidate) | 792, 1001, 1845 | as above | as above | `GM_/GF_` packages not checked | as Jaffa | `send`, pending the package check; else `wait-V00` | STRONGLY INFERRED; package presence UNRESOLVED |
 | Ashrak (211) | `stance-only` | none | none | none | body rig not traced here | no clip or pair found | not applicable | UNRESOLVED (body not traced) |
 | Unas (105-110, 132-137) | `stance-only` | none | none | none | body rig not traced | no clip found (S01 § 6) | not applicable | UNRESOLVED |
 | DroneTank (4, 145, 1563) | `stance-only` | none | none | none | | `MOB_CA_DroneTank` has no alert clip (S01) | not applicable | ORIGINAL CLIENT VERIFIED (absence of clip), C15 `not found by the searches performed` |
 | Malfunctioning Drone (1396; 69 is peaceful) | `stance-only` | none | none | none | | `mob_caDroneFlyer` has idle and hover only (S01) | not applicable | as above |
-| Ancient Drone (81), BattleWalker (70), Fighter (78), Titan (79), Carnosaur (71), Lenny (73, 1557), AMBRat (74), Rhinolion (75), Twilla Tree (80), Android (1562) | `stance-only` | none | none | none | | no clip or sound found (S01 § 6) | not applicable | as above |
+| Ancient Drone (81) | `stance-only` | none | none | none | | no clip or sound found (S01 § 6) | not applicable | as above |
+| BattleWalker (70) | `stance-only` | none | none | none | | no clip or sound found (S01 § 6) | not applicable | as above |
+| Straegis Fighter (78), Titan (79) | `stance-only` | none | none | none | | no clip or sound found (S01 § 6) | not applicable | as above |
+| Carnosaur (71) | `stance-only` | none | none | none | | no clip or sound found (S01 § 6) | not applicable | as above |
+| Lenny (73, 1557) | `stance-only` | none | none | none | | no clip or sound found (S01 § 6) | not applicable | as above |
+| AMBRat (74), Rhinolion (75), Twilla Tree (80) | `stance-only` | none | none | none | | no clip or sound found (S01 § 6) | not applicable | as above |
+| Android (1562) | `stance-only` | none | none | none | | no clip or sound found (S01 § 6) | not applicable | as above |
 | ScavDog (76) | `stance-only` now; `own` candidate | none | own clip candidate: `mob_scav` shake (sequence name only) | none | own body | a one-shot would need a new sequence row; route not established | `wait-V00` | STRONGLY INFERRED (clip name from S01; use as aggro untested) |
 | Straegis Beacon (77, 1568) | `stance-only` now; `own` candidate | none | own clips `Activate`, `Wakeup_*` | none | own body | clips exist but nothing starts them; set 1502 plays only a particle effect, not the body clip | `wait-V00` (and see D-NM60) | STRONGLY INFERRED |
 | Microwave Emitter deployable (400) | `stance-only` | none | none | none | | C15 `not searched exhaustively` | not applicable | UNRESOLVED |
@@ -51,6 +57,7 @@ Sets rejected as donors, with the reason (all CURRENT CIMMERIA IMPLEMENTATION, f
 | Set (sequence) | Why not |
 |---|---|
 | 622 Intimidate source (1163) | plays `xShout` plus a particle effect (`PFX-Intimidate`) and an `abil_hum/unique/intimidation` sound: more than a body clip, and a human sound |
+| 793 Signal rally source #2 (1846) | same content as 792 (`xSignalRally` only, `KIS-SA_Effect_Source`, event 1001; `sequences_nvp.sql:1079-1081`); a second pair for the same clip, not chosen because 792 comes first |
 | 956 Vocal (shout) source (2075) | `xShout`, `PFX-vocal`, delayed effects: particle effect on top of the clip |
 | 944, 945, 947, 948 Vocal ability sources (2063, 2064, 2066, 2067) | ability effects of their own; no body clip content found in the name-value rows read |
 | 1502 Straegis Beacon activate (2827) | `Str-Beaconactivate` particle effect only; not the creature's `Activate` clip |
@@ -63,11 +70,12 @@ Not checked: the full name-value rows of every set in `event_sets.sql` (the keyw
 
 **Question.** Does the client play the weapon-owned equip cue (`HM-/JF-/GA-Equip_*`, `ComponentKismetData`) on the `BSF_InCombat` stance edge for humans, Jaffa and Goa'uld?
 
-**Answer: no evidence that it does; the traced function does something else.** Trace order followed: docs first. The Ghidra MCP had no running instance, so no live decompile was done.
+**Answer: no evidence that it does; the traced function does something else.** Trace order followed: docs first, then headless Ghidra. The Ghidra MCP had no running instance, so no live decompile was done.
 
+- Headless Ghidra, read-only, on an offline copy of the SGW project (`Probe.java` with `D:` and `X:` on both addresses; run 2026-12-05). `0x00e79fc0` only stores two bytes at `+0x3d0` and `+0x3d1`, from the results of two calls (`FUN_00dff430`, `FUN_00dff880`, not decompiled). `0x00608320` checks `+0x2a0` for null and makes one virtual call through slot `0x118` on that object (target not resolved). Neither body has a Kismet or sequence call in its decompile: answer no, for the bodies decompiled (ORIGINAL CLIENT VERIFIED, static). Callers: `0x00e79fc0` only from `UpdateCombatStanceWeaponSet`; `0x00608320` from `UpdateCombatStanceWeaponSet` and from the `USeqAct_FreezeThaw` action.
 - The edge reaches `GameBeing::onStateFieldUpdate` (`0x00e01c90`) and, on bit `0x08` only, `UpdateCombatStanceWeaponSet` (`0x00e7b4c0`). ORIGINAL CLIENT VERIFIED ([creature-animation-path.md § 1.3](../../../reverse-engineering/findings/creature-animation-path.md)).
 - That function refreshes the stance bytes, empties the mesh AnimSets array, re-adds each BodySet stance entry whose keys match, repeats for component meshes, then calls `0x00608320` to re-resolve the AnimTree. It contains no Kismet or sequence call in the documented body. ORIGINAL CLIENT VERIFIED (mechanism, per that finding).
-- Not traced: the callees `0x00e79fc0` and `0x00608320` are described, not decompiled here for any Kismet side effect. So the absence of an equip cue is STRONGLY INFERRED, not verified.
+- Not traced: `FUN_00dff430` and `FUN_00dff880` (callees of `0x00e79fc0`) and the target of the virtual call in `0x00608320`. So the absence of an equip cue is STRONGLY INFERRED, not verified.
 - The equip and unequip entries are `ComponentKismetData` owned by the weapon ([S01 § 3.2](../re/state-transitions-aggro.md)). What fires them (equip action, holster state `BSF_Holster` bit 8, or something else) is UNRESOLVED.
 
 **Consequence.** Human, Jaffa and Goa'uld are not `own` with route `already sent`. They have no equip-cue exemption, which is why § 1 gives them the set 792 donor candidate. [aggro-presentation.md](aggro-presentation.md) open items are updated with this answer. To close it as verified, decompile `0x00e79fc0` and `0x00608320` (re-lookup order: Ghidra MCP, then headless) or watch the lab client at the `BSF_InCombat` edge; both need the owner's go-ahead for lab use.
@@ -107,7 +115,7 @@ Options for the owner per row: accept `stance-only`, or approve the listed work.
 ## Open items
 
 - Check `xSignalRally` in the `HM_`, `JM_`, `JF_`, `GM_`, `GF_` animation packages (offline copies only), and whether the NPC body loads it.
-- Decompile `0x00e79fc0` and `0x00608320` for any Kismet side effect (closes § 2).
+- Resolve the virtual call in `0x00608320` and decompile `FUN_00dff430` and `FUN_00dff880` (callees of `0x00e79fc0`) to finish § 2.
 - Look at the cue in the lab once S03b and S03c exist; the owner's yes is needed for lab use.
 - Whether a rally gesture reads as aggro is a taste call for the D-NM39 owner decision per NPC; this record only lists the cue that exists.
 
