@@ -8,7 +8,7 @@
 Tags: **[H]** read in the primary page; **[M]** secondary, partial or not re-read; **[L]** inference or recommendation.
 ## 0. Licences of the reference wikis
 
-You cannot copy prose from any of these wikis into a wiki under a different licence. The SGW wiki should pick its own licence; that choice is still open (see 6(d)).
+You cannot copy prose from any of these wikis into a wiki under a different licence. The SGW wiki should pick its own licence; decided: CC BY-SA 4.0 (D-W23).
 
 | Wiki | Text licence | Platform | Source |
 |---|---|---|---|
@@ -492,8 +492,8 @@ Each banner adds a tracking category, and the infobox `status=` field sets the b
 **Data backend:**
 
 - Use Scribunto infoboxes with TemplateStyles and the switch-infobox pattern (OSRS) for multi-version subjects such as design vs emulator.
-- Store data with Cargo if it supports MW 1.47 at install time; otherwise SMW.
-- Bucket is attractive but less proven outside Weird Gloop. [L]
+- Store data with Bucket (D-IA3), Cargo as the fallback.
+- Bucket is less proven outside Weird Gloop, so it is tested on MariaDB first (D-IA5). [L]
 
 ### (c) Skin recommendation
 

@@ -3,7 +3,7 @@
 > **Type:** Design proposal
 > **Audience:** The owner, and whoever builds the wiki repo and its agents
 > **Last updated:** 2026-12-05
-> **Status:** Proposed. Built on round 6 of the [interview log](interview-log.md) (D-W13 to D-W19). The house style and skin come from the writing-style research and are asked in round 5. Nothing here is built.
+> **Status:** Proposed. Built on round 6 of the [interview log](interview-log.md) (D-W13 to D-W19). The house style and skin come from the writing-style research and are decided (D-W20 to D-W22). Nothing here is built.
 
 The owner wants the new public wiki repo to have an AI development harness like Cimmeria's. An orchestrator reads, asks questions and dispatches agents. Page writers and page designers produce the content. Other agents look after the solution from first build to retirement. This page says what is copied from Cimmeria, what each agent does, what it may touch on the live wiki, and where a human decides.
 
@@ -83,7 +83,7 @@ Each agent is a file in the wiki repo's `.claude/agents/`, with a fixed tool set
 | `ops` | Haiku | git, gh, worktrees, PRs, and the allowlisted wiki scripts; refuses anything else | The repo | no |
 | `infra-dev` | Sonnet | Compose files, the image, the inner Caddy, the VM baseline as code, CI workflows | The repo, by PR | no |
 | `upgrade-steward` | Sonnet | MediaWiki point and LTS upgrades, extension bumps, Renovate PRs, security advisories; writes the upgrade notes and the checkpoint-then-verify steps | The repo, by PR | no |
-| `security-reviewer` | Opus, read-only | Reviews every infra, auth, upload and permission change against [security-design.md](security-design.md) and the eight launch gates; runs the quarterly config audit | Review report | no |
+| `security-reviewer` | Opus, read-only | Reviews every infra, auth, upload and permission change against [security-design.md](security-design.md) and the 12 launch gates; runs the quarterly config audit | Review report | no |
 | `backup-warden` | Haiku | Checks backups ran, runs the scheduled restore drill on a scratch VM, reports the result | Report | no |
 
 ### Community and incidents

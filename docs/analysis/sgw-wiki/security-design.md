@@ -60,7 +60,7 @@ The colo host already runs the game server, the board, SigNoz, 15 self-hosted Gi
 | Non-root, read-only root filesystem | `user:`, `read_only: true`, writable `tmpfs` only for `/tmp` and the upload temp dir; `images/` the only writable volume | high (Compose features) / low (MediaWiki fit, to test) |
 | Drop capabilities | `cap_drop: [ALL]`, `no-new-privileges` (the board proxy already runs this way) | high |
 | Resource caps | `mem_limit`, `cpus`, `pids_limit` on every container, so a flood or a fork bomb can't starve the game server | high (Compose) / low (values) |
-| Own networks | A `wiki-internal` network (`internal: true`) for FPM, the database (MariaDB or MySQL, D-IA5), cache and job runner; only the inner web container joins the edge network; only the collector bridge joins `signoz-net` | high (Docker) |
+| Own networks | A `wiki-internal` network (`internal: true`) for FPM, the database (MariaDB or MySQL, D-IA5), cache and job runner; only the inner web container joins the edge network; the VM exports OTLP through the gateway Telemetry rule | high (Docker) |
 | **Egress allowlist** | The PHP containers can reach only `discord.com`, `github.com`, `api.github.com` and (if used) StopForumSpam and Turnstile. No route to the colo LAN, the gateway, the game server, Postgres, the board or the metadata of other stacks | low (mechanism to choose: an egress proxy or nftables on the Docker bridge) **GATE** |
 | No shared secrets | The wiki holds only its own: OAuth client secrets, `$wgSecretKey`, DB password, backup key. It never sees Key Vault credentials, the signing keys, the board's DNS service principal or the game DB | high (design rule) |
 | Upload path never executes | `images/` served by a static file server only, on its own hostname; no PHP handler there | high (MediaWiki Manual:Security) |
@@ -89,24 +89,24 @@ The VM's only job is to run the wiki stack. Everything it doesn't need is remove
 |---|---|
 | VM type | Generation 2, Secure Boot on (Linux template), virtual TPM, no legacy devices |
 | Hyper-V integration | Guest Services (host-to-guest file copy) off; no shared folders, no clipboard or enhanced session; only heartbeat, time sync and shutdown left on |
-| Network | Its own virtual switch or VLAN. Inbound: only the edge proxy, only to the web port. Outbound: only the allowlist in §3.2 plus OS updates and the backup target. No route to the colo LAN, the Hyper-V host's management interface or other VMs |
+| Network | A VLAN of its own on the existing external switch; no new switch. Inbound: only the edge proxy, only to the web port. Outbound: only the allowlist in §3.2 plus OS updates and the backup target. No route to the colo LAN, the Hyper-V host's management interface or other VMs |
 | Admin access | SSH keys only, no passwords, no root login, reachable only over the existing WireGuard VPN, never from the internet; Hyper-V console as break-glass |
 | OS | Minimal Debian stable, no desktop, nothing installed beyond Docker (or rootless Podman), the firewall and the log shipper; automatic security updates; AppArmor on |
 | Host firewall | nftables default-deny in both directions, as a second layer behind the virtual switch |
 | Disk | Encrypted virtual disk; `images/` and the database on a separate data disk so the OS disk can be rebuilt from code |
-| Secrets | Only the wiki's own, fetched from Key Vault at deploy time into 0600 files; the VM holds no credential that can read Key Vault afterwards |
+| Secrets | Only the wiki's own, fetched from Key Vault by the owner from a workstation at deploy time into 0600 files; the VM has no Key Vault egress and holds no credential that can read it |
 | Integrity and audit | auditd on logins, sudo, and changes to Docker and firewall config; logs shipped off the VM to SigNoz immediately, so an intruder can't erase them |
-| Snapshots | Hyper-V checkpoint before every upgrade, kept until the upgrade is verified; never a substitute for off-host backups |
+| Snapshots | Hyper-V checkpoint (standard type, since VSS is off) before every upgrade, kept until the upgrade is verified; never a substitute for off-host backups |
 | Rebuild | The VM is disposable: a fresh one from the public repo plus secrets plus the latest backup is the documented recovery path |
 
 ### 3.6 What node3 changes (D-W24)
 
 | Fact about node3 | Consequence for the wiki VM | Confidence |
 |---|---|---|
-| Other people's VMs run there, and the runner notes say "never touch Hyper-V, the VMs or the network settings" | Creating a VM and a virtual switch there is a change to a shared host. It needs the owner's explicit go-ahead and whoever administers the other VMs; this plan only prepares the commands | high (README, project memory) |
-| Three CI runner services run there as the non-admin `gha-runner` account; until 2026-10-11 `BUILTIN\Users` could read VM disks in the Hyper-V storage folders | The wiki VM's disk and config folders must get the same inherited DENY for `gha-runner` (re-run the runner `setup.ps1`, which enumerates every VM's folders, then verify with a read attempt as the account). This becomes **launch gate 11** | high (memory: the ACL fix and its check) |
+| Other people's VMs run there, and the runner notes say "never touch Hyper-V, the VMs or the network settings" | Creating a VM there (on a VLAN of the existing external switch; no new switch) is a change to a shared host. The owner approved it for after the plan merges (R5-3); this plan only prepares the commands | high (README, project memory) |
+| Three CI runner services run there as the non-admin `gha-runner` account; until 2026-10-11 `BUILTIN\Users` could read VM disks in the Hyper-V storage folders | The wiki VM's disk and config folders must get the same inherited DENY for `gha-runner` (apply the same `icacls` deny to the new VM folder before any disk is created, or run the runner `deploy.ps1`; then verify with a read attempt as the account). This becomes **launch gate 11** | high (memory: the ACL fix and its check) |
 | Runner jobs run PR code (same-repo PRs; forks and Dependabot go to hosted runners) | A runner job is untrusted code on the same host. Beyond the ACL: the wiki VM's switch is not reachable from the host's runner network path, and the VM accepts SSH only over the VPN | high (routing rule in the README) / low (design) |
-| A Hyper-V host administrator can read any guest's memory and disks | The VM cannot defend against node3's own administrators. Encryption inside the guest (LUKS bound to the virtual TPM) protects a copied disk file, not a host admin. So the list of node3 administrators is part of the wiki's trust boundary and is asked in round 5 | high (Hyper-V trust model) |
+| A Hyper-V host administrator can read any guest's memory and disks | The VM cannot defend against node3's own administrators. Encryption inside the guest (LUKS bound to the virtual TPM) protects a copied disk file, not a host admin. So the list of node3 administrators is part of the wiki's trust boundary; decided: the owner only (R5-1) | high (Hyper-V trust model) |
 | Windows host, Linux guest | Generation 2 with the "Microsoft UEFI Certificate Authority" Secure Boot template for Debian | high (Hyper-V docs) |
 | The host already reaches Redis on node2 through a UniFi gateway rule | The wiki VM gets its own VLAN or switch and gateway rules of its own (inbound only from the edge proxy; outbound only the allowlist). None of node3's existing rules are reused | low (design) |
 
@@ -189,13 +189,13 @@ The **Moderation** extension is still installed, with the edit queue **off**. It
 
 ### 6.2 Bot-owned data
 
-The import bot writes game data from `db/resources/` into marked blocks or Cargo tables. Those blocks are protected, and AbuseFilter rejects human edits inside them. Corrections go through a GitHub issue or a seed change, the same path as the game. This is the single most effective defence against T2. *Low (design; the generated-block pattern already exists in `tools/docs-gen/`).*
+The import bot writes game data from `db/resources/` into marked blocks or Bucket tables. Those blocks are protected, and AbuseFilter rejects human edits inside them. Corrections go through a GitHub issue or a seed change, the same path as the game. This is the single most effective defence against T2. *Low (design; the generated-block pattern already exists in `tools/docs-gen/`).*
 
 ### 6.3 Our own agents (T11)
 
 Cimmeria's agents and the import bot treat wiki text as **data, never instructions**, the same rule the project already applies to the agent board. The bot reads only its own blocks and structured data, writes with a bot password scoped to edit only, and never follows links or acts on prose. *Low (design).*
 
-The harness's writers, designers and patrol assistant publish live (D-W13), so they read community-written pages. The limits are in [harness-design.md § Live wiki powers](harness-design.md#live-wiki-powers): edit-only bot passwords, no delete or block rights, every edit tagged `ai-agent`, templates and CSS only through reviewed PRs (D-W14), and an incident agent that detects and pages but acts on nothing (D-W17). An instruction planted in a page can therefore at worst produce a bad edit that is labelled, patrolled and revertible. *Low (design).*
+The harness's writers, designers and patrol assistant publish live (D-W13), so they read community-written pages. The limits are in [harness-design.md § Live wiki powers](harness-design.md#5-live-wiki-powers): edit-only bot passwords, no delete or block rights, every edit tagged `ai-agent`, templates and CSS only through reviewed PRs (D-W14), and an incident agent that detects and pages but acts on nothing (D-W17). An instruction planted in a page can therefore at worst produce a bad edit that is labelled, patrolled and revertible. *Low (design).*
 
 ## 7. Uploads
 
@@ -215,7 +215,7 @@ The harness's writers, designers and patrol assistant publish live (D-W13), so t
 | Control | Where | Confidence |
 |---|---|---|
 | Per-IP rate limits: tight on dynamic paths (`index.php` with `action`, `diff`, `oldid`, `Special:`, API), loose on `/wiki/` page reads | inner Caddy (`caddy-ratelimit`) | high (plugin) / low (values) |
-| Expensive pages (history, diffs, RecentChanges, WhatLinksHere, Cargo queries) restricted for anonymous readers | CrawlerProtection or Lockdown | high (MediaWiki crawler manual) |
+| Expensive pages (history, diffs, RecentChanges, WhatLinksHere, Bucket queries) restricted for anonymous readers | CrawlerProtection or Lockdown | high (MediaWiki crawler manual) |
 | Anonymous page views served from cache | parser cache plus object cache; file cache optional | high |
 | Automatic bans from the access log | fail2ban or CrowdSec | high (options) |
 | **Anubis** proof-of-work challenge, *off by default*, switchable on for dynamic paths only (so search engines and the Wayback Machine still read `/wiki/`) | inner Caddy | high (exists); MediaWiki's own manual notes it was reported cracked in 2025, so it is a speed bump |
@@ -245,7 +245,7 @@ Traces (MediaWiki's built-in OpenTelemetry config), JSON logs and Caddy access l
 |---|---|---|
 | DMCA safe harbour | Register a designated agent with the US Copyright Office ($6, renew every 3 years), publish a takedown and counter-notice page, act fast | high |
 | CSAM | Written procedure: don't redistribute, take down and suppress, preserve for 1 year, report to the NCMEC CyberTipline, ban. No duty to scan; the queue and the account gates are the structural control | high (18 U.S.C. § 2258A) |
-| Licence | Text under CC BY-SA 4.0; screenshots and icons as non-free files with a rationale | high (licence facts) / low (choice, round 5) |
+| Licence | Text under CC BY-SA 4.0; screenshots and icons as non-free files with a rationale | high (licence facts) / decided (D-W23) |
 | Privacy | Policy covering provider data received, IP retention, CheckUser, SigNoz, third parties (CAPTCHA, StopForumSpam) and account deletion | high (Breyer: dynamic IPs are personal data) |
 
 Not legal advice. D-W12: the owner holds the admin and legal roles, including the DMCA agent registration; 2 to 4 Discord regulars become moderators with provider MFA required.

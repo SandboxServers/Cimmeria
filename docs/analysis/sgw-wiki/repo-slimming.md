@@ -3,7 +3,7 @@
 > **Type:** Explanation and plan (no packets yet)
 > **Audience:** The owner, the orchestrator and the architect who slices the follow-up campaigns
 > **Last updated:** 2026-12-05 (main at `2019922fe`)
-> **Builds on:** [repo-split study](../repo-split/README.md) (2026-10-26, uncommitted on `main`), which recommended staying in one repository until a reason was measured.
+> **Builds on:** the repo-split study (2026-10-26, a local uncommitted folder, not in this PR), which recommended staying in one repository until a reason was measured.
 
 Confidence tags: **high** means read or counted from the source named; **medium** means a reading that could be off at the edges, or a vendor feature not yet tried here; **low** means design or inference.
 
@@ -28,18 +28,18 @@ Counted with `git ls-files` on 2026-12-05. *High.*
 | `frontend/`, `src-tauri/` | 73, 16 | `cimmeria-app`, the Tauri content editor | `cimmeria-tools` |
 | `tools/ContentEditor`, `SceneEditor`, `ServerEd`, `map-lab`, `minigame-swf` | 74, 49, small | Desktop authoring and asset tools | `cimmeria-tools` |
 | `tools/build-lane`, `agent-skills`, `docs-gen`, `token-profile`, `build-metrics`, `build-hygiene`, `crate-graph`, `spec-lint`, `main-red`, `dev-drive` | 71, 13, 8, 143, 2, 2, 3, 3, 1, 3 | The workflow kit: build lane, worktree and ship scripts, skill sync, profiling | `cimmeria-workflow` |
-| `tools/ci-runners`, `tools/signoz` | 17, 6 | Colo runner and telemetry deployment | `cimmeria-workflow` or a private ops repo (D-S6) |
+| `tools/ci-runners`, `tools/signoz` | 17, 6 | Colo runner and telemetry deployment | `cimmeria-workflow` (D-S6) |
 | `tools/ability_mechanics`, `ability_trees`, `crafting`, `content-release`, `re`, `telemetry-coverage`, `testhost`, `client-patches` | small | Tools that read or generate server internals | **Stay** (the study's rule: tools stay with what they inspect) |
 | `bootstrap/` | 35 | One-command clone-to-running-server setup | **Stays** (server onboarding) |
 | `docs/analysis/` | 1,414 in 75 campaign folders | Campaign ledgers, worknotes, studies | **Leave** (§ 3 and § 4) |
 | `docs/drafts/` | 100 | Bible chapter drafts | Wiki (`Dev:` namespace) |
 | `docs/reverse-engineering`, `gameplay`, `content`, `guides`, `client`, `engine` | 187, 30, 21, 32, 15, 19 | RE findings, game-system explanations, player and contributor guides | Mostly wiki; see § 2 |
-| `docs/protocol`, `architecture`, `operations`, `testing`, `agents`, `security-audit`, `technical` | 15, 51, 22, 17, 10, 19, 17 | Contracts and contributor docs | **Stay** |
+| `docs/protocol`, `architecture`, `operations`, `testing`, `agents`, `security-audit`, `technical` | 15, 51, 22, 17, 10, 19, 17 | Contracts and contributor docs | **Stay**; `protocol` until S9, then generated from code (D-S7a) |
 | `.claude/agent-memory/` | 805 | Committed agent facts | Split (see [agent-user-pages.md](agent-user-pages.md)) |
 | `db/`, `entities/`, `data/cache`, `data/spaces`, `docker/`, `fuzz/` | 553, 48, 21, 51, 32, 4 | Seeds, defs, server data, container | **Stay** |
 | `data/client-patches/` | 54 | Patch specs and the login overlay content | D-S3 (study D-RS3) |
 
-The file counts are not the size story: the study measured `data/spaces/` at 198 MB of a 448 MiB pack ([repo-split F16](../repo-split/README.md#1-facts)). That stays with the server unless the owner picks Git LFS or a release artifact (study D-RS6).
+The file counts are not the size story: the study measured `data/spaces/` at 198 MB of a 448 MiB pack (repo-split study F16). That stays with the server unless the owner picks Git LFS or a release artifact (study D-RS6).
 
 ## 2. The target layout
 
@@ -49,7 +49,7 @@ The file counts are not the size story: the study measured `data/spaces/` at 198
 | **`cimmeria-launcher`** | Desktop launcher workspace, `launcher-core`, `patchset`, and (D-S3) the client-side crates and patch content | Signed installer and updater | New |
 | **`cimmeria-tools`** | `cimmeria-app` (Tauri editor), the C# editors, `map-lab`, `minigame-swf` | Tool releases | New |
 | **`cimmeria-workflow`** | The workflow kit: build lane, `mk-`/`rm-worktree`, `ship.py`, docs-gen engine, skill sync, token profiling, shared agent definitions and hooks | Tagged; installed per machine | New |
-| **`sgw-wiki`** | The wiki stack, templates, modules, skin, import bot and its harness (this dossier) | Wiki image to GHCR | New (D-W4) |
+| **`cimmeria-wiki`** (name proposed) | The wiki stack, templates, modules, skin, import bot and its harness (this dossier) | Wiki image to GHCR | New (D-W4) |
 
 The owner's rule "campaigns must not go into another repository" applies to the ledgers. Code moving to its own release unit is the split the owner asked for. *High (owner's words), low (the repo list is a proposal).*
 
@@ -57,8 +57,8 @@ The owner's rule "campaigns must not go into another repository" applies to the 
 
 | Stays in `Cimmeria/docs` | Moves to the wiki |
 |---|---|
-| `protocol/` (the `wire` crate's `doc_conformance` test reads it, [repo-split C6](../repo-split/README.md#3-question-2-the-interdependencies-and-how-to-cut-them)), `architecture/`, `operations/`, `testing/`, `agents/`, `security-audit/` | `gameplay/`, `content/`, player `guides/`, `drafts/` (bible chapters), `project-status.md` and `gap-analysis*` (they become wiki status pages) |
-| The RE **dispatch tables** and any finding a test or a code comment cites by path | RE narrative findings, as `RE:` pages with the evidence tiers |
+| `protocol/` until S9, then removed (D-S7a; today the `wire` crate's `doc_conformance` test reads it, repo-split study C6), `architecture/`, `operations/`, `testing/`, `agents/`, `security-audit/` | `gameplay/`, `content/`, player `guides/`, `drafts/` (bible chapters), `project-status.md` and `gap-analysis*` (they become wiki status pages) |
+| The RE **dispatch tables** until S9 (then generated from code, D-S7a), and any finding a test or a code comment cites by path | RE narrative findings, as `RE:` pages with the evidence tiers |
 
 The RE line needs care: CLAUDE.md tells every agent to check `docs/` before Ghidra. If RE findings move to the wiki, the `re-lookup` skill must read the wiki's `RE:` namespace through the API first. That is a dependency of the server harness on the wiki being up, so the server repo keeps a generated, read-only snapshot of the `RE:` namespace if the owner wants offline lookups (D-S7). *Low (design).*
 
@@ -163,6 +163,7 @@ Each step is a campaign the architect slices. None starts before the in-flight l
 | S6 | Wiki-bound docs move once the wiki is live, as `Dev:`, `RE:` and game pages | Wiki launch gates passed ([security-design.md](security-design.md)) |
 | S7 | Dead-code scan and removal packets (§ 3.3) | Ongoing |
 | S8 | **Status export**: CI generates a JSON file per game system (handlers, tests, seed tables, open issues) from the repo. It feeds the generated `Dev:` status pages and answers agents' "what works?" without any hand-written page ([knowledge-management-review.md § 3.2](knowledge-management-review.md#32-a-public-mediawiki-for-reader-facing-knowledge-kept-but-delete-the-wiki-changes-the-dev-and-re-side)). Can run in parallel with S1 | The status pages build from it |
+| S9 | **Protocol inversion** (D-S7a): the Rust name tables and `.def` files become the source; `doc_conformance` and `tools/wire_decoder_codegen.py` read code, the protocol pages are generated for the wiki, and the `docs/protocol/` tables are removed. A dependency of wiki campaign W5 ([README.md](README.md#order-of-work)) | No test or tool reads `docs/protocol/` |
 
 ## 6. Decisions for the owner
 
@@ -173,7 +174,7 @@ Decided in round 8 ([interview-log.md](interview-log.md#round-8-every-open-decis
 | D-S1 | Campaign tracking | GitHub Issues with sub-issues and a Project / wiki `Project:` pages | Issues (§ 4.1) |
 | D-S2 | Old ledgers | Tag and delete, with a wiki index / convert to closed issues / keep in the repo | Tag and delete |
 | D-S3 | What goes with the launcher | Launcher only / plus `client-launch` and `start32` / plus the DLLs, client telemetry and patch content | Plus the DLLs and client telemetry: they run on the player's machine and ship in the launcher's release |
-| D-S4 | The lab | Stays with the server / client-side daemon and CLI move with the launcher, `lab-mcp` stays | Stays until its 29 repo-path reads are cut ([repo-split F12](../repo-split/README.md#1-facts)) |
+| D-S4 | The lab | Stays with the server / client-side daemon and CLI move with the launcher, `lab-mcp` stays | Stays until its 29 repo-path reads are cut (repo-split study F12) |
 | D-S5 | Number of new repos | Launcher, tools, workflow as three / launcher and one "everything else" | Three: their release cadences differ |
 | D-S6 | Colo runner and SigNoz deploy code | Public workflow repo / private ops repo next to `agent-board` | Private: it describes colo hosts |
 | D-S7 | RE findings | Wiki only / wiki plus a generated read-only snapshot in the server repo | Wiki plus snapshot, so `re-lookup` works offline |

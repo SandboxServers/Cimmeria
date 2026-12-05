@@ -44,7 +44,7 @@ The owner asked for a second, wider look (D-IA1). The test for a namespace stays
 | Players who want numbers | `Calculator:` | **Added** (owner). OSRS keeps calculators apart because they are tools, not articles, and are edited only through the repo |
 | Players without GitHub | `Feedback:` | **Added** (owner). The Guild Wars wiki had one; ours feeds GitHub Issues through a moderator-gated bot |
 | Player guilds | `Guild:` | Offered, not chosen. Guild pages go in `User:` subpages of a guild officer if wanted |
-| New contributors and agents | `Draft:` | Offered, not chosen. The Moderation extension already holds new users' edits, and agents draft in git |
+| New contributors and agents | `Draft:` | Offered, not chosen. The Moderation queue is off by default (D-W10), and agents draft in git |
 | Community events | `Event:` | Offered, not chosen. Events are `Update:` pages or main-namespace pages in an events category |
 | Translators | Translate extension's language subpages | Not needed: English only (D-IA1b) |
 | Server hosts running their own Cimmeria | `Hosting:` | Folded into `Dev:` as a `Dev:Hosting/` subtree; same writers, too few pages for a namespace |
@@ -58,7 +58,7 @@ The owner asked for a second, wider look (D-IA1). The test for a namespace stays
 
 The final list has eleven custom namespaces plus `Map:`. *Low (judgement); high for the OSRS and Guild Wars precedents.*
 
-**The evidence tiers cross namespaces.** A main-namespace ability page states what the 2009 data says (labelled `RECONSTRUCTED` where it comes from the Giza seed), what Cimmeria does today (`CIMMERIA`, "as of <date>"), and links to the `RE:` page that proves a mechanic. The style guide's four tiers apply everywhere ([writing-and-design.md](writing-and-design.md)).
+**The evidence tiers cross namespaces.** A main-namespace ability page states what the client's data says (CME's cooked data, or `RECONSTRUCTED` where it comes from the Giza seed), what Cimmeria does today (`CIMMERIA`, "as of <date>"), and links to the `RE:` page that proves a mechanic. The style guide's four tiers apply everywhere ([writing-and-design.md](writing-and-design.md)).
 
 ## 2. Page types: 55 in 8 families, not 10
 
@@ -150,7 +150,7 @@ The ten layouts in [writing-and-design.md § 6](writing-and-design.md#6-recommen
 | Server release | `Update:` | Release notes | Generated |
 | System status | `Dev:` | `project-status.md`, gap analysis | One page per game system: works, partial, missing, with the date |
 | RE finding | `RE:` | `docs/reverse-engineering/findings/` | Evidence tier and citation per claim |
-| Protocol message | `RE:` | `docs/protocol/` dispatch tables | Generated mirrors; the repo stays the source |
+| Protocol message | `RE:` | The Rust name tables and `.def` files | Generated from code (D-S7a); the repo tables are removed in S9 |
 | Entity type | `RE:` | `entities/defs/` | Generated from the `.def` files |
 | Design-intent chapter | `Dev:` | `docs/drafts/spec/` | The bible chapters |
 | Contributor tool | `Dev:` | The tools catalogue | How to use each public tool |
@@ -163,7 +163,7 @@ The ten layouts in [writing-and-design.md § 6](writing-and-design.md#6-recommen
 
 Status banners and lifecycle templates (the GW2W pattern) apply to every type: `{{Unimplemented}}` for content that exists in the data but not in Cimmeria, `{{Cut content}}` for content the 2009 game never shipped, `{{Cimmeria behaviour}}` for behaviour that differs from the design. *High (seed tables listed; the counts from local-inventory), low (the type list).*
 
-**What decides whether a type gets pages at launch** is round 5's launch-content question. Defining a type costs one template and one layout page; filling it is a content campaign.
+**What decides whether a type gets pages at launch** is decided: R5-5. Defining a type costs one template and one layout page; filling it is a content campaign.
 
 ## 3. Structured data
 

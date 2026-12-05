@@ -54,14 +54,18 @@ The `cimmeria.app` zone in resource group `cimmeria` is ours ([local-inventory.m
 ```powershell
 # Confirm the zone again, then reuse the edge address the board already points at.
 az network dns zone show -g cimmeria -n cimmeria.app --query name -o tsv      # must print cimmeria.app
+$ErrorActionPreference = 'Stop'
 $edge = az network dns record-set a show -g cimmeria -z cimmeria.app -n board --query "ARecords[0].ipv4Address" -o tsv
+if (-not $edge) { throw 'no edge address' }
 
 foreach ($name in 'wiki', 'wiki-files') {
-    az network dns record-set a create -g cimmeria -z cimmeria.app -n $name --ttl 3600
+    # Refuse to overwrite a record that already exists: it may not be ours.
+    if (az network dns record-set a show -g cimmeria -z cimmeria.app -n $name 2>$null) { throw "$name already exists" }
+    az network dns record-set a create -g cimmeria -z cimmeria.app -n $name --ttl 300
     az network dns record-set a add-record -g cimmeria -z cimmeria.app -n $name --ipv4-address $edge
 }
 
-# Undo
+# Undo (only records this block created; TTL 300 so it takes effect quickly; raise to 3600 once stable)
 foreach ($name in 'wiki', 'wiki-files') { az network dns record-set a delete -g cimmeria -z cimmeria.app -n $name --yes }
 ```
 
@@ -73,7 +77,7 @@ One block in `deploy/board-proxy/Caddyfile`, next to `board`. Certificates come 
 wiki.cimmeria.app, wiki-files.cimmeria.app {
 	# same tls { dns azure ... } block as the board site
 	request_body {
-		max_size 100MB
+		max_size 6MB
 	}
 	reverse_proxy {$WIKI_UPSTREAM} {
 		header_up X-Forwarded-For {remote_host}
@@ -82,15 +86,28 @@ wiki.cimmeria.app, wiki-files.cimmeria.app {
 }
 ```
 
-Install with the board's own tooling: `deploy/deploy.sh diff proxy`, review, then `deploy/deploy.sh apply proxy`. Undo: remove the block and apply again. The inner Caddy on the VM trusts only the edge's address for forwarded headers (launch gate 2).
+Install with the board's own tooling: `deploy/deploy.sh diff proxy`, review, then `deploy/deploy.sh apply proxy`. Undo: remove the block and apply again. The inner Caddy on the VM trusts only the edge's address for forwarded headers (launch gate 2). The 6 MB limit is the 5 MB upload cap plus form overhead; any larger sysop-only import limit lives in the inner Caddy behind login. Before `apply`, run `caddy validate` with the proxy's env loaded, so an unset `WIKI_UPSTREAM` can't take the board down.
+
+**Testing the gates before DNS exists.** Gates 2, 3 and 9 need traffic through the edge. Apply the site block first (no DNS record yet, so nobody can reach it by name), then test from a workstation with `curl --resolve wiki.cimmeria.app:443:<edge>` and the same for `wiki-files`. The certificate is issued by DNS-01, which needs no A record. The DNS records are created last.
 
 ### The VM on node3 (W2, approved for after this plan merges)
 
 Run on node3 in an elevated PowerShell by the owner, the only node3 administrator. It creates one VM and attaches it to the **existing** external switch with a VLAN tag; it creates no switch and changes no other VM or host setting. `$root` is a new folder on one of the Hyper-V data drives; `$switch` is the existing external switch's name; `$vlan` is the new wiki VLAN id.
 
 ```powershell
+$ErrorActionPreference = 'Stop'
 $name = 'sgw-wiki'
+foreach ($v in 'root', 'switch', 'vlan', 'debianNetinstIso') {
+    if (-not (Get-Variable $v -ValueOnly -ErrorAction SilentlyContinue)) { throw "set `$$v first" }
+}
+if (Get-VM -Name $name -ErrorAction SilentlyContinue) { throw "VM $name already exists" }
+if (Test-Path -LiteralPath $root) { throw "$root already exists" }
+if (-not (Get-VMSwitch -Name $switch -SwitchType External -ErrorAction SilentlyContinue)) { throw "no external switch $switch" }
+
 New-Item -ItemType Directory -Path $root | Out-Null
+# Runner disk ACL (launch gate 11): the same inherited DENY the runner setup applies, on this folder only,
+# before any disk exists. Then prove it with a read attempt as gha-runner.
+icacls $root /deny 'gha-runner:(OI)(CI)(RX)' /C /Q
 New-VHD -Path "$root\$name-os.vhdx"   -SizeBytes 40GB  -Dynamic | Out-Null
 New-VHD -Path "$root\$name-data.vhdx" -SizeBytes 200GB -Dynamic | Out-Null
 
@@ -103,15 +120,14 @@ Set-VMFirmware      -VMName $name -EnableSecureBoot On -SecureBootTemplate Micro
 Set-VMKeyProtector  -VMName $name -NewLocalKeyProtector
 Enable-VMTPM        -VMName $name
 Set-VMNetworkAdapterVlan -VMName $name -Access -VlanId $vlan
-Disable-VMIntegrationService -VMName $name -Name 'Guest Service Interface'
+Set-VMNetworkAdapter     -VMName $name -MacAddressSpoofing Off -DhcpGuard On -RouterGuard On
+Disable-VMIntegrationService -VMName $name -Name 'Guest Service Interface', 'Key-Value Pair Exchange', 'VSS'
 Set-VM -Name $name -AutomaticCheckpointsEnabled $false -AutomaticStartAction Start -AutomaticStopAction ShutDown
-
-# Runner disk ACL (launch gate 11): re-run the runner setup, which adds the inherited DENY for gha-runner
-# on every VM folder, then prove it with a read attempt as that account.
-pwsh tools/ci-runners/windows/setup.ps1
 ```
 
-Undo: `Stop-VM -Name sgw-wiki -TurnOff; Remove-VM -Name sgw-wiki -Force`, then delete `$root`.
+Do not run the runner `setup.ps1` for the ACL: it installs software, writes registry keys and restarts runner services. A later `tools/ci-runners/windows/deploy.ps1` run from the workstation also covers the new folder.
+
+Undo: check that `(Get-VM sgw-wiki).Path` is under `$root`, then `Stop-VM -Name sgw-wiki -TurnOff; Remove-VM -Name sgw-wiki -Force`, then delete `$root`, which this block created.
 
 ### Gateway rules (W2, UniFi, with the `unifi` key from `cimmeria-kv`)
 
@@ -120,12 +136,14 @@ Undo: `Stop-VM -Name sgw-wiki -TurnOff; Remove-VM -Name sgw-wiki -Force`, then d
 | New network | the wiki VLAN | none | isolated from every other colo network by default |
 | Web | the colo edge host | the VM's web port | yes |
 | Admin | the WireGuard road-warrior network | the VM, SSH | yes |
-| Telemetry | the VM | the colo SigNoz collector port | yes |
-| Egress | the VM | `ghcr.io`, the Debian mirrors, `discord.com`, `github.com`, the backup target | yes |
+| Telemetry | the VM | the colo SigNoz collector's OTLP port | yes (publishing that port to the wiki VLAN is a change to the colo host; ask first) |
+| Egress | the VM | `ghcr.io` and its blob host (verify at W2), the Debian mirrors, `discord.com`, `github.com`, `api.github.com`, the colo DNS resolver, NTP, the backup target | yes |
 | Everything else | the VM | anywhere, including node3's management address | **no** |
+
+Secrets are fetched from Key Vault by the owner from a workstation at deploy time; the VM has no Key Vault egress. Whether UniFi supports hostname-based egress rules is checked in W2; if not, the egress goes through a filtering proxy on the VM's side.
 
 ## What is not tested
 
-- None of the commands above have run. The Hyper-V cmdlets and the Caddy block are written from the documentation and the existing colo pattern.
+- None of the commands above have run. The Hyper-V cmdlets and the Caddy block are written from the documentation and the existing colo pattern. The private `agent-board` repo's `deploy.sh diff|apply proxy` interface and its current body limit were not re-read for this plan.
 - Bucket on MariaDB, `$wgNamespaceProtection` with custom rights, and every MediaWiki 1.47 setting named in the dossier are untested on 1.47.
 - The Universe 2026 findings rest mostly on session abstracts ([knowledge-management-review.md § 1](knowledge-management-review.md#1-limits-of-the-evidence)).
