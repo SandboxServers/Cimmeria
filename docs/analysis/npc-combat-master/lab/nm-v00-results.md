@@ -1,5 +1,14 @@
 # NM-V00 results: one-shot probe on ScavDog and Lenny
 
+## Evidence identity (added 2026-12-05, NM-V08)
+
+- **Server commit:** v0-integration `16fab1d9c` (base `d033bc49a`), local lab host (C12 header).
+- **Database revision:** not recorded.
+- **Client build:** not recorded in the session inputs (C12 header).
+- **Patch state:** stock client, no campaign patch; no patch ids, order or hashes (C12 header).
+- **Template and spawn ids:** ScavDog template 76, ability 1433, set 1624, sequence 3134 (`npc_ability_presentation.sql`, as cited in `.claude/reports-scratch/NM-LAB-s1-R1a2.md`); spawn 14302 (`NM-LAB-s1-R1a.md`); runtime entity 100432 (`NM-LAB-s1-R1a2.md`).
+- **Timestamps:** 2026-12-02, server rows 13:11:01.9Z to 13:18:07.9Z (UTC; the client clock is UTC-6, per `NM-LAB-s1-R1a2.md`).
+- **Log sources:** `combat.log` (`abilities.wire` `wire_sent` rows, v0-integration logs dir); `stdout.txt` (same rows); lab screenshots cited in `NM-LAB-s1-R1a2.md`.
 **Status:** V00 run, partial. Pass, unresolved and blocked rows as listed below. Not a ship gate on its own: the ScavDog route keeps only if V00-1, 2, 6, 7, 8 and 9 all pass (NM-LAB-session-1 RS-7, scope line 183). V00-1, 2 and 9 are unresolved, so the route is not confirmed.
 
 ## C12 header
@@ -49,3 +58,7 @@ None for V00. The ScavDog keep or rollback follows the V00-1, 2, 6, 7, 8 and 9 r
 2. V00-2: read `lab_timeline` for the shown events and pair them with the 139 server sends.
 3. V00-10, 11: run a kill on the probe target after the x64dbg question is settled.
 4. V00-3, 4: needs an owner decision on non-freezing breakpoints before any run.
+
+## Route verdict (RS-7)
+
+The ScavDog route is kept only if V00-1, 2, 6, 7, 8 and 9 all pass. Labels as the file states them: V00-1 Unresolved; V00-2 Unresolved; V00-6 Pass with limitation; V00-7 Pass with limitation; V00-8 Pass with limitation (RS-7); V00-9 Unresolved. Not all six pass, so **Route not established.**
