@@ -48,13 +48,15 @@ A row is PASS only when all three records agree. Any row missing one record is P
 
 A driver claim with no log row is class D. A class D claim cannot grade a row, on its own, to PASS, FAIL or PARTIAL. It can support an UNRESOLVED note and a question for the next run.
 
+Client log evidence for a row comes from the instance's own profile (`<root>\<label>\profile\Documents\My Games\Firesky\SGWGame\Logs`), never from the real Documents folder; `Launch.log` is near-empty by design, so client receipt is read from `client.ue3.log` telemetry rows and driver events.
+
 The classes used in the results files are: S (server log row), D (driver claim with no server row), F (frame read against its window) and weak (few frames, or a still that cannot show the motion). A row graded on D alone is UNRESOLVED.
 
 ## 6. Coordinator checklist
 
 The lab coordinator ticks every item before the session ends. An unticked item is written in the results file with the reason.
 
-- [ ] Client logs are non-empty (the client's own `Logs/` files have a size above zero).
+- [ ] Client log evidence read from the instance's own profile (`<root>\<label>\profile\Documents\My Games\Firesky\SGWGame\Logs`, never the real Documents folder) after the client exits or flushes. `Launch.log` is near-empty by design; client receipt is proved by `client.ue3.log` telemetry rows and driver events, not by `Launch.log` size.
 - [ ] Patch hashes were read from the installed patch files and match the header.
 - [ ] Clean-client state was recorded in the header.
 - [ ] Each graded row has its server, client-receipt and presentation records named.
