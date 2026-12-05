@@ -80,3 +80,7 @@ Every roster template of every snapshot is still in origin/main (no removals). T
 ## 7. Checks
 
 Run from the worktree root (PowerShell): `python -m unittest discover -s tools/npc-roster -p "test_*.py"`, `python tools/npc-roster/completion_check.py`, `python tools/npc-roster/coverage_check.py --completion`. The results are in the coder's report.
+
+## 8. Workbook columns (NM-E21b)
+
+The body-set, ordered-component and weapon columns of the appearances workbook are compared with this roster in [roster-312-workbook-columns.md](roster-312-workbook-columns.md). The workbook's 312 is a different grouping (134 + 178), and it overlaps this roster in 302 templates.
