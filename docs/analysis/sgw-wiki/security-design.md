@@ -31,7 +31,7 @@ So the design has three layers, in order of importance:
 | T6 | Account takeover | Name collisions across providers; phishing an admin | Identity bound to the provider's numeric ID; MFA required for privileged roles (§4) **GATE** |
 | T7 | Crawl and request floods | AI scrapers ignore robots.txt and hammer diffs and history | Edge rate limits, anon restrictions on expensive pages, Anubis switch, hard resource caps (§8) |
 | T8 | Host break-out and lateral movement | One PHP RCE on a shared host that also runs the game, board and runners | Isolation, no Docker socket, egress allowlist, own networks, no shared secrets (§3) |
-| T9 | Supply chain | A compromised extension, image or CI workflow | Pinned commits, small extension set, GitHub-hosted CI only for the public repo (§3.4) |
+| T9 | Supply chain | A compromised extension, image or CI workflow | Pinned commits, an extension screen with a CVE read and a re-screen on every bump (§11), GitHub-hosted CI only for the public repo (§3.4) |
 | T10 | Rogue or compromised moderator | A trusted account goes bad | Least privilege, logged admin actions, owner-only bureaucrat, suppression limited to 2 (§5.3) |
 | T11 | Prompt injection into our own agents | Wiki text crafted to steer Cimmeria's AI agents or the import bot | Wiki content is data; the bot writes generated blocks only and never acts on page text (§6.3) |
 | T12 | Legal pressure | DMCA notices, CSAM, privacy requests used as a weapon or arriving for real | DMCA agent, takedown runbook, CSAM procedure, privacy policy (§10) |
@@ -50,7 +50,7 @@ The colo host already runs the game server, the board, SigNoz, 15 self-hosted Gi
 | B. Its own VM on the colo hardware | Separate kernel; a break-out stops at the hypervisor | One VM to patch | **Recommended** (low: judgement) |
 | C. A separate node | Separate machine | One more box | Best isolation; owner's call on capacity |
 
-**Decided (D-W9, round 4): a dedicated Hyper-V VM, hardened as far as it will go ("Fort Knox").** Which Hyper-V host runs it is still open (round 5). §3.5 is the VM baseline.
+**Decided (D-W9, round 4): a dedicated Hyper-V VM, hardened as far as it will go ("Fort Knox").** **Host (D-W24): node3**, the colo's only Windows machine (the owner also called it "earth"; the repo's docs call it node3). It is a Windows Server 2022 Hyper-V host with 32 hardware threads that also runs other people's VMs and the three `cimmeria-windows` CI runners ([tools/ci-runners/README.md § Windows pool](../../../tools/ci-runners/README.md#windows-pool)). §3.5 is the VM baseline and §3.6 what node3 changes.
 
 ### 3.2 Container hardening (all options)
 
@@ -60,7 +60,7 @@ The colo host already runs the game server, the board, SigNoz, 15 self-hosted Gi
 | Non-root, read-only root filesystem | `user:`, `read_only: true`, writable `tmpfs` only for `/tmp` and the upload temp dir; `images/` the only writable volume | high (Compose features) / low (MediaWiki fit, to test) |
 | Drop capabilities | `cap_drop: [ALL]`, `no-new-privileges` (the board proxy already runs this way) | high |
 | Resource caps | `mem_limit`, `cpus`, `pids_limit` on every container, so a flood or a fork bomb can't starve the game server | high (Compose) / low (values) |
-| Own networks | A `wiki-internal` network (`internal: true`) for FPM, MariaDB, cache and job runner; only the inner web container joins the edge network; only the collector bridge joins `signoz-net` | high (Docker) |
+| Own networks | A `wiki-internal` network (`internal: true`) for FPM, the database (MariaDB or MySQL, D-IA5), cache and job runner; only the inner web container joins the edge network; only the collector bridge joins `signoz-net` | high (Docker) |
 | **Egress allowlist** | The PHP containers can reach only `discord.com`, `github.com`, `api.github.com` and (if used) StopForumSpam and Turnstile. No route to the colo LAN, the gateway, the game server, Postgres, the board or the metadata of other stacks | low (mechanism to choose: an egress proxy or nftables on the Docker bridge) **GATE** |
 | No shared secrets | The wiki holds only its own: OAuth client secrets, `$wgSecretKey`, DB password, backup key. It never sees Key Vault credentials, the signing keys, the board's DNS service principal or the game DB | high (design rule) |
 | Upload path never executes | `images/` served by a static file server only, on its own hostname; no PHP handler there | high (MediaWiki Manual:Security) |
@@ -79,7 +79,7 @@ Ports 80/443 belong to the board's Caddy, configured from the private `agent-boa
 | **GitHub-hosted runners only.** Never attach the colo's self-hosted runners to the public repo | A fork's pull request can run code on a self-hosted runner; GitHub advises against self-hosted runners on public repos | high |
 | Deploys are pulled by the VM, the colo way (D-W19): CI on GitHub-hosted runners builds the image from `main` and pushes it to GHCR; a scoped, labelled Watchtower on the VM pulls it every five minutes, as the game server does ([colo-deploy.md](../../operations/colo-deploy.md)) | No deploy secret exists, no inbound path is opened, and pull-request workflows can't publish to the deploy tag. The VM's egress allowlist gains only `ghcr.io` | high (existing colo pattern) / low (applied to the wiki) |
 | Image tags and extension commits pinned; Renovate PRs reviewed | A moving tag is an unreviewed update | high (practice) |
-| Small extension set (§11); no extension that runs arbitrary HTML or JS (Widgets, HTMLets, raw HTML) | Each extension is attack surface | high (practice) |
+| Every extension passes the screen in §11; no extension that runs arbitrary HTML or JS (Widgets, HTMLets, raw HTML) | Each extension is attack surface; the owner chose a rich set (D-W26), so the screen carries the weight | high (practice) |
 
 ### 3.5 The VM baseline ("Fort Knox", D-W9)
 
@@ -98,6 +98,17 @@ The VM's only job is to run the wiki stack. Everything it doesn't need is remove
 | Integrity and audit | auditd on logins, sudo, and changes to Docker and firewall config; logs shipped off the VM to SigNoz immediately, so an intruder can't erase them |
 | Snapshots | Hyper-V checkpoint before every upgrade, kept until the upgrade is verified; never a substitute for off-host backups |
 | Rebuild | The VM is disposable: a fresh one from the public repo plus secrets plus the latest backup is the documented recovery path |
+
+### 3.6 What node3 changes (D-W24)
+
+| Fact about node3 | Consequence for the wiki VM | Confidence |
+|---|---|---|
+| Other people's VMs run there, and the runner notes say "never touch Hyper-V, the VMs or the network settings" | Creating a VM and a virtual switch there is a change to a shared host. It needs the owner's explicit go-ahead and whoever administers the other VMs; this plan only prepares the commands | high (README, project memory) |
+| Three CI runner services run there as the non-admin `gha-runner` account; until 2026-10-11 `BUILTIN\Users` could read VM disks in the Hyper-V storage folders | The wiki VM's disk and config folders must get the same inherited DENY for `gha-runner` (re-run the runner `setup.ps1`, which enumerates every VM's folders, then verify with a read attempt as the account). This becomes **launch gate 11** | high (memory: the ACL fix and its check) |
+| Runner jobs run PR code (same-repo PRs; forks and Dependabot go to hosted runners) | A runner job is untrusted code on the same host. Beyond the ACL: the wiki VM's switch is not reachable from the host's runner network path, and the VM accepts SSH only over the VPN | high (routing rule in the README) / low (design) |
+| A Hyper-V host administrator can read any guest's memory and disks | The VM cannot defend against node3's own administrators. Encryption inside the guest (LUKS bound to the virtual TPM) protects a copied disk file, not a host admin. So the list of node3 administrators is part of the wiki's trust boundary and is asked in round 5 | high (Hyper-V trust model) |
+| Windows host, Linux guest | Generation 2 with the "Microsoft UEFI Certificate Authority" Secure Boot template for Debian | high (Hyper-V docs) |
+| The host already reaches Redis on node2 through a UniFi gateway rule | The wiki VM gets its own VLAN or switch and gateway rules of its own (inbound only from the edge proxy; outbound only the allowlist). None of node3's existing rules are reused | low (design) |
 
 ## 4. Identity
 
@@ -239,9 +250,19 @@ Traces (MediaWiki's built-in OpenTelemetry config), JSON logs and Caddy access l
 
 Not legal advice. D-W12: the owner holds the admin and legal roles, including the DMCA agent registration; 2 to 4 Discord regulars become moderators with provider MFA required.
 
-## 11. Extension set (smallest that does the job)
+## 11. Extension set
 
-Core and bundled: AbuseFilter, CheckUser, ConfirmEdit, Nuke, SpamBlacklist, TitleBlacklist, Scribunto, ParserFunctions, Echo, VisualEditor. Added: PluggableAuth, WSOAuth (with our two providers), Moderation, AntiSpoof, CrawlerProtection, Cargo (round 3), and our own upload re-encode hook. StopForumSpam is optional (it shares data with a third party). *High (bundled list for 1.44; assumed for 1.47).*
+The owner allowed any extension that enriches the wiki for human and agent readers and writers (D-W26), replacing the earlier "smallest set" rule. The full list, the screen each extension passes and the ruled-out list are in [information-architecture.md § 5](information-architecture.md#5-extensions). The security rules that still bind every choice:
+
+- **No raw HTML or JavaScript from wiki users**: no Widgets, HTMLets or raw-HTML extensions. Gadgets come only from the repo.
+- **Read the last three years of CVEs** and pin the fixed version. Cargo, Semantic MediaWiki, PageForms, TabberNeue, EmbedVideo, AbuseFilter, CheckUser and DiscussionTools all had 2025-26 CVEs. *Medium (aggregators).*
+- **Bundled extensions** are patched by 1.47.x point releases; **third-party extensions** are watched one by one by the `upgrade-steward`.
+- **Shell-outs** stay minimal: LuaSandbox instead of standalone Lua, no ffmpeg (TimedMediaHandler ruled out), SyntaxHighlight with line and byte caps.
+- **Services an extension needs** (OpenSearch for CirrusSearch, the Chart renderer) run inside `wiki-internal` with no egress, and come in phase 2.
+- **Settings that matter**: `$wgTemplateStylesAllowedUrls` limited to our own upload host; `$wgDPLRunFromProtectedPagesOnly = true`; `$wgTabberNeueParseTabName` off; `$wgRestrictDisplayTitle` on; `$wgOAuthMigrateUsersByUsername` false; temporary accounts off (Moderation does not work with them); EmbedVideo click-to-load consent on.
+- **Never Lockdown for read secrecy**: its own page says content can leak. Nothing private goes on this wiki.
+
+Our own upload re-encode hook stays. StopForumSpam remains optional (it shares data with a third party). *High (extension pages), low (the selection).*
 
 ## 12. Launch gates
 
@@ -255,6 +276,9 @@ The wiki does not open to the public until each of these is proven, with evidenc
 6. **Kill switch and one restore drill** done (§9).
 7. **Privileged roles need provider MFA** (§4.3).
 8. **Legal pages up**: DMCA agent, takedown, privacy, terms.
+9. **Visual QA green**: the specimen set passes the 16-render matrix and every inspection ([visual-qa.md](visual-qa.md)).
+10. **Agent pages locked**: a test account cannot edit `Agent:` pages, and the harness loads only pinned revisions ([agent-user-pages.md](agent-user-pages.md)).
+11. **node3 isolation**: the runner account cannot read the wiki VM's disk, and the VM cannot reach node3's management interface or the other VMs (§3.6).
 
 ## Sources
 

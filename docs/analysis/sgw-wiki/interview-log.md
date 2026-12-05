@@ -61,8 +61,23 @@ Context given: [writing-and-design.md](writing-and-design.md). Guild Wars, OSRS 
 | D-W22 | Default colour mode | **Dark by default** | `$wgCitizenThemeDefault` is dark; the light/auto toggle stays visible. Contrast checks run on both modes, because many readers will switch. |
 | D-W23 | Content licence | **CC BY-SA 4.0** | Wiki text is CC BY-SA 4.0. The archived SGW Fandom wiki text may be imported with attribution. Text from the GFDL or CC BY-NC-SA reference wikis is never copied, only paraphrased as process ideas. Game assets stay under the fair-use file policy (D-W7), outside the licence. |
 
+## Round 7: owner direction, given unprompted (2026-12-05)
+
+Not an AskUserQuestion round: the owner widened the scope in one message. The statements are recorded as decisions; the open choices they raise are listed in the documents named.
+
+| ID | Owner's words | Consequence |
+|---|---|---|
+| D-W24 | "Node3 or earth or whatever it's named these days, the only windows box in the Colo. Thats where the VM goes." | The VM runs on node3, the Windows Server 2022 Hyper-V host. node3 also runs other people's VMs and the Windows CI runners, so [security-design.md § 3.6](security-design.md#36-what-node3-changes-d-w24) adds runner-ACL and host-admin rules and launch gate 11. |
+| D-W25 | "I want to include playwright and actual visual views and inspections of the pages as tests required when authoring any content. It must be properly viewable on both desktop and mobile. We should also check wide vs narrow views. And landscape vs portrait." | [visual-qa.md](visual-qa.md): 8 viewports in 2 colour modes, deterministic inspections, a new `visual-qa` agent in the content pipeline, pixel baselines for template and skin PRs, launch gate 9. |
+| D-W26 | "I am OK with using any extensions to mediawiki that enrich the experience for both human and agent readers and writers. I also want to take advantage of all features and functionality of media wiki." | Replaces the "smallest extension set" stance. Every extension still passes a security screen ([information-architecture.md](information-architecture.md)). |
+| D-W27 | "What about namespaces and structured data? Only 10 page types?" | Round 3 answered in [information-architecture.md](information-architecture.md): custom namespaces, a structured-data store, and a wider set of page types. |
+| D-W28 | "Can we move campaigns, waves, and packets there or would they be better served as GitHub issues? Those must also come out of this repo and I dont think putting them into another one is the answer." | Recommendation: GitHub Issues with sub-issues and a Project, not the wiki ([repo-slimming.md § 4](repo-slimming.md#4-campaigns-waves-and-packets-github-issues)). Open as D-S1. |
+| D-W29 | "I also want included the rest of the split of the launcher, our tooling, scrubbing of dead code, and everything else that slims this repo down to just the Cimmeria server code itself." | [repo-slimming.md](repo-slimming.md): the target layout, the clean-up and the order of work; decisions D-S1 to D-S8. |
+| D-W30 | "Wikis support user pages, can we incorporate that concept into the agents so they can grow and learn and improve themselves and others can read their pages to get their own advise?" | [agent-user-pages.md](agent-user-pages.md): an `Agent:` namespace, a curated learning loop, revisions pinned in git; decisions D-A1 to D-A4. |
+
 ## Rounds still to come
 
-- Round 3: after the competitor inventory. Which patterns to adopt, namespace list, structured-data choice.
-- Round 4 leftovers, for round 5: which colo Hyper-V host and network segment the VM uses (the host is in the colo; owner clarification relayed 2026-12-05), who owns the edge-proxy site block, and a CDN later or never.
+- Round 3, remaining: confirm the namespace list, the structured-data store and the page-type list in [information-architecture.md](information-architecture.md).
+- Round 4 leftovers, for round 5: the network segment on node3, who administers node3 and its other VMs (part of the wiki's trust boundary), who owns the edge-proxy site block, and a CDN later or never.
+- Repo slimming and agent pages: D-S1 to D-S8, D-A1 to D-A4.
 - Round 5: before the final plan. Phasing, launch content, what may be published on day one.

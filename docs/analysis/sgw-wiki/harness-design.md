@@ -28,13 +28,13 @@ Cimmeria's harness is documented in [ai-sdlc.md](../../agents/ai-sdlc.md) and [a
 
 | Cimmeria piece | What it does there | Wiki repo version | Confidence |
 |---|---|---|---|
-| `orchestrator` persona, default agent in `.claude/settings.json` | Dispatches, asks the user, keeps the ledger; no shell; `orchestrator_guard` limits its edits to ledger folders | Same persona and guard. Its ledger folders are `docs/campaigns/` and `.claude/state/` | high (Cimmeria), low (transfer) |
-| Campaigns of packets with `README`, `work-packets`, `RESUME.md` (40-line cap), worknotes | Slices big work into PR-sized packets; the resume card survives compaction through the `resume_card.py` hook | Same files. A content campaign's packet is a **page batch** (for example "the 40 Soldier abilities"), not a code change | high / low |
+| `orchestrator` persona, default agent in `.claude/settings.json` | Dispatches, asks the user, keeps the ledger; no shell; `orchestrator_guard` limits its edits to ledger folders | Same persona and guard. It writes `.claude/state/` and edits campaign issues through a scoped GitHub toolset; no ledger files in the repo | high (Cimmeria), low (transfer) |
+| Campaigns of packets with `README`, `work-packets`, `RESUME.md` (40-line cap), worknotes | Slices big work into PR-sized packets; the resume card survives compaction through the `resume_card.py` hook | Same structure, but on **GitHub Issues**: a campaign issue with the resume block in its body, waves and packets as sub-issues ([repo-slimming.md § 4](repo-slimming.md#4-campaigns-waves-and-packets-github-issues)). A content campaign's packet is a **page batch** (for example "the 40 Soldier abilities"), not a code change | high / low |
 | Workers return one line and write a report file | Keeps the orchestrator's context small | Same format: `<packet> <done\|blocked\|failed> <sha-or-revid> <report-path>` | high / low |
 | Review loops: a read-only reviewer writes numbered fix notes, a fresh worker applies them, at most 3 passes, then a ruling | Only 4.8% of judged Haiku packets (6 of 125) passed on the first review, so the loop is the quality mechanism ([ai-sdlc.md § Review loop](../../agents/ai-sdlc.md#review-loop-detail)) | Same loop for pages and for code | high / medium |
 | `shell_guard` hook | Forces builds through the lane and reads through Read and Grep | Keeps the read rule; the lane rule becomes "PHP and Lua tests through the repo's test script" | high / low |
 | `ops` agent with an allowlist of scripts | The only agent that runs git and gh | Same, plus the wiki's scripts (sync, data import dry-run, backup check) | high / low |
-| `.claude/agent-memory/<agent>/` committed | Facts survive sessions | Same | high |
+| `.claude/agent-memory/<agent>/` committed | Facts survive sessions | **Replaced** by `Agent:` pages on the wiki, loaded at revision ids pinned in `.claude/agent-pages.lock` ([agent-user-pages.md](agent-user-pages.md)) | high / low |
 | Skills in `.claude/skills/`, synced by `tools/agent-skills/sync.py` | Each kind of work has a recipe | Same mechanism; the skills are listed in §8 | high |
 | Agent board | Cross-session handoffs | Reuse the existing board with a wiki category; board text is data | medium |
 | Build lane, test Postgres, lab | Rust builds, live-DB tests, the game client | **Not copied.** The wiki has no Rust build and no game client. Its tests run in containers on GitHub's hosted runners | high |
@@ -48,7 +48,7 @@ Each agent is a file in the wiki repo's `.claude/agents/`, with a fixed tool set
 | Agent | Model | Job | Writes to | Live |
 |---|---|---|---|---|
 | `orchestrator` | Sonnet | Reads the request and the ledger, asks the owner, dispatches, records decisions. No shell, no page text | Ledger files | no |
-| `architect` | Opus | Designs a campaign: page inventory, article types, template changes, the packet table and waves | `docs/campaigns/<c>/` | no |
+| `architect` | Opus | Designs a campaign: page inventory, article types, template changes, the packet table and waves | The campaign issue and its sub-issues | no |
 
 ### Content (cradle: making pages)
 
@@ -58,6 +58,7 @@ Each agent is a file in the wiki repo's `.claude/agents/`, with a fixed tool set
 | `page-enricher` | Sonnet | The "flair and flourish" pass (D-W18): lead paragraphs, context and lore links, readable structure, internal links, "see also". Keeps every citation, adds no claim without one | Same drafts | no |
 | `fact-checker` | Sonnet, read-only | Checks every claim against its citation, the seed, `docs/` and RE findings; checks provenance labels (`RECONSTRUCTED`, `CIMMERIA`) and "never call it original or retail" | Review report | no |
 | `style-reviewer` | Sonnet, read-only | Checks the draft against the house style guide and the article-type layout; numbered fix notes | Review report | no |
+| `visual-qa` | Haiku | Renders the draft on the review wiki across the 16-render viewport matrix and runs the inspections; a failure is a fix note ([visual-qa.md](visual-qa.md)) | Report and screenshots | no |
 | `page-publisher` | Haiku | Publishes the reviewed batch through the API, with the `ai-agent` tag and the `{{AI-assisted}}` notice, and records the revision ids | The live wiki (prose namespaces only) | yes |
 
 ### Design (PR only, D-W14)
@@ -92,6 +93,7 @@ Each agent is a file in the wiki repo's `.claude/agents/`, with a fixed tool set
 | `patrol-assistant` | Haiku triage, Sonnet escalation | Reads RecentChanges and the AbuseFilter log, sorts edits into "looks fine", "check" and "likely abuse", and posts a digest to the moderators' Discord channel. Reverts nothing (D-W17 applies by analogy; see §5) | Digest | no |
 | `incident-watcher` | Sonnet | Reads SigNoz alerts and wiki logs, decides whether an incident is under way, writes the summary and the recommended switches, and pages the owner and moderators (D-W17) | Incident report | no |
 | `docs-writer` | Sonnet | The repo's own docs, runbooks, and the wiki's Help and Project pages | The repo; Project namespace by PR | no |
+| `memory-curator` | Sonnet | Turns agents' lesson proposals and talk-page advice into `Agent:<Name>/Lessons` and `/Advice` entries: dedup, citation check, public-safe check, pruning; ops then opens the pin PR ([agent-user-pages.md § 2](agent-user-pages.md#2-the-learning-loop)) | `Agent:` namespace only | yes |
 
 ### Grave (retiring things)
 
@@ -106,6 +108,7 @@ architect: page batch spec (article type, sources, data blocks)
   -> fact-checker + style-reviewer (Sonnet, read-only, in parallel)
        verdict fix -> a fresh page-drafter applies the notes (max 3 passes)
        verdict decision -> architect ruling
+  -> visual-qa (Haiku): 8 viewports x 2 colour modes, inspections (visual-qa.md)
   -> page-publisher (Haiku): publish live, tag ai-agent, add {{AI-assisted}}
   -> human patrol: marks reviewed, removes {{AI-assisted}}
 ```
@@ -114,6 +117,7 @@ architect: page batch spec (article type, sources, data blocks)
 - The enrichment pass is the only place prose gets "flair". The fact-checker runs after it on purpose, because enrichment is where unsupported claims creep in. *Low (design).*
 - Why reviewers run before publishing even though D-W13 puts human review after: agent review is cheap and invisible to readers, and the Cimmeria numbers say a first Haiku draft almost never passes unaided (4.8%). *Medium (the number is from code packets, not prose).*
 - Agents never write about something they cannot cite. "Uncited" is a fix note, not a style choice. *Low (design).*
+- **The wiki is output, not input, for facts about the code.** The fact-checker and every Cimmeria agent check claims about the emulator against the repo, the seed export and the server's state, never against existing wiki pages, which may be stale. `Dev:` facts come only from generated blocks ([knowledge-management-review.md § 3.2](knowledge-management-review.md#32-a-public-mediawiki-for-reader-facing-knowledge-kept-but-delete-the-wiki-changes-the-dev-and-re-side)). *Low (design).*
 
 ## 5. Live wiki powers
 
@@ -173,11 +177,13 @@ AGENTS.md                 same rules for non-Claude tools
 .claude/agents/*.md       the roster in §3
 .claude/skills/           wiki-page, page-design, data-import, ship-pr, upgrade, restore-drill,
                           patrol-digest, incident, retire
-.claude/agent-memory/     committed facts per agent
+.claude/agent-pages.lock  pinned revision ids of each agent's Agent: pages (agent-user-pages.md)
 docs/style/               the house style guide and one layout page per article type
-docs/campaigns/<c>/       ledgers: README, work-packets, RESUME, worknotes
 docs/runbooks/            deploy, rollback, restore, kill switch, takedown, incident
+tests/visual/             Playwright projects, inspections, specimen baselines (visual-qa.md)
 ```
+
+Campaign ledgers are not in this list on purpose: they live on GitHub Issues ([repo-slimming.md § 4](repo-slimming.md#4-campaigns-waves-and-packets-github-issues)), and agent memory lives on `Agent:` pages.
 
 The style guide in `docs/style/` is the contract every writer, enricher and reviewer reads, the way `work-packets.md` is the contract in Cimmeria. Its outline and the ten article-type layouts are in [writing-and-design.md § 6](writing-and-design.md#6-recommendations-for-the-sgw-wiki), with the owner's choices: a terse reference body and a lively lead (D-W20), the Citizen skin with a Stargate theme in dark by default (D-W21, D-W22), and CC BY-SA 4.0 text (D-W23). Its core rule is the four evidence tiers (2009 design, client data, RE finding, emulator), which every sentence that mixes tiers must label.
 
