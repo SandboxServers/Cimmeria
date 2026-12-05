@@ -1,26 +1,32 @@
 # RESUME: npc-combat-master
 
-Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md). Final directive: [directive-final-disposition.md](directive-final-disposition.md), packets [work-packets-final.md](work-packets-final.md). Addendum 4: [addendum-4-disposition.md](addendum-4-disposition.md). Owner decisions: [owner-decisions.md](owner-decisions.md). Lessons: [worknotes/lessons-2026-12-01.md](worknotes/lessons-2026-12-01.md).
+Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md). Latest amendment: [addendum-5-disposition.md](addendum-5-disposition.md) (2026-12-05), packets [work-packets-add5a.md](work-packets-add5a.md) and [work-packets-add5b.md](work-packets-add5b.md), intake [intake-add5.md](intake-add5.md), [worldforge-crosswalk.md](worldforge-crosswalk.md). Owner decisions: [owner-decisions.md](owner-decisions.md). Earlier: [addendum-4-disposition.md](addendum-4-disposition.md), [directive-final-disposition.md](directive-final-disposition.md).
 
-## State (2026-12-01, origin/main after #2183)
+## State (2026-12-05, origin/main 10823816f)
 
-- Merged: J0 (Q01, H01, H04a, H04b, H02, Q02: #2147..#2152), J1 (H06a, H05, H06b, H03, T08, H01b+c+d: #2153..#2158), then #2159..#2183 (A24, M01, B14, D26, D33, D24, F08, O01, D31, D30, S01, C15a, M02, A26a, H04c, S02, A26b, O04, Q03, A30-1, C09b, C13c, A27, H03b, A31). A31 is new (D-NM46).
-- Nothing in flight. Ready: NM-A25 (gate open per #2159), NM-M03, NM-C15b. The ledger (README) is current.
-- Merged, not verified: nothing was tried in the game or the lab, and no per-NPC C17 row is verified.
+- Merged since the last RESUME: #2184..#2203, including #2201 (K04 Titan patch, not lab-loaded), #2202 (ledger) and #2203 (lab session 1: 019 `pass-with-gaps`, 020 `unresolved`, client logs 0 bytes).
+- Shipped-unmerged: A12b-1, 1a, 1b, 2, 3 in `a12b-integration` (df3668402); C14a and the V00 results in `v0-integration` (208100c0a).
+- Addendum 5 answered 20 decisions (see the disposition § 3); 274 packets: 182 Done, 24 Ready, 10 BlockedDecision, 4 BlockedEvidence, 41 BlockedDependency, 6 Rolling, 6 Shipped-unmerged, 1 Optional.
+- Tested live: only the lab session 1 rows its results file grades. No C17 stage advanced; none is filled without acceptance evidence.
 
-## Next actions
+## Next actions (dispatch order)
 
-1. J2 gated: S03 waits on D-NM39; A25 is dispatchable (gate open per #2159).
-2. E08 (OD-8 answers).
-3. V0 / C14a: needs the owner's lab yes first.
-4. B2 follow-up PR (B11, B13) before D11.
-5. D2 wave: D11 and D09a; D09b is BlockedEvidence.
-6. Owner gates D-NM34..D-NM45 at their packets.
+1. X1: NM-V08 first (publish V00), then M04, Q05, C16, V09 and the Q02 run 2026-12-05; Q04 after V08.
+2. X2: D36, D38 now on `npc-combat-master/x2-integration` (`nm-x2-int`); D37 after D36 lands there; one PR, merge order D36, D37, D38. D39 is its own docs PR.
+3. X3: B15, D40, D41, E24, D43 now; E23 after E24.
+4. X4: H07, H08, H09, H10, H11a, D44 now. H11b, D44b wait on the Evidence Package.
+5. X5: E21, A32, D34-78a now; E22a..c after E21. E21b waits on the workbooks.
+6. X6: the architect cuts T06, S03, O02, D27 at their gates (specs in add5b § X6), one at a time.
+7. Lab (ask the user first, one run at a time): V10, V11, V12 (after X2), V13 (after H08), the V00 rerun, the V07 baseline.
+
+## Owner batch (ask once, at the gates)
+
+AD5-1 ownership sub-decisions (after O02); OD-8a..c per template (after E22a..c); AD5-2 ownership UI and patch (after O05); AD5-3 SMG listening pick (after H09); OD-6 signature for 019 (after V10) and 020 (after V11); OD-9 lab yes per run; AD5-4 resend the Evidence Package (now).
 
 ## Standing rules
 
-- Every code packet runs the whole-workspace lints (sentinel_lint, target_scan) before review says ship.
-- P1 autonomy: keep dispatching while a packet is Ready; ask only at a gate, on new client-patch scope, a lab or deploy action, or a serious regression.
-- P6: every status report leads with the per-NPC C17 matrix (`registry/npc-completion.md`); packet completion is not gameplay completion.
-- Merged is not deployed (P4); lab use needs the user's yes and a lease.
-- No client bytes in the repo; status docs change once, in NM-G07.
+- Every code packet runs sentinel_lint and target_scan before review says ship; doc-adding packets update `registry/npc-completion.md` and run the npc-roster unittest.
+- P1 autonomy: dispatch while a packet is Ready; ask only at a gate, on new client-patch scope, a lab or deploy action, or a serious regression.
+- P6: every status report leads with the C17 matrix; packet completion is not gameplay completion.
+- Merged is not deployed; lab use needs the user's yes and a lease; the addendum granted no lab, signing or deploy authority.
+- No client bytes or third-party images in git; status docs change once, in NM-G07.

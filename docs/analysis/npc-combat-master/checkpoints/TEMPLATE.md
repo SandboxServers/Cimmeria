@@ -4,12 +4,30 @@
 |---|---|
 | Type | Reference (a template; the filled copy is a dated record, not a plan) |
 | Audience | The owner and any reviewer who must see from the repository alone what changed in the last 24 hours |
-| Last updated | 2026-12-01 (NM-Q02) |
+| Last updated | 2026-12-05 (addendum 5: evidence identity and missing checkpoints) |
 | Companions | [../registry/test-readiness.md](../registry/test-readiness.md) (the queue), [../directive-final-disposition.md § 3](../directive-final-disposition.md#3-section-by-section-disposition-its--3-23) (why checkpoints exist; D-NM42), [../README.md](../README.md) (the ledger), [../owner-decisions.md](../owner-decisions.md), [../templates/test-handoff.md](../templates/test-handoff.md) |
 
 Copy this file to `checkpoints/<yyyy-mm-dd>.md` once per run (about every 24 hours) and fill every section, or write `none in window`. Replace each `<...>`. Never write a value you did not read from git, `gh`, a ledger file or a `provenance/` file; write `unknown` or `unconfirmed` instead. A checkpoint is a record, not a plan: add no test plans and no packets.
 
 Remove this paragraph from the copy. Replace the title with `# NPC combat master: checkpoint <yyyy-mm-dd>` and fill the metadata table (window start and end in UTC, `origin/main` commit read, commands used).
+
+## Evidence identity
+
+Fill once per record, from the files named; `unknown` where a field cannot be read. Addendum 5 § 4: a result with no identity is not evidence.
+
+| Field | Value |
+|---|---|
+| `origin/main` commit read | `<sha>` |
+| Server build and release tag under test | `<sha or tag>` or `none in window` |
+| Client build (the `SGW.exe` version and the patch manifest id) | `<value>` or `not recorded` |
+| Client patches loaded, each with its lab-load file | `<id: lab/...>` or `none` |
+| Lab sessions in the window, each with its results file and C19 fields | `<lab/...>` or `none in window` |
+| Client log bytes per lab bundle (0 bytes is a defect, NM-V09) | `<n>` or `none in window` |
+| "Queued to base" vs "received by the client" | stated per row; queued is never receipt |
+
+## Missing checkpoints
+
+If the previous checkpoint is more than 24 hours older than this window's start, list each missing date as `missing: <yyyy-mm-dd>`. Never backdate a record and never fill a missing day from memory (addendum 5 § 10: the 2026-12-02 checkpoint is absent).
 
 ## C17 stage counts
 

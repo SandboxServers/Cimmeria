@@ -1,19 +1,19 @@
 # NPC combat master: owner decisions, one list
 
-> Type: decision register (architect). Last updated 2026-12-01, after the final combat master directive ([directive-final-disposition.md](directive-final-disposition.md)); before that, after Lomiada's three scope points (r3d, [work-packets-r3d.md](work-packets-r3d.md)) and the owner's answers to BD-L1, BD-L2 and BD-L4. Every decision this campaign has open, conditional or already answered, in one place. The ledger's [§ Decisions](README.md#decisions) keeps the full decision rows; this file gives, per open or conditional item, the question, the architect's recommendation, and the technical consequence of each option. The orchestrator asks the owner (AskUserQuestion) when the gate named in the item is reached; the architect never asks (dispatch rule 6). Answers go into README § Decisions with the date, and the item here moves to [§ Answered](#answered).
+> Type: decision register (architect). Last updated 2026-12-05, after the owner's consolidated addendum 5 ([addendum-5-disposition.md](addendum-5-disposition.md); answers in [§ Addendum 5 answers](#addendum-5-answers-2026-12-05)); before that, 2026-12-01, after the final combat master directive ([directive-final-disposition.md](directive-final-disposition.md)); before that, after Lomiada's three scope points (r3d, [work-packets-r3d.md](work-packets-r3d.md)) and the owner's answers to BD-L1, BD-L2 and BD-L4. Every decision this campaign has open, conditional or already answered, in one place. The ledger's [§ Decisions](README.md#decisions) keeps the full decision rows; this file gives, per open or conditional item, the question, the architect's recommendation, and the technical consequence of each option. The orchestrator asks the owner (AskUserQuestion) when the gate named in the item is reached; the architect never asks (dispatch rule 6). Answers go into README § Decisions with the date, and the item here moves to [§ Answered](#answered).
 
 ## Summary
 
 | Item | Decision | Who decides | Status | Raised at |
 |---|---|---|---|---|
 | OD-1 | D-NM27: the patcher operations the client patches need | architect, per operation | Open (architect); listed for visibility | each wave K0 result; each K02, K03, K07, K08 edit |
-| OD-2 | Ashrak 211 armour and mask tier, if the original is not found | owner | Conditional, BlockedDecision | NM-D15 gate, only if NM-D20 step 5 is UNRESOLVED |
-| OD-3 | D-NM31: NPC-to-NPC separation, if no original evidence exists | owner (Lomiada advises) | Conditional, BlockedDecision | NM-B12 gate, only if NM-B09 finds an override that clears pawn-pawn blocking, or leaves runtime blocking UNRESOLVED (NM-B10 left it UNRESOLVED), or a server separation mechanism has no original evidence of its own |
-| OD-4 | Large-body radius source, if no per-body value is found | owner | Conditional, BlockedDecision | NM-B04 gate, only if NM-B09 and NM-B10 both stay UNRESOLVED |
+| OD-2 | Ashrak 211 armour and mask tier, if the original is not found | owner | **Answered 2026-12-05** (§ 2.13): research first (NM-D44, D44b), keep the look; NM-D15 follows | NM-D15 gate, only if NM-D20 step 5 is UNRESOLVED |
+| OD-3 | D-NM31: NPC-to-NPC separation, if no original evidence exists | owner (Lomiada advises) | **Answered 2026-12-05** (§ 2.3, D-NM31): server-authoritative separation per body, labelled RECONSTRUCTED | NM-B12 gate, only if NM-B09 finds an override that clears pawn-pawn blocking, or leaves runtime blocking UNRESOLVED (NM-B10 left it UNRESOLVED), or a server separation mechanism has no original evidence of its own |
+| OD-4 | Large-body radius source, if no per-body value is found | owner | **Answered 2026-12-05** (§ 2.2): original mesh physics extents, per body, where the collision radius is not recoverable; table NM-B15, then NM-B04 | NM-B04 gate, only if NM-B09 and NM-B10 both stay UNRESOLVED |
 | OD-5 | A client patch outside D-NM8, D-NM10, D-NM11, D-NM24 and D-NM29 | owner | Conditional, BlockedDecision per patch | each NM-K09 cut; the NM-K07 gate when its edit list leaves MOB_TwillaTree.upk or needs client code (NM-D22 ruling) |
 | OD-6 | Sign and publish each built patch | owner | BlockedDecision per patch (NM-K10) | after the patch's lab-load passes |
 | OD-7 | Each reconstruction proposal | owner | Conditional, BlockedDecision per item | NM-G07 `reconstruction-proposals.md` |
-| OD-8 | Each RECONSTRUCTED ability assignment | owner | Conditional, BlockedDecision per template group, asked as OD-8a, OD-8b, OD-8c | `registry/assignment-proposals.md` § OD-8 batches (NM-E07f; [work-packets-e2.md](work-packets-e2.md)) |
+| OD-8 | Each RECONSTRUCTED ability assignment | owner | Open, BlockedDecision **per template** (§ 8: no blanket approval); batches from NM-E22a, b, c | `registry/assignment-proposals.md` § OD-8 batches (NM-E07f; [work-packets-e2.md](work-packets-e2.md)) |
 | OD-9 | Lab use, per run | user | Asked at run time (D-NY11) | NM-V00, V01..V04, G03 |
 | D-NM28 | Extra focused lab probe NM-V00 | owner | **Answered: APPROVED 2026-11-30** | -- |
 | D-NM29 | Target-frame fixes outside D-NM11 | owner | **Answered: YES 2026-11-30** | -- |
@@ -25,11 +25,18 @@
 | BD-L5 | Server remap of `<Unknown Ability>` ids 77, 3500-3503, 3510 to client-known ids | owner | Conditional, BlockedDecision | NM-C13c candidates, at the NM-E13b gate |
 | BD-L6 | A client-side preload patch for a first-use load hitch (H6) | owner | Conditional, BlockedDecision | only if NM-A24 or NM-G03 confirms the hitch |
 | BD-L7 | Whether NM or the pets follow-up owns the Lo'taur and Prime pet event sets | owner | Conditional, BlockedDecision | NM-C13c candidates, at the NM-E13b gate |
-| D-NM34..D-NM41 | Addendum 4 decisions | owner | Conditional, BlockedDecision; question and options in [addendum-4-disposition.md § 6](addendum-4-disposition.md#6-new-owner-decisions-blockeddecision-asked-by-the-orchestrator-at-each-gate) | each at its own gate |
-| D-NM43 | Colo release cadence: wave boundaries (D-NM22, D-NM26) or test batches | owner | BlockedDecision, non-blocking (D-NM22 and D-NM26 stand until answered) | the first test batch NM-Q01 marks ready |
-| D-NM44 | Engagement music: a client patch or non-original music, or a limitation | owner | Conditional, BlockedDecision | NM-H03b gate, only if NM-H03 finds the server cannot drive the client system alone |
-| D-NM45 | Group tactics and directional cover with no original data: reconstruct, or keep independent behaviour | owner | Conditional, BlockedDecision | NM-H04c gate, after NM-H04a, H04b and B14 |
-| D-NM49 | NID Guard shot sound: accept the 345.708 UU/s SpeedSound delay or approve a map or client change; allow the M1 reconstruction for the missing SMG hit sound (D-NY2) | owner | BlockedDecision | NM-D18 |
+| D-NM34..D-NM41 | Addendum 4 decisions | owner | **Answered 2026-12-05** (§ 2.1, 2.4, 2.7..2.12); D-NM36 leaves sub-decisions (NM-O02); [addendum-5-disposition.md § 3](addendum-5-disposition.md#3-the-20-decisions) | each at its own gate |
+| D-NM43 | Colo release cadence: wave boundaries (D-NM22, D-NM26) or test batches | owner | **Reaffirmed 2026-12-05** (§ 11): batched gameplay validation; grants no lab, signing or deploy authority | the first test batch NM-Q01 marks ready |
+| D-NM44 | Engagement music: a client patch or non-original music, or a limitation | owner | **Answered 2026-12-05** (§ 2.14): original music only, validate #2182 first (NM-H07), default off | NM-H03b gate, only if NM-H03 finds the server cannot drive the client system alone |
+| D-NM45 | Group tactics and directional cover with no original data: reconstruct, or keep independent behaviour | owner | **Answered 2026-12-05** (§ 2.6): gradual per-NPC reconstruction, original mechanisms first | NM-H04c gate, after NM-H04a, H04b and B14 |
+| D-NM49 | NID Guard shot sound: accept the 345.708 UU/s SpeedSound delay or approve a map or client change; allow the M1 reconstruction for the missing SMG hit sound (D-NY2) | owner | **Answered 2026-12-05** as D-NM49a (§ 2.15: measure, NM-H08, V13) and D-NM49b (§ 2.16: original audio after a listening test, NM-H09) | NM-D18 |
+| D-NM50..D-NM54 | Addendum 5: hover per body; Titan resend 4 s, effects through the walk home, onset timing, respawn state | owner | **Answered 2026-12-05** (§ 2.5, § 3.1..3.4) | -- |
+| AD5-1 | D-NM36 ownership sub-decisions (group join and leave, quest credit, XP split, owner death, range, disconnect, leash reset, expiry) | owner | Open, BlockedDecision | NM-O02 output |
+| AD5-2 | Ownership presentation: the UI proposal and whether its client patch may be built (D-NM38, OD-5) | owner | Open, BlockedDecision | NM-O05 proposal |
+| AD5-3 | SMG impact sound: pick from the listening sheet (D-NM49b) | owner or user (listening) | Open, BlockedDecision | NM-H09 output |
+| AD5-4 | The Evidence Package (`SGW_24h_Review_Evidence_Paket.zip`): did not arrive; send again | owner | Open, BlockedEvidence | now |
+
+Open for the owner now (2026-12-05): AD5-4 (the Evidence Package, resend). Raised by addendum 5 and asked as one batch when their packets report: AD5-1 (after NM-O02), AD5-2 (after NM-O05), AD5-3 (after NM-H09), OD-8a..c per template (after NM-E22a..c), OD-6 for patch 019 (after NM-V10 passes) and 020 (after NM-V11 passes), and OD-9 lab yes per run (NM-V00 rerun, V07, V10..V13). The addendum grants no lab, signing, publication or deployment authority and no blanket OD-8. The 2026-12-01 note below is kept for history.
 
 Open for the owner now (2026-12-01): OD-4 (its NM-B04 gate is reached); BD-L1 (the owner is asking Lomiada). Every other item above is conditional on a result that has not come in, or recurs per patch or per run. Wave A12b's BD-1 (yes: the Beacon's own system, `EmitterLoops`) and BD-2 (K = 3) are answered ([worknotes/NM-A12b.md](worknotes/NM-A12b.md)); BD-5 (patch id) was settled at the NM-A12b-2 dispatch as `019-nm-beacon-beam-end` (68198a3eb, in review). OD-8 comes next, in three batches; NM-E07f has written its table ([registry/assignment-proposals.md](registry/assignment-proposals.md)), merged with the E2 PR (#2137). The final directive (2026-12-01) adds D-NM43 (open now, non-blocking: the cadence stands until answered) and the conditional D-NM44 and D-NM45.
 
@@ -205,6 +212,35 @@ Source: [directive-final-disposition.md § 5](directive-final-disposition.md#5-n
 - **Options and consequences.**
   - (a) Accept the delay. The shot sound keeps the client's 345.708 UU/s timing; no change ships and NM-D18 proceeds on that basis. Shortening it needs a map or client change, which is a separate decision and patch.
   - (b) Allow M1. A hit sound for row 59 is reconstructed and labelled RECONSTRUCTED ([re/sound-alternatives.md](re/sound-alternatives.md)). Declining leaves the SMG hit without a sound, since D-NY2 forbids a substitute.
+
+## Addendum 5 answers (2026-12-05)
+
+The owner's consolidated review (Lomiada's points included) answered these on 2026-12-05. The full table, with the packet each answer unblocks, is [addendum-5-disposition.md § 3](addendum-5-disposition.md#3-the-20-decisions); the ledger rows are in [README § Decisions](README.md#decisions). The sections above keep the questions as they were asked.
+
+| Id | Section | Answer | Consequence |
+|---|---|---|---|
+| D-NM34 | 2.1 | Server-authoritative turning first; a client patch only if demonstrably necessary | NM-T06 Ready (spec at gate) |
+| OD-4 | 2.2 | Original mesh physics extents where the collision radius is not recoverable; per body, seven quantities, RECONSTRUCTED (physics extent) | NM-B15, then NM-B04 |
+| OD-3 / D-NM31 | 2.3 | Server-authoritative separation per body, RECONSTRUCTED | NM-B12 after NM-B04 |
+| D-NM35 | 2.4 | Keep the provisional rooted 360-degree attack; verify the two components | NM-D40 |
+| D-NM50 (new) | 2.5 | Hover per body, no universal offset | NM-D41, then NM-D42 |
+| D-NM45 | 2.6 | Gradual per-NPC reconstruction, original mechanisms first | cuts deferred to per-NPC packets |
+| D-NM36 | 2.7 | First eligible hit owns; the sub-decisions come first | NM-O02 (produces AD5-1) |
+| D-NM37 | 2.8 | Explicit per-encounter exceptions only | NM-O02 |
+| D-NM38 | 2.9 | Keep the five aggression colours; ownership shown separately; **no sixth aggression value** | NM-O05 re-scoped to a proposal (AD5-2) |
+| D-NM39 | 2.10 | Original donors with a donor record; transition only | NM-S03 Ready (spec at gate) |
+| D-NM40 | 2.11 | Evidenced functions first; the beam is not an attack | NM-D27 Ready (spec at gate) |
+| D-NM41 (with D-NM12) | 2.12 | Horden data kept, combat disabled, passive lineup only | NM-D43 |
+| OD-2 | 2.13 | Research first, keep the look | NM-D44, D44b, then NM-D15 |
+| D-NM44 | 2.14 | Original music only; validate #2182 first; default off | NM-H07 |
+| D-NM49a | 2.15 | Measure the delay; fix only a demonstrated unit defect | NM-H08, lab NM-V13 |
+| D-NM49b | 2.16 | SMG impact from original audio, after a listening test | NM-H09 (produces AD5-3) |
+| D-NM51 | 3.1 | Titan resend 5 s to 4 s, provisional and measured | NM-D36, lab NM-V12 |
+| D-NM52 | 3.2 | Titan effects last until reset, death or despawn, including the walk home | NM-D37 |
+| D-NM53 | 3.3 | The 0.85..2.205 s onset is not accepted as measured; investigate | NM-D39 |
+| D-NM54 | 3.4 | Respawn under the same id is correct; prove no stale state | NM-D38 |
+
+Reaffirmed, not counted among the 20: D-NM43 (batched validation). **Not granted:** lab use, signing, publication, deployment, a blanket OD-8, or a sixth aggression value.
 
 ## Answered
 
