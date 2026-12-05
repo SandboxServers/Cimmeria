@@ -18,6 +18,8 @@ mod cast_tests;
 mod phase;
 #[cfg(test)]
 mod phase_effect_tests;
+#[cfg(test)]
+mod phase_hold_tests;
 mod phase_effects;
 mod tasker;
 #[cfg(test)]
@@ -29,7 +31,7 @@ use crate::cell::space_manager::SpaceManager;
 use cimmeria_entity::cell_entity::CellEntity;
 
 pub(crate) use cast::{on_npc_cast, tick_tasker};
-pub(in crate::cell) use phase::{on_reset, tick_phase};
+pub(in crate::cell) use phase::{keep_phase_effects, on_reset, tick_phase};
 
 /// Ability 3502: marks a ground point under the target.
 pub(super) const CREATE_TASKER: i32 = 3502;

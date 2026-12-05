@@ -75,6 +75,10 @@ pub(super) async fn npc_ai_leash(
     tx: &mpsc::Sender<CellToBaseMsg>,
     space_mgr: &mut SpaceManager,
 ) {
+    // A Titan's damaged-phase effects last through the walk home; the stop is
+    // the reset in `arrive`. Before the arrival check so the last re-send can
+    // still go out (D-NM52).
+    super::titan::keep_phase_effects(npc_id, tx, space_mgr).await;
     let now = Instant::now();
     let Some(npc) = space_mgr.get_entity(npc_id) else {
         return;

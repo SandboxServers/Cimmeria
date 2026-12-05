@@ -225,3 +225,7 @@ For NM-D34-79f to apply. All TEST ONLY / NOT TESTED LIVE.
 ## 9. NM-D36 resend period (2026-12-05, RECONSTRUCTED, provisional)
 
 > **TEST ONLY / NOT TESTED LIVE.** The re-send period in `phase_effects.rs` moved from 5 s to 4 s (D-NM51). The measured gap was 7.17 to 7.91 s against the 5 s period. The likely cause (STRONGLY INFERRED from the code, not measured) is that `due` runs only on the 2 s fight tick, so a 5 s period fires on the third tick (6 s), plus tick lateness and queueing. A 4 s period is a whole number of ticks, so the nominal gap equals the period. The 8 s lifespan is unchanged, so two client loops overlap for 4 s per re-send; whether that shows as accumulating particles is a lab check (NM-V12). Label: RECONSTRUCTED, provisional.
+
+## NM-D37 hold through the walk home (D-NM52)
+
+The damaged-phase pair (3035, 3036) is re-sent every `RESEND_PERIOD` while the Titan is Leashing (reason `phase_effects_hold`, no 3034, no phase switch), so the visuals follow the authoritative state: they stop only at the leash arrival (`leash_reset`), death or despawn (`despawn`, logged by `despawn_npc_releasing_combat`). TEST ONLY / NOT TESTED LIVE; lab check is NM-V12.

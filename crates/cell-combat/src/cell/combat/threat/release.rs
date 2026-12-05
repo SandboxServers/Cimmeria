@@ -74,6 +74,9 @@ pub async fn despawn_npc_releasing_combat(
     space_mgr: &mut SpaceManager,
 ) -> DespawnOutcome {
     release_npc_from_player_combat(npc_id, why, tx, space_mgr).await;
+    // Log the stop row for a Titan's damaged-phase effects before the entity
+    // goes (D-NM52).
+    crate::cell::service::npc_ai::titan::on_reset(space_mgr, npc_id, "despawn");
     space_mgr.despawn_npc(npc_id, tx).await
 }
 
