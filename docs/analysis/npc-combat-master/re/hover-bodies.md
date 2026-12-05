@@ -24,7 +24,7 @@ The key reading, for all four bodies, is the same:
 STRONGLY INFERRED: no per-body offset is added between the wire position and the mesh. This rests on three things and one open premise:
 
 - The client renders the wire Y it is sent as is ([npc-ground-audit.md](../../npc-ai-restoration/evidence/npc-ground-audit.md) § B).
-- No body set, mesh or `Default__SGWGamePawn` carries a `Translation` or `PrePivot` tag ([body-dimensions.md](body-dimensions.md) § 2, and § S5 below).
+- No body set, mesh or `Default__SGWGamePawn` carries a `Translation` or `PrePivot` tag ([body-dimensions.md](body-dimensions.md) § 2, and search S4 below).
 - Ground bodies such as the ScavDog have a mesh bottom at about 0 ([body-dimensions.md](body-dimensions.md) § 1).
 - The client's own physics does not move the actor vertically (UNRESOLVED; audit § B).
 
@@ -292,7 +292,7 @@ D42 "implements the per-body hover mechanism D41 names, smallest first". For all
 
 1. **Respawn and aggro clips.** Is the Goa'uld Drone `PtoA` clip played by the client? That needs the AnimTree or Kismet binding (UNRESOLVED).
 2. **Seed heights.** Are the unchecked seed y values on the navmesh floor? This is NM-D42 step 2.
-3. **Corpse height.** A dead flyer keeping the floor Y is STRONGLY INFERRED from the clips ending near 0. It needs a lab look to confirm that the wreck neither floats nor sinks.
+3. **Corpse height.** A dead flyer keeping the floor Y is STRONGLY INFERRED from the clips ending near 0. It needs a lab look to confirm that the wreck neither floats nor sinks. For the Ancient Drone (81) the stock client plays no death clip (NM-K08, [ancient-drone.md](ancient-drone.md) § 2.2), so its corpse height without the patch is UNRESOLVED.
 4. **The flyer's physics asset.** The tank physics asset on the flyer body set was shipped that way. Whether it affects anything visible (a ragdoll on death) is UNRESOLVED.
 5. **Bone hierarchy.** Bone heights assume each tracked bone's parent is the one before it (`Origin` → root). The `RefSkeleton` parent indices were not decoded (C15: not searched). For the second track this does not matter, because `Origin` is identity.
 
