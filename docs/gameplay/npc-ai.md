@@ -735,7 +735,7 @@ Cell methods `addBehaviorSet(name)` and `removeBehaviorSet(name)` are declared f
 | NPC movement speed | PARTIAL | `move_speed` is per template: `entity_templates.move_speed`, defaulting to `0.6` units per 100 ms tick (6 units/sec) when NULL (Col. Marsh is `0.9`). `npc_movement_tick` scales it by the movement-speed stat (`effective_move_speed`). It never varies by AI state, so a leash walk home, a patrol and a chase all move at the same speed. No movement type reaches the client (see the `setMovementType` row above); the client picks the gait from the `EntityMoved` velocity. The seed has per-world speeds (`resources.worlds.walk_speed` ≈ 2.069, `run_speed` = 8.125) that nothing reads for NPCs. |
 | Mob group coordination | NOT IMPL | mobGroup property, mobJoinGroup() declared; deferred. |
 | Behavior event sets | NOT IMPL | addBehaviorSet/removeBehaviorSet declared; deferred. |
-| Tapping (kill credit) | DONE | Content-engine kill chains supersede the Python tap design. |
+| Tapping (kill credit) | NOT IMPL | Not implemented; design in `docs/analysis/npc-combat-master/design/encounter-ownership.md` (NM-O02), implementation NM-O03. |
 | Group mate threat assist | NOT IMPL | Methods declared, no logic. |
 
 ## Projectile travel
