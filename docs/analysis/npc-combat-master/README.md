@@ -31,7 +31,7 @@ Every status below comes from git and gh at origin/main a659e5295 (#2130) and th
 | In flight (coding, review or fix) | 0 | none |
 | Ready | 24 | NM-T06, S03, O02, D27 (specs cut at the gate); NM-V08, M04, Q05, V09, D36, D38, D39, B15, D40, D41, E24, D43, H07, H08, H09, H10, H11a, D44, E21, A32 |
 | BlockedDecision | 10 | NM-V00 (rerun), NM-E08, NM-K07, NM-K10, NM-V01, NM-V07, NM-V10, NM-V11, NM-V12, NM-V13 |
-| BlockedEvidence | 4 | NM-D19; NM-H11b, D44b, E21b (the Evidence Package was not received) |
+| BlockedEvidence | 4 | NM-D19; NM-H11b, D44b, E21b (the Evidence Package arrived complete on 2026-12-05, see [intake-add5.md § 5](intake-add5.md#5-the-evidence-package--5-received-correction-nm-c16-2026-12-05); the unblock is the orchestrator's call) |
 | BlockedDependency | 41 | NM-A12b-5, NM-B04, NM-B12, NM-C14, NM-D08, NM-D15, NM-D17, NM-D18, NM-E11, NM-E12, NM-E13, NM-E14, NM-E15, NM-G01..G07, NM-K05, NM-K02, NM-K03, NM-K08, NM-V02, NM-V03, NM-V04, NM-T07, NM-D25, NM-D28, NM-O03, NM-O05, NM-V05, NM-V06, NM-Q04, NM-D37, NM-E23, NM-E22a, NM-E22b, NM-E22c, NM-D42 |
 | Rolling (cut per finding) | 6 | NM-K09, NM-A20, NM-A30, NM-D34, NM-C16, NM-D34-78a |
 | Optional | 1 | NM-C06b |
@@ -537,7 +537,7 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-H09](work-packets-add5b.md#nm-h09-smg-impact-candidates-and-listening-sheet-d-nm49b) | SMG impact candidates and listening sheet (add5) | X4 | Ready | none | D-NM49b |
 | [NM-H10](work-packets-add5b.md#nm-h10-stealth-and-perception-evidence-preserved--9) | Stealth and perception evidence register (add5) | X4 | Ready | none | addendum 5 § 9 |
 | [NM-H11a](work-packets-add5b.md#nm-h11a-register-lunas-2026-12-05-revisions-under-c18) | Register the 2026-12-05 research revisions (add5) | X4 | Ready | none | addendum 5 § 12 |
-| [NM-H11b](work-packets-add5b.md#nm-h11b-register-the-evidence-package--5) | Register the Evidence Package (add5) | X4 | BlockedEvidence (not received) | the package | addendum 5 § 5 |
+| [NM-H11b](work-packets-add5b.md#nm-h11b-register-the-evidence-package--5) | Register the Evidence Package (add5) | X4 | BlockedEvidence (package received 2026-12-05; unblock pending orchestrator) | the package | addendum 5 § 5 |
 | [NM-D44](work-packets-add5b.md#nm-d44-ashrak-appearance-research-repository-and-client-od-2) | Ashrak appearance research, repo and client (add5) | X4 | Ready | none | OD-2 |
 | [NM-D44b](work-packets-add5b.md#nm-d44-ashrak-appearance-research-repository-and-client-od-2) | Ashrak appearance vs the owner's references (add5) | X4 | BlockedEvidence (workbooks, images) | NM-H11b | OD-2 |
 | [NM-E21](work-packets-add5b.md#nm-e21-reconcile-the-312-vs-134--178-count--7) | Reconcile the 312-template roster (add5) | X5 | Ready | none | addendum 5 § 7 |
