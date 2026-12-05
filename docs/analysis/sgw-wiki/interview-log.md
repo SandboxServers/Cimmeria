@@ -106,6 +106,7 @@ The owner asked to be interviewed on all open and pending decisions. This round 
 | R5-4 | Phasing | **Open from day one** (not the recommendation) | Public sign-up and editing at launch. Every launch gate must pass before the DNS record goes live, and the moderation stack (Moderation, AbuseFilter, rate limits) is active from the first minute. |
 | R5-5 | Day-one content | **Game reference, lore and archive, Dev and RE** | Player guides follow after launch. |
 | R5-6 | Game assets | **Fair-use subset** (recommended) | Icons and reduced screenshots with attribution; no music, models or full textures. |
+| D-WB3 | How are campaign packet approvals authenticated? | **A named maintainer's comment carrying the body hash, checked by dispatch and the worker; no signing** (owner decision 2026-12-05) | Anyone with elevated repo access is trusted. The publisher approval record and release manifests stay CI-signed on main. |
 
 ## Rounds still to come
 
