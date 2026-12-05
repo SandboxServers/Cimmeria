@@ -1276,7 +1276,7 @@ PR 2 of the NPC combat campaigns ([V1.1](../analysis/npc-combat-v1-1/README.md) 
 | # | Do | Expect | Notes / known issues |
 |---|---|---|---|
 | NCV-U1 | **L3-T** (V1.1 checklist): fight the Straegis Titan at Z14 | The Titan casts 3500-3503 with its animation, beam and tasker; the combat log names the abilities (NX-32b serves 3500-3503) | Pending L3 (NY-53b). Graded with the screenshot beats (D-NX7) |
-| NCV-U2 | **L3-B**: fight the Straegis Beacon (set 386 = 3510, D-NR13) | The Beacon attacks; nothing blocks the combat log (NX-32a) | Pending L3. Pulse damage and cooldown are placeholders (D-NR8, NR-34r Q2, still open) |
+| NCV-U2 | **L3-B**: select the Straegis Beacon, run /gmsetmobabilityset 386 (NM-D27a re-arm, D-NM56), then fight it | The re-armed Beacon attacks; nothing blocks the combat log (NX-32a). Unarmed, the Beacon never attacks (NM-D27a) | Pending L3. Pulse damage and cooldown are placeholders (D-NR8, NR-34r Q2, still open) |
 | NCV-U3 | Owner watch of the D-NX7 screenshot beats on L3 | The beats in the V1.1 checklist section E read correctly | Pending L3; owner sign-off box |
 | NCV-U4 | Stand inside and outside the Titan's 7.2 m melee reach (L8) | Inside: 3500; outside: the ranged band, 3501-3503 | Pending L3. 7.2 m is centre to centre (NX-32c) and is the seeded value; the NY-54k gate may replace it per template (NY-54l) |
 | NCV-U5 | Read the NX-07F U9 client path (V1.1 checklist) | The creature animation and stance path matches NX-07 | Pending L3; static RE only so far |
