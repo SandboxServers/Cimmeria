@@ -11,9 +11,9 @@ There is no universal hover offset. This record answers, for each of the four bo
 | Ancient Drone | 81, 1566 | Modelled into the mesh and skeleton: the root bone `b_ROOT` sits 2.70 m above the `Origin` bone | **none** | ORIGINAL CLIENT VERIFIED (asset); the on-screen result STRONGLY INFERRED |
 | BattleWalker | 70, 1569 | Not a hover body: feet on the mesh origin (mesh bottom at -0.02 m) | **none** (stays grounded) | ORIGINAL CLIENT VERIFIED (asset); the on-screen result STRONGLY INFERRED |
 | Prisoner retrieval unit (drone flyer) | 4, 145 (and the lineup copy 1564) | Modelled into the mesh and skeleton: bone `Main` sits 2.44 m above `Origin` | **none** | ORIGINAL CLIENT VERIFIED (asset); the on-screen result STRONGLY INFERRED |
-| Goa'uld (Malfunctioning) Drone | 69, 1396 | Modelled into the mesh and skeleton: the root bone `c_Root` sits 2.49-2.62 m above `Origin` | **none** | ORIGINAL CLIENT VERIFIED (asset); the on-screen result STRONGLY INFERRED |
+| Goa'uld (Malfunctioning) Drone | 69, 1396 (and the lineup copy 1565) | Modelled into the mesh and skeleton: the root bone `c_Root` sits 2.49-2.62 m above `Origin` | **none** | ORIGINAL CLIENT VERIFIED (asset); the on-screen result STRONGLY INFERRED |
 
-None of the four needs a seed `y` (vertical) offset or server altitude. Adding either would lift the three flying bodies twice: once by the asset and once by the server. Each flying body's death clip lowers its root bone to between 0.23 m and 0.44 m above `Origin`, so the wreck comes to rest on the floor with no server vertical movement.
+None of the four needs a seed `y` (vertical) offset or server altitude. Adding either would lift the three flying bodies twice: once by the asset and once by the server. Each flying body's death clip lowers its root bone to between 0.23 m and 0.44 m above `Origin`, so the wreck comes to rest on the floor with no server vertical movement. For the Ancient Drone this holds only after NM-K08: the stock client plays no attack, hit, death or spawn clip for body 81 ([ancient-drone.md](ancient-drone.md) § 2.2, [death-presentation.md](death-presentation.md) § 4), so without the patch the corpse's on-screen height is UNRESOLVED.
 
 The key reading, for all four bodies, is the same:
 
@@ -21,11 +21,12 @@ The key reading, for all four bodies, is the same:
 - The next bone down (`b_ROOT`, `Main`, `Bip01` or `c_Root`) carries the height.
 - For the three flying bodies, the skeletal mesh's bounding box starts 1.73 m to 2.03 m above the mesh origin.
 
-STRONGLY INFERRED: no per-body offset is added between the wire position and the mesh. This rests on three things:
+STRONGLY INFERRED: no per-body offset is added between the wire position and the mesh. This rests on three things and one open premise:
 
 - The client renders the wire Y it is sent as is ([npc-ground-audit.md](../../npc-ai-restoration/evidence/npc-ground-audit.md) § B).
 - No body set, mesh or `Default__SGWGamePawn` carries a `Translation` or `PrePivot` tag ([body-dimensions.md](body-dimensions.md) § 2, and § S5 below).
 - Ground bodies such as the ScavDog have a mesh bottom at about 0 ([body-dimensions.md](body-dimensions.md) § 1).
+- The client's own physics does not move the actor vertically (UNRESOLVED; audit § B).
 
 So whatever places a ground creature on the floor places these bodies' modelled altitude above it.
 
@@ -46,9 +47,9 @@ So whatever places a ground creature on the floor places these bodies' modelled 
 
 ### What the server does today (CURRENT CIMMERIA IMPLEMENTATION, not tested)
 
-- A moving NPC's vertical coordinate (wire Y) is clamped to the navmesh floor on every movement step (`npc_movement.rs` around line 242, `grounded_y` in `npc_ground.rs` around line 45). There is no exemption for flying bodies.
+- A moving NPC's vertical coordinate (wire Y) is clamped to the navmesh floor on every movement step (`grounded_y` call at `npc_movement.rs` lines 175 and 260; the function is at `npc_ground.rs` line 45). There is no exemption for flying bodies.
 - An NPC at rest keeps its seed Y.
-- Every NPC update goes out as `0x10` FullPos with the physics byte hard-coded to `0x01` ([npc-ground-audit.md](../../npc-ai-restoration/evidence/npc-ground-audit.md) § B; ORIGINAL CLIENT VERIFIED that the client stores that byte at `actor+0x58`, while the meaning of value 1 is STRONGLY INFERRED as `PHYS_Walking`).
+- Every NPC update goes out as `0x10` FullPos with the physics byte hard-coded to `0x01` ([npc-ground-audit.md](../../npc-ai-restoration/evidence/npc-ground-audit.md) § B; ORIGINAL CLIENT VERIFIED that the client stores that byte at `actor+0x58`, while the meaning of value 1 as `PHYS_Walking` is only plausible (audit § B, confidence L), and whether the client's physics ever moves a server-driven NPC vertically was not verified (UNRESOLVED)).
 - No server code knows `PHYS_Flying`, a hover height or a fly flag ([nm-b13-hold-distance.md](../worknotes/nm-b13-hold-distance.md) line 53).
 
 For these four bodies, that behaviour is already the right one. NM-D42 should **guard** it, not change it (see § NM-D42 hand-off).
@@ -63,8 +64,8 @@ The `y` column is the vertical one. The rows below are CURRENT CIMMERIA IMPLEMEN
 | 14348 | 70 | 5.35 | same file, line 20 | same |
 | 14347 | 69 | -8.61 | same file, line 19 | same |
 | 14364 | 1396 | 4.13 | same file, line 27 | Added by NR-41a under the same header. That it was grounded the same way is STRONGLY INFERRED |
-| 14026, 14029, 14024 | 1566, 1569, 1564 | 6.58 each | `spawnlist_debug_area_lineup.sql` lines 355, 361, 351 | One shared lineup height. Not checked against the navmesh (UNRESOLVED) |
-| 13300-13303 | 4, 145, 81, 70 | 23.06 each | `spawnlist_debug_area_npcs.sql` lines 52-55 | Not checked against the navmesh (UNRESOLVED) |
+| 14026, 14029, 14024, 14025 | 1566, 1569, 1564, 1565 | 6.58 each | `spawnlist_debug_area_lineup.sql` lines 355, 361, 351, 353 | One shared lineup height. Not checked against the navmesh (UNRESOLVED) |
+| 13300-13303 | 4, 145, 81, 70 | 23.06 each | `spawnlist_debug_area_npcs.sql` lines 52-55 | File header (lines 8-12): y is the occluder terrain top, checked within 0.6 m of the navmesh; pinned at 23.06 +/- 0.3 by `live_db_debug_area_npcs.rs` lines 80-83. Not re-checked here |
 | 14301 | 4 | 0.12 | `spawnlist_debug_area_reference.sql` line 17 | Not checked |
 | 10 | 4 | 66.744 | `spawnlist.sql` line 97 (Cellblock, `is_stationary` true) | Not checked |
 | 90, 98, 106, 111, 114, 254, 259, 278 | 145 | 17.3-70.27 | `spawnlist.sql` lines 217-739 (Castle) | Not checked |
@@ -93,7 +94,7 @@ The source is the third-party research collection (C18: third-party research evi
 
 - Body set `MOB_AncientDrone_BS` [36], component `MOB_AncientDrone_BC` [35], mesh `AncientDrone_Mesh` [132], physics `AncientDrone_Mesh_Physics` [43].
 - AnimSet `AncientDrone_Anim` [33], 27 tracks: `Origin`, `b_ROOT`, `b_hips`, `b_Guns`, ...
-- Template 1566 uses the same body set and component (`entity_templates_debug_area_lineup.sql` line 447). It differs from 81 only in name, skin tint, ability set (374) and its stationary lineup spawn. CURRENT CIMMERIA IMPLEMENTATION.
+- Template 1566 uses the same body set and component (`entity_templates_debug_area_lineup.sql` line 447). It differs from 81 in name, faction (1, where 81 has 10), event set (NULL, where 81 has 570) and its stationary lineup spawn; ability set (374) and skin tint are the same. CURRENT CIMMERIA IMPLEMENTATION.
 
 **Mesh bounds** (ORIGINAL CLIENT VERIFIED): origin (10.0, 27.8, 323.9) UU, half-extent (133.6, 78.1, 121.3), r 196.6.
 
@@ -124,11 +125,11 @@ What each behaviour must show:
 |---|---|---|
 | Turning | The whole pawn yaws about the actor origin. The mesh centre is 0.10 m / 0.28 m off-axis, so it swings slightly. There is no turn clip and no `SkelControl`. Turn rate: server cap `NPC_TURN_RATE_UNITS_PER_SEC` 20000; the stepped-turn fix is owner decision D-NM34 | STRONGLY INFERRED (asset ORIGINAL CLIENT VERIFIED, [ancient-drone.md](ancient-drone.md) § 1) |
 | Pursuit | Wire Y follows the navmesh floor. The body keeps a constant 2.7 m hover above it, frozen in the 1-frame `run` pose (0.13 m higher, no bob). On slopes it follows the floor step by step; there is no altitude smoothing | asset ORIGINAL CLIENT VERIFIED; server CURRENT CIMMERIA IMPLEMENTATION, not tested |
-| Attack | `mAttack1` dips 0.73 m and `RAttack1` rises 0.27 m, both by animation. The server sends no vertical movement during the attack | ORIGINAL CLIENT VERIFIED (asset) |
-| Hit reaction | `Hit` or `Hit2`: a jolt of about 2 UU up and 13-18 UU sideways. No server movement | ORIGINAL CLIENT VERIFIED (asset) |
-| Death | `Death1` or `Death2` drops `b_ROOT` to 0.23 m. The server must keep the corpse's Y at the floor where it died, and send no movement after death | asset ORIGINAL CLIENT VERIFIED; corpse handling STRONGLY INFERRED |
+| Attack | `mAttack1` dips 0.73 m and `RAttack1` rises 0.27 m, both by animation. The server sends no vertical movement during the attack. Only with NM-K08; the stock client plays no such clip ([ancient-drone.md](ancient-drone.md) § 2.2). | ORIGINAL CLIENT VERIFIED (asset) |
+| Hit reaction | `Hit` or `Hit2`: a jolt of about 2 UU up and 13-18 UU sideways. No server movement. Only with NM-K08; the stock client plays no such clip ([ancient-drone.md](ancient-drone.md) § 2.2). | ORIGINAL CLIENT VERIFIED (asset) |
+| Death | `Death1` or `Death2` drops `b_ROOT` to 0.23 m. The server must keep the corpse's Y at the floor where it died, and send no movement after death. Only with NM-K08; the stock client plays no such clip ([ancient-drone.md](ancient-drone.md) § 2.2). | asset ORIGINAL CLIENT VERIFIED; corpse handling STRONGLY INFERRED |
 | Reset | Return path on the floor (clamped); the hover resumes through the idle clips with no server action | STRONGLY INFERRED |
-| Respawn | Placed at the seed y (floor). `Spawn` (drop-in from 3.40 m) exists. Whether the client plays it on respawn is UNRESOLVED: [ancient-drone.md](ancient-drone.md) § 1 does not show it under the AnimTree | UNRESOLVED (spawn clip binding) |
+| Respawn | Placed at the seed y (floor). `Spawn` (drop-in from 3.40 m) exists. No node in the AnimTree plays it, so the stock client does not ([ancient-drone.md](ancient-drone.md) § 2.2; ORIGINAL CLIENT VERIFIED, absence) | ORIGINAL CLIENT VERIFIED (absence, stock client); with NM-K08 UNRESOLVED |
 
 Template 1566 is a stationary lineup row (`is_stationary` true), so pursuit and reset do not apply to it.
 
@@ -138,7 +139,7 @@ Template 1566 is a stationary lineup row (`is_stationary` true), so pursuit and 
 
 - Body set `BS_MOB_BattleWalker` [56], component `MOB_BattleWalker00` [55], mesh `BattleWalker_Mesh` [242], physics `BattleWalker_Mesh_Physics` [61].
 - AnimSets `BattleWalker_Anim` [51] (clips 31-44), `BattleWalker_Generic_Anim` [52] (clips 45-46) and `BattleWalker_Turret_Anim` [53] (clips 47-50), each with 50 tracks: `Origin`, `Bip01`, `Bip01-Pelvis`, ...
-- Template 1569 uses the same body (`entity_templates_debug_area_lineup.sql` line 456), with ability set 375 and its own colours. CURRENT CIMMERIA IMPLEMENTATION.
+- Template 1569 uses the same body (`entity_templates_debug_area_lineup.sql` line 456), with the same ability set (375) and colours as 70; it differs in faction (1, where 70 has 10), event set (NULL, where 70 has 570) and name. CURRENT CIMMERIA IMPLEMENTATION.
 
 **Mesh bounds** (ORIGINAL CLIENT VERIFIED): origin (0.0, 101.0, 154.9) UU, half-extent (149.2, 293.8, 156.8), r 364.9.
 
@@ -220,13 +221,13 @@ The turret mode (`sRtoT`, `sTtoR` and the Turret set) is not wired into the Anim
 | Reset | Return on the floor; the hover resumes through `sIdle1` | STRONGLY INFERRED |
 | Respawn | At the seed y. No spawn clip in `Flyer_Animset`. The Castle rows respawn after 120 s | ORIGINAL CLIENT VERIFIED (no clip); timer CURRENT CIMMERIA IMPLEMENTATION |
 
-## 4 Goa'uld Drone, "Malfunctioning Drone" (templates 69 and 1396)
+## 4 Goa'uld Drone, "Malfunctioning Drone" (templates 69 and 1396, lineup copy 1565)
 
 **Body.**
 
 - Body set `MOB_Goauld_Drone` [46], component `MOB_Goauld_Drone00` [45], mesh `MOB_GoauldDrone00` [134], physics `MOB_GoauldDrone00_Physics` [57].
 - AnimSets `Combat` [41] (clips 24-33), `Generic` [42] (34-37) and `Relaxed` [43] (38-40), each with 19 tracks: `Origin`, `c_Root`, `c_Neck1`, ...
-- 69 is the peaceful row and 1396 the hostile variant ([aggro-presentation.md](../registry/aggro-presentation.md) line 32). Both use the same body (`entity_templates.sql` line 118; `entity_templates_debug_area_roster.sql` line 10). CURRENT CIMMERIA IMPLEMENTATION.
+- 69 is the peaceful row and 1396 the hostile variant ([aggro-presentation.md](../registry/aggro-presentation.md) line 32). Both use the same body (`entity_templates.sql` line 118; `entity_templates_debug_area_roster.sql` line 10). CURRENT CIMMERIA IMPLEMENTATION. Lineup copy 1565 (`entity_templates_debug_area_lineup.sql` line 444) uses the same body set and is stationary.
 
 **Mesh bounds** (ORIGINAL CLIENT VERIFIED): origin (0.0, 14.2, 274.1) UU, half-extent (124.5, 128.1, 88.8), r 199.5.
 
@@ -256,7 +257,7 @@ The turret mode (`sRtoT`, `sTtoR` and the Turret set) is not wired into the Anim
 | Behaviour | What must show | Label |
 |---|---|---|
 | Turning | The whole pawn yaws. No turn clip. Turn rate as for 81 (D-NM34) | STRONGLY INFERRED |
-| Pursuit | 1396 only; 69 is peaceful. `run` keeps the idle hover band. Wire Y on the floor (clamped) | asset ORIGINAL CLIENT VERIFIED; server CURRENT CIMMERIA IMPLEMENTATION, not tested |
+| Pursuit | 1396 only; 69 is peaceful. `run` keeps the idle hover band. Wire Y on the floor (clamped). Above the third speed band (350 UU/s) the tree plays `Attack2` while moving ([turning-creatures.md](../registry/turning-creatures.md) § 2.9); the drone then rears up 0.36 m. Whether 1396's seed speed reaches that band is not checked. | asset ORIGINAL CLIENT VERIFIED; server CURRENT CIMMERIA IMPLEMENTATION, not tested |
 | Attack | `Attack2` rears up 0.36 m, by animation | ORIGINAL CLIENT VERIFIED (asset) |
 | Hit reaction | `Hit` drops 0.39 m and recovers | ORIGINAL CLIENT VERIFIED (asset) |
 | Death | `sDeath1` or `sDeath2` falls to 0.44 m; the pose holds it. The corpse stays at the floor Y | asset ORIGINAL CLIENT VERIFIED; corpse handling STRONGLY INFERRED |
@@ -268,8 +269,9 @@ The turret mode (`sRtoT`, `sTtoR` and the Turret set) is not wired into the Anim
 D42 "implements the per-body hover mechanism D41 names, smallest first". For all four bodies that mechanism is **none**. The work left for D42 is therefore a guard and a check, not a feature:
 
 1. **Guard.** Add a test that a moving NPC with each of these four body sets keeps wire Y equal to the navmesh floor, with no added altitude, so that a future "flying" exemption or hover offset fails the test. CURRENT CIMMERIA IMPLEMENTATION is already this behaviour.
-2. **Seed check.** Compare the unchecked seed rows (lineup, gallery, reference, Cellblock, Castle) against the navmesh floor. Ground any row that sits above it, through the seed (`db/resources/`), never through a migration.
+2. **Seed check.** Compare the unchecked seed rows (lineup, reference, Cellblock, Castle) against the navmesh floor. Ground any row that sits above it, through the seed (`db/resources/`), never through a migration.
 3. **Do not add** a seed y offset, a server altitude or a physics byte other than `0x01` for these bodies. Each would lift the body above its modelled hover, and a physics byte change risks the client's `sentPhysics_` assertion ([position-movement-wire-formats.md](../../../reverse-engineering/findings/position-movement-wire-formats.md) line 61).
+4. The Ancient Drone's attack, hit, death and spawn motion exists only after NM-K08; the guard test in step 1 must not assume a death drop.
 
 ## Search log (C15)
 
@@ -288,7 +290,7 @@ D42 "implements the per-body hover mechanism D41 names, smallest first". For all
 
 ## Open items
 
-1. **Respawn and aggro clips.** Is the Ancient Drone `Spawn` clip or the Goa'uld Drone `PtoA` clip played by the client? That needs the AnimTree or Kismet binding (UNRESOLVED).
+1. **Respawn and aggro clips.** Is the Goa'uld Drone `PtoA` clip played by the client? That needs the AnimTree or Kismet binding (UNRESOLVED).
 2. **Seed heights.** Are the unchecked seed y values on the navmesh floor? This is NM-D42 step 2.
 3. **Corpse height.** A dead flyer keeping the floor Y is STRONGLY INFERRED from the clips ending near 0. It needs a lab look to confirm that the wreck neither floats nor sinks.
 4. **The flyer's physics asset.** The tank physics asset on the flyer body set was shipped that way. Whether it affects anything visible (a ragdoll on death) is UNRESOLVED.
