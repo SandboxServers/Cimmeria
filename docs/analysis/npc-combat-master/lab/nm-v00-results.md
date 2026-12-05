@@ -8,7 +8,8 @@
 - **Patch state:** stock client, no campaign patch; no patch ids, order or hashes (C12 header).
 - **Template and spawn ids:** ScavDog template 76, ability 1433, set 1624, sequence 3134 (`npc_ability_presentation.sql`, as cited in `.claude/reports-scratch/NM-LAB-s1-R1a2.md`); spawn 14302 (`NM-LAB-s1-R1a.md`); runtime entity 100432 (`NM-LAB-s1-R1a2.md`).
 - **Timestamps:** 2026-12-02, server rows 13:11:01.9Z to 13:18:07.9Z (UTC; the client clock is UTC-6, per `NM-LAB-s1-R1a2.md`).
-- **Log sources:** `combat.log` (`abilities.wire` `wire_sent` rows, v0-integration logs dir); `stdout.txt` (same rows); lab screenshots cited in `NM-LAB-s1-R1a2.md`.
+- **Log sources:** `combat.log` (`abilities.wire` `wire_sent` rows, v0-integration logs dir); `stdout.txt` (same rows, per `.claude/reports-scratch/NM-LAB-s1-fix1.md`); lab screenshots cited in `NM-LAB-s1-R1a2.md`.
+
 **Status:** V00 run, partial. Pass, unresolved and blocked rows as listed below. Not a ship gate on its own: the ScavDog route keeps only if V00-1, 2, 6, 7, 8 and 9 all pass (NM-LAB-session-1 RS-7, scope line 183). V00-1, 2 and 9 are unresolved, so the route is not confirmed.
 
 ## C12 header
