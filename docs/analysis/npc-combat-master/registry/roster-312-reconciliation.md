@@ -4,14 +4,14 @@
 
 ## 1. Result
 
-The roster is the set of **mob templates whose `event_set_id` is not null** (the grouping NM-E20 found equal to 312; see [worknotes/NM-E20-312-source.md](../worknotes/NM-E20-312-source.md) section 5). At origin/main it is **313**, not 312: the one extra template is 1397, added after 2026-11-29. Every template in the roster has exactly one register row (149 `audit`, 163 `preserve-passive`, 1 `removed (D-NM12)`), so nothing is missing from the register.
+The roster is the set of **mob templates whose `event_set_id` is not null** (the grouping NM-E20 found equal to 312; see [worknotes/NM-E20-312-source.md](../worknotes/NM-E20-312-source.md) section 5). At origin/main it is **313**, not 312: the one extra template is 1397, added after `e1c514648` (2026-11-30). Every template in the roster has exactly one register row (149 `audit`, 163 `preserve-passive`, 1 `removed (D-NM12)`), so nothing is missing from the register.
 
 Totals are not forced. The roster at origin/main partitions into 313 templates, and each snapshot partitions into its own size (section 3). The title's split "134 + 178" is not reproduced by any count here; 149 + 163 + 1 = 313 is the register's split.
 
 ## 2. Method
 
 - **Templates per revision.** A throwaway parser (kept outside the repo) reads every `db/resources/Entities/Seed/entity_templates*.sql` at each revision with `git show <rev>:<path>` and collects the `INSERT INTO entity_templates` rows. The parser reproduces the NM-E20 counts at each revision (`4b8dea9f2` 153 templates, `21329df89` 566, `e1c514648`/`HEAD` 570 at that time) before the counts below were taken.
-- **Revisions.** `4b8dea9f2` (2026-03-02, first per-object seed); `21329df89` (2026-11-20); `5e834d2e` (the older snapshot the packet names; 192 templates in all); `origin/main` (571 templates in all).
+- **Revisions.** `4b8dea9f2` (2026-03-02, first per-object seed); `21329df89` (2026-11-09); `5e834d2e` (the older snapshot the packet names; 192 templates in all); `origin/main` (571 templates in all).
 - **Register.** Rows of `roster-owners.md` and `roster-owners-excluded.md`, one per template id (571 rows; every roster id is among them).
 - **Dossiers.** A template has a dossier when a heading `### <tid>` (or `## <tid>`, `#### <tid>`) exists in `audit/*.md` or `re/*.md`.
 
@@ -40,11 +40,11 @@ Each snapshot row counts its members by the origin/main category above. `Added s
 | Snapshot | Size | present | passive | lineup copy | intentionally excluded | pet or deployable | removed or replaced | Sum | Added since | Removed |
 |---|---|---|---|---|---|---|---|---|---|---|
 | `4b8dea9f2` (2026-03-02) | 129 | 83 | 45 | 0 | 1 | 0 | 0 | 129 | 184 | 0 |
-| `21329df89` (2026-11-20) | 308 | 144 | 157 | 6 | 1 | 0 | 0 | 308 | 5 | 0 |
+| `21329df89` (2026-11-09) | 308 | 144 | 157 | 6 | 1 | 0 | 0 | 308 | 5 | 0 |
 | `5e834d2e` (older review snapshot) | 158 | 110 | 47 | 0 | 1 | 0 | 0 | 158 | 155 | 0 |
 | origin/main | 313 | 144 | 157 | 6 | 1 | 0 | 0 | 313 | 0 | 0 |
 
-Every roster template of every snapshot is still in origin/main (no removals). Template 4 is in all four with the same name (`Prisoner retrieval unit`) but a changed `name_id` (7599 at `21329df89`, 6968 at origin/main); it is counted in `present` and noted in R2.
+Every roster template of every snapshot is still in origin/main (no removals). Template 4 is in all four with the same name (`Prisoner retrieval unit`) but a changed `name_id` (7599 at `21329df89`, 6968 at origin/main); it is counted in `present` and noted in R2. Templates 207 (NULL to 8404) and 220 (NULL to 8430) differ the same way against `21329df89` and `5e834d2e`.
 
 ## 4. The ids by category (origin/main)
 
@@ -60,15 +60,15 @@ Every roster template of every snapshot is still in origin/main (no removals). T
 
 - Lineup copy: 1590, 1591, 1592, 1593, 1594, 1595 (`DebugArea Lineup Attendant` set; all `preserve-passive`).
 - Intentionally excluded: 72 (Horden; register disposition `removed (D-NM12)`; it is in every snapshot's roster and in origin/main's roster, and is excluded from the audit by its disposition).
-- Added since `21329df89`: 1380 (`DebugArea Ref Praxis Jaffa Guard`), 1381 (`DebugArea Ref Praxis Jaffa Lieutenant`), 1395 (`Debug Area - NR Firearm Human`), 1396 (`Debug Area - NR Hostile Drone`), 1397 (`Ashrak Assassin Test Variant`, the 211 test copy).
+- Added since `21329df89`: 1380 (`DebugArea Ref Praxis Jaffa Guard`), 1381 (`DebugArea Ref Praxis Jaffa Lieutenant`), 1395 (`Debug Area - NR Firearm Human`), 1396 (`Debug Area - NR Hostile Drone`), 1397 (register name `Ashrak test variant of 211`, seed template_name `Ashrak Assassin Test Variant`).
 
 ## 5. Residue
 
-- **R1. 313 against 312.** The 312 quoted by NM-E20 is the roster at 2026-11-29 (`e1c514648`). Template 1397 is the only roster template added after it; 1380, 1381, 1395 and 1396 were already in that roster. This residue is stated, not forced: the roster at origin/main is 313.
-- **R2. Template 4.** The name id changed (7599 to 6968) with the same name; this is a data edit, not a replacement, so it stays in `present`. No template id was replaced by a different template in the roster (the check compared class, template name and name id).
-- **R3. Dossier.** 1397 has no `###` heading in `audit/` or `re/`. It is counted as `added` (the precedence), and it is the only audit row without a heading. One passive row also has no heading; passive rows need no dossier, so it is not counted. 1397 needs a dossier before NM-E22 or a completion row.
+- **R1. 313 against 312.** The 312 quoted by NM-E20 is the roster at `e1c514648` (2026-11-30). Template 1397 is the only roster template added after it; 1380, 1381, 1395 and 1396 were already in that roster. This residue is stated, not forced: the roster at origin/main is 313.
+- **R2. Template 4.** The name id changed (7599 to 6968) with the same name. Templates 207 (NULL to 8404) and 220 (NULL to 8430) also gained a name id since `21329df89` with the same template name. All three are data edits, not a replacement, so it stays in `present`. No template id was replaced by a different template in the roster (the check compared class, template name and name id).
+- **R3. Dossier.** 1397 has no `###` heading in `audit/` or `re/`. It is counted as `added` (the precedence), and it is the only audit row without a heading. One passive row also has no heading; passive rows need no dossier, so it is not counted. 1397 is the Ashrak test variant of 211 (NM-D11, D-NM14): it has a completion row (`npc-completion.md`, row 1397) and `audit/goauld.md` line 11 records that it has no heading of its own and takes the 211 dossier; no dossier is owed.
 - **R4. Pet or deployable: 0.** The register has no roster row in a pet or deployable category. The drones (69 Malfunctioning Drone, 81 Ancient Drone, 1396 NR Hostile Drone) and the Straegis Beacon (77) are `mechanical` in the register and are not reclassified here; whether any of them is a deployable is a question for the dossiers, not for this count.
-- **R5. Names.** Names are taken from the register; the seed `name` column is empty for most rows, so the name check was not used for categories.
+- **R5. Names.** Names are taken from the register, except in 4.3 where 1397 also shows its seed template_name; the seed `name` column is empty for most rows, so the name check was not used for categories.
 - **R6. Universe.** The roster is defined by the event-set rule above. Templates outside it (the 165 mob templates without an event set at origin/main, and the other classes) are not in any category here.
 
 ## 6. Acceptance
