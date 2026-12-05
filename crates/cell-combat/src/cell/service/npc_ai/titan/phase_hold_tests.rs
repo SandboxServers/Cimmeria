@@ -115,3 +115,20 @@ async fn non_titan_leashing_sends_nothing() {
     let mut mgr = leashing_titan(false);
     assert!(leash_tick(&mut mgr).await.is_empty());
 }
+
+#[test]
+fn forget_encounter_extensions_drops_titan_state_and_fx() {
+    let mut mgr = world();
+    add_npc(&mut mgr, TITAN, 30, true);
+    let e = mgr.get_entity_mut(TITAN).unwrap();
+    e.extensions.insert(TitanState {
+        phase: Phase::D,
+        tasker: None,
+    });
+    e.extensions.insert(TitanPhaseFx {
+        sent_at: Some(Instant::now()),
+    });
+    crate::cell::service::npc_ai::forget_encounter_extensions(e);
+    assert!(!e.extensions.contains::<TitanState>());
+    assert!(!e.extensions.contains::<TitanPhaseFx>());
+}

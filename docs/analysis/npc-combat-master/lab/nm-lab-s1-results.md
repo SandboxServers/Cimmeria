@@ -36,8 +36,8 @@ lab-load 020-nm-titan-heart unresolved
 
 ## Owner questions
 
-- **(a) L3 resend gap.** Observed gaps between phase-D resends reached 7.91 s (R4; R3a max 7.17 s). The effect life is 8 s. Choose one: relax the spec gap bound to under 8 s, or change `RESEND_PERIOD` from 5 s to 4 s.
-- **(b) Should phase-D effects stop when the leash starts?** Today they run until death or reset. The leash-reset rows (R3c) show the stop at `cause=leash_reset`, after the walk home began at 13:58:49.343. Owner to decide whether the stop should be at leash start.
+- **(a) L3 resend gap.** Observed gaps between phase-D resends reached 7.91 s (R4; R3a max 7.17 s). The effect life is 8 s. Choose one: relax the spec gap bound to under 8 s, or change `RESEND_PERIOD` from 5 s to 4 s. Resolved 2026-12-05 (D-NM51): RESEND_PERIOD is 4 s, provisional (NM-D36); lab check NM-V12.
+- **(b) Should phase-D effects stop when the leash starts?** Today they run until death or reset. The leash-reset rows (R3c) show the stop at `cause=leash_reset`, after the walk home began at 13:58:49.343. Owner to decide whether the stop should be at leash start. Resolved 2026-12-05 (D-NM52): the effects now last through the walk home and stop at the leash arrival, death or despawn (NM-D37); lab check NM-V12.
 - **(c) L1 first 3035/3036 delay.** Observed 2.205 s, 0.85 s and 0.87 s after the 3034 send. The spec window is 1.5 to 7 s. The 0.85 and 0.87 s cases are below the window. Owner to confirm the window or accept the observed values.
 - **(d) L6 wording.** The spec says the respawned Titan has a new id. The log shows the same id, 100434, re-created in place (`npc_respawn_recreate`, `recreated=1`). Owner to fix the spec text. Resolved 2026-12-05 (D-NM54): the same id re-created in place is the correct behaviour; NM-D38 pins that it carries no encounter state.
 
