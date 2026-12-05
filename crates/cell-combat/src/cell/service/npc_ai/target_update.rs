@@ -84,7 +84,9 @@ pub fn forget_shown_target(npc: &mut cimmeria_entity::cell_entity::CellEntity) {
 /// state, the combat stance, the aim hold and the facing goal. The respawn
 /// calls this with `forget_shown_target`, so a reused entity id inherits no
 /// encounter state (NM-D38). Survivors, kept on purpose: `EntitySquad`,
-/// `PhaseState`, `PetState`, the lab and training dummies, `RegenTelemetry`.
+/// `PhaseState`, `PetState`, the lab and training dummies, `RegenTelemetry`,
+/// `ChainDebounce` (per-player click debounce) and the content `MovementHold`
+/// (set by a chain, not by a fight).
 pub fn forget_encounter_extensions(npc: &mut cimmeria_entity::cell_entity::CellEntity) {
     super::titan::forget_titan_state(npc);
     npc.extensions
