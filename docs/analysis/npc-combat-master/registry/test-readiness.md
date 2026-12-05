@@ -37,7 +37,7 @@ A tester session on the test server is requested only for a **meaningful batch**
 
 - **Server version** is the first release tag that contains the merge commit (`git tag --contains <sha>`), or `unreleased`. The latest tag at writing is `v2026-12-01.2`.
 - **Deployed** is read only from [provenance/uat-2026-12-01.md](../provenance/uat-2026-12-01.md): the colo ran build `7200913f` (release `v2026-12-01.2`) when read on 2026-12-01 at 15:01 UTC. Nothing newer is confirmed, so "deployed" below means "in that build", and the running commit today is `unconfirmed`.
-- **Client patch** is `none` or an id. A patch is `not lab-loaded` unless a `lab/` file proves it. No `lab/` folder exists in this campaign yet.
+- **Client patch** is `none` or an id. A patch is `not lab-loaded` unless a `lab/` file proves it. The `lab/` folder holds `nm-lab-s1-results.md` and `nm-v00-results.md`.
 - A value is a value, `none`, `unknown` or `unconfirmed`. Never blank.
 
 ## Queue
@@ -301,32 +301,32 @@ Candidates are every PR merged since #2100 whose packet changes something a play
 - **Tests that guard it:** `a_rooted_body_holds_no_cover_slot_at_spawn` and `a_rooted_body_is_not_a_cover_npc` (cell-combat `detector_tests::cover`). TEST ONLY / NOT TESTED LIVE. Revert proofs are in the PR.
 - **Never tested:** a live fight where a cover NPC needs the slot a rooted body used to hold.
 - **Lab or gameplay prerequisite:** release and deployment confirmation; the arena (world 1300, stop 23) with Twilla and a cover-seeking NPC.
-- **Ready / Not ready:** Not ready. Unreleased and not deployed; D-NM35 is open for the rooted body's facing.
-- **State:** `waiting: release; deployment confirmation; D-NM35`.
+- **Ready / Not ready:** Not ready. Unreleased and not deployed; D-NM35 was answered 2026-12-05 (keep the provisional rooted 360-degree attack), so it is no longer a blocker.
+- **State:** `waiting: release; deployment confirmation`.
 
 ### RQ-015 Killable Ashrak test variant (template 1397)
 
-- **Packets:** NM-D11 (wave D1).
+- **Packets:** NM-D11 (wave D1), with NM-D07 and NM-D10 (the squash `b08ae0c82` also carries the docs-only NM-D09a).
 - **PR:** #2190 (merge `b08ae0c82`).
 - **Server version:** `unreleased`.
-- **DB changes:** the Debug Area spawn seed (spawn 14365, template 1397 copies 211 at level 1).
+- **DB changes:** the Debug Area spawn seed (spawn 14365, template 1397 copies 211 at level 1); `entity_templates.sql`, `spawnlist_debug_area_roster.sql`, `npc_ability_presentation.sql`, `npc_master_events.sql` (sets 1632 and 1644, sequences 3142 and 3154).
 - **Client patch:** none.
-- **Player-visible change:** a new hostile Ashrak in the Debug Area that can be killed. Its spawn sits clear of every aggro radius on the arrival's navmesh component (the PR's claim).
+- **Player-visible change:** a new hostile Ashrak in the Debug Area that can be killed. Its spawn sits clear of every aggro radius on the arrival's navmesh component (the PR's claim). The Straegis Fighter's Energy Shock plays sBeamShoot (set 1632, sequence 3142); the staff Jaffa Staff Auto Attack (584) plays a pfxDart tracer (set 1644, sequence 3154) for Jaffa 34, 1380 and 1381.
 - **Dependency status:** none open. Merged.
-- **Tests that guard it:** the PR names no test of its own. Roster and layout tests that list 1397 (`target_frame_roster.rs`, `log_names_investigation.rs`, `hit_react_coverage_live_db_tests.rs`) and the layout guards of RQ-010 apply. TEST ONLY / NOT TESTED LIVE.
-- **Never tested:** a kill in the client; the aggro-radius clearance is stated, not measured in play.
+- **Tests that guard it:** new and extended tests in the PR: `roster/ashrak_test_variant.rs` (new), `roster/presentation.rs`, `presentation_binding.rs`, `layout_guard.rs`, `sequence_overrides_tests.rs`. Other roster tests that list 1397 (`target_frame_roster.rs`, `log_names_investigation.rs`, `hit_react_coverage_live_db_tests.rs`) and the layout guards of RQ-010 apply. TEST ONLY / NOT TESTED LIVE.
+- **Never tested:** a kill in the client; the Fighter beam and the Jaffa tracer in the client; the aggro-radius clearance is stated, not measured in play.
 - **Lab or gameplay prerequisite:** release, database rebuild from it and deployment confirmation; a tester walks to the spawn and kills it.
 - **Ready / Not ready:** Not ready. Unreleased; the seed needs a rebuild and the spawn is not tested.
 - **State:** `waiting: release; database rebuild; deployment confirmation`.
 
-### RQ-016 Horden test spawns removed; Titan energy beam reaches the player
+### RQ-016 Horden test spawns removed; Titan energy beam sequence 3125 seeded (client delivery unresolved)
 
 - **Packets:** NM-D14a and NM-D14b (wave D1), with NM-D13 (the squash message also carries the NM-D13 beam commit).
 - **PR:** #2195 (merge `8a54f87a1`).
 - **Server version:** `unreleased`.
-- **DB changes:** `spawnlist_debug_area_creatures.sql` (spawn 14321 removed) and `spawnlist_debug_area_npcs.sql` (spawn 13310 removed).
+- **DB changes:** `spawnlist_debug_area_creatures.sql` (spawn 14321 removed), `spawnlist_debug_area_npcs.sql` (spawn 13310 removed), `creature_v2_events.sql` and `npc_ability_presentation.sql` (the D13 beam: the 3501 cast sends 3125).
 - **Client patch:** none.
-- **Player-visible change:** the two Horden test spawns are gone from the Debug Area (the Horden has no complete client assets). The Titan energy beam reaches the player (NM-D13, per the squash message). The removed rows are kept in `worknotes/removed-spawns.md`.
+- **Player-visible change:** the two Horden test spawns are gone from the Debug Area (the Horden has no complete client assets). The Titan energy beam is meant to reach the player (NM-D13, per the squash message); lab session 1 saw the server send 3125 on 115 of 115 casts but could not show it in the client (see RQ-019). The removed rows are kept in `worknotes/removed-spawns.md`.
 - **Dependency status:** none open. Merged.
 - **Tests that guard it:** the Rust Debug Area tests and the live-DB guards were updated to match (names not listed in the PR). TEST ONLY / NOT TESTED LIVE.
 - **Never tested:** that the Titan beam reaches the client; the lab results for the beam (lab session 1, 3125) are `Unresolved` (see RQ-019).
@@ -343,7 +343,7 @@ Candidates are every PR merged since #2100 whose packet changes something a play
 - **Client patch:** none (stock client effects).
 - **Player-visible change:** the Straegis Titan shows a Heart and an Idle effect in its damaged phase, sent when its phase changes and resent about every 5 s while it is in that phase; they stop on death or leash reset.
 - **Dependency status:** none open. Merged.
-- **Tests that guard it:** `crates/cell/src/cell/service/npc_ai/titan/phase_effect_tests.rs`, `titan/tests.rs` and a live-DB test (`SequenceOverride` entries). TEST ONLY / NOT TESTED LIVE.
+- **Tests that guard it:** `crates/cell/src/cell/service/npc_ai/titan/phase_effect_tests.rs`, `titan/tests.rs` and a live-DB test (`SequenceOverride` entries). The automated tests are TEST ONLY. Lab session 1 (#2203, RQ-019) ran the server half live against `6fb4f5db0`: L1 and L3 to L9 pass in `server.log` (L3 with a gap, owner question (a)); L2 is unresolved.
 - **Never tested:** the client half of lab session 1 for L1 to L9 (server halves pass; frames not graded). Open owner questions (a) to (d) on the spec gap, the leash stop, the first-send window and the respawn id.
 - **Lab or gameplay prerequisite:** release and deployment confirmation; a lab run on the Titan (world 1300, stop 22) with frames at the phase change and after the kill; owner answers to (a) to (d).
 - **Ready / Not ready:** Not ready. Unreleased; the lab's client rows are unresolved and the owner has not answered (a) to (d).
@@ -398,11 +398,11 @@ No meaningful new gameplay test batch is ready yet. Development is continuing.
 
 ## 2026-12-05 reconciliation (addendum 5; queue owner NM-Q04)
 
-The queue above stops at #2145 and records no lab result. Addendum 5 § 10 calls it stale. NM-Q04 (after NM-V08 publishes the NM-V00 results) assesses each item below with the `RQ-` block rules and adds the lab rows; until then each is a **candidate, not assessed**, and nothing here changes a state above.
+NM-Q04 assessed the items below on 2026-12-05 and added them as RQ-011 to RQ-020. This section stays as the record of what was in scope; the states are in the blocks.
 
-- PRs merged since the last run whose files may touch `crates/` or `db/resources/`: #2182 (engagement music, default off), #2183, #2187, #2188, #2190, #2195, #2196, #2201 (Titan Heart and base patch, not lab-loaded). NM-Q04 checks each with `gh pr view <n> --json files` and drops the docs-only ones.
+- PRs merged since the last run whose files may touch `crates/` or `db/resources/`: #2182 (engagement music, default off), #2183, #2187, #2188, #2190, #2195, #2196, #2201 (Titan Heart and base patch 020, lab-loaded in session 1, `unresolved`). Each has a block (RQ-011 to RQ-018); the PR facts came from the merge commits, not `gh pr view`.
 - Lab session 1 (#2203, [lab/nm-lab-s1-results.md](../lab/nm-lab-s1-results.md)): patch 019 `pass-with-gaps`, patch 020 `unresolved`, client logs 0 bytes, client build not recorded. A technical lab gate, not a batch.
-- NM-V00 first run: results only on `v0-integration` (208100c0a) until NM-V08; three rows Unresolved; the rerun is lab-gated.
+- NM-V00 first run: results published on main by NM-V08 (#2209) as `lab/nm-v00-results.md`; V00-1, 2 and 9 Unresolved, route not established (RQ-020); the rerun is lab-gated.
 - D-NM35 (PB-1's last missing decision) was answered 2026-12-05; PB-1 still waits on the rest of its Missing column.
 - No batch is `batch-ready`. The C17 stage columns are not filled by this section.
 
