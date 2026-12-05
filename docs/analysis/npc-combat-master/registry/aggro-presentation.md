@@ -97,6 +97,7 @@ D-NM39 is listed in [README.md](../README.md) as `BlockedDecision (owner)`, aske
 
 ## Open items
 
+- **Equip-cue answer (NM-S03a, 2026-12-05).** The documented body of `UpdateCombatStanceWeaponSet` (`0x00e7b4c0`) swaps AnimSets and re-resolves the AnimTree and calls no weapon Kismet cue; its callees `0x00e79fc0` and `0x00608320` were not decompiled. So the families are not `own` with route `already sent`: STRONGLY INFERRED, not verified. See [aggro-donors.md § 2](aggro-donors.md#2-the-equip-cue-question-s01--2-open-item).
 - **Equip cue class.** Whether `HM-Equip_*`, `JF-Equip_*` and `GA-Equip_Ribbon_*` count as an aggro reaction is not decided here; the owner decides at the NM-S03 gate. They are listed as equip cues only.
 - **Engage Music cues 5005 and 5012.** Bound in data, not sent by the current server; original send UNRESOLVED (S01 § 6, Open items).
 - **Asgard.** No audit row in [roster-owners.md](roster-owners.md); no family row beyond "not reached".
