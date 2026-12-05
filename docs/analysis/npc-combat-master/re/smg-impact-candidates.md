@@ -41,9 +41,9 @@ The SMG-specific absence in row M1 still stands. No `HM-Hit_*SMG*` KismetData ex
 | `EMP`, `EXP`, `INCD` `T1`-`T5`, `LBR` (hit, crit, glance, miss) | ammo-variant entries | `alertXBR/lbr/...` (large bore) | ORIGINAL CLIENT VERIFIED (KD string) |
 | 236, 305, 372, 440, 508 | `HM-Hit*_DART_Sing` | `alertDart/sbr/{hit,hitCrit,hitGlance,miss}` | ORIGINAL CLIENT VERIFIED (KD string) |
 
-[hit-reaction-pipeline.md](../../../reverse-engineering/findings/hit-reaction-pipeline.md) maps the NID guard's Burst ability 559 to `HM-Hit_SBR_burstASR`, and its Sing ability 584 to `HM-Hit_SBR_Sing`. That link is **STRONGLY INFERRED** there, and reference-npc-presentation.md leaves open which hit entry a shot reaches: SBR or an ammo variant.
+[hit-reaction-pipeline.md](../../../reverse-engineering/findings/hit-reaction-pipeline.md) maps the NID guard's Burst ability 559 to `HM-Hit_SBR_burstASR`, and its Sing ability 584 to `HM-Hit_SBR_Sing`. That link is **STRONGLY INFERRED** there, and [reference-npc-presentation.md](../../../reverse-engineering/findings/reference-npc-presentation.md) leaves open which hit entry a shot reaches: SBR or an ammo variant. The two guard paths were already recorded in hit-reaction-pipeline.md (§ 2 tables, exports 289 and 290 there, 0-based); what this page adds is the full `alertXBR` and `alertDart` routing, the waves and the durations.
 
-So **the original client may already play `alertXBR/sbr/*/hit` when a guard's shot lands**, with no server change. This page does not confirm that. It needs a lab or packet check (see § 5, Q1).
+So **the original client may already play `alertXBR/sbr/*/hit` when a guard's shot lands**, with no server change. This page does not confirm that. It needs a lab or packet check (see Open questions, Q1).
 
 **Reconciliation note.** Row 3 of [worknotes/known-limitation-audit.md](../worknotes/known-limitation-audit.md) says the ballistic `HM-Hit_{ARPC,EMP,EXP,HLPT,...}_*` entries "name no FMOD path". The export-body scan for this packet found an `alertXBR` path in every one of them. The audit's verdict that no SMG-specific hit sound exists is unaffected. That sentence was not edited here, because doing so is out of scope. It is flagged in the packet report.
 
@@ -116,7 +116,7 @@ Other banks:
 **References:**
 
 - **R1** is the SMG shot: `smg_1a/atk/sing`, waves `m_smg_1a_atk_sing1`-`5` in `SMG_1A.fsb`.
-- **R2** is the SMG burst: `smg_1a/atk/burstASR` in the same bank.
+- **R2** is the SMG burst: `smg_1a/atk/burstASR` in the same bank. Which of `m_smg_1a_atk_sing1`-`5` and `ml_smg_1a_atk_sustain` the event plays is UNRESOLVED (no FEV1 parse); play all six.
 - **R3** is the large-bore bullet hit: `lbr_hit_sing_wood1`-`8`.
 - **R4** is a bullet miss or whizz: `sbr_miss_sing1`-`9`.
 
@@ -132,7 +132,7 @@ Fill in the blank columns. Leave a cell blank if you are unsure, rather than gue
 | C5 `alertDart/sbr/hit` | `m_dart_hit_sing_hit1`-`9` | R1, C1 | | | | | | |
 | C5b `alertDart/sbr/hitCrit` | `m_dart_hitCrit_sing_hit1`-`9` | C5 | | | | | | |
 
-Listening can confirm or reject only the acoustic fit. Whether the client already plays C1 or C2 for the guards is a separate question (§ 5, Q1).
+Listening can confirm or reject only the acoustic fit. Whether the client already plays C1 or C2 for the guards is a separate question (Open questions, Q1).
 
 ## 5. AD5-3: options for the owner (not decided)
 
