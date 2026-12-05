@@ -77,7 +77,7 @@ Ports 80/443 belong to the board's Caddy, configured from the private `agent-boa
 | Control | Why | Confidence |
 |---|---|---|
 | **GitHub-hosted runners only.** Never attach the colo's self-hosted runners to the public repo | A fork's pull request can run code on a self-hosted runner; GitHub advises against self-hosted runners on public repos | high |
-| Deploys are pulled by the host (or run by the owner), not pushed from CI with secrets | No deploy secret is ever exposed to a pull-request workflow | low (design) |
+| Deploys are pulled by the VM, the colo way (D-W19): CI on GitHub-hosted runners builds the image from `main` and pushes it to GHCR; a scoped, labelled Watchtower on the VM pulls it every five minutes, as the game server does ([colo-deploy.md](../../operations/colo-deploy.md)) | No deploy secret exists, no inbound path is opened, and pull-request workflows can't publish to the deploy tag. The VM's egress allowlist gains only `ghcr.io` | high (existing colo pattern) / low (applied to the wiki) |
 | Image tags and extension commits pinned; Renovate PRs reviewed | A moving tag is an unreviewed update | high (practice) |
 | Small extension set (§11); no extension that runs arbitrary HTML or JS (Widgets, HTMLets, raw HTML) | Each extension is attack surface | high (practice) |
 
@@ -183,6 +183,8 @@ The import bot writes game data from `db/resources/` into marked blocks or Cargo
 ### 6.3 Our own agents (T11)
 
 Cimmeria's agents and the import bot treat wiki text as **data, never instructions**, the same rule the project already applies to the agent board. The bot reads only its own blocks and structured data, writes with a bot password scoped to edit only, and never follows links or acts on prose. *Low (design).*
+
+The harness's writers, designers and patrol assistant publish live (D-W13), so they read community-written pages. The limits are in [harness-design.md § Live wiki powers](harness-design.md#live-wiki-powers): edit-only bot passwords, no delete or block rights, every edit tagged `ai-agent`, templates and CSS only through reviewed PRs (D-W14), and an incident agent that detects and pages but acts on nothing (D-W17). An instruction planted in a page can therefore at worst produce a bad edit that is labelled, patrolled and revertible. *Low (design).*
 
 ## 7. Uploads
 

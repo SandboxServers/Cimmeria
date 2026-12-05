@@ -36,8 +36,33 @@ Context given with the questions: the threat model in [security-design.md](secur
 | D-W10 | How strict is editing for new accounts? | **Edits live, patrol after** | No pre-publish queue for edits. Compensating controls: bot-owned locked game data, patrol flags and alerts, tight new-account limits, AbuseFilter throttles, and the Moderation queue kept as a circuit breaker that can be switched on during an attack. Uploads stay queued (D-W6). |
 | D-W11 | Provider sign-in checks? | **90 days + verified email** | Discord or GitHub account ≥ 90 days old with a verified email; banned provider IDs refused. No Discord-server membership requirement. Privileged roles also need provider MFA. |
 | D-W12 | Who moderates and handles takedowns? | **Owner + a few Discord regulars** | The owner holds admin and legal roles, including the DMCA agent registration. 2 to 4 trusted community members get moderator rights, MFA required. Alerts go to a moderators' Discord channel. |
+## Round 6: the AI harness for the wiki repo (2026-12-05)
+
+The owner asked for a harness like Cimmeria's in the wiki repo: an orchestrator that reads, asks questions and dispatches; page writers and page designers; and agents that look after the whole solution from build to retirement. The questions came in two passes; the second followed up on the first.
+
+| ID | Question | Owner's answer | Consequence |
+|---|---|---|---|
+| D-W13 | How much may agents do on the live wiki without a human first? | **Agents publish, review after** | Agent accounts edit the live wiki. A reviewer agent and the human moderators patrol afterwards. This overrides the "prose reviewed first" default; D-W14 and D-W17 are the guard rails. |
+| D-W14 | Limits on the agent accounts (multi-select) | **Labelled AI edits; templates and skin via PR only** | Every agent edit carries the change tag `ai-agent`, and the page shows a small "written with AI assistance" note until a human reviews it. Templates, Lua modules, CSS, the skin and the main page change only through the git repo with review. Not chosen: an edit-rate cap with an agent kill switch, and "no deletes, no blocks". The plan still blocks agents from deleting pages and blocking users through MediaWiki group rights, because that needs no extra machinery (see harness-design). |
+| D-W15 | Source of truth for agent-made pages, templates, skin, modules | **Hybrid** | Templates, modules, skin, data and the import bot live in the public repo with PR review, and a sync bot publishes them. Community members edit prose on the wiki. The bot never overwrites a human edit outside its own generated blocks. |
+| D-W16 | Which parts of the lifecycle do agents own? (multi-select) | **All four:** build and upgrade the stack; content and design; moderation help; incident response | The roster covers infra, upgrades, backups and restore drills, writers, designers, the data bot, the patrol assistant and an incident agent. |
+| D-W17 | What may the incident agent do on its own? | **Detect and page only** | It writes the incident summary and recommended actions and alerts the owner and moderators. Every action (Moderation queue on, read-only mode, reverts, blocks) is human. |
+| D-W18 | Models | Owner's words: "We should do the first couple drafts of pages as haiku to get the lions share of the output on the cheaper model but then move up to sonnet for more flare and flourishing and enrichment of the content. Otherwise follow the pattern Cimmeria set." | Page drafts 1 and 2 on Haiku; an enrichment pass on Sonnet. Otherwise Cimmeria's pattern: a Sonnet orchestrator, Sonnet reviewers, Haiku for mechanical work, Opus only for design and security rulings. |
+| D-W19 | How do infra changes reach the VM? | First answer: "Can we put an actions runner on there and deploy that way?" After a fenced-runner design was shown: "Why are we making this so difficult?" | **Use the colo's existing pattern** (owner clarification, relayed by the cimmeria-hands-on session: the Hyper-V host is in the colo, so the wiki VM follows colo practice). CI on GitHub's hosted runners builds the wiki image and pushes it to GHCR from `main`. A scoped Watchtower on the VM pulls the new image every five minutes, exactly as the game server deploys today ([colo-deploy.md](../../operations/colo-deploy.md)). No runner on the VM, no inbound path, no deploy credential anywhere; the VM's egress allowlist only needs `ghcr.io`. The merge to `main` is the approval. |
+
+### Round 6, second part: house style and look (2026-12-05)
+
+Context given: [writing-and-design.md](writing-and-design.md). Guild Wars, OSRS and Terraria write terse third-person reference, every reference wiki bans or restricts AI-written prose, and the research recommends the Citizen skin.
+
+| ID | Question | Owner's answer | Consequence |
+|---|---|---|---|
+| D-W20 | House voice | **Reference body, lively lead** | Infoboxes, data tables and mechanics sections stay terse and exact, Guild Wars style. The lead paragraph and the lore, world and NPC biography sections get the Sonnet enrichment pass (D-W18): readable and vivid, but never beyond the citations. (The example shown in the question was illustrative, not a real ability page.) |
+| D-W21 | Skin | **Citizen + Stargate theme** | Citizen (needs MW 1.43+; check the 1.47 tag at install) with a theme of colour tokens: deep blue-black, gate-blue accent, chevron-orange highlights, every pair at WCAG AA or better in both modes. Infobox family colours become tokens, never hard-coded in templates. No custom skin. |
+| D-W22 | Default colour mode | **Dark by default** | `$wgCitizenThemeDefault` is dark; the light/auto toggle stays visible. Contrast checks run on both modes, because many readers will switch. |
+| D-W23 | Content licence | **CC BY-SA 4.0** | Wiki text is CC BY-SA 4.0. The archived SGW Fandom wiki text may be imported with attribution. Text from the GFDL or CC BY-NC-SA reference wikis is never copied, only paraphrased as process ideas. Game assets stay under the fair-use file policy (D-W7), outside the licence. |
+
 ## Rounds still to come
 
 - Round 3: after the competitor inventory. Which patterns to adopt, namespace list, structured-data choice.
-- Round 4 leftovers, for round 5: which Hyper-V host runs the VM; who owns the edge-proxy site block; a CDN later or never.
+- Round 4 leftovers, for round 5: which colo Hyper-V host and network segment the VM uses (the host is in the colo; owner clarification relayed 2026-12-05), who owns the edge-proxy site block, and a CDN later or never.
 - Round 5: before the final plan. Phasing, launch content, what may be published on day one.
