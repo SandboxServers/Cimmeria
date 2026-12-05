@@ -69,10 +69,7 @@ The two `SGWAnim_SequenceListPlayer` exports hold only `NodeName` and editor lay
 fields. They store no clip list, rate, loop flag or root option of their own; the
 clip they play is set at run time. ORIGINAL CLIENT VERIFIED (property dump).
 
-Within the bodyset, `CachedNodeNames` on #44 is `[PlaybackChooser, Playback]`.
-Only the lower tree is wired to the body's one-shot path. The upper tree's
-`TopPlayback` has no caller found ([twilla-top-tree.md](twilla-top-tree.md), NM-D22,
-verdict (d) UNRESOLVED).
+`CachedNodeNames` on #44 is `[PlaybackChooser, Playback]`. The BodySocket entry on #43 carries its own list of all four names, and the client caches `TopPlayback` from it ([twilla-upper-half.md](twilla-upper-half.md), NM-D21). The seeded one-shots still name only `Playback`, and no caller of `TopPlayback` was found ([twilla-top-tree.md](twilla-top-tree.md), NM-D22, verdict (d) UNRESOLVED).
 
 AnimTree #40 previews the bottom mesh #190 with the top mesh #191 attached on
 `SocketName TopSocket`. AnimTree #41 previews the top mesh #191. These are editor
@@ -95,13 +92,13 @@ effects, not rotators. STRONGLY INFERRED.
 ### Tentacle layout
 
 The top mesh's reference skeleton places its six tentacle chains (`tent_1` to
-`tent_6`, seven or eight bones each) on the `SOCKET` root, all at a height of about
-83 units. Their root azimuths are about 10, 67, 133, -153, -74 and -61 degrees. The
+`tent_6`, six to eight bones each) on the `SOCKET` root, all at a height of about
+83 units. Their root azimuths are about 10, 67, 133, -153, -74 and -61 degrees. Radii about 14 to 28 units from the `SOCKET` axis, except `tent_6` at about 3 units, whose azimuth is not meaningful. Heights are relative to `SOCKET`. The
 tentacles ring the trunk on every side; none faces a single front.
 ORIGINAL CLIENT VERIFIED (bone names, parent 0); the positions are STRONGLY INFERRED,
 since the bone record layout is the standard UE3 `FMeshBone` read at a 48-byte stride.
 
-The other 49 top bones (`Point01` to `Point74`) are a second set of chains. They
+The other 50 top bones (`Point01` to `Point74`) are a second set of chains. They
 start at the same six roots.
 
 ## Step 2: clips per state
@@ -121,7 +118,7 @@ Float96NoW with uncompressed translation. ORIGINAL CLIENT VERIFIED.
 | Hit | `sHit` | 2.167 | 65 | #26 | #35 | `MOB-Hit` family Kismet (KismetData on both components) | clip ORIGINAL CLIENT VERIFIED; routing STRONGLY INFERRED (NM-D23) |
 | Death | `sDeath1` then `sDeath1Pose` | 1.2 / 0.033 | 36 / 1 | #24 / #25 | #31 / #34 | `MOB-Death` Kismet, bottom one-shot | clip ORIGINAL CLIENT VERIFIED; routing STRONGLY INFERRED (NM-D22) |
 
-In the shipped client, every one-shot reaches only the lower `Playback`.
+No route to `TopPlayback` is known: the seeded one-shots and the death freeze reach the lower `Playback` and main mesh only. The play ops can reach `TopPlayback` when a Kismet `Target` is the top component (NM-D22), and whether any shipped Kismet does is UNRESOLVED (NM-D23 verdict (d)). STRONGLY INFERRED.
 Freeze-on-death stops only the lower mesh, so the upper half keeps looping `sIdle1`
 ([twilla-upper-half.md](twilla-upper-half.md), NM-D21). ORIGINAL CLIENT VERIFIED.
 
@@ -159,8 +156,8 @@ keys on the top tentacle roots.
 - **Reading.**
   - Nothing in the archetype turns the trunk, and no clip is authored to rely on a
     turned trunk.
-  - The tentacles ring the trunk, so an attack plays the same whichever side the
-    target stands on.
+  - An attack clip plays the same whichever side the target stands on, because
+    nothing turns the trunk; whether its swing favours a side is UNRESOLVED (Step 4).
   - D-NM35's rooted trunk therefore needs no clip the client lacks.
   - STRONGLY INFERRED.
 - **Server side.** NM-D29's `rooted_body.rs` keeps the trunk still and attacks in
@@ -197,7 +194,7 @@ on death.
 | Root bones never animate; no root options | None. No root or rotation edit is needed for a rooted tree. |
 | No aim offset, sector clip or yaw limit | None. The 360-degree attack needs no client edit. |
 | `Aim` sockets fixed on root bones | None. |
-| `TopPlayback` has no caller (NM-D22 verdict (d)) | None new. The attack and death route stays the O11e-1..5 candidate list under OD-5. |
+| `TopPlayback` has no caller found; the play ops can reach it when `Target` is the top component (NM-D22 verdict (d) UNRESOLVED) | None new. The attack and death route stays the O11e-1..5 candidate list under OD-5. |
 | AnimTree preview fields (bottom tree previews both meshes on `TopSocket`) | None. They are editor fields; K07 has no reason to edit them. |
 
 Net delta: **no change** to NM-K07's planned edits. CURRENT CIMMERIA IMPLEMENTATION
