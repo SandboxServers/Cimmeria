@@ -64,6 +64,19 @@ The final list has eleven custom namespaces plus `Map:`. *Low (judgement); high 
 
 The ten layouts in [writing-and-design.md § 6](writing-and-design.md#6-recommendations-for-the-sgw-wiki) were the high-traffic core. The seed supports many more. Every type below gets an article-type template (infobox plus section skeleton), a TemplateData schema, a structured-data table when it has data, and a one-page layout guide in `docs/style/`. The source column names the seed tables that feed the generated block.
 
+### 2.0 Page status labels
+
+*Added 2026-12-05 after the third review.* Every page shows exactly one of four states, and the state is a required parameter of every article-type template, so a page without one fails the W4 workflow checks ([visual-qa.md](visual-qa.md)). The four are kept apart on purpose, because the same fact can be true in one and not another:
+
+| State | Label on the page | What it says |
+|---|---|---|
+| **Historical SGW evidence** | "Historical SGW evidence" | What the 2006–2009 game, design or archive recorded, with its source and date. Not a claim about today's server |
+| **Cimmeria reconstruction** | "Cimmeria reconstruction" | What Cimmeria's emulator rebuilds from the seed, client data or RE, with its evidence tier and provenance fields ([data-provenance-and-credits.md](data-provenance-and-credits.md)) |
+| **Current development** | "Current development" | Work in progress on the default branch, not in a tagged release. Says so beside the commit it reflects |
+| **Released and validated** | "Released and validated" | In a tagged release, with the release tag and the validation evidence named (a test, a lab run or a colo observation, each with its date) |
+
+Versioning follows the rules already in the dossier, not a second scheme. A generated block is stamped with its exact source commit ([§ 2.8](#28-emulator-research-and-project), and the versioned export in W4 of [README.md](README.md#order-of-work)). A status value carries its six S8 states as separate fields, and each deployed or observed value carries the time it was read ([repo-slimming.md § 5](repo-slimming.md#5-order-of-work), S8). "Released and validated" needs both a release tag and the evidence; a page that has only one of them is "Current development" or "Cimmeria reconstruction". Colour is never the only signal of the state ("Don't convey information by colour alone", [writing-and-design.md](writing-and-design.md)). *High (the dossier's existing rules, cited), low (the four-way split).*
+
 ### 2.1 World
 
 | Type | Namespace | Source in `db/resources/` | Notes |
@@ -164,6 +177,10 @@ The ten layouts in [writing-and-design.md § 6](writing-and-design.md#6-recommen
 Status banners and lifecycle templates (the GW2W pattern) apply to every type: `{{Unimplemented}}` for content that exists in the data but not in Cimmeria, `{{Cut content}}` for content the 2009 game never shipped, `{{Cimmeria behaviour}}` for behaviour that differs from the design. *High (seed tables listed; the counts from local-inventory), low (the type list).*
 
 **What decides whether a type gets pages at launch** is decided: R5-5. Defining a type costs one template and one layout page; filling it is a content campaign.
+
+### 2.9 Source registration
+
+Every source the wiki may draw on (the research library and its 23 revisions (23 is the third review's count, not verified in this repo; correct at import), the recovered NPC workbooks, interview logs, recordings, screenshots, concept art and dialogue transcripts) has one row in [source-register.md](source-register.md): where it is kept, whether it is public or private, its rights tier, its import status and whether it is hosted at all. Transcripts and historical assets get a rights review before any public import, and no client files are rehosted.
 
 ## 3. Structured data
 
