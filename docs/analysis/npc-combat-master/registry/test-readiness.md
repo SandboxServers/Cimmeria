@@ -244,6 +244,16 @@ Candidates are every PR merged since #2100 whose packet changes something a play
 - **Retest triggers:** any change to the spawn seed or the route table.
 - **State:** `waiting: it is the foundation of every other case; confirm it in the first batch that is handed off`.
 
+## 2026-12-05 reconciliation (addendum 5; queue owner NM-Q04)
+
+The queue above stops at #2145 and records no lab result. Addendum 5 § 10 calls it stale. NM-Q04 (after NM-V08 publishes the NM-V00 results) assesses each item below with the `RQ-` block rules and adds the lab rows; until then each is a **candidate, not assessed**, and nothing here changes a state above.
+
+- PRs merged since the last run whose files may touch `crates/` or `db/resources/`: #2182 (engagement music, default off), #2183, #2187, #2188, #2190, #2195, #2196, #2201 (Titan Heart and base patch, not lab-loaded). NM-Q04 checks each with `gh pr view <n> --json files` and drops the docs-only ones.
+- Lab session 1 (#2203, [lab/nm-lab-s1-results.md](../lab/nm-lab-s1-results.md)): patch 019 `pass-with-gaps`, patch 020 `unresolved`, client logs 0 bytes, client build not recorded. A technical lab gate, not a batch.
+- NM-V00 first run: results only on `v0-integration` (208100c0a) until NM-V08; three rows Unresolved; the rerun is lab-gated.
+- D-NM35 (PB-1's last missing decision) was answered 2026-12-05; PB-1 still waits on the rest of its Missing column.
+- No batch is `batch-ready`. The C17 stage columns are not filled by this section.
+
 ## Proposed batches
 
 At most three groupings by the definition above. A grouping is `batch-ready` only when every field of every member is known and deployment is confirmed in a `provenance/` file; none is.
