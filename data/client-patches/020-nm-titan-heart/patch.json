@@ -1,0 +1,13 @@
+{
+  "id": "020-nm-titan-heart",
+  "title": "Straegis Titan: heart and base effects",
+  "description": "Gives the Straegis Titan its glowing heart, the sparks around it and the effect at its base, using the game's own Straegis effects. Changes MOB_StraegisTitan.upk only.",
+  "ops": [
+    {
+      "target": "Working/SGWGame/CookedPC/Packages/Character/MOB_StraegisTitan.upk",
+      "sources": [
+        {"path": "Working/SGWGame/CookedPC/Packages/Character/MOB_StraegisTitan.upk", "transform": "upk_normalize"}
+      ]
+    }
+  ]
+}

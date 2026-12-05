@@ -8,11 +8,14 @@
 //! Layout and owners: `docs/analysis/npc-combat-v2/work-packets.md` C4.
 
 mod ambrat;
+mod ashrak_test_variant;
 mod backlog;
 mod beacon;
 mod carnosaur;
+mod convergence_investigation;
 mod firearms;
 mod goauld;
+mod hold_distance_investigation;
 mod hold_fire;
 mod jaffa;
 mod lenny;

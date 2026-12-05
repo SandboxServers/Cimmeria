@@ -79,8 +79,9 @@ fn note_meshless_space(space_mgr: &SpaceManager, npc_id: u32) {
     }
 }
 
-/// Vertical speed for the broadcast velocity: the grounded rise over one
-/// tick, capped at the NPC's own speed.
+/// Vertical speed for the broadcast velocity: the grounded rise over the
+/// step's duration (`step_secs`: one tick, or the NM-A25 catch-up step),
+/// capped at the NPC's own speed.
 ///
 /// The cap matters on the first step after the clamp takes over from a
 /// hovering NPC (one saved before NA11, or one whose last step read no
@@ -88,7 +89,12 @@ fn note_meshless_space(space_mgr: &SpaceManager, npc_id: u32) {
 /// is ~10 u/s downward, and the client filter would extrapolate the NPC into
 /// the floor until the next update. Walkable slopes on the shipped meshes
 /// are under 45 degrees, so a real climb never reaches the cap.
-pub(super) fn grounded_vertical_speed(cur_y: f32, new_y: f32, speed_per_sec: f32) -> f32 {
+pub(super) fn grounded_vertical_speed(
+    cur_y: f32,
+    new_y: f32,
+    speed_per_sec: f32,
+    step_secs: f32,
+) -> f32 {
     // `f32::clamp` panics on a NaN or inverted bound; a speed comes from a
     // seed column scaled by a GM-settable stat, so do not trust its sign.
     let cap = if speed_per_sec.is_finite() {
@@ -96,7 +102,7 @@ pub(super) fn grounded_vertical_speed(cur_y: f32, new_y: f32, speed_per_sec: f32
     } else {
         0.0
     };
-    ((new_y - cur_y) / MOVEMENT_TICK_SECS).clamp(-cap, cap)
+    ((new_y - cur_y) / step_secs).clamp(-cap, cap)
 }
 
 #[cfg(test)]

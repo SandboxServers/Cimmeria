@@ -191,6 +191,27 @@ pub const SEQUENCE_OVERRIDES: &[SequenceOverride] = &[
             ("useAnims", "1"),
         ],
     },
+    // Titan damaged phase (NM-D34-79e-2, route R2): re-sent by the server; lifespan ends the loop.
+    SequenceOverride {
+        sequence_id: 3035,
+        event_id: 2000,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Target",
+        nvps: &[
+            ("pfx1", "Straegis-VFX.Str-TitanHeartD"),
+            ("pfx1Socket", "Origin"),
+            ("pfx1LifeSpan", "8.0"),
+        ],
+    },
+    SequenceOverride {
+        sequence_id: 3036,
+        event_id: 2000,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Target",
+        nvps: &[
+            ("pfx1", "Straegis-VFX.Str-TitanIdleD"),
+            ("pfx1Socket", "Origin"),
+            ("pfx1LifeSpan", "8.0"),
+        ],
+    },
     // ScavDog bite (NY-31, RECONSTRUCTED, D-NY2): NVPs as seeded in
     // scavdog_events.sql, in seed order.
     SequenceOverride {
@@ -265,6 +286,56 @@ pub const SEQUENCE_OVERRIDES: &[SequenceOverride] = &[
             ("animMode", "1"),
             ("oneShotAnim", "sMAttack1"),
             ("one_shot_anim", "sMAttack1"),
+        ],
+    },
+    // BattleWalker and hostile drone attacks through SA_Effect_Source (NM-C13a, NM-C13b):
+    // NVPs as seeded in npc_master_events.sql, in seed order.
+    // 3128 BattleWalker Drone Strike (MAttack).
+    SequenceOverride {
+        sequence_id: 3128,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "MAttack"), ("useAnims", "1")],
+    },
+    // 3129 BattleWalker Drone Ranged (RAttack1).
+    SequenceOverride {
+        sequence_id: 3129,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "RAttack1"), ("useAnims", "1")],
+    },
+    // 3130 hostile Malfunctioning Drone Ranged (Attack2).
+    SequenceOverride {
+        sequence_id: 3130,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "Attack2"), ("useAnims", "1")],
+    },
+    // Straegis Fighter attack through SA_Effect_Source (NM-D07): NVPs as seeded in npc_master_events.sql, in seed order.
+    // 3142 Straegis Fighter Energy Shock (sBeamShoot).
+    SequenceOverride {
+        sequence_id: 3142,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Effect_Source",
+        nvps: &[("sAnimOneShot", "sBeamShoot"), ("useAnims", "1")],
+    },
+    // Staff Jaffa bolt through Sing_Source with pfxDart (NM-D10): NVPs as seeded in npc_master_events.sql.
+    // 3154 Staff Jaffa Staff Auto Attack (pfxDart).
+    SequenceOverride {
+        sequence_id: 3154,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Sing_Source",
+        nvps: &[("pfxDart", "VFX-Weapons.Jaffa.WFX-SerpentStaffTracer")],
+    },
+    // Straegis Titan target beam through Beam_Source_Generic (NM-D13): NVPs as seeded in creature_v2_events.sql, in seed order.
+    // 3125 Straegis Titan Ranged Attack (pfxBeam).
+    SequenceOverride {
+        sequence_id: 3125,
+        event_id: 1001,
+        kismet_script_name: "KIS-abilities_human.KIS-SA_Beam_Source_Generic",
+        nvps: &[
+            ("pfxBeam", "Straegis-VFX.Str-TitanRangedAttack"),
+            ("abilityDelay", "0"),
         ],
     },
 ];

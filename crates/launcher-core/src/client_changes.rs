@@ -415,6 +415,13 @@ pub fn builtin_description(id: &str) -> Option<(&'static str, &'static str)> {
              no ranged attack now says so. Changes ActionProfileDefault1.lua and needs the \
              weapon shot patch (015) first.",
         ),
+        "018-nm-target-frame-pcall" => (
+            "Target frame survives a failing portrait call",
+            "A Lua error while the target, self or pet frame refreshes no longer leaves \
+             Health, Focus and the frame blank: the name, portrait, stat and effect steps \
+             each recover on their own, and a failed portrait shows a plain placeholder \
+             circle. Changes UnitFrames.lua only.",
+        ),
         "017-launcher-sign-in" => (
             "Login screen: sign in through the launcher",
             "Lets the launcher sign you in: when you pressed Play after signing in, the login \
@@ -422,6 +429,11 @@ pub fn builtin_description(id: &str) -> Option<(&'static str, &'static str)> {
              password boxes, with a Use password button to type them instead. Without a launcher \
              sign-in it behaves like the stock screen. Replaces Login.lua and Login.layout with \
              whole files.",
+        ),
+        "020-nm-titan-heart" => (
+            "Straegis Titan: heart and base effects",
+            "Gives the Straegis Titan its glowing heart, the sparks around it and the effect at its \
+             base, using the game's own Straegis effects. Changes MOB_StraegisTitan.upk only.",
         ),
         _ if id.starts_with(DEFAULT_ID_PREFIX) => (OVERLAY_TITLE, OVERLAY_DESCRIPTION),
         _ => return None,

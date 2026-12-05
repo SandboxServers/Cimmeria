@@ -4,7 +4,7 @@
 |---|---|
 | Type | Reference (a plan NM-F04 applies as written; the reasons are inline, not a tutorial) |
 | Audience | Engineers and packet writers applying or guarding the layout (NM-F04, NM-F05, NM-F06) |
-| Last updated | 2026-11-30 |
+| Last updated | 2026-12-01 |
 | Status | Proposal for D-NM19. **TEST ONLY / NOT TESTED LIVE.** No seed, code or test changed by this document. |
 | Companions | [spawn-registry.md](spawn-registry.md) (what exists today), [terrain-survey.md](terrain-survey.md) (navmesh and obstacle survey), [NM-F07 ruling](../worknotes/NM-F07.md) (obstacles are unverified), [NM-F03 spec](../work-packets-f.md#nm-f03-debug-area-layout-proposal-for-d-nm19), [NM-F04](../work-packets-f.md#nm-f04-move-the-debug-area-spawns-gated-on-d-nm19), [NM-F05](../work-packets-f.md#nm-f05-aggro-overlap-and-on-navmesh-guard-for-debug-area-combat-spawns), [NM-F06](../work-packets-f.md#nm-f06-teleport-commands-and-the-manual-test-route), [NM-D11](../work-packets-d2.md#nm-d11-ashrak-test-only-variant-the-tester-can-kill), [Debug Area station guide](../../../content/debug-area.md#reach-between-stations) |
 
@@ -13,7 +13,7 @@
 You get a layout in which no two hostile combat spawns in world 1300 overlap their aggro, with two moves and one new row:
 
 - **Two spawns move.** 14301 (PRU) moves from (60, -850) to (150, -840). 14302 (ScavDog) moves 5 m south, from (90, -900) to (90, -905).
-- **One spawn is placed.** 14365 (the NM-D11 Ashrak variant, template 1397, row not seeded yet) goes to (190, -890).
+- **One spawn is placed.** 14365 (the NM-D11 Ashrak variant, template 1397, seeded by NM-D11) goes to (190, -890).
 - **Every other spawn keeps its coordinates.** That includes the arena shelf, the cover course, both respawners and 14300 (the NID reference pinned by the cover investigation).
 - **The rule is met for all 1205 non-group pairs** (51 spawns with 14365). Today 3 non-group pairs fail (14300-14301, 14300-14302, 14301-14303); the two moves clear all 3. Pairs inside an allow-list group are exempt, as in NM-F05. The smallest margin is 0.0 m (14301-14361, exactly 40 m), so NM-F04 must copy the coordinates without rounding.
 - **Teleport route:** 30 stops, one per group or lone spawn, in the order under [Route order](#route-order).
@@ -53,7 +53,7 @@ Each entry is one `ALLOWED_GROUPS` constant with the comment shown. Pairs inside
 |---|---|---|---|---|---|---|
 | 14301 PRU (template 4) | 60, 5.52, -850 | 150, 0.12, -840 | 90.5 m | Z12 combat reference -> plaza, beside 14361 (Z14 roster block) | Failed 14300-14301 (41.2 m, need 46) and 14301-14303 (44.7 m, need 48). The nearest open navmesh that clears every spawn, the patrol segment and the hub rows is at (150, -840): it is a ranged reference, so it needs open ground, not cover. It lands 40.0 m from 14361 (need 40). | Unverified |
 | 14302 ScavDog (template 76) | 90, 5.13, -900 | 90, 5.41, -905 | 5.0 m | Z12 combat reference -> Z12 (unchanged) | Failed 14300-14302 (41.2 m, need 46). A 5 m step south is the smallest move that clears it (now 46.1 m) and keeps the melee reference on the same slope. | Unverified |
-| 14365 Ashrak variant (template 1397) | not seeded | 190, 6.66, -890 | new | none -> plaza, Z14 roster block | NM-D11 adds the row; its spot comes from the radii and the navmesh. It sits 41.2 m from 14361, 46.6 m from 13620, 94 m from the arrival so a tester reaches it in one walk from spawn. R is 18 (template 211's value, which 14362 also uses). | Unverified |
+| 14365 Ashrak variant (template 1397) | seeded (NM-D11) | 190, 6.66, -890 | new | none -> plaza, Z14 roster block | NM-D11 adds the row; its spot comes from the radii and the navmesh. It sits 41.2 m from 14361, 46.6 m from 13620, 94 m from the arrival so a tester reaches it in one walk from spawn. R is 18 (template 211's value, which 14362 also uses). | Unverified |
 
 The registry's Z12 block (14300-14304) loses 14301.
 
@@ -132,6 +132,8 @@ Computed by script over all 1205 non-group pairs of the 51 spawns (the 50 regist
 | 14363 | 82 | 10 | 5.19 | -850 | 18 | 14303 | 28 | 50.0 | 48 | +2.0 |
 | 14364 | 1396 | 420 | 4.13 | -860 | 18 | 13640 | 18 | 51.0 | 40 | +11.0 |
 | 14365 | 1397 | 190 | 6.66 | -890 | 18 | 14361 | 18 | 41.2 | 40 | +1.2 |
+
+> NM-D14 (D-NM12) removed spawn 14321 after these figures were computed; rows that name it are history.
 
 The closest pairs, in margin order (all pass):
 

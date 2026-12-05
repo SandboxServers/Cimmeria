@@ -1,0 +1,14 @@
+[
+  {"name": "TitanHeartSocket", "class": "SkeletalMeshSocket", "class_package": "Engine", "outer": 40,
+   "archetype": 0, "object_flags": 1970324836974592,
+   "body": {"Properties": [
+     {"name": "SocketName", "value": {"Name": "Heart"}},
+     {"name": "BoneName", "value": {"Name": "Bone_Heart"}}]},
+   "depends_parent": 40},
+  {"name": "TitanBaseSocket", "class": "SkeletalMeshSocket", "class_package": "Engine", "outer": 40,
+   "archetype": 0, "object_flags": 1970324836974592,
+   "body": {"Properties": [
+     {"name": "SocketName", "value": {"Name": "Base"}},
+     {"name": "BoneName", "value": {"Name": "Origin"}}]},
+   "depends_parent": 40}
+]

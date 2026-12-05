@@ -40,6 +40,8 @@ for how the launcher applies a patch zip.
 | `015-weapon-shot-bar` | An action button holding a weapon's basic shot (or Pistol Shot) follows the weapon: when the player switches weapons it switches to the new weapon's shot (see below). Needs 009 applied first | 1 delta from 009's output (`ActionProfileDefault1.lua`) | 4.7 KB |
 | `016-hotbar-learn-and-feedback` | A starting ability reaches the bar the first time it is known, in any session; Staff Swing joins the starting abilities; a shot button pressed with a weapon that has no ranged attack says so (see below). Needs 015 applied first | 1 delta from 015's output (`ActionProfileDefault1.lua`) | 5.1 KB |
 | `017-launcher-sign-in` | The login screen shows a launcher sign-in and an Enter button; stock behaviour without one (see its [README](017-launcher-sign-in/README.md)) | 2 whole files | not built yet |
+| `018-nm-target-frame-pcall` | **Reserved, built, not published.** The target, self and pet frames survive a Lua error in the name, portrait, stat or effect step (NPC combat master NM-K06, D-NM11; see below) | 1 delta (`UnitFrames.lua`) | 2.2 KB |
+| `020-nm-titan-heart` | **Built, not published.** Straegis Titan Heart, Base and Idle effects on the NPC combat master boss, `MOB_StraegisTitan` (NPC combat master NM-K04, D-NM8; see below) | 1 UPK (`MOB_StraegisTitan.upk`: 4 imports, 2 sockets, 1 extra block) | 1.7 KB |
 
 `002-castle-ring-transport` was **removed from the signed content
 manifest on 2026-09-29**, and `007-castle-armory-ring` supersedes it.
@@ -976,6 +978,100 @@ to `ActionProfileDefault1.lua`, after [009](#009-starter-hotbar)'s and
      the first login with 016 puts them on 11-14.
   8. `/reloadui`, if the client runs the block again in the same Lua
      state: presses still work and the knife line shows once.
+
+### 018-nm-target-frame-pcall
+
+NPC combat master NM-K06 (D-NM11, owner-approved 2026-11-29). **Reserved:
+built and tested, never signed, never in a manifest.** Publishing it is
+NM-K10, owner only. TEST ONLY / NOT TESTED LIVE.
+
+`UnitFramesMod.refreshUnitFrame` runs the name, level, portrait, Health,
+Focus, PvP flag and effect steps in a row with no `pcall`, so one Lua error
+skips every later step, including `ContainerWin:show()`
+(ORIGINAL CLIENT VERIFIED, stock script; analysis in
+`docs/analysis/npc-combat-master/re/target-frame-portrait.md`). 018 appends
+[TargetFramePcall.lua](018-nm-target-frame-pcall/TargetFramePcall.lua) to the
+stock `UnitFrames.lua` byte for byte (stock lines are not edited) and wraps
+`updateImage`, `updateName`, `onStatUpdated` and `onUnitEffectsUpdate` in
+`pcall`.
+
+- **Starts from.** The stock 2009 file (sha256 `dcdfdb34...`, 21867 bytes),
+  nothing else. Another file is refused and left alone; a second apply says
+  "already current". No other patch touches this file. Result sha256
+  `3b43ca2b...`.
+- **On failure.** The failed portrait shows `CircleHighlight_64` (a stock
+  image the same file already uses as the default faction icon) and the next
+  good call puts the stock portrait image back. A failed name shows the
+  frame's own name. A failed stat step shows plain `H:`/`F:` numbers without
+  the colour step. A failed effect step is skipped so the frame still shows.
+  Each failure logs one `[cimmeria] nm target frame: <step> failed ...` line per step, frame, unit and distinct error.
+  Each line goes to the client's Lua log through `Debug:log`, the call patch 009 uses, and falls back to `print` when `Debug` is absent. That a line reaches client telemetry is Not tested live.
+- **Wrapped once.** `UnitFramesMod.__nmPcallWrapped` stops a second run from
+  wrapping the wrappers. The stock event subscriptions name the functions by
+  string, so they reach the wrappers.
+- **Alternatives.** None.
+- **Rebuilding.** Copy the stock file to `<stock>/Working/SGWGame/Content/UI/Core/UnitFrames/`,
+  put stock plus the block in the same place under `<patched>`, then
+  `cimmeria-patchset build data/client-patches/018-nm-target-frame-pcall/patch.json --stock <stock> --patched <patched> --out data/client-patches/018-nm-target-frame-pcall.zip --blob-url <url>`.
+  The committed zip's `blob` URL points at `main`; NM-K10 fills the commit.
+  Any edit to the block needs a rebuilt zip (the patchset test pins both).
+- **Logic UAT.** `lua5.1 data/client-patches/018-nm-target-frame-pcall/test/run.lua`
+  (or `python .../test/run_lupa.py`) runs 13 scenarios against a clean-room
+  model; with `SGW_UI_DIR` set to a client's `Working/SGWGame/Content/UI` it
+  runs them again against the client's own script. Both passed on 2026-12-01
+  (K06-1: the portrait call raises, Health and Focus still update).
+- **What a stock client without the patch sees (K06-3).** The NF-02 symptom
+  stays: a Lua error in the refresh leaves Health and Focus blank until the
+  next stat change (or for good if the colour row is missing), and the frame
+  never shows.
+- **Known limitation.** `pcall` catches raises only. A portrait the native
+  draws blank or badly framed without raising (P1-P4 in the analysis) is not
+  touched. It is not known that a raise is the NF-02 cause (STRONGLY
+  INFERRED). 018 does not close NF-02; NF-02 closes only on the NM-V03 rows TF-1 to TF-9 in a lab.
+- **Not yet seen in a client.** Nothing here was loaded into a running
+  client. The lab load is NM-V03 or NM-V04.
+- **Manifest entry.** None yet. When published it appends after the last
+  entry; the file is independent of every other patch, so any `after` works.
+
+### 020-nm-titan-heart
+
+NPC combat master NM-K04 (D-NM8). **Built and tested, never signed, never in a
+manifest.** Publishing it is NM-K10, owner only. NOT TESTED LIVE.
+
+020 adds three Straegis-VFX particle effects to the Straegis Titan boss in
+`MOB_StraegisTitan.upk`: `Str-TitanHeart` on the `Heart` socket, `Str-TitanBase`
+on the `Base` socket and `Str-TitanIdle` on the `Heart` socket again. It adds
+two `SkeletalMeshSocket` objects (`TitanHeartSocket`, `TitanBaseSocket`) and the
+`BodyVisuals` entries that name the effects.
+
+- **Starts from.** The stock `MOB_StraegisTitan.upk` (sha256 `c453d28597a9b202323ab34b2d24c0a09c3583cf84c54cb1c5e10d14136f80cf`),
+  nothing else. Another file is refused and left alone. Result sha256
+  `1594b0b17031643b2bd95476987480234beff6b3fe0c185efe4341e825062d2a`.
+- **Size.** The `MOB_StraegisTitan00` export grows from 646 to 1131 bytes (it is edited
+  from +4, its NetIndex stays, no native tail); the package gains 11 names and 4 imports.
+  The extra block is under the 192-byte bound the patchset test pins.
+- **Zip.** `020-nm-titan-heart.zip`, 1,688 bytes, sha256
+  `b144e04f9fc3180e6446b0aa6d09d3c8452e0c6e1b419c3bab9593f4ae9905ab`. Any edit
+  to `patch.json` or `edits/` needs a rebuilt zip; the patchset tests pin the
+  zip, the stock and result hashes and this README.
+- **Alternatives.** None.
+- **Rebuilding.** Put the stock `MOB_StraegisTitan.upk` under `<stock>` and the
+  patched copy under `<patched>`, then
+  `cimmeria-patchset build data/client-patches/020-nm-titan-heart/patch.json --stock <stock> --patched <patched> --out data/client-patches/020-nm-titan-heart.zip --blob-url <url>`.
+  The committed zip's recipe has no blob URL (the delta ships inside the zip), so NM-K10 has no commit to fill in.
+- **Tests.** `cargo test -p cimmeria-patchset titan_heart` (synthetic package
+  and recipe checks, plus the README pin). With `SGW_STOCK_CLIENT` set to a
+  stock client install root, `real_client_titan_heart` (ignored by default)
+  patches a scratch copy of the file and checks the result.
+- **Known limitations.** The effects are always on, including under the D
+  overlay. The corpse keeps its glow. The first spawn loads Straegis-VFX.
+- **Not yet seen in a client.** Nothing here was loaded into a running client.
+  The lab rows L1-L8 are owed (NM-V04).
+- **What a stock client sees.** The Titan has no heart glow, no base effect and no sparks. The damaged-phase effect from the server overlay (R2) still shows.
+- **How to reverse.** Remove the manifest entry. The launcher restores the stock file.
+- **Evidence.** The three systems (`Str-TitanHeart`, `Str-TitanBase`, `Str-TitanIdle` in Straegis-VFX): ORIGINAL CLIENT VERIFIED, original asset verified. The placement (socket bones, `BodySlot Systems`): RECONSTRUCTED. That the client consumes `BodyParticles` for this body: STRONGLY INFERRED, from the `Mission_Loot` entry on the Titan's own `Loot` socket.
+- **Ordering.** NM-K02 and NM-K03 edit the same file and chain on this output (`output_of` this id, with alternatives).
+- **Manifest entry.** None yet. When published it appends after the last entry.
 
 ## Rebuilding a patch
 

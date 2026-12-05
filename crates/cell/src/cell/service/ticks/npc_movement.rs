@@ -86,6 +86,13 @@ fn effective_move_speed(base: f32, stats: &StatList) -> f32 {
 /// on it, and the leg has no heading to face along.
 const FINAL_WAYPOINT_FACING_EPSILON: f32 = 0.001;
 
+/// NPC movement at today's one-period step. Tests call this; the loop
+/// calls [`npc_movement_tick_scaled`] with the catch-up scale (NM-A25).
+#[cfg(test)]
+pub(in crate::cell::service) fn npc_movement_tick(space_mgr: &mut SpaceManager) {
+    npc_movement_tick_scaled(space_mgr, 1.0);
+}
+
 /// NPC movement along nav paths — runs every AoI tick (100ms) for smooth pathing.
 ///
 /// For each NPC with a non-empty `nav_path`, move it toward the next waypoint
@@ -93,7 +100,15 @@ const FINAL_WAYPOINT_FACING_EPSILON: f32 = 0.001;
 /// `movementSpeedMod` stat). When it reaches (or overshoots) a waypoint,
 /// consume it and continue to the next. Position updates propagate to
 /// witnesses via the AoI tick's `EntityMoved` messages.
-pub(in crate::cell::service) fn npc_movement_tick(space_mgr: &mut SpaceManager) {
+///
+/// `step_scale` is how many movement periods this tick covers: 1.0 normally,
+/// up to 4.0 on the first tick after a stall (NM-A25,
+/// `tick_timing::movement_step_scale`). It scales the distance stepped, not
+/// the speed sent.
+pub(in crate::cell::service) fn npc_movement_tick_scaled(
+    space_mgr: &mut SpaceManager,
+    step_scale: f32,
+) {
     // Collect NPCs that have active paths
     let moving_npcs: Vec<u32> = space_mgr
         .ai_driven_npc_entity_ids()
@@ -147,15 +162,18 @@ pub(in crate::cell::service) fn npc_movement_tick(space_mgr: &mut SpaceManager) 
 
         // Speed in world units per second (tick is 100ms = 0.1s)
         let speed_per_sec = move_speed / MOVEMENT_TICK_SECS;
+        // NM-A25: distance and duration this step covers (one period normally).
+        let step = move_speed * step_scale;
+        let step_secs = MOVEMENT_TICK_SECS * step_scale;
 
-        if dist <= move_speed {
+        if dist <= step {
             // Reached (or overshot) the waypoint — snap to it and consume.
             // Only the first and last corners of a straight path are
             // detail-surface points; intermediate corners are poly-mesh
             // portal vertices, so ground the snap too.
             let (snap_y, snap_source) =
                 grounded_y(space_mgr, npc_id, next_wp.x, next_wp.y, next_wp.z);
-            let vy = grounded_vertical_speed(cur_pos.y, snap_y, speed_per_sec);
+            let vy = grounded_vertical_speed(cur_pos.y, snap_y, speed_per_sec, step_secs);
 
             // Peek at the NEXT waypoint (index 1) to compute velocity toward it
             let next_next_wp = if path_len > 1 {
@@ -166,7 +184,9 @@ pub(in crate::cell::service) fn npc_movement_tick(space_mgr: &mut SpaceManager) 
                 None
             };
 
-            let (velocity, yaw) = if let Some(nn) = next_next_wp {
+            // `heading` is `None` when the waypoint has no leg to face: the
+            // pending turn toward the last real leg is then left alone.
+            let (velocity, heading) = if let Some(nn) = next_next_wp {
                 // Still more waypoints — compute velocity toward the next one
                 let ndx = nn.x - next_wp.x;
                 let ndz = nn.z - next_wp.z;
@@ -174,29 +194,26 @@ pub(in crate::cell::service) fn npc_movement_tick(space_mgr: &mut SpaceManager) 
                 if nd > 0.001 {
                     (
                         [ndx / nd * speed_per_sec, vy, ndz / nd * speed_per_sec],
-                        ndx.atan2(ndz),
+                        Some(ndx.atan2(ndz)),
                     )
                 } else {
-                    // Coincident waypoints: no heading to derive. Keep the
-                    // current facing -- 0.0 here snapped the NPC to north.
-                    let keep = space_mgr.get_entity(npc_id).map_or(0.0, |e| e.direction.y);
-                    ([0.0; 3], keep)
+                    // Coincident waypoints: no heading to derive, so no turn.
+                    ([0.0; 3], None)
                 }
             } else if dist > FINAL_WAYPOINT_FACING_EPSILON {
                 // Last waypoint — stopping, facing the way the last leg went.
-                ([0.0; 3], dx.atan2(dz))
+                ([0.0; 3], Some(dx.atan2(dz)))
             } else {
                 // Last waypoint, already standing on it: the leg has no
-                // heading. Keep the current facing -- atan2(0, 0) = 0 turned
-                // the NPC to due north on arrival (NA41).
-                let keep = space_mgr.get_entity(npc_id).map_or(0.0, |e| e.direction.y);
-                ([0.0; 3], keep)
+                // heading, so no turn (atan2(0, 0) = 0 turned the NPC to due
+                // north on arrival, NA41).
+                ([0.0; 3], None)
             };
 
-            space_mgr.update_entity_position(
+            // Position only: the facing is turned by `turn_toward` below.
+            space_mgr.update_position_preserving_facing(
                 npc_id,
                 [next_wp.x, snap_y, next_wp.z],
-                [0, 0, 0],
                 velocity,
             );
             // Compare the Y actually written, not the waypoint's poly-mesh Y.
@@ -204,7 +221,9 @@ pub(in crate::cell::service) fn npc_movement_tick(space_mgr: &mut SpaceManager) 
             check_ground(space_mgr, npc_id, cur_pos, snapped, next_wp, snap_source);
             let remaining_after = if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
                 npc.nav_path.pop_front();
-                npc.direction = cimmeria_common::Vector3::new(0.0, yaw, 0.0);
+                if let Some(yaw) = heading {
+                    crate::cell::service::npc_ai::turn_toward(npc, yaw);
+                }
                 npc.nav_path.len()
             } else {
                 0
@@ -228,8 +247,8 @@ pub(in crate::cell::service) fn npc_movement_tick(space_mgr: &mut SpaceManager) 
                 "NPC reached waypoint"
             );
         } else {
-            // Move toward waypoint by move_speed units
-            let t = move_speed / dist;
+            // Move toward waypoint by `step` units
+            let t = step / dist;
             let new_x = cur_pos.x + dx * t;
             let new_z = cur_pos.z + dz * t;
 
@@ -248,7 +267,7 @@ pub(in crate::cell::service) fn npc_movement_tick(space_mgr: &mut SpaceManager) 
             // rise, so the client's filter does not extrapolate the chord.
             let velocity = [
                 dx / dist * speed_per_sec,
-                grounded_vertical_speed(cur_pos.y, new_y, speed_per_sec),
+                grounded_vertical_speed(cur_pos.y, new_y, speed_per_sec, step_secs),
                 dz / dist * speed_per_sec,
             ];
 
@@ -295,7 +314,7 @@ pub(in crate::cell::service) fn npc_movement_tick(space_mgr: &mut SpaceManager) 
                     cur_x = cur_pos.x, cur_y = cur_pos.y, cur_z = cur_pos.z,
                     new_x, new_y, new_z,
                     wp_x = next_wp.x, wp_y = next_wp.y, wp_z = next_wp.z,
-                    dist_remaining = dist - move_speed,
+                    dist_remaining = dist - step,
                     yaw_rad = yaw,
                     yaw_byte = crate::mercury::aoi::pack_angle(yaw),
                     leg_step,
@@ -308,12 +327,14 @@ pub(in crate::cell::service) fn npc_movement_tick(space_mgr: &mut SpaceManager) 
                 );
             }
 
-            space_mgr.update_entity_position(npc_id, [new_x, new_y, new_z], [0, 0, 0], velocity);
+            // Position only: a `[0, 0, 0]` direction here reset the yaw every
+            // step, so the capped turn below never accumulated.
+            space_mgr.update_position_preserving_facing(npc_id, [new_x, new_y, new_z], velocity);
             let stepped = cimmeria_common::Vector3::new(new_x, new_y, new_z);
             check_ground(space_mgr, npc_id, cur_pos, stepped, next_wp, y_source);
-            // Set yaw directly as radians (pack_angle reads direction.y)
+            // Turn toward the leg at the pawn rate (pack_angle reads direction.y)
             if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
-                npc.direction = cimmeria_common::Vector3::new(0.0, yaw, 0.0);
+                crate::cell::service::npc_ai::turn_toward(npc, yaw);
             }
         }
     }
@@ -326,3 +347,11 @@ mod tests;
 #[cfg(test)]
 #[path = "npc_movement_cc_tests.rs"]
 mod cc_tests;
+
+#[cfg(test)]
+#[path = "npc_movement_facing_tests.rs"]
+mod facing_tests;
+
+#[cfg(test)]
+#[path = "npc_movement_catch_up_tests.rs"]
+mod catch_up_tests;

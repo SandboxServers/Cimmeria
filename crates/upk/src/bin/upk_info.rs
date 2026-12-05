@@ -48,7 +48,11 @@ fn main() {
             process::exit(1);
         });
         let class = pkg.export_class_name(export);
-        let start = if class.ends_with("Component") { 8 } else { 4 };
+        let start = if cimmeria_upk::patcher::layout::has_template_prefix(class) {
+            8
+        } else {
+            4
+        };
         let data = pkg.read_export_data(export).unwrap_or_else(|e| {
             eprintln!("ERROR: {e}");
             process::exit(1);
@@ -131,7 +135,7 @@ fn main() {
             process::exit(1);
         });
         let class = pkg.export_class_name(export);
-        let start = if class.ends_with("Component") {
+        let start = if cimmeria_upk::patcher::layout::has_template_prefix(class) {
             8
         } else if cimmeria_upk::objects::actor::is_actor_class(class) {
             32
@@ -245,7 +249,7 @@ fn main() {
             // often carries no StaticMesh property of its own and inherits it from
             // the archetype, so the ref has to be printed to follow the chain.
             println!(
-                "  [{:4}] (ref {:5}) {:<30} {} ({}b @ 0x{:08X}) archetype={} outer={}",
+                "  [{:4}] (ref {:5}) {:<30} {} ({}b @ 0x{:08X}) archetype={} outer={} flags=0x{:016X}",
                 i,
                 i as i32 + 1,
                 cls,
@@ -253,7 +257,8 @@ fn main() {
                 export.serial_size,
                 export.serial_offset,
                 export.archetype,
-                export.package_index
+                export.package_index,
+                export.object_flags
             );
         }
         println!();

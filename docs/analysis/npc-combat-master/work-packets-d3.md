@@ -6,7 +6,12 @@
 
 ### NM-D13 Titan beam through the generic beam source (carried NY-54n)
 
-- `Host: windows`. Agent: packet-coder. Wave: D3. Status: BlockedDependency. Depends: NM-D06 merged.
+- `Host: windows`. Agent: packet-coder. Wave: D3. Status: Done (#2195; TEST ONLY / NOT TESTED LIVE; beam presentation lab rows owed). Depends: NM-D06 merged (met).
+
+**Rule-11 amendment (architect cut 2026-12-01; later amendment wins).**
+
+> **NM-D13 (cut 2026-12-01).** Status Ready (NM-D06 merged). Route: the `npc_ability_presentation` row `(79, 3501, 1615)`; ability 3501 stays on set 1551. Files grow to seven: `db/resources/Events/Seed/creature_v2_events.sql`, `db/resources/Entities/Seed/npc_ability_presentation.sql` (NM-D13 block), `crates/resources/src/base/sequence_overrides.rs`, `crates/resources/src/base/sequence_overrides_tests.rs`, and three tests in `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/` (`creatures/titan_presentation.rs`, `corrective/presentation_binding.rs`, `roster/presentation.rs`). Spec: `.claude/reports-scratch/NM-D13-cut.md`. (a scratch file, not in git; the paragraph is the spec). After the merge it unblocks NM-K04 (Titan Heart client patch).
+
 - Branch `npc-combat-master/d13-titan-beam`, worktree `nm-d13` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d13-titan-beam nm-d13`), integration branch `npc-combat-master/d3-integration`.
 - Commit subject: `feat(seeds): Titan energy beam reaches the player (NM-D13, NY-54n)`.
 - Test type: live-DB. Findings: NF-17, NF-11. Docs rows: Seeds: row comments; Gameplay: `docs/gameplay/npc-ai.md` if behaviour changes.
@@ -49,7 +54,12 @@
 
 ### NM-D14 Remove the Horden spawns (D-NM12)
 
-- `Host: windows`. Agent: packet-coder. Wave: D3. Status: BlockedDependency. Depends: NM-D04 merged and go.
+- `Host: windows`. Agent: packet-coder. Wave: D3. Status: Done (#2195, D14a and D14b; not tested live). Depends: NM-D04 merged and go (met).
+
+**Rule-11 amendment (architect cut 2026-12-01; later amendment wins).**
+
+> **NM-D14 (cut 2026-12-01) into NM-D14a and NM-D14b**, serial on one branch `npc-combat-master/d14-horden-disable` (worktree `nm-d14`). D14a: the two seed rows, `worknotes/removed-spawns.md` (C7), and the tests in `creatures/horden.rs`, `creatures/mod.rs`, `layout_guard.rs` (missed by NM-D04), `debug_area/mod.rs`, `debug_area/isolation.rs` and `cell-catalog/.../live_db_debug_area_npcs.rs`. D14b: `docs/content/debug-area.md`, `debug-area/spawn-registry.md`, `debug-area/layout-proposal.md`, `completion-matrix.md`, `completion-matrix-world.md`, `docs/reverse-engineering/findings/horden-assets.md`. Templates 72 and 1558, set 361, ability 983 and lineup spawn 14018 stay. Spec: `.claude/reports-scratch/NM-D14-cut.md`. (a scratch file, not in git; the paragraph is the spec).
+
 - Branch `npc-combat-master/d14-horden-disable`, worktree `nm-d14` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d14-horden-disable nm-d14`), integration branch `npc-combat-master/d3-integration`.
 - Commit subject: `feat(seeds): remove the Horden spawns until its client assets exist (NM-D14)`.
 - Test type: live-DB. Findings: NF-18. Docs rows: Analysis: `docs/analysis/npc-combat-master/worknotes/removed-spawns.md` (new; contract C7).
@@ -186,7 +196,7 @@
 
 **Goal.** Ancient Drone: no attack animation, effect, sound or death; body 81 has no SequenceListPlayer (NY-54c).
 
-**Gate.** Spec at gate. D-NM10 is approved; unless NM-C02/NM-C10 find a server route, NM-K08 ([work-packets-k2.md](work-packets-k2.md)) builds the client patch and this packet adds the server rows that drive it.
+**Gate.** Ruled 2026-12-01 ([work-packets-gate2.md § NM-D17](work-packets-gate2.md#nm-d17-ancient-drone-81)): no server route, so no spec until NM-K08 merges. D-NM10 is approved; unless NM-C02/NM-C10 find a server route, NM-K08 ([work-packets-k2.md](work-packets-k2.md)) builds the client patch and this packet adds the server rows that drive it.
 
 **Files.**
 
@@ -222,7 +232,7 @@
 
 ### NM-D18 NID Guard sound timing and impact (reserved)
 
-- `Host: windows`. Agent: packet-coder. Wave: D3. Status: BlockedDependency. Depends: NM-C09, NM-C11 merged.
+- `Host: windows`. Agent: packet-coder. Wave: D3. Status: BlockedDecision (D-NM49, owner; NM-D18-RE merged in #2200). Depends: NM-C09, NM-C11 merged.
 - Branch `npc-combat-master/d18-nid-sound-impact`, worktree `nm-d18` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/d18-nid-sound-impact nm-d18`), integration branch `npc-combat-master/d3-integration`.
 - Commit subject: `fix(seeds): NID shot sound and impact on time (NM-D18)`.
 - Test type: live-DB. Findings: NF-10, NF-11, NF-08. Docs rows: Seeds: row comments; Gameplay: `docs/gameplay/npc-ai.md` if behaviour changes.

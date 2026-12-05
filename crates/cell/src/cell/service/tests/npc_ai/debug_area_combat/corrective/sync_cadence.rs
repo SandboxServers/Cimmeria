@@ -1,5 +1,5 @@
 //! NY-53n (TEST ONLY, NOT TESTED LIVE): pins the order in which one cell pass
-//! sends an NPC's turn, its attack and its hit, and the 2 s AI cadence.
+//! sends an NPC's turn, its attack and its hit, and the cooldown-driven cast cadence (NM-A15).
 //!
 //! Hypotheses (`worknotes/sync-hiccup-packets-2026-11-29.md` section 3):
 //! H2 the attack `onSequence` leaves before the turn (O1), H3 the AI acts
@@ -58,12 +58,26 @@ fn first_source_pass(rows: &[Row]) -> Option<usize> {
 }
 
 fn launch_passes(rows: &[Row]) -> Vec<usize> {
-    rows.iter()
+    // NM-A15: D-NM5. A cooldown-end relaunch fires in the pass the cooldown
+    // expires, so the `Launch` rows (a cooling edge seen between passes) miss
+    // it. One Source `onSequence` goes out per launch; count those, one per pass.
+    let mut passes: Vec<usize> = rows
+        .iter()
         .filter_map(|r| match r {
-            Row::Launch { pass, .. } => Some(*pass),
+            Row::Source(pass, ..) => Some(*pass),
             _ => None,
         })
-        .collect()
+        .collect();
+    passes.dedup();
+    passes
+}
+
+// NM-A15: the first `Launch` row is the not-cooling to cooling edge of the first cast.
+fn first_cooling_edge_pass(rows: &[Row]) -> Option<usize> {
+    rows.iter().find_map(|r| match r {
+        Row::Launch { pass, .. } => Some(*pass),
+        _ => None,
+    })
 }
 
 #[test]
@@ -87,7 +101,10 @@ pub(super) mod live_db {
     use super::super::super::live_db::{fight_space, set_pools, spawn};
     use super::super::super::PLAYER;
     use super::super::{JAFFA_GUARD, NID};
-    use super::{first_facing_pass, first_source_pass, launch_passes, Row, FRAC_PI_2};
+    use super::{
+        first_cooling_edge_pass, first_facing_pass, first_source_pass, launch_passes, Row,
+        FRAC_PI_2,
+    };
     use cimmeria_content_engine::chain::ChainEngine;
     use tokio::sync::mpsc;
 
@@ -203,9 +220,8 @@ pub(super) mod live_db {
     }
 
     /// Run `plan`: one loop iteration per 100 ms pass, in `message_loop.rs` order.
-    /// Cooldowns expire in wall-clock time; the O3 pins hold because each cooldown
-    /// is at least 0.5 s shorter than the AI cycle multiple it is rounded up to
-    /// (1.5 s vs 2 s, 3.0 s vs 4 s).
+    /// Cooldowns expire in wall-clock time, so the O3 cadence is a band
+    /// (assert_gaps_follow_cooldown), not an exact pass count.
     async fn run(pool: &sqlx::PgPool, plan: &Plan) -> Vec<Row> {
         let mut mgr = setup(pool, plan).await;
         let (tx, mut rx) = mpsc::channel(65_536);
@@ -225,6 +241,9 @@ pub(super) mod live_db {
             counter = counter.wrapping_add(1);
             crate::cell::abilities::warmup_tick(&tx, &mut mgr, &events).await;
             crate::cell::service::ticks::npc_movement_tick(&mut mgr);
+            // NM-A10: message_loop steps facing right after movement; without it the
+            // aim gate would never see the NPC turn.
+            crate::cell::service::npc_ai::facing_tick(&mut mgr);
             if counter.is_multiple_of(20) {
                 crate::cell::service::npc_ai::npc_ai_tick(&tx, &mut mgr, &events).await;
             }
@@ -246,6 +265,23 @@ pub(super) mod live_db {
             tokio::time::sleep(std::time::Duration::from_millis(100)).await;
         }
         rows
+    }
+
+    /// NM-A15: D-NM5. The NPC relaunches when the cooldown ends, not on the 2 s AI
+    /// grid, so each gap is the cooldown in passes (`interval`). A pass runs a
+    /// little over 100 ms of wall clock (measured 14 passes for 1.5 s, 28 for 3 s),
+    /// so a gap sits between 60% of the interval and one pass over it (a loaded
+    /// runner stretches a pass, which shortens the gap). The first
+    /// gap is skipped: the first launch is the aim-gate retry, off the schedule.
+    fn assert_gaps_follow_cooldown(l: &[usize], interval: usize, label: &str) {
+        assert!(l.len() >= 3, "{label}: want 3+ launches, got {l:?}");
+        assert!(
+            l.windows(2).skip(1).all(|w| {
+                let gap = w[1] - w[0];
+                gap <= interval + 1 && gap * 100 >= interval * 60
+            }),
+            "{label}: gaps follow the {interval}-pass cooldown: {l:?}"
+        );
     }
 
     fn show(label: &str, rows: &[Row]) {
@@ -287,16 +323,18 @@ pub(super) mod live_db {
     fn pin_o1_o4(label: &str, rows: &[Row]) {
         let facing = first_facing_pass(rows, -FRAC_PI_2);
         let src = first_source_pass(rows).expect("a Source onSequence");
-        let launch = launch_passes(rows)[0];
+        let launch = first_cooling_edge_pass(rows).expect("a cooldown started");
         eprintln!("NY-53n {label} O1: Source pass {src}, facing pass {facing:?}, launch {launch}");
         assert_eq!(
             launch, src,
             "{label}: the launch and its onSequence share a pass"
         );
+        // NM-A10b: the NPC turns, is held one more tick, and the aimed yaw is
+        // sent in the launch pass (D-NM4), before the Source onSequence.
         assert_eq!(
             facing,
-            Some(src + 1),
-            "{label}: O1, the turn is sent the pass AFTER the attack (H2): {rows:#?}"
+            Some(src),
+            "{label}: O1, the aimed yaw is sent in the attack pass (D-NM4): {rows:#?}"
         );
         assert!(
             rows.iter().any(|r| matches!(r, Row::Other { pass, name }
@@ -310,9 +348,12 @@ pub(super) mod live_db {
         let pool = require_db_or_skip!();
         let rows = facing(&pool, "S1 NID 8 m", NID.1, 8.0).await;
         pin_o1_o4("NID 8 m", &rows);
-        // O3: cooldown 1.5 s is rounded up to the 2 s AI cadence (20 passes).
+        // O3 (NM-A15): cooldown 1.5 s, one relaunch about every 15 passes.
         let l = launch_passes(&rows);
-        assert_eq!(l[..3], [39, 59, 79], "O3: {l:?}");
+        // NM-A10: the aim gate holds the first launch (pass 39 -> 56 with the NM-A10b hold); the cadence
+        // pins from the second launch on, the first is the turn plus retries.
+        assert_eq!(l[0], 56, "first launch: {l:?}");
+        assert_gaps_follow_cooldown(&l, 15, "O3");
     }
 
     #[tokio::test]
@@ -322,9 +363,12 @@ pub(super) mod live_db {
         pin_o1_o4("Jaffa 2 m", &rows);
         let rows = facing(&pool, "S1 Jaffa 15 m", JAFFA_GUARD.1, 15.0).await;
         pin_o1_o4("Jaffa 15 m", &rows);
-        // O3: the 3 s cooldown of 584 is rounded up to 4 s (40 passes).
+        // O3 (NM-A15): the 3 s cooldown of 584, one relaunch about every 30 passes.
         let l = launch_passes(&rows);
-        assert_eq!(l[..3], [39, 79, 119], "O3: {l:?}");
+        // NM-A10: first launch held by the gate (39 -> 56, NM-A10b); the 40-pass cadence
+        // holds from the second launch (measured).
+        assert_eq!(l[0], 56, "first launch: {l:?}");
+        assert_gaps_follow_cooldown(&l, 30, "O3");
     }
 
     /// O2: the reaction waits for the 20-pass AI cycle. The player arrives at
@@ -348,15 +392,14 @@ pub(super) mod live_db {
                 "NY-53n S3 k={k} O2 latency {:?} passes; O3 launches {l:?}",
                 l.first().map(|p| p - k)
             );
-            assert_eq!(l.first().copied(), Some(39), "k={k}: {l:?}");
-            assert_eq!(l.get(1).copied(), Some(59), "k={k} O3: {l:?}");
-            assert!(
-                rows.iter().all(|r| match r {
-                    Row::Launch { pass, .. } | Row::Source(pass, ..) => *pass % 20 == 19,
-                    _ => true,
-                }),
-                "k={k}: every launch and attack lands on a 20-pass AI pass: {rows:#?}"
-            );
+            // NM-A10: the NPC faces +z and must turn 90 degrees first, so the
+            // aim gate holds the first launch to pass 47 for every k (NM-A10b hold) (it was 39);
+            // the cadence pins from the second launch.
+            assert_eq!(l.first().copied(), Some(47), "k={k}: {l:?}");
+            // NM-A15: D-NM5. Later launches follow the cooldown, not the 20-pass AI
+            // grid, so the old "every launch on an AI pass" check is replaced by
+            // the gap check.
+            assert_gaps_follow_cooldown(&l, 15, &format!("k={k} O3"));
         }
     }
 

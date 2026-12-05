@@ -208,7 +208,7 @@ item 3). The client never uses the box for reach.
 | Export | Property | Value | Class |
 |---|---|---|---|
 | `Engine.u` `[10292]` `Default__Pawn` | `RotationRate` (`StructProperty`, `Rotator`, 12 bytes; the tag starts at byte 1729 of the export) | Pitch 20000, Yaw 20000, Roll 20000 | ORIGINAL CLIENT VERIFIED |
-| `SGWGame.u` | no `RotationRate` entry in the name table, so no SGW class can override it | n/a | ORIGINAL CLIENT VERIFIED |
+| `SGWGame.u` | `RotationRate` occurs only inside the `PawnRotationRate` AnimNode variable (a transient animation input fed from `LastPawnYaw`, not a turn limit); no `SGWGame.u` class overrides `RotationRate` ([remote-yaw-filter.md Q5](../../analysis/npc-combat-master/re/remote-yaw-filter.md#q5-u5-does-a-remote-pawns-yaw-also-go-through-rotationrate)) | n/a | ORIGINAL CLIENT VERIFIED |
 | `Engine.u` `[870]` `Default__Actor` | no `RotationRate` tag | n/a | ORIGINAL CLIENT VERIFIED |
 
 - 20000 Rotator units per second is 20000 × 360 / 65536 = **109.86 degrees per

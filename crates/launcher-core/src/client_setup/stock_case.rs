@@ -48,6 +48,8 @@ pub const PATCH_TARGETS: &[&str] = &[
     // 009-starter-hotbar; 015-weapon-shot-bar and 016-hotbar-learn-and-feedback
     // write the same file.
     "Working/SGWGame/Content/UI/Core/ActionButtons/ActionProfileDefault1.lua",
+    // 018-nm-target-frame-pcall
+    "Working/SGWGame/Content/UI/Core/UnitFrames/UnitFrames.lua",
     // 010-debug-area-rings (retired); 011-debug-area-rings-fix writes the same file.
     "Working/SGWGame/CookedPC/Maps/Ihpet_Crater_Light/Ihpet_Crater_Light-fff80002.umap",
     // 012-gm-slash-commands: a new file, next to the stock `SlashCommands.xml`
@@ -59,6 +61,8 @@ pub const PATCH_TARGETS: &[&str] = &[
     // 017-launcher-sign-in: whole stock login files.
     "Working/SGWGame/Content/UI/Startup/Login/Login.layout",
     "Working/SGWGame/Content/UI/Startup/Login/Login.lua",
+    // 020-nm-titan-heart: the Titan's package, which holds its effects.
+    "Working/SGWGame/CookedPC/Packages/Character/MOB_StraegisTitan.upk",
 ];
 
 /// One file [`restore`] renamed, as paths relative to the install.

@@ -138,6 +138,10 @@ mod starter_hotbar_tests;
 #[cfg(test)]
 mod supersede_tests;
 #[cfg(test)]
+mod target_frame_pcall_tests;
+#[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod titan_heart_tests;
 #[cfg(test)]
 mod weapon_shot_bar_tests;

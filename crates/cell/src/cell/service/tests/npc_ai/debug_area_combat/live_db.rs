@@ -188,7 +188,10 @@ async fn live_db_debug_area_respawn_timers_resolve() {
 
 /// A meshless fight space with the seeded abilities, effects and loot, and a
 /// player watching from `watcher`.
-pub(super) async fn fight_space(pool: &sqlx::PgPool, watcher: [f32; 3]) -> SpaceManager {
+pub(in crate::cell::service::tests::npc_ai) async fn fight_space(
+    pool: &sqlx::PgPool,
+    watcher: [f32; 3],
+) -> SpaceManager {
     let mut mgr = SpaceManager::new(1);
     crate::test_support::install_effect_scripts(&mut mgr);
     mgr.parse_spaces_xml(
@@ -212,7 +215,7 @@ pub(super) async fn fight_space(pool: &sqlx::PgPool, watcher: [f32; 3]) -> Space
 const PLAYER: u32 = 1;
 
 /// Spawn template `template_id` as `id` at `(x, 0, z)`, Idle.
-pub(super) fn spawn(
+pub(in crate::cell::service::tests::npc_ai) fn spawn(
     mgr: &mut SpaceManager,
     templates: &HashMap<i32, SpawnRecord>,
     id: u32,
@@ -243,6 +246,8 @@ pub(super) async fn pass(
     let events =
         crate::cell::content::EngineEvents(&cimmeria_content_engine::chain::ChainEngine::new());
     crate::cell::service::npc_ai::npc_ai_tick(tx, mgr, &events).await;
+    // NM-A10: finish the turn the aim gate held
+    super::aim::finish_aim(tx, mgr, &events).await;
     for &id in npcs {
         if let Some(pc) = mgr.get_entity_mut(id).and_then(|e| e.pending_cast.as_mut()) {
             pc.fire_at = std::time::Instant::now();

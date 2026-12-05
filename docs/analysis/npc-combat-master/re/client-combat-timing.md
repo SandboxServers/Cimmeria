@@ -11,7 +11,7 @@
 - The animation one-shot starts at once when the node is idle. When one is already playing or queued (`+0x128 > 0`) it is gated by priority: a new one only starts when its priority is at least that of the running one. Whether a refused one waits and replays is UNRESOLVED.
 - The projectile on a ranged NPC is delayed on the client, not by the server: the Kismet script reads `ImpactTime` and divides the distance by 10000 (the velocity var in the script). The weapon sound is delayed by distance / `SpeedSound` (value not recorded). A melee script (`KIS-SA_Melee_Source`) uses a `Delay` node fed by a weapon KD float instead.
 - The combat log line is written from the `CombatQueue` drain (`Event_UI_UnitCombat`), which is fed by effect results. It is not written on the sequence.
-- Remote entities are drawn behind their received state by a 0.1 to 1.0 s render delay (see [client limits: timing](../../../client/limits/timing.md)). That is the strongest client-side reason for "the sound and the effect lead the pose". STRONGLY INFERRED.
+- The 0.1 to 1.0 s render delay in [client limits: timing](../../../client/limits/timing.md) belongs to the unused BW filter, not to remote NPCs: the client builds only `USGWAvatarFilter`, which has no render delay and draws a turn about one row (100 ms) late ([remote-yaw-filter.md Q3](remote-yaw-filter.md#q3-render-delay-cadence-and-a-worked-60-fps-example), ORIGINAL CLIENT VERIFIED). So the render delay is not the reason for "the sound and the effect lead the pose"; that reason is open.
 - The legacy server had no fixed AI think interval. It decided again when an ability ended or was interrupted, and retried after 0.5 s when no ability was usable. The 2 s cadence in the Rust server is a Cimmeria departure. EARLIEST LEGACY DATA.
 
 ## Q1: does a new `onSequence` play at once, or queue behind a running one?
@@ -79,7 +79,7 @@ So a combat log line for an NPC hit lands when its effect results arrive, which 
 
 **Answer: UNRESOLVED for the sequence case. Label: UNRESOLVED.** Where looked: `timing.md` (remote entity smoothing: angle rate smoothed by `(v_prev + 2 * v_obs) / 3`, a yaw jump above 90 degrees folds wrongly), [avatar-update-rotation-source.md](../../../reverse-engineering/findings/avatar-update-rotation-source.md) (the player's own pawn rotation, not a remote actor), and `npc-attack-presentation.md`. Nothing read says whether a remote actor's facing update is held while its Kismet sequence runs, or applied at once.
 
-What is known: a remote facing update is applied through the same render-delay filter as a position update (see H5 below). The turn therefore reaches the screen with the same lag as the pose, not as a separate event. The only other path that changes the pawn's yaw is the sequence script itself, and the scripts read do not set a facing.
+What is known: a remote facing update goes through the same filter as a position update, `USGWAvatarFilter`, which has no render delay. The drawn yaw starts from the previous row, so a turn reaches the screen about one row (100 ms) late, not as a separate event ([remote-yaw-filter.md Q3](remote-yaw-filter.md#q3-render-delay-cadence-and-a-worked-60-fps-example), ORIGINAL CLIENT VERIFIED). The only other path that changes the pawn's yaw is the sequence script itself, and the scripts read do not set a facing.
 
 ## Original AI cadence (legacy)
 
@@ -107,11 +107,11 @@ The table below takes the hypotheses from [sync-hiccup-packets-2026-11-29.md §3
 | H2 | Attack reaches the client before the turn | The client plays the attack at arrival (Q1) and does not turn from the sequence (Q6 evidence). The turn arrives later as a position update through the render filter. Order on the wire is the server's | Consistent; the client does not fix the order | STRONGLY INFERRED (no facing set in the scripts read); UNRESOLVED (Q6) |
 | H3 | The 2 s AI cadence makes reactions wait and bunch | Legacy decided on ability end and on a 0.5 s retry (Original cadence section). The 2 s grid is a Cimmeria departure. Client does not add its own delay | Server-side departure from legacy | EARLIEST LEGACY DATA for the legacy shape; CURRENT CIMMERIA for the 2 s grid |
 | H4 | Quick reactions: the hit lands in the same pass as the cast | Client projectile and weapon sound are delayed by distance / speed (Q2, Q3), but the combat log and the effect results are not (Q4). So the numbers appear before the projectile arrives | Supported in form: damage and log lead the visible shot | STRONGLY INFERRED (static); the delay in the client's own Kismet is ORIGINAL CLIENT VERIFIED |
-| H5 | Render-delay asymmetry: sound and FX lead the visible pose | The render delay of 0.1 to 1.0 s applies to remote entities (`timing.md`). Sound and sequence start are not on that filter (Q1, Q3). So the sound leads the pose by the filter lag | Supported | STRONGLY INFERRED (static RE); M3 with M7 in the lab |
+| H5 | Render-delay asymmetry: sound and FX lead the visible pose | No render delay applies to remote NPCs: the client builds only `USGWAvatarFilter`, which has none, and draws a turn about one row (100 ms) late ([remote-yaw-filter.md Q3](remote-yaw-filter.md#q3-render-delay-cadence-and-a-worked-60-fps-example)). Sound and sequence start play on arrival (Q1, Q3) | Not supported as stated: the 0.1 to 1.0 s mechanism does not apply. Whether the sound leads the pose, and why, is open | ORIGINAL CLIENT VERIFIED (no render delay, remote-yaw-filter.md Q3); UNRESOLVED (the observed lead); M3 with M7 in the lab |
 | H6 | Client hitches on first use | No client-side timing answer here. Telemetry rows were not read in this packet | Not answered | UNRESOLVED |
 | H7 | Reliable-channel stalls | Not a client RE question | Not answered | UNRESOLVED |
 
-Reading the table: H4 and H5 are supported in form by the static client reads, and neither is proven. H1 and H2 need the server rows. H6 and H7 need the live telemetry, which this packet does not read.
+Reading the table: H4 is supported in form by the static client reads and is not proven. H5's render-delay mechanism does not apply (remote-yaw-filter.md Q3); whether the sound leads the pose is open. H1 and H2 need the server rows. H6 and H7 need the live telemetry, which this packet does not read.
 
 ## Missing or not read
 

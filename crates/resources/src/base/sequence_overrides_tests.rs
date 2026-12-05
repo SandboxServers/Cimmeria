@@ -169,6 +169,7 @@ fn every_override_matches_its_seeded_sequence_row() {
     seeded.extend(seeded_sequences("straegis_titan_events.sql"));
     seeded.extend(seeded_sequences("scavdog_events.sql"));
     seeded.extend(seeded_sequences("creature_v2_events.sql"));
+    seeded.extend(seeded_sequences("npc_master_events.sql"));
     for ov in SEQUENCE_OVERRIDES {
         let rows: Vec<_> = seeded.iter().filter(|r| r.0 == ov.sequence_id).collect();
         assert_eq!(
@@ -218,16 +219,32 @@ fn titan_overrides_carry_their_kit_nvps() {
     let seeded = seeded_nvps("straegis_titan_events.sql");
     let titan: Vec<&SequenceOverride> = SEQUENCE_OVERRIDES
         .iter()
-        .filter(|o| (3030..=3034).contains(&o.sequence_id))
+        .filter(|o| (3030..=3036).contains(&o.sequence_id))
         .collect();
-    assert_eq!(titan.len(), 5, "sequences 3030-3034 must all be overridden");
-    for ov in titan {
+    assert_eq!(titan.len(), 7, "sequences 3030-3036 must all be overridden");
+    for ov in &titan {
         let rows: Vec<(&str, &str)> = seeded
             .iter()
             .filter(|r| r.0 == ov.sequence_id)
             .map(|r| (r.1.as_str(), r.2.as_str()))
             .collect();
         assert_eq!(ov.nvps, rows.as_slice(), "sequence {} NVPs", ov.sequence_id);
+    }
+    // The damaged-phase pair (NM-D34-79e-2) must anchor at the feet and
+    // expire on the 8 s lifespan that the server re-send cadence relies on.
+    for id in [3035, 3036] {
+        let ov = titan
+            .iter()
+            .find(|o| o.sequence_id == id)
+            .unwrap_or_else(|| panic!("sequence {id} must be overridden"));
+        assert!(
+            ov.nvps.contains(&("pfx1Socket", "Origin")),
+            "sequence {id} pfx1Socket must be Origin"
+        );
+        assert!(
+            ov.nvps.contains(&("pfx1LifeSpan", "8.0")),
+            "sequence {id} pfx1LifeSpan must be 8.0"
+        );
     }
 }
 
@@ -295,4 +312,106 @@ fn nm_c14a_overrides_carry_their_seeded_nvps() {
         assert_eq!(rows.len(), 3, "sequence {id} seeds three NVPs");
         assert_eq!(ov.nvps, rows.as_slice(), "sequence {id} NVPs");
     }
+}
+
+/// The NM-C13 sequences (3128 BattleWalker Drone Strike, 3129 BattleWalker
+/// Drone Ranged, 3130 hostile Malfunctioning Drone Ranged) must be overridden,
+/// or the client cannot resolve the ids. Each carries exactly the two NVPs its
+/// seeded rows hold, in seed order.
+#[test]
+fn nm_c13_overrides_carry_their_seeded_nvps() {
+    let seeded = seeded_nvps("npc_master_events.sql");
+    for id in [3128, 3129, 3130] {
+        let ov = SEQUENCE_OVERRIDES
+            .iter()
+            .find(|o| o.sequence_id == id)
+            .unwrap_or_else(|| panic!("sequence {id} must be overridden"));
+        assert_eq!(ov.event_id, 1001, "sequence {id} event");
+        assert_eq!(
+            ov.kismet_script_name, "KIS-abilities_human.KIS-SA_Effect_Source",
+            "sequence {id} script"
+        );
+        let rows: Vec<(&str, &str)> = seeded
+            .iter()
+            .filter(|r| r.0 == id)
+            .map(|r| (r.1.as_str(), r.2.as_str()))
+            .collect();
+        assert_eq!(rows.len(), 2, "sequence {id} seeds two NVPs");
+        assert_eq!(ov.nvps, rows.as_slice(), "sequence {id} NVPs");
+    }
+}
+
+/// The NM-D07 sequence 3142 (Straegis Fighter Energy Shock) must be overridden,
+/// or the client cannot resolve the id. It carries exactly the two NVPs its
+/// seeded rows hold, in seed order.
+#[test]
+fn nm_d07_override_carries_its_seeded_nvps() {
+    let seeded = seeded_nvps("npc_master_events.sql");
+    let id = 3142;
+    let ov = SEQUENCE_OVERRIDES
+        .iter()
+        .find(|o| o.sequence_id == id)
+        .unwrap_or_else(|| panic!("sequence {id} must be overridden"));
+    assert_eq!(ov.event_id, 1001, "sequence {id} event");
+    assert_eq!(
+        ov.kismet_script_name, "KIS-abilities_human.KIS-SA_Effect_Source",
+        "sequence {id} script"
+    );
+    let rows: Vec<(&str, &str)> = seeded
+        .iter()
+        .filter(|r| r.0 == id)
+        .map(|r| (r.1.as_str(), r.2.as_str()))
+        .collect();
+    assert_eq!(rows.len(), 2, "sequence {id} seeds two NVPs");
+    assert_eq!(ov.nvps, rows.as_slice(), "sequence {id} NVPs");
+}
+
+/// The NM-D10 sequence 3154 (staff Jaffa Staff Auto Attack, pfxDart) must be
+/// overridden, or the client cannot resolve the id. It carries exactly the one
+/// NVP its seeded row holds.
+#[test]
+fn nm_d10_override_carries_its_seeded_nvps() {
+    let seeded = seeded_nvps("npc_master_events.sql");
+    let id = 3154;
+    let ov = SEQUENCE_OVERRIDES
+        .iter()
+        .find(|o| o.sequence_id == id)
+        .unwrap_or_else(|| panic!("sequence {id} must be overridden"));
+    assert_eq!(ov.event_id, 1001, "sequence {id} event");
+    assert_eq!(
+        ov.kismet_script_name, "KIS-abilities_human.KIS-SA_Sing_Source",
+        "sequence {id} script"
+    );
+    let rows: Vec<(&str, &str)> = seeded
+        .iter()
+        .filter(|r| r.0 == id)
+        .map(|r| (r.1.as_str(), r.2.as_str()))
+        .collect();
+    assert_eq!(rows.len(), 1, "sequence {id} seeds one NVP");
+    assert_eq!(ov.nvps, rows.as_slice(), "sequence {id} NVPs");
+}
+
+/// The NM-D13 sequence 3125 (Straegis Titan target beam through
+/// Beam_Source_Generic) must be overridden, or the client cannot resolve the
+/// id. It carries exactly the two NVPs its seeded rows hold, in seed order.
+#[test]
+fn nm_d13_override_carries_its_seeded_nvps() {
+    let seeded = seeded_nvps("creature_v2_events.sql");
+    let id = 3125;
+    let ov = SEQUENCE_OVERRIDES
+        .iter()
+        .find(|o| o.sequence_id == id)
+        .unwrap_or_else(|| panic!("sequence {id} must be overridden"));
+    assert_eq!(ov.event_id, 1001, "sequence {id} event");
+    assert_eq!(
+        ov.kismet_script_name, "KIS-abilities_human.KIS-SA_Beam_Source_Generic",
+        "sequence {id} script"
+    );
+    let rows: Vec<(&str, &str)> = seeded
+        .iter()
+        .filter(|r| r.0 == id)
+        .map(|r| (r.1.as_str(), r.2.as_str()))
+        .collect();
+    assert_eq!(rows.len(), 2, "sequence {id} seeds two NVPs");
+    assert_eq!(ov.nvps, rows.as_slice(), "sequence {id} NVPs");
 }

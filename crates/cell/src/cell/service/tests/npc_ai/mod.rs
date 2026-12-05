@@ -104,6 +104,7 @@ use crate::cell::space_manager::SpaceManager;
 use cimmeria_entity::cell_entity::AiState;
 use cimmeria_entity::stats::HEALTH;
 
+mod a4_checks;
 mod ability_range;
 mod aggression;
 mod aggro_castle;
@@ -112,6 +113,7 @@ mod assist_barracks;
 mod assist_castle;
 mod attack_sequence;
 mod being_follower;
+mod cast_schedule;
 mod castle_standoff;
 mod combat_stance;
 mod crowd_control;
@@ -119,6 +121,8 @@ mod dead_player_drop;
 mod debug_area;
 mod debug_area_combat;
 mod despawning_release;
+mod facing_gate;
+mod facing_gate_scenarios;
 mod follow_resume;
 mod lab_dummy;
 mod leash_reset;
@@ -134,6 +138,9 @@ mod occluder_los_eye_heights;
 mod off_mesh_sentry;
 mod path_robustness;
 mod pet_kill_credit;
+mod presentation_once;
+mod projectile_travel_load;
+mod rooted_body;
 mod selector;
 mod state_machine;
 mod stationary_facing;
@@ -142,6 +149,8 @@ mod step_back;
 mod stop_hygiene;
 mod tick_row;
 mod training_dummy;
+mod turn_rate;
+mod turn_yaw_trace;
 mod zero_health_guard;
 
 /// Build a non-instanced "Castle" space and seed an NPC at id=200 in
@@ -264,3 +273,5 @@ pub(super) fn seed_target_with_threat(
         npc.threat_list.insert(target_id, 1.0);
     }
 }
+
+pub(super) use cimmeria_cell_combat::test_fixtures::aim_npc_at;

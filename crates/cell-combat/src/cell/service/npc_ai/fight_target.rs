@@ -95,7 +95,7 @@ pub(super) async fn select_target(
             target_pos,
             spawn_pos: leash_anchor,
             npc_pos,
-            is_stationary: npc.is_stationary,
+            is_stationary: npc.is_stationary || npc.is_rooted_body(),
             use_cover: npc.use_cover,
             leash_distance: leash_policy::leash_radius(npc.leash.distance_override),
         };

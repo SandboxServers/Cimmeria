@@ -97,6 +97,9 @@ pub struct ScoringContext {
     /// A slot this NPC may not pick (NA23: the one it just gave up as
     /// flanked or blind, while its cooldown runs).
     pub excluded: Option<CoverSlotKey>,
+    /// A candidate nearer than this to the threat is not considered: the
+    /// NPC's engagement floor (NM-B07a). `0.0` by default.
+    pub min_threat_dist: f32,
 }
 
 impl ScoringContext {
@@ -107,6 +110,7 @@ impl ScoringContext {
             max_threat_dist: f32::INFINITY,
             max_move_dist: MAX_COVER_DISTANCE,
             excluded: None,
+            min_threat_dist: 0.0,
         }
     }
 
@@ -121,6 +125,13 @@ impl ScoringContext {
     pub fn with_limits(mut self, max_threat_dist: f32, max_move_dist: f32) -> Self {
         self.max_threat_dist = max_threat_dist;
         self.max_move_dist = max_move_dist.min(MAX_COVER_DISTANCE);
+        self
+    }
+
+    /// Also reject candidates nearer than `min_threat_dist` to the threat
+    /// (NM-B07a: a ranged NPC's engagement floor).
+    pub fn with_floor(mut self, min_threat_dist: f32) -> Self {
+        self.min_threat_dist = min_threat_dist;
         self
     }
 }
@@ -288,7 +299,8 @@ pub fn score_node(
 /// ([`allies_near`]).
 ///
 /// Only nodes in `world_id` are candidates, and only those inside the
-/// context's `max_threat_dist` / `max_move_dist` limits.
+/// context's `max_threat_dist` / `max_move_dist` limits, and a slot nearer
+/// the threat than the engagement floor (NM-B07a).
 pub fn pick_best(
     index: &CoverIndex,
     world_id: i32,
@@ -367,6 +379,8 @@ pub fn pick_best_traced(
 /// first, and stops at the first pass; each rejection counts in
 /// [`PickTrace::no_shot`]. The fight tick passes the slot shot check (NA23:
 /// a slot the NPC could not see its target from is not a firing position).
+/// The hard filter also drops a slot nearer the threat than the engagement
+/// floor (NM-B07a).
 pub fn pick_best_filtered(
     index: &CoverIndex,
     world_id: i32,
@@ -398,6 +412,7 @@ pub fn pick_best_filtered(
         // the flank hysteresis band), and the slot this NPC just gave up as
         // flanked or blind waits out its cooldown.
         if threat_dist > ctx.max_threat_dist
+            || threat_dist < ctx.min_threat_dist
             || move_dist > ctx.max_move_dist
             || !defends_for_pick(n.pos, n.orient, ctx.threat_pos)
             || ctx.excluded == Some(n.key())

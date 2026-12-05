@@ -174,38 +174,79 @@
 - `Host: windows`. Agent: packet-coder. Wave: C2. Status: BlockedDependency. Depends: NM-A06 merged.
 - Branch `npc-combat-master/c11-hit-react-coverage`, worktree `nm-c11` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/c11-hit-react-coverage nm-c11`), integration branch `npc-combat-master/c2-integration`.
 - Commit subject: `test(abilities): hit-reaction coverage per combat event set (NM-C11)`.
-- Test type: live-DB investigation. Findings: NF-08. Docs rows: Analysis: `docs/analysis/npc-combat-master/worknotes/nm-c11-hit-coverage.md` (new).
+- Test type: live-DB investigation, pinned. Findings: NF-08. Docs rows: Analysis: `docs/analysis/npc-combat-master/worknotes/nm-c11-hit-coverage.md` (new).
+- Re-specced 2026-11-30 by the architect ruling [worknotes/NM-C11.md](worknotes/NM-C11.md). The test moved from `cimmeria-cell` to `cimmeria-cell-combat`, because the functions it calls are private to that crate.
 
-**Goal.** "Hit animation not on every hit" (Bull Jaffa, armed human, NID). Pin for every roster NPC's event sets which result codes (2002-2006) map to a hit sequence and which send nothing.
+**Goal.** Players saw "Hit animation not on every hit" (Bull Jaffa, armed human, NID). For every roster NPC's abilities and the player's debug kit, pin which result codes (events 2002-2006) map to a hit sequence and which send nothing.
 
 **Files.**
 
-- New `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/presentation/hit_react_coverage.rs` (under 400 lines) and its `mod` line (create the `presentation` module with a `mod.rs` if it does not exist, and add it to `debug_area_combat/mod.rs`).
-- New `docs/analysis/npc-combat-master/worknotes/nm-c11-hit-coverage.md`.
+- New `crates/cell-combat/src/cell/abilities/damage_apply/hit_react_coverage_live_db_tests.rs` (under 350 lines).
+- `crates/cell-combat/src/cell/abilities/damage_apply/mod.rs`: add exactly two lines, `#[cfg(test)]` and `mod hit_react_coverage_live_db_tests;`, right after `mod god_mode_tests;` (line 660). The file goes from 678 to 680 lines. Make no other edit there.
+- New `docs/analysis/npc-combat-master/worknotes/nm-c11-hit-coverage.md` (under 200 lines).
+- Do not touch `hit_sequence.rs`, `hit_sequence_tests.rs` or any file in `crates/cell/`. Visibility stays as it is: a child module of `damage_apply` already sees the `pub(super)` items.
+
+**Contract (CURRENT CIMMERIA IMPLEMENTATION, `damage_apply/hit_sequence.rs`).**
+
+- `target_hit_event(rc: u8) -> Option<i32>` (line 27): RC_HIT->2002, RC_CRITICAL->2003, RC_DOUBLE_CRITICAL->2004, RC_GLANCING->2005, RC_MISS->2006.
+- `plan_effect_sequences(&SpaceManager, effect_ids: &[i32], event_id: i32) -> Vec<EffectSequence>` (line 51). It reads only `effect_defs[id].event_set_id` and `sequence_map[(set, event)]`. `EffectSequence.sequence_id` is the id `onSequence` sends.
+- `send_target_hit_sequences` (line 139) calls those two functions in that order. When the plan is empty, it logs `no_hit_sequence` with `effects_with_set`, the count of the ability's effects that have an `event_set_id` (lines 167-176). The real call passes `ability_def.effect_ids` (`damage_apply/mod.rs:405-407`).
+- `npc_ability_presentation` overrides only the cast phase sequence (`use_ability/presentation.rs`), never the hit sequence.
 
 **Steps.**
 
-1. For each roster template (the spawns of `spawnlist_debug_area_roster.sql` and `_reference.sql`, plus the player body) and each result code 2002-2006: call the code path behind `send_target_hit_sequences` (`crates/cell-combat/src/cell/abilities/damage_apply/hit_sequence.rs:137`) and record whether a sequence is sent and which; use NM-A06's rows to see `no_event_for_result_code` and `no_hit_sequence`.
-2. Table in the worknote: template x result code -> sequence id or the NM-A06 row name.
+1. Shell setup is in rule 1. `c2-integration` sits at HEAD (`d033bc49a`), so the merge prints "Already up to date"; that is a pass.
+2. Imports, following `damage_seed_live_db_tests.rs`:
+   - `super::hit_sequence::{plan_effect_sequences, target_hit_event}`
+   - `super::tests::make_mgr_player_vs_npc`
+   - `crate::cell::spawner::{load_ability_defs, load_effect_defs, load_event_set_sequences, load_spawn_templates}`
+   - `crate::test_support::require_db_or_skip`
+   - `cimmeria_entity::abilities::{RC_HIT, RC_CRITICAL, RC_DOUBLE_CRITICAL, RC_GLANCING, RC_MISS}`
+3. Write one test, `#[tokio::test] async fn live_db_investigation_hit_react_coverage()`. Give it the rule 4 doc comment, and start it with `let pool = require_db_or_skip!();`.
+   1. Build `let mut mgr = make_mgr_player_vs_npc();`. Then set `mgr.effect_defs`, `mgr.ability_defs` and `mgr.sequence_map` from the three loaders. Load the templates into a local with `load_spawn_templates(&pool)`.
+   2. Add `const TEMPLATES: [i32; 21]`. Copy it from `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/creatures/target_frame_roster.rs:35-37`; it is the two roster spawnlists plus 79.
+   3. Each attacker yields lines: each template in const order, then `PLAYER`. The player's abilities come from `sqlx::query_scalar::<_, i32>("SELECT ability_id FROM resources.char_creation_debug_kit_abilities ORDER BY ability_id").fetch_all(&pool)`. A template's abilities are `templates[&t].ability_ids`, in that order.
+   4. Line formats:
+      - Template missing from the map: `T<id>: template_not_seeded`.
+      - Template with empty `ability_ids`: `T<id>: no_ability_set`.
+      - Ability missing from `ability_defs`: `T<id> A<ability>: unknown_ability`.
+      - Otherwise: `T<id> A<ability> "<name>": 2002=<v> 2003=<v> 2004=<v> 2005=<v> 2006=<v>`. Each `<v>` uses `event = target_hit_event(rc).unwrap()` and `plan_effect_sequences(&mgr, &def.effect_ids, event)`:
+        - a non-empty plan gives the `sequence_id`s joined by `+`;
+        - an empty plan with `effects_with_set == 0` gives `no_hit_sequence:no_event_set`;
+        - otherwise `no_hit_sequence:no_sequence_for_event`.
+      - Player lines use `PLAYER` in place of `T<id>`.
+   5. Add `const PINNED: &[&str]`. Assert `assert_eq!(actual_as_strs, PINNED.to_vec(), "actual:\n{}", actual.join("\n"))`. First run it with `PINNED` empty, paste the printed lines into the const, and rerun until it is green.
+4. Write the worknote. It holds the attacker x event table built from `PINNED`, with every empty cell naming its reason. It also needs two notes:
+   - All five result codes map to an event, so `no_event_for_result_code` cannot fire for them.
+   - The presentation override does not change the hit sequence (contract above).
+   - Mark the rows for Bull Jaffa, the armed human 1395 and NID, because NM-D09 and NM-D18 read them.
 
-**Test.** Live-DB investigation tests; no revert proof.
+**Test.** One live-DB investigation test, pinned. Revert proof:
+1. After the test is green, change one pinned value: the first `2002=` of the first full line.
+2. Run `pwsh tools/build-lane/live-db-test.ps1 hit_react_coverage`. It must fail naming that line, which also proves the DB ran.
+3. Restore the value, rerun, and confirm the test is green.
+4. Record both runs in the report.
 
-**Lane, in order.** `-p cimmeria-cell` fmt, clippy; `pwsh tools/build-lane/live-db-test.ps1 hit_react_coverage`.
+**Lane, in order.**
+1. `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p cimmeria-cell-combat`
+2. `pwsh tools/build-lane/lane.ps1 cargo clippy -p cimmeria-cell-combat --all-targets -- -D warnings`
+3. `pwsh tools/build-lane/live-db-test.ps1 hit_react_coverage`
 
 **Acceptance.**
 
-- Full template x result-code table.
-- Every empty cell names the reason (no event set, no sequence for the code).
+- The test is green, the DB ran (shown by the revert proof), and `PINNED` covers all 21 templates and the player.
+- The full attacker x event table is in the worknote, and every empty cell names its reason (`no_ability_set`, `unknown_ability`, `no_event_set`, `no_sequence_for_event`).
+- `damage_apply/mod.rs` diff is exactly two added lines; no production file changed.
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
 1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-c11`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-c11;`. First step: `git merge --ff-only npc-combat-master/c2-integration`; if it is not a fast-forward, return `blocked`.
 2. Compiling cargo runs only through the lane, in the foreground: `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p <crate>`, then `... cargo clippy -p <crate> --all-targets -- -D warnings`, then `... cargo nextest run -p <crate> <filter>`. Never type `cargo` without the lane. Read the lane summary; never rerun only to see output. At most 5 reruns per check, then `blocked`.
-3. Edit only the files listed under **Files**. If the work needs another file, stop and return `blocked` naming it. `crates/cell-combat/src/cell/service/npc_ai/fight.rs` (622 lines) and `death/mod.rs` (686) take no edit unless this packet names the exact line.
+3. Edit only the files listed under **Files**. If the work needs another file, stop and return `blocked` naming it. `crates/cell-combat/src/cell/abilities/damage_apply/mod.rs` (678 lines) takes only the two `mod` lines named under **Files**. `crates/cell-combat/src/cell/service/npc_ai/fight.rs` (622 lines) and `death/mod.rs` (686) take no edit.
 4. Investigation tests pin today's behaviour and change no runtime code. Name them `live_db_investigation_<what>` (live DB) or `investigation_<what>` (no DB). A live-DB test starts with `let pool = require_db_or_skip!();` and its doc comment opens `/// Investigation (NM-C11): pins current behaviour; TEST ONLY, not a fix.`. Run live-DB tests with `pwsh tools/build-lane/live-db-test.ps1 <filter>`; a skip is not a pass, so record whether the DB ran.
 5. Log rows pair every numeric id with its name, or carry `// nt:id-only <reason>`. NPC-vs-NPC rows log at `debug`; WARN only when a player or pet is involved. Never bless `unpaired_id_baseline.txt`.
 6. No damage, Health, cooldown, level or difficulty change. No generic substitution: a missing asset, name or ability stays UNRESOLVED (D-NY2).
-7. Seeds under `db/resources/` are the source of truth. Never write a `db/scripts/*.sql` migration or a one-off UPDATE. The live-DB lane reloads your worktree database (`sgw_nm_c11`) from the seeds; guard every seed change with a live-DB test.
+7. Seeds under `db/resources/` are the source of truth, and this packet changes no seed. Never write a `db/scripts/*.sql` migration or a one-off UPDATE. The live-DB lane reloads your worktree database (`sgw_nm_c11`) from the seeds; guard every seed change with a live-DB test.
 8. No `git stash`, no `git worktree prune`, no push, no amend, no rebase. One commit with the subject above and the attribution lines from your brief; add files by explicit path.
 9. Docs are CRLF. After writing a doc, run `$p='<abs path>'; $nl=[string][char]13+[char]10; [IO.File]::WriteAllText($p, ([IO.File]::ReadAllText($p) -replace '\r?\n',$nl))`; then `git ls-files --eol <file>` must show `w/crlf`. Never touch `docs/gap-analysis*`, `docs/project-status.md`, `docs/guides/unified-uat.md`, another campaign's ledger, the two files under `docs/analysis/npc-combat-master/evidence/` named `*Raw*` or `lomiada-*`, or a `<!-- gen:NAME -->` block.
 10. File caps: soft 500 lines, hard 700. Split along a natural seam before you cross 500.
@@ -304,7 +345,7 @@
 
 **Goal.** Part of carried NY-54p: author `npc_ability_presentation` rows and event sets for BattleWalker 70, hostile Malfunctioning Drone 1396 and PRU 4, whose bodies have CachedNodeNames, from the NM-C02 rows marked `server-row-possible`. Also create the shared seed file the D-wave packets append to (contract C10).
 
-**Gate.** Spec at gate for the values: the architect copies the NM-C02 rows (sequence names, NVPs) into this section before dispatch. The file and marker work below is fixed.
+**Gate.** Written 2026-12-01 and split: [NM-C13a](work-packets-gate1.md#nm-c13a-presentation-rows-for-battlewalker-70-and-hostile-drone-1396) (seeds, include, marker blocks, live-DB tests) and [NM-C13b](work-packets-gate1.md#nm-c13b-sequence-overrides-for-3128-3130) (sequence overrides). Those sections replace this one; both ship in the C3 PR.
 
 **Files.**
 

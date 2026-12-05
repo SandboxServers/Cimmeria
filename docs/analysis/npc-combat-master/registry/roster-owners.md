@@ -24,12 +24,40 @@ The category comes from the template's body family (`body_set` prefix: `BS_Human
 
 ### Dispositions
 
-- `audit`: the owner audits it. A template is `audit` when it carries an `ability_set_id`, has the hostile faction 10, is a pet or deployable summon (`pet_summons.sql`, `deployables.sql`), or is a matrix row that is not passive.
-- `preserve-passive`: no ability set, no hostile faction; the owner audits only that it stays passive. This holds the friendly (faction 1), neutral (7), friendly (9) and non-fighting faction 3 templates and the matrix's children and training dummies.
+- `audit`: the owner audits it. A template is `audit` when it carries an `ability_set_id`, has the hostile faction 10 (except the six `incomplete-assignment` rows named under `preserve-passive`), is a pet or deployable summon (`pet_summons.sql`, `deployables.sql`), or is a matrix row that is not passive.
+- `preserve-passive`: no ability set, no hostile faction, with one exception: templates 140, 141 and 1310 to 1313 have faction 10 and no ability set. They stay `preserve-passive` and carry the sub-disposition `incomplete-assignment` (see Passive sub-dispositions) until NM-E07 proposes and NM-E08 fixes an assignment; the owner audits only that it stays passive. This holds the friendly (faction 1), neutral (7), friendly (9) and non-fighting faction 3 templates and the matrix's children and training dummies.
 - `removed (D-NM12)`: the Horden templates 72 and 1558.
 - `not-npc`: no combat body (terminals, crates, corpses, tent flaps, test-avatar placeholders).
 
 Faction 3 does not fight players ([README.md](../README.md) F9: "faction 3, which players do not fight"), so the faction-3 Goa'uld-body prisoner 17 is `preserve-passive`. A template that only appears in `spawnlist` or a scripted `spawn_entity` step, with no set and no hostile faction, cannot fight and stays `preserve-passive`; it is still tagged so its owner sees it.
+
+### Passive sub-dispositions (NM-E17)
+
+Every `preserve-passive` row in [roster-owners-excluded.md](roster-owners-excluded.md) carries two extra cells after Evidence: `Sub-disposition` and `Sub-disposition evidence` (the latter is one line; rows with another disposition carry `-` in both). "No ability set and no hostile faction" proves a template passive today, not passive in the original game. The sub-disposition says what is known about the original.
+
+| Sub-disposition | Means | Audit |
+|---|---|---|
+| `passive-verified-original` | ORIGINAL CLIENT VERIFIED or EARLIEST LEGACY DATA ties this template to a non-combat role (vendor, quest giver, ambient) | none |
+| `passive-current-unknown` | Passive today; the original role is unknown. The default when no evidence is found | NM-E07 revalidates |
+| `incomplete-assignment` | Combat body, hostile context or legacy data, but no ability set | NM-E07 proposes, NM-E08 fixes |
+| `script-controlled` | A mission or encounter script drives its combat | owner packet named |
+| `summoned-friendly` | A summon, pet or friendly combat participant | NM-E06 |
+| `test-only-passive` | An explicit test variant (`test-variant-of` tag) | NM-E06 |
+
+Assignment rules, applied in this order; a row takes the first that holds, and where nothing holds it is `passive-current-unknown`.
+
+1. `test-only-passive`: the row carries a `test-variant-of` tag. A name such as "DO NOT USE" is not enough.
+2. `summoned-friendly`: the row carries a `summoned-by` tag, or `pet_summons.sql` or `deployables.sql` binds the template.
+3. `script-controlled`: a `Content/Seed` chain action that drives combat (`set_aggression`, `generate_threat`, `launch_ability`, `qr_combat_damage`) targets the template's spawn tag or id. Spawning, despawning, `set_interaction_type` and `set_follow_target` are not combat.
+4. `incomplete-assignment`: no ability set, and the template has the hostile faction 10 or a spawn with `aggression_override`.
+5. `passive-verified-original`: needs evidence of the original pairing of this template to its role. A client text proves the text; pairing it with a template is at best STRONGLY INFERRED, because the original server database is lost and `db/resources` is a reconstruction ([npc-name-ids.md](../../../reverse-engineering/findings/npc-name-ids.md)). A role read from the seed (interaction bits, buy list, trainer list, speaker, spawn context) is CURRENT CIMMERIA IMPLEMENTATION. Neither qualifies. NM-E17 found no row that meets this rule, so the count is 0; NM-E07 may promote a row when it finds original evidence of the pairing.
+6. `passive-current-unknown`: everything else.
+
+Evidence notes: a note starting `seed:` is CURRENT CIMMERIA IMPLEMENTATION read from the seeds. A client moniker named in a note is ORIGINAL CLIENT VERIFIED as text only, and its pairing is STRONGLY INFERRED. An unplaced row is a template with no `spawnlist` row; it is not evidence of its original role.
+
+**The coverage check proves an owner and a disposition per template, not that the disposition is right.** `tools/npc-roster/coverage_check.py` confirms each template has exactly one owner and one disposition, and (after NM-E18) that each `preserve-passive` row names one of the six sub-dispositions. It cannot tell whether `passive-current-unknown` is correct for a template the original game made hostile. Rows `passive-current-unknown` and `incomplete-assignment` are the audit queue of NM-E07.
+
+Counts: `passive-current-unknown` 235, `incomplete-assignment` 6 (templates 140, 141, 1310 to 1313), every other sub-disposition 0. The table at the end of this file counts dispositions, not sub-dispositions.
 
 ### Tags
 
@@ -236,6 +264,7 @@ Reconciled sources: the completion matrix (247 rows), [placeholder-inventory.md]
 | 1381 | DebugArea Ref Praxis Jaffa Lieutenant | entity_templates_debug_area_reference.sql | Jaffa | NM-E03 | audit | set-4, test-variant-of 159 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1395 | Debug Area - NR Firearm Human | entity_templates_debug_area_roster.sql | hostile humanoids | NM-E02 | audit | set-366 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1396 | Debug Area - NR Hostile Drone | entity_templates_debug_area_roster.sql | mechanical | NM-E05 | audit | set-373 | CURRENT CIMMERIA IMPLEMENTATION |
+| 1397 | Ashrak test variant of 211 | entity_templates.sql | Goa'uld | NM-E04 | audit | test-variant-of 211 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1404 | Debug Area - Morrigan | entity_templates_debug_area_lords.sql | Goa'uld | NM-E04 | audit | set-4 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1406 | Debug Area - Ra's Jaffa | entity_templates_debug_area_lords.sql | Jaffa | NM-E03 | audit | set-4 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1410 | DebugArea Visual Lineup - Col Marsh (pet) | entity_templates_debug_area_lineup.sql | armed and unarmed humans | NM-E02 | audit | set-366 | CURRENT CIMMERIA IMPLEMENTATION |

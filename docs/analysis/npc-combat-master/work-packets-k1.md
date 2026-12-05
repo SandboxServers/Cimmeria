@@ -138,12 +138,18 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K04 Titan Heart and base effects patch (D-NM8)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency. Depends: wave K1a merged (NM-K01); NM-D06, NM-D13 merged; `worknotes/k-plan-coordination.md` names the id.
-- Branch `npc-combat-master/k04-titan-heart`, worktree `nm-k04` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k04-titan-heart nm-k04`), integration branch `npc-combat-master/k1b-integration`.
+- `Host: windows`. Agent: packet-coder. Wave: K1c (moved out of K1b). Status: Done (#2201; patch `020-nm-titan-heart`, not lab-loaded, not signed, not published). Depends: NM-K01 merged; NM-D06, NM-D13 merged; `worknotes/k-plan-coordination.md` names the id; the NM-K18 gate closed ([D-NM33](README.md#decisions), [work-packets-k18.md § Gate closure](work-packets-k18.md#gate-closure)).
+- Branch `npc-combat-master/k04-titan-heart`, worktree `nm-k04` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k04-titan-heart nm-k04`), integration branch `npc-combat-master/k04-integration` (wave K1c).
 - Commit subject: `feat(client-patch): Straegis Titan Heart and base effects (NM-K04)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-17. Docs rows: Client: `data/client-patches/README.md`.
 
 **Goal.** D-NM8 (approved) as decided: the Titan Heart presentation and the effects of the Titan's base, from the edits `re/titan-restoration.md` (NM-D06) names. The Titan's body animation is NM-K02 and K03 (D-NM24). Server rows the patch needs, if any, are cut as NM-K04a (ids 1676-1677, 3176-3177, contract C3).
+
+**Re-cut 2026-12-02 (`.claude/reports-scratch/NM-K04-cut-2.md`), merged in #2201.**
+- Mini-wave K1c on `npc-combat-master/k04-integration`; merge order T1, T2, T3, K04; one PR. T1 adds `PropertyEdit::Import`, T2 `PropertyEdit::StructArrayElement`, T3 the SGW `BodyComponent` 4-byte header rule (Step 0 had failed on that patcher layout bug; no owner decision).
+- The patch is `020-nm-titan-heart` on `MOB_StraegisTitan.upk`: sockets `Heart` on `Bone_Heart` and `Base` on `Origin` (RECONSTRUCTED), three `BodyParticles` entries in `BodyVisuals[0]`. Zip sha256 B144E04F9FC3180E6446B0AA6D09D3C8452E0C6E1B419C3BAB9593F4AE9905AB.
+- NM-K04a is not cut; C3 ids 1676-1677 and 3176-3177 stay reserved (3176-3177 is a candidate for the DRAttack carrier at the NM-K02 gate, not 3126). E10 is dropped.
+- Not lab-loaded and not signed or published; lab rows L1-L8 (NM-V04, after the user's yes); the owner signs through NM-K10 after the lab-load.
 
 **Gate.** Spec at gate: the architect copies from NM-D06 into this section the package, the exports and the property edits as an `edits.json`, and states whether the Heart needs a server row (then NM-K04a is cut).
 
@@ -172,7 +178,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 **Rules (inlined; they replace CLAUDE.md for this packet).**
 
-1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k04`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k04;`. First step: `git merge --ff-only npc-combat-master/k1b-integration`; if it is not a fast-forward, return `blocked`.
+1. Work only in `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k04`. PowerShell only (never Bash). Start every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\nm-k04;`. First step: `git merge --ff-only npc-combat-master/k04-integration`; if it is not a fast-forward, return `blocked`.
 2. Compiling cargo runs only through the lane, in the foreground: `pwsh tools/build-lane/lane.ps1 cargo fmt --check -p <crate>`, then `... cargo clippy -p <crate> --all-targets -- -D warnings`, then `... cargo nextest run -p <crate> <filter>`. Never type `cargo` without the lane (that includes `cargo run`). Read the lane summary; never rerun only to see output. At most 5 reruns per check, then `blocked`.
 3. Edit only the files listed under **Files**. If the work needs another file, stop and return `blocked` naming it. Published patches are append-only: never edit an existing `data/client-patches/<id>/` directory, its zip or its README section; a correction takes a new id.
 4. No CME bytes. The client tree `C:\Users\Steve\source\projects\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC` and the stock tree your brief names are read-only. Commit only `patch.json`, the built zip (its recipe and bsdiff deltas), files this project wrote, tests and docs. Never commit or rehost a client file, cooked package, extracted export or decompiled function body, and never download or mirror the client seed. Scratch trees live under `<worktree>\target\nm-patch\` (gitignored).
@@ -188,7 +194,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K05 Creature CachedNodeNames and one-shot activation (D-NM10)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1a. Status: BlockedDependency. Depends: NM-K01, NM-C01, NM-C03, NM-C12 merged; `worknotes/k-plan-coordination.md` names the id.
+- `Host: windows`. Agent: packet-coder. Wave: K1a. Status: BlockedDependency. Depends: NM-K01, NM-C01, NM-C03, NM-C12 merged; `worknotes/k-plan-coordination.md` names the id; the NM-K18 gate closed ([D-NM33](README.md#decisions), [work-packets-k18.md § Gate closure](work-packets-k18.md#gate-closure)).
 - Branch `npc-combat-master/k05-creature-cached-nodes`, worktree `nm-k05` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k05-creature-cached-nodes nm-k05`), integration branch `npc-combat-master/k1a-integration`.
 - Commit subject: `feat(client-patch): one-shot nodes for creature bodies 71, 73-76 (NM-K05)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-07, NF-08, NF-09. Docs rows: Client: `data/client-patches/README.md`.
@@ -234,7 +240,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K02 Titan AnimTree, BodyStances, idle, movement and attack playback (D-NM24)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency (D-NM24 approved 2026-11-29). Depends: wave K1a merged (NM-K01); NM-D06, NM-C12 merged; `worknotes/k-plan-coordination.md` names the id.
+- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency (D-NM24 approved 2026-11-29). Depends: wave K1a merged (NM-K01); NM-D06, NM-C12 merged; `worknotes/k-plan-coordination.md` names the id; the NM-K18 gate closed ([D-NM33](README.md#decisions), [work-packets-k18.md § Gate closure](work-packets-k18.md#gate-closure)).
 - Branch `npc-combat-master/k02-titan-animtree`, worktree `nm-k02` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k02-titan-animtree nm-k02`), integration branch `npc-combat-master/k1b-integration`.
 - Commit subject: `feat(client-patch): Straegis Titan animation tree, stances, movement and attacks (NM-K02)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-17, NF-07. Docs rows: Client: `data/client-patches/README.md`.
@@ -280,7 +286,7 @@ pub fn set_property(session: &mut PatchSession, target: &PropertyTarget, edit: &
 
 ### NM-K03 Titan hit reactions, death and phase presentation (D-NM24)
 
-- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency (D-NM24 approved 2026-11-29). Depends: NM-K02 merged (this patch starts from its output); NM-D06 merged.
+- `Host: windows`. Agent: packet-coder. Wave: K1b. Status: BlockedDependency (D-NM24 approved 2026-11-29). Depends: NM-K02 merged (this patch starts from its output); NM-D06 merged; the NM-K18 gate closed ([D-NM33](README.md#decisions), [work-packets-k18.md § Gate closure](work-packets-k18.md#gate-closure)).
 - Branch `npc-combat-master/k03-titan-hit-death-phases`, worktree `nm-k03` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k03-titan-hit-death-phases nm-k03`), integration branch `npc-combat-master/k1b-integration`.
 - Commit subject: `feat(client-patch): Straegis Titan hit, death and phase presentation (NM-K03)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-17, NF-08, NF-09. Docs rows: Client: `data/client-patches/README.md`.

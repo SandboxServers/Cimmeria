@@ -9,7 +9,7 @@
 //!
 //! Source: `docs/analysis/npc-combat-master/debug-area/layout-proposal.md`. Neutral
 //! rows (`aggression_override` 3) cannot aggro, so they are left out. Spawn 14365
-//! (template 1397) is not seeded yet (NM-D11), so the guard does not see it.
+//! (template 1397, NM-D11) is in the scanned ranges.
 //! Obstacles are NOT checked: they are UNVERIFIED against runtime collision
 //! (NM-F07 FU-3). TEST ONLY / NOT TESTED LIVE.
 
@@ -58,9 +58,9 @@ const COMBAT_SPAWNS: &[(i32, i32)] = &[
     (13630, 13633),
     (13640, 13641),
     (14300, 14304),
-    (14320, 14321),
+    (14320, 14320), // 14321 Horden removed (D-NM12, NM-D14a)
     (14340, 14349),
-    (14360, 14364),
+    (14360, 14365),
 ];
 
 /// Whether `id` lies in one of the inclusive `(first, last)` `ranges`.
@@ -130,8 +130,7 @@ fn layout_guard_no_non_group_pair_overlaps() {
         "registry spawns missing from the seeds: {missing:?}"
     );
     let spawns = hostile_spawns(&records);
-    // 50 registry spawns minus the 2 neutral ones. NM-D11 (14365) will add one,
-    // so this becomes 49 then.
+    // 50 registry spawns (14365 included; 14321 removed, D-NM12) minus the 2 neutral ones.
     assert!(
         spawns.len() == 48,
         "fixture: 50 registry spawns minus 2 neutral, got {}",

@@ -5,13 +5,46 @@
 //! after its scheduled instant, writes one WARN. The WARN is throttled to one
 //! row per [`SLOW_WINDOW`] (Pattern D), so a stall writes one row per window,
 //! not one per tick. Every [`WINDOW_TICKS`] ticks an INFO row carries the
-//! window's maxima. The loop's interval, its missed-tick behaviour and its
-//! tick order are unchanged; this only measures them.
+//! window's maxima. The interval does not replay missed ticks
+//! (`MissedTickBehavior::Delay`, NM-A25); [`movement_step_scale`] lets the
+//! one movement tick after a stall cover the elapsed time instead. The timing
+//! rows only measure the loop.
 
 use std::time::{Duration, Instant};
 
 /// Period of the cell tick loop.
 pub(super) const TICK_PERIOD: Duration = Duration::from_millis(100);
+
+/// The cell tick interval, with `MissedTickBehavior::Delay` (NM-A25): after
+/// a slow tick the next tick fires at once and the schedule restarts from
+/// it, so missed ticks are not replayed back to back. The loop and the
+/// tests share it.
+pub(super) fn tick_interval() -> tokio::time::Interval {
+    let mut interval = tokio::time::interval(TICK_PERIOD);
+    interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    interval
+}
+
+/// tokio's `Interval` treats a tick up to 5 ms late as on time and keeps
+/// its schedule (`Interval::poll_tick`); only a later tick restarts it
+/// under `Delay`. Gaps inside this band average out to one period.
+const ON_TIME_TOLERANCE: Duration = Duration::from_millis(5);
+
+/// Most periods one movement step may cover after a stall (NM-A25).
+pub(super) const MOVEMENT_CATCH_UP_MAX_PERIODS: f32 = 4.0;
+
+/// How many periods the movement tick covers, from the time since the
+/// previous tick started (NM-A25). On time (up to one period plus
+/// [`ON_TIME_TOLERANCE`]): 1.0, today's step. Later: the elapsed periods,
+/// capped at [`MOVEMENT_CATCH_UP_MAX_PERIODS`]. `Delay` restarts the
+/// schedule after such a tick, so no short gap follows it.
+pub(super) fn movement_step_scale(since_last_tick: Duration) -> f32 {
+    if since_last_tick <= TICK_PERIOD + ON_TIME_TOLERANCE {
+        return 1.0;
+    }
+    let periods = since_last_tick.as_nanos() as f64 / TICK_PERIOD.as_nanos() as f64;
+    (periods as f32).min(MOVEMENT_CATCH_UP_MAX_PERIODS)
+}
 
 /// A tick body or start lateness at or over this is a slow tick.
 pub(super) const SLOW_TICK: Duration = Duration::from_millis(100);

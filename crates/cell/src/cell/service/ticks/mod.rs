@@ -28,7 +28,9 @@ pub(super) use crafting_stations::crafting_station_tick;
 // docs/architecture/services-crate-split.md); re-exported at its old path.
 pub(crate) use crate::cell::combat::HOLSTER_ANIMATION_DURATION;
 pub(super) use holster::{holster_timer_tick, pending_slot_swap_tick};
+#[cfg(test)]
 pub(super) use npc_movement::npc_movement_tick;
+pub(super) use npc_movement::npc_movement_tick_scaled;
 pub(super) use npc_respawn::npc_respawn_tick;
 pub(super) use pending_holster::{pending_attack_tick, pending_reload_tick};
 pub(super) use regen::regen_tick;

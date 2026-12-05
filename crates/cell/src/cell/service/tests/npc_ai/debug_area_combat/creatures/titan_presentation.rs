@@ -2,6 +2,11 @@
 //! section 4): event sets 1550-1554 and Kismet sequences 3030-3034, seeded by
 //! `db/resources/Events/Seed/straegis_titan_events.sql`. The sequences are not
 //! cooked into the client's PAK, so the NX-12b overrides supply them.
+//!
+//! NM-D13 adds event set 1615 and sequence 3125 (`creature_v2_events.sql`): the
+//! Ranged Attack (3501) of template 79 plays the target beam through
+//! `KIS-SA_Beam_Source_Generic`, bound by the `npc_ability_presentation` row
+//! (79, 3501, 1615).
 
 /// The event sets: (event set id, name, sequence id).
 const EVENT_SETS: [(i32, &str, i32); 5] = [
@@ -28,6 +33,12 @@ const SEQUENCES: [(i32, &str, &str); 5] = [
 /// The generic Kismet route every sequence uses (kit-spec.md section 4).
 const KIS: &str = "KIS-abilities_human.KIS-SA_Effect_Source";
 
+/// The NM-D13 target beam: (event set id, name, sequence id).
+const BEAM: (i32, &str, i32) = (1615, "Straegis Titan Ranged Attack (target beam)", 3125);
+
+/// The Kismet route of the NM-D13 beam (NY-54g section 2).
+const BEAM_KIS: &str = "KIS-abilities_human.KIS-SA_Beam_Source_Generic";
+
 /// The four NVPs of a sequence, in seed order: `pfx1`, `sAnimOneShot`,
 /// `cAnimOneShot`, `useAnims`.
 fn expected_nvps(pfx: &str, anim: &str) -> Vec<(String, String)> {
@@ -39,7 +50,8 @@ fn expected_nvps(pfx: &str, anim: &str) -> Vec<(String, String)> {
     ]
 }
 
-/// No Titan presentation sequence (3030-3034) is in the client's cooked Kismet
+/// No Titan presentation sequence (3030-3034, and the NM-D13 beam 3125) is in
+/// the client's cooked Kismet
 /// PAK: a cooked entry would shadow the NX-12b override. Revert proof: a cooked
 /// entry for any of the ids fails here by name. Skips when the PAK is absent.
 #[test]
@@ -60,7 +72,7 @@ fn titan_sequence_ids_are_not_cooked() {
             continue;
         };
         assert!(
-            !SEQUENCES.iter().any(|(seq, _, _)| *seq == id),
+            !SEQUENCES.iter().any(|(seq, _, _)| *seq == id) && id != BEAM.2,
             "sequence {id} is cooked in the client PAK"
         );
     }
@@ -123,5 +135,91 @@ mod live_db {
                 .collect();
             assert_eq!(got, expected_nvps(pfx, anim), "NVPs of sequence {id}");
         }
+    }
+
+    /// NM-D13: set 1615 links sequence 3125 on event 1001 through
+    /// Beam_Source_Generic, with the NVPs pfxBeam and abilityDelay in seed order.
+    /// Revert proof: dropping the NM-D13 rows from creature_v2_events.sql
+    /// leaves no rows and fails here.
+    #[tokio::test]
+    async fn live_db_titan_beam_set_loads() {
+        let pool = require_db_or_skip!();
+        let sets: Vec<(i32, String, i32)> = sqlx::query_as(
+            "SELECT s.event_set_id, s.name, ess.sequence_id \
+             FROM resources.event_sets s \
+             JOIN resources.event_sets_sequences ess ON ess.event_set_id = s.event_set_id \
+             WHERE s.event_set_id = 1615",
+        )
+        .fetch_all(&pool)
+        .await
+        .expect("event set query");
+        assert_eq!(
+            sets,
+            vec![(BEAM.0, BEAM.1.to_owned(), BEAM.2)],
+            "set 1615 and its link"
+        );
+        let seqs: Vec<(i32, i32, String)> = sqlx::query_as(
+            "SELECT sequence_id, event_id, kismet_script_name FROM resources.sequences \
+             WHERE sequence_id = 3125",
+        )
+        .fetch_all(&pool)
+        .await
+        .expect("sequence query");
+        assert_eq!(
+            seqs,
+            vec![(BEAM.2, 1001, BEAM_KIS.to_owned())],
+            "sequence 3125"
+        );
+        let nvps: Vec<(String, String)> = sqlx::query_as(
+            "SELECT name, value FROM resources.sequences_nvp \
+             WHERE sequence_id = 3125 ORDER BY ctid",
+        )
+        .fetch_all(&pool)
+        .await
+        .expect("sequence NVP query");
+        let want: Vec<(String, String)> = vec![
+            (
+                "pfxBeam".to_owned(),
+                "Straegis-VFX.Str-TitanRangedAttack".to_owned(),
+            ),
+            ("abilityDelay".to_owned(), "0".to_owned()),
+        ];
+        assert_eq!(nvps, want, "NVPs of sequence 3125");
+    }
+
+    /// NM-D13: the Titan (79) Ranged Attack (3501) resolves through the
+    /// presentation row to set 1615 and on to sequence 3125; the lineup copy
+    /// (1570) has no row, and set 1551 still maps to 3031. Revert proof:
+    /// dropping the (79, 3501, 1615) row fails the first assertion.
+    #[tokio::test]
+    async fn live_db_titan_ranged_resolves_to_beam_3125() {
+        use crate::cell::spawner::{load_event_set_sequences, load_npc_ability_presentation};
+        let pool = require_db_or_skip!();
+        let presentation = load_npc_ability_presentation(&pool)
+            .await
+            .expect("npc_ability_presentation loads");
+        let sequences = load_event_set_sequences(&pool)
+            .await
+            .expect("event set sequences load");
+        assert_eq!(
+            presentation.get(&(79, 3501)),
+            Some(&1615),
+            "Titan Ranged Attack plays set 1615"
+        );
+        assert_eq!(
+            presentation.get(&(1570, 3501)),
+            None,
+            "the lineup Titan keeps set 1551"
+        );
+        assert_eq!(
+            sequences.get(&(1615, 1001)),
+            Some(&3125),
+            "set 1615 Ability_End is 3125"
+        );
+        assert_eq!(
+            sequences.get(&(1551, 1001)),
+            Some(&3031),
+            "set 1551 is unchanged"
+        );
     }
 }

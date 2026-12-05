@@ -659,6 +659,8 @@ mod decision_rows_tests;
 #[cfg(test)]
 mod god_mode_tests;
 #[cfg(test)]
+mod hit_react_coverage_live_db_tests;
+#[cfg(test)]
 mod hit_sequence_tests;
 #[cfg(test)]
 mod npc_v2_seed_live_db_tests;

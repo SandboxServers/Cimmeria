@@ -74,7 +74,7 @@ pub struct NewExport {
 }
 
 /// An import by (class package, class, parent name, name), appended when absent.
-fn ensure_import(
+pub(super) fn ensure_import(
     s: &mut PatchSession,
     class: (&str, &str),
     outer: i32,
@@ -185,7 +185,7 @@ fn properties_bytes(s: &mut PatchSession, fields: &[FieldEdit]) -> Result<Vec<u8
             return bad(format!("property {} is given twice", f.name));
         }
         seen.push(key);
-        out.extend(field_bytes(s, f)?);
+        out.extend(field_bytes(s, f, None)?);
     }
     let none = s.ensure_name_with_flags("None", NAME_LOAD_MASK);
     out.extend_from_slice(&none.to_le_bytes());
@@ -279,6 +279,20 @@ pub fn clone_subtree(
     outer: i32,
     rename: Option<&str>,
 ) -> Result<Vec<i32>> {
+    clone_subtree_mapped(target, source, root, outer, rename, &[])
+}
+
+/// [`clone_subtree`] with explicit redirects for refs outside the subtree:
+/// `mapped` redirects refs to source exports outside the subtree to existing
+/// target exports (1-based pairs).
+pub fn clone_subtree_mapped(
+    target: &mut PatchSession,
+    source: &PatchSession,
+    root: i32,
+    outer: i32,
+    rename: Option<&str>,
+    mapped: &[(i32, i32)],
+) -> Result<Vec<i32>> {
     if root < 1
         || root as usize > source.export_count()
         || source.raw_export(root as usize - 1).is_err()
@@ -307,6 +321,24 @@ pub fn clone_subtree(
     let first_ref = target.next_export_ref();
     let mut export_map: HashMap<i32, i32> = HashMap::new();
     export_map.insert(src_outer, outer);
+    let mut seen: Vec<i32> = Vec::new();
+    for &(s, t) in mapped {
+        if s < 1
+            || s as usize > source.export_count()
+            || t < 1
+            || t as usize > target.export_count()
+        {
+            return bad(format!("map pair {s}:{t} is out of range"));
+        }
+        if s == src_outer || order.contains(&(s as usize - 1)) {
+            return bad(format!("source export {s} is both cloned and mapped"));
+        }
+        if seen.contains(&s) {
+            return bad(format!("source export {s} is mapped twice"));
+        }
+        seen.push(s);
+        export_map.insert(s, t);
+    }
     for (n, &index) in order.iter().enumerate() {
         export_map.insert(index as i32 + 1, first_ref + n as i32);
     }

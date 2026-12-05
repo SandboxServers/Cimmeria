@@ -8,7 +8,7 @@ Integration branch `npc-combat-master/k2-integration`, worktree `nm-k2-int`. Cut
 
 ### NM-K07 Twilla Tree TopPlayback and multipart lifecycle (D-NM10)
 
-- `Host: windows`. Agent: packet-coder. Wave: K2. Status: BlockedDependency. Depends: wave K1a merged (NM-K05); NM-D12, NM-C03 merged; `worknotes/k-plan-coordination.md` names the id.
+- `Host: windows`. Agent: packet-coder. Wave: K2. Status: BlockedDependency. Depends: wave K1a merged (NM-K05); NM-D12, NM-C03 merged; `worknotes/k-plan-coordination.md` names the id; the NM-K18 gate closed ([D-NM33](README.md#decisions), [work-packets-k18.md § Gate closure](work-packets-k18.md#gate-closure)).
 - Branch `npc-combat-master/k07-twilla-top-playback`, worktree `nm-k07` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k07-twilla-top-playback nm-k07`), integration branch `npc-combat-master/k2-integration`.
 - Commit subject: `feat(client-patch): Twilla Tree upper half stops with the body and on death (NM-K07)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-19. Docs rows: Client: `data/client-patches/README.md`.
@@ -57,7 +57,7 @@ Integration branch `npc-combat-master/k2-integration`, worktree `nm-k2-int`. Cut
 
 ### NM-K08 Ancient Drone 81 animation activation (D-NM10)
 
-- `Host: windows`. Agent: packet-coder. Wave: K2. Status: BlockedDependency. Depends: wave K1a merged (NM-K05); NM-C02, NM-C10 merged; `worknotes/k-plan-coordination.md` names the id.
+- `Host: windows`. Agent: packet-coder. Wave: K2. Status: BlockedDependency. Depends: wave K1a merged (NM-K05); NM-C02, NM-C10 merged; `worknotes/k-plan-coordination.md` names the id; the NM-K18 gate closed ([D-NM33](README.md#decisions), [work-packets-k18.md § Gate closure](work-packets-k18.md#gate-closure)).
 - Branch `npc-combat-master/k08-ancient-drone`, worktree `nm-k08` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/k08-ancient-drone nm-k08`), integration branch `npc-combat-master/k2-integration`.
 - Commit subject: `feat(client-patch): Ancient Drone 81 attack, hit and death animations play (NM-K08)`.
 - Test type: patchset unit + real-client `#[ignore]` test. Findings: NF-07, NF-09. Docs rows: Client: `data/client-patches/README.md`.
@@ -105,13 +105,13 @@ No integration branch of its own. Each NM-K09 cut is cut at gate and merges into
 
 ### NM-K09 Later client defects (reserved, cut per patch)
 
-- `Host: windows`. Agent: at gate (packet-coder for a patch). Wave: K3 (rolling). Status: BlockedDependency. Depends: an NM-C12 row added after this plan, or a client finding from NM-V01..V04 or NM-G03, or a `client only` row of `registry/roster-defects.md` (NM-E07).
+- `Host: windows`. Agent: at gate (packet-coder for a patch). Wave: K3 (rolling). Status: BlockedDependency. Depends: an NM-C12 row added after this plan, or a client finding from NM-V01..V04 or NM-G03, or a `client only` row of `registry/roster-defects*.md` (NM-E07b..f, contract C13a in [work-packets-e2.md](work-packets-e2.md#contract-c13a-defect-registers-amends-c13)). A cut that edits a `.upk` or `.umap` also waits on the NM-K18 gate ([D-NM33](README.md#decisions)).
 - Branch, worktree and commit subject per cut: `npc-combat-master/k09<x>-<slug>`, `nm-k09<x>`; the integration branch is named at gate: the integration branch of the next wave in flight (D-NM22), so a cut never holds a wave open.
 - Test type: per cut (as NM-K07). Findings: per cut. Docs rows: Client: `data/client-patches/README.md`.
 
 **Goal.** Client defects found during the campaign (handoff: "additional client defects") get a patch packet each, instead of a register row only. Server rows a cut needs use ids 1678-1679 and 3178-3179 (contract C3); more needs a new block from the architect.
 
-**Gate.** The architect cuts NM-K09a, b, ... with the NM-K07 shape. A cut covered by D-NM8, D-NM10 or D-NM11 (or by D-NM24, approved 2026-11-29) is dispatchable when its inputs merge. A cut outside them is BlockedDecision until the owner approves that patch (new opcodes, wire crypto and client UI beyond those decisions need a maintainer decision).
+**Gate.** The architect cuts NM-K09a, b, ... with the NM-K07 shape. A cut covered by D-NM8, D-NM10 or D-NM11 (or by D-NM24, approved 2026-11-29) is dispatchable when its inputs merge. A cut outside them is BlockedDecision until the owner approves that patch (new opcodes, wire crypto and client UI beyond those decisions need a maintainer decision). For each `client only` row whose Evidence says Known limitation, whose `Original asset (C15)` is not `absent-verified`, or whose `Alternative binding` is `owed`, the gate spec's first step is the C15 original-asset search and the alternative-binding search (C13a). Record both results in the row before any patch. A row reaches limitations.md only as `absent-verified` + `none-found`, or by owner decision.
 
 **Files.**
 

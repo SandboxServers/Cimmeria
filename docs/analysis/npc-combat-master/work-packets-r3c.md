@@ -40,7 +40,7 @@ Each brief quotes this block with `<wt>`, `<int>` and `<ID>` filled from the pac
 
 ### NM-B11 Several melee NPCs converging on one player (investigation)
 
-- `Host: windows`. Agent: packet-coder. Wave: B2. Status: BlockedDependency. Depends: wave B1 merged (`b2-integration` cut).
+- `Host: windows`. Agent: packet-coder. Wave: B2. Status: Done (#2189). Depends: wave B1 merged (`b2-integration` cut).
 - Branch `npc-combat-master/b11-convergence-investigation`, worktree `nm-b11` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/b11-convergence-investigation nm-b11`), integration branch `npc-combat-master/b2-integration`. Shared rules: `<wt>` = `nm-b11`, `<int>` = `b2-integration`, `<ID>` = `NM-B11`.
 - Commit subject: `test(npc-ai): pin where several melee NPCs stop around one player (NM-B11)`.
 - Test type: investigation (no DB if the scene alone answers it; live DB for the seeded reach). Findings: NF-06. Docs rows: Analysis: `docs/analysis/npc-combat-master/worknotes/nm-b11-convergence.md` (new).
@@ -72,7 +72,7 @@ Each brief quotes this block with `<wt>`, `<int>` and `<ID>` filled from the pac
 
 ### NM-B13 Ranged hold distance per family, stationary and flying bodies (investigation)
 
-- `Host: windows`. Agent: packet-coder. Wave: B2. Status: BlockedDependency. Depends: wave B1 merged (`b2-integration` cut).
+- `Host: windows`. Agent: packet-coder. Wave: B2. Status: Done (#2189). Depends: wave B1 merged (`b2-integration` cut).
 - Branch `npc-combat-master/b13-hold-distance-investigation`, worktree `nm-b13` (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/b13-hold-distance-investigation nm-b13`), integration branch `npc-combat-master/b2-integration`. Shared rules: `<wt>` = `nm-b13`, `<int>` = `b2-integration`, `<ID>` = `NM-B13`.
 - Commit subject: `test(npc-ai): pin ranged hold distance, stationary and flying bodies (NM-B13)`.
 - Test type: live-DB investigation. Findings: NF-06, NF-14. Docs rows: Analysis: `docs/analysis/npc-combat-master/worknotes/nm-b13-hold-distance.md` (new).

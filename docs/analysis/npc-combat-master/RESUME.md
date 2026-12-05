@@ -1,33 +1,26 @@
 # RESUME: npc-combat-master
 
-Campaign: master NPC combat reconstruction (handoff `evidence/lomiada-master-handoff-2026-11-29.txt`, UAT of PR #2100). Ledger: [README.md](README.md). Packets: [work-packets.md](work-packets.md); review 3 [work-packets-r3a.md](work-packets-r3a.md), [work-packets-r3b.md](work-packets-r3b.md), follow-up [work-packets-r3c.md](work-packets-r3c.md). Owner decisions, one list: [owner-decisions.md](owner-decisions.md). Patcher reference (campaign-neutral): [docs/engine/upk-patcher-capabilities.md](../../engine/upk-patcher-capabilities.md).
+Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md). Final directive: [directive-final-disposition.md](directive-final-disposition.md), packets [work-packets-final.md](work-packets-final.md). Addendum 4: [addendum-4-disposition.md](addendum-4-disposition.md). Owner decisions: [owner-decisions.md](owner-decisions.md). Lessons: [worknotes/lessons-2026-12-01.md](worknotes/lessons-2026-12-01.md).
 
-## State (2026-11-30)
+## State (2026-12-01, origin/main after #2183)
 
-- Design: 132 packets, 36 waves (the NM-K11 ruling added NM-K16, the wave K0 ruling D1 added NM-K17; waves R2 and R3 added NM-A23, NM-D22 and NM-D23). Review 3 (main 0c2a641ec, after PR #2105) added 18 packets (K0, V0, R1, E0b, NM-F07, NM-A20); Lomiada's follow-up added NM-B11, B12, B13 (B2) and wave G0 (NM-G08). Every point §§ 1-18 has a disposition: [worknotes/lomiada-review-3.md](worknotes/lomiada-review-3.md), sub-points in [worknotes/lomiada-review-3-subpoints.md](worknotes/lomiada-review-3-subpoints.md). Nothing is live-verified.
-- The amendment and follow-up sit on branch `npc-combat-master/lomiada-review-3` (worktree `nm-review3`), committed, not pushed.
-- Wave K0 merged as #2111 (81de4087b) before the review fixes; review pass 1 was ruled "fix in this PR" ([worknotes/waveK0.md § PR 2111 review ruling](worknotes/waveK0.md#pr-2111-review-ruling-2026-11-30)): fix pass 1b, slices S1, S2 and S3 and the pass 2 and 3 fixes ship in a follow-up PR from `k0-integration`.
-- NM-K01 is on main (#2105). NM-C01's route stays STRONGLY INFERRED until NM-V00 or C14 verifies it (Lomiada accepted 2026-11-30). Other packet states: the README packet table.
-- Attribution: the Haiku trailers on NM-A04 (1bf76beda, 4c10bc727) and NM-B06 (b8384ed6d, 2078684b8) are truthful; never reword them.
-
-## Decisions (see owner-decisions.md)
-
-- Answered: D-NM5..11, 15, 19..22, 24..26; 2026-11-30 **D-NM28** APPROVED, **D-NM29** YES.
-- D-NM27 (architect): ruled per operation after NM-K11 and NM-K13 (OD-1).
-- Conditional, BlockedDecision when their gate is reached: OD-2 Ashrak armour tier (NM-D15), OD-3 D-NM31 NPC-to-NPC separation (NM-B12), OD-4 large-body radius source (NM-B04). Per item: OD-5..OD-8. Lab yes per run (OD-9, user).
+- Merged: J0 (Q01, H01, H04a, H04b, H02, Q02: #2147..#2152), J1 (H06a, H05, H06b, H03, T08, H01b+c+d: #2153..#2158), then #2159..#2183 (A24, M01, B14, D26, D33, D24, F08, O01, D31, D30, S01, C15a, M02, A26a, H04c, S02, A26b, O04, Q03, A30-1, C09b, C13c, A27, H03b, A31). A31 is new (D-NM46).
+- Nothing in flight. Ready: NM-A25 (gate open per #2159), NM-M03, NM-C15b. The ledger (README) is current.
+- Merged, not verified: nothing was tried in the game or the lab, and no per-NPC C17 row is verified.
 
 ## Next actions
 
-1. `ops`: push `npc-combat-master/lomiada-review-3` and open the docs PR; a fresh `packet-reviewer` reviews it first.
-2. Orchestrator: nothing open for the owner now; ask (AskUserQuestion) only when an OD gate is reached, with the recommendation from owner-decisions.md; record answers with the date.
-3. `ops`: confirm the Desktop Launcher workflow rerun on main after #2105 passed (review 3 § 16); record the run id.
-4. After the PR merges: cut `g0-integration`, dispatch NM-G08; cut `k0-integration` and `r1-integration`, dispatch NM-K11, K12, K14 and the six R1 packets; NM-F07 into `f1-integration`. Rule 12 breaks ties.
-5. After NM-C01 merges (C1): cut `v0-integration`, dispatch NM-C14a; NM-V00 once C14a merges and the user says yes.
-6. After wave B1 merges: cut `b2-integration`; NM-B11 and B13 run with B02 and B09. NM-B12 goes to the architect at its gate.
-7. After wave E0 merges: cut `e0b-integration`, dispatch NM-E16. Amended packets' briefs cite their r3b or r3c row.
+1. J2 gated: S03 waits on D-NM39; A25 is dispatchable (gate open per #2159).
+2. E08 (OD-8 answers).
+3. V0 / C14a: needs the owner's lab yes first.
+4. B2 follow-up PR (B11, B13) before D11.
+5. D2 wave: D11 and D09a; D09b is BlockedEvidence.
+6. Owner gates D-NM34..D-NM45 at their packets.
 
-## Rules to remember
+## Standing rules
 
-- Lab only for NM-V00, V01..V04, G03 and patch lab-loads, each after the user's yes; each run also grades the § 15 smoke rows.
-- Every result records server commit, client build and patch versions (C14); merged is not deployed.
-- Status docs change once, in NM-G07. Spec-at-gate and rule-11 packets go back to the architect first.
+- Every code packet runs the whole-workspace lints (sentinel_lint, target_scan) before review says ship.
+- P1 autonomy: keep dispatching while a packet is Ready; ask only at a gate, on new client-patch scope, a lab or deploy action, or a serious regression.
+- P6: every status report leads with the per-NPC C17 matrix (`registry/npc-completion.md`); packet completion is not gameplay completion.
+- Merged is not deployed (P4); lab use needs the user's yes and a lease.
+- No client bytes in the repo; status docs change once, in NM-G07.

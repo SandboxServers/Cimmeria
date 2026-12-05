@@ -1,0 +1,22 @@
+[
+  {"export": 40, "name": "Sockets", "value": {"ObjectArrayAppend": ["@TitanHeartSocket", "@TitanBaseSocket"]}},
+  {"export": 32, "name": "BodyVisuals", "value": {"StructArrayElement": {"index": 0, "fields": [
+    {"name": "BodyParticles", "value": {"StructArrayAppend": {"struct_name": "BodyParticle", "elements": [
+      [{"name": "BodySlot", "value": {"Str": "Systems"}},
+       {"name": "SocketName", "value": {"Str": "Heart"}},
+       {"name": "ParticleSystem", "value": {"Import": {"package": "Straegis-VFX", "class_package": "Engine", "class": "ParticleSystem", "name": "Str-TitanHeart"}}},
+       {"name": "bHidden", "value": {"Bool": false}},
+       {"name": "InstanceParameters", "value": {"ObjectArray": []}}],
+      [{"name": "BodySlot", "value": {"Str": "Systems"}},
+       {"name": "SocketName", "value": {"Str": "Base"}},
+       {"name": "ParticleSystem", "value": {"Import": {"package": "Straegis-VFX", "class_package": "Engine", "class": "ParticleSystem", "name": "Str-TitanBase"}}},
+       {"name": "bHidden", "value": {"Bool": false}},
+       {"name": "InstanceParameters", "value": {"ObjectArray": []}}],
+      [{"name": "BodySlot", "value": {"Str": "Systems"}},
+       {"name": "SocketName", "value": {"Str": "Heart"}},
+       {"name": "ParticleSystem", "value": {"Import": {"package": "Straegis-VFX", "class_package": "Engine", "class": "ParticleSystem", "name": "Str-TitanIdle"}}},
+       {"name": "bHidden", "value": {"Bool": false}},
+       {"name": "InstanceParameters", "value": {"ObjectArray": []}}]
+    ]}}}
+  ]}}}
+]

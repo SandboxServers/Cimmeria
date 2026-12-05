@@ -31,9 +31,11 @@ const NPC: u32 = 340_540;
 const NPC2: u32 = 340_541;
 /// The NID (template 24), the baseline every row is compared with.
 const NID: i32 = 24;
-/// Roster rows 14340-14349 and 14360-14364, reference rows 14300-14304, and the Titan (79).
-const TEMPLATES: [i32; 21] = [
-    74, 71, 75, 73, 80, 78, 77, 69, 70, 81, 1395, 34, 211, 82, 1396, 24, 4, 76, 1380, 1381, 79,
+/// Roster rows 14340-14349 and 14360-14364, reference rows 14300-14304, the Titan
+/// (79), plus the Ashrak variant 1397 (14365).
+const TEMPLATES: [i32; 22] = [
+    74, 71, 75, 73, 80, 78, 77, 69, 70, 81, 1395, 34, 211, 1397, 82, 1396, 24, 4, 76, 1380, 1381,
+    79,
 ];
 
 /// `(method index, args)` of every frame of a cascade body, in order.
@@ -251,7 +253,7 @@ async fn live_db_investigation_target_frame_lifecycle_82_71() {
     assert_eq!(out, PINNED_LIFECYCLE);
 }
 
-const PINNED_ENTER: [&str; 21] = [
+const PINNED_ENTER: [&str; 22] = [
     "T74 name=Some(7940) body=Some(\"MOB_AMBRat.BS_MOB_Rat\") comp=1 methods=[9, 26, 10, 3, 11, 4, 8, 15, 16, 24, 25, 19, 21, 20] hp=Some([0, 250, 250]) focus=Some([0, 200, 200]) base_hp=Some([0, 250, 250]) base_focus=Some([0, 200, 200]) e8=01 e16=00000000",
     "T71 name=Some(26846) body=Some(\"MOB_Carnosaur.BS_MOB_Carnosaur\") comp=1 methods=[9, 26, 10, 3, 11, 4, 8, 15, 16, 24, 25, 19, 21, 20] hp=Some([0, 250, 250]) focus=Some([0, 200, 200]) base_hp=Some([0, 250, 250]) base_focus=Some([0, 200, 200]) e8=01 e16=00000000",
     "T75 name=None body=Some(\"MOB_Rhinolion.BS_MOB_Rhinolion00\") comp=1 methods=[9, 26, 10, 3, 17, 4, 8, 15, 16, 24, 25, 19, 21, 20] hp=Some([0, 250, 250]) focus=Some([0, 200, 200]) base_hp=Some([0, 250, 250]) base_focus=Some([0, 200, 200]) e8=01 e16=00000000",
@@ -265,6 +267,9 @@ const PINNED_ENTER: [&str; 21] = [
     "T1395 name=Some(7552) body=Some(\"BS_HumanMale.BS_HumanMale\") comp=10 methods=[9, 26, 10, 3, 11, 4, 8, 15, 16, 24, 25, 19, 21, 20] hp=Some([0, 400, 400]) focus=Some([0, 200, 200]) base_hp=Some([0, 400, 400]) base_focus=Some([0, 200, 200]) e8=01 e16=00000000",
     "T34 name=Some(8168) body=Some(\"BS_JaffaMale.BS_JaffaMale\") comp=11 methods=[9, 26, 10, 3, 11, 4, 8, 15, 16, 24, 25, 19, 21, 20] hp=Some([0, 250, 250]) focus=Some([0, 200, 200]) base_hp=Some([0, 250, 250]) base_focus=Some([0, 200, 200]) e8=01 e16=00000000",
     "T211 name=Some(7751) body=Some(\"BS_GoauldMale.BS_GoauldMale\") comp=7 methods=[9, 26, 10, 3, 11, 4, 8, 15, 16, 24, 25, 19, 21, 20] hp=Some([0, 2350, 2350]) focus=Some([0, 200, 200]) base_hp=Some([0, 2350, 2350]) base_focus=Some([0, 200, 200]) e8=01 e16=00000000",
+    // 1397 is level 1 (211 is level 43): hp and base_hp print 250, not 2350, so
+    // the printed values are pinned here.
+    "T1397 name=Some(7751) body=Some(\"BS_GoauldMale.BS_GoauldMale\") comp=7 methods=[9, 26, 10, 3, 11, 4, 8, 15, 16, 24, 25, 19, 21, 20] hp=Some([0, 250, 250]) focus=Some([0, 200, 200]) base_hp=Some([0, 250, 250]) base_focus=Some([0, 200, 200]) e8=01 e16=00000000",
     "T82 name=None body=Some(\"BS_JaffaMale.BS_JaffaMale\") comp=10 methods=[9, 26, 10, 3, 4, 8, 15, 16, 24, 25, 19, 21, 20] hp=Some([0, 250, 250]) focus=Some([0, 200, 200]) base_hp=Some([0, 250, 250]) base_focus=Some([0, 200, 200]) e8=01 e16=00000000",
     "T1396 name=Some(7438) body=Some(\"MOB_Goauld_Drone.MOB_Goauld_Drone\") comp=1 methods=[9, 26, 10, 3, 11, 4, 8, 15, 16, 24, 25, 19, 21, 20] hp=Some([0, 250, 250]) focus=Some([0, 200, 200]) base_hp=Some([0, 250, 250]) base_focus=Some([0, 200, 200]) e8=01 e16=00000000",
     "T24 name=Some(7417) body=Some(\"BS_HumanMale.BS_HumanMale\") comp=7 methods=[9, 26, 10, 3, 11, 4, 8, 15, 16, 24, 25, 19, 21, 20] hp=Some([0, 250, 250]) focus=Some([0, 200, 200]) base_hp=Some([0, 250, 250]) base_focus=Some([0, 200, 200]) e8=01 e16=00000000",

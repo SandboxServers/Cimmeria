@@ -14,6 +14,8 @@
 //! logs `npc_ai.leash event=damage_ignored`.
 
 mod begin;
+#[cfg(test)]
+mod facing_tests;
 // The leash policy (the radius and the give-up rules) is in
 // `cimmeria-cell-world` (wave C1), with the NPC AI's other state primitives.
 pub(in crate::cell) use cimmeria_cell_world::cell::service::npc_ai::leash::policy;
@@ -207,13 +209,21 @@ async fn arrive(
 
     match (how.is_snap(), home) {
         // Through the grid-updating writer, which also stops the NPC (NA10).
-        (true, Some(spawn)) => super::snap_npc_to(space_mgr, npc_id, spawn, spawn_facing),
+        (true, Some(spawn)) => {
+            super::snap_npc_to(space_mgr, npc_id, spawn, spawn_facing);
+            // The snap cannot see `FacingGoal` (it lives here), so a turn still
+            // under way is dropped here, or the next facing tick turns it back.
+            if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
+                npc.extensions.remove::<super::FacingGoal>();
+            }
+        }
         _ => {
             if let Some(npc) = space_mgr.get_entity_mut(npc_id) {
                 super::stop_movement_on(npc);
                 if how == Arrival::Walked {
                     if let Some(dir) = spawn_facing {
                         npc.direction = dir;
+                        npc.extensions.remove::<super::FacingGoal>();
                     }
                 }
             }

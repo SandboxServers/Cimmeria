@@ -311,6 +311,7 @@ async fn a_chaser_with_no_route_turns_to_face_a_moving_target() {
     mgr.get_entity_mut(NPC).unwrap().direction = Vector3::new(0.0, FRAC_PI_2, 0.0);
 
     ai_tick(&mut mgr).await;
+    crate::cell::service::npc_ai::settle_facing(&mut mgr);
     let npc = mgr.get_entity(NPC).unwrap();
     assert!(!npc.is_stationary, "control: a mobile NPC");
     assert!(npc.nav_path.is_empty(), "control: no route was installed");
@@ -319,6 +320,7 @@ async fn a_chaser_with_no_route_turns_to_face_a_moving_target() {
 
     mgr.update_position_preserving_facing(LEADER, [0.0, 0.0, 40.0], [0.0; 3]);
     ai_tick(&mut mgr).await;
+    crate::cell::service::npc_ai::settle_facing(&mut mgr);
     let yaw = mgr.get_entity(NPC).unwrap().direction.y;
     assert!(yaw.abs() < 1e-4, "turned to face north; got {yaw}");
 }
@@ -344,6 +346,7 @@ async fn a_degenerate_repath_hold_faces_the_target() {
     let logs = LogCapture::install();
 
     ai_tick(&mut mgr).await;
+    crate::cell::service::npc_ai::settle_facing(&mut mgr);
 
     assert!(
         path_fails(&logs, "fight")

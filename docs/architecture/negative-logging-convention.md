@@ -1290,7 +1290,7 @@ Guard: `base/dispatch_timing.rs` tests. `slow_dispatch_burst_writes_one_row_per_
 
 ## Cell tick timing rows (NY-53o)
 
-The cell tick loop in `cell/service/message_loop.rs` times each tick body and its start lateness against the instant the interval scheduled it (`cell/service/tick_timing.rs`). A tick whose body takes 100 ms or more, or that starts 100 ms or more late, writes one WARN. The WARN is throttled under one key (Pattern D): the first row is written at once, then at most one per 10 s, carrying `suppressed`. Every 600 ticks (60 s) an INFO row carries the window's maxima, and the window resets. The rows measure the loop only: the interval, its missed-tick behaviour and the tick order are unchanged.
+The cell tick loop in `cell/service/message_loop.rs` times each tick body and its start lateness against the instant the interval scheduled it (`cell/service/tick_timing.rs`). A tick whose body takes 100 ms or more, or that starts 100 ms or more late, writes one WARN. The WARN is throttled under one key (Pattern D): the first row is written at once, then at most one per 10 s, carrying `suppressed`. Every 600 ticks (60 s) an INFO row carries the window's maxima, and the window resets. The rows measure the loop only. Since NM-A25 the interval does not replay missed ticks (`MissedTickBehavior::Delay`); the one NPC movement tick after a stall steps the elapsed time instead, capped at four periods (`tick_timing::movement_step_scale`).
 
 | Level | Row | When |
 |---|---|---|

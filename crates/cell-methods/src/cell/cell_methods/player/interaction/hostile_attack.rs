@@ -2,10 +2,11 @@
 //! weapon (split out of `interact` along the combat-reroute seam).
 //!
 //! The ability is the active weapon's RANGED binding (`items_event_sets`
-//! event 7). Unarmed fires `594 Strike`. A weapon with no RANGED binding
-//! fires nothing and says so: since CS-07 the old `592 Pistol Shot`
-//! fallback would be refused by the weapon requirement for anything but a
-//! pistol, with a misleading "different weapon" line (review finding 2).
+//! event 7), else its MELEE binding (event 6), as the legacy server did.
+//! Unarmed fires `594 Strike`. A weapon with neither binding fires nothing
+//! and says so: since CS-07 the old `592 Pistol Shot` fallback would be
+//! refused by the weapon requirement for anything but a pistol, with a
+//! misleading "different weapon" line (review finding 2).
 
 use std::time::{Duration, Instant};
 
@@ -30,7 +31,7 @@ const NO_RANGED_ATTACK_LOG_INTERVAL: Duration = Duration::from_secs(10);
 enum RightClick {
     /// Fire this ability.
     Fire(i32),
-    /// The active weapon has no RANGED binding: fire nothing.
+    /// The active weapon has neither a RANGED nor a MELEE binding: fire nothing.
     NoRangedAttack { item_id: i32 },
 }
 
@@ -42,11 +43,19 @@ fn resolve(space_mgr: &SpaceManager, entity_id: u32) -> RightClick {
     });
     match active_item_id {
         None => RightClick::Fire(RIGHT_CLICK_UNARMED),
+        // Legacy SGWPlayer.py:1169-1171: ranged if ranged else melee (EARLIEST LEGACY DATA; Reconstructed, NM-A11).
         Some(item_id) => crate::cell::abilities::ability_for_item(
             space_mgr,
             item_id,
             crate::cell::spawner::EVENT_ITEM_RANGED,
         )
+        .or_else(|| {
+            crate::cell::abilities::ability_for_item(
+                space_mgr,
+                item_id,
+                crate::cell::spawner::EVENT_ITEM_MELEE,
+            )
+        })
         .map_or(RightClick::NoRangedAttack { item_id }, RightClick::Fire),
     }
 }
@@ -121,8 +130,8 @@ pub(super) async fn right_click_attack(
     .await;
 }
 
-/// A right-click with a weapon that has no RANGED binding (blades, grenade
-/// launchers, flamethrowers, the bare `CATEGORY_Weapons` items): no cast, no
+/// A right-click with a weapon that has neither a RANGED nor a MELEE binding
+/// (grenade launchers, flamethrowers, the bare `CATEGORY_Weapons` items): no cast, no
 /// cooldown, no ammo; one feedback line on every click, and a throttled INFO
 /// row naming the weapon. Not a WARN: most of these weapons have no ranged
 /// attack by design (the CS-07 audit lists them).
@@ -156,8 +165,9 @@ async fn refuse_no_ranged_attack(
             item_type_id = item_id,
             item_name = cimmeria_names::book().item(item_id),
             suppressed,
-            "interact: the active weapon has no items_event_sets RANGED binding \
-             (event 7); right-click fires nothing and tells the player"
+            "interact: the active weapon has neither a RANGED (event 7) nor a MELEE \
+             (event 6) items_event_sets binding; right-click fires nothing and tells \
+             the player"
         );
     }
     let args = serialize_on_player_communication("SYSTEM", 0, CHAN_FEEDBACK, NO_RANGED_ATTACK_TEXT);
