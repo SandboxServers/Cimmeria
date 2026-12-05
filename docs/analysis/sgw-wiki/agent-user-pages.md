@@ -36,7 +36,10 @@ packet or campaign closes
        merges or retires stale entries, writes the new page text as a draft file
   -> private-information scan on the draft (secrets, hosts, addresses, account names,
      open security findings, text addressed to models); a hit stops here
-  -> publisher (script) writes the approved draft to Agent: with baserevid
+  -> the draft and its review verdicts merge to the wiki repo's main; CI signs the
+      approval record (harness-design.md § 5.1)
+   -> publisher (script) verifies the approval record and writes that draft to Agent:
+      with the approved base revision
   -> ops opens a PR in the harness repo that moves the pin to the new revision
   -> a human reviews the diff (the PR shows the old and new page text) and merges
   -> next session: the harness loads the pinned revision into the agent's context

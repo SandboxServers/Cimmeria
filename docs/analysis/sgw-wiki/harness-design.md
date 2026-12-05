@@ -19,7 +19,7 @@ Confidence tags as elsewhere in this dossier: **high** = read in the source name
 | D-W16 | Agents own build and upgrade, content and design, moderation help and incident response | The roster in §2 covers all four. |
 | D-W17 | The incident agent detects and pages only | No agent holds a live moderation power (§5). |
 | D-W18 | Haiku drafts, Sonnet enriches; otherwise Cimmeria's model pattern | §6. |
-| D-W19 (refined after the [design review](design-review.md)) | Deploys by pull: the VM pulls a signed **release manifest** from GHCR and a deterministic updater applies it ([security-design.md § 3.4](security-design.md#34-the-public-infra-repo-t9)) | No agent holds a deploy credential (§7). The only signing identity is CI's on `main`, which signs release manifests and publishing approvals (§ 5.1). |
+| D-W19 (refined after the [design review](design-review.md)) | Deploys by pull: the VM pulls a signed **release manifest** from GHCR and a deterministic updater applies it ([security-design.md § 3.4](security-design.md#34-the-public-infra-repo-t9)) | No agent holds a deploy credential (§7). The only signing identity on the wiki side is CI's on `main`, which signs release manifests and publishing approvals (§ 5.1); packet approvals are signed by maintainers' own keys ([repo-slimming.md § 4.3](repo-slimming.md#43-guarding-it)). |
 | D-W9, owner clarification | The VM sits on a colo Hyper-V host | Colo practice applies: Key Vault `cimmeria-kv`, SigNoz telemetry, gateway firewall, pull-based deploys. |
 
 ## 2. What is copied from Cimmeria
@@ -67,13 +67,13 @@ Each agent is a file in the wiki repo's `.claude/agents/`, with a fixed tool set
 |---|---|---|---|---|
 | `page-designer` | Sonnet | Infoboxes, navboxes, article-type templates, Lua modules, main-page layout, skin CSS and theme tokens; accessibility (contrast, alt text, mobile) | The repo, by PR | no |
 | `design-reviewer` | Sonnet, read-only | Reviews template and CSS PRs: renders the changed templates on a test wiki, checks contrast and mobile width, checks that no page using the template breaks | Review report | no |
-| `sync-bot` | none (a script) | After merge, publishes templates, modules and CSS from git to the wiki; refuses a page edited on-wiki since its last sync and opens an issue instead | Template, Module and MediaWiki namespaces | yes, scripted |
+| `sync-bot` | none (a script) | At step 5 of a release, installs the template-and-module bundle named by the signed manifest; a page edited on-wiki since the last install makes step 6 (verify) fail, and the transaction rolls back and pages the owner | Template, Module and MediaWiki namespaces | yes, scripted |
 
 ### Data
 
 | Agent | Model | Job | Writes to | Live |
 |---|---|---|---|---|
-| `import-bot` | none (a script) | Rebuilds the generated data blocks from the seed with provenance per block ([data-provenance-and-credits.md § 5](data-provenance-and-credits.md#5-what-this-means-for-wiki-pages)) | Generated blocks only | yes, scripted |
+| `import-bot` | none (a script) | At step 5 of a release, imports the data export named by the signed manifest (built from the seed), with provenance per block ([data-provenance-and-credits.md § 5](data-provenance-and-credits.md#5-what-this-means-for-wiki-pages)) | `Record:` and generated blocks | yes, scripted |
 | `data-steward` | Haiku | Runs the import dry-run when the Cimmeria seed changes, summarises the diff, opens the PR; escalates schema changes to the architect | The repo, by PR | no |
 
 ### Care and feeding (the stack)
@@ -111,7 +111,7 @@ architect: page batch spec (article type, sources, data blocks)
   -> visual-qa (script): 8 viewports x 2 colour modes, inspections (visual-qa.md)
   -> reviewers approve: the approval names the artifact's SHA-256, the page and its base revision
   -> publisher (script): publish exactly that content with baserevid; AbuseFilter tags it ai-agent
-  -> human patrol: reviews the live revision; the publisher records a reviewed mark bound to it
+  -> human patrol: marks the live revision patrolled; the publisher mirrors that patrol into a reviewed mark
 ```
 
 - **Models produce artifacts; a script publishes them.** No model holds a wiki credential. The publisher refuses content whose hash differs from the approved one, a destination the approval does not name, or a page whose current revision is not the approved base. *High (design intent).*
@@ -134,10 +134,10 @@ All live writing goes through MediaWiki's own permission system and one determin
 | Without `autopatrol`, every agent edit shows as unpatrolled | Human patrol is the D-W13 review; the unpatrolled marker is the to-do list | high |
 | Change tag `ai-agent` enforced server-side | An AbuseFilter rule with the "tag" action tags every edit by a member of `ai-agent`, whatever the client sends. Filterable in RecentChanges and history | medium (AbuseFilter's tag action; proven at P0) |
 | Review bound to a revision | The reviewed mark ([information-architecture.md § 4](information-architecture.md#4-mediawiki-features-to-use)) records the page id, revision id, hash and reviewer, and shows only while that revision is current. The `{{AI-assisted}}` notice stays as a reader courtesy, but removing it proves nothing | low (design) |
-| Prose namespaces only | Template, Module and MediaWiki pages change only through the `sync-bot` after a merged PR (D-W14). AbuseFilter blocks `ai-agent` edits outside the content namespaces, `Agent:` and `Review:` as a second layer | medium (AbuseFilter can test the namespace and the user's groups) |
+| Prose namespaces only | Template, Module and MediaWiki pages change only through the `sync-bot` inside a signed release built from a merged PR (D-W14). AbuseFilter blocks `ai-agent` edits outside the content namespaces, `Agent:` and `Review:` as a second layer | medium (AbuseFilter can test the namespace and the user's groups) |
 | Generated blocks are the import bot's alone | An AbuseFilter rule rejects edits inside generated blocks by anyone but the import bot | medium |
 | No live moderation powers | The patrol assistant and the incident watcher have no account that can revert, block or flip a switch (D-W17). The owner's answer to the agent-limits question did not pick the rate cap or the kill switch; the group rights above already make an agent's worst case a labelled, revertible edit | low (design) |
-| One-step stop | An admin **blocks** the agent accounts and **revokes their bot passwords and OAuth consumers**, and the publisher's credential is disabled in Key Vault. Removing the `ai-agent` group is not a stop, because the accounts keep the rights every signed-in user has. The runbook `kill-switch` does all three in one script and is drilled at P0 | high (core blocks and BotPasswords), low (the script) |
+| One-step stop | An admin **blocks** every scripted account in § 5.1 and **revokes their bot passwords and OAuth consumers**, and their Key Vault secrets and `feedback-bot`'s GitHub token are disabled. Removing the `ai-agent` group is not a stop, because the accounts keep the rights every signed-in user has. The runbook `kill-switch` does all three in one script and is drilled at P0 | high (core blocks and BotPasswords), low (the script) |
 | Mass clean-up | Core rollback reverts one user's consecutive edits on one page, and Nuke deletes only pages a user created, within `$wgRCMaxAge`. A clean-up script lists every agent revision since a cut-off, reverts pages where the agent edit is still current, and reports pages where humans edited later instead of overwriting them | high (Help:Rollback, Extension:Nuke), low (the script) |
 
 **Every reference community bans or restricts this.** English Wikipedia prohibits generating or rewriting article content with an LLM (WP:NEWLLM, adopted after a March 2026 RfC), and the Weird Gloop wikis (OSRS, RS) ban generative AI for article edits ([writing-and-design.md § 1.13](writing-and-design.md#113-ai-content-policies), high). An agent-written SGW wiki is therefore a deliberate departure, and it must own that openly:
@@ -152,18 +152,18 @@ The reasons those wikis give are the risks to design against: plausible but wron
 
 ### 5.1 Scripted accounts: who writes what
 
-*Added 2026-12-05 after the second review ([design-review.md § 4](design-review.md#4-second-review-contracts)).* Each scripted account writes only where this table says, enforced by namespace protection with its own right (`$wgNamespaceProtection`), the revocations above and AbuseFilter as a second layer. Every row is a P0 test: the account's effective rights read from the API, then an attempted write as every **other** account (and as an ordinary user) into that row's namespaces, which must fail.
+*Added 2026-12-05 after the second review ([design-review.md § 4](design-review.md#4-second-review-contracts)).* Each scripted account has its own group, because rights are cumulative within a group and a shared `bot` group would give each account the others' rights. Each writes only where this table says, enforced by namespace protection with its own right (`$wgNamespaceProtection`), the revocations above and AbuseFilter as a second layer. Every row is a P0 test: the account's effective rights read from the API, then an attempted write as every **other** account (and as an ordinary user) into that row's namespaces, which must fail.
 
 | Account (group) | Writes | Operations | Runs where; invoked by | Accepts |
 |---|---|---|---|---|
-| `import-bot` (`bot`) | `Record:` (the only writer, `editrecord`) and the generated blocks in content pages | edit, create; `move`, `delete` and `upload` revoked | The updater on the wiki VM, as step 5 of a release (security-design § 3.4) | The data export named by the signed release manifest, checked by hash |
-| `sync-bot` (`bot`) | `Template:`, `Module:`, `MediaWiki:` (the interface rights) | edit, create | The updater on the wiki VM, step 5 | The template-and-module bundle named by the signed release manifest, checked by hash |
-| `publisher` (`ai-agent`) | Content namespaces, `Agent:` (`editagentpages`, shared with admins), `Review:` (the only writer, `editreview`) | edit, create (with the merge guard in § 4); everything else revoked | Its own OS user and systemd unit on the wiki VM; it polls the wiki repo, nothing calls it | A signed approval record (below) whose artifact it fetches itself, by hash, from the wiki repo's protected `main` |
-| `feedback-bot` (`bot`) | Only its own status line on accepted `Feedback:` pages; on GitHub, new issues labelled `intake:untrusted` | edit; on GitHub an issues-only token | Its own unit on the wiki VM | A moderator's acceptance of the report (gate 12) |
+| `import-bot` (own group `import-bot`) | `Record:` (the only writer, `editrecord`) and the generated blocks in content pages | edit, create; `move`, `delete` and `upload` revoked | The updater on the wiki VM, as step 5 of a release (security-design § 3.4) | The data export named by the signed release manifest, checked by hash |
+| `sync-bot` (own group `sync-bot`) | `Template:`, `Module:`, `MediaWiki:` (the interface rights) | edit, create | The updater on the wiki VM, step 5 | The template-and-module bundle named by the signed release manifest, checked by hash |
+| `publisher` (`ai-agent`) | Content namespaces, `Agent:` (`editagentpages`, shared with admins), `Review:` (the only writer, `editreview`) | edit, create (with the merge guard in § 4); everything else revoked | Its own OS user and systemd unit on the wiki VM; it polls the wiki repo, nothing calls it | For content: a signed approval record (below) whose artifact it fetches itself, by hash, from the wiki repo's protected `main`. For reviewed marks: MediaWiki's own patrol log, read through the API; only a `patrol` entry by a member of `moderator` or `sysop` for the page's current revision produces a mark (proposed, see below) |
+| `feedback-bot` (own group `feedback-bot`) | Only its own status line on accepted `Feedback:` pages; on GitHub, new issues labelled `intake:untrusted` | edit; on GitHub an issues-only token | Its own unit on the wiki VM | A moderator's acceptance of the report (gate 12) |
 
 **Review records live outside `Record:`.** The reviewed mark is a JSON page in its own bot-only `Review:` namespace, read by a Lua module (`mw.loadJsonData`); `Review:` is not a Bucket write namespace. So the credential that marks pages reviewed cannot change game records, and the import bot cannot mark anything reviewed.
 
-**The publisher's execution boundary.** A credential a model's shell can read is a model's credential. So no agent session runs on the wiki VM, where the publisher's and bots' secrets are delivered from `cimmeria-kv` into files readable only by each account's OS user. The publisher takes no input from a worktree, a PR branch or a chat. Its only input is an **approval record**: `{repository, commit, artifact SHA-256, destination page id or title, base revision, reviewer verdicts, policy version}`, produced by a CI job on the wiki repo's `main` after the artifact and its review verdicts merge, and signed with the same CI identity as release manifests (the one deploy trust anchor, [security-design.md § 3.4](security-design.md#34-the-public-infra-repo-t9)). The publisher verifies the signature against the pinned identity, fetches the artifact from that commit and checks its hash. This makes publishing traceable to reviewed history; it does not make agent review into human review, which stays the patrol after publication (D-W13). *Low (design), proven at P0 with the prototype and again against A0's real publisher.*
+**The publisher's execution boundary.** A credential a model's shell can read is a model's credential. So no agent session runs on the wiki VM, where the publisher's and bots' secrets are delivered from `cimmeria-kv` into files readable only by each account's OS user. The publisher takes no input from a worktree, a PR branch or a chat. Its only input is an **approval record**: `{repository, commit, artifact SHA-256, destination page id or title, base revision, reviewer verdicts, policy version}`, produced by a CI job on the wiki repo's `main` after the artifact and its review verdicts merge, and signed with the same CI identity as release manifests (the one deploy trust anchor, [security-design.md § 3.4](security-design.md#34-the-public-infra-repo-t9)). The publisher verifies the signature against the pinned identity, fetches the artifact from that commit and checks its hash. **Reviewed marks are proposed to come from the patrol log**, because a human review happens on the wiki, not in git: MediaWiki authenticates the patroller and records the revision, so the publisher only mirrors an entry it can verify and never accepts a review claim from any other input. The alternatives were a patroller-signed record (like packet approvals) or a human-held account for `Review:`; the architect confirms the choice at P0, and it sets who holds `editreview`. Publishing from approval records makes publishing traceable to reviewed history; it does not make agent review into human review, which stays the patrol after publication (D-W13). *Low (design), proven at P0 with the prototype and again against A0's real publisher.*
 
 ## 6. Models and cost
 
@@ -183,7 +183,7 @@ Cimmeria escalated 16.9% of Haiku packets (44 of 261) to a stronger model ([ai-s
 |---|---|---|
 | Merging a PR to `main` | Owner (or a maintainer he names) | With D-W19 the merge **is** the deploy |
 | Blocks, deletions, protection, oversight, user rights | Moderators and owner | D-W17 and the group rights |
-| Flipping the Moderation queue or read-only mode | Moderators and owner | D-W17 |
+| Flipping the Moderation queue or read-only mode | Moderators and owner. The updater's deploy-mode flag is not this switch and never clears it | D-W17 |
 | DMCA and legal replies | Owner (D-W12) | Legal role |
 | MediaWiki LTS major upgrade go-live | Owner, after the upgrade steward's checkpoint plan | Upgrades are the riskiest change |
 | DNS, gateway firewall, VM create or destroy | Owner | Outward-facing; Key Vault and gateway access |
