@@ -711,7 +711,7 @@ these rows stay. The row is aggressive on purpose (`aggression_override` NULL,
 
 | Tag | Spawn | Template | Position (x, y, z) | Behaviour today |
 |---|---|---|---|---|
-| `DebugArea_NT_Titan` | 14320 | 79 Straegis Titan | (540, 16.62, -710) | Fights with its RECONSTRUCTED kit (set 360: abilities 3500-3503); switches to its D phase once at 50% health (RECONSTRUCTED, D-NX6); drops loot item 2041 on this spawn only (RECONSTRUCTED, D-NX8); ranged beam row authored (NM-D13, #2195) and damaged-phase HeartD and IdleD sequences 3035-3036 re-sent every 5 s (NM-D34-79e-2, #2196), both merged and NOT tested live; animation and sound otherwise UNRESOLVED (G1, G2) |
+| `DebugArea_NT_Titan` | 14320 | 79 Straegis Titan | (540, 16.62, -710) | Fights with its RECONSTRUCTED kit (set 360: abilities 3500-3503); switches to its D phase once at 50% health (RECONSTRUCTED, D-NX6); drops loot item 2041 on this spawn only (RECONSTRUCTED, D-NX8); ranged beam row authored (NM-D13, #2195) and damaged-phase HeartD and IdleD sequences 3035-3036 re-sent every 4 s (NM-D34-79e-2, #2196; period 5 s to 4 s by NM-D36, provisional D-NM51), both merged and NOT tested live; animation and sound otherwise UNRESOLVED (G1, G2) |
 | `DebugArea_NT_Horden` | 14321 | 72 Horden | (320, -1.93, -820) | Removed (D-NM12, NM-D14): no complete client assets (NY-54i) |
 
 The Titan is about 35 m tall at native scale (its render envelope is 35.3 m; 35.15 is its eye height for line of sight, not a scale), so its pen is on open east ground 131 m or

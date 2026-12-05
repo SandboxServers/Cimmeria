@@ -221,3 +221,7 @@ For NM-D34-79f to apply. All TEST ONLY / NOT TESTED LIVE.
 5. **NX-05 "#1704" (0-based)** Effect_Source `SetObject` was not dumped; § 2.2 reasons only from the Effect_Target nodes #1706-#1708.
 6. **A23's `ToggleHidden` #2150** is described there as a disconnected stub in #2611; this read did not find it among the nodes linked to #2526 or #2022, which agrees with "disconnected".
 7. **Instance replacement** (NM-A26a Q5): whether a phase-D re-send on the Titan as Source stops a running 3034 instance. The emitters are separate actors and should survive it; STRONGLY INFERRED.
+
+## 9. NM-D36 resend period (2026-12-05, RECONSTRUCTED, provisional)
+
+> **TEST ONLY / NOT TESTED LIVE.** The re-send period in `phase_effects.rs` moved from 5 s to 4 s (D-NM51). The measured gap was 7.17 to 7.91 s against the 5 s period. The likely cause (STRONGLY INFERRED from the code, not measured) is that `due` runs only on the 2 s fight tick, so a 5 s period fires on the third tick (6 s), plus tick lateness and queueing. A 4 s period is a whole number of ticks, so the nominal gap equals the period. The 8 s lifespan is unchanged, so two client loops overlap for 4 s per re-send; whether that shows as accumulating particles is a lab check (NM-V12). Label: RECONSTRUCTED, provisional.
