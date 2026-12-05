@@ -86,6 +86,8 @@ fn place(mgr: &mut SpaceManager, rec: &SpawnRecord, n: u32, bearing: f32, meters
     r.tag = Some(format!("CIMMERIA_TEST_NM_B11_{n}"));
     mgr.spawn_npc_from_record(BASE + n, &r).expect("spawn");
     let e = mgr.get_entity_mut(BASE + n).unwrap();
+    // NM-T06a: spawn facing the player, so the approach needs no pre-turn hold
+    e.direction.y = (-c).atan2(-s);
     crate::cell::service::npc_ai::force_ai_state(e, AiState::Fighting);
     e.threat_list.insert(PLAYER, 10.0);
     let _ = mgr.compute_aoi_changes();
