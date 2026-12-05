@@ -184,3 +184,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [SeqVar_Named resolver](seqvar-named-resolver.md) — 0x006c92f0 climbs ParentSequence only; SpeedSound not in binary; relink vfunc_96
 - [Titan phase onset (NM-D39)](titan-phase-onset-nm-d39.md) — "next tick" = next fight pass 0.1-2 s (+lateness); FUN_006a02c0 predicate; per-Source seq map
 - [SpeedSound units + FMOD (NM-H08)](speedsound-units-fmod-nm-h08.md) — runtime UU/s, FMOD in metres, no FMOD delay; link open
+- [SMG impact alertXBR (NM-H09)](smg-impact-alertxbr-nm-h09.md) — KD HM-Hit_SBR names alertXBR/sbr hit; FSB4 plain
