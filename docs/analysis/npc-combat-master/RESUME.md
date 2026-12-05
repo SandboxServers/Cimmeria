@@ -14,14 +14,14 @@ Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md). Late
 1. X1: NM-V08 first (publish V00), then M04, Q05, C16, V09 and the Q02 run 2026-12-05; Q04 after V08.
 2. X2: D36, D38 now on `npc-combat-master/x2-integration` (`nm-x2-int`); D37 after D36 lands there; one PR, merge order D36, D37, D38. D39 is its own docs PR.
 3. X3: B15, D40, D41, E24, D43 now; E23 after E24.
-4. X4: H07, H08, H09, H10, H11a, D44 now. H11b, D44b wait on the Evidence Package.
+4. X4: H07, H08, H09, H10, H11a, D44 now. H11b, E21b, D44b: the Evidence Package arrived 2026-12-05 (NM-C16); the orchestrator decides the unblock.
 5. X5: E21, A32, D34-78a now; E22a..c after E21. E21b waits on the workbooks.
 6. X6: the architect cuts T06, S03, O02, D27 at their gates (specs in add5b § X6), one at a time.
 7. Lab (ask the user first, one run at a time): V10, V11, V12 (after X2), V13 (after H08), the V00 rerun, the V07 baseline.
 
 ## Owner batch (ask once, at the gates)
 
-AD5-1 ownership sub-decisions (after O02); OD-8a..c per template (after E22a..c); AD5-2 ownership UI and patch (after O05); AD5-3 SMG listening pick (after H09); OD-6 signature for 019 (after V10) and 020 (after V11); OD-9 lab yes per run; AD5-4 resend the Evidence Package (now).
+AD5-1 ownership sub-decisions (after O02); OD-8a..c per template (after E22a..c); AD5-2 ownership UI and patch (after O05); AD5-3 SMG listening pick (after H09); OD-6 signature for 019 (after V10) and 020 (after V11); OD-9 lab yes per run; AD5-4 closed: the Evidence Package arrived (NM-C16).
 
 ## Standing rules
 

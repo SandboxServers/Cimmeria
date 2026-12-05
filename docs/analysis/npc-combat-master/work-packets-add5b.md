@@ -127,7 +127,7 @@
 - `Host: windows`. Agent: packet-coder. Wave: X4. Status: Ready. Depends: none.
 - Branch `npc-combat-master/h10-stealth`, worktree `nm-h10`. `<ID>` = `NM-H10`. Subject `docs(npc): stealth and perception evidence register (NM-H10)`. Docs-only, block D. Output: rows appended to `registry/historical-evidence.md` (C18) and a short `re/stealth-perception-register.md`.
 
-**Steps.** Register, with C18 class and source, each of: `stealthRating`, `stealthMovement`, `revealRating`, `disguiseRating`, `disguiseDetection`, perception, the Commando abilities that touch them, hearing and noise, NPC investigation or alert states, and the cited Y-C002 image (image not received: register by id only). Record that orange is Suspicious, not a stealth warning. No implementation and no player-stealth work. **Acceptance.** H10-1 every item registered. H10-2 no packet proposed.
+**Steps.** Register, with C18 class and source, each of: `stealthRating`, `stealthMovement`, `revealRating`, `disguiseRating`, `disguiseDetection`, perception, the Commando abilities that touch them, hearing and noise, NPC investigation or alert states, and the cited Y-C002 image (image is in the received package and is never committed: register by id only). Record that orange is Suspicious, not a stealth warning. No implementation and no player-stealth work. **Acceptance.** H10-1 every item registered. H10-2 no packet proposed.
 
 ### NM-H11a Register Luna's 2026-12-05 revisions under C18
 
@@ -138,7 +138,7 @@
 
 ### NM-H11b Register the Evidence Package (§ 5)
 
-- `Host: windows`. Agent: packet-coder. Status: **BlockedEvidence** (`SGW_24h_Review_Evidence_Paket.zip` not received). When it arrives: register its six members by name, size and sha256 in `registry/historical-evidence.md`; never commit an image or workbook. Then NM-E21b and NM-D44b may start.
+- `Host: windows`. Agent: packet-coder. Status: **BlockedEvidence** (the package arrived complete on 2026-12-05 and is registered by reference in intake-add5.md § 5 under NM-C16; unblock pending orchestrator). Remaining work: register its six members by name, size and sha256 in `registry/historical-evidence.md`; never commit an image or workbook. Then NM-E21b and NM-D44b may start.
 
 ### NM-D44 Ashrak appearance research, repository and client (OD-2)
 

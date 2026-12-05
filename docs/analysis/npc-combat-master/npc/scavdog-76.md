@@ -97,6 +97,8 @@ The tree and the clips are read from the cooked package. The source files label 
 | Sound ownership | mob_scav.fev: attack (5 wave variants), breathe (2), death (3), hit (5), shake (3); no ScavDog notify and no cooked string names any mob_scav event path; BodySounds count 0; who plays them UNRESOLVED | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 5 | UNRESOLVED; source label: ORIGINAL CLIENT VERIFIED for the bank contents; class: original client asset verified (second hand) |
 | Music on engage | Not researched for this body | `re/engage-music.md` | Not researched: NM-S02 row |
 
+NM-C16 content search (2026-12-05, audit row 9): `mob_scav.fev` events, `MOB_ScavDog` `BodySounds` (count 0, no `AnimNotify_SGWSound`) and both cooked event paks (no `mob_scav` string) were read in QA, the launcher install and the Editor tree, which are byte-identical. Hit and death are **exists-needs-binding** (ORIGINAL CLIENT VERIFIED, static read; not tested in the game). See [known-limitation-audit § NM-C16 batch 1](../worknotes/known-limitation-audit.md#nm-c16-batch-1-content-level-re-search-p0-rows-game-archaeology-specialist-2026-12-05).
+
 ## 7. Effects
 
 | Item | Finding | Src | Status |
