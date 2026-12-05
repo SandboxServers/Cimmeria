@@ -1,0 +1,2 @@
+cimmeria-sgw-testhost -> cimmeria-client-patches
+cimmeria-sgw-testhost -> cimmeria-client-telemetry

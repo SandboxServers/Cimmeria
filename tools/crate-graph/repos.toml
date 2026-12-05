@@ -1,0 +1,20 @@
+# Repo classification for the dependency-direction guard (tools/crate-graph/direction.py).
+# A crate belongs to the repo of its longest matching path prefix; "" is the fallback.
+# [launcher] may_depend_on lists the shared crates a launcher crate may use (RS-05 "shared").
+
+[prefixes]
+"" = "server"
+"crates/launcher" = "launcher"
+"crates/client-telemetry" = "launcher"
+"crates/client-patches" = "launcher"
+"crates/lab" = "lab"
+"tools/" = "tools"
+
+[launcher]
+may_depend_on = [
+    "cimmeria-client-hookgate",
+    "cimmeria-client-launch",
+    "cimmeria-cooked-pak",
+    "cimmeria-patch-wire",
+    "cimmeria-patchset",
+]
