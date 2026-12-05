@@ -65,7 +65,7 @@ The sweep (`dispatch.rs` 340, called every AoI tick at `message_loop.rs` 263) ru
 | 0.85 s, 0.87 s | A retry-sweep wake: a cast fired on the 3034 pass and the next cast was scheduled at a cooldown expiry about 0.8 s later (the 500 ms floor alone would give 0.5 to 0.6 s) | yes |
 | 2.205 s | The natural 2 s pass, about 0.2 s late; no retry wake was pending | yes |
 
-So all three values match the code; none is a fault. The spec window of 1.5 to 7 s (owner question (c)) does not describe this code: the repo does not record where its 1.5 s lower bound comes from (only `L/lab/nm-lab-s1-results.md` line 41 states it); it is above the 0.1 s minimum the code allows, and a fighting NPC runs a pass on the 100 ms sweep as well as the 2 s pass. STRONGLY INFERRED (the exact wake that caused 0.85 s is not in the lab rows; the server log would show a cast at the 3034 pass).
+So all three values match the code; none is a fault. The spec window of 1.5 to 7 s (owner question (c)) does not describe this code: the repo does not record where its 1.5 s lower bound comes from (only `L/lab/nm-lab-s1-results.md` line 41 states it); the code can send the first D pair as early as 0.1 s after 3034, below that bound, because a fighting NPC runs a pass on the 100 ms sweep as well as the 2 s pass. STRONGLY INFERRED (the exact wake that caused 0.85 s is not in the lab rows; the server log would show a cast at the 3034 pass).
 
 **Also unmeasured.** 3034 itself is sent on a pass, not at the instant the damage crosses half health. The crossing-to-3034 delay has the same 0.1 to about 3 s range. The lab rows do not time it, and nothing in the client depends on it.
 
@@ -131,11 +131,11 @@ Upper bounds: G plus the longest gap between fight passes, 2.0 s nominal plus th
 
 ### 5.3 Window for the code as it stands
 
-If no gate is added, the window that matches the current code is **0.1 to 3.0 s** (§ 2), and lab values 0.85, 0.87 and 2.205 s all pass. The 1.5 to 7 s spec window should not be used: the repo does not record where its 1.5 s lower bound comes from (only `L/lab/nm-lab-s1-results.md` line 41 states it); it is above the 0.1 s minimum the code allows. Label: RECONSTRUCTED (derived from code plus observed lateness).
+If no gate is added, the window that matches the current code is **0.1 to 3.0 s** (§ 2), and lab values 0.85, 0.87 and 2.205 s all pass. The 1.5 to 7 s spec window should not be used: the repo does not record where its 1.5 s lower bound comes from (only `L/lab/nm-lab-s1-results.md` line 41 states it); the code can send the first D pair as early as 0.1 s after 3034, below that bound. Label: RECONSTRUCTED (derived from code plus observed lateness).
 
 ### 5.4 Recommendation to the owner (question (c))
 
-1. Replace the 1.5 to 7 s window with 0.1 to 3.0 s now; it matches the code and the lab.
+1. Replace the 1.5 to 7 s window with 0.1 to 3.0 s now; it matches the code and the three lab values. The 3.0 s upper bound is a floor taken from lab lateness, so widen it if a later session shows a longer pass gap.
 2. Optional, a later code packet: add the G = 1.0 s gate for the stock client, so the damaged loops never build up underneath the burst (§ 4.2), and tighten the window to 1.0 to 3.0 s. Its test would fail if the gate were removed (a first send on a pass under 1.0 s after 3034).
 3. Raise G to 2.7 s only with the client patch that plays `DTransition`.
 4. Correct the comment at `phase.rs` 57-58 in that packet: the next pass is not always a 2 s tick.
