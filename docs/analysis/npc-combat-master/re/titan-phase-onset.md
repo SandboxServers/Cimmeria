@@ -31,6 +31,7 @@
 | this worktree, `.claude/agent-memory/` | Titan, sequence lifecycle | searched for this question |
 | `SGW.exe` (QA `Working\binaries`, Ghidra project `SGW`, read-only) | decompile of the five functions above | searched for this question (headless; the Ghidra MCP had no running instance) |
 | `Q\Packages\Character\Straegis-VFX.upk`, `MOB_StraegisTitan.upk` | not re-read; values quoted from NM-D34-79c and the reverify | not searched (earlier packets' reads cited) |
+| this worktree, `docs/analysis/npc-combat-master` | 1.5 to 7, window origin | searched for this question; origin not found |
 
 `Q` = `C:\Users\Steve\source\projects\SGW\Stargate Worlds-QA\Working\SGWGame\CookedPC`.
 
@@ -55,16 +56,16 @@ So the 3034-to-first-D delay is exactly the gap between two consecutive fight pa
 
 The sweep (`dispatch.rs` 340, called every AoI tick at `message_loop.rs` 263) runs the fight pass for any Fighting NPC whose `ai_retry_at` is due (`dispatch.rs` 399). Whichever trigger comes first wins.
 
-**Derived range.** The first D send lands 0.1 s to 2.0 s after 3034, quantised to the 100 ms AoI tick, plus loop lateness. The re-send gaps of the same session give the lateness: with a 5 s period, gaps reached 7.17 s (R3a) and 7.91 s (R4), so a single pass gap of up to about 2.9 s was seen in the lab (NM-A25 tick stalls). Practical range: **0.1 to about 3.0 s.** Label: CURRENT CIMMERIA IMPLEMENTATION (the code); the 3.0 s upper bound is STRONGLY INFERRED from the lab re-send gaps.
+**Derived range.** The first D send lands 0.1 s to 2.0 s after 3034, quantised to the 100 ms AoI tick, plus loop lateness. The re-send gaps of the same session give the lateness: with a 5 s period, gaps reached 7.17 s (R3a) and 7.91 s (R4), so a single pass gap of at least about 2.9 s was seen in the lab (NM-A25 tick stalls). Practical range: **0.1 to about 3.0 s.** Label: CURRENT CIMMERIA IMPLEMENTATION (the code); the 3.0 s upper bound is STRONGLY INFERRED from the lab re-send gaps; the true maximum is not known, so 3.0 s is a floor for the upper bound, not a ceiling.
 
 **Lab comparison.**
 
 | Lab value | Reading | Inside the derived range |
 |---|---|---|
-| 0.85 s, 0.87 s | A retry-sweep wake: a cast fired on the 3034 pass and its cooldown floor (500 ms) or a cooldown expiry fell due next; with tick rounding and lateness, about 0.8-0.9 s | yes |
+| 0.85 s, 0.87 s | A retry-sweep wake: a cast fired on the 3034 pass and the next cast was scheduled at a cooldown expiry about 0.8 s later (the 500 ms floor alone would give 0.5 to 0.6 s) | yes |
 | 2.205 s | The natural 2 s pass, about 0.2 s late; no retry wake was pending | yes |
 
-So all three values match the code; none is a fault. The spec window of 1.5 to 7 s (owner question (c)) does not describe this code: its lower bound assumes a fixed 2 s tick, and the code has never had one for a fighting NPC. STRONGLY INFERRED (the exact wake that caused 0.85 s is not in the lab rows; the server log would show a cast at the 3034 pass).
+So all three values match the code; none is a fault. The spec window of 1.5 to 7 s (owner question (c)) does not describe this code: the repo does not record where its 1.5 s lower bound comes from (only `L/lab/nm-lab-s1-results.md` line 41 states it); it is above the 0.1 s minimum the code allows, and a fighting NPC runs a pass on the 100 ms sweep as well as the 2 s pass. STRONGLY INFERRED (the exact wake that caused 0.85 s is not in the lab rows; the server log would show a cast at the 3034 pass).
 
 **Also unmeasured.** 3034 itself is sent on a pass, not at the instant the damage crosses half health. The crossing-to-3034 delay has the same 0.1 to about 3 s range. The lab rows do not time it, and nothing in the client depends on it.
 
@@ -78,7 +79,7 @@ So all three values match the code; none is a fault. The spec window of 1.5 to 7
 
 ### 3.2 `Str-TitanTransition` duration
 
-A one-shot of about **1.0 s**: 11 emitters, every one `EmitterLoops` 1, durations 0.2-0.8 s or the 1.0 s default, delays up to 0.4 s (`titan-asset-reverify.md` § 3, row #35185). Label: ORIGINAL CLIENT VERIFIED (asset values). This corrects `straegis-titan-vfx-and-tasker.md` § 2, which still lists the values as UNRESOLVED. C15: searched for this question (docs); the package was not re-read here.
+A one-shot of about **1.0 s**: 11 emitters, every one `EmitterLoops` 1, durations 0.2-0.8 s or the 1.0 s default, delays up to 0.4 s (`titan-asset-reverify.md` § 3, row #35185). Label: ORIGINAL CLIENT VERIFIED (asset values). This corrects [straegis-titan-vfx-and-tasker.md](../../../reverse-engineering/findings/straegis-titan-vfx-and-tasker.md) § 2, which still lists the values as UNRESOLVED. C15: searched for this question (docs); the package was not re-read here.
 
 So on the stock client the visible transition is a particle burst of about 1.0 s (up to about 1.4 s if a 1.0 s emitter carries the 0.4 s delay). STRONGLY INFERRED.
 
@@ -99,11 +100,11 @@ The question is what happens when a second `onSequence` with the same id reaches
 | Claim | Label | C15 |
 |---|---|---|
 | The client keeps one sequence instance per Source pawn in the map at `SequenceManager+0x30`. A new request for the same Source replaces the stored instance pointer and drops one reference on the old one (`LAB_00d06b40` in `FUN_00d067e0`: old `+0x20` count minus 1, new pointer stored, new count plus 1). There is no queue. | ORIGINAL CLIENT VERIFIED (decompile, NM-A26a Q5, re-read this packet) | searched for this question |
-| When the stored name matches, the register path calls `FUN_006a02c0` on the existing entry first. That function is a read-only predicate: it returns 1 only if bit 0 of the byte at `+0x104` is set on the object and on each parent along `+0x44`. It stops nothing. | ORIGINAL CLIENT VERIFIED (decompile, this packet) | searched for this question |
+| When the stored name matches, the register path calls `FUN_006a02c0` on the existing entry first. That function is a read-only predicate: it returns 1 only if bit 0 of the byte at `+0x104` is set on the object and on each parent along `+0x44`. It stops nothing. | ORIGINAL CLIENT VERIFIED (decompile, this packet) | searched for this question; the decompile text is not stored in the repo |
 | The instances are `ActionSequenceRef` (`FUN_00d02a80`) or `WorldSequenceRef` (`FUN_00d02d80`, which calls the former and swaps the vtable). The constructor fills four containers and registers a callback (`FUN_00d09560`); the destructor and the reference release were not decompiled. | ORIGINAL CLIENT VERIFIED (constructor); release UNRESOLVED | searched for this question |
 | The emitter that `KIS-SA_Effect_Target` spawns for `pfx1` is its own actor with its own `LifeSpan` countdown (`AActor__vfunc_104 0x005e39e0`). A re-sent 2000 spawns a fresh emitter; the end branch does not destroy the old one. | STRONGLY INFERRED (`titan-phase-effects.md` § 2.2, § 4) | searched by NM-D34-79e-1 |
 | Therefore a repeat send **stacks** emitters: the map entry is replaced, but the earlier emitter keeps drawing until its 8 s lifespan ends. With a 5 s period the two copies overlap for about 3 s per cycle; with NM-D36's 4 s period, for about 4 s. | STRONGLY INFERRED | n/a (inference) |
-| Whether the old instance's release (when its count reaches zero) tears down emitters it spawned. | UNRESOLVED: needs the `ActionSequenceRef` destructor (vtable at `ActionSequenceRef::vftable`) and the release path decompiled, or the lab seam row L3 graded on frames | not searched (next step) |
+| Whether instance vfunc +4 (called before the map insert) or the old instance's release (count reaches zero) tears down emitters it spawned. | UNRESOLVED: needs the `ActionSequenceRef` destructor (vtable at `ActionSequenceRef::vftable`) and the release path decompiled, or the lab seam row L3 graded on frames | not searched (next step) |
 
 **A consequence the packet did not ask about.** 3035 and 3036 both name the Titan as Source, and they are sent in the same pass, so 3036 replaces 3035's instance at once; 3035 in turn replaces the 3034 instance. If replacing an instance killed its emitters, HeartD and the transition burst would never be seen. The static reading says they survive (the row above), but no frame has been graded. This is the same unknown as the last row.
 
@@ -130,7 +131,7 @@ Upper bounds: G plus the longest gap between fight passes, 2.0 s nominal plus th
 
 ### 5.3 Window for the code as it stands
 
-If no gate is added, the window that matches the current code is **0.1 to 3.0 s** (§ 2), and lab values 0.85, 0.87 and 2.205 s all pass. The 1.5 to 7 s spec window should not be used: its lower bound assumes a fixed 2 s tick. Label: RECONSTRUCTED (derived from code plus observed lateness).
+If no gate is added, the window that matches the current code is **0.1 to 3.0 s** (§ 2), and lab values 0.85, 0.87 and 2.205 s all pass. The 1.5 to 7 s spec window should not be used: the repo does not record where its 1.5 s lower bound comes from (only `L/lab/nm-lab-s1-results.md` line 41 states it); it is above the 0.1 s minimum the code allows. Label: RECONSTRUCTED (derived from code plus observed lateness).
 
 ### 5.4 Recommendation to the owner (question (c))
 
@@ -150,7 +151,7 @@ Never tested. Each row needs the server log and graded frames.
 
 ## 7. Open items
 
-1. UNRESOLVED: whether releasing a replaced sequence instance destroys emitters it spawned. Next step: decompile the `ActionSequenceRef` destructor and the release path (headless `VT:` on `ActionSequenceRef::vftable`, then `D:` on its slots), or grade lab row 2 and 3.
+1. UNRESOLVED: whether releasing a replaced sequence instance destroys emitters it spawned. Next step: decompile instance vfunc +4 on `ActionSequenceRef`/`WorldSequenceRef` and the `ActionSequenceRef` destructor and the release path (headless `VT:` on `ActionSequenceRef::vftable`, then `D:` on its slots), or grade lab row 2 and 3.
 2. UNRESOLVED: the original server's transition-to-damaged timing. No legacy data names it.
 3. Which wake produced the 0.85 and 0.87 s lab values. The server log of that session would show a cast or a retry at the 3034 pass; the lab rows do not record it.
-4. `straegis-titan-vfx-and-tasker.md` § 2 still lists `Str-TitanTransition` timing as UNRESOLVED; the reverify answered it (owner: that doc's next editor).
+4. [straegis-titan-vfx-and-tasker.md](../../../reverse-engineering/findings/straegis-titan-vfx-and-tasker.md) § 2 still lists `Str-TitanTransition` timing as UNRESOLVED; the reverify answered it (owner: that doc's next editor).
