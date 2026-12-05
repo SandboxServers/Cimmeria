@@ -101,8 +101,9 @@ root azimuths are about 10, 67, 133, -153, -74 and -61 degrees. Radii about 14 t
 units from the `SOCKET` axis, except `tent_6` at about 3 units, whose azimuth is not
 meaningful. Heights are relative to `SOCKET`. The five chains with a meaningful azimuth
 spread around the axis; none is authored to face a single front. STRONGLY INFERRED.
-ORIGINAL CLIENT VERIFIED (bone names, parent 0); the positions are STRONGLY INFERRED,
-since the bone record layout is the standard UE3 `FMeshBone` read at a 48-byte stride.
+Bone names and parents are ORIGINAL CLIENT VERIFIED; the positions are STRONGLY
+INFERRED, since the bone record layout is the standard UE3 `FMeshBone` read at a
+48-byte stride.
 
 The other 50 top bones (`Point01` to `Point74`) are a second set of chains. They
 start at the same six roots.
@@ -235,6 +236,7 @@ NM-D22. x64dbg was not used.
 
 ## Sources
 
-- [twilla-combat.md](twilla-combat.md) (NM-D30), [twilla-upper-half.md](twilla-upper-half.md) (NM-D21), [twilla-top-tree.md](twilla-top-tree.md) (NM-D22), [twilla-slot-links.md](twilla-slot-links.md) (NM-D23)
+- [twilla-combat.md](twilla-combat.md) (NM-D30), [twilla-upper-half.md](twilla-upper-half.md) (NM-D21)
+- [twilla-top-tree.md](twilla-top-tree.md) (NM-D22), [twilla-slot-links.md](twilla-slot-links.md) (NM-D23)
 - [addendum-5-disposition.md](../addendum-5-disposition.md) (D-NM35), [work-packets-k2.md](../work-packets-k2.md) (NM-K07)
 - `tools/upk_parser.py`; `crates/entity/src/cell_entity/rooted_body.rs` (NM-D29)
