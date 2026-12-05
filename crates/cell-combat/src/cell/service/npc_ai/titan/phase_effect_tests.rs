@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use super::phase_effects::{due, sequence_args, TitanPhaseFx, RESEND_PERIOD};
+use super::phase_effects::{due, sequence_args, TitanPhaseFx, LIFESPAN, RESEND_PERIOD};
 use super::tests::{add_npc, phase, set_health, tick_phase, world, TITAN};
 use super::Phase;
 use crate::cell::messages::CellToBaseMsg;
@@ -161,6 +161,26 @@ fn due_respects_the_period() {
         Some(t0),
         t0 + RESEND_PERIOD - Duration::from_millis(1)
     ));
+}
+
+/// The fight tick is 2 s, so `due` is only seen at 2 s steps. A 4 s period
+/// fires on the second tick; a 5 s period would wait for the third (6 s).
+#[test]
+fn resend_on_two_second_tick_grid_fires_at_four_seconds() {
+    let t0 = Instant::now();
+    let first = (1u32..=4)
+        .find(|k| due(Some(t0), t0 + Duration::from_secs(2) * *k))
+        .expect("due within four ticks");
+    assert_eq!(first, 2, "4 s period: first due on the second 2 s tick");
+}
+
+/// The overlap of two client loops is `LIFESPAN - RESEND_PERIOD` = 4 s per
+/// re-send. Whether the client shows it is a lab question (NM-V12 "no
+/// accumulating particles"); `LIFESPAN` is not changed here.
+#[test]
+fn resend_overlap_stays_under_lifespan() {
+    // Worst gap: the period plus one 2 s tick of lateness.
+    assert!(RESEND_PERIOD + Duration::from_secs(2) < LIFESPAN);
 }
 
 #[test]
