@@ -346,7 +346,7 @@ Trees read in this packet: the repo at this worktree (`S/Events/Seed/`, `S/Abili
 | Current attack path | 221 on 78 presents through set 1632 (`KIS-abilities_human.KIS-SA_Effect_Source`, `sAnimOneShot=sBeamShoot`, `useAnims=1`) plus 2894; it runs no `Beam_Source` and none of the five keys | `S/Entities/Seed/npc_ability_presentation.sql:33-34`; `S/Events/Seed/npc_master_events.sql:56-72`; `L/re/straegis-articulation.md:185` | RECONSTRUCTED (NM-D07) | Reconstructed | reconstructed |
 | Set 802 on a Fighter | 221's own set 802 selects `beamWeapon=EnergyShock`, a key the PRU body carries and the Fighter's KD list does not, so its beam would not pass the `Loaded` gate on a Fighter. Not tested | `F/mechanical-and-other-creature-assets.md:192`; `F/npc-ranged-weapon-fx-kismet.md:185-186`; row "Beam keys (body side)" | STRONGLY INFERRED | Strongly inferred | n/a |
 
-Per-row disposition (topic only, row text UNVERIFIED): VFX-004, VFX-005, VFX-006, VFX-019: beam keys **newly corroborated** by the client evidence above; sound provider **verified absent** in QA4046 (BD-L3 stays open); binding owner answered as body KD plus sequence, ability **UNRESOLVED**. Which row claims which part is not known without the rows.
+Per-row disposition (topic only, row text UNVERIFIED): VFX-004, VFX-005, VFX-006, VFX-019: beam keys **evidenced by the client findings above (row agreement UNRESOLVED)**; sound provider **absent in QA4046 per the cited findings (row agreement UNRESOLVED)**, BD-L3 stays open; binding owner answered as body KD plus sequence, ability **UNRESOLVED**. Which row claims which part is not known without the rows.
 
 ## Open items
 
