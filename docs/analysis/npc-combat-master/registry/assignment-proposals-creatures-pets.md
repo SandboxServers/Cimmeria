@@ -22,17 +22,17 @@ Result: 5 templates, 0 attacks proposed. Templates 10, 400, 1557, 1562 and 1563 
 
 Sources read for this batch: [audit/creatures-mechanicals.md](../audit/creatures-mechanicals.md) (lines 47-56, 219-258), [audit/pets-dummies.md](../audit/pets-dummies.md) (lines 20-33), [registry/bindings-mechanical.md](bindings-mechanical.md) (lines 38-42, 141), [registry/bindings-humanoid.md](bindings-humanoid.md) (line 69), [registry/ability-evidence.md](ability-evidence.md) (row 366, line 160; lines 226-229), [registry/roster-owners.md](roster-owners.md) (rows 10, 400, 1557, 1562, 1563). Not read: the `deployables` README, `bindings-organic.md` beyond the M5 note, Ghidra, the client tree and any live run: those claims are marked UNVERIFIED where cited. The twelve fields follow the § 8 list in the packet.
 
-Evidence classes are the C2 labels (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DATA, CURRENT CIMMERIA IMPLEMENTATION, STRONGLY INFERRED, RECONSTRUCTED, UNRESOLVED). Acceptance: E22-1 each template has the twelve fields below; E22-2 no passive template is given an attack; E22-3 links to [npc-completion.md](npc-completion.md) and the npc-roster checks are run in the coder's report.
+Every claim carries its C2 label and its C18 class ([work-packets-final.md](../work-packets-final.md#contract-c18-historical-evidence-classes)). No historical-source class (design intention, developer statement, recollection, concept art) is used in this batch; every claim comes from a repo audit, a seed or a client asset read by an earlier packet. Where a line below names no label, it is CURRENT CIMMERIA IMPLEMENTATION (C18: Current Cimmeria implementation), from the cited audit line. Acceptance: E22-1 each template has the twelve fields below; E22-2 no passive template is given an attack; E22-3 links to [npc-completion.md](npc-completion.md) and the npc-roster checks are run in the coder's report.
 
 ### 10 Col Marsh (pet)
 
-- Identity: template 10, class `being`, escort companion; the `(pet)` in the name is a 2009 label (CURRENT CIMMERIA IMPLEMENTATION, [audit/pets-dummies.md](../audit/pets-dummies.md) lines 20-22; the NA42 refusal in `aggro.rs:208-225`, as cited there).
+- Identity: template 10, class `being`, escort companion (CURRENT CIMMERIA IMPLEMENTATION: `class = 'being'`, refused combat by NA42, `aggro.rs:208-225`, [audit/pets-dummies.md](../audit/pets-dummies.md) lines 20-22); the `(pet)` in the name is the only sign the 2009 data modelled him as a companion (STRONGLY INFERRED, pets-dummies.md line 22).
 - Appearance: body `BS_HumanMale`, head `NPC_HM_Marsh_Head_BC`, ablative and ballistic armour (EARLIEST LEGACY DATA, `entity_templates.sql` line 37, cited at pets-dummies.md line 26).
 - Role: escort follow, dialogs and chat barks; no combat (pets-dummies.md lines 22, 28).
 - Current ability set: 366 = 559 Automatic Weapon Auto Attack and 595 Automatic Weapon Melee AA (STRONGLY INFERRED, NR-12; ability-evidence.md line 160); inert, since a being never enters combat.
-- Proposed ability ids: none. An attack would contradict the being's no-combat design; any change is the owner's OD-8c answer (Ge1).
+- Proposed ability ids: none (no change: set 366 stays attached and inert; no attack is added). An attack would contradict the being's no-combat design; any change is the owner's OD-8c answer (Ge1).
 - Evidence: pets-dummies.md lines 22-27; ability-evidence.md lines 160, 226-229; bindings-humanoid.md line 69 (row 10 with 559 on sequence 15, event 1001).
-- Weapon compatibility: `WP-Human.WP_SMG_1A` (EARLIEST LEGACY DATA); the SMG attack sequence is UNRESOLVED (NM-D09).
+- Weapon compatibility: `WP-Human.WP_SMG_1A` (EARLIEST LEGACY DATA); the SMG attack sequence is UNRESOLVED (NM-D09); bindings-humanoid.md line 69 records 559 on sequence 15, event 1001 (a 0.667 s clip, NOT TESTED LIVE); what stays UNRESOLVED is the 2009 weapon-fire sequence for the SMG (NM-D09) and the 595 melee trace (nm-d09a open item 3).
 - Animation compatibility: `HM_Animation` / `TwoHanded` (export 1864) as cited at bindings-humanoid.md line 69; UNVERIFIED here.
 - Effect and sound compatibility: recoil blend and player recoil rows (`sRecoilBlend`, `cRecoilBlend`, `sRecoilPlayer`, `cRecoilPlayer`) as cited at bindings-humanoid.md line 69; UNVERIFIED here.
 - Rationale: a passive escort may not be given an attack (E22-2); the set is kept as it is and recorded as the current state.
@@ -42,7 +42,7 @@ Evidence classes are the C2 labels (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DA
 ### 400 Deployable: Microwave Emitter
 
 - Identity: template 400, deployable; summoned by ability 1012 (Scientist, Support branch) via `deployables.sql` line 15 (creatures-mechanicals.md lines 243-245; roster-owners.md row 400).
-- Appearance: body `WP-Human.BS_DeployableLow` (creatures-mechanicals.md line 249, matrix).
+- Appearance: body `WP-Human.BS_DeployableLow` (creatures-mechanicals.md line 249, matrix) (CURRENT CIMMERIA IMPLEMENTATION, matrix).
 - Role: non-moving, non-attacking emitter; its damage comes from pulse effect 5066, and it despawns after 30 s or on a re-cast (creatures-mechanicals.md lines 245, 251).
 - Current ability set: none; event set none, by design (line 249).
 - Proposed ability ids: none. The seed's damage path is the effect 5066, not an ability; an ability would duplicate that path.
@@ -57,7 +57,7 @@ Evidence classes are the C2 labels (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DA
 ### 1557 DebugArea Visual Lineup - MOB_Lenny.BS_MOB_LennyBaby (no template)
 
 - Identity: lineup row, no source template; register class organic creatures (roster-owners.md row 1557; creatures-mechanicals.md lines 223-227).
-- Appearance: body `MOB_Lenny` / `BS_MOB_LennyBaby`, faction F 1 (creatures-mechanicals.md lines 225-227).
+- Appearance: body `MOB_Lenny` / `BS_MOB_LennyBaby`, faction F 1 (creatures-mechanicals.md lines 225-227) (CURRENT CIMMERIA IMPLEMENTATION).
 - Role: visual lineup row; preserve as a visual row only (line 227).
 - Current ability set: none; event set none (line 225).
 - Proposed ability ids: none. No combat kit can be presented with `LennyBabyAnim` (line 226).
@@ -87,7 +87,7 @@ Evidence classes are the C2 labels (ORIGINAL CLIENT VERIFIED, EARLIEST LEGACY DA
 ### 1563 DebugArea Visual Lineup - MOB_CA_DroneTank.BS_MOB_DroneTank (no template)
 
 - Identity: lineup row, no source template; register class mechanical (roster-owners.md row 1563; creatures-mechanicals.md lines 47-56).
-- Appearance: body `MOB_CA_DroneTank` / `BS_MOB_DroneTank`, components `MOB_DroneTank00` and `MOB_DroneTreads00`: the tank body with treads, not the flyer body of template 4 (line 49, line 56).
+- Appearance: body `MOB_CA_DroneTank` / `BS_MOB_DroneTank`, components `MOB_DroneTank00` and `MOB_DroneTreads00`: the tank body with treads, not the flyer body of template 4 (line 49, line 56) (CURRENT CIMMERIA IMPLEMENTATION).
 - Role: friendly visual row (faction F 1, line 49); preserve as a standing showcase (line 51).
 - Current ability set: none; event set none; hold-fire by D-NC13 (line 55).
 - Proposed ability ids: none. `Tank_Animset` has `sFire` with no combat binding (bindings-mechanical.md line 141; creatures-mechanicals.md line 49).
