@@ -76,6 +76,68 @@ pub fn turn_toward(npc: &mut CellEntity, yaw: f32) {
     }
 }
 
+/// NM-T06a (D-NM55): the largest heading error an NPC walks with. RECONSTRUCTED:
+/// under the Jaffa BlendByDirection DirTolerance (40 degrees, NM-T04 § 1.3).
+pub const PRE_TURN_HOLD_RAD: f32 = 0.610_865_2; // 35 degrees
+
+/// Present while an NPC stands turning toward its next leg (NM-T06a).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct PreTurnHold {
+    /// Heading of the leg the NPC is turning toward.
+    pub leg_yaw: f32,
+    /// Movement ticks spent holding so far.
+    pub ticks: u32,
+}
+
+/// What the movement tick does with this NPC this tick.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PreTurn {
+    /// The leg is within the gate: walk it.
+    Walk,
+    /// The NPC stood still and turned one step; `ticks` counts this tick.
+    Holding { ticks: u32 },
+    /// The leg came within the gate after a hold of `ticks` ticks.
+    Released { ticks: u32 },
+}
+
+/// True when `npc` must turn in place before walking a leg of heading `leg_yaw`.
+pub fn needs_pre_turn(npc: &CellEntity, leg_yaw: f32) -> bool {
+    !npc.is_rooted_body() && wrap_angle(leg_yaw - npc.direction.y).abs() > PRE_TURN_HOLD_RAD
+}
+
+/// NM-T06a: hold `npc` and step its yaw one cap step toward `leg_yaw`, or let it walk.
+pub fn pre_turn_hold(npc: &mut CellEntity, leg_yaw: f32) -> PreTurn {
+    if !needs_pre_turn(npc, leg_yaw) {
+        return match npc.extensions.remove::<PreTurnHold>() {
+            Some(h) => PreTurn::Released { ticks: h.ticks },
+            None => PreTurn::Walk,
+        };
+    }
+    npc.extensions.remove::<FacingGoal>();
+    let next = step_yaw(
+        npc.direction.y,
+        leg_yaw,
+        NPC_TURN_RATE_RAD_PER_SEC * FACING_TICK_SECS,
+    );
+    npc.direction = Vector3::new(0.0, next, 0.0);
+    npc.velocity = [0.0; 3];
+    let ticks = npc.extensions.get::<PreTurnHold>().map_or(0, |h| h.ticks) + 1;
+    npc.extensions.insert(PreTurnHold { leg_yaw, ticks });
+    PreTurn::Holding { ticks }
+}
+
+/// Tests only: face the first leg of `npc`'s path, so a fixture that is not
+/// about turning walks on its first tick.
+#[doc(hidden)]
+pub fn face_first_leg(npc: &mut CellEntity) {
+    if let Some(wp) = npc.nav_path.front().copied() {
+        let yaw = (wp.x - npc.position.x).atan2(wp.z - npc.position.z);
+        npc.direction = Vector3::new(0.0, yaw, 0.0);
+    }
+    npc.extensions.remove::<FacingGoal>();
+    npc.extensions.remove::<PreTurnHold>();
+}
+
 /// Each AoI tick: step every AI-driven NPC that has a [`FacingGoal`]. The goal
 /// is dropped on arrival or when `BSF_DEAD` is set. While `BSF_MOVEMENT_LOCK`
 /// is set the goal is kept and the NPC does not turn.
@@ -182,6 +244,40 @@ mod tests {
         facing_tick(&mut mgr);
         assert_eq!(yaw(&mgr), PI);
         assert!(!has_goal(&mgr), "the goal is removed on arrival");
+    }
+
+    fn pre_turn_npc(path: &[[f32; 3]]) -> SpaceManager {
+        let mut mgr = world();
+        if let Some(npc) = mgr.get_entity_mut(NPC) {
+            for p in path {
+                npc.nav_path.push_back(Vector3::new(p[0], p[1], p[2]));
+            }
+        }
+        mgr
+    }
+
+    #[test]
+    fn pre_turn_gate_depends_on_the_body_set() {
+        let mut mgr = world();
+        let npc = mgr.get_entity_mut(NPC).unwrap();
+        npc.body_set = Some("BS_JaffaMale.BS_JaffaMale".to_string());
+        assert!(needs_pre_turn(npc, PI), "a Jaffa turns before a half turn");
+        npc.body_set = Some("MOB_TwillaTree.BS_MOB_TwillaTree".to_string());
+        assert!(
+            !needs_pre_turn(npc, PI),
+            "a rooted Twilla never turns in place"
+        );
+    }
+
+    #[test]
+    fn pre_turn_hold_steps_one_cap_and_stops_the_body() {
+        let mut mgr = pre_turn_npc(&[[0.0, 0.0, -10.0]]);
+        let npc = mgr.get_entity_mut(NPC).unwrap();
+        npc.velocity = [1.0, 0.0, 1.0];
+        assert_eq!(pre_turn_hold(npc, PI), PreTurn::Holding { ticks: 1 });
+        assert_eq!(npc.velocity, [0.0; 3]);
+        assert!((npc.direction.y - 0.19).abs() < 0.01);
+        assert!(!npc.extensions.contains::<FacingGoal>());
     }
 
     #[test]

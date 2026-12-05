@@ -20,6 +20,8 @@ fn walker(wp_x: f32) -> SpaceManager {
         npc.move_speed = 5.0;
         npc.nav_path
             .push_back(cimmeria_common::Vector3::new(wp_x, 0.0, 0.0));
+        // NM-T06a: not a turning test
+        crate::cell::service::npc_ai::face_first_leg(npc);
     }
     mgr
 }

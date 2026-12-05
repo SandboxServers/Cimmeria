@@ -142,8 +142,9 @@ pub use movement_stop::{
 pub use target_update::{forget_encounter_extensions, forget_shown_target};
 pub use transition::{set_ai_state, set_ai_state_on, world_label, AiTransitionReason};
 pub use turn_rate::{
-    facing_tick, settle_facing, step_yaw, turn_toward, FacingGoal, NPC_TURN_RATE_RAD_PER_SEC,
-    NPC_TURN_RATE_UNITS_PER_SEC,
+    face_first_leg, facing_tick, needs_pre_turn, pre_turn_hold, settle_facing, step_yaw,
+    turn_toward, FacingGoal, PreTurn, PreTurnHold, NPC_TURN_RATE_RAD_PER_SEC,
+    NPC_TURN_RATE_UNITS_PER_SEC, PRE_TURN_HOLD_RAD,
 };
 
 // ── Test hooks ──────────────────────────────────────────────────────────

@@ -22,6 +22,8 @@ fn npc_movement_tick_advances_along_nav_path() {
         npc.move_speed = 5.0;
         npc.nav_path
             .push_back(cimmeria_common::Vector3::new(10.0, 0.0, 0.0));
+        // NM-T06a: not a turning test
+        crate::cell::service::npc_ai::face_first_leg(npc);
     }
 
     npc_movement_tick(&mut mgr);
@@ -74,6 +76,8 @@ fn npc_snaps_to_waypoint_when_within_move_speed_and_advances() {
             .push_back(cimmeria_common::Vector3::new(3.0, 0.0, 4.0)); // dist = 5
         npc.nav_path
             .push_back(cimmeria_common::Vector3::new(20.0, 0.0, 0.0));
+        // NM-T06a: not a turning test
+        crate::cell::service::npc_ai::face_first_leg(npc);
     }
 
     npc_movement_tick(&mut mgr);
@@ -106,6 +110,8 @@ fn npc_stops_at_final_waypoint() {
         npc.move_speed = 20.0; // overshoots the only waypoint
         npc.nav_path
             .push_back(cimmeria_common::Vector3::new(5.0, 0.0, 0.0));
+        // NM-T06a: not a turning test
+        crate::cell::service::npc_ai::face_first_leg(npc);
     }
 
     npc_movement_tick(&mut mgr);
@@ -162,6 +168,8 @@ fn final_waypoint_on_the_npc_keeps_its_yaw() {
         .unwrap()
         .nav_path
         .push_back(cimmeria_common::Vector3::new(4.9, 0.0, 3.0));
+    // NM-T06a: the leg is 180 degrees off; face it so the control walks.
+    crate::cell::service::npc_ai::face_first_leg(mgr.get_entity_mut(200).unwrap());
     npc_movement_tick(&mut mgr);
     crate::cell::service::npc_ai::settle_facing(&mut mgr);
     let yaw = mgr.get_entity(200).unwrap().direction.y;
@@ -206,6 +214,8 @@ fn speed_fixture() -> (SpaceManager, u32, u32) {
         e.move_speed = 5.0;
         e.nav_path
             .push_back(cimmeria_common::Vector3::new(80.0, 0.0, 0.0));
+        // NM-T06a: not a turning test
+        crate::cell::service::npc_ai::face_first_leg(e);
     }
     (mgr, gm, npc)
 }
