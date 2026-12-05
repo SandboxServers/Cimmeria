@@ -5,7 +5,8 @@
 //! pins that; a claim the seed contradicts is listed in the NM-E24 report,
 //! and the seed is never edited here.
 //!
-//! Each pin was proven to fail by changing its expected value in this file.
+//! The ribbon Goa'uld pin was proven to fail by changing its expected ability
+//! set; the other pins are plain equality assertions on seeded values.
 mod live_db {
     use std::collections::BTreeSet;
 
@@ -181,10 +182,11 @@ mod live_db {
         }
     }
 
-    /// Fact 5: ability 559 carries effect 5310 (and effect 621, the Giza
-    /// effect id of the same ability). Both effects are on event set 289,
-    /// `AW Auto Attack Damage`, script `RangedPhysicalDamage`. No ability row
-    /// has id 621: 621 is an effect id.
+    /// Fact 5: ability 559's `effect_ids` is exactly [5310]; effect 621 is a
+    /// separate `effects` row whose `ability_id` is 559 (the Giza effect id of
+    /// the same ability). Both effects are on event set 289, `AW Auto Attack
+    /// Damage`, script `RangedPhysicalDamage`. No ability row has id 621: 621
+    /// is an effect id.
     #[tokio::test]
     async fn npc_seed_pins_ability_559_effects() {
         let pool = require_db_or_skip!();
