@@ -50,6 +50,9 @@ jobs:
         shell: pwsh
         working-directory: tools/build-lane
         run: python -m unittest test_commit_paths_sh test_commit_paths_sh_more test_merge_noff_sh test_branch_at_sh test_push_branch_sh test_rebase_onto_sh test_git_verb_parity -v
+      - name: repo-slimming tag-archive tests (temporary repositories only)
+        shell: pwsh
+        run: pwsh -NoProfile -File tools/repo-slimming/test-tag-archive.ps1
 
   shell:
     name: build-lane shell scripts (Linux)
