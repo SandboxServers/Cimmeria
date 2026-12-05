@@ -37,7 +37,7 @@ These stay on the server and never reach a client: `CELL_PUBLIC` is not a client
 |---|---|---|---|
 | Threat | Who the NPC attacks | `crates/cell-combat/src/cell/combat/threat/aggro.rs` (`generate_threat`) | No |
 | Current target | Who the NPC is hitting now | the NPC's AI state | No |
-| Damage contribution | Who did how much (for display and tuning only) | new, mirrors `addToDamageTracking` (`entityDamageList`, `squadDamageList`, `totalDamageTaken`) | No |
+| Damage contribution | Who did how much (a record; it does not drive credit, PROPOSAL; the original use is UNRESOLVED) | new, mirrors `addToDamageTracking` (`entityDamageList`, `squadDamageList`, `totalDamageTaken`) | No |
 | Ownership | Who gets credit, XP and loot | `tappedEntity`, `tappedSquad` | No |
 
 Each is declared separately in the original (ORIGINAL CLIENT VERIFIED, declared; STRONGLY INFERRED, used separately). Threat flipping to a second player never moves ownership, and ownership never changes who the NPC attacks. This is the owner's request (addendum 4 section 10, OWNER DECISION D-NM36).
@@ -48,10 +48,10 @@ Today ownership is the final blow (O01 step 5, CURRENT CIMMERIA IMPLEMENTATION).
 
 | Gate | Today | Target | Label for the target |
 |---|---|---|---|
-| Kill credit | `credited_player` is the killer or the killer's pet owner (`kill_credit.rs` 62, 104-114, 209) | the owner, or any member of the owner's squad at the tap | OWNER DECISION D-NM36; squad part STRONGLY INFERRED |
+| Kill credit | `credited_player` is the killer or the killer's pet owner (`kill_credit.rs` 62, 104-114, 209) | the owner, or a member of the owner's squad (who counts after a join or leave: batch items 1 and 2) | OWNER DECISION D-NM36; squad part STRONGLY INFERRED |
 | XP | The killer alone, scaled for pets (`death/side_effects.rs` 95, 302-340) | the owner, or the squad through a per-member award (`awardSquadXP` shape) | STRONGLY INFERRED; the split is batch item 4 |
 | Loot | One shared corpse list, first come first served (`loot_lists.rs` 1-11, 19-46; take at `interactions/loot/mod.rs` 118-148) | per-player eligibility: the owner, or the squad per squad loot mode (Round Robin or Free For All) | STRONGLY INFERRED (`spawnLoot` player and squad lists, `onSquadLooterResponse`) |
-| Quest credit | `EntityDeath` raised for the credited player only (`kill_credit.rs`; `event_dispatch/lifecycle/mod.rs` 189) | the owner and the squad at the tap; others per batch item 3 | STRONGLY INFERRED (feedback 136/137 test the tapped players) |
+| Quest credit | `EntityDeath` raised for the credited player only (`kill_credit.rs`; `event_dispatch/lifecycle/mod.rs` 189) | the owner and the owner's squad (batch items 1 and 2); others per batch item 3 | STRONGLY INFERRED (feedback 136/137 test the tapped players) |
 | Tapper's aggression override | none | a timed per-player override for the tapped squad (`onOverrideAggressionToTappedEntities`); needs NM-O04's answer on whether the client colours by it | ORIGINAL CLIENT VERIFIED (the calls); link UNRESOLVED |
 | Squad loot mode | stored and broadcast, never read by loot (`squad/registry.rs` 14-40) | read by the loot gate above | CURRENT CIMMERIA IMPLEMENTATION; target PROPOSAL |
 
@@ -96,7 +96,7 @@ One row per O01 step 6 row. "Owner?" is yes where the owner must answer (section
 | Case | Proposed rule | Label | Owner? |
 |---|---|---|---|
 | First hit versus most damage | First hit | OWNER DECISION D-NM36 | Done |
-| Simultaneous first hits | Lowest entity id wins within one tick | PROPOSAL; UNRESOLVED | yes [10] |
+| Simultaneous first hits | The hit the cell processes first (no tiebreak rule; batch item 10, recommendation b) | PROPOSAL; UNRESOLVED | yes [10] |
 | Misses, resists, zero damage | Do not own | PROPOSAL; UNRESOLVED | yes [11] |
 | Debuffs, healing, support | Do not own | PROPOSAL; UNRESOLVED | yes [12] |
 | Damage over time, area attacks | A tick that deals damage owns; the DoT's caster is the attacker | PROPOSAL; UNRESOLVED | yes [13] |
@@ -125,7 +125,7 @@ BlockedDecision (owner). NM-O03 does not start until these are answered. No rule
 6. **Owner out of range.** (a) No effect. (b) Releases after a timeout. (c) Releases at a distance. Recommend (b); give the number in item 9.
 7. **Disconnect.** (a) Treat as death. (b) Release after the same timeout as item 6. (c) Hold for a short grace period. Recommend (b).
 8. **Leash and reset.** When the NPC resets to its spawn, ownership (a) always clears, (b) clears only when the whole threat table is empty. Recommend (a).
-9. **Ownership expiry time.** A single timeout in seconds with no owner damage or presence. No original value is known. Recommend 30 seconds, tunable from a seed.
+9. **Ownership expiry time.** (a) No expiry (release only by items 5 to 8). (b) One timeout in seconds with no owner damage or presence, from a seed. No original value is known. Recommend (b) with a 30 second starting value (PROPOSAL, tunable from a seed).
 10. **Simultaneous first hits.** (a) Lowest entity id. (b) The hit processed first by the cell. (c) Random. Recommend (b); it needs no extra rule.
 11. **Misses and zero damage.** (a) Do not own. (b) A miss owns once it aggros the NPC. Recommend (a).
 12. **Heals and buffs.** (a) Do not own. (b) Own if the support target is in combat with the NPC. Recommend (a), since the first hit rule says damaging.
@@ -136,8 +136,6 @@ BlockedDecision (owner). NM-O03 does not start until these are answered. No rule
 17. **Id kind.** Entity id at the tap and DBID for loot (the recommendation, section 3), or DBID throughout. Recommend the first.
 
 Doing nothing on items 1 to 9 keeps the section 5 gates unwired; NM-O03 cannot be specified without them.
-
-D-NM58 and D-NM59 (ScavDog foot sliding, Ancient Drone 81 placeholder clips) are not produced by this packet; their owner questions live in [work-packets-x6.md section 12](../work-packets-x6.md#12-decisions-raised-at-the-x6-gates) and are untouched.
 
 ## Not tested
 
