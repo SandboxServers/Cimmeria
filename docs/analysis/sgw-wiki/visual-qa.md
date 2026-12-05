@@ -98,11 +98,11 @@ page-enricher -> fact-checker + style-reviewer
 
 | Agent | Model | Job |
 |---|---|---|
-| `visual-qa` (new) | Haiku | Runs the Playwright suite on a draft or a PR, collects the inspection results and the screenshots, writes the report |
+| `visual-qa` (new) | none (a script) | Runs the Playwright suite on a draft or a PR, collects the inspection and workflow results and the screenshots, writes the report |
 | `design-reviewer` (existing) | Sonnet, read-only | Reads the screenshots for template and skin PRs and approves or rejects baseline changes |
 | `page-enricher` or the reviewer | Sonnet | The design glance on content screenshots (§ 3.1) |
 
-The visual-QA step becomes **launch gate 9** in [security-design.md](security-design.md): the matrix and the inspections run green on the specimen set before the wiki opens. *Low (design).*
+The visual-QA step becomes **launch gate 9** in [security-design.md](security-design.md): the matrix and the inspections run green on the specimen set, and the workflow checks in § 2 pass, before the wiki opens. *Low (design).*
 
 ## 6. What is not tested
 

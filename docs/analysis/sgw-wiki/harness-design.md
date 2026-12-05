@@ -41,7 +41,7 @@ Cimmeria's harness is documented in [ai-sdlc.md](../../agents/ai-sdlc.md) and [a
 
 ## 3. Roster
 
-Each agent is a file in the wiki repo's `.claude/agents/`, with a fixed tool set and model. "Live" means it can write to the public wiki through its own bot account (§5).
+Each agent is a file in the wiki repo's `.claude/agents/`, with a fixed tool set and model. "Live" means its output reaches the public wiki through the publisher or another scripted bot (§5); no model holds a wiki credential.
 
 ### Steering
 
@@ -58,8 +58,8 @@ Each agent is a file in the wiki repo's `.claude/agents/`, with a fixed tool set
 | `page-enricher` | Sonnet | The "flair and flourish" pass (D-W18): lead paragraphs, context and lore links, readable structure, internal links, "see also". Keeps every citation, adds no claim without one | Same drafts | no |
 | `fact-checker` | Sonnet, read-only | Checks every claim against its citation, the seed, `docs/` and RE findings; checks provenance labels (`RECONSTRUCTED`, `CIMMERIA`) and "never call it original or retail" | Review report | no |
 | `style-reviewer` | Sonnet, read-only | Checks the draft against the house style guide and the article-type layout; numbered fix notes | Review report | no |
-| `visual-qa` | Haiku | Renders the draft on the review wiki across the 16-render viewport matrix and runs the inspections; a failure is a fix note ([visual-qa.md](visual-qa.md)) | Report and screenshots | no |
-| `publisher` | none (a script) | The only holder of the agents' wiki credential. Publishes an approved artifact: it accepts a content hash a reviewer approved, a destination page and a `baserevid`, and refuses anything else (§5). Records the new revision ids | The live wiki (prose namespaces and `Agent:` only) | yes, scripted |
+| `visual-qa` | none (a script; the design glance stays with the reviewer model) | Renders the draft on the review wiki across the 16-render viewport matrix, runs the inspections and workflow checks, and writes the report; a failure is a fix note ([visual-qa.md](visual-qa.md)) | Report and screenshots | no |
+| `publisher` | none (a script) | The only holder of the agents' wiki credential. Publishes an approved artifact: it accepts a content hash a reviewer approved, a destination page and a `baserevid`, and refuses anything else (§5). Records the new revision ids | The live wiki (prose namespaces, `Agent:`, and reviewed marks in `Record:`) | yes, scripted |
 
 ### Design (PR only, D-W14)
 
@@ -108,7 +108,7 @@ architect: page batch spec (article type, sources, data blocks)
   -> fact-checker + style-reviewer (Sonnet, read-only, in parallel)
        verdict fix -> a fresh page-drafter applies the notes (max 3 passes)
        verdict decision -> architect ruling
-  -> visual-qa (Haiku): 8 viewports x 2 colour modes, inspections (visual-qa.md)
+  -> visual-qa (script): 8 viewports x 2 colour modes, inspections (visual-qa.md)
   -> reviewers approve: the approval names the artifact's SHA-256, the page and its base revision
   -> publisher (script): publish exactly that content with baserevid; AbuseFilter tags it ai-agent
   -> human patrol: reviews the live revision; the publisher records a reviewed mark bound to it
@@ -133,7 +133,7 @@ All live writing goes through MediaWiki's own permission system and one determin
 | Without `autopatrol`, every agent edit shows as unpatrolled | Human patrol is the D-W13 review; the unpatrolled marker is the to-do list | high |
 | Change tag `ai-agent` enforced server-side | An AbuseFilter rule with the "tag" action tags every edit by a member of `ai-agent`, whatever the client sends. Filterable in RecentChanges and history | medium (AbuseFilter's tag action; proven at P0) |
 | Review bound to a revision | The reviewed mark ([information-architecture.md § 4](information-architecture.md#4-mediawiki-features-to-use)) records the page id, revision id, hash and reviewer, and shows only while that revision is current. The `{{AI-assisted}}` notice stays as a reader courtesy, but removing it proves nothing | low (design) |
-| Prose namespaces only | Template, Module and MediaWiki pages change only through the `sync-bot` after a merged PR (D-W14). AbuseFilter blocks `ai-agent` edits outside the content namespaces as a second layer | medium (AbuseFilter can test the namespace and the user's groups) |
+| Prose namespaces only | Template, Module and MediaWiki pages change only through the `sync-bot` after a merged PR (D-W14). AbuseFilter blocks `ai-agent` edits outside the content namespaces, `Agent:` and `Record:` as a second layer | medium (AbuseFilter can test the namespace and the user's groups) |
 | Generated blocks are the import bot's alone | An AbuseFilter rule rejects edits inside generated blocks by anyone but the import bot | medium |
 | No live moderation powers | The patrol assistant and the incident watcher have no account that can revert, block or flip a switch (D-W17). The owner's answer to the agent-limits question did not pick the rate cap or the kill switch; the group rights above already make an agent's worst case a labelled, revertible edit | low (design) |
 | One-step stop | An admin **blocks** the agent accounts and **revokes their bot passwords and OAuth consumers**, and the publisher's credential is disabled in Key Vault. Removing the `ai-agent` group is not a stop, because the accounts keep the rights every signed-in user has. The runbook `kill-switch` does all three in one script and is drilled at P0 | high (core blocks and BotPasswords), low (the script) |
@@ -142,7 +142,7 @@ All live writing goes through MediaWiki's own permission system and one determin
 **Every reference community bans or restricts this.** English Wikipedia prohibits generating or rewriting article content with an LLM (WP:NEWLLM, adopted after a March 2026 RfC), and the Weird Gloop wikis (OSRS, RS) ban generative AI for article edits ([writing-and-design.md § 1.13](writing-and-design.md#113-ai-content-policies), high). An agent-written SGW wiki is therefore a deliberate departure, and it must own that openly:
 
 - a public "How this wiki is written" page that says agents draft much of the content and humans patrol it;
-- the `ai-agent` tag and the `{{AI-assisted}}` notice on every agent edit (D-W14);
+- the `ai-agent` tag, added by AbuseFilter, on every agent edit, and the `{{AI-assisted}}` notice as a reader courtesy (D-W14);
 - a cited source for every factual claim, with no invented citations; the fact-checker rejects an uncited claim;
 - agent-written lore is never presented as official Stargate or SGW canon;
 - "verified" status (the revision-bound reviewed mark) only after a human review.

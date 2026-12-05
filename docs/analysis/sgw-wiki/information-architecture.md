@@ -23,7 +23,7 @@ A namespace is a prefix with its own rules: who may edit, whether search shows i
 | `Dev:` | 3010 | Emulator development: per-system status, contributor guides, design-intent chapters (the bible drafts). **Facts about the live code are bot-generated from the repo** ([knowledge-management-review.md § 3.2](knowledge-management-review.md)) | Signed-in users around the bot-owned blocks | yes | yes |
 | `Archive:` | 3012 | Summaries of 2006–2009 sources (dev blogs, FAQs, interviews, beta notes), each cited by Wayback URL, never copied | Signed-in users | yes | yes |
 | `Update:` | 3014 | One page per Cimmeria server release, generated from the release notes | Bot-only plus human annotations below the generated block | yes | yes |
-| `Agent:` | 3016 | Agent profiles, lessons and advice ([agent-user-pages.md](agent-user-pages.md)) | Agents and admins only (`editagentpages`); talk open | no | no |
+| `Agent:` | 3016 | Agent profiles, lessons and advice ([agent-user-pages.md](agent-user-pages.md)) | The publisher account and admins only (`editagentpages`); talk open | no | no |
 | `Calculator:` | 3018 | Interactive calculators (damage, crafting, experience, Black Market fees) built from Lua modules and repo-owned gadgets over the structured data, the OSRS pattern (D-IA1, round 8) | Through the repo, like templates | no | yes |
 | `Feedback:` | 3020 | Bug reports and suggestions from players without GitHub accounts; a moderator accepts a report and a bot files it as a GitHub issue and links back (D-IA1a) | Signed-in users; moderators triage | no | no |
 | `Map:` | per extension | Interactive maps, if DataMaps is adopted (§ 5) | Through the repo (D-W14) | no | yes |
@@ -200,7 +200,7 @@ Status banners and lifecycle templates (the GW2W pattern) apply to every type: `
 
 Bucket is adopted only if the build's first proof (P1 in the [README](README.md#order-of-work)) shows this architecture holds:
 
-1. `$wgBucketWriteEnabledNamespaces` enables one namespace only: a bot-owned source namespace (working name `Record:`, kept separate from `Data:`'s JSON pages) whose pages hold the canonical records, protected so that only the import bot can edit, move or restore them.
+1. `$wgBucketWriteEnabledNamespaces` enables one namespace only: a bot-owned source namespace (working name `Record:`, kept separate from `Data:`'s JSON pages) whose pages hold the canonical records, protected so that only the two scripted accounts (the import bot, and the publisher for reviewed marks) can edit, move or restore them. No human or model account writes there. `Record:` is a working namespace beside the 11 in § 2, `noindex` and not counted as content.
 2. Article templates and modules only read. No module reachable from an editable namespace calls `bucket.put()`.
 3. No template argument chooses which record is written (no identity substitution).
 4. Tests show a non-bot user cannot change a row by any of: editing a page, calling a module, moving a page, restoring a deleted revision, or forcing a reparse (null edit, purge, template change).
@@ -213,7 +213,7 @@ Its other weak points, and the answers:
 |---|---|
 | Beta | Pin the commit; P1 runs the specimen set and the write tests before any content is imported. Cargo is the fallback, and it is **a migration, not a module swap**: `Module:Data` hides the read side, but Cargo's tables are declared and filled by templates (`#cargo_declare`, `#cargo_store`) with their own protection model, so the write path, the schema pages, the write tests and the agents' query tools all change |
 | The external query API is not stable | Agents do not need the wiki's store to check facts. The seed in `db/resources/` is the source of truth; the import bot also publishes its export as versioned JSON (one file per page type) beside each release. Fact-checkers query that export; the wiki store only renders it. The MediaWiki MCP server's Bucket pack is used read-only for "what does the wiki currently say" |
-| Tested only on MySQL | D-IA5: run the wiki database on MySQL 8.4 LTS instead of MariaDB, or test Bucket on MariaDB 11.4 in the first packet and switch only if it fails |
+| Tested only on MySQL | D-IA5: run the wiki database on MySQL 8.4 LTS instead of MariaDB, or test Bucket on MariaDB 11.4 in P1 and switch only if it fails |
 
 Bucket's namespace is `Bucket:` (ID 9592, JSON content model). It replaces the `Data:` row in § 1 for schemas; `Data:` stays for `.tab` and `.map` JSON pages used by Chart and DataMaps.
 
@@ -342,6 +342,6 @@ Added:
 | D-IA2 | Dialog transcripts | Full generated transcripts / summaries only | **Decided (round 8): full transcripts**, indexed, with the takedown process ready. Dialog text belongs to the rights holders; OSRS's practice is a precedent, not a licence |
 | D-IA1a, D-IA1b | Player feedback; languages | See [interview-log.md](interview-log.md#round-8-every-open-decision-2026-12-05) | **Decided:** `Feedback:` with a moderator-gated bot to Issues; English only |
 | D-IA3 | Structured-data store | Bucket / Cargo / Semantic MediaWiki | Bucket, behind a `Module:Data` wrapper, **only if P1's write tests pass** (§ 3.3). Cargo otherwise, as a planned migration. *Revised 2026-12-05 after the [design review](design-review.md); the owner confirms* |
-| D-IA5 | Wiki database engine | MySQL 8.4 LTS / MariaDB 11.4 (test Bucket first) | Test Bucket on MariaDB in the first build packet; MySQL if it fails |
+| D-IA5 | Wiki database engine | MySQL 8.4 LTS / MariaDB 11.4 (test Bucket first) | Test Bucket on MariaDB in P1; MySQL if it fails |
 | D-IA6 | Extension set | As § 5.2 / smaller / larger | As § 5.2, with CirrusSearch and Chart in phase 2 |
 | D-IA4 | Page types | All 55 defined, filled by campaign / only the launch set defined | All defined; launch content decides what gets filled first |

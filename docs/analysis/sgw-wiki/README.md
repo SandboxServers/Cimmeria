@@ -3,7 +3,7 @@
 > **Type:** Explanation and plan (the dossier's entry point; nothing built)
 > **Audience:** The owner, the architect who slices the build campaigns, and anyone running them
 > **Last updated:** 2026-12-05
-> **Status:** Planned. Every owner decision is answered (interview rounds 1 to 8). Revised the same day after an outside design review ([design-review.md](design-review.md)); three refinements wait for the owner's confirmation (below). The next step is the end-to-end proof P0; no packets are written yet.
+> **Status:** Planned. Every owner decision is answered (interview rounds 1 to 8). Revised the same day after an outside design review ([design-review.md](design-review.md)); three refinements wait for the owner's confirmation (below). The next step is W1 (the repo and harness), then the end-to-end proof P0; no packets are written yet.
 
 A public MediaWiki for Stargate Worlds at `wiki.cimmeria.app`, in the style of the Guild Wars wikis: game reference, lore and the 2006–2009 archive, plus Cimmeria's reverse-engineering and development pages. It runs on its own VM on node3, behind the colo's existing Caddy. The same plan moves campaigns to GitHub Issues and slims this repository down to the server code.
 
@@ -16,7 +16,7 @@ A public MediaWiki for Stargate Worlds at `wiki.cimmeria.app`, in the style of t
 | Hosting | A hardened Debian VM on node3, its own VLAN, behind the existing colo Caddy; the VM pulls a signed release manifest from GHCR and a deterministic updater applies it with backup and rollback; no CDN | [security-design.md § 3](security-design.md#3-blast-radius-isolation-from-everything-else) |
 | Launch | Open sign-up and editing on day one; all 14 launch gates pass before the DNS record exists, and until then the edge answers only testers | [security-design.md § 12](security-design.md#12-launch-gates) |
 | Day-one content | Game reference, lore and archive, Dev and RE; player guides after; a fair-use image subset | [interview-log.md § Round 8](interview-log.md#round-8-every-open-decision-2026-12-05) |
-| Structure | 11 custom namespaces plus `Map:`, 55 page types, Bucket for structured data if its write tests pass (Cargo otherwise), a screened extension set | [information-architecture.md](information-architecture.md) |
+| Structure | 11 custom namespaces plus `Map:` and a bot-only `Record:` for structured records, 55 page types, Bucket for structured data if its write tests pass (Cargo otherwise), a screened extension set | [information-architecture.md](information-architecture.md) |
 | Live facts | Pages about what Cimmeria does today are generated from the repo, never hand-written | [knowledge-management-review.md](knowledge-management-review.md) |
 | Quality | Playwright checks at 8 viewports in 2 colour modes on every content and template change | [visual-qa.md](visual-qa.md) |
 | Writing | Terse reference body, lively lead; evidence tiers on every claim | [writing-and-design.md](writing-and-design.md), [data-provenance-and-credits.md](data-provenance-and-credits.md) |
@@ -43,16 +43,16 @@ Each row is a campaign for the `architect`. The wiki track and the slimming trac
 | # | Campaign | Delivers | Depends on |
 |---|---|---|---|
 | W1 | Wiki repo and harness | The public `cimmeria-wiki` repo (name proposed), its agents and skills, CI on GitHub-hosted runners, the pinned image build to GHCR, the release manifest | Owner creates the repo |
-| **P0** | **End-to-end proof** (added by the design review; before any bulk work) | On a private stack nobody else can reach: both sign-in providers; one sourced ability page carrying the five provenance fields; one community edit; one queued upload that stays unreachable until approved (gate 13); one hash-approved campaign packet dispatched and voided by a later edit; one lesson published, pinned and loaded by hash; one upgrade through the updater, then a restore; the kill-switch drill; the Haiku/Sonnet prose benchmark on a few representative pages | W1 |
+| **P0** | **End-to-end proof** (added by the design review; before any bulk work) | On a private stack nobody else can reach: both sign-in providers; one sourced ability page carrying the five provenance fields; one community edit; one queued upload that stays unreachable until approved (gate 13); one hash-approved campaign packet dispatched and voided by a later edit; one lesson published, pinned and loaded by hash; one upgrade through the updater, then a restore; the kill-switch drill; the Haiku/Sonnet prose benchmark on a few representative pages. P0 builds throwaway prototypes of the updater, the upload queue, the publisher, the kill switch and the packet-approval check; W3, A0 and S1 build the real ones | W1 |
 | P1 | Structured-data write tests | The Bucket write tests in [information-architecture.md § 3.3](information-architecture.md#33-recommendation-bucket-with-the-seed-as-the-agents-fact-source); the choice between Bucket and Cargo | W1 (runs with P0) |
 | W2 | VM and network | The node3 VM, the wiki VLAN and gateway rules, the runner disk ACL, SSH over VPN, SigNoz shipping (commands below) | Plan merged (approved R5-3) |
-| W3 | MediaWiki stack | The compose stack, extensions, sign-in, Moderation and AbuseFilter, rate limits, uploads pipeline, the updater, backups and the restore drill | W1, W2, P0 |
+| W3 | MediaWiki stack | The compose stack, extensions, sign-in, Moderation and AbuseFilter, rate limits, uploads pipeline, the `Feedback:` bot, the updater, backups and the restore drill | W1, W2, P0 |
 | W4 | Data and templates | The evidence-backed data layer and its versioned export (records with provenance, "why this value?"), the structured-data store, the 55 page-type templates, TemplateData, the visual-QA suite with workflow checks | W3, P1 |
 | W5 | Launch content | Game reference from the seed, lore and archive pages, generated `Dev:` and `RE:` pages, transcripts | W4, S8, S9a |
-| A0 | Agent pages, minimal | The `Agent:` namespace protection, the publisher, the lock file and the hash-checking loader for one agent: enough for gate 10 | W3 |
-| W6 | Launch | All 14 gates evidenced, the edge tester block removed, the DNS records | W5, A0 |
+| A0 | Agent pages, minimal | The `Agent:` namespace protection, the publisher, the lock file, the hash-checking loader for one agent and the kill-switch script: enough for gate 10 | W3 |
+| W6 | Launch | All 14 gates evidenced, the edge tester block removed, the DNS records | W5, A0, S1 (the untrusted-intake label gate 12 needs) |
 | S0–S7 | Repo slimming | As in [repo-slimming.md § 5](repo-slimming.md#5-order-of-work); `docs/drafts/` goes only after its wiki destinations are verified | In-flight campaigns closed |
-| S8 | Status export | Per-system JSON from CI with six states, defined to observed in play, against the deployed manifest | none |
+| S8 | Status export | Per-system JSON from CI with six states, defined to observed in play, with "deployed" read from the image the colo is running | none |
 | S9a | Protocol export | A typed protocol model from the Rust name tables and `.def` files; protocol pages generated; fixtures and binary observations kept as independent evidence | none |
 | S9b | Old protocol inputs removed | `doc_conformance` and the codegen read the typed model; `docs/protocol/` tables deleted | S9a |
 | A1 | Agent pages, migration | Every agent's pages and the memory migration | W6 |
@@ -83,16 +83,24 @@ foreach ($name in 'wiki', 'wiki-files') {
 }
 
 # Record each name as soon as this run creates it, so the undo deletes only those.
+# The finally block prints the list even when a later call fails.
 $created = [System.Collections.Generic.List[string]]::new()
-foreach ($name in 'wiki', 'wiki-files') {
-    az network dns record-set a create -g cimmeria -z cimmeria.app -n $name --ttl 300 | Out-Null; Assert-Az "create $name"
-    $created.Add($name)
-    az network dns record-set a add-record -g cimmeria -z cimmeria.app -n $name --ipv4-address $edge | Out-Null; Assert-Az "add-record $name"
+try {
+    foreach ($name in 'wiki', 'wiki-files') {
+        az network dns record-set a create -g cimmeria -z cimmeria.app -n $name --ttl 300 | Out-Null; Assert-Az "create $name"
+        $created.Add($name)
+        az network dns record-set a add-record -g cimmeria -z cimmeria.app -n $name --ipv4-address $edge | Out-Null; Assert-Az "add-record $name"
+    }
+} finally {
+    "created: $($created -join ', ')"      # paste this list into the W6 worknote
 }
-"created: $($created -join ', ')"      # paste this list into the W6 worknote
+```
 
-# Undo: delete only the names this run printed as created (TTL 300 so it takes effect quickly;
-# raise to 3600 once stable). Never delete a name the run did not create.
+Undo, run separately and only if needed, in the same session or with `$created` set from the printed list. It deletes only the names that run created (TTL 300 so it takes effect quickly; raise to 3600 once stable).
+
+```powershell
+$ErrorActionPreference = 'Stop'
+function Assert-Az([string]$what) { if ($LASTEXITCODE -ne 0) { throw "az failed: $what" } }
 foreach ($name in $created) {
     az network dns record-set a delete -g cimmeria -z cimmeria.app -n $name --yes; Assert-Az "delete $name"
 }
@@ -100,7 +108,7 @@ foreach ($name in $created) {
 
 ### Edge site block (W6, in the private `agent-board` repo)
 
-One block in `deploy/board-proxy/Caddyfile`, next to `board`. Certificates come from the same Azure DNS-01 setup the `board` site uses. `WIKI_UPSTREAM` (the VM's address and web port on the wiki VLAN) lives in the proxy's untracked env file.
+One block in `deploy/board-proxy/Caddyfile`, next to `board`. Certificates come from the same Azure DNS-01 setup the `board` site uses. `WIKI_UPSTREAM` (the VM's address and web port on the wiki VLAN) and, until launch, `WIKI_TESTERS` (space-separated CIDRs of the testers) live in the proxy's untracked env file.
 
 ```caddy
 wiki.cimmeria.app, wiki-files.cimmeria.app {
@@ -115,7 +123,7 @@ wiki.cimmeria.app, wiki-files.cimmeria.app {
 }
 ```
 
-Install with the board's own tooling: `deploy/deploy.sh diff proxy`, review, then `deploy/deploy.sh apply proxy`. Undo: remove the block and apply again. The inner Caddy on the VM trusts only the edge's address for forwarded headers (launch gate 2). The 6 MB limit is the 5 MB upload cap plus form overhead; any larger sysop-only import limit lives in the inner Caddy behind login. Before `apply`, run `caddy validate` with the proxy's env loaded, so an unset `WIKI_UPSTREAM` can't take the board down.
+Install with the board's own tooling: `deploy/deploy.sh diff proxy`, review, then `deploy/deploy.sh apply proxy`. Undo: remove the block and apply again. The inner Caddy on the VM trusts only the edge's address for forwarded headers (launch gate 2). The 6 MB limit is the 5 MB upload cap plus form overhead; any larger sysop-only import limit lives in the inner Caddy behind login. Before `apply`, run `caddy validate` with the proxy's env loaded, so an unset `WIKI_UPSTREAM` or `WIKI_TESTERS` can't take the board down.
 
 **Testing the gates before DNS exists.** Gates 2, 3, 9 and 13 need traffic through the edge. A missing DNS record is not access control: anyone who sends the right `Host` header to the edge address reaches the site, and certificate transparency logs publish the name as soon as the certificate is issued. So until launch the site block carries a tester gate in front of `reverse_proxy`: a `remote_ip` allowlist of the testers' addresses (the WireGuard road-warrior network), or `basic_auth` with a credential from `cimmeria-kv`. Test from a workstation with `curl --resolve wiki.cimmeria.app:443:<edge>` and the same for `wiki-files`, and check that a request from outside the allowlist gets 403. The certificate is issued by DNS-01, which needs no A record. W6 removes the tester gate and creates the DNS records last.
 

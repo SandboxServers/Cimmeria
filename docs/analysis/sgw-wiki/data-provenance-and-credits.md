@@ -46,7 +46,7 @@ Today's seed holds 133,383 rows.
 
 ## 4. Credit line for the wiki
 
-> Game data decoded from CME's cooked client data and partly reconstructed by **Project Giza**; extended and corrected by **Cimmeria**. The cooked data files the game client caches are CME's own 2008 cook; the server's values are checked against them field by field where the wiki says so.
+> Game data decoded from CME's cooked client data and partly reconstructed by **Project Giza**; extended and corrected by **Cimmeria**. The cooked data files the game client caches are CME's own 2008 cook; the import bot will compare the server's values with them field by field, and a page says a value matches only where that field is marked `matched` (not yet done for any table).
 
 What the credits page should say Giza did:
 
@@ -64,14 +64,14 @@ Provenance is therefore not one label but five fields, recorded per record and, 
 |---|---|---|
 | **Origin** | `CME` / `Giza` / `Cimmeria` | An ability's damage edited by Cimmeria: origin `Cimmeria` for that field, `CME` for its name |
 | **Evidence** | PAK entry (file and entry name), SQL key at a commit, binary observation (address), test (name) | `CookedDataAbilities.pak:1234.xml`; `db/resources/...sql` at `abc1234` |
-| **Confidence** | `observed` (the value was compared with the evidence) / `inferred` (the table matches, the value was not compared) / `unresolved` | Everything in § 2 today is `inferred` until the import bot compares values with the PAK entries |
+| **Verification** | `matched` (the value was compared with the evidence and agrees) / `inferred` (the table matches, the value was not compared) / `unresolved` | Everything in § 2 today is `inferred` until the import bot compares values with the PAK entries |
 | **Applicability** | Client build, server release, content revision | QA client 2008-12-11; Cimmeria release; seed commit |
-| **Playability** | `present in files` / `implemented` / `tested` / `deployed` | Present in the PAKs is not playable; implemented on `main` is not deployed |
+| **Playability** | The S8 states ([repo-slimming.md § 5](repo-slimming.md#5-order-of-work)): `defined` / `implemented` / `tested` / `released` / `deployed` / `observed in play`; present in the client files is `defined` | Present in the PAKs is not playable; implemented on `main` is not deployed |
 
 Rules for pages:
 
-- The import bot compares each generated value with its PAK entry where one exists, and writes `observed` only when they match. A mismatch marks the field `Cimmeria` or `unresolved`, never `CME`.
-- A page may say a value "matches CME's cooked client data" only for `observed` fields. It never says "original", "retail" or "2009".
+- The import bot compares each generated value with its PAK entry where one exists, and writes `matched` only when they agree. A mismatch marks the field `Cimmeria` or `unresolved`, never `CME`.
+- A page may say a value "matches CME's cooked client data" only for `matched` fields. It never says "original", "retail" or "2009".
 - History pages keep three separate states that the playability field alone does not cover: **present in the client files**, **playable in the 2009 beta** (only with an archive source), and **cut** (in the files, with evidence it never shipped).
 - The import bot writes all five fields with every generated block, so the label follows the data rather than an editor's memory; the "why this value?" panel ([design-review.md § 3](design-review.md#3-what-the-review-added)) reads them.
 
