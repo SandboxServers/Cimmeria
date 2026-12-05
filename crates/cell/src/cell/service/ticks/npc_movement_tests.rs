@@ -133,7 +133,7 @@ fn npc_stops_at_final_waypoint() {
 /// Revert-proof: restoring the unconditional `dx.atan2(dz)` gives yaw 0.
 #[test]
 fn final_waypoint_on_the_npc_keeps_its_yaw() {
-    use std::f32::consts::FRAC_PI_2;
+    use std::f32::consts::{FRAC_PI_2, FRAC_PI_6};
     let mut mgr = SpaceManager::new(1);
     let xml = r#"<?xml version="1.0"?><Spaces><Space WorldName="Castle" Instanced="false" MinX="-800" MaxX="800" MinY="-800" MaxY="800" /></Spaces>"#;
     mgr.parse_spaces_xml(xml).unwrap();
@@ -168,8 +168,9 @@ fn final_waypoint_on_the_npc_keeps_its_yaw() {
         .unwrap()
         .nav_path
         .push_back(cimmeria_common::Vector3::new(4.9, 0.0, 3.0));
-    // NM-T06a: the leg is 180 degrees off; face it so the control walks.
-    crate::cell::service::npc_ai::face_first_leg(mgr.get_entity_mut(200).unwrap());
+    // NM-T06a: start 30 degrees off the leg (inside the gate) so the control still turns.
+    mgr.get_entity_mut(200).unwrap().direction =
+        cimmeria_common::Vector3::new(0.0, -FRAC_PI_2 + FRAC_PI_6, 0.0);
     npc_movement_tick(&mut mgr);
     crate::cell::service::npc_ai::settle_facing(&mut mgr);
     let yaw = mgr.get_entity(200).unwrap().direction.y;
