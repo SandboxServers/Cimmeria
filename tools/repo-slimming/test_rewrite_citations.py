@@ -82,6 +82,29 @@ class RewriteTests(unittest.TestCase):
         text = (repo / "src/x.rs").read_text(encoding="utf-8")
         self.assertEqual(text, f"// see {PERMALINK_BLOB}\n")
 
+    def test_hash_comment_rewritten(self) -> None:
+        repo = tagged_repo(self, {"a.sh": "# see docs/analysis/foo/README.md\n"})
+        done = run_rewrite(repo, OLD, "--tag", TAG, "--apply")
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        text = (repo / "a.sh").read_text(encoding="utf-8")
+        self.assertEqual(text, f"# see {PERMALINK_BLOB}\n")
+
+    def test_cli_flag_left_manual(self) -> None:
+        source = "python t.py --out docs/analysis/foo/README.md\n"
+        repo = tagged_repo(self, {"ci/run.ps1": source})
+        done = run_rewrite(repo, OLD, "--tag", TAG, "--apply")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("MANUAL", done.stdout)
+        self.assertEqual((repo / "ci/run.ps1").read_bytes(), source.encode("utf-8"))
+
+    def test_rust_raw_string_left_manual(self) -> None:
+        source = 'let a = r#"docs/analysis/foo/README.md"#;\n'
+        repo = tagged_repo(self, {"src/x.rs": source})
+        done = run_rewrite(repo, OLD, "--tag", TAG, "--apply")
+        self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+        self.assertIn("MANUAL", done.stdout)
+        self.assertEqual((repo / "src/x.rs").read_bytes(), source.encode("utf-8"))
+
     def test_generated_block_untouched(self) -> None:
         block = "<!-- gen:counts -->\nsee docs/analysis/foo/README.md\n<!-- /gen:counts -->\n"
         repo = tagged_repo(self, {"docs/guides/a.md": block})

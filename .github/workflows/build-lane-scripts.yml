@@ -4,16 +4,19 @@ name: build-lane-scripts
 # every agent and session compiles through. Its Python tests run in `ci`;
 # this covers the PowerShell twins' own tests (test-*.ps1) on Windows, and the
 # .sh twins on Linux (bash -n, shellcheck and the Python tests that drive them).
+# Windows also runs tools/repo-slimming/test-tag-archive.ps1 (temporary repos only).
 
 on:
   push:
     branches: [main]
     paths:
       - 'tools/build-lane/**'
+      - 'tools/repo-slimming/**'
       - '.github/workflows/build-lane-scripts.yml'
   pull_request:
     paths:
       - 'tools/build-lane/**'
+      - 'tools/repo-slimming/**'
       - '.github/workflows/build-lane-scripts.yml'
 
 concurrency:

@@ -116,6 +116,19 @@ class CitationFormTests(unittest.TestCase):
         hits = self.forms(files, "docs/analysis/foo/", ("docs/analysis/bar/",))
         self.assertEqual(hits, [("docs/x.md", "absolute", "docs/analysis/foo/README.md")])
 
+    def test_unicode_line_separator_no_crash(self) -> None:
+        hits = self.forms({"docs/x.md": "a docs/analysis/foo/README.md b\n"}, "docs/analysis/foo/")
+        self.assertEqual(hits, [("docs/x.md", "absolute", "docs/analysis/foo/README.md")])
+
+    def test_non_ascii_path_found(self) -> None:
+        hits = self.forms({"docs/café.md": "see docs/analysis/foo/README.md\n"}, "docs/analysis/foo/")
+        self.assertEqual(hits, [("docs/café.md", "absolute", "docs/analysis/foo/README.md")])
+
+    def test_deleted_unstaged_md_skipped(self) -> None:
+        repo = make_repo(self, {"docs/a.md": "[x](analysis/foo/README.md)\n"})
+        (repo / "docs/a.md").unlink()
+        self.assertEqual(find_citations(repo, "docs/analysis/foo/"), [])
+
 
 class OwnershipTests(unittest.TestCase):
     """The ownership register and the blocked column."""

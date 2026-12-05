@@ -78,6 +78,12 @@ class ArchiveLedgerTests(unittest.TestCase):
         done = run(root, "foo", "--owned", str(tsv), "--out", str(out), "--ref", "HEAD")
         self.assertEqual(done.returncode, 0, done.stderr)
 
+    def test_slug_with_dotdot_refused(self) -> None:
+        root = make_repo(self, {"docs/analysis/foo/README.md": "# foo\n"})
+        tsv = write_tsv(root, ["foo\tclosed\tdocs/analysis/foo/\tPR"])
+        done = run(root, "foo..bar", "--owned", str(tsv), "--out", str(root / "out"), "--ref", "HEAD")
+        self.assertEqual(done.returncode, 2, done.stderr)
+
     def test_tag_sha_is_last_folder_commit(self) -> None:
         root = make_repo(self, {"docs/analysis/foo/README.md": "# foo\n"})
         folder_sha = _git(root, "rev-parse", "HEAD")

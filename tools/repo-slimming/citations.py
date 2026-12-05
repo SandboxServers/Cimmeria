@@ -36,7 +36,9 @@ class Citation:
 
 def _git(repo: Path, *args: str, ok: tuple[int, ...] = (0,)) -> bytes:
     """Run git in repo and return its stdout; a return code outside ok raises."""
-    done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, check=False)
+    done = subprocess.run(
+        ["git", "-c", "core.quotePath=off", "-C", str(repo), *args], capture_output=True, check=False
+    )
     if done.returncode not in ok:
         detail = done.stderr.decode("utf-8", "replace").strip()
         raise RuntimeError(f"git {' '.join(args)} failed: {detail}")
@@ -112,8 +114,10 @@ def _relative_hits(repo: Path, old: str, skip: Sequence[str]) -> list[Citation]:
     for rel in listed.split("\0"):
         if not rel or _skipped(rel, skip):
             continue
+        if not (repo / rel).is_file():
+            continue
         folder = posixpath.dirname(rel)
-        lines = (repo / rel).read_bytes().decode("utf-8", "replace").splitlines()
+        lines = (repo / rel).read_bytes().decode("utf-8", "replace").split("\n")
         for number, line in enumerate(lines, 1):
             for link in LINK.finditer(line):
                 raw = link.group(1).split("#", 1)[0]
@@ -136,8 +140,11 @@ def find_citations(repo: Path, old: str, exclude: Sequence[str] = ()) -> list[Ci
     patterns = ["-e", old] + (["-e", back] if back != old else [])
     listing = _git(repo, "grep", "-n", "-I", "-F", *patterns, ok=(0, 1))
     found: dict[tuple[str, int, str], Citation] = {}
-    for row in listing.decode("utf-8", "replace").splitlines():
+    for row in listing.decode("utf-8", "replace").split("\n"):
+        if not row:
+            continue
         file, number, line = row.split(":", 2)
+        line = line.rstrip("\r")
         if _skipped(file, skip):
             continue
         for form, target in _scan_line(line, old):

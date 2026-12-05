@@ -31,9 +31,9 @@ function Stop-Refused([string]$reason) {
     exit 2
 }
 
-if ($Name -cnotmatch '^archive/(ledger/[a-z0-9][a-z0-9.-]{0,62}|legacy-cpp)$') { Stop-Refused "bad-tag-name ($Name)" }
-if ($Name.Contains('..') -or (($Name -split '/') | Where-Object { $_.EndsWith('.lock') })) { Stop-Refused "bad-tag-name ($Name)" }
-if ($Sha -cnotmatch '^[0-9a-f]{40}$') { Stop-Refused 'sha-not-full-40-hex' }
+if ($Name -cnotmatch '^archive/(ledger/[a-z0-9][a-z0-9.-]{0,62}|legacy-cpp)\z') { Stop-Refused "bad-tag-name ($Name)" }
+if ($Name.Contains('..') -or $Name.EndsWith('.') -or (($Name -split '/') | Where-Object { $_.EndsWith('.lock') })) { Stop-Refused "bad-tag-name ($Name)" }
+if ($Sha -cnotmatch '^[0-9a-f]{40}\z') { Stop-Refused 'sha-not-full-40-hex' }
 
 $type = (& git -C $C cat-file -t $Sha 2>$null | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or $type -ne 'commit') { Stop-Refused 'no-such-commit' }

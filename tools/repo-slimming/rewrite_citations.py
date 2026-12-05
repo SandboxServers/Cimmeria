@@ -24,7 +24,7 @@ from citations import MAX_TEXT, find_citations, owner_of, owners
 
 GITHUB = "https://github.com/SandboxServers/Cimmeria"
 REWRITE_SUFFIXES = (".md", ".txt")
-COMMENT = re.compile(r"(?<!:)//|#|--|<!--")
+COMMENT = re.compile(r"(?<![:\w])//|(?:^|(?<=\s))(?:#|--)(?=\s)|<!--")
 GEN_OPEN = re.compile(r"<!--\s*gen:[\w.-]+\s*-->")
 GEN_CLOSE = re.compile(r"<!--\s*/gen:[\w.-]+\s*-->")
 URL = re.compile(r"https://github\.com/SandboxServers/Cimmeria/(?:blob|tree)/(?:main|HEAD)/\Z")

@@ -21,12 +21,12 @@ REPO_URL = "https://github.com/SandboxServers/Cimmeria"
 BODY_CAP = 65536  # the issue body never exceeds this many characters
 ROW = re.compile(r"^\|\s*\**([A-Z]{2,4}-\d{2,3}[a-z]?)")
 DONE = ("Done", "Integrated", "Merged")
-SLUG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+SLUG = re.compile(r"[a-z0-9][a-z0-9.-]{0,62}")
 
 
-def _git(*args: str) -> bytes:
-    """Run git in the current directory and return its stdout; a failure raises."""
-    done = subprocess.run(["git", *args], capture_output=True, check=False)
+def _git(repo: str, *args: str) -> bytes:
+    """Run git in repo (its top-level folder) and return its stdout; a failure raises."""
+    done = subprocess.run(["git", "-C", repo, *args], capture_output=True, check=False)
     if done.returncode != 0:
         detail = done.stderr.decode("utf-8", "replace").strip()
         raise RuntimeError(f"git {' '.join(args)} failed: {detail}")
@@ -46,14 +46,14 @@ def open_rows(tsv: Path, slug: str) -> list[str]:
     return rows
 
 
-def checklist(sha: str, folder: str) -> str:
+def checklist(repo: str, sha: str, folder: str) -> str:
     """One checkbox per packet row in the folder's top-level Markdown files, as they stand at sha."""
     items = []
-    listing = _git("ls-tree", "--name-only", sha, "--", folder + "/").decode("utf-8")
+    listing = _git(repo, "ls-tree", "--name-only", sha, "--", folder + "/").decode("utf-8")
     for path in listing.splitlines():
         if not path.endswith(".md") or "/" in path[len(folder) + 1 :]:
             continue
-        text = _git("show", f"{sha}:{path}").decode("utf-8", "replace")
+        text = _git(repo, "show", f"{sha}:{path}").decode("utf-8", "replace")
         for line in text.splitlines():
             match = ROW.match(line)
             if not match:
@@ -64,12 +64,12 @@ def checklist(sha: str, folder: str) -> str:
     return "\n".join(items) + ("\n" if items else "")
 
 
-def readme(sha: str, folder: str) -> str:
+def readme(repo: str, sha: str, folder: str) -> str:
     """The folder's README.md at sha, or an empty string when it has none."""
-    listing = _git("ls-tree", "--name-only", sha, "--", f"{folder}/README.md").decode("utf-8")
+    listing = _git(repo, "ls-tree", "--name-only", sha, "--", f"{folder}/README.md").decode("utf-8")
     if not listing.strip():
         return ""
-    return _git("show", f"{sha}:{folder}/README.md").decode("utf-8", "replace")
+    return _git(repo, "show", f"{sha}:{folder}/README.md").decode("utf-8", "replace")
 
 
 def build_body(head: str, text: str, tree: str) -> str:
@@ -91,10 +91,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True, help="directory for the three files")
     parser.add_argument("--ref", default="origin/main", help="commit the folder is read at")
     args = parser.parse_args(argv)
-    if not SLUG.fullmatch(args.slug):
+    if not SLUG.fullmatch(args.slug) or ".." in args.slug or args.slug.endswith((".", ".lock")):
         parser.error(f"not a campaign slug: {args.slug!r}")
+    if args.ref.startswith("-"):
+        parser.error(f"--ref must not start with '-': {args.ref!r}")
 
     try:
+        repo = _git(".", "rev-parse", "--show-toplevel").decode("utf-8").strip()
         rows = open_rows(args.owned, args.slug)
         if rows:
             print(f"archive_ledger: refused: {args.slug} is not closed:", file=sys.stderr)
@@ -102,7 +105,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  {row}", file=sys.stderr)
             return 1
         folder = f"docs/analysis/{args.slug}"
-        sha = _git("log", "-1", "--format=%H", args.ref, "--", folder).decode("utf-8").strip()
+        sha = _git(repo, "log", "-1", "--format=%H", args.ref, "--", folder).decode("utf-8").strip()
         if not re.fullmatch(r"[0-9a-f]{40}", sha):
             print(f"archive_ledger: no commit of {args.ref} touches {folder}", file=sys.stderr)
             return 1
@@ -112,9 +115,9 @@ def main(argv: list[str] | None = None) -> int:
         head = (
             f"# Archive: {args.slug} campaign ledger\n\n"
             f"Tag `{tag}` at `{sha}`. Tree: {tree}\n\n"
-            f"## Packets\n\n{checklist(sha, folder)}\n## README\n\n"
+            f"## Packets\n\n{checklist(repo, sha, folder)}\n## README\n\n"
         )
-        body = build_body(head, readme(sha, folder), tree)
+        body = build_body(head, readme(repo, sha, folder), tree)
 
         args.out.mkdir(parents=True, exist_ok=True)
         (args.out / f"{args.slug}.tag.txt").write_bytes(f"{tag}\n{sha}\n".encode("utf-8"))

@@ -60,7 +60,7 @@ try {
     & git -C $main tag archive/ledger/local-only $first
 
     # --- refusals -----------------------------------------------------------------------
-    foreach ($bad in 'archive/ledger/Foo', 'archive/other/x', 'archive/legacy-cpp/x', 'archive/ledger/a..b', 'archive/ledger/a.lock', 'archive/ledger/-x') {
+    foreach ($bad in 'archive/ledger/Foo', 'archive/other/x', 'archive/legacy-cpp/x', 'archive/ledger/a..b', 'archive/ledger/a.lock', 'archive/ledger/-x', 'archive/ledger/a.', "archive/legacy-cpp`n") {
         $r = Invoke-Tag $main $bad $first
         Check ($r.code -eq 2 -and $r.out -match 'bad-tag-name') "refuses the name '$bad' (exit $($r.code))"
     }
