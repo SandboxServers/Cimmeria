@@ -110,38 +110,6 @@ pub fn sgwgame_dir(documents: &Path) -> PathBuf {
         .fold(documents.to_path_buf(), |p, s| p.join(s))
 }
 
-/// `<profile>\Documents\My Games\Firesky\SGWGame\Logs`: where an instance's
-/// own client logs (`Launch.log`, `Appearance.log`, `Interface.log`) land. A
-/// named instance never writes the real folder's `Logs`, so a bundle that
-/// reads the real folder sees stale or empty files (NM-V09).
-pub fn logs_dir(profile: &Path) -> PathBuf {
-    sgwgame_dir(&profile.join("Documents")).join("Logs")
-}
-
-/// Copy every file in an instance's `Logs` into `dest`, returning each file's
-/// name and copied size. The client holds these open with read-only sharing
-/// for its whole life; `std::fs` opens with full sharing, so a live read works
-/// but sees only what the client has flushed. A missing folder is an empty
-/// result, not an error.
-pub fn snapshot_logs(profile: &Path, dest: &Path) -> std::io::Result<Vec<(String, u64)>> {
-    let src = logs_dir(profile);
-    let mut out = Vec::new();
-    if !src.is_dir() {
-        return Ok(out);
-    }
-    std::fs::create_dir_all(dest)?;
-    for entry in std::fs::read_dir(&src)? {
-        let entry = entry?;
-        if entry.file_type()?.is_file() {
-            let name = entry.file_name().to_string_lossy().into_owned();
-            let bytes = std::fs::copy(entry.path(), dest.join(&name))?;
-            out.push((name, bytes));
-        }
-    }
-    out.sort();
-    Ok(out)
-}
-
 /// What [`seed`] did.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Seeded {
@@ -404,7 +372,6 @@ fn prepare_from(
             };
             tracing::info!(target: "lab.instance", event = "user_dir_ready", instance = label,
                 seeded, files, bytes, profile = %profile.display(),
-                logs = %logs_dir(&profile).display(),
                 "lab client gets its own Firesky folder");
             Some((
                 USER_PROFILE_ENV.to_string(),

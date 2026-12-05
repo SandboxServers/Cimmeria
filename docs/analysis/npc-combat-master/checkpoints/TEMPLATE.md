@@ -22,7 +22,7 @@ Fill once per record, from the files named; `unknown` where a field cannot be re
 | Client build (the `SGW.exe` version and the patch manifest id) | `<value>` or `not recorded` |
 | Client patches loaded, each with its lab-load file | `<id: lab/...>` or `none` |
 | Lab sessions in the window, each with its results file and C19 fields | `<lab/...>` or `none in window` |
-| Client log bytes per lab bundle (0 bytes is a defect, NM-V09) | `<n>` or `none in window` |
+| Client log bytes per lab bundle (0 bytes in the instance profile Logs is a defect, NM-V09; Launch.log alone is near-empty by design) | `<n>` or `none in window` |
 | "Queued to base" vs "received by the client" | stated per row; queued is never receipt |
 
 ## Missing checkpoints

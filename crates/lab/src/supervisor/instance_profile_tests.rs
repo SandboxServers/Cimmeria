@@ -443,23 +443,3 @@ fn a_shared_folder_fallback_never_applies_the_overrides() {
         STOCK_INI
     );
 }
-
-#[test]
-fn instance_logs_live_in_the_profile_and_snapshot_while_held_open() {
-    let tmp = tempfile::tempdir().unwrap();
-    let profile = tmp.path().join("profile");
-    assert!(logs_dir(&profile).starts_with(&profile));
-    let dest = tmp.path().join("bundle");
-    assert!(snapshot_logs(&profile, &dest).unwrap().is_empty());
-
-    // The client keeps the file open for writing while the lab reads it.
-    let log = logs_dir(&profile).join("Launch.log");
-    write(&log, "Log file open\n");
-    let _held = std::fs::OpenOptions::new().append(true).open(&log).unwrap();
-    let got = snapshot_logs(&profile, &dest).unwrap();
-    assert_eq!(got, vec![("Launch.log".to_string(), 14)]);
-    assert_eq!(
-        std::fs::read_to_string(dest.join("Launch.log")).unwrap(),
-        "Log file open\n"
-    );
-}
