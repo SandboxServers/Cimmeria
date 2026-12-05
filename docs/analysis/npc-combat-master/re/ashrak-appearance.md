@@ -108,7 +108,7 @@ What A15 means:
 
 ## Hand-off
 
-- NM-D15 stays blocked. Nothing here changes D15-F1 or the owner options in [ashrak-weapon.md](ashrak-weapon.md).
+- NM-D15 is not unblocked by this packet (NM-D44b is done; whether it moves is the orchestrator's call, see the last section). Nothing here changes D15-F1 or the owner options in [ashrak-weapon.md](ashrak-weapon.md).
 - NM-D44b (workbooks and images Y-C010..012) may add historical evidence. Under OD-2 that evidence would still have to meet the bar in "The current look" before any row changes. It did not meet that bar (next section).
 - R3 (female body sets on the `AR_G_Ashrak` seed rows) is a seed reconstruction the client does not support. It does not affect template 211, so it is recorded here and not changed.
 
@@ -161,7 +161,7 @@ Both workbooks transcribe repo seeds at pinned commits (`4b8dea9f2`, the 2026-03
 - **No template in either snapshot wears an Ashrak part.** Neither `Component Library` (legacy) nor `Cimmeria Component Map` lists an `AR_G_Ashrak` component. Checked against git: the legacy `body_components.sql` at `4b8dea9f2` has the 25 `AR_G_Ashrak` component rows, and no template at that commit uses one. CURRENT CIMMERIA IMPLEMENTATION (seed at those commits).
 - **Template 1397** is not in either workbook: it was added on 2026-12-02 (`b08ae0c82`, NM-D11), after both were made. Template 1536 is `Display Lineup` row 126 (appearances) and row 128 (reaudit), "display/test only", the same look as 211.
 - **Stale ability set.** The reaudit workbook lists 211 with ability set 5 (712, 711). Today's seed has set 4 (NR-32b, `entity_templates.sql` comment above line 875). Not an appearance point; recorded only so nobody reads the workbook as current.
-- **Developer statement.** The reaudit workbook (`2026 Historical Sources` row 2, `2026 Dev Worklist` ASH-01) cites a 2008-09-22 GameSpot developer Q&A for "Ashrak dagger uses stealth/snares". C18: Contemporary developer statement, seen second-hand through the workbook; the article was not opened here (UNVERIFIED). It is about weapons and abilities, not the look, and it names no template. It belongs to NM-D15 and NM-D20; nothing is changed.
+- **Developer statement.** The reaudit workbook (`2026 Historical Sources` row 2, `2026 Dev Worklist` ASH-01) cites a 2008-09-22 GameSpot developer Q&A for "Ashrak dagger uses stealth/snares". C18: Contemporary developer statement, seen second-hand through the workbook; the article was not opened here (UNVERIFIED). The same article is already registered as SGW-C02a..d in [historical-evidence.md](../registry/historical-evidence.md); none of those four rows records an Ashrak dagger, stealth or snares, so the workbook's wording is not corroborated there (the registry rows are a selection, so this is not proof of absence). It is about weapons and abilities, not the look, and it names no template. It belongs to NM-D15 and NM-D20; nothing is changed.
 
 ### Result
 
