@@ -1,0 +1,285 @@
+campaign	state	prefix	evidence
+ability-mechanics	unknown	docs/analysis/ability-mechanics/	Updated: 2026-10-03. Companions: evidence audit, work packets, full telemetry and lab UAT plan
+ability-trees	unknown	docs/analysis/ability-trees/	no status line (src README.md)
+ai-harness-docs	unknown	docs/analysis/ai-harness-docs/	## State (2026-10-18) (src RESUME.md)
+ammo	unknown	docs/analysis/ammo/	no status line (src README.md)
+any-install-adoption	unknown	docs/analysis/any-install-adoption/	no status line (src README.md)
+aura-repo-review	unknown	docs/analysis/aura-repo-review/	no status line (src no card)
+aura-review	unknown	docs/analysis/aura-review/	no status line (src no card)
+bank-vault	unknown	docs/analysis/bank-vault/	no status line (src README.md)
+black-market	unknown	docs/analysis/black-market/	Status : Accepted 2026-09-26. The decisions in §6 were answered in session (all as recommended). Packets are starting. (src README.md)
+campaign-metrics	unknown	docs/analysis/campaign-metrics/	no status line (src README.md)
+castle-cellblock-rebuild	unknown	docs/analysis/castle-cellblock-rebuild/	no status line (src README.md)
+castle-continuation	unknown	docs/analysis/castle-continuation/	Castle is a second concurrent campaign. Cellblock owns .claude/state/active-campaign ; Castle never writes it (D-CA3). The canonical ledger is c
+castle-population	unknown	docs/analysis/castle-population/	no status line (src README.md)
+castle-rebuild	unknown	docs/analysis/castle-rebuild/	no status line (src README.md)
+cellblock-asset-audit	unknown	docs/analysis/cellblock-asset-audit/	Status: Planning and investigation; owner selects full restoration through in-game UAT ; Last updated: 2026-10-06 (src README.md)
+cellblock-autoplay	unknown	docs/analysis/cellblock-autoplay/	no status line (src README.md)
+cellblock-boot-lock	unknown	docs/analysis/cellblock-boot-lock/	State (2026-10-20): wave 1 code complete on cellblock-boot-lock/integration (worktree cbl-integration): BL-01..BL-07 merged; wave review N1/N2 fixed
+cellblock-continuation	unknown	docs/analysis/cellblock-continuation/	## State ; Last updated : 2026-10-17 (wave 2 designed). (src RESUME.md)
+class-start-v6	unknown	docs/analysis/class-start-v6/	Campaign status (2026-10-06): CS-00, CS-01, CS-03 and CS-04 integrated (#1261, #1263, #1264, #1270, #1278). CS-02 (#1273), CS-05 (#1279) and CS-07
+client-limits	closed	docs/analysis/client-limits/	Campaign status (2026-10-11): implementation done; live work next. (src README.md)
+client-sound-telemetry	unknown	docs/analysis/client-sound-telemetry/	no status line (src README.md)
+client-tls-oidc	open	docs/analysis/client-tls-oidc/	owner brief; merged PR #2031 (no open PR or live branch)
+crafting	unknown	docs/analysis/crafting/	It builds on the Phase 1 state layer (#427) and closes #567, #723 and the crafting findings of the CAT-F security audit (#465, F-02 to F-07). (src REA
+worldforge	open	docs/analysis/custom-debug-map/	card/brief: open; Worldforge (F10, D-RS31); Status: the custom Worldforge is an experimental, client-loadable assembly. Its original slab and gate
+dakara-e1-rebuild	unknown	docs/analysis/dakara-e1-rebuild/	Type: how-to. Updated 2026-10-19 (documentation-writer, DK-99e). Status source: README § Packets. (src RESUME.md)
+debug-area	unknown	docs/analysis/debug-area/	Campaign status (2026-10-05): released (v2026-10-05.1 + v2026-10-05.2), (src README.md)
+debug-armory	closed	docs/analysis/debug-armory/	State (2026-11-03): DR-01 to DR-08 are done and merged (#2058, #2059, #2060). DR-L1 ran on the local server ( dr-lab ): L1-1, L1-2, L1-3, L1-4 and
+deployables	unknown	docs/analysis/deployables/	Status : Phase 0 implemented (1012 Deployable: Microwave Emitter); owner in-client UAT pending. Phases 1-2 not started. ; Last updated : 202
+dev-workbench	unknown	docs/analysis/dev-workbench/	Type: campaign handoff. Audience: next coordinator. Last updated: 2026-10-16. Companions: ledger, work packets. This
+dialog-ui-redesign	unknown	docs/analysis/dialog-ui-redesign/	no status line (src no card)
+four-zone-planning	unknown	docs/analysis/four-zone-planning/	Status: the four zone continuation branches and ledgers have started. Castle's CS-08a1 letter bridge is integrated on its feature branch; Harset's saf
+four-zone-review	unknown	docs/analysis/four-zone-review/	- State (2026-10-19): FZ-01 to FZ-10, FZ-12, FZ-13 to FZ-23, FZ-25 to FZ-27 and PU-01 to PU-09 are merged into the campaign branch. Main was merge
+haiku-lab-uat	unknown	docs/analysis/haiku-lab-uat/	no status line (src README.md)
+harness-tuning	closed	docs/analysis/harness-tuning/	State (2026-11-01): waves 1 and 2 DONE locally; HT-16 DONE; waves 1-4 DONE in ht-w1 .. ht-w4 ; campaign review, then HT-19 next. 24 packets in 5
+harset-continuation	closed	docs/analysis/harset-continuation/	2. Done since: HA-03b contract and HA-15g placement plan ( 4c9af5f34 ); HA-03c remove_effect arm integrated (merge 98b9b8741 , review ship). Status
+harset-rebuild	unknown	docs/analysis/harset-rebuild/	no status line (src README.md)
+historical-cellblocks	unknown	docs/analysis/historical-cellblocks/	Status: Merged (#831) and released. Owner UAT passed 2026-09-27: the owner reports the historical CellBlock worlds work in-client when the cli
+hub-pass-uat	unknown	docs/analysis/hub-pass-uat/	Planned 2026-10-12 against the colo build v2026-10-12.3 (deployed 23:04Z; the colo database is rebuilt from the seeds on every deploy, so every ch
+issue-triage-2026-09-25	unknown	docs/analysis/issue-triage-2026-09-25/	Status: research is complete. The owner review is in progress: the answers so far are recorded (src README.md)
+lab-automation	unknown	docs/analysis/lab-automation/	no status line (src no card)
+lab-autopilot	closed	docs/analysis/lab-autopilot/	State (2026-11-01): closed. Waves 0 to 6 shipped and the campaign review passed at pass 3. AX-01, AX-03 and AX-04 are on main (#2052, #2050, #20
+lab-chaos	unknown	docs/analysis/lab-chaos/	Campaign status (2026-10-11): CH-01 to CH-03 merged to main ; CH-04 to (src README.md)
+lab-cli	closed	docs/analysis/lab-cli/	Campaign status (2026-10-10): done. LC-01 to LC-06 merged; LC-07, (src README.md)
+lab-cli-rust	closed	docs/analysis/lab-cli-rust/	Campaign status (2026-10-12): code complete; LX-20 live check done 2026-10-12 (three interactive items owed: lab logs --follow + Ctrl+C, the liv
+lab-driving-lessons	unknown	docs/analysis/lab-driving-lessons/	no status line (src no card)
+lab-fixtures	unknown	docs/analysis/lab-fixtures/	Campaign status (2026-10-11): FX-01, FX-02 and FX-05 merged; FX-03, (src README.md)
+lab-golden	closed	docs/analysis/lab-golden/	Campaign status (2026-10-11): code-complete; live acceptance pending. (src README.md)
+lab-harness	unknown	docs/analysis/lab-harness/	- Close-out (LH-18): closeout.md, the live result, server evidence and status of every item, the native tiers against the acceptance, a
+lab-nav-telemetry	unknown	docs/analysis/lab-nav-telemetry/	State (2026-10-22): design complete, owner decisions recorded. Nothing dispatched. This is not the active campaign: launcher-uat-fixes owns .cl
+lab-parallel-clients	closed	docs/analysis/lab-parallel-clients/	Campaign status (2026-10-10): closed. LP-07 passed on the colo. The fix is proven by hand (src README.md)
+lab-record	closed	docs/analysis/lab-record/	Campaign status (2026-10-11, evening): lab record is code-complete. (src README.md)
+lab-roadmap	unknown	docs/analysis/lab-roadmap/	Status (2026-10-10): seven campaigns planned, nothing built. Each (src README.md)
+lab-spec-vocab	closed	docs/analysis/lab-spec-vocab/	Campaign status (2026-10-11): closed out, live acceptance paused. (src README.md)
+lab-uat-reliability	unknown	docs/analysis/lab-uat-reliability/	no status line (src README.md)
+lab-watch	unknown	docs/analysis/lab-watch/	lab-cli ( lab status , GET /status ) and (src README.md)
+lane-classes	unknown	docs/analysis/lane-classes/	no status line (src no card)
+launcher-adopt-ux	open	docs/analysis/launcher-adopt-ux/	owner brief; merged PR #1953 (no open PR or live branch)
+launcher-cache-presync	open	docs/analysis/launcher-cache-presync/	owner brief; merged PRs #2039, #2043, #2045, #2046 (no open PR or live branch)
+launcher-consolidation	open	docs/analysis/launcher-consolidation/	owner brief; merged PRs #1353, #1641, #1658 (no open PR or live branch)
+launcher-linux-install-telemetry	open	docs/analysis/launcher-linux-install-telemetry/	owner brief; merged PRs #2027, #2029 (no open PR or live branch)
+launcher-linux-play-proton	open	docs/analysis/launcher-linux-play-proton/	owner brief; merged PRs #2032, #2036 (no open PR or live branch)
+launcher-linux-steamdeck	open	docs/analysis/launcher-linux-steamdeck/	owner brief; merged PR #2002 (Linux and Steam Deck Play through Proton)
+launcher-preflight-diagnostics	open	docs/analysis/launcher-preflight-diagnostics/	owner brief; merged PRs #2005, #2007, #2009 (no open PR or live branch)
+launcher-telemetry	open	docs/analysis/launcher-telemetry/	owner brief; merged PRs #1978, #1981, #2026 (no open PR or live branch)
+launcher-telemetry-linux	open	docs/analysis/launcher-telemetry-linux/	owner brief; merged PR #2041 (no open PR or live branch)
+launcher-uat-fixes	open	docs/analysis/launcher-uat-fixes/	owner brief; merged PRs #1989, #1997, #1998, #1999 (no open PR or live branch)
+launcher-win-arm64	open	docs/analysis/launcher-win-arm64/	owner brief; merged PRs #2002, #2003 (no open PR or live branch)
+lean-orchestration	closed	docs/analysis/lean-orchestration/	merged PR in card; no open PR or live branch; no status line (src RESUME.md)
+legacy-command-parity	unknown	docs/analysis/legacy-command-parity/	no status line (src README.md)
+mercury-replacement	open	docs/analysis/mercury-replacement/	owner brief; no PR, ledger untracked on origin/main (no open PR or live branch)
+minigames	unknown	docs/analysis/minigames/	## State (src RESUME.md)
+named-telemetry	unknown	docs/analysis/named-telemetry/	no status line (src README.md)
+npc-ai-restoration	unknown	docs/analysis/npc-ai-restoration/	no status line (src README.md)
+npc-combat-master	open	docs/analysis/npc-combat-master/	card/brief: open; PR #2243 (branch npc-combat-master/e21b-packet)
+npc-combat-master	open	docs/analysis/npc-combat-master/registry/	branch npc-combat-master/e21b-packet
+npc-combat-master	open	docs/architecture/	branch npc-combat-master/a14-npc-a14
+npc-combat-master	open	crates/cell/src/	branch npc-combat-master/a24-tick-burst
+npc-combat-master	open	.claude/reports/npc-combat-master/	branch npc-combat-master/a28-a4-checks
+npc-combat-master	open	crates/cell-combat/src/	branch npc-combat-master/a28-a4-checks
+npc-combat-master	open	crates/cell-catalog/src/	branch npc-combat-master/a4-integration
+npc-combat-master	open	crates/cell-world/src/	branch npc-combat-master/a4-integration
+npc-combat-master	open	db/database.sql	branch npc-combat-master/a4-integration
+npc-combat-master	open	db/resources/_primary_keys.sql	branch npc-combat-master/a4-integration
+npc-combat-master	open	db/resources/Abilities/	branch npc-combat-master/a4-integration
+npc-combat-master	open	docs/gameplay/	branch npc-combat-master/a4-integration
+npc-combat-master	open	crates/cell-methods/src/	branch npc-combat-master/a5-integration
+npc-combat-master	open	.claude/agent-memory/game-archaeology-specialist/	branch npc-combat-master/b2-integration
+npc-combat-master	open	crates/cell-cover/src/	branch npc-combat-master/b2c-integration
+npc-combat-master	open	docs/reverse-engineering/findings/	branch npc-combat-master/c1-integration
+npc-combat-master	open	docs/reverse-engineering/	branch npc-combat-master/c2b-integration
+npc-combat-master	open	crates/resources/src/	branch npc-combat-master/c3-integration
+npc-combat-master	open	db/resources/Entities/	branch npc-combat-master/c3-integration
+npc-combat-master	open	db/resources/Events/	branch npc-combat-master/c3-integration
+npc-combat-master	open	db/resources/Worlds/	branch npc-combat-master/d2-integration
+npc-combat-master	open	docs/content/	branch npc-combat-master/d2-integration
+npc-combat-master	open	tools/npc-roster/	branch npc-combat-master/e0b-integration
+npc-combat-master	open	.github/workflows/	branch npc-combat-master/e10-coverage-check
+npc-combat-master	open	docs/agents/	branch npc-combat-master/e10-coverage-check
+npc-combat-master	open	TESTING.md	branch npc-combat-master/e10-coverage-check
+npc-combat-master	open	tools/ci-runners/	branch npc-combat-master/e10-coverage-check
+npc-combat-master	open	docs/analysis/pets/	branch npc-combat-master/e23-packet
+npc-combat-master	open	docs/analysis/npc-combat-reference/	branch npc-combat-master/f-integration
+npc-combat-master	open	docs/analysis/npc-combat-v1-2/	branch npc-combat-master/f-integration
+npc-combat-master	open	docs/guides/	branch npc-combat-master/f-integration
+npc-combat-master	open	docs/guides/uat-specs/	branch npc-combat-master/f-integration
+npc-combat-master	open	crates/server/src/	branch npc-combat-master/h03b-engage-music-server
+npc-combat-master	open	crates/wire/src/	branch npc-combat-master/h03b-engage-music-server
+npc-combat-master	open	crates/entity/src/	branch npc-combat-master/h1-integration
+npc-combat-master	open	Cargo.lock	branch npc-combat-master/int-w2
+npc-combat-master	open	crates/launcher/desktop/	branch npc-combat-master/int-w2
+npc-combat-master	open	crates/upk/	branch npc-combat-master/int-w2
+npc-combat-master	open	crates/upk/src/	branch npc-combat-master/int-w2
+npc-combat-master	open	docs/engine/	branch npc-combat-master/k0-integration
+npc-combat-master	open	crates/launcher-core/src/	branch npc-combat-master/k04-integration
+npc-combat-master	open	crates/patchset/src/	branch npc-combat-master/k04-integration
+npc-combat-master	open	data/client-patches/	branch npc-combat-master/k04-integration
+npc-combat-master	open	data/client-patches/020-nm-titan-heart/	branch npc-combat-master/k04-integration
+npc-combat-master	open	data/client-patches/018-nm-target-frame-pcall/	branch npc-combat-master/k06-client-patch
+npc-combat-master	open	docs/readme.md	branch npc-combat-master/kv2-integration
+npc-combat-master	open	docs/testing/inventory/	branch npc-combat-master/kv2-integration
+npc-combat-master	open	README.md	branch npc-combat-master/kv2-integration
+npc-combat-master	open	docs/client/limits/	branch npc-combat-master/t08-yaw-doc-sync
+npc-combat-master	open	docs/protocol/	branch npc-combat-master/t08-yaw-doc-sync
+npc-combat-reference	open	docs/analysis/npc-combat-reference/	live branch(es): npc-combat-reference/NC-32-docs, npc-combat-reference/NC-50-review, npc-combat-reference/NC-51-closeout
+npc-combat-reference	open	docs/readme.md	branch npc-combat-reference/NC-32-docs
+npc-combat-reference	open	docs/architecture/	branch npc-combat-reference/NC-32-docs
+npc-combat-reference	open	docs/gameplay/	branch npc-combat-reference/NC-32-docs
+npc-combat-reference	open	crates/cell-catalog/src/	branch npc-combat-reference/NC-50-review
+npc-combat-reference	open	crates/cell-combat/src/	branch npc-combat-reference/NC-50-review
+npc-combat-reference	open	crates/cell-world/src/	branch npc-combat-reference/NC-50-review
+npc-combat-reference	open	crates/cell/src/	branch npc-combat-reference/NC-50-review
+npc-combat-reference	open	crates/wire/src/	branch npc-combat-reference/NC-50-review
+npc-combat-reference	open	db/resources/Entities/	branch npc-combat-reference/NC-50-review
+npc-combat-reference	open	docs/agents/	branch npc-combat-reference/NC-50-review
+npc-combat-reference	open	docs/analysis/debug-area/	branch npc-combat-reference/NC-50-review
+npc-combat-reference	open	docs/analysis/hub-pass-uat/	branch npc-combat-reference/NC-50-review
+npc-combat-reference	open	docs/content/	branch npc-combat-reference/NC-50-review
+npc-combat-reference	open	docs/guides/	branch npc-combat-reference/NC-50-review
+npc-combat-reference	open	docs/testing/inventory/	branch npc-combat-reference/NC-50-review
+npc-combat-reference	open	README.md	branch npc-combat-reference/NC-50-review
+npc-combat-reference	open	docs/gap-analysis/	branch npc-combat-reference/NC-51-closeout
+npc-combat-reference	open	.claude/agent-memory/combat-systems-advisor/	branch npc-combat-reference/W1-integration
+npc-combat-reference	open	db/resources/Abilities/	branch npc-combat-reference/W1-integration
+npc-combat-reference	open	db/resources/Effects/	branch npc-combat-reference/W1-integration
+npc-combat-reference	open	db/resources/Worlds/	branch npc-combat-reference/W3-integration
+npc-combat-reference	open	docs/guides/uat-specs/	branch npc-combat-reference/W3-integration
+npc-combat-reference	open	db/database.sql	branch npc-combat-reference/nc-03-debug-range
+npc-combat-reference	open	.claude/agent-memory/game-archaeology-specialist/	branch npc-combat-reference/nc-05-scav-assets
+npc-combat-reference	open	docs/reverse-engineering/findings/	branch npc-combat-reference/nc-05-scav-assets
+npc-combat-reference	open	docs/analysis/npc-combat-v1-1/	branch npc-combat-reference/scope-v1-1-v2
+npc-combat-reference	open	docs/analysis/npc-combat-v2/	branch npc-combat-reference/scope-v1-1-v2
+npc-combat-v1-1	open	docs/analysis/npc-combat-v1-1/	live branch(es): npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	.claude/agent-memory/game-archaeology-specialist/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	Cargo.lock	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	crates/cell-catalog/src/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	crates/cell-combat/src/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	crates/cell-console/src/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	crates/cell-world/src/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	crates/cell/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	crates/cell/src/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	crates/resources/src/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	crates/server/src/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	crates/wire/src/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	db/database.sql	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	db/resources/_primary_keys.sql	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	db/resources/Abilities/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	db/resources/Effects/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	db/resources/Entities/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	db/resources/Events/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	db/resources/Loot/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	db/resources/Worlds/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	docs/readme.md	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	docs/agents/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	docs/analysis/hub-pass-uat/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	docs/analysis/npc-combat-v1-2/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	docs/analysis/npc-combat-v2/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	docs/architecture/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	docs/content/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	docs/gameplay/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	docs/guides/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	docs/protocol/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	docs/reverse-engineering/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	docs/reverse-engineering/findings/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	docs/testing/inventory/	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-1	open	README.md	branch npc-combat-v1-1/integration-nx-nr
+npc-combat-v1-2	unknown	docs/analysis/npc-combat-v1-2/	## State (2026-11-29) (src RESUME.md)
+npc-combat-v2	unknown	docs/analysis/npc-combat-v2/	## State (2026-11-29) (src RESUME.md)
+oidc-login	unknown	docs/analysis/oidc-login/	no status line (src no card)
+organizations	closed	docs/analysis/organizations/	Updated: 2026-09-27 (ORG-11 close-out: feature-complete server-side, awaiting the release and the owner's UAT; see Close-out state
+persistent-player-data	closed	docs/analysis/persistent-player-data/	merged PR in card; no open PR or live branch; - UPDATE 2026-10-18 evening (supersedes the status and next-action lines below): wave 1 MERGED (PP-01 #1
+pets	unknown	docs/analysis/pets/	no status line (src README.md)
+player-capture-bots	unknown	docs/analysis/player-capture-bots/	## State (2026-10-18 evening: waves 1 and 2 MERGED; wave 3a starting; design amended to the owner's rulings) (src RESUME.md)
+playtests	unknown	docs/analysis/playtests/	no status line (src no card)
+ready-batch-2026-10	unknown	docs/analysis/ready-batch-2026-10/	Closed 2026-10-21. Nothing in the packets is left to build. The one open step is the #1675 close-out comment, listed under State. (src RESUME.md)
+repo-slimming	open	docs/analysis/repo-slimming/	live branch(es): docs/repo-slimming-campaign
+repo-split	open	docs/analysis/repo-split/	live branch(es): repo-split-docs
+ring-transport-cellblock-castle	unknown	docs/analysis/ring-transport-cellblock-castle/	Status: Phase 0 passed in-client on 2026-09-19 (see Phase 0 status). Phase 1 is built and awaiting its in-client test (see [Pha
+sgw-handoff-pack-v1.2	unknown	docs/analysis/sgw-handoff-pack-v1.2/	no status line (src README.md)
+sgw-wiki	open	docs/analysis/sgw-wiki/	live branch(es): docs/sgw-wiki-contracts, docs/sgw-wiki-followups, docs/sgw-wiki-hash-approvals
+sgw-wiki-batch1	open	docs/analysis/sgw-wiki-batch1/	live branch(es): docs/sgw-wiki-batch1
+social-systems	unknown	docs/analysis/social-systems/	no status line (src README.md)
+starter-uat-praxis	open	docs/analysis/starter-uat-praxis/	live branch(es): starter-uat-praxis/integration
+starter-uat-praxis	open	.claude/reports/starter-uat-praxis/	branch starter-uat-praxis/integration
+starter-uat-praxis	open	docs/analysis/tollana-continuation/	branch starter-uat-praxis/integration
+starter-uat-shops	unknown	docs/analysis/starter-uat-shops/	State (2026-10-27): planned, nothing dispatched. The campaign files live on branch lab-uat-plans until ops commits them into ss-integration . (
+starter-uat-union	unknown	docs/analysis/starter-uat-union/	State (2026-10-27): planned, nothing dispatched. The campaign files live on branch lab-uat-plans until ops commits them into su-integration . (
+telemetry-gaps	closed	docs/analysis/telemetry-gaps/	Updated: 2026-10-11 (close-out: every packet Integrated, UATPending, Dropped or Superseded; D-TG17 and D-TG19 recorded; leftovers list
+token-usage	unknown	docs/analysis/token-usage/	no status line (src README.md)
+tollana-continuation	unknown	docs/analysis/tollana-continuation/	## W1 status ; Last updated: 2026-10-18 (src RESUME.md)
+union-beta-e1-continuation	unknown	docs/analysis/union-beta-e1-continuation/	Last updated: 2026-10-19 (restoration end state) · Ledger: README.md · Index: beta-work-packets.md
+union-sgc-continuation	unknown	docs/analysis/union-sgc-continuation/	## State ; Last updated: 2026-10-19 (US-99) (src RESUME.md)
+union-zone-planning	unknown	docs/analysis/union-zone-planning/	Status: planning only. This PR prepares four future, independently coordinated campaigns. It starts no zone implementation, takes no lab lease and
+wireclient-ci	unknown	docs/analysis/wireclient-ci/	Campaign status (2026-10-11): waves 1 to 3 and WC-18 merged (WC-01 to (src README.md)
+worldforge	open	tools/map-lab/	D-RS31
+worldforge	open	tools/SceneEditor/	D-RS31
+worldforge	open	data/spaces/	D-RS31
+worldforge	open	crates/navmesh-extractor/	D-RS31
+worldforge	open	crates/cooked-pak/	D-RS31
+unmapped:a3-integration	unknown	.claude/reports/npc-combat-master/	branch
+unmapped:a3-integration	unknown	crates/cell-combat/src/	branch
+unmapped:a3-integration	unknown	crates/cell/src/	branch
+unmapped:a3-integration	unknown	docs/analysis/npc-combat-master/	branch
+unmapped:a3-integration	unknown	docs/gameplay/	branch
+unmapped:b2b-integration	unknown	crates/cell/src/	branch
+unmapped:b2b-integration	unknown	docs/analysis/npc-combat-master/	branch
+unmapped:dependabot/cargo/cargo-patch-and-minor-08ca321e35	unknown	Cargo.lock	branch
+unmapped:dependabot/cargo/cargo-patch-and-minor-437a73383a	unknown	Cargo.lock	branch
+unmapped:dependabot/cargo/cargo-patch-and-minor-fc4466596d	unknown	Cargo.lock	branch
+unmapped:dependabot/github_actions/actions/create-github-app-token-3.4.0	unknown	.github/workflows/	branch
+unmapped:dependabot/github_actions/docker/login-action-4.8.0	unknown	.github/workflows/	branch
+unmapped:kvf-integration	unknown	crates/upk/	branch
+unmapped:kvf-integration	unknown	crates/upk/src/	branch
+unmapped:kvf-integration	unknown	docs/analysis/npc-combat-master/	branch
+unmapped:kvf-integration	unknown	docs/engine/	branch
+unmapped:lab/client-interact	unknown	.claude/agent-memory/rust-gameserver-dev/	branch
+unmapped:lab/client-interact	unknown	crates/lab/src/	branch
+unmapped:lab/client-interact	unknown	docs/guides/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	.claude/reports/npc-combat-v1-2/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	.claude/reports/npc-combat-v2/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	crates/cell-catalog/src/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	crates/cell-combat/src/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	crates/cell-world/src/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	crates/cell/src/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	crates/resources/src/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	db/database.sql	branch
+unmapped:npc-combat-all/pr2-integration	unknown	db/resources/_primary_keys.sql	branch
+unmapped:npc-combat-all/pr2-integration	unknown	db/resources/Abilities/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	db/resources/Effects/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	db/resources/Entities/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	db/resources/Events/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	db/resources/Worlds/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	docs/readme.md	branch
+unmapped:npc-combat-all/pr2-integration	unknown	docs/agents/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	docs/analysis/npc-combat-v1-1/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	docs/analysis/npc-combat-v1-2/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	docs/analysis/npc-combat-v2/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	docs/architecture/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	docs/content/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	docs/gameplay/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	docs/gap-analysis/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	docs/guides/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	docs/reverse-engineering/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	docs/reverse-engineering/findings/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	docs/testing/inventory/	branch
+unmapped:npc-combat-all/pr2-integration	unknown	README.md	branch
+unmapped:tools/discord-bridge	unknown	.agents/skills/discord-daniel/	branch
+unmapped:tools/discord-bridge	unknown	.claude/agents/	branch
+unmapped:tools/discord-bridge	unknown	.claude/reports/discord-bridge/	branch
+unmapped:tools/discord-bridge	unknown	.claude/skills/discord-daniel/	branch
+unmapped:tools/discord-bridge	unknown	.codex/agents/	branch
+unmapped:tools/discord-bridge	unknown	.gitignore	branch
+unmapped:tools/discord-bridge	unknown	docs/readme.md	branch
+unmapped:tools/discord-bridge	unknown	docs/agents/	branch
+unmapped:tools/discord-bridge	unknown	docs/analysis/discord-service/	branch
+unmapped:tools/discord-bridge	unknown	docs/architecture/	branch
+unmapped:tools/discord-bridge	unknown	tools/README.md	branch
+unmapped:tools/discord-bridge	unknown	tools/discord-bridge/	branch
+unmapped:tools/discord-bridge	unknown	tools/discord-bridge/test/	branch
+unmapped:worktree-agent-ac100c5597f03e838	unknown	crates/cell-console/src/	branch
+unmapped:worktree-agent-ac100c5597f03e838	unknown	docs/readme.md	branch
+unmapped:worktree-agent-aee88771482d7e8ea	unknown	.github/workflows/	branch
+unmapped:worktree-agent-aee88771482d7e8ea	unknown	docker/	branch
+unmapped:worktree-agent-aee88771482d7e8ea	unknown	docs/operations/	branch
+unmapped:worktree-agent-aee88771482d7e8ea	unknown	tools/ci-runners/	branch
