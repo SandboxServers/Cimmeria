@@ -399,6 +399,8 @@ fn spawn_record_move_speed_produces_proportionally_faster_movement() {
         if let Some(e) = mgr.get_entity_mut(npc_id) {
             e.nav_path
                 .push_back(cimmeria_common::Vector3::new(100.0, 0.0, 0.0));
+            // NM-T06a: not a turning test
+            crate::cell::service::npc_ai::face_first_leg(e);
         }
     }
 
@@ -475,6 +477,8 @@ fn add_leg_npc(mgr: &mut SpaceManager, npc_id: u32) {
         npc.move_speed = 5.0;
         npc.nav_path
             .push_back(cimmeria_common::Vector3::new(80.0, 0.0, 0.0));
+        // NM-T06a: not a turning test
+        crate::cell::service::npc_ai::face_first_leg(npc);
     }
 }
 
