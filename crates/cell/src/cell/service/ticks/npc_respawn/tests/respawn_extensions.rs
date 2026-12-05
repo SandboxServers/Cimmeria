@@ -1,17 +1,17 @@
 //! NM-D38 (D-NM54): a respawn reuses the entity id in place, and the reused
 //! id must inherit no per-encounter state. The fight's extensions (the aim
-//! hold and the facing goal here) are dropped with the rest of the reset, and
+//! hold, the facing goal and the pre-turn hold here) are dropped with the rest of the reset, and
 //! the in-flight hits that name the respawned id (as caster or target) are
 //! dropped with them; hits between other entities stay queued.
 //!
 //! Fails without the `forget_encounter_extensions` call in `npc_respawn_tick`:
-//! `AimHeld` and `FacingGoal` survive the respawn. Fails without the
+//! `AimHeld`, `FacingGoal` and `PreTurnHold` survive the respawn. Fails without the
 //! `pending_hits` `retain` in `npc_respawn_tick`: a hit queued on the id lands
 //! on the respawned NPC once its `due` passes.
 
 use super::super::*;
 use super::fixtures::{drain, make_mgr_with_dead_npc};
-use crate::cell::service::npc_ai::{AimHeld, FacingGoal};
+use crate::cell::service::npc_ai::{AimHeld, FacingGoal, PreTurnHold};
 use cimmeria_entity::cell_entity::AiState;
 
 #[tokio::test]
@@ -24,6 +24,10 @@ async fn respawn_clears_encounter_extensions() {
     let npc = mgr.get_entity_mut(50).unwrap();
     npc.extensions.insert(AimHeld(1));
     npc.extensions.insert(FacingGoal(1.0));
+    npc.extensions.insert(PreTurnHold {
+        leg_yaw: 1.0,
+        ticks: 3,
+    });
     npc.threat_list.insert(1, 10.0);
 
     // Hits in flight: two name the corpse (as target and as caster), one does not.
@@ -52,6 +56,10 @@ async fn respawn_clears_encounter_extensions() {
     assert!(
         !npc.extensions.contains::<FacingGoal>(),
         "the facing goal must not survive the respawn"
+    );
+    assert!(
+        !npc.extensions.contains::<PreTurnHold>(),
+        "the pre-turn hold must not survive the respawn"
     );
     assert!(npc.threat_list.is_empty(), "threat_list must be wiped");
     assert_eq!(npc.ai_state(), AiState::Idle, "AI state must reset to Idle");
