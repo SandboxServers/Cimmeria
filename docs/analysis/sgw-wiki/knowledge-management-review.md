@@ -46,7 +46,7 @@ Two talks use the issue as the unit of planning, and GitHub keeps adding plannin
 
 The changes, now folded into [repo-slimming.md § 4](repo-slimming.md#4-campaigns-waves-and-packets-github-issues):
 
-1. **An issue body is only as trusted as its last editor.** The Moderate role can edit a body without code access. The `author_association` check therefore also reads the body's edit history (GraphQL `userContentEdits`), and the dispatcher records a hash of the body when a packet starts. *High (role), low (the check).* **Superseded 2026-12-05** by the [design review](design-review.md): the last editor still doesn't prove the text was approved, so approval is now a maintainer-signed content hash and any edit voids it ([repo-slimming.md § 4.3](repo-slimming.md#43-guarding-it)).
+1. **An issue body is only as trusted as its last editor.** The Moderate role can edit a body without code access. The `author_association` check therefore also reads the body's edit history (GraphQL `userContentEdits`), and the dispatcher records a hash of the body when a packet starts. *High (role), low (the check).* **Superseded 2026-12-05** by the [design review](design-review.md): the last editor still doesn't prove the text was approved, so approval is now a content hash approved by a named maintainer, checked at dispatch and by the worker, and any edit voids it ([repo-slimming.md § 4.3](repo-slimming.md#43-guarding-it)).
 2. **Use native issue statuses** instead of a custom status field, once they leave preview. *Medium.*
 3. **Issue artifacts** fit long packet specs and worknotes, but stay unused until their permissions are documented and they leave preview. *Low.*
 
