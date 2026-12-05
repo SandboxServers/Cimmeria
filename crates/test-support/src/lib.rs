@@ -48,6 +48,7 @@ mod log_capture;
 #[cfg(test)]
 mod loopback_bind_guard;
 // The workspace registry of sentinel ids: no value in two files (#800).
+pub mod repo_path;
 #[cfg(test)]
 mod sentinel_lint;
 pub mod source_scan;
@@ -55,6 +56,7 @@ pub mod source_scan;
 pub use live_db_gate::{pool_or_skip, test_pool, test_pool_from_url, SkipReason};
 pub use live_db_slot::{database_url, LIVE_DB_GROUP};
 pub use log_capture::{Captured, LogCapture, LogCaptureGuard};
+pub use repo_path::{repo_file, repo_root};
 
 /// The canonical recording UDP fake: a
 /// [`cimmeria_mercury::transport::Transport`] that handler tests pass as

@@ -21,3 +21,17 @@ You don't need to run it in a PR: [`tools/docs-gen/regen.py`](../docs-gen/README
 
 The planned target graph for the `cimmeria-services` split is drawn by hand in
 [docs/architecture/services-crate-split.md](../../docs/architecture/services-crate-split.md#1-target-crate-map).
+
+## Dependency-direction guard
+
+`direction.py` checks the workspace crate graph against the repo split. A server crate may not depend on a launcher crate, and a launcher crate may depend only on launcher crates and on the shared crates listed in [repos.toml](repos.toml). Each crate's repo is its longest matching path prefix in `repos.toml`.
+
+```bash
+python tools/crate-graph/direction.py                    # print every violation
+python tools/crate-graph/direction.py --check            # exit 1 on a violation not in the baseline
+python tools/crate-graph/direction.py --write-baseline   # rewrite direction-baseline.txt
+python -m unittest discover -s tools/crate-graph -p "test_*.py"
+```
+
+- **Baseline ratchet:** [direction-baseline.txt](direction-baseline.txt) holds today's violations, one `from -> to` per line. `--check` fails only on a violation that is not in it. A baseline line that no longer occurs prints a `stale baseline` warning and does not fail the check.
+- CI runs the tests and `--check` in the `test.yml` workflow.

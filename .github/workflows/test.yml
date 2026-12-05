@@ -159,6 +159,12 @@ jobs:
         run: python3 -m unittest discover -s tools/token-profile -p "test_*.py"
       - name: npc-roster coverage check tests
         run: python3 -m unittest discover -s tools/npc-roster -p "test_*.py"
+      - name: Repo-slimming tool tests
+        run: python3 -m unittest discover -s tools/repo-slimming -p "test_*.py"
+      - name: Crate-graph direction tests
+        run: python3 -m unittest discover -s tools/crate-graph -p "test_*.py"
+      - name: Crate-graph dependency-direction check
+        run: python3 tools/crate-graph/direction.py --check
       - name: CI runner and workflow policy tests
         run: |
           python3 -m venv "$RUNNER_TEMP/ci-policy"

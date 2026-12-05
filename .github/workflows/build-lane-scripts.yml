@@ -4,16 +4,19 @@ name: build-lane-scripts
 # every agent and session compiles through. Its Python tests run in `ci`;
 # this covers the PowerShell twins' own tests (test-*.ps1) on Windows, and the
 # .sh twins on Linux (bash -n, shellcheck and the Python tests that drive them).
+# Windows also runs tools/repo-slimming/test-tag-archive.ps1 (temporary repos only).
 
 on:
   push:
     branches: [main]
     paths:
       - 'tools/build-lane/**'
+      - 'tools/repo-slimming/**'
       - '.github/workflows/build-lane-scripts.yml'
   pull_request:
     paths:
       - 'tools/build-lane/**'
+      - 'tools/repo-slimming/**'
       - '.github/workflows/build-lane-scripts.yml'
 
 concurrency:
@@ -50,6 +53,9 @@ jobs:
         shell: pwsh
         working-directory: tools/build-lane
         run: python -m unittest test_commit_paths_sh test_commit_paths_sh_more test_merge_noff_sh test_branch_at_sh test_push_branch_sh test_rebase_onto_sh test_git_verb_parity -v
+      - name: repo-slimming tag-archive tests (temporary repositories only)
+        shell: pwsh
+        run: pwsh -NoProfile -File tools/repo-slimming/test-tag-archive.ps1
 
   shell:
     name: build-lane shell scripts (Linux)
