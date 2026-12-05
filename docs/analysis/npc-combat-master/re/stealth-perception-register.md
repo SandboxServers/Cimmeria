@@ -12,7 +12,7 @@ Stealth, disguise, reveal, perception, hearing, noise, NPC investigation and ale
 |---|---|
 | H10-01 to H10-05 | `stealthRating`, `stealthMovement`, `revealRating`, `disguiseRating`, `disguiseDetection` |
 | H10-06 | perception (defense QR and check bonuses) |
-| H10-07 and H10-08 | Commando abilities (Stealth I and II, Reveal I and IV, Escape) and the other stealth, disguise and reveal abilities |
+| H10-07 and H10-08 | Commando abilities (Stealth I to IV, Reveal I to IV, Escape, Stealthed Strike) and the other stealth, disguise and reveal abilities |
 | H10-09 | `BSF_InStealth` and `EF_RemoveOnStealthZeroed` |
 | H10-10 and H10-11 | `hearingRadius` and `onNoise` on the mob interface |
 | H10-12 and H10-13 | NPC investigation state and `Entity_Alert` |
@@ -27,5 +27,4 @@ Stealth, disguise, reveal, perception, hearing, noise, NPC investigation and ale
 
 ## Open items
 
-- `stealthRating` numbering conflict (NM-H10-OI-1 in the registry): the enumeration gives 46, and the game-data table lists the name beside 83.
-- The client search for these names is not run (NM-H10-OI-2).
+- The client search for these names is not run (NM-H10-OI-1).
