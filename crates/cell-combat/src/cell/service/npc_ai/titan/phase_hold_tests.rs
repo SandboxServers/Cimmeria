@@ -84,14 +84,17 @@ async fn leash_arrival_stops_the_effects() {
 async fn effects_survive_while_the_walk_is_under_way() {
     let mut mgr = leashing_titan(true);
     {
-        // Spawn far away with no route: the tick plans or snaps, but the hold
-        // call has already run and `arrive` is the only remover.
+        // Spawn far away with a route ending at spawn: a route home is set, so
+        // the tick keeps walking and `arrive` is the only remover.
         let e = mgr.get_entity_mut(TITAN).unwrap();
         e.spawn_position = Some(cimmeria_common::Vector3::new(500.0, 0.0, 0.0));
         e.leash.walk_started_at = Some(Instant::now());
+        e.nav_path
+            .push_back(cimmeria_common::Vector3::new(500.0, 0.0, 0.0));
     }
     let seq = leash_tick(&mut mgr).await;
     assert_eq!(seq, vec![3035, 3036]);
+    assert!(has_fx(&mgr));
 }
 
 #[tokio::test]
@@ -99,7 +102,8 @@ async fn despawn_stops_the_effects_with_cause_despawn() {
     let mut mgr = leashing_titan(true);
     let logs = LogCapture::install();
     let (tx, _rx) = mpsc::channel(4096);
-    let _ = crate::cell::combat::threat::despawn_npc_releasing_combat(TITAN, "test", &tx, &mut mgr).await;
+    let _ = crate::cell::combat::threat::despawn_npc_releasing_combat(TITAN, "test", &tx, &mut mgr)
+        .await;
     assert!(mgr.get_entity(TITAN).is_none());
     assert!(logs.all().iter().any(|r| {
         r.has_field("event", "titan_phase_effects_stopped") && r.has_field("cause", "despawn")

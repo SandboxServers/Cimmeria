@@ -18,9 +18,9 @@ mod cast_tests;
 mod phase;
 #[cfg(test)]
 mod phase_effect_tests;
+mod phase_effects;
 #[cfg(test)]
 mod phase_hold_tests;
-mod phase_effects;
 mod tasker;
 #[cfg(test)]
 mod tests;
