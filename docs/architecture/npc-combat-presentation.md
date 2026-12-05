@@ -99,7 +99,7 @@ Two clocks sit in front of every cast.
 | Ability (class) | Distance | Seeded cooldown | Observed cadence |
 |---|---|---|---|
 | 559 (NID Guard, NR36), 221 (PRU), 1216 (NR41a), 1433 (ScavDog), 710 (Jaffa staff melee) | 2 to 8 m | 1.5 to 2 s | every 20 passes (2 s) |
-| 983 (Carnosaur), 3510 (Beacon Pulse), 584 (Jaffa staff ranged) | 2 to 15 m | 3 s | every 40 passes (4 s) |
+| 983 (Carnosaur), 3510 (Beacon Pulse; unassigned from the Beacon by NM-D27a, applies only to a re-armed caster), 584 (Jaffa staff ranged) | 2 to 15 m | 3 s | every 40 passes (4 s) |
 
 Source: the cooldown table in [nm-a02-sync.md](../analysis/npc-combat-master/worknotes/nm-a02-sync.md). Before the aim gate the first launch was pass 39 in every class (aggro at pass 19, then the next tick). Five of the eleven class rows are asserted by the test but their per-pass values were not logged.
 

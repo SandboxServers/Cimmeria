@@ -1,3 +1,4 @@
+-- Unassigned from templates 77 and 1568 by NM-D27a (D-NM40); kept for the patch 019 path and a future proposal.
 -- NEW CONTENT (NR-37): Straegis Beacon effect 9180 and its two damage NVPs (NR-34r section 4).
 -- Every row is RECONSTRUCTED: no Beacon effect was cooked. No script: NvpPlanner::add applies the NVPs.
 -- Columns and defaults copy effect 264 (Effects/Seed/effects.sql).

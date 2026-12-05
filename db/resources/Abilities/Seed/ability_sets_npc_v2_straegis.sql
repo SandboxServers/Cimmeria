@@ -1,3 +1,4 @@
+-- Unassigned from templates 77 and 1568 by NM-D27a (D-NM40); kept for the patch 019 path and a future proposal.
 -- NPC combat V2 Straegis ability sets (NR-31, NR-37; batch-spec.md § 2): set 385 (Fighter) and set 386 (Beacon). No set holds 592.
 SET search_path = resources, pg_catalog;
 

@@ -223,7 +223,12 @@ mod live_db {
     /// Run one class: the NPC starts facing away from the player (bearing -pi/2
     /// from the NPC to the player at x = 0), so its turn is observable.
     async fn run(pool: &sqlx::PgPool, class: &Class) -> (Vec<Row>, Vec<usize>) {
-        let templates = load_spawn_templates(pool).await.expect("templates load");
+        let mut templates = load_spawn_templates(pool).await.expect("templates load");
+        // NM-D27a: 77 has no set; re-arm 3510 to test its presentation
+        templates
+            .get_mut(&BEACON)
+            .expect("seeded Beacon template")
+            .ability_ids = vec![3510];
         let mut mgr: SpaceManager = fight_space(pool, [0.0, 0.0, 0.0]).await;
         mgr.sequence_map = load_event_set_sequences(pool).await.expect("sequences");
         set_pools(&mut mgr, PLAYER, 1_000_000, 1_000_000);

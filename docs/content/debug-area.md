@@ -743,7 +743,7 @@ override.
 | `DebugArea_NR_Creature_Lenny` | 14343 | 73 Lenny | (5, 16.10, -800) | Mob Strikes in reach (set 383 = 1433 Mob Strike, NR-24; own sMAttack1 through set 1612, NR-27b, RECONSTRUCTED; client play NOT TESTED LIVE) |
 | `DebugArea_NR_Creature_TwillaTree` | 14344 | 80 Twilla Tree | (125, -12.10, -765) | Does not move. Mob Strikes in reach and fires Drone Ranged at 8 m (set 384 = 1433 + 1216, NR-25; own sets 1613 and 1614, NR-27b, RECONSTRUCTED; client play NOT TESTED LIVE) |
 | `DebugArea_NR_Straegis_Fighter` | 14345 | 78 Straegis Fighter | (120, -8.87, -810) | TEST ONLY: fires 221 Energy Shock (set 385, RECONSTRUCTED, NR-31); NOT TESTED LIVE |
-| `DebugArea_NR_Straegis_Beacon` | 14346 | 77 Straegis Beacon | (205, -10.47, -800) | Fires Beacon Pulse 3510 (set 386, NR-37, RECONSTRUCTED); does not move; TEST ONLY: NOT TESTED LIVE |
+| `DebugArea_NR_Straegis_Beacon` | 14346 | 77 Straegis Beacon | (205, -10.47, -800) | No attack (NM-D27a, D-NM40; set 386 unassigned); does not move; TEST ONLY: NOT TESTED LIVE |
 | `DebugArea_NR_Mechanical_MalfunctioningDrone` | 14347 | 69 Malfunctioning Drone | (250, -8.61, -805) | Passive (faction 1); seeded set 373 = 1216 (STRONGLY INFERRED, NR-13); no NR presentation row |
 | `DebugArea_NR_Mechanical_BattleWalker` | 14348 | 70 BattleWalker | (275, 5.35, -665) | Seeded set 375 = 1186, 1216 (STRONGLY INFERRED, NR-13); no NR presentation row |
 | `DebugArea_NR_Mechanical_AncientDrone` | 14349 | 81 Ancient Drone | (195, -2.16, -845) | Seeded set 374 = 1209, 1216 (STRONGLY INFERRED, NR-13); no NR presentation row |
@@ -969,7 +969,7 @@ DA-06 checked these on 2026-10-05; each outcome is in the [ledger](../analysis/d
 
 | Spawn | Template | Template name | Name shown | Level | Ability set | Position (x, z) |
 |---:|---:|---|---|---:|---|---|
-| 13304 | 77 | Straegis Beacon | Straegis Beacon | 1 | 386 (Beacon Pulse 3510, RECONSTRUCTED; neutral by aggression_override 3) | (79, -592) |
+| 13304 | 77 | Straegis Beacon | Straegis Beacon | 1 | No attack (NM-D27a, D-NM40; set 386 unassigned); does not move; neutral by aggression_override 3 | (79, -592) |
 | 13305 | 78 | Straegis Fighter | Straegis Fighter | 1 | 385 (Energy Shock 221, RECONSTRUCTED; neutral by aggression_override 3) | (83, -592) |
 | 13306 | 79 | Straegis Titan | Straegis Titan | 1 | 360 (Titan kit 3500-3503, RECONSTRUCTED; neutral by aggression_override) | (89, -592) |
 
