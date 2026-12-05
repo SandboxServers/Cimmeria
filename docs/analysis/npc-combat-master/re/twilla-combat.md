@@ -206,6 +206,9 @@ forward swing (that alone would set presentation, not the rule).
 
 - Which way `sMAttack1` and `sRAttack1..3` move the tentacle chains. Needs a
   bone-track decode from a copy of the package (presentation only).
+  [twilla-components.md](twilla-components.md) (NM-D40) names both components and
+  their clips, finds no facing limit and no root rotation in any clip, and leaves
+  the swing direction UNRESOLVED.
 - Whether the unbound `sRAttack2` and `sRAttack3` belong to abilities the
   original server gave the Twilla. No original ability data for it is held.
 - The top tree's attacks stay unreachable until the NM-K07 gate (O11e, OD-5)
@@ -213,7 +216,7 @@ forward swing (that alone would set presentation, not the rule).
 
 ## Sources
 
-- [twilla-upper-half.md](twilla-upper-half.md), [twilla-top-tree.md](twilla-top-tree.md), [twilla-slot-links.md](twilla-slot-links.md)
+- [twilla-upper-half.md](twilla-upper-half.md), [twilla-top-tree.md](twilla-top-tree.md), [twilla-slot-links.md](twilla-slot-links.md), [twilla-components.md](twilla-components.md)
 - [turning-creatures.md](../registry/turning-creatures.md), [bindings-organic.md](../registry/bindings-organic.md)
 - [directional-cover.md](directional-cover.md), [player-melee-path.md](player-melee-path.md)
 - [twilla-two-part-presentation.md](../../../reverse-engineering/findings/twilla-two-part-presentation.md)

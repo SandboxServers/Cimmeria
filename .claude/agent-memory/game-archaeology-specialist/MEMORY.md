@@ -182,6 +182,7 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [NPC tap and loot rights (NM-O01)](npc-tap-and-loot-rights-evidence.md) — tap props CELL_PUBLIC, never client-side; no tap strings in SGW.exe; handler 1301 open
 - [Squad affinity is not original (NM-H04c)](squad-affinity-not-original.md) — cover scorer ally spread has no original weight; only slot exclusivity is data-backed
 - [SeqVar_Named resolver](seqvar-named-resolver.md) — 0x006c92f0 climbs ParentSequence only; SpeedSound not in binary; relink vfunc_96
+- [Twilla components (NM-D40)](twilla-components-nm-d40.md) — root bones single-key in all 16 clips; no facing limit; obj refs = export+1; tentacle decode unvalidated
 - [Titan phase onset (NM-D39)](titan-phase-onset-nm-d39.md) — "next tick" = next fight pass 0.1-2 s (+lateness); FUN_006a02c0 predicate; per-Source seq map
 - [SpeedSound units + FMOD (NM-H08)](speedsound-units-fmod-nm-h08.md) — runtime UU/s, FMOD in metres, no FMOD delay; link open
 - [SMG impact alertXBR (NM-H09)](smg-impact-alertxbr-nm-h09.md) — KD HM-Hit_SBR names alertXBR/sbr hit; FSB4 plain
