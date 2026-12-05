@@ -200,10 +200,11 @@ Status banners and lifecycle templates (the GW2W pattern) apply to every type: `
 
 Bucket is adopted only if the build's first proof (P1 in the [README](README.md#order-of-work)) shows this architecture holds:
 
-1. `$wgBucketWriteEnabledNamespaces` enables one namespace only: a bot-owned source namespace (working name `Record:`, kept separate from `Data:`'s JSON pages) whose pages hold the canonical records, protected so that only the two scripted accounts (the import bot, and the publisher for reviewed marks) can edit, move or restore them. No human or model account writes there. `Record:` is a working namespace beside the 11 in § 2, `noindex` and not counted as content.
+1. `$wgBucketWriteEnabledNamespaces` enables one namespace only: a bot-owned source namespace (working name `Record:`, kept separate from `Data:`'s JSON pages) whose pages hold the canonical records, protected so that only the import bot can edit, move or restore them (the `editrecord` right; the account matrix is in [harness-design.md § 5.1](harness-design.md#51-scripted-accounts-who-writes-what)). No human, model or other scripted account writes there; reviewed marks live in a separate bot-only `Review:` namespace that is not a Bucket write namespace. `Record:` and `Review:` are working namespaces beside the 11 in § 1, `noindex` and not counted as content.
 2. Article templates and modules only read. No module reachable from an editable namespace calls `bucket.put()`.
 3. No template argument chooses which record is written (no identity substitution).
 4. Tests show a non-bot user cannot change a row by any of: editing a page, calling a module, moving a page, restoring a deleted revision, or forcing a reparse (null edit, purge, template change).
+5. Write isolation is not enough to qualify a store for production. P1 also runs, on the chosen database: a full import, a rebuild of every row from the `Record:` pages, a schema upgrade between two Bucket commits, and a backup and restore that gives back identical rows.
 
 If any test fails, the store is not Bucket. *High (requirement), low (whether Bucket meets it).*
 
@@ -252,7 +253,7 @@ The owner asked to use everything MediaWiki offers that helps carry the informat
 | **Change tags** | `ai-agent`, `import-bot`, `sync-bot` and per-filter tags, so every edit's source is filterable |
 | **Page protection and namespace protection** | Bot-owned namespaces and the main page locked; everything else open |
 | **Gadgets** | Opt-in reader tools (a gate-address dialler, a stat calculator) written as reviewed JavaScript from the repo, never by wiki users |
-| **Reviewed mark** (built, not an extension) | A "verified" badge for a revision a human checked. The publisher records the page id, revision id, content hash and reviewer in the bot-owned `Record:` namespace (§ 3.3); a read-only template shows the badge only while the page's current revision is that revision, so any later edit removes it. ApprovedRevs is not used: it serves the approved revision at the page's main URL instead of badging the latest (see § 5) |
+| **Reviewed mark** (built, not an extension) | A "reviewed" badge for a revision a human checked. When a moderator marks the revision patrolled, the publisher mirrors that patrol-log entry, recording the page id, revision id, content hash and reviewer in the bot-only `Review:` namespace (JSON pages, not a Bucket write namespace; [harness-design.md § 5.1](harness-design.md#51-scripted-accounts-who-writes-what)); a read-only template shows the badge only while the page's current revision is that revision, so any later edit removes it. It means **"this revision's text was reviewed"**, not "the page as rendered was reviewed": templates and data can change what a page shows without a new revision, and the badge's tooltip says so. ApprovedRevs is not used: it serves the approved revision at the page's main URL instead of badging the latest (see § 5) |
 | **Main page as a portal** | Gate-address-style navigation tiles per family in § 2 |
 
 ## 5. Extensions

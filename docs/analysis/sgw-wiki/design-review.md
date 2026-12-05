@@ -1,9 +1,9 @@
-# SGW wiki: outside design review (2026-12-05)
+# SGW wiki: outside design reviews (2026-12-05)
 
 > **Type:** Review record
 > **Audience:** The owner and the architect who slices the build campaigns
 > **Last updated:** 2026-12-05
-> **Status:** Applied to the dossier in the PR that adds this page. Nothing here is built.
+> **Status:** Both reviews applied to the dossier (the first in #2229, the second in the PR that adds § 4). Nothing here is built.
 
 After the plan merged (#2220), an outside review of all 12 pages, the relevant Cimmeria code and the upstream sources arrived through the user. It is summarised here, not copied. Each claim was checked before the dossier was changed: the repo-side ones against `origin/main`, the upstream ones against primary sources. The review's verdict: keep the direction, but the plan treats several permission settings, generated documents and citations as stronger guarantees than they are.
 
@@ -37,3 +37,31 @@ The review kept the hybrid wiki (git owns templates and modules, the wiki owns p
 - **Separate rights for transcripts and non-free assets** in every export ([security-design.md § 10.2](security-design.md)).
 
 The owner is asked to confirm three refinements this caused (D-W19, D-IA3, D-W13/D-W14); they are listed in the [README](README.md#refinements-for-the-owner-to-confirm).
+
+## 4. Second review: contracts
+
+After #2229 merged, a second outside review of the final text arrived through the user. Its verdict: proceed with W1, P0 and P1, but correct five contracts first, and wait for the proofs before writing detailed packets for bulk content, production publishing and migration. Each claim was checked against primary sources before the change.
+
+| # | Finding | Checked against | Verdict | Change |
+|---|---|---|---|---|
+| 1 | `baserevid` does not make the publisher save exactly the approved content: MediaWiki merges non-overlapping concurrent edits, so a human edit between check and save can yield a merged revision nobody approved | Help:Edit conflict ("MediaWiki will automatically merge edits that touch unrelated parts of a page"); API:Edit; Manual:Hooks/EditFilterMergedContent ("Return false to abort the edit") | **True** for the merge behaviour. API:Edit does not say it in words; the review traced it in the code, and we did not repeat that trace | [harness-design.md § 4](harness-design.md#4-the-content-pipeline): the requirement is stated (atomic rejection of a changed base, never a merged commit); a server-side guard is proposed; P0 runs four race tests |
+| 2 | A maintainer's approval comment is itself editable, so a hash in a comment is not an authority; an older bullet still trusted `author_association` | GitHub repository-role table: Moderate can "Edit anyone's comments on issues" | **True** | [repo-slimming.md § 4.3](repo-slimming.md#43-guarding-it): a signed approval record verified against pinned maintainer keys; the comment only carries it; the old bullet removed; the Moderate-edit test added |
+| 3 | Rights are cumulative, so "the group withholds `move`" removes nothing; the publisher could write game records in `Record:`; a script's credential is the agent's if the agent's shell can read it | Manual:$wgRevokePermissions ("takes precedence over granting it") | **True** | [harness-design.md § 5](harness-design.md#5-live-wiki-powers): explicit revocations and an effective-rights test; § 5.1 adds the account, namespace and operation matrix, moves reviewed marks to a separate `Review:` namespace, and fixes where the publisher runs and what input it accepts |
+| 4 | The deploy sequence can lose writes accepted during a deploy, allows overlapping runs, never installs or verifies templates and data, and says nothing about an interrupted run | security-design.md § 3.4 as merged | **True** | [security-design.md § 3.4](security-design.md#34-the-public-infra-repo-t9): lock, quiesce, checkpoint, migrate, install, verify, resume; recovery from the state file after a reboot; both drilled at P0 |
+| 5 | The upload fallback (`trusted` only) contradicts gate 13 and D-W6 | Extension:Moderation ("Every edit (or image upload) by a new user is sent to a moderation queue"); its `ModerationIntercept` hook page | **True**. The hook exists and bypasses moderation for edits; its page does not mention uploads, so the review's path is a hypothesis | [security-design.md § 5.1](security-design.md#51-groups): queued uploads stay the requirement; P0 tests the hook configuration and a `NS_FILE`-only configuration; a trusted-only policy would be an owner decision changing D-W6 |
+
+The review also found two dependency gaps, both fixed in the [README](README.md#order-of-work) and [repo-slimming.md § 5](repo-slimming.md#5-order-of-work): the hold for in-flight campaigns applies only to steps that move or delete, so S0, S1, S8 and S9a may start any time; and W6 needs only S1's intake and dispatch controls, not the whole migration. Its suggested gate-to-evidence manifest is the new [launch-gate-evidence.md](launch-gate-evidence.md).
+
+## 5. Carried into the packets
+
+The review listed items that need acceptance criteria but should not hold up the proof packets. Where a line in the dossier settles them, it was added now; the packets carry the rest.
+
+| Area | Acceptance criterion | Where it is now |
+|---|---|---|
+| Reviewed badge | It means "this revision's text was reviewed", not the rendered page; the badge says so | [information-architecture.md § 4](information-architecture.md#4-mediawiki-features-to-use) |
+| S8 "deployed" | A digest identifies code only; seed and configuration versions recorded where a feature depends on them; every reading timestamped; `unknown` allowed; six independent fields | [repo-slimming.md § 5](repo-slimming.md#5-order-of-work), S8 |
+| Evidence and export schema | A small versioned schema: stable entity ids, source fingerprints, provenance, applicability, evidence-bearing status fields | README, W4 |
+| P1 qualification | Import, rebuild, schema upgrade and backup and restore on the chosen database, beside the write tests | [information-architecture.md § 3.3](information-architecture.md#33-recommendation-bucket-with-the-seed-as-the-agents-fact-source), point 5 |
+| S9b removal | Existing conformance coverage preserved, with independent fixtures, before the old inputs go | [repo-slimming.md § 5](repo-slimming.md#5-order-of-work), S9b |
+| Recovery | A restore brings back identities, pinned revisions, queued uploads, review marks and structured data | [security-design.md § 9](security-design.md#9-recovery) |
+| Production acceptance | P0's cases rerun against the real builds; a prototype never satisfies a gate | [launch-gate-evidence.md § 1](launch-gate-evidence.md#1-rules) |
