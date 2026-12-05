@@ -150,7 +150,7 @@ The ten layouts in [writing-and-design.md § 6](writing-and-design.md#6-recommen
 | Server release | `Update:` | Release notes | Generated |
 | System status | `Dev:` | `project-status.md`, gap analysis | One page per game system: works, partial, missing, with the date |
 | RE finding | `RE:` | `docs/reverse-engineering/findings/` | Evidence tier and citation per claim |
-| Protocol message | `RE:` | The Rust name tables and `.def` files | Generated from code (D-S7a); the repo tables are removed in S9 |
+| Protocol message | `RE:` | The Rust name tables and `.def` files | Generated from code (D-S7a); the repo tables are removed in S9b |
 | Entity type | `RE:` | `entities/defs/` | Generated from the `.def` files |
 | Design-intent chapter | `Dev:` | `docs/drafts/spec/` | The bible chapters |
 | Contributor tool | `Dev:` | The tools catalogue | How to use each public tool |
@@ -194,13 +194,24 @@ Status banners and lifecycle templates (the GW2W pattern) apply to every type: `
 
 ### 3.3 Recommendation: Bucket, with the seed as the agents' fact source
 
-**Bucket** (D-IA3). It is the only one seen running on 1.47 with our skin, it has the smallest attack surface (writes only from Lua, behind the `editbucket` right, which only the import bot holds), the two biggest game-wiki operators moved to it from SMW for performance, and its data model (one flat table per page type) matches the import bot's output. *Low (judgement).*
+**Bucket, conditionally** (D-IA3, revised after the [design review](design-review.md)). It is the only one seen running on 1.47 with our skin, the two biggest game-wiki operators moved to it from SMW for performance, and its data model (one flat table per page type) matches the import bot's output. *Low (judgement).*
 
-Its weak points, and the answers:
+**What `editbucket` does not do.** The right protects only the schema pages in `Bucket:`. Rows are written by `bucket.put()` from Lua while a page is parsed, in every namespace listed in `$wgBucketWriteEnabledNamespaces`, which by default is Main, User, Project, File, Help and Category. Any editor of a page in those namespaces can call a writing module with arguments they choose, so the import bot is **not** the only writer by default. Its README also says "We strongly recommend not using Bucket in production yet". *High (`extension.json` and README).*
+
+Bucket is adopted only if the build's first proof (P1 in the [README](README.md#order-of-work)) shows this architecture holds:
+
+1. `$wgBucketWriteEnabledNamespaces` enables one namespace only: a bot-owned source namespace (working name `Record:`, kept separate from `Data:`'s JSON pages) whose pages hold the canonical records, protected so that only the import bot can edit, move or restore them.
+2. Article templates and modules only read. No module reachable from an editable namespace calls `bucket.put()`.
+3. No template argument chooses which record is written (no identity substitution).
+4. Tests show a non-bot user cannot change a row by any of: editing a page, calling a module, moving a page, restoring a deleted revision, or forcing a reparse (null edit, purge, template change).
+
+If any test fails, the store is not Bucket. *High (requirement), low (whether Bucket meets it).*
+
+Its other weak points, and the answers:
 
 | Weakness | Answer |
 |---|---|
-| Beta | Pin the commit; the build campaign's first packet runs the specimen set on it before any content is imported. Cargo is the fallback, and because templates read data only through our own `Module:Data` wrapper, swapping stores touches one module, not hundreds of templates |
+| Beta | Pin the commit; P1 runs the specimen set and the write tests before any content is imported. Cargo is the fallback, and it is **a migration, not a module swap**: `Module:Data` hides the read side, but Cargo's tables are declared and filled by templates (`#cargo_declare`, `#cargo_store`) with their own protection model, so the write path, the schema pages, the write tests and the agents' query tools all change |
 | The external query API is not stable | Agents do not need the wiki's store to check facts. The seed in `db/resources/` is the source of truth; the import bot also publishes its export as versioned JSON (one file per page type) beside each release. Fact-checkers query that export; the wiki store only renders it. The MediaWiki MCP server's Bucket pack is used read-only for "what does the wiki currently say" |
 | Tested only on MySQL | D-IA5: run the wiki database on MySQL 8.4 LTS instead of MariaDB, or test Bucket on MariaDB 11.4 in the first packet and switch only if it fails |
 
@@ -241,7 +252,7 @@ The owner asked to use everything MediaWiki offers that helps carry the informat
 | **Change tags** | `ai-agent`, `import-bot`, `sync-bot` and per-filter tags, so every edit's source is filterable |
 | **Page protection and namespace protection** | Bot-owned namespaces and the main page locked; everything else open |
 | **Gadgets** | Opt-in reader tools (a gate-address dialler, a stat calculator) written as reviewed JavaScript from the repo, never by wiki users |
-| **ApprovedRevs** | A "verified" mark on a revision a human checked; useful for agent-written pages that a human has read (see § 5) |
+| **Reviewed mark** (built, not an extension) | A "verified" badge for a revision a human checked. The publisher records the page id, revision id, content hash and reviewer in the bot-owned `Record:` namespace (§ 3.3); a read-only template shows the badge only while the page's current revision is that revision, so any later edit removes it. ApprovedRevs is not used: it serves the approved revision at the page's main URL instead of badging the latest (see § 5) |
 | **Main page as a portal** | Gate-address-style navigation tiles per family in § 2 |
 
 ## 5. Extensions
@@ -280,7 +291,7 @@ Added:
 | Extension | Why | Notes |
 |---|---|---|
 | **Citizen** (skin) | D-W21 | 3.25.1 runs on 1.47 |
-| **Bucket** | Structured data (§ 3) | Beta; D-IA3, D-IA5 |
+| **Bucket** | Structured data (§ 3) | Beta, and conditional on the P1 write tests (§ 3.3); D-IA3, D-IA5 |
 | **ShortDescription** | One-line summaries for readers, search and agents | Maintained by Citizen's author |
 | **Popups** | Hover previews of pages and references | Runs with Citizen on 1.47 |
 | **RelatedArticles** | "Related pages" footer | Needs CirrusSearch for good results |
@@ -291,7 +302,6 @@ Added:
 | **WikiSEO** | OpenGraph and schema.org metadata so shared links show a card | Needs the job queue; avoid its duplicate `og:image` with PageImages |
 | **CirrusSearch**, Elastica, AdvancedSearch | Real search, "more like this", regex search for maintenance | Needs OpenSearch 2.x or 3.x: a Java service with 1 to 2 GB of memory on the VM. Phase 2 if the VM is tight; core search works until then |
 | **EmbedVideo** (StarCitizenWiki fork, 4.2.0 or later) | Archived trailers and dev diaries from YouTube or archive.org, click-to-load so nothing third-party loads until the reader asks | Stored XSS in 4.0.0 and earlier |
-| **ApprovedRevs** | A human-checked mark on agent-written pages | Only for pages a human has verified; readers still see the latest revision by default |
 | **UrlShortener** | Short links and QR codes for Discord and in-game chat | Own domain only |
 | **Extension:OAuth** | Per-agent credentials (§ 3.4) | Owner-only OAuth 2 consumers |
 | **PluggableAuth, WSOAuth** | Discord and GitHub sign-in (D-W3) | Already in [security-design.md § 4](security-design.md); `$wgOAuthMigrateUsersByUsername` stays false |
@@ -306,7 +316,8 @@ Added:
 | Graph | Archived; WMF switched it off on 2023-04-19 over XSS in its Vega libraries. Chart replaces it |
 | DynamicPageList3 | Does not run on 1.44 or later |
 | Variables, Arrays | Keep state across a parse, which breaks under Parsoid (the 1.47 default) and parallel parsing. Use Lua instead |
-| FlaggedRevs | Its own page advises against production use; ApprovedRevs instead |
+| FlaggedRevs | Its own page advises against production use. The reviewed mark in § 4 instead |
+| ApprovedRevs | "The approved revision is the one displayed when users view the page at its main URL" (its own page); no setting shows the latest revision with a badge. Readers must see live edits, so the reviewed mark in § 4 is built instead |
 | Kartographer | Needs our own OpenStreetMap tile server; game maps are not world maps. DataMaps instead |
 | MobileFrontend | Citizen is responsive; MobileFrontend assumes the Minerva skin, and starcitizen.tools runs without it |
 | Semantic MediaWiki, Cargo, PageForms | Second structured-data stores; one store only (§ 3). Cargo is the fallback |
@@ -330,7 +341,7 @@ Added:
 | D-IA1 | Namespace list | As § 1 / fewer (fold `Transcript`, `Update`, `Archive` into Main) / more | **Decided (round 8):** § 1 plus `Calculator:` and `Feedback:`, after the audit in § 1.1 |
 | D-IA2 | Dialog transcripts | Full generated transcripts / summaries only | **Decided (round 8): full transcripts**, indexed, with the takedown process ready. Dialog text belongs to the rights holders; OSRS's practice is a precedent, not a licence |
 | D-IA1a, D-IA1b | Player feedback; languages | See [interview-log.md](interview-log.md#round-8-every-open-decision-2026-12-05) | **Decided:** `Feedback:` with a moderator-gated bot to Issues; English only |
-| D-IA3 | Structured-data store | Bucket / Cargo / Semantic MediaWiki | Bucket, behind a `Module:Data` wrapper so Cargo can replace it (§ 3.3) |
+| D-IA3 | Structured-data store | Bucket / Cargo / Semantic MediaWiki | Bucket, behind a `Module:Data` wrapper, **only if P1's write tests pass** (§ 3.3). Cargo otherwise, as a planned migration. *Revised 2026-12-05 after the [design review](design-review.md); the owner confirms* |
 | D-IA5 | Wiki database engine | MySQL 8.4 LTS / MariaDB 11.4 (test Bucket first) | Test Bucket on MariaDB in the first build packet; MySQL if it fails |
 | D-IA6 | Extension set | As § 5.2 / smaller / larger | As § 5.2, with CirrusSearch and Chart in phase 2 |
 | D-IA4 | Page types | All 55 defined, filled by campaign / only the launch set defined | All defined; launch content decides what gets filled first |

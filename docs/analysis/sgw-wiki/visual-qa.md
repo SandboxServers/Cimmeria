@@ -42,6 +42,20 @@ Screenshots alone catch only what a human or a model notices. Each render also r
 
 *High (the techniques), low (the thresholds, which the first build campaign tunes).*
 
+Static renders miss whatever only happens when someone uses the page. Added after the [design review](design-review.md), these run on the review wiki for template and skin PRs, and on the live wiki before launch (gate 9):
+
+| Workflow check | How |
+|---|---|
+| Keyboard only | Tab through the page: every link, button and form field reachable in a sensible order, focus always visible, no keyboard trap; the skin's menus and search open and close with the keyboard |
+| Zoom and text size | 200% browser zoom and 400% at a 1280 px window (WCAG 1.4.4, 1.4.10): no lost content, no two-axis scroll except in tables |
+| Search | Type a known page name: suggestions appear, Enter reaches the page, no results shows a helpful page |
+| Sign-in | Both providers on the review wiki's test apps: the button works, the return lands on the starting page, a denied consent shows a message |
+| Edit | A test account opens VisualEditor and source edit, saves a change, sees it live; an edit conflict shows the conflict screen |
+| Upload | A test account uploads a file, sees it in the queue, and a moderator approves it; before approval the file is unreachable (gate 13) |
+| Feedback | A test report on `Feedback:` saves, shows its acknowledgement at once, and appears in the moderator queue |
+
+*High (the WCAG criteria), low (the scripts).*
+
 ## 3. Where it runs
 
 ### 3.1 Content (every page an agent or the pipeline authors)
@@ -52,7 +66,7 @@ page-enricher -> fact-checker + style-reviewer
        inspection failure -> fix note back to the drafter (counts as a review pass)
   -> design glance: the reviewer model looks at the phone-portrait and desktop-wide
      screenshots and flags anything that reads badly (cramped lead, giant image, empty infobox)
-  -> page-publisher publishes
+  -> publisher (script) publishes the approved hash
   -> post-publish check: the same inspections against the live page, read-only
 ```
 
