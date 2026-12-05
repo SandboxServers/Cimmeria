@@ -2,6 +2,7 @@ use cimmeria_entity::stats::StatList;
 use cimmeria_wire::state_field::BSF_MOVEMENT_LOCK;
 
 use super::super::super::space_manager::SpaceManager;
+use super::super::npc_ai::{needs_pre_turn, pre_turn_hold, PreTurn};
 use super::npc_ground::{grounded_vertical_speed, grounded_y, YSource, MOVEMENT_TICK_SECS};
 
 /// 1-in-N sampling rate for in-between NPC movement steps. State
@@ -160,6 +161,48 @@ pub(in crate::cell::service) fn npc_movement_tick_scaled(
         // (a corner on the next storey up) reads as arrived and snaps.
         let dist = (dx * dx + dz * dz).sqrt();
 
+        // NM-T06a (D-NM55): turn in place before walking a leg more than 35 degrees off.
+        if dist > FINAL_WAYPOINT_FACING_EPSILON {
+            let leg_yaw = dx.atan2(dz);
+            let yaw_error_deg = space_mgr.get_entity(npc_id).map_or(0.0, |e| {
+                let diff = leg_yaw - e.direction.y;
+                ((diff + std::f32::consts::PI).rem_euclid(std::f32::consts::TAU)
+                    - std::f32::consts::PI)
+                    .abs()
+                    .to_degrees()
+            });
+            let outcome = space_mgr
+                .get_entity_mut(npc_id)
+                .map(|npc| pre_turn_hold(npc, leg_yaw));
+            match outcome {
+                Some(PreTurn::Holding { ticks }) => {
+                    if ticks == 1 {
+                        tracing::debug!(
+                            target: "movement.npc",
+                            event = "pre_turn_hold",
+                            npc_id,
+                            npc_name = space_mgr.entity_label(npc_id),
+                            leg_yaw,
+                            yaw_error_deg,
+                            "NPC turns in place before walking its leg"
+                        );
+                    }
+                    continue;
+                }
+                Some(PreTurn::Released { ticks }) => {
+                    tracing::debug!(
+                        target: "movement.npc",
+                        event = "pre_turn_done",
+                        npc_id,
+                        npc_name = space_mgr.entity_label(npc_id),
+                        ticks,
+                        "NPC turned onto its leg and walks"
+                    );
+                }
+                _ => {}
+            }
+        }
+
         // Speed in world units per second (tick is 100ms = 0.1s)
         let speed_per_sec = move_speed / MOVEMENT_TICK_SECS;
         // NM-A25: distance and duration this step covers (one period normally).
@@ -208,6 +251,18 @@ pub(in crate::cell::service) fn npc_movement_tick_scaled(
                 // heading, so no turn (atan2(0, 0) = 0 turned the NPC to due
                 // north on arrival, NA41).
                 ([0.0; 3], None)
+            };
+            // NM-T06a: a stop at a sharp corner sends no sideways velocity;
+            // the body turns in place on the next tick.
+            let velocity = match heading {
+                Some(h)
+                    if space_mgr
+                        .get_entity(npc_id)
+                        .is_some_and(|e| needs_pre_turn(e, h)) =>
+                {
+                    [0.0; 3]
+                }
+                _ => velocity,
             };
 
             // Position only: the facing is turned by `turn_toward` below.
@@ -355,3 +410,7 @@ mod facing_tests;
 #[cfg(test)]
 #[path = "npc_movement_catch_up_tests.rs"]
 mod catch_up_tests;
+
+#[cfg(test)]
+#[path = "npc_movement_pre_turn_tests.rs"]
+mod pre_turn_tests;

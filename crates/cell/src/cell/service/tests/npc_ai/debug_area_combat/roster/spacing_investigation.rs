@@ -77,8 +77,13 @@ fn place(mgr: &mut SpaceManager, rec: &SpawnRecord, meters: f32) {
     r.world_name = WORLD.to_string();
     (r.x, r.y, r.z) = (p.x + meters, p.y, p.z);
     r.tag = Some(format!("CIMMERIA_TEST_NY54E_{}", r.template_id));
+    // NM-T06a: a walking NPC spawns facing the player, so the approach needs no pre-turn hold; a stationary body keeps its spawn yaw
+    let face = (p.x - r.x).atan2(p.z - r.z);
     mgr.spawn_npc_from_record(NPC, &r).expect("spawn");
     let e = mgr.get_entity_mut(NPC).unwrap();
+    if !r.is_stationary {
+        e.direction.y = face;
+    }
     crate::cell::service::npc_ai::force_ai_state(e, AiState::Fighting);
     e.threat_list.insert(PLAYER, 10.0);
     let _ = mgr.compute_aoi_changes();
@@ -209,6 +214,36 @@ async fn live_db_investigation_spacing_titan_launch_from_stop() {
     assert_eq!(a, 3501, "{c:?}");
     assert!((at - 15.0).abs() < 0.05, "{c:?}");
     assert!(!c.launched.contains(&3500), "{c:?}");
+}
+
+/// NM-T06a (D-NM55): Carnosaur 71 starts 15 m off a still player, facing
+/// directly away. It must turn in place (the pre-turn hold), then chase and
+/// strike. The live-DB guard for the hold: a hold that never releases means
+/// no launch, and no hold at all means a launch on step 3 (the facing pin).
+///
+/// Investigation (NM-T06a): pins current behaviour; TEST ONLY, not a fix.
+#[tokio::test]
+async fn live_db_investigation_spacing_chase_from_facing_away() {
+    let pool = require_db_or_skip!();
+    let templates = load_spawn_templates(&pool).await.expect("templates");
+    let Some(mut mgr) = pit(&pool).await else {
+        return;
+    };
+    place(&mut mgr, &templates[&71], 15.0);
+    // Face directly away from the player: a half turn off the first leg.
+    mgr.get_entity_mut(NPC).unwrap().direction.y += std::f32::consts::PI;
+    let c = chase(&mut mgr).await;
+    eprintln!("NY54E Carnosaur (71) facing away: {c:?}");
+    let (ability, at, step) = c
+        .first
+        .unwrap_or_else(|| panic!("never launched (the hold never released?): {c:?}"));
+    assert_eq!(ability, 983, "{c:?}");
+    // Facing the player it launches on step 3 (`..._chase_stop_and_first_strike`).
+    // The hold costs ceil((PI - 35 deg) / cap step) = 14 movement ticks, so the
+    // launch moves to step 4 or later.
+    assert!((4..=6).contains(&step), "launch step {step}: {c:?}");
+    // The stop depends on the cadence phase (NM-B11 FU-1): 1.00 m here, 3.00 m in phase.
+    assert!((0.95..=3.05).contains(&at), "launched at {at}: {c:?}");
 }
 
 /// Titan 79 at 7.0 m (inside its 7.2 m reach) and 8.0 m (outside it): which

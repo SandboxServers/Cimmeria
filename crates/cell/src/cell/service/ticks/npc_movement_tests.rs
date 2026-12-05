@@ -22,6 +22,8 @@ fn npc_movement_tick_advances_along_nav_path() {
         npc.move_speed = 5.0;
         npc.nav_path
             .push_back(cimmeria_common::Vector3::new(10.0, 0.0, 0.0));
+        // NM-T06a: not a turning test
+        crate::cell::service::npc_ai::face_first_leg(npc);
     }
 
     npc_movement_tick(&mut mgr);
@@ -74,6 +76,8 @@ fn npc_snaps_to_waypoint_when_within_move_speed_and_advances() {
             .push_back(cimmeria_common::Vector3::new(3.0, 0.0, 4.0)); // dist = 5
         npc.nav_path
             .push_back(cimmeria_common::Vector3::new(20.0, 0.0, 0.0));
+        // NM-T06a: not a turning test
+        crate::cell::service::npc_ai::face_first_leg(npc);
     }
 
     npc_movement_tick(&mut mgr);
@@ -106,6 +110,8 @@ fn npc_stops_at_final_waypoint() {
         npc.move_speed = 20.0; // overshoots the only waypoint
         npc.nav_path
             .push_back(cimmeria_common::Vector3::new(5.0, 0.0, 0.0));
+        // NM-T06a: not a turning test
+        crate::cell::service::npc_ai::face_first_leg(npc);
     }
 
     npc_movement_tick(&mut mgr);
@@ -127,7 +133,7 @@ fn npc_stops_at_final_waypoint() {
 /// Revert-proof: restoring the unconditional `dx.atan2(dz)` gives yaw 0.
 #[test]
 fn final_waypoint_on_the_npc_keeps_its_yaw() {
-    use std::f32::consts::FRAC_PI_2;
+    use std::f32::consts::{FRAC_PI_2, FRAC_PI_6};
     let mut mgr = SpaceManager::new(1);
     let xml = r#"<?xml version="1.0"?><Spaces><Space WorldName="Castle" Instanced="false" MinX="-800" MaxX="800" MinY="-800" MaxY="800" /></Spaces>"#;
     mgr.parse_spaces_xml(xml).unwrap();
@@ -162,6 +168,9 @@ fn final_waypoint_on_the_npc_keeps_its_yaw() {
         .unwrap()
         .nav_path
         .push_back(cimmeria_common::Vector3::new(4.9, 0.0, 3.0));
+    // NM-T06a: start 30 degrees off the leg (inside the gate) so the control still turns.
+    mgr.get_entity_mut(200).unwrap().direction =
+        cimmeria_common::Vector3::new(0.0, -FRAC_PI_2 + FRAC_PI_6, 0.0);
     npc_movement_tick(&mut mgr);
     crate::cell::service::npc_ai::settle_facing(&mut mgr);
     let yaw = mgr.get_entity(200).unwrap().direction.y;
@@ -206,6 +215,8 @@ fn speed_fixture() -> (SpaceManager, u32, u32) {
         e.move_speed = 5.0;
         e.nav_path
             .push_back(cimmeria_common::Vector3::new(80.0, 0.0, 0.0));
+        // NM-T06a: not a turning test
+        crate::cell::service::npc_ai::face_first_leg(e);
     }
     (mgr, gm, npc)
 }
@@ -389,6 +400,8 @@ fn spawn_record_move_speed_produces_proportionally_faster_movement() {
         if let Some(e) = mgr.get_entity_mut(npc_id) {
             e.nav_path
                 .push_back(cimmeria_common::Vector3::new(100.0, 0.0, 0.0));
+            // NM-T06a: not a turning test
+            crate::cell::service::npc_ai::face_first_leg(e);
         }
     }
 
@@ -465,6 +478,8 @@ fn add_leg_npc(mgr: &mut SpaceManager, npc_id: u32) {
         npc.move_speed = 5.0;
         npc.nav_path
             .push_back(cimmeria_common::Vector3::new(80.0, 0.0, 0.0));
+        // NM-T06a: not a turning test
+        crate::cell::service::npc_ai::face_first_leg(npc);
     }
 }
 

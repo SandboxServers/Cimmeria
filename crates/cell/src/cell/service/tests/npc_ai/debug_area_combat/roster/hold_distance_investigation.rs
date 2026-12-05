@@ -62,8 +62,14 @@ fn place(mgr: &mut SpaceManager, rec: &SpawnRecord, x: f32, z: f32, stationary: 
     (r.x, r.y, r.z) = (x, y, z);
     r.is_stationary = stationary;
     r.tag = Some(format!("CIMMERIA_TEST_NM_B13_{}", r.template_id));
+    // NM-T06a: a walking NPC spawns facing the player, so the approach needs no pre-turn hold; a stationary body keeps its spawn yaw (B13 pins its turns)
+    let p = mgr.get_entity(PLAYER).unwrap().position;
+    let face = (p.x - r.x).atan2(p.z - r.z);
     mgr.spawn_npc_from_record(NPC, &r).expect("spawn");
     let e = mgr.get_entity_mut(NPC).unwrap();
+    if !stationary {
+        e.direction.y = face;
+    }
     crate::cell::service::npc_ai::force_ai_state(e, AiState::Fighting);
     e.threat_list.insert(PLAYER, 10.0);
     let _ = mgr.compute_aoi_changes();

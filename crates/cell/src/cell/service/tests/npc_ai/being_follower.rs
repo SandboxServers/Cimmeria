@@ -107,6 +107,8 @@ async fn following_being_is_ticked_and_moves_toward_its_leader() {
         !mgr.get_entity(marsh).unwrap().nav_path.is_empty(),
         "the follow handler must have run and planned a leg toward the leader"
     );
+    // NM-T06a: not a turning test
+    crate::cell::service::npc_ai::face_first_leg(mgr.get_entity_mut(marsh).unwrap());
     for _ in 0..10 {
         crate::cell::service::ticks::npc_movement_tick(&mut mgr);
     }
@@ -165,6 +167,8 @@ async fn damaged_following_being_stays_in_follow_and_keeps_walking() {
         &crate::cell::content::EngineEvents(&engine),
     )
     .await;
+    // NM-T06a: not a turning test
+    crate::cell::service::npc_ai::face_first_leg(mgr.get_entity_mut(marsh).unwrap());
     for _ in 0..10 {
         crate::cell::service::ticks::npc_movement_tick(&mut mgr);
     }

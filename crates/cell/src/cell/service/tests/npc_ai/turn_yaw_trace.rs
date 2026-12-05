@@ -5,6 +5,8 @@
 //! changes them knowingly. They are server-state traces, not the client-visible
 //! acceptance (NM-V07). Pursuit stop, leash return and long-range tracking of a
 //! moving player need the movement and leash ticks and are V07 rows only.
+//! (h) now pins the NM-T06a pre-turn hold: the NPC stands still until the leg
+//! is within 35 degrees, and the yaw still settles on tick 17.
 //! TEST ONLY / NOT TESTED LIVE.
 
 use super::*;
@@ -12,7 +14,7 @@ use cimmeria_common::Vector3;
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI, TAU};
 use tokio::sync::mpsc;
 
-use crate::cell::service::npc_ai::{facing_tick, NPC_TURN_RATE_RAD_PER_SEC};
+use crate::cell::service::npc_ai::{facing_tick, NPC_TURN_RATE_RAD_PER_SEC, PRE_TURN_HOLD_RAD};
 
 /// One 100 ms facing step at the engine turn rate (about 0.1917 rad).
 const STEP: f32 = NPC_TURN_RATE_RAD_PER_SEC * 0.1;
@@ -242,12 +244,21 @@ fn pursuit_start_turns_onto_the_new_leg_at_the_cap() {
         npc.nav_path.push_back(Vector3::new(0.0, 0.0, -5.0));
         npc.nav_path.push_back(Vector3::new(0.0, 0.0, -10.0));
     }
+    // NM-T06a: the NPC turns in place for `hold` ticks before it walks.
+    let hold = ((PI - PRE_TURN_HOLD_RAD) / STEP).ceil() as usize;
     let mut prev = yaw(&mgr);
     let mut settled = None;
     for n in 1..=17 {
         crate::cell::service::ticks::npc_movement_tick(&mut mgr);
         facing_tick(&mut mgr);
         let next = yaw(&mgr);
+        if n <= hold {
+            assert_eq!(
+                mgr.get_entity(200).unwrap().position.z,
+                0.0,
+                "held on tick {n}"
+            );
+        }
         assert_step(n, prev, next, PI);
         if settled.is_none() && short_way(next, PI).abs() < 1e-3 {
             settled = Some(n);

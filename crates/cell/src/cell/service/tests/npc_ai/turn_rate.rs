@@ -6,7 +6,7 @@
 use super::*;
 use cimmeria_common::Vector3;
 use cimmeria_entity::stats::HEALTH;
-use std::f32::consts::{FRAC_PI_2, PI, TAU};
+use std::f32::consts::{FRAC_PI_2, FRAC_PI_6, PI, TAU};
 use tokio::sync::mpsc;
 
 use crate::cell::service::npc_ai::{facing_tick, settle_facing, NPC_TURN_RATE_RAD_PER_SEC};
@@ -81,9 +81,11 @@ async fn stationary_npc_turns_at_the_capped_rate() {
     );
 }
 
-/// A moving NPC facing 0 with a two-waypoint path behind it turns toward its
-/// leg (due south, yaw PI) over ticks: one movement tick and one facing tick
-/// leave the yaw short of the leg, and the settle reaches it.
+/// A moving NPC 30 degrees off its leg (due south, yaw PI) walks at once,
+/// because the leg is inside the NM-T06a 35-degree gate. It turns toward the
+/// leg over ticks: one movement tick and one facing tick leave the yaw short
+/// of the leg, and the settle reaches it. A sharper leg is the pre-turn hold
+/// (turn_yaw_trace (h), npc_movement_pre_turn_tests).
 ///
 /// Revert-proof: restoring the direct write in `npc_movement` makes the first
 /// assertion fail, since the yaw is already the leg yaw after the movement tick.
@@ -91,7 +93,8 @@ async fn stationary_npc_turns_at_the_capped_rate() {
 fn moving_npc_turns_toward_its_leg_over_ticks() {
     let mut mgr = make_ai_fixture([0.0; 3], [0.0; 3]);
     if let Some(npc) = mgr.get_entity_mut(200) {
-        npc.direction = Vector3::new(0.0, 0.0, 0.0);
+        // NM-T06a: inside the 35-degree gate, so the turn runs through turn_toward
+        npc.direction = Vector3::new(0.0, PI - FRAC_PI_6, 0.0);
         npc.nav_path.push_back(Vector3::new(0.0, 0.0, -5.0));
         npc.nav_path.push_back(Vector3::new(0.0, 0.0, -10.0));
     }
@@ -99,6 +102,10 @@ fn moving_npc_turns_toward_its_leg_over_ticks() {
 
     crate::cell::service::ticks::npc_movement_tick(&mut mgr);
     facing_tick(&mut mgr);
+    assert!(
+        mgr.get_entity(200).unwrap().position.z < 0.0,
+        "the NPC walks on tick 1: its leg is inside the NM-T06a gate"
+    );
     let yaw = mgr.get_entity(200).unwrap().direction.y;
     assert!(
         yaw_gap(yaw, leg).abs() > 1e-4,

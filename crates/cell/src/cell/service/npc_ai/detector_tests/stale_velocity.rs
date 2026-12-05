@@ -30,6 +30,8 @@ async fn attack_in_place_after_a_chase() -> crate::cell::space_manager::SpaceMan
         npc.move_speed = 0.6;
         // Mid-leg: a path still heading somewhere.
         npc.nav_path.push_back(Vector3::new(4.0, 0.0, 0.0));
+        // NM-T06a: not a turning test
+        crate::cell::service::npc_ai::face_first_leg(npc);
     }
     movement_tick(&mut mgr);
     assert!(
