@@ -16,7 +16,7 @@ The original client ships a complete male Ashrak armour package (`AR_G_Ashrak.up
 - Here, ORIGINAL CLIENT VERIFIED means "read from the cooked client package bytes" (the QA build tree, see Method). It does not mean the client was run.
 - Seed rows under `db/resources/` are CURRENT CIMMERIA IMPLEMENTATION, whatever their source. The seed is a reconstruction, not the original server database.
 - Every search below is C15 `not-searched-exhaustively`, because only one client build was read (see "Not searched").
-- No historical third-party evidence is used. The evidence package and its Ashrak images Y-C010..012 ([intake-add5.md](../intake-add5.md) line 55, C18: third-party) belong to NM-D44b and were not opened.
+- No historical third-party evidence is used. The evidence package and its Ashrak images Y-C010..012 ([intake-add5.md](../intake-add5.md) lines 55 and 59, C18: third-party) belong to NM-D44b and were not opened.
 
 ## Method and tools
 
