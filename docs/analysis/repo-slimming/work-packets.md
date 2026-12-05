@@ -128,7 +128,7 @@ Ships as one docs PR from `repo-slimming/w1-int`. Merge order RS-01, RS-02, RS-0
   2. Per member, read `Cargo.toml` with `tomllib`: package name, path, and every dependency in `[dependencies]`, `[dev-dependencies]`, `[build-dependencies]` and target tables that is a workspace crate (a `path =` dependency, or `workspace = true` whose `[workspace.dependencies]` entry has a `path`). Skip `workspace-hack`.
   3. Proposed repo per crate by path: `launcher` for `crates/launcher/`, `crates/launcher-core/`, `crates/client-telemetry/` and the client DLL crates (`crates/client-*` that build a `cdylib`); `lab` for `crates/lab*`; `tools` for crates under `tools/`; `server` for the rest. Mark `shared` the crates a `launcher` crate depends on that are not `launcher` themselves.
   4. Cross-repo edges: every edge whose two ends have different proposed repos. These four must appear (or be reported missing): launcher-core to cooked-pak, client-launch and patchset; the Tauri app (`src-tauri/` or `crates/launcher/desktop/shell`) to common and services; lab-cli to workspace-hack; lab-mcp to services and admin-api.
-  5. Repo-path reads (study F12: 107): `git grep -c -F -e "../../" -- crates` and `git grep -c -F -e "CARGO_MANIFEST_DIR" -- crates`; sum per crate folder; list the top 10 with file names.
+  5. Repo-path reads (study F12: 107): `git grep -c -E -e "\.\./\.\./(\.\./)*(db|data|docs|entities|tools)/" -- crates` and `git grep -c -F -e "CARGO_MANIFEST_DIR" -- crates`; sum per crate folder; list the top 10 with file names.
 - **Acceptance:** one row per workspace member; the four known edges each listed or marked `missing`; the repo-path total is a measured number with per-crate rows; R5 passes; only `deps.md` committed.
 
 ### RS-06: Dead-code scan report

@@ -47,22 +47,22 @@ The repository should hold the Cimmeria server and nothing else (owner, dossier 
 | D-RS16 | `inventory/ownership.tsv` is the one ownership source. An open or unknown campaign owns the prefixes listed for it; an unknown campaign also blocks every path its ledger names. | Decided | | Conservative; an unknown never unblocks a move. |
 | D-RS17 | Tags: annotated `archive/ledger/<slug>` at the folder's last commit; `archive/legacy-cpp` at the last commit holding `deprecated/`. Ops pushes them only through `tools/repo-slimming/tag-archive.ps1`, which refuses any other ref. | Decided | | Folders close at different times; F15. |
 | D-RS18 | A citation of a removed path becomes a permalink `https://github.com/SandboxServers/Cimmeria/<blob or tree>/<tag>/<path>`, rewritten in the same PR as the delete. | Decided | | Dossier § 3.1 and § 5.1. |
-| D-RS19 | The study's C13 (`workflow.toml` for the lane scripts) moves from S0 to the start of S5 (RS-44). | Decided (architect; deviates from dossier) | | Lane changes risk every open campaign and pay off only once a second repo exists (the study says the same). Deviates from dossier § 5 S0; owner batch. |
+| D-RS19 | The study's C13 (`workflow.toml` for the lane scripts) moves from S0 to the start of S5 (RS-44). | Decided (owner, 2026-12-05; deviates from dossier) | | Lane changes risk every open campaign and pay off only once a second repo exists (the study says the same). Deviates from dossier § 5 S0; owner batch. |
 | D-RS20 | The S9a model is a new crate `crates/protocol-model` (`cimmeria-protocol-model`) reading `cimmeria_wire::names` and parsing `entities/defs` with the workspace `quick-xml`. No edit to `wire`. | Decided | | F8; the relay and NPC Combat own `wire`. The second `.def` flattener is temporary: RS-20's test pins it to `wire::names` index by index, and RS-51 makes `wire` use the model's, leaving one. |
 | D-RS21 | S8 reads "defined" from the S9a export: one `.def` parser. | Decided | | No duplicate helper. |
-| D-RS22 | No nightly toolchain: `cargo machete` only. | Decided (architect; deviates from dossier) | | F14; `rust-toolchain.toml` pins stable. Deviates from dossier § 5 S0; owner batch. |
-| D-RS23 | The baseline runs no clean build; build time comes from lane history or is `unknown`. | Decided (architect; deviates from dossier) | | A clean build costs an hour of the shared lane. Deviates from dossier § 5 S0; owner batch. |
+| D-RS22 | No nightly toolchain: `cargo machete` only. | Decided (owner, 2026-12-05; deviates from dossier) | | F14; `rust-toolchain.toml` pins stable. Deviates from dossier § 5 S0; owner batch. |
+| D-RS23 | The baseline runs no clean build; build time comes from lane history or is `unknown`. | Decided (owner, 2026-12-05; deviates from dossier) | | A clean build costs an hour of the shared lane. Deviates from dossier § 5 S0; owner batch. |
 | D-RS24 | New public repos use GitHub-hosted runners only. | Decided | | [security-design.md § 3.4](../sgw-wiki/security-design.md#34-the-public-infra-repo-t9). |
-| D-RS25 | How S1 writes issues. | BlockedDecision | `ops` writes them from files under `.claude/state/issues/`; no new MCP toolset | No new credential surface; the orchestrator already writes `.claude/state/`. |
-| D-RS26 | Does the S1 gate ("one campaign run end to end on issues") hold back retiring single closed ledgers, or only the whole-tree removal? | BlockedDecision | Only RS-32 (whole tree and harness switch) | F7: single closed folders break nothing the harness reads. |
-| D-RS27 | Which new campaign pilots S1? | BlockedDecision | This campaign's first S2 batch wave (RS-31 instance 1) | New, ours, and a failure blocks nobody. |
-| D-RS28 | GitHub setup: issue types `Campaign`, `Wave`, `Packet`; Project "Campaigns"; labels `archive`, `intake:untrusted`, `campaign:<slug>`. | BlockedDecision (owner action) | Owner creates the types, the Project and the labels (RS-13's `setup_labels.py` prints the `gh label create` lines; ops may not create labels) | Issue types are an organisation setting. |
+| D-RS25 | How S1 writes issues. | Decided (owner, 2026-12-05) | `ops` writes them from files under `.claude/state/issues/`; no new MCP toolset | No new credential surface; the orchestrator already writes `.claude/state/`. |
+| D-RS26 | Does the S1 gate ("one campaign run end to end on issues") hold back retiring single closed ledgers, or only the whole-tree removal? | Decided (owner, 2026-12-05) | Only RS-32 (whole tree and harness switch) | F7: single closed folders break nothing the harness reads. |
+| D-RS27 | Which new campaign pilots S1? | Decided (owner, 2026-12-05) | This campaign's first S2 batch wave (RS-31 instance 1) | New, ours, and a failure blocks nobody. |
+| D-RS28 | GitHub setup: issue types `Campaign`, `Wave`, `Packet`; Project "Campaigns"; labels `archive`, `intake:untrusted`, `campaign:<slug>`. | Decided (owner, 2026-12-05) | Owner creates the types, the Project and the labels (RS-13's `setup_labels.py` prints the `gh label create` lines; ops may not create labels) | Issue types are an organisation setting. The owner still creates the issue types, the Project and the labels (RS-13 prints the commands). |
 | D-RS29 | Archive issues (dossier D-S2) are created per S2 batch, closed at once, label `archive`. | Decided | | Keeps the tracker light; no bulk dump. |
-| D-RS30 | Commit the repo-split study as `docs/analysis/repo-slimming/study-2026-10-26.md`? | BlockedDecision | Yes | F13; the dossier and this ledger cite it. Before it is committed: scan it for IPs, secrets and names (no such scan has run). |
-| D-RS31 | Which paths does Worldforge own? | BlockedDecision (only if RS-02 maps no Worldforge branch or PR) | Its ledger is `docs/analysis/custom-debug-map/` (F10). Treat `tools/map-lab/`, `tools/SceneEditor/`, `data/spaces/`, `crates/navmesh-extractor/`, `crates/cooked-pak/` as owned until answered | F10. |
-| D-RS32 | S8 "deployed": how is the colo's running image digest read? | BlockedDecision | A read-only admin-api `/version` returning the git SHA baked in at build time, with the image digest read through a read-only colo check (a digest cannot be baked into the image it names; server-authoritative, no client patch) | No game-server release manifest exists. |
-| D-RS33 | S8 "observed in play": which source? | BlockedDecision | Lab and UAT attestation rows already in the repo first; SigNoz later | CI cannot reach colo telemetry. |
-| D-RS34 | Root clutter: delete `build.sh` and `db.bat`? | BlockedDecision | Delete `CHANGELOG-since-v2026-05-23.1.md` (0 citers); keep `build.sh` while any doc tells Linux or WSL users to run it; delete `db.bat` if RS-04 finds no caller | Linux and WSL are "not validated, not unsupported". |
+| D-RS30 | Commit the repo-split study as `docs/analysis/repo-slimming/study-2026-10-26.md`? | Decided (owner, 2026-12-05) | Yes | F13; the dossier and this ledger cite it. Before it is committed: scan it for IPs, secrets and names (no such scan has run yet; it must pass before the study is committed). |
+| D-RS31 | Which paths does Worldforge own? | Decided (owner, 2026-12-05) | Its ledger is `docs/analysis/custom-debug-map/` (F10). Treat `tools/map-lab/`, `tools/SceneEditor/`, `data/spaces/`, `crates/navmesh-extractor/`, `crates/cooked-pak/` as owned until answered | F10. |
+| D-RS32 | S8 "deployed": how is the colo's running image digest read? | Decided (owner, 2026-12-05) | A read-only admin-api `/version` returning the git SHA baked in at build time, with the image digest read through a read-only colo check (a digest cannot be baked into the image it names; server-authoritative, no client patch) | No game-server release manifest exists. |
+| D-RS33 | S8 "observed in play": which source? | Decided (owner, 2026-12-05) | Lab and UAT attestation rows already in the repo first; SigNoz later | CI cannot reach colo telemetry. |
+| D-RS34 | Root clutter: delete `build.sh` and `db.bat`? | Decided (owner, 2026-12-05) | Delete `CHANGELOG-since-v2026-05-23.1.md` (0 citers); keep `build.sh` while any doc tells Linux or WSL users to run it; delete `db.bat` if RS-04 finds no caller | Linux and WSL are "not validated, not unsupported". |
 
 ## Steps, packets and what blocks them
 
@@ -102,7 +102,7 @@ The repository should hold the Cimmeria server and nothing else (owner, dossier 
 | RS-15 | Resume block cache and `resume_card.py` issue mode | S1 | packet-coder | 3 | RS-02 (harness-tuning closed) | BlockedDependency |
 | RS-16 | `link.py`: sub-issues and Project fields | S1 | packet-coder | 3 | RS-13 | BlockedDependency (wave) |
 | RS-17 | `ops` allowlist, campaign-packet issue mode, docs | S1 | packet-coder | 3 | RS-13..RS-16, RS-09 | BlockedDependency |
-| RS-18 | S1 pilot run | S1 | orchestrator + ops | after 3 | wave 3 merged | BlockedDecision (D-RS27, D-RS28) |
+| RS-18 | S1 pilot run | S1 | orchestrator + ops | after 3 | wave 3 merged | BlockedDependency (D-RS28 owner action) |
 | RS-19 | `protocol-model` crate and `.def` parser | S9a | packet-coder | 4 | - | Ready |
 | RS-20 | Model builder: names tables, flattening, argument order | S9a | packet-coder | 4 | RS-19 | BlockedDependency |
 | RS-21 | Evidence index | S9a | packet-coder | 4 | RS-19 | BlockedDependency |
@@ -113,15 +113,15 @@ The repository should hold the Cimmeria server and nothing else (owner, dossier 
 | RS-26 | "implemented" and "tested" scanners | S8 | packet-coder | 5 | RS-25 | BlockedDependency |
 | RS-27 | "released", per-system assembly, golden test | S8 | packet-coder | 5 | RS-26 | BlockedDependency |
 | RS-28 | CI artifact job and docs | S8 | packet-coder | 5 | RS-27 | BlockedDependency |
-| RS-29 | "deployed" reader | S8 | packet-coder | 5 | D-RS32 | BlockedDecision |
-| RS-30 | "observed in play" reader | S8 | packet-coder | 5 | D-RS33 | BlockedDecision |
+| RS-29 | "deployed" reader | S8 | packet-coder | 5 | D-RS32 | BlockedDependency |
+| RS-30 | "observed in play" reader | S8 | packet-coder | 5 | D-RS33 | BlockedDependency |
 | RS-31 | S2 ledger batch `<k>` (instantiated per eligible batch) | S2 | packet-coder | 6+ | wave 2 green for 7 days, RS-17, D-RS28, D-RS26, RS-03 batch eligible | BlockedDependency |
 | RS-32 | Remove `docs/analysis/` and switch the harness | S2 | rust-gameserver-dev | held | every open campaign closed, RS-18, D-RS26 | BlockedDependency |
 | RS-33 | Remove `docs/drafts/` | S2 | packet-coder | held | wiki destinations verified | BlockedDependency |
 | RS-34 | Tag `archive/legacy-cpp`; rewrite docs and memory citers | S3 | packet-coder | held | RS-04, RS-08, RS-09 | BlockedDependency |
 | RS-35 | Rewrite code and seed citers of `deprecated/` | S3 | packet-coder | held | NPC Combat, relay closed | BlockedDependency |
 | RS-36 | Delete `deprecated/` | S3 | packet-coder | held | RS-34, RS-35 | BlockedDependency |
-| RS-37 | Root clutter | S3 | packet-coder | held | RS-04, D-RS34 | BlockedDecision |
+| RS-37 | Root clutter | S3 | packet-coder | held | RS-04, D-RS34 | BlockedDependency |
 | RS-38 | Launcher tests onto `repo_file`; content tests to a server crate | S4 | packet-coder | held | launcher, OIDC, relay closed; RS-10 | BlockedDependency |
 | RS-39 | `cimmeria-launcher-api` contract crate | S4 | rust-gameserver-dev | held | as RS-38 | BlockedDependency |
 | RS-40 | Cut the lab's repo-path reads | S4 | packet-coder | held | as RS-38, NPC Combat | BlockedDependency |
@@ -155,7 +155,7 @@ Wave 4 may run beside wave 2. Wave 3 waits for wave 2 to merge (its first packet
 
 ## Owner questions
 
-Asked by the orchestrator, one batch: D-RS19, D-RS22, D-RS23 (marked `Decided (architect; deviates from dossier)`), D-RS25, D-RS26, D-RS27, D-RS28, D-RS30 (after its IP, secrets and name scan), D-RS31 (only if RS-02 cannot place Worldforge), D-RS32, D-RS33, D-RS34, plus the `unknown` rows RS-02 lists in `inventory/campaigns.md`.
+Answered by the owner on 2026-12-05 ("accept all recommended"): D-RS19, D-RS22, D-RS23 (deviate from dossier § 5 S0), D-RS25, D-RS26, D-RS27, D-RS28 (owner still creates the issue types, the Project and the labels), D-RS30 (the IP, secret and name scan must pass before the study is committed), D-RS31, D-RS32, D-RS33, D-RS34. Still open: the `unknown` rows RS-02 lists in `inventory/campaigns.md`.
 
 ## Verified and not verified
 
