@@ -165,6 +165,23 @@ The reasons those wikis give are the risks to design against: plausible but wron
 
 **The publisher's execution boundary.** A credential a model's shell can read is a model's credential. So no agent session runs on the wiki VM, where the publisher's and bots' secrets are delivered from `cimmeria-kv` into files readable only by each account's OS user. The publisher takes no input from a worktree, a PR branch or a chat. Its only input is an **approval record**: `{repository, commit, artifact SHA-256, destination page id or title, base revision, reviewer verdicts, policy version}`, produced by a CI job on the wiki repo's `main` after the artifact and its review verdicts merge, and signed with the same CI identity as release manifests (the one deploy trust anchor, [security-design.md § 3.4](security-design.md#34-the-public-infra-repo-t9)). The publisher verifies the signature against the pinned identity, fetches the artifact from that commit and checks its hash. **Reviewed marks are proposed to come from the patrol log**, because a human review happens on the wiki, not in git: MediaWiki authenticates the patroller and records the revision, so the publisher only mirrors an entry it can verify and never accepts a review claim from any other input. The alternatives were a patroller-signed record or a human-held account for `Review:`; the architect confirms the choice at P0, and it sets who holds `editreview`. Publishing from approval records makes publishing traceable to reviewed history; it does not make agent review into human review, which stays the patrol after publication (D-W13). *Low (design), proven at P0 with the prototype and again against A0's real publisher.*
 
+### 5.2 Edit and token budgets, and the ai-agent write switch
+
+*Added 2026-12-05 after the third review.* Each agent has a daily edit budget and a daily token budget. The numbers are P0's proposal and come from the P0 findings report, not from this page:
+
+| Budget | Per agent, per day | Source |
+|---|---|---|
+| Edits | **TBD from P0** | P0 findings report |
+| Tokens | **TBD from P0** | P0 findings report |
+
+Until P0 reports, the budgets are not set and no agent runs with a live write budget.
+
+**Global emergency write-disable, limited to `ai-agent`.** One switch blocks edits by members of `ai-agent` and by no other account. Human and bot writes stay open, and so do reads. It uses `$wgRevokePermissions['ai-agent']` as § 5 does, so it adds no second permission path. A full stop of the wiki stays `$wgReadOnly` (security-design.md § 9, the kill switch), and the one-step stop in § 5 still blocks the accounts themselves. P0 tests the switch: with it set, an edit by an `ai-agent` account is refused while a human edit made at the same moment is saved. *High (the mechanism in § 5), low (the switch's exact setting until P0).*
+
+### 5.3 Release snapshot for offline development
+
+Each release manifest publishes a versioned offline research snapshot, a tarball whose SHA-256 the signed manifest records ([security-design.md § 3.4](security-design.md#34-the-public-infra-repo-t9)). Development reads the snapshot for its release and never the live wiki, so an outage of the wiki does not stop server work. This is the wiki-side form of the local cache D-S7 allows ([repo-slimming.md § 2](repo-slimming.md#2-the-target-layout)). The snapshot is gate-adjacent: it is checked by the release build, not counted as one of the 14 launch gates ([launch-gate-evidence.md](launch-gate-evidence.md)). *Medium (the manifest exists in the plan), low (the snapshot's contents).*
+
 ## 6. Models and cost
 
 | Work | Model | Why |
@@ -188,6 +205,7 @@ Cimmeria escalated 16.9% of Haiku packets (44 of 261) to a stronger model ([ai-s
 | MediaWiki LTS major upgrade go-live | Owner, after the upgrade steward's checkpoint plan | Upgrades are the riskiest change |
 | DNS, gateway firewall, VM create or destroy | Owner | Outward-facing; Key Vault and gateway access |
 | A new namespace, article type or extension | Owner, from an architect proposal | Shapes the wiki for years |
+| A consequential historical claim: a change to what a dated page or record says happened | A human approver (a moderator or the owner), before the edit is saved, through the approval record's maintainer merge (§ 5.1) | A wrong history, once quoted, outlives any revert; the patrol reads after publication and cannot undo it |
 
 ## 8. Repo layout and skills
 

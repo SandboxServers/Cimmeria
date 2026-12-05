@@ -108,6 +108,14 @@ The owner asked to be interviewed on all open and pending decisions. This round 
 | R5-6 | Game assets | **Fair-use subset** (recommended) | Icons and reduced screenshots with attribution; no music, models or full textures. |
 | D-WB3 | How are campaign packet approvals authenticated? | **A named maintainer's comment carrying the body hash, checked by dispatch and the worker; no signing** (owner decision 2026-12-05) | Anyone with elevated repo access is trusted. The publisher approval record and release manifests stay CI-signed on main. |
 
+## Round 9: the wiki repo (2026-12-05)
+
+The wiki repo decisions taken while the work packets were approved. D-WB3 has its row in round 8 and is not repeated here.
+
+| ID | Question | Owner's answer | Consequence |
+|---|---|---|---|
+| D-WB1 | Where does the wiki's code live, and how is it set up? | **A separate public repo, `SandboxServers/cimmeria-wiki`, with no incubator folder and no export. GHCR through the workflow `GITHUB_TOKEN`. Hooks stay PowerShell. Campaigns run on GitHub Issues, with no ledger files. The commit identity is a GitHub noreply address** | The wiki's CI and tooling run in that repo ([README.md](README.md), the one-line pointer). Campaign tracking follows [repo-slimming.md § 4](repo-slimming.md#4-campaigns-waves-and-packets-github-issues), and no ledger file is written to either repo. The noreply identity keeps personal addresses out of commit history |
+
 ## Rounds still to come
 
 None. Remaining work: the dossier README and final plan, the prepared DNS and Caddy commands, and the PR.

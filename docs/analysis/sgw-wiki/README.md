@@ -3,7 +3,7 @@
 > **Type:** Explanation and plan (the dossier's entry point; nothing built)
 > **Audience:** The owner, the architect who slices the build campaigns, and anyone running them
 > **Last updated:** 2026-12-05
-> **Status:** Planned. Every owner decision is answered (interview rounds 1 to 8). Revised the same day after an outside design review ([design-review.md](design-review.md)); three refinements wait for the owner's confirmation (below). A second review tightened five contracts (publishing, approvals, accounts, deploys, uploads). The next batch is W1 (the repo and harness) plus narrowly scoped P0 and P1 packets; packets for bulk content, production publishing and migration are written only after P0 and P1 report, because their results set those packets' boundaries.
+> **Status:** Planned. Every owner decision is answered (interview rounds 1 to 9). Revised the same day after an outside design review ([design-review.md](design-review.md)); three refinements wait for the owner's confirmation (below). A second review tightened five contracts (publishing, approvals, accounts, deploys, uploads). The next batch is W1 (the repo and harness) plus narrowly scoped P0 and P1 packets; packets for bulk content, production publishing and migration are written only after P0 and P1 report, because their results set those packets' boundaries.
 
 A public MediaWiki for Stargate Worlds at `wiki.cimmeria.app`, in the style of the Guild Wars wikis: game reference, lore and the 2006–2009 archive, plus Cimmeria's reverse-engineering and development pages. It runs on its own VM on node3, behind the colo's existing Caddy. The same plan moves campaigns to GitHub Issues and slims this repository down to the server code.
 
@@ -23,6 +23,9 @@ A public MediaWiki for Stargate Worlds at `wiki.cimmeria.app`, in the style of t
 | AI harness | A wiki repo harness modelled on Cimmeria's; models draft, a deterministic publisher holding the only credential publishes approved content live, labelled server-side, with humans patrolling | [harness-design.md](harness-design.md) |
 | Agent pages | An `Agent:` namespace; agents load only revisions pinned by PR, by page id, revision and content hash; private memory in a private repo | [agent-user-pages.md](agent-user-pages.md) |
 | Repo slimming | Campaigns to GitHub Issues; launcher, tools and workflow to three public repos; `docs/protocol/` generated from code | [repo-slimming.md](repo-slimming.md) |
+| Source register | Every source the wiki may draw on has one row: where it is kept, its rights tier, import status, SHA-256 and whether it is hosted | [source-register.md](source-register.md) |
+
+The wiki's tooling and agent harness now live in their own public repo, [SandboxServers/cimmeria-wiki](https://github.com/SandboxServers/cimmeria-wiki) (D-WB1).
 
 What the plan rests on: [local-inventory.md](local-inventory.md) (what exists in the repo and on the colo).
 
@@ -42,7 +45,7 @@ Each row is a campaign for the `architect`. The wiki track and the slimming trac
 
 | # | Campaign | Delivers | Depends on |
 |---|---|---|---|
-| W1 | Wiki repo and harness | The public `cimmeria-wiki` repo (name proposed), its agents and skills, CI on GitHub-hosted runners, the pinned image build to GHCR, the release manifest | Owner creates the repo |
+| W1 | Wiki repo and harness | The public `cimmeria-wiki` repo (D-WB1, exists), its agents and skills, CI on GitHub-hosted runners, the pinned image build to GHCR, the release manifest | (D-WB1, exists) |
 | **P0** | **End-to-end proof** (added by the design review; before any bulk work) | On a private stack nobody else can reach: both sign-in providers; one sourced ability page carrying the five provenance fields; one community edit; one queued upload that stays unreachable until approved (gate 13); one hash-approved campaign packet dispatched and voided by a later edit and a correct-hash approval from a non-maintainer refused; one lesson published, pinned and loaded by hash; one upgrade through the updater, then a restore; the kill-switch drill; the Haiku/Sonnet prose benchmark on a few representative pages. P0 builds throwaway prototypes of the updater, the upload queue, the publisher, the kill switch and the packet-approval check; W3, A0 and S1 build the real ones. The contract tests from the second review run here: the publisher's four race tests and merge guard, every scripted account's effective rights and refused writes, a packet body edited after approval, the updater under a reboot mid-run and two concurrent runs, and the two upload-queue configurations. P0's test cases are kept and rerun against the real W3, A0 and S1 builds; a prototype passing never satisfies a launch gate ([launch-gate-evidence.md](launch-gate-evidence.md)) | W1 |
 | P1 | Structured-data write tests | The Bucket write tests in [information-architecture.md § 3.3](information-architecture.md#33-recommendation-bucket-with-the-seed-as-the-agents-fact-source); the choice between Bucket and Cargo | W1 (runs with P0) |
 | W2 | VM and network | The node3 VM, the wiki VLAN and gateway rules, the runner disk ACL, SSH over VPN, SigNoz shipping (commands below) | Plan merged (approved R5-3) |

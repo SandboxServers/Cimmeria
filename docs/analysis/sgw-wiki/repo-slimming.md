@@ -12,7 +12,7 @@ Confidence tags: **high** means read or counted from the source named; **medium*
 - **The owner has now given the reason the study asked for (D-RS1):** the repository should hold the Cimmeria server and nothing else. The launcher, the tooling, dead code, the wiki material and the campaign ledgers all leave. That moves the study from its Option A (one repository) to a wider version of its Option B (split by release unit). The study's facts and its staged order still hold; only the end state is larger.
 - **About 3,900 of 10,007 tracked files leave the server repo:** the launcher and client side (about 900), tooling (about 450), the C++/Python legacy tree (495), and campaign ledgers and drafts (about 1,500). The rest of the cut is docs that belong on the wiki.
 - **Campaigns, waves and packets go to GitHub Issues, not to another repository and not to the wiki.** A campaign is a parent issue, waves and packets are sub-issues, and a Project board tracks them. Reasons in § 4: a packet is an instruction an agent executes, so it must live where only maintainers can edit it, and issues link to PRs natively. The wiki gets the durable, reader-facing results: findings, design explanations and project status.
-- **Nothing here moves or deletes anything before the in-flight launcher, OIDC and relay campaigns close** (study D-RS10; the additive steps S0, S1, S8 and S9a may start earlier, § 5), and every cut follows the study's safe order: decouple in place, tag, copy out with history, prove the new repo releases, then delete.
+- **Nothing here moves or deletes anything while any campaign is open.** The hold covers every open campaign: NPC Combat first, then Worldforge, the launcher, OIDC and relay campaigns (study D-RS10; the additive steps S0, S8 and S9a may start earlier, and S1 runs only on a new campaign; § 5.1), and every cut follows the study's safe order: decouple in place, tag, copy out with history, prove the new repo releases, then delete.
 
 ## 1. What is in the repository today
 
@@ -49,7 +49,7 @@ The file counts are not the size story: the study measured `data/spaces/` at 198
 | **`cimmeria-launcher`** | Desktop launcher workspace, `launcher-core`, `patchset`, and (D-S3) the client-side crates and patch content | Signed installer and updater | New |
 | **`cimmeria-tools`** | `cimmeria-app` (Tauri editor), the C# editors, `map-lab`, `minigame-swf` | Tool releases | New |
 | **`cimmeria-workflow`** | The workflow kit: build lane, `mk-`/`rm-worktree`, `ship.py`, docs-gen engine, skill sync, token profiling, shared agent definitions and hooks | Tagged; installed per machine | New |
-| **`cimmeria-wiki`** (name proposed) | The wiki stack, templates, modules, skin, import bot and its harness (this dossier) | Wiki image to GHCR | New (D-W4) |
+| **`cimmeria-wiki`** (D-WB1, exists) | The wiki stack, templates, modules, skin, import bot and its harness (this dossier) | Wiki image to GHCR | New (D-W4) |
 
 The owner's rule "campaigns must not go into another repository" applies to the ledgers. Code moving to its own release unit is the split the owner asked for. *High (owner's words), low (the repo list is a proposal).*
 
@@ -155,7 +155,7 @@ A Project board ("Campaigns") gives the cross-campaign view with fields for stat
 
 ## 5. Order of work
 
-Each step is a campaign the architect slices. The hold for the in-flight launcher, OIDC and relay campaigns applies to the steps that **move or delete** (S2 to S7 and S9b). S0, S1, S8 and S9a only add things, so they may start at any time.
+Each step is a campaign the architect slices. The hold in [§ 5.1](#51-hold-for-open-campaigns) applies to the steps that **move or delete** (S2 to S7 and S9b). S0, S8 and S9a only add things, so they may start at any time. S1 runs only on a new campaign and never moves a live ledger.
 
 | Step | What | Gate to the next step |
 |---|---|---|
@@ -174,6 +174,17 @@ Each step is a campaign the architect slices. The hold for the in-flight launche
 **The dependency graph S0 generates** (`cargo metadata` plus a scan of tool scripts) is the split's real interface list. Already known on `main`: `launcher-core` has path dependencies on `cooked-pak`, `client-launch` and `patchset`; the Tauri editor (`src-tauri`) depends on `common` and `services`; `lab-cli` depends on `workspace-hack` and inherits workspace dependency versions; `lab-mcp` depends on `services` and `admin-api`. Each edge is resolved before its split: the crate moves with the consumer, becomes a published crate, or is cut. *High (manifests on `origin/main`), low (the full graph, not yet generated).*
 
 **Size, measured four ways.** Deleting files shrinks the working tree, not history: a full clone still downloads every deleted file. S0 records a baseline and each step reports (1) working-tree size, (2) full-clone size, (3) clean build time, and (4) agent retrieval cost (tokens an agent spends finding a typical fact). Only a history rewrite shrinks (2), and none is planned for the server repo.
+
+### 5.1 Hold for open campaigns
+
+*Added 2026-12-05 after the third review.* The hold applies to every open campaign, not only the in-flight ones. NPC Combat runs first, and Worldforge is next. The launcher, OIDC and relay campaigns are held the same way until they close.
+
+- **No move-or-delete step (S2 to S7, S9b) runs while a campaign is open.** A campaign is open until its issue or ledger says it is closed.
+- **S1 runs only on a new campaign**, opened after this hold. It never runs on a campaign already open, and it never moves a live ledger.
+- **No `docs/analysis/` folder leaves the repo before its campaign is closed and tagged.** The tag is the folder's last commit (the S2 tag above).
+- **Pre-move grep.** Before a folder or path moves, search the repo excluding that folder for every path it cites, including tests, code, docs and agent memory: `rg -n --hidden --fixed-strings "<old path>" .`. Each hit is fixed, or the move waits. This is the check the S2 gate's "no dead links" line depends on.
+- **Client patch procedures stay in this repo.** The runbooks and docs that say how to patch and verify a client build stay with the server, and `tools/client-patches` stays with the tools that inspect the server (§ 1). Only the patch content and the launcher code move, under D-S3.
+- **Wiki and slimming work never block NPC Combat or Worldforge.** A wiki packet that fails, waits or is deferred leaves both campaigns unchanged. The wiki track has its own dependencies ([README.md § Order of work](README.md#order-of-work)), and nothing in it is a prerequisite of a campaign.
 
 ## 6. Decisions for the owner
 
