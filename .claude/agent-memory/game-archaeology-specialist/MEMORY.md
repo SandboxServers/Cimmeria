@@ -182,3 +182,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [NPC tap and loot rights (NM-O01)](npc-tap-and-loot-rights-evidence.md) — tap props CELL_PUBLIC, never client-side; no tap strings in SGW.exe; handler 1301 open
 - [Squad affinity is not original (NM-H04c)](squad-affinity-not-original.md) — cover scorer ally spread has no original weight; only slot exclusivity is data-backed
 - [SeqVar_Named resolver](seqvar-named-resolver.md) — 0x006c92f0 climbs ParentSequence only; SpeedSound not in binary; relink vfunc_96
+- [Titan phase onset (NM-D39)](titan-phase-onset-nm-d39.md) — "next tick" = next fight pass 0.1-2 s (+lateness); FUN_006a02c0 predicate; per-Source seq map
