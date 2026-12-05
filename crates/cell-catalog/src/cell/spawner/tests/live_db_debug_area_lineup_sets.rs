@@ -53,6 +53,29 @@ mod live_db {
         );
     }
 
+    /// NM-D43 (D-NM41): the Horden display clone is passive by faction 1,
+    /// because its source (72) keeps set 361 / Bite 983 as data. The faction
+    /// is what keeps it from being attacked (`passive_fixture_tests` in
+    /// cimmeria-cell-combat). Revert proof: set lineup 1558 to faction 10 and
+    /// this names it.
+    #[tokio::test]
+    async fn debug_area_lineup_live_db_horden_clones_are_faction_one() {
+        let pool = require_db_or_skip!();
+        let rows: Vec<(i32, i16)> = sqlx::query_as(
+            "SELECT template_id, faction::int2 FROM resources.entity_templates \
+             WHERE template_id BETWEEN $1 AND $2 AND body_set = 'MOB_Horden.BS_MOB_Horden' \
+             ORDER BY 1",
+        )
+        .bind(TEMPLATES.0)
+        .bind(TEMPLATES.1)
+        .fetch_all(&pool)
+        .await
+        .expect("horden lineup query must succeed");
+        assert!(!rows.is_empty(), "the Horden lineup clone exists");
+        let bad: Vec<_> = rows.iter().filter(|(_, f)| *f != 1).collect();
+        assert!(bad.is_empty(), "Horden clones not in faction 1: {bad:?}");
+    }
+
     /// Lineup rows that stay NULL by decision while their source has a set
     /// (batch-spec § 4 "Hold fire"). One line per id, with its reason.
     const HOLD_FIRE_PINS: &[i32] = &[
