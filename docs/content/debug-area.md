@@ -749,7 +749,7 @@ override.
 | `DebugArea_NR_Mechanical_AncientDrone` | 14349 | 81 Ancient Drone | (195, -2.16, -845) | Seeded set 374 = 1209, 1216 (STRONGLY INFERRED, NR-13); no NR presentation row |
 | `DebugArea_NR_Human_Firearm` | 14360 | 1395 Firearm human (copy of 174, set 366) | (80, 21.31, -960) | TEST ONLY: fires 559 and 595 (set 366); NOT TESTED LIVE |
 | `DebugArea_NR_Jaffa_Staff` | 14361 | 34 Jaffa staff | (150, 5.62, -880) | TEST ONLY: fires 584 and 710 (set 4, NR-21); NOT TESTED LIVE |
-| `DebugArea_NR_Goauld_Ribbon` | 14362 | 211 Goa'uld ribbon | (46, 5.19, -810) | Carries set 5 (711, 712) today; NR-32 re-bases it. NOT TESTED LIVE |
+| `DebugArea_NR_Goauld_Ribbon` | 14362 | 211 Goa'uld ribbon | (46, 5.19, -810) | Carries ability set 4 (584, 710), pinned by NM-E24 (`npc_seed_pins_ribbon_goauld_templates_210_and_211`); NOT TESTED LIVE |
 | `DebugArea_NR_Unarmed_Fists` | 14363 | 82 Unarmed fists | (10, 5.19, -850) | TEST ONLY: fights with fists (set 390 = 733 Fists Melee AA, STRONGLY INFERRED, NR-33a); NOT TESTED LIVE |
 | `DebugArea_NR_Mechanical_HostileDrone` | 14364 | 1396 Malfunctioning Drone (copy of 69, faction 10, set 373) | (420, 4.13, -860) | TEST ONLY: fires Drone Ranged 1216 (set 373, STRONGLY INFERRED, NR-41a); NOT TESTED LIVE |
 | `DebugArea_NR_Goauld_RibbonTestVariant` | 14365 | 1397 Ashrak test variant of 211 (D-NM14, level 1 so the tester can kill it) | (190, 6.66, -890) | Spot from the aggro and wander radii and the navmesh (component 17, same as the arrival). NOT TESTED LIVE (NM-D11) |
