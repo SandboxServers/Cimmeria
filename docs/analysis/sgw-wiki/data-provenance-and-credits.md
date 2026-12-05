@@ -46,7 +46,7 @@ Today's seed holds 133,383 rows.
 
 ## 4. Credit line for the wiki
 
-> Game data decoded from CME's cooked client data and partly reconstructed by **Project Giza**; extended and corrected by **Cimmeria**. The data the game client displays comes from CME's own 2008 cook.
+> Game data decoded from CME's cooked client data and partly reconstructed by **Project Giza**; extended and corrected by **Cimmeria**. The cooked data files the game client caches are CME's own 2008 cook; the import bot will compare the server's values with them field by field, and a page says a value matches only where that field is marked `matched` (not yet done for any table).
 
 What the credits page should say Giza did:
 
@@ -56,9 +56,24 @@ What the credits page should say Giza did:
 
 ## 5. What this means for wiki pages
 
-- A page generated from a PAK-mirrored table is **CME's shipped content as cooked in 2008**. It may say so, citing the PAK category.
-- A page generated from Giza's reconstructed or Cimmeria's authored tables must carry a provenance label (`RECONSTRUCTED` or `CIMMERIA`), never "original" or "retail".
-- The import bot should tag every generated block with its source table and this provenance class, so the label follows the data rather than an editor's memory.
+*Revised 2026-12-05 after the [design review](design-review.md).* An earlier version said a page generated from a PAK-mirrored table "is CME's shipped content". That overclaimed: § 2 matched tables to PAK categories by row count, not field by field, Cimmeria has since edited 702 Giza rows (§ 3), the match keyed on a first column that is not always unique, and floats were normalised. A table that mirrors a PAK category can still hold values that differ from the PAK.
+
+Provenance is therefore not one label but five fields, recorded per record and, where a value was edited, per field:
+
+| Field | Values | Example |
+|---|---|---|
+| **Origin** | `CME` / `Giza` / `Cimmeria` | An ability's damage edited by Cimmeria: origin `Cimmeria` for that field, `CME` for its name |
+| **Evidence** | PAK entry (file and entry name), SQL key at a commit, binary observation (address), test (name) | `CookedDataAbilities.pak:1234.xml`; `db/resources/...sql` at `abc1234` |
+| **Verification** | `matched` (the value was compared with the evidence and agrees) / `inferred` (the table matches, the value was not compared) / `unresolved` | Everything in § 2 today is `inferred` until the import bot compares values with the PAK entries |
+| **Applicability** | Client build, server release, content revision | QA client 2008-12-11; Cimmeria release; seed commit |
+| **Playability** | The S8 states ([repo-slimming.md § 5](repo-slimming.md#5-order-of-work)): `defined` / `implemented` / `tested` / `released` / `deployed` / `observed in play`; present in the client files is `defined` | Present in the PAKs is not playable; implemented on `main` is not deployed |
+
+Rules for pages:
+
+- The import bot compares each generated value with its PAK entry where one exists, and writes `matched` only when they agree. A mismatch marks the field `Cimmeria` or `unresolved`, never `CME`.
+- A page may say a value "matches CME's cooked client data" only for `matched` fields. It never says "original", "retail" or "2009".
+- History pages keep three separate states that the playability field alone does not cover: **present in the client files**, **playable in the 2009 beta** (only with an archive source), and **cut** (in the files, with evidence it never shipped).
+- The import bot writes all five fields with every generated block, so the label follows the data rather than an editor's memory; the "why this value?" panel ([design-review.md § 3](design-review.md#3-what-the-review-added)) reads them.
 
 ## Method and caveats
 

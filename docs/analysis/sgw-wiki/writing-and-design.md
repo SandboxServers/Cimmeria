@@ -447,7 +447,7 @@ Every default below is a recommendation [L], derived from the sources cited.
     - No Unicode arrows as icons.
     - Headings never skip levels (WP MOS:ACCESS).
 13. **AI authorship and review.** See the AI policy summary above. Required:
-    - a `{{AI-assisted}}` maintenance tag until a human reviews the page;
+    - a `{{AI-assisted}}` notice on agent-written pages (a reader courtesy; review is recorded by the revision-bound reviewed mark);
     - an edit summary that names the agent;
     - no invented citations;
     - a review step that checks every cited claim against its source.
