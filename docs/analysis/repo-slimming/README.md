@@ -2,7 +2,7 @@
 
 > **Type:** Reference (campaign ledger)
 > **Audience:** The orchestrator, ops, packet-coders, packet-reviewers and the owner
-> **Last updated:** 2026-12-05 (designed; nothing dispatched)
+> **Last updated:** 2026-12-05 (waves 1-2 merged: PR #2245, PR #2247; D-RS28 partly done)
 > **Companions:** [work packets, waves 1-2](work-packets.md), [waves 3-5](work-packets-w3-w5.md), [held packets](work-packets-held.md), [resume card](RESUME.md), the plan [sgw-wiki/repo-slimming.md](../sgw-wiki/repo-slimming.md)
 
 The repository should hold the Cimmeria server and nothing else (owner, dossier § Summary). This campaign carries the dossier's steps S0 to S9b out without losing evidence, client patch procedures, packet history, test contracts or dev workflows, and without blocking NPC Combat or Worldforge. Packet prefix `RS`. Decisions continue the repo-split study's series at **D-RS13**: the study (a local, uncommitted folder) used D-RS1 to D-RS12 and the dossier cites them, so a bare `D-RSn` is never ambiguous. Designed against `origin/main` `6756299a2`; every packet re-greps its anchors.
@@ -36,6 +36,8 @@ The repository should hold the Cimmeria server and nothing else (owner, dossier 
 | F15 | Creating and pushing a tag is not in `ops`' fixed list, and neither is closing an issue. | `.claude/agents/ops.md` | RS-09, RS-17 |
 | F16 | No `.github/ISSUE_TEMPLATE/` exists. | `git ls-files` | RS-13 |
 | F17 | Root clutter citers outside `docs/analysis/`: `CHANGELOG-since-v2026-05-23.1.md` 0, `patch-client.ps1` 3, `db.bat` 4, `build.sh` 13. | `git grep` | RS-04, RS-37 |
+| F18 | The RS-11 dependency guard cannot see `crates/launcher/desktop/shell`: it is excluded from the root workspace. This follows the spec; the owner may want it covered later. | wave 2 review | RS-11 |
+| F19 | The `tools/README.md` catalog rows for the new wave 2 tools were added in the wave 2 fix pass (PR #2247, one review, 9 fix notes applied). | PR #2247 | RS-07..RS-12 |
 
 ## Decisions
 
@@ -56,7 +58,7 @@ The repository should hold the Cimmeria server and nothing else (owner, dossier 
 | D-RS25 | How S1 writes issues. | Decided (owner, 2026-12-05) | `ops` writes them from files under `.claude/state/issues/`; no new MCP toolset | No new credential surface; the orchestrator already writes `.claude/state/`. |
 | D-RS26 | Does the S1 gate ("one campaign run end to end on issues") hold back retiring single closed ledgers, or only the whole-tree removal? | Decided (owner, 2026-12-05) | Only RS-32 (whole tree and harness switch) | F7: single closed folders break nothing the harness reads. |
 | D-RS27 | Which new campaign pilots S1? | Decided (owner, 2026-12-05) | This campaign's first S2 batch wave (RS-31 instance 1) | New, ours, and a failure blocks nobody. |
-| D-RS28 | GitHub setup: issue types `Campaign`, `Wave`, `Packet`; Project "Campaigns"; labels `archive`, `intake:untrusted`, `campaign:<slug>`. | Decided (owner, 2026-12-05) | Owner creates the types, the Project and the labels (RS-13's `setup_labels.py` prints the `gh label create` lines; ops may not create labels) | Issue types are an organisation setting. The owner still creates the issue types, the Project and the labels (RS-13 prints the commands). |
+| D-RS28 | GitHub setup: issue types `Campaign`, `Wave`, `Packet`; Project "Campaigns"; labels `archive`, `intake:untrusted`, `campaign:<slug>`. | Decided (owner, 2026-12-05); PARTLY done 2026-12-05: 10 labels (`archive`, `intake:untrusted`, `campaign:repo-slimming`, `status:ready`, `blocked-dependency`, `blocked-decision`, `writing`, `review`, `integrated`, `done`) and issue types `Campaign`, `Wave`, `Packet` created in SandboxServers/Cimmeria at the owner's request (colors and descriptions chosen by the agent; RS-13's `labels.toml` adopts the live values). NOT done: the Project "Campaigns", because the gh token lacks the `project` scope; the owner runs `gh auth refresh -s project`, then the Project is created; RS-16's `link.py` needs its single-select field name from the Project | Owner creates the types, the Project and the labels (RS-13's `setup_labels.py` prints the `gh label create` lines; ops may not create labels) | Issue types are an organisation setting. The owner still creates the issue types, the Project and the labels (RS-13 prints the commands). |
 | D-RS29 | Archive issues (dossier D-S2) are created per S2 batch, closed at once, label `archive`. | Decided | | Keeps the tracker light; no bulk dump. |
 | D-RS30 | Commit the repo-split study as `docs/analysis/repo-slimming/study-2026-10-26.md`? | Decided (owner, 2026-12-05) | Yes | F13; the dossier and this ledger cite it. Before it is committed: scan it for IPs, secrets and names (no such scan has run yet; it must pass before the study is committed). |
 | D-RS31 | Which paths does Worldforge own? | Decided (owner, 2026-12-05) | Its ledger is `docs/analysis/custom-debug-map/` (F10). Treat `tools/map-lab/`, `tools/SceneEditor/`, `data/spaces/`, `crates/navmesh-extractor/`, `crates/cooked-pak/` as owned until answered | F10. |
@@ -68,8 +70,8 @@ The repository should hold the Cimmeria server and nothing else (owner, dossier 
 
 | Step | What | Packets | Start | Blocked by |
 |---|---|---|---|---|
-| S0 | Inventory, baseline, dependency graph, locator, direction guard | RS-01..RS-12 | **Now** | nothing |
-| S1 | Campaign tracking on Issues | RS-13..RS-17 now; RS-18 pilot | **Now** (RS-15, RS-17 wait if RS-02 finds `harness-tuning` open) | RS-18: D-RS27, D-RS28 |
+| S0 | Inventory, baseline, dependency graph, locator, direction guard | RS-01..RS-12 | **Done** (wave 1 PR #2245, wave 2 PR #2247, 2026-12-05) | nothing |
+| S1 | Campaign tracking on Issues | RS-13..RS-17 now; RS-18 pilot | **Next: RS-13 and RS-15 dispatchable now** (`harness-tuning` is closed; RS-14 after RS-13; RS-16 waits on the Project; RS-17 after RS-13..16; RS-18 after wave 3) | RS-18: D-RS27, D-RS28 |
 | S9a | Typed protocol model and export | RS-19..RS-24 | **Now** | nothing |
 | S8 | Status export | RS-25..RS-28 now; RS-29, RS-30 | **Now** (after wave 4) | RS-29: D-RS32; RS-30: D-RS33 |
 | S2 | Ledgers: tag, archive issue, rewrite, delete | RS-31 (per batch), RS-32, RS-33 | RS-31 per eligible batch after wave 2 | RS-31: wave 2 green for 7 days (dossier § 5 S0 gate), RS-17, D-RS28, D-RS26, and the campaigns owning a batch's citers (likely NPC Combat: `crates/cell*`, `db/resources`). RS-32: every open campaign (NPC Combat, Worldforge, launcher, OIDC, relay) and RS-18. RS-33: wiki W5 and S6 |
@@ -85,23 +87,23 @@ The repository should hold the Cimmeria server and nothing else (owner, dossier 
 
 | ID | Title | Step | Agent | Wave | Depends | Status |
 |---|---|---|---|---|---|---|
-| RS-01 | Size baseline: files, bytes, clone, build time, retrieval probes | S0 | packet-coder | 1 | - | Ready |
-| RS-02 | Campaign census and ownership register | S0 | packet-coder | 1 | - | Ready |
-| RS-03 | Ledger citation census and S2 batches | S0 | packet-coder | 1 | RS-02 | BlockedDependency |
-| RS-04 | Other-target citation census and root clutter | S0 | packet-coder | 1 | RS-02 | BlockedDependency |
-| RS-05 | Dependency graph and repo-path reads | S0 | packet-coder | 1 | - | Ready |
-| RS-06 | Dead-code scan report | S0/S7 | packet-coder | 1 | RS-02, RS-05 | BlockedDependency |
-| RS-07 | `citations.py` and `premove_grep.py` | S0 | packet-coder | 2 | wave 1 merged | BlockedDependency |
-| RS-08 | `rewrite_citations.py` | S2 | packet-coder | 2 | RS-07 | BlockedDependency |
-| RS-09 | `archive_ledger.py` and `tag-archive.ps1` | S2 | packet-coder | 2 | RS-07, RS-08, RS-12 | BlockedDependency |
-| RS-10 | `repo_root` / `repo_file` locator in `test-support` | S0 | packet-coder | 2 | - | BlockedDependency (wave) |
-| RS-11 | Dependency-direction guard | S0 | packet-coder | 2 | RS-05, RS-09 | BlockedDependency |
-| RS-12 | `measure.py`: the four measures, re-runnable | S0 | packet-coder | 2 | RS-01 | BlockedDependency |
-| RS-13 | Issue forms, label manifest, `setup_labels.py` | S1 | packet-coder | 3 | wave 2 merged | BlockedDependency |
-| RS-14 | `approval.py`: hash-bound packet approvals | S1 | packet-coder (+ `network-security-auth` read-only pass) | 3 | RS-13 | BlockedDependency (wave) |
-| RS-15 | Resume block cache and `resume_card.py` issue mode | S1 | packet-coder | 3 | RS-02 (harness-tuning closed) | BlockedDependency |
-| RS-16 | `link.py`: sub-issues and Project fields | S1 | packet-coder | 3 | RS-13 | BlockedDependency (wave) |
-| RS-17 | `ops` allowlist, campaign-packet issue mode, docs | S1 | packet-coder | 3 | RS-13..RS-16, RS-09 | BlockedDependency |
+| RS-01 | Size baseline: files, bytes, clone, build time, retrieval probes | S0 | packet-coder | 1 | - | Done (PR #2245) |
+| RS-02 | Campaign census and ownership register | S0 | packet-coder | 1 | - | Done (PR #2245) |
+| RS-03 | Ledger citation census and S2 batches | S0 | packet-coder | 1 | RS-02 | Done (PR #2245) |
+| RS-04 | Other-target citation census and root clutter | S0 | packet-coder | 1 | RS-02 | Done (PR #2245) |
+| RS-05 | Dependency graph and repo-path reads | S0 | packet-coder | 1 | - | Done (PR #2245) |
+| RS-06 | Dead-code scan report | S0/S7 | packet-coder | 1 | RS-02, RS-05 | Done (PR #2245) |
+| RS-07 | `citations.py` and `premove_grep.py` | S0 | packet-coder | 2 | wave 1 merged | Done (PR #2247) |
+| RS-08 | `rewrite_citations.py` | S2 | packet-coder | 2 | RS-07 | Done (PR #2247) |
+| RS-09 | `archive_ledger.py` and `tag-archive.ps1` | S2 | packet-coder | 2 | RS-07, RS-08, RS-12 | Done (PR #2247) |
+| RS-10 | `repo_root` / `repo_file` locator in `test-support` | S0 | packet-coder | 2 | - | Done (PR #2247) |
+| RS-11 | Dependency-direction guard | S0 | packet-coder | 2 | RS-05, RS-09 | Done (PR #2247) |
+| RS-12 | `measure.py`: the four measures, re-runnable | S0 | packet-coder | 2 | RS-01 | Done (PR #2247) |
+| RS-13 | Issue forms, label manifest, `setup_labels.py` | S1 | packet-coder | 3 | wave 2 merged | Ready (adopts the live labels and issue types, see D-RS28) |
+| RS-14 | `approval.py`: hash-bound packet approvals | S1 | packet-coder (+ `network-security-auth` read-only pass) | 3 | RS-13 | BlockedDependency (RS-13) |
+| RS-15 | Resume block cache and `resume_card.py` issue mode | S1 | packet-coder | 3 | RS-02 (harness-tuning closed) | Ready |
+| RS-16 | `link.py`: sub-issues and Project fields | S1 | packet-coder | 3 | RS-13 | BlockedDependency (RS-13; D-RS28 Project, owner runs `gh auth refresh -s project`) |
+| RS-17 | `ops` allowlist, campaign-packet issue mode, docs | S1 | packet-coder | 3 | RS-13..RS-16, RS-09 | BlockedDependency (RS-13..16; RS-09 done) |
 | RS-18 | S1 pilot run | S1 | orchestrator + ops | after 3 | wave 3 merged | BlockedDependency (D-RS28 owner action) |
 | RS-19 | `protocol-model` crate and `.def` parser | S9a | packet-coder | 4 | - | Ready |
 | RS-20 | Model builder: names tables, flattening, argument order | S9a | packet-coder | 4 | RS-19 | BlockedDependency |
