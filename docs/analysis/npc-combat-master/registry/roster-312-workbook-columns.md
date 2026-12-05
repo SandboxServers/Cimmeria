@@ -8,11 +8,11 @@ The workbook's "312 = 134 + 178" is a **grouping of the workbook, not the roster
 
 313 (roster) - 11 (roster templates the workbook does not list) + 10 (workbook templates outside the roster) = 312.
 
-On the 302 shared templates the workbook and the seed agree on **body set for all 302**, on **ordered components for 300** (same names, same order), and on **weapon components for 300**. The two exceptions (159 and 160) are the repository moving on after the workbook date; both are explained in section 5. **Weapon item id** agrees for every template on the legacy sheet that is in the roster. Nothing here changes a roster count, a register row or a proposal.
+On the 302 shared templates the workbook and the seed agree on **body set for all 302**, on **ordered components for 300** (same names, same order), and on **weapon components for 300**. The two exceptions (159 and 160) are the repository moving on after the workbook date; both are explained in section 5. **Weapon item id** agrees for every template on the legacy sheet that is in the roster (5 non-null ids; see section 5). Nothing here changes a roster count, a register row or a proposal.
 
 ## 2. Method
 
-- **Workbook.** `SGW_NPC_Appearances_Legacy_plus_Cimmeria_2026-11-15.xlsx` (413,696 bytes; SHA-256 `EE919655034BAC28A120736DB6CEEDB3D455F0B56B5509F65A667AB525F11363`, matching [row H11b-5](historical-evidence.md)), read as data from a scratchpad extraction with `python -I` and `openpyxl` (read-only, values only). Nothing was run from the package and nothing from it is copied into git beyond template ids, class names and counts. Sheets used: `All NPC Looks` (312 rows, columns `Template ID`, `Body set`, `Ordered components (exact)`, `Weapon components (exact)`, `Data tier`), `NPC Templates` (the 134 legacy rows, with `Weapon item ID` and `Ability set ID`) and `Display Lineup`. The other sheets were listed, not compared.
+- **Workbook.** `SGW_NPC_Appearances_Legacy_plus_Cimmeria_2026-11-15.xlsx` (413,696 bytes; SHA-256 `EE919655034BAC28A120736DB6CEEDB3D455F0B56B5509F65A667AB525F11363`, matching [row H11b-5](historical-evidence.md)), read as data from a scratchpad extraction with `python -I` and `openpyxl` (read-only, values only). Nothing was run from the package and nothing from it is copied into git beyond template ids, class and tier labels, part counts, body-set and weapon-component names (each also present in the seeds or the OD-8 proposals) and counts. Sheets used: `All NPC Looks` (312 rows, columns `Template ID`, `Body set`, `Ordered components (exact)`, `Weapon components (exact)`, `Data tier`), `NPC Templates` (the 134 legacy rows, with `Weapon item ID` and `Ability set ID`) and `Display Lineup`. The other sheets were listed, not compared.
 - **Seeds.** A throwaway parser (outside the repo) reads every `db/resources/Entities/Seed/entity_templates*.sql` at origin/main, single-row and multi-row inserts both. It finds 571 templates and a roster of 313 (mob class, event set not null), which reproduces NM-E21.
 - **Comparison.** Per template id: body set string equal; the `components` array equal to the ordered list, in order; weapon components equal as sets (a component whose name starts with `WP`); weapon item id equal after treating NULL, `0`, blank and `None` as the same.
 - **Not compared.** Tints, levels, factions, spawns, names and the workbook's own mapping-status columns. Its `Data Checks` observations are the compiler's reading, not read here.
@@ -29,7 +29,7 @@ On the 302 shared templates the workbook and the seed agree on **body set for al
 
 ### 3.1 Roster only (11)
 
-- **1380, 1381, 1395, 1396** were added to the seeds on 2026-11-27 (1380, 1381) and 2026-11-29 (1395, 1396), after the workbook's 2026-11-15 date (first-commit dates by `git log -S`). **1397** is the Ashrak test variant of 211; its add date was not found by the same search (UNVERIFIED), and NM-E21 section 5 R1 puts it after 2026-11-30. All five are therefore missing because the workbook is older, not because it disagrees.
+- **1380, 1381, 1395, 1396** were added to the seeds on 2026-11-27 (1380, 1381) and 2026-11-29 (1395, 1396), after the workbook's 2026-11-15 date (first-commit dates by `git log -S`). **1397** is the Ashrak test variant of 211, added on 2026-12-02 in commit `b08ae0c82` (#2190, NM-D11), which agrees with NM-E21 section 5 R1 (after 2026-11-30). All five are therefore missing because the workbook is older, not because it disagrees.
 - **1590 to 1595** (the Lineup Attendant set, NM-E21 category "lineup copy") are in the workbook, but on the `Display Lineup` and `Cimmeria Spawns` sheets only, not in `All NPC Looks`. The workbook treats them as display and test rows.
 
 ### 3.2 Workbook only (10)
@@ -62,7 +62,7 @@ All 302 shared templates have the same `body_set` string in the workbook and the
 | 159 | 11, the last is `WP-Jaffa.WP_Staff_Plasma_4A` | 10, the same ten without the weapon | the seed gained the staff component in commit `086fc2710` (2026-11-28, the NC Wave 3 reference fixes), after the workbook's 2026-11-15 date and after `21329df89`. Not a disagreement about the original data. |
 | 160 | 11, the last is `WP-Jaffa.WP_Staff_Plasma_4A` | 10, without the weapon | same commit and reading as 159 |
 
-The weapon item id (`weapon_item_id`) agrees for every template on the workbook's legacy sheet that is in the roster (129 templates; 25 roster templates carry a non-null id). The workbook's legacy `Ability set ID` column is blank for all but three rows, while the seed sets one on 69 of them (34, 35, 69 to 102 and others up to 160): that is the older snapshot, as [intake-add5.md](../intake-add5.md) already records for 69, 70 and 71, and it is not a column NM-E21b was asked to reconcile. It is noted so no later packet reads the blank as "no ability set".
+The weapon item id (`weapon_item_id`) agrees for every template on the workbook's legacy sheet that is in the roster (129 templates; 5 of them carry a non-null id and 124 are null on both sides). The other 20 roster templates with a non-null id are Cimmeria-added; the legacy sheet has no weapon item id for them, so they were not compared (UNVERIFIED). The workbook's legacy `Ability set ID` column is blank for all but three rows, while the seed sets one on 72 of the 129 legacy-tier roster templates (4, 15, 24, 34, 35, 69 to 102, 111 to 131 and others up to 160); the workbook's three filled rows were not read, so how many of the 72 the workbook leaves blank is UNVERIFIED: that is the older snapshot, as [intake-add5.md](../intake-add5.md) already records for 69, 70 and 71, and it is not a column NM-E21b was asked to reconcile. It is noted so no later packet reads the blank as "no ability set".
 
 ## 6. The OD-8 templates
 
@@ -71,7 +71,7 @@ The OD-8 proposals (NM-E22a to c) state appearance and weapon facts from the see
 | Group | Templates | Workbook check |
 |---|---|---|
 | Unas male | 105 to 110 | `BS_JaffaMale`, 10 parts, no weapon component; same as the proposals |
-| Unas female | 132 to 137 | `BS_JaffaFemale`, 9 parts (132) and 10 parts (133 to 137), no weapon component; the proposals' "male parts on a female body set" is a seed fact the workbook neither confirms nor contradicts here (its part names were not compared to the proposals' possible-defect claim) |
+| Unas female | 132 to 137 | `BS_JaffaFemale`, 9 parts (132) and 10 parts (133 to 137), no weapon component; the workbook lists the same ordered parts as the seed (section 5), so it carries the same male parts on the female body set; that repeats the seed fact and is not independent evidence for or against the proposals' possible-defect claim (NM-E11) |
 | Neutral Jaffa | 1333 | `BS_JaffaMale`, 10 parts, no weapon component |
 | Humanoid | 260 | `BS_HumanFemale`, 7 parts, no weapon component |
 | Humanoid | 425 | `BS_HumanMale`, 10 parts, `WP-Human.WP_SMG_1A` |
