@@ -309,7 +309,7 @@ Acceptance: `test.ps1`, `test.ps1 -Lint` pass. Reverting the `gates` refusal fai
 
 ### WB-08 Release manifest and approval record
 
-**Implementer:** packet-coder (H). **Size:** S. **Wave:** 2. **Depends on:** wave 1. **Host:** windows.
+**Implementer:** rust-gameserver-dev (S). **Size:** S. **Wave:** 2. **Depends on:** wave 1. **Host:** windows.
 **Branch:** `sgw-wiki/wb-08-manifest`. **Worktree:** `sgw-wiki-wb08`. **Subject:** `sgw-wiki: release manifest and approval record, ed25519 prototype (WB-08)`.
 Rules: R1-R11. Contract: C6 (exactly).
 
@@ -323,7 +323,7 @@ Acceptance: `test.ps1`, `test.ps1 -Lint` pass. No key file is committed; tests g
 
 ### WB-09 Throwaway stack
 
-**Implementer:** rust-gameserver-dev (S). **Size:** S (about 40k; stop with a worknote if it grows). **Wave:** 2. **Depends on:** wave 1. **Host:** windows.
+**Implementer:** rust-gameserver-dev (S). **Size:** S (about 40k). **Stop-and-split rule:** if the work passes about 40k tokens, stop, commit only passing work, and split the packet along the seam: LocalSettings and rights (WB-09a) apart from compose and nginx (WB-09b). Record the split in the worknote. **Wave:** 2. **Depends on:** wave 1. **Host:** windows.
 **Branch:** `sgw-wiki/wb-09-stack`. **Worktree:** `sgw-wiki-wb09`. **Subject:** `sgw-wiki: throwaway MediaWiki 1.47 stack for P0 and P1 (WB-09)`.
 Rules: R1-R11. Contract: C1, C3, C4, C9.
 
