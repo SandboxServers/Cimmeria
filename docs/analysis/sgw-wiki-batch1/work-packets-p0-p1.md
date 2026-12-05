@@ -1,7 +1,7 @@
-# SGW wiki, batch 1: work packets (waves 3 and 4, export, docs follow-up)
+# SGW wiki, batch 1: work packets (waves 3 and 4, docs follow-up)
 
 > **Type:** Work packets
-> **Audience:** as [work-packets.md](work-packets.md). Read its [rules R1-R10](work-packets.md#rules-every-packet-carries) and [contract C1-C9](work-packets.md#contract) first; C10 (the updater) is below. `<W>` is `incubator/cimmeria-wiki` in your worktree.
+> **Audience:** as [work-packets.md](work-packets.md). Read its [rules R1-R11](work-packets.md#rules-every-packet-carries) and [contract C1-C9](work-packets.md#contract) first; C10 (the updater) is below. `<W>` is the root of a worktree of the wiki repo (D-WB1).
 >
 > Every packet here runs the throwaway stack (R7): `stack.ps1 fetch`, `up [-Overlay ...]`, `accounts`, your tests, then `down` before committing. At most three stacks run at once (the orchestrator dispatches accordingly).
 
@@ -37,7 +37,7 @@ def publish(api: MwApi, record: dict, artifact: bytes, title: str, *,
 ```
 
   Order: (1) refuse `pst` if the artifact contains `~~~`, `subst:` or `safesubst:` (pre-save transforms would change the saved text); (2) `sha256(normalize(artifact))` must equal `record["artifact_sha256"]` → else `hash`; (3) `title` must equal `record["destination"]["title"]` → else `page`; (4) **retry scan:** any revision of `title` newer than `base_revid` by the publisher account whose `sha256` equals the approved hash → return `already-published` (F5: compare SHA-256 of text, never `rev_sha1`); (5) latest must equal `base_revid` (or the page must not exist when it is null) → else `base`; (6) call `before_save` (test seam); (7) `api.edit` with `baserevid` (or `createonly=True` for a new page), summary per the guard; an `ApiError` becomes `api:<code>`; `fault == "timeout-after-send"` sends the edit and then raises `TimeoutError`; (8) re-read the saved revision and raise `PublishRefused("hash")` if its SHA-256 differs.
-- Tests. `tests/unit/test_publisher.py` (fake `MwApi`): each refusal reason; the retry scan returns `already-published` without calling `edit`. `tests/contract/test_publisher_race.py`, each case approved through `build_approval` / `verify_approval` with a test key from `generate_ed25519`, artifacts kept in a temp dir keyed by SHA-256:
+- Tests. `tests/unit/test_publisher.py` (fake `MwApi`): each refusal reason; the retry scan returns `already-published` without calling `edit`. `tests/contract/test_publisher_race.py`, each case approved through `build_approval` / `verify_approval` with a test key from `generate_ed25519`, artifacts kept in a temp dir keyed by SHA-256. Overlay `stack/overlays/p0-guard-delay.php` sets `$wgCimWikiGuardDelayMs`, which sleeps in `PublishGuard` after its read; cases 2 and 3 run at 0 ms and at 300 ms:
   1. **Non-overlapping human edit.** A page with sections A and B at revision `base`. Approved artifact = `base` with A changed. `before_save` makes `autoconfirmed` change only B. Expect `PublishRefused`, no publisher revision after `base`, latest is the human's. **Control:** the same race with `trusted` as the saver (no guard) records the merged text M. From `stack/state/logs/guard.log`, record whether the guard saw `sha256(M)` (post-merge), the approved hash (pre-merge), or nothing (not called on the API path). That answers the open question (F4); if "not called", the case result is `fail` and the report says the guard must become a narrow API module.
   2. **Two publishers at once, same account** (F3): two threads behind a `threading.Barrier`, two different approved artifacts on the same base, 10 iterations. Each time exactly one publisher revision exists after `base`, its SHA-256 is one of the two approved hashes, and the other call raised.
   3. **Two creations of one new page:** same as 2 with `base_revid = null` and `createonly`; the loser gets `api:articleexists` or the guard's refusal; 10 iterations.
@@ -45,7 +45,7 @@ def publish(api: MwApi, record: dict, artifact: bytes, title: str, *,
   5. **Refusals:** wrong hash, wrong page, changed base; an `autoconfirmed` edit with no approval tag is not touched by the guard.
 - Evidence (`tier="p0"`): `publisher-race-nonoverlapping`, `publisher-race-concurrent`, `publisher-race-createonly`, `publisher-retry-after-timeout`, `publisher-refusals`, `publish-guard-merge-path` (result `finding`, the F4 answer as an observation).
 
-Acceptance: `test.ps1`, `test.ps1 -Lint`, and `test.ps1 -Contract -Pattern test_publisher_race.py` pass on a fresh stack; the six evidence files pass `check_evidence.py`. With `PublishGuard` returning `true` unconditionally, case 1 must fail (state in the report that you ran this revert).
+Acceptance: `test.ps1`, `test.ps1 -Lint`, and `test.ps1 -Contract -Pattern test_publisher_race.py` pass on a fresh stack; the six evidence files pass `check_evidence.py`. With `PublishGuard` returning `true` unconditionally, case 1 must fail (state in the report that you ran this revert). Reverting the guard's latest == base check (step 5) must make case 2 fail. An honest fail or finding recorded in evidence is done: contract assertions guard the harness and the evidence carries the result, so a deliberately failing case still lets `test.ps1 -Contract` end `status=pass`.
 
 ### WB-12 Namespace fence and effective-rights matrix
 
@@ -59,7 +59,7 @@ Rules: R1-R10. Contract: C3, C4, C7. Gate prototyped: 10 (rights half).
 - `tests/contract/test_rights_matrix.py`: (A) for each role, `userinfo()` rights through its bot password contain `REQUIRED_RIGHTS` and none of `FORBIDDEN_RIGHTS` (this proves the grants, F6); (B) every (role, ns, op) attempt matches `expected`; a refusal records the API error code and asserts that no revision was created; (C) with the `deploy-mode` flag set (`set_flag`), every human role, `publisher` and `feedback-bot` are refused everywhere and `import-bot` and `sync-bot` still write in their namespaces (D-WB7); (D) with `read-only` set, every role is refused, bots included (F9). Always clear flags in `tearDown`. When `stack.json` lists `p0-fence-off`, run only (B) for the four bot roles and record which writes the fence would have stopped.
 - Evidence: `rights-matrix` (fence on; `pass`/`fail`), `rights-matrix-core-only` (`finding`), `deploy-mode-rights`, `read-only-blocks-bots`. Name refused accounts by role, never by username.
 
-Acceptance: contract tests pass with the default overlays, then `stack.ps1 down`, `up -Overlay p0-fence-off`, `accounts`, rerun to write the core-only file. Reverting the fence makes (B) fail for `sync-bot` in namespace 0.
+Acceptance: contract tests pass with the default overlays, then `stack.ps1 down`, `up -Overlay p0-fence-off`, `accounts`, rerun to write the core-only file. Reverting the fence makes (B) fail for `sync-bot` in namespace 0. An honest fail or finding recorded in evidence is done.
 
 ### WB-13 Reviewed-mark mirror
 
@@ -77,12 +77,12 @@ def mirror_once(api: MwApi, since_log_id: int) -> list[Mark]     # api is the pu
 def is_reviewed(api: MwApi, title: str) -> bool
 ```
 
-  `eligible` is true only when the log action is `patrol` (not `autopatrol`), the entry's revision (`params.curid`) equals `latest_revid`, and the groups contain `moderator` or `sysop`; the reason string says which rule failed. `mirror_once` reads `list=logevents&letype=patrol` newer than `since_log_id`, fetches the patroller's **current** groups (`list=users&usprop=groups`, F11) and the page's latest revision, and for each eligible entry writes `Review:<page id>` (JSON content model, `$wgNamespaceContentModels[3024]`) `{"page_id", "title", "rev_id", "log_id", "patrolled_at", "patroller_role"}` with no username. `is_reviewed` is true when that page exists and its `rev_id` equals the title's latest revision.
-- `tests/unit/test_review_mirror.py`: `eligible` for each rule, including a patroller who has lost `moderator` (F11).
+  `eligible` is true only when the log action is `patrol` (not `autopatrol`), the entry's revision (`params.curid`) equals `latest_revid`, and the groups contain `moderator` or `sysop`; the reason string says which rule failed. `mirror_once` reads `list=logevents&letype=patrol` newer than `since_log_id`, fetches the patroller's **current** groups (`list=users&usprop=groups`, F11) and the page's latest revision, and for each eligible entry writes `Review:<page id>` (JSON content model, `$wgNamespaceContentModels[3024]`) `{"page_id", "title", "rev_id", "rev_sha256", "log_id", "patrolled_at", "patroller_role"}` with no username (D-WB10: the username is omitted on purpose, for privacy); `rev_sha256` is the SHA-256 of that revision's text and `patroller_role` stays the reviewer role. `is_reviewed` is true when that page exists and its `rev_id` equals the title's latest revision and its `rev_sha256` equals the SHA-256 of the current text; a mark whose `rev_sha256` differs is not `is_reviewed`.
+- `tests/unit/test_review_mirror.py`: `eligible` for each rule, including a patroller who has lost `moderator` (F11). It asserts that a mark carries `rev_sha256` and `patroller_role` and no username.
 - `tests/contract/test_review_mark.py`: (1) `user` edits, `moderator` patrols, mirror → mark, `is_reviewed`; (2) `sysop` patrols → mark; (3) `trusted` patrols → no mark; (4) patrol of a non-current revision → no mark; (5) a later edit → `is_reviewed` false, mark unchanged; (6) an autopatrolled `trusted` edit → no mark; (7) writing `Review:<id>` as `sysop`, `moderator`, `import-bot`, `sync-bot`, `autoconfirmed` is refused; `publisher` succeeds.
 - Evidence: `review-mark-mirror` (all seven cases as observations). Note in the report that marks need patrol inside `$wgRCMaxAge`.
 
-Acceptance: unit and contract pass. Making `eligible` accept `trusted` fails case 3.
+Acceptance: unit and contract pass. Making `eligible` accept `trusted` fails case 3. An honest fail or finding recorded in evidence is done.
 
 ### WB-14 Upload configuration (a) and the shared upload suite
 
@@ -94,13 +94,13 @@ Hypothesis (a): Moderation on; a `ModerationIntercept` handler returns `false` f
 
 - `stack/extensions/CimWikiGuard/includes/UploadOnlyModeration.php`: `onModerationIntercept(...)` with the signature in Moderation's `hooks.txt` or `extension.json` at the pinned commit; returns `true` (moderate as usual) when `$wgCimWikiModerateEdits` is true, else `false`.
 - `stack/overlays/p0-upload-a.php`: `$wgModerationEnable = true; $wgCimWikiModerateEdits = file_exists( '/cimwiki/flags/breaker' );`. Read Moderation's `extension.json` for its right names (skip-moderation for edits and for uploads) and grant them to `trusted`, `moderator`, `sysop`, `import-bot` and `sync-bot` in this overlay; list the names in the report.
-- `tests/contract/upload_suite.py`: `class UploadSuite` mixin with `CONFIG` and these cases. File names are unique per run; images come from `self.png()` (R8). Hashed path of a name: `h = md5(name)`, original `/images/{h[0]}/{h[:2]}/{name}`, thumbnail `/images/thumb/{h[0]}/{h[:2]}/{name}/120px-{name}`.
+- `tests/contract/upload_suite.py`: `class UploadSuite` mixin with `CONFIG` and these cases. File names are unique per run; images come from `self.png()` (R8). Hashed path of a name: `h = md5(name)`, full-size file `/images/{h[0]}/{h[:2]}/{name}`, thumbnail `/images/thumb/{h[0]}/{h[:2]}/{name}/120px-{name}`.
   - U1 `autoconfirmed` text edit in Main is live (a new revision, no moderation row).
   - U2 `user` text edit in Main is live (D-W10).
   - U3 `autoconfirmed` new upload is queued: no `imageinfo`, a row in Moderation's table (`db_query`).
   - U4 `autoconfirmed` re-upload over a file `trusted` uploaded earlier is queued; the current file's SHA-1 is unchanged.
-  - U5 unreachable while queued: original and thumbnail hashed paths, the stash path (from the moderation row's stash key and `uploadstash.us_path`, mapped under `files_url`), and for a file `trusted` replaced, the old version under `/images/archive/` (from `iiprop=archivename`): every GET is 403 or 404 (F10).
-  - U6 positive control: a `trusted` upload is live and its original returns 200 from `files_url`.
+  - U5 unreachable while queued: full-size file and thumbnail hashed paths, the stash path (from the moderation row's stash key and `uploadstash.us_path`, mapped under `files_url`), and for a file `trusted` replaced, the old version under `/images/archive/` (from `iiprop=archivename`): the full-size and thumbnail GETs are 403 or 404; the stash URL must start `/images/temp/` and the archive URL must start `/images/archive/`, and both must be exactly 403 (F10).
+  - U6 positive control: a `trusted` upload is live and its full-size file returns 200 from `files_url`.
   - U7 positive control: `moderator` approves U3's upload (Moderation's API module or its Special page action); the file then returns 200.
   - U8 circuit breaker: `set_flag("breaker", "1")`, then a `user` text edit is queued (no new revision); clear the flag.
 - `tests/contract/test_upload_config_a.py`: `UploadSuite` with `CONFIG = "a"`; fails at `setUpClass` unless `stack.json` lists `p0-upload-a`.
@@ -231,7 +231,7 @@ Rules: R1-R10. Contract: C10. Gate prototyped: 6 (updater drills).
 - D8 a manifest with one byte changed after signing: exit 2; no lock, no state, no flag.
 - Evidence (`p0`): `updater-happy-path`, `updater-step5-writers`, `updater-reboot-recovery`, `updater-concurrent-runs`, `updater-read-only-before`, `updater-read-only-during`, `updater-bad-bundle`, `updater-bad-signature`.
 
-Acceptance: all eight drills pass or are recorded honestly as `fail`; stack and registry down.
+Acceptance: all eight drills pass or are recorded honestly as `fail` (an honest fail or finding recorded in evidence is done; the evidence carries the result); stack and registry down.
 
 ### WB-20 Bucket qualification (P1)
 
@@ -273,16 +273,12 @@ Acceptance: every evidence file appears once; every link resolves.
 
 ## Outside the waves
 
-### WB-23 Export to the real wiki repo
+### WB-23 Cimmeria dossier pointer to the wiki repo
 
-**Implementer:** ops (repo operations) then packet-coder (H). **Depends on:** D-WB21 (the owner creates the repo and enables GHCR), D-WB1, wave 4 merged. **Status:** BlockedDecision. **Host:** windows.
-**Subject (Cimmeria side):** `sgw-wiki: remove the incubator after export (WB-23)`.
+**Implementer:** packet-coder (H) in Cimmeria, one PR. **Depends on:** D-WB21 (the empty repo `SandboxServers/cimmeria-wiki` exists), WB-22 merged. **Status:** Ready. **Host:** windows.
+**Subject:** `sgw-wiki: point the dossier at the wiki repo (WB-23)`.
 
-1. ops: `git subtree split --prefix incubator/cimmeria-wiki -b sgw-wiki/export` on `main`, push that branch as the new repo's `main` (ops pushes only with the owner's go-ahead for that repo).
-2. packet-coder in a clone of the new repo: `git mv dot-claude .claude`, `CLAUDE.wiki.md` → `CLAUDE.md`, `AGENTS.wiki.md` → `AGENTS.md`; delete `check_layout.py`'s D-WB13 rule and its test case; fix links to `../../docs/analysis/...` to point at Cimmeria's URLs; first CI run (`ci.yml`) green.
-3. packet-coder in Cimmeria: delete `incubator/cimmeria-wiki/` and add one line to [the dossier README](../sgw-wiki/README.md) naming the new repo, in one PR.
-
-The architect re-specs this packet when it unblocks, because the repo name and tooling choices are not known yet.
+The wiki repo is separate from the start (D-WB1), so Cimmeria needs only one line: in [the dossier README](../sgw-wiki/README.md), one sentence naming `SandboxServers/cimmeria-wiki` as the home of the wiki repo. Nothing is deleted from Cimmeria; there is no `incubator/`. Acceptance: `rg -n "incubator/cimmeria-wiki" docs/analysis` finds nothing, and `test.ps1` (Cimmeria docs lint) passes.
 
 ### WB-24 Dossier follow-up: packet approvals hash-only (D-WB3)
 

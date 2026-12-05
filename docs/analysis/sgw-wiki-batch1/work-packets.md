@@ -3,7 +3,7 @@
 > **Type:** Work packets
 > **Audience:** `packet-coder` (Haiku) for packets marked H, `rust-gameserver-dev` (Sonnet) for S, `documentation-writer` for D, and `packet-reviewer` (Sonnet). Ledger, findings and decisions: [README.md](README.md). Waves 3 and 4: [work-packets-p0-p1.md](work-packets-p0-p1.md).
 >
-> `<W>` below means `incubator/cimmeria-wiki` inside your worktree. Every command runs from the worktree root, and each PowerShell call starts with `Set-Location <worktree>;`.
+> `<W>` below means the root of a worktree of the wiki repo `SandboxServers/cimmeria-wiki` (D-WB1). Cimmeria files are read only through the absolute path of a read-only Cimmeria checkout that the brief gives (R11). Every command runs from the worktree root, and each PowerShell call starts with `Set-Location <worktree>;`.
 
 ## Contents
 
@@ -23,8 +23,9 @@ Each packet below repeats the short form `Rules: R1-R10`. Read this list before 
 - **R5 Size.** Soft cap 500 lines per file, hard cap 700. Split along natural seams.
 - **R6 Evidence.** Prototype results go only to `<W>/evidence/p0/` or `<W>/evidence/p1/` through `wikilib.evidence.write_evidence`. Nothing in this batch writes `<W>/evidence/gates/`. A prototype result never satisfies a launch gate.
 - **R7 Throwaway stack only.** Docker on this workstation, ports bound to loopback, compose project `cimwiki-<worktree name>`. No DNS, colo, node3, Hyper-V, VM, lab or live wiki. Run `stack.ps1 down` before you commit; it deletes the volumes.
-- **R8 Nothing private or third-party.** No IP address other than loopback, no credential, no real account name in any committed file; test accounts are named by role (`P0 Sync bot`). Passwords are generated at run time into gitignored `<W>/stack/state/`. No third-party transcripts, images or binaries: test images are generated in code. Never call seed data original, retail or 2009.
+- **R8 Nothing private or third-party.** No IP address other than loopback, no credential, no real account name in any committed file; test accounts are named by role (`P0 Sync bot`). Passwords are generated at run time into gitignored `<W>/stack/state/`. No third-party transcripts, images or binaries: test images are generated in code. Never call seed data original, retail or 2009. Test IPs are built at run time, never written as a literal.
 - **R9 Files.** Edit only the files your packet names. If another file must change, stop and return `blocked` with the reason.
+- **R11 Cimmeria is read-only and by path.** The brief gives the absolute path of a read-only Cimmeria checkout. Read the dossier (`<cimmeria>/docs/analysis/sgw-wiki/`) and the hooks (`<cimmeria>/.claude/hooks/`) from there; never copy the dossier into the wiki repo, and never read Cimmeria files by a relative path.
 - **R10 Report and return.** Write the report to the path in your brief. Return exactly one line: `<packet> <done|blocked|failed> <commit-sha|-> <report-path>`. Commit subject as given, then a blank line and the attribution lines from your brief.
 
 ## Contract
@@ -32,8 +33,8 @@ Each packet below repeats the short form `Rules: R1-R10`. Read this list before 
 ### C1 Layout of `<W>`
 
 ```text
-.gitattributes .gitignore README.md CLAUDE.wiki.md AGENTS.wiki.md requirements-dev.txt
-dot-claude/            (becomes .claude/ at export, D-WB13)
+.gitattributes .gitignore README.md CLAUDE.md AGENTS.md requirements-dev.txt
+.claude/            (the harness; no state fallbacks)
   agents/ skills/ hooks/ settings.json agent-pages.lock
 .github/workflows/     ci.yml image.yml release.yml
 docs/style/ docs/runbooks/ docs/campaigns/
@@ -79,7 +80,7 @@ evidence/              p0/.gitkeep p1/.gitkeep gates/README.md
 
 Talk namespaces are odd IDs (+1) with no protection. Groups: `user`, `autoconfirmed`, `p0-autoconfirm` (no rights; makes its members autoconfirmed through `APCOND_INGROUPS`, D-WB12), `trusted` (+`patrol`, `autopatrol`, `skip-moderation` rights of the Moderation extension), `moderator` (+`patrol`, `rollback`, `block`, `moderation`), `sysop`, `import-bot`, `sync-bot`, `feedback-bot`, `ai-agent`. `$wgRevokePermissions['ai-agent']` = `move`, `delete`, `block`, `protect`, `editinterface`, `editsitecss`, `editsitejs`, `autopatrol`, `rollback`, `upload`, `applychangetags`. `import-bot` revokes `move`, `delete`, `upload`. Grants (D-WB11): `cimwiki-records` → `editrecord`; `cimwiki-review` → `editreview`; `cimwiki-agentpages` → `editagentpages`; `cimwiki-sync` → `editsync`, `editinterface`, `editsitecss`, `editsitejson`.
 
-**Fence** (D-WB9), `$wgCimWikiFence` in `LocalSettings.php`: a member of the group may edit, create or move only in the listed namespaces. `import-bot` → 3022 plus the content namespaces; `sync-bot` → 8, 10, 828, 3018; `feedback-bot` → 3020; `ai-agent` → content namespaces, 3016, 3024. Human groups are not fenced. `$wgCimWikiFenceEnabled` (default true) lets WB-12 measure the core-only result.
+**Fence** (D-WB9), `$wgCimWikiFence` in `LocalSettings.php`: a member of the group may edit, create or move only in the listed namespaces. `import-bot` → 3022 plus the content namespaces; `sync-bot` → 8, 10, 828, 3018; `feedback-bot` → 3020; `ai-agent` → content namespaces, 3016, 3024. Human groups are not fenced. `$wgCimWikiFenceEnabled` (default true) lets WB-12 measure the core-only result. Config lines in `LocalSettings.php` (N9): `$wgNamespaceContentModels[3024] = CONTENT_MODEL_JSON;` (Review pages only, not 3022), `$wgGroupPermissions['autoconfirmed']['autopatrol'] = true;` and `$wgCimWikiProbeSchema = (bool)getenv('CIMWIKI_PROBE_SCHEMA');`.
 
 **Flags** (D-WB7, D-WB8), read by `LocalSettings.php` from `/cimwiki/flags/` (bind mount of `<W>/stack/state/flags/`): file `deploy-mode` present → the D-WB7 rights set to false and a site notice; file `read-only` present → `$wgReadOnly` set to the file's first line.
 
@@ -150,7 +151,7 @@ class Account: role: str; username: str; login: str; password: str
 @dataclass
 class StackInfo: project: str; wiki_url: str; files_url: str; accounts: dict[str, Account]
 def load_stack(root: Path) -> StackInfo          # reads stack/state/stack.json and accounts.json
-def config_hash(root: Path) -> str               # "sha256:" + hex over LocalSettings.php, active overlays (sorted), versions.lock.json
+def config_hash(root: Path) -> str               # "sha256:" + hex over LocalSettings.php, active overlays (sorted), versions.lock.json, files/nginx.conf, compose.yaml and mediawiki/Dockerfile
 def stack_meta(root: Path) -> dict               # the "stack" object of C5
 def db_query(root: Path, sql: str) -> list[list[str]]   # read-only SELECT via docker compose exec db mariadb -N -B
 def set_flag(root: Path, name: str, value: str | None) -> None  # name in {"deploy-mode", "read-only"}; None removes
@@ -188,37 +189,37 @@ class MwApi:
 
 ## Wave 1: harness
 
-Ships as one PR from `sgw-wiki/wave1` (D-WB14). WB-01 merges first; ops cuts WB-02 to WB-05 from `sgw-wiki/wave1` after it.
+Merges into `sgw-wiki/wave1` in the merge order of the ledger README (D-WB14 is superseded by D-WB1). WB-01 merges first; ops cuts WB-02 to WB-05 from `sgw-wiki/wave1` after it.
 
 ### WB-01 Incubator root, layout check, test runner
 
 **Implementer:** packet-coder (H). **Size:** S. **Wave:** 1. **Depends on:** D-WB1. **Host:** windows.
-**Branch:** `sgw-wiki/wb-01-root`. **Worktree:** `sgw-wiki-wb01`. **Subject:** `sgw-wiki: incubator root, layout check and test runner (WB-01)`.
-Rules: R1-R10. Contract: C1, C2.
+**Branch:** `sgw-wiki/wb-01-root`. **Worktree:** `sgw-wiki-wb01`. **Subject:** `sgw-wiki: repo root, layout check and test runner (WB-01)`.
+Depends on: D-WB21 (repo exists, initial commit on `main`). Rules: R1-R11. Contract: C1, C2. Worktree command, run from a clone of the wiki repo: `git worktree add ../sgw-wiki-wb01 -b sgw-wiki/wb-01-root`.
 
 Files (all new, under `<W>`):
 
-- `.gitattributes`: `* text=auto`; `*.md text eol=crlf`; `*.ps1 text eol=crlf`; `*.py *.php *.lua *.yml *.yaml *.json *.sh *.conf text eol=lf` (one pattern per line); `Dockerfile text eol=lf`; `*.png binary`.
-- `.gitignore`: `.venv/`, `__pycache__/`, `stack/vendor/`, `stack/state/`, `dot-claude/state/`, `*.pyc`.
-- `README.md`: what the incubator is (one paragraph, links to [the dossier](../../docs/analysis/sgw-wiki/README.md) and this ledger), the C1 tree, the C2 table, and "Moves to its own repo at export (WB-23)".
-- `CLAUDE.wiki.md` (≤ 80 lines): the wiki repo's core rules for its sessions, condensed from [harness-design.md § 2-§ 5](../sgw-wiki/harness-design.md): orchestrator dispatches only; publisher is a script and the only wiki credential holder for agents; prose namespaces only; evidence rules R6; CRLF docs; 500-line cap; tests via `tools/dev/test.ps1`; no IPs, credentials or account names. First line: `> Renamed to CLAUDE.md when this folder becomes its own repository (WB-23).`
-- `AGENTS.wiki.md` (≤ 40 lines): the same rules for Codex, pointing at `CLAUDE.wiki.md`.
+- `.gitattributes`: `* text=auto eol=lf` first, then the lines below; `stack/overlays/README.md merge=union` (overlays go in `stack/overlays/<name>.md`); `*.md text eol=crlf`; `*.ps1 text eol=crlf`; `*.py *.php *.lua *.yml *.yaml *.json *.sh *.conf text eol=lf` (one pattern per line); `Dockerfile text eol=lf`; `*.png binary`.
+- `.gitignore`: `.venv/`, `__pycache__/`, `stack/vendor/`, `stack/state/`, `.claude/state/`, `*.pyc`.
+- `README.md`: what the wiki repo is (one paragraph, links to the dossier by its Cimmeria `main` URL for `docs/analysis/sgw-wiki/`, and to this ledger), the C1 tree and the C2 table.
+- `CLAUDE.md` (≤ 80 lines): the wiki repo's core rules for its sessions, condensed from the dossier's `harness-design.md` § 2-§ 5 (read from the Cimmeria checkout, R11): orchestrator dispatches only; publisher is a script and the only wiki credential holder for agents; prose namespaces only; evidence rules R6; CRLF docs; 500-line cap; tests via `tools/dev/test.ps1`; no IPs, credentials or account names.
+- `AGENTS.md` (≤ 40 lines): the same rules for Codex, pointing at `CLAUDE.md`.
 - `requirements-dev.txt`: `PyYAML==6.0.3` and `cryptography==48.0.0`.
 - `tools/dev/bootstrap.ps1`: creates `<W>/.venv` with `python -m venv`, installs `requirements-dev.txt`, prints `bootstrap status=ok python=<version>`.
 - `tools/dev/test.ps1`: params `[switch]$Lint`, `[switch]$Contract`, `[string]$Pattern = "test_*.py"`. Resolves `<W>` from `$PSScriptRoot`; uses `<W>/.venv/Scripts/python.exe` (exit 2 with "run bootstrap.ps1" if missing); runs from `<W>`. Unit: `python -m unittest discover -s tests/unit -t . -p $Pattern`. Contract: exit 3 with `stack is down` unless `stack/state/stack.json` exists and a GET of its `wiki_url` + `/api.php?action=query&meta=siteinfo&format=json` returns 200; then sets `$env:CIMWIKI_CONTRACT = "1"` and discovers `tests/contract`. Lint: runs `python <f>` for each `tools/ci/check_*.py` (glob, sorted), then for each `stack/**/*.php` `docker run --rm -v "<W abs>:/src:ro" php:8.3-cli php -l /src/<rel>` (the image is pinned by digest in `stack/versions.lock.json` once WB-09 lands; read `php_lint_image` from it if present, else `php:8.3-cli`), then `docker compose -f stack/compose.yaml config -q` if that file exists. Last line as C2.
-- `tools/ci/check_layout.py`: exits 1 listing anything missing from: the files of this packet, `tests/__init__.py`, `tests/unit/__init__.py`, `tests/contract/__init__.py`, `evidence/p0/.gitkeep`, `evidence/p1/.gitkeep`, `evidence/gates/README.md`, `wikilib/__init__.py`, `docs/style/README.md`, `docs/runbooks/README.md`, `docs/campaigns/README.md`, `tests/visual/README.md`. Also fails if a file named `CLAUDE.md` or `AGENTS.md`, or a folder named `.claude`, exists anywhere under `<W>` (D-WB13). Exposes `def problems(root: Path) -> list[str]`.
+- `tools/ci/check_layout.py`: exits 1 listing anything missing from: the files of this packet, `tests/__init__.py`, `tests/unit/__init__.py`, `tests/contract/__init__.py`, `evidence/p0/.gitkeep`, `evidence/p1/.gitkeep`, `evidence/gates/README.md`, `wikilib/__init__.py`, `docs/style/README.md`, `docs/runbooks/README.md`, `docs/campaigns/README.md`, `tests/visual/README.md`. Requires `CLAUDE.md`, `AGENTS.md` and `.claude/settings.json` under `<W>`; fails on a `.claude/` folder or any `*.wiki.md` file. Scans with `git ls-files`, falling back to a directory walk that skips `.venv`, `stack/vendor` and `stack/state` (a `CLAUDE.md` inside `.venv/x/` is ignored). Exposes `def problems(root: Path) -> list[str]`.
 - The placeholders listed above. `evidence/gates/README.md` says: gate evidence is written only against a real release (launch-gate-evidence rule 1); nothing writes here before W3. The three `docs/*/README.md` and `tests/visual/README.md` each say in two lines what will live there (harness-design § 8, visual-qa.md).
-- `tests/unit/test_layout.py`: calls `problems()` on the real root (expects `[]`) and on a temp copy with `CLAUDE.wiki.md` renamed to `CLAUDE.md` (expects one problem naming it).
+- `tests/unit/test_layout.py`: calls `problems()` on the real root (expects `[]`) and on a temp copy with `CLAUDE.md` renamed away (expects one problem naming `CLAUDE.md`), and on a copy with a `CLAUDE.md` inside `.venv/x/` (expects `[]`).
 
-Acceptance: `bootstrap.ps1` prints `status=ok`; `test.ps1` → `status=pass`; `test.ps1 -Lint` → `status=pass`; `git -C <worktree> ls-files --eol incubator/cimmeria-wiki` shows `w/crlf` for every `.md` and `.ps1` and `w/lf` for the rest. Reverting `check_layout.py`'s `.claude` rule fails `test_layout`.
+Acceptance: `bootstrap.ps1` prints `status=ok`; `test.ps1` → `status=pass`; `test.ps1 -Lint` → `status=pass`; `git -C <worktree> ls-files --eol` shows `w/crlf` for every `.md` and `.ps1` and `w/lf` for the rest, including `requirements-dev.txt`, on a fresh clone. Reverting `check_layout.py`'s `.claude` rule fails `test_layout`.
 
 ### WB-02 Agent definitions, part 1
 
 **Implementer:** packet-coder (H). **Size:** S. **Wave:** 1. **Depends on:** WB-01 (cut from `sgw-wiki/wave1`). **Host:** windows.
 **Branch:** `sgw-wiki/wb-02-agents-1`. **Worktree:** `sgw-wiki-wb02`. **Subject:** `sgw-wiki: agent definitions, part 1 (WB-02)`.
-Rules: R1-R10.
+Rules: R1-R11.
 
-Write `<W>/dot-claude/agents/<name>.md` for: `orchestrator`, `architect`, `page-drafter`, `page-enricher`, `fact-checker`, `style-reviewer`, `page-designer`, `design-reviewer`, `data-steward`. Source for each: its row in [harness-design.md § 3](../sgw-wiki/harness-design.md) (role, model, tools, what it may write) and § 4-§ 6. Shape of each file (≤ 60 lines, CRLF):
+Write `<W>/.claude/agents/<name>.md` for: `orchestrator`, `architect`, `page-drafter`, `page-enricher`, `fact-checker`, `style-reviewer`, `page-designer`, `design-reviewer`, `data-steward`. Source for each: its row in [harness-design.md § 3](../sgw-wiki/harness-design.md) (role, model, tools, what it may write) and § 4-§ 6. Shape of each file (≤ 60 lines, CRLF):
 
 ```markdown
 ---
@@ -230,17 +231,17 @@ tools: <comma list; no shell for orchestrator, page-drafter, page-enricher, fact
 <3-6 short paragraphs: job, inputs, outputs and where they are written, what it must never do (no wiki credential; the publisher is a script), its one-line return format>
 ```
 
-Add a unit test `tests/unit/test_agents_part1.py` that parses each of the nine files' front matter (split on the `---` lines; no YAML library needed) and asserts `name` equals the file stem, `description` is non-empty, and `model` is one of `haiku`, `sonnet`, `opus`. It fails if a file is deleted or its front matter is broken.
+Add a unit test `tests/unit/test_agents_part1.py` that parses each of the nine files' front matter (split on the `---` lines; no YAML library needed) and asserts `name` equals the file stem, `description` is non-empty, and `model` is one of `haiku`, `sonnet`, `opus`, and that `model` matches the roster row (harness-design § 3) for all 18 agents. For each agent whose roster row says no shell, `tools` has no Bash or PowerShell; for fact-checker, style-reviewer, design-reviewer and security-reviewer, `tools` has no Write or Edit. It fails if a file is deleted or its front matter is broken.
 
-Acceptance: `test.ps1` and `test.ps1 -Lint` pass. No file outside `dot-claude/agents/` and that test changes.
+Acceptance: `test.ps1` and `test.ps1 -Lint` pass. No file outside `.claude/agents/` and that test changes.
 
 ### WB-03 Agent definitions, part 2
 
 **Implementer:** packet-coder (H). **Size:** S. **Wave:** 1. **Depends on:** WB-01. **Host:** windows.
 **Branch:** `sgw-wiki/wb-03-agents-2`. **Worktree:** `sgw-wiki-wb03`. **Subject:** `sgw-wiki: agent definitions, part 2 (WB-03)`.
-Rules: R1-R10.
+Rules: R1-R11.
 
-Same shape and source as WB-02 for: `ops`, `infra-dev`, `upgrade-steward`, `security-reviewer`, `backup-warden`, `patrol-assistant`, `incident-watcher`, `docs-writer`, `memory-curator`. `patrol-assistant` may only read and summarise the patrol queue; it never patrols (D-WB10: marks come from human patrol only). Add `<W>/dot-claude/agents/README.md`: one table of all 18 agents (name, model, one line) plus the four scripts that are not agents (`publisher`, `sync-bot`, `import-bot`, `visual-qa`) with "a script, no model". Test `tests/unit/test_agents_part2.py` as in WB-02 for these nine, plus: every `.md` in `dot-claude/agents/` other than `README.md` appears in the README table, and no agent file is named after a script.
+Same shape and source as WB-02 for: `ops`, `infra-dev`, `upgrade-steward`, `security-reviewer`, `backup-warden`, `patrol-assistant`, `incident-watcher`, `docs-writer`, `memory-curator`. `patrol-assistant` may only read and summarise the patrol queue; it never patrols (D-WB10: marks come from human patrol only). Add `<W>/.claude/agents/README.md`: one table of all 18 agents (name, model, one line) plus the four scripts that are not agents (`publisher`, `sync-bot`, `import-bot`, `visual-qa`) with "a script, no model". Test `tests/unit/test_agents_part2.py` as in WB-02 for these nine (the same roster-model and `tools` assertions), plus: every `.md` in `.claude/agents/` other than `README.md` appears in the README table, and no agent file is named after a script.
 
 Acceptance: as WB-02. Note for the reviewer: after both merge, the README test covers all 18 files.
 
@@ -248,10 +249,10 @@ Acceptance: as WB-02. Note for the reviewer: after both merge, the README test c
 
 **Implementer:** packet-coder (H). **Size:** S. **Wave:** 1. **Depends on:** WB-01. **Host:** windows.
 **Branch:** `sgw-wiki/wb-04-skills`. **Worktree:** `sgw-wiki-wb04`. **Subject:** `sgw-wiki: skill stubs and agent-pages lock (WB-04)`.
-Rules: R1-R10.
+Rules: R1-R11.
 
-- `<W>/dot-claude/skills/<name>/SKILL.md` for `wiki-page`, `page-design`, `data-import`, `ship-pr`, `upgrade`, `restore-drill`, `patrol-digest`, `incident`, `retire` (harness-design § 8). Each ≤ 40 lines: front matter `name`, `description` (when to load it), then a "Status: stub, filled by the campaign that builds <W3/W4/A0>" line, the steps known from the dossier as a numbered list, and links to the dossier sections. `retire` covers retiring an agent or a skill (harness-design § 3).
-- `<W>/dot-claude/agent-pages.lock`: JSON, LF: `{"schema": "cimwiki-agent-pages-lock/1", "pages": {}}` with a comment-free README line in `dot-claude/skills/README.md` explaining it pins `Agent:` page revisions by SHA-256 for the loader (agent-user-pages.md § 3).
+- `<W>/.claude/skills/<name>/SKILL.md` for `wiki-page`, `page-design`, `data-import`, `ship-pr`, `upgrade`, `restore-drill`, `patrol-digest`, `incident`, `retire` (harness-design § 8). Each ≤ 40 lines: front matter `name`, `description` (when to load it), then a "Status: stub, filled by the campaign that builds <W3/W4/A0>" line, the steps known from the dossier as a numbered list, and links to the dossier sections. `retire` covers retiring an agent or a skill (harness-design § 3).
+- `<W>/.claude/agent-pages.lock`: JSON, LF: `{"schema": "cimwiki-agent-pages-lock/1", "pages": {}}` with a comment-free README line in `.claude/skills/README.md` explaining it pins `Agent:` page revisions by SHA-256 for the loader (agent-user-pages.md § 3).
 - `tests/unit/test_skills.py`: each skill folder has a `SKILL.md` whose front-matter `name` equals the folder name; the lock file parses and has `"pages": {}`.
 
 Acceptance: `test.ps1` and `test.ps1 -Lint` pass.
@@ -260,15 +261,16 @@ Acceptance: `test.ps1` and `test.ps1 -Lint` pass.
 
 **Implementer:** packet-coder (H). **Size:** S. **Wave:** 1. **Depends on:** WB-01. **Host:** windows.
 **Branch:** `sgw-wiki/wb-05-hooks`. **Worktree:** `sgw-wiki-wb05`. **Subject:** `sgw-wiki: session hooks and settings (WB-05)`.
-Rules: R1-R10.
+Rules: R1-R11.
 
-Port three Cimmeria hooks; read the originals first (`.claude/hooks/shell_guard.py`, `orchestrator_guard.py`, `resume_card.py` at the Cimmeria root) and keep their stdin/stdout protocol (JSON on stdin; exit 2 with a reason on stderr to refuse). Each new file ≤ 200 lines, stdlib only.
+Port three Cimmeria hooks; read the originals first (`<cimmeria>/.claude/hooks/shell_guard.py`, `orchestrator_guard.py`, `resume_card.py` in the read-only Cimmeria checkout, R11) and keep their stdin/stdout protocol (JSON on stdin; exit 2 with a reason on stderr to refuse). Each new file ≤ 200 lines, stdlib only.
 
-- `<W>/dot-claude/hooks/shell_guard.py`: refuses (exit 2) a shell command that is a plain file read (`cat`, `type`, `Get-Content`, `head`, `tail`; use the Read tool), runs tests directly (`python -m unittest`, `pytest`; use `tools/dev/test.ps1`), or contains `git stash`, `git worktree prune`, `git push --force`, `docker system prune` or `docker volume prune`. No cargo rules.
-- `<W>/dot-claude/hooks/orchestrator_guard.py`: when the session's agent is `orchestrator`, refuses Write and Edit outside `docs/campaigns/**` and `dot-claude/state/**` (map to `.claude/state/**` too, for after export).
-- `<W>/dot-claude/hooks/resume_card.py`: on SessionStart, reads one line from `.claude/state/active-campaign` (fall back to `dot-claude/state/active-campaign`) and prints the first 40 lines of `docs/campaigns/<name>/RESUME.md`; prints nothing when the pointer is missing or empty.
-- `<W>/dot-claude/settings.json`: registers the three hooks (PreToolUse for shell and Write/Edit, SessionStart for the card) with commands `python "$CLAUDE_PROJECT_DIR/.claude/hooks/<file>.py"` (the path is right after export; the incubator copy is inert, D-WB13) and `"agent": "orchestrator"`.
-- `tests/unit/test_hooks.py`: run each hook with `subprocess` and a JSON payload: `Get-Content x` refused, `Read`-free `git status` allowed, `python -m unittest` refused, `git stash` refused; orchestrator Write to `tools/x.py` refused and to `docs/campaigns/a/README.md` allowed; a non-orchestrator Write allowed; resume card prints 40 lines from a temp repo with a 50-line RESUME and nothing without a pointer.
+- `<W>/.claude/hooks/shell_guard.py`: refuses (exit 2) a shell command that is a plain file read (`cat`, `type`, `Get-Content`, `head`, `tail`; use the Read tool), runs tests directly (`python -m unittest`, `pytest`; use `tools/dev/test.ps1`), or contains `git stash`, `git worktree prune`, `git push --force`, `docker system prune` or `docker volume prune`. No cargo rules.
+- `<W>/.claude/hooks/orchestrator_guard.py`: when the session's agent is `orchestrator`, refuses Write and Edit outside `docs/campaigns/**` and `.claude/state/**`.
+- `<W>/.claude/hooks/resume_card.py`: on SessionStart, reads one line from `.claude/state/active-campaign` and prints the first 40 lines of `docs/campaigns/<name>/RESUME.md`; prints nothing when the pointer is missing or empty.
+- `<W>/.claude/settings.json`: registers the three hooks (PreToolUse for shell and Write/Edit, SessionStart for the card). Each hook command is `f="$CLAUDE_PROJECT_DIR/.claude/hooks/<x>.py"; [ -f "$f" ] || exit 0; set -- "$f"; . "$CLAUDE_PROJECT_DIR/.claude/hooks/py.sh"`, the existence guard and launcher of Cimmeria's hooks. Also `"agent": "orchestrator"`; the hooks are live, not inert.
+- `<W>/.claude/hooks/py.sh`: a copy of `<cimmeria>/.claude/hooks/py.sh`.
+- `tests/unit/test_hooks.py`: run each hook with `subprocess` and a JSON payload: `Get-Content x` refused, `git status` allowed, `python -m unittest` refused, `git stash` refused; orchestrator Write to `tools/x.py` refused and to `docs/campaigns/a/README.md` allowed; a non-orchestrator Write allowed; resume card prints 40 lines from a temp repo with a 50-line RESUME and nothing without a pointer. Each hook command string runs under `sh` with its hook file missing and must exit 0.
 
 Acceptance: `test.ps1` and `test.ps1 -Lint` pass. Reverting any one refusal rule fails a named test.
 
@@ -282,26 +284,26 @@ Ships as one PR from `sgw-wiki/wave2`, cut from `main` after the wave 1 PR merge
 
 **Implementer:** packet-coder (H). **Size:** S. **Wave:** 2. **Depends on:** wave 1. **Host:** windows.
 **Branch:** `sgw-wiki/wb-06-ci`. **Worktree:** `sgw-wiki-wb06`. **Subject:** `sgw-wiki: CI workflows and workflow policy check (WB-06)`.
-Rules: R1-R10. Model the policy check on Cimmeria's `tools/launcher-release/test_workflow_policy.py` (read it first).
+Rules: R1-R11. Model the policy check on Cimmeria's `tools/launcher-release/test_workflow_policy.py` (read it first).
 
 - `<W>/.github/workflows/ci.yml`: `on: pull_request` and `push` to `main`. Top-level `permissions: {}`; job `test` with `permissions: contents: read`, `runs-on: ubuntu-latest`: checkout, setup-python 3.13, `pip install -r requirements-dev.txt`, `python -m unittest discover -s tests/unit -t .`, every `tools/ci/check_*.py`, `php -l` over `stack/**/*.php` (setup-php or the `php:8.3-cli` container), `docker compose -f stack/compose.yaml config -q`.
-- `<W>/.github/workflows/image.yml`: `on: push` to `main` with `paths: stack/**`. Job `permissions: contents: read, packages: write`. Builds `stack/mediawiki/Dockerfile` (fetching extensions at the commits in `stack/versions.lock.json` first) and pushes to `ghcr.io/${{ github.repository }}` by digest; writes the digest to the job summary.
+- `<W>/.github/workflows/image.yml`: `on: workflow_dispatch` only until W3 (no `push:` trigger while this is a P0 prototype; `check_workflows` enforces it). Job `permissions: contents: read, packages: write`. Builds `stack/mediawiki/Dockerfile` (fetching extensions at the commits in `stack/versions.lock.json` first) and pushes to `ghcr.io/${{ github.repository }}` by digest; writes the digest to the job summary.
 - `<W>/.github/workflows/release.yml`: `on: workflow_dispatch` from `main` only (first step fails unless `github.ref == 'refs/heads/main'`). Job `permissions: contents: read, packages: read, id-token: write`. Builds the manifest with `python -m wikilib.manifest build ...` (WB-08's CLI) and signs it with `cosign sign-blob --yes --bundle manifest.json.bundle manifest.json` (keyless, D-WB2 pending); uploads both as a release asset.
 - Every `uses:` is pinned to a 40-hex commit SHA with a `# vX.Y.Z` comment. Resolve SHAs with `git ls-remote https://github.com/<owner>/<action> refs/tags/<tag>` (dereference annotated tags with `^{}`).
-- `<W>/tools/ci/check_workflows.py`: `def problems(workflow_dir: Path) -> list[str]` and a `__main__` that exits 1 with the list. Rules: top-level `permissions: {}` present; no `pull_request_target`; no `self-hosted` in any `runs-on`; every `uses:` that is not a local path is pinned by 40 hex; `id-token: write` appears only in `release.yml`; `packages: write` only in `image.yml`; no `secrets.` reference except `GITHUB_TOKEN`.
-- `tests/unit/test_check_workflows.py`: the real folder → `[]`; temp copies that each break one rule (add `pull_request_target`, `runs-on: self-hosted`, `uses: actions/checkout@v4`, `id-token: write` in `ci.yml`, drop top-level `permissions`) → exactly one problem each.
+- `<W>/tools/ci/check_workflows.py`: `def problems(workflow_dir: Path) -> list[str]` and a `__main__` that exits 1 with the list. Rules: top-level `permissions` key present (test `'permissions' in data`, never truthiness); the trigger map is read as `data.get('on', data.get(True))`; no `push:` trigger in `image.yml` while the prototype is on; no `pull_request_target`; no `self-hosted` in any `runs-on`; every `uses:` that is not a local path is pinned by 40 hex; `id-token: write` appears only in `release.yml`; `packages: write` only in `image.yml`; no `secrets.` reference except `GITHUB_TOKEN`.
+- `tests/unit/test_check_workflows.py`: the real folder → `[]`; temp copies that each break one rule (add `pull_request_target`, `runs-on: self-hosted`, `uses: actions/checkout@v4`, `id-token: write` in `ci.yml`, drop top-level `permissions`, add a `push:` trigger to `image.yml`) → exactly one problem each.
 
-Acceptance: `test.ps1` and `test.ps1 -Lint` pass. In the report, state that the workflows have never run (F13).
+Acceptance: `test.ps1` and `test.ps1 -Lint` pass. The PR's `ci.yml` run is green; link it in the report.
 
 ### WB-07 Evidence writer and evidence check
 
 **Implementer:** packet-coder (H). **Size:** S. **Wave:** 2. **Depends on:** wave 1. **Host:** windows.
 **Branch:** `sgw-wiki/wb-07-evidence`. **Worktree:** `sgw-wiki-wb07`. **Subject:** `sgw-wiki: prototype evidence writer and check (WB-07)`.
-Rules: R1-R10. Contract: C5 (exactly).
+Rules: R1-R11. Contract: C5 (exactly).
 
 - `<W>/wikilib/evidence.py`: `write_evidence` per C5. `check_commit` from `git -C <root> rev-parse HEAD` (`"unknown"` if git fails). `ran_at` is `datetime.now(timezone.utc)` with `Z`. The IP check uses `ipaddress` on every token matching `[0-9a-fA-F:.]{7,}` that parses as an address.
 - `<W>/tools/ci/check_evidence.py`: `def problems(root: Path) -> list[str]`: every `evidence/p0/*.json` and `evidence/p1/*.json` parses, has `schema == "cimwiki-evidence/1"`, `prototype is True`, `tier` equal to its folder, `check` equal to its file stem, and passes the same IP and key checks; every `evidence/gates/*.json` has `prototype is False` and a non-empty `manifest_digest`; no other file types except `.gitkeep` and `README.md`.
-- `tests/unit/test_evidence.py`: writing to `"gates"` raises; a bad check name raises; an observation containing `10.0.0.5` raises; `127.0.0.1` is allowed; the written file round-trips with `prototype: true`. `tests/unit/test_check_evidence.py`: a temp tree with a good p0 file → `[]`; a p0 file with `prototype: false` → one problem; a gates file with `prototype: true` → one problem.
+- `tests/unit/test_evidence.py`: writing to `"gates"` raises; a bad check name raises; an observation containing the IP built at run time as `".".join(("10","0","0","5"))` raises; `127.0.0.1` is allowed; the written file round-trips with `prototype: true`. `tests/unit/test_check_evidence.py`: a temp tree with a good p0 file → `[]`; a p0 file with `prototype: false` → one problem; a gates file with `prototype: true` → one problem.
 
 Acceptance: `test.ps1`, `test.ps1 -Lint` pass. Reverting the `gates` refusal fails a test.
 
@@ -309,7 +311,7 @@ Acceptance: `test.ps1`, `test.ps1 -Lint` pass. Reverting the `gates` refusal fai
 
 **Implementer:** packet-coder (H). **Size:** S. **Wave:** 2. **Depends on:** wave 1. **Host:** windows.
 **Branch:** `sgw-wiki/wb-08-manifest`. **Worktree:** `sgw-wiki-wb08`. **Subject:** `sgw-wiki: release manifest and approval record, ed25519 prototype (WB-08)`.
-Rules: R1-R10. Contract: C6 (exactly).
+Rules: R1-R11. Contract: C6 (exactly).
 
 - `wikilib/canonical.py`: `canonical_bytes(obj) -> bytes` and `sha256_hex(data: bytes) -> str`.
 - `wikilib/signing.py`: `TrustConfig`, `SignatureError`, `sign_ed25519`, `verify_signature`, `generate_ed25519() -> tuple[bytes, bytes]` (private PEM, public PEM) using `cryptography.hazmat.primitives.asymmetric.ed25519`. `kind == "sigstore-keyless"` raises `NotImplementedError("D-WB2: W3 implements keyless verification")`.
@@ -323,32 +325,34 @@ Acceptance: `test.ps1`, `test.ps1 -Lint` pass. No key file is committed; tests g
 
 **Implementer:** rust-gameserver-dev (S). **Size:** S (about 40k; stop with a worknote if it grows). **Wave:** 2. **Depends on:** wave 1. **Host:** windows.
 **Branch:** `sgw-wiki/wb-09-stack`. **Worktree:** `sgw-wiki-wb09`. **Subject:** `sgw-wiki: throwaway MediaWiki 1.47 stack for P0 and P1 (WB-09)`.
-Rules: R1-R10. Contract: C1, C3, C4, C9.
+Rules: R1-R11. Contract: C1, C3, C4, C9.
 
 Files under `<W>/stack/`:
 
 - `versions.lock.json`: `mediawiki_image` (`mediawiki:1.47@sha256:...`, the digest from `docker buildx imagetools inspect mediawiki:1.47`), `mediawiki_version` (read from the running wiki's siteinfo), `mariadb_image` (11.4), `nginx_image` (`nginx:1.27-alpine`), `php_lint_image` (`php:8.3-cli`), and `extensions`: `Moderation` (`https://github.com/edwardspec/mediawiki-moderation`, the newest commit whose `extension.json` `requires.MediaWiki` admits 1.47), `Bucket` (the repository linked from mediawiki.org's Extension:Bucket page; newest commit admitting 1.47). Commits are 40 hex from `git ls-remote`. Check whether `AbuseFilter` and `Scribunto` ship in the image (`ls /var/www/html/extensions`) and record it in the report.
-- `stack.ps1`: `fetch` clones each extension into `stack/vendor/<Name>` at its commit (`git clone --filter=blob:none`, then `checkout`); `up [-Overlay <names>]` generates `stack/state/.env` (random DB and admin passwords, secret key) if absent, picks two free loopback ports, copies the named `overlays/<name>.php` into `stack/state/overlays-active/`, writes `stack/state/stack.json` (C7), runs `docker compose -p cimwiki-<worktree folder name> up -d --build`, waits for the DB, installs with `php maintenance/run.php installPreConfigured` (fall back to `install.php` then restoring our `LocalSettings.php`, and say which in the report), runs `update.php --quick`, and waits for siteinfo; `accounts` per C4; `status` prints one line `stack status=<up|down> project=... wiki_url=...`; `down` runs `docker compose ... down -v` and deletes `stack/state/` except nothing (all of it).
-- `compose.yaml`: services `db`, `web` (build `mediawiki/`), `files` (nginx). Ports `127.0.0.1:${WIKI_PORT}:80` and `127.0.0.1:${FILES_PORT}:80`. Volumes `db-data`, `images` (shared: `web` read-write at `/var/www/html/images`, `files` read-only). Bind mounts read-only: `mediawiki/LocalSettings.php`, `state/overlays-active/` → `/cimwiki/overlays/`, `state/flags/` → `/cimwiki/flags/`; read-write `state/logs/` → `/cimwiki/logs/`. `files` has no route to `db` (separate network).
+- `stack.ps1`: `fetch` clones each extension into `stack/vendor/<Name>` at its commit (`git clone --filter=blob:none`, then `checkout`); `up [-Overlay <names>]` generates `stack/state/.env` (random DB and admin passwords, secret key) if absent, picks two free loopback ports, copies the named `overlays/<name>.php` into `stack/state/overlays-active/`, writes `stack/state/stack.json` (C7), runs `docker compose -p cimwiki-<worktree folder name> up -d --build`, waits for the DB, installs with `php maintenance/run.php installPreConfigured` (fall back to `install.php` then restoring our `LocalSettings.php`, and say which in the report), runs `update.php --quick`, and waits for siteinfo; `accounts` per C4; `status` prints one line `stack status=<up|down> project=... wiki_url=...`; `down` runs `docker compose ... down -v` and deletes `stack/state/` entirely. (`checkpoint <dir>` and `restore <dir>` are added by WB-18b, which owns them.)
+- `compose.yaml`: services `db`, `web` (`image: ${WEB_IMAGE:-<build>}`, built from `mediawiki/` by default), `files` (nginx). Ports `127.0.0.1:${WIKI_PORT}:80` and `127.0.0.1:${FILES_PORT}:80`. Volumes `db-data`, `images` (shared: `web` read-write at `/var/www/html/images`, `files` read-only). Bind mounts read-only: `mediawiki/LocalSettings.php`, `state/overlays-active/` → `/cimwiki/overlays/`, `state/flags/` → `/cimwiki/flags/`; read-write `state/logs/` → `/cimwiki/logs/`. `files` has no route to `db` (separate network).
 - `mediawiki/Dockerfile`: `FROM` the pinned digest; `COPY` `vendor/Moderation`, `vendor/Bucket` and `extensions/CimWikiGuard` into `/var/www/html/extensions/`.
-- `mediawiki/LocalSettings.php`: secrets from `getenv()`; `$wgServer` from env; uploads on (`png`, `jpg`, `jpeg`, `webp`; `$wgAllowCopyUploads = false`); `$wgUseRCPatrol = true`; namespaces, protection, groups, revocations, grants and fence per C3; `$wgAutopromote['autoconfirmed']` with `APCOND_INGROUPS` `p0-autoconfirm` (D-WB12); flags per C3; `wfLoadExtension` for Moderation (with `$wgModerationEnable = false` here; overlays turn it on), Scribunto if bundled, and CimWikiGuard; `$wgDebugLogGroups['CimWikiGuard'] = '/cimwiki/logs/guard.log'`; then `foreach (glob('/cimwiki/overlays/*.php') as $f) { require $f; }` last. Bucket is not loaded here (WB-16's overlay loads it).
+- `mediawiki/LocalSettings.php`: secrets from `getenv()`; `$wgServer` from env; uploads on (`png`, `jpg`, `jpeg`, `webp`; `$wgAllowCopyUploads = false`); `$wgUseRCPatrol = true`; `$wgNamespaceContentModels[3024] = CONTENT_MODEL_JSON;` (not 3022), `$wgGroupPermissions['autoconfirmed']['autopatrol'] = true;`, `$wgCimWikiProbeSchema = (bool)getenv('CIMWIKI_PROBE_SCHEMA')`; namespaces, protection, groups, revocations, grants and fence per C3; `$wgAutopromote['autoconfirmed']` with `APCOND_INGROUPS` `p0-autoconfirm` (D-WB12); flags per C3; `wfLoadExtension` for Moderation (with `$wgModerationEnable = false` here; overlays turn it on), Scribunto if bundled, and CimWikiGuard; `$wgDebugLogGroups['CimWikiGuard'] = '/cimwiki/logs/guard.log'`; then `foreach (glob('/cimwiki/overlays/*.php') as $f) { require $f; }` last. Bucket is not loaded here (WB-16's overlay loads it).
 - `files/nginx.conf`: serves `/images/` from the volume; `location ~ ^/images/(temp|deleted|archive|lockdir)/ { return 403; }`; `add_header X-Content-Type-Options nosniff`; `add_header Content-Security-Policy "default-src 'none'; img-src 'self'; sandbox"`; no directory listing.
 - `extensions/CimWikiGuard/`: `extension.json` (C9, all four hooks, `AutoloadNamespaces` `CimWikiGuard\\` → `includes/`), four stub classes, `i18n/en.json` with `cimwiki-publishguard-refused` and `cimwiki-fence-refused`.
 - `overlays/README.md`: one line per overlay as later packets add them.
-- `tests/contract/test_stack_smoke.py`: siteinfo reports the pinned MediaWiki version; `namespaces` include 3016, 3022 and 3024 with the right names; a 1x1 PNG generated in code uploaded as `trusted` is fetchable from `files_url` (200); a GET of `files_url + /images/archive/x` returns 403.
+- `tests/contract/test_stack_smoke.py`: siteinfo reports the pinned MediaWiki version; `namespaces` include 3016, 3022 and 3024 with the right names; a 1x1 PNG generated in code uploaded as `trusted` is fetchable from `files_url` (200); a GET of `files_url + /images/<prefix>/x` returns 403 for each of the four prefixes `temp`, `archive`, `deleted` and `lockdir`.
+
+Stop and split (N25): this packet is about 40k tokens. If it runs past that, stop and split it in two: LocalSettings and rights in one part, compose and nginx in the other.
 
 Acceptance: `stack.ps1 fetch`, `up`, `accounts`, `status` (`status=up`), `test.ps1 -Contract -Pattern test_stack_smoke.py` pass; `test.ps1 -Lint` passes (php -l and compose config); `stack.ps1 down`. The smoke test fails if the nginx refusal is removed. Report: install path used, bundled extensions, every digest and commit.
 
 ### WB-10 API client, stack info, contract test base
 
-**Implementer:** packet-coder (H). **Size:** S. **Wave:** 2. **Depends on:** wave 1; the smoke check needs WB-09. **Host:** windows.
+**Implementer:** packet-coder (H). **Size:** S. **Wave:** 2. **Depends on:** wave 1, WB-07 (import), WB-09 (smoke). **Host:** windows.
 **Branch:** `sgw-wiki/wb-10-api`. **Worktree:** `sgw-wiki-wb10`. **Subject:** `sgw-wiki: MediaWiki API client and contract test base (WB-10)`.
-Rules: R1-R10. Contract: C7, C8 (exactly).
+Rules: R1-R11. Contract: C7, C8 (exactly).
 
 - `wikilib/mwapi.py` per C8. Login: GET `meta=tokens&type=login`, then POST `action=login` with `lgname`, `lgpassword`, `lgtoken`; raise `ApiError("login-failed", ...)` unless `result == "Success"`. `edit` sends `baserevid`, `createonly`, `nocreate` only when given and always `token`. `revisions` requests `rvprop=ids|user|content|timestamp`, `rvslots=main`, and adds `sha256` (of the UTF-8 text) to each item (F5).
 - `wikilib/stack.py` per C7. `db_query` runs `docker compose -p <project> -f <W>/stack/compose.yaml exec -T db mariadb -N -B -u root -p<from .env> <db> -e <sql>` and refuses (`ValueError`) any SQL not starting with `SELECT` or `SHOW`.
 - `tests/contract/base.py`: `class ContractTest(unittest.TestCase)`; `setUpClass` raises `unittest.SkipTest` unless `CIMWIKI_CONTRACT == "1"` (test.ps1 sets it only when the stack is up, D-WB19); `cls.stack = load_stack(root)`; `def api(self, role) -> MwApi` (cached, logged in); `def unique_title(self, ns_prefix: str, stem: str) -> str` (adds a short random suffix); `def png(self, w=2, h=2, rgb=(0, 0, 0)) -> bytes` (stdlib `zlib` and `struct`, no files); `def record(self, tier, check, result, observations, notes="")` → `write_evidence(... stack=stack_meta(root))`.
-- `tests/unit/test_mwapi.py`: a stdlib `http.server` in a thread fakes `api.php`: login flow, a token, an error reply raising `ApiError` with its code, an edit carrying `baserevid`, `revisions` computing `sha256`. `tests/unit/test_stack.py`: `config_hash` changes when an active overlay changes and not when the order of overlay files on disk changes; `db_query("DELETE ...")` raises.
+- `tests/unit/test_mwapi.py`: a stdlib `http.server` in a thread fakes `api.php`: login flow, a token, an error reply raising `ApiError` with its code, an edit carrying `baserevid`, `revisions` computing `sha256`. `tests/unit/test_stack.py`: `config_hash` changes when an active overlay, `files/nginx.conf`, `compose.yaml` or `mediawiki/Dockerfile` changes, and not when the order of overlay files on disk changes; `db_query("DELETE ...")` raises.
 - `tests/contract/test_roles.py`: every role in C4 logs in; `userinfo` groups match C4; `autoconfirmed` is in `implicitgroups` for every human role except `user`.
 
 Acceptance: `test.ps1` and `test.ps1 -Lint` pass; with WB-09 merged in, `stack.ps1 up`, `accounts`, `test.ps1 -Contract -Pattern test_roles.py` pass, then `down`.
