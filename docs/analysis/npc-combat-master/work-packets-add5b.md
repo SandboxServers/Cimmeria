@@ -176,7 +176,7 @@
 
 ## Wave X6: gated packets re-specified at their gates (rule 11 amendments)
 
-Each is cut by the architect into a full spec when dispatched (dispatch rule 5). The amendment below is binding on that cut.
+Each is cut by the architect into a full spec when dispatched (dispatch rule 5). The amendment below is binding on that cut. **Cut 2026-12-05:** NM-T06, S03, D27 and O02 are specified in [work-packets-x6.md](work-packets-x6.md) (NM-T06a/b, S03a/b/c, D27a/b, O02; decisions D-NM55..D-NM63); NM-D28 is re-scoped there to the D-NM62 proposals.
 
 | Packet | Status now | Amendment |
 |---|---|---|

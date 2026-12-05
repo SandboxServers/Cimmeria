@@ -6,7 +6,7 @@ Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md). Late
 
 - Merged since the last RESUME: #2184..#2203, including #2201 (K04 Titan patch, not lab-loaded), #2202 (ledger) and #2203 (lab session 1: 019 `pass-with-gaps`, 020 `unresolved`, client logs 0 bytes).
 - Shipped-unmerged: A12b-1, 1a, 1b, 2, 3 in `a12b-integration` (df3668402); C14a and the V00 results in `v0-integration` (208100c0a).
-- Addendum 5 answered 20 decisions (see the disposition § 3); 274 packets: 182 Done, 24 Ready, 10 BlockedDecision, 4 BlockedEvidence, 41 BlockedDependency, 6 Rolling, 6 Shipped-unmerged, 1 Optional.
+- Addendum 5 answered 20 decisions (see the disposition § 3); after the X6 cut, 278 packets: 182 Done, 25 Ready, 11 BlockedDecision, 4 BlockedEvidence, 43 BlockedDependency, 6 Rolling, 6 Shipped-unmerged, 1 Optional.
 - Tested live: only the lab session 1 rows its results file grades. No C17 stage advanced; none is filled without acceptance evidence.
 
 ## Next actions (dispatch order)
@@ -16,12 +16,12 @@ Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md). Late
 3. X3: B15, D40, D41, E24, D43 now; E23 after E24.
 4. X4: H07, H08, H09, H10, H11a, D44 now. H11b, E21b, D44b: the Evidence Package arrived 2026-12-05 (NM-C16); the orchestrator decides the unblock.
 5. X5: E21, A32, D34-78a now; E22a..c after E21. E21b waits on the workbooks.
-6. X6: the architect cuts T06, S03, O02, D27 at their gates (specs in add5b § X6), one at a time.
+6. X6 (cut 2026-12-05, [work-packets-x6.md](work-packets-x6.md)): X6a now, one PR each: T06a (runtime), D27a (runtime), D27b, O02, S03a (docs); merge D27a before D27b. X6b: T06b after T06a; S03b after S03a lists a `send` row, then S03c. D-NM56 (Beacon loses set 386) may be vetoed before D27a is dispatched.
 7. Lab (ask the user first, one run at a time): V10, V11, V12 (after X2), V13 (after H08), the V00 rerun, the V07 baseline.
 
 ## Owner batch (ask once, at the gates)
 
-AD5-1 ownership sub-decisions (after O02); OD-8a..c per template (after E22a..c); AD5-2 ownership UI and patch (after O05); AD5-3 SMG listening pick (after H09); OD-6 signature for 019 (after V10) and 020 (after V11); OD-9 lab yes per run; AD5-4 closed: the Evidence Package arrived (NM-C16).
+AD5-1 ownership sub-decisions = D-NM63 (after O02); D-NM58 ScavDog foot sliding, D-NM59 Drone clips, D-NM60 Beacon rotation (ask now); D-NM61 aggro patch rows (after S03a); D-NM62 Beacon proposals, gates D28 (after D27b); OD-8a..c per template (after E22a..c); AD5-2 ownership UI and patch (after O05); AD5-3 SMG listening pick (after H09); OD-6 signature for 019 (after V10) and 020 (after V11); OD-9 lab yes per run; AD5-4 closed: the Evidence Package arrived (NM-C16).
 
 ## Standing rules
 
