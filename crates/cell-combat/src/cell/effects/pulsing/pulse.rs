@@ -450,15 +450,8 @@ async fn fire_pulse(
     );
 
     // NM-O03c: the DoT tick taps for its caster (OWNER DECISION D-NM63 item 13).
-    let (health_now, focus_now) = pools(space_mgr, target_id);
-    let lost = (health_before - health_now).max(0) + (focus_before - focus_now).max(0);
-    crate::cell::ownership::note_damaging_hit(
-        space_mgr,
-        target_id,
-        inst.invoker_id,
-        lost as f32,
-        std::time::Instant::now(),
-    );
+    let before = (health_before, focus_before);
+    crate::cell::ownership::tap_after_hit(space_mgr, target_id, inst.invoker_id, before);
 
     // Flush any stat changes the pulse produced so the client renders
     // the bar update. Pulses don't generate effect-results packets in

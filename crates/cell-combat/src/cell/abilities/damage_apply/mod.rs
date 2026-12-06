@@ -322,15 +322,7 @@ async fn apply_hit(
         }
     }
     // NM-O03c: the tap, on the loss after the god-mode restore.
-    let after = crate::cell::ownership::pools(space_mgr, target_eid);
-    let lost = (pools_before.0 - after.0).max(0) + (pools_before.1 - after.1).max(0);
-    crate::cell::ownership::note_damaging_hit(
-        space_mgr,
-        target_eid,
-        entity_id,
-        lost as f32,
-        std::time::Instant::now(),
-    );
+    crate::cell::ownership::tap_after_hit(space_mgr, target_eid, entity_id, pools_before);
 
     if let Some(shot) = &shot {
         ammo_damage::log_applied(

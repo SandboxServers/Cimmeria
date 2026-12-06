@@ -10,6 +10,8 @@ use std::time::{Duration, Instant};
 
 mod policy;
 #[cfg(test)]
+mod tap_tests;
+#[cfg(test)]
 mod tests;
 
 use cimmeria_entity::stats::{FOCUS, HEALTH};
@@ -225,4 +227,17 @@ pub fn note_damaging_hit(
         TapOutcome::Contributed | TapOutcome::Ignored => {}
     }
     outcome
+}
+
+/// The tap for a hit that began at the pools `before` (health, focus): the
+/// loss is what both pools fell by, read after any god-mode restore.
+pub fn tap_after_hit(
+    space_mgr: &mut SpaceManager,
+    target: u32,
+    attacker: u32,
+    before: (i32, i32),
+) -> TapOutcome {
+    let after = pools(space_mgr, target);
+    let loss = (before.0 - after.0).max(0) + (before.1 - after.1).max(0);
+    note_damaging_hit(space_mgr, target, attacker, loss as f32, Instant::now())
 }
