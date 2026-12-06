@@ -3,8 +3,8 @@
 //!
 //! Loaded once at startup from `resources.npc_aggro_presentation`. A row
 //! `template_id -> (event_set_id, event_id)` names the cooked pair whose
-//! sequence the runtime sends once per combat entry. The table is empty
-//! until NM-S03c adds its rows.
+//! sequence the runtime sends once per combat entry. NM-S03c seeds 83 rows
+//! (faction-10 humans and Jaffa; registry/aggro-donors.md § 6).
 
 use std::collections::HashMap;
 

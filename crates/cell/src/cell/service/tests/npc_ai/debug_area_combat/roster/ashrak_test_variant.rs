@@ -78,7 +78,7 @@ mod live_db {
         );
         // One literal query per table (sqlx 0.9 rejects dynamic SQL). Today
         // only npc_ability_presentation could hold 211 rows; the rest (including
-        // npc_aggro_presentation, empty until NM-S03c) are empty for both ids,
+        // npc_aggro_presentation, seeded by NM-S03c with neither id) are empty for both ids,
         // so the check is a guard for later fixes to 211.
         macro_rules! mirror {
             ($table:literal) => {{

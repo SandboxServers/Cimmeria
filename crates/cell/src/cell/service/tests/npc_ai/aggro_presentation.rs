@@ -1,7 +1,7 @@
 //! The NPC aggro cue (NM-S03b, D-NM57): one `onSequence` to the witnesses
 //! when an NPC enters combat, for a template with a row in
 //! `resources.npc_aggro_presentation`. TEST ONLY / NOT TESTED LIVE: the
-//! table ships with no rows until NM-S03c, and the cue row is STRONGLY
+//! table had no rows before NM-S03c, and the cue row is STRONGLY
 //! INFERRED from the S03a donor record, not observed in the game.
 //!
 //! The fixture is a copy of `combat_stance.rs`'s (its helpers are private),
