@@ -8,6 +8,9 @@
 use std::collections::{BTreeMap, HashMap};
 use std::time::{Duration, Instant};
 
+mod loot_rights;
+#[cfg(test)]
+mod loot_rights_tests;
 mod policy;
 mod sweep;
 #[cfg(test)]
@@ -23,6 +26,7 @@ use cimmeria_wire::state_field::BSF_DEAD;
 use crate::cell::space_manager::SpaceManager;
 use crate::cell::squad::SquadResources;
 
+pub use loot_rights::{stamp_loot_rights, LootRights};
 pub use policy::*;
 pub use sweep::{clear_ownership, ownership_sweep_tick};
 

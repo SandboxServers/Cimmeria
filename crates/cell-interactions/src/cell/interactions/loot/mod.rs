@@ -8,6 +8,7 @@ use crate::cell::messages::{CellToBaseMsg, LootGrantSource};
 use crate::cell::space_manager::SpaceManager;
 
 mod restore;
+pub(super) mod rights_gate;
 
 pub use restore::handle_loot_grant_refused;
 
@@ -165,6 +166,28 @@ pub async fn handle_loot_item(
                 return;
             }
         }
+    }
+
+    // Loot rights (NM-O03g, R-OA-7): a refused press says why, then the window
+    // is refreshed so it shows only what this looter may take.
+    if let Some(reason) = rights_gate::refusal(space_mgr, target_eid, player_id, Some(index)) {
+        let line = if reason == "not_eligible" {
+            rights_gate::REFUSED_CORPSE_LINE
+        } else {
+            rights_gate::REFUSED_ITEM_LINE
+        };
+        rights_gate::refuse(
+            entity_id,
+            target_eid,
+            Some(index),
+            reason,
+            line,
+            tx,
+            space_mgr,
+        )
+        .await;
+        send_loot_display(entity_id, target_eid as i32, 0, tx, space_mgr).await;
+        return;
     }
 
     // Find and remove the loot item from the NPC. The corpse's respawn and
@@ -344,6 +367,13 @@ pub async fn handle_loot_item(
             player_name = space_mgr.player_identity(entity_id).player_name,
             "container loot taken -- roll spent"
         );
+    } else if loot_empty && space_mgr.corpse_loot_remaining(target_eid) {
+        // Items remain for others (NM-O03g): close this looter's window and keep
+        // the loot bit, so the others can still open the corpse.
+        send_loot_display(entity_id, target_eid as i32, 0, tx, space_mgr).await;
+        if let Some(player) = space_mgr.get_entity_mut(entity_id) {
+            player.looting_entity = None;
+        }
     } else if loot_empty {
         // Clear ONLY the loot bit; preserve other interaction flags (quest tags,
         // mission interactions, etc.) so the corpse retains any content state set
@@ -436,5 +466,7 @@ fn log_ammo_loot(
 mod container_tests;
 #[cfg(test)]
 mod restore_tests;
+#[cfg(test)]
+mod rights_tests;
 #[cfg(test)]
 mod tests;

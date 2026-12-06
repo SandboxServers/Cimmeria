@@ -12,7 +12,7 @@ use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 
 use super::super::dialog::send_dialog_display;
-use super::super::loot::send_loot_display;
+use super::super::loot::{rights_gate, send_loot_display};
 use super::super::vendor::send_store_open;
 use super::MAX_INTERACT_DISTANCE;
 
@@ -316,6 +316,24 @@ pub async fn handle_interact(
                 target_entity_name = space_mgr.entity_label(target_entity_id),
                 "interact: loot → onLootDisplay"
             );
+            // Loot rights (NM-O03g): a corpse whose loot belongs to others does
+            // not open for this press, and the press says why.
+            let player_id = space_mgr.get_entity(entity_id).and_then(|e| e.player_id);
+            let refused = player_id
+                .and_then(|pid| rights_gate::refusal(space_mgr, target_entity_id, pid, None));
+            if let Some(reason) = refused {
+                rights_gate::refuse(
+                    entity_id,
+                    target_entity_id,
+                    None,
+                    reason,
+                    rights_gate::REFUSED_CORPSE_LINE,
+                    tx,
+                    space_mgr,
+                )
+                .await;
+                return None;
+            }
             // Track which entity the player is looting (for lootItem calls)
             if let Some(player) = space_mgr.get_entity_mut(entity_id) {
                 player.looting_entity = Some(target_entity_id);
