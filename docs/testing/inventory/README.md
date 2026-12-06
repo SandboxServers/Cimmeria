@@ -35,11 +35,11 @@ many tests also updates the catalogue.
 
 | Metric | Count |
 |---|---:|
-| Tests (`#[test]` / `#[tokio::test]`) | 18,191 |
-| Files with tests | 3,034 |
-| Gated in CI (every crate but CI's exclude list) | 15,233 |
-| Live-DB tests (`require_db_or_skip!` in the body) | 2,969 |
-| Inventory threshold (5% of the tests) | 910 |
+| Tests (`#[test]` / `#[tokio::test]`) | 18,253 |
+| Files with tests | 3,049 |
+| Gated in CI (every crate but CI's exclude list) | 15,295 |
+| Live-DB tests (`require_db_or_skip!` in the body) | 2,980 |
+| Inventory threshold (5% of the tests) | 913 |
 
 <!-- /gen:tests-totals -->
 
@@ -88,14 +88,14 @@ with no file in this directory yet.
 | `crates/lab` | `cimmeria-lab` | 1,957 | 280 | 0 | no | none |
 | `crates/cell-content` | `cimmeria-cell-content` | 1,695 | 287 | 1,229 | yes | none |
 | `crates/lab-cli` | `cimmeria-lab-cli` | 1,202 | 108 | 0 | yes | none |
-| `crates/cell-combat` | `cimmeria-cell-combat` | 1,076 | 196 | 56 | yes | none |
-| `crates/cell` | `cimmeria-cell` | 951 | 247 | 179 | yes | none |
+| `crates/cell-combat` | `cimmeria-cell-combat` | 1,086 | 196 | 57 | yes | none |
+| `crates/cell` | `cimmeria-cell` | 975 | 252 | 185 | yes | none |
 | `crates/client-telemetry` | `cimmeria-client-telemetry` | 883 | 157 | 0 | no | none |
 | `crates/cell-world` | `cimmeria-cell-world` | 766 | 144 | 94 | yes | none |
 | `crates/base-methods` | `cimmeria-base-methods` | 685 | 149 | 481 | yes | none |
 | `crates/base-session` | `cimmeria-base-session` | 587 | 100 | 213 | yes | none |
 | `crates/cell-console` | `cimmeria-cell-console` | 581 | 96 | 1 | yes | none |
-| `crates/entity` | `cimmeria-entity` | 496 | 67 | 0 | yes | [entity.md](entity.md) |
+| `crates/entity` | `cimmeria-entity` | 497 | 68 | 0 | yes | [entity.md](entity.md) |
 | `crates/launcher-core` | `cimmeria-launcher-core` | 474 | 59 | 0 | yes | none |
 | `crates/minigame` | `cimmeria-minigame` | 469 | 47 | 0 | yes | none |
 | `crates/navmesh-extractor` | `cimmeria-navmesh-extractor` | 449 | 52 | 0 | yes | none |
@@ -106,8 +106,8 @@ with no file in this directory yet.
 | `crates/wire` | `cimmeria-wire` | 326 | 60 | 0 | yes | none |
 | `crates/base-crafting` | `cimmeria-base-crafting` | 323 | 59 | 142 | yes | none |
 | `crates/base-world-entry` | `cimmeria-base-world-entry` | 320 | 78 | 60 | yes | none |
+| `crates/cell-catalog` | `cimmeria-cell-catalog` | 311 | 85 | 208 | yes | none |
 | `crates/base` | `cimmeria-base` | 306 | 63 | 20 | yes | none |
-| `crates/cell-catalog` | `cimmeria-cell-catalog` | 306 | 83 | 204 | yes | none |
 | `crates/resources` | `cimmeria-resources` | 306 | 52 | 3 | yes | none |
 | `crates/identity` | `cimmeria-identity` | 248 | 51 | 106 | yes | none |
 | `crates/cell-interactions` | `cimmeria-cell-interactions` | 220 | 38 | 1 | yes | none |
@@ -124,9 +124,9 @@ with no file in this directory yet.
 | `crates/upk-objects` | `cimmeria-upk-objects` | 78 | 9 | 0 | yes | [upk-objects.md](upk-objects.md) |
 | `crates/cell-cover` | `cimmeria-cell-cover` | 75 | 5 | 6 | yes | none |
 | `crates/cell-org` | `cimmeria-cell-org` | 74 | 8 | 0 | yes | none |
+| `crates/test-support` | `cimmeria-test-support` | 56 | 8 | 8 | yes | none |
 | `crates/cell-duel` | `cimmeria-cell-duel` | 53 | 12 | 0 | yes | none |
 | `crates/cell-pets` | `cimmeria-cell-pets` | 53 | 7 | 0 | yes | none |
-| `crates/test-support` | `cimmeria-test-support` | 52 | 7 | 8 | yes | none |
 | `crates/game` | `cimmeria-game` | 48 | 12 | 0 | yes | [game.md](game.md) |
 | `crates/patch-wire` | `cimmeria-patch-wire` | 47 | 6 | 0 | yes | none |
 | `crates/common` | `cimmeria-common` | 45 | 5 | 0 | yes | [common.md](common.md) |
@@ -137,6 +137,7 @@ with no file in this directory yet.
 | `crates/wire-log` | `cimmeria-wire-log` | 28 | 6 | 0 | yes | none |
 | `crates/names` | `cimmeria-names` | 24 | 6 | 4 | yes | none |
 | `crates/client-hookgate` | `cimmeria-client-hookgate` | 20 | 2 | 0 | yes | none |
+| `crates/protocol-model` | `cimmeria-protocol-model` | 18 | 6 | 0 | yes | none |
 | `tools/ContentEditor` | `cimmeria-content-editor` | 13 | 2 | 0 | no | [tools-contenteditor.md](tools-contenteditor.md) |
 | `crates/sgw-testhost` | `cimmeria-sgw-testhost` | 12 | 2 | 0 | yes | none |
 | `crates/observability` | `cimmeria-observability` | 11 | 3 | 0 | yes | none |
