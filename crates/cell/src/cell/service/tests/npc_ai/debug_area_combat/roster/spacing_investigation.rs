@@ -183,8 +183,8 @@ async fn live_db_investigation_spacing_chase_stop_and_first_strike() {
         let (ability, at, _) = c
             .first
             .unwrap_or_else(|| panic!("{label} never launched: {c:?}"));
-        // The chase stops at the melee reach (3.0 m), not at COMBINED_RADII
-        // (1.0 m), and the first strike launches from that same spot.
+        // NM-B04: the step-3 sample, 3.0 m out, is inside each reach (6.06, 3.69,
+        // 7.77 m), so the chase stops and strikes there, farther out than its body stop.
         assert!((c.stop - 3.0).abs() < 0.05, "{label} stops at {}", c.stop);
         assert!((at - 3.0).abs() < 0.05, "{label} launched at {at}");
         assert!(

@@ -200,9 +200,10 @@ async fn live_db_investigation_three_melee_npcs_from_three_sides() {
         return;
     };
     report("A", &specs, &o);
-    // Pinned today: the 82 stops on its 3 m reach. NM-B04: 71 and 73 stop at
-    // 3.00 m, not at their body stops (1.67 m, 1.00 m), because the ability's
-    // min range (3.0 m) is above a body stop: `max(min_range, body stop)`.
+    // Pinned today: all three launch on the step-3 sample, 3.00 m out. That is
+    // inside each reach (82 3.0, 71 6.06, 73 3.69 m; NM-B04), so 71 and 73 hold
+    // there, farther out than their body stops (1.67 m, 1.00 m): tick phase, not
+    // a min range (983 and 1433 have min_range 0). Before NM-B04 they closed to 1 m.
     assert!(
         (o.to_player[0] - 3.0).abs() < 0.05,
         "82 stops at 3 m: {:?}",
