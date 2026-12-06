@@ -282,6 +282,9 @@ pub(super) async fn run_cell_loop(
                     // See `ticks::npc_respawn` for the full state +
                     // wire-burst sequence.
                     super::ticks::npc_respawn_tick(tx, &mut space_mgr).await;
+                    // Encounter ownership (NM-O03d): a hold ends when its owner
+                    // is out of range past the expiry, or its NPC holder is gone.
+                    cimmeria_cell_world::cell::ownership::ownership_sweep_tick(&mut space_mgr, std::time::Instant::now());
                     // Lab dummies (AB-L2, D-AU6) whose 10 minutes are up.
                     // Returns at once when none is standing.
                     crate::cell::console::abilities::lab_dummy_tick(tx, &mut space_mgr).await;
