@@ -1,0 +1,138 @@
+# The evidence index (RS-21): the Mercury messages and entity methods the
+# client binary confirms. Seeded only from the rows of
+# docs/protocol/client-verified-wire-formats.md#master-message-table whose
+# Verified column says Ghidra or Ghidra+Pcap; crates/protocol-model/src/evidence.rs
+# lists each row with its doc line. Every other entry stays unverified.
+# Direction follows the wire: the ClientInterface table names server-to-client messages.
+
+[[message]]
+direction = "ServerToClient"
+name = "authenticate"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "bandwidthNotification"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "updateFrequencyNotification"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "setGameTime"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "resetEntities"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "createBasePlayer"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "createCellPlayer"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "spaceData"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "spaceViewportInfo"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "createEntity"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "entityInvisible"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "leaveAoI"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "tickSync"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "setSpaceViewport"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "setVehicle"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "detailedPosition"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "forcedPosition"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "controlEntity"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "voiceData"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "restoreClient"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "resourceFragment"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"
+
+[[message]]
+direction = "ServerToClient"
+name = "loggedOff"
+evidence = "binary"
+source = "docs/protocol/client-verified-wire-formats.md#master-message-table"

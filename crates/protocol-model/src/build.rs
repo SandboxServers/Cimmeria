@@ -108,6 +108,7 @@ fn messages() -> Vec<Message> {
                 id,
                 direction: Direction::ClientToServer,
                 name: name.to_string(),
+                evidence: Evidence::Unverified,
             });
         }
         if let Some(name) = names::client_msg_name(id) {
@@ -115,6 +116,7 @@ fn messages() -> Vec<Message> {
                 id,
                 direction: Direction::ServerToClient,
                 name: name.to_string(),
+                evidence: Evidence::Unverified,
             });
         }
     }

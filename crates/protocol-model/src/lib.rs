@@ -8,17 +8,31 @@
 
 mod build;
 pub mod def;
+mod evidence;
 
 use std::path::Path;
 
 pub use build::BuildError;
 pub use def::{read_def, DefError, DefFile, RawMethod};
+pub use evidence::{EvidenceError, EvidenceIndex};
 
 /// Build the model from the `.def` files in `defs_dir` (`entities/defs`): the
 /// messages and classes `cimmeria_wire::names` knows, with each class's
-/// flattened method tables. Evidence is `Unverified` until RS-21.
+/// flattened method tables. Evidence is `Unverified` until [`apply`] sets it.
 pub fn build(defs_dir: &Path) -> Result<ProtocolModel, BuildError> {
     build::assemble(defs_dir)
+}
+
+/// Read the evidence index at `path` (`crates/protocol-model/evidence.toml`).
+pub fn load_evidence(path: &Path) -> Result<EvidenceIndex, EvidenceError> {
+    evidence::load(path)
+}
+
+/// Write the index's evidence onto `model`: each `[[message]]` and `[[method]]`
+/// row that names a model entry sets that entry's evidence. Returns the rows
+/// that name nothing in the model, so a misspelt key is reported, not dropped.
+pub fn apply(model: &mut ProtocolModel, idx: &EvidenceIndex) -> Vec<String> {
+    evidence::apply(model, idx)
 }
 
 /// The whole model: every Mercury message and every entity class.
@@ -28,16 +42,18 @@ pub struct ProtocolModel {
     pub classes: Vec<EntityClass>,
 }
 
-/// One Mercury message id and the direction it travels.
+/// One Mercury message id, the direction it travels and its evidence.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub struct Message {
     pub id: u8,
     pub direction: Direction,
     pub name: String,
+    pub evidence: Evidence,
 }
 
-/// Which way a message travels.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+/// Which way a message travels. The label follows the wire: a
+/// server-to-client id is named by `client_msg_name` (the ClientInterface table).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum Direction {
     ClientToServer,
     ServerToClient,
@@ -80,13 +96,14 @@ pub struct Property {
     pub flags: String,
 }
 
-/// Where a method's shape was confirmed. `Unverified` until the evidence index
-/// (RS-21) fills it in.
+/// Where a method's or message's shape was confirmed. `Unverified` until the
+/// evidence index is applied with [`apply`].
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 pub enum Evidence {
-    /// Seen in a recorded fixture, with the fixture's name.
+    /// Seen in a recorded fixture, with the source that names the fixture.
     Fixture(String),
-    /// Seen in the client binary, with the address or symbol.
+    /// Seen in the client binary, with the doc anchor that names the binary
+    /// evidence (the `source` of the evidence row).
     Binary(String),
     Unverified,
 }
