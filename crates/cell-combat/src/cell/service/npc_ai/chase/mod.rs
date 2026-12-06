@@ -70,8 +70,17 @@ pub(super) async fn chase(
     let now = Instant::now();
     // A cover slot is where the NPC should stand; only a route at the target
     // itself is pulled up short of it.
+    // NM-B12 (RECONSTRUCTED): several chasers on one target spread round the
+    // stop ring instead of sharing one point. A cover slot is routed as given.
     let goal = if step.nav_target_pos == step.target_pos {
-        policy::chase_goal(&step.npc_pos, &step.target_pos, step.stop_distance)
+        let straight = policy::chase_goal(&step.npc_pos, &step.target_pos, step.stop_distance);
+        super::separation::spread_chase_goal(
+            space_mgr,
+            step.npc_id,
+            step.target_id,
+            &step.target_pos,
+            straight,
+        )
     } else {
         step.nav_target_pos
     };

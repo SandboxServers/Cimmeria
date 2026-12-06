@@ -3,8 +3,6 @@
 //! pure geometry; the glue below reads the `SpaceManager` and makes the
 //! in-reach make-room decision.
 
-// NM-B12b and NM-B12c call these; NM-B12c removes this attribute.
-#[cfg_attr(not(test), allow(dead_code))]
 mod policy;
 #[cfg(test)]
 mod tests;
@@ -71,6 +69,33 @@ fn neighbours(space_mgr: &SpaceManager, npc_id: u32, target_id: u32) -> Vec<(Nei
             ))
         })
         .collect()
+}
+
+/// A chase goal on the stop ring moved to the first point clear of the other
+/// NPCs' claimed points (NM-B12, RECONSTRUCTED). A clear earlier goal is kept,
+/// so the route is not replanned for it.
+pub(super) fn spread_chase_goal(
+    space_mgr: &SpaceManager,
+    npc_id: u32,
+    target_id: u32,
+    target_pos: &Vector3,
+    goal: Vector3,
+) -> Vector3 {
+    let others: Vec<Body> = neighbours(space_mgr, npc_id, target_id)
+        .into_iter()
+        .map(|(_, claimed)| claimed)
+        .collect();
+    let previous = space_mgr
+        .get_entity(npc_id)
+        .and_then(|e| e.leash.chase_route)
+        .map(|r| r.goal);
+    policy::spread_goal(
+        goal,
+        target_pos,
+        body_radius_m(space_mgr, npc_id),
+        &others,
+        previous,
+    )
 }
 
 /// The inputs of one make-room decision, read off the fight tick.

@@ -15,7 +15,7 @@ use crate::test_support::require_db_or_skip;
 /// One AI step: ten movement ticks, then the AI half (`decide`). The make-room
 /// cooldown is then rewound one second, so one step stands for one second of the
 /// 3 s cooldown. Returns whether each id launched in this step.
-async fn ai_step(
+pub(super) async fn ai_step(
     mgr: &mut SpaceManager,
     ids: &[u32],
     tx: &mpsc::Sender<CellToBaseMsg>,
