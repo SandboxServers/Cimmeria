@@ -5,9 +5,37 @@ independent states: `defined`, `implemented`, `tested`, `released`, `deployed`
 and `observed`. A state with no mapping is `unknown`, never `no`, and states
 never imply one another.
 
-Status: RS-25 is in place. It covers the system list and the `defined` state.
-`implemented`, `tested`, `released`, `deployed` and `observed` follow in later
-packets (RS-26, RS-27).
+Status: All six states are implemented: `defined`, `implemented`, `tested` and
+`released` are read; `deployed` and `observed` are always `unknown` (evidence
+`D-RS32` / `D-RS33`).
+
+## CLI
+
+```
+python status_export.py --protocol <protocol.json> --out <status.json>
+```
+
+- `--protocol`: the RS-22 `protocol.json` export, read for `defined`.
+- `--out`: the output file; its parent folder is created when missing.
+- Before writing, the system names in `systems.toml` are compared with the
+  gap-matrix rows. Any difference prints a warning on stderr, returns exit
+  code 1 and writes nothing.
+
+## Output
+
+A JSON list sorted by `system`, indented, LF endings. Each item is:
+
+```json
+{
+  "system": "Mercury Protocol",
+  "states": {"defined": "unknown", "implemented": "unknown", "tested": "unknown",
+             "released": "unknown", "deployed": "unknown", "observed": "unknown"},
+  "evidence": {"defined": [], "implemented": [], "tested": [], "released": [],
+               "deployed": ["D-RS32"], "observed": ["D-RS33"]}
+}
+```
+
+`evidence` holds, per state, the files, tags or method entries behind the state.
 
 ## Files
 
@@ -37,7 +65,11 @@ tests = []
   The qualified form is preferred: a bare method name can match in more than
   one class. RS-26 greps Rust source for the method name, so it uses the part
   after the dot.
-- `paths`, `tests`: empty until RS-26 reads them.
+- `paths`: crate or directory prefixes that hold the system's code. `implemented`
+  needs a tracked `.rs` file under each prefix; `released` follows the newest
+  commit that touches them.
+- `tests`: test function names. `tested` is `yes` when a `fn <name>` match is a
+  test (inside a `tests/` folder or under `#[test]` / `#[tokio::test]`).
 
 ## defined
 

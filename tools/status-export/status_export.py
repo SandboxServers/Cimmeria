@@ -56,6 +56,13 @@ def load_protocol(path: pathlib.Path = PROTOCOL_JSON) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def missing_methods(methods: list[str], protocol: dict | None) -> list[str]:
+    """Return the sorted `methods` entries that protocol.json does not define (none when no protocol)."""
+    if protocol is None:
+        return []
+    return sorted(m for m in methods if not method_in_protocol(m, protocol))
+
+
 def _class_has_method(cls: dict, method: str) -> bool:
     return any(m.get("name") == method for key in METHOD_LISTS for m in cls.get(key, []))
 
@@ -177,11 +184,14 @@ def released_state(entry: dict, repo: pathlib.Path = ROOT) -> tuple[str, list[st
     """Return the "released" state and its evidence (the matching tags) for one system.
 
     The newest commit touching the system's `paths` decides: `yes` when a `v*` tag
-    contains it, `no` when none does. `unknown` when `paths` is empty or no commit
-    touches them.
+    contains it, `no` when none does. `unknown` when `paths` is empty, no `v*` tag
+    exists (CI checks out without tags) or no commit touches `paths`.
     """
     paths = entry.get("paths", [])
     if not paths:
+        return UNKNOWN, []
+    # CI checks out without tags: no v* tag at all means unknown, not "not released".
+    if not _git(repo, "tag", "--list", "v*"):
         return UNKNOWN, []
     shas = _git(repo, "log", "-1", "--format=%H", "--", *paths)
     if not shas:
@@ -211,7 +221,7 @@ def system_status(entry: dict, protocol: dict | None, repo: pathlib.Path = ROOT)
             "observed": UNKNOWN,
         },
         "evidence": {
-            "defined": [],
+            "defined": missing_methods(entry.get("methods", []), protocol),
             "implemented": implemented_evidence,
             "tested": tested_evidence,
             "released": released_evidence,
@@ -238,7 +248,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--protocol", required=True, type=pathlib.Path, help="protocol.json (RS-22 export)")
     parser.add_argument("--out", required=True, type=pathlib.Path, help="output JSON file")
     args = parser.parse_args(argv)
-    statuses = export_status(load_systems(), load_protocol(args.protocol))
+    systems = load_systems()
+    names = [entry["name"] for entry in systems]
+    gap_names = load_gap_systems()
+    if sorted(names) != sorted(gap_names):
+        missing = sorted(set(gap_names) - set(names))
+        extra = sorted(set(names) - set(gap_names))
+        print(
+            f"status-export: systems.toml and gap-analysis.md differ; "
+            f"missing from systems.toml: {missing}; not in gap-analysis.md: {extra}",
+            file=sys.stderr,
+        )
+        return 1
+    statuses = export_status(systems, load_protocol(args.protocol))
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_bytes(render_json(statuses))
     return 0

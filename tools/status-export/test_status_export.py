@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
+import json
 import os
 import pathlib
 import shutil
@@ -10,6 +13,7 @@ import stat
 import subprocess
 import tempfile
 import unittest
+from unittest import mock
 
 import status_export as se
 
@@ -79,6 +83,12 @@ class ImplementedTest(unittest.TestCase):
 
     def test_implemented_unknown_without_paths_or_methods(self):
         self.assertEqual(se.implemented_state({"paths": [], "methods": []}, self.repo), (se.UNKNOWN, []))
+
+    def test_implemented_matches_whole_word_only(self):
+        # Only handle_login_x is in source; listing handle_login must not match it as a substring.
+        repo = _make_repo(self, {"crates/alpha/src/lib.rs": "pub fn handle_login_x() {}\n"})
+        entry = {"paths": ["crates/alpha"], "methods": ["Alpha.handle_login"]}
+        self.assertEqual(se.implemented_state(entry, repo), (se.NO, ["crates/alpha/src/lib.rs"]))
 
 
 class TestedTest(unittest.TestCase):
@@ -160,6 +170,38 @@ class ReleasedTest(unittest.TestCase):
         _git_run(repo, "tag", "v1.0")
         self.assertEqual(se.released_state({"paths": []}, repo), (se.UNKNOWN, []))
 
+    def test_released_unknown_without_any_tag(self):
+        # CI checks out without tags: a commit with no tag at all is unknown, not "no".
+        repo = _make_repo(self, {})
+        _commit_all(repo, {"crates/alpha/src/lib.rs": "pub fn handle_login() {}\n"}, "alpha")
+        self.assertEqual(se.released_state({"paths": ["crates/alpha"]}, repo), (se.UNKNOWN, []))
+
+    def test_released_unknown_with_only_non_v_tag(self):
+        repo = _make_repo(self, {})
+        _commit_all(repo, {"crates/alpha/src/lib.rs": "pub fn handle_login() {}\n"}, "alpha")
+        _git_run(repo, "tag", "rc1")
+        self.assertEqual(se.released_state({"paths": ["crates/alpha"]}, repo), (se.UNKNOWN, []))
+
+    def test_released_ignores_non_v_tag_next_to_v_tag(self):
+        repo = _make_repo(self, {})
+        _commit_all(repo, {"crates/alpha/src/lib.rs": "pub fn handle_login() {}\n"}, "alpha")
+        _git_run(repo, "tag", "rc1")
+        _git_run(repo, "tag", "v1.0")
+        self.assertEqual(se.released_state({"paths": ["crates/alpha"]}, repo), (se.YES, ["v1.0"]))
+
+    def test_released_unknown_when_no_commit_touches_paths(self):
+        repo = _make_repo(self, {})
+        _commit_all(repo, {"crates/alpha/src/lib.rs": "pub fn handle_login() {}\n"}, "alpha")
+        _git_run(repo, "tag", "v1.0")
+        self.assertEqual(se.released_state({"paths": ["crates/beta"]}, repo), (se.UNKNOWN, []))
+
+    def test_released_evidence_sorted_for_two_v_tags(self):
+        repo = _make_repo(self, {})
+        _commit_all(repo, {"crates/alpha/src/lib.rs": "pub fn handle_login() {}\n"}, "alpha")
+        _git_run(repo, "tag", "v1.1")
+        _git_run(repo, "tag", "v1.0")
+        self.assertEqual(se.released_state({"paths": ["crates/alpha"]}, repo), (se.YES, ["v1.0", "v1.1"]))
+
 
 GOLDEN = pathlib.Path(__file__).resolve().parent / "testdata" / "golden.json"
 
@@ -186,6 +228,38 @@ class GoldenTest(unittest.TestCase):
         repo, systems = _golden_fixture(self)
         statuses = se.export_status(systems, se.load_protocol(), repo)
         self.assertEqual(se.render_json(statuses), GOLDEN.read_bytes())
+
+
+class MainTest(unittest.TestCase):
+    """The CLI stops with exit 1 when systems.toml and the gap matrix differ, and fills defined evidence."""
+
+    def _run_main(self, systems: list[dict], gap_names: list[str]) -> tuple[int, str, pathlib.Path]:
+        out_dir = pathlib.Path(tempfile.mkdtemp())
+        self.addCleanup(_remove_tree, str(out_dir))
+        target = out_dir / "status.json"
+        err = io.StringIO()
+        with mock.patch.object(se, "load_systems", return_value=systems), \
+                mock.patch.object(se, "load_gap_systems", return_value=gap_names), \
+                contextlib.redirect_stderr(err):
+            code = se.main(["--protocol", str(se.PROTOCOL_JSON), "--out", str(target)])
+        return code, err.getvalue(), target
+
+    def test_fake_system_fails_with_warning_and_writes_nothing(self):
+        fake = [{"name": "Fake System", "methods": [], "paths": [], "tests": []}]
+        code, err, target = self._run_main(fake, ["Real System"])
+        self.assertEqual(code, 1)
+        self.assertIn("Fake System", err)
+        self.assertIn("Real System", err)
+        self.assertFalse(target.exists())
+
+    def test_matching_names_write_defined_evidence(self):
+        system = [{"name": "Fake System", "methods": ["logOn", "noSuchMessage"], "paths": [], "tests": []}]
+        code, err, target = self._run_main(system, ["Fake System"])
+        self.assertEqual(code, 0)
+        self.assertEqual(err, "")
+        status = json.loads(target.read_text(encoding="utf-8"))[0]
+        self.assertEqual(status["states"]["defined"], se.NO)
+        self.assertEqual(status["evidence"]["defined"], ["noSuchMessage"])
 
 
 WORKFLOW = se.ROOT / ".github" / "workflows" / "test.yml"
