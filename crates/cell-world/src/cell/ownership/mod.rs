@@ -9,6 +9,9 @@ use std::collections::{BTreeMap, HashMap};
 use std::time::{Duration, Instant};
 
 mod policy;
+mod sweep;
+#[cfg(test)]
+mod sweep_tests;
 #[cfg(test)]
 mod tap_tests;
 #[cfg(test)]
@@ -21,6 +24,7 @@ use crate::cell::space_manager::SpaceManager;
 use crate::cell::squad::SquadResources;
 
 pub use policy::*;
+pub use sweep::{clear_ownership, ownership_sweep_tick};
 
 /// Who holds an encounter. Entity id at the tap, character DBID for loot
 /// (OWNER DECISION D-NM63 item 17).
