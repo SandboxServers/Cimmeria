@@ -83,8 +83,7 @@ pub fn forget_shown_target(npc: &mut cimmeria_entity::cell_entity::CellEntity) {
 /// Forgets the per-encounter extensions a fight left on this NPC: the Titan
 /// state, the combat stance, the aim hold, the facing goal, the pre-turn hold,
 /// the encounter ownership (NM-O03d) and the loot rights (NM-O03g). The respawn
-/// calls this with
-/// `forget_shown_target`, so a reused entity id inherits no encounter state
+/// calls this with `forget_shown_target`, so a reused entity id inherits no encounter state
 /// (NM-D38). Survivors, kept on purpose: `EntitySquad`,
 /// `PhaseState`, `PetState`, the lab and training dummies, `RegenTelemetry`,
 /// `ChainDebounce` (per-player click debounce) and the content `MovementHold`

@@ -4,6 +4,7 @@
 //! A release writes no threat, target, assist or group-AI state and sends
 //! nothing to a client (R11).
 
+use std::collections::HashMap;
 use std::time::Instant;
 
 use cimmeria_entity::cell_entity::CellEntity;
@@ -35,9 +36,31 @@ fn in_range(space_mgr: &SpaceManager, npc: u32, entity_id: u32, range_m: f32) ->
         && horizontal_distance(&p.position, &n.position) <= range_m
 }
 
+/// Maps each online player's `player_id` to its entity id, for one sweep.
+/// The first player found wins, as `SpaceManager::player_entity_by_player_id`
+/// does. Built once per tick, so entity-id recycling cannot leave it stale.
+fn online_players(space_mgr: &SpaceManager) -> HashMap<i32, u32> {
+    let mut players = HashMap::new();
+    for eid in space_mgr.all_player_entity_ids() {
+        let Some(e) = space_mgr.get_entity(eid).filter(|e| e.is_player) else {
+            continue;
+        };
+        if let Some(pid) = e.player_id {
+            players.entry(pid).or_insert(eid);
+        }
+    }
+    players
+}
+
 /// Whether the owner `player_id`, or a member of their current squad, is in
 /// range of `npc`. A member who left the squad is no longer listed (item 2).
-fn holder_present(space_mgr: &SpaceManager, npc: u32, player_id: i32, range_m: f32) -> bool {
+fn holder_present(
+    space_mgr: &SpaceManager,
+    players: &HashMap<i32, u32>,
+    npc: u32,
+    player_id: i32,
+    range_m: f32,
+) -> bool {
     let squads = space_mgr.resources.squads();
     let mates: Vec<i32> = squads
         .squad_of(player_id)
@@ -46,13 +69,14 @@ fn holder_present(space_mgr: &SpaceManager, npc: u32, player_id: i32, range_m: f
         .unwrap_or_default();
     std::iter::once(player_id)
         .chain(mates)
-        .filter_map(|pid| space_mgr.player_entity_by_player_id(pid))
+        .filter_map(|pid| players.get(&pid).copied())
         .any(|eid| in_range(space_mgr, npc, eid, range_m))
 }
 
 /// The sweep's decision for `npc`, read without changing anything.
 fn verdict(
     space_mgr: &SpaceManager,
+    players: &HashMap<i32, u32>,
     npc: u32,
     now: Instant,
     settings: OwnershipSettings,
@@ -81,7 +105,7 @@ fn verdict(
             }
         }
         Holder::Player { player_id, .. } => {
-            if holder_present(space_mgr, npc, player_id, settings.range_m) {
+            if holder_present(space_mgr, players, npc, player_id, settings.range_m) {
                 Verdict::Present
             } else if is_expired(state, now, settings.expiry) {
                 Verdict::Release("expired")
@@ -138,9 +162,10 @@ pub fn ownership_sweep_tick(space_mgr: &mut SpaceManager, now: Instant) -> usize
         .get::<OwnershipSettings>()
         .copied()
         .unwrap_or_default();
+    let players = online_players(space_mgr);
     let mut released = 0;
     for npc in space_mgr.all_npc_entity_ids() {
-        match verdict(space_mgr, npc, now, settings) {
+        match verdict(space_mgr, &players, npc, now, settings) {
             Verdict::Keep => {}
             Verdict::Present => {
                 if let Some(s) = space_mgr

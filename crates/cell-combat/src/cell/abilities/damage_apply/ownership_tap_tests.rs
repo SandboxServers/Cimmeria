@@ -17,7 +17,7 @@ use crate::test_support::{
 };
 use cimmeria_common::Vector3;
 use cimmeria_entity::abilities::{EffectDef, RC_HIT, RC_MISS};
-use cimmeria_entity::cell_entity::ActiveEffectInstance;
+use cimmeria_entity::cell_entity::{ActiveEffectInstance, PlayerIdentity};
 use cimmeria_entity::stats::HEALTH;
 
 const OWNER: u32 = 7;
@@ -223,6 +223,48 @@ async fn a_god_mode_restored_hit_does_not_tap() {
     assert_untapped(&mgr, mob);
 }
 
+/// `HIT_EFFECT` with a `Suppression` script: an after-hit script, run after
+/// the early tap has read the pools.
+fn arm_suppression(mgr: &mut SpaceManager, dmg: Option<&str>) -> AbilityDef {
+    crate::test_support::install_effect_scripts(mgr);
+    let ability = arm(mgr, HIT_EFFECT, dmg);
+    mgr.effect_defs.get_mut(&HIT_EFFECT).unwrap().script_name = Some("Suppression".to_string());
+    ability
+}
+
+/// **The after-script tap (NM-O03c).** A `Suppression` chip (5 HEALTH, no
+/// direct damage) runs after the early tap has read the pools, so the tap
+/// that follows the script must take its loss.
+#[tokio::test]
+async fn an_after_script_chip_taps_the_npc() {
+    let (mut mgr, _pet, mob, _npc) = world();
+    let ability = arm_suppression(&mut mgr, None);
+    let seq = seq_for(&mgr, OWNER, mob, true);
+    strike(&mut mgr, OWNER, mob, &ability, seq).await;
+    assert_eq!(health(&mgr, mob), 95, "Suppression chipped its default 5");
+    assert_held_by(&mgr, mob, OWNER);
+}
+
+/// A direct hit and its after-script chip each tap their loss once: the
+/// contribution is the whole pool loss, not the direct damage counted twice.
+#[tokio::test]
+async fn a_direct_hit_and_its_after_script_chip_tap_their_loss_once() {
+    let (mut mgr, _pet, mob, _npc) = world();
+    let ability = arm_suppression(&mut mgr, Some("10"));
+    let seq = seq_for(&mgr, OWNER, mob, true);
+    strike(&mut mgr, OWNER, mob, &ability, seq).await;
+    let lost = 100 - health(&mgr, mob);
+    assert!(
+        lost > 5,
+        "the direct hit and the chip both landed; lost {lost}"
+    );
+    let state = ownership(&mgr, mob).expect("the NPC is tapped");
+    assert_eq!(
+        state.contributors[&OWNER_PLAYER_ID].damage, lost as f32,
+        "the contribution is the whole loss, counted once"
+    );
+}
+
 /// A pet's hit taps the NPC for the pet's owner (item 14).
 #[tokio::test]
 async fn a_pet_hit_taps_for_its_owner() {
@@ -283,11 +325,9 @@ async fn a_second_player_does_not_steal() {
     assert_eq!(ownership(&mgr, mob).unwrap().contributors.len(), 2);
 }
 
-/// A DoT tick taps the NPC for the effect's caster (item 13), through the
-/// pulse path. No hit is struck first, so only the tick can tap.
-#[tokio::test]
-async fn a_dot_tick_taps_for_its_caster() {
-    let (mut mgr, _pet, mob, _npc) = world();
+/// Arm a finite DoT on `mob` cast by `caster` under `identity`, due now, and
+/// run one pulse tick.
+async fn due_dot(mgr: &mut SpaceManager, mob: u32, caster: u32, identity: PlayerIdentity) {
     mgr.effect_defs.insert(
         DOT_EFFECT,
         EffectDef {
@@ -302,12 +342,12 @@ async fn a_dot_tick_taps_for_its_caster() {
         .unwrap()
         .active_effects
         .push(ActiveEffectInstance {
-            invoker_identity: Default::default(),
+            invoker_identity: identity,
             invoker_name: None,
             cast_id: None,
             effect_id: DOT_EFFECT,
             ability_id: ABILITY,
-            invoker_id: OWNER,
+            invoker_id: caster,
             remaining_pulses: 3,
             total_pulses: 3,
             next_pulse_at: Instant::now() - Duration::from_secs(1),
@@ -315,9 +355,32 @@ async fn a_dot_tick_taps_for_its_caster() {
             invoker_position_at_register: None,
         });
     let (tx, _rx) = mpsc::channel(256);
-    effect_pulse_tick(&NoContentEvents, &tx, &mut mgr).await;
+    effect_pulse_tick(&NoContentEvents, &tx, mgr).await;
+}
+
+/// A DoT tick taps the NPC for the effect's caster (item 13), through the
+/// pulse path. No hit is struck first, so only the tick can tap.
+#[tokio::test]
+async fn a_dot_tick_taps_for_its_caster() {
+    let (mut mgr, _pet, mob, _npc) = world();
+    let identity = mgr.player_identity(OWNER);
+    due_dot(&mut mgr, mob, OWNER, identity).await;
     assert!(health(&mgr, mob) < 100, "the tick landed");
     assert_held_by(&mgr, mob, OWNER);
+}
+
+/// A finite DoT whose caster's entity id was recycled to another player
+/// does not tap the NPC for that player: the registrant's identity is gone.
+#[tokio::test]
+async fn a_dot_tick_does_not_tap_for_a_recycled_caster_id() {
+    let (mut mgr, _pet, mob, _npc) = world();
+    let registrant = PlayerIdentity {
+        player_id: Some(OWNER_PLAYER_ID + 1),
+        ..mgr.player_identity(OWNER)
+    };
+    due_dot(&mut mgr, mob, OWNER, registrant).await;
+    assert!(health(&mgr, mob) < 100, "the tick landed");
+    assert_untapped(&mgr, mob);
 }
 
 /// The tap writes no threat: the NPC's threat list is the same after it.

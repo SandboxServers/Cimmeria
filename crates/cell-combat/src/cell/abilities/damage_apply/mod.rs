@@ -323,6 +323,9 @@ async fn apply_hit(
     }
     // NM-O03c: the tap, on the loss after the god-mode restore.
     crate::cell::ownership::tap_after_hit(space_mgr, target_eid, entity_id, pools_before);
+    // The pools after the direct damage: the after-script tap below reads its
+    // loss from here, so the direct damage is not tapped twice.
+    let pools_after_direct = crate::cell::ownership::pools(space_mgr, target_eid);
 
     if let Some(shot) = &shot {
         ammo_damage::log_applied(
@@ -507,6 +510,10 @@ async fn apply_hit(
                 DamageSource::hit(entity_id, ability_id, "ability_script"),
             );
         }
+        // NM-O03c: the tap for the scripts' loss (a `Suppression` chip), read
+        // after the god-mode restore and before the death sweep below.
+        crate::cell::ownership::tap_after_hit(space_mgr, target_eid, entity_id, pools_after_direct);
+
         // D-SS20 again: a script's own HEALTH write (a bleed) from the
         // partner is held at 1 too, before the flush below and before the
         // effect-driven death sweep reads it.
