@@ -108,6 +108,7 @@ mod passive_fixture_tests;
 mod path_failure;
 mod path_request;
 mod patrol;
+mod separation;
 // `combat::generate_threat` asks it whether a Passive pet refuses threat.
 pub mod pet;
 mod step_back;
