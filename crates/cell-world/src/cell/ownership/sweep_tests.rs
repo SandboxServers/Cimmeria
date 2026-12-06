@@ -255,3 +255,56 @@ fn an_npc_hold_releases_when_its_holder_dies() {
         "the holder's death releases the hold"
     );
 }
+
+/// Gives `npc` an NPC hold by `holder`, last hit at `t0`.
+fn npc_hold(mgr: &mut SpaceManager, npc: u32, holder: u32, t0: Instant) {
+    let hold = EncounterOwnership {
+        holder: Holder::Npc { entity_id: holder },
+        tapped_at: t0,
+        last_holder_damage: t0,
+        last_presence: t0,
+        contributors: BTreeMap::new(),
+    };
+    mgr.get_entity_mut(npc).unwrap().extensions.insert(hold);
+}
+
+/// An NPC hold whose holder still lives ends at the expiry, not before.
+/// Replacing the `is_expired` branch of the `Holder::Npc` arm with `Keep` fails it.
+#[test]
+fn an_npc_hold_releases_after_expiry_with_a_live_holder() {
+    let mut mgr = world();
+    let holder = spawn_npc(&mut mgr);
+    let npc = spawn_npc(&mut mgr);
+    let t0 = Instant::now();
+    npc_hold(&mut mgr, npc, holder, t0);
+    assert_eq!(
+        ownership_sweep_tick(&mut mgr, t0 + Duration::from_secs(29)),
+        0
+    );
+    assert!(
+        state(&mgr, npc).is_some(),
+        "within the expiry the hold stays"
+    );
+    assert_eq!(
+        ownership_sweep_tick(&mut mgr, t0 + Duration::from_secs(31)),
+        1
+    );
+    assert!(state(&mgr, npc).is_none(), "past the expiry the hold ends");
+}
+
+/// An NPC hold ends at once when its holder entity no longer exists.
+/// Treating a missing holder as alive (`is_none_or` -> `is_some_and`) fails it.
+#[test]
+fn an_npc_hold_releases_when_its_holder_is_gone() {
+    let mut mgr = world();
+    let holder = spawn_npc(&mut mgr);
+    let npc = spawn_npc(&mut mgr);
+    let t0 = Instant::now();
+    npc_hold(&mut mgr, npc, holder, t0);
+    mgr.destroy_entity(holder);
+    assert_eq!(ownership_sweep_tick(&mut mgr, t0), 1);
+    assert!(
+        state(&mgr, npc).is_none(),
+        "a gone holder releases the hold"
+    );
+}
