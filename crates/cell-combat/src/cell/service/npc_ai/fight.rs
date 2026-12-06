@@ -407,6 +407,28 @@ pub(super) async fn npc_ai_fight(
         }
     }
 
+    // NPC separation (NM-B12, D-NM31; RECONSTRUCTED): a mobile NPC in reach
+    // that stands inside another NPC's body or its target's takes one short
+    // step round the target, at most once every 3 s. See `separation`.
+    if !is_stationary
+        && !in_cover
+        && !walking
+        && super::separation::make_room(
+            space_mgr,
+            super::separation::MakeRoomStep {
+                npc_id,
+                target_id,
+                npc_pos,
+                target_pos,
+                dist_to_target,
+                max_range,
+            },
+            std::time::Instant::now(),
+        )
+    {
+        return;
+    }
+
     // In range, LOS confirmed, and not too close — stop moving and attack.
     //
     // Stopping zeroes velocity as well as clearing the path. Clearing only

@@ -110,6 +110,9 @@ pub enum MoveSource {
     /// (pets PT-02, `cell::pets::on_owner_teleported`), or because the pet
     /// fell too far behind (pets PT-05, D-PT07).
     PetTeleport,
+    /// One short step round its target to stop overlapping another body or
+    /// the target (NM-B12 separation).
+    Separate,
 }
 
 impl MoveSource {
@@ -123,6 +126,7 @@ impl MoveSource {
             Self::Spawn => "spawn",
             Self::MeshSnap => "mesh_snap",
             Self::PetTeleport => "pet_teleport",
+            Self::Separate => "separate",
         }
     }
 }

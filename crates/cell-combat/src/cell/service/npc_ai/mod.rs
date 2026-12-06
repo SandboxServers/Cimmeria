@@ -110,6 +110,7 @@ mod path_request;
 mod patrol;
 // `combat::generate_threat` asks it whether a Passive pet refuses threat.
 pub mod pet;
+mod separation;
 mod step_back;
 mod tactical_range;
 mod target_update;
