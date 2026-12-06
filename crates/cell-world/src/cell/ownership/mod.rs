@@ -145,8 +145,9 @@ fn attacker_of(space_mgr: &SpaceManager, attacker: u32) -> Option<Attacker> {
 /// The tap (NM-O03c). Called at the ability damage seam and the DoT pulse
 /// after the god-mode restore, with `loss` = health + focus lost by the hit.
 /// Only a hit that lost something on a live NPC taps it; a player target is
-/// never tapped. The state is taken out of the extension and put back, so
-/// no threat, target or group-AI state is written (R11). Logs per R7.
+/// never tapped. Only a mob (`SGWMOB_CLASS_ID`) is tapped; the sweep and the
+/// respawn clear only mobs. The state is taken out of the extension and put
+/// back, so no threat, target or group-AI state is written (R11). Logs per R7.
 pub fn note_damaging_hit(
     space_mgr: &mut SpaceManager,
     target: u32,
@@ -157,7 +158,11 @@ pub fn note_damaging_hit(
     let Some(npc) = space_mgr.get_entity(target) else {
         return TapOutcome::Ignored;
     };
-    if loss <= 0.0 || npc.is_player || npc.state_field & BSF_DEAD != 0 {
+    if loss <= 0.0
+        || npc.is_player
+        || npc.class_id != crate::mercury::SGWMOB_CLASS_ID
+        || npc.state_field & BSF_DEAD != 0
+    {
         return TapOutcome::Ignored;
     }
     let Some(who) = attacker_of(space_mgr, attacker) else {

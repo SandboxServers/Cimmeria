@@ -84,6 +84,20 @@ fn an_orphaned_pet_does_not_tap() {
     assert!(state(&mgr, npc).is_none(), "an orphaned pet takes no hold");
 }
 
+/// Reverting the `npc.class_id != SGWMOB_CLASS_ID` clause in
+/// `note_damaging_hit` makes this fail: a pet hit by a player would take a
+/// hold that no sweep, leash or respawn ever clears.
+#[test]
+fn a_pet_target_is_never_tapped() {
+    let mut mgr = world();
+    let pet = mgr
+        .spawn_pet_from_template(HOLDER, PET_FIXTURE_TEMPLATE_ID, 1643)
+        .expect("fixture: the pet spawns");
+    let outcome = note_damaging_hit(&mut mgr, pet, STRANGER, 5.0, Instant::now());
+    assert_eq!(outcome, TapOutcome::Ignored);
+    assert!(state(&mgr, pet).is_none(), "a pet takes no hold");
+}
+
 /// Reverting the squad flag (`now, same_squad)` to `now, false)`) makes the
 /// first assertion fail: a squad mate's hit would no longer refresh the
 /// holder's damage clock. The control player outside the squad leaves it.
