@@ -470,6 +470,7 @@ impl CellService {
                     ));
                 }
             }
+            super::aggro_presentation_load::load(pool, &mut space_mgr, &mut failed_caches).await;
             match spawner::load_npc_melee_reach(pool).await {
                 Ok(map) => {
                     space_mgr.npc_melee_reach = map;

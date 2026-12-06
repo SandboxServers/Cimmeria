@@ -1,0 +1,7 @@
+--
+-- Data for Name: npc_aggro_presentation; Type: TABLE DATA; Schema: resources; Owner: -
+--
+-- NM-S03b adds the table and no rows. NM-S03c adds the rows from the donor
+-- record registry/aggro-donors.md (Human, template 24, set 792 event 1001,
+-- inferred and NOT TESTED LIVE).
+-- Table: resources/Entities/Tables/npc_aggro_presentation.sql.

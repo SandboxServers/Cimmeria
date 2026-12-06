@@ -586,6 +586,20 @@ ALTER TABLE ONLY npc_ability_presentation
     ADD CONSTRAINT npc_ability_presentation_event_set_id_fkey FOREIGN KEY (event_set_id) REFERENCES event_sets(event_set_id) ON UPDATE RESTRICT ON DELETE RESTRICT;
 
 --
+-- Name: npc_aggro_presentation_template_id_fkey; Type: FK CONSTRAINT; Schema: resources; Owner: -
+--
+
+ALTER TABLE ONLY npc_aggro_presentation
+    ADD CONSTRAINT npc_aggro_presentation_template_id_fkey FOREIGN KEY (template_id) REFERENCES entity_templates(template_id) ON UPDATE RESTRICT ON DELETE RESTRICT;
+
+--
+-- Name: npc_aggro_presentation_event_set_id_fkey; Type: FK CONSTRAINT; Schema: resources; Owner: -
+--
+
+ALTER TABLE ONLY npc_aggro_presentation
+    ADD CONSTRAINT npc_aggro_presentation_event_set_id_fkey FOREIGN KEY (event_set_id) REFERENCES event_sets(event_set_id) ON UPDATE RESTRICT ON DELETE RESTRICT;
+
+--
 -- Name: npc_melee_reach_template_id_fkey; Type: FK CONSTRAINT; Schema: resources; Owner: -
 --
 

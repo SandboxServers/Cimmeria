@@ -522,6 +522,13 @@ ALTER TABLE ONLY npc_ability_presentation
     ADD CONSTRAINT npc_ability_presentation_pkey PRIMARY KEY (template_id, ability_id);
 
 --
+-- Name: npc_aggro_presentation_pkey; Type: CONSTRAINT; Schema: resources; Owner: -
+--
+
+ALTER TABLE ONLY npc_aggro_presentation
+    ADD CONSTRAINT npc_aggro_presentation_pkey PRIMARY KEY (template_id);
+
+--
 -- Name: npc_melee_reach_pkey; Type: CONSTRAINT; Schema: resources; Owner: -
 --
 

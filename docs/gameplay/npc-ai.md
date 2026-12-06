@@ -189,6 +189,12 @@ The closest candidate gets a 1.0 threat seed (`cause=proximity`). During the NA1
 
 If the scan finds nobody, a hostile NPC that also has a patrol path or wander radius falls through to it, so faction-derived hostility does not freeze a patroller. A patrolling or wandering NPC does not scan until it is Idle again.
 
+### Aggro cue (NM-S03b, D-NM57)
+
+When an NPC enters combat, its witnesses get the `BSF_InCombat` stance announcement, then one `onSequence` for the sequence of its template's row in `resources.npc_aggro_presentation`. The NPC is both Source and Target, and the cue is routed to itself and its witnesses. It is sent from `sync_combat_stance` (`npc_ai/aggro_presentation.rs`), right after the announcement, so it follows the stance edge: once per entry into combat, not per tick, not on a target change, and again only after the NPC has left combat and re-entered. An NPC already announced in combat that gains a row mid-fight gets no cue until it leaves and re-enters. A template with no row sends nothing. A row whose event pair has no cooked sequence logs `npc_ai.stance event=aggro_presentation_unresolved` and sends nothing. The table loads at startup (`load_npc_aggro_presentation`); a failed read leaves it empty and is named in the boot summary.
+
+NM-S03b ships the runtime and no rows; the rows come with NM-S03c from the S03a donor record ([registry/aggro-donors.md](../analysis/npc-combat-master/registry/aggro-donors.md)). The runtime is TEST ONLY (`tests/npc_ai/aggro_presentation.rs`, six tests, with a revert proof on the cue call). The cue row is STRONGLY INFERRED from the donor record and NOT TESTED LIVE: not tested in the game.
+
 ### Same-room assist (NA14, D-NA04)
 
 **A marked deviation from legacy.** The 2009 server had no assist: a mob only took threat from its own attackers, so shooting one of two guards standing side by side left the other watching. The owner approved same-room assist because that reads as broken AI.
