@@ -13,8 +13,10 @@ mod live_db {
     use crate::test_support::require_db_or_skip;
 
     /// The `Unresolved` count after the V2 batches, from the run that set it:
-    /// 53 hold-fire pins (batch-spec § 4) and 294 other rows (backlog.md § After).
-    const V2_UNRESOLVED_AFTER: usize = 347;
+    /// 53 hold-fire pins (batch-spec § 4) and 296 other rows (backlog.md § After).
+    /// NM-D27a moved it from 347 to 349: the Beacon (77) and its lineup twin
+    /// (1568) lost set 386 (D-NM40).
+    const V2_UNRESOLVED_AFTER: usize = 349;
 
     /// No seeded template resolves to the 592 placeholder, and exactly
     /// `V2_UNRESOLVED_AFTER` resolve `Unresolved`. Revert proof: a batch row
