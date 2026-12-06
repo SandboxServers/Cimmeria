@@ -172,7 +172,11 @@ async fn live_db_template_without_row_keeps_melee_range() {
 /// `melee_reach_m` gives 0.4 here.
 #[test]
 fn a_reach_row_below_combined_radii_is_floored() {
-    let mgr = world(HashMap::new(), HashMap::new(), HashMap::from([(TITAN_TEMPLATE, 0.4)]));
+    let mgr = world(
+        HashMap::new(),
+        HashMap::new(),
+        HashMap::from([(TITAN_TEMPLATE, 0.4)]),
+    );
     assert_eq!(melee_reach_m(&mgr, TITAN), COMBINED_RADII);
     assert_eq!(melee_reach_m(&mgr, PLAIN), NPC_MELEE_RANGE);
 }
@@ -182,7 +186,11 @@ fn a_reach_row_below_combined_radii_is_floored() {
 /// Revert-proof: `body_stop_distance` returning `stop_distance` fails the first assert.
 #[test]
 fn chase_stop_uses_the_body_radius() {
-    let mut mgr = world(HashMap::new(), HashMap::new(), HashMap::from([(TITAN_TEMPLATE, 6.06)]));
+    let mut mgr = world(
+        HashMap::new(),
+        HashMap::new(),
+        HashMap::from([(TITAN_TEMPLATE, 6.06)]),
+    );
     mgr.npc_body_radius.insert(TITAN_TEMPLATE, 1.42);
     assert!((chase_stop_m(&mgr, TITAN, 0.0, 6.06) - 1.67).abs() < 1e-4);
     assert_eq!(chase_stop_m(&mgr, PLAIN, 0.0, 3.0), 1.0);
@@ -191,7 +199,11 @@ fn chase_stop_uses_the_body_radius() {
 /// NM-B04: with no body row the Titan keeps today's 1.0 m stop.
 #[test]
 fn a_template_without_a_body_row_keeps_todays_stop() {
-    let mgr = world(HashMap::new(), HashMap::new(), HashMap::from([(TITAN_TEMPLATE, 7.2)]));
+    let mgr = world(
+        HashMap::new(),
+        HashMap::new(),
+        HashMap::from([(TITAN_TEMPLATE, 7.2)]),
+    );
     assert_eq!(chase_stop_m(&mgr, TITAN, 0.0, 7.2), 1.0);
 }
 
@@ -208,5 +220,8 @@ async fn live_db_every_reach_row_clears_combined_radii() {
     .fetch_all(&pool)
     .await
     .expect("reach rows");
-    assert!(low.is_empty(), "npc_melee_reach rows under COMBINED_RADII (C8): {low:?}");
+    assert!(
+        low.is_empty(),
+        "npc_melee_reach rows under COMBINED_RADII (C8): {low:?}"
+    );
 }

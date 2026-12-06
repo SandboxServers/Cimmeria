@@ -38,10 +38,5 @@ pub(super) fn chase_stop_m(
         .and_then(|npc| npc.template_id)
         .and_then(|t| space_mgr.npc_body_radius.get(&t).copied())
         .unwrap_or(0.0);
-    body_stop_distance(
-        min_range,
-        max_range,
-        body,
-        melee_reach_m(space_mgr, npc_id),
-    )
+    body_stop_distance(min_range, max_range, body, melee_reach_m(space_mgr, npc_id))
 }

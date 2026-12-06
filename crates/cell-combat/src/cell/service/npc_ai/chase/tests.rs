@@ -78,7 +78,11 @@ fn the_body_stop_is_the_body_radius_plus_the_target_radius() {
     assert!((body_stop_distance(0.0, 6.06, 1.42, 6.06) - 1.67).abs() < 1e-4);
     assert!((body_stop_distance(0.0, 30.0, 1.42, 6.06) - 1.67).abs() < 1e-4);
     assert!((body_stop_distance(0.0, 7.2, 4.2, 7.2) - 4.45).abs() < 1e-4);
-    assert_eq!(body_stop_distance(5.0, 30.0, 1.42, 6.06), 5.0, "min range wins");
+    assert_eq!(
+        body_stop_distance(5.0, 30.0, 1.42, 6.06),
+        5.0,
+        "min range wins"
+    );
 }
 
 /// NM-B04, contract C8 and B15 row 6: the stop is capped below the effective
