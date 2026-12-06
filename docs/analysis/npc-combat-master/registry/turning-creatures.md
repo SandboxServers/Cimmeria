@@ -267,6 +267,8 @@ Body class is read from the limb bone names, which are noted in each row. A clas
 
 No body class gets "rotate part only": no body in the 15 packages has a part that can rotate independently (S1, confirmed missing from the inspected sources).
 
+Server rule after NM-T06a: pre-turn hold over 35 degrees, then walk and finish the turn (RECONSTRUCTED, TEST ONLY / NOT TESTED LIVE). Per-body rows: `turn_body_matrix.rs` (NM-T06b).
+
 NM-D29 needs one row in `ROOTED_BODY_SETS`, the Twilla. This registry adds no others.
 
 ## 4 Open items
@@ -278,6 +280,19 @@ NM-D29 needs one row in `ROOTED_BODY_SETS`, the Twilla. This registry adds no ot
 5. **BlendBySpeed Constraints:** Rhinolion [9] and Lenny [32] were not recorded in this pass. UNRESOLVED.
 6. **Lenny baby** clip resolution against the shared Lenny tree (§ 2.6). UNRESOLVED.
 7. **Beacon rotation rule** (§ 3). UNRESOLVED; owner call.
-8. **D-NM34 (open owner decision, asked at the NM-T06 gate):** nothing in these assets blocks a server-side fix, because every turning body turns as a whole pawn; this registry does not choose between the server fix and a client patch.
+8. **D-NM34 (chosen: server first):** NM-T06a implements the pre-turn hold server-side (RECONSTRUCTED, TEST ONLY / NOT TESTED LIVE); a client patch stays open only if the NM-V07 rows in section 5 show stepping or sliding.
 
 Every row is TEST ONLY / NOT TESTED LIVE.
+
+## 5 NM-V07 acceptance rows (lab, not run by NM-T06b)
+
+Per NM-B15 body (templates 34, 76, 71, 70, 4, 81; rows 1 to 5 only for these):
+
+1. Pursuit start from behind: the body pivots in place, then runs forward, with no sideways or backward run.
+2. Sharp corner: stop, pivot, go.
+3. Target switch: one smooth reversal, no snap.
+4. Attack preparation: no shot leaves before the body faces the target.
+5. Leash: pivot, then walk home forward.
+6. Twilla Tree (80): never turns.
+
+Any row that still shows stepping or sliding opens NM-T07 (a client patch proposal under D-NM29/OD-6).
