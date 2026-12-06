@@ -47,3 +47,25 @@ tests = []
 - `unknown` when `methods` is empty (or no protocol file is given).
 - `yes` when every listed method is in protocol.json.
 - `no` when one listed method is missing.
+
+## CI
+
+Two steps in `.github/workflows/test.yml` run this tool:
+
+- The `discover` step is a stock `python3 -m unittest discover -s tools/status-export`
+  run in the `contracts` job, like the other tools' discover steps, so this suite
+  gates every PR.
+- The `status-export` step in `build-and-test` runs
+  `status_export.py --protocol target/protocol-export/protocol.json --out target/status.json`
+  after `protocol-export`, and uploads `target/status.json` as the `status-export` artifact.
+
+## Filling a system row
+
+A campaign fills the `systems.toml` row for its system:
+
+1. Keep `name` equal to the Summary Completion Matrix row text in `docs/gap-analysis.md`.
+2. Set `methods` to the protocol entries the system owns, `Class.method` form preferred.
+3. Set `paths` to the crate or directory prefixes that hold its code (RS-26 reads them).
+4. Set `tests` to the test function names it relies on (RS-26 reads them).
+5. Run `python -m unittest` in this folder. A name that does not match a gap row fails
+   `test_systems_match_gap_rows`; leave a list empty to keep its state `unknown`.

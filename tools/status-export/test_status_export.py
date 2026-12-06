@@ -188,5 +188,29 @@ class GoldenTest(unittest.TestCase):
         self.assertEqual(se.render_json(statuses), GOLDEN.read_bytes())
 
 
+WORKFLOW = se.ROOT / ".github" / "workflows" / "test.yml"
+
+
+class WorkflowWiringTest(unittest.TestCase):
+    """CI runs this suite (discover step) and the export after the protocol export.
+
+    Text checks, not a YAML parse: the contracts job's python3 has no PyYAML.
+    Removing either step from test.yml fails here."""
+
+    def setUp(self):
+        self.text = WORKFLOW.read_text(encoding="utf-8")
+
+    def test_discover_step_runs_this_suite(self):
+        self.assertIn('discover -s tools/status-export -p "test_*.py"', self.text)
+
+    def test_export_step_follows_protocol_export_and_uploads(self):
+        export = "status_export.py --protocol target/protocol-export/protocol.json --out target/status.json"
+        protocol = "--bin protocol-export -- --out target/protocol-export"
+        self.assertIn(export, self.text)
+        self.assertIn("uses: actions/upload-artifact@v7\n        with:\n          name: status-export\n", self.text)
+        self.assertLess(self.text.index(protocol), self.text.index(export))
+        self.assertLess(self.text.index(export), self.text.index("path: target/status.json"))
+
+
 if __name__ == "__main__":
     unittest.main()
