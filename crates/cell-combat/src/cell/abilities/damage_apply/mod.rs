@@ -265,6 +265,7 @@ async fn apply_hit(
     // rather than merely late. The content-layer drain runs at the
     // caller that owns the `ChainEngine`.
     combat::note_pre_damage_health(space_mgr, entity_id, target_eid);
+    let pools_before = crate::cell::ownership::pools(space_mgr, target_eid);
     // Player targets only: the pools before the hit, for the `vitals`
     // `damage_taken` row logged once the hit (and any duel clamp) landed.
     let vitals_before = combat::vitals::player_snapshot(space_mgr, target_eid);
@@ -320,6 +321,16 @@ async fn apply_hit(
             total_health_damage = 0;
         }
     }
+    // NM-O03c: the tap, on the loss after the god-mode restore.
+    let after = crate::cell::ownership::pools(space_mgr, target_eid);
+    let lost = (pools_before.0 - after.0).max(0) + (pools_before.1 - after.1).max(0);
+    crate::cell::ownership::note_damaging_hit(
+        space_mgr,
+        target_eid,
+        entity_id,
+        lost as f32,
+        std::time::Instant::now(),
+    );
 
     if let Some(shot) = &shot {
         ammo_damage::log_applied(
@@ -664,6 +675,8 @@ mod hit_react_coverage_live_db_tests;
 mod hit_sequence_tests;
 #[cfg(test)]
 mod npc_v2_seed_live_db_tests;
+#[cfg(test)]
+mod ownership_tap_tests;
 #[cfg(test)]
 mod per_effect_damage_tests;
 #[cfg(test)]
