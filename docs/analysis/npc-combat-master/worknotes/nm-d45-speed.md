@@ -30,7 +30,7 @@ Reading: with the 0.6 dog, a 6.0 m/s player holds the gap, and a 8.125 m/s playe
 
 ## Leash return
 
-One 0.8125 m step (8.125 m/s over one 100 ms tick) is below `ROUTE_END_REACHED` (1.0 m, `cell-combat` `chase/policy.rs:52`, mirrored as a constant in the test). Pure arithmetic, not a live run.
+One 0.8125 m step (8.125 m/s over one 100 ms tick) is below `ROUTE_END_REACHED` (1.0 m, `cell-combat` `chase/policy.rs:52`, mirrored as a constant in the test). The test reads the seeded `move_speed` from the database (0.8125) and fails with the NULL seed; the step is not exercised in a live chase.
 
 ## Pin
 
