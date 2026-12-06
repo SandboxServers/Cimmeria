@@ -134,6 +134,24 @@ Each row names the id, the evidence class and the owner. Nothing is applied in t
 
 Out of scope for D15 and this packet: "cannot be killed" (the test variant 1397 and NM-D11 own it).
 
+## Dispositions (NM-D15, 2026-12-05)
+
+NM-D15 closes the fix list with no server row: no fix has evidence for a server change the owner has allowed. The disposition grammar is NM-D34's. Docs only: nothing was changed, so TEST ONLY does not apply; NOT TESTED LIVE: no lab run was made for this section.
+
+| Id | Disposition | Reason | Class of the deciding evidence |
+|---|---|---|---|
+| D15-F1 | excluded | OD-2 (owner, answered): keep the Ashrak's look. This is also F-S4 in [target-frame-causes.md](target-frame-causes.md); the armour tier stays UNRESOLVED and unpicked | owner decision |
+| D15-F2 | none | D-NR7 (owner): set 4 (584/710) | owner decision |
+| D15-F3 | excluded | "Staff Auto Attack" / "Staff Melee AA" is the shipped client AbilityName ([ashrak-weapon.md](ashrak-weapon.md)); renaming would deviate from the original client | ORIGINAL CLIENT VERIFIED |
+| D15-F4 | blocked | no server route ([ashrak-weapon.md](ashrak-weapon.md)); next an NM-V04 lab look, then OD-5 per client patch | UNRESOLVED |
+| D15-F5 | blocked | the `WP_AshrakBlade_*` component exists; the dagger-ability mapping does not | UNRESOLVED |
+| D15-F6 | excluded | no kara'kesh client asset exists; the ribbon stands in | no asset found |
+| D15-F7 | blocked | as D15-F4: needs a sequence that resolves, or a client patch under OD-5 | UNRESOLVED |
+
+- **weapon_item_id 4476 is not filled.** It is the candidate item (STRONGLY INFERRED, [ashrak-weapon.md](ashrak-weapon.md)), but no runtime path reads it for the Ashrak, and `live_db_debug_area_lineup.rs` pins it NULL. Filling it changes nothing that can be tested.
+- **1397** carries the same dispositions; NM-D11 owns its "cannot be killed" behaviour.
+- **The appearance checks** NM-D44 and NM-D44b found no evidence for a change ([ashrak-appearance.md](ashrak-appearance.md)).
+
 ## Missing-resource list
 
 Each entry records where it was looked for.
