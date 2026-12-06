@@ -12,6 +12,8 @@
 //! `melee_reach_m` fails `a_reach_row_below_combined_radii_is_floored`;
 //! `body_stop_distance` returning `stop_distance` fails
 //! `chase_stop_uses_the_body_radius`.
+//! Fight wiring: `the_fight_tick_routes_to_the_body_chase_stop` fails when
+//! fight.rs passes `stop_distance` to the chase instead of `chase_stop_m`.
 //! `live_db_every_reach_row_clears_combined_radii` fails on a seed row under
 //! 1.0 m (the `VALUES (79, 0.5)` edit proof).
 
@@ -224,4 +226,43 @@ async fn live_db_every_reach_row_clears_combined_radii() {
         low.is_empty(),
         "npc_melee_reach rows under COMBINED_RADII (C8): {low:?}"
     );
+}
+
+/// NM-B04a: the fight tick routes a chase to `chase_stop_m`, not to the bare
+/// `stop_distance`. The fixture guard (template 24, no abilities, so the
+/// 30 m fallback range) chases a player on the same Cellblock mesh island.
+/// With a 1.42 m test body its routed goal sits 1.42 + 0.25 = 1.67 m from the
+/// player. With no body row it sits 1.0 m away, today's stop. Revert proof:
+/// fight.rs back to `super::chase::policy::stop_distance(min_range, max_range)`
+/// puts the first goal at 1.0 m and fails the assert.
+#[tokio::test]
+async fn the_fight_tick_routes_to_the_body_chase_stop() {
+    use crate::test_fixtures::npc_detectors as fx;
+    use cimmeria_entity::cell_entity::AiState;
+
+    /// `MessHall_Guard1` and `Hallway01_Guard` spawns: one mesh island
+    /// (`detector_tests::path`).
+    const FROM: [f32; 3] = [-96.25, 34.591, -91.59];
+    const TO: [f32; 3] = [-128.853, 39.552, -73.534];
+
+    for (body, want) in [(Some(1.42_f32), 1.67_f32), (None, 1.0)] {
+        let (mut mgr, _) = fx::cellblock_mgr();
+        if let Some(b) = body {
+            mgr.npc_body_radius.insert(24, b);
+        }
+        fx::add_npc(&mut mgr, "Castle_CellBlock", FROM, None, AiState::Fighting);
+        fx::add_threat_player(&mut mgr, "Castle_CellBlock", TO);
+        fx::ai_tick(&mut mgr).await;
+        let route = mgr
+            .get_entity(fx::NPC)
+            .unwrap()
+            .leash
+            .chase_route
+            .expect("the fight tick planned a chase route");
+        let d = ((route.goal.x - TO[0]).powi(2) + (route.goal.z - TO[2]).powi(2)).sqrt();
+        assert!(
+            (d - want).abs() < 1e-3,
+            "body {body:?}: chase goal {d} m from the player, want {want}"
+        );
+    }
 }
