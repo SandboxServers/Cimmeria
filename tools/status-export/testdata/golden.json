@@ -1,0 +1,77 @@
+[
+  {
+    "evidence": {
+      "defined": [],
+      "deployed": [
+        "D-RS32"
+      ],
+      "implemented": [
+        "crates/alpha/src/lib.rs"
+      ],
+      "observed": [
+        "D-RS33"
+      ],
+      "released": [
+        "v1.0"
+      ],
+      "tested": []
+    },
+    "states": {
+      "defined": "yes",
+      "deployed": "unknown",
+      "implemented": "no",
+      "observed": "unknown",
+      "released": "yes",
+      "tested": "no"
+    },
+    "system": "Alpha System"
+  },
+  {
+    "evidence": {
+      "defined": [],
+      "deployed": [
+        "D-RS32"
+      ],
+      "implemented": [
+        "crates/beta/src/lib.rs"
+      ],
+      "observed": [
+        "D-RS33"
+      ],
+      "released": [],
+      "tested": []
+    },
+    "states": {
+      "defined": "yes",
+      "deployed": "unknown",
+      "implemented": "no",
+      "observed": "unknown",
+      "released": "no",
+      "tested": "unknown"
+    },
+    "system": "Beta System"
+  },
+  {
+    "evidence": {
+      "defined": [],
+      "deployed": [
+        "D-RS32"
+      ],
+      "implemented": [],
+      "observed": [
+        "D-RS33"
+      ],
+      "released": [],
+      "tested": []
+    },
+    "states": {
+      "defined": "unknown",
+      "deployed": "unknown",
+      "implemented": "unknown",
+      "observed": "unknown",
+      "released": "unknown",
+      "tested": "unknown"
+    },
+    "system": "Gamma System"
+  }
+]
