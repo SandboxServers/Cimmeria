@@ -364,6 +364,15 @@ jobs:
         run: cargo nextest run --profile=ci --workspace ${{ env.WORKSPACE_EXCLUDES }}
       - name: cargo test --doc (cimmeria-commands)
         run: cargo test --doc -p cimmeria-commands
+      # The typed protocol model's export (docs/protocol/README.md "Generated
+      # export"): protocol.json and the Markdown pages, uploaded for review.
+      - name: protocol-export
+        run: cargo run -p cimmeria-protocol-model --bin protocol-export -- --out target/protocol-export
+      - name: upload protocol-export artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: protocol-export
+          path: target/protocol-export/
       # The live-DB suite, on the test binaries built above (the build-only
       # pass only compiles what `-p` feature resolution changes, if anything).
       # `!cancelled()`: a failing no-DB pass still gets its live-DB results, as

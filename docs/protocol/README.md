@@ -33,6 +33,10 @@ See also: [../architecture/mission-pak-overrides.md](../architecture/mission-pak
 - **Entity definitions**: `entities/defs/` — define the property/method contract
 - **Existing docs**: `docs/connection-flow.md`, `docs/network-messages.md`
 
+## Generated export
+
+`cargo run -p cimmeria-protocol-model --bin protocol-export -- --out <dir>` writes the typed protocol model as `protocol.json` and the Markdown pages under `pages/`. The model is read from `entities/defs/` and checked against the wire's names; see [crates/protocol-model/README.md](../../crates/protocol-model/README.md). CI's build-and-test job uploads that directory as the `protocol-export` artifact.
+
 ## Message Count Summary
 
 Of the 420 cataloged messages (253 NetOut client → server, 167 NetIn server → client), roughly a quarter are implemented end-to-end on the Rust server — concentrated in the world-entry, movement, combat, inventory, and mission paths. The figures below are an approximate, last-measured snapshot rather than a live count; see [message-catalog.md](message-catalog.md) and [../gap-analysis.md](../gap-analysis.md) for per-message status.
