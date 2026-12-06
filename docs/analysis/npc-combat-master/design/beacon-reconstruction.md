@@ -17,7 +17,7 @@ Labels: ORIGINAL CLIENT VERIFIED (a shipped asset says it), STRONGLY INFERRED (n
 | Claim | State |
 |---|---|
 | Client assets: the Beacon body has no beam, circles, sockets besides `Loot`, or attack; its one Kismet hook is the death burst | ORIGINAL CLIENT VERIFIED by static reads of cooked data (NR-41c, NM-A22). Not re-read here |
-| D27a (set 386 unassigned from templates 77 and 1568) | Merged to main as #2250. **TEST ONLY / NOT TESTED LIVE.** Its unit and live-DB tests pass in CI; nobody has watched a Beacon in the lab or the game since |
+| D27a (set 386 unassigned from templates 77 and 1568) | Merged to main as #2250. **TEST ONLY / NOT TESTED LIVE.** It merged with unit and live-DB tests (CI result not re-checked here); nobody has watched a Beacon in the lab or the game since |
 | The death burst reaches the client through the server's death send | STRONGLY INFERRED from the code path; no lab row has run (NM-V10 owns it) |
 | Everything in section 3 | Proposal. Nothing was built, run or tried in the game or the lab |
 
@@ -25,7 +25,7 @@ Labels: ORIGINAL CLIENT VERIFIED (a shipped asset says it), STRONGLY INFERRED (n
 
 | Function | Evidence and label | Server state today | Action |
 |---|---|---|---|
-| Death burst `Str-BeaconDeath` at `Bone_Heart` (QA4046 hook) | [death-kismet-graph.md](../../../reverse-engineering/findings/death-kismet-graph.md) line 99: `Death_MOB_StraegisBeacon`, `MOB_StraegisBeacon.upk` component 25, key `Death`, `Str-BeaconDeath` / `Bone_Heart`. ORIGINAL CLIENT VERIFIED (asset). 19 one-shot emitters ([beacon-emitter-end.md](../re/beacon-emitter-end.md) section 5) | The server's death send (set 1025 event 5001, sequence 2140 with the Beacon as Source, `death/side_effects.rs:33`) should reach it. Reachability STRONGLY INFERRED | Keep. Lab row in NM-V10. Do not also send set 1505 / sequence 2830: that plays a second burst |
+| Death burst `Str-BeaconDeath` at `Bone_Heart` (QA4046 hook) | [death-kismet-graph.md](../../../reverse-engineering/findings/death-kismet-graph.md) line 99: `Death_MOB_StraegisBeacon`, `MOB_StraegisBeacon.upk` component 25, key `Death`, `Str-BeaconDeath` / `Bone_Heart`. ORIGINAL CLIENT VERIFIED (asset). 19 one-shot emitters ([beacon-emitter-end.md](../re/beacon-emitter-end.md) section 5) | The server's death send (set 1025 event 5001, sequence 2140 with the Beacon as Source, `crates/cell-combat/src/cell/abilities/death/side_effects.rs:33` (`send_death_sequence`; event constant at line 26)) should reach it. Reachability STRONGLY INFERRED | Keep. Lab row in NM-V10. Do not also send set 1505 / sequence 2830: that plays a second burst |
 | Stationary, killable | Template and spawn rows; no locomotion in the anim tree. ORIGINAL CLIENT VERIFIED ([turning-creatures § 3](../registry/turning-creatures.md)) | `is_stationary` on spawns 13304, 14346, 14028 | Keep |
 | Attack | None evidenced ([beacon-encounter.md](../re/beacon-encounter.md) bottom line). Ability 3510 is a Cimmeria reconstruction (NR-34r option A) | Removed from 77 and 1568 by NM-D27a (merged #2250, NOT TESTED LIVE). Rows for 3510, effect 9180 and set 386 remain | Done; any replacement is proposal (c) |
 | Beam and circles (`Str-StraegisBeacon00`) | The system exists (ORIGINAL CLIENT VERIFIED). What triggered it originally: UNRESOLVED. Sequence 2834 attaches at `Center`, which the Beacon mesh lacks | No Beacon sends it now. A re-armed caster still can; the patch 019 lifespan path stays | No server trigger. NM-V10 re-arms to see it |
@@ -46,8 +46,8 @@ None is built. Each lists evidence, label, what it changes, and whether it needs
 
 ### D-NM62 (b): wake on aggro
 
-- **What.** When a player enters combat range, play the wake sequence (sets 1502-1506) once, so the Beacon visibly comes alive.
-- **Evidence.** The sets exist (ORIGINAL CLIENT VERIFIED). What starts them is UNRESOLVED (map Kismet not read, [beacon-encounter.md](../re/beacon-encounter.md) UNRESOLVED table), so aggro as the trigger is RECONSTRUCTED.
+- **What.** When a player enters combat range, play the wake effect (set 1502, `Str-Beaconactivate`; set 1506 `Str-Beaconheart` only if the owner wants the heart effect) once, never set 1505 (the death burst) or 1504 (deactivate), so the Beacon visibly comes alive.
+- **Evidence.** Sets 1502-1506 exist (ORIGINAL CLIENT VERIFIED); only 1502 is a wake effect. What starts them is UNRESOLVED (map Kismet not read, [beacon-encounter.md](../re/beacon-encounter.md) UNRESOLVED table), so aggro as the trigger is RECONSTRUCTED.
 - **Changes.** Needs the NM-S03b aggro-cue mechanism and an established route to the client (the same open question as D-NM61). One row in the aggro table.
 - **Client patch.** No, if the route in D-NM61 is established; otherwise the row waits.
 
@@ -74,7 +74,7 @@ None is built. Each lists evidence, label, what it changes, and whether it needs
 - **Recommendation (PROPOSAL).** Option 2. A pillar that spins to face a player looks wrong, and an unrooted stationary body has no evidence behind it. This is the owner's call; nothing changes until it is made.
 - **Client patch.** No.
 
-Both D-NM60 and D-NM62 stay BlockedDecision (owner) in [work-packets-x6.md section 12](../work-packets-x6.md#12-decisions-raised-at-the-x6-gates) and the [README](README.md) decision table.
+Both D-NM60 and D-NM62 stay BlockedDecision (owner) in [work-packets-x6.md section 12](../work-packets-x6.md#12-decisions-raised-at-the-x6-gates) and the [README](../README.md) decision table.
 
 ## 5. NM-D28 re-scope
 
