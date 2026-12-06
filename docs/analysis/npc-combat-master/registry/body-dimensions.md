@@ -65,7 +65,7 @@ The Unas body is template 105 (`Unas_1`). Templates 106 to 110 and 132 to 137 ar
 - **Collision union with the origin.** The proxy unions the bounds box with the mesh origin. For bodies whose box starts above the floor (4, 69, 77, 78, 80 top, 81, 79), the half-height covers the floor to the box top, so it is larger than the box half-extent. For example, 4 has a box half-extent of 0.85 m (1.70 m tall) but a 1.72 m half-height. The X/Y radius is unchanged for every listed body, because every X and Y box range contains 0. This applies the B09 formula; no live cylinder was read (S).
 - **Twilla Tree 80** has two meshes, a bottom (`MOB_TwillaTree`) and an upper half ([re/twilla-upper-half.md](../re/twilla-upper-half.md)). Which mesh the composited proxy path (`0x00eb48e0`) measures is U, so both radii are given. The proposal columns use the bottom.
 - **Horden 72** has no row in [npc-completion.md](npc-completion.md) (that file says so), so it gets no link there. Its box origin is at Y −1.51 m, which may mean a long tail behind the root. Its forward axis was not checked by bones, so no reach proposal is given.
-- **Titan 79.** Its current reach of 7.2 m is the only row in `npc_melee_reach` (S, seeded by an earlier packet). Its forward axis is U (NY-54d), so no forward-extent proposal is given.
+- **Titan 79.** Its reach of 7.2 m was the only row in `npc_melee_reach` when this packet was written (S, seeded by an earlier packet); NM-B04 now stores it as reach 3.0 + body radius 4.2. Its forward axis is U (NY-54d), so no forward-extent proposal is given.
 - **Armoured humanoids (15, 24, 34, 105, 210, 211).** Columns 1 and 2 are the base reference mesh. The seed adds armour components, and whether they enlarge the composited bounds is UNRESOLVED (see the armour open item).
 
 ## Look-alike bodies
@@ -99,22 +99,24 @@ These pairs do **not** share values, despite looking alike:
 | Z | [being-eye-heights.md](../../../reverse-engineering/findings/being-eye-heights.md): mesh Z ranges per body set | cooked `Character` packages | O |
 | E | `body_sets.eye_height` in `db/resources/Visuals/Seed/body_sets.sql`, used as the LOS and attack origin | repo seed | C |
 | K1 | `NPC_MELEE_RANGE = 3.0` in `crates/cell-combat/src/cell/combat/threat/aggro.rs` | repo code | C |
-| K2 | `resources.npc_melee_reach`, seed `db/resources/Entities/Seed/npc_melee_reach.sql`: only row `(79, 7.2)`; loaded by `crates/cell-catalog/src/cell/spawner/npc_melee_reach.rs`, read by `npc_ai/melee_reach.rs` | repo seed and code | value S (seed comment), use C |
+| K2 | `resources.npc_melee_reach`, seed `db/resources/Entities/Seed/npc_melee_reach.sql`: at B15 time only row `(79, 7.2)`; NM-B04 seeded 22 per-body rows (79 is now `(79, 3.0, 4.2)`); loaded by `crates/cell-catalog/src/cell/spawner/npc_melee_reach.rs`, read by `npc_ai/melee_reach.rs` | repo seed and code | value S (seed comment), use C |
 | D | `COMBINED_RADII = 1.0` and `fn stop_distance` in `crates/cell-combat/src/cell/service/npc_ai/chase/policy.rs`; `ROUTE_END_REACHED = 1.0` | repo code | C |
 | N | `crates/entity/tests/castle_navmesh.rs:57` asserts agent radius 0.6 m and height 1.8 m for the castle.nav mesh (Castle Cellblock). The runtime radius is the `agent_radius` in each navmesh file header (`crates/entity/src/navigation/mod.rs:137`); meshes of other maps were not read (UNRESOLVED) | repo test and code | C |
 
 ## Server use
 
-This maps each quantity to the code constant it would replace. No code was changed by this packet. NM-B04 implements the per-body values; NM-B12 owns the separation acceptance; NM-T06 tests against these rows.
+This maps each quantity to the code constant it would replace. No code was changed by NM-B15. NM-B04 implements the per-body values; NM-B12 owns the separation acceptance; NM-T06 tests against these rows.
+
+NM-B04 (2026-12-05) applied quantities 2, 3 and 6 for 22 templates (`db/resources/Entities/Seed/npc_melee_reach.sql`); TEST ONLY / NOT TESTED LIVE.
 
 | Quantity | Constant or table it would replace | Where | Packet | Notes |
 |---|---|---|---|---|
 | 1 Visual dimensions | none (reference only) | n/a | NM-B04 | Feeds 2, 3 and 5; the server never draws |
-| 2 Collision extents | `COMBINED_RADII` (its "radius" half) | `npc_ai/chase/policy.rs` | NM-B04 | A per-body radius column (no such column exists today, in `entity_templates` or `body_sets`) |
-| 3 Effective melee reach | `NPC_MELEE_RANGE = 3.0`, and extending `resources.npc_melee_reach` beyond its one row | `threat/aggro.rs`; `npc_melee_reach.sql` | NM-B04 | One row per body from column 3's proposal, labelled R in the seed comment |
-| 4 Attack origin | `DEFAULT_EYE_HEIGHT = 1.5` (fallback) | `crates/cell-world/src/cell/space_manager/occlusion.rs` | NM-B04 | `body_sets.eye_height` already varies per body; only the fallback is universal |
-| 5 Navigation clearance | the per-mesh baked agent radius (0.6 m on castle.nav) | `navigation/mod.rs` (`NavMesh.agent_radius`), read from the mesh file | NM-B04 | Bodies marked `over` need a larger-radius query or a separate bake; that is a design call for NM-B04, not decided here |
-| 6 Stop distance | `COMBINED_RADII = 1.0` in `stop_distance`, and `ROUTE_END_REACHED = 1.0` | `npc_ai/chase/policy.rs` | NM-B04 | r_self + r_target, still capped by the ability's max range. For 79 the proposal exceeds the melee reach and ability 3500 has max range 0, so no ability cap applies; NM-B04 must cap the stop below reach. |
+| 2 Collision extents | `COMBINED_RADII` (its "radius" half) | `npc_ai/chase/policy.rs` | NM-B04 | Applied by NM-B04: column `npc_melee_reach.body_radius_m` (not a new table). |
+| 3 Effective melee reach | `NPC_MELEE_RANGE = 3.0`, and extending `resources.npc_melee_reach` beyond its one row | `threat/aggro.rs`; `npc_melee_reach.sql` | NM-B04 | Applied by NM-B04: reach_m + body_radius_m = this table's column 3 proposal; 79 keeps 7.2 m (3.0 + 4.2). |
+| 4 Attack origin | `DEFAULT_EYE_HEIGHT = 1.5` (fallback) | `crates/cell-world/src/cell/space_manager/occlusion.rs` | NM-B04 | No change (NM-B04): already per body; the 1.5 m fallback stays. |
+| 5 Navigation clearance | the per-mesh baked agent radius (0.6 m on castle.nav) | `navigation/mod.rs` (`NavMesh.agent_radius`), read from the mesh file | NM-B04 | Not applied by NM-B04: needs a per-body navmesh query or bake. Follow-up: new packet (proposed: per-body navigation clearance for bodies over the 0.6 m baked agent radius). |
+| 6 Stop distance | `COMBINED_RADII = 1.0` in `stop_distance`, and `ROUTE_END_REACHED = 1.0` | `npc_ai/chase/policy.rs` | NM-B04 | Applied by NM-B04 (`chase_stop_m`): the route goal is max(1.0, r + 0.25) capped at the reach (an ability min range above it still wins); the NPC holds where a fight tick first finds the target in reach. 79 uses its physics half-width 4.2 (stop 4.45 m < 7.2 m reach); its 9.25 m cylinder exceeds the reach and is UNRESOLVED for NM-V02. |
 | 7 NPC-to-NPC spacing | none today (no separation code); the live-DB `MIN_NPC_SPACING = 2.5` is spawn placement only | n/a | NM-B12 | r_a + r_b per pair; B10's spacing radii (71 1.15, 73 0.78, 75 1.72, 76 0.45 m) are an alternative from a different basis, and NM-B12 picks one |
 
 ## Open items (C15)
@@ -131,6 +133,7 @@ This maps each quantity to the code constant it would replace. No code was chang
 | Which Twilla mesh feeds the proxy | `not-searched-exhaustively` | Trace `0x00eb48e0` over a two-mesh composite |
 | Original attack origin socket | `not-searched-exhaustively` | The client code that picks the trace or projectile start for an NPC attack |
 | Runtime or map scale | `not-searched-exhaustively` (NM-B10) | Map placement reads for these templates |
+| 79 cylinder versus reach | UNRESOLVED | The S cylinder radius 9.25 m exceeds the 7.2 m melee reach; if the client blocks pawns at that radius, the Titan's melee never lands. Next source NM-V02 (lab) |
 
 ## Tested versus not
 

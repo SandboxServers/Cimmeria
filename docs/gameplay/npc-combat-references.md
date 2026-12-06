@@ -49,7 +49,7 @@ Reconstructed values stay RECONSTRUCTED until a client record names them.
   takes the first off-cooldown ability, so the lowest id is the primary attack
   and the rest are fallbacks (`ability_select.rs`). The Rust selector adds a
   reach gate the original never had. A melee ability (`is_ranged = false`) is
-  selectable only inside the creature's melee reach (`NPC_MELEE_RANGE`, 3 m, unless `resources.npc_melee_reach` has a row for its template: 7.2 m for the Titan, NX-32c): this is the TODO above
+  selectable only inside the creature's melee reach (`NPC_MELEE_RANGE`, 3 m, unless `resources.npc_melee_reach` has a row for its template (reach_m + body_radius_m, NM-B04; 7.2 m for the Titan, NX-32c): this is the TODO above
   `classifyHostileAbility`'s `return ABILITY_Usable`, implemented as
   `choose_npc_ability_within_reach`. Without it a melee auto-attack resolves
   to the 30 m ranged default, because `abilities.max_range` is the `0`
