@@ -2,7 +2,8 @@
 
 Each system is a row of the Summary Completion Matrix in docs/gap-analysis.md
 and has one `[[system]]` entry in systems.toml. RS-25 implements the system
-list and the "defined" state; the other states follow in later packets.
+list and the "defined" state; RS-26 adds "implemented" and "tested"; the other
+states follow in later packets.
 
 A state with no mapping is `unknown`, never `no`. States never imply one another.
 """
@@ -11,6 +12,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import subprocess
 import sys
 import tomllib
 
@@ -80,3 +82,90 @@ def defined_state(methods: list[str], protocol: dict | None) -> str:
     if not methods or protocol is None:
         return UNKNOWN
     return YES if all(method_in_protocol(m, protocol) for m in methods) else NO
+
+
+def _git(repo: pathlib.Path, *args: str) -> list[str]:
+    """Run git in `repo` and return its stdout lines. Exit 1 (no match) gives an empty list."""
+    proc = subprocess.run(
+        ["git", "-C", str(repo), *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
+    )
+    if proc.returncode not in (0, 1):
+        raise RuntimeError(f"git {' '.join(args)} failed: {proc.stderr.strip()}")
+    return proc.stdout.splitlines()
+
+
+def _method_name(entry: str) -> str:
+    """The Rust identifier of a `methods` entry: the part after the dot, if any."""
+    return entry.split(".", 1)[1] if "." in entry else entry
+
+
+def _rs_files(prefix: str, repo: pathlib.Path) -> list[str]:
+    """Tracked .rs files under one `paths` prefix."""
+    return [p for p in _git(repo, "ls-files", "--", prefix) if p.endswith(".rs")]
+
+
+def _method_files(name: str, repo: pathlib.Path) -> list[str]:
+    """Tracked Rust files under crates/ that contain the whole word `name`."""
+    return _git(repo, "grep", "-l", "-w", "-F", "-e", name, "--", "crates/*.rs")
+
+
+def implemented_state(entry: dict, repo: pathlib.Path = ROOT) -> tuple[str, list[str]]:
+    """Return the "implemented" state and its evidence (matched files) for one system.
+
+    `unknown` when both `paths` and `methods` are empty. Otherwise `yes` when every
+    path prefix has .rs files and every method name occurs in Rust source under
+    crates/, and `no` when one does not.
+    """
+    paths = entry.get("paths", [])
+    methods = entry.get("methods", [])
+    if not paths and not methods:
+        return UNKNOWN, []
+    ok = True
+    evidence: set[str] = set()
+    for prefix in paths:
+        files = _rs_files(prefix, repo)
+        ok = ok and bool(files)
+        evidence.update(files)
+    for method in methods:
+        files = _method_files(_method_name(method), repo)
+        ok = ok and bool(files)
+        evidence.update(files)
+    return (YES if ok else NO), sorted(evidence)
+
+
+def _is_test_fn(path: str, lineno: int, repo: pathlib.Path) -> bool:
+    """Whether the `fn` on `lineno` of `path` is a test: in a tests/ folder, or under #[test]/#[tokio::test]."""
+    if "tests" in pathlib.PurePosixPath(path).parts[:-1]:
+        return True
+    lines = (repo / path).read_text(encoding="utf-8", errors="replace").splitlines()
+    idx = lineno - 2
+    while idx >= 0 and lines[idx].lstrip().startswith("#["):
+        attr = lines[idx].strip()
+        if attr.startswith("#[test]") or attr.startswith("#[tokio::test"):
+            return True
+        idx -= 1
+    return False
+
+
+def tested_state(entry: dict, repo: pathlib.Path = ROOT) -> tuple[str, list[str]]:
+    """Return the "tested" state and its evidence (matched files) for one system.
+
+    `unknown` when `tests` is empty. Otherwise `yes` when some `fn <pattern>` for a
+    `tests` entry is a test function (tests/ folder or #[test]/#[tokio::test]),
+    and `no` when none is.
+    """
+    tests = entry.get("tests", [])
+    if not tests:
+        return UNKNOWN, []
+    matched: set[str] = set()
+    for pattern in tests:
+        for line in _git(repo, "grep", "-n", "-E", "-e", "fn " + pattern, "--", "*.rs"):
+            path, lineno, _text = line.split(":", 2)
+            if _is_test_fn(path, int(lineno), repo):
+                matched.add(path)
+    return (YES if matched else NO), sorted(matched)

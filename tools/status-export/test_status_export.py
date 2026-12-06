@@ -1,10 +1,92 @@
-"""Tests for status_export.py: the system list and the "defined" state."""
+"""Tests for status_export.py: the system list, the "defined" state and the
+"implemented" and "tested" states (on temp git repos)."""
 
 from __future__ import annotations
 
+import os
+import pathlib
+import shutil
+import stat
+import subprocess
+import tempfile
 import unittest
 
 import status_export as se
+
+
+def _remove_tree(path: str) -> None:
+    """rmtree that clears read-only git object files first (Windows)."""
+
+    def retry(func, target, _exc):
+        os.chmod(target, stat.S_IWRITE)
+        func(target)
+
+    shutil.rmtree(path, onerror=retry)
+
+
+def _make_repo(test: unittest.TestCase, files: dict[str, str]) -> pathlib.Path:
+    """Create a temp git repo with `files` (relative path -> text), all tracked by `git add`."""
+    root = pathlib.Path(tempfile.mkdtemp())
+    test.addCleanup(_remove_tree, str(root))
+    subprocess.run(["git", "-C", str(root), "init", "-q"], check=True, capture_output=True)
+    for rel, text in files.items():
+        path = root / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    subprocess.run(["git", "-C", str(root), "add", "-A"], check=True, capture_output=True)
+    return root
+
+
+class ImplementedTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = _make_repo(self, {
+            "crates/alpha/src/lib.rs": "pub fn handle_login() {}\n",
+            "tools/helper.rs": "fn handle_logout() {}\n",
+            "docs/notes.md": "no code here\n",
+        })
+
+    def test_implemented_yes(self):
+        entry = {"paths": ["crates/alpha"], "methods": ["Alpha.handle_login"]}
+        state, evidence = se.implemented_state(entry, self.repo)
+        self.assertEqual(state, se.YES)
+        self.assertEqual(evidence, ["crates/alpha/src/lib.rs"])
+
+    def test_implemented_no_when_method_missing_or_outside_crates(self):
+        # handle_logout exists only under tools/, outside the crates/ search scope.
+        entry = {"paths": ["crates/alpha"], "methods": ["Alpha.handle_login", "handle_logout"]}
+        self.assertEqual(se.implemented_state(entry, self.repo)[0], se.NO)
+
+    def test_implemented_no_when_path_has_no_rs_files(self):
+        entry = {"paths": ["docs"], "methods": []}
+        self.assertEqual(se.implemented_state(entry, self.repo)[0], se.NO)
+
+    def test_implemented_unknown_without_paths_or_methods(self):
+        self.assertEqual(se.implemented_state({"paths": [], "methods": []}, self.repo), (se.UNKNOWN, []))
+
+
+class TestedTest(unittest.TestCase):
+    def setUp(self):
+        self.repo = _make_repo(self, {
+            "crates/alpha/src/lib.rs": (
+                "#[test]\nfn check_login() {}\n"
+                "fn plain_helper() {}\n"
+                "#[tokio::test]\nasync fn check_async() {}\n"
+            ),
+            "crates/alpha/tests/flow.rs": "fn check_flow() {}\n",
+        })
+
+    def test_tested_yes_for_test_attributes_and_tests_folder(self):
+        state, evidence = se.tested_state({"tests": ["check_login", "check_async"]}, self.repo)
+        self.assertEqual(state, se.YES)
+        self.assertEqual(evidence, ["crates/alpha/src/lib.rs"])
+        self.assertEqual(se.tested_state({"tests": ["check_flow"]}, self.repo)[0], se.YES)
+
+    def test_tested_no_for_plain_fn(self):
+        # plain_helper has no #[test] attribute and is not under tests/.
+        self.assertEqual(se.tested_state({"tests": ["plain_helper"]}, self.repo), (se.NO, []))
+
+    def test_tested_unknown_without_tests(self):
+        self.assertEqual(se.tested_state({"tests": []}, self.repo), (se.UNKNOWN, []))
 
 
 class SystemsTest(unittest.TestCase):
