@@ -36,7 +36,15 @@ fn npc_hold(t0: Instant) -> Option<EncounterOwnership> {
     state
 }
 
-/// Reverting the first-hit tap (the `None` + Player arm) makes this fail: the
+/// The holder that `player_hold` creates: entity 1, player 10.
+fn holder_10() -> Holder {
+    Holder::Player {
+        entity_id: 1,
+        player_id: 10,
+    }
+}
+
+/// D-NM36: reverting the first-hit tap (the `None` + Player arm) makes this fail: the
 /// first player hit would not take the hold.
 #[test]
 fn first_player_hit_taps() {
@@ -47,13 +55,7 @@ fn first_player_hit_taps() {
         TapOutcome::Tapped
     );
     let own = state.expect("the first player hit takes the hold");
-    assert_eq!(
-        own.holder,
-        Holder::Player {
-            entity_id: 1,
-            player_id: 10
-        }
-    );
+    assert_eq!(own.holder, holder_10());
     assert_eq!(own.contributors.get(&10).map(|c| c.damage), Some(5.0));
 }
 
@@ -68,13 +70,7 @@ fn second_player_hit_only_contributes() {
         TapOutcome::Contributed
     );
     let own = state.expect("the hold stays");
-    assert_eq!(
-        own.holder,
-        Holder::Player {
-            entity_id: 1,
-            player_id: 10
-        }
-    );
+    assert_eq!(own.holder, holder_10());
     assert_eq!(own.contributors.get(&20).map(|c| c.damage), Some(7.0));
 }
 
@@ -101,13 +97,7 @@ fn player_hit_replaces_an_npc_hold() {
         TapOutcome::Replaced
     );
     let own = state.expect("the hold is kept");
-    assert_eq!(
-        own.holder,
-        Holder::Player {
-            entity_id: 1,
-            player_id: 10
-        }
-    );
+    assert_eq!(own.holder, holder_10());
     assert_eq!(own.tapped_at, t1);
     assert_eq!(own.contributors.get(&10).map(|c| c.damage), Some(4.0));
 }
@@ -123,13 +113,7 @@ fn npc_hit_never_replaces_a_player_hold() {
         TapOutcome::Ignored
     );
     let own = state.expect("the hold is kept");
-    assert_eq!(
-        own.holder,
-        Holder::Player {
-            entity_id: 1,
-            player_id: 10
-        }
-    );
+    assert_eq!(own.holder, holder_10());
 }
 
 /// Item 15: reverting the NPC-on-NPC guard (an NPC hit replacing an NPC hold)
@@ -246,14 +230,7 @@ fn credit_set_orders_owner_members_contributors_without_duplicates() {
         contributors_in_range: vec![(9, 90), (2, 20), (3, 30)],
         mode: None,
     };
-    let set = credit_set(
-        Holder::Player {
-            entity_id: 1,
-            player_id: 10,
-        },
-        &facts,
-    )
-    .expect("a player hold has a credit set");
+    let set = credit_set(holder_10(), &facts).expect("a player hold has a credit set");
     assert_eq!(set.owner, Some((1, 10)));
     assert_eq!(set.members, vec![(2, 20), (4, 40)]);
     assert_eq!(set.contributors, vec![(3, 30), (9, 90)]);
@@ -270,14 +247,7 @@ fn shared_mode_moves_contributors_into_members() {
         contributors_in_range: vec![(3, 30), (9, 90)],
         mode: Some(ExceptionMode::Shared),
     };
-    let set = credit_set(
-        Holder::Player {
-            entity_id: 1,
-            player_id: 10,
-        },
-        &facts,
-    )
-    .expect("a player hold has a credit set");
+    let set = credit_set(holder_10(), &facts).expect("a player hold has a credit set");
     assert_eq!(set.members, vec![(2, 20), (3, 30), (4, 40), (9, 90)]);
     assert!(set.contributors.is_empty());
 }
@@ -295,8 +265,10 @@ fn xp_shares_split_floor_per_recipient() {
     assert!(xp_shares(0, &set).is_empty());
 }
 
-/// R-OA-3: with the owner absent, the members split the base between them.
-/// With no recipients at all, the result is empty.
+/// R-OA-3: with the owner absent, the members split the base between them;
+/// with no recipients the result is empty. Reverting the `owner.is_some()`
+/// term in `xp_shares` (counting the owner anyway) makes the first assertion
+/// fail: 100 / 3 gives 33, not 50.
 #[test]
 fn xp_shares_owner_absent_splits_among_members() {
     let set = CreditSet {

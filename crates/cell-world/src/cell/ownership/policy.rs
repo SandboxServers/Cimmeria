@@ -25,14 +25,11 @@ pub fn on_damaging_hit(
     on_damaging_hit_in_squad(state, attacker, damage, now, false)
 }
 
-/// Apply one damaging hit (`damage` > 0, caller guarantees) to `state`, where
-/// `same_squad_as_holder` says whether a player attacker is in the holder's
-/// squad (items 1 and 9: a squad hit keeps a player hold alive).
-///
-/// `None` + Player -> a player hold, `Tapped`; `None` + Npc -> an NPC hold,
-/// `NpcHeld`. An NPC hold + Player -> `Replaced`. An NPC hold + Npc, or a player
-/// hold + Npc -> `Ignored`. A player hold + Player -> `Contributed`, refreshing
-/// `last_holder_damage` for the holder or a squad member.
+/// Apply one damaging hit (`damage` > 0, caller guarantees) to `state`.
+/// `same_squad_as_holder` says a player attacker is in the holder's squad
+/// (items 1 and 9: a squad hit keeps a player hold alive). A first hit taps
+/// (`NpcHeld` for an NPC); an NPC hold + Player is `Replaced`; any other NPC
+/// hit is `Ignored`; a player hold + Player is `Contributed`.
 pub fn on_damaging_hit_in_squad(
     state: &mut Option<EncounterOwnership>,
     attacker: Attacker,
