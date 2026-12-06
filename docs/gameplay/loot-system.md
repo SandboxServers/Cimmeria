@@ -2,7 +2,7 @@
 title: "Loot System"
 type: reference
 audience: engineers
-last_updated: 2026-09-28
+last_updated: 2026-12-06
 ---
 
 # Loot System
@@ -132,14 +132,7 @@ In Cimmeria the cell removes the entry and sends `GrantItem` with the corpse and
 
 Each `LootableItem` carries an `eligiblePlayerList` (a list of player DBIDs). If the list is non-empty, only players whose DBID appears in the list are shown that item when `sendLootList` runs. If the list is empty, any player can loot the item (free-for-all by default).
 
-Group loot mode constants are defined but not wired up:
-
-```python
-GROUP_LOOT_RoundRobin = 0
-GROUP_LOOT_FreeForAll = 1
-```
-
-The infrastructure for per-item eligibility is in place. The missing piece is population of `eligiblePlayerList` at loot generation time based on group membership and loot mode.
+Encounter ownership now populates the rights (NM-O03g, ruling R-OA-7; OWNER DECISION D-NM63; TEST ONLY / NOT TESTED LIVE). A corpse killed under a player-owned encounter carries `LootRights`, frozen at death from the kill's credit set: the owner, plus the owner's squad members in range when the owner is in a squad. Round Robin deals the corpse's items in list order to the eligible players sorted by `player_id`; Free For All, or no squad, assigns nothing. An assigned item opens to every eligible player after 30 s (the ownership expiry seed). A non-eligible player cannot open the corpse and gets a feedback line; a press on an item assigned to someone else is refused the same way. A corpse with no ownership state keeps the shared list. Detail and gaps: [encounter-ownership.md](encounter-ownership.md#loot-rights).
 
 ## Live Containers
 
@@ -195,7 +188,7 @@ self.interactionFlags |= Atrea.enums.INT_NormalLoot
 
 When a mob dies, it immediately generates its loot and sets the `INT_NormalLoot` interaction flag on itself. This flag makes the mob appear as lootable to nearby players. The loot handler is the `Lootable` interaction interface, which `SGWMob` implements.
 
-**Rust: NPC-only kills roll nothing (#1009).** When the killer is a plain NPC (NPC-vs-NPC combat; not a player, not a pet), `abilities::death::apply_death_transition` skips the roll, so the corpse gets no loot and no loot cursor, and writes `loot.drop event=skipped reason=npc_only_kill` instead. See [combat-system.md, NPC-vs-NPC kills pay nobody](combat-system.md#npc-vs-npc-kills-pay-nobody-1009).
+**Rust: NPC-only kills roll nothing (#1009).** When the killer is a plain NPC (NPC-vs-NPC combat; not a player, not a pet), `abilities::death::apply_death_transition` skips the roll, so the corpse gets no loot and no loot cursor, and writes `loot.drop event=skipped reason=npc_only_kill` instead. See [combat-system.md, NPC-vs-NPC kills pay nobody](combat-system.md#npc-vs-npc-kills-pay-nobody-1009). This holds only when no player owns the mob: if a player's hit owned it first, the loot rolls and the owner's rights apply, and only a kill under an NPC-only hold rolls nothing ([encounter-ownership.md](encounter-ownership.md#kill-credit-and-xp)).
 
 ---
 
@@ -243,13 +236,9 @@ This means enemies die and become lootable, but `randomizeLoot()` iterates over 
 
 1. **Populate loot tables** - Add drop entries to `resources.sql` for all existing entity templates. Define probabilities, quantity ranges, and item design IDs for each enemy type.
 
-2. **Wire group loot** - When a mob dies with a group participating in combat, assign `eligiblePlayerList` per `LootableItem` based on the group's loot mode (`RoundRobin` or `FreeForAll`).
+2. **Implement mission loot** - Extend the `loot` table with optional `mission_id`, `step_id`, and `objective_id` columns. Filter entries in `generateLoot()` against the looting player's active objectives.
 
-3. **Implement tapping** - Tie loot rights to the entity or group that dealt first damage or most damage. `SGWMob.tappedEntity` and `SGWMob.tappedSquad` fields exist but are not connected to loot eligibility.
-
-4. **Implement mission loot** - Extend the `loot` table with optional `mission_id`, `step_id`, and `objective_id` columns. Filter entries in `generateLoot()` against the looting player's active objectives.
-
-5. **Add XP on kill** - Mob death currently triggers loot generation but no experience grant. A `giveExperience()` call alongside `generateLoot()` in `SGWMob.onDead()` is the natural insertion point.
+3. **Add XP on kill** - Mob death currently triggers loot generation but no experience grant. A `giveExperience()` call alongside `generateLoot()` in `SGWMob.onDead()` is the natural insertion point.
 
 ---
 
@@ -259,6 +248,6 @@ This means enemies die and become lootable, but `randomizeLoot()` iterates over 
 |--------|------|--------------|
 | Inventory | `deprecated/python/cell/Inventory.py` | Receives looted items via `pickedUpItem()` and `addCash()` |
 | NPC AI | `deprecated/python/cell/SGWMob.py` | Triggers `generateLoot()` on death, sets loot interaction flag |
-| Tapping | `entities/defs/SGWMob.def` | Defines kill credit and loot rights fields (not yet implemented) |
-| Groups | Group system | Loot mode affects eligible player assignment (not yet implemented) |
+| Tapping | `entities/defs/SGWMob.def` | Defines kill credit and loot rights fields; the server uses `EncounterOwnership` instead, implemented (NM-O03g), TEST ONLY / NOT TESTED LIVE |
+| Groups | Group system | Loot mode decides the split, implemented (NM-O03g), TEST ONLY / NOT TESTED LIVE |
 | Missions | Mission system | Mission-gated loot requires objective filtering (not yet implemented) |

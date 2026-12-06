@@ -328,6 +328,7 @@ Status key: **CW** = Confirmed Working, **NT** = Needs Test, **IM** = Implemente
 
 **Key concepts**: AI state machine (12 states), threat table, aggro radius, three-bucket ability selection, aggression system, `LEASH_DISTANCE = 50`
 **RE doc**: [npc-ai.md](npc-ai.md)
+**Kill credit and loot rights**: [encounter-ownership.md](encounter-ownership.md)
 
 ---
 

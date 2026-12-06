@@ -361,6 +361,7 @@ Per-system breakdowns of game mechanics, derived from RE analysis, entity defini
 | [npc-combat-references.md](gameplay/npc-combat-references.md) | The four NPC combat reference pipelines and how to add a combat profile | Complete |
 | [spawn-system.md](gameplay/spawn-system.md) | Spawn regions, spawn sets, population management, respawn timers | Complete |
 | [loot-system.md](gameplay/loot-system.md) | Loot generation algorithm, loot tables, eligibility rules | Complete |
+| [encounter-ownership.md](gameplay/encounter-ownership.md) | Who gets kill credit, XP, quest credit and loot when a player-owned NPC dies; the 30 s / 150 m seed rules, NPC hold, known gaps (TEST ONLY / NOT TESTED LIVE) | Phase 0 |
 | [progression-system.md](gameplay/progression-system.md) | XP curves, leveling, stat growth, training points, applied science | Complete |
 | [cinematic-system.md](gameplay/cinematic-system.md) | Kismet/Matinee sequences: stargate animations, ring transport, ability VFX, console activations, camera control | Complete |
 | [ring-transport-system.md](gameplay/ring-transport-system.md) | Ring transporter mechanics: 8-state FSM, activation flow, multi-player sync, Kismet integration | Complete |

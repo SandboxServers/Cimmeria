@@ -237,7 +237,7 @@ NPCs fight each other when their factions say so. The 44 x 44 faction reaction t
 
 **Fighting.** Nothing is special once the NPC is Fighting: threat, target selection, the three-bucket ability pick, cover, chase, the leash and the walk home are the ones used against players, keyed by entity id. A shot NPC takes threat on its NPC attacker through `combat::generate_threat` and fights back, and a threat table can hold players and NPCs together; the top threat wins. An NPC fight puts no player in combat. Same-room assist (NA14) stays player-only: an NPC-on-NPC engagement recruits nobody, so a standoff does not ripple.
 
-**Deaths.** An NPC that dies to anyone leaves every other NPC's threat list at the moment of death (`npc_ai::purge_dead_target_from_threat`, the NA24 purge extended from players to NPCs), and each NPC whose list runs dry starts home. An NPC killed by another NPC's turn gets no turn of its own in that tick: the dispatcher re-reads each NPC's state before its turn and skips a corpse, and runs the state an NPC is in now rather than the one it had when the tick began (logged as `npc_ai event=state_changed_mid_tick` at DEBUG). Before, a corpse ran a Fighting turn, found its cleared threat list and walked home, from Dead to Leashing. Respawn and one-shot rules are unchanged. Credit stays with the killing blow: an NPC-only kill (the killer is a plain NPC, not a pet) rolls no loot, pays no XP and fires no `EntityDeath`, so no kill objective moves ([abilities ADR decision 32](../architecture/abilities-and-effects-decisions-23-33.md#32-npc-vs-npc-an-npcs-area-ability-hits-the-npcs-it-would-target-and-an-npc-only-kill-pays-nobody-1009)). A player's own kills pay as always.
+**Deaths.** An NPC that dies to anyone leaves every other NPC's threat list at the moment of death (`npc_ai::purge_dead_target_from_threat`, the NA24 purge extended from players to NPCs), and each NPC whose list runs dry starts home. An NPC killed by another NPC's turn gets no turn of its own in that tick: the dispatcher re-reads each NPC's state before its turn and skips a corpse, and runs the state an NPC is in now rather than the one it had when the tick began (logged as `npc_ai event=state_changed_mid_tick` at DEBUG). Before, a corpse ran a Fighting turn, found its cleared threat list and walked home, from Dead to Leashing. Respawn and one-shot rules are unchanged. Credit follows encounter ownership: the first player's damaging hit owns the NPC, and the owner (and the owner's squad in range) is credited whoever lands the killing blow. An NPC that hits first only holds the encounter until a player hits; a kill under that hold pays nobody, like an NPC-only kill (#1009), which rolls no loot, pays no XP and fires no `EntityDeath`, so no kill objective moves. OWNER DECISION D-NM63 (2026-12-06); TEST ONLY / NOT TESTED LIVE ([abilities ADR decision 32](../architecture/abilities-and-effects-decisions-23-33.md#32-npc-vs-npc-an-npcs-area-ability-hits-the-npcs-it-would-target-and-an-npc-only-kill-pays-nobody-1009)). A player's own kills pay as always.
 
 **No-witness warnings need a player present (DA-F2).** NPCs fighting with nobody in AoI drop every method they send by design: there is no client to draw it. The two "nobody saw it" WARNs on the NPC path, `abilities.wire event=wire_npc_no_witnesses` (an NPC's `onStatUpdate`, `onStateFieldUpdate` or property update with no witness) and `abilities.sequence outcome=no_witnesses` (an NPC's attack `onSequence` with no witness), are therefore written only when a player is present. One rule decides it, `SpaceManager::player_present(entity, counterpart)` in `cell-world` (`space_manager/player_presence.rs`). Both WARNs fire only once the witness list came back empty. A player is present when:
 
@@ -419,17 +419,17 @@ See [weapon-ammo-reload.md](weapon-ammo-reload.md) for the full ammo and reload 
 
 ## Tapping System (Kill Credit)
 
-These properties are defined in `SGWMob.def` but have no Python implementation:
+**Encounter ownership** (NM-O03a..h, OWNER DECISION D-NM63; TEST ONLY / NOT TESTED LIVE). `tappedEntity`, `tappedSquad` and `tappedSquadMembers` stay unused; the server keeps an `EncounterOwnership` extension instead. Full reference: [encounter-ownership.md](encounter-ownership.md); design: [design/encounter-ownership.md](../analysis/npc-combat-master/design/encounter-ownership.md).
 
-| Property | Type | Purpose |
-|----------|------|---------|
-| `tappedEntity` | INT32 | Entity ID with loot and XP rights |
-| `tappedSquad` | INT32 | Squad ID with loot and XP rights |
-| `tappedSquadMembers` | ARRAY<INT32> | Individual members of the tapped squad |
+- **Rule.** The first player hit that takes health or focus owns the NPC. Misses, heals and buffs do not; a pet counts as its owner; damage share and the last hit never move it.
+- **Release.** 30 s (seed) with no holder-squad damage and no owner or squad member within 150 m (seed); always at a leash and at respawn. Owner death does not release it.
+- **Credit.** The owner, and the owner's squad members within range at the kill, whoever lands the blow. An NPC hold (an NPC hit first) pays nobody until a player hits.
+- **XP.** floor(base / n) over the owner and in-range squad members.
+- **Quest.** The owner gets every `EntityDeath` chain; squad members and in-range contributors get mission-gated chains only.
+- **Loot.** Rights are frozen at death from the credit set (NM-O03g): owner and squad, per the squad loot mode.
+- **Display.** None: the state is server-only, no client sees it and no aggression value changes (D-NM38).
 
-Tapping determines who receives loot drops and XP when the mob dies. Currently, loot generation on death runs without any tap check — all loot goes to whoever triggered the death event.
-
-Since NPC-vs-NPC combat (#1009) a kill whose killer is a plain NPC rolls no loot at all, and pays no XP or mission credit: see [NPC-vs-NPC combat](#npc-vs-npc-combat-1009).
+Known gaps: [encounter-ownership.md § Known gaps](encounter-ownership.md#known-gaps).
 
 ---
 
@@ -718,7 +718,7 @@ Cell methods `addBehaviorSet(name)` and `removeBehaviorSet(name)` are declared f
 | Ability classification | DONE | Type/targeting/cooldown/ammo checks |
 | Ammo management | DONE | Load on spawn, consume per shot, auto-reload |
 | Combat exit | DONE | Threat empty -> Leashing (walk home) -> Idle, with the player-side combat drain. Python went Idle in place; NA12 diverges on purpose because Rust NPCs move (D-NA03). |
-| Loot on death | DONE | Loot table referenced, no tap check |
+| Loot on death | DONE | owner and squad loot rights (NM-O03g) |
 | Aggression override | DONE (broadcast; timed revert still unported) | NA13: override (seed `spawnlist.aggression_override`, content, console), else the faction reaction. NA33: broadcast to witnesses on change and replayed on AoI entry. No timed revert (`overrideAggression`'s scheduled-revert helper, not ported); see [Wire: broadcast to witnesses](#wire-broadcast-to-witnesses-na33-d-na16). |
 | lookAt() rotation | DONE | Mob faces target during combat |
 | Leashing state | DONE | NA12: NPC-to-spawn leash radius with hysteresis and a per-template `leash_distance`, walk home with evade, heal / facing / cooldown reset on arrival, snap only as a fallback, player combat drained, 5 s re-aggro suppression. See [Leash and reset](#leash-and-reset-na12). |
@@ -744,7 +744,7 @@ Cell methods `addBehaviorSet(name)` and `removeBehaviorSet(name)` are declared f
 | NPC movement speed | PARTIAL | `move_speed` is per template: `entity_templates.move_speed`, defaulting to `0.6` units per 100 ms tick (6 units/sec) when NULL (Col. Marsh is `0.9`). `npc_movement_tick` scales it by the movement-speed stat (`effective_move_speed`). It never varies by AI state, so a leash walk home, a patrol and a chase all move at the same speed. No movement type reaches the client (see the `setMovementType` row above); the client picks the gait from the `EntityMoved` velocity. The seed has per-world speeds (`resources.worlds.walk_speed` ≈ 2.069, `run_speed` = 8.125) that nothing reads for NPCs. |
 | Mob group coordination | NOT IMPL | mobGroup property, mobJoinGroup() declared; deferred. |
 | Behavior event sets | NOT IMPL | addBehaviorSet/removeBehaviorSet declared; deferred. |
-| Tapping (kill credit) | NOT IMPL | Not implemented; design in `docs/analysis/npc-combat-master/design/encounter-ownership.md` (NM-O02), implementation NM-O03. |
+| Tapping (kill credit) | DONE (TEST ONLY / NOT TESTED LIVE) | NM-O03a..h; design/encounter-ownership.md |
 | Group mate threat assist | NOT IMPL | Methods declared, no logic. |
 
 ## Projectile travel
