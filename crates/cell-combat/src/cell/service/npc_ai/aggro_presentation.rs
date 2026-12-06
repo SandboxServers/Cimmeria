@@ -3,7 +3,7 @@
 //! `resources.npc_aggro_presentation`.
 //!
 //! The table is loaded at startup into [`NpcAggroPresentation`]. NM-S03b
-//! ships no rows, so nothing is sent until NM-S03c adds them.
+//! shipped the runtime with no rows; NM-S03c seeds them.
 
 use std::collections::HashMap;
 

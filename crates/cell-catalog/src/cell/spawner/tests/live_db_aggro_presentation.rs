@@ -26,7 +26,7 @@ mod live_db {
 
     use crate::test_support::require_db_or_skip;
 
-    /// Templates seeded by NM-S03c (registry/aggro-donors.md § 6). S03c-2 and S03c-3 extend it.
+    /// The 83 templates seeded by NM-S03c (registry/aggro-donors.md § 6), in ascending order.
     const DONOR_TEMPLATES: &[i32] = &[
         15, 24, 34, 35, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99,
         100, 101, 102, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125,
