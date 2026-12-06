@@ -194,9 +194,7 @@ fn a_full_ring_returns_the_straight_goal() {
     assert_eq!(spread_goal(goal, &v(0.0, 0.0), 0.5, &others, None), goal);
 }
 
-/// Revert proof: changing either constant fails the pinned values. Also keeps
-/// `DEFAULT_BODY_RADIUS` and `SEPARATION_SCAN_M` used in test builds, which
-/// the `cfg_attr` on `mod policy` does not cover.
+/// Revert proof: changing either constant fails the pinned values.
 #[test]
 fn contract_constants_hold() {
     assert_eq!(DEFAULT_BODY_RADIUS, 0.5);

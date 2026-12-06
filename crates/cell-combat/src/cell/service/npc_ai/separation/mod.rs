@@ -81,6 +81,9 @@ pub(super) fn spread_chase_goal(
     target_pos: &Vector3,
     goal: Vector3,
 ) -> Vector3 {
+    if horizontal_distance(&goal, target_pos) > policy::SPREAD_MAX_RING {
+        return goal;
+    }
     let others: Vec<Body> = neighbours(space_mgr, npc_id, target_id)
         .into_iter()
         .map(|(_, claimed)| claimed)

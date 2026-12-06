@@ -66,11 +66,11 @@ Pairs: 0-1 3.95, 0-2 2.59, 0-3 1.95, 1-2 1.80, 1-3 4.35, 2-3 3.72 m. No pair is 
 
 Convergence Case B: before B12, the Jaffa stacked at 0.00 m. After: no stack; the nearest Jaffa stops at 1.00 m. Which Jaffa plans first is random per process (HashMap walk in `ai_driven_npc_entity_ids`), so observed modes were [1, 1, 1], [1, 1, 1.32] and [3.0, 1, 1.32]; the pin is on the nearest.
 
-B12b rows (`stationary_neighbour`, `inside_the_player`, `two_overlapping`): the tests ran and passed (18 `separation` tests after the review fix), but the printed distances are not in the B12b reports, so they are not copied here.
+B12b rows (`stationary_neighbour`, `inside_the_player`, `two_overlapping`): the tests ran and passed, but the printed distances are not in the B12b reports, so they are not copied here.
 
 Revert proofs. Reviewer-run: `holds = false` fails `stationary_neighbour`; `in_flight` forced false fails both new B12b live tests; the straight goal fails only `queue_spreads_at_plan_time`. Coder-run, not re-run by a reviewer: ring + 1.0 fails `queue_spreads_at_plan_time` plus four unit tests. Coder-reported, reconstructed from earlier notes, not re-run (NOT TESTED LIVE): removing the fight.rs insertion fails the new B12b tests and Case B; flipping the id priority fails `the_higher_id_yields`. Known gap: an always-true `cooldown_elapsed` fails only the unit test, not the live move bound.
 
-Counts at the last review: 22 `separation` live-DB, 3 `convergence`, 981 `cimmeria-cell`, 1099 `cimmeria-cell-combat`.
+Counts at the last review: 22 tests match the `separation` filter (15 unit, 7 live-DB), 3 `convergence`, 981 `cimmeria-cell`, 1099 `cimmeria-cell-combat`.
 
 ## V02 rows
 

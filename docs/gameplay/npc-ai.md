@@ -696,9 +696,13 @@ The Python reference implemented none of this. The Rust server does (NA22); the 
 
 Cell methods `addBehaviorSet(name)` and `removeBehaviorSet(name)` are declared for runtime modification of the active event sets. No behavior set logic is implemented.
 
+---
+
 ## Mob Groups (Not Implemented)
 
 `mobGroup` property and `mobJoinGroup()` cell method are defined for coordinating multiple mobs as a unit. This would enable pack behavior (all members assist when one is attacked), coordinated patrol paths, and shared threat lists. No group logic is implemented.
+
+---
 
 ## Implementation Status Summary
 
