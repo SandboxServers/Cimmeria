@@ -25,7 +25,7 @@ pub(super) async fn load(
     let (settings, exceptions) = match read(pool).await {
         Ok((expiry_secs, range_m, rows)) => (
             OwnershipSettings {
-                expiry: Duration::from_secs_f32(expiry_secs),
+                expiry: expiry_from_secs(expiry_secs),
                 range_m,
             },
             OwnershipExceptions(
@@ -61,4 +61,17 @@ fn exception_mode(mode: &str) -> Option<ExceptionMode> {
         "scripted" => Some(ExceptionMode::Scripted),
         _ => None,
     }
+}
+
+/// The expiry as a Duration; NaN, infinite or overflowing values fall back to the default with a WARN.
+pub(super) fn expiry_from_secs(secs: f32) -> Duration {
+    Duration::try_from_secs_f32(secs).unwrap_or_else(|_| {
+        tracing::warn!(
+            target: "npc.ownership",
+            event = "ownership_settings_invalid",
+            expiry_secs = secs,
+            "encounter ownership expiry is not a valid duration; using the 30 s default"
+        );
+        OwnershipSettings::default().expiry
+    })
 }

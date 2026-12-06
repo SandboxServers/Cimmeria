@@ -42,9 +42,10 @@ mod live_db {
         );
     }
 
-    /// Reverting the single-row guarantee (a second settings row, or the row's
-    /// id moved off 1) makes one of the two counts differ from 1, so this test
-    /// fails.
+    /// Reverting the settings seed (deleting the row) makes both counts 0, so this
+    /// test fails; test 1 alone would not notice, because the loader falls back
+    /// to the 30 s / 150 m defaults when the row is missing. The table's PRIMARY
+    /// KEY and CHECK (id = 1) already forbid a second row or an id other than 1.
     #[tokio::test]
     async fn live_db_ownership_settings_has_exactly_one_row() {
         let pool = require_db_or_skip!();
