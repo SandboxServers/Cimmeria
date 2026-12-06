@@ -68,6 +68,7 @@ mod live_db {
             tables,
             [
                 "deployables",
+                "encounter_ownership_exception",
                 "entity_interactions",
                 "npc_ability_presentation",
                 "npc_aggro_presentation",
@@ -106,6 +107,7 @@ mod live_db {
             }};
         }
         mirror!("deployables");
+        mirror!("encounter_ownership_exception");
         mirror!("entity_interactions");
         mirror!("npc_ability_presentation");
         mirror!("npc_aggro_presentation");

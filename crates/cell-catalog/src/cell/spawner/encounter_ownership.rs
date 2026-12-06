@@ -53,7 +53,7 @@ pub async fn load_encounter_ownership_exceptions(
             tracing::warn!(
                 target: "npc.ownership",
                 event = "ownership_exception_scripted_unsupported",
-                template_id,
+                template_id, // nt:id-only the loader reads no template name; the id is the key
                 "scripted encounter ownership exception is not supported; the ownership runtime does not act on it"
             );
         }

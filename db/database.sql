@@ -280,7 +280,6 @@
 -- Encounter ownership exceptions (NM-O03b): the FK to entity_templates needs its
 -- primary key, so this table loads after _primary_keys.sql (as ammo_item_types does).
 \ir resources/Entities/Tables/encounter_ownership_exception.sql
-\ir resources/Entities/Seed/encounter_ownership_exception.sql
 
 \ir resources/_functions.sql
 
@@ -353,6 +352,8 @@
 \ir resources/Entities/Seed/entity_templates_tollana.sql
 \ir resources/Entities/Seed/entity_templates_union_omega.sql
 \ir resources/Entities/Seed/entity_templates_sgc_w1_union.sql
+-- Encounter ownership exceptions (NM-O03b): the FK needs the template rows above.
+\ir resources/Entities/Seed/encounter_ownership_exception.sql
 \ir resources/Entities/Seed/monikers.sql
 \ir resources/Entities/Seed/npc_ability_presentation.sql
 \ir resources/Entities/Seed/npc_aggro_presentation.sql
