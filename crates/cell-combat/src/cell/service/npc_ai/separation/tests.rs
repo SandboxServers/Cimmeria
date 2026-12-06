@@ -13,7 +13,7 @@ fn hd(a: &Vector3, b: &Vector3) -> f32 {
     (a.x - b.x).hypot(a.z - b.z)
 }
 
-/// Revert proof: `- OVERLAP_TOLERANCE` in `overlaps` makes 0.9 m clear.
+/// Revert proof: `OVERLAP_TOLERANCE` of 0.0 makes 0.96 m overlap; a tolerance of 0.1 makes 0.94 m clear.
 #[test]
 fn touching_bodies_are_clear() {
     let other = Body {
@@ -22,6 +22,8 @@ fn touching_bodies_are_clear() {
     };
     assert!(is_clear(&v(1.0, 0.0), 0.5, &[other]));
     assert!(!is_clear(&v(0.9, 0.0), 0.5, &[other]));
+    assert!(is_clear(&v(0.96, 0.0), 0.5, &[other]));
+    assert!(!is_clear(&v(0.94, 0.0), 0.5, &[other]));
 }
 
 /// Revert proof: a wrong bearing or step breaks the first two candidates.
