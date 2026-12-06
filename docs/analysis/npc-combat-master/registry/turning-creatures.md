@@ -183,7 +183,7 @@ Body class is read from the limb bone names, which are noted in each row. A clas
   - Known limitation. ORIGINAL CLIENT VERIFIED (lengths); the link to the report is STRONGLY INFERRED.
 - **Other clips:** Spawn 1.167, mAttack1 2.133, RAttack1 2.167, Hit 0.2, Hit2 0.733, Death1 2.467, Death2 3.433.
 - **Body set:** `MOB_AncientDrone_BS` [35].
-- **Whole mesh rotates:** yes. On the server, the yaw cap (`turn_rate.rs`) gives at most about 0.19 rad per 100 ms row (CURRENT CIMMERIA IMPLEMENTATION); NM-T01 answers the client side (the filter extrapolates yaw from the previous row, with no clamp and no snap; [remote-yaw-filter.md](../re/remote-yaw-filter.md) Q1-Q4, ORIGINAL CLIENT VERIFIED), and the client does not apply `RotationRate` to a remote pawn (Q5, STRONGLY INFERRED). The choice between a server fix and a client patch is D-NM34 (open owner decision).
+- **Whole mesh rotates:** yes. On the server, the yaw cap (`turn_rate.rs`) gives at most about 0.19 rad per 100 ms row (CURRENT CIMMERIA IMPLEMENTATION); NM-T01 answers the client side (the filter extrapolates yaw from the previous row, with no clamp and no snap; [remote-yaw-filter.md](../re/remote-yaw-filter.md) Q1-Q4, ORIGINAL CLIENT VERIFIED), and the client does not apply `RotationRate` to a remote pawn (Q5, STRONGLY INFERRED). The choice between a server fix and a client patch was D-NM34 (answered 2026-12-05: server first; NM-T06a holds the pre-turn).
 
 ### 2.9 Templates 69 and 1396 (lineup 1565), Goa'uld drone (Malfunctioning Drone): hover
 
