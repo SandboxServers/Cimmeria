@@ -143,7 +143,7 @@ NM-A07 mapped the seven sync hypotheses (H1 to H7) from the 2026-11-29 sync note
 | Server cause of near-duplicate position updates (H1) | NY-53p, folded into NM-G03 (lab); the send-order half, NY-53n, is NM-A02 (merged) | Open |
 | Refused one-shot behaviour (Q1), cancel on second sequence (Q5), facing update during a sequence (Q6), `SpeedSound` and melee KD delay values, drain delay of the combat queue | None assigned in the sources read for this page | Unresolved; each needs a decompile or a lab probe, and each is a candidate for a new packet |
 | Which AnimNotify, if any, fires the impact in the NPC scripts not read | NM-C09 (per-row fire-sound trigger notes) | Open |
-| Aggro cue: an NPC entering combat gets one onSequence from its template's row (NM-S03b runtime, D-NM57) | NM-S03b (runtime, merged as TEST ONLY), NM-S03c (rows) | Runtime only: no rows, so no NPC plays it yet. The cue row is STRONGLY INFERRED from the S03a donor record and NOT TESTED LIVE |
+| Aggro cue: an NPC entering combat gets one onSequence from its template's row (NM-S03b runtime, D-NM57) | NM-S03b (runtime, TEST ONLY), NM-S03c (rows) | Runtime only: no rows, so no NPC plays it yet. The cue row is STRONGLY INFERRED from the S03a donor record and NOT TESTED LIVE |
 
 The state column was true on `origin/main` 4a2a98e99: no projectile-travel table or per-ability scheduler exists in `crates/` (grep for `projectile_travel` finds nothing). Re-check it before relying on it.
 
