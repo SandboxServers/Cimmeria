@@ -109,7 +109,7 @@ These pairs do **not** share values, despite looking alike:
 
 This maps each quantity to the code constant it would replace. No code was changed by NM-B15. NM-B04 implements the per-body values; NM-B12 owns the separation acceptance; NM-T06 tests against these rows.
 
-NM-B04 (2026-12-05) applied quantities 2, 3 and 6 for 22 templates (`db/resources/Entities/Seed/npc_melee_reach.sql`); TEST ONLY / NOT TESTED LIVE.
+NM-B04 (2026-12-05) applied quantities 2, 3 and 6 for 22 templates (`db/resources/Entities/Seed/npc_melee_reach.sql`); TEST ONLY / NOT TESTED LIVE. NM-B12 (2026-12-06) applied quantity 7 (RECONSTRUCTED, D-NM31); TEST ONLY / NOT TESTED LIVE.
 
 | Quantity | Constant or table it would replace | Where | Packet | Notes |
 |---|---|---|---|---|
@@ -119,7 +119,7 @@ NM-B04 (2026-12-05) applied quantities 2, 3 and 6 for 22 templates (`db/resource
 | 4 Attack origin | `DEFAULT_EYE_HEIGHT = 1.5` (fallback) | `crates/cell-world/src/cell/space_manager/occlusion.rs` | NM-B04 | No change (NM-B04): already per body; the 1.5 m fallback stays. |
 | 5 Navigation clearance | the per-mesh baked agent radius (0.6 m on castle.nav) | `navigation/mod.rs` (`NavMesh.agent_radius`), read from the mesh file | NM-B04 | Not applied by NM-B04: needs a per-body navmesh query or bake. Follow-up: new packet (proposed: per-body navigation clearance for bodies over the 0.6 m baked agent radius). |
 | 6 Stop distance | `COMBINED_RADII = 1.0` in `stop_distance`, and `ROUTE_END_REACHED = 1.0` | `npc_ai/chase/policy.rs` | NM-B04 | Applied by NM-B04 (`chase_stop_m`): the route goal is max(1.0, r + 0.25) capped at the reach (an ability min range above it still wins); the NPC holds where a fight tick first finds the target in reach. 79 uses its physics half-width 4.2 (stop 4.45 m < 7.2 m reach); its 9.25 m cylinder exceeds the reach and is UNRESOLVED for NM-V02. |
-| 7 NPC-to-NPC spacing | none today (no separation code); the live-DB `MIN_NPC_SPACING = 2.5` is spawn placement only | n/a | NM-B12 | r_a + r_b per pair; B10's spacing radii (71 1.15, 73 0.78, 75 1.72, 76 0.45 m) are an alternative from a different basis, and NM-B12 picks one |
+| 7 NPC-to-NPC spacing | `npc_ai/separation/` (NM-B12): r_a + r_b per pair with the quantity-2 radii, 0.5 m with no row, 0.25 m for the player | `npc_ai/separation/` | NM-B12 | Applied by NM-B12. B10's spacing radii (71 1.15, 73 0.78, 75 1.72, 76 0.45 m) were not used: the collision radii are already the chase-stop basis (R-B12-5). Live check: NM-V02 (V02-C). |
 
 ## Open items (C15)
 
