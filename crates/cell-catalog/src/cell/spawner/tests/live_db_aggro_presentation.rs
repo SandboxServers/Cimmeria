@@ -16,6 +16,9 @@
 //!
 //! Revert proof (NM-S03c-2): the `1372` row was deleted. Test 4 then failed on
 //! the template set, and the seed was restored byte for byte.
+//!
+//! Revert proof (NM-S03c-3): the `112` row was deleted. Test 4 then failed on
+//! the template set, and the seed was restored byte for byte.
 mod live_db {
     use std::collections::BTreeSet;
 
@@ -25,8 +28,11 @@ mod live_db {
 
     /// Templates seeded by NM-S03c (registry/aggro-donors.md § 6). S03c-2 and S03c-3 extend it.
     const DONOR_TEMPLATES: &[i32] = &[
-        15, 24, 146, 148, 151, 152, 169, 170, 171, 181, 182, 183, 184, 185, 186, 218, 222, 223,
-        1341, 1372, 1375, 1376, 1377, 1395,
+        15, 24, 34, 35, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99,
+        100, 101, 102, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125,
+        126, 127, 128, 129, 130, 131, 138, 139, 142, 143, 144, 146, 148, 151, 152, 169, 170, 171,
+        181, 182, 183, 184, 185, 186, 200, 202, 203, 208, 218, 221, 222, 223, 1340, 1341, 1342,
+        1343, 1372, 1375, 1376, 1377, 1380, 1381, 1395,
     ];
     /// The one donor pair: set 792 'Signal rally source', event 1001 (sequence 1845, xSignalRally).
     const DONOR_PAIR: (i32, i32) = (792, 1001);

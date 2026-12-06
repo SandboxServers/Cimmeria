@@ -7,7 +7,7 @@
 ## Summary
 
 - **One family has a `send` row: Human (template 24 and the humanoid bodies that share its AnimSets).** The donor is the existing event set 792 ("Signal rally source"), event 1001, sequence 1845, which plays only the `xSignalRally` body clip (no sound, no particle). The route is conditional: `xSignalRally` is present in the `HM_` animation package (§ 5), so it stays `send` only if the NPC body also loads the `Generic` AnimSet that holds it (open item 1); otherwise it becomes `wait-V00` and NM-S03b's gate (at least one `send` row) is not met. Label STRONGLY INFERRED: the seed rows are exact, but that the clip is present in the NPC body's loaded AnimSets, and that a rally gesture reads as aggro, are both untested.
-- **Jaffa** gets the same donor as a **candidate**, route `send`: `xSignalRally` is present in `JM_` and `JF_` (§ 5), with the same open NPC-body AnimSet check. **Goa'uld** (210, 1404, 1545) falls to `wait-V00`: `xSignalRally` is absent from `GM_` and `GF_` (§ 5).
+- **Jaffa** gets the same donor, route `send`, seeded by NM-S03c-3 (§ 6): `xSignalRally` is present in `JM_` and `JF_` (§ 5), with the same open NPC-body AnimSet check. **Goa'uld** (210, 1404, 1545) falls to `wait-V00`: `xSignalRally` is absent from `GM_` and `GF_` (§ 5).
 - **The equip-cue question is not closed: no evidence that the client plays it.** The documented body of `UpdateCombatStanceWeaponSet` swaps the mesh's AnimSets and re-resolves the AnimTree and shows no weapon-Kismet draw cue. The headless decompile of its callees `0x00e79fc0` and `0x00608320` (§ 2) shows no Kismet or sequence call in either body, but `0x00608320` makes an unresolved virtual call and two functions called by `0x00e79fc0` were not decompiled. STRONGLY INFERRED, not ORIGINAL CLIENT VERIFIED. Human, Jaffa and Goa'uld are therefore not `own` with route already sent. See § 2.
 - **Every non-humanoid family is `stance-only`**, because no cooked (event set, event) pair plays a creature clip, and D-NM39 forbids a human clip or sound on a creature. Two of them have a clip that could be the source of a new sequence (ScavDog, Straegis Beacon); those are the D-NM61 rows.
 - **D-NM61 is not decided here.** It is recorded as `BlockedDecision (owner)` in § 4.
@@ -33,7 +33,7 @@ Seed lookups (CURRENT CIMMERIA IMPLEMENTATION): set 792 name `event_sets.sql`; s
 | Family (templates) | Presentation | Set, event, sequence | Plays | Donor and package | Compatibility | Rationale | Route | Label |
 |---|---|---|---|---|---|---|---|---|
 | Human (faction-10 human templates with an ability set, checked per template in § 6) Seeded by NM-S03c-1 (24) and NM-S03c-2 (the other 23, § 6); set 792 event 1001; NOT TESTED LIVE. | `donor` | 792, 1001, 1845 | `xSignalRally` body one-shot, nothing else | the avatar clip itself; humanoid NPC bodies borrow the avatar AnimSets (`NPC_Human` holds no sequences, S01 § 3.2) | skeleton: human avatar (same family); body class human; size n/a | the only cooked pair found whose whole content is one human body clip | `send`, pending the NPC-body AnimSet check (§ 5); else `wait-V00` | STRONGLY INFERRED (seed exact; presence on the NPC pawn and look in game untested); package presence ORIGINAL CLIENT VERIFIED (§ 5); NPC-body load UNRESOLVED |
-| Jaffa (`JM_`/`JF_` bodies) | `donor` (candidate) | 792, 1001, 1845 | as above | as above | Jaffa bodies also borrow avatar AnimSets (S01 § 3.2); `xSignalRally` present in the `Generic` AnimSet of `JM_` and `JF_` (§ 5) | same body class as the clip's owner (humanoid) | `send`, pending the NPC-body AnimSet check; else `wait-V00` | STRONGLY INFERRED; package presence ORIGINAL CLIENT VERIFIED (§ 5); NPC-body load UNRESOLVED |
+| Jaffa (`JM_`/`JF_` bodies) | `donor` | 792, 1001, 1845 | as above | as above | Jaffa bodies also borrow avatar AnimSets (S01 § 3.2); `xSignalRally` present in the `Generic` AnimSet of `JM_` and `JF_` (§ 5) | same body class as the clip's owner (humanoid) | `send`, pending the NPC-body AnimSet check; else `wait-V00` | STRONGLY INFERRED; package presence ORIGINAL CLIENT VERIFIED (§ 5); NPC-body load UNRESOLVED. Seeded by NM-S03c-3 (§ 6). |
 | Goa'uld (210, 1404, 1545) | `donor` (candidate) | 792, 1001, 1845 | as above | as above | `xSignalRally` absent from `GM_` and `GF_` (§ 5) | as Jaffa | `wait-V00` (see § 4 and § 5) | STRONGLY INFERRED; package absence ORIGINAL CLIENT VERIFIED (§ 5) |
 | Ashrak (211) | `stance-only` | none | none | none | body rig not traced here | no clip or pair found | not applicable | UNRESOLVED (body not traced) |
 | Unas (105-110, 132-137) | `stance-only` | none | none | none | body rig not traced | no clip found (S01 § 6) | not applicable | UNRESOLVED |
@@ -146,8 +146,11 @@ Rule (D-NM64, § 2 of the NM-S03c cut): a template gets the set 792 donor row on
 | 151, 152, 1341 | BS_HumanMale | HM_ | 390 | send (seeded, S03c-2) | STRONGLY INFERRED; NOT TESTED LIVE |
 | 1395 | BS_HumanMale | HM_ | 366 | send (seeded, S03c-2) | STRONGLY INFERRED; NOT TESTED LIVE |
 | 170 | BS_HumanFemale | HF_ | 3 | send (seeded, S03c-2) | STRONGLY INFERRED; NOT TESTED LIVE |
+| 34, 35, 200, 202, 203, 208, 221, 1380, 1381 | BS_JaffaMale | JM_ | 4 | send (seeded, S03c-3) | STRONGLY INFERRED; NOT TESTED LIVE |
+| 82-102, 111, 142-144, 1340, 1342, 1343 | BS_JaffaMale | JM_ | 390 | send (seeded, S03c-3) | STRONGLY INFERRED; NOT TESTED LIVE |
+| 112-131, 138, 139 | BS_JaffaFemale | JF_ | 390 | send (seeded, S03c-3) | STRONGLY INFERRED; NOT TESTED LIVE |
 
-Excluded: the non-faction-10 humanoids 10, 187, 188, 425, 1331, 1370, 1373 and 1374 (factions 3, 9, 27 and 29, not hostile to players), the faction-1 humanoids (§ 3 and the lineup 1410-1524), and Kaerlia 260.
+Excluded: the non-faction-10 humanoids 10, 187, 188, 425, 1331, 1370, 1373 and 1374 (factions 3, 9, 27 and 29, not hostile to players), the faction-1 humanoids (§ 3 and the lineup 1410-1524), and Kaerlia 260. Unas 105-110 and 132-137, and 1310-1313 and 1333 (faction 10, no ability set; directive § 12.3), get no row. The faction-1 Jaffa 159, 160, 201, 204-207, 209, 351, 352, 440, 442, 444, 1406 and the lineup, and the faction-3 Jaffa 189 and 1371, get no row.
 
 ## Open items
 

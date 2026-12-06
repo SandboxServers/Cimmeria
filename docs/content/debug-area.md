@@ -116,6 +116,8 @@ DA-05's map from each restored system to the station that tests it. The step ids
 | NPC appearance: every visual appearance | Z10 Visual NPC Lineup (DA-10) | DA-U48 |
 | GM console parity | Anywhere in world 1300 | [GM console command parity](../guides/unified-uat.md#gm-console-command-parity) |
 
+**Aggro cue (NM-S03c).** The faction-10 humans and Jaffa (the slope's 1340-1343, the arena's 1372, the cover course's 1375, 1376, 1377, the reference guards 1380 and 1381, and 1395) play the signal-rally gesture once when they enter combat; the drones, creatures and Unas do not. STRONGLY INFERRED; NOT TESTED LIVE, and no UAT step yet.
+
 What only a live client can settle is the ordered [DA-06 checklist](../analysis/debug-area/README.md#da-06-live-client-checks).
 
 ## Heights in the DA-03 zones
