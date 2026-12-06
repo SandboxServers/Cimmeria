@@ -250,9 +250,12 @@ async fn live_db_investigation_three_bull_jaffa_in_a_queue() {
     // default 0.5 m bodies apart (less the 0.05 m tolerance); the first Bull
     // Jaffa now stops at 1 m (measured after NM-B12c). `min_pair` is reported, not pinned: an approach may pass
     // through before the in-reach step acts (X6 judges settled positions).
+    // Which Jaffa reaches the front first varies with the DB state, so the
+    // front stop is judged by the nearest Jaffa, not by spec index 0.
+    let front = o.to_player.iter().cloned().fold(f32::INFINITY, f32::min);
     assert!(
-        (o.to_player[0] - 1.0).abs() < 0.05,
-        "first stops at 1 m: {:?}",
+        (front - 1.0).abs() < 0.05,
+        "nearest stops at 1 m: {:?}",
         o.to_player
     );
     assert!(
