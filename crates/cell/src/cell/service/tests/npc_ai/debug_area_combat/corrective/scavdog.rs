@@ -178,4 +178,26 @@ mod live_db {
             "the ScavDog's bite plays sequence 3134, got {sent:?}"
         );
     }
+
+    /// The ScavDog (template 76) runs at 8.125 m/s: `move_speed` is 0.8125
+    /// world units per 100 ms tick (D-NM58, D-NM65, RECONSTRUCTED). Revert
+    /// proof: restoring the NULL seed value reads `None` and fails the assert
+    /// (the runtime then falls back to 0.6, 6.0 m/s).
+    /// TEST ONLY / NOT TESTED LIVE.
+    #[tokio::test]
+    async fn live_db_scavdog_move_speed_is_0_8125() {
+        let pool = require_db_or_skip!();
+        let speed: Option<f32> = sqlx::query_scalar(
+            "SELECT move_speed FROM resources.entity_templates WHERE template_id = $1",
+        )
+        .bind(76_i32)
+        .fetch_one(&pool)
+        .await
+        .expect("ScavDog template row loads");
+        let speed = speed.expect("ScavDog move_speed is seeded, not NULL");
+        assert!(
+            (speed - 0.8125).abs() < 1e-6,
+            "ScavDog move_speed is 0.8125 (8.125 m/s), got {speed}"
+        );
+    }
 }
