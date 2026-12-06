@@ -6,11 +6,11 @@
 
 use std::time::Instant;
 
-use cimmeria_common::Vector3;
 use cimmeria_entity::cell_entity::CellEntity;
 use cimmeria_wire::state_field::BSF_DEAD;
 
 use super::{is_expired, EncounterOwnership, Holder, OwnershipSettings};
+use crate::cell::service::npc_ai::leash::policy::horizontal_distance;
 use crate::cell::space_manager::SpaceManager;
 use crate::cell::squad::SquadResources;
 
@@ -25,12 +25,6 @@ enum Verdict {
     Release(&'static str),
 }
 
-/// XZ distance, ignoring height, as the leash measures it.
-fn horizontal(a: &Vector3, b: &Vector3) -> f32 {
-    let (dx, dz) = (a.x - b.x, a.z - b.z);
-    (dx * dx + dz * dz).sqrt()
-}
-
 /// Whether `entity_id` is in the NPC's space within `range_m`. A dead body
 /// still has its entity, so it counts (item 5); a disconnected player has none.
 fn in_range(space_mgr: &SpaceManager, npc: u32, entity_id: u32, range_m: f32) -> bool {
@@ -38,7 +32,7 @@ fn in_range(space_mgr: &SpaceManager, npc: u32, entity_id: u32, range_m: f32) ->
         return false;
     };
     space_mgr.get_entity_space_id(entity_id) == space_mgr.get_entity_space_id(npc)
-        && horizontal(&p.position, &n.position) <= range_m
+        && horizontal_distance(&p.position, &n.position) <= range_m
 }
 
 /// Whether the owner `player_id`, or a member of their current squad, is in
