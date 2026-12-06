@@ -22,7 +22,8 @@ use crate::cell::combat::NPC_MELEE_RANGE;
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 use crate::cell::spawner::{
-    load_ability_defs, load_effect_defs, load_npc_melee_reach, load_spawn_templates, SpawnRecord,
+    load_ability_defs, load_effect_defs, load_npc_body_radius, load_npc_melee_reach,
+    load_spawn_templates, SpawnRecord,
 };
 use crate::test_support::require_db_or_skip;
 use cimmeria_entity::cell_entity::AiState;
@@ -92,6 +93,7 @@ async fn pit(pool: &sqlx::PgPool) -> Option<SpaceManager> {
     mgr.ability_defs = load_ability_defs(pool).await.expect("ability defs");
     mgr.effect_defs = load_effect_defs(pool).await.expect("effect defs");
     mgr.npc_melee_reach = load_npc_melee_reach(pool).await.expect("reach");
+    mgr.npc_body_radius = load_npc_body_radius(pool).await.expect("body radius");
     add_player(&mut mgr, PLAYER, [PIT[0], -32.0, PIT[1]]);
     let y = mgr
         .get_navmesh_height(PLAYER, PIT[0], -32.0, PIT[1])
