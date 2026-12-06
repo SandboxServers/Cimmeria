@@ -76,7 +76,7 @@ Generated from the register at `a659e529597c2156477b85e48cbecaa1b8cf46e3` by the
 
 - Lineup clone of 77 Straegis Beacon (name match; RECONSTRUCTED). Fields and criteria: see the 77 heading in audit/creatures-mechanicals.md.
 - 1568-1: in the Debug Area lineup, target it -> the same body and weapon as 77.
-- 1568-2: let it attack you -> the attack presentation that 77's criteria name.
+- 1568-2: stand in range -> it does not attack (NM-D27a, D-NM40); with `/gmsetmobabilityset 386` re-armed, the attack presentation that 77's criteria name.
 - 1568-3: kill it -> the death presentation that 77's criteria name.
 
 ### 1569 DebugArea Visual Lineup - BattleWalker

@@ -1,18 +1,36 @@
-//! NR-37 (B9 Straegis Beacon, D-NR13): template 77 and its lineup row 1568 take
-//! set 386 = {3510 Straegis Beacon Pulse}. The Beacon attacks. The client holds
-//! no Beacon attack, so 3510 (effect 9180, NR-37) is RECONSTRUCTED (NR-34r § 4).
+//! NR-37 (B9 Straegis Beacon, D-NR13): template 77 and its lineup row 1568 took
+//! set 386 = {3510 Straegis Beacon Pulse}. NM-D27a (D-NM40) removed the set:
+//! the Beacon has no evidenced attack, so both templates now carry no set. The
+//! ability, effect and set rows stay for the patch 019 path and a future
+//! proposal, and `/gmsetmobabilityset 386` re-arms a selected Beacon in memory.
 //! Z14 spawn 14346 sets `is_stationary`, so the Beacon holds its pen.
 
-use super::{assert_set_for_templates, roster_row, world_records};
+use super::super::{opt, seed_rows};
+use super::{roster_row, world_records};
 
 /// The tag of the Z14 spawn that places the Straegis Beacon.
 const BEACON_TAG: &str = "DebugArea_NR_Straegis_Beacon";
 
-/// Template 77 and lineup row 1568 carry set 386. Revert proof: reverting the
-/// template 77 row to NULL fails this by name.
+/// Template 77 and lineup row 1568 carry no set (NM-D27a, D-NM40). Revert
+/// proof: restoring set 386 on either row fails this by name.
 #[test]
-fn beacon_templates_carry_set_386() {
-    assert_set_for_templates(&[(77, 386), (1568, 386)]);
+fn beacon_templates_carry_no_ability_set() {
+    let templates = seed_rows(
+        "db/resources/Entities/Seed",
+        "entity_templates",
+        "entity_templates",
+    );
+    for template_id in [77, 1568] {
+        let row = templates
+            .iter()
+            .find(|t| opt::<i32>(t, "template_id") == Some(template_id))
+            .unwrap_or_else(|| panic!("template {template_id} is not in the seed"));
+        assert_eq!(
+            opt::<i32>(row, "ability_set_id"),
+            None,
+            "template {template_id} carries no ability set"
+        );
+    }
 }
 
 /// The Beacon's spawn is 14346 and holds position. Revert proof: dropping the
@@ -39,13 +57,14 @@ mod live_db {
     };
     use crate::test_support::require_db_or_skip;
 
-    /// The Straegis Beacon (template 77) at 8 m, held stationary as
-    /// spawn 14346 holds it. It knows exactly [3510], never 592, damages the
-    /// player within four passes, and its x and z stay within 0.1 m. Revert
-    /// proof: a NULL set on template 77 leaves the list empty, and the first
-    /// assertion fails.
+    /// The Straegis Beacon (template 77, no set since NM-D27a) at 8 m, held
+    /// stationary as spawn 14346 holds it. Over ten passes it knows no ability,
+    /// the player's health and focus stay at 1000, and its x and z stay within
+    /// 0.1 m. Revert proof: restoring set 386 on template 77 makes the Beacon
+    /// know [3510] and damage the player by pass 4, so the health and focus
+    /// assertions fail.
     #[tokio::test]
-    async fn live_db_beacon_fights_without_moving() {
+    async fn live_db_beacon_never_attacks() {
         let pool = require_db_or_skip!();
         let mut templates = load_spawn_templates(&pool).await.expect("templates load");
         templates
@@ -62,21 +81,22 @@ mod live_db {
         let _ = mgr.compute_aoi_changes();
         let start = mgr.get_entity(NPC).unwrap().position;
 
-        let mut known = Vec::new();
-        let mut hurt = false;
-        for _ in 0..4 {
+        for _ in 0..10 {
             pass(&mut mgr, &[NPC], &tx, &mut rx).await;
-            known = mgr.get_entity(NPC).unwrap().abilities.known_ability_ids();
-            assert!(!known.contains(&592), "the Beacon knows {known:?}");
-            let p = mgr.get_entity(PLAYER).unwrap();
-            if p.stats.get(HEALTH).unwrap().cur < 1000 || p.stats.get(FOCUS).unwrap().cur < 1000 {
-                hurt = true;
-                break;
-            }
         }
-        known.sort_unstable();
-        assert_eq!(known, vec![3510], "set 386 is the Beacon Pulse");
-        assert!(hurt, "the Beacon never damaged the player in four passes");
+        let known = mgr.get_entity(NPC).unwrap().abilities.known_ability_ids();
+        assert!(known.is_empty(), "the Beacon knows {known:?}");
+        let p = mgr.get_entity(PLAYER).unwrap();
+        assert_eq!(
+            p.stats.get(HEALTH).unwrap().cur,
+            1000,
+            "the Beacon damaged the player's health"
+        );
+        assert_eq!(
+            p.stats.get(FOCUS).unwrap().cur,
+            1000,
+            "the Beacon damaged the player's focus"
+        );
 
         let now = mgr.get_entity(NPC).unwrap().position;
         assert!(

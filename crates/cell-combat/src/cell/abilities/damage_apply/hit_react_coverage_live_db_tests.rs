@@ -48,7 +48,7 @@ const PINNED: &[&str] = &[
     r#"T80 A1216 "Drone Ranged AA": 2002=313 2003=314 2004=315 2005=316 2006=317"#,
     r#"T80 A1433 "Mob Strike": 2002=348 2003=349 2004=350 2005=351 2006=352"#,
     r#"T78 A221 "Energy Shock": 2002=1867 2003=1868 2004=1869 2005=1870 2006=1871"#,
-    r#"T77 A3510 "Straegis Beacon Pulse": 2002=no_hit_sequence:no_event_set 2003=no_hit_sequence:no_event_set 2004=no_hit_sequence:no_event_set 2005=no_hit_sequence:no_event_set 2006=no_hit_sequence:no_event_set"#,
+    r#"T77: no_ability_set"#,
     r#"T69 A1216 "Drone Ranged AA": 2002=313 2003=314 2004=315 2005=316 2006=317"#,
     r#"T70 A1186 "Drone Strike": 2002=348 2003=349 2004=350 2005=351 2006=352"#,
     r#"T70 A1216 "Drone Ranged AA": 2002=313 2003=314 2004=315 2005=316 2006=317"#,

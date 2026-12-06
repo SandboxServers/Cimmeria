@@ -63,6 +63,10 @@ mod live_db {
         stationary: bool,
     ) -> Option<i32> {
         let mut templates = load_spawn_templates(pool).await.expect("templates load");
+        // NM-D27a: 77 has no set; re-arm 3510 to test its presentation
+        if template_id == 77 {
+            templates.get_mut(&77).expect("template seeded").ability_ids = vec![3510];
+        }
         if stationary {
             templates
                 .get_mut(&template_id)

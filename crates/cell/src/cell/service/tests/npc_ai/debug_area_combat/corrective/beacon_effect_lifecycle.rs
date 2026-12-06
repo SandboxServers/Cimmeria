@@ -58,6 +58,11 @@ pub(super) async fn open(pool: &sqlx::PgPool) -> (SpaceManager, HashMap<i32, Spa
         .get_mut(&BEACON)
         .expect("seeded Beacon template")
         .is_stationary = true;
+    // NM-D27a: 77 has no set; re-arm 3510 to test its presentation
+    templates
+        .get_mut(&BEACON)
+        .expect("seeded Beacon template")
+        .ability_ids = vec![3510];
     let mut mgr = fight_space(pool, [0.0, 0.0, 0.0]).await;
     set_pools(&mut mgr, PLAYER, 1000, 1000);
     mgr.connect_entity(PLAYER);

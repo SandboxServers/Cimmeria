@@ -37,8 +37,8 @@ As in the campaign README and the V2 registry (`npc-combat-v2/evidence-registry.
 |---|---|
 | Template rows in all `entity_templates*.sql` | 570 |
 | By class | 477 mob, 79 being, 10 spawnable, 4 pet |
-| With an `ability_set_id` | 223 |
-| With no `ability_set_id` | 347 |
+| With an `ability_set_id` | 223 (221 after NM-D27a) |
+| With no `ability_set_id` | 347 (349 after NM-D27a: templates 77 and 1568 lost set 386) |
 | `class = mob` OR `faction = 10` (the spec's wording) | 477 |
 | `ability_set_id` set OR `faction = 10` | 242 |
 | Matrix rows (world + debug area), parsed | 248 |
@@ -167,7 +167,7 @@ The AI picks the lowest-id ability that is off cooldown (`choose_npc_ability`; H
 | 383 | 1433 | 73, 1556 | RECONSTRUCTED (NR-24) | Not tested live |
 | 384 | 1216, 1433 | 80, 1561 | RECONSTRUCTED (NR-25, D-NR10) | Not tested live |
 | 385 | 221 | 78, 1567 | RECONSTRUCTED (NR-31) | Not tested live |
-| 386 | 3510 | 77, 1568 | RECONSTRUCTED (NR-37, D-NR13) | Not tested live |
+| 386 | 3510 | none since NM-D27a (was 77, 1568; D-NM40) | RECONSTRUCTED (NR-37, D-NR13) | Not tested live |
 | 390 | 733 | 101 templates (below) | STRONGLY INFERRED (NR-33a, NR-33b, D-NR6) | Not tested live |
 
 Every set listed by the spec has a row. No other set id is assigned to a template. Sets 365, 367-372, 376-379, 387-389 and 391-399 are reserved in `ability_sets_npc_v2.sql` comments and not seeded.
@@ -246,7 +246,7 @@ Every set listed by the spec has a row. No other set id is assigned to a templat
 
 **Sets 385-386: hostile Straegis.**
 - 385 = 221 Energy Shock: 78 Straegis Fighter, 1567 lineup. RECONSTRUCTED (NR-31; NR-08 § 4 found no client record of a hostile Fighter attack). The pet kit (1156, 2847, 1240) is not reused.
-- 386 = 3510 Straegis Beacon Pulse: 77 Straegis Beacon, 1568 lineup. RECONSTRUCTED (NR-37, D-NR13). `Beacon_Anim` has no attack sequence: ORIGINAL CLIENT VERIFIED (`npc-combat-v2/worknotes/NR-34r.md` § 2.3), so the shot itself is not animated; the 1509 particle is a pillar on the target (NR-41c).
+- 386 = 3510 Straegis Beacon Pulse: 77 Straegis Beacon, 1568 lineup. RECONSTRUCTED (NR-37, D-NR13). `Beacon_Anim` has no attack sequence: ORIGINAL CLIENT VERIFIED (`npc-combat-v2/worknotes/NR-34r.md` § 2.3), so the shot itself is not animated; the 1509 particle is a pillar on the target (NR-41c). NM-D27a (D-NM40) unassigned set 386 from both templates; the set, ability 3510 and effect rows stay.
 
 **Set 390: 733 Fists Melee AA.**
 - STRONGLY INFERRED (NR-33a, NR-33b, D-NR6): unarmed hostile humanoids get the player's unarmed attack, same body and animations (registry § B7).

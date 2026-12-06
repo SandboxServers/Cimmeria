@@ -1,3 +1,4 @@
+-- Unassigned from templates 77 and 1568 by NM-D27a (D-NM40); kept for the patch 019 path and a future proposal.
 -- NEW CONTENT (NR-37): Straegis Beacon ability 3510 (NR-34r section 4, decision D-NR13).
 -- The Beacon attacks; the client holds no Beacon attack, so the row is RECONSTRUCTED.
 -- The client shows "<Unknown Ability>" for this id (D-NX4). Ids 3504-3509 stay reserved (NX-11).

@@ -113,14 +113,14 @@ The Straegis abilities 3500-3503 and 3510 are RECONSTRUCTED Cimmeria ids; the cl
 
 ### 77 Straegis Beacon
 
-- **Fields:** body `MOB_StraegisBeacon`; `Beacon_Anim` has no attack clip (ORIGINAL CLIENT VERIFIED, BM); set 386 = 3510 Straegis Beacon Pulse (event set 1509, effect 9180; RECONSTRUCTED, NR-37, D-NR13); event set 570; faction H 10. Spawns 1300:2. UAT #2100 P12 F4 (s14346).
+- **Fields:** body `MOB_StraegisBeacon`; `Beacon_Anim` has no attack clip (ORIGINAL CLIENT VERIFIED, BM); set 386 = 3510 Straegis Beacon Pulse (event set 1509, effect 9180; RECONSTRUCTED, NR-37, D-NR13); event set 570; faction H 10. Spawns 1300:2. UAT #2100 P12 F4 (s14346). NM-D27a (D-NM40, D-NM56) unassigned set 386 from 77 and 1568: the Beacon has no ability set and does not attack; the set 386 text above is the pre-D27a seed.
 - **Assignment:** RECONSTRUCTED (AE set 386). Presentation of 3510 is owned by NM-D08.
 - **Preserve:** stationary beacon: it does not chase (STRONGLY INFERRED from the body; confirm in NM-D08).
 - **Acceptance:**
-- 77-1: stand within the pulse radius -> 3510 applies effect 9180 on its cycle; the log names `<Unknown Ability>` (D-NX4, Known limitation).
+- 77-1: (after NM-D27a the Beacon has no set: stand within the old pulse radius -> no effect 9180, no damage; the check below applies only after a re-arm with `/gmsetmobabilityset 386`) stand within the pulse radius -> 3510 applies effect 9180 on its cycle; the log names `<Unknown Ability>` (D-NX4, Known limitation).
 - 77-2: hit it -> the hit clip (0.733 s) plays.
 - 77-3: kill it -> `sDeath1` (1.700 s) plays once.
-- 77-4: watch a pulse -> no attack body clip (asset has none); the 1509 effect presentation follows NM-D08.
+- 77-4: (re-armed Beacon only, see 77-1) watch a pulse -> no attack body clip (asset has none); the 1509 effect presentation follows NM-D08.
 - 77-5: interrupt -> record any interrupt sound (M5 `interupt` path); UNRESOLVED (NM-C09).
 
 ### 78 Straegis Fighter
