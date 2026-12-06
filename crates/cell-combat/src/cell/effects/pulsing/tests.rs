@@ -35,6 +35,9 @@ pub(super) fn make_mgr() -> SpaceManager {
             s.update(0, 100, 100);
         }
     }
+    // Owner credit finds a player by player_id through the space's player
+    // list, so the player must be connected, as a live player is.
+    mgr.connect_entity(1);
     if let Some(e) = mgr.get_entity_mut(2) {
         if let Some(s) = e.stats.get_mut(HEALTH) {
             s.update(0, 100, 100);

@@ -93,7 +93,7 @@ pub use use_ability::{
 };
 pub(crate) use use_ability::{
     credited_player, interrupt_pending_cast, is_casting, owned_credit_pays_owner,
-    owned_entity_death, InterruptReason,
+    owned_entity_death, owned_plain_npc_kill, InterruptReason,
 };
 pub use use_ability::{drain_due_hits, is_owner_pet_ability, owner_pet_tick, owner_pet_tick_at};
 pub use use_ability::{handle_use_ability, handle_use_ability_with_kill_credit};

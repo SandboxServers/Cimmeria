@@ -17,6 +17,7 @@ use tokio::sync::mpsc;
 
 use super::super::kill_credit::credit_single_target;
 use super::*;
+use crate::cell::abilities::owned_plain_npc_kill;
 use crate::cell::combat::HOSTILE_FACTION;
 use crate::cell::content_events::ContentEvents;
 use crate::cell::ownership::{Contribution, EncounterOwnership, Holder};
@@ -189,6 +190,24 @@ async fn the_owner_gets_entity_death_when_another_player_kills() {
     assert_eq!(rows, vec![world_death(OWNER, OWNER_PID)]);
 }
 
+/// N1: the owner taps as `OWNER`, logs out, and the same player returns as
+/// `RELOG`. Another player then takes the old `OWNER` id. The owner's
+/// `entity_death` goes to `RELOG` and nothing goes to the reused id.
+#[tokio::test]
+async fn a_relogged_owner_gets_entity_death_on_its_new_entity_id() {
+    const RELOG: u32 = 9;
+    const STRANGER_PID: i32 = 900;
+    let (mut mgr, mob) = world();
+    owner_hold(&mut mgr, mob, &[]);
+    mgr.destroy_entity(OWNER);
+    add_pet_owner(&mut mgr, RELOG, "Castle", [0.0, 0.0, 0.0], 12);
+    mgr.get_entity_mut(RELOG).unwrap().player_id = Some(OWNER_PID);
+    add_pet_owner(&mut mgr, OWNER, "Castle", [0.0, 0.0, 0.0], 12);
+    mgr.get_entity_mut(OWNER).unwrap().player_id = Some(STRANGER_PID);
+    let rows = kill(&mut mgr, mob, ATTACKER).await;
+    assert_eq!(rows, vec![world_death(RELOG, OWNER_PID)]);
+}
+
 /// Items 1 and 3: each squad member gets mission-only credit, the owner
 /// keeps the world credit.
 #[tokio::test]
@@ -246,4 +265,29 @@ async fn a_legacy_kill_still_credits_the_killer() {
     let (mut mgr, mob) = world();
     let rows = kill(&mut mgr, mob, ATTACKER).await;
     assert_eq!(rows, vec![world_death(ATTACKER, ATTACKER_PID)]);
+}
+
+/// N2: an owned NPC killed by a plain NPC fires the owner's `entity_death` and
+/// the in-range squad member's mission-only credit. The plain attacker has no
+/// kill-credit wrapper, so the death is fired by `owned_plain_npc_kill` after
+/// the attack.
+#[tokio::test]
+async fn an_owned_npc_killed_by_a_plain_npc_fires_quest_credit() {
+    let (mut mgr, mob) = world();
+    form_squad(&mut mgr, OWNER_PID, &[MATE_PID]);
+    owner_hold(&mut mgr, mob, &[]);
+    if let Some(stat) = mgr
+        .get_entity_mut(mob)
+        .and_then(|m| m.stats.get_mut(HEALTH))
+    {
+        stat.update(0, 0, 100);
+    }
+    let recorder = RecordingContentEvents::new();
+    let events: &dyn ContentEvents = &recorder;
+    let (tx, _rx) = mpsc::channel(128);
+    owned_plain_npc_kill(mob, true, events, &tx, &mut mgr).await;
+    let rows = deaths(&recorder);
+    assert_eq!(rows.len(), 2, "owner plus one member: {rows:?}");
+    assert!(rows.contains(&world_death(OWNER, OWNER_PID)));
+    assert!(rows.contains(&mission_death(MATE, MATE_PID)));
 }

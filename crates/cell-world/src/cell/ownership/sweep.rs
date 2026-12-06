@@ -10,10 +10,9 @@ use std::time::Instant;
 use cimmeria_entity::cell_entity::CellEntity;
 use cimmeria_wire::state_field::BSF_DEAD;
 
-use super::{is_expired, EncounterOwnership, Holder, OwnershipSettings};
+use super::{is_expired, squad_mate_ids, EncounterOwnership, Holder, OwnershipSettings};
 use crate::cell::service::npc_ai::leash::policy::horizontal_distance;
 use crate::cell::space_manager::SpaceManager;
-use crate::cell::squad::SquadResources;
 
 /// What the sweep does with one NPC this second.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,7 +27,8 @@ enum Verdict {
 
 /// Whether `entity_id` is in the NPC's space within `range_m`. A dead body
 /// still has its entity, so it counts (item 5); a disconnected player has none.
-fn in_range(space_mgr: &SpaceManager, npc: u32, entity_id: u32, range_m: f32) -> bool {
+/// Shared with the kill-credit split in cell-combat (`in_range_of`).
+pub fn in_range_of(space_mgr: &SpaceManager, npc: u32, entity_id: u32, range_m: f32) -> bool {
     let (Some(p), Some(n)) = (space_mgr.get_entity(entity_id), space_mgr.get_entity(npc)) else {
         return false;
     };
@@ -61,16 +61,10 @@ fn holder_present(
     player_id: i32,
     range_m: f32,
 ) -> bool {
-    let squads = space_mgr.resources.squads();
-    let mates: Vec<i32> = squads
-        .squad_of(player_id)
-        .and_then(|sid| squads.squad(sid))
-        .map(|s| s.members().iter().map(|m| m.player_id).collect())
-        .unwrap_or_default();
     std::iter::once(player_id)
-        .chain(mates)
+        .chain(squad_mate_ids(space_mgr, player_id))
         .filter_map(|pid| players.get(&pid).copied())
-        .any(|eid| in_range(space_mgr, npc, eid, range_m))
+        .any(|eid| in_range_of(space_mgr, npc, eid, range_m))
 }
 
 /// The sweep's decision for `npc`, read without changing anything.

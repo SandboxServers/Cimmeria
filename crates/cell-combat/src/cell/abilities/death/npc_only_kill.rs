@@ -4,8 +4,9 @@
 use super::super::super::space_manager::SpaceManager;
 
 /// Whether a kill by `attacker_id` is an NPC-only kill (NPC-vs-NPC, #1009):
-/// the killer is a live NPC that is not a pet. Such a kill pays nobody: no
-/// loot roll here, no XP (`side_effects::grant_kill_xp` finds no player to
+/// the killer is a live NPC that is not a pet. Such a kill pays nobody unless
+/// a player owns the NPC (then `owner_credit::kill_credit` decides). For an
+/// unowned NPC: no loot roll here, no XP (`side_effects::grant_kill_xp` finds no player to
 /// credit), and no mission `EntityDeath` (every credit path resolves the
 /// killer through `credited_player`, which is `None` for a plain NPC). A
 /// pet's kill is its owner's (pets PT-06) and a missing killer (a DoT whose

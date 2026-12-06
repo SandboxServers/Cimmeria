@@ -177,6 +177,26 @@ async fn an_owned_npc_killed_by_another_player_pays_the_owner() {
     assert_eq!(grants, vec![(OWNER, MOB_XP)], "the owner is paid alone");
 }
 
+/// N1: the owner tapped as entity `OWNER`, then logged out. Its entity id now
+/// belongs to another player, and the same player logs back in as `RELOG`.
+/// The owner is resolved by player_id, so `RELOG` is paid and `OWNER` is not.
+#[tokio::test]
+async fn a_relogged_owner_is_paid_on_its_new_entity_id() {
+    const RELOG: u32 = 9;
+    const STRANGER_PID: i32 = 900;
+    let (mut mgr, mob) = world();
+    owner_hold(&mut mgr, mob, &[]);
+    mgr.get_entity_mut(OWNER).unwrap().player_id = Some(STRANGER_PID);
+    add_pet_owner(&mut mgr, RELOG, "Castle", [0.0, 0.0, 0.0], 12);
+    mgr.get_entity_mut(RELOG).unwrap().player_id = Some(OWNER_PID);
+    let grants = kill(&mut mgr, mob, ATTACKER).await;
+    assert_eq!(
+        grants,
+        vec![(RELOG, MOB_XP)],
+        "the owner's new entity is paid"
+    );
+}
+
 /// Item 15 with D-NM69: an owned NPC killed by an NPC still pays the owner,
 /// and its loot rolls (the kill is not NPC-held).
 #[tokio::test]
@@ -273,11 +293,12 @@ async fn a_non_member_contributor_gets_no_xp() {
     assert_eq!(grants, vec![(OWNER, MOB_XP)]);
 }
 
-/// R-OA-3: an absent owner (its entity is not in the space) pays the squad
-/// members in range, which here is one member.
+/// R-OA-3: an absent owner (its player has no entity in the space) pays the
+/// squad members in range, which here is one member.
 #[tokio::test]
 async fn an_absent_owner_pays_the_members_in_range() {
     let (mut mgr, mob) = world();
+    mgr.destroy_entity(OWNER);
     form_squad(&mut mgr, OWNER_PID, &[MATE_PID]);
     let holder = Holder::Player {
         entity_id: 9999,

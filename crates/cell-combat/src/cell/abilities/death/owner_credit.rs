@@ -11,12 +11,9 @@
 use tokio::sync::mpsc;
 
 use crate::cell::messages::CellToBaseMsg;
-use cimmeria_cell_world::cell::service::npc_ai::leash::policy::horizontal_distance;
-use cimmeria_cell_world::cell::squad::SquadResources;
-
 use crate::cell::ownership::{
-    credit_set, xp_shares, CreditFacts, CreditSet, EncounterOwnership, Holder, OwnershipExceptions,
-    OwnershipSettings,
+    credit_set, in_range_of, squad_mate_ids, xp_shares, CreditFacts, CreditSet, EncounterOwnership,
+    Holder, OwnershipExceptions, OwnershipSettings,
 };
 use crate::cell::space_manager::SpaceManager;
 
@@ -48,8 +45,8 @@ pub(crate) fn kill_credit(space_mgr: &SpaceManager, target_eid: u32) -> KillCred
         return KillCredit::Legacy;
     };
     let Holder::Player {
-        entity_id: owner_eid,
         player_id: owner_pid,
+        ..
     } = state.holder
     else {
         return KillCredit::NpcHeld;
@@ -60,27 +57,34 @@ pub(crate) fn kill_credit(space_mgr: &SpaceManager, target_eid: u32) -> KillCred
         .copied()
         .unwrap_or_default()
         .range_m;
-    let owner_in_space = in_space(space_mgr, owner_eid, target_eid);
-    let squads = space_mgr.resources.squads();
-    let mates: Vec<i32> = squads
-        .squad_of(owner_pid)
-        .and_then(|sid| squads.squad(sid))
-        .map(|s| s.members().iter().map(|m| m.player_id).collect())
-        .unwrap_or_default();
-    let members_in_range = mates
+    // Every role is resolved by player_id, never by an entity id stored at
+    // tap time: a relogged player has a new entity id (N1). A role whose
+    // lookup finds nothing is dropped. The `0` below is never read, because
+    // `owner_in_space` is false without a lookup.
+    let owner_eid = space_mgr.player_entity_by_player_id(owner_pid);
+    let owner_in_space = owner_eid.is_some_and(|eid| in_space(space_mgr, eid, target_eid));
+    let holder = Holder::Player {
+        entity_id: owner_eid.unwrap_or(0),
+        player_id: owner_pid,
+    };
+    let members_in_range = squad_mate_ids(space_mgr, owner_pid)
         .into_iter()
         .filter_map(|pid| {
             space_mgr
                 .player_entity_by_player_id(pid)
                 .map(|eid| (eid, pid))
         })
-        .filter(|&(eid, _)| in_range(space_mgr, target_eid, eid, range_m))
+        .filter(|&(eid, _)| in_range_of(space_mgr, target_eid, eid, range_m))
         .collect();
     let contributors_in_range = state
         .contributors
-        .iter()
-        .map(|(&pid, c)| (c.entity_id, pid))
-        .filter(|&(eid, _)| in_range(space_mgr, target_eid, eid, range_m))
+        .keys()
+        .filter_map(|&pid| {
+            space_mgr
+                .player_entity_by_player_id(pid)
+                .map(|eid| (eid, pid))
+        })
+        .filter(|&(eid, _)| in_range_of(space_mgr, target_eid, eid, range_m))
         .collect();
     let mode = space_mgr
         .resources
@@ -93,7 +97,7 @@ pub(crate) fn kill_credit(space_mgr: &SpaceManager, target_eid: u32) -> KillCred
         contributors_in_range,
         mode,
     };
-    match credit_set(state.holder, &facts) {
+    match credit_set(holder, &facts) {
         Some(set) => KillCredit::Owned(set),
         None => KillCredit::NpcHeld,
     }
@@ -293,16 +297,4 @@ fn log_share_not_granted(
 fn in_space(space_mgr: &SpaceManager, entity_id: u32, corpse: u32) -> bool {
     space_mgr.get_entity(entity_id).is_some()
         && space_mgr.get_entity_space_id(entity_id) == space_mgr.get_entity_space_id(corpse)
-}
-
-/// Whether `entity_id` is in the corpse's space within `range_m` (D-NM66).
-fn in_range(space_mgr: &SpaceManager, corpse: u32, entity_id: u32, range_m: f32) -> bool {
-    let (Some(p), Some(c)) = (
-        space_mgr.get_entity(entity_id),
-        space_mgr.get_entity(corpse),
-    ) else {
-        return false;
-    };
-    in_space(space_mgr, entity_id, corpse)
-        && horizontal_distance(p.get_position(), c.get_position()) <= range_m
 }

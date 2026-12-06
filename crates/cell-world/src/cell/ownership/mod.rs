@@ -28,7 +28,19 @@ use crate::cell::squad::SquadResources;
 
 pub use loot_rights::{stamp_loot_rights, LootRights};
 pub use policy::*;
-pub use sweep::{clear_ownership, ownership_sweep_tick};
+pub use sweep::{clear_ownership, in_range_of, ownership_sweep_tick};
+
+/// The other players in `player_id`'s current squad, by player_id. A member
+/// who left the squad is not listed (item 2). Shared by the sweep and the kill
+/// credit, so one gathering rule serves both (N4).
+pub fn squad_mate_ids(space_mgr: &SpaceManager, player_id: i32) -> Vec<i32> {
+    let squads = space_mgr.resources.squads();
+    squads
+        .squad_of(player_id)
+        .and_then(|sid| squads.squad(sid))
+        .map(|s| s.members().iter().map(|m| m.player_id).collect())
+        .unwrap_or_default()
+}
 
 /// Who holds an encounter. Entity id at the tap, character DBID for loot
 /// (OWNER DECISION D-NM63 item 17).

@@ -15,6 +15,8 @@ use crate::cell::content_events::ContentEvents;
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 
+use cimmeria_entity::stats::HEALTH;
+
 use super::super::death::owner_credit::{kill_credit, KillCredit};
 
 /// Quest credit for one dead NPC under ownership. Returns `false` for a
@@ -81,4 +83,32 @@ pub(crate) async fn owned_entity_death(
 /// NPC-only kill and warn when a pet's owner has left.
 pub(crate) fn owned_credit_pays_owner(space_mgr: &SpaceManager, dead_eid: u32) -> bool {
     matches!(kill_credit(space_mgr, dead_eid), KillCredit::Owned(_))
+}
+
+/// Quest credit for an owned NPC that a plain NPC killed (N2). A plain
+/// attacker has no kill-credit wrapper, so the death is fired here. Only a
+/// death this attack caused counts: `was_alive` says the target was alive
+/// before it. A tagless NPC runs no chain, as on the wrapper path.
+///
+/// OWNER DECISION D-NM63. RECONSTRUCTED. NOT TESTED LIVE.
+pub(crate) async fn owned_plain_npc_kill(
+    target_eid: u32,
+    was_alive: bool,
+    events: &dyn ContentEvents,
+    tx: &mpsc::Sender<CellToBaseMsg>,
+    space_mgr: &mut SpaceManager,
+) {
+    if !was_alive {
+        return;
+    }
+    let Some(target) = space_mgr.get_entity(target_eid) else {
+        return;
+    };
+    if !target.stats.get(HEALTH).is_some_and(|s| s.cur <= 0) {
+        return;
+    }
+    let Some(tag) = target.tag.clone() else {
+        return;
+    };
+    owned_entity_death(target_eid, &tag, events, tx, space_mgr).await;
 }

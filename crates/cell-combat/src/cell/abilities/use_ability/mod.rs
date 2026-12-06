@@ -78,7 +78,9 @@ mod tests;
 // stable for callers (and `super::*` resolution for `tests`).
 pub use handle::handle_use_ability;
 pub use kill_credit::handle_use_ability_with_kill_credit;
-pub(crate) use kill_credit_owned::{owned_credit_pays_owner, owned_entity_death};
+pub(crate) use kill_credit_owned::{
+    owned_credit_pays_owner, owned_entity_death, owned_plain_npc_kill,
+};
 pub use owner_pet::{is_owner_pet_ability, owner_pet_tick, owner_pet_tick_at};
 pub use projectile_travel::drain_due_hits;
 

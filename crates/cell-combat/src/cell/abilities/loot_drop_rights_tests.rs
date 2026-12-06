@@ -6,6 +6,7 @@ use super::*;
 use crate::cell::ownership::{EncounterOwnership, Holder, LootRights};
 use crate::cell::space_manager::SpaceManager;
 use crate::cell::spawner::LootTableEntry;
+use crate::test_support::add_pet_owner;
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Instant;
 
@@ -23,8 +24,7 @@ fn make_mgr_with_owned_corpse() -> SpaceManager {
     mgr.parse_spaces_xml(spaces_xml).unwrap();
     mgr.create_startup_spaces(cell_spaces_xml).unwrap();
     mgr.create_entity(1, "Agnos", [0.0; 3], [0.0; 3]).unwrap();
-    mgr.create_entity(OWNER_EID, "Agnos", [1.0, 0.0, 0.0], [0.0; 3])
-        .unwrap();
+    add_pet_owner(&mut mgr, OWNER_EID, "Agnos", [1.0, 0.0, 0.0], 12);
     mgr.get_entity_mut(OWNER_EID).unwrap().player_id = Some(OWNER_PID);
     if let Some(e) = mgr.get_entity_mut(1) {
         e.loot_table_id = Some(42);
