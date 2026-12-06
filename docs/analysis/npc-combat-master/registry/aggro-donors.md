@@ -32,7 +32,7 @@ Seed lookups (CURRENT CIMMERIA IMPLEMENTATION): set 792 name `event_sets.sql`; s
 
 | Family (templates) | Presentation | Set, event, sequence | Plays | Donor and package | Compatibility | Rationale | Route | Label |
 |---|---|---|---|---|---|---|---|---|
-| Human (24 NID Guard only; other hostile humanoid templates are not named by S01 § 6 and get no row until checked per template) Seeded by NM-S03c-1 (24, set 792 event 1001; NOT TESTED LIVE). | `donor` | 792, 1001, 1845 | `xSignalRally` body one-shot, nothing else | the avatar clip itself; humanoid NPC bodies borrow the avatar AnimSets (`NPC_Human` holds no sequences, S01 § 3.2) | skeleton: human avatar (same family); body class human; size n/a | the only cooked pair found whose whole content is one human body clip | `send`, pending the NPC-body AnimSet check (§ 5); else `wait-V00` | STRONGLY INFERRED (seed exact; presence on the NPC pawn and look in game untested); package presence ORIGINAL CLIENT VERIFIED (§ 5); NPC-body load UNRESOLVED |
+| Human (faction-10 human templates with an ability set, checked per template in § 6) Seeded by NM-S03c-1 (24, set 792 event 1001; NOT TESTED LIVE). | `donor` | 792, 1001, 1845 | `xSignalRally` body one-shot, nothing else | the avatar clip itself; humanoid NPC bodies borrow the avatar AnimSets (`NPC_Human` holds no sequences, S01 § 3.2) | skeleton: human avatar (same family); body class human; size n/a | the only cooked pair found whose whole content is one human body clip | `send`, pending the NPC-body AnimSet check (§ 5); else `wait-V00` | STRONGLY INFERRED (seed exact; presence on the NPC pawn and look in game untested); package presence ORIGINAL CLIENT VERIFIED (§ 5); NPC-body load UNRESOLVED |
 | Jaffa (`JM_`/`JF_` bodies) | `donor` (candidate) | 792, 1001, 1845 | as above | as above | Jaffa bodies also borrow avatar AnimSets (S01 § 3.2); `xSignalRally` present in the `Generic` AnimSet of `JM_` and `JF_` (§ 5) | same body class as the clip's owner (humanoid) | `send`, pending the NPC-body AnimSet check; else `wait-V00` | STRONGLY INFERRED; package presence ORIGINAL CLIENT VERIFIED (§ 5); NPC-body load UNRESOLVED |
 | Goa'uld (210, 1404, 1545) | `donor` (candidate) | 792, 1001, 1845 | as above | as above | `xSignalRally` absent from `GM_` and `GF_` (§ 5) | as Jaffa | `wait-V00` (see § 4 and § 5) | STRONGLY INFERRED; package absence ORIGINAL CLIENT VERIFIED (§ 5) |
 | Ashrak (211) | `stance-only` | none | none | none | body rig not traced here | no clip or pair found | not applicable | UNRESOLVED (body not traced) |
@@ -133,6 +133,21 @@ What this settles and what it does not:
 - **Goa'uld (210, 1404, 1545):** `xSignalRally` is not in `GM_` or `GF_`. Under § 1's own rule the Goa'uld row's condition is not met and it falls to `wait-V00` (a new sequence with a clip the `GM_`/`GF_` bodies have, or a package edit); see § 4; the § 1 row now says `wait-V00`. Whether a Goa'uld NPC body loads a human or Jaffa AnimSet instead of its own was not checked.
 - **Not settled offline:** whether the NPC pawn for template 24 (or a Jaffa NPC) loads the `Generic` AnimSet from these packages at run time. Package presence is not playback. What would decide it: the NPC body's archetype or mesh package listing its `AnimSets`, or a lab probe of the pawn's loaded AnimSets (owner's yes needed for lab use). That part stays UNRESOLVED.
 - **NM-C01 stays STRONGLY INFERRED.** Nothing here upgrades it, and the § 1 labels already carry the package result (rows Human, Jaffa, Goa'uld). Status: `TEST ONLY / NOT TESTED LIVE`.
+
+## 6. Per-template check (NM-S03c)
+
+Rule (D-NM64, § 2 of the NM-S03c cut): a template gets the set 792 donor row only if it is faction 10, has a human or Jaffa body set, has a non-null ability set and has `interaction_type` 0. The check is static: it reads those seed columns and nothing else, and the NPC-body AnimSet load stays UNRESOLVED for every row, as it is for 24.
+
+| Templates | Body set | Package | Ability sets | Route | Label |
+|---|---|---|---|---|---|
+| 24 | BS_HumanMale | HM_ | 3 | send (seeded, S03c-1) | STRONGLY INFERRED; NOT TESTED LIVE |
+| 15, 1377 | BS_HumanMale | HM_ | 1 | send (seeded, S03c-2) | STRONGLY INFERRED; NOT TESTED LIVE |
+| 146, 148, 169, 171, 181-186, 218, 222, 223, 1372, 1375, 1376 | BS_HumanMale | HM_ | 3 | send (seeded, S03c-2) | STRONGLY INFERRED; NOT TESTED LIVE |
+| 151, 152, 1341 | BS_HumanMale | HM_ | 390 | send (seeded, S03c-2) | STRONGLY INFERRED; NOT TESTED LIVE |
+| 1395 | BS_HumanMale | HM_ | 366 | send (seeded, S03c-2) | STRONGLY INFERRED; NOT TESTED LIVE |
+| 170 | BS_HumanFemale | HF_ | 3 | send (seeded, S03c-2) | STRONGLY INFERRED; NOT TESTED LIVE |
+
+Excluded: the non-faction-10 humanoids 10, 187, 188, 425, 1331, 1370, 1373 and 1374 (factions 3, 9, 27 and 29, not hostile to players), the faction-1 humanoids (§ 3 and the lineup 1410-1524), and Kaerlia 260.
 
 ## Open items
 

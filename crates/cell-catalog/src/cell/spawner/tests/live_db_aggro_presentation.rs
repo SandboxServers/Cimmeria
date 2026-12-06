@@ -13,6 +13,9 @@
 //! 1002 resolves to no sequence), test 2 (445 is faction 1), test 3 (445 is
 //! forbidden) and test 4 (the template set and the pair). The seed was then
 //! restored byte for byte and the suite passed again.
+//!
+//! Revert proof (NM-S03c-2): the `1372` row was deleted. Test 4 then failed on
+//! the template set, and the seed was restored byte for byte.
 mod live_db {
     use std::collections::BTreeSet;
 
@@ -21,7 +24,10 @@ mod live_db {
     use crate::test_support::require_db_or_skip;
 
     /// Templates seeded by NM-S03c (registry/aggro-donors.md § 6). S03c-2 and S03c-3 extend it.
-    const DONOR_TEMPLATES: &[i32] = &[24];
+    const DONOR_TEMPLATES: &[i32] = &[
+        15, 24, 146, 148, 151, 152, 169, 170, 171, 181, 182, 183, 184, 185, 186, 218, 222, 223,
+        1341, 1372, 1375, 1376, 1377, 1395,
+    ];
     /// The one donor pair: set 792 'Signal rally source', event 1001 (sequence 1845, xSignalRally).
     const DONOR_PAIR: (i32, i32) = (792, 1001);
 
