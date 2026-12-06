@@ -161,6 +161,21 @@ fn spread_goal_keeps_a_clear_previous_goal() {
     assert_eq!(got, v(0.0, 1.0));
 }
 
+/// Revert proof: dropping the `same_ring` test returns the off-ring previous goal.
+#[test]
+fn spread_goal_drops_a_previous_goal_on_another_ring() {
+    let other = Body {
+        pos: v(1.0, 0.0),
+        radius: 0.5,
+    };
+    let got = spread_goal(v(1.0, 0.0), &v(0.0, 0.0), 0.5, &[other], Some(v(0.0, 2.0)));
+    assert!((hd(&got, &v(0.0, 0.0)) - 1.0).abs() < 1e-4);
+    assert_ne!(got, v(0.0, 2.0));
+    let high = Vector3::new(0.0, 5.0, 1.0);
+    let got = spread_goal(v(1.0, 0.0), &v(0.0, 0.0), 0.5, &[other], Some(high));
+    assert_ne!(got, high);
+}
+
 /// Revert proof: without the `unwrap_or(goal)` path a full ring has no result.
 #[test]
 fn a_full_ring_returns_the_straight_goal() {
@@ -195,4 +210,25 @@ fn a_wide_ring_is_left_alone() {
     };
     let goal = v(10.0, 0.0);
     assert_eq!(spread_goal(goal, &v(0.0, 0.0), 0.5, &[other], None), goal);
+}
+
+/// Revert proof: a cap of 5 m leaves the 6 m goal in place; a cap of 7 m moves the 6.5 m goal.
+#[test]
+fn the_spread_ring_cap_is_six_metres() {
+    let at_cap = Body {
+        pos: v(6.0, 0.0),
+        radius: 0.5,
+    };
+    let got = spread_goal(v(6.0, 0.0), &v(0.0, 0.0), 0.5, &[at_cap], None);
+    assert_ne!(got, v(6.0, 0.0));
+    assert!((hd(&got, &v(0.0, 0.0)) - 6.0).abs() < 1e-3);
+    let past_cap = Body {
+        pos: v(6.5, 0.0),
+        radius: 0.5,
+    };
+    let goal = v(6.5, 0.0);
+    assert_eq!(
+        spread_goal(goal, &v(0.0, 0.0), 0.5, &[past_cap], None),
+        goal
+    );
 }
