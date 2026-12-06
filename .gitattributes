@@ -21,6 +21,10 @@ data/spaces/*.occ binary
 
 # Lab record golden (LR-05): the transform's exact output, compared byte for byte.
 crates/lab/src/uat/record/fixtures/*.toml text eol=lf
+# Protocol export golden (RS-22): the golden compares `\n` bytes, so a Windows checkout must not write CRLF.
+crates/protocol-model/tests/golden/** text eol=lf
+# Status export golden (RS-27): the golden compares `\n` bytes, so a Windows checkout must not write CRLF.
+tools/status-export/testdata/*.json text eol=lf
 # Generated Armory lab specs (DR-06, DR-07): the generators write LF and tests compare bytes.
 docs/guides/uat-specs/armory-*.toml text eol=lf
 

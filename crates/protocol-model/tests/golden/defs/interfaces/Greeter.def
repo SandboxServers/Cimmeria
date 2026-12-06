@@ -1,0 +1,19 @@
+<root>
+	<ClientMethods>
+		<onGreet>
+			<Arg>
+				<ArgName>Text</ArgName>
+				WSTRING
+			</Arg>
+		</onGreet>
+	</ClientMethods>
+	<CellMethods>
+		<greet>
+			<Exposed/>
+			<Arg>
+				<ArgName>Target</ArgName>
+				INT32
+			</Arg>
+		</greet>
+	</CellMethods>
+</root>

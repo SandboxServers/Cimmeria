@@ -108,6 +108,8 @@ const OUT_OF_PROCESS_CRATES: &[(&str, &str)] = &[
     ("lab-cli", "the lab command-line tool, its own process"),
     ("supervisor", "the process supervisor"),
     ("navmesh-extractor", "offline build tool"),
+    // Read-only model of the .def files with an export binary; no server edge, no tracing.
+    ("protocol-model", "offline protocol-model export tool; the server does not link it and it emits no tracing events"),
     ("upk", "offline asset tooling"),
     ("upk-objects", "offline asset tooling"),
     ("wireclient", "headless test client"),

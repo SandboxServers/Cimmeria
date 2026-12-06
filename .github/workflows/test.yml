@@ -167,6 +167,8 @@ jobs:
         run: python3 -m unittest discover -s tools/crate-graph -p "test_*.py"
       - name: Crate-graph dependency-direction check
         run: python3 tools/crate-graph/direction.py --check
+      - name: Status-export tests
+        run: python3 -m unittest discover -s tools/status-export -p "test_*.py"
       - name: CI runner and workflow policy tests
         run: |
           python3 -m venv "$RUNNER_TEMP/ci-policy"
@@ -364,6 +366,24 @@ jobs:
         run: cargo nextest run --profile=ci --workspace ${{ env.WORKSPACE_EXCLUDES }}
       - name: cargo test --doc (cimmeria-commands)
         run: cargo test --doc -p cimmeria-commands
+      # The typed protocol model's export (docs/protocol/README.md "Generated
+      # export"): protocol.json and the Markdown pages, uploaded for review.
+      - name: protocol-export
+        run: cargo run -p cimmeria-protocol-model --bin protocol-export -- --out target/protocol-export
+      - name: upload protocol-export artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: protocol-export
+          path: target/protocol-export/
+      # The S8 status export (tools/status-export): per-system JSON from the
+      # protocol.json just exported, uploaded for review.
+      - name: status-export
+        run: python3 tools/status-export/status_export.py --protocol target/protocol-export/protocol.json --out target/status.json
+      - name: upload status-export artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: status-export
+          path: target/status.json
       # The live-DB suite, on the test binaries built above (the build-only
       # pass only compiles what `-p` feature resolution changes, if anything).
       # `!cancelled()`: a failing no-DB pass still gets its live-DB results, as

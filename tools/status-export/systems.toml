@@ -1,0 +1,275 @@
+# Systems for the S8 status export: one [[system]] per row of the Summary Completion Matrix
+# in docs/gap-analysis.md (name = the row text). status_export.py checks the two lists match.
+#
+# methods: protocol.json entries, `Class.method` or a bare name (see README.md).
+# paths and tests stay empty until RS-26 reads them.
+
+[[system]]
+name = "Authentication and Login"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Mercury Protocol"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Game Data Pipeline"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Database Persistence"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Character Creation"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "World Entry and Spaces"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Movement and Navigation"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Entity Lifecycle"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Combat and Abilities"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Effects and Buffs"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Stats"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Inventory and Items"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Missions"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Loot"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Stores / Vendors"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "NPC AI and Behavior"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Spawn System"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "XP and Leveling"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Crafting"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Stargate Travel"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Chat"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Trading"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Organizations / Guilds"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Mail"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Black Market"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Contact Lists"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Dueling"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Pets"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Minigames"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Groups / Parties"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Content Engine"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Mercury Bundle / ChannelBundle"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Observability Pipeline"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Wireclient + Network Chaos Testing"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Discord Notifications"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Tauri Admin App + Tools"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Ring Transport"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Session Management"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Rate Limiting"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Anti-Cheat Validation"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Economy Sinks / Faucets"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "World State Persistence"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Event / Scheduler System"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Admin / GM Tools"
+methods = []
+paths = []
+tests = []
+
+[[system]]
+name = "Metrics / Telemetry"
+methods = []
+paths = []
+tests = []
