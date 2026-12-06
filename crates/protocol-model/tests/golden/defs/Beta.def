@@ -1,0 +1,21 @@
+<root>
+	<ClientMethods>
+		<onBetaSpawn>
+			<Arg>
+				<ArgName>Names</ArgName>
+				ARRAY <of> WSTRING </of>
+			</Arg>
+		</onBetaSpawn>
+	</ClientMethods>
+	<BaseMethods>
+		<rename>
+			<Exposed/>
+			<Arg>
+				<ArgName>Name</ArgName>
+				WSTRING
+			</Arg>
+		</rename>
+		<reset>
+		</reset>
+	</BaseMethods>
+</root>

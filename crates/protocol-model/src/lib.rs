@@ -9,6 +9,7 @@
 mod build;
 pub mod def;
 mod evidence;
+pub mod render;
 
 use std::path::Path;
 
