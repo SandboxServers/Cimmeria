@@ -112,9 +112,31 @@ D-NM61 asks the owner: aggro rows that need a client patch or wait on the V00 ro
 
 Options for the owner per row: accept `stance-only`, or approve the listed work. The default if nothing is decided is `stance-only`.
 
+## 5. `xSignalRally` package check (NM-S03a-2, open item 1)
+
+Offline check, 2026-12-05, on copies of the QA client's `Working\SGWGame\CookedPC\Packages\Character\*_Animation.upk` (read from the copies only; the client tree was not written). Tool: `tools/upk_parser.py` (`PackageReader`; the tools catalog entry), driven by a throwaway script that reads each `AnimSequence` export's `SequenceName` property. Cooked exports are all named `AnimSequence` with instance numbers, so the clip name is the `SequenceName` value, not the export name. The parser's tagged-property walk throws on 21 `AnimSequence` exports (16 in `HM_`, 4 in `JM_`, 1 in `GF_`); for those the script found the `SequenceName` `NameProperty` tag in the export bytes directly. Every `AnimSequence` export in all six packages resolved to a name.
+
+| Prefix | Package | `AnimSequence` exports resolved | `xSignalRally` | AnimSet holding it | Label |
+|---|---|---|---|---|---|
+| `HM_` | `HM_Animation.upk` | 786 of 786 | present (export 1096) | `Generic` | ORIGINAL CLIENT VERIFIED (asset present in the inspected QA build) |
+| `HF_` | `HF_Animation.upk` | 759 of 759 | present (export 1062) | `Generic` | ORIGINAL CLIENT VERIFIED (asset present); not one of the five asked prefixes, checked because the human female body is its own package |
+| `JM_` | `JM_Animation.upk` | 738 of 738 | present (export 1040) | `Generic` | ORIGINAL CLIENT VERIFIED (asset present) |
+| `JF_` | `JF_Animation.upk` | 738 of 738 | present (export 1068) | `Generic` | ORIGINAL CLIENT VERIFIED (asset present) |
+| `GM_` | `GM_Animation.upk` | 732 of 732 | absent; the name is not in the package's name table either | n/a | ORIGINAL CLIENT VERIFIED (absence in this package), C15 searched exhaustively within this package only |
+| `GF_` | `GF_Animation.upk` | 726 of 726 | absent; the name is not in the package's name table either | n/a | ORIGINAL CLIENT VERIFIED (absence in this package), C15 searched exhaustively within this package only |
+
+Control: `xShout` resolves in both `GM_` (export 750) and `GF_` (export 804), so the search does find clips in the Goa'uld packages. `HM_`, `HF_`, `JM_` and `JF_` also hold `xSignalCome`, `xSignalFreeze`, `xSignalPoint` and `xSignalWatch` (`xSignalCome` is not in the `JM_`/`JF_` name tables).
+
+What this settles and what it does not:
+
+- **Human and Jaffa:** the clip the set 792 donor plays exists in the `Generic` AnimSet of each human and Jaffa animation package. The package half of open item 1 is closed for these four packages.
+- **Goa'uld (210, 1404, 1545):** `xSignalRally` is not in `GM_` or `GF_`. Under § 1's own rule the Goa'uld row's condition is not met and it falls to `wait-V00` (a new sequence with a clip the `GM_`/`GF_` bodies have, or a package edit); see § 4. This section does not edit the § 1 table; the row change is left to the coordinator, with the roster checks it needs. Whether a Goa'uld NPC body loads a human or Jaffa AnimSet instead of its own was not checked.
+- **Not settled offline:** whether the NPC pawn for template 24 (or a Jaffa NPC) loads the `Generic` AnimSet from these packages at run time. Package presence is not playback. What would decide it: the NPC body's archetype or mesh package listing its `AnimSets`, or a lab probe of the pawn's loaded AnimSets (owner's yes needed for lab use). That part stays UNRESOLVED.
+- **NM-C01 stays STRONGLY INFERRED.** Nothing here upgrades it, and the § 1 labels stand except for the package-presence note above. Status: `TEST ONLY / NOT TESTED LIVE`.
+
 ## Open items
 
-- Check `xSignalRally` in the `HM_`, `JM_`, `JF_`, `GM_`, `GF_` animation packages (offline copies only), and whether the NPC body loads it.
+- Package half done in § 5: `xSignalRally` is present in `HM_`, `HF_`, `JM_`, `JF_` and absent from `GM_`, `GF_`. Still open: whether the NPC body loads the `Generic` AnimSet that holds it.
 - Resolve the virtual call in `0x00608320` and decompile `FUN_00dff430` and `FUN_00dff880` (callees of `0x00e79fc0`) to finish § 2.
 - Look at the cue in the lab once S03b and S03c exist; the owner's yes is needed for lab use.
 - Whether a rally gesture reads as aggro is a taste call for the D-NM39 owner decision per NPC; this record only lists the cue that exists.
