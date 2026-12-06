@@ -188,6 +188,7 @@ pub fn note_damaging_hit(
         Attacker::Npc { .. } => (0, String::new()),
     };
     let npc_name = space_mgr.entity_label(target).unwrap_or_default();
+    let attacker_name = space_mgr.entity_label(attacker).unwrap_or_default();
     match outcome {
         TapOutcome::Tapped => tracing::info!(
             target: "npc.ownership",
@@ -197,6 +198,7 @@ pub fn note_damaging_hit(
             player_id = pid,
             player_name = pname,
             attacker = attacker,
+            attacker_name = attacker_name,
             loss = loss,
             "encounter tapped by a damaging hit"
         ),
@@ -208,6 +210,7 @@ pub fn note_damaging_hit(
             player_id = pid,
             player_name = pname,
             attacker = attacker,
+            attacker_name = attacker_name,
             "a player's hit replaced an NPC hold"
         ),
         TapOutcome::NpcHeld => tracing::debug!(
@@ -216,6 +219,7 @@ pub fn note_damaging_hit(
             npc = target,
             npc_name = npc_name,
             attacker = attacker,
+            attacker_name = attacker_name,
             "an NPC's first hit took an NPC hold; pays nobody"
         ),
         TapOutcome::Contributed | TapOutcome::Ignored => {}
