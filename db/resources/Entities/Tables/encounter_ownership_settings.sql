@@ -13,5 +13,5 @@
 CREATE TABLE resources.encounter_ownership_settings (
     id          smallint PRIMARY KEY CHECK (id = 1),
     expiry_secs real NOT NULL CHECK (expiry_secs > 0),
-    range_m     real NOT NULL CHECK (range_m > 0)
+    range_m     real NOT NULL CHECK (range_m > 0 AND range_m < 'Infinity'::real)
 );

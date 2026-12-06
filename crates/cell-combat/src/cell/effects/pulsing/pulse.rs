@@ -183,6 +183,18 @@ async fn dot_kill_credit(
         .await;
 }
 
+/// Whether the caster of `inst` is still the entity that registered the
+/// effect: a live entity whose identity matches `invoker_identity`. A gone
+/// caster, or an entity id recycled to another player, is not.
+fn caster_is_registrant(space_mgr: &SpaceManager, inst: &ActiveEffectInstance) -> bool {
+    if space_mgr.get_entity(inst.invoker_id).is_none() {
+        return false;
+    }
+    let now = space_mgr.player_identity(inst.invoker_id);
+    now.account_id == inst.invoker_identity.account_id
+        && now.player_id == inst.invoker_identity.player_id
+}
+
 /// Apply a single pulse to `target_id`. Re-dispatches the effect's
 /// script if it has one, otherwise applies the legacy NVP damage path
 /// (HealthDamage / FocusDamage as raw stat mutations).
@@ -451,8 +463,12 @@ async fn fire_pulse(
     );
 
     // NM-O03c: the DoT tick taps for its caster (OWNER DECISION D-NM63 item 13).
+    // The caster's entity id may have been recycled since the registration, so
+    // the tap attributes only while the caster still carries its identity.
     let before = (health_before, focus_before);
-    crate::cell::ownership::tap_after_hit(space_mgr, target_id, inst.invoker_id, before);
+    if caster_is_registrant(space_mgr, inst) {
+        crate::cell::ownership::tap_after_hit(space_mgr, target_id, inst.invoker_id, before);
+    }
 
     // Flush any stat changes the pulse produced so the client renders
     // the bar update. Pulses don't generate effect-results packets in

@@ -26,7 +26,7 @@ pub(super) async fn load(
         Ok((expiry_secs, range_m, rows)) => (
             OwnershipSettings {
                 expiry: expiry_from_secs(expiry_secs),
-                range_m,
+                range_m: range_from_m(range_m),
             },
             OwnershipExceptions(
                 rows.into_iter()
@@ -74,4 +74,18 @@ pub(super) fn expiry_from_secs(secs: f32) -> Duration {
         );
         OwnershipSettings::default().expiry
     })
+}
+
+/// The range in metres; NaN, infinite or non-positive values fall back to the default with a WARN.
+pub(super) fn range_from_m(range_m: f32) -> f32 {
+    if range_m.is_finite() && range_m > 0.0 {
+        return range_m;
+    }
+    tracing::warn!(
+        target: "npc.ownership",
+        event = "ownership_settings_invalid",
+        range_m = range_m,
+        "encounter ownership range is not a positive finite distance; using the 150 m default"
+    );
+    OwnershipSettings::default().range_m
 }
