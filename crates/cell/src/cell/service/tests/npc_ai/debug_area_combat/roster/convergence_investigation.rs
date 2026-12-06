@@ -247,11 +247,12 @@ async fn live_db_investigation_three_bull_jaffa_in_a_queue() {
     };
     report("B", &specs, &o);
     // NM-B12: the queue no longer stacks. Every final pair is at least the two
-    // default 0.5 m bodies apart (less the 0.05 m tolerance); the first Bull
-    // Jaffa now stops at 1 m (measured after NM-B12c). `min_pair` is reported, not pinned: an approach may pass
-    // through before the in-reach step acts (X6 judges settled positions).
-    // Which Jaffa reaches the front first varies with the DB state, so the
-    // front stop is judged by the nearest Jaffa, not by spec index 0.
+    // default 0.5 m bodies apart (less the 0.05 m tolerance). `min_pair` is
+    // reported, not pinned: an approach may pass through before the in-reach
+    // step acts (X6 judges settled positions). Which Jaffa plans first is the
+    // HashMap order of `ai_driven_npc_entity_ids`, random per process: the first
+    // keeps the straight goal and may launch at 3 m; the others walk on to the
+    // 1 m ring. So the front stop is the nearest Jaffa, not spec index 0.
     let front = o.to_player.iter().cloned().fold(f32::INFINITY, f32::min);
     assert!(
         (front - 1.0).abs() < 0.05,
