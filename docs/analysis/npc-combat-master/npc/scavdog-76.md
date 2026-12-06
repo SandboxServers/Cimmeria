@@ -155,7 +155,7 @@ Reach is 4.07 m and the body stop 0.46 m; every final gap is inside reach and ab
 One 0.8125 m leash step per 100 ms tick is below `ROUTE_END_REACHED` (1.0 m); this is a unit-level read, not exercised in a live chase.
 
 **UNRESOLVED.**
-- The client is told `runSpeed` 6.0 on the wire, while the seed says 8.125. Which speed the client shows is not known; V05-3 (lab, not run) settles it.
+- The client is told `runSpeed` 6.0 on the wire, while the seed says 8.125. Which speed the client shows is not known; V05-3 (lab, not run) settles it. The remote NPC's animation velocity comes from the filter over the position samples (`re/movement-rotation-integration.md` § 1.1), so the wire `runSpeed` is a possible client clamp or extrapolation input, not the animation input; whether it clamps is not read.
 - A 6.0 m/s fleeing player is never brought into reach by the 0.8125 dog (the gap stalls at 7.00 m, then opens). The cause is not established (chase re-plan cadence and leash are candidates, unverified), so no reach is asserted for that row.
 
 ## 10. Aggro presentation

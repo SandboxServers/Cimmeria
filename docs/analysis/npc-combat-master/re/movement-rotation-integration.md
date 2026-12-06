@@ -16,7 +16,7 @@ Sources read for this packet:
 - **The ScavDog tree has no directional node and no turn-in-place.** At any speed above 350 UU/s it plays its forward `run` clip, wherever its body points. When the server moves it along a new heading while its yaw is still catching up at 11° per tick, the dog runs forward-facing while drifting sideways. That is the "runs while it rotates" look. **STRONGLY INFERRED**
 - The humanoid (Jaffa) tree does have directional blends and turn-in-place nodes, so the same rows would make a humanoid strafe instead. The tree properties are **ORIGINAL CLIENT VERIFIED**; the strafe look is **STRONGLY INFERRED** (U2).
 - No NPC locomotion clip uses root motion. **STRONGLY INFERRED**: the sequence-level options are absent, and the mesh-component `RootMotionMode` was not read (U6).
-- The ScavDog run clip covers 975 UU/s and the dog has no speed-scaling node. The server moves it at 600 UU/s, so its feet travel about 1.6 times the ground distance: visible skating. Clip numbers **ORIGINAL CLIENT VERIFIED**, server numbers **CURRENT CIMMERIA IMPLEMENTATION**; the skating is **STRONGLY INFERRED** and assumes the filter reports 600 UU/s in steady state (§ 1.1: the steady-state speed equals the true row speed).
+- The ScavDog run clip covers 975 UU/s and the dog has no speed-scaling node. Before NM-D45a the server moved it at 600 UU/s, so its feet travelled about 1.6 times the ground distance: visible skating (now 812.5 UU/s, ratio 1.20, D-NM65, RECONSTRUCTED / NOT TESTED LIVE). Clip numbers **ORIGINAL CLIENT VERIFIED**, server numbers **CURRENT CIMMERIA IMPLEMENTATION** (600 UU/s before NM-D45a); the skating is **STRONGLY INFERRED** and assumes the filter reports 600 UU/s in steady state (§ 1.1: the steady-state speed equals the true row speed).
 - The server advances position first and calls `turn_toward` second. `facing_tick` then steps the yaw once. Both changes leave in the same row on the next tick. **CURRENT CIMMERIA IMPLEMENTATION** (§ 5).
 - The fix direction for NM-T06 is to couple yaw to the travel heading in the rows (§ 6), not to change the tick rate. **RECONSTRUCTED**.
 
@@ -92,11 +92,13 @@ The turn clips are the exception: `Default__SGWAnim_TurnInPlace_Player` sets `Ro
 Server speed (CURRENT CIMMERIA IMPLEMENTATION):
 
 - `move_speed` is "world units per 100 ms tick" (`db/resources/Entities/Tables/entity_templates.sql` lines 82-85).
-- The ScavDog (template 76) and both Jaffa rows checked (templates 30 and 35) store `move_speed` NULL in `db/resources/Entities/Seed/entity_templates.sql`. The spawner falls back to `COALESCE(t.move_speed, 0.6)` (`cell-catalog` `spawner/npcs.rs:46`, `templates.rs:90`).
+- Both Jaffa rows checked (templates 30 and 35) store `move_speed` NULL in `db/resources/Entities/Seed/entity_templates.sql`; the ScavDog (template 76) stored NULL until NM-D45a set 0.8125 (D-NM65). The spawner falls back to `COALESCE(t.move_speed, 0.6)` (`cell-catalog` `spawner/npcs.rs:46`, `templates.rs:90`).
 - `npc_movement.rs:149` converts it with `speed_per_sec = move_speed / MOVEMENT_TICK_SECS` (`npc_ground.rs:30`, 0.1 s). That gives 6.0 m/s = **600 UU/s**.
 - `npc_movement.rs:132` multiplies this by `effective_move_speed` (`:81-83`, `StatList::movement_speed_scale`). The 600 UU/s figure and the ratios in the table assume the default modifier.
 
 Clip speeds: a clip's speed is `MovementCycleDistance / SequenceLength`, with both read from the `AnimSequence` exports (ORIGINAL CLIENT VERIFIED).
+
+The server column of the table below is the 600 UU/s case, before NM-D45a; the ScavDog now runs at 812.5 UU/s (ratio 1.20, D-NM65). The table is left unchanged as evidence.
 
 | Body | Clip | Length | Frames | MCD (UU) | Clip speed | Server 600 UU/s plays | Ratio (feet / ground) |
 |---|---|---|---|---|---|---|---|
@@ -116,7 +118,7 @@ Other Jaffa MCDs:
 Reading:
 
 - The ratios below assume the filter reports the server speed in steady state (T01 Q2; § 1.1).
-- **ScavDog.** The tree has no rate-scaling node and the sequences store no `Rate` (default 1.0), so the run clip always plays at 975 UU/s. At 600 UU/s its feet cover about 1.6 times the ground distance: visible skating. **STRONGLY INFERRED** (clip numbers are ORIGINAL CLIENT VERIFIED and server numbers CURRENT CIMMERIA IMPLEMENTATION; the absence of any native rate scaling is read from the tree, not the binary).
+- **ScavDog.** The tree has no rate-scaling node and the sequences store no `Rate` (default 1.0), so the run clip always plays at 975 UU/s. At the old 600 UU/s (before NM-D45a) its feet covered about 1.6 times the ground distance: visible skating; now 812.5 UU/s, ratio 1.20 (D-NM65, NOT TESTED LIVE). **STRONGLY INFERRED** (clip numbers are ORIGINAL CLIENT VERIFIED and server numbers CURRENT CIMMERIA IMPLEMENTATION (600 UU/s before NM-D45a); the absence of any native rate scaling is read from the tree, not the binary).
   - A ground speed matching the clip would be 9.75 m/s (`move_speed` 0.975). That is faster than a player can run, so changing the seed is not a free fix.
   - Walking at 1.875 m/s (`move_speed` 0.1875) would match `Walk`.
 - **Jaffa.** `SGWAnim_ScaleBySpeed` nodes sit in the locomotion branches. If they scale the clip rate by speed over MCD, a 600 UU/s Jaffa plays `sRunF` at about 0.74 times and does not slide. **STRONGLY INFERRED** from the node name and the authored MCDs; `0x00e93be0` decompiles to `return 1;` only (UNRESOLVED U3).
