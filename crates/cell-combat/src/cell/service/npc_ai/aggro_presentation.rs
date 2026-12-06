@@ -9,6 +9,8 @@ use std::collections::HashMap;
 
 use tokio::sync::mpsc;
 
+use cimmeria_entity::abilities::sequence_event_name;
+
 use crate::cell::abilities::wire_ledger::{self, WireCtx};
 use crate::cell::abilities::WireRoute;
 use crate::cell::messages::CellToBaseMsg;
@@ -45,9 +47,13 @@ pub(super) async fn send_aggro_presentation(
             target: "npc_ai.stance",
             event = "aggro_presentation_unresolved",
             npc_id,
+            npc_name = space_mgr.entity_label(npc_id),
             template_id,
+            template_name = cimmeria_names::book().template(template_id),
             event_set_id,
+            event_set_name = cimmeria_names::book().event_set(event_set_id),
             event_id,
+            event_name = sequence_event_name(event_id).unwrap_or("unknown"),
             "npc_ai: aggro cue has no cooked sequence",
         );
         return;
@@ -71,9 +77,13 @@ pub(super) async fn send_aggro_presentation(
         npc_id,
         npc_name = space_mgr.entity_label(npc_id),
         template_id,
+        template_name = cimmeria_names::book().template(template_id),
         event_set_id,
+        event_set_name = cimmeria_names::book().event_set(event_set_id),
         event_id,
+        event_name = sequence_event_name(event_id).unwrap_or("unknown"),
         sequence_id,
+        sequence_name = cimmeria_names::book().sequence(sequence_id),
         "npc_ai: aggro cue sent",
     );
 }
