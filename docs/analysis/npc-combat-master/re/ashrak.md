@@ -134,6 +134,25 @@ Each row names the id, the evidence class and the owner. Nothing is applied in t
 
 Out of scope for D15 and this packet: "cannot be killed" (the test variant 1397 and NM-D11 own it).
 
+## Dispositions (NM-D15, 2026-12-05)
+
+NM-D15 closes the fix list with no server row: no fix has evidence for a server change the owner has allowed. The disposition grammar is NM-D34's. Docs only: nothing was changed, so TEST ONLY does not apply; NOT TESTED LIVE: no lab run was made for this section.
+
+| Id | Disposition | Reason | Class of the deciding evidence |
+|---|---|---|---|
+| D15-F1 | excluded | OD-2 (owner, answered): keep the Ashrak's look. This is also F-S4 in [target-frame-causes.md](target-frame-causes.md); the armour tier stays UNRESOLVED and unpicked | owner decision |
+| D15-F2 | none | D-NR7 (owner): set 4 (584/710) | owner decision |
+| D15-F3 | excluded | "Staff Auto Attack" / "Staff Melee AA" is the shipped client AbilityName ([ashrak-weapon.md](ashrak-weapon.md)); renaming would deviate from the original client | ORIGINAL CLIENT VERIFIED |
+| D15-F4 | blocked | no server route established; one for the second candidate cause depends on the pawn weapon byte, UNRESOLVED ([ashrak-weapon.md](ashrak-weapon.md) Step 3); next an NM-V04 lab look, then OD-5 per client patch | UNRESOLVED |
+| D15-F5 | blocked | the `WP_AshrakBlade_*` component exists; the dagger-ability mapping does not | UNRESOLVED |
+| D15-F6 | excluded | no kara'kesh client asset was found in `WP-Goauld` or `NPC_Goauld`; that the ribbon stands in for it is STRONGLY INFERRED | no asset found (searched, [ashrak.md](ashrak.md) Missing-resource list item 3); STRONGLY INFERRED for the stand-in |
+| D15-F7 | blocked | as D15-F4: needs a sequence that resolves, or a client patch under OD-5 | UNRESOLVED |
+
+- **weapon_item_id 4476 is not filled.** It is the candidate item (STRONGLY INFERRED, [ashrak-weapon.md](ashrak-weapon.md)), but no runtime path reads it for the Ashrak, and the lineup test `live_db_debug_area_lineup.rs` (line 229) pins it NULL for the display copies in templates 1410 to 1589, which include 1536; 211 and 1397 are outside that range and no test pins them. Filling it would have to be mirrored onto 1536 and 1397 ([ashrak-weapon.md](ashrak-weapon.md), Guidance for NM-D15), would fail that test for 1536 until the test is changed, and changes no runtime behaviour.
+- **1397** carries the same dispositions; NM-D11 owns its "cannot be killed" behaviour.
+- **The appearance checks** NM-D44 and NM-D44b found no evidence for a change ([ashrak-appearance.md](ashrak-appearance.md)).
+- **Supersedes earlier answers.** [ashrak-weapon.md](ashrak-weapon.md) Step 4 (NM-D20) answers Question 4: the log shows the shipped client ability name, so the UNRESOLVED in Summary row 4 and Question 4 is closed for D15-F3. The Question 2 hit-sequence text and the Fix list rows above are not edited; the table above is the NM-D15 disposition.
+
 ## Missing-resource list
 
 Each entry records where it was looked for.

@@ -72,7 +72,7 @@ The two respawn targets are seeded neutral (`aggression_override` 3) and do not 
 | Spawn | Tag | Template | x | y | z | Heading | r | Respawn | Teleport |
 |---|---|---|---|---|---|---|---|---|---|
 | 14300 | DebugArea_Ref_NID | 24 NID Guard | 100 | 5.38 | -860 | 1.5708 | 18* | 20 | `stop 7: .gotolocation DebugArea 75 5.19 -880` |
-| 14301 | DebugArea_Ref_PRU | 4 Prisoner retrieval unit | 150 | 0.12 | -840 | 1.5708 | 18* | 20 | `stop 9: .gotolocation DebugArea 125 -3.96 -840` |
+| 14301 | DebugArea_Ref_PRU | 4 Prisoner retrieval unit | 150 | -1.42 | -840 | 1.5708 | 18* | 20 | `stop 9: .gotolocation DebugArea 125 -3.96 -840` |
 | 14302 | DebugArea_Ref_ScavDog | 76 ScavDog | 90 | 5.41 | -905 | 1.5708 | 18* | 20 | `stop 5: .gotolocation DebugArea 70 9.56 -920` |
 | 14303 | DebugArea_Ref_JaffaGuard | 1380 Praxis Jaffa Guard | 40 | 5.38 | -890 | 1.5708 | 28 | 20 | `stop 6: .gotolocation DebugArea 75 5.19 -885` |
 | 14304 | DebugArea_Ref_JaffaLieutenant | 1381 Praxis Jaffa Lieutenant | 40 | 5.25 | -900 | 1.5708 | 28 | 20 | `stop 6: .gotolocation DebugArea 75 5.19 -885` |

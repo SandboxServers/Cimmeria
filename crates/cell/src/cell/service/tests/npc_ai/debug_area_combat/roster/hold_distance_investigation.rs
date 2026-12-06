@@ -22,19 +22,19 @@ use cimmeria_entity::stats::HEALTH;
 
 /// Centre of the flat sunken pit (`debug-area-map-survey`: 60 m wide).
 const PIT: [f32; 2] = [250.0, -725.0];
-const NPC: u32 = 340_560;
+pub(super) const NPC: u32 = 340_560;
 
-fn pos(mgr: &SpaceManager, id: u32) -> (f32, f32, f32) {
+pub(super) fn pos(mgr: &SpaceManager, id: u32) -> (f32, f32, f32) {
     let p = mgr.get_entity(id).unwrap().position;
     (p.x, p.y, p.z)
 }
 
-fn flat(a: (f32, f32, f32), b: (f32, f32, f32)) -> f32 {
+pub(super) fn flat(a: (f32, f32, f32), b: (f32, f32, f32)) -> f32 {
     (a.0 - b.0).hypot(a.2 - b.2)
 }
 
 /// A scene with a still, tough player at `at` (x, z) on the floor under it.
-async fn arena(pool: &sqlx::PgPool, at: [f32; 2], y_ref: f32) -> Option<SpaceManager> {
+pub(super) async fn arena(pool: &sqlx::PgPool, at: [f32; 2], y_ref: f32) -> Option<SpaceManager> {
     let mut mgr = scene(&[])?;
     mgr.ability_defs = load_ability_defs(pool).await.expect("ability defs");
     mgr.effect_defs = load_effect_defs(pool).await.expect("effect defs");
@@ -53,7 +53,7 @@ async fn arena(pool: &sqlx::PgPool, at: [f32; 2], y_ref: f32) -> Option<SpaceMan
 }
 
 /// Spawn the template at `(x, z)` on the floor under it, Fighting the player.
-fn place(mgr: &mut SpaceManager, rec: &SpawnRecord, x: f32, z: f32, stationary: bool) {
+pub(super) fn place(mgr: &mut SpaceManager, rec: &SpawnRecord, x: f32, z: f32, stationary: bool) {
     let y = mgr
         .get_navmesh_height(PLAYER, x, mgr.get_entity(PLAYER).unwrap().position.y, z)
         .expect("the NPC's spot has mesh under it");
@@ -88,7 +88,7 @@ fn launched(mgr: &SpaceManager, id: u32) -> Option<i32> {
 
 /// One AI step: ten movement ticks (each followed by a facing tick), then the
 /// AI tick, then any cast it started fires at once. Cooldowns are kept.
-async fn step(
+pub(super) async fn step(
     mgr: &mut SpaceManager,
     tx: &mpsc::Sender<CellToBaseMsg>,
     rx: &mut mpsc::Receiver<CellToBaseMsg>,
@@ -309,7 +309,7 @@ async fn live_db_investigation_stationary_bodies_hold_and_turn() {
 /// The two ground points of the flying chase: the floor height on a 5 m grid
 /// around the left-of-arrival area of `debug-area/terrain-survey.md`; the first
 /// pair 15-25 m apart that differ by 2 m or more.
-fn uneven_pair(
+pub(super) fn uneven_pair(
     mgr: &SpaceManager,
     mesh: &cimmeria_entity::navigation::NavMesh,
     span: std::ops::RangeInclusive<f32>,

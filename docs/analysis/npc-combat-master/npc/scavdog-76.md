@@ -191,10 +191,10 @@ Reasons for the blank and n/a cells:
 
 ## 14. Completion disposition
 
-`Open`. Open issue rows: I1 to I16. I3 waits on a decision; I6, I7 and I9 are UNRESOLVED; I10 and I11 are Not researched; I5 is a candidate Known limitation, not yet accepted. Section 12 stages 1 to 4 and 7 to 10 are blank, so the dossier cannot be `Complete`. NM-D25 lists what remains.
+`Open`. Open issue rows: I1 to I16. I3 waits on a decision; I6, I7 and I9 are UNRESOLVED; I10 and I11 are Not researched; I5 is a candidate Known limitation, not yet accepted. Section 12 stages 1 to 4 and 7 to 10 are blank, so the dossier cannot be `Complete`. NM-D25 lists what remains: [design/scavdog-remaining-work.md](../design/scavdog-remaining-work.md) (route-independent rows W01..W17; rows waiting for the V00 rerun R01..R09).
 
 ## Open items
 
-- Stats source, leash and return, and the entering-combat row need research (NM-D25 lists them).
+- Stats source, leash and return, and the entering-combat row: listed in [design/scavdog-remaining-work.md](../design/scavdog-remaining-work.md) (W08, W09, W13).
 - NM-V00 and NM-V03 are lab gates; no result is recorded here. `TEST ONLY / NOT TESTED LIVE`.
 - The campaign's `registry/npc-completion.md` is not merged yet (NM-M02). No completion figure is given. Packets are ledger work; this dossier is not a gameplay result.

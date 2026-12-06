@@ -1,0 +1,128 @@
+{
+  "messages": [
+    {
+      "id": 1,
+      "direction": "ClientToServer",
+      "name": "logOn",
+      "evidence": {
+        "Binary": "docs/protocol/client-verified-wire-formats.md#master-message-table"
+      }
+    },
+    {
+      "id": 1,
+      "direction": "ServerToClient",
+      "name": "onLogOn",
+      "evidence": "Unverified"
+    }
+  ],
+  "classes": [
+    {
+      "client_index": 1,
+      "name": "Alpha",
+      "client_methods": [
+        {
+          "index": 0,
+          "name": "onGreet",
+          "args": [
+            {
+              "name": "Text",
+              "ty": "WSTRING"
+            }
+          ],
+          "exposed": false,
+          "evidence": "Unverified"
+        },
+        {
+          "index": 1,
+          "name": "onAlphaReady",
+          "args": [
+            {
+              "name": "Ready",
+              "ty": "INT8"
+            }
+          ],
+          "exposed": false,
+          "evidence": {
+            "Fixture": "tests/golden/defs/Alpha.def"
+          }
+        }
+      ],
+      "cell_methods": [
+        {
+          "index": 0,
+          "name": "greet",
+          "args": [
+            {
+              "name": "Target",
+              "ty": "INT32"
+            }
+          ],
+          "exposed": true,
+          "evidence": "Unverified"
+        },
+        {
+          "index": 1,
+          "name": "setLevel",
+          "args": [
+            {
+              "name": "Level",
+              "ty": "INT32"
+            }
+          ],
+          "exposed": true,
+          "evidence": "Unverified"
+        }
+      ],
+      "base_methods": [
+        {
+          "index": 0,
+          "name": "save",
+          "args": [],
+          "exposed": true,
+          "evidence": "Unverified"
+        }
+      ],
+      "properties": [
+        {
+          "name": "level",
+          "ty": "INT32",
+          "flags": "PERSISTENT"
+        }
+      ]
+    },
+    {
+      "client_index": 2,
+      "name": "Beta",
+      "client_methods": [
+        {
+          "index": 0,
+          "name": "onBetaSpawn",
+          "args": [
+            {
+              "name": "Names",
+              "ty": "ARRAY <of> WSTRING </of>"
+            }
+          ],
+          "exposed": false,
+          "evidence": "Unverified"
+        }
+      ],
+      "cell_methods": [],
+      "base_methods": [
+        {
+          "index": 0,
+          "name": "rename",
+          "args": [
+            {
+              "name": "Name",
+              "ty": "WSTRING"
+            }
+          ],
+          "exposed": true,
+          "evidence": "Unverified"
+        }
+      ],
+      "properties": []
+    }
+  ]
+}

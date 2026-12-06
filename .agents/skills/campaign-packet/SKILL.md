@@ -45,7 +45,7 @@ Dispatch `architect` with the goal and the campaign folder
 - `README.md`: purpose, findings with a packet column, a **Decisions** table
   (`D-XX1`... with status and reason), and a packet status table using
   **Ready / BlockedDependency / BlockedDecision / Writing / Review /
-  Integrated / UATPending / Done**. A decision prefix (`D-XX`) and a packet
+  Integrated / UATPending / Done**. `UATPending` is recorded as an issue comment, not a label. A decision prefix (`D-XX`) and a packet
   prefix (`XX-`) belong to one campaign; `test_ledgers.py` enforces it. Don't
   start a table row with another campaign's ID; cite it in a later column. A
   Decisions table may add **Recommended** and **Evidence** columns.

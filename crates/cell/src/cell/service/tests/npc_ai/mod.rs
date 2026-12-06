@@ -50,6 +50,9 @@
 //!   cornered case on the real `castle_cellblock.nav`.
 //! - [`attack_sequence`] — NA43 / handoff §26 test 20: a fight tick sends
 //!   each AoI witness the NPC's Ability_End `onSequence`.
+//! - [`aggro_presentation`] — NM-S03b aggro cue: once when an NPC enters
+//!   combat, not per tick or on a target change, reset on re-entry, none
+//!   without a row (TEST ONLY / NOT TESTED LIVE).
 //! - [`combat_stance`] — a Fighting NPC is announced `BSF_InCombat` to its
 //!   witnesses before its first shot (once per fight), and announced clear
 //!   when it leaves the fight.
@@ -108,6 +111,7 @@ mod a4_checks;
 mod ability_range;
 mod aggression;
 mod aggro_castle;
+mod aggro_presentation;
 mod assist;
 mod assist_barracks;
 mod assist_castle;

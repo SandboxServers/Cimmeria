@@ -50,6 +50,8 @@
 //!   uses when `find_path` gives it nothing usable.
 //! - [`combat_stance`] — `BSF_InCombat` on a Fighting NPC and the
 //!   `onStateFieldUpdate` to its witnesses, so its weapon sequences play.
+//! - [`aggro_presentation`] — the one `onSequence` cue an NPC's template row
+//!   sends when its stance edge announces combat (NM-S03b, D-NM57).
 //! - [`aggro_acquired`] — the `npc_ai.aggro event=acquired` row and
 //!   its cause-to-transition-reason mapping.
 //! - [`transition`] — `set_ai_state`, the single writer of `ai_state`,
@@ -70,6 +72,7 @@
 mod ability_select;
 mod aggro_acquired;
 mod aggro_gates;
+mod aggro_presentation;
 mod assist;
 mod cast_schedule;
 mod chase;
@@ -128,6 +131,8 @@ pub use facing_gate::{AimHeld, NPC_AIM_TOLERANCE_RAD};
 // logs the acquisition.
 pub(in crate::cell) use aggro_acquired::log_aggro_acquired;
 pub(in crate::cell) use assist::recruit_assisters;
+// The aggro cue's table, inserted into SpaceManager.resources at startup (NM-S03b).
+pub use aggro_presentation::NpcAggroPresentation;
 // The ability-sequence WARN asks whether an NPC attacker's stance was announced.
 pub(in crate::cell) use combat_stance::stance_announced;
 pub(in crate::cell) use fight_target::purge_dead_target_from_threat;
