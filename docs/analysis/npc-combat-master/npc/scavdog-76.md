@@ -117,7 +117,7 @@ NM-C16 content search (2026-12-05, audit row 9): `mob_scav.fev` events, `MOB_Sca
 | Item | Finding | Src | Status |
 |---|---|---|---|
 | Seed stats | The template row carries no health, damage or level stats beyond `level` 1 | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
-| Move speed | `move_speed` NULL; the spawner uses `COALESCE(move_speed, 0.6)` | `re/movement-rotation-integration.md:95` | CURRENT CIMMERIA IMPLEMENTATION |
+| Move speed | `move_speed` 0.8125 (8.125 m/s, ratio 1.20 to the 0.6 default), seed row 76; was NULL, where the spawner uses `COALESCE(move_speed, 0.6)`. Owner decision D-NM58 (2026-12-06), value D-NM65. See § 9, "Speed change measured (NM-D45a)" | `re/movement-rotation-integration.md:95`; `worknotes/nm-d45a.md` | RECONSTRUCTED / OWNER DECISION / TEST ONLY / NOT TESTED LIVE |
 | Test variants | Kept apart from the original values (D-NM14, NM-D11). No ScavDog test variant is recorded in this packet | `registry/roster-owners.md` (NM-D11 context) | Not researched: NM-D25 to list |
 | Original statistics | Not researched | — | Not researched: NM-D25 to list |
 
@@ -127,13 +127,36 @@ NM-C16 content search (2026-12-05, audit row 9): `mob_scav.fev` events, `MOB_Sca
 |---|---|---|---|
 | Turn clip | None. The dog runs its forward `run` clip whatever its heading | `re/movement-rotation-integration.md:16` | STRONGLY INFERRED |
 | Yaw rate | Server yaw catches up at 11° per tick, so a new heading gives a run clip drifting sideways. The turn looks stepped | `re/movement-rotation-integration.md:16, 4` | STRONGLY INFERRED |
-| Speed mismatch | Run clip 975 UU/s; server speed 600 UU/s; feet cover about 1.6 times the ground distance (skating) | `re/movement-rotation-integration.md:19, 104, 119` | STRONGLY INFERRED (NM-T06 options: accept, client patch, or move speed) |
+| Speed mismatch | Run clip 975 UU/s; server speed was 600 UU/s (feet covered about 1.6 times the ground distance). The owner chose the speed change (D-NM58, D-NM65): server speed is now 812.5 UU/s (8.125 m/s), ratio 1.20. Whether the feet still skate on the client is UNRESOLVED (V05-3) | `re/movement-rotation-integration.md:19, 104, 119`; `worknotes/nm-d45a.md` | STRONGLY INFERRED (clip and old speed); RECONSTRUCTED / OWNER DECISION / NOT TESTED LIVE (new speed) |
 | Walk-run thresholds | Idle below 180 UU/s, walk 180-350, run above 350 (engine defaults) | `re/movement-rotation-integration.md:103`; `registry/turning-creatures.md:118` | STRONGLY INFERRED |
 | Stop behaviour | `stop_npc_movement` then `face_target` at `chase/mod.rs:136-137` and `:376-379` | `re/movement-rotation-integration.md:165, 182` | CURRENT CIMMERIA IMPLEMENTATION |
 | Root motion | `RootBoneOption` absent; `RootMotionMode` not read (U6) | `re/movement-rotation-integration.md:83, 86, 202` | UNRESOLVED |
 | Leash and return | Test scenario only (`registry/test-readiness.md:81`); no leash evidence recorded | `registry/test-readiness.md:81` | Not researched: NM-D25 to list |
 | Respawn | works in UAT (Z12 row 9, NF-15 PASS) | `evidence/uat-row-map-3.md:63` | CURRENT CIMMERIA IMPLEMENTATION; class: Current Cimmeria runtime observed (tester's note) |
 
+### Speed change measured (NM-D45a)
+
+Labels: RECONSTRUCTED (a server-side simulation, not the live client), OWNER DECISION (D-NM58, 2026-12-06; value D-NM65), TEST ONLY (`scavdog_speed_investigation.rs`), NOT TESTED LIVE. Full tables: [nm-d45-speed.md](../worknotes/nm-d45-speed.md); summary: [nm-d45a.md](../worknotes/nm-d45a.md).
+
+Seed row 76 `move_speed` was NULL (runtime default 0.6, 6.0 m/s) and is now 0.8125 (8.125 m/s). The pin `live_db_scavdog_move_speed_is_0_8125` fails on the NULL seed.
+
+| Chase of a still player | Start 10 m: first attack (AI tick, gap) | Start 20 m: first attack (AI tick, gap) |
+|---|---|---|
+| Before, 0.6 | tick 2, 4.00 m | tick 4, 2.00 m |
+| After, 0.8125 | tick 2, 1.88 m | tick 3, 3.75 m |
+
+Reach is 4.07 m and the body stop 0.46 m; every final gap is inside reach and above the stop. The kite test (player walks straight away from 10 m, gap after 10 s):
+
+| Player speed | Dog 0.6 | Dog 0.8125 |
+|---|---|---|
+| 6.0 m/s | 16.00 m (holds) | 23.88 m (closes to 7.00 m, holds it seconds 6 to 8, then opens) |
+| 8.125 m/s | 37.38 m | 39.39 m (about 18 m for seconds 1 to 7) |
+
+One 0.8125 m leash step per 100 ms tick is below `ROUTE_END_REACHED` (1.0 m); this is a unit-level read, not exercised in a live chase.
+
+**UNRESOLVED.**
+- The client is told `runSpeed` 6.0 on the wire, while the seed says 8.125. Which speed the client shows is not known; V05-3 (lab, not run) settles it.
+- A 6.0 m/s fleeing player is never brought into reach by the 0.8125 dog (the gap stalls at 7.00 m, then opens). The cause is not established (chase re-plan cadence and leash are candidates, unverified), so no reach is asserted for that row.
 ## 10. Aggro presentation
 
 | Item | Finding | Src | Status |
@@ -150,7 +173,7 @@ Each row: evidence, cause if known, fix packet, verification, status. The four o
 |---|---|---|---|---|---|---|
 | I1 | Runs while rotating; direction and body orientation look unnatural (obs. 2.3 **a**, **b**) | `re/movement-rotation-integration.md:16` | No directional node; yaw catch-up 11° per tick (STRONGLY INFERRED) | NM-T06 (spec), NM-T07 (implementation), after D-NM34; NM-D25 lists the rest | NM-V05 (per addendum row 2.3); lab, not run | open |
 | I2 | Turning is visibly stepped (obs. 2.3 **c**) | `re/movement-rotation-integration.md:4, 16` | Same yaw rate; D-NM34 open owner decision (server first) | NM-T06, NM-T07 (D-NM34) | lab, not run | open |
-| I3 | Run clip speed does not match server speed (feet skate); part of the pursuit look (obs. 2.3 **b**) | `re/movement-rotation-integration.md:19, 104, 189` | 975 UU/s clip vs 600 UU/s server | NM-T06 (decision: accept, client patch, or move speed) | owner decision first | open (decision) |
+| I3 | Run clip speed does not match server speed (feet skate); part of the pursuit look (obs. 2.3 **b**) | `re/movement-rotation-integration.md:19, 104, 189` | 975 UU/s clip vs 600 UU/s server | NM-T06 (decision: accept, client patch, or move speed); owner chose move speed (D-NM58), NM-D45 set 0.8125 (D-NM65) | NM-V05 V05-3 (lab, not run) | speed changed server side, RECONSTRUCTED / NOT TESTED LIVE; client look UNRESOLVED |
 | I4 | Combat animation and presentation unsatisfactory (obs. 2.3 **d**) | `audit/creatures-mechanicals.md:204` (76-2); `re/oneshot-route.md:60, 117` | Old sequence 3100 plays no clip; route not deployed (addendum § 2 row 2.3, "likely"); body has no `CachedNodeNames` (NM-C01) | NM-C14a (rows on main, #2132); NM-V00 (lab probe, not run); NM-K05 (patch, if the route fails) | NM-V00 V00-1 (`sAttack1` plays on the ScavDog); not run | open |
 | I5 | No hit or death sound (M9) | `re/sound-inventory.md:157`; `audit/creatures-mechanicals.md:205` | Bank present; no cooked row names `mob_scav/` paths | NM-E13 (per roster-defects row 30) | lab | open (Known limitation) |
 | I6 | Attack sound and effect may not play at runtime | `db/resources/Events/Seed/scavdog_events.sql:36`; `registry/roster-owners.md`; UAT #2100 Z12 rows 2-3 PASS (effect, attack sound), `evidence/uat-row-map-3.md:56-57` | Runtime resolution of `mob_scav/s/attack` UNRESOLVED (U3) | NM-C14 (whether `pfx1`/`sfx1` carry over) | lab | UNRESOLVED |
