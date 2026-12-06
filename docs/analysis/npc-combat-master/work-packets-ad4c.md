@@ -124,7 +124,7 @@ Each is a placeholder with a fixed scope, gate and decision. When the gate opens
 | NM-D28 | Beacon reconstruction | packet-coder or the K-track patch flow | NM-D27 merged | none further | tests per D27; lab row in V05-style run |
 | NM-D34 | Per-NPC audits, rolling | documentation-writer, one NPC per packet | NM-M01 merged | none | one `npc/<name>-<template>.md` per packet, in the P4 order: Straegis Titan, Straegis Fighter, Ashrak, BattleWalker, NID Guard, Prisoner Retrieval Unit, then by family of `registry/roster-owners.md`; each updates nothing else (the orchestrator updates M02) |
 | NM-O02 | Encounter ownership design | architect | NM-O01 merged | D-NM36, D-NM37 | `design/encounter-ownership.md`: the rule, release conditions, threat kept separate, kill credit, loot, groups, the edge cases of her § 10.3 one row each |
-| NM-O03 | Ownership implementation | rust-gameserver-dev | NM-O02 merged; D-NM36, D-NM37 answered | none further | tests per edge case; `tappedEntity` and `tappedSquad` set per O01; loot and XP gated |
+| NM-O03 | Ownership implementation | rust-gameserver-dev | NM-O02 merged; D-NM36, D-NM37 answered | none further | re-specced 2026-12-06 into NM-O03a..h ([work-packets-o03.md](work-packets-o03.md)) |
 | NM-O05 | Health-bar colour implementation | rust-gameserver-dev (server) or the K-track patch flow | NM-O04, O03 merged | D-NM38 if a patch; D-NM29 owner review before shipping | `design/health-bar-colours.md`; tests per colour and observer; V06 |
 
 ### NM-D34 follow-ups (Rule-11 amendments)
@@ -187,7 +187,7 @@ Common rules for the three, in addition to the Rules block D items 1, 6 and 10: 
 - `Host: windows`. Agent: orchestrator with two lab-drivers (one per client; the lab runs up to 5 clients per daemon). Wave: V6. Status: BlockedDependency (NM-O03, O05 merged) and BlockedDecision (the user's lab yes). Depends: NM-O03, O05.
 - Result file: `lab/nm-v06-results.md`. Commit subject: `docs(npc): two-client ownership and health-bar results (NM-V06)`.
 
-**Rows.** Her § 10.1 and § 11.2 scenario, both views: V06-1 player A hits first, A sees red, B sees grey; V06-2 B's damage does not take ownership; V06-3 the final blow by B gives A the credit and loot; V06-4 the NPC attacks B (aggro without ownership): B's bar per § 11.3; V06-5 release on A's death or leash, the bar returns to green for both; V06-6 grouped A and B share ownership (if D-NM36 says so).
+**Rows.** Her § 10.1 and § 11.2 scenario, both views, against OWNER DECISION D-NM63 (2026-12-06): V06-1 player A hits first and owns (server log `encounter_tapped`); the colour half (A red, B grey) waits on AD5-2 and is skipped until it is answered; V06-2 B's damage does not take ownership; V06-3 the final blow by B gives A the kill XP and the loot, and B only mission-step credit (in range, on the step); V06-4 the NPC attacks B (aggro without ownership); V06-5 A dies while the NPC fights on: ownership stays with A (item 5); the NPC leashes: ownership clears for both (item 8); V06-6 A and B in one squad: both credited, XP split, loot per the squad loot mode.
 
 ### NM-V07 Client-visible turning grid
 

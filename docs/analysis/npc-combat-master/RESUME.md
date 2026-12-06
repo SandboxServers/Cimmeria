@@ -30,3 +30,11 @@ AD5-1 ownership sub-decisions = D-NM63 (after O02); D-NM58 ScavDog foot sliding,
 - P6: every status report leads with the C17 matrix; packet completion is not gameplay completion.
 - Merged is not deployed; lab use needs the user's yes and a lease; the addendum granted no lab, signing or deploy authority.
 - No client bytes or third-party images in git; status docs change once, in NM-G07.
+
+## Owner answers (2026-12-06)
+- 2026-12-06 owner answers: D-NM63 batch (all as recommended except item 15 = NPC holds until a player hits), D-NM58 speed change, D-NM59/60 no change, one batched lab session. Cut: .claude/reports-scratch/cut-nm-owner-answers.md.
+- Next: B12 merges -> ledger edits (cut § 8) -> worktrees nm-o03 and nm-d45 -> O03a and D45a in parallel.
+- NM-O03 = a..h on npc-combat-master/o03-packet; wave O1 (a-d, behaviour-neutral) PR, then wave O2 (e-h) PR.
+- NM-D45 = a, b on npc-combat-master/d45-packet; one PR after B12.
+- Lab session (granted): V00 rerun, V07, V11, V10 (019 unsigned), V13, S03c G3, V02 (+B12 V02-C after B12); V12 only if X2 merges. Not granted: V05-3, V06.
+- Open: AD5-2 (ownership display) still owner; D-NM29 report before patch 019 signing.
