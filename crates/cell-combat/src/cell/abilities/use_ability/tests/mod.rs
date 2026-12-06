@@ -42,6 +42,8 @@ mod no_mechanics_live_db;
 mod npc_only_rows;
 mod npc_timer_routing;
 mod npc_weapon_nvps;
+mod owned_quest_credit;
+mod owned_quest_credit_paths;
 mod passive_cast;
 mod pet_kill_credit;
 mod player_melee_investigation;

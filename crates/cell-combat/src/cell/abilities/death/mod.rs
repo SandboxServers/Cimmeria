@@ -665,7 +665,7 @@ pub async fn resolve_death_for_test(
 }
 
 mod npc_only_kill;
-mod owner_credit;
+pub(in crate::cell::abilities) mod owner_credit;
 mod side_effects;
 
 use npc_only_kill::log_npc_only_kill;

@@ -46,6 +46,24 @@ impl ContentEvents for EngineEvents<'_> {
         ))
     }
 
+    fn entity_death_mission_only<'a>(
+        &'a self,
+        credited_entity_id: u32,
+        player_id: i32,
+        entity_tag: &'a str,
+        tx: &'a mpsc::Sender<CellToBaseMsg>,
+        space_mgr: &'a mut SpaceManager,
+    ) -> EventFuture<'a> {
+        Box::pin(super::fire_entity_death_mission_only(
+            credited_entity_id,
+            player_id,
+            entity_tag,
+            self.0,
+            tx,
+            space_mgr,
+        ))
+    }
+
     fn pending_health_below<'a>(
         &'a self,
         tx: &'a mpsc::Sender<CellToBaseMsg>,

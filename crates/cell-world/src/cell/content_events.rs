@@ -51,6 +51,20 @@ pub trait ContentEvents: Sync {
         space_mgr: &'a mut SpaceManager,
     ) -> EventFuture<'a>;
 
+    /// Like `entity_death`, but only mission-gated chains run
+    /// (`Chain::is_mission_gated`): the quest credit an owner's squad member or
+    /// an in-range damage contributor gets (OWNER DECISION D-NM63 item 3,
+    /// D-NM68). World chains do not fire here, so each kill fires them once,
+    /// through the owner's `entity_death`.
+    fn entity_death_mission_only<'a>(
+        &'a self,
+        credited_entity_id: u32,
+        player_id: i32,
+        entity_tag: &'a str,
+        tx: &'a mpsc::Sender<CellToBaseMsg>,
+        space_mgr: &'a mut SpaceManager,
+    ) -> EventFuture<'a>;
+
     /// Drain `SpaceManager`'s queued pre-hit health samples and fire the
     /// `entity_health_below` chains each crossing earns
     /// (`content::fire_pending_health_below`). Must run promptly after the

@@ -148,6 +148,12 @@ async fn dot_kill_credit(
     let Some(tag) = tag else {
         return;
     };
+    // An owned NPC's DoT kill credits its owner and squad (NM-O03f); an NPC-held kill keeps the legacy rules.
+    if crate::cell::abilities::owned_credit_pays_owner(space_mgr, target_id)
+        && crate::cell::abilities::owned_entity_death(target_id, &tag, events, tx, space_mgr).await
+    {
+        return;
+    }
     let Some((credited, player_id)) =
         crate::cell::abilities::credited_player(space_mgr, invoker_id)
     else {

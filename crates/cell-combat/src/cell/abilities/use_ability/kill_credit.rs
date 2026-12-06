@@ -14,6 +14,7 @@ use super::super::super::messages::CellToBaseMsg;
 use super::super::super::space_manager::SpaceManager;
 
 use super::handle::handle_use_ability;
+use super::kill_credit_owned::owned_entity_death;
 
 /// `handle_use_ability` + content-engine kill-credit hook.
 ///
@@ -164,6 +165,27 @@ pub(super) async fn credit_single_target(
         return;
     }
 
+    // An owned NPC's kill pays its owner, squad and contributors (NM-O03f),
+    // not the killer. Only the NPCs the owned path did not handle fall through
+    // to the killing-blow rule below.
+    let primary_owned = match &primary_tag {
+        Some(tag) => owned_entity_death(target_eid, tag, events, tx, space_mgr).await,
+        None => false,
+    };
+    let mut legacy_aoe: Vec<String> = Vec::new();
+    for dead_eid in aoe_dead_ids {
+        let Some(tag) = space_mgr.get_entity(dead_eid).and_then(|t| t.tag.clone()) else {
+            continue;
+        };
+        if !owned_entity_death(dead_eid, &tag, events, tx, space_mgr).await {
+            legacy_aoe.push(tag);
+        }
+    }
+    let legacy_primary = if primary_owned { None } else { primary_tag };
+    if legacy_primary.is_none() && legacy_aoe.is_empty() {
+        return;
+    }
+
     // A killer that credits no player (a plain NPC, or a pet whose owner
     // already left) skips with a warn so the unexpected case stays visible.
     let Some((credited, player_id)) = credited_player(space_mgr, entity_id) else {
@@ -177,27 +199,24 @@ pub(super) async fn credit_single_target(
             player_name = who.player_name,
             entity_id,
             entity_name = space_mgr.entity_label(entity_id),
-            npc_tag = ?primary_tag,
-            aoe_kills = aoe_dead_ids.len(),
+            npc_tag = ?legacy_primary,
+            aoe_kills = legacy_aoe.len(),
             reason = "no_credited_player",
             "handle_use_ability_with_kill_credit: killer credits no player — skipping EntityDeath event"
         );
         return;
     };
 
-    if let Some(tag) = primary_tag {
+    if let Some(tag) = legacy_primary {
         events
             .entity_death(credited, player_id, &tag, tx, space_mgr)
             .await;
     }
 
-    for dead_eid in aoe_dead_ids {
-        let dead_tag = space_mgr.get_entity(dead_eid).and_then(|t| t.tag.clone());
-        if let Some(t) = dead_tag {
-            events
-                .entity_death(credited, player_id, &t, tx, space_mgr)
-                .await;
-        }
+    for t in legacy_aoe {
+        events
+            .entity_death(credited, player_id, &t, tx, space_mgr)
+            .await;
     }
 }
 
@@ -246,6 +265,9 @@ pub async fn credit_ground_deaths(
     for dead_eid in deaths {
         let tag = space_mgr.get_entity(dead_eid).and_then(|t| t.tag.clone());
         if let Some(tag) = tag {
+            if owned_entity_death(dead_eid, &tag, events, tx, space_mgr).await {
+                continue;
+            }
             match credit {
                 Some((credited, pid)) => {
                     events

@@ -92,7 +92,8 @@ pub use use_ability::{
     credit_ground_deaths, fire_line_of_sight, interrupt_unlearned_cast, warmup_tick, FireLos,
 };
 pub(crate) use use_ability::{
-    credited_player, interrupt_pending_cast, is_casting, InterruptReason,
+    credited_player, interrupt_pending_cast, is_casting, owned_credit_pays_owner,
+    owned_entity_death, InterruptReason,
 };
 pub use use_ability::{drain_due_hits, is_owner_pet_ability, owner_pet_tick, owner_pet_tick_at};
 pub use use_ability::{handle_use_ability, handle_use_ability_with_kill_credit};
