@@ -53,12 +53,8 @@ pub(super) async fn send_aggro_presentation(
         return;
     };
 
-    let args = cimmeria_wire::cell::kismet::build_on_sequence_args_pair(
-        sequence_id,
-        npc_id,
-        npc_id,
-        0,
-    );
+    let args =
+        cimmeria_wire::cell::kismet::build_on_sequence_args_pair(sequence_id, npc_id, npc_id, 0);
     wire_ledger::send(
         npc_id,
         crate::mercury::method_idx::ON_SEQUENCE,

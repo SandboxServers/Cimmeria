@@ -130,8 +130,8 @@ pub use facing_gate::{AimHeld, NPC_AIM_TOLERANCE_RAD};
 pub(in crate::cell) use aggro_acquired::log_aggro_acquired;
 pub(in crate::cell) use assist::recruit_assisters;
 // The ability-sequence WARN asks whether an NPC attacker's stance was announced.
-pub(in crate::cell) use combat_stance::stance_announced;
 pub use aggro_presentation::NpcAggroPresentation;
+pub(in crate::cell) use combat_stance::stance_announced;
 pub(in crate::cell) use fight_target::purge_dead_target_from_threat;
 // Stopping and rerouting an NPC: the only writers of `nav_path` outside the
 // movement tick (NA10). The AI-state transition helper is the only way to

@@ -185,12 +185,19 @@ async fn resets_when_combat_ends() {
     crate::cell::service::npc_ai::force_ai_state(npc, AiState::Submit);
     let left = tick(&mut mgr).await;
     assert_eq!(cue_count(&left), 0, "no cue when the fight ends");
-    assert!(stance_count(&left) >= 1, "the clear is announced: {left:#?}");
+    assert!(
+        stance_count(&left) >= 1,
+        "the clear is announced: {left:#?}"
+    );
 
     let npc = mgr.get_entity_mut(NPC).unwrap();
     npc.threat_list.insert(TARGET, 10.0);
     crate::cell::service::npc_ai::force_ai_state(npc, AiState::Fighting);
-    assert_eq!(cue_count(&tick(&mut mgr).await), 1, "a second cue on re-entry");
+    assert_eq!(
+        cue_count(&tick(&mut mgr).await),
+        1,
+        "a second cue on re-entry"
+    );
 }
 
 /// An NPC already announced in combat gets no cue when its template gains a

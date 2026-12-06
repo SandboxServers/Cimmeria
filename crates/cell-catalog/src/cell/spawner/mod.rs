@@ -70,8 +70,8 @@ pub use abilities::{
     EVENT_ITEM_USE_ABILITY,
 };
 pub use ability_presentation::load_npc_ability_presentation;
-pub use aggro_presentation::load_npc_aggro_presentation;
 pub use ability_sets::load_ability_sets;
+pub use aggro_presentation::load_npc_aggro_presentation;
 pub use ambient_chatter::{
     load_ambient_chatter, AmbientChatterCatalog, ChatterExchange, ChatterGroup, ChatterGroupRow,
     ChatterLine, ChatterLineRow,
