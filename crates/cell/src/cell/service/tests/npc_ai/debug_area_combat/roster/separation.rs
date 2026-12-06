@@ -152,3 +152,30 @@ async fn live_db_separation_two_overlapping_npcs_part() {
         );
     }
 }
+
+/// A stationary neighbour holds its ground even with the higher id, so the lower
+/// id steps out. Revert proof: with `holds` always false in
+/// `separation::neighbours`, the lower id does not step.
+#[tokio::test]
+async fn live_db_separation_a_stationary_neighbour_holds() {
+    let pool = require_db_or_skip!();
+    let templates = load_spawn_templates(&pool).await.expect("templates");
+    let Some(mut mgr) = pit(&pool).await else {
+        return;
+    };
+    place(&mut mgr, &templates[&82], 0, 0.0, 2.0);
+    place(&mut mgr, &templates[&82], 1, 5.0, 2.0);
+    mgr.get_entity_mut(BASE + 1).unwrap().is_stationary = true;
+    let start = pos(&mgr, BASE + 1);
+    let ids = [BASE, BASE + 1];
+    let (tx, mut rx) = mpsc::channel::<CellToBaseMsg>(65_536);
+    ai_step(&mut mgr, &ids, &tx, &mut rx).await;
+    let lower_steps = !mgr.get_entity(BASE).unwrap().nav_path.is_empty();
+    let held = gap(pos(&mgr, BASE + 1), start);
+    eprintln!("NM-B12 stationary_neighbour lower_steps={lower_steps} stationary_moved={held:.2}");
+    assert!(
+        lower_steps,
+        "the lower id steps round a stationary neighbour"
+    );
+    assert!(held <= 0.05, "the stationary NPC never moves: {held:.2}");
+}
