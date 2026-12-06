@@ -143,14 +143,15 @@ NM-D15 closes the fix list with no server row: no fix has evidence for a server 
 | D15-F1 | excluded | OD-2 (owner, answered): keep the Ashrak's look. This is also F-S4 in [target-frame-causes.md](target-frame-causes.md); the armour tier stays UNRESOLVED and unpicked | owner decision |
 | D15-F2 | none | D-NR7 (owner): set 4 (584/710) | owner decision |
 | D15-F3 | excluded | "Staff Auto Attack" / "Staff Melee AA" is the shipped client AbilityName ([ashrak-weapon.md](ashrak-weapon.md)); renaming would deviate from the original client | ORIGINAL CLIENT VERIFIED |
-| D15-F4 | blocked | no server route ([ashrak-weapon.md](ashrak-weapon.md)); next an NM-V04 lab look, then OD-5 per client patch | UNRESOLVED |
+| D15-F4 | blocked | no server route established; one for the second candidate cause depends on the pawn weapon byte, UNRESOLVED ([ashrak-weapon.md](ashrak-weapon.md) Step 3); next an NM-V04 lab look, then OD-5 per client patch | UNRESOLVED |
 | D15-F5 | blocked | the `WP_AshrakBlade_*` component exists; the dagger-ability mapping does not | UNRESOLVED |
-| D15-F6 | excluded | no kara'kesh client asset exists; the ribbon stands in | no asset found |
+| D15-F6 | excluded | no kara'kesh client asset was found in `WP-Goauld` or `NPC_Goauld`; that the ribbon stands in for it is STRONGLY INFERRED | no asset found (searched, [ashrak.md](ashrak.md) Missing-resource list item 3); STRONGLY INFERRED for the stand-in |
 | D15-F7 | blocked | as D15-F4: needs a sequence that resolves, or a client patch under OD-5 | UNRESOLVED |
 
 - **weapon_item_id 4476 is not filled.** It is the candidate item (STRONGLY INFERRED, [ashrak-weapon.md](ashrak-weapon.md)), but no runtime path reads it for the Ashrak, and `live_db_debug_area_lineup.rs` pins it NULL. Filling it changes nothing that can be tested.
 - **1397** carries the same dispositions; NM-D11 owns its "cannot be killed" behaviour.
 - **The appearance checks** NM-D44 and NM-D44b found no evidence for a change ([ashrak-appearance.md](ashrak-appearance.md)).
+- **Supersedes earlier answers.** [ashrak-weapon.md](ashrak-weapon.md) Step 4 (NM-D20) answers Question 4: the log shows the shipped client ability name, so the UNRESOLVED in Summary row 4 and Question 4 is closed for D15-F3. The Question 2 hit-sequence text and the Fix list rows above are not edited; the table above is the NM-D15 disposition.
 
 ## Missing-resource list
 
