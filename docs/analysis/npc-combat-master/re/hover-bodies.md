@@ -64,11 +64,11 @@ The `y` column is the vertical one. The rows below are CURRENT CIMMERIA IMPLEMEN
 | 14348 | 70 | 5.35 | same file, line 20 | same |
 | 14347 | 69 | -8.61 | same file, line 19 | same |
 | 14364 | 1396 | 4.13 | same file, line 27 | Added by NR-41a under the same header. That it was grounded the same way is STRONGLY INFERRED |
-| 14026, 14029, 14024, 14025 | 1566, 1569, 1564, 1565 | 6.58 each | `spawnlist_debug_area_lineup.sql` lines 355, 361, 351, 353 | One shared lineup height. Not checked against the navmesh (UNRESOLVED) |
+| 14026, 14029, 14024, 14025 | 1566, 1569, 1564, 1565 | 6.58 each | `spawnlist_debug_area_lineup.sql` lines 355, 361, 351, 353 | One shared lineup height. On floor (NM-D42, within 0.30 m; deltas -0.01, -0.01, -0.01, -0.10) |
 | 13300-13303 | 4, 145, 81, 70 | 23.06 each | `spawnlist_debug_area_npcs.sql` lines 52-55 | File header (lines 8-12): y is the occluder terrain top, checked within 0.6 m of the navmesh; pinned at 23.06 +/- 0.3 by `live_db_debug_area_npcs.rs` lines 80-83. Not re-checked here |
-| 14301 | 4 | 0.12 | `spawnlist_debug_area_reference.sql` line 17 | Not checked |
-| 10 | 4 | 66.744 | `spawnlist.sql` line 97 (Cellblock, `is_stationary` true) | Not checked |
-| 90, 98, 106, 111, 114, 254, 259, 278 | 145 | 17.3-70.27 | `spawnlist.sql` lines 217-739 (Castle) | Not checked |
+| 14301 | 4 | -1.42 | `spawnlist_debug_area_reference.sql` line 18 | Grounded by NM-D42 (seed was 0.12, floor -1.424; NM-F04's "navmesh surface" height was wrong) |
+| 10 | 4 | 66.744 | `spawnlist.sql` line 97 (Cellblock, `is_stationary` true) | Known offset, pinned by NM-D42: seed 66.744, floor 65.895 (+0.85). Stationary, so never grounded by the movement tick; EARLIEST LEGACY DATA; the LOS tests use this y. Grounding is follow-up NM-D42b (UNRESOLVED) |
+| 90, 98, 106, 111, 114, 254, 259, 278 | 145 | 17.68-70.27 | `spawnlist.sql` lines 217-739 (Castle) | On floor for 90, 98, 111, 114, 254, 259, 278 (within 0.30 m); 106 grounded by NM-D42 (seed was 17.305, floor 17.677) |
 
 No row carries a hover offset on purpose: no comment, column or template field asks for one, and `entity_templates.move_speed` is NULL for all eight templates. A row whose y turns out to sit above the floor would make a stationary flyer hover higher still. NM-D42 should check those rows against the navmesh (open item 2).
 
@@ -273,6 +273,8 @@ D42 "implements the per-body hover mechanism D41 names, smallest first". For all
 3. **Do not add** a seed y offset, a server altitude or a physics byte other than `0x01` for these bodies. Each would lift the body above its modelled hover, and a physics byte change risks the client's `sentPhysics_` assertion ([position-movement-wire-formats.md](../../../reverse-engineering/findings/position-movement-wire-formats.md) line 61).
 4. The Ancient Drone's attack, hit, death and spawn motion exists only after NM-K08; the guard test in step 1 must not assume a death drop.
 
+Done by NM-D42 (2026-12-05): items 1 and 2 as guards (roster/hover_guard.rs, crates/entity/tests/spawn_seed_floor.rs); 106 and 14301 grounded; spawn 10 pinned as a known +0.85 m offset, not grounded (follow-up NM-D42b); items 3 and 4 hold, as no mechanism was added. TEST ONLY / NOT TESTED LIVE.
+
 ## Search log (C15)
 
 | # | Tree | Terms | Tool | Result | C15 class |
@@ -291,7 +293,7 @@ D42 "implements the per-body hover mechanism D41 names, smallest first". For all
 ## Open items
 
 1. **Respawn and aggro clips.** Is the Goa'uld Drone `PtoA` clip played by the client? That needs the AnimTree or Kismet binding (UNRESOLVED).
-2. **Seed heights.** Are the unchecked seed y values on the navmesh floor? This is NM-D42 step 2.
+2. **Seed heights.** Are the unchecked seed y values on the navmesh floor? This is NM-D42 step 2. Resolved by NM-D42: 11 rows on the floor, 2 grounded (106, 14301), 1 pinned known offset (10, follow-up NM-D42b).
 3. **Corpse height.** A dead flyer keeping the floor Y is STRONGLY INFERRED from the clips ending near 0. It needs a lab look to confirm that the wreck neither floats nor sinks. For the Ancient Drone (81) the stock client plays no death clip (NM-K08, [ancient-drone.md](ancient-drone.md) § 2.2), so its corpse height without the patch is UNRESOLVED.
 4. **The flyer's physics asset.** The tank physics asset on the flyer body set was shipped that way. Whether it affects anything visible (a ragdoll on death) is UNRESOLVED.
 5. **Bone hierarchy.** Bone heights assume each tracked bone's parent is the one before it (`Origin` → root). The `RefSkeleton` parent indices were not decoded (C15: not searched). For the second track this does not matter, because `Origin` is identity.

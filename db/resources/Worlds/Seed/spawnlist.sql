@@ -242,7 +242,8 @@ INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, s
 
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (105, 581.228027, 22.0650005, 638.406982, 0, 8, 146, 'Castle_NidGuard12', NULL, 120);
 
-INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (106, 613.719971, 17.3050003, 625.083984, 0, 8, 145, 'Castle_PRU3', NULL, 120);
+-- NM-D42: y grounded to the castle.nav floor (was 17.3050003, floor 17.677). TEST ONLY / NOT TESTED LIVE.
+INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (106, 613.719971, 17.68, 625.083984, 0, 8, 145, 'Castle_PRU3', NULL, 120);
 
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (107, 648.77301, 20.3920002, 631.796997, 0, 8, 146, 'Castle_NidGuard13', NULL, 120);
 
