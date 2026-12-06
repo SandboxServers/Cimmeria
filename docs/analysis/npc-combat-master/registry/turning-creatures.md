@@ -4,7 +4,7 @@ Packet NM-T03b, wave H0. This is a docs-only registry. Every row is `TEST ONLY /
 
 Scope: every body set in `registry/bindings-organic.md` and `registry/bindings-mechanical.md`. That is, Carnosaur 71, Lenny 73, Lenny baby 1557, AMBRat 74, Rhinolion 75, ScavDog 76, Twilla Tree 80/1561, drone bodies 4/145/1563/1564, Goa'uld drone 69/1396, BattleWalker 70, Straegis Beacon 77, Straegis Fighter 78, Ancient Drone 81, Titan 79/1570, Android 1562 and Horden 72/1558, plus pointer rows for the debug-area lineups 1554-1570, pets 350-353 and children 140-141.
 
-Input to: NM-T06 (turn sequencing) and NM-D29 (rooted bodies; `ROOTED_BODY_SETS`). Context: Lomiada § 2.7 (the Ancient Drone hovers stiffly and turns in steps), § 2.8 (the Twilla is rooted and must not turn toward the player), disposition 2.7 (the drone's hover idle and locomotion were never researched), D-NM34 (open owner decision: fix the stepped turn server-side or by a client patch).
+Input to: NM-T06 (turn sequencing) and NM-D29 (rooted bodies; `ROOTED_BODY_SETS`). Context: Lomiada § 2.7 (the Ancient Drone hovers stiffly and turns in steps), § 2.8 (the Twilla is rooted and must not turn toward the player), disposition 2.7 (the drone's hover idle and locomotion were never researched), D-NM34 (answered 2026-12-05: server first; NM-T06a implements the pre-turn hold, a client patch only if the NM-V07 rows in section 5 fail).
 
 ## Conventions
 
@@ -267,7 +267,7 @@ Body class is read from the limb bone names, which are noted in each row. A clas
 
 No body class gets "rotate part only": no body in the 15 packages has a part that can rotate independently (S1, confirmed missing from the inspected sources).
 
-Server rule after NM-T06a: pre-turn hold over 35 degrees, then walk and finish the turn (RECONSTRUCTED, TEST ONLY / NOT TESTED LIVE). Per-body rows: `turn_body_matrix.rs` (NM-T06b).
+Server rule after NM-T06a: pre-turn hold over 35 degrees, then walk and finish the turn (RECONSTRUCTED, TEST ONLY / NOT TESTED LIVE). Rooted bodies (Twilla 80) never turn and are never held (NM-D29); the Beacon (77) is not covered (UNRESOLVED, D-NM60). Per-body rows: `turn_body_matrix.rs` (NM-T06b).
 
 NM-D29 needs one row in `ROOTED_BODY_SETS`, the Twilla. This registry adds no others.
 

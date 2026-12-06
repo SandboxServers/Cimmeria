@@ -21,9 +21,6 @@ const EPS: f32 = 1e-4;
 const NPC: u32 = 200;
 const TARGET: u32 = 101;
 const FLANKER: u32 = 102;
-/// Pistol Shot's seeded event set and its Ability_End sequence.
-const EVENT_SET: i32 = 3;
-const END_SEQ: i32 = 3;
 /// The rooted Twilla Tree. Every other row is non-rooted.
 const ROOTED: i32 = 80;
 
@@ -44,20 +41,8 @@ fn short_way(from: f32, to: f32) -> f32 {
 }
 
 /// True when a facing step from `prev` to `next` is within one cap step.
-fn within_cap(prev: f32, next: f32) -> bool {
+fn cap_ok(prev: f32, next: f32) -> bool {
     short_way(prev, next).abs() <= STEP + EPS
-}
-
-/// True when `m` is the NPC's Ability_End `onSequence`, a launch.
-fn launched(m: &CellToBaseMsg) -> bool {
-    matches!(
-        m,
-        CellToBaseMsg::WitnessEntityMethod {
-            entity_id: NPC,
-            method_index: ON_SEQUENCE,
-            ..
-        }
-    )
 }
 
 fn yaw(mgr: &SpaceManager) -> f32 {
@@ -73,12 +58,12 @@ fn position(mgr: &SpaceManager) -> [f32; 3] {
 fn fixture(body: &str, target: [f32; 3], stationary: bool) -> SpaceManager {
     let mut mgr = make_ai_fixture([0.0; 3], [0.0; 3]);
     seed_default_ability(&mut mgr, 0, 30);
+    // Pistol Shot's event set (3) and its Ability_End sequence (3).
     mgr.ability_defs
         .get_mut(&crate::cell::combat::NPC_DEFAULT_ABILITY)
         .unwrap()
-        .event_set_id = Some(EVENT_SET);
-    mgr.sequence_map
-        .insert((EVENT_SET, EVENT_ABILITY_END), END_SEQ);
+        .event_set_id = Some(3);
+    mgr.sequence_map.insert((3, EVENT_ABILITY_END), 3);
     seed_target_with_threat(&mut mgr, NPC, TARGET, target);
     mgr.connect_entity(TARGET);
     let npc = mgr.get_entity_mut(NPC).unwrap();
@@ -107,7 +92,14 @@ async fn ai_pass(mgr: &mut SpaceManager) -> bool {
     npc_ai_tick(&tx, mgr, &crate::cell::content::EngineEvents(engine)).await;
     let mut any = false;
     while let Ok(m) = rx.try_recv() {
-        any |= launched(&m);
+        any |= matches!(
+            m,
+            CellToBaseMsg::WitnessEntityMethod {
+                entity_id: NPC,
+                method_index: ON_SEQUENCE,
+                ..
+            }
+        );
     }
     any
 }
@@ -142,10 +134,7 @@ fn idle_turn_is_capped_and_lands_on_tick_17() {
         for n in 1..=landing {
             facing_tick(&mut mgr);
             let next = yaw(&mgr);
-            assert!(
-                within_cap(prev, next),
-                "template {id}: tick {n} over the cap"
-            );
+            assert!(cap_ok(prev, next), "template {id}: tick {n} over the cap");
             if landed.is_none() && short_way(next, PI).abs() < 1e-3 {
                 landed = Some(n);
             }
@@ -189,15 +178,13 @@ fn moving_turn_holds_then_walks() {
 #[tokio::test]
 async fn combat_facing_reaches_the_bearing_within_nine_ticks() {
     let ticks = (FRAC_PI_2 / STEP).ceil() as usize;
-    // `face_target` bearing of [10, 0, 0] is atan2(10, 0) = PI / 2.
-    let bearing = FRAC_PI_2;
     for &(id, body) in BODIES {
         let mut mgr = fixture(body, [10.0, 0.0, 0.0], true);
         let mut landed = false;
         for _ in 0..ticks {
             ai_pass(&mut mgr).await;
             facing_tick(&mut mgr);
-            landed |= short_way(yaw(&mgr), bearing).abs() < 1e-3;
+            landed |= short_way(yaw(&mgr), FRAC_PI_2).abs() < 1e-3;
         }
         if id == ROOTED {
             assert_eq!(yaw(&mgr), 0.0, "template {id}: a rooted body turned");
@@ -225,10 +212,7 @@ async fn target_switch_reverses_at_the_cap() {
             ai_pass(&mut mgr).await;
             facing_tick(&mut mgr);
             let next = yaw(&mgr);
-            assert!(
-                within_cap(prev, next),
-                "template {id}: tick {n} over the cap"
-            );
+            assert!(cap_ok(prev, next), "template {id}: tick {n} over the cap");
             if settled.is_none() && short_way(next, PI).abs() < 1e-3 {
                 settled = Some(n);
             }
@@ -271,9 +255,8 @@ async fn attack_preparation_waits_for_the_aim() {
     }
 }
 
-/// (leash and return home) At z = -5 facing away, the path reverses to spawn.
-/// It holds 14 ticks, walks home, and arrives with the last leg's heading (0).
-/// Not driven for the rooted body.
+/// (leash and return home) At z = -5 facing away, the path reverses to spawn:
+/// holds 14 ticks, walks home, arrives with heading 0. Not driven for the rooted body.
 #[test]
 fn leash_reversal_holds_then_walks_home() {
     let hold = ((PI - PRE_TURN_HOLD_RAD) / STEP).ceil() as usize;
