@@ -22,6 +22,7 @@ use super::*;
 use crate::cell::abilities::resolve_warmups;
 use crate::cell::combat::HOSTILE_FACTION;
 use crate::cell::effects::{effect_pulse_tick, register_active_effect};
+use crate::cell::ownership::{EncounterOwnership, Holder};
 use crate::test_support::{
     add_pet_owner, seed_pet_template, RecordedContentEvent, RecordingContentEvents,
     PET_FIXTURE_TEMPLATE_ID,
@@ -29,6 +30,8 @@ use crate::test_support::{
 
 const OWNER: u32 = 7;
 const OWNER_PLAYER_ID: i32 = 700;
+const HOLDER: u32 = 9;
+const HOLDER_PLAYER_ID: i32 = 900;
 const MOB_TAG: &str = "CIMMERIA_TEST_PT06_REGISTERED_PET_KILL";
 /// Level 5 pays `kill_xp(5)` = 50 XP; the fixture's `transfer_xp` is 1.0.
 const MOB_LEVEL: u32 = 5;
@@ -248,6 +251,44 @@ async fn registered_pet_dot_kill_credits_the_owner() {
     assert_eq!(mob_hp(&mgr, mob), 0, "fixture: the pulse kills");
     assert_eq!(grants(&drain(&mut rx)), vec![(OWNER, MOB_XP)]);
     assert_eq!(deaths(&recorder), vec![owner_death()]);
+}
+
+/// **Guard (NM-O03f).** An owned NPC's DoT kill credits its holder, not the
+/// pet's owner. The mob is held by `HOLDER`, so the `EntityDeath` names
+/// `HOLDER`. Reverting the `pulse.rs` owned hook gives the legacy rule, which
+/// credits `OWNER` through the pet.
+#[tokio::test]
+async fn registered_pet_dot_kill_of_an_owned_npc_credits_the_holder() {
+    let (mut mgr, pet, mob) = registered_pet_and_mob();
+    arm_pet_dot(&mut mgr, pet, mob).await;
+    add_pet_owner(&mut mgr, HOLDER, "Castle", [0.0; 3], 12);
+    mgr.get_entity_mut(HOLDER).unwrap().player_id = Some(HOLDER_PLAYER_ID);
+    let now = Instant::now();
+    let state = EncounterOwnership {
+        holder: Holder::Player {
+            entity_id: HOLDER,
+            player_id: HOLDER_PLAYER_ID,
+        },
+        tapped_at: now,
+        last_holder_damage: now,
+        last_presence: now,
+        contributors: Default::default(),
+    };
+    mgr.get_entity_mut(mob).unwrap().extensions.insert(state);
+    let recorder = RecordingContentEvents::new();
+    let (tx, _rx) = mpsc::channel(512);
+
+    effect_pulse_tick(&recorder, &tx, &mut mgr).await;
+
+    assert_eq!(mob_hp(&mgr, mob), 0, "fixture: the pulse kills");
+    assert_eq!(
+        deaths(&recorder),
+        vec![RecordedContentEvent::EntityDeath {
+            killer_entity_id: HOLDER,
+            player_id: HOLDER_PLAYER_ID,
+            entity_tag: MOB_TAG.to_string(),
+        }]
+    );
 }
 
 /// **Guard.** The owner's id is reused before the DoT's lethal pulse: the

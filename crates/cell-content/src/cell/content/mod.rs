@@ -42,12 +42,12 @@ pub use engine_events::EngineEvents;
 pub use consumable_use::apply_consumed_item;
 pub use event_dispatch::{
     fire_chain_by_id, fire_cover_duration, fire_cover_entered, fire_cover_left, fire_dialog_choice,
-    fire_dialog_open, fire_enter_region, fire_entity_death, fire_entity_health_below,
-    fire_exit_region, fire_guarded_minigame_chain_by_id, fire_health_below_for_hit,
-    fire_interact_tag, fire_interact_template, fire_item_equipped, fire_item_use, fire_npc_flanked,
-    fire_pending_combat_entries, fire_pending_health_below, fire_player_entered_combat,
-    fire_player_flanked_npc, fire_player_loaded, fire_stargate_crossed, fire_stargate_dialed,
-    fire_teleport_in, replay_deferred_player_loaded,
+    fire_dialog_open, fire_enter_region, fire_entity_death, fire_entity_death_mission_only,
+    fire_entity_health_below, fire_exit_region, fire_guarded_minigame_chain_by_id,
+    fire_health_below_for_hit, fire_interact_tag, fire_interact_template, fire_item_equipped,
+    fire_item_use, fire_npc_flanked, fire_pending_combat_entries, fire_pending_health_below,
+    fire_player_entered_combat, fire_player_flanked_npc, fire_player_loaded, fire_stargate_crossed,
+    fire_stargate_dialed, fire_teleport_in, replay_deferred_player_loaded,
 };
 // Cell-tick drain for `content_actions.delay_ms > 0` (C08a) — called once
 // per tick from `cell::service::message_loop`, same flat depth as the
@@ -90,7 +90,7 @@ mod tests {
     use crate::cell::space_manager::SpaceManager;
     use cimmeria_content_engine::chain::ChainEngine;
     use cimmeria_entity::missions::{
-        MissionInstance, MissionObjective, MISSION_COMPLETED, STATUS_ACTIVE,
+        MissionInstance, MissionObjective, MISSION_ACTIVE, MISSION_COMPLETED, STATUS_ACTIVE,
     };
     use tokio::sync::mpsc;
 
@@ -510,6 +510,74 @@ mod tests {
 
         // Empty engine → no actions → no messages
         assert!(rx.try_recv().is_err());
+    }
+
+    /// NM-O03f: the mission-only death path fires only mission-gated chains.
+    /// Chain 1 is ungated, chain 2 needs step 4402 active. The world path fires
+    /// both; the mission-only path fires chain 2 alone. Swapping its resolver
+    /// for `resolve_event` makes the first assertion fail.
+    #[tokio::test]
+    async fn fire_entity_death_mission_only_skips_world_chains() {
+        use cimmeria_content_engine::actions::Action;
+        use cimmeria_content_engine::chain::Chain;
+        use cimmeria_content_engine::conditions::{ComparisonOp, Condition, StepStatusValue};
+        use cimmeria_content_engine::triggers::Trigger;
+
+        let chain = |id: i64, amount, conditions: Vec<Condition>| Chain {
+            id,
+            name: format!("death_{id}"),
+            enabled: true,
+            trigger: Trigger::OnEntityDeath {
+                entity_type: None,
+                entity_tag: Some("Hallway01_Guard".to_string()),
+            },
+            conditions,
+            actions: vec![Action::GrantXP { amount }],
+            action_delays: Vec::new(),
+            priority: 0,
+            once: false,
+        };
+        let mut engine = ChainEngine::new();
+        engine.register_chain(chain(1, 1, vec![]));
+        engine.register_chain(chain(
+            2,
+            2,
+            vec![Condition::StepStatus {
+                mission_id: 1343,
+                step_id: 4402,
+                operator: ComparisonOp::Eq,
+                expected_status: StepStatusValue::Active,
+            }],
+        ));
+
+        let mut mgr = make_test_space_mgr();
+        mgr.create_entity(1, "Castle_CellBlock", [0.0; 3], [0.0; 3])
+            .unwrap();
+        {
+            let entity = mgr.get_entity_mut(1).unwrap();
+            entity.player_id = Some(100);
+            let mut m = MissionInstance::new(1343, 4402, vec![]);
+            m.status = MISSION_ACTIVE;
+            m.current_step_id = Some(4402);
+            entity.missions.add_mission(m);
+        }
+        let (tx, mut rx) = mpsc::channel(16);
+        let grants = |rx: &mut mpsc::Receiver<crate::cell::messages::CellToBaseMsg>| {
+            let mut out = Vec::new();
+            while let Ok(msg) = rx.try_recv() {
+                if let crate::cell::messages::CellToBaseMsg::GrantXP { xp_amount, .. } = msg {
+                    out.push(xp_amount as i64);
+                }
+            }
+            out.sort();
+            out
+        };
+
+        fire_entity_death_mission_only(1, 100, "Hallway01_Guard", &engine, &tx, &mut mgr).await;
+        assert_eq!(grants(&mut rx), vec![2], "only the gated chain fires");
+
+        fire_entity_death(1, 100, "Hallway01_Guard", &engine, &tx, &mut mgr).await;
+        assert_eq!(grants(&mut rx), vec![1, 2], "the world path fires both");
     }
 
     // ── fire_player_loaded with saved missions ───────────────────────────

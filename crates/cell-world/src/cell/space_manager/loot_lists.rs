@@ -9,25 +9,54 @@
 //! Keying by `player_id`, not entity id, keeps a pending roll across a relog
 //! for as long as the container entity lives.
 
+use std::time::Instant;
+
 use cimmeria_entity::cell_entity::LootItem;
 
 use super::SpaceManager;
+use crate::cell::ownership::LootRights;
 
 impl SpaceManager {
     /// The loot `looter_player_id` sees on `source`: its own pending roll on
     /// a container, the shared list on a corpse, empty when `source` is gone.
     pub fn loot_view(&self, source: u32, looter_player_id: Option<i32>) -> Vec<LootItem> {
+        self.loot_view_at(source, looter_player_id, Instant::now())
+    }
+
+    /// [`Self::loot_view`] at `now`. A corpse with [`LootRights`] shows an
+    /// eligible looter only the items it may take now, and shows nothing to
+    /// anyone else. A corpse without rights keeps the shared list.
+    pub fn loot_view_at(
+        &self,
+        source: u32,
+        looter_player_id: Option<i32>,
+        now: Instant,
+    ) -> Vec<LootItem> {
         let Some(e) = self.get_entity(source) else {
             return Vec::new();
         };
         if e.is_loot_container {
-            looter_player_id
+            return looter_player_id
                 .and_then(|pid| e.container_loot.get(&pid))
                 .cloned()
-                .unwrap_or_default()
-        } else {
-            e.loot.clone()
+                .unwrap_or_default();
         }
+        match (e.extensions.get::<LootRights>(), looter_player_id) {
+            (None, _) => e.loot.clone(),
+            (Some(rights), Some(pid)) if rights.may_see(pid) => e
+                .loot
+                .iter()
+                .filter(|li| rights.may_take(pid, li.index, now))
+                .cloned()
+                .collect(),
+            (Some(_), _) => Vec::new(),
+        }
+    }
+
+    /// Whether the corpse `source` still holds any item, whoever may take it.
+    /// The loot bit stays set while this is true.
+    pub fn corpse_loot_remaining(&self, source: u32) -> bool {
+        self.get_entity(source).is_some_and(|e| !e.loot.is_empty())
     }
 
     /// Mutable access to the list [`Self::loot_view`] reads. `None` when the

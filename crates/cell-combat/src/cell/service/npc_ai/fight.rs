@@ -514,14 +514,30 @@ pub(super) async fn npc_ai_fight(
         )
         .await
     } else {
-        crate::cell::abilities::handle_use_ability(
+        // A plain NPC credits no player, so an owned target's quest credit
+        // for its death is fired here (N2).
+        let target_was_alive = space_mgr.get_entity(target_id).is_some_and(|t| {
+            t.stats
+                .get(cimmeria_entity::stats::HEALTH)
+                .is_some_and(|s| s.cur > 0)
+        });
+        let fired = crate::cell::abilities::handle_use_ability(
             npc_id,
             chosen_ability,
             target_id as i32,
             tx,
             space_mgr,
         )
-        .await
+        .await;
+        crate::cell::abilities::owned_plain_npc_kill(
+            target_id,
+            target_was_alive,
+            events,
+            tx,
+            space_mgr,
+        )
+        .await;
+        fired
     };
     if fired {
         super::cast_schedule::schedule_next_cast(space_mgr, npc_id, std::time::Instant::now());

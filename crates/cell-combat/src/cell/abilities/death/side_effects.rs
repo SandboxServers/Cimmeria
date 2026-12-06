@@ -19,6 +19,7 @@ use crate::cell::space_manager::SpaceManager;
 use super::super::loot_drop::kill_xp;
 use super::super::messaging::WireRoute;
 use super::super::wire_ledger::{self, WireCtx};
+use super::owner_credit;
 
 /// Kismet event id for the death animation. Event set 1025 (Mob) drives
 /// it for both NPCs and players today; if they ever diverge, branch on
@@ -123,6 +124,10 @@ pub(super) async fn grant_kill_xp(
         return;
     }
     let base_xp = kill_xp(target.level);
+    // NM-O03e: an owned or NPC-held kill follows the encounter owner.
+    if owner_credit::grant_if_owned(target_eid, attacker_id, base_xp, tx, space_mgr).await {
+        return;
+    }
     let KillXpPayout { recipient, xp } = match kill_xp_payout(space_mgr, attacker_id, base_xp) {
         Ok(payout) => payout,
         Err(no_xp) => {

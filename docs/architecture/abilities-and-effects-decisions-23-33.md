@@ -372,9 +372,11 @@ Ammo that is not beneficial is untouched: the #444 rule applies exactly as befor
 
 **Why:** A friendly NPC that kills a guard must not leave a lootable corpse for whoever walks by, or advance anyone's kill objective. Loot was the only credit path that did not already refuse a plain NPC.
 
-**Consequences:** A player who wounds a guard that a friendly NPC then finishes gets no kill credit, the same as a guard another player finishes. The friendly standoff NPCs deal the default ability's damage, so this is a real, bounded cost; per-contributor credit is an owner decision recorded in the castle-population ledger (K20). The threat, AI and targeting side is in [npc-ai.md, NPC-vs-NPC combat](../gameplay/npc-ai.md#npc-vs-npc-combat-1009).
+**Consequences:** A player who wounds a guard that a friendly NPC then finishes gets no kill credit, the same as a guard another player finishes (superseded for owned encounters; see the amendment). The friendly standoff NPCs deal the default ability's damage, so this is a real, bounded cost; per-contributor credit is an owner decision recorded in the castle-population ledger (K20). The threat, AI and targeting side is in [npc-ai.md, NPC-vs-NPC combat](../gameplay/npc-ai.md#npc-vs-npc-combat-1009).
 
 **Code and tests:** `aggression.rs` (unit tests `npc_viewer_reads_its_own_row_of_the_table`, `npc_area_ability_hits_hostile_npcs_not_its_own_side`), `abilities/death/npc_only_kill.rs` and `death/npc_only_kill_tests.rs` (no loot and no XP for an NPC kill, a player kill of the same mob still pays), and `service::tests::npc_ai::npc_vs_npc::an_npc_only_kill_through_the_tick_pays_nothing` (no `EntityDeath` through the real fight tick).
+
+**Amended 2026-12-06 (OWNER DECISION D-NM63, NM-O03).** The killing-blow rule now applies only to an encounter no player owns. When a player's damaging hit owns the NPC first, the owner and the owner's squad in range are credited even when a friendly NPC lands the killing blow; an NPC that hit first holds the encounter only until a player hits, and a kill under that hold still pays nobody (#1009). See [encounter-ownership.md](../gameplay/encounter-ownership.md). TEST ONLY / NOT TESTED LIVE.
 
 ### 33. The scripts live in a leaf crate and register with the cell at startup (#962 step 4)
 

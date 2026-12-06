@@ -7,6 +7,8 @@
 //! Reference: `python/cell/SGWMob.py:onDead()`, `python/cell/interactions/Lootable.py`
 
 use super::super::space_manager::SpaceManager;
+use super::death::owner_credit::{kill_credit, KillCredit};
+use crate::cell::ownership::stamp_loot_rights;
 
 /// INT_NormalLoot interaction type flag (1 << 62).
 /// From `python/Atrea/enums.py: INT_NormalLoot = 4611686018427387904`.
@@ -108,6 +110,10 @@ pub(super) fn generate_loot_on_death(target_eid: u32, space_mgr: &mut SpaceManag
             "NPC has loot — set INT_NormalLoot interaction"
         );
     }
+    // Freeze who may loot this corpse from the kill's credit set (NM-O03g).
+    if let KillCredit::Owned(set) = kill_credit(space_mgr, target_eid) {
+        stamp_loot_rights(space_mgr, target_eid, &set, std::time::Instant::now());
+    }
     tracing::debug!(
         target: "abilities",
         event = "loot_rolled",
@@ -193,6 +199,10 @@ pub fn roll_loot_entries(
 pub(super) fn kill_xp(mob_level: u32) -> u64 {
     10 * mob_level as u64
 }
+
+#[cfg(test)]
+#[path = "loot_drop_rights_tests.rs"]
+mod rights_tests;
 
 #[cfg(test)]
 mod tests {

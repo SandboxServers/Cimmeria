@@ -32,6 +32,17 @@ impl ContentEvents for NoContentEvents {
         Box::pin(async {})
     }
 
+    fn entity_death_mission_only<'a>(
+        &'a self,
+        _credited_entity_id: u32,
+        _player_id: i32,
+        _entity_tag: &'a str,
+        _tx: &'a mpsc::Sender<CellToBaseMsg>,
+        _space_mgr: &'a mut SpaceManager,
+    ) -> EventFuture<'a> {
+        Box::pin(async {})
+    }
+
     fn pending_health_below<'a>(
         &'a self,
         _tx: &'a mpsc::Sender<CellToBaseMsg>,
@@ -69,6 +80,15 @@ impl ContentEvents for NoContentEvents {
 #[derive(Debug, Clone, PartialEq)]
 pub enum RecordedContentEvent {
     EntityDeath {
+        killer_entity_id: u32,
+        player_id: i32,
+        entity_tag: String,
+    },
+    /// The quest-credit form (`entity_death_mission_only`): the credited
+    /// member or contributor, not the killer. Kept distinct from
+    /// `EntityDeath` so a test can tell the owner's world credit from the
+    /// squad's mission-only credit.
+    EntityDeathMissionOnly {
         killer_entity_id: u32,
         player_id: i32,
         entity_tag: String,
@@ -126,6 +146,22 @@ impl ContentEvents for RecordingContentEvents {
         _space_mgr: &'a mut SpaceManager,
     ) -> EventFuture<'a> {
         self.record(RecordedContentEvent::EntityDeath {
+            killer_entity_id,
+            player_id,
+            entity_tag: entity_tag.to_string(),
+        });
+        Box::pin(async {})
+    }
+
+    fn entity_death_mission_only<'a>(
+        &'a self,
+        killer_entity_id: u32,
+        player_id: i32,
+        entity_tag: &'a str,
+        _tx: &'a mpsc::Sender<CellToBaseMsg>,
+        _space_mgr: &'a mut SpaceManager,
+    ) -> EventFuture<'a> {
+        self.record(RecordedContentEvent::EntityDeathMissionOnly {
             killer_entity_id,
             player_id,
             entity_tag: entity_tag.to_string(),

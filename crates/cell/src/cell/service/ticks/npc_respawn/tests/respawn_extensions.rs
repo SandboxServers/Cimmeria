@@ -108,3 +108,34 @@ async fn respawn_clears_encounter_ownership() {
         "the encounter ownership must not survive the respawn"
     );
 }
+
+/// NM-O03g: the loot rights stamped at the old death belong to the old fight.
+/// Fails without the `LootRights` removal in `forget_encounter_extensions`.
+#[tokio::test]
+async fn respawn_drops_loot_rights() {
+    use cimmeria_cell_world::cell::ownership::LootRights;
+    use std::collections::BTreeSet;
+
+    let past = std::time::Instant::now() - std::time::Duration::from_millis(1);
+    let mut mgr = make_mgr_with_dead_npc(Some(30), Some(past));
+    let (tx, mut rx) = mpsc::channel(64);
+
+    mgr.get_entity_mut(50)
+        .unwrap()
+        .extensions
+        .insert(LootRights {
+            eligible: BTreeSet::from([30]),
+            assigned: Default::default(),
+            stamped_at: std::time::Instant::now(),
+            open_after: std::time::Duration::from_secs(30),
+        });
+
+    npc_respawn_tick(&tx, &mut mgr).await;
+    let _ = drain(&mut rx);
+
+    let npc = mgr.get_entity(50).expect("the respawned NPC keeps its id");
+    assert!(
+        npc.extensions.get::<LootRights>().is_none(),
+        "the loot rights must not survive the respawn"
+    );
+}

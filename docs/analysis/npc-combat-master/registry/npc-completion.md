@@ -288,4 +288,5 @@ NM-M04 links the dossier and evidence cells only. No stage cell is filled here: 
 - 73 Lenny and 76 ScavDog: [nm-v00-results.md](../lab/nm-v00-results.md) V00-5 is Pass (139 of 139 wire rows name 3134, server side). The V00 run is partial, V00-1, 2 and 9 are unresolved and the route is not a ship gate, so no stage is set.
 - 77 Straegis Beacon: [nm-lab-s1-results.md](../lab/nm-lab-s1-results.md) patch 019 row L1 (package loads, no crash) is Pass, but the patch verdict is pass-with-gaps, client-only, and not signed.
 - 79 Straegis Titan: the same file grades the server half of L1 and L4 to L9 as Pass, L3 as Pass with gap (a), L2 as Unresolved, and every client half as unresolved; patch 020 is unresolved and the NM-K10 gate (L1, L2, L3 and L6) is not met.
+- Encounter ownership (every combat row): server: done (NM-O03, TEST ONLY / NOT TESTED LIVE); display: AD5-2. No stage cell is set; see [encounter-ownership.md](../../../gameplay/encounter-ownership.md).
 - 72 Horden: named in the NM-M04 scope but has no row in this matrix (Horden is passive, see the register), so it is not linked here.
