@@ -107,7 +107,7 @@ D-NM61 asks the owner: aggro rows that need a client patch or wait on the V00 ro
 |---|---|---|
 | ScavDog (76) shake clip as an aggro one-shot | `wait-V00` | a new sequence row (new event set and sequence ids from the free blocks) using the `mob_scav` shake clip; if V00 shows the one-shot route does not work, a cooked sequence or Kismet edit (client patch) |
 | Straegis Beacon (77, 1568) `Activate` / `Wakeup_*` | `wait-V00`, D-NM60 | the same new sequence row; the clips exist but no cooked asset starts them, and the Beacon's rotation rule is UNRESOLVED (D-NM60) |
-| Jaffa and Goa'uld humanoids, if `xSignalRally` is absent from their packages | `wait-V00` | a new sequence row that plays a clip they do have, or a package edit (client patch) |
+| Goa'uld humanoids (210, 1404, 1545), `xSignalRally` absent from `GM_` and `GF_` (§ 5) | `wait-V00` | a new sequence row that plays a clip they do have, or a package edit (client patch) |
 | Any creature the owner wants a vocal or growl for | `patch` | a new FMOD event and a Kismet sequence that plays it: no creature bank holds an alert, growl or roar event (S01 § 3.3) |
 
 Options for the owner per row: accept `stance-only`, or approve the listed work. The default if nothing is decided is `stance-only`.
@@ -130,9 +130,9 @@ Control: `xShout` resolves in both `GM_` (export 750) and `GF_` (export 804), so
 What this settles and what it does not:
 
 - **Human and Jaffa:** the clip the set 792 donor plays exists in the `Generic` AnimSet of each human and Jaffa animation package. The package half of open item 1 is closed for these four packages.
-- **Goa'uld (210, 1404, 1545):** `xSignalRally` is not in `GM_` or `GF_`. Under § 1's own rule the Goa'uld row's condition is not met and it falls to `wait-V00` (a new sequence with a clip the `GM_`/`GF_` bodies have, or a package edit); see § 4. This section does not edit the § 1 table; the row change is left to the coordinator, with the roster checks it needs. Whether a Goa'uld NPC body loads a human or Jaffa AnimSet instead of its own was not checked.
+- **Goa'uld (210, 1404, 1545):** `xSignalRally` is not in `GM_` or `GF_`. Under § 1's own rule the Goa'uld row's condition is not met and it falls to `wait-V00` (a new sequence with a clip the `GM_`/`GF_` bodies have, or a package edit); see § 4; the § 1 row now says `wait-V00`. Whether a Goa'uld NPC body loads a human or Jaffa AnimSet instead of its own was not checked.
 - **Not settled offline:** whether the NPC pawn for template 24 (or a Jaffa NPC) loads the `Generic` AnimSet from these packages at run time. Package presence is not playback. What would decide it: the NPC body's archetype or mesh package listing its `AnimSets`, or a lab probe of the pawn's loaded AnimSets (owner's yes needed for lab use). That part stays UNRESOLVED.
-- **NM-C01 stays STRONGLY INFERRED.** Nothing here upgrades it, and the § 1 labels stand except for the package-presence note above. Status: `TEST ONLY / NOT TESTED LIVE`.
+- **NM-C01 stays STRONGLY INFERRED.** Nothing here upgrades it, and the § 1 labels already carry the package result (rows Human, Jaffa, Goa'uld). Status: `TEST ONLY / NOT TESTED LIVE`.
 
 ## Open items
 
