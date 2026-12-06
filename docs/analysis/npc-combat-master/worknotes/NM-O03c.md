@@ -14,7 +14,7 @@
 ## Deviations
 - R-OA-5 and R-OA-9 are referenced by the packet but undefined in `work-packets-o03.md`; no rule text was applied for them.
 - `note_damaging_hit` does not read `OwnershipSettings`.
-- The heal test is weak: the seam clamps healing to zero loss, so it proves the clamp, not a tap.
+- The heal test (`a_heal_does_not_tap`) pins the `loss <= 0.0` guard: review 1 removed the guard and it failed.
 - The threat test calls the tap directly, not through the seam.
 - The player-target test is direct because the duel gate refuses player-on-player hits before the seam.
 

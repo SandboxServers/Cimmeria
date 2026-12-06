@@ -133,3 +133,21 @@ fn a_squad_mate_hit_refreshes_the_holder_clock() {
         "a player outside the squad does not refresh the clock"
     );
 }
+
+/// Reverting the focus term of `loss` in `tap_after_hit` makes this fail: a focus-only hit would not tap.
+#[test]
+fn a_focus_only_loss_taps() {
+    let mut mgr = world();
+    let npc = spawn_npc(&mut mgr);
+    let (health, focus) = pools(&mgr, npc);
+
+    assert_eq!(
+        tap_after_hit(&mut mgr, npc, HOLDER, (health, focus)),
+        TapOutcome::Ignored
+    );
+    assert_eq!(
+        tap_after_hit(&mut mgr, npc, HOLDER, (health, focus + 5)),
+        TapOutcome::Tapped
+    );
+    assert!(state(&mgr, npc).is_some());
+}
