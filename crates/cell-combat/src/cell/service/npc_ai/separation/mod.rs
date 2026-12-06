@@ -56,8 +56,18 @@ fn neighbours(space_mgr: &SpaceManager, npc_id: u32, target_id: u32) -> Vec<(Nei
             let holds = e.is_stationary || e.ai_state() != AiState::Fighting;
             let claimed = e.nav_path.back().copied().unwrap_or(e.position);
             Some((
-                Neighbour { id, body: Body { pos: e.position, radius }, holds },
-                Body { pos: claimed, radius },
+                Neighbour {
+                    id,
+                    body: Body {
+                        pos: e.position,
+                        radius,
+                    },
+                    holds,
+                },
+                Body {
+                    pos: claimed,
+                    radius,
+                },
             ))
         })
         .collect()
@@ -87,12 +97,20 @@ pub(super) fn make_room(space_mgr: &mut SpaceManager, s: MakeRoomStep, now: Inst
         super::note_outcome("make_room_walking");
         return true;
     }
-    let last = space_mgr.get_entity(s.npc_id).and_then(|n| n.leash.separate_at);
+    let last = space_mgr
+        .get_entity(s.npc_id)
+        .and_then(|n| n.leash.separate_at);
     if !policy::cooldown_elapsed(last, now) {
         return false;
     }
-    let own = Body { pos: s.npc_pos, radius: body_radius_m(space_mgr, s.npc_id) };
-    let target = Body { pos: s.target_pos, radius: target_radius(space_mgr, s.target_id) };
+    let own = Body {
+        pos: s.npc_pos,
+        radius: body_radius_m(space_mgr, s.npc_id),
+    };
+    let target = Body {
+        pos: s.target_pos,
+        radius: target_radius(space_mgr, s.target_id),
+    };
     let near = neighbours(space_mgr, s.npc_id, s.target_id);
     let current: Vec<Neighbour> = near.iter().map(|(n, _)| *n).collect();
     let crowd = policy::crowding(s.npc_id, &own, &target, &current);
@@ -113,7 +131,9 @@ pub(super) fn make_room(space_mgr: &mut SpaceManager, s: MakeRoomStep, now: Inst
             space_mgr
                 .move_along_navmesh(s.npc_id, &s.npc_pos, &c)
                 .filter(|p| policy::is_clear(p, own.radius, &others))
-                .filter(|p| horizontal_distance(p, &s.target_pos) <= ring + policy::OVERLAP_TOLERANCE)
+                .filter(|p| {
+                    horizontal_distance(p, &s.target_pos) <= ring + policy::OVERLAP_TOLERANCE
+                })
         });
     if let Some(npc) = space_mgr.get_entity_mut(s.npc_id) {
         npc.leash.separate_at = Some(now);
@@ -126,7 +146,9 @@ pub(super) fn make_room(space_mgr: &mut SpaceManager, s: MakeRoomStep, now: Inst
     if let Some(npc) = space_mgr.get_entity_mut(s.npc_id) {
         super::replace_nav_path_on(npc, [w]);
     }
-    space_mgr.npc_detectors.note_move_source(s.npc_id, MoveSource::Separate);
+    space_mgr
+        .npc_detectors
+        .note_move_source(s.npc_id, MoveSource::Separate);
     super::note_outcome("make_room");
     log(space_mgr, &s, "make_room", crowd, ring, Some(w));
     true
@@ -134,12 +156,21 @@ pub(super) fn make_room(space_mgr: &mut SpaceManager, s: MakeRoomStep, now: Inst
 
 /// Whether this NPC is still walking a make-room step.
 fn in_flight(space_mgr: &SpaceManager, npc_id: u32) -> bool {
-    space_mgr.get_entity(npc_id).is_some_and(|n| !n.nav_path.is_empty())
+    space_mgr
+        .get_entity(npc_id)
+        .is_some_and(|n| !n.nav_path.is_empty())
         && space_mgr.npc_detectors.move_source(npc_id) == Some(MoveSource::Separate)
 }
 
 /// The `decision` row of a make-room outcome (debug; NPC-vs-NPC, so no NameBook).
-fn log(space_mgr: &SpaceManager, s: &MakeRoomStep, outcome: &'static str, crowd: Crowd, ring: f32, waypoint: Option<Vector3>) {
+fn log(
+    space_mgr: &SpaceManager,
+    s: &MakeRoomStep,
+    outcome: &'static str,
+    crowd: Crowd,
+    ring: f32,
+    waypoint: Option<Vector3>,
+) {
     let w = waypoint.unwrap_or(s.npc_pos);
     tracing::debug!(
         target: "npc_ai",

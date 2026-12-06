@@ -255,7 +255,11 @@ async fn live_db_investigation_three_bull_jaffa_in_a_queue() {
         "first stops at 3 m: {:?}",
         o.to_player
     );
-    assert!(o.pairs.iter().all(|p| p.2 >= 0.95), "no pair stacks: {:?}", o.pairs);
+    assert!(
+        o.pairs.iter().all(|p| p.2 >= 0.95),
+        "no pair stacks: {:?}",
+        o.pairs
+    );
     assert!(
         o.to_player.iter().all(|&d| (0.70..=3.05).contains(&d)),
         "each Bull Jaffa is outside the player and inside its 3 m reach: {:?}",
