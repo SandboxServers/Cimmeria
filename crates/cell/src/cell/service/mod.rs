@@ -25,6 +25,7 @@ use super::messages::{BaseToCellMsg, CellToBaseMsg, EntityLabelsRequest};
 mod aggro_presentation_load;
 pub(crate) mod base_messages;
 mod message_loop;
+mod ownership_load;
 // The NPC AI's path shim. It was `pub(in crate::cell)` so the Harset H09
 // live-DB guard (`cell/spawner_tests/harset/ability_sets.rs`) could reach
 // `choose_npc_ability`; that guard is `cimmeria-cell-combat`'s since wave C6

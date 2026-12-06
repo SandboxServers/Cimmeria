@@ -41,6 +41,7 @@ mod ambient_chatter;
 mod ammo_catalog;
 mod deployables;
 mod dialogs;
+mod encounter_ownership;
 mod eye_heights;
 mod loot;
 mod missions;
@@ -83,6 +84,10 @@ pub use deployables::{load_deployables, DeployableCatalog, DeployableSpec};
 pub use dialogs::{
     load_dialog_screen_text, load_dialog_set_maps, load_monologue_dialog_ids,
     load_tutorial_dialog_ids, DialogSetMapEntry,
+};
+pub use encounter_ownership::{
+    load_encounter_ownership_exceptions, load_encounter_ownership_settings,
+    OWNERSHIP_DEFAULT_EXPIRY_SECS, OWNERSHIP_DEFAULT_RANGE_M,
 };
 pub use eye_heights::load_body_set_eye_heights;
 pub use loot::{load_item_containers, load_item_defs, load_loot_tables, LootTableEntry, WeaponDef};

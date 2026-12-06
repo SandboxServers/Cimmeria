@@ -1,0 +1,8 @@
+--
+-- Encounter ownership exception seed (NM-O03b). Table: resources/Entities/Tables/encounter_ownership_exception.sql.
+--
+-- This table ships empty. Each row needs owner approval, an evidence citation
+-- and a test before it is added (D-NM37).
+--
+-- Data for Name: encounter_ownership_exception; Type: TABLE DATA; Schema: resources; Owner: -
+--
