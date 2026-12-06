@@ -1,10 +1,10 @@
 # NM-O02: first-hit encounter ownership design
 
-**DOCS ONLY / NOT TESTED IN GAME.** Design for the owner; no code, seed or wire change. Type: explanation and design. Audience: the owner (batch in section 9) and the NM-O03 implementer. Last updated 2026-12-05.
+**DOCS ONLY / NOT TESTED IN GAME.** Design for the owner; no code, seed or wire change. Type: explanation and design. Audience: the owner (batch in section 9) and the NM-O03 implementer. Last updated 2026-12-06.
 
 Companions: [re/encounter-ownership.md](../re/encounter-ownership.md) (NM-O01, the evidence; "O01" below), [work-packets-x6.md section 11](../work-packets-x6.md#11-nm-o02-encounter-ownership-design) (this spec), [addendum-5-disposition.md](../addendum-5-disposition.md#3-the-20-decisions) (D-NM36, D-NM37), [owner-decisions.md](../owner-decisions.md) (AD5-1), [docs/gameplay/npc-ai.md](../../../gameplay/npc-ai.md#tapping-system-kill-credit).
 
-Labels: OWNER DECISION D-NM36/37 (2026-12-05) is the owner's answer. Everything else carries the O01 label (ORIGINAL CLIENT VERIFIED, STRONGLY INFERRED, UNRESOLVED, CURRENT CIMMERIA IMPLEMENTATION) or **PROPOSAL** (this packet's suggestion, RECONSTRUCTED at best, not evidence). The original server code is lost, so every original-server rule below is at most STRONGLY INFERRED. Nothing here was tried in the game or the lab.
+Labels: OWNER DECISION D-NM36/37 (2026-12-05) is the owner's answer. OWNER DECISION D-NM63 (2026-12-06) answers the section 9 batch (section 10). Everything else carries the O01 label (ORIGINAL CLIENT VERIFIED, STRONGLY INFERRED, UNRESOLVED, CURRENT CIMMERIA IMPLEMENTATION) or **PROPOSAL** (this packet's suggestion, RECONSTRUCTED at best, not evidence). The original server code is lost, so every original-server rule below is at most STRONGLY INFERRED. Nothing here was tried in the game or the lab.
 
 ## 1. The rule
 
@@ -18,8 +18,8 @@ The original data fits this shape: one `tappedEntity` next to separate damage li
 |---|---|---|
 | Who can own | A player, or the player who owns a pet, summon or deployable (the owner is recorded, not the pet) | OWNER DECISION D-NM36 (first eligible hit); the pet-owner mapping follows today's credit: CURRENT CIMMERIA IMPLEMENTATION (`pets/registry.rs` 267) |
 | What counts as a hit | An ability or effect that applied a health or focus change greater than zero to the NPC | STRONGLY INFERRED (`addToDamageTracking` carries health and focus amounts) |
-| What does not own | Misses, full resists, heals, buffs, zero-damage abilities | PROPOSAL; O01 marks these UNRESOLVED; batch items 11 and 12 |
-| NPC attackers | Never own (NPC-only kills already pay nothing, #1009) | CURRENT CIMMERIA IMPLEMENTATION for today; PROPOSAL for the rule; batch item 15 |
+| What does not own | Misses, full resists, heals, buffs, zero-damage abilities | OWNER DECISION D-NM63 items 11 and 12 (2026-12-06) |
+| NPC attackers | An NPC's first damaging hit on an untapped NPC takes an NPC hold; any player's damaging hit replaces it and owns; a kill under an NPC hold pays nobody | OWNER DECISION D-NM63 item 15 (2026-12-06); reading D-NM69 (section 10); RECONSTRUCTED |
 
 ## 3. State
 
@@ -29,7 +29,7 @@ The original data fits this shape: one `tappedEntity` next to separate damage li
 | `tappedSquad` | The owner's squad id at the tap, or 0 | same; meaning STRONGLY INFERRED |
 | `tappedSquadMembers` | The squad's members, refreshed by the squad (`onTappedSquadUpdate`) | same; STRONGLY INFERRED |
 
-These stay on the server and never reach a client: `CELL_PUBLIC` is not a client flag, and the client reads no tap property (O01 step 2; STRONGLY INFERRED, strings only). Id kind: entity id at the tap, character DBID for loot eligibility, because legacy loot lists held DBIDs (O01 step 3, EARLIEST LEGACY DATA). PROPOSAL; the original is UNRESOLVED; batch item 17.
+These stay on the server and never reach a client: `CELL_PUBLIC` is not a client flag, and the client reads no tap property (O01 step 2; STRONGLY INFERRED, strings only). Id kind: entity id at the tap, character DBID for loot eligibility, because legacy loot lists held DBIDs (O01 step 3, EARLIEST LEGACY DATA). OWNER DECISION D-NM63 item 17 (2026-12-06); the original is UNRESOLVED.
 
 ## 4. Four separate things
 
@@ -80,33 +80,33 @@ One row per O01 step 6 row. "Owner?" is yes where the owner must answer (section
 | Case | Proposed rule | Label | Owner? |
 |---|---|---|---|
 | Ownership separate from threat | Separate state, section 4 | ORIGINAL CLIENT VERIFIED (declared); STRONGLY INFERRED (used) | No |
-| Group and party membership | Tap records one entity, one squad and its members | STRONGLY INFERRED | Join and leave: yes [1, 2] |
-| Group changes | The squad pushes its member list to the mob | STRONGLY INFERRED | yes [1, 2] |
-| Loot access | Per-item player and squad lists; Round Robin or Free For All | STRONGLY INFERRED | No for the shape; yes for non-owners [3] |
+| Group and party membership | Tap records one entity, one squad and its members | STRONGLY INFERRED | Answered [1, 2] (section 10) |
+| Group changes | The squad pushes its member list to the mob | STRONGLY INFERRED | Answered [1, 2] (section 10) |
+| Loot access | Per-item player and squad lists; Round Robin or Free For All | STRONGLY INFERRED | Answered [3] (section 10) |
 | Loot visibility | Per-player loot display, filtered on the server | ORIGINAL CLIENT VERIFIED (per-player call); EARLIEST LEGACY DATA (filtering) | No |
-| Mission (quest) credit | Tapped players on a step | STRONGLY INFERRED | yes [3] |
-| Mission-only loot | Mission loot (`INT_MissionLoot`) to the tapped players | ORIGINAL CLIENT VERIFIED (flags, methods); STRONGLY INFERRED (who) | yes [3] |
-| Experience | Per-member squad XP | STRONGLY INFERRED | yes [4] |
+| Mission (quest) credit | Tapped players on a step | STRONGLY INFERRED | Answered [3] (section 10) |
+| Mission-only loot | Mission loot (`INT_MissionLoot`) to the tapped players | ORIGINAL CLIENT VERIFIED (flags, methods); STRONGLY INFERRED (who) | Answered [3] (section 10) |
+| Experience | Per-member squad XP | STRONGLY INFERRED | Answered [4] (section 10) |
 | Focus damage | Counts as a hit | STRONGLY INFERRED | No |
 | What the tapper's client sees | Timed aggression override only; no tap property | ORIGINAL CLIENT VERIFIED (calls, flags); link STRONGLY INFERRED | No (NM-O04/O05) |
-| Encounter reset | Reset clears ownership and damage tracking (`clearDamageTracking`) | STRONGLY INFERRED (exists); trigger open | yes [8] |
+| Encounter reset | Reset clears ownership and damage tracking (`clearDamageTracking`) | STRONGLY INFERRED (exists); trigger open | Answered [8] (section 10) |
 
 ### Open: the original is silent
 
 | Case | Proposed rule | Label | Owner? |
 |---|---|---|---|
 | First hit versus most damage | First hit | OWNER DECISION D-NM36 | Done |
-| Simultaneous first hits | The hit the cell processes first (no tiebreak rule; batch item 10, recommendation b) | PROPOSAL; UNRESOLVED | yes [10] |
-| Misses, resists, zero damage | Do not own | PROPOSAL; UNRESOLVED | yes [11] |
-| Debuffs, healing, support | Do not own | PROPOSAL; UNRESOLVED | yes [12] |
-| Damage over time, area attacks | A tick that deals damage owns; the DoT's caster is the attacker | PROPOSAL; UNRESOLVED | yes [13] |
-| Pets, summons, deployables | The player owner | CURRENT CIMMERIA IMPLEMENTATION; original UNRESOLVED | yes [14] |
-| NPC versus NPC | NPCs never own | PROPOSAL; UNRESOLVED | yes [15] |
-| Owner death, disconnect, out of range, leash, expiry | Section 9 items 5 to 9 | UNRESOLVED | yes |
+| Simultaneous first hits | The hit the cell processes first (no tiebreak rule; batch item 10, recommendation b) | PROPOSAL; UNRESOLVED | Answered [10] (section 10) |
+| Misses, resists, zero damage | Do not own | PROPOSAL; UNRESOLVED | Answered [11] (section 10) |
+| Debuffs, healing, support | Do not own | PROPOSAL; UNRESOLVED | Answered [12] (section 10) |
+| Damage over time, area attacks | A tick that deals damage owns; the DoT's caster is the attacker | PROPOSAL; UNRESOLVED | Answered [13] (section 10) |
+| Pets, summons, deployables | The player owner | CURRENT CIMMERIA IMPLEMENTATION; original UNRESOLVED | Answered [14] (section 10) |
+| NPC versus NPC | An NPC holds until a player hits (item 15 b) | PROPOSAL; UNRESOLVED | Answered [15] (section 10) |
+| Owner death, disconnect, out of range, leash, expiry | Section 9 items 5 to 9 | UNRESOLVED | Answered [5-9] (section 10) |
 | Respawn | Same entity, ownership cleared with threat and loot (today `npc_respawn/mod.rs` 210-219) | CURRENT CIMMERIA IMPLEMENTATION; original UNRESOLVED | No |
-| Id kind | Entity id at tap, DBID for loot | PROPOSAL; UNRESOLVED | yes [17] |
+| Id kind | Entity id at tap, DBID for loot | PROPOSAL; UNRESOLVED | Answered [17] (section 10) |
 | Bosses and special encounters | Section 6 | OWNER DECISION D-NM37 | Done; rows later |
-| Abuse (tag-and-run, tagging for a friend) | none proposed beyond item 16 | UNRESOLVED | yes [16] |
+| Abuse (tag-and-run, tagging for a friend) | none proposed beyond item 16 | UNRESOLVED | Answered [16] (section 10) |
 | Condition handler 1301 | Not searched (cooked paks) | UNRESOLVED | No |
 
 ## 8. Docs drift
@@ -115,7 +115,7 @@ One row per O01 step 6 row. "Owner?" is yes where the owner must answer (section
 
 ## 9. Owner sub-decision batch (D-NM63, AD5-1)
 
-BlockedDecision (owner). NM-O03 does not start until these are answered. No rule the original does not support is implemented before then (addendum 5 section 2.7). Each item: options, then a recommendation (PROPOSAL, not a decision).
+Answered by the owner on 2026-12-06 (OWNER DECISION D-NM63): every item as recommended except item 15, where the owner chose (b). Section 10 records the answers and how NM-O03 applies them. Kept below unchanged as the question the owner answered.
 
 1. **Group join after the tap.** A player joins the owner's squad after the tap. (a) Joins the credit set. (b) Never; the squad at the tap is frozen. (c) Joins if they also dealt damage. Recommend (a): the original pushes member updates to the mob (`onTappedSquadUpdate`, STRONGLY INFERRED).
 2. **Group leave after the tap.** A member leaves. (a) Loses credit at once. (b) Keeps credit for this kill. (c) Keeps it only if they dealt damage. Recommend (a), matching item 1.
@@ -135,8 +135,36 @@ BlockedDecision (owner). NM-O03 does not start until these are answered. No rule
 16. **Tag-and-run abuse.** (a) None beyond items 6 and 7. (b) Require a minimum damage share to keep credit. Recommend (a) until live play shows abuse.
 17. **Id kind.** Entity id at the tap and DBID for loot (the recommendation, section 3), or DBID throughout. Recommend the first.
 
-Doing nothing on items 1 to 9 keeps the section 5 gates unwired; NM-O03 cannot be specified without them.
+Answered; section 10.
+
+## 10. Answers (D-NM63, 2026-12-06)
+
+OWNER DECISION D-NM63 (2026-12-06), from the section 9 batch. The rules the original does not support (the expiry, the range, item 15) are RECONSTRUCTED; addendum 5 section 2.7 is met because the owner answered before any of them was built. Implementation: NM-O03a..h ([work-packets-o03.md](../work-packets-o03.md)).
+
+| Item | Answer | How NM-O03 applies it |
+|---|---|---|
+| 1 Join after the tap | (a) joins the credit set | the credit set is the owner's squad at the kill, not at the tap |
+| 2 Leave after the tap | (a) loses credit at once | same: current membership at the kill |
+| 3 Quest credit for non-owners | (c) on the step and in range | a player who dealt damage (a contributor), within 150 m of the corpse, gets the mission-gated `EntityDeath` chains only (D-NM68) |
+| 4 XP | (b) squad members split | floor(base / n) over the owner and the squad members within 150 m; contributors outside the squad get none |
+| 5 Owner death | (a) stays while the NPC is engaged | death never clears it; a leash does (item 8) |
+| 6 Out of range | (b) release after the timeout | the 1 Hz sweep releases a player hold after 30 s with no holder-squad damage and no owner or squad member within 150 m |
+| 7 Disconnect | (b) the same timeout | a disconnected owner is absent; same 30 s |
+| 8 Leash and reset | (a) always clears | cleared when the leash begins and at respawn (D-NM70) |
+| 9 Expiry | (b) 30 s from a seed | `resources.encounter_ownership_settings` (30 s, 150 m) |
+| 10 Simultaneous hits | (b) the hit the cell processes first | no tiebreak code |
+| 11 Misses | (a) do not own | health + focus loss must be > 0 after the god-mode restore |
+| 12 Heals and buffs | (a) do not own | same test |
+| 13 DoT and area | (a) the caster from the first damaging tick | the DoT pulse taps for its invoker; area and cone damage tap through the damage seam |
+| 14 Pets, summons, deployables | (a) their player | mapped through the pet credit recipient; a deployable already attacks as its owner |
+| 15 NPC versus NPC | **(b) an NPC attacker holds ownership until a player hits** (not the recommendation) | see below |
+| 16 Tag-and-run | (a) nothing beyond items 6 and 7 | none |
+| 17 Id kind | entity id at the tap, DBID for loot | `Holder::Player { entity_id, player_id }`; loot rights keyed by `player_id` |
+
+**Item 15 (D-NM69).** An NPC that lands the first damaging hit on an untapped NPC takes an NPC hold. Any player's damaging hit replaces the hold, and that player owns under the section 1 rule, so D-NM36 still holds for players. A kill under an NPC hold pays nobody: no loot, no XP, no `EntityDeath`, the same as today's NPC-only kill (#1009). Once a player owns, an NPC's killing blow pays the owner, which narrows abilities decision 32 ("credit stays with the killing blow") to encounters no player owns. An NPC hold releases when its holder dies or leaves, or 30 s after its last hit. It is server state only: nothing is shown to any client and no aggression value changes (D-NM38; addendum 5 section 2.9), and no NPC decision reads it (addendum 5 section 2.6). In pure NPC fights it pays out exactly as answer (a) would; the difference is that the hold is tracked and logged (`npc.ownership event=encounter_npc_hold`).
+
+**Architect choices under these answers (PROPOSAL):** range 150 m (D-NM66); the owner is credited anywhere in the NPC's space (D-NM67); loot rights frozen at death, Round Robin in turn by `player_id`, assigned items open to all eligible after 30 s (D-NM71); exceptions table empty, `shared` implemented (D-NM72). Mission-only loot (`INT_MissionLoot`) and the tapper's aggression override (section 5) are not in NM-O03.
 
 ## Not tested
 
-Nothing here was tried in the game or the lab. Every PROPOSAL is a suggestion for the owner, not a verified or decided rule.
+Nothing here was tried in the game or the lab. Every PROPOSAL is a suggestion for the owner, not a verified or decided rule. NM-O03 adds unit and live-DB tests only; nothing was tried in the game until NM-V06 runs.

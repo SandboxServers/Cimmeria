@@ -35,7 +35,7 @@
 | AD5-5 | D-NM60 Beacon rotation and D-NM62 Beacon proposals (relay or link, wake on aggro, an attack, a passive-by-design flag) | owner | Open, BlockedDecision | NM-D27b output: [design/beacon-reconstruction.md section 4](design/beacon-reconstruction.md#4-proposals-and-owner-decisions) |
 | AD5-2 | Ownership presentation: the UI proposal and whether its client patch may be built (D-NM38, OD-5) | owner | Open, BlockedDecision | NM-O05 proposal |
 | AD5-3 | SMG impact sound: pick from the listening sheet (D-NM49b) | owner or user (listening) | Open, BlockedDecision | NM-H09 output |
-| AD5-4 | The Evidence Package (`SGW_24h_Review_Evidence_Paket.zip`): arrived complete 2026-12-05 (NM-C16, intake-add5.md § 5); no resend needed | owner | Superseded (package received), orchestrator to close | now |
+| AD5-4 | The Evidence Package (`SGW_24h_Review_Evidence_Paket.zip`): arrived complete 2026-12-05 (NM-C16, intake-add5.md § 5); no resend needed | owner | Closed 2026-12-06 (package received) | now |
 
 Nothing is open for the owner now on the Evidence Package (AD5-4 is superseded: the package arrived, orchestrator to close). Raised by addendum 5 and asked as one batch when their packets report: AD5-1 (after NM-O02), AD5-2 (after NM-O05), AD5-3 (after NM-H09), OD-8a..c per template (after NM-E22a..c), OD-6 for patch 019 (after NM-V10 passes) and 020 (after NM-V11 passes), and OD-9 lab yes per run (NM-V00 rerun, V07, V10..V13). The addendum grants no lab, signing, publication or deployment authority and no blanket OD-8. The 2026-12-01 note below is kept for history.
 
