@@ -70,14 +70,16 @@ mod live_db {
                 "deployables",
                 "entity_interactions",
                 "npc_ability_presentation",
+                "npc_aggro_presentation",
                 "npc_melee_reach",
                 "pet_summons"
             ],
             "a new template-keyed table needs a 1397 mirror check here"
         );
         // One literal query per table (sqlx 0.9 rejects dynamic SQL). Today
-        // only npc_ability_presentation could hold 211 rows; the rest are
-        // empty for both ids, so the check is a guard for later fixes to 211.
+        // only npc_ability_presentation could hold 211 rows; the rest (including
+        // npc_aggro_presentation, empty until NM-S03c) are empty for both ids,
+        // so the check is a guard for later fixes to 211.
         macro_rules! mirror {
             ($table:literal) => {{
                 let rows = |id: i32| {
@@ -106,6 +108,7 @@ mod live_db {
         mirror!("deployables");
         mirror!("entity_interactions");
         mirror!("npc_ability_presentation");
+        mirror!("npc_aggro_presentation");
         mirror!("npc_melee_reach");
         mirror!("pet_summons");
     }
