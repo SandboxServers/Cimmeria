@@ -6,9 +6,20 @@
 //! Every list is in wire-index order. All types derive `Debug`, `Clone`,
 //! `PartialEq`, `Eq` and `serde::Serialize`.
 
+mod build;
 pub mod def;
 
+use std::path::Path;
+
+pub use build::BuildError;
 pub use def::{read_def, DefError, DefFile, RawMethod};
+
+/// Build the model from the `.def` files in `defs_dir` (`entities/defs`): the
+/// messages and classes `cimmeria_wire::names` knows, with each class's
+/// flattened method tables. Evidence is `Unverified` until RS-21.
+pub fn build(defs_dir: &Path) -> Result<ProtocolModel, BuildError> {
+    build::assemble(defs_dir)
+}
 
 /// The whole model: every Mercury message and every entity class.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
