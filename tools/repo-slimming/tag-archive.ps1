@@ -5,8 +5,9 @@
 #
 # <repo> is the main checkout or any worktree of the repository. <name> must match
 # `^archive/(ledger/[a-z0-9][a-z0-9.-]{0,62}|legacy-cpp)$`, contain no `..` and no path component
-# ending in `.lock` (git's ref rules). Refuses (exit 2, the reason on stderr) unless <sha> is 40
-# lowercase hex digits naming a commit, <sha> is an ancestor of origin/main, and the tag exists
+# ending in `.lock` (git's ref rules). <msg> is one line of at most 200 characters. Refuses (exit 2,
+# the reason on stderr) unless <sha> is 40 lowercase hex digits naming a commit, <sha> is an
+# ancestor of origin/main, and the tag exists
 # neither locally nor on origin (`git ls-remote --tags origin`; an unreadable origin refuses).
 # -DryRun prints the two commands and runs neither push nor tag. Exit codes: 0 done or dry run,
 # 2 refused, 1 git failed.
@@ -34,6 +35,7 @@ function Stop-Refused([string]$reason) {
 if ($Name -cnotmatch '^archive/(ledger/[a-z0-9][a-z0-9.-]{0,62}|legacy-cpp)\z') { Stop-Refused "bad-tag-name ($Name)" }
 if ($Name.Contains('..') -or $Name.EndsWith('.') -or (($Name -split '/') | Where-Object { $_.EndsWith('.lock') })) { Stop-Refused "bad-tag-name ($Name)" }
 if ($Sha -cnotmatch '^[0-9a-f]{40}\z') { Stop-Refused 'sha-not-full-40-hex' }
+if ($Message.Length -gt 200 -or $Message -match '[\r\n]') { Stop-Refused 'message-not-one-line-200' }
 
 $type = (& git -C $C cat-file -t $Sha 2>$null | Out-String).Trim()
 if ($LASTEXITCODE -ne 0 -or $type -ne 'commit') { Stop-Refused 'no-such-commit' }

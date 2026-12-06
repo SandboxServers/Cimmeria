@@ -4,9 +4,11 @@
 An approval is a comment whose last non-blank line is `approved-sha256: <64 lowercase hex>`,
 and which carries no other such line. The hex is the SHA-256 of the issue body's UTF-8 bytes,
 with CRLF read as LF. The comment counts only when its author has a repository role of write,
-maintain or admin, and is neither the issue's author nor a bot. Any body edit voids it,
-because the hash is read again at check time. No signing: the check reads state. An issue
-labelled `intake:untrusted` is refused outright.
+maintain or admin, and is neither the issue's author nor a bot. A bot is a comment whose REST
+`user.type` is `Bot` or whose login ends in `[bot]`. Comments come from the REST issue comments
+endpoint, paginated, with a null user skipped. Any body edit voids it, because the hash is read
+again at check time. No signing: the check reads state. An issue labelled `intake:untrusted`
+is refused outright.
 
 Usage:
   python tools/campaign-issues/approval.py hash --file <path>
@@ -27,6 +29,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 APPROVAL = re.compile(r"approved-sha256: ([0-9a-f]{64})")
+FENCE = re.compile(r"\s*(```|~~~)")
 REPO = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
 ROLES = ("write", "maintain", "admin")
 UNTRUSTED = "intake:untrusted"
@@ -47,23 +50,39 @@ class Comment:
     is_bot: bool
 
 
+def unclosed_markup(text):
+    """True when a code fence or an HTML comment is still open at the end of text."""
+    fence = None
+    for line in text.splitlines():
+        match = FENCE.match(line)
+        if match is None:
+            continue
+        if fence is None:
+            fence = match.group(1)
+        elif fence == match.group(1):
+            fence = None
+    return fence is not None or text.count("<!--") != text.count("-->")
+
+
 def approved_hash(comment):
-    """The hash a comment approves, or None unless its last non-blank line is the only approval."""
-    lines = [line for line in comment.body.splitlines() if line.strip()]
+    """The hash a comment approves, or None unless its last non-blank line is the only approval.
+
+    The approval must also sit outside any open code fence or HTML comment, so a quoted
+    or half-closed block cannot hide one.
+    """
+    raw = comment.body.splitlines()
+    lines = [line for line in raw if line.strip()]
     if not lines or sum(line.startswith("approved-sha256:") for line in lines) != 1:
         return None
     match = APPROVAL.fullmatch(lines[-1])
-    return match.group(1) if match else None
-
-
-def is_bot_login(login):
-    """True for a GitHub App login: a `[bot]` suffix or an `app/` prefix."""
-    return login.endswith("[bot]") or login.startswith("app/")
+    if match is None or unclosed_markup("\n".join(raw[: raw.index(lines[-1])])):
+        return None
+    return match.group(1)
 
 
 def judge(comment, author, expected, role_of):
     """Why one approval comment is valid: "approved", or the reason it is not."""
-    if comment.is_bot or is_bot_login(comment.login):
+    if comment.is_bot:
         return "bot cannot approve"
     if comment.login.casefold() == author.casefold():
         return "author cannot approve"
@@ -107,28 +126,42 @@ def default_runner(args):
 
 
 def comment_of(item):
-    """One comment from gh JSON; a missing is_bot flag is an error, so the check fails closed."""
-    author = item.get("author") or {}
-    if "is_bot" not in author:
-        raise ValueError("comment author has no is_bot flag")
+    """One comment from REST JSON, or None when its user is null (a deleted account).
+
+    A user without a `type` field is an error, so the check fails closed.
+    """
+    user = item.get("user")
+    if user is None:
+        return None
+    if "type" not in user:
+        raise ValueError("comment user has no type field")
+    login = user.get("login") or ""
     return Comment(
-        login=author.get("login") or "",
+        login=login,
         body=str(item.get("body") or ""),
-        created_at=str(item.get("createdAt") or ""),
-        is_bot=bool(author["is_bot"]),
+        created_at=str(item.get("created_at") or ""),
+        is_bot=user["type"] == "Bot" or login.endswith("[bot]"),
     )
+
+
+def read_comments(issue, repo, run):
+    """The comments on an issue, read through one paginated REST call with --slurp."""
+    pages = json.loads(
+        run(["gh", "api", "--paginate", "--slurp", f"repos/{repo}/issues/{issue}/comments"])
+    )
+    found = (comment_of(item) for page in pages for item in page)
+    return [comment for comment in found if comment is not None]
 
 
 def read_issue(issue, repo, run):
-    """The body, author login, comments and labels of an issue, read through gh in one call."""
+    """The body, author login and labels of an issue, read through gh issue view."""
     text = run(
-        ["gh", "issue", "view", str(issue), "--repo", repo, "--json", "body,author,comments,labels"]
+        ["gh", "issue", "view", str(issue), "--repo", repo, "--json", "body,author,labels"]
     )
     data = json.loads(text)
-    comments = [comment_of(item) for item in data.get("comments") or []]
     author = (data.get("author") or {}).get("login") or ""
     labels = [str((label or {}).get("name") or "") for label in data.get("labels") or []]
-    return str(data.get("body") or ""), author, comments, labels
+    return str(data.get("body") or ""), author, labels
 
 
 def role_lookup(repo, run):
@@ -162,7 +195,8 @@ def main(argv=None, run=default_runner):
         print(body_hash(args.file.read_bytes().decode("utf-8")))
         return 0
     try:
-        body, author, comments, labels = read_issue(args.issue, args.repo, run)
+        body, author, labels = read_issue(args.issue, args.repo, run)
+        comments = read_comments(args.issue, args.repo, run)
         approved, reason = check(
             body, author, comments, role_lookup(args.repo, run), labels=labels
         )

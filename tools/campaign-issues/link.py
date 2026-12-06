@@ -30,7 +30,7 @@ PROJECT_QUERY = """query($owner: String!, $number: Int!) {
     projectV2(number: $number) {
       id
       fields(first: 50) { nodes { ... on ProjectV2SingleSelectField { id name options { id name } } } }
-      items(first: 100) { nodes { id content { ... on Issue { number } } } }
+      items(first: 100) { nodes { id content { ... on Issue { number repository { nameWithOwner } } } } }
     }
   }
 }"""
@@ -104,6 +104,13 @@ def project_of(run, owner, number):
     return project
 
 
+def is_same_issue(content, number, full_name):
+    """True when a Project item's content is issue number in the repository full_name."""
+    content = content or {}
+    repository = content.get("repository") or {}
+    return content.get("number") == number and repository.get("nameWithOwner") == full_name
+
+
 def link_sub(run, parent, child, dry_run):
     """Make the child issue a sub-issue of the parent issue."""
     owner, repo = repo_owner_and_name(run)
@@ -129,7 +136,7 @@ def link_field(run, issue, number, field_name, option, dry_run):
         raise LinkError(f"no option {option!r} in {field_name!r}; options: {', '.join(options)}")
     item_id = next(
         (n["id"] for n in project["items"]["nodes"] or []
-         if (n.get("content") or {}).get("number") == issue),
+         if is_same_issue(n.get("content"), issue, f"{owner}/{repo}")),
         None,
     )
     if item_id is None:

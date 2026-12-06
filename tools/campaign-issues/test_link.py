@@ -91,7 +91,8 @@ class LinkTest(unittest.TestCase):
         )
 
     def test_field_reuses_existing_item(self):
-        fake = FakeGh(items=[{"id": "ITEM5", "content": {"number": 5}}])
+        same = {"number": 5, "repository": {"nameWithOwner": "SandboxServers/Cimmeria"}}
+        fake = FakeGh(items=[{"id": "ITEM5", "content": same}])
         code, _ = run_main(
             ["field", "--issue", "5", "--project", "1", "--field", "Campaign", "--value", "repo-slimming"],
             fake,
@@ -103,6 +104,18 @@ class LinkTest(unittest.TestCase):
             variables(muts[0]),
             {"projectId": "P1", "itemId": "ITEM5", "fieldId": "F1", "optionId": "O1"},
         )
+
+    def test_field_ignores_item_with_same_number_in_other_repo(self):
+        other = {"number": 5, "repository": {"nameWithOwner": "SandboxServers/Elsewhere"}}
+        fake = FakeGh(items=[{"id": "OTHER5", "content": other}])
+        code, _ = run_main(
+            ["field", "--issue", "5", "--project", "1", "--field", "Campaign", "--value", "repo-slimming"],
+            fake,
+        )
+        self.assertEqual(code, 0)
+        muts = mutations(fake.calls)
+        self.assertEqual(len(muts), 2)
+        self.assertEqual(variables(muts[1])["itemId"], "NEW")
 
     def test_unknown_option_exit_1(self):
         fake = FakeGh()
