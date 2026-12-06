@@ -11,6 +11,7 @@ mod ambrat;
 mod ashrak_test_variant;
 mod backlog;
 mod beacon;
+mod body_radius;
 mod carnosaur;
 mod convergence_investigation;
 mod firearms;

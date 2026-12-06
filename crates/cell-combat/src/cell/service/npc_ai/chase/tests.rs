@@ -3,7 +3,9 @@
 
 use cimmeria_common::Vector3;
 
-use super::policy::{chase_goal, goal_moved, stop_distance, COMBINED_RADII};
+use super::policy::{
+    body_stop_distance, chase_goal, goal_moved, stop_distance, COMBINED_RADII, TARGET_BODY_RADIUS,
+};
 
 fn horizontal(a: &Vector3, b: &Vector3) -> f32 {
     ((a.x - b.x).powi(2) + (a.z - b.z).powi(2)).sqrt()
@@ -64,4 +66,43 @@ fn a_goal_that_drops_a_level_is_a_repath_even_when_close() {
 
     assert!(!goal_moved(&planned, &Vector3::new(4.0, 10.5, 0.0)));
     assert!(goal_moved(&planned, &Vector3::new(5.5, 10.0, 0.0)));
+}
+
+/// NM-B04: the stop is the body radius plus the target's 0.25 m, so the
+/// Titan (4.2 m body, 7.2 m reach) stops at 4.45 m and the 1.42 m Jaffa-class
+/// body at 1.67 m. Revert-proof: `body_stop_distance` returning
+/// `stop_distance(min_range, max_range)` fails the first four asserts.
+#[test]
+fn the_body_stop_is_the_body_radius_plus_the_target_radius() {
+    assert_eq!(TARGET_BODY_RADIUS, 0.25);
+    assert!((body_stop_distance(0.0, 6.06, 1.42, 6.06) - 1.67).abs() < 1e-4);
+    assert!((body_stop_distance(0.0, 30.0, 1.42, 6.06) - 1.67).abs() < 1e-4);
+    assert!((body_stop_distance(0.0, 7.2, 4.2, 7.2) - 4.45).abs() < 1e-4);
+    assert_eq!(
+        body_stop_distance(5.0, 30.0, 1.42, 6.06),
+        5.0,
+        "min range wins"
+    );
+}
+
+/// NM-B04, contract C8 and B15 row 6: the stop is capped below the effective
+/// reach, so a 9.25 m cylinder over a 7.2 m reach stops at 7.2 m.
+/// Revert-proof: dropping `.min(reach_m)` gives 9.5.
+#[test]
+fn a_body_stop_never_passes_the_reach() {
+    assert_eq!(body_stop_distance(0.0, 0.0, 9.25, 7.2), 7.2);
+}
+
+/// NM-B04: with no body radius the stop is today's `stop_distance`, for
+/// every range pair. The sum `0.0 + TARGET_BODY_RADIUS` is under
+/// `COMBINED_RADII`, so it never wins.
+#[test]
+fn a_zero_radius_keeps_todays_stop() {
+    for (min, max) in [(0.0, 3.0), (0.0, 30.0), (5.0, 30.0), (5.0, 4.0), (0.0, 0.5)] {
+        assert_eq!(
+            body_stop_distance(min, max, 0.0, 3.0),
+            stop_distance(min, max),
+            "min {min}, max {max}"
+        );
+    }
 }

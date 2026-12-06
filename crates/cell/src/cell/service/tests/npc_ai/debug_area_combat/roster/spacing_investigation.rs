@@ -22,7 +22,8 @@ use super::super::{add_player, scene, PLAYER, WORLD};
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 use crate::cell::spawner::{
-    load_ability_defs, load_effect_defs, load_npc_melee_reach, load_spawn_templates, SpawnRecord,
+    load_ability_defs, load_effect_defs, load_npc_body_radius, load_npc_melee_reach,
+    load_spawn_templates, SpawnRecord,
 };
 use crate::test_support::require_db_or_skip;
 
@@ -57,6 +58,7 @@ async fn pit(pool: &sqlx::PgPool) -> Option<SpaceManager> {
     mgr.ability_defs = load_ability_defs(pool).await.expect("ability defs");
     mgr.effect_defs = load_effect_defs(pool).await.expect("effect defs");
     mgr.npc_melee_reach = load_npc_melee_reach(pool).await.expect("reach");
+    mgr.npc_body_radius = load_npc_body_radius(pool).await.expect("body radius");
     add_player(&mut mgr, PLAYER, [PIT[0], -32.0, PIT[1]]);
     let y = mgr
         .get_navmesh_height(PLAYER, PIT[0], -32.0, PIT[1])
@@ -181,8 +183,8 @@ async fn live_db_investigation_spacing_chase_stop_and_first_strike() {
         let (ability, at, _) = c
             .first
             .unwrap_or_else(|| panic!("{label} never launched: {c:?}"));
-        // The chase stops at the melee reach (3.0 m), not at COMBINED_RADII
-        // (1.0 m), and the first strike launches from that same spot.
+        // NM-B04: the step-3 sample, 3.0 m out, is inside each reach (6.06, 3.69,
+        // 7.77 m), so the chase stops and strikes there, farther out than its body stop.
         assert!((c.stop - 3.0).abs() < 0.05, "{label} stops at {}", c.stop);
         assert!((at - 3.0).abs() < 0.05, "{label} launched at {at}");
         assert!(
@@ -242,8 +244,9 @@ async fn live_db_investigation_spacing_chase_from_facing_away() {
     // The hold costs ceil((PI - 35 deg) / cap step) = 14 movement ticks, so the
     // launch moves to step 4 or later.
     assert!((4..=6).contains(&step), "launch step {step}: {c:?}");
-    // The stop depends on the cadence phase (NM-B11 FU-1): 1.00 m here, 3.00 m in phase.
-    assert!((0.95..=3.05).contains(&at), "launched at {at}: {c:?}");
+    // The stop depends on the cadence phase (NM-B11 FU-1). NM-B04: the body stop
+    // is 1.67 m and the reach 6.06 m; the measured 5.40 m lies between them.
+    assert!((1.62..=6.11).contains(&at), "launched at {at}: {c:?}");
 }
 
 /// Titan 79 at 7.0 m (inside its 7.2 m reach) and 8.0 m (outside it): which

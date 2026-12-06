@@ -13,7 +13,8 @@ use super::super::{add_player, scene, PLAYER, WORLD};
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 use crate::cell::spawner::{
-    load_ability_defs, load_effect_defs, load_npc_melee_reach, load_spawn_templates, SpawnRecord,
+    load_ability_defs, load_effect_defs, load_npc_body_radius, load_npc_melee_reach,
+    load_spawn_templates, SpawnRecord,
 };
 use crate::test_support::require_db_or_skip;
 use cimmeria_entity::cell_entity::AiState;
@@ -63,6 +64,7 @@ async fn pit(pool: &sqlx::PgPool) -> Option<SpaceManager> {
     mgr.ability_defs = load_ability_defs(pool).await.expect("ability defs");
     mgr.effect_defs = load_effect_defs(pool).await.expect("effect defs");
     mgr.npc_melee_reach = load_npc_melee_reach(pool).await.expect("reach");
+    mgr.npc_body_radius = load_npc_body_radius(pool).await.expect("body radius");
     add_player(&mut mgr, PLAYER, [PIT[0], -32.0, PIT[1]]);
     let y = mgr
         .get_navmesh_height(PLAYER, PIT[0], -32.0, PIT[1])
@@ -198,21 +200,24 @@ async fn live_db_investigation_three_melee_npcs_from_three_sides() {
         return;
     };
     report("A", &specs, &o);
-    // Pinned today: the 82 stops on its 3 m reach; the other two close to 1 m
-    // before their first launch, so the pair 71-73 ends 1.73 m apart.
+    // Pinned today: all three launch on the step-3 sample, 3.00 m out. That is
+    // inside each reach (82 3.0, 71 6.06, 73 3.69 m; NM-B04), so 71 and 73 hold
+    // there, farther out than their body stops (1.67 m, 1.00 m): tick phase, not
+    // a min range (983 and 1433 have min_range 0). Before NM-B04 they closed to 1 m.
     assert!(
         (o.to_player[0] - 3.0).abs() < 0.05,
         "82 stops at 3 m: {:?}",
         o.to_player
     );
     assert!(
-        o.to_player[1..].iter().all(|d| (d - 1.0).abs() < 0.05),
-        "71 and 73 close to 1 m: {:?}",
+        o.to_player[1..].iter().all(|d| (d - 3.0).abs() < 0.05),
+        "71 and 73 stop at 3 m: {:?}",
         o.to_player
     );
+    // No separation code exists; NM-B12 owns NPC spacing.
     assert!(
-        (o.pairs[2].2 - 1.73).abs() < 0.05,
-        "71-73 are 1.73 m apart: {:?}",
+        (o.pairs[2].2 - 5.20).abs() < 0.05,
+        "71-73 are 5.20 m apart (2 x 3.0 x sin 60): {:?}",
         o.pairs
     );
     for (k, t) in o.tracks.iter().enumerate() {

@@ -283,6 +283,9 @@ pub struct SpaceManager {
     /// template_id -> melee reach in metres from the NPC centre (NX-32c, D-NY13).
     /// Templates without a row keep `NPC_MELEE_RANGE`. Loaded from `resources.npc_melee_reach`.
     pub npc_melee_reach: HashMap<i32, f32>,
+    /// Per-template body radius in metres (NM-B04, contract C8; registry
+    /// body-dimensions column 2). A template without a row has none (0.0).
+    pub npc_body_radius: HashMap<i32, f32>,
     /// Per-ability projectile travel rows (D-NM6, NM-A16).
     pub npc_combat_timing: NpcCombatTiming,
     /// Item → preferred container mapping from `resources.items.container_sets`.
@@ -625,6 +628,7 @@ impl SpaceManager {
             sequence_map: HashMap::new(),
             ability_presentation: HashMap::new(),
             npc_melee_reach: HashMap::new(),
+            npc_body_radius: HashMap::new(),
             npc_combat_timing: NpcCombatTiming::default(),
             item_containers: HashMap::new(),
             item_event_set_abilities: HashMap::new(),

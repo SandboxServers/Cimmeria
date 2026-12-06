@@ -91,7 +91,9 @@ pub use missions::{
     MissionObjectiveDef,
 };
 pub use navmesh_mode::NavmeshMode;
-pub use npc_melee_reach::load_npc_melee_reach;
+pub use npc_melee_reach::{
+    load_npc_body_radius, load_npc_melee_body, load_npc_melee_reach, split_melee_rows,
+};
 pub use npc_projectile_travel::{load_npc_projectile_travel, TravelRow};
 pub use npcs::{class_id_for_class, load_spawns_from_db, SpawnRecord};
 pub use pet_summons::{load_pet_summons, PetSummon, PetSummonCatalog};

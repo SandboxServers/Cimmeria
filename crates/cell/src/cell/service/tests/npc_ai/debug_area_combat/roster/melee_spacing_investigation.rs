@@ -14,6 +14,8 @@
 //! not the live input: the live max is `effective_max_range` (`ability_select.rs`,
 //! private), so the formula column is a reference, not the stop. The NM-B03
 //! radius column is pending NM-B03 and is not in this file.
+//! Since NM-B04 the live chase goal is `body_stop_distance` (the body radius
+//! plus 0.25 m, `chase/policy.rs`); the formula column leaves the body out.
 
 use tokio::sync::mpsc;
 
@@ -22,7 +24,8 @@ use crate::cell::combat::NPC_MELEE_RANGE;
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 use crate::cell::spawner::{
-    load_ability_defs, load_effect_defs, load_npc_melee_reach, load_spawn_templates, SpawnRecord,
+    load_ability_defs, load_effect_defs, load_npc_body_radius, load_npc_melee_reach,
+    load_spawn_templates, SpawnRecord,
 };
 use crate::test_support::require_db_or_skip;
 use cimmeria_entity::cell_entity::AiState;
@@ -92,6 +95,7 @@ async fn pit(pool: &sqlx::PgPool) -> Option<SpaceManager> {
     mgr.ability_defs = load_ability_defs(pool).await.expect("ability defs");
     mgr.effect_defs = load_effect_defs(pool).await.expect("effect defs");
     mgr.npc_melee_reach = load_npc_melee_reach(pool).await.expect("reach");
+    mgr.npc_body_radius = load_npc_body_radius(pool).await.expect("body radius");
     add_player(&mut mgr, PLAYER, [PIT[0], -32.0, PIT[1]]);
     let y = mgr
         .get_navmesh_height(PLAYER, PIT[0], -32.0, PIT[1])
@@ -243,9 +247,10 @@ async fn live_db_investigation_melee_stop_per_roster_body() {
         rows.push(row);
     }
     assert_eq!(rows.len(), BODIES.len(), "seven rows");
-    // The five melee bodies walk to 3.00 m (their reach) and strike there with
-    // their melee ability. The two bodies whose ranged ability reaches 15 m
-    // never chase: they stand, and fire from 15 m.
+    // The five melee bodies stop and strike at 3.00 m, the step-3 sample of the
+    // approach: inside each reach (82 3.0, 71 6.06, 73 3.69, 74 3.38, 75 7.77 m;
+    // NM-B04) and farther out than each body stop. The two bodies whose ranged
+    // ability reaches 15 m never chase: they stand, and fire from 15 m.
     let pinned = [
         (82, 733),
         (71, 983),

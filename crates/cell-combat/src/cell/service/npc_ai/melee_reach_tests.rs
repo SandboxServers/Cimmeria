@@ -6,6 +6,16 @@
 //! Revert proof: drop `db/resources/Entities/Seed/npc_melee_reach.sql` (or its
 //! `\ir` line) and `live_db_titan_melee_reach_selects_and_holds_band` fails at
 //! the 6.7 m assertion, because the melee reach falls back to 3.0 m.
+//!
+//! NM-B04a (C8): the effective reach floors at 1.0 m, and the chase stop uses
+//! the body radius. Pure revert proofs: dropping the `.max(COMBINED_RADII)` in
+//! `melee_reach_m` fails `a_reach_row_below_combined_radii_is_floored`;
+//! `body_stop_distance` returning `stop_distance` fails
+//! `chase_stop_uses_the_body_radius`.
+//! Fight wiring: `the_fight_tick_routes_to_the_body_chase_stop` fails when
+//! fight.rs passes `stop_distance` to the chase instead of `chase_stop_m`.
+//! `live_db_every_reach_row_clears_combined_radii` fails on a seed row under
+//! 1.0 m (the `VALUES (79, 0.5)` edit proof).
 
 use std::collections::HashMap;
 use std::time::Duration;
@@ -15,6 +25,9 @@ use cimmeria_entity::abilities::{AbilityDef, EffectDef};
 use crate::cell::combat::{NPC_ATTACK_RANGE, NPC_MELEE_RANGE};
 use crate::cell::space_manager::SpaceManager;
 use crate::test_support::require_db_or_skip;
+
+use super::chase::policy::COMBINED_RADII;
+use super::melee_reach::{chase_stop_m, melee_reach_m};
 
 /// Titan template (`resources.entity_templates`, NX-04 / NX-32c row 79).
 const TITAN_TEMPLATE: i32 = 79;
@@ -74,7 +87,10 @@ async fn live_db_titan_melee_reach_selects_and_holds_band() {
     let reach = crate::cell::spawner::load_npc_melee_reach(&pool)
         .await
         .expect("melee reach loads");
-    assert_eq!(reach.get(&TITAN_TEMPLATE), Some(&7.2), "row 79 is 7.2 m");
+    assert!(
+        (reach[&TITAN_TEMPLATE] - 7.2).abs() < 1e-4,
+        "row 79 is 7.2 m (reach + body radius)"
+    );
     let mut mgr = world(defs, effects, reach);
     assert!(!mgr.ability_defs[&MELEE].is_ranged, "3500 is a melee swing");
     assert!(mgr.ability_defs[&RANGED].is_ranged, "3501 is ranged");
@@ -151,4 +167,102 @@ async fn live_db_template_without_row_keeps_melee_range() {
         Some(MELEE),
         "2.0 m is inside the default melee reach"
     );
+}
+
+/// NM-B04 (C8): a row under `COMBINED_RADII` is floored at 1.0 m; a template
+/// with no row keeps `NPC_MELEE_RANGE`. Revert-proof: dropping the floor in
+/// `melee_reach_m` gives 0.4 here.
+#[test]
+fn a_reach_row_below_combined_radii_is_floored() {
+    let mgr = world(
+        HashMap::new(),
+        HashMap::new(),
+        HashMap::from([(TITAN_TEMPLATE, 0.4)]),
+    );
+    assert_eq!(melee_reach_m(&mgr, TITAN), COMBINED_RADII);
+    assert_eq!(melee_reach_m(&mgr, PLAIN), NPC_MELEE_RANGE);
+}
+
+/// NM-B04: the Titan's stop is its 1.42 m body (test radius) plus 0.25 m,
+/// 1.67 m at a 6.06 m reach; a template with no body row stops at 1.0 m.
+/// Revert-proof: `body_stop_distance` returning `stop_distance` fails the first assert.
+#[test]
+fn chase_stop_uses_the_body_radius() {
+    let mut mgr = world(
+        HashMap::new(),
+        HashMap::new(),
+        HashMap::from([(TITAN_TEMPLATE, 6.06)]),
+    );
+    mgr.npc_body_radius.insert(TITAN_TEMPLATE, 1.42);
+    assert!((chase_stop_m(&mgr, TITAN, 0.0, 6.06) - 1.67).abs() < 1e-4);
+    assert_eq!(chase_stop_m(&mgr, PLAIN, 0.0, 3.0), 1.0);
+}
+
+/// NM-B04: with no body row the Titan keeps today's 1.0 m stop.
+#[test]
+fn a_template_without_a_body_row_keeps_todays_stop() {
+    let mgr = world(
+        HashMap::new(),
+        HashMap::new(),
+        HashMap::from([(TITAN_TEMPLATE, 7.2)]),
+    );
+    assert_eq!(chase_stop_m(&mgr, TITAN, 0.0, 7.2), 1.0);
+}
+
+/// NM-B04 (C8, the seed guard): every `npc_melee_reach` row has an effective
+/// reach of at least `COMBINED_RADII`. Revert proof: `VALUES (79, 0.5)` in the
+/// seed fails this test (restore the seed byte for byte afterwards).
+#[tokio::test]
+async fn live_db_every_reach_row_clears_combined_radii() {
+    let pool = require_db_or_skip!();
+    let low: Vec<(i32, f32)> = sqlx::query_as(
+        "SELECT template_id, reach_m + body_radius_m FROM resources.npc_melee_reach \
+         WHERE reach_m + body_radius_m < 1.0 ORDER BY template_id",
+    )
+    .fetch_all(&pool)
+    .await
+    .expect("reach rows");
+    assert!(
+        low.is_empty(),
+        "npc_melee_reach rows under COMBINED_RADII (C8): {low:?}"
+    );
+}
+
+/// NM-B04a: the fight tick routes a chase to `chase_stop_m`, not to the bare
+/// `stop_distance`. The fixture guard (template 24, no abilities, so the
+/// 30 m fallback range) chases a player on the same Cellblock mesh island.
+/// With a 1.42 m test body its routed goal sits 1.42 + 0.25 = 1.67 m from the
+/// player. With no body row it sits 1.0 m away, today's stop. Revert proof:
+/// fight.rs back to `super::chase::policy::stop_distance(min_range, max_range)`
+/// puts the first goal at 1.0 m and fails the assert.
+#[tokio::test]
+async fn the_fight_tick_routes_to_the_body_chase_stop() {
+    use crate::test_fixtures::npc_detectors as fx;
+    use cimmeria_entity::cell_entity::AiState;
+
+    /// `MessHall_Guard1` and `Hallway01_Guard` spawns: one mesh island
+    /// (`detector_tests::path`).
+    const FROM: [f32; 3] = [-96.25, 34.591, -91.59];
+    const TO: [f32; 3] = [-128.853, 39.552, -73.534];
+
+    for (body, want) in [(Some(1.42_f32), 1.67_f32), (None, 1.0)] {
+        let (mut mgr, _) = fx::cellblock_mgr();
+        if let Some(b) = body {
+            mgr.npc_body_radius.insert(24, b);
+        }
+        fx::add_npc(&mut mgr, "Castle_CellBlock", FROM, None, AiState::Fighting);
+        fx::add_threat_player(&mut mgr, "Castle_CellBlock", TO);
+        fx::ai_tick(&mut mgr).await;
+        let route = mgr
+            .get_entity(fx::NPC)
+            .unwrap()
+            .leash
+            .chase_route
+            .expect("the fight tick planned a chase route");
+        let d = ((route.goal.x - TO[0]).powi(2) + (route.goal.z - TO[2]).powi(2)).sqrt();
+        assert!(
+            (d - want).abs() < 1e-3,
+            "body {body:?}: chase goal {d} m from the player, want {want}"
+        );
+    }
 }
