@@ -6,7 +6,7 @@ Contract: OWNER DECISION D-NM58 (2026-12-06), `move_speed` 0.8125 (D-NM65). Seed
 
 | start (m) | before 0.6: first attack (AI tick, gap) | before final gap (m) | after 0.8125: first attack (AI tick, gap) | after final gap (m) |
 |---|---|---|---|---|
-| 10 | 4, 4.00 | 4.00 | 2, 1.88 | 1.88 |
+| 10 | 2, 4.00 | 4.00 | 2, 1.88 | 1.88 |
 | 20 | 4, 2.00 | 2.00 | 3, 3.75 | 3.75 |
 
 Reach 4.07 m, body stop 0.46 m. Every final gap is inside reach and above the stop.
@@ -26,7 +26,7 @@ Reach 4.07 m, body stop 0.46 m. Every final gap is inside reach and above the st
 | 9 | 16.00 | 35.20 | 13.00 | 26.42 |
 | 10 | 16.00 | 37.38 | 23.88 | 39.39 |
 
-Reading: with the 0.6 dog, a 6.0 m/s player holds the gap, and a 8.125 m/s player opens it. With the 0.8125 dog, a 6.0 m/s player is caught and held at 7.00 m (the dog holds about 7 m while it chases), and an 8.125 m/s player keeps the gap at about 18 m. The 6.0 m/s case never reaches the 4.07 m reach, so the spec's "at 6.0 the dog reaches reach" is not asserted (see the report).
+Reading: with the 0.6 dog, a 6.0 m/s player holds the gap, and a 8.125 m/s player opens it. With the 0.8125 dog, a 6.0 m/s player closes to 7.00 m, holds that gap for three seconds, then the gap opens to 13.00 m and 23.88 m (the dog stops pursuing; cause not established), and an 8.125 m/s player keeps the gap at about 18 m. The 6.0 m/s case never reaches the 4.07 m reach, so the spec's "at 6.0 the dog reaches reach" is not asserted (see the report).
 
 ## Leash return
 

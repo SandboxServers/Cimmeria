@@ -192,8 +192,9 @@ async fn kite(pool: &sqlx::PgPool, speed_mps: f32) -> Option<Vec<f32>> {
 
 /// Investigation (NM-D45a): at 8.125 m/s the dog keeps pace with a fleeing
 /// player, so after ten seconds the gap is at least the start (10 m) less 1 m.
-/// The 6.0 m/s run is recorded only: a dog and a player both at 6.0 m/s do not
-/// close, so no reach is asserted there (see the report). TEST ONLY.
+/// The 6.0 m/s run is recorded only: the 8.125 m/s dog stalls at a 7.00 m gap
+/// against a 6.0 m/s player and then the gap opens (cause not established, see
+/// the worknote UNRESOLVED), so no reach is asserted there. TEST ONLY.
 #[tokio::test]
 async fn live_db_investigation_scavdog_kite_at_6_and_8_125() {
     let pool = require_db_or_skip!();
@@ -210,14 +211,28 @@ async fn live_db_investigation_scavdog_kite_at_6_and_8_125() {
         fast_end >= 10.0 - 1.0,
         "at 8.125 m/s the gap after 10 s is {fast_end:.2}, under 9.00 m"
     );
+    assert!(
+        fast[4] <= 19.0,
+        "at 8.125 m/s the 0.8125 dog keeps pace: gap after 5 s is {:.2}, over 19.00 m",
+        fast[4]
+    );
 }
 
-/// Investigation (NM-D45a): one leash-return step of 0.8125 m (8.125 m/s over
-/// one 100 ms tick) is shorter than `ROUTE_END_REACHED`, so a return overshoots
-/// the route end by at most 1.0 m. TEST ONLY / NOT TESTED LIVE.
-#[test]
-fn live_db_investigation_scavdog_leash_return_steps_below_route_end() {
-    let step = 8.125_f32 * 0.1;
+/// Investigation (NM-D45a): one leash-return step is the ScavDog's seeded
+/// `move_speed` (read from the seed, 0.8125 m per 100 ms tick, 8.125 m/s), and
+/// it is shorter than `ROUTE_END_REACHED`, so a return overshoots the route end
+/// by at most 1.0 m. Fails with the NULL seed. TEST ONLY / NOT TESTED LIVE.
+#[tokio::test]
+async fn live_db_investigation_scavdog_leash_return_steps_below_route_end() {
+    let pool = require_db_or_skip!();
+    let speed: Option<f32> = sqlx::query_scalar(
+        "SELECT move_speed FROM resources.entity_templates WHERE template_id = $1",
+    )
+    .bind(DOG_TEMPLATE)
+    .fetch_one(&pool)
+    .await
+    .expect("ScavDog template row loads");
+    let step = speed.expect("ScavDog move_speed is seeded");
     eprintln!("NM-D45a leash step={step:.4} route_end={ROUTE_END_REACHED}");
     assert!(
         step < ROUTE_END_REACHED,
