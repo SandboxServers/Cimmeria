@@ -1,24 +1,35 @@
-//! The encounter tap (NM-O03c, OWNER DECISION D-NM63 items 10-15), pinned
-//! on `note_damaging_hit` with the fixtures the pet kill-credit tests use.
-//! RECONSTRUCTED, NOT TESTED LIVE. Reverting the tap's body to return
-//! `Ignored` makes every `Tapped` assertion here fail. These tests call the
-//! tap directly; the damage-seam and DoT-pulse call sites are covered by the
-//! report's leftover list, not by these tests.
+//! The encounter tap (NM-O03c, OWNER DECISION D-NM63 items 10-15), driven
+//! through the real damage seam (`apply_damage_to_target`) and the DoT tick
+//! (`effect_pulse_tick`, which runs `fire_pulse`). Each hook the tests pin is
+//! reverted in turn to prove the test fails without it (see the worknote).
 
-use std::time::Instant;
+use std::collections::HashMap;
+use std::time::{Duration, Instant};
 
+use super::tests::make_ability;
+use super::*;
 use crate::cell::combat::HOSTILE_FACTION;
+use crate::cell::effects::effect_pulse_tick;
 use crate::cell::ownership::{note_damaging_hit, EncounterOwnership, Holder, TapOutcome};
-use crate::test_support::{add_pet_owner, seed_pet_template, PET_FIXTURE_TEMPLATE_ID};
-use cimmeria_cell_world::cell::space_manager::SpaceManager;
+use crate::test_support::{
+    add_pet_owner, seed_deployable, seed_pet_template, NoContentEvents, DEPLOYABLE_SPEC,
+    PET_FIXTURE_TEMPLATE_ID,
+};
+use cimmeria_common::Vector3;
+use cimmeria_entity::abilities::{EffectDef, RC_HIT, RC_MISS};
+use cimmeria_entity::cell_entity::ActiveEffectInstance;
+use cimmeria_entity::stats::HEALTH;
 
 const OWNER: u32 = 7;
 const OWNER_PLAYER_ID: i32 = 700;
 const SECOND_PLAYER: u32 = 8;
 const SECOND_PLAYER_ID: i32 = 800;
+const ABILITY: i32 = 9101;
+const HIT_EFFECT: i32 = 9102;
+const DOT_EFFECT: i32 = 9103;
 
-/// Two players in the Castle space, a pet of `OWNER`, a hostile mob at 100
-/// HP and a second NPC. Returns `(mgr, pet, mob, npc)`.
+/// Two players in the Castle space, a pet and a deployable of `OWNER`, a
+/// hostile mob at 100 HP and a second NPC. Returns `(mgr, pet, mob, npc)`.
 fn world() -> (SpaceManager, u32, u32, u32) {
     let mut mgr = SpaceManager::new(1);
     mgr.parse_spaces_xml(
@@ -30,6 +41,7 @@ fn world() -> (SpaceManager, u32, u32, u32) {
     )
     .unwrap();
     seed_pet_template(&mut mgr, PET_FIXTURE_TEMPLATE_ID);
+    seed_deployable(&mut mgr);
     add_pet_owner(&mut mgr, OWNER, "Castle", [0.0; 3], 12);
     mgr.get_entity_mut(OWNER).unwrap().player_id = Some(OWNER_PLAYER_ID);
     add_pet_owner(&mut mgr, SECOND_PLAYER, "Castle", [1.0; 3], 13);
@@ -48,7 +60,72 @@ fn spawn_mob(mgr: &mut SpaceManager) -> u32 {
     mgr.spawn_npc(id, "Castle", [4.0, 0.0, 0.0], [0.0; 3])
         .unwrap();
     mgr.get_entity_mut(id).unwrap().faction = HOSTILE_FACTION;
+    let h = mgr
+        .get_entity_mut(id)
+        .unwrap()
+        .stats
+        .get_mut(HEALTH)
+        .unwrap();
+    h.update(0, 100, 100);
     id
+}
+
+/// Register `effect` with `HealthDamage` = `dmg` (none when `None`) and an
+/// ability that runs it on hit. Returns the ability.
+fn arm(mgr: &mut SpaceManager, effect: i32, dmg: Option<&str>) -> AbilityDef {
+    let params: HashMap<String, String> = dmg
+        .map(|d| ("HealthDamage".to_string(), d.to_string()))
+        .into_iter()
+        .collect();
+    mgr.effect_defs.insert(
+        effect,
+        EffectDef {
+            effect_id: effect,
+            pulse_count: 1,
+            pulse_duration: 0.0,
+            params,
+            ..Default::default()
+        },
+    );
+    let ability = make_ability(ABILITY, vec![effect]);
+    mgr.ability_defs.insert(ABILITY, ability.clone());
+    ability
+}
+
+/// The first `effect_seq` whose roll of `attacker` on `target` is a hit
+/// (`hit`) or anything but a hit (`!hit`).
+fn seq_for(mgr: &SpaceManager, attacker: u32, target: u32, hit: bool) -> u32 {
+    let a = &mgr.get_entity(attacker).unwrap().stats;
+    let t = &mgr.get_entity(target).unwrap().stats;
+    (1..500)
+        .find(|&seq| {
+            let qr = combat::calculate_qr(a, t, true);
+            let rc = combat::calculate_result(qr, pseudo_random_seed(attacker, ABILITY, seq));
+            rc.result_code == if hit { RC_HIT } else { RC_MISS }
+        })
+        .expect("a seq rolls the wanted result")
+}
+
+/// One hit of `attacker` on `target` through the real damage seam.
+async fn strike(
+    mgr: &mut SpaceManager,
+    attacker: u32,
+    target: u32,
+    ability: &AbilityDef,
+    seq: u32,
+) {
+    let (tx, _rx) = mpsc::channel(256);
+    apply_damage_to_target(
+        attacker,
+        target,
+        ABILITY,
+        &Some(ability.clone()),
+        seq,
+        false,
+        &tx,
+        mgr,
+    )
+    .await;
 }
 
 fn ownership(mgr: &SpaceManager, npc: u32) -> Option<EncounterOwnership> {
@@ -56,98 +133,213 @@ fn ownership(mgr: &SpaceManager, npc: u32) -> Option<EncounterOwnership> {
         .and_then(|e| e.extensions.get::<EncounterOwnership>().cloned())
 }
 
-/// A player's hit on an untapped NPC taps it for that player (D-NM63 item 10).
-#[test]
-fn a_player_hit_taps_the_npc() {
-    let (mut mgr, _pet, mob, _npc) = world();
-    let out = note_damaging_hit(&mut mgr, mob, OWNER, 5.0, Instant::now());
-    assert_eq!(out, TapOutcome::Tapped);
-    let state = ownership(&mgr, mob).expect("the hit leaves an ownership");
-    assert!(matches!(
-        state.holder,
-        Holder::Player {
-            entity_id: OWNER,
-            ..
-        }
-    ));
+fn health(mgr: &SpaceManager, id: u32) -> i32 {
+    mgr.get_entity(id).unwrap().stats.get(HEALTH).unwrap().cur
 }
 
-/// A zero-loss hit (a miss) taps nothing (item 11).
-#[test]
-fn a_miss_does_not_tap() {
+fn assert_held_by(mgr: &SpaceManager, npc: u32, owner: u32) {
+    let state = ownership(mgr, npc).expect("the NPC is tapped");
+    assert!(
+        matches!(state.holder, Holder::Player { entity_id, .. } if entity_id == owner),
+        "held by {:?}, not {owner}",
+        state.holder
+    );
+}
+
+fn assert_untapped(mgr: &SpaceManager, npc: u32) {
+    assert!(ownership(mgr, npc).is_none(), "no ownership was written");
+}
+
+/// A player's damaging hit through the seam taps the NPC for that player
+/// (D-NM63 item 10).
+#[tokio::test]
+async fn a_player_hit_taps_the_npc() {
     let (mut mgr, _pet, mob, _npc) = world();
-    let out = note_damaging_hit(&mut mgr, mob, OWNER, 0.0, Instant::now());
-    assert_eq!(out, TapOutcome::Ignored);
-    assert!(ownership(&mgr, mob).is_none());
+    let ability = arm(&mut mgr, HIT_EFFECT, Some("10"));
+    let seq = seq_for(&mgr, OWNER, mob, true);
+    strike(&mut mgr, OWNER, mob, &ability, seq).await;
+    assert!(health(&mgr, mob) < 100, "the hit landed");
+    assert_held_by(&mgr, mob, OWNER);
+}
+
+/// A miss taps nothing (item 11).
+#[tokio::test]
+async fn a_miss_does_not_tap() {
+    let (mut mgr, _pet, mob, _npc) = world();
+    let ability = arm(&mut mgr, HIT_EFFECT, Some("10"));
+    let seq = seq_for(&mgr, OWNER, mob, false);
+    strike(&mut mgr, OWNER, mob, &ability, seq).await;
+    assert_eq!(health(&mgr, mob), 100, "the miss did no damage");
+    assert_untapped(&mgr, mob);
+}
+
+/// A zero-damage hit (the full-resist case) taps nothing (item 11).
+#[tokio::test]
+async fn a_zero_damage_hit_does_not_tap() {
+    let (mut mgr, _pet, mob, _npc) = world();
+    let ability = arm(&mut mgr, HIT_EFFECT, Some("0"));
+    let seq = seq_for(&mgr, OWNER, mob, true);
+    strike(&mut mgr, OWNER, mob, &ability, seq).await;
+    assert_untapped(&mgr, mob);
+}
+
+/// A heal (negative `HealthDamage`) taps nothing (item 12). The seam clamps
+/// the healing loss, so the pools never fall and no loss reaches the tap.
+#[tokio::test]
+async fn a_heal_does_not_tap() {
+    let (mut mgr, _pet, mob, _npc) = world();
+    mgr.get_entity_mut(mob)
+        .unwrap()
+        .stats
+        .get_mut(HEALTH)
+        .unwrap()
+        .update(0, 90, 100);
+    let ability = arm(&mut mgr, HIT_EFFECT, Some("-10"));
+    let seq = seq_for(&mgr, OWNER, mob, true);
+    strike(&mut mgr, OWNER, mob, &ability, seq).await;
+    assert_untapped(&mgr, mob);
+}
+
+/// A buff (an effect with no damage) taps nothing (item 12).
+#[tokio::test]
+async fn a_buff_does_not_tap() {
+    let (mut mgr, _pet, mob, _npc) = world();
+    let ability = arm(&mut mgr, HIT_EFFECT, None);
+    let seq = seq_for(&mgr, OWNER, mob, true);
+    strike(&mut mgr, OWNER, mob, &ability, seq).await;
+    assert_eq!(health(&mgr, mob), 100);
+    assert_untapped(&mgr, mob);
+}
+
+/// A hit the god-mode guard restores (no pool moves) taps nothing.
+#[tokio::test]
+async fn a_god_mode_restored_hit_does_not_tap() {
+    let (mut mgr, _pet, mob, _npc) = world();
+    mgr.get_entity_mut(mob).unwrap().god_mode = true;
+    let ability = arm(&mut mgr, HIT_EFFECT, Some("10"));
+    let seq = seq_for(&mgr, OWNER, mob, true);
+    strike(&mut mgr, OWNER, mob, &ability, seq).await;
+    assert_eq!(health(&mgr, mob), 100, "god mode restored the pool");
+    assert_untapped(&mgr, mob);
 }
 
 /// A pet's hit taps the NPC for the pet's owner (item 14).
-#[test]
-fn a_pet_hit_taps_for_its_owner() {
+#[tokio::test]
+async fn a_pet_hit_taps_for_its_owner() {
     let (mut mgr, pet, mob, _npc) = world();
-    let out = note_damaging_hit(&mut mgr, mob, pet, 5.0, Instant::now());
-    assert_eq!(out, TapOutcome::Tapped);
-    let state = ownership(&mgr, mob).expect("the pet's hit leaves an ownership");
-    assert!(matches!(
-        state.holder,
-        Holder::Player {
-            entity_id: OWNER,
-            ..
-        }
-    ));
+    let ability = arm(&mut mgr, HIT_EFFECT, Some("10"));
+    let seq = seq_for(&mgr, pet, mob, true);
+    strike(&mut mgr, pet, mob, &ability, seq).await;
+    assert!(health(&mgr, mob) < 100, "the pet's hit landed");
+    assert_held_by(&mgr, mob, OWNER);
 }
 
-/// An NPC's first hit takes an NPC hold, and a player's hit replaces it
-/// (item 15). The NPC hold pays nobody.
-#[test]
-fn an_npc_hit_takes_an_npc_hold_and_a_player_hit_replaces_it() {
+/// A deployable's hit taps the NPC for its owner (item 14).
+#[tokio::test]
+async fn a_deployable_hit_taps_for_its_owner() {
+    let (mut mgr, _pet, mob, _npc) = world();
+    let point = Vector3 {
+        x: 15.0,
+        y: 0.0,
+        z: 15.0,
+    };
+    let emitter = mgr
+        .spawn_deployable(OWNER, DEPLOYABLE_SPEC, point, 0.0, Instant::now())
+        .expect("fixture: the deployable is placed");
+    let ability = arm(&mut mgr, HIT_EFFECT, Some("10"));
+    let seq = seq_for(&mgr, emitter, mob, true);
+    strike(&mut mgr, emitter, mob, &ability, seq).await;
+    assert!(health(&mgr, mob) < 100, "the deployable's hit landed");
+    assert_held_by(&mgr, mob, OWNER);
+}
+
+/// An NPC's first hit takes an NPC hold, and a player's later hit replaces
+/// it (item 15). The NPC hold pays nobody.
+#[tokio::test]
+async fn an_npc_hit_takes_an_npc_hold_and_a_player_hit_replaces_it() {
     let (mut mgr, _pet, mob, npc) = world();
-    let now = Instant::now();
-    assert_eq!(
-        note_damaging_hit(&mut mgr, mob, npc, 5.0, now),
-        TapOutcome::NpcHeld
-    );
+    let ability = arm(&mut mgr, HIT_EFFECT, Some("10"));
+    let seq = seq_for(&mgr, npc, mob, true);
+    strike(&mut mgr, npc, mob, &ability, seq).await;
     assert!(matches!(
         ownership(&mgr, mob).map(|s| s.holder),
         Some(Holder::Npc { .. })
     ));
-    assert_eq!(
-        note_damaging_hit(&mut mgr, mob, OWNER, 5.0, now),
-        TapOutcome::Replaced
-    );
-    assert!(matches!(
-        ownership(&mgr, mob).map(|s| s.holder),
-        Some(Holder::Player {
-            entity_id: OWNER,
-            ..
-        })
-    ));
+    let seq = seq_for(&mgr, OWNER, mob, true);
+    strike(&mut mgr, OWNER, mob, &ability, seq).await;
+    assert_held_by(&mgr, mob, OWNER);
 }
 
 /// A second player's hit contributes and never steals the hold (D-NM36).
-#[test]
-fn a_second_player_does_not_steal() {
+#[tokio::test]
+async fn a_second_player_does_not_steal() {
     let (mut mgr, _pet, mob, _npc) = world();
-    let now = Instant::now();
-    note_damaging_hit(&mut mgr, mob, OWNER, 5.0, now);
-    let out = note_damaging_hit(&mut mgr, mob, SECOND_PLAYER, 5.0, now);
-    assert_eq!(out, TapOutcome::Contributed);
-    let state = ownership(&mgr, mob).unwrap();
-    assert!(matches!(
-        state.holder,
-        Holder::Player {
-            entity_id: OWNER,
-            ..
-        }
-    ));
-    assert_eq!(state.contributors.len(), 2);
+    let ability = arm(&mut mgr, HIT_EFFECT, Some("10"));
+    let seq = seq_for(&mgr, OWNER, mob, true);
+    strike(&mut mgr, OWNER, mob, &ability, seq).await;
+    let seq = seq_for(&mgr, SECOND_PLAYER, mob, true);
+    strike(&mut mgr, SECOND_PLAYER, mob, &ability, seq).await;
+    assert_held_by(&mgr, mob, OWNER);
+    assert_eq!(ownership(&mgr, mob).unwrap().contributors.len(), 2);
 }
 
-/// A player is never tapped: a hit on a player target leaves no ownership.
+/// A DoT tick taps the NPC for the effect's caster (item 13), through the
+/// pulse path. No hit is struck first, so only the tick can tap.
+#[tokio::test]
+async fn a_dot_tick_taps_for_its_caster() {
+    let (mut mgr, _pet, mob, _npc) = world();
+    mgr.effect_defs.insert(
+        DOT_EFFECT,
+        EffectDef {
+            effect_id: DOT_EFFECT,
+            pulse_count: 3,
+            pulse_duration: 1.0,
+            params: HashMap::from([("HealthDamage".to_string(), "4".to_string())]),
+            ..Default::default()
+        },
+    );
+    mgr.get_entity_mut(mob)
+        .unwrap()
+        .active_effects
+        .push(ActiveEffectInstance {
+            invoker_identity: Default::default(),
+            invoker_name: None,
+            cast_id: None,
+            effect_id: DOT_EFFECT,
+            ability_id: ABILITY,
+            invoker_id: OWNER,
+            remaining_pulses: 3,
+            total_pulses: 3,
+            next_pulse_at: Instant::now() - Duration::from_secs(1),
+            pulse_interval_secs: 1.0,
+            invoker_position_at_register: None,
+        });
+    let (tx, _rx) = mpsc::channel(256);
+    effect_pulse_tick(&NoContentEvents, &tx, &mut mgr).await;
+    assert!(health(&mgr, mob) < 100, "the tick landed");
+    assert_held_by(&mgr, mob, OWNER);
+}
+
+/// The tap writes no threat: the NPC's threat list is the same after it.
+#[test]
+fn the_tap_writes_no_threat() {
+    let (mut mgr, _pet, mob, _npc) = world();
+    mgr.get_entity_mut(mob)
+        .unwrap()
+        .threat_list
+        .insert(SECOND_PLAYER, 3.0);
+    let before = mgr.get_entity(mob).unwrap().threat_list.clone();
+    let out = note_damaging_hit(&mut mgr, mob, OWNER, 5.0, Instant::now());
+    assert_eq!(out, TapOutcome::Tapped);
+    assert_eq!(mgr.get_entity(mob).unwrap().threat_list, before);
+}
+
+/// A player is never tapped. Direct on the tap: the duel gate refuses a
+/// player-on-player hit before the seam, so the seam cannot reach this.
 #[test]
 fn a_player_target_is_never_tapped() {
     let (mut mgr, _pet, _mob, _npc) = world();
     let out = note_damaging_hit(&mut mgr, SECOND_PLAYER, OWNER, 5.0, Instant::now());
     assert_eq!(out, TapOutcome::Ignored);
-    assert!(ownership(&mgr, SECOND_PLAYER).is_none());
+    assert_untapped(&mgr, SECOND_PLAYER);
 }
