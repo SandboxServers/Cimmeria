@@ -17,6 +17,8 @@ wire crate itself is unchanged.
 Every list is in wire-index order. All types derive `Debug`, `Clone`,
 `PartialEq`, `Eq` and `serde::Serialize`.
 
+`Direction` follows the wire: `cimmeria_wire::names::client_msg_name` (ClientInterface) is `ServerToClient`, `server_msg_name` (ServerInterface) is `ClientToServer`.
+
 ## Export
 
 ```
@@ -32,6 +34,6 @@ directory as the `protocol-export` artifact; see
 ## Evidence
 
 `evidence.toml` lists only what `docs/protocol/client-verified-wire-formats.md`
-verifies against the live client. Every other method or message stays
+verifies against the client binary (Ghidra, with pcap). Every other method or message stays
 `Unverified`. A key that names no model entry is reported on stderr, not
 applied.

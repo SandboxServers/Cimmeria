@@ -1,6 +1,6 @@
 # Protocol content map (RS-23)
 
-Inventory of the 15 files in `docs/protocol/` at HEAD 7cf67a635. Every `##` heading is classified; citers are the tracked files outside `docs/` that name each protocol file (`git grep -l -F -e "docs/protocol/<file>"`).
+Inventory of the 15 files in `docs/protocol/` at HEAD 99152b98c. Every `##` heading is classified; citers are the tracked files outside `docs/` that name each protocol file (`git grep -l -F -e "docs/protocol/<file>"`).
 
 Classes:
 
@@ -17,7 +17,7 @@ Note: no `##` heading is named by CLAUDE.md or a skill. `Updating This Document`
 | auto-cycle-button.md | 6 | 0 | 6 | 0 | 3 |
 | cell-method-dispatch-table.md | 8 | 3 | 5 | 0 | 25 |
 | client-method-dispatch-table.md | 9 | 4 | 5 | 0 | 43 |
-| client-verified-wire-formats.md | 8 | 0 | 8 | 0 | 8 |
+| client-verified-wire-formats.md | 8 | 0 | 8 | 0 | 12 |
 | entity-property-sync.md | 11 | 0 | 11 | 0 | 2 |
 | internal-cell-to-base.md | 4 | 0 | 4 | 0 | 1 |
 | item-sequence-lookup.md | 7 | 0 | 7 | 0 | 4 |
@@ -26,7 +26,7 @@ Note: no `##` heading is named by CLAUDE.md or a skill. `Updating This Document`
 | message-catalog.md | 6 | 0 | 5 | 1 | 3 |
 | message-dispatch-table.md | 7 | 3 | 4 | 0 | 8 |
 | position-updates.md | 13 | 0 | 13 | 0 | 3 |
-| README.md | 3 | 0 | 3 | 0 | 0 |
+| README.md | 4 | 0 | 4 | 0 | 2 |
 | sgwplayer-base-method-dispatch-table.md | 7 | 2 | 5 | 0 | 9 |
 | world-entry-phases.md | 8 | 0 | 8 | 0 | 1 |
 
@@ -139,7 +139,8 @@ Note: no `##` heading is named by CLAUDE.md or a skill. `Updating This Document`
 | docs/protocol/position-updates.md | 477 | TODO | prose: RE |
 | docs/protocol/README.md | 7 | Documents | prose: RE |
 | docs/protocol/README.md | 28 | Key References | prose: RE |
-| docs/protocol/README.md | 36 | Message Count Summary | prose: RE |
+| docs/protocol/README.md | 36 | Generated export | prose: RE |
+| docs/protocol/README.md | 40 | Message Count Summary | prose: RE |
 | docs/protocol/sgwplayer-base-method-dispatch-table.md | 23 | Wire Encoding | prose: RE |
 | docs/protocol/sgwplayer-base-method-dispatch-table.md | 28 | Flattening Order | prose: RE |
 | docs/protocol/sgwplayer-base-method-dispatch-table.md | 39 | Interface BaseMethods (Indices 0-21) | derived |
@@ -161,7 +162,7 @@ Note: no `##` heading is named by CLAUDE.md or a skill. `Updating This Document`
 - `auto-cycle-button.md`: `.claude/agent-memory/game-archaeology-specialist/auto-cycle-findings.md`, `.claude/agent-memory/main-session/reference_auto_cycle_client_telemetry_2026_10_03.md`, `tools/add_doc_metadata.py`
 - `cell-method-dispatch-table.md`: `.agents/skills/re-lookup/SKILL.md`, `.claude/agent-memory/items-systems-advisor/wire_format_trainer.md`, `.claude/agent-memory/main-session/reference_dev_workbench_slash_1a_2026_10_16.md`, `.claude/agent-memory/main-session/reference_dev_workbench_slash_28_54_2026_10_16.md`, `.claude/agent-memory/main-session/reference_dev_workbench_slash_2a_2026_10_16.md`, `.claude/agent-memory/main-session/reference_dev_workbench_slash_2b_2026_10_16.md`, `.claude/agent-memory/rust-gameserver-dev/gm-kill-target-sentinel.md`, `.claude/agent-memory/server-authority-enforcer/reference_combat_exploit_classes.md`, `.claude/skills/re-lookup/SKILL.md`, `crates/cell-console/src/cell/console/gm/mod.rs`, `crates/cell-methods/src/cell/cell_methods/mod.rs`, `crates/cell-world/src/cell/dispatch/gm_gate.rs`, `crates/cell/src/cell/dispatch/ability_receipt.rs`, `crates/cell/src/cell/dispatch/mod.rs`, `crates/client-telemetry/src/hooks/ability_trace/decode.rs`, `crates/lab/src/workbench/fixtures/stock_slash_addendum.json`, `crates/lab/src/workbench/slash_catalog.rs`, `crates/patch-wire/src/black_market/methods.rs`, `crates/patch-wire/src/black_market/tests/def_order.rs`, `crates/wire/src/cell/cell_methods/mod.rs`, `crates/wire/src/mercury/mod.rs`, `crates/wireclient/src/calls.rs`, `crates/wireclient/src/session.rs`, `tools/add_doc_metadata.py`, `tools/telemetry-coverage/abilities.py`
 - `client-method-dispatch-table.md`: `.agents/skills/re-lookup/SKILL.md`, `.claude/agent-memory/combat-systems-advisor/ontimerupdate-wire-and-clock.md`, `.claude/agent-memory/items-systems-advisor/project_crafting_system.md`, `.claude/agent-memory/items-systems-advisor/wire_format_trainer.md`, `.claude/agent-memory/rust-gameserver-dev/dialog-set-bind-carries-no-dialog-id.md`, `.claude/agent-memory/rust-gameserver-dev/gm-tail-dispatch-doc-filename-trap.md`, `.claude/agent-memory/rust-gameserver-dev/method-idx-duplicate-table-drift.md`, `.claude/agents/items-systems-advisor.md`, `.claude/skills/re-lookup/SKILL.md`, `.codex/agents/items-systems-advisor.toml`, `.github/copilot-instructions.md`, `.github/instructions/rust-services.instructions.md`, `.opencode/agents/items-systems-advisor.md`, `codecov.yml`, `crates/admin-api/src/routes/telemetry/replay_native.rs`, `crates/base-session/src/base/cooked_sync/recent_display.rs`, `crates/base-world-entry/src/base/world_entry/cell_dispatch/method_join.rs`, `crates/cell-combat/src/cell/abilities/wire_ledger/decode.rs`, `crates/cell-console/src/cell/console/net.rs`, `crates/cell-interactions/src/cell/interactions/dhd.rs`, `crates/cell-interactions/src/cell/interactions/trainer.rs`, `crates/cell-methods/src/cell/cell_methods/player/crafting/tests.rs`, `crates/client-telemetry/src/hooks/ability_trace/clock.rs`, `crates/client-telemetry/src/hooks/ability_trace/recv_methods.rs`, `crates/entity/src/cell_entity/entity_tint.rs`, `crates/entity/src/crafting.rs`, `crates/patch-wire/src/black_market/methods.rs`, `crates/patch-wire/src/black_market/tests/def_order.rs`, `crates/wire-log/src/wire_log/decoders/generated.rs`, `crates/wire-log/src/wire_log/decoders/mod.rs`, `crates/wire-log/src/wire_log/decoders/outbound.rs`, `crates/wire/src/cell/client_methods/mod.rs`, `crates/wire/src/cell/dispatch/constants.rs`, `crates/wire/src/cell/vault.rs`, `crates/wire/src/crafting/mod.rs`, `crates/wire/src/mercury/def_conformance/flatten.rs`, `crates/wire/src/mercury/mod.rs`, `crates/wire/src/mercury/protocol/resources.rs`, `crates/wire/src/names/mod.rs`, `crates/wireclient/src/semantic/mod.rs`, `tools/add_doc_metadata.py`, `tools/telemetry-coverage/abilities.py`, `tools/wire_decoder_codegen.py`
-- `client-verified-wire-formats.md`: `.github/copilot-instructions.md`, `crates/admin-api/src/routes/telemetry/client_symbols.tsv`, `crates/protocol-model/evidence.toml`, `crates/protocol-model/src/evidence.rs`, `crates/resources/src/base/resources/mod.rs`, `crates/wire/src/cell/spawn_record.rs`, `crates/wire/src/mercury/mod.rs`, `tools/add_doc_metadata.py`
+- `client-verified-wire-formats.md`: `.github/copilot-instructions.md`, `crates/admin-api/src/routes/telemetry/client_symbols.tsv`, `crates/protocol-model/README.md`, `crates/protocol-model/evidence.toml`, `crates/protocol-model/src/evidence.rs`, `crates/protocol-model/tests/golden.rs`, `crates/protocol-model/tests/golden/pages/messages.md`, `crates/protocol-model/tests/golden/protocol.json`, `crates/resources/src/base/resources/mod.rs`, `crates/wire/src/cell/spawn_record.rs`, `crates/wire/src/mercury/mod.rs`, `tools/add_doc_metadata.py`
 - `entity-property-sync.md`: `crates/common/src/types.rs`, `tools/add_doc_metadata.py`
 - `internal-cell-to-base.md`: `crates/wire/src/cell/messages/cell_to_base.rs`
 - `item-sequence-lookup.md`: `crates/admin-api/src/routes/telemetry/client_symbols.tsv`, `crates/cell-catalog/src/cell/spawner/abilities.rs`, `crates/cell-combat/src/cell/abilities/resolve.rs`, `tools/add_doc_metadata.py`
@@ -170,6 +171,6 @@ Note: no `##` heading is named by CLAUDE.md or a skill. `Updating This Document`
 - `message-catalog.md`: `.claude/agent-memory/documentation-writer/reference_campaign_closeout_status_docs.md`, `.claude/agent-memory/social-systems-engineer/reference_chat_speaker_flags.md`, `crates/admin-api/src/routes/telemetry/client_symbols.tsv`
 - `message-dispatch-table.md`: `.agents/skills/re-lookup/SKILL.md`, `.claude/agent-memory/game-archaeology-specialist/iterator-residue-1341.md`, `.claude/skills/re-lookup/SKILL.md`, `crates/wire-log/src/wire_log/client_names.rs`, `crates/wire/src/names/messages.rs`, `tools/add_doc_metadata.py`, `tools/frag_debug.py`, `tools/telemetry-coverage/abilities.py`
 - `position-updates.md`: `.claude/agent-memory/game-archaeology-specialist/avatar-update-rotation-source.md`, `crates/wire/src/mercury/aoi/update.rs`, `tools/add_doc_metadata.py`
-- `README.md`: none
+- `README.md`: `.github/workflows/test.yml`, `crates/protocol-model/README.md`
 - `sgwplayer-base-method-dispatch-table.md`: `.agents/skills/re-lookup/SKILL.md`, `.claude/skills/re-lookup/SKILL.md`, `crates/base/src/base/dispatch/tests/routing_logging.rs`, `crates/wire/src/base/duel.rs`, `crates/wire/src/base/names.rs`, `crates/wire/src/base/organization.rs`, `crates/wireclient/src/session.rs`, `tools/add_doc_metadata.py`, `tools/telemetry-coverage/abilities.py`
 - `world-entry-phases.md`: `tools/add_doc_metadata.py`

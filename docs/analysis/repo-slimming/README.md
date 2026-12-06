@@ -38,8 +38,8 @@ The repository should hold the Cimmeria server and nothing else (owner, dossier 
 | F17 | Root clutter citers outside `docs/analysis/`: `CHANGELOG-since-v2026-05-23.1.md` 0, `patch-client.ps1` 3, `db.bat` 4, `build.sh` 13. | `git grep` | RS-04, RS-37 |
 | F18 | The RS-11 dependency guard cannot see `crates/launcher/desktop/shell`: it is excluded from the root workspace. This follows the spec; the owner may want it covered later. | wave 2 review | RS-11 |
 | F19 | The `tools/README.md` catalog rows for the new wave 2 tools were added in the wave 2 fix pass (PR #2247, one review, 9 fix notes applied). | PR #2247 | RS-07..RS-12 |
-| F20 | RS-13 names the `UATPending` status (`status:uat-pending`), but no such label exists live and `.github/labels.toml` does not define it. Owner choice: add it to `labels.toml` and create it live, or change the spec. | live labels (10 from D-RS28); `.github/labels.toml` | RS-13 |
-| F21 | The approval hash covers the packet body only, not the title. Owner choice: hash the title and the body. | `approval.py` (RS-14 review) | RS-14 |
+| F20 | RS-13 names the `UATPending` status (`status:uat-pending`), but no such label exists live and `.github/labels.toml` does not define it. Owner choice: add it to `labels.toml` and create it live, or change the spec. Decided (owner): UATPending is not a label: UAT state is noted in the issue comment. | live labels (10 from D-RS28); `.github/labels.toml` | RS-13 |
+| F21 | The approval hash covers the packet body only, not the title. Owner choice: hash the title and the body. Decided by owner: leave as is (the hash covers the body only). | `approval.py` (RS-14 review) | RS-14 |
 | F22 | Approvals have no revocation, and the last editor can approve their own packet. Neither limit is documented yet. | RS-14 review | RS-14 |
 | F23 | The issue forms set no issue type, so a form-filed issue is not typed `Campaign`, `Wave` or `Packet`. | RS-13 forms | RS-13 |
 | F24 | The RS-11 guard cannot see `crates/launcher/desktop/shell` (same as F18, owner item (e) in RESUME). | F18 | RS-11 |
@@ -77,7 +77,7 @@ The repository should hold the Cimmeria server and nothing else (owner, dossier 
 |---|---|---|---|---|
 | S0 | Inventory, baseline, dependency graph, locator, direction guard | RS-01..RS-12 | **Done** (wave 1 PR #2245, wave 2 PR #2247, 2026-12-05) | nothing |
 | S1 | Campaign tracking on Issues | RS-13..RS-17 done; RS-18 close-out | **Wave 3 done** (RS-13..RS-17 at c1abaf00a and e04f5e7c9); RS-18 close-out recorded in the wave 3 ledger update | RS-18: D-RS27, D-RS28 |
-| S9a | Typed protocol model and export | RS-19..RS-24 | **Awaiting owner go-ahead** (wave 4) | nothing |
+| S9a | Typed protocol model and export | RS-19..RS-24 | **Wave 4 done** (RS-19..RS-24 done and reviewed; wave 4 PR pending) | nothing |
 | S8 | Status export | RS-25..RS-28 now; RS-29, RS-30 | **Awaiting owner go-ahead** (wave 5, after wave 4) | RS-29: D-RS32; RS-30: D-RS33 |
 | S2 | Ledgers: tag, archive issue, rewrite, delete | RS-31 (per batch), RS-32, RS-33 | RS-31 per eligible batch after wave 2 | RS-31: wave 2 green for 7 days (dossier § 5 S0 gate), RS-17, D-RS28, D-RS26, and the campaigns owning a batch's citers (likely NPC Combat: `crates/cell*`, `db/resources`). RS-32: every open campaign (NPC Combat, Worldforge, launcher, OIDC, relay) and RS-18. RS-33: wiki W5 and S6 |
 | S3 | `deprecated/` and root clutter | RS-34..RS-37 | RS-34, RS-37 conditional after wave 1 | RS-35: NPC Combat (`crates/cell*`, seeds), relay (`crates/wire`) |
@@ -110,12 +110,12 @@ The repository should hold the Cimmeria server and nothing else (owner, dossier 
 | RS-16 | `link.py`: sub-issues and Project fields | S1 | packet-coder | 3 | RS-13 | Done (c1abaf00a, e04f5e7c9) |
 | RS-17 | `ops` allowlist, campaign-packet issue mode, docs | S1 | packet-coder | 3 | RS-13..RS-16, RS-09 | Done (c1abaf00a, e04f5e7c9) |
 | RS-18 | S1 pilot run | S1 | orchestrator + ops | after 3 | wave 3 merged | Done (wave 3 close-out, this ledger update) |
-| RS-19 | `protocol-model` crate and `.def` parser | S9a | packet-coder | 4 | - | Ready |
-| RS-20 | Model builder: names tables, flattening, argument order | S9a | packet-coder | 4 | RS-19 | BlockedDependency |
-| RS-21 | Evidence index | S9a | packet-coder | 4 | RS-19 | BlockedDependency |
-| RS-22 | `protocol-export` binary: JSON and pages | S9a | packet-coder | 4 | RS-20, RS-21 | BlockedDependency |
-| RS-23 | `docs/protocol/` content map (derived, RE prose, rule) | S9a | packet-coder | 4 | RS-20 | BlockedDependency |
-| RS-24 | CI artifact job and docs | S9a | packet-coder | 4 | RS-22 | BlockedDependency |
+| RS-19 | `protocol-model` crate and `.def` parser | S9a | packet-coder | 4 | - | Done (reviewed; wave 4 PR pending) |
+| RS-20 | Model builder: names tables, flattening, argument order | S9a | packet-coder | 4 | RS-19 | Done (reviewed; wave 4 PR pending) |
+| RS-21 | Evidence index | S9a | packet-coder | 4 | RS-19 | Done (reviewed; wave 4 PR pending) |
+| RS-22 | `protocol-export` binary: JSON and pages | S9a | packet-coder | 4 | RS-20, RS-21 | Done (reviewed; wave 4 PR pending) |
+| RS-23 | `docs/protocol/` content map (derived, RE prose, rule) | S9a | packet-coder | 4 | RS-20 | Done (reviewed; wave 4 PR pending) |
+| RS-24 | CI artifact job and docs | S9a | packet-coder | 4 | RS-22 | Done (reviewed; wave 4 PR pending) |
 | RS-25 | Status schema, systems map, "defined" | S8 | packet-coder | 5 | wave 4 merged | BlockedDependency |
 | RS-26 | "implemented" and "tested" scanners | S8 | packet-coder | 5 | RS-25 | BlockedDependency |
 | RS-27 | "released", per-system assembly, golden test | S8 | packet-coder | 5 | RS-26 | BlockedDependency |
