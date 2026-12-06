@@ -26,11 +26,11 @@ Reach 4.07 m, body stop 0.46 m. Every final gap is inside reach and above the st
 | 9 | 16.00 | 35.20 | 13.00 | 26.42 |
 | 10 | 16.00 | 37.38 | 23.88 | 39.39 |
 
-Reading: with the 0.6 dog, a 6.0 m/s player holds the gap, and a 8.125 m/s player opens it. With the 0.8125 dog, a 6.0 m/s player closes to 7.00 m, holds that gap for three seconds, then the gap opens to 13.00 m and 23.88 m (the dog stops pursuing; cause not established), and an 8.125 m/s player keeps the gap at about 18 m. The 6.0 m/s case never reaches the 4.07 m reach, so the spec's "at 6.0 the dog reaches reach" is not asserted (see the report).
+Reading: with the 0.6 dog, a 6.0 m/s player holds the gap, and a 8.125 m/s player opens it. With the 0.8125 dog, a 6.0 m/s player closes to 7.00 m, holds that gap for three seconds, then the gap opens to 13.00 m and 23.88 m (the dog stops pursuing; cause not established), and an 8.125 m/s player holds the gap at 18.12 m through second 7, reads 18.29 m at second 8, then the gap opens to 26.42 m at second 9 and ends at 39.39 m at second 10. The 6.0 m/s case never reaches the 4.07 m reach, so the spec's "at 6.0 the dog reaches reach" is not asserted (see the report).
 
 ## Leash return
 
-One 0.8125 m step (8.125 m/s over one 100 ms tick) is below `ROUTE_END_REACHED` (1.0 m, `cell-combat` `chase/policy.rs:52`, mirrored as a constant in the test). The test reads the seeded `move_speed` from the database (0.8125) and fails with the NULL seed; the step is not exercised in a live chase.
+The dog is set Leashing 15 m from its spawn in the pit and walks home on the seeded `move_speed`. Observed: the largest step per 100 ms tick is 0.8125 m (the seed), and the dog arrives Idle 0.00 m from its spawn. The test reads the seed (it fails with the NULL seed), asserts that no step is over 0.8125 m and that arrival is within 1.0 m of spawn. Revert proof (a temporary 3.0 m/s dog in the test): the step assertion fails at 3.0000 m.
 
 ## Pin
 

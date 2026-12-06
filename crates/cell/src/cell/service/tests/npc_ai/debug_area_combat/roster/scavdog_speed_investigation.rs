@@ -17,6 +17,7 @@ use crate::cell::spawner::{
     load_spawn_templates, SpawnRecord,
 };
 use crate::test_support::require_db_or_skip;
+use cimmeria_common::Vector3;
 use cimmeria_content_engine::chain::ChainEngine;
 use cimmeria_entity::cell_entity::AiState;
 use cimmeria_entity::stats::HEALTH;
@@ -30,9 +31,6 @@ const DOG: u32 = 340_600;
 const DOG_REACH: f32 = 4.07;
 /// The body stop of the ScavDog (`body_radius.rs`): the chase floor.
 const BODY_STOP: f32 = 0.46;
-/// Mirror of `ROUTE_END_REACHED` (`cell-combat` `chase/policy.rs:52`). It is
-/// `pub(in crate::cell::service)` in another crate, so it is not importable here.
-const ROUTE_END_REACHED: f32 = 1.0;
 /// AI ticks per case (one AI tick is one second: ten 100 ms movement ticks).
 const AI_TICKS: u32 = 20;
 /// Movement ticks per AI tick.
@@ -218,10 +216,44 @@ async fn live_db_investigation_scavdog_kite_at_6_and_8_125() {
     );
 }
 
-/// Investigation (NM-D45a): one leash-return step is the ScavDog's seeded
-/// `move_speed` (read from the seed, 0.8125 m per 100 ms tick, 8.125 m/s), and
-/// it is shorter than `ROUTE_END_REACHED`, so a return overshoots the route end
-/// by at most 1.0 m. Fails with the NULL seed. TEST ONLY / NOT TESTED LIVE.
+/// Investigation (NM-D45a): a ScavDog leash return, observed. The dog is set
+/// Leashing 15 m from its spawn and walks home on the seeded `move_speed`.
+/// Returns the largest horizontal step per 100 ms tick, the distance from the
+/// spawn at arrival, and the final AI state.
+async fn leash_home(pool: &sqlx::PgPool) -> Option<(f32, f32, AiState)> {
+    let templates = load_spawn_templates(pool).await.expect("templates");
+    let mut mgr = pit(pool).await?;
+    place_dog(&mut mgr, &templates[&DOG_TEMPLATE], 0.0, 10.0);
+    let at = mgr.get_entity(DOG).unwrap().position;
+    let home_y = mgr.get_navmesh_height(DOG, at.x, at.y, at.z + 15.0)?;
+    let home = Vector3::new(at.x, home_y, at.z + 15.0);
+    let (tx, mut rx) = mpsc::channel::<CellToBaseMsg>(65_536);
+    let e = mgr.get_entity_mut(DOG).unwrap();
+    e.spawn_position = Some(home);
+    e.threat_list.clear();
+    force_ai_state(e, AiState::Leashing);
+    let (mut max_step, mut prev) = (0.0_f32, at);
+    for tick in 1..=400 {
+        if mgr.get_entity(DOG).unwrap().ai_state() != AiState::Leashing {
+            break;
+        }
+        crate::cell::service::ticks::npc_movement_tick(&mut mgr);
+        let now = mgr.get_entity(DOG).unwrap().position;
+        max_step = max_step.max((now.x - prev.x).hypot(now.z - prev.z));
+        prev = now;
+        if tick % MOVES_PER_AI == 0 {
+            ai_tick(&tx, &mut rx, &mut mgr).await;
+        }
+    }
+    let e = mgr.get_entity(DOG).unwrap();
+    let overshoot = (e.position.x - home.x).hypot(e.position.z - home.z);
+    Some((max_step, overshoot, e.ai_state()))
+}
+
+/// Investigation (NM-D45a): the ScavDog's seeded `move_speed` is set (0.8125 m
+/// per 100 ms tick, 8.125 m/s), and the leash return it drives is observed: no
+/// tick steps further than that, and the dog arrives Idle within 1.0 m of its
+/// spawn. Fails with the NULL seed. TEST ONLY / NOT TESTED LIVE.
 #[tokio::test]
 async fn live_db_investigation_scavdog_leash_return_steps_below_route_end() {
     let pool = require_db_or_skip!();
@@ -233,9 +265,19 @@ async fn live_db_investigation_scavdog_leash_return_steps_below_route_end() {
     .await
     .expect("ScavDog template row loads");
     let step = speed.expect("ScavDog move_speed is seeded");
-    eprintln!("NM-D45a leash step={step:.4} route_end={ROUTE_END_REACHED}");
+    let Some((max_step, overshoot, state)) = leash_home(&pool).await else {
+        return;
+    };
+    eprintln!(
+        "NM-D45a leash step={step:.4} max_step={max_step:.4} arrival_gap={overshoot:.2} state={state:?}"
+    );
+    assert_eq!(state, AiState::Idle, "the dog did not arrive home in 40 s");
     assert!(
-        step < ROUTE_END_REACHED,
-        "one leash step {step:.4} m is not below the route end {ROUTE_END_REACHED} m"
+        max_step <= step + 1e-3,
+        "a leash step of {max_step:.4} m is over the seeded {step:.4} m"
+    );
+    assert!(
+        overshoot <= 1.0,
+        "the dog arrives {overshoot:.2} m from its spawn, past 1.0 m"
     );
 }
