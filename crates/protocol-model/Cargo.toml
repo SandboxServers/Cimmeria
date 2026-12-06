@@ -1,0 +1,20 @@
+[package]
+name = "cimmeria-protocol-model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+description = "The typed protocol model: the Mercury messages and entity classes of the client, read from entities/defs and checked against the wire's names (S9a, docs/analysis/repo-slimming/)"
+
+# D-RS20: a new crate, not an edit to cimmeria-wire. It reads the wire's name
+# tables and parses the .def files with the workspace quick-xml, so the wire
+# crate keeps its contract and nothing below it changes.
+[dependencies]
+# `cimmeria_wire::names` supplies the class and method names the model is
+# checked against (RS-20).
+cimmeria-wire = { workspace = true }
+# The `.def` reader: one XML document per entity class.
+quick-xml = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+cimmeria-workspace-hack = { version = "0.1", path = "../workspace-hack" }

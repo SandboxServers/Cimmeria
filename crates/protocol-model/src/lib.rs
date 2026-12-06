@@ -1,0 +1,105 @@
+//! The typed protocol model: the Mercury messages and the entity classes the
+//! client and the server share, with every method's index, arguments and
+//! evidence. The model is read from `entities/defs/` (see [`def`]) and is
+//! checked against `cimmeria_wire::names` (RS-20).
+//!
+//! Every list is in wire-index order. All types derive `Debug`, `Clone`,
+//! `PartialEq`, `Eq` and `serde::Serialize`.
+
+pub mod def;
+
+pub use def::{read_def, DefError, DefFile, RawMethod};
+
+/// The whole model: every Mercury message and every entity class.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct ProtocolModel {
+    pub messages: Vec<Message>,
+    pub classes: Vec<EntityClass>,
+}
+
+/// One Mercury message id and the direction it travels.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Message {
+    pub id: u8,
+    pub direction: Direction,
+    pub name: String,
+}
+
+/// Which way a message travels.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub enum Direction {
+    ClientToServer,
+    ServerToClient,
+}
+
+/// One entity class, keyed by its clientIndex (the wire typeID).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct EntityClass {
+    pub client_index: u8,
+    pub name: String,
+    pub client_methods: Vec<Method>,
+    pub cell_methods: Vec<Method>,
+    pub base_methods: Vec<Method>,
+    pub properties: Vec<Property>,
+}
+
+/// One method of an entity class, at its flattened wire index.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Method {
+    pub index: u16,
+    pub name: String,
+    pub args: Vec<Arg>,
+    pub exposed: bool,
+    pub evidence: Evidence,
+}
+
+/// One argument of a method: its name when the `.def` gives one, and its type
+/// as written in the `.def` (`INT32`, `ARRAY <of> WSTRING </of>`).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Arg {
+    pub name: Option<String>,
+    pub ty: String,
+}
+
+/// One persistent or replicated property of an entity class.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Property {
+    pub name: String,
+    pub ty: String,
+    pub flags: String,
+}
+
+/// Where a method's shape was confirmed. `Unverified` until the evidence index
+/// (RS-21) fills it in.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub enum Evidence {
+    /// Seen in a recorded fixture, with the fixture's name.
+    Fixture(String),
+    /// Seen in the client binary, with the address or symbol.
+    Binary(String),
+    Unverified,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn model_serializes_to_json() {
+        let method = Method {
+            index: 3,
+            name: "logOff".to_string(),
+            args: vec![Arg {
+                name: Some("Disconnect".to_string()),
+                ty: "INT8".to_string(),
+            }],
+            exposed: true,
+            evidence: Evidence::Unverified,
+        };
+        let json = serde_json::to_string(&method).unwrap();
+        assert_eq!(
+            json,
+            r#"{"index":3,"name":"logOff","args":[{"name":"Disconnect","ty":"INT8"}],"exposed":true,"evidence":"Unverified"}"#
+        );
+    }
+}

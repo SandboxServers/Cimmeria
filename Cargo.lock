@@ -1646,6 +1646,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "cimmeria-protocol-model"
+version = "0.1.0"
+dependencies = [
+ "cimmeria-wire",
+ "cimmeria-workspace-hack",
+ "quick-xml 0.42.0",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "cimmeria-resources"
 version = "0.1.0"
 dependencies = [
