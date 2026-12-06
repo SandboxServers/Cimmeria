@@ -470,9 +470,10 @@ impl CellService {
                     ));
                 }
             }
-            match spawner::load_npc_melee_reach(pool).await {
-                Ok(map) => {
-                    space_mgr.npc_melee_reach = map;
+            match spawner::load_npc_melee_body(pool).await {
+                Ok((reach, body)) => {
+                    space_mgr.npc_melee_reach = reach;
+                    space_mgr.npc_body_radius = body;
                 }
                 Err(e) => {
                     failed_caches.push(cache_failed(

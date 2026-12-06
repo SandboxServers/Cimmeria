@@ -64,6 +64,30 @@ pub(in crate::cell::service) fn stop_distance(min_range: f32, max_range: f32) ->
     }
 }
 
+/// The human male player's collision radius, in metres: the target half of
+/// the chase stop (registry/body-dimensions.md, template 24 row; NM-B04).
+pub(in crate::cell::service) const TARGET_BODY_RADIUS: f32 = 0.25;
+
+/// The chase stop with the NPC's own body (NM-B04, contract C8): the
+/// [`stop_distance`], pushed out to `body_radius_m + TARGET_BODY_RADIUS`
+/// but never past the effective melee reach `reach_m`, and still capped by
+/// the ability's max range when that range allows it. With a zero radius
+/// it equals [`stop_distance`].
+pub(in crate::cell::service) fn body_stop_distance(
+    min_range: f32,
+    max_range: f32,
+    body_radius_m: f32,
+    reach_m: f32,
+) -> f32 {
+    let body = (body_radius_m + TARGET_BODY_RADIUS).min(reach_m);
+    let stop = stop_distance(min_range, max_range).max(body);
+    if max_range >= COMBINED_RADII {
+        stop.min(max_range)
+    } else {
+        stop
+    }
+}
+
 /// The point a chase routes to: `target_pos` moved `stop` units toward the
 /// NPC in the horizontal plane, at the target's height. With the NPC directly
 /// above or below the target there is no bearing, and the offset is taken

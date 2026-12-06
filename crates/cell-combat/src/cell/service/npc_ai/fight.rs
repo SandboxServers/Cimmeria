@@ -359,7 +359,9 @@ pub(super) async fn npc_ai_fight(
                 npc_pos,
                 target_pos,
                 nav_target_pos,
-                stop_distance: super::chase::policy::stop_distance(min_range, max_range),
+                stop_distance: super::melee_reach::chase_stop_m(
+                    space_mgr, npc_id, min_range, max_range,
+                ),
                 in_range,
                 has_los,
                 dist_to_target,
