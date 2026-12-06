@@ -450,6 +450,8 @@ Both WARN reasons carry `transfer_xp` and `max_kill_xp`.
 Kills with no pet log the same `event` on the module target, not here: `reason = npc_attacker` (DEBUG, an NPC killed an NPC) and `reason = xp_overflow` (WARN, a player's own over-cap kill).
 Exported by the `pets=debug` prefix row (pinned in `logging/pets_target_tests.rs`)
 
+Owned kills (NM-O03e, D-NM63, RECONSTRUCTED, NOT TESTED LIVE) log on the module target `abilities`, not `pets`, when the corpse carries `EncounterOwnership`: `event = "kill_xp_granted"` (INFO, one row per recipient; `owned = true`, `share_of` = the number of recipients, `attacker`, `target`, `base_xp`); `event = "kill_xp_not_granted"` (INFO, `reason = owner_absent`, no owner or squad member in range; or DEBUG `reason = npc_held`, an NPC holds the encounter and pays nobody, written from `grant_kill_xp`); `event = "kill_xp_send_failed"` (ERROR, the cell-to-base send failed). `event = "kill_xp_not_granted"` with `owned = true` and `credited` for a share that paid nothing: `reason = zero_xp` (INFO), `xp_overflow` or `transfer_xp_invalid` (WARN).
+
 ### `pets.ai`
 
 **Target:** `pets.ai`

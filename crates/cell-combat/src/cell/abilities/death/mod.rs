@@ -329,7 +329,7 @@ pub(super) async fn apply_death_transition(
     //    loot (#1009): a friendly NPC that kills a guard must not leave a
     //    lootable corpse for whoever walks by.
     if !target_is_player {
-        if npc_only_kill(space_mgr, attacker_id) {
+        if owner_credit::pays_nobody(space_mgr, target_eid, attacker_id) {
             log_npc_only_kill(space_mgr, target_eid, attacker_id);
         } else {
             generate_loot_on_death(target_eid, space_mgr);
@@ -665,6 +665,7 @@ pub async fn resolve_death_for_test(
 }
 
 mod npc_only_kill;
+mod owner_credit;
 mod side_effects;
 
 use npc_only_kill::log_npc_only_kill;
