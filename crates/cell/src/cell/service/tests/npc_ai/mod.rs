@@ -149,6 +149,7 @@ mod step_back;
 mod stop_hygiene;
 mod tick_row;
 mod training_dummy;
+mod turn_body_matrix;
 mod turn_rate;
 mod turn_yaw_trace;
 mod zero_health_guard;

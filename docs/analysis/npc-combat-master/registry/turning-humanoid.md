@@ -186,3 +186,7 @@ No species has a different turn angle, turn clip length, threshold or rotation r
 3. Which body set does a Serrakin NPC wear? (`not exhaustive`.)
 4. Which `AnimNodeSequence` under each `BlendByDirection` names which walk or run clip? The binding is **S** from the clip names; the node `AnimSeqName` values were not read.
 5. Does a BodySet without `AnimationTreeName` run `Default__BodySet`'s tree at runtime? (Titan, Horden, Android; `unresolved`.)
+
+## 9. Server rule after NM-T06a
+
+Server rule after NM-T06a: pre-turn hold over 35 degrees, then walk and finish the turn (RECONSTRUCTED, TEST ONLY / NOT TESTED LIVE). Per-body rows: `turn_body_matrix.rs` (NM-T06b).
