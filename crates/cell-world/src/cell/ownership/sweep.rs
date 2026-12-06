@@ -181,7 +181,7 @@ pub fn clear_ownership(npc: &mut CellEntity, reason: &'static str) {
         target: "npc.ownership",
         event = "encounter_released",
         npc = npc.entity_id.0 as u32,
-        player_id = pid,
+        player_id = pid, // nt:id-only the leash and respawn sites hold no name; the sweep rows carry it
         reason = reason,
         "encounter ownership cleared"
     );
