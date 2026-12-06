@@ -61,9 +61,9 @@ async fn walk_floor(pool: &sqlx::PgPool, template: i32, span: (f32, f32)) -> (f3
     (worst, moved)
 }
 
-/// The six D41 bodies (lineup copies 1564-1569 share these templates) walk in
-/// both spans of the flying chase: they move at least 1 m and keep Y on the
-/// floor to within 0.05 m.
+/// The six D41 bodies (lineup copies 1564-1569 share these templates) keep Y
+/// on the floor to within 0.05 m in both spans of the flying chase, and move
+/// at least 1 m in the 32-45 m span, where every body must chase.
 #[tokio::test]
 async fn live_db_hover_guard_d41_bodies_walk_the_floor() {
     let pool = require_db_or_skip!();
