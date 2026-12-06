@@ -87,4 +87,4 @@ Findings:
 
 - NR-15's printed count (`placeholder_retired`) runs the same resolver over the same seed, so it prints the same Unresolved count as this table (349 after NM-D27a). It was not re-run separately; there is no difference to explain.
 - The hold-fire table (NR-34) has 53 rows, all `Unresolved`, so it matches the 53 hold-fire part of the 349.
-- The lineup reverse guard `debug_area_lineup_live_db_null_sets_mirror_the_source` (cell-catalog, NR-35) allows only `HOLD_FIRE_PINS` (1415, 1537, 1557, 1558, 1562). 1568 is not on the list; NR-37 arms it. Both guards are TEST ONLY / NOT TESTED LIVE: they read the seeded DB, not a lab session.
+- The lineup reverse guard `debug_area_lineup_live_db_null_sets_mirror_the_source` (cell-catalog, NR-35) allows only `HOLD_FIRE_PINS` (1415, 1537, 1557, 1558, 1562). 1568 is not on the list; it is NULL because its source 77 is NULL since NM-D27a, and the guard flags only a NULL lineup row whose source has a set. Both guards are TEST ONLY / NOT TESTED LIVE: they read the seeded DB, not a lab session.
