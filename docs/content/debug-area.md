@@ -668,13 +668,13 @@ stays neutral.
 
 Three pens stand on a flat navmesh terrace west of the south compound (y about
 5.1 to 5.5, around x 40 to 100, z -860 to -905), 46 to 72 m apart. The PRU (14301)
-stands apart on open plaza ground at (150, 0.12, -840), beside the roster block, because
+stands apart on open plaza ground at (150, -1.42, -840), beside the roster block, because
 the layout plan (NM-F04) cleared its overlap with the NID and Jaffa pens. Placements
 are TEST ONLY and NOT TESTED LIVE; obstacles are UNVERIFIED against runtime collision
 (NM-F07 FU-3). Reach the terrace pens on foot
 from the Z1 arrival (251, 8, -962): about 280 to 370 m west and a little north;
 the AI slope pad (81, 0.59, -782) is 70 to 80 m north-north-east of the
-nearest pens. The PRU at (150, 0.12, -840) is about 100 m west and 120 m north of the arrival (about 160 m straight line). Respawn is 20 s for every row.
+nearest pens. The PRU at (150, -1.42, -840) is about 100 m west and 120 m north of the arrival (about 160 m straight line). Respawn is 20 s for every row.
 
 | Tag | Spawn | Template | Ability set | Abilities | Expected today |
 |---|---|---|---|---|---|

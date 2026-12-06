@@ -17,6 +17,7 @@ mod firearms;
 mod goauld;
 mod hold_distance_investigation;
 mod hold_fire;
+mod hover_guard;
 mod jaffa;
 mod lenny;
 mod lineup;

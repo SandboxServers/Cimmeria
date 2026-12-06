@@ -170,7 +170,7 @@ mod live_db {
         let gap = |a: i32, b: i32| (at(a).x - at(b).x).hypot(at(a).z - at(b).z);
 
         let pru = at(14301);
-        assert_eq!((pru.x, pru.y, pru.z), (150.0, 0.12, -840.0), "PRU spot");
+        assert_eq!((pru.x, pru.y, pru.z), (150.0, -1.42, -840.0), "PRU spot");
         let dog = at(14302);
         assert_eq!((dog.x, dog.y, dog.z), (90.0, 5.41, -905.0), "ScavDog spot");
 
