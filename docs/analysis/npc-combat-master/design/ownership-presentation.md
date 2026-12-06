@@ -134,7 +134,7 @@ An outline for the patch packet. It holds no Lua.
 2. **What it appends.** One project-written Lua block, appended to the `UnitFrames.lua` that 018 leaves behind. Stock lines are not edited.
 3. **Fail closed.** Every entry point runs under `pcall`, the 018 pattern. On failure the indicator stays hidden, and the frame behaves as it does without the patch. One log line per distinct failure, to the same log call 018 uses.
 4. **Own handler.** It subscribes to its own property-update event (O05a § 2 notes: the stock handler does not refresh live).
-5. **Logic UAT.** A lupa or lua5.1 test against a clean-room model, like 018's, with its own scenarios for show, hide, retarget and error. Tests run on a client script only when `SGW_UI_DIR` is set.
+5. **Logic UAT.** A lupa or lua5.1 test against a clean-room model, like 018's, with its own scenarios for show, hide, retarget and error. The test always runs against a clean-room model; setting `SGW_UI_DIR` adds the real client scripts, as for 015.
 6. **README row.** One entry in `data/client-patches/README.md`, marked reserved and not tested live until it is.
 7. **Lab load before the manifest.** The patch is lab-loaded and reverted before it goes into a signed manifest. Signing and publishing are the owner's (OD-5 and the K-track rules). Patch ids are versions and a published directory is append-only.
 8. **Doc rows.** The patch packet owes `docs/client/` client-side analysis for the UI change (doc-update map, "Client-side analysis"). Not owed now.
@@ -145,7 +145,7 @@ None of these is decided here. Recommendations are proposals.
 
 | Id | Question | Options | Recommendation | What it blocks |
 |---|---|---|---|---|
-| AD5-2.1 | Which presentation? | (a) A only. (b) A+B. (c) A+C. (d) none | A now, A+B after AD5-2.4 is answered (§ 5) | NM-O03 text sends; the patch packet; NM-V06 indicator rows |
+| AD5-2.1 | Which presentation? | (a) A only. (b) A+B. (c) A+C | A now, A+B after AD5-2.4 is answered (§ 5) | NM-O03 text sends; the patch packet; NM-V06 indicator rows |
 | AD5-2.2 | May the client patch be built (OD-5)? | (a) Yes, B. (b) Yes, C. (c) No, A only | Yes for B, once AD5-2.4 allows a channel. Presentation goes to you before publication regardless (D-NM38) | The patch packet; any lab load of the patch |
 | AD5-2.3 | Which ownership states does the indicator or text show? Owned by someone else; owned by me; owned by my squad; released; loot-locked | A subset or all | Show only "owned by someone else", plus the text for a refused loot. "Mine" needs no cue. Depends on AD5-1 (D-NM63), because the states exist only after item 1 to 9 are answered | The server send rules in NM-O03; the V06 expected values |
 | AD5-2.4 | Channel semantics. May the project give a new meaning to an existing client-visible property (a new C2 key)? | (a) Yes: a new key, owned by the maintainer. (b) No: A only. (c) Trace first: decompile `0x00aebce0` and the property handler, then ask again | (c), then (a) if the key is stored. A new opcode is refused outright. If the chosen channel were C3 (an effect), this would be a seed row for an effect instead; C3 is not deliverable for NPCs (§ 3) | Option B and C. This is a maintainer question, not only yours |
