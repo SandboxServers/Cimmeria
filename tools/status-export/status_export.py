@@ -2,14 +2,16 @@
 
 Each system is a row of the Summary Completion Matrix in docs/gap-analysis.md
 and has one `[[system]]` entry in systems.toml. RS-25 implements the system
-list and the "defined" state; RS-26 adds "implemented" and "tested"; the other
-states follow in later packets.
+list and the "defined" state; RS-26 adds "implemented" and "tested"; RS-27 adds
+"released", the per-system assembly and the CLI. "deployed" and "observed" stay
+`unknown` until their packets land.
 
 A state with no mapping is `unknown`, never `no`. States never imply one another.
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import pathlib
 import subprocess
@@ -169,3 +171,78 @@ def tested_state(entry: dict, repo: pathlib.Path = ROOT) -> tuple[str, list[str]
             if _is_test_fn(path, int(lineno), repo):
                 matched.add(path)
     return (YES if matched else NO), sorted(matched)
+
+
+def released_state(entry: dict, repo: pathlib.Path = ROOT) -> tuple[str, list[str]]:
+    """Return the "released" state and its evidence (the matching tags) for one system.
+
+    The newest commit touching the system's `paths` decides: `yes` when a `v*` tag
+    contains it, `no` when none does. `unknown` when `paths` is empty or no commit
+    touches them.
+    """
+    paths = entry.get("paths", [])
+    if not paths:
+        return UNKNOWN, []
+    shas = _git(repo, "log", "-1", "--format=%H", "--", *paths)
+    if not shas:
+        return UNKNOWN, []
+    tags = _git(repo, "tag", "--contains", shas[0], "--list", "v*")
+    return (YES if tags else NO), sorted(tags)
+
+
+def system_status(entry: dict, protocol: dict | None, repo: pathlib.Path = ROOT) -> dict:
+    """Return one system's status object: its six states and the evidence for each.
+
+    "deployed" and "observed" are always `unknown`, with the decision that will settle them
+    as their evidence (D-RS32, D-RS33).
+    """
+    defined = defined_state(entry.get("methods", []), protocol)
+    implemented, implemented_evidence = implemented_state(entry, repo)
+    tested, tested_evidence = tested_state(entry, repo)
+    released, released_evidence = released_state(entry, repo)
+    return {
+        "system": entry["name"],
+        "states": {
+            "defined": defined,
+            "implemented": implemented,
+            "tested": tested,
+            "released": released,
+            "deployed": UNKNOWN,
+            "observed": UNKNOWN,
+        },
+        "evidence": {
+            "defined": [],
+            "implemented": implemented_evidence,
+            "tested": tested_evidence,
+            "released": released_evidence,
+            "deployed": ["D-RS32"],
+            "observed": ["D-RS33"],
+        },
+    }
+
+
+def export_status(systems: list[dict], protocol: dict | None, repo: pathlib.Path = ROOT) -> list[dict]:
+    """Return the status objects of `systems`, sorted by system name."""
+    statuses = [system_status(entry, protocol, repo) for entry in systems]
+    return sorted(statuses, key=lambda status: status["system"])
+
+
+def render_json(statuses: list[dict]) -> bytes:
+    """Serialise status objects as sorted, indented JSON with LF line endings."""
+    return (json.dumps(statuses, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
+
+def main(argv: list[str] | None = None) -> int:
+    """CLI: write one status object per system in systems.toml to `--out`, protocol from `--protocol`."""
+    parser = argparse.ArgumentParser(description="Write the S8 per-system status export as JSON.")
+    parser.add_argument("--protocol", required=True, type=pathlib.Path, help="protocol.json (RS-22 export)")
+    parser.add_argument("--out", required=True, type=pathlib.Path, help="output JSON file")
+    args = parser.parse_args(argv)
+    statuses = export_status(load_systems(), load_protocol(args.protocol))
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_bytes(render_json(statuses))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

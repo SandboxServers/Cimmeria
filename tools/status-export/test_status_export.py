@@ -1,5 +1,5 @@
-"""Tests for status_export.py: the system list, the "defined" state and the
-"implemented" and "tested" states (on temp git repos)."""
+"""Tests for status_export.py: the system list, the "defined" state, the
+"implemented", "tested" and "released" states, and the CLI golden (on temp git repos)."""
 
 from __future__ import annotations
 
@@ -35,6 +35,23 @@ def _make_repo(test: unittest.TestCase, files: dict[str, str]) -> pathlib.Path:
         path.write_text(text, encoding="utf-8")
     subprocess.run(["git", "-C", str(root), "add", "-A"], check=True, capture_output=True)
     return root
+
+
+def _git_run(repo: pathlib.Path, *args: str) -> None:
+    """Run git in `repo` with a fixed identity and no signing, so commits work anywhere."""
+    cmd = ["git", "-C", str(repo), "-c", "user.name=test", "-c", "user.email=test@example.invalid",
+           "-c", "commit.gpgsign=false", *args]
+    subprocess.run(cmd, check=True, capture_output=True)
+
+
+def _commit_all(repo: pathlib.Path, files: dict[str, str], message: str) -> None:
+    """Write `files` into `repo`, stage everything and commit."""
+    for rel, text in files.items():
+        path = repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    _git_run(repo, "add", "-A")
+    _git_run(repo, "commit", "-q", "-m", message)
 
 
 class ImplementedTest(unittest.TestCase):
@@ -119,6 +136,56 @@ class DefinedTest(unittest.TestCase):
 
     def test_defined_unknown_without_protocol(self):
         self.assertEqual(se.defined_state(["logOn"], None), se.UNKNOWN)
+
+
+class ReleasedTest(unittest.TestCase):
+    def test_released_yes_when_tagged(self):
+        repo = _make_repo(self, {})
+        _commit_all(repo, {"crates/alpha/src/lib.rs": "pub fn handle_login() {}\n"}, "alpha")
+        _git_run(repo, "tag", "v1.0")
+        self.assertEqual(se.released_state({"paths": ["crates/alpha"]}, repo), (se.YES, ["v1.0"]))
+
+    def test_released_no_after_tag(self):
+        # The newest commit touching the system is HEAD, after v1.0, so it is not released.
+        repo = _make_repo(self, {})
+        _commit_all(repo, {"crates/alpha/src/lib.rs": "pub fn handle_login() {}\n"}, "alpha")
+        _git_run(repo, "tag", "v1.0")
+        _commit_all(repo, {"crates/alpha/src/lib.rs": "pub fn handle_login() {}\npub fn handle_logout() {}\n"},
+                    "alpha change")
+        self.assertEqual(se.released_state({"paths": ["crates/alpha"]}, repo), (se.NO, []))
+
+    def test_released_unknown_without_paths(self):
+        repo = _make_repo(self, {})
+        _commit_all(repo, {"crates/alpha/src/lib.rs": "pub fn handle_login() {}\n"}, "alpha")
+        _git_run(repo, "tag", "v1.0")
+        self.assertEqual(se.released_state({"paths": []}, repo), (se.UNKNOWN, []))
+
+
+GOLDEN = pathlib.Path(__file__).resolve().parent / "testdata" / "golden.json"
+
+
+def _golden_fixture(test: unittest.TestCase) -> tuple[pathlib.Path, list[dict]]:
+    """A temp repo with one system released at v1.0 and one changed after it, and their systems rows."""
+    repo = _make_repo(test, {})
+    _commit_all(repo, {
+        "crates/alpha/src/lib.rs": "pub fn handle_login() {}\n",
+        "crates/beta/src/lib.rs": "pub fn beta() {}\n",
+    }, "initial")
+    _git_run(repo, "tag", "v1.0")
+    _commit_all(repo, {"crates/beta/src/lib.rs": "pub fn beta() {}\npub fn gamma() {}\n"}, "beta change")
+    systems = [
+        {"name": "Beta System", "methods": ["logOn"], "paths": ["crates/beta"], "tests": []},
+        {"name": "Alpha System", "methods": ["Alpha.greet"], "paths": ["crates/alpha"], "tests": ["handle_login"]},
+        {"name": "Gamma System", "methods": [], "paths": [], "tests": []},
+    ]
+    return repo, systems
+
+
+class GoldenTest(unittest.TestCase):
+    def test_golden_output(self):
+        repo, systems = _golden_fixture(self)
+        statuses = se.export_status(systems, se.load_protocol(), repo)
+        self.assertEqual(se.render_json(statuses), GOLDEN.read_bytes())
 
 
 if __name__ == "__main__":
