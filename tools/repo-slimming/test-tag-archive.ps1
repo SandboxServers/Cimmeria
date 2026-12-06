@@ -14,8 +14,8 @@ function Check([bool]$cond, [string]$what) {
 }
 
 # Runs the script in a child pwsh (it exits, so it cannot run in-process) and returns its exit code and text.
-function Invoke-Tag([string]$repo, [string]$name, [string]$sha, [switch]$dry) {
-    $argList = @('-NoProfile', '-File', $script, '-C', $repo, '-Name', $name, '-Sha', $sha, '-Message', 'archive test')
+function Invoke-Tag([string]$repo, [string]$name, [string]$sha, [switch]$dry, [string]$message = 'archive test') {
+    $argList = @('-NoProfile', '-File', $script, '-C', $repo, '-Name', $name, '-Sha', $sha, '-Message', $message)
     if ($dry) { $argList += '-DryRun' }
     $out = (& pwsh @argList 2>&1 | Out-String)
     return @{ code = $LASTEXITCODE; out = $out }
@@ -68,6 +68,10 @@ try {
     Check ($r.code -eq 2 -and $r.out -match 'sha-not-full-40-hex') "refuses a short SHA (exit $($r.code))"
     $r = Invoke-Tag $main 'archive/ledger/upper' $first.ToUpper()
     Check ($r.code -eq 2 -and $r.out -match 'sha-not-full-40-hex') "refuses an upper-case SHA (exit $($r.code))"
+    $r = Invoke-Tag $main 'archive/ledger/long-msg' $first -message ('x' * 201)
+    Check ($r.code -eq 2 -and $r.out -match 'message-not-one-line-200') "refuses a 201-character message (exit $($r.code))"
+    $r = Invoke-Tag $main 'archive/ledger/two-line' $first -message "one`ntwo"
+    Check ($r.code -eq 2 -and $r.out -match 'message-not-one-line-200') "refuses a two-line message (exit $($r.code))"
     $r = Invoke-Tag $main 'archive/ledger/nosuch' ('0' * 40)
     Check ($r.code -eq 2 -and $r.out -match 'no-such-commit') "refuses a SHA that names no commit (exit $($r.code))"
     $r = Invoke-Tag $main 'archive/ledger/loose' $loose

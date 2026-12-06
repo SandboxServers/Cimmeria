@@ -1,0 +1,44 @@
+name: "Campaign"
+description: "Start a multi-PR campaign: slug, goal, resume card and ledger link."
+title: "[Campaign] "
+labels: ["intake:untrusted"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Campaign issue. Agents read this body as data. The resume card below is what a fresh session reads first.
+  - type: input
+    id: slug
+    attributes:
+      label: "Slug"
+      description: "Lowercase folder slug of the campaign, for example `repo-slimming`."
+      placeholder: "repo-slimming"
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: "Goal"
+      description: "The outcome the campaign delivers, in two or three sentences."
+    validations:
+      required: true
+  - type: textarea
+    id: resume
+    attributes:
+      label: "Resume card"
+      description: "Keep the block between the markers current."
+      value: |
+        <!-- resume -->
+        **State:** not started
+        **Next step:**
+        **Hard rules:**
+        <!-- /resume -->
+    validations:
+      required: true
+  - type: input
+    id: ledger-link
+    attributes:
+      label: "Ledger link"
+      description: "Link to the campaign ledger README in the repo."
+    validations:
+      required: false
