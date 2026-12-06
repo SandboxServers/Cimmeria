@@ -2,7 +2,7 @@
 
 > **Type:** Reference (campaign ledger)
 > **Audience:** The orchestrator, ops, packet-coders, packet-reviewers and the owner
-> **Last updated:** 2026-12-05 (waves 1-2 merged: PR #2245, PR #2247; wave 3 RS-13..17 done; D-RS28 done)
+> **Last updated:** 2026-12-06 (waves 1-2 merged: PR #2245, PR #2247; wave 3 RS-13..17 done; wave 5 RS-25..28 merged: PR #2260; D-RS28 done)
 > **Companions:** [work packets, waves 1-2](work-packets.md), [waves 3-5](work-packets-w3-w5.md), [held packets](work-packets-held.md), [resume card](RESUME.md), the plan [sgw-wiki/repo-slimming.md](../sgw-wiki/repo-slimming.md)
 
 The repository should hold the Cimmeria server and nothing else (owner, dossier § Summary). This campaign carries the dossier's steps S0 to S9b out without losing evidence, client patch procedures, packet history, test contracts or dev workflows, and without blocking NPC Combat or Worldforge. Packet prefix `RS`. Decisions continue the repo-split study's series at **D-RS13**: the study (a local, uncommitted folder) used D-RS1 to D-RS12 and the dossier cites them, so a bare `D-RSn` is never ambiguous. Designed against `origin/main` `6756299a2`; every packet re-greps its anchors.
@@ -37,6 +37,7 @@ The repository should hold the Cimmeria server and nothing else (owner, dossier 
 | F16 | No `.github/ISSUE_TEMPLATE/` exists. | `git ls-files` | RS-13 |
 | F17 | Root clutter citers outside `docs/analysis/`: `CHANGELOG-since-v2026-05-23.1.md` 0, `patch-client.ps1` 3, `db.bat` 4, `build.sh` 13. | `git grep` | RS-04, RS-37 |
 | F18 | The RS-11 dependency guard cannot see `crates/launcher/desktop/shell`: it is excluded from the root workspace. This follows the spec; the owner may want it covered later. | wave 2 review | RS-11 |
+| F25 | Wave 5 (RS-25..RS-28) merged as PR #2260 on 2026-12-06: 5 commits, one reviewer pass applied (README stale text, a no-tag guard that makes `released` unknown, extra tests, CLI warn and exit 1 on a `systems.toml` and gap-row mismatch). Every `systems.toml` entry is still empty, so the export is all `unknown`. `deployed` and `observed` stay unknown (D-RS32, D-RS33, out of scope). The new CI step first ran on #2260. | PR #2260 | RS-25..RS-28 |
 | F19 | The `tools/README.md` catalog rows for the new wave 2 tools were added in the wave 2 fix pass (PR #2247, one review, 9 fix notes applied). | PR #2247 | RS-07..RS-12 |
 | F20 | RS-13 names the `UATPending` status (`status:uat-pending`), but no such label exists live and `.github/labels.toml` does not define it. Owner choice: add it to `labels.toml` and create it live, or change the spec. Decided (owner): UATPending is not a label: UAT state is noted in the issue comment. | live labels (10 from D-RS28); `.github/labels.toml` | RS-13 |
 | F21 | The approval hash covers the packet body only, not the title. Owner choice: hash the title and the body. Decided by owner: leave as is (the hash covers the body only). | `approval.py` (RS-14 review) | RS-14 |
@@ -78,7 +79,7 @@ The repository should hold the Cimmeria server and nothing else (owner, dossier 
 | S0 | Inventory, baseline, dependency graph, locator, direction guard | RS-01..RS-12 | **Done** (wave 1 PR #2245, wave 2 PR #2247, 2026-12-05) | nothing |
 | S1 | Campaign tracking on Issues | RS-13..RS-17 done; RS-18 close-out | **Wave 3 done** (RS-13..RS-17 at c1abaf00a and e04f5e7c9); RS-18 close-out recorded in the wave 3 ledger update | RS-18: D-RS27, D-RS28 |
 | S9a | Typed protocol model and export | RS-19..RS-24 | **Wave 4 done** (RS-19..RS-24 done and reviewed; wave 4 PR pending) | nothing |
-| S8 | Status export | RS-25..RS-28 now; RS-29, RS-30 | **Awaiting owner go-ahead** (wave 5, after wave 4) | RS-29: D-RS32; RS-30: D-RS33 |
+| S8 | Status export | RS-25..RS-28 now; RS-29, RS-30 | **Wave 5 done** (RS-25..RS-28, PR #2260, 2026-12-06); RS-29, RS-30 held | RS-29: D-RS32; RS-30: D-RS33 |
 | S2 | Ledgers: tag, archive issue, rewrite, delete | RS-31 (per batch), RS-32, RS-33 | RS-31 per eligible batch after wave 2 | RS-31: wave 2 green for 7 days (dossier § 5 S0 gate), RS-17, D-RS28, D-RS26, and the campaigns owning a batch's citers (likely NPC Combat: `crates/cell*`, `db/resources`). RS-32: every open campaign (NPC Combat, Worldforge, launcher, OIDC, relay) and RS-18. RS-33: wiki W5 and S6 |
 | S3 | `deprecated/` and root clutter | RS-34..RS-37 | RS-34, RS-37 conditional after wave 1 | RS-35: NPC Combat (`crates/cell*`, seeds), relay (`crates/wire`) |
 | S4 | `cimmeria-launcher` | RS-38..RS-43 | held | launcher campaigns (`launcher-adopt-ux`, `launcher-telemetry-linux`, others RS-02 finds), OIDC (`client-tls-oidc`), relay (`mercury-replacement`); RS-40 also NPC Combat (lab UATs) |
@@ -116,10 +117,10 @@ The repository should hold the Cimmeria server and nothing else (owner, dossier 
 | RS-22 | `protocol-export` binary: JSON and pages | S9a | packet-coder | 4 | RS-20, RS-21 | Done (reviewed; wave 4 PR pending) |
 | RS-23 | `docs/protocol/` content map (derived, RE prose, rule) | S9a | packet-coder | 4 | RS-20 | Done (reviewed; wave 4 PR pending) |
 | RS-24 | CI artifact job and docs | S9a | packet-coder | 4 | RS-22 | Done (reviewed; wave 4 PR pending) |
-| RS-25 | Status schema, systems map, "defined" | S8 | packet-coder | 5 | wave 4 merged | BlockedDependency |
-| RS-26 | "implemented" and "tested" scanners | S8 | packet-coder | 5 | RS-25 | BlockedDependency |
-| RS-27 | "released", per-system assembly, golden test | S8 | packet-coder | 5 | RS-26 | BlockedDependency |
-| RS-28 | CI artifact job and docs | S8 | packet-coder | 5 | RS-27 | BlockedDependency |
+| RS-25 | Status schema, systems map, "defined" | S8 | packet-coder | 5 | wave 4 merged | Done (PR #2260) |
+| RS-26 | "implemented" and "tested" scanners | S8 | packet-coder | 5 | RS-25 | Done (PR #2260) |
+| RS-27 | "released", per-system assembly, golden test | S8 | packet-coder | 5 | RS-26 | Done (PR #2260) |
+| RS-28 | CI artifact job and docs | S8 | packet-coder | 5 | RS-27 | Done (PR #2260) |
 | RS-29 | "deployed" reader | S8 | packet-coder | 5 | D-RS32 | BlockedDependency |
 | RS-30 | "observed in play" reader | S8 | packet-coder | 5 | D-RS33 | BlockedDependency |
 | RS-31 | S2 ledger batch `<k>` (instantiated per eligible batch) | S2 | packet-coder | 6+ | wave 2 green for 7 days, RS-17, D-RS28, D-RS26, RS-03 batch eligible | BlockedDependency |
@@ -158,7 +159,7 @@ The repository should hold the Cimmeria server and nothing else (owner, dossier 
 | 5 | RS-25..RS-28 | one PR from `repo-slimming/w5-int` (`rs-w5`) | RS-25, RS-26, RS-27, RS-28 |
 | 6+ | RS-31 instances, one PR each | one PR per batch (each is its own tag, issue and delete) | by batch number |
 
-Wave 4 may run beside wave 2. Wave 3 waits for wave 2 to merge (its first packet, RS-13, follows the repo-slimming steps in `test.yml`). Waves 3 and 4 do not depend on each other. Held packets are re-read by the architect against the wave 1 facts before dispatch ([work-packets-held.md](work-packets-held.md)).
+Wave 5 merged as PR #2260 (2026-12-06). RS-29 and RS-30 depend on D-RS32 and D-RS33 and stay held with RS-31..RS-54. Wave 4 may run beside wave 2. Wave 3 waits for wave 2 to merge (its first packet, RS-13, follows the repo-slimming steps in `test.yml`). Waves 3 and 4 do not depend on each other. Held packets are re-read by the architect against the wave 1 facts before dispatch ([work-packets-held.md](work-packets-held.md)).
 
 ## Owner questions
 
