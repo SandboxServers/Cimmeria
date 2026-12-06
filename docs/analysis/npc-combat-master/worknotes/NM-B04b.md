@@ -1,21 +1,17 @@
 # NM-B04b worknote
 
-Status: part 1 committed (67dd9ab12, body-radius seed rows and pins). Checks read green in this session.
+Status: done. Seed rows and pins in 67dd9ab12, comment edits per nm-b04b-ruling-1.md in bbdf082a7. Results are TEST ONLY / NOT TESTED LIVE.
 
 ## Done
-- 22 rows in db/resources/Entities/Seed/npc_melee_reach.sql with the body radius column.
-- roster/body_radius.rs added and registered in roster/mod.rs.
-- Re-pins in spacing_investigation.rs and convergence_investigation.rs.
-- Loads in melee_spacing_investigation.rs.
-- Formula finding: shipped body_stop_distance is max(stop_distance(min,max), body+0.25), so the ability min range 3.0 m overrides the body stop for 71/73. ScavDog 76 effective reach is 4.07 m. Titan 79 is 4.2 m per the cut, with the 9.25 contradiction left for NM-V02.
-- fight.rs revert proof: the_fight_tick_routes_to_the_body_chase_stop fails on revert.
+- The 22 rows in db/resources/Entities/Seed/npc_melee_reach.sql (79 = 3.0 + 4.2, the 9.25 m cylinder left UNRESOLVED for NM-V02; 76 effective reach 4.07 m).
+- roster/body_radius.rs (4 tests) registered in roster/mod.rs.
+- Re-pins in spacing_investigation.rs and convergence_investigation.rs (71 and 73 stop at 3.00 m, pair 5.20 m, facing-away window 1.62..=6.11; measured 5.40 m).
+- `load_npc_body_radius` added to the three investigation arenas.
+- Formula: `body_stop_distance(min, max, body, reach) = max(stop_distance(min, max), min(body + 0.25, reach))`, capped at max when max >= COMBINED_RADII. No ability here has a min range, so the route goal is the body stop; the measured 3.00 m is the step-3 tick sample inside the reach (NM-B11 FU-1).
+- fight.rs L362 revert: the_fight_tick_routes_to_the_body_chase_stop fails ("chase goal 1.0000002 m from the player, want 1.67"); the 50 investigation tests still pass, because they measure the launch point, not the route goal.
 
-## Left
-- The melee_spacing mirror and formula edit is NOT done. It waits on the architect ruling on the stop-distance formula.
+## Withdrawn
+The cut's reach / row.reach substitutions and the melee_spacing body_stop_distance mirror (nm-b04b-ruling-1.md).
 
-## Next step
-- When the ruling lands, apply the melee_spacing mirror and formula edit in roster/melee_spacing_investigation.rs, then rerun the checks listed in the packet.
-
-## Last check
-- lane cargo test -p cimmeria-server target_scan: status=ok exit=0 (8 passed).
-- live-db-test.ps1 -E package(cimmeria-cell): status=ok exit=0 (967 passed, 1 skipped).
+## Open items
+- NM-B12: pin the routed goal per body (leash.chase_route.goal), see nm-b04b-ruling-1.md.
