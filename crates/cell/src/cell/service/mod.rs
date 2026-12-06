@@ -22,6 +22,7 @@ use super::messages::{BaseToCellMsg, CellToBaseMsg, EntityLabelsRequest};
 // `pub(crate)` so the mission-relog guards (`cell::content_tests`) can drive
 // the real `player_init::mission_restore` hydration instead of a hand-built
 // replica of it (Harset H50). Nothing outside the crate sees it.
+mod aggro_presentation_load;
 pub(crate) mod base_messages;
 mod message_loop;
 // The NPC AI's path shim. It was `pub(in crate::cell)` so the Harset H09

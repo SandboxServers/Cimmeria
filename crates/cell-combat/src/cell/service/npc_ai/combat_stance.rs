@@ -129,6 +129,11 @@ pub(super) async fn sync_combat_stance(
         space_mgr,
     )
     .await;
+    if fighting {
+        // The cue follows the stance: witnesses have just been told "in combat".
+        super::aggro_presentation::send_aggro_presentation(npc_id, template_id, tx, space_mgr)
+            .await;
+    }
     let book = cimmeria_names::book();
     tracing::debug!(
         target: "npc_ai.stance",
