@@ -1,6 +1,6 @@
 # NPC combat master: per-body dimension table (NM-B15, OD-4)
 
-> **Type:** reference. **Audience:** the NM-B04 and NM-B12 implementers, NM-T06, and the per-NPC dossier owners. **Last updated:** 2026-12-05. **Packet:** NM-B15 ([work-packets-add5b.md](../work-packets-add5b.md)), answering OD-4 ([owner-decisions.md](../owner-decisions.md), [addendum-5-disposition.md](../addendum-5-disposition.md)). **Result:** a document read of the cooked client packages and of the repo. Nothing here was tried in the game or the lab. **Not tested in the game.**
+> **Type:** reference. **Audience:** the NM-B04 and NM-B12 implementers, NM-T06, and the per-NPC dossier owners. **Last updated:** 2026-12-06. **Packet:** NM-B15 ([work-packets-add5b.md](../work-packets-add5b.md)), answering OD-4 ([owner-decisions.md](../owner-decisions.md), [addendum-5-disposition.md](../addendum-5-disposition.md)). **Result:** a document read of the cooked client packages and of the repo. Nothing here was tried in the game or the lab. **Not tested in the game.**
 
 OD-4 asks for one set of dimensions per body, not one radius for every NPC. This table gives seven separate quantities for each body. Each cell has a value or `UNRESOLVED`, an evidence label (contract C2) and a source key from [Sources](#sources).
 
@@ -109,7 +109,7 @@ These pairs do **not** share values, despite looking alike:
 
 This maps each quantity to the code constant it would replace. No code was changed by NM-B15. NM-B04 implements the per-body values; NM-B12 owns the separation acceptance; NM-T06 tests against these rows.
 
-NM-B04 (2026-12-05) applied quantities 2, 3 and 6 for 22 templates (`db/resources/Entities/Seed/npc_melee_reach.sql`); TEST ONLY / NOT TESTED LIVE.
+NM-B04 (2026-12-05) applied quantities 2, 3 and 6 for 22 templates (`db/resources/Entities/Seed/npc_melee_reach.sql`); TEST ONLY / NOT TESTED LIVE. NM-B12 (2026-12-06) applied quantity 7 (RECONSTRUCTED, D-NM31); TEST ONLY / NOT TESTED LIVE.
 
 | Quantity | Constant or table it would replace | Where | Packet | Notes |
 |---|---|---|---|---|
@@ -119,7 +119,7 @@ NM-B04 (2026-12-05) applied quantities 2, 3 and 6 for 22 templates (`db/resource
 | 4 Attack origin | `DEFAULT_EYE_HEIGHT = 1.5` (fallback) | `crates/cell-world/src/cell/space_manager/occlusion.rs` | NM-B04 | No change (NM-B04): already per body; the 1.5 m fallback stays. |
 | 5 Navigation clearance | the per-mesh baked agent radius (0.6 m on castle.nav) | `navigation/mod.rs` (`NavMesh.agent_radius`), read from the mesh file | NM-B04 | Not applied by NM-B04: needs a per-body navmesh query or bake. Follow-up: new packet (proposed: per-body navigation clearance for bodies over the 0.6 m baked agent radius). |
 | 6 Stop distance | `COMBINED_RADII = 1.0` in `stop_distance`, and `ROUTE_END_REACHED = 1.0` | `npc_ai/chase/policy.rs` | NM-B04 | Applied by NM-B04 (`chase_stop_m`): the route goal is max(1.0, r + 0.25) capped at the reach (an ability min range above it still wins); the NPC holds where a fight tick first finds the target in reach. 79 uses its physics half-width 4.2 (stop 4.45 m < 7.2 m reach); its 9.25 m cylinder exceeds the reach and is UNRESOLVED for NM-V02. |
-| 7 NPC-to-NPC spacing | none today (no separation code); the live-DB `MIN_NPC_SPACING = 2.5` is spawn placement only | n/a | NM-B12 | r_a + r_b per pair; B10's spacing radii (71 1.15, 73 0.78, 75 1.72, 76 0.45 m) are an alternative from a different basis, and NM-B12 picks one |
+| 7 NPC-to-NPC spacing | `npc_ai/separation/` (NM-B12): r_a + r_b per pair with the quantity-2 radii, 0.5 m with no row, 0.25 m for the player | `npc_ai/separation/` | NM-B12 | Applied by NM-B12. B10's spacing radii (71 1.15, 73 0.78, 75 1.72, 76 0.45 m) were not used: the collision radii are already the chase-stop basis (R-B12-5). Live check: NM-V02 (V02-C). |
 
 ## Open items (C15)
 
@@ -140,5 +140,5 @@ NM-B04 (2026-12-05) applied quantities 2, 3 and 6 for 22 templates (`db/resource
 ## Tested versus not
 
 - Read: the ten packages named in keys A and Q (offline copies), the earlier finding and RE docs, the seeds and the server constants.
-- **Not tested in the game.** No value here was observed on a live client, and no lab was used. All proposals (R) were for NM-B04 and NM-B12 to adopt or reject. NM-B04 adopted quantities 2, 3 and 6 for 22 templates (TEST ONLY / NOT TESTED LIVE; see Server use); the rest are not in the seed.
+- **Not tested in the game.** No value here was observed on a live client, and no lab was used. All proposals (R) were for NM-B04 and NM-B12 to adopt or reject. NM-B04 adopted quantities 2, 3 and 6 for 22 templates (TEST ONLY / NOT TESTED LIVE; see Server use); NM-B12 applied quantity 7 in code, not in the seed (RECONSTRUCTED, D-NM31; TEST ONLY / NOT TESTED LIVE). Quantity 1 is reference only, 4 needed no change and 5 is not applied.
 - NM-C01 stays STRONGLY INFERRED; this packet does not touch it.

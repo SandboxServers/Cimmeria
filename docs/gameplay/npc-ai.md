@@ -2,14 +2,14 @@
 title: "NPC AI System"
 type: reference
 audience: engineers
-last_updated: 2026-12-05
+last_updated: 2026-12-06
 ---
 
 # NPC AI System
 
 See also: [NPC combat reference pipelines](npc-combat-references.md) (the four reference NPCs and how to add a combat profile).
 
-> **Last updated**: 2026-12-05
+> **Last updated**: 2026-12-06
 > **Status**: All 12 Atrea AI states are now wired in the Rust runtime. Behavior states (Patrol, Wander, Investigating, Follow) are driven by `npc_ai_tick`; terminal states (Despawning, Submit, Error) are reachable via the `SetNpcAiState` content action. Implementation status detail is in the [summary table](#implementation-status-summary) at the bottom; the historical "Python design" sections below are kept for reference but no longer reflect the runtime.
 
 ## Overview
@@ -499,6 +499,8 @@ Code: `crates/cell-combat/src/cell/service/npc_ai/chase/`. The Fighting handler 
 
 **Ranged step-back (NA32, D-NA15).** Code: `npc_ai/step_back.rs`. A mobile NPC attacking in place, not holding a cover slot, whose chosen ability has a `min_range` or whose abilities are all ranged, steps back when its target is closer than its comfort range, `max(min_range, 2 u)`. It walks straight away from the target, horizontally, to the comfort range plus 3 u (5 u for a guard with no `min_range`), slid along the navmesh so a wall or ledge stops it. It steps at most once every 3 s. During the cooldown it fires from where it is, and inside a hard `min_range`, where the ability cannot fire, it holds and faces the target (`decision_outcome=step_back_cooling`). A step still being walked is not cut short by the attack arm (`step_back_walking`). A slide that gains under 0.5 u (its back to a wall) is not taken (`step_back_cornered`), and the cooldown starts anyway. Melee NPCs, NPCs with a melee swing in their set, stationary NPCs and NPCs in cover never step back; a flanked NPC has given its slot up and steps back like any other. The outcome is `step_back`, or `min_range_backup` inside a hard `min_range` (the pre-NA32 label). Before NA32 only a hard `min_range` stepped back, and every seeded NPC ability has `min_range = 0`, so a player could stand in a guard's face. The chase stop distance is unchanged.
 
+**NPC separation (NM-B12, D-NM31; RECONSTRUCTED, TEST ONLY / NOT TESTED LIVE).** Code: `npc_ai/separation/`. Several NPCs on one target do not stand inside each other or the target. Each body uses its `npc_melee_reach.body_radius_m` row, or 0.5 m with no row; a player is 0.25 m. Two bodies overlap when they are closer than their radii added, less 0.05 m. A chasing NPC's goal is moved round the target on its own stop ring to the first point clear of the other NPCs' route ends (rings up to 6 m); a clear earlier goal is kept, so no extra route is planned. An NPC already in reach that stands inside its target, or inside an NPC with priority (a lower entity id, a stationary NPC, or one not fighting), takes one step round the target on its current distance, capped at its range less 0.25 m, slid on the navmesh, at most once every 3 s (`decision_outcome=make_room`, `last_move_source=separate`). The attack arm does not cut that step short (`make_room_walking`). With no clear point it fires where it stands (`make_room_cornered`). NPCs in cover or walking to a slot, and stationary NPCs, never move for it. Melee reach and a ranged NPC's distance are kept. No original evidence shows how the original server spread attackers (NM-B09, NM-B10), so this is a reconstruction (owner decision D-NM31, 2026-12-05). Not separated: pets, and players other than the target. The live check is NM-V02 (V02-C). Detail: [nm-b12-separation.md](../analysis/npc-combat-master/worknotes/nm-b12-separation.md).
+
 **Repath.** The NPC keeps its route while the goal stays within 5 u horizontally and 1.5 u vertically of the goal the route was planned for (`decision_outcome=hold_no_repath`). A player walking down a ramp toward the NPC changes level quickly and gets a new route. The old test was 5 u in 3D against the last waypoint.
 
 **Unreachable target.** When the target is on another mesh island, Detour returns a partial route. The NPC walks it to the island edge and then holds there, facing the target with zero velocity, and does not request a new route until the target moves (`decision_outcome=hold_unreachable`). After 8 s of holding it gives up and walks home (`npc_ai.transition reason=unreachable`, `decision_outcome=leashed trigger=unreachable`). A route that reaches the target, or an attack, resets the timer. A partial route *home* is walked to its end, and then the NPC snaps to spawn (`npc_ai.leash arrival=snap_partial_route`).
@@ -721,6 +723,7 @@ Cell methods `addBehaviorSet(name)` and `removeBehaviorSet(name)` are declared f
 | lookAt() rotation | DONE | Mob faces target during combat |
 | Leashing state | DONE | NA12: NPC-to-spawn leash radius with hysteresis and a per-template `leash_distance`, walk home with evade, heal / facing / cooldown reset on arrival, snap only as a fallback, player combat drained, 5 s re-aggro suppression. See [Leash and reset](#leash-and-reset-na12). |
 | Chase path robustness | DONE | NA15: stop distance, level-aware repath, hold then give up at a partial route, partial route home, off-mesh start and target recovery, degenerate repath clears the route. See [Chase and unreachable targets](#chase-and-unreachable-targets-na15). |
+| NPC separation | DONE (RECONSTRUCTED) | NM-B12, D-NM31: chase goals spread round the target, an NPC in reach steps out of another body or its target, 3 s cooldown; TEST ONLY / NOT TESTED LIVE. See [Chase and unreachable targets](#chase-and-unreachable-targets-na15). |
 | NPC-vs-NPC combat | DONE | #1009: an NPC engages NPCs its faction reaction reads HOSTILE (the table with the NPC as viewer), found by a grid-bounded scan while a player watches; normal threat, abilities, leash and death; NPC-only kills pay nothing. See [NPC-vs-NPC combat](#npc-vs-npc-combat-1009). |
 | Proactive aggro detection | DONE | NA13: hostile Idle NPCs (override, else faction reaction) scan witnesses every 2 s through the radius (18 u default, `entity_templates.aggro_radius`), vertical band (4 u), fail-closed LoS and GM-switch gates, and seed 1.0 threat on the closest. See [Proximity aggro scan](#proximity-aggro-scan). |
 | Navigation (findPathTo) | DONE | Detour FFI behind `space_mgr.find_path()` + `npc_movement_tick` consumes `nav_path` waypoints at 100 ms. See [#35](https://github.com/SandboxServers/Cimmeria/issues/35). |

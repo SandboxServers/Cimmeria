@@ -48,6 +48,10 @@ pub struct LeashState {
     /// range (NA32). The next step-back waits out a cooldown from here, so
     /// a player who follows it cannot make it kite forever.
     pub step_back_at: Option<Instant>,
+    /// When this NPC last made room for another body or its target (NM-B12
+    /// separation); `None` before the first time. `clear_chase` leaves it: the
+    /// 3 s cooldown spans chase and attack.
+    pub separate_at: Option<Instant>,
 }
 
 /// One chase route: where it was planned toward and where it ends.

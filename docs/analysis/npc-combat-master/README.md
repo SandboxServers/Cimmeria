@@ -26,9 +26,9 @@ Every status below comes from git and gh at origin/main a659e5295 (#2130) and th
 
 | Status | Count | Packets |
 |---|---|---|
-| Done (merged, or closed with no change) | 195 | see the packet table (Status Done) |
+| Done (merged, or closed with no change) | 196 | see the packet table (Status Done) |
 | Shipped-unmerged (on a packet or integration branch, not on main) | 6 | NM-C14a, NM-A12b-1 (run record), NM-A12b-1a, NM-A12b-1b, NM-A12b-2, NM-A12b-3 |
-| In flight (coding, review or fix) | 1 | NM-B12 (Review, PR #2269) |
+| In flight (coding, review or fix) | 0 | none (NM-B12 merged in #2269; UATPending, TEST ONLY, not tested live) |
 | Ready | 28 | NM-O03a, NM-D45a, NM-D42b ([work-packets-o03.md](work-packets-o03.md), [work-packets-d45.md](work-packets-d45.md), cut 2026-12-06); NM-V08, M04, Q05, V09, D36, D38, D39, B15, D40, D41, E24, D43, H07, H08, H09, H10, H11a, D44, E21, A32; Ready (lab session 2026-12-06): NM-V00 (rerun), NM-V07, NM-V10, NM-V11, NM-V13 |
 | BlockedDecision | 5 | NM-E08, NM-K07, NM-K10, NM-V01, NM-D28 (D-NM62) |
 | BlockedEvidence | 4 | NM-D19; NM-H11b, D44b, E21b (the Evidence Package arrived complete on 2026-12-05, see [intake-add5.md § 5](intake-add5.md#5-the-evidence-package--5-received-correction-nm-c16-2026-12-05); the unblock is the orchestrator's call) |
@@ -341,7 +341,7 @@ Attribution: the NM-A04 commits 1bf76beda and 4c10bc727 (review fixes, passes 1 
 | [NM-B07](work-packets-b.md#nm-b07-nid-cover-and-distance-fix-reserved) | NID cover and distance fix (reserved) | B2c | Split: NM-B07a, B07b (gate spec 2026-12-01) | - | NF-14 |
 | [NM-B07a](work-packets-b2c.md#nm-b07a-ranged-cover-users-keep-their-distance-engagement-band-cover-pick) | Ranged cover users keep their distance: engagement-band cover pick | B2c | Done (#2138) | met | NF-14 |
 | [NM-B07b](work-packets-b2c.md#nm-b07b-ranged-npcs-fire-while-walking-to-cover-only-when-facing-the-target-d-nm7) | Ranged NPCs fire while walking to cover, only when facing the target (D-NM7) | B2c | Done (#2138) | met | NF-14 |
-| [NM-B12](work-packets-r3c.md#nm-b12-spacing-fix-separation-hold-distance-and-body-height-reserved) | Spacing fix: separation, hold distance and body height (reserved) | B2c | Review (PR #2269 open; D-NM31 answered 2026-12-05) | NM-B04 merged; acceptance in work-packets-add5b.md § X6 | NF-06, NF-14 |
+| [NM-B12](work-packets-r3c.md#nm-b12-spacing-fix-separation-hold-distance-and-body-height-reserved) | Spacing fix: separation, hold distance and body height (reserved) | B2c | Merged (#2269); UATPending (TEST ONLY, not tested live); RECONSTRUCTED (D-NM31) | NM-B04 merged; acceptance in work-packets-add5b.md § X6; [worknote](worknotes/nm-b12-separation.md) | NF-06, NF-14 |
 | [NM-C01](work-packets-c1.md#nm-c01-server-only-one-shot-route-for-bodies-without-cachednodenames-re) | Server-only one-shot route for bodies without CachedNodeNames (RE) | C1 | Done (#2105) | met | NF-07, NF-08, NF-09 |
 | [NM-C02](work-packets-c1.md#nm-c02-binding-registry-mechanical-bodies-and-the-id-block-check-re) | Binding registry: mechanical bodies, and the id-block check (RE) | C1 | Done (#2105) | met | NF-07, NF-10, NF-11, NF-08 |
 | [NM-C03](work-packets-c1.md#nm-c03-binding-registry-organic-creatures-re) | Binding registry: organic creatures (RE) | C1 | Done (#2124) | met | NF-07, NF-08, NF-09 |

@@ -2,9 +2,10 @@
 //! converge on one player. Setup and method are those of NM-B05
 //! (`melee_spacing_investigation.rs`, not edited): a still player on the flat
 //! pit floor, every NPC Fighting the player, ten movement ticks per AI tick.
-//! Nothing separates two NPCs today (no separation code under
-//! `crates/cell-combat/src/cell/service/npc_ai/`), so this pins what the bodies
-//! do to each other. Investigation tests: they change no runtime code. The rows
+//! Since NM-B12 the bodies are separated (`npc_ai/separation`, RECONSTRUCTED);
+//! Case A pins that three NPCs from three sides need no repositioning, and
+//! Case B that a queue no longer stacks. Investigation tests: they change no
+//! runtime code. The rows
 //! are written to `docs/analysis/npc-combat-master/worknotes/nm-b11-convergence.md`.
 
 use tokio::sync::mpsc;
@@ -22,7 +23,7 @@ use cimmeria_entity::stats::HEALTH;
 
 /// Centre of the flat sunken pit (`debug-area-map-survey`: 60 m wide).
 const PIT: [f32; 2] = [250.0, -725.0];
-const BASE: u32 = 340_550;
+pub(super) const BASE: u32 = 340_550;
 const AI_TICKS: u32 = 20;
 
 /// One NPC to place: `(template_id, bearing in degrees, metres from the player)`.
@@ -49,17 +50,17 @@ struct Outcome {
     min_pair: f32,
 }
 
-fn pos(mgr: &SpaceManager, id: u32) -> (f32, f32) {
+pub(super) fn pos(mgr: &SpaceManager, id: u32) -> (f32, f32) {
     let p = mgr.get_entity(id).unwrap().position;
     (p.x, p.z)
 }
 
-fn gap(a: (f32, f32), b: (f32, f32)) -> f32 {
+pub(super) fn gap(a: (f32, f32), b: (f32, f32)) -> f32 {
     (a.0 - b.0).hypot(a.1 - b.1)
 }
 
 /// A scene on the pit with a still, tough player and the seeded defs.
-async fn pit(pool: &sqlx::PgPool) -> Option<SpaceManager> {
+pub(super) async fn pit(pool: &sqlx::PgPool) -> Option<SpaceManager> {
     let mut mgr = scene(&[])?;
     mgr.ability_defs = load_ability_defs(pool).await.expect("ability defs");
     mgr.effect_defs = load_effect_defs(pool).await.expect("effect defs");
@@ -79,7 +80,7 @@ async fn pit(pool: &sqlx::PgPool) -> Option<SpaceManager> {
 }
 
 /// Spawn NPC number `n` at its bearing and range, Fighting the player.
-fn place(mgr: &mut SpaceManager, rec: &SpawnRecord, n: u32, bearing: f32, meters: f32) {
+pub(super) fn place(mgr: &mut SpaceManager, rec: &SpawnRecord, n: u32, bearing: f32, meters: f32) {
     let p = mgr.get_entity(PLAYER).unwrap().position;
     let (s, c) = bearing.to_radians().sin_cos();
     let mut r = rec.clone();
@@ -96,7 +97,7 @@ fn place(mgr: &mut SpaceManager, rec: &SpawnRecord, n: u32, bearing: f32, meters
 }
 
 /// The ability the NPC launched in the AI tick that just ran, if any.
-fn launched(mgr: &SpaceManager, id: u32) -> Option<i32> {
+pub(super) fn launched(mgr: &SpaceManager, id: u32) -> Option<i32> {
     let e = mgr.get_entity(id).unwrap();
     if let Some(pc) = e.pending_cast.as_ref() {
         return Some(pc.ability_id);
@@ -153,7 +154,12 @@ async fn run(pool: &sqlx::PgPool, specs: &[Spec]) -> Option<Outcome> {
             }
         }
         while rx.try_recv().is_ok() {}
-        if tracks.iter().all(|t| t.first.is_some()) {
+        // A make-room step still being walked finishes before the case ends.
+        if tracks.iter().all(|t| t.first.is_some())
+            && ids
+                .iter()
+                .all(|&id| mgr.get_entity(id).is_some_and(|e| e.nav_path.is_empty()))
+        {
             break;
         }
     }
@@ -214,7 +220,7 @@ async fn live_db_investigation_three_melee_npcs_from_three_sides() {
         "71 and 73 stop at 3 m: {:?}",
         o.to_player
     );
-    // No separation code exists; NM-B12 owns NPC spacing.
+    // NM-B12: from three sides the bodies never overlap, so nothing makes room.
     assert!(
         (o.pairs[2].2 - 5.20).abs() < 0.05,
         "71-73 are 5.20 m apart (2 x 3.0 x sin 60): {:?}",
@@ -231,6 +237,7 @@ async fn live_db_investigation_three_melee_npcs_from_three_sides() {
 /// Investigation (NM-B11): pins current behaviour; TEST ONLY, not a fix.
 ///
 /// Case B: three Bull Jaffa (82) on one bearing at 15, 17 and 19 m: a queue.
+/// Before NM-B12, 2 and 3 stacked (0.00 m).
 #[tokio::test]
 async fn live_db_investigation_three_bull_jaffa_in_a_queue() {
     let pool = require_db_or_skip!();
@@ -239,19 +246,29 @@ async fn live_db_investigation_three_bull_jaffa_in_a_queue() {
         return;
     };
     report("B", &specs, &o);
-    // Pinned today: nothing separates the queue. Bull Jaffa 2 and 3 end on the
-    // same point (0.00 m apart), 1 m from the player, behind the first at 3 m.
+    // NM-B12: the queue no longer stacks. Every final pair is at least the two
+    // default 0.5 m bodies apart (less the 0.05 m tolerance). `min_pair` is
+    // reported, not pinned: an approach may pass through before the in-reach
+    // step acts (X6 judges settled positions). Which Jaffa plans first is the
+    // HashMap order of `ai_driven_npc_entity_ids`, random per process: the first
+    // keeps the straight goal and may launch at 3 m; the others walk on to the
+    // 1 m ring. So the front stop is the nearest Jaffa, not spec index 0.
+    let front = o.to_player.iter().cloned().fold(f32::INFINITY, f32::min);
     assert!(
-        (o.to_player[0] - 3.0).abs() < 0.05,
-        "first stops at 3 m: {:?}",
+        (front - 1.0).abs() < 0.05,
+        "nearest stops at 1 m: {:?}",
         o.to_player
     );
     assert!(
-        o.pairs[2].2 < 0.05,
-        "2 and 3 stack on one point: {:?}",
+        o.pairs.iter().all(|p| p.2 >= 0.95),
+        "no pair stacks: {:?}",
         o.pairs
     );
-    assert!(o.min_pair < 0.05, "the run saw a 0 m pair: {}", o.min_pair);
+    assert!(
+        o.to_player.iter().all(|&d| (0.70..=3.05).contains(&d)),
+        "each Bull Jaffa is outside the player and inside its 3 m reach: {:?}",
+        o.to_player
+    );
     for (k, t) in o.tracks.iter().enumerate() {
         assert!(
             t.first.is_some(),
