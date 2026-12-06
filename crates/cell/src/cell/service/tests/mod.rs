@@ -31,6 +31,7 @@ mod npc_ai_investigate;
 mod npc_ai_patrol;
 mod npc_ai_phase7;
 mod npc_ai_wander;
+mod ownership_load;
 mod pet_lifecycle;
 mod regen;
 mod reload;

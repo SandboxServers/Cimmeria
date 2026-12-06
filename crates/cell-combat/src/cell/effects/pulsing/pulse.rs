@@ -10,6 +10,7 @@ use cimmeria_entity::cell_entity::{ActiveEffectInstance, AiState};
 use cimmeria_entity::stats::{FOCUS, HEALTH};
 
 use cimmeria_cell_world::cell::combat_debug::{self, Note, Pools, PulseNote};
+use cimmeria_cell_world::cell::ownership::pools;
 
 use crate::cell::abilities::metrics;
 use crate::cell::abilities::wire_ledger::{self, WireCtx};
@@ -449,6 +450,10 @@ async fn fire_pulse(
         },
     );
 
+    // NM-O03c: the DoT tick taps for its caster (OWNER DECISION D-NM63 item 13).
+    let before = (health_before, focus_before);
+    crate::cell::ownership::tap_after_hit(space_mgr, target_id, inst.invoker_id, before);
+
     // Flush any stat changes the pulse produced so the client renders
     // the bar update. Pulses don't generate effect-results packets in
     // v1 — that's a wire-format addition tracked alongside per-pulse
@@ -546,12 +551,4 @@ async fn fire_pulse(
     if let Some(hit) = duel_clamp {
         cimmeria_cell_world::cell::duel::finish_clamped(tx, space_mgr, hit).await;
     }
-}
-
-/// The target's HEALTH and FOCUS (0 when it is gone).
-fn pools(space_mgr: &SpaceManager, target_id: u32) -> (i32, i32) {
-    space_mgr.get_entity(target_id).map_or((0, 0), |e| {
-        let cur = |id| e.stats.get(id).map_or(0, |s| s.cur);
-        (cur(HEALTH), cur(FOCUS))
-    })
 }

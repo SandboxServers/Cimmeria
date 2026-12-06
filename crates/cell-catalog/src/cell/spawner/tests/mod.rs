@@ -177,6 +177,7 @@ mod live_db_debug_hub_stationary;
 mod live_db_debug_org_bankers;
 mod live_db_debug_registrars;
 mod live_db_deployables;
+mod live_db_encounter_ownership;
 mod live_db_loaders;
 mod live_db_mail_clerk;
 mod live_db_npc_seed_pins;
