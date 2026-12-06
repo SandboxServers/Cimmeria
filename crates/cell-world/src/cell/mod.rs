@@ -20,6 +20,7 @@ pub mod interaction_pose;
 pub mod minigame_hold;
 pub mod minigame_launch;
 pub mod org_creation;
+pub mod ownership;
 pub mod pets;
 pub mod playtest_friction;
 pub mod playtest_friction_watch;

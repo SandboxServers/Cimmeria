@@ -71,3 +71,40 @@ async fn respawn_clears_encounter_extensions() {
     );
     assert_eq!(mgr.npc_combat_timing.pending_hits[0].caster_id, 7);
 }
+
+/// NM-O03d: the encounter ownership is the same kind of per-fight state. A hold
+/// on the corpse must not reach the respawned id. Fails without the
+/// `clear_ownership(npc, "respawn")` call in `forget_encounter_extensions`.
+#[tokio::test]
+async fn respawn_clears_encounter_ownership() {
+    use cimmeria_cell_world::cell::ownership::{EncounterOwnership, Holder};
+    use std::collections::BTreeMap;
+
+    let past = std::time::Instant::now() - std::time::Duration::from_millis(1);
+    let mut mgr = make_mgr_with_dead_npc(Some(30), Some(past));
+    let (tx, mut rx) = mpsc::channel(64);
+
+    let now = std::time::Instant::now();
+    mgr.get_entity_mut(50)
+        .unwrap()
+        .extensions
+        .insert(EncounterOwnership {
+            holder: Holder::Player {
+                entity_id: 1,
+                player_id: 30,
+            },
+            tapped_at: now,
+            last_holder_damage: now,
+            last_presence: now,
+            contributors: BTreeMap::new(),
+        });
+
+    npc_respawn_tick(&tx, &mut mgr).await;
+    let _ = drain(&mut rx);
+
+    let npc = mgr.get_entity(50).expect("the respawned NPC keeps its id");
+    assert!(
+        !npc.extensions.contains::<EncounterOwnership>(),
+        "the encounter ownership must not survive the respawn"
+    );
+}

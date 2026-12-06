@@ -220,6 +220,7 @@ pub(in crate::cell::service::npc_ai) async fn begin_leash(
             return;
         };
         super::super::set_ai_state_on(npc, &world, AiState::Leashing, reason);
+        crate::cell::ownership::clear_ownership(npc, "leash");
         npc.threat_list.clear();
         npc.ai_retry_at = None;
         npc.leash.target_lost_since = None;
@@ -286,6 +287,55 @@ mod tests {
     /// The fixture player's sgw `player_id`, deliberately not its entity id
     /// (101), so a row that logs the entity id as `player_id` is caught.
     const SGW_PLAYER_ID: i32 = 4242;
+
+    /// NM-O03d item 8 revert proof: without the `clear_ownership(npc, "leash")`
+    /// call the player hold survives the leash and this fails.
+    #[tokio::test]
+    async fn leash_begin_clears_ownership() {
+        use crate::cell::ownership::{EncounterOwnership, Holder};
+        use crate::cell::service::npc_ai::AiTransitionReason;
+        use std::time::Instant;
+
+        let mut mgr = castle_mgr();
+        add_npc(
+            &mut mgr,
+            "Castle",
+            [0.0; 3],
+            Some([0.0; 3]),
+            AiState::Fighting,
+        );
+        let now = Instant::now();
+        mgr.get_entity_mut(NPC)
+            .unwrap()
+            .extensions
+            .insert(EncounterOwnership {
+                holder: Holder::Player {
+                    entity_id: PLAYER,
+                    player_id: SGW_PLAYER_ID,
+                },
+                tapped_at: now,
+                last_holder_damage: now,
+                last_presence: now,
+                contributors: Default::default(),
+            });
+        let (tx, _rx) = tokio::sync::mpsc::channel(16);
+        super::begin_leash(
+            NPC,
+            AiTransitionReason::ThreatEmpty,
+            "test",
+            None,
+            &tx,
+            &mut mgr,
+        )
+        .await;
+        let held = mgr
+            .get_entity(NPC)
+            .unwrap()
+            .extensions
+            .get::<EncounterOwnership>()
+            .is_some();
+        assert!(!held, "leashing must release the encounter ownership");
+    }
 
     /// TG-NPC-07 revert proof: log the drained player's entity id as
     /// `player_id` again and `player_id` reads 101, not 4242, and
