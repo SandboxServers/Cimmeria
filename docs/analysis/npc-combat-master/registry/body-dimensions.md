@@ -1,6 +1,6 @@
 # NPC combat master: per-body dimension table (NM-B15, OD-4)
 
-> **Type:** reference. **Audience:** the NM-B04 and NM-B12 implementers, NM-T06, and the per-NPC dossier owners. **Last updated:** 2026-12-05. **Packet:** NM-B15 ([work-packets-add5b.md](../work-packets-add5b.md)), answering OD-4 ([owner-decisions.md](../owner-decisions.md), [addendum-5-disposition.md](../addendum-5-disposition.md)). **Result:** a document read of the cooked client packages and of the repo. Nothing here was tried in the game or the lab. **Not tested in the game.**
+> **Type:** reference. **Audience:** the NM-B04 and NM-B12 implementers, NM-T06, and the per-NPC dossier owners. **Last updated:** 2026-12-06. **Packet:** NM-B15 ([work-packets-add5b.md](../work-packets-add5b.md)), answering OD-4 ([owner-decisions.md](../owner-decisions.md), [addendum-5-disposition.md](../addendum-5-disposition.md)). **Result:** a document read of the cooked client packages and of the repo. Nothing here was tried in the game or the lab. **Not tested in the game.**
 
 OD-4 asks for one set of dimensions per body, not one radius for every NPC. This table gives seven separate quantities for each body. Each cell has a value or `UNRESOLVED`, an evidence label (contract C2) and a source key from [Sources](#sources).
 
@@ -140,5 +140,5 @@ NM-B04 (2026-12-05) applied quantities 2, 3 and 6 for 22 templates (`db/resource
 ## Tested versus not
 
 - Read: the ten packages named in keys A and Q (offline copies), the earlier finding and RE docs, the seeds and the server constants.
-- **Not tested in the game.** No value here was observed on a live client, and no lab was used. All proposals (R) were for NM-B04 and NM-B12 to adopt or reject. NM-B04 adopted quantities 2, 3 and 6 for 22 templates (TEST ONLY / NOT TESTED LIVE; see Server use); the rest are not in the seed.
+- **Not tested in the game.** No value here was observed on a live client, and no lab was used. All proposals (R) were for NM-B04 and NM-B12 to adopt or reject. NM-B04 adopted quantities 2, 3 and 6 for 22 templates (TEST ONLY / NOT TESTED LIVE; see Server use); NM-B12 applied quantity 7 in code, not in the seed (RECONSTRUCTED, D-NM31; TEST ONLY / NOT TESTED LIVE). Quantity 1 is reference only, 4 needed no change and 5 is not applied.
 - NM-C01 stays STRONGLY INFERRED; this packet does not touch it.

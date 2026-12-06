@@ -24,7 +24,7 @@ NM-B12 spreads several NPCs on one target so they do not stand inside each other
 - R-B12-7: melee reach, ranged distance, cover and slot walkers are never touched; no damage, Health, cooldown, wire or turn-rate change.
 - R-B12-8: an NPC inside the player steps out to r_self + 0.25; the routed goal per body is pinned.
 - R-B12-9: lone controls 71 at 120 deg and 73 at 240 deg, 15 m, run first.
-- R-B12-10: pets, other players, navigation clearance (0.6 m baked) and the Titan 9.25 m cylinder are known limits.
+- R-B12-10: pets, other players, navigation clearance (0.6 m baked) and the Titan 9.25 m cylinder are known limits. Also: a higher-id NPC in a cover slot that a lower-id mobile NPC overlaps stays overlapped (neither moves: the cover NPC is never moved, and a lower id yields only to a holder or a lower id).
 - R-B12-11: no per-template switch and no group tactics (D-NM45) in B12.
 
 ## Mechanism
@@ -68,7 +68,7 @@ Convergence Case B: before B12, the Jaffa stacked at 0.00 m. After: no stack; th
 
 B12b rows (`stationary_neighbour`, `inside_the_player`, `two_overlapping`): the tests ran and passed (18 `separation` tests after the review fix), but the printed distances are not in the B12b reports, so they are not copied here.
 
-Revert proofs: removing the fight.rs insertion fails the new B12b tests and Case B; flipping the id priority fails `the_higher_id_yields`; `holds = false` fails `stationary_neighbour`; the straight goal fails only `queue_spreads_at_plan_time`; ring + 1.0 fails it plus four unit tests. Known gap: an always-true `cooldown_elapsed` fails only the unit test, not the live move bound.
+Revert proofs. Reviewer-run: `holds = false` fails `stationary_neighbour`; `in_flight` forced false fails both new B12b live tests; the straight goal fails only `queue_spreads_at_plan_time`. Coder-run, not re-run by a reviewer: ring + 1.0 fails `queue_spreads_at_plan_time` plus four unit tests. Coder-reported, reconstructed from earlier notes, not re-run (NOT TESTED LIVE): removing the fight.rs insertion fails the new B12b tests and Case B; flipping the id priority fails `the_higher_id_yields`. Known gap: an always-true `cooldown_elapsed` fails only the unit test, not the live move bound.
 
 Counts at the last review: 22 `separation` live-DB, 3 `convergence`, 981 `cimmeria-cell`, 1099 `cimmeria-cell-combat`.
 
@@ -93,6 +93,7 @@ Counts at the last review: 22 `separation` live-DB, 3 `convergence`, 981 `cimmer
 
 - Tested: live-DB tests on a seeded roster (Debug Area), plus unit tests of the geometry.
 - Not tested: the lab, the original client, pets, other players, any live run.
+- Untested branches: the cornered branch (make_room_cornered; no test builds a cornered NPC) and the separate_at write (removing it passes every separation live-DB test; the move-count bound is the only guard on the 3 s rate limit).
 
 ## Proposed follow-ups
 
