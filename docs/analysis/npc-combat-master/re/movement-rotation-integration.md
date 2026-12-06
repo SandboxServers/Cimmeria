@@ -192,6 +192,8 @@ The ScavDog run clip expects 975 UU/s against a server speed of 600 UU/s (§ 4).
 - a client patch to the dog's tree, adding a `ScaleBySpeed` node or setting a sequence `Rate` (needs a maintainer decision, per the project rules);
 - a creature move speed nearer one of its clips: `Walk` at 1.875 m/s for a stalking gait, or 9.75 m/s for `Run`, which is faster than a player.
 
+Owner chose the speed change (D-NM58, 2026-12-06); NM-D45 set 0.8125 (D-NM65).
+
 ## Unresolved
 
 | # | Question | Searches made | Who closes it |
