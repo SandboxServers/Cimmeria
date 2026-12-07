@@ -101,6 +101,9 @@ mod live_db {
                 "NM-U06 summary dist={metres} passes={ran} launches={launches} moved_m={moved:.2}"
             );
             assert_eq!(ran, PASSES, "the harness ran every pass at {metres} m");
+            if metres == 8.0 {
+                assert!(launches > 0, "the harness drove at least one launch at 8 m");
+            }
         }
     }
 }
