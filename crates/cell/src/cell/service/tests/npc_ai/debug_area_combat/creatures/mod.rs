@@ -14,6 +14,7 @@ mod target_frame_roster;
 mod tasker;
 mod titan;
 mod titan_kit;
+mod titan_lifecycle_investigation;
 mod titan_phase_effects;
 mod titan_presentation;
 mod titan_set;
