@@ -28,6 +28,7 @@ mod placeholder_retired;
 mod presentation;
 mod reach;
 mod rhinolion;
+mod scavdog_chase_mechanism;
 mod scavdog_speed_investigation;
 mod separation;
 mod separation_crowd;

@@ -23,10 +23,10 @@ use cimmeria_entity::cell_entity::AiState;
 use cimmeria_entity::stats::HEALTH;
 
 /// Centre of the flat sunken pit (as in `convergence_investigation.rs`).
-const PIT: [f32; 2] = [250.0, -725.0];
+pub(super) const PIT: [f32; 2] = [250.0, -725.0];
 /// The ScavDog's template and the test entity id.
-const DOG_TEMPLATE: i32 = 76;
-const DOG: u32 = 340_600;
+pub(super) const DOG_TEMPLATE: i32 = 76;
+pub(super) const DOG: u32 = 340_600;
 /// Effective ScavDog reach (`body_radius.rs`, `(76, 4.07, 0.46)`).
 const DOG_REACH: f32 = 4.07;
 /// The body stop of the ScavDog (`body_radius.rs`): the chase floor.
@@ -34,11 +34,11 @@ const BODY_STOP: f32 = 0.46;
 /// AI ticks per case (one AI tick is one second: ten 100 ms movement ticks).
 const AI_TICKS: u32 = 20;
 /// Movement ticks per AI tick.
-const MOVES_PER_AI: u32 = 10;
+pub(super) const MOVES_PER_AI: u32 = 10;
 
 /// Spawn the ScavDog `meters` out at `bearing` degrees from the player,
 /// Fighting the player (as `convergence_investigation.rs::place`).
-fn place_dog(mgr: &mut SpaceManager, rec: &SpawnRecord, bearing: f32, meters: f32) {
+pub(super) fn place_dog(mgr: &mut SpaceManager, rec: &SpawnRecord, bearing: f32, meters: f32) {
     let p = mgr.get_entity(PLAYER).unwrap().position;
     let (s, c) = bearing.to_radians().sin_cos();
     let mut r = rec.clone();
@@ -54,7 +54,7 @@ fn place_dog(mgr: &mut SpaceManager, rec: &SpawnRecord, bearing: f32, meters: f3
 }
 
 /// A flat pit scene with a tough player who stands still until moved.
-async fn pit(pool: &sqlx::PgPool) -> Option<SpaceManager> {
+pub(super) async fn pit(pool: &sqlx::PgPool) -> Option<SpaceManager> {
     let mut mgr = scene(&[])?;
     mgr.ability_defs = load_ability_defs(pool).await.expect("ability defs");
     mgr.effect_defs = load_effect_defs(pool).await.expect("effect defs");
@@ -74,7 +74,7 @@ async fn pit(pool: &sqlx::PgPool) -> Option<SpaceManager> {
 }
 
 /// The horizontal distance from the dog to the player.
-fn dog_gap(mgr: &SpaceManager) -> f32 {
+pub(super) fn dog_gap(mgr: &SpaceManager) -> f32 {
     let d = mgr.get_entity(DOG).unwrap().position;
     let p = mgr.get_entity(PLAYER).unwrap().position;
     (d.x - p.x).hypot(d.z - p.z)
@@ -82,7 +82,7 @@ fn dog_gap(mgr: &SpaceManager) -> f32 {
 
 /// One AI tick, as `convergence_investigation.rs::run` does it: the dog's
 /// turn is finished, its pending cast fires, and the warm-up runs.
-async fn ai_tick(
+pub(super) async fn ai_tick(
     tx: &mpsc::Sender<CellToBaseMsg>,
     rx: &mut mpsc::Receiver<CellToBaseMsg>,
     mgr: &mut SpaceManager,
