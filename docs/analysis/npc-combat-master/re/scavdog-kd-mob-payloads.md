@@ -65,7 +65,7 @@ Notes on the table:
 ## Answer
 
 1. **Hit hooks carry no payload except Recoil.** No particle, socket, sound or animation name. Only a player burst hit (set 289) reaches them, through `Burst_Target` 758. Glance and miss hooks are never reached (ORIGINAL CLIENT VERIFIED wiring; Recoil behaviour UNRESOLVED).
-2. **The death hook carries only float 1.0 (+ Recoil).** It picks `sDeath1`/`cDeath1` and nothing else: the death graph's emitter and sound branches have no input on this body (ORIGINAL CLIENT VERIFIED). So the original client, through these hooks, plays **no death effect and no death sound** for the ScavDog. Whether some other path (a hard-coded FMOD call in `SGW.exe`) plays `mob_scav/s/death` is UNRESOLVED (`scavdog-combat-assets.md`:155).
+2. **The death hook carries only float 1.0 (+ Recoil).** It picks `sDeath1`/`cDeath1` and nothing else: the death graph's emitter and sound branches have no input on this body (ORIGINAL CLIENT VERIFIED for the hook payload: no object var or string var class in either package, and no `KD_MOBs` name var). So the original client, through these hooks, plays **no death effect and no death sound** for the ScavDog (STRONGLY INFERRED: the graph's null-object compare was read, not run; NOT TESTED LIVE). Whether some other path (a hard-coded FMOD call in `SGW.exe`) plays `mob_scav/s/death` is UNRESOLVED (`scavdog-combat-assets.md`:155).
 3. **The four local `Mul_*` exports are dead data** (unlinked; their name var `Hit` would not match `sHit` anyway).
 4. **Set 1624 / sequence 3134 carry none of it.** That route is the dog's attack presentation (event 1001) and reads no target-body slot.
 
