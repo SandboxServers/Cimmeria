@@ -44,7 +44,7 @@ struct Chase {
     launched: Vec<i32>,
 }
 
-fn dist(mgr: &SpaceManager) -> f32 {
+pub(super) fn dist(mgr: &SpaceManager) -> f32 {
     let (a, b) = (
         mgr.get_entity(NPC).unwrap().position,
         mgr.get_entity(PLAYER).unwrap().position,
@@ -53,7 +53,7 @@ fn dist(mgr: &SpaceManager) -> f32 {
 }
 
 /// A scene on the pit with a still, tough player and the seeded defs.
-async fn pit(pool: &sqlx::PgPool) -> Option<SpaceManager> {
+pub(super) async fn pit(pool: &sqlx::PgPool) -> Option<SpaceManager> {
     let mut mgr = scene(&[])?;
     mgr.ability_defs = load_ability_defs(pool).await.expect("ability defs");
     mgr.effect_defs = load_effect_defs(pool).await.expect("effect defs");
@@ -73,7 +73,7 @@ async fn pit(pool: &sqlx::PgPool) -> Option<SpaceManager> {
 }
 
 /// Spawn the template `meters` east of the player, Fighting with it.
-fn place(mgr: &mut SpaceManager, rec: &SpawnRecord, meters: f32) {
+pub(super) fn place(mgr: &mut SpaceManager, rec: &SpawnRecord, meters: f32) {
     let p = mgr.get_entity(PLAYER).unwrap().position;
     let mut r = rec.clone();
     r.world_name = WORLD.to_string();
