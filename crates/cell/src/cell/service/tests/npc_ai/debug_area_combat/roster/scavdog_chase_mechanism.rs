@@ -220,6 +220,11 @@ async fn live_db_investigation_scavdog_chase_e1_baseline() {
 
 /// E2 circular track: radius `E2_RADIUS` round the spawn, 20 s. Harness fact:
 /// the geometry keeps the dog inside its leash, so no row carries a trigger.
+/// The dog's maximum distance from spawn must stay under the 50 m leash: this
+/// closes the 50 to 55 m window where `leash_trigger` returns None (no
+/// `ChaseOutward` while the target is nearer the spawn than the dog). It has no
+/// revert proof and is not a regression guard; at the 20 m radius it holds by
+/// geometry. The 60 m proof needs a larger arena (D46b).
 /// TEST ONLY / investigation.
 #[tokio::test]
 async fn live_db_investigation_scavdog_chase_e2_circle() {
@@ -238,6 +243,11 @@ async fn live_db_investigation_scavdog_chase_e2_circle() {
         "E2 leash trigger fired inside the circle: {tripped:?}"
     );
     assert_eq!(rows.len(), 200, "E2 ran 20 s");
+    let max_spawn = rows.iter().map(|r| r.dist_spawn).fold(0.0_f32, f32::max);
+    assert!(
+        max_spawn < 50.0,
+        "E2 dog reached {max_spawn:.2} m from spawn, not under the 50 m leash"
+    );
 }
 
 /// E3 long straight, leash out of reach (500 on the cloned record only), 14 s.

@@ -83,14 +83,16 @@ pub(super) fn closest_line(case: &str, c: Closest) {
 /// Print one table: each pair's distance before the run (`start`, from `pairs`
 /// taken before `run_steps`) and after it, the sum of its two body radii
 /// (`radii[i] + radii[j]`) and whether the final pair is closer than that sum.
+/// `tag` is the packet prefix on the output (`NM-B16a` or `NM-B16b`).
 pub(super) fn table(
+    tag: &str,
     case: &str,
     mgr: &SpaceManager,
     ids: &[u32],
     radii: &[f32],
     start: &[(usize, usize, f32)],
 ) {
-    eprintln!("NM-B16a {case}");
+    eprintln!("{tag} {case}");
     for ((i, j, d), (_, _, s)) in pairs(mgr, ids).into_iter().zip(start) {
         let sum = radii[i] + radii[j];
         eprintln!(
@@ -129,7 +131,14 @@ async fn live_db_collision_cornered_melee_trio() {
     let ids = [BASE, BASE + 1, BASE + 2];
     let start_pairs = pairs(&mgr, &ids);
     let closest = run_steps(&mut mgr, &ids, 20).await;
-    table("cornered_melee_trio", &mgr, &ids, &[R82; 3], &start_pairs);
+    table(
+        "NM-B16a",
+        "cornered_melee_trio",
+        &mgr,
+        &ids,
+        &[R82; 3],
+        &start_pairs,
+    );
     closest_line("cornered_melee_trio", closest);
     eprintln!("NM-B16a cornered_melee_trio combined_radii={COMBINED_RADII:.2}");
     assert_harness(&mgr, &ids, start);
@@ -161,7 +170,7 @@ async fn live_db_collision_cover_holder_with_two_melee() {
         let closest = run_steps(&mut mgr, &ids, 20).await;
         let holder_moved = gap(pos(&mgr, holder_id), holder_start);
         let case = format!("cover_holder_n{holder_n}");
-        table(&case, &mgr, &ids, &[R82; 3], &start_pairs);
+        table("NM-B16a", &case, &mgr, &ids, &[R82; 3], &start_pairs);
         closest_line(&case, closest);
         eprintln!("NM-B16a {case} holder_id={holder_id} holder_moved={holder_moved:.2}");
         assert_harness(&mgr, &ids, start);
@@ -186,6 +195,7 @@ async fn live_db_collision_titan_with_two_jaffa() {
     let start_pairs = pairs(&mgr, &ids);
     let closest = run_steps(&mut mgr, &ids, 20).await;
     table(
+        "NM-B16a",
         "titan_with_two_jaffa",
         &mgr,
         &ids,
@@ -233,6 +243,7 @@ async fn live_db_collision_pet_and_second_player() {
     let start_pairs = pairs(&mgr, &ids);
     let closest = run_steps(&mut mgr, &npcs, 20).await;
     table(
+        "NM-B16a",
         "pet_and_second_player",
         &mgr,
         &ids,

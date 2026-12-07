@@ -286,6 +286,7 @@ async fn live_db_collision_separation_timing() {
          flips_per_10s={flips} combined_radii={COMBINED_RADII:.2}"
     );
     table(
+        "NM-B16b",
         "separation_timing",
         &mgr,
         &ids,

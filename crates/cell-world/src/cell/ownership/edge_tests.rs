@@ -172,8 +172,9 @@ fn owner_death_keeps_ownership_while_npc_fights() {
 
 /// Pins today's Round Robin (D-NM74 evidence): each corpse deals its items
 /// from the start of the eligible order, so the lowest player_id gets the
-/// first item of every corpse. Reverting the per-corpse index (a rolling index
-/// across corpses) moves the second and third corpse to other players. Guards
+/// first item of every corpse. A second corpse starts its Round Robin turn at
+/// its own first contributor. A turn carried over from the first corpse moves
+/// the second and third corpse to other players. Guards
 /// `stamp_loot_rights` (loot_rights.rs:89-93). O06a, if approved, flips it.
 #[test]
 fn round_robin_restarts_each_corpse() {

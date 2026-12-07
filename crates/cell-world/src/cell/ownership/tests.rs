@@ -301,9 +301,9 @@ fn xp_split_floors_and_drops_the_remainder() {
     assert_eq!(paid, 99, "the remainder of 1 is dropped, not paid");
 }
 
-/// Item 4 order: the owner's share comes first, then the members in the order
-/// they are listed (by player_id). A change that puts a member before the
-/// owner makes the entity order assertion fail.
+/// Item 4 order: the owner's share is listed first, then members in player_id
+/// order. A change that lists a member before the owner fails the entity
+/// order assertion.
 #[test]
 fn xp_split_owner_first_then_members() {
     let set = CreditSet {

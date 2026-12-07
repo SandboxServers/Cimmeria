@@ -1,6 +1,6 @@
 # OD-8 per-template dispositions and three checks
 
-> Type: reference. Audience: packet-coder, packet-reviewer, owner. Last updated 2026-12-06 at `152707c15`. Packet: NM-E25 ([work-packets-ad6.md](../work-packets-ad6.md#nm-e25-od-8-per-template-record-and-three-investigations)). Companions: [owner-decisions.md § OD-8](../owner-decisions.md), [addendum-6-disposition.md](../addendum-6-disposition.md), [assignment-proposals.md](assignment-proposals.md), [aggro-donors.md](aggro-donors.md).
+> Type: reference. Audience: packet-coder, packet-reviewer, owner. Last updated 2026-12-07 at `a939956d9`. Packet: NM-E25 ([work-packets-ad6.md](../work-packets-ad6.md#nm-e25-od-8-per-template-record-and-three-investigations)). Companions: [owner-decisions.md § OD-8](../owner-decisions.md), [addendum-6-disposition.md](../addendum-6-disposition.md), [assignment-proposals.md](assignment-proposals.md), [aggro-donors.md](aggro-donors.md).
 
 Missing evidence is not proof of historical absence.
 
@@ -46,7 +46,7 @@ Searches performed (`git grep -n` across `db/resources` and `crates`, 2026-12-06
   - `mission_1664_actors.rs` pins class, faction, interaction, speaker and name; it does not read `ability_set_id`.
   - `live_db_aggro_presentation.rs:53` lists 260 as a template that must carry no aggro-presentation row.
   - `registry/aggro-donors.md` records her as peaceful "by a seed comment only" with no test pinning it.
-  - The generic spawner readers (`spawner/npcs.rs:54`, `spawner/templates.rs:98`) fold any template's set into its ability list; no path names 260.
+  - The generic spawner readers (`crates/cell-catalog/src/cell/spawner/npcs.rs:54`, `crates/cell-catalog/src/cell/spawner/templates.rs:98`) fold any template's set into its ability list; no path names 260.
 
 **Verdict: `no dependency found by the searches performed`.** The audit already calls the set a provisional placeholder: an SMG set with no SMG component ([audit/humanoid-ranged.md](../audit/humanoid-ranged.md), "260-3: she holds no weapon").
 

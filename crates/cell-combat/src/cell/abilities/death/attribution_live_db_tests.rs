@@ -9,10 +9,11 @@ use crate::test_support::require_db_or_skip;
 use super::attribution_tests::{assert_held_by, due_dot, spawn_mob, strike, world, OWNER};
 
 /// Live-DB: the seeded Frag Grenade (ability 2419, effect 3511) taps its
-/// caster as an AoE hit, and the seeded DoT (ability 1879, effect 2394)
-/// taps its caster on a pulse. Reverting either tap fails its assertion.
+/// caster as a direct hit (the ground-radius path is covered by
+/// `dispatch/tests.rs`, not here), and the seeded DoT (ability 1879, effect
+/// 2394) taps its caster on a pulse. Reverting either tap fails its assertion.
 #[tokio::test]
-async fn live_db_seeded_dot_and_aoe_abilities_tap_their_caster() {
+async fn live_db_seeded_dot_and_direct_grenade_tap_their_caster() {
     let pool = require_db_or_skip!();
     let effects = load_effect_defs(&pool).await.expect("effect defs load");
     let abilities = load_ability_defs(&pool).await.expect("ability defs load");

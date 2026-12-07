@@ -8,6 +8,7 @@ use std::time::Instant;
 use cimmeria_common::Vector3;
 use tokio::sync::mpsc;
 
+use super::owner_credit::{kill_credit, KillCredit};
 use super::*;
 use crate::cell::combat::HOSTILE_FACTION;
 use crate::cell::messages::CellToBaseMsg;
@@ -24,6 +25,8 @@ const THIRD: u32 = 12;
 const THIRD_PID: i32 = 702;
 const ATTACKER: u32 = 14;
 const ATTACKER_PID: i32 = 800;
+const FAR: u32 = 15;
+const FAR_PID: i32 = 805;
 const MOB_LEVEL: u32 = 5;
 
 /// Castle is loaded. The owner, a squad mate, a third player and a player
@@ -161,6 +164,33 @@ async fn squad_member_out_of_range_is_not_credited() {
     assert!(
         !grants.iter().any(|&(eid, _)| eid == THIRD),
         "the member 300 m away gets no share"
+    );
+}
+
+/// A contributor 200 m from the NPC is left out of the credit set's
+/// `contributors`, and the in-range contributor stays. In Shared mode (not set
+/// here) these move into `members`.
+/// The filter is the `in_range_of` term at
+/// `owner_credit.rs:87`. Revert proof: removing that term keeps FAR in
+/// `contributors`, and the assertion fails. The quest-credit guard in
+/// `use_ability/tests/owned_quest_credit.rs` (`an_out_of_range_contributor_gets_nothing`)
+/// fails on the same revert.
+#[test]
+fn a_contributor_out_of_range_gets_no_credit() {
+    let (mut mgr, mob) = world();
+    add_pet_owner(&mut mgr, FAR, "Castle", [200.0, 0.0, 0.0], 12);
+    mgr.get_entity_mut(FAR).unwrap().player_id = Some(FAR_PID);
+    owner_hold(&mut mgr, mob, &[(ATTACKER, ATTACKER_PID), (FAR, FAR_PID)]);
+    let KillCredit::Owned(set) = kill_credit(&mgr, mob) else {
+        panic!("the owned branch runs for an owned NPC");
+    };
+    assert!(
+        set.contributors.contains(&(ATTACKER, ATTACKER_PID)),
+        "the in-range contributor stays in the credit set"
+    );
+    assert!(
+        !set.contributors.iter().any(|&(eid, _)| eid == FAR),
+        "the contributor 200 m away gets no credit"
     );
 }
 

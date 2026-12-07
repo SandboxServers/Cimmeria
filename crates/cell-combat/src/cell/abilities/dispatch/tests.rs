@@ -433,3 +433,41 @@ async fn ground_secondaries_take_the_radius_effect_not_the_primarys_hit() {
         "the secondary takes the radius damage: primary lost {primary}, secondary {secondary}"
     );
 }
+
+/// Ground-radius path: an NPC with no ownership state that the AoE hits is
+/// tapped for the caster. The secondary goes through `apply_damage_to_target`,
+/// so the tap is the `tap_after_hit` call at `damage_apply/mod.rs:325`. Revert
+/// proof: removing that call leaves the NPC without an `EncounterOwnership`,
+/// and the assertion fails.
+#[tokio::test]
+async fn ground_radius_hit_taps_the_caster_on_an_untapped_npc() {
+    use crate::cell::ownership::{EncounterOwnership, Holder};
+
+    let (mut mgr, tx, _rx) = make_aoe_scenario();
+    add_hostile_npc(&mut mgr, 500, "Castle_CellBlock", [2.0, 0.0, 0.0], 200);
+    assert!(
+        mgr.get_entity(500)
+            .unwrap()
+            .extensions
+            .get::<EncounterOwnership>()
+            .is_none(),
+        "fixture: the NPC starts untapped"
+    );
+
+    handle_use_ability_on_ground(ATTACKER_EID, GROUND_ABILITY_ID, [0.0; 3], &tx, &mut mgr).await;
+
+    let hp = mgr.get_entity(500).unwrap().stats.get(HEALTH).unwrap().cur;
+    assert!(hp < 200, "the radius hit landed; hp={hp}");
+    let state = mgr
+        .get_entity(500)
+        .unwrap()
+        .extensions
+        .get::<EncounterOwnership>()
+        .cloned()
+        .expect("the ground-radius hit taps the NPC");
+    assert!(
+        matches!(state.holder, Holder::Player { entity_id, .. } if entity_id == ATTACKER_EID),
+        "held by {:?}, not the caster {ATTACKER_EID}",
+        state.holder
+    );
+}

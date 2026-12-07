@@ -13,7 +13,7 @@
 | OD-5 | A client patch outside D-NM8, D-NM10, D-NM11, D-NM24 and D-NM29 | owner | Conditional, BlockedDecision per patch | each NM-K09 cut; the NM-K07 gate when its edit list leaves MOB_TwillaTree.upk or needs client code (NM-D22 ruling) |
 | OD-6 | Sign and publish each built patch | owner | BlockedDecision per patch (NM-K10) | after the patch's lab-load passes |
 | OD-7 | Each reconstruction proposal | owner | Conditional, BlockedDecision per item | NM-G07 `reconstruction-proposals.md` |
-| OD-8 | Each RECONSTRUCTED ability assignment | owner | **Ten per-template dispositions CONFIRMED 2026-12-06** (set 3 removal from template 260 waits for NM-E25); the three batches below stay as history. Earlier status: BlockedDecision **per template** (§ 8: no blanket approval); batches from NM-E22a, b, c | `registry/assignment-proposals.md` § OD-8 batches (NM-E07f; [work-packets-e2.md](work-packets-e2.md)) |
+| OD-8 | Each RECONSTRUCTED ability assignment | owner | **Ten per-template dispositions CONFIRMED 2026-12-06** (set 3 removal from template 260 waits only for the owner's yes: NM-E25 merged, [registry/od8-dispositions.md § 2](registry/od8-dispositions.md)); the three batches below stay as history. Earlier status: BlockedDecision **per template** (§ 8: no blanket approval); batches from NM-E22a, b, c | `registry/assignment-proposals.md` § OD-8 batches (NM-E07f; [work-packets-e2.md](work-packets-e2.md)) |
 | OD-9 | Lab use, per run | user | Asked at run time (D-NY11); the 2026-12-06 grant covered session 2 only. V05-3 and V06 agreed as separate later runs 2026-12-06, each still needing its own prep, a lease check and an owner go | NM-V00, V01..V04, G03 |
 | D-NM28 | Extra focused lab probe NM-V00 | owner | **Answered: APPROVED 2026-11-30** | -- |
 | D-NM29 | Target-frame fixes outside D-NM11 | owner | **Answered: YES 2026-11-30** | -- |
@@ -45,7 +45,7 @@ Open for the owner now (2026-12-01): OD-4 (its NM-B04 gate is reached); BD-L1 (t
 
 Recorded as OWNER DECISION on 2026-12-06 (addendum 6 recommendations, confirmed):
 
-- **OD-8:** all ten per-template dispositions CONFIRMED (105-110, 132-137, 1333, 260, 425, 10, 400, 1557, 1562, 1563). Removing set 3 from template 260 still waits for NM-E25 and the owner's yes. Missing evidence is not proof of historical absence.
+- **OD-8:** all ten per-template dispositions CONFIRMED (105-110, 132-137, 1333, 260, 425, 10, 400, 1557, 1562, 1563). Removing set 3 from template 260 waits only for the owner's yes (NM-E25 merged #2285: `no dependency found by the searches performed`, a PROPOSAL, [registry/od8-dispositions.md § 2](registry/od8-dispositions.md)). Missing evidence is not proof of historical absence.
 - **AD5-2.1..2.6:** all six CONFIRMED. Allocating a C2 key or giving it semantics still needs the maintainer (trace first, NM-O07).
 - **D-NM62:** (d) passive-by-design approved now; (a) relay or support and (b) activation presentation conditional on the NM-D47 evidence review, the V10 results and a presented design (trigger, range, buff, lifecycle, evidence label); (c) a new offensive ability declined.
 - **V05-3 and V06 lab runs:** agreed as separate later runs; each needs its own prep, a lease check and an owner go (OD-9).
