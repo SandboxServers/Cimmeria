@@ -15,6 +15,7 @@ mod beacon;
 mod body_radius;
 mod carnosaur;
 mod collision_edges;
+mod collision_edges_2;
 mod convergence_investigation;
 mod firearms;
 mod goauld;
