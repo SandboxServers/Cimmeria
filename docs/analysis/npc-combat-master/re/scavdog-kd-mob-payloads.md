@@ -58,8 +58,8 @@ Notes on the table:
 | Asset | Where it is | Bound by any ScavDog hook? | Evidence class | C15 class |
 |---|---|---|---|---|
 | FMOD `mob_scav/s/hit` (5 waves), `mob_scav/s/death` (3 waves) | `Content\audio\mobs\mob_scav.fev` | No: no string var exists in either package, and no cooked row names `mob_scav/` (`scavdog-combat-assets.md`:104-119) | ORIGINAL CLIENT VERIFIED | available but not activated |
-| `VFX-ScavDog.VFX-Attack` (321), `VFX-Idle1Drool` (322), `VFX-Idle2Drool` (323) | `VFX-ScavDog.upk` | No: no object var exists in the two character packages. No uncompressed cooked file outside that package names them; compressed maps were not decompressed | ORIGINAL CLIENT VERIFIED (no object var); STRONGLY INFERRED (no other reference; scavdog-abilities-stats.md § 4.2) | available but not activated |
-| A ScavDog hit or death particle system | none found | n/a | ORIGINAL CLIENT VERIFIED for the two packages and `VFX-ScavDog.upk`; the whole tree was byte-searched for ScavDog names only (compressed packages not decompressed) | not found by the searches performed |
+| `VFX-ScavDog.VFX-Attack` (321), `VFX-Idle1Drool` (322), `VFX-Idle2Drool` (323) | `VFX-ScavDog.upk` | No: no object var exists in the two character packages. No uncompressed cooked file outside that package names them; compressed maps were not decompressed by this packet (NM-D47 did, for Beacon terms only) | ORIGINAL CLIENT VERIFIED (no object var); STRONGLY INFERRED (no other reference; scavdog-abilities-stats.md § 4.2) | available but not activated |
+| A ScavDog hit or death particle system | none found | n/a | ORIGINAL CLIENT VERIFIED for the two packages and `VFX-ScavDog.upk`; the whole tree was byte-searched for ScavDog names only (compressed packages not decompressed by this packet) | not found by the searches performed |
 | `pfx1=VFX-ScavDog.VFX-Attack` at socket `Top`, `sfx1=mob_scav/s/attack` | old sequence 3100 (server seed); 3134 leaves pfx and sfx unset (`oneshot-route.md`) | Attack only, not hit or death | CURRENT CIMMERIA IMPLEMENTATION (seed) / RECONSTRUCTED | reconstructed |
 
 ## Answer
