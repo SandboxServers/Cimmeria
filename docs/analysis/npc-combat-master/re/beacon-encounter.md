@@ -157,8 +157,8 @@ STRONGLY INFERRED. C18: Original client asset verified.
   client asset verified. Who plays `sSkySummon` is UNRESOLVED.
 - Sockets Center and Heart are not on the Beacon mesh (only Loot on bone Origin, per NR-08). The
   death KD uses Bone_Heart. C2: STRONGLY INFERRED. C18: Original client asset verified.
-- Map Kismet (placed sequences in the Agnos maps and `Cine-Marsh_Straegis.upk`) was not read.
-  C15: `not-searched-exhaustively`.
+- Map Kismet (placed sequences in the Agnos maps and `Cine-Marsh_Straegis.upk`) was read by NM-D47: [beacon-map-kismet.md](beacon-map-kismet.md).
+  C15: `confirmed missing from the inspected sources` (Beacon names and effects).
 
 ### 1.6 Emitter modules of Str-StraegisBeacon00
 
@@ -253,9 +253,9 @@ attack, the attack needs its own effect, and the pillar should end (patch 019, a
 
 | Question | Searches made | C15 |
 |---|---|---|
-| Is the pillar placed on Beacons by map Kismet in the Agnos maps? | none of the compressed maps or `Cine-Marsh_Straegis.upk` were read | `not-searched-exhaustively` |
-| What starts the wake cycle (aggro, proximity, mission script)? | anims and cooked Kismet records only | `not-searched-exhaustively` |
-| Who plays `sSkySummon`? | Beacon anim set (absent); Fighter anim sets not re-read | `not-searched-exhaustively` |
+| Is the pillar placed on Beacons by map Kismet in the Agnos maps? | none read in this note; read by NM-D47: [beacon-map-kismet.md](beacon-map-kismet.md) | Answered by NM-D47: `confirmed missing from the inspected sources` |
+| What starts the wake cycle (aggro, proximity, mission script)? | anims and cooked Kismet records only; map Kismet: [beacon-map-kismet.md](beacon-map-kismet.md) (NM-D47) | `not-searched-exhaustively` |
+| Who plays `sSkySummon`? | Beacon anim set (absent); Fighter anim sets not re-read; map Kismet: [beacon-map-kismet.md](beacon-map-kismet.md) (NM-D47) | `not-searched-exhaustively` |
 | Where are the Center and Heart sockets? | Beacon mesh has only Loot/Origin | `needs-new-reconstruction` |
 | What do "beacons occasionally show aggression" mean in play? | dialogs only; no ability, effect or anim supports an attack | `needs-new-reconstruction` |
 | What did the 36-50 Beacon (text 8094) do differently? | display name only, empty | `not-searched-exhaustively` |
@@ -289,7 +289,7 @@ note does not change that default; it adds that the "evidenced part" is a relay;
 | S6 | dialogs and interaction set 2914 | CookedDataDialogs.pak, CookedInteractionSet.pak | `found` |
 | S7 | Beacon, set, sequence and template rows | `db/resources/` seeds | `found` |
 | S8 | Beacon anims, sockets and particle systems | prior decode (NR-08, NR-41c, NM-A22, NM-A23) | `found` |
-| S9 | map Kismet, `Cine-Marsh_Straegis.upk` | client packages | `not-searched-exhaustively` |
+| S9 | map Kismet, `Cine-Marsh_Straegis.upk` | client packages | Answered by NM-D47 ([beacon-map-kismet.md](beacon-map-kismet.md)): `confirmed missing from the inspected sources` |
 | S10 | telegraph or ring systems outside Straegis-VFX | client packages | `not-searched-exhaustively` |
 | S11 | items 5146 and 3615 by id | CookedDataItems.pak | `found` |
 

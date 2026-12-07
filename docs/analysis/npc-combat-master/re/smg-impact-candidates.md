@@ -2,7 +2,7 @@
 
 Packet [NM-H09](../work-packets-add5b.md#nm-h09-smg-impact-candidates-and-listening-sheet-d-nm49b), wave X4. It feeds owner question AD5-3 in [owner-decisions.md](../owner-decisions.md). This page lists options and evidence. It decides nothing.
 
-The question: which original Stargate Worlds sound could be the bullet impact when the NID guards (templates 15 and 24, `WP-Human.WP_SMG_1A`) hit a target? Row M1 of [sound-inventory.md](sound-inventory.md) records that no SMG-specific hit sound exists. [sound-alternatives.md](sound-alternatives.md) (NM-C09b) proposed a reconstruction.
+The question: which original Stargate Worlds sound could be the bullet impact when the NID guards (template 24 (`WP-Human.WP_SMG_1A`); template 15 (Cellblock Guard) carries `WP_Pistol_1A` (seed; see `design/ad5-3-listening-sheet.md` § 4)) hit a target? Row M1 of [sound-inventory.md](sound-inventory.md) records that no SMG-specific hit sound exists. [sound-alternatives.md](sound-alternatives.md) (NM-C09b) proposed a reconstruction.
 
 Owner rule D-NM49b ([addendum-5-disposition.md](../addendum-5-disposition.md)) applies: listen and compare, because a filename is not acoustic evidence. No unrelated weapon, explosion or melee sound may be used. Record the resource and label it RECONSTRUCTED.
 
