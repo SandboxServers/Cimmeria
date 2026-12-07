@@ -33,7 +33,7 @@ const DT: f32 = 0.1;
 const STEP: f32 = NPC_TURN_RATE_RAD_PER_SEC * DT;
 const NPC: u32 = 200;
 const TARGET: u32 = 101;
-/// Ticks per scenario: a half turn takes 17 at the cap, the leg change 18 plus the hold.
+/// Ticks per scenario: a half turn takes 17 at the cap; the leg change walks 10, holds 6 and walks 10 (26).
 const TICKS: usize = 40;
 
 /// Template id and body set of the four rows (`entity_templates.sql`,
@@ -139,7 +139,7 @@ impl Trace {
         self.w = (2.0 * delta / DT + self.w) / 3.0;
         let moved = ((p[0] - self.pos[0]).powi(2) + (p[2] - self.pos[2]).powi(2)).sqrt();
         eprintln!(
-            "U16 {} id={} n={:02} t={:.1} yaw={:+.4} d={:+.4} pos={:.3} hold={} w={:+.3} launch={}",
+            "U16 {} id={} n={:02} t={:.1} yaw={:+.4} d={:+.4} step={:.3} hold={} w={:+.3} launch={}",
             self.label,
             self.id,
             n,

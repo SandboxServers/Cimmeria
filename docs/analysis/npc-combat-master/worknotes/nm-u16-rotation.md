@@ -13,24 +13,39 @@ Packet: NM-U16 (`docs/analysis/npc-combat-master/work-packets-ad7.md` § 4.10). 
 | Scenario | Tick rows observed | Shape |
 |---|---|---|
 | (a) standing 180 deg, player astern | ticks 1-17: `d` = 0.1917 rad each, last tick (17) 0.0736 | Yaw lands on pi at tick 17. Launch at tick 18, one tick after the landing. |
-| (b) walking 90 deg leg change (new fixture: leg due +Z to a corner at 6 m, then due +X; the NPC faces its first leg) | ticks 1-10: walk, 0.6 m each (corner snapped at tick 10). Ticks 11-16: `d` = 0.1917 each, no position change (hold). Tick 17: release, 0.6 m walk in the same tick. Ticks 17-26: walk 0.6 m each, path end at tick 26, position change 0 from tick 27. | Yaw settles at pi/2 at tick 19. Row 11 prints `hold=0` on its first hold step; the cause is not established (the flag is read after the tick). |
-| (b0) earlier fixture (leg due +X from rest, yaw pi/2, heading 0) | ticks 1-6: `hold=1`, `d` = 0.1917 each, no position change. Tick 7: release and one 0.6 m step in the same tick. Ticks 8-40: no further position change. | UNRESOLVED: the walk stops after one step. Harness or runtime; the cause is not established and not analysed here. The new fixture (b) walks both legs, so the stall is specific to this fixture. |
+| (b) walking 90 deg leg change (new fixture: leg due +Z to a corner at 6 m, then due +X; the NPC faces its first leg) | ticks 1-10: walk, 0.6 m each (corner snapped at tick 10). Ticks 11-16: `d` = 0.1917 each, no position change (hold flag 1 on ticks 12-16). Tick 17: release, 0.6 m walk in the same tick. Ticks 17-26: walk 0.6 m each, path end at tick 26, position change 0 from tick 27. | Yaw settles at pi/2 at tick 19. Row 11, the first turning row, prints `hold=0` and the flag is 1 from row 12; the cause is not established (the flag is read after the tick). |
+| (b0) earlier fixture (leg due +X from rest, yaw pi/2, heading 0) | ticks 1-6: `hold=1`, `d` = 0.1917 each, no position change. Tick 7: release and a 0.6 m step in the same tick. Ticks 8 to 12: 0.6 m each (the rows below); the later ticks are not pasted. | Not a stall. The `step` column is the movement of that tick (printed as `pos` in the first commit), so `step=0.600` on ticks 7 to 12 is the walk at 0.6 m per tick. The earlier note that the walk stopped after one step misread that column. |
 | (c) attack facing, player at 135 deg, 14 m, inside reach (no chase: the NPC does not move) | yaw reaches 3pi/4 at tick 13 | Launch at tick 13, the tick the yaw lands, with a 0.0552 rad gap at the start of the tick. Position change 0 (no nav path in the fixture). |
 
-Raw rows of the earlier fixture (b0), ticks 5 to 12, from the lane log of the run before the fixture change (`logs/nm-u16/20261207-161414-42820.log`):
+Raw rows of fixture (b), ticks 9 to 20 (the 90 degree leg change, printed by this pass's `turn_rows_walking_90`, filter `turn_rows`, `--no-capture`):
+
+```nU16 walking id=1380 n=09 t=0.9 yaw=+0.0000 d=+0.0000 step=0.600 hold=0 w=+0.000 launch=0
+U16 walking id=1380 n=10 t=1.0 yaw=+0.0000 d=+0.0000 step=0.600 hold=0 w=+0.000 launch=0
+U16 walking id=1380 n=11 t=1.1 yaw=+0.1917 d=+0.1917 step=0.000 hold=0 w=+1.278 launch=0
+U16 walking id=1380 n=12 t=1.2 yaw=+0.3835 d=+0.1917 step=0.000 hold=1 w=+1.704 launch=0
+U16 walking id=1380 n=13 t=1.3 yaw=+0.5752 d=+0.1917 step=0.000 hold=1 w=+1.846 launch=0
+U16 walking id=1380 n=14 t=1.4 yaw=+0.7670 d=+0.1917 step=0.000 hold=1 w=+1.894 launch=0
+U16 walking id=1380 n=15 t=1.5 yaw=+0.9587 d=+0.1917 step=0.000 hold=1 w=+1.910 launch=0
+U16 walking id=1380 n=16 t=1.6 yaw=+1.1505 d=+0.1917 step=0.000 hold=1 w=+1.915 launch=0
+U16 walking id=1380 n=17 t=1.7 yaw=+1.3422 d=+0.1917 step=0.600 hold=0 w=+1.917 launch=0
+U16 walking id=1380 n=18 t=1.8 yaw=+1.5340 d=+0.1917 step=0.600 hold=0 w=+1.917 launch=0
+U16 walking id=1380 n=19 t=1.9 yaw=+1.5708 d=+0.0368 step=0.600 hold=0 w=+0.884 launch=0
+U16 walking id=1380 n=20 t=2.0 yaw=+1.5708 d=+0.0000 step=0.600 hold=0 w=+0.295 launch=0
+```n
+Raw rows of the earlier fixture (b0), ticks 5 to 12, printed by the earlier fixture (the first commit's `turn_rows_walking_90`, filter `turn_rows`, `--no-capture`):
 
 ```
-U16 walking id=1380 n=05 t=0.5 yaw=+0.9587 d=+0.1917 pos=0.000 hold=1 w=+1.910 launch=0
-U16 walking id=1380 n=06 t=0.6 yaw=+1.1505 d=+0.1917 pos=0.000 hold=1 w=+1.915 launch=0
-U16 walking id=1380 n=07 t=0.7 yaw=+1.3422 d=+0.1917 pos=0.600 hold=0 w=+1.917 launch=0
-U16 walking id=1380 n=08 t=0.8 yaw=+1.5340 d=+0.1917 pos=0.600 hold=0 w=+1.917 launch=0
-U16 walking id=1380 n=09 t=0.9 yaw=+1.5708 d=+0.0368 pos=0.600 hold=0 w=+0.884 launch=0
-U16 walking id=1380 n=10 t=1.0 yaw=+1.5708 d=+0.0000 pos=0.600 hold=0 w=+0.295 launch=0
-U16 walking id=1380 n=11 t=1.1 yaw=+1.5708 d=+0.0000 pos=0.600 hold=0 w=+0.098 launch=0
-U16 walking id=1380 n=12 t=1.2 yaw=+1.5708 d=+0.0000 pos=0.600 hold=0 w=+0.033 launch=0
+U16 walking id=1380 n=05 t=0.5 yaw=+0.9587 d=+0.1917 step=0.000 hold=1 w=+1.910 launch=0
+U16 walking id=1380 n=06 t=0.6 yaw=+1.1505 d=+0.1917 step=0.000 hold=1 w=+1.915 launch=0
+U16 walking id=1380 n=07 t=0.7 yaw=+1.3422 d=+0.1917 step=0.600 hold=0 w=+1.917 launch=0
+U16 walking id=1380 n=08 t=0.8 yaw=+1.5340 d=+0.1917 step=0.600 hold=0 w=+1.917 launch=0
+U16 walking id=1380 n=09 t=0.9 yaw=+1.5708 d=+0.0368 step=0.600 hold=0 w=+0.884 launch=0
+U16 walking id=1380 n=10 t=1.0 yaw=+1.5708 d=+0.0000 step=0.600 hold=0 w=+0.295 launch=0
+U16 walking id=1380 n=11 t=1.1 yaw=+1.5708 d=+0.0000 step=0.600 hold=0 w=+0.098 launch=0
+U16 walking id=1380 n=12 t=1.2 yaw=+1.5708 d=+0.0000 step=0.600 hold=0 w=+0.033 launch=0
 ```
 
-The hold is released at tick 7 (not 8 as the earlier note said): the release tick walks the same tick (`npc_movement.rs`, the `Released` arm falls through to the step). The rows above are the printed values; the source arithmetic gives the same tick (error 0.6121 at the start of tick 6, 0.4204 at tick 7).
+The hold is released at tick 7 (not 8 as the earlier note said): the release tick walks the same tick (`npc_movement.rs`, the `Released` arm falls through to the step). The source arithmetic gives the same tick (error 0.6121 at the start of tick 6, 0.4204 at tick 7).
 
 ## Filter model (NM-T01, `re/remote-yaw-filter.md`)
 
@@ -70,9 +85,9 @@ Open: the rate is the same for all four in the server. A per-body rate needs D-N
 
 ## Open items
 
-- UNRESOLVED: the one-step stall of the earlier fixture (b0). Cause not established, harness or runtime; not analysed here. Not reproduced in the new fixture (b).
+- RESOLVED (misreading): the earlier fixture (b0) did not stall; `step` is per-tick movement.
 - UNRESOLVED: a true chase turn (target outside reach, a nav path) is not measured; (c) is inside reach. For NM-U17 to add.
-- UNRESOLVED: the hold flag on the first hold tick of (b) (row 11 prints `hold=0`).
+- UNRESOLVED: the hold flag on the first turning row of (b) (row 11 prints `hold=0`; the flag is 1 from row 12, the rows are under the table). The reading that the corner snap and the facing tick share a tick would put the first turning row on tick 10; the printed row is tick 11, so the item is not settled here.
 
 ## Checks
 
@@ -83,3 +98,10 @@ Open: the rate is the same for all four in the server. A per-body rate needs D-N
 - `lane.ps1 cargo nextest run -p cimmeria-server target_scan`: status=ok exit=0, 8 passed
 
 Known unrelated flake: cell-combat parallel tests, not touched.
+
+Pass 2 (review fixes N1 to N4, rerun after the edits):
+- `lane.ps1 cargo fmt -p cimmeria-cell`: status=ok exit=0
+- `lane.ps1 cargo clippy -p cimmeria-cell --all-targets -- -D warnings`: status=ok exit=0
+- `lane.ps1 cargo nextest run -p cimmeria-cell turn_rows`: status=ok exit=0, 3 passed
+- `lane.ps1 cargo nextest run -p cimmeria-test-support sentinel_lint`: status=ok exit=0, 3 passed
+- `lane.ps1 cargo nextest run -p cimmeria-server target_scan`: status=ok exit=0, 8 passed
