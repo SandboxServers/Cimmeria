@@ -108,8 +108,11 @@ mod live_db {
     use crate::cell::abilities::warmup_tick;
     use crate::cell::content::EngineEvents;
     use crate::cell::messages::CellToBaseMsg;
-    use crate::cell::service::npc_ai::npc_ai_tick;
-    use crate::cell::spawner::{load_event_set_sequences, load_spawn_templates};
+    use crate::cell::service::npc_ai::{npc_ai_tick, NpcAggroPresentation};
+    use crate::cell::spawner::{
+        load_event_set_sequences, load_npc_ability_presentation, load_npc_aggro_presentation,
+        load_spawn_templates,
+    };
     use crate::mercury::method_idx::ON_SEQUENCE;
     use crate::test_support::require_db_or_skip;
 
@@ -127,6 +130,14 @@ mod live_db {
         let templates = load_spawn_templates(pool).await.expect("templates load");
         let mut mgr = fight_space(pool, [0.0, 0.0, 0.0]).await;
         mgr.sequence_map = load_event_set_sequences(pool).await.expect("sequences");
+        mgr.ability_presentation = load_npc_ability_presentation(pool)
+            .await
+            .expect("npc_ability_presentation loads");
+        mgr.resources.insert(NpcAggroPresentation(
+            load_npc_aggro_presentation(pool)
+                .await
+                .expect("npc_aggro_presentation loads"),
+        ));
         set_pools(&mut mgr, PLAYER, 1_000_000, 1_000_000);
         mgr.connect_entity(PLAYER);
         spawn(&mut mgr, &templates, NPC, template, start_x, 0.0);
@@ -303,6 +314,10 @@ mod live_db {
                 count_sequence(&rows, 3154),
             );
             eprintln!("NM-U02 template={template} launch list: {l:?}");
+            assert!(
+                count_sequence(&rows, 3154) > 0,
+                "template {template}: no 3154 send; ability_presentation not wired? {rows:#?}"
+            );
             assert!(
                 !l.is_empty(),
                 "template {template} launched nothing: {rows:#?}"
