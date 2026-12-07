@@ -193,20 +193,15 @@ async fn death_sends_none_after(pool: &sqlx::PgPool, template: i32) {
     assert_eq!(after, 0, "template {template}: no cue after death");
 }
 
-/// A corpse forced back to Fighting with a threat on it. Expected to send no
-/// cue, but it does: `kill_npc_out_of_band` leaves HEALTH at a positive value
-/// (250 on template 15), so `npc_is_incapacitated` does not skip it, and only
-/// the `AiState::Dead` skip would. Ignored as a finding (NM-S04a review 1 N1);
-/// production code is unchanged.
+/// A corpse forced back to Fighting with a threat on it sends no cue. Guards
+/// NM-S04b: `npc_is_incapacitated` skips a `BSF_DEAD` NPC whatever its HEALTH
+/// (an out-of-band kill leaves it positive, 250 on template 15), so the corpse
+/// gets no AI turn and no cue. Fails when that early return is removed.
 ///
-/// Reachable in production in two steps: an out-of-band kill (GM `.kill`, or a
-/// DoT pulse) leaves HEALTH positive, then a GM `.debug_follow` or patrol
-/// command, or a content `SetNpcAiState` or follow-target action, moves the
-/// corpse out of `AiState::Dead` (`set_ai_state_on` has no dead check). After
-/// that, auto-aggro or the threat-add preempt takes it to Fighting. This test
-/// forces the Fighting state directly to stand in for that sequence. The gap
-/// is tracked by follow-up packet NM-S04b (`npc_is_incapacitated` skipping
-/// `BSF_DEAD` NPCs), which removes the `#[ignore]`. ARCHITECT RULING NM-S04a-R1.
+/// Reachable in production: an out-of-band kill leaves HEALTH positive, then a
+/// GM `.debug_follow` or a content `SetNpcAiState` moves the corpse out of
+/// `AiState::Dead`. This test forces Fighting directly to stand in for that.
+/// ARCHITECT RULING NM-S04a-R1.
 async fn corpse_forced_to_fighting_sends_none(pool: &sqlx::PgPool, template: i32) {
     let (mut mgr, seq) = setup(pool, template).await;
     assert_eq!(cue_count(&tick(&mut mgr).await, seq), 1);
@@ -291,9 +286,8 @@ macro_rules! body_suite {
                 death_sends_none_after(&pool, $template).await;
             }
 
-            /// Ignored finding: a corpse forced to Fighting gets a cue. See
+            /// A corpse forced to Fighting sends no cue. Revert proof: see
             /// `corpse_forced_to_fighting_sends_none`.
-            #[ignore = "NM-S04a finding: a corpse forced to Fighting gets the cue; fixed by NM-S04b"]
             #[tokio::test]
             async fn live_db_aggro_cue_corpse_forced_fighting_sends_none() {
                 let pool = require_db_or_skip!();

@@ -31,7 +31,9 @@ use super::wander::npc_ai_wander;
 /// even if a future kill path forgets to stamp the state.
 ///
 /// A 0-HP NPC *without* `BSF_DEAD` is an invariant violation, so it warns
-/// (a proper corpse carries the bit and is silently skipped). See
+/// (a proper corpse carries the bit and is silently skipped, whatever its
+/// HEALTH, unless it is Despawning: `npc_ai_despawn` must still remove it).
+/// See
 /// `docs/architecture/negative-logging-convention.md`.
 ///
 /// The warning is throttled per NPC. Nothing clears the condition — the NPC
@@ -47,15 +49,17 @@ pub(in crate::cell::service) fn npc_is_incapacitated(
     let Some(e) = space_mgr.get_entity(npc_id) else {
         return false;
     };
+    if crate::cell::combat::is_dead_state(e.state_field) {
+        // A corpse gets no turn, whatever its HEALTH (out-of-band kills leave
+        // it positive), except to be removed (ARCHITECT RULING NM-S04a-R1).
+        return e.ai_state() != cimmeria_entity::cell_entity::AiState::Despawning;
+    }
     let zeroed = e
         .stats
         .get(cimmeria_entity::stats::HEALTH)
         .is_some_and(|s| s.cur <= 0);
     if !zeroed {
         return false;
-    }
-    if crate::cell::combat::is_dead_state(e.state_field) {
-        return true;
     }
     let Some(suppressed) = space_mgr.zero_health_npc_log.admit(
         npc_id,
