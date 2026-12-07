@@ -13,7 +13,7 @@ Rules for this file:
 | # | Scenario | Stage 1 Research complete | Stage 2 Original asset verified | Stage 3 Original behaviour statically verified | Stage 4 Implementation complete | Stage 5 Automated tests passed | Stage 6 Offline package validation passed | Stage 7 Client patch successfully loaded | Stage 8 Deployed to the test environment | Stage 9 Actual gameplay observed | Stage 10 Manual UAT accepted | Test | Packet that adds the test | Lab row |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | 1 | Passive NPC becoming aggressive |  |  |  |  |  |  |  |  |  |  | cimmeria_cell_combat::cell::service::npc_ai::idle_aggro::tests::proximity_aggro_on_a_player_logs_unannounced_combat_once (log row only); cimmeria_cell_combat::cell::service::npc_ai::detector_tests::target_update::aggro_sends_one_target_update_naming_the_player | - | V05-1 |
-| 2 | Appropriate aggro animation and sound |  |  |  |  |  |  |  |  |  |  | none yet | NM-S02 | V05-1 |
+| 2 | Appropriate aggro animation and sound |  |  |  |  |  |  |  |  |  |  | cimmeria_cell::cell::service::tests::npc_ai::aggro_presentation::fires_once_on_entering_combat (NM-S03b #2262); cimmeria_cell::cell::service::tests::npc_ai::aggro_presentation::never_repeats_per_tick; cimmeria_cell::cell::service::tests::npc_ai::aggro_presentation::resets_when_combat_ends; cimmeria_cell_catalog::cell::spawner::tests::live_db_aggro_presentation::live_db_aggro_rows_resolve (NM-S03c #2267, seed only); cimmeria_cell_catalog::cell::spawner::tests::live_db_aggro_presentation::live_db_aggro_rows_are_hostile_humanoids (seed only) | NM-S03b, NM-S03c (both Done); NM-S04a | NM-V14; V05-1 |
 | 3 | Weapon preparation |  |  |  |  |  |  |  |  |  |  | none yet | NM-A02 | V01-1 |
 | 4 | Standing turns |  |  |  |  |  |  |  |  |  |  | none yet | NM-T05 | V07-1; V07-2; V07-3 |
 | 5 | Animated turns during movement |  |  |  |  |  |  |  |  |  |  | none yet | NM-T05 | V07-8; V07-9 |
@@ -38,9 +38,9 @@ Rules for this file:
 | 24 | Cover behaviour |  |  |  |  |  |  |  |  |  |  | cimmeria_cell_catalog::cell::spawner::worlds::live_db_tests::live_db_debug_area_world_respawners_and_cover_are_seeded (seed only); cimmeria_cell_combat::cell::abilities::damage_apply::cover_tests::cover_scales_a_damage_script; cimmeria_cell_combat::cell::service::npc_ai::detector_tests::cover_cadence::a_cover_pick_facing_away_installs_the_route_and_drops_the_launch | - | V02-3 |
 | 25 | Multiple NPC attackers |  |  |  |  |  |  |  |  |  |  | none yet | none: no packet owns it yet | none |
 | 26 | Multiple independent players |  |  |  |  |  |  |  |  |  |  | none yet | NM-B08 | V06-1; V06-2 |
-| 27 | First-hit ownership |  |  |  |  |  |  |  |  |  |  | none yet | NM-O03 | V06-1; V06-2 |
+| 27 | First-hit ownership |  |  |  |  |  |  |  |  |  |  | none yet | NM-O03 (Done #2272, #2273; TEST ONLY / NOT TESTED LIVE) | V06-1; V06-2 |
 | 28 | Grey health-bar presentation for another player's claimed NPC |  |  |  |  |  |  |  |  |  |  | none yet | NM-O05 | V06-1; V06-4 |
-| 29 | Final-blow ownership protection |  |  |  |  |  |  |  |  |  |  | none yet | NM-O03 | V06-3 |
+| 29 | Final-blow ownership protection |  |  |  |  |  |  |  |  |  |  | none yet | NM-O03 (Done #2272, #2273; TEST ONLY / NOT TESTED LIVE) | V06-3 |
 | 30 | Loot entitlement |  |  |  |  |  |  |  |  |  |  | cimmeria_cell_catalog::cell::spawner::tests::live_db_castle_loot::live_db::castle_live_db_hostile_loot_drops_sometimes_and_only_useful_items (drop table only) | - | V06-3 |
 | 31 | Combat reset |  |  |  |  |  |  |  |  |  |  | cimmeria_cell_combat::cell::combat::engage_music::tests::reset_and_reaggro_pairs_in_order (music only) | - | V02-4; V05-7 |
 | 32 | Leash |  |  |  |  |  |  |  |  |  |  | cimmeria_cell_combat::cell::service::npc_ai::detector_tests::leash::the_leash_snap_reports_its_jump_and_the_stale_path; cimmeria_cell_combat::cell::combat::threat::aggro::tests::leash_distance_is_50 | - | V02-4; V07-11; V05-7 |
