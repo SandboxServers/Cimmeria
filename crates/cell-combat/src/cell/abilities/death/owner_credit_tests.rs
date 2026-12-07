@@ -343,3 +343,47 @@ async fn a_kill_with_no_ownership_state_keeps_the_killing_blow_rule() {
     let grants = kill(&mut mgr, mob, ATTACKER).await;
     assert_eq!(grants, vec![(ATTACKER, MOB_XP)]);
 }
+
+/// Item 14: a pet's killing blow scales only the pet owner's share, here the
+/// killer's. Base 50 over three recipients is 16 each; 16 x 0.4 rounds to 6 for
+/// the killer, and the two members stay at 16. Scaling every share makes the
+/// member assertions fail.
+#[tokio::test]
+async fn pet_scale_applies_only_to_the_killing_blow_share() {
+    let (mut mgr, mob) = world();
+    let pet = mgr
+        .spawn_pet_from_template(OWNER, PET_FIXTURE_TEMPLATE_ID, 2826)
+        .expect("fixture: the pet spawns");
+    form_squad(&mut mgr, OWNER_PID, &[MATE_PID, THIRD_PID]);
+    owner_hold(&mut mgr, mob, &[]);
+    mgr.get_entity_mut(pet)
+        .unwrap()
+        .extensions
+        .get_mut::<PetState>()
+        .unwrap()
+        .transfer_xp = 0.4;
+    let grants = kill(&mut mgr, mob, pet).await;
+    assert_eq!(grants, vec![(OWNER, 6), (MATE, 16), (THIRD, 16)]);
+}
+
+/// Item 14: a pet kills the owner's hold, and the pet's owner is outside the
+/// credit set. Only the killing blow's share scales, so the owner and the
+/// member both stay unscaled and split 50 as 25 each. Scaling every share by
+/// the pet's 0.4 would pay the owner 10 and fails this test.
+#[tokio::test]
+async fn pet_owner_who_is_not_killer_gets_an_unscaled_share() {
+    let (mut mgr, mob) = world();
+    let pet = mgr
+        .spawn_pet_from_template(ATTACKER, PET_FIXTURE_TEMPLATE_ID, 2826)
+        .expect("fixture: the pet spawns");
+    form_squad(&mut mgr, OWNER_PID, &[MATE_PID]);
+    owner_hold(&mut mgr, mob, &[]);
+    mgr.get_entity_mut(pet)
+        .unwrap()
+        .extensions
+        .get_mut::<PetState>()
+        .unwrap()
+        .transfer_xp = 0.4;
+    let grants = kill(&mut mgr, mob, pet).await;
+    assert_eq!(grants, vec![(OWNER, MOB_XP / 2), (MATE, MOB_XP / 2)]);
+}
