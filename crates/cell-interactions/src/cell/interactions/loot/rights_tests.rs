@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use cimmeria_cell_world::cell::ownership::LootRights;
 use cimmeria_entity::cell_entity::{LootItem, NpcInteractionType};
+use cimmeria_wire::cell::chat::{serialize_on_player_communication, CHAN_FEEDBACK};
 use cimmeria_wire::cell::client_methods::communicator::ON_PLAYER_COMMUNICATION;
 use tokio::sync::mpsc;
 
@@ -241,5 +242,96 @@ async fn an_eligible_player_opens_the_corpse() {
         mgr.get_entity(1).and_then(|e| e.looting_entity),
         Some(npc),
         "an eligible player opens the corpse"
+    );
+}
+
+/// Round Robin: the corpse's only item is dealt to player 43 and player 42 (also
+/// eligible) presses inside the reservation. The press gets one feedback line
+/// that says the rest is reserved, and no loot window. Reverting the
+/// `reserved_for_others` branch of `refusal` makes the press open an empty window
+/// and the line never arrives (NM-O06c, D-NM76).
+#[tokio::test]
+async fn an_eligible_looter_with_nothing_left_is_told_why() {
+    let (mut mgr, npc) = corpse_with_rights(&[42, 43], &[(1, 43)]);
+    if let Some(corpse) = mgr.get_entity_mut(npc) {
+        corpse.loot.retain(|li| li.index == 1);
+        corpse.interaction_type = Some(NpcInteractionType::Loot);
+    }
+    mgr.get_entity_mut(1).unwrap().looting_entity = None;
+
+    let (tx, mut rx) = mpsc::channel(16);
+    handle_interact(1, npc, &tx, &mut mgr).await;
+
+    let sent = queued_methods(&mut rx);
+    let feedback: Vec<Vec<u8>> = sent
+        .iter()
+        .filter_map(|m| match m {
+            CellToBaseMsg::EntityMethodCall {
+                method_index, args, ..
+            } if *method_index == ON_PLAYER_COMMUNICATION => Some(args.clone()),
+            _ => None,
+        })
+        .collect();
+    let expected = serialize_on_player_communication(
+        "SYSTEM",
+        0,
+        CHAN_FEEDBACK,
+        super::rights_gate::RESERVED_FOR_OTHERS_LINE,
+    );
+    assert_eq!(
+        feedback,
+        vec![expected],
+        "exactly one feedback line says the rest is reserved"
+    );
+    assert!(
+        !sent.iter().any(|m| matches!(
+            m,
+            CellToBaseMsg::EntityMethodCall { method_index, .. }
+                if *method_index == crate::mercury::method_idx::ON_LOOT_DISPLAY
+        )),
+        "nothing is left to show, so no loot window opens"
+    );
+}
+
+/// The same corpse once the 30 s reservation has run out: the item is open to
+/// everyone eligible, so the press opens the window and says nothing about
+/// reservation. Reverting the `reserved_for_others` branch of `refusal` changes
+/// nothing here; this guards the open path (NM-O06c, D-NM76).
+#[tokio::test]
+async fn after_the_reservation_the_item_opens_normally() {
+    let (mut mgr, npc) = corpse_with_rights(&[42, 43], &[(1, 43)]);
+    if let Some(corpse) = mgr.get_entity_mut(npc) {
+        corpse.loot.retain(|li| li.index == 1);
+        corpse.interaction_type = Some(NpcInteractionType::Loot);
+        if let Some(rights) = corpse.extensions.get_mut::<LootRights>() {
+            rights.stamped_at = Instant::now() - Duration::from_secs(60);
+        }
+    }
+    mgr.get_entity_mut(1).unwrap().looting_entity = None;
+
+    let (tx, mut rx) = mpsc::channel(16);
+    handle_interact(1, npc, &tx, &mut mgr).await;
+
+    let sent = queued_methods(&mut rx);
+    assert!(
+        sent.iter().any(|m| matches!(
+            m,
+            CellToBaseMsg::EntityMethodCall { method_index, .. }
+                if *method_index == crate::mercury::method_idx::ON_LOOT_DISPLAY
+        )),
+        "the item is open, so the loot window opens"
+    );
+    assert!(
+        !sent.iter().any(|m| matches!(
+            m,
+            CellToBaseMsg::EntityMethodCall { method_index, .. }
+                if *method_index == ON_PLAYER_COMMUNICATION
+        )),
+        "no refusal line once the reservation has run out"
+    );
+    assert_eq!(
+        mgr.get_entity(1).and_then(|e| e.looting_entity),
+        Some(npc),
+        "the eligible player opens the corpse"
     );
 }
