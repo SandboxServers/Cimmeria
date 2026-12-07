@@ -8,7 +8,7 @@
 //! `docs/analysis/npc-combat-master/worknotes/nm-b16b-collision.md`. Reverting
 //! nothing: this file adds tests only, so removing it removes the cases.
 
-use std::time::Instant;
+use std::time::Duration;
 
 use tokio::sync::mpsc;
 
@@ -16,8 +16,9 @@ use super::super::PLAYER;
 use super::collision_edges::{
     assert_harness, pairs, table, COMBINED_RADII, R82, R_OTHER, TITAN_BODY,
 };
-use super::convergence_investigation::{gap, launched, pit, place, pos, BASE};
+use super::convergence_investigation::{gap, pit, place, pos, BASE};
 use super::scavdog_speed_investigation::DOG_TEMPLATE;
+use super::separation::decide;
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 use crate::cell::spawner::load_spawn_templates;
@@ -32,8 +33,8 @@ const PLAYER_STEP: f32 = 0.6;
 const PER_AI: u32 = 10;
 const TEN_S: u32 = 100;
 
-/// One movement tick of a run: whether the AI half ran, whether the first id has
-/// a launched ability, its distance to the player and, with a second id, the
+/// One movement tick of a run: whether the AI half ran, whether the first id
+/// launched in that AI half, its distance to the player and, with a second id, the
 /// distance between the two ids.
 #[derive(Debug, Clone, Copy)]
 struct Sample {
@@ -45,8 +46,9 @@ struct Sample {
 
 /// Run `ticks` movement ticks over `ids`. The player steps `away` metres straight
 /// away from `ids[0]` on each tick (0 keeps it still). Every `per_ai`th tick runs
-/// the AI half, as `separation.rs` `decide` does (copied so `separation.rs` is
-/// not edited): the AI tick, the aim finish, the warm-up and the drain.
+/// the AI half through `separation::decide` (the AI tick, the aim finish, the
+/// warm-up, the ability reset and the drain), and the make-room cooldown is then
+/// rewound one second, as `separation.rs` `ai_step` does.
 async fn run_ticks(
     mgr: &mut SpaceManager,
     ids: &[u32],
@@ -56,8 +58,6 @@ async fn run_ticks(
     tx: &mpsc::Sender<CellToBaseMsg>,
     rx: &mut mpsc::Receiver<CellToBaseMsg>,
 ) -> Vec<Sample> {
-    let engine = cimmeria_content_engine::chain::ChainEngine::new();
-    let events = crate::cell::content::EngineEvents(&engine);
     let mut out = Vec::new();
     for t in 1..=ticks {
         if away > 0.0 {
@@ -71,23 +71,23 @@ async fn run_ticks(
         }
         crate::cell::service::ticks::npc_movement_tick(mgr);
         let ai = t % per_ai == 0;
-        if ai {
-            crate::cell::service::npc_ai::npc_ai_tick(tx, mgr, &events).await;
-            crate::cell::service::tests::npc_ai::debug_area_combat::aim::finish_aim(
-                tx, mgr, &events,
-            )
-            .await;
+        let flags = if ai {
+            let flags = decide(mgr, ids, tx, rx).await;
             for &id in ids {
-                if let Some(pc) = mgr.get_entity_mut(id).and_then(|e| e.pending_cast.as_mut()) {
-                    pc.fire_at = Instant::now();
+                if let Some(e) = mgr.get_entity_mut(id) {
+                    e.leash.separate_at = e
+                        .leash
+                        .separate_at
+                        .and_then(|at| at.checked_sub(Duration::from_secs(1)));
                 }
             }
-            crate::cell::abilities::warmup_tick(tx, mgr, &events).await;
-            while rx.try_recv().is_ok() {}
-        }
+            flags
+        } else {
+            Vec::new()
+        };
         out.push(Sample {
             ai,
-            cast: launched(mgr, ids[0]).is_some(),
+            cast: ai && flags[0],
             to_player: gap(pos(mgr, ids[0]), pos(mgr, PLAYER)),
             pair: ids.get(1).map(|&b| gap(pos(mgr, ids[0]), pos(mgr, b))),
         });
@@ -112,11 +112,12 @@ fn direction_flips(v: &[f32]) -> usize {
     flips
 }
 
-/// Case 1: a Titan and a ScavDog ask the navmesh for the same route (bearing 0,
-/// 8 m from the player). The pit has no doorway, so the flat floor stands in for
-/// the gap: UNRESOLVED for a real doorway. `find_path` takes the entity id and
-/// the two points, and no body radius, so the route is the same for any body
-/// (STRONGLY INFERRED from the signature). Reverting nothing (no runtime change).
+/// Case 1: a Titan (bearing 90) and a ScavDog (bearing 270), 8 m from the player,
+/// ask the navmesh for mirror-image routes of equal length to a goal 8 m past the
+/// player. The pit has no doorway, so the flat floor stands in for the gap:
+/// UNRESOLVED for a real doorway. `find_path` takes the entity id and the two
+/// points, and no body radius, so the route is the same for any body (STRONGLY
+/// INFERRED from the signature). Reverting nothing (no runtime change).
 #[tokio::test]
 async fn live_db_collision_nav_route_titan_and_dog() {
     let pool = require_db_or_skip!();
@@ -172,24 +173,33 @@ async fn live_db_collision_titan_radius_against_reach() {
     let samples = run_ticks(&mut mgr, &[BASE], 20 * PER_AI, PER_AI, 0.0, &tx, &mut rx).await;
     let min_gap = samples.iter().map(|s| s.to_player).fold(f32::MAX, f32::min);
     let first_cast = samples.iter().find(|s| s.cast).map(|s| s.to_player);
+    // `decide` clears the abilities after each AI tick, so the launched id is not
+    // readable after the run: the known abilities and their `max_range` are printed.
+    let mut known = mgr.get_entity(BASE).unwrap().abilities.known_ability_ids();
+    known.sort_unstable();
+    let ranges: Vec<(i32, Option<f32>)> = known
+        .iter()
+        .map(|a| (*a, mgr.ability_defs.get(a).map(|d| d.max_range)))
+        .collect();
     eprintln!(
         "NM-B16b titan_reach min_gap={min_gap:.2} body={TITAN_BODY:.2} sum_radii={:.2} \
-         inside_body={} first_cast_gap={first_cast:?}",
+         inside_body={} first_cast_gap={first_cast:?} known_ability_max_range={ranges:?} \
+         melee_reach={:?}",
         TITAN_BODY + R_OTHER,
-        min_gap < TITAN_BODY
+        min_gap < TITAN_BODY,
+        mgr.npc_melee_reach.get(&TITAN)
     );
     if let Some(g) = first_cast {
-        eprintln!(
-            "NM-B16b titan_reach hits_from_outside_body={}",
-            g > TITAN_BODY
-        );
+        eprintln!("NM-B16b titan_reach launch_outside_body={}", g > TITAN_BODY);
     }
     assert_harness(&mgr, &[BASE], start);
 }
 
-/// Case 3: a Jaffa (82) starts 10 m from a player who kites straight away at 6.0
-/// m/s for 10 s, one movement tick per 100 ms and an AI tick every 10th (as D46a
-/// E1). Records the gap at each AI tick and whether the last five ticks sit in
+/// Case 3: a Jaffa (82) starts 10 m from a player (bearing 315 from the Jaffa) who
+/// kites straight away at 6.0 m/s for 10 s, one movement tick per 100 ms and an AI
+/// tick every 10th (as D46a E1). The flee line is checked on the navmesh at its
+/// 60 m end, a harness fact. Records the gap and the
+/// Jaffa's own move at each AI tick and whether the last five ticks sit in
 /// 7 +- 1.5 m, the D46a stall. The player moves, so `assert_harness` is not used.
 /// Reverting nothing (no runtime change).
 #[tokio::test]
@@ -199,7 +209,24 @@ async fn live_db_collision_jaffa_moving_target_pursuit() {
     let Some(mut mgr) = pit(&pool).await else {
         return;
     };
-    place(&mut mgr, &templates[&JAFFA], 0, 0.0, 10.0);
+    place(&mut mgr, &templates[&JAFFA], 0, 315.0, 10.0);
+    let jaffa0 = pos(&mgr, BASE);
+    let p0 = pos(&mgr, PLAYER);
+    let (dx, dz) = (p0.0 - jaffa0.0, p0.1 - jaffa0.1);
+    let len = dx.hypot(dz).max(f32::EPSILON);
+    let floor = mgr.get_entity(PLAYER).unwrap().position.y;
+    let end = (
+        p0.0 + dx / len * PLAYER_STEP * TEN_S as f32,
+        p0.1 + dz / len * PLAYER_STEP * TEN_S as f32,
+    );
+    let end_on_mesh = mgr
+        .get_navmesh_height(PLAYER, end.0, floor, end.1)
+        .is_some();
+    eprintln!("NM-B16b pursuit flee_end_on_mesh={end_on_mesh}");
+    assert!(
+        end_on_mesh,
+        "harness: the 60 m flee line ends on the navmesh"
+    );
     let (tx, mut rx) = mpsc::channel::<CellToBaseMsg>(65_536);
     let samples = run_ticks(&mut mgr, &[BASE], TEN_S, PER_AI, PLAYER_STEP, &tx, &mut rx).await;
     let gaps: Vec<f32> = samples
@@ -210,6 +237,10 @@ async fn live_db_collision_jaffa_moving_target_pursuit() {
     for (k, g) in gaps.iter().enumerate() {
         eprintln!("NM-B16b pursuit ai_tick={} gap={g:.2}", k + 1);
     }
+    eprintln!(
+        "NM-B16b pursuit jaffa_moved={:.2}",
+        gap(pos(&mgr, BASE), jaffa0)
+    );
     let tail = &gaps[gaps.len() - 5..];
     let stalled = tail.iter().all(|g| (5.5..=8.5).contains(g));
     eprintln!("NM-B16b pursuit tail_in_7_pm_1_5={stalled}");

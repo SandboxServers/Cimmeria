@@ -39,7 +39,7 @@ pub(super) async fn ai_step(
 /// The AI half of a step, as `convergence_investigation::run()` does it: one AI
 /// tick, the aim gate, the warm-up and the ability reset. Returns whether each id
 /// launched in this tick. Without the movement ticks it is the in-flight check.
-async fn decide(
+pub(super) async fn decide(
     mgr: &mut SpaceManager,
     ids: &[u32],
     tx: &mpsc::Sender<CellToBaseMsg>,
