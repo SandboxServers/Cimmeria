@@ -104,7 +104,7 @@ Two map-level combat events exist: `SeqEvent_CombatStateChanged` and `SeqEvent_H
 | `GLB_Components.upk` | `MOB_StraegisBeacon` in the component registry | `confirmed original asset` |
 | `KIS-abilities_straegis.upk` | Only `KIS-SA_Beam_Source` (20 exports); no Beacon name | `confirmed missing from the inspected sources` |
 | `Cine-Marsh_Straegis.upk` | 2 exports: an `ObjectRedirector` and a `TextureMovie` (Bink video); no Kismet | `confirmed missing from the inspected sources` |
-| `VFX-AgnosEnergyMob.upk` | `AGN-EC2_Skysummon00`, an Agnos effect unrelated to Straegis | not a hit |
+| `VFX-AgnosEnergyMob.upk` | `AGN-EC2_Skysummon00`, an Agnos effect unrelated to Straegis | `n/a` |
 
 ### 5.1 Sockets the Beacon sets attach to
 
