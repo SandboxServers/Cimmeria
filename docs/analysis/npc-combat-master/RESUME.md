@@ -17,11 +17,11 @@ Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md). Late
 3. A6-3: NM-O06h, then O06c, O06d, O06e, O06f; NM-D46a any time (the ScavDog chase mechanism comes first).
 4. A6-4: NM-S04a, B16a then B16b, E25.
 5. A6-5 gated: D46b (after D46a), O06a and O06b (owner answers), O06g, D28 and E08 re-specs.
-6. Lab (ask the user first, one run each, lease, C19 headers): V05-3, V06 (approved in principle), V14, V15, then V02, V12.
+6. Lab (ask the user first, one run each, lease, C19 headers): V05-3, V06 (agreed as separate later runs), V14, V15, then V02, V12.
 
 ## Owner batch
 
-Answered 2026-12-06: OD-8 (ten dispositions), AD5-2.1..2.6, D-NM62 ((d) now, (a) and (b) conditional, (c) declined), V05-3 and V06 in principle. Open, in order: OD-9 go per run; C2 key (maintainer); D-NM75; D-NM74; D-NM61; D-NM80; AD5-3 after listening; OD-6 for 019 and 020. Ranked table: [README § Owner decisions](README.md#owner-decisions-ranked-by-packets-unblocked).
+Answered 2026-12-06: OD-8 (ten dispositions), AD5-2.1..2.6, D-NM62 ((d) now, (a) and (b) conditional, (c) declined), V05-3 and V06 as separate later runs. Open, in order: OD-9 go per run; C2 key (maintainer); D-NM75; D-NM74; D-NM61; D-NM80; AD5-3 after listening; OD-6 for 019 and 020. Ranked table: [README § Owner decisions](README.md#owner-decisions-ranked-by-packets-unblocked).
 
 ## Standing rules
 

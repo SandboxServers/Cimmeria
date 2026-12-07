@@ -412,7 +412,7 @@ Merged on main since `af47a9ada` (#2209), all `TEST ONLY / NOT TESTED LIVE` unle
 
 - #2204 is the V00 results record; the C14a seed rows are on main through #2132 (`59dfbabc0`), so the lines that say so stay as written.
 - The per-item `RQ-` blocks above were not re-graded in this pass: the queue owner (NM-Q02) adds blocks for the packets above that reach a tester. Nothing merged here is deployed, and none is in `v2026-12-01.2`.
-- Lab session 2 (2026-12-06, results files outside git) graded nothing as Pass for a tester batch: patch 020 L6 FAIL (STRONGLY INFERRED), Beacon 08a UNRESOLVED, aggro cue G3-1..4 NOT TESTED, G3-5 UNRESOLVED.
+- Lab session 2 (2026-12-06, results files outside git) graded nothing as Pass for a tester batch: patch 020 drew a placeholder cube (L6 FAIL as drawn; cause STRONGLY INFERRED), Beacon 08a UNRESOLVED, aggro cue G3-1..4 NOT TESTED, G3-5 UNRESOLVED.
 - No batch is `batch-ready`. The C17 stage columns are not filled by this section.
 
 ## Proposed batches
