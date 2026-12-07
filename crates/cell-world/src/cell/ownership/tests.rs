@@ -284,3 +284,35 @@ fn xp_shares_owner_absent_splits_among_members() {
     };
     assert!(xp_shares(100, &none).is_empty());
 }
+
+/// Item 4 remainder: base 100 over three recipients is 33 each, so 99 is paid
+/// and the remainder of 1 is dropped. Rounding the share up (`div_ceil`) makes
+/// this fail: each share would be 34 and 102 would be paid.
+#[test]
+fn xp_split_floors_and_drops_the_remainder() {
+    let set = CreditSet {
+        owner: Some((1, 10)),
+        members: vec![(2, 20), (3, 30)],
+        contributors: vec![],
+    };
+    let shares = xp_shares(100, &set);
+    assert_eq!(shares, vec![(1, 33), (2, 33), (3, 33)]);
+    let paid: u64 = shares.iter().map(|&(_, xp)| xp).sum();
+    assert_eq!(paid, 99, "the remainder of 1 is dropped, not paid");
+}
+
+/// Item 4 order: the owner's share comes first, then the members in the order
+/// they are listed (by player_id). A change that puts a member before the
+/// owner makes the entity order assertion fail.
+#[test]
+fn xp_split_owner_first_then_members() {
+    let set = CreditSet {
+        owner: Some((1, 10)),
+        members: vec![(3, 30), (2, 20)],
+        contributors: vec![],
+    };
+    let shares = xp_shares(90, &set);
+    let eids: Vec<u32> = shares.iter().map(|&(eid, _)| eid).collect();
+    assert_eq!(eids, vec![1, 3, 2]);
+    assert!(shares.iter().all(|&(_, xp)| xp == 30));
+}
