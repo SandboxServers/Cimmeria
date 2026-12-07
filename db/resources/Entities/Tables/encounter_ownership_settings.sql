@@ -2,8 +2,8 @@
 -- Encounter ownership settings: the expiry and range of an NPC's encounter
 -- ownership (NM-O03b; OWNER DECISION D-NM63 item 9, D-NM66 PROPOSAL; packet
 -- docs/analysis/npc-combat-master/work-packets-o03.md § NM-O03b). One row
--- (id = 1) holds the expiry in seconds and the range in metres. A missing row
--- makes the loader use 30 s and 150 m, with a WARN.
+-- (id = 1) holds the expiry in seconds, the range in metres and the loot reservation
+-- in seconds (D-NM76/D-NM78). A missing row makes the loader use 30 s, 150 m and 30 s, with a WARN.
 -- The loader is
 -- crates/cell-catalog/src/cell/spawner/encounter_ownership.rs.
 --

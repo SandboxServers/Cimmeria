@@ -312,7 +312,7 @@ Match the `CREATE TABLE` style of the neighbouring `Entities/Tables/npc_melee_re
 
 ### NM-O03b Ownership settings seed and loader
 
-- `Host: windows`. Agent: packet-coder. Wave: O1. Same branch and worktree, after O03a. Commit subject: `feat(npc): encounter ownership settings seed and loader (NM-O03b)`. Test type: live-DB plus unit. Report: `...\nm-o03\.claude\reports\npc-combat-master\NM-O03b-coder.md`.
+- `Host: windows`. Agent: packet-coder. Wave: O1. Same branch and worktree, after O03a. Commit subject: `feat(npc): encounter ownership settings seed and loader (NM-O03b)`. Test type: live-DB plus unit. Report: `...\nm-o03\.claude\reports\npc-combat-master\NM-O03b-coder.md`. Schema extended by NM-O06h with `loot_reservation_secs` (default 30).
 - Rules: R1-R12.
 - Contract: § 6 "Settings seed shape", `OwnershipSettings`, `OwnershipExceptions`, `ExceptionMode`.
 

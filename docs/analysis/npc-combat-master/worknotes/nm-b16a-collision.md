@@ -1,4 +1,4 @@
-# NM-B16a collision edge cases: worknote (part 1, review fix 1)
+# NM-B16a collision edge cases: worknote (part 1)
 
 > Type: worknote. Audience: architect, packet-reviewer. Packet: NM-B16a (wave A6-4). TEST ONLY / investigation, NOT TESTED LIVE. The bodies are RECONSTRUCTED (D-NM31). No runtime change; no fix made (B16a-2).
 

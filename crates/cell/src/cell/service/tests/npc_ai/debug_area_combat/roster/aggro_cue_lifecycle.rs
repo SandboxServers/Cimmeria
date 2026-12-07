@@ -168,7 +168,7 @@ async fn leash_then_reengage_sends_once_more(pool: &sqlx::PgPool, template: i32)
 
 /// A dead NPC sends no cue on the kill or the two ticks after it. Not run as a
 /// revert: nothing here shows the dead-state skip is what keeps it silent. The
-/// forced-Fighting corpse is a separate ignored finding, see
+/// forced-Fighting corpse is covered by a separate un-ignored test (NM-S04b), see
 /// `corpse_forced_to_fighting_sends_none`.
 async fn death_sends_none_after(pool: &sqlx::PgPool, template: i32) {
     let (mut mgr, seq) = setup(pool, template).await;
