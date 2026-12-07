@@ -26,12 +26,12 @@ Each run prints one table with a line per pair: `start` (distance before the fir
   - holder moved: 0.00 m
   - closest over the run: 0.35 m, pair 0-1, step 1 (equal to its start)
 - Run B (holder id 2, index 2):
-  - pair 0-1 (melee-melee): start 0.69, final 1.30
-  - holder-melee pairs 0-2 and 1-2: start 0.35 each, final 2.23 and 3.19
+  - pair 0-1 (melee-melee): start 0.69, final 1.30 in two runs and 1.66 in two others (same code)
+  - holder-melee pairs 0-2 and 1-2: start 0.35 each, final 2.23 or 1.62 (pair 0-2) and 3.19 or 2.99 (pair 1-2), differing between runs of the same code
   - holder moved: 1.94 m
   - closest over the run: 0.35 m, pair 0-2, step 1 (equal to its start)
 - Expected (D-NM31, B04): no pair closer than 1.0 m at any step.
-- Verdict: **finding**. The 0.35 m minimum in both runs is the setup: the holder and each melee Jaffa stand 10 degrees apart at 2 m (2 * 2 * sin 10 degrees is 0.69 m for the melee pair at 20 degrees; 0.35 m for each holder-melee pair). It is not created by separation, and both overlapping pairs end clear. The push question is answered for the mobile-holder model only: when the holder has the highest id, the two lower-id melee Jaffa push it 1.94 m off its slot (run B); when it has the lowest id, it is not pushed (run A, 0.00 m). The real cover-slot holder is **UNRESOLVED**.
+- Verdict: **finding**. The 0.35 m minimum in both runs is the setup: the holder and each melee Jaffa stand at 2 m (each holder-melee pair is 10 degrees apart: 2 * 2 * sin 5 degrees = 0.35 m; the melee pair is 20 degrees apart: 2 * 2 * sin 10 degrees = 0.69 m). It is not created by separation, and both overlapping pairs end clear. The push question is answered for the mobile-holder model only: when the holder has the highest id, the two lower-id melee Jaffa push it 1.94 m off its slot (run B); when it has the lowest id, it is not pushed (run A, 0.00 m). The real cover-slot holder is **UNRESOLVED**.
 
 ## Case 3: Titan (79) with two Jaffa (82)
 
@@ -40,9 +40,9 @@ Each run prints one table with a line per pair: `start` (distance before the fir
   - Titan to Jaffa 1 (pair 0-1): start 3.72, final 5.16, against a 4.70 m sum
   - Titan to Jaffa 2 (pair 0-2): start 3.72, final 5.16, against a 4.70 m sum
   - Jaffa to Jaffa (pair 1-2): start 3.00, final 1.00, against a 1.00 m sum
-  - closest over the run: 1.00 m, pair 1-2, step 2 (the Jaffa pair closed to its sum and did not go below it)
+  - closest over the run: 1.00 m, pair 1-2, step 2 (the Jaffa pair closed to 1.00 at two decimals (the sum; whether it is under 1.00 by less than 0.005 is not recorded) and did not go below it)
 - Expected (D-NM31, B04): each pair clear of its own radii sum.
-- Verdict: **OK** for the final state. The Jaffa pair sits exactly at its sum from step 2; it is the pair to watch in a longer run.
+- Verdict: **OK** for the final state; start 3.72 is under the sum, so the Titan pairs began overlapping and ended clear. The Jaffa pair sits exactly at its sum from step 2; it is the pair to watch in a longer run.
 
 ## Case 4: pet and second player in the melee ring
 
@@ -61,6 +61,8 @@ Each run prints one table with a line per pair: `start` (distance before the fir
 ## Summary
 
 - Findings for the architect: 2 (case 2: the 0.35 m overlap is setup, and a holder with the highest id is pushed 1.94 m; case 4: overlapping NPCs stay at 0.17 m from the pet and the second player because neither is a separation neighbour).
+- Case 2 run B final distances vary between runs of the same code: finals 1.30 / 2.23 / 3.19 in two runs and 1.66 / 1.62 / 2.99 in two others (cause not investigated). The 1.94 m holder push, the starts and the closest pair are the same in all four.
+- Case 1 final distances also vary between runs: 2.38 / 1.04 / 1.46 in three runs and 1.46 / 1.97 / 3.11 in one. The closest 0.52 m at step 1 and the verdict are the same in all four.
 - UNRESOLVED: `walk_to_cover_slot` for a real cover holder (case 2); a true navmesh corner (case 1).
 - No fix made (B16a-2). The tests assert only harness facts: entities on the map and the still player unmoved.
 - Test run: `live_db_collision_*`, 4 passed (live-DB lane, `sgw_nm_b16a`), run with `--no-capture`.
