@@ -47,7 +47,7 @@ None is built. Each lists evidence, label, what it changes, and whether it needs
 ### D-NM62 (b): wake on aggro
 
 - **What.** When a player enters combat range, play the wake effect (set 1502, `Str-Beaconactivate`; set 1506 `Str-Beaconheart` only if the owner wants the heart effect) once, never set 1505 (the death burst) or 1504 (deactivate), so the Beacon visibly comes alive.
-- **Evidence.** Sets 1502-1506 exist (ORIGINAL CLIENT VERIFIED); only 1502 is a wake effect. What starts them is UNRESOLVED (map Kismet not read, [beacon-encounter.md](../re/beacon-encounter.md) UNRESOLVED table), so aggro as the trigger is RECONSTRUCTED.
+- **Evidence.** Sets 1502-1506 exist (ORIGINAL CLIENT VERIFIED); only 1502 is a wake effect. What starts them is UNRESOLVED (map Kismet read by NM-D47: no trigger, [beacon-map-kismet.md](../re/beacon-map-kismet.md)), so aggro as the trigger is RECONSTRUCTED.
 - **Changes.** Needs the NM-S03b aggro-cue mechanism and an established route to the client (the same open question as D-NM61). One row in the aggro table.
 - **Client patch.** No, if the route in D-NM61 is established; otherwise the row waits.
 
@@ -87,3 +87,4 @@ NM-V10 re-arms a selected Beacon in memory with `/gmsetmobabilityset 386` (`crat
 ## 7. Documentation debt
 
 - Whether map Kismet places the pillar on Beacons, and what starts the wake cycle, is `not-searched-exhaustively` ([beacon-encounter.md](../re/beacon-encounter.md)). A search of the compressed maps would turn proposals (a) and (b) from RECONSTRUCTED into evidence or rule them out.
+- Answers the bullet above: NM-D47 searched every cooked map: no map Kismet places a Beacon or sends a Beacon set, so the triggers were most likely server-driven, STRONGLY INFERRED, and stay RECONSTRUCTED ([beacon-map-kismet.md](../re/beacon-map-kismet.md)).
