@@ -27,7 +27,7 @@ Key: **Row** = one fact. **Src** = the file (and line) the fact comes from. Repo
 | Faction and alignment | Faction 10, alignment 0 (seed). The original values are not compared here | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
 | Stance and reach | BodyStances[0] = Combat 0, MeleeDistance 0, Weapon 0; 1433 and 983 have MinRange 0, MaxRange 0; no client reach value, any server reach is RECONSTRUCTED; what the client does with MeleeDistance is UNRESOLVED | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 4 and § 7 answer 3 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
 | Server melee reach | `npc_melee_reach` row `(76, 3.61, 0.46)` (NM-B04b): effective reach 4.07 m, body radius 0.46 m, chase route goal 1.0 m. It was 3.0 m (`NPC_MELEE_RANGE`) before NM-B04b gave the template a row. No investigation test places the ScavDog; the 3.0 m spacing pins cover 71, 73, 74, 75 and 82 and are the step-3 tick sample inside each body's reach (NM-B11 FU-1). Any NM-D25 spacing pin uses 4.07 m. TEST ONLY / NOT TESTED LIVE | `db/resources/Entities/Seed/npc_melee_reach.sql`; `registry/body-dimensions.md` (reach RECONSTRUCTED, radius STRONGLY INFERRED) | CURRENT CIMMERIA IMPLEMENTATION |
-| Use cover, `CombatStance`, `minIdealRange`, `maxIdealRange` | Not researched in this packet | — | Not researched: NM-B14 (role table) |
+| Use cover, `CombatStance`, `minIdealRange`, `maxIdealRange` | Not researched in this packet | — | Not researched: proposed packet in NM-D25 W07 (NM-B14 has no ScavDog row) |
 
 ## 2. Appearance and equipment
 
@@ -126,7 +126,7 @@ NM-C16 content search (2026-12-05, audit row 9): `mob_scav.fev` events, `MOB_Sca
 | Walk-run thresholds | Idle below 180 UU/s, walk 180-350, run above 350 (engine defaults) | `re/movement-rotation-integration.md:103`; `registry/turning-creatures.md:118` | STRONGLY INFERRED |
 | Stop behaviour | `stop_npc_movement` then `face_target` at `chase/mod.rs:136-137` and `:376-379` | `re/movement-rotation-integration.md:165, 182` | CURRENT CIMMERIA IMPLEMENTATION |
 | Root motion | `RootBoneOption` absent; `RootMotionMode` not read (U6) | `re/movement-rotation-integration.md:83, 86, 202` | UNRESOLVED |
-| Leash and return | Test scenario only (`registry/test-readiness.md:81`); no leash evidence recorded | `registry/test-readiness.md:81` | Not researched: NM-D25 to list |
+| Leash and return | Test scenario only (`registry/test-readiness.md:81`); no ScavDog-specific original leash evidence. Generic server tests exist in `crates/cell/src/cell/service/tests/npc_ai/leash_reset.rs` (for example `leash_is_measured_on_the_npc_not_the_player`, `template_leash_distance_overrides_the_default`, `no_route_home_snaps_heals_and_idles`, `aggro_leash_loop_is_gone_over_sixty_seconds`); TEST ONLY / NOT TESTED LIVE | `registry/test-readiness.md:81`; `crates/cell/src/cell/service/tests/npc_ai/leash_reset.rs:67-318` | Tests: CURRENT CIMMERIA IMPLEMENTATION, TEST ONLY / NOT TESTED LIVE. Original leash: Not researched (NM-V05 V05-7, W09) |
 | Respawn | works in UAT (Z12 row 9, NF-15 PASS) | `evidence/uat-row-map-3.md:63` | CURRENT CIMMERIA IMPLEMENTATION; class: Current Cimmeria runtime observed (tester's note) |
 
 ### Speed change measured (NM-D45a)
@@ -176,7 +176,7 @@ Each row: evidence, cause if known, fix packet, verification, status. The four o
 | I7 | Ranged hit may not show a hit reaction | `re/oneshot-route.md:106`; `registry/bindings-organic.md:121` | Op 1412 path has no cache; standby edit (a) | NM-V03 probe (per `re/oneshot-route.md:117`) | lab | open (UNRESOLVED) |
 | I8 | Death presentation: animation present in UAT, effects and pose not observed | `evidence/uat-row-map-3.md:62` (Z12 row 8, NF-09 PASS) | Route cited (`registry/bindings-organic.md:122`); effects and pose not observed | NM-V03 family (lab); effect payloads: proposed packet in NM-D25 W05 (NM-C08 is the Jaffa staff pipeline, not this), [NM-D48](../work-packets-ad6.md#nm-d48-scavdog-kd_mob-hit-and-death-payloads) reads the KD_MOB hooks | lab | open (effects and pose not observed) |
 | I9 | No client name; the template is nameless | `entity_templates.sql:169`; `worknotes/nm-d02-log-names.md` § 3 | No client text names the body | none (UNRESOLVED) | none | UNRESOLVED |
-| I10 | Original attack range, cover and role | Not researched | — | NM-B14 (role table, gap row) | — | Not researched |
+| I10 | Original attack range, cover and role | Not researched | — | NM-B14 is Done (#2161) with no ScavDog row; proposed packet in NM-D25 W07 | — | Not researched |
 | I11 | Aggro recognition, leash and return, multiplayer ownership presentation (her § 12.2 list) | Not researched in this packet | — | Aggro half answered by NM-S02 and NM-S03a (section 9); leash NM-V05 V05-7 (W09); ownership presentation NM-O05 and NM-V06 (W11) | lab | open (aggro half answered; leash and ownership not tested) |
 | I12 | Bite animation missing (Z12 row 1) | `evidence/uat-row-map-3.md:55-63` (row 1, NF-07, FAIL) | Not traced in this packet | NM-C14a rows and NM-C14 | NM-V00 V00-1 | open; class: Current Cimmeria runtime observed (tester's note) |
 | I13 | Bite, sound and damage not synchronized (row 4) | `evidence/uat-row-map-3.md:55-63` (row 4, NF-01, FAIL) | Not traced in this packet | NM-C14 | lab | open; class: Current Cimmeria runtime observed (tester's note) |
