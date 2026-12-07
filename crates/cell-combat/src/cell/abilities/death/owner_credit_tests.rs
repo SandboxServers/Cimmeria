@@ -366,15 +366,15 @@ async fn pet_scale_applies_only_to_the_killing_blow_share() {
     assert_eq!(grants, vec![(OWNER, 6), (MATE, 16), (THIRD, 16)]);
 }
 
-/// Item 14: the owner of a pet that did not make the killing blow gets an
-/// unscaled share. ATTACKER, a player with no pet, kills the owner's hold, so
-/// the owner and the member split 50 as 25 each. Applying the pet's 0.4 to any
-/// kill in the owner's name would pay the owner 10 and fails this test.
+/// Item 14: a pet kills the owner's hold, and the pet's owner is outside the
+/// credit set. Only the killing blow's share scales, so the owner and the
+/// member both stay unscaled and split 50 as 25 each. Scaling every share by
+/// the pet's 0.4 would pay the owner 10 and fails this test.
 #[tokio::test]
 async fn pet_owner_who_is_not_killer_gets_an_unscaled_share() {
     let (mut mgr, mob) = world();
     let pet = mgr
-        .spawn_pet_from_template(OWNER, PET_FIXTURE_TEMPLATE_ID, 2826)
+        .spawn_pet_from_template(ATTACKER, PET_FIXTURE_TEMPLATE_ID, 2826)
         .expect("fixture: the pet spawns");
     form_squad(&mut mgr, OWNER_PID, &[MATE_PID]);
     owner_hold(&mut mgr, mob, &[]);
@@ -384,6 +384,6 @@ async fn pet_owner_who_is_not_killer_gets_an_unscaled_share() {
         .get_mut::<PetState>()
         .unwrap()
         .transfer_xp = 0.4;
-    let grants = kill(&mut mgr, mob, ATTACKER).await;
+    let grants = kill(&mut mgr, mob, pet).await;
     assert_eq!(grants, vec![(OWNER, MOB_XP / 2), (MATE, MOB_XP / 2)]);
 }
