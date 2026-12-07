@@ -7,7 +7,7 @@
 //! An assigned item opens to every eligible player once `open_after` has passed
 //! since the rights were stamped. With no squad, the owner alone is eligible.
 //!
-//! OWNER DECISION D-NM63 (items 3, 4 and 17) and D-NM71 (30 s expiry).
+//! OWNER DECISION D-NM63 (items 3, 4 and 17) and D-NM71 (30 s); the hold is the loot reservation, ARCHITECT RULING D-NM78.
 //! RECONSTRUCTED. NOT TESTED LIVE.
 
 use std::collections::{BTreeMap, BTreeSet};
