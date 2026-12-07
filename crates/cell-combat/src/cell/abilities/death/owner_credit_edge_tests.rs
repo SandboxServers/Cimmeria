@@ -32,11 +32,11 @@ const MOB_LEVEL: u32 = 5;
 fn world() -> (SpaceManager, u32) {
     let mut mgr = SpaceManager::new(1);
     mgr.parse_spaces_xml(
-        r#"<?xml version="1.0"?><Spaces><Space WorldName="Castle" Instanced="false" MinX="-800" MaxX="800" MinY="-800" MaxY="800" /></Spaces>"#,
+        r#"<?xml version="1.0"?><Spaces><Space WorldName="Castle" Instanced="false" MinX="-800" MaxX="800" MinY="-800" MaxY="800" /><Space WorldName="Agnos" Instanced="false" MinX="-2400" MaxX="2200" MinY="-3200" MaxY="2800" /></Spaces>"#,
     )
     .unwrap();
     mgr.create_startup_spaces(
-        r#"<?xml version="1.0"?><Spaces><Space WorldName="Castle" /></Spaces>"#,
+        r#"<?xml version="1.0"?><Spaces><Space WorldName="Castle" /><Space WorldName="Agnos" /></Spaces>"#,
     )
     .unwrap();
     seed_pet_template(&mut mgr, PET_FIXTURE_TEMPLATE_ID);
@@ -202,22 +202,26 @@ async fn owner_relog_new_entity_id_keeps_ownership() {
 }
 
 /// Records what happens; no anti-tagging (D-NM81). The owner holds the NPC, a
-/// non-member player hits it, and then the owner leaves the space. The fixture
-/// has no space change, so the owner entity is removed. The kill pays no one
-/// as the owner and at most one recipient, the contributor. Guards the
-/// contributor filter (owner_credit.rs:82-88).
+/// non-member player hits it, and then the owner is online in another space
+/// (Agnos), not the NPC's space. Today the kill pays nobody: the owner is not
+/// in the NPC's space, there is no squad, and a contributor is never paid
+/// outside the Shared mode (D-NM81: no anti-tagging beyond D-NM63). Reverting
+/// `owner_in_space` to always true (`owner_credit.rs:65`) makes the kill pay a
+/// ghost owner and fails the `is_empty` assertion.
 #[tokio::test]
 async fn tag_and_run_owner_leaves_space_then_other_kills() {
     let (mut mgr, mob) = world();
     owner_hold(&mut mgr, mob, &[(ATTACKER, ATTACKER_PID)]);
     mgr.destroy_entity(OWNER);
+    add_pet_owner(&mut mgr, 15, "Agnos", [0.0, 0.0, 0.0], 12);
+    mgr.get_entity_mut(15).unwrap().player_id = Some(OWNER_PID);
     let grants = kill(&mut mgr, mob, ATTACKER).await;
     assert!(
         !grants.iter().any(|&(eid, _)| eid == OWNER),
         "the owner who left pays nothing"
     );
     assert!(
-        grants.len() <= 1 && grants.iter().all(|&(eid, _)| eid == ATTACKER),
-        "at most the contributor is paid, alone"
+        grants.is_empty(),
+        "the owner left, no member is online, and a contributor is not paid: nobody gets XP"
     );
 }
