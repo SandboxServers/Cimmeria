@@ -8,6 +8,8 @@
 use std::collections::{BTreeMap, HashMap};
 use std::time::{Duration, Instant};
 
+#[cfg(test)]
+mod edge_tests;
 mod loot_rights;
 #[cfg(test)]
 mod loot_rights_tests;
