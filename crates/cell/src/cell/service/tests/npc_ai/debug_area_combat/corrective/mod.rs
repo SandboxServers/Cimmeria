@@ -34,6 +34,7 @@ mod scavdog;
 mod sync_by_attack_class;
 mod sync_cadence;
 mod tactical_range;
+mod turn_rows;
 
 /// The NID Guard (template 24) pen in the Z12 reference range.
 pub(super) const NID: (&str, i32) = ("DebugArea_Ref_NID", 24);
