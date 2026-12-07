@@ -7,14 +7,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::{Duration, Instant};
 
 use cimmeria_common::Vector3;
-use cimmeria_entity::abilities::{AbilityDef, EffectDef, RC_HIT, TCM_AE_CONE};
+use cimmeria_entity::abilities::{AbilityDef, EffectDef, RC_HIT};
 use cimmeria_entity::cell_entity::{ActiveEffectInstance, PlayerIdentity};
 use cimmeria_entity::stats::HEALTH;
 use tokio::sync::mpsc;
 
 use super::*;
 use crate::cell::abilities::damage_apply::apply_damage_to_target;
-use crate::cell::abilities::fan_out_cone_effects;
+
 use crate::cell::abilities::rng::pseudo_random_seed;
 use crate::cell::combat::{self, HOSTILE_FACTION};
 use crate::cell::effects::effect_pulse_tick;
@@ -27,10 +27,10 @@ use crate::test_support::{
 };
 
 pub(super) const OWNER: u32 = 20;
-const OWNER_PID: i32 = 900;
+pub(super) const OWNER_PID: i32 = 900;
 const ATTACKER: u32 = 21;
 const ATTACKER_PID: i32 = 901;
-const ABILITY: i32 = 9201;
+pub(super) const ABILITY: i32 = 9201;
 const HIT_EFFECT: i32 = 9202;
 const DOT_EFFECT: i32 = 9203;
 const LOOT_TABLE: i32 = 42;
@@ -87,7 +87,7 @@ pub(super) fn spawn_mob(mgr: &mut SpaceManager) -> u32 {
 
 /// Registers `HIT_EFFECT` with `HealthDamage` `dmg` and an ability that runs
 /// it on hit. Returns the ability.
-fn arm(mgr: &mut SpaceManager, dmg: &str) -> AbilityDef {
+pub(super) fn arm(mgr: &mut SpaceManager, dmg: &str) -> AbilityDef {
     let mut params = std::collections::HashMap::new();
     params.insert("HealthDamage".to_string(), dmg.to_string());
     mgr.effect_defs.insert(
@@ -188,12 +188,12 @@ fn grants(rx: &mut mpsc::Receiver<CellToBaseMsg>) -> Vec<(u32, u64)> {
     out
 }
 
-fn ownership(mgr: &SpaceManager, npc: u32) -> Option<EncounterOwnership> {
+pub(super) fn ownership(mgr: &SpaceManager, npc: u32) -> Option<EncounterOwnership> {
     mgr.get_entity(npc)
         .and_then(|e| e.extensions.get::<EncounterOwnership>().cloned())
 }
 
-fn health(mgr: &SpaceManager, id: u32) -> i32 {
+pub(super) fn health(mgr: &SpaceManager, id: u32) -> i32 {
     mgr.get_entity(id).unwrap().stats.get(HEALTH).unwrap().cur
 }
 
@@ -232,52 +232,6 @@ async fn direct_hit_taps_and_credits_the_hitter() {
         "the hitter is paid the kill: {grants:?}"
     );
     assert_eq!(loot_eligible(&mgr, mob), BTreeSet::from([OWNER_PID]));
-}
-
-/// AoE path: a cone fan-out (`fan_out_cone_effects`) damages a secondary, the
-/// caster is tapped for that secondary once, and the primary, which is outside
-/// the fan-out, is not tapped. Revert proof: removing the `tap_after_hit` call
-/// at `damage_apply/mod.rs:325` leaves the secondary untapped.
-#[tokio::test]
-async fn aoe_hit_taps_the_caster_once() {
-    const CONE_EFFECT: i32 = 9204;
-    let (mut mgr, _pet, primary) = world();
-    let second = spawn_mob(&mut mgr);
-    mgr.get_entity_mut(second).unwrap().position = Vector3::new(6.0, 0.0, 0.0);
-    let params = std::collections::HashMap::from([("HealthDamage".to_string(), "10".to_string())]);
-    mgr.effect_defs.insert(
-        CONE_EFFECT,
-        EffectDef {
-            effect_id: CONE_EFFECT,
-            ability_id: ABILITY,
-            target_collection_method: TCM_AE_CONE.to_string(),
-            tcm_param1: "Medium".to_string(),
-            tcm_param2: "Medium".to_string(),
-            params,
-            ..Default::default()
-        },
-    );
-    let ability = AbilityDef {
-        effect_ids: vec![CONE_EFFECT],
-        ..arm(&mut mgr, "10")
-    };
-    mgr.ability_defs.insert(ABILITY, ability.clone());
-    let (tx, _rx) = mpsc::channel(512);
-    fan_out_cone_effects(OWNER, primary, ABILITY, &Some(ability), &tx, &mut mgr).await;
-    assert!(health(&mgr, second) < 100, "the cone hit landed");
-    assert_held_by(&mgr, second, OWNER);
-    let state = ownership(&mgr, second).unwrap();
-    assert_eq!(state.contributors.len(), 1, "one tap, one contributor");
-    let loss = 100 - health(&mgr, second);
-    let damage = state.contributors[&OWNER_PID].damage;
-    assert!(
-        (damage - loss as f32).abs() < 0.01,
-        "the tap counts the loss once: {damage} vs {loss}"
-    );
-    assert!(
-        ownership(&mgr, primary).is_none(),
-        "the primary is not tapped"
-    );
 }
 
 /// DoT path: a DoT tick taps for its caster after the caster has left the
