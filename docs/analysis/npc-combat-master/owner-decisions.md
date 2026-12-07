@@ -132,6 +132,7 @@ Still open, ranked by packets unblocked (full table: [README § Owner decisions]
 
 ## OD-8 RECONSTRUCTED ability assignments (NM-E07)
 
+- **Per-template record (NM-E25).** The ten confirmed dispositions, one row per template, and the 260, 425 and 132-137 checks: [registry/od8-dispositions.md](registry/od8-dispositions.md).
 - **Question.** For a roster template with no evidenced ability set, assign the proposed RECONSTRUCTED set?
 - **Recommendation.** Approve only for templates that sit in a combat zone and otherwise cannot fight; leave others `passive-current-unknown`.
 - **Options and consequences.**
