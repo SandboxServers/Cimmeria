@@ -1,0 +1,52 @@
+# NM-U06 Titan motionless: lifecycle trace
+
+> Type: worknote (investigation). Packet NM-U06, addendum 7 section 4.12. Written against `ecb15108a`. Docs and one TEST ONLY harness; no runtime code, no seed change.
+
+Player-reported evidence (addendum 7 section 4.12): "The Titan remained completely motionless during the observed test." Which spawn the tester fought is UNRESOLVED (NM-U00 not merged): both candidates are traced.
+
+## 1. Which Titan
+
+| Spawn | Template | Seed row | Behaviour class |
+|---|---|---|---|
+| 14320 `DebugArea_NT_Titan` at (540, 16.62, -710), respawn 30 | 79 | `spawnlist_debug_area_creatures.sql:13` | Live AI: aggressive, set 360, event set 570 (CURRENT CIMMERIA IMPLEMENTATION) |
+| 14030 `DebugArea_VisualLineup_79`, lineup 1570 | 1570 | `spawnlist_debug_area_lineup.sql:363` | Passive display actor: faction 1, `is_stationary = true`, event set NULL, set 360 (CURRENT CIMMERIA IMPLEMENTATION, `entity_templates_debug_area_lineup.sql:460`) |
+
+The lineup Titan is stationary by seed (D-NR4). A tester who looked at it saw a motionless Titan by design. U01-style "the Titan should move" claims apply to spawn 14320 only.
+
+## 2. Static reading (CURRENT CIMMERIA IMPLEMENTATION)
+
+- Template 79: `move_speed` NULL (default), no aggro radius override, no aggression override, ability set 360 (3500 melee, 3501 ranged, 3502/3503 tasker pair), `body_set MOB_StraegisTitan.BS_MOB_StraegisTitan`.
+- Aggro radius: `DEFAULT_AGGRO_RADIUS = 18.0` world units, horizontal (`crates/cell-world/src/cell/combat/aggression.rs:25`, `aggro_radius`). A player farther than 18 u never wakes it.
+- Rooted: `ROOTED_BODY_SETS` holds only the Twilla Tree (`crates/entity/src/cell_entity/rooted_body.rs:15`). The Titan is not rooted, so #2141 / #2188 rooted handling and the facing exemption do not apply to it.
+- Phase: `titan/phase.rs` switches S to D at half health; S allows 3500 and 3501 only. The phase hold does not gate movement (`titan/mod.rs`, `ability_allowed`).
+- Reach: `npc_melee_reach` row (79, reach 3.0, body radius 4.2) = 7.2 m (`npc_melee_reach.sql:36`). Client collision 9.25 m (addendum section 17) is larger, so a melee stop at 7.2 m can leave the player visually inside the body (STRONGLY INFERRED).
+- Presentation: `npc_ability_presentation` (79, 3501, set 1615), sequence 3125.
+
+## 3. Harness rows (TEST ONLY / NOT TESTED LIVE)
+
+Harness: `creatures/titan_lifecycle_investigation.rs`, test `live_db_titan_lifecycle_rows_at_8_20_40m`. Template 79 spawned in `fight_space`, player at the origin with 100000 Health, 10 passes of 2 s per distance. Command: `pwsh tools/build-lane/live-db-test.ps1 titan_lifecycle --no-capture`. No navmesh or collision is loaded in this fixture (the fixture's own limitation), so no wall or LOS gating is exercised.
+
+| Distance | AI state (all passes) | Launches (10 passes) | Position moved | Yaw |
+|---|---|---|---|---|
+| 8 m | Fighting from pass 0 | 9, all ability 3501 (ranged); 3500 never | 0.00 m | one -1.571 rad turn on pass 1, then 0 |
+| 20 m | Idle | 0 | 0.00 m | 0 |
+| 40 m | Idle | 0 | 0.00 m | 0 |
+
+Observed (TEST ONLY): at 8 m the Titan is AI-active but never closes the 8 m gap (0.00 m moved over 20 s) and casts ranged 3501 each pass. At 20 m and 40 m it stays Idle: both are beyond the 18 u aggro radius and the Idle AI has no wander or patrol for template 79, so it produces no motion at all.
+
+## 4. Findings
+
+- **U06-F1** (CURRENT CIMMERIA IMPLEMENTATION, TEST ONLY): outside 18 u the spawn-14320 Titan is Idle and fully motionless, as seeded. The Titan is about 35 m tall; a tester at 20 m or more can be visually "close" yet outside aggro. Not a defect in AI; a perception gap.
+- **U06-F2** (TEST ONLY): inside aggro at 8 m the Titan fights from where it stands: it turns once, casts 3501 and does not move. Why chase does not run is UNRESOLVED: the reach 7.2 m is below 8 m yet the ranged choice does not move it closer; the reason (ranged ability range versus the tactical range gate, `tactical_range.rs`) is not isolated. A player who stands at 8 to 18 m sees a Titan that casts but does not walk. Whether 3501 at 8 m shows a visible animation on the client is UNRESOLVED (client side; V16).
+- **U06-F3** (STRONGLY INFERRED): the lineup Titan 1570 is stationary and passive by seed; a motionless report on it is expected behaviour.
+- **U06-F4** (UNRESOLVED): client package loading and animation presentation of the Titan idle are not testable server-side. Patch 020 is not assumed to be a cause (task instruction); no evidence either way here.
+- No server fix is obvious beyond the owner-level question in U06-F2, so none is written.
+
+## Hand-off
+
+| Finding id | Observation (quoted, § 4 row id) | Candidate cause | Label | Evidence (file:line, commit, test row) | Fix route: seed / server code / client patch / owner decision / none | Proposed packet |
+|---|---|---|---|---|---|---|
+| U06-F1 | "completely motionless" (4.12) | Player stood beyond the 18 u aggro radius; Idle has no wander | CURRENT CIMMERIA IMPLEMENTATION, TEST ONLY | `aggression.rs:25`; harness rows dist=20 and 40 | owner decision (aggro radius or idle motion for a 35 m body; no D-NM id yet) | NM-U22 (if the owner asks) |
+| U06-F2 | same | Fights at 8 m without closing in: ranged 3501 chosen, no chase | TEST ONLY / NOT TESTED LIVE; cause UNRESOLVED | harness rows dist=8, 0.00 m moved, 9 x 3501 | server code (tactical range for large bodies) after owner decision | NM-U22 |
+| U06-F3 | same | Lineup Titan 1570 is stationary and passive by seed | CURRENT CIMMERIA IMPLEMENTATION | `entity_templates_debug_area_lineup.sql:460`, `spawnlist_debug_area_lineup.sql:363` | none | none |
+| U06-F4 | same | Client animation or package state | UNRESOLVED | none | client patch (K02/K03, patch 020 investigation) | NM-V16 question |
