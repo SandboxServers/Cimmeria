@@ -56,6 +56,9 @@
 //! - [`combat_stance`] — a Fighting NPC is announced `BSF_InCombat` to its
 //!   witnesses before its first shot (once per fight), and announced clear
 //!   when it leaves the fight.
+//! - [`corpse_no_turn`] — NM-S04b: a corpse (`BSF_DEAD`) gets no AI turn
+//!   whatever its HEALTH, a revived corpse does not walk, and a corpse set to
+//!   Despawning is still removed.
 //! - [`crowd_control`] — AB-09a: a stunned NPC holds its fire until the
 //!   stun's ledger entry comes off.
 //! - [`stop_hygiene`]  — NA10: a stopped NPC is broadcast with zero
@@ -120,6 +123,7 @@ mod being_follower;
 mod cast_schedule;
 mod castle_standoff;
 mod combat_stance;
+mod corpse_no_turn;
 mod crowd_control;
 mod dead_player_drop;
 mod debug_area;
