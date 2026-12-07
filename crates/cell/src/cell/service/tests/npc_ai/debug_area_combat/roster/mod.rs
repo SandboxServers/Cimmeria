@@ -7,6 +7,7 @@
 //!
 //! Layout and owners: `docs/analysis/npc-combat-v2/work-packets.md` C4.
 
+mod aggro_cue_lifecycle;
 mod ambrat;
 mod ashrak_test_variant;
 mod backlog;
