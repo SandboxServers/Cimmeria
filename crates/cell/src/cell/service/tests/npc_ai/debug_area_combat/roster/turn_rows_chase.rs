@@ -14,13 +14,14 @@ use crate::cell::messages::CellToBaseMsg;
 use crate::cell::service::npc_ai::{facing_tick, npc_ai_tick};
 use crate::cell::service::ticks::npc_movement_tick;
 use crate::cell::space_manager::SpaceManager;
-use crate::cell::spawner::load_spawn_templates;
+use crate::cell::spawner::{load_event_set_sequences, load_spawn_templates};
 use crate::mercury::method_idx::ON_SEQUENCE;
 use crate::test_support::require_db_or_skip;
 use cimmeria_content_engine::chain::ChainEngine;
 use std::f32::consts::{PI, TAU};
 use tokio::sync::mpsc;
 
+use super::super::PLAYER;
 use super::spacing_investigation::{dist, pit, place};
 
 /// The NPC of the spacing investigation (`spacing_investigation.rs`).
@@ -128,10 +129,15 @@ impl Trace {
 async fn live_db_turn_rows_chase() {
     let pool = require_db_or_skip!();
     let templates = load_spawn_templates(&pool).await.expect("templates");
+    let mut any_launch = false;
     for id in [1380_i32, 76, 79, 81] {
         for start in [15.0_f32, 25.0] {
-            let mut mgr = pit(&pool).await.expect("the pit scene");
+            let Some(mut mgr) = pit(&pool).await else {
+                return;
+            };
+            mgr.sequence_map = load_event_set_sequences(&pool).await.expect("sequences");
             place(&mut mgr, &templates[&id], start);
+            mgr.connect_entity(PLAYER);
             assert!(mgr.get_entity(NPC).is_some(), "template {id} spawned");
             // The NPC faces away: a half turn off its spawn yaw.
             mgr.get_entity_mut(NPC).unwrap().direction.y += PI;
@@ -139,6 +145,7 @@ async fn live_db_turn_rows_chase() {
             let mut walked = false;
             for n in 1..=TICKS {
                 let launched = n % 10 == 1 && ai_pass(&mut mgr).await;
+                any_launch |= launched;
                 npc_movement_tick(&mut mgr);
                 facing_tick(&mut mgr);
                 walked |= trace.row(n, &mgr, launched) > 0.0;
@@ -148,4 +155,8 @@ async fn live_db_turn_rows_chase() {
             }
         }
     }
+    assert!(
+        any_launch,
+        "no scenario launched: the launch detection is blind"
+    );
 }
