@@ -187,3 +187,4 @@ Each entry tagged with bucket assignment per #264 step 4. Bible chapter targets 
 - [SpeedSound units + FMOD (NM-H08)](speedsound-units-fmod-nm-h08.md) — runtime UU/s, FMOD in metres, no FMOD delay; link open
 - [SMG impact alertXBR (NM-H09)](smg-impact-alertxbr-nm-h09.md) — KD HM-Hit_SBR names alertXBR/sbr hit; FSB4 plain
 - [Evidence package: previews only (NM-D44b)](evidence-package-previews-only-nm-d44b.md) — archive holds thumbs only; workbooks transcribe seeds; Ashrak concepts female T2-T5, no 211 tie
+- [Beacon map Kismet (NM-D47)](beacon-map-kismet-nm-d47.md) — no umap names a Beacon; Beacon sets on Fighter sockets

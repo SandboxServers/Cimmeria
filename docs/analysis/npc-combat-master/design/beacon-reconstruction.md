@@ -87,3 +87,4 @@ NM-V10 re-arms a selected Beacon in memory with `/gmsetmobabilityset 386` (`crat
 ## 7. Documentation debt
 
 - Whether map Kismet places the pillar on Beacons, and what starts the wake cycle, is `not-searched-exhaustively` ([beacon-encounter.md](../re/beacon-encounter.md)). A search of the compressed maps would turn proposals (a) and (b) from RECONSTRUCTED into evidence or rule them out.
+- NM-D47 searched every cooked map: no map Kismet places a Beacon or sends a Beacon set, so the triggers were server-driven and stay RECONSTRUCTED ([beacon-map-kismet.md](../re/beacon-map-kismet.md)).
