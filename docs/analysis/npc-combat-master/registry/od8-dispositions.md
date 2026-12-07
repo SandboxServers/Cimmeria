@@ -8,7 +8,7 @@ Labels follow rule R10. The owner confirmed all ten dispositions on 2026-12-06. 
 
 ## 1. Dispositions
 
-The disposition text is the one recorded in [owner-decisions.md § OD-8](../owner-decisions.md) and the README OD-8 row, repeated per template; the ten dispositions cover the twenty templates in the groups shown. Source of the seed facts: `db/resources/Entities/Seed/entity_templates.sql`.
+The disposition text is the one recorded in [owner-decisions.md § OD-8](../owner-decisions.md) and the README OD-8 row, repeated per template; the ten dispositions cover the twenty templates in the groups shown. Source of the seed facts: `db/resources/Entities/Seed/entity_templates.sql`, except 1333 (`entity_templates_debug_area_npcs.sql:32`) and 1557, 1562 and 1563 (`entity_templates_debug_area_lineup.sql:422, 436, 438`).
 
 | # | Template | Seed fact (2026-12-06) | Disposition | Status |
 |---|---|---|---|---|
@@ -29,17 +29,17 @@ The disposition text is the one recorded in [owner-decisions.md § OD-8](../owne
 | 15 | 425 | `Castle_DefenseQ3_Giver`, faction 3, ability set 366 | no new attack assignment | OWNER DECISION (OD-8, 2026-12-06): CONFIRMED |
 | 16 | 10 | `Col Marsh (pet)`, class `being`, faction 3, set 366 | escort or companion kept | OWNER DECISION (OD-8, 2026-12-06): CONFIRMED |
 | 17 | 400 | `Deployable: Microwave Emitter`, no ability set | effect-driven deployable | OWNER DECISION (OD-8, 2026-12-06): CONFIRMED |
-| 18 | 1557 | lineup name `MOB_Lenny.BS_MOB_LennyBaby`; no template row of that id found in `entity_templates.sql` | visual reference only | OWNER DECISION (OD-8, 2026-12-06): CONFIRMED |
-| 19 | 1562 | lineup name `MOB_AN_Android.BS_AN_Android`; no template row found | visual reference only | OWNER DECISION (OD-8, 2026-12-06): CONFIRMED |
-| 20 | 1563 | lineup name `MOB_CA_DroneTank.BS_MOB_DroneTank`; no template row found | visual reference only | OWNER DECISION (OD-8, 2026-12-06): CONFIRMED |
+| 18 | 1557 | `DebugArea Visual Lineup - MOB_Lenny.BS_MOB_LennyBaby (no template)`, `entity_templates_debug_area_lineup.sql:422`, `mob`, faction 1, level 1, no ability set | visual reference only | OWNER DECISION (OD-8, 2026-12-06): CONFIRMED |
+| 19 | 1562 | `DebugArea Visual Lineup - MOB_AN_Android.BS_AN_Android (no template)`, `entity_templates_debug_area_lineup.sql:436`, `mob`, faction 1, level 1, no ability set | visual reference only | OWNER DECISION (OD-8, 2026-12-06): CONFIRMED |
+| 20 | 1563 | `DebugArea Visual Lineup - MOB_CA_DroneTank.BS_MOB_DroneTank (no template)`, `entity_templates_debug_area_lineup.sql:438`, `mob`, faction 1, level 1, no ability set | visual reference only | OWNER DECISION (OD-8, 2026-12-06): CONFIRMED |
 
-Note on rows 18 to 20: the ids 1557, 1562 and 1563 also exist as ability ids in `abilities.sql`. The search found the lineup names but no template row with those ids as `template_id`; where the lineup name comes from is left to NM-E08. UNRESOLVED.
+Rows 18 to 20 are Debug Area lineup rows in `entity_templates_debug_area_lineup.sql`. "No template" in their names means no source template ([assignment-proposals-creatures-pets.md](assignment-proposals-creatures-pets.md) lines 13-15), not a missing row. The same ids also exist as ability ids in `abilities.sql`; the two uses are unrelated.
 
 ## 2. Template 260, set 3
 
 Searches performed (`git grep -n` across `db/resources` and `crates`, 2026-12-06):
 
-- **The seed.** Template 260 row (`entity_templates.sql:1068`): `mob`, faction 1, `interaction_type` 134217728, speaker 3219, `ability_set_id` 3. Set 3 is `NID guard (SMG) ability set` (`ability_sets.sql:11`) with one ability, 559 (`ability_set_abilities.sql:11`). Set 3 is shared by 33 templates (NID guards, the Castle rows, Debug Area rows); only the 260 reference is in question, never the set.
+- **The seed.** Template 260 row (`entity_templates.sql:1068`): `mob`, faction 1, `interaction_type` 134217728, speaker 3219, `ability_set_id` 3. Set 3 is `NID guard (SMG) ability set` (`ability_sets.sql:11`) with one ability, 559 (`ability_set_abilities.sql:11`). Set 3 is shared by 33 templates (24, 146, 148, 169, 170, 171, 175, 181 to 186, 212 to 218, 220, 222, 223, 260, 1370, 1372, 1373, 1375, 1376, 1412, 1426, 1438, 1448) (NID guards, the Castle rows, Debug Area rows); only the 260 reference is in question, never the set.
 - **Spawns.** One spawn: id 360, world 57, tag `Harset_Kaerlia`, stationary (`spawnlist.sql:1075`).
 - **Chains and missions.** The `260` hits in `harset_1664_chains.sql` (lines 56, 134, 157) are `"slot": 260`, a dialog slot, not the template. No content chain spawns template 260 by id. Mission 1664 reaches her through the tag `Harset_Kaerlia`.
 - **Code and tests.**
@@ -70,8 +70,8 @@ The disposition (no new attack assignment) is not in conflict: the set already e
 Compared the `body_set` and component lists in the seed rows (2026-12-06):
 
 - **Body set.** 105 to 110 use `BS_JaffaMale`; 132 to 137 use `BS_JaffaFemale`. Both have no ability set and no loot table.
-- **Components.** Every female row keeps the male armour pieces `AR_J_Unas.AR_JM_*`, for example `UB1_UH100` and `UG1_UG100` and swaps only the body parts to `BS_JF_*`. The torso token pairs match one to one: 132 and 105 `UT1_UC100`; 133 and 106 `UT1_UT100`; 135 and 108 `UT1_UT100UM103`; 136 and 109 `UT1_UT100UT100`; 137 and 110 `UT1_UT100UT100US100`. Two pairs differ: 134 uses `UT100UM100` against 107 `UT100UM102`, and 137 uses leg token `UL101US100` against 110 `UL100US100`.
-- **Female discrepancy.** The female Unas rows wear male-named armour on a female body. Whether the client fits that armour to `BS_JaffaFemale` is not known: [body-dimensions.md](body-dimensions.md) states the female package was not read. C15 class: `not searched exhaustively`. UNRESOLVED. This packet did not find the NM-E22a appearance notes for these rows; reconcile them when NM-E08 runs.
+- **Components.** Every female row keeps the male armour pieces `AR_J_Unas.AR_JM_*`, for example `UB1_UH100` and `UG1_UG100` and swaps the body parts to `BS_JF_*`. The torso token pairs match one to one: 132 and 105 `UT1_UC100`; 133 and 106 `UT1_UT100`; 135 and 108 `UT1_UT100UM103`; 136 and 109 `UT1_UT100UT100`; 137 and 110 `UT1_UT100UT100US100`. Torso tokens match for 132, 133, 135, 136 and 137; 134 differs (`UT100UM100` against 107 `UT100UM102`). Leg tokens differ in every pair: 132 has no `AR_JM_UL1_*` piece; 133 to 135 carry the leg tokens of 105 to 107 (the female legs look shifted by one row); 136 and 137 carry `UL101US100`, which no male row has.
+- **Female discrepancy.** The female Unas rows wear male-named armour on a female body. Whether the client fits that armour to `BS_JaffaFemale` is not known: [body-dimensions.md](body-dimensions.md) states the female package was not read. C15 class: `not searched exhaustively`. UNRESOLVED. This agrees with the NM-E22a notes ([assignment-proposals-jaffa.md](assignment-proposals-jaffa.md) lines 44-49: male `AR_JM_U*` parts on `BS_JaffaFemale`, possible defect, NM-E11).
 - **Test pin.** `live_db_aggro_presentation.rs` forbids aggro rows on 105 to 110 and 132 to 137, matching the "no new attack assignment" disposition.
 
 ## 5. What each verdict allows
