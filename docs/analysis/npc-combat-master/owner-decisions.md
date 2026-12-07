@@ -61,7 +61,7 @@ Still open, ranked by packets unblocked (full table: [README § Owner decisions]
 5. D-NM61 aggro presentation rollout confirmation (NM-V14 scope).
 6. D-NM80 mission-only loot (NM-O06g).
 7. AD5-3 pick C1 or C2 after listening (NM-H12).
-8. OD-6 for patches 019 and 020 (020 failed L6 in session 2; not signable).
+8. OD-6 for patches 019 and 020 (020 drew a placeholder cube in session 2, L6 FAIL as drawn, cause STRONGLY INFERRED; stays unsigned until OD-6).
 9. Ownership parameters (150 m, space-wide credit, XP remainder, pet scaling) after NM-O06f.
 10. NM-D46b intended behaviour, only if the gate ruling needs a gameplay choice.
 11. OD-5, OD-7, BD-L1, BD-L3, BD-L5..L7 unchanged.

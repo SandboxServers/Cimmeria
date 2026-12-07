@@ -583,3 +583,19 @@ Find the AoE and DoT entry points with `git grep -n "fn apply_aoe\|fn dot_tick\|
 | NM-V06 (rows per § 3.2) | V06-1..15 | O06c, O06d, O06e and O06h merged. Colour rows wait on AD5-2. |
 | NM-V14 Aggro bodies (new) | Human male, Human female, Jaffa male and Jaffa female. For each: one cue per combat entry, leash, re-engage, death and respawn, seen by one observer. Graded CLIENT PASS or FAIL. Server send is not playback. | NM-S04a merged; cite session 2's brief 10 |
 | NM-V15 Engagement music (new) | #2182 with the setting on: entry, exit and two NPCs. Original music only (D-NM44). | NM-H07 plan (#2222). **Drop V15** if the H07 plan already names a lab row; L06a checks this. |
+
+## Wave table rows and cross-references (moved from the README)
+
+| Wave | Packets | Scope | Starts after | Integration branch (worktree) | Merge order into it | State (2026-12-01) |
+|---|---|---|---|---|---|---|
+| A6-1 | 3 | Ledger reconciliation against main (addendum 6 § 12; docs) | now | `npc-combat-master/a6-ledger` (`nm-a6-ledger`) | NM-L06a, L06b, L06c, serially; one PR | Applied by this PR (unmerged) |
+| A6-2 | 6 | RE and records: C2 trace, Beacon evidence, KD_MOB payloads, ScavDog abilities, dossier realign, listening sheet | A6-1 merged for the README rows | one PR per packet | NM-O07, D47, D48, D49, D24b (after L06b), H12 | Ready |
+| A6-3 | 6 | Ownership correctives and the ScavDog chase mechanism (code and tests) | now | one PR per packet | O06h, O06c, O06d, O06e, O06f; D46a any time | Ready |
+| A6-4 | 4 | Server investigations: aggro cue lifecycle, collision, OD-8 record | now | one PR per packet | S04a, B16a before B16b, E25 | Ready |
+| A6-5 | 6 | Gated: D46b, O06a, O06b, O06g; D28 and E08 re-specs | each at its gate | each ships alone | per gate | BlockedDecision or BlockedDependency |
+
+Wave C4 also takes NM-C15b (addendum 4); its merge order becomes C15a, C15b, C09b, C13c. Waves H0-H5 and V5-V7: [work-packets-ad4a.md § Priorities and waves](work-packets-ad4a.md#priorities-and-waves). Waves J0-J2: [work-packets-final.md § Waves](work-packets-final.md#waves). Waves X1-X6 and the addendum-5 lab packets: [work-packets-add5a.md § Waves](work-packets-add5a.md#waves). Wave X6 as cut at the gates (X6a, X6b): [work-packets-x6.md § 3](work-packets-x6.md#3-waves-pr-shape-and-merge-order).
+
+## A6 ledger sweep (2026-12-01, moved from the README)
+
+**A6 ledger sweep (2026-12-01, origin/main after #2183).** Merged, not tried in the game or the lab: wave J0 (Q01 #2147, H01 #2148, H04a #2149, H04b #2150, H02 #2151, Q02 #2152), J1 (H06a #2153, H05 #2154, H06b #2155, H03 #2156, H01b, H01c, H01d #2158), T08 #2157 and wave H1..H4 and C4 packets (A24 #2159 .. A27 #2181, H03b #2182, A31 #2183) as marked in the packet table. NM-A31 is new (wave A6, D-NM46). No per-NPC C17 row is verified by these merges.

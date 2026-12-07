@@ -293,7 +293,7 @@ NM-M04 links the dossier and evidence cells only. No stage cell is filled here: 
 | 76, 73 | 9 Actual gameplay observed | `lab/nm-v00-results.md`: server `16fab1d9c` (base `d033bc49a`), stock client, client build not recorded, DB revision not recorded, 2026-12-02 13:11-13:18Z, spawn 14302, entity 100432, sequence 3134, set 1624 | Stage 9 needs the original client and a lab result file covering the row's behaviour. V00 graded a route probe, not the NPC, and its client build is missing | Blank |
 | 77 Beacon | 2 | NR-41c, NM-A22 static reads (QA4046) | Map Kismet is `not searched exhaustively` (design section 7) | Blank; fill after NM-D47 if every function has a terminal class |
 | 77 Beacon | 6 and 7 (patch 019) | `lab/nm-lab-s1-results.md`: 019 L1 Pass, client build not recorded, hash abbreviated `BF4D16AF...A01E59`, server S-MAIN `6fb4f5db0` | Stage 7 needs the patch identified exactly and the client build recorded. Session 1 has neither; session 2 left Beacon 08a UNRESOLVED | Blank; the V10 rerun records full hashes, then re-rule |
-| 79 Titan | 9 | session 1 rows | Server half only (SERVER PASS); patch 020 drew a purple placeholder cube in session 2 (L6 FAIL, STRONGLY INFERRED) | Blank |
+| 79 Titan | 9 | session 1 rows | Server half only (SERVER PASS); patch 020 drew a purple placeholder cube in session 2 (L6 FAIL as drawn; cause STRONGLY INFERRED) | Blank |
 | 78, 79 | 1 Research complete | dossiers #2193 and the Titan dossier | Open research items (BD-L3, D34 rolling) | Blank; dossier lines corrected (NM-L06b) |
 | all | 8 Deployed to the test environment | none | Stage 8 needs a release tag; `v2026-12-01.2` holds no campaign work after 2026-12-01 | Blank |
 | all | 10 Manual UAT accepted | none | Needs a tester's words | Blank |

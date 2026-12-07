@@ -5,10 +5,10 @@ Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md). Late
 ## State (2026-12-06, origin/main 152707c15)
 
 - Latest release `v2026-12-01.2`; no campaign work after 2026-12-01 is released. Merged is not deployed.
-- Ledger reconciled against git by NM-L06a..c (one PR, `npc-combat-master/a6-ledger`): 312 rows, Done 236, Ready 28, Rolling 5, Shipped-unmerged 5, BlockedDecision 11, BlockedDependency 25, BlockedEvidence 1, Optional 1.
+- Ledger reconciled against git by NM-L06a..c (one PR, `npc-combat-master/a6-ledger`): 313 rows, Done 237, Ready 28, Rolling 5, Shipped-unmerged 5, BlockedDecision 11, BlockedDependency 25, BlockedEvidence 1, Optional 1.
 - C17: all ten stage counts stay 0 of 239. No packet merge completes an NPC.
 - Ownership (O1, O2), ScavDog speed (#2271), B12 separation, S03 aggro cue: TEST ONLY / NOT TESTED LIVE.
-- Lab session 2 (results files outside git): patch 020 L6 FAIL (STRONGLY INFERRED; stays unsigned), Beacon 08a UNRESOLVED, aggro G3-1..4 NOT TESTED and G3-5 UNRESOLVED, turn rows invalid, NPC click selection failed, tap carries no NPC yaw.
+- Lab session 2 (results files outside git): patch 020 drew a placeholder cube (L6 FAIL as drawn; cause STRONGLY INFERRED; stays unsigned), Beacon 08a UNRESOLVED, aggro G3-1..4 NOT TESTED and G3-5 UNRESOLVED, turn rows invalid, NPC click selection failed, tap carries no NPC yaw.
 
 ## Next actions (dispatch order)
 
