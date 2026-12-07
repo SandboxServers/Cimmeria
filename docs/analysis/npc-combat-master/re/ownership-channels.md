@@ -83,7 +83,7 @@ Ghidra calls used: 1 of 10.
 
 | Item | Status | What would close it |
 |---|---|---|
-| Does `getUnitProperty` (`0x00aebce0`) read `GetGenericPropertyInt32`, and does `onEntityProperty` store an unnamed key (10+)? | UNRESOLVED | Decompile `0x00aebce0` and the `onEntityProperty` handler (Ghidra MCP); decides whether C2 needs only a new key or more |
+| Does `getUnitProperty` (`0x00aebce0`) read `GetGenericPropertyInt32`, and does `onEntityProperty` store an unnamed key (10+)? | Answered by NM-O07 ([c2-property-channel.md](c2-property-channel.md) §§ 3-4): yes to both; the handler stores every key and `getUnitProperty` reads it back (ORIGINAL CLIENT VERIFIED; not tested in the game) | Decompile `0x00aebce0` and the `onEntityProperty` handler (Ghidra MCP); decides whether C2 needs only a new key or more |
 | Does an unknown generic-property key break anything native (other readers of the store)? | UNRESOLVED | Xrefs to `0x00e6dd30` |
 | Can an NPC's `EffectSet` be filled any way other than `onTimerUpdate` type 5? | UNRESOLVED | Xrefs to the `EffectSet` insert (`FUN_015fbd50` from `0x00e09160`); if another path exists, C3 becomes possible for NPCs |
 | Overhead name colour path (C7) | UNRESOLVED | Native RTTI or string search for the overhead-name draw; or a lab look (ask first) |

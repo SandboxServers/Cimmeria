@@ -79,7 +79,7 @@ The tree and the clips are read from the cooked package. The source files label 
 | Death route | `KIS-abilities_human.Death`, event set 570 → sequence 1104; cited, no new row | `re/oneshot-route.md:60`; `registry/bindings-organic.md:122`; `evidence/uat-row-map-3.md:62` | STRONGLY INFERRED (death animation observed in UAT #2100, Z12 row 8, NF-09 PASS, `evidence/uat-row-map-3.md:62`; effects and pose not observed) |
 | Cooked ability data | 1433 Mob Strike: AbilityTypeId 5, TargetTypeId 2, IsRanged false, CooldownSeconds 2, Flags 261, desc "Melee Attack -125F -15H", effect 1717 Strike Damage; 983 Bite: CooldownSeconds 3, effect 1092; 984 Infected Bite: CooldownSeconds 25 | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 6 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
 | 1433 and 983 event set 300 | cooked ability has no event-set field; the 300 link is seed only (PR #822, RECONSTRUCTED); 983 has no client link to the ScavDog | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 7 answers 1-2 | RECONSTRUCTED |
-| Other abilities | Not researched beyond 1433, 983 and 984. The original "all available relevant abilities" list (her § 12.1) is open | `evidence/lomiada-addendum-2026-12-01.txt:1105` | Not researched: NM-D25 to list |
+| Other abilities | Not researched beyond 1433, 983 and 984. The original "all available relevant abilities" list (her § 12.1) is open | `evidence/lomiada-addendum-2026-12-01.txt:1105` | NM-D49 ([re/scavdog-abilities-stats.md](../re/scavdog-abilities-stats.md)): no cooked record ties 983 or 984 to template 76; C15 `confirmed missing from the inspected sources` (for the link) |
 
 ## 5. Sound
 
@@ -101,9 +101,9 @@ NM-C16 content search (2026-12-05, audit row 9): `mob_scav.fev` events, `MOB_Sca
 |---|---|---|---|
 | Attack effect | `VFX-ScavDog.VFX-Attack` on `pfx1`, socket `Top`, on the old sequence 3100 | `db/resources/Events/Seed/scavdog_events.sql:32-34` | RECONSTRUCTED (pairing by name) |
 | Attach point and end event | Socket `Top` (bone `Bip01_Head`). End event not recorded; the effect is not shown to end on the one-shot route | `scavdog_events.sql:34`; `re/oneshot-route.md` | UNRESOLVED (NM-M01 fields) |
-| Hit effect | Not researched (no hit-effect row found) | — | hooks listed above; effect payloads Not researched: NM-D48 (KD_MOB payloads), NM-D25 W05 |
-| Death presentation | Route cited; no effect or burst row | `re/oneshot-route.md:60` | hooks listed above; effect payloads Not researched: NM-D48 (KD_MOB payloads), NM-D25 W05 |
-| Idle effects | VFX-Idle1Drool and VFX-Idle2Drool particle systems exist in VFX-ScavDog.upk; what triggers them is not recorded in the source | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 1 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
+| Hit effect | Not researched (no hit-effect row found) | — | hooks listed above; NM-D48 ([re/scavdog-kd-mob-payloads.md](../re/scavdog-kd-mob-payloads.md)): the hit hooks carry Recoil only, no particle, socket or sound; C15 `confirmed original asset` (hooks); NM-D25 W05 |
+| Death presentation | Route cited; no effect or burst row | `re/oneshot-route.md:60` | hooks listed above; NM-D48 ([re/scavdog-kd-mob-payloads.md](../re/scavdog-kd-mob-payloads.md)): the death hook carries float 1.0 and Recoil only; C15 `confirmed original asset` (hook); NM-D25 W05 |
+| Idle effects | VFX-Idle1Drool and VFX-Idle2Drool particle systems exist in VFX-ScavDog.upk; what triggers them is not recorded in the source | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 1 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED; NM-D49 ([re/scavdog-abilities-stats.md](../re/scavdog-abilities-stats.md)): no cooked package, pak or config binds either drool system (compressed maps not decompressed), C15 `available but not activated` |
 | Hit and death hooks | KD_MOBs MOB-Hit, MOB-HitCrit, MOB-HitCrit2x, MOB-HitGlance, MOB-HitMiss, MOB-Death on MOB_ScavDog_00 and four local Mul_MOB_ScavDog_* exports; no attack hook | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 3 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
 | Sockets | Loot, ground, Priority, Buff, DeBuff, Top (Bip01_Head), Center (Bone_AllFur); no mouth, jaw or weapon socket | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 4 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
 
@@ -114,7 +114,7 @@ NM-C16 content search (2026-12-05, audit row 9): `mob_scav.fev` events, `MOB_Sca
 | Seed stats | The template row carries no health, damage or level stats beyond `level` 1 | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
 | Move speed | `move_speed` 0.8125 (8.125 m/s, 812.5 UU/s; run clip 975 UU/s over server speed = 1.20), seed row 76; was NULL, where the spawner uses `COALESCE(move_speed, 0.6)`. Owner decision D-NM58 (2026-12-06), value D-NM65. See § 8, "Speed change measured (NM-D45a)" | `re/movement-rotation-integration.md:95`; `worknotes/nm-d45a.md` | RECONSTRUCTED / OWNER DECISION / TEST ONLY / NOT TESTED LIVE |
 | Test variants | Kept apart from the original values (D-NM14, NM-D11). No ScavDog test variant is recorded in this packet | `registry/roster-owners.md` (NM-D11 context) | Not researched: NM-D25 to list |
-| Original statistics | Not researched | — | Not researched: NM-D25 to list |
+| Original statistics | Not researched | — | NM-D49 ([re/scavdog-abilities-stats.md](../re/scavdog-abilities-stats.md)): no cooked data holds a mob level, health or damage value; C15 `confirmed missing from the inspected sources` (in the client) |
 
 ## 8. Turning and locomotion
 
