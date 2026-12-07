@@ -88,7 +88,7 @@ Rights are frozen at death: `loot_drop.rs` calls `stamp_loot_rights` from the `O
 | Free For All squad, or no squad | Nothing is assigned; every eligible player may take anything. |
 | Assigned item | Its player may take it at once. Any other eligible player may take it once `open_after` (the `loot_reservation` setting, 30 s; ARCHITECT RULING D-NM78) has passed since death. |
 | Window contents | `loot_view_at` shows an eligible looter only the items they may take now. A non-eligible player sees nothing. |
-| Refusal | The corpse open (`dispatch/interact.rs`) and `lootItem` (`loot/rights_gate.rs` in `cell-interactions`) refuse, log `loot_refused` at INFO (`reason` is `not_eligible` or `assigned_to_other`) and queue a feedback line: "This corpse's loot belongs to another player." or "That item belongs to another player." The window is refreshed after an item refusal. |
+| Refusal | The corpse open (`dispatch/interact.rs`) and `lootItem` (`loot/rights_gate.rs` in `cell-interactions`) refuse, log `loot_refused` at INFO (`reason` is `not_eligible`, `assigned_to_other` or `reserved_for_others`) and queue a feedback line: "This corpse's loot belongs to another player.", "That item belongs to another player." or, for an eligible press on a corpse whose remaining items are all reserved for others, "The rest of this corpse's loot is reserved for your squad for now." (PROPOSAL text, D-NM76) The window is refreshed after an item refusal. |
 | Loot bit | Stays set while the corpse holds any item, so others can still open it after one looter empties their view. |
 
 Mission-only loot (`INT_MissionLoot`) and the tapper's aggression override are not built.
@@ -101,13 +101,12 @@ Mission-only loot (`INT_MissionLoot`) and the tapper's aggression override are n
 
 None is fixed by this doc; each needs a code or owner decision.
 
-1. **Empty window, no feedback.** An eligible Round Robin player whose every item is dealt to someone else passes `may_see`, so the corpse opens with an empty list and no refusal line. Only `lootItem` and a non-eligible open give feedback.
-2. **Corpse nobody may open.** If the owner left the space and no squad member is in range at death, the eligible set is empty. Every open is refused `not_eligible`, the items stay on the corpse, and nobody is told why beyond the generic line.
-3. **Release rows lack names for leash and respawn.** `clear_ownership` holds only the entity, so `encounter_released` for `leash` and `respawn` carries ids and no `npc_name` or `player_name`. The sweep's rows carry names.
-4. **Disconnected owner logs an empty `player_name`.** The sweep's release row looks the name up through the owner's entity, which is gone, so `player_name` is empty.
-5. **Contributors get quest credit only.** A non-squad helper in range gets mission steps but no XP and no loot, by design (D-NM63 items 3 and 4). Playtest may find this harsh.
-6. **XP remainder is dropped.** `floor(base / n)` loses up to n - 1 points.
-7. **Display.** No client shows ownership. The health-bar colour is AD5-2 (D-NM38); nothing is shown to either player until it is answered.
+1. **Corpse nobody may open.** If the owner left the space and no squad member is in range at death, the eligible set is empty. Every open is refused `not_eligible`, the items stay on the corpse, and nobody is told why beyond the generic line.
+2. **Release rows lack names for leash and respawn.** `clear_ownership` holds only the entity, so `encounter_released` for `leash` and `respawn` carries ids and no `npc_name` or `player_name`. The sweep's rows carry names.
+3. **Disconnected owner logs an empty `player_name`.** The sweep's release row looks the name up through the owner's entity, which is gone, so `player_name` is empty.
+4. **Contributors get quest credit only.** A non-squad helper in range gets mission steps but no XP and no loot, by design (D-NM63 items 3 and 4). Playtest may find this harsh.
+5. **XP remainder is dropped.** `floor(base / n)` loses up to n - 1 points.
+6. **Display.** No client shows ownership. The health-bar colour is AD5-2 (D-NM38); nothing is shown to either player until it is answered.
 
 ## Logs
 

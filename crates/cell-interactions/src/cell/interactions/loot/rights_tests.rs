@@ -92,10 +92,7 @@ async fn a_non_eligible_looter_is_refused_with_feedback() {
     assert!(said, "the refusal must say why on the feedback channel");
     assert!(
         capture
-            .find_message(
-                tracing::Level::INFO,
-                "loot refused: this corpse's loot belongs to another player"
-            )
+            .find_message(tracing::Level::INFO, "loot refused")
             .is_some(),
         "refusal must log loot_refused at INFO; got: {:#?}",
         capture.all()

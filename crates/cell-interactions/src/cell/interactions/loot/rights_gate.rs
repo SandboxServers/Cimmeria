@@ -75,7 +75,7 @@ pub(in crate::cell::interactions) async fn refuse(
         index,
         event = "loot_refused",
         reason,
-        "loot refused: this corpse's loot belongs to another player"
+        "loot refused"
     );
     let sent = tx
         .send(CellToBaseMsg::EntityMethodCall {
