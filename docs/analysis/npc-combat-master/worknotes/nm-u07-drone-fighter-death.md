@@ -32,7 +32,7 @@ CURRENT CIMMERIA IMPLEMENTATION, `crates/cell-combat/src/cell/abilities/death/si
 - Lines 42-60: `onSequence` (`ON_SEQUENCE`, line 58) with source = target = the dying entity, PrimaryTarget 1, ImpactTime 0, no NVPs, ViewType 0, InstanceId 0, routed `WireRoute::SelfAndWitnesses` (line 60).
 - Wire order on death: HEALTH update, then `onStateFieldUpdate` (BSF_Dead set, BSF_InCombat cleared), then `onSequence`.
 
-Both templates carry event set 570 (Fighter `entity_templates.sql:197`; Drone template 81 likewise). Set 570's death row is sequence 1104, the same `KIS-abilities_human.Death` script (CURRENT CIMMERIA IMPLEMENTATION seed). So reading 570 instead of 1025 would send the same Kismet script: switching sets is not a route (STRONGLY INFERRED from the seed rows; same script name).
+Both templates carry event set 570 (Fighter `entity_templates.sql:199`, Drone template 81 `entity_templates.sql:184`). Set 570's death row is sequence 1104, the same `KIS-abilities_human.Death` script (CURRENT CIMMERIA IMPLEMENTATION seed). So reading 570 instead of 1025 would send the same Kismet script: switching sets is not a route (STRONGLY INFERRED from the seed rows; same script name).
 
 The server sends; whether the client plays is the subject of §§ 3-4. "Server sends 2140" is not "client played death".
 
@@ -46,7 +46,7 @@ ORIGINAL CLIENT VERIFIED (cooked Kismet, NM-C10 `re/death-presentation.md`):
 - `Completed` drives FreezeThaw #990.
 - A clip name the AnimSet lacks leaves the node idle.
 
-NM-C10 found bodies 74/75 show nothing because their blend list is unnamed, so `sDeath1` plays at weight 0. Passing bodies name the node `PlaybackChooser`. NM-C10 did not cover 78 or 81.
+NM-C10 found bodies 74/75 show nothing because their blend list is unnamed, so `sDeath1` plays at weight 0. Passing bodies name the node `PlaybackChooser`. NM-C10 covered 81 (FAIL, death-presentation.md § 6) but not 78.
 
 ### 3.1 New static finding: `SGWAnim_MaskChooser` picks its child itself
 
@@ -62,6 +62,8 @@ if (this+0x120 >= threshold) SetActiveChild((int)this+0x120, this+0x118);
 `FUN_00e93370(list)` returns 1 if any node in the list has bit 2 set at `node+0xC0` and a non-null `node+0xCC`.
 
 Reading, STRONGLY INFERRED (field names not recovered): `this+0xE8` is the resolved `ChoiceSequences` node list, `node+0xC0` bit 2 is `bPlaying`, `node+0xCC` is the bound `AnimSeq`. So a MaskChooser shows child 1 while any of its choice sequences is playing a bound clip, and falls back to child 0 when none is, whatever its `NodeName`. The NodeName only matters for the Kismet mask pass in § 3.
+
+CONFLICT: docs/reverse-engineering/address-map.md:1126 labels this+0xE8 "aim/override state" (selects child 1 "when aim active"). This reading of the same code is a different STRONGLY INFERRED interpretation; which field this+0xE8 holds is UNRESOLVED until the writer of this+0xE8 is read (open question 4, § 6).
 
 Consequence: an unnamed MaskChooser is not automatically the 74/75 failure. It depends on whether its `ChoiceSequences` resolves to a node that is the child-1 player.
 
@@ -125,7 +127,7 @@ Two candidate causes, both UNRESOLVED:
 - **C1, the tree falls back to idle after the clip.** If `this+0xE8` holds `Playback`, the MaskChooser shows child 1 while `sDeath1` plays (5.3 s), then returns to child 0 (TransitionByPosture idle) when the clip ends. If FreezeThaw on `Completed` does not stop the tree before the blend back, the corpse ends up idling. This explains both quotes: the death swing was seen as "a possible melee attack", then the body "continues idling". STRONGLY INFERRED from the decompiled TickAnim; the freeze-versus-blend ordering is not read.
 - **C2, 74/75 shape.** If `this+0xE8` does not resolve `Playback` (for example it is filled from a name the cooked node lacks), `Playback` stays at weight 0 for every one-shot, death included, and the body idles throughout. Then the "melee" sighting must be something else (§ 5.4). STRONGLY INFERRED as a possibility only.
 
-Evidence that splits them: whether attack one-shots on this body are visible. Effect_Source masks `PlaybackChooser` with `bSearchAnimTree = False` (`docs/reverse-engineering/findings/creature-oneshot-activation.md`), which the Fighter cannot satisfy by name, so a visible `sBeamShoot` would prove the § 3.1 auto-switch works on this tree and favour C1.
+Evidence that splits them: whether attack one-shots on this body are visible. Effect_Source masks `PlaybackChooser` with `bSearchAnimTree = False` (`docs/reverse-engineering/findings/creature-oneshot-activation.md`), which the Fighter cannot satisfy by name, so a visible `sBeamShoot` would prove the § 3.1 auto-switch works on this tree and favour C1. Existing contrast, player-reported: the Beacon (77), whose MaskChooser is named PlaybackChooser (registry/turning-creatures.md:235), showed its death animation in the same session (addendum § 4.13), the Fighter (unnamed) did not. This is consistent with the name-dependent mask pass (C2) and is not explained by the auto-switch alone (C1); STRONGLY INFERRED, one observation per body.
 
 ### 5.3 Server-only route
 
@@ -160,16 +162,17 @@ A or C fits a sighting at the moment of death; B fits a sighting during the figh
 2. Fighter 78: on a kill, does a fall play and then return to idle (C1), or does nothing play (C2)? Record the time from the `onSequence` row in the packet tap to the return to idle; C1 predicts about 5.3 s.
 3. Fighter 78: during a fight, is `sBeamShoot` visible on Energy Shock casts? Visible favours C1.
 4. Read `SGWAnim_MaskChooser`'s `ChoiceSequences` resolution (who fills `this+0xE8`) and FreezeThaw #990's effect on the tree, statically, before any patch design.
+5. Fighter 78 and Beacon 77 on the same kill, side by side: does only the named tree show the fall?
 
 ## 7. C-A7 Hand-off
 
 | Finding id | Observation (quoted, § 4 row id) | Candidate cause | Label | Evidence (file:line, commit, test row) | Fix route | Proposed packet |
 |---|---|---|---|---|---|---|
-| U07-F1 | "remains standing after death" (§ 4.6 Drone 81) | Tree has no `Playback` node and no `sDeath1` clip; death script finds nothing to play; mesh rest pose is the 2.70 m hover | STRONGLY INFERRED | `side_effects.rs:39`, `:58` at `ecb15108a`; `re/ancient-drone.md` § 1; `re/hover-bodies.md` § 1 | client patch | NM-K08 (K08-A6), OD-5 |
-| U07-F2 | "no visible animations observed" (§ 4.6 Drone 81) | Stock tree plays only `Idle1`/`Idle2_Idle` and one-frame `run`; attack/hit/death need K08 | ORIGINAL CLIENT VERIFIED (assets) | `re/ancient-drone.md` § 2.2, § 6.1 | client patch | NM-K08, OD-5 |
-| U07-F3 | Hover vs broken locomotion (§ 4.6 Drone 81, spec step) | Hover is modelled; server grounds Y on the navmesh | ORIGINAL CLIENT VERIFIED (mesh) / CURRENT CIMMERIA IMPLEMENTATION (grounding) | `re/hover-bodies.md` § 1; spawns 14349, 13302 | none | none |
-| U07-F4 | Server route for Drone death (§ 4.6) | No seed change can add a node or clip; 570/1104 is the same script | STRONGLY INFERRED | `event_sets_sequences.sql:33`; `side_effects.rs:39` | none | NM-U08 closes "no server route" for 81 |
-| U07-F5 | "continues idling after death" (§ 4.6 Fighter 78) | C1: MaskChooser auto-shows `Playback` while `sDeath1` plays, then falls back to idle; or C2: `Playback` never shown | UNRESOLVED | `FUN_00e93400`, `FUN_00e93370` (this packet); `straegis-articulation.md:188`; `side_effects.rs:58` | client patch (shape per cause) | new NM-K packet after NM-V16, OD-5 |
+| U07-F1 | "remains standing after death" (§ 4.1 Drone 81) | Tree has no `Playback` node and no `sDeath1` clip; death script finds nothing to play; mesh rest pose is the 2.70 m hover | STRONGLY INFERRED | `side_effects.rs:39`, `:58` at `ecb15108a`; `re/ancient-drone.md` § 1; `re/hover-bodies.md` § 1 | client patch | NM-K08 (K08-A6), OD-5; client-patch-requirements.md CP-07 |
+| U07-F2 | "no visible animations observed" (§ 4.1 Drone 81) | Stock tree plays only `Idle1`/`Idle2_Idle` and one-frame `run`; attack/hit/death need K08 | ORIGINAL CLIENT VERIFIED (assets) | `re/ancient-drone.md` § 2.2, § 6.1 | client patch | NM-K08, OD-5; client-patch-requirements.md CP-06, CP-07 |
+| U07-F3 | Hover vs broken locomotion (§ 4.1 Drone 81, spec step) | Hover is modelled; server grounds Y on the navmesh | ORIGINAL CLIENT VERIFIED (mesh) / CURRENT CIMMERIA IMPLEMENTATION (grounding) | `re/hover-bodies.md` § 1; spawns 14349, 13302 | none | none |
+| U07-F4 | Server route for Drone death (§ 4.1) | No seed change can add a node or clip; 570/1104 is the same script | STRONGLY INFERRED | `event_sets_sequences.sql:33`; `side_effects.rs:39` | none | NM-U08 closes "no server route" for 81 |
+| U07-F5 | "continues idling after death" (§ 4.6 Fighter 78) | C1: MaskChooser auto-shows `Playback` while `sDeath1` plays, then falls back to idle; or C2: `Playback` never shown | UNRESOLVED; conflicts with address-map.md:1126 | `FUN_00e93400`, `FUN_00e93370` (this packet); `straegis-articulation.md:188`; `side_effects.rs:58` | client patch (shape per cause) | new NM-K packet after NM-V16, OD-5 |
 | U07-F6 | "a possible melee attack animation was observed" (§ 4.6 Fighter 78) | Candidates A `sDeath1`, B `sBeamShoot` (1632/3142), C `sHit`/`sHitC`; D/E unlikely | UNRESOLVED | § 5.4; `npc_ability_presentation.sql:33-34` | none until NM-V16 | NM-V16 Q2, Q3 |
 | U07-F7 | Server route for Fighter death (§ 4.6) | No looping dead clip; same script on 570; C2 unreachable by any sequence | STRONGLY INFERRED | § 5.3 | none | NM-U08 closes "no server route" for 78 |
 | U07-F8 | Mask pass skips unfound names (spec step, both) | `FUN_00dcc100`/`FUN_00dcc1b0` set weights only on nodes found by name | ORIGINAL CLIENT VERIFIED (code) | `0x00dcc3b0`, `0x00dcc100`, `0x00dcc1b0` | none | input to NM-K design |
