@@ -23,10 +23,11 @@ pub(super) async fn load(
     failed_caches: &mut Vec<&'static str>,
 ) {
     let (settings, exceptions) = match read(pool).await {
-        Ok((expiry_secs, range_m, rows)) => (
+        Ok((expiry_secs, range_m, loot_reservation_secs, rows)) => (
             OwnershipSettings {
                 expiry: expiry_from_secs(expiry_secs),
                 range_m: range_from_m(range_m),
+                loot_reservation: reservation_from_secs(loot_reservation_secs),
             },
             OwnershipExceptions(
                 rows.into_iter()
@@ -48,10 +49,11 @@ pub(super) async fn load(
 }
 
 /// Read the settings row and the exception rows, as plain values.
-async fn read(pool: &PgPool) -> Result<(f32, f32, Vec<(i32, String)>), sqlx::Error> {
-    let (expiry_secs, range_m) = spawner::load_encounter_ownership_settings(pool).await?;
+async fn read(pool: &PgPool) -> Result<(f32, f32, f32, Vec<(i32, String)>), sqlx::Error> {
+    let (expiry_secs, range_m, loot_reservation_secs) =
+        spawner::load_encounter_ownership_settings(pool).await?;
     let rows = spawner::load_encounter_ownership_exceptions(pool).await?;
-    Ok((expiry_secs, range_m, rows))
+    Ok((expiry_secs, range_m, loot_reservation_secs, rows))
 }
 
 /// Map a `mode` column value to its type. The seed's CHECK allows only these two.
@@ -73,6 +75,19 @@ pub(super) fn expiry_from_secs(secs: f32) -> Duration {
             "encounter ownership expiry is not a valid duration; using the 30 s default"
         );
         OwnershipSettings::default().expiry
+    })
+}
+
+/// The loot reservation as a Duration (NM-O06h); NaN, infinite or overflowing values fall back to the default with a WARN.
+pub(super) fn reservation_from_secs(secs: f32) -> Duration {
+    Duration::try_from_secs_f32(secs).unwrap_or_else(|_| {
+        tracing::warn!(
+            target: "npc.ownership",
+            event = "ownership_settings_invalid",
+            loot_reservation_secs = secs,
+            "encounter ownership loot reservation is not a valid duration; using the 30 s default"
+        );
+        OwnershipSettings::default().loot_reservation
     })
 }
 

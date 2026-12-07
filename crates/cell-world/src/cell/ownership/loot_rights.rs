@@ -7,7 +7,7 @@
 //! An assigned item opens to every eligible player once `open_after` has passed
 //! since the rights were stamped. With no squad, the owner alone is eligible.
 //!
-//! OWNER DECISION D-NM63 (items 3, 4 and 17) and D-NM71 (30 s expiry).
+//! OWNER DECISION D-NM63 (items 3, 4 and 17) and D-NM71 (30 s); the hold is the loot reservation, ARCHITECT RULING D-NM78.
 //! RECONSTRUCTED. NOT TESTED LIVE.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -75,7 +75,7 @@ pub fn stamp_loot_rights(space_mgr: &mut SpaceManager, corpse: u32, set: &Credit
         .get::<OwnershipSettings>()
         .copied()
         .unwrap_or_default()
-        .expiry;
+        .loot_reservation;
     let mode = squad_loot_mode(space_mgr, set);
     let mut eligible: BTreeSet<i32> = set.owner.map(|(_, pid)| pid).into_iter().collect();
     if mode.is_some() {

@@ -23,8 +23,24 @@ mod live_db {
             .expect("encounter_ownership_settings load must succeed");
         assert_eq!(
             settings,
-            (30.0, 150.0),
+            (30.0, 150.0, 30.0),
             "encounter ownership must be 30 s and 150 m (D-NM63 item 9, D-NM66)"
+        );
+    }
+
+    /// The seeded loot reservation is 30 s (NM-O06h, D-NM78), so the shipped
+    /// behaviour is unchanged. Reverting the seed value (for example to 5) makes
+    /// the third element differ and this test fails. The first element is checked
+    /// by the test above.
+    #[tokio::test]
+    async fn live_db_ownership_loot_reservation_is_seeded_at_30_s() {
+        let pool = require_db_or_skip!();
+        let (_, _, reservation) = load_encounter_ownership_settings(&pool)
+            .await
+            .expect("encounter_ownership_settings load must succeed");
+        assert_eq!(
+            reservation, 30.0,
+            "the seeded loot reservation must be 30 s"
         );
     }
 

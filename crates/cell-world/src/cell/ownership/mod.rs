@@ -80,19 +80,22 @@ pub struct EncounterOwnership {
 }
 
 /// From `resources.encounter_ownership_settings` (O03b); defaults when the
-/// row is missing: 30 s and 150 m.
+/// row is missing: 30 s and 150 m. `loot_reservation` is the separate loot
+/// reservation of NM-O06h. ARCHITECT RULING D-NM78: an architect parameter, not an owner rule.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct OwnershipSettings {
     pub expiry: Duration,
     pub range_m: f32,
+    pub loot_reservation: Duration,
 }
 
 impl Default for OwnershipSettings {
-    /// 30 s and 150 m, used when the settings row is missing.
+    /// 30 s, 150 m and a 30 s loot reservation, used when the settings row is missing.
     fn default() -> Self {
         Self {
             expiry: Duration::from_secs(30),
             range_m: 150.0,
+            loot_reservation: Duration::from_secs(30),
         }
     }
 }

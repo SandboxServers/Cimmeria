@@ -22,7 +22,7 @@ The first player whose hit takes health or focus off an NPC owns the encounter. 
 | `EncounterOwnership` | Per-NPC extension: holder, tap time, last holder damage, last presence, contributors by `player_id`. Server only; no client ever sees it. | `crates/cell-world/src/cell/ownership/mod.rs` |
 | `Holder::Player { entity_id, player_id }` | A player owner: entity id at the tap, character id for loot. | same |
 | `Holder::Npc { entity_id }` | An NPC hold (D-NM69). Pays nobody. | same |
-| `OwnershipSettings` | `expiry` and `range_m`, from the seed. Defaults 30 s and 150 m when the row is missing. | same; seed `db/resources/Entities/Seed/encounter_ownership_settings.sql` |
+| `OwnershipSettings` | `expiry`, `range_m` and `loot_reservation`, from the seed. Defaults 30 s, 150 m and 30 s when the row is missing. | same; seed `db/resources/Entities/Seed/encounter_ownership_settings.sql` |
 | `OwnershipExceptions` | Template to mode (`Shared` or `Scripted`). The seed table ships **empty**. | `db/resources/Entities/Seed/encounter_ownership_exception.sql` |
 | `LootRights` | Per-corpse extension frozen at death: eligible `player_id`s, Round Robin assignments, stamp time. | `ownership/loot_rights.rs` |
 
@@ -86,7 +86,7 @@ Rights are frozen at death: `loot_drop.rs` calls `stamp_loot_rights` from the `O
 | Who is eligible | The owner. Squad members in the credit set are added only when the owner (or first member) is in a squad. Contributors outside the squad are never eligible. |
 | Round Robin squad | The corpse's items are dealt in list order to the eligible players sorted by `player_id`, cycling. |
 | Free For All squad, or no squad | Nothing is assigned; every eligible player may take anything. |
-| Assigned item | Its player may take it at once. Any other eligible player may take it once `open_after` (the same 30 s expiry setting) has passed since death. |
+| Assigned item | Its player may take it at once. Any other eligible player may take it once `open_after` (the `loot_reservation` setting, 30 s; ARCHITECT RULING D-NM78) has passed since death. |
 | Window contents | `loot_view_at` shows an eligible looter only the items they may take now. A non-eligible player sees nothing. |
 | Refusal | The corpse open (`dispatch/interact.rs`) and `lootItem` (`loot/rights_gate.rs` in `cell-interactions`) refuse, log `loot_refused` at INFO (`reason` is `not_eligible` or `assigned_to_other`) and queue a feedback line: "This corpse's loot belongs to another player." or "That item belongs to another player." The window is refreshed after an item refusal. |
 | Loot bit | Stays set while the corpse holds any item, so others can still open it after one looter empties their view. |
@@ -95,7 +95,7 @@ Mission-only loot (`INT_MissionLoot`) and the tapper's aggression override are n
 
 ## Tuning
 
-`resources.encounter_ownership_settings` (one row, `id = 1`): `expiry_secs` (30) and `range_m` (150). Both are read when the cell loads; a missing row logs a WARN and uses the defaults. Edit the seed, not a migration ([seed-change](../../.claude/skills/seed-change/SKILL.md)). The range is horizontal distance only; the 30 s expiry also sets the Round Robin hold on an assigned item, so one number moves both.
+`resources.encounter_ownership_settings` (one row, `id = 1`): `expiry_secs` (30), `range_m` (150) and `loot_reservation_secs` (30). All three are read when the cell loads; a missing row logs a WARN and uses the defaults. Edit the seed, not a migration ([seed-change](../../.claude/skills/seed-change/SKILL.md)). The range is horizontal distance only; the Round Robin hold on an assigned item uses `loot_reservation_secs`, not `expiry_secs`, so the two can differ (ARCHITECT RULING D-NM78: an architect parameter, not an owner rule).
 
 ## Known gaps
 

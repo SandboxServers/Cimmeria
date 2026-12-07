@@ -14,7 +14,10 @@ use sqlx::PgPool;
 
 use super::super::ownership_load::{expiry_from_secs, load, range_from_m};
 use crate::cell::space_manager::SpaceManager;
-use crate::cell::spawner::{OWNERSHIP_DEFAULT_EXPIRY_SECS, OWNERSHIP_DEFAULT_RANGE_M};
+use crate::cell::spawner::{
+    OWNERSHIP_DEFAULT_EXPIRY_SECS, OWNERSHIP_DEFAULT_LOOT_RESERVATION_SECS,
+    OWNERSHIP_DEFAULT_RANGE_M,
+};
 use crate::test_support::require_db_or_skip;
 
 /// Template ids no seed uses, for the exception fixture (one per mode).
@@ -39,6 +42,7 @@ async fn live_db_ownership_load_inserts_settings_and_exceptions() {
         Some(&OwnershipSettings {
             expiry: Duration::from_secs(30),
             range_m: 150.0,
+            loot_reservation: Duration::from_secs(30),
         }),
     );
     let exceptions = mgr
@@ -81,6 +85,7 @@ async fn live_db_ownership_load_reads_non_default_settings_and_exception_modes()
         Some(&OwnershipSettings {
             expiry: Duration::from_secs(45),
             range_m: 20.0,
+            loot_reservation: Duration::from_secs(30),
         }),
     );
     let exceptions = mgr
@@ -147,6 +152,51 @@ async fn remove_exceptions(pool: &PgPool) {
         .expect("remove the fixture templates");
 }
 
+/// A changed `loot_reservation_secs` row reaches `OwnershipSettings.loot_reservation`
+/// (NM-O06h). The seeded row is restored before any assertion. Reverting the
+/// `reservation_from_secs` call in `load` (leaving the default 30 s in place)
+/// makes the 7 s row read back as 30 s, so this test fails.
+#[tokio::test]
+async fn live_db_ownership_load_reads_loot_reservation() {
+    let pool = require_db_or_skip!();
+    let (baseline,): (f32,) = sqlx::query_as(
+        "SELECT loot_reservation_secs FROM resources.encounter_ownership_settings WHERE id = 1",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("read the seeded reservation");
+    sqlx::query(
+        "UPDATE resources.encounter_ownership_settings SET loot_reservation_secs = $1 WHERE id = 1",
+    )
+    .bind(7.0_f32)
+    .execute(&pool)
+    .await
+    .expect("update the reservation");
+
+    let mut mgr = SpaceManager::new(1);
+    let mut failed = Vec::new();
+    load(&pool, &mut mgr, &mut failed).await;
+
+    sqlx::query(
+        "UPDATE resources.encounter_ownership_settings SET loot_reservation_secs = $1 WHERE id = 1",
+    )
+    .bind(baseline)
+    .execute(&pool)
+    .await
+    .expect("restore the seeded reservation");
+
+    assert!(
+        failed.is_empty(),
+        "ownership load must not fail: {failed:?}"
+    );
+    assert_eq!(
+        mgr.resources
+            .get::<OwnershipSettings>()
+            .map(|s| s.loot_reservation),
+        Some(Duration::from_secs(7)),
+    );
+}
+
 /// Reverting `OWNERSHIP_DEFAULT_RANGE_M` (or the expiry constant) so it no
 /// longer matches `OwnershipSettings::default()` makes this test fail.
 #[test]
@@ -155,6 +205,7 @@ fn catalog_defaults_match_ownership_settings_default() {
         OwnershipSettings {
             expiry: Duration::from_secs_f32(OWNERSHIP_DEFAULT_EXPIRY_SECS),
             range_m: OWNERSHIP_DEFAULT_RANGE_M,
+            loot_reservation: Duration::from_secs_f32(OWNERSHIP_DEFAULT_LOOT_RESERVATION_SECS),
         },
         OwnershipSettings::default(),
     );
