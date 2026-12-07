@@ -1,40 +1,30 @@
 # RESUME: npc-combat-master
 
-Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md). Latest amendment: [addendum-5-disposition.md](addendum-5-disposition.md) (2026-12-05), packets [work-packets-add5a.md](work-packets-add5a.md) and [work-packets-add5b.md](work-packets-add5b.md), intake [intake-add5.md](intake-add5.md), [worldforge-crosswalk.md](worldforge-crosswalk.md). Owner decisions: [owner-decisions.md](owner-decisions.md). Earlier: [addendum-4-disposition.md](addendum-4-disposition.md), [directive-final-disposition.md](directive-final-disposition.md).
+Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md). Latest amendment: [addendum-6-disposition.md](addendum-6-disposition.md) (2026-12-06), packets [work-packets-ad6.md](work-packets-ad6.md). Owner decisions: [owner-decisions.md](owner-decisions.md). Earlier: [addendum-5-disposition.md](addendum-5-disposition.md), [directive-final-disposition.md](directive-final-disposition.md). Checkpoint: [checkpoints/2026-12-06.md](checkpoints/2026-12-06.md).
 
-## State (2026-12-05, origin/main 10823816f)
+## State (2026-12-06, origin/main 152707c15)
 
-- Merged since the last RESUME: #2184..#2203, including #2201 (K04 Titan patch, not lab-loaded), #2202 (ledger) and #2203 (lab session 1: 019 `pass-with-gaps`, 020 `unresolved`, client logs 0 bytes).
-- Shipped-unmerged: A12b-1, 1a, 1b, 2, 3 in `a12b-integration` (df3668402); C14a and the V00 results in `v0-integration` (208100c0a).
-- Addendum 5 answered 20 decisions (see the disposition § 3); after the X6 cut, 278 packets: 182 Done, 25 Ready, 11 BlockedDecision, 4 BlockedEvidence, 43 BlockedDependency, 6 Rolling, 6 Shipped-unmerged, 1 Optional.
-- Tested live: only the lab session 1 rows its results file grades. No C17 stage advanced; none is filled without acceptance evidence.
+- Latest release `v2026-12-01.2`; no campaign work after 2026-12-01 is released. Merged is not deployed.
+- Ledger reconciled against git by NM-L06a..c (one PR, `npc-combat-master/a6-ledger`): 313 rows, Done 237, Ready 28, Rolling 5, Shipped-unmerged 5, BlockedDecision 11, BlockedDependency 25, BlockedEvidence 1, Optional 1.
+- C17: all ten stage counts stay 0 of 239. No packet merge completes an NPC.
+- Ownership (O1, O2), ScavDog speed (#2271), B12 separation, S03 aggro cue: TEST ONLY / NOT TESTED LIVE.
+- Lab session 2 (results files outside git): patch 020 drew a placeholder cube (L6 FAIL as drawn; cause STRONGLY INFERRED; stays unsigned), Beacon 08a UNRESOLVED, aggro G3-1..4 NOT TESTED and G3-5 UNRESOLVED, turn rows invalid, NPC click selection failed, tap carries no NPC yaw.
 
 ## Next actions (dispatch order)
 
-1. X1: NM-V08 first (publish V00), then M04, Q05, C16, V09 and the Q02 run 2026-12-05; Q04 after V08.
-2. X2: D36, D38 now on `npc-combat-master/x2-integration` (`nm-x2-int`); D37 after D36 lands there; one PR, merge order D36, D37, D38. D39 is its own docs PR.
-3. X3: B15, D40, D41, E24, D43 now; E23 after E24.
-4. X4: H07, H08, H09, H10, H11a, D44 now. H11b, E21b, D44b: the Evidence Package arrived 2026-12-05 (NM-C16); the orchestrator decides the unblock.
-5. X5: E21, A32, D34-78a now; E22a..c after E21. E21b waits on the workbooks.
-6. X6 (cut 2026-12-05, [work-packets-x6.md](work-packets-x6.md)): X6a now, one PR each: T06a (runtime), D27a (runtime), D27b, O02, S03a (docs); merge D27a before D27b. X6b: T06b after T06a; S03b after S03a lists a `send` row, then S03c. D-NM56 (Beacon loses set 386) may be vetoed before D27a is dispatched.
-7. Lab (ask the user first, one run at a time): V10, V11, V12 (after X2), V13 (after H08), the V00 rerun, the V07 baseline.
+1. A6-1: this ledger PR (review, then merge) before any other A6 PR touches README rows.
+2. A6-2 (RE and records): NM-O07, D47, D48, D49, H12 now; D24b after L06b.
+3. A6-3: NM-O06h, then O06c, O06d, O06e, O06f; NM-D46a any time (the ScavDog chase mechanism comes first).
+4. A6-4: NM-S04a, B16a then B16b, E25.
+5. A6-5 gated: D46b (after D46a), O06a and O06b (owner answers), O06g, D28 and E08 re-specs.
+6. Lab (ask the user first, one run each, lease, C19 headers): V05-3, V06 (agreed as separate later runs), V14, V15, then V02, V12.
 
-## Owner batch (ask once, at the gates)
+## Owner batch
 
-AD5-1 ownership sub-decisions = D-NM63 (after O02); D-NM58 ScavDog foot sliding, D-NM59 Drone clips, D-NM60 Beacon rotation (ask now); D-NM61 aggro patch rows (after S03a); D-NM62 Beacon proposals, gates D28 (after D27b); OD-8a..c per template (after E22a..c); AD5-2 ownership UI and patch (after O05); AD5-3 SMG listening pick (after H09); OD-6 signature for 019 (after V10) and 020 (after V11); OD-9 lab yes per run; AD5-4 closed: the Evidence Package arrived (NM-C16).
+Answered 2026-12-06: OD-8 (ten dispositions), AD5-2.1..2.6, D-NM62 ((d) now, (a) and (b) conditional, (c) declined), V05-3 and V06 as separate later runs. Open, in order: OD-9 go per run; C2 key (maintainer); D-NM75; D-NM74; D-NM61; D-NM80; AD5-3 after listening; OD-6 for 019 and 020. Ranked table: [README § Owner decisions](README.md#owner-decisions-ranked-by-packets-unblocked).
 
 ## Standing rules
 
-- Every code packet runs sentinel_lint and target_scan before review says ship; doc-adding packets update `registry/npc-completion.md` and run the npc-roster unittest.
-- P1 autonomy: dispatch while a packet is Ready; ask only at a gate, on new client-patch scope, a lab or deploy action, or a serious regression.
-- P6: every status report leads with the C17 matrix; packet completion is not gameplay completion.
-- Merged is not deployed; lab use needs the user's yes and a lease; the addendum granted no lab, signing or deploy authority.
-- No client bytes or third-party images in git; status docs change once, in NM-G07.
-
-## Owner answers (2026-12-06)
-- 2026-12-06 owner answers: D-NM63 batch (all as recommended except item 15 = NPC holds until a player hits), D-NM58 speed change, D-NM59/60 no change, one batched lab session. Cut: .claude/reports-scratch/cut-nm-owner-answers.md.
-- Next: B12 merges -> ledger edits (cut § 8) -> worktrees nm-o03 and nm-d45 -> O03a and D45a in parallel.
-- NM-O03 = a..h on npc-combat-master/o03-packet; wave O1 (a-d, behaviour-neutral) PR, then wave O2 (e-h) PR.
-- NM-D45 = a, b on npc-combat-master/d45-packet; one PR after B12.
-- Lab session (granted): V00 rerun, V07, V11, V10 (019 unsigned), V13, S03c G3, V02 (+B12 V02-C after B12); V12 only if X2 merges. Not granted: V05-3, V06.
-- Open: AD5-2 (ownership display) still owner; D-NM29 report before patch 019 signing.
+- Every status report leads with the C17 matrix; packet completion is not gameplay completion.
+- Dispatch while a packet is Ready; ask only at a gate, on client-patch scope, a lab or deploy action, or a serious regression.
+- No lab, signing, publishing or deploy authority comes from any addendum. Docs are CRLF; no hand edits in `gen:` blocks.

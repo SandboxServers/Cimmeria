@@ -283,7 +283,7 @@ No stage is filled by this packet. Every cell is blank, `n/a` with a reason, or 
 
 | Stage | Template 79 | Reason |
 |---|---|---|
-| 1 | blank | Filled at merge by the orchestrator (merge date and PR). |
+| 1 | blank | Stage 1 blank: open research items remain in sections 2, 5, 8, 9 and 13 (`not searched exhaustively`, BD-L3, rolling D34), per C17 rule 2 (NM-L06b, 2026-12-06). |
 | 2 | blank | The dossier carries no label above STRONGLY INFERRED (cap), so the stage stays blank. `L/re/titan-asset-reverify.md` § 6 names the rows that would fill stages 2 and 3 when the cap rule allows; stage 3 also needs those rows to agree with `L/re/titan-restoration.md`, which 79c did not re-read. Not filled here. |
 | 3 | blank | As stage 2 (source: `L/re/titan-asset-reverify.md` § 6). Not filled here. |
 | 4 | blank | No merged PR implemented a Titan row and its test in the sources read. |
@@ -357,4 +357,4 @@ TEST ONLY / NOT TESTED LIVE applies to the whole dossier. No game, client, lab o
 - Damaged-phase onset timing (NM-D39): [titan-phase-onset.md](../re/titan-phase-onset.md) explains the 0.85 to 2.205 s lab gap between 3034 and the first 3035/3036 (the next fight pass, 0.1 to about 3.0 s) and proposes a window; not tested in the game.
 - Lab rows owed by `L/re/titan-phase-effects.md` § 6 (never tested, run later with the user's yes): (1) start at 50 percent: HeartD and IdleD appear within P with the 3034 transition; (2) swap: where the D systems draw (feet or body, `Origin`); (3) seam: one re-send cycle, pop or doubling; (4) leash reset: D systems gone within L; (5) death: gone within L; (6) despawn: no orphan effect after L; (7) witness AoI: a second client sees the D systems within P on return, no orphan while away.
 - Open from the RE docs: string property values in compressed exports (79b § 6) and the launcher tree were not searched; where `Origin` sits on the skeleton; the R2 restart seam; bone tracks were not sampled, so a held last frame of `Death` stays UNRESOLVED. `L/re/straegis-articulation.md` § 5.3 should read 17 systems, not 22 (owner: its next editor).
-- Orchestrator after merge: fill C17 stage 1 for 79 and 1570, update the M02 row in `L/registry/npc-completion.md` and the Dossiers index in `L/npc/README.md`, and ask the architect to cut the proposed packets.
+- Orchestrator after merge (superseded 2026-12-06: stage 1 stays blank, NM-L06b): update the M02 row in `L/registry/npc-completion.md` and the Dossiers index in `L/npc/README.md`, and ask the architect to cut the proposed packets.

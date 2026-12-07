@@ -1,6 +1,6 @@
 # NPC combat master: owner decisions, one list
 
-> Type: decision register (architect). Last updated 2026-12-05, after the owner's consolidated addendum 5 ([addendum-5-disposition.md](addendum-5-disposition.md); answers in [§ Addendum 5 answers](#addendum-5-answers-2026-12-05)); before that, 2026-12-01, after the final combat master directive ([directive-final-disposition.md](directive-final-disposition.md)); before that, after Lomiada's three scope points (r3d, [work-packets-r3d.md](work-packets-r3d.md)) and the owner's answers to BD-L1, BD-L2 and BD-L4. Every decision this campaign has open, conditional or already answered, in one place. The ledger's [§ Decisions](README.md#decisions) keeps the full decision rows; this file gives, per open or conditional item, the question, the architect's recommendation, and the technical consequence of each option. The orchestrator asks the owner (AskUserQuestion) when the gate named in the item is reached; the architect never asks (dispatch rule 6). Answers go into README § Decisions with the date, and the item here moves to [§ Answered](#answered).
+> Type: decision register (architect). Last updated 2026-12-06, after Lomiada's addendum 6 ([addendum-6-disposition.md](addendum-6-disposition.md)) and the owner's answers of the same day ([§ Answers of 2026-12-06](#answers-of-2026-12-06-and-the-open-list)); before that 2026-12-05, after the owner's consolidated addendum 5 ([addendum-5-disposition.md](addendum-5-disposition.md); answers in [§ Addendum 5 answers](#addendum-5-answers-2026-12-05)); before that, 2026-12-01, after the final combat master directive ([directive-final-disposition.md](directive-final-disposition.md)); before that, after Lomiada's three scope points (r3d, [work-packets-r3d.md](work-packets-r3d.md)) and the owner's answers to BD-L1, BD-L2 and BD-L4. Every decision this campaign has open, conditional or already answered, in one place. The ledger's [§ Decisions](README.md#decisions) keeps the full decision rows; this file gives, per open or conditional item, the question, the architect's recommendation, and the technical consequence of each option. The orchestrator asks the owner (AskUserQuestion) when the gate named in the item is reached; the architect never asks (dispatch rule 6). Answers go into README § Decisions with the date, and the item here moves to [§ Answered](#answered).
 
 ## Summary
 
@@ -13,8 +13,8 @@
 | OD-5 | A client patch outside D-NM8, D-NM10, D-NM11, D-NM24 and D-NM29 | owner | Conditional, BlockedDecision per patch | each NM-K09 cut; the NM-K07 gate when its edit list leaves MOB_TwillaTree.upk or needs client code (NM-D22 ruling) |
 | OD-6 | Sign and publish each built patch | owner | BlockedDecision per patch (NM-K10) | after the patch's lab-load passes |
 | OD-7 | Each reconstruction proposal | owner | Conditional, BlockedDecision per item | NM-G07 `reconstruction-proposals.md` |
-| OD-8 | Each RECONSTRUCTED ability assignment | owner | Open, BlockedDecision **per template** (§ 8: no blanket approval); batches from NM-E22a, b, c | `registry/assignment-proposals.md` § OD-8 batches (NM-E07f; [work-packets-e2.md](work-packets-e2.md)) |
-| OD-9 | Lab use, per run | user | Asked at run time (D-NY11) | NM-V00, V01..V04, G03 |
+| OD-8 | Each RECONSTRUCTED ability assignment | owner | **Ten per-template dispositions CONFIRMED 2026-12-06** (set 3 removal from template 260 waits for NM-E25); the three batches below stay as history. Earlier status: BlockedDecision **per template** (§ 8: no blanket approval); batches from NM-E22a, b, c | `registry/assignment-proposals.md` § OD-8 batches (NM-E07f; [work-packets-e2.md](work-packets-e2.md)) |
+| OD-9 | Lab use, per run | user | Asked at run time (D-NY11); the 2026-12-06 grant covered session 2 only. V05-3 and V06 agreed as separate later runs 2026-12-06, each still needing its own prep, a lease check and an owner go | NM-V00, V01..V04, G03 |
 | D-NM28 | Extra focused lab probe NM-V00 | owner | **Answered: APPROVED 2026-11-30** | -- |
 | D-NM29 | Target-frame fixes outside D-NM11 | owner | **Answered: YES 2026-11-30** | -- |
 | OD-10 | Beacon beam-end client patch | owner | **Answered: "Approved for client patch" 2026-12-01** (wave A12b; its BD-1..BD-5 are in [work-packets-a12b.md](work-packets-a12b.md)) | -- |
@@ -31,15 +31,40 @@
 | D-NM45 | Group tactics and directional cover with no original data: reconstruct, or keep independent behaviour | owner | **Answered 2026-12-05** (§ 2.6): gradual per-NPC reconstruction, original mechanisms first | NM-H04c gate, after NM-H04a, H04b and B14 |
 | D-NM49 | NID Guard shot sound: accept the 345.708 UU/s SpeedSound delay or approve a map or client change; allow the M1 reconstruction for the missing SMG hit sound (D-NY2) | owner | **Answered 2026-12-05** as D-NM49a (§ 2.15: measure, NM-H08, V13) and D-NM49b (§ 2.16: original audio after a listening test, NM-H09) | NM-D18 |
 | D-NM50..D-NM54 | Addendum 5: hover per body; Titan resend 4 s, effects through the walk home, onset timing, respawn state | owner | **Answered 2026-12-05** (§ 2.5, § 3.1..3.4) | -- |
-| AD5-1 | D-NM36 ownership sub-decisions (group join and leave, quest credit, XP split, owner death, range, disconnect, leash reset, expiry) | owner | Open, BlockedDecision | NM-O02 output: [design/encounter-ownership.md section 9](design/encounter-ownership.md#9-owner-sub-decision-batch-d-nm63-ad5-1) (17 items) |
-| AD5-5 | D-NM60 Beacon rotation and D-NM62 Beacon proposals (relay or link, wake on aggro, an attack, a passive-by-design flag) | owner | Open, BlockedDecision | NM-D27b output: [design/beacon-reconstruction.md section 4](design/beacon-reconstruction.md#4-proposals-and-owner-decisions) |
-| AD5-2 | Ownership presentation: the UI proposal and whether its client patch may be built (D-NM38, OD-5) | owner | Open, BlockedDecision | NM-O05 proposal |
+| AD5-1 | D-NM36 ownership sub-decisions (group join and leave, quest credit, XP split, owner death, range, disconnect, leash reset, expiry) | owner | **Answered as D-NM63** (2026-12-06); architect parameters D-NM66 and D-NM71 are not owner rules | NM-O02 output: [design/encounter-ownership.md section 9](design/encounter-ownership.md#9-owner-sub-decision-batch-d-nm63-ad5-1) (17 items) |
+| AD5-5 | D-NM60 Beacon rotation and D-NM62 Beacon proposals (relay or link, wake on aggro, an attack, a passive-by-design flag) | owner | D-NM60 **answered**; D-NM62 **answered 2026-12-06**: (d) now, (a) and (b) conditional, (c) declined | NM-D27b output: [design/beacon-reconstruction.md section 4](design/beacon-reconstruction.md#4-proposals-and-owner-decisions) |
+| AD5-2 | Ownership presentation: the UI proposal and whether its client patch may be built (D-NM38, OD-5) | owner | AD5-2.1..2.6 **CONFIRMED 2026-12-06**; the C2 key allocation still needs the maintainer | NM-O05 proposal |
 | AD5-3 | SMG impact sound: pick from the listening sheet (D-NM49b) | owner or user (listening) | Open, BlockedDecision | NM-H09 output |
 | AD5-4 | The Evidence Package (`SGW_24h_Review_Evidence_Paket.zip`): arrived complete 2026-12-05 (NM-C16, intake-add5.md § 5); no resend needed | owner | Closed 2026-12-06 (package received) | now |
 
 Nothing is open for the owner now on the Evidence Package (AD5-4 is superseded: the package arrived, orchestrator to close). Raised by addendum 5 and asked as one batch when their packets report: AD5-1 (after NM-O02), AD5-2 (after NM-O05), AD5-3 (after NM-H09), OD-8a..c per template (after NM-E22a..c), OD-6 for patch 019 (after NM-V10 passes) and 020 (after NM-V11 passes), and OD-9 lab yes per run (NM-V00 rerun, V07, V10..V13). The addendum grants no lab, signing, publication or deployment authority and no blanket OD-8. The 2026-12-01 note below is kept for history.
 
 Open for the owner now (2026-12-01): OD-4 (its NM-B04 gate is reached); BD-L1 (the owner is asking Lomiada). Every other item above is conditional on a result that has not come in, or recurs per patch or per run. Wave A12b's BD-1 (yes: the Beacon's own system, `EmitterLoops`) and BD-2 (K = 3) are answered ([worknotes/NM-A12b.md](worknotes/NM-A12b.md)); BD-5 (patch id) was settled at the NM-A12b-2 dispatch as `019-nm-beacon-beam-end` (68198a3eb, in review). OD-8 comes next, in three batches; NM-E07f has written its table ([registry/assignment-proposals.md](registry/assignment-proposals.md)), merged with the E2 PR (#2137). The final directive (2026-12-01) adds D-NM43 (open now, non-blocking: the cadence stands until answered) and the conditional D-NM44 and D-NM45.
+
+## Answers of 2026-12-06 and the open list
+
+Recorded as OWNER DECISION on 2026-12-06 (addendum 6 recommendations, confirmed):
+
+- **OD-8:** all ten per-template dispositions CONFIRMED (105-110, 132-137, 1333, 260, 425, 10, 400, 1557, 1562, 1563). Removing set 3 from template 260 still waits for NM-E25 and the owner's yes. Missing evidence is not proof of historical absence.
+- **AD5-2.1..2.6:** all six CONFIRMED. Allocating a C2 key or giving it semantics still needs the maintainer (trace first, NM-O07).
+- **D-NM62:** (d) passive-by-design approved now; (a) relay or support and (b) activation presentation conditional on the NM-D47 evidence review, the V10 results and a presented design (trigger, range, buff, lifecycle, evidence label); (c) a new offensive ability declined.
+- **V05-3 and V06 lab runs:** agreed as separate later runs; each needs its own prep, a lease check and an owner go (OD-9).
+- **OD-9 for session 2:** the 2026-12-06 grant covered that session only. Nothing else is granted.
+- **Superseded questions:** AD5-1 (answered as D-NM63) and D-NM60 are closed; D-NM66 and D-NM71 are architect parameters, not owner rules.
+
+Still open, ranked by packets unblocked (full table: [README § Owner decisions](README.md#owner-decisions-ranked-by-packets-unblocked)):
+
+1. OD-9 owner go per lab run (V05-3, V06, optionally V14, V15).
+2. AD5-2.4 C2 key allocation (maintainer), after NM-O07.
+3. D-NM75 no eligible looter, options A, B, C (NM-O06b).
+4. D-NM74 persistent Round Robin cursor (NM-O06a).
+5. D-NM61 aggro presentation rollout confirmation (NM-V14 scope).
+6. D-NM80 mission-only loot (NM-O06g).
+7. AD5-3 pick C1 or C2 after listening (NM-H12).
+8. OD-6 for patches 019 and 020 (020 drew a placeholder cube in session 2, L6 FAIL as drawn, cause STRONGLY INFERRED; stays unsigned until OD-6).
+9. Ownership parameters (150 m, space-wide credit, XP remainder, pet scaling) after NM-O06f.
+10. NM-D46b intended behaviour, only if the gate ruling needs a gameplay choice.
+11. OD-5, OD-7, BD-L1, BD-L3, BD-L5..L7 unchanged.
 
 ## OD-1 D-NM27: patcher operations (architect; for visibility)
 
