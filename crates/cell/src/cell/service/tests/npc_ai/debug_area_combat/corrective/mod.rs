@@ -14,6 +14,7 @@
 mod ai_audit;
 mod beacon_cleanup_rows;
 mod beacon_effect_lifecycle;
+mod bull_jaffa_sends;
 mod disengage_and_switch;
 mod drone_1396_cast;
 mod hit_reaction;
