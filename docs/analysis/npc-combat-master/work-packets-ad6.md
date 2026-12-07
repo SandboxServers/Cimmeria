@@ -323,7 +323,7 @@ Shared for this wave:
 - **Rule.** Each edit is a pointer or a one-line fact. No new research. No label goes beyond what the target RE doc states. No C17 stage cell is filled.
 
 **Files and edits** (under `docs/analysis/npc-combat-master/`; line numbers are at `82b3eb180`, so find each by its text; links are relative to the file edited)
-1. `re/beacon-encounter.md`: the bullet "Map Kismet ... was not read" (about :160), the open-question rows on map Kismet, the wake-cycle start and `sSkySummon` (about :256-258), and search row S9 (about :292). Append "Answered by `[beacon-map-kismet.md](beacon-map-kismet.md)` (NM-D47)" (the link as written there, relative to `re/`) with the C15 class D47 gives that item.
+1. `re/beacon-encounter.md`: the bullet "Map Kismet ... was not read" (about :160), the open-question rows on map Kismet, the wake-cycle start and `sSkySummon` (about :256-258), and search row S9 (about :292). Link the Kismet search as evidence (`[beacon-map-kismet.md](beacon-map-kismet.md)`, NM-D47; the link as written there, relative to `re/`) on every one of these. Write "Answered by" only on a row that D47 explicitly settles, with the C15 class D47 gives it; do not mark the wake-cycle-start and `sSkySummon` rows answered unless D47 states their class.
 2. `re/ownership-channels.md`, the row "Does `getUnitProperty` ... store an unnamed key (10+)?" (about :86), and `design/ownership-presentation.md`, row C2 (about :44): replace UNRESOLVED with O07's verdict, linked to `re/c2-property-channel.md`.
 3. `npc/scavdog-76.md`, rows Hit effect, Death presentation, Idle effects, Original statistics and Other abilities, where they still say "Not researched: NM-D48" or "NM-D25": replace with the D48 or D49 C15 class and a link to `re/scavdog-kd-mob-payloads.md` or `re/scavdog-abilities-stats.md`. Leave every C17 stage cell alone.
 4. `re/smg-impact-candidates.md` line 5: "templates 15 and 24, `WP-Human.WP_SMG_1A`" becomes "template 24 (`WP-Human.WP_SMG_1A`); template 15 (Cellblock Guard) carries `WP_Pistol_1A` (seed; see `design/ad5-3-listening-sheet.md` § 4)". First confirm it in `db/resources/Entities/Seed/entity_templates.sql` (the `VALUES (15,` row lists `WP-Human.WP_Pistol_1A` at `82b3eb180`).
@@ -650,7 +650,7 @@ Revert proof (R4): edit the early return out, run tests 1, 2 and 4, and copy the
 | Packet | Rows | Depends |
 |---|---|---|
 | NM-V05 (with row V05-3 rewritten per § 3.1) | V05-1..8 | NM-D46a merged (so leash is not graded as a speed fault); V00 rerun graded for V05-4..6 |
-| NM-V06 (rows per § 3.2) | V06-1..15 | O06c, O06d, O06e and O06h merged. Colour rows wait on AD5-2. |
+| NM-V06 (rows per § 3.2) | V06-1..15 | O06c, O06d, O06e, O06f and O06h merged. Colour rows wait on AD5-2. |
 | NM-V14 Aggro bodies (new) | Human male, Human female, Jaffa male and Jaffa female. For each: one cue per combat entry, leash, re-engage, death and respawn, seen by one observer. Graded CLIENT PASS or FAIL. Server send is not playback. | NM-S04a merged; cite session 2's brief 10 |
 | NM-V15 Engagement music (new) | #2182 with the setting on: entry, exit and two NPCs. Original music only (D-NM44). | NM-H07 plan (#2222). **Drop V15** if the H07 plan already names a lab row; L06a checks this. |
 
@@ -664,7 +664,7 @@ Revert proof (R4): edit the early return out, run tests 1, 2 and 4, and copy the
 | A6-4 | 5 | Server investigations: aggro cue lifecycle and the corpse fix, collision, OD-8 record | now | one PR per packet | S04a before S04b, B16a before B16b, E25 | S04a #2284, B16a #2283, E25 #2285 Done; S04b, B16b in flight |
 | A6-5 | 6 | Gated: D46b, O06a, O06b, O06g; D28 and E08 re-specs | each at its gate | each ships alone | per gate | BlockedDecision or BlockedDependency |
 
-Wave C4 also takes NM-C15b (addendum 4); its merge order becomes C15a, C15b, C09b, C13c. Waves H0-H5 and V5-V7: [work-packets-ad4a.md § Priorities and waves](work-packets-ad4a.md#priorities-and-waves). Waves J0-J2: [work-packets-final.md § Waves](work-packets-final.md#waves). Waves X1-X6 and the addendum-5 lab packets: [work-packets-add5a.md § Waves](work-packets-add5a.md#waves). Wave X6 as cut at the gates (X6a, X6b): [work-packets-x6.md § 3](work-packets-x6.md#3-waves-pr-shape-and-merge-order).
+Wave C4 also took NM-C15b (addendum 4). Recorded merges, in order: NM-C15a (#2170), NM-C09b (#2179), NM-C13c (#2180), NM-C15b (#2185). Waves H0-H5 and V5-V7: [work-packets-ad4a.md § Priorities and waves](work-packets-ad4a.md#priorities-and-waves). Waves J0-J2: [work-packets-final.md § Waves](work-packets-final.md#waves). Waves X1-X6 and the addendum-5 lab packets: [work-packets-add5a.md § Waves](work-packets-add5a.md#waves). Wave X6 as cut at the gates (X6a, X6b): [work-packets-x6.md § 3](work-packets-x6.md#3-waves-pr-shape-and-merge-order).
 
 ## A6 ledger sweep (2026-12-01, moved from the README)
 
