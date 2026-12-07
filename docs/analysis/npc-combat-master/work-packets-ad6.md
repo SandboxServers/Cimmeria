@@ -1,6 +1,6 @@
 # NPC combat master: work packets, addendum 6
 
-> Type: reference (work packets). Audience: packet-coder, packet-reviewer, orchestrator. Last updated 2026-12-06 at `152707c15`. Companions: [README.md](README.md) (ledger), [addendum-6-disposition.md](addendum-6-disposition.md), [owner-decisions.md](owner-decisions.md), [RESUME.md](RESUME.md). The draft lab scope sheets for NM-V05-3 and NM-V06 (cut section 3) are not created by NM-L06a; they are written when the owner asks for those runs (OD-9), and nothing here authorizes a lab run, signing or deployment.
+> Type: reference (work packets). Audience: packet-coder, packet-reviewer, orchestrator. Last updated 2026-12-07 at `82b3eb180` (NM-S04b and NM-L06d added; NM-E25 and E08 text follow OD-8 as confirmed; wave states refreshed). Companions: [README.md](README.md) (ledger), [addendum-6-disposition.md](addendum-6-disposition.md), [owner-decisions.md](owner-decisions.md), [RESUME.md](RESUME.md). The draft lab scope sheets for NM-V05-3 and NM-V06 (cut section 3) are not created by NM-L06a; they are written when the owner asks for those runs (OD-9), and nothing here authorizes a lab run, signing or deployment.
 
 The rules block R below is stated once and applies to every packet.
 
@@ -9,9 +9,9 @@ The rules block R below is stated once and applies to every packet.
 | Wave | Packets | Gate | PR mode | Merge order |
 |---|---|---|---|---|
 | A6-1 Ledger | NM-L06a, L06b, L06c | now (first) | **one PR** from integration branch `npc-combat-master/a6-ledger` (worktree `nm-a6-ledger`); the three run serially on it | L06a, then L06b, then L06c; the PR merges before any other A6 PR touches README rows |
-| A6-2 RE and records | NM-O07, D47, D48, D49, D24b, H12 | now; after A6-1 merges for the README rows | one PR per packet | any order; D24b after L06b (it edits `npc/scavdog-76.md` after L06b's cell fix) |
+| A6-2 RE and records | NM-O07, D47, D48, D49, D24b, H12; tail NM-L06d | now; after A6-1 merges for the README rows; L06d after all six merge (met, #2275-#2280) | one PR per packet | any order; D24b after L06b (it edits `npc/scavdog-76.md` after L06b's cell fix); L06d last |
 | A6-3 Ownership and chase | NM-D46a, O06h, O06c, O06d, O06e, O06f | now | one PR per packet | O06h, then O06c, then O06d, then O06e, then O06f; D46a any time |
-| A6-4 Server investigations | NM-S04a, B16a, B16b, E25 | now | one PR per packet | any order; B16a before B16b (shared test module) |
+| A6-4 Server investigations | NM-S04a, S04b, B16a, B16b, E25 | now; S04b after S04a merges (met, #2284) | one PR per packet | S04a before S04b (both edit `aggro_cue_lifecycle.rs`); B16a before B16b (shared test module); otherwise any order |
 | A6-5 Gated | NM-D46b, O06a, O06b, O06g, D28 (re-spec), E08 | each at its gate | each ships alone | D46b after D46a; O06a and O06b after the owner answers (O06b before O06a if both are approved: both edit `loot_rights.rs`) |
 | Lab | NM-V05 (row V05-3 per § 3.1), V06 (§ 3.2), V14, V15 | the owner's yes per run (OD-9), then a lease | one docs PR per run | after session 2's result files merge |
 
@@ -316,6 +316,26 @@ Shared for this wave:
 - H12-1: both candidates have every field or a C15 class.
 - H12-2: the score table is blank.
 
+#### NM-L06d A6-2 record sweep
+
+- `Host: windows`. Agent: packet-coder. Wave A6-2 tail. Commit subject: `docs(npc): point answered questions at the A6-2 records (NM-L06d)`. Test type: none (docs). Rules: R1, R8, R9, R10, R12, R13. Size: about 15k working tokens. Source: ARCHITECT RULING A6-2-R1, D2 and D3 ([worknotes/wave-a6-2.md](worknotes/wave-a6-2.md)).
+- **Gate:** all six A6-2 PRs merged (met: #2275-#2280). One docs PR. Worktree `nm-l06d`, branch `npc-combat-master/a6-l06d`.
+- **Rule.** Each edit is a pointer or a one-line fact. No new research. No label goes beyond what the target RE doc states. No C17 stage cell is filled.
+
+**Files and edits** (under `docs/analysis/npc-combat-master/`; line numbers are at `82b3eb180`, so find each by its text; links are relative to the file edited)
+1. `re/beacon-encounter.md`: the bullet "Map Kismet ... was not read" (about :160), the open-question rows on map Kismet, the wake-cycle start and `sSkySummon` (about :256-258), and search row S9 (about :292). Link the Kismet search as evidence (`[beacon-map-kismet.md](beacon-map-kismet.md)`, NM-D47; the link as written there, relative to `re/`) on every one of these. Write "Answered by" only on a row that D47 explicitly settles, with the C15 class D47 gives it; do not mark the wake-cycle-start and `sSkySummon` rows answered unless D47 states their class.
+2. `re/ownership-channels.md`, the row "Does `getUnitProperty` ... store an unnamed key (10+)?" (about :86), and `design/ownership-presentation.md`, row C2 (about :44): replace UNRESOLVED with O07's verdict, linked to `re/c2-property-channel.md`.
+3. `npc/scavdog-76.md`, rows Hit effect, Death presentation, Idle effects, Original statistics and Other abilities, where they still say "Not researched: NM-D48" or "NM-D25": replace with the D48 or D49 C15 class and a link to `re/scavdog-kd-mob-payloads.md` or `re/scavdog-abilities-stats.md`. Leave every C17 stage cell alone.
+4. `re/smg-impact-candidates.md` line 5: "templates 15 and 24, `WP-Human.WP_SMG_1A`" becomes "template 24 (`WP-Human.WP_SMG_1A`); template 15 (Cellblock Guard) carries `WP_Pistol_1A` (seed; see `design/ad5-3-listening-sheet.md` § 4)". First confirm it in `db/resources/Entities/Seed/entity_templates.sql` (the `VALUES (15,` row lists `WP-Human.WP_Pistol_1A` at `82b3eb180`).
+
+**Limits.** Net at most +3 lines per file (`git diff --numstat`). CRLF (R8); the last byte stays 0x0A. Every link and anchor you add resolves.
+
+**Check.** `python tools/npc-roster/coverage_check.py --completion` passes before and after the edits.
+
+**Acceptance**
+- L06d-1: every item above is edited, or named in the commit body as already current on main, with its line.
+- L06d-2: no C17 stage cell changes (the check passes before and after).
+
 ### Wave A6-3 Ownership correctives and the ScavDog chase (server-only; code and tests)
 
 #### NM-D46a ScavDog chase mechanism (controlled arena)
@@ -511,6 +531,55 @@ Find the AoE and DoT entry points with `git grep -n "fn apply_aoe\|fn dot_tick\|
 
 **Acceptance.** S04a-1: 4 bodies × 5 tests, or recorded findings.
 
+#### NM-S04b A corpse gets no AI turn, whatever its HEALTH (ruling NM-S04a-R1)
+
+- `Host: windows`. Agent: packet-coder. Wave A6-4, after NM-S04a (merged #2284). Commit subject: `fix(npc): a corpse gets no AI turn whatever its HEALTH, except to despawn (NM-S04b)`. Test type: unit (in-memory cell, nextest) plus the live-DB set below. Rules: R1-R13 (no lab). Size: S, about 30k working tokens. Source: ARCHITECT RULING NM-S04a-R1 (2026-12-06).
+- **Worktree:** `nm-s04b`, branch `npc-combat-master/a6-s04b`, cut at `82b3eb180` after S04a merged. One PR.
+- **Server-only:** yes. No wire, client, seed or content change.
+
+**Why.** `kill_npc_out_of_band` (`crates/cell-combat/src/cell/abilities/death/mod.rs:626`; GM `.kill`, the DoT pulse) leaves HEALTH positive on a `BSF_DEAD` NPC (250 on template 15). GM `.debug_follow`, the GM patrol commands, content `SetNpcAiState` and content follow-target can then move the corpse out of `AiState::Dead`, because `set_ai_state_on` has no dead check. `npc_is_incapacitated` returns false while HEALTH > 0, so the corpse walks, auto-aggroes, attacks and gets the aggro cue. The admit filter is the one choke point. A corpse set to Despawning must still get its turn, because `npc_ai_despawn` removes it.
+
+**Files (only these)**
+- `crates/cell-combat/src/cell/service/npc_ai/dispatch.rs` (582 lines): `npc_is_incapacitated` (line 42) and its doc comment. Net at most +20 lines.
+- New `crates/cell/src/cell/service/tests/npc_ai/corpse_no_turn.rs`, at most 220 lines. Add `mod corpse_no_turn;` to `tests/npc_ai/mod.rs` in alphabetical order, plus one line in that file's `//!` module index.
+- `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/roster/aggro_cue_lifecycle.rs` (317 lines): delete the single `#[ignore = "NM-S04a finding: ..."]` line inside `body_suite!` (line 296; it covers all four bodies) and reword the "Ignored finding" doc lines above it. Rewrite the doc comment on `corpse_forced_to_fighting_sends_none` (lines 196-209) to say it guards NM-S04b and fails when the early return is removed. Net at most +5 lines.
+- `docs/gameplay/npc-ai.md`: only if it describes the admit filter as "0 HEALTH" (look near line 480). If it does, reword that sentence in place to "a corpse (`BSF_DEAD`) or an NPC at 0 HEALTH gets no turn, except a corpse in Despawning", net 0 lines (R8). Otherwise leave the file alone and say so in the report.
+
+**Contract (the change).** In `npc_is_incapacitated`, after the `get_entity` early return and before the `zeroed` computation:
+
+```rust
+if crate::cell::combat::is_dead_state(e.state_field) {
+    // A corpse gets no turn, whatever its HEALTH (out-of-band kills leave
+    // it positive), except to be removed (ARCHITECT RULING NM-S04a-R1).
+    return e.ai_state() != cimmeria_entity::cell_entity::AiState::Despawning;
+}
+```
+
+Remove the later `if crate::cell::combat::is_dead_state(e.state_field) { return true; }` branch, which can no longer be reached. The 0-HEALTH-without-`BSF_DEAD` WARN path stays exactly as it is. Doc comment: "a proper corpse carries the bit and is silently skipped, whatever its HEALTH, unless it is Despawning". Do not touch the `Dead | Spawning` skip (`dispatch.rs:170`), `set_ai_state_on`, the threat code or the death path. Add no log row: the revival is already an `npc_ai.transition` row. Out of scope (UNRESOLVED, no packet): a dead-state guard in `set_ai_state_on` or the threat-add preempt.
+
+**Tests** (in `corpse_no_turn.rs`, `#[tokio::test]`, no DB). Build the in-memory `SpaceManager` the way `zero_health_guard.rs` does (`super::make_ai_fixture`, NPC id 200). Use `crate::cell::service::npc_ai::{set_ai_state, AiTransitionReason, npc_ai_tick, npc_is_incapacitated}`; `npc_is_incapacitated` is the test wrapper at `npc_ai/mod.rs:247`.
+1. `corpse_with_health_left_is_incapacitated`: kill with `crate::cell::abilities::kill_npc_out_of_band(npc, player, true, false, &tx, &mut mgr)`. Assert `BSF_DEAD` is set and HEALTH `cur > 0`; this pins the precondition. Then for each of `Idle`, `Follow`, `Patrol` and `Fighting`, set the state with `set_ai_state(&mut mgr, npc, s, AiTransitionReason::GmCommand)` and assert `npc_is_incapacitated(&mut mgr, npc, Instant::now())` is `true`. Revert: without the early return it is `false` for all four.
+2. `revived_corpse_does_not_move`: as test 1, then set `follow_target_id = Some(player)` with the player 20 m away and `set_ai_state(.., Follow, GmCommand)` (the `.debug_follow` shape). Run `npc_ai_tick` 3 times. Assert the position is unchanged and `nav_path` is empty. Revert: the Follow handler moves it.
+3. `corpse_set_despawning_is_removed`: kill out of band, `set_ai_state(.., Despawning, AiTransitionReason::Content)`, run one `npc_ai_tick`, assert `mgr.get_entity(npc).is_none()`. Repeat on a second NPC whose HEALTH is set to 0 before the kill (the damage-kill shape). Revert: with `return true;` and no carve-out the corpse stays; say so in the doc comment.
+4. `aggro_cue_lifecycle.rs`: the four un-ignored `live_db_aggro_cue_corpse_forced_fighting_sends_none` tests pass.
+
+Revert proof (R4): edit the early return out, run tests 1, 2 and 4, and copy the failing names and assertions. Then change it to `return true;` with no carve-out, run test 3 and copy its failure. Restore and rerun green. Never `git stash`.
+
+**Lane set** (R3; packages `cimmeria-cell-combat` and `cimmeria-cell`)
+1. fmt, then clippy `-D warnings`, on both crates.
+2. `lane.ps1 cargo nextest run -p cimmeria-cell corpse_no_turn`, then `zero_health_guard`; the zero-health WARN tests stay green unchanged.
+3. Full `nextest run` on both crates.
+4. `live-db-test.ps1 aggro_cue_lifecycle`: expect 24 passed and 0 ignored (on `82b3eb180` it is 20 passed and 4 ignored).
+5. `live-db-test.ps1 loot_and_respawn`, then `live-db-test.ps1 disengage_and_switch` (both drive out-of-band kills).
+6. sentinel_lint and target_scan.
+
+**Stop conditions** (return `blocked` with the reason; edit nothing more)
+- An existing test asserts that a `BSF_DEAD` NPC with HEALTH > 0 gets an AI turn in a state other than Despawning. Name the test; do not edit it.
+- An existing test fails because a corpse in Despawning is now removed.
+- `dispatch.rs` would go over 700 lines.
+
+**Acceptance.** S04b-1: the corpse admit rule holds for all four states and both kill shapes (tests 1-3). S04b-2: the four corpse cue tests pass un-ignored. S04b-3: both revert proofs are recorded. PR body labels: ARCHITECT RULING NM-S04a-R1; TEST ONLY / NOT TESTED LIVE (NM-V14 still owns client playback).
+
 #### NM-B16a Collision: cornered NPCs, cover-slot overlap, large bodies, pets and extra players
 
 - `Host: windows`. Agent: packet-coder. Wave A6-4. Commit subject: `test(npc): separation and collision edge cases, part 1 (NM-B16a)`. Test type: live-DB investigation (cell). Rules: R1-R12.
@@ -547,13 +616,14 @@ Find the AoE and DoT entry points with `git grep -n "fn apply_aoe\|fn dot_tick\|
 
 - `Host: windows`. Agent: documentation-writer with read-only SQL (`database-persistence` read pass optional). Wave A6-4. Commit subject: `docs(npc): OD-8 per-template dispositions and the 260, 425 and 132-137 checks (NM-E25)`. Test type: none. Rules: R1, R8, R9, R10, R12, R13.
 - **Server-only:** yes. **Lab:** no.
+- **Status:** Done (#2285, `a939956d9`). The owner confirmed OD-8 on 2026-12-06, after this packet was cut, so every row carries the OWNER DECISION label. Template 260 verdict: `no dependency found by the searches performed`; the set 3 removal is a PROPOSAL that waits for the owner's yes (NM-E08).
 
 **Files**
 - New `registry/od8-dispositions.md` (at most 200 lines).
 - One line in `owner-decisions.md` § OD-8 that points to it.
 
 **Steps**
-1. One row per template, with the disposition text from § 1.2 verbatim and the status "RECOMMENDED by Lomiada 2026-12-06; not confirmed". Templates: 105, 106, 107, 108, 109, 110, 132, 133, 134, 135, 136, 137, 1333, 260, 425, 10, 400, 1557, 1562 and 1563.
+1. One row per template, with the disposition text from § 1.2 verbatim and the status "OWNER DECISION (OD-8, 2026-12-06): CONFIRMED" (OD-8 is OWNER CONFIRMED; it was RECOMMENDED by Lomiada when the packet was cut). Templates: 105, 106, 107, 108, 109, 110, 132, 133, 134, 135, 136, 137, 1333, 260, 425, 10, 400, 1557, 1562 and 1563.
 2. Add the line "Missing evidence is not proof of historical absence" at the top.
 3. **Template 260, set 3.** List every seed reference to ability set 3 and to template 260 (`git grep -n` across `db/resources`), every content chain or mission that spawns 260, and every code path that reads its ability set. Verdict: `legitimate dependency: <ref>` or `no dependency found by the searches performed`. Add a PROPOSAL to remove the set only in the second case.
 4. **Template 425, set 366.** Record the set's abilities, the template's faction and spawns, and its runtime behaviour as the code predicts it (`combat_profile/report.rs`). No change.
@@ -562,7 +632,7 @@ Find the AoE and DoT entry points with `git grep -n "fn apply_aoe\|fn dot_tick\|
 **Acceptance**
 - E25-1: 20 rows.
 - E25-2: three investigation verdicts.
-- E25-3: nothing is labelled confirmed.
+- E25-3: every row carries "OWNER DECISION (OD-8, 2026-12-06): CONFIRMED"; the template 260 set 3 removal stays a PROPOSAL until the owner says yes.
 
 ### Wave A6-5 Gated (each ships alone at its gate)
 
@@ -573,28 +643,28 @@ Find the AoE and DoT entry points with `git grep -n "fn apply_aoe\|fn dot_tick\|
 | NM-O06b No eligible looter | The owner picks D-NM75 A, B or C | A: when `KillCredit::Owned(set)` pays no player, treat it as `kill_pays_nobody` (no loot roll) and log `loot_not_rolled`. B and C as described in § 1.2. O06d's `owner_absent_no_squad_stamps_empty_eligible` flips. | server-only |
 | NM-O06g Mission-only loot | The owner's design (D-NM80) | A row only, kept as an explicit follow-up. | n/a |
 | NM-D28 Beacon reconstruction | The owner confirms D-NM62. Part (d) can go first; (a) and (b) need NM-D47 and the V10 results. | Re-spec at the gate. (d): a template flag column plus a check in `combat_profile/report.rs` that still WARNs when a flagged template **has** an ability set. | server-only |
-| NM-E08 Roster fixes | The owner confirms the OD-8 rows (NM-E25) | Applies only the confirmed rows. Template 260 set 3 is removed only with the E25 verdict "no dependency" plus the owner's yes. | server-only |
+| NM-E08 Roster fixes | OD-8 confirmed (2026-12-06) and NM-E25 merged (#2285, template 260: `no dependency found by the searches performed`). Waits only for the owner's yes on the 260 set 3 PROPOSAL (`registry/od8-dispositions.md`); BlockedDecision. | Re-spec at the gate. Applies the confirmed rows. Template 260 set 3 is removed only with the owner's yes. | server-only |
 
 ### Lab packets (each needs the owner's yes per run (OD-9), a lease, and C19 headers; none runs under the session 2 grant)
 
 | Packet | Rows | Depends |
 |---|---|---|
 | NM-V05 (with row V05-3 rewritten per § 3.1) | V05-1..8 | NM-D46a merged (so leash is not graded as a speed fault); V00 rerun graded for V05-4..6 |
-| NM-V06 (rows per § 3.2) | V06-1..15 | O06c, O06d, O06e and O06h merged. Colour rows wait on AD5-2. |
+| NM-V06 (rows per § 3.2) | V06-1..15 | O06c, O06d, O06e, O06f and O06h merged. Colour rows wait on AD5-2. |
 | NM-V14 Aggro bodies (new) | Human male, Human female, Jaffa male and Jaffa female. For each: one cue per combat entry, leash, re-engage, death and respawn, seen by one observer. Graded CLIENT PASS or FAIL. Server send is not playback. | NM-S04a merged; cite session 2's brief 10 |
 | NM-V15 Engagement music (new) | #2182 with the setting on: entry, exit and two NPCs. Original music only (D-NM44). | NM-H07 plan (#2222). **Drop V15** if the H07 plan already names a lab row; L06a checks this. |
 
 ## Wave table rows and cross-references (moved from the README)
 
-| Wave | Packets | Scope | Starts after | Integration branch (worktree) | Merge order into it | State (2026-12-01) |
+| Wave | Packets | Scope | Starts after | Integration branch (worktree) | Merge order into it | State (2026-12-07) |
 |---|---|---|---|---|---|---|
-| A6-1 | 3 | Ledger reconciliation against main (addendum 6 § 12; docs) | now | `npc-combat-master/a6-ledger` (`nm-a6-ledger`) | NM-L06a, L06b, L06c, serially; one PR | Applied by this PR (unmerged) |
-| A6-2 | 6 | RE and records: C2 trace, Beacon evidence, KD_MOB payloads, ScavDog abilities, dossier realign, listening sheet | A6-1 merged for the README rows | one PR per packet | NM-O07, D47, D48, D49, D24b (after L06b), H12 | Ready |
-| A6-3 | 6 | Ownership correctives and the ScavDog chase mechanism (code and tests) | now | one PR per packet | O06h, O06c, O06d, O06e, O06f; D46a any time | Ready |
-| A6-4 | 4 | Server investigations: aggro cue lifecycle, collision, OD-8 record | now | one PR per packet | S04a, B16a before B16b, E25 | Ready |
+| A6-1 | 3 | Ledger reconciliation against main (addendum 6 § 12; docs) | now | `npc-combat-master/a6-ledger` (`nm-a6-ledger`) | NM-L06a, L06b, L06c, serially; one PR | Done (#2274) |
+| A6-2 | 7 | RE and records: C2 trace, Beacon evidence, KD_MOB payloads, ScavDog abilities, dossier realign, listening sheet; tail: record sweep | A6-1 merged for the README rows | one PR per packet | NM-O07, D47, D48, D49, D24b (after L06b), H12; then L06d | Done (#2275-#2280); L06d Ready |
+| A6-3 | 6 | Ownership correctives and the ScavDog chase mechanism (code and tests) | now | one PR per packet | O06h, O06c, O06d, O06e, O06f; D46a any time | O06h #2281, O06c #2287, D46a #2282 Done; O06d in flight; O06e, O06f Ready |
+| A6-4 | 5 | Server investigations: aggro cue lifecycle and the corpse fix, collision, OD-8 record | now | one PR per packet | S04a before S04b, B16a before B16b, E25 | S04a #2284, B16a #2283, E25 #2285 Done; S04b, B16b in flight |
 | A6-5 | 6 | Gated: D46b, O06a, O06b, O06g; D28 and E08 re-specs | each at its gate | each ships alone | per gate | BlockedDecision or BlockedDependency |
 
-Wave C4 also takes NM-C15b (addendum 4); its merge order becomes C15a, C15b, C09b, C13c. Waves H0-H5 and V5-V7: [work-packets-ad4a.md § Priorities and waves](work-packets-ad4a.md#priorities-and-waves). Waves J0-J2: [work-packets-final.md § Waves](work-packets-final.md#waves). Waves X1-X6 and the addendum-5 lab packets: [work-packets-add5a.md § Waves](work-packets-add5a.md#waves). Wave X6 as cut at the gates (X6a, X6b): [work-packets-x6.md § 3](work-packets-x6.md#3-waves-pr-shape-and-merge-order).
+Wave C4 also took NM-C15b (addendum 4). Recorded merges, in order: NM-C15a (#2170), NM-C09b (#2179), NM-C13c (#2180), NM-C15b (#2185). Waves H0-H5 and V5-V7: [work-packets-ad4a.md § Priorities and waves](work-packets-ad4a.md#priorities-and-waves). Waves J0-J2: [work-packets-final.md § Waves](work-packets-final.md#waves). Waves X1-X6 and the addendum-5 lab packets: [work-packets-add5a.md § Waves](work-packets-add5a.md#waves). Wave X6 as cut at the gates (X6a, X6b): [work-packets-x6.md § 3](work-packets-x6.md#3-waves-pr-shape-and-merge-order).
 
 ## A6 ledger sweep (2026-12-01, moved from the README)
 
