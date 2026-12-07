@@ -1,6 +1,6 @@
 # NPC combat master: per-NPC completion matrix (NM-M02)
 
-> **Type:** reference. **Audience:** the orchestrator, the status reporter and every per-NPC audit owner. **Last updated:** 2026-12-05. **Packets:** NM-M02, NM-M04 (links only; contract C17, her § 20, [work-packets-ad4c.md](../work-packets-ad4c.md)). **Result:** ledger work, not a gameplay result.
+> **Type:** reference. **Audience:** the orchestrator, the status reporter and every per-NPC audit owner. **Last updated:** 2026-12-06 at `152707c15` (NM-L06b). **Packets:** NM-M02, NM-M04 (links only; contract C17, her § 20, [work-packets-ad4c.md](../work-packets-ad4c.md)). **Result:** ledger work, not a gameplay result.
 
 Packets are ledger work; this table is the gameplay measure.
 
@@ -281,10 +281,25 @@ Completion is not a percentage here: no row is complete, and a packet being Done
 | 1569 | DebugArea Visual Lineup - BattleWalker | mechanical | NM-E05 | [creatures-mechanicals-lineup.md](../audit/creatures-mechanicals-lineup.md) | [mechanical-unfold.md](../re/mechanical-unfold.md); [hover-bodies.md](../re/hover-bodies.md) |  |  |  |  |  |  |  |  |  |  | 2.1, 2.2 | open: 2.1, 2.2 | none | none |
 | 1570 | DebugArea Visual Lineup - Straegis Titan | mechanical | NM-E05 | [creatures-mechanicals-lineup.md](../audit/creatures-mechanicals-lineup.md) |  |  |  |  |  |  |  |  |  |  |  | 2.1, 2.2 | open: 2.1, 2.2 | SGW-H05-h1, SGW-H05-h2 | none |
 
-## Stage candidates (not filled)
+## Stage candidates and what each lacks
 
-NM-M04 links the dossier and evidence cells only. No stage cell is filled here: a stage is set by the packet that produced its acceptance evidence, and the lab results below do not grade a stage Pass.
+NM-M04 links the dossier and evidence cells only. No stage cell is filled here: a stage is set by the packet that produced its acceptance evidence. Every stage count stays 0 of 239. Candidates are listed with their evidence and build so nothing proven is left silently blank (NM-L06b, 2026-12-06, addendum 6 section 12).
 
+| Row | Stage | Candidate evidence (build) | Contract and what is missing | Ruling |
+|---|---|---|---|---|
+| 76 ScavDog | 2 Original asset verified | `findings/scavdog-combat-assets.md` (client QA4046 cooked data) | Asset questions still open: KD_MOB hit and death payloads (NM-D48), the drool trigger and abilities 983 and 984 (NM-D49), the name (D-NM15) | Blank; fill after D48 and D49 if no open asset row remains |
+| 76 ScavDog | 4 Implementation complete | #2132 `59dfbabc0` (route rows), #2271 `b6149d07e` (speed) | The route is not established (V00 rerun UNRESOLVED); KD_MOB payloads not bound; chase mechanism unknown (NM-D46a) | Blank |
+| 76 ScavDog | 5 Automated tests passed | #2132 and #2271 tests (TEST ONLY) | Stage 4 incomplete, so the tests cover a partial implementation | Blank; the dossier note records the partial evidence (NM-D24b) |
+| 76, 73 | 9 Actual gameplay observed | `lab/nm-v00-results.md`: server `16fab1d9c` (base `d033bc49a`), stock client, client build not recorded, DB revision not recorded, 2026-12-02 13:11-13:18Z, spawn 14302, entity 100432, sequence 3134, set 1624 | Stage 9 needs the original client and a lab result file covering the row's behaviour. V00 graded a route probe, not the NPC, and its client build is missing | Blank |
+| 77 Beacon | 2 | NR-41c, NM-A22 static reads (QA4046) | Map Kismet is `not searched exhaustively` (design section 7) | Blank; fill after NM-D47 if every function has a terminal class |
+| 77 Beacon | 6 and 7 (patch 019) | `lab/nm-lab-s1-results.md`: 019 L1 Pass, client build not recorded, hash abbreviated `BF4D16AF...A01E59`, server S-MAIN `6fb4f5db0` | Stage 7 needs the patch identified exactly and the client build recorded. Session 1 has neither; session 2 left Beacon 08a UNRESOLVED | Blank; the V10 rerun records full hashes, then re-rule |
+| 79 Titan | 9 | session 1 rows | Server half only (SERVER PASS); patch 020 drew a purple placeholder cube in session 2 (L6 FAIL, STRONGLY INFERRED) | Blank |
+| 78, 79 | 1 Research complete | dossiers #2193 and the Titan dossier | Open research items (BD-L3, D34 rolling) | Blank; dossier lines corrected (NM-L06b) |
+| all | 8 Deployed to the test environment | none | Stage 8 needs a release tag; `v2026-12-01.2` holds no campaign work after 2026-12-01 | Blank |
+| all | 10 Manual UAT accepted | none | Needs a tester's words | Blank |
+| ownership | n/a | O1 and O2 tests | Not a C17 row; tracked by D-NM82 and V06 | none |
+
+Other links, unchanged:
 - 73 Lenny and 76 ScavDog: [nm-v00-results.md](../lab/nm-v00-results.md) V00-5 is Pass (139 of 139 wire rows name 3134, server side). The V00 run is partial, V00-1, 2 and 9 are unresolved and the route is not a ship gate, so no stage is set.
 - 77 Straegis Beacon: [nm-lab-s1-results.md](../lab/nm-lab-s1-results.md) patch 019 row L1 (package loads, no crash) is Pass, but the patch verdict is pass-with-gaps, client-only, and not signed.
 - 79 Straegis Titan: the same file grades the server half of L1 and L4 to L9 as Pass, L3 as Pass with gap (a), L2 as Unresolved, and every client half as unresolved; patch 020 is unresolved and the NM-K10 gate (L1, L2, L3 and L6) is not met.

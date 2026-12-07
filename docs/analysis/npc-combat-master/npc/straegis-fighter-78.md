@@ -264,7 +264,7 @@ No stage is filled by this packet. Every cell is blank, `n/a` with a reason, or 
 
 | Stage | Template 78 | Reason |
 |---|---|---|
-| 1 | blank | Filled at merge by the orchestrator (merge date and PR). |
+| 1 | blank | Stage 1 blank: open research items remain in sections 1, 2, 4.1, 4.2, 5, 6, 7, 10, 13 and 14 (`not searched exhaustively`, BD-L3, rolling D34), per C17 rule 2 (NM-L06b, 2026-12-06). |
 | 2 | blank | The dossier carries no label above STRONGLY INFERRED; a re-verify packet against the articulation findings and the beacon and hostile findings would fill it. |
 | 3 | blank | As stage 2. |
 | 4 | blank | The Fighter attack row (78, 221 -> set 1632) is on main (#2190); no test of it is recorded and the NM-D07 ledger row still reads Review. |
@@ -359,4 +359,4 @@ TEST ONLY / NOT TESTED LIVE applies to the whole dossier. No game, client, lab o
 - Proposed packets (titles only, for the architect): Fighter AnimSequence and KismetData decode; Fighter collision radius in V02-R; Fighter `sCrounchtoStand` asset patch; Fighter ability-set re-verify; Fighter original data re-verify; Fighter original placement search; Fighter package re-verify; Fighter clip-kind re-verify; correct the stale pet 350 seed comment. A Fighter row for NM-V07 and NM-V03's V02-R line is a possible amendment instead of a new packet. "Fighter original data re-verify" is covered by NM-D34-79d once its ledger row is added; do not cut it separately.
 - Raising any label above STRONGLY INFERRED needs a separate re-verify packet.
 - § 14 (NM-D34-78a): Luna rows VFX-004..006 and VFX-019 were not read. If row-level agreement is wanted, the orchestrator may send a § 6 request (`L/intake-add5.md:61-63`) for those four rows; this packet did not need them. Still open: the Straegis `KIS-SA_Beam_Source` node graph, the Fighter KD sfx field, the 1527-1531 membership in the cooked set pak, and the original ability that owned those sets.
-- Orchestrator after merge: fill C17 stage 1 for 78, 350 and 1567, update the M02 rows in `L/registry/npc-completion.md` and the Dossiers index in `L/npc/README.md`, and ask the architect to cut the proposed packets.
+- Orchestrator after merge (superseded 2026-12-06: stage 1 stays blank, NM-L06b): update the M02 rows in `L/registry/npc-completion.md` and the Dossiers index in `L/npc/README.md`, and ask the architect to cut the proposed packets.

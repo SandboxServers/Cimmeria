@@ -4,7 +4,7 @@
 |---|---|
 | Type | Reference (a queue of merged work and what each item still needs before a tester sees it) |
 | Audience | The orchestrator (decides when to ask for a tester); `ops` (confirms deployment); the tester (reads the handoff, not this file) |
-| Last updated | 2026-12-05 (NM-Q04), against `origin/main` af47a9ada (#2209) |
+| Last updated | 2026-12-06 (NM-L06b), against `origin/main` 152707c15 (#2273); queue blocks last re-read 2026-12-05 at af47a9ada |
 | Owner | NM-Q01 wrote it; afterwards only NM-Q02's rolling runs change it (state changes and new `RQ-` blocks; conflict rule Y9). Other packets list candidates in their report's Open items. |
 | Companions | [templates/test-handoff.md](../templates/test-handoff.md) (the handoff, the result vocabulary and the id rules), [directive-final-disposition.md § 3](../directive-final-disposition.md#3-section-by-section-disposition-its--3-23), [provenance/uat-2026-12-01.md](../provenance/uat-2026-12-01.md) (deployment evidence), [client-patch-requirements.md](../client-patch-requirements.md), [debug-area/spawn-registry.md](../debug-area/spawn-registry.md), [Combat test route](../../../content/debug-area.md#combat-test-route) |
 
@@ -406,6 +406,15 @@ NM-Q04 assessed the items below on 2026-12-05 and added them as RQ-011 to RQ-020
 - D-NM35 (PB-1's last missing decision) was answered 2026-12-05; PB-1 still waits on the rest of its Missing column.
 - No batch is `batch-ready`. The C17 stage columns are not filled by this section.
 
+## 2026-12-06 reconciliation (addendum 6; NM-L06b)
+
+Merged on main since `af47a9ada` (#2209), all `TEST ONLY / NOT TESTED LIVE` unless a results file says otherwise: #2210 (C16 batch 1), #2211 (V09), #2212 (Q04), #2213 (D39), #2214 (D36, D37, D38), #2215 (E24), #2216 (B15), #2217 (D40), #2218 (D41), #2219 (E23), #2221 (D43), #2222 (H07 plan), #2223 (H08), #2224 (H09), #2225 (D44), #2226 (H10), #2227 (E21), #2228 (H11a), #2231, #2232, #2233 (E22a..c), #2236 (D34-78a), #2237 (A32), #2239 (D44b), #2240 (H11b), #2243 (E21b), #2269 (B12 separation), #2271 (ScavDog speed), #2272 (O1 ownership core), #2273 (O2 ownership payouts).
+
+- #2204 is the V00 results record; the C14a seed rows are on main through #2132 (`59dfbabc0`), so the lines that say so stay as written.
+- The per-item `RQ-` blocks above were not re-graded in this pass: the queue owner (NM-Q02) adds blocks for the packets above that reach a tester. Nothing merged here is deployed, and none is in `v2026-12-01.2`.
+- Lab session 2 (2026-12-06, results files outside git) graded nothing as Pass for a tester batch: patch 020 L6 FAIL (STRONGLY INFERRED), Beacon 08a UNRESOLVED, aggro cue G3-1..4 NOT TESTED, G3-5 UNRESOLVED.
+- No batch is `batch-ready`. The C17 stage columns are not filled by this section.
+
 ## Proposed batches
 
 At most three groupings by the definition above. A grouping is `batch-ready` only when every field of every member is known and deployment is confirmed in a `provenance/` file; none is.
@@ -414,6 +423,6 @@ At most three groupings by the definition above. A grouping is `batch-ready` onl
 |---|---|---|---|---|
 | PB-1 Turning, facing and aim | RQ-001, RQ-002, RQ-003, RQ-009, RQ-010 | a turning and locomotion reconstruction | `waiting` | RQ-009 is unreleased (so a release and deployment confirmation); the NM-V07 turning baseline lab gate; a fresh `ops` read of the running commit (the last is 2026-12-01 15:01 UTC). |
 | PB-2 Ranged fight timing and cover | RQ-004, RQ-006, RQ-008 | a shared foundation change across attack types | `waiting` | all three unreleased; the database rebuild for RQ-006; no deployment evidence; NM-B14 for the real cover band. |
-| PB-3 ScavDog proof | RQ-005, RQ-007 | a complete NPC proof | `waiting` | RQ-005 unreleased; NM-V00 and the patch lab-load gates; the owner's signature and manifest approval for patch 018; NM-K05 for a visible one-shot (NM-C14a rows are already on main). |
+| PB-3 ScavDog proof | RQ-005, RQ-007 | a complete NPC proof | `waiting` | RQ-005 unreleased; NM-V00 and the patch lab-load gates; the owner's signature and manifest approval for patch 018; NM-K05 for a visible one-shot (NM-C14a rows are already on main). Blocker added 2026-12-06: NM-D46a verdict; the owner's yes for V05 (OD-9). |
 
 The orchestrator asks the user before any lab gate. When a grouping becomes ready, copy [templates/test-handoff.md](../templates/test-handoff.md) and run its 16-step release check.
