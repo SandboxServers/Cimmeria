@@ -1,6 +1,6 @@
 # NPC combat master: work packets, addendum 6
 
-> Type: reference (work packets). Audience: packet-coder, packet-reviewer, orchestrator. Last updated 2026-12-07 at `82b3eb180` (NM-S04b and NM-L06d added; NM-E25 and E08 text follow OD-8 as confirmed; wave states refreshed). Companions: [README.md](README.md) (ledger), [addendum-6-disposition.md](addendum-6-disposition.md), [owner-decisions.md](owner-decisions.md), [RESUME.md](RESUME.md). The draft lab scope sheets for NM-V05-3 and NM-V06 (cut section 3) are not created by NM-L06a; they are written when the owner asks for those runs (OD-9), and nothing here authorizes a lab run, signing or deployment.
+> Type: reference (work packets). Audience: packet-coder, packet-reviewer, orchestrator. Last updated 2026-12-07 at `ecb15108a` (wave states: A6-1..A6-4 Done; the review follow-ups are wave A6-6 in [work-packets-ad6b.md](work-packets-ad6b.md)). Companions: [README.md](README.md) (ledger), [addendum-6-disposition.md](addendum-6-disposition.md), [owner-decisions.md](owner-decisions.md), [RESUME.md](RESUME.md). The draft lab scope sheets for NM-V05-3 and NM-V06 (cut section 3) are not created by NM-L06a; they are written when the owner asks for those runs (OD-9), and nothing here authorizes a lab run, signing or deployment.
 
 The rules block R below is stated once and applies to every packet.
 
@@ -9,9 +9,9 @@ The rules block R below is stated once and applies to every packet.
 | Wave | Packets | Gate | PR mode | Merge order |
 |---|---|---|---|---|
 | A6-1 Ledger | NM-L06a, L06b, L06c | now (first) | **one PR** from integration branch `npc-combat-master/a6-ledger` (worktree `nm-a6-ledger`); the three run serially on it | L06a, then L06b, then L06c; the PR merges before any other A6 PR touches README rows |
-| A6-2 RE and records | NM-O07, D47, D48, D49, D24b, H12; tail NM-L06d | now; after A6-1 merges for the README rows; L06d after all six merge (met, #2275-#2280) | one PR per packet | any order; D24b after L06b (it edits `npc/scavdog-76.md` after L06b's cell fix); L06d last |
-| A6-3 Ownership and chase | NM-D46a, O06h, O06c, O06d, O06e, O06f | now | one PR per packet | O06h, then O06c, then O06d, then O06e, then O06f; D46a any time |
-| A6-4 Server investigations | NM-S04a, S04b, B16a, B16b, E25 | now; S04b after S04a merges (met, #2284) | one PR per packet | S04a before S04b (both edit `aggro_cue_lifecycle.rs`); B16a before B16b (shared test module); otherwise any order |
+| A6-2 RE and records | NM-O07, D47, D48, D49, D24b, H12; tail NM-L06d | now; after A6-1 merges for the README rows; L06d after all six merge (met, #2275-#2280) | one PR per packet | any order; D24b after L06b (it edits `npc/scavdog-76.md` after L06b's cell fix); L06d last; all Done (#2275-#2280, #2294) |
+| A6-3 Ownership and chase | NM-D46a, O06h, O06c, O06d, O06e, O06f | now | one PR per packet | O06h, then O06c, then O06d, then O06e, then O06f; D46a any time; all Done (#2281, #2287, #2289, #2293, #2295, #2282), wave fixes #2296 |
+| A6-4 Server investigations | NM-S04a, S04b, B16a, B16b, E25 | now; S04b after S04a merges (met, #2284) | one PR per packet | S04a before S04b (both edit `aggro_cue_lifecycle.rs`); B16a before B16b (shared test module); otherwise any order; all Done (#2284, #2290, #2283, #2292, #2285), wave fixes #2296 |
 | A6-5 Gated | NM-D46b, O06a, O06b, O06g, D28 (re-spec), E08 | each at its gate | each ships alone | D46b after D46a; O06a and O06b after the owner answers (O06b before O06a if both are approved: both edit `loot_rights.rs`) |
 | Lab | NM-V05 (row V05-3 per § 3.1), V06 (§ 3.2), V14, V15 | the owner's yes per run (OD-9), then a lease | one docs PR per run | after session 2's result files merge |
 
@@ -659,9 +659,9 @@ Revert proof (R4): edit the early return out, run tests 1, 2 and 4, and copy the
 | Wave | Packets | Scope | Starts after | Integration branch (worktree) | Merge order into it | State (2026-12-07) |
 |---|---|---|---|---|---|---|
 | A6-1 | 3 | Ledger reconciliation against main (addendum 6 § 12; docs) | now | `npc-combat-master/a6-ledger` (`nm-a6-ledger`) | NM-L06a, L06b, L06c, serially; one PR | Done (#2274) |
-| A6-2 | 7 | RE and records: C2 trace, Beacon evidence, KD_MOB payloads, ScavDog abilities, dossier realign, listening sheet; tail: record sweep | A6-1 merged for the README rows | one PR per packet | NM-O07, D47, D48, D49, D24b (after L06b), H12; then L06d | Done (#2275-#2280); L06d Ready |
-| A6-3 | 6 | Ownership correctives and the ScavDog chase mechanism (code and tests) | now | one PR per packet | O06h, O06c, O06d, O06e, O06f; D46a any time | O06h #2281, O06c #2287, D46a #2282 Done; O06d in flight; O06e, O06f Ready |
-| A6-4 | 5 | Server investigations: aggro cue lifecycle and the corpse fix, collision, OD-8 record | now | one PR per packet | S04a before S04b, B16a before B16b, E25 | S04a #2284, B16a #2283, E25 #2285 Done; S04b, B16b in flight |
+| A6-2 | 7 | RE and records: C2 trace, Beacon evidence, KD_MOB payloads, ScavDog abilities, dossier realign, listening sheet; tail: record sweep | A6-1 merged for the README rows | one PR per packet | NM-O07, D47, D48, D49, D24b (after L06b), H12; then L06d | Done (#2275-#2280, L06d #2294) |
+| A6-3 | 6 | Ownership correctives and the ScavDog chase mechanism (code and tests) | now | one PR per packet | O06h, O06c, O06d, O06e, O06f; D46a any time | Done (O06h #2281, O06c #2287, D46a #2282, O06d #2289, O06e #2293, O06f #2295; wave fixes #2296) |
+| A6-4 | 5 | Server investigations: aggro cue lifecycle and the corpse fix, collision, OD-8 record | now | one PR per packet | S04a before S04b, B16a before B16b, E25 | Done (S04a #2284, B16a #2283, E25 #2285, S04b #2290, B16b #2292; wave fixes #2296); follow-ups in wave A6-6 ([work-packets-ad6b.md](work-packets-ad6b.md)) |
 | A6-5 | 6 | Gated: D46b, O06a, O06b, O06g; D28 and E08 re-specs | each at its gate | each ships alone | per gate | BlockedDecision or BlockedDependency |
 
 Wave C4 also took NM-C15b (addendum 4). Recorded merges, in order: NM-C15a (#2170), NM-C09b (#2179), NM-C13c (#2180), NM-C15b (#2185). Waves H0-H5 and V5-V7: [work-packets-ad4a.md § Priorities and waves](work-packets-ad4a.md#priorities-and-waves). Waves J0-J2: [work-packets-final.md § Waves](work-packets-final.md#waves). Waves X1-X6 and the addendum-5 lab packets: [work-packets-add5a.md § Waves](work-packets-add5a.md#waves). Wave X6 as cut at the gates (X6a, X6b): [work-packets-x6.md § 3](work-packets-x6.md#3-waves-pr-shape-and-merge-order).

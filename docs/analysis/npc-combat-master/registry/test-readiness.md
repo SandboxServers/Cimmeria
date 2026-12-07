@@ -4,7 +4,7 @@
 |---|---|
 | Type | Reference (a queue of merged work and what each item still needs before a tester sees it) |
 | Audience | The orchestrator (decides when to ask for a tester); `ops` (confirms deployment); the tester (reads the handoff, not this file) |
-| Last updated | 2026-12-06 (NM-L06b), against `origin/main` 152707c15 (#2273); queue blocks last re-read 2026-12-05 at af47a9ada |
+| Last updated | 2026-12-07 (NM-L06e), against `origin/main` ecb15108a (#2296); queue blocks last re-read 2026-12-05 at af47a9ada |
 | Owner | NM-Q01 wrote it; afterwards only NM-Q02's rolling runs change it (state changes and new `RQ-` blocks; conflict rule Y9). Other packets list candidates in their report's Open items. |
 | Companions | [templates/test-handoff.md](../templates/test-handoff.md) (the handoff, the result vocabulary and the id rules), [directive-final-disposition.md § 3](../directive-final-disposition.md#3-section-by-section-disposition-its--3-23), [provenance/uat-2026-12-01.md](../provenance/uat-2026-12-01.md) (deployment evidence), [client-patch-requirements.md](../client-patch-requirements.md), [debug-area/spawn-registry.md](../debug-area/spawn-registry.md), [Combat test route](../../../content/debug-area.md#combat-test-route) |
 
@@ -415,6 +415,15 @@ Merged on main since `af47a9ada` (#2209), all `TEST ONLY / NOT TESTED LIVE` unle
 - Lab session 2 (2026-12-06, results files outside git) graded nothing as Pass for a tester batch: patch 020 drew a placeholder cube (L6 FAIL as drawn; cause STRONGLY INFERRED), Beacon 08a UNRESOLVED, aggro cue G3-1..4 NOT TESTED, G3-5 UNRESOLVED.
 - No batch is `batch-ready`. The C17 stage columns are not filled by this section.
 
+## 2026-12-07 reconciliation (NM-L06e)
+
+Merged on main since `152707c15`, all `TEST ONLY / NOT TESTED LIVE` (code and tests) or document reads: #2274 (A6-1 ledger), #2275-#2280 (A6-2 records and RE), #2281 (O06h), #2282 (D46a), #2283 (B16a), #2284 (S04a), #2285 (E25), #2287 (O06c), #2289 (O06d), #2290 (S04b), #2292 (B16b), #2293 (O06e), #2294 (L06d), #2295 (O06f), #2296 (wave A6-3 and A6-4 review fixes).
+
+- **Release:** tag `v2026-12-07.1` points at `ecb15108a` (2026-12-07 16:54Z), so everything on main up to #2296, including the items the batch table below calls unreleased, is in a release. Deployment is **not confirmed**: no `provenance/` file records it, so no grouping moves on that account. A fresh `ops` read of the running commit is still owed.
+- Nothing merged since `v2026-12-01.2` has been tried in a client except what lab session 1 covered.
+- The per-item `RQ-` blocks were not re-graded in this pass (NM-Q02 owns them).
+- No batch is `batch-ready`. The C17 stage columns are not filled by this section.
+
 ## Proposed batches
 
 At most three groupings by the definition above. A grouping is `batch-ready` only when every field of every member is known and deployment is confirmed in a `provenance/` file; none is.
@@ -423,6 +432,6 @@ At most three groupings by the definition above. A grouping is `batch-ready` onl
 |---|---|---|---|---|
 | PB-1 Turning, facing and aim | RQ-001, RQ-002, RQ-003, RQ-009, RQ-010 | a turning and locomotion reconstruction | `waiting` | RQ-009 is unreleased (so a release and deployment confirmation); the NM-V07 turning baseline lab gate; a fresh `ops` read of the running commit (the last is 2026-12-01 15:01 UTC). |
 | PB-2 Ranged fight timing and cover | RQ-004, RQ-006, RQ-008 | a shared foundation change across attack types | `waiting` | all three unreleased; the database rebuild for RQ-006; no deployment evidence; NM-B14 for the real cover band. |
-| PB-3 ScavDog proof | RQ-005, RQ-007 | a complete NPC proof | `waiting` | RQ-005 unreleased; NM-V00 and the patch lab-load gates; the owner's signature and manifest approval for patch 018; NM-K05 for a visible one-shot (NM-C14a rows are already on main). Blocker added 2026-12-06: NM-D46a verdict; the owner's yes for V05 (OD-9). |
+| PB-3 ScavDog proof | RQ-005, RQ-007 | a complete NPC proof | `waiting` | RQ-005 unreleased; NM-V00 and the patch lab-load gates; the owner's signature and manifest approval for patch 018; NM-K05 for a visible one-shot (NM-C14a rows are already on main). Blocker added 2026-12-06: NM-D46a verdict; the owner's yes for V05 (OD-9). 2026-12-07: NM-D46a merged (#2282; the leash ends the chase, the 7 m trail is UNRESOLVED); the blocker is now the owner's answer on [the chase options](../design/scavdog-chase-intended-behaviour.md) and the NM-D46b re-spec. |
 
 The orchestrator asks the user before any lab gate. When a grouping becomes ready, copy [templates/test-handoff.md](../templates/test-handoff.md) and run its 16-step release check.
