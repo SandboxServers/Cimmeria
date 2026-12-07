@@ -167,8 +167,9 @@ async fn squad_member_out_of_range_is_not_credited() {
     );
 }
 
-/// N5: a contributor 200 m from the NPC is left out of the Shared-mode credit
-/// set, and the in-range contributor stays. The filter is the `in_range_of`
+/// A contributor 200 m from the NPC is left out of the credit set's
+/// `contributors`, and the in-range contributor stays. In Shared mode (not set
+/// here) these move into `members`.
 /// term at `owner_credit.rs:87`. Revert proof: removing that term keeps FAR in
 /// `contributors`, and the assertion fails. The quest-credit guard in
 /// `use_ability/tests/owned_quest_credit.rs` (`an_out_of_range_contributor_gets_nothing`)

@@ -223,8 +223,10 @@ fn expiry_from_secs_rejects_non_finite() {
 }
 
 /// The loot reservation falls back to the 30 s default for a negative, NaN or
-/// infinite value and keeps a valid one. Zero is a valid zero-length reservation,
-/// not a fallback. Reverting `reservation_from_secs` to a bare
+/// infinite value and keeps a valid one. `reservation_from_secs` itself accepts
+/// zero (a zero-length reservation, not a fallback); the table's
+/// `CHECK (loot_reservation_secs > 0)` keeps a zero out of the database.
+/// Reverting `reservation_from_secs` to a bare
 /// `Duration::from_secs_f32` panics on the negative, NaN and infinite cases, so
 /// this test fails.
 #[test]
