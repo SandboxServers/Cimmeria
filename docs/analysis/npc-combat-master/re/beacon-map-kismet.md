@@ -10,7 +10,7 @@ Labels follow rule R10 of [work-packets-ad6.md](../work-packets-ad6.md): ORIGINA
 
 - **No cooked map places a Straegis Beacon or names any Beacon effect, animation or event set.** All 5083 `.umap` files were read, 3890 of them after decompression. `absent-verified`.
 - **No map Kismet could send a Beacon event set even in principle.** The maps use only stock `Seq*` classes plus three SGW sound actions; none carries an event set, ability or effect id, and no numeric Kismet variable in any map holds a Beacon set, sequence or ability id. ORIGINAL CLIENT VERIFIED.
-- **So the wake, pillar, summon, link and deactivate triggers were server-driven**, through abilities 3465-3469 and 3472 (which pair by name with sets 1502-1506 and 1509). The original server is lost, so the trigger itself `needs-new-reconstruction`.
+- **So the wake, pillar, summon, link and deactivate triggers were most likely server-driven (STRONGLY INFERRED; a client-side trigger outside map Kismet is not excluded)**, through abilities 3465-3469 and 3472 (which pair by name with sets 1502-1506 and 1509). The original server is lost, so the trigger itself `needs-new-reconstruction`.
 - **New input for (a) and (b):** sets 1503 (call), 1506 (heart), 1509 and 1519 attach to sockets `Heart` and `Center`, which the Fighter body has and the Beacon body lacks; and the `sSkySummon` clip that set 1503 asks for lives only in the Fighter's animations. STRONGLY INFERRED: those sets were played on Fighters, as part of the link. Proposals (a) and (b) stay RECONSTRUCTED (D47-3).
 
 ## 2. Trees and tools
@@ -75,6 +75,7 @@ Searched terms, case-insensitive, in the name table and in the decompressed expo
 |---|---|---|---|
 | About 29 `Agnos-*` tiles and `Menfa_Dark-00020003` | Terrain textures `Straegis00_D/E/N/S` | none involved | no |
 | `Lucia-00070002.umap` | `STR-Beacon00`, a StaticMesh imported from `STR-Props`, used by one `StaticMeshActor`'s `StaticMeshComponent` (export 576) | none references it | no: a decorative prop |
+| `Lucia-00070002.umap` | Textures `Straegis-Crystals_D/E/N/S` | none involved | no |
 | `Castle_CellBlock-fffffffe.umap` and the six `C*_CellBlock-fffffffe.umap` copies | A `Sequence` named `StraegisAttack` | see below | no |
 
 `StraegisAttack` (checked in `Castle_CellBlock-fffffffe.umap`, export 953): `SeqEvent_Designer` export 922 ("Designer 0: Begin Matinee", `MaxTriggerCount 0`) starts `SeqAct_Interp` export 892, with `SeqAct_Log` comment nodes. The matinee drives `CameraActor` export 89 at (-6151.8, -14167.8, 2656) with a director track. It is a designer-fired cinematic camera move. It names no pawn, emitter, animation or event set. ORIGINAL CLIENT VERIFIED (export reads).
@@ -112,19 +113,19 @@ The sets' attach points come from [beacon-encounter.md](beacon-encounter.md) Ste
 | Body | Sockets |
 |---|---|
 | Straegis Fighter (`MOB_StraegisFighter.upk`) | LLow, RLow, `Center` (Bone_Chest), `Heart` (Bone_Heart), Loot, LHigh, RHigh, Priority, Text, Buff, DeBuff, ground, Top |
-| Straegis Beacon (`MOB_StraegisBeacon.upk`) | Name table holds `Loot` and `Origin`, and neither `Center` nor `Heart` |
+| Straegis Beacon (`MOB_StraegisBeacon.upk`) | One socket, `Loot` (bone `Origin`); no `Center`, no `Heart`. `Top` is in the name table but is not a socket |
 
 | Set | Effect | Attach | On the Beacon body | On the Fighter body |
 |---|---|---|---|---|
-| 1502 activate | `Str-Beaconactivate` | Origin | yes | yes |
+| 1502 activate | `Str-Beaconactivate` | Origin | bone `Origin` only (no socket of that name) | bone `Origin` only (no socket of that name) |
 | 1503 call | `Str-BeaconCall`, anim `sSkySummon` | Heart | no socket, no clip | socket and clip |
-| 1504 deactivate | `Str-BeaconDeactivate` | Origin | yes | yes |
-| 1505 death | `Str-BeaconDeath` | Origin | yes | yes |
+| 1504 deactivate | `Str-BeaconDeactivate` | Origin | bone `Origin` only (no socket of that name) | bone `Origin` only (no socket of that name) |
+| 1505 death | `Str-BeaconDeath` | Origin | bone `Origin` only (no socket of that name) | bone `Origin` only (no socket of that name) |
 | 1506 heart | `Str-Beaconheart` | Center | no socket | yes |
 | 1509 beacon 00 | `Str-StraegisBeacon00` | Center | no socket | yes |
 | 1519 heart target | `Str-Beaconheart` | Heart | no socket | yes |
 
-ORIGINAL CLIENT VERIFIED for the socket lists. That a missing socket means the set was meant for a Fighter is STRONGLY INFERRED: the client's fallback when a socket is missing (bone lookup or origin) was not read.
+ORIGINAL CLIENT VERIFIED for the socket lists. That a missing socket means the set was meant for a Fighter is STRONGLY INFERRED: the client's fallback when a socket is missing (bone lookup or origin) was not read. That `Origin` attaches to the bone is STRONGLY INFERRED.
 
 ## 6. Trigger class per function (D47-2)
 
@@ -134,7 +135,7 @@ ORIGINAL CLIENT VERIFIED for the socket lists. That a missing socket means the s
 |---|---|---|---|---|
 | Wake | 1502 (1506 optional) | `absent-verified` | `needs-new-reconstruction` | Server-driven through ability 3465 (STRONGLY INFERRED from the name pairing). What made the server send it is lost. |
 | Pillar | 1509 (`Str-StraegisBeacon00`) | `absent-verified` | `needs-new-reconstruction` | Ability 3472. Attaches at `Center`, which the Beacon lacks (§ 5.1). Whether the "pillar" is on the Beacon at all is UNRESOLVED. |
-| Summon | 1503 | `absent-verified` | `needs-new-reconstruction` for the trigger; `found` for who plays it | The `sSkySummon` clip and `Heart` socket are the Fighter's (§ 5.1). STRONGLY INFERRED: a Fighter casts the call. What it summons is UNRESOLVED. |
+| Summon | 1503 | `absent-verified` | `needs-new-reconstruction` | The `sSkySummon` clip and `Heart` socket are the Fighter's (§ 5.1). STRONGLY INFERRED: a Fighter casts the call. What it summons is UNRESOLVED. The clip and socket exist on the Fighter (`found`); that a Fighter plays the call is STRONGLY INFERRED. |
 | Link | 1506, 1519 | `absent-verified` | `needs-new-reconstruction` | Source and target sets both name `Str-Beaconheart`; 1519 is a target set at `Heart`. STRONGLY INFERRED from names, sockets and the Fighter dialogs: a Beacon-to-Fighter heart link. |
 | Deactivate | 1504 | `absent-verified` | `needs-new-reconstruction` | Ability 3467. Its record name repeats 3466's (`Str-Beaconcall`), so the pairing is by order only. |
 
@@ -161,7 +162,7 @@ Each field carries its label. None is upgraded by this packet (D47-3): the map s
 | Range | The Beacon template's existing aggro radius from the seed | RECONSTRUCTED |
 | Buff | None | n/a |
 | Lifecycle | One-shot on wake; no repeat while the Beacon stays in combat; re-arm on leash reset or respawn | RECONSTRUCTED |
-| Set to send | **1502 only** (`Str-Beaconactivate`, Origin, on the Beacon). Not 1503 (the Fighter's call), not 1504 (deactivate), not 1505 (death), not 1509 or 1519 | 1502 exists and fits the Beacon body: ORIGINAL CLIENT VERIFIED; its use as the wake: STRONGLY INFERRED from its name |
+| Set to send | **1502 only** (`Str-Beaconactivate`, Origin, on the Beacon). Not 1503 (the Fighter's call), not 1504 (deactivate), not 1505 (death), not 1509 or 1519 | 1502 exists and its `Origin` attach matches the Beacon's `Loot` socket bone: STRONGLY INFERRED (attach-by-bone not read); its use as the wake: STRONGLY INFERRED from its name |
 | End | Set 1502 ends on `Ability_End` (event 1001); nothing else to stop | ORIGINAL CLIENT VERIFIED (set event), behaviour NOT TESTED LIVE |
 
 ## 8. NM-V10
