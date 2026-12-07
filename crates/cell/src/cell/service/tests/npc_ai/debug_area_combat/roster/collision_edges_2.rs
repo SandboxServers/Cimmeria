@@ -116,8 +116,8 @@ fn direction_flips(v: &[f32]) -> usize {
 /// ask the navmesh for mirror-image routes of equal length to a goal 8 m past the
 /// player. The pit has no doorway, so the flat floor stands in for the gap:
 /// UNRESOLVED for a real doorway. `find_path` takes the entity id and the two
-/// points, and no body radius, so the route is the same for any body (STRONGLY
-/// INFERRED from the signature). Reverting nothing (no runtime change).
+/// points, and no body radius, so the query is radius-free by signature (STRONGLY
+/// INFERRED, not shown; the equal length is geometry). Reverting nothing (no runtime change).
 #[tokio::test]
 async fn live_db_collision_nav_route_titan_and_dog() {
     let pool = require_db_or_skip!();
@@ -195,10 +195,10 @@ async fn live_db_collision_titan_radius_against_reach() {
     assert_harness(&mgr, &[BASE], start);
 }
 
-/// Case 3: a Jaffa (82) starts 10 m from a player (bearing 315 from the Jaffa) who
-/// kites straight away at 6.0 m/s for 10 s, one movement tick per 100 ms and an AI
-/// tick every 10th (as D46a E1). The flee line is checked on the navmesh at its
-/// 60 m end, a harness fact. Records the gap and the
+/// Case 3: a Jaffa (82) starts 10 m from a player (the Jaffa is at bearing 315 from
+/// the player) who kites straight away at 6.0 m/s for 10 s, one movement tick per
+/// 100 ms and an AI tick every 10th (as D46a E1). The flee line is checked on the
+/// navmesh at its 60 m end, a harness fact. Records the gap and the
 /// Jaffa's own move at each AI tick and whether the last five ticks sit in
 /// 7 +- 1.5 m, the D46a stall. The player moves, so `assert_harness` is not used.
 /// Reverting nothing (no runtime change).
