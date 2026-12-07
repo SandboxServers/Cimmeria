@@ -15,6 +15,7 @@
 
 use super::super::live_db::{fight_space, spawn};
 use crate::cell::combat::BSF_DEAD;
+use crate::cell::messages::CellToBaseMsg;
 use crate::cell::service::npc_ai::{force_ai_state, npc_ai_tick, NpcAggroPresentation};
 use crate::cell::service::ticks::npc_respawn_tick;
 use crate::cell::spawner::load_event_set_sequences;
@@ -99,13 +100,18 @@ fn cue_count(msgs: &[crate::cell::messages::CellToBaseMsg], seq: i32) -> usize {
         .count()
 }
 
-/// Kill the NPC through the production death path, with no XP grant.
-async fn kill(mgr: &mut crate::cell::space_manager::SpaceManager) {
+/// Kill the NPC through the production death path, with no XP grant. Returns
+/// every message the kill sent.
+async fn kill(mgr: &mut crate::cell::space_manager::SpaceManager) -> Vec<CellToBaseMsg> {
     let (tx, mut rx) = mpsc::channel(512);
     let killed =
         crate::cell::abilities::kill_npc_out_of_band(NPC, PLAYER, true, false, &tx, mgr).await;
     assert!(killed, "the NPC dies");
-    while rx.try_recv().is_ok() {}
+    let mut msgs = Vec::new();
+    while let Ok(m) = rx.try_recv() {
+        msgs.push(m);
+    }
+    msgs
 }
 
 /// Three ticks on one combat entry send exactly one cue in total. Revert
@@ -135,8 +141,10 @@ async fn not_resent_while_fighting(pool: &sqlx::PgPool, template: i32) {
 }
 
 /// Leaving combat and re-entering it sends the cue once more, and only once.
-/// Revert proof: without the stance-edge guard, the re-entry tick and the
-/// ticks around it send the cue more than once, so the count is not 1.
+/// Revert proof: with `announce` as `!told_in_combat` only (no `!bit_was_set`
+/// clause) and the clear branch removed, the re-entry sends 0 cues, so the
+/// count is not 1. Limit: this does not drive the leash detector (see the
+/// module header); it covers the stance edge only.
 async fn leash_then_reengage_sends_once_more(pool: &sqlx::PgPool, template: i32) {
     let (mut mgr, seq) = setup(pool, template).await;
     assert_eq!(cue_count(&tick(&mut mgr).await, seq), 1);
@@ -158,18 +166,22 @@ async fn leash_then_reengage_sends_once_more(pool: &sqlx::PgPool, template: i32)
     assert_eq!(again, 1, "template {template}: one cue on re-engage");
 }
 
-/// A dead NPC sends no cue on the death tick or the ticks after it. Revert
-/// proof: the cue sits on the Fighting stance edge only, so reverting the
-/// stance guard to announce on a clear would not add one; the test still
-/// fails if the death path itself starts sending the cue.
+/// A dead NPC sends no cue on the kill or the two ticks after it. Not run as a
+/// revert: nothing here shows the dead-state skip is what keeps it silent. The
+/// forced-Fighting corpse is a separate ignored finding, see
+/// `corpse_forced_to_fighting_sends_none`.
 async fn death_sends_none_after(pool: &sqlx::PgPool, template: i32) {
     let (mut mgr, seq) = setup(pool, template).await;
     assert_eq!(cue_count(&tick(&mut mgr).await, seq), 1);
 
-    kill(&mut mgr).await;
-    let state_field = mgr.get_entity(NPC).expect("the NPC").state_field;
+    let kill_msgs = kill(&mut mgr).await;
+    assert_eq!(
+        cue_count(&kill_msgs, seq),
+        0,
+        "template {template}: the kill sends no cue: {kill_msgs:#?}"
+    );
     assert_ne!(
-        state_field & BSF_DEAD,
+        mgr.get_entity(NPC).expect("the NPC").state_field & BSF_DEAD,
         0,
         "template {template}: the NPC is dead"
     );
@@ -181,15 +193,35 @@ async fn death_sends_none_after(pool: &sqlx::PgPool, template: i32) {
     assert_eq!(after, 0, "template {template}: no cue after death");
 }
 
-/// After respawn the NPC re-enters combat and the cue is sent once. Revert
-/// proof: with the stance flag cleared on respawn but the cue guard removed,
-/// the re-entry ticks send the cue more than once; without the cue on the
-/// re-entry edge the count is 0. Either way this fails.
+/// A corpse forced back to Fighting with a threat on it. Expected to send no
+/// cue, but it does: `kill_npc_out_of_band` leaves HEALTH at a positive value
+/// (250 on template 15), so `npc_is_incapacitated` does not skip it, and only
+/// the `AiState::Dead` skip would. Ignored as a finding (NM-S04a review 1 N1);
+/// production code is unchanged.
+async fn corpse_forced_to_fighting_sends_none(pool: &sqlx::PgPool, template: i32) {
+    let (mut mgr, seq) = setup(pool, template).await;
+    assert_eq!(cue_count(&tick(&mut mgr).await, seq), 1);
+    kill(&mut mgr).await;
+
+    let npc = mgr.get_entity_mut(NPC).expect("the NPC");
+    npc.threat_list.insert(PLAYER, 10.0);
+    force_ai_state(npc, AiState::Fighting);
+    let mut after = 0;
+    for _ in 0..2 {
+        after += cue_count(&tick(&mut mgr).await, seq);
+    }
+    assert_eq!(after, 0, "template {template}: no cue from a corpse");
+}
+
+/// After respawn the NPC re-enters combat and the cue is sent once. Not a revert
+/// proof for the `|| !bit_was_set` clause: with that clause removed this still
+/// passes, because the death-side clear already reset the stance flag (checked,
+/// NM-S04a review 1 N2). It guards the respawn re-entry count only.
 async fn respawn_then_aggro_sends_once(pool: &sqlx::PgPool, template: i32) {
     let (mut mgr, seq) = setup(pool, template).await;
     assert_eq!(cue_count(&tick(&mut mgr).await, seq), 1);
 
-    kill(&mut mgr).await;
+    let _ = kill(&mut mgr).await;
     let npc = mgr.get_entity_mut(NPC).expect("the NPC");
     npc.respawn_secs = Some(30);
     npc.respawn_at = Some(std::time::Instant::now() - std::time::Duration::from_secs(1));
@@ -248,6 +280,15 @@ macro_rules! body_suite {
             async fn live_db_aggro_cue_death_sends_none_after() {
                 let pool = require_db_or_skip!();
                 death_sends_none_after(&pool, $template).await;
+            }
+
+            /// Ignored finding: a corpse forced to Fighting gets a cue. See
+            /// `corpse_forced_to_fighting_sends_none`.
+            #[ignore = "NM-S04a finding: a corpse forced to Fighting gets the cue"]
+            #[tokio::test]
+            async fn live_db_aggro_cue_corpse_forced_fighting_sends_none() {
+                let pool = require_db_or_skip!();
+                corpse_forced_to_fighting_sends_none(&pool, $template).await;
             }
 
             /// Respawn, then aggro: one cue. Revert proof: see
