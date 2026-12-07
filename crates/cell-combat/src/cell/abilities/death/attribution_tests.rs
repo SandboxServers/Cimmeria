@@ -22,8 +22,7 @@ use crate::cell::messages::CellToBaseMsg;
 use crate::cell::ownership::{EncounterOwnership, Holder, LootRights};
 use crate::cell::spawner::LootTableEntry;
 use crate::test_support::{
-    add_pet_owner, seed_deployable, seed_pet_template, NoContentEvents, DEPLOYABLE_SPEC,
-    PET_FIXTURE_TEMPLATE_ID,
+    add_pet_owner, seed_deployable, seed_pet_template, NoContentEvents, PET_FIXTURE_TEMPLATE_ID,
 };
 
 pub(super) const OWNER: u32 = 20;
@@ -274,7 +273,8 @@ async fn pet_hit_taps_its_owner_player() {
 /// for a registered pet and no ownership state is written. Revert proof:
 /// deleting the `None if space_mgr.pets.is_pet(attacker) => None` arm in
 /// `cell-world/src/cell/ownership/mod.rs` makes the pet read as a bare NPC and
-/// the assertion fails with an NPC hold.
+/// the assertion fails with an NPC hold. The deployable tap is pinned by
+/// `damage_apply/ownership_tap_tests.rs` (`a_deployable_hit_taps_for_its_owner`).
 #[tokio::test]
 async fn orphaned_pet_hit_taps_nobody() {
     let (mut mgr, pet, mob) = world();
@@ -286,26 +286,6 @@ async fn orphaned_pet_hit_taps_nobody() {
         ownership(&mgr, mob).is_none(),
         "no hold of any kind is written"
     );
-}
-
-/// Deployable path: a deployable's hit taps the NPC for its owner player.
-/// Revert proof: removing the tap at `damage_apply/mod.rs:325` fails the hold
-/// assertion.
-#[tokio::test]
-async fn deployable_hit_taps_its_owner_player() {
-    let (mut mgr, _pet, mob) = world();
-    let point = Vector3 {
-        x: 15.0,
-        y: 0.0,
-        z: 15.0,
-    };
-    let emitter = mgr
-        .spawn_deployable(OWNER, DEPLOYABLE_SPEC, point, 0.0, Instant::now())
-        .expect("fixture: the deployable is placed");
-    let ability = arm(&mut mgr, "10");
-    let _ = strike(&mut mgr, emitter, mob, &ability).await;
-    assert!(health(&mgr, mob) < 100, "the deployable's hit landed");
-    assert_held_by(&mgr, mob, OWNER);
 }
 
 /// NPC killing blow on a player-owned NPC: the owner is still paid, not the NPC.

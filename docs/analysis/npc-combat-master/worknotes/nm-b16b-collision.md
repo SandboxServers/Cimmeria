@@ -70,10 +70,10 @@ Output (ai_tick 1 to 10, abridged):
 - The gap is 16.00 at every AI tick. The Jaffa moved 54.00 m in the run: none in the
   first second (no path before the first AI tick), then 6 m per AI tick, the same pace
   as the player. The 7 +- 1.5 band was not reached: `tail_in_7_pm_1_5=false`.
-- **Verdict: the Jaffa keeps pace, it does not stall.** Its speed is the 0.6 m per
+- **Verdict: the Jaffa keeps pace; no stall was observable, because it never closed to the 7 m band. The D46a stall is UNRESOLVED for the Jaffa.** Its speed is the 0.6 m per
   tick default (6.0 m/s, `move_speed` NULL, `COALESCE(t.move_speed, 0.6)` in
   `templates.rs:90`), equal to the player's, so the gap stays at 16.00 and never
-  closes. D46a's ScavDog closes about 2.1 m per second (its gaps fall 2.12 per AI tick,
+  closes. The ScavDog in the [NM-D46a worknote](nm-d46a-chase-mechanism.md) closes about 2.1 m per second (its gaps fall 2.12 per AI tick,
   so it runs about 8.1 m/s against the 6.0 m/s player) and then stalls at 7.00. The
   closing speeds differ, so the D46a stall is neither shown general nor absent for the
   Jaffa: UNRESOLVED. A player speed under 6.0 m/s is the test that would show it.

@@ -12,7 +12,7 @@ use std::time::Duration;
 use cimmeria_cell_world::cell::ownership::{ExceptionMode, OwnershipExceptions, OwnershipSettings};
 use sqlx::PgPool;
 
-use super::super::ownership_load::{expiry_from_secs, load, range_from_m};
+use super::super::ownership_load::{expiry_from_secs, load, range_from_m, reservation_from_secs};
 use crate::cell::space_manager::SpaceManager;
 use crate::cell::spawner::{
     OWNERSHIP_DEFAULT_EXPIRY_SECS, OWNERSHIP_DEFAULT_LOOT_RESERVATION_SECS,
@@ -220,6 +220,21 @@ fn expiry_from_secs_rejects_non_finite() {
     assert_eq!(expiry_from_secs(f32::INFINITY), default);
     assert_eq!(expiry_from_secs(1e30), default);
     assert_eq!(expiry_from_secs(60.0), Duration::from_secs(60));
+}
+
+/// The loot reservation falls back to the 30 s default for a negative, NaN or
+/// infinite value and keeps a valid one. Zero is a valid zero-length reservation,
+/// not a fallback. Reverting `reservation_from_secs` to a bare
+/// `Duration::from_secs_f32` panics on the negative, NaN and infinite cases, so
+/// this test fails.
+#[test]
+fn reservation_from_secs_falls_back_to_30_s() {
+    let thirty = Duration::from_secs(30);
+    assert_eq!(reservation_from_secs(0.0), Duration::ZERO);
+    assert_eq!(reservation_from_secs(-1.0), thirty);
+    assert_eq!(reservation_from_secs(f32::NAN), thirty);
+    assert_eq!(reservation_from_secs(f32::INFINITY), thirty);
+    assert_eq!(reservation_from_secs(45.0), Duration::from_secs(45));
 }
 
 /// Reverting `range_from_m` to a pass-through makes the NaN, infinity and
