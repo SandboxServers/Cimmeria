@@ -13,13 +13,14 @@ Packet: NM-U16 (`docs/analysis/npc-combat-master/work-packets-ad7.md` § 4.10). 
 | Scenario | Tick rows observed | Shape |
 |---|---|---|
 | (a) standing 180 deg, player astern | ticks 1-17: `d` = 0.1917 rad each, last tick (17) 0.0736 | Yaw lands on pi at tick 17. Launch at tick 18, one tick after the landing. |
-| (b) walking 90 deg leg change (new fixture: leg due +Z to a corner at 6 m, then due +X; the NPC faces its first leg) | ticks 1-10: walk, 0.6 m each (corner snapped at tick 10). Ticks 11-16: `d` = 0.1917 each, no position change (hold flag 1 on ticks 12-16). Tick 17: release, 0.6 m walk in the same tick. Ticks 17-26: walk 0.6 m each, path end at tick 26, position change 0 from tick 27. | Yaw settles at pi/2 at tick 19. Row 11, the first turning row, prints `hold=0` and the flag is 1 from row 12; the cause is not established (the flag is read after the tick). |
+| (b) walking 90 deg leg change (new fixture: leg due +Z to a corner at 6 m, then due +X; the NPC faces its first leg) | ticks 1-10: walk, 0.6 m each. Tick 11: the corner snap (`step` below 0.0005), the facing goal is set and the facing tick turns 0.1917 in the same tick (`hold=0`). Ticks 12-16: `d` = 0.1917 each, no position change, hold flag 1. Tick 17: release, 0.6 m walk in the same tick. Ticks 17-26: walk 0.6 m each, path end at tick 26, position change 0 from tick 27 (rows 21-27 not pasted). | Yaw settles at pi/2 at tick 19. Row 11 prints `hold=0` because the corner snap and the facing step share that tick and `pre_turn_hold` first runs on tick 12 (INFERRED from `npc_movement.rs:268-281` and `turn_rate.rs:109-127`, not instrumented). |
 | (b0) earlier fixture (leg due +X from rest, yaw pi/2, heading 0) | ticks 1-6: `hold=1`, `d` = 0.1917 each, no position change. Tick 7: release and a 0.6 m step in the same tick. Ticks 8 to 12: 0.6 m each (the rows below); the later ticks are not pasted. | Not a stall. The `step` column is the movement of that tick (printed as `pos` in the first commit), so `step=0.600` on ticks 7 to 12 is the walk at 0.6 m per tick. The earlier note that the walk stopped after one step misread that column. |
 | (c) attack facing, player at 135 deg, 14 m, inside reach (no chase: the NPC does not move) | yaw reaches 3pi/4 at tick 13 | Launch at tick 13, the tick the yaw lands, with a 0.0552 rad gap at the start of the tick. Position change 0 (no nav path in the fixture). |
 
 Raw rows of fixture (b), ticks 9 to 20 (the 90 degree leg change, printed by this pass's `turn_rows_walking_90`, filter `turn_rows`, `--no-capture`):
 
-```nU16 walking id=1380 n=09 t=0.9 yaw=+0.0000 d=+0.0000 step=0.600 hold=0 w=+0.000 launch=0
+```
+U16 walking id=1380 n=09 t=0.9 yaw=+0.0000 d=+0.0000 step=0.600 hold=0 w=+0.000 launch=0
 U16 walking id=1380 n=10 t=1.0 yaw=+0.0000 d=+0.0000 step=0.600 hold=0 w=+0.000 launch=0
 U16 walking id=1380 n=11 t=1.1 yaw=+0.1917 d=+0.1917 step=0.000 hold=0 w=+1.278 launch=0
 U16 walking id=1380 n=12 t=1.2 yaw=+0.3835 d=+0.1917 step=0.000 hold=1 w=+1.704 launch=0
@@ -31,7 +32,7 @@ U16 walking id=1380 n=17 t=1.7 yaw=+1.3422 d=+0.1917 step=0.600 hold=0 w=+1.917 
 U16 walking id=1380 n=18 t=1.8 yaw=+1.5340 d=+0.1917 step=0.600 hold=0 w=+1.917 launch=0
 U16 walking id=1380 n=19 t=1.9 yaw=+1.5708 d=+0.0368 step=0.600 hold=0 w=+0.884 launch=0
 U16 walking id=1380 n=20 t=2.0 yaw=+1.5708 d=+0.0000 step=0.600 hold=0 w=+0.295 launch=0
-```n
+```
 Raw rows of the earlier fixture (b0), ticks 5 to 12, printed by the earlier fixture (the first commit's `turn_rows_walking_90`, filter `turn_rows`, `--no-capture`):
 
 ```
@@ -86,8 +87,8 @@ Open: the rate is the same for all four in the server. A per-body rate needs D-N
 ## Open items
 
 - RESOLVED (misreading): the earlier fixture (b0) did not stall; `step` is per-tick movement.
-- UNRESOLVED: a true chase turn (target outside reach, a nav path) is not measured; (c) is inside reach. For NM-U17 to add.
-- UNRESOLVED: the hold flag on the first turning row of (b) (row 11 prints `hold=0`; the flag is 1 from row 12, the rows are under the table). The reading that the corner snap and the facing tick share a tick would put the first turning row on tick 10; the printed row is tick 11, so the item is not settled here.
+- UNRESOLVED: a true chase turn (target outside reach, a nav path) is not measured; (c) is inside reach. For NM-U16a.
+- INFERRED, not instrumented: the first turning row of (b) is tick 11 with `hold=0` because the snap and the facing step share the tick (`npc_movement.rs:268-281`); the walk reaches the corner one tick late by float residue. To confirm, NM-U16a prints `z` on the (b) rows.
 
 ## Checks
 
