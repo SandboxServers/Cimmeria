@@ -1,6 +1,6 @@
 # ScavDog 76: dossier
 
-Type: analysis (per-NPC dossier). Packet NM-D24. Feeds NM-D25 (what remains) and the NM-M01 template (`npc/audit-template.md`, on main since #2160; the section order below follows the NM-M01 step 1 field list, which the template later fixed in a different order and with per-row C15 columns; follow-up packet NM-D24b realigns this file).
+Type: analysis (per-NPC dossier). Packet NM-D24, realigned by NM-D24b. Feeds NM-D25 (what remains, [design/scavdog-remaining-work.md](../design/scavdog-remaining-work.md)) and follows the section order of `npc/audit-template.md`. The per-clip 14 fields and the per-row C15 columns of the template are not filled yet (NM-D49 lists the ability, stats and drool work; [NM-D46a](../work-packets-ad6.md#nm-d46a-scavdog-chase-mechanism-controlled-arena) is the chase investigation; [NM-D48](../work-packets-ad6.md#nm-d48-scavdog-kd_mob-hit-and-death-payloads) reads the KD_MOB payloads; [NM-D49](../work-packets-ad6.md#nm-d49-scavdog-ability-list-original-stats-and-idle-drool-trigger-d25-w13-w14-w15)).
 
 Status of this dossier: research gathered from the campaign's existing files; nothing new was searched and no client tree was read in this packet. Not tested in the game. Nothing here is live-verified: any result is `TEST ONLY / NOT TESTED LIVE` (code) or `Not tested` in the game (docs).
 
@@ -8,7 +8,7 @@ Label rule for this dossier: no label above STRONGLY INFERRED is assigned here. 
 
 Key: **Row** = one fact. **Src** = the file (and line) the fact comes from. Repo paths are relative to the worktree root. Campaign files are under `docs/analysis/npc-combat-master/`.
 
-## 1. Identity
+## 1. Identity and original role
 
 | Item | Value | Src | Status |
 |---|---|---|---|
@@ -23,18 +23,13 @@ Key: **Row** = one fact. **Src** = the file (and line) the fact comes from. Repo
 | Roster row | `registry/roster-owners.md:127` (owner NM-E05, class `audit`, set 6) | `registry/roster-owners.md:127` | CURRENT CIMMERIA IMPLEMENTATION |
 | Debug-area location | World 1300, `.gotolocation DebugArea 70 9.56 -920` (stop 5); spawn point 90, 5.41, -905 (row Spawn above) | `registry/test-readiness.md:62` | CURRENT CIMMERIA IMPLEMENTATION |
 | Species and rig | Quadruped (rig is `Bip01` with arm bones as forelegs). Quadruped is STRONGLY INFERRED | `registry/turning-creatures.md:116` | STRONGLY INFERRED |
-
-## 2. Role (original)
-
-| Item | Finding | Src | Status |
-|---|---|---|---|
-| Original role | Not researched. The campaign has no source for the original tactical role (range, cover, flanking, retreat, group behaviour) | — | Not researched: NM-D25 to list; NM-B14 owns the role table |
+| Original role | Not researched. The campaign has no source for the original tactical role (range, cover, flanking, retreat, group behaviour). NM-B14 is Done but has no ScavDog row (`registry/tactical-roles.md`) | — | Not researched: proposed packet in NM-D25 W07 |
 | Faction and alignment | Faction 10, alignment 0 (seed). The original values are not compared here | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
 | Stance and reach | BodyStances[0] = Combat 0, MeleeDistance 0, Weapon 0; 1433 and 983 have MinRange 0, MaxRange 0; no client reach value, any server reach is RECONSTRUCTED; what the client does with MeleeDistance is UNRESOLVED | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 4 and § 7 answer 3 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
 | Server melee reach | `npc_melee_reach` row `(76, 3.61, 0.46)` (NM-B04b): effective reach 4.07 m, body radius 0.46 m, chase route goal 1.0 m. It was 3.0 m (`NPC_MELEE_RANGE`) before NM-B04b gave the template a row. No investigation test places the ScavDog; the 3.0 m spacing pins cover 71, 73, 74, 75 and 82 and are the step-3 tick sample inside each body's reach (NM-B11 FU-1). Any NM-D25 spacing pin uses 4.07 m. TEST ONLY / NOT TESTED LIVE | `db/resources/Entities/Seed/npc_melee_reach.sql`; `registry/body-dimensions.md` (reach RECONSTRUCTED, radius STRONGLY INFERRED) | CURRENT CIMMERIA IMPLEMENTATION |
 | Use cover, `CombatStance`, `minIdealRange`, `maxIdealRange` | Not researched in this packet | — | Not researched: NM-B14 (role table) |
 
-## 3. Appearance and equipment
+## 2. Appearance and equipment
 
 | Item | Finding | Src | Status |
 |---|---|---|---|
@@ -49,7 +44,7 @@ Key: **Row** = one fact. **Src** = the file (and line) the fact comes from. Repo
 | Equipment | None (`weapon_item_id` NULL, no loot table) | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
 | Second mesh | MOB_Pitbull is in the same package but not on the ScavDog body | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 1 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED; class: original client asset verified (second hand) |
 
-## 4. Animation inventory
+## 3. Animation inventory
 
 The tree and the clips are read from the cooked package. The source files label clip names, durations and node names as original client data; the labels here stay at STRONGLY INFERRED. The package has eight sequences, none with a `Notifies` property.
 
@@ -69,7 +64,7 @@ The tree and the clips are read from the cooked package. The source files label 
 | Death pose | sDeath1Pose export 15, 0.033 s, 1 frame | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 2 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED; class: original client asset verified (second hand) |
 | Per-clip fields (14 fields, NM-M01) | Not filled beyond the rows above (the 14 fields are not all on record) | — | Not researched: NM-M01 template; NM-D25 to list |
 
-## 5. Abilities
+## 4. Abilities
 
 | Item | Finding | Src | Status |
 |---|---|---|---|
@@ -86,7 +81,7 @@ The tree and the clips are read from the cooked package. The source files label 
 | 1433 and 983 event set 300 | cooked ability has no event-set field; the 300 link is seed only (PR #822, RECONSTRUCTED); 983 has no client link to the ScavDog | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 7 answers 1-2 | RECONSTRUCTED |
 | Other abilities | Not researched beyond 1433, 983 and 984. The original "all available relevant abilities" list (her § 12.1) is open | `evidence/lomiada-addendum-2026-12-01.txt:1105` | Not researched: NM-D25 to list |
 
-## 6. Sound
+## 5. Sound
 
 | Item | Finding | Src | Status |
 |---|---|---|---|
@@ -100,28 +95,28 @@ The tree and the clips are read from the cooked package. The source files label 
 
 NM-C16 content search (2026-12-05, audit row 9): `mob_scav.fev` events, `MOB_ScavDog` `BodySounds` (count 0, no `AnimNotify_SGWSound`) and both cooked event paks (no `mob_scav` string) were read in QA, the launcher install and the Editor tree, which are byte-identical. Hit and death are **exists-needs-binding** (ORIGINAL CLIENT VERIFIED, static read; not tested in the game). See [known-limitation-audit § NM-C16 batch 1](../worknotes/known-limitation-audit.md#nm-c16-batch-1-content-level-re-search-p0-rows-game-archaeology-specialist-2026-12-05).
 
-## 7. Effects
+## 6. Effects
 
 | Item | Finding | Src | Status |
 |---|---|---|---|
 | Attack effect | `VFX-ScavDog.VFX-Attack` on `pfx1`, socket `Top`, on the old sequence 3100 | `db/resources/Events/Seed/scavdog_events.sql:32-34` | RECONSTRUCTED (pairing by name) |
 | Attach point and end event | Socket `Top` (bone `Bip01_Head`). End event not recorded; the effect is not shown to end on the one-shot route | `scavdog_events.sql:34`; `re/oneshot-route.md` | UNRESOLVED (NM-M01 fields) |
-| Hit effect | Not researched (no hit-effect row found) | — | hooks listed above; effects Not researched: NM-C08 |
-| Death presentation | Route cited; no effect or burst row | `re/oneshot-route.md:60` | hooks listed above; effects Not researched: NM-C08 |
+| Hit effect | Not researched (no hit-effect row found) | — | hooks listed above; effect payloads Not researched: NM-D48 (KD_MOB payloads), NM-D25 W05 |
+| Death presentation | Route cited; no effect or burst row | `re/oneshot-route.md:60` | hooks listed above; effect payloads Not researched: NM-D48 (KD_MOB payloads), NM-D25 W05 |
 | Idle effects | VFX-Idle1Drool and VFX-Idle2Drool particle systems exist in VFX-ScavDog.upk; what triggers them is not recorded in the source | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 1 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
 | Hit and death hooks | KD_MOBs MOB-Hit, MOB-HitCrit, MOB-HitCrit2x, MOB-HitGlance, MOB-HitMiss, MOB-Death on MOB_ScavDog_00 and four local Mul_MOB_ScavDog_* exports; no attack hook | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 3 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
 | Sockets | Loot, ground, Priority, Buff, DeBuff, Top (Bip01_Head), Center (Bone_AllFur); no mouth, jaw or weapon socket | `docs/reverse-engineering/findings/scavdog-combat-assets.md` § 4 | STRONGLY INFERRED; source label: ORIGINAL CLIENT VERIFIED |
 
-## 8. Stats
+## 7. Stats
 
 | Item | Finding | Src | Status |
 |---|---|---|---|
 | Seed stats | The template row carries no health, damage or level stats beyond `level` 1 | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
-| Move speed | `move_speed` 0.8125 (8.125 m/s, 812.5 UU/s; run clip 975 UU/s over server speed = 1.20), seed row 76; was NULL, where the spawner uses `COALESCE(move_speed, 0.6)`. Owner decision D-NM58 (2026-12-06), value D-NM65. See § 9, "Speed change measured (NM-D45a)" | `re/movement-rotation-integration.md:95`; `worknotes/nm-d45a.md` | RECONSTRUCTED / OWNER DECISION / TEST ONLY / NOT TESTED LIVE |
+| Move speed | `move_speed` 0.8125 (8.125 m/s, 812.5 UU/s; run clip 975 UU/s over server speed = 1.20), seed row 76; was NULL, where the spawner uses `COALESCE(move_speed, 0.6)`. Owner decision D-NM58 (2026-12-06), value D-NM65. See § 8, "Speed change measured (NM-D45a)" | `re/movement-rotation-integration.md:95`; `worknotes/nm-d45a.md` | RECONSTRUCTED / OWNER DECISION / TEST ONLY / NOT TESTED LIVE |
 | Test variants | Kept apart from the original values (D-NM14, NM-D11). No ScavDog test variant is recorded in this packet | `registry/roster-owners.md` (NM-D11 context) | Not researched: NM-D25 to list |
 | Original statistics | Not researched | — | Not researched: NM-D25 to list |
 
-## 9. Turning and locomotion
+## 8. Turning and locomotion
 
 | Item | Finding | Src | Status |
 |---|---|---|---|
@@ -158,67 +153,75 @@ One 0.8125 m leash step per 100 ms tick is below `ROUTE_END_REACHED` (1.0 m); th
 - The client is told `runSpeed` 6.0 on the wire, while the seed says 8.125. Which speed the client shows is not known; V05-3 (lab, not run) settles it. The remote NPC's animation velocity comes from the filter over the position samples (`re/movement-rotation-integration.md` § 1.1), so the wire `runSpeed` is a possible client clamp or extrapolation input, not the animation input; whether it clamps is not read.
 - A 6.0 m/s fleeing player is never brought into reach by the 0.8125 dog (the gap stalls at 7.00 m, then opens). The cause is not established (chase re-plan cadence and leash are candidates, unverified), so no reach is asserted for that row.
 
-## 10. Aggro presentation
+## 9. Aggro presentation
 
 | Item | Finding | Src | Status |
 |---|---|---|---|
-| Entering combat (clip, sound, effect, bark, stance) | Not researched in this packet. No ScavDog row in the NM-S02 table was read | — | Not researched: NM-S02 row (ad4b) |
+| Entering combat (clip, sound, effect, bark, stance) | The inspected original build has no alert clip, sound or effect for the ScavDog. NM-S03a ships `stance-only`; the `BSF_InCombat` edge is already sent. The shake clip as an aggro one-shot waits on the V00 route and D-NM61 (R06) | `registry/aggro-presentation.md:40`; `registry/aggro-donors.md:12, 49` | Absence: source label ORIGINAL CLIENT VERIFIED, C15 `not found by the searches performed`; shake clip STRONGLY INFERRED |
 | Target frame | `method 11` absent, name None | `worknotes/nm-a04-target-frame.md:53` | CURRENT CIMMERIA IMPLEMENTATION |
 | Faction on the target frame | Faction 10 (seed) | `entity_templates.sql:169` | CURRENT CIMMERIA IMPLEMENTATION |
 
-## 11. Issues
+## 10. Issues
 
 Each row: evidence, cause if known, fix packet, verification, status. The four observations of her § 2.3 map to rows I1 to I4; I12 to I16 come from the UAT of PR #2100. Observation numbering follows the sentences of `evidence/lomiada-addendum-2026-12-01.txt` § 2.3 (lines 79-85): **a** moved towards and ran away, **b** running animation while rotating and pursuing, **c** stepped turning, **d** combat animation and presentation unsatisfactory.
 
 | ID | Issue | Evidence | Cause if known | Fix packet | Verification | Status |
 |---|---|---|---|---|---|---|
-| I1 | Runs while rotating; direction and body orientation look unnatural (obs. 2.3 **a**, **b**) | `re/movement-rotation-integration.md:16` | No directional node; yaw catch-up 11° per tick (STRONGLY INFERRED) | NM-T06 (spec), NM-T07 (implementation), after D-NM34; NM-D25 lists the rest | NM-V05 (per addendum row 2.3); lab, not run | open |
-| I2 | Turning is visibly stepped (obs. 2.3 **c**) | `re/movement-rotation-integration.md:4, 16` | Same yaw rate; D-NM34 open owner decision (server first) | NM-T06, NM-T07 (D-NM34) | lab, not run | open |
+| I1 | Runs while rotating; direction and body orientation look unnatural (obs. 2.3 **a**, **b**) | `re/movement-rotation-integration.md:16` | No directional node; yaw catch-up 11° per tick (STRONGLY INFERRED) | NM-T06a (#2246) and NM-T06b (#2253) merged; NM-T07 opens only if NM-V07 fails (D-NM34); NM-D25 W01 | NM-V07, NM-V05 (per addendum row 2.3); lab, not run | open |
+| I2 | Turning is visibly stepped (obs. 2.3 **c**) | `re/movement-rotation-integration.md:4, 16` | Same yaw rate; D-NM34 open owner decision (server first) | NM-T06a (#2246) and NM-T06b (#2253) merged; NM-T07 only if NM-V07 fails (D-NM34) | lab, not run | open |
 | I3 | Run clip speed does not match server speed (feet skate); part of the pursuit look (obs. 2.3 **b**) | `re/movement-rotation-integration.md:19, 104, 189` | 975 UU/s clip vs 600 UU/s server | NM-T06 (decision: accept, client patch, or move speed); owner chose move speed (D-NM58), NM-D45 set 0.8125 (D-NM65) | NM-V05 V05-3 (lab, not run) | speed changed server side, RECONSTRUCTED / NOT TESTED LIVE; client look UNRESOLVED |
 | I4 | Combat animation and presentation unsatisfactory (obs. 2.3 **d**) | `audit/creatures-mechanicals.md:204` (76-2); `re/oneshot-route.md:60, 117` | Old sequence 3100 plays no clip; route not deployed (addendum § 2 row 2.3, "likely"); body has no `CachedNodeNames` (NM-C01) | NM-C14a (rows on main, #2132); NM-V00 (lab probe, not run); NM-K05 (patch, if the route fails) | NM-V00 V00-1 (`sAttack1` plays on the ScavDog); not run | open |
 | I5 | No hit or death sound (M9) | `re/sound-inventory.md:157`; `audit/creatures-mechanicals.md:205` | Bank present; no cooked row names `mob_scav/` paths | NM-E13 (per roster-defects row 30) | lab | open (Known limitation) |
 | I6 | Attack sound and effect may not play at runtime | `db/resources/Events/Seed/scavdog_events.sql:36`; `registry/roster-owners.md`; UAT #2100 Z12 rows 2-3 PASS (effect, attack sound), `evidence/uat-row-map-3.md:56-57` | Runtime resolution of `mob_scav/s/attack` UNRESOLVED (U3) | NM-C14 (whether `pfx1`/`sfx1` carry over) | lab | UNRESOLVED |
 | I7 | Ranged hit may not show a hit reaction | `re/oneshot-route.md:106`; `registry/bindings-organic.md:121` | Op 1412 path has no cache; standby edit (a) | NM-V03 probe (per `re/oneshot-route.md:117`) | lab | open (UNRESOLVED) |
-| I8 | Death presentation: animation present in UAT, effects and pose not observed | `evidence/uat-row-map-3.md:62` (Z12 row 8, NF-09 PASS) | Route cited (`registry/bindings-organic.md:122`); effects and pose not observed | NM-V03 family (lab); NM-C08 for effects | lab | open (effects and pose not observed) |
+| I8 | Death presentation: animation present in UAT, effects and pose not observed | `evidence/uat-row-map-3.md:62` (Z12 row 8, NF-09 PASS) | Route cited (`registry/bindings-organic.md:122`); effects and pose not observed | NM-V03 family (lab); effect payloads: proposed packet in NM-D25 W05 (NM-C08 is the Jaffa staff pipeline, not this), [NM-D48](../work-packets-ad6.md#nm-d48-scavdog-kd_mob-hit-and-death-payloads) reads the KD_MOB hooks | lab | open (effects and pose not observed) |
 | I9 | No client name; the template is nameless | `entity_templates.sql:169`; `worknotes/nm-d02-log-names.md` § 3 | No client text names the body | none (UNRESOLVED) | none | UNRESOLVED |
 | I10 | Original attack range, cover and role | Not researched | — | NM-B14 (role table, gap row) | — | Not researched |
-| I11 | Aggro recognition, leash and return, multiplayer ownership presentation (her § 12.2 list) | Not researched in this packet | — | NM-S02 row; NM-E05 audit; NM-D25 to list | lab | Not researched |
+| I11 | Aggro recognition, leash and return, multiplayer ownership presentation (her § 12.2 list) | Not researched in this packet | — | Aggro half answered by NM-S02 and NM-S03a (section 9); leash NM-V05 V05-7 (W09); ownership presentation NM-O05 and NM-V06 (W11) | lab | open (aggro half answered; leash and ownership not tested) |
 | I12 | Bite animation missing (Z12 row 1) | `evidence/uat-row-map-3.md:55-63` (row 1, NF-07, FAIL) | Not traced in this packet | NM-C14a rows and NM-C14 | NM-V00 V00-1 | open; class: Current Cimmeria runtime observed (tester's note) |
 | I13 | Bite, sound and damage not synchronized (row 4) | `evidence/uat-row-map-3.md:55-63` (row 4, NF-01, FAIL) | Not traced in this packet | NM-C14 | lab | open; class: Current Cimmeria runtime observed (tester's note) |
 | I14 | Turning shows abrupt snapping (row 5) | `evidence/uat-row-map-3.md:55-63` (row 5, NF-05, FAIL) | Not traced in this packet | NM-B02 (for I2 also NM-T06 and NM-T07) | lab | open; class: Current Cimmeria runtime observed (tester's note) |
 | I15 | Hit animation missing (row 7) | `evidence/uat-row-map-3.md:55-63` (row 7, NF-08, FAIL) | Not traced in this packet | NM-C11, then NM-C14 | lab | open; class: Current Cimmeria runtime observed (tester's note) |
 | I16 | Attacker name missing from the combat log | `evidence/uat-row-map-3.md:65`; `evidence/uat-row-reconciliation.md:86` | Not traced in this packet | NM-D19 (D-NM15, gated) | lab | open; class: Current Cimmeria runtime observed (tester's note) |
 
-## 12. Contract C17 stages
+## 11. Contract C17 stages
 
-Filled only with stages reached (contract C17, `work-packets-ad4c.md` § Contract C17). Stage 5 has a dated cell. Stage 1 (research complete) is not reached: sections 2, 4, 5, 6, 7, 8, 9 and 10 are open.
+Filled only with stages reached (contract C17, `work-packets-ad4c.md` § Contract C17). No cell is filled; stage 1 (research complete) is not reached: sections 1, 3, 4, 5, 6, 7, 8 and 9 are open.
 
-| 1 Research complete | 2 Original asset verified | 3 Original behaviour statically verified | 4 Implementation complete | 5 Automated tests passed | 6 Offline package validation passed | 7 Client patch successfully loaded | 8 Deployed to the test environment | 9 Actual gameplay observed | 10 Manual UAT accepted |
-|---|---|---|---|---|---|---|---|---|---|
-|  |  |  |  | 2026-11-30 (commit 6fe760963): worknotes/NM-C14a.md:9-10, live-DB scavdog 7 passed, revert proof; merged in #2132 2026-12-01 | n/a: no client patch is involved in this packet | | | | |
+| Stage | Cell |
+|---|---|
+| 1 Research complete | |
+| 2 Original asset verified | |
+| 3 Original behaviour statically verified | |
+| 4 Implementation complete | |
+| 5 Automated tests passed | |
+| 6 Offline package validation passed | |
+| 7 Client patch successfully loaded | |
+| 8 Deployed to the test environment | |
+| 9 Actual gameplay observed | |
+| 10 Manual UAT accepted | |
 
-Reasons for the blank and n/a cells:
+Partial automated evidence, not a C17 stage: C14a seed rows `59dfbabc0` (#2132, 2026-12-01; pre-squash `6fe760963`); V00 record #2204; speed #2271. Stage 4 is open (route unresolved, KD_MOB payloads NM-D48), so stage 5 is not claimed.
 
-- Stage 1: open rows in sections 2, 4, 5, 6, 7, 8, 9 and 10.
+Reasons for the blank cells:
+
+- Stage 1: open rows in sections 1, 3, 4, 5, 6, 7, 8 and 9.
 - Stage 2: no dated link to a verification report from this packet.
 - Stage 3: no static behaviour verification recorded in this packet.
-- Stage 4: NM-C14a rows are on main (`registry/test-readiness.md:129`) but not verified.
-- Stage 6: n/a, no client patch is involved in this packet.
+- Stage 4: NM-C14a rows are on main (`registry/test-readiness.md:129`) but not verified; the route is unresolved.
+- Stage 6: no client patch is involved in this packet.
 - Stage 7: no patch for the ScavDog is loaded.
 - Stage 8: #2132 is in no tag and is not deployed (provenance/uat-2026-12-01.md:71).
 - Stage 9: NM-V00 not run (`registry/test-readiness.md:134`).
 - Stage 10: needs a tester.
 
-## 13. Gaps for NM-M01 (what this dossier lacks against the template)
+## 12. Completion disposition
 
-- § 2 original role (NM-B14), § 4 per-clip fields (14), § 5 full ability list, § 6 aggro, hit and death sounds, § 7 hit and death effects, § 8 original stats and test variants, § 9 leash and return, § 10 entering-combat presentation, the issue list fields (cause for I6 to I8), C17 stages 1 to 4 and 7 to 10 (blank, see section 12).
-
-## 14. Completion disposition
-
-`Open`. Open issue rows: I1 to I16. I3 waits on a decision; I6, I7 and I9 are UNRESOLVED; I10 and I11 are Not researched; I5 is a candidate Known limitation, not yet accepted. Section 12 stages 1 to 4 and 7 to 10 are blank, so the dossier cannot be `Complete`. NM-D25 lists what remains: [design/scavdog-remaining-work.md](../design/scavdog-remaining-work.md) (route-independent rows W01..W17; rows waiting for the V00 rerun R01..R09).
+`Open`. Open issue rows: I1 to I16. I3 waits on a decision; I6, I7 and I9 are UNRESOLVED; I10 and I11 are Not researched; I5 is a candidate Known limitation, not yet accepted. Section 11 stages are all blank, so the dossier cannot be `Complete`. NM-D25 lists what remains: [design/scavdog-remaining-work.md](../design/scavdog-remaining-work.md) (route-independent rows W01..W17; rows waiting for the V00 rerun R01..R09).
 
 ## Open items
 
-- Stats source, leash and return, and the entering-combat row: listed in [design/scavdog-remaining-work.md](../design/scavdog-remaining-work.md) (W08, W09, W13).
+- What the dossier lacks against the template: original role (W07), per-clip fields (W16), full ability list, original stats and idle drool trigger ([NM-D49](../work-packets-ad6.md#nm-d49-scavdog-ability-list-original-stats-and-idle-drool-trigger-d25-w13-w14-w15)), hit and death effect payloads ([NM-D48](../work-packets-ad6.md#nm-d48-scavdog-kd_mob-hit-and-death-payloads)), leash and return (W09), C17 stages 1 to 10.
+- Chase mechanism: [NM-D46a](../work-packets-ad6.md#nm-d46a-scavdog-chase-mechanism-controlled-arena).
 - NM-V00 and NM-V03 are lab gates; no result is recorded here. `TEST ONLY / NOT TESTED LIVE`.
 - The campaign's `registry/npc-completion.md` is not merged yet (NM-M02). No completion figure is given. Packets are ledger work; this dossier is not a gameplay result.
