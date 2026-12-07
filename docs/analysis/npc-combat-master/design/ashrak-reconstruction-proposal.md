@@ -1,6 +1,6 @@
 # Ashrak Assassin appearance and balance proposal (NM-U10)
 
-Packet NM-U10 (work-packets-ad7.md section 4.8). Docs only; no seed, code or client change. This paper feeds two owner decisions:
+Packet NM-U10 (work-packets-ad7.md section 4.8). Docs only; no seed, code or client change. Every option below is a proposal; none is applied until the owner answers D-NM92 and D-NM93. This paper feeds two owner decisions:
 
 - **D-NM92**, appearance. Fix packet NM-U11.
 - **D-NM93**, Health. Fix packet NM-U12.
@@ -37,7 +37,7 @@ CURRENT CIMMERIA IMPLEMENTATION. Both rows sit in `db/resources/Entities/Seed/en
 
 The seed comment reads "INFERRED: components cloned from template 158 (GoauldMale base); no Ashrak art assignment survives". It came in with commit `77ca711c9` (2026-09-17, H11). Template 1397 was added later, in commit `b08ae0c82` (NM-D11).
 
-STRONGLY INFERRED: the six `BS_GM_*_00` parts are the body set's bare base layer, which reads in game as underwear. That explains 4.15b with no rendering fault: the NPC wears exactly what the seed lists. The evidence is that every `_00` part is a base-layer component and that no armour part is listed. No original screenshot of template 211 exists to confirm the reading.
+STRONGLY INFERRED: the five `BS_GM_*_00` parts (plus `BS_GM_Hair_03`) are the body set's bare base layer, which reads in game as underwear. That explains 4.15b with no rendering fault: the NPC wears exactly what the seed lists. The evidence is that every `_00` part is a base-layer component and that no armour part is listed. No original screenshot of template 211 exists to confirm the reading.
 
 No package or seed row ties any Ashrak armour to template 211 (NM-D44, `re/ashrak-appearance.md` § A7). Under OD-2 option (a) that stayed UNRESOLVED. Every list below is therefore RECONSTRUCTED.
 
@@ -59,23 +59,23 @@ The male parts by slot (ORIGINAL CLIENT VERIFIED, `re/ashrak-appearance.md`):
 
 ### Candidate A: full tier-3 set
 
-`AR_G_Ashrak.AR_GM_AB3_AH300`, `AR_GM_AG3_AG300`, `AR_GM_AH3_AH300`, `AR_GM_AL3_AL300`, `AR_GM_AT3_AT300`, plus `WP-Goauld.WP_Ribbon_Elec_1A`. Drop `BS_GM_Hair_03`, because the tier-3 head replaces slot Face.
+`AR_G_Ashrak.AR_GM_AB3_AH300`, `AR_G_Ashrak.AR_GM_AG3_AG300`, `AR_G_Ashrak.AR_GM_AH3_AH300`, `AR_G_Ashrak.AR_GM_AL3_AL300`, `AR_G_Ashrak.AR_GM_AT3_AT300`, plus `WP-Goauld.WP_Ribbon_Elec_1A`. Drop `BS_GM_Hair_03`. The seed has no `body_component_visuals` row for `BS_GM_Hair_03`, and hair is a separate slot from Face, so the head change does not require this; it is a choice for the owner (STRONGLY INFERRED: hair may already not render).
 
 - Why tier 3: item 4476 "Surge Ribbon Device" is tier 3, which fits a level-43 NPC. This is STRONGLY INFERRED at best; nothing links the item to template 211.
 - Skeleton and body set: compatible (§ A7).
-- Risk: AH3 is a bare face (slot Face only), so the Ashrak shows no mask. Whether a "mask tier" existed is OD-2's own open question.
+- Risk: AH3 uses slot Face only and has no FaceMask part. Whether `GM_Ashrak_Head300` itself carries a mask is UNRESOLVED (the mesh was not viewed); the concept art for tiers 2 to 5 shows masked heads (D44b B3), which argues against reading AH3 as unmasked (STRONGLY INFERRED). Whether a "mask tier" existed is OD-2's own open question.
 
 ### Candidate B: tier-1 masked set
 
-`AR_GM_AB1_AH100`, `AR_GM_AG1_AG100`, `AR_GM_AH1_AH100` (FaceMask plus Face), `AR_GM_AL1_AL100`, `AR_GM_AT1_AT100`, plus the ribbon. Drop `BS_GM_Hair_03`.
+`AR_G_Ashrak.AR_GM_AB1_AH100`, `AR_G_Ashrak.AR_GM_AG1_AG100`, `AR_G_Ashrak.AR_GM_AH1_AH100` (FaceMask plus Face), `AR_G_Ashrak.AR_GM_AL1_AL100`, `AR_G_Ashrak.AR_GM_AT1_AT100`, plus `WP-Goauld.WP_Ribbon_Elec_1A`. Drop `BS_GM_Hair_03` (same note as candidate A).
 
-- The only tier that fills FaceMask, so the only masked Ashrak the client can show. This matches the "Assassin" name better (inferred from naming only).
+- The only tier that fills slot FaceMask. That FaceMask means a mask is STRONGLY INFERRED from the slot name; the other tiers' head meshes may be masked too (UNRESOLVED). This matches the "Assassin" name better (inferred from naming only).
 - Skeleton and body set: compatible (§ A7).
 - Risk: tier 1 is the lowest tier, against a level-43 template. Concept images Y-C010..012 show a masked figure, but they are female or masked previews that name no template, so they are not evidence for tier 1.
 
 ### Candidate C: hybrid on the template-210 precedent
 
-Keep `BS_GM_Hands_00`, `BS_GM_Head_00` and `BS_GM_Hair_03`. Replace the torso, legs and boots with `AR_GM_AT3_AT300`, `AR_GM_AL3_AL300` and `AR_GM_AB3_AH300`, and keep the ribbon.
+Keep `BS_GM_Hands_00`, `BS_GM_Head_00` and `BS_GM_Hair_03`. Replace the torso, legs and boots with `AR_G_Ashrak.AR_GM_AT3_AT300`, `AR_G_Ashrak.AR_GM_AL3_AL300` and `AR_G_Ashrak.AR_GM_AB3_AH300`, and keep the ribbon.
 
 - Precedent: template 210 "Haughty Goa'uld" (`entity_templates.sql` near line 867, level 50) already mixes `AR_G_Praxis` armour with BS_GM base boots, hands and torso, plus the Elec ribbon. That is CURRENT CIMMERIA IMPLEMENTATION, itself RECONSTRUCTED, not original evidence.
 - Skeleton and body set: compatible (§ A7).
@@ -118,7 +118,7 @@ Where NPC Health comes from:
 
 | Template | Level | Max Health today | Stat source |
 |---|---|---|---|
-| 211 | 43 (seed) | 200 + 50 * 43 = **2,350** | Server formula; the level is a seed value with no evidenced origin |
+| 211 | 43 (seed) | 200 + 50 * 43 = **2,350** | Server formula; level 43 is the midpoint of the 42-45 band in the moniker `DN_Mb_Harset_Ashrak_Pvt_42-45_Fac` (seed comment; STRONGLY INFERRED, the band is original naming data, the midpoint is a choice) |
 | 1397 | 1 (seed, D-NM14 test value) | 200 + 50 * 1 = **250** | Same formula |
 
 The 2,350 figure is about nine times the test variant's. Report 4.15g does not say which spawn was fought (UNRESOLVED). If it was 14362 (template 211), the excessive Health follows directly from level 43 in the formula. If it was 14365 (template 1397), 250 Health is "excessive" only against the tester's damage output, and that points to the damage side rather than to Health.
@@ -128,7 +128,7 @@ Balance options. Both are RECONSTRUCTED, because no original NPC Health value ex
 - **Option H1: per-template Health override.** Add a nullable `max_health` column to `entity_templates` in `db/resources/` (a seed table edit, not a `db/scripts` migration). The spawn path uses it when set and the formula otherwise. Give 211 a value tuned for one player of the encounter's level. 1397 mirrors it (D-NM14 parity) or keeps the level-1 figure.
   - Effect: only the rows that opt in change.
   - Cost: a server code change plus a seed change, and the tuned number is invented.
-- **Option H2: keep the formula; test on the variant; change no Health.** Leave 211 at level 43 as its original level (D-NM14). Point the tester at spawn 14365. Record "Health 2,350 is the formula's level-43 value" as a known limitation.
+- **Option H2: keep the formula; test on the variant; change no Health.** Leave 211 at level 43, the moniker-band midpoint (D-NM14). Point the tester at spawn 14365. Record "Health 2,350 is the formula's level-43 value" as a known limitation.
   - Effect: no code or seed change.
   - Cost: the 211 encounter stays long against low-level characters.
 
@@ -136,7 +136,7 @@ Not proposed: changing the global formula. It moves every NPC in every zone, whi
 
 ## 5. Recommendation
 
-- **Appearance (D-NM92), RECOMMENDED: Candidate B, the tier-1 masked set**, labelled RECONSTRUCTED. It is the only tier the client can draw with a mask, which matches the assassin role (inferred from naming). It replaces every base part except the hair slot, which the mask covers. NM-U11 applies it to 211 and mirrors it onto 1397, with a parity test. Candidate A is the fallback if the owner prefers tier to match level. This asks the owner to revisit OD-2, moving from option (a) to option (b).
+- **Appearance (D-NM92), RECOMMENDED: Candidate B, the tier-1 masked set**, labelled RECONSTRUCTED. It is the only tier that fills slot FaceMask (STRONGLY INFERRED to be a mask; tiers 2 to 5 are UNRESOLVED), which matches the assassin role (inferred from naming). It replaces every base part including the hair component (no `body_component_visuals` row exists for `BS_GM_Hair_03`). NM-U11 applies it to 211 and mirrors it onto 1397, with a parity test. Candidate A is the fallback if the owner prefers tier to match level. This asks the owner to revisit OD-2, moving from option (a) to option (b). The owner can decide by viewing `GM_Ashrak_Head100` and `GM_Ashrak_Head300` in the lab (NM-U11 gate).
 - **Animation (rows 4.15c, 4.15d), PROPOSAL:** no fix until V16 decides between H-a and H-b. The appearance change does not fix the A-pose.
 - **Health (D-NM93), RECOMMENDED: Option H2 now, H1 if the owner wants 211 itself fightable.** Option H2 needs no invented number. First confirm which spawn 4.15g used. If it was 14365, route the finding to the damage side instead.
 
@@ -148,6 +148,6 @@ Not proposed: changing the global formula. It moves every NPC in every zone, whi
 | U10-F2 | "Still appears in underwear." (4.15b) | No Ashrak armour is tied to 211 in any package or seed; candidate lists are body-set compatible | RECONSTRUCTED (lists), ORIGINAL CLIENT VERIFIED (compatibility) | `re/ashrak-appearance.md` §§ A2-A7 | owner decision (D-NM92) | NM-U11 |
 | U10-F3 | "Enters an A-pose instead of showing the correct hit reaction." (4.15c) | H-a: `sHitS` is absent from the RibbonDevice hit clips | STRONGLY INFERRED (candidate only) | `re/ashrak-weapon.md`, GM_Animation exports 1464-1472 | none until V16; then client patch or owner decision | V16 |
 | U10-F4 | "Mainly raises the right hand containing the Ribbon Device." (4.15d) | H-b: pawn+0x3d2 does not carry `Weapon = 7`, so only Generic loads | UNRESOLVED (U9) | `re/ashrak-weapon.md`, FUN_00e7b4c0 | none until V16 | V16 |
-| U10-F5 | "Enters an A-pose instead of showing the correct hit reaction." (4.15c) | Set 4 asking for staff nodes the Goa'uld tree lacks | Not supported: CachedNodeNames identical; Kismet reads the weapon component | `re/ashrak-weapon.md` (NM-D20) | none | none |
+| U10-F5 | "Enters an A-pose instead of showing the correct hit reaction." (4.15c) | Set 4 asking for staff nodes the Goa'uld tree lacks | ORIGINAL CLIENT VERIFIED (CachedNodeNames identical; Kismet reads the weapon component); the claim is not supported | `re/ashrak-weapon.md` (NM-D20) | none | none |
 | U10-F6 | "Excessive Health for the tested encounter." (4.15g) | `max Health = 200 + 50 * level`, so 211 at level 43 has 2,350 | CURRENT CIMMERIA IMPLEMENTATION | `spawn.rs:335-345`; commit `8bb00d8ff` | owner decision (D-NM93), then seed plus server code (H1) or none (H2) | NM-U12 |
 | U10-F7 | "Excessive Health for the tested encounter." (4.15g) | Which spawn was fought (14362 or 14365) is not recorded | UNRESOLVED | `addendum-7-disposition.md` § 2.13 | none (ask the tester) | NM-U12 |
