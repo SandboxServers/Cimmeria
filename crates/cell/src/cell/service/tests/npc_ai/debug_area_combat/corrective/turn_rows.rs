@@ -139,7 +139,7 @@ impl Trace {
         self.w = (2.0 * delta / DT + self.w) / 3.0;
         let moved = ((p[0] - self.pos[0]).powi(2) + (p[2] - self.pos[2]).powi(2)).sqrt();
         eprintln!(
-            "U16 {} id={} n={:02} t={:.1} yaw={:+.4} d={:+.4} step={:.3} hold={} w={:+.3} launch={}",
+            "U16 {} id={} n={:02} t={:.1} yaw={:+.4} d={:+.4} step={:.3} hold={} w={:+.3} launch={} z={:.4}",
             self.label,
             self.id,
             n,
@@ -150,6 +150,7 @@ impl Trace {
             held(mgr) as u8,
             self.w,
             launched as u8,
+            p[2],
         );
         self.yaw = now;
         self.pos = p;

@@ -37,6 +37,7 @@ mod separation;
 mod separation_crowd;
 mod spacing_investigation;
 mod straegis;
+mod turn_rows_chase;
 mod twilla;
 mod twilla_after_death;
 mod unarmed;

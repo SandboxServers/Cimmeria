@@ -87,8 +87,8 @@ Open: the rate is the same for all four in the server. A per-body rate needs D-N
 ## Open items
 
 - RESOLVED (misreading): the earlier fixture (b0) did not stall; `step` is per-tick movement.
-- UNRESOLVED: a true chase turn (target outside reach, a nav path) is not measured; (c) is inside reach. For NM-U16a.
-- INFERRED, not instrumented: the first turning row of (b) is tick 11 with `hold=0` because the snap and the facing step share the tick (`npc_movement.rs:268-281`); the walk reaches the corner one tick late by float residue. To confirm, NM-U16a prints `z` on the (b) rows.
+- RESOLVED (NM-U16a): a true chase turn is measured in section (d). ScavDog 76 walks at 15 m and 25 m (first step tick 15, stops at tick 31 and tick 41) and launches at tick 31 (15 m) and tick 41 (25 m), the launch tick recorded for a chasing body. Bodies 1380, 79 and 81 do not move (no chase at 15 m or 25 m; cause not measured). (c) is inside reach.
+- UNRESOLVED (NM-U16a), tick 11 corner: the `z` column (4 dp) reads 6.0000 at ticks 10 and 11, so this run cannot show the sub-0.0005 residue. The session-1 9-digit readings (tick 10 z=5.999999523, tick 11 z=6.000000000) are not reproduced in any committed row. The `hold=0` mechanism at tick 11 stays INFERRED (`npc_movement.rs:268-281`, not instrumented).
 
 ## Checks
 
@@ -104,5 +104,61 @@ Pass 2 (review fixes N1 to N4, rerun after the edits):
 - `lane.ps1 cargo fmt -p cimmeria-cell`: status=ok exit=0
 - `lane.ps1 cargo clippy -p cimmeria-cell --all-targets -- -D warnings`: status=ok exit=0
 - `lane.ps1 cargo nextest run -p cimmeria-cell turn_rows`: status=ok exit=0, 3 passed
+- `lane.ps1 cargo nextest run -p cimmeria-test-support sentinel_lint`: status=ok exit=0, 3 passed
+- `lane.ps1 cargo nextest run -p cimmeria-server target_scan`: status=ok exit=0, 8 passed
+
+## (d) attack-facing turn while chasing (NM-U16a)
+
+Harness: `roster/turn_rows_chase.rs`, `live_db_turn_rows_chase` (DB run; rows go to `eprintln!`, so pass `--no-capture`). Bodies 1380, 76, 79, 81; start 15 m and 25 m from a still player on the pit; the NPC faces away (+pi). 60 ticks of 100 ms; one AI pass on ticks 1, 11, 21, ...; launch = `ON_SEQUENCE` from the NPC. Row fields: the first `d=` is the start distance, the second `d=` is the yaw change. Observed = the printed rows of this run (CURRENT CIMMERIA IMPLEMENTATION, 480 rows = 8 scenarios x 60 ticks). Nothing in the runtime changed.
+
+| Body | Start | Chased | First step tick | Hold ticks | Yaw lands tick | Launch tick | Stop |
+|---|---|---|---|---|---|---|---|
+| 1380 humanoid | 15 m | no chase at 15 m (inside reach, or a rooted body) | none | none (hold=0, 60 ticks) | 17 | tick 31 (dist 15.000 m) | no movement |
+| 1380 humanoid | 25 m | no chase at 25 m (inside reach, or a rooted body) | none | none (hold=0, 60 ticks) | 17 | tick 31 (dist 25.000 m) | no movement |
+| 76 ScavDog | 15 m | yes | 15 (0.812 m per tick) | 1-14 | 17 | tick 31 (dist 2.000 m) | tick 31, dist 2.000 m |
+| 76 ScavDog | 25 m | yes | 15 (0.812 m per tick) | 1-14 | 17 | tick 41 (dist 3.875 m) | tick 41, dist 3.875 m |
+| 79 Titan | 15 m | no chase at 15 m (inside reach, or a rooted body) | none | none (hold=0, 60 ticks) | 17 | tick 31 (dist 15.000 m) | no movement |
+| 79 Titan | 25 m | no chase at 25 m (inside reach, or a rooted body) | none | none (hold=0, 60 ticks) | 17 | tick 31 (dist 25.000 m) | no movement |
+| 81 Ancient Drone | 15 m | no chase at 15 m (inside reach, or a rooted body) | none | none (hold=0, 60 ticks) | 17 | tick 31 (dist 15.000 m) | no movement |
+| 81 Ancient Drone | 25 m | no chase at 25 m (inside reach, or a rooted body) | none | none (hold=0, 60 ticks) | 17 | tick 31 (dist 25.000 m) | no movement |
+
+Observed (this run): the yaw lands on the chase heading at tick 17 in all eight scenarios (the row with `d=+0.0736`). The NM-T01 filter `w` on that tick is 1.130 in all eight and 0.000 by tick 25. A launch (`launch=1`) appears in all eight scenarios: first at tick 31 in seven of them and at tick 41 for 76 at 25 m. The 1380, 79 and 81 launches at 15 m and 25 m come with no step, so the launch detection does not show a chase for them. Only body 76 has a step (`step > 0`) in any row. Body 76 walks 0.812 m per tick from tick 15 to tick 30 (15 m) and to tick 40 (25 m), then stops; hold=1 on ticks 1-14 at both distances.
+
+Inferred (not measured): why bodies 1380, 79 and 81 do not move at 15 m or 25 m. The rows do not say (the cause is not guessed here). The ScavDog walk toward a target 15 m away is the only chase the rows show.
+
+Filter model: `w` is the NM-T01 filter of section "Filter model", unchanged; the chase rows add no new filter claim.
+
+(b) rows, body 1380, walking 90 deg, ticks 9-12 and 21-27, with the `z` column (this run, `turn_rows_walking_90`, `--no-capture`). Rows for bodies 76, 79 and 81 were not re-pasted.
+
+```
+U16 walking id=1380 n=09 t=0.9 yaw=+0.0000 d=+0.0000 step=0.600 hold=0 w=+0.000 launch=0 z=5.4000
+U16 walking id=1380 n=10 t=1.0 yaw=+0.0000 d=+0.0000 step=0.600 hold=0 w=+0.000 launch=0 z=6.0000
+U16 walking id=1380 n=11 t=1.1 yaw=+0.1917 d=+0.1917 step=0.000 hold=0 w=+1.278 launch=0 z=6.0000
+U16 walking id=1380 n=12 t=1.2 yaw=+0.3835 d=+0.1917 step=0.000 hold=1 w=+1.704 launch=0 z=6.0000
+U16 walking id=1380 n=21 t=2.1 yaw=+1.5708 d=+0.0000 step=0.600 hold=0 w=+0.098 launch=0 z=6.0000
+U16 walking id=1380 n=22 t=2.2 yaw=+1.5708 d=+0.0000 step=0.600 hold=0 w=+0.033 launch=0 z=6.0000
+U16 walking id=1380 n=23 t=2.3 yaw=+1.5708 d=+0.0000 step=0.600 hold=0 w=+0.011 launch=0 z=6.0000
+U16 walking id=1380 n=24 t=2.4 yaw=+1.5708 d=+0.0000 step=0.600 hold=0 w=+0.004 launch=0 z=6.0000
+U16 walking id=1380 n=25 t=2.5 yaw=+1.5708 d=+0.0000 step=0.600 hold=0 w=+0.001 launch=0 z=6.0000
+U16 walking id=1380 n=26 t=2.6 yaw=+1.5708 d=+0.0000 step=0.600 hold=0 w=+0.000 launch=0 z=6.0000
+U16 walking id=1380 n=27 t=2.7 yaw=+1.5708 d=+0.0000 step=0.000 hold=0 w=+0.000 launch=0 z=6.0000
+```
+
+Tick 11 (corner): `z` is 6.0000 at ticks 10 and 11 at 4 dp. The 9-digit residue of session 1 (5.999999523 at tick 10, 6.000000000 at tick 11) is not in these rows; the 4-dp print cannot confirm it. Labels: the tick-11 `z` snap UNRESOLVED (the 4-dp rows show 6.0000 at ticks 10 and 11; the earlier 9-digit readings are not reproduced in any committed row); the mechanism of `hold=0` at tick 11 INFERRED.
+
+Review fix pass 1 (NM-U16a review fixes N1 to N5):
+- N1: the chase harness loads `sequence_map` (`load_event_set_sequences`) and connects PLAYER, and asserts that some scenario launched. With the `sequence_map` line removed the test fails with "no scenario launched: the launch detection is blind" (verified, then restored). The (d) Launch tick column and the open item come from the rerun with the map.
+- N2: the tick-11 corner is UNRESOLVED in both places; no tick-11 line says OBSERVED.
+- N3: a pit scene that cannot be built now skips (let-else, as in `spacing_investigation.rs`).
+- N4: the open item stays RESOLVED: (d) records the launch tick for the chasing body 76 (tick 31 at 15 m, tick 41 at 25 m).
+- N5: the sentence about bodies 76, 79 and 81 now says the rows were not re-pasted; the attack and standing `z=0.0000` claim is deleted.
+- Deviation (N1): PLAYER is not defined in `spacing_investigation.rs` (it is imported there from `debug_area_combat`), so the chase file imports `super::super::PLAYER` and no shared file changed.
+- Known unrelated cell-combat parallel flake: cited, not fixed.
+
+Checks (fix pass 1):
+- `lane.ps1 cargo fmt -p cimmeria-cell`: status=ok exit=0
+- `lane.ps1 cargo clippy -p cimmeria-cell --all-targets -- -D warnings`: status=ok exit=0
+- `lane.ps1 cargo nextest run -p cimmeria-cell turn_rows`: status=ok exit=0, 4 passed
+- `live-db-test.ps1 live_db_turn_rows_chase --no-capture`: status=ok exit=0, 1 passed, 480 U16d rows printed, launch=1 in 8 of 8 scenarios (no skip)
 - `lane.ps1 cargo nextest run -p cimmeria-test-support sentinel_lint`: status=ok exit=0, 3 passed
 - `lane.ps1 cargo nextest run -p cimmeria-server target_scan`: status=ok exit=0, 8 passed
