@@ -10,12 +10,12 @@ Addendum § 4.3 and § 7.2 quote the tester as seeing that "previously visible s
 
 1. The selection file `ability_select.rs` is not in the diff, but it reads `melee_reach_m`, which changed for template 34 (3.0 m to 3.23 m, H3) (CURRENT CIMMERIA IMPLEMENTATION). The melee-first rule inside reach (NC-20, D-NC4) is old.
 2. Abilities 584 and 710 are not in the diff of `abilities.sql`; 584 cooldown 3 s, 710 cooldown 2 s, both on set 4 for 34, 1380 and 1381 (CURRENT CIMMERIA IMPLEMENTATION, same at both commits).
-3. What did change on the cast path: the earliest-cooldown wake (`cast_schedule.rs`, #2135), the per-body reach and chase stop (#2266), NPC spreading and make-room (#2269), the staff 584 presentation (#2190 / NM-D10, set 1644, sequence 3154), the aggro cue (#2262, #2267), the facing helper refactor (#2138, #2141).
+3. What did change on the cast path: the earliest-cooldown wake (`cast_schedule.rs`, #2135), the per-body reach and chase stop (#2266), NPC spreading and make-room (#2269), the staff 584 presentation (#2190 / NM-D10, set 1644, sequence 3154), the aggro cue (#2262, #2267), the facing helper refactor (#2138, #2141). (CURRENT CIMMERIA IMPLEMENTATION)
 4. Statically I find no change that lowers how often 710 is launched. H1 predicts a steadier 710 cadence, not a weaker one, and an interleaved 584. H2 (a 584 send, now carrying the pfxDart NVP on the same Kismet script as before, interleaved with 710) is one untested client-side candidate; no static evidence ranks it above the distance hypotheses. UNRESOLVED; belongs to NM-V16 and NM-U02, not to a server fix.
 
 ## Step 1: commits that can touch a Jaffa cast
 
-23 commits touch the named paths in `7200913f7..ecb15108a` (under the stop limit of 40, so all hypotheses H1 to H6 are analysed). Those that can reach a Jaffa melee or staff cast:
+24 commits touch the named paths in `7200913f7..ecb15108a` (under the stop limit of 40, so all hypotheses H1 to H6 are analysed). Those that can reach a Jaffa melee or staff cast:
 
 | Commit | Subject | Reaches a Jaffa cast through |
 |---|---|---|
@@ -23,7 +23,7 @@ Addendum § 4.3 and § 7.2 quote the tester as seeing that "previously visible s
 | `02b004a64` #2183 | drop an NPC projectile whose caster died in flight (NM-A31) | 584 hit only (pending-hit drop when the caster dies) |
 | `b172e7e5d` #2266 | body-radius chase stop and per-body melee reach | H3 (`npc_melee_reach.sql` rows, `melee_reach.rs`, `chase_stop_m`) |
 | `31db8859c` #2269 | spread NPCs around the target | H4 (`separation/`, `make_room` in `fight.rs`) |
-| `b08ae0c82` #2190 | NM-D10 staff projectile rows | H2 (`npc_ability_presentation` 584 to set 1644, sequence 3154) |
+| `b08ae0c82` #2190 | NM-D11 Ashrak variant squash; carries the NM-D10 staff projectile rows | H2 (`npc_ability_presentation` 584 to set 1644, sequence 3154) |
 | `c8c026428` #2262, `9bbb40868` #2267 | aggro cue once on entering combat | H5 (`npc_aggro_presentation` rows for 34, 35, 82 and so on) |
 | `bdd43c93b` #2246 | face the first leg before walking | H6 (`turn_rate.rs`) |
 | `ba4f1b330` #2141, `048676ec1` #2138 | rooted bodies attack any direction; walking-to-cover firing | `fight.rs` and `facing_gate.rs` refactor, ranged NPCs with cover only |
@@ -31,7 +31,7 @@ Addendum § 4.3 and § 7.2 quote the tester as seeing that "previously visible s
 | `ffff3272f` #2272, `152707c15` #2273, `1a4cc0249` #2281 | ownership, payouts, loot reservation | `owned_plain_npc_kill` call after `handle_use_ability` in `fight.rs`; no change to launch |
 | `ecb15108a` #2296 | review fixes | none found for Jaffa |
 
-The remaining 8 touch Titan, Beacon, drone, ScavDog, Ashrak and seed-only rows with no Jaffa template id (checked by diff of the three Jaffa template rows: `entity_templates.sql` changed only rows 77, 76 and 1397).
+The remaining 9 touch the Beacon, ScavDog, Titan, Horden spawns, passive lineup and scheduling tests, the rooted cover slot and creature and mechanical presentation rows, with no Jaffa template id (checked by diff of the three Jaffa template rows: `entity_templates.sql` changed only rows 77, 76 and 1397).
 
 ## Step 2: seed diff
 
@@ -56,7 +56,7 @@ Cells that differ are marked; "same" means identical at both commits.
 | 710 Staff Melee AA | melee, cd 2 s, effect 736, set 300, same | same |
 | Presentation override | old none; new 584 only | old none; new 584 only |
 | Weapon component slot, weapon category, stance | Component `WP-Jaffa.WP_Staff_Plasma_4A` in `components`, unchanged between the commits (CURRENT CIMMERIA IMPLEMENTATION). Category and stance: the server announces only `BSF_IN_COMBAT` (`combat_stance.rs:82-136`); no per-ability melee or ranged stance on the server at either commit; the client's weapon category and AnimSet stance UNRESOLVED (NM-V16) | Component same as 34 (CURRENT CIMMERIA IMPLEMENTATION); category and stance UNRESOLVED (NM-V16) |
-| Animation node for 710 | Kismet and animation for 710: set 300 holds sequence 346 (event 1001, `KIS-abilities_human.KIS-SA_Melee_Source`, no NVP) and 2959 (event 1002, `KIS-SA_Effect_Source`, NVP `sfx1`), unchanged; the animation node chosen inside `KIS-SA_Melee_Source` for the Jaffa AnimSet UNRESOLVED (client, NM-V16) | UNRESOLVED |
+| Animation node for 710 | Kismet and animation for 710: set 300 holds sequence 346 (event 1001, `KIS-abilities_human.KIS-SA_Melee_Source`, no NVP) and 2959 (event 1002, `KIS-SA_Effect_Source`, NVP `sfx1`), unchanged; the animation node chosen inside `KIS-SA_Melee_Source` for the Jaffa AnimSet UNRESOLVED (client, NM-V16) | Same sequences 346 and 2959 as 34 (ability 710 and set 300 are shared; CURRENT CIMMERIA IMPLEMENTATION); the animation node UNRESOLVED (client, NM-V16) |
 | Kismet sequence | 584 new: 3154. 710: set 300's sequence, same | same |
 | Cooldown and availability | 584 3 s, 710 2 s, same; the next-cast time changed (H1) | same |
 | Melee reach | old 3.0 m; new 3.23 m (2.89 + 0.34) | 3.0 m both commits |
@@ -72,7 +72,7 @@ Cells that differ are marked; "same" means identical at both commits.
 | H3 | Reach: 34 reaches 3.23 m, 1380 and 1381 only 3.0 m; the chase stop differs per template. | `npc_melee_reach.sql` diff, `melee_reach.rs`. Melee-first needs `target_dist <= reach` (`ability_select.rs:177`). Answer (static): the chase stop is 1.0 m for all three templates at both commits, inside every reach; the only change is the swing reach of 34 (3.0 to 3.23 m). | CURRENT CIMMERIA IMPLEMENTATION (values); effect STRONGLY INFERRED | Launch counts at 2.0, 3.0 and 3.2 m per template. |
 | H4 | Separation: make-room can move a Jaffa between swings. | `separation/mod.rs:123-183`, `policy.rs:144-153`: the ring is capped at the current distance (and at `max_range - 0.25`), so a step stays in reach. While a step is in flight `make_room` returns true and the NPC does not attack. Limited to one step per 3 s and only when overlapping the target or a higher-priority neighbour. | STRONGLY INFERRED | Fewer launches only in a crowd; count `make_room` outcomes with 3 Jaffa on one target. |
 | H5 | Aggro cue: set 792 event 1001 on entering combat. | `npc_aggro_presentation.sql`: rows for 34, 1380 and 1381. One send on entering combat (#2262), not per cast. Sent from `combat_stance.rs:132-136` on the stance edge, before the first cast of the fight; re-sent only after an unannounced clear of the bit. | STRONGLY INFERRED; client effect UNRESOLVED | Does the cue stand over the first 710? |
-| H6 | Facing and turn holds delay 710. | `facing_gate.rs` defers a cast outside 15 degrees (0.2618 rad) with a 100 ms retry and does not spend the cooldown; #2246 `turn_rate.rs` adds the per-tick yaw cap for the first leg. A hold delays a launch, it does not drop one. | STRONGLY INFERRED | Log time from first reach to first 710. |
+| H6 | Facing and turn holds delay 710. | `facing_gate.rs` defers a cast outside 15 degrees (0.2618 rad) with a 100 ms retry and does not spend the cooldown; #2246 `turn_rate.rs` adds the per-tick yaw cap for the first leg. #2253 (NM-T06b) adds tests and registries only, outside the step-1 paths; no launch change. A hold delays a launch, it does not drop one. | STRONGLY INFERRED | Log time from first reach to first 710. |
 
 ### H1 predicted 20 s timeline at 2 m (PREDICTION, not measured)
 
