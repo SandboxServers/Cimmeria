@@ -6,8 +6,8 @@
 //! geometry keeps the dog inside its leash. No test asserts the defect under
 //! study (D-NM73: speed 0.8125, reach 4.07 and leash 50/+5 stay as they are).
 //! Rows and verdicts: `docs/analysis/npc-combat-master/worknotes/nm-d46a-chase-mechanism.md`.
-//! Revert proof: none (no runtime change); the E2 assertion fails when
-//! `E2_RADIUS` is 60 (recorded in the worknote).
+//! Revert proof: none (no runtime change). The spec's 60 m check did NOT trip
+//! the E2 assertion (the circle leaves the pit mesh; worknote, E2 revert check).
 
 use tokio::sync::mpsc;
 
@@ -31,8 +31,8 @@ const SPEED: f32 = 6.0;
 /// Dog bearing for the straight kites: set from the E0 arena probe.
 /// E0: fleeing away from bearing 315 (toward 135) has 91 m of flat mesh, the longest.
 const LONG_BEARING: f32 = 315.0;
-/// E2 circle radius around the dog's spawn. Revert proof: 60.0 trips the
-/// leash assertion (60 m is past 50 + 5).
+/// E2 circle radius around the dog's spawn. A 60.0 radius does not trip the
+/// leash assertion in this pit (the circle leaves the mesh); see the worknote.
 const E2_RADIUS: f32 = 20.0;
 
 /// Where the player goes.
@@ -125,7 +125,7 @@ async fn run(pool: &sqlx::PgPool, case: Case) -> Option<Vec<Row>> {
                     .map(|r| r.goal);
                 let lag = goal.map(|g| (g.x - read.x).hypot(g.z - read.z));
                 eprintln!(
-                    "NM-D46a {} probe t={:.1} ai_reads=({:.2},{:.2}) goal_lag={lag:?}",
+                    "NM-D46a {} probe t={:.1} player_pos=({:.2},{:.2}) goal_lag={lag:?}",
                     case.name,
                     tick as f32 / 10.0,
                     read.x,
@@ -240,7 +240,7 @@ async fn live_db_investigation_scavdog_chase_e2_circle() {
     assert_eq!(rows.len(), 200, "E2 ran 20 s");
 }
 
-/// E3 long straight, leash out of reach (500 on the cloned record only), 20 s.
+/// E3 long straight, leash out of reach (500 on the cloned record only), 14 s.
 /// TEST ONLY / investigation.
 #[tokio::test]
 async fn live_db_investigation_scavdog_chase_e3_long_straight() {
@@ -284,7 +284,7 @@ async fn live_db_investigation_scavdog_chase_e4_cadence_2hz() {
     assert_eq!(rows.len(), 140, "E4 ran 14 s");
 }
 
-/// E5 target-update probe: E3 plus a log of the position the AI reads and the
+/// E5 target-update probe: E3 plus a log of the player's position and the
 /// staleness of the chase goal at each AI tick. TEST ONLY / investigation.
 #[tokio::test]
 async fn live_db_investigation_scavdog_chase_e5_target_probe() {
