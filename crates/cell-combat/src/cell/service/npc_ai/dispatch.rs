@@ -33,8 +33,7 @@ use super::wander::npc_ai_wander;
 /// A 0-HP NPC *without* `BSF_DEAD` is an invariant violation, so it warns
 /// (a proper corpse carries the bit and is silently skipped, whatever its
 /// HEALTH, unless it is Despawning: `npc_ai_despawn` must still remove it).
-/// See
-/// `docs/architecture/negative-logging-convention.md`.
+/// See `docs/architecture/negative-logging-convention.md`.
 ///
 /// The warning is throttled per NPC. Nothing clears the condition — the NPC
 /// stays in `all_npc_entity_ids()` at 0 HEALTH — so the natural tick would
