@@ -6,4 +6,4 @@
 -- Data for Name: encounter_ownership_settings; Type: TABLE DATA; Schema: resources; Owner: -
 --
 
-INSERT INTO resources.encounter_ownership_settings (id, expiry_secs, range_m) VALUES (1, 30, 150);
+INSERT INTO resources.encounter_ownership_settings (id, expiry_secs, range_m, loot_reservation_secs) VALUES (1, 30, 150, 30);

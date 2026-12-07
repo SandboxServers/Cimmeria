@@ -154,6 +154,28 @@ fn assigned_items_open_to_all_eligible_after_expiry() {
     assert!(r.may_take(1008, 1, t0 + open));
 }
 
+/// The loot reservation is its own setting (NM-O06h, D-NM78). With expiry 30 s
+/// and reservation 5 s, an item dealt to one player opens to the mate at 5 s,
+/// not 30 s. Reverting `open_after` to `.expiry` keeps the item with its holder
+/// at 5 s, so the first assertion fails.
+#[test]
+fn reservation_is_independent_of_expiry() {
+    let mut mgr = world();
+    form_squad(&mut mgr);
+    mgr.resources.insert(OwnershipSettings {
+        expiry: Duration::from_secs(30),
+        range_m: 150.0,
+        loot_reservation: Duration::from_secs(5),
+    });
+    let corpse = corpse_with_loot(&mut mgr, &[1, 2]);
+    let t0 = Instant::now();
+    stamp_loot_rights(&mut mgr, corpse, &owner_and_mate(), t0);
+    let r = rights(&mgr, corpse);
+    assert_eq!(r.open_after, Duration::from_secs(5));
+    assert!(!r.may_take(1008, 1, t0 + Duration::from_secs(4)));
+    assert!(r.may_take(1008, 1, t0 + Duration::from_secs(5)));
+}
+
 /// A player outside the eligible set sees no loot at all, and an unknown
 /// looter sees nothing either. An eligible player sees only what it may take.
 #[test]

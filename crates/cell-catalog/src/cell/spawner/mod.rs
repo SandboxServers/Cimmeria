@@ -87,7 +87,8 @@ pub use dialogs::{
 };
 pub use encounter_ownership::{
     load_encounter_ownership_exceptions, load_encounter_ownership_settings,
-    OWNERSHIP_DEFAULT_EXPIRY_SECS, OWNERSHIP_DEFAULT_RANGE_M,
+    OWNERSHIP_DEFAULT_EXPIRY_SECS, OWNERSHIP_DEFAULT_LOOT_RESERVATION_SECS,
+    OWNERSHIP_DEFAULT_RANGE_M,
 };
 pub use eye_heights::load_body_set_eye_heights;
 pub use loot::{load_item_containers, load_item_defs, load_loot_tables, LootTableEntry, WeaponDef};

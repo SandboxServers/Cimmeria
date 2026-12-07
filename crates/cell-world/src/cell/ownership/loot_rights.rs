@@ -75,7 +75,7 @@ pub fn stamp_loot_rights(space_mgr: &mut SpaceManager, corpse: u32, set: &Credit
         .get::<OwnershipSettings>()
         .copied()
         .unwrap_or_default()
-        .expiry;
+        .loot_reservation;
     let mode = squad_loot_mode(space_mgr, set);
     let mut eligible: BTreeSet<i32> = set.owner.map(|(_, pid)| pid).into_iter().collect();
     if mode.is_some() {
