@@ -17,14 +17,14 @@ Labels follow rule R10 of [work-packets-ad6.md](../work-packets-ad6.md): ORIGINA
 
 | Item | Value |
 |---|---|
-| Client tree | `<QA tree>\SGWGame\CookedPC` (your `Stargate Worlds-QA\Working` folder) |
+| Client tree | `<QA tree>\SGWGame\CookedPC` (your `Stargate Worlds-QA\Working` folder; the sweep tree holds 5083 `.umap` and 405 `.upk`; an install with fewer maps, for example 4621, is a different subset and will not reproduce the counts) |
 | Parser | `tools/upk_parser.py` `PackageReader`: `parse()`, `names`, `imports`, `exports`, `get_export_class_name`, `read_export_properties` |
 | Scripts | Throwaway scratch scripts over the parser (name-table and decompressed-body sweep, Kismet class histogram, numeric-variable scan, per-package import/export probes). Not committed; § 8 gives the method so they can be rewritten. |
 | Repo docs read first | [beacon-encounter.md](beacon-encounter.md), [beacon-reconstruction.md](../design/beacon-reconstruction.md), [straegis-fighter-beacon-hostile.md](../../../reverse-engineering/findings/straegis-fighter-beacon-hostile.md), [engage-music.md](engage-music.md), [death-kismet-graph.md](../../../reverse-engineering/findings/death-kismet-graph.md) |
 
 ## 3. Coverage (D47-1)
 
-Every folder under `CookedPC\Maps` was searched. Nothing is listed as not searched. Parse errors: 0 of 5488 packages.
+Every folder under `CookedPC\Maps` was searched. Not searched: four derived files in `Maps\Castle_CellBlock`, `Castle_CellBlock-fffefffd.umap.minimal_with_bulkfix`, `.umap.umap.spliced.recompressed`, `.umap.wall_splice` and `.umap.wall_splice_with_level` (tool outputs derived from one tile, not shipped maps; the original tile is searched). Parse errors: 0 of 5488 packages.
 
 | Maps folder | `.umap` files | Searched |
 |---|---:|---|
@@ -63,7 +63,7 @@ Every folder under `CookedPC\Maps` was searched. Nothing is listed as not search
 | Tollana_Curia | 2 | yes |
 | **Total** | **5083** | 3890 compressed, all decompressed |
 
-The other 405 packages under `CookedPC` (`.upk` and `.u`) were swept with the same name search (§ 5).
+The other 405 packages under `CookedPC` (`.upk`: 361 under `Packages`, 13 under `UI`, 31 `*_MapData.upk` under `Maps`) were swept with the same name search (§ 5).
 
 The three Beacon spawns in the repo seeds (13304 and 14346, template 77; 14028, template 1568) are all in world 1300 `DebugArea`, which loads `Ihpet_Crater_Light` (`db/resources/worlds.sql:322`). No seed places template 77 or 1568 in another world. The Ihpet_Crater_Light maps had no Beacon hit of any kind.
 
@@ -171,7 +171,7 @@ Pending V10. The session 2 results are outside git (the campaign README records 
 
 ## 9. Method, to reproduce
 
-1. Walk `CookedPC` for `.umap`, `.upk` and `.u`. For each, `PackageReader(path).parse()`; the reader decompresses compressed packages.
+1. Walk `CookedPC` for `.umap` and `.upk`. For each, `PackageReader(path).parse()`; the reader decompresses compressed packages.
 2. Name sweep: match the § 4 terms against `names`. Body sweep: read each export's decompressed bytes and search for the same terms in UTF-8 and UTF-16.
 3. Class histogram: count `get_export_class_name` for classes starting `Seq` or `SGW`; list name-table entries containing `eventset`, `abilityid`, `effectid`, `kismetset`, `sequenceid`, `setid`.
 4. Numeric scan: for every `SeqVar_Int`, `SeqVar_Float` and `SeqVar_RandomInt`, read the value fields (`IntValue`, `FloatValue`, `Min`, `Max`) with `read_export_properties` and compare against the id list in § 4.1.
@@ -195,7 +195,7 @@ Pending V10. The session 2 results are outside git (the campaign README records 
 | D47-S1 | Beacon names, effects, `sSkySummon`, `sBeacon` | all 5083 maps, decompressed | `absent-verified` (only the § 4 decoys) |
 | D47-S2 | Kismet classes able to send a set or ability | all 5083 maps | `absent-verified` |
 | D47-S3 | Beacon ids in numeric Kismet variables | all 5083 maps, 30109 variables | `absent-verified` |
-| D47-S4 | Beacon names in non-map packages | 405 `.upk` and `.u` under `CookedPC` | `found` (§ 5) |
+| D47-S4 | Beacon names in non-map packages | 405 `.upk` under `CookedPC` | `found` (§ 5) |
 | D47-S5 | `Center` and `Heart` sockets on the Beacon body | `MOB_StraegisBeacon.upk` | `absent-verified` |
 | D47-S6 | The original server trigger | lost | `needs-new-reconstruction` |
 
