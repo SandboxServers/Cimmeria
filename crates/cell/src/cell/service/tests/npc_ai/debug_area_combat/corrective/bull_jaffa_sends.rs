@@ -3,12 +3,11 @@
 //! set 570 on the template). Player-reported 2026-12-07: it "raises its right hand in a
 //! gesture resembling a rally or gathering signal when attacking" (addendum § 4.4).
 //!
-//! Template 82 also has an aggro row (set 792, event 1001 -> sequence 1845
-//! `xSignalRally`), so the four candidate classes are told apart by the rows: (1) one
-//! cue per engagement, (2) the cue repeating inside one engagement, (3) the attack
-//! launch binding to 1845, (4) another sequence replacing the attack. This test only
-//! prints the rows and asserts harness facts. Reverting the harness (not a runtime
-//! change) is the only thing that fails it.
+//! Template 82 also has an aggro row (set 792, event 1001 -> sequence 1845 `xSignalRally`), so
+//! the four classes are told apart by the rows: (1) one cue per engagement, (2) the cue
+//! repeating inside one engagement, (3) the attack launch binding to 1845, (4) another sequence
+//! replacing the attack. This test only prints the rows and asserts harness facts. Only
+//! reverting the harness (not a runtime change) fails it.
 
 /// One ordered row.
 #[derive(Debug, Clone, PartialEq)]
@@ -118,9 +117,8 @@ mod live_db {
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     }
 
-    /// NM-U14 TEST ONLY: spawn 82 at 2 m for 20 s, leash it, re-engage for 10 s. Prints
-    /// every launch, `onSequence` and state-field row in order. Asserts only harness
-    /// facts (spawn, aggro row, sequence, leash), never the defect.
+    /// NM-U14 TEST ONLY: spawn 82 for 20 s, leash it, re-engage for 10 s. Prints every launch,
+    /// `onSequence` and state-field row in order. Asserts only harness facts, never the defect.
     #[tokio::test]
     async fn live_db_bull_jaffa_attack_send_trace() {
         let pool = require_db_or_skip!();
@@ -157,6 +155,7 @@ mod live_db {
             .count();
 
         // Past the leash radius (50 + 5 hysteresis): move the NPC, keep the player beside it.
+        run.last_launch = -1;
         run.rows
             .push(Row::Phase("leash: NPC moved 60 m from spawn"));
         let spawn_pos = mgr.get_entity(NPC).unwrap().spawn_position;
@@ -174,6 +173,7 @@ mod live_db {
                 break;
             }
         }
+        run.last_launch = -1;
         run.rows.push(Row::Phase("engage 2: player 2 m from NPC"));
         let n = mgr.get_entity(NPC).unwrap().position;
         mgr.get_entity_mut(PLAYER).unwrap().position.x = n.x - 2.0;
