@@ -1,4 +1,4 @@
-//! NM-U16a chase-turn rows (TEST ONLY / investigation, NOT TESTED LIVE). On the
+//! NM-U16a chase-turn rows (TEST ONLY / investigation, run live). On the
 //! real Ihpet pit mesh, for the bodies 1380, 76, 79 and 81 at 15 m and 25 m, the
 //! NPC starts Fighting a still player, facing away (a half turn). Each 100 ms tick
 //! runs the movement tick and the facing step; every tenth tick also runs an AI
@@ -6,8 +6,9 @@
 //! tick: the sent yaw and its change, the position change (m), the pre-turn hold
 //! flag, the NM-T01 filter velocity `w` (rad/s), the launch flag and the distance
 //! to the player. They feed `worknotes/nm-u16-rotation.md` § (d). Nothing here
-//! changes the turn rate, the hold or the aim tolerance; the tests assert harness
-//! facts only (the NPC spawned, and the ScavDog walks at 15 m).
+//! changes the turn rate, the hold or the aim tolerance; the test asserts harness
+//! facts only (the NPC spawned, the ScavDog walks at 15 m, and some scenario
+//! launches, so the launch detection is not blind).
 
 use crate::cell::content::EngineEvents;
 use crate::cell::messages::CellToBaseMsg;

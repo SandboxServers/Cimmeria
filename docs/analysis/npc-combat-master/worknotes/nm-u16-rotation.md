@@ -146,14 +146,6 @@ U16 walking id=1380 n=27 t=2.7 yaw=+1.5708 d=+0.0000 step=0.000 hold=0 w=+0.000 
 
 Tick 11 (corner): `z` is 6.0000 at ticks 10 and 11 at 4 dp. The 9-digit residue of session 1 (5.999999523 at tick 10, 6.000000000 at tick 11) is not in these rows; the 4-dp print cannot confirm it. Labels: the tick-11 `z` snap UNRESOLVED (the 4-dp rows show 6.0000 at ticks 10 and 11; the earlier 9-digit readings are not reproduced in any committed row); the mechanism of `hold=0` at tick 11 INFERRED.
 
-Checks (this pass):
-- `lane.ps1 cargo fmt -p cimmeria-cell`: status=ok exit=0
-- `lane.ps1 cargo clippy -p cimmeria-cell --all-targets -- -D warnings`: status=ok exit=0
-- `lane.ps1 cargo nextest run -p cimmeria-cell turn_rows`: status=ok exit=0, 4 passed (the chase test takes its skip path here; its rows come from the live run below)
-- `live-db-test.ps1 live_db_turn_rows_chase --no-capture`: status=ok exit=0, 1 passed, 480 U16d rows printed (no skip)
-- `lane.ps1 cargo nextest run -p cimmeria-test-support sentinel_lint`: status=ok exit=0, 3 passed
-- `lane.ps1 cargo nextest run -p cimmeria-server target_scan`: status=ok exit=0, 8 passed
-
 Review fix pass 1 (NM-U16a review fixes N1 to N5):
 - N1: the chase harness loads `sequence_map` (`load_event_set_sequences`) and connects PLAYER, and asserts that some scenario launched. With the `sequence_map` line removed the test fails with "no scenario launched: the launch detection is blind" (verified, then restored). The (d) Launch tick column and the open item come from the rerun with the map.
 - N2: the tick-11 corner is UNRESOLVED in both places; no tick-11 line says OBSERVED.
