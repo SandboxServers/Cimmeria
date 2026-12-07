@@ -672,6 +672,12 @@ use npc_only_kill::log_npc_only_kill;
 pub(crate) use npc_only_kill::npc_only_kill;
 
 #[cfg(test)]
+mod attribution_aoe_tests;
+#[cfg(test)]
+mod attribution_live_db_tests;
+#[cfg(test)]
+mod attribution_tests;
+#[cfg(test)]
 mod npc_only_kill_tests;
 #[cfg(test)]
 mod owner_credit_edge_tests;
