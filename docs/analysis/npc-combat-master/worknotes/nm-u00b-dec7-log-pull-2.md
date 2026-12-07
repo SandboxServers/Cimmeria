@@ -18,15 +18,20 @@ Source and target: entity 100431 (template 76) source, entity 2 target. `useAbil
 | server `wire.out`, method onEffectResults, witness 2 | decoded from `args_hex`: result list entry, stat byte 7, int32 LE | 32 rows to target 2 (plus 32 copies to the NPC) | 25 | -56 to -6 |
 | server `abilities`, "god mode: damage to a GM put back" | `health_absorbed` | 10 | 0 | 0 (all ten rows `health_absorbed` 0; `focus_absorbed` present) |
 
-All observed. Notes:
+All observed.
 
-- **Count of amounts equal to 56 on the wire: 25 of 32 health entries** (the 7 others: 53, 48, 36, 33, 30, 7, 6). Minimum 6, maximum 56. The wire carries the number as stat id 7 with value -56, and the number is the signed int32 `0xFFFFFFC8`, bytes `c8ffffff` after the stat byte (decoded here from `args_hex`; offsets from the layout of the 28-byte rows).
+The table is aggregated by row type, not one row per cast: it carries no per-row time and no effect id (the ability 1433 launches are the 57 casts; ability id on the QR and damage rows not recorded in this pull, UNRESOLVED). A per-cast listing was not produced.
+
+Notes:
+
+- **Count of amounts equal to 56 on the wire: 25 of 32 health entries** (the 7 others: 53, 48, 36, 33, 30, 7, 6). Minimum 6, maximum 56. The wire carries the number as stat id 7 with value -56, and the number is the signed int32 `0xFFFFFFC8`, bytes `c8ffffff` after the stat byte (decoded here from `args_hex`; the byte offsets are INFERRED from the result-entry layout in the repo wire code, not re-read in this pull).
 - 56 is the maximum amount in every row type, and it recurs 25 to 28 times. I did not find the source of the 56 in this pull (no repo search for the constant). UNRESOLVED.
 - 56 is paired with QR results: hit 23, critical 3, glancing 2 (joined by `cast_id` between the QR row and the pierced row). So a critical and a glancing hit both landed 56. Observed. Why is UNRESOLVED.
 - The multisets differ by 3: the pierced rows have 28 x 56 and no 30, 7 or 6; the script and wire rows have 25 x 56 plus 30, 7, 6. The damage-script rows carry no `cast_id`, so I cannot pair them per cast. Cause UNRESOLVED (a clamp to remaining target health is one possibility; not checked).
 - The 25 empty-result wire rows (result list empty) belong to the 22 Focus-absorbed casts plus the 3 misses. Inferred from the counts: 32 + 22 + 3 = 57.
 - The wire field is stat id 7. That stat 7 is the Health stat the client labels "Health" is INFERRED from the sibling row text "HEALTH bleed"; not read from the stat table in this pull. Whether the client prints the value as "56 Health" is a client matter not visible here. Nothing here proves the "56 Health" report was a defect or not.
 - No row of any other service (network, trace) carries a damage amount for these casts; `onCombatLog`, `onDamage` and similar method names returned no rows in the window.
+- The ten "god mode: damage to a GM put back" rows are not paired with the 32 health hits (no cast_id join was made); whether the tester's health was restored for any of them is UNRESOLVED.
 
 ## 2. Jaffa launch distance (hand-off NM-U01 H1, H3, NM-U03)
 
@@ -41,9 +46,9 @@ Launches: `useAbility: launched` for entities 100432 (template 1380), 100433 (13
 | 34 SGC Jaffa | 584 | 15 | 15 | 0 | 1.23 | 5.25 | 5.25 | 199 / 1099 / 2000 |
 | 34 SGC Jaffa | 710 | 2 | 2 | 0 | 2.08 | 3.42 | 4.76 | 1899 / 1949 / 2000 |
 
-- All 153 launches fall on ticks whose state is Fighting (observed).
+- All 145 launches that have a tick row within 2 s before them fall on ticks whose state is Fighting (observed); the other 8 have no tick state, UNRESOLVED.
 - 584 distance buckets (5 m, known 118 launches): 0 to 5 m 23, 5 to 10 m 27, 10 to 15 m 26, 15 to 20 m 23, 20 to 25 m 12, 25 to 30 m 6, 30 to 35 m 1. 710 buckets (2 m, 27): 0 to 2 m 24, 2 to 4 m 1, 4 to 6 m 1, 8 to 10 m 1 (the maximum, printed as 10.00 above, is rounded). Observed.
-- Observed: 584 (the Jaffa staff ranged ability, send 3154 per U00) launched across distances from about 1 m to about 32 m, and 710 (melee) mostly at 0.85 to 1.93 m. The configured range of either ability is not read in this pull, so "launched out of range" is not stated. UNRESOLVED.
+- Observed: ability 584 (source sequence 3154 for templates 34, 1380, 1381 per U00 section 3.1) launched across distances from about 1 m to about 32 m, and ability 710 (source sequence 346, the melee source per U00 section 3.1, CURRENT CIMMERIA IMPLEMENTATION) mostly at 0.85 to 1.93 m. The configured range of either ability is not read in this pull, so "launched out of range" is not stated. UNRESOLVED.
 
 ## 3. Ashrak leash (addendum 4.15, row 4.15h; hand-off NM-U09 U09-F3, NM-U13)
 
@@ -93,7 +98,7 @@ Observed. `target_to_spawn` on the enter row 87.9 m. Entity 100450 was never kil
 
 Observed: no `npc_ai.aggro` or idle-to-fighting row for either entity after its leash arrival, to 19:24:00; each shows two `reaggro_suppressed` ticks right after arrival. The only aggro rows are the three listed (100447 at 19:05:45 and 19:09:55, 100450 at 19:12:43). Whether the tester left the aggro radius, or the suppression stopped re-aggro, is not shown. UNRESOLVED.
 
-The player report (addendum 4.15h, "pursues the player to the spawn area without properly disengaging") is not confirmed or refuted here. What the rows do show: both entities chased to 50 to 52 m from their spawn point before the `leash_out`, and walked back to the spawn point in 14 s (100447; the row's `walk_secs`).
+The player report (addendum 4.15h, "pursues the player to the spawn area without properly disengaging") is not confirmed or refuted here. What the rows do show: 100447 was at 50.20 m on its last chase tick and 60.12 m on the `leash` enter row (trigger `beyond_band`), 100450 at 52.79 m on its enter row (trigger `chase_outward`); both walked back to the spawn point in 14 s (100447; the row's `walk_secs`).
 
 ## 4. Identity gaps left by U00
 
@@ -122,7 +127,7 @@ The player report (addendum 4.15h, "pursues the player to the spawn area without
 | U00b-F1 | "56 Health" (4.2i): 25 of 32 ScavDog health hits to the tester carry exactly 56 on the wire, max 56, min 6; 22 casts absorbed by Focus, 3 missed (section 1) | amount capped or constant at 56 (not shown) | observed (counts); cause UNRESOLVED | `abilities` melee rows, `wire.out` onEffectResults, ecb15108a | none decided; server code if the 56 is a clamp | NM-U04 |
 | U00b-F2 | Critical and glancing results also landed 56 (section 1) | QR class does not scale the amount (not shown) | observed | QR row joined to pierced row by `cast_id` | server code, not decided | NM-U04 |
 | U00b-F3 | Jaffa 584 launches from 0.85 to 32.36 m by tick distance, median 14.1 to 15.4 m for templates 1380 and 1381, 5.25 m for 34; 710 launches mostly at about 0.85 to 1.9 m (section 2) | range of 584 not read | STRONGLY INFERRED (tick distance) | join of `useAbility: launched` to `npc_ai.tick` | none decided | NM-U01, NM-U03 |
-| U00b-F4 | Ashrak leash (4.15h): both templates chased 50 to 52 m from spawn before `leash_out`, then walked 14 s home; no re-aggro after (section 3) | leash band 50 as configured; trigger of the exit not isolated | observed; cause UNRESOLVED | `npc_ai.leash`, `npc_ai.transition` rows | none decided | NM-U09, NM-U13 |
+| U00b-F4 | Ashrak leash (4.15h): 100447 reached 60.1 m and 100450 52.8 m from spawn on the `leash` enter row (50.2 m on 100447's last chase tick), then both walked 14 s home; no re-aggro after (section 3) | leash band 50 as configured; trigger of the exit not isolated | observed; cause UNRESOLVED | `npc_ai.leash`, `npc_ai.transition` rows | none decided | NM-U09, NM-U13 |
 | U00b-F5 | Entity 100608 is STRONGLY INFERRED to be spawn 14030, the stationary lineup Titan (4.12a) | position match to seed row | STRONGLY INFERRED | `spawnlist_debug_area_lineup.sql:363` | none | NM-U06 |
-| U00b-F6 | Titan 100274 has no `npc_ai.tick` rows at all; sampled avatar updates show no movement (section 5) | no AI tick or not logged | observed; cause UNRESOLVED | `npc_ai.tick` query, avatar_update rows | owner decision | NM-U06 |
+| U00b-F6 | Titan 100274 has no `npc_ai.tick` rows at all; sampled avatar updates show no movement (section 5) | no AI tick or not logged | observed; cause UNRESOLVED | `npc_ai.tick` query, avatar_update rows | none decided | NM-U06 |
 | U00b-F7 | No `[db-sync]` row 18:20 to 18:31; play window ends 19:23:13 (section 4) | missing telemetry | observed | queries in section 4 | none | none |
