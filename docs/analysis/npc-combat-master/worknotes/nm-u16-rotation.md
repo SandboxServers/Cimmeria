@@ -12,9 +12,25 @@ Packet: NM-U16 (`docs/analysis/npc-combat-master/work-packets-ad7.md` § 4.10). 
 
 | Scenario | Tick rows observed | Shape |
 |---|---|---|
-| (a) standing 180 deg, player astern | ticks 1-17: `d` = 0.1917 rad each, last tick 0.0736 | Yaw lands on pi at tick 17. Launch at tick 18 (aim within tolerance after the turn). |
-| (b) walking 90 deg leg change (leg yaw pi/2, heading 0) | ticks 1-6: `hold=1`, `d` = 0.1917 each, no position change | Hold released at tick 7 (the leg is inside 35 deg). Position change 0.6 m at tick 8. Yaw settles at pi/2 at tick 9-10. Observed: only one 0.6 m step (tick 8), then the walk stopped; the cause is not established. UNRESOLVED harness artifact, not analysed here; the walk rows are not evidence of a full walk. |
-| (c) attack facing, chasing, player at 135 deg, 14 m | yaw reaches 3pi/4 at tick 13-14 | Launch at tick 13, inside the 15 deg tolerance with a 0.0552 rad gap. Position change 0 (no nav path in the fixture). |
+| (a) standing 180 deg, player astern | ticks 1-17: `d` = 0.1917 rad each, last tick (17) 0.0736 | Yaw lands on pi at tick 17. Launch at tick 18, one tick after the landing. |
+| (b) walking 90 deg leg change (new fixture: leg due +Z to a corner at 6 m, then due +X; the NPC faces its first leg) | ticks 1-10: walk, 0.6 m each (corner snapped at tick 10). Ticks 11-16: `d` = 0.1917 each, no position change (hold). Tick 17: release, 0.6 m walk in the same tick. Ticks 17-26: walk 0.6 m each, path end at tick 26, position change 0 from tick 27. | Yaw settles at pi/2 at tick 19. Row 11 prints `hold=0` on its first hold step; the cause is not established (the flag is read after the tick). |
+| (b0) earlier fixture (leg due +X from rest, yaw pi/2, heading 0) | ticks 1-6: `hold=1`, `d` = 0.1917 each, no position change. Tick 7: release and one 0.6 m step in the same tick. Ticks 8-40: no further position change. | UNRESOLVED: the walk stops after one step. Harness or runtime; the cause is not established and not analysed here. The new fixture (b) walks both legs, so the stall is specific to this fixture. |
+| (c) attack facing, player at 135 deg, 14 m, inside reach (no chase: the NPC does not move) | yaw reaches 3pi/4 at tick 13 | Launch at tick 13, the tick the yaw lands, with a 0.0552 rad gap at the start of the tick. Position change 0 (no nav path in the fixture). |
+
+Raw rows of the earlier fixture (b0), ticks 5 to 12, from the lane log of the run before the fixture change (`logs/nm-u16/20261207-161414-42820.log`):
+
+```
+U16 walking id=1380 n=05 t=0.5 yaw=+0.9587 d=+0.1917 pos=0.000 hold=1 w=+1.910 launch=0
+U16 walking id=1380 n=06 t=0.6 yaw=+1.1505 d=+0.1917 pos=0.000 hold=1 w=+1.915 launch=0
+U16 walking id=1380 n=07 t=0.7 yaw=+1.3422 d=+0.1917 pos=0.600 hold=0 w=+1.917 launch=0
+U16 walking id=1380 n=08 t=0.8 yaw=+1.5340 d=+0.1917 pos=0.600 hold=0 w=+1.917 launch=0
+U16 walking id=1380 n=09 t=0.9 yaw=+1.5708 d=+0.0368 pos=0.600 hold=0 w=+0.884 launch=0
+U16 walking id=1380 n=10 t=1.0 yaw=+1.5708 d=+0.0000 pos=0.600 hold=0 w=+0.295 launch=0
+U16 walking id=1380 n=11 t=1.1 yaw=+1.5708 d=+0.0000 pos=0.600 hold=0 w=+0.098 launch=0
+U16 walking id=1380 n=12 t=1.2 yaw=+1.5708 d=+0.0000 pos=0.600 hold=0 w=+0.033 launch=0
+```
+
+The hold is released at tick 7 (not 8 as the earlier note said): the release tick walks the same tick (`npc_movement.rs`, the `Released` arm falls through to the step). The rows above are the printed values; the source arithmetic gives the same tick (error 0.6121 at the start of tick 6, 0.4204 at tick 7).
 
 ## Filter model (NM-T01, `re/remote-yaw-filter.md`)
 
@@ -23,7 +39,7 @@ Packet: NM-U16 (`docs/analysis/npc-combat-master/work-packets-ad7.md` § 4.10). 
 - Start (a): w goes 1.278, 1.704, 1.846, 1.894, 1.910, 1.915, then 1.917 (ticks 1 to 12). So the client velocity ramps over about 4 ticks (0.4 s) to the cap, then holds.
 - Stop (a): w falls to 0.377 at tick 18 and 0.042 at tick 20. The filter does not overshoot the sent yaw; it decays within about 3 ticks of the stop.
 - Predicted time to face: the sent yaw reaches the target at tick 17 (1.7 s); the filter velocity is near zero by tick 20 (2.0 s). A visible step train of 17 steps of about 11 deg, each 100 ms apart, is predicted, with no ramp in the displayed angle (the ramp lives in `w`, not in the yaw).
-- Walk (b): the hold makes 6 ticks of pure rotation with no position change, then a 0.6 m step: a visible stop-and-turn, then a short walk. The filter ramp at the release is the same 4-tick ramp as (a).
+- Walk (b): the hold starts the filter ramp in the first hold tick (w 1.278 at tick 11 in the new fixture), so the ramp runs over the hold, not at the release. Six ticks of pure rotation with no position change, then the walk: a visible stop-and-turn, then the walk.
 
 Labels: the filter model itself is ORIGINAL CLIENT VERIFIED per NM-T01; the predicted steps above are STRONGLY INFERRED from it, TEST ONLY / NOT TESTED LIVE. No lab run was made.
 
@@ -31,27 +47,39 @@ Observed = the printed rows in the table above (yaw, delta, position, hold). Inf
 
 ## Coupling to travel heading (NM-T04)
 
-The humanoid tree has turn-in-place nodes; the ScavDog tree has none (`re/movement-rotation-integration.md`). Turning in the server holds the NPC still for 6 ticks in (b), so a humanoid with a turn-in-place node would show a turn over the hold; a ScavDog would show a run clip drifting sideways for the same 6 ticks. The server rows cannot tell these apart: the coupling is STRONGLY INFERRED and needs V07 (lab, not run).
+The humanoid tree has turn-in-place nodes; the ScavDog tree has none (`re/movement-rotation-integration.md`). Turning in the server holds the NPC still for 6 ticks in (b), so a humanoid shows the torso twist only in (b) (a 90 degree turn does not exceed the over-90 TurnInPlace threshold, NM-T02 Q5) and the TurnInPlace clips in (a) (180 degrees at filter speed under 30 UU/s); a ScavDog would show a run clip drifting sideways for the same 6 ticks. The server rows cannot tell these apart: the coupling is STRONGLY INFERRED and needs V07 (lab, not run).
 
 ## Navigation yaw against attack yaw (addendum § 6.2)
 
 - Navigation yaw wants the leg heading and holds until it is inside 35 deg (`PRE_TURN_HOLD_RAD`).
-- Attack yaw wants the bearing to the target and launches inside about 15 deg (`NPC_AIM_TOLERANCE_RAD`), so it does not need the full turn: in (c) the launch came 4 ticks before the yaw settled.
+- Attack yaw wants the bearing to the target and launches inside about 15 deg (`NPC_AIM_TOLERANCE_RAD`); in the rows the launch comes one tick after the aim enters tolerance and at or after the landing: tick 18 against landing at 17 in (a), tick 13 against landing at 13 in (c) (gap 0.0552 rad). The tolerance does not shorten the visible turn here. CURRENT CIMMERIA IMPLEMENTATION, observed.
 - The two are not the same goal and the server keeps them apart (the facing goal is set by the AI pass, the hold by the movement tick).
 
-## Per-body profile proposal (for D-NM91, not implemented)
+## Per-body profile table (for D-NM91, not implemented)
 
-| Body | Turn rate | Hold | Ramp | Label |
-|---|---|---|---|---|
-| 1380 humanoid | 20000 units/s (server, all bodies) | 35 deg | client filter, 4 ticks | CURRENT CIMMERIA IMPLEMENTATION (rate and hold); RECONSTRUCTED (a per-body split is a proposal) |
-| 76 ScavDog | 20000 units/s | 35 deg | no turn-in-place node: whole-body yaw | STRONGLY INFERRED (NM-T04); PROPOSAL |
-| 79 Titan | 20000 units/s | 35 deg | UNRESOLVED (no measured clip) | UNRESOLVED |
-| 81 Ancient Drone | 20000 units/s | 35 deg | UNRESOLVED | UNRESOLVED |
+Every row is a candidate, not an applied value. No row is applied; no constant changed.
 
-Open: the rate is the same for all four in the server. A per-body rate needs D-NM90 to be reopened (owner gate); this packet does not change it.
+| Body | Turn rate | Rate label | Hold | Hold label | Ramp | Ramp label | Proposed |
+|---|---|---|---|---|---|---|---|
+| 1380 humanoid | 20000 units/s | ORIGINAL CLIENT VERIFIED (NR-41b); CURRENT CIMMERIA IMPLEMENTATION | 35 deg | RECONSTRUCTED (D-NM55) | client filter, 4 ticks | ORIGINAL CLIENT VERIFIED (NM-T01) | PROPOSAL (not applied): keep 35 deg (inside DirTolerance 40) |
+| 76 ScavDog | 20000 units/s | ORIGINAL CLIENT VERIFIED (NR-41b); CURRENT CIMMERIA IMPLEMENTATION | 35 deg | RECONSTRUCTED (D-NM55) | no turn-in-place node: whole-body yaw | STRONGLY INFERRED (NM-T04) | PROPOSAL (not applied): a hold under 35 deg is the direction the RE supports (`re/movement-rotation-integration.md:169`, the dog has no tolerance); candidate range only, no value |
+| 79 Titan | 20000 units/s | ORIGINAL CLIENT VERIFIED (NR-41b); CURRENT CIMMERIA IMPLEMENTATION | 35 deg | RECONSTRUCTED (D-NM55) | UNRESOLVED (no measured clip) | UNRESOLVED | UNRESOLVED, no proposal |
+| 81 Ancient Drone | 20000 units/s | ORIGINAL CLIENT VERIFIED (NR-41b); CURRENT CIMMERIA IMPLEMENTATION | 35 deg | RECONSTRUCTED (D-NM55) | UNRESOLVED | UNRESOLVED | UNRESOLVED, no proposal |
+
+Open: the rate is the same for all four in the server. A per-body rate needs D-NM90 to be reopened (owner gate); this packet does not change it. The table is for D-NM91; a rate change is D-NM90.
+
+## Open items
+
+- UNRESOLVED: the one-step stall of the earlier fixture (b0). Cause not established, harness or runtime; not analysed here. Not reproduced in the new fixture (b).
+- UNRESOLVED: a true chase turn (target outside reach, a nav path) is not measured; (c) is inside reach. For NM-U17 to add.
+- UNRESOLVED: the hold flag on the first hold tick of (b) (row 11 prints `hold=0`).
 
 ## Checks
 
 - `lane.ps1 cargo fmt -p cimmeria-cell`: status=ok exit=0
 - `lane.ps1 cargo clippy -p cimmeria-cell --all-targets -- -D warnings`: status=ok exit=0
-- `lane.ps1 cargo nextest run -p cimmeria-cell turn_rows --no-capture`: status=ok exit=0, 3 passed
+- `lane.ps1 cargo nextest run -p cimmeria-cell turn_rows`: status=ok exit=0, 3 passed
+- `lane.ps1 cargo nextest run -p cimmeria-test-support sentinel_lint`: status=ok exit=0, 3 passed
+- `lane.ps1 cargo nextest run -p cimmeria-server target_scan`: status=ok exit=0, 8 passed
+
+Known unrelated flake: cell-combat parallel tests, not touched.

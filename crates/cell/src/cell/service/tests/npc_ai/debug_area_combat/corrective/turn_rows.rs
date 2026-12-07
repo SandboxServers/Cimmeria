@@ -2,13 +2,14 @@
 //! bodies 1380 (Praxis Jaffa), 76 (ScavDog), 79 (Straegis Titan) and 81 (Ancient
 //! Drone) this prints one row per 100 ms tick of three turns: (a) a standing 180
 //! degree turn to a player behind, (b) a walking 90 degree leg change, (c) an
-//! attack-facing turn while chasing a player 14 m away. Each row holds t (s), the
-//! sent yaw, its change, the position change (m), the pre-turn hold flag and the
-//! NM-T01 filter velocity `w = (2*dyaw/dt + w_old)/3` (rad/s). The rows feed
-//! `worknotes/nm-u16-rotation.md`; nothing here changes the turn rate, the hold or
-//! the aim tolerance. The test asserts harness facts only (the NPC spawned, the
-//! turns ran, one launch happened in (c)). Reverting the harness fails it; reverting
-//! a runtime change does not, because the defect under study is never asserted.
+//! attack-facing turn toward a player 14 m away, inside reach (the NPC does not
+//! chase). Each row holds t (s), the sent yaw, its change, the position change (m),
+//! the pre-turn hold flag and the NM-T01 filter velocity `w = (2*dyaw/dt + w_old)/3`
+//! (rad/s). The rows feed `worknotes/nm-u16-rotation.md`; nothing here changes the
+//! turn rate, the hold or the aim tolerance. The tests assert harness facts only
+//! (the NPC spawned, the turn ran, a launch happened in (a) and (c)). Reverting the
+//! harness fails it; reverting a runtime change does not, because the defect under
+//! study is never asserted.
 
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::service::npc_ai::{
@@ -156,26 +157,34 @@ impl Trace {
 }
 
 /// (a) Standing: a player 10 m astern, the NPC pinned at rest. The cap step is
-/// the only motion; the NPC never walks.
+/// the only motion; the NPC never walks. Reverting the harness removes the rows;
+/// no runtime revert changes it.
 #[tokio::test]
 async fn turn_rows_standing_180() {
     eprintln!("U16 header: cap step {STEP:.4} rad per tick, DT {DT}");
     for &(id, body) in BODIES {
         let mut mgr = fighter(body, [0.0, 0.0, -10.0], true);
-        assert!(mgr.get_entity(NPC).is_some(), "template {id}: not spawned");
         let mut trace = Trace::new("standing", id, &mgr);
+        let mut launches = 0;
         for n in 1..=TICKS {
             let launched = ai_pass(&mut mgr).await;
+            launches += usize::from(launched);
             facing_tick(&mut mgr);
             trace.row(n, &mgr, launched);
         }
+        assert!(
+            short_way(0.0, yaw(&mgr)).abs() > 0.1,
+            "template {id}: the turn never ran"
+        );
+        assert!(launches > 0, "template {id}: no launch in {TICKS} ticks");
     }
 }
 
-/// (b) Walking: heading 0, a leg due east (leg yaw PI/2), so a 90 degree change
-/// with the hold until the leg is within 35 degrees. Position deltas show the walk.
-/// Known: the walk stops after one 0.6 m step in this fixture (UNRESOLVED harness
-/// artifact, not analysed; see the worknote), so these rows do not show a full walk.
+/// (b) Walking: heading 0 along a leg due +Z, a corner at 6 m, then a leg due +X
+/// (leg yaw PI/2), so a 90 degree change with the hold until the leg is within
+/// 35 degrees. The NPC faces its first leg, so it walks at once. Position deltas
+/// show the walk. Reverting the harness removes the rows; no runtime revert changes
+/// it.
 #[test]
 fn turn_rows_walking_90() {
     for &(id, body) in BODIES {
@@ -183,27 +192,32 @@ fn turn_rows_walking_90() {
         let npc = mgr.get_entity_mut(NPC).unwrap();
         npc.body_set = Some(body.to_string());
         npc.move_speed = 0.6;
-        npc.nav_path.push_back(Vector3::new(5.0, 0.0, 0.0));
-        npc.nav_path.push_back(Vector3::new(10.0, 0.0, 0.0));
-        assert!(mgr.get_entity(NPC).is_some(), "template {id}: not spawned");
+        npc.nav_path.push_back(Vector3::new(0.0, 0.0, 6.0));
+        npc.nav_path.push_back(Vector3::new(6.0, 0.0, 6.0));
+        crate::cell::service::npc_ai::face_first_leg(npc);
         let mut trace = Trace::new("walking", id, &mgr);
         for n in 1..=TICKS {
             npc_movement_tick(&mut mgr);
             facing_tick(&mut mgr);
             trace.row(n, &mgr, false);
         }
+        assert!(
+            short_way(0.0, yaw(&mgr)).abs() > 0.1,
+            "template {id}: the turn never ran"
+        );
     }
 }
 
-/// (c) Chasing: the player 14 m away at bearing 135 degrees. Each tick runs the
-/// AI pass (which sets the facing goal and may launch), the movement tick and the
-/// facing step. At least one launch must happen for every row.
+/// (c) Attack facing in reach (no chase, the player is inside the 30 m ability
+/// reach): the player 14 m away at bearing 135 degrees. Each tick runs the AI pass
+/// (which sets the facing goal and may launch), the movement tick and the facing
+/// step. At least one launch must happen for every row. Reverting the harness
+/// removes the rows; no runtime revert changes it.
 #[tokio::test]
-async fn turn_rows_attack_facing_while_chasing() {
+async fn turn_rows_attack_facing_in_reach() {
     for &(id, body) in BODIES {
         let mut mgr = fighter(body, [10.0, 0.0, -10.0], false);
-        assert!(mgr.get_entity(NPC).is_some(), "template {id}: not spawned");
-        let mut trace = Trace::new("chasing", id, &mgr);
+        let mut trace = Trace::new("attack", id, &mgr);
         let mut launches = 0;
         for n in 1..=TICKS {
             let launched = ai_pass(&mut mgr).await;
@@ -213,5 +227,9 @@ async fn turn_rows_attack_facing_while_chasing() {
             trace.row(n, &mgr, launched);
         }
         assert!(launches > 0, "template {id}: no launch in {TICKS} ticks");
+        assert!(
+            short_way(0.0, yaw(&mgr)).abs() > 0.1,
+            "template {id}: the turn never ran"
+        );
     }
 }
