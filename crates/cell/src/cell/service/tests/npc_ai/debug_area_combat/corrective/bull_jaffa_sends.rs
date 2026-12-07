@@ -57,8 +57,7 @@ mod live_db {
         last_launch: i32,
     }
 
-    /// One 100 ms pass: AI tick, aim finish, warmup fired at once, then drain the
-    /// witness traffic for the player into `run.rows`.
+    /// One 100 ms pass: AI tick, aim finish, warmup, then drain the player's traffic.
     async fn step(
         run: &mut Run,
         mgr: &mut SpaceManager,
@@ -77,21 +76,6 @@ mod live_db {
             pc.fire_at = std::time::Instant::now();
         }
         warmup_tick(tx, mgr, events).await;
-        let cooling = mgr
-            .get_entity(NPC)
-            .is_some_and(|e| e.abilities.is_on_cooldown(FIST));
-        if cooling && !run.cooling {
-            let (p, n) = (
-                mgr.get_entity(PLAYER).unwrap().position,
-                mgr.get_entity(NPC).unwrap().position,
-            );
-            run.last_launch = FIST;
-            run.rows.push(Row::Launch {
-                ability: FIST,
-                dist: (p.x - n.x).hypot(p.z - n.z),
-            });
-        }
-        run.cooling = cooling;
         while let Ok(m) = rx.try_recv() {
             if let CellToBaseMsg::WitnessEntityMethod {
                 witness_id: PLAYER,
@@ -116,13 +100,27 @@ mod live_db {
                 }
             }
         }
+        let cooling = mgr
+            .get_entity(NPC)
+            .is_some_and(|e| e.abilities.is_on_cooldown(FIST));
+        if cooling && !run.cooling {
+            let (p, n) = (
+                mgr.get_entity(PLAYER).unwrap().position,
+                mgr.get_entity(NPC).unwrap().position,
+            );
+            run.last_launch = FIST;
+            run.rows.push(Row::Launch {
+                ability: FIST,
+                dist: (p.x - n.x).hypot(p.z - n.z),
+            });
+        }
+        run.cooling = cooling;
         tokio::time::sleep(std::time::Duration::from_millis(100)).await;
     }
 
-    /// NM-U14 TEST ONLY: spawn 82 at 2 m for 20 s, push it past its leash radius so it
-    /// walks home, then put the player back at 2 m and re-engage for 10 s. Prints every
-    /// launch, `onSequence` and state-field row in order. Asserts only that the NPC
-    /// spawned and the fight ran: the harness facts, never the defect.
+    /// NM-U14 TEST ONLY: spawn 82 at 2 m for 20 s, leash it, re-engage for 10 s. Prints
+    /// every launch, `onSequence` and state-field row in order. Asserts only harness
+    /// facts (spawn, aggro row, sequence, leash), never the defect.
     #[tokio::test]
     async fn live_db_bull_jaffa_attack_send_trace() {
         let pool = require_db_or_skip!();
@@ -189,6 +187,10 @@ mod live_db {
         }
         eprintln!("NM-U14 leashed={leashed} first_engagement_launches={first_launches}");
         assert!(mgr.get_entity(NPC).is_some(), "harness: the NPC spawned");
+        let aggro = mgr.resources.get::<NpcAggroPresentation>();
+        assert!(aggro.is_some_and(|p| p.0.get(&82) == Some(&(792, 1001))));
+        assert!(mgr.sequence_map.contains_key(&(792, 1001)));
+        assert!(leashed, "harness: the leash phase ran");
         assert!(
             first_launches > 0,
             "harness: the fight ran: {:#?}",

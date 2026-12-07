@@ -15,6 +15,7 @@ Player-reported 2026-12-07 (addendum 4.4, quoted): the Bull Jaffa "raises its ri
 | Event set 300 `Generic melee weapon source` | sequences 2959 (event 1002) and 346 (event 1001, script `KIS-abilities_human.KIS-SA_Melee_Source`) | CURRENT CIMMERIA IMPLEMENTATION |
 | Sequence 346 name-value rows | none in `sequences_nvp.sql`; the server names no clip for it, the Kismet script and the body's AnimSet pick it | CURRENT CIMMERIA IMPLEMENTATION; clip chosen UNRESOLVED |
 | Aggro row for template 82 | `npc_aggro_presentation (82, 792, 1001)`; set 792 `Signal rally source` -> sequence 1845, script `KIS-SA_Effect_Source`, `cAnimOneShot`/`sAnimOneShot` = `xSignalRally` (`npc_aggro_presentation.sql:46`, `sequences_nvp.sql`) | CURRENT CIMMERIA IMPLEMENTATION |
+| Template 82 event set | 570 "Players default event set", 15 sequences (2694-2707, 1104); none of them appeared in the sends | CURRENT CIMMERIA IMPLEMENTATION; TEST ONLY / NOT TESTED LIVE |
 | Cue trigger | `sync_combat_stance` calls `send_aggro_presentation` on the stance edge to in-combat, once per edge, with NPC as source and target and InstanceId 0 (`combat_stance.rs:134`) | CURRENT CIMMERIA IMPLEMENTATION |
 | Client clip for 733 | `JM_Animation` / `Hand2Hand` `sMAttack1`..`sMAttack4`, male Jaffa body | STRONGLY INFERRED (`registry/bindings-humanoid.md:24`, `npc/jaffa-family.md:56`) |
 | Jaffa-body unarmed Kismet | none found; the only unarmed melee Kismet is `KD_WP-Human` `HM-Hand2Hand_Melee_*` | UNRESOLVED (searches performed, `jaffa-family.md:56`) |
@@ -25,22 +26,28 @@ Player-reported 2026-12-07 (addendum 4.4, quoted): the Bull Jaffa "raises its ri
 
 The harness spawns template 82 at 2 m from a connected player, loads the aggro table as production does (`load_npc_aggro_presentation`; `fight_space` does not), and runs 100 ms passes: 20 s engaged, then moves the NPC 60 m from its spawn (past the 50 + 5 leash radius) so it leashes and walks home, then places the player 2 m from it for 10 s. Every `onSequence` and state-field update to the player is logged with the pass number, the sequence id and the InstanceId. Run: `live-db-test.ps1 live_db_bull_jaffa_attack_send_trace --no-capture`, 1 passed. TEST ONLY / NOT TESTED LIVE: this is what the server sent, never what the client played.
 
+The player never attacks the NPC in this run, so hit-reaction and death sends are not covered; 'No other sequence id was sent' applies to this idle-player fight only. The harness logs a Launch row only on the cooldown's rising edge; the 19-pass cadence never lets the 20-pass cooldown drop, so Launch prints once per engagement and the later launches appear as 346 sends.
+
+Rows below are condensed from the printed output; casts 2..11 are one per 19 passes.
+
 ```
 engage 1
  pass   2  State field=8 (in combat)
  pass   2  Send seq 1845 cast 0     <- aggro cue (xSignalRally), once
  pass   2  Send seq 346  cast 1     <- 733 launch
- pass  21..192 Send seq 346 casts 2..11, one per 19 passes (1.9 s)
+          Launch 733 at 2.0 m (first Launch row of the engagement)
+ pass  21..192  Send seq 346 casts 2..11, one per 19 passes (1.9 s)
 leash: NPC moved 60 m from spawn
  pass 202  State field=0 (out of combat), twice
-engage 2
- pass 249  State field=8
- pass 249  Send seq 1845 cast 0     <- aggro cue again, once
- pass 249  Send seq 346  cast 12
- pass 268, 287  Send seq 346 casts 13, 14
+engage 2 (passes 203..302, player 2 m from NPC)
+ pass 250  State field=8
+ pass 250  Send seq 1845 cast 0     <- aggro cue again, once
+ pass 250  Send seq 346  cast 12    <- 733 launch
+          Launch 733 at 2.0 m
+ pass 269, 288  Send seq 346 casts 13, 14
 ```
 
-Totals: per engagement one 1845 and one 346 per 733 launch (11 launches in 20 s, 3 in the re-engage window). No other sequence id was sent. Sequence 1845 is never carried by a cast InstanceId (always 0) and never follows a launch within the cadence.
+Totals: per engagement one 1845 and one 346 per 733 launch. Engage 1 (20 s) holds 11 launches (casts 1..11). Engage 2 is 100 passes (203..302), but the NPC re-entered combat only at pass 250, so its 53 engaged passes hold 3 launches (casts 12..14, passes 250, 269, 288). No other sequence id was sent in this idle-player run. Sequence 1845 is never carried by a cast InstanceId (always 0) and, on the first pass of each engagement, is sent before the first 733 launch of that pass (row order); it is never sent after a later launch.
 
 ## 4. Class decision
 
@@ -62,7 +69,7 @@ Open questions:
 
 | Finding id | Observation (quoted, section row id) | Candidate cause | Label | Evidence (file:line, commit, test row) | Fix route: seed / server code / client patch / owner decision / none | Proposed packet |
 |---|---|---|---|---|---|---|
-| U14-F1 | "raises its right hand in a gesture resembling a rally or gathering signal when attacking" (4.4) | The once-per-engagement aggro cue 1845 `xSignalRally` on entering combat | STRONGLY INFERRED | `npc_aggro_presentation.sql:46`; test row `NM-U14 Send seq 1845 cast 0` at passes 2 and 249 | owner decision (whether unarmed Jaffa keep the rally cue; D-NM57, D-NM64 already seeded it) | none until U14-F3 is answered |
-| U14-F2 | same | A 733 swing bound to 1845 | none (server sends 346 for every launch) | test rows pass 2, 21, 40 ... seq 346 | none | none |
+| U14-F1 | "raises its right hand in a gesture resembling a rally or gathering signal when attacking" (4.4) | The once-per-engagement aggro cue 1845 `xSignalRally` on entering combat | UNRESOLVED (candidate; server send TEST ONLY / NOT TESTED LIVE) | `npc_aggro_presentation.sql:46`; test row `NM-U14 Send seq 1845 cast 0` at passes 2 and 249 | owner decision (whether unarmed Jaffa keep the rally cue; D-NM57, D-NM64 already seeded it) | none until U14-F3 is answered |
+| U14-F2 | same | A 733 swing bound to 1845 | CURRENT CIMMERIA IMPLEMENTATION; TEST ONLY / NOT TESTED LIVE (ruled out for server sends only) | test rows pass 2, 21, 40 ... seq 346 | none | none |
 | U14-F3 | same | Client plays the wrong clip for 346 on the Jaffa body (no named clip, no Jaffa-body unarmed Kismet) | UNRESOLVED | `sequences_nvp.sql` has no rows for 346; `jaffa-family.md:56` | client patch or client check (stance routing and AnimSet), no existing K packet named | wave A client check (4.13) |
 | U14-F4 | same | Gesture repeats each swing | UNRESOLVED | server sends 346 only per swing; cannot see client playback | owner decision / player re-test | none |
