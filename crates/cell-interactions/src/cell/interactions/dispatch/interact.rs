@@ -322,12 +322,18 @@ pub async fn handle_interact(
             let refused = player_id
                 .and_then(|pid| rights_gate::refusal(space_mgr, target_entity_id, pid, None));
             if let Some(reason) = refused {
+                // A corpse whose only loot is reserved for others says so, rather
+                // than claiming it belongs to another player (D-NM76).
+                let line = match reason {
+                    "reserved_for_others" => rights_gate::RESERVED_FOR_OTHERS_LINE,
+                    _ => rights_gate::REFUSED_CORPSE_LINE,
+                };
                 rights_gate::refuse(
                     entity_id,
                     target_entity_id,
                     None,
                     reason,
-                    rights_gate::REFUSED_CORPSE_LINE,
+                    line,
                     tx,
                     space_mgr,
                 )

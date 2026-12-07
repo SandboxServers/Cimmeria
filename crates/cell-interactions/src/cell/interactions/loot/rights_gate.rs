@@ -21,6 +21,10 @@ pub(in crate::cell::interactions) const REFUSED_ITEM_LINE: &str =
 /// Feedback line for a refused corpse open.
 pub(in crate::cell::interactions) const REFUSED_CORPSE_LINE: &str =
     "This corpse's loot belongs to another player.";
+/// Feedback line for an eligible press on a corpse whose only loot is still
+/// reserved for others. PROPOSAL text, D-NM76.
+pub(in crate::cell::interactions) const RESERVED_FOR_OTHERS_LINE: &str =
+    "The rest of this corpse's loot is reserved for your squad for now.";
 
 /// Why `player_id` may not open corpse `target_eid` (`index` is `None`) or take
 /// item `index` from it now, as a `loot_refused` reason. `None` when the take is
@@ -40,6 +44,11 @@ pub(in crate::cell::interactions) fn refusal(
     }
     match index {
         Some(i) if !rights.may_take(player_id, i, Instant::now()) => Some("assigned_to_other"),
+        None if space_mgr.loot_view(target_eid, Some(player_id)).is_empty()
+            && space_mgr.corpse_loot_remaining(target_eid) =>
+        {
+            Some("reserved_for_others")
+        }
         _ => None,
     }
 }
@@ -66,7 +75,7 @@ pub(in crate::cell::interactions) async fn refuse(
         index,
         event = "loot_refused",
         reason,
-        "loot refused: this corpse's loot belongs to another player"
+        "loot refused"
     );
     let sent = tx
         .send(CellToBaseMsg::EntityMethodCall {
