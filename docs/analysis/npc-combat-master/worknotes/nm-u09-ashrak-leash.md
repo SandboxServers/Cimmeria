@@ -44,7 +44,7 @@ Other disengage routes in the same handler: the target selector prunes a dead, v
 
 - `leash_out` logs `npc_ai decision_outcome=leashed` with `trigger`, `npc_to_spawn`, `target_to_spawn`, `npc_dy_from_spawn`, `leash_distance` (`crates/cell-combat/src/cell/service/npc_ai/leash/begin.rs:159-172`), then `begin_leash` (`crates/cell-combat/src/cell/service/npc_ai/leash/begin.rs:196`): drains player combat, sets `AiState::Leashing`, clears ownership and the threat list, stops targeting, plans a route home (`plan_home_path`), logs `npc_ai.leash event=enter`. CURRENT CIMMERIA IMPLEMENTATION.
 - While Leashing the NPC evades: threat generation against it is refused (`crates/cell-combat/src/cell/combat/threat/aggro.rs:237`). It keeps walking the route; a stale route is replanned; no route, a 20 s timeout (`LEASH_WALK_TIMEOUT`) or the end of a partial route snaps it home (`crates/cell-combat/src/cell/service/npc_ai/leash/mod.rs:116-155`). CURRENT CIMMERIA IMPLEMENTATION.
-- `arrive` heals, restores the authored facing (walked arrival), clears cooldowns and goes Idle, then opens the re-aggro suppression window: 5 s (`REAGGRO_SUPPRESSION`, `crates/cell-combat/src/cell/service/npc_ai/leash/mod.rs:283`). After that, the Idle auto-aggro scan (`crates/cell-combat/src/cell/service/npc_ai/idle_aggro.rs:63`) may re-acquire any player inside the 18 u radius of the Ashrak's spawn area. CURRENT CIMMERIA IMPLEMENTATION.
+- `arrive` heals, restores the authored facing (walked arrival), clears cooldowns and goes Idle, then opens the re-aggro suppression window: 5 s (`REAGGRO_SUPPRESSION`, `crates/cell-combat/src/cell/service/npc_ai/leash/mod.rs:283`). After that, the Idle auto-aggro scan (`crates/cell-combat/src/cell/service/npc_ai/idle_aggro.rs:51`) may re-acquire any player inside the 18 u radius of the Ashrak's spawn area. CURRENT CIMMERIA IMPLEMENTATION.
 - The server walks the NPC home with its threat refused (`crates/cell-combat/src/cell/combat/threat/aggro.rs:199-204,237`): it sends position and velocity updates and takes no hits. What the client renders during the walk is NOT TESTED LIVE; a tester near the NPC may read the walk as pursuit. Candidate, not a cause (UNRESOLVED; needs NM-U00 rows or an NM-V16 trace).
 
 ## 6. Distances in world 1300
@@ -65,7 +65,7 @@ CURRENT CIMMERIA IMPLEMENTATION (arithmetic on seed rows). So by the code at `ec
 - `ashrak_test_variant.rs` (175 lines) pins variant 1397's rows and fight, not its leash.
 - `leash_walk.rs`, `leash_reset.rs` and `disengage_and_switch.rs` cover the generic leash walk, reset and 5 s suppression on other bodies; no test measures an Ashrak kite. A harness would need the navmesh, `fight_space` and a kite loop; it was not written: the static reading above yields no state the harness could measure that the policy functions do not already decide (the policy is a pure function of three positions), and the open questions (which template, what the tester stood next to) need the logs, not the code. Recorded so U13 can decide whether to add one.
 
-## 8a. 11.2 checklist
+## 8. 11.2 checklist
 
 One row per question in addendum 11.2. Each answer ends in a label; none claims that the tester's run showed it.
 
@@ -79,12 +79,12 @@ One row per question in addendum 11.2. Each answer ends in a label; none claims 
 | Failed return path | 20 s timeout or snap, `crates/cell-combat/src/cell/service/npc_ai/leash/mod.rs:116-155`; not observed. | CURRENT CIMMERIA IMPLEMENTATION; NOT OBSERVED |
 | Unexpected template | UNRESOLVED, section 2. | UNRESOLVED |
 
-## 8. Hypotheses
+## 9. Hypotheses
 
 | Id | Hypothesis | Evidence | Label |
 |---|---|---|---|
 | H1 | The Ashrak chased up to 55 u from its pen, leashed, and the tester read the walk home plus the 5 s-later re-aggro as "not disengaging". | Section 4, 5 | UNRESOLVED (hypothesis, no session evidence; static reading only) |
-| H2 | The tester fought variant 1397 (14365, 94.4 u from arrival, nearest mobile Ashrak to the player route); the NPC can reach at most 18 + 55 = 73 u from its pen, so a player between 55 and 73 u from the pen can be pulled and then see the walk home. | Section 6 | UNRESOLVED (hypothesis, no session evidence; static reading only) |
+| H2 | The tester fought variant 1397 (14365), the mobile Ashrak nearest to the player spawn points (94.4 u from respawner 130, section 6). Pulled inside its 18 u aggro radius or by damage, it chases at most to 55 u from its pen (`policy.rs:110`), leashes and walks home; the arrival is at least 39 u beyond that limit, so the tester cannot have been followed to the arrival, only to somewhere near the pen. | Section 6 | UNRESOLVED (hypothesis, no session evidence; static reading only) |
 | H3 | The leash fired but the NPC re-aggroed after the 5 s suppression because the player stood within 18 u of the pen. | `REAGGRO_SUPPRESSION`, `idle_aggro.rs` | UNRESOLVED (hypothesis, no session evidence; static reading only) |
 | H4 | A different NPC (not 211 or 1397) was the subject. | Report names none | UNRESOLVED |
 | H5 | The leash is working as designed (50 + 5) and the complaint is a matter of the owner's tuning for these templates. | Section 3 | RECOMMENDED to rule on after H1 to H4 |
