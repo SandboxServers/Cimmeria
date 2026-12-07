@@ -59,7 +59,7 @@ The male parts by slot (ORIGINAL CLIENT VERIFIED, `re/ashrak-appearance.md`):
 
 ### Candidate A: full tier-3 set
 
-`AR_G_Ashrak.AR_GM_AB3_AH300`, `AR_G_Ashrak.AR_GM_AG3_AG300`, `AR_G_Ashrak.AR_GM_AH3_AH300`, `AR_G_Ashrak.AR_GM_AL3_AL300`, `AR_G_Ashrak.AR_GM_AT3_AT300`, plus `WP-Goauld.WP_Ribbon_Elec_1A`. Drop `BS_GM_Hair_03`. The seed has no `body_component_visuals` row for `BS_GM_Hair_03`, and hair is a separate slot from Face, so the head change does not require this; it is a choice for the owner (STRONGLY INFERRED: hair may already not render).
+`AR_G_Ashrak.AR_GM_AB3_AH300`, `AR_G_Ashrak.AR_GM_AG3_AG300`, `AR_G_Ashrak.AR_GM_AH3_AH300`, `AR_G_Ashrak.AR_GM_AL3_AL300`, `AR_G_Ashrak.AR_GM_AT3_AT300`, plus `WP-Goauld.WP_Ribbon_Elec_1A`. Drop `BS_GM_Hair_03`. The seed has no row for `BS_GM_Hair_03` in `body_components.sql` or `body_component_visuals.sql`, and hair is a separate slot from Face, so the head change does not require this; it is a choice for the owner (STRONGLY INFERRED: hair may already not render).
 
 - Why tier 3: item 4476 "Surge Ribbon Device" is tier 3, which fits a level-43 NPC. This is STRONGLY INFERRED at best; nothing links the item to template 211.
 - Skeleton and body set: compatible (§ A7).
@@ -136,7 +136,7 @@ Not proposed: changing the global formula. It moves every NPC in every zone, whi
 
 ## 5. Recommendation
 
-- **Appearance (D-NM92), RECOMMENDED: Candidate B, the tier-1 masked set**, labelled RECONSTRUCTED. It is the only tier that fills slot FaceMask (STRONGLY INFERRED to be a mask; tiers 2 to 5 are UNRESOLVED), which matches the assassin role (inferred from naming). It replaces every base part including the hair component (no `body_component_visuals` row exists for `BS_GM_Hair_03`). NM-U11 applies it to 211 and mirrors it onto 1397, with a parity test. Candidate A is the fallback if the owner prefers tier to match level. This asks the owner to revisit OD-2, moving from option (a) to option (b). The owner can decide by viewing `GM_Ashrak_Head100` and `GM_Ashrak_Head300` in the lab (NM-U11 gate).
+- **Appearance (D-NM92), RECOMMENDED: Candidate B, the tier-1 masked set**, labelled RECONSTRUCTED. It is the only tier that fills slot FaceMask (STRONGLY INFERRED to be a mask; tiers 2 to 5 are UNRESOLVED), which matches the assassin role (inferred from naming). It replaces every base part including the hair component (no row exists for `BS_GM_Hair_03` in `body_components.sql` or `body_component_visuals.sql`). NM-U11 applies it to 211 and mirrors it onto 1397, with a parity test. Candidate A is the fallback if the owner prefers tier to match level. This asks the owner to revisit OD-2, moving from option (a) to option (b). The owner can decide by viewing `GM_Ashrak_Head100` and `GM_Ashrak_Head300` in the lab (NM-U11 gate).
 - **Animation (rows 4.15c, 4.15d), PROPOSAL:** no fix until V16 decides between H-a and H-b. The appearance change does not fix the A-pose.
 - **Health (D-NM93), RECOMMENDED: Option H2 now, H1 if the owner wants 211 itself fightable.** Option H2 needs no invented number. First confirm which spawn 4.15g used. If it was 14365, route the finding to the damage side instead.
 
