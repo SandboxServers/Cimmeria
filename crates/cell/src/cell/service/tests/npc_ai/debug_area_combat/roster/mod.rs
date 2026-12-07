@@ -13,6 +13,7 @@ mod backlog;
 mod beacon;
 mod body_radius;
 mod carnosaur;
+mod collision_edges;
 mod convergence_investigation;
 mod firearms;
 mod goauld;
