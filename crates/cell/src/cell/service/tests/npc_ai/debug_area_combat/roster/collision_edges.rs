@@ -19,19 +19,19 @@ use crate::test_support::{
 };
 
 /// The melee pair sum the NPC-NPC pair is measured against (`policy.rs`).
-const COMBINED_RADII: f32 = 1.0;
+pub(super) const COMBINED_RADII: f32 = 1.0;
 /// Body radius of template 82 (no seeded row: 0.5 m, as in `separation_crowd.rs`).
-const R82: f32 = 0.5;
+pub(super) const R82: f32 = 0.5;
 /// Body radius of the Straegis Titan, template 79 (`body_radius.rs` row 79).
-const TITAN_BODY: f32 = 4.2;
+pub(super) const TITAN_BODY: f32 = 4.2;
 /// Assumed body radius of a pet or a player; neither has a seeded row.
-const R_OTHER: f32 = 0.5;
+pub(super) const R_OTHER: f32 = 0.5;
 /// The owner of the pet in case 4 and the second player in case 4.
 const OWNER: u32 = 8;
 const PLAYER2: u32 = 9;
 
 /// The pairwise distances `(i, j, metres)` of `ids`, by index into `ids`.
-fn pairs(mgr: &SpaceManager, ids: &[u32]) -> Vec<(usize, usize, f32)> {
+pub(super) fn pairs(mgr: &SpaceManager, ids: &[u32]) -> Vec<(usize, usize, f32)> {
     let mut out = Vec::new();
     for i in 0..ids.len() {
         for j in i + 1..ids.len() {
@@ -44,7 +44,7 @@ fn pairs(mgr: &SpaceManager, ids: &[u32]) -> Vec<(usize, usize, f32)> {
 /// The smallest pair distance of a run: its value, its pair `(i, j)` by index
 /// into the run's ids, and the AI step (1-based) after which it was first seen.
 #[derive(Debug, Clone, Copy)]
-struct Closest {
+pub(super) struct Closest {
     d: f32,
     i: usize,
     j: usize,
@@ -53,7 +53,7 @@ struct Closest {
 
 /// Run `steps` AI steps over `ids` and return the closest pair seen after any of
 /// them. Only `ids` take AI steps; other entities stay where placed.
-async fn run_steps(mgr: &mut SpaceManager, ids: &[u32], steps: u32) -> Closest {
+pub(super) async fn run_steps(mgr: &mut SpaceManager, ids: &[u32], steps: u32) -> Closest {
     let (tx, mut rx) = mpsc::channel::<CellToBaseMsg>(65_536);
     let mut closest = Closest {
         d: f32::MAX,
@@ -73,7 +73,7 @@ async fn run_steps(mgr: &mut SpaceManager, ids: &[u32], steps: u32) -> Closest {
 }
 
 /// Print the closest pair of a run, with its pair indices and step.
-fn closest_line(case: &str, c: Closest) {
+pub(super) fn closest_line(case: &str, c: Closest) {
     eprintln!(
         "NM-B16a {case} closest d={:.2} pair {}-{} step {}",
         c.d, c.i, c.j, c.step
@@ -83,7 +83,7 @@ fn closest_line(case: &str, c: Closest) {
 /// Print one table: each pair's distance before the run (`start`, from `pairs`
 /// taken before `run_steps`) and after it, the sum of its two body radii
 /// (`radii[i] + radii[j]`) and whether the final pair is closer than that sum.
-fn table(
+pub(super) fn table(
     case: &str,
     mgr: &SpaceManager,
     ids: &[u32],
@@ -102,7 +102,7 @@ fn table(
 
 /// The harness facts every case checks: each entity is on the map and the
 /// still player has not moved. Nothing here asserts the spacing under study.
-fn assert_harness(mgr: &SpaceManager, ids: &[u32], player_start: (f32, f32)) {
+pub(super) fn assert_harness(mgr: &SpaceManager, ids: &[u32], player_start: (f32, f32)) {
     for &id in ids {
         assert!(mgr.get_entity(id).is_some(), "entity {id} is on the map");
     }
