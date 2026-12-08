@@ -65,8 +65,8 @@ Still open, ranked by packets unblocked (full table: [README § Owner decisions]
 9. Ownership parameters (150 m, space-wide credit, XP remainder, pet scaling) after NM-O06f.
 10. NM-D46b intended behaviour, only if the gate ruling needs a gameplay choice.
 11. OD-5, OD-7, BD-L1, BD-L3, BD-L5..L7 unchanged.
-12. D-NM98 engagement music configuration under D-NM95: which setting turns it off, where default on applies, whether V15 runs first, whether later events are on by default (owner; NM-U63a). Details: [addendum-7-gate.md](addendum-7-gate.md).
-13. Answered 2026-12-08 (OWNER DECISION, recorded in [addendum-7-gate.md](addendum-7-gate.md)): D-NM89 melee only inside reach for Jaffa (amends D-NC4; NM-U03 Ready); D-NM91 per-body turn values from the U16/U16a rows, no global constant change (NM-U17 waits on U03); D-NM95 original engagement music in the next test build, default on, a setting turns it off (conflicts with D-NM44 "default off"; the owner's answer stands; NM-U63 Ready at gate).
+12. D-NM98 engagement music configuration under D-NM95: which setting turns it off, where default on applies, whether V15 runs first, whether later events are on by default (owner; NM-U63a; part (d) also blocks NM-U63). Details: [addendum-7-gate.md](addendum-7-gate.md).
+13. Answered 2026-12-08 (OWNER DECISION, recorded in [addendum-7-gate.md](addendum-7-gate.md)): D-NM89 melee only inside reach for Jaffa (amends D-NC4; NM-U03 Ready); D-NM91 per-body turn values from the U16/U16a rows, no global constant change (NM-U17 waits on U03); D-NM95 original engagement music in the next test build, default on, a setting turns it off (conflicts with D-NM44 "default off"; the owner's answer stands; NM-U63 BlockedDecision on D-NM98 (d)).
 14. D-NM92 and D-NM93 Ashrak appearance and Health (owner, asked with the NM-U10 paper, merged; NM-U11, U12).
 15. D-NM94 ScavDog drool trigger route (owner, per route, NM-U05 merged; NM-U20).
 16. D-NM90 (rotation method), D-NM96 (matrix beside C17), D-NM97 (the 30 gate) are ARCHITECT RULINGS 2026-12-07, listed for visibility.

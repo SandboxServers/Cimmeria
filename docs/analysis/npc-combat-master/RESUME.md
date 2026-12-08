@@ -11,7 +11,7 @@ The README ledger is unchanged at 322 rows (Done 258, Ready 14, BlockedDecision 
 ## Next actions
 
 1. **NM-U03** (Ready, wave A7-A3, ships alone): a Jaffa in melee reach waits for its melee swing. The spec is [work-packets-ad7.md § 4.14](work-packets-ad7.md#414-nm-u03-a-jaffa-in-melee-reach-waits-for-its-melee-swing-d-nm89). Worktree `nm-u03`; packet-coder.
-2. **NM-U63** (Ready at gate): engagement music completion. The architect re-specs it first; it does not include the default flip, which is NM-U63a (D-NM98).
+2. **NM-U63** (BlockedDecision, D-NM98 (d)): engagement music completion. It has no spec and is not dispatchable. The architect writes § 4.15 after the owner answers D-NM98 (d). The default flip is NM-U63a (D-NM98).
 3. **NM-U17** after NM-U03 merges: the architect re-specs it with the per-body values (D-NM91).
 4. Other wave A7-A3 fixes, each at its gate after an architect re-spec: NM-U08, U19, U22, U13 (ruling first), U15.
 5. NM-L07b remainder, then NM-L07c.
@@ -27,7 +27,7 @@ The README ledger is unchanged at 322 rows (Done 258, Ready 14, BlockedDecision 
 
 ## Open owner decisions
 
-- **New:** D-NM98, the music configuration: which off setting, where default on applies, whether V15 runs first, and whether later events are on.
+- **New:** D-NM98, the music configuration: which off setting, where default on applies, whether V15 runs first, and whether later events are on (part (d) also blocks NM-U63).
 - **Addendum 7:** D-NM92 and D-NM93 (Ashrak), D-NM94 (drool).
 - **Earlier:** D-NM74, D-NM75, D-NM80, D-NM61, NM-D46b, E08, AD5-3, OD-6 and OD-9 per run, and AD5-2.4 (maintainer).
 

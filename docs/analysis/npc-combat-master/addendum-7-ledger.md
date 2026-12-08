@@ -44,7 +44,7 @@ Working or improved items are credited, kept and promote nothing: [addendum-7-di
 | Attack, sound and damage out of sync (4.3b, 5g) | OBSERVED | U18 merged (execution model) | [nm-u18](worknotes/nm-u18-execution-model.md) |
 | Round Robin deal index restarts at 0 per corpse (with a stable group and one item per corpse the lowest player id gets every item); not observed on Dec 7 | CURRENT CIMMERIA IMPLEMENTATION | O06l proposal merged; D-NM74 with the owner | design/round-robin-rotation.md |
 | Missing sounds, hit reactions, attack animations on organic, rooted and mechanical bodies | OBSERVED; causes UNRESOLVED | Waves B and D; no packet merged | disposition § 2 |
-| No combat music (5p) | OBSERVED; default-off, not a regression | D-NM95 answered 2026-12-08 (default on); configuration D-NM98 with the owner; NM-U63 Ready at gate | disposition row 19 |
+| No combat music (5p) | OBSERVED; default-off, not a regression | D-NM95 answered 2026-12-08 (default on); configuration D-NM98 with the owner; NM-U63 BlockedDecision (D-NM98 (d)), re-spec § 4.15 not written | disposition row 19 |
 
 The deployment-identity and log pulls are [nm-u00-dec7-log-pull.md](worknotes/nm-u00-dec7-log-pull.md) and [nm-u00b-dec7-log-pull-2.md](worknotes/nm-u00b-dec7-log-pull-2.md).
 

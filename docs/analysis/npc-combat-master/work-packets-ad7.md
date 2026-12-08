@@ -186,7 +186,7 @@ Finding ids are `<packet>-F<n>` (e.g. `U01-F2`). A fix route of "client patch" n
   - OWNER DECISION (D-NM89, 2026-12-08): "melee only inside reach". Inside its melee reach a Jaffa uses melee even while the melee ability cools, and it does not fire ranged. This amends D-NC4. The Jaffa projectile (584, presentation 1644 / 3154) is kept at range.
   - ARCHITECT RULING (scope): "Jaffa" is a non-pet NPC whose `body_set` is `BS_JaffaMale.BS_JaffaMale` or `BS_JaffaFemale.BS_JaffaFemale`. It waits for the cooldown; no cooldown is bypassed.
   - Unchanged: Goa'uld bodies (`BS_GoauldMale.BS_GoauldMale`) on sets 4 and 5, every other body (D-NC4 fall-through), pets (lowest-id walk), and D-NY3 beyond reach.
-- **Evidence:** U02 measured one 710 launch and six 584 launches in 30 s at 2 m for templates 34, 1380 and 1381 (CURRENT CIMMERIA IMPLEMENTATION, [nm-u02](worknotes/nm-u02-jaffa-melee-mix.md)). 584 has a 3 s cooldown, 710 a 2 s one.
+- **Evidence:** U02 measured six 584 launches inside reach in 30 s at 2 m for templates 34, 1380 and 1381 (class (a); CURRENT CIMMERIA IMPLEMENTATION, [nm-u02](worknotes/nm-u02-jaffa-melee-mix.md)). Its 710 count of one is an undercount: the harness saw a launch only as an off-to-on cooldown edge, and a wake at the 710 expiry relaunches 710 in the same pass, so it never sees the edge (STRONGLY INFERRED, a code read in review a7-owner-1 pass 1; step 0 of the live-DB tests measures the true count). 584 has a 3 s cooldown, 710 a 2 s one.
 - **Rules (inline; packet-coder skips CLAUDE.md):**
   1. PowerShell 7 only, never Bash. Begin every command with `Set-Location <worktree>;`. Use absolute paths.
   2. Never call `cargo` directly. Run every lane call in the foreground.
@@ -196,7 +196,7 @@ Finding ids are `<packet>-F<n>` (e.g. `U01-F2`). A fix route of "client patch" n
   6. Labels (R8): OWNER DECISION (D-NM89, 2026-12-08), TEST ONLY / NOT TESTED LIVE. A server send is never written as "client played".
   7. Edit only the files named below. Commit locally. No push, no `git stash`, no `git worktree prune`, no rebase.
   8. Do not raise `NPC_TURN_RATE_UNITS_PER_SEC`. Do not change any seed or any cooldown.
-  9. Report to `<worktree>\.claude\reports\npc-combat-master\NM-U03-coder.md`: files changed (net lines), every lane call and its result, the revert proof, open questions. Return one line: `NM-U03 <done|blocked|failed> <sha|-> <report-path>`.
+  9. Report to `<worktree>\.claude\reports\npc-combat-master\NM-U03-coder.md`: files changed (net lines), the step 0 baseline lines, every lane call and its result, the revert proof, open questions. Return one line: `NM-U03 <done|blocked|failed> <sha|-> <report-path>`.
 - **Code (all under `crates/cell-combat/src/cell/service/npc_ai/`):**
   1. New `melee_wait.rs` (at most 80 lines). The module doc cites D-NM89 and says Goa'uld bodies keep D-NC4.
      ```rust
@@ -224,7 +224,7 @@ Finding ids are `<packet>-F<n>` (e.g. `U01-F2`). A fix route of "client patch" n
      }
      ```
      Add one sentence to the `# Melee first inside reach (NC-20, D-NC4)` doc section: "Since D-NM89 a Jaffa body inside reach whose melee ability cools returns `None` and waits for it (`melee_wait`); other bodies still fall through."
-  4. `fight.rs`, the `None =>` arm of `let chosen_ability = match chosen_ability` (today lines 459-473). Replace `super::note_outcome("no_ability");` with the lines below; the `tracing::debug!` takes `decision_outcome = outcome` and is otherwise unchanged:
+  4. `fight.rs`, the `None =>` arm of `let chosen_ability = match chosen_ability` (today lines 459-473). Replace `super::note_outcome("no_ability");` with the lines below; the `tracing::debug!` takes `decision_outcome = outcome` and is otherwise unchanged: When `melee_wait` is true, emit the same `tracing::debug!` with the message `NPC AI: Jaffa in melee reach, waiting for its melee swing (D-NM89)`; otherwise the existing message. A `tracing` message must be a literal, so use `if melee_wait { tracing::debug!(...) } else { tracing::debug!(...) }`.
      ```rust
      let melee_wait = super::melee_wait::jaffa_waits_for_melee(
          npc_id, space_mgr, dist_to_target, combat::NPC_ATTACK_RANGE);
@@ -245,27 +245,36 @@ Finding ids are `<packet>-F<n>` (e.g. `U01-F2`). A fix route of "client patch" n
 
   Keep `a_mob_fires_ranged_when_the_melee_swing_is_cooling` unchanged. It has no body set, so it now pins "D-NC4 holds for a non-Jaffa body"; say so in its doc comment.
 - **Live-DB tests** go in `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/corrective/jaffa_melee_casts.rs`:
+  0. **Count launches from the cooldown expiry, then take a baseline. Do this first, before any edit under `crates/cell-combat/`.** In `run`:
+     - Replace `let mut was_cooling: std::collections::HashSet<i32> = Default::default();` with `let mut last_expiry: std::collections::HashMap<i32, std::time::Instant> = Default::default();`.
+     - In the `for ability in [584, 710]` loop, replace the `let cooling = ...;` statement with `let expiry = mgr.get_entity(NPC).and_then(|e| e.abilities.ability_cooldowns().find(|(id, _)| *id == ability).map(|(_, c)| c.expires_at));`. Replace `if cooling && !was_cooling.contains(&ability) {` with `if let Some(x) = expiry.filter(|x| last_expiry.get(&ability) != Some(x)) {`. Keep the body of that `if` unchanged (the `p`, `n` and `dist` lines, `last_launch`, the `Row::Launch` push and the step-in block), and add `last_expiry.insert(ability, x);` as its last statement.
+     - Delete the `if cooling { was_cooling.insert(ability); } else { was_cooling.remove(&ability); }` block.
+     - Replace the two comment lines above the loop with: `// A launch is a new cooldown expiry for that ability. A refunded or swept entry reads as None and is skipped. NM-U03 (review a7-owner-1): the old off-to-on edge missed a 710 relaunched in the pass where its cooldown expired.`
+     - **Baseline:** with only this change made, run `pwsh tools/build-lane/live-db-test.ps1 jaffa_melee`. Copy the three `NM-U02 template=...` lines into the report under "Baseline (expiry counting, before the fix)". All four existing tests must still pass, since none of them asserts a 710 count. If one fails, stop and report `blocked` with the rows.
   1. Rename `live_db_jaffa_melee_casts_at_2m_class_a_584_while_710_cools` to `live_db_jaffa_melee_casts_at_2m_waits_for_710` (template 1380, 2.0 m, 20 s). Assert:
      - the first launch is 710;
      - there is no 584 launch;
      - there are at least 4 launches of 710;
+     - there are at most 11 launches of 710 (one per 2 s cooldown in 20 s; guards the counting);
      - `count_sequence(&rows, 3154) == 0`.
-     Revert: the U02 rows (584 six times) fail it.
+     Revert: the step 0 baseline rows (584 launches at 2 m) fail it.
   2. Turn `live_db_jaffa_melee_mix_at_2m_per_template` into the guard and rename it `live_db_jaffa_melee_mix_at_2m_is_staff_melee_only`. For each of 34, 1380 and 1381 (30 s), assert:
      - no 584 launch;
      - at least 6 launches of 710;
+     - at most 16 launches of 710 (one per 2 s cooldown in 30 s);
      - `count_sequence(&rows, 3154) == 0`;
      - `max_dist <= 4.0`.
      Keep its `eprintln!` lines. Delete the `count_sequence(&rows, 3154) > 0` assertion; it held only because of the fall-through.
   3. Add one assertion to `live_db_jaffa_melee_casts_at_15m_launch_only_584`: `count_sequence(&rows, 3154) > 0` (the projectile's presentation still sends at range). Change nothing else in that test, and leave the step-in test untouched.
   4. Rewrite the module doc lines 5-8: NM-U03 (D-NM89) removes class (a).
-  - **Thresholds:** if a green run shows fewer 710 launches than these thresholds, do not lower them. Stop, and report `blocked` with the rows.
+  - **Thresholds:** the bounds (710: at least 4 and at most 11 in 20 s; at least 6 and at most 16 in 30 s) are counted with the step 0 expiry counting. If a green run is outside them, do not change a bound or the counting. Stop, and report `blocked` with the rows and the baseline.
 - **Docs:**
   1. In `docs/architecture/observability-target-catalog.md`, add a row after the `no_ability` row: `` | `melee_wait` | NM-U03, D-NM89 (OWNER DECISION 2026-12-08): a Jaffa inside its melee reach holds while its melee swing cools instead of firing ranged; it wakes at the earliest cooldown expiry | ``.
   2. In `docs/gameplay/npc-combat-references.md`, after line 60 ("keep the lowest-id walk."), add the sentence "Since D-NM89 (OWNER DECISION 2026-12-08) a Jaffa body inside reach whose melee ability cools waits for it and never fires 584 there; a Goa'uld body still falls through (D-NC4)."
   3. In the same file, row "Praxis Jaffa", change "Melee first in reach, 584 elsewhere (NC-20)" to "Melee only in reach (NC-20, D-NM89), 584 elsewhere".
 - **Revert proof:** comment out the `return None;` block in `ability_select.rs` and run the unit filter: test 1 fails with `Some(584)`. Copy the failing name and the assertion into the report, then restore the block and rerun green.
 - **Lane, in order:**
+  0. The step 0 baseline (`pwsh tools/build-lane/live-db-test.ps1 jaffa_melee`, before any edit under `crates/cell-combat/`).
   1. `pwsh tools/build-lane/lane.ps1 cargo fmt -p cimmeria-cell-combat -p cimmeria-cell`.
   2. `lane.ps1 cargo clippy -p cimmeria-cell-combat -p cimmeria-cell --all-targets -- -D warnings`.
   3. `lane.ps1 cargo nextest run -p cimmeria-cell-combat ability`, then `... -p cimmeria-cell-combat harset`, then `... -p cimmeria-cell-combat titan`.
@@ -276,9 +285,11 @@ Finding ids are `<packet>-F<n>` (e.g. `U01-F2`). A fix route of "client patch" n
 - **Stop (`blocked`):**
   - `fight.rs` would pass 700 lines;
   - a selector test outside the files named here fails;
-  - a 710 count is below its threshold;
+  - a 710 count is outside its bounds (expiry counting, step 0);
+  - the step 0 baseline fails an existing test;
   - `known_ability_ids`, `effective_max_range` or `schedule_next_cast` is not reachable as described.
 - **Not tested:** client playback of the staff swing, its sound and its hit. NM-V16 grades those with the owner's yes (OD-9).
+
 ## 5. Waves B to F (slices; each is re-specced to the § 4 level when its gate opens)
 
 | Wave | Packet | Scope (addendum section) | Gate | Status | Agent |
@@ -307,7 +318,7 @@ Finding ids are `<packet>-F<n>` (e.g. `U01-F2`). A fix route of "client patch" n
 | E | NM-U60 | Portraits and unit frames (§ 18): own character, target, Top socket fallback to Origin for large bodies (Titan); patch 018 publication waits for OD-6 | after NM-U30 | BlockedDependency | game-archaeology-specialist |
 | E | NM-U61 | Name colour event path (§ 18.2): five aggression values kept, no sixth enum, C2 key only via the maintainer | C2 key (maintainer) for any channel change | BlockedDecision (maintainer) | rust-gameserver-dev |
 | E | NM-U62 | Combat-log identity across families (generalises NM-U19) | after NM-U19 | BlockedDependency | packet-coder |
-| E | NM-U63 | Engagement music completion (§ 19 list: entry, add, remove, intensity, difficulty, HealthLow, FocusLow, exit, leash, death, reset), original music only (D-NM44; no invented music, D-NM95) | the NM-H07 plan (#2222, met); D-NM95 answered 2026-12-08 (met) | Ready at gate (architect re-specs; not started) | rust-gameserver-dev |
+| E | NM-U63 | Engagement music completion (§ 19 list: entry, add, remove, intensity, difficulty, HealthLow, FocusLow, exit, leash, death, reset), original music only (D-NM44; no invented music, D-NM95) | the NM-H07 plan (#2222, met); D-NM95 answered 2026-12-08 (met); D-NM98 (d) (owner: later events on by default, or one by one); architect re-spec § 4.15 (not written) | BlockedDecision (D-NM98 (d)); then BlockedDependency (architect re-spec § 4.15); do not dispatch | rust-gameserver-dev |
 | E | NM-U63a | Engagement music default on (OWNER DECISION D-NM95, 2026-12-08): the music sends (#2156, #2182, #2222) are on unless switched off, with the off setting the owner picks; original assets only. Shape depends on D-NM98 (which setting, where, V15 first or not). | D-NM98 | BlockedDecision (D-NM98) | packet-coder |
 | E | NM-U64 | Encounter balance review (§ 17.1): stat sources versus RECONSTRUCTED choices; no fabricated values | after NM-U12 | BlockedDependency | rust-gameserver-dev |
 | E | NM-O06l | **Round Robin rotation policy proposal** (§ 20.1; § 6 below) | none | Ready | rust-gameserver-dev (docs only) |
