@@ -65,6 +65,12 @@ Still open, ranked by packets unblocked (full table: [README § Owner decisions]
 9. Ownership parameters (150 m, space-wide credit, XP remainder, pet scaling) after NM-O06f.
 10. NM-D46b intended behaviour, only if the gate ruling needs a gameplay choice.
 11. OD-5, OD-7, BD-L1, BD-L3, BD-L5..L7 unchanged.
+12. D-NM95 engagement music on for the next prepared UAT and V15 (owner; NM-U63, V15).
+13. D-NM89 Jaffa hybrid policy inside melee reach, options (a) (b) (c) (owner, after NM-U01 and U02, both merged; NM-U03).
+14. D-NM91 per-body turn profile values (owner; NM-U17, after NM-U16 merged).
+15. D-NM92 and D-NM93 Ashrak appearance and Health (owner, asked with the NM-U10 paper, merged; NM-U11, U12).
+16. D-NM94 ScavDog drool trigger route (owner, per route, NM-U05 merged; NM-U20).
+17. D-NM90 (rotation method), D-NM96 (matrix beside C17), D-NM97 (the 30 gate) are ARCHITECT RULINGS 2026-12-07, listed for visibility.
 
 ## OD-1 D-NM27: patcher operations (architect; for visibility)
 

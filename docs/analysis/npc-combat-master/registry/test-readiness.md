@@ -420,7 +420,7 @@ Merged on main since `af47a9ada` (#2209), all `TEST ONLY / NOT TESTED LIVE` unle
 Merged on main since `152707c15`, all `TEST ONLY / NOT TESTED LIVE` (code and tests) or document reads: #2274 (A6-1 ledger), #2275-#2280 (A6-2 records and RE), #2281 (O06h), #2282 (D46a), #2283 (B16a), #2284 (S04a), #2285 (E25), #2287 (O06c), #2289 (O06d), #2290 (S04b), #2292 (B16b), #2293 (O06e), #2294 (L06d), #2295 (O06f), #2296 (wave A6-3 and A6-4 review fixes).
 
 - **Release:** tag `v2026-12-07.1` points at `ecb15108a` (2026-12-07 16:54Z), so everything on main up to #2296, including the items the batch table below calls unreleased, is in a release. Deployment is **not confirmed**: no `provenance/` file records it, so no grouping moves on that account. A fresh `ops` read of the running commit is still owed.
-- Nothing merged since `v2026-12-01.2` has been tried in a client except what lab session 1 covered.
+- Nothing merged since `v2026-12-01.2` has been tried in a client except what lab session 1 covered. (corrected 2026-12-07: a player UAT of `v2026-12-07.1` reported FAIL; see ../addendum-7-ledger.md section 1)
 - The per-item `RQ-` blocks were not re-graded in this pass (NM-Q02 owns them).
 - No batch is `batch-ready`. The C17 stage columns are not filled by this section.
 
