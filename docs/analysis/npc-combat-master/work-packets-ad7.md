@@ -2,7 +2,7 @@
 
 > Type: reference (work packets). Audience: orchestrator, ops, packet-coder, domain agents, packet-reviewer. Last updated 2026-12-07 at `ecb15108a` (release v2026-12-07.1). Source: Lomiada's final consolidated addendum 7 (2026-12-07), read as data. Companions: [addendum-7-disposition.md](addendum-7-disposition.md) (every section and every December 7 finding mapped), [addendum-7-gate.md](addendum-7-gate.md) (owner batch and the § 30 gate checklist), [work-packets-ad6b.md](work-packets-ad6b.md) (wave A6-6; the file lands with PR #2297), [README.md](README.md) (ledger).
 
-Nothing here authorizes a lab run, a lease, a client patch signature, a publication, a release or a deployment. The addendum grants none of these. C17 stays at 0 of 239 cells in every stage; no packet below fills a cell (D-NM86). Open PR #2297 proposes the 322-row tally; until it merges, its numbers are proposed, not merged, and no packet here cites them as facts.
+Nothing here authorizes a lab run, a lease, a client patch signature, a publication, a release or a deployment. The addendum grants none of these. C17 stays at 0 of 239 cells in every stage; no packet below fills a cell (D-NM86). PR #2297 (merged, with #2314) carries the 322-row tally; its numbers are proposed, not merged, and no packet here cites them as facts.
 
 Packet ids: the `NM-U` series (December 7 UAT response) is new; `NM-L07*` are ledger packets; `NM-O06l` extends the ownership series; lab packets continue at `NM-V16`. New decisions start at D-NM89 (list in [addendum-7-gate.md](addendum-7-gate.md#owner-decision-batch)).
 
@@ -10,7 +10,7 @@ Packet ids: the `NM-U` series (December 7 UAT response) is new; `NM-L07*` are le
 
 | Wave | Packets | Gate | PR mode | Merge order |
 |---|---|---|---|---|
-| A7-0 Ledger intake | NM-L07a, L07b, L07c | PR #2297 merged (it edits the same README, RESUME and waves rows) | **one PR** from integration branch `npc-combat-master/a7-ledger` (worktree `nm-a7-ledger`), serial on it | L07a, then L07b, then L07c |
+| A7-0 Ledger intake | NM-L07a, L07b, L07c | #2297 and #2314 merged (met 2026-12-07) | **one PR** from integration branch `npc-combat-master/a7-ledger` (worktree `nm-a7-ledger`), serial on it | L07a, then L07b, then L07c |
 | A7-A1 Release-critical investigations, first half | NM-U00, U01, U02, U04, U05, U06 | **Ready now** (no dependency on #2297: each writes only its own new worknote and, for U02, one test file) | one PR per packet | any order; U02 after U01 only if both are ready at once (U02's report cites U01's hypothesis ids) |
 | A7-A2 Release-critical investigations, second half | NM-U07, U09, U10, U14, U16, U18 | **Ready now**; may run in parallel with A7-A1 if workers are free | one PR per packet | U14 before U16 (both add one `mod` line to `corrective/mod.rs`; ops rebases the second); otherwise any order |
 | A7-A3 Release-critical fixes (gated) | NM-U03, U08, U11, U12, U13, U15, U17, U19, U20, U22 | each at its gate (§ 4) | **each ships alone** | per gate; U03 before U17 (both touch `npc_ai`, U17 only after U03 is on main) |
@@ -166,7 +166,8 @@ Finding ids are `<packet>-F<n>` (e.g. `U01-F2`). A fix route of "client patch" n
 | NM-U12 Ashrak Health | Stat change per the chosen option. | D-NM93 | BlockedDecision | packet-coder |
 | NM-U13 Ashrak leash | Per-template disengage fix per NM-U09's cause; no global leash change. | NM-U09 merged; architect ruling on the fix | BlockedDependency | packet-coder |
 | NM-U15 Bull Jaffa attack presentation | If the gesture is the aggro cue: the template 82 row is an input to D-NM61 (owner pending), not removed by a worker. If the attack binding is wrong: the seed rows U14 names. | NM-U14 merged; D-NM61 if the aggro route | BlockedDependency | packet-coder |
-| NM-U17 Rotation implementation | Per-body turn profiles and yaw coupled to travel heading in the movement rows (D-NM90); no global constant raise. Tests pin each body's row shape from NM-U16. | NM-U16 merged; D-NM91 answered; NM-U03 on main | BlockedDecision (D-NM91) and BlockedDependency | rust-gameserver-dev |
+| NM-U16a Rotation ruling follow-through | The D-NM90 ruling recorded in [nm-u16-ruling.md](worknotes/nm-u16-ruling.md); gates NM-U17. | none | Done (#2313, merged 2026-12-07; TEST ONLY / NOT TESTED LIVE) | rust-gameserver-dev |
+| NM-U17 Rotation implementation | Per-body turn profiles and yaw coupled to travel heading in the movement rows (D-NM90); no global constant raise. Tests pin each body's row shape from NM-U16. | NM-U16 merged; NM-U16a merged (#2313, per [nm-u16-ruling.md](worknotes/nm-u16-ruling.md) Ledger follow-through); D-NM91 answered; NM-U03 on main | BlockedDecision (D-NM91) and BlockedDependency | rust-gameserver-dev |
 | NM-U19 ScavDog server fixes (rolling, one cut per U04 finding) | Combat-log name, hit-reaction send, "56 Health" wording, as U04 finds. Bite route preserved. | NM-U04 merged | BlockedDependency | packet-coder |
 | NM-U20 ScavDog drool trigger | The trigger U05 proposes. A server route ships after D-NM94; a client route also needs OD-5 and, to publish, OD-6. | NM-U05 merged; D-NM94 | BlockedDecision | per route |
 | NM-U22 Titan fixes (rolling, one cut per U06 finding) | Server cuts only; client causes go to NM-K02, K03 and the patch 020 investigation. | NM-U06 merged | BlockedDependency | per cut |
@@ -182,7 +183,7 @@ Finding ids are `<packet>-F<n>` (e.g. `U01-F2`). A fix route of "client patch" n
 
 | Wave | Packet | Scope (addendum section) | Gate | Status | Agent |
 |---|---|---|---|---|---|
-| A7-0 | NM-L07a | README rows for every packet here, decisions D-NM89..D-NM97, waves.md row, RESUME rewrite, `owner-decisions.md` open list (from addendum-7-gate.md) | #2297 merged | BlockedDependency | documentation-writer |
+| A7-0 | NM-L07a | README rows for every packet here, decisions D-NM89..D-NM97, waves.md row, RESUME rewrite, `owner-decisions.md` open list (from addendum-7-gate.md) | #2297 merged (met) | Done (NM-L07, 2026-12-07; [addendum-7-ledger.md](addendum-7-ledger.md)) | documentation-writer |
 | A7-0 | NM-L07b | `registry/implementation-matrix.md` (D-NM96, § 26 field list) seeded with the 15 December 7 NPCs, one cell per observation, citing addendum-7-disposition.md; `registry/regression-register.md` (§ 24 list, each with its guard or "none yet"); client-patch register rows (018, 019, 020, K05, K07, K08). C17 untouched. | L07a | BlockedDependency | documentation-writer |
 | A7-0 | NM-L07c | Dossier rows: one "December 7 UAT (player-reported)" line per finding in each `npc/*.md` the 15 NPCs have; no stage promoted | L07b | BlockedDependency | documentation-writer |
 | B1 | NM-U30 | End-to-end presentation contract (§ 23 areas 9, 13) and an audit of the eight § 10.2 one-shot routes (76/1624/3134, 73/1625/3135, 70/1618-1619/3128-3129, 1396/1620/3130, 80/1613-1614, 78/1632/3142, Jaffa/1644/3154, 79/1615/3125), keeping body-specific names such as `mAttack1` | after A7-A2 | Ready at gate | game-archaeology-specialist |
