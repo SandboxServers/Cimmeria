@@ -36,7 +36,7 @@ Labels as in [addendum-6-disposition.md](addendum-6-disposition.md): OWNER DECIS
 | 17 | Movement, distance, collision, balance | Body distance profiles (Titan 9.25 m client collision, 4.2 m, 7.2 m reach reconciled); balance review against stat sources; Ashrak Health to the owner. | Wave C/E; D-NM93 | NM-U46, U12, U64 |
 | 18, 18.1 | Portraits and target frame | Top socket falls back to Origin for large bodies; patch 018 stays unpublished until OD-6. | Wave E | NM-U60; NM-K06, A20 |
 | 18.2 | Name colours | Five aggression values kept, no sixth enum; the C2 property key needs the maintainer; engagement is not hostility (§ 4.5). | BlockedDecision (maintainer) | NM-U61 |
-| 19 | Engagement music | Original music only (D-NM44). Complete the cue list; enable for the next prepared UAT only on the owner's yes. | D-NM95 (owner) | NM-U63, V15 |
+| 19 | Engagement music | Original music only (D-NM44). Complete the cue list; enable for the next prepared UAT only on the owner's yes. | D-NM95 (OWNER DECISION 2026-12-08: default on, original music only, a setting turns it off; conflicts with D-NM44 "default off", the owner's answer stands); D-NM98 (owner, configuration) | NM-U63, U63a, V15 |
 | 20.1 | Round Robin | CURRENT CIMMERIA IMPLEMENTATION: the deal index restarts at 0 per corpse (`loot_rights.rs`), so with a stable group and one item per corpse the lowest player id gets every item. Policy proposal covering the eight handling cases; **no behaviour change until the owner approves D-NM74**. | RECOMMENDED D-NM74 (owner pending) | NM-O06l, O06a |
 | 20.2 | Remaining ownership | 150 m (D-NM66) and 30 s (D-NM71) stay RECONSTRUCTED architect parameters; the six parameters kept provisionally; D-NM75 and D-NM80 still with the owner. | unchanged | NM-O06b, O06g; NM-V06 |
 | 21 | Client patches | Patches 018, 019, 020 and packets K05, K07, K08 keep their individual gates (OD-5 per package, OD-6 to sign and publish). The failed Titan patch 020 is investigated in V11 and NM-U06's hand-off. | unchanged gates | NM-K05, K07, K08, V10, V11 |
@@ -91,7 +91,7 @@ Kinds: **Working** and **Improvement** are credited and kept (a regression guard
 | 4.3d | "Attack animations sometimes fail to play." | Failure | Candidate links to H1 and H2 (more casts per second, one-shot overlap); hypothesis only. | NM-U01, U02 | Ready |
 | 4.3e | "NPC hit reactions activate rarely or not at all." | Failure | Source and target paths traced. | NM-U31 | BlockedDependency |
 | 4.3f | "NPCs do not properly use cover, or do not use cover at all." | Failure | Role-aware cover. | NM-U40, U42; NM-V02 | Wave C |
-| 4.3g | "Jaffa continue firing while in apparent melee stance." | Failure | Matches NY-53c class (a) pinned by `jaffa_melee_casts.rs` (584 inside reach while 710 cools; D-NC4). | NM-U01, U02, U03 (D-NM89), U34 | Ready; fix BlockedDecision |
+| 4.3g | "Jaffa continue firing while in apparent melee stance." | Failure | Matches NY-53c class (a) pinned by `jaffa_melee_casts.rs` (584 inside reach while 710 cools; D-NC4). | NM-U01, U02, U03 (D-NM89), U34 | U01, U02 merged; D-NM89 answered 2026-12-08 (melee only inside reach); NM-U03 Ready |
 | 4.3h | "Previously visible staff melee attacks are no longer reliably present." | Failure (release-critical regression) | Static bisect `7200913f7..ecb15108a`, H1-H6. | NM-U01, U02, U03 | Ready; fix BlockedDecision |
 | 4.3i | "The combat log reports hits without corresponding visible melee attack animations." | Failure | Damage against presentation timeline. | NM-U18, U01 | Ready |
 | 4.3j | "The player character displays a hit reaction in some circumstances, while the expected reaction or presentation associated with a shot is absent." | Failure | Target-side hit path; shot presentation (1644 / 3154) against the hit send. | NM-U18, U31 | Ready (U18) |
@@ -214,7 +214,7 @@ Kinds: **Working** and **Improvement** are credited and kept (a regression guard
 | 5m | "Unreliable portrait and target-frame presentation." | Wave E. | NM-U60, A20, K06 | BlockedDependency |
 | 5n | "Missing combat-log identity." | ScavDog first, then all families. | NM-U04, U19, U62 | Ready (U04) |
 | 5o | "Insufficient combat responsiveness and enjoyment." | Outcome of waves A to E; graded only in the prepared acceptance session. | NM-U74 | BlockedDecision |
-| 5p | "No combat music was heard." | Not a regression (default off); required on for the next prepared UAT. | NM-U63, V15 (D-NM95) | BlockedDecision |
+| 5p | "No combat music was heard." | Not a regression (default off); required on for the next prepared UAT. | NM-U63, U63a, V15 (D-NM95, D-NM98) | D-NM95 answered 2026-12-08 (default on); configuration BlockedDecision (D-NM98) |
 
 ## 3. Credited, not promoted
 

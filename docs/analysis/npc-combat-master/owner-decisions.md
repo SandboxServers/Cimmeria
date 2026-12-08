@@ -1,6 +1,6 @@
 # NPC combat master: owner decisions, one list
 
-> Type: decision register (architect). Last updated 2026-12-06, after Lomiada's addendum 6 ([addendum-6-disposition.md](addendum-6-disposition.md)) and the owner's answers of the same day ([§ Answers of 2026-12-06](#answers-of-2026-12-06-and-the-open-list)); before that 2026-12-05, after the owner's consolidated addendum 5 ([addendum-5-disposition.md](addendum-5-disposition.md); answers in [§ Addendum 5 answers](#addendum-5-answers-2026-12-05)); before that, 2026-12-01, after the final combat master directive ([directive-final-disposition.md](directive-final-disposition.md)); before that, after Lomiada's three scope points (r3d, [work-packets-r3d.md](work-packets-r3d.md)) and the owner's answers to BD-L1, BD-L2 and BD-L4. Every decision this campaign has open, conditional or already answered, in one place. The ledger's [§ Decisions](README.md#decisions) keeps the full decision rows; this file gives, per open or conditional item, the question, the architect's recommendation, and the technical consequence of each option. The orchestrator asks the owner (AskUserQuestion) when the gate named in the item is reached; the architect never asks (dispatch rule 6). Answers go into README § Decisions with the date, and the item here moves to [§ Answered](#answered).
+> Type: decision register (architect). Last updated 2026-12-08 (owner answers D-NM89, D-NM91, D-NM95; D-NM98 raised, see [addendum-7-gate.md](addendum-7-gate.md)); before that 2026-12-06, after Lomiada's addendum 6 ([addendum-6-disposition.md](addendum-6-disposition.md)) and the owner's answers of the same day ([§ Answers of 2026-12-06](#answers-of-2026-12-06-and-the-open-list)); before that 2026-12-05, after the owner's consolidated addendum 5 ([addendum-5-disposition.md](addendum-5-disposition.md); answers in [§ Addendum 5 answers](#addendum-5-answers-2026-12-05)); before that, 2026-12-01, after the final combat master directive ([directive-final-disposition.md](directive-final-disposition.md)); before that, after Lomiada's three scope points (r3d, [work-packets-r3d.md](work-packets-r3d.md)) and the owner's answers to BD-L1, BD-L2 and BD-L4. Every decision this campaign has open, conditional or already answered, in one place. The ledger's [§ Decisions](README.md#decisions) keeps the full decision rows; this file gives, per open or conditional item, the question, the architect's recommendation, and the technical consequence of each option. The orchestrator asks the owner (AskUserQuestion) when the gate named in the item is reached; the architect never asks (dispatch rule 6). Answers go into README § Decisions with the date, and the item here moves to [§ Answered](#answered).
 
 ## Summary
 
@@ -65,12 +65,11 @@ Still open, ranked by packets unblocked (full table: [README § Owner decisions]
 9. Ownership parameters (150 m, space-wide credit, XP remainder, pet scaling) after NM-O06f.
 10. NM-D46b intended behaviour, only if the gate ruling needs a gameplay choice.
 11. OD-5, OD-7, BD-L1, BD-L3, BD-L5..L7 unchanged.
-12. D-NM95 engagement music on for the next prepared UAT and V15 (owner; NM-U63, V15).
-13. D-NM89 Jaffa hybrid policy inside melee reach, options (a) (b) (c) (owner, after NM-U01 and U02, both merged; NM-U03).
-14. D-NM91 per-body turn profile values (owner; NM-U17, after NM-U16 merged).
-15. D-NM92 and D-NM93 Ashrak appearance and Health (owner, asked with the NM-U10 paper, merged; NM-U11, U12).
-16. D-NM94 ScavDog drool trigger route (owner, per route, NM-U05 merged; NM-U20).
-17. D-NM90 (rotation method), D-NM96 (matrix beside C17), D-NM97 (the 30 gate) are ARCHITECT RULINGS 2026-12-07, listed for visibility.
+12. D-NM98 engagement music configuration under D-NM95: which setting turns it off, where default on applies, whether V15 runs first, whether later events are on by default (owner; NM-U63a; part (d) also blocks NM-U63). Details: [addendum-7-gate.md](addendum-7-gate.md).
+13. Answered 2026-12-08 (OWNER DECISION, recorded in [addendum-7-gate.md](addendum-7-gate.md)): D-NM89 melee only inside reach for Jaffa (amends D-NC4; NM-U03 Ready); D-NM91 per-body turn values from the U16/U16a rows, no global constant change (NM-U17 waits on U03); D-NM95 original engagement music in the next test build, default on, a setting turns it off (conflicts with D-NM44 "default off"; the owner's answer stands; NM-U63 BlockedDecision on D-NM98 (d)).
+14. D-NM92 and D-NM93 Ashrak appearance and Health (owner, asked with the NM-U10 paper, merged; NM-U11, U12).
+15. D-NM94 ScavDog drool trigger route (owner, per route, NM-U05 merged; NM-U20).
+16. D-NM90 (rotation method), D-NM96 (matrix beside C17), D-NM97 (the 30 gate) are ARCHITECT RULINGS 2026-12-07, listed for visibility.
 
 ## OD-1 D-NM27: patcher operations (architect; for visibility)
 
