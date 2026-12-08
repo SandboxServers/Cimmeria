@@ -35,9 +35,9 @@ many tests also updates the catalogue.
 
 | Metric | Count |
 |---|---:|
-| Tests (`#[test]` / `#[tokio::test]`) | 18,436 |
+| Tests (`#[test]` / `#[tokio::test]`) | 18,444 |
 | Files with tests | 3,079 |
-| Gated in CI (every crate but CI's exclude list) | 15,478 |
+| Gated in CI (every crate but CI's exclude list) | 15,486 |
 | Live-DB tests (`require_db_or_skip!` in the body) | 3,025 |
 | Inventory threshold (5% of the tests) | 922 |
 
@@ -88,7 +88,7 @@ with no file in this directory yet.
 | `crates/lab` | `cimmeria-lab` | 1,957 | 280 | 0 | no | none |
 | `crates/cell-content` | `cimmeria-cell-content` | 1,696 | 287 | 1,229 | yes | none |
 | `crates/lab-cli` | `cimmeria-lab-cli` | 1,202 | 108 | 0 | yes | none |
-| `crates/cell-combat` | `cimmeria-cell-combat` | 1,159 | 206 | 58 | yes | none |
+| `crates/cell-combat` | `cimmeria-cell-combat` | 1,167 | 206 | 58 | yes | none |
 | `crates/cell` | `cimmeria-cell` | 1,028 | 265 | 225 | yes | none |
 | `crates/client-telemetry` | `cimmeria-client-telemetry` | 883 | 157 | 0 | no | none |
 | `crates/cell-world` | `cimmeria-cell-world` | 810 | 149 | 94 | yes | none |
