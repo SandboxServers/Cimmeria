@@ -35,7 +35,7 @@ Worktrees: for packet `<id>`, ops runs `pwsh tools/build-lane/mk-worktree.ps1 np
 - **R9 Git.** Edit only the files the packet names. Commit locally with the packet's subject and the attribution lines your brief gives. No push, no `git stash`, no `git worktree prune`, no rebase.
 - **R10 Report and return.** Report: `<worktree>\.claude\reports\npc-combat-master\<packet>-<role>.md` with files changed (net lines), every lane call and result, the revert proof (code packets), open questions. Return exactly one line: `<packet> <done|blocked|failed> <commit-sha|-> <report-path>`. A stop condition returns `blocked` with the reason.
 - **R11 Lab.** No packet in this file except the `NM-V*` rows touches the lab, a lease, a client or the colo. NM-U00 reads colo logs read-only and nothing else.
-- **R12 Settled decisions.** Do not reopen D-NM58, D-NM59, D-NM60, D-NM63 or OD-8. Do not change ScavDog speed 0.8125, reach 4.07 or leash 50 + 5 (D-NM73). Do not raise `NPC_TURN_RATE_UNITS_PER_SEC` (D-NM90). Do not restore Beacon Pulse (D-NM62 (c)).
+- **R12 Settled decisions.** Do not reopen D-NM58, D-NM59, D-NM60, D-NM63 or OD-8. Do not change ScavDog speed 0.8125, reach 4.07 or leash 50 + 5 (D-NM73). Do not raise `NPC_TURN_RATE_UNITS_PER_SEC` (D-NM90). Do not restore Beacon Pulse (D-NM62 (c)). D-NM89, D-NM91 and D-NM95 are OWNER DECISIONS (2026-12-08); do not reopen them.
 
 ## 3. Contract C-A7 (what the investigation packets hand to the fix packets)
 
@@ -160,14 +160,14 @@ Finding ids are `<packet>-F<n>` (e.g. `U01-F2`). A fix route of "client patch" n
 
 | Packet | What it is | Gate | Status | Agent |
 |---|---|---|---|---|
-| NM-U03 Jaffa staff melee fix | If D-NM89 (b) is chosen: in `choose_npc_ability_within_reach`, a non-pet NPC inside melee reach that knows a melee ability waits for it instead of falling through to a ranged ability; `cast_schedule` wakes it at the melee cooldown. `live_db_jaffa_melee_casts_at_2m_class_a_584_while_710_cools` flips to `..._2m_waits_for_710`; the 15 m test stays unchanged (**the projectile is preserved**). The NM-U02 rows become the guard. A cause found by U01 outside H1 (H2 to H6) is re-specced instead. | NM-U01 and U02 merged; D-NM89 answered (it amends D-NC4 for hybrids) | BlockedDecision (D-NM89) and BlockedDependency | packet-coder |
+| NM-U03 Jaffa staff melee fix | D-NM89 answered (OWNER DECISION 2026-12-08, melee only inside reach): a Jaffa inside its melee reach waits for its melee swing instead of falling through to ranged; the 584 projectile is kept at range. Full spec: [§ 4.14](#414-nm-u03-a-jaffa-in-melee-reach-waits-for-its-melee-swing-d-nm89). | NM-U01 and U02 merged (met); D-NM89 answered (met) | Ready (spec § 4.14; not started) | packet-coder |
 | NM-U08 Drone and Fighter visible death (server half) | The seed rows NM-U07 names, if a server-only route exists. Else the Drone stays on NM-K08 and this packet closes "no server route". | NM-U07 merged | Ready at gate (gating packet merged; architect re-specs) | packet-coder |
 | NM-U11 Ashrak appearance | Component list change for the template(s) the owner names. | D-NM92 | BlockedDecision | packet-coder |
 | NM-U12 Ashrak Health | Stat change per the chosen option. | D-NM93 | BlockedDecision | packet-coder |
 | NM-U13 Ashrak leash | Per-template disengage fix per NM-U09's cause; no global leash change. | NM-U09 merged; architect ruling on the fix | Ready at gate (gating packet merged; architect re-specs) | packet-coder |
 | NM-U15 Bull Jaffa attack presentation | If the gesture is the aggro cue: the template 82 row is an input to D-NM61 (owner pending), not removed by a worker. If the attack binding is wrong: the seed rows U14 names. | NM-U14 merged; D-NM61 if the aggro route | Ready at gate (gating packet merged; architect re-specs) | packet-coder |
 | NM-U16a Chase-turn rows and tick-11 confirmation | TEST ONLY harness `roster/turn_rows_chase.rs` and worknote section (d) of [nm-u16-rotation.md](worknotes/nm-u16-rotation.md) (spec in [nm-u16-ruling.md](worknotes/nm-u16-ruling.md)); gates NM-U17. | NM-U16 merged | Done (#2313, merged 2026-12-07; TEST ONLY / NOT TESTED LIVE) | packet-coder |
-| NM-U17 Rotation implementation | Per-body turn profiles and yaw coupled to travel heading in the movement rows (D-NM90); no global constant raise. Tests pin each body's row shape from NM-U16. | NM-U16 merged; NM-U16a merged (#2313, per [nm-u16-ruling.md](worknotes/nm-u16-ruling.md) Ledger follow-through); D-NM91 answered; NM-U03 on main | BlockedDecision (D-NM91) and BlockedDependency | rust-gameserver-dev |
+| NM-U17 Rotation implementation | Per-body turn profiles and yaw coupled to travel heading in the movement rows (D-NM90); no global constant raise. Values per body from the NM-U16 and U16a turn rows (OWNER DECISION D-NM91, 2026-12-08); a value without a client source is labelled RECONSTRUCTED. Tests pin each body's row shape from NM-U16. | NM-U16 and U16a merged (met); D-NM91 answered (met); NM-U03 on main (open) | BlockedDependency (NM-U03); the architect re-specs it once U03 merges | rust-gameserver-dev |
 | NM-U19 ScavDog server fixes (rolling, one cut per U04 finding) | Combat-log name, hit-reaction send, "56 Health" wording, as U04 finds. Bite route preserved. | NM-U04 merged | Ready at gate (gating packet merged; architect re-specs) | packet-coder |
 | NM-U20 ScavDog drool trigger | The trigger U05 proposes. A server route ships after D-NM94; a client route also needs OD-5 and, to publish, OD-6. | NM-U05 merged; D-NM94 | BlockedDecision | per route |
 | NM-U22 Titan fixes (rolling, one cut per U06 finding) | Server cuts only; client causes go to NM-K02, K03 and the patch 020 investigation. | NM-U06 merged | Ready at gate (gating packet merged; architect re-specs) | per cut |
@@ -179,6 +179,106 @@ Finding ids are `<packet>-F<n>` (e.g. `U01-F2`). A fix route of "client patch" n
 | NM-V16 Wave A client-visible regression run | Per Jaffa template 34, 1380, 1381: ten consecutive eligible attacks at 2 m (staff melee visible, sound, hit) and ten at 15 m (projectile visible); ScavDog bite, hit reaction, drool, combat-log name; Titan activation and movement; Drone and Fighter death pose; Ashrak leash back from the arrival side; Bull Jaffa attack against its aggro cue; NID Guard hit reactions (regression). Each row records the § 25.2 evidence fields. Graded CLIENT PASS or FAIL; a server send is not playback. | The A7-A3 fixes it grades merged; **the owner's fresh yes for this run (OD-9), then a lease**; C19 headers | LabRequired |
 | NM-L07d Checkpoint after Wave A | The § 31 field list against main, C17 counts as they stand (0 of 239 unless a contract is met), Wave A regressions resolved or open, readiness against the § 30 gate. | NM-V16 results merged, or the owner defers V16 | BlockedDependency |
 
+### 4.14 NM-U03 A Jaffa in melee reach waits for its melee swing (D-NM89)
+
+- **Host:** windows. **Agent:** packet-coder. **Wave:** A7-A3; ships alone (one PR), and merges before NM-U17. **Worktree:** `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/a7-u03 nm-u03` (ops creates it). **Commit subject:** `fix(npc): a Jaffa in melee reach waits for its melee swing (NM-U03, D-NM89)`.
+- **Contract (copy into the brief).**
+  - OWNER DECISION (D-NM89, 2026-12-08): "melee only inside reach". Inside its melee reach a Jaffa uses melee even while the melee ability cools, and it does not fire ranged. This amends D-NC4. The Jaffa projectile (584, presentation 1644 / 3154) is kept at range.
+  - ARCHITECT RULING (scope): "Jaffa" is a non-pet NPC whose `body_set` is `BS_JaffaMale.BS_JaffaMale` or `BS_JaffaFemale.BS_JaffaFemale`. It waits for the cooldown; no cooldown is bypassed.
+  - Unchanged: Goa'uld bodies (`BS_GoauldMale.BS_GoauldMale`) on sets 4 and 5, every other body (D-NC4 fall-through), pets (lowest-id walk), and D-NY3 beyond reach.
+- **Evidence:** U02 measured one 710 launch and six 584 launches in 30 s at 2 m for templates 34, 1380 and 1381 (CURRENT CIMMERIA IMPLEMENTATION, [nm-u02](worknotes/nm-u02-jaffa-melee-mix.md)). 584 has a 3 s cooldown, 710 a 2 s one.
+- **Rules (inline; packet-coder skips CLAUDE.md):**
+  1. PowerShell 7 only, never Bash. Begin every command with `Set-Location <worktree>;`. Use absolute paths.
+  2. Never call `cargo` directly. Run every lane call in the foreground.
+  3. Unit tests go in the named sibling tests file. Live-DB tests are `live_db_*` and start with `let pool = require_db_or_skip!();`. Each test's doc comment says what a revert does to it.
+  4. File caps: soft 500 lines, hard 700; a new file is at most 400 lines. `fight.rs` is 649 lines now and must stay at or under 700.
+  5. Docs under `docs/` are CRLF: Edit an existing CRLF file, or write with `[IO.File]::WriteAllText('<abs>', ($text -replace "`r?`n", "`r`n"), [Text.UTF8Encoding]::new($false))`. Never hand-edit a `<!-- gen:NAME -->` block. `docs/gameplay/npc-ai.md` is not touched.
+  6. Labels (R8): OWNER DECISION (D-NM89, 2026-12-08), TEST ONLY / NOT TESTED LIVE. A server send is never written as "client played".
+  7. Edit only the files named below. Commit locally. No push, no `git stash`, no `git worktree prune`, no rebase.
+  8. Do not raise `NPC_TURN_RATE_UNITS_PER_SEC`. Do not change any seed or any cooldown.
+  9. Report to `<worktree>\.claude\reports\npc-combat-master\NM-U03-coder.md`: files changed (net lines), every lane call and its result, the revert proof, open questions. Return one line: `NM-U03 <done|blocked|failed> <sha|-> <report-path>`.
+- **Code (all under `crates/cell-combat/src/cell/service/npc_ai/`):**
+  1. New `melee_wait.rs` (at most 80 lines). The module doc cites D-NM89 and says Goa'uld bodies keep D-NC4.
+     ```rust
+     pub(crate) const JAFFA_BODY_SETS: &[&str] =
+         &["BS_JaffaMale.BS_JaffaMale", "BS_JaffaFemale.BS_JaffaFemale"];
+
+     /// D-NM89: a non-pet Jaffa-bodied NPC whose target is inside its melee reach and
+     /// that knows a usable melee ability, cooling or not, waits for that swing.
+     pub(super) fn jaffa_waits_for_melee(npc_id: u32, space_mgr: &SpaceManager,
+                                         target_dist: f32, npc_attack_range: f32) -> bool
+     ```
+     Body, in order:
+     - Return `false` when there is no entity (`space_mgr.get_entity(npc_id)`).
+     - Return `false` when `super::pet::is_pet(space_mgr, npc_id)`.
+     - Return `false` when `npc.body_set.as_deref()` is not in `JAFFA_BODY_SETS`.
+     - Let `reach = super::melee_reach::melee_reach_m(space_mgr, npc_id)`; return `false` when `target_dist > reach`.
+     - Otherwise return `npc.abilities.known_ability_ids().into_iter().any(|id| ...)`. The closure tests the same conditions as the melee-first pass in `ability_select.rs` (lines 178-191) **without** `!is_on_cooldown`: `super::pet::ability_allowed`, `super::titan::ability_allowed`, a def with `!d.is_ranged`, and `super::ability_select::effective_max_range(def, npc_attack_range, reach) >= target_dist`.
+  2. `mod.rs`: add `mod melee_wait;` beside `mod melee_reach;`.
+  3. `ability_select.rs`, `choose_npc_ability_within_reach`: directly after the closing brace of the `if !is_pet && target_dist <= melee_reach { ... }` block (today line 195), insert:
+     ```rust
+     // D-NM89 (OWNER DECISION 2026-12-08): a Jaffa inside reach whose melee
+     // swing is cooling waits for it; no ranged fall-through (amends D-NC4).
+     if super::melee_wait::jaffa_waits_for_melee(npc_id, space_mgr, target_dist, npc_attack_range) {
+         return None;
+     }
+     ```
+     Add one sentence to the `# Melee first inside reach (NC-20, D-NC4)` doc section: "Since D-NM89 a Jaffa body inside reach whose melee ability cools returns `None` and waits for it (`melee_wait`); other bodies still fall through."
+  4. `fight.rs`, the `None =>` arm of `let chosen_ability = match chosen_ability` (today lines 459-473). Replace `super::note_outcome("no_ability");` with the lines below; the `tracing::debug!` takes `decision_outcome = outcome` and is otherwise unchanged:
+     ```rust
+     let melee_wait = super::melee_wait::jaffa_waits_for_melee(
+         npc_id, space_mgr, dist_to_target, combat::NPC_ATTACK_RANGE);
+     let outcome = if melee_wait { "melee_wait" } else { "no_ability" };
+     if melee_wait {
+         // wake at the earliest cooldown expiry, not the 2 s AI pass (NM-A15)
+         super::cast_schedule::schedule_next_cast(space_mgr, npc_id, std::time::Instant::now());
+     }
+     super::note_outcome(outcome);
+     ```
+- **Unit tests** go in `crates/cell-combat/src/cell/service/npc_ai/pet/tests/ability.rs` (214 lines; reuse `mob_with_jaffa_set`, `def_swing`, `world_with_pet`). Add `fn jaffa_mob()`: `mob_with_jaffa_set()` plus `body_set = Some(JAFFA_BODY_SETS[0].to_string())`, with the path `crate::cell::service::npc_ai::melee_wait::JAFFA_BODY_SETS`. Add:
+  1. `a_jaffa_waits_for_its_melee_swing_inside_reach`: 710 cooling 60 s, at 2.0 m → `None`. Revert: `Some(584)`.
+  2. `a_jaffa_swings_melee_when_ready_inside_reach`: at 2.0 m → `Some(710)`.
+  3. `a_jaffa_fires_its_projectile_beyond_reach`: 710 cooling, at 15.0 m → `Some(584)` (the projectile is kept).
+  4. `a_goauld_body_still_falls_through_to_ranged`: `body_set = Some("BS_GoauldMale.BS_GoauldMale")`, 710 cooling, at 2.0 m → `Some(584)` (D-NC4 kept).
+  5. `a_jaffa_bodied_pet_keeps_the_lowest_id`: a pet with the Jaffa body set, at 2.0 m → `Some(584)`.
+  6. `jaffa_waits_for_melee_only_inside_reach`: the predicate is `true` at 2.0 m and `false` at 15.0 m.
+
+  Keep `a_mob_fires_ranged_when_the_melee_swing_is_cooling` unchanged. It has no body set, so it now pins "D-NC4 holds for a non-Jaffa body"; say so in its doc comment.
+- **Live-DB tests** go in `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/corrective/jaffa_melee_casts.rs`:
+  1. Rename `live_db_jaffa_melee_casts_at_2m_class_a_584_while_710_cools` to `live_db_jaffa_melee_casts_at_2m_waits_for_710` (template 1380, 2.0 m, 20 s). Assert:
+     - the first launch is 710;
+     - there is no 584 launch;
+     - there are at least 4 launches of 710;
+     - `count_sequence(&rows, 3154) == 0`.
+     Revert: the U02 rows (584 six times) fail it.
+  2. Turn `live_db_jaffa_melee_mix_at_2m_per_template` into the guard and rename it `live_db_jaffa_melee_mix_at_2m_is_staff_melee_only`. For each of 34, 1380 and 1381 (30 s), assert:
+     - no 584 launch;
+     - at least 6 launches of 710;
+     - `count_sequence(&rows, 3154) == 0`;
+     - `max_dist <= 4.0`.
+     Keep its `eprintln!` lines. Delete the `count_sequence(&rows, 3154) > 0` assertion; it held only because of the fall-through.
+  3. Add one assertion to `live_db_jaffa_melee_casts_at_15m_launch_only_584`: `count_sequence(&rows, 3154) > 0` (the projectile's presentation still sends at range). Change nothing else in that test, and leave the step-in test untouched.
+  4. Rewrite the module doc lines 5-8: NM-U03 (D-NM89) removes class (a).
+  - **Thresholds:** if a green run shows fewer 710 launches than these thresholds, do not lower them. Stop, and report `blocked` with the rows.
+- **Docs:**
+  1. In `docs/architecture/observability-target-catalog.md`, add a row after the `no_ability` row: `` | `melee_wait` | NM-U03, D-NM89 (OWNER DECISION 2026-12-08): a Jaffa inside its melee reach holds while its melee swing cools instead of firing ranged; it wakes at the earliest cooldown expiry | ``.
+  2. In `docs/gameplay/npc-combat-references.md`, after line 60 ("keep the lowest-id walk."), add the sentence "Since D-NM89 (OWNER DECISION 2026-12-08) a Jaffa body inside reach whose melee ability cools waits for it and never fires 584 there; a Goa'uld body still falls through (D-NC4)."
+  3. In the same file, row "Praxis Jaffa", change "Melee first in reach, 584 elsewhere (NC-20)" to "Melee only in reach (NC-20, D-NM89), 584 elsewhere".
+- **Revert proof:** comment out the `return None;` block in `ability_select.rs` and run the unit filter: test 1 fails with `Some(584)`. Copy the failing name and the assertion into the report, then restore the block and rerun green.
+- **Lane, in order:**
+  1. `pwsh tools/build-lane/lane.ps1 cargo fmt -p cimmeria-cell-combat -p cimmeria-cell`.
+  2. `lane.ps1 cargo clippy -p cimmeria-cell-combat -p cimmeria-cell --all-targets -- -D warnings`.
+  3. `lane.ps1 cargo nextest run -p cimmeria-cell-combat ability`, then `... -p cimmeria-cell-combat harset`, then `... -p cimmeria-cell-combat titan`.
+  4. `pwsh tools/build-lane/live-db-test.ps1 jaffa_melee`, then `live-db-test.ps1 tactical_range`, then `live-db-test.ps1 placeholder_policy`, then `live-db-test.ps1 cover_peek`.
+  5. `lane.ps1 cargo nextest run -p cimmeria-test-support sentinel_lint`, then `lane.ps1 cargo nextest run -p cimmeria-server target_scan`.
+  - At most 5 fix rounds per check, then report `failed`.
+  - If `placeholder_policy` or `cover_peek` fails only because a Jaffa now records `melee_wait` where `no_ability` was expected, accept either value in that assertion and say why in the report.
+- **Stop (`blocked`):**
+  - `fight.rs` would pass 700 lines;
+  - a selector test outside the files named here fails;
+  - a 710 count is below its threshold;
+  - `known_ability_ids`, `effective_max_range` or `schedule_next_cast` is not reachable as described.
+- **Not tested:** client playback of the staff swing, its sound and its hit. NM-V16 grades those with the owner's yes (OD-9).
 ## 5. Waves B to F (slices; each is re-specced to the § 4 level when its gate opens)
 
 | Wave | Packet | Scope (addendum section) | Gate | Status | Agent |
@@ -207,7 +307,8 @@ Finding ids are `<packet>-F<n>` (e.g. `U01-F2`). A fix route of "client patch" n
 | E | NM-U60 | Portraits and unit frames (§ 18): own character, target, Top socket fallback to Origin for large bodies (Titan); patch 018 publication waits for OD-6 | after NM-U30 | BlockedDependency | game-archaeology-specialist |
 | E | NM-U61 | Name colour event path (§ 18.2): five aggression values kept, no sixth enum, C2 key only via the maintainer | C2 key (maintainer) for any channel change | BlockedDecision (maintainer) | rust-gameserver-dev |
 | E | NM-U62 | Combat-log identity across families (generalises NM-U19) | after NM-U19 | BlockedDependency | packet-coder |
-| E | NM-U63 | Engagement music completion (§ 19 list: entry, add, remove, intensity, difficulty, HealthLow, FocusLow, exit, leash, death, reset), original music only (D-NM44); the next prepared UAT runs with `CIMMERIA_ENGAGE_MUSIC=1` only after D-NM95 | after the NM-H07 plan; D-NM95 for the UAT config | BlockedDependency | rust-gameserver-dev |
+| E | NM-U63 | Engagement music completion (§ 19 list: entry, add, remove, intensity, difficulty, HealthLow, FocusLow, exit, leash, death, reset), original music only (D-NM44; no invented music, D-NM95) | the NM-H07 plan (#2222, met); D-NM95 answered 2026-12-08 (met) | Ready at gate (architect re-specs; not started) | rust-gameserver-dev |
+| E | NM-U63a | Engagement music default on (OWNER DECISION D-NM95, 2026-12-08): the music sends (#2156, #2182, #2222) are on unless switched off, with the off setting the owner picks; original assets only. Shape depends on D-NM98 (which setting, where, V15 first or not). | D-NM98 | BlockedDecision (D-NM98) | packet-coder |
 | E | NM-U64 | Encounter balance review (§ 17.1): stat sources versus RECONSTRUCTED choices; no fabricated values | after NM-U12 | BlockedDependency | rust-gameserver-dev |
 | E | NM-O06l | **Round Robin rotation policy proposal** (§ 20.1; § 6 below) | none | Ready | rust-gameserver-dev (docs only) |
 | E | NM-O06a, O06b, O06g | Existing gated packets (D-NM74, D-NM75, D-NM80) | unchanged | BlockedDecision | as ad6 |
