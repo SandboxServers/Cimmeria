@@ -183,7 +183,7 @@ pub(super) async fn npc_ai_fight(
     //     NPC holds its band.
     //   - `None` when the NPC has no known abilities (D-NC1, NC-30: no
     //     592 fallback; the NPC idles and warns).
-    //   - `None` when every known ability is on cooldown.
+    //   - `None` when every known ability is cooling, or a Jaffa waits for melee (D-NM89).
     //
     // In the `None` case we keep the range/LOS logic running against the
     // server-wide fallback so the NPC still walks toward / tracks the

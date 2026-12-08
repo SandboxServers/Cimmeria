@@ -304,3 +304,43 @@ fn jaffa_waits_for_melee_only_inside_reach() {
     assert!(jaffa_waits_for_melee(mob, &mgr, 2.0, 30.0));
     assert!(!jaffa_waits_for_melee(mob, &mgr, 15.0, 30.0));
 }
+
+/// NM-U03 (D-NM89): the hold wakes a waiting Jaffa at its melee cooldown
+/// expiry (NM-A15) and does nothing for a non-Jaffa body. Revert proof:
+/// without the `schedule_next_cast` call in `hold_for_melee_swing`,
+/// `ai_retry_at` stays `None` and the first assert fails.
+#[test]
+fn hold_for_melee_swing_schedules_a_wake_only_for_a_waiting_jaffa() {
+    use crate::cell::service::npc_ai::melee_wait::hold_for_melee_swing;
+    let (mut mgr, mob) = jaffa_mob();
+    mgr.get_entity_mut(mob)
+        .unwrap()
+        .abilities
+        .start_ability_cooldown(MELEE_AA, std::time::Duration::from_secs(60));
+    assert!(hold_for_melee_swing(mob, &mut mgr, 2.0, 30.0));
+    assert!(mgr.get_entity(mob).unwrap().ai_retry_at.is_some());
+    assert!(mgr.pending_ai_retries.contains(&mob));
+
+    let (mut mgr, mob) = mob_with_jaffa_set();
+    mgr.get_entity_mut(mob)
+        .unwrap()
+        .abilities
+        .start_ability_cooldown(MELEE_AA, std::time::Duration::from_secs(60));
+    assert!(!hold_for_melee_swing(mob, &mut mgr, 2.0, 30.0));
+    assert!(mgr.get_entity(mob).unwrap().ai_retry_at.is_none());
+    assert!(!mgr.pending_ai_retries.contains(&mob));
+}
+
+/// NM-U03 (D-NM89): a Jaffa body whose set holds no melee ability never
+/// waits, so it keeps firing inside reach. Revert proof: a predicate that
+/// ignores the melee-ability check returns `None` here and the assert fails.
+#[test]
+fn a_jaffa_body_without_a_melee_ability_still_fires_inside_reach() {
+    let (mut mgr, mob) = jaffa_mob();
+    mgr.get_entity_mut(mob).unwrap().abilities =
+        cimmeria_entity::abilities::AbilityManager::with_abilities(&[RANGED_AA]);
+    assert_eq!(
+        choose_npc_ability_within_reach(mob, &mgr, 2.0, 30.0),
+        Some(RANGED_AA)
+    );
+}
