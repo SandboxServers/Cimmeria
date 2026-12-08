@@ -24,7 +24,7 @@ None.
 
 ## Open owner decisions
 
-- D-NM74, D-NM75, D-NM80 (loot rotation and ownership), D-NM61 (set 792 / event 1001 provisional).
+- D-NM74 (Round Robin rotation cursor), D-NM75 (owned kill with no eligible looter), D-NM80 (mission-only loot, NM-O06g), D-NM61 (aggro presentation rollout, confirmation pending).
 - D-NM89 (Jaffa hybrid policy), D-NM91 (per-body turn profiles), D-NM92 and D-NM93 (Ashrak appearance, Health), D-NM94 (ScavDog drool trigger), D-NM95 (music), [all in addendum-7-gate.md](addendum-7-gate.md).
 - Chase option NM-D46b; E08; AD5-3 (SMG donor listening); OD-6 (sign and publish patches); OD-9 per lab run; AD5-2.4 (C2 key, maintainer).
 

@@ -2,7 +2,7 @@
 
 > Type: reference (work packets). Audience: orchestrator, ops, packet-coder, domain agents, packet-reviewer. Last updated 2026-12-07 at `ecb15108a` (release v2026-12-07.1). Source: Lomiada's final consolidated addendum 7 (2026-12-07), read as data. Companions: [addendum-7-disposition.md](addendum-7-disposition.md) (every section and every December 7 finding mapped), [addendum-7-gate.md](addendum-7-gate.md) (owner batch and the § 30 gate checklist), [work-packets-ad6b.md](work-packets-ad6b.md) (wave A6-6; the file lands with PR #2297), [README.md](README.md) (ledger).
 
-Nothing here authorizes a lab run, a lease, a client patch signature, a publication, a release or a deployment. The addendum grants none of these. C17 stays at 0 of 239 cells in every stage; no packet below fills a cell (D-NM86). PR #2297 (merged, with #2314) carries the 322-row tally; its numbers are proposed, not merged, and no packet here cites them as facts.
+Nothing here authorizes a lab run, a lease, a client patch signature, a publication, a release or a deployment. The addendum grants none of these. C17 stays at 0 of 239 cells in every stage; no packet below fills a cell (D-NM86). PR #2297 (merged, with #2314) carries the 322-row tally, which is merged ledger data; it is still ledger bookkeeping, not gameplay completion, and no packet here counts it as a C17 cell.
 
 Packet ids: the `NM-U` series (December 7 UAT response) is new; `NM-L07*` are ledger packets; `NM-O06l` extends the ownership series; lab packets continue at `NM-V16`. New decisions start at D-NM89 (list in [addendum-7-gate.md](addendum-7-gate.md#owner-decision-batch)).
 
