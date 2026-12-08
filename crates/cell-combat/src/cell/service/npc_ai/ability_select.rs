@@ -151,7 +151,9 @@ pub(super) fn npc_is_melee_only(npc_id: u32, space_mgr: &SpaceManager) -> bool {
 /// An NPC whose target is inside its melee reach takes an off-cooldown melee
 /// ability before any ranged one, so a Jaffa at 2 m swings 710 rather than
 /// firing 584, and a Goa'uld (set 5) at 2 m swings 711. Pets are exempt and
-/// keep the lowest-id walk: the owner's kit order is theirs to pick.
+/// keep the lowest-id walk: the owner's kit order is theirs to pick. Since
+/// D-NM89 a Jaffa body inside reach whose melee ability cools returns `None`
+/// and waits for it (`melee_wait`); other bodies still fall through.
 ///
 /// # Effect on single-ability sets
 ///
@@ -192,6 +194,11 @@ pub(in crate::cell) fn choose_npc_ability_within_reach(
         if melee.is_some() {
             return melee;
         }
+    }
+    // D-NM89 (OWNER DECISION 2026-12-08): a Jaffa inside reach whose melee
+    // swing is cooling waits for it; no ranged fall-through (amends D-NC4).
+    if super::melee_wait::jaffa_waits_for_melee(npc_id, space_mgr, target_dist, npc_attack_range) {
+        return None;
     }
 
     let in_reach = ability_ids.into_iter().find(|&id| {

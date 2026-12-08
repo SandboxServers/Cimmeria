@@ -184,7 +184,8 @@ fn a_mob_fires_ranged_beyond_melee_range() {
 }
 
 /// NC-20: with the melee swing cooling, a mob inside reach falls back to the
-/// ranged half rather than holding fire.
+/// ranged half rather than holding fire. This mob has no body set, so it pins
+/// "D-NC4 holds for a non-Jaffa body" (NM-U03 keeps that fall-through).
 #[test]
 fn a_mob_fires_ranged_when_the_melee_swing_is_cooling() {
     let (mut mgr, mob) = mob_with_jaffa_set();
@@ -211,4 +212,95 @@ fn a_pet_keeps_the_lowest_id_inside_melee_range() {
         choose_npc_ability_within_reach(pet, &mgr, 2.0, 30.0),
         Some(RANGED_AA)
     );
+}
+
+/// A mob on the Jaffa male body set: the D-NM89 wait applies to it.
+fn jaffa_mob() -> (SpaceManager, u32) {
+    let (mut mgr, mob) = mob_with_jaffa_set();
+    mgr.get_entity_mut(mob).unwrap().body_set =
+        Some(crate::cell::service::npc_ai::melee_wait::JAFFA_BODY_SETS[0].to_string());
+    (mgr, mob)
+}
+
+/// NM-U03 (D-NM89): a Jaffa inside reach holds for its cooling melee swing
+/// and does not fire 584. Revert proof: with the `return None` block in
+/// `ability_select.rs` removed this picks `Some(584)`.
+#[test]
+fn a_jaffa_waits_for_its_melee_swing_inside_reach() {
+    let (mut mgr, mob) = jaffa_mob();
+    mgr.get_entity_mut(mob)
+        .unwrap()
+        .abilities
+        .start_ability_cooldown(MELEE_AA, std::time::Duration::from_secs(60));
+    assert_eq!(choose_npc_ability_within_reach(mob, &mgr, 2.0, 30.0), None);
+}
+
+/// NM-U03: a Jaffa inside reach with its melee swing ready still swings
+/// melee. Revert proof: none; the wait only applies while the swing cools.
+#[test]
+fn a_jaffa_swings_melee_when_ready_inside_reach() {
+    let (mgr, mob) = jaffa_mob();
+    assert_eq!(
+        choose_npc_ability_within_reach(mob, &mgr, 2.0, 30.0),
+        Some(MELEE_AA)
+    );
+}
+
+/// NM-U03: beyond reach the Jaffa projectile (584) is kept, even while the
+/// melee swing cools. Revert proof: a wait at 15 m would return `None`.
+#[test]
+fn a_jaffa_fires_its_projectile_beyond_reach() {
+    let (mut mgr, mob) = jaffa_mob();
+    mgr.get_entity_mut(mob)
+        .unwrap()
+        .abilities
+        .start_ability_cooldown(MELEE_AA, std::time::Duration::from_secs(60));
+    assert_eq!(
+        choose_npc_ability_within_reach(mob, &mgr, 15.0, 30.0),
+        Some(RANGED_AA)
+    );
+}
+
+/// NM-U03: a Goa'uld body keeps the D-NC4 fall-through inside reach. Revert
+/// proof: a wait widened to every body would return `None`.
+#[test]
+fn a_goauld_body_still_falls_through_to_ranged() {
+    let (mut mgr, mob) = mob_with_jaffa_set();
+    let npc = mgr.get_entity_mut(mob).unwrap();
+    npc.body_set = Some("BS_GoauldMale.BS_GoauldMale".to_string());
+    npc.abilities
+        .start_ability_cooldown(MELEE_AA, std::time::Duration::from_secs(60));
+    assert_eq!(
+        choose_npc_ability_within_reach(mob, &mgr, 2.0, 30.0),
+        Some(RANGED_AA)
+    );
+}
+
+/// NM-U03: a pet on the Jaffa body set is still a pet, so it keeps the
+/// lowest-id walk inside reach. Revert proof: without the `is_pet` guard in
+/// `melee_wait` this would return `None` for a cooling swing.
+#[test]
+fn a_jaffa_bodied_pet_keeps_the_lowest_id() {
+    let (mut mgr, pet) = world_with_pet([10.0, 0.0, 10.0]);
+    def_swing(&mut mgr, RANGED_AA, true);
+    def_swing(&mut mgr, MELEE_AA, false);
+    let npc = mgr.get_entity_mut(pet).unwrap();
+    npc.abilities =
+        cimmeria_entity::abilities::AbilityManager::with_abilities(&[RANGED_AA, MELEE_AA]);
+    npc.body_set = Some(crate::cell::service::npc_ai::melee_wait::JAFFA_BODY_SETS[1].to_string());
+    npc.abilities
+        .start_ability_cooldown(MELEE_AA, std::time::Duration::from_secs(60));
+    assert_eq!(
+        choose_npc_ability_within_reach(pet, &mgr, 2.0, 30.0),
+        Some(RANGED_AA)
+    );
+}
+
+/// NM-U03: the predicate is true inside melee reach and false beyond it.
+#[test]
+fn jaffa_waits_for_melee_only_inside_reach() {
+    use crate::cell::service::npc_ai::melee_wait::jaffa_waits_for_melee;
+    let (mgr, mob) = jaffa_mob();
+    assert!(jaffa_waits_for_melee(mob, &mgr, 2.0, 30.0));
+    assert!(!jaffa_waits_for_melee(mob, &mgr, 15.0, 30.0));
 }

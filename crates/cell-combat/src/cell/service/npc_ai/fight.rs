@@ -457,17 +457,35 @@ pub(super) async fn npc_ai_fight(
     let chosen_ability = match chosen_ability {
         Some(id) => id,
         None => {
-            super::note_outcome("no_ability");
+            let melee_wait = super::melee_wait::hold_for_melee_swing(
+                npc_id,
+                space_mgr,
+                dist_to_target,
+                combat::NPC_ATTACK_RANGE,
+            );
+            let (outcome, message) = if melee_wait {
+                (
+                    "melee_wait",
+                    "NPC AI: Jaffa in melee reach, waiting for its melee swing (D-NM89)",
+                )
+            } else {
+                (
+                    "no_ability",
+                    "NPC AI: no usable ability (all cooling or needs-ammo), holding fire",
+                )
+            };
+            super::note_outcome(outcome);
             tracing::debug!(
                 target: "npc_ai",
                 event = "decision",
-                decision_outcome = "no_ability",
+                decision_outcome = outcome,
                 npc_id,
                 npc_name = space_mgr.entity_label(npc_id),
                 target_id,
                 target_name = space_mgr.entity_label(target_id),
                 dist_to_target,
-                "NPC AI: no usable ability (all cooling or needs-ammo), holding fire"
+                "{}",
+                message
             );
             return;
         }

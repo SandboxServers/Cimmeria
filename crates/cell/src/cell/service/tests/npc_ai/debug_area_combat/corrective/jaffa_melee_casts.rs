@@ -3,9 +3,11 @@
 //! at 2 m, at 15 m, and when the player steps from 15 m to 2 m mid-cast.
 //!
 //! Classes (the packet's): (a) the AI launches 584 inside `NPC_MELEE_RANGE`
-//! while 710 cools (allowed by D-NC4/D-NY3, an owner question); (b) a 584 phase
-//! sequence is sent after a 710 launch (server bug); (c) no wrong send, the FX
-//! outlives its cast on the client (RE, folded into NY-53a).
+//! while 710 cools (allowed by D-NC4/D-NY3, an owner question); NM-U03 (D-NM89,
+//! OWNER DECISION 2026-12-08) removes class (a): a Jaffa in reach waits for its
+//! melee swing. (b) a 584 phase sequence is sent after a 710 launch (server
+//! bug); (c) no wrong send, the FX outlives its cast on the client (RE, folded
+//! into NY-53a).
 
 use std::collections::HashMap;
 
@@ -148,7 +150,8 @@ mod live_db {
 
         let mut rows = Vec::new();
         let mut casts: std::collections::HashMap<i32, i32> = Default::default();
-        let mut was_cooling: std::collections::HashSet<i32> = Default::default();
+        let mut last_expiry: std::collections::HashMap<i32, std::time::Instant> =
+            Default::default();
         let mut last_launch = -1;
         let mut stepped = !step_in;
         for _ in 0..secs * 10 {
@@ -165,13 +168,18 @@ mod live_db {
                 pc.fire_at = std::time::Instant::now();
             }
             warmup_tick(&tx, &mut mgr, &events).await;
-            // The launch is seen as its cooldown starting (a warmup of 0 fires
-            // inside the AI tick, so no pending cast is left to read).
+            // A launch is a new cooldown expiry for that ability. A refunded or
+            // swept entry reads as None and is skipped. NM-U03 (review a7-owner-1):
+            // the old off-to-on edge missed a 710 relaunched in the pass where its
+            // cooldown expired.
             for ability in [584, 710] {
-                let cooling = mgr
-                    .get_entity(NPC)
-                    .is_some_and(|e| e.abilities.is_on_cooldown(ability));
-                if cooling && !was_cooling.contains(&ability) {
+                let expiry = mgr.get_entity(NPC).and_then(|e| {
+                    e.abilities
+                        .ability_cooldowns()
+                        .find(|(id, _)| *id == ability)
+                        .map(|(_, c)| c.expires_at)
+                });
+                if let Some(x) = expiry.filter(|x| last_expiry.get(&ability) != Some(x)) {
                     let p = mgr.get_entity(PLAYER).unwrap().position;
                     let n = mgr.get_entity(NPC).unwrap().position;
                     let dist = (p.x - n.x).hypot(p.z - n.z);
@@ -181,11 +189,7 @@ mod live_db {
                         stepped = true;
                         mgr.get_entity_mut(PLAYER).unwrap().position.x = n.x - 2.0;
                     }
-                }
-                if cooling {
-                    was_cooling.insert(ability);
-                } else {
-                    was_cooling.remove(&ability);
+                    last_expiry.insert(ability, x);
                 }
             }
             while let Ok(m) = rx.try_recv() {
@@ -221,40 +225,38 @@ mod live_db {
             .collect()
     }
 
-    /// NY-53c CLASS (a), pinned (an owner question per D-NC4/D-NY3, not a fix):
-    /// at 2 m the first launch is the staff melee (710), then the AI launches
-    /// the ranged 584 inside `NPC_MELEE_RANGE` while 710 cools, and those casts
-    /// send their own phase sequences (ranged FX and sound in melee).
+    /// NM-U03 (D-NM89, OWNER DECISION 2026-12-08): at 2 m the Jaffa Guard
+    /// launches only its staff melee (710), one per 2 s cooldown, and never the
+    /// ranged 584 (class (a) is gone). Revert proof: the step 0 baseline rows
+    /// (584 launches at 2 m) fail the `no 584` assertion.
     #[tokio::test]
-    async fn live_db_jaffa_melee_casts_at_2m_class_a_584_while_710_cools() {
+    async fn live_db_jaffa_melee_casts_at_2m_waits_for_710() {
         let pool = require_db_or_skip!();
         let rows = run(&pool, 1380, 2.0, 20, false).await;
-        eprintln!("NY-53c 2 m rows: {rows:#?}");
+        eprintln!("NM-U03 2 m rows: {rows:#?}");
         let l = launches(&rows);
         assert_eq!(l.first().map(|x| x.0), Some(710), "710 first: {l:?}");
         assert!(
-            l.iter().any(|(a, d)| *a == 584 && *d <= 3.0),
-            "class (a): 584 launches inside melee reach while 710 cools: {l:?}"
+            l.iter().all(|(a, _)| *a != 584),
+            "D-NM89: no 584 launch inside melee reach: {l:?}"
         );
+        let n710 = l.iter().filter(|(a, _)| *a == 710).count();
+        assert!(n710 >= 4, "at least 4 launches of 710 in 20 s: {l:?}");
         assert!(
-            rows.iter()
-                .any(|r| matches!(r, Row::Send { ability: 584, .. })),
-            "class (a): the 584 casts send phase sequences at 2 m: {rows:#?}"
+            n710 <= 11,
+            "at most 11 launches of 710 in 20 s (one per 2 s cooldown): {l:?}"
         );
-        assert!(
-            rows.iter().all(|r| match r {
-                Row::Send {
-                    ability: 584,
-                    sequence,
-                    ..
-                } => *sequence != 0,
-                _ => true,
-            }),
-            "every 584 send carries a KismetEventSetSeqID: {rows:#?}"
+        assert_eq!(
+            count_sequence(&rows, 3154),
+            0,
+            "no projectile presentation at 2 m: {rows:#?}"
         );
     }
 
-    /// NY-53c: at 15 m only 584 launches, and no melee sequence is sent.
+    /// NY-53c / NM-U03: at 15 m only 584 launches, and no melee sequence is
+    /// sent. The projectile's presentation (3154) still sends at range.
+    /// Revert proof: a wait widened beyond reach would hold fire here, and the
+    /// 15 m launches would vanish.
     #[tokio::test]
     async fn live_db_jaffa_melee_casts_at_15m_launch_only_584() {
         let pool = require_db_or_skip!();
@@ -268,6 +270,10 @@ mod live_db {
         assert!(
             l.iter().all(|(a, d)| *a == 584 || *d <= 3.0),
             "at 15 m only 584 may launch while the player is far: {l:?}"
+        );
+        assert!(
+            count_sequence(&rows, 3154) > 0,
+            "the projectile's presentation still sends at range: {rows:#?}"
         );
     }
 
@@ -294,11 +300,13 @@ mod live_db {
         );
     }
 
-    /// TEST ONLY / investigation (NM-U02); asserts no ratio; NM-U03 turns the
-    /// rows into a guard after D-NM89. Reverting nothing: no runtime change.
-    /// Prints, per Jaffa template, the launch mix at 2 m over 30 s.
+    /// NM-U03 (D-NM89): the guard for NM-U02's rows. For each Jaffa template
+    /// (34, 1380, 1381) at 2 m over 30 s the launches are staff melee (710)
+    /// only, at most one per 2 s cooldown, with no projectile (584) and no
+    /// 3154 send. Prints the NM-U02 rows. Revert proof: the step 0 baseline
+    /// (`NM-U02` rows, 11 launches of 584 per template) fails `no 584`.
     #[tokio::test]
-    async fn live_db_jaffa_melee_mix_at_2m_per_template() {
+    async fn live_db_jaffa_melee_mix_at_2m_is_staff_melee_only() {
         let pool = require_db_or_skip!();
         for template in [34, 1380, 1381] {
             let rows = run(&pool, template, 2.0, 30, false).await;
@@ -314,13 +322,23 @@ mod live_db {
                 count_sequence(&rows, 3154),
             );
             eprintln!("NM-U02 template={template} launch list: {l:?}");
-            assert!(
-                count_sequence(&rows, 3154) > 0,
-                "template {template}: no 3154 send; ability_presentation not wired? {rows:#?}"
+            assert_eq!(
+                n(584),
+                0,
+                "template {template}: D-NM89 no 584 at 2 m: {l:?}"
             );
             assert!(
-                !l.is_empty(),
-                "template {template} launched nothing: {rows:#?}"
+                n(710) >= 6,
+                "template {template}: at least 6 launches of 710 in 30 s: {l:?}"
+            );
+            assert!(
+                n(710) <= 16,
+                "template {template}: at most 16 launches of 710 in 30 s: {l:?}"
+            );
+            assert_eq!(
+                count_sequence(&rows, 3154),
+                0,
+                "template {template}: no projectile presentation at 2 m: {rows:#?}"
             );
             assert!(
                 max_dist <= 4.0,
