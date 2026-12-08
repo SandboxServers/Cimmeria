@@ -17,7 +17,7 @@ Campaign: master NPC combat reconstruction. Ledger: [README.md](README.md); wave
 
 ## Next actions (dispatch order)
 
-1. Wave A6-6, one PR per packet: ops cuts `nm-o06j`, `nm-o06i`, `nm-s04c`, `nm-s04d`, `nm-b16c` (`mk-worktree.ps1 npc-combat-master/a6-<id> nm-<id>`); packet-coder each; review loop each; one wave review over all six.
+1. Wave A6-6, one PR per packet: ops cuts `nm-o06j`, `nm-o06i`, `nm-s04c`, `nm-s04d`, `nm-b16c` (`tools/build-lane/mk-worktree.ps1 npc-combat-master/a6-<id> nm-<id>`); packet-coder each; review loop each; one wave review over these five; NM-O06k gets its own review after NM-O06j merges.
 2. NM-O06k after NM-O06j merges (both edit `death/mod.rs`).
 3. Architect rules NM-S04e (finding F2, addendum to NM-S04a-R1; RECOMMENDED option (i), a dead-state guard in `set_ai_state_on`).
 4. Gated A6-5: D46b after the owner's chase answer; O06a, O06b after D-NM74, D-NM75; E08 after the owner's yes; D28 part (d) re-spec.
