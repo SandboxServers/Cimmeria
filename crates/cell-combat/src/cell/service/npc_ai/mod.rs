@@ -102,6 +102,7 @@ mod lifecycle;
 mod melee_reach;
 #[cfg(test)]
 mod melee_reach_tests;
+mod melee_wait;
 use cimmeria_cell_world::cell::service::npc_ai::movement_stop;
 #[cfg(test)]
 mod passive_fixture_tests;
