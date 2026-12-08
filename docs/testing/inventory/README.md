@@ -35,11 +35,11 @@ many tests also updates the catalogue.
 
 | Metric | Count |
 |---|---:|
-| Tests (`#[test]` / `#[tokio::test]`) | 18,396 |
-| Files with tests | 3,068 |
-| Gated in CI (every crate but CI's exclude list) | 15,438 |
-| Live-DB tests (`require_db_or_skip!` in the body) | 3,016 |
-| Inventory threshold (5% of the tests) | 920 |
+| Tests (`#[test]` / `#[tokio::test]`) | 18,436 |
+| Files with tests | 3,079 |
+| Gated in CI (every crate but CI's exclude list) | 15,478 |
+| Live-DB tests (`require_db_or_skip!` in the body) | 3,025 |
+| Inventory threshold (5% of the tests) | 922 |
 
 <!-- /gen:tests-totals -->
 
@@ -88,10 +88,10 @@ with no file in this directory yet.
 | `crates/lab` | `cimmeria-lab` | 1,957 | 280 | 0 | no | none |
 | `crates/cell-content` | `cimmeria-cell-content` | 1,696 | 287 | 1,229 | yes | none |
 | `crates/lab-cli` | `cimmeria-lab-cli` | 1,202 | 108 | 0 | yes | none |
-| `crates/cell-combat` | `cimmeria-cell-combat` | 1,143 | 202 | 57 | yes | none |
-| `crates/cell` | `cimmeria-cell` | 1,012 | 259 | 217 | yes | none |
+| `crates/cell-combat` | `cimmeria-cell-combat` | 1,159 | 206 | 58 | yes | none |
+| `crates/cell` | `cimmeria-cell` | 1,028 | 265 | 225 | yes | none |
 | `crates/client-telemetry` | `cimmeria-client-telemetry` | 883 | 157 | 0 | no | none |
-| `crates/cell-world` | `cimmeria-cell-world` | 804 | 148 | 94 | yes | none |
+| `crates/cell-world` | `cimmeria-cell-world` | 810 | 149 | 94 | yes | none |
 | `crates/base-methods` | `cimmeria-base-methods` | 685 | 149 | 481 | yes | none |
 | `crates/base-session` | `cimmeria-base-session` | 587 | 100 | 213 | yes | none |
 | `crates/cell-console` | `cimmeria-cell-console` | 581 | 96 | 1 | yes | none |
@@ -110,7 +110,7 @@ with no file in this directory yet.
 | `crates/base` | `cimmeria-base` | 306 | 63 | 20 | yes | none |
 | `crates/resources` | `cimmeria-resources` | 306 | 52 | 3 | yes | none |
 | `crates/identity` | `cimmeria-identity` | 248 | 51 | 106 | yes | none |
-| `crates/cell-interactions` | `cimmeria-cell-interactions` | 226 | 39 | 1 | yes | none |
+| `crates/cell-interactions` | `cimmeria-cell-interactions` | 228 | 39 | 1 | yes | none |
 | `crates/cell-effect-scripts` | `cimmeria-cell-effect-scripts` | 178 | 23 | 23 | yes | none |
 | `crates/wireclient` | `cimmeria-wireclient` | 166 | 34 | 19 | yes | [wireclient.md](wireclient.md) |
 | `crates/upk` | `cimmeria-upk` | 163 | 23 | 0 | yes | none |
