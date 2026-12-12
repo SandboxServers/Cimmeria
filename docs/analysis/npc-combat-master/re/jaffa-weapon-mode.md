@@ -70,7 +70,7 @@ Exhaustive Ghidra cross-references, ORIGINAL CLIENT VERIFIED:
 - **Effect without a target.** Method 22 alone, with no target pointer, never changes `0x3D1`: the test returns 0 and the NPC stays StaffRanged. ORIGINAL CLIENT VERIFIED (control flow).
 - **Cimmeria today.**
   - It never sends method 22, so every NPC uses the 2 m default.
-  - Its NPC melee reach default is `NPC_MELEE_RANGE = 3.0` m (`crates/cell-combat/src/cell/combat/threat/aggro.rs:112`), overridable per template from `resources.npc_melee_reach`. The basis of the server's distance (centre or edge) was not checked here.
+  - Its NPC melee reach default is `NPC_MELEE_RANGE = 3.0` m (`crates/cell-combat/src/cell/combat/threat/aggro.rs:112`), overridable per template from `resources.npc_melee_reach`. `melee_reach_m` is documented as reach from the NPC's centre (`npc_ai/melee_reach.rs:14`); whether the swing check adds the target's body radius was not read here. CURRENT CIMMERIA IMPLEMENTATION.
   - CURRENT CIMMERIA IMPLEMENTATION.
 
 ## Q4: other inputs, and what JaffaAnimTree `TransitionByStance` does
@@ -143,7 +143,7 @@ All of this is RECOMMENDED for NM-J26, not decided. The server change itself is 
    - When the NPC enters a client's view, after create.
    - Again whenever the NPC's reach changes.
    - It does not need to be resent per attack.
-4. **Also needed.** The client switches posture from this value only while the NPC has a target pointer. So on aggro, method 16 `onTargetUpdate` must carry the target id, and method 16 with 0 must follow on disengage. Cimmeria sends method 16 with 0 at create and nothing on aggro (prior note), so today a staff Jaffa stays StaffRanged unless a sequence target sets `pawn+0x3B0`.
+4. **Also needed.** The client switches posture from this value only while the NPC has a target pointer. Cimmeria already sends method 16 `onTargetUpdate` with the target id on aggro and on a target switch, and with 0 on leash (`crates/cell-combat/src/cell/service/npc_ai/target_update.rs`, NY-35; CURRENT CIMMERIA IMPLEMENTATION), so NM-J26 needs no new method 16 send. It does need method 22 sent before or with the first target update, so the poll does not run against the 2 m default. UNRESOLVED: whether the order of the two sends matters; the poll reads both fields every frame, so STRONGLY INFERRED that it does not.
 5. **Does the client switch posture from it?** Yes, through the frame poll, provided three things hold:
    - a target pointer is set;
    - `pawn+0x3D2 = 3`;
@@ -161,8 +161,8 @@ All of this is RECOMMENDED for NM-J26, not decided. The server change itself is 
 ## What this does not settle
 
 - Whether a staff Jaffa's appearance actually yields `pawn+0x3D2 = 3` (U9). If it does not, neither Staff row matches and this whole route is moot. UNRESOLVED.
-- Whether the onSequence TargetID is the input to `pawn+0x3B0`, and so whether today's attack sequences already wake the poll. STRONGLY INFERRED only.
-- Whether the server's melee distance is centre to centre like the client's. The exact integer to send depends on it. UNRESOLVED.
+- Whether the onSequence TargetID is the input to `pawn+0x3B0`. It no longer decides whether the poll runs for a fighting NPC, because method 16 sets `pawn+0x3AC` on aggro (see feed item 4). STRONGLY INFERRED only.
+- Whether the server's swing check adds the target's body radius (the NPC side is centre-based, `npc_ai/melee_reach.rs:14`), unlike the client's centre-to-centre test. The exact integer to send depends on it. UNRESOLVED.
 - How JaffaAnimTree weights `TransitionPlayer`, and where `+0x128` (the pawn) is set. The visible result of the transition was not traced.
 - Whether the `StaffShared` set, which matches both staff states, carries clips that hide the swap. Not checked.
 - The callers of `FUN_00e02ab0` were not listed; per-NPC registration is inferred.
