@@ -84,6 +84,8 @@ Every row is a candidate, not an applied value. No row is applied; no constant c
 
 Open: the rate is the same for all four in the server. A per-body rate needs D-NM90 to be reopened (owner gate); this packet does not change it. The table is for D-NM91; a rate change is D-NM90.
 
+NM-J24 added the mechanism; values unchanged.
+
 ## Open items
 
 - RESOLVED (misreading): the earlier fixture (b0) did not stall; `step` is per-tick movement.

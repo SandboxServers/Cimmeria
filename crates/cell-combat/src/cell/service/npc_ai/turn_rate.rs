@@ -20,6 +20,8 @@ use cimmeria_wire::state_field::BSF_MOVEMENT_LOCK;
 use crate::cell::combat::BSF_DEAD;
 use crate::cell::space_manager::SpaceManager;
 
+use super::turn_profile::turn_profile;
+
 /// Engine `Default__Pawn` `RotationRate` yaw component, in rotator units
 /// (65536 = one turn). ORIGINAL CLIENT VERIFIED (NR-41b).
 pub const NPC_TURN_RATE_UNITS_PER_SEC: f32 = 20000.0;
@@ -102,7 +104,8 @@ pub enum PreTurn {
 
 /// True when `npc` must turn in place before walking a leg of heading `leg_yaw`.
 pub fn needs_pre_turn(npc: &CellEntity, leg_yaw: f32) -> bool {
-    !npc.is_rooted_body() && wrap_angle(leg_yaw - npc.direction.y).abs() > PRE_TURN_HOLD_RAD
+    !npc.is_rooted_body()
+        && wrap_angle(leg_yaw - npc.direction.y).abs() > turn_profile(npc).pre_turn_hold_rad
 }
 
 /// NM-T06a: hold `npc` and step its yaw one cap step toward `leg_yaw`, or let it walk.
@@ -114,11 +117,8 @@ pub fn pre_turn_hold(npc: &mut CellEntity, leg_yaw: f32) -> PreTurn {
         };
     }
     npc.extensions.remove::<FacingGoal>();
-    let next = step_yaw(
-        npc.direction.y,
-        leg_yaw,
-        NPC_TURN_RATE_RAD_PER_SEC * FACING_TICK_SECS,
-    );
+    let step = turn_profile(npc).rate_rad_per_sec * FACING_TICK_SECS;
+    let next = step_yaw(npc.direction.y, leg_yaw, step);
     npc.direction = Vector3::new(0.0, next, 0.0);
     npc.velocity = [0.0; 3];
     let ticks = npc.extensions.get::<PreTurnHold>().map_or(0, |h| h.ticks) + 1;
@@ -142,7 +142,6 @@ pub fn face_first_leg(npc: &mut CellEntity) {
 /// is dropped on arrival or when `BSF_DEAD` is set. While `BSF_MOVEMENT_LOCK`
 /// is set the goal is kept and the NPC does not turn.
 pub fn facing_tick(space_mgr: &mut SpaceManager) {
-    let step = NPC_TURN_RATE_RAD_PER_SEC * FACING_TICK_SECS;
     for id in space_mgr.ai_driven_npc_entity_ids() {
         let Some(npc) = space_mgr.get_entity_mut(id) else {
             continue;
@@ -157,6 +156,7 @@ pub fn facing_tick(space_mgr: &mut SpaceManager) {
         if npc.has_state_flag(BSF_MOVEMENT_LOCK) {
             continue;
         }
+        let step = turn_profile(npc).rate_rad_per_sec * FACING_TICK_SECS;
         let next = step_yaw(npc.direction.y, goal, step);
         npc.direction = Vector3::new(0.0, next, 0.0);
         if next == goal {

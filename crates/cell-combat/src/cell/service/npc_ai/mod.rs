@@ -117,6 +117,9 @@ mod step_back;
 mod tactical_range;
 mod target_update;
 pub(in crate::cell) mod titan;
+mod turn_profile;
+#[cfg(test)]
+mod turn_profile_tests;
 mod turn_rate;
 use cimmeria_cell_world::cell::service::npc_ai::transition;
 mod wander;
