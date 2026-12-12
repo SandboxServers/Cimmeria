@@ -77,7 +77,7 @@ Notes on spawns:
 - The Harset (57, 68) and Dakara (61) spawns in scope are stationary with respawn 30, except 204's two spawns (303, 304), which are not stationary. CCI.
 - The Castle standoff spawns 209-211 have respawn 120. CCI.
 
-## 4. Combat rows (F7, F8, F12, F13, F14, F16, F26, profile)
+## 4. Combat rows (F7, F12, F13, F14, F16, F26, profile)
 
 F7 is the kit plus `use_cover`; it is CCI. F12 is the ability set's rows. F13, F14, F16 and F26 loot are columns in this table; § 2 gives the source for each. Respawn is the template value, then the in-scope spawn values in brackets.
 
