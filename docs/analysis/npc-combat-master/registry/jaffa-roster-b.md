@@ -118,7 +118,7 @@ Group facts: as V7, with `AR_J_Ra` parts. Spawns in `sp_npcs` (13357 is line 115
 
 ## 5. V10: Debug Area behaviour templates, set 390
 
-Group facts: `et_npcs`; male `BS_JaffaMale`; faction 10, level 1, class mob; set 390 (733); world 1300 spawns in `sp_npcs` (13240 is line 43), `respawn_secs` 30, aggression NULL (the faction table decides: hostile). F3 UNRESOLVED; F6 soldier (PROPOSAL); F14, F16, F26 as V7.
+Group facts: `et_npcs`; male `BS_JaffaMale`; faction 10, level 1, class mob; set 390 (733); world 1300 spawns in `sp_npcs` (13240 is line 43), `respawn_secs` 30, aggression NULL (the faction table decides: hostile). F3 UNRESOLVED; F6 soldier (PROPOSAL); F14, F16, F26 as V7. F7: melee, fists only, as V7 (CURRENT CIMMERIA IMPLEMENTATION).
 
 - Category: Debug clone (PROPOSAL; these are Cimmeria test fixtures, not original content).
 - Profile: `JP-unarmed-male` (PROPOSAL, follows the kit).
@@ -134,7 +134,7 @@ Group facts: `et_npcs`; male `BS_JaffaMale`; faction 10, level 1, class mob; set
 
 Unas family, out of Jaffa scope. The rows are listed so the Jaffa roster stays complete; no Jaffa profile applies.
 
-Group facts: `AR_J_Unas` parts, no weapon component, no ability set (hold fire, D-NR1 in `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/roster/hold_fire.rs`; [audit/jaffa.md](../audit/jaffa.md) lines 302-321). Faction 10, level 1, class mob, event set 570; one gallery spawn each in world 1300 (`sp_npcs`, 13365 is line 124), respawn 20, aggression 3. F3, F6 do not apply. F12: none. F13: none in the seed; mission text says Unas throw explosives (EARLIEST LEGACY DATA, `docs/reverse-engineering/findings/goauld-and-unas-combat-evidence.md` lines 204, 243, 266), naming no ability. F14, F16, F26 UNRESOLVED. Kit blocked on OD-8a Gb1 (male) and Gb2 (female).
+Group facts: `AR_J_Unas` parts, no weapon component, no ability set (hold fire, D-NR1 in `crates/cell/src/cell/service/tests/npc_ai/debug_area_combat/roster/hold_fire.rs`; [audit/jaffa.md](../audit/jaffa.md) lines 302-321). Faction 10, level 1, class mob, event set 570; one gallery spawn each in world 1300 (`sp_npcs`, 13365 is line 124), respawn 20, aggression 3. F3, F6 do not apply. F7: none (no ability set, hold fire; CURRENT CIMMERIA IMPLEMENTATION). F12: none. F13: none in the seed; mission text says Unas throw explosives (EARLIEST LEGACY DATA, `docs/reverse-engineering/findings/goauld-and-unas-combat-evidence.md` lines 204, 243, 266), naming no ability. F14, F16, F26 UNRESOLVED. Kit blocked on OD-8a Gb1 (male) and Gb2 (female).
 
 - Category: Unas (separate family). Profile: none.
 
@@ -207,7 +207,7 @@ Male, set 4 (584, 710), `BS_JaffaMale`:
 
 Sources of the set-4 clones are J04a rows, RECONSTRUCTED by name match (jaffa-family.md V13 table; the seed names, levels and name_ids agree). 1486 has set 4 and no weapon component (open item 3).
 
-Female, set 390 (733), level 1, `BS_JaffaFemale`; source is the V8 row of the same name; profile `JP-unarmed-female`; C17 yes for every row:
+Female, set 390 (733), level 1, `BS_JaffaFemale`; source is the V8 row of the same name; profile `JP-unarmed-female`; C17 link for every row:
 
 | Id | Name | Source | Seed | Spawn | C17 |
 |---|---|---|---|---|---|
