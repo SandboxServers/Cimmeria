@@ -40,7 +40,7 @@ Baseline: main at `bba7606c0` (2026-12-12). NM-U03 (#2317, `6cc67a6e6`) and NM-U
 | 18 | 17 ability candidates; role ladder | `registry/ability-evidence.md`; set 4, set 390 | The candidate list and per-ability fields | NM-J17; D-NM105 |
 | 19 | Audio: 70 FEV, 140 FSB4; no Jaffa voice bank | NM-U36 (wave B) | "Do not fabricate a voice" | NM-J18; D-NM108 |
 | 20 | 17-step attack contract; one cast id; no double damage; three viewpoints | NM-A01 cast id (`effect_seq`, `cast_scope.rs`) | Link the AI decision to the cast; the contract | NM-J25; full contract in J3 |
-| 21 | Lifecycle (spawn to respawn); keep D-NM95; resolve D-NM98 | U32 death lifecycle; D-NM95; D-NM98 open | "No Jaffa-only subsystem where a shared one fits" | Adopted. D-NM98 carried in [gate § 2](addendum-8-gate.md) |
+| 21 | Lifecycle (spawn to respawn); keep D-NM95; resolve D-NM98 | U32 death lifecycle; D-NM95; D-NM98 (d) answered 2026-12-12 | "No Jaffa-only subsystem where a shared one fits" | Adopted. D-NM98 carried in [gate § 2](addendum-8-gate.md) |
 | 22 | Twelve December 7 observations | `worknotes/nm-u00*`, U01, U02, U14 | None new; all twelve are already player-reported evidence | Each maps to a packet in [work-packets-ad8.md § 1](work-packets-ad8.md) |
 | 23 | Client modification rules: hashes, reproducible patch, offline check, rollback, load proof, signing gates | `feedback` rules; lab manifest rules | None beyond the existing gates | Rule R7b in the packets. Any client patch is D-NM109 or later |
 | 24 | Reuse Luna's research; batch decisions; do not block foundations | Campaign registry and RE notes | A request format for more research | Research packets cite the existing note first; J2 runs without waiting for J1 except J26 |
@@ -54,7 +54,7 @@ Baseline: main at `bba7606c0` (2026-12-12). NM-U03 (#2317, `6cc67a6e6`) and NM-U
 
 ## 3. Conflicts and stale facts
 
-1. **D-NM95 versus D-NM44 and Lomiada's "default off".** D-NM95 (OWNER DECISION 2026-12-08) turns engagement music on by default and supersedes the "default off" part of D-NM44. Lomiada asked for "default off". The owner's answer stands; the configuration (which switch, which servers, the new events) is still D-NM98 (BlockedDecision). Nothing is reverted.
+1. **D-NM95 versus D-NM44 and Lomiada's "default off".** D-NM95 (OWNER DECISION 2026-12-08) turns engagement music on by default and supersedes the "default off" part of D-NM44. Lomiada asked for "default off". The owner's answer stands; the new events are answered (D-NM98 (d), 2026-12-12: all verified original events default on, with an off switch); the remaining configuration (which switch, which servers) is D-NM98 (a)-(c). Nothing is reverted.
 2. **Moved path.** The addendum cites `crates/cell-combat/src/cell/combat/abilities/use_ability/fire.rs`. The file is `crates/cell-combat/src/cell/abilities/use_ability/fire.rs`.
 3. **`fight.rs` is at the 700-line hard cap.** Any edit needs the split first: NM-J21 moves the not-fired warning and its tests out (about 105 lines).
 4. **The cast id already exists.** NM-A01 mints it as the caster's `effect_seq` (`use_ability/handle.rs:529`) and logs it on four phases. What is missing is the link from the AI decision row, which NM-J25 adds. No new id is minted.

@@ -12,15 +12,15 @@ Settled and not reopened: D-NM89 (melee only inside reach), D-NM91 (per-body tur
 | D-NM100 | For Jaffa templates, Addendum 8 packets supersede NM-U17 (by J24), absorb NM-U34 and U40 (by J22, J23, J26), U43 (J3), U44 (J4), U51 (J6, J7) and U70 (J02). The ad7 rows stay open for the other families. | One owner per concern; no competing Jaffa system (Addendum 8 § 21, § 24). | NM-J03 records it |
 | D-NM101 | Sending `onMeleeRangeUpdate` (client method 22) for NPCs is in scope without an owner decision: it is an existing message with an existing handler, and legacy sent it (`SGWBeing.py:509-510`, EARLIEST LEGACY DATA; NX-07). The value and timing wait for NM-J11. | Server-authoritative, no client patch, no new opcode (project rule). | NM-J26 |
 
-## 2. Carried owner questions (already open; restated with the § 30 fields)
+## 2. Carried owner questions (open at J0, answered 2026-12-12; restated with the § 30 fields)
 
 ### 2.1 D-NM98 (d) New engagement music events: on by default, or one at a time
 
 - **Question:** when NM-U63 adds more of the original music events (a reset cue, others from the original list), should each (i) be on by default behind the same server switch as the existing music, or (ii) ship off and be enabled one at a time after approval? Parts (a)-(c) (which switch, which servers, the V15 precondition) are in [addendum-7-gate.md](addendum-7-gate.md).
 - **Evidence:** D-NM95 (OWNER DECISION 2026-12-08) turned the built music on; the events exist in the original client (ORIGINAL CLIENT VERIFIED for the names, `re/` music notes).
 - **Current:** ANSWERED 2026-12-12 (owner): ALL verified original music events default on, with an off switch; original assets only; no invented music. NM-U63 is unblocked once its spec is written.
-- **Recommendation (architect, not decided):** (i), behind `CIMMERIA_ENGAGE_MUSIC`.
-- **Alternatives:** (ii) one at a time.
+- **Recommendation (architect):** (i), behind `CIMMERIA_ENGAGE_MUSIC`; the owner chose (i) for all verified events.
+- **Alternatives:** (ii) one at a time (not chosen).
 - **Consequences:** (i) one switch and one test per event; (ii) one approval per event.
 - **Conflict to keep in view:** Lomiada asked for "default off"; D-NM95 supersedes that part of D-NM44 (disposition § 3 item 1).
 - **Templates:** every engaging NPC, Jaffa included. **Test evidence:** NOT TESTED LIVE; V15 is the lab row.
