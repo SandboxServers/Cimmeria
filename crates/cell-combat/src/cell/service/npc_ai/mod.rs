@@ -86,6 +86,7 @@ pub use cimmeria_cell_world::cell::service::npc_ai::detectors;
 mod dispatch;
 mod facing_gate;
 mod fight;
+mod fight_warn;
 // Public (hidden) only for the NA23 blind-slot guard in
 // `cimmeria-services`' `service::tests::npc_ai_cover_peek`, which drives
 // `blind_in_slot` directly on the seeded Cellblock guards.
