@@ -17,7 +17,7 @@ NM-U03 (D-NM89) merged as #2317, TEST ONLY / NOT TESTED LIVE. Addendum 8 is plan
 
 - **Batch 1:** answered 2026-12-12 (D-NM98 (d), NM-D46b, D-NM92, D-NM93); nothing to ask.
 - **Batch 2 now:** D-NM104 (Jaffa group rules from D-NM45; J4 waits on it).
-- **Batch 3 after J1a and each item's evidence (D-NM102: a J3 lab row; D-NM111: a player re-test):** D-NM102 (hybrid fire while walking), D-NM103 (D-NM89 scope), D-NM110 (189, 143, 144), D-NM111 (Bull rally cue).
+- **Batch 3 after J1a and each item's evidence (D-NM102: a J3 lab row; D-NM111: a player re-test; D-NM103: waits for a non-Jaffa staff inventory, no packet assigned):** D-NM102 (hybrid fire while walking), D-NM103 (D-NM89 scope), D-NM110 (189, 143, 144), D-NM111 (Bull rally cue).
 - **Batch 4 after J1b and J17 (J17 is in J1a):** D-NM105 (role kits), D-NM106 (Zat, Cannon), D-NM107 (armour), D-NM108 (no voice bank).
 - **Batch 5 only if needed:** D-NM109 (cover posture client correction).
 - **Earlier, still open:** D-NM94, D-NM74, D-NM75, D-NM80, D-NM61, E08, AD5-3, OD-6, OD-9 per run, AD5-2.4.

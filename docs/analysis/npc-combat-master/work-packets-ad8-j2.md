@@ -94,7 +94,7 @@ pub(super) fn cover_band(p: &TacticalProfile, dist: f32, is_pet: bool,
   }
   ```
   Import `ability_is_beneficial` the way `crates/cell-combat/src/cell/abilities/use_ability/beneficial.rs` does. In `tactical_profile`, skip ids whose role is `Support` or `Passive`; `Unknown` counts as ranged (as today). `npc_is_ranged_only`, `npc_is_melee_only` and `choose_npc_ability*` are **not** changed.
-- **Tests:** unit cases in `tactical_profile_tests.rs` for each role. Detector test in `detector_tests/cover_band.rs`: `a_melee_npc_with_a_heal_asks_for_no_cover`: no nodes, NPC knows 710 and a test def 9001 (`is_ranged: true`, `type_id: AbilityType::Heal`, with an effect that `ability_is_beneficial` accepts; see `use_ability/beneficial.rs`), player at [8, 0, 0]. Assert zero `no_cover` rows. Revert (undo the J23 role change only, keep J22): the heal makes the NPC Hybrid, ranged intent at 8 m, one `no_cover` row.
+- **Tests:** unit cases in `tactical_profile_tests.rs` for each role. Detector test in `detector_tests/cover_band.rs`: `a_melee_npc_with_a_heal_asks_for_no_cover`: no nodes, NPC knows 710 and a test def 9001 (`is_ranged: true`, `type_id: AbilityType::Heal`, with an effect that `ability_is_beneficial` accepts; see `crates/entity/src/abilities/beneficial.rs`, which defines it), player at [8, 0, 0]. Assert zero `no_cover` rows. Revert (undo the J23 role change only, keep J22): the heal makes the NPC Hybrid, ranged intent at 8 m, one `no_cover` row.
 - **Checks:** R3 filters `tactical_profile`, `cover_band`, then the full crate. Report `NM-J23-coder.md`.
 
 ## 5. NM-J24 Per-body turn profile, values unchanged (re-spec of NM-U17, D-NM91)

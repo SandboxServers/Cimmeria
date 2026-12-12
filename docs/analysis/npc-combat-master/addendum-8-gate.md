@@ -131,6 +131,6 @@ Settled and not reopened: D-NM89 (melee only inside reach), D-NM91 (per-body tur
 |---|---|---|
 | 1 | none: D-NM98 (d), NM-D46b, D-NM92, D-NM93 answered 2026-12-12 (§ 2) | — |
 | 2 | D-NM104 | now: the evidence is the existing spec; J4 waits on it |
-| 3 | D-NM102, D-NM103, D-NM110, D-NM111 | after J11, J13, J14 merge (J1a); D-NM102 also needs one J3 lab row, D-NM111 a player re-test |
+| 3 | D-NM102, D-NM103, D-NM110, D-NM111 | after J11, J13, J14 merge (J1a); D-NM102 also needs one J3 lab row, D-NM111 a player re-test, and D-NM103 waits until a packet inventories the non-Jaffa staff templates (none is assigned) |
 | 4 | D-NM105, D-NM106, D-NM107, D-NM108 | after J15-J18 merge (J1b, J17) |
 | 5 | D-NM109 | only if a J3 lab row shows the need |

@@ -2,7 +2,7 @@
 
 The plan for Addendum 8. Section map and conflicts: [addendum-8-disposition.md](addendum-8-disposition.md). Decisions: [addendum-8-gate.md](addendum-8-gate.md). Registry: [registry/jaffa-master-registry.md](registry/jaffa-master-registry.md). This file holds the waves, the rules, the shared contract, and the J0 and J1 packets. The J2 code packets are in [work-packets-ad8-j2.md](work-packets-ad8-j2.md).
 
-Ids: `NM-J<phase><n>`. Worktrees: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/j<phase>-<id> nm-<id>` (ops creates them). `mk-worktree.ps1` always branches from `origin/main`, so a stacked packet (J22, J23, J25, J27) gets its worktree from its parent branch (`git worktree add -b <branch> <path> <parent-branch>`) or starts only after the parent PR merges. Reports: `<worktree>\.claude\reports\npc-combat-master\<packet>-<role>.md`. Baseline: main `bba7606c0`.
+Ids: `NM-J<phase><n>`. Worktrees: `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/j<phase>-<id> nm-<id>` (ops creates them). `mk-worktree.ps1` always branches from `origin/main`, so a stacked packet (J22, J23, J25, J27) gets its worktree from its parent branch (`git worktree add -b <branch> <path> <parent-branch>` under `.claude/worktrees/`, then junction `external/` to the main checkout's `external/` as `mk-worktree.ps1` does) or starts only after the parent PR merges. Reports: `<worktree>\.claude\reports\npc-combat-master\<packet>-<role>.md`. Baseline: main `bba7606c0`.
 
 ## 1. Waves, PR mode, merge order
 
