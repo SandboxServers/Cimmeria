@@ -86,8 +86,8 @@ Human body sets were not opened (UNRESOLVED; the BodySetList implies they
 carry the same sockets).
 
 Cannon 2A-5A: `SkeletalMesh = None` (ORIGINAL CLIENT VERIFIED, confirming the
-addendum). The seed rows for `WP-Jaffa.WP_JaffaCannon_2A` .. `5A` in
-`body_components.sql` also carry empty slot and mesh arrays (CURRENT
+addendum). All 40 Zat and Cannon rows in `body_components.sql` carry empty slot and
+mesh arrays, so the seed holds none of the mesh and socket data above (CURRENT
 CIMMERIA IMPLEMENTATION). Cannon 1A's only mesh is the plain staff mesh:
 the client has no distinct cannon mesh in `WP-Jaffa.upk`.
 
@@ -175,7 +175,7 @@ Two separate answers (ORIGINAL CLIENT VERIFIED):
 
 - The Zat Sing KD reuses the staff's muzzle-flash particle system,
   `Jaffa.WFX-SerpentStaffMuzzleFlash`. `VFX-Weapons.upk` contains
-  `WFX-SecurityZatMuzzleFlash` (97805), `WFX-TerrorZatMuzzleFlash`,
+  `WFX-SecurityZatMuzzleFlash`, `WFX-TerrorZatMuzzleFlash`,
   `WFX-TrainingZatMuzzleFlash` and `WFX-ZaTarcMuzzleFlash`, none referenced
   by any KD in `KD_WP-Jaffa`.
 - The attach point is not the staff's. The Sing script attaches at bone
@@ -205,7 +205,9 @@ has 40 rows for these components (35 Zat, 5 Cannon). One item uses a Zat
 component: item 3904 (a Sonic-damage Zat) with visual component
 `WP-Jaffa.WP_Zat_Elec_1A`. That item's element differs from its component's
 (Elec sound and `xShocked` reaction for a Sonic weapon). The seed is Project
-Giza's reconstruction, not original data.
+Giza's reconstruction, not original data. No entity template in `db/resources` references a Zat
+or Cannon component, so Jaffa templates 82, 92, 143, 144 and 189 carry none
+(CURRENT CIMMERIA IMPLEMENTATION).
 
 ## 7. Defect candidates
 
@@ -250,10 +252,15 @@ LIVE.
 - Q6, staff muzzle: ORIGINAL CLIENT VERIFIED. The Zat reuses the staff's
   muzzle-flash particle system but attaches it at its own mesh's `Muzzle`
   bone, not the staff's.
-- Q7, assignable variants: STRONGLY INFERRED. All 35 Zat, with Fire 1A and
-  Radiation 2A flagged; Cannon 1A only (it renders as a staff); Cannon 2A-5A
+- Q7, assignable variants: STRONGLY INFERRED. 33 of 35 Zat are complete; Zat
+  Radiation 2A is ranged-only (melee slot duplicated); Zat Fire 1A has an
+  empty socket (defect candidate, effect NOT TESTED LIVE); Cannon 1A only (it
+  renders as a staff); Cannon 2A-5A
   are not assignable. RECOMMENDED input to D-NM106: assign by element, not by
   letter.
+- Q8, 1A-5A as level brackets: STRONGLY INFERRED (Addendum 8 § 13). Nothing in the
+  components or KDs scales with 1A-5A; the letter changes only the sound path,
+  the mesh follows the element.
 
 ## What this does not settle
 
@@ -266,4 +273,4 @@ LIVE.
 - Which Jaffa templates should carry a Zat or Cannon: OWNER DECISION
   (D-NM106). The original server's assignment is unknown.
 - The Zat tooltip versus effect disagreement (item 1414 against effect
-  1698, historical-evidence row 22): not examined here.
+  1698, historical-evidence row 23): not examined here.
