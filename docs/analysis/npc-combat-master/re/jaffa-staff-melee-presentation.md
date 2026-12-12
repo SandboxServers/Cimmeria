@@ -4,13 +4,15 @@ Packet NM-J12. Research only, from the local client copy; no code changes, no li
 
 ## Sources and hashes
 
-Client root is the local cooked tree (`...\SGWGame\CookedPC`). Each package was copied to a temp folder and the copy parsed; the copy's SHA-256 matched the source.
+Client paths are relative to the client root, as in [nm-j02-build-identity.md](../worknotes/nm-j02-build-identity.md). Each package was copied to a temp folder and the copy parsed; the copy's SHA-256 matched the source.
 
 | Source | Size (bytes) | SHA-256 |
 |---|---|---|
-| `CookedPC\Packages\Character\KD_WP-Jaffa.upk` | 254078 | `3CF58B12160CFA8321B7437C5E0CA70591ECA6A61655C668DA39D3F715700ECC` |
-| `CookedPC\Packages\Character\WP-Jaffa.upk` | 6877741 | `22123B123D762304E918A160F85B2CF1369AFC5AB57806DC91161E1B042BDC2F` |
-| `CookedPC\Packages\KIS-abilities_human.upk` | 5788178 | `EEA0AD485F0B7D3D5734B78B6E02CC303416DB1A95323785EC0F8EBA543C7971` |
+| `SGWGame\CookedPC\Packages\Character\KD_WP-Jaffa.upk` | 254078 | `3CF58B12160CFA8321B7437C5E0CA70591ECA6A61655C668DA39D3F715700ECC` |
+| `SGWGame\CookedPC\Packages\Character\WP-Jaffa.upk` | 6877741 | `22123B123D762304E918A160F85B2CF1369AFC5AB57806DC91161E1B042BDC2F` |
+| `SGWGame\CookedPC\Packages\KIS-abilities_human.upk` | 5788178 | `EEA0AD485F0B7D3D5734B78B6E02CC303416DB1A95323785EC0F8EBA543C7971` |
+
+Every client hash above equals the row for the same file in [../worknotes/nm-j02-build-identity.md](../worknotes/nm-j02-build-identity.md).
 
 Repo sources (worktree at `93fd81794`):
 

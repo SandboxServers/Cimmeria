@@ -28,6 +28,8 @@ relative to the client root; hashes are SHA-256 of the original.
 | `crates/resources/src/base/sequence_overrides.rs` 3154 | repo | - | `pfxDart` catalogue override |
 | `crates/cell-combat/src/cell/abilities/use_ability/` (`sequence.rs`, `npc_weapon_nvps.rs`, `warmup/mod.rs`, `projectile_travel.rs`) and `damage_apply/hit_sequence.rs` | repo | - | what the server sends, and when |
 
+Every client hash above equals the row for the same file in [../worknotes/nm-j02-build-identity.md](../worknotes/nm-j02-build-identity.md).
+
 Export numbers are 1-based. Parsing used `tools/upk_parser.py` and
 `tools/kismet_extractor.py` as libraries, with throwaway walkers outside git.
 
@@ -200,10 +202,12 @@ ORIGINAL CLIENT VERIFIED (static props) unless marked.
   `SGWAnim_MaskChooser` (527) with two choices, `Idle` (node 138, `Idle1`,
   looping) and `Transistion` (spelled so in the asset). The second is
   `SGWAnim_TransitionByStance` 529:
-  - stance Combat 1 -> 2 with Weapon 3 plays `OtoC`;
-  - Combat 2 -> 1 with Weapon 3 plays `CtoO`.
-  STRONGLY INFERRED: O/C stand for out-of-combat and combat, not open and
-  closed. Weapon 3 matches the body component's `Weapon = 3`.
+  - stance Combat 1 -> 2 with Weapon 3 plays `OtoC`; Combat 2 -> 1 with Weapon 3
+  plays `CtoO`. UNRESOLVED: NM-J11 (`jaffa-weapon-mode.md`, Q4) reads Combat 1 as
+  in combat and 2 as out of combat, so the direction of these two entries does
+  not match the reading O = out of combat, C = combat. Either the letters mean
+  something else (open, closed) or the entries are reversed; the clip data below
+  is not enough to tell. Weapon 3 matches the body component's `Weapon = 3`.
 - These clips play on the weapon mesh, not on the character. Neither
   transition changes the attach socket or the left-hand node; placement is
   the same before and after.
@@ -225,8 +229,10 @@ ORIGINAL CLIENT VERIFIED (static props) unless marked.
   Out of scope for 584.
 - CURRENT CIMMERIA IMPLEMENTATION. The server announces `BSF_InCombat` on a
   fighting NPC before its first shot (`tests/npc_ai/combat_stance.rs`).
-  UNRESOLVED: whether the client maps that flag to the AnimTree's `Combat`
-  stance byte that drives `OtoC`.
+  ORIGINAL CLIENT VERIFIED (NM-J11 Q4, [jaffa-weapon-mode.md](jaffa-weapon-mode.md)):
+  `BSF_InCombat` sets the pawn's Combat stance byte (`pawn+0x3D0`: 1 in combat,
+  2 out). UNRESOLVED: that weapon AnimTree 406 reads that byte for `OtoC`/`CtoO`,
+  and the entry direction (see above).
 
 ## 7. Defect candidates (duplicate projectile, damage or impact)
 
@@ -281,7 +287,8 @@ None of these is a confirmed cause; each is a candidate.
   lookup order for `BoneName`. Resolves with a decompile of the class's
   activation in `SGW.exe` (Ghidra).
 - Which AnimSets the client binds to the weapon mesh at run time, and whether
-  `BSF_InCombat` drives the AnimTree `Combat` stance byte. Resolves with a
+  weapon AnimTree 406 reads the `Combat` stance byte (`BSF_InCombat` sets it:
+  NM-J11). Resolves with a
   decompile of the body-socket attach path, or a client observation.
 - Whether the client draws the bolt and the 0.222 s impact as computed here.
   Needs a lab observation of a Jaffa 584 shot (not in scope: no live client).

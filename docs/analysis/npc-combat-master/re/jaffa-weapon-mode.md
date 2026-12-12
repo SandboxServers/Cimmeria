@@ -12,6 +12,8 @@
 | `SGWGame\CookedPC\Packages\Character\JF_Animation.upk` | `4F8BF58715A2CA29413A62D8AA2A9F792E626B04CABBD006297FE5AD5600C6FC` | copy, same |
 | Prior notes read first | [player-melee-path.md](player-melee-path.md) 3c and Cause 4; [nm-d09a-smg-stance.md](../worknotes/nm-d09a-smg-stance.md); [humanoid-turn-in-place.md](humanoid-turn-in-place.md); [NX-07.md](../../npc-combat-v1-1/worknotes/NX-07.md); [creature-animation-path.md](../../../reverse-engineering/findings/creature-animation-path.md) (U1-U9); [npc-ranged-weapon-fx-native.md](../../../reverse-engineering/findings/npc-ranged-weapon-fx-native.md); [reference-npc-presentation.md](../../../reverse-engineering/findings/reference-npc-presentation.md); [client-method-dispatch-table.md](../../../protocol/client-method-dispatch-table.md) row 22 | repo |
 
+Every client hash above equals the row for the same file in [../worknotes/nm-j02-build-identity.md](../worknotes/nm-j02-build-identity.md).
+
 Client paths are relative to the client root. Export numbers below are 0-based parser indices; the spec's "586/587" are the same two exports 1-based. **TEST ONLY / NOT TESTED LIVE:** this is a static read. Nothing here was seen in a running client.
 
 ## What the prior notes already had
@@ -78,7 +80,7 @@ Exhaustive Ghidra cross-references, ORIGINAL CLIENT VERIFIED:
 **Other inputs to the StaffMelee/StaffRanged choice** (ORIGINAL CLIENT VERIFIED unless marked):
 
 - **BSF_InCombat.** It sets `0x3D0` (1 in combat, 2 out) and triggers a re-filter, which also recomputes `0x3D1` from distance. Both Staff rows have `Combat = 0` (wildcard), so the combat bit itself does not choose between them. It only adds or drops `Relaxed {2,0,0}` and `Hand2Hand {1,0,4}`.
-- **Weapon or appearance.** `FUN_00ec0840` writes `0x3D2` from the appearance proxy `+0x34`; when that is 0 it defaults to 4 (log text "defaulting to WEAP_Melee"). It then re-filters. The Staff rows match only when `0x3D2 = 3`. What value a staff Jaffa's appearance produces is still U9 (UNRESOLVED).
+- **Weapon or appearance.** `FUN_00ec0840` writes `0x3D2` from the appearance proxy `+0x34`; when that is 0 it defaults to 4 (log text "defaulting to WEAP_Melee"). It then re-filters. The Staff rows match only when `0x3D2 = 3`. What value a staff Jaffa's appearance produces is still U9 (UNRESOLVED). NM-J13 section 1: body component `WP_Staff_Plasma_4A` carries `Weapon = 3` ([jaffa-staff-ranged-presentation.md](jaffa-staff-ranged-presentation.md)), which is the likely source of the appearance byte; the proxy-to-byte path is still not traced (STRONGLY INFERRED).
 - **Sequence.** A sequence target sets `pawn+0x3B0`, which wakes the poll. The link to onSequence is STRONGLY INFERRED (see Q1).
 - **The tree branch.** BlendByPosture `FUN_00e92350` reads `0x3D2`: case 3 picks child 3 when `0x3D1 == 1` and child 4 otherwise. So the tree branch, as well as the AnimSet filter, follows MeleeDistance.
 
@@ -160,7 +162,7 @@ All of this is RECOMMENDED for NM-J26, not decided. The server change itself is 
 
 ## What this does not settle
 
-- Whether a staff Jaffa's appearance actually yields `pawn+0x3D2 = 3` (U9). If it does not, neither Staff row matches and this whole route is moot. UNRESOLVED.
+- Whether a staff Jaffa's appearance actually yields `pawn+0x3D2 = 3` (U9). If it does not, neither Staff row matches and this whole route is moot. UNRESOLVED. NM-J13 section 1: body component `WP_Staff_Plasma_4A` carries `Weapon = 3` ([jaffa-staff-ranged-presentation.md](jaffa-staff-ranged-presentation.md)), which is the likely source of the appearance byte; the proxy-to-byte path is still not traced (STRONGLY INFERRED).
 - Whether the onSequence TargetID is the input to `pawn+0x3B0`. It no longer decides whether the poll runs for a fighting NPC, because method 16 sets `pawn+0x3AC` on aggro (see feed item 4). STRONGLY INFERRED only.
 - Whether the server's swing check adds the target's body radius (the NPC side is centre-based, `npc_ai/melee_reach.rs:14`), unlike the client's centre-to-centre test. The exact integer to send depends on it. UNRESOLVED.
 - How JaffaAnimTree weights `TransitionPlayer`, and where `+0x128` (the pawn) is set. The visible result of the transition was not traced.

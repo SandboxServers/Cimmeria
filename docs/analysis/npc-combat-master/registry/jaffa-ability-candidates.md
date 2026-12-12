@@ -15,6 +15,8 @@ Client root: the local QA client copy `Stargate Worlds-QA\Working`. Read-only; e
 | `SGWGame\CookedPC\Packages\KIS-abilities_human.upk` | 5,788,178 | `EEA0AD485F0B7D3D5734B78B6E02CC303416DB1A95323785EC0F8EBA543C7971` |
 | `SGWGame\CookedPC\Packages\Character\PFX-abilities.upk` | 63,670,695 | `5D1C3D43529CCC786D6C763C95335466E2EF9D1EF22C870215BC1F06C8345F0E` |
 
+Every client hash above equals the row for the same file in [../worknotes/nm-j02-build-identity.md](../worknotes/nm-j02-build-identity.md).
+
 | Repo source (at `93fd81794`) | Used for |
 |---|---|
 | `db/resources/Abilities/Seed/abilities.sql` (lines in the tables) | ability rows |
@@ -30,6 +32,7 @@ Neither read-first note covers these 17 abilities beyond 1652 and 1654 (pet sets
 
 ## Decoding keys
 
+- **Export numbers.** `KD_WP-Jaffa` numbers in square brackets are 0-based `upk_parser` indexes (the 1-based number is one higher: [467] is export 468 in [../re/jaffa-staff-ranged-presentation.md](../re/jaffa-staff-ranged-presentation.md)).
 - `EAbilityFlags` values seen: **21** = WeaponBar 1 + UseWeaponRange 4 + Response 16. **117** = 21 + PetToggled 32 + PetTrained 64. **84** = UseWeaponRange + Response + PetTrained. **273** = WeaponBar + Response + ForceStanding 256. **1557** = 21 + DoNotActivate_AutoCycle 512 + Deactivate_AutoCycle 1024. **0** = none (ORIGINAL CLIENT VERIFIED enum names via the shipped `.def` enum; values on rows are EARLIEST LEGACY DATA).
 - `ETargetType`: 1 Self, 2 Target, 3 Ground.
 - `EEffectFlag` values seen: 512 SequenceOnStart; 64 SequenceOnFinish; 70 = 64 + ClearOnDeath 4 + Offline_Time_Counts 2; 21 = Beneficial 1 + ClearOnDeath + DontUseQR 16. Also 4194304 CalculateQRFromTarget (effect 2140 only).
@@ -40,9 +43,9 @@ Neither read-first note covers these 17 abilities beyond 1652 and 1654 (pet sets
 
 ## Facts that hold for all 17
 
-- Every candidate effect has `event_set_id` NULL and `script_name` NULL (EARLIEST LEGACY DATA). Presentation comes from the ability's own `event_set_id`, or from a per-template override row in `npc_ability_presentation` (`template_id`, `ability_id`, `event_set_id`; CURRENT CIMMERIA IMPLEMENTATION, `presentation.rs:18-51`). No override row exists for any of the 17 abilities or any Jaffa template today.
+- Every candidate effect has `event_set_id` NULL and `script_name` NULL (EARLIEST LEGACY DATA). Presentation comes from the ability's own `event_set_id`, or from a per-template override row in `npc_ability_presentation` (`template_id`, `ability_id`, `event_set_id`; CURRENT CIMMERIA IMPLEMENTATION, `presentation.rs:18-51`). No override row exists for any of the 17 abilities. The only Jaffa override rows are `(34, 584, 1644)`, `(1380, 584, 1644)` and `(1381, 584, 1644)` (`npc_ability_presentation.sql:45-47`; set 1644 swaps sequence 3 for 3154, see [../re/jaffa-staff-ranged-presentation.md](../re/jaffa-staff-ranged-presentation.md) section 4).
 - Only five candidates have an event set: 1482, 1652, 1691, 1695 and 1833, all **event set 3** "Generic single-shot weapon use (channelable)" (EARLIEST LEGACY DATA). Set 3 resolves to `KIS-abilities_human.KIS-SA_Sing_Source` (sequences 3, 2182, 2617, 2618, 2619) plus `KIS-SA_Effect_Source` (2969) per reference-npc-presentation.md. The other twelve have no event set: by the H11 rule they would play nothing (CURRENT CIMMERIA IMPLEMENTATION, `use_ability/sequence.rs:205-219`; the seed comment `ability_sets.sql:26-28` still cites the old `handle.rs:524`).
-- With set 3 on a staff Jaffa, the animation and sound come from the wearer's weapon Kismet, `KD_WP-Jaffa` [467] `JF-Sing_Staff_Plasma_4A`, sound `staff_plasma_4a/atk/sing`, hits [76], [155], [232], [310], [388] (ORIGINAL CLIENT VERIFIED for ability 584, `sound-inventory.md:69-71`). That the same KD entry serves 1482/1652/1691/1695 is STRONGLY INFERRED: set 3 is weapon-generic, so they would look and sound exactly like the auto-attack.
+- With set 3 on a staff Jaffa, the animation and sound come from the wearer's weapon Kismet, `KD_WP-Jaffa` [467] `JF-Sing_Staff_Plasma_4A`, sound `staff_plasma_4a/atk/sing`, hits [76], [155], [232], [310], [388] (ORIGINAL CLIENT VERIFIED for ability 584, `sound-inventory.md:69-71`). That the same KD entry serves 1482/1652/1691/1695 is STRONGLY INFERRED: set 3 is weapon-generic, so they would play the same muzzle flash, recoil and fire sound as the auto-attack but, without the `pfxDart` override that set 1644 gives 584 on templates 34, 1380 and 1381, no visible bolt (NM-J13 section 4; STRONGLY INFERRED, NOT TESTED LIVE).
 - `KIS-SA_Sing_Source_Ground` exists in `KIS-abilities_human` (export 2618) but no candidate's event set uses it (ORIGINAL CLIENT VERIFIED asset; usage EARLIEST LEGACY DATA). Ground-target 1482 therefore uses the plain single-shot template.
 - Seed comment drift: `ability_sets.sql:29-30` says 1482 has a NULL `event_set_id` and that only 35 rows have one. The 1482 row has carried `event_set_id = 3` since the 2026-03-02 schema split (`git blame` → `4b8dea9f2`), and 260 rows have a non-NULL value today. The comment is stale; R9 forbids fixing it here (open item O6).
 - No candidate is in any ability set except 1652 (set 351) and 1654 (set 352). Sequence ids 1724, 2327, 2329 and 2330 also exist in `sequences.sql`; they are id collisions, unrelated to these abilities.
@@ -82,13 +85,13 @@ Player access (EARLIEST LEGACY DATA): 1482 is a Sholva (Heritage, L10, prereq 14
 
 | Id | Event set / Kismet | Animation and audio | VFX | Interrupt | Counterplay | Role (PROPOSAL) |
 |---|---|---|---|---|---|---|
-| 1482 | 3 / `KIS-SA_Sing_Source` | staff sing clip and `staff_plasma_4a/atk/sing` via `KD_WP-Jaffa` [467] (STRONGLY INFERRED) | effect 1778 "Explosion VFX" has no event set: none sent. Name match `PFX-BlastRadius5m..40m` | 2 s warmup (movement, LOS, range, death) | leave the radius during the 2 s warmup | **heavy** (AE denial; only candidate with real damage values and a presentation) |
+| 1482 | 3 / `KIS-SA_Sing_Source` | staff sing clip and `staff_plasma_4a/atk/sing` via `KD_WP-Jaffa` [467] (STRONGLY INFERRED); no bolt without a per-template set 1644 style override | effect 1778 "Explosion VFX" has no event set: none sent. Name match `PFX-BlastRadius5m..40m` | 2 s warmup (movement, LOS, range, death) | leave the radius during the 2 s warmup | **heavy** (AE denial; only candidate with real damage values and a presentation) |
 | 1652 | 3 / `KIS-SA_Sing_Source` | as 1482 | none | none (no warmup) | none specific | **not for the ladder**: a PetTrained, PetToggled pet command already in pet set 351; an NPC copy would need its own row. Fallback soldier |
 | 1654 | none | none | none | none | none | **not for the ladder** (pet command, set 352, no presentation) |
 | 1676 | none (event set 308 "Leadership ability" exists, unwired) | none today; set 308 → sequence 392 would carry `sfx1 abil_hum/unique/Leadership` (EARLIEST LEGACY DATA, unwired) | 308 → sequence 392 `KIS-SA_Effect_Target`, pfx1 `PFX-abilities.PFX-leadership`; also `PFX-LeadershipAOE_med` and the `PFX-LeadershipAOE_med_BC` body component on BS_JaffaMale/BS_JaffaFemale | 2 s warmup | kill or interrupt the buffer first | **captain** (group buff, High threat) |
 | 1679 | none | none | none | none | none | not proposed (mission one-off, no presentation, no damage values) |
-| 1691 | 3 / `KIS-SA_Sing_Source` | as 1482 | none | channel: 5 × 0.8 s; Cimmeria cancels a channel on caster movement | break line of sight, or close in to force movement | **ranged specialist** |
-| 1695 | 3 / `KIS-SA_Sing_Source` | as 1482 | none | as 1691 | as 1691 | **elite** (same shape as 1691; name suggests a stronger variant, numbers equal) |
+| 1691 | 3 / `KIS-SA_Sing_Source` | as 1482; no bolt without a per-template set 1644 style override | none | channel: 5 × 0.8 s; Cimmeria cancels a channel on caster movement | break line of sight, or close in to force movement | **ranged specialist** |
+| 1695 | 3 / `KIS-SA_Sing_Source` | as 1482; no bolt without a per-template set 1644 style override | none | as 1691 | as 1691 | **elite** (same shape as 1691; name suggests a stronger variant, numbers equal) |
 | 1724 | none (event set 623 "Intimidate ability target" exists, unwired) | none today; set 623 → sequence 1164 would carry `sfx1 abil_hum/unique/intimidationE` (EARLIEST LEGACY DATA, unwired) | 623 → sequence 1164 `KIS-SA_Effect_Target`, pfx1 `PFX-abilities.PFX-IntimidateTarget`; also `PFX-Intimidate`, `PFX-attentionFear`, `PFX-PriorityStateFear*` | none (instant) | Mental Resist effect 2726 suggests a resist check: UNRESOLVED | **officer** (45 s fear, taunt 100) |
 | 1833 | 3 / `KIS-SA_Sing_Source` | resolves through the wearer's shotgun KD, not the staff | none | channel 2 × 1.5 s | as 1691 | **not for staff Jaffa**: needs `ITEM_Shotgun`. Fits a shotgun-armed human |
 | 1859 | none | none | none | none | none | not proposed (no presentation) |
@@ -106,7 +109,7 @@ Twelve of the seventeen would be invisible on the client today: no event set, so
 
 ORIGINAL CLIENT VERIFIED (parsed from the copy, `KIS-abilities_jaffa.upk` above):
 
-- Package shape: 150 names, 35 imports, 123 exports, uncompressed. Export 1 is an ObjectRedirector `Test`. Top-level sequences: `Death` (56), `KIS-death` (61) and `KIS-reload` (62); the last two are 12-byte empty stubs.
+- Package shape: 150 names, 35 imports, 123 exports, uncompressed. Export numbers in this section are 1-based: `upk_parser` prints the first export as index 0, so Export 1 is its `[0]` ObjectRedirector `Test`. Top-level sequences: `Death` (56), `KIS-death` (61) and `KIS-reload` (62); the last two are 12-byte empty stubs.
 - `Death` (56) holds 11 objects: `SeqEvent_EntityDeath` (47), `SeqEvent_ActionBegin` (44), `SeqEvent_ActionInterrupt` (46), `SeqEvent_ActionEnd` (45), two sub-sequences `KIS-Sub-AbilityTemplate_0` (57) and `KIS-Sub-AbilityTemplate_4` (59), both with `ObjComment` "seq version - 000", two `SeqVar_Bool` (74, 75, both true), a `SeqVar_Object` (121), and `SeqVar_Name` (118) with `NameValue` `sDeath`.
 - Each template copy holds the generic sub-ability graph: Delay, Destroy, FinishSequence, six Gates, GetDistance, MathOperations, PlayBIE, PlayOneShot, two PlayRecoil, PlaySound, SetFloat, CompareBool and a `Speed_Sound_Delay_0` sub-sequence (58, 60). That spelling is why `sound-propagation.md:70` finds no `SpeedSoundDelay` name here: the two notes agree.
 - **Export 40** = `SeqAct_SpawnEmitter` in `KIS-Sub-AbilityTemplate_0`: `ParticleSystem` = import -35 `PFX-abilities.PFX-leadership`, `BoneName` `Origin`, `RelativeOffset` (0, 0, 120), `RelativeRotation` (0, 16384, 0), hard-attached.
@@ -128,7 +131,7 @@ Reachability: no seed row references any `KIS-abilities_jaffa.*` sequence (refer
 - Q6 VFX: no candidate binds a VFX through the seed; event sets 308 (`PFX-leadership`) and 623 (`PFX-IntimidateTarget`) exist but no ability uses them; their sequences 392 and 1164 also name the sounds `abil_hum/unique/Leadership` and `abil_hum/unique/intimidationE`. Name-matched assets are listed in Table B. ORIGINAL CLIENT VERIFIED (assets) / PROPOSAL (pairing).
 - Q7 Interrupt: warmup and channel interrupts are Cimmeria's (`interrupt.rs:25-41`), CURRENT CIMMERIA IMPLEMENTATION; the 2009 rules for these rows are UNRESOLVED.
 - Q8 Counterplay: implied by shape only (radius, cone, warmup, knockback, fear): PROPOSAL.
-- Q9 Roles: Table B. PROPOSAL. Ready without new presentation work: 1482 (heavy), 1691 (ranged specialist), 1695 (elite). Usable after an event set is chosen: 1676 (captain, set 308 is the obvious candidate), 1724 (officer, set 623), 2327/2329 (heavy), 2330/2449 (elite), 2332 (boss), 2333 (royal guard), 2445 (guard). Not for staff Jaffa: 1652, 1654 (pet commands), 1833 (shotgun), 1679, 1859 (no presentation, no data).
+- Q9 Roles: Table B. PROPOSAL. Presentation partly ready (flash and sound, no bolt without an override row): 1482 (heavy), 1691 (ranged specialist), 1695 (elite). Usable after an event set is chosen: 1676 (captain, set 308 is the obvious candidate), 1724 (officer, set 623), 2327/2329 (heavy), 2330/2449 (elite), 2332 (boss), 2333 (royal guard), 2445 (guard). Not for staff Jaffa: 1652, 1654 (pet commands), 1833 (shotgun), 1679, 1859 (no presentation, no data).
 - Q10 Exports 40/41: `SeqAct_SpawnEmitter` nodes spawning `PFX-leadership` (40) and `PFX-IntimidateTarget` (41) above the `Origin` bone, inside two copies of the generic ability template. ORIGINAL CLIENT VERIFIED.
 - Q11 Why under `Death`: a cooked scratch scaffold shared with the Goa'uld package, not death logic. STRONGLY INFERRED.
 
