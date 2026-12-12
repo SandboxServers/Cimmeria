@@ -40,7 +40,7 @@ Paths are relative to the client root (`Working`). The hash is SHA-256 of the co
 | `SGWGame\CookedPC\Packages\KIS-abilities_human.upk` | 5788178 | `EEA0AD485F0B7D3D5734B78B6E02CC303416DB1A95323785EC0F8EBA543C7971` |
 | `SGWGame\CookedPC\Packages\Character\SGWAnimTrees.upk` | 1384145 | `871F710C1B48897DE53B19CF075032764EA7D657BA44614FD7BE0122DA4C68FD` |
 
-Note on the weapJaf row: the 225 files are listed one by one, with size and hash, in the NM-J18 coder report. The set digest is SHA-256 over the sorted lines `<rel path> <bytes> <SHA-256>` joined by `\n`. The voice search (below) also read every other `.fev` in the audio tree; those files are not Jaffa evidence and are not listed.
+Note on the weapJaf row: the 225 files were listed one by one, with size and hash, in the NM-J18 coder report (not committed). The set digest is SHA-256 over the sorted lines `<rel path> <bytes> <SHA-256>` joined by `\n`. The voice search (below) also read every other `.fev` in the audio tree; those files are not Jaffa evidence and are not listed. Reproduce: ``$root = '<client root>\Working'; $l = Get-ChildItem "$root\SGWGame\Content\audio\weapJaf" -Recurse -File | ForEach-Object { '{0} {1} {2}' -f $_.FullName.Substring($root.Length + 1), $_.Length, (Get-FileHash $_.FullName -Algorithm SHA256).Hash } | Sort-Object``; then SHA-256 (UTF-8, no BOM) of ``($l -join "`n")``. The sort is Sort-Object's default (culture-sensitive); an ordinal sort gives a different digest.
 
 ## 1. Weapon banks (§ 19 "70 FEV, 140 FSB4")
 
@@ -73,7 +73,7 @@ ORIGINAL CLIENT VERIFIED (FEV event and sound-definition names).
 
 ## 2. Weapon KismetData: which event each attack uses
 
-ORIGINAL CLIENT VERIFIED (`KD_WP-Jaffa.upk`: 510 FMOD path strings across 200 ComponentKismetData exports). Each KD export binds one trigger to one event. `<W>` stands for one `Staff_<Element>_<Tier>`, `Zat_<Element>_<Tier>` or `Cannon_Plasma_<Tier>` suffix.
+ORIGINAL CLIENT VERIFIED (`KD_WP-Jaffa.upk`: 510 FMOD path strings, one on each of 510 of the 597 ComponentKismetData exports). Each KD export binds one trigger to one event. `<W>` stands for one `Staff_<Element>_<Tier>`, `Zat_<Element>_<Tier>` or `Cannon_Plasma_<Tier>` suffix.
 
 | KD export family | Event | Count | Export range | Resolves in client audio? |
 |---|---|---|---|---|
@@ -105,7 +105,7 @@ Hand (draw and holster), ORIGINAL CLIENT VERIFIED (`WP-Jaffa.upk`, 29 `AnimNotif
 | 34, on the target | hit sequences 2002-2006 | `staff_plasma_4a/atk/{hit,hitCrit,hitGlance,miss}` via the [76], [155], [232], [310], [388] set | ORIGINAL CLIENT VERIFIED (NM-C09) |
 | 34, draw and holster | weapon animation notify | `staff_plasma_4a/hand/arm`, `/away` (if that tier is among the 14 and 13) | STRONGLY INFERRED: the per-tier list was not expanded |
 | 82 Bull Jaffa, 733 (unarmed) | Seq-melee | none: `KD_WP-Jaffa` has no Hand2Hand export | ORIGINAL CLIENT VERIFIED absence (NM-C09 M11); which KD the fists item binds is NM-C09 U3 |
-| Any Zat-armed Jaffa | sing / hit / miss | `zat_<e>_<t>/atk/...` via [479]-[513] and peers | ORIGINAL CLIENT VERIFIED binding; no Zat-armed Jaffa template is confirmed in this campaign |
+| Any Zat-armed Jaffa | sing / hit / miss | `zat_<e>_<t>/atk/...` via [479]-[513] and peers | ORIGINAL CLIENT VERIFIED binding; UNRESOLVED: no seed was read for this packet, so which templates carry a Zat is not known here (NM-J15 and the roster rows own it) |
 
 ## 3. Body, stance and death events (`animSFX_avatar`)
 
