@@ -18,7 +18,7 @@ Settled and not reopened: D-NM89 (melee only inside reach), D-NM91 (per-body tur
 
 - **Question:** when NM-U63 adds more of the original music events (a reset cue, others from the original list), should each (i) be on by default behind the same server switch as the existing music, or (ii) ship off and be enabled one at a time after approval? Parts (a)-(c) (which switch, which servers, the V15 precondition) are in [addendum-7-gate.md](addendum-7-gate.md).
 - **Evidence:** D-NM95 (OWNER DECISION 2026-12-08) turned the built music on; the events exist in the original client (ORIGINAL CLIENT VERIFIED for the names, `re/` music notes).
-- **Current:** BlockedDecision; NM-U63 waits on it.
+- **Current:** ANSWERED 2026-12-12 (owner): ALL verified original music events default on, with an off switch; original assets only; no invented music. NM-U63 is unblocked once its spec is written.
 - **Recommendation (architect, not decided):** (i), behind `CIMMERIA_ENGAGE_MUSIC`.
 - **Alternatives:** (ii) one at a time.
 - **Consequences:** (i) one switch and one test per event; (ii) one approval per event.
@@ -29,13 +29,13 @@ Settled and not reopened: D-NM89 (melee only inside reach), D-NM91 (per-body tur
 
 - **Question:** which ScavDog chase correction to apply ([addendum-7-gate.md](addendum-7-gate.md) owner-ask item 6; § 6.3 and § 27 of Addendum 7; [owner-decisions.md](owner-decisions.md) item 10).
 - **Evidence:** NM-U16a (#2313) measured ScavDog 76 chasing (first step tick 15, launch tick 31/41); the tick-11 corner is UNRESOLVED ([nm-u16-rotation.md](worknotes/nm-u16-rotation.md) § (d)).
-- **Current:** BlockedDecision. Not Jaffa scope; carried so the batch stays complete.
+- **Current:** ANSWERED 2026-12-12 (owner): raise the ScavDog server speed to the run reference and fix the stale route goal; no global AI frequency change. Not Jaffa scope.
 - **Recommendation:** unchanged from the earlier gate. **Templates:** 76. **Test evidence:** TEST ONLY rows (U16a).
 
 ### 2.3 D-NM92 and D-NM93 Ashrak look and Health
 
 - **Question:** D-NM92: replace the base-part look with the documented `AR_G_Ashrak` reconstruction. D-NM93: Ashrak Health and encounter balance.
-- **Evidence and current:** NM-U10 paper; BlockedDecision ([addendum-7-gate.md](addendum-7-gate.md)). Not Jaffa scope; carried. **Packets:** NM-U11, U12.
+- **Evidence and current:** NM-U10 paper. ANSWERED 2026-12-12 (owner): investigate all four Ashrak items (underwear template, hit reaction, Health, leash) and fix what the data proves. Not Jaffa scope; carried. **Packets:** NM-U11, U12.
 
 ## 3. New owner decisions
 
@@ -129,7 +129,7 @@ Settled and not reopened: D-NM89 (melee only inside reach), D-NM91 (per-body tur
 
 | Batch | Items | Ask when |
 |---|---|---|
-| 1 | D-NM98 (d), NM-D46b, D-NM92, D-NM93 | now (unchanged questions) |
+| 1 | none: D-NM98 (d), NM-D46b, D-NM92, D-NM93 answered 2026-12-12 (§ 2) | — |
 | 2 | D-NM104 | now: the evidence is the existing spec; J4 waits on it |
 | 3 | D-NM102, D-NM103, D-NM110, D-NM111 | after J11, J13, J14 merge (J1a) |
 | 4 | D-NM105, D-NM106, D-NM107, D-NM108 | after J15-J18 merge (J1b, J17) |

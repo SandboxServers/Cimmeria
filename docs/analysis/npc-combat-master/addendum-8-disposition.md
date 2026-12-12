@@ -14,7 +14,7 @@ Baseline: main at `bba7606c0` (2026-12-12). NM-U03 (#2317, `6cc67a6e6`) and NM-U
 
 | Add. 8 § | Topic | Existing coverage | New in Addendum 8 | Disposition |
 |---|---|---|---|---|
-| 1-5 | Purpose, authority, evidence labels, non-goals | ad7 rules R1-R12; label set R8 | The faction scope (every Jaffa template, not one slice) | Adopted. The rules are in [work-packets-ad8.md § 2](work-packets-ad8.md) |
+| 1-5 | Purpose, authority, evidence labels, non-goals | ad7 rules R1-R12; label set R8 | The faction scope (every Jaffa template, not one slice) | Adopted. The rules are in [work-packets-ad8.md § 2](work-packets-ad8.md). Section 3 goes to NM-J01/J01b; section 5 goes to NM-J02. |
 | 6 | Registry: 30 fields, 11 categories | `npc/jaffa-family.md` (NM-D32, variants V1-V15), `audit/jaffa.md` (36 templates), `registry/roster-312-reconciliation.md`, C17 `registry/npc-completion.md` (239 rows, all stage 0) | One record per Jaffa template with all 30 fields; the category split; no assumption that an armour-display template fights | New [registry/jaffa-master-registry.md](registry/jaffa-master-registry.md) indexes the existing sources and links each template's C17 row. It is not a second completion table. Filled by NM-J04a/b and J1 |
 | 7A | Cover routing uses the selected ability's range | `fight.rs` passes `ability_ranges(chosen)` to `route_via_cover` (CURRENT CIMMERIA IMPLEMENTATION) | The finding | NM-J22, under ARCHITECT RULING D-NM99 |
 | 7B | `ranged_only` keeps hybrids out of the walk-to-cover fire gate | NM-B07b gate (D-NM7) | The finding. The addendum itself says "do not enable movement firing blindly" | The gate is unchanged in J2. Research in NM-J11 and NM-J13; owner call D-NM102 |
@@ -50,7 +50,7 @@ Baseline: main at `bba7606c0` (2026-12-12). NM-U03 (#2317, `6cc67a6e6`) and NM-U
 | 28 | No oscillation, path spam, reselection, target thrash; bounded scoring | `cover_cadence.rs`, `SEEK_RETRY`, `COVER_REPICK_COOLDOWN` | Oscillation by ability availability | NM-J22: intent depends on distance and kit, never on which ability is off cooldown |
 | 29 | 16-point completion contract; C17 | C17; D-NM86; D-NM96 implementation matrix | None beyond C17 | Adopted. Only J7 fills C17 cells |
 | 30 | Report fields; decision fields; "begin with J0" | ad7 report format | The report and decision field lists | Used in the gate and in every packet's report rule |
-| 31 | Closing | — | — | — |
+| 30 end | Closing lines (the source has no section 31) | — | — | — |
 
 ## 3. Conflicts and stale facts
 

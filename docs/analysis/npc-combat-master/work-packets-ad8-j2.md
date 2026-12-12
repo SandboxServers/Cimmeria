@@ -43,9 +43,9 @@ pub(super) fn cover_band(p: &TacticalProfile, dist: f32, is_pet: bool,
 - **Host:** windows. **Agent:** packet-coder. **Worktree:** `mk-worktree.ps1 npc-combat-master/j2-j21 nm-j21`. **Commit subject:** `refactor(npc): move the attack-not-fired warning out of fight.rs (NM-J21)`.
 - **Rules:** R1, R2, R3, R4 (no behaviour change: the moved tests are the proof), R5, R9, R10, R12.
 - **Code:**
-  1. New `fight_warn.rs` (at most 120 lines). Module doc: "The `attack_not_fired` WARN of the fight tick, moved out of `fight.rs` (NM-J21) so that file stays under the 700-line cap." Move from `fight.rs`, unchanged: the doc comment and `const ATTACK_NOT_FIRED_WARN_INTERVAL` (line 17-19), `fn warn_attack_not_fired` (lines 21-61, now `pub(super) fn`), and the whole `#[cfg(test)] mod tests` block (lines 634-700). In the moved tests, `use super::{warn_attack_not_fired, Duration, Instant};` still resolves once `fight_warn.rs` imports `std::time::{Duration, Instant}`, `crate::cell::space_manager::{EntityNames, SpaceManager}`.
+  1. New `fight_warn.rs` (at most 120 lines). Module doc: "The `attack_not_fired` WARN of the fight tick, moved out of `fight.rs` (NM-J21) so that file stays under the 700-line cap." Move from `fight.rs`, unchanged: the doc comment and `const ATTACK_NOT_FIRED_WARN_INTERVAL` (line 17-19), `fn warn_attack_not_fired` (lines 21-59, now `pub(super) fn`; do not move line 61, it is the doc of `npc_ai_fight`), and the whole `#[cfg(test)] mod tests` block (lines 634-700). In the moved tests, `use super::{warn_attack_not_fired, Duration, Instant};` still resolves once `fight_warn.rs` imports `std::time::{Duration, Instant}`, `crate::cell::space_manager::{EntityNames, SpaceManager}`.
   2. `mod.rs`: add `mod fight_warn;` on the line after `mod fight;`.
-  3. `fight.rs`: add `use super::fight_warn::warn_attack_not_fired;`; drop imports clippy reports unused (`Duration` may still be needed by `AI_LAUNCH_FAILURE_RETRY_DELAY`; it is written `std::time::Duration` there, so check).
+  3. `fight.rs`: add `use super::fight_warn::warn_attack_not_fired;`; delete line 6 `use std::time::{Duration, Instant};` entirely; change line 11 to `use crate::cell::space_manager::SpaceManager;` (drop `EntityNames`); keep `std::time::Duration` at the `AI_LAUNCH_FAILURE_RETRY_DELAY` const as written.
 - **Checks:** R3 with filter `fight` then the full `-p cimmeria-cell-combat` nextest. `fight.rs` ends at about 595 lines; report the count.
 - **Docs:** none. Report `NM-J21-coder.md`.
 
@@ -94,7 +94,7 @@ pub(super) fn cover_band(p: &TacticalProfile, dist: f32, is_pet: bool,
   }
   ```
   Import `AbilityType` and `ability_is_beneficial` the way `crates/cell-combat/src/cell/abilities/use_ability/beneficial.rs` does. In `tactical_profile`, skip ids whose role is `Support` or `Passive`; `Unknown` counts as ranged (as today). `npc_is_ranged_only`, `npc_is_melee_only` and `choose_npc_ability*` are **not** changed.
-- **Tests:** unit cases in `tactical_profile_tests.rs` for each role. Detector test in `detector_tests/cover_band.rs`: `a_melee_npc_with_a_heal_asks_for_no_cover`: no nodes, NPC knows 710 and a test def 9001 (`is_ranged: true`, `type_id: AbilityType::Heal`, no effects), player at [8, 0, 0]. Assert zero `no_cover` rows. Revert (J22 only): the heal makes the NPC Hybrid, ranged intent at 8 m, one `no_cover` row.
+- **Tests:** unit cases in `tactical_profile_tests.rs` for each role. Detector test in `detector_tests/cover_band.rs`: `a_melee_npc_with_a_heal_asks_for_no_cover`: no nodes, NPC knows 710 and a test def 9001 (`is_ranged: true`, `type_id: AbilityType::Heal`, no effects), player at [8, 0, 0]. Assert zero `no_cover` rows. Revert (undo the J23 role change only, keep J22): the heal makes the NPC Hybrid, ranged intent at 8 m, one `no_cover` row.
 - **Checks:** R3 filters `tactical_profile`, `cover_band`, then the full crate. Report `NM-J23-coder.md`.
 
 ## 5. NM-J24 Per-body turn profile, values unchanged (re-spec of NM-U17, D-NM91)

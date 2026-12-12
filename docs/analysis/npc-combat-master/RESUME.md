@@ -15,7 +15,7 @@ NM-U03 (D-NM89) merged as #2317, TEST ONLY / NOT TESTED LIVE. Addendum 8 is plan
 
 ## Open owner decisions (BlockedDecision; batches in [addendum-8-gate.md § 4](addendum-8-gate.md))
 
-- **Batch 1 now:** D-NM98 (d) (blocks NM-U63), NM-D46b, D-NM92, D-NM93.
+- **Batch 1:** answered 2026-12-12 (D-NM98 (d), NM-D46b, D-NM92, D-NM93); nothing to ask.
 - **Batch 2 now:** D-NM104 (Jaffa group rules from D-NM45; J4 waits on it).
 - **Batch 3 after J1a:** D-NM102 (hybrid fire while walking), D-NM103 (D-NM89 scope), D-NM110 (189, 143, 144), D-NM111 (Bull rally cue).
 - **Batch 4 after J1b:** D-NM105 (role kits), D-NM106 (Zat, Cannon), D-NM107 (armour), D-NM108 (no voice bank).
@@ -25,7 +25,7 @@ NM-U03 (D-NM89) merged as #2317, TEST ONLY / NOT TESTED LIVE. Addendum 8 is plan
 
 ## Still open from Addendum 7
 
-- NM-U63 (D-NM98 (d)); NM-U08, U19, U22, U13, U15 at their gates; NM-L07b remainder, NM-L07c.
+- NM-U63 (D-NM98 (d) answered 2026-12-12: all verified original music events on by default, with an off switch; unblocked once its spec is written); NM-D46b and D-NM92/93 answered 2026-12-12 (ScavDog speed to the run reference and stale route goal; Ashrak investigated and fixed where the data proves it); NM-U08, U19, U22, U13, U15 at their gates; NM-L07b remainder, NM-L07c.
 - Wave A6-6 on idle slots (O06j, O06i, S04c, S04d, B16c, O06k) and the NM-S04e ruling.
 - Lab rows (V15, V16, V05-3, V06, V14, and every J3/J7 row) only with the owner's fresh yes (OD-9) and a lease.
 - D-NM95 (music default on) conflicts with D-NM44 and Lomiada's "default off"; the owner's answer stands.

@@ -11,7 +11,7 @@ Ids: `NM-J<phase><n>`. Worktrees: `pwsh tools/build-lane/mk-worktree.ps1 npc-com
 | J0 Baseline | NM-J01 (ops), J01b (conditional), J02, J04a, J04b, then J03 | **Ready now** | J01: no PR. J01b, J02, J04a, J04b: one PR each. J03: one PR | J01 first (its verdict decides J01b). J02, J04a, J04b in any order. J03 last: it records every J row and the J0 results |
 | J1a Evidence, presentation and weapon mode | NM-J11, J12, J13, J14, J17, J19 | **Ready now**; may run beside J0 and J2 | **one PR** from integration branch `npc-combat-master/j1a-research` (worktree `nm-j1a`); each packet works in its own worktree, ops merges each with `merge-noff.ps1` | any order (each writes only its own new file, plus J14's one existing registry file) |
 | J1b Evidence, catalogues | NM-J15, J16, J18 | **Ready now** | **one PR** from `npc-combat-master/j1b-research` (worktree `nm-j1b`) | any order |
-| J2 Shared foundation | NM-J21, J22, J23, J24, J25, J27 | **Ready now** (J21 first) | one PR per packet | **J21, then J22, then J27 and J23 (stack on J22), J25 (stacks on J21)**. J24 any time (touches only the turn files) |
+| J2 Shared foundation | NM-J21, J22, J23, J24, J25, J27 | **Ready now** (J21 first) | one PR per packet | **J21, then J22, then J27, J23 and J25 (stack on J22)**. J24 any time (touches only the turn files) |
 | J2b Weapon mode | NM-J26 | BlockedDependency on NM-J11 (the four answers in its § 5.1) | one PR | after J22 |
 | J3 Male and female Staff slice | presentation contract (charge to impact, one cast id, no duplicates), hit reaction, posture gating, lab V-rows | J2 and J2b merged; J11-J13 notes; lab: owner's fresh yes (OD-9) and a lease | sliced at the J2 wave boundary | — |
 | J4 Cover and group | role-aware cover weights, encounter coordinator, `mobGroup` assist | D-NM104 answered; J22 and J27 merged | sliced after D-NM104 | — |
@@ -74,7 +74,7 @@ Each wave with more than one packet gets one packet-reviewer at its boundary (ca
 - **Host:** windows. **Agent:** packet-coder (docs only). **Worktree:** `mk-worktree.ps1 npc-combat-master/j0-j02 nm-j02`. **Commit subject:** `docs(npc): build and client identity for the Jaffa campaign (NM-J02)`.
 - **Rules:** R1, R7, R7b, R8, R9, R10, R13 (read-only hashing).
 - **Read first:** `worknotes/nm-u00.md` (deployment identity, Dec 7) and the NM-U70 row in [work-packets-ad7.md](work-packets-ad7.md).
-- **Write:** new `docs/analysis/npc-combat-master/worknotes/nm-j02-build-identity.md` (at most 150 lines) with: (a) main sha at the time of writing and the last release tag with its sha (`git tag --list 'v2026-12-*' --sort=-creatordate`, `git rev-list -n1 <tag>`); (b) the client executable and every package the J1 notes will read (`SGW.exe`, `SGWAnimTrees.upk`, `WP-Jaffa*.upk`, `KD_WP-Jaffa*.upk`, `KIS-abilities_human*.upk`, `KIS-abilities_jaffa*.upk`, `BS_JaffaMale*`, `BS_JaffaFemale*`, the Jaffa FEV/FSB banks), each as `<relative path>  <size>  <SHA-256>`; (c) a "how to reproduce" line giving the command; (d) what is not known (the colo client build, the player's client build), labelled UNRESOLVED.
+- **Write:** new `docs/analysis/npc-combat-master/worknotes/nm-j02-build-identity.md` (at most 150 lines) with: (a) main sha at the time of writing and the last release tag with its sha (`git tag --list 'v2026-12-*' --sort=-creatordate`, `git rev-list -n1 <tag>`); (b) the client executable and every package the J1 notes will read (`SGW.exe`, `SGWAnimTrees.upk`, `WP-Jaffa*.upk`, `KD_WP-Jaffa*.upk`, `KIS-abilities_human*.upk`, `KIS-abilities_jaffa*.upk`, `BS_JaffaMale*`, `BS_JaffaFemale*`, the Jaffa FEV/FSB banks, plus every client file named in the Read first or Questions lines of NM-J11 to NM-J19 (open each packet and list the files; expect `JM_Animation*`, `JF_Animation*`, `AnimMap.xml`, `NPC_Jaffa*`, `KD_WP-Human*`, the armour packages, `PFX-abilities*` and `VFX-Weapons*` where those packets name them), each as `<relative path>  <size>  <SHA-256>`; (c) a "how to reproduce" line giving the command; (d) what is not known (the colo client build, the player's client build), labelled UNRESOLVED.
 - **Stop:** no client copy → write (a) and (d) only and return `done` with the note saying so.
 - Report `NM-J02-coder.md`.
 
@@ -145,7 +145,7 @@ Each J1 packet: **Host:** windows. **Agent:** game-archaeology-specialist. **Rul
 
 ### 5.8 NM-J16 Jaffa armour catalogue (wave J1b)
 
-- **Questions:** the 27 armour packages (§ 17 list) and the three material-only sets (Apophis, Horus, Morgan): components, materials, which templates use each today, which combinations exist in the original data and which would be RECONSTRUCTED. Text only: no images in git.
+- **Questions:** the 27 armour packages (§ 17 list) and the three material-only sets (Apophis, Horus, Morgan): components, materials, which templates use each today, which combinations exist in the original data and which would be RECONSTRUCTED, and the named-character components in `NPC_Jaffa*` (which templates use each, which are Jaffa-only). Text only: no images in git.
 - **Write:** `registry/jaffa-armour-catalogue.md`. Input to D-NM107.
 
 ### 5.9 NM-J18 Jaffa audio inventory (wave J1b)
