@@ -2,7 +2,7 @@
 
 ## Sources and hashes
 
-No client file was read in this packet. The client facts below come from the notes in this table, which recorded their own client hashes (prefixes repeated here from [turning-humanoid.md](../registry/turning-humanoid.md)). Repo files: SHA-256 of the file in this worktree at `93fd81794`, first 16 hex digits.
+No client file was read in this packet. The client facts below come from the notes in this table, which recorded their own client hashes (prefixes repeated here from [turning-humanoid.md](../registry/turning-humanoid.md) and [humanoid-turn-in-place.md](humanoid-turn-in-place.md)). Repo files: SHA-256 of the file in this worktree at `93fd81794`, first 16 hex digits.
 
 | Source | SHA-256 (prefix) | Used for |
 |---|---|---|
@@ -16,10 +16,13 @@ No client file was read in this packet. The client facts below come from the not
 | `crates/wire/src/mercury/aoi/mod.rs` | `48562B2287400AEC` | `pack_angle`: 256 steps per turn, rounded (lines 64-74) |
 | `crates/cell-combat/src/cell/service/npc_ai/turn_rate.rs` | `441C21F101AE829A` | `turn_toward`, `pre_turn_hold`, `facing_tick` |
 | `crates/cell/src/cell/service/ticks/npc_movement.rs` | `ED98E74D147401B2` | walking yaw goes through `turn_toward` (lines 279-281, 385-393) |
+| `crates/cell-combat/src/cell/service/npc_ai/leash/mod.rs` | `7F928CCC8B82DB35` | leash arrival yaw write (`npc.direction = dir`, lines 227-230) |
+| `crates/cell-world/src/cell/service/npc_ai/movement_stop/mod.rs` | `C1D3F3CAD9220A15` | `snap_npc_to` yaw write (`npc.direction = dir`, lines 156-158) |
+| `crates/cell-combat/src/cell/service/npc_ai/facing_gate.rs` | `CDC36FFA3530AC56` | aim gate, `AIM_RETRY_DELAY` 100 ms (line 26), `turn_toward` from `defer_until_facing` (line 125) |
 | [remote-yaw-filter.md](remote-yaw-filter.md) (NM-T01) | `09DB5A2DCAC8E180` | `SGWAvatarFilter` Input/Output formula, no render delay |
-| [humanoid-turn-in-place.md](humanoid-turn-in-place.md) (NM-T02) | `87CBED2E6406875C` | TurnInPlace accumulate, twist, clip, 30 UU/s gate |
+| [humanoid-turn-in-place.md](humanoid-turn-in-place.md) (NM-T02) | `87CBED2E6406875C` | TurnInPlace accumulate, twist, clip, 30 UU/s gate; client package hashes: `JM_Animation` `07bd23774a47f00a`, `JF_Animation` `4f8bf58715a2ca29` |
 | [movement-rotation-integration.md](movement-rotation-integration.md) (NM-T04) | `7D58BD59952C9387` | `DirDegreesPerSecond` 900, `DirTolerance` 40, BlendBySpeed bands |
-| [turning-humanoid.md](../registry/turning-humanoid.md) | `084E8E13CBDF99ED` | body sets; client package hashes: `SGWAnimTrees.upk` `871F710C1B48897D`, `HM_Animation` `062397CEAA924BAD`, `JM_Animation` `07bd23774a47f00a`, `JF_Animation` `4f8bf58715a2ca29` |
+| [turning-humanoid.md](../registry/turning-humanoid.md) | `084E8E13CBDF99ED` | body sets; client package hashes: `SGWAnimTrees.upk` `871F710C1B48897D`, `HM_Animation` `062397CEAA924BAD` |
 | [nm-u16-rotation.md](../worknotes/nm-u16-rotation.md) | `F4D14FB606D1C65C` | turn rows (a)-(d), the "step train" prediction |
 | [nm-u16-ruling.md](../worknotes/nm-u16-ruling.md) | `C8818CA593EF9D92` | ARCHITECT RULING NM-U16-R1 |
 
@@ -49,9 +52,9 @@ Send path, per 100 ms tick (`message_loop.rs`):
 | Order | Step | Yaw effect | Source |
 |---|---|---|---|
 | 1 | `run_aoi_tick` (line 107) | sends `EntityMoved` for every entity in both the previous and the current AoI of each player, with the stored `direction`. No change test; the comment leaves the diff to the base | `cell-world/.../aoi.rs` 364-382 |
-| 2 | `npc_movement_tick_scaled` (line 241) | walking: position only, then `turn_toward(leg yaw)` sets a `FacingGoal`. Leg change over 35 degrees: `pre_turn_hold` zeroes velocity and steps yaw one cap | `npc_movement.rs` 385-393; `turn_rate.rs` 109-127 |
+| 2 | `npc_movement_tick_scaled` (line 241) | walking: position only, then `turn_toward(leg yaw)` sets a `FacingGoal`. Leg change over 35 degrees: `pre_turn_hold` zeroes velocity and steps yaw one cap | `npc_movement.rs` 176-192, 385-393; `turn_rate.rs` 109-127 |
 | 3 | `facing_tick` (line 242) | steps every `FacingGoal` by one cap (0.1917 rad, about 11 degrees, 2000 rotator units); the last step is the remainder | `turn_rate.rs` 144-166 |
-| 4 | `npc_ai_tick`, every 20th tick (lines 250-252) | sets goals only (`turn_toward`); never writes yaw itself | `turn_rate.rs` 68-77 |
+| 4 | `npc_ai_tick`, every 20th tick (lines 250-252) | sets goals (`turn_toward`); the leash arrival and snap also write the spawn heading in one step, with no cap | `turn_rate.rs` 68-77; `leash/mod.rs` 227-230; `movement_stop/mod.rs` 156-158 |
 | next tick, step 1 | the new yaw goes out | | |
 
 On the base, `entity_moved` (`aoi.rs` 286-327) samples a log line and sends `build_avatar_update` to the witness **unreliable**. It does not diff, so a still NPC still gets a row every tick. The only gates are AoI membership, the pre-`onClientReady` drop (`aoi_dispatch.rs` 368) and the cinematic hold. CURRENT CIMMERIA IMPLEMENTATION.
@@ -60,8 +63,8 @@ Wire: yaw, pitch and roll are one byte each via `pack_angle` (256 steps per turn
 
 Cadences, then:
 
-- **Facing and movement tick, 100 ms**: the only places yaw changes. CURRENT CIMMERIA IMPLEMENTATION.
-- **AI tick, 2 s**: decides *to* turn (attack facing, chase target); it adds up to 2 s of latency before a turn starts, but it does not shape the turn. CURRENT CIMMERIA IMPLEMENTATION.
+- **Facing and movement tick, 100 ms**: the places yaw changes by a capped step (the leash arrival and snap change it in one step, row 4). CURRENT CIMMERIA IMPLEMENTATION.
+- **AI tick, 2 s**: decides *to* turn (attack facing, chase target); it adds up to 2 s of latency before a turn starts for a decision made on that pass; the aim gate (`facing_gate.rs`, `AIM_RETRY_DELAY` 100 ms) and the retry sweep (every tick, `message_loop.rs` 254-263) also set `turn_toward` goals on a 100 ms cadence; none of them shapes the turn. CURRENT CIMMERIA IMPLEMENTATION.
 - **Movement update to the client, 100 ms**: the same rows as the yaw. CURRENT CIMMERIA IMPLEMENTATION.
 - **After a stall**: the interval uses `MissedTickBehavior::Delay`. The movement tick covers the elapsed time (`step_scale`, up to 4 periods, NM-A25), but `facing_tick` and `pre_turn_hold` use the fixed `FACING_TICK_SECS = 0.1` and step one cap only. No rows go out during the stall. CURRENT CIMMERIA IMPLEMENTATION.
 
@@ -78,12 +81,12 @@ The filter has no rate limit of its own, so its rate is whatever the rows imply:
 | 1 | 2048 | 13,653 | -180.0 to -172.5 deg |
 | 2-8 | 2048 (1792 at row 3) | 18,000-20,470 | even |
 | 9, 14 | 1792 | about 18,770 | about 0.5 deg back-step at the next arrival |
-| 16 | 2048 | 20,290 | -6.0 to -4.3 deg |
+| 16 | 2048 | 20,290 | -15.5 to -4.3 deg |
 | 17 (last, remainder) | 768 | 11,883 | -4.3 to **+2.3 deg** (overshoot) |
 | 18 (repeat) | 0 | 3,961 | snaps back to 0, then to +2.2 deg |
 | 19 (repeat) | 0 | 1,320 | snaps back to 0, then to +0.7 deg |
 
-So the drawn turn is a ramp of about three rows (first boundary jump 3.75 deg against 1.25 deg per 60 fps frame), an even turn, and an end wobble of about 2 deg out and back twice. RECONSTRUCTED.
+So the drawn turn is a ramp of about three rows (first boundary jump 3.75 deg against 1.25 deg per 60 fps frame), an even turn, and an end wobble of about 2 deg out and back twice. RECONSTRUCTED. The three sources count differently: the visible boundary jumps last three rows (NM-T01 Q6), the rate `w` reaches within 2 percent of the cap after four to five rows (nm-u16, about 4 ticks); both RECONSTRUCTED from the same formula.
 
 **Jitter goes straight into the drawn yaw.** The drawn yaw at a row's arrival is always the previous row's yaw. If the gap before a row is `100 + j` ms, the yaw has run on for `j` ms at `w`, and snaps back by about `w * j` at the arrival:
 
@@ -113,16 +116,17 @@ None is shown to be the cause. Each row names the artefact it would produce, so 
 |---|---|---|---|---|
 | C1 | **Arrival jitter and lost rows** (Q2 table): no render delay, so every late row shows as a back-snap of `w * lateness` and a forward jump after | **stutter / step**: back-and-forth jumps of 1 to 11 degrees at row arrivals, irregular | any turn, worse on a loaded network or client | RECONSTRUCTED (mechanism ORIGINAL CLIENT VERIFIED) |
 | C2 | **Server stall**: no rows during a stall; the next row carries only one cap step (`facing_tick` ignores `step_scale`) | **overshoot then snap back** of about 11 degrees per missed tick, then a slow patch | after a slow tick (the tick-timing WARN rows) | CURRENT CIMMERIA IMPLEMENTATION (code), RECONSTRUCTED (artefact) |
-| C3 | **Pre-turn hold** (`pre_turn_hold`, D-NM55): walk stops dead, yaw turns until within 35 degrees, then the walk resumes | **pause / hold**: a stop-and-turn of about 0.6 s on a 90 degree corner (nm-u16 (b), ticks 12-16), a 1.4 s hold before a chase (nm-u16 (d)) | walk leg changes over 35 degrees, chase start | CURRENT CIMMERIA IMPLEMENTATION, TEST ONLY |
+| C3 | **Pre-turn hold** (`pre_turn_hold`, D-NM55): walk stops dead, yaw turns until within 35 degrees, then the walk resumes | **pause / hold**: a stop-and-turn of about 0.6 s on a 90 degree corner (nm-u16 (b), ticks 12-16), a 1.4 s hold before a chase is measured only for the ScavDog body 76 (nm-u16 (d), 14 hold ticks); the humanoid 1380 did not chase in that run, so its chase hold is not measured | walk leg changes over 35 degrees; chase start (humanoid not measured) | CURRENT CIMMERIA IMPLEMENTATION, TEST ONLY |
 | C4 | **Twist without leg catch-up**: a hold turns about 55-66 degrees, under the 90 degree clip threshold, so the legs stay planted and only the torso turns; when the walk starts the offset is cleared as the node blends out | **leg pop**: the legs swing into line at walk start, in the 0.2 s `BlendDownTime` | every corner the hold handles; standing turns of 90 degrees or less | STRONGLY INFERRED (NM-T02 rules); the leg swing itself RECONSTRUCTED |
 | C5 | **Crab walk after the hold**: the hold releases at up to 35 degrees heading error and the walk starts at full speed while yaw catches up over about 3 ticks | **foot slide**: the legs face 35 degrees off the path; under `DirTolerance` 40 the forward clip stays, so it reads as a diagonal slide, not a strafe | release tick of every hold; leg changes under 35 degrees while walking | CURRENT CIMMERIA IMPLEMENTATION (code), STRONGLY INFERRED (clip choice) |
 | C6 | **Turning while walking**: speed is over 30 UU/s, TurnInPlace has no weight, the whole mesh turns with the yaw | **foot slide / pivot**: the walk cycle plays while the body rotates about its root | leg changes under 35 degrees | STRONGLY INFERRED |
 | C7 | **Filter ramp and end wobble** | **overshoot**: about 2 degrees past the target, back, again (Q2 table); a slightly late start | every capped turn; dominant on short turns (a 30 degree turn is three rows, all ramp and wobble) | RECONSTRUCTED |
 | C8 | **Clip vs cap mismatch past 90 degrees**: the 0.833 s clip unwinds at about 108 deg/s; the clip fires about 0.8 s into the turn plus the one-row filter lag | **step**: the legs catch up in 90 degree jumps (one or two clips), the classic "upper body first, lower body follows" | standing turns over 90 degrees | RECONSTRUCTED from ORIGINAL CLIENT VERIFIED rules |
 | C9 | **Turn cut by movement before 90 degrees** (NM-T02 R2-timing): movement at 30 UU/s or more resets the offset | **leg pop** as C4, but mid-turn | attack facing (nm-u16 (c): yaw lands and launch on the same tick) | STRONGLY INFERRED |
-| C10 | **Byte quantization**: 7/8-byte alternation | a 0.5 degree back-step every fourth or fifth row | always | RECONSTRUCTED; small |
+| C10 | **Byte quantization**: 7/8-byte alternation | a 0.5 degree back-step about every fifth or sixth row (rows 3, 9, 14 of the 180 degree turn) | always | RECONSTRUCTED; small |
 | C11 | **The 0x4001 fold / yaw seam** (NM-T01 Q2) | a fast reverse spin for one row | a turn that crosses the decoded seam | RECONSTRUCTED; seam UNRESOLVED |
 | C12 | **One-shot attack sequences** on the TurnInPlace weight | unknown | attacks during a turn | UNRESOLVED (NM-T02 Q8 row 6) |
+| C13 | **Leash return facing snap**: the arrival or snap writes `spawn_direction` at once | **snap**: one-tick turn of up to 180 degrees, then the filter extrapolates and wobbles (Q2 table, row 1 behaviour with a large delta; a delta over about 90 degrees is folded wrongly, NM-T01 Q2) | an NPC that walked or snapped home after a leash | CURRENT CIMMERIA IMPLEMENTATION (code), RECONSTRUCTED (artefact) |
 
 ### Reconciliation with nm-u16
 
@@ -134,7 +138,7 @@ Input to the J3 V-row. One body per run (a Jaffa from the humanoid set in [turni
 
 | # | Measure | Source | Separates |
 |---|---|---|---|
-| M1 | Server row yaw byte and send time per tick for the NPC | server `wire.out.avatar_update` sampling set to every row for that entity, plus the tick-timing rows | C2 (gaps, stalls) from client-side causes |
+| M1 | Server row yaw byte and send time per tick for the NPC | the `wire.firehose.aoi_position` full row in the base world-entry log (every row, files only, with the log level that target needs; the SigNoz `wire.out.avatar_update` sample is 1 in 101 and cannot be raised per entity), plus the tick-timing rows | C2 (gaps, stalls) from client-side causes |
 | M2 | Client arrival time of each row for that entity | client receive telemetry or a packet capture at the client host | C1 (jitter, loss): the arrival gap distribution |
 | M3 | Drawn pawn yaw per rendered frame (`pawn+0xEC`) and the frame time | client telemetry (a read-only probe, not x64dbg here) | C1, C2, C7, C10: back-snaps line up with late rows, wobble size at the end |
 | M4 | Filter speed and the BlendBySpeed band per frame | client telemetry | C4-C6, C9: whether TurnInPlace had weight |
@@ -150,8 +154,8 @@ No global change to the AI frequency is proposed (Addendum 8 § 14). The turn ra
 ## Answers
 
 - **Q1:** One unreliable avatarUpdate per NPC per witness every 100 ms tick, unconditionally while in AoI, sent at the start of the tick after `facing_tick`/`pre_turn_hold` changed the yaw by one cap step (about 11 deg, one byte, 7 or 8 wire steps); the 2 s AI tick only sets goals; a stall sends nothing and then one cap step (`message_loop.rs` 107, 241-252; `cell-world aoi.rs` 364-382; `base aoi.rs` 286-327). CURRENT CIMMERIA IMPLEMENTATION.
-- **Q2:** The `SGWAvatarFilter` extrapolates the previous row's yaw at `w = (2d/dt + w_old)/3`, reaching about 110 deg/s after about 3 rows, with no render delay and no yaw snap; a 100 ms step with no velocity is drawn smoothly, the TurnInPlace node holds the legs and twists the torso, and a clip plays only past 90 degrees accumulated under 30 UU/s. ORIGINAL CLIENT VERIFIED (mechanism), RECONSTRUCTED (numbers).
-- **Q3:** Candidates, none confirmed: arrival jitter or lost rows (stutter, RECONSTRUCTED), server stalls (overshoot and back-snap, RECONSTRUCTED), the pre-turn hold (pause, CURRENT CIMMERIA IMPLEMENTATION), twist without leg catch-up then leg pop (STRONGLY INFERRED), crab walk after release and turning while walking (foot slide, STRONGLY INFERRED), filter end wobble (about 2 deg overshoot, RECONSTRUCTED), 90 degree clip steps on long standing turns (RECONSTRUCTED); `DirDegreesPerSecond` 900 is a client blend rate, not a server rate. UNRESOLVED which one players see.
+- **Q2:** The `SGWAvatarFilter` extrapolates the previous row's yaw at `w = (2d/dt + w_old)/3`, reaching about 110 deg/s after about 4 rows, with no render delay and no yaw snap; a 100 ms step with no velocity is drawn smoothly, the TurnInPlace node holds the legs and twists the torso, and a clip plays only past 90 degrees accumulated under 30 UU/s. ORIGINAL CLIENT VERIFIED (mechanism), RECONSTRUCTED (numbers).
+- **Q3:** Candidates, none confirmed: arrival jitter or lost rows (stutter, RECONSTRUCTED), server stalls (overshoot and back-snap, RECONSTRUCTED), the pre-turn hold (pause, CURRENT CIMMERIA IMPLEMENTATION), twist without leg catch-up then leg pop (STRONGLY INFERRED), crab walk after release and turning while walking (foot slide, STRONGLY INFERRED), filter end wobble (about 2 deg overshoot, RECONSTRUCTED), 90 degree clip steps on long standing turns (RECONSTRUCTED), a leash-return facing snap (RECONSTRUCTED); `DirDegreesPerSecond` 900 is a client blend rate, not a server rate. UNRESOLVED which one players see.
 - **Q4:** Measure server row times and bytes, client arrival times, drawn yaw per frame, filter speed, TurnInPlace offset and clip, feet-vs-pelvis yaw, and hold duration, over 30-180 degree standing turns and 45/90 degree walk corners (table M1-M8). PROPOSAL.
 
 ## What this does not settle
