@@ -10,7 +10,7 @@ Settled and not reopened: D-NM89 (melee only inside reach), D-NM91 (per-body tur
 |---|---|---|---|
 | D-NM99 | An NPC's tactical intent depends on its kit and its distance, never on which ability is off cooldown. The cover step reads the intent's band. A hybrid beyond its melee reach engages at range and keeps the ranged band (NM-B07a); inside its melee reach it engages in melee, asks for no cover slot and gives up a held one. Pets keep today's inputs. The walking fire gate is unchanged (D-NM102). | Addendum 8 § 7A, § 8, § 15, § 28 ask for exactly this split, and it follows D-NM89. It changes no seed and no wire message. | NM-J22, J23, J27 |
 | D-NM100 | For Jaffa templates, Addendum 8 packets supersede NM-U17 (by J24), absorb NM-U34 and U40 (by J22, J23, J26), U43 (J3), U44 (J4), U51 (J6, J7) and U70 (J02). The ad7 rows stay open for the other families. | One owner per concern; no competing Jaffa system (Addendum 8 § 21, § 24). | NM-J03 records it |
-| D-NM101 | Sending `onMeleeRangeUpdate` (client method 22) for NPCs is in scope without an owner decision: it is an existing message with an existing handler, and legacy sent it (`SGWBeing.py:509-510`, EARLIEST LEGACY DATA; NX-07). The value and timing wait for NM-J11. | Server-authoritative, no client patch, no new opcode (project rule). | NM-J26 |
+| D-NM101 | Sending `onMeleeRangeUpdate` (client method 22) for NPCs is in scope without an owner decision: it is an existing message with an existing handler, and legacy sent it only when `meleeRange != 0` (`SGWBeing.py:509-510`; the default is 0 at `:224`, so whether an NPC ever sent it is UNRESOLVED; EARLIEST LEGACY DATA; NX-07). The value and timing wait for NM-J11. | Server-authoritative, no client patch, no new opcode (project rule). | NM-J26 |
 
 ## 2. Carried owner questions (open at J0, answered 2026-12-12; restated with the § 30 fields)
 
@@ -54,7 +54,7 @@ Settled and not reopened: D-NM89 (melee only inside reach), D-NM91 (per-body tur
 - **Question:** D-NM89 applies to non-pet NPCs with a Jaffa body set (`melee_wait.rs`). Should it instead apply to NPCs whose weapon or combat profile is a staff (any body), keeping the pet exception?
 - **Evidence:** NM-U03 scoped by body set (ARCHITECT RULING in ad7 § 4.14). Goa'uld bodies on the same sets 4 and 5 keep D-NC4.
 - **Current:** body set scope, merged (#2317).
-- **Recommendation:** keep the body-set scope until the J1 notes (J14, J15) say which non-Jaffa templates carry a staff; then move to a weapon-profile scope.
+- **Recommendation:** keep the body-set scope until a staff inventory of the non-Jaffa templates says which carry a staff; then move to a weapon-profile scope. No packet produces that inventory yet (J14 and J15 cover the Jaffa variants, Zat and Cannon), so this decision is not ready to ask.
 - **Alternatives:** (a) body set forever; (b) weapon profile now.
 - **Consequences:** (b) changes Goa'uld behaviour on sets 4 and 5.
 - **Templates:** Jaffa V1-V4, Goa'uld on sets 4 and 5. **Test evidence:** U03 unit tests (TEST ONLY).
@@ -131,6 +131,6 @@ Settled and not reopened: D-NM89 (melee only inside reach), D-NM91 (per-body tur
 |---|---|---|
 | 1 | none: D-NM98 (d), NM-D46b, D-NM92, D-NM93 answered 2026-12-12 (§ 2) | — |
 | 2 | D-NM104 | now: the evidence is the existing spec; J4 waits on it |
-| 3 | D-NM102, D-NM103, D-NM110, D-NM111 | after J11, J13, J14 merge (J1a) |
+| 3 | D-NM102, D-NM103, D-NM110, D-NM111 | after J11, J13, J14 merge (J1a); D-NM102 also needs one J3 lab row, D-NM111 a player re-test |
 | 4 | D-NM105, D-NM106, D-NM107, D-NM108 | after J15-J18 merge (J1b, J17) |
 | 5 | D-NM109 | only if a J3 lab row shows the need |

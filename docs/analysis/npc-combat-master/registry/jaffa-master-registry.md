@@ -95,7 +95,7 @@ Templates found in seeds with a Jaffa body set and no group are added by J04a wi
 
 ## 5. Profile records (F8-F28, shared)
 
-One record per presentation-and-behaviour profile. Keys are PROPOSAL until J04 assigns templates and the J1 notes fill the fields. Record template:
+One record per presentation-and-behaviour profile. Keys are PROPOSAL until J04 assigns templates. No packet fills these fields yet: the J1 notes answer questions but write no profile records, so who populates them is open for the architect to assign. Record template:
 
 ```
 ### JP-<name>
