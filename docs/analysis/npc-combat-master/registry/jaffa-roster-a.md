@@ -79,7 +79,7 @@ Notes on spawns:
 
 ## 4. Combat rows (F7, F8, F12, F13, F14, F16, F26, profile)
 
-F7 is the kit plus `use_cover`; it is CCI. F12 is the ability set's rows. F13, F14 and F16 follow § 2 on every row and are not repeated as columns. Respawn is the template value, then the in-scope spawn values in brackets.
+F7 is the kit plus `use_cover`; it is CCI. F12 is the ability set's rows. F13, F14, F16 and F26 loot are columns in this table; § 2 gives the source for each. Respawn is the template value, then the in-scope spawn values in brackets.
 
 | id | F7 combat role | F8 armour and weapon | F12 basic attacks | F13 specials | F14 Health and Focus | F16 move speed | F26 loot | F26 respawn | Profile key (PROP) |
 |---|---|---|---|---|---|---|---|---|---|
