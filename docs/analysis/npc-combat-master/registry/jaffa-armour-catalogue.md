@@ -8,7 +8,7 @@ live client. Export numbers are 0-based `tools/upk_parser.py` indexes. Seeds wer
 ## Sources and hashes
 
 The local client copy was read once. Each package was copied to a scratch directory and the copy was parsed; the copy and
-the original hashed the same. The hashes equal the NM-J02 build-identity record (sibling J1a packet).
+the original hashed the same. The hashes equal the NM-J02 build-identity record (J0 packet NM-J02; `worknotes/nm-j02-build-identity.md`, on main).
 
 | # | Client file | Bytes | SHA-256 |
 |---|---|---|---|
@@ -123,7 +123,7 @@ numbers), one plain and one scarred or crystal-backpack look (`Ra_Crystals` sock
 `AR_JF_Clothing00` imports `AR_H_Clothing00`. The Prisoner boot and pants components use the male mesh in both variants.
 
 CURRENT CIMMERIA IMPLEMENTATION: `items.sql` names components from 18 of these packages (player armour items);
-`char_creation_choices.sql` names six `AR_J_Standard` components. No seed names `AR_J_Apophis`, `AR_J_Horus`,
+`char_creation_choices.sql` names three `AR_J_Standard` components in six rows. No seed names `AR_J_Apophis`, `AR_J_Horus`,
 `AR_J_Morgan` or `AR_J_Jaffazon` in a template or item.
 
 ## Material-only sets
@@ -139,7 +139,7 @@ ORIGINAL CLIENT VERIFIED: `AR_J_Apophis`, `AR_J_Horus` and `AR_J_Morgan` hold on
   `JF_Mor_Pauldron200_MI`, `JF_Mor_Torso200_MI`). STRONGLY INFERRED: an alternate material set for the Morrigan meshes,
   a recolour of the same armour.
 
-No component in any package references these MICs. UNRESOLVED: what, if anything, applied them in 2009. No client
+No component in the 28 packages read references these MICs. UNRESOLVED: what, if anything, applied them in 2009. No client
 evidence links them to a template, a spawn or an item.
 
 ## Original combinations versus RECONSTRUCTED ones
@@ -195,7 +195,7 @@ PROPOSAL (RECONSTRUCTED, for D-NM107). Each line would need the decision before 
    tell apart Ra templates 99, 142 to 144 and 202 to 205, which today share near-identical sets. Male only.
 4. `AR_Ra_*` (two looks per slot) and `AR_J_Standard` `Z*` boots and bracers are complete alternates with no user.
    Whether they were 2009 NPC sets or player-item sets is UNRESOLVED.
-5. Apophis, Horus and Morgan cannot be reached from the server: no component references their MICs, and a template can
+5. STRONGLY INFERRED: Apophis, Horus and Morgan cannot be reached from the server: no component in the 28 packages read references their MICs (other packages were not searched), and a template can
    only name components. Using them needs new or patched cooked components, a client patch and a maintainer decision.
    Not proposed.
 
@@ -220,9 +220,9 @@ INFERRED to be a named Falcon-kit Jaffa.
 ## Answers
 
 - **Q1 Components and materials of the 27 packages:** ORIGINAL CLIENT VERIFIED; the package catalogue table gives the
-  counts, mesh families and slot sets (267 components across 24 packages plus `NPC_Jaffa`'s 9).
+  counts, mesh families and slot sets (258 components across 24 packages plus `NPC_Jaffa`'s 9, 267 in all).
 - **Q2 Material-only sets:** ORIGINAL CLIENT VERIFIED that Apophis, Horus and Morgan hold only MICs and textures with
-  generic parents and no referencing component; Morgan = Morrigan MIC names, STRONGLY INFERRED as a Morrigan recolour.
+  generic parents and no referencing component in the 28 packages read; Morgan = Morrigan MIC names, STRONGLY INFERRED as a Morrigan recolour.
 - **Q3 Which templates use each:** CURRENT CIMMERIA IMPLEMENTATION; see "Templates today", with the unused-component
   table for what nothing uses. Jaffazon, Apophis, Horus and Morgan have no user.
 - **Q4 Original versus RECONSTRUCTED combinations:** ORIGINAL CLIENT VERIFIED that components are original and that the
@@ -241,5 +241,6 @@ INFERRED to be a named Falcon-kit Jaffa.
 - Where Apophis, Horus and Morgan MICs were applied, if anywhere; no reference was found in these packages. Other
   packages were not searched.
 - Whether `AR_Ra_*`, the Standard `Z*` pair and Jaffazon were NPC or player-item sets.
+- Which MIC each component's CompositeMaterials slot swap names (the package table gives MIC counts only; MIC names are listed only for Apophis, Horus and Morgan).
 - The client's behaviour for the `AR_JF_Clothing00` #4 null entry beyond the selector rule (STRONGLY INFERRED skip).
 - Mesh bounds, sockets and animation use of these meshes (see NM-D32 and [body-dimensions.md](body-dimensions.md)).
