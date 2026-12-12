@@ -23,6 +23,7 @@ use crate::test_support::{Captured, LogCaptureGuard};
 pub(super) use crate::test_fixtures::npc_detectors::*;
 
 mod cover;
+mod cover_band;
 mod cover_cadence;
 mod leash;
 mod off_mesh;
