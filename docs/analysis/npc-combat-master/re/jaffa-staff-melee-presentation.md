@@ -94,7 +94,7 @@ Which selector 710 reaches:
 
 - Seq 346 has no NVP (Q5), so `randMelee` stays `'true'` and the True path runs. ORIGINAL CLIENT VERIFIED graph + CURRENT CIMMERIA IMPLEMENTATION seed.
 - On `WP_Staff_Plasma_4A`, `singmelee` Float = 2, so #2119 takes Link 2 -> Switch #2118 with RandomInt #3795 (1-2) -> `Melee1` or `Melee2`. STRONGLY INFERRED: that the Union converts float 2.0 to switch index 2 and that the switch maps index n to Link n (UE3 `SeqAct_Switch` behaviour; not decompiled here).
-- Can it pick a variant the component lacks? **No, not on the staff path.** Melee3 and Melee4 are only reachable through #2121 / #2120 (needs `singmelee` 3 or 4, which no Jaffa component has) or through the False path with an NVP `meleeKeyName` of `Melee3`/`Melee4` (seq 346 has none). STRONGLY INFERRED from static data; NOT TESTED LIVE.
+- Can it pick a variant the component lacks? **Not on the staff path, if the Switch index is one-based (assumed, see the last section).** Melee3 and Melee4 are only reachable through #2121 / #2120 (needs `singmelee` 3 or 4, which no Jaffa component has) or through the False path with an NVP `meleeKeyName` of `Melee3`/`Melee4` (seq 346 has none). STRONGLY INFERRED from static data; NOT TESTED LIVE.
 
 #2613 `KIS-SA_Melee_Target` (seq 348-352, set 301): per `re/client-combat-timing-2.md:95` it holds PlayOneShot #1398/#1399 (bSearchAnimTree), five EffectPulse/hit events and a SeqVar_Float #3047 = 2.0. It does not use the RandomInt nodes; none of #3793-#3796 is parented to it (ORIGINAL CLIENT VERIFIED, ParentSequence fields).
 
@@ -108,7 +108,7 @@ ORIGINAL CLIENT VERIFIED, for the three packages read:
 
 Other KD packages (for example the human or Goa'uld weapon KD packages) were not read; whether they define Melee3/Melee4 for their own components is UNRESOLVED and does not affect the Jaffa staff components, which can only pull KD entries they list.
 
-Seed context, CURRENT CIMMERIA IMPLEMENTATION: sequences 2014, 2267 and 2278-2287 carry `randMelee` `'false'` with `meleeKeyName` `Melee3` or `Melee4` (`sequences_nvp.sql:1375,2207,2251-2287`). Those are other abilities' sequences, not 710's. They are the one route by which a Jaffa staff wielder could request a variant its component lacks (#778 would take `Failed`); which abilities use them, and whether any Jaffa template has them, is UNRESOLVED.
+Seed context, CURRENT CIMMERIA IMPLEMENTATION: sequences 2014, 2267 and 2278-2287 carry `randMelee` `'false'` with `meleeKeyName` `Melee3` or `Melee4` (`sequences_nvp.sql:1375-1377,2207-2209,2251-2289`). Those are other abilities' sequences, not 710's. They are the one route by which a Jaffa staff wielder could request a variant its component lacks (#778 would take `Failed`); which abilities use them, and whether any Jaffa template has them, is UNRESOLVED.
 
 ## Q5. What Cimmeria sends for 710 today
 
@@ -132,10 +132,10 @@ CURRENT CIMMERIA IMPLEMENTATION (EARLIEST LEGACY DATA origin: the Giza seed reco
 
 - **Q1** ORIGINAL CLIENT VERIFIED: #1 MeleeInfo (pfx WFX-melee, float 2, sfx `melee_punch/atk/hit`, name `Top`); #515 Melee1 (WFX-Archmelee02, 0.13, `melee_punch/atk/miss`, `sMAttack1`); #516 Melee2 (WFX-Archmelee01, 0.15, same sfx, `sMAttack2`); staff `singmelee` #444 float 2.
 - **Q2** ORIGINAL CLIENT VERIFIED: 35 staff components list Melee1+Melee2+`singmelee`(2); 5 cannons list Melee1+Melee2+MeleeInfo with no `singmelee`; 35 Zat components use the one-handed set (34 with Melee1 + `singmelee` 1, #474 without Melee1); #407 has none.
-- **Q3** ORIGINAL CLIENT VERIFIED graph, STRONGLY INFERRED runtime: 710's seq 346 reaches #2119 Link 2 -> Switch #2118 / RandomInt #3795 (1-2), so it picks Melee1 or Melee2 only and cannot pick Melee3/Melee4 on a staff component.
+- **Q3** ORIGINAL CLIENT VERIFIED graph, STRONGLY INFERRED runtime: 710's seq 346 reaches #2119 Link 2 -> Switch #2118 / RandomInt #3795 (1-2), so it picks Melee1 or Melee2 only, and cannot pick Melee3/Melee4 on a staff component if the Switch index is one-based (STRONGLY INFERRED; zero-based UNRESOLVED).
 - **Q4** ORIGINAL CLIENT VERIFIED: no Melee3/Melee4 for the staff components in any of the three packages; other KD packages UNRESOLVED.
 - **Q5** CURRENT CIMMERIA IMPLEMENTATION: 710 -> set 300 (seq 346, 2959), effect 736 -> set 301 (seq 348-352), no NVP on the melee sequences, no presentation row.
-- **Missing-variant hypothesis** for 710 on Jaffa staff: not supported by static data (STRONGLY INFERRED; NOT TESTED LIVE). It remains possible only for sequences that force `Melee3`/`Melee4` by NVP, and for the cannon and #474 components, which lack a key #2612 needs.
+- **Missing-variant hypothesis** for 710 on Jaffa staff: stays a HYPOTHESIS. Static data points against it (STRONGLY INFERRED, NOT TESTED LIVE) only if the Switch maps index n to Link n (assumed, not decompiled); a zero-based mapping would send singmelee 2 to #2121 (Melee1-3). It is separately possible for sequences that force `Melee3`/`Melee4` by NVP, and for the cannon and #474 components, which lack a key #2612 needs.
 
 ## What this does not settle
 
