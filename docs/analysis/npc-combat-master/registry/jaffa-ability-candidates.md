@@ -15,7 +15,7 @@ Client root: the local QA client copy `Stargate Worlds-QA\Working`. Read-only; e
 | `SGWGame\CookedPC\Packages\KIS-abilities_human.upk` | 5,788,178 | `EEA0AD485F0B7D3D5734B78B6E02CC303416DB1A95323785EC0F8EBA543C7971` |
 | `SGWGame\CookedPC\Packages\Character\PFX-abilities.upk` | 63,670,695 | `5D1C3D43529CCC786D6C763C95335466E2EF9D1EF22C870215BC1F06C8345F0E` |
 
-Every client hash above equals the row for the same file in [../worknotes/nm-j02-build-identity.md](../worknotes/nm-j02-build-identity.md).
+Every client hash above except `KIS-abilities_goauld.upk` equals the row for the same file in [../worknotes/nm-j02-build-identity.md](../worknotes/nm-j02-build-identity.md); J02 has no row for `KIS-abilities_goauld.upk`, so that hash is this note's own.
 
 | Repo source (at `93fd81794`) | Used for |
 |---|---|
