@@ -13,7 +13,7 @@ TEST ONLY / NOT TESTED LIVE. No live client was used; the checks are automated (
 ## Behaviour change for the seeded Jaffa (hybrid: 584 ranged, 710 melee)
 
 - Beyond melee reach the NPC takes cover in its ranged band (`engage_range`, 30 m default), so the pick can be the node nearer 15 m or further out than the short-walk pick.
-- Inside melee reach it engages in melee, asks for no cover slot and gives up a held one.
+- Inside melee reach it engages in melee, asks for no new cover slot. A slot it already holds is not released here: NM-J27 does that.
 
 ## Checks (lane, cimmeria-cell-combat)
 

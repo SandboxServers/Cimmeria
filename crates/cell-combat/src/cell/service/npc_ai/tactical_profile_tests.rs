@@ -182,3 +182,9 @@ fn a_pet_keeps_todays_cover_inputs() {
         }
     );
 }
+
+#[test]
+fn a_tactical_intent_has_its_wire_name() {
+    assert_eq!(TacticalIntent::RangedEngage.as_str(), "ranged_engage");
+    assert_eq!(TacticalIntent::MeleeEngage.as_str(), "melee_engage");
+}

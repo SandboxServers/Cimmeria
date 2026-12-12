@@ -5,9 +5,9 @@
 //! the band from here and not from the chosen ability's range.
 //!
 //! A hybrid NPC (a ranged and a melee ability) beyond its melee reach keeps
-//! the ranged band (NM-B07a). Inside its melee reach it engages in melee,
-//! asks for no cover slot and gives up a held one. Pets keep today's cover
-//! inputs.
+//! the ranged band (NM-B07a). Inside its melee reach it engages in melee
+//! and asks for no cover slot (releasing a held one is NM-J27). Pets keep
+//! today's cover inputs.
 
 use crate::cell::space_manager::SpaceManager;
 
@@ -29,6 +29,18 @@ pub(super) enum EngageMode {
 pub(super) enum TacticalIntent {
     RangedEngage,
     MeleeEngage,
+}
+
+impl TacticalIntent {
+    /// The wire name logged as `tactical_intent`. The first caller is the
+    /// `ai_cast_link` row (NM-J25).
+    #[allow(dead_code)]
+    pub(super) fn as_str(self) -> &'static str {
+        match self {
+            Self::RangedEngage => "ranged_engage",
+            Self::MeleeEngage => "melee_engage",
+        }
+    }
 }
 
 /// The NPC's kit-derived engagement: its mode, the ranged engage distance
