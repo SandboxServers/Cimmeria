@@ -23,6 +23,7 @@ Evidence labels (R8), shortened in the tables:
 - Seed citations: `et:<line>` is `db/resources/Entities/Seed/entity_templates.sql`; other template files are named by their suffix (`dakara_e1:<line>` is `entity_templates_dakara_e1.sql`). Spawn citations: `sl:<line>` is `db/resources/Worlds/Seed/spawnlist.sql`; others are named by file.
 - Worlds: 8 Castle, 57 Harset, 58 SGC_W1, 61 Dakara_E1, 68 Harset_CmdCenter, 1300 Debug Area.
 - C17 links point at the row line in [`npc-completion.md`](npc-completion.md). Every in-scope row has one; all are owned by NM-E03, ticket SGW-H05-k, with gates 2.1, 2.2, 2.4 and 2.5 open.
+- F1 is the seed `template_name`, as in C17; a `display_name` is added where the seed has one.
 
 ## 2. Shared facts (all CCI unless labelled)
 
@@ -31,10 +32,10 @@ Evidence labels (R8), shortened in the tables:
 - **Ability set 4** "Jaffa staff ability set" (`Abilities/Seed/ability_sets.sql:39`) holds 584 Staff Auto Attack and 710 Staff Melee AA (`ability_set_abilities.sql:40,49`). The set row is ELD; which template carries it is SI or REC per [`audit/jaffa.md`](../audit/jaffa.md) § Shared facts.
 - **Ability set 390** "NPC V2 B7 unarmed hostile humanoids" holds 733 Fists Melee AA (`ability_sets_npc_v2.sql:46-47`).
 - **No set.** A template with no ability set knows no ability and does not fall back to 592 Pistol Shot (NR-15, D-NR5; seed header of `entity_templates_debug_area_npcs.sql`).
-- **F13 specials.** No template in scope carries a special: sets 4 and 390 hold only basic attacks. F13 = "none seeded" on every row. Whether the original gave any of them a special is UNR.
-- **F14 Health and Focus.** Not a template column. UNR on every row.
-- **F16 move speed.** Every row has `move_speed` NULL, so the spawner uses `COALESCE(t.move_speed, 0.6)`: 0.6 world units per 100 ms tick (`crates/cell-catalog/src/cell/spawner/npcs.rs:31-60`). CCI.
-- **F26 loot.** No template in scope has a `loot_table_id`, and no spawn in scope sets one; the spawner reads `COALESCE(s.loot_table_id, t.loot_table_id)`, so loot is none. CCI. Whether the original dropped loot is UNR.
+- **F13 specials.** No template in scope carries a special: sets 4 and 390 hold only basic attacks. F13 = "none seeded" on every row. Whether the original gave any of them a special is UNR. Recorded per row in § 4 and § 5.
+- **F14 Health and Focus.** Not a template column. UNR on every row. Recorded per row in § 4 and § 5.
+- **F16 move speed.** Every row has `move_speed` NULL, so the spawner uses `COALESCE(t.move_speed, 0.6)`: 0.6 world units per 100 ms tick (`crates/cell-catalog/src/cell/spawner/npcs.rs:31-60`). CCI. Recorded per row in § 4 and § 5.
+- **F26 loot.** No template in scope has a `loot_table_id`, and no spawn in scope sets one; the spawner reads `COALESCE(s.loot_table_id, t.loot_table_id)`, so loot is none. CCI. Whether the original dropped loot is UNR. Recorded per row in § 4 and § 5.
 - **F26 respawn.** The spawner reads `COALESCE(s.respawn_secs, t.respawn_secs)`, so a spawn value overrides the template; `normalize_respawn_secs` (`npcs.rs:217`) turns NULL or a value at or below 0 into no value. CCI.
 - **Faction 1.** The Dakara seed header (`dakara_e1:43-45`) describes faction 1 as "World Object": a player cannot attack it and it is friendly to every faction. So no faction-1 row in this file fights today, whatever its kit. CCI. Faction 3 behaviour toward a player is UNR (NM-E14). Faction 10 rows aggro.
 
@@ -44,7 +45,7 @@ F3 is the System Lord the template serves. It is SI when the name or a seed comm
 
 | id | F1 name | Category (PROP) | F2 faction | F3 System Lord | F4 world and encounter | F5 level | F6 rank (PROP) | Placed spawns | C17 |
 |---|---|---|---|---|---|---|---|---|---|
-| 34 | SGC Jaffa (`et:81`) | Hostile enemy | 10 | UNR | 58, Union tactics chain 3088 (`sgc_w1_union_tactics_chains.sql:102`) | 1 | soldier | 4: world 58 x2 (57, 58, `sl:125,127`); world 1300 x2 (13338, 14361) | [`npc-completion.md:47`](npc-completion.md) |
+| 34 | SGC Jaffa (`et:81`) | Hostile enemy | 10 | UNR | 58, Union tactics chains 3088 (`sgc_w1_union_tactics_chains.sql:102-103`) and 3092 (relog; `:181-182`) | 1 | soldier | 4: world 58 x2 (57, 58, `sl:125,127`); world 1300 x2 (13338, 14361) | [`npc-completion.md:47`](npc-completion.md) |
 | 35 | SGC Ba'al Jaffa (`et:46`) | Hostile enemy | 10 | Ba'al, SI (name) | 58, Clear, Groom and JaffaBomb placements | 1 | soldier | 13: world 58 x11 (59-63, 65-67, 69, 71, 77; `sl:129-171`); world 1300 x2 (13210, 13339) | [`:48`](npc-completion.md) |
 | 82 | Bull Jaffa (`et:155`) | Hostile enemy | 10 | UNR | none outside the Debug Area | 1 | soldier | 2: world 1300 (13340, 14363) | [`:61`](npc-completion.md) |
 | 92 | Hyena Jaffa (`et:208`) | Hostile enemy | 10 | UNR | none outside the Debug Area | 1 | soldier | 1: world 1300 (13350) | [`:71`](npc-completion.md) |
@@ -62,13 +63,13 @@ F3 is the System Lord the template serves. It is SI when the name or a seed comm
 | 208 | Free Jaffa Attacker (`et:829`) | Hostile enemy; note Quest (Marketplace assault waves, mission 1348, `et:821`) | 10 | none, SI (name "Free Jaffa") | 57 Marketplace waves; placed only in world 1300 | 38 (seed says INFERRED, `et:822`) | soldier | 1: world 1300 (13336) | [`:150`](npc-completion.md) |
 | 209 | Anat's Royal Guard (`et:838`) | Quest character (convince check, mission 1200, `et:831,836`) | 1 | Anat, SI (name) | 68 Command Center | 32 | guard | 1: world 68 (341, `sl:817`) | [`:151`](npc-completion.md) |
 | 221 | Petbe (hostile) (`et:853`) | Named story character; note Quest (Storage ambush, mission 1245, `et:840`) | 10 | UNR | 57 Storage instance; placed only in world 1300 | 42 (seed says INFERRED, `et:850`) | named | 1: world 1300 (13337) | [`:163`](npc-completion.md) |
-| 440 | Loth'ta (`dakara_e1:73`) | Named story character; note Quest (missions 1570, 1645, 1648; speaker 781) | 1 | none, SI (Free Jaffa look) | 61 Naquadah Repository camp | 50 (REC per seed) | named | 1: world 61 (8007, `spawnlist_dakara_e1.sql:26`) | [`:174`](npc-completion.md) |
-| 442 | Jaffa Captain (`dakara_e1:92`) | Quest character (Western Gate, mission 1647; speaker 2959) | 1 | none, SI (Free Jaffa look) | 61 Western Gate (seed comment) | 50 (REC per seed) | captain | 0 | [`:175`](npc-completion.md) |
-| 444 | Free Jaffa Warrior (`dakara_e1:110`) | Friendly combatant (moniker `..._Escort`, `dakara_e1:105`); never fights today | 1 | none, SI (name) | 61 escort (seed comment) | 5 (REC per seed) | soldier | 0 | [`:176`](npc-completion.md) |
-| 1333 | DebugArea - Neutral Jaffa (`debug_area_npcs:32`) | Debug clone | 10 | UNR | 1300 yard | 1 | soldier | 2: world 1300 (13206, 13207, `spawnlist_debug_area_npcs.sql:36-37`) | [`:178`](npc-completion.md) |
+| 440 | Dakara E1 - Loth'ta; display name Loth'ta (`dakara_e1:73`) | Named story character; note Quest (missions 1570, 1645, 1648; speaker 781) | 1 | none, SI (Free Jaffa look) | 61 Naquadah Repository camp | 50 (REC per seed) | named | 1: world 61 (8007, `spawnlist_dakara_e1.sql:26`) | [`:174`](npc-completion.md) |
+| 442 | Dakara E1 - Jaffa Captain; display name Jaffa Captain (`dakara_e1:92`) | Quest character (Western Gate, mission 1647; speaker 2959) | 1 | none, SI (Free Jaffa look) | 61 Western Gate (seed comment) | 50 (REC per seed) | captain | 0 | [`:175`](npc-completion.md) |
+| 444 | Dakara E1 - Free Jaffa Warrior (`dakara_e1:110`) | Friendly combatant (moniker `..._Escort`, `dakara_e1:105`); never fights today | 1 | none, SI (name) | 61 escort (seed comment) | 5 (REC per seed) | soldier | 0 | [`:176`](npc-completion.md) |
+| 1333 | DebugArea - Neutral Jaffa (faction 10, spawn pinned NEUTRAL) (`debug_area_npcs:32`) | Debug clone | 10 | UNR | 1300 yard | 1 | soldier | 2: world 1300 (13206, 13207, `spawnlist_debug_area_npcs.sql:36-37`) | [`:178`](npc-completion.md) |
 | 1371 | DebugArea Arena Praxis Jaffa (`debug_area_combat:28`) | Debug clone | 3 | UNR | 1300 arena | 5 | soldier | 1: world 1300 (13601, `spawnlist_debug_area_combat.sql:42`) | [`:184`](npc-completion.md) |
-| 1380 | Ref Praxis Jaffa Guard (`debug_area_reference:12`) | Debug clone (test twin of 160) | 10 | UNR | 1300 reference row | 5 | guard | 1: world 1300 (14303, `spawnlist_debug_area_reference.sql:20`) | [`:191`](npc-completion.md) |
-| 1381 | Ref Lieutenant (`debug_area_reference:14`) | Debug clone (test twin of 159) | 10 | UNR | 1300 reference row | 5 | lieutenant | 1: world 1300 (14304, `spawnlist_debug_area_reference.sql:21`) | [`:192`](npc-completion.md) |
+| 1380 | DebugArea Ref Praxis Jaffa Guard (`debug_area_reference:12`) | Debug clone (test twin of 160) | 10 | UNR | 1300 reference row | 5 | guard | 1: world 1300 (14303, `spawnlist_debug_area_reference.sql:20`) | [`:191`](npc-completion.md) |
+| 1381 | DebugArea Ref Praxis Jaffa Lieutenant (`debug_area_reference:14`) | Debug clone (test twin of 159) | 10 | UNR | 1300 reference row | 5 | lieutenant | 1: world 1300 (14304, `spawnlist_debug_area_reference.sql:21`) | [`:192`](npc-completion.md) |
 | 1406 | Debug Area - Ra's Jaffa (`debug_area_lords:32`) | Debug clone | 1 | Ra, SI (name) | 1300 Lords row | 30 | soldier | 1: world 1300 (13856, `spawnlist_debug_area_lords.sql:28`) | [`:197`](npc-completion.md) |
 
 Notes on spawns:
@@ -80,34 +81,34 @@ Notes on spawns:
 
 F7 is the kit plus `use_cover`; it is CCI. F12 is the ability set's rows. F13, F14 and F16 follow § 2 on every row and are not repeated as columns. Respawn is the template value, then the in-scope spawn values in brackets.
 
-| id | F7 combat role | F8 armour and weapon | F12 basic attacks | F26 respawn | Profile key (PROP) |
-|---|---|---|---|---|---|
-| 34 | staff, ranged and melee; `use_cover` NULL | AR_J_Standard; WP_Staff_Plasma_4A; ammo Bullet_Default | set 4: 584, 710 | NULL (world 58 spawns NULL; Debug Area spawns 20) | JP-staff-male |
-| 35 | staff; `use_cover` NULL | AR_J_Standard; staff; ammo Bullet_Default | set 4: 584, 710 | NULL (13210: 30; 13339: 20) | JP-staff-male |
-| 82 | unarmed melee | AR_J_Bull; no weapon | set 390: 733 | NULL (20) | JP-unarmed-male |
-| 92 | unarmed melee | AR_J_Hyena; WP-Human.WP_HandToHand_1A | set 390: 733 | NULL (20) | JP-unarmed-male |
-| 159 | staff; no fight today (faction 1) | AR_J_Praxis, lieutenant torso; staff (from NC-22, D-NC3) | set 4: 584, 710 | NULL (Harset 30) | JP-staff-male |
-| 160 | staff; no fight today (faction 1) | AR_J_Praxis; staff (from NC-22, D-NC3) | set 4: 584, 710 | NULL (Harset 30) | JP-staff-male |
-| 189 | set 4 with **no weapon**; `use_cover` true; aggro_radius 30 | AR_J_Praxis; no weapon | set 4: 584, 710 | NULL (120) | JP-staff-noweapon |
-| 200 | staff | AR_J_Praxis, lieutenant torso; staff; speaker 957 | set 4: 584, 710 | 300 (20) | JP-staff-male |
-| 201 | staff; no fight today (faction 1) | AR_J_Praxis, lieutenant torso; staff | set 4: 584, 710 | 300 (30) | JP-staff-male |
-| 202 | staff | AR_J_Ra; staff | set 4: 584, 710 | 300 (20) | JP-staff-male; JP-ra if Ra presentation differs |
-| 203 | staff | AR_J_Ra; staff | set 4: 584, 710 | 300 (20) | JP-staff-male; JP-ra candidate |
-| 204 | staff; no fight today (faction 1) | AR_J_Ra; staff | set 4: 584, 710 | 300 (30) | JP-staff-male; JP-ra candidate |
-| 205 | staff; no fight today (faction 1) | AR_J_Ra; staff | set 4: 584, 710 | 300 (30) | JP-staff-male; JP-ra candidate |
-| 206 | staff; no fight today (faction 1) | AR_J_Standard; staff | set 4: 584, 710 | 300 (no spawn) | JP-staff-male |
-| 207 | staff; no fight today (faction 1) | AR_J_Standard; staff | set 4: 584, 710 | 300 (no spawn) | JP-staff-male |
-| 208 | staff | AR_J_Standard; staff | set 4: 584, 710 | 300 (20) | JP-staff-male |
-| 209 | staff; no fight today (faction 1) | AR_J_Praxis, lieutenant torso; staff | set 4: 584, 710 | 300 (30) | JP-staff-male |
-| 221 | staff | AR_J_Praxis with face hair, face paint, head 08; staff | set 4: 584, 710 | 300 (20) | JP-staff-male |
-| 440 | staff; no fight today (faction 1; `dakara_e1:71-72` "He never fights") | AR_J_Standard (copied from 206, REC); staff; speaker 781 | set 4: 584, 710 (REC) | 300 (30) | JP-staff-male |
-| 442 | staff; no fight today (faction 1) | AR_J_Standard (copied from 206, REC); staff; speaker 2959 | set 4: 584, 710 (REC) | 300 (no spawn) | JP-staff-male |
-| 444 | staff; no fight today (faction 1) | AR_J_Standard (copied from 206, REC); staff | set 4: 584, 710 (REC) | 300 (no spawn) | JP-staff-male |
-| 1333 | none: no ability set, so it holds fire | AR_J_Standard; no weapon | none | NULL (30) | JP-neutral |
-| 1371 | staff; `use_cover` false; aggro_radius 28 | AR_J_Praxis; staff | set 4: 584, 710 | 30 (spawn NULL, so 30) | JP-staff-male |
-| 1380 | staff; `use_cover` false; aggro_radius 28 | AR_J_Praxis; staff | set 4: 584, 710 | 20 | JP-staff-male |
-| 1381 | staff; `use_cover` false; aggro_radius 28 | AR_J_Praxis, lieutenant torso; staff | set 4: 584, 710 | 20 | JP-staff-male |
-| 1406 | staff; `use_cover` false; training_dummy false; no fight today (faction 1) | AR_J_Ra; staff | set 4: 584, 710 | NULL (spawn NULL) | JP-staff-male; JP-ra candidate |
+| id | F7 combat role | F8 armour and weapon | F12 basic attacks | F13 specials | F14 Health and Focus | F16 move speed | F26 loot | F26 respawn | Profile key (PROP) |
+|---|---|---|---|---|---|---|---|---|---|
+| 34 | staff, ranged and melee; `use_cover` NULL | AR_J_Standard; WP_Staff_Plasma_4A; ammo Bullet_Default | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | NULL (world 58 spawns NULL; Debug Area spawns 20) | JP-staff-male |
+| 35 | staff; `use_cover` NULL | AR_J_Standard; staff; ammo Bullet_Default | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | NULL (13210: 30; 13339: 20) | JP-staff-male |
+| 82 | unarmed melee | AR_J_Bull; no weapon | set 390: 733 | none seeded | UNR | 0.6 default (move_speed NULL) | none | NULL (20) | JP-unarmed-male |
+| 92 | unarmed melee | AR_J_Hyena; WP-Human.WP_HandToHand_1A | set 390: 733 | none seeded | UNR | 0.6 default (move_speed NULL) | none | NULL (20) | JP-unarmed-male |
+| 159 | staff; no fight today (faction 1) | AR_J_Praxis, lieutenant torso; staff (from NC-22, D-NC3) | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | NULL (Harset 30) | JP-staff-male |
+| 160 | staff; no fight today (faction 1) | AR_J_Praxis; staff (from NC-22, D-NC3) | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | NULL (Harset 30) | JP-staff-male |
+| 189 | set 4 with **no weapon**; `use_cover` true; aggro_radius 30 | AR_J_Praxis; no weapon | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | NULL (120) | JP-staff-noweapon |
+| 200 | staff | AR_J_Praxis, lieutenant torso; staff; speaker 957 | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | 300 (20) | JP-staff-male |
+| 201 | staff; no fight today (faction 1) | AR_J_Praxis, lieutenant torso; staff | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | 300 (30) | JP-staff-male |
+| 202 | staff | AR_J_Ra; staff | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | 300 (20) | JP-staff-male; JP-ra if Ra presentation differs |
+| 203 | staff | AR_J_Ra; staff | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | 300 (20) | JP-staff-male; JP-ra candidate |
+| 204 | staff; no fight today (faction 1) | AR_J_Ra; staff | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | 300 (30) | JP-staff-male; JP-ra candidate |
+| 205 | staff; no fight today (faction 1) | AR_J_Ra; staff | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | 300 (30) | JP-staff-male; JP-ra candidate |
+| 206 | staff; no fight today (faction 1) | AR_J_Standard; staff | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | 300 (no spawn) | JP-staff-male |
+| 207 | staff; no fight today (faction 1) | AR_J_Standard; staff | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | 300 (no spawn) | JP-staff-male |
+| 208 | staff | AR_J_Standard; staff | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | 300 (20) | JP-staff-male |
+| 209 | staff; no fight today (faction 1) | AR_J_Praxis, lieutenant torso; staff | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | 300 (30) | JP-staff-male |
+| 221 | staff | AR_J_Praxis with face hair, face paint, head 08; staff | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | 300 (20) | JP-staff-male |
+| 440 | staff; no fight today (faction 1; `dakara_e1:71-72` "He never fights") | AR_J_Standard (copied from 206, REC); staff; speaker 781 | set 4: 584, 710 (REC) | none seeded | UNR | 0.6 default (move_speed NULL) | none | 300 (30) | JP-staff-male |
+| 442 | staff; no fight today (faction 1) | AR_J_Standard (copied from 206, REC); staff; speaker 2959 | set 4: 584, 710 (REC) | none seeded | UNR | 0.6 default (move_speed NULL) | none | 300 (no spawn) | JP-staff-male |
+| 444 | staff; no fight today (faction 1) | AR_J_Standard (copied from 206, REC); staff | set 4: 584, 710 (REC) | none seeded | UNR | 0.6 default (move_speed NULL) | none | 300 (no spawn) | JP-staff-male |
+| 1333 | none: no ability set, so it holds fire | AR_J_Standard; no weapon | none | none seeded | UNR | 0.6 default (move_speed NULL) | none | NULL (30) | JP-neutral |
+| 1371 | staff; `use_cover` false; aggro_radius 28 | AR_J_Praxis; staff | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | 30 (spawn NULL, so 30) | JP-staff-male |
+| 1380 | staff; `use_cover` false; aggro_radius 28 | AR_J_Praxis; staff | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | 20 | JP-staff-male |
+| 1381 | staff; `use_cover` false; aggro_radius 28 | AR_J_Praxis, lieutenant torso; staff | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | 20 | JP-staff-male |
+| 1406 | staff; `use_cover` false; training_dummy false; no fight today (faction 1) | AR_J_Ra; staff | set 4: 584, 710 | none seeded | UNR | 0.6 default (move_speed NULL) | none | NULL (spawn NULL) | JP-staff-male; JP-ra candidate |
 
 Per-template presentation rows that sit outside `entity_templates` (CCI):
 - `npc_melee_reach`: template 34, reach_m 2.89, body_radius_m 0.34.
@@ -118,12 +119,12 @@ Per-template presentation rows that sit outside `entity_templates` (CCI):
 
 Four Jaffa-body templates are in no variant group V1-V15 in [`npc/jaffa-family.md`](../npc/jaffa-family.md). Each carries the note **new, ungrouped**.
 
-| id | F1 name | Category (PROP) | F2 faction | F5 level | F8 | F12 | F26 respawn | Spawn | C17 | Profile key |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 1310 | Debug Area - Training Dummy L1 | Debug clone | 10 | 1 | AR_J_Standard; no weapon | none | 30 | 13100, world 1300 | no C17 row | none proposed |
-| 1311 | Debug Area - Training Dummy L10 | Debug clone | 10 | 10 | as 1310 | none | 30 | 13101, world 1300 | no C17 row | none proposed |
-| 1312 | Debug Area - Training Dummy L25 | Debug clone | 10 | 25 | as 1310 | none | 30 | 13102, world 1300 | no C17 row | none proposed |
-| 1313 | Debug Area - Training Dummy L50 | Debug clone | 10 | 50 | as 1310 | none | 30 | 13103, world 1300 | no C17 row | none proposed |
+| id | F1 name | Category (PROP) | F2 faction | F5 level | F8 | F12 | F26 respawn | Spawn | C17 | Profile key | F13 specials | F14 Health and Focus | F16 move speed | F26 loot |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1310 | Debug Area - Training Dummy L1 | Debug clone | 10 | 1 | AR_J_Standard; no weapon | none | 30 | 13100, world 1300 | no C17 row | none proposed | none seeded | UNR | 0.6 default (move_speed NULL) | none |
+| 1311 | Debug Area - Training Dummy L10 | Debug clone | 10 | 10 | as 1310 | none | 30 | 13101, world 1300 | no C17 row | none proposed | none seeded | UNR | 0.6 default (move_speed NULL) | none |
+| 1312 | Debug Area - Training Dummy L25 | Debug clone | 10 | 25 | as 1310 | none | 30 | 13102, world 1300 | no C17 row | none proposed | none seeded | UNR | 0.6 default (move_speed NULL) | none |
+| 1313 | Debug Area - Training Dummy L50 | Debug clone | 10 | 50 | as 1310 | none | 30 | 13103, world 1300 | no C17 row | none proposed | none seeded | UNR | 0.6 default (move_speed NULL) | none |
 
 - Seed: `entity_templates_debug_area_plaza.sql:55-58`; spawns `spawnlist_debug_area_plaza.sql:69-72`, all stationary. CCI.
 - Every row: name_id 8168 (the same as 34 SGC Jaffa), ammo Bullet_Default, `use_cover` false, `training_dummy` true, no ability set. CCI.
@@ -141,4 +142,4 @@ Four Jaffa-body templates are in no variant group V1-V15 in [`npc/jaffa-family.m
 7. **Rank (F6).** Every rank is PROP from the name. Whether the original had ranks (soldier, guard, lieutenant, captain) as a combat distinction is UNR.
 8. **F14 Health and Focus and F13 specials.** Not in the seeds; UNR on every row.
 9. **Dummies 1310-1313.** New, ungrouped; no C17 row; no profile key. The registry owner decides whether they join a variant group.
-10. **Shared name ids.** 203 and 1406 share 7455; 208 and 444 share 26723; 1310-1313 share 8168 with 34; 160, 189 and 1380 share 8917; 159 and 1381 share 8918. CCI. Whether the client names any of these differently is UNR (no client read here).
+10. **Shared name ids.** 203 and 1406 share 7455; 208 and 444 share 26723; 1310-1313 share 8168 with 34; 160, 189, 1371 and 1380 share 8917; 159 and 1381 share 8918. CCI. Whether the client names any of these differently is UNR (no client read here).
