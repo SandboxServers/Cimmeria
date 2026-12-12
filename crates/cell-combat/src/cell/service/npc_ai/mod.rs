@@ -114,6 +114,9 @@ mod patrol;
 pub mod pet;
 mod separation;
 mod step_back;
+mod tactical_profile;
+#[cfg(test)]
+mod tactical_profile_tests;
 mod tactical_range;
 mod target_update;
 pub(in crate::cell) mod titan;

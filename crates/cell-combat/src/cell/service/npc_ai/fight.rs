@@ -171,6 +171,17 @@ pub(super) async fn npc_ai_fight(
     // `cover::release_npc_cover`.
     let melee_only = super::ability_select::npc_is_melee_only(npc_id, space_mgr);
     let ranged_only = super::ability_select::npc_is_ranged_only(npc_id, space_mgr);
+    // D-NM99 (NM-J22): cover reads the tactical band, not the chosen ability.
+    let profile =
+        super::tactical_profile::tactical_profile(npc_id, space_mgr, combat::NPC_ATTACK_RANGE);
+    let band = super::tactical_profile::cover_band(
+        &profile,
+        dist_to_target,
+        super::pet::is_pet(space_mgr, npc_id),
+        max_range,
+        melee_only,
+        ranged_only,
+    );
     let route = super::fight_cover::route_via_cover(
         super::fight_cover::CoverStep {
             npc_id,
@@ -178,12 +189,12 @@ pub(super) async fn npc_ai_fight(
             npc_pos,
             world_id: space_mgr.get_entity_world_id(npc_id),
             target_pos,
-            in_range,
-            attack_range: max_range,
+            in_range: band.in_range,
+            attack_range: band.attack_range,
             use_cover,
             is_stationary,
-            melee_only,
-            ranged_only,
+            melee_only: band.skip_cover,
+            ranged_only: band.keeps_band,
         },
         tx,
         space_mgr,
