@@ -72,7 +72,7 @@ This closes NM-T01's open server question ("whether Cimmeria keeps sending rows 
 
 ## Q2: what the client does with a 100 ms yaw step and no velocity
 
-**Answer: it neither snaps nor plays TurnInPlace's clip for one step. The filter extrapolates the yaw smoothly after a two to three row ramp; the TurnInPlace node holds the legs and twists the torso, and plays a clip only past 90 degrees accumulated while standing.** Mechanism ORIGINAL CLIENT VERIFIED (NM-T01, NM-T02); the numbers are RECONSTRUCTED.
+**Answer: it neither snaps nor plays TurnInPlace's clip for one step. The filter extrapolates the yaw smoothly after a ramp of about three visible rows (the rate takes four to five rows to settle, see below); the TurnInPlace node holds the legs and twists the torso, and plays a clip only past 90 degrees accumulated while standing.** Mechanism ORIGINAL CLIENT VERIFIED (NM-T01, NM-T02); the numbers are RECONSTRUCTED.
 
 The filter has no rate limit of its own, so its rate is whatever the rows imply: about 20,000 units/s (110 deg/s) once ramped. Computed for a standing 180 degree turn (nm-u16 row (a)), with byte-quantized rows arriving exactly 100 ms apart and no wrap at the decoded seam (RECONSTRUCTED; the seam is NM-T01's open question):
 
@@ -86,7 +86,7 @@ The filter has no rate limit of its own, so its rate is whatever the rows imply:
 | 18 (repeat) | 0 | 3,961 | snaps back to 0, then to +2.2 deg |
 | 19 (repeat) | 0 | 1,320 | snaps back to 0, then to +0.7 deg |
 
-So the drawn turn is a ramp of about three rows (first boundary jump 3.75 deg against 1.25 deg per 60 fps frame), an even turn, and an end wobble of about 2 deg out and back twice. RECONSTRUCTED. The three sources count differently: the visible boundary jumps last three rows (NM-T01 Q6), the rate `w` reaches within 2 percent of the cap after four to five rows (nm-u16, about 4 ticks); both RECONSTRUCTED from the same formula.
+So the drawn turn is a ramp of about three rows (first boundary jump 3.75 deg against 1.25 deg per 60 fps frame), an even turn, and an end wobble of about 2 deg out and back twice. RECONSTRUCTED. The three sources count differently: the visible boundary jumps last three rows (NM-T01 Q6), the rate `w` is within 4 percent of the cap after four rows and within 2 percent after five (nm-u16, about 4 ticks); both RECONSTRUCTED from the same formula.
 
 **Jitter goes straight into the drawn yaw.** The drawn yaw at a row's arrival is always the previous row's yaw. If the gap before a row is `100 + j` ms, the yaw has run on for `j` ms at `w`, and snaps back by about `w * j` at the arrival:
 
