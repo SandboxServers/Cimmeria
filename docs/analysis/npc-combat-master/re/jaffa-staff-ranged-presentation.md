@@ -110,9 +110,10 @@ Notes:
 
 ## 4. What draws the bolt today (Q3)
 
-- CURRENT CIMMERIA IMPLEMENTATION. Sequence 3154 does not carry `pfxDart` on
-  the wire. The server adds a category-1 catalogue override
-  (`sequence_overrides.rs`, nvps `pfxDart` =
+- CURRENT CIMMERIA IMPLEMENTATION. Sequence 3154 does not carry `pfxDart` in
+  the `onSequence`. The server adds a category-1 catalogue entry that the
+  client receives through the #840 resync (`sequence_overrides.rs`, nvps
+  `pfxDart` =
   `VFX-Weapons.Jaffa.WFX-SerpentStaffTracer`). The `onSequence` itself
   carries only the sequence id and `getAmmoType=false`
   (`npc_weapon_nvps.rs`), with ImpactTime 0.0 (`sequence.rs`).
@@ -126,13 +127,19 @@ Notes:
   before the spawn. So with the override the bolt is `WFX-SerpentStaffTracer`,
   the same asset KD 546 names. Without `pfxDart` the compare fails and no bolt
   spawns (NM-C08 H2).
+  UNRESOLVED: whether the client binds a string NVP to the Object variable
+  #3620 `pfxDart` is the NM-C12 R1 lab check (`npc_master_events.sql`
+  comment), and the client plays 3154 only if its catalogue holds the entry
+  (`sequence_overrides.rs` header); an id missing from the client's catalogue is a silent no-op.
 - CURRENT CIMMERIA IMPLEMENTATION. Per 584 shot the server sends one caster
   `onSequence` (3154, event 1001) to the caster's witnesses. Warmup is 0, so
   no `Ability_Begin` goes out (`warmup/mod.rs`, `handle.rs:653`). After the
   travel delay it sends one target-hit `onSequence` (263 or 309-312,
-  InstanceId 0, no NVPs, `hit_sequence.rs`). One send draws the bolt; the hit
-  send draws the impact. TEST ONLY / NOT TESTED LIVE: server-side sends of 3154 are counted in
-  `jaffa_melee_casts.rs`; no client observation backs the count.
+  InstanceId 0, no NVPs, `hit_sequence.rs`). One send is the one the client's
+  `Sing_Source` script would use for the bolt; the hit send is the one
+  `Sing_Target` would use for the impact (STRONGLY INFERRED from the graph;
+  not observed). TEST ONLY / NOT TESTED LIVE: server-side sends of 3154 are
+  counted in `jaffa_melee_casts.rs`; no client observation backs the count.
 - "Server sent" is not "client played". No capture shows the client drawing
   the bolt from this send.
 
@@ -150,7 +157,9 @@ Notes:
 - CURRENT CIMMERIA IMPLEMENTATION. The server defers damage and the hit
   `onSequence` by distance / 100 m/s, with no lead (`projectile_travel.rs`
   `defer_target_part`, `travel.delay(distance)`).
-- The client does not time the hit to the bolt. The hit is a separate
+- STRONGLY INFERRED (no link between the Source and Target scripts was found
+  in the two graphs). The client does not time the hit to the bolt. The hit is
+  a separate
   server send, and the target script runs when it arrives. What lines the two
   up is two authored leads. STRONGLY INFERRED arithmetic, assuming equal
   network latency for both sends and ignoring frame time. Let t0 be the
@@ -225,7 +234,7 @@ None of these is a confirmed cause; each is a candidate.
 
 | Id | Candidate | Label |
 |---|---|---|
-| DC-1 | Set 1644 also maps events 1000, 1004, 1006 and 1007 to sequences 2182, 2617, 2618 and 2619. These are the same `KIS-SA_Sing_Source` script without a `pfxDart` override. If any of those events is ever sent for 584 (a warmup above 0, or a new phase sender), the client would run the full source script again: a second muzzle flash, fire sound and recoil, and no bolt (the `pfxDart` compare fails). Today it is latent: warmup is 0 and no sender for 1004-1007 was found in `cell-combat`. | STRONGLY INFERRED (effect); CURRENT CIMMERIA IMPLEMENTATION (not sent today) |
+| DC-1 | Set 1644 also maps sequences 2182 (event 1000), 2617 (1004), 2618 (1007) and 2619 (1006). These are the same `KIS-SA_Sing_Source` script without a `pfxDart` override. If any of those events is ever sent for 584 (a warmup above 0, or a new phase sender), the client would run the full source script again: a second muzzle flash, fire sound and recoil, and no bolt (the `pfxDart` compare fails). Today it is latent: warmup is 0 and no sender for 1004-1007 was found in `cell-combat`. | STRONGLY INFERRED (effect); CURRENT CIMMERIA IMPLEMENTATION (not sent today) |
 | DC-2 | Effect 646's event set 262 maps 2008 (`Effect_Pulse_End`) to sequence 1805, again `KIS-SA_Sing_Source`. An effect-phase sender added later would give the same second flash and sound as DC-1. Latent: no effect-phase 2008 sender exists. | STRONGLY INFERRED (effect); CURRENT CIMMERIA IMPLEMENTATION (not sent today) |
 | DC-3 | No duplicate bolt, damage or impact found on today's path: one caster send, one deferred hit per shot (`projectile_travel.rs`), and no KD key collision on the slot (section 2). | CURRENT CIMMERIA IMPLEMENTATION, ORIGINAL CLIENT VERIFIED (keys); TEST ONLY / NOT TESTED LIVE |
 | DC-4 | Not a duplicate. If `SpawnDelay 1.0` is honoured, the bolt lands about 1 s after its impact effect (section 5). | UNRESOLVED |
@@ -245,11 +254,16 @@ None of these is a confirmed cause; each is a candidate.
   that ComponentSlotAttachment returns. UNRESOLVED: the exact socket-or-bone
   lookup order in client code.
 - Q3 (3154 / what draws the bolt): CURRENT CIMMERIA IMPLEMENTATION. 3154 names
-  `pfxDart` only through the server's catalogue override, never on the wire.
-  One caster send per shot reaches SpawnEmitter #2033 and draws the bolt; the
-  target-hit send draws the impact. Not observed on a client.
+  `pfxDart` only through the server's catalogue override, in the catalogue
+  entry, not in the `onSequence`. One caster send per shot is the send whose
+  script path (STRONGLY INFERRED from the graph) spawns the bolt at SpawnEmitter
+  #2033; the target-hit send is the one whose script path plays the impact.
+  Neither was observed on a client. UNRESOLVED: whether the client binds a
+  string NVP to the Object variable #3620 `pfxDart` is the NM-C12 R1 lab check
+  (`npc_master_events.sql` comment), and the client plays 3154 only if its
+  catalogue holds the entry (`sequence_overrides.rs` header).
 - Q4 (speed and timing): ORIGINAL CLIENT VERIFIED that the speed is a literal
-  10000 UU/s (STRONGLY INFERRED 100 m/s). The client does not time the hit to
+  10000 UU/s (STRONGLY INFERRED 100 m/s). STRONGLY INFERRED: the client does not time the hit to
   the bolt; it plays the hit when the server's hit send arrives, plus 0.222 s.
   STRONGLY INFERRED: with the server's distance/100 m/s delay, the impact
   shows about 0.03 s after the bolt lands. UNRESOLVED while `SpawnDelay 1.0`
