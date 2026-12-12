@@ -25,13 +25,15 @@ Paths are relative to the client root `<SGW>\Client\game\Working\`.
 | `SGWGame\CookedPC\Packages\Character\KD_WP-Goauld.upk` | 153370 | `A27108A234CD61966B7B2D4D6DAD9DA44D134A3201413D06AE153C2BAF01BED3` | name table searched for Zat |
 
 The first three and `VFX-Weapons.upk` match the hashes in
-`worknotes/nm-j02-build-identity.md` (J1a branch). Repo files read:
+`worknotes/nm-j02-build-identity.md` (on main). Repo files read:
 `db/resources/Visuals/Seed/body_components.sql` and
 `db/resources/Items/Seed/items.sql`.
 
 A component or KD export's serial data starts with a 4-byte header before its
 tagged properties (ORIGINAL CLIENT VERIFIED: every dump below parsed to the
 exact end of the export with that offset).
+
+Export numbers in this note are 1-based (the `tools/upk_parser.py` index plus 1), the convention of J13. NM-J16 and NM-J18 use the 0-based parser index; subtract 1 from a number here to compare. Example: `JF-Sing_Zat_Elec_1A` is KD 480 here and [479] in NM-J18.
 
 ## 1. Component inventory
 
@@ -164,10 +166,8 @@ ORIGINAL CLIENT VERIFIED as strings in the KDs only.
 - Zat melee: `melee_gen/1h/hit`, `/1h/hitcrit`, `/1h/hitglance`,
   `melee_gen/h2h/miss`.
 
-The brief's `zat_elec_1a` is the Elec 1A prefix of this scheme. Whether
-these events exist in the FMOD project (FEV/FSB) was not checked here: that
-is NM-J18's scope and `registry/historical-evidence.md` rows 22-23
-(UNRESOLVED in this note).
+The brief's `zat_elec_1a` is the Elec 1A prefix of this scheme. Whether these events exist in the FMOD project is answered in NM-J18 (`registry/jaffa-audio-inventory.md` § 2): the Zat `atk/*` events resolve, the Cannon `hand/chargeASR` does not (the cannon projects have no such event).
+`registry/historical-evidence.md` rows 22-23 stay UNRESOLVED here.
 
 ## 5. Does the Zat firing object reference the staff muzzle?
 
@@ -248,7 +248,7 @@ LIVE.
   `WFX-ExploPlasmaSmall`.
 - Q5, sounds: ORIGINAL CLIENT VERIFIED as KD strings
   (`zat_<element>_<variant>/atk/*`, `cannon_plasma_<variant>/*`); whether
-  the events exist is UNRESOLVED here (NM-J18).
+  the events exist: see NM-J18 § 2 (Zat resolve; Cannon `hand/chargeASR` does not).
 - Q6, staff muzzle: ORIGINAL CLIENT VERIFIED. The Zat reuses the staff's
   muzzle-flash particle system but attaches it at its own mesh's `Muzzle`
   bone, not the staff's.
@@ -269,7 +269,7 @@ LIVE.
   ChargeStart KD, and the socket-versus-bone lookup order (J13): UNRESOLVED.
 - Whether the Goauld and Human body sets carry `1HActive` and `StaffActive`:
   UNRESOLVED (only the Jaffa body sets were opened).
-- Whether the Zat and Cannon FMOD events exist: UNRESOLVED, NM-J18.
+- Whether the FMOD events behind the KD strings play in game: NOT TESTED LIVE (their existence in the FEV is answered by NM-J18).
 - Which Jaffa templates should carry a Zat or Cannon: OWNER DECISION
   (D-NM106). The original server's assignment is unknown.
 - The Zat tooltip versus effect disagreement (item 1414 against effect

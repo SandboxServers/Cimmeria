@@ -73,7 +73,7 @@ ORIGINAL CLIENT VERIFIED (FEV event and sound-definition names).
 
 ## 2. Weapon KismetData: which event each attack uses
 
-ORIGINAL CLIENT VERIFIED (`KD_WP-Jaffa.upk`: 510 FMOD path strings, one on each of 510 of the 597 ComponentKismetData exports). Each KD export binds one trigger to one event. `<W>` stands for one `Staff_<Element>_<Tier>`, `Zat_<Element>_<Tier>` or `Cannon_Plasma_<Tier>` suffix.
+ORIGINAL CLIENT VERIFIED (`KD_WP-Jaffa.upk`: 510 FMOD path strings, one on each of 510 of the 597 ComponentKismetData exports). Each KD export binds one trigger to one event. `<W>` stands for one `Staff_<Element>_<Tier>`, `Zat_<Element>_<Tier>` or `Cannon_Plasma_<Tier>` suffix. Export numbers in this note are 0-based parser indexes; NM-J15 and NM-J13 count from 1 (add 1 to compare).
 
 | KD export family | Event | Count | Export range | Resolves in client audio? |
 |---|---|---|---|---|
@@ -84,7 +84,7 @@ ORIGINAL CLIENT VERIFIED (`KD_WP-Jaffa.upk`: 510 FMOD path strings, one on each 
 | `JF-Miss_<W>` | `<w>/atk/miss` | 75 | 358-362, 365-434 | yes |
 | `JF-ChargeStart_Staff_<E>_<T>` | `staff_<e>_<t>/hand/chargeASR` | 35 | 7-41 | yes |
 | `JF-ChargeStart_Cannon_Plasma_<T>` | `cannon_plasma_<t>/hand/chargeASR` | 5 | 2-6 | **no**: cannon projects have no `chargeASR` event |
-| Defaults `JF-Sing`, `JF-Hit`, `JF-HitCrit`, `JF-HitCrit2x`, `JF-HitGlance`, `JF-Miss`, `JF-ChargeStart` | `staff_plasma_1a/...` | 7 | 1, 45, 123, 124, 279, 357, 436 | yes |
+| Defaults `JF-ChargeStart`, `JF-Hit`, `JF-HitCrit`, `JF-HitCrit2x`, `JF-HitGlance`, `JF-Miss`, `JF-Sing` | `staff_plasma_1a/...` | 7 | 1, 45, 123, 124, 279, 357, 436 | yes |
 | `JF-Sing_MEL1H`, `JF-Sing_MELSM` | `melee_gen/h2h/miss` | 2 | 442, 443 | yes |
 | `JF-Hit_MEL1H_Sing`, `JF-Hit_MELSM_Sing` | `melee_gen/1h/hit`, `melee_gen/sm/hit` | 2 | 51, 52 | yes |
 | `JF-HitCrit*_MEL*`, `JF-HitGlance_MEL*` | `melee_gen/{1h,sm}/{hitcrit,hitglance}` | 6 | 130, 131, 207, 208, 285, 286 | case only: the FEV spells `hitCrit`, `hitGlance` (U2 of NM-C09) |
@@ -105,7 +105,7 @@ Hand (draw and holster), ORIGINAL CLIENT VERIFIED (`WP-Jaffa.upk`, 29 `AnimNotif
 | 34, on the target | hit sequences 2002-2006 | `staff_plasma_4a/atk/{hit,hitCrit,hitGlance,miss}` via the [76], [155], [232], [310], [388] set | ORIGINAL CLIENT VERIFIED (NM-C09) |
 | 34, draw and holster | weapon animation notify | `staff_plasma_4a/hand/arm`, `/away` (if that tier is among the 14 and 13) | STRONGLY INFERRED: the per-tier list was not expanded |
 | 82 Bull Jaffa, 733 (unarmed) | Seq-melee | none: `KD_WP-Jaffa` has no Hand2Hand export | ORIGINAL CLIENT VERIFIED absence (NM-C09 M11); which KD the fists item binds is NM-C09 U3 |
-| Any Zat-armed Jaffa | sing / hit / miss | `zat_<e>_<t>/atk/...` via [479]-[513] and peers | ORIGINAL CLIENT VERIFIED binding; UNRESOLVED: no seed was read for this packet, so which templates carry a Zat is not known here (NM-J15 and the roster rows own it) |
+| Any Zat-armed Jaffa | sing / hit / miss | `zat_<e>_<t>/atk/...` via [479]-[513] and peers | ORIGINAL CLIENT VERIFIED binding; no seeded Jaffa template carries a Zat or Cannon component today (CURRENT CIMMERIA IMPLEMENTATION, NM-J15 § 6), so the row applies only once D-NM106 assigns one |
 
 ## 3. Body, stance and death events (`animSFX_avatar`)
 
