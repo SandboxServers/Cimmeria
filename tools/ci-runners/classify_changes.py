@@ -38,7 +38,7 @@ class Decision:
     """What the changes job outputs: whether the Rust jobs run, and why."""
 
     code: bool  # fmt, clippy, build-and-test (and contracts, with full) run
-    py_only: bool  # only the Python contracts run (CI-02); always False in CI-01
+    py_only: bool  # only the Python contracts run (NPC registry Markdown, CI-02)
     reason: str
 
 
