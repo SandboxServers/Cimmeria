@@ -169,6 +169,33 @@ async fn live_db_template_without_row_keeps_melee_range() {
     );
 }
 
+/// NM-J26 (D-NM101): the server's whole-metre reach for the client is
+/// `melee_reach_m` rounded, for a 7.2 m row, a floored row and a plain
+/// template. revert proof: change `NPC_MELEE_RANGE` or `COMBINED_RADII` in
+/// only one crate (cell-world mirrors both) and this fails.
+#[test]
+fn npc_melee_range_for_the_client_matches_the_server_reach() {
+    const FLOORED: u32 = 702;
+    let mut mgr = world(
+        HashMap::new(),
+        HashMap::new(),
+        HashMap::from([(TITAN_TEMPLATE, 7.2), (80, 0.4)]),
+    );
+    mgr.spawn_npc(FLOORED, "Agnos", [0.0, 0.0, 0.0], [0.0; 3])
+        .unwrap();
+    mgr.get_entity_mut(FLOORED).unwrap().template_id = Some(80);
+    for id in [TITAN, PLAIN, FLOORED] {
+        let npc = mgr.get_entity(id).unwrap();
+        assert_eq!(
+            mgr.npc_melee_range_m(npc),
+            melee_reach_m(&mgr, id).round() as i32,
+            "NPC {id}: the client's whole-metre reach matches the server's"
+        );
+    }
+    assert_eq!(mgr.npc_melee_range_m(mgr.get_entity(TITAN).unwrap()), 7);
+    assert_eq!(mgr.npc_melee_range_m(mgr.get_entity(FLOORED).unwrap()), 1);
+}
+
 /// NM-B04 (C8): a row under `COMBINED_RADII` is floored at 1.0 m; a template
 /// with no row keeps `NPC_MELEE_RANGE`. Revert-proof: dropping the floor in
 /// `melee_reach_m` gives 0.4 here.
