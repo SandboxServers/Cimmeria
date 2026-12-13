@@ -1,0 +1,14 @@
+{
+  "runs_per_hour": {"factory-dispatcher.yml": 40, "factory-upkeep.yml": 20, "factory-materialize.yml": 6, "regen-docs.yml": 4, "factory-research.yml": 2, "factory-*.lock.yml": 12},
+  "factory_runs_per_hour": 100,
+  "issue_runs_per_hour": 6,
+  "issue_runs_per_day": 20,
+  "same_workflow_issue_per_hour": 3,
+  "colo_runner_labels": ["cimmeria-linux", "cimmeria-linux-quick", "cimmeria-windows"],
+  "max_generation": 6,
+  "rate_floor": 500,
+  "quota_pct_per_hour": 25,
+  "watchdog": {"factory_runs_per_hour": 200, "repo_runs_per_hour": 600, "factory_run_minutes_per_day": 1500},
+  "factory_workflows": ["factory-*.yml", "factory-*.lock.yml", "regen-docs.yml"],
+  "watchdog_file": "factory-watchdog.yml"
+}

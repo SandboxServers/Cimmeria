@@ -1,0 +1,11 @@
+name: factory-stage
+on:
+  workflow_dispatch: {}
+concurrency: factory-stage
+permissions: {}
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/create-github-app-token@0000000000000000000000000000000000000000
