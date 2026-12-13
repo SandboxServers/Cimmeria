@@ -1,0 +1,107 @@
+"""Decide which test.yml jobs a PR or merge group needs: the changes job's file classifier.
+
+The rules, in the order classify() applies them:
+- Markdown, files under .claude/ and images under docs/ are not code, so a docs-only
+  change skips the Rust jobs.
+- Some of that Markdown is code: docs/protocol/ (cimmeria-patch-wire's tests read the
+  dispatch tables there); the weapon-requirement audit doc (build-and-test's --check);
+  tools/token-profile/ (its contract tests read its Markdown); and the NPC registry and
+  completion matrices (tools/npc-roster reads them).
+- A merge group is judged by its cumulative diff against main
+  (compare/<base_ref>...<head_sha>), never by base_sha. In the queue base_sha is the
+  previous entry's head, so a docs-only entry queued behind code entries would skip the
+  Rust jobs and land that code untested.
+- Any doubt runs everything: no file list, an empty list, a gh failure, a list that
+  reaches the API's cap, or an event other than pull_request and merge_group.
+"""
+import os
+import re
+import subprocess
+import sys
+from collections.abc import Mapping
+from dataclasses import dataclass
+
+NOCODE = re.compile(r"\.md$|^\.claude/|^docs/.*\.(svg|png|jpe?g|gif)$")
+ALWAYS_CODE = [
+    re.compile(r"^docs/protocol/"),
+    re.compile(r"^docs/analysis/class-start-v6/weapon-requirement-audit\.md$"),
+    re.compile(r"^tools/token-profile/"),
+    re.compile(r"^docs/analysis/npc-combat-master/(registry/|completion-matrix-)"),
+]
+PR_CAP = 3000  # the pulls/<n>/files API cap
+COMPARE_CAP = 300  # the compare API's file-list cap
+
+
+@dataclass(frozen=True)
+class Decision:
+    """What the changes job outputs: whether the Rust jobs run, and why."""
+
+    code: bool  # fmt, clippy, build-and-test (and contracts, with full) run
+    py_only: bool  # only the Python contracts run (CI-02); always False in CI-01
+    reason: str
+
+
+def classify(files: list[str] | None, cap: int) -> Decision:
+    """Classify a file list; any doubt (no list, a list at the cap) runs everything."""
+    if not files:
+        return Decision(True, False, "no file list")
+    if len(files) >= cap:
+        return Decision(True, False, f"file list reached the {cap}-file cap")
+    for f in files:
+        if not NOCODE.search(f) or any(p.search(f) for p in ALWAYS_CODE):
+            return Decision(True, False, f"code path {f}")
+    return Decision(False, False, "docs and agent config only")
+
+
+def compare_path(repo: str, base_ref: str, head_sha: str) -> str:
+    """The compare API path from the base branch to the group head."""
+    return f"repos/{repo}/compare/{base_ref.removeprefix('refs/heads/')}...{head_sha}"
+
+
+def _gh_lines(args: list[str], run) -> list[str] | None:
+    """Non-empty stdout lines of `gh api`, or None when the call fails."""
+    try:
+        r = run(["gh", "api", *args], capture_output=True, text=True, check=False)
+    except OSError:
+        return None
+    if r.returncode != 0:
+        return None
+    return [line for line in r.stdout.splitlines() if line.strip()]
+
+
+def changed_files(env: Mapping[str, str], run=subprocess.run) -> tuple[list[str] | None, int, str]:
+    """The changed files for this event: (files or None on any doubt, cap, base label)."""
+    event, repo = env.get("EVENT", ""), env.get("REPO", "")
+    if event == "pull_request":
+        pr = env.get("PR", "")
+        files = _gh_lines(["--paginate", f"repos/{repo}/pulls/{pr}/files", "--jq", ".[].filename"], run)
+        return files, PR_CAP, f"pull/{pr}"
+    if event == "merge_group":
+        base_ref, head = env.get("BASE_REF", ""), env.get("HEAD", "")
+        if not base_ref or not head:
+            return None, COMPARE_CAP, "merge_group without base_ref or head_sha"
+        path = compare_path(repo, base_ref, head)
+        return _gh_lines([path, "--jq", ".files[].filename"], run), COMPARE_CAP, path
+    return None, 0, f"event {event or 'unknown'} runs everything"
+
+
+def main(env: Mapping[str, str] | None = None, run=subprocess.run) -> int:
+    """Log the decision, write the step outputs, and return 0 (the step never fails on a decision)."""
+    env = os.environ if env is None else env
+    files, cap, label = changed_files(env, run)
+    decision = classify(files, cap)
+    print(f"classify: event={env.get('EVENT', '')} base={label} files={len(files or [])} cap={cap} "
+          f"code={str(decision.code).lower()} py_only={str(decision.py_only).lower()} "
+          f"reason={decision.reason}")
+    output = env.get("GITHUB_OUTPUT")
+    if output:
+        with open(output, "a", encoding="utf-8") as fh:
+            fh.write(f"code={str(decision.code).lower()}\n")
+            fh.write(f"py_only={str(decision.py_only).lower()}\n")
+    if not decision.code:
+        print("::notice::Only docs and agent config changed; skipping the Rust jobs.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

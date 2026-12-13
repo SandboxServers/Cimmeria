@@ -1,0 +1,14 @@
+name: ping
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [pong]
+    types: [completed]
+concurrency: ping
+permissions: {}
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: gh workflow run pong.yml

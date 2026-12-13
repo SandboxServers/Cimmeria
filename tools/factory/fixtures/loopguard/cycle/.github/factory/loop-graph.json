@@ -1,0 +1,7 @@
+{
+  "workflows": {
+    "ping.yml": {"identity": "token", "emits": ["dispatch:pong.yml"]},
+    "pong.yml": {"identity": "token", "emits": ["dispatch:ping.yml"]}
+  },
+  "cycles": []
+}
