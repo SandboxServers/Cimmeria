@@ -78,6 +78,26 @@ class ClassifyTable(unittest.TestCase):
         registry = "docs/analysis/npc-combat-master/registry/roster-owners.md"
         self.assertFalse(any(p.search(registry) for p in classify_changes.ALWAYS_CODE))
 
+    def test_roster_inputs_run_the_contracts(self):
+        # Revert proof (CI-11): without CONTRACT_INPUTS, a seed-only PR answers contracts=false,
+        # and the PR run never reaches the npc-roster check (the workflow runs it only with full-ci).
+        inputs = [
+            ["db/resources/Entities/Seed/entity_templates.sql"],
+            ["db/resources/Worlds/Seed/spawnlist.sql"],
+            ["tools/npc-roster/coverage_check.py"],
+            ["docs/analysis/npc-combat-master/registry/roster-owners.md"],
+            ["docs/analysis/npc-combat-master/audit/jaffa.md"],
+            ["docs/analysis/npc-combat-master/npc/x.md"],
+        ]
+        for files in inputs:
+            with self.subTest(files=files):
+                self.assertTrue(classify_changes.classify(files, CLASSIFY_CAP).contracts)
+
+    def test_docs_and_unrelated_code_do_not_run_the_contracts(self):
+        for files in [["README.md"], ["crates/a/src/lib.rs"], ["docs/analysis/npc-combat-master/x/y.md"], ["db/resources/Entities/Other/a.sql"]]:
+            with self.subTest(files=files):
+                self.assertFalse(classify_changes.classify(files, CLASSIFY_CAP).contracts)
+
     def test_compare_path_uses_the_branch_not_the_ref(self):
         self.assertEqual(
             classify_changes.compare_path("o/r", "refs/heads/main", "abc"),
@@ -119,6 +139,15 @@ class ChangesJobMain(unittest.TestCase):
         self.assertIn("code=false", outputs.splitlines())
         self.assertIn("py_only=true", outputs.splitlines())
         self.assertIn("py_only=true", log)
+
+    def test_roster_seed_pull_request_writes_contracts(self):
+        # Revert proof (CI-11): the pre-CI-11 output set has no contracts line, so the job never runs.
+        run, _ = fake_gh("db/resources/Entities/Seed/entity_templates.sql\n")
+        status, outputs, log = run_main({"EVENT": "pull_request", "REPO": "o/r", "PR": "7"}, run)
+        self.assertEqual(status, 0)
+        self.assertIn("code=true", outputs.splitlines())
+        self.assertIn("contracts=true", outputs.splitlines())
+        self.assertIn("contracts=true", log)
 
     def test_gh_failure_runs_everything(self):
         run, _ = fake_gh("docs/x.md\n", returncode=1)

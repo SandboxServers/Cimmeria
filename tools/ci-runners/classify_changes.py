@@ -29,6 +29,14 @@ ALWAYS_CODE = [
     re.compile(r"^tools/token-profile/"),
 ]
 PY_ONLY = re.compile(r"^docs/analysis/npc-combat-master/(registry/|completion-matrix-)[^/]*\.md$")
+# Inputs of the npc-roster coverage check (contract C13) and its tool. A PR that
+# touches one runs the Python contracts even with code, so a missing roster row
+# shows on the PR, not only in the merge queue (CI-11).
+CONTRACT_INPUTS = re.compile(
+    r"^db/resources/(Entities|Worlds)/Seed/"
+    r"|^tools/npc-roster/"
+    r"|^docs/analysis/npc-combat-master/(registry/|audit/|npc/|completion-matrix-)"
+)
 PR_CAP = 3000  # the pulls/<n>/files API cap
 COMPARE_CAP = 300  # the compare API's file-list cap
 
@@ -40,24 +48,27 @@ class Decision:
     code: bool  # fmt, clippy, build-and-test (and contracts, with full) run
     py_only: bool  # only the Python contracts run (NPC registry Markdown, CI-02)
     reason: str
+    contracts: bool  # the Python contracts run on this PR even without `full` (CI-11)
 
 
 def classify(files: list[str] | None, cap: int) -> Decision:
     """Classify a file list; any doubt (no list, a list at the cap) runs everything."""
     if not files:
-        return Decision(True, False, "no file list")
+        return Decision(True, False, "no file list", True)
     if len(files) >= cap:
-        return Decision(True, False, f"file list reached the {cap}-file cap")
+        return Decision(True, False, f"file list reached the {cap}-file cap", True)
+    # Scanned before the loop: the loop returns at the first code path.
+    contracts = any(CONTRACT_INPUTS.search(f) for f in files)
     py = False
     for f in files:
         if PY_ONLY.search(f):
             py = True
             continue
         if not NOCODE.search(f) or any(p.search(f) for p in ALWAYS_CODE):
-            return Decision(True, False, f"code path {f}")
+            return Decision(True, False, f"code path {f}", contracts)
     if py:
-        return Decision(False, True, "NPC registry Markdown: Python contracts only")
-    return Decision(False, False, "docs and agent config only")
+        return Decision(False, True, "NPC registry Markdown: Python contracts only", True)
+    return Decision(False, False, "docs and agent config only", contracts)
 
 
 def compare_path(repo: str, base_ref: str, head_sha: str) -> str:
@@ -99,12 +110,13 @@ def main(env: Mapping[str, str] | None = None, run=subprocess.run) -> int:
     decision = classify(files, cap)
     print(f"classify: event={env.get('EVENT', '')} base={label} files={len(files or [])} cap={cap} "
           f"code={str(decision.code).lower()} py_only={str(decision.py_only).lower()} "
-          f"reason={decision.reason}")
+          f"contracts={str(decision.contracts).lower()} reason={decision.reason}")
     output = env.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as fh:
             fh.write(f"code={str(decision.code).lower()}\n")
             fh.write(f"py_only={str(decision.py_only).lower()}\n")
+            fh.write(f"contracts={str(decision.contracts).lower()}\n")
     if decision.py_only:
         print("::notice::Only NPC registry Markdown and docs changed; running the Python contracts only.")
     elif not decision.code:
