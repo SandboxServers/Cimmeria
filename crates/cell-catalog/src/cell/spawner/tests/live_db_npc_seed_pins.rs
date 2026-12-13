@@ -132,7 +132,8 @@ mod live_db {
     /// takes it, and templates 34, 1380 and 1381 select set 1644 for ability
     /// 584. Templates 1380 and 1381 are defined in
     /// `entity_templates_debug_area_reference.sql`, not in
-    /// `entity_templates.sql`.
+    /// `entity_templates.sql`. Templates 1382 and 1383 (NM-J31) carry the same
+    /// ability 584 row, so the Staff projectile stays visible on the new Jaffa.
     #[tokio::test]
     async fn npc_seed_pins_staff_jaffa_tracer_selection() {
         let pool = require_db_or_skip!();
@@ -165,7 +166,7 @@ mod live_db {
         .expect("event_sets_sequences query must succeed");
         assert_eq!(in_set, 1, "event set 1644 takes sequence 3154");
 
-        for template_id in [34, 1380, 1381] {
+        for template_id in [34, 1380, 1381, 1382, 1383] {
             assert!(
                 template(&pool, template_id).await.is_some(),
                 "template {template_id} exists"
@@ -222,5 +223,87 @@ mod live_db {
                 .await
                 .expect("abilities query must succeed");
         assert_eq!(rows, 0, "no ability row 621");
+    }
+
+    /// The body set, whether the Staff Plasma weapon is in the components, and
+    /// `use_cover` of a template, read from the seed.
+    async fn j3_template_shape(pool: &PgPool, id: i32) -> (Option<String>, bool, bool) {
+        sqlx::query_as(
+            "SELECT body_set, 'WP-Jaffa.WP_Staff_Plasma_4A' = ANY(components), use_cover \
+             FROM resources.entity_templates WHERE template_id = $1",
+        )
+        .bind(id)
+        .fetch_one(pool)
+        .await
+        .expect("entity_templates shape query must succeed")
+    }
+
+    /// NM-J31 (D-NM112, D-NM113): template 1382 is the female Staff Jaffa (the
+    /// Standard Jaffa Female body, the Staff Plasma weapon, `use_cover` false) and
+    /// template 1383 is the cover fixture (the 1380 Praxis male body, `use_cover`
+    /// true). Spawn 14305 places 1382 and spawn 14306 places 1383, and both
+    /// templates carry the aggro presentation row (792, 1001) and the Staff
+    /// projectile row (ability 584 on event set 1644). Reverting the seed rows
+    /// makes the lookups fail; a missing spawn row fails the spawn check.
+    #[tokio::test]
+    async fn npc_seed_pins_j3_staff_jaffa_fixtures() {
+        let pool = require_db_or_skip!();
+        let (body, has_staff, cover) = j3_template_shape(&pool, 1382).await;
+        assert_eq!(
+            body.as_deref(),
+            Some("BS_JaffaFemale.BS_JaffaFemale"),
+            "1382 body"
+        );
+        assert!(has_staff, "1382 carries WP-Jaffa.WP_Staff_Plasma_4A");
+        assert!(!cover, "1382 use_cover is false");
+        assert_eq!(
+            template(&pool, 1382).await.expect("template 1382").2,
+            Some(4)
+        );
+
+        let (body, _, cover) = j3_template_shape(&pool, 1383).await;
+        assert_eq!(
+            body.as_deref(),
+            Some("BS_JaffaMale.BS_JaffaMale"),
+            "1383 body"
+        );
+        assert!(cover, "1383 use_cover is true");
+        assert_eq!(
+            template(&pool, 1383).await.expect("template 1383").2,
+            Some(4)
+        );
+
+        assert_eq!(
+            spawn_template(&pool, 14305).await,
+            Some(1382),
+            "spawn 14305"
+        );
+        assert_eq!(
+            spawn_template(&pool, 14306).await,
+            Some(1383),
+            "spawn 14306"
+        );
+
+        for id in [1382, 1383] {
+            let (n,): (i64,) = sqlx::query_as(
+                "SELECT COUNT(*) FROM resources.npc_aggro_presentation \
+                 WHERE template_id = $1 AND event_set_id = 792 AND event_id = 1001",
+            )
+            .bind(id)
+            .fetch_one(&pool)
+            .await
+            .expect("npc_aggro_presentation query must succeed");
+            assert_eq!(n, 1, "template {id} aggro presentation (792, 1001)");
+
+            let (n,): (i64,) = sqlx::query_as(
+                "SELECT COUNT(*) FROM resources.npc_ability_presentation \
+                 WHERE template_id = $1 AND ability_id = 584 AND event_set_id = 1644",
+            )
+            .bind(id)
+            .fetch_one(&pool)
+            .await
+            .expect("npc_ability_presentation query must succeed");
+            assert_eq!(n, 1, "template {id} Staff projectile row (584, 1644)");
+        }
     }
 }

@@ -19,6 +19,8 @@ INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, s
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14302, 90, 5.41, -905, 1.5708, 1300, 76, 'DebugArea_Ref_ScavDog', NULL, 20);
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14303, 40, 5.38, -890, 1.5708, 1300, 1380, 'DebugArea_Ref_JaffaGuard', NULL, 20);
 INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14304, 40, 5.25, -900, 1.5708, 1300, 1381, 'DebugArea_Ref_JaffaLieutenant', NULL, 20);
+INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14305, 175, 18.13, -1025, 1.5708, 1300, 1382, 'DebugArea_J3_StaffF', NULL, 20);
+INSERT INTO spawnlist (spawn_id, x, y, z, heading, world_id, template_id, tag, set_name, respawn_secs) VALUES (14306, 170, -6.90, -725, 1.5708, 1300, 1383, 'DebugArea_J3_StaffCover', NULL, 20);
 
--- Reserve 14305-14319 for the reference range.
+-- Reserve 14307-14319 for the reference range.
 SELECT pg_catalog.setval('spawnlist_spawn_id_seq', GREATEST((SELECT MAX(spawn_id) FROM spawnlist), (SELECT last_value FROM spawnlist_spawn_id_seq), 14319), true);

@@ -68,7 +68,7 @@ in their own seed files:
   and screens 200020-200021, inside the block templates 1600-1609, spawns
   14100-14109, chains 24050-24069. See [Minigame terminals](#minigame-terminals).
 - DR-03b (the Armory, [debug-armory campaign](../analysis/debug-armory/README.md)): `entity_templates_debug_area_armory.sql` (templates 1610-1616), `spawnlist_debug_area_armory.sql` (spawns 14110-14116) and `item_lists_debug_area_armory.sql` (buy lists 1310-1316, sell list 1349), inside the free block templates 1610-1659, spawns 14110-14299, item lists 1310-1349. See [Armory](#armory).
-- NC-03 (Z12, the combat reference range, [npc-combat-reference campaign](../analysis/npc-combat-reference/README.md)): `entity_templates_debug_area_reference.sql` (templates 1380-1381; 1382-1389 reserved) and `spawnlist_debug_area_reference.sql` (spawns 14300-14304; 14305-14319 reserved), inside the block templates 1380-1389, spawns 14300-14319. See [Combat reference range](#combat-reference-range).
+- NC-03 (Z12, the combat reference range, [npc-combat-reference campaign](../analysis/npc-combat-reference/README.md)): `entity_templates_debug_area_reference.sql` (templates 1380-1383; 1384-1389 reserved) and `spawnlist_debug_area_reference.sql` (spawns 14300-14306; 14307-14319 reserved), inside the block templates 1380-1389, spawns 14300-14319. See [Combat reference range](#combat-reference-range).
 - NX-03 (Z13, the creature range, [npc-combat-v1-1 campaign](../analysis/npc-combat-v1-1/README.md)): `spawnlist_debug_area_creatures.sql` (spawn 14320; 14321 removed by D-NM12, NM-D14; 14322-14339 reserved), inside the block spawns 14320-14339. See [Creature range](#creature-range).
 - NR-03 (Z14, the roster range, [npc-combat-v2 campaign](../analysis/npc-combat-v2/README.md)): `spawnlist_debug_area_roster.sql` (spawns 14340-14349 and 14360-14365; 14350-14399 reserved; NR-36 adds the human, Jaffa, Goa'uld and unarmed rows from 14360; NR-41a adds the hostile drone 14364; NM-D11 adds the Ashrak test variant 14365), inside the block spawns 14340-14399. See [Roster range](#roster-range).
 
@@ -685,6 +685,8 @@ nearest pens. The PRU at (150, -1.42, -840) is about 100 m west and 120 m north 
 | `DebugArea_Ref_ScavDog` | 14302 | 76 ScavDog | 6 | 1433 | Melee only: Mob Strike, in reach (RECONSTRUCTED, NC-13); no Pistol Shot |
 | `DebugArea_Ref_JaffaGuard` | 14303 | 1380 Praxis Jaffa Guard | 4 | 584, 710 | Staff strike and the staff's ranged ability; faction 10 |
 | `DebugArea_Ref_JaffaLieutenant` | 14304 | 1381 Praxis Jaffa Lieutenant | 4 | 584, 710 | The same, with the Lieutenant torso (NY-34) |
+| `DebugArea_J3_StaffF` | 14305 | 1382 J3 female Staff Jaffa | 4 | 584, 710 | J3 female Staff Jaffa, debug clone (D-NM112) |
+| `DebugArea_J3_StaffCover` | 14306 | 1383 J3 cover Staff Jaffa | 4 | 584, 710 | J3 walk-fire fixture, `use_cover` true (D-NM113) |
 
 Templates 1380 and 1381 copy 1371 (the DA-04 Praxis Jaffa) with faction 10, a
 20 s respawn and the names 8917 and 8918. Their look is byte-identical to

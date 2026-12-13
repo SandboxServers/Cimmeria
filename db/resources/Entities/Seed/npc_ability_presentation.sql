@@ -45,6 +45,8 @@ INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VAL
 INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (34, 584, 1644);
 INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (1380, 584, 1644);
 INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (1381, 584, 1644);
+INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (1382, 584, 1644);
+INSERT INTO npc_ability_presentation (template_id, ability_id, event_set_id) VALUES (1383, 584, 1644);
 -- NM-D10 end
 
 -- NM-D12 begin (owner NM-D12; ids per contract C3)

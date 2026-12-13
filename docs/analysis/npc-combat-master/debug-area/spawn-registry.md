@@ -67,7 +67,7 @@ Fight 1 is the NID squad against the Praxis squad. Fight 2 is the Green and Yell
 
 The two respawn targets are seeded neutral (`aggression_override` 3) and do not aggro.
 
-### Z12 combat reference (spawns 14300-14304)
+### Z12 combat reference (spawns 14300-14306)
 
 | Spawn | Tag | Template | x | y | z | Heading | r | Respawn | Teleport |
 |---|---|---|---|---|---|---|---|---|---|
@@ -76,6 +76,8 @@ The two respawn targets are seeded neutral (`aggression_override` 3) and do not 
 | 14302 | DebugArea_Ref_ScavDog | 76 ScavDog | 90 | 5.41 | -905 | 1.5708 | 18* | 20 | `stop 5: .gotolocation DebugArea 70 9.56 -920` |
 | 14303 | DebugArea_Ref_JaffaGuard | 1380 Praxis Jaffa Guard | 40 | 5.38 | -890 | 1.5708 | 28 | 20 | `stop 6: .gotolocation DebugArea 75 5.19 -885` |
 | 14304 | DebugArea_Ref_JaffaLieutenant | 1381 Praxis Jaffa Lieutenant | 40 | 5.25 | -900 | 1.5708 | 28 | 20 | `stop 6: .gotolocation DebugArea 75 5.19 -885` |
+| 14305 | DebugArea_J3_StaffF | 1382 J3 TEST Staff Jaffa Female (debug clone, D-NM112) | 175 | 18.13 | -1025 | 1.5708 | 28 | 20 | - |
+| 14306 | DebugArea_J3_StaffCover | 1383 J3 TEST Staff Jaffa Cover (walk-fire fixture, D-NM113) | 170 | -6.90 | -725 | 1.5708 | 28 | 20 | - |
 
 ### Z13 creatures (spawn 14320; 14321 removed, D-NM12)
 
@@ -144,7 +146,7 @@ A pair is flagged when the two aggro circles intersect on the XZ plane: distance
 - Z6 Green with Yellow: 13610-13612, 13610-13613, 13611-13612, 13611-13613.
 - Z8 riflemen: 13620-13621, 13620-13622, 13621-13622.
 - Z9 operatives: 13630-13631, 13630-13632, 13630-13633, 13631-13632, 13631-13633, 13632-13633. Z9 respawn targets (neutral, do not aggro): 13640-13641 (12 u apart, radii 18 + 18).
-- Z12 reference: 14303-14304.
+- Z12 reference: 14303-14306.
 - Z4 yard hostiles: 13210-13211, 13210-13212, 13211-13212.
 - Z5 slope assist trio: 13243-13244.
 
