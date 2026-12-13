@@ -3,7 +3,7 @@
 //! The lab plan pulls one NPC at a time, so each J3 spawn needs a melee stop
 //! (2 m) and a ranged stop (15 m) that stand on the navmesh, have occluder line
 //! of sight to the spawn at eye height, and lie outside the aggro reach of every
-//! other hostile spawn. The stops are printed as `.gotolocation` lines
+//! other hostile spawn (a pull partner excepted, D-NM117). The stops are printed as `.gotolocation` lines
 //! (`--no-capture`); they are recorded in `docs/analysis/npc-combat-master/
 //! debug-area/spawn-registry.md`.
 
@@ -87,6 +87,7 @@ fn stop_for(
 
 /// D-NM117: the pinned pair 14303/14304 ignore each other in rule (c); the lab
 /// despawns the partner before any row.
+///
 /// Every J3 fixture has a stop at 2 m and one at 15 m that is on the mesh, in
 /// occluder sight of the spawn and outside every other hostile's reach. Revert
 /// proof: remove the partner skip in `stop_for` (spawn 14303 then has no stop),
