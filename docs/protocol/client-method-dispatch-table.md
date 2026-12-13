@@ -414,6 +414,7 @@ Consequences for the server:
   `onBeingNameUpdate(WSTRING)` in its AoI cascade in place of `onBeingNameIDUpdate`, the same
   method a player ghost's name rides. Same class gate. The name id is left out because the
   client's nameplate draws a mob's name-id text over any `onBeingNameUpdate` (lab, 2026-10-05).
+- **An NPC's melee reach rides its AoI cascade.** For a class that binds being methods the cascade sends `onMeleeRangeUpdate(INT32 range)` (22) after `onLevelUpdate` and before `onTargetUpdate(0)`. `range` is the template's `npc_melee_reach` row (floored at 1.0 m), else 3.0 m, rounded to whole metres. It is sent only when non-zero and only in the enter burst (NM-J26, D-NM101). The client stores `range * 100` UU and compares it with the centre-to-centre distance to its target; with nothing sent its default is 2 m.
 - **`onEntityTint` (10) carries three packed colours, not ids.** The client handler
   `GameEntity_ApplySkinTintColors` (`0x00e6f8b0`) reads `primaryColorId`, `secondaryColorId`
   and `skinColorId` from the event and unpacks each `UINT32` as `0xRRGGBB__`: R, G and B from

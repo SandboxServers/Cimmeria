@@ -309,6 +309,20 @@ pub fn compose_create_entity_cascade_body(
             entity_id,
             &(level as i32).to_le_bytes(),
         );
+        // 8b. onMeleeRangeUpdate(range): the NPC's melee reach in whole metres
+        // (NM-J26, ARCHITECT RULING D-NM101). The client's StaffMelee/StaffRanged
+        // choice reads this threshold while the NPC has a target, so it goes
+        // out before the target update (step 9) rather than leaving the client
+        // on its 2 m default. Sent only when non-zero; no clip duration enters it.
+        if let Some(range) = npc_data.and_then(|d| d.melee_range_m).filter(|r| *r != 0) {
+            append_entity_method(
+                &mut body,
+                method_idx::ON_MELEE_RANGE_UPDATE,
+                idbase,
+                entity_id,
+                &range.to_le_bytes(),
+            );
+        }
         // 9. onTargetUpdate(0) — no current target
         // C++ sends this; missing it may leave the entity partially uninitialized.
         append_entity_method(

@@ -230,8 +230,8 @@ pub mod method_idx {
 
     // SGWCombatant interface (20–25)
     pub use crate::cell::client_methods::combatant::{
-        ON_ALIGNMENT_UPDATE, ON_ARCHETYPE_UPDATE, ON_FACTION_UPDATE, ON_STAT_BASE_UPDATE,
-        ON_STAT_UPDATE,
+        ON_ALIGNMENT_UPDATE, ON_ARCHETYPE_UPDATE, ON_FACTION_UPDATE, ON_MELEE_RANGE_UPDATE,
+        ON_STAT_BASE_UPDATE, ON_STAT_UPDATE,
     };
 
     // ── Divergence point: index 27 onward is entity-type-specific ──────────
