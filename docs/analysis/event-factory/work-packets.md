@@ -213,7 +213,7 @@ class FakeGitHub:
     def comments_of(self, number) -> list[str]: ...        # bodies, oldest first
 ```
 
-`add_labels` and `remove_label` update the issue's labels (`dataclasses.replace`) and append a `LabelEvent` by `bot_login` with `actor_type="Bot"` at `now_iso`. `list_runs_since` filters on `created_at[:10] >= date`. `search_open_prs_with_body` returns every PR whose body contains the text.
+`add_labels` and `remove_label` update the issue's labels (`dataclasses.replace`) and append a `LabelEvent` by `bot_login` with `actor_type="Bot"` at `now_iso`. The fake records a write exactly when `gh.GhCli` would send one (A16): `add_labels` with a non-empty list records `("add_labels", n, list(labels))` even when the issue already has every label, and appends events only for the labels that were new; an empty list records nothing. `remove_label` records its call whether or not the label is present, and on an unknown issue it records the call and returns without raising (`GhCli` swallows that 404 too). `add_labels`, `comment` and `close_issue` on an unknown issue raise `GhError(status=404)`, as GitHub does. `list_runs_since` filters on `created_at[:10] >= date`. `search_open_prs_with_body` returns every PR whose body contains the text.
 
 ### C5. `escalate.py` (EF-03)
 
@@ -235,12 +235,20 @@ def say(gh, number: int, text: str) -> None   # comments DISPATCHER_HEADER + "\n
 
 **What to check:** <check>
 
-**To resume:** <resume, or: Fix the cause, remove the `factory:needs-human` label, then add `factory:go` again.>
+**To resume:** <resume, or the default line for the kind (below)>
 
 Run: <run_url>            (this line and the blank line before it only when run_url is set)
 ```
 
 The title words are `needs a human`, `needs the owner`, `needs a UAT` for `human`, `owner`, `uat`. An unknown kind, or an empty `why` or `check`, raises ValueError.
+
+The default resume line names the label that kind sets (EF-03 ruling 1, [amendments A16](amendments.md#a16-ef-03-ruling-1-resume-line-and-fake-fidelity)). It is built as `f"{_RESUME_STEP[kind]}, remove the `{KINDS[kind]}` label, then add `factory:go` again."` with `_RESUME_STEP = {"human": "Fix the cause", "owner": "Record the owner's decision in a comment", "uat": "Run the UAT and post its result in a comment"}`, so the three lines are, exactly:
+
+| Kind | Default resume line |
+|---|---|
+| `human` | Fix the cause, remove the `factory:needs-human` label, then add `factory:go` again. |
+| `owner` | Record the owner's decision in a comment, remove the `factory:needs-owner` label, then add `factory:go` again. |
+| `uat` | Run the UAT and post its result in a comment, remove the `factory:needs-uat` label, then add `factory:go` again. |
 
 ### C6. Labels and the state machine
 
@@ -265,7 +273,7 @@ The title words are `needs a human`, `needs the owner`, `needs a UAT` for `human
 
 The 16 `affects:` areas: `combat`, `items`, `missions`, `movement`, `npc-ai`, `social`, `minigame`, `aoi`, `network-auth`, `wire`, `db-seeds`, `launcher`, `lab`, `tools-ci`, `docs`, `windows`. Descriptions: one plain sentence each, at most 100 characters.
 
-State machine: Queued (`factory:go`) → admit → Active (`factory:active`) → apply → Triaged (`factory:triaged`, run finished, `factory:active` removed); from wave 4, Triaged plus `factory:research` → admit → Active → apply → `factory:researched`; or → Paused (`factory:paused-quota`) → admit retries → Active; or → Stopped (`factory:needs-human`). Resume from Stopped (D-EF16): remove `factory:needs-human`, add `factory:go`.
+State machine: Queued (`factory:go`) → admit → Active (`factory:active`) → apply → Triaged (`factory:triaged`, run finished, `factory:active` removed); from wave 4, Triaged plus `factory:research` → admit → Active → apply → `factory:researched`; or → Paused (`factory:paused-quota`) → admit retries → Active; or → Stopped (one of the three `escalate.KINDS` labels; `factory:needs-human` unless a gate asked for the owner or a UAT). Resume from Stopped (D-EF16): do what the comment's **To resume** line says, remove that same label, add `factory:go`.
 
 ### C7. `stages.json` (EF-01)
 
@@ -503,16 +511,16 @@ Steps:
    - `get_issue` raises `GhError("not found", status=404)` for an unknown number.
    - `list_issues(label=None, limit=300)`: open issues (not `is_pr`) carrying `label` (or all when None), ascending, cut to `limit`.
    - `comment` appends `Comment(id=len+1, author=bot_login, association="NONE", body=body, created_at=now_iso)`.
-   - `add_labels` skips labels the issue already has. `remove_label` of an absent label is a no-op, but still records the call.
+   - `add_labels` and `remove_label` record calls as C4 says (A16): a non-empty `add_labels` always records one call with the labels as passed, and adds events only for new labels; `remove_label` always records, and is a silent no-op on an absent label or an unknown issue.
    - `fail_on`: at the start of every write method, `if self.fail_on == "<method name>": raise GhError("boom", status=500)`.
    - `list_labels` returns `list(self.labels.values())`. `create_label` and `update_label` write `self.labels[name]`.
 2. `escalate.py`: exactly C5. `render` strips `why` and `check`. `say` posts `f"{DISPATCHER_HEADER}\n\n{text.strip()}"`.
 
 Tests:
 
-- `test_fakes.py`: `add_labels` then `remove_label` update `labels_of` and append Bot label events; `list_issues("factory:go")` filters and sorts; `fail_dispatch` raises `GhError` with status 422; `fail_on="comment"` raises on `comment` only; `list_runs_since` filters by date.
+- `test_fakes.py`: `add_labels` then `remove_label` update `labels_of` and append Bot label events; `list_issues("factory:go")` filters and sorts; `fail_dispatch` raises `GhError` with status 422; `fail_on="comment"` raises on `comment` only; `list_runs_since` filters by date; re-adding a label the issue has records `("add_labels", 1, ["factory:go"])` and appends no event; `remove_label` on an unknown issue records the call and does not raise, while `comment` on an unknown issue raises 404.
 - `test_escalate.py`:
-  - `render("human", "w", "c")` equals the exact C5 text with the default resume line and no `Run:` line; with `run_url="https://x/1"` it ends `\n\nRun: https://x/1`; `render("owner", ...)` starts `### Factory: needs the owner`;
+  - `render("human", "w", "c")` equals the exact C5 text with the default resume line and no `Run:` line; with `run_url="https://x/1"` it ends `\n\nRun: https://x/1`; `render("owner", ...)` starts `### Factory: needs the owner`; `render("owner", "w", "c")` and `render("uat", "w", "c")` each equal the exact C5 text with that kind's default resume line;
   - `escalate` on an issue holding `factory:active` and `factory:paused-quota` leaves `factory:needs-human` only, and `fake.calls` shows remove, remove, add, comment in that order;
   - an unknown kind, an empty `why` and an empty `check` each raise ValueError;
   - `is_escalated({"factory:needs-uat"})` is True, and False for `{"factory:go"}`;
@@ -540,7 +548,7 @@ Checks: rule 2 → OK.
 3. Candidates: `gh.list_issues(PAUSED)`, then the issues from `gh.list_issues(GO)` that aren't already listed. Drop any that carry `ACTIVE` or `USAGE`. Keep the order (ascending within each group).
 4. For each candidate, stop the loop when `free <= 0` or `budget <= 0` or `settings.max_concurrent <= 0`. Otherwise:
    1. **Go checks** (only when the issue has `GO` and not `PAUSED`):
-      - if `escalate.is_escalated(labels)`: remove `GO`, `say` "This issue is waiting on a person (a `factory:needs-*` label is set). Remove that label first, then add `factory:go` again.", skip;
+      - if `escalate.is_escalated(labels)`: `label` = the first value of `escalate.KINDS` (dict order) that is in `labels`; remove `GO`, `say` f"This issue is waiting on a person: it carries `{label}`. Remove that label first, then add `factory:go` again.", skip. Never type the text `factory:needs-` in `dispatcher_admit.py`; EF-03's guard test fails on it (A16);
       - `last` = the last `label_events` entry with `event == "labeled"` and `label == GO`. If `last` is None, or `last.actor_type == "Bot"`, or `last.actor.lower() not in settings.admitters`: remove `GO`, `say` "Only a factory admitter can start the factory on an issue, so `factory:go` was removed.", skip.
    2. **Paused expiry** (only when the issue has `PAUSED`): `t` is the last `labeled` event for `PAUSED`. If `now - parse_time(t.created_at) > timedelta(hours=24)`: `escalate(gh, n, "human", why="The subscription usage limit stayed reached for 24 hours.", check="The owner's Claude usage, FACTORY_MAX_CONCURRENT and the quota settings.")`, skip.
    3. **Blockers**: numbers from `re.findall(r"(?im)^\s*blocked by:\s*#(\d+)\b", body)`. A blocker is open when `gh.get_issue(b).state == "open"`. If any is open: unless the issue already has `BLOCKED`, add `BLOCKED` and `say` f"Waiting for #{b} to close before starting." (the first open blocker); skip. If none is open and the issue has `BLOCKED`, remove `BLOCKED`.
@@ -562,7 +570,7 @@ Tests (`test_dispatcher_admit.py`). Use `FakeGitHub`, settings from `config.load
 9. `paused-quota` labelled 25 h before `now` → `factory:needs-human`, no dispatch;
 10. `FACTORY_MAX_CONCURRENT=1`, `paused-quota` #9 labelled 1 h ago, and an admitter's `go` on #3 → #9 is dispatched first, and #3 stays queued;
 11. `fail_dispatch` → `factory:needs-human`, no `factory:active`;
-12. `go` plus `factory:needs-human` → `go` removed, waiting-on-a-person comment;
+12. `go` plus `factory:needs-human` → `go` removed, waiting-on-a-person comment that contains `` `factory:needs-human` ``; the same with `factory:needs-owner` names `` `factory:needs-owner` ``;
 13. `FACTORY_MAX_CONCURRENT=0` with event issue #5 → `Queued: the factory is paused`, no dispatch;
 14. an issue carrying `factory:go` and `factory:usage` → never dispatched, no comment;
 15. a temp stages file whose only stage has `"auto": false` → `go` removed, "Every enabled factory stage" comment, no dispatch.

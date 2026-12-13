@@ -142,3 +142,11 @@ The owner's ruling (2026-12-12): PR CI on factory-pushed branches runs on GitHub
 **Why no cap is kept for the workstation runner.** `factory-research.yml`'s `agent` job on `cimmeria-lab` is the only self-hosted factory job, and it is already bounded: `runs_per_hour["factory-research.yml"]` 2, `FACTORY_RESEARCH_DAILY` 3, the `factory-research` concurrency group (one at a time), the 70-minute LG2 cap, the watchdog's 2× per-workflow check and `watchdog.factory_run_minutes_per_day`. A separate job or job-minute cap would add nothing.
 
 Wave 1L grows to six packets (merge order 35, 36, 37, 69, 38, 39).
+
+## A16. EF-03 ruling 1: resume line and fake fidelity
+
+The EF-03 pass-1 review ended on `decision` (2026-12-12). Rulings, already written into the packet text:
+
+1. **C5 default resume line is per kind.** The old single line told the reader to remove `factory:needs-human` even when `owner` or `uat` had set `factory:needs-owner` or `factory:needs-uat`. The default now names `KINDS[kind]` with a kind-specific first step (C5 table). The `human` text is byte-identical. Callers that rely on the default for `owner` (EF-50 materialize, EF-52 split-apply) need no change.
+2. **`FakeGitHub` records a write exactly when `GhCli` sends one.** A non-empty `add_labels` always records one call, even when nothing is new, so the A5 "second run makes zero calls" assertions catch a writer that re-adds a label without reading first. `remove_label` on an unknown issue records and returns, as `GhCli` swallows the 404. `add_labels`, `comment` and `close_issue` on an unknown issue still raise 404, as GitHub does.
+3. **EF-04's waiting-on-a-person comment** names the label from `escalate.KINDS` instead of typing `factory:needs-*`, which EF-03's guard test would reject in `dispatcher_admit.py`.
