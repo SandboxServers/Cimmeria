@@ -41,7 +41,7 @@
 | 1380 | DebugArea Ref Praxis Jaffa Guard (t8917) | jaffa | H 10 | 5 | BS_JaffaMale | WP_Staff_Plasma_4A | 4: 584, 710 | 570 | - | - | 1300:1 | P9 F5 NT0 (s14303) | NM-E03, NM-C04 |
 | 1381 | DebugArea Ref Praxis Jaffa Lieutenant (t8918) | jaffa | H 10 | 5 | BS_JaffaMale | WP_Staff_Plasma_4A | 4: 584, 710 | 570 | - | - | 1300:1 | P10 F4 NT0 (s14304) | NM-E03, NM-C04 |
 | 1382 | DebugArea J3 TEST Staff Jaffa Female (no name_id) | jaffa | H 10 | 5 | BS_JaffaFemale | WP_Staff_Plasma_4A | 4: 584, 710 | 570 | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E03, NM-C04 |
-| 1383 | DebugArea J3 TEST Staff Jaffa Cover (no name_id) | jaffa | H 10 | 5 | BS_JaffaMale | WP_Staff_Plasma_4A | 4: 584, 710 | 570 | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E03, NM-C04 |
+| 1383 | DebugArea J3 TEST Staff Jaffa Cover (t8917) | jaffa | H 10 | 5 | BS_JaffaMale | WP_Staff_Plasma_4A | 4: 584, 710 | 570 | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E03, NM-C04 |
 | 1406 | Debug Area - Ra's Jaffa (t7455) | jaffa | F 1 | 30 | BS_JaffaMale | WP_Staff_Plasma_4A | 4: 584, 710 | 570 | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E03, NM-C04 |
 | 1453 | DebugArea Visual Lineup - SGC Jaffa (t8168) | jaffa | F 1 | 1 | BS_JaffaMale | WP_Staff_Plasma_4A | 4: 584, 710 | - | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E03, NM-C04 |
 | 1455 | DebugArea Visual Lineup - Bull Jaffa (no text) | jaffa | F 1 | 1 | BS_JaffaMale | - | 390: 733 | - | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E03, NM-C04 |

@@ -4,13 +4,13 @@
 
 Packets are ledger work; this table is the gameplay measure.
 
-One row per audit row of [roster-owners.md](roster-owners.md) (239 rows). The split files roster-owners-1.md and roster-owners-2.md do not exist, so no other register is read.
+One row per audit row of [roster-owners.md](roster-owners.md) (241 rows). The split files roster-owners-1.md and roster-owners-2.md do not exist, so no other register is read.
 
 ## Stage counts
 
 The sentence "Packets are ledger work; this table is the gameplay measure." and this table are the block that leads every status report and checkpoint (the final directive's amendment to NM-M02); copy them from here, never derive them from packet counts.
 
-| Stage | Cells filled (of 239 rows) |
+| Stage | Cells filled (of 241 rows) |
 |---|---|
 | 1 Research complete | 0 |
 | 2 Original asset verified | 0 |
@@ -190,8 +190,8 @@ Completion is not a percentage here: no row is complete, and a packet being Done
 | 1377 | DebugArea Respawn Timer Target | hostile humanoids | NM-E02 | [humanoid-ranged.md](../audit/humanoid-ranged.md) | [aggro-donors.md](aggro-donors.md) |  |  |  |  |  |  |  |  |  |  | 2.1, 2.2, 2.4 | open: 2.1, 2.2, 2.4 | none | none |
 | 1380 | DebugArea Ref Praxis Jaffa Guard | Jaffa | NM-E03 | [jaffa.md](../audit/jaffa.md) + [jaffa-family.md](../npc/jaffa-family.md) | [aggro-donors.md](aggro-donors.md) |  |  |  |  |  |  |  |  |  |  | 2.1, 2.2, 2.4, 2.5 | open: 2.1, 2.2, 2.4, 2.5 | SGW-H05-k | none |
 | 1381 | DebugArea Ref Praxis Jaffa Lieutenant | Jaffa | NM-E03 | [jaffa.md](../audit/jaffa.md) + [jaffa-family.md](../npc/jaffa-family.md) | [aggro-donors.md](aggro-donors.md) |  |  |  |  |  |  |  |  |  |  | 2.1, 2.2, 2.4, 2.5 | open: 2.1, 2.2, 2.4, 2.5 | SGW-H05-k | none |
-| 1382 | DebugArea J3 TEST Staff Jaffa Female | Jaffa | NM-E03 | [jaffa.md](../audit/jaffa.md) + [jaffa-family.md](../npc/jaffa-family.md) | [work-packets-ad8-j3.md](../work-packets-ad8-j3.md) (D-NM112) |  |  |  |  |  |  |  |  |  |  | none recorded | open: debug-only J3 fixture, not production (D-NM112); not tested live | - | none |
-| 1383 | DebugArea J3 TEST Staff Jaffa Cover | Jaffa | NM-E03 | [jaffa.md](../audit/jaffa.md) + [jaffa-family.md](../npc/jaffa-family.md) | [work-packets-ad8-j3.md](../work-packets-ad8-j3.md) (D-NM112) |  |  |  |  |  |  |  |  |  |  | none recorded | open: debug-only J3 fixture, not production (D-NM112); not tested live | - | none |
+| 1382 | DebugArea J3 TEST Staff Jaffa Female | Jaffa | NM-E03 | [jaffa.md](../audit/jaffa.md) + [jaffa-family.md](../npc/jaffa-family.md) | [work-packets-ad8-j3.md](../work-packets-ad8-j3.md) (D-NM112) |  |  |  |  |  |  |  |  |  |  | 2.1, 2.2, 2.4, 2.5 | open: 2.1, 2.2, 2.4, 2.5; debug-only J3 fixture, not production (D-NM112); not tested live | none | none |
+| 1383 | DebugArea J3 TEST Staff Jaffa Cover | Jaffa | NM-E03 | [jaffa.md](../audit/jaffa.md) + [jaffa-family.md](../npc/jaffa-family.md) | [work-packets-ad8-j3.md](../work-packets-ad8-j3.md) (D-NM112) |  |  |  |  |  |  |  |  |  |  | 2.1, 2.2, 2.4, 2.5 | open: 2.1, 2.2, 2.4, 2.5; debug-only J3 fixture, not production (D-NM112); not tested live | none | none |
 | 1395 | Debug Area - NR Firearm Human | hostile humanoids | NM-E02 | [humanoid-ranged.md](../audit/humanoid-ranged.md) | [aggro-donors.md](aggro-donors.md) |  |  |  |  |  |  |  |  |  |  | 2.1, 2.2, 2.4 | open: 2.1, 2.2, 2.4 | none | none |
 | 1396 | Debug Area - NR Hostile Drone | mechanical | NM-E05 | [creatures-mechanicals.md](../audit/creatures-mechanicals.md) | [hover-bodies.md](../re/hover-bodies.md) + [body-dimensions.md](body-dimensions.md) |  |  |  |  |  |  |  |  |  |  | 2.1, 2.2 | open: 2.1, 2.2 | none | none |
 | 1397 | Ashrak test variant of 211 | Goa'uld | NM-E04 | [goauld.md](../audit/goauld.md) | [ashrak.md](../re/ashrak.md) + [ashrak-weapon.md](../re/ashrak-weapon.md) + [ashrak-appearance.md](../re/ashrak-appearance.md) |  |  |  |  |  |  |  |  |  |  | 2.1, 2.2, 2.4 | open: 2.1, 2.2, 2.4 | SGW-H04-j | excluded: D15-F1 armour by owner OD-2 (re/ashrak.md § Dispositions); excluded: D15-F3 log name is the shipped AbilityName (ORIGINAL CLIENT VERIFIED); excluded: D15-F6 no client asset; existing packet NM-V04; blocked: OD-5 per client patch for the hit T-pose and cast (D15-F4 and D15-F7); blocked: D15-F5 blade-ability mapping UNRESOLVED |
@@ -285,7 +285,7 @@ Completion is not a percentage here: no row is complete, and a packet being Done
 
 ## Stage candidates and what each lacks
 
-NM-M04 links the dossier and evidence cells only. No stage cell is filled here: a stage is set by the packet that produced its acceptance evidence. Every stage count stays 0 of 239. Candidates are listed with their evidence and build so nothing proven is left silently blank (NM-L06b, 2026-12-06, addendum 6 section 12).
+NM-M04 links the dossier and evidence cells only. No stage cell is filled here: a stage is set by the packet that produced its acceptance evidence. Every stage count stays 0 of 241. Candidates are listed with their evidence and build so nothing proven is left silently blank (NM-L06b, 2026-12-06, addendum 6 section 12).
 
 | Row | Stage | Candidate evidence (build) | Contract and what is missing | Ruling |
 |---|---|---|---|---|
