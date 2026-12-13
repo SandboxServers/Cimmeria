@@ -29,7 +29,7 @@
 | 1448 | DebugArea Visual Lineup - Castle_Muelbach (t6965) | human | F 1 | 1 | BS_HumanFemale | WP_SMG_1A | 3: 559 | - | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E02, NM-C04 |
 | 1450 | DebugArea Visual Lineup - Storage Lo'taur (t29463) | human | F 1 | 50 | BS_HumanFemale | WP_Pistol_1A | 1: 579 | - | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E02, NM-C04 |
 
-## Jaffa (62)
+## Jaffa (64)
 
 | Tid | Template name (name text) | Fam | Host fac | Lvl | Body | Weapon | Set: abilities | Ev | Pres | Reach m | Spawns world:n | UAT PR #2100 | Audit, bindings |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -40,6 +40,8 @@
 | 1371 | DebugArea Arena Praxis Jaffa (t8917) | jaffa | F 3 | 5 | BS_JaffaMale | WP_Staff_Plasma_4A | 4: 584, 710 | 570 | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E03, NM-C04 |
 | 1380 | DebugArea Ref Praxis Jaffa Guard (t8917) | jaffa | H 10 | 5 | BS_JaffaMale | WP_Staff_Plasma_4A | 4: 584, 710 | 570 | - | - | 1300:1 | P9 F5 NT0 (s14303) | NM-E03, NM-C04 |
 | 1381 | DebugArea Ref Praxis Jaffa Lieutenant (t8918) | jaffa | H 10 | 5 | BS_JaffaMale | WP_Staff_Plasma_4A | 4: 584, 710 | 570 | - | - | 1300:1 | P10 F4 NT0 (s14304) | NM-E03, NM-C04 |
+| 1382 | DebugArea J3 TEST Staff Jaffa Female (no name_id) | jaffa | H 10 | 5 | BS_JaffaFemale | WP_Staff_Plasma_4A | 4: 584, 710 | 570 | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E03, NM-C04 |
+| 1383 | DebugArea J3 TEST Staff Jaffa Cover (no name_id) | jaffa | H 10 | 5 | BS_JaffaMale | WP_Staff_Plasma_4A | 4: 584, 710 | 570 | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E03, NM-C04 |
 | 1406 | Debug Area - Ra's Jaffa (t7455) | jaffa | F 1 | 30 | BS_JaffaMale | WP_Staff_Plasma_4A | 4: 584, 710 | 570 | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E03, NM-C04 |
 | 1453 | DebugArea Visual Lineup - SGC Jaffa (t8168) | jaffa | F 1 | 1 | BS_JaffaMale | WP_Staff_Plasma_4A | 4: 584, 710 | - | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E03, NM-C04 |
 | 1455 | DebugArea Visual Lineup - Bull Jaffa (no text) | jaffa | F 1 | 1 | BS_JaffaMale | - | 390: 733 | - | - | - | 1300:1 | NOT TESTED (NM-G04) | NM-E03, NM-C04 |
