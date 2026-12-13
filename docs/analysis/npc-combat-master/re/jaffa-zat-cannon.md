@@ -307,8 +307,8 @@ needs the "justified role" route of D-NM106, and the Cannon fails the
 | Zat items | `docs/analysis/npc-combat-v2/weapon-map.md`; `db/resources/Items/Seed/items.sql` | 177 Zat'ni'katel items bind 1414 and 1415. One carries a visual: item 3904 (`WP-Jaffa.WP_Zat_Elec_1A`, a Sonic-damage Zat). The other 176 have a NULL visual | CURRENT CIMMERIA IMPLEMENTATION |
 | Cannon items | `items.sql`; `.claude/agent-memory/combat-systems-advisor/weapon-moniker-requirement.md` | 25 Jaffa Cannon items (ids 6617 to 6655). All 25 have `visual_component` NULL (counted: 25 of 25). They bind the Staff auto attacks 2635 and 2636 and carry an unnamed moniker 1028276165, not `ITEM_Staff` | CURRENT CIMMERIA IMPLEMENTATION |
 | What the shipped client says about weapon kinds | `docs/reverse-engineering/findings/goauld-and-unas-combat-evidence.md` (the `KIS-abilities_human.upk` comment "10 = Zat : 11 = Staff/Cannon") | Zat and Staff/Cannon are two separate weapon-type keys in the ability Kismet. Staff and Cannon share key 11, so the client treats the Cannon as a staff-family weapon | ORIGINAL CLIENT VERIFIED (as recorded in that finding) |
-| Jaffa weapon Kismet | same finding, `KD_WP-Jaffa.upk` row | "Staff and Zat melee only (`JF-*_Staff_Melee_*`, `JF-Hit_Zat_Melee_*`)": the package carries Zat firing and hit objects alongside the staff ones, so the client data does ship Zat support for the Jaffa body sets | ORIGINAL CLIENT VERIFIED (that finding); presence in a package is not use by an NPC |
-| Developer statements | `registry/historical-evidence.md` row SGW-C02d and the claims row after it | The zat was described as a short-range, fast-firing sidearm, the staff as slow and heavy. The row says it only directs the search; ability data and projectile scripts decide | EARLIEST LEGACY DATA (statement); it names no NPC or template |
+| Jaffa weapon Kismet | same finding, `KD_WP-Jaffa.upk` row | "Staff and Zat melee only (`JF-*_Staff_Melee_*`, `JF-Hit_Zat_Melee_*`)": that finding lists Zat melee hit objects only. The Zat firing objects (Sing, Tracer, Hit KDs) are NM-J15 § 3, so the client data ships Zat support for the Jaffa body sets; presence in a package is not use by an NPC | ORIGINAL CLIENT VERIFIED (that finding for the melee objects; NM-J15 § 3 for the firing objects) |
+| Developer statements | `registry/historical-evidence.md` row SGW-C02d (line 53) and the claims-table row at line 261 | The zat was described as a short-range, fast-firing sidearm, the staff as slow and heavy. The row says it only directs the search; ability data and projectile scripts decide | EARLIEST LEGACY DATA (statement); it names no NPC or template |
 | Zat audio chain | `registry/historical-evidence.md` rows 22 and 23; `intake-add5.md` | The two Zat item folders of the research package are UNRESOLVED: the FEV event graph and the runtime selection are not established, and the 1414 tooltip disagrees with effect 1698 | UNRESOLVED (never re-checked by this packet) |
 | Original server NPC data (spawn, loot or AI rows naming a Zat or Cannon) | the repo: `docs/`, `db/resources`, `.claude/agent-memory` | none found. The repo holds no original NPC ability or weapon assignment, only the reconstructed seeds | UNRESOLVED |
 
@@ -333,7 +333,7 @@ attacks 2635 and 2636, 584 and 710 exist.
 
 All labels in the "Mesh", "Sounds" columns are ORIGINAL CLIENT VERIFIED via
 the sections above and NM-J18; "no historical use" is a negative result over
-the repo only (UNRESOLVED beyond it, see § 4).
+the repo only (UNRESOLVED beyond it, see 'What this section did not check' below).
 
 ### 3. What this means for the owner decision (D-NM106)
 
@@ -349,7 +349,7 @@ decides in batch 4 after NM-J56):
 2. **Zat: no historical route.** Nothing shows the original game gave a Jaffa
    NPC a Zat, so the first branch of D-NM106 ("historical evidence") is not met.
 3. **Zat: the justified-role route is open but optional.** If the owner wants
-   one, the complete variants are the 33 listed in § 6, excluding Zat Fire 1A
+   one, the complete variants are the 33 of § 6 (every Zat except Fire 1A and
    and with Radiation 2A ranged-only. Assign by element, not by letter
    (NM-J15 Q7 and Q8). The developer statement (short-range, fast, sidearm)
    suggests a ranged-light role, but it is a design hint, not evidence of a
