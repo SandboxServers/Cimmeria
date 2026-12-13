@@ -362,7 +362,7 @@ jobs:
           name: status-export
           path: target/status.json
       # The live-DB suite, on the test binaries built above (the build-only
-      # `--workspace-build` uses the workspace build's package selection, so nothing recompiles).
+      # pass uses `--workspace-build` (the workspace build's package set), so nothing recompiles).
       # `!cancelled()`: a failing no-DB pass still gets its live-DB results, as
       # when the two tiers were separate jobs.
       - name: build live-DB test binaries
