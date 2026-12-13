@@ -187,7 +187,7 @@ Method (NM-J62): `BS_HumanMale.upk`, `BS_JaffaMale.upk` and `BS_JaffaFemale.upk`
 
 | Finding | Label |
 |---|---|
-| Both Jaffa body packages import the `BodyComponent` `BS_HM_VOXSlot_00` from `BS_HumanMale`, and both Jaffa bodies list it in their `DefaultComponents` ([re/jaffa-unarmed-variants.md](../re/jaffa-unarmed-variants.md) § 1). | ORIGINAL CLIENT VERIFIED (parser import tables, this packet; `DefaultComponents` from NM-J11 and NM-J12) |
+| Both Jaffa body packages import the `BodyComponent` `BS_HM_VOXSlot_00` from `BS_HumanMale`, and both Jaffa bodies list it in their `DefaultComponents` ([re/jaffa-unarmed-variants.md](../re/jaffa-unarmed-variants.md) § 1). | ORIGINAL CLIENT VERIFIED (parser import tables, this packet; `DefaultComponents` from NM-J14) |
 | That slot (`BS_HumanMale` export 56, listing index) is **filled**: its `KismetData` array holds 20 object references, and the matching imports in `BS_HumanMale` are `Death_HM1` to `Death_HM4`, `Hit_HM1` to `Hit_HM4`, `HitCrit_HM1` to `HitCrit_HM4`, `HitCrit2x_HM1` to `HitCrit2x_HM4` and `HitGlance_HM1` to `HitGlance_HM4` (all `ComponentKismetData`). Its meshes, sockets, particles and `BodySounds` lists are empty. | ORIGINAL CLIENT VERIFIED for the 20 names; the pairing of array entry to import follows the sequential reference values (-28 to -47) read from the raw bytes, which this packet did not decode with a struct-aware reader (STRONGLY INFERRED) |
 | Those `KD_VOX-Human` exports bind `animsfx_avatar/vox/hm<n>_{death,hit,hitC}` (§ 5). Banks exist for HM1 to HM3 only, so HM4 is silent. | ORIGINAL CLIENT VERIFIED (§ 5) |
 | Which of HM1 to HM4 a given Jaffa pawn uses (an `ActorID_HM<n>` imports also exist in `BS_HumanMale`) was not read. | UNRESOLVED |
@@ -204,7 +204,7 @@ Every row is the client's choice from its own data; "server sent" is never "clie
 | Presentation | Weapon | Footsteps | Foley and stance | Hit (taking damage) | Death |
 |---|---|---|---|---|---|
 | Staff Jaffa, plasma 4A (34; 189 after NM-J51) | `staff_plasma_4a/atk/{sing,hit,hitCrit,hitGlance,miss}`, charge `staff_plasma_1a/hand/chargeASR` (Goa'uld ribbon wave), draw and holster `hand/arm`, `hand/away` (tier list not expanded) | `foot_w2/hard/{fast,slow}`, ORIGINAL CLIENT VERIFIED | `rx/rxtosr`, `sr/srtorx` (wave UNRESOLVED), jump and loot foley | stance `hitkd_a`, `hitkd_b` knockdown foley; vocal `hm<n>_hit` / `hitC` through the VOX slot if § 8.1 holds | stance `death`, `death2` (likely `hxm_death` body fall, STRONGLY INFERRED); vocal `hm<n>_death` through the VOX slot if § 8.1 holds |
-| Unarmed Jaffa, set 390 (82 Bull Jaffa; also 143 and 144 until NM-J52/J53) | none: no Hand2Hand export in `KD_WP-Jaffa` (M11); the human `WP_HandToHand_1A` default component is the open U3 | same | same | same | same |
+| Unarmed Jaffa, set 390 (82 Bull Jaffa and 92 Hyena Jaffa; also 143 and 144 until NM-J52/J53) | none: no Hand2Hand export in `KD_WP-Jaffa` (M11); the human `WP_HandToHand_1A` default component is the open U3 | same | same | same | same |
 | Zat-armed Jaffa | `zat_<e>_<t>/atk/...` | same | same | same | same; applies only once D-NM106 assigns a Zat, since no seeded template has one (§ 2) |
 | Cannon-armed Jaffa | `cannon_plasma_<t>/atk/...`; the `chargeASR` binding has no event (§ 2) | same | same | same | same; applies only once D-NM106 assigns a cannon |
 
@@ -221,7 +221,7 @@ Each item is a listening check with the answer recorded as heard, not heard or u
 | S3 | Staff Jaffa | Any grunt, pain cry or death cry when it is hit and when it dies; record yes or no, and whether it sounds like a human voice | § 8.1 (is the VOX slot active; which HM voice) |
 | S4 | Staff Jaffa | A foley sound on the stance change into and out of combat | `rx/rxtosr`, `sr/srtorx` waves |
 | S5 | Staff Jaffa | A body-fall sound (not a cry) on death | `hxm_death` mapping |
-| S6 | Bull Jaffa (82) | Whether a punch sound plays on its unarmed attacks (expected silent) | M11, U3 |
+| S6 | Bull Jaffa (82) | Whether a punch sound plays on its unarmed attacks (silent if U3 resolves to no KD; a human Hand2Hand punch sound if it binds KD_WP-Human) | M11, U3 |
 | S7 | Any Jaffa | Whether the vocal differs between two Jaffa of the same template (HM selection), and whether any Jaffa is silent (HM4) | § 8.1 selection |
 | S8 | Zat or cannon Jaffa | Zat or cannon sound per attack; only after D-NM106 assigns one | § 2 Zat and Cannon rows |
 
@@ -234,7 +234,7 @@ The rows fit the owner's D-NM108 test: any vocal heard is the original human slo
 3. **`sr/death`, `rx/death`:** ORIGINAL CLIENT VERIFIED as events the Jaffa body calls. That they resolve to the `hxm_death` body-fall foley, not a voice, is STRONGLY INFERRED.
 4. **`foot_w2`:** ORIGINAL CLIENT VERIFIED as the Jaffa footstep set. It has 8 surfaces x Fast/Slow, and the Jaffa notifies name only `hard`.
 5. **Event per ability and transition:** ORIGINAL CLIENT VERIFIED for template 34 (584, 710): sing `staff_plasma_4a`, charge `staff_plasma_1a`, impacts `staff_plasma_4a`. Bull Jaffa 733 has no event (absence). Transitions are in § 3.
-6. **Jaffa voice bank:** ORIGINAL CLIENT VERIFIED absent. A player today hears weapon, footstep and body foley only, with no Jaffa vocal (STRONGLY INFERRED, NOT TESTED LIVE).
+6. **Jaffa voice bank:** ORIGINAL CLIENT VERIFIED absent. A player today hears weapon, footstep and body foley and no Jaffa-specific vocal; a human HM vocal may play through BS_HM_VOXSlot_00 (§ 8.1, UNRESOLVED, NOT TESTED LIVE).
 
 ## What this does not settle
 
