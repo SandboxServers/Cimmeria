@@ -36,7 +36,7 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | CI-08 Investigation-test waits | 2 | n/a | D-CI5 | BlockedDecision | see §5 wave 2 |
 | CI-09 Docs close-out | last | n/a | all packets | BlockedDependency | see §5 wave 2 |
 
-Merge order: CI-01, CI-03, CI-02, CI-04, CI-10, one at a time. Stage 1B worktrees are created from `origin/main` after their base merges, so no PR is stacked.
+Merge order as it happened: CI-01 and CI-03 (same queue group), CI-04, CI-02, then CI-10. Stage 1B worktrees are created from `origin/main` after their base merges, so no PR is stacked.
 
 ### Decisions
 
