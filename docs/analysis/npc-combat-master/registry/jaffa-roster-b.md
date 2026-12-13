@@ -123,7 +123,7 @@ Group facts: `et_npcs`; male `BS_JaffaMale`; faction 10, level 1, class mob; set
 - Category: Debug clone (PROPOSAL; these are Cimmeria test fixtures, not original content).
 - Profile: `JP-unarmed-male` (PROPOSAL, follows the kit).
 - Behaviour values come from [jaffa-family.md](../npc/jaffa-family.md) V10 (CURRENT CIMMERIA IMPLEMENTATION).
-- 1382 DebugArea J3 TEST Staff Jaffa Female (spawn 14305): Category: Debug clone (NM-J31, D-NM112); not a C17 row.
+- 1382 DebugArea J3 TEST Staff Jaffa Female (spawn 14305): Category: Debug clone (NM-J31, D-NM112); not a C17 row. Exempt from the lineup look guard (D-NM116).
 - 1383 DebugArea J3 TEST Staff Jaffa Cover (spawn 14306): Category: Debug clone (NM-J31, D-NM112); not a C17 row.
 
 | Id | Name | Armour | name_id | Seed | Spawns | Test role | C17 |

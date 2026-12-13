@@ -34,15 +34,18 @@ pub(super) fn ref_row<'a>(records: &'a [SpawnRecord], tag: &str) -> &'a SpawnRec
 }
 
 /// (tag, template). The Jaffa pair counts as one pen in [`PENS`].
-const REFS: [(&str, i32); 5] = [
+const REFS: [(&str, i32); 7] = [
     ("DebugArea_Ref_NID", 24),
     ("DebugArea_Ref_PRU", 4),
     ("DebugArea_Ref_ScavDog", 76),
     ("DebugArea_Ref_JaffaGuard", 1380),
     ("DebugArea_Ref_JaffaLieutenant", 1381),
+    ("DebugArea_J3_StaffF", 1382),
+    ("DebugArea_J3_StaffCover", 1383),
 ];
 
-/// The reference rows in [`REF_SPAWNS`]: exactly the five tags, on the
+/// The reference rows in [`REF_SPAWNS`]: exactly the seven tags (the five references plus the NM-J31 tags
+/// `DebugArea_J3_StaffF` and `DebugArea_J3_StaffCover`), on the
 /// templates the packet names, aggressive (no override) with a 20 s respawn.
 /// Revert proof: dropping the spawnlist seed (or its `\ir` line) leaves no
 /// rows; changing a template, tag, respawn or setting an override fails here.
@@ -58,7 +61,7 @@ fn reference_range_holds_the_four_references() {
         .iter()
         .map(|r| (r.tag.as_deref().unwrap_or(""), r.template_id))
         .collect();
-    assert_eq!(got, REFS.to_vec(), "the block holds exactly the five rows");
+    assert_eq!(got, REFS.to_vec(), "the block holds exactly the seven rows");
     for r in in_block {
         assert_eq!(r.respawn_secs, Some(20), "{:?} respawns in 20 s", r.tag);
         assert_eq!(r.aggression_override, None, "{:?} is aggressive", r.tag);
@@ -109,6 +112,8 @@ fn reference_profiles_today() {
         ("DebugArea_Ref_PRU", vec![221]),
         ("DebugArea_Ref_JaffaGuard", vec![584, 710]),
         ("DebugArea_Ref_JaffaLieutenant", vec![584, 710]),
+        ("DebugArea_J3_StaffF", vec![584, 710]),
+        ("DebugArea_J3_StaffCover", vec![584, 710]),
         ("DebugArea_Ref_ScavDog", vec![1433]),
     ] {
         assert_eq!(ref_row(&records, tag).ability_ids, abilities, "{tag}");
@@ -134,7 +139,7 @@ mod live_db {
             .into_iter()
             .filter(|r| REF_SPAWNS.contains(&r.spawn_id))
             .collect();
-        assert_eq!(rows.len(), 5, "five reference rows load");
+        assert_eq!(rows.len(), 7, "seven reference rows load");
         for tag in ["DebugArea_Ref_JaffaGuard", "DebugArea_Ref_JaffaLieutenant"] {
             let r = ref_row(&rows, tag);
             assert_eq!(r.faction, Some(HOSTILE_FACTION as i32), "{tag} faction");

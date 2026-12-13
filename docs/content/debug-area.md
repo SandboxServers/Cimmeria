@@ -1619,7 +1619,7 @@ appearance, not every NPC template. 225 character templates share 155
 looks; each actor is cloned from the lowest template id with its look and
 named after it, and the [spawn tables](#visual-npc-lineup-spawn-tables)
 list every template that shares each look, so any template can be traced
-to its actor. The coverage guard checks looks, not templates.
+to its actor. The coverage guard checks looks, not templates. One debug-only test clone is deliberately left out: template 1382, the RECONSTRUCTED J3 TEST female Staff Jaffa (D-NM112, D-NM116), a component combination no original template wears; the coverage guard lists it by id and fails if the list grows past debug clones.
 
 **What a look is.** A template's body set, its component set (in any order),
 its primary and secondary colours, its skin tint and its static mesh, with
