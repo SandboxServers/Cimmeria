@@ -65,11 +65,13 @@ class ClassifyTable(unittest.TestCase):
         for files in [[], None]:
             with self.subTest(files=files):
                 self.assertTrue(classify_changes.classify(files, CLASSIFY_CAP).code)
+                self.assertTrue(classify_changes.classify(files, CLASSIFY_CAP).contracts)
 
     def test_cap_runs_everything(self):
         at_cap = [f"docs/x{i}.md" for i in range(300)]
         below_cap = at_cap[:299]
         self.assertTrue(classify_changes.classify(at_cap, 300).code)
+        self.assertTrue(classify_changes.classify(at_cap, 300).contracts)
         self.assertFalse(classify_changes.classify(below_cap, 300).code)
 
     def test_registry_markdown_is_not_always_code(self):
@@ -86,15 +88,23 @@ class ClassifyTable(unittest.TestCase):
             ["db/resources/Worlds/Seed/spawnlist.sql"],
             ["tools/npc-roster/coverage_check.py"],
             ["docs/analysis/npc-combat-master/registry/roster-owners.md"],
-            ["docs/analysis/npc-combat-master/audit/jaffa.md"],
-            ["docs/analysis/npc-combat-master/npc/x.md"],
+            ["db/resources/Entities/Seed/entity_templates.sql", "README.md"],
+            ["docs/analysis/npc-combat-master/registry/roster-owners.md", "crates/a/src/lib.rs"],
         ]
         for files in inputs:
             with self.subTest(files=files):
                 self.assertTrue(classify_changes.classify(files, CLASSIFY_CAP).contracts)
 
     def test_docs_and_unrelated_code_do_not_run_the_contracts(self):
-        for files in [["README.md"], ["crates/a/src/lib.rs"], ["docs/analysis/npc-combat-master/x/y.md"], ["db/resources/Entities/Other/a.sql"]]:
+        for files in [
+            ["README.md"],
+            ["crates/a/src/lib.rs"],
+            ["docs/analysis/npc-combat-master/x/y.md"],
+            ["docs/analysis/npc-combat-master/audit/jaffa.md"],
+            ["docs/analysis/npc-combat-master/npc/x.md"],
+            ["db/resources/Entities/Other/a.sql"],
+            ["README.md", "crates/a/src/lib.rs"],
+        ]:
             with self.subTest(files=files):
                 self.assertFalse(classify_changes.classify(files, CLASSIFY_CAP).contracts)
 
@@ -153,11 +163,13 @@ class ChangesJobMain(unittest.TestCase):
         run, _ = fake_gh("docs/x.md\n", returncode=1)
         _, outputs, _ = run_main({"EVENT": "pull_request", "REPO": "o/r", "PR": "7"}, run)
         self.assertIn("code=true", outputs.splitlines())
+        self.assertIn("contracts=true", outputs.splitlines())
 
     def test_schedule_runs_everything_without_gh(self):
         run, calls = fake_gh("docs/x.md\n")
         _, outputs, log = run_main({"EVENT": "schedule", "REPO": "o/r"}, run)
         self.assertIn("code=true", outputs.splitlines())
+        self.assertIn("contracts=true", outputs.splitlines())
         self.assertEqual(calls, [])
         self.assertIn("event=schedule", log)
 
@@ -165,6 +177,7 @@ class ChangesJobMain(unittest.TestCase):
         run, calls = fake_gh("docs/x.md\n")
         _, outputs, _ = run_main({"EVENT": "merge_group", "REPO": "o/r", "HEAD": "h2"}, run)
         self.assertIn("code=true", outputs.splitlines())
+        self.assertIn("contracts=true", outputs.splitlines())
         self.assertEqual(calls, [])
 
 

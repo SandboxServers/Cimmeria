@@ -35,7 +35,7 @@ PY_ONLY = re.compile(r"^docs/analysis/npc-combat-master/(registry/|completion-ma
 CONTRACT_INPUTS = re.compile(
     r"^db/resources/(Entities|Worlds)/Seed/"
     r"|^tools/npc-roster/"
-    r"|^docs/analysis/npc-combat-master/(registry/|audit/|npc/|completion-matrix-)"
+    r"|^docs/analysis/npc-combat-master/(registry/|completion-matrix-)"
 )
 PR_CAP = 3000  # the pulls/<n>/files API cap
 COMPARE_CAP = 300  # the compare API's file-list cap
