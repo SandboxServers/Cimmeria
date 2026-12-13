@@ -131,6 +131,17 @@ class StageTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, self.assertRaises(ValueError):
             config.load_stages(_stages_dir(tmp, [entry]))
 
+    def test_trailing_newline_is_rejected(self):
+        newline_cases = {
+            "key": "triage\n",
+            "model": "claude-haiku-5-5\n",
+            "workflow": "factory-triage.yml\n",
+        }
+        for field, value in newline_cases.items():
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as tmp:
+                with self.assertRaises(ValueError):
+                    config.load_stages(_stages_dir(tmp, [_stage_with(**{field: value})]))
+
     def test_lock_workflow_loads(self):
         with tempfile.TemporaryDirectory() as tmp:
             stages = config.load_stages(_stages_dir(tmp, [_stage_with(workflow="factory-triage.lock.yml")]))
@@ -156,6 +167,11 @@ class LabelTests(unittest.TestCase):
                 config.load_labels(Path(tmp))
             (Path(tmp) / "labels.json").write_text(
                 json.dumps([dict(label, color="0E8A16")]), encoding="utf-8"
+            )
+            with self.assertRaises(ValueError):
+                config.load_labels(Path(tmp))
+            (Path(tmp) / "labels.json").write_text(
+                json.dumps([dict(label, color="0e8a16\n")]), encoding="utf-8"
             )
             with self.assertRaises(ValueError):
                 config.load_labels(Path(tmp))

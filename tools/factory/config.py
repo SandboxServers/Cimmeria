@@ -126,16 +126,16 @@ def _stage_from_entry(entry: object) -> Stage:
         if field not in fields:
             raise ValueError(f"stage field missing: {field}")
     key = _text(fields, "key")
-    if not STAGE_KEY_RE.match(key):
+    if not STAGE_KEY_RE.fullmatch(key):
         raise ValueError(f"stage key must match ^[a-z]+$: {key!r}")
     model = _text(fields, "model")
-    if not MODEL_RE.match(model):
+    if not MODEL_RE.fullmatch(model):
         raise ValueError(f"stage model must match ^[a-z0-9.-]+$: {model!r}")
     marker = _text(fields, "marker")
     if not marker.startswith("factory:"):
         raise ValueError(f"stage marker must start with factory: {marker!r}")
     workflow = _text(fields, "workflow")
-    if not WORKFLOW_RE.match(workflow):
+    if not WORKFLOW_RE.fullmatch(workflow):
         raise ValueError(f"stage workflow must match ^factory-[a-z]+(\\.lock)?\\.yml$: {workflow!r}")
     tools = fields["tools"]
     if not isinstance(tools, list) or not all(isinstance(tool, str) for tool in tools):
@@ -176,7 +176,7 @@ def load_labels(config_dir: Path) -> list[dict]:
         color = _text(fields, "color")
         if name in seen:
             raise ValueError(f"duplicate label: {name}")
-        if not COLOR_RE.match(color):
+        if not COLOR_RE.fullmatch(color):
             raise ValueError(f"label colour must be six lowercase hex digits: {name} {color!r}")
         seen.add(name)
         labels.append({"name": name, "color": color, "description": _text(fields, "description")})
