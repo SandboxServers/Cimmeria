@@ -8,7 +8,16 @@ from config import ACTIVE, PAUSED
 KINDS = {"human": "factory:needs-human", "owner": "factory:needs-owner", "uat": "factory:needs-uat"}
 DISPATCHER_HEADER = "### Factory: Dispatcher"
 _TITLES = {"human": "needs a human", "owner": "needs the owner", "uat": "needs a UAT"}
-_DEFAULT_RESUME = "Fix the cause, remove the `factory:needs-human` label, then add `factory:go` again."
+_RESUME_STEP = {
+    "human": "Fix the cause",
+    "owner": "Record the owner's decision in a comment",
+    "uat": "Run the UAT and post its result in a comment",
+}
+
+
+def _default_resume(kind: str) -> str:
+    """The C5 default resume line; it names the label this kind sets."""
+    return f"{_RESUME_STEP[kind]}, remove the `{KINDS[kind]}` label, then add `factory:go` again."
 
 
 def render(kind: str, why: str, check: str, resume: str | None = None, run_url: str = "") -> str:
@@ -22,7 +31,7 @@ def render(kind: str, why: str, check: str, resume: str | None = None, run_url: 
         f"### Factory: {_TITLES[kind]}",
         f"**Why it stopped:** {why}",
         f"**What to check:** {check}",
-        f"**To resume:** {resume or _DEFAULT_RESUME}",
+        f"**To resume:** {resume or _default_resume(kind)}",
     ]
     if run_url:
         parts.append(f"Run: {run_url}")

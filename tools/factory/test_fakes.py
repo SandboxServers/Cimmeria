@@ -25,13 +25,36 @@ class FakeGitHubTest(unittest.TestCase):
             ],
         )
 
-    def test_add_labels_skips_existing_and_remove_absent_still_records(self):
+    def test_re_adding_a_label_records_the_write_but_no_event(self):
         fake = FakeGitHub()
         fake.add_issue(1, labels=["factory:go"])
         fake.add_labels(1, ["factory:go"])
         fake.remove_label(1, "factory:active")
-        self.assertEqual(fake.calls, [("remove_label", 1, "factory:active")])
+        self.assertEqual(
+            fake.calls, [("add_labels", 1, ["factory:go"]), ("remove_label", 1, "factory:active")]
+        )
         self.assertEqual(fake.label_events(1), [])
+        self.assertEqual(fake.labels_of(1), {"factory:go"})
+
+    def test_add_labels_empty_list_records_nothing(self):
+        fake = FakeGitHub()
+        fake.add_issue(1)
+        fake.add_labels(1, [])
+        self.assertEqual(fake.calls, [])
+
+    def test_writes_on_unknown_issue(self):
+        fake = FakeGitHub()
+        fake.remove_label(99, "factory:active")
+        self.assertEqual(fake.calls, [("remove_label", 99, "factory:active")])
+        for write in (
+            lambda: fake.add_labels(99, ["x"]),
+            lambda: fake.comment(99, "x"),
+            lambda: fake.close_issue(99),
+        ):
+            with self.assertRaises(GhError) as ctx:
+                write()
+            self.assertEqual(ctx.exception.status, 404)
+        self.assertEqual(len(fake.calls), 1)
 
     def test_list_issues_filters_sorts_and_skips_prs_and_closed(self):
         fake = FakeGitHub()

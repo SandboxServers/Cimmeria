@@ -17,9 +17,34 @@ HUMAN_TEXT = (
     "**To resume:** Fix the cause, remove the `factory:needs-human` label, "
     "then add `factory:go` again."
 )
+OWNER_TEXT = (
+    "### Factory: needs the owner\n\n"
+    "**Why it stopped:** w\n\n"
+    "**What to check:** c\n\n"
+    "**To resume:** Record the owner's decision in a comment, remove the `factory:needs-owner` label, "
+    "then add `factory:go` again."
+)
+UAT_TEXT = (
+    "### Factory: needs a UAT\n\n"
+    "**Why it stopped:** w\n\n"
+    "**What to check:** c\n\n"
+    "**To resume:** Run the UAT and post its result in a comment, remove the `factory:needs-uat` label, "
+    "then add `factory:go` again."
+)
 
 
 class RenderTest(unittest.TestCase):
+    def test_default_resume_names_the_kinds_label(self):
+        self.assertEqual(escalate.render("owner", "w", "c"), OWNER_TEXT)
+        self.assertEqual(escalate.render("uat", "w", "c"), UAT_TEXT)
+
+    def test_every_kind_has_a_title_and_a_resume_step(self):
+        self.assertEqual(set(escalate._TITLES), set(escalate.KINDS))
+        self.assertEqual(set(escalate._RESUME_STEP), set(escalate.KINDS))
+
+    def test_explicit_resume_wins(self):
+        self.assertTrue(escalate.render("owner", "w", "c", resume="Do X.").endswith("**To resume:** Do X."))
+
     def test_default_resume_and_no_run_line(self):
         self.assertEqual(escalate.render("human", "w", "c"), HUMAN_TEXT)
 
@@ -60,6 +85,13 @@ class EscalateTest(unittest.TestCase):
                 ("comment", 1, HUMAN_TEXT),
             ],
         )
+
+    def test_escalate_owner_sets_its_label_and_text(self):
+        fake = FakeGitHub()
+        fake.add_issue(1, labels=["factory:active"])
+        escalate.escalate(fake, 1, "owner", why="w", check="c")
+        self.assertEqual(fake.labels_of(1), {"factory:needs-owner"})
+        self.assertEqual(fake.comments_of(1), [OWNER_TEXT])
 
     def test_bad_input_makes_no_calls(self):
         fake = FakeGitHub()

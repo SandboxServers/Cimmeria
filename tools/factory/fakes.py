@@ -117,25 +117,26 @@ class FakeGitHub:
         return list(self.events.get(number, []))
 
     def add_labels(self, number: int, labels: list[str]) -> None:
-        """Add labels the issue does not have yet. Nothing new means no call is recorded."""
+        """Add labels. Like GhCli, a non-empty list is one recorded write even when nothing is new; events only for new labels."""
         self._check_fail("add_labels")
+        if not labels:
+            return
         issue = self.get_issue(number)
         added: list[str] = []
         for label in labels:
             if label not in issue.labels and label not in added:
                 added.append(label)
-        if not added:
-            return
-        self.issues[number] = replace(issue, labels=issue.labels + tuple(added))
-        for label in added:
-            self._record_event(number, "labeled", label)
-        self.calls.append(("add_labels", number, added))
+        if added:
+            self.issues[number] = replace(issue, labels=issue.labels + tuple(added))
+            for label in added:
+                self._record_event(number, "labeled", label)
+        self.calls.append(("add_labels", number, list(labels)))
 
     def remove_label(self, number: int, label: str) -> None:
-        """Remove a label. An absent label is a no-op, but the call is still recorded."""
+        """Remove a label. An absent label or an unknown issue is a silent no-op, as GhCli swallows the 404; the call is always recorded."""
         self._check_fail("remove_label")
-        issue = self.get_issue(number)
-        if label in issue.labels:
+        issue = self.issues.get(number)
+        if issue is not None and label in issue.labels:
             self.issues[number] = replace(
                 issue, labels=tuple(name for name in issue.labels if name != label)
             )
