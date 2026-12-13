@@ -24,7 +24,8 @@ class WorkflowPolicy(unittest.TestCase):
         jobs = workflow("test.yml")["jobs"]
         contracts = jobs["contracts"]
         self.assertEqual(contracts["needs"], "changes")
-        self.assertEqual(contracts["if"], "needs.changes.outputs.py_only == 'true' || ("
+        self.assertEqual(contracts["if"], "needs.changes.outputs.py_only == 'true' || "
+                         "needs.changes.outputs.contracts == 'true' || ("
                          + jobs["build-and-test"]["if"] + ")")
         for job in ["fmt", "clippy", "build-and-test"]:
             self.assertNotIn("py_only", jobs[job]["if"])
@@ -137,6 +138,8 @@ class WorkflowPolicy(unittest.TestCase):
         self.assertEqual(step["env"]["BASE_REF"], "${{ github.event.merge_group.base_ref }}")
         self.assertIn("tools/ci-runners/classify_changes.py", step["run"])
         self.assertEqual(changes["outputs"]["py_only"], "${{ steps.filter.outputs.py_only }}")
+        # Revert proof (CI-11): without this output a roster-input PR never reaches the contracts job.
+        self.assertEqual(changes["outputs"]["contracts"], "${{ steps.filter.outputs.contracts }}")
 
     def test_ci_workflow_stays_under_the_hard_cap(self):
         self.assertLess(len((ROOT / ".github/workflows/test.yml").read_text().splitlines()), 700)
