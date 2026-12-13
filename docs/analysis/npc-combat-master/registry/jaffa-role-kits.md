@@ -52,7 +52,7 @@ Columns: ability; provenance; effect; targeting; cooldown; presentation status; 
 
 | Ability | Provenance | Effect | Targeting | Cooldown | Presentation | Counterplay | Proposed balance |
 |---|---|---|---|---|---|---|---|
-| 584 Staff Auto Attack | EARLIEST LEGACY DATA | ranged bolt | single, weapon range | 3 s | ready (partial); ORIGINAL CLIENT VERIFIED chain, NOT TESTED LIVE | break line of sight | 1.0 xB (PROPOSAL baseline) |
+| 584 Staff Auto Attack | EARLIEST LEGACY DATA | ranged bolt | single, weapon range | 3 s | ready (partial); chain ORIGINAL CLIENT VERIFIED per sound-inventory.md:69 (not re-read here), NOT TESTED LIVE | break line of sight | 1.0 xB (PROPOSAL baseline) |
 | 710 Staff Melee AA | EARLIEST LEGACY DATA; payload RECONSTRUCTED | melee | single, melee | 2 s | chain not traced | keep range | 1.0 xB |
 | 733 Fists Melee AA (unarmed variants only) | EARLIEST LEGACY DATA; set binding STRONGLY INFERRED | melee | single | 2 s | no Jaffa-body unarmed Kismet found | keep range | 1.0 xB |
 
@@ -83,14 +83,14 @@ Role: ranged specialist; the first rank where a special is the closest to ready 
 | 584, 710 | as soldier | as soldier | as soldier | 3 s, 2 s | as soldier | as soldier | 1.2 xB |
 | 1724 Intimidation (gated) | EARLIEST LEGACY DATA; Sholva tree ability, so a player skill first (UNRESOLVED whether any Jaffa used it) | 10 s Fear, taunt 100 | single, range 2000 | 45 s (legacy) | none; set 623 unwired (RECONSTRUCTED choice) | Mental Resist 2726: UNRESOLVED | fear 10 s, shortened on players to 4 s (PROPOSAL, owner call) |
 
-Template 143 "Ra's Officer" is an unarmed officer (set 390); it would get 733 plus the same special (`jaffa-family.md:128`).
+Template 143 "Ra's Officer" is listed among the set 390 (unarmed) templates (`jaffa-family.md:127-128`); whether it is a production combatant at all is open under NM-J52 (trained combatant, genuine reference or debug-only), so this kit applies only if J52 returns trained combatant: 733 plus the same special.
 
 ### 4.5 Captain
 
 | Ability | Provenance | Effect | Targeting | Cooldown | Presentation | Counterplay | Proposed balance |
 |---|---|---|---|---|---|---|---|
 | 584, 710 | as soldier | as soldier | as soldier | 3 s, 2 s | as soldier | as soldier | 1.3 xB |
-| 1676 Leadership (gated) | EARLIEST LEGACY DATA; effects 2061 and 2062 | +50% Focus regen, 20 s, group buff, High threat | self, radius short | proposed 45 s | none; set 308 unwired, PFX-leadership exists (ORIGINAL CLIENT VERIFIED asset) | kill or interrupt the captain (2 s warmup) | Focus regen buff only, no damage buff (PROPOSAL; a damage buff changes group balance) |
+| 1676 Leadership (gated) | EARLIEST LEGACY DATA; effects 2061 and 2062 | +50% Focus regen, 20 s, group buff, High threat | self, radius short | proposed 45 s | none; set 308 unwired, PFX-leadership exists (ORIGINAL CLIENT VERIFIED asset, per NM-J17 Table B, not re-read here) | kill or interrupt the captain (2 s warmup) | Focus regen buff only, no damage buff (PROPOSAL; a damage buff changes group balance) |
 
 ### 4.6 Elite
 
@@ -107,7 +107,7 @@ Template 143 "Ra's Officer" is an unarmed officer (set 390); it would get 733 pl
 | 584, 710 | as soldier | as soldier | as soldier | 3 s, 2 s | as soldier | as soldier | 1.6 xB |
 | 1482 Ground Blast (gated) | as elite | as elite | as elite | proposed 8 s | as elite | as elite | 2.0 xB |
 | 2332 MaximumBlast (gated) | EARLIEST LEGACY DATA; -1000/-100, the largest number in the list | AE blast | ground, radius medium | proposed 30 s | none; 3331 has no event set | 2 s warmup (PROPOSAL: lengthen to 3 s for a boss), leave radius | 4.0 xB, telegraphed |
-| 2333 Weapon of Terror (gated, optional) | EARLIEST LEGACY DATA | cone fear plus damage | cone, weapon | proposed 40 s | none | step out of cone | cone 1.5 xB, fear 4 s |
+| 2333 Weapon of Terror (gated, optional) | EARLIEST LEGACY DATA; J17 role was royal guard (guard); moved to boss here (PROPOSAL, owner call) | cone fear plus damage | cone, weapon | proposed 40 s | none | step out of cone | cone 1.5 xB, fear 4 s |
 
 Not on any ladder row: 1652, 1654 (pet), 1833 (shotgun), 1679, 1859 (no presentation or data), 2327, 2329 and 2330 (surplus alternates to 1482 and 2332; kept as spare candidates).
 
@@ -123,6 +123,7 @@ Each item has a recommendation; none is made.
 6. **Special cooldowns.** Legacy 0 s is unusable (section 3); accept the proposed values in section 4, or set others.
 7. **Unarmed ranks** (Ra variants, set 390): same specials as staff Jaffa, or none (recommend none until a Jaffa-body unarmed animation exists, `jaffa-family.md:56`).
 8. **Prefix batch.** The `MS018` to `MS020` abilities have no trainer and an unknown origin (UNRESOLVED): accept them as authored-for-NPC candidates, or treat them as unused.
+9. **Role moves away from J17.** 2333 (J17: royal guard) is proposed for boss, 2330 (J17: elite) is held as a spare. Accept, or put 2333 on the guard table.
 
 ## 6. What was not checked
 
