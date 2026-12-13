@@ -1,0 +1,14 @@
+name: factory-dispatcher
+on:
+  workflow_run:
+    workflows: [factory-stage]
+    types: [completed]
+concurrency: factory-dispatcher
+permissions: {}
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/create-github-app-token@0000000000000000000000000000000000000000
+      - run: gh workflow run factory-stage.lock.yml
