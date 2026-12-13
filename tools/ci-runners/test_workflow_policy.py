@@ -24,7 +24,10 @@ class WorkflowPolicy(unittest.TestCase):
         jobs = workflow("test.yml")["jobs"]
         contracts = jobs["contracts"]
         self.assertEqual(contracts["needs"], "changes")
-        self.assertEqual(contracts["if"], jobs["build-and-test"]["if"])
+        self.assertEqual(contracts["if"], "needs.changes.outputs.py_only == 'true' || ("
+                         + jobs["build-and-test"]["if"] + ")")
+        for job in ["fmt", "clippy", "build-and-test"]:
+            self.assertNotIn("py_only", jobs[job]["if"])
         for suite in ["build-lane", "docs-gen", "token-profile", "npc-roster", "ci-runners"]:
             command = f"-m unittest discover -s tools/{suite}"
             self.assertIn(command, commands(contracts))

@@ -6,7 +6,8 @@ The rules, in the order classify() applies them:
 - Some of that Markdown is code: docs/protocol/ (cimmeria-patch-wire's tests read the
   dispatch tables there); the weapon-requirement audit doc (build-and-test's --check);
   tools/token-profile/ (its contract tests read its Markdown); and the NPC registry and
-  completion matrices (tools/npc-roster reads them).
+  completion matrices (tools/npc-roster reads them), which run only the Python contracts
+  (py_only), not the Rust jobs.
 - A merge group is judged by its cumulative diff against main
   (compare/<base_ref>...<head_sha>), never by base_sha. In the queue base_sha is the
   previous entry's head, so a docs-only entry queued behind code entries would skip the
@@ -26,8 +27,8 @@ ALWAYS_CODE = [
     re.compile(r"^docs/protocol/"),
     re.compile(r"^docs/analysis/class-start-v6/weapon-requirement-audit\.md$"),
     re.compile(r"^tools/token-profile/"),
-    re.compile(r"^docs/analysis/npc-combat-master/(registry/|completion-matrix-)"),
 ]
+PY_ONLY = re.compile(r"^docs/analysis/npc-combat-master/(registry/|completion-matrix-)[^/]*\.md$")
 PR_CAP = 3000  # the pulls/<n>/files API cap
 COMPARE_CAP = 300  # the compare API's file-list cap
 
@@ -47,9 +48,15 @@ def classify(files: list[str] | None, cap: int) -> Decision:
         return Decision(True, False, "no file list")
     if len(files) >= cap:
         return Decision(True, False, f"file list reached the {cap}-file cap")
+    py = False
     for f in files:
+        if PY_ONLY.search(f):
+            py = True
+            continue
         if not NOCODE.search(f) or any(p.search(f) for p in ALWAYS_CODE):
             return Decision(True, False, f"code path {f}")
+    if py:
+        return Decision(False, True, "NPC registry Markdown: Python contracts only")
     return Decision(False, False, "docs and agent config only")
 
 
@@ -98,7 +105,9 @@ def main(env: Mapping[str, str] | None = None, run=subprocess.run) -> int:
         with open(output, "a", encoding="utf-8") as fh:
             fh.write(f"code={str(decision.code).lower()}\n")
             fh.write(f"py_only={str(decision.py_only).lower()}\n")
-    if not decision.code:
+    if decision.py_only:
+        print("::notice::Only NPC registry Markdown and docs changed; running the Python contracts only.")
+    elif not decision.code:
         print("::notice::Only docs and agent config changed; skipping the Rust jobs.")
     return 0
 

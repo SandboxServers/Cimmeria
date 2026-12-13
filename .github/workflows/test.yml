@@ -119,11 +119,12 @@ jobs:
         run: python3 tools/ci-runners/classify_changes.py
 
   # Stock Python contracts run alongside compilation, on the same merge-group
-  # revision. Their failure remains mandatory through gate and nightly-report.
+  # revision, and alone (also on PR pushes) when only NPC registry Markdown changed.
+  # Their failure remains mandatory through gate and nightly-report.
   contracts:
     name: Python contracts
     needs: changes
-    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.full == 'true'
+    if: needs.changes.outputs.py_only == 'true' || (needs.changes.outputs.code == 'true' && needs.changes.outputs.full == 'true')
     runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',contracts,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
     timeout-minutes: 15
     steps:
