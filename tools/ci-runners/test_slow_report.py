@@ -27,16 +27,19 @@ def junit(*cases):
 
 def run_main(mode, junit_text, list_text, summary_line=None):
     # Writes the fixtures, runs main with the environment pointed at them, and returns (exit code, stdout, summary text).
+    # A None text leaves that file absent.
     with tempfile.TemporaryDirectory() as tmp:
         tmp_path = Path(tmp)
         junit_file = tmp_path / "junit.xml"
-        junit_file.write_text(junit_text, encoding="utf-8")
+        if junit_text is not None:
+            junit_file.write_text(junit_text, encoding="utf-8")
         list_file = tmp_path / "list.txt"
-        list_file.write_text(list_text, encoding="utf-8")
+        if list_text is not None:
+            list_file.write_text(list_text, encoding="utf-8")
         summary = tmp_path / "summary.md"
         summary.write_text(summary_line or "", encoding="utf-8")
         saved = {k: os.environ.get(k) for k in ("SLOW_LIVE_DB_TESTS", "GITHUB_STEP_SUMMARY")}
-        os.environ["SLOW_LIVE_DB_TESTS"] = str(list_file)
+        os.environ["SLOW_LIVE_DB_TESTS"] = str(list_file if list_text is not None else tmp_path / "absent.txt")
         os.environ["GITHUB_STEP_SUMMARY"] = str(summary)
         out = io.StringIO()
         try:
@@ -72,20 +75,15 @@ class UnlistedSlowTest(unittest.TestCase):
 
 class MainTest(unittest.TestCase):
     def test_always_exits_zero(self):
-        # A missing JUnit, a malformed JUnit and a missing list are each a notice.
-        with tempfile.TemporaryDirectory() as tmp:
-            saved = os.environ.get("SLOW_LIVE_DB_TESTS")
-            os.environ["SLOW_LIVE_DB_TESTS"] = str(Path(tmp) / "absent.txt")
-            try:
-                out = io.StringIO()
-                with contextlib.redirect_stdout(out):
-                    self.assertEqual(slow_report.main(["unlisted-slow", str(Path(tmp) / "absent.xml")]), 0)
-                self.assertIn("::notice::", out.getvalue())
-            finally:
-                if saved is None:
-                    os.environ.pop("SLOW_LIVE_DB_TESTS", None)
-                else:
-                    os.environ["SLOW_LIVE_DB_TESTS"] = saved
+        # A missing JUnit, a malformed JUnit, a missing list and an empty list are each a notice.
+        # A missing JUnit with a valid list (the list loads, then the JUnit read fails).
+        code, out, _ = run_main("unlisted-slow", None, "# none\n")
+        self.assertEqual(code, 0)
+        self.assertIn("::notice::slow-report:", out)
+        # A missing list with a valid JUnit.
+        code, out, _ = run_main("unlisted-slow", junit(), None)
+        self.assertEqual(code, 0)
+        self.assertIn("::notice::slow-report:", out)
         code, out, _ = run_main("listed-fast", "<testsuites><testsuite", "")
         self.assertEqual(code, 0)
         self.assertIn("::notice::", out)
