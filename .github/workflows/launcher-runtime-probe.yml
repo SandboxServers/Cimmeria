@@ -48,8 +48,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Both jobs run on the self-hosted `cimmeria-windows` pool (node3,
-# tools/ci-runners/README.md "Windows pool"). Fork and Dependabot PRs, and every run
-# while the repository variable CI_WINDOWS_RUNNER is `hosted`, use windows-latest.
+# tools/ci-runners/README.md "Windows pool"). Fork, Dependabot and factory/* branch
+# PRs, and every run while the repository variable CI_WINDOWS_RUNNER is `hosted`, use
+# windows-latest.
 jobs:
   runtime-probe:
     runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}

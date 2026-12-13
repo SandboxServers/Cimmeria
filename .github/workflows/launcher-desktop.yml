@@ -68,8 +68,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Windows jobs run on the self-hosted `cimmeria-windows` pool (node3,
-# tools/ci-runners/README.md "Windows pool"). Fork and Dependabot PRs, and every run
-# while the repository variable CI_WINDOWS_RUNNER is `hosted`, use windows-latest.
+# tools/ci-runners/README.md "Windows pool"). Fork, Dependabot and factory/* branch
+# PRs, and every run while the repository variable CI_WINDOWS_RUNNER is `hosted`, use
+# windows-latest.
 jobs:
   native-engine:
     # The check names stay `native-engine (windows-latest)` / `(macos-latest)` /
