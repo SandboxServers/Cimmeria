@@ -45,12 +45,16 @@ class ClassifyTable(unittest.TestCase):
             (["docs/protocol/cell-dispatch-table.md"], True, False),
             (["docs/analysis/class-start-v6/weapon-requirement-audit.md"], True, False),
             (["tools/token-profile/README.md"], True, False),
-            (["docs/analysis/npc-combat-master/registry/roster-owners.md"], True, False),
-            (["docs/analysis/npc-combat-master/completion-matrix-a.md"], True, False),
+            (["docs/analysis/npc-combat-master/registry/roster-owners.md"], False, True),
+            (["docs/analysis/npc-combat-master/completion-matrix-a.md"], False, True),
             (["docs/analysis/npc-combat-master/npc/x.md"], False, False),
             (["README.md", "tools/x.py"], True, False),
             ([".github/workflows/test.yml"], True, False),
             (["crates/a/src/lib.rs"], True, False),
+            (["docs/analysis/npc-combat-master/registry/roster-owners.md", "crates/a/src/lib.rs"], True, False),
+            (["docs/analysis/npc-combat-master/registry/roster-owners.md", "README.md"], False, True),
+            (["docs/analysis/npc-combat-master/registry/data.csv"], True, False),
+            (["docs/analysis/npc-combat-master/registry/sub/x.md"], False, False),
         ]
         for files, code, py_only in rows:
             with self.subTest(files=files):
@@ -67,6 +71,12 @@ class ClassifyTable(unittest.TestCase):
         below_cap = at_cap[:299]
         self.assertTrue(classify_changes.classify(at_cap, 300).code)
         self.assertFalse(classify_changes.classify(below_cap, 300).code)
+
+    def test_registry_markdown_is_not_always_code(self):
+        # Revert proof: the registry pattern back in ALWAYS_CODE fails here, even though
+        # PY_ONLY would still answer the registry rows above.
+        registry = "docs/analysis/npc-combat-master/registry/roster-owners.md"
+        self.assertFalse(any(p.search(registry) for p in classify_changes.ALWAYS_CODE))
 
     def test_compare_path_uses_the_branch_not_the_ref(self):
         self.assertEqual(
@@ -100,6 +110,15 @@ class ChangesJobMain(unittest.TestCase):
         self.assertIn("py_only=false", outputs.splitlines())
         self.assertIn("--paginate", calls[0])
         self.assertIn("repos/o/r/pulls/7/files", calls[0])
+
+    def test_registry_only_pull_request_writes_py_only(self):
+        # Revert proof: the pre-CI-02 classifier (registry in ALWAYS_CODE, no PY_ONLY) answers code=true here.
+        run, _ = fake_gh("docs/analysis/npc-combat-master/registry/roster-owners.md\n")
+        status, outputs, log = run_main({"EVENT": "pull_request", "REPO": "o/r", "PR": "7"}, run)
+        self.assertEqual(status, 0)
+        self.assertIn("code=false", outputs.splitlines())
+        self.assertIn("py_only=true", outputs.splitlines())
+        self.assertIn("py_only=true", log)
 
     def test_gh_failure_runs_everything(self):
         run, _ = fake_gh("docs/x.md\n", returncode=1)
