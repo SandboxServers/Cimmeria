@@ -1,0 +1,28 @@
+# Live-DB tests that take 12 s or more in a hosted CI run. The merge queue runs them in
+# test.yml's live-db-slow job (test-live-db.sh --slow-only), in parallel with
+# build-and-test, which skips them (--skip-slow). Format: <crate> <full test name>, sorted.
+# Measured in queue run 49051666020 (docs/analysis/ci-review/README.md §6.1).
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::bull_jaffa_sends::live_db::live_db_bull_jaffa_attack_send_trace
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::jaffa_melee_casts::live_db::live_db_jaffa_melee_casts_at_15m_launch_only_584
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::jaffa_melee_casts::live_db::live_db_jaffa_melee_casts_at_2m_waits_for_710
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::jaffa_melee_casts::live_db::live_db_jaffa_melee_casts_step_in_switches_to_710_without_stale_584
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::jaffa_melee_casts::live_db::live_db_jaffa_melee_mix_at_2m_is_staff_melee_only
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::sync_by_attack_class::live_db::live_db_investigation_sync_by_attack_class_1216_on_1396
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::sync_by_attack_class::live_db::live_db_investigation_sync_by_attack_class_1433
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::sync_by_attack_class::live_db::live_db_investigation_sync_by_attack_class_221
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::sync_by_attack_class::live_db::live_db_investigation_sync_by_attack_class_3510
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::sync_by_attack_class::live_db::live_db_investigation_sync_by_attack_class_559
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::sync_by_attack_class::live_db::live_db_investigation_sync_by_attack_class_559_on_1395
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::sync_by_attack_class::live_db::live_db_investigation_sync_by_attack_class_584
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::sync_by_attack_class::live_db::live_db_investigation_sync_by_attack_class_584_on_34
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::sync_by_attack_class::live_db::live_db_investigation_sync_by_attack_class_710
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::sync_by_attack_class::live_db::live_db_investigation_sync_by_attack_class_710_on_34
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::sync_by_attack_class::live_db::live_db_investigation_sync_by_attack_class_983_on_71
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::sync_cadence::live_db::live_db_sync_cadence_s1_jaffa_2m_and_15m_attack_precedes_turn
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::sync_cadence::live_db::live_db_sync_cadence_s1_nid_8m_attack_precedes_turn_by_one_pass
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::corrective::sync_cadence::live_db::live_db_sync_cadence_s3_reaction_waits_for_the_ai_cycle
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::creatures::titan_lifecycle_investigation::live_db::live_db_titan_lifecycle_rows_at_8_20_40m
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::reference::pru_melee_investigation::live_db_investigation_pru_melee_casts
+cimmeria-cell cell::service::tests::npc_ai::debug_area_combat::roster::twilla_after_death::live_db_twilla_upper_half_gets_no_facing_after_death
+cimmeria-cell-content cell::content::chain_replay_tests::live_db_beta_e1::cross_race::race_negatives::no_race_state_moves_another_race
+cimmeria-cell-content cell::content::chain_replay_tests::live_db_beta_e1::cross_race::transitions::transitions_keep_login_binds_consistent
