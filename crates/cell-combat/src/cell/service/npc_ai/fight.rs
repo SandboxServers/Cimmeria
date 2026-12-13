@@ -5,6 +5,7 @@
 
 use tokio::sync::mpsc;
 
+use crate::cell::cover::release_npc_cover;
 use crate::cell::messages::CellToBaseMsg;
 use crate::cell::space_manager::SpaceManager;
 
@@ -12,6 +13,7 @@ use super::ability_select::{ability_ranges, choose_npc_ability_within_reach};
 use super::fight_target::{select_target, Engagement};
 use super::fight_warn::warn_attack_not_fired;
 use super::leash::policy as leash_policy;
+use super::tactical_profile::{EngageMode, TacticalIntent};
 
 /// NPC fighting behavior: attack top-threat target or leash if too far from spawn.
 pub(super) async fn npc_ai_fight(
@@ -182,6 +184,15 @@ pub(super) async fn npc_ai_fight(
         melee_only,
         ranged_only,
     );
+    // NM-J27 (D-NM99): a hybrid that closes to melee gives up its cover slot
+    // and stops walking to it. Idempotent: the release logs only when a slot
+    // was held.
+    if band.intent == TacticalIntent::MeleeEngage
+        && profile.mode == EngageMode::Hybrid
+        && release_npc_cover(space_mgr, npc_id, "melee_engage").is_some()
+    {
+        super::stop_npc_movement(space_mgr, npc_id, super::StopReason::CoverReleased);
+    }
     let route = super::fight_cover::route_via_cover(
         super::fight_cover::CoverStep {
             npc_id,
