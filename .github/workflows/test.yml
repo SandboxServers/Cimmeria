@@ -380,6 +380,9 @@ jobs:
         run: bash tools/test-live-db.sh --db-only --workspace-build --skip-slow
         env:
           DATABASE_URL: postgres://w-testing:w-testing@localhost:5432/sgw
+      - name: slow list report (unlisted slow tests)
+        if: ${{ !cancelled() }}
+        run: python3 tools/ci-runners/slow_report.py unlisted-slow target/nextest/ci-live-db/junit.xml
       - name: upload test results to Codecov
         # `!cancelled()` runs this step on both success and failure (but not
         # on cancellation), so failing tests still get their JUnit uploaded
@@ -522,6 +525,9 @@ jobs:
         run: bash tools/test-live-db.sh --slow-only
         env:
           DATABASE_URL: postgres://w-testing:w-testing@localhost:5432/sgw
+      - name: slow list report (listed fast tests)
+        if: ${{ !cancelled() }}
+        run: python3 tools/ci-runners/slow_report.py listed-fast target/nextest/ci-live-db/junit.xml
       - name: upload slow live-DB test results to Codecov
         if: ${{ !cancelled() }}
         uses: codecov/codecov-action@v7
