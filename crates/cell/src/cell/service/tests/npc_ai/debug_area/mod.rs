@@ -32,6 +32,7 @@
 //! Skips on a checkout without `data/spaces/ihpet_crater_light.nav` / `.occ`.
 
 mod isolation;
+mod j3_stops;
 mod lineup;
 mod lords;
 mod placement;

@@ -162,3 +162,22 @@ NM-F04 applied the layout plan's two moves (14301 to the plaza, 14302 5 m south)
 - Base templates with no `aggro_radius` value (4, 24, 34, 35, 69-82, 211, and the slope templates 1340-1341) use the 18 u default. Template 24 (NID Guard) sets `assist_radius` 26 (the radius at which it joins a fight, seed comment citing D-NA09 UAT tuning), not an aggro radius; rows 14300 and 13211 therefore use 18 u. This is STRONGLY INFERRED and not verified in a live fight.
 - `set_name` is NULL on all rows, so the zone column is taken from the file and the spawn range.
 - No live fight was run; all results are TEST ONLY / NOT TESTED LIVE.
+
+## J3 player stops (NM-J32)
+
+TEST ONLY / NOT TESTED LIVE. Stops come from the `j3_stops` test (`--no-capture` prints the `.gotolocation` lines); the table is filled from that output. The pair 14303/14304 is one station 10 m apart; each ignores the other in the stop rule (D-NM117), so the partner is despawned first (`.despawn` outliving the 20 s respawn is NOT TESTED LIVE).
+
+| Spawn | Template | Distance | `.gotolocation` | Before the pull |
+|---|---|---|---|---|
+| 14303 | 1380 | 2 m | `.gotolocation DebugArea 40 5.09 -888` | `.despawn` 14304 (D-NM117) |
+| 14303 | 1380 | 15 m | `.gotolocation DebugArea 40 5.36 -875` | `.despawn` 14304 (D-NM117) |
+| 14304 | 1381 | 2 m | `.gotolocation DebugArea 40 5.19 -898` | `.despawn` 14303 (D-NM117) |
+| 14304 | 1381 | 15 m | `.gotolocation DebugArea 40 4.97 -885` | `.despawn` 14303 (D-NM117) |
+| 14305 | 1382 | 2 m | `.gotolocation DebugArea 175 18.05 -1023` | none |
+| 14305 | 1382 | 15 m | `.gotolocation DebugArea 175 16.33 -1010` | none |
+| 14306 | 1383 | 2 m | `.gotolocation DebugArea 170 -6.95 -723` | none |
+| 14306 | 1383 | 15 m | `.gotolocation DebugArea 170 -7.01 -710` | none |
+| 14361 | 34 | 2 m | `.gotolocation DebugArea 150 5.66 -878` | none |
+| 14361 | 34 | 15 m | `.gotolocation DebugArea 160.61 3.15 -869.39` | none |
+| 14363 | 82 | 2 m | `.gotolocation DebugArea 10 5.20 -848` | none |
+| 14363 | 82 | 15 m | `.gotolocation DebugArea 25 5.19 -850` | none |
