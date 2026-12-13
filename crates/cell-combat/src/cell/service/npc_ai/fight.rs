@@ -550,7 +550,7 @@ pub(super) async fn npc_ai_fight(
             target_name,
             ability_id = chosen_ability,
             ability_name,
-            cast_id,
+            cast_id, // nt:id-only per-cast sequence number, no name exists
             tactical_intent = band.intent.as_str(),
             "NPC AI: launch linked to its cast"
         );
