@@ -152,7 +152,7 @@ ORIGINAL CLIENT VERIFIED, by absence:
 
 - No `.fev` or `.fsb` in the audio tree has a project, group, event or bank whose name contains `jaffa`, a `jm`/`jf` voice prefix, or `JM1`/`JF1`. The one `Jf3` hit is binary noise inside `ui\activateMG.fev`.
 - `KD_VOX-Human.upk` is the only `KD_VOX*` package. It binds `Death`, `Hit`, `HitCrit`, `HitCrit2x` and `HitGlance` for HM1 to HM4 to `animsfx_avatar/vox/hm<n>_{death,hit,hitC}`, plus four `test/vox/hm<n>_intro` exports for which no `test` project exists.
-- `BS_JaffaMale`, `BS_JaffaFemale`, `NPC_Jaffa`, `ACC_JaffaMale` and `ACC_JaffaFemale` hold no FMOD path and no sound or notify class. `BS_JaffaMale` and `BS_JaffaFemale` do carry the names `BodySounds` and `BS_HM_VOXSlot_00`: a human-named voice slot on the Jaffa body. Whether that slot is filled, and with which `KD_VOX-Human` voice, is UNRESOLVED (NM-C09 U4); a parse of its property value would settle it.
+- `BS_JaffaMale`, `BS_JaffaFemale`, `NPC_Jaffa`, `ACC_JaffaMale` and `ACC_JaffaFemale` hold no FMOD path and no sound or notify class. `BS_JaffaMale` and `BS_JaffaFemale` do carry the names `BodySounds` and `BS_HM_VOXSlot_00`: a human-named voice slot on the Jaffa body. Whether that slot is filled was UNRESOLVED (NM-C09 U4); NM-J62 parsed it: [§ 8.1](#81-does-an-original-shared-voice-exist) shows it holds the 20 human `KD_VOX-Human` voice references, so the "voiceless" reading below is superseded.
 - In `animSFX_avatar`, `vox/hm4_*` events exist, but there is no HM4 sound definition and no `_hm4` bank. A body bound to HM4 would be silent even if the slot were filled. ORIGINAL CLIENT VERIFIED.
 
 ## 6. What a player hears today
@@ -169,7 +169,63 @@ STRONGLY INFERRED from client data only; NOT TESTED LIVE. The server sends abili
 
 - The original data defines no Jaffa voice. Any Jaffa combat vocal Cimmeria adds would be RECONSTRUCTED audio identity, which Addendum 8 § 19 forbids ("Do not fabricate a voice").
 - The one open path to an *original* assignment is `BS_HM_VOXSlot_00` on the Jaffa body (U4). If that slot names an HM voice, the client already plays it and the server needs to do nothing. If it is empty, voiceless is what the 2009 data specifies.
-- RECOMMENDED: keep Jaffa voiceless in combat (the gate's recommendation). Revisit only if the VOXSlot parse shows an assignment.
+- Superseded by [§ 8.1](#81-does-an-original-shared-voice-exist) (NM-J62): the VOXSlot parse shows an assignment (the human male voice slot), so the server adds no voice and the client plays whatever that slot gives it (OWNER DECISION D-NM108).
+
+## 8. Sound identity per presentation (NM-J62, D-NM108)
+
+Research packet NM-J62 (Addendum 8, wave J6). It answers the owner's D-NM108 (OWNER DECISION, 2026-12-12: no fabricated Jaffa voices; keep an original shared voice if one exists, otherwise weapon sounds, footsteps, foley, hit and death sounds). It adds one new client read to the sections above and changes the answer to question U4.
+
+### 8.1 Does an original shared voice exist?
+
+Method (NM-J62): `BS_HumanMale.upk`, `BS_JaffaMale.upk` and `BS_JaffaFemale.upk` were copied to a scratch folder outside the repo and parsed with `tools/upk_parser.py` (imports, exports and tagged properties). Nothing was written to the client tree; no x64dbg, no live client, no lab. Client files read (SHA-256 of the copy):
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| `SGWGame\CookedPC\Packages\Character\BS_HumanMale.upk` | 3614853 | `E819144BB50FF179899D72602A3F96E83948279FC8608E1BAE9F503CC19F1BF2` |
+| `SGWGame\CookedPC\Packages\Character\BS_JaffaMale.upk` | 1988974 | `9E08B3942743341379A00584187C1682A4C3CF091DF16FC1FB821C4DD602D9A3` (matches the hash in the sources table) |
+| `SGWGame\CookedPC\Packages\Character\BS_JaffaFemale.upk` | 1284866 | `E10683A96130244DC16FE679FC2FB4BF0CADBE1A70CB5C4E5A3DB3C44507EA76` (matches) |
+
+| Finding | Label |
+|---|---|
+| Both Jaffa body packages import the `BodyComponent` `BS_HM_VOXSlot_00` from `BS_HumanMale`, and both Jaffa bodies list it in their `DefaultComponents` ([re/jaffa-unarmed-variants.md](../re/jaffa-unarmed-variants.md) § 1). | ORIGINAL CLIENT VERIFIED (parser import tables, this packet; `DefaultComponents` from NM-J11 and NM-J12) |
+| That slot (`BS_HumanMale` export 56, listing index) is **filled**: its `KismetData` array holds 20 object references, and the matching imports in `BS_HumanMale` are `Death_HM1` to `Death_HM4`, `Hit_HM1` to `Hit_HM4`, `HitCrit_HM1` to `HitCrit_HM4`, `HitCrit2x_HM1` to `HitCrit2x_HM4` and `HitGlance_HM1` to `HitGlance_HM4` (all `ComponentKismetData`). Its meshes, sockets, particles and `BodySounds` lists are empty. | ORIGINAL CLIENT VERIFIED for the 20 names; the pairing of array entry to import follows the sequential reference values (-28 to -47) read from the raw bytes, which this packet did not decode with a struct-aware reader (STRONGLY INFERRED) |
+| Those `KD_VOX-Human` exports bind `animsfx_avatar/vox/hm<n>_{death,hit,hitC}` (§ 5). Banks exist for HM1 to HM3 only, so HM4 is silent. | ORIGINAL CLIENT VERIFIED (§ 5) |
+| Which of HM1 to HM4 a given Jaffa pawn uses (an `ActorID_HM<n>` imports also exist in `BS_HumanMale`) was not read. | UNRESOLVED |
+| That the client actually plays a vocal for a Jaffa pawn, and for which events, was not observed. | UNRESOLVED; NOT TESTED LIVE |
+
+Answer to U4: the slot is not empty. The 2009 data gives Jaffa bodies the **human male voice slot**, the same shared set every human body uses. There is no Jaffa-specific voice (§ 5 stands). So an original shared voice exists in the data, and it is a human one. Per D-NM108 ("keep an original shared voice if one exists") the server fabricates nothing and sends nothing extra: the client chooses it from the body. This replaces the recommendation in § 7 ("keep Jaffa voiceless") and the "no vocal at all" line in § 6: whether a Jaffa grunts depends on a live check, not on missing data.
+
+What was not checked: that `BS_HM_VOXSlot_00` is applied to NPC pawns at run time (the `DefaultComponents` rows are a body definition, and which components an NPC pawn actually loads was not traced); the per-pawn HM selection; whether case mismatches (U2) stop `vox/hm<n>_*` from resolving.
+
+### 8.2 Sounds per presentation
+
+Every row is the client's choice from its own data; "server sent" is never "client played". Labels as in § 2 to § 4. All rows are NOT TESTED LIVE.
+
+| Presentation | Weapon | Footsteps | Foley and stance | Hit (taking damage) | Death |
+|---|---|---|---|---|---|
+| Staff Jaffa, plasma 4A (34; 189 after NM-J51) | `staff_plasma_4a/atk/{sing,hit,hitCrit,hitGlance,miss}`, charge `staff_plasma_1a/hand/chargeASR` (Goa'uld ribbon wave), draw and holster `hand/arm`, `hand/away` (tier list not expanded) | `foot_w2/hard/{fast,slow}`, ORIGINAL CLIENT VERIFIED | `rx/rxtosr`, `sr/srtorx` (wave UNRESOLVED), jump and loot foley | stance `hitkd_a`, `hitkd_b` knockdown foley; vocal `hm<n>_hit` / `hitC` through the VOX slot if § 8.1 holds | stance `death`, `death2` (likely `hxm_death` body fall, STRONGLY INFERRED); vocal `hm<n>_death` through the VOX slot if § 8.1 holds |
+| Unarmed Jaffa, set 390 (82 Bull Jaffa; also 143 and 144 until NM-J52/J53) | none: no Hand2Hand export in `KD_WP-Jaffa` (M11); the human `WP_HandToHand_1A` default component is the open U3 | same | same | same | same |
+| Zat-armed Jaffa | `zat_<e>_<t>/atk/...` | same | same | same | same; applies only once D-NM106 assigns a Zat, since no seeded template has one (§ 2) |
+| Cannon-armed Jaffa | `cannon_plasma_<t>/atk/...`; the `chargeASR` binding has no event (§ 2) | same | same | same | same; applies only once D-NM106 assigns a cannon |
+
+No Jaffa-specific voice, grunt or cry exists in any presentation. The sound plan for Cimmeria's Jaffa is therefore: no added voice; the weapon, footstep, foley, hit and death rows above; and, as an original but human voice, whatever the VOX slot gives the client.
+
+### 8.3 List for NM-J71 sound rows (owner UAT items, none graded by an agent)
+
+Each item is a listening check with the answer recorded as heard, not heard or unsure, with the presentation variant and the UTC window. Ten eligible runs per presentation variant apply as for the other J7 rows.
+
+| Row | Presentation | What the tester listens for | Settles |
+|---|---|---|---|
+| S1 | Staff Jaffa (34) | A plasma shot sound per attack (`sing`), a charge sound before it, a hit or miss sound on the target | § 2 rows for 34 |
+| S2 | Staff Jaffa | Footsteps while it walks and runs, heavy step sound, no silence | § 4 |
+| S3 | Staff Jaffa | Any grunt, pain cry or death cry when it is hit and when it dies; record yes or no, and whether it sounds like a human voice | § 8.1 (is the VOX slot active; which HM voice) |
+| S4 | Staff Jaffa | A foley sound on the stance change into and out of combat | `rx/rxtosr`, `sr/srtorx` waves |
+| S5 | Staff Jaffa | A body-fall sound (not a cry) on death | `hxm_death` mapping |
+| S6 | Bull Jaffa (82) | Whether a punch sound plays on its unarmed attacks (expected silent) | M11, U3 |
+| S7 | Any Jaffa | Whether the vocal differs between two Jaffa of the same template (HM selection), and whether any Jaffa is silent (HM4) | § 8.1 selection |
+| S8 | Zat or cannon Jaffa | Zat or cannon sound per attack; only after D-NM106 assigns one | § 2 Zat and Cannon rows |
+
+The rows fit the owner's D-NM108 test: any vocal heard is the original human slot, not Cimmeria audio. If S3 hears nothing at all, voiceless in combat is what the client plays, and no server change is wanted. If it hears a human voice, that is the original behaviour and the owner may accept or reject it as a presentation choice; the server still adds nothing.
 
 ## Answers
 
@@ -183,7 +239,7 @@ STRONGLY INFERRED from client data only; NOT TESTED LIVE. The server sends abili
 ## What this does not settle
 
 - U2 (case): whether FMOD finds lower-case event names such as `rx/rxtosr`, `vox/hm1_death` and `melee_gen/1h/hitcrit` against the FEV's mixed-case names. Every Jaffa body notify depends on it. Settled by a logged `getEvent` result.
-- U4 (voice slot): the value of `BS_HM_VOXSlot_00` on `BS_JaffaMale` and `BS_JaffaFemale`. Settled by a property parse of that export.
+- U4 (voice slot): settled by NM-J62 for the slot contents (§ 8.1). Still open: which HM voice a Jaffa pawn selects, and whether the slot is applied to NPC pawns.
 - Which wave the `RXtoSR`, `SRtoRX` and stance `death` events play. Settled by decoding the FEV event-to-sound-definition table.
 - Whether the footstep `hard` surface is swapped at run time for the surface underfoot.
 - Which animation sequence each notify sits on (stance names to Jaffa animation names). The sequence names were not parsed.
