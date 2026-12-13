@@ -154,6 +154,9 @@ pub(super) fn may_fire_walking(
         WalkFire::Fire => true,
         WalkFire::Hold(reason) => {
             if profile.mode == EngageMode::Hybrid && on {
+                // The book's name borrows a temporary, so it is owned before the event.
+                let ability_name =
+                    chosen.and_then(|id| cimmeria_names::book().ability(id).map(str::to_owned));
                 tracing::debug!(
                     target: "npc_ai",
                     event = "walk_fire_held",
@@ -162,6 +165,7 @@ pub(super) fn may_fire_walking(
                     target_id,
                     target_name = space_mgr.entity_label(target_id),
                     ability_id = chosen,
+                    ability_name = ability_name.as_deref(),
                     reason,
                     "NPC AI: hybrid held its walking shot"
                 );
