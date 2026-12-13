@@ -169,3 +169,53 @@ All of this is RECOMMENDED for NM-J26, not decided. The server change itself is 
 - Whether the `StaffShared` set, which matches both staff states, carries clips that hide the swap. Not checked.
 - The callers of `FUN_00e02ab0` were not listed; per-NPC registration is inferred.
 - Nothing here was observed in a live client. TEST ONLY / NOT TESTED LIVE.
+## Finding a pawn from an entity id (NM-J38)
+
+Scope: the static route from an entity id to the pawn that Q1-Q3 read, so that lab rows L01 and L09 can use `client_mem_read`. Source: the stock `binaries\SGW.exe` (SHA-256 `109F307763A5C6C59FF484840739860BDC7163092F0644343D0B2C03E4925783`, the existing Ghidra project, read-only, headless Ghidra 12.0.2 with a Java script, no analysis pass). Image base `0x00400000`, so RVA = VA - `0x00400000`. The decompiled functions below were read in that run. ORIGINAL CLIENT VERIFIED unless a hop says otherwise.
+
+### 1. The entity manager singleton (ORIGINAL CLIENT VERIFIED)
+
+- `FUN_00c66ad0()` returns the global `DAT_01ef244c` (VA `0x01EF244C`, RVA `0x00EF244C`). It asserts that the value is non-null (`GameEntityManager.cpp:0x50`, `0x53`).
+- So the GameEntityManager (EM) is the DWORD at `SGW.exe+0x00EF244C`.
+
+### 2. Entity id to entity (container layout ORIGINAL CLIENT VERIFIED, node naming STRONGLY INFERRED)
+
+- `FUN_00dd0de0(EM, id, 0)` looks the id up in the map at `EM+0x18`. The flag `0` skips the second map at `EM+0x24`. It returns the mapped pointer, or 0 when the id is absent.
+- The lookup helper `FUN_00e221a0` is an MSVC `std::_Tree` search. Head = `[EM+0x1C]`, root = `[head+0x4]`. Each node has the key (uint32) at `node+0xC`, the mapped pointer at `node+0x10`, left child at `node+0x0` and right child at `node+0x8`.
+- Search rule: if `node.key < id`, go right (`+0x8`); otherwise go left (`+0x0`). The node whose key equals `id` gives the entity; reaching the head means not found.
+- The `GameEntityBase` pointer found this way is the entity. The `+0xC`/`+0x10` offsets are read from the code; "node" is our name for the tree node.
+
+### 3. Entity to GameBeing to pawn (pawn hop ORIGINAL CLIENT VERIFIED; cast offset UNRESOLVED)
+
+- `FUN_00dff7d0(gb, targetId, _)` takes the target id, calls `FUN_00c66ad0()` and `FUN_00dd0de0(EM, id, 0)`, then `__RTDynamicCast(entity, GameEntityBase, GameBeing)`. The result is used directly as a GameBeing pointer `tgb`, and the target pawn is `[tgb+0x8]`, which it stores at `pawn+0x3B0`.
+- So a GameBeing's pawn is `[gb+0x8]`. The same function reads `[this+0x8]` as the pawn of `this`, which confirms `pawn = gb+8`.
+- The GameBeing id is `gb+0xC` (keyed by the entity id in `FUN_00e02ab0`, see section Q2 above; STRONGLY INFERRED).
+- UNRESOLVED: whether the `__RTDynamicCast` result equals the map value (GameBeing subobject at offset 0 of the entity). This session did not read the RTTI adjustment. The recipe below checks it at run time with `[gb+0xC] == id`; if the check fails, this route is not usable.
+
+### 4. client_mem_read recipe (module `SGW.exe`; types are DWORD pointers unless noted)
+
+1. Read DWORD at `SGW.exe+0x00EF244C` → EM (non-zero pointer).
+2. Read DWORD at `EM+0x1C` → H (map head).
+3. Read DWORD at `H+0x4` → N (root). If N = H, the map is empty.
+4. Read DWORD at `N+0xC` (uint32 key). If it equals the target id, go to step 5. If the key is less than the id, set N = DWORD at `N+0x8`; otherwise set N = DWORD at `N+0x0`. If N = H, stop: the id is not in the map. Repeat from this step.
+5. Read DWORD at `N+0x10` → E (entity pointer; 0 means no entity).
+6. Candidate GameBeing: gb = E. Check DWORD at `gb+0xC` equals the target id (uint32). If it does not, stop: the cast offset is not 0 and the route is UNRESOLVED.
+7. Read DWORD at `gb+0x8` → P (pawn pointer, non-zero for a fighting NPC).
+8. Pawn reads (layout from `re/jaffa-weapon-mode.md` Q1-Q3, ORIGINAL CLIENT VERIFIED):
+   - byte at `P+0x3D0`: combat state (1 in combat, 2 out);
+   - byte at `P+0x3D1`: 1 melee distance, 2 ranged (`FUN_00e79fc0`);
+   - byte at `P+0x3D2`: weapon state (3 for the staff; default 4 when the appearance proxy is 0);
+   - float at `P+0xEC`: yaw (the J19 turn reads, `FUN_00e79fc0` and the turn path).
+9. Value checks: the three stance bytes are small integers (0-4); a float that is NaN or larger than 1e6 means the pointer is wrong.
+
+Limits: every pointer above must be read fresh in each run, because the map changes as entities come and go. The EM assert shows the singleton is expected to exist; whether it is set before the client reaches a world was not checked here, so L01 and L09 should read it in world. TEST ONLY / NOT TESTED LIVE.
+
+### 5. Alternative (client_lua_eval): none needed for the static route
+
+- The docs list Lua unit reads only: `unitExists`, `getUnitStat(Unit.X, Stat.X)` (`packets-events-move.md`, `README.md` § lab). No Lua call returning a pawn or a GameBeing is recorded in the docs, so no `client_lua_eval` expression is proposed. Not tested.
+
+### 6. What is still open
+
+- UNRESOLVED: the `__RTDynamicCast` adjustment (step 6 check decides it at run time).
+- UNRESOLVED: the EM map insert path (who adds to `EM+0x18` and with which key); section 2 uses only the lookup.
+- NOT TESTED LIVE: every read in section 4.
