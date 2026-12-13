@@ -10,7 +10,7 @@
 //! `a_hybrid_at_2_m_engages_in_melee_and_skips_cover`; dropping the pet arm
 //! fails `a_pet_keeps_todays_cover_inputs`.
 
-use cimmeria_entity::abilities::AbilityDef;
+use cimmeria_entity::abilities::{AbilityDef, AbilityType, EffectDef, EF_BENEFICIAL_EFFECT};
 use cimmeria_entity::cell_entity::AiState;
 
 use crate::cell::combat::{NPC_ATTACK_RANGE, NPC_MELEE_RANGE};
@@ -19,7 +19,7 @@ use crate::test_fixtures::npc_detectors::{add_npc, castle_mgr, NPC};
 
 use super::ability_select::{npc_is_melee_only, npc_is_ranged_only};
 use super::tactical_profile::{
-    cover_band, tactical_profile, CoverBand, EngageMode, TacticalIntent,
+    ability_role, cover_band, tactical_profile, AbilityRole, CoverBand, EngageMode, TacticalIntent,
 };
 
 /// The seeded ranged auto-attack: `is_ranged`, `max_range` 0.
@@ -28,6 +28,14 @@ const RANGED: i32 = 584;
 const MELEE: i32 = 710;
 /// A known ability with no def in `ability_defs`.
 const NO_DEF: i32 = 9100;
+/// NM-J23: a Heal-typed beneficial ability (`is_ranged`, so only its role
+/// keeps it out of the ranged count).
+const SUPPORT: i32 = 9101;
+/// NM-J23: the effect of `SUPPORT`, a `HealHealth` script with the
+/// beneficial bit.
+const SUPPORT_EFFECT: i32 = 9201;
+/// NM-J23: a passive ability (`is_ranged`, so only its role keeps it out).
+const PASSIVE: i32 = 9102;
 
 fn def(ability_id: i32, is_ranged: bool) -> AbilityDef {
     AbilityDef {
@@ -187,4 +195,59 @@ fn a_pet_keeps_todays_cover_inputs() {
 fn a_tactical_intent_has_its_wire_name() {
     assert_eq!(TacticalIntent::RangedEngage.as_str(), "ranged_engage");
     assert_eq!(TacticalIntent::MeleeEngage.as_str(), "melee_engage");
+}
+
+/// NM-J23: the test defs `SUPPORT` (beneficial, Heal-typed, `is_ranged`) and
+/// `PASSIVE` (passive, `is_ranged`) on top of the seeded 584 and 710.
+fn add_support_and_passive_defs(mgr: &mut SpaceManager) {
+    mgr.effect_defs.insert(
+        SUPPORT_EFFECT,
+        EffectDef {
+            effect_id: SUPPORT_EFFECT,
+            flags: EF_BENEFICIAL_EFFECT,
+            script_name: Some("HealHealth".to_string()),
+            ..EffectDef::default()
+        },
+    );
+    let mut support = def(SUPPORT, true);
+    support.type_id = AbilityType::Heal;
+    support.effect_ids = vec![SUPPORT_EFFECT];
+    mgr.ability_defs.insert(SUPPORT, support);
+    let mut passive = def(PASSIVE, true);
+    passive.passive = true;
+    mgr.ability_defs.insert(PASSIVE, passive);
+}
+
+/// Revert: dropping the passive arm makes `PASSIVE` a ranged attack, and
+/// dropping the beneficial arm makes `SUPPORT` one too.
+#[test]
+fn each_ability_has_its_role() {
+    let mut mgr = npc_knowing(&[]);
+    add_support_and_passive_defs(&mut mgr);
+    assert_eq!(ability_role(None, &mgr), AbilityRole::Unknown);
+    let role = |id: i32| ability_role(mgr.ability_defs.get(&id), &mgr);
+    assert_eq!(role(RANGED), AbilityRole::AttackRanged);
+    assert_eq!(role(MELEE), AbilityRole::AttackMelee);
+    assert_eq!(role(SUPPORT), AbilityRole::Support);
+    assert_eq!(role(PASSIVE), AbilityRole::Passive);
+}
+
+/// Revert: counting `SUPPORT` as a ranged ability makes this a Hybrid.
+#[test]
+fn a_support_ability_does_not_make_a_melee_npc_a_ranged_fighter() {
+    let mut mgr = npc_knowing(&[MELEE, SUPPORT, PASSIVE]);
+    add_support_and_passive_defs(&mut mgr);
+    let p = tactical_profile(NPC, &mgr, NPC_ATTACK_RANGE);
+    assert_eq!(p.mode, EngageMode::Melee);
+    assert_eq!(p.engage_range, NPC_MELEE_RANGE);
+}
+
+/// Revert: counting `PASSIVE` or `SUPPORT` as ranged makes this `Ranged`.
+#[test]
+fn a_passive_and_a_support_alone_leave_the_npc_with_no_mode() {
+    let mut mgr = npc_knowing(&[PASSIVE, SUPPORT]);
+    add_support_and_passive_defs(&mut mgr);
+    let p = tactical_profile(NPC, &mgr, NPC_ATTACK_RANGE);
+    assert_eq!(p.mode, EngageMode::None);
+    assert_eq!(p.engage_range, NPC_ATTACK_RANGE);
 }

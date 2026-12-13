@@ -8,11 +8,47 @@
 //! the ranged band (NM-B07a). Inside its melee reach it engages in melee
 //! and asks for no cover slot (releasing a held one is NM-J27). Pets keep
 //! today's cover inputs.
+//!
+//! A support (beneficial) or passive ability is not a fighting ability, so it
+//! does not make an NPC a ranged fighter (NM-J23, Addendum 8 § 7C).
+
+use cimmeria_entity::abilities::{ability_is_beneficial, AbilityDef};
 
 use crate::cell::space_manager::SpaceManager;
 
 use super::ability_select::effective_max_range;
 use super::melee_reach::melee_reach_m;
+
+/// How an ability bears on the NPC's kit (NM-J23). `Unknown` is an ability with
+/// no def; it counts as ranged, as it always has.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum AbilityRole {
+    AttackRanged,
+    AttackMelee,
+    Support,
+    Passive,
+    Unknown,
+}
+
+/// The role of one known ability. A passive is `Passive`; a beneficial
+/// ability is `Support`, whatever its type or range; any other attack is
+/// `AttackRanged` when `is_ranged`, else `AttackMelee`.
+pub(super) fn ability_role(def: Option<&AbilityDef>, space_mgr: &SpaceManager) -> AbilityRole {
+    let Some(d) = def else {
+        return AbilityRole::Unknown;
+    };
+    if d.passive {
+        return AbilityRole::Passive;
+    }
+    if ability_is_beneficial(d, &space_mgr.effect_defs) {
+        return AbilityRole::Support;
+    }
+    if d.is_ranged {
+        AbilityRole::AttackRanged
+    } else {
+        AbilityRole::AttackMelee
+    }
+}
 
 /// Which kit an NPC fights with. `None` (no known ability) and `Ranged` match
 /// `npc_is_ranged_only`; `Melee` matches `npc_is_melee_only`.
@@ -81,9 +117,10 @@ pub(super) fn tactical_profile(
     let mut ranged_engage = 0.0_f32;
     for id in &ids {
         let def = space_mgr.ability_defs.get(id);
-        match def {
-            Some(d) if !d.is_ranged => melee = true,
-            _ => {
+        match ability_role(def, space_mgr) {
+            AbilityRole::Support | AbilityRole::Passive => {}
+            AbilityRole::AttackMelee => melee = true,
+            AbilityRole::AttackRanged | AbilityRole::Unknown => {
                 ranged = true;
                 ranged_engage =
                     ranged_engage.max(effective_max_range(def, npc_attack_range, melee_reach));
