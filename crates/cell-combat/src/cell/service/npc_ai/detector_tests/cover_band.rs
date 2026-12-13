@@ -250,9 +250,10 @@ async fn a_hybrid_walking_to_cover_holds_fire_when_the_switch_is_off() {
     );
 }
 
-/// NM-J33 (D-NM102): a walking hybrid inside its client melee window (4.2 m,
-/// reach 4 + 0.5) holds fire with one `walk_fire_held` row and no walking shot.
-/// Revert: remove the melee-window hold and the hybrid fires at 4.2 m.
+/// NM-J33 (D-NM102): a walking hybrid inside its client melee window (reach
+/// 3 from `NPC_MELEE_RANGE` + 0.5, so 3.5 m; the player is at 3.2 m) holds fire
+/// with one `walk_fire_held` row and no walking shot.
+/// Revert: remove the melee-window hold and the hybrid fires at 3.2 m.
 /// TEST ONLY / NOT TESTED LIVE.
 #[tokio::test]
 async fn a_hybrid_inside_the_client_melee_window_holds_fire() {
@@ -262,7 +263,7 @@ async fn a_hybrid_inside_the_client_melee_window_holds_fire() {
         [8.0, 0.0, 0.0],
     );
     ai_tick(&mut mgr).await;
-    mgr.get_entity_mut(PLAYER).unwrap().position = Vector3::new(4.2, 0.0, 0.0);
+    mgr.get_entity_mut(PLAYER).unwrap().position = Vector3::new(3.2, 0.0, 0.0);
     crate::test_fixtures::aim_npc_at(&mut mgr, NPC, crate::test_fixtures::npc_detectors::PLAYER);
     let logs = LogCapture::install();
     ai_tick(&mut mgr).await;
@@ -274,4 +275,9 @@ async fn a_hybrid_inside_the_client_melee_window_holds_fire() {
     );
     let held = rows(&logs, "npc_ai", "walk_fire_held");
     assert_eq!(held.len(), 1, "{:#?}", logs.all());
+    assert!(
+        held[0].has_field("reason", "client_melee_mode"),
+        "{:#?}",
+        held[0]
+    );
 }

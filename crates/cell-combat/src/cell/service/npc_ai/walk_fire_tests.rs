@@ -74,15 +74,10 @@ fn the_client_melee_window_boundary_is_four_and_a_half_metres() {
 }
 
 /// Revert: a missing reach (`client_melee_m` 0) falls back to the client
-/// default of 2 m, so 2.4 m fires; reading 0 as a 0 m window would fire it too.
+/// default of 2 m, so the window is 2.5 m: 2.5 m holds, 2.6 m fires; reading
+/// 0 as a 0 m window would fire at 2.5 m.
 #[test]
 fn a_missing_client_reach_uses_the_two_metre_default() {
-    let c = WalkFireCheck {
-        client_melee_m: 0,
-        dist_m: 2.4,
-        ..ok_hybrid()
-    };
-    assert_eq!(walk_fire(&c, true), WalkFire::Fire);
     let inside = WalkFireCheck {
         client_melee_m: 0,
         dist_m: 2.5,
@@ -92,6 +87,12 @@ fn a_missing_client_reach_uses_the_two_metre_default() {
         walk_fire(&inside, true),
         WalkFire::Hold("client_melee_mode")
     );
+    let outside = WalkFireCheck {
+        client_melee_m: 0,
+        dist_m: 2.6,
+        ..ok_hybrid()
+    };
+    assert_eq!(walk_fire(&outside, true), WalkFire::Fire);
 }
 
 /// Revert: each hold reason is checked in the documented order and returns
