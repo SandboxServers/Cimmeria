@@ -130,7 +130,11 @@ impl SpaceManager {
             );
         }
         let npc_data = if !other.is_player {
-            Some(super::super::messages::NpcAoIData::from_entity(other))
+            // NM-J26: the NPC's melee reach rides the enter burst as
+            // onMeleeRangeUpdate (method 22), in whole metres.
+            let mut data = super::super::messages::NpcAoIData::from_entity(other);
+            data.melee_range_m = Some(self.npc_melee_range_m(other));
+            Some(data)
         } else {
             None
         };
