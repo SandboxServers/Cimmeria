@@ -167,7 +167,7 @@ Three pools:
 
 | Pool | Jobs | Where |
 | --- | --- | --- |
-| `cimmeria-linux` | Builds: clippy, contracts, build-and-test, lab-chaos, coverage, wireclient e2e, pr-container, client-launch coverage, spec-lint | Five per node, plus three on the operator's desktop |
+| `cimmeria-linux` | Builds: clippy, contracts, build-and-test, lab-chaos, live-db-slow, coverage, wireclient e2e, pr-container, client-launch coverage, spec-lint | Five per node, plus three on the operator's desktop |
 | `cimmeria-linux-quick` | Seconds-long jobs: `changes`, `fmt` (ci, client-patches, client-telemetry), `overlay-lua`, markdownlint, spec-touch, agent-skills, figure-sources, figure-style, and the `main-red` reporters (`test.yml`'s `nightly-report`, `pr-container.yml`'s `report`) | Two per node: compose `quick1`/`quick2`, no dind, 2 CPUs and 4 GB each |
 | `ubuntu-latest` | Fork PRs, Dependabot PRs, overflow, anything sent there by a variable, and jobs that publish or need tools the image lacks: release-container, regen-docs, prune-container, the release dispatchers, bootstrap-lint (PowerShell), senpai-review (opt-in, per `senpai` label) | GitHub-hosted |
 
@@ -175,7 +175,7 @@ GitHub has no overflow between pools (a job waits for a runner with its label), 
 `test.yml`'s `changes` job decides: it counts idle, online `cimmeria-linux` runners
 with the `RUNNER_STATUS_TOKEN` secret (a fine-grained token with Administration: read
 on this repo only), and when fewer than `CI_OVERFLOW_MIN_IDLE` (default 2) are idle it
-sends that run's build jobs (clippy, contracts, build-and-test, lab-chaos); `coverage.yml`'s jobs follow only `CI_LINUX_RUNNER` and `CI_HOSTED_JOBS` to GitHub-hosted runners.
+sends that run's build jobs (clippy, contracts, build-and-test, lab-chaos, live-db-slow); `coverage.yml`'s jobs follow only `CI_LINUX_RUNNER` and `CI_HOSTED_JOBS` to GitHub-hosted runners.
 Without the secret, or if the call fails, they stay self-hosted.
 
 Repository variables (Settings, Secrets and variables, Actions, Variables):
