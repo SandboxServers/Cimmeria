@@ -10,6 +10,9 @@
 #   tools/test-live-db.sh --llvm-cov [args...]   # under `cargo llvm-cov --no-report nextest`
 #   tools/test-live-db.sh [--llvm-cov] --build-only   # compile only; no database needed
 #   tools/test-live-db.sh [--llvm-cov] [--build-only] --wireclient [args...]   # the wireclient e2e tests only
+#   tools/test-live-db.sh --db-only [args...]   # only the live_db tests (CI: the rest ran in the workspace pass)
+#   tools/test-live-db.sh [--db-only|--build-only] --workspace-build [args...]   # CI: the workspace build's selection
+#   tools/test-live-db.sh --dry-run [flags...]   # print the nextest command and exit (tests)
 # Extra args pass through to nextest, e.g. a test-name substring or `--no-fail-fast`.
 #
 # Why a list: once cimmeria-services is split into several crates, running
@@ -23,6 +26,11 @@
 # every test binary of a single nextest run, and the rest in parallel. The group and its
 # slots span one run only, so per-crate runs would have to go one after another; one run
 # also keeps one JUnit report.
+#
+# Why --workspace-build: `-p <crate> --lib` resolves features over only those packages, so
+# units whose feature set differs from the `--workspace` build compile again. It selects
+# the same crates as `--workspace $WORKSPACE_EXCLUDES` with a nextest filterset, so CI's
+# live-DB steps recompile nothing; the explicit crate list stays (#615).
 set -euo pipefail
 
 # Crates whose lib tests include live-DB tests (`require_db_or_skip!`), one per line.
@@ -72,11 +80,17 @@ LIVE_DB_CRATES=(
 llvm_cov=0
 build_only=0
 wireclient=0
+db_only=0
+dry_run=0
+workspace_build=0
 while :; do
   case "${1:-}" in
     --llvm-cov) llvm_cov=1; shift ;;
     --build-only) build_only=1; shift ;;
     --wireclient) wireclient=1; shift ;;
+    --db-only) db_only=1; shift ;;
+    --dry-run) dry_run=1; shift ;;
+    --workspace-build) workspace_build=1; shift ;;
     *) break ;;
   esac
 done
@@ -90,20 +104,43 @@ if [ $llvm_cov -eq 1 ]; then
 else
   nextest=(cargo nextest run)
 fi
+filter=()
 if [ $wireclient -eq 1 ]; then
+  if [ $db_only -eq 1 ] || [ $workspace_build -eq 1 ]; then
+    echo "test-live-db: --db-only and --workspace-build do not apply to --wireclient" >&2
+    exit 2
+  fi
   nextest+=(--profile=wireclient-e2e -p cimmeria-wireclient --test it)
+elif [ $workspace_build -eq 1 ]; then
+  if [ $llvm_cov -eq 1 ] || [ -z "${WORKSPACE_EXCLUDES:-}" ]; then
+    echo "test-live-db: --workspace-build needs WORKSPACE_EXCLUDES (test.yml's env) and no --llvm-cov" >&2
+    exit 2
+  fi
+  sel=""
+  for crate in "${LIVE_DB_CRATES[@]}"; do sel="${sel:+$sel | }package(=$crate)"; done
+  expr="kind(lib) & ($sel)"
+  if [ $db_only -eq 1 ]; then expr="$expr & test(~live_db)"; fi
+  # WORKSPACE_EXCLUDES is a word list ("--exclude a --exclude b"), split as test.yml splits it.
+  # shellcheck disable=SC2206
+  nextest+=(--profile=ci-live-db --workspace $WORKSPACE_EXCLUDES)
+  filter=(-E "$expr")
 else
   nextest+=(--profile=ci-live-db "${packages[@]}" --lib)
+  if [ $db_only -eq 1 ]; then filter=(-E 'test(~live_db)'); fi
 fi
 
 if [ $build_only -eq 1 ]; then
   if [ $llvm_cov -eq 1 ]; then
     # cargo-llvm-cov takes --no-run as its own (deprecated) flag and rejects it with
     # --no-report, so build by running no tests: a filterset leaves the build unchanged.
+    if [ $dry_run -eq 1 ]; then echo "${nextest[*]} -E 'none()' --no-tests=pass $*"; exit 0; fi
     exec "${nextest[@]}" -E 'none()' --no-tests=pass "$@"
   fi
+  if [ $dry_run -eq 1 ]; then echo "${nextest[*]} --no-run $*"; exit 0; fi
   exec "${nextest[@]}" --no-run "$@"
 fi
+
+if [ $dry_run -eq 1 ]; then echo "${nextest[*]} ${filter[*]-} $*"; exit 0; fi
 
 if [ -z "${DATABASE_URL:-}" ]; then
   echo "test-live-db: DATABASE_URL is not set, so every live-DB test would skip and pass." >&2
@@ -154,4 +191,4 @@ echo "test-live-db: cloned $TEMPLATE_DB into ${TEMPLATE_DB}_0..${TEMPLATE_DB}_$(
 # Reporter settings come from the caller. Under the build lane's quiet mode (an agent,
 # through live-db-test.sh) the NEXTEST_* variables report failures only and the lane
 # summarises; CI runs this script directly, so its log keeps nextest's full output.
-exec "${nextest[@]}" "$@"
+exec "${nextest[@]}" ${filter[@]+"${filter[@]}"} "$@"

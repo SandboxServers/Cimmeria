@@ -24,7 +24,10 @@ class WorkflowPolicy(unittest.TestCase):
         jobs = workflow("test.yml")["jobs"]
         contracts = jobs["contracts"]
         self.assertEqual(contracts["needs"], "changes")
-        self.assertEqual(contracts["if"], jobs["build-and-test"]["if"])
+        self.assertEqual(contracts["if"], "needs.changes.outputs.py_only == 'true' || ("
+                         + jobs["build-and-test"]["if"] + ")")
+        for job in ["fmt", "clippy", "build-and-test"]:
+            self.assertNotIn("py_only", jobs[job]["if"])
         for suite in ["build-lane", "docs-gen", "token-profile", "npc-roster", "ci-runners"]:
             command = f"-m unittest discover -s tools/{suite}"
             self.assertIn(command, commands(contracts))
@@ -125,6 +128,18 @@ class WorkflowPolicy(unittest.TestCase):
         self.assertLess(smoke, promote)
         self.assertTrue(job["steps"][push]["with"]["provenance"])
         self.assertTrue(job["steps"][push]["with"]["sbom"])
+
+    def test_changes_job_classifies_merge_groups_against_main(self):
+        text = (ROOT / ".github/workflows/test.yml").read_text()
+        self.assertNotIn("merge_group.base_sha", text)
+        changes = workflow("test.yml")["jobs"]["changes"]
+        step = next(s for s in changes["steps"] if s.get("id") == "filter")
+        self.assertEqual(step["env"]["BASE_REF"], "${{ github.event.merge_group.base_ref }}")
+        self.assertIn("tools/ci-runners/classify_changes.py", step["run"])
+        self.assertEqual(changes["outputs"]["py_only"], "${{ steps.filter.outputs.py_only }}")
+
+    def test_ci_workflow_stays_under_the_hard_cap(self):
+        self.assertLess(len((ROOT / ".github/workflows/test.yml").read_text().splitlines()), 700)
 
 
 if __name__ == "__main__":

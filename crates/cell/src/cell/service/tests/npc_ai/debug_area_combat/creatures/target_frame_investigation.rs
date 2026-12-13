@@ -240,7 +240,7 @@ fn pin_common(s: &Sent) {
     assert_eq!(s.static_mesh, None);
     assert_eq!(
         s.cascade_methods,
-        vec![9, 26, 10, 3, 11, 4, 8, 15, 16, 24, 25, 19, 21, 20]
+        vec![9, 26, 10, 3, 11, 4, 8, 15, 22, 16, 24, 25, 19, 21, 20]
     );
     assert_eq!((s.wire_level, s.wire_faction), (Some(1), Some(10)));
     assert_eq!(s.wire_alignment, Some(0));

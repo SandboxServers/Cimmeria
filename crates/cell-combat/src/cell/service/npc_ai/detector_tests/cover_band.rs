@@ -5,10 +5,11 @@
 //! - a hybrid NPC (584 ranged, 710 melee) too close for melee takes cover in
 //!   its ranged band, so the pick is the far node;
 //! - a hybrid inside its melee reach asks for no cover slot;
+//! - a melee NPC with a beneficial heal (NM-J23) asks for no cover slot;
 //! - a hybrid that closes to melee while holding a slot releases it (NM-J27).
 
 use cimmeria_common::Vector3;
-use cimmeria_entity::abilities::AbilityDef;
+use cimmeria_entity::abilities::{AbilityDef, AbilityType, EffectDef, EF_BENEFICIAL_EFFECT};
 use cimmeria_entity::cell_entity::AiState;
 
 use super::{add_npc, add_threat_player, ai_tick, castle_mgr, rows, NPC, PLAYER};
@@ -21,6 +22,11 @@ use crate::test_support::{Captured, LogCapture, LogCaptureGuard};
 const RANGED: i32 = 584;
 /// The seeded melee swing.
 const MELEE: i32 = 710;
+/// NM-J23: a Heal-typed beneficial ability, `is_ranged` (the old reading
+/// made it a ranged attack).
+const HEAL: i32 = 9001;
+/// NM-J23: the `HealHealth` effect of `HEAL`, with the beneficial bit.
+const HEAL_EFFECT: i32 = 9201;
 
 fn def(ability_id: i32, is_ranged: bool) -> AbilityDef {
     AbilityDef {
@@ -122,6 +128,45 @@ async fn a_hybrid_in_melee_reach_asks_for_no_cover() {
     ai_tick(&mut mgr).await;
     let asks = outcome_rows(&logs, "no_cover");
     assert!(asks.is_empty(), "no cover ask in melee: {asks:#?}");
+}
+
+/// NM-J23: a melee NPC (710) that also knows a Heal-typed beneficial ability
+/// (`HEAL`, `is_ranged`) is a melee fighter, so at 8 m it asks for no cover
+/// slot. With no nodes, a ranged band would log one `no_cover` row.
+/// Revert: undo the J23 role change only (keep J22) and the heal makes the
+/// NPC a Hybrid, so the 8 m ranged intent logs one `no_cover` row.
+/// TEST ONLY / NOT TESTED LIVE.
+#[tokio::test]
+async fn a_melee_npc_with_a_heal_asks_for_no_cover() {
+    let mut mgr = castle_mgr();
+    mgr.cover = Cover::from_loaded(Vec::new(), Vec::new());
+    mgr.ability_defs.insert(MELEE, def(MELEE, false));
+    let mut heal = def(HEAL, true);
+    heal.type_id = AbilityType::Heal;
+    heal.effect_ids = vec![HEAL_EFFECT];
+    mgr.ability_defs.insert(HEAL, heal);
+    mgr.effect_defs.insert(
+        HEAL_EFFECT,
+        EffectDef {
+            effect_id: HEAL_EFFECT,
+            flags: EF_BENEFICIAL_EFFECT,
+            script_name: Some("HealHealth".to_string()),
+            ..EffectDef::default()
+        },
+    );
+    add_npc(&mut mgr, "Castle", [0.0; 3], None, AiState::Fighting);
+    {
+        let npc = mgr.get_entity_mut(NPC).unwrap();
+        npc.use_cover = true;
+        npc.is_stationary = false;
+        npc.abilities.add_ability(MELEE);
+        npc.abilities.add_ability(HEAL);
+    }
+    add_threat_player(&mut mgr, "Castle", [8.0, 0.0, 0.0]);
+    let logs = LogCapture::install();
+    ai_tick(&mut mgr).await;
+    let asks = outcome_rows(&logs, "no_cover");
+    assert!(asks.is_empty(), "no cover ask for a melee NPC: {asks:#?}");
 }
 
 /// NM-J27 (D-NM99): a hybrid that holds a cover slot and closes inside its
