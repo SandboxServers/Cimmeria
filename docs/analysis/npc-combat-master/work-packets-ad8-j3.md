@@ -112,7 +112,7 @@ Upstream shapes it reads (copy into the J33 brief):
 - **Rules:** § 2 items 1-11. Crate `cimmeria-cell`.
 - **Goal.** The lab plan needs, for each J3 spawn (14303 male, 14304 Lieutenant, 14305 female, 14306 cover, 14361 template 34, 14363 Bull 82), one player stop at 2 m (melee) and one at 15 m (ranged) that are on the navmesh, in line of sight, and outside the aggro of every other hostile spawn, so the driver pulls one NPC at a time.
 - **Write:** `crates/cell/src/cell/service/tests/npc_ai/debug_area/j3_stops.rs` (new, at most 200 lines) and one `mod j3_stops;` line in `debug_area/mod.rs`. Use the module's helpers (`world_records()`, `navmesh()`, `occluder()`, `xz`); skip with `eprintln!("SKIPPED: ...")` when the `.nav` or `.occ` file is absent, as `isolation.rs` does.
-  - `fn stop_for(records, spawn_id, dist_m) -> Option<Vector3>`: try the eight bearings 0, 45 ... 315 degrees in that order; a candidate is `spawn + dist_m * (sin b, 0, cos b)` with y from `navmesh.get_height_near`; accept the first that (a) has a height, (b) has occluder line of sight to the spawn at eye height +1.6 m on both ends, and (c) is farther than `aggro_radius + 2` (default 18 + 2) from every other hostile world-1300 spawn (hostile = not `MobAggression::Neutral`).
+  - `fn stop_for(records, spawn_id, dist_m) -> Option<Vector3>`: try the eight bearings 0, 45 ... 315 degrees in that order; a candidate is `spawn + dist_m * (sin b, 0, cos b)` with y from `navmesh.get_height_near`; accept the first that (a) has a height, (b) has occluder line of sight to the spawn at eye height +1.6 m on both ends, and (c) is farther than `aggro_radius + 2` (default 18 + 2) from every other hostile world-1300 spawn (hostile = not `MobAggression::Neutral`), except a pull partner listed in `PULL_PARTNERS` (D-NM117).
   - Test `j3_stops_exist_for_every_staff_jaffa_fixture`: for each of the six spawns and both distances, `stop_for` returns `Some`; print each stop as `.gotolocation DebugArea <x> <y> <z>` to two decimals.
 - **Docs (CRLF):** `docs/analysis/npc-combat-master/debug-area/spawn-registry.md`: a table "J3 player stops (NM-J32)" with the twelve `.gotolocation` lines the test prints. Run the test with `--no-capture` to read them.
 - **Tests:** unit. Revert proof: move spawn 14305's x by +200 in the seed, rerun; the test fails because no stop has a height. Restore and rerun green.
@@ -173,7 +173,8 @@ Upstream shapes it reads (copy into the J33 brief):
 4. **Log levels.** DEBUG for `npc_ai`, `npc_ai.aggro_scan`, `abilities.lifecycle`, `abilities.sequence`, `abilities.wire`.
 5. **Client identity (stock client, no patch).** `binaries\SGW.exe` size 31228448 bytes, SHA-256 `109F307763A5C6C59FF484840739860BDC7163092F0644343D0B2C03E4925783`; manifest SHA-256 `EC69D7F311CC2DFEB401244FCBE08EEDADD947B43370B3E5939C11EC54866C3F` ([worknotes/nm-j02-build-identity.md](worknotes/nm-j02-build-identity.md)). Any mismatch stops the session.
 6. **C19 header** ([lab/lab-evidence-contract.md](lab/lab-evidence-contract.md) § 1): server commit, DB revision, SGW.exe size and SHA-256, patch state "stock", entity ids, UTC window, clean client start.
-7. **Driver gotchas** (front-load in the brief): clear dialogs first; teleport with the J32 `.gotolocation` stops only; stand still during a count; one NPC per pull (if a second NPC aggroes, stop and report); the driver reports raw tool results and never grades; take a `lab_screenshot` at each listed moment; `packet_tap_start` before the first pull, `packet_tap_read` after each row.
+7. **Driver gotchas** (front-load in the brief): clear dialogs first; teleport with the J32 `.gotolocation` stops only; stand still during a count; one NPC per pull (if a second NPC aggroes, stop and report); for 14303 or 14304, find the partner's entity id with `entity_query` and `.despawn` it before the first pull, confirm with `entity_query` that it is gone, and again after the target's L10 respawn (that `.despawn` outlasts the 20 s respawn is NOT TESTED LIVE); the driver reports raw tool results and never grades; take a `lab_screenshot` at each listed moment; `packet_tap_start` before the first pull, `packet_tap_read` after each row.
+8. **Fresh server start.** Each session starts from a fresh server start (a `.despawn` lasts until restart; S3 needs its own switch anyway; D-NM117).
 
 ### 5.3 Rows and evidence
 
@@ -202,8 +203,8 @@ Every row: three records (server, client receipt, presentation frame); PASS only
 
 | Session | Rows | NPCs | Switch |
 |---|---|---|---|
-| S1 | L00-L08, L10, L11, L15 | 1380 (14303) and 1382 (14305), one at a time | unset |
-| S2 | L04, L05, L09, L10, L11 | 34 (14361) and 1381 (14304) | unset |
+| S1 | L00-L08, L10, L11, L15 | 1380 (14303, 14304 despawned) and 1382 (14305), one at a time | unset |
+| S2 | L04, L05, L09, L10, L11 | 34 (14361) and 1381 (14304, 14303 despawned) | unset |
 | S3 | L12, L13, L14 | 1383 (14306), 82 (14363), the V16 non-Jaffa spawns | `CIMMERIA_HYBRID_WALK_FIRE=1` |
 
 Each session is about 45 minutes of driving. A FAIL in S1 stops that NPC's remaining rows (the defect is fixed first, P2); S2 and S3 may still run.
