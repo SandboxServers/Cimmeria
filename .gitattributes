@@ -18,6 +18,9 @@ data/spaces/*.occ binary
 # line breaks them, so they stay LF on every checkout.
 *.sh text eol=lf
 .github/actions/**/*.yml text eol=lf
+.github/factory/** text eol=lf
+.github/workflows/*.md text eol=lf
+.github/workflows/*.lock.yml linguist-generated=true
 
 # Lab record golden (LR-05): the transform's exact output, compared byte for byte.
 crates/lab/src/uat/record/fixtures/*.toml text eol=lf
