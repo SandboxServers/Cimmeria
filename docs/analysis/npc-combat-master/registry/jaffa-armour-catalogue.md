@@ -244,3 +244,152 @@ INFERRED to be a named Falcon-kit Jaffa.
 - Which MIC each component's CompositeMaterials slot swap names (the package table gives MIC counts only; MIC names are listed only for Apophis, Horus and Morgan).
 - The client's behaviour for the `AR_JF_Clothing00` #4 null entry beyond the selector rule (STRONGLY INFERRED skip).
 - Mesh bounds, sockets and animation use of these meshes (see NM-D32 and [body-dimensions.md](body-dimensions.md)).
+
+## Client inspection of body fit and animation sets (NM-J61, D-NM107)
+
+Type: research record. Packet NM-J61, wave J6, input to the D-NM107 batch (the owner ruled 2026-12-12 that armour is decided by
+client inspection and that debug clones must be distinguishable from production). Static package reads only; nothing was
+run on a live client, no debugger, no lab (TEST ONLY / NOT TESTED LIVE).
+
+### Method and hashes
+
+Four packages were copied from the local client tree to a scratch directory and parsed there with `tools/upk_parser.py`
+and a throwaway decoder for the AnimSet `Sequences` array (not committed). The client tree was never written to. Each copy
+hashed the same as its original. No client bytes, strings dumps or images are stored in git; the sequence names below are
+the same kind of identifier the sibling `re/` notes already quote.
+
+| # | Client file | Bytes | SHA-256 |
+|---|---|---|---|
+| 29 | `SGWGame/CookedPC/Packages/Character/BS_JaffaMale.upk` | 1988974 | `9E08B3942743341379A00584187C1682A4C3CF091DF16FC1FB821C4DD602D9A3` |
+| 30 | `SGWGame/CookedPC/Packages/Character/BS_JaffaFemale.upk` | 1284866 | `E10683A96130244DC16FE679FC2FB4BF0CADBE1A70CB5C4E5A3DB3C44507EA76` |
+| 31 | `SGWGame/CookedPC/Packages/Character/JM_Animation.upk` | 14278016 | `07BD23774A47F00AFD1F5BFEC31301C63D522A2097AEE2544A40F67938B55F49` |
+| 32 | `SGWGame/CookedPC/Packages/Character/JF_Animation.upk` | 13617769 | `4F8BF58715A2CA29413A62D8AA2A9F792E626B04CABBD006297FE5AD5600C6FC` |
+
+The 28 armour packages above were not read again; every armour fact in this section is the NM-J16 read with its hashes.
+
+### The body sets and their AnimSets
+
+ORIGINAL CLIENT VERIFIED (package tables). `BS_JaffaMale` is a `BodySet` export (index 52) with 52 `BodyComponent`
+exports: base boots, hands, legs, torso and three base heads (`BS_JM_Base_*`), `BS_JM_Head_00..09`, `Hair_00..09`,
+`FaceHair_01..09` and `FacePaint_01..09`, plus `Boots_00`, `Hands_00`, `Legs_00`, `Torso_00`. `BS_JaffaFemale` is a
+`BodySet` export (index 38) with 38 components: the same slots with `BS_JF_` names, `Head_00..09`, `Hair_01..09`,
+`FacePaint_01..09` and **no `FaceHair`**. Both import the nine AnimSet names `Generic`, `Hand2Hand`, `Knife`, `OneHanded`,
+`Relaxed`, `StaffMelee`, `StaffRanged`, `StaffShared` and `TwoHanded`, the male set from package `JM_Animation`, the
+female set from `JF_Animation`. The female package also imports `BS_JaffaMale` and `BS_HumanMale` (a base-body share;
+what it draws from them was not decoded).
+
+ORIGINAL CLIENT VERIFIED. Each animation package exports those same nine `AnimSet` objects; every AnimSet's preview
+skeleton is `BS_JaffaMale.JM_RefSkelMesh`, including those in `JF_Animation` (the female sets are authored on the male
+reference skeleton). Sequence counts per AnimSet (from the `Sequences` array; the package holds 739 `AnimSequence`
+exports each):
+
+| AnimSet | Male (`JM_Animation`) | Female (`JF_Animation`) |
+|---|---|---|
+| `Generic` | 68 | 65 |
+| `Hand2Hand` | 79 | 76 |
+| `Knife` | 56 | 74 |
+| `OneHanded` | 144 | 139 |
+| `Relaxed` | 75 | 72 |
+| `StaffMelee` | 29 | 27 |
+| `StaffRanged` | 93 | 92 |
+| `StaffShared` | 47 | 49 |
+| `TwoHanded` | 147 | 144 |
+
+(Four male sequences, two in `Generic` and one each in `OneHanded` and `TwoHanded`, had no readable name in the
+throwaway decode; counts include them, names do not. Every female sequence read.)
+
+The staff sets, ORIGINAL CLIENT VERIFIED by name:
+
+- `StaffMelee` (male 29, female 27): idles, turns, `sHit`, `sHitC`, the `HitKD` trio, `sMAttack1..3`, loot, `sStoC`.
+  The male set also holds `sIdle2` and `sIdle3`; the female set does not.
+- `StaffRanged` (male 93, female 92): the `AIM` direction grid (`sAIM_*` and `cAIM_*`, centre, left, right, and the
+  `_L_` and `_R_` rows), `sAimIdle`, `sAimRIdle`, `RecoilBlend`, `sHit`, `sHitC`, `sMAttack1`. Same male-only `sIdle2`,
+  `sIdle3`; female-only `cHitS`.
+- `StaffShared` (male 47, female 49): death (`sDeath1`, `sDeath2` and poses), run, walk, strafe, jump families, stun.
+  Male has `sReload3` that female lacks. **Female also has `sHitS`, `cHitS` and `cCtoS`; male has none of the three.**
+
+So a male Jaffa carries no burst-hit (`sHitS`) clip in any staff AnimSet, the fact [bindings-humanoid.md](bindings-humanoid.md)
+row "staff" records; a female Jaffa carries one, in `StaffShared`. That row's "no `StaffShared` set" means no hit names
+there: the `StaffShared` AnimSet itself exists in both packages. UNRESOLVED: whether a staff-wielding Jaffa loads
+`StaffShared` at all (the stance-union question in [re/ashrak-weapon.md](../re/ashrak-weapon.md) § stances), so whether a
+female `sHitS` would ever play is not settled; STRONGLY INFERRED only that a clip existing is a precondition.
+
+### Which armour fits which body
+
+ORIGINAL CLIENT VERIFIED (NM-J16 selector rule and tallies), restated per body: the client draws a component variant only
+if its `BodySetList` names the pawn's body set.
+
+| Pawn body set | AnimSets | Components that draw | Components that draw nothing |
+|---|---|---|---|
+| `BS_JaffaMale` | `JM_Animation`, preview skeleton `JM_RefSkelMesh` | 193 Male+Female, 8 Female+Male (Jackal), 22 Ra `AR_JM_R*`, 13 male-only (10 `AR_Ra_*`, Bratac head, Teal'c hands and head) and `BC_RaJaffa` only for body set `BS_RaJaff` | the 29 female-only (23 Jaffazon, 6 Mohkatan) and `AR_JF_Clothing00` #4 `AR_JM_JT1_JT100` (null male entry) |
+| `BS_JaffaFemale` | `JF_Animation`, same preview skeleton | everything in the Male+Female and Female+Male rows, the 29 female-only, and `AR_JF_Clothing00` #4 | the 13 male-only, the 22 Ra components (empty female variant), `BC_RaJaffa` |
+
+Consequences by template group (CURRENT CIMMERIA IMPLEMENTATION for the group membership, "Templates today" above):
+
+| Group | Templates | Fit | Original look |
+|---|---|---|---|
+| Male armoured (20 style packages) | 34, 35, 82 to 102, 105 to 111, 159, 160, 189, 200 to 209, 221, 351, 352, 440 to 444, 1310 to 1313, 1333, 1343, 1371, 1380, 1381 | male variant of every component exists; `JM_Animation` | UNRESOLVED per template; the client holds no per-template combination |
+| Female armoured | 112 to 139, lineup 1497 to 1524 | female variant of every component exists; `JF_Animation` | UNRESOLVED; no female template has a known staff kit |
+| Ra | 99, 142 to 144, 202 to 205, 1406 | male only. A female body draws nothing from `AR_J_Ra` | UNRESOLVED; no female Ra exists in the seeds and none could be built from this package |
+| Named | 30, 63802 (Teal'c), 59, 63801 (Bratac) male only; 54 (Mohkatan) female only | matches the body set each lists | the head and hands are original; the rest is seed choice |
+| Unused look sets | `AR_J_Jaffazon` (female only), `AR_Ra_*`, Standard `Z*` | draws only on the stated body | no 2009 user known (J16 PROPOSAL 2 and 4) |
+
+### Per-template sections
+
+Only templates whose armour or body set is not already settled by a seed plus the table above need their own section.
+Two are in the Addendum 8 J3 contract; both are debug clones, so neither is a production look.
+
+#### Template 1382, `DebugArea J3 TEST Staff Jaffa Female` (debug clone)
+
+- **Debug name rule.** ARCHITECT RULING D-NM112: the name carries `J3 TEST`, so a lab frame and the server log tell it
+  from production (D-NM107, OWNER DECISION 2026-12-12). PROPOSAL (J63 cuts): the same `<wave> TEST` prefix on any later
+  debug clone; a production template never carries it. The registry lists the clone as a debug clone with no C17 row.
+- **Body and armour.** RECONSTRUCTED: template 129's `BS_JaffaFemale` body set and its five `AR_J_Standard` components
+  `AR_JM_SB1_SH100` (boots), `SG1_SG100` (gloves), `SH1_SH100` (helmet), `SL1_SS100` (legs) and
+  `ST1_ST100SS100SP100` (torso), plus the `BS_JF_*` base components. The seed copy of 129 is the lineup row 1514 (EARLIEST
+  LEGACY DATA for the combination). These are the Standard package's female variants (NM-J16 tally: every Standard
+  component has a Male+Female pair); that tally was not re-decoded here.
+- **Fit.** ORIGINAL CLIENT VERIFIED that the female variant of a Standard component draws on `BS_JaffaFemale`. The same
+  five components are the male Staff Jaffa's look (templates 34, 35 use `AR_J_Standard`), so the clone is the male kit's
+  female twin, not a known original female staff Jaffa. UNRESOLVED: no original female Staff template is known.
+- **AnimSet.** `JF_Animation`: `StaffRanged` 92 sequences (aim grid, recoil, `sMAttack1`) and `StaffMelee` 27, matching
+  ability set 4 (584 ranged, 710 melee). Differences from the male Staff Jaffa (templates 34 and 1380): no `sIdle2` or
+  `sIdle3`; has `sHitS`, `cHitS` (see above). The weapon attachment is the weapon component named by the J3 contract,
+  not read here (J11 owns it).
+- **Not checked.** The five Standard components' female `CompositeMeshes` were not decoded in this packet; their mesh
+  fit to the female skeleton rests on NM-J16. No live look.
+
+#### Template 1383, `DebugArea J3 TEST Staff Jaffa Cover` (debug clone)
+
+- **Debug name rule.** As 1382: `J3 TEST` in the name (D-NM112).
+- **Body and armour.** Template 1380 unchanged except its name and `use_cover`: `BS_JaffaMale` with the `AR_J_Praxis`
+  components 1380 holds (EARLIEST LEGACY DATA; 1380 is the DebugArea twin of 160, roster A line 109) and a staff.
+- **Fit.** ORIGINAL CLIENT VERIFIED that every `AR_J_Praxis` component has a male variant (J16 tally, 23 components, none
+  in the male-only or female-only rows). AnimSet `JM_Animation`, `StaffRanged` 93 sequences, which is the set the cover
+  fixture's walk-fire needs.
+- **Original look.** UNRESOLVED for the Praxis Jaffa Guard in 2009. The client names no combination.
+
+### What this adds for the J63 cuts
+
+- A seed cut that gives a template armour can always satisfy the body fit from this section: pick a package whose
+  variant list matches the template's body set. The two non-fits to avoid are Ra on a female body and any male-only
+  named component on a female body.
+- RECOMMENDED: do not pair a female template with the male-only `AR_Ra_*` or `BC_RaJaffa` kits.
+- The female staff clips differ from the male (`sHitS`, `cHitS` present; `sIdle2`, `sIdle3` absent). The owner may want
+  a female V-row on J7 for the burst-hit case before 1382 becomes production.
+- No production armour is decided by this packet. The D-NM107 batch still needs the owner's pick per template group.
+
+### Not checked in NM-J61
+
+- No armour package was re-read; all armour facts are NM-J16's.
+- `CompositeMeshes`, mesh bounds, sockets and materials of any component.
+- Whether a staff-wielding Jaffa loads `StaffShared`, and which sequence a hit plays on a live client.
+- The AnimSet `bAnimRotationOnly` and track-bone data beyond the names and counts above.
+- The four male sequences with no readable name in the throwaway decode.
+- Any client behaviour; nothing here was observed.
+
+### Documentation debt
+
+- [bindings-humanoid.md](bindings-humanoid.md) line 20 says "no `StaffShared` set"; it means no hit names in `StaffShared`.
+  The wording could be tightened in the next pass over that file (not edited here: NM-J61 writes only this file).
+- The female `sHitS` finding is not yet in `bindings-humanoid.md` or the J7 sound and animation rows.
