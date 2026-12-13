@@ -201,6 +201,52 @@ class EdgeTests(unittest.TestCase):
         self.assertIn(lg.Edge("emitter.yml", "dispatcher.yml", "issues.labeled", True), edges)
         self.assertIn(lg.Edge("emitter.yml", "dispatcher.yml", "pull_request.closed", False), edges)
 
+    def test_edge_order_is_stable_when_skipped_differs(self):
+        files = {
+            "emitter.yml": APP_EMITTER,
+            "dispatcher.yml": textwrap.dedent(
+                """\
+                name: Dispatcher
+                on:
+                  pull_request:
+                    types: [closed]
+                  pull_request_target:
+                    types: [closed]
+                jobs:
+                  route:
+                    if: "github.event_name != 'pull_request_target' || github.event.sender.login != vars.FACTORY_BOT_LOGIN"
+                    runs-on: ubuntu-latest
+                    steps:
+                      - run: echo hi
+                """
+            ),
+        }
+        manifest = {"workflows": {"emitter.yml": {"emits": ["pull_request.closed"]}}}
+        edges = self._edges(files, manifest)
+        self.assertEqual([edge.skipped for edge in edges], [False, True])
+
+    def test_guard_scoped_to_pull_request_target_skips_pull_request_closed_edge(self):
+        files = {
+            "emitter.yml": APP_EMITTER,
+            "dispatcher.yml": textwrap.dedent(
+                """\
+                name: Dispatcher
+                on:
+                  pull_request_target:
+                    types: [closed]
+                jobs:
+                  route:
+                    if: "github.event_name != 'pull_request_target' || github.event.sender.login != vars.FACTORY_BOT_LOGIN"
+                    runs-on: ubuntu-latest
+                    steps:
+                      - run: echo hi
+                """
+            ),
+        }
+        manifest = {"workflows": {"emitter.yml": {"emits": ["pull_request.closed"]}}}
+        edges = self._edges(files, manifest)
+        self.assertIn(lg.Edge("emitter.yml", "dispatcher.yml", "pull_request.closed", True), edges)
+
     def test_manifest_entry_for_missing_file_is_ignored(self):
         files = {
             "listener.yml": "name: Listener\non:\n  issues:\n" + PLAIN_JOB,

@@ -440,4 +440,4 @@ def build_edges(workflows: list[Workflow], manifest: Manifest) -> list[Edge]:
         writes = _strings(entry.get("writes_paths"))
         for emit in _strings(entry.get("emits")):
             edges.update(_emit_edges(source.file, identity, writes, emit, workflows))
-    return sorted(edges, key=lambda edge: (edge.src, edge.dst, edge.via))
+    return sorted(edges, key=lambda edge: (edge.src, edge.dst, edge.via, edge.skipped))
