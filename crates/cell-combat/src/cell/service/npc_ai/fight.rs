@@ -494,6 +494,11 @@ pub(super) async fn npc_ai_fight(
         in_cover,
         "NPC AI: attacking top threat target"
     );
+    // The caster's effect sequence before the launch: a launch that fires
+    // advances it, and the cast id is the value it held before (NM-J25).
+    let seq_before = space_mgr
+        .get_entity(npc_id)
+        .map(|e| e.abilities.effect_sequence_id);
     // A pet's kills credit its owner's missions (pets PT-06), so a pet
     // fires through the kill-credit wrapper. A plain mob keeps the bare
     // call: it credits nobody, and the wrapper's health-below drain stays
@@ -536,6 +541,30 @@ pub(super) async fn npc_ai_fight(
     };
     if fired {
         super::cast_schedule::schedule_next_cast(space_mgr, npc_id, std::time::Instant::now());
+        // NM-J25: the launch's cast id is the caster's sequence before the
+        // launch, when the launch advanced it (`next_effect_id`, the warmup row).
+        let cast_id = seq_before.filter(|&s| {
+            space_mgr
+                .get_entity(npc_id)
+                .is_some_and(|e| e.abilities.effect_sequence_id > s)
+        });
+        let npc_name = space_mgr.entity_label(npc_id);
+        let target_name = space_mgr.entity_label(target_id);
+        let names = cimmeria_names::book();
+        let ability_name = names.ability(chosen_ability);
+        tracing::debug!(
+            target: "npc_ai",
+            event = "ai_cast_link",
+            npc_id,
+            npc_name,
+            target_id,
+            target_name,
+            ability_id = chosen_ability,
+            ability_name,
+            cast_id, // nt:id-only per-cast sequence number, no name exists
+            tactical_intent = band.intent.as_str(),
+            "NPC AI: launch linked to its cast"
+        );
         super::titan::on_npc_cast(npc_id, chosen_ability, target_id, tx, space_mgr).await;
     }
     if !fired {
