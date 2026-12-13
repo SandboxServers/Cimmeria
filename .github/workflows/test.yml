@@ -368,6 +368,7 @@ jobs:
       # pass uses `--workspace-build` (the workspace build's package set), so nothing recompiles).
       # `!cancelled()`: a failing no-DB pass still gets its live-DB results, as
       # when the two tiers were separate jobs.
+      # The listed slow live-DB tests run in live-db-slow instead (--skip-slow).
       - name: build live-DB test binaries
         if: ${{ !cancelled() }}
         run: bash tools/test-live-db.sh --build-only --workspace-build
@@ -376,7 +377,7 @@ jobs:
         run: bash tools/live-db-schema-load.sh wait 300
       - name: cargo nextest run (live DB)
         if: ${{ !cancelled() }}
-        run: bash tools/test-live-db.sh --db-only --workspace-build
+        run: bash tools/test-live-db.sh --db-only --workspace-build --skip-slow
         env:
           DATABASE_URL: postgres://w-testing:w-testing@localhost:5432/sgw
       - name: upload test results to Codecov
@@ -448,6 +449,89 @@ jobs:
         if: ${{ !cancelled() }}
         run: cargo check -p cimmeria-server --features lab-chaos
 
+  # The live-DB tests listed in tools/ci-runners/slow-live-db-tests.txt (12 s or
+  # more each) run here, on their own postgres service, beside build-and-test,
+  # which skips exactly those (--skip-slow); one list builds both filters, and
+  # the job gates the merge through ci gate.
+  live-db-slow:
+    name: nextest (slow live-DB tests)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.full == 'true'
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',live-db-slow,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
+    timeout-minutes: 45
+    services:
+      postgres:
+        # Match the bundled local Postgres in external/postgresql_server/.
+        image: postgres:17.9
+        env:
+          POSTGRES_USER: w-testing
+          POSTGRES_PASSWORD: w-testing
+          POSTGRES_DB: sgw
+          # A throwaway CI database needs no durability: skip initdb's sync and run the
+          # server without fsync. On a runner sharing a busy disk, initdb's sync and then
+          # the entrypoint's shutdown checkpoint outlasted the health check and pg_ctl's
+          # 60 s stop timeout (WC-16 worknote). initdb -c sets postgresql.conf (PG 16+).
+          POSTGRES_INITDB_ARGS: --no-sync -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: install clang + mold + psql
+        run: for c in clang mold psql; do command -v "$c" > /dev/null || { sudo apt-get update && sudo apt-get install -y clang mold postgresql-client || exit 1; break; }; done
+      - name: start schema + seeds load (background)
+        # Loads db/database.sql into `sgw`, the template of the per-slot
+        # clones, while the steps below compile. It outlives this step; the
+        # wait step below fails the job, printing psql's log, if it failed.
+        run: bash tools/live-db-schema-load.sh start
+        env:
+          DATABASE_URL: postgres://w-testing:w-testing@localhost:5432/sgw
+      - uses: ./.github/actions/rust-toolchain
+      - name: install nextest
+        uses: taiki-e/install-action@v2
+        with:
+          tool: nextest
+      - name: hydrate external/recast
+        run: |
+          mkdir -p external
+          curl -sL --retry 3 \
+            -o /tmp/recast.zip \
+            "https://github.com/recastnavigation/recastnavigation/archive/refs/tags/v${RECAST_VERSION}.zip"
+          unzip -q /tmp/recast.zip -d /tmp/recast_extract
+          mv "/tmp/recast_extract/recastnavigation-${RECAST_VERSION}" external/recast
+          test -f external/recast/Detour/Source/DetourAssert.cpp
+      - uses: Swatinem/rust-cache@v2
+        # Restores build-and-test's cache; only build-and-test saves it (D-CI-R).
+        # Self-hosted runners keep a warm sccache instead (tools/ci-runners/).
+        if: runner.environment == 'github-hosted'
+        with:
+          shared-key: build
+          save-if: false
+      - name: build slow live-DB test binaries
+        if: ${{ !cancelled() }}
+        run: bash tools/test-live-db.sh --build-only --slow-only
+      - name: wait for schema + seeds load
+        if: ${{ !cancelled() }}
+        run: bash tools/live-db-schema-load.sh wait 300
+      - name: cargo nextest run (slow live DB)
+        if: ${{ !cancelled() }}
+        run: bash tools/test-live-db.sh --slow-only
+        env:
+          DATABASE_URL: postgres://w-testing:w-testing@localhost:5432/sgw
+      - name: upload slow live-DB test results to Codecov
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: target/nextest/ci-live-db/junit.xml
+          report_type: test_results
+          flags: live-db-slow
+          fail_ci_if_error: false
+
   # Logic UAT for the client UI overlay (BM-05): loads the patched
   # BlackMarket.lua in stock Lua 5.1 against stubbed CEGUI windows and a
   # stubbed client-patch DLL. Seconds to run; no Rust involved.
@@ -497,7 +581,7 @@ jobs:
   # `changes` succeeded and every gating job succeeded or was skipped by design.
   gate:
     name: ci gate
-    needs: [changes, fmt, clippy, build-and-test, lab-chaos, contracts]
+    needs: [changes, fmt, clippy, build-and-test, lab-chaos, live-db-slow, contracts]
     if: always()
     runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',gate,')) && 'ubuntu-latest' || 'cimmeria-linux-quick' }}
     steps:
@@ -520,7 +604,7 @@ jobs:
   # which stops ship.py merging code until a passing night closes it.
   nightly-report:
     name: report the nightly run
-    needs: [changes, fmt, clippy, build-and-test, lab-chaos, contracts, overlay-lua]
+    needs: [changes, fmt, clippy, build-and-test, lab-chaos, live-db-slow, contracts, overlay-lua]
     # A manual dispatch on main reports too, so a fix can clear the issue without
     # waiting for the next night.
     if: always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
