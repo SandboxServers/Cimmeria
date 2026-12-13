@@ -126,6 +126,18 @@ class WorkflowPolicy(unittest.TestCase):
         self.assertTrue(job["steps"][push]["with"]["provenance"])
         self.assertTrue(job["steps"][push]["with"]["sbom"])
 
+    def test_changes_job_classifies_merge_groups_against_main(self):
+        text = (ROOT / ".github/workflows/test.yml").read_text()
+        self.assertNotIn("merge_group.base_sha", text)
+        changes = workflow("test.yml")["jobs"]["changes"]
+        step = next(s for s in changes["steps"] if s.get("id") == "filter")
+        self.assertEqual(step["env"]["BASE_REF"], "${{ github.event.merge_group.base_ref }}")
+        self.assertIn("tools/ci-runners/classify_changes.py", step["run"])
+        self.assertEqual(changes["outputs"]["py_only"], "${{ steps.filter.outputs.py_only }}")
+
+    def test_ci_workflow_stays_under_the_hard_cap(self):
+        self.assertLess(len((ROOT / ".github/workflows/test.yml").read_text().splitlines()), 700)
+
 
 if __name__ == "__main__":
     unittest.main()

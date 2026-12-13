@@ -57,17 +57,10 @@ env:
   RECAST_VERSION: "1.6.0"
 
 jobs:
-  # Decides whether the Rust jobs run. A PR whose every changed file is
-  # Markdown, agent config under .claude/, or an image under docs/ skips
-  # them; a skipped job reports as passed. docs/protocol/ always counts as
-  # code, because cimmeria-patch-wire's tests read the dispatch tables there,
-  # and so does tools/token-profile/, whose contract tests read its Markdown, and
-  # the NPC roster register and completion matrices, which tools/npc-roster reads.
-  # The generated weapon-requirement audit doc counts as code: the
-  # build-and-test job's `--check` is what catches a hand edit to it.
-  # A merge group is judged by its diff against the queue's base. The nightly
-  # and manual runs always run everything. Any doubt (API error, empty list,
-  # the API's 3000-file cap) runs everything.
+  # Decides whether the Rust jobs run; a skipped job reports as passed. The file
+  # rules live in tools/ci-runners/classify_changes.py. A merge group is judged by
+  # its cumulative diff against main (`base_ref`), never `base_sha`. Nightly and
+  # manual runs always run everything, and any doubt runs everything.
   #
   # Output `full` says whether the build + nextest + live-DB job runs: always in
   # a merge group and on the nightly/manual runs, and on a PR only with the
@@ -90,6 +83,7 @@ jobs:
     outputs:
       code: ${{ steps.filter.outputs.code }}
       full: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+      py_only: ${{ steps.filter.outputs.py_only }}
       linux: ${{ steps.route.outputs.linux }}
     steps:
       - id: route
@@ -110,36 +104,19 @@ jobs:
             echo "runner status unavailable; build jobs stay on cimmeria-linux"
           fi
           echo "linux=$runner" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/ci-runners
       - id: filter
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number }}
-          BASE: ${{ github.event.merge_group.base_sha }}
+          BASE_REF: ${{ github.event.merge_group.base_ref }}
           HEAD: ${{ github.event.merge_group.head_sha }}
           REPO: ${{ github.repository }}
-        run: |
-          code=true
-          files=""
-          cap=0   # the API's file-list cap: a list that reaches it may be cut short
-          case "$EVENT" in
-            pull_request) cap=3000; files="$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[].filename')" || files="" ;;
-            merge_group) cap=300; files="$(gh api "repos/$REPO/compare/$BASE...$HEAD" --jq '.files[].filename')" || files="" ;;
-          esac
-          if [ -n "$files" ] && [ "$(echo "$files" | wc -l)" -lt "$cap" ]; then
-            nocode='\.md$|^\.claude/|^docs/.*\.(svg|png|jpe?g|gif)$'
-            if ! echo "$files" | grep -Ev "$nocode" | grep -q . \
-              && ! echo "$files" | grep -q '^docs/protocol/' \
-              && ! echo "$files" | grep -q '^docs/analysis/class-start-v6/weapon-requirement-audit\.md$' \
-              && ! echo "$files" | grep -q '^tools/token-profile/' \
-              && ! echo "$files" | grep -Eq '^docs/analysis/npc-combat-master/(registry/|completion-matrix-)'; then
-              code=false
-            fi
-          fi
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          if [ "$code" = false ]; then
-            echo "::notice::Only docs and agent config changed; skipping the Rust jobs."
-          fi
+        run: python3 tools/ci-runners/classify_changes.py
 
   # Stock Python contracts run alongside compilation, on the same merge-group
   # revision. Their failure remains mandatory through gate and nightly-report.

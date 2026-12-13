@@ -1,0 +1,124 @@
+"""Unit tests for classify_changes.py: the changes job's file classifier and its merge-group diff base."""
+import contextlib
+import io
+from pathlib import Path
+import sys
+import tempfile
+import types
+import unittest
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+import classify_changes  # noqa: E402
+
+CLASSIFY_CAP = 300
+
+
+def fake_gh(stdout, returncode=0):
+    """A stand-in for subprocess.run that records each gh argv and returns one fixed result."""
+    calls = []
+
+    def run(argv, **kwargs):
+        calls.append(argv)
+        return types.SimpleNamespace(returncode=returncode, stdout=stdout, stderr="")
+
+    return run, calls
+
+
+def run_main(env, run):
+    """Run main() against a temporary GITHUB_OUTPUT; return (status, outputs, log)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "github-output.txt"
+        env = {**env, "GITHUB_OUTPUT": str(out)}
+        with contextlib.redirect_stdout(io.StringIO()) as log:
+            status = classify_changes.main(env=env, run=run)
+        return status, out.read_text(encoding="utf-8"), log.getvalue()
+
+
+class ClassifyTable(unittest.TestCase):
+    def test_rows(self):
+        rows = [
+            (["README.md"], False, False),
+            ([".claude/agents/x.md", ".claude/settings.json"], False, False),
+            (["docs/a/b.png", "docs/c.svg"], False, False),
+            (["img.png"], True, False),
+            (["docs/protocol/cell-dispatch-table.md"], True, False),
+            (["docs/analysis/class-start-v6/weapon-requirement-audit.md"], True, False),
+            (["tools/token-profile/README.md"], True, False),
+            (["docs/analysis/npc-combat-master/registry/roster-owners.md"], True, False),
+            (["docs/analysis/npc-combat-master/completion-matrix-a.md"], True, False),
+            (["docs/analysis/npc-combat-master/npc/x.md"], False, False),
+            (["README.md", "tools/x.py"], True, False),
+            ([".github/workflows/test.yml"], True, False),
+            (["crates/a/src/lib.rs"], True, False),
+        ]
+        for files, code, py_only in rows:
+            with self.subTest(files=files):
+                decision = classify_changes.classify(files, CLASSIFY_CAP)
+                self.assertEqual((decision.code, decision.py_only), (code, py_only))
+
+    def test_empty_and_missing_lists_run_everything(self):
+        for files in [[], None]:
+            with self.subTest(files=files):
+                self.assertTrue(classify_changes.classify(files, CLASSIFY_CAP).code)
+
+    def test_cap_runs_everything(self):
+        at_cap = [f"docs/x{i}.md" for i in range(300)]
+        below_cap = at_cap[:299]
+        self.assertTrue(classify_changes.classify(at_cap, 300).code)
+        self.assertFalse(classify_changes.classify(below_cap, 300).code)
+
+    def test_compare_path_uses_the_branch_not_the_ref(self):
+        self.assertEqual(
+            classify_changes.compare_path("o/r", "refs/heads/main", "abc"),
+            "repos/o/r/compare/main...abc",
+        )
+
+
+class ChangesJobMain(unittest.TestCase):
+    def test_merge_group_diffs_against_main(self):
+        # Revert proof: a script that diffs against the previous entry's head (base_sha)
+        # answers "docs/x.md" here and this test fails.
+        calls = []
+
+        def run(argv, **kwargs):
+            calls.append(argv)
+            stdout = "crates/a/src/lib.rs\n" if "compare/main..." in argv[2] else "docs/x.md\n"
+            return types.SimpleNamespace(returncode=0, stdout=stdout, stderr="")
+
+        env = {"EVENT": "merge_group", "REPO": "o/r", "BASE_REF": "refs/heads/main", "HEAD": "h2"}
+        status, outputs, _ = run_main(env, run)
+        self.assertEqual(status, 0)
+        self.assertIn("code=true", outputs.splitlines())
+        self.assertEqual(calls[0][2], "repos/o/r/compare/main...h2")
+
+    def test_pull_request_uses_the_paginated_files_api(self):
+        run, calls = fake_gh("docs/x.md\n")
+        status, outputs, _ = run_main({"EVENT": "pull_request", "REPO": "o/r", "PR": "7"}, run)
+        self.assertEqual(status, 0)
+        self.assertIn("code=false", outputs.splitlines())
+        self.assertIn("py_only=false", outputs.splitlines())
+        self.assertIn("--paginate", calls[0])
+        self.assertIn("repos/o/r/pulls/7/files", calls[0])
+
+    def test_gh_failure_runs_everything(self):
+        run, _ = fake_gh("docs/x.md\n", returncode=1)
+        _, outputs, _ = run_main({"EVENT": "pull_request", "REPO": "o/r", "PR": "7"}, run)
+        self.assertIn("code=true", outputs.splitlines())
+
+    def test_schedule_runs_everything_without_gh(self):
+        run, calls = fake_gh("docs/x.md\n")
+        _, outputs, log = run_main({"EVENT": "schedule", "REPO": "o/r"}, run)
+        self.assertIn("code=true", outputs.splitlines())
+        self.assertEqual(calls, [])
+        self.assertIn("event=schedule", log)
+
+    def test_merge_group_without_base_ref_runs_everything(self):
+        run, calls = fake_gh("docs/x.md\n")
+        _, outputs, _ = run_main({"EVENT": "merge_group", "REPO": "o/r", "HEAD": "h2"}, run)
+        self.assertIn("code=true", outputs.splitlines())
+        self.assertEqual(calls, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
