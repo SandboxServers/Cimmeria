@@ -5,13 +5,14 @@
 //! - a hybrid NPC (584 ranged, 710 melee) too close for melee takes cover in
 //!   its ranged band, so the pick is the far node;
 //! - a hybrid inside its melee reach asks for no cover slot;
-//! - a melee NPC with a beneficial heal (NM-J23) asks for no cover slot.
+//! - a melee NPC with a beneficial heal (NM-J23) asks for no cover slot;
+//! - a hybrid that closes to melee while holding a slot releases it (NM-J27).
 
 use cimmeria_common::Vector3;
 use cimmeria_entity::abilities::{AbilityDef, AbilityType, EffectDef, EF_BENEFICIAL_EFFECT};
 use cimmeria_entity::cell_entity::AiState;
 
-use super::{add_npc, add_threat_player, ai_tick, castle_mgr, rows, NPC};
+use super::{add_npc, add_threat_player, ai_tick, castle_mgr, rows, NPC, PLAYER};
 use crate::cell::cover::{Cover, CoverHeight, CoverNode, CoverQuality};
 use crate::cell::space_manager::SpaceManager;
 use crate::test_support::{Captured, LogCapture, LogCaptureGuard};
@@ -166,4 +167,30 @@ async fn a_melee_npc_with_a_heal_asks_for_no_cover() {
     ai_tick(&mut mgr).await;
     let asks = outcome_rows(&logs, "no_cover");
     assert!(asks.is_empty(), "no cover ask for a melee NPC: {asks:#?}");
+}
+
+/// NM-J27 (D-NM99): a hybrid that holds a cover slot and closes inside its
+/// melee reach gives the slot up on the next AI tick, with one
+/// `cover.hold released` row for `melee_engage`. Revert: no release row, and
+/// the slot stays reserved. TEST ONLY / NOT TESTED LIVE.
+#[tokio::test]
+async fn a_hybrid_closing_to_melee_leaves_its_slot() {
+    let mut mgr = fight(
+        vec![node(800_001, 0, 5.0), node(800_002, 1, -12.0)],
+        [8.0, 0.0, 0.0],
+    );
+    let logs = LogCapture::install();
+    ai_tick(&mut mgr).await;
+    let picks = outcome_rows(&logs, "move_to_cover");
+    assert_eq!(picks.len(), 1, "one cover pick: {:#?}", logs.all());
+    // Two metres from the NPC: inside the melee reach, so the band is melee.
+    mgr.get_entity_mut(PLAYER).unwrap().position = Vector3::new(2.0, 0.0, 0.0);
+    ai_tick(&mut mgr).await;
+    let released = rows(&logs, "cover.hold", "released");
+    assert_eq!(released.len(), 1, "one release row: {:#?}", logs.all());
+    assert!(
+        released[0].has_field("reason", "melee_engage"),
+        "the release names the melee band: {:#?}",
+        released[0]
+    );
 }
