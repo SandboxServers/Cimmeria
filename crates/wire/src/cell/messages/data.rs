@@ -151,6 +151,11 @@ pub struct NpcAoIData {
     /// cascade sends it as `onEntityProperty(GENERICPROPERTY_PetOwnerId,
     /// owner)` to every witness, since `SGWPet.ownerID` is CELL_PUBLIC.
     pub pet_owner_id: Option<u32>,
+    /// The NPC's melee reach in whole metres for `onMeleeRangeUpdate` (client
+    /// method 22, NM-J26). `None`, or `0`, sends nothing and the client keeps
+    /// its 2 m default. The cell sets it after [`Self::from_entity`], since the
+    /// template reach lives on `SpaceManager`, not on the entity.
+    pub melee_range_m: Option<i32>,
 }
 
 /// Live HEALTH and FOCUS of an NPC, each as `[min, cur, max]` — the
@@ -196,6 +201,7 @@ impl NpcAoIData {
                 focus: triple(FOCUS),
             })),
             pet_owner_id: entity.extensions.get::<PetState>().map(|p| p.owner_id),
+            melee_range_m: None,
         }
     }
 }
