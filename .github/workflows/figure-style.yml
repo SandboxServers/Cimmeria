@@ -30,8 +30,8 @@ permissions: {}
 jobs:
   lint:
     name: figure style + format conventions
-    # Self-hosted cimmeria-linux-quick (tools/ci-runners/README.md) unless a fork/Dependabot PR or a CI_* variable says GitHub-hosted.
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',lint,')) && 'ubuntu-latest' || 'cimmeria-linux-quick' }}
+    # Self-hosted cimmeria-linux-quick (tools/ci-runners/README.md) unless a fork, Dependabot or factory-branch PR or a CI_* variable says GitHub-hosted.
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',lint,')) && 'ubuntu-latest' || 'cimmeria-linux-quick' }}
     permissions:
       contents: read
     timeout-minutes: 3

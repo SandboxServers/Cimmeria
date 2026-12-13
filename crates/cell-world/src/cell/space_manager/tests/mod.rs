@@ -8,6 +8,7 @@ mod aoi;
 mod aoi_names;
 mod aoi_npc_corpse;
 mod aoi_npc_display_name;
+mod aoi_npc_melee_range;
 mod aoi_player_intro;
 mod aoi_view_radius;
 mod custom_maps;

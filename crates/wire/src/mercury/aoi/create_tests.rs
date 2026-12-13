@@ -82,6 +82,82 @@ mod appearance_cascade_tests {
     }
 }
 
+/// NM-J26: the enter-AoI burst of a Jaffa NPC carries `onMeleeRangeUpdate`
+/// (client method 22) with the NPC's whole-metre reach, before its target
+/// update, and nothing when the reach is absent or zero.
+#[cfg(test)]
+mod melee_range_burst_tests {
+    use super::super::*;
+    use crate::mercury::SGWMOB_CLASS_ID;
+
+    const NPC_ID: u32 = 0x0001_86A5; // 100_005
+
+    /// The exact `onMeleeRangeUpdate(range)` message: direct method 22
+    /// (`0x96`), payload length 8 (entity id + INT32), the NPC's id, the range.
+    fn melee_range_bytes(range: i32) -> Vec<u8> {
+        let mut expected = vec![0x96, 0x08, 0x00];
+        expected.extend_from_slice(&NPC_ID.to_le_bytes());
+        expected.extend_from_slice(&range.to_le_bytes());
+        expected
+    }
+
+    /// `onTargetUpdate(0)`, the cascade's no-target message (method 16).
+    fn no_target_bytes() -> Vec<u8> {
+        let mut expected = vec![0x90, 0x08, 0x00];
+        expected.extend_from_slice(&NPC_ID.to_le_bytes());
+        expected.extend_from_slice(&0i32.to_le_bytes());
+        expected
+    }
+
+    fn jaffa(range: Option<i32>) -> NpcAoIData {
+        NpcAoIData {
+            body_set: Some("BS_JaffaMale".to_string()),
+            components: vec!["WP_Staff_Plasma_4A".to_string()],
+            melee_range_m: range,
+            ..NpcAoIData::default()
+        }
+    }
+
+    fn cascade(range: Option<i32>) -> Vec<u8> {
+        compose_create_entity_cascade_body(NPC_ID, SGWMOB_CLASS_ID, 12, Some(&jaffa(range)))
+    }
+
+    fn find(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+        haystack.windows(needle.len()).position(|w| w == needle)
+    }
+
+    /// A reach of 3 m is sent as `onMeleeRangeUpdate(3)`, ahead of the
+    /// `onTargetUpdate(0)` that follows it in the cascade.
+    #[test]
+    fn enter_burst_sends_whole_metre_reach_before_target() {
+        assert_eq!(method_idx::ON_MELEE_RANGE_UPDATE, 22);
+        let body = cascade(Some(3));
+        let range_at = find(&body, &melee_range_bytes(3))
+            .expect("the Jaffa's enter burst must carry onMeleeRangeUpdate(3)");
+        let target_at =
+            find(&body, &no_target_bytes()).expect("the cascade keeps onTargetUpdate(0)");
+        assert!(
+            range_at < target_at,
+            "onMeleeRangeUpdate must precede the first target update"
+        );
+    }
+
+    /// Negative: an absent reach, or a zero one, sends no method 22, so the
+    /// client keeps its 2 m default.
+    #[test]
+    fn absent_or_zero_reach_sends_no_melee_range() {
+        for range in [None, Some(0)] {
+            let body = cascade(range);
+            let mut prefix = vec![0x96, 0x08, 0x00];
+            prefix.extend_from_slice(&NPC_ID.to_le_bytes());
+            assert!(
+                find(&body, &prefix).is_none(),
+                "no onMeleeRangeUpdate for {range:?}"
+            );
+        }
+    }
+}
+
 #[cfg(test)]
 mod being_name_id_tests {
     use super::super::*;
