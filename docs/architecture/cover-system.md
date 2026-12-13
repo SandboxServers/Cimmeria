@@ -171,7 +171,7 @@ player sees "You do not have Line of Sight to your target"
 | `npc_ai decision_outcome=cover_released_flanked` / `_out_of_range` / `_unreachable` / `_no_shot` / `_stale` (INFO) | a slot was given up |
 | `npc_ai decision_outcome=no_cover` (DEBUG, sampled) | `reason` adds `seek_cooldown`; `out_of_reach` counts candidates rejected by range, walk or flank |
 | `npc_ai decision_outcome=attack_in_place` | carries `in_cover` |
-| `npc_ai decision_outcome=attack_while_walking` (DEBUG) | a ranged-only NPC walking to its slot fired without stopping: target in range, line of sight, yaw within 15 degrees of the bearing (D-NM7, NM-B07b); facing away it holds fire; the same tick also counts `stay_in_cover` or `move_to_cover` in `npc_ai_decisions_total` |
+| `npc_ai decision_outcome=attack_while_walking` (DEBUG) | a ranged-only NPC walking to its slot fired without stopping: target in range, line of sight, yaw within 15 degrees of the bearing (D-NM7, NM-B07b); facing away it holds fire. A hybrid (set 4) also fires when `CIMMERIA_HYBRID_WALK_FIRE` is on, its intent is RangedEngage, the chosen ability is AttackRanged and it is outside the client melee window (J26 reach + 0.5 m); a held shot logs DEBUG `walk_fire_held` (NM-J33, D-NM102). The same tick also counts `stay_in_cover` or `move_to_cover` in `npc_ai_decisions_total` |
 | `cover.hold event=spawn_reserved` (INFO) / `event=startup_summary` / `event=released` (DEBUG) | the spawn hold and every release through `release_npc_cover` |
 | `cover.stance event=granted` / `revoked` (DEBUG); `event=effect_missing` (WARN) | Cover Stance; the WARN means the seed lost the effect row or its `script_name` |
 | `movement.npc event=stop reason=in_cover` | the arrival stop |

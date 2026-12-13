@@ -14,6 +14,7 @@ use cimmeria_entity::cell_entity::AiState;
 
 use super::{add_npc, add_threat_player, ai_tick, castle_mgr, rows, NPC, PLAYER};
 use crate::cell::cover::{Cover, CoverHeight, CoverNode, CoverQuality};
+use crate::cell::service::npc_ai::walk_fire::set_hybrid_walk_fire_for_test;
 use crate::cell::space_manager::SpaceManager;
 use crate::test_support::{Captured, LogCapture, LogCaptureGuard};
 
@@ -193,4 +194,84 @@ async fn a_hybrid_closing_to_melee_leaves_its_slot() {
         "the release names the melee band: {:#?}",
         released[0]
     );
+}
+
+/// NM-J33 (D-NM102): a hybrid walking to its cover slot at 8 m, facing its
+/// target, fires 584 while it keeps its route when `CIMMERIA_HYBRID_WALK_FIRE`
+/// is on. Revert: restore the old `ranged_only` gate in `fight.rs`; the
+/// walking hybrid holds, and this fails with 0 `attack_while_walking` rows.
+/// TEST ONLY / NOT TESTED LIVE.
+#[tokio::test]
+async fn a_hybrid_walking_to_cover_fires_584_when_the_switch_is_on() {
+    set_hybrid_walk_fire_for_test(Some(true));
+    let mut mgr = fight(
+        vec![node(800_001, 0, 5.0), node(800_002, 1, -12.0)],
+        [8.0, 0.0, 0.0],
+    );
+    ai_tick(&mut mgr).await;
+    crate::test_fixtures::aim_npc_at(&mut mgr, NPC, crate::test_fixtures::npc_detectors::PLAYER);
+    let logs = LogCapture::install();
+    ai_tick(&mut mgr).await;
+    set_hybrid_walk_fire_for_test(None);
+    let shots = outcome_rows(&logs, "attack_while_walking");
+    assert_eq!(shots.len(), 1, "one walking shot: {:#?}", logs.all());
+    assert!(shots[0].has_field("ability_id", "584"), "{:#?}", shots[0]);
+    assert!(
+        !mgr.get_entity(NPC).unwrap().nav_path.is_empty(),
+        "still walking"
+    );
+}
+
+/// NM-J33 (D-NM102): the same walk with the switch off holds fire, and a held
+/// row is logged only with the switch on, so none appears. Revert: drop the
+/// `hybrid_switch_off` hold and the hybrid fires, so this fails.
+/// TEST ONLY / NOT TESTED LIVE.
+#[tokio::test]
+async fn a_hybrid_walking_to_cover_holds_fire_when_the_switch_is_off() {
+    set_hybrid_walk_fire_for_test(Some(false));
+    let mut mgr = fight(
+        vec![node(800_001, 0, 5.0), node(800_002, 1, -12.0)],
+        [8.0, 0.0, 0.0],
+    );
+    ai_tick(&mut mgr).await;
+    crate::test_fixtures::aim_npc_at(&mut mgr, NPC, crate::test_fixtures::npc_detectors::PLAYER);
+    let logs = LogCapture::install();
+    ai_tick(&mut mgr).await;
+    set_hybrid_walk_fire_for_test(None);
+    assert!(
+        outcome_rows(&logs, "attack_while_walking").is_empty(),
+        "{:#?}",
+        logs.all()
+    );
+    assert!(
+        rows(&logs, "npc_ai", "walk_fire_held").is_empty(),
+        "{:#?}",
+        logs.all()
+    );
+}
+
+/// NM-J33 (D-NM102): a walking hybrid inside its client melee window (4.2 m,
+/// reach 4 + 0.5) holds fire with one `walk_fire_held` row and no walking shot.
+/// Revert: remove the melee-window hold and the hybrid fires at 4.2 m.
+/// TEST ONLY / NOT TESTED LIVE.
+#[tokio::test]
+async fn a_hybrid_inside_the_client_melee_window_holds_fire() {
+    set_hybrid_walk_fire_for_test(Some(true));
+    let mut mgr = fight(
+        vec![node(800_001, 0, 5.0), node(800_002, 1, -12.0)],
+        [8.0, 0.0, 0.0],
+    );
+    ai_tick(&mut mgr).await;
+    mgr.get_entity_mut(PLAYER).unwrap().position = Vector3::new(4.2, 0.0, 0.0);
+    crate::test_fixtures::aim_npc_at(&mut mgr, NPC, crate::test_fixtures::npc_detectors::PLAYER);
+    let logs = LogCapture::install();
+    ai_tick(&mut mgr).await;
+    set_hybrid_walk_fire_for_test(None);
+    assert!(
+        outcome_rows(&logs, "attack_while_walking").is_empty(),
+        "{:#?}",
+        logs.all()
+    );
+    let held = rows(&logs, "npc_ai", "walk_fire_held");
+    assert_eq!(held.len(), 1, "{:#?}", logs.all());
 }
