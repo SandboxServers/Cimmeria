@@ -1,0 +1,182 @@
+[
+  {
+    "name": "factory:go",
+    "color": "0e8a16",
+    "description": "Admit this issue (owner only)."
+  },
+  {
+    "name": "factory:active",
+    "color": "5319e7",
+    "description": "Holds one of the concurrent runs; a stage is running."
+  },
+  {
+    "name": "factory:triaged",
+    "color": "c5def5",
+    "description": "Triage has run (the Triage stage marker)."
+  },
+  {
+    "name": "factory:research",
+    "color": "1d76db",
+    "description": "A research probe is requested (workstation tier)."
+  },
+  {
+    "name": "factory:researched",
+    "color": "c5def5",
+    "description": "The research tier has run (its stage marker)."
+  },
+  {
+    "name": "factory:usage",
+    "color": "ededed",
+    "description": "The factory's usage ledger issue; never admitted."
+  },
+  {
+    "name": "factory:breaker",
+    "color": "b60205",
+    "description": "The factory circuit breaker tripped; this open issue is the latch."
+  },
+  {
+    "name": "factory:blocked",
+    "color": "bfd4f2",
+    "description": "A blocking issue is still open; the factory waits."
+  },
+  {
+    "name": "factory:paused-quota",
+    "color": "fbca04",
+    "description": "The usage limit was hit; the factory retries for 24 h."
+  },
+  {
+    "name": "factory:needs-human",
+    "color": "d93f0b",
+    "description": "Stopped; the comment says why."
+  },
+  {
+    "name": "factory:needs-owner",
+    "color": "b60205",
+    "description": "Waits for an owner decision."
+  },
+  {
+    "name": "factory:needs-uat",
+    "color": "e99695",
+    "description": "Waits for a UAT."
+  },
+  {
+    "name": "size:S",
+    "color": "ededed",
+    "description": "Triage's size estimate: small."
+  },
+  {
+    "name": "size:M",
+    "color": "ededed",
+    "description": "Triage's size estimate: medium."
+  },
+  {
+    "name": "size:L",
+    "color": "ededed",
+    "description": "Triage's size estimate: large."
+  },
+  {
+    "name": "size:XL",
+    "color": "ededed",
+    "description": "Triage's size estimate: extra large."
+  },
+  {
+    "name": "risk:R0",
+    "color": "0e8a16",
+    "description": "Triage's risk class R0: no risk to behaviour."
+  },
+  {
+    "name": "risk:R1",
+    "color": "fbca04",
+    "description": "Triage's risk class R1: low risk."
+  },
+  {
+    "name": "risk:R2",
+    "color": "d93f0b",
+    "description": "Triage's risk class R2: moderate risk."
+  },
+  {
+    "name": "risk:R3",
+    "color": "b60205",
+    "description": "Triage's risk class R3: high risk."
+  },
+  {
+    "name": "affects:combat",
+    "color": "bfdadc",
+    "description": "Touches combat, damage or abilities."
+  },
+  {
+    "name": "affects:items",
+    "color": "bfdadc",
+    "description": "Touches items, inventory or loot."
+  },
+  {
+    "name": "affects:missions",
+    "color": "bfdadc",
+    "description": "Touches missions and mission flow."
+  },
+  {
+    "name": "affects:movement",
+    "color": "bfdadc",
+    "description": "Touches player and NPC movement."
+  },
+  {
+    "name": "affects:npc-ai",
+    "color": "bfdadc",
+    "description": "Touches NPC behaviour and AI."
+  },
+  {
+    "name": "affects:social",
+    "color": "bfdadc",
+    "description": "Touches chat, groups and friends."
+  },
+  {
+    "name": "affects:minigame",
+    "color": "bfdadc",
+    "description": "Touches minigames."
+  },
+  {
+    "name": "affects:aoi",
+    "color": "bfdadc",
+    "description": "Touches area of interest and entity relevancy."
+  },
+  {
+    "name": "affects:network-auth",
+    "color": "bfdadc",
+    "description": "Touches network authentication and login."
+  },
+  {
+    "name": "affects:wire",
+    "color": "bfdadc",
+    "description": "Touches the wire protocol messages."
+  },
+  {
+    "name": "affects:db-seeds",
+    "color": "bfdadc",
+    "description": "Touches database seed and entity data."
+  },
+  {
+    "name": "affects:launcher",
+    "color": "bfdadc",
+    "description": "Touches the launcher."
+  },
+  {
+    "name": "affects:lab",
+    "color": "bfdadc",
+    "description": "Touches the lab harness and UAT tooling."
+  },
+  {
+    "name": "affects:tools-ci",
+    "color": "bfdadc",
+    "description": "Touches tools and CI workflows."
+  },
+  {
+    "name": "affects:docs",
+    "color": "bfdadc",
+    "description": "Touches documentation."
+  },
+  {
+    "name": "affects:windows",
+    "color": "bfdadc",
+    "description": "Touches Windows-specific code or tooling."
+  }
+]
