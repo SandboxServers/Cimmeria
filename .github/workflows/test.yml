@@ -362,18 +362,18 @@ jobs:
           name: status-export
           path: target/status.json
       # The live-DB suite, on the test binaries built above (the build-only
-      # pass only compiles what `-p` feature resolution changes, if anything).
+      # `--workspace-build` uses the workspace build's package selection, so nothing recompiles).
       # `!cancelled()`: a failing no-DB pass still gets its live-DB results, as
       # when the two tiers were separate jobs.
       - name: build live-DB test binaries
         if: ${{ !cancelled() }}
-        run: bash tools/test-live-db.sh --build-only
+        run: bash tools/test-live-db.sh --build-only --workspace-build
       - name: wait for schema + seeds load
         if: ${{ !cancelled() }}
         run: bash tools/live-db-schema-load.sh wait 300
       - name: cargo nextest run (live DB)
         if: ${{ !cancelled() }}
-        run: bash tools/test-live-db.sh --db-only
+        run: bash tools/test-live-db.sh --db-only --workspace-build
         env:
           DATABASE_URL: postgres://w-testing:w-testing@localhost:5432/sgw
       - name: upload test results to Codecov
