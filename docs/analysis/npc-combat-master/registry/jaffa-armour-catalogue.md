@@ -391,6 +391,6 @@ Two are in the Addendum 8 J3 contract; both are debug clones, so neither is a pr
 
 ### Documentation debt
 
-- [bindings-humanoid.md](bindings-humanoid.md) line 20 needs a correction. Its staff row says `StaffMelee` and `StaffRanged` have no `sHitS`/`cHitS` and that there is no `StaffShared` set. The `StaffShared` AnimSet exists in both packages: female `StaffShared` holds `sHitS`, `cHitS` and `cCtoS`, and male `StaffShared` holds none of the three. Female `StaffRanged` holds `cHitS`. Not edited here: NM-J61 writes only this file.
+- [bindings-humanoid.md](bindings-humanoid.md) lines 20 and 85 need a correction. Its staff row (line 20) and its "No sHitS/cHitS" note (line 85) say `StaffMelee` and `StaffRanged` have no `sHitS`/`cHitS` and that there is no `StaffShared` set. The `StaffShared` AnimSet exists in both packages: female `StaffShared` holds `sHitS`, `cHitS` and `cCtoS`, and male `StaffShared` holds none of the three. Female `StaffRanged` holds `cHitS`. Not edited here: NM-J61 writes only this file.
 - [audit/jaffa.md](../audit/jaffa.md) line 51 needs the same correction. Its hit-reaction row says there are no `sHitS`/`cHitS`, which must carry the female `StaffShared` exception. Not edited here.
 - The female `sHitS` finding is not yet in `bindings-humanoid.md` or the J7 sound and animation rows.
