@@ -1,18 +1,18 @@
 # NPC combat master: resume card
 
-> **Type:** how-to (resume). **Updated:** 2026-12-12, Addendum 8 J3-J8 planned (origin/main `175dc5f33`). Ledgers: [README.md](README.md) (decisions), [addendum-8-ledger.md](addendum-8-ledger.md) (every NM-J packet), [addendum-7-ledger.md](addendum-7-ledger.md). Packets: [J0/J1](work-packets-ad8.md), [J2](work-packets-ad8-j2.md), [J3](work-packets-ad8-j3.md), [J4-J8](work-packets-ad8-j4.md). Gate: [addendum-8-gate.md](addendum-8-gate.md).
+> **Type:** how-to (resume). **Updated:** 2026-12-12, Addendum 8 J3-J8 planned (origin/main `3e480fb7f`). Ledgers: [README.md](README.md) (decisions), [addendum-8-ledger.md](addendum-8-ledger.md) (every NM-J packet), [addendum-7-ledger.md](addendum-7-ledger.md). Packets: [J0/J1](work-packets-ad8.md), [J2](work-packets-ad8-j2.md), [J3](work-packets-ad8-j3.md), [J4-J8](work-packets-ad8-j4.md). Gate: [addendum-8-gate.md](addendum-8-gate.md).
 
 ## Current wave: J3, the first runtime checkpoint (owner P2)
 
-J0 docs, J1a, J1b and J2 merged except **#2329 (NM-J23)** and **#2331 (NM-J26)**, both open. No lab run has graded anything; C17 is 0 of 239.
+J0 docs, J1a, J1b and J2 merged except **#2331 (NM-J26)**, open (J23 merged as #2329). No lab run has graded anything; C17 is 0 of 239.
 
 Owner order (2026-12-12): P0 runtime infrastructure, P1 J22-J27, P2 V16 plus J3 slice, P3 J4, P4 J5, P5 J6, P6 J7/J8. Reports stay short (completed functionality, runtime results, defects, C17, blockers). J01: wireclient run 47985323336 not reproduced (5 of 5), J01b not needed. NM-J03 done.
 
 ## Dispatch now
 
 1. **NM-J31** (seeds: female Staff Jaffa 1382 at 14305, cover Staff Jaffa 1383 at 14306; D-NM112) and **NM-J38** (game-archaeology: pawn address recipe), in parallel. One PR each.
-2. **NM-J03** (ledger reconciliation, re-scoped: no README row per NM-J packet) and the docs-only J5/J6 research **NM-J52, J55, J56, J61, J62**; none changes runtime behaviour.
-3. Merge #2329 and #2331 (review loops), then **NM-J33** (walk-fire behind `CIMMERIA_HYBRID_WALK_FIRE`, default off; D-NM113).
+2. The docs-only J5/J6 research **NM-J52, J55, J56, J61, J62**; none changes runtime behaviour.
+3. Merge #2331 (review loop), then **NM-J33** (walk-fire behind `CIMMERIA_HYBRID_WALK_FIRE`, default off; D-NM113).
 4. **NM-J32** stacks on J31 (player stops; lines go into spawn-registry.md).
 
 ## Then the lab (NM-J34, V17)
@@ -31,6 +31,7 @@ Owner order (2026-12-12): P0 runtime infrastructure, P1 J22-J27, P2 V16 plus J3 
 ## Still open from Addendum 7
 
 - NM-U63 unblocked once specced; NM-U08, U19, U22, U13, U15 at their gates; NM-L07b remainder, NM-L07c; wave A6-6 idle slots and the NM-S04e ruling.
+- Lab rows (V15, V05-3, V06, V14, and every J3/J7 row) only with the owner's fresh yes (OD-9) and a lease.
 
 ## Standing rules
 

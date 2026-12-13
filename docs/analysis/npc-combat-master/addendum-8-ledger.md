@@ -2,7 +2,7 @@
 
 > **Type:** reference (packet status). **Audience:** the orchestrator, packet coders, the owner. **Last updated:** 2026-12-12 (the J3-J8 architect step). **Companions:** [addendum-8-disposition.md](addendum-8-disposition.md), [addendum-8-gate.md](addendum-8-gate.md), [work-packets-ad8.md](work-packets-ad8.md) (J0, J1), [work-packets-ad8-j2.md](work-packets-ad8-j2.md) (J2), [work-packets-ad8-j3.md](work-packets-ad8-j3.md) (J3), [work-packets-ad8-j4.md](work-packets-ad8-j4.md) (J4-J8), [README.md](README.md) (decisions), [RESUME.md](RESUME.md).
 
-Every Addendum 8 packet has one row here; the README's packet table points at this file (it would pass the 700-line cap otherwise). Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integrated / UATPending / Done. PR numbers are from `origin/main` at `175dc5f33`. Nothing here is a gameplay percentage (C17 rule 5).
+Every Addendum 8 packet has one row here; the README's packet table points at this file (it would pass the 700-line cap otherwise). Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integrated / UATPending / Done. PR numbers are from `origin/main` at `3e480fb7f`. Nothing here is a gameplay percentage (C17 rule 5).
 
 ## Owner priority and reporting (Lomiada, 2026-12-12)
 
@@ -42,7 +42,7 @@ Order: P0 runtime infrastructure; P1 Jaffa combat foundation (J22-J27); P2 first
 | NM-J24 | Per-body turn profile (D-NM91) | Done | #2323 |
 | NM-J27 | Hybrid gives up its cover slot on melee intent | Done | #2328 |
 | NM-J25 | AI attack row names its cast id | Done | #2330 |
-| NM-J23 | Ability roles in the tactical profile | Review (PR open) | #2329 |
+| NM-J23 | Ability roles in the tactical profile | Done | #2329 |
 | NM-J26 | Send the NPC melee reach to the client (D-NM101) | Review (PR open) | #2331 |
 
 ## J3 Male and female Staff slice (first runtime checkpoint, P2)
@@ -51,7 +51,7 @@ Order: P0 runtime infrastructure; P1 Jaffa combat foundation (J22-J27); P2 first
 |---|---|---|---|
 | NM-J31 | Female Staff Jaffa and cover Staff Jaffa fixtures (D-NM112) | Ready | — |
 | NM-J32 | Player stops for the J3 fixtures | BlockedDependency | stacks on J31 |
-| NM-J33 | Hybrid walk-fire behind `CIMMERIA_HYBRID_WALK_FIRE` (D-NM102, D-NM113) | BlockedDependency | #2329 and #2331 merged |
+| NM-J33 | Hybrid walk-fire behind `CIMMERIA_HYBRID_WALK_FIRE` (D-NM102, D-NM113) | BlockedDependency | #2331 merged (#2329 is merged) |
 | NM-J38 | Pawn address recipe for lab memory reads | Ready | — |
 | NM-J34 | Lab run V17 (J3 rows plus V16) | BlockedDecision + BlockedDependency | owner yes and lease per session (OD-9); J31-J33 merged |
 | NM-J35 | V17 results and C17 cells (D-NM114) | BlockedDependency | J34 |
