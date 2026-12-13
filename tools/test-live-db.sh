@@ -10,6 +10,8 @@
 #   tools/test-live-db.sh --llvm-cov [args...]   # under `cargo llvm-cov --no-report nextest`
 #   tools/test-live-db.sh [--llvm-cov] --build-only   # compile only; no database needed
 #   tools/test-live-db.sh [--llvm-cov] [--build-only] --wireclient [args...]   # the wireclient e2e tests only
+#   tools/test-live-db.sh --db-only [args...]   # only the live_db tests (CI: the rest ran in the workspace pass)
+#   tools/test-live-db.sh --dry-run [flags...]   # print the nextest command and exit (tests)
 # Extra args pass through to nextest, e.g. a test-name substring or `--no-fail-fast`.
 #
 # Why a list: once cimmeria-services is split into several crates, running
@@ -72,11 +74,15 @@ LIVE_DB_CRATES=(
 llvm_cov=0
 build_only=0
 wireclient=0
+db_only=0
+dry_run=0
 while :; do
   case "${1:-}" in
     --llvm-cov) llvm_cov=1; shift ;;
     --build-only) build_only=1; shift ;;
     --wireclient) wireclient=1; shift ;;
+    --db-only) db_only=1; shift ;;
+    --dry-run) dry_run=1; shift ;;
     *) break ;;
   esac
 done
@@ -95,15 +101,27 @@ if [ $wireclient -eq 1 ]; then
 else
   nextest+=(--profile=ci-live-db "${packages[@]}" --lib)
 fi
+filter=()
+if [ $db_only -eq 1 ]; then
+  if [ $wireclient -eq 1 ]; then
+    echo "test-live-db: --db-only does not apply to --wireclient" >&2
+    exit 2
+  fi
+  filter=(-E 'test(~live_db)')
+fi
 
 if [ $build_only -eq 1 ]; then
   if [ $llvm_cov -eq 1 ]; then
     # cargo-llvm-cov takes --no-run as its own (deprecated) flag and rejects it with
     # --no-report, so build by running no tests: a filterset leaves the build unchanged.
+    if [ $dry_run -eq 1 ]; then echo "${nextest[*]} -E 'none()' --no-tests=pass $*"; exit 0; fi
     exec "${nextest[@]}" -E 'none()' --no-tests=pass "$@"
   fi
+  if [ $dry_run -eq 1 ]; then echo "${nextest[*]} --no-run $*"; exit 0; fi
   exec "${nextest[@]}" --no-run "$@"
 fi
+
+if [ $dry_run -eq 1 ]; then echo "${nextest[*]} ${filter[*]-} $*"; exit 0; fi
 
 if [ -z "${DATABASE_URL:-}" ]; then
   echo "test-live-db: DATABASE_URL is not set, so every live-DB test would skip and pass." >&2
@@ -154,4 +172,4 @@ echo "test-live-db: cloned $TEMPLATE_DB into ${TEMPLATE_DB}_0..${TEMPLATE_DB}_$(
 # Reporter settings come from the caller. Under the build lane's quiet mode (an agent,
 # through live-db-test.sh) the NEXTEST_* variables report failures only and the lane
 # summarises; CI runs this script directly, so its log keeps nextest's full output.
-exec "${nextest[@]}" "$@"
+exec "${nextest[@]}" ${filter[@]+"${filter[@]}"} "$@"

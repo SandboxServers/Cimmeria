@@ -396,7 +396,7 @@ jobs:
         run: bash tools/live-db-schema-load.sh wait 300
       - name: cargo nextest run (live DB)
         if: ${{ !cancelled() }}
-        run: bash tools/test-live-db.sh
+        run: bash tools/test-live-db.sh --db-only
         env:
           DATABASE_URL: postgres://w-testing:w-testing@localhost:5432/sgw
       - name: upload test results to Codecov
