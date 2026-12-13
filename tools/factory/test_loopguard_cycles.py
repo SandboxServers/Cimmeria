@@ -173,6 +173,27 @@ class DispatchTests(unittest.TestCase):
             (folder / "runner.yml").write_text(RUNNER, encoding="utf-8")
             self.assertIn("cross-repo dispatch", _messages(_lint(root), "LG9"))
 
+    def test_wrapped_repo_flag_is_lg9(self) -> None:
+        wrapped = RUNNER.replace(
+            "      - run: gh workflow run x.yml -R other/repo\n",
+            "      - run: |\n          gh workflow run x.yml \\\n            --repo other/repo\n",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / ".github" / "workflows"
+            folder.mkdir(parents=True)
+            (folder / "runner.yml").write_text(wrapped, encoding="utf-8")
+            self.assertIn("cross-repo dispatch", _messages(_lint(root), "LG9"))
+
+    def test_attached_repo_flag_is_lg9(self) -> None:
+        attached = RUNNER.replace("-R other/repo", "-Rother/repo")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / ".github" / "workflows"
+            folder.mkdir(parents=True)
+            (folder / "runner.yml").write_text(attached, encoding="utf-8")
+            self.assertIn("cross-repo dispatch", _messages(_lint(root), "LG9"))
+
     def test_undeclared_dispatch_is_lg9(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = _copy("cycle", Path(tmp))

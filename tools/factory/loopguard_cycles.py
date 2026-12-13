@@ -16,7 +16,7 @@ FACTORY_FINISH_JOB = "factory_finish"
 DISPATCH_RE = re.compile(
     r"gh workflow run\s+[\"']?([\w.-]+\.ya?ml)|actions/workflows/([\w.-]+\.ya?ml)/dispatches"
 )
-CROSS_REPO_FLAG_RE = re.compile(r"gh workflow run[^\n]*(?: -R |--repo)")
+CROSS_REPO_FLAG_RE = re.compile(r"gh workflow run(?:\\\r?\n|[^\n])*?(?:\s-R|--repo)")
 CROSS_REPO_PATH_RE = re.compile(r"repos/([^/\s\"']+)/[^/\s\"']+/(?:actions/workflows/|dispatches)")
 TEST_REF_RE = re.compile(r"^(\w+)\.(\w+)\.(\w+)$")
 
