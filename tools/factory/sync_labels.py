@@ -20,22 +20,24 @@ def run(args: Namespace, gh: GitHub, settings: Settings, now: datetime | None = 
     """Print the label plan; with --apply, carry it out. Labels are never deleted or renamed."""
     wanted = load_labels(settings.config_dir)
     have = {label["name"].lower(): label for label in gh.list_labels()}
-    plan: list[tuple[str, dict]] = []
+    # Each entry is (action, wanted label, name the repository currently uses), so an update
+    # addresses the existing label even when only its case differs from labels.json.
+    plan: list[tuple[str, dict, str]] = []
     for label in wanted:
         current = have.get(label["name"].lower())
         if current is None:
-            plan.append(("create", label))
+            plan.append(("create", label, label["name"]))
         elif _differs(current, label):
-            plan.append(("update", label))
-    for action, label in plan:
+            plan.append(("update", label, current["name"]))
+    for action, label, _ in plan:
         print(f"{action} {label['name']}")
     if args.apply:
-        for action, label in plan:
+        for action, label, existing_name in plan:
             if action == "create":
                 gh.create_label(label["name"], label["color"], label["description"])
             else:
-                gh.update_label(label["name"], label["color"], label["description"])
-    created = sum(1 for action, _ in plan if action == "create")
+                gh.update_label(existing_name, label["color"], label["description"])
+    created = sum(1 for action, _, _ in plan if action == "create")
     updated = len(plan) - created
     applied = "true" if args.apply else "false"
     print(f"status=ok create={created} update={updated} applied={applied}")

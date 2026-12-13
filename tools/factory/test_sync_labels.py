@@ -54,6 +54,16 @@ class SyncLabelsTest(unittest.TestCase):
         self.assertEqual(lines, ["update size:S", "status=ok create=0 update=1 applied=false"])
         self.assertEqual(self.gh.calls, [])
 
+    def test_a_case_only_name_difference_updates_the_existing_label(self) -> None:
+        self.load_matching()
+        wanted_description = self.gh.labels["size:S"]["description"]
+        del self.gh.labels["size:S"]
+        self.gh.labels["Size:S"] = {"name": "Size:S", "color": "000000", "description": wanted_description}
+        self.run_sync(apply=True)
+        self.assertIn(("update_label", "Size:S"), self.gh.calls)
+        self.assertNotIn(("update_label", "size:S"), self.gh.calls)
+        self.assertNotIn("size:S", self.gh.labels)
+
     def test_a_matching_repository_plans_nothing(self) -> None:
         self.load_matching()
         code, lines = self.run_sync(apply=True)
