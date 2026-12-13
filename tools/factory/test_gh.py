@@ -9,6 +9,7 @@ from datetime import timezone
 from unittest import mock
 
 from gh import (
+    Comment,
     GhCli,
     GhError,
     Issue,
@@ -69,7 +70,15 @@ class IssueTests(unittest.TestCase):
         runner = FakeRunner([json.dumps([page_one, page_two])])
         issues = GhCli("owner/repo", runner).list_issues("factory:go")
         argv, stdin = runner.calls[0]
-        self.assertIn("labels=factory%3Ago", argv[-1])
+        self.assertEqual(
+            argv,
+            [
+                "api",
+                "--paginate",
+                "--slurp",
+                "repos/owner/repo/issues?state=open&per_page=100&labels=factory%3Ago",
+            ],
+        )
         self.assertIsNone(stdin)
         self.assertEqual([issue.number for issue in issues], [1, 4, 5])
 
@@ -77,6 +86,10 @@ class IssueTests(unittest.TestCase):
         runner = FakeRunner([json.dumps([[issue_item(1)]])])
         GhCli("owner/repo", runner).list_issues()
         self.assertNotIn("labels=", runner.calls[0][0][-1])
+        self.assertEqual(
+            runner.calls[0][0],
+            ["api", "--paginate", "--slurp", "repos/owner/repo/issues?state=open&per_page=100"],
+        )
 
 
 class WriteTests(unittest.TestCase):
@@ -115,8 +128,15 @@ class WriteTests(unittest.TestCase):
         client = GhCli("owner/repo", runner)
         client.comment(3, "hello")
         client.close_issue(3)
+        self.assertEqual(
+            runner.calls[0][0],
+            ["api", "-X", "POST", "repos/owner/repo/issues/3/comments", "--input", "-"],
+        )
         self.assertEqual(json.loads(runner.calls[0][1]), {"body": "hello"})
-        self.assertEqual(runner.calls[1][0][:4], ["api", "-X", "PATCH", "repos/owner/repo/issues/3"])
+        self.assertEqual(
+            runner.calls[1][0],
+            ["api", "-X", "PATCH", "repos/owner/repo/issues/3", "--input", "-"],
+        )
         self.assertEqual(
             json.loads(runner.calls[1][1]),
             {"state": "closed", "state_reason": "completed"},
@@ -158,6 +178,23 @@ class ReadTests(unittest.TestCase):
         self.assertEqual([r.id for r in runs], [9, 10])
         self.assertEqual(runs[0].workflow_name, "Factory: Dispatcher")
 
+    def test_list_comments_argv_and_mapping(self) -> None:
+        item = {
+            "id": 5,
+            "user": {"login": "bob"},
+            "author_association": "OWNER",
+            "body": None,
+            "created_at": "t0",
+        }
+        runner = FakeRunner([json.dumps([[item], [dict(item, id=6)]])])
+        comments = GhCli("owner/repo", runner).list_comments(3)
+        self.assertEqual(
+            runner.calls[0][0],
+            ["api", "--paginate", "--slurp", "repos/owner/repo/issues/3/comments?per_page=100"],
+        )
+        self.assertEqual(comments[0], Comment(5, "bob", "OWNER", "", "t0"))
+        self.assertEqual([c.id for c in comments], [5, 6])
+
     def test_label_events_drops_other_events_and_maps_ghost(self) -> None:
         events = [
             {"event": "commented", "label": None, "actor": {"login": "bob"}, "created_at": "t0"},
@@ -170,6 +207,10 @@ class ReadTests(unittest.TestCase):
         ]
         runner = FakeRunner([json.dumps([events])])
         result = GhCli("owner/repo", runner).label_events(3)
+        self.assertEqual(
+            runner.calls[0][0],
+            ["api", "--paginate", "--slurp", "repos/owner/repo/issues/3/events?per_page=100"],
+        )
         self.assertEqual(
             result,
             [LabelEvent("labeled", "factory:go", "ghost", "User", "t1")],
@@ -189,13 +230,21 @@ class ReadTests(unittest.TestCase):
     def test_list_labels_maps_description_default(self) -> None:
         runner = FakeRunner([json.dumps([[{"name": "a", "color": "ffffff"}]])])
         labels = GhCli("owner/repo", runner).list_labels()
-        self.assertEqual(labels, [{"name": "a", "color": "ffffff", "description": ""}])
+        self.assertEqual(
+            runner.calls[0][0],
+            ["api", "--paginate", "--slurp", "repos/owner/repo/labels?per_page=100"],
+        )
+        self.assertEqual(labels,[{"name": "a", "color": "ffffff", "description": ""}])
 
 
 class LabelWriteTests(unittest.TestCase):
     def test_create_label_payload(self) -> None:
         runner = FakeRunner([""])
         GhCli("owner/repo", runner).create_label("a", "ffffff", "d")
+        self.assertEqual(
+            runner.calls[0][0],
+            ["api", "-X", "POST", "repos/owner/repo/labels", "--input", "-"],
+        )
         self.assertEqual(
             json.loads(runner.calls[0][1]),
             {"name": "a", "color": "ffffff", "description": "d"},
@@ -205,7 +254,10 @@ class LabelWriteTests(unittest.TestCase):
         runner = FakeRunner([""])
         GhCli("owner/repo", runner).update_label("a b", "000000", "e")
         argv, stdin = runner.calls[0]
-        self.assertEqual(argv[:4], ["api", "-X", "PATCH", "repos/owner/repo/labels/a%20b"])
+        self.assertEqual(
+            argv,
+            ["api", "-X", "PATCH", "repos/owner/repo/labels/a%20b", "--input", "-"],
+        )
         self.assertEqual(
             json.loads(stdin),
             {"new_name": "a b", "color": "000000", "description": "e"},
