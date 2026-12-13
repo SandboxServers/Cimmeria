@@ -350,7 +350,7 @@ decides in batch 4 after NM-J56):
    NPC a Zat, so the first branch of D-NM106 ("historical evidence") is not met.
 3. **Zat: the justified-role route is open but optional.** If the owner wants
    one, the complete variants are the 33 of § 6 (every Zat except Fire 1A and
-   and with Radiation 2A ranged-only. Assign by element, not by letter
+   Radiation 2A). Radiation 2A also qualifies for a ranged-only role (34 in all); Fire 1A needs an in-game socket check first. Assign by element, not by letter
    (NM-J15 Q7 and Q8). The developer statement (short-range, fast, sidearm)
    suggests a ranged-light role, but it is a design hint, not evidence of a
    template (SGW-C02d). A role needs, at minimum: an NPC ability set that
