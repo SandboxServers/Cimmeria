@@ -328,11 +328,13 @@ Consequences by template group (CURRENT CIMMERIA IMPLEMENTATION for the group me
 
 | Group | Templates | Fit | Original look |
 |---|---|---|---|
-| Male armoured (20 style packages) | 34, 35, 82 to 102, 105 to 111, 159, 160, 189, 200 to 209, 221, 351, 352, 440 to 444, 1310 to 1313, 1333, 1343, 1371, 1380, 1381 | male variant of every component exists; `JM_Animation` | UNRESOLVED per template; the client holds no per-template combination |
+| Male armoured (20 style packages) | 34, 35, 59, 63801, 82 to 98, 100 to 102, 105 to 111, 159, 160, 163, 189, 200, 201, 206 to 209, 221, 351, 352, 440 to 442, 444, 1310 to 1313, 1333, 1340, 1342, 1343, 1371, 1380, 1381, 2306, 2307, 2309, 63808, 63831 to 63842, 63861 | male variant of every component exists; `JM_Animation` | UNRESOLVED per template; the client holds no per-template combination |
 | Female armoured | 112 to 139, lineup 1497 to 1524 | female variant of every component exists; `JF_Animation` | UNRESOLVED; no female template has a known staff kit |
 | Ra | 99, 142 to 144, 202 to 205, 1406 | male only. A female body draws nothing from `AR_J_Ra` | UNRESOLVED; no female Ra exists in the seeds and none could be built from this package |
 | Named | 30, 63802 (Teal'c), 59, 63801 (Bratac) male only; 54 (Mohkatan) female only | matches the body set each lists | the head and hands are original; the rest is seed choice |
 | Unused look sets | `AR_J_Jaffazon` (female only), `AR_Ra_*`, Standard `Z*` | draws only on the stated body | no 2009 user known (J16 PROPOSAL 2 and 4) |
+
+Template 443 is a Goa'uld hologram and is not a Jaffa template.
 
 ### Per-template sections
 
@@ -344,14 +346,13 @@ Two are in the Addendum 8 J3 contract; both are debug clones, so neither is a pr
 - **Debug name rule.** ARCHITECT RULING D-NM112: the name carries `J3 TEST`, so a lab frame and the server log tell it
   from production (D-NM107, OWNER DECISION 2026-12-12). PROPOSAL (J63 cuts): the same `<wave> TEST` prefix on any later
   debug clone; a production template never carries it. The registry lists the clone as a debug clone with no C17 row.
-- **Body and armour.** RECONSTRUCTED: template 129's `BS_JaffaFemale` body set and its five `AR_J_Standard` components
+- **Body and armour.** RECONSTRUCTED, definition from the J3 contract ([work-packets-ad8-j3.md](../work-packets-ad8-j3.md) table, template 1382; no seed row exists yet): template 129's `BS_JaffaFemale` body set and its five `AR_J_Standard` components
   `AR_JM_SB1_SH100` (boots), `SG1_SG100` (gloves), `SH1_SH100` (helmet), `SL1_SS100` (legs) and
   `ST1_ST100SS100SP100` (torso), plus the `BS_JF_*` base components. The seed copy of 129 is the lineup row 1514 (EARLIEST
   LEGACY DATA for the combination). These are the Standard package's female variants (NM-J16 tally: every Standard
   component has a Male+Female pair); that tally was not re-decoded here.
-- **Fit.** ORIGINAL CLIENT VERIFIED that the female variant of a Standard component draws on `BS_JaffaFemale`. The same
-  five components are the male Staff Jaffa's look (templates 34, 35 use `AR_J_Standard`), so the clone is the male kit's
-  female twin, not a known original female staff Jaffa. UNRESOLVED: no original female Staff template is known.
+- **Fit.** ORIGINAL CLIENT VERIFIED that the female variant of a Standard component draws on `BS_JaffaFemale`. Templates 34 and 35 (male staff Jaffas) use four of the same Standard components (all but `SG1_SG100`, torso without `SP100`),
+  so the clone is close to the male Standard staff kit with a female body, not a known original female staff Jaffa. UNRESOLVED: no original female Staff template is known.
 - **AnimSet.** `JF_Animation`: `StaffRanged` 92 sequences (aim grid, recoil, `sMAttack1`) and `StaffMelee` 27, matching
   ability set 4 (584 ranged, 710 melee). Differences from the male Staff Jaffa (templates 34 and 1380): no `sIdle2` or
   `sIdle3`; has `sHitS`, `cHitS` (see above). The weapon attachment is the weapon component named by the J3 contract,
@@ -362,7 +363,7 @@ Two are in the Addendum 8 J3 contract; both are debug clones, so neither is a pr
 #### Template 1383, `DebugArea J3 TEST Staff Jaffa Cover` (debug clone)
 
 - **Debug name rule.** As 1382: `J3 TEST` in the name (D-NM112).
-- **Body and armour.** Template 1380 unchanged except its name and `use_cover`: `BS_JaffaMale` with the `AR_J_Praxis`
+- **Body and armour.** Definition from the J3 contract ([work-packets-ad8-j3.md](../work-packets-ad8-j3.md) table, template 1383; no seed row exists yet): template 1380 unchanged except its name and `use_cover`: `BS_JaffaMale` with the `AR_J_Praxis`
   components 1380 holds (EARLIEST LEGACY DATA; 1380 is the DebugArea twin of 160, roster A line 109) and a staff.
 - **Fit.** ORIGINAL CLIENT VERIFIED that every `AR_J_Praxis` component has a male variant (J16 tally, 23 components, none
   in the male-only or female-only rows). AnimSet `JM_Animation`, `StaffRanged` 93 sequences, which is the set the cover
@@ -390,6 +391,6 @@ Two are in the Addendum 8 J3 contract; both are debug clones, so neither is a pr
 
 ### Documentation debt
 
-- [bindings-humanoid.md](bindings-humanoid.md) line 20 says "no `StaffShared` set"; it means no hit names in `StaffShared`.
-  The wording could be tightened in the next pass over that file (not edited here: NM-J61 writes only this file).
+- [bindings-humanoid.md](bindings-humanoid.md) line 20 needs a correction. Its staff row says `StaffMelee` and `StaffRanged` have no `sHitS`/`cHitS` and that there is no `StaffShared` set. The `StaffShared` AnimSet exists in both packages: female `StaffShared` holds `sHitS`, `cHitS` and `cCtoS`, and male `StaffShared` holds none of the three. Female `StaffRanged` holds `cHitS`. Not edited here: NM-J61 writes only this file.
+- [audit/jaffa.md](../audit/jaffa.md) line 51 needs the same correction. Its hit-reaction row says there are no `sHitS`/`cHitS`, which must carry the female `StaffShared` exception. Not edited here.
 - The female `sHitS` finding is not yet in `bindings-humanoid.md` or the J7 sound and animation rows.
