@@ -181,3 +181,35 @@ TEST ONLY / NOT TESTED LIVE. Stops come from the `j3_stops` test (`--no-capture`
 | 14361 | 34 | 15 m | `.gotolocation DebugArea 160.61 3.15 -869.39` | none |
 | 14363 | 82 | 2 m | `.gotolocation DebugArea 10 5.20 -848` | none |
 | 14363 | 82 | 15 m | `.gotolocation DebugArea 25 5.19 -850` | none |
+
+## J3 rerun stops (NM-J39)
+
+TEST ONLY / NOT TESTED LIVE. From the `j3_stops` test (`--no-capture`); ARCHITECT RULING D-NM118.
+
+| Spawn | Template | Stop | .gotolocation | Before the pull |
+|---|---|---|---|---|
+| 14303 | 1380 | 3.5 m | `.gotolocation DebugArea 40.00 4.93 -886.50` | `.despawn` 14304 |
+| 14304 | 1381 | 3.5 m | `.gotolocation DebugArea 40.00 5.19 -896.50` | `.despawn` 14303 |
+| 14305 | 1382 | 3.5 m | `.gotolocation DebugArea 175.00 17.85 -1021.50` | none |
+| 14361 | 34 | 3.5 m | `.gotolocation DebugArea 150.00 5.68 -876.50` | none |
+| 14361 | 34 | 3.12 m | `.gotolocation DebugArea 150.00 5.68 -876.88` | none |
+| 14303 | 1380 | ring +0 (base 0, sign 1) | `.gotolocation DebugArea 40.00 5.02 -882.00` | `.despawn` 14304 |
+| 14303 | 1380 | ring +30 (base 0, sign 1) | `.gotolocation DebugArea 44.00 5.19 -883.07` | `.despawn` 14304 |
+| 14303 | 1380 | ring +45 (base 0, sign 1) | `.gotolocation DebugArea 45.66 5.19 -884.34` | `.despawn` 14304 |
+| 14303 | 1380 | ring +90 (base 0, sign 1) | `.gotolocation DebugArea 48.00 5.29 -890.00` | `.despawn` 14304 |
+| 14303 | 1380 | ring +135 (base 0, sign 1) | `.gotolocation DebugArea 45.66 5.26 -895.66` | `.despawn` 14304 |
+| 14303 | 1380 | ring +180 (base 0, sign 1) | `.gotolocation DebugArea 40.00 5.19 -898.00` | `.despawn` 14304 |
+| 14304 | 1381 | ring +0 (base 45, sign -1) | `.gotolocation DebugArea 45.66 5.19 -894.34` | `.despawn` 14303 |
+| 14304 | 1381 | ring +30 (base 45, sign -1) | `.gotolocation DebugArea 42.07 5.26 -892.27` | `.despawn` 14303 |
+| 14304 | 1381 | ring +45 (base 45, sign -1) | `.gotolocation DebugArea 40.00 5.29 -892.00` | `.despawn` 14303 |
+| 14304 | 1381 | ring +90 (base 45, sign -1) | `.gotolocation DebugArea 34.34 5.19 -894.34` | `.despawn` 14303 |
+| 14304 | 1381 | ring +135 (base 45, sign -1) | `.gotolocation DebugArea 32.00 5.19 -900.00` | `.despawn` 14303 |
+| 14304 | 1381 | ring +180 (base 45, sign -1) | `.gotolocation DebugArea 34.34 5.25 -905.66` | `.despawn` 14303 |
+| 14305 | 1382 | ring +0 (base 0, sign 1) | `.gotolocation DebugArea 175.00 17.28 -1017.00` | none |
+| 14305 | 1382 | ring +30 (base 0, sign 1) | `.gotolocation DebugArea 179.00 17.87 -1018.07` | none |
+| 14305 | 1382 | ring +45 (base 0, sign 1) | `.gotolocation DebugArea 180.66 18.11 -1019.34` | none |
+| 14305 | 1382 | ring +90 (base 0, sign 1) | `.gotolocation DebugArea 183.00 18.68 -1025.00` | none |
+| 14305 | 1382 | ring +135 (base 0, sign 1) | `.gotolocation DebugArea 180.66 18.18 -1030.66` | none |
+| 14305 | 1382 | ring +180 (base 0, sign 1) | `.gotolocation DebugArea 175.00 19.49 -1033.00` | none |
+
+14361 (template 34) has no 8 m turn ring (all 8 bases x 2 signs fail); no row needs one. L09 in S2 runs on 14304 (1381) (D-NM118 amendment 1).
