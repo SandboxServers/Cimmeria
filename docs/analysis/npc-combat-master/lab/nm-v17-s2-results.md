@@ -11,14 +11,14 @@ Server binary SHA-256 `100A4578...EABB` (branch `s2-run` at `6906ffd06`), databa
 
 ## 2. Grading rule
 
-Same as S1: PASS needs the server, client-receipt and presentation records to agree (C19 § 4). Server-only rows are PARTIAL (server-only). The client posture reads below are driver state reads (class D) and do not lift a row.
+Same as S1: PASS needs the server, client-receipt and presentation records to agree (C19 § 4). Server-only rows are PARTIAL (server-only). The client posture reads below are driver state reads (class D) and do not lift a row. Posture reads: cs = pawn+0x3D0 (combat state), md = pawn+0x3D1 (1 StaffMelee, 2 StaffRanged), ws = pawn+0x3D2 (weapon state), per [re/jaffa-weapon-mode.md](../re/jaffa-weapon-mode.md).
 
 ## 3. Rows, template 34
 
 | Row | Server record | Client receipt | Presentation | Label |
 |---|---|---|---|---|
 | A1 pull at 15.6 m (ranged) | 15 casts of 584 `ranged_engage`, about 3.05 s apart; 15 effect_hit; onSequence 3154 x15, 346 x0; no ERROR (S) | posture cs1 md2 ws3 after the pull (D); method 22 NOT CONFIRMED | none reviewed | PARTIAL (server-only) |
-| A2 stand at 3.12 m (melee band) | 37 casts of 710 `melee_engage`, about 2.07 s apart, logged 2.912 m (reach 3.23 m); 37 effect_hit; onSequence 346 x37, 3154 x0 (S) | posture cs1 md1 ws3 twice (D); matches the server | none reviewed | PARTIAL (server-only) |
+| A2 stand at 3.12 m (planned; logged 2.912 m, under the 3.0 m client line) | 37 casts of 710 `melee_engage`, about 2.07 s apart, logged 2.912 m (reach 3.23 m); 37 effect_hit; onSequence 346 x37, 3154 x0 (S) | posture cs1 md1 ws3 twice (D); md1 is what a 2.912 m stand predicts, so this does not test the 3.0-3.23 m band | none reviewed | PARTIAL (server-only), melee swing at 2.912 m only |
 | A2 stand at 3.5 m (ranged line) | the Jaffa took cover and fired 12 shots of 584 from 21.3 m; the 3.5 m line was not isolated | none | none | NOT TESTED |
 | A3 stand at 2 m | no separate server read | posture cs1 md1 ws3 twice (D) | frames: staff held diagonally in both hands (D, not graded) | NOT TESTED (no server window; frames not reviewed) |
 | A4 teleports 15/2/3.5/2/15 m | 37 casts, all 584, the Jaffa stayed in cover; real distances 16.08, 5.04-5.06, 4.36, 5.06, 16.08 m; no 710; no 584 at 3.23 m or less (S) | posture cs1 md2 ws3 at all five stops (D); consistent with ranged | most frames missed the Jaffa | PARTIAL (server-only) for the cover-ranged behaviour; the weapon switch on crossing the melee line NOT TESTED |
@@ -35,7 +35,7 @@ Same as S1: PASS needs the server, client-receipt and presentation records to ag
 
 | Cut | Finding | Effect |
 |---|---|---|
-| CB-1 (3.0 m versus the 3.12 m band) | At 3.12 m the server chose melee (710) and the client posture read md1, so server and client agree. Not a defect | Resolved for template 34 at 3.12 m; no cut |
+| CB-1 (3.0 m versus the 3.12 m band) | Not exercised. The 3.12 m stand logged 2.912 m, under the client's 3.0 m line, so the 3.0-3.23 m band was never entered; posture md1 is a driver read (D) and no swing frame was reviewed | Open; no cut yet |
 | CB-2 (transitions) | Not exercised: the weapon switch on crossing the melee line was not driven | Open; no cut yet |
 | CB-3 (method 22) | Not confirmed: the message is not logged and the tap was unavailable | Open |
 | CB-4 (584 at or inside reach) | No 584 at a logged distance of 3.23 m or less in A1 to A4 | No trigger seen; the 3.5 m ranged line is still unisolated |
@@ -55,4 +55,4 @@ No C17 cell is filled; no row is PASS, so D-NM114 stage 9 is not met. `registry/
 
 ## 8. Next run
 
-Finish S2 on the owner's fresh yes: A5, A6, A7 (select the target first, confirm the message at the server), B1-B10, C1, D1, an isolated 3.5 m stand, a crossing burst for CB-2, and a tap read for method 22. Then the 1380 rerun and S3.
+Finish S2 on the owner's fresh yes: A5, A6, A7 (select the target first, confirm the message at the server), B1-B10, C1, D1, an isolated 3.5 m stand, a stand with a logged distance between 3.0 and 3.23 m on 34 (take the distance from the server log, not the planned stop; at 3.12 m the Jaffa logged 2.912 m) with a frame per swing for CB-1, a crossing burst for CB-2, and a tap read for method 22. Then the 1380 rerun and S3.

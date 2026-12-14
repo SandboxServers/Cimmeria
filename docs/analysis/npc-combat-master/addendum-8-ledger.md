@@ -60,7 +60,8 @@ Order: P0 runtime infrastructure; P1 Jaffa combat foundation (J22-J27); P2 first
 | NM-J37 | Enable D-NM102 generally | BlockedDependency | L12 PASS |
 | NM-J35-C1 | Defect candidate: 7 ranged casts (584) at 3.1-4.3 m by 1380 against D-NM89; reach is 3.0 m (no npc_melee_reach row), so not a violation by logged distance; UNRESOLVED, decision distance may lag; rerun with cast position | Closed by D-NM118: not a defect (server and client melee lines coincide at 3.0 m); the S1 rerun closes it live at the 3.5 m stop | J35 |
 | NM-J35-C2 | Defect candidate: no sSRtoSM/sSMtoSR send; the client plays them itself from method 22 (re/jaffa-weapon-mode.md Q4); not a server defect; NOT TESTED LIVE | Closed by D-NM118: not a defect; live check in the S1 rerun (L01, L02); CB-2 if the clip is missing | J35; method 22 read |
-| NM-J40 | V17 S2 interim results (2026-12-14, template 34 only): no PASS row; [results](lab/nm-v17-s2-results.md); A5-A7, B, C, D not run (owner lab hold) | Done (interim) | J34 S2 | Lab-harness items (chat focus, stale event cursor, posted-only Enter, PhysX 2.6.3 prerequisite): tooling notes, not NPC defects | Done (tooling notes, no NPC defect) | J35 |
+| NM-J40 | V17 S2 interim results (2026-12-14, template 34 only): no PASS row; [results](lab/nm-v17-s2-results.md); A5-A7, B, C, D not run (owner lab hold) | Done (interim) | J34 S2 |
+| NM-J35-H | Lab-harness items (chat focus, stale event cursor, posted-only Enter, PhysX 2.6.3 prerequisite): tooling notes, not NPC defects | Done (tooling notes, no NPC defect) | J35 |
 
 ## J4-J8
 

@@ -31,7 +31,7 @@
 
 ## A2 stands at 3.12 m and 3.5 m
 
-- 3.12 m stand: 37 casts, all 710 `melee_engage`, about 2.07 s apart; logged distance 2.912 m (max_range 3.23); 37 effect_hit (736); onSequence 346 x37, 3154 x0. Client posture cs1 md1 ws3, read twice.
+- 3.12 m stand: 37 casts, all 710 `melee_engage`, about 2.07 s apart; logged distance 2.912 m (max_range 3.23); 37 effect_hit (736); onSequence 346 x37, 3154 x0. Client posture cs1 md1 ws3, read twice. The logged 2.912 m is under the client's 3.0 m melee line, so this stand did not enter the 3.0-3.23 m band.
 - 3.5 m stand: the Jaffa went to cover and fired 12 ranged 584 shots from 21.3 m. The 3.5 m ranged line was not isolated.
 - No 584 at a logged distance of 3.23 m or less anywhere in A1 to A4.
 
