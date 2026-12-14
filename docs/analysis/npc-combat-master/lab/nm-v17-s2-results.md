@@ -24,7 +24,7 @@ Same as S1: PASS needs the server, client-receipt and presentation records to ag
 | A4 teleports 15/2/3.5/2/15 m | 37 casts, all 584, the Jaffa stayed in cover; real distances 16.08, 5.04-5.06, 4.36, 5.06, 16.08 m; no 710; no 584 at 3.23 m or less (S) | posture cs1 md2 ws3 at all five stops (D); consistent with ranged | most frames missed the Jaffa | PARTIAL (server-only) for the cover-ranged behaviour; the weapon switch on crossing the melee line NOT TESTED |
 | A5 leash, god mode off (L11) | not run (one leash after the 75 m reset seen in A1 and A4: log only) | none | none | NOT TESTED |
 | A6 hit reactions and damage sync (L07, L08) | not run | none | none | NOT TESTED |
-| A7 death and respawn (L10) | not run: `/gmkilltarget` never reached the server; attempt 3 stopped by the hold, outcome unknown | none | none | NOT TESTED |
+| A7 death and respawn (L10) | not completed: attempt 1 reached the server but had no selected target (`gmKillTarget: no selected target`); attempt 2 never reached the server; attempt 3 stopped by the hold, outcome unknown | none | none | NOT TESTED |
 | B1-B10 (1381, L09 turn ring) | not run | none | none | NOT TESTED |
 | C1 (1382, L15) | not run | none | none | NOT TESTED |
 | D1 (1383) | not run | none | none | NOT TESTED |
@@ -55,4 +55,4 @@ No C17 cell is filled; no row is PASS, so D-NM114 stage 9 is not met. `registry/
 
 ## 8. Next run
 
-Finish S2 on the owner's fresh yes: A5, A6, A7 (select the target first, confirm the message at the server), B1-B10, C1, D1, an isolated 3.5 m stand, a stand with a logged distance between 3.0 and 3.23 m on 34 (take the distance from the server log, not the planned stop; at 3.12 m the Jaffa logged 2.912 m) with a frame per swing for CB-1, a crossing burst for CB-2, and a tap read for method 22. Then the 1380 rerun and S3.
+''s fresh yes: A5, A6, A7 (select the target first, confirm the message at the server), B1-B10, C1, D1, an isolated 3.5 m stand, a stand with a logged distance between 3.0 and 3.23 m on 34 (take the distance from the server log, not the planned stop; at 3.12 m the Jaffa logged 2.912 m) with a frame per swing for CB-1, a crossing burst for CB-2, and a tap read for method 22. Then the 1380 rerun and S3.
