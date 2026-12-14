@@ -304,9 +304,14 @@ def load_manifest(root: str | Path) -> Manifest:
 _GUARD_SCOPE_PREFIX = "github.event."
 
 
+def normalize_expr(text: str) -> str:
+    """An expression with no whitespace and single quotes (the form the LG6, LG9 and LG15 comparisons use)."""
+    return re.sub(r"\s+", "", text).replace('"', "'")
+
+
 def has_bot_guard(if_expr: str, event: str | None = None) -> bool:
     """True when the if: expression carries an unscoped bot guard, or one scoped to event."""
-    text = "".join(if_expr.split()).replace('"', "'")
+    text = normalize_expr(if_expr)
     for guard in GUARDS:
         for match in re.finditer(re.escape(guard), text):
             before = text[: match.start()]

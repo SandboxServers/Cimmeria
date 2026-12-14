@@ -75,11 +75,6 @@ def _listens(wf: lg.Workflow, event: str) -> bool:
     return any(trigger.event == event for trigger in wf.triggers)
 
 
-def _normal(if_expr: str) -> str:
-    """An if expression with no whitespace and single quotes (the LG6 comparison form)."""
-    return re.sub(r"\s+", "", if_expr).replace('"', "'")
-
-
 def _check_names(workflows: list[lg.Workflow]) -> list[lg.Finding]:
     """LG1: two .yml workflows that share a name (gh aw .md files are not compared)."""
     seen: dict[str, str] = {}
@@ -168,7 +163,7 @@ def _check_marker_guard(wf: lg.Workflow) -> list[lg.Finding]:
     return [
         _finding("LG6", wf.file, job.id, "no factory marker guard on issue_comment")
         for job in wf.jobs
-        if MARKER_GUARD not in _normal(job.if_expr)
+        if MARKER_GUARD not in lg.normalize_expr(job.if_expr)
     ]
 
 

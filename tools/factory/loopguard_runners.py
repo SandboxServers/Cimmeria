@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import fnmatch
-import re
 
+import loop_graph as lg
 from guard_limits import Limits
 from loop_graph import Finding, Workflow
 
@@ -13,11 +13,6 @@ RESEARCH = ("factory-research.yml", "agent", "self-hosted,Windows,cimmeria-lab")
 _FACTORY_HEAD = "factory/c1-w1"
 _REACHABLE_EVENTS = ("pull_request", "pull_request_target", "workflow_call")
 _MAIN_ONLY = "github.ref=='refs/heads/main'"
-
-
-def norm(s: str) -> str:
-    """Drop all whitespace and turn double quotes into single quotes."""
-    return re.sub(r"\s+", "", s).replace('"', "'")
 
 
 def head_reachable(wf: Workflow) -> bool:
@@ -35,7 +30,7 @@ def head_reachable(wf: Workflow) -> bool:
 
 def _job_findings(wf: Workflow, job, reachable: bool, limits: Limits) -> list[Finding]:
     """Return the LG15 findings of one job."""
-    r = norm(job.runs_on)
+    r = lg.normalize_expr(job.runs_on)
     colo = any(label in r for label in limits.colo_runner_labels)
     if (wf.file, job.id) == RESEARCH[:2]:
         if r == RESEARCH[2]:
@@ -50,7 +45,7 @@ def _job_findings(wf: Workflow, job, reachable: bool, limits: Limits) -> list[Fi
             return []
     elif "cimmeria-lab" in r:
         message = "cimmeria-lab outside the research agent"
-    elif reachable and colo and ROUTE_TERM not in r and _MAIN_ONLY not in norm(job.if_expr):
+    elif reachable and colo and ROUTE_TERM not in r and _MAIN_ONLY not in lg.normalize_expr(job.if_expr):
         message = "colo runner without the factory-head route"
     else:
         return []
