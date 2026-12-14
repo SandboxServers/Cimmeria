@@ -10,7 +10,7 @@ Owner order (2026-12-12): P0 runtime infrastructure, P1 J22-J27, P2 V16 plus J3 
 
 ## Dispatch now
 
-1. The S1 rerun gaps (results § 8), then S2 and S3, each on a fresh owner yes.
+1. NM-J39 (rerun stops, Ready, one PR), then the S1 rerun, S2 and S3 per [work-packets-ad8-j36.md § 4](work-packets-ad8-j36.md) (teleport-only drivers), each on a fresh owner yes. D-NM118: no S1 defect, no NM-J36 cut.
 
 ## Then the lab (NM-J34, V17)
 
@@ -18,7 +18,7 @@ Owner order (2026-12-12): P0 runtime infrastructure, P1 J22-J27, P2 V16 plus J3 
 
 - Needs the user's yes and a lab lease per session (OD-9); only the Haiku lab-driver drives; workers never drive. Server built from main after J31-J33 merge; build identity per J3 § 5.2.
 - Sessions: S1 rows L00-L08, L10, L11, L15 (1380, 1382); S2 cover (34, 1381); S3 switch on: L12 walk-fire, L13 Bull rally, L14 V16 carried rows.
-- Then NM-J36-&lt;row&gt; fixes (one per FAIL row, from the J35 results; none yet), NM-J37 (switch default on after L12 PASS). J4 starts only after the checkpoint.
+- Then NM-J36-&lt;row&gt; fixes (one per FAIL row; none from S1; conditional CB-1..CB-4 in work-packets-ad8-j36.md § 5), NM-J37 (switch default on after L12 PASS). J4 starts only after the checkpoint.
 
 ## Owner decisions
 
