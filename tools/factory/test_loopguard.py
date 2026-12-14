@@ -274,6 +274,23 @@ class StructureRuleTests(_LintCase):
                 self.write("factory-watchdog.yml", self._watchdog(**options))
                 self.assert_finding("LG12", "factory-watchdog.yml", job)
 
+    def test_lg12_absent_or_scalar_permissions(self) -> None:
+        """An absent or scalar workflow permissions and a scalar job permissions are findings, an empty map is not."""
+        # Each case: the options, the job the finding names ("" = the workflow), and the message it must print.
+        cases = {
+            "absent": ({"top": ""}, "", "workflow permissions must be {}"),
+            "write-all": ({"top": "permissions: write-all\n"}, "", "workflow permissions must be {}"),
+            "job scalar": ({"job_extra": "    permissions: write-all\n"}, "go", "permissions write-all is not allowed"),
+        }
+        for label, (options, job, message) in cases.items():
+            with self.subTest(case=label):
+                self.write("factory-watchdog.yml", self._watchdog(**options))
+                self.assert_finding("LG12", "factory-watchdog.yml", job)
+                self.assertIn(message, self.lint()[1])
+        with self.subTest(case="empty map, no job permissions"):
+            self.write("factory-watchdog.yml", self._watchdog(job_extra=""))
+            self.assertNotIn("LG12", self.lint()[1])
+
     def test_lg13_dispatch_without_generation_input(self) -> None:
         self.write("factory-thing.yml", _workflow("Factory: Thing", on=DISPATCH_PLAIN, run_name=DEFAULT_RUN_NAME))
         self.assert_finding("LG13", "factory-thing.yml")

@@ -193,18 +193,21 @@ def _check_watchdog(wf: lg.Workflow) -> list[lg.Finding]:
     for trigger in wf.triggers:
         if trigger.event not in WATCHDOG_EVENTS:
             findings.append(_finding("LG12", wf.file, "", f"trigger {trigger.event} is not allowed on the watchdog"))
-    if wf.permissions:
+    if wf.permissions != {}:
         findings.append(_finding("LG12", wf.file, "", "workflow permissions must be {}"))
     for job in wf.jobs:
         if job.identity == "app":
             findings.append(_finding("LG12", wf.file, job.id, "the watchdog must not use an App token"))
         if re.search(r"gh\s+workflow\s+run|/dispatches", job.run_text):
             findings.append(_finding("LG12", wf.file, job.id, "the watchdog must not dispatch a workflow"))
-        for key, value in job.permissions.items():
-            if key not in WATCHDOG_PERMISSIONS:
-                findings.append(_finding("LG12", wf.file, job.id, f"permission {key} is not allowed"))
-            elif PERMISSION_RANK.get(str(value), 3) > PERMISSION_RANK[WATCHDOG_PERMISSIONS[key]]:
-                findings.append(_finding("LG12", wf.file, job.id, f"permission {key}: {value} is above the limit"))
+        if isinstance(job.permissions, str):
+            findings.append(_finding("LG12", wf.file, job.id, f"permissions {job.permissions} is not allowed"))
+        elif isinstance(job.permissions, dict):
+            for key, value in job.permissions.items():
+                if key not in WATCHDOG_PERMISSIONS:
+                    findings.append(_finding("LG12", wf.file, job.id, f"permission {key} is not allowed"))
+                elif PERMISSION_RANK.get(str(value), 3) > PERMISSION_RANK[WATCHDOG_PERMISSIONS[key]]:
+                    findings.append(_finding("LG12", wf.file, job.id, f"permission {key}: {value} is above the limit"))
     return findings
 
 
