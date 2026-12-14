@@ -1,0 +1,8 @@
+{
+  "workflows": {
+    "factory-router.yml": {"identity": "app", "emits": ["issue_comment.created", "dispatch:factory-stage.lock.yml"]},
+    "factory-stage.lock.yml": {"identity": "app", "emits": []},
+    "factory-dispatcher.yml": {"identity": "app", "emits": ["dispatch:factory-stage.lock.yml"]}
+  },
+  "cycles": []
+}

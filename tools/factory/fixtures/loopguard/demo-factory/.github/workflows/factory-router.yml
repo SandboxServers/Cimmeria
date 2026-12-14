@@ -1,0 +1,14 @@
+name: factory-router
+on:
+  issue_comment:
+    types: [created]
+  issues:
+    types: [labeled, closed]
+permissions: {}
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/create-github-app-token@0000000000000000000000000000000000000000
+      - run: gh workflow run factory-stage.lock.yml
