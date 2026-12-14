@@ -135,6 +135,27 @@ class EdgeTests(unittest.TestCase):
         self.assertIn(lg.Edge("emitter.yml", "listener.yml", "pull_request.synchronize", False), edges)
         self.assertFalse([edge for edge in edges if edge.via == "pull_request.labeled"])
 
+    def test_push_non_main_emit_reaches_pull_request(self):
+        files = {
+            "emitter.yml": APP_EMITTER,
+            "listener.yml": "name: Listener\non:\n  pull_request:\n" + PLAIN_JOB,
+        }
+        manifest = {
+            "workflows": {"emitter.yml": {"identity": "deploy-key", "emits": ["push:factory/c1-w1"]}},
+        }
+        edges = self._edges(files, manifest)
+        to_listener = [edge for edge in edges if edge.dst == "listener.yml"]
+        self.assertEqual(to_listener, [lg.Edge("emitter.yml", "listener.yml", "push:factory/c1-w1", False)])
+
+    def test_push_main_emit_does_not_reach_pull_request(self):
+        files = {
+            "emitter.yml": APP_EMITTER,
+            "listener.yml": "name: Listener\non:\n  pull_request:\n" + PLAIN_JOB,
+        }
+        manifest = {"workflows": {"emitter.yml": {"identity": "deploy-key", "emits": ["push:main"]}}}
+        edges = self._edges(files, manifest)
+        self.assertEqual([edge for edge in edges if edge.dst == "listener.yml"], [])
+
     def test_workflow_run_edge_stays_when_destination_is_guarded(self):
         files = {
             "source.yml": 'name: "Factory: Stage"\non: workflow_dispatch\n' + PLAIN_JOB,
