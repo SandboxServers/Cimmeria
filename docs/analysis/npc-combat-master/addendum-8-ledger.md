@@ -55,10 +55,11 @@ Order: P0 runtime infrastructure; P1 Jaffa combat foundation (J22-J27); P2 first
 | NM-J38 | Pawn address recipe for lab memory reads | Done (#2334) | — |
 | NM-J34 | Lab run V17 (J3 rows plus V16) | S1 ran 2026-12-14 (results in lab/nm-v17-results.md); S1 rerun, S2 and S3 BlockedDecision | owner yes and lease per session (OD-9) |
 | NM-J35 | V17 S1 results (2026-12-14): no PASS row; [results](lab/nm-v17-results.md); S2, S3 not run | Done (S1 only) | J34 S1 |
-| NM-J36-&lt;row&gt; | Defect fixes, one per FAIL row | BlockedDependency | J35 |
+| NM-J36-&lt;row&gt; | Defect fixes, one per FAIL row. S1 slicing (D-NM118): no cut; conditional cuts CB-1..CB-4 in [work-packets-ad8-j36.md § 5](work-packets-ad8-j36.md#5-conditional-cuts-sliced-only-if-the-rerun-shows-the-trigger) | None from S1; BlockedDependency on the rerun | J35 |
+| NM-J39 | Rerun stops: 3.5 m, 3.12 m (34) and 8 m turn ring (D-NM118) | Ready | — |
 | NM-J37 | Enable D-NM102 generally | BlockedDependency | L12 PASS |
-| NM-J35-C1 | Defect candidate: 7 ranged casts (584) at 3.1-4.3 m by 1380 against D-NM89; reach is 3.0 m (no npc_melee_reach row), so not a violation by logged distance; UNRESOLVED, decision distance may lag; rerun with cast position | BlockedDecision (UNRESOLVED; no cut until the next run or an owner call on a wider reach band) | J35 |
-| NM-J35-C2 | Defect candidate: no sSRtoSM/sSMtoSR send; the client plays them itself from method 22 (re/jaffa-weapon-mode.md Q4); not a server defect; NOT TESTED LIVE | BlockedDependency (NOT TESTED LIVE; needs a method 22 read and a frame burst across a flip) | J35; method 22 read |
+| NM-J35-C1 | Defect candidate: 7 ranged casts (584) at 3.1-4.3 m by 1380 against D-NM89; reach is 3.0 m (no npc_melee_reach row), so not a violation by logged distance; UNRESOLVED, decision distance may lag; rerun with cast position | Closed by D-NM118: not a defect (server and client melee lines coincide at 3.0 m); the S1 rerun closes it live at the 3.5 m stop | J35 |
+| NM-J35-C2 | Defect candidate: no sSRtoSM/sSMtoSR send; the client plays them itself from method 22 (re/jaffa-weapon-mode.md Q4); not a server defect; NOT TESTED LIVE | Closed by D-NM118: not a defect; live check in the S1 rerun (L01, L02); CB-2 if the clip is missing | J35; method 22 read |
 | NM-J35-H | Lab-harness items (chat focus, stale event cursor, posted-only Enter, PhysX 2.6.3 prerequisite): tooling notes, not NPC defects | Done (tooling notes, no NPC defect) | J35 |
 
 ## J4-J8
