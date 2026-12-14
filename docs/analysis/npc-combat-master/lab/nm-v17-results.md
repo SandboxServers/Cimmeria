@@ -61,7 +61,7 @@ C19 § 4: PASS only when the server, client-receipt and presentation records all
 
 ## 5. NOT TESTED in S1
 
-L01 both bodies (method 22 and posture not read); L03 (open and close not observable); L06 (the driver cannot hear; owner-heard only); L07 hit reactions; L08 damage sync; L10 death and respawn (no Jaffa died; `.despawn` outlasting the 20 s respawn also NOT TESTED LIVE); L11 leash and reset (one incidental male leash only); L02 second half (transition frames); L09 turning (the raw file notes "facing" steps of about 11 degrees per tick and no `pre_turn_hold` rows, but no M2, M7 or M8 records were taken, so L09 is NOT TESTED; it is not in S1's row list); L12-L14 (S3, switch on, not run); S2 (templates 34 and 1381) not run; L15 not reviewed.
+L01 both bodies (method 22 and posture not read); L03 (open and close not observable); L06 (the driver cannot hear; owner-heard only); L07 hit reactions; L08 damage sync; L10 death and respawn (no Jaffa died; `.despawn` outlasting the 20 s respawn also NOT TESTED LIVE); L11 leash and reset (no leash record; the male Guard went back to idle once when the player died, class D); L02 second half (transition frames); L09 turning (the raw file notes "facing" steps of about 11 degrees per tick and no `pre_turn_hold` rows, but no M2, M7 or M8 records were taken, so L09 is NOT TESTED; it is not in S1's row list); L12-L14 (S3, switch on, not run); S2 (templates 34 and 1381) not run; L15 not reviewed.
 
 ## 6. Defect candidates (inputs for NM-J36; none is a confirmed FAIL)
 

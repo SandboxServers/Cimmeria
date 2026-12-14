@@ -52,7 +52,7 @@ Order: P0 runtime infrastructure; P1 Jaffa combat foundation (J22-J27); P2 first
 | NM-J31 | Female Staff Jaffa and cover Staff Jaffa fixtures (D-NM112) | Done (#2340) | — |
 | NM-J32 | Player stops for the J3 fixtures | Done (#2347) | stacks on J31 |
 | NM-J33 | Hybrid walk-fire behind `CIMMERIA_HYBRID_WALK_FIRE` (D-NM102, D-NM113) | Done (#2348) | — |
-| NM-J38 | Pawn address recipe for lab memory reads | Ready | — |
+| NM-J38 | Pawn address recipe for lab memory reads | Done (#2334) | — |
 | NM-J34 | Lab run V17 (J3 rows plus V16) | S1 ran 2026-12-14 (results in lab/nm-v17-results.md); S1 rerun, S2 and S3 BlockedDecision | owner yes and lease per session (OD-9) |
 | NM-J35 | V17 S1 results (2026-12-14): no PASS row; [results](lab/nm-v17-results.md); S2, S3 not run | Done (S1 only) | J34 S1 |
 | NM-J36-&lt;row&gt; | Defect fixes, one per FAIL row | BlockedDependency | J35 |
@@ -73,13 +73,13 @@ Order: P0 runtime infrastructure; P1 Jaffa combat foundation (J22-J27); P2 first
 | NM-J46 | Castle trio group fixture tests | BlockedDependency | J45, J51 |
 | NM-J47 | Lab run V18, group behaviour | BlockedDecision + BlockedDependency | OD-9; J4b, J51 |
 | NM-J51 | Template 189 Praxis Staff (D-NM110) | BlockedDependency | J3 checkpoint |
-| NM-J52 | Classify 143 and 144 (D-NM110) | Ready (docs only, may run beside J3) | — |
+| NM-J52 | Classify 143 and 144 (D-NM110) | Done (#2343) | — |
 | NM-J53 | Configure 143 and 144 if trained combatants | BlockedDependency | J52; J3 checkpoint |
 | NM-J54 | Unarmed attack uses Hand2Hand (D-NM111) | BlockedDependency | L13 result |
-| NM-J55 | Zat and Cannon historical evidence (D-NM106) | Ready (docs only, may run beside J3) | — |
-| NM-J56 | Role ladder and kit proposal (D-NM105) | Ready (docs only, may run beside J3) | — |
-| NM-J61 | Armour by client inspection (D-NM107) | Ready (docs only) | — |
-| NM-J62 | Jaffa sound identity (D-NM108) | Ready (docs only) | — |
+| NM-J55 | Zat and Cannon historical evidence (D-NM106) | Done (#2344) | — |
+| NM-J56 | Role ladder and kit proposal (D-NM105) | Done (#2342) | — |
+| NM-J61 | Armour by client inspection (D-NM107) | Done (#2345) | — |
+| NM-J62 | Jaffa sound identity (D-NM108) | Done (#2341) | — |
 | NM-J63-&lt;group&gt; | Faction configuration seed cuts | BlockedDecision | owner batch 4 after J55, J56, J61, J62 |
 | NM-J71/J72-&lt;batch&gt; | Per-template lab rows and C17 results | BlockedDependency + BlockedDecision | J3-J6; OD-9 per session |
 | NM-J81, J82 | Regression run and RC record | BlockedDependency | J7 |
