@@ -1,0 +1,14 @@
+name: chatty
+on:
+  issue_comment:
+    types: [created]
+concurrency: chatty
+jobs:
+  talk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/create-github-app-token@0000000000000000000000000000000000000000
+        with:
+          app-id: 1
+      - run: echo hi

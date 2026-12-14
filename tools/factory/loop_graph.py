@@ -50,7 +50,7 @@ class Job:
     runs_on: str
     run_text: str
     uses: tuple[str, ...]
-    permissions: dict
+    permissions: dict | str | None
 
 
 @dataclass(frozen=True)
@@ -64,7 +64,7 @@ class Workflow:
     concurrency: str | None
     run_name: str
     gh_aw_frontmatter: dict | None
-    permissions: dict
+    permissions: dict | str | None
 
 
 @dataclass(frozen=True)
@@ -121,6 +121,15 @@ def _strings(value: Any) -> tuple[str, ...]:
 def _mapping(value: Any) -> dict:
     """The value when it is a mapping, else an empty dict."""
     return value if isinstance(value, dict) else {}
+
+
+def _permissions(value: Any) -> dict | str | None:
+    """permissions as written: None when absent or empty, the mapping, else the scalar text (write-all, read-all)."""
+    if value is None:
+        return None
+    if isinstance(value, dict):
+        return value
+    return _text(value)
 
 
 def _concurrency(value: Any) -> str | None:
@@ -201,7 +210,7 @@ def _job(job_id: str, body: Any) -> Job:
         runs_on=_runs_on(body.get("runs-on")),
         run_text="\n".join(runs),
         uses=tuple(str(step["uses"]) for step in steps if "uses" in step),
-        permissions=_mapping(body.get("permissions")),
+        permissions=_permissions(body.get("permissions")),
     )
 
 
@@ -225,7 +234,7 @@ def load_workflow(path: Path) -> Workflow:
         concurrency=_concurrency(doc.get("concurrency")),
         run_name=_text(doc.get("run-name")),
         gh_aw_frontmatter=None,
-        permissions=_mapping(doc.get("permissions")),
+        permissions=_permissions(doc.get("permissions")),
     )
 
 
@@ -244,7 +253,7 @@ def load_frontmatter(path: Path, text: str) -> Workflow:
         concurrency=_concurrency(front.get("concurrency")),
         run_name="",
         gh_aw_frontmatter=front,
-        permissions=_mapping(front.get("permissions")),
+        permissions=_permissions(front.get("permissions")),
     )
 
 
