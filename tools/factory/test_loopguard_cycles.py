@@ -194,6 +194,32 @@ class DispatchTests(unittest.TestCase):
             (folder / "runner.yml").write_text(attached, encoding="utf-8")
             self.assertIn("cross-repo dispatch", _messages(_lint(root), "LG9"))
 
+    def test_cross_repo_path_is_lg9(self) -> None:
+        path_run = RUNNER.replace(
+            "gh workflow run x.yml -R other/repo",
+            "gh api repos/other-owner/other-repo/actions/workflows/x.yml/dispatches -X POST",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / ".github" / "workflows"
+            folder.mkdir(parents=True)
+            (folder / "runner.yml").write_text(path_run, encoding="utf-8")
+            _write_manifest(root, {"workflows": {"runner.yml": {"emits": []}}})
+            self.assertIn("cross-repo dispatch", _messages(_lint(root), "LG9"))
+
+    def test_owner_in_shell_variable_is_not_cross_repo(self) -> None:
+        variable_run = RUNNER.replace(
+            "gh workflow run x.yml -R other/repo",
+            "gh api repos/$OWNER/repo/dispatches -X POST",
+        )
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / ".github" / "workflows"
+            folder.mkdir(parents=True)
+            (folder / "runner.yml").write_text(variable_run, encoding="utf-8")
+            _write_manifest(root, {"workflows": {"runner.yml": {"emits": []}}})
+            self.assertNotIn("cross-repo dispatch", _messages(_lint(root), "LG9"))
+
     def test_undeclared_dispatch_is_lg9(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = _copy("cycle", Path(tmp))
@@ -242,6 +268,40 @@ class GhAwTests(unittest.TestCase):
             messages = _messages(_lint(root), "LG10")
             self.assertIn("safe-outputs not staged: true", messages)
             self.assertIn("no max-ai-credits", messages)
+
+    def test_gh_aw_non_dispatch_trigger_is_lg10(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / ".github" / "workflows"
+            folder.mkdir(parents=True)
+            source = """\
+            ---
+            name: stage
+            on:
+              issues:
+                types: [opened]
+            ---
+            Body.
+            """
+            (folder / "stage.md").write_text(textwrap.dedent(source), encoding="utf-8")
+            self.assertIn("trigger issues is not workflow_dispatch", _messages(_lint(root), "LG10"))
+
+    def test_gh_aw_on_map_forbidden_keys_is_lg10(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / ".github" / "workflows"
+            folder.mkdir(parents=True)
+            source = """\
+            ---
+            name: stage
+            on:
+              workflow_dispatch: null
+              reaction: eyes
+            ---
+            Body.
+            """
+            (folder / "stage.md").write_text(textwrap.dedent(source), encoding="utf-8")
+            self.assertIn("on: map has reaction", _messages(_lint(root), "LG10"))
 
 
 if __name__ == "__main__":
