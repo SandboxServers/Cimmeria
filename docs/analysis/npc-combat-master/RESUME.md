@@ -14,7 +14,7 @@ Owner order (2026-12-12): P0 runtime infrastructure, P1 J22-J27, P2 V16 plus J3 
 
 ## Then the lab (NM-J34, V17)
 
-**Status 2026-12-14:** S1 ran (1380 and 1382); results in [lab/nm-v17-results.md](lab/nm-v17-results.md): no PASS row (L04 and L05 are server-only, PARTIAL). S2 and S3 not run; the owner ended the lab session. NM-J35 done for S1; C17 untouched (0 of 239). Next: rerun S1 gaps per results § 8, then S2, S3, each on a fresh owner yes.
+**Status 2026-12-14:** S1 ran (1380 and 1382); results in [lab/nm-v17-results.md](lab/nm-v17-results.md): no PASS row (L04 and L05 are server-only, PARTIAL). S2 and S3 not run; the owner ended the lab session. NM-J35 done for S1; C17 untouched (0 of 239). Next: rerun S1 gaps per results § 8, then S2, S3, each on a fresh owner yes. **S2 interim (2026-12-14):** template 34 only, stopped by an owner lab hold; no PASS row, A5-A7 and B-D not run ([lab/nm-v17-s2-results.md](lab/nm-v17-s2-results.md)).
 
 - Needs the user's yes and a lab lease per session (OD-9); only the Haiku lab-driver drives; workers never drive. Server built from main after J31-J33 merge; build identity per J3 § 5.2.
 - Sessions: S1 rows L00-L08, L10, L11, L15 (1380, 1382); S2 cover (34, 1381); S3 switch on: L12 walk-fire, L13 Bull rally, L14 V16 carried rows.

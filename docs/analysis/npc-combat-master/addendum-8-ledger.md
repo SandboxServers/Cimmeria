@@ -1,6 +1,6 @@
 # NPC combat master: Addendum 8 ledger (NM-J packets)
 
-> **Type:** reference (packet status). **Audience:** the orchestrator, packet coders, the owner. **Last updated:** 2026-12-14 (NM-J35, V17 S1 results). **Companions:** [addendum-8-disposition.md](addendum-8-disposition.md), [addendum-8-gate.md](addendum-8-gate.md), [work-packets-ad8.md](work-packets-ad8.md) (J0, J1), [work-packets-ad8-j2.md](work-packets-ad8-j2.md) (J2), [work-packets-ad8-j3.md](work-packets-ad8-j3.md) (J3), [work-packets-ad8-j4.md](work-packets-ad8-j4.md) (J4-J8), [README.md](README.md) (decisions), [RESUME.md](RESUME.md).
+> **Type:** reference (packet status). **Audience:** the orchestrator, packet coders, the owner. **Last updated:** 2026-12-14 (NM-J40, V17 S2 interim results). **Companions:** [addendum-8-disposition.md](addendum-8-disposition.md), [addendum-8-gate.md](addendum-8-gate.md), [work-packets-ad8.md](work-packets-ad8.md) (J0, J1), [work-packets-ad8-j2.md](work-packets-ad8-j2.md) (J2), [work-packets-ad8-j3.md](work-packets-ad8-j3.md) (J3), [work-packets-ad8-j4.md](work-packets-ad8-j4.md) (J4-J8), [README.md](README.md) (decisions), [RESUME.md](RESUME.md).
 
 Every Addendum 8 packet has one row here; the README's packet table points at this file (it would pass the 700-line cap otherwise). Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integrated / UATPending / Done. PR numbers are from `origin/main` at `3e480fb7f`. Nothing here is a gameplay percentage (C17 rule 5).
 
@@ -60,7 +60,7 @@ Order: P0 runtime infrastructure; P1 Jaffa combat foundation (J22-J27); P2 first
 | NM-J37 | Enable D-NM102 generally | BlockedDependency | L12 PASS |
 | NM-J35-C1 | Defect candidate: 7 ranged casts (584) at 3.1-4.3 m by 1380 against D-NM89; reach is 3.0 m (no npc_melee_reach row), so not a violation by logged distance; UNRESOLVED, decision distance may lag; rerun with cast position | Closed by D-NM118: not a defect (server and client melee lines coincide at 3.0 m); the S1 rerun closes it live at the 3.5 m stop | J35 |
 | NM-J35-C2 | Defect candidate: no sSRtoSM/sSMtoSR send; the client plays them itself from method 22 (re/jaffa-weapon-mode.md Q4); not a server defect; NOT TESTED LIVE | Closed by D-NM118: not a defect; live check in the S1 rerun (L01, L02); CB-2 if the clip is missing | J35; method 22 read |
-| NM-J35-H | Lab-harness items (chat focus, stale event cursor, posted-only Enter, PhysX 2.6.3 prerequisite): tooling notes, not NPC defects | Done (tooling notes, no NPC defect) | J35 |
+| NM-J40 | V17 S2 interim results (2026-12-14, template 34 only): no PASS row; [results](lab/nm-v17-s2-results.md); A5-A7, B, C, D not run (owner lab hold) | Done (interim) | J34 S2 | Lab-harness items (chat focus, stale event cursor, posted-only Enter, PhysX 2.6.3 prerequisite): tooling notes, not NPC defects | Done (tooling notes, no NPC defect) | J35 |
 
 ## J4-J8
 
