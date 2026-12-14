@@ -100,7 +100,7 @@ jobs:
           cargo nextest run --profile=ci -p cimmeria-launcher-core -p cimmeria-client-launch
 
   # Coverage of the same crates, uploaded under the `client-launch` flag
-  # (codecov.yml) on every run of this path-filtered workflow; test.yml's
+  # (codecov.yml) on every run of this path-filtered workflow; coverage.yml's
   # workspace coverage runs only nightly and on PRs labeled `coverage`.
   coverage:
     name: cargo llvm-cov (client launch)

@@ -2,13 +2,13 @@
 #
 # Coverage is advisory in this repo — the build-and-test job (no-DB and live-DB tiers) is the
 # blocking gate. Coverage runs nightly on main and on PRs labeled `coverage`
-# (test.yml); the Codecov status check surfaces drift, not fails builds on
+# (coverage.yml); the Codecov status check surfaces drift, not fails builds on
 # small fluctuations.
 
-# test.yml uploads coverage from two jobs that run at the same time
+# coverage.yml uploads coverage from two jobs that run at the same time
 # (coverage-workspace and coverage-live-db). Wait for both before posting
 # statuses or the PR comment, so the first half never reports as the whole.
-# On PRs test.yml uploads no coverage unless the PR is labeled `coverage`.
+# On PRs coverage.yml uploads no coverage unless the PR is labeled `coverage`.
 # Coverage is advisory; label the PR to get one.
 codecov:
   notify:

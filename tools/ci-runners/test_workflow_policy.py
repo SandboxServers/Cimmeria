@@ -56,8 +56,10 @@ class WorkflowPolicy(unittest.TestCase):
                         "cargo test --doc", "cargo hakari verify", "effect_nvps_from_desc.py --check",
                         "weapon_requirement_audit.py --check", "abilities.py --check"]:
             self.assertIn(command, build)
+        lab_chaos = commands(workflow("test.yml")["jobs"]["lab-chaos"])
         for action in ["cargo clippy", "cargo nextest run", "cargo check"]:
-            self.assertRegex(build, action + r"[^\n]*--features lab-chaos")
+            self.assertRegex(lab_chaos, action + r"[^\n]*--features lab-chaos")
+        self.assertNotIn("--features lab-chaos", build)
 
     def test_windows_checks_keep_coverage_without_serial_clippy_dependency(self):
         names = ["client-launch.yml", "client-patches-build.yml", "client-telemetry-build.yml", "lab.yml"]

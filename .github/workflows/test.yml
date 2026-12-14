@@ -5,9 +5,9 @@ name: ci
 # (`merge_group`), on the exact code that lands. A PR push runs fmt, clippy and the
 # quick jobs only; the `full-ci` label adds the full job to a PR (add it, then
 # push: a `labeled` trigger would let an unrelated label's skipped run stand in
-# for a gating check). The nightly schedule runs everything on main, coverage
-# included. Nothing runs on push to main: every commit there came through the
-# queue, except regen-docs' Markdown.
+# for a gating check). The nightly schedule runs everything on main; coverage
+# runs from coverage.yml on the same schedule. Nothing runs on push to main:
+# every commit there came through the queue, except regen-docs' Markdown.
 on:
   pull_request:
   merge_group:
@@ -368,6 +368,7 @@ jobs:
       # pass uses `--workspace-build` (the workspace build's package set), so nothing recompiles).
       # `!cancelled()`: a failing no-DB pass still gets its live-DB results, as
       # when the two tiers were separate jobs.
+      # The listed slow live-DB tests run in live-db-slow instead (--skip-slow).
       - name: build live-DB test binaries
         if: ${{ !cancelled() }}
         run: bash tools/test-live-db.sh --build-only --workspace-build
@@ -376,9 +377,12 @@ jobs:
         run: bash tools/live-db-schema-load.sh wait 300
       - name: cargo nextest run (live DB)
         if: ${{ !cancelled() }}
-        run: bash tools/test-live-db.sh --db-only --workspace-build
+        run: bash tools/test-live-db.sh --db-only --workspace-build --skip-slow
         env:
           DATABASE_URL: postgres://w-testing:w-testing@localhost:5432/sgw
+      - name: slow list report (unlisted slow tests)
+        if: ${{ !cancelled() }}
+        run: python3 tools/ci-runners/slow_report.py unlisted-slow target/nextest/ci-live-db/junit.xml
       - name: upload test results to Codecov
         # `!cancelled()` runs this step on both success and failure (but not
         # on cancellation), so failing tests still get their JUnit uploaded
@@ -400,10 +404,44 @@ jobs:
           report_type: test_results
           flags: live-db
           fail_ci_if_error: false
-      # Lab chaos (lab-chaos campaign) is compiled only with `--features
-      # lab-chaos`, which no ordinary build turns on, so its tests and the
-      # gated server code are built here or nowhere. After the uploads: this
-      # nextest run rewrites target/nextest/ci/junit.xml.
+
+  # Lab chaos (lab-chaos campaign) is compiled only with `--features
+  # lab-chaos`, which no ordinary build turns on, so its tests and the gated
+  # server code are built here or nowhere. It runs beside `build-and-test` and
+  # gates the merge through `ci gate` (README §6.5 of docs/analysis/ci-review).
+  lab-chaos:
+    name: cargo clippy + nextest (lab-chaos feature)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.full == 'true'
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',lab-chaos,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/rust-toolchain
+        with:
+          components: clippy
+      - name: install clang + mold
+        run: for c in clang mold; do command -v "$c" > /dev/null || { sudo apt-get update && sudo apt-get install -y clang mold || exit 1; break; }; done
+      - name: install nextest
+        uses: taiki-e/install-action@v2
+        with:
+          tool: nextest
+      - name: hydrate external/recast
+        run: |
+          mkdir -p external
+          curl -sL --retry 3 \
+            -o /tmp/recast.zip \
+            "https://github.com/recastnavigation/recastnavigation/archive/refs/tags/v${RECAST_VERSION}.zip"
+          unzip -q /tmp/recast.zip -d /tmp/recast_extract
+          mv "/tmp/recast_extract/recastnavigation-${RECAST_VERSION}" external/recast
+          test -f external/recast/Detour/Source/DetourAssert.cpp
+      - uses: Swatinem/rust-cache@v2
+        # Restores build-and-test's cache; only build-and-test saves it (D-CI-R).
+        # Self-hosted runners keep a warm sccache instead (tools/ci-runners/).
+        if: runner.environment == 'github-hosted'
+        with:
+          shared-key: build
+          save-if: false
       - name: cargo clippy (lab-chaos feature)
         if: ${{ !cancelled() }}
         run: cargo clippy -p cimmeria-base-session -p cimmeria-base -p cimmeria-base-world-entry -p cimmeria-lab-mcp -p cimmeria-server --features lab-chaos --all-targets -- -D warnings
@@ -413,6 +451,92 @@ jobs:
       - name: cargo check (server, lab-chaos feature)
         if: ${{ !cancelled() }}
         run: cargo check -p cimmeria-server --features lab-chaos
+
+  # The live-DB tests listed in tools/ci-runners/slow-live-db-tests.txt (12 s or
+  # more each) run here, on their own postgres service, beside build-and-test,
+  # which skips exactly those (--skip-slow); one list builds both filters, and
+  # the job gates the merge through ci gate.
+  live-db-slow:
+    name: nextest (slow live-DB tests)
+    needs: changes
+    if: needs.changes.outputs.code == 'true' && needs.changes.outputs.full == 'true'
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',live-db-slow,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
+    timeout-minutes: 45
+    services:
+      postgres:
+        # Match the bundled local Postgres in external/postgresql_server/.
+        image: postgres:17.9
+        env:
+          POSTGRES_USER: w-testing
+          POSTGRES_PASSWORD: w-testing
+          POSTGRES_DB: sgw
+          # A throwaway CI database needs no durability: skip initdb's sync and run the
+          # server without fsync. On a runner sharing a busy disk, initdb's sync and then
+          # the entrypoint's shutdown checkpoint outlasted the health check and pg_ctl's
+          # 60 s stop timeout (WC-16 worknote). initdb -c sets postgresql.conf (PG 16+).
+          POSTGRES_INITDB_ARGS: --no-sync -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: install clang + mold + psql
+        run: for c in clang mold psql; do command -v "$c" > /dev/null || { sudo apt-get update && sudo apt-get install -y clang mold postgresql-client || exit 1; break; }; done
+      - name: start schema + seeds load (background)
+        # Loads db/database.sql into `sgw`, the template of the per-slot
+        # clones, while the steps below compile. It outlives this step; the
+        # wait step below fails the job, printing psql's log, if it failed.
+        run: bash tools/live-db-schema-load.sh start
+        env:
+          DATABASE_URL: postgres://w-testing:w-testing@localhost:5432/sgw
+      - uses: ./.github/actions/rust-toolchain
+      - name: install nextest
+        uses: taiki-e/install-action@v2
+        with:
+          tool: nextest
+      - name: hydrate external/recast
+        run: |
+          mkdir -p external
+          curl -sL --retry 3 \
+            -o /tmp/recast.zip \
+            "https://github.com/recastnavigation/recastnavigation/archive/refs/tags/v${RECAST_VERSION}.zip"
+          unzip -q /tmp/recast.zip -d /tmp/recast_extract
+          mv "/tmp/recast_extract/recastnavigation-${RECAST_VERSION}" external/recast
+          test -f external/recast/Detour/Source/DetourAssert.cpp
+      - uses: Swatinem/rust-cache@v2
+        # Restores build-and-test's cache; only build-and-test saves it (D-CI-R).
+        # Self-hosted runners keep a warm sccache instead (tools/ci-runners/).
+        if: runner.environment == 'github-hosted'
+        with:
+          shared-key: build
+          save-if: false
+      - name: build slow live-DB test binaries
+        if: ${{ !cancelled() }}
+        run: bash tools/test-live-db.sh --build-only --slow-only
+      - name: wait for schema + seeds load
+        if: ${{ !cancelled() }}
+        run: bash tools/live-db-schema-load.sh wait 300
+      - name: cargo nextest run (slow live DB)
+        if: ${{ !cancelled() }}
+        run: bash tools/test-live-db.sh --slow-only
+        env:
+          DATABASE_URL: postgres://w-testing:w-testing@localhost:5432/sgw
+      - name: slow list report (listed fast tests)
+        if: ${{ !cancelled() }}
+        run: python3 tools/ci-runners/slow_report.py listed-fast target/nextest/ci-live-db/junit.xml
+      - name: upload slow live-DB test results to Codecov
+        if: ${{ !cancelled() }}
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: target/nextest/ci-live-db/junit.xml
+          report_type: test_results
+          flags: live-db-slow
+          fail_ci_if_error: false
 
   # Logic UAT for the client UI overlay (BM-05): loads the patched
   # BlackMarket.lua in stock Lua 5.1 against stubbed CEGUI windows and a
@@ -457,13 +581,13 @@ jobs:
         run: python3 tools/client-patches/gm_slash_commands.py --check
 
   # The one required check in main's ruleset. A job whose `needs` failed is
-  # skipped, and a skipped required check passes, so requiring fmt, clippy and
-  # build-and-test directly would let a merge group land untested whenever the
+  # skipped, and a skipped required check passes, so requiring the gating jobs
+  # directly would let a merge group land untested whenever the
   # `changes` job itself failed. This job always runs and passes only when
   # `changes` succeeded and every gating job succeeded or was skipped by design.
   gate:
     name: ci gate
-    needs: [changes, fmt, clippy, build-and-test, contracts]
+    needs: [changes, fmt, clippy, build-and-test, lab-chaos, live-db-slow, contracts]
     if: always()
     runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',gate,')) && 'ubuntu-latest' || 'cimmeria-linux-quick' }}
     steps:
@@ -486,7 +610,7 @@ jobs:
   # which stops ship.py merging code until a passing night closes it.
   nightly-report:
     name: report the nightly run
-    needs: [changes, fmt, clippy, build-and-test, contracts, overlay-lua]
+    needs: [changes, fmt, clippy, build-and-test, lab-chaos, live-db-slow, contracts, overlay-lua]
     # A manual dispatch on main reports too, so a fix can clear the issue without
     # waiting for the next night.
     if: always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))
@@ -505,181 +629,3 @@ jobs:
           # Anything but success or skipped (failure, cancelled, timed out) is a fail.
           FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
         run: bash tools/main-red/main-red.sh "$([ "$FAILED" = true ] && echo fail || echo pass)" "nightly ci" "$RUN"
-
-  # Coverage, in two jobs that run at the same time: the workspace pass
-  # without a DB, and the live-DB crates' lib tests (tools/test-live-db.sh
-  # --llvm-cov) against a live Postgres. Most of each job is compiling
-  # instrumented code, so splitting further would repeat that compile for
-  # little gain. Each job renders and uploads its own report; Codecov merges
-  # the two uploads for the commit. JUnit upload stays with the
-  # build-and-test job to avoid double-counting in Test Analytics.
-  #
-  # Non-blocking: continue-on-error so a coverage-tool flake doesn't gate
-  # merges. The artifacts and summaries are advisory.
-  #
-  # Nightly on main (and workflow_dispatch), not per merge or per PR: each job
-  # rebuilds the workspace instrumented, two full builds for a report that
-  # never gates a merge. It ran on every push to main until 2026-10-11, when
-  # ~180 merges a day made it the self-hosted pool's second-largest load. A PR
-  # that wants its own report gets the `coverage` label; add it, then push,
-  # because a re-run reuses the labels the run started with.
-  coverage-workspace:
-    name: cargo llvm-cov (workspace, no DB)
-    needs: changes
-    if: needs.changes.outputs.code == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'coverage'))
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',coverage-workspace,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
-    timeout-minutes: 75
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/rust-toolchain
-        with:
-          components: llvm-tools-preview
-      - name: install clang + mold
-        run: for c in clang mold; do command -v "$c" > /dev/null || { sudo apt-get update && sudo apt-get install -y clang mold || exit 1; break; }; done
-      - name: hydrate external/recast
-        run: |
-          mkdir -p external
-          curl -sL --retry 3             -o /tmp/recast.zip             "https://github.com/recastnavigation/recastnavigation/archive/refs/tags/v${RECAST_VERSION}.zip"
-          unzip -q /tmp/recast.zip -d /tmp/recast_extract
-          mv "/tmp/recast_extract/recastnavigation-${RECAST_VERSION}" external/recast
-          test -f external/recast/Detour/Source/DetourAssert.cpp
-      - uses: Swatinem/rust-cache@v2
-        # Self-hosted runners keep a warm sccache instead (tools/ci-runners/).
-        if: runner.environment == 'github-hosted'
-        with:
-          shared-key: coverage-workspace
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: install cargo-llvm-cov + nextest
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-llvm-cov,nextest
-      - name: clean stale counter data
-        run: cargo llvm-cov clean --workspace
-      - name: workspace pass (no DB)
-        run: |
-          cargo llvm-cov --no-report nextest             --profile=ci --workspace ${{ env.WORKSPACE_EXCLUDES }}
-      - name: render reports
-        run: |
-          mkdir -p target/coverage
-          cargo llvm-cov report --html --output-dir target/coverage/html
-          cargo llvm-cov report --cobertura --output-path target/coverage/cobertura.xml
-          cargo llvm-cov report --summary-only | tee target/coverage/summary.txt
-      - name: print summary to job log
-        run: |
-          echo "## Coverage summary (workspace, no DB)" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          cat target/coverage/summary.txt >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-      - name: upload coverage artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: coverage-report-workspace
-          path: target/coverage/
-          retention-days: 14
-      - name: upload to Codecov
-        # Codecov merges this upload with the other coverage job's upload for
-        # the same commit (codecov.yml waits for both via after_n_builds).
-        # CODECOV_TOKEN is required even for public repos. Fork PRs don't see
-        # the secret and skip the upload (the action exits 0 without a token).
-        uses: codecov/codecov-action@v7
-        with:
-          files: target/coverage/cobertura.xml
-          flags: coverage-workspace
-          token: ${{ secrets.CODECOV_TOKEN }}
-          fail_ci_if_error: false
-          verbose: true
-
-  coverage-live-db:
-    name: cargo llvm-cov (live DB)
-    needs: changes
-    if: needs.changes.outputs.code == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'coverage'))
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',coverage-live-db,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
-    timeout-minutes: 75
-    continue-on-error: true
-    services:
-      postgres:
-        image: postgres:17.9
-        env:
-          POSTGRES_USER: w-testing
-          POSTGRES_PASSWORD: w-testing
-          POSTGRES_DB: sgw
-          # A throwaway CI database needs no durability: skip initdb's sync and run the
-          # server without fsync. On a runner sharing a busy disk, initdb's sync and then
-          # the entrypoint's shutdown checkpoint outlasted the health check and pg_ctl's
-          # 60 s stop timeout (WC-16 worknote). initdb -c sets postgresql.conf (PG 16+).
-          POSTGRES_INITDB_ARGS: --no-sync -c fsync=off -c synchronous_commit=off -c full_page_writes=off
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      DATABASE_URL: postgres://w-testing:w-testing@localhost:5432/sgw
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/rust-toolchain
-        with:
-          components: llvm-tools-preview
-      - name: install clang + mold + psql
-        run: for c in clang mold psql; do command -v "$c" > /dev/null || { sudo apt-get update && sudo apt-get install -y clang mold postgresql-client || exit 1; break; }; done
-      - name: start schema + seeds load (background)
-        # As in build-and-test: `sgw` loads while the instrumented build runs.
-        run: bash tools/live-db-schema-load.sh start
-      - name: hydrate external/recast
-        run: |
-          mkdir -p external
-          curl -sL --retry 3             -o /tmp/recast.zip             "https://github.com/recastnavigation/recastnavigation/archive/refs/tags/v${RECAST_VERSION}.zip"
-          unzip -q /tmp/recast.zip -d /tmp/recast_extract
-          mv "/tmp/recast_extract/recastnavigation-${RECAST_VERSION}" external/recast
-          test -f external/recast/Detour/Source/DetourAssert.cpp
-      - uses: Swatinem/rust-cache@v2
-        # Self-hosted runners keep a warm sccache instead (tools/ci-runners/).
-        if: runner.environment == 'github-hosted'
-        with:
-          shared-key: coverage-live-db
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - name: install cargo-llvm-cov + nextest
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-llvm-cov,nextest
-      - name: clean stale counter data
-        run: cargo llvm-cov clean --workspace
-      - name: build live-DB test binaries (instrumented)
-        run: bash tools/test-live-db.sh --llvm-cov --build-only
-      - name: wait for schema + seeds load
-        run: bash tools/live-db-schema-load.sh wait 300
-      - name: live-DB pass
-        run: bash tools/test-live-db.sh --llvm-cov
-      - name: render reports
-        run: |
-          mkdir -p target/coverage
-          cargo llvm-cov report --html --output-dir target/coverage/html
-          cargo llvm-cov report --cobertura --output-path target/coverage/cobertura.xml
-          cargo llvm-cov report --summary-only | tee target/coverage/summary.txt
-      - name: print summary to job log
-        run: |
-          echo "## Coverage summary (live DB)" >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-          cat target/coverage/summary.txt >> $GITHUB_STEP_SUMMARY
-          echo '```' >> $GITHUB_STEP_SUMMARY
-      - name: upload coverage artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: coverage-report-live-db
-          path: target/coverage/
-          retention-days: 14
-      - name: upload to Codecov
-        # Codecov merges this upload with the other coverage job's upload for
-        # the same commit (codecov.yml waits for both via after_n_builds).
-        # CODECOV_TOKEN is required even for public repos. Fork PRs don't see
-        # the secret and skip the upload (the action exits 0 without a token).
-        uses: codecov/codecov-action@v7
-        with:
-          files: target/coverage/cobertura.xml
-          flags: coverage-live-db
-          token: ${{ secrets.CODECOV_TOKEN }}
-          fail_ci_if_error: false
-          verbose: true
