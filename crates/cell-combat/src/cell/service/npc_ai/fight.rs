@@ -231,11 +231,18 @@ pub(super) async fn npc_ai_fight(
     // walked it onto its slot.
     let has_los = space_mgr.attack_line_of_sight(npc_id, target_id, is_stationary);
     if walking
-        && !(ranged_only
-            && in_range
-            && has_los
-            && chosen_ability.is_some()
-            && super::facing_gate::faces_target(space_mgr, npc_id, target_id))
+        && !super::walk_fire::may_fire_walking(
+            space_mgr,
+            npc_id,
+            target_id,
+            chosen_ability,
+            in_range,
+            has_los,
+            dist_to_target,
+            ranged_only,
+            &profile,
+            &band,
+        )
     {
         return;
     }

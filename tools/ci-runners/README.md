@@ -167,7 +167,7 @@ Three pools:
 
 | Pool | Jobs | Where |
 | --- | --- | --- |
-| `cimmeria-linux` | Builds: clippy, contracts, build-and-test, coverage, wireclient e2e, pr-container, client-launch coverage, spec-lint | Five per node, plus three on the operator's desktop |
+| `cimmeria-linux` | Builds: clippy, contracts, build-and-test, lab-chaos, live-db-slow, coverage, wireclient e2e, pr-container, client-launch coverage, spec-lint | Five per node, plus three on the operator's desktop |
 | `cimmeria-linux-quick` | Seconds-long jobs: `changes`, `fmt` (ci, client-patches, client-telemetry), `overlay-lua`, markdownlint, spec-touch, agent-skills, figure-sources, figure-style, and the `main-red` reporters (`test.yml`'s `nightly-report`, `pr-container.yml`'s `report`) | Two per node: compose `quick1`/`quick2`, no dind, 2 CPUs and 4 GB each |
 | `ubuntu-latest` | Fork PRs, Dependabot PRs, factory branches, overflow, anything sent there by a variable, and jobs that publish or need tools the image lacks: release-container, regen-docs, prune-container, the release dispatchers, bootstrap-lint (PowerShell), senpai-review (opt-in, per `senpai` label) | GitHub-hosted |
 
@@ -175,7 +175,7 @@ GitHub has no overflow between pools (a job waits for a runner with its label), 
 `test.yml`'s `changes` job decides: it counts idle, online `cimmeria-linux` runners
 with the `RUNNER_STATUS_TOKEN` secret (a fine-grained token with Administration: read
 on this repo only), and when fewer than `CI_OVERFLOW_MIN_IDLE` (default 2) are idle it
-sends that run's build jobs (clippy, build-and-test, coverage) to GitHub-hosted runners.
+sends that run's build jobs (clippy, contracts, build-and-test, lab-chaos, live-db-slow); `coverage.yml`'s jobs follow only `CI_LINUX_RUNNER` and `CI_HOSTED_JOBS` to GitHub-hosted runners.
 Without the secret, or if the call fails, they stay self-hosted.
 
 Repository variables (Settings, Secrets and variables, Actions, Variables):
@@ -184,7 +184,7 @@ Repository variables (Settings, Secrets and variables, Actions, Variables):
 - `CI_HOSTED_JOBS`: comma-separated job ids (e.g. `coverage-workspace,e2e`) that always run GitHub-hosted. It matches the job id, not the workflow: `lint` covers markdownlint's, figure-style's and spec-lint's `lint` jobs, and `fmt` covers every `fmt` job.
 - `CI_OVERFLOW_MIN_IDLE`: the idle-runner threshold for overflow; `0` turns overflow off. Set to 0 on 2026-10-11: GitHub's hosted pool (shared with the Windows jobs) was as full as ours, so overflowed build jobs queued there while our runners sat idle. The decision is made once per run and never revisited. The merge-queue change of the same day leaves it at 0.
 
-Since 2026-10-11 the pool's load is shaped by `main`'s merge queue ([pre-pr-checks.md § Merge queue](../../docs/agents/pre-pr-checks.md#merge-queue)): a PR push runs `fmt`, `clippy` and the quick jobs only; `build-and-test` and the independent Python `contracts` job run in the merge queue (`merge_group`), nightly at 09:23 UTC, and on PRs labelled `full-ci`; coverage runs nightly; and `pr-container` runs on PRs only for container files and otherwise on `main` after a merge, coalesced to the newest commit. Before that, in the two weeks to 2026-10-11, the pool's p90 queue wait was 19–23 minutes against a 7-minute build + nextest, branches averaged about ten CI runs each, and `pr-container` used more runner time than the gating job.
+Since 2026-10-11 the pool's load is shaped by `main`'s merge queue ([pre-pr-checks.md § Merge queue](../../docs/agents/pre-pr-checks.md#merge-queue)): a PR push runs `fmt`, `clippy` and the quick jobs only; `build-and-test` and the independent Python `contracts` job run in the merge queue (`merge_group`), nightly at 09:23 UTC, and on PRs labelled `full-ci`; coverage runs nightly from `coverage.yml`; and `pr-container` runs on PRs only for container files and otherwise on `main` after a merge, coalesced to the newest commit. Before that, in the two weeks to 2026-10-11, the pool's p90 queue wait was 19–23 minutes against a 7-minute build + nextest, branches averaged about ten CI runs each, and `pr-container` used more runner time than the gating job.
 
 ## Security
 

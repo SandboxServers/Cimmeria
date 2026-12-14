@@ -70,12 +70,12 @@ Per owner and disposition:
 | Owner | audit | preserve-passive | removed (D-NM12) | not-npc | Total |
 |---|---|---|---|---|---|
 | NM-E02 | 56 | 143 | 0 | 0 | 199 |
-| NM-E03 | 140 | 46 | 0 | 0 | 186 |
+| NM-E03 | 142 | 46 | 0 | 0 | 188 |
 | NM-E04 | 6 | 37 | 0 | 0 | 43 |
 | NM-E05 | 32 | 1 | 2 | 0 | 35 |
 | NM-E06 | 5 | 14 | 0 | 0 | 19 |
 | - | 0 | 0 | 0 | 88 | 88 |
-| Total | 239 | 241 | 2 | 88 | 570 |
+| Total | 241 | 241 | 2 | 88 | 572 |
 
 Per seed file (the row count equals the number of VALUES rows; the Tollana file has one INSERT with two rows):
 
@@ -92,12 +92,12 @@ Per seed file (the row count equals the number of VALUES rows; the Tollana file 
 | entity_templates_debug_area_minigames.sql | 6 | 6 |
 | entity_templates_debug_area_npcs.sql | 8 | 8 |
 | entity_templates_debug_area_plaza.sql | 8 | 8 |
-| entity_templates_debug_area_reference.sql | 2 | 2 |
+| entity_templates_debug_area_reference.sql | 4 | 4 |
 | entity_templates_debug_area_roster.sql | 2 | 2 |
 | entity_templates_sgc_w1_union.sql | 3 | 3 |
 | entity_templates_tollana.sql | 2 | 1 |
 | entity_templates_union_omega.sql | 58 | 58 |
-| Total | 570 | 569 |
+| Total | 572 | 571 |
 
 ## Where the register overrides an audit packet's list
 
@@ -262,6 +262,8 @@ Reconciled sources: the completion matrix (247 rows), [placeholder-inventory.md]
 | 1377 | DebugArea Respawn Timer Target | entity_templates_debug_area_combat.sql | hostile humanoids | NM-E02 | audit | set-1 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1380 | DebugArea Ref Praxis Jaffa Guard | entity_templates_debug_area_reference.sql | Jaffa | NM-E03 | audit | set-4, test-variant-of 160 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1381 | DebugArea Ref Praxis Jaffa Lieutenant | entity_templates_debug_area_reference.sql | Jaffa | NM-E03 | audit | set-4, test-variant-of 159 | CURRENT CIMMERIA IMPLEMENTATION |
+| 1382 | DebugArea J3 TEST Staff Jaffa Female | entity_templates_debug_area_reference.sql | Jaffa | NM-E03 | audit | set-4 | CURRENT CIMMERIA IMPLEMENTATION |
+| 1383 | DebugArea J3 TEST Staff Jaffa Cover | entity_templates_debug_area_reference.sql | Jaffa | NM-E03 | audit | set-4 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1395 | Debug Area - NR Firearm Human | entity_templates_debug_area_roster.sql | hostile humanoids | NM-E02 | audit | set-366 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1396 | Debug Area - NR Hostile Drone | entity_templates_debug_area_roster.sql | mechanical | NM-E05 | audit | set-373 | CURRENT CIMMERIA IMPLEMENTATION |
 | 1397 | Ashrak test variant of 211 | entity_templates.sql | Goa'uld | NM-E04 | audit | test-variant-of 211 | CURRENT CIMMERIA IMPLEMENTATION |

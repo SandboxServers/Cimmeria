@@ -125,6 +125,9 @@ mod turn_profile;
 mod turn_profile_tests;
 mod turn_rate;
 use cimmeria_cell_world::cell::service::npc_ai::transition;
+mod walk_fire;
+#[cfg(test)]
+mod walk_fire_tests;
 mod wander;
 
 // Re-export discipline: `cimmeria-services` reaches these as

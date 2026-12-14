@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Run the live-DB test tier: the lib tests of every crate that has live-DB tests, in ONE
 # nextest invocation under the `ci-live-db` profile, each live-DB test on its own database
-# clone. CI (test.yml's build-and-test and coverage-live-db jobs) and
-# tools/build-lane/live-db-test.sh call this. With --wireclient it runs the wireclient
+# clone. CI (test.yml's build-and-test and live-db-slow, coverage.yml's coverage-live-db)
+# and tools/build-lane/live-db-test.sh call this. With --wireclient it runs the wireclient
 # end-to-end tests instead, under the `wireclient-e2e` profile.
 #
 # Usage:
@@ -11,6 +11,9 @@
 #   tools/test-live-db.sh [--llvm-cov] --build-only   # compile only; no database needed
 #   tools/test-live-db.sh [--llvm-cov] [--build-only] --wireclient [args...]   # the wireclient e2e tests only
 #   tools/test-live-db.sh --db-only [args...]   # only the live_db tests (CI: the rest ran in the workspace pass)
+#   tools/test-live-db.sh [--db-only|--build-only] --workspace-build [args...]   # CI: the workspace build's selection
+#   tools/test-live-db.sh --db-only --workspace-build --skip-slow [args...]   # CI: every live-DB test except the listed slow ones
+#   tools/test-live-db.sh [--build-only] --slow-only [args...]   # CI: only the listed slow tests
 #   tools/test-live-db.sh --dry-run [flags...]   # print the nextest command and exit (tests)
 # Extra args pass through to nextest, e.g. a test-name substring or `--no-fail-fast`.
 #
@@ -25,6 +28,15 @@
 # every test binary of a single nextest run, and the rest in parallel. The group and its
 # slots span one run only, so per-crate runs would have to go one after another; one run
 # also keeps one JUnit report.
+#
+# Why --workspace-build: `-p <crate> --lib` resolves features over only those packages, so
+# units whose feature set differs from the `--workspace` build compile again. It selects
+# the same crates as `--workspace $WORKSPACE_EXCLUDES` with a nextest filterset, so CI's
+# live-DB steps recompile nothing; the explicit crate list stays (#615).
+#
+# Why --skip-slow and --slow-only: CI runs the listed slow tests in a parallel job; one list
+# (tools/ci-runners/slow-live-db-tests.txt) builds both filters, so the two runs are exact
+# complements (docs/analysis/ci-review/README.md §6.5).
 set -euo pipefail
 
 # Crates whose lib tests include live-DB tests (`require_db_or_skip!`), one per line.
@@ -76,6 +88,9 @@ build_only=0
 wireclient=0
 db_only=0
 dry_run=0
+workspace_build=0
+skip_slow=0
+slow_only=0
 while :; do
   case "${1:-}" in
     --llvm-cov) llvm_cov=1; shift ;;
@@ -83,31 +98,91 @@ while :; do
     --wireclient) wireclient=1; shift ;;
     --db-only) db_only=1; shift ;;
     --dry-run) dry_run=1; shift ;;
+    --workspace-build) workspace_build=1; shift ;;
+    --skip-slow) skip_slow=1; shift ;;
+    --slow-only) slow_only=1; shift ;;
     *) break ;;
   esac
 done
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+SLOW_LIST="${SLOW_LIVE_DB_TESTS:-$ROOT/tools/ci-runners/slow-live-db-tests.txt}"
+slow_expr=""
+slow_crates=()
+if [ $skip_slow -eq 1 ] || [ $slow_only -eq 1 ]; then
+  if [ $wireclient -eq 1 ] || [ $llvm_cov -eq 1 ]; then
+    echo "test-live-db: --skip-slow and --slow-only do not apply to --wireclient or --llvm-cov" >&2
+    exit 2
+  fi
+  if [ $slow_only -eq 1 ]; then
+    if [ $skip_slow -eq 1 ] || [ $workspace_build -eq 1 ] || [ $db_only -eq 1 ]; then
+      echo "test-live-db: --slow-only does not combine with --skip-slow, --workspace-build or --db-only" >&2
+      exit 2
+    fi
+  fi
+  if [ ! -f "$SLOW_LIST" ]; then
+    echo "test-live-db: no slow list at $SLOW_LIST" >&2
+    exit 2
+  fi
+  while read -r crate name rest; do
+    case "$crate" in ''|'#'*) continue ;; esac
+    if [ -z "$name" ] || [ -n "$rest" ]; then
+      echo "test-live-db: bad line in $SLOW_LIST: $crate $name $rest" >&2
+      exit 2
+    fi
+    slow_expr="${slow_expr:+$slow_expr | }(package(=$crate) & test(=$name))"
+    case " ${slow_crates[*]-} " in *" $crate "*) ;; *) slow_crates+=("$crate") ;; esac
+  done < <(tr -d '\r' < "$SLOW_LIST")
+  if [ -z "$slow_expr" ]; then
+    if [ $slow_only -eq 1 ]; then
+      echo "test-live-db: --slow-only: the slow list is empty; nothing to run" >&2
+      exit 0
+    fi
+    echo "test-live-db: --skip-slow: the slow list is empty; skipping nothing" >&2
+  fi
+fi
 
 packages=()
-for crate in "${LIVE_DB_CRATES[@]}"; do
-  packages+=(-p "$crate")
-done
+if [ $slow_only -eq 1 ]; then
+  for crate in "${slow_crates[@]}"; do packages+=(-p "$crate"); done
+else
+  for crate in "${LIVE_DB_CRATES[@]}"; do
+    packages+=(-p "$crate")
+  done
+fi
 if [ $llvm_cov -eq 1 ]; then
   nextest=(cargo llvm-cov --no-report nextest)
 else
   nextest=(cargo nextest run)
 fi
-if [ $wireclient -eq 1 ]; then
-  nextest+=(--profile=wireclient-e2e -p cimmeria-wireclient --test it)
-else
-  nextest+=(--profile=ci-live-db "${packages[@]}" --lib)
-fi
 filter=()
-if [ $db_only -eq 1 ]; then
-  if [ $wireclient -eq 1 ]; then
-    echo "test-live-db: --db-only does not apply to --wireclient" >&2
+if [ $wireclient -eq 1 ]; then
+  if [ $db_only -eq 1 ] || [ $workspace_build -eq 1 ]; then
+    echo "test-live-db: --db-only and --workspace-build do not apply to --wireclient" >&2
     exit 2
   fi
-  filter=(-E 'test(~live_db)')
+  nextest+=(--profile=wireclient-e2e -p cimmeria-wireclient --test it)
+elif [ $workspace_build -eq 1 ]; then
+  if [ $llvm_cov -eq 1 ] || [ -z "${WORKSPACE_EXCLUDES:-}" ]; then
+    echo "test-live-db: --workspace-build needs WORKSPACE_EXCLUDES (test.yml's env) and no --llvm-cov" >&2
+    exit 2
+  fi
+  sel=""
+  for crate in "${LIVE_DB_CRATES[@]}"; do sel="${sel:+$sel | }package(=$crate)"; done
+  expr="kind(lib) & ($sel)"
+  if [ $db_only -eq 1 ]; then expr="$expr & test(~live_db)"; fi
+  # WORKSPACE_EXCLUDES is a word list ("--exclude a --exclude b"), split as test.yml splits it.
+  # shellcheck disable=SC2206
+  nextest+=(--profile=ci-live-db --workspace $WORKSPACE_EXCLUDES)
+  filter=(-E "$expr")
+else
+  nextest+=(--profile=ci-live-db "${packages[@]}" --lib)
+  if [ $db_only -eq 1 ]; then filter=(-E 'test(~live_db)'); fi
+fi
+if [ $slow_only -eq 1 ]; then
+  filter=(-E "$slow_expr" --no-tests=fail)
+elif [ $skip_slow -eq 1 ] && [ -n "$slow_expr" ]; then
+  if [ ${#filter[@]} -eq 0 ]; then filter=(-E "not ($slow_expr)"); else filter=(-E "${filter[1]} & not ($slow_expr)"); fi
 fi
 
 if [ $build_only -eq 1 ]; then
@@ -136,7 +211,6 @@ fi
 # `max-threads` in .config/nextest.toml, so the clones and the group cannot drift apart.
 # The database DATABASE_URL names is the template: it must hold the loaded schema, and
 # nothing may be connected to it while it is cloned.
-ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SLOTS="$(sed -nE 's/^live-db = \{ max-threads = ([0-9]+) \}\r?$/\1/p' "$ROOT/.config/nextest.toml" | head -1)"
 if [ -z "$SLOTS" ]; then
   echo "test-live-db: no 'live-db = { max-threads = N }' line in .config/nextest.toml" >&2
