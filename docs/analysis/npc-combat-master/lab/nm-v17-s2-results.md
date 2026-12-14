@@ -3,7 +3,7 @@
 > **Type:** reference (lab results, C19, interim). **Audience:** engineers, the orchestrator, the architect slicing NM-J36. **Updated:** 2026-12-14 (packet NM-J40).
 > **Companions:** [lab-evidence-contract.md](lab-evidence-contract.md) (C19), [nm-v17-raw/s2-raw.md](nm-v17-raw/s2-raw.md) (the evidence), [nm-v17-results.md](nm-v17-results.md) (S1), [../work-packets-ad8-j36.md § 5](../work-packets-ad8-j36.md), [../addendum-8-ledger.md](../addendum-8-ledger.md), [../RESUME.md](../RESUME.md).
 
-**Result in one line.** Part of S2 ran on 2026-12-14 against template 34 only, then the owner put the lab on hold. **No row is PASS.** The server records for the pull and the melee band are complete and consistent; no presentation frame was reviewed, and no packet tap existed (the lab-server MCP was down). C17 stays 0 of 239; no C17 cell is filled.
+**Result in one line.** Part of S2 ran on 2026-12-14 against template 34 only, then the owner put the lab on hold. **No row is PASS.** The server records for the pull and the 2.912 m melee stand are complete and consistent (the 3.0-3.23 m band was not entered); no presentation frame was reviewed, and no packet tap existed (the lab-server MCP was down). C17 stays 0 of 239; no C17 cell is filled.
 
 ## 1. Header
 
