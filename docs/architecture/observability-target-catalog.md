@@ -652,7 +652,8 @@ failing to engage and why" via a single `groupBy=decision_outcome`:
 | `decision_outcome` | Meaning |
 |---|---|
 | `attack_in_place` | In range + LOS + ability ready — NPC fires |
-| `attack_while_walking` | NM-B07b (D-NM7): a ranged-only NPC walking to its cover slot fires while facing its target (in range, LOS, within 15 degrees); it keeps walking and does not turn; the same tick also counts `stay_in_cover` or `move_to_cover` in `npc_ai_decisions_total` |
+| `attack_while_walking` | NM-B07b (D-NM7): a ranged-only NPC walking to its cover slot fires while facing its target (in range, LOS, within 15 degrees); it keeps walking and does not turn. A hybrid (set 4) also fires when `CIMMERIA_HYBRID_WALK_FIRE` is on, its intent is RangedEngage, the chosen ability is AttackRanged and it is outside the client melee window (J26 reach + 0.5 m); a held shot logs DEBUG `walk_fire_held` (NM-J33, D-NM102). The same tick also counts `stay_in_cover` or `move_to_cover` in `npc_ai_decisions_total` |
+| `walk_fire_mode` | NM-J33 (D-NM102): INFO `npc_ai` `event=walk_fire_mode` once per cell start; `enabled` says whether `CIMMERIA_HYBRID_WALK_FIRE` is on (off by default). |
 | `chase` | Out of range / LOS — pathfinding toward target |
 | `no_path` | WARN — pathfinder returned no path (typically: zone missing navmesh). Raised from INFO when it moved onto the throttled `npc_ai.path_fail` target; a stuck NPC is a standing condition, and at INFO it was one row per tick forever |
 | `min_range_backup` | Target inside ability `min_range` — stepping back |
