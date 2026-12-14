@@ -92,6 +92,27 @@ class LoadTests(unittest.TestCase):
         self.assertEqual(deploy.jobs[0].identity, "deploy-key")
         self.assertEqual(token.jobs[0].identity, "token")
 
+    def test_permissions_forms(self):
+        step = "    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n"
+        files = {
+            "a.yml": (
+                "on: push\npermissions: write-all\njobs:\n"
+                f"  plain:\n{step}"
+                f"  mapped:\n    permissions:\n      contents: read\n{step}"
+                f"  scalar:\n    permissions: read-all\n{step}"
+            ),
+            "b.yml": f"on: push\njobs:\n  go:\n{step}",
+            "c.yml": f"on: push\npermissions: {{}}\njobs:\n  go:\n{step}",
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _write_root(root, files, None)
+            a, b, c = lg.load_dir(root)[0]
+        self.assertEqual(a.permissions, "write-all")
+        self.assertEqual([job.permissions for job in a.jobs], [None, {"contents": "read"}, "read-all"])
+        self.assertIsNone(b.permissions)
+        self.assertEqual(c.permissions, {})
+
 
 class EdgeTests(unittest.TestCase):
     """Edge building from triggers, emits and guards."""
