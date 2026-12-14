@@ -35,7 +35,7 @@ ORIGINAL CLIENT VERIFIED (code and data, not seen live), `re/jaffa-weapon-mode.m
 
 - **Host:** windows. **Agent:** packet-coder. **Wave:** J3b (harness, before the S1 rerun). **Status:** Ready. **Depends:** none (J32 #2347 is merged). **PR:** one PR; merge any time before the next lab session.
 - **Worktree:** `pwsh tools/build-lane/mk-worktree.ps1 npc-combat-master/j3-j39 nm-j39` (ops creates it from `origin/main`). **Commit subject:** `test(debug-area): ranged-side, flip-band and turn-ring player stops for the V17 rerun (NM-J39, D-NM118)`.
-- **Goal.** S1 showed that walking does not work in the lab (chat keeps focus; `client_move_to` fails), so every later session drives by teleport only. The rerun needs, besides J32's 2 m and 15 m stops: a stop 0.5 m outside reach on the ranged side, a stop inside template 34's 3.0-3.23 m band, and a ring of stops round each Staff Jaffa at fixed bearings so a teleport makes the NPC turn by 30, 45, 90, 135 and 180 degrees (L09).
+- **Goal.** S1 showed that walking does not work in the lab (chat keeps focus; `client_move_to` fails), so every later session drives by teleport only. The rerun needs, besides J32's 2 m and 15 m stops: a stop 0.5 m outside reach on the ranged side, a stop inside template 34's 3.0-3.23 m band, and a ring of stops round 14303, 14304 and 14305 (not 14361: it has no 8 m ring, D-NM118 amendment 1) at fixed bearings so a teleport makes the NPC turn by 30, 45, 90, 135 and 180 degrees (L09).
 
 **Rules (packet-coder skips CLAUDE.md; these are the ones that apply):**
 
@@ -63,7 +63,7 @@ ORIGINAL CLIENT VERIFIED (code and data, not seen live), `re/jaffa-weapon-mode.m
 2. `docs/analysis/npc-combat-master/debug-area/spawn-registry.md`: after the table "J3 player stops (NM-J32)", a section `## J3 rerun stops (NM-J39)` with the line "TEST ONLY / NOT TESTED LIVE. From the `j3_stops` test (`--no-capture`); ARCHITECT RULING D-NM118." and one table, columns `Spawn | Template | Stop | .gotolocation | Before the pull`: four 3.5 m rows, one 3.12 m row (14361), and six turn-ring rows per spawn (`ring +0` ... `ring +180`, base and sign in the Stop cell). Copy the values from the test output; `.despawn` partner as in the J32 table.
 
 - **Test type:** unit, file-based (navmesh and occluder), as J32. **Revert proof:** in `stop_at`, drop the `partner_of` exclusion; the new test panics `no stop for spawn 14303 at 3.5 m` (14304 is 10 m away, inside its own aggro reach). Restore and rerun green.
-- **Stop:** a spawn has no 3.5 m stop, no 3.12 m stop or no ring → return `blocked` with the spawn, the distance and the bearings tried. Do not change the radius, the offsets or a seed; the architect re-rules.
+- **Stop:** a spawn has no 3.5 m stop, no 3.12 m stop or no ring (rings for 14303-14305 only) → return `blocked` with the spawn, the distance and the bearings tried. Do not change the radius, the offsets or a seed; the architect re-rules.
 
 ## 4. Rerun plan (NM-J34 sessions; the orchestrator briefs Haiku lab-drivers)
 
@@ -99,7 +99,7 @@ Every session: the owner's fresh yes and a lease (OD-9), a fresh server start, J
 
 ### 4.3 S2 (34 at 14361; 1381 at 14304, 14303 despawned)
 
-J3 § 5.4 rows L04, L05, L09, L10, L11, plus L00, L01 (method 22 = **3** for both; 34's 3.23 m rounds to 3) and the L02 burst for 34. Added for CB-1: at the 14361 stop at 3.12 m, 10 launches; the server should swing 710 (inside 3.23 m) while `0x3D1` reads 2 (StaffRanged); take a frame per swing. L09 by teleport round the ring: base, +30, base, +45, base, +90, base, +135, base, +180, a frame burst (M8) on each teleport, with M1 yaw rows, M2 tap arrival times and M7 `pre_turn_hold` rows (the facing gate should now fire, since the player lands behind the NPC's aim). M3 from `pawn+0xEC` per the J38 recipe.
+J3 § 5.4 rows L04, L05, L09, L10, L11, plus L00, L01 (method 22 = **3** for both; 34's 3.23 m rounds to 3) and the L02 burst for 34. Added for CB-1: at the 14361 stop at 3.12 m, 10 launches; the server should swing 710 (inside 3.23 m) while `0x3D1` reads 2 (StaffRanged); take a frame per swing. L09 by teleport round the 14304 ring (14303 despawned; 34 has no ring): base, +30, base, +45, base, +90, base, +135, base, +180, a frame burst (M8) on each teleport, with M1 yaw rows, M2 tap arrival times and M7 `pre_turn_hold` rows (the facing gate should now fire, since the player lands behind the NPC's aim). M3 from `pawn+0xEC` per the J38 recipe.
 
 ### 4.4 S3 (switch on: `CIMMERIA_HYBRID_WALK_FIRE=1`)
 
