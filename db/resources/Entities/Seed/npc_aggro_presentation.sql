@@ -100,3 +100,5 @@ INSERT INTO npc_aggro_presentation (template_id, event_set_id, event_id) VALUES 
 INSERT INTO npc_aggro_presentation (template_id, event_set_id, event_id) VALUES (1343, 792, 1001);
 INSERT INTO npc_aggro_presentation (template_id, event_set_id, event_id) VALUES (1380, 792, 1001);
 INSERT INTO npc_aggro_presentation (template_id, event_set_id, event_id) VALUES (1381, 792, 1001);
+INSERT INTO npc_aggro_presentation (template_id, event_set_id, event_id) VALUES (1382, 792, 1001);
+INSERT INTO npc_aggro_presentation (template_id, event_set_id, event_id) VALUES (1383, 792, 1001);

@@ -274,3 +274,108 @@ LIVE.
   (D-NM106). The original server's assignment is unknown.
 - The Zat tooltip versus effect disagreement (item 1414 against effect
   1698, historical-evidence row 23): not examined here.
+
+## Historical use (NM-J55)
+
+Docs-only packet for D-NM106 (OWNER DECISION, 2026-12-12: Zat only with
+historical evidence, or a justified role with complete variants; no Cannon
+without a model and correct attacks). It reads the repo's docs, seeds and
+agent memory only. No client file was opened for this section: the client
+facts below are the ORIGINAL CLIENT VERIFIED results of § 1-§ 7 above (their
+SHA-256 table is under Sources), the audio results of NM-J18, and the repo
+documents named per row. No live client, no x64dbg, no lab. Nothing here was
+tested in game (NOT TESTED LIVE).
+
+### Verdict in one paragraph
+
+No original Jaffa NPC template, spawn or ability set that survives in the
+repo used a Zat or a Cannon. The only historical statements about the Zat
+are a design interview line (what a Zat is, not who carried it) and the
+player item catalogue. The Cannon exists as 25 player items with no visual
+component and 5 `WP-Jaffa` components of which four have no mesh. So there
+is no historical basis to give either weapon to a Jaffa template; a Zat
+needs the "justified role" route of D-NM106, and the Cannon fails the
+"model and attacks" test on every variant.
+
+### 1. What was searched and what turned up
+
+| Question | Where looked | Result | Label |
+|---|---|---|---|
+| Does any entity template carry a `WP_Zat_*` or `WP_JaffaCannon_*` component? | every `db/resources/Entities/Seed/*.sql` (text search for `WP_Zat`, `WP_JaffaCannon`, `Cannon`) | 0 hits. Templates 82, 92, 143, 144 and 189 carry none (NM-J15 § 6). The only Jaffa weapon components in templates are `WP_Staff_*` (staff 4A, added by NM-C-wave RECONSTRUCTED rows, `entity_templates.sql` lines 384 and 395: "no recovered source row carries it") | CURRENT CIMMERIA IMPLEMENTATION; the seed is Project Giza's reconstruction, not the original DB |
+| Does any ability set an NPC could use bind a Zat or Cannon ability? | `db/resources/Abilities/Seed/ability_set_abilities.sql` and the `ability_sets*.sql` files, searched for ability ids 1414, 1415, 1698, 1699, 2635, 2636 | 0 hits. NPC staff sets use 584 and 710 | CURRENT CIMMERIA IMPLEMENTATION |
+| Is there a Zat ability at all? | `abilities.sql` | 1414 `Zat Auto Attack` (ranged, single target) and 1415 `Zat Melee AA`, cooldown 2; both are player auto-attacks. Effects 1698 and 1699 per `docs/analysis/npc-combat-v2/weapon-map.md` row `WP-Jaffa.WP_Zat_` (weapon type group 372 = 1414, 1415) | CURRENT CIMMERIA IMPLEMENTATION; weapon-map labels it STRONGLY INFERRED |
+| Zat items | `docs/analysis/npc-combat-v2/weapon-map.md`; `db/resources/Items/Seed/items.sql` | 177 Zat'ni'katel items bind 1414 and 1415. One carries a visual: item 3904 (`WP-Jaffa.WP_Zat_Elec_1A`, a Sonic-damage Zat). The other 176 have a NULL visual | CURRENT CIMMERIA IMPLEMENTATION |
+| Cannon items | `items.sql`; `.claude/agent-memory/combat-systems-advisor/weapon-moniker-requirement.md` | 25 Jaffa Cannon items (ids 6617 to 6655). All 25 have `visual_component` NULL (counted: 25 of 25). They bind the Staff auto attacks 2635 and 2636 and carry an unnamed moniker 1028276165, not `ITEM_Staff` | CURRENT CIMMERIA IMPLEMENTATION |
+| What the shipped client says about weapon kinds | `docs/reverse-engineering/findings/goauld-and-unas-combat-evidence.md` (the `KIS-abilities_human.upk` comment "10 = Zat : 11 = Staff/Cannon") | Zat and Staff/Cannon are two separate weapon-type keys in the ability Kismet. Staff and Cannon share key 11, so the client treats the Cannon as a staff-family weapon | ORIGINAL CLIENT VERIFIED (as recorded in that finding) |
+| Jaffa weapon Kismet | same finding, `KD_WP-Jaffa.upk` row | "Staff and Zat melee only (`JF-*_Staff_Melee_*`, `JF-Hit_Zat_Melee_*`)": that finding lists Zat melee hit objects only. The Zat firing objects (Sing, Tracer, Hit KDs) are NM-J15 § 3, so the client data ships Zat support for the Jaffa body sets; presence in a package is not use by an NPC | ORIGINAL CLIENT VERIFIED (that finding for the melee objects; NM-J15 § 3 for the firing objects) |
+| Developer statements | `registry/historical-evidence.md` row SGW-C02d (line 53) and the claims-table row at line 261 | The zat was described as a short-range, fast-firing sidearm, the staff as slow and heavy. The row says it only directs the search; ability data and projectile scripts decide | EARLIEST LEGACY DATA (statement); it names no NPC or template |
+| Zat audio chain | `registry/historical-evidence.md` rows 22 and 23; `intake-add5.md` | The two Zat item folders of the research package are UNRESOLVED: the FEV event graph and the runtime selection are not established, and the 1414 tooltip disagrees with effect 1698 | UNRESOLVED (never re-checked by this packet) |
+| Original server NPC data (spawn, loot or AI rows naming a Zat or Cannon) | the repo: `docs/`, `db/resources`, `.claude/agent-memory` | none found. The repo holds no original NPC ability or weapon assignment, only the reconstructed seeds | UNRESOLVED |
+
+### 2. Per component: historical use and completeness
+
+Complete means a mesh, a valid socket, Sing and hit objects (§ 6) and sound
+events that resolve (NM-J18 `registry/jaffa-audio-inventory.md` § 2). "Attacks"
+asks whether an attack exists that the weapon could present: for the Zat the
+player auto attacks 1414 and 1415 exist; for the Cannon only the Staff
+attacks 2635 and 2636, 584 and 710 exist.
+
+| Component | Historical use by a Jaffa template | Mesh | Attacks | Sounds | Verdict for D-NM106 |
+|---|---|---|---|---|---|
+| `WP_Zat_Elec_1A` to `5A` (448-452) | none found | `JM_Ven_Zat00` | 1414, 1415 exist; no NPC set binds them | `zat_elec_*` events resolve (NM-J18) | complete, no historical use; justified-role route only |
+| `WP_Zat_Fire_1A` (453) | none found | `JF-ZatGun_00` | as above | resolve | empty socket (§ 7 item 1): NOT complete until checked in game |
+| `WP_Zat_Fire_2A` to `5A` | none found | `JF-ZatGun_00` | as above | resolve | complete, no historical use |
+| `WP_Zat_Ice_*`, `Plasma_*`, `Radiation_*` | none found | `JM_Ven_Zat00` | as above | resolve | complete, no historical use; Radiation 2A (474) lacks the melee animation object (§ 7 item 2) |
+| `WP_Zat_Sonic_*` | none found | `JF-ZatGun_00` | as above | resolve | complete; item 3904 is the one player item that uses a Zat component (Sonic damage, Elec component) |
+| `WP_Zat_Melee_*` | none found | `JM_Bat_Zat00` | as above (melee) | resolve | complete, a Zat used as a club; no historical use |
+| `WP_JaffaCannon_1A` (408) | none found; no Cannon item carries a visual either | staff mesh `JF-StaffWeapon_01` (renders as a staff) | Staff attacks only | `cannon_plasma_1a/hand/chargeASR` has no FMOD event (NM-J18) | not complete: no distinct model, charge sound missing |
+| `WP_JaffaCannon_2A` to `5A` (409-412) | none found | none (`SkeletalMesh = None`) | Staff attacks only | `chargeASR` missing | not complete: no mesh |
+
+All labels in the "Mesh", "Sounds" columns are ORIGINAL CLIENT VERIFIED via
+the sections above and NM-J18; "no historical use" is a negative result over
+the repo only (UNRESOLVED beyond it, see 'What this section did not check' below).
+
+### 3. What this means for the owner decision (D-NM106)
+
+Recommendation, labelled RECONSTRUCTED (a proposal, not a finding; the owner
+decides in batch 4 after NM-J56):
+
+1. **Cannon: do not assign.** No variant has both a model and attacks that
+   are its own. 1A is a staff mesh; 2A-5A have no mesh; the Cannon items
+   reuse the Staff attacks and have no visual. This is the "no Cannon
+   without a model and correct attacks" rule of D-NM106, failed on every
+   variant. Re-opening it needs a recovered or authored model and a
+   Cannon attack design, both outside this packet.
+2. **Zat: no historical route.** Nothing shows the original game gave a Jaffa
+   NPC a Zat, so the first branch of D-NM106 ("historical evidence") is not met.
+3. **Zat: the justified-role route is open but optional.** If the owner wants
+   one, the complete variants are the 33 of § 6 (every Zat except Fire 1A and
+   Radiation 2A). Radiation 2A also qualifies for a ranged-only role (34 in all); Fire 1A needs an in-game socket check first. Assign by element, not by letter
+   (NM-J15 Q7 and Q8). The developer statement (short-range, fast, sidearm)
+   suggests a ranged-light role, but it is a design hint, not evidence of a
+   template (SGW-C02d). A role needs, at minimum: an NPC ability set that
+   binds a Zat attack (none does today), a projectile-travel row (only the
+   staff 584 has one, `npc_projectile_travel.sql`), a presentation row, and
+   the audio chain of rows 22 and 23 resolved. Those are J56 and J63 inputs,
+   not done here.
+4. **Whatever the choice, flag it as RECONSTRUCTED** in the registry and the seed
+   comment, as for the staff on 189 (D-NM110).
+
+### 4. What this section did not check
+
+- The original server's own NPC, spawn, loot and ability data: not in the
+  repo, so a Zat or Cannon NPC assignment there cannot be excluded (UNRESOLVED).
+  Absence in the seeds is evidence only against the reconstruction.
+- Loot tables and item drops that name a Zat: not searched. A Jaffa dropping a
+  Zat item is a loot question, not a wielded-weapon question.
+- Player-side Zat and Cannon behaviour: not searched beyond the item and
+  ability rows above.
+- The Goauld and Human body sets, whether the Zat sockets exist there (§ "What
+  this does not settle").
+- Whether the Zat sounds and the 1414 tooltip against effect 1698 disagreement
+  hold in the original FEV graph (rows 22 and 23 stay UNRESOLVED).
+- Anything on screen or audible: NOT TESTED LIVE. The client copy was not
+  re-read; no client byte, image, audio or string dump is added to git.
+
+Feeds: owner batch 4 (D-NM106, with D-NM105 kits from NM-J56). Registry rows
+22 and 23 of `registry/historical-evidence.md` stay as they are.

@@ -35,11 +35,11 @@ many tests also updates the catalogue.
 
 | Metric | Count |
 |---|---:|
-| Tests (`#[test]` / `#[tokio::test]`) | 18,444 |
-| Files with tests | 3,079 |
-| Gated in CI (every crate but CI's exclude list) | 15,486 |
-| Live-DB tests (`require_db_or_skip!` in the body) | 3,025 |
-| Inventory threshold (5% of the tests) | 922 |
+| Tests (`#[test]` / `#[tokio::test]`) | 18,481 |
+| Files with tests | 3,086 |
+| Gated in CI (every crate but CI's exclude list) | 15,523 |
+| Live-DB tests (`require_db_or_skip!` in the body) | 3,026 |
+| Inventory threshold (5% of the tests) | 924 |
 
 <!-- /gen:tests-totals -->
 
@@ -88,10 +88,10 @@ with no file in this directory yet.
 | `crates/lab` | `cimmeria-lab` | 1,957 | 280 | 0 | no | none |
 | `crates/cell-content` | `cimmeria-cell-content` | 1,696 | 287 | 1,229 | yes | none |
 | `crates/lab-cli` | `cimmeria-lab-cli` | 1,202 | 108 | 0 | yes | none |
-| `crates/cell-combat` | `cimmeria-cell-combat` | 1,167 | 206 | 58 | yes | none |
-| `crates/cell` | `cimmeria-cell` | 1,028 | 265 | 225 | yes | none |
+| `crates/cell-combat` | `cimmeria-cell-combat` | 1,199 | 211 | 58 | yes | none |
+| `crates/cell` | `cimmeria-cell` | 1,029 | 266 | 225 | yes | none |
 | `crates/client-telemetry` | `cimmeria-client-telemetry` | 883 | 157 | 0 | no | none |
-| `crates/cell-world` | `cimmeria-cell-world` | 810 | 149 | 94 | yes | none |
+| `crates/cell-world` | `cimmeria-cell-world` | 811 | 150 | 94 | yes | none |
 | `crates/base-methods` | `cimmeria-base-methods` | 685 | 149 | 481 | yes | none |
 | `crates/base-session` | `cimmeria-base-session` | 587 | 100 | 213 | yes | none |
 | `crates/cell-console` | `cimmeria-cell-console` | 581 | 96 | 1 | yes | none |
@@ -103,10 +103,10 @@ with no file in this directory yet.
 | `crates/mercury` | `cimmeria-mercury` | 378 | 61 | 0 | yes | [mercury.md](mercury.md) |
 | `crates/cell-methods` | `cimmeria-cell-methods` | 347 | 60 | 24 | yes | none |
 | `crates/content-engine` | `cimmeria-content-engine` | 338 | 37 | 1 | yes | [content-engine.md](content-engine.md) |
-| `crates/wire` | `cimmeria-wire` | 326 | 60 | 0 | yes | none |
+| `crates/wire` | `cimmeria-wire` | 328 | 60 | 0 | yes | none |
 | `crates/base-crafting` | `cimmeria-base-crafting` | 323 | 59 | 142 | yes | none |
 | `crates/base-world-entry` | `cimmeria-base-world-entry` | 320 | 78 | 60 | yes | none |
-| `crates/cell-catalog` | `cimmeria-cell-catalog` | 315 | 86 | 212 | yes | none |
+| `crates/cell-catalog` | `cimmeria-cell-catalog` | 316 | 86 | 213 | yes | none |
 | `crates/base` | `cimmeria-base` | 306 | 63 | 20 | yes | none |
 | `crates/resources` | `cimmeria-resources` | 306 | 52 | 3 | yes | none |
 | `crates/identity` | `cimmeria-identity` | 248 | 51 | 106 | yes | none |

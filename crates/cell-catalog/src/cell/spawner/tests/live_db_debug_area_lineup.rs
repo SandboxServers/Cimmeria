@@ -14,6 +14,7 @@
 //!   character body set no template uses has a dressed one, so a template
 //!   added later with a new look fails here until it gets a lineup row (the
 //!   guard counts looks, not templates);
+//! * the one exemption is a named, id-pinned debug clone (D-NM116);
 //! * the block holds each look once, 161 actors, each with one spawn;
 //! * every actor is a display copy only: no event set, loot, dialog,
 //!   interactions, patrol, wander or radius overrides, and nothing anywhere
@@ -52,6 +53,20 @@ mod live_db {
     /// Tag prefix (D-DA6); the rest is the source template id, or
     /// `NoTemplate_<body set>`.
     const TAG: &str = "DebugArea_VisualLineup_";
+    /// Templates whose look deliberately has no lineup actor (D-NM116). Only a
+    /// debug-only, RECONSTRUCTED test clone may be listed: a component
+    /// combination no original template wears, which the lineup's scope
+    /// excludes. Each entry must still lack an actor, carry a
+    /// `DebugArea J3 TEST` name and sit in the Z12 reference block 1380-1389;
+    /// `debug_area_lineup_live_db_every_look_has_an_actor` fails otherwise.
+    const NO_ACTOR_EXEMPT: &[(i32, &str)] = &[(
+        1382,
+        "NM-J31 (D-NM112, D-NM116): RECONSTRUCTED debug-only female Staff Jaffa; \
+         BS_JaffaFemale with WP_Staff_Plasma_4A is not an original appearance",
+    )];
+    /// The Z12 combat reference block an exempt template must sit in.
+    const EXEMPT_BLOCK: (i32, i32) = (1380, 1389);
+    const EXEMPT_NAME_PREFIX: &str = "DebugArea J3 TEST";
 
     /// `$query` behind a `look` CTE: each template's look, comparable across
     /// rows: body set, components as a sorted set, the two colours, skin tint
@@ -79,7 +94,9 @@ mod live_db {
     /// outside the block uses has one dressed actor. This is the guard that
     /// fails when a template with a new look is added without a lineup row.
     /// Revert proof: delete any lineup template row from the seed and this
-    /// names every template with that look.
+    /// names every template with that look. Templates in [`NO_ACTOR_EXEMPT`]
+    /// (D-NM116) are skipped, and the test fails if an entry stops being
+    /// lookless or is not a J3 TEST debug clone.
     #[tokio::test]
     async fn debug_area_lineup_live_db_every_look_has_an_actor() {
         let pool = require_db_or_skip!();
@@ -99,12 +116,34 @@ mod live_db {
         .fetch_all(&pool)
         .await
         .expect("look query must succeed");
+        let (exempt_hit, unexempted): (Vec<_>, Vec<_>) = missing
+            .into_iter()
+            .partition(|(id, _)| NO_ACTOR_EXEMPT.iter().any(|(e, _)| e == id));
         assert!(
-            missing.is_empty(),
+            unexempted.is_empty(),
             "templates whose look has no lineup actor (add one to \
              entity_templates_debug_area_lineup.sql and a spawn to \
-             spawnlist_debug_area_lineup.sql): {missing:?}"
+             spawnlist_debug_area_lineup.sql): {unexempted:?}"
         );
+        // The raw query must still see every exempt template as lookless, so
+        // the list cannot outlive its reason or grow past real needs.
+        let listed: BTreeSet<i32> = NO_ACTOR_EXEMPT.iter().map(|(id, _)| *id).collect();
+        let found: BTreeSet<i32> = exempt_hit.iter().map(|(id, _)| *id).collect();
+        assert_eq!(
+            listed, found,
+            "stale lineup exemption: listed template now has an actor or is gone; \
+             remove it from NO_ACTOR_EXEMPT: listed {listed:?} found {found:?}"
+        );
+        for (id, reason) in NO_ACTOR_EXEMPT {
+            assert!(!reason.is_empty(), "exemption {id} needs a reason");
+        }
+        for (id, name) in &exempt_hit {
+            assert!(
+                name.starts_with(EXEMPT_NAME_PREFIX)
+                    && (EXEMPT_BLOCK.0..=EXEMPT_BLOCK.1).contains(id),
+                "only J3 TEST debug clones in 1380-1389 may be exempt: {id} {name}"
+            );
+        }
 
         let bare: Vec<(String,)> = sqlx::query_as(
             "SELECT b.body_set FROM resources.body_sets b \

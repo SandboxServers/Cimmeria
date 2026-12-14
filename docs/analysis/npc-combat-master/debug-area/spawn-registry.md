@@ -67,7 +67,7 @@ Fight 1 is the NID squad against the Praxis squad. Fight 2 is the Green and Yell
 
 The two respawn targets are seeded neutral (`aggression_override` 3) and do not aggro.
 
-### Z12 combat reference (spawns 14300-14304)
+### Z12 combat reference (spawns 14300-14306)
 
 | Spawn | Tag | Template | x | y | z | Heading | r | Respawn | Teleport |
 |---|---|---|---|---|---|---|---|---|---|
@@ -76,6 +76,8 @@ The two respawn targets are seeded neutral (`aggression_override` 3) and do not 
 | 14302 | DebugArea_Ref_ScavDog | 76 ScavDog | 90 | 5.41 | -905 | 1.5708 | 18* | 20 | `stop 5: .gotolocation DebugArea 70 9.56 -920` |
 | 14303 | DebugArea_Ref_JaffaGuard | 1380 Praxis Jaffa Guard | 40 | 5.38 | -890 | 1.5708 | 28 | 20 | `stop 6: .gotolocation DebugArea 75 5.19 -885` |
 | 14304 | DebugArea_Ref_JaffaLieutenant | 1381 Praxis Jaffa Lieutenant | 40 | 5.25 | -900 | 1.5708 | 28 | 20 | `stop 6: .gotolocation DebugArea 75 5.19 -885` |
+| 14305 | DebugArea_J3_StaffF | 1382 J3 TEST Staff Jaffa Female (debug clone, D-NM112) | 175 | 18.13 | -1025 | 1.5708 | 28 | 20 | - |
+| 14306 | DebugArea_J3_StaffCover | 1383 J3 TEST Staff Jaffa Cover (walk-fire fixture, D-NM113) | 170 | -6.90 | -725 | 1.5708 | 28 | 20 | - |
 
 ### Z13 creatures (spawn 14320; 14321 removed, D-NM12)
 
@@ -144,7 +146,7 @@ A pair is flagged when the two aggro circles intersect on the XZ plane: distance
 - Z6 Green with Yellow: 13610-13612, 13610-13613, 13611-13612, 13611-13613.
 - Z8 riflemen: 13620-13621, 13620-13622, 13621-13622.
 - Z9 operatives: 13630-13631, 13630-13632, 13630-13633, 13631-13632, 13631-13633, 13632-13633. Z9 respawn targets (neutral, do not aggro): 13640-13641 (12 u apart, radii 18 + 18).
-- Z12 reference: 14303-14304.
+- Z12 reference: 14303-14306.
 - Z4 yard hostiles: 13210-13211, 13210-13212, 13211-13212.
 - Z5 slope assist trio: 13243-13244.
 
@@ -160,3 +162,22 @@ NM-F04 applied the layout plan's two moves (14301 to the plaza, 14302 5 m south)
 - Base templates with no `aggro_radius` value (4, 24, 34, 35, 69-82, 211, and the slope templates 1340-1341) use the 18 u default. Template 24 (NID Guard) sets `assist_radius` 26 (the radius at which it joins a fight, seed comment citing D-NA09 UAT tuning), not an aggro radius; rows 14300 and 13211 therefore use 18 u. This is STRONGLY INFERRED and not verified in a live fight.
 - `set_name` is NULL on all rows, so the zone column is taken from the file and the spawn range.
 - No live fight was run; all results are TEST ONLY / NOT TESTED LIVE.
+
+## J3 player stops (NM-J32)
+
+TEST ONLY / NOT TESTED LIVE. Stops come from the `j3_stops` test (`--no-capture` prints the `.gotolocation` lines); the table is filled from that output. The pair 14303/14304 is one station 10 m apart; each ignores the other in the stop rule (D-NM117), so the partner is despawned first (`.despawn` outliving the 20 s respawn is NOT TESTED LIVE).
+
+| Spawn | Template | Distance | `.gotolocation` | Before the pull |
+|---|---|---|---|---|
+| 14303 | 1380 | 2 m | `.gotolocation DebugArea 40 5.09 -888` | `.despawn` 14304 (D-NM117) |
+| 14303 | 1380 | 15 m | `.gotolocation DebugArea 40 5.36 -875` | `.despawn` 14304 (D-NM117) |
+| 14304 | 1381 | 2 m | `.gotolocation DebugArea 40 5.19 -898` | `.despawn` 14303 (D-NM117) |
+| 14304 | 1381 | 15 m | `.gotolocation DebugArea 40 4.97 -885` | `.despawn` 14303 (D-NM117) |
+| 14305 | 1382 | 2 m | `.gotolocation DebugArea 175 18.05 -1023` | none |
+| 14305 | 1382 | 15 m | `.gotolocation DebugArea 175 16.33 -1010` | none |
+| 14306 | 1383 | 2 m | `.gotolocation DebugArea 170 -6.95 -723` | none |
+| 14306 | 1383 | 15 m | `.gotolocation DebugArea 170 -7.01 -710` | none |
+| 14361 | 34 | 2 m | `.gotolocation DebugArea 150 5.66 -878` | none |
+| 14361 | 34 | 15 m | `.gotolocation DebugArea 160.61 3.15 -869.39` | none |
+| 14363 | 82 | 2 m | `.gotolocation DebugArea 10 5.20 -848` | none |
+| 14363 | 82 | 15 m | `.gotolocation DebugArea 25 5.19 -850` | none |

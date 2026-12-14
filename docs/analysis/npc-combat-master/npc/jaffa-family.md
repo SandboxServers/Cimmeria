@@ -128,6 +128,28 @@ Why the UAT saw sound and no bolt: the bolt emitter reads variable `pfxDart`, wh
 - **Templates:** 99 Ra Jaffa, 142 Ra Jaffa 2, 143 Ra's Officer (name 8920), 144 Ra's Jaffa (name 7455). Source `audit/jaffa-set390.md` lines 361-392.
 - **Abilities and ranged attack:** 733, melee, no bolt. An officer fighting with fists, while the V4 Ra rank-and-file carry staffs, is a possible assignment defect; no defect is filed in `registry/roster-defects-jaffa-set390.md` for it. UNRESOLVED; C15 not searched exhaustively.
 
+### V9 verdict for 143 and 144 (NM-J52, D-NM110)
+
+Docs-only classification. Evidence read: the seeds, the registry and audit docs named below. Not checked: the local client copy (no client file was opened), Ghidra, the lab, the live client, and an exhaustive sweep of mission and dialog seeds for a kill-target or script reference to templates 143 and 144.
+
+| Fact | Label | Source |
+|---|---|---|
+| Both templates exist in the original-derived template seed with name text (143 name 8920, 144 name 7455), `AR_J_Ra` armour, no weapon component, ability set 390, faction 10 | EARLIEST LEGACY DATA | `db/resources/Entities/Seed/entity_templates.sql` lines 328 and 340; [audit/jaffa-set390.md](../audit/jaffa-set390.md) line 363 |
+| Their only placements are spawns 13363 and 13364, world 1300 Debug Area enemy gallery, `aggression_override` 3 (neutral), respawn 20 s. No other spawn row references either template | CURRENT CIMMERIA IMPLEMENTATION | `db/resources/Worlds/Seed/spawnlist_debug_area_npcs.sql` lines 121-122; a seed-wide search of `db/resources` for `template_id` 143 and 144 found these two rows only |
+| The gallery places every faction-10 template by rule (D-DA9), so a placement there says nothing about retail use | CURRENT CIMMERIA IMPLEMENTATION | header of `spawnlist_debug_area_npcs.sql`; [debug-area README](../../debug-area/README.md) D-DA9 |
+| 144 shares name text 7455 with 203 "Ra's Jaffa Infiltrator", a staffed set-4 hostile enemy that the roster ties to the mission 1343 kill wave | EARLIEST LEGACY DATA | [registry/jaffa-roster-a.md](../registry/jaffa-roster-a.md) lines 58 and 96 |
+| 143 and 144 differ from 99 only by name text (and 143's `RH101` head); 144 matches 99 part for part; the original data gives all four the same missing weapon | EARLIEST LEGACY DATA | [audit/jaffa-set390.md](../audit/jaffa-set390.md) line 363 |
+| No source links a template id to a kit; the officer name does not prove a different attack | UNRESOLVED | [re/jaffa-unarmed-variants.md](../re/jaffa-unarmed-variants.md) § 4 |
+
+Verdicts (RECONSTRUCTED from the table; the evidence cannot separate the options with certainty):
+
+| Template | Verdict | Reason |
+|---|---|---|
+| 143 Ra's Officer | `genuine reference` | The row is original data, unarmed in the original, and no source says the officer was ever armed or fought. Preserve as is: set 390, no weapon, name 8920. D-NM110 recommends keeping today's look and labelling it (`addendum-8-gate.md` line 118) |
+| 144 Ra's Jaffa | `genuine reference` | Same: the unarmed row is original data. Its shared name text with staffed 203 is a hint, not proof, that retail armed this name; the staffed form already exists as 203 |
+
+Counter-evidence, so the owner can override: the only placements are test spawns, no spawn outside the test layout places either template (mission and dialog references were not searched exhaustively), and Ra rank-and-file carry staffs. If the owner wants them as soldiers, that is a new authored assignment (RECONSTRUCTED, set 4 plus the Praxis staff component as 189 gets in NM-J51), not a restoration. Consequence: NM-J53 is skipped for both templates unless the owner overrides this verdict. The open item 6 below stays open as an owner choice, not a defect.
+
 ## V10 Debug Area behaviour rows (set 390)
 
 - **Templates:** 1340 DebugArea - Patroller; 1342 Leash test (leash 15, aggro 12); 1343 Assist trio (aggro 6, assist 10). Source `audit/jaffa-set390.md` lines 393-417. CURRENT CIMMERIA IMPLEMENTATION (test layout, world 1300).

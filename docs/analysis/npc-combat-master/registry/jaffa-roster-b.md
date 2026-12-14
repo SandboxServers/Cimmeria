@@ -114,6 +114,8 @@ Group facts: as V7, with `AR_J_Ra` parts. Spawns in `sp_npcs` (13357 is line 115
 | 143 | Ra's Officer | 8920 | `et:328` | 13363 | officer | [L118](npc-completion.md) |
 | 144 | Ra's Jaffa | 7455 | `et:340` | 13364 | soldier | [L119](npc-completion.md) |
 
+NM-J52 verdict (D-NM110, RECONSTRUCTED, [jaffa-family.md V9](../npc/jaffa-family.md#v9-verdict-for-143-and-144-nm-j52-d-nm110)): 143 `genuine reference` and 144 `genuine reference`; both preserved as is (set 390, no weapon), and NM-J53 is skipped for both unless the owner overrides. Only placements are the Debug Area test spawns 13363 and 13364.
+
 143 fighting with fists may be an assignment defect, not filed ([jaffa-family.md](../npc/jaffa-family.md) open item 6); its other attack is UNRESOLVED ([roster-defects-jaffa-set390.md](roster-defects-jaffa-set390.md) line 239). 144 shares `name_id` 7455 with lineup 1490 "Ra's Jaffa Infiltrator", which carries a staff (§ 7).
 
 ## 5. V10: Debug Area behaviour templates, set 390
@@ -123,6 +125,8 @@ Group facts: `et_npcs`; male `BS_JaffaMale`; faction 10, level 1, class mob; set
 - Category: Debug clone (PROPOSAL; these are Cimmeria test fixtures, not original content).
 - Profile: `JP-unarmed-male` (PROPOSAL, follows the kit).
 - Behaviour values come from [jaffa-family.md](../npc/jaffa-family.md) V10 (CURRENT CIMMERIA IMPLEMENTATION).
+- 1382 DebugArea J3 TEST Staff Jaffa Female (spawn 14305): Category: Debug clone (NM-J31, D-NM112); not a C17 row. Exempt from the lineup look guard (D-NM116).
+- 1383 DebugArea J3 TEST Staff Jaffa Cover (spawn 14306): Category: Debug clone (NM-J31, D-NM112); not a C17 row.
 
 | Id | Name | Armour | name_id | Seed | Spawns | Test role | C17 |
 |---|---|---|---|---|---|---|---|

@@ -24,7 +24,11 @@ class WorkflowPolicy(unittest.TestCase):
         jobs = workflow("test.yml")["jobs"]
         contracts = jobs["contracts"]
         self.assertEqual(contracts["needs"], "changes")
-        self.assertEqual(contracts["if"], jobs["build-and-test"]["if"])
+        self.assertEqual(contracts["if"], "needs.changes.outputs.py_only == 'true' || "
+                         "needs.changes.outputs.contracts == 'true' || ("
+                         + jobs["build-and-test"]["if"] + ")")
+        for job in ["fmt", "clippy", "build-and-test"]:
+            self.assertNotIn("py_only", jobs[job]["if"])
         for suite in ["build-lane", "docs-gen", "token-profile", "npc-roster", "ci-runners"]:
             command = f"-m unittest discover -s tools/{suite}"
             self.assertIn(command, commands(contracts))
@@ -52,8 +56,10 @@ class WorkflowPolicy(unittest.TestCase):
                         "cargo test --doc", "cargo hakari verify", "effect_nvps_from_desc.py --check",
                         "weapon_requirement_audit.py --check", "abilities.py --check"]:
             self.assertIn(command, build)
+        lab_chaos = commands(workflow("test.yml")["jobs"]["lab-chaos"])
         for action in ["cargo clippy", "cargo nextest run", "cargo check"]:
-            self.assertRegex(build, action + r"[^\n]*--features lab-chaos")
+            self.assertRegex(lab_chaos, action + r"[^\n]*--features lab-chaos")
+        self.assertNotIn("--features lab-chaos", build)
 
     def test_windows_checks_keep_coverage_without_serial_clippy_dependency(self):
         names = ["client-launch.yml", "client-patches-build.yml", "client-telemetry-build.yml", "lab.yml"]
@@ -134,6 +140,8 @@ class WorkflowPolicy(unittest.TestCase):
         self.assertEqual(step["env"]["BASE_REF"], "${{ github.event.merge_group.base_ref }}")
         self.assertIn("tools/ci-runners/classify_changes.py", step["run"])
         self.assertEqual(changes["outputs"]["py_only"], "${{ steps.filter.outputs.py_only }}")
+        # Revert proof (CI-11): without this output a roster-input PR never reaches the contracts job.
+        self.assertEqual(changes["outputs"]["contracts"], "${{ steps.filter.outputs.contracts }}")
 
     def test_ci_workflow_stays_under_the_hard_cap(self):
         self.assertLess(len((ROOT / ".github/workflows/test.yml").read_text().splitlines()), 700)

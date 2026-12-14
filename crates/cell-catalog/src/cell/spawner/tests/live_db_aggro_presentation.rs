@@ -26,13 +26,13 @@ mod live_db {
 
     use crate::test_support::require_db_or_skip;
 
-    /// The 83 templates seeded by NM-S03c (registry/aggro-donors.md § 6), in ascending order.
+    /// The 85 templates (83 from NM-S03c, registry/aggro-donors.md § 6, plus the NM-J31 debug clones 1382 and 1383), in ascending order.
     const DONOR_TEMPLATES: &[i32] = &[
         15, 24, 34, 35, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99,
         100, 101, 102, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125,
         126, 127, 128, 129, 130, 131, 138, 139, 142, 143, 144, 146, 148, 151, 152, 169, 170, 171,
         181, 182, 183, 184, 185, 186, 200, 202, 203, 208, 218, 221, 222, 223, 1340, 1341, 1342,
-        1343, 1372, 1375, 1376, 1377, 1380, 1381, 1395,
+        1343, 1372, 1375, 1376, 1377, 1380, 1381, 1382, 1383, 1395,
     ];
     /// The one donor pair: set 792 'Signal rally source', event 1001 (sequence 1845, xSignalRally).
     const DONOR_PAIR: (i32, i32) = (792, 1001);
