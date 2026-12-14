@@ -430,5 +430,25 @@ class StructureRuleTests(_LintCase):
         self.assert_finding("LG5", "notify.yml", "ping")
 
 
+class LoadFailureTests(_LintCase):
+    """A config file that does not parse ends in an LG1 line and the failed status, not a traceback."""
+
+    def test_malformed_manifest_is_failed_status(self) -> None:
+        path = self.root / ".github" / "factory" / "loop-graph.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("{not json", encoding="utf-8")
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertIn("LG1 .github/factory/loop-graph.json does not parse", out)
+        self.assertTrue(out.splitlines()[-1].startswith("status=failed findings="), out)
+
+    def test_stage_without_timeout_is_failed_status(self) -> None:
+        self.write_stages([{"workflow": "factory-stage.yml"}])
+        code, out = self.lint()
+        self.assertEqual(code, 1, out)
+        self.assertIn("LG1 .github/factory/stages.json does not parse: 'timeout_minutes'", out)
+        self.assertTrue(out.splitlines()[-1].startswith("status=failed findings="), out)
+
+
 if __name__ == "__main__":
     unittest.main()

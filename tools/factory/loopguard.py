@@ -43,6 +43,7 @@ PERMISSION_RANK = {"none": 0, "read": 1, "write": 2}
 # R11 / R12: upkeep must see every push to main, so it is exempt from the main paths rule.
 PUSH_MAIN_ANY_PATH = frozenset({"factory-upkeep.yml"})
 MARKER_GUARD = "!contains(github.event.comment.body,'<!--factory:')"
+STAGES_PATH = Path(".github") / "factory" / "stages.json"
 COMMENT_EVENTS = ("issue_comment", "issues")
 LABELED_EVENTS = ("pull_request", "pull_request_target")
 
@@ -350,7 +351,7 @@ def check_structure(
 
 def _stage_budgets(root: Path) -> dict[str, int]:
     """The agent budget of each stage workflow, from .github/factory/stages.json ({} when absent)."""
-    path = root / ".github" / "factory" / "stages.json"
+    path = root / STAGES_PATH
     if not path.is_file():
         return {}
     stages: list[dict[str, Any]] = json.loads(path.read_text(encoding="utf-8"))
@@ -368,6 +369,18 @@ def _render(finding: lg.Finding) -> str:
     return f"{finding.rule} {target} {finding.message}"
 
 
+def _unparsed(findings: list[lg.Finding], file: str, exc: Exception) -> int:
+    """Print the findings and the failed status for a config file that does not parse (LG1); returns 1."""
+    text = str(exc)
+    detail = text.splitlines()[0] if text else type(exc).__name__
+    findings.append(_finding("LG1", file, "", f"does not parse: {detail}"))
+    findings.sort(key=_sort_key)
+    for finding in findings:
+        print(_render(finding))
+    print(f"status=failed findings={len(findings)}")
+    return 1
+
+
 def run(args: Any, gh: Any, settings: Any, now: Any = None) -> int:
     """The loop-lint command: print every finding, then the status line; 0 when clean, 1 with findings, 2 without PyYAML."""
     root = Path(args.root) if getattr(args, "root", None) else Path(__file__).resolve().parents[2]
@@ -376,9 +389,16 @@ def run(args: Any, gh: Any, settings: Any, now: Any = None) -> int:
     except ImportError:
         print("status=error reason=pyyaml-missing")
         return 2
-    manifest = lg.load_manifest(root)
+    try:
+        manifest = lg.load_manifest(root)
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        return _unparsed(findings, lg.MANIFEST_PATH.as_posix(), exc)
+    try:
+        stage_budgets = _stage_budgets(root)
+    except (ValueError, KeyError, TypeError, OSError) as exc:
+        return _unparsed(findings, STAGES_PATH.as_posix(), exc)
     limits = guard_limits.load(root, {})
-    findings += check_structure(workflows, manifest, _stage_budgets(root), limits)
+    findings += check_structure(workflows, manifest, stage_budgets, limits)
     findings += cyc.check_cycles(workflows, lg.build_edges(workflows, manifest), manifest, root)
     findings += loopguard_runners.check_runners(workflows, limits)
     findings.sort(key=_sort_key)
