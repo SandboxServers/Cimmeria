@@ -9,6 +9,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from typing import Any
 
 import loopguard
 
@@ -29,6 +30,8 @@ def _workflow(
     job: str = "go",
     job_extra: str = "",
     top: str = "",
+    step: str = "echo hi",
+    uses: str | None = None,
 ) -> str:
     """A minimal one-job workflow with the given defects switched on or off."""
     text = f'name: "{name}"\n'
@@ -40,7 +43,10 @@ def _workflow(
     text += f"jobs:\n  {job}:\n    runs-on: ubuntu-latest\n"
     if timeout is not None:
         text += f"    timeout-minutes: {timeout}\n"
-    return text + job_extra + "    steps:\n      - run: echo hi\n"
+    text += job_extra + f"    steps:\n      - run: {json.dumps(step)}\n"
+    if uses is not None:
+        text += f"      - uses: {uses}\n"
+    return text
 
 
 class _LintCase(unittest.TestCase):
@@ -62,6 +68,12 @@ class _LintCase(unittest.TestCase):
         path = self.root / ".github" / "factory" / "loop-graph.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"workflows": workflows, "cycles": cycles or []}), encoding="utf-8")
+
+    def write_stages(self, stages: list) -> None:
+        """Write the stage budget file under .github/factory."""
+        path = self.root / ".github" / "factory" / "stages.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(stages), encoding="utf-8")
 
     def lint(self, root: Path | None = None) -> tuple[int, str]:
         """Run loop-lint on a root and return the exit code and the printed output."""
@@ -112,6 +124,15 @@ class FixtureTests(unittest.TestCase):
         for rule in ("LG4", "LG5", "LG8", "LG10"):
             self.assertIn(rule + " ", text)
 
+    def test_findings_sorted_by_rule_number(self) -> None:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            loopguard.run(argparse.Namespace(root=str(FIXTURES / "demo-factory")), None, None)
+        rules = [line.split()[0] for line in out.getvalue().splitlines() if not line.startswith("status=")]
+        numbers = [int(rule[2:]) for rule in rules]
+        self.assertGreater(len(numbers), 1)
+        self.assertEqual(numbers, sorted(numbers))
+
 
 class StructureRuleTests(_LintCase):
     """One minimal failing workflow tree per structural rule."""
@@ -140,6 +161,30 @@ class StructureRuleTests(_LintCase):
         self.write("factory-thing.yml", _workflow("Factory: Thing", on=on))
         self.assert_finding("LG4", "factory-thing.yml")
 
+    def test_lg4_issues_types_must_be_labeled(self) -> None:
+        on = DISPATCH_ON + "  issues:\n    types: [labeled, opened]\n"
+        self.write("factory-thing.yml", _workflow("Factory: Thing", on=on))
+        _, out = self.lint()
+        self.assertIn("LG4 factory-thing.yml issues must have exactly the types labeled", out)
+
+    def test_lg4_issues_labeled_only_is_allowed(self) -> None:
+        on = DISPATCH_ON + "  issues:\n    types: [labeled]\n"
+        self.write("factory-thing.yml", _workflow("Factory: Thing", on=on))
+        _, out = self.lint()
+        self.assertNotIn("LG4", out)
+
+    def test_lg4_pull_request_target_types_must_be_closed(self) -> None:
+        on = DISPATCH_ON + "  pull_request_target:\n    types: [closed, labeled]\n"
+        self.write("factory-thing.yml", _workflow("Factory: Thing", on=on))
+        _, out = self.lint()
+        self.assertIn("LG4 factory-thing.yml pull_request_target must have exactly the types closed", out)
+
+    def test_lg4_pull_request_target_closed_only_is_allowed(self) -> None:
+        on = DISPATCH_ON + "  pull_request_target:\n    types: [closed]\n"
+        self.write("factory-thing.yml", _workflow("Factory: Thing", on=on))
+        _, out = self.lint()
+        self.assertNotIn("LG4", out)
+
     def test_lg5_unguarded_comment_listener_outside_factory(self) -> None:
         self.write("notify.yml", _workflow("Notify", on=ISSUE_COMMENT_ON, run_name=None, group="notify", job="ping"))
         self.assert_finding("LG5", "notify.yml", "ping")
@@ -165,6 +210,27 @@ class StructureRuleTests(_LintCase):
         self.write("factory-router.yml", _workflow("Factory: Router", on=on, run_name=None, group="router"))
         self.assert_finding("LG11", "factory-router.yml")
 
+    def test_lg11_workflow_run_on_dispatcher(self) -> None:
+        on = 'on:\n  workflow_run:\n    workflows: ["Factory: Dispatcher"]\n    types: [completed]\n'
+        self.write("factory-router.yml", _workflow("Factory: Router", on=on, run_name=None, group="router"))
+        self.assert_finding("LG11", "factory-router.yml")
+
+    def test_lg11_types_and_count(self) -> None:
+        on = 'on:\n  workflow_run:\n    workflows: ["Factory: Plan"]\n    types: [requested]\n'
+        self.write("factory-router.yml", _workflow("Factory: Router", on=on, run_name=None, group="router"))
+        _, out = self.lint()
+        self.assertIn("LG11 factory-router.yml workflow_run must have exactly the types completed", out)
+        names = ", ".join(f'"W{index}"' for index in range(11))
+        on = f"on:\n  workflow_run:\n    workflows: [{names}]\n    types: [completed]\n"
+        self.write("factory-router.yml", _workflow("Factory: Router", on=on, run_name=None, group="router"))
+        _, out = self.lint()
+        self.assertIn("LG11 factory-router.yml workflow_run names more than 10 workflows", out)
+        names = ", ".join(f'"W{index}"' for index in range(10))
+        on = f"on:\n  workflow_run:\n    workflows: [{names}]\n    types: [completed]\n"
+        self.write("factory-router.yml", _workflow("Factory: Router", on=on, run_name=None, group="router"))
+        _, out = self.lint()
+        self.assertNotIn("LG11", out)
+
     def test_lg12_watchdog_with_write_contents(self) -> None:
         extra = "    permissions:\n      contents: write\n"
         self.write(
@@ -173,9 +239,52 @@ class StructureRuleTests(_LintCase):
         )
         self.assert_finding("LG12", "factory-watchdog.yml", "go")
 
-    def test_lg13_dispatch_without_generation(self) -> None:
-        self.write("factory-thing.yml", _workflow("Factory: Thing", on=DISPATCH_PLAIN, run_name="Factory: Thing"))
+    def _watchdog(self, **options: Any) -> str:
+        """A compliant watchdog (as in the LG13 exemption test) with some options overridden."""
+        values: dict[str, Any] = {
+            "on": WATCHDOG_ON,
+            "run_name": None,
+            "group": "watchdog",
+            "timeout": 5,
+            "job_extra": "    permissions:\n      actions: write\n      issues: write\n      contents: read\n",
+            "top": "permissions: {}\n",
+        }
+        values.update(options)
+        return _workflow("Factory: Watchdog", **values)
+
+    def test_lg12_compliant_watchdog_is_clean(self) -> None:
+        self.write("factory-watchdog.yml", self._watchdog())
+        _, out = self.lint()
+        self.assertNotIn("LG12", out)
+
+    def test_lg12_each_clause(self) -> None:
+        push_on = "on:\n  schedule:\n    - cron: '7 * * * *'\n  push:\n    branches: [main]\n    paths: ['x']\n"
+        app_uses = "actions/create-github-app-token@0000000000000000000000000000000000000000"
+        # Each case: the option that breaks one clause, and the job the finding names ("" = the workflow).
+        cases = {
+            "trigger": ({"on": push_on}, ""),
+            "workflow permissions": ({"top": "permissions:\n  contents: read\n"}, ""),
+            "app token": ({"uses": app_uses}, "go"),
+            "gh workflow run": ({"step": "gh workflow run x.yml"}, "go"),
+            "dispatches endpoint": ({"step": "gh api repos/o/r/actions/workflows/x.yml/dispatches"}, "go"),
+            "job permission key": ({"job_extra": "    permissions:\n      packages: read\n"}, "go"),
+        }
+        for label, (options, job) in cases.items():
+            with self.subTest(case=label):
+                self.write("factory-watchdog.yml", self._watchdog(**options))
+                self.assert_finding("LG12", "factory-watchdog.yml", job)
+
+    def test_lg13_dispatch_without_generation_input(self) -> None:
+        self.write("factory-thing.yml", _workflow("Factory: Thing", on=DISPATCH_PLAIN, run_name=DEFAULT_RUN_NAME))
         self.assert_finding("LG13", "factory-thing.yml")
+        _, out = self.lint()
+        self.assertIn("LG13 factory-thing.yml dispatch lacks a generation input", out)
+
+    def test_lg13_dispatch_without_generation_in_run_name(self) -> None:
+        self.write("factory-thing.yml", _workflow("Factory: Thing", on=DISPATCH_ON, run_name="Factory: Thing"))
+        self.assert_finding("LG13", "factory-thing.yml")
+        _, out = self.lint()
+        self.assertIn("LG13 factory-thing.yml dispatch lacks generation in run-name", out)
 
     def test_lg13_watchdog_without_generation_is_exempt(self) -> None:
         top = "permissions: {}\n"
@@ -194,17 +303,114 @@ class StructureRuleTests(_LintCase):
         )
         self.assert_clean()
 
-    def test_lg14_writer_overlap_without_declared_cycle(self) -> None:
+    def _write_writer_and_listener(self, listener_emits: list[str], cycles: list | None = None) -> None:
+        """A writer that pushes to main, and a listener on docs pushes that emits listener_emits."""
         listener_on = DISPATCH_ON + '  push:\n    branches: [main]\n    paths: ["docs/**"]\n'
         self.write("factory-writer.yml", _workflow("Factory: Writer", run_name=DEFAULT_RUN_NAME, group="writer"))
         self.write("factory-listener.yml", _workflow("Factory: Listener", on=listener_on, group="listener"))
         self.write_manifest(
             {
                 "factory-writer.yml": {"identity": "deploy-key", "writes_paths": ["docs/**"], "emits": ["push:main"]},
-                "factory-listener.yml": {"identity": "token", "emits": ["dispatch:factory-writer.yml"]},
-            }
+                "factory-listener.yml": {"identity": "token", "emits": listener_emits},
+            },
+            cycles=cycles,
         )
+
+    def test_lg14_writer_overlap_without_declared_cycle(self) -> None:
+        self._write_writer_and_listener(["dispatch:factory-writer.yml"])
         self.assert_finding("LG14", "factory-writer.yml")
+
+    def test_lg14_one_way_push_is_allowed(self) -> None:
+        self._write_writer_and_listener([])
+        _, out = self.lint()
+        self.assertNotIn("LG14", out)
+
+    def test_lg14_declared_cycle_clears(self) -> None:
+        cycle = {
+            "path": ["factory-writer.yml", "factory-listener.yml"],
+            "bound": "state-transition",
+            "test": "test_x.X.test_y",
+        }
+        self._write_writer_and_listener(["dispatch:factory-writer.yml"], cycles=[cycle])
+        _, out = self.lint()
+        self.assertNotIn("LG14", out)
+
+    def test_lg14_push_without_branches(self) -> None:
+        on = DISPATCH_ON + "  push:\n    paths: ['docs/**']\n"
+        self.write("factory-thing.yml", _workflow("Factory: Thing", on=on))
+        _, out = self.lint()
+        self.assertIn("LG14 factory-thing.yml push trigger has no branches", out)
+
+    def test_lg14_push_to_main_without_paths(self) -> None:
+        on = DISPATCH_ON + "  push:\n    branches: [main]\n"
+        self.write("factory-thing.yml", _workflow("Factory: Thing", on=on))
+        _, out = self.lint()
+        self.assertIn("LG14 factory-thing.yml push to main has no paths", out)
+
+    def test_lg14_upkeep_may_push_to_main_without_paths(self) -> None:
+        on = DISPATCH_ON + "  push:\n    branches: [main]\n"
+        upkeep = _workflow(
+            "Factory: Upkeep",
+            on=on,
+            run_name="Factory: Upkeep g${{ inputs.generation }}",
+            group="factory-upkeep",
+            timeout=10,
+        )
+        self.write("factory-upkeep.yml", upkeep)
+        _, out = self.lint()
+        self.assertNotIn("LG14", out)
+
+    def test_lg2_lg3_scope_comment_listener_outside_factory(self) -> None:
+        job_if = "    if: \"github.event.sender.type != 'Bot' && !contains(github.event.comment.body,'<!--factory:')\"\n"
+        self.write(
+            "notify.yml",
+            _workflow(
+                "Notify",
+                on=ISSUE_COMMENT_ON,
+                run_name=None,
+                group="notify",
+                job="ping",
+                timeout=None,
+                job_extra=job_if,
+            ),
+        )
+        self.assert_finding("LG2", "notify.yml", "ping")
+
+    def test_lg3_manifest_listed_workflow_outside_factory(self) -> None:
+        self.write("thing.yml", _workflow("Thing", run_name=None, group=None, job="go"))
+        self.write_manifest({"thing.yml": {"identity": "token"}})
+        self.assert_finding("LG3", "thing.yml", "go")
+
+    def test_lg2_stage_budget_caps(self) -> None:
+        self.write_stages([{"workflow": "factory-stage.yml", "timeout_minutes": 20}])
+        self.write("factory-stage.yml", _workflow("Factory: Stage", job="agent", timeout=26))
+        self.assert_finding("LG2", "factory-stage.yml", "agent")
+        _, out = self.lint()
+        self.assertIn("LG2 factory-stage.yml:agent timeout-minutes 26 is over the cap 25", out)
+        self.write("factory-stage.yml", _workflow("Factory: Stage", job="agent", timeout=25))
+        _, out = self.lint()
+        self.assertNotIn("LG2", out)
+        self.write("factory-stage.yml", _workflow("Factory: Stage", job="prepare", timeout=11))
+        _, out = self.lint()
+        self.assertIn("LG2 factory-stage.yml:prepare timeout-minutes 11 is over the cap 10", out)
+
+    def test_lg2_research_caps(self) -> None:
+        self.write("factory-research.yml", _workflow("Factory: Research", job="agent", timeout=71))
+        self.assert_finding("LG2", "factory-research.yml", "agent")
+        self.write("factory-research.yml", _workflow("Factory: Research", job="agent", timeout=70))
+        _, out = self.lint()
+        self.assertNotIn("LG2", out)
+        self.write("factory-research.yml", _workflow("Factory: Research", job="apply", timeout=11))
+        _, out = self.lint()
+        self.assertIn("LG2 factory-research.yml:apply timeout-minutes 11 is over the cap 10", out)
+
+    def test_lg5_issues_listener_with_comment_guard(self) -> None:
+        on = "on:\n  issues:\n    types: [opened]\n"
+        job_if = "    if: \"github.event_name!='issue_comment'||github.event.comment.user.type!='Bot'\"\n"
+        self.write(
+            "notify.yml", _workflow("Notify", on=on, run_name=None, group="notify", job="ping", job_extra=job_if)
+        )
+        self.assert_finding("LG5", "notify.yml", "ping")
 
 
 if __name__ == "__main__":
