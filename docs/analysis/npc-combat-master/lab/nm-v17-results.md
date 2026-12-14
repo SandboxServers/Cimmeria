@@ -42,7 +42,7 @@ C19 § 4: PASS only when the server, client-receipt and presentation records all
 | L07 hit reactions | effect_hit rows exist but no reaction frames or sequence ids taken | none | none | NOT TESTED |
 | L08 damage sync | not run (player was in god mode, which restores health after each hit) | none | none | NOT TESTED |
 | L10 death and respawn | not run (no Jaffa died) | none | none | NOT TESTED |
-| L11 leash and reset | male Guard leashed to idle once when the player died (S, incidental); no full-health, re-engage or frame check | none | none | NOT TESTED |
+| L11 leash and reset | the raw file notes the male Guard went back to idle once when the player died (no log row quoted, so class D; not the 50 + 5 m leash); no full-health, re-engage or frame check | none | none | NOT TESTED |
 | L15 appearance | n/a for the male body | n/a | n/a | n/a |
 
 ## 4. Rows, female Staff Jaffa 1382 (entity 100434, 19:04:58 to 19:08:37)
@@ -69,7 +69,7 @@ L01 both bodies (method 22 and posture not read); L03 (open and close not observ
 - Rule: D-NM89 (OWNER DECISION, 2026-12-08): melee only inside reach for Jaffa; L05's pass rule is "zero 584 launches inside reach".
 - Reach value: CURRENT CIMMERIA IMPLEMENTATION. `melee_reach_m` (`crates/cell-combat/src/cell/service/npc_ai/melee_reach.rs`) returns the template's `npc_melee_reach` row, floored at 1.0 m, else `NPC_MELEE_RANGE` = 3.0 m (`threat/aggro.rs`). `db/resources/Entities/Seed/npc_melee_reach.sql` has no row for 1380, 1381 or 1382, so their reach is **3.0 m**.
 - Judgement: the seven casts (3.24, 4.31, 4.31, 3.11, 3.21, 4.20, 4.20 m) are all outside 3.0 m, and none is under 3 m. By the logged distances this is **not a D-NM89 violation**. Caveat: the logged distance is the decision distance and may lag the true distance by a tick or more; the closest is 0.11 m outside, so a lag could hide a violation. A second reading remains open: whether a Staff Jaffa should hold melee out to a wider band than 3.0 m is a design question, not a D-NM89 defect. Label: UNRESOLVED. NM-J36 cut: none unless the owner wants a wider reach band (then a seed row in `npc_melee_reach.sql` for 1380-1383, a seed change, with a live-DB test); otherwise record in the next run the position at the cast.
-- Related, not a defect: the intent flips to melee at 1.3-2.5 m, inside the 3.0 m reach, and back to ranged at 3.1-3.2 m. The flips sit inside and just outside the 3.0 m reach, so a 584 cast just outside 3.0 m (3.11 to 3.24 m) is the ranged side of that band.
+- Related, not a defect: the intent flips to melee at 1.3-2.5 m, inside the 3.0 m reach, and back to ranged at 3.1-3.2 m. The flips sit inside and just outside the 3.0 m reach, so a 584 cast just outside 3.0 m (3.11 to 3.24 m) is the ranged side of that band. STRONGLY INFERRED (from the logged intent flips only; the cast position was not recorded).
 
 **2. No sSRtoSM or sSMtoSR transition sequence was sent.**
 - ORIGINAL CLIENT VERIFIED (code and data; not seen live), [../re/jaffa-weapon-mode.md](../re/jaffa-weapon-mode.md) § Answers Q4 and its Q5 answer: the client's own frame poll picks StaffMelee or StaffRanged from the distance against the NPC's method 22 range (`pawn+0x3D1`), and `TransitionByStance` (585/586) plays `sSMtoSR` and `sSRtoSM` itself, 0.367 s each, on each flip. The server does not send a transition sequence. (The packet named `re/jaffa-staff-melee-presentation.md`; that file has no transition text, and the weapon-mode finding is where the answer lives.)
