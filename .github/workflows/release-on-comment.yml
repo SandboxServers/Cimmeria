@@ -44,7 +44,7 @@ jobs:
     # below — that excludes `/releasenotes`, `/release-thing`, etc.
     if: |
       github.event.issue.pull_request != null
-      && startsWith(github.event.comment.body, '/release')
+      && startsWith(github.event.comment.body, '/release') && github.event.comment.user.type != 'Bot' && !contains(github.event.comment.body, '<!-- factory:')
     runs-on: ubuntu-latest
     permissions:
       # `gh pr comment` and the reactions API

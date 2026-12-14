@@ -12,6 +12,7 @@ from typing import Any
 import guard_limits
 import loop_graph as lg
 import loopguard_cycles as cyc
+import loopguard_runners
 
 # LG4: the events a factory workflow may listen to (loop-safety S1).
 ALLOWED_FACTORY_EVENTS = frozenset(
@@ -384,6 +385,7 @@ def run(args: Any, gh: Any, settings: Any, now: Any = None) -> int:
     limits = guard_limits.load(root, {})
     findings += check_structure(workflows, manifest, _stage_budgets(root), limits)
     findings += cyc.check_cycles(workflows, lg.build_edges(workflows, manifest), manifest, root)
+    findings += loopguard_runners.check_runners(workflows, limits)
     findings.sort(key=_sort_key)
     for finding in findings:
         print(_render(finding))
