@@ -1,6 +1,6 @@
 {
   "batch": "FR-21",
-  "imported": false,
+  "imported": true,
   "libs": [],
   "tests": [
     "docs-pr-race",
@@ -13,7 +13,153 @@
   "schemas": [],
   "fixtures": [],
   "hand": [],
-  "overrides": {},
-  "hashes": {},
+  "overrides": {
+    "factory/tests/checkpoint-pointer.test.mjs": {
+      "skip": [
+        {
+          "test": "the apply job downloads the checkpoint and posts its pointer after apply, before finalize; the pointer step reads its wake from env",
+          "why": "R3: reads .github/workflows/factory.yml"
+        }
+      ]
+    },
+    "factory/tests/docs-batch.test.mjs": {
+      "skip": [
+        {
+          "test": "factory.yml keeps the weekly schedule and manual dispatch, with no workflow-level concurrency and one new job (ready, #102)",
+          "why": "R3: reads .github/workflows/factory.yml"
+        },
+        {
+          "test": "the hosted agent job holds a read-only token and a per-agent concurrency group; apply has its own group",
+          "why": "R3: reads .github/workflows/factory.yml"
+        },
+        {
+          "test": "factory-reconcile.yml: scheduled, default-branch code, read-only scan, no workflow-level concurrency",
+          "why": "R3: reads .github/workflows/factory-reconcile.yml"
+        },
+        {
+          "test": "CLAUDE.md stays under 200 lines",
+          "why": "R3: reads docs/factory.md"
+        }
+      ]
+    },
+    "factory/tests/docs-pr-race.test.mjs": {
+      "skip": [
+        {
+          "test": "docs/factory.md states the three checks and the residual window (#150)",
+          "why": "R3: reads docs/factory.md"
+        },
+        {
+          "test": "factory.yml has no workflow-level concurrency and no docs group cancels in progress",
+          "why": "R3: reads .github/workflows/factory.yml"
+        }
+      ],
+      "replace": [
+        {
+          "from": "  const cli = readFileSync(join(ROOT, 'factory', 'cli.mjs'), 'utf8');",
+          "to": "  const cli = readFileSync(join(ROOT, 'factory', 'commands', 'route-context.mjs'), 'utf8');",
+          "why": "L3 split: the openDocsPrs call moved from cli.mjs to commands/route-context.mjs"
+        }
+      ]
+    },
+    "factory/tests/infra-midrun.test.mjs": {
+      "skip": [
+        {
+          "test": "report-failure classifies the failed logs and skips build.failed when one is an infrastructure signature",
+          "why": "R3: reads .github/workflows/factory-ci.yml"
+        },
+        {
+          "test": "the preflight disk floors in PowerShell match the constants in config.mjs",
+          "why": "R3: reads scripts/setup/preflight.ps1"
+        }
+      ],
+      "replace": [
+        {
+          "from": "[join(ROOT, 'factory', 'cli.mjs'), ...args], { cwd: ROOT, encoding: 'utf8' });",
+          "to": "['--import', './factory/tests/setup.mjs', join(ROOT, 'factory', 'cli.mjs'), ...args], { cwd: ROOT, encoding: 'utf8' });",
+          "why": "the spawned CLI is network-free too; its cwd is ROOT, so the relative path resolves"
+        }
+      ]
+    },
+    "factory/tests/checkpoint-resume-run.test.mjs": {
+      "replace": [
+        {
+          "from": "test('cmdRun resumes an identical pin: the branch is at the tip, run.json records resumed_from and the saved commits', async () => {",
+          "to": "test('cmdRun resumes an identical pin: the branch is at the tip, run.json records resumed_from and the saved commits', { skip: process.platform === 'win32' && 'HOST: win32 claudeShim (#!/bin/sh) cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 claudeShim (#!/bin/sh) cannot run; runs on Linux CI"
+        },
+        {
+          "from": "test('cmdRun restore-start (the #85 fixture): run.json names the changed amendment and the prompt states the pin stays authoritative', async () => {",
+          "to": "test('cmdRun restore-start (the #85 fixture): run.json names the changed amendment and the prompt states the pin stays authoritative', { skip: process.platform === 'win32' && 'HOST: win32 claudeShim (#!/bin/sh) cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 claudeShim (#!/bin/sh) cannot run; runs on Linux CI"
+        },
+        {
+          "from": "test('cmdRun with a PR head that moved: a fresh start, with the reason in checkpoint_skipped and HEAD untouched', async () => {",
+          "to": "test('cmdRun with a PR head that moved: a fresh start, with the reason in checkpoint_skipped and HEAD untouched', { skip: process.platform === 'win32' && 'HOST: win32 claudeShim (#!/bin/sh) cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 claudeShim (#!/bin/sh) cannot run; runs on Linux CI"
+        },
+        {
+          "from": "test('cmdRun refused by the contract: a fresh start, and the refusal is recorded in checkpoint_skipped', async () => {",
+          "to": "test('cmdRun refused by the contract: a fresh start, and the refusal is recorded in checkpoint_skipped', { skip: process.platform === 'win32' && 'HOST: win32 claudeShim (#!/bin/sh) cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 claudeShim (#!/bin/sh) cannot run; runs on Linux CI"
+        },
+        {
+          "from": "test('cmdRun with no resolution file: a fresh start with empty resume fields', async () => {",
+          "to": "test('cmdRun with no resolution file: a fresh start with empty resume fields', { skip: process.platform === 'win32' && 'HOST: win32 claudeShim (#!/bin/sh) cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 claudeShim (#!/bin/sh) cannot run; runs on Linux CI"
+        }
+      ]
+    },
+    "factory/tests/republish.test.mjs": {
+      "replace": [
+        {
+          "from": "const CLI = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'factory', 'cli.mjs');",
+          "to": "const CLI = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'factory', 'cli.mjs');",
+          "why": "one more '..': the test sits in factory/tests, so T3 covers only the trailing '..' form"
+        },
+        {
+          "from": "import { fileURLToPath } from 'node:url';",
+          "to": "import { fileURLToPath, pathToFileURL } from 'node:url';",
+          "why": "the spawn sets cwd to a temp dir, so setup.mjs is preloaded by absolute file URL"
+        },
+        {
+          "from": "[CLI, 'republish', ...args]",
+          "to": "['--import', pathToFileURL(join(dirname(CLI), 'tests', 'setup.mjs')).href, CLI, 'republish', ...args]",
+          "why": "the spawned CLI is network-free too"
+        }
+      ]
+    }
+  },
+  "hashes": {
+    "factory/tests/checkpoint-pointer.test.mjs": {
+      "source": "548d8f54a1dab231c688b2b09e46940e4ae21f57b43fe44c43e35f63574a4e0c",
+      "dest": "f4b5217ac7a8b63ca530b5cd58d4efb294e7088fa1253d3d54227a5fbbf57e70",
+      "base": "f4b5217ac7a8b63ca530b5cd58d4efb294e7088fa1253d3d54227a5fbbf57e70"
+    },
+    "factory/tests/checkpoint-resume-run.test.mjs": {
+      "source": "aa395cd45e04897a6d91913b2a9c3993934160c280cbbe50fb2d97822b312972",
+      "dest": "3eff3aaeded12ff9fca279efd2e910cd25ef274cbbe91db8b2bdeccc2ee66fc3",
+      "base": "3eff3aaeded12ff9fca279efd2e910cd25ef274cbbe91db8b2bdeccc2ee66fc3"
+    },
+    "factory/tests/docs-batch.test.mjs": {
+      "source": "7bcf65357e8c9ef2a02c5af6aa7d0803cecfe45186f27ba2ad9c47f57bb21d41",
+      "dest": "057972a02c0dc745537d7015676c47caf171e7ab5c1aaab8e69ac76113295547",
+      "base": "057972a02c0dc745537d7015676c47caf171e7ab5c1aaab8e69ac76113295547"
+    },
+    "factory/tests/docs-pr-race.test.mjs": {
+      "source": "f5a0fbb39b491416bef0524750f143345ac6f184aecd6aac8f44c26d34d75c39",
+      "dest": "d64866108bf9ab18d7e40b531de4cbb83b51d2b7e723a089f477962c5613aa82",
+      "base": "d64866108bf9ab18d7e40b531de4cbb83b51d2b7e723a089f477962c5613aa82"
+    },
+    "factory/tests/infra-midrun.test.mjs": {
+      "source": "79e92e394f6b66908cd7321fbfd797fcdd7611ecf21c84dda9fb94269e6def2e",
+      "dest": "d3ec21b4f3cd08619be6b9b40b85649b45adecf6a7c1244f195699620c77e815",
+      "base": "d3ec21b4f3cd08619be6b9b40b85649b45adecf6a7c1244f195699620c77e815"
+    },
+    "factory/tests/republish.test.mjs": {
+      "source": "96569df4656b88d7995445f12df15053b958f7add5608deae37d24959dfa0dd4",
+      "dest": "d6efea96a013b18c3ac1e7fe6de80d3fa83eea0efdb44df328e9e9ecdc12fc0a",
+      "base": "d6efea96a013b18c3ac1e7fe6de80d3fa83eea0efdb44df328e9e9ecdc12fc0a"
+    }
+  },
   "exports": {}
 }
