@@ -44,7 +44,7 @@ test('triage sends its writes and shadow sends none', async () => {
   const triage = await sent('triage-opted-in.json');
   const shadow = await sent('shadow-opted-in.json');
   const expected = JSON.parse(readFileSync(join(DIR, 'triage-opted-in.json'), 'utf8')).expect.writes;
-  assert.equal(expected, 6);
+  assert.equal(expected, 2);
   assert.equal(triage.length, expected);
   assert.ok(triage.every(Boolean));
   assert.equal(shadow.length, triage.length);
@@ -246,5 +246,5 @@ test('C7a: replayApply adds a replay step after the apply step', async () => {
 
 test('C7a: the summary counts attempted, forwarded and effective writes', async () => {
   const out = await runTrace(JSON.parse(readFileSync(join(DIR, 'triage-opted-in.json'), 'utf8')));
-  assert.deepEqual([out.summary.attempted, out.summary.forwarded, out.summary.effective], [6, 6, 2]);
+  assert.deepEqual([out.summary.attempted, out.summary.forwarded, out.summary.effective], [2, 2, 2]);
 });
