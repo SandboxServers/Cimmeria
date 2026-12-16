@@ -4,6 +4,8 @@ import { dirname, join } from 'node:path';
 import { setDependencyEffects } from '../lib/dependency.mjs';
 import { planEffects, stopEffects, IMPLEMENTERS, docsDuplicateEffects } from '../lib/effects.mjs';
 import { findingCounts, judgeFindings } from '../lib/policy.mjs';
+import { loadPolicy } from '../cimmeria/policy.mjs';
+import { publishEffects } from '../cimmeria/pipeline.mjs';
 import { captureFiles, publishEvidence } from '../lib/evidence-gh.mjs';
 import { requestVerifyIfGreen, specForPr, evidenceCommentOf } from '../lib/verify-gh.mjs';
 import { placeEvidenceComment } from '../lib/verify.mjs';
@@ -21,9 +23,13 @@ import { openDocsPrNumber, dryOpenDocsPr, readLivePr, prDependencyContext, nitsN
 import { THREAD_READERS, acceptResult, staleReason } from './run.mjs';
 import { ghClient, summary, readJson, parseWake, runUrlOf, git, changedVsMain, readIfExists, mergeRunJson } from './shared.mjs';
 
+/** A refused effect is logged, not silent: the rest of the plan still goes out (FR-31). */
+const say = (r) => console.error(`factory rejected ${r.code}: ${r.reason}`);
+
 /** Fold this run's telemetry, and what it did to review threads, into the subject's scorecard. Measuring must never fail the job. */
 export async function scorecard(gh, subject, outDir, events = []) {
   const f = join(outDir, 'run.json');
+  if (loadPolicy().mode !== 'pilot') return;   // the ledger is a pilot-class write (C12, FR-31)
   if (!subject?.number || !existsSync(f)) return;
   try { await recordRun(gh, subject, readJson(f), { events }); } catch (e) { console.error(`scorecard not updated: ${e.message}`); }
 }
@@ -185,7 +191,8 @@ export async function applyAudit({ w, result, outDir, dry, given }) {
 async function executeRecording(gh, effects, outDir, subject) {
   const landed = [];
   try {
-    const out = await execute(gh, effects, { onEffect: (e) => landed.push(e.op) });
+    // The publication pipeline (FR-31): the policy gate, then each write under the live check.
+    const out = await publishEffects(gh, effects, { subject, policy: loadPolicy(), onReject: say }, (g, kept) => execute(g, kept, { onEffect: (e) => landed.push(e.op) }));
     // A pull request opened already awaiting Lore gets its dependency comment now that its number exists.
     for (const e of effects) {
       if (e.op !== 'createPr' || !e.dependency || !e.result?.number) continue;
@@ -244,6 +251,8 @@ export async function cmdApply(a, { gh: given } = {}) {
   const resultPath = String(a.result ?? 'result.json');
   const outDir = dirname(resultPath) || '.';
   const dry = Boolean(a['dry-run']);
+  const pilot = loadPolicy().mode === 'pilot';
+  const startId = pilot ? w.start : undefined;   // outside pilot the start comment is left as it is (FR-31)
   const runUrl = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
   const ctxBase = { hop: w.hop, round: w.round ?? 0, subject: w.subject, data: w.data, runUrl, defaultBranch: a.base ?? 'main' };
 
@@ -258,10 +267,10 @@ export async function cmdApply(a, { gh: given } = {}) {
 
   const stopFile = join(outDir, 'stop.json');
   if (!existsSync(resultPath) && existsSync(stopFile)) {
-    const effects = useStartComment(stopEffects(agent, readJson(stopFile), ctxBase), w.start, w.subject?.number, agent, runUrl);
+    const effects = useStartComment(stopEffects(agent, readJson(stopFile), ctxBase), startId, w.subject?.number, agent, runUrl);
     if (dry) { console.log(JSON.stringify(effects, null, 2)); return; }
     const gh0 = given ?? ghClient();
-    await execute(gh0, effects);
+    await publishEffects(gh0, effects, { subject: w.subject, policy: loadPolicy(), onReject: say });
     mergeRunJson(outDir, { disposition: 'none' });   // stopped before a result: nothing was published
     await scorecard(gh0, w.subject, outDir);
     summary(`${agent} was stopped before starting; said why on the thread`);
@@ -283,7 +292,7 @@ export async function cmdApply(a, { gh: given } = {}) {
     // A dry docs-keeper plan takes the open docs pull request as `--open-docs-pr N` (or `none`); it is not read from GitHub here.
     const openDocsPr = agent === 'docs-keeper' ? dryOpenDocsPr(a['open-docs-pr']) : undefined;
     const planned = planEffects(agent, result, { ...ctxBase, perf, nitsIssue: undefined, pushed: undefined, threads, openDocsPr });
-    console.log(JSON.stringify(useStartComment(planned, w.start, w.subject?.number, agent, runUrl), null, 2));
+    console.log(JSON.stringify(useStartComment(planned, startId, w.subject?.number, agent, runUrl), null, 2));
     return;
   }
   const gh = given ?? ghClient();
@@ -291,7 +300,7 @@ export async function cmdApply(a, { gh: given } = {}) {
   if (stale) {
     summary(`Not applying ${agent}'s result: ${stale}. The new head gets its own run.`);
     mergeRunJson(outDir, droppedFields(stale));
-    if (w.start) await execute(gh, [{ op: 'updateComment', id: w.start, body: finishedBody(agent, `result dropped: ${stale}`, runUrl) }]);
+    if (startId) await publishEffects(gh, [{ op: 'updateComment', id: startId, body: finishedBody(agent, `result dropped: ${stale}`, runUrl) }], { subject: w.subject, policy: loadPolicy(), onReject: say });
     await scorecard(gh, w.subject, outDir);   // the model calls were paid for even though the result was dropped
     return;
   }
@@ -307,9 +316,11 @@ export async function cmdApply(a, { gh: given } = {}) {
   const livePr = IMPLEMENTERS.includes(agent) && w.subject?.type === 'pr' && w.subject.number && typeof result.closes === 'boolean'
     ? await readLivePr(gh, w.subject.number) : undefined;
   const planned = planEffects(agent, result, { ...ctxBase, perf, nitsIssue, pushed: Boolean(pushed), threads, openDocsPr, dependency, livePr, review: reviewScope(outDir) });
-  const effects = useStartComment(planned, w.start, w.subject?.number, agent, runUrl);
+  const effects = useStartComment(planned, startId, w.subject?.number, agent, runUrl);
   if (REVIEWERS_WITH_NITS.has(agent)) recordFindings(outDir, agent, result);
   await executeRecording(gh, effects, outDir, w.subject);
+  // shadow and triage stop once the effects are published: the round record, audit and package steps are pilot only.
+  if (!pilot) return;
   // Two batches can both read no open docs pull request: a duplicate the factory opened is closed, the lowest number kept.
   if (docsOpened(effects)) await closeDocsDuplicates(gh);
   // The round record goes after the review's own effects and is read back by the next round, never by this one.

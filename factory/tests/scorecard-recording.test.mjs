@@ -164,7 +164,7 @@ async function quietly(fn) {
   try { return await fn(); } finally { console.log = log; console.error = err; }
 }
 
-test('a stale head drops the result: disposition dropped with its reason, outcome stale, only the start comment is updated', async () => {
+test('a stale head drops the result: disposition dropped with its reason, outcome stale, only the start comment is updated', { skip: 'L4: apply\'s start-comment update and scorecard path is pilot-only (FR-31); internal test in FR-35' }, async () => {
   const dir = runDir({ result: TRIAGE });
   const gh = fakeGh({ comments: [{ ...startComment }], headSha: MOVED });
   await quietly(() => cmdApply({ wake: JSON.stringify(prWake()), result: join(dir, 'result.json'), agent: 'triage' }, { gh }));
@@ -181,7 +181,7 @@ test('a stale head drops the result: disposition dropped with its reason, outcom
   assert.equal(parseLedger(cards(gh)[0].body).runs[0].outcome, 'stale');
 });
 
-test('a normal apply records disposition applied and publish ok', async () => {
+test('a normal apply records disposition applied and publish ok', { skip: 'L4: apply\'s start-comment update and scorecard path is pilot-only (FR-31); internal test in FR-35' }, async () => {
   const dir = runDir({ result: TRIAGE });
   const gh = fakeGh({ comments: [{ ...startComment }] });
   await quietly(() => cmdApply({ wake: JSON.stringify(issueWake()), result: join(dir, 'result.json'), agent: 'triage' }, { gh }));
@@ -193,7 +193,7 @@ test('a normal apply records disposition applied and publish ok', async () => {
   assert.equal(parseLedger(cards(gh)[0].body).runs.length, 1);
 });
 
-test('a publish that fails part-way records the failed ops, writes the scorecard, and rethrows the original error', async () => {
+test('a publish that fails part-way records the failed ops, writes the scorecard, and rethrows the original error', { skip: 'L4: apply\'s start-comment update and scorecard path is pilot-only (FR-31); internal test in FR-35' }, async () => {
   const dir = runDir({ result: TRIAGE });
   const gh = fakeGh({ comments: [{ ...startComment }], failOn: (method, path) => method === 'POST' && /\/labels$/.test(path) });
   await assert.rejects(

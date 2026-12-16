@@ -1,0 +1,201 @@
+// FR-31: every write of a publication passes the live check (C10). A pause, a removed opt-in or a new
+// generation after the route decision stops the write, a replay and a recovery run check again, and an
+// unreadable pause state fails closed. The fixtures are in factory/tests/fixtures/cimmeria/publish.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { runTrace } from '../../cimmeria/trace.mjs';
+import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
+import { approvalState } from '../../cimmeria/lifecycle.mjs';
+import { liveCheck, publishEffects } from '../../cimmeria/pipeline.mjs';
+import { loadPolicy } from '../../cimmeria/policy.mjs';
+import { runEntry } from '../../cimmeria/entry.mjs';
+import { cmdApply } from '../../commands/apply.mjs';
+import { setTransportFactory, setSubject } from '../../commands/shared.mjs';
+
+const DIR = fileURLToPath(new URL('../fixtures/cimmeria/publish', import.meta.url));
+const load = (name) => JSON.parse(readFileSync(join(DIR, `${name}.json`), 'utf8'));
+const stepsNamed = (run, name) => run.steps.filter((s) => s.step === name);
+
+test('a pause set after the route refuses every write (PAUSED, forwarded 0)', async () => {
+  const t = await runTrace(load('publish-paused-after-route'));
+  const [apply] = stepsNamed(t.runs[0], 'apply');
+  assert.equal(apply.error.code, 'PAUSED');
+  assert.match(apply.error.reason, /FACTORY_PAUSED/);
+  assert.equal(apply.writes.length, 0);
+  assert.equal(t.summary.forwarded, 0);
+});
+
+test('an opt-in removed after the route refuses every write (NOT_OPTED_IN, forwarded 0)', async () => {
+  const t = await runTrace(load('publish-optin-removed'));
+  const [apply] = stepsNamed(t.runs[0], 'apply');
+  assert.equal(apply.error.code, 'NOT_OPTED_IN');
+  assert.equal(apply.writes.length, 0);
+  assert.equal(t.summary.forwarded, 0);
+});
+
+test('an opt-in removed and added again refuses every write (STALE_APPROVAL, forwarded 0)', async () => {
+  const t = await runTrace(load('publish-regenerated'));
+  const [apply] = stepsNamed(t.runs[0], 'apply');
+  assert.equal(apply.error.code, 'STALE_APPROVAL');
+  assert.equal(apply.writes.length, 0);
+  assert.equal(t.summary.forwarded, 0);
+});
+
+test('an unreadable pause variable fails closed (PAUSED, pause state unreadable, forwarded 0)', async () => {
+  const t = await runTrace(load('publish-pause-unreadable'));
+  const [apply] = stepsNamed(t.runs[0], 'apply');
+  assert.equal(apply.error.code, 'PAUSED');
+  assert.equal(apply.error.reason, 'pause state unreadable');
+  assert.equal(t.summary.forwarded, 0);
+});
+
+test('a paused factory refuses the zero-write replay too (forwarded 0)', async () => {
+  const t = await runTrace(load('replay'));
+  const [apply] = stepsNamed(t.runs[0], 'apply');
+  const [replay] = stepsNamed(t.runs[0], 'replay');
+  assert.equal(apply.error.code, 'PAUSED');
+  assert.equal(replay.error.code, 'PAUSED');
+  assert.equal(replay.writes.length, 0);
+  assert.equal(t.summary.forwarded, 0);
+});
+
+test('a failed write is recorded, and the replay re-plans and sends its writes past the live check', async () => {
+  const t = await runTrace(load('failwrite-recovery'));
+  const [failed] = stepsNamed(t.runs[0], 'apply');
+  assert.equal(failed.error.code, 'WRITE_FAILED');
+  assert.match(failed.error.reason, /502: fixture failure/);
+  const [recovery] = stepsNamed(t.runs[0], 'replay');
+  assert.equal(recovery.error, undefined);
+  assert.ok(recovery.writes.length > 0);
+  assert.ok(recovery.writes.every((w) => w.sent === true));
+  assert.ok(recovery.writes.some((w) => w.op === 'addLabels'));
+});
+
+test('a recovery run after a pause is refused PAUSED: the live check runs again on the replayed writes', async () => {
+  const f = load('failwrite-recovery');
+  // The second event opens a new approval generation (so admit passes) and pauses the factory before its apply.
+  f.events.push({
+    ...structuredClone(f.events[0]),
+    before: [
+      { op: 'unlabel', issue: 12, name: 'factory:opt-in', actor: 'fixture-maintainer' },
+      { op: 'label', issue: 12, name: 'factory:opt-in', actor: 'fixture-maintainer' },
+      { op: 'variable', name: 'FACTORY_PAUSED', value: '1' },
+    ],
+  });
+  const t = await runTrace(f);
+  const [, second] = t.runs;
+  assert.equal(stepsNamed(second, 'admit')[0].ok, true);
+  const [applied] = stepsNamed(second, 'apply');
+  const [replayed] = stepsNamed(second, 'replay');
+  assert.equal(applied.error.code, 'PAUSED');
+  assert.equal(applied.writes.length, 0);
+  assert.equal(replayed.error.code, 'PAUSED');
+  assert.equal(replayed.writes.length, 0);
+});
+
+test('publishEffects reports each gate refusal through onReject and still sends the kept effects', async () => {
+  const policy = loadPolicy(TRIAGE_ENV);
+  const refused = [];
+  const sent = [];
+  const effects = [
+    { op: 'comment', issue: 12, body: 'triage result' },
+    { op: 'addLabels', issue: 12, labels: ['release:evil'] },
+  ];
+  const out = await publishEffects({}, effects, { subject: { type: 'issue', number: 12 }, policy, onReject: (r) => refused.push(r) }, async (g, kept) => { sent.push(...kept); return kept; });
+  assert.deepEqual(refused.map((r) => r.code), ['LABEL_NOT_ALLOWED']);
+  assert.equal(out.kept.length, 1);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].op, 'comment');
+});
+
+// ---------- cmdApply through the CLI path (FR-31) ----------
+
+const TRIAGE_ENV = { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' };
+const TRACES = fileURLToPath(new URL('../fixtures/cimmeria/traces', import.meta.url));
+const fixture = () => JSON.parse(readFileSync(join(TRACES, 'triage-opted-in.json'), 'utf8'));
+
+/** A recorder over a fresh fake of the triage fixture: logs [method, path, body] for every write the CLI path makes. */
+function recorderOver(variables) {
+  const f = fixture();
+  const state = structuredClone(f.state);
+  state.botLogin = TRIAGE_ENV.FACTORY_BOT_LOGIN;
+  if (variables) state.variables = variables;
+  const fake = createFakeGitHub(state);
+  const writes = [];
+  const recorder = {
+    repo: fake.repo,
+    paged: fake.paged,
+    upload: fake.upload,
+    gql: fake.gql,
+    req: (m, p, b) => {
+      if (!['GET', 'HEAD'].includes(String(m).toUpperCase())) writes.push([m, p, b]);
+      return fake.req(m, p, b);
+    },
+  };
+  return { f, fake, recorder, writes };
+}
+
+async function withTriageEnv(recorder, fn) {
+  const saved = Object.fromEntries(Object.keys(TRIAGE_ENV).map((k) => [k, process.env[k]]));
+  const origErr = console.error; const origLog = console.log;
+  Object.assign(process.env, TRIAGE_ENV);
+  setTransportFactory(() => recorder);
+  console.error = () => {}; console.log = () => {};
+  try { return await fn(); } finally {
+    console.error = origErr; console.log = origLog;
+    setTransportFactory(null);
+    setSubject(null);
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+}
+
+async function runApply({ recorder, fake, result, stop }) {
+  const policy = loadPolicy(TRIAGE_ENV);
+  const gen = (await approvalState(fake, 12, policy)).generation;
+  const dir = mkdtempSync(join(tmpdir(), 'fr31-apply-'));
+  if (result) writeFileSync(join(dir, 'result.json'), JSON.stringify(result));
+  if (stop) writeFileSync(join(dir, 'stop.json'), JSON.stringify(stop));
+  writeFileSync(join(dir, 'run.json'), JSON.stringify({ agent: 'triage', model: 'haiku', hop: 1, run_id: 77, outcome: 'result', started_at: '2026-12-14T10:00:00Z', usage: {} }));
+  const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: gen.id } } });
+  return withTriageEnv(recorder, () => runEntry('apply', cmdApply, { wake, result: join(dir, 'result.json'), agent: 'triage' }, process.env));
+}
+
+test('cmdApply in triage sends exactly the writes trace sends', async () => {
+  const { f, fake, recorder, writes } = recorderOver();
+  const t = await runTrace(f);
+  const expected = stepsNamed({ steps: t.steps }, 'apply')[0].writes.filter((w) => w.sent).map((w) => [w.method, w.path]);
+  assert.ok(expected.length > 0);
+  await runApply({ recorder, fake, result: f.result });
+  assert.deepEqual(writes.map(([m, p]) => [m, p]), expected);
+  assert.ok(!writes.some(([, p]) => /\/issues\/comments\/999/.test(p)), 'the start comment is left as it is');
+  assert.ok(!writes.some(([, , b]) => JSON.stringify(b ?? '').includes('cimmeria-factory:scorecard')));
+});
+
+test('cmdApply in triage refuses every write when paused', async () => {
+  const { f, fake, recorder, writes } = recorderOver({ FACTORY_PAUSED: '1' });
+  await assert.rejects(runApply({ recorder, fake, result: f.result }), (e) => e.rejection?.code === 'PAUSED');
+  assert.equal(writes.length, 0);
+});
+
+test('a stopped triage run posts its stop comment and no scorecard', async () => {
+  const { fake, recorder, writes } = recorderOver();
+  await runApply({ recorder, fake, stop: { reason: 'budget exhausted' } });
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0][0], 'POST');
+  assert.match(writes[0][1], /\/issues\/12\/comments$/);
+  assert.ok(!JSON.stringify(writes[0][2]).includes('cimmeria-factory:scorecard'));
+});
+
+test('a subject without an approval generation is refused STALE_APPROVAL', async () => {
+  // No opt-in event at all: the live generation is null too, so only the explicit check stops the fail-open match.
+  const { fake } = recorderOver();
+  fake.state.issues[12].events = [];
+  const verdict = await liveCheck(fake, { type: 'issue', number: 12 }, loadPolicy(TRIAGE_ENV))({ op: 'comment' });
+  assert.equal(verdict.code, 'STALE_APPROVAL');
+});

@@ -44,7 +44,7 @@
       ],
       "localWhy": {
         "L3": "split over the 700-line cap; client() behind ghClient()",
-        "L4": "policy wiring: ghClient() loads the policy and throws MODE_OFF (naming a missing FACTORY_BOT_LOGIN) before the transport or client() runs, and wraps every transport, including the setTransportFactory test seam, in the guard; the setRouteGate seam for the route-decision gate (FR-22, FR-30)"
+        "L4": "policy wiring: ghClient() loads the policy and throws MODE_OFF (naming a missing FACTORY_BOT_LOGIN) before the transport or client() runs, and wraps every transport, including the setTransportFactory test seam, in the guard; the setRouteGate seam for the route-decision gate (FR-22, FR-30); in triage and pilot the guard's live hook runs the pipeline's liveCheck before every write, uncached (FR-31)"
       }
     },
     "factory/commands/route-context.mjs": {
@@ -75,10 +75,12 @@
     },
     "factory/commands/apply.mjs": {
       "local": [
-        "L3"
+        "L3",
+        "L4"
       ],
       "localWhy": {
-        "L3": "split over the 700-line cap; client() behind ghClient()"
+        "L3": "split over the 700-line cap; client() behind ghClient()",
+        "L4": "apply publishes the stop, stale and main paths through the Cimmeria pipeline (publishEffects); outside pilot it ignores the start comment, returns after publishing and records no scorecard (FR-31)"
       }
     },
     "factory/commands/record.mjs": {
@@ -131,7 +133,7 @@
     "factory/commands/apply.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "4ffc6cb2b6750713c99720e0b54cd9915b6a1ab15c58e024e29729380c9adf31",
-      "dest": "4ffc6cb2b6750713c99720e0b54cd9915b6a1ab15c58e024e29729380c9adf31"
+      "dest": "b651cdd0bcceb8d799dbfa97590b790b02974013d7c989af4d2338b67fbdce02"
     },
     "factory/commands/branch.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
@@ -176,7 +178,7 @@
     "factory/commands/shared.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "56aae8e3e238cde1e8ed87bd91faa88fc2fb3a78a538598da0b002c05b25c496",
-      "dest": "559d2965d1a04779a180bbc5419ed165f1bfddcdff3b265a20567ab64afa51ad"
+      "dest": "2f9c0a60f770eefd30062b2ec10787e133655a8acc20ec4b95af9331a288dd6f"
     }
   },
   "exports": {

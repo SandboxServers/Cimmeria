@@ -37,7 +37,7 @@ test('P1: an opened event with no opt-in label wakes nothing; the labeled event 
   assert.deepEqual(out.runs[1].steps.find((s) => s.step === 'route').wake.map((w) => w.agent), ['triage']);
 });
 
-test('P2: a paused triage guard refuses a comment before anything is sent', { todo: 'FR-31: guard refuses every write when paused' }, async () => {
+test('P2: a paused triage guard refuses a comment before anything is sent', async () => {
   const fake = createFakeGitHub({ issues: { 12: { labels: ['factory:opt-in'] } } });
   const policy = loadPolicy({ FACTORY_MODE: 'triage', FACTORY_PAUSED: '1', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' });
   const gh = guard(fake, policy, { subject: { type: 'issue', number: 12 } });
