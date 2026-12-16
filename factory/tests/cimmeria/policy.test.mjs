@@ -7,10 +7,15 @@ import { admit, checkPaths, CODES, enforceEntry, filterWake, gateDecision, gateE
 
 const pol = (env = {}) => loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'fac-bot', ...env });
 const throwingGh = { repo: 'o/r', req: () => { throw new Error('gh called'); }, paged: () => { throw new Error('gh called'); } };
-const gh = ({ role = 'admin', events } = {}) => ({
+const gh = ({ role = 'admin', events, roles } = {}) => ({
   repo: 'o/r',
   paged: async () => events ?? [{ event: 'labeled', label: { name: 'factory:opt-in' }, actor: { login: 'boss' } }],
-  req: async () => { if (role === 'fail') throw new Error('404'); return { role_name: role, permission: role }; },
+  req: async (m, path) => {
+    const login = decodeURIComponent(path.split('/').at(-2));
+    const r = roles?.[login] ?? role;
+    if (r === 'fail') throw new Error('404');
+    return { role_name: r, permission: r };
+  },
 });
 const issue = (o = {}) => ({ number: 7, title: 'A real title', body: 'x'.repeat(40), labels: [{ name: 'factory:opt-in' }], ...o });
 const ev = (o = {}) => ({ event: 'issues', payload: { action: 'opened', sender: { login: 'human', type: 'User' }, issue: issue(), ...o } });
@@ -40,9 +45,13 @@ test('admit: happy path and each rejection', async () => {
   assert.equal(await code(ev(), pol({ FACTORY_PAUSED: '1' })), 'PAUSED');
   assert.equal(await code(ev({ sender: { login: 'x[bot]', type: 'Bot' } }), pol()), 'BOT_LOOP');
   assert.equal(await code(ev({ sender: { login: 'fac-bot', type: 'User' } }), pol()), 'BOT_LOOP');
+  assert.equal(await code(ev({ sender: { login: 'FAC-BOT', type: 'User' } }), pol()), 'BOT_LOOP');
   assert.equal(await code(ev({ issue: issue({ body: '<!-- cimmeria-factory:hop=1 --> ' + 'x'.repeat(30) }) }), pol()), 'BOT_LOOP');
+  assert.equal(await code({ event: 'issue_comment', payload: { action: 'created', sender: { login: 'human', type: 'User' }, comment: { body: 'hello there' }, issue: issue({ body: '<!-- cimmeria-factory:hop=1 --> ' + 'x'.repeat(30) }) } }, pol()), 'BOT_LOOP');
   assert.equal(await code(ev({ sender: {} }), pol()), 'UNTRUSTED_ACTOR');
   assert.equal(await code(ev({ pull_request: { head: { repo: { fork: true } } } }), pol()), 'UNTRUSTED_ACTOR');
+  assert.equal(await code(ev({ pull_request: { head: { repo: null } } }), pol()), 'UNTRUSTED_ACTOR');
+  assert.equal(await code({ ...ev(), event: 'constructor' }, pol()), 'UNSUPPORTED_ROUTE');
   assert.equal(await code(ev({ action: 'closed' }), pol()), 'UNSUPPORTED_ROUTE');
   assert.equal(await code({ ...ev(), event: 'pull_request' }, pol()), 'UNSUPPORTED_ROUTE');
   assert.equal(await code(ev({ issue: issue({ labels: [] }) }), pol()), 'NOT_OPTED_IN');
@@ -85,7 +94,8 @@ test('gateDecision and filterWake', () => {
 test('prohibitedPaths', () => {
   const p = pol();
   const bad = ['factory/lib/x.mjs', '.github/workflows/a.yml', '.claude/agents/a.md', '.claude/skills/s', '.claude/settings.json',
-    'tools/ci-runners/a', 'tools/build-lane/lane.ps1', 'release/a', 'releases/a', 'game/sgw/a', 'external/x', 'db/scripts/m.sql'];
+    'tools/ci-runners/a', 'tools/build-lane/lane.ps1', 'release/a', 'releases/a', 'game/sgw/a', 'external/x', 'db/scripts/m.sql',
+    'a/../factory/x.mjs', './/factory/x', '/factory/x', '../factory/x', 'Factory/lib/x', '.GitHub/workflows/a.yml'];
   for (const f of bad) assert.equal(checkPaths([f], p)[0]?.code, 'PROHIBITED_PATH', f);
   assert.deepEqual(checkPaths(['crates/x.rs'], p), []);
 });
@@ -100,6 +110,8 @@ test('triage gateEffects', () => {
   assert.equal(codeOf({ op: 'close', issue: 7 }), 'OP_NOT_ALLOWED');
   assert.equal(codeOf({ op: 'addLabels', issue: 7, labels: ['factory:ready'] }), 'LABEL_NOT_ALLOWED');
   assert.equal(codeOf({ op: 'comment', issue: 8, body: 'x' }), 'OP_NOT_ALLOWED');
+  assert.equal(codeOf({ op: 'comment', body: 'x' }), 'OP_NOT_ALLOWED');
+  assert.equal(codeOf({ op: 'comment', issue: 7, pr: 99, body: 'x' }), 'OP_NOT_ALLOWED');
   const hop = '<!-- cimmeria-factory:hop=2 -->';
   assert.equal(codeOf({ op: 'comment', issue: 7, body: `a ${hop}` }, [`old ${hop}`]), 'DUPLICATE_EFFECT');
   const dup = g([{ op: 'comment', issue: 7, body: 'same' }, { op: 'comment', issue: 7, body: 'same' }]);
@@ -107,6 +119,32 @@ test('triage gateEffects', () => {
   assert.equal(dup.rejected[0].index, 1);
   assert.equal(dup.rejected[0].rejection.code, 'DUPLICATE_EFFECT');
   assert.equal(codeOf({ op: 'comment', issue: 7, body: 'x', files: ['factory/a.mjs'] }), 'PROHIBITED_PATH');
+});
+
+test('malformed agent effects are rejected without throwing', () => {
+  const g = (effects) => gateEffects(effects, { subject: { number: 7 } }, pol());
+  for (const e of [null, { op: 5 }, { op: 'addLabels', issue: 7, labels: 'factory:ready' }, { op: 'addLabels', issue: 7 },
+    { op: 'comment', issue: 7, body: 'x', files: 'factory/a' }, { op: 'comment', issue: 7, body: 'x', paths: null }]) {
+    assert.equal(g([e]).rejected[0]?.rejection.code, 'MALFORMED_RESULT', JSON.stringify(e));
+  }
+  assert.equal(g([{ op: 'comment', issue: 7, body: 'x', path: 'factory/a' }]).rejected[0]?.rejection.code, 'PROHIBITED_PATH');
+  assert.equal(g([{ op: 'comment', issue: 7, body: 'x', file: 'factory/a' }]).rejected[0]?.rejection.code, 'PROHIBITED_PATH');
+  assert.equal(gateEffects('comment', { subject: { number: 7 } }, pol()).rejected[0].rejection.code, 'MALFORMED_RESULT');
+});
+
+test('pilot gateEffects allows only the pilot ops', () => {
+  const p = loadPolicy({ FACTORY_MODE: 'pilot' }, { ...loadPolicy({}), pilot: { enabled: true, ops: ['comment'] } });
+  const r = gateEffects([{ op: 'comment', issue: 7, body: 'hi' }, { op: 'addLabels', issue: 7, labels: ['kind:bug'] }], { subject: { number: 7 } }, p);
+  assert.equal(r.kept.length, 1);
+  assert.equal(r.rejected[0].rejection.code, 'OP_NOT_ALLOWED');
+});
+
+test('latest labeled event decides the approver', async () => {
+  const boss = { event: 'labeled', label: { name: 'factory:opt-in' }, actor: { login: 'boss' } };
+  const rando = { event: 'labeled', label: { name: 'factory:opt-in' }, actor: { login: 'rando' } };
+  const roles = { boss: 'admin', rando: 'write' };
+  assert.equal(await code(ev(), pol(), gh({ roles, events: [boss, rando] })), 'UNAUTHORIZED_APPROVAL');
+  assert.equal(await code(ev(), pol(), gh({ roles, events: [rando, boss] })), 'OK');
 });
 
 test('shadow keeps everything', () => {
