@@ -14,9 +14,9 @@ import { judgeFinding, judgeFindings, demotionNote, ruleOf } from './policy.mjs'
 import { fixedMarker } from './nits.mjs';
 import { closingLine, neutraliseClosing, setClosingLine } from './closing.mjs';
 import { playtestFindingMarker, reportKey } from './playtest-findings.mjs';
-import { allowedLabels, isFactoryBranch, nextSteps, pushPlan, signed } from './effects-common.mjs';
+import { IMPLEMENTER_FOR, allowedLabels, isFactoryBranch, loreRecord, nextSteps, pushPlan, signed } from './effects-common.mjs';
 
-export { IMPLEMENTER_FOR, IMPLEMENTERS, allowedLabels, isFactoryBranch, nextSteps, pushMode, pushPlan, pushTarget } from './effects-common.mjs';
+export { IMPLEMENTERS, allowedLabels, isFactoryBranch, nextSteps, pushMode, pushPlan, pushTarget } from './effects-common.mjs';
 
 /** What happens next, said at the end of each comment: what the factory does by itself, and what needs a person. */
 const auto = (t) => `🤖 **Automatic:** ${t}`;
