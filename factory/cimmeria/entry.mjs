@@ -49,6 +49,8 @@ export async function runEntry(name, cmd, a, env = process.env) {
       return;
     }
     setSubject(admitted.subject);
+    // The normalised input (C9): the donor route() reads this, not the raw payload, for an admitted opt-in.
+    a.routeInput = admitted.input;
     setRouteGate(routeGate(policy));
   } else if (a.wake) {
     // Later steps act on the subject the wake carries; the guard checks every write against it.

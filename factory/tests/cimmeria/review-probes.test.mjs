@@ -19,7 +19,7 @@ const labeled = (payload) => ({
   ...payload, action: 'labeled', label: { name: 'factory:opt-in' }, sender: { login: 'fixture-maintainer', type: 'User' },
 });
 
-test('P1: an opened event with no opt-in label wakes nothing; the labeled event wakes triage once', { todo: 'FR-29: admit reads the live issue' }, async () => {
+test('P1: an opened event with no opt-in label wakes nothing; the labeled event wakes triage once', async () => {
   const f = base();
   f.state.issues['12'].labels = [];
   const opened = structuredClone(f.event.payload);

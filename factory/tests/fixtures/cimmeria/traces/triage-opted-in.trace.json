@@ -7,6 +7,11 @@
       "ok": true,
       "step": "admit",
       "subject": {
+        "generation": {
+          "actor": "fixture-maintainer",
+          "createdAt": "2026-01-01T00:00:00Z",
+          "id": 1
+        },
         "number": 12,
         "type": "issue"
       }

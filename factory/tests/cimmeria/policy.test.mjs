@@ -7,17 +7,20 @@ import { admit, checkPaths, CODES, enforceEntry, filterWake, gateDecision, gateE
 
 const pol = (env = {}) => loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'fac-bot', ...env });
 const throwingGh = { repo: 'o/r', req: () => { throw new Error('gh called'); }, paged: () => { throw new Error('gh called'); } };
-const gh = ({ role = 'admin', events, roles } = {}) => ({
+const issue = (o = {}) => ({ number: 7, title: 'A real title', body: 'x'.repeat(40), labels: [{ name: 'factory:opt-in' }], ...o });
+const labeledBy = (login, created_at = '2026-01-01T00:00:00Z') => ({ event: 'labeled', label: { name: 'factory:opt-in' }, actor: { login }, created_at });
+// gh: the live issue (`live`) and the issue events/comments are what C9 reads; the sender is never consulted.
+const gh = ({ role = 'admin', events, roles, live, comments = [] } = {}) => ({
   repo: 'o/r',
-  paged: async () => events ?? [{ event: 'labeled', label: { name: 'factory:opt-in' }, actor: { login: 'boss' } }],
+  paged: async (path) => (path.endsWith('/comments') ? comments : events ?? [labeledBy('boss')]),
   req: async (m, path) => {
+    if (!path.includes('/collaborators/')) return live ?? issue();
     const login = decodeURIComponent(path.split('/').at(-2));
     const r = roles?.[login] ?? role;
     if (r === 'fail') throw new Error('404');
     return { role_name: r, permission: r };
   },
 });
-const issue = (o = {}) => ({ number: 7, title: 'A real title', body: 'x'.repeat(40), labels: [{ name: 'factory:opt-in' }], ...o });
 const ev = (o = {}) => ({ event: 'issues', payload: { action: 'opened', sender: { login: 'human', type: 'User' }, issue: issue(), ...o } });
 const code = async (e, p, g = gh()) => { const r = await admit(e, p, g); return r.ok ? 'OK' : r.rejection.code; };
 
@@ -31,7 +34,7 @@ test('mode parsing', () => {
   assert.equal(loadPolicy({}).botLogin, null);
   assert.equal(loadPolicy({ FACTORY_PAUSED: '1' }).paused, true);
   assert.deepEqual(MODES, ['off', 'shadow', 'triage', 'pilot']);
-  assert.equal(CODES.length, 16);
+  assert.equal(CODES.length, 17);
   assert.ok(new PolicyRejection({ code: 'MODE_OFF', reason: 'x' }) instanceof Error);
 });
 
@@ -41,7 +44,12 @@ test('MODE_OFF makes no gh call', async () => {
 
 test('admit: happy path and each rejection', async () => {
   const r = await admit(ev(), pol(), gh());
-  assert.deepEqual(r, { ok: true, subject: { type: 'issue', number: 7 } });
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.subject, { type: 'issue', number: 7, generation: { id: undefined, createdAt: '2026-01-01T00:00:00Z', actor: 'boss' } });
+  assert.equal(r.input.payload.action, 'opened');
+  // The opt-in labeled event is normalised to opened for the donor route (C9 routeInput).
+  const labeledOk = await admit(ev({ action: 'labeled', label: { name: 'factory:opt-in' } }), pol(), gh());
+  assert.equal(labeledOk.input.payload.action, 'opened');
   assert.equal(await code(ev(), pol({ FACTORY_PAUSED: '1' })), 'PAUSED');
   assert.equal(await code(ev({ sender: { login: 'x[bot]', type: 'Bot' } }), pol()), 'BOT_LOOP');
   assert.equal(await code(ev({ sender: { login: 'fac-bot', type: 'User' } }), pol()), 'BOT_LOOP');
@@ -54,14 +62,14 @@ test('admit: happy path and each rejection', async () => {
   assert.equal(await code({ ...ev(), event: 'constructor' }, pol()), 'UNSUPPORTED_ROUTE');
   assert.equal(await code(ev({ action: 'closed' }), pol()), 'UNSUPPORTED_ROUTE');
   assert.equal(await code({ ...ev(), event: 'pull_request' }, pol()), 'UNSUPPORTED_ROUTE');
-  assert.equal(await code(ev({ issue: issue({ labels: [] }) }), pol()), 'NOT_OPTED_IN');
+  assert.equal(await code(ev(), pol(), gh({ live: issue({ labels: [] }) })), 'NOT_OPTED_IN');
   assert.equal(await code(ev(), pol(), gh({ role: 'write' })), 'UNAUTHORIZED_APPROVAL');
   assert.equal(await code(ev(), pol(), gh({ role: 'maintain' })), 'OK');
   assert.equal(await code(ev({ action: 'edited', changes: { body: {} } }), pol()), 'STALE_APPROVAL');
-  assert.equal(await code(ev({ issue: issue({ title: ' ' }) }), pol()), 'INCOMPLETE_PACKET');
-  assert.equal(await code(ev({ issue: issue({ body: 'short' }) }), pol()), 'INCOMPLETE_PACKET');
-  assert.equal(await code(ev({ issue: issue({ labels: [{ name: 'factory:opt-in' }, { name: 'kind:content' }] }) }), pol()), 'UNSUPPORTED_KIND');
-  assert.equal(await code(ev({ issue: issue({ labels: [{ name: 'factory:opt-in' }, { name: 'kind:bug' }] }) }), pol()), 'OK');
+  assert.equal(await code(ev(), pol(), gh({ live: issue({ title: ' ' }) })), 'INCOMPLETE_PACKET');
+  assert.equal(await code(ev(), pol(), gh({ live: issue({ body: 'short' }) })), 'INCOMPLETE_PACKET');
+  assert.equal(await code(ev(), pol(), gh({ live: issue({ labels: [{ name: 'factory:opt-in' }, { name: 'kind:content' }] }) })), 'UNSUPPORTED_KIND');
+  assert.equal(await code(ev(), pol(), gh({ live: issue({ labels: [{ name: 'factory:opt-in' }, { name: 'kind:bug' }] }) })), 'OK');
 });
 
 test('admit order: a bot on an un-opted issue is BOT_LOOP', async () => {
@@ -71,13 +79,37 @@ test('admit order: a bot on an un-opted issue is BOT_LOOP', async () => {
 
 test('approval lookup failure counts as UNAUTHORIZED_APPROVAL', async () => {
   assert.equal(await code(ev(), pol(), gh({ role: 'fail' })), 'UNAUTHORIZED_APPROVAL');
-  const boom = { repo: 'o/r', paged: async () => { throw new Error('x'); }, req: async () => ({ role_name: 'admin' }) };
+  const boom = { ...gh(), paged: async () => { throw new Error('x'); } };
   assert.equal(await code(ev(), pol(), boom), 'UNAUTHORIZED_APPROVAL');
+  const liveBoom = { ...gh(), req: async () => { throw new Error('x'); } };
+  assert.equal(await code(ev(), pol(), liveBoom), 'UNAUTHORIZED_APPROVAL');
 });
 
-test('labeled event uses the sender as approver', async () => {
-  const e = ev({ action: 'labeled', label: { name: 'factory:opt-in' }, sender: { login: 'boss', type: 'User' } });
-  assert.equal(await code(e, pol(), { ...throwingGh, req: async () => ({ role_name: 'admin' }) }), 'OK');
+test('the generation actor is the approver, not the event sender', async () => {
+  const human = { sender: { login: 'human', type: 'User' } };
+  const boss = { sender: { login: 'boss', type: 'User' } };
+  // A non-approver sender cannot approve, and an approver sender does not make a non-approver generation valid.
+  assert.equal(await code(ev(human), pol(), gh({ events: [labeledBy('boss')] })), 'OK');
+  assert.equal(await code(ev(boss), pol(), gh({ events: [labeledBy('rando')], roles: { rando: 'write' } })), 'UNAUTHORIZED_APPROVAL');
+  assert.equal(await code(ev(boss), pol(), gh({ events: [labeledBy('boss')] })), 'OK');
+});
+
+test('a labeled event with no visible generation is UNAUTHORIZED_APPROVAL', async () => {
+  assert.equal(await code(ev(), pol(), gh({ events: [] })), 'UNAUTHORIZED_APPROVAL');
+  const unlabeled = [labeledBy('boss'), { event: 'unlabeled', label: { name: 'factory:opt-in' }, actor: { login: 'boss' } }];
+  assert.equal(await code(ev(), pol(), gh({ events: unlabeled })), 'UNAUTHORIZED_APPROVAL');
+});
+
+test('a generation already triaged by the bot is DUPLICATE_EVENT; a newer generation is not', async () => {
+  const hop = '<!-- cimmeria-factory:hop=1 agent=triage -->';
+  const triaged = { user: { login: 'fac-bot' }, body: `done ${hop}`, created_at: '2026-01-01T00:30:00Z' };
+  const p = pol({ FACTORY_BOT_LOGIN: 'fac-bot' });
+  assert.equal(await code(ev(), p, gh({ comments: [triaged] })), 'DUPLICATE_EVENT');
+  // The comment predates the generation (a re-add after the triage), so this generation may wake triage.
+  const readd = [labeledBy('boss', '2026-01-01T00:00:00Z'), { event: 'unlabeled', label: { name: 'factory:opt-in' }, actor: { login: 'boss' } }, labeledBy('boss', '2026-01-01T01:00:00Z')];
+  assert.equal(await code(ev(), p, gh({ events: readd, comments: [triaged] })), 'OK');
+  // A triage comment from anyone but the factory bot does not count.
+  assert.equal(await code(ev(), p, gh({ comments: [{ ...triaged, user: { login: 'human' } }] })), 'OK');
 });
 
 test('gateDecision and filterWake', () => {

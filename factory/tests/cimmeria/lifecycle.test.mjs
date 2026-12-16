@@ -1,0 +1,74 @@
+// Approval lifecycle (C9, FR-29): multi-event fixtures run through runTrace. Each case is one opt-in
+// story: the generation, the duplicate and stale checks, and the normalised opt-in route.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { runTrace } from '../../cimmeria/trace.mjs';
+
+const DIR = fileURLToPath(new URL('../fixtures/cimmeria/lifecycle/', import.meta.url));
+const load = (name) => JSON.parse(readFileSync(join(DIR, `${name}.json`), 'utf8'));
+
+/** The rejection code of a run's admit step, or null when admission passed. */
+const admitCode = (run) => run.steps.find((s) => s.step === 'admit')?.rejection?.code ?? null;
+const wakes = (run) => run.steps.find((s) => s.step === 'route')?.wake.map((w) => w.agent) ?? [];
+
+test('optin-sequence: opened without the label wakes nothing; the labeled event wakes triage once; a duplicate delivery and an unrelated label do not', async () => {
+  const out = await runTrace(load('optin-sequence'));
+  assert.equal(admitCode(out.runs[0]), 'NOT_OPTED_IN');
+  assert.equal(out.runs[0].summary.wakes, 0);
+  assert.deepEqual(wakes(out.runs[1]), ['triage']);
+  assert.equal(out.runs[1].summary.forwarded > 0, true);
+  assert.equal(admitCode(out.runs[2]), 'DUPLICATE_EVENT');
+  assert.equal(out.runs[2].summary.forwarded, 0);
+  assert.equal(out.runs[3].summary.wakes, 0);
+  assert.equal(out.runs[3].summary.forwarded, 0);
+});
+
+test('prelabeled-history-delayed: a label whose history is not visible yet is refused; its labeled event then wakes triage once', async () => {
+  const out = await runTrace(load('prelabeled-history-delayed'));
+  assert.equal(admitCode(out.runs[0]), 'UNAUTHORIZED_APPROVAL');
+  assert.equal(out.runs[0].steps.find((s) => s.step === 'admit').rejection.reason, 'approval not yet visible');
+  assert.equal(out.runs[0].summary.forwarded, 0);
+  assert.equal(out.runs[1].summary.wakes, 1);
+  assert.deepEqual(wakes(out.runs[1]), ['triage']);
+});
+
+test('revoked-delayed: a stale labeled delivery after the label was removed gives NOT_OPTED_IN and no writes', async () => {
+  const out = await runTrace(load('revoked-delayed'));
+  assert.equal(out.runs[0].summary.wakes, 1);
+  // The unlabeled delivery is not a triage event (UNSUPPORTED_ROUTE); the stale labeled one is NOT_OPTED_IN.
+  assert.equal(admitCode(out.runs[1]), 'UNSUPPORTED_ROUTE');
+  assert.equal(admitCode(out.runs[2]), 'NOT_OPTED_IN');
+  assert.equal(out.runs[2].summary.forwarded, 0);
+});
+
+test('readd-new-generation: removing and re-adding the label starts a new generation (one wake); its duplicate delivery is refused', async () => {
+  const out = await runTrace(load('readd-new-generation'));
+  assert.deepEqual(wakes(out.runs[0]), ['triage']);
+  assert.deepEqual(wakes(out.runs[1]), ['triage']);
+  assert.equal(admitCode(out.runs[2]), 'DUPLICATE_EVENT');
+  assert.equal(out.runs[2].summary.forwarded, 0);
+});
+
+test('edit-reopen: a title edit and a reopen wake nothing; a body edit is STALE_APPROVAL', async () => {
+  const out = await runTrace(load('edit-reopen'));
+  assert.equal(out.runs[0].summary.wakes, 0);
+  assert.equal(admitCode(out.runs[0]), null);
+  assert.equal(out.runs[1].summary.wakes, 0);
+  assert.equal(admitCode(out.runs[1]), null);
+  assert.equal(admitCode(out.runs[2]), 'STALE_APPROVAL');
+  assert.equal(out.runs[2].summary.forwarded, 0);
+});
+
+test('bot-own-events: the run effects replayed as the bot\'s own events are BOT_LOOP each, with no wakes and no writes', async () => {
+  const out = await runTrace(load('bot-own-events'));
+  assert.deepEqual(wakes(out.runs[0]), ['triage']);
+  for (const run of out.runs.slice(1)) {
+    assert.equal(admitCode(run), 'BOT_LOOP');
+    assert.equal(run.summary.wakes, 0);
+    assert.equal(run.summary.forwarded, 0);
+  }
+});

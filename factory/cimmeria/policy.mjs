@@ -4,6 +4,7 @@
 
 import { readFileSync } from 'node:fs';
 import { posix } from 'node:path';
+import { approvalState, routeInput, triagedSince } from './lifecycle.mjs';
 
 // readFileSync, not a JSON import attribute: the attribute form is not stable on every Node we run.
 const POLICY_JSON = JSON.parse(readFileSync(new URL('./policy.json', import.meta.url), 'utf8'));
@@ -13,7 +14,7 @@ export const MODES = ['off', 'shadow', 'triage', 'pilot'];
 /** CODES: every rejection code the gates can return (C4); each one has a test. */
 export const CODES = ['MODE_OFF', 'PAUSED', 'BOT_LOOP', 'UNTRUSTED_ACTOR', 'UNSUPPORTED_ROUTE', 'NOT_OPTED_IN',
   'UNAUTHORIZED_APPROVAL', 'STALE_APPROVAL', 'INCOMPLETE_PACKET', 'UNSUPPORTED_KIND', 'UNSUPPORTED_COMMAND',
-  'MALFORMED_RESULT', 'OP_NOT_ALLOWED', 'LABEL_NOT_ALLOWED', 'PROHIBITED_PATH', 'DUPLICATE_EFFECT'];
+  'MALFORMED_RESULT', 'OP_NOT_ALLOWED', 'LABEL_NOT_ALLOWED', 'PROHIBITED_PATH', 'DUPLICATE_EFFECT', 'DUPLICATE_EVENT'];
 
 const HOP_MARKER = '<!-- cimmeria-factory:hop=';
 const BOT_MARKER = '<!-- cimmeria-factory:';
@@ -52,7 +53,7 @@ export function loadPolicy(env = process.env, data = POLICY_JSON) {
 }
 
 const labelNames = (issue) => (issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean);
-const ok = (subject) => ({ ok: true, subject });
+const ok = (subject, input) => ({ ok: true, subject, input });
 const no = (code, reason, extra) => ({ ok: false, rejection: reject(code, reason, extra) });
 
 function isBot(payload, policy) {
@@ -63,17 +64,8 @@ function isBot(payload, policy) {
   return [payload.comment?.body, payload.issue?.body, payload.pull_request?.body].some((b) => String(b ?? '').includes(BOT_MARKER));
 }
 
-async function approverOk(payload, policy, gh, number) {
-  const label = policy.optInLabel;
-  let actor = null;
-  if (payload.action === 'labeled' && payload.label?.name === label) actor = payload.sender?.login ?? null;
-  else {
-    try {
-      const events = await gh.paged(`/repos/{repo}/issues/${number}/events`);
-      const last = events.filter((e) => e.event === 'labeled' && e.label?.name === label).at(-1);
-      actor = last?.actor?.login ?? null;
-    } catch { return false; }
-  }
+/** approverOk: the approval generation's actor (never the event sender) holds an approver role. */
+async function approverOk(actor, policy, gh) {
   if (!actor) return false;
   try {
     const p = await gh.req('GET', `/repos/{repo}/collaborators/${encodeURIComponent(actor)}/permission`);
@@ -95,21 +87,35 @@ export async function admit({ event, payload }, policy, gh) {
       return no('UNSUPPORTED_ROUTE', `${event}.${payload.action} is not a triage event`);
     }
   }
-  const issue = payload.issue;
-  const labels = labelNames(issue);
-  if (!issue || !labels.includes(policy.optInLabel)) return no('NOT_OPTED_IN', `issue lacks ${policy.optInLabel}`);
-  if (!(await approverOk(payload, policy, gh, issue.number))) {
+  if (!payload.issue) return no('NOT_OPTED_IN', `issue lacks ${policy.optInLabel}`);
+  // Live state (C9) decides every check below; the payload's labels, title and body are never trusted.
+  // Offline (no gh) the live label is unknown, so the payload label stands in and the generation is unseen.
+  let state = null;
+  if (gh) {
+    try { state = await approvalState(gh, payload.issue.number, policy); } catch { state = null; }
+  }
+  const labeled = state ? state.labelPresent : labelNames(payload.issue).includes(policy.optInLabel);
+  if (!labeled) return no('NOT_OPTED_IN', `issue lacks ${policy.optInLabel}`);
+  // Step 7: the generation's actor, not the event sender, must be an approver.
+  if (!state?.generation) return no('UNAUTHORIZED_APPROVAL', 'approval not yet visible');
+  if (!(await approverOk(state.generation.actor, policy, gh))) {
     return no('UNAUTHORIZED_APPROVAL', 'opt-in label was not applied by an approver');
+  }
+  // Step 7b: this generation was already triaged, so a repeat delivery must not wake triage again.
+  if (await triagedSince(gh, state.issue.number, policy, state.generation.createdAt)) {
+    return no('DUPLICATE_EVENT', 'this approval generation was already triaged');
   }
   if (event === 'issues' && payload.action === 'edited' && payload.changes?.body) {
     return no('STALE_APPROVAL', 'body edited after approval');
   }
+  const issue = state.issue;
+  const labels = labelNames(issue);
   if (!String(issue.title ?? '').trim() || String(issue.body ?? '').replace(/\s/g, '').length < 20) {
     return no('INCOMPLETE_PACKET', 'title empty or body under 20 characters');
   }
   const kind = labels.find((l) => l.startsWith('kind:'));
   if (kind && policy.unsupportedKinds.includes(kind.slice(5))) return no('UNSUPPORTED_KIND', `${kind} is not supported`);
-  return ok({ type: 'issue', number: issue.number });
+  return ok({ type: 'issue', number: issue.number, generation: state.generation }, routeInput({ event, payload }, state, policy));
 }
 
 const globRe = (g) => new RegExp(`^${g.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);

@@ -1,0 +1,103 @@
+{
+  "name": "prelabeled-history-delayed",
+  "description": "Opened with the label but its history is not visible yet (UNAUTHORIZED_APPROVAL); then the labeled event arrives with its history (1 wake).",
+  "env": {
+    "FACTORY_MODE": "triage",
+    "FACTORY_BOT_LOGIN": "cimmeria-factory[bot]"
+  },
+  "state": {
+    "repo": "fixture/cimmeria",
+    "issues": {
+      "12": {
+        "title": "Combat ability cooldown does not reset on respawn",
+        "body": "After dying and respawning, the ability bar keeps the old cooldown timers until the zone changes. Steps: use an ability, die, respawn, observe the timer.",
+        "user": {
+          "login": "fixture-maintainer",
+          "type": "User"
+        },
+        "labels": [
+          "factory:opt-in"
+        ],
+        "state": "open",
+        "comments": [],
+        "events": []
+      }
+    },
+    "permissions": {
+      "fixture-maintainer": "maintain"
+    },
+    "pulls": {},
+    "labels": [
+      "kind:bug",
+      "area:combat"
+    ]
+  },
+  "events": [
+    {
+      "name": "issues",
+      "payload": {
+        "action": "opened",
+        "sender": {
+          "login": "fixture-maintainer",
+          "type": "User"
+        },
+        "issue": {
+          "number": 12,
+          "title": "Combat ability cooldown does not reset on respawn",
+          "body": "After dying and respawning, the ability bar keeps the old cooldown timers until the zone changes. Steps: use an ability, die, respawn, observe the timer.",
+          "user": {
+            "login": "fixture-maintainer",
+            "type": "User"
+          },
+          "labels": [
+            {
+              "name": "factory:opt-in"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "issues",
+      "payload": {
+        "action": "labeled",
+        "sender": {
+          "login": "fixture-maintainer",
+          "type": "User"
+        },
+        "issue": {
+          "number": 12,
+          "title": "Combat ability cooldown does not reset on respawn",
+          "body": "After dying and respawning, the ability bar keeps the old cooldown timers until the zone changes. Steps: use an ability, die, respawn, observe the timer.",
+          "user": {
+            "login": "fixture-maintainer",
+            "type": "User"
+          },
+          "labels": [
+            {
+              "name": "factory:opt-in"
+            }
+          ]
+        },
+        "label": {
+          "name": "factory:opt-in"
+        }
+      },
+      "before": [
+        {
+          "op": "label",
+          "issue": 12,
+          "name": "factory:opt-in",
+          "actor": "fixture-maintainer"
+        }
+      ],
+      "result": {
+        "kind": "bug",
+        "labels": [],
+        "duplicate_of": null,
+        "needs_spec": false,
+        "summary": "Cooldown timers survive a respawn; likely a client sync gap."
+      }
+    }
+  ]
+}
