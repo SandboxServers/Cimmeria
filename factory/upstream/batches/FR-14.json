@@ -1,6 +1,6 @@
 {
   "batch": "FR-14",
-  "imported": false,
+  "imported": true,
   "libs": [
     "checkpoint",
     "checkpoint-capture",
@@ -19,7 +19,91 @@
   "schemas": [],
   "fixtures": [],
   "hand": [],
-  "overrides": {},
-  "hashes": {},
+  "overrides": {
+    "factory/tests/checkpoint-capture.test.mjs": {
+      "skip": [
+        {
+          "test": "the agent job runs the checkpoint step best effort, uploads it for 30 days, and keeps it out of the general artifact",
+          "why": "R3: reads .github/workflows/factory.yml"
+        }
+      ]
+    },
+    "factory/tests/checkpoint-resolve.test.mjs": {
+      "replace": [
+        {
+          "from": "test('a bundle commit with a symlink is refused', () => {",
+          "to": "test('a bundle commit with a symlink is refused', { skip: process.platform === 'win32' && 'HOST: win32 symlinkSync needs Developer Mode or admin (EPERM); runs on Linux CI' }, () => {",
+          "why": "HOST: win32 symlinkSync needs Developer Mode or admin (EPERM); runs on Linux CI"
+        },
+        {
+          "from": "test('a bundle commit with a new executable file is refused', () => {",
+          "to": "test('a bundle commit with a new executable file is refused', { skip: process.platform === 'win32' && 'HOST: win32 has no exec bit, so git records no mode; runs on Linux CI' }, () => {",
+          "why": "HOST: win32 has no exec bit, so git records no mode; runs on Linux CI"
+        },
+        {
+          "from": "test('a bundle commit that changes a file mode is refused', () => {",
+          "to": "test('a bundle commit that changes a file mode is refused', { skip: process.platform === 'win32' && 'HOST: win32 has no exec bit, so git records no mode; runs on Linux CI' }, () => {",
+          "why": "HOST: win32 has no exec bit, so git records no mode; runs on Linux CI"
+        }
+      ]
+    }
+  },
+  "hashes": {
+    "factory/lib/checkpoint-capture.mjs": {
+      "source": "39a2d1ba81a11a3544fcfae346c78867e2ccef47ae8e36f657e2969cb9abe616",
+      "dest": "39a2d1ba81a11a3544fcfae346c78867e2ccef47ae8e36f657e2969cb9abe616",
+      "base": "39a2d1ba81a11a3544fcfae346c78867e2ccef47ae8e36f657e2969cb9abe616"
+    },
+    "factory/lib/checkpoint-gh.mjs": {
+      "source": "3d829c221a899b35b31f493a0516358b6deb8191d8ee6ee0130924a96e684167",
+      "dest": "3d829c221a899b35b31f493a0516358b6deb8191d8ee6ee0130924a96e684167",
+      "base": "3d829c221a899b35b31f493a0516358b6deb8191d8ee6ee0130924a96e684167"
+    },
+    "factory/lib/checkpoint-resolve.mjs": {
+      "source": "f7a04299a1a6ee1d08e32979e05ef6eda27937ed3bb0aaf6d609cb32c73c8770",
+      "dest": "622d9a772d284e1f223496346d261b8137e25eaf7939d680a633b66c9ea586b7",
+      "base": "622d9a772d284e1f223496346d261b8137e25eaf7939d680a633b66c9ea586b7"
+    },
+    "factory/lib/checkpoint-restore.mjs": {
+      "source": "338ce8452dc74fd90fa557a89ddf16f271d181ea12dcc6ee132d9271d42d87e6",
+      "dest": "338ce8452dc74fd90fa557a89ddf16f271d181ea12dcc6ee132d9271d42d87e6",
+      "base": "338ce8452dc74fd90fa557a89ddf16f271d181ea12dcc6ee132d9271d42d87e6"
+    },
+    "factory/lib/checkpoint.mjs": {
+      "source": "978ce86d2faa7e597afa71ffa2aaed4ba289269ffd69f4e48260beeccdf40f0b",
+      "dest": "8fa6422d99d3856f344849121fba331621a792c72243a614535b0a92d620ecac",
+      "base": "8fa6422d99d3856f344849121fba331621a792c72243a614535b0a92d620ecac"
+    },
+    "factory/tests/checkpoint-capture.test.mjs": {
+      "source": "878ec89468536ca03ff81755aaa5dc39af8a94a589d0cb7fbe97736750a31bd9",
+      "dest": "2bef450b8ffee2660c2d4bfe43e1c65d9bf8e17d0a4a2356a44152076d544e14",
+      "base": "2bef450b8ffee2660c2d4bfe43e1c65d9bf8e17d0a4a2356a44152076d544e14"
+    },
+    "factory/tests/checkpoint-live-contract.test.mjs": {
+      "source": "3c592709dfba847a17b50bd112711884f2d5e0e75bc92223af40216ea1b7dc9d",
+      "dest": "fe7988f90d1fb3963504dd113fb67a07e50fc52937360dd4211ec1d4cadf525e",
+      "base": "fe7988f90d1fb3963504dd113fb67a07e50fc52937360dd4211ec1d4cadf525e"
+    },
+    "factory/tests/checkpoint-resolve.test.mjs": {
+      "source": "cbf547aae269ad553c4fefbdec363bf36f1ac9a35813a8068190cbee067c4167",
+      "dest": "fce7ae792a096da6a8b5758421bb2f63a42aed24349295fdd5c18135ae0587bb",
+      "base": "fce7ae792a096da6a8b5758421bb2f63a42aed24349295fdd5c18135ae0587bb"
+    },
+    "factory/tests/checkpoint-restore.test.mjs": {
+      "source": "8102ccb866602d6dccd2cb546a378ff9ab1f75cc7a3c335abdf3064e07be055e",
+      "dest": "c9f0d994a4b46c8464b4cf4650d5c2d684ed55c52612ee3fff1fabbe330b7064",
+      "base": "c9f0d994a4b46c8464b4cf4650d5c2d684ed55c52612ee3fff1fabbe330b7064"
+    },
+    "factory/tests/checkpoint-resume.test.mjs": {
+      "source": "c1f717356620d0fdbbf4299a929d064d413e2f5df4fc642e38e76b3c17073c5a",
+      "dest": "45002418292cc5263089879f8a2e998f24535f05c0689d51723ca3e6b10dfdc7",
+      "base": "45002418292cc5263089879f8a2e998f24535f05c0689d51723ca3e6b10dfdc7"
+    },
+    "factory/tests/checkpoint.test.mjs": {
+      "source": "ecfcb0f8697870bf5d387b297bcce3e2dc99f8337de84193840f64e563cfc440",
+      "dest": "d725f90b6f182db2ab2c831a9f1fd59ef69926e4cd73f4358a8d042cf6155f2d",
+      "base": "d725f90b6f182db2ab2c831a9f1fd59ef69926e4cd73f4358a8d042cf6155f2d"
+    }
+  },
   "exports": {}
 }
