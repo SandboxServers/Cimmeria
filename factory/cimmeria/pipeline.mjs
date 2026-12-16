@@ -1,0 +1,70 @@
+// Publication pipeline (C10, FR-31): the one path from a plan to GitHub. `apply` and `trace` both publish
+// through publishEffects, so a paused factory, a removed opt-in or a new generation stops every write the
+// same way. The live check runs before each forwarded write, reading current state, and fails closed.
+
+import { execute } from '../lib/github.mjs';
+import { gateEffects } from './policy.mjs';
+import { approvalState } from './lifecycle.mjs';
+
+const PAUSE_VARIABLE = '/repos/{repo}/actions/variables/FACTORY_PAUSED';
+const HALTED_LABEL = 'factory:halted';
+const reject = (code, reason) => ({ code, reason });
+
+/**
+ * pauseVerdict: the repo variable (C10 step 1), then the env var (step 2). A 404 means not paused; any other
+ * read error is PAUSED, so an unreadable pause state stops the write rather than letting it through.
+ */
+async function pauseVerdict(gh) {
+  try {
+    const v = await gh.req('GET', PAUSE_VARIABLE);
+    if (String(v?.value) === '1') return reject('PAUSED', 'factory is paused (FACTORY_PAUSED variable)');
+  } catch (e) {
+    if (!/-> 404:/.test(String(e?.message))) return reject('PAUSED', 'pause state unreadable');
+  }
+  if (process.env.FACTORY_PAUSED === '1') return reject('PAUSED', 'factory is paused (FACTORY_PAUSED env)');
+  return null;
+}
+
+/**
+ * approvalVerdict: the opt-in label, the approval generation the subject was admitted under, and the halt
+ * label (C10 step 3). Only issue subjects carry an approval; a subject without one skips this step.
+ */
+async function approvalVerdict(gh, subject, policy) {
+  if (subject?.type !== 'issue') return null;
+  let state;
+  try {
+    state = await approvalState(gh, subject.number, policy);
+  } catch (e) {
+    return reject('STALE_APPROVAL', `approval unreadable: ${String(e?.message).split('\n')[0]}`);
+  }
+  if (!state.labelPresent) return reject('NOT_OPTED_IN', `issue lacks ${policy.optInLabel}`);
+  if (state.generation?.id !== subject.generation?.id) return reject('STALE_APPROVAL', 'approval generation changed after route');
+  const labels = (state.issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name));
+  if (labels.includes(HALTED_LABEL)) return reject('PAUSED', `issue carries ${HALTED_LABEL}`);
+  return null;
+}
+
+/**
+ * liveCheck: the guard's `live` hook (C5a, C10). The verdict is computed once and reused for the rest of the
+ * publication the hook belongs to, so each publishEffects call gets a fresh hook (ghClient and trace make one each).
+ */
+export function liveCheck(gh, subject, policy) {
+  let verdict = null;
+  return async () => {
+    if (!verdict) {
+      verdict = (await pauseVerdict(gh)) ?? (await approvalVerdict(gh, subject, policy)) ?? { code: null };
+    }
+    return verdict.code ? verdict : null;
+  };
+}
+
+/**
+ * publishEffects: gate the plan, then send the kept effects through exec (the guard's `live` hook runs before
+ * each write). A live rejection throws a PolicyRejection that carries its rejection object; nothing after it
+ * is sent. `dropped` and `withheld` stay empty until FR-33 (convergence) and FR-34 (vocabulary) add them.
+ */
+export async function publishEffects(gh, effects, { subject, policy, existingTexts = [] }, exec = execute) {
+  const gate = gateEffects(effects, { subject, existingTexts }, policy);
+  const sent = await exec(gh, gate.kept);
+  return { kept: gate.kept, rejected: gate.rejected, dropped: [], withheld: [], sent };
+}

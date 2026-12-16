@@ -8,7 +8,7 @@ import { guard } from './guard.mjs';
 import { createFakeGitHub, applyMutation } from './fake-github.mjs';
 import { route } from '../lib/routes.mjs';
 import { planEffects } from '../lib/effects.mjs';
-import { execute } from '../lib/github.mjs';
+import { publishEffects, liveCheck } from './pipeline.mjs';
 import { acceptResult } from '../commands/run.mjs';
 
 const MANIFEST = JSON.parse(readFileSync(new URL('../upstream/manifest.json', import.meta.url), 'utf8'));
@@ -101,7 +101,8 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
       steps.push({ step: 'plan', effects: effects.map((e) => ({ op: e.op })) }, { step: 'gate', ...gateStep });
     }
     const writes = [];
-    const gh = guard(fake, policy, { subject, onWrite: ({ method, path, op, sent }) => writes.push({ method, path, op, sent }) });
+    const live = liveCheck(fake, subject, policy);
+    const gh = guard(fake, policy, { subject, live, onWrite: ({ method, path, op, sent }) => writes.push({ method, path, op, sent }) });
     const counted = {
       ...gh,
       req: (method, path, body) => {
@@ -116,7 +117,7 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
     };
     const name = replay ? 'replay' : 'apply';
     try {
-      await execute(counted, gate.kept);
+      await publishEffects(counted, effects, { subject, policy, existingTexts });
     } catch (e) {
       if (!e.rejection) throw e;
       summary.rejections += 1;
