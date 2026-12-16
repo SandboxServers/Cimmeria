@@ -59,8 +59,8 @@ test('P4: an unsupported kind forwards nothing and leaves kind:bug on the issue'
   f.events = [{ name: f.event.name, payload: f.event.payload, result: { ...f.result, kind: 'story' } }];
   const out = await runTrace(f);
   assert.equal(out.runs[0].summary.forwarded, 0);
-  assert.ok(JSON.stringify(out.runs[0]).includes('UNSUPPORTED_KIND'));
-  assert.equal(JSON.stringify(out.runs[0].steps).includes('removeLabel'), false);
+  assert.ok(out.runs[0].steps.some((s) => s.step === 'gate' && s.rejected.some((r) => r.code === 'UNSUPPORTED_KIND')));
+  assert.equal(out.runs[0].steps.some((s) => s.step === 'apply' && s.writes.some((w) => w.op === 'removeLabel' && w.sent)), false);
 });
 
 test('P5: a duplicate_of result forwards nothing and never closes the issue', { todo: 'FR-34: gateEffects refuses the close op' }, async () => {
@@ -68,7 +68,7 @@ test('P5: a duplicate_of result forwards nothing and never closes the issue', { 
   f.events = [{ name: f.event.name, payload: f.event.payload, result: { ...f.result, duplicate_of: 3 } }];
   const out = await runTrace(f);
   assert.equal(out.runs[0].summary.forwarded, 0);
-  assert.ok(JSON.stringify(out.runs[0]).includes('OP_NOT_ALLOWED'));
+  assert.ok(out.runs[0].steps.some((s) => (s.step === 'gate' && s.rejected.some((r) => r.code === 'OP_NOT_ALLOWED')) || (s.step === 'apply' && s.error?.code === 'OP_NOT_ALLOWED')));
 });
 
 test('P6: the client sends nothing to an origin other than the API', { todo: 'FR-32: client refuses untrusted origins' }, async () => {

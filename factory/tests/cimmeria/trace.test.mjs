@@ -203,6 +203,7 @@ test('C7a: a two-event fixture gives two runs over one fake state', async () => 
   assert.equal(out.runs.length, 2);
   assert.equal(out.runs[1].event, 'issues');
   assert.equal(out.summary.attempted, out.runs[0].summary.attempted + out.runs[1].summary.attempted);
+  assert.ok(out.runs[1].summary.writes < out.runs[0].summary.writes);
 });
 
 test('C7a: replayApply adds a replay step after the apply step', async () => {
@@ -213,7 +214,5 @@ test('C7a: replayApply adds a replay step after the apply step', async () => {
 
 test('C7a: the summary counts attempted, forwarded and effective writes', async () => {
   const out = await runTrace(JSON.parse(readFileSync(join(DIR, 'triage-opted-in.json'), 'utf8')));
-  assert.equal(typeof out.summary.attempted, 'number');
-  assert.ok(out.summary.attempted >= out.summary.forwarded);
-  assert.ok(out.summary.effective <= out.summary.forwarded);
+  assert.deepEqual([out.summary.attempted, out.summary.forwarded, out.summary.effective], [6, 6, 2]);
 });

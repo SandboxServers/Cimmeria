@@ -92,7 +92,7 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
     const counted = {
       ...gh,
       req: (method, path, body) => {
-        if (String(method).toUpperCase() !== 'GET') counter.attempted += 1;
+        if (!['GET', 'HEAD'].includes(String(method).toUpperCase())) counter.attempted += 1;
         return gh.req(method, path, body);
       },
       upload: (...args) => { counter.attempted += 1; return gh.upload(...args); },

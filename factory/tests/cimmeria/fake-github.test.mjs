@@ -213,6 +213,30 @@ test('C6a: failWrites throws on the nth write of an op and leaves state unchange
   assert.deepEqual(state.issues[12].labels, ['a']);
   await gh.req('POST', '/repos/{repo}/issues/12/labels', { labels: ['b'] });
   assert.deepEqual(state.issues[12].labels, ['a', 'b']);
+  const edit = createFakeGitHub({ issues: { 12: {} }, failWrites: [{ op: 'editIssue', nth: 1 }] });
+  await assert.rejects(edit.req('PATCH', '/repos/{repo}/issues/12', { state: 'closed' }), /-> 502: fixture failure/);
+  assert.equal(edit.state.issues[12].state, undefined);
+});
+
+test('C6a: comment ids never collide across fake writes and applyMutation', async () => {
+  const state = { issues: { 12: {} } };
+  const gh = createFakeGitHub(state);
+  const ids = [(await gh.req('POST', '/repos/{repo}/issues/12/comments', { body: 'a' })).id];
+  applyMutation(state, { op: 'comment', issue: 12, login: 'fixture-writer', type: 'User', body: 'b' });
+  ids.push(state.issues[12].comments.at(-1).id);
+  ids.push((await gh.req('POST', '/repos/{repo}/issues/12/comments', { body: 'c' })).id);
+  assert.equal(new Set(ids).size, 3);
+});
+
+test('C6a: each write is stamped by its log position, and upload and gql writes too', async () => {
+  const gh = createFakeGitHub({ issues: { 12: {} }, gql: [{ match: 'addComment', data: {} }] });
+  await gh.req('POST', '/repos/{repo}/issues/12/labels', { labels: ['a'] });
+  await gh.req('POST', '/repos/{repo}/issues/12/comments', { body: 'x' });
+  assert.deepEqual(gh.log.writes.map((w) => w.created_at), ['2026-01-01T01:00:01Z', '2026-01-01T01:00:02Z']);
+  assert.equal((await gh.req('GET', '/repos/{repo}/issues/12/comments')).at(-1).created_at, '2026-01-01T01:00:02Z');
+  await gh.upload('https://uploads.invalid/x', 'a.txt');
+  await gh.gql('mutation { addComment { id } }', {});
+  assert.deepEqual(gh.log.writes.slice(2).map((w) => w.created_at), ['2026-01-01T01:00:03Z', '2026-01-01T01:00:04Z']);
 });
 
 test('C6a: each logged write says whether it changed anything', async () => {

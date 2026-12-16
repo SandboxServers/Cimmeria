@@ -3,6 +3,7 @@
 // fixture that misses a route fails loudly instead of returning an empty answer.
 
 import { factoryBotLogin } from '../lib/config.mjs';
+import { classifyWrite } from './guard.mjs';
 
 const FIXED_TIME = '2026-01-01T00:00:00Z';
 
@@ -20,13 +21,13 @@ const labelName = (l) => (typeof l === 'string' ? l : l?.name);
 const stamp = (hour, n) => `2026-01-01T${hour}:00:${String(n).padStart(2, '0')}Z`;
 // The path with the /repos prefix and the query removed, as the routes match it.
 const bare = (path) => path.replace(/^\/repos\/(?:\{repo\}|[^/]+\/[^/]+)/, '').split('?')[0];
-// The guard's op name for a write (guard.mjs route table); other writes are named by their method.
-function opOf(method, p) {
-  if (method === 'POST' && /^\/issues\/\d+\/labels$/.test(p)) return 'addLabels';
-  if (method === 'DELETE' && /^\/issues\/\d+\/labels\/[^/]+$/.test(p)) return 'removeLabel';
-  if (method === 'POST' && /^\/issues\/\d+\/comments$/.test(p)) return 'comment';
-  return method;
+// The guard's op name for a write, from the guard's own route table; a write it does not name is named by its method.
+function opOf(method, path) {
+  return classifyWrite(method, path) ?? method;
 }
+// The next comment id: past every comment the fixture or the fake has written, so ids never repeat.
+const nextCommentId = (state) => Math.max(999, ...[...Object.values(state.issues ?? {}), ...Object.values(state.pulls ?? {})]
+  .flatMap((i) => i.comments ?? []).map((c) => Number(c.id) || 0)) + 1;
 
 /** createFakeGitHub: an offline GitHub client over fixture `state` (C6). Serves the GET routes, logs every write in `log.writes`, and applies comment and label writes to `state`. */
 export function createFakeGitHub(input = {}) {
@@ -38,7 +39,6 @@ export function createFakeGitHub(input = {}) {
   state.permissions ??= {};
   const log = { reads: [], writes: [] };
   const seen = {};
-  let nextComment = 1000;
   let nextNumber = Math.max(99, ...Object.keys(state.issues).map(Number), ...Object.keys(state.pulls).map(Number)) + 1;
 
   const issueView = (n, i) => ({
@@ -100,7 +100,7 @@ export function createFakeGitHub(input = {}) {
     if (method === 'POST' && (m = /^\/issues\/(\d+)\/comments$/.exec(p))) {
       const issue = issueOf(m[1]);
       if (!issue) throw new Error(`${method} ${path} -> 404: Not Found`);
-      const c = { id: nextComment++, user: { login: state.botLogin ?? factoryBotLogin() ?? 'fake-bot', type: 'Bot' }, body: body?.body ?? '', created_at: at };
+      const c = { id: nextCommentId(state), user: { login: state.botLogin ?? factoryBotLogin() ?? 'fake-bot', type: 'Bot' }, body: body?.body ?? '', created_at: at };
       (issue.comments ??= []).push(c);
       return c;
     }
@@ -148,7 +148,7 @@ export function createFakeGitHub(input = {}) {
       return get(path);
     }
     const p = bare(path);
-    const op = opOf(verb, p);
+    const op = opOf(verb, path);
     seen[op] = (seen[op] ?? 0) + 1;
     const at = stamp('01', log.writes.length + 1);
     // A failed write is received but changes nothing, so it is logged as not effective.
@@ -163,7 +163,7 @@ export function createFakeGitHub(input = {}) {
   const paged = (path) => req('GET', path);
 
   async function upload(uploadUrl, name) {
-    log.writes.push({ method: 'POST', path: String(uploadUrl), body: { name }, upload: true, effective: true });
+    log.writes.push({ method: 'POST', path: String(uploadUrl), body: { name }, upload: true, created_at: stamp('01', log.writes.length + 1), effective: true });
     return { id: nextNumber++, name };
   }
 
@@ -171,7 +171,7 @@ export function createFakeGitHub(input = {}) {
     const q = String(query);
     const entry = (state.gql ?? []).find((g) => (g.match instanceof RegExp ? g.match.test(q) : q.includes(g.match)));
     if (!entry) throw new FakeGitHubMiss(`gql ${q.slice(0, 60).replace(/\s+/g, ' ')}`);
-    if (/\b(?:mutation|subscription)\b/.test(q)) log.writes.push({ method: 'POST', path: '/graphql', body: { query: q, variables }, effective: true });
+    if (/\b(?:mutation|subscription)\b/.test(q)) log.writes.push({ method: 'POST', path: '/graphql', body: { query: q, variables }, created_at: stamp('01', log.writes.length + 1), effective: true });
     else log.reads.push('gql');
     return entry.data;
   }
@@ -199,8 +199,7 @@ export function applyMutation(state, m) {
   } else if (m.op === 'body') {
     issue.body = m.body;
   } else if (m.op === 'comment') {
-    const ids = Object.values(state.issues).flatMap((i) => i.comments ?? []).map((c) => c.id);
-    (issue.comments ??= []).push({ id: Math.max(999, ...ids) + 1, user: { login: m.login, type: m.type }, body: m.body });
+    (issue.comments ??= []).push({ id: nextCommentId(state), user: { login: m.login, type: m.type }, body: m.body });
   } else {
     throw new Error(`applyMutation: unknown op ${m.op}`);
   }
