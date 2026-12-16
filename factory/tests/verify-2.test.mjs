@@ -257,7 +257,7 @@ test('a factory follow-up PR is skipped as a follow-up, on the hosted lane', () 
   assert.equal(w.runs_on, undefined);
 });
 
-test('a verify skipped by the route is recorded by the CLI as skipped: no model call, no capture driver', () => {
+test('a verify skipped by the route is recorded by the CLI as skipped: no model call, no capture driver', { skip: 'Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)' }, () => {
   const cli = fileURLToPath(new URL('../cli.mjs', import.meta.url));
   const dir = mkdtempSync(join(tmpdir(), 'verify-skip-'));
   const wakes = {

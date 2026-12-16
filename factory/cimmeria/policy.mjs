@@ -36,10 +36,15 @@ export function loadPolicy(env = process.env, data = POLICY_JSON) {
   let mode = MODES.includes(env.FACTORY_MODE) ? env.FACTORY_MODE : 'off';
   // Pilot is a second key: the env var alone must never turn on writes.
   if (mode === 'pilot' && data.pilot?.enabled !== true) mode = 'off';
+  // No bot login enables nothing (FR-30): the factory cannot tell its own events from a human's without one.
+  const botLogin = env.FACTORY_BOT_LOGIN || null;
+  const offReason = botLogin === null ? 'FACTORY_BOT_LOGIN is not set' : null;
+  if (offReason) mode = 'off';
   return {
     mode,
+    offReason,
     paused: env.FACTORY_PAUSED === '1' || data.paused === true,
-    botLogin: env.FACTORY_BOT_LOGIN || null,
+    botLogin,
     optInLabel: data.optInLabel,
     approverRoles: data.approverRoles ?? [],
     triage: data.triage,
@@ -47,7 +52,7 @@ export function loadPolicy(env = process.env, data = POLICY_JSON) {
     unsupportedAgents: data.unsupportedAgents ?? [],
     unsupportedDispatch: data.unsupportedDispatch ?? [],
     unsupportedKinds: data.unsupportedKinds ?? [],
-    deniedCommands: data.deniedCommands ?? [],
+    commands: { local: [], triage: [], pilot: [], denied: [], ...data.commands },
     prohibitedPaths: data.prohibitedPaths ?? [],
   };
 }
@@ -228,10 +233,29 @@ export function gateEffects(effects, { subject, existingTexts = [] }, policy) {
   return { kept, rejected };
 }
 
-/** enforceEntry: { proceed: true } or { proceed: false, rejection } for a command name. */
-export function enforceEntry(command, policy) {
-  if (policy.deniedCommands.includes(command)) {
-    return { proceed: false, rejection: reject('UNSUPPORTED_COMMAND', `${command} is denied by policy`) };
+// The modes in which each command class may run (§ C12). Local runs in every mode.
+const CLASS_MODES = { triage: ['shadow', 'triage', 'pilot'], pilot: ['pilot'] };
+
+/** The § C12 class of a command: `apply --dry-run` is local, and a name in no class is null (refused). */
+function commandClass(command, policy, argv) {
+  if (policy.commands.denied.includes(command)) return 'denied';
+  if (policy.commands.local.includes(command) || (command === 'apply' && argv?.['dry-run'] === true)) return 'local';
+  return ['triage', 'pilot'].find((c) => policy.commands[c].includes(command)) ?? null;
+}
+
+/**
+ * enforceEntry (§ C12): { proceed: true } or { proceed: false, rejection } for a command name. The order is
+ * fixed: denied, then local, then mode off, paused, and the class's modes. `argv` is the parsed arguments.
+ */
+export function enforceEntry(command, policy, argv) {
+  const cls = commandClass(command, policy, argv);
+  if (cls === 'denied') return { proceed: false, rejection: reject('UNSUPPORTED_COMMAND', `${command} is denied by policy`) };
+  if (cls === null) return { proceed: false, rejection: reject('UNSUPPORTED_COMMAND', `${command} is in no command class`) };
+  if (cls === 'local') return { proceed: true };
+  if (policy.mode === 'off') return { proceed: false, rejection: reject('MODE_OFF', policy.offReason ?? 'factory mode is off') };
+  if (policy.paused) return { proceed: false, rejection: reject('PAUSED', 'factory is paused') };
+  if (!CLASS_MODES[cls].includes(policy.mode)) {
+    return { proceed: false, rejection: reject('UNSUPPORTED_COMMAND', `${command} is ${cls}-only; the factory is in ${policy.mode} mode`) };
   }
   return { proceed: true };
 }

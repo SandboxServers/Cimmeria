@@ -25,19 +25,13 @@ export function routeGate(policy) {
 /** runEntry: gate `name`, then run `cmd(a)`. Returns without running it on a rejection. */
 export async function runEntry(name, cmd, a, env = process.env) {
   const policy = loadPolicy(env);
-  const gate = enforceEntry(name, policy);
+  const gate = enforceEntry(name, policy, a);
   if (!gate.proceed) {
     say(gate.rejection);
     setOutput('rejected', gate.rejection.code);
     return;
   }
   if (name === 'route') {
-    // Mode off reads nothing: not the event file, not GitHub.
-    if (policy.mode === 'off') {
-      setOutput('wake', []);
-      setOutput('count', '0');
-      return;
-    }
     const event = a.event ?? env.GITHUB_EVENT_NAME;
     const payload = readJson(a.payload ?? env.GITHUB_EVENT_PATH);
     const admitted = await admit({ event, payload }, policy, a.offline === true ? null : ghClient());

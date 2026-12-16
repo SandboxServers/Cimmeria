@@ -27,9 +27,9 @@ const code = async (e, p, g = gh()) => { const r = await admit(e, p, g); return 
 test('mode parsing', () => {
   assert.equal(loadPolicy({}).mode, 'off');
   assert.equal(loadPolicy({ FACTORY_MODE: 'bogus' }).mode, 'off');
-  for (const m of ['off', 'shadow', 'triage']) assert.equal(loadPolicy({ FACTORY_MODE: m }).mode, m);
-  assert.equal(loadPolicy({ FACTORY_MODE: 'pilot' }).mode, 'off'); // pilot.enabled is false
-  assert.equal(loadPolicy({ FACTORY_MODE: 'pilot' }, { ...loadPolicy({}), pilot: { enabled: true, ops: [] } }).mode, 'pilot'); // enabled in policy data
+  for (const m of ['off', 'shadow', 'triage']) assert.equal(loadPolicy({ FACTORY_MODE: m, FACTORY_BOT_LOGIN: 'fac-bot' }).mode, m);
+  assert.equal(loadPolicy({ FACTORY_MODE: 'pilot', FACTORY_BOT_LOGIN: 'fac-bot' }).mode, 'off'); // pilot.enabled is false
+  assert.equal(loadPolicy({ FACTORY_MODE: 'pilot', FACTORY_BOT_LOGIN: 'fac-bot' }, { ...loadPolicy({}), pilot: { enabled: true, ops: [] } }).mode, 'pilot'); // enabled in policy data
   assert.equal(pol().botLogin, 'fac-bot');
   assert.equal(loadPolicy({}).botLogin, null);
   assert.equal(loadPolicy({ FACTORY_PAUSED: '1' }).paused, true);
@@ -185,7 +185,7 @@ test('malformed agent effects are rejected without throwing', () => {
 });
 
 test('pilot gateEffects allows only the pilot ops', () => {
-  const p = loadPolicy({ FACTORY_MODE: 'pilot' }, { ...loadPolicy({}), pilot: { enabled: true, ops: ['comment'] } });
+  const p = loadPolicy({ FACTORY_MODE: 'pilot', FACTORY_BOT_LOGIN: 'fac-bot' }, { ...loadPolicy({}), pilot: { enabled: true, ops: ['comment'] } });
   const r = gateEffects([{ op: 'comment', issue: 7, body: 'hi' }, { op: 'addLabels', issue: 7, labels: ['kind:bug'] }], { subject: { number: 7 } }, p);
   assert.equal(r.kept.length, 1);
   assert.equal(r.rejected[0].rejection.code, 'OP_NOT_ALLOWED');
@@ -208,8 +208,9 @@ test('shadow keeps everything', () => {
 
 test('enforceEntry denies commands in every mode', () => {
   for (const m of MODES) {
-    const p = loadPolicy({ FACTORY_MODE: m });
+    const p = loadPolicy({ FACTORY_MODE: m, FACTORY_BOT_LOGIN: 'fac-bot' });
     assert.equal(enforceEntry('push', p).rejection.code, 'UNSUPPORTED_COMMAND');
-    assert.deepEqual(enforceEntry('status', p), { proceed: true });
+    assert.deepEqual(enforceEntry('trace', p), { proceed: true });
+    assert.equal(enforceEntry('status', p).rejection.code, 'UNSUPPORTED_COMMAND');
   }
 });
