@@ -1,0 +1,80 @@
+[
+  {
+    "path": "factory/commands/branch.mjs",
+    "pattern": "git(['push'",
+    "count": 1,
+    "why": "trusted apply job pushes the agent branch to origin (cmdPush via pushBundle); guarded by the push plan, the docs refusal and the deny list"
+  },
+  {
+    "path": "factory/commands/run.mjs",
+    "pattern": "spawnSync('pwsh'",
+    "count": 4,
+    "why": "runs the local PowerShell lane and preflight scripts for the run command; no login or network path"
+  },
+  {
+    "path": "factory/commands/run.mjs",
+    "pattern": "spawnSync(process.env.CLAUDE_BIN ?? 'claude'",
+    "count": 1,
+    "why": "runs the agent CLI, overridable by CLAUDE_BIN, for the run command; the only spawn of the agent binary"
+  },
+  {
+    "path": "factory/lib/checkpoint-gh.mjs",
+    "pattern": "spawnSync('gh'",
+    "count": 1,
+    "why": "checkpoint reads and writes through the gh CLI under the GitHub guard; the single gh spawn"
+  },
+  {
+    "path": "factory/tests/infra-wiring.test.mjs",
+    "pattern": "spawnSync('pwsh'",
+    "count": 2,
+    "why": "test drives the PowerShell preflight and parse probe to check the lane wiring; no push or login"
+  },
+  {
+    "path": "factory/tests/cimmeria/origin.test.mjs",
+    "pattern": "client(",
+    "count": 10,
+    "why": "test names and asserts on client() own origin and token refusal; calls the real client under test"
+  },
+  {
+    "path": "factory/tests/cimmeria/review-probes.test.mjs",
+    "pattern": "client(",
+    "count": 1,
+    "why": "review probe that calls client() to check the untrusted-origin refusal"
+  },
+  {
+    "path": "factory/tests/cimmeria/trace.test.mjs",
+    "pattern": "client(",
+    "count": 2,
+    "why": "test name and comment that name client() when explaining MODE_OFF ordering; no call to a real client"
+  },
+  {
+    "path": "factory/upstream/batches/FR-15.json",
+    "pattern": "client(",
+    "count": 14,
+    "why": "FR-15 batch record text describing the L3 and L4 splits; data, not code"
+  },
+  {
+    "path": "factory/tests/upstream.test.mjs",
+    "pattern": "SKID_",
+    "count": 5,
+    "why": "tests the donor-to-cimmeria rename transform T2 on SKID_ names; fixture text"
+  },
+  {
+    "path": "factory/tests/upstream.test.mjs",
+    "pattern": "skid-factory",
+    "count": 2,
+    "why": "tests the donor-to-cimmeria rename transform T1 on skid-factory names; fixture text"
+  },
+  {
+    "path": "factory/tests/upstream.test.mjs",
+    "pattern": "skid-patrol",
+    "count": 1,
+    "why": "tests the donor-to-cimmeria rename transform T1 on skid-patrol names; fixture text"
+  },
+  {
+    "path": "factory/upstream/batches/FR-21.json",
+    "pattern": "FACTORY_TEST_ORIGIN",
+    "count": 2,
+    "why": "FR-21 batch record that documents the test-only origin env var (C11); data, the code reads it only in origin.mjs"
+  }
+]
