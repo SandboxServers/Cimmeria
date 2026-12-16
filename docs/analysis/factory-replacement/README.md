@@ -116,4 +116,6 @@ Waves: W1 (6) → W2 (6) → W3 (6) → W4 (4) → W5 (3) → close-out (1). 26 
 - **Real logins in donor tests.** A maintainer login appears about 119 times in donor tests. Transform T7 replaces any word whose lowercase sha256 is in `loginHashes` with `fixture-maintainer`, so the login itself is never written; FR-24 scans for it. (FR-06, FR-24)
 - **Merge order.** Run the parity test (`upstream.test.mjs`) after every import packet. An edit to a ported file that is not recorded fails it.
 - **Line endings.** `factory/**` and `.github/**` are LF; `docs/**` is CRLF.
+- **`.gitignore` hides `factory/lib/`.** The root rule `lib/` ignores it; FR-07 and FR-08 add `!factory/lib/` and `!factory/lib/**`. (FR-07, FR-08)
+- **The `republish` test needs the CLI.** It moved from FR-07 to FR-21; FR-22 skips its 7 spawn cases as L4 because `republish` is a denied command. ([ruling](worknotes/FR-07.md))
 - **Not covered here.** The local untracked copy of `docs/analysis/event-factory/` in the main checkout is not this campaign's to touch.

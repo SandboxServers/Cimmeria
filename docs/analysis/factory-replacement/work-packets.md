@@ -500,7 +500,7 @@ Apply these by pattern. Do not apply the #2351 diff; its base is older.
 
 | Batch | Libs | Tests | Fixtures |
 |---|---|---|---|
-| FR-07 | actions closing escape line-review metrics outcome policy subcommands validate reconcile-cadence infra recorded recording republish scorecard | actions line-review metrics metrics-review-modes outcome subcommands-check reconcile-cadence recorded republish scorecard-infra scorecard-lifecycle scorecard-outcomes scorecard-repair scorecard-review-mode load-metrics | factory-metrics |
+| FR-07 | actions closing escape line-review metrics outcome policy subcommands validate reconcile-cadence infra recorded recording republish scorecard | actions line-review metrics metrics-review-modes outcome subcommands-check reconcile-cadence recorded scorecard-infra scorecard-lifecycle scorecard-outcomes scorecard-repair scorecard-review-mode load-metrics | factory-metrics |
 | FR-08 | config (L1) labels hop docs fingerprint merge-only nits packages playtest-findings threads contract dependency verify progress; schemas: all 18 | fingerprint packages | - |
 | FR-09 | review-round effects (hand L2) routes github prompts | review-round fix-rounds factory-nits factory-closing factory-playtest-dedupe infra-wiring | - |
 | FR-10 | decompose | decompose dependency-55 dependency-gaps route-decompose issue-context line-review-wiring docs-batch-docs | dependency-55 |
@@ -511,6 +511,6 @@ Apply these by pattern. Do not apply the #2351 diff; its base is older.
 | FR-15 | `factory/cli.mjs` (hand L3) | - | - |
 | FR-19 | - | factory (split 3) amendments (split 2) work-package run-queued escape infra ready-job-isolation | amend-85 |
 | FR-20 | - | verify (split 2) review-wiring review-audit review-incremental review-rerun review-run scorecard-recording | - |
-| FR-21 | - | docs-pr-race docs-batch checkpoint-resume-run checkpoint-pointer infra-midrun | - |
+| FR-21 | - | docs-pr-race docs-batch checkpoint-resume-run checkpoint-pointer infra-midrun republish (moved from FR-07, [ruling](worknotes/FR-07.md)) | - |
 
 **Test type:** tooling unit. **Commit:** `feat(factory): upstream manifest, sync and parity check (FR-06)`

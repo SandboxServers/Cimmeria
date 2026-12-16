@@ -17,14 +17,19 @@ The dispatch rules, rules 1-10 and contract § C1-C8 are in [work-packets.md](wo
    - **(b) the case reads a deferred or dropped file** (`.github/workflows/factory*.yml`, `docs/factory.md`, `plugins/`, `scripts/`, `Source/`, `lore-manifest.json`, `factory/milestone.json`, `factory/perf-budget.json`): add a T4 `skip` with `why: "R3: reads <file>"`, or `"Skid-only: <file>"`.
    - **(c) the case asserts a donor default that L1 changes:** add a T4 `skip` with `why: "L1: <change>"`.
    - **(d) anything else** is a real defect. Do not skip it: stop and return `blocked`, with the case name and the error.
-3. Finish with `sync.mjs check` and `npm run test:factory` both green, and no edits outside `factory/lib`, `factory/schemas`, `factory/tests` and your batch file.
+3. Finish with `sync.mjs check` and `npm run test:factory` both green, and no edits outside `factory/lib`, `factory/schemas`, `factory/tests` and your batch file (FR-07 and FR-08 also make the `.gitignore` edit in their section).
+   - Before you commit, run `Set-Location <wt>; git check-ignore -v factory/lib/<any imported lib>.mjs`. It must print nothing; an ignored lib would silently drop out of the commit.
 4. In the report, give the skip count by reason and the pass count.
 
 ### FR-07: Import batch A1, the leaf libraries
 
 **Host:** windows · **Agent:** packet-coder · **Depends on:** W1 · **Worktree:** `fr-07` · **Branch:** `factory-replacement/FR-07-import-a1` · **Rules:** 1-5, 7-9
 
-Run the common steps for batch FR-07 (16 libs, 15 tests, the `factory-metrics` fixtures). This batch imports nothing outside itself.
+Run the common steps for batch FR-07 (15 libs, 14 tests, the `factory-metrics` fixtures). This batch imports nothing outside itself.
+
+- **`republish` test moved to FR-21** (ruling [worknotes/FR-07.md](worknotes/FR-07.md)). Its spawn cases need `factory/cli.mjs` (FR-15/FR-16) and one case needs `lib/routes.mjs` (FR-09). FR-07 also adds `"republish"` to the `tests` list of `factory/upstream/batches/FR-21.json`; this is the only edit to another batch file.
+- **`.gitignore`:** the root rule `lib/` ignores `factory/lib/`. Add `!factory/lib/` and `!factory/lib/**` on two lines directly after `!tools/ContentEditor/ui/src/lib/**`. FR-08 adds the same two lines in the same place, so the merge is clean.
+- **Expected `npm run test:factory`:** 243 tests, 237 pass, 6 skipped (R3: 6), 0 fail.
 
 **Commit:** `feat(factory): import donor leaf libraries (FR-07)`
 
@@ -32,7 +37,7 @@ Run the common steps for batch FR-07 (16 libs, 15 tests, the `factory-metrics` f
 
 **Host:** windows · **Agent:** packet-coder · **Depends on:** W1 · **Worktree:** `fr-08` · **Branch:** `factory-replacement/FR-08-import-a2` · **Rules:** 1-5, 7-9
 
-1. Run the common steps for batch FR-08 (14 libs, 18 schemas, 2 tests).
+1. Run the common steps for batch FR-08 (14 libs, 18 schemas, 2 tests). If `.gitignore` still lacks the `factory/lib` lines, add them exactly as FR-07 does (two lines, `!factory/lib/` and `!factory/lib/**`, directly after `!tools/ContentEditor/ui/src/lib/**`).
 2. Edit `factory/lib/config.mjs` for L1, exactly as follows:
 
    ```js
@@ -264,9 +269,15 @@ Batch FR-20: `verify` (2 parts), `review-wiring`, `review-audit`, `review-increm
 
 **Host:** windows · **Agent:** packet-coder · **Depends on:** FR-16, FR-14 · **Worktree:** `fr-21` · **Branch:** `factory-replacement/FR-21-cli-tests-3` · **Rules:** 1-5, 7-9
 
-Batch FR-21: `docs-pr-race`, `docs-batch`, `checkpoint-resume-run`, `checkpoint-pointer` and `infra-midrun`.
+Batch FR-21 (6 tests): `docs-pr-race`, `docs-batch`, `checkpoint-resume-run`, `checkpoint-pointer`, `infra-midrun` and `republish` (moved from FR-07; `FR-21.json` already lists it).
 
 - **Spawn tests:** `checkpoint-pointer` and `infra-midrun` spawn the CLI. Add `--import ./factory/tests/setup.mjs` to their spawn args with T5 so the child process is network-free too.
+- **`republish`:** 7 cases spawn `factory/cli.mjs republish` with `cwd` set to a temp dir, so a relative `--import` path fails there. Add these three T5 `replace` entries to `overrides["factory/tests/republish.test.mjs"]`, all with a `why`:
+  1. `from` `const CLI = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'factory', 'cli.mjs');` `to` the same line with `'..', '..', 'factory', 'cli.mjs'` (T3 covers only a trailing `, '..')`).
+  2. `from` `import { fileURLToPath } from 'node:url';` `to` `import { fileURLToPath, pathToFileURL } from 'node:url';`.
+  3. `from` `[CLI, 'republish', ...args]` `to` `['--import', pathToFileURL(join(dirname(CLI), 'tests', 'setup.mjs')).href, CLI, 'republish', ...args]`.
+
+  All 12 `republish` cases must pass here, with no skip. FR-22 later skips the 7 spawn cases with reason L4.
 
 **Commit:** `test(factory): import CLI tests, part 3 (FR-21)`
 
@@ -303,8 +314,11 @@ Batch FR-21: `docs-pr-race`, `docs-batch`, `checkpoint-resume-run`, `checkpoint-
    - each golden is reproduced byte-for-byte;
    - `FACTORY_MODE` unset makes the `route` entry print `wake=[]`;
    - `ghClient()` in mode off throws MODE_OFF and never calls `client()`, proved with a `client` spy installed via module mock or an env trap. A `GH_TOKEN` getter that throws if read is acceptable.
-   - Spawning `node --import ./factory/tests/setup.mjs factory/cli.mjs push` gives `rejected=UNSUPPORTED_COMMAND`.
+   - Spawning `node --import ./factory/tests/setup.mjs factory/cli.mjs push` gives `rejected=UNSUPPORTED_COMMAND`, and so does `republish`.
 7. **Record the wiring:** run `record-local` for `shared.mjs` and `cli.mjs` with id L4.
+   - **Donor cases that L4 breaks:** `republish` is in `deniedCommands`, so the 7 spawn cases in `factory/tests/republish.test.mjs` (every case whose name starts with `refuses`) now exit 0 with `rejected=UNSUPPORTED_COMMAND`. Add a T4 `skip` for each in `factory/upstream/batches/FR-21.json` with `why: "L4: republish is a denied command (UNSUPPORTED_COMMAND)"`, then re-run `sync.mjs import --donor <donor> --batch FR-21`. The other 5 `republish` cases must still pass.
+   - Apply the same rule to any other donor spawn case whose command is in `deniedCommands`, in the batch file that owns it. Any other new failure is a real defect: stop and return `blocked`.
+   - Report the L4 skip count.
 8. **Revert proof:** remove the `filterWake` call and show a golden diff, or the entry test, failing.
 
 **Commit:** `feat(factory): wire policy and guard into the CLI; offline trace (FR-22)`
