@@ -58,11 +58,13 @@
     "factory/commands/route.mjs": {
       "local": [
         "L3",
-        "L4"
+        "L4",
+        "L8"
       ],
       "localWhy": {
         "L3": "split over the 700-line cap; client() behind ghClient()",
-        "L4": "policy wiring: ghClient() loads the policy, throws MODE_OFF before client() and wraps the client in the guard; cmdRoute gates its decision through the entry's route gate (filterWake, decompose pilot-only) before any write; the cli.mjs entry runs runEntry (enforceEntry, mode-off route, admit, route gate) and registers trace (FR-22); route reads the normalised opt-in input from admit (C9); outside pilot route runs no comment answer, close hook, nits settlement, carried status or start comment (FR-41)"
+        "L4": "policy wiring: ghClient() loads the policy, throws MODE_OFF before client() and wraps the client in the guard; cmdRoute gates its decision through the entry's route gate (filterWake, decompose pilot-only) before any write; the cli.mjs entry runs runEntry (enforceEntry, mode-off route, admit, route gate) and registers trace (FR-22); route reads the normalised opt-in input from admit (C9); outside pilot route runs no comment answer, close hook, nits settlement, carried status or start comment (FR-41)",
+        "L8": "user-facing prose names Cimmeria's ci workflow (FR-37)"
       }
     },
     "factory/commands/run.mjs": {
@@ -170,7 +172,7 @@
     "factory/commands/route.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "ef12877e0c0cd12ecbd598af60d5e06ab42c5fb9ebb5f995695fead2c3568511",
-      "dest": "8df87ce13883dbecdbcd0efb868980ca89dbec704127cb840de92649d0bb950a"
+      "dest": "fa0078b47381954d830cfe7ff5956b32dddeb9a134abb352f5d583af8caeea4f"
     },
     "factory/commands/run.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
