@@ -1,6 +1,6 @@
 {
   "batch": "FR-15",
-  "imported": false,
+  "imported": true,
   "libs": [],
   "tests": [],
   "schemas": [],
@@ -9,14 +9,173 @@
     {
       "source": "factory/cli.mjs",
       "into": [
-        "factory/cli.mjs"
+        "factory/cli.mjs",
+        "factory/commands/shared.mjs",
+        "factory/commands/route-context.mjs",
+        "factory/commands/route.mjs",
+        "factory/commands/run.mjs"
       ],
       "local": [
         "L3"
       ]
     }
   ],
-  "overrides": {},
-  "hashes": {},
-  "exports": {}
+  "overrides": {
+    "factory/cli.mjs": {
+      "local": [
+        "L3"
+      ],
+      "localWhy": {
+        "L3": "split over the 700-line cap; client() behind ghClient()"
+      }
+    },
+    "factory/commands/shared.mjs": {
+      "local": [
+        "L3"
+      ],
+      "localWhy": {
+        "L3": "split over the 700-line cap; client() behind ghClient()"
+      }
+    },
+    "factory/commands/route-context.mjs": {
+      "local": [
+        "L3"
+      ],
+      "localWhy": {
+        "L3": "split over the 700-line cap; client() behind ghClient()"
+      }
+    },
+    "factory/commands/route.mjs": {
+      "local": [
+        "L3"
+      ],
+      "localWhy": {
+        "L3": "split over the 700-line cap; client() behind ghClient()"
+      }
+    },
+    "factory/commands/run.mjs": {
+      "local": [
+        "L3"
+      ],
+      "localWhy": {
+        "L3": "split over the 700-line cap; client() behind ghClient()"
+      }
+    }
+  },
+  "hashes": {
+    "factory/cli.mjs": {
+      "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
+      "dest": "095f710acd396d92ecbdc34925624e04f1dd021fc26076d2762f20278430593d",
+      "base": "9450f373228f1ce13fca654ae2f2815bd4f4d0461498103054afca72cc038bd6"
+    },
+    "factory/commands/route-context.mjs": {
+      "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
+      "base": "41c1a35f9a7e3d33e2162b75457f5739660483de3528f123d35f53cd3f1c8a3b",
+      "dest": "41c1a35f9a7e3d33e2162b75457f5739660483de3528f123d35f53cd3f1c8a3b"
+    },
+    "factory/commands/route.mjs": {
+      "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
+      "base": "ef12877e0c0cd12ecbd598af60d5e06ab42c5fb9ebb5f995695fead2c3568511",
+      "dest": "ef12877e0c0cd12ecbd598af60d5e06ab42c5fb9ebb5f995695fead2c3568511"
+    },
+    "factory/commands/run.mjs": {
+      "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
+      "base": "0bd09f0fb92df2eab4823a69ac6d55162ffbc0dfda68436004a98241e289535f",
+      "dest": "0bd09f0fb92df2eab4823a69ac6d55162ffbc0dfda68436004a98241e289535f"
+    },
+    "factory/commands/shared.mjs": {
+      "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
+      "base": "56aae8e3e238cde1e8ed87bd91faa88fc2fb3a78a538598da0b002c05b25c496",
+      "dest": "56aae8e3e238cde1e8ed87bd91faa88fc2fb3a78a538598da0b002c05b25c496"
+    }
+  },
+  "exports": {
+    "factory/cli.mjs": [
+      "COMMANDS",
+      "SPEC_READERS",
+      "amendmentsFor",
+      "applyAudit",
+      "applyVerify",
+      "closeDocsDuplicates",
+      "closeHooks",
+      "cmdApply",
+      "cmdReady",
+      "cmdRun",
+      "compactWindow",
+      "dispatchAudit",
+      "dispatchPrNumber",
+      "docsFacts",
+      "docsPushRefusal",
+      "extractStructured",
+      "finishRun",
+      "infraRetryPr",
+      "openDocsPrNumber",
+      "pushBundle",
+      "recordPackage",
+      "resumeImplementer",
+      "reviewScope",
+      "roundRecordEffects",
+      "routeComment",
+      "runArgs",
+      "runReviewMode",
+      "staleReason",
+      "storeRoundRecord",
+      "telemetry"
+    ],
+    "factory/commands/route-context.mjs": [
+      "amendmentsFor",
+      "closeHooks",
+      "dispatchPrNumber",
+      "docsFacts",
+      "docsPushRefusal",
+      "dryOpenDocsPr",
+      "infraRetryPr",
+      "issueInfo",
+      "needsDocsFacts",
+      "nitsNumber",
+      "noticePosted",
+      "openDocsPrNumber",
+      "openNits",
+      "prDependencyContext",
+      "prInfo",
+      "readLivePr",
+      "restAssociation",
+      "routeComment",
+      "sameFailureComment",
+      "settleSweep"
+    ],
+    "factory/commands/route.mjs": [
+      "cmdDecompose",
+      "cmdRoute"
+    ],
+    "factory/commands/run.mjs": [
+      "SPEC_READERS",
+      "THREAD_READERS",
+      "acceptResult",
+      "cmdRun",
+      "compactWindow",
+      "extractStructured",
+      "finishRun",
+      "resumeImplementer",
+      "runArgs",
+      "staleReason",
+      "telemetry"
+    ],
+    "factory/commands/shared.mjs": [
+      "ROOT",
+      "args",
+      "changedVsMain",
+      "ghClient",
+      "git",
+      "parseWake",
+      "readJson",
+      "recordingFailures",
+      "remoteTip",
+      "runUrlOf",
+      "setClientFactory",
+      "setOutput",
+      "summary",
+      "tryClient"
+    ]
+  }
 }

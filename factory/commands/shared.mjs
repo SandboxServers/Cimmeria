@@ -1,0 +1,87 @@
+// Helpers every command module shares: argument parsing, outputs, git and the GitHub client seam.
+import { client } from '../lib/github.mjs';
+import { readFileSync, writeFileSync, appendFileSync, mkdirSync, existsSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { dirname, join, resolve } from 'node:path';
+import { failureRecord } from '../lib/recorded.mjs';
+
+// The seam tests use to hand every command a fake GitHub client. Every `client()` call goes through ghClient().
+let factory = () => client();
+export function setClientFactory(fn) { factory = fn || (() => client()); }
+export function ghClient() { return factory(); }
+
+export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+export function args(argv) {
+  const out = { _: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a.startsWith('--')) {
+      const k = a.slice(2);
+      const v = argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[++i] : true;
+      out[k] = v;
+    } else out._.push(a);
+  }
+  return out;
+}
+
+export function setOutput(name, value) {
+  const line = `${name}=${typeof value === 'string' ? value : JSON.stringify(value)}\n`;
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, line);
+  else process.stdout.write(line);
+}
+
+export function summary(md) {
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${md}\n`);
+  console.error(md);
+}
+
+export const readJson = (p) => JSON.parse(readFileSync(p, 'utf8'));
+export const parseWake = (a) => (typeof a.wake === 'string' ? JSON.parse(a.wake) : a.wake);
+export function runUrlOf() {
+  return process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL ?? 'https://github.com'}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
+}
+/** A client, or null when no token is set: for best-effort reads that can do without one. */
+export const tryClient = () => { try { return ghClient(); } catch { return null; } };
+export const git = (args, opts = {}) => {
+  const r = spawnSync('git', ['-c', 'core.hooksPath=' + (process.platform === 'win32' ? 'NUL' : '/dev/null'), ...args], { cwd: ROOT, encoding: 'utf8', ...opts });
+  if (r.status !== 0) {
+    // The status travels with the error so failure.json can record an exit code; the message keeps git's words for the log.
+    const e = new Error(`git ${args[0]} failed: ${r.stderr || r.stdout}`);
+    e.status = r.status || 1;
+    throw e;
+  }
+  return (r.stdout ?? '').trim();
+};
+
+/** The remote tip of a branch as this checkout knows it, or null when origin has no such branch. */
+export const remoteTip = (branch) => {
+  const r = spawnSync('git', ['rev-parse', '-q', '--verify', `refs/remotes/origin/${branch}`], { cwd: ROOT, encoding: 'utf8' });
+  return r.status === 0 ? r.stdout.trim() : null;
+};
+
+/**
+ * Paths a branch adds or changes relative to main. A tree diff from the merge base, not `git log --name-only`:
+ * log prints no files for merge commits and hides the source half of a rename, so an agent-built merge could
+ * smuggle a file past a path guard. Renames are off so both the old and the new path are listed.
+ */
+export const changedVsMain = (ref) => git(['diff', '--name-only', '--no-renames', `refs/remotes/origin/main...${ref}`]).split('\n').filter(Boolean);
+/**
+ * failure.json for a failed push or apply step: the step, its exit code and a sanitized class, beside the
+ * result. The first failure is kept: it is the one that stopped the rest of the run.
+ */
+function recordFailure(a, step, e) {
+  try {
+    const dir = a.result ? (dirname(String(a.result)) || '.') : String(a.out ?? 'out');
+    const f = join(dir, 'failure.json');
+    if (existsSync(f)) return;
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(f, JSON.stringify(failureRecord(step, e), null, 2));
+  } catch (werr) { console.error(`failure not recorded: ${werr.message}`); }
+}
+
+/** Runs a push or apply step; a failure is recorded in out/failure.json, then rethrown so the step fails. */
+export const recordingFailures = (step, fn) => async (a) => {
+  try { return await fn(a); }
+  catch (e) { recordFailure(a, step, e); throw e; }
+};
