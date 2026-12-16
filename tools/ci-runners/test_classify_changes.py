@@ -178,6 +178,25 @@ class ChangesJobMain(unittest.TestCase):
         self.assertIn("--paginate", calls[0])
         self.assertIn("repos/o/r/pulls/7/files", calls[0])
 
+    def test_rename_out_of_factory_requires_factory_tests(self):
+        # Revert proof (FR-38.2): with --jq ".[].filename" a PR whose only entry is a rename
+        # from factory/x.mjs to docs/x.mjs answers factory=false, and this test fails: the
+        # new filter prints the previous name too, so the fake gh stands in for that output.
+        run, calls = fake_gh("docs/x.mjs\nfactory/x.mjs\n")
+        status, outputs, _ = run_main({"EVENT": "pull_request", "REPO": "o/r", "PR": "7"}, run)
+        self.assertEqual(status, 0)
+        self.assertIn("factory=true", outputs.splitlines())
+        self.assertIn(".[] | .filename, (.previous_filename // empty)", calls[0])
+
+    def test_rename_out_of_factory_requires_factory_tests_on_merge_group(self):
+        # Revert proof (FR-38.2): the merge-group compare filter must name both files too.
+        run, calls = fake_gh("docs/x.mjs\nfactory/x.mjs\n")
+        env = {"EVENT": "merge_group", "REPO": "o/r", "BASE_REF": "refs/heads/main", "HEAD": "h2"}
+        status, outputs, _ = run_main(env, run)
+        self.assertEqual(status, 0)
+        self.assertIn("factory=true", outputs.splitlines())
+        self.assertIn(".files[] | .filename, (.previous_filename // empty)", calls[0])
+
     def test_registry_only_pull_request_writes_py_only(self):
         # Revert proof: the pre-CI-02 classifier (registry in ALWAYS_CODE, no PY_ONLY) answers code=true here.
         run, _ = fake_gh("docs/analysis/npc-combat-master/registry/roster-owners.md\n")

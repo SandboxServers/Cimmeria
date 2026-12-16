@@ -99,14 +99,15 @@ def changed_files(env: Mapping[str, str], run=subprocess.run) -> tuple[list[str]
     event, repo = env.get("EVENT", ""), env.get("REPO", "")
     if event == "pull_request":
         pr = env.get("PR", "")
-        files = _gh_lines(["--paginate", f"repos/{repo}/pulls/{pr}/files", "--jq", ".[].filename"], run)
+        # FR-38.2: a rename also names its previous path, so a move out of factory/ is classified.
+        files = _gh_lines(["--paginate", f"repos/{repo}/pulls/{pr}/files", "--jq", ".[] | .filename, (.previous_filename // empty)"], run)
         return files, PR_CAP, f"pull/{pr}"
     if event == "merge_group":
         base_ref, head = env.get("BASE_REF", ""), env.get("HEAD", "")
         if not base_ref or not head:
             return None, COMPARE_CAP, "merge_group without base_ref or head_sha"
         path = compare_path(repo, base_ref, head)
-        return _gh_lines([path, "--jq", ".files[].filename"], run), COMPARE_CAP, path
+        return _gh_lines([path, "--jq", ".files[] | .filename, (.previous_filename // empty)"], run), COMPARE_CAP, path
     return None, 0, f"event {event or 'unknown'} runs everything"
 
 
