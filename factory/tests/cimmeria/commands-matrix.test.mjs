@@ -19,6 +19,7 @@ const KEYS = Object.keys(cli.COMMANDS);
 const CLASS_OF = Object.fromEntries(Object.entries(POLICY_JSON.commands).flatMap(([cls, names]) => names.map((n) => [n, cls])));
 const MODES = {
   off: {},
+  'off (explicit)': { FACTORY_MODE: 'off' },
   'paused triage': { FACTORY_MODE: 'triage', FACTORY_PAUSED: '1' },
   triage: { FACTORY_MODE: 'triage' },
 };
@@ -28,7 +29,7 @@ function expectedCode(name, mode) {
   const cls = CLASS_OF[name];
   if (cls === 'denied') return 'UNSUPPORTED_COMMAND';
   if (cls === 'local') return null;
-  if (mode === 'off') return 'MODE_OFF';
+  if (mode.startsWith('off')) return 'MODE_OFF';
   if (mode === 'paused triage') return 'PAUSED';
   return cls === 'pilot' ? 'UNSUPPORTED_COMMAND' : null;
 }
@@ -57,6 +58,9 @@ const isForbiddenSpawn = (line) => line.kind === 'spawn' && ['gh', 'claude', 'pw
 
 test('the class table in policy.json lists exactly the 22 COMMANDS keys', () => {
   assert.equal(KEYS.length, 22);
+  assert.equal(Object.values(POLICY_JSON.commands).flat().length, 22, 'no key in two classes');
+  assert.deepEqual(POLICY_JSON.commands.denied, ['push', 'republish', 'checkpoint-resolve', 'dependency-probe']);
+  assert.deepEqual(POLICY_JSON.commands.local, ['trace', 'scope', 'escape', 'infra']);
   assert.deepEqual(Object.keys(CLASS_OF).sort(), [...KEYS].sort());
 });
 
@@ -74,6 +78,7 @@ for (const [mode, modeEnv] of Object.entries(MODES)) {
         assert.equal(r.lines.filter(isForbiddenSpawn).length, 0, `${name} spawn`);
         assert.equal(r.lines.filter((l) => l.kind === 'fetch').length, 0, `${name} fetch`);
       }
+      // No command reaches a claude spawn in this matrix; run.mjs's use of agentEnv is proved in agent-env.test.mjs.
       assert.equal(r.lines.filter(isClaude).filter((l) => l.sentinel).length, 0, `${name} claude sentinel`);
     }
   });

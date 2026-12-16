@@ -1,5 +1,6 @@
 // FR-42 (§ C16): the model process gets the environment without any GitHub token.
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { agentEnv } from '../../cimmeria/agent-env.mjs';
 
@@ -26,4 +27,10 @@ test('agentEnv strips token names whatever their case, as Windows environment na
   const out = agentEnv({ Gh_Token: 'fixture-sentinel-token', github_token: 'fixture-sentinel-token' }, 'a', 1);
   assert.equal(out.Gh_Token, undefined);
   assert.equal(out.github_token, undefined);
+});
+
+test('run.mjs builds the model environment with agentEnv', () => {
+  const src = readFileSync(new URL('../../commands/run.mjs', import.meta.url), 'utf8');
+  assert.match(src, /const env = agentEnv\(process\.env, agent, w\.hop\);/);
+  assert.doesNotMatch(src, /env = \{ \.\.\.process\.env/);
 });
