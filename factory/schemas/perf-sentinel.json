@@ -1,0 +1,6 @@
+{"type":"object","additionalProperties":false,"required":["within_budget","frame_ms","budget_ms","report_markdown"],
+ "properties":{
+  "within_budget":{"type":"boolean"},
+  "frame_ms":{"type":["number","null"]},
+  "budget_ms":{"type":"number"},
+  "report_markdown":{"type":"string","maxLength":10000}}}

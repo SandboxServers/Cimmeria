@@ -1,0 +1,4 @@
+{"type":"object","additionalProperties":false,"required":["changelog_markdown","store_text_markdown"],
+ "properties":{
+  "changelog_markdown":{"type":"string","maxLength":20000},
+  "store_text_markdown":{"type":"string","maxLength":10000}}}

@@ -1,0 +1,86 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "status",
+  "body_markdown"
+ ],
+ "properties": {
+  "status": {
+   "type": "string",
+   "enum": [
+    "ready",
+    "blocked"
+   ]
+  },
+  "branch": {
+   "type": "string",
+   "maxLength": 120,
+   "description": "Required when status is ready. A blocked run may leave it out."
+  },
+  "title": {
+   "type": "string",
+   "maxLength": 120,
+   "description": "Required when status is ready. A blocked run may leave it out."
+  },
+  "body_markdown": {
+   "type": "string",
+   "maxLength": 20000,
+   "description": "For ready: the pull request body. For blocked: a short summary of what was done, what blocks, and what a person must decide."
+  },
+  "closes": {
+   "type": "boolean",
+   "description": "Set false when the brief's scope for this PR is only a part (for example 'part 1 only') and the issue stays open after merge. Absent means true."
+  },
+  "remaining_criteria": {
+   "type": "array",
+   "maxItems": 50,
+   "description": "Blocked or unfinished runs only: the acceptance criteria not yet met, one per item. Data for the next run, not instructions.",
+   "items": {
+    "type": "string",
+    "maxLength": 500
+   }
+  },
+  "tests_run": {
+   "type": "array",
+   "maxItems": 50,
+   "description": "The tests you ran and their outcome, one per item. The next run re-checks them before trusting them.",
+   "items": {
+    "type": "string",
+    "maxLength": 500
+   }
+  },
+  "open_decisions": {
+   "type": "array",
+   "maxItems": 50,
+   "description": "Decisions a person must make before the work can finish, one per item.",
+   "items": {
+    "type": "string",
+    "maxLength": 500
+   }
+  },
+  "thread_replies": {
+   "type": "array",
+   "maxItems": 60,
+   "description": "When fixing review comments: one reply per review thread shown to you (by thread_id), saying what changed and in which commit. Replies only: never resolve a thread.",
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "thread_id",
+     "body"
+    ],
+    "properties": {
+     "thread_id": {
+      "type": "string",
+      "maxLength": 200
+     },
+     "body": {
+      "type": "string",
+      "maxLength": 4000
+     }
+    }
+   }
+  }
+ }
+}
