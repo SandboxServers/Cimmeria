@@ -6,6 +6,7 @@ import { factoryBotLogin, DOCS_BRANCH } from './config.mjs';
 import { blockingOpen, diffIndex, foldSection, inlineComment, normalizeThread, partitionComments, resolvable } from './threads.mjs';
 import { setClosingLine } from './closing.mjs';
 import { isFactoryBranch } from './effects.mjs';
+import { apiOrigin, resolveUrl } from '../cimmeria/origin.mjs';
 
 /** A line for the run log and the job summary. Thread and review trouble is logged here, never fatal. */
 export function note(msg) {
@@ -24,7 +25,6 @@ export function repoFromRemote(url) {
   const m = /github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?\/?$/.exec(url || '');
   return m ? m[1] : '';
 }
-const localToken = () => (process.env.CI ? '' : sh('gh', ['auth', 'token']));
 const localRepo = () => repoFromRemote(sh('git', ['remote', 'get-url', 'origin']));
 
 // GitHub's `message` is often generic ("Validation Failed"); the reason sits in `errors` (a duplicate PR says
@@ -34,16 +34,25 @@ function errorText(data, text) {
   return [data?.message ?? text, ...details].join('; ');
 }
 
-export function client({ token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || localToken(), repo = process.env.GITHUB_REPOSITORY || localRepo(), api = process.env.GITHUB_API_URL || 'https://api.github.com' } = {}) {
+/**
+ * The GitHub client (C11, L6). The origin is decided before any token is read: `api` (explicit) or the trusted
+ * GITHUB_API_URL. The token comes only from GH_TOKEN or GITHUB_TOKEN; there is no `gh auth token` fallback.
+ */
+export function client(opts = {}) {
+  const origin = apiOrigin(opts.api === undefined ? process.env : { ...process.env, GITHUB_API_URL: opts.api });
+  const token = opts.token ?? (process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '');
+  const repo = opts.repo ?? (process.env.GITHUB_REPOSITORY || localRepo());
   if (!token) throw new Error('GH_TOKEN is not set');
   if (!repo) throw new Error('GITHUB_REPOSITORY is not set');
   async function req(method, path, body) {
-    const url = path.startsWith('http') ? path : `${api}${path.replace('{repo}', repo)}`;
+    const url = resolveUrl(origin, repo, path);
     const res = await fetch(url, {
       method,
+      redirect: 'manual',
       headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'user-agent': 'cimmeria-factory' },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
+    if ((res.status >= 300 && res.status < 400) || res.type === 'opaqueredirect') throw new Error('redirect refused');
     if (res.status === 204) return null;
     const text = await res.text();
     const data = text ? JSON.parse(text) : null;
@@ -60,18 +69,9 @@ export function client({ token = process.env.GH_TOKEN || process.env.GITHUB_TOKE
     }
     return out;
   }
-  /** Raw upload to a release's upload_url (binary body), for release assets. */
+  /** Raw upload to a release's upload_url: disabled (C11); it throws before any fetch. */
   async function upload(uploadUrl, name, bytes, contentType) {
-    const url = `${String(uploadUrl).replace(/\{[^}]*\}$/, '')}?name=${encodeURIComponent(name)}`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { authorization: `Bearer ${token}`, accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28', 'content-type': contentType, 'user-agent': 'cimmeria-factory' },
-      body: bytes,
-    });
-    const text = await res.text();
-    const data = text ? JSON.parse(text) : null;
-    if (!res.ok) throw new Error(`upload ${name} -> ${res.status}: ${data?.message ?? text}`);
-    return data;
+    throw new Error('upload is disabled');
   }
   /** GraphQL: the REST host's /graphql endpoint. Errors in the body are thrown, not returned. */
   async function gql(query, variables = {}) {

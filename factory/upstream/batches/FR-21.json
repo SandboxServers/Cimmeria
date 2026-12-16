@@ -30,6 +30,11 @@
           "from": "env: { ...process.env, FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'x',",
           "to": "env: { ...process.env, FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'x',",
           "why": "L4: mode off blocks GitHub at ghClient (C5); the spawned CLI runs in triage mode, and the wake's subject (#91) binds the guard"
+        },
+        {
+          "from": "GITHUB_API_URL: apiUrl,",
+          "to": "GITHUB_API_URL: apiUrl, FACTORY_TEST_ORIGIN: apiUrl,",
+          "why": "FR-32: the test-only loopback origin is allowed only when FACTORY_TEST_ORIGIN equals GITHUB_API_URL (C11)"
         }
       ]
     },
@@ -187,8 +192,8 @@
   "hashes": {
     "factory/tests/checkpoint-pointer.test.mjs": {
       "source": "548d8f54a1dab231c688b2b09e46940e4ae21f57b43fe44c43e35f63574a4e0c",
-      "dest": "a4da82a3f41b3e260bd46e3b720c3f37eb3f7525f1f12fd54c9854afd85493dd",
-      "base": "a4da82a3f41b3e260bd46e3b720c3f37eb3f7525f1f12fd54c9854afd85493dd"
+      "dest": "27496044ee445c794d0866e6439a2496f351449a43f31369d779f0f16ca7733c",
+      "base": "27496044ee445c794d0866e6439a2496f351449a43f31369d779f0f16ca7733c"
     },
     "factory/tests/checkpoint-resume-run.test.mjs": {
       "source": "aa395cd45e04897a6d91913b2a9c3993934160c280cbbe50fb2d97822b312972",
