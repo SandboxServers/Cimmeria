@@ -191,15 +191,15 @@ test('triage route writes nothing for a wake it filters', async () => {
   assert.match(r.err, /factory rejected UNSUPPORTED_ROUTE: agent spec-writer/);
 });
 
-test('triage route posts only the triage start comment', async () => {
+// The start comment is pilot-only (FR-31 Errata row 6, FR-41): outside pilot the wake carries no `start` and route writes nothing.
+test('triage route wakes triage and posts no start comment', async () => {
   const r = await routeCase(() => {});
   const wake = JSON.parse(r.out.wake);
   assert.equal(wake.length, 1);
   assert.equal(wake[0].agent, 'triage');
   assert.equal(r.out.count, '1');
-  assert.equal(r.fake.log.writes.length, 1);
-  assert.equal(r.fake.log.writes[0].method, 'POST');
-  assert.match(r.fake.log.writes[0].path, /\/issues\/12\/comments$/);
+  assert.equal(wake[0].start, undefined);
+  assert.deepEqual(r.fake.log.writes, []);
 });
 
 test('route admits the opt-in labeled event as an opened issue and wakes triage once (C9 wiring)', async () => {

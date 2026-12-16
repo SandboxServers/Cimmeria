@@ -27,7 +27,7 @@ export function sortKeys(v) {
  * stamps events at hour 00, so a re-add would otherwise look older than the triage comment written for the
  * earlier generation. The stamp shares the write ordinal with the fake, which is left untouched.
  */
-function applyBefore(state, fake, m) {
+export function applyBefore(state, fake, m) {
   applyMutation(state, m);
   if (m.op !== 'label' && m.op !== 'unlabel') return;
   if (m.op === 'label' && m.history === false) return;
@@ -137,12 +137,13 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
 }
 
 /** runTrace: the C7 trace object for a fixture (see C6 for the fixture shape; C7a for `events`). */
-export async function runTrace(fixture) {
+export async function runTrace(fixture, { onFake } = {}) {
   const policy = loadPolicy(fixture.env ?? {});
   const state = structuredClone(fixture.state ?? {});
   // The fake posts comments as the fixture's bot, so the triage hop check (C9, step 7b) sees its own comments.
   if (policy.botLogin) state.botLogin = policy.botLogin;
   const fake = createFakeGitHub(state);
+  onFake?.(fake);
   const counter = { attempted: 0 };
   const events = fixture.events ?? [{ ...fixture.event, result: fixture.result }];
   const runs = [];
