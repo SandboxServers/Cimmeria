@@ -47,7 +47,7 @@ export const AMEND_ROLES = ['triage', 'write', 'maintain', 'admin'];
 /** Labels an agent may apply. Gate labels (spec:approved) are human-only and never listed. */
 export const AGENT_LABEL_ALLOW = [/^kind:/, /^area:/, /^priority:/, /^severity:/, /^blocker$/, /^playtest$/];
 
-// Inert in Cimmeria: nothing reads ORIGINALITY_PATHS while the originality reviewer is off (FR-37).
+// Donor list kept as is: Cimmeria has no Content/Data/Story, docs/art-briefs or docs/story paths, so the originality status is never required (FR-37).
 /** Paths whose changes wake the originality reviewer. */
 export const ORIGINALITY_PATHS = [/^Content\/Data\/Story\//, /^docs\/art-briefs\//, /^docs\/story\//];
 
@@ -57,11 +57,11 @@ export const RUNNER_CONFIG_PATHS = [/^scripts\/setup\//];
 /** Paths that change the factory itself: its code, workflows, agents, hooks and runner setup. A PR touching them is flagged for closer human review. */
 export const FACTORY_PATHS = [/^factory\//, /^\.github\//, /^plugins\/cimmeria-factory\//, /^\.claude\//, ...RUNNER_CONFIG_PATHS, /^tests\//, /^docs\/factory\.md$/, /^docs\/originality\//, /^package\.json$/, /^\.mcp\.json$/, /^CLAUDE\.md$/, /^AGENTS\.md$/];
 
-// Inert in Cimmeria: the hosted-runner split is unused; CI is the ci workflow (FR-37).
+// Donor list kept as is and live: routes.mjs and verify.mjs read it, and docs/** and root *.md/*.json files match it in Cimmeria (FR-37).
 /** Paths whose tests are node:test (npm test), not Unreal: a PR touching only these is tested on a hosted runner. */
 export const HARNESS_PATHS = [/^factory\//, /^plugins\//, /^scripts\/(?!unreal\/)/, /^tests\//, /^docs\//, /^\.github\//, /^\.claude\//, /^[^/]+\.(md|json)$/];
 
-// Inert in Cimmeria: nothing reads PERF_PATHS while the perf reviewer is off (FR-37).
+// Donor list kept as is: the donor's Unreal paths mostly do not exist in Cimmeria (Config/ does), so the perf status is mostly not required (FR-37).
 /** Paths that can change frame time. A PR touching none of them is "not affected" without a build or capture. */
 export const PERF_PATHS = [/^Source\//, /^Config\//, /^Plugins\//, /^Content\/(?!Data\/Story\/)/, /\.uproject$/, /^lore-manifest\.json$/, /^factory\/perf-budget\.json$/, /^scripts\/unreal\//];
 
