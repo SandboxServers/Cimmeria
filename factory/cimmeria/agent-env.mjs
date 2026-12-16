@@ -7,7 +7,9 @@ const STRIPPED = ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'ACTIONS_RU
  */
 export function agentEnv(env, agent, hop) {
   const out = { ...env };
-  for (const name of STRIPPED) delete out[name];
+  for (const key of Object.keys(out)) {
+    if (STRIPPED.includes(key.toUpperCase())) delete out[key];
+  }
   out.CIM_FACTORY_AGENT = agent;
   out.CIM_FACTORY_HOP = String(hop);
   return out;

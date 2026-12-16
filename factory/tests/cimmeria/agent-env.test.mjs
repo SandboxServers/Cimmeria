@@ -21,3 +21,9 @@ test('agentEnv sets the agent name and the hop as strings, and leaves its input 
   assert.equal(env.GH_TOKEN, 'fixture-sentinel-token');
   assert.equal(env.CIM_FACTORY_AGENT, undefined);
 });
+
+test('agentEnv strips token names whatever their case, as Windows environment names are case-insensitive', () => {
+  const out = agentEnv({ Gh_Token: 'fixture-sentinel-token', github_token: 'fixture-sentinel-token' }, 'a', 1);
+  assert.equal(out.Gh_Token, undefined);
+  assert.equal(out.github_token, undefined);
+});
