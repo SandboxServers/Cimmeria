@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { loadPolicy, enforceEntry, admit, filterWake, gateEffects } from './policy.mjs';
 import { guard } from './guard.mjs';
-import { createFakeGitHub } from './fake-github.mjs';
+import { createFakeGitHub, applyMutation } from './fake-github.mjs';
 import { route } from '../lib/routes.mjs';
 import { planEffects } from '../lib/effects.mjs';
 import { execute } from '../lib/github.mjs';
@@ -13,6 +13,7 @@ import { acceptResult } from '../commands/run.mjs';
 
 const MANIFEST = JSON.parse(readFileSync(new URL('../upstream/manifest.json', import.meta.url), 'utf8'));
 const rej = (r) => ({ code: r.code, reason: r.reason });
+const SUM_KEYS = ['wakes', 'effects', 'writes', 'rejections', 'attempted', 'forwarded', 'effective'];
 
 /** Sorts object keys recursively so equal traces serialize to equal bytes. */
 export function sortKeys(v) {
@@ -21,26 +22,28 @@ export function sortKeys(v) {
   return v;
 }
 
-/** runTrace: the C7 trace object for a fixture (see C6 for the fixture shape). */
-export async function runTrace(fixture) {
-  const policy = loadPolicy(fixture.env ?? {});
-  const state = structuredClone(fixture.state ?? {});
-  const fake = createFakeGitHub(state);
+/** runEvent: one event through the whole pipeline on the shared fake state (C7a). Returns { event, steps, summary }. */
+async function runEvent(fixture, ev, { policy, state, fake, counter }) {
+  const start = { attempted: counter.attempted, forwarded: fake.log.writes.length };
   const steps = [];
-  const out = {
-    fixture: fixture.name, mode: policy.mode, donorSha: MANIFEST.donor.sha.slice(0, 7), steps,
-    summary: { wakes: 0, effects: 0, writes: 0, rejections: 0 },
+  const summary = { wakes: 0, effects: 0, writes: 0, rejections: 0 };
+  const reject = (r) => { summary.rejections += 1; return rej(r); };
+  const done = () => {
+    summary.writes = steps.find((s) => s.step === 'apply')?.writes.length ?? 0;
+    summary.attempted = counter.attempted - start.attempted;
+    summary.forwarded = fake.log.writes.length - start.forwarded;
+    summary.effective = fake.log.writes.slice(start.forwarded).filter((w) => w.effective).length;
+    return { event: ev.name, steps, summary };
   };
-  const done = () => { out.summary.writes = steps.find((s) => s.step === 'apply')?.writes.length ?? 0; return sortKeys(out); };
-  const reject = (r) => { out.summary.rejections += 1; return rej(r); };
 
   const entry = enforceEntry(fixture.command || 'route', policy);
   if (!entry.proceed) {
     steps.push({ step: 'entry', ok: false, rejection: reject(entry.rejection) });
     return done();
   }
+  for (const m of ev.before ?? []) applyMutation(state, m);
 
-  const { name: event, payload } = fixture.event;
+  const { name: event, payload } = ev;
   const adm = await admit({ event, payload }, policy, fake);
   if (!adm.ok) {
     steps.push({ step: 'admit', ok: false, rejection: reject(adm.rejection) });
@@ -56,43 +59,80 @@ export async function runTrace(fixture) {
     step: 'route', wake: filtered.kept.map((w) => ({ agent: w.agent })), ignore: decision.ignore ?? null,
     rejected: filtered.rejected.map((r) => ({ agent: r.wake.agent, ...reject(r.rejection) })),
   });
-  out.summary.wakes = filtered.kept.length;
+  summary.wakes = filtered.kept.length;
+  for (const m of ev.mutate ?? []) applyMutation(state, m);
   const wake = filtered.kept[0];
-  if (!wake || fixture.result == null) return done();
+  if (!wake || ev.result == null) return done();
 
   let result;
   try {
-    result = acceptResult(wake.agent, fixture.result, 'trace');
+    result = acceptResult(wake.agent, ev.result, 'trace');
   } catch (e) {
     steps.push({ step: 'result', agent: wake.agent, ok: false, rejection: reject({ code: 'MALFORMED_RESULT', reason: String(e.message).split('\n')[0] }) });
     return done();
   }
   steps.push({ step: 'result', agent: wake.agent, ok: true, rejection: null });
 
-  const effects = planEffects(wake.agent, result, { hop: wake.hop ?? 1, round: 0, subject });
-  out.summary.effects = effects.length;
-  steps.push({ step: 'plan', effects: effects.map((e) => ({ op: e.op })) });
+  // Plan, gate and publish the result. The guard is the second choke point: it classifies each write
+  // the donor execute() makes. A replay repeats this and records a `replay` step instead.
+  const publish = async (replay) => {
+    const effects = planEffects(wake.agent, result, { hop: wake.hop ?? 1, round: 0, subject });
+    const existingTexts = (state.issues?.[subject.number]?.comments ?? []).map((c) => c.body);
+    const gate = gateEffects(effects, { subject, existingTexts }, policy);
+    const gateStep = {
+      kept: gate.kept.map((e) => effects.indexOf(e)),
+      rejected: gate.rejected.map((r) => ({ index: r.index, ...reject(r.rejection) })),
+    };
+    if (!replay) {
+      summary.effects = effects.length;
+      steps.push({ step: 'plan', effects: effects.map((e) => ({ op: e.op })) }, { step: 'gate', ...gateStep });
+    }
+    const writes = [];
+    const gh = guard(fake, policy, { subject, onWrite: ({ method, path, op, sent }) => writes.push({ method, path, op, sent }) });
+    const counted = {
+      ...gh,
+      req: (method, path, body) => {
+        if (String(method).toUpperCase() !== 'GET') counter.attempted += 1;
+        return gh.req(method, path, body);
+      },
+      upload: (...args) => { counter.attempted += 1; return gh.upload(...args); },
+      gql: (query, variables) => {
+        if (/\b(?:mutation|subscription)\b/.test(String(query))) counter.attempted += 1;
+        return gh.gql(query, variables);
+      },
+    };
+    const name = replay ? 'replay' : 'apply';
+    try {
+      await execute(counted, gate.kept);
+    } catch (e) {
+      if (!e.rejection) throw e;
+      summary.rejections += 1;
+      steps.push({ step: name, error: rej(e.rejection), writes });
+      return;
+    }
+    steps.push({ step: name, writes });
+  };
 
-  const existingTexts = (state.issues?.[subject.number]?.comments ?? []).map((c) => c.body);
-  const gate = gateEffects(effects, { subject, existingTexts }, policy);
-  steps.push({
-    step: 'gate', kept: gate.kept.map((e) => effects.indexOf(e)),
-    rejected: gate.rejected.map((r) => ({ index: r.index, ...reject(r.rejection) })),
-  });
-
-  // The guard is the second choke point: it classifies each write the donor execute() makes.
-  const writes = [];
-  const gh = guard(fake, policy, { subject, onWrite: ({ method, path, op, sent }) => writes.push({ method, path, op, sent }) });
-  try {
-    await execute(gh, gate.kept);
-  } catch (e) {
-    if (!e.rejection) throw e;
-    out.summary.rejections += 1;
-    steps.push({ step: 'apply', error: rej(e.rejection), writes });
-    return done();
-  }
-  steps.push({ step: 'apply', writes });
+  await publish(false);
+  if (ev.replayApply) await publish(true);
   return done();
+}
+
+/** runTrace: the C7 trace object for a fixture (see C6 for the fixture shape; C7a for `events`). */
+export async function runTrace(fixture) {
+  const policy = loadPolicy(fixture.env ?? {});
+  const state = structuredClone(fixture.state ?? {});
+  const fake = createFakeGitHub(state);
+  const counter = { attempted: 0 };
+  const events = fixture.events ?? [{ ...fixture.event, result: fixture.result }];
+  const runs = [];
+  for (const ev of events) runs.push(await runEvent(fixture, ev, { policy, state, fake, counter }));
+  const base = { fixture: fixture.name, mode: policy.mode, donorSha: MANIFEST.donor.sha.slice(0, 7) };
+  if (fixture.events) {
+    const summary = Object.fromEntries(SUM_KEYS.map((k) => [k, runs.reduce((n, r) => n + r.summary[k], 0)]));
+    return sortKeys({ ...base, runs, summary });
+  }
+  return sortKeys({ ...base, steps: runs[0].steps, summary: runs[0].summary });
 }
 
 /** The trace as the bytes a golden holds: sorted, two-space JSON, LF, one trailing newline. */
