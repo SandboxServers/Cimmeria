@@ -12,5 +12,6 @@
   "unsupportedDispatch": ["unreal.reported", "verify.requested", "playtest.*"],
   "unsupportedKinds": ["content", "story"],
   "deniedCommands": ["push", "republish", "checkpoint-resolve", "dependency-probe"],
-  "prohibitedPaths": ["^factory/", "^\\.github/", "^\\.claude/(agents|skills|settings)", "^tools/ci-runners/", "^tools/build-lane/", "^releases?/", "^game/", "^external/", "^db/scripts/"]
+  "prohibitedPaths": ["^factory/", "^\\.github/", "^\\.claude/(agents|skills|settings)", "^tools/ci-runners/", "^tools/build-lane/", "^releases?/", "^game/", "^external/", "^db/scripts/"],
+  "trustedOrigins": []
 }

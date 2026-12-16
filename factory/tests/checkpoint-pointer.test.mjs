@@ -312,7 +312,7 @@ function runCli(args, { cwd, runId = '' } = {}) {
   return new Promise((done) => {
     const p = spawn(process.execPath, [join(REAL, 'factory', 'cli.mjs'), ...args], {
       cwd,
-      env: { ...process.env, FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'x', GITHUB_REPOSITORY: 'o/r', GITHUB_API_URL: apiUrl, GITHUB_RUN_ID: runId, GITHUB_STEP_SUMMARY: '' },
+      env: { ...process.env, FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'x', GITHUB_REPOSITORY: 'o/r', GITHUB_API_URL: apiUrl, FACTORY_TEST_ORIGIN: apiUrl, GITHUB_RUN_ID: runId, GITHUB_STEP_SUMMARY: '' },
     });
     let out = ''; let err = '';
     p.stdout.on('data', (d) => { out += d; });

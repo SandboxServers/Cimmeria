@@ -151,6 +151,14 @@
         }
       ],
       "replace": []
+    },
+    "factory/lib/github.mjs": {
+      "local": [
+        "L6"
+      ],
+      "localWhy": {
+        "L6": "exact API origin before credentials (FR-32)"
+      }
     }
   },
   "hashes": {
@@ -166,7 +174,7 @@
     },
     "factory/lib/github.mjs": {
       "source": "36e38d34a33865b3be4a4dce21678f025da02f7835f348ad2b4b0063089aea90",
-      "dest": "356639b0ded99fac6a9239f39c8e731ae9031a0ef0cfb76987c9e9e3aa33c6c1",
+      "dest": "299c5118978c112dbc4bd589023549c0a39dbf45a10372c318ab6b573afdd7a6",
       "base": "356639b0ded99fac6a9239f39c8e731ae9031a0ef0cfb76987c9e9e3aa33c6c1"
     },
     "factory/lib/prompts.mjs": {
