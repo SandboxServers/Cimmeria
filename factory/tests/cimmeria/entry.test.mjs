@@ -9,6 +9,7 @@ import * as cli from '../../cli.mjs';
 import { runEntry } from '../../cimmeria/entry.mjs';
 import { enforceEntry, loadPolicy } from '../../cimmeria/policy.mjs';
 import { ghClient, setSubject, setTransportFactory } from '../../commands/shared.mjs';
+import POLICY_JSON from '../../cimmeria/policy.json' with { type: 'json' };
 
 const TRIAGE = { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' };
 const LOCAL = ['trace', 'scope', 'escape', 'infra'];
@@ -83,6 +84,15 @@ test('triage: a pilot-only command is UNSUPPORTED_COMMAND, and route is allowed 
   assert.equal(ready.calls, 0);
   assert.deepEqual(enforceEntry('route', loadPolicy(TRIAGE)), { proceed: true });
   assert.deepEqual(enforceEntry('run', loadPolicy(TRIAGE)), { proceed: true });
+});
+
+test('pilot-class commands proceed only in pilot; triage-class commands proceed in shadow', () => {
+  const pilot = loadPolicy({ FACTORY_MODE: 'pilot', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' }, { ...POLICY_JSON, pilot: { enabled: true, ops: [] } });
+  assert.equal(pilot.mode, 'pilot');
+  for (const name of [...PILOT_ONLY, ...GATED]) assert.deepEqual(enforceEntry(name, pilot), { proceed: true }, name);
+  const shadow = loadPolicy({ FACTORY_MODE: 'shadow', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' });
+  for (const name of PILOT_ONLY) assert.equal(enforceEntry(name, shadow).rejection.code, 'UNSUPPORTED_COMMAND', name);
+  for (const name of GATED) assert.deepEqual(enforceEntry(name, shadow), { proceed: true }, name);
 });
 
 test('denied commands are UNSUPPORTED_COMMAND in every mode, local or not', () => {
