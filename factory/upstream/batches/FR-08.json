@@ -56,7 +56,7 @@
   "hashes": {
     "factory/lib/config.mjs": {
       "source": "4de7c44b5ce5703c3292934daf998df37c3c261355cbc2130be85f3723d11bce",
-      "dest": "4d1ab30dd0fd96ea9198f0644ea95b75be433d2a7f4c38f4822b2e68806352fe",
+      "dest": "35ed25cb047d9bdadb60ec974df6104a8f040fd09eac7a973bf89402899bed7c",
       "base": "0f04529c78ec5d9c557e928d3f8aaae5408f153e23d810170942923db3310f78"
     },
     "factory/lib/contract.mjs": {

@@ -116,7 +116,7 @@ export function factoryBotLogin(env = process.env) {
   return env.FACTORY_BOT_LOGIN || null; // Cimmeria: no default; unset means no factory actor (D-FR5)
 }
 
-/** Logins whose pull requests the factory fixes by default: FACTORY_AUTOFIX_USERS, else the reviewers (FACTORY_REVIEWERS). */
+/** Logins whose pull requests the factory fixes by default: FACTORY_AUTOFIX_USERS only; FACTORY_REVIEWERS is not read (D-FR6). */
 export function autofixUsers(env = process.env) {
   const list = env.FACTORY_AUTOFIX_USERS?.trim() || ''; // Cimmeria: no FACTORY_REVIEWERS fallback (D-FR6)
   return String(list).split(/[\s,]+/).map((s) => s.replace(/^@/, '').toLowerCase()).filter((s) => /^[a-z0-9-]+$/.test(s));
