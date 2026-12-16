@@ -168,7 +168,7 @@ test('green means reviewers, perf, CI and tests are done on this commit; origina
   const story = verifyGreen({ statuses: all, files: ['Content/Data/Story/Scenes.csv'], ci, hasTests: true });
   assert.match(story.waiting.join(' '), /factory\/originality \(not set\)/);
   assert.match(verifyGreen({ statuses: [ok(STATUS.codeReview), { context: STATUS.perf, state: 'pending' }], files: [], ci, hasTests: true }).waiting.join(' '), /perf \(pending\)/);
-  assert.match(verifyGreen({ statuses: all, files: [], ci: { conclusion: 'failure' }, hasTests: true }).waiting.join(' '), /Factory CI \(failure\)/);
+  assert.match(verifyGreen({ statuses: all, files: [], ci: { conclusion: 'failure' }, hasTests: true }).waiting.join(' '), /ci \(failure\)/);
 });
 
 test('verifyStatusOk accepts success and a stated "No evidence", never a plain error or pending', () => {

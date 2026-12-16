@@ -118,14 +118,14 @@ test('check 3: open PR missing its code-review status is woken at the next hop, 
   assert.equal(findings.some((x) => x.key.endsWith(':ci')), false);
 });
 
-test('check 3: a missing Factory CI run for the head is reported only, never woken', () => {
+test('check 3: a missing ci run for the head is reported only, never woken', () => {
   const s = load('check3-pr-missing-review.json');
   s.runs = [];
   const { findings, repairs } = reconcile(s, NOW);
   const ci = byKey(findings, 'pr-missing:21:abc1234:ci');
   assert.ok(ci);
   assert.equal(ci.action, 'reported');
-  assert.match(ci.message, /no Factory CI run for abc1234/);
+  assert.match(ci.message, /no ci run for abc1234/);
   // the code-review repair is still planned; the CI finding adds no repair and no wake
   assert.equal(repairs.some((r) => r.key.endsWith(':ci')), false);
 });

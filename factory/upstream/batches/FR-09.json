@@ -32,10 +32,12 @@
   "overrides": {
     "factory/lib/effects.mjs": {
       "local": [
-        "L2"
+        "L2",
+        "L8"
       ],
       "localWhy": {
-        "L2": "split over the 700-line cap"
+        "L2": "split over the 700-line cap",
+        "L8": "user-facing prose names Cimmeria's ci workflow (FR-37)"
       }
     },
     "factory/lib/effects-common.mjs": {
@@ -132,7 +134,28 @@
           "why": "L1: incremental review off (D-FR7)"
         }
       ],
-      "replace": []
+      "replace": [
+        {
+          "from": "'plugins/cimmeria-factory/agents/code-reviewer.md', '.mcp.json', 'package.json', '.claude/settings.json']",
+          "to": "'.claude/settings.json', 'CLAUDE.md', 'AGENTS.md', 'tools/docs-gen/regen.py', 'db/scripts/x.sql']",
+          "why": "FR-37: trust-path cases use Cimmeria's boundary (C16)"
+        },
+        {
+          "from": "for (const p of ['factory/lib/review-round.mjs', 'docs/factory.md',",
+          "to": "for (const p of ['crates/cell/src/lib.rs', 'docs/factory.md',",
+          "why": "FR-37: ordinary code is outside factory/ in Cimmeria"
+        },
+        {
+          "from": "thresholds, boundary, auditSample, record } = opts;",
+          "to": "thresholds, boundary = DONOR_BOUNDARY, auditSample, record } = opts;",
+          "why": "FR-37: trigger cases test the algorithm on the donor list"
+        },
+        {
+          "from": "const ROUND1 = roundOne().marker;",
+          "to": "const ROUND1 = roundOne().marker;\n// The donor's boundary list keeps the trigger cases on the algorithm; Cimmeria's list is checked in tests/cimmeria/config-profile.test.mjs.\nconst DONOR_BOUNDARY = ['.github/**', 'factory/lib/routes.mjs', 'factory/lib/effects.mjs', 'factory/lib/actions.mjs', 'factory/lib/policy.mjs', 'factory/cli.mjs', 'factory/schemas/**', 'plugins/cimmeria-factory/agents/**', 'plugins/cimmeria-factory/hooks/**', '.claude/**', 'scripts/setup/**', '.mcp.json', 'package.json'];",
+          "why": "FR-37: trigger cases test the algorithm on the donor list"
+        }
+      ]
     },
     "factory/tests/factory-nits.test.mjs": {
       "skip": [
@@ -141,7 +164,13 @@
           "why": "R3: reads plugins/cimmeria-factory/agents/nit-sweeper.md"
         }
       ],
-      "replace": []
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
     },
     "factory/tests/factory-closing.test.mjs": {
       "skip": [
@@ -159,6 +188,24 @@
       "localWhy": {
         "L6": "exact API origin before credentials (FR-32)"
       }
+    },
+    "factory/lib/prompts.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
+    },
+    "factory/lib/routes.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
     }
   },
   "hashes": {
@@ -169,7 +216,7 @@
     },
     "factory/lib/effects.mjs": {
       "source": "be372cbfdd01d6b675840bc47d0327f6af21bced43e79ac3acf415710685e473",
-      "dest": "5c17444f5b0989a2c9277d06afb1d02f5c32df0cc0b6a8cbf588a2309bee1025",
+      "dest": "1a62fab956108b2c55ef0471ca6b980b9a56d8207baebe61650b3daa06658050",
       "base": "22ca445b80c0b206f2f3f801ded65a02d5916ced1cc3968be68dbdd02b38680d"
     },
     "factory/lib/github.mjs": {
@@ -179,8 +226,8 @@
     },
     "factory/lib/prompts.mjs": {
       "source": "2088ef6c4de56a32f256d1ec965dfc4506407235ab581078f5501eb7d613d212",
-      "dest": "e6f961c62e7894bb8336aa696370d563884604ee8c5c1ceeb9e7b00a1f843285",
-      "base": "e6f961c62e7894bb8336aa696370d563884604ee8c5c1ceeb9e7b00a1f843285"
+      "dest": "08f531e9484888e25cc1e0389bd3fcf0bbf4dce31e3bd619b31a0c2d3e70bb51",
+      "base": "08f531e9484888e25cc1e0389bd3fcf0bbf4dce31e3bd619b31a0c2d3e70bb51"
     },
     "factory/lib/review-round.mjs": {
       "source": "fd76492142ca319191ed33fd1936577c5827e5f49aba96f57caba52ed43bd498",
@@ -189,8 +236,8 @@
     },
     "factory/lib/routes.mjs": {
       "source": "c60bfe4bd0af3583e544554de8148f95a70a1ac21545e76ed7aaa42fb4d9dca0",
-      "dest": "337c45f8e63bc6147b573c9e8a625e9455504419e676514642965ca06ed89e8a",
-      "base": "337c45f8e63bc6147b573c9e8a625e9455504419e676514642965ca06ed89e8a"
+      "dest": "11665fed5104a330247b402ed3fa23449be58fe5ecbe8328b020d6ad8f51f782",
+      "base": "11665fed5104a330247b402ed3fa23449be58fe5ecbe8328b020d6ad8f51f782"
     },
     "factory/tests/factory-closing.test.mjs": {
       "source": "ade074d417873b0c8324ff237ef44025be6d7e32b51cf13614b8380501b1962b",
@@ -199,8 +246,8 @@
     },
     "factory/tests/factory-nits.test.mjs": {
       "source": "486f3be4412d6c1ff9854d4734ea50b2876c43ca623016bdb0ab126c814abfb4",
-      "dest": "1b9bdda117080f3dd529922fd1c7add7091a985ebb99f4f756232aa070d5bba1",
-      "base": "1b9bdda117080f3dd529922fd1c7add7091a985ebb99f4f756232aa070d5bba1"
+      "dest": "2cd32ba786b3e6c8b1ea1f16cc52c4879284125b2eddcb17499494ad62106f87",
+      "base": "2cd32ba786b3e6c8b1ea1f16cc52c4879284125b2eddcb17499494ad62106f87"
     },
     "factory/tests/factory-playtest-dedupe.test.mjs": {
       "source": "eb2cd7bbaa9aeb88c6c5bfb3288599bbdc1b62963a4390a87f8356b4cbfd53f8",
@@ -219,8 +266,8 @@
     },
     "factory/tests/review-round.test.mjs": {
       "source": "b9a453067ee2b99c0b78f58df927444fbb4ec3a76c89e70928fcce7f0dc49565",
-      "dest": "3980336cc8f649c1b7474783c991cfc34cf901cea4e38705cf87f342776625b5",
-      "base": "3980336cc8f649c1b7474783c991cfc34cf901cea4e38705cf87f342776625b5"
+      "dest": "0ba5a514065039449f31d693875d4a4d1719d1eda9b0af79e675b6be075fbc78",
+      "base": "0ba5a514065039449f31d693875d4a4d1719d1eda9b0af79e675b6be075fbc78"
     }
   },
   "exports": {

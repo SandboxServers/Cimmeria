@@ -32,6 +32,11 @@
           "from": "join(ROOT, 'tests', 'fixtures', 'reconcile')",
           "to": "join(ROOT, 'factory', 'tests', 'fixtures', 'reconcile')",
           "why": "donor path: fixtures sit under factory/tests/fixtures in Cimmeria (T3 only rewrites quoted 'tests/fixtures/ paths)"
+        },
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
         }
       ]
     },
@@ -66,6 +71,11 @@
           "from": "SandboxServers/skid-patrol-2219",
           "to": "o/r",
           "why": "donor repo name in a run URL; FR-24 rule (d) bans skid-patrol under factory/"
+        },
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
         }
       ]
     },
@@ -84,6 +94,11 @@
           "from": "SandboxServers/skid-patrol-2219",
           "to": "o/r",
           "why": "donor repo name in a run URL; FR-24 rule (d) bans skid-patrol under factory/"
+        },
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
         }
       ]
     },
@@ -93,6 +108,20 @@
           "from": "SandboxServers/skid-patrol-2219",
           "to": "o/r",
           "why": "donor repo name in a run URL; FR-24 rule (d) bans skid-patrol under factory/"
+        },
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
+    },
+    "factory/lib/reconcile.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
         }
       ]
     }
@@ -105,8 +134,8 @@
     },
     "factory/lib/reconcile.mjs": {
       "source": "182826913f4f7a2fdfc50827c5303b165c7adbdb8e65d84c24c7ac979f8e3e4f",
-      "dest": "bb8c7b78dc5f2557a1dd04e788b3608d3e3363689089af0aba951f9fb7d7a66d",
-      "base": "bb8c7b78dc5f2557a1dd04e788b3608d3e3363689089af0aba951f9fb7d7a66d"
+      "dest": "e2157c7200564ef96f988e70a969775f99bc9544a94d3264edd92a4c15f3f2a9",
+      "base": "e2157c7200564ef96f988e70a969775f99bc9544a94d3264edd92a4c15f3f2a9"
     },
     "factory/tests/fixtures/reconcile/check1-approved-after-spec-thread.json": {
       "source": "50ac496b9b8ae42e210a06de1095305ac293540d1d36c54f585062b6cdfe3a9e",
@@ -145,8 +174,8 @@
     },
     "factory/tests/fixtures/reconcile/check3-pr-missing-review.json": {
       "source": "c724dc50468e1bd2bbbb5251797850e053bd879b33b5ec6a5b68e756f379a9b8",
-      "dest": "b0c1b75b5a67ebf20b43d1c09d64df6ced8de68a6e6628f70808a4c5b03fc733",
-      "base": "b0c1b75b5a67ebf20b43d1c09d64df6ced8de68a6e6628f70808a4c5b03fc733"
+      "dest": "b1648143b17eb504e64442d4a1d1173d6ae620edd9bccff04dbff6d6aa1be14b",
+      "base": "b1648143b17eb504e64442d4a1d1173d6ae620edd9bccff04dbff6d6aa1be14b"
     },
     "factory/tests/fixtures/reconcile/check4-closed-pr-in-pr.json": {
       "source": "a7c034971ef7ca22c707a2630202e01d8ac9d85f0e0b1ac34227c6056d49b806",
@@ -165,13 +194,13 @@
     },
     "factory/tests/fixtures/reconcile/check7-review-stalled.json": {
       "source": "c529f13ce42dcd3e6bbf09480d0fa61103a82e4441c20c69af2962df5f41f0db",
-      "dest": "273ff186685476026695143aa46e70f8cb59fddeea50a68879a95709f5d34274",
-      "base": "273ff186685476026695143aa46e70f8cb59fddeea50a68879a95709f5d34274"
+      "dest": "9102319c00602be5c8fc628013c80c96ffddaa3dc5292534312ddb82c7115da7",
+      "base": "9102319c00602be5c8fc628013c80c96ffddaa3dc5292534312ddb82c7115da7"
     },
     "factory/tests/fixtures/reconcile/healthy.json": {
       "source": "8071738cd92bd3442178cd472e75bf134bcf2b7be7ba2936751e4089c0964535",
-      "dest": "45ed615b900f15ef00412960b4cc00946dc9a584499cc71a41e28ff1fe2c76ca",
-      "base": "45ed615b900f15ef00412960b4cc00946dc9a584499cc71a41e28ff1fe2c76ca"
+      "dest": "c8f9a41aebb000dddcdbe9c026e39af10f095a2f6eed99bb2d439940186bddf4",
+      "base": "c8f9a41aebb000dddcdbe9c026e39af10f095a2f6eed99bb2d439940186bddf4"
     },
     "factory/tests/reconcile-milestone-links.test.mjs": {
       "source": "27ca93351f0fc305b036a0219292c8e94aefb4eeb54e0571ff7fa6ddf6c38f30",
@@ -185,8 +214,8 @@
     },
     "factory/tests/reconcile.test.mjs": {
       "source": "1f8ae58b8e7b0457a313a6e967f03dc0aeae4c858b5b379fd4d95bbede2751c4",
-      "dest": "19efa9807cd17a4638a59d6d0a192865c29cf95f733f801b2a1899386a5f4e71",
-      "base": "19efa9807cd17a4638a59d6d0a192865c29cf95f733f801b2a1899386a5f4e71"
+      "dest": "bbbb5a5a49287dfe9578f85aeef6181a2bb736e13c1b337ed634f9f531cbb078",
+      "base": "bbbb5a5a49287dfe9578f85aeef6181a2bb736e13c1b337ed634f9f531cbb078"
     }
   },
   "exports": {}

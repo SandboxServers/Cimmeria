@@ -289,7 +289,7 @@ export function reconcile(s, now) {
     }
   }
 
-  // 3. Open pull request missing a required status, or its Factory CI run for the head SHA.
+  // 3. Open pull request missing a required status, or its ci run for the head SHA.
   for (const p of prs) {
     if (p.state !== 'open' || p.draft || halted(p) || ignored(p) || !older(p.headAt, nowMs)) continue;
     const have = new Set((p.statuses ?? []).map((x) => x.context));

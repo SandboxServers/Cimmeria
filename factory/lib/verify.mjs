@@ -83,8 +83,8 @@ export function verifyGreen({ statuses = [], files = [], ci = null, hasTests = f
   if (by.get(STATUS.codeReview) !== 'success') waiting.push(`${STATUS.codeReview} (${by.get(STATUS.codeReview) ?? 'not set'})`);
   if (by.get(STATUS.perf) !== 'success') waiting.push(`${STATUS.perf} (${by.get(STATUS.perf) ?? 'not set'})`);
   if (files.some((f) => ORIGINALITY_PATHS.some((re) => re.test(f))) && by.get(STATUS.originality) !== 'success') waiting.push(`${STATUS.originality} (${by.get(STATUS.originality) ?? 'not set'})`);
-  if (!ci) waiting.push('Factory CI (no run for this commit)');
-  else if (ci.conclusion !== 'success') waiting.push(`Factory CI (${ci.conclusion ?? ci.status ?? 'not finished'})`);
+  if (!ci) waiting.push('ci (no run for this commit)');
+  else if (ci.conclusion !== 'success') waiting.push(`ci (${ci.conclusion ?? ci.status ?? 'not finished'})`);
   if (!hasTests) waiting.push('test-engineer (not applied yet)');
   return { green: waiting.length === 0, waiting };
 }

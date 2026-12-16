@@ -116,8 +116,8 @@ test('ready: no condition met means no factory:ready addLabels', () => {
   const cases = {
     'a status pending': (b) => ({ ...b, statuses: [ok('factory/code-review'), { context: 'factory/perf', state: 'pending' }, ok('factory/verify')] }),
     'a status failing': (b) => ({ ...b, statuses: [{ context: 'factory/code-review', state: 'failure' }, ok('factory/perf'), ok('factory/verify')] }),
-    'Factory CI not success': (b) => ({ ...b, ci: { ...ci, conclusion: 'failure' } }),
-    'Factory CI not finished': (b) => ({ ...b, ci: { ...ci, conclusion: null, status: 'in_progress' } }),
+    'ci not success': (b) => ({ ...b, ci: { ...ci, conclusion: 'failure' } }),
+    'ci not finished': (b) => ({ ...b, ci: { ...ci, conclusion: null, status: 'in_progress' } }),
     'a blocking thread open': (b) => ({ ...b, threads: [{ id: 't1', factory: true, blocking: true, resolved: false, path: 'a.cpp', line: 3 }] }),
     'a draft': (b) => ({ ...b, pr: { ...b.pr, draft: true } }),
     'halted': (b) => ({ ...b, pr: { ...b.pr, labels: [{ name: 'factory:halted' }] } }),
@@ -152,7 +152,7 @@ test('ready: a changes request (review.changes) takes the label off in the same 
   assert.deepEqual(fx.at(-1), readyOffEffect(9));
 });
 
-test('ready: a new head, a closed PR and a red Factory CI run each take the label off (route, no wake)', () => {
+test('ready: a new head, a closed PR and a red ci run each take the label off (route, no wake)', () => {
   const pr = { number: 9, state: 'open', head: { ref: 'factory/issue-9', sha: 'newsha' }, labels: [] };
   const sync = route('pull_request', { action: 'synchronize', sender: human, pull_request: pr }, { env });
   assert.deepEqual(sync.readyOff, { pr: 9 });

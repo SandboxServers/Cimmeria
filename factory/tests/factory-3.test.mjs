@@ -288,7 +288,7 @@ test('ready for review: factory-level path matching, existing label and file lis
   const { readyPlan } = await import('../lib/ready.mjs');
   const { FACTORY_PATHS } = await import('../lib/config.mjs');
   const ok = (context) => ({ context, state: 'success', description: 'ok' });
-  const base = { pr: { number: 9, state: 'open', draft: false, head: { ref: 'factory/issue-9', sha: 'abc123def4567890' }, labels: [] }, statuses: [ok('factory/code-review'), ok('factory/perf'), ok('factory/verify')], comments: [], reviewers: ['me'], ci: { name: 'Factory CI', conclusion: 'success' } };
+  const base = { pr: { number: 9, state: 'open', draft: false, head: { ref: 'factory/issue-9', sha: 'abc123def4567890' }, labels: [] }, statuses: [ok('factory/code-review'), ok('factory/perf'), ok('factory/verify')], comments: [], reviewers: ['me'], ci: { name: 'ci', conclusion: 'success' } };
   const isFactory = (f) => FACTORY_PATHS.some((re) => re.test(f));
   for (const f of ['factory/cli.mjs', '.github/workflows/a.yml', 'plugins/cimmeria-factory/agents/x.md', '.claude/settings.json', 'scripts/setup/install.ps1', 'CLAUDE.md', 'AGENTS.md']) assert.ok(isFactory(f), f);
   for (const f of ['tests/factory.test.mjs', 'package.json', '.mcp.json', 'docs/factory.md', 'docs/originality/denylist.json']) assert.ok(isFactory(f), f);

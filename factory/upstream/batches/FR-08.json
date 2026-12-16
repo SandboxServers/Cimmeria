@@ -49,14 +49,23 @@
         "L1"
       ],
       "localWhy": {
-        "L1": "bot login fails closed; no reviewer autofix fallback; incremental review off"
+        "L1": "bot login fails closed; no reviewer autofix fallback; incremental review off; ci workflow and review boundary are Cimmeria's (FR-37)"
       }
+    },
+    "factory/lib/verify.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
     }
   },
   "hashes": {
     "factory/lib/config.mjs": {
       "source": "4de7c44b5ce5703c3292934daf998df37c3c261355cbc2130be85f3723d11bce",
-      "dest": "35ed25cb047d9bdadb60ec974df6104a8f040fd09eac7a973bf89402899bed7c",
+      "dest": "b4c57e70a2eb1753cd30ec6a55eaab2006abd673ffb8182466d12e5c5dc69f6a",
       "base": "0f04529c78ec5d9c557e928d3f8aaae5408f153e23d810170942923db3310f78"
     },
     "factory/lib/contract.mjs": {
@@ -121,8 +130,8 @@
     },
     "factory/lib/verify.mjs": {
       "source": "8779df836eb53960ffba585624c3f755c7d0ed5ae1616732a5d59682db5011ad",
-      "dest": "e3c0b33c4e729e3a064ae0a0d4317e1b3d72a8ef81a6c4d48b78bafd7ffa4e3f",
-      "base": "e3c0b33c4e729e3a064ae0a0d4317e1b3d72a8ef81a6c4d48b78bafd7ffa4e3f"
+      "dest": "a8231b174cfaefc9417d340179f835fe80826271f09673c8289bc8a6f46a5187",
+      "base": "a8231b174cfaefc9417d340179f835fe80826271f09673c8289bc8a6f46a5187"
     },
     "factory/schemas/architect.json": {
       "source": "81382817eb7671e69ada8a2e5b5559d71e2a5202dbc8ba78b91ab52742758779",

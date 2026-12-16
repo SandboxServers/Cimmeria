@@ -324,7 +324,7 @@ export function route(event, payload, ctx = {}) {
   return pr ? { ...decision, readyOff: { pr } } : decision;
 }
 
-/** The PR whose ready label this event takes off: a new head, a closed PR, or a failed Factory CI run. */
+/** The PR whose ready label this event takes off: a new head, a closed PR, or a failed ci run. */
 function readyOffFor(event, payload) {
   if (event === 'pull_request' && ['synchronize', 'closed'].includes(payload.action)) return payload.pull_request?.number ?? null;
   if (event === 'workflow_run') {
@@ -421,7 +421,7 @@ function routeWake(event, payload, ctx = {}) {
     // `cleared`, so it is ignored, and the status and comment are not written twice.
     if (payload.action === 'unlabeled' && payload.label?.name === LABELS.awaitingLore) {
       if (ctx.record?.status === 'cleared') return { wake: [], ignore: 'label removal is the factory\'s own clear; the wait is already cleared' };
-      return { wake: [], clearDependency: { issue: pr.number, headSha: pr.head?.sha, reason: 'label removed by a human', pendingDescription: `Wait removed by a person (#${pr.number}); re-run Factory CI on this commit for the integrated checks` } };
+      return { wake: [], clearDependency: { issue: pr.number, headSha: pr.head?.sha, reason: 'label removed by a human', pendingDescription: `Wait removed by a person (#${pr.number}); re-run ci on this commit for the integrated checks` } };
     }
     // A closed PR, or one no longer touching a binary asset, drops its dependency with a note (see staleNote).
     if (payload.action === 'closed' && !pr.merged && ctx.dependency?.set) {

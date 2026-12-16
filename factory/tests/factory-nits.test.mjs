@@ -88,7 +88,7 @@ test('policy: correctness-bug and ci_covered need evidence, or they are nits', (
   const ci = judgeFinding({ severity: 'blocking', blocking_reason: 'breaks-build-or-criteria', ci_covered: true });
   assert.equal(ci.severity, 'nit');
   assert.match(ci.demoted, /CI already fails/);
-  const ciEv = judgeFinding({ severity: 'blocking', blocking_reason: 'breaks-build-or-criteria', ci_covered: true, evidence: 'Factory CI: compile step' });
+  const ciEv = judgeFinding({ severity: 'blocking', blocking_reason: 'breaks-build-or-criteria', ci_covered: true, evidence: 'ci: compile step' });
   assert.equal(ciEv.severity, 'blocking');
 });
 

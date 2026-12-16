@@ -167,7 +167,7 @@ function fakeRequest({ statuses = [], files = ['Source/a.cpp'], comments = [], r
     },
   };
 }
-const greenRuns = [{ name: 'Factory CI', conclusion: 'success', created_at: '2026-12-14T00:00:00Z' }];
+const greenRuns = [{ name: 'ci', conclusion: 'success', created_at: '2026-12-14T00:00:00Z' }];
 const greenStatuses = [{ context: STATUS.codeReview, state: 'success' }, { context: STATUS.perf, state: 'success' }];
 const withTests = ['<!-- cimmeria-factory:hop=1 agent=test-engineer -->'];
 

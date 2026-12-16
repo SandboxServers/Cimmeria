@@ -92,12 +92,12 @@ test('clearDependencyEffects removes the label and edits the comment, and never 
 
 test('clearDependencyEffects after a person removed the label leaves factory/unreal pending until a re-run', () => {
   const state = { kind: 'lore', waitingFor: 'w', whoActs: 'a', assets: [ASSET], head: 'h', setAt: null, revision: null, commentId: 9 };
-  const fx = clearDependencyEffects({ issue: 55, state, note: 'done', headSha: 'c'.repeat(40), runUrl: 'u', pendingDescription: 'Wait removed by a person (#55); re-run Factory CI on this commit for the integrated checks' });
+  const fx = clearDependencyEffects({ issue: 55, state, note: 'done', headSha: 'c'.repeat(40), runUrl: 'u', pendingDescription: 'Wait removed by a person (#55); re-run ci on this commit for the integrated checks' });
   const st = fx.filter((e) => e.op === 'status');
   assert.equal(st.length, 1);
   assert.equal(st[0].state, 'pending');
   assert.equal(st[0].sha, 'c'.repeat(40));
-  assert.match(st[0].description, /re-run Factory CI/);
+  assert.match(st[0].description, /re-run ci/);
 });
 
 test('unrealStatusFor: waiting is pending, passed is success, failed is failure, none sets nothing', () => {
@@ -195,7 +195,7 @@ test('build.failed on the unreal stage with a wait set is ignored as waiting', (
 
 test('removing the label by hand sets the pending description that asks for a re-run', () => {
   const r = route('pull_request', { action: 'unlabeled', label: { name: 'awaiting:lore' }, pull_request: { number: 55, state: 'open', head: { ref: 'factory/issue-55', sha: 'h' }, labels: [] } }, {});
-  assert.match(r.clearDependency.pendingDescription, /re-run Factory CI/);
+  assert.match(r.clearDependency.pendingDescription, /re-run ci/);
 });
 
 test('the factory\'s own label removal (record already cleared) is ignored, not cleared twice', () => {

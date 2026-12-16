@@ -2,7 +2,7 @@
 //
 // A factory PR is ready when, on its current head commit:
 //   - factory/code-review is success,
-//   - the latest Factory CI run for that exact commit succeeded (checked directly, not inferred),
+//   - the latest ci run for that exact commit succeeded (checked directly, not inferred),
 //   - factory/perf is success (a "Not measured" success during bootstrap is named as such),
 //   - factory/originality is success if the PR touches story or art-brief paths (absent otherwise is fine,
 //     but a failure or pending one is not),
@@ -37,7 +37,7 @@ export function reviewersFrom(env = process.env) {
  * @param {string[]} files paths the PR changes
  * @param {string[]} comments bodies of the PR's comments
  * @param {string[]} reviewers logins to notify
- * @param {{ conclusion: string|null, status?: string, html_url?: string }|null} ci the latest Factory CI run for the head commit
+ * @param {{ conclusion: string|null, status?: string, html_url?: string }|null} ci the latest ci run for the head commit
  * @param {{ url?: string, flagged?: string[] }} [evidence] the evidence comment for this commit: its link and its ⚠️ lines
  * @param {boolean} [verifyOn] whether verify is enabled; when false, factory/verify is neither awaited nor shown
  * @returns {{ ready: false, reason: string } | { ready: true, effects: object[] }}
@@ -83,7 +83,7 @@ export function readyPlan({ pr, statuses, files, comments, reviewers, ci, eviden
   const carriedFrom = carriedFromOf(carried);
   if (carriedFrom && (carriedAnnouncedOf(carried) || pingedBefore(comments, carriedFrom, sha))) {
     return { ready: true, effects: [{ op: 'comment', issue: pr.number, body: [
-      `Merge-only push to \`${sha.slice(0, 12)}\`: the pull request's own change is unchanged, so the review of \`${carriedFrom.slice(0, 7)}\` still stands and the reviewers' earlier request still applies. Factory CI passed on this commit. No new notification is sent.`,
+      `Merge-only push to \`${sha.slice(0, 12)}\`: the pull request's own change is unchanged, so the review of \`${carriedFrom.slice(0, 7)}\` still stands and the reviewers' earlier request still applies. ci passed on this commit. No new notification is sent.`,
       readyMarker(sha),
     ].join('\n\n') }, readyLabelEffect(pr.number)] };
   }

@@ -285,7 +285,7 @@ test('code-reviewer schema requires the contract and lenses on every comment', a
 test('ready for review: factory-level changes get a label and a closer-review warning', async () => {
   const { readyPlan } = await import('../lib/ready.mjs');
   const ok = (context) => ({ context, state: 'success', description: 'ok' });
-  const base = { pr: { number: 9, state: 'open', draft: false, head: { ref: 'factory/issue-9', sha: 'abc123def4567890' }, labels: [] }, statuses: [ok('factory/code-review'), ok('factory/perf'), ok('factory/verify')], comments: [], reviewers: ['me'], ci: { name: 'Factory CI', conclusion: 'success' } };
+  const base = { pr: { number: 9, state: 'open', draft: false, head: { ref: 'factory/issue-9', sha: 'abc123def4567890' }, labels: [] }, statuses: [ok('factory/code-review'), ok('factory/perf'), ok('factory/verify')], comments: [], reviewers: ['me'], ci: { name: 'ci', conclusion: 'success' } };
   const hit = readyPlan({ ...base, files: ['Source/x.cpp', '.github/workflows/factory.yml'] });
   assert.match(hit.effects.find((e) => e.op === 'comment').body, /changes the factory itself/);
   assert.deepEqual(hit.effects.find((e) => e.op === 'addLabels').labels, ['factory:changes']);
@@ -298,7 +298,7 @@ test('ready for review: announced once per head commit when every factory status
   const { readyPlan, reviewersFrom, readyMarker } = await import('../lib/ready.mjs');
   const pr = { number: 8, state: 'open', draft: false, head: { ref: 'factory/issue-5', sha: 'abc123def4567890' }, labels: [] };
   const ok = (context) => ({ context, state: 'success', description: `${context} ok` });
-  const ci = { name: 'Factory CI', conclusion: 'success', html_url: 'https://ci/1' };
+  const ci = { name: 'ci', conclusion: 'success', html_url: 'https://ci/1' };
   // factory/verify: success, or an error saying "No evidence:", which still lets the ping go out.
   const base = { pr, statuses: [ok('factory/code-review'), ok('factory/perf'), ok('factory/verify')], files: ['Source/x.cpp'], comments: [], reviewers: ['fixture-maintainer'], ci };
   const plan = readyPlan(base);
@@ -320,8 +320,8 @@ test('ready for review: announced once per head commit when every factory status
   assert.match(readyPlan({ ...base, pr: { ...pr, draft: true } }).reason, /draft/);
   assert.match(readyPlan({ ...base, pr: { ...pr, labels: [{ name: 'factory:halted' }] } }).reason, /halted/);
   assert.match(readyPlan({ ...base, reviewers: [] }).reason, /FACTORY_REVIEWERS/);
-  // green statuses are not enough: Factory CI must have passed on this exact commit
-  assert.match(readyPlan({ ...base, ci: undefined }).reason, /no Factory CI run/);
+  // green statuses are not enough: ci must have passed on this exact commit
+  assert.match(readyPlan({ ...base, ci: undefined }).reason, /no ci run/);
   assert.equal(readyPlan({ ...base, ci: { ...ci, conclusion: 'failure' } }).ready, false);
   assert.match(readyPlan(base).effects[1].body, /https:\/\/ci\/1/);
   const unmeasured = readyPlan({ ...base, statuses: [ok('factory/code-review'), { context: 'factory/perf', state: 'success', description: 'Not measured: no reference scene' }, ok('factory/verify')] });
