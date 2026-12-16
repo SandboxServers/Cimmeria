@@ -28,17 +28,16 @@
       ]
     },
     "factory/tests/review-threads.test.mjs": {
-      "skip": [
-        {
-          "test": "apply --dry-run lists a reviewer\\'s thread work from --threads without touching GitHub",
-          "why": "CLI: spawns factory/cli.mjs; FR-27 re-enables"
-        }
-      ],
       "replace": [
         {
           "from": "import(\"../factory/lib/github.mjs\")",
           "to": "import(\"../lib/github.mjs\")",
           "why": "T3 rewrites single-quoted imports only; this one is double-quoted"
+        },
+        {
+          "from": "join(ROOT, 'factory', 'cli.mjs'), 'apply',",
+          "to": "'--import', new URL('./setup.mjs', import.meta.url).href, join(ROOT, 'factory', 'cli.mjs'), 'apply',",
+          "why": "CLI: preload setup.mjs so the spawned CLI is network-free"
         }
       ]
     }
@@ -91,8 +90,8 @@
     },
     "factory/tests/review-threads.test.mjs": {
       "source": "e83b0ae020ab1eecb8c56f9f54e3a3e94eb508d8a18cb6a13ba5bd9e506d6b8d",
-      "dest": "f67250c053830a663f1fa7a3d1c956eb05cfce98b06d8f10d35ad5bfd6bb0e49",
-      "base": "f67250c053830a663f1fa7a3d1c956eb05cfce98b06d8f10d35ad5bfd6bb0e49"
+      "dest": "1ce19d036466799ca7fe6d23126abd1ffd0f28fba3a1f684f0a7cd1c02381872",
+      "base": "1ce19d036466799ca7fe6d23126abd1ffd0f28fba3a1f684f0a7cd1c02381872"
     }
   },
   "exports": {}

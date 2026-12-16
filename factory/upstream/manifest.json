@@ -16,8 +16,7 @@
     "L1": "config.mjs: factoryBotLogin returns env.FACTORY_BOT_LOGIN || null; autofixUsers reads only FACTORY_AUTOFIX_USERS (no FACTORY_REVIEWERS fallback); INCREMENTAL_REVIEW_ENABLED = false",
     "L2": "effects.mjs split: donor lines 1-99 move to effects-common.mjs and effects.mjs re-exports them",
     "L3": "cli.mjs split into commands/; the four capture-* commands are dropped",
-    "L4": "policy wiring in commands/shared.mjs and the cli.mjs entry (FR-22)",
-    "L5": "infra-wiring.test.mjs: three skip reasons name factory/cli.mjs (FR-15 re-enables) instead of workflow reads"
+    "L4": "policy wiring in commands/shared.mjs and the cli.mjs entry (FR-22)"
   },
   "loginHashes": [
     "56d3a60cba422c20d4780883a41ca4fe764b025bed38cfd94ad18cd2341a4e7f"

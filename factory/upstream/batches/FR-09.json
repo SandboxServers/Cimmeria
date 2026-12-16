@@ -69,10 +69,6 @@
           "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
         },
         {
-          "test": "the infra CLI stamps a pass after a clean as recovery cleaned only for a workspace_corrupt first failure",
-          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
-        },
-        {
           "test": "the CI unreal job runs the preflight before any compile and exposes the Stage 0 or preflight failure as one output",
           "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
         },
@@ -86,10 +82,6 @@
         },
         {
           "test": "CI does not send build.failed when the runner failed its preflight, but a real harness failure still does",
-          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
-        },
-        {
-          "test": "the infra CLI resolves the slot from the runner env, so a failed preflight and a healthy stamp both record it",
           "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
         },
         {
@@ -117,10 +109,6 @@
           "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
         },
         {
-          "test": "the infra CLI exits 2 and writes infra.json for a failed preflight, and writes runner.json when healthy",
-          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
-        },
-        {
           "test": "the timing constants in config.mjs match the workflows and the preflight scripts",
           "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
         },
@@ -129,13 +117,13 @@
           "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
         }
       ],
-      "replace": [],
-      "local": [
-        "L5"
-      ],
-      "localWhy": {
-        "L5": "three skip reasons name factory/cli.mjs (FR-15 re-enables) instead of workflow reads"
-      }
+      "replace": [
+        {
+          "from": "spawnSync('node', [cli, 'infra',",
+          "to": "spawnSync('node', ['--import', new URL('./setup.mjs', import.meta.url).href, cli, 'infra',",
+          "why": "CLI: preload setup.mjs so the spawned CLI is network-free"
+        }
+      ]
     },
     "factory/tests/review-round.test.mjs": {
       "skip": [
@@ -218,8 +206,8 @@
     },
     "factory/tests/infra-wiring.test.mjs": {
       "source": "66e1136ecdc637fa86b53be523d8748b28d34bef7c20738d9e18c3ae9a5005d4",
-      "dest": "8a4edf724301d8deab60ea9f5be433a3b8ce8fd4b65a13e2bb6aea2571df1dd2",
-      "base": "28de93004e648e7df44d616dfd4339c2867979b7f3383876734ae7897d183b14"
+      "dest": "c6f7f1caa7c74459218c29b39d8aae79cd1fda527a1982fcf28d3279f0eeca27",
+      "base": "c6f7f1caa7c74459218c29b39d8aae79cd1fda527a1982fcf28d3279f0eeca27"
     },
     "factory/tests/review-round.test.mjs": {
       "source": "b9a453067ee2b99c0b78f58df927444fbb4ec3a76c89e70928fcce7f0dc49565",

@@ -529,7 +529,7 @@ test('thread events are recorded once, survive a round trip through the ledger, 
 
 // ---------- the CLI, dry ----------
 
-test('apply --dry-run lists a reviewer\'s thread work from --threads without touching GitHub', { skip: 'CLI: spawns factory/cli.mjs; FR-27 re-enables' }, () => {
+test('apply --dry-run lists a reviewer\'s thread work from --threads without touching GitHub', () => {
   const dir = mkdtempSync(join(tmpdir(), 'review-threads-'));
   const resultPath = join(dir, 'result.json');
   const threadsPath = join(dir, 'threads.json');
@@ -537,7 +537,7 @@ test('apply --dry-run lists a reviewer\'s thread work from --threads without tou
   writeFileSync(threadsPath, JSON.stringify([thread()]));
   const wake = { subject: { type: 'pr', number: 9, headRef: 'factory/issue-54', headSha: 'sha9', autofix: true }, hop: 2, round: 1, event: 'review.changes', data: {} };
   const run = spawnSync(process.execPath, [
-    join(ROOT, 'factory', 'cli.mjs'), 'apply', '--agent', 'code-reviewer', '--wake', JSON.stringify(wake),
+    '--import', new URL('./setup.mjs', import.meta.url).href, join(ROOT, 'factory', 'cli.mjs'), 'apply', '--agent', 'code-reviewer', '--wake', JSON.stringify(wake),
     '--result', resultPath, '--threads', threadsPath, '--dry-run',
   ], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, GH_TOKEN: '', GITHUB_TOKEN: '' } });
   assert.equal(run.status, 0, run.stderr);
