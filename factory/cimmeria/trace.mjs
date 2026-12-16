@@ -22,6 +22,19 @@ export function sortKeys(v) {
   return v;
 }
 
+/**
+ * applyBefore: a `before` mutation. The events a label or unlabel pushes take the write clock (C9): the fake
+ * stamps events at hour 00, so a re-add would otherwise look older than the triage comment written for the
+ * earlier generation. The stamp shares the write ordinal with the fake, which is left untouched.
+ */
+function applyBefore(state, fake, m) {
+  applyMutation(state, m);
+  if (m.op !== 'label' && m.op !== 'unlabel') return;
+  if (m.op === 'label' && m.history === false) return;
+  const ev = state.issues[m.issue].events.at(-1);
+  ev.created_at = `2026-01-01T01:00:${String(fake.log.writes.length + 1).padStart(2, '0')}Z`;
+}
+
 /** runEvent: one event through the whole pipeline on the shared fake state (C7a). Returns { event, steps, summary }. */
 async function runEvent(fixture, ev, { policy, state, fake, counter }) {
   const start = { attempted: counter.attempted, forwarded: fake.log.writes.length };
@@ -41,7 +54,7 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
     steps.push({ step: 'entry', ok: false, rejection: reject(entry.rejection) });
     return done();
   }
-  for (const m of ev.before ?? []) applyMutation(state, m);
+  for (const m of ev.before ?? []) applyBefore(state, fake, m);
 
   const { name: event, payload } = ev;
   const adm = await admit({ event, payload }, policy, fake);
@@ -53,7 +66,7 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
   steps.push({ step: 'admit', ok: true, subject });
 
   // The donor decides who wakes; the policy then filters that list, as the CLI entry does.
-  const decision = route(event, payload, {});
+  const decision = route(adm.input.event, adm.input.payload, {});
   const filtered = filterWake(decision.wake ?? [], policy);
   steps.push({
     step: 'route', wake: filtered.kept.map((w) => ({ agent: w.agent })), ignore: decision.ignore ?? null,
@@ -122,6 +135,8 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
 export async function runTrace(fixture) {
   const policy = loadPolicy(fixture.env ?? {});
   const state = structuredClone(fixture.state ?? {});
+  // The fake posts comments as the fixture's bot, so the triage hop check (C9, step 7b) sees its own comments.
+  if (policy.botLogin) state.botLogin = policy.botLogin;
   const fake = createFakeGitHub(state);
   const counter = { attempted: 0 };
   const events = fixture.events ?? [{ ...fixture.event, result: fixture.result }];

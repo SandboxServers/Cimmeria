@@ -182,6 +182,12 @@ test('triage route posts only the triage start comment', async () => {
   assert.match(r.fake.log.writes[0].path, /\/issues\/12\/comments$/);
 });
 
+test('route admits the opt-in labeled event as an opened issue and wakes triage once (C9 wiring)', async () => {
+  const r = await routeCase((p) => { p.action = 'labeled'; p.label = { name: 'factory:opt-in' }; });
+  assert.deepEqual(JSON.parse(r.out.wake).map((w) => w.agent), ['triage']);
+  assert.equal(r.out.count, '1');
+});
+
 test('route on an issue without the opt-in label is NOT_OPTED_IN and writes nothing', async () => {
   const r = await routeCase((p, s) => { p.issue.labels = []; s.issues['12'].labels = []; });
   assert.equal(r.out.rejected, 'NOT_OPTED_IN');
@@ -189,12 +195,18 @@ test('route on an issue without the opt-in label is NOT_OPTED_IN and writes noth
   assert.deepEqual(r.fake.log.writes, []);
 });
 
-// The triage fixture as two events on one fake state; the second re-runs publication (C7a).
+// The triage fixture as two events on one fake state. The second is a re-added opt-in (a new approval
+// generation, C9), so it is admitted and re-runs publication (C7a); a plain re-delivery of the first
+// generation is DUPLICATE_EVENT at admit and never reaches the replay step.
+const readd = [
+  { op: 'unlabel', issue: 12, name: 'factory:opt-in', actor: 'fixture-maintainer' },
+  { op: 'label', issue: 12, name: 'factory:opt-in', actor: 'fixture-maintainer' },
+];
 const twoEvents = () => {
   const { event, result, ...rest } = JSON.parse(readFileSync(join(DIR, 'triage-opted-in.json'), 'utf8'));
   return { ...rest, events: [
     { name: event.name, payload: event.payload, result },
-    { name: event.name, payload: event.payload, result, replayApply: true },
+    { name: event.name, payload: event.payload, result, before: readd, replayApply: true },
   ] };
 };
 

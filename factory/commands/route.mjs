@@ -15,8 +15,8 @@ import { ghClient, setOutput, summary, readJson, runUrlOf, gateRoute } from './s
 import { dispatchPrNumber, infraRetryPr, closeHooks, needsDocsFacts, docsFacts, prDependencyContext, sameFailureComment, openNits, settleSweep, amendmentsFor, restAssociation, noticePosted, routeComment, issueInfo, prInfo } from './route-context.mjs';
 
 export async function cmdRoute(a) {
-  const event = a.event ?? process.env.GITHUB_EVENT_NAME;
-  const payload = readJson(a.payload ?? process.env.GITHUB_EVENT_PATH);
+  const event = a.routeInput?.event ?? a.event ?? process.env.GITHUB_EVENT_NAME;
+  const payload = a.routeInput?.payload ?? readJson(a.payload ?? process.env.GITHUB_EVENT_PATH);
   const offline = a.offline === true;
   const gh = offline ? null : ghClient();
 
