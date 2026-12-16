@@ -6,11 +6,12 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as cli from '../../cli.mjs';
-import { runEntry } from '../../cimmeria/entry.mjs';
+import { routeGate, runEntry } from '../../cimmeria/entry.mjs';
 import { enforceEntry, loadPolicy } from '../../cimmeria/policy.mjs';
 import { ghClient, setSubject, setTransportFactory } from '../../commands/shared.mjs';
 import POLICY_JSON from '../../cimmeria/policy.json' with { type: 'json' };
 
+const OPT_IN_EVENTS = [{ event: 'labeled', id: 101, label: { name: 'factory:opt-in' }, created_at: '2026-12-01T00:00:00Z', actor: { login: 'fixture-maintainer' } }];
 const TRIAGE = { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' };
 const LOCAL = ['trace', 'scope', 'escape', 'infra'];
 const PILOT_ONLY = ['decompose', 'checkpoint', 'checkpoint-pointer', 'bundle', 'dispatch', 'labels', 'scorecard', 'ready', 'reconcile'];
@@ -138,7 +139,12 @@ test('a triage-class command binds the guard to its wake\'s subject', async () =
   const out = join(dir, 'output.txt');
   writeFileSync(out, '');
   const sent = [];
-  const raw = { repo: 'fixture-owner/fixture-repo', req: async (m, p) => { sent.push([m, p]); return {}; } };
+  // The live check (FR-31) reads the opt-in label and the event log before a write: reads answer, writes are recorded.
+  const raw = {
+    repo: 'fixture-owner/fixture-repo',
+    req: async (m, p) => { if (m === 'GET') return { labels: [{ name: 'factory:opt-in' }] }; sent.push([m, p]); return {}; },
+    paged: async () => OPT_IN_EVENTS,
+  };
   let ran = false;
   Object.assign(process.env, TRIAGE, { GITHUB_OUTPUT: out });
   console.error = () => {};
@@ -150,7 +156,7 @@ test('a triage-class command binds the guard to its wake\'s subject', async () =
     await assert.rejects(gh.req('POST', '/repos/fixture-owner/fixture-repo/issues/92/comments', { body: 'x' }));
   };
   try {
-    const wake = JSON.stringify({ agent: 'triage', subject: { type: 'issue', number: 91 } });
+    const wake = JSON.stringify({ agent: 'triage', subject: { type: 'issue', number: 91, generation: { id: 101 } } });
     await runEntry('finalize', cmd, { wake }, TRIAGE);
     assert.equal(ran, true);
     assert.deepEqual(sent, [['POST', '/repos/fixture-owner/fixture-repo/issues/91/comments']]);
@@ -161,6 +167,49 @@ test('a triage-class command binds the guard to its wake\'s subject', async () =
     for (const [k, v] of [['FACTORY_MODE', saved.m], ['FACTORY_BOT_LOGIN', saved.b], ['GITHUB_OUTPUT', saved.o]]) {
       if (v === undefined) delete process.env[k]; else process.env[k] = v;
     }
+  }
+});
+
+test('the route gate stamps the admitted generation on wakes for the admitted issue', () => {
+  const policy = loadPolicy(TRIAGE);
+  const out = routeGate(policy, { type: 'issue', number: 7, generation: { id: 42 } })({
+    wake: [{ agent: 'triage', subject: { type: 'issue', number: 7 } }, { agent: 'triage', subject: { type: 'issue', number: 8 } }],
+  });
+  assert.equal(out.wake[0].subject.generation.id, 42);
+  assert.equal(out.wake[1].subject.generation, undefined);
+});
+
+test('a triage client re-checks the live state before every write', async () => {
+  const saved = { m: process.env.FACTORY_MODE, b: process.env.FACTORY_BOT_LOGIN };
+  const sent = [];
+  let paused = false;
+  const raw = {
+    repo: 'fixture-owner/fixture-repo',
+    req: async (m, p) => {
+      if (m === 'GET') {
+        if (/actions\/variables\/FACTORY_PAUSED/.test(p) && paused) return { value: '1' };
+        if (/actions\/variables/.test(p)) throw new Error(`GET ${p} -> 404: Not Found`);
+        return { labels: [{ name: 'factory:opt-in' }] };
+      }
+      sent.push([m, p]);
+      return {};
+    },
+    paged: async () => OPT_IN_EVENTS,
+  };
+  Object.assign(process.env, TRIAGE);
+  setTransportFactory(() => raw);
+  setSubject({ type: 'issue', number: 91, generation: { id: 101 } });
+  try {
+    const gh = ghClient();
+    await gh.req('POST', '/repos/fixture-owner/fixture-repo/issues/91/comments', { body: 'x' });
+    paused = true;
+    await assert.rejects(gh.req('POST', '/repos/fixture-owner/fixture-repo/issues/91/comments', { body: 'y' }), { code: 'PAUSED' });
+    assert.equal(sent.length, 1);
+  } finally {
+    setTransportFactory(null);
+    setSubject(null);
+    if (saved.m === undefined) delete process.env.FACTORY_MODE; else process.env.FACTORY_MODE = saved.m;
+    if (saved.b === undefined) delete process.env.FACTORY_BOT_LOGIN; else process.env.FACTORY_BOT_LOGIN = saved.b;
   }
 });
 

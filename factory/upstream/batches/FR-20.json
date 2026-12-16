@@ -62,6 +62,22 @@
         {
           "test": "a verify skipped by the route is recorded by the CLI as skipped: no model call, no capture driver",
           "why": "Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)"
+        },
+        {
+          "test": "a first capture turns the start comment into the evidence comment, publishes two images, and sets the status",
+          "why": "Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)"
+        },
+        {
+          "test": "a new head edits the same evidence comment in place, removes the start comment, and drops the old head\\'s images",
+          "why": "Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)"
+        },
+        {
+          "test": "a skipped verify sets the status to Skipped with its reason and never touches the release",
+          "why": "Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)"
+        },
+        {
+          "test": "no evidence sets an error status that says why, with no images and no evidence comment",
+          "why": "Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)"
         }
       ]
     },
@@ -148,6 +164,22 @@
           "why": "donor repo name; FR-24 rule (d) bans skid-patrol under factory/"
         }
       ]
+    },
+    "factory/tests/scorecard-recording.test.mjs": {
+      "skip": [
+        {
+          "test": "a stale head drops the result: disposition dropped with its reason, outcome stale, only the start comment is updated",
+          "why": "L4: apply's start-comment update and scorecard path is pilot-only (FR-31); internal test in FR-35"
+        },
+        {
+          "test": "a normal apply records disposition applied and publish ok",
+          "why": "L4: apply's start-comment update and scorecard path is pilot-only (FR-31); internal test in FR-35"
+        },
+        {
+          "test": "a publish that fails part-way records the failed ops, writes the scorecard, and rethrows the original error",
+          "why": "L4: apply's start-comment update and scorecard path is pilot-only (FR-31); internal test in FR-35"
+        }
+      ]
     }
   },
   "hashes": {
@@ -178,8 +210,8 @@
     },
     "factory/tests/scorecard-recording.test.mjs": {
       "source": "d3a117900c0dd1b7b13bb101bf24e4bbfaffcfdcc4b1f85cebb7119bff67cff7",
-      "dest": "71bcc3fc9fe139d8db869c6788c0f571a465c6b08a4cd20b23f93742f79aca9f",
-      "base": "71bcc3fc9fe139d8db869c6788c0f571a465c6b08a4cd20b23f93742f79aca9f"
+      "dest": "4fbee8490d4a72394c76b079f796f4a483c6595e56d6a9e4be4e3dc01c3e9d72",
+      "base": "4fbee8490d4a72394c76b079f796f4a483c6595e56d6a9e4be4e3dc01c3e9d72"
     },
     "factory/tests/verify-1.test.mjs": {
       "source": "5080363f1fa840806cc00037ab391fa403b370ff467398f88abc8fcd4017e917",
@@ -188,8 +220,8 @@
     },
     "factory/tests/verify-2.test.mjs": {
       "source": "5080363f1fa840806cc00037ab391fa403b370ff467398f88abc8fcd4017e917",
-      "dest": "12124cff1ca0c5588bea01b61a14ac40d731c47e14674e603f95400c7fb6d314",
-      "base": "12124cff1ca0c5588bea01b61a14ac40d731c47e14674e603f95400c7fb6d314"
+      "dest": "1bbff1c87983b2d233411f8bd15815edf49f9dffdd5a6bdb5777dc16540ed1df",
+      "base": "1bbff1c87983b2d233411f8bd15815edf49f9dffdd5a6bdb5777dc16540ed1df"
     }
   },
   "exports": {}

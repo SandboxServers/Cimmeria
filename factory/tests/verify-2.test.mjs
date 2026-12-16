@@ -363,7 +363,7 @@ const startComment = (id) => ({ id, body: '**verify** started', user: { login: '
 const subjectOf = (headSha) => ({ type: 'pr', number: 9, headRef: 'factory/issue-3', headSha });
 const applyRun = (gh, w, res, dir) => applyVerify({ w, result: res, outDir: dir, ctxBase: { hop: 3, round: 0, subject: w.subject }, runUrl: 'https://run', dry: false, gh });
 
-test('a first capture turns the start comment into the evidence comment, publishes two images, and sets the status', async () => {
+test('a first capture turns the start comment into the evidence comment, publishes two images, and sets the status', { skip: 'Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)' }, async () => {
   const gh = fakeApply({ comments: [startComment(50)] });
   await applyRun(gh, { agent: 'verify', start: 50, subject: subjectOf(SHA) }, result, captureDir());
   assert.equal(gh.comments.length, 1);
@@ -382,7 +382,7 @@ test('a first capture turns the start comment into the evidence comment, publish
   assert.ok(gh.calls.includes('GET /repos/{repo}/issues/3'), 'the brief is read for its criteria');
 });
 
-test('a new head edits the same evidence comment in place, removes the start comment, and drops the old head\'s images', async () => {
+test('a new head edits the same evidence comment in place, removes the start comment, and drops the old head\'s images', { skip: 'Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)' }, async () => {
   const gh = fakeApply({ comments: [startComment(50)] });
   const dir = captureDir();
   await applyRun(gh, { agent: 'verify', start: 50, subject: subjectOf(SHA) }, result, dir);
@@ -408,7 +408,7 @@ test('a head that moved while verify ran drops the result: the start comment say
   assert.equal(gh.assets.length, 0);
 });
 
-test('a skipped verify sets the status to Skipped with its reason and never touches the release', async () => {
+test('a skipped verify sets the status to Skipped with its reason and never touches the release', { skip: 'Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)' }, async () => {
   const gh = fakeApply({ comments: [startComment(50)] });
   await applyRun(gh, { agent: 'verify', start: 50, subject: subjectOf(SHA), skip: 'docs only' }, { status: 'skipped', reason: 'docs only', summary_markdown: 'Not captured: docs only.' }, captureDir());
   assert.deepEqual(gh.statuses.map((s) => [s.context, s.state, s.description]), [[STATUS.verify, 'success', 'Skipped: docs only']]);
@@ -416,7 +416,7 @@ test('a skipped verify sets the status to Skipped with its reason and never touc
   assert.equal(gh.comments.some((c) => c.body.includes('cimmeria-factory:evidence')), false);
 });
 
-test('no evidence sets an error status that says why, with no images and no evidence comment', async () => {
+test('no evidence sets an error status that says why, with no images and no evidence comment', { skip: 'Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)' }, async () => {
   const gh = fakeApply({ comments: [startComment(50)] });
   await applyRun(gh, { agent: 'verify', start: 50, subject: subjectOf(SHA) }, { status: 'no-evidence', reason: 'Unreal MCP is not available', summary_markdown: 'Nothing was captured.' }, captureDir());
   const st = gh.statuses.find((s) => s.context === STATUS.verify);

@@ -38,6 +38,8 @@ async function approvalVerdict(gh, subject, policy) {
     return reject('STALE_APPROVAL', `approval unreadable: ${String(e?.message).split('\n')[0]}`);
   }
   if (!state.labelPresent) return reject('NOT_OPTED_IN', `issue lacks ${policy.optInLabel}`);
+  // Both missing would compare equal and fail open: a wake that carries no generation never publishes.
+  if (subject.generation?.id == null) return reject('STALE_APPROVAL', 'no approval generation on the subject');
   if (state.generation?.id !== subject.generation?.id) return reject('STALE_APPROVAL', 'approval generation changed after route');
   const labels = (state.issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name));
   if (labels.includes(HALTED_LABEL)) return reject('PAUSED', `issue carries ${HALTED_LABEL}`);

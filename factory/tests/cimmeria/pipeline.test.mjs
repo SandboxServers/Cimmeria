@@ -7,7 +7,16 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { runTrace } from '../../cimmeria/trace.mjs';
+import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
+import { approvalState } from '../../cimmeria/lifecycle.mjs';
+import { liveCheck } from '../../cimmeria/pipeline.mjs';
+import { loadPolicy } from '../../cimmeria/policy.mjs';
+import { runEntry } from '../../cimmeria/entry.mjs';
+import { cmdApply } from '../../commands/apply.mjs';
+import { setTransportFactory, setSubject } from '../../commands/shared.mjs';
 
 const DIR = fileURLToPath(new URL('../fixtures/cimmeria/publish', import.meta.url));
 const load = (name) => JSON.parse(readFileSync(join(DIR, `${name}.json`), 'utf8'));
@@ -66,4 +75,90 @@ test('a failed write is recorded, and the replay re-plans and sends its writes p
   assert.ok(recovery.writes.length > 0);
   assert.ok(recovery.writes.every((w) => w.sent === true));
   assert.ok(recovery.writes.some((w) => w.op === 'addLabels'));
+});
+
+// ---------- cmdApply through the CLI path (FR-31) ----------
+
+const TRIAGE_ENV = { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' };
+const TRACES = fileURLToPath(new URL('../fixtures/cimmeria/traces', import.meta.url));
+const fixture = () => JSON.parse(readFileSync(join(TRACES, 'triage-opted-in.json'), 'utf8'));
+
+/** A recorder over a fresh fake of the triage fixture: logs [method, path, body] for every write the CLI path makes. */
+function recorderOver(variables) {
+  const f = fixture();
+  const state = structuredClone(f.state);
+  state.botLogin = TRIAGE_ENV.FACTORY_BOT_LOGIN;
+  if (variables) state.variables = variables;
+  const fake = createFakeGitHub(state);
+  const writes = [];
+  const recorder = {
+    repo: fake.repo,
+    paged: fake.paged,
+    upload: fake.upload,
+    gql: fake.gql,
+    req: (m, p, b) => {
+      if (!['GET', 'HEAD'].includes(String(m).toUpperCase())) writes.push([m, p, b]);
+      return fake.req(m, p, b);
+    },
+  };
+  return { f, fake, recorder, writes };
+}
+
+async function withTriageEnv(recorder, fn) {
+  const saved = Object.fromEntries(Object.keys(TRIAGE_ENV).map((k) => [k, process.env[k]]));
+  const origErr = console.error; const origLog = console.log;
+  Object.assign(process.env, TRIAGE_ENV);
+  setTransportFactory(() => recorder);
+  console.error = () => {}; console.log = () => {};
+  try { return await fn(); } finally {
+    console.error = origErr; console.log = origLog;
+    setTransportFactory(null);
+    setSubject(null);
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+}
+
+async function runApply({ recorder, fake, result, stop }) {
+  const policy = loadPolicy(TRIAGE_ENV);
+  const gen = (await approvalState(fake, 12, policy)).generation;
+  const dir = mkdtempSync(join(tmpdir(), 'fr31-apply-'));
+  if (result) writeFileSync(join(dir, 'result.json'), JSON.stringify(result));
+  if (stop) writeFileSync(join(dir, 'stop.json'), JSON.stringify(stop));
+  writeFileSync(join(dir, 'run.json'), JSON.stringify({ agent: 'triage', model: 'haiku', hop: 1, run_id: 77, outcome: 'result', started_at: '2026-12-14T10:00:00Z', usage: {} }));
+  const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: gen.id } } });
+  return withTriageEnv(recorder, () => runEntry('apply', cmdApply, { wake, result: join(dir, 'result.json'), agent: 'triage' }, process.env));
+}
+
+test('cmdApply in triage sends exactly the writes trace sends', async () => {
+  const { f, fake, recorder, writes } = recorderOver();
+  const t = await runTrace(f);
+  const expected = stepsNamed({ steps: t.steps }, 'apply')[0].writes.filter((w) => w.sent).map((w) => [w.method, w.path]);
+  assert.ok(expected.length > 0);
+  await runApply({ recorder, fake, result: f.result });
+  assert.deepEqual(writes.map(([m, p]) => [m, p]), expected);
+  assert.ok(!writes.some(([, p]) => /\/issues\/comments\/999/.test(p)), 'the start comment is left as it is');
+  assert.ok(!writes.some(([, , b]) => JSON.stringify(b ?? '').includes('cimmeria-factory:scorecard')));
+});
+
+test('cmdApply in triage refuses every write when paused', async () => {
+  const { f, fake, recorder, writes } = recorderOver({ FACTORY_PAUSED: '1' });
+  await assert.rejects(runApply({ recorder, fake, result: f.result }), (e) => e.rejection?.code === 'PAUSED');
+  assert.equal(writes.length, 0);
+});
+
+test('a stopped triage run posts its stop comment and no scorecard', async () => {
+  const { fake, recorder, writes } = recorderOver();
+  await runApply({ recorder, fake, stop: { reason: 'budget exhausted' } });
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0][0], 'POST');
+  assert.match(writes[0][1], /\/issues\/12\/comments$/);
+  assert.ok(!JSON.stringify(writes[0][2]).includes('cimmeria-factory:scorecard'));
+});
+
+test('a subject without an approval generation is refused STALE_APPROVAL', async () => {
+  // No opt-in event at all: the live generation is null too, so only the explicit check stops the fail-open match.
+  const { fake } = recorderOver();
+  fake.state.issues[12].events = [];
+  const verdict = await liveCheck(fake, { type: 'issue', number: 12 }, loadPolicy(TRIAGE_ENV))({ op: 'comment' });
+  assert.equal(verdict.code, 'STALE_APPROVAL');
 });

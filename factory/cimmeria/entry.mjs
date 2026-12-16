@@ -7,9 +7,14 @@ import { ghClient, setOutput, setRouteGate, setSubject, readJson, parseWake } fr
 const say = (r) => console.error(`factory rejected ${r.code}: ${r.reason}`);
 
 /** The route gate (C4): filterWake on the decision, decompose only in pilot; null means the route writes nothing. */
-export function routeGate(policy) {
+export function routeGate(policy, admitted = null) {
   return (decision) => {
     const f = filterWake(decision.wake ?? [], policy);
+    // The apply job's live check compares the approval generation the wake was routed under (C10): stamp the admitted one.
+    if (admitted) {
+      f.kept = f.kept.map((wake) => (wake.subject?.type === 'issue' && wake.subject.number === admitted.number
+        ? { ...wake, subject: { ...wake.subject, generation: admitted.generation } } : wake));
+    }
     for (const r of f.rejected) say(r.rejection);
     let decompose = decision.decompose ?? null;
     if (decompose && policy.mode !== 'pilot') {
@@ -45,7 +50,7 @@ export async function runEntry(name, cmd, a, env = process.env) {
     setSubject(admitted.subject);
     // The normalised input (C9): the donor route() reads this, not the raw payload, for an admitted opt-in.
     a.routeInput = admitted.input;
-    setRouteGate(routeGate(policy));
+    setRouteGate(routeGate(policy, admitted.subject));
   } else if (a.wake) {
     // Later steps act on the subject the wake carries; the guard checks every write against it.
     try { setSubject(parseWake(a)?.subject ?? null); } catch { /* a malformed wake fails in the command itself */ }
