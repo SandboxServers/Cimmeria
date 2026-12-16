@@ -86,6 +86,7 @@ test('a recovery run after a pause is refused PAUSED: the live check runs again 
     before: [
       { op: 'unlabel', issue: 12, name: 'factory:opt-in', actor: 'fixture-maintainer' },
       { op: 'label', issue: 12, name: 'factory:opt-in', actor: 'fixture-maintainer' },
+      { op: 'unlabel', issue: 12, name: 'kind:bug', actor: 'fixture-maintainer' },
       { op: 'variable', name: 'FACTORY_PAUSED', value: '1' },
     ],
   });
@@ -94,11 +95,10 @@ test('a recovery run after a pause is refused PAUSED: the live check runs again 
   assert.equal(stepsNamed(second, 'admit')[0].ok, true);
   const [applied] = stepsNamed(second, 'apply');
   const [replayed] = stepsNamed(second, 'replay');
-  // FR-33: the run 1 comment and labels are already on the issue, so convergence leaves nothing to send and no
-  // write reaches the live check. Neither run sends a write while paused.
-  assert.equal(applied.error, undefined);
+  // FR-33: the comment is converged away; addLabels is still needed, so the live check refuses it while paused.
+  assert.equal(applied.error.code, 'PAUSED');
   assert.equal(applied.writes.length, 0);
-  assert.equal(replayed.error, undefined);
+  assert.equal(replayed.error.code, 'PAUSED');
   assert.equal(replayed.writes.length, 0);
 });
 
@@ -160,10 +160,9 @@ async function withTriageEnv(recorder, fn) {
   }
 }
 
-async function runApply({ recorder, fake, result, stop }) {
+async function runApply({ recorder, fake, result, stop, dir = mkdtempSync(join(tmpdir(), 'fr31-apply-')) }) {
   const policy = loadPolicy(TRIAGE_ENV);
   const gen = (await approvalState(fake, 12, policy)).generation;
-  const dir = mkdtempSync(join(tmpdir(), 'fr31-apply-'));
   if (result) writeFileSync(join(dir, 'result.json'), JSON.stringify(result));
   if (stop) writeFileSync(join(dir, 'stop.json'), JSON.stringify(stop));
   writeFileSync(join(dir, 'run.json'), JSON.stringify({ agent: 'triage', model: 'haiku', hop: 1, run_id: 77, outcome: 'result', started_at: '2026-12-14T10:00:00Z', usage: {} }));
@@ -189,6 +188,15 @@ test('cmdApply keys a comment by its agent, so another agent on the same subject
   const comment = writes.find(([m, p]) => m === 'POST' && /\/issues\/12\/comments$/.test(p));
   const marker = effectMarker(effectKey({ repo: fake.repo, subject: { type: 'issue', number: 12, generation: { id: gen.id } }, agent: 'triage', op: 'comment', ordinal: 0 }));
   assert.ok(comment[2].body.endsWith(marker), 'the triage comment carries the triage effect key');
+});
+
+test('a partial failure records the ops that reached GitHub, not the planned ones converge dropped', async () => {
+  const { f, fake, recorder } = recorderOver();
+  fake.state.failWrites = [{ op: 'addLabels', nth: 1 }];
+  const dir = mkdtempSync(join(tmpdir(), 'fr33-partial-'));
+  await assert.rejects(runApply({ recorder, fake, result: f.result, dir }));
+  const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
+  assert.deepEqual(run.publish.failed, ['addLabels']);
 });
 
 test('cmdApply in triage refuses every write when paused', async () => {
