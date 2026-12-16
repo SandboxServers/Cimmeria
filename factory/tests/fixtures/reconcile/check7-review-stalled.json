@@ -1,0 +1,45 @@
+{
+  "trackingIssue": 50,
+  "tracking": null,
+  "issues": [],
+  "prs": [
+    {
+      "number": 21,
+      "state": "open",
+      "draft": false,
+      "fork": false,
+      "bot": false,
+      "member": true,
+      "labels": [],
+      "linked": 12,
+      "agent": "cpp-implementer",
+      "autofix": false,
+      "factoryBranch": true,
+      "headRef": "factory/issue-12",
+      "headSha": "abc1234def5678",
+      "headAt": "2026-06-01T10:00:00Z",
+      "closedAt": null,
+      "texts": ["<!-- cimmeria-factory:hop=2 agent=cpp-implementer round=1 -->"],
+      "comments": [],
+      "reviews": [
+        { "state": "CHANGES_REQUESTED", "commitId": "abc1234def5678", "submittedAt": "2026-06-01T10:00:00Z" }
+      ],
+      "files": ["factory/lib/example.mjs"],
+      "statuses": [{ "context": "factory/code-review", "state": "success" }]
+    }
+  ],
+  "runs": [
+    {
+      "id": 900,
+      "name": "Factory CI",
+      "status": "completed",
+      "conclusion": "success",
+      "headSha": "abc1234def5678",
+      "createdAt": "2026-06-01T09:00:00Z",
+      "updatedAt": "2026-06-01T09:05:00Z",
+      "url": "https://github.com/SandboxServers/skid-patrol-2219/actions/runs/900"
+    }
+  ],
+  "applyFailures": [],
+  "milestone": null
+}

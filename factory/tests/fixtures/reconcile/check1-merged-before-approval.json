@@ -1,0 +1,40 @@
+{
+  "trackingIssue": 50,
+  "tracking": null,
+  "issues": [
+    {
+      "number": 12,
+      "state": "open",
+      "labels": ["spec:approved", "kind:systems"],
+      "bot": false,
+      "member": true,
+      "fork": false,
+      "texts": ["Approved by a human. Brief and plan are in the issue."],
+      "comments": [
+        {
+          "id": 7002,
+          "body": "Approved by a human. Brief and plan are in the issue.",
+          "createdAt": "2026-06-01T10:00:00Z",
+          "author": "rhea-dev",
+          "authorType": "User",
+          "association": "OWNER"
+        }
+      ],
+      "approvedAt": "2026-06-01T10:00:00Z",
+      "approvedBot": false,
+      "hasBrief": true,
+      "hasPlan": true
+    }
+  ],
+  "prs": [
+    {
+      "number": 39, "state": "closed", "merged": true, "mergedAt": "2026-06-01T09:30:00Z", "draft": false, "fork": false,
+      "bot": false, "member": true, "labels": [], "linked": 12, "agent": "cpp-implementer", "autofix": false,
+      "factoryBranch": true, "headRef": "factory/issue-12", "headSha": "0f0f0f0", "headAt": "2026-06-01T09:30:00Z",
+      "closedAt": "2026-06-01T09:30:00Z", "texts": ["Closes #12"], "comments": [], "reviews": [], "files": [], "statuses": []
+    }
+  ],
+  "runs": [],
+  "applyFailures": [],
+  "milestone": null
+}
