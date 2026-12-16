@@ -146,7 +146,7 @@ export function checkPaths(files, policy) {
     const absolute = path.startsWith('/');
     while (/^(\.\/|\/)/.test(path)) path = path.replace(/^(\.\/|\/)/, '');
     path = posix.normalize(path);
-    if (absolute || path.split('/').includes('..')) {
+    if (absolute || path.split('/').includes('..') || /[\u0000:]/.test(path) || path.split('/').some((c) => c !== '.' && /[. ]$/.test(c))) {
       out.push(reject('PROHIBITED_PATH', `${path} escapes the repo or is not repo-relative`, { detail: path }));
       continue;
     }
@@ -194,8 +194,14 @@ export function gateEffects(effects, { subject, existingTexts = [] }, policy) {
     for (const k of ['files', 'paths']) {
       if (effect[k] !== undefined && !Array.isArray(effect[k])) return bad('MALFORMED_RESULT', k + ' must be an array');
     }
-    const files = [...(effect.files ?? []), ...(effect.paths ?? []), effect.path, effect.file]
-      .map((f) => (typeof f === 'string' ? f : f?.path)).filter(Boolean);
+    const entries = [...(effect.files ?? []), ...(effect.paths ?? [])];
+    if (entries.some((f) => !(typeof f === 'string' || (f && typeof f === 'object' && typeof f.path === 'string')))) {
+      return bad('MALFORMED_RESULT', 'files and paths entries must be strings or { path }');
+    }
+    for (const k of ['path', 'file']) {
+      if (effect[k] !== undefined && typeof effect[k] !== 'string') return bad('MALFORMED_RESULT', k + ' must be a string');
+    }
+    const files = [...entries, effect.path, effect.file].map((f) => (typeof f === 'string' ? f : f?.path)).filter(Boolean);
     const pr = checkPaths(files, policy);
     if (pr.length) return rejected.push({ index, effect, rejection: pr[0] });
     const json = JSON.stringify(effect);

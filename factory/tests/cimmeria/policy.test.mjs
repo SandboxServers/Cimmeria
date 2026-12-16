@@ -95,7 +95,9 @@ test('prohibitedPaths', () => {
   const p = pol();
   const bad = ['factory/lib/x.mjs', '.github/workflows/a.yml', '.claude/agents/a.md', '.claude/skills/s', '.claude/settings.json',
     'tools/ci-runners/a', 'tools/build-lane/lane.ps1', 'release/a', 'releases/a', 'game/sgw/a', 'external/x', 'db/scripts/m.sql',
-    'a/../factory/x.mjs', './/factory/x', '/factory/x', '../factory/x', 'Factory/lib/x', '.GitHub/workflows/a.yml'];
+    'a/../factory/x.mjs', './/factory/x', '/factory/x', '../factory/x', 'Factory/lib/x', '.GitHub/workflows/a.yml',
+    'C:/factory/x', 'C:\\x\\y', 'factory./x', 'factory /x', '.github./w', 'crates/x\u0000.rs', 'crates/x.rs:stream',
+    '/crates/x.rs', '//server/share/a'];
   for (const f of bad) assert.equal(checkPaths([f], p)[0]?.code, 'PROHIBITED_PATH', f);
   assert.deepEqual(checkPaths(['crates/x.rs'], p), []);
 });
@@ -124,9 +126,12 @@ test('triage gateEffects', () => {
 test('malformed agent effects are rejected without throwing', () => {
   const g = (effects) => gateEffects(effects, { subject: { number: 7 } }, pol());
   for (const e of [null, { op: 5 }, { op: 'addLabels', issue: 7, labels: 'factory:ready' }, { op: 'addLabels', issue: 7 },
-    { op: 'comment', issue: 7, body: 'x', files: 'factory/a' }, { op: 'comment', issue: 7, body: 'x', paths: null }]) {
+    { op: 'comment', issue: 7, body: 'x', files: 'factory/a' }, { op: 'comment', issue: 7, body: 'x', paths: null },
+    { op: 'comment', issue: 7, body: 'x', files: [['factory/a']] }, { op: 'comment', issue: 7, body: 'x', files: [7] },
+    { op: 'comment', issue: 7, body: 'x', path: ['factory/a'] }]) {
     assert.equal(g([e]).rejected[0]?.rejection.code, 'MALFORMED_RESULT', JSON.stringify(e));
   }
+  assert.equal(g([{ op: 'comment', issue: 7, body: 'x', files: [{ path: 'factory/a' }] }]).rejected[0]?.rejection.code, 'PROHIBITED_PATH');
   assert.equal(g([{ op: 'comment', issue: 7, body: 'x', path: 'factory/a' }]).rejected[0]?.rejection.code, 'PROHIBITED_PATH');
   assert.equal(g([{ op: 'comment', issue: 7, body: 'x', file: 'factory/a' }]).rejected[0]?.rejection.code, 'PROHIBITED_PATH');
   assert.equal(gateEffects('comment', { subject: { number: 7 } }, pol()).rejected[0].rejection.code, 'MALFORMED_RESULT');
