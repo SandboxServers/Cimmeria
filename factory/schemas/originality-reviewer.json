@@ -1,0 +1,10 @@
+{"type":"object","additionalProperties":false,"required":["verdict","summary_markdown","findings","thread_resolutions"],
+ "properties":{
+  "verdict":{"type":"string","enum":["pass","block"]},
+  "summary_markdown":{"type":"string","maxLength":10000},
+  "findings":{"type":"array","maxItems":30,"items":{"type":"object","additionalProperties":false,"required":["path","line","too_close_to","why","suggestion","severity"],
+    "properties":{"path":{"type":"string"},"line":{"type":"integer","minimum":1},"too_close_to":{"type":"string","maxLength":500},"why":{"type":"string","maxLength":2000},"suggestion":{"type":"string","maxLength":2000},
+      "severity":{"type":"string","enum":["blocking","nit"],"description":"blocking only for a repo rule the change breaks (a denylisted term or named TD2192 character, or a line of its script). A close resemblance is a nit."},
+      "blocking_reason":{"type":["string","null"],"enum":["breaks-repo-rule",null],"description":"breaks-repo-rule for blocking findings; null for nits."}}}},
+  "thread_resolutions":{"type":"array","maxItems":60,"description":"One entry for each open review thread this reviewer opened (shown in the open-threads section). Threads it did not open are not listed.","items":{"type":"object","additionalProperties":false,"required":["thread_id","status","evidence"],
+    "properties":{"thread_id":{"type":"string","maxLength":200},"status":{"type":"string","enum":["fixed","still_open","no_longer_applies"]},"evidence":{"type":"string","maxLength":1500,"description":"What in the head commit shows it: the file and line, or why the finding no longer applies. For still_open, what is missing."}}}}}}

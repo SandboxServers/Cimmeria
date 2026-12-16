@@ -1,6 +1,6 @@
 {
   "batch": "FR-08",
-  "imported": false,
+  "imported": true,
   "libs": [
     "config",
     "labels",
@@ -47,9 +47,183 @@
     "factory/lib/config.mjs": {
       "local": [
         "L1"
-      ]
+      ],
+      "localWhy": {
+        "L1": "bot login fails closed; no reviewer autofix fallback; incremental review off"
+      }
     }
   },
-  "hashes": {},
+  "hashes": {
+    "factory/lib/config.mjs": {
+      "source": "4de7c44b5ce5703c3292934daf998df37c3c261355cbc2130be85f3723d11bce",
+      "dest": "4d1ab30dd0fd96ea9198f0644ea95b75be433d2a7f4c38f4822b2e68806352fe",
+      "base": "0f04529c78ec5d9c557e928d3f8aaae5408f153e23d810170942923db3310f78"
+    },
+    "factory/lib/contract.mjs": {
+      "source": "1a1024b68a95af7ae92371554af512f80935519cde0d7119a90a945ed0e62f0e",
+      "dest": "e3c4c1524aa30d94217988fd67f8bc227c5e0eb843e3de042fcb9ca2a4d58ea8",
+      "base": "e3c4c1524aa30d94217988fd67f8bc227c5e0eb843e3de042fcb9ca2a4d58ea8"
+    },
+    "factory/lib/dependency.mjs": {
+      "source": "0592d8cd72b301572120834bd214aba8fd45e4599a6898b85f59f8e810da7cea",
+      "dest": "468428a7e6084ee3ad99da27aaf75d671c589f6bedd86b8a433f7970428af4c1",
+      "base": "468428a7e6084ee3ad99da27aaf75d671c589f6bedd86b8a433f7970428af4c1"
+    },
+    "factory/lib/docs.mjs": {
+      "source": "1fba04a423a8e75b928437ba4aef481a34cd703f9274371bdbb1d2c71beb69c0",
+      "dest": "1fba04a423a8e75b928437ba4aef481a34cd703f9274371bdbb1d2c71beb69c0",
+      "base": "1fba04a423a8e75b928437ba4aef481a34cd703f9274371bdbb1d2c71beb69c0"
+    },
+    "factory/lib/fingerprint.mjs": {
+      "source": "b9cc0f31b18cd7eaa6f7f2dd4a7f00b2215b5554788be36c0763f71c21599199",
+      "dest": "098e74f0ef2933c248081c6a4cac6fde43425b3dc30bffb516429fa724ad4563",
+      "base": "098e74f0ef2933c248081c6a4cac6fde43425b3dc30bffb516429fa724ad4563"
+    },
+    "factory/lib/hop.mjs": {
+      "source": "1e8dd3d9c4f8c1fe0a17f76c118cc5bc4d0dfcf8e54ae4002f3b33f10feace6a",
+      "dest": "7457d42da29aabf18bb51dfcceb199f6b35e7422cb0f76d29038a57b001e9bc8",
+      "base": "7457d42da29aabf18bb51dfcceb199f6b35e7422cb0f76d29038a57b001e9bc8"
+    },
+    "factory/lib/labels.mjs": {
+      "source": "9564dbc6af30c7280b85f07fef8075532d68693329264e3dfb43beb05e2b2c84",
+      "dest": "9564dbc6af30c7280b85f07fef8075532d68693329264e3dfb43beb05e2b2c84",
+      "base": "9564dbc6af30c7280b85f07fef8075532d68693329264e3dfb43beb05e2b2c84"
+    },
+    "factory/lib/merge-only.mjs": {
+      "source": "9f1afc14379b29c1a52b79b4e06e20d77134af67ba9a06198985513571e6406c",
+      "dest": "80f9686dd918b3d1d85b4993da87c6ad891b3e18433731a3ec6b757efd9d0293",
+      "base": "80f9686dd918b3d1d85b4993da87c6ad891b3e18433731a3ec6b757efd9d0293"
+    },
+    "factory/lib/nits.mjs": {
+      "source": "702f724c3f76f255b5edb756d0c2f1d8b35ee25cd8fe6f971aa0ee6132e821c5",
+      "dest": "565494550383b24aa0a5ec340b69c9518f4eb888a0d4fc1b0229a72c08d69ecb",
+      "base": "565494550383b24aa0a5ec340b69c9518f4eb888a0d4fc1b0229a72c08d69ecb"
+    },
+    "factory/lib/packages.mjs": {
+      "source": "76d8274b1ac1c831d08fce74cbea7937f923a2d7f719810bd5b7a96c4897a44e",
+      "dest": "11204e89a9775584c8e97f9556f774839b9d32dfeb778f9d294265bea3367f67",
+      "base": "11204e89a9775584c8e97f9556f774839b9d32dfeb778f9d294265bea3367f67"
+    },
+    "factory/lib/playtest-findings.mjs": {
+      "source": "2a61352d15712572f24d2c795a6d5c5ac1fe505a22a740a15ffed3dd41df88eb",
+      "dest": "105cc4e35516da49d2e710edbf17e951a0e88565ab4583436311222eb552c33c",
+      "base": "105cc4e35516da49d2e710edbf17e951a0e88565ab4583436311222eb552c33c"
+    },
+    "factory/lib/progress.mjs": {
+      "source": "6b00314b739bbe8b412ec40583ad884b16d510eb3ca87571c0a9b61c717faff5",
+      "dest": "2a40bef83a0f6e83bcf3f5d7f4085f4f7f638f29e140b85bd28c168c89783030",
+      "base": "2a40bef83a0f6e83bcf3f5d7f4085f4f7f638f29e140b85bd28c168c89783030"
+    },
+    "factory/lib/threads.mjs": {
+      "source": "e06a9a3b45fc704538fc9879135681b2668f03af07357ea8165109ce8dc8b420",
+      "dest": "ffc42fce056c5e577d29b4bde7a8af466feed605d445265a88686c0f57dd3358",
+      "base": "ffc42fce056c5e577d29b4bde7a8af466feed605d445265a88686c0f57dd3358"
+    },
+    "factory/lib/verify.mjs": {
+      "source": "8779df836eb53960ffba585624c3f755c7d0ed5ae1616732a5d59682db5011ad",
+      "dest": "e3c0b33c4e729e3a064ae0a0d4317e1b3d72a8ef81a6c4d48b78bafd7ffa4e3f",
+      "base": "e3c0b33c4e729e3a064ae0a0d4317e1b3d72a8ef81a6c4d48b78bafd7ffa4e3f"
+    },
+    "factory/schemas/architect.json": {
+      "source": "81382817eb7671e69ada8a2e5b5559d71e2a5202dbc8ba78b91ab52742758779",
+      "dest": "81382817eb7671e69ada8a2e5b5559d71e2a5202dbc8ba78b91ab52742758779",
+      "base": "81382817eb7671e69ada8a2e5b5559d71e2a5202dbc8ba78b91ab52742758779"
+    },
+    "factory/schemas/build-doctor.json": {
+      "source": "ec0865514573487ce0fd8f428ecbb3d4d2e98f88ad9721c2fc91bdb16ebe335b",
+      "dest": "ec0865514573487ce0fd8f428ecbb3d4d2e98f88ad9721c2fc91bdb16ebe335b",
+      "base": "ec0865514573487ce0fd8f428ecbb3d4d2e98f88ad9721c2fc91bdb16ebe335b"
+    },
+    "factory/schemas/code-reviewer.json": {
+      "source": "6c42f1c7c6fe78fa452c8d40f64f5700205ad09cdd2956b22ee69b7619eea81a",
+      "dest": "6c42f1c7c6fe78fa452c8d40f64f5700205ad09cdd2956b22ee69b7619eea81a",
+      "base": "6c42f1c7c6fe78fa452c8d40f64f5700205ad09cdd2956b22ee69b7619eea81a"
+    },
+    "factory/schemas/content-builder.json": {
+      "source": "3290a61ff4e6594b312de3caa554993848b56e75191fbf5cabc807cb42ae29f3",
+      "dest": "3290a61ff4e6594b312de3caa554993848b56e75191fbf5cabc807cb42ae29f3",
+      "base": "3290a61ff4e6594b312de3caa554993848b56e75191fbf5cabc807cb42ae29f3"
+    },
+    "factory/schemas/cpp-implementer.json": {
+      "source": "aa069bfbc457b8d6095b8e2b5a411a9d9ed0c403fc531c38b8ba66d03d3912a8",
+      "dest": "aa069bfbc457b8d6095b8e2b5a411a9d9ed0c403fc531c38b8ba66d03d3912a8",
+      "base": "aa069bfbc457b8d6095b8e2b5a411a9d9ed0c403fc531c38b8ba66d03d3912a8"
+    },
+    "factory/schemas/docs-keeper.json": {
+      "source": "06d25e3bca799036001cf1ec143c214317404fa42295c4c424f7f100801b0b3e",
+      "dest": "06d25e3bca799036001cf1ec143c214317404fa42295c4c424f7f100801b0b3e",
+      "base": "06d25e3bca799036001cf1ec143c214317404fa42295c4c424f7f100801b0b3e"
+    },
+    "factory/schemas/line-reviewer.json": {
+      "source": "a16930932cd3f5a32487633c7c870730fc3e61449212ef900640093a9ef0fa50",
+      "dest": "a16930932cd3f5a32487633c7c870730fc3e61449212ef900640093a9ef0fa50",
+      "base": "a16930932cd3f5a32487633c7c870730fc3e61449212ef900640093a9ef0fa50"
+    },
+    "factory/schemas/nit-sweeper.json": {
+      "source": "8240703a6273c866bea6aa4628b4421117907f425a2b111630601cacb1b06dab",
+      "dest": "8240703a6273c866bea6aa4628b4421117907f425a2b111630601cacb1b06dab",
+      "base": "8240703a6273c866bea6aa4628b4421117907f425a2b111630601cacb1b06dab"
+    },
+    "factory/schemas/originality-reviewer.json": {
+      "source": "5212f31ff2c8fd6f4e72b90a6344eeafa5d3ba610232a2110a462b706271fa68",
+      "dest": "5212f31ff2c8fd6f4e72b90a6344eeafa5d3ba610232a2110a462b706271fa68",
+      "base": "5212f31ff2c8fd6f4e72b90a6344eeafa5d3ba610232a2110a462b706271fa68"
+    },
+    "factory/schemas/perf-sentinel.json": {
+      "source": "9ab8d9eef18c7c9cfe8cde1e39444919fabba1ad1c55785957e51edb4797f2ef",
+      "dest": "9ab8d9eef18c7c9cfe8cde1e39444919fabba1ad1c55785957e51edb4797f2ef",
+      "base": "9ab8d9eef18c7c9cfe8cde1e39444919fabba1ad1c55785957e51edb4797f2ef"
+    },
+    "factory/schemas/playtest-analyst.json": {
+      "source": "10c58cb661f37c6df49a425a99a78627e522937d8da39db8547621193528bb6f",
+      "dest": "10c58cb661f37c6df49a425a99a78627e522937d8da39db8547621193528bb6f",
+      "base": "10c58cb661f37c6df49a425a99a78627e522937d8da39db8547621193528bb6f"
+    },
+    "factory/schemas/release-captain.json": {
+      "source": "3d7ad15fa7ea73d117b1d3413e0e5df230d9f83a17d303bdf9590428094bdbe0",
+      "dest": "3d7ad15fa7ea73d117b1d3413e0e5df230d9f83a17d303bdf9590428094bdbe0",
+      "base": "3d7ad15fa7ea73d117b1d3413e0e5df230d9f83a17d303bdf9590428094bdbe0"
+    },
+    "factory/schemas/review-fixer.json": {
+      "source": "6bfff3621536e6e040c71554e26ed435e9e0a3621c276b948b92224572b3e6b1",
+      "dest": "6bfff3621536e6e040c71554e26ed435e9e0a3621c276b948b92224572b3e6b1",
+      "base": "6bfff3621536e6e040c71554e26ed435e9e0a3621c276b948b92224572b3e6b1"
+    },
+    "factory/schemas/spec-writer.json": {
+      "source": "44bc13618e151833b717357980bd11d40a2f1fb284e1bc8abbf4d310a2ab0cf4",
+      "dest": "44bc13618e151833b717357980bd11d40a2f1fb284e1bc8abbf4d310a2ab0cf4",
+      "base": "44bc13618e151833b717357980bd11d40a2f1fb284e1bc8abbf4d310a2ab0cf4"
+    },
+    "factory/schemas/story-writer.json": {
+      "source": "aa069bfbc457b8d6095b8e2b5a411a9d9ed0c403fc531c38b8ba66d03d3912a8",
+      "dest": "aa069bfbc457b8d6095b8e2b5a411a9d9ed0c403fc531c38b8ba66d03d3912a8",
+      "base": "aa069bfbc457b8d6095b8e2b5a411a9d9ed0c403fc531c38b8ba66d03d3912a8"
+    },
+    "factory/schemas/test-engineer.json": {
+      "source": "74cab0f15c4499d23218551fbcdfcff0263c68c7380c4b985ecf0c41835c1960",
+      "dest": "74cab0f15c4499d23218551fbcdfcff0263c68c7380c4b985ecf0c41835c1960",
+      "base": "74cab0f15c4499d23218551fbcdfcff0263c68c7380c4b985ecf0c41835c1960"
+    },
+    "factory/schemas/triage.json": {
+      "source": "bd6a50ecda1d71bf8d74605ce75113f01e56ccc081092f206bdd52f815985253",
+      "dest": "bd6a50ecda1d71bf8d74605ce75113f01e56ccc081092f206bdd52f815985253",
+      "base": "bd6a50ecda1d71bf8d74605ce75113f01e56ccc081092f206bdd52f815985253"
+    },
+    "factory/schemas/verify.json": {
+      "source": "8b2cbc619416234a23e75b5a29ca36385c79c7020931704f428e6a3fd2841332",
+      "dest": "8b2cbc619416234a23e75b5a29ca36385c79c7020931704f428e6a3fd2841332",
+      "base": "8b2cbc619416234a23e75b5a29ca36385c79c7020931704f428e6a3fd2841332"
+    },
+    "factory/tests/fingerprint.test.mjs": {
+      "source": "90ae83065a70844f446d579bd2df13993390d3ed6e6044c276487c3836a09ee9",
+      "dest": "25d9ae0fcfbc6abba399866302e3949dbf0739b5b69277b5bb75c280efc92d9e",
+      "base": "25d9ae0fcfbc6abba399866302e3949dbf0739b5b69277b5bb75c280efc92d9e"
+    },
+    "factory/tests/packages.test.mjs": {
+      "source": "5e48bec6ff5278d31dc12d07dd19d4ef41f95cc23df9b9bb6827deea76bcea7a",
+      "dest": "8031e985b4d3aa16529b48a1429311528852837815aecc1e980b26d6d37af121",
+      "base": "8031e985b4d3aa16529b48a1429311528852837815aecc1e980b26d6d37af121"
+    }
+  },
   "exports": {}
 }

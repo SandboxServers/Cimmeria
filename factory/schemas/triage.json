@@ -1,0 +1,7 @@
+{"type":"object","additionalProperties":false,"required":["kind","labels","duplicate_of","needs_spec","summary"],
+ "properties":{
+  "kind":{"type":"string","enum":["systems","content","story","bug","chore"]},
+  "labels":{"type":"array","maxItems":8,"items":{"type":"string","maxLength":50}},
+  "duplicate_of":{"type":["integer","null"]},
+  "needs_spec":{"type":"boolean"},
+  "summary":{"type":"string","maxLength":2000}}}

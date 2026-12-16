@@ -1,0 +1,17 @@
+{"type":"object","additionalProperties":false,"required":["status","summary_markdown"],
+ "properties":{
+  "status":{"type":"string","enum":["captured","no-evidence","skipped"]},
+  "reason":{"type":"string","maxLength":300},
+  "map":{"type":"string","maxLength":200},
+  "seed":{"type":"integer","minimum":0},
+  "summary_markdown":{"type":"string","maxLength":4000},
+  "criteria":{"type":"array","maxItems":60,"items":{"type":"object","additionalProperties":false,"required":["criterion","verdict","shows"],
+    "properties":{
+      "criterion":{"type":"string","maxLength":400},
+      "verdict":{"type":"string","enum":["matched","not_matched","not_capturable"]},
+      "shows":{"type":"string","maxLength":600},
+      "reason":{"type":"string","maxLength":400},
+      "shots":{"type":"array","maxItems":8,"items":{"type":"string","pattern":"^[a-z0-9-]{1,40}$"}}}}},
+  "sim_state":{"type":"array","maxItems":24,"items":{"type":"object","additionalProperties":false,"required":["shot","hash"],
+    "properties":{"shot":{"type":"string","maxLength":40},"hash":{"type":"string","maxLength":64}}}}
+ }}

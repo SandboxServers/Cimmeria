@@ -1,0 +1,7 @@
+{"type":"object","additionalProperties":false,"required":["status","branch","title","body_markdown","items_fixed"],
+ "properties":{
+  "status":{"type":"string","enum":["ready","blocked"]},
+  "branch":{"type":"string","maxLength":120},
+  "title":{"type":"string","maxLength":120},
+  "body_markdown":{"type":"string","maxLength":20000},
+  "items_fixed":{"type":"array","maxItems":200,"uniqueItems":true,"description":"The checklist keys (12 lowercase hex characters) of the nits this run fixed. Only keys listed in the subject's items.","items":{"type":"string","pattern":"^[0-9a-f]{12}$"}}}}

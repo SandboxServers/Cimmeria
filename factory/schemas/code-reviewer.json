@@ -1,0 +1,18 @@
+{"type":"object","additionalProperties":false,"required":["verdict","summary_markdown","contract","comments","thread_resolutions"],
+ "properties":{
+  "verdict":{"type":"string","enum":["pass","changes"]},
+  "needs_full_review":{"type":"string","maxLength":300,"description":"Incremental round only: why this round needs a full review (one sentence). Omit when the incremental review is enough. Ignored on a full review."},
+  "summary_markdown":{"type":"string","maxLength":10000},
+  "contract":{"type":"array","maxItems":40,"description":"Pass 1: the rules and acceptance criteria the change must keep, each with where it is stated.","items":{"type":"object","additionalProperties":false,"required":["rule","source"],
+    "properties":{"rule":{"type":"string","maxLength":400},"source":{"type":"string","maxLength":200},"carried":{"type":"boolean","description":"Incremental round only: true when the rule was carried from the previous review and not re-checked, because no file it depends on changed. Omit on a full review."}}}},
+  "comments":{"type":"array","maxItems":30,"items":{"type":"object","additionalProperties":false,"required":["path","line","body","severity","lenses"],
+    "properties":{"path":{"type":"string"},"line":{"type":"integer","minimum":1},"start_line":{"type":"integer","minimum":1,"description":"Optional first line of a range ending at line, in the same diff hunk. Omit for a single line."},"body":{"type":"string","maxLength":4000},
+      "severity":{"type":"string","enum":["blocking","nit"],"description":"blocking only with a blocking_reason; everything else is a nit."},
+      "blocking_reason":{"type":["string","null"],"enum":["breaks-build-or-criteria","correctness-bug","breaks-repo-rule","hard-to-reverse",null],"description":"For blocking: the one reason from the four in the agent prompt. Null for nits."},
+      "evidence":{"type":"string","maxLength":2000,"description":"What proves the reason: the failing criterion, the reproduction, or the rule and where it is written."},
+      "ci_covered":{"type":"boolean","description":"True when CI already fails on this defect. Such a finding is a nit unless the evidence shows otherwise."},
+      "suggestion":{"type":"string","maxLength":4000,"description":"Optional replacement code for the line (or range), offered as a one-click suggestion. Omit when the fix is not a plain replacement."},
+      "lenses":{"type":"array","minItems":1,"items":{"type":"string","enum":["contract","entry-points","bugs","rules"]}},
+      "tag":{"type":"string","enum":["docs-hint"],"description":"Optional. docs-hint: one suggestion for the docs batch (a doc that this change makes stale). Never blocking; shown once as a Docs hint line in the review body, not as a thread. Omit for every other finding."}}}},
+  "thread_resolutions":{"type":"array","maxItems":60,"description":"One entry for each open review thread this reviewer opened (shown in the open-threads section). Threads it did not open are not listed.","items":{"type":"object","additionalProperties":false,"required":["thread_id","status","evidence"],
+    "properties":{"thread_id":{"type":"string","maxLength":200},"status":{"type":"string","enum":["fixed","still_open","no_longer_applies"]},"evidence":{"type":"string","maxLength":1500,"description":"What in the head commit shows it: the file and line, or why the finding no longer applies. For still_open, what is missing."}}}}}}
