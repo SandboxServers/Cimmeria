@@ -1,0 +1,16 @@
+{
+  "trackingIssue": 50,
+  "tracking": null,
+  "issues": [],
+  "prs": [],
+  "runs": [],
+  "applyFailures": [
+    {
+      "runId": 55,
+      "url": "https://github.com/o/r/actions/runs/55",
+      "agent": "cpp-implementer",
+      "artifactExpiresAt": "2026-06-10T00:00:00Z"
+    }
+  ],
+  "milestone": null
+}

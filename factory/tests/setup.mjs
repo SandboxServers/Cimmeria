@@ -13,3 +13,13 @@ process.env.CI = '1';
 globalThis.fetch = async (url) => {
   throw new Error(`network disabled in factory tests: ${url}`);
 };
+
+// Pin git line endings for every git child process. Git for Windows sets core.autocrlf=true
+// system-wide, which would check temp-repo files out as CRLF (FR-14 ruling).
+const gitCount = Number(process.env.GIT_CONFIG_COUNT) || 0;
+const gitKeys = Array.from({ length: gitCount }, (_, i) => process.env[`GIT_CONFIG_KEY_${i}`]);
+if (!gitKeys.includes('core.autocrlf')) {
+  process.env[`GIT_CONFIG_KEY_${gitCount}`] = 'core.autocrlf';
+  process.env[`GIT_CONFIG_VALUE_${gitCount}`] = 'false';
+  process.env.GIT_CONFIG_COUNT = String(gitCount + 1);
+}

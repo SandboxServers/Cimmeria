@@ -5,6 +5,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -33,4 +35,10 @@ test('root package.json has no type and the test:factory script', () => {
 test('.gitattributes keeps factory/** as LF', () => {
   const lines = readRoot('.gitattributes').split(/\r?\n/);
   assert.ok(lines.includes('factory/** text eol=lf'));
+});
+
+test('setup.mjs pins core.autocrlf=false for git child processes', () => {
+  // Fails if the GIT_CONFIG_* block is removed from setup.mjs.
+  const r = spawnSync('git', ['config', '--get', 'core.autocrlf'], { cwd: tmpdir(), encoding: 'utf8' });
+  assert.equal(r.stdout.trim(), 'false');
 });
