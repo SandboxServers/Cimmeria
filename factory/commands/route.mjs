@@ -96,11 +96,11 @@ export async function cmdRoute(a) {
     // The live wait when the label is still on; otherwise the newest bot record (a label removed by a person).
     const rec = depCtx.record;
     const state = depCtx.dependency?.set ? depCtx.dependency : { set: false, generic: false, kind: rec?.kind ?? 'lore', waitingFor: rec?.waiting_for ?? '', whoActs: rec?.who_acts ?? '', assets: rec?.assets ?? [], revision: rec?.revision ?? null, commentId: rec?.status === 'waiting' ? rec.commentId : null, head: rec?.head ?? null, setAt: rec?.set_at ?? null };
-    // A person's removal leaves factory/unreal pending until a Factory CI run on this commit reports. A probe clear
+    // A person's removal leaves factory/unreal pending until a ci run on this commit reports. A probe clear
     // needs no re-run: the run that probed it runs the integrated checks and reports them itself.
     const note = d.pendingDescription
-      ? `Dependency cleared: ${d.reason}. Re-run Factory CI on this commit to run the integrated checks; \`factory/unreal\` stays pending until it does.`
-      : `Dependency cleared: ${d.reason}. The integrated checks ran in the Factory CI run that found it clear.`;
+      ? `Dependency cleared: ${d.reason}. Re-run ci on this commit to run the integrated checks; \`factory/unreal\` stays pending until it does.`
+      : `Dependency cleared: ${d.reason}. The integrated checks ran in the ci run that found it clear.`;
     await execute(gh, clearDependencyEffects({ issue: d.issue, state, note, headSha: d.headSha, runUrl: runUrlOf(), pendingDescription: d.pendingDescription ?? null }));
   }
   if (decision.unrealStatus && gh) {
