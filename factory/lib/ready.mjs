@@ -13,7 +13,8 @@
 // The signal is a review request plus a comment that @mentions the reviewers, so GitHub notifies them
 // (GitHub Mobile pushes both). A marker per head commit keeps it to one signal per commit.
 
-import { STATUS, LABELS, ORIGINALITY_PATHS, FACTORY_PATHS, CI_WORKFLOW_NAME, VERIFY_ENABLED, autofixOn } from './config.mjs';
+import { STATUS, LABELS, ORIGINALITY_PATHS, FACTORY_PATHS, CI_WORKFLOW_NAME, VERIFY_ENABLED, autofixOn, factoryBotLogin } from './config.mjs';
+import { PATHS, fileEntries, readEvidence, requiredEvidence } from '../cimmeria/paths.mjs';
 import { isFactoryBranch, readyOffEffect } from './effects.mjs';
 import { verifyStatusOk, flaggedLines, evidenceMarker } from './verify.mjs';
 import { readThreads } from './github.mjs';
@@ -40,9 +41,11 @@ export function reviewersFrom(env = process.env) {
  * @param {{ conclusion: string|null, status?: string, html_url?: string }|null} ci the latest ci run for the head commit
  * @param {{ url?: string, flagged?: string[] }} [evidence] the evidence comment for this commit: its link and its ⚠️ lines
  * @param {boolean} [verifyOn] whether verify is enabled; when false, factory/verify is neither awaited nor shown
+ * @param {string[]} [required] evidence ids the paths need (requiredEvidence, FR-36); none by default
+ * @param {object} [evidenceItems] the bot's evidence record for this head: { id: link } (readEvidence)
  * @returns {{ ready: false, reason: string } | { ready: true, effects: object[] }}
  */
-export function readyPlan({ pr, statuses, files, comments, reviewers, ci, evidence, threads = [], verifyOn = VERIFY_ENABLED }) {
+export function readyPlan({ pr, statuses, files, comments, reviewers, ci, evidence, threads = [], verifyOn = VERIFY_ENABLED, required = [], evidenceItems = {} }) {
   const no = (reason) => ({ ready: false, reason });
   if (!pr || pr.state !== 'open') return no('pull request is not open');
   if (pr.draft) return no('draft pull request');
@@ -69,6 +72,8 @@ export function readyPlan({ pr, statuses, files, comments, reviewers, ci, eviden
   if (waiting.length) return no(`waiting on ${waiting.map(([c, st]) => `${c} (${st ?? 'not set'})`).join(', ')}`);
   const open = blockingOpen(threads);
   if (open.length) return no(`blocking review thread open (${open.length}): ${open.map((t) => `${t.path}:${t.line ?? '?'}`).slice(0, 3).join(', ')}`);
+  const missing = required.filter((id) => !Object.hasOwn(evidenceItems, id));
+  if (missing.length) return no(`missing evidence: ${missing.join(', ')}`);
   if (!ci) return no(`no ${CI_WORKFLOW_NAME} run for ${sha.slice(0, 12)}`);
   if (ci.conclusion !== 'success') return no(`${CI_WORKFLOW_NAME} on ${sha.slice(0, 12)} is ${ci.conclusion ?? ci.status ?? 'not finished'}`);
   if (announced) {
@@ -137,7 +142,10 @@ export async function announceIfReady(gh, number, { env = process.env, execute, 
     const pr = await gh.req('GET', `/repos/{repo}/pulls/${number}`);
     const combined = await gh.req('GET', `/repos/{repo}/commits/${pr.head.sha}/status`);
     const files = (await gh.paged(`/repos/{repo}/pulls/${number}/files`)).map((f) => f.filename);
-    const commentObjs = await gh.paged(`/repos/{repo}/issues/${number}/comments`);
+    // Markers count only when the factory's own bot wrote them: anyone else may copy one into a comment (L7).
+    const botLogin = factoryBotLogin(env);
+    const isBot = (c) => botLogin !== null && c.user?.login === botLogin;
+    const commentObjs = (await gh.paged(`/repos/{repo}/issues/${number}/comments`)).filter(isBot);
     const comments = commentObjs.map((c) => c.body ?? '');
     const runs = await gh.req('GET', `/repos/{repo}/actions/runs?head_sha=${pr.head.sha}&per_page=50`);
     const ci = latestRun(runs?.workflow_runs ?? [], CI_WORKFLOW_NAME);
@@ -145,7 +153,9 @@ export async function announceIfReady(gh, number, { env = process.env, execute, 
     // The evidence comment for this head: the ping links it and names what a reviewer must read.
     const ev = commentObjs.findLast((c) => String(c.body ?? '').includes(evidenceMarker(number, pr.head.sha)));
     const evidence = ev ? { url: ev.html_url, flagged: flaggedLines(ev.body) } : undefined;
-    const plan = readyPlan({ pr, statuses: combined.statuses ?? [], files, comments, reviewers: reviewersFrom(env), ci, evidence, threads, verifyOn: verifyEnabled });
+    const required = requiredEvidence(fileEntries(files), PATHS);
+    const evidenceItems = readEvidence(commentObjs, botLogin, pr.head.sha)?.items ?? {};
+    const plan = readyPlan({ pr, statuses: combined.statuses ?? [], files, comments, reviewers: reviewersFrom(env), ci, evidence, threads, verifyOn: verifyEnabled, required, evidenceItems });
     if (!plan.ready) return plan;
     // Layer 2: post first, then decide the winner from a fresh read. The lowest comment id
     // carrying this SHA's marker wins; a loser deletes its own comment and sends no reviewer
@@ -159,7 +169,7 @@ export async function announceIfReady(gh, number, { env = process.env, execute, 
     const rest = plan.effects.filter((e) => e !== post);
     await execute(gh, [post]);
     const mine = post.result?.id;
-    const fresh = await gh.paged(`/repos/{repo}/issues/${number}/comments`);
+    const fresh = (await gh.paged(`/repos/{repo}/issues/${number}/comments`)).filter(isBot);
     const marker = readyMarker(pr.head.sha);
     const claims = fresh.filter((c) => String(c.body ?? '').includes(marker)).map((c) => c.id).sort((a, b) => a - b);
     if (mine !== undefined && claims.length && claims[0] !== mine) {

@@ -22,6 +22,5 @@
     "pilot": ["decompose", "checkpoint", "checkpoint-pointer", "bundle", "dispatch", "labels", "scorecard", "ready", "reconcile"],
     "denied": ["push", "republish", "checkpoint-resolve", "dependency-probe"]
   },
-  "prohibitedPaths": ["^factory/", "^\\.github/", "^\\.claude/(agents|skills|settings)", "^tools/ci-runners/", "^tools/build-lane/", "^releases?/", "^game/", "^external/", "^db/scripts/"],
   "trustedOrigins": []
 }

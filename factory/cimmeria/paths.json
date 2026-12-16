@@ -1,0 +1,31 @@
+{
+  "control": [
+    "^factory/",
+    "^\\.github/",
+    "^\\.claude/",
+    "^CLAUDE\\.md$",
+    "^AGENTS\\.md$",
+    "^package(-lock)?\\.json$",
+    "^\\.nvmrc$",
+    "^\\.gitattributes$",
+    "^tools/(docs-gen|agent-skills|ci-runners|build-lane)/",
+    "^db/scripts/",
+    "^external/",
+    "^game/",
+    "^releases?/"
+  ],
+  "ownerGated": [
+    "^crates/(auth|mercury|wire|patch-wire|protocol-model|defs|identity|admin-api|client-[^/]+|launcher[^/]*|lab[^/]*|supervisor)/"
+  ],
+  "allow": {
+    "bug": ["crates/**", "db/resources/**", "docs/**"],
+    "systems": ["crates/**", "db/resources/**", "docs/**"],
+    "chore": ["docs/**", "tools/**"]
+  },
+  "evidence": [
+    ["crates/**", ["lane-check", "lane-test"]],
+    ["db/resources/**", ["live-db-test"]],
+    ["crates/launcher/desktop/frontend/**", ["repl-uat"]],
+    ["**", ["independent-review"]]
+  ]
+}
