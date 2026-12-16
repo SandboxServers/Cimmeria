@@ -5,25 +5,25 @@
 
 ## Scope
 
-The second review read `fr-main` through `358ba01cd`. Its verdict: continue, but hold the merge and any live activation. This note reconciles every finding against `fr-main` at `164d0b5f7` (all of W1-W4, FR-22, FR-28 to FR-34, FR-37, FR-38, FR-41 and FR-42 merged; FR-36 committed at `7a117996d` in worktree `fr-36`, under review).
+The second review read `fr-main` through `358ba01cd`. Its verdict: continue, but hold the merge and any live activation. This note reconciles every finding against `fr-main` at `cc07d392d` (all of W1-W5b merged, FR-22, FR-28 to FR-34, FR-36, FR-37, FR-38, FR-41 and FR-42; the FR-36 addendum applied in fix pass 1 of the W5b review).
 
 - **Source.** The review text (`worknotes/astra-review-2-source.md`) and its offline probes ("Files for Claude") were not given to this session. This note works from the orchestrator's summary. The probes are replaced by our own regression tests against the fake GitHub transport, named below and collected in `factory/tests/cimmeria/review2-probes.test.mjs`. If the review's probes arrive later, they are a cross-check, not a gate.
-- **Measured here** (Node 22.23.2, not the pinned 22.22.0): `npm run test:factory` at `164d0b5f7` gives 1,576 tests, 1,483 pass, 92 skip, 0 fail, 1 todo. `review-probes.test.mjs` gives 9 tests, 8 pass, 1 todo: P3, P4 and P5 pass, P6 carries no todo, and only P7 (FR-36) is left.
+- **Measured here** (Node 22.23.2, not the pinned 22.22.0): `npm run test:factory` at `cc07d392d` gives 1,593 tests, 1,501 pass, 92 skip, 0 fail, 0 todo (the first measurement at `164d0b5f7` was 1,576 tests, 1,483 pass, 1 todo). `review-probes.test.mjs` gives 9 tests, 9 pass, 0 todo: P1 to P7 pass, and no probe carries a todo (P7 closed by FR-36).
 - **Shape of the fix.** No competing plan and no new packet IDs. Each open finding lands as a reopened pass of the packet that owns the seam (FR-33.2 to FR-33.5, FR-34.2, FR-38.2, FR-41.2), sized at about 40k working tokens each, plus amendments to FR-23, FR-25, FR-35, FR-36, FR-39 and FR-40. Specs: [packets-w5b.md § Review-2 passes](../packets-w5b.md#review-2-passes-w5c-and-w5d).
 
 ## First-review items the second review still listed
 
-| Item | Resolved by merged work? | Evidence at `164d0b5f7` | What remains | Owner | Regression test |
+| Item | Resolved by merged work? | Evidence at `cc07d392d` | What remains | Owner | Regression test |
 |---|---|---|---|---|---|
 | FR-33 replayed label writes | **Yes** | `converge.mjs`: effect key per generation, bot-authored markers; triage forwards 2, conflict 3, replay 0; the 4 `removeLabel` writes are gone | Request count (N1), publication order (N4) | FR-33 (merged); FR-33.2, FR-33.4 | `review-probes` P3; `converge.test.mjs`; fixtures `converge-replay`, `converge-conflict` |
 | FR-34 unsupported kinds, partial publication | **Yes** | Atomic gate (`kept: []`, `withheld: true`); input conflicting kinds | Closed issue, stale input, approver authority at publication (N5) | FR-34 (merged); FR-34.2 | P4, P5; fixtures `conflicting-kinds`, `late-invalid` |
-| FR-36 protected paths | **No** (committed, not merged) | `paths.mjs` `checkChange` tests `src` and `dst`, control and owner-gated globs, modes | `scopeFor(kind)` for the approved scope; P7 todo removal | FR-36 + [addendum](FR-36.md) | P7; `paths.test.mjs` |
+| FR-36 protected paths | **Yes** (integrated) | `paths.mjs` `checkChange` tests `src` and `dst`, control and owner-gated globs, modes; `scopeFor(kind)` and the rename-out tests | Nothing | FR-36 + [addendum](FR-36.md) (resolved) | P7; `paths.test.mjs` |
 | FR-42 command coverage | **Yes** | 22-key `commands-matrix.test.mjs` across off, paused (env) and triage; tokenless `agentEnv` | The matrix's paused column uses only the env var; the repo variable is never read before a wake (N2) | FR-42 (merged); FR-41.2 | `commands-matrix.test.mjs` |
 | FR-37 CI binding | **Yes** | `CI_WORKFLOW_NAME = 'ci'`, Cimmeria review boundary | Nothing | FR-37 | `config-profile.test.mjs` |
 | FR-41 route side effects | **Yes** | No pre-gate route write outside pilot; CLI writes equal trace writes | The pilot start comment's refusal is swallowed (N2) | FR-41 (merged); FR-41.2 | `cli-parity.test.mjs`, `route-pilot.test.mjs` |
 | P3, P4, P5 probes must pass | **Yes** | Pass on Node 22.23.2 | Pinned-Node run | FR-39 | `review-probes` |
 | P6 todo annotation removed | **Yes** | No todo on P6 | Nothing | - | P6 |
-| P7 probe | **No** | Todo `FR-36` | Delete the todo | FR-36 | P7 |
+| P7 probe | **Yes** (resolved at `cc07d392d`) | No todo on any probe (FR-36 deleted P7's) | Nothing | FR-36 | P7 |
 | Licence basis | **No** (owner) | `NOTICE.md` pending | Written permission | D-FR24 (BlockedDecision) | - |
 | Pinned Node 22.22.0 on the integrated tip | **No** | Only dev-host and review Node so far | Run it | FR-39 | `worknotes/signoff.md` |
 

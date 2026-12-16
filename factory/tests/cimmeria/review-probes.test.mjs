@@ -1,6 +1,6 @@
 // Review probes (FR-28 rule 4): each case asserts the desired behaviour of one finding from the
-// independent review and carries a todo, so it runs and fails without failing the suite. The packet
-// named in its todo deletes that todo as its first test step.
+// independent review. Every probe runs as a normal test and none carries a todo; FR-35 will assert
+// the todo count is 0 across this file and review2-probes.test.mjs.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
