@@ -20,6 +20,7 @@
 - Never write a real login, token or IP. T7 rewrites donor logins by hash; FR-24 scans for them.
 - Ported files change only through `factory/upstream/sync.mjs`; unrecorded edits fail the parity test.
 - `factory/**`, `.github/**` LF; `docs/**` CRLF. No cargo; node runs directly.
+- Windows-only donor failures (symlink, exec bit, shell shim) are skipped on win32 only, through a `HOST:` T5 entry (rule c3, [FR-14 ruling](worknotes/FR-14.md)). They first run on the campaign PR's Linux job.
 - `cli.mjs` may exceed 700 lines on `fr-main` only between FR-15 and FR-16.
 - Never `git worktree prune`; retire each packet worktree once merged into `fr-main`.
 

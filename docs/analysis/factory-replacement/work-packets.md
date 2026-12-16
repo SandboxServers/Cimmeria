@@ -161,6 +161,7 @@ The test script is `"test:factory": "node --test --import ./factory/tests/setup.
 | `GH_TOKEN`, `GITHUB_TOKEN`, `FACTORY_MODE` | deleted |
 | `CI` | `1` (the donor's `localToken()` then never runs `gh auth token`) |
 | `globalThis.fetch` | throws `network disabled in factory tests: <url>`. A test that needs `fetch` stubs it itself. |
+| `GIT_CONFIG_COUNT`, `GIT_CONFIG_KEY_<n>`, `GIT_CONFIG_VALUE_<n>` | add `core.autocrlf=false` once, so temp-repo checkouts stay LF on a Windows host (FR-14, [ruling](worknotes/FR-14.md)) |
 
 **`.github/workflows/factory-tests.yml`:**
 

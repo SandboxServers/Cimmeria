@@ -17,9 +17,10 @@ The dispatch rules, rules 1-10 and contract § C1-C8 are in [work-packets.md](wo
    - **(b) the case reads a deferred or dropped file** (`.github/workflows/factory*.yml`, `docs/factory.md`, `plugins/`, `scripts/`, `Source/`, `lore-manifest.json`, `factory/milestone.json`, `factory/perf-budget.json`): add a T4 `skip` with `why: "R3: reads <file>"`, or `"Skid-only: <file>"`.
    - **(c) the case asserts a donor default that L1 changes:** add a T4 `skip` with `why: "L1: <change>"`.
    - **(c2) the case spawns or imports `factory/cli.mjs`** (it arrives in FR-15/FR-16; ruling [worknotes/FR-11.md](worknotes/FR-11.md)): add a T4 `skip` with exactly `why: "CLI: spawns factory/cli.mjs; FR-27 re-enables"`, and keep the file in your batch. Never split a file under 700 lines to move one case out (D-FR4). Move the whole file instead only if it imports `cli.mjs` at top level, or if more than half its cases need the CLI: remove it from your `tests`, `overrides` and `hashes`, delete it, and append its name to the `tests` list of `factory/upstream/batches/FR-21.json`. That one append is the only edit allowed to another batch file.
+   - **(c3) the case fails only on the Windows host** (ruling [worknotes/FR-14.md](worknotes/FR-14.md)). The cause must be on this closed list: (1) `EPERM` from `symlinkSync`; (2) the case sets an exec bit with `chmodSync` and asserts that git recorded a mode (`100755`, a mode change); (3) the case writes a `#!/bin/sh` shim, `chmodSync`s it and runs it, and the spawn fails on win32. Add a T5 `replace` (not a T4 skip, which skips on Linux too): `from` `test('<name>', () => {` (copy the exact case line), `to` `test('<name>', { skip: process.platform === 'win32' && 'HOST: win32 <cause>; runs on Linux CI' }, () => {`, and `why` the same `HOST: ...` text. A CRLF mismatch is never (c3): `setup.mjs` pins `core.autocrlf=false`, so a CRLF failure is (d).
    - **(d) anything else** is a real defect. Do not skip it: stop and return `blocked`, with the case name and the error.
    - **CLI pre-check:** run `Set-Location <wt>; git grep -n "cli.mjs" -- <your batch's test files>` and sort every hit that spawns or imports the CLI under (c2) before you run the suite. A comment or a string assertion that only names `cli.mjs` is not a hit. The donor scan on 2026-12-16 found CLI spawns only in `infra-wiring` (FR-09) and `review-threads` (FR-11); the FR-10, FR-12, FR-13 and FR-14 tests have none.
-3. Finish with `sync.mjs check` and `npm run test:factory` both green, and no edits outside `factory/lib`, `factory/schemas`, `factory/tests` and your batch file (FR-07 and FR-08 also make the `.gitignore` edit in their section; a (c2) whole-file move also appends to `FR-21.json`).
+3. Finish with `sync.mjs check` and `npm run test:factory` both green, and no edits outside `factory/lib`, `factory/schemas`, `factory/tests` and your batch file (FR-07 and FR-08 also make the `.gitignore` edit in their section; a (c2) whole-file move also appends to `FR-21.json`; FR-14 also edits `setup.mjs` and `cimmeria/scaffold.test.mjs`).
    - Before you commit, run `Set-Location <wt>; git check-ignore -v factory/lib/<any imported lib>.mjs`. It must print nothing; an ignored lib would silently drop out of the commit.
 4. In the report, give the skip count by reason and the pass count.
 
@@ -131,6 +132,8 @@ Run the import steps for batch FR-13 (2 libs, 3 tests, the `reconcile` fixtures)
 
 Run the import steps for batch FR-14 (5 libs, 6 tests).
 
+- **Host failures (ruling [worknotes/FR-14.md](worknotes/FR-14.md)):** the 2 CRLF cases in `checkpoint-restore` are fixed by pinning `core.autocrlf=false` in `factory/tests/setup.mjs`, guarded by a new case in `factory/tests/cimmeria/scaffold.test.mjs`. The symlink case and the 2 file-mode cases in `checkpoint-resolve` get (c3) T5 entries. The worknote gives the exact code and JSON. These two Cimmeria-owned files are FR-14's only edits outside the import.
+- **Expected `npm run test:factory`:** 800 tests, 760 pass, 40 skipped, 0 fail. FR-14's own skips: R3 1, HOST 3.
 - **Live contract test:** `checkpoint-live-contract` must make no network call. If it tries one, the setup `fetch` throws. Skip such a case with `why: "R3: live GitHub"`.
 
 **Commit:** `feat(factory): import checkpoint libraries (FR-14)`
@@ -251,6 +254,7 @@ Run the import steps for batch FR-14 (5 libs, 6 tests).
 1. Run the import steps for the batch.
 2. **CLI paths:** these tests import `../cli.mjs` and some spawn `factory/cli.mjs`. If a case reaches `client()` without an injected gh, it gets the setup environment (no token, `CI=1`) and must fail closed. Fix it with a T5 `replace` that injects the test's fake gh, or via `setClientFactory`. Never let it reach the network.
 3. **T6 splits:** pre-filled in FR-06. If a part fails with a ReferenceError, copy the missing helper into that part's header with T5.
+4. **Host failures:** `review-run` (FR-20) and `checkpoint-resume-run` (FR-21) run a `claudeShim` (`#!/bin/sh` and `chmodSync`). If a case fails on win32 because the shim cannot run, sort it under (c3) cause 3, not (d). In a T6 part, the T5 `from` is the case line in that part.
 
 ### FR-19: Import CLI tests, part 1
 
@@ -442,7 +446,7 @@ W2 skipped donor cases that spawn `factory/cli.mjs` because the CLI did not exis
 3. **Write `worknotes/issue-2351-note.md`:** a draft comment for #2351 saying which safeguards were carried (FR-03, FR-04), which were not, and why (D-FR11). It is not posted: D-FR16 is the owner's call.
 4. **Write `worknotes/pr-body.md`:** a draft campaign PR body. It covers:
    - a summary;
-   - tested vs never run live;
+   - tested vs never run live, including the `HOST:` cases (rule c3), which were never run on the Windows dev host; the PR's `factory tests` job on Linux is their first run;
    - the doc-update-map rows;
    - the open decisions D-FR15..D-FR20;
    - the rollback SHA;
