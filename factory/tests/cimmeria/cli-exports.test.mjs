@@ -39,11 +39,11 @@ test('every command module imports the seam symbols it calls', () => {
   }
 });
 
-// The donor's COMMANDS keys minus the 4 capture-* commands the factory drops.
+// The donor's COMMANDS keys minus the 4 capture-* commands the factory drops, plus the Cimmeria trace command (FR-22).
 const COMMAND_KEYS = [
   'escape', 'route', 'decompose', 'republish', 'run', 'apply', 'checkpoint', 'checkpoint-resolve', 'checkpoint-pointer',
   'bundle', 'push', 'dispatch', 'labels', 'scope', 'scorecard', 'finalize', 'finish', 'ready', 'dependency-probe',
-  'reconcile', 'infra',
+  'reconcile', 'infra', 'trace',
 ];
 
 test('COMMANDS has exactly the donor keys minus the capture-* commands', () => {

@@ -28,19 +28,19 @@ function outDir(files) {
 
 const wake = { agent: 'cpp-implementer', hop: 2, round: 0, event: 'issues', start: 11, subject: { type: 'issue', number: 88 } };
 
-test('refuses a run id that is not numeric, before anything else', () => {
+test('refuses a run id that is not numeric, before anything else', { skip: 'L4: republish is a denied command (UNSUPPORTED_COMMAND)' }, () => {
   const r = run(['--run', 'abc', '--out', outDir({ 'wake.json': wake })]);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /republish refused: validation_failed: --run must be the numeric id/);
 });
 
-test('refuses to run for a bot actor', () => {
+test('refuses to run for a bot actor', { skip: 'L4: republish is a denied command (UNSUPPORTED_COMMAND)' }, () => {
   const r = run(['--run', '123', '--out', outDir({ 'wake.json': wake })], { actor: 'factory[bot]' });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /republish refused: permission_denied: republish is for a person/);
 });
 
-test('refuses a run whose outcome is not one a republish can fix', () => {
+test('refuses a run whose outcome is not one a republish can fix', { skip: 'L4: republish is a denied command (UNSUPPORTED_COMMAND)' }, () => {
   for (const outcome of ['completed', 'blocked', 'validation_failed', 'agent_failed']) {
     const dir = outDir({ 'wake.json': wake, 'run.json': { outcome, run_id: 123 } });
     const r = run(['--run', '123', '--out', dir]);
@@ -49,26 +49,26 @@ test('refuses a run whose outcome is not one a republish can fix', () => {
   }
 });
 
-test('refuses a run artifact that belongs to another run', () => {
+test('refuses a run artifact that belongs to another run', { skip: 'L4: republish is a denied command (UNSUPPORTED_COMMAND)' }, () => {
   const dir = outDir({ 'wake.json': wake, 'run.json': { outcome: 'publication_failed', run_id: 999 } });
   const r = run(['--run', '123', '--out', dir]);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /republish refused: validation_failed: the artifact is for run 999, not 123/);
 });
 
-test('refuses an --agent that is not the run agent', () => {
+test('refuses an --agent that is not the run agent', { skip: 'L4: republish is a denied command (UNSUPPORTED_COMMAND)' }, () => {
   const r = run(['--run', '123', '--agent', 'story-writer', '--out', outDir({ 'wake.json': wake })]);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /republish refused: validation_failed: --agent story-writer is not this run's agent/);
 });
 
-test('refuses a run that kept no result or bundle', () => {
+test('refuses a run that kept no result or bundle', { skip: 'L4: republish is a denied command (UNSUPPORTED_COMMAND)' }, () => {
   const r = run(['--run', '123', '--out', outDir({ 'wake.json': wake, 'run.json': { outcome: 'publication_failed', run_id: 123 } })]);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /republish refused: validation_failed: the run kept no result.json or branch.bundle/);
 });
 
-test('refuses a run with no wake record', () => {
+test('refuses a run with no wake record', { skip: 'L4: republish is a denied command (UNSUPPORTED_COMMAND)' }, () => {
   const r = run(['--run', '123', '--out', outDir({})]);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /republish refused: validation_failed: no wake.json/);

@@ -19,6 +19,10 @@
         {
           "test": "the apply job downloads the checkpoint and posts its pointer after apply, before finalize; the pointer step reads its wake from env",
           "why": "R3: reads .github/workflows/factory.yml"
+        },
+        {
+          "test": "checkpoint-resolve writes its resolution file with reads only, and no label, comment or dispatch",
+          "why": "L4: checkpoint-resolve is a denied command (UNSUPPORTED_COMMAND)"
         }
       ]
     },
@@ -140,14 +144,44 @@
           "to": "['--import', pathToFileURL(join(dirname(CLI), 'tests', 'setup.mjs')).href, CLI, 'republish', ...args]",
           "why": "the spawned CLI is network-free too"
         }
+      ],
+      "skip": [
+        {
+          "test": "refuses a run id that is not numeric, before anything else",
+          "why": "L4: republish is a denied command (UNSUPPORTED_COMMAND)"
+        },
+        {
+          "test": "refuses to run for a bot actor",
+          "why": "L4: republish is a denied command (UNSUPPORTED_COMMAND)"
+        },
+        {
+          "test": "refuses a run whose outcome is not one a republish can fix",
+          "why": "L4: republish is a denied command (UNSUPPORTED_COMMAND)"
+        },
+        {
+          "test": "refuses a run artifact that belongs to another run",
+          "why": "L4: republish is a denied command (UNSUPPORTED_COMMAND)"
+        },
+        {
+          "test": "refuses an --agent that is not the run agent",
+          "why": "L4: republish is a denied command (UNSUPPORTED_COMMAND)"
+        },
+        {
+          "test": "refuses a run that kept no result or bundle",
+          "why": "L4: republish is a denied command (UNSUPPORTED_COMMAND)"
+        },
+        {
+          "test": "refuses a run with no wake record",
+          "why": "L4: republish is a denied command (UNSUPPORTED_COMMAND)"
+        }
       ]
     }
   },
   "hashes": {
     "factory/tests/checkpoint-pointer.test.mjs": {
       "source": "548d8f54a1dab231c688b2b09e46940e4ae21f57b43fe44c43e35f63574a4e0c",
-      "dest": "f4b5217ac7a8b63ca530b5cd58d4efb294e7088fa1253d3d54227a5fbbf57e70",
-      "base": "f4b5217ac7a8b63ca530b5cd58d4efb294e7088fa1253d3d54227a5fbbf57e70"
+      "dest": "5fa8a5ff2201da52a6129c84574019498201cd52e6d67e41ee857af0c724bf08",
+      "base": "5fa8a5ff2201da52a6129c84574019498201cd52e6d67e41ee857af0c724bf08"
     },
     "factory/tests/checkpoint-resume-run.test.mjs": {
       "source": "aa395cd45e04897a6d91913b2a9c3993934160c280cbbe50fb2d97822b312972",
@@ -171,8 +205,8 @@
     },
     "factory/tests/republish.test.mjs": {
       "source": "96569df4656b88d7995445f12df15053b958f7add5608deae37d24959dfa0dd4",
-      "dest": "d6efea96a013b18c3ac1e7fe6de80d3fa83eea0efdb44df328e9e9ecdc12fc0a",
-      "base": "d6efea96a013b18c3ac1e7fe6de80d3fa83eea0efdb44df328e9e9ecdc12fc0a"
+      "dest": "33fdd61b1a495fc1f397d36c3a0bb84d5d2e5578cd15dec8fdb9c7948ccf20a3",
+      "base": "33fdd61b1a495fc1f397d36c3a0bb84d5d2e5578cd15dec8fdb9c7948ccf20a3"
     }
   },
   "exports": {}

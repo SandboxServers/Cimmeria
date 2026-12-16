@@ -16,6 +16,7 @@
 //   node factory/cli.mjs decompose --issue N [--dry-run]   create and link the sub-issues of an approved decomposed plan (apply lane)
 //   node factory/cli.mjs dispatch --type playtest.reported --file notes.txt --build <sha>
 //   node factory/cli.mjs reconcile --mode scan|write [--dir out/reconcile]   find stuck work; write repairs (factory-reconcile.yml)
+//   node factory/cli.mjs trace --fixture F [--out P]    offline policy trace of a fixture (no network)
 //   node factory/cli.mjs labels                        sync factory labels to the repository
 //   node factory/cli.mjs --commands                    print the subcommand names, one per line (the finalize step asks the default branch's copy)
 import { fileURLToPath } from 'node:url';
@@ -29,6 +30,8 @@ import { cmdBundle, cmdPush, cmdDispatch, cmdLabels } from './commands/branch.mj
 import { cmdReady, cmdScope, cmdReconcile, cmdDependencyProbe } from './commands/misc.mjs';
 import { cmdRepublish } from './commands/republish.mjs';
 import { cmdInfra, cmdEscape } from './commands/infra-escape.mjs';
+import { cmdTrace } from './commands/trace.mjs';
+import { runEntry } from './cimmeria/entry.mjs';
 
 // Every donor export keeps its name here: tests and the finalize step import them from cli.mjs.
 export { dispatchPrNumber, infraRetryPr, closeHooks, openDocsPrNumber, docsPushRefusal, docsFacts, amendmentsFor, routeComment } from './commands/route-context.mjs';
@@ -43,6 +46,7 @@ export const COMMANDS = {
   'checkpoint-pointer': cmdCheckpointPointer, bundle: cmdBundle, push: recordingFailures('push', cmdPush),
   dispatch: cmdDispatch, labels: cmdLabels, scope: cmdScope, scorecard: cmdScorecard, finalize: cmdFinalize,
   finish: cmdFinalize, ready: cmdReady, 'dependency-probe': cmdDependencyProbe, reconcile: cmdReconcile, infra: cmdInfra,
+  trace: cmdTrace,
 };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -50,5 +54,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (a.commands === true) { process.stdout.write(`${Object.keys(COMMANDS).join('\n')}\n`); process.exit(0); }
   const cmd = COMMANDS[a._[0]];
   if (!cmd) { console.error(`usage: factory/cli.mjs <${Object.keys(COMMANDS).join('|')}>`); process.exit(64); }
-  Promise.resolve(cmd(a)).catch((e) => { console.error(e.message); process.exit(1); });
+  Promise.resolve(runEntry(a._[0], cmd, a)).catch((e) => { console.error(e.message); process.exit(1); });
 }

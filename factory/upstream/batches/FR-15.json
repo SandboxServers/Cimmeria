@@ -29,18 +29,22 @@
   "overrides": {
     "factory/cli.mjs": {
       "local": [
-        "L3"
+        "L3",
+        "L4"
       ],
       "localWhy": {
-        "L3": "split over the 700-line cap; client() behind ghClient()"
+        "L3": "split over the 700-line cap; client() behind ghClient()",
+        "L4": "policy wiring: ghClient() loads the policy, throws MODE_OFF before client() and wraps the client in the guard; setOutput gets an output-filter hook; the cli.mjs entry runs runEntry (enforceEntry, mode-off route, admit, filterWake) and registers trace (FR-22)"
       }
     },
     "factory/commands/shared.mjs": {
       "local": [
-        "L3"
+        "L3",
+        "L4"
       ],
       "localWhy": {
-        "L3": "split over the 700-line cap; client() behind ghClient()"
+        "L3": "split over the 700-line cap; client() behind ghClient()",
+        "L4": "policy wiring: ghClient() loads the policy, throws MODE_OFF before client() and wraps the client in the guard; setOutput gets an output-filter hook; the cli.mjs entry runs runEntry (enforceEntry, mode-off route, admit, filterWake) and registers trace (FR-22)"
       }
     },
     "factory/commands/route-context.mjs": {
@@ -119,7 +123,7 @@
   "hashes": {
     "factory/cli.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
-      "dest": "fee54eaa677e6cfd7340623bae1906cb0fa23dbd71693adf02310a6344e2e252",
+      "dest": "6f816b69f576e7b5431b725325cf3ca5271b6c4276e4d9f2858f5aea34af393f",
       "base": "9450f373228f1ce13fca654ae2f2815bd4f4d0461498103054afca72cc038bd6"
     },
     "factory/commands/apply.mjs": {
@@ -170,7 +174,7 @@
     "factory/commands/shared.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "56aae8e3e238cde1e8ed87bd91faa88fc2fb3a78a538598da0b002c05b25c496",
-      "dest": "96b84886c1199e23251cb7b8c74733559af35aa31607ae8232f201144a24c998"
+      "dest": "e74e1772ec4cc81b94534d0c1aac0bffadf9aa511db37d712b1ac0a50c84fc9c"
     }
   },
   "exports": {
