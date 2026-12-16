@@ -42,6 +42,11 @@
           "from": "import { MAX_HOPS, MAX_FIX_ROUNDS, LABELS, factoryBotLogin } from '../lib/config.mjs';",
           "to": "import { MAX_HOPS, MAX_FIX_ROUNDS, LABELS, factoryBotLogin } from '../lib/config.mjs';\nconst loadSchema = (agent) => JSON.parse(readFileSync(join(ROOT, `factory/schemas/${agent}.json`), 'utf8'));",
           "why": "Move loadSchema from the body to the header, after the config import; perfReport is its only user"
+        },
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name; FR-24 rule (d) bans skid-patrol under factory/"
         }
       ],
       "split": [
@@ -87,8 +92,8 @@
           "why": "Move briefBody from the body to the header, so both split parts load it (the amendments-2 cases use it)"
         },
         {
-          "from": "const acc = (id, body) => ({ id, author: 'Cadacious', body, sha256: sha256(body), text: body });\n",
-          "to": "",
+          "from": "const acc = (id, body) => ({ id, author: '",
+          "to": "// moved to the header: const acc = (id, body) => ({ id, author: '",
           "why": "Move acc from the body to the header, so both split parts load it (the amendments-2 cases use it)"
         },
         {
@@ -131,13 +136,22 @@
           "why": "R3: reads .github/workflows/factory.yml; a module-level read fails the whole file"
         }
       ]
+    },
+    "factory/tests/infra.test.mjs": {
+      "replace": [
+        {
+          "from": "${root}/skid-patrol-2219/checkout",
+          "to": "${root}/repo-2219/checkout",
+          "why": "donor repo name; FR-24 rule (d) bans skid-patrol under factory/"
+        }
+      ]
     }
   },
   "hashes": {
     "factory/tests/amendments-1.test.mjs": {
       "source": "552aa7109956803f4c32d29b1909ca7001fa7e0f2ed32359238d6cb9b74479b2",
-      "dest": "1a744d10e906341dca34c2fa74fba3419f9a124537b79a7171bb6e8872659b56",
-      "base": "1a744d10e906341dca34c2fa74fba3419f9a124537b79a7171bb6e8872659b56"
+      "dest": "7389f5f324b303838a619d9ff9f9a1de47cb4e9f641ae2b04fbe5d2841ab2d3e",
+      "base": "7389f5f324b303838a619d9ff9f9a1de47cb4e9f641ae2b04fbe5d2841ab2d3e"
     },
     "factory/tests/amendments-2.test.mjs": {
       "source": "552aa7109956803f4c32d29b1909ca7001fa7e0f2ed32359238d6cb9b74479b2",
@@ -151,8 +165,8 @@
     },
     "factory/tests/factory-1.test.mjs": {
       "source": "5bba514c1cc68b86b890370d5247065378838df7d2688ed31110c82222c762e7",
-      "dest": "15f307d449d60a5120d5265468319de3984b83bd911766c021d0b17bbd23d0f8",
-      "base": "15f307d449d60a5120d5265468319de3984b83bd911766c021d0b17bbd23d0f8"
+      "dest": "b38f9dbeb7257bc436515639573ed131584dc1b00e5520972150d0c17288c1e7",
+      "base": "b38f9dbeb7257bc436515639573ed131584dc1b00e5520972150d0c17288c1e7"
     },
     "factory/tests/factory-2.test.mjs": {
       "source": "5bba514c1cc68b86b890370d5247065378838df7d2688ed31110c82222c762e7",
@@ -171,8 +185,8 @@
     },
     "factory/tests/infra.test.mjs": {
       "source": "e74c7890274c8500219f7aa3622921ad7f961f0d1b1aad4cbd99486a7dc427aa",
-      "dest": "2b43451a033d09b8ce40ba3d496e7d79190480963db47bec9c3bc8d382de4bc9",
-      "base": "2b43451a033d09b8ce40ba3d496e7d79190480963db47bec9c3bc8d382de4bc9"
+      "dest": "cde93f9b6e112b5f9da2ac0d66c6af89e6d1e657c9c52d5c027d3f952157e587",
+      "base": "cde93f9b6e112b5f9da2ac0d66c6af89e6d1e657c9c52d5c027d3f952157e587"
     },
     "factory/tests/ready-job-isolation.test.mjs": {
       "source": "a0444d995a2f79f56914c2f940405117b1d60e11d4deb6950fe9ae81773caf87",

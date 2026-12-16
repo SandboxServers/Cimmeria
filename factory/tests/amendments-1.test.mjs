@@ -513,4 +513,5 @@ test('SkidPatrol.Factory.Notice.Marker: the hidden markers are stable per commen
 // ---------------------------------------------------------------- Supersede: replace an earlier decision without editing history
 
 
+// moved to the header: const acc = (id, body) => ({ id, author: 'fixture-maintainer', body, sha256: sha256(body), text: body });
 

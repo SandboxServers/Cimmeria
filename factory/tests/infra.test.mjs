@@ -121,7 +121,7 @@ test('retryDecision refuses when the pool has no other runner', () => {
 
 test('guardCleanPath cleans only inside the work root and never the Lore workspace', () => {
   const root = '/srv/runner/_work';
-  assert.equal(guardCleanPath(`${root}/skid-patrol-2219/checkout`, { workRoot: root, lore: '/srv/lore' }).ok, true);
+  assert.equal(guardCleanPath(`${root}/repo-2219/checkout`, { workRoot: root, lore: '/srv/lore' }).ok, true);
   assert.equal(guardCleanPath(root, { workRoot: root }).ok, false);            // the root itself
   assert.equal(guardCleanPath('/srv/other', { workRoot: root }).ok, false);     // outside
   assert.equal(guardCleanPath(`${root}/../etc`, { workRoot: root }).ok, false); // escape

@@ -110,6 +110,11 @@
           "from": "test('cmdRun with --audit-rate 1 is never audited for a full round or with the switch off', async () => {",
           "to": "test('cmdRun with --audit-rate 1 is never audited for a full round or with the switch off', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {",
           "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
+        },
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name; FR-24 rule (d) bans skid-patrol under factory/"
         }
       ],
       "skip": [
@@ -130,6 +135,11 @@
           "from": "c806d0517386538469808595de6edaef0a1fce5b8eb310372090a23cf1d3fdca",
           "to": "df18fd68c048aa7d8dfe0605948c51fbef61e32886e2744ac3711ae751ff3f4f",
           "why": "T1: the thread author in the fixture is the bot login, which T1 rewrites to cimmeria-factory[bot]; hash re-pinned for it"
+        },
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name; FR-24 rule (d) bans skid-patrol under factory/"
         }
       ]
     }
@@ -152,13 +162,13 @@
     },
     "factory/tests/review-run.test.mjs": {
       "source": "4f3d4d3c45280f34b5ed8eb67e150231b0333ff47854d68c9774877e95905133",
-      "dest": "47cfa0b8da0ed59707477397dc686889ab7c81d81900cfe537ae1074a09c7dac",
-      "base": "47cfa0b8da0ed59707477397dc686889ab7c81d81900cfe537ae1074a09c7dac"
+      "dest": "94006e22981003aeff3f2d520f95c108e6dce112ac126e1413a3c0c3bffb1f0b",
+      "base": "94006e22981003aeff3f2d520f95c108e6dce112ac126e1413a3c0c3bffb1f0b"
     },
     "factory/tests/review-wiring.test.mjs": {
       "source": "bfc596c3ffb7a8f643ad14bcf0d000994e32468730f52a4d0856502e4da9faff",
-      "dest": "d08a1f018c5821f215240c323e090b049056eca3f1661399c3859cff9eebbe77",
-      "base": "d08a1f018c5821f215240c323e090b049056eca3f1661399c3859cff9eebbe77"
+      "dest": "8d4bb1ee764c7eaa354eb589e11e7f5f0a71943786a4c7c691ed4be6469e8985",
+      "base": "8d4bb1ee764c7eaa354eb589e11e7f5f0a71943786a4c7c691ed4be6469e8985"
     },
     "factory/tests/scorecard-recording.test.mjs": {
       "source": "d3a117900c0dd1b7b13bb101bf24e4bbfaffcfdcc4b1f85cebb7119bff67cff7",
