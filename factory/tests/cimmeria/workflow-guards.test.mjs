@@ -21,6 +21,9 @@ test('evaluator: operands, negation, case, functions', () => {
   assert.equal(evalExpr("'' || 'b'", {}), 'b');
   assert.equal(evalExpr("'a' && 'b'", {}), 'b');
   assert.equal(evalExpr("null && 'b' || 'c'", {}), 'c');
+  assert.equal(evalExpr("'' && 'b'", {}), '');
+  assert.equal(evalExpr("null && 'b'", {}), null);
+  assert.equal(evalExpr("'a' || 'b'", {}), 'a');
   assert.equal(evalExpr('!a.b', { a: { b: false } }), true);
   assert.equal(evalExpr("a == 'HOSTED'", { a: 'hosted' }), true);
   assert.equal(evalExpr("a != 'x'", { a: 'y' }), true);
@@ -88,7 +91,7 @@ for (const [name, ctx, selfHosted] of CONTEXTS) {
       const label = evalExpr(r.expr, ctx);
       const where = `${r.f}:${r.line} (${r.job}) -> ${label}`;
       if (selfHosted) assert.match(label, /^cimmeria-/, where);
-      else assert.match(label, /^(ubuntu|windows)-latest$/, where);
+      else assert.equal(label, r.expr.includes('cimmeria-windows') ? 'windows-latest' : 'ubuntu-latest', where);
     }
   });
 }
