@@ -12,7 +12,7 @@ import { runTrace, traceText } from '../../cimmeria/trace.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { routeGate, runEntry } from '../../cimmeria/entry.mjs';
 import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
-import { ghClient, setClientFactory, setRouteGate, setSubject } from '../../commands/shared.mjs';
+import { ghClient, setTransportFactory, setRouteGate, setSubject } from '../../commands/shared.mjs';
 import { cmdRoute } from '../../commands/route.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -76,11 +76,12 @@ test('a denied command is rejected at entry', async () => {
   assert.deepEqual(t.steps.map((s) => [s.step, s.rejection.code]), [['entry', 'UNSUPPORTED_COMMAND']]);
 });
 
-test('route with FACTORY_MODE unset prints wake=[] and reads no event file', () => {
+test('route with FACTORY_MODE unset is rejected MODE_OFF and reads no event file', () => {
   const r = cli(['route', '--event', 'issues', '--payload', 'does-not-exist.json']);
   assert.equal(r.status, 0, r.err);
-  assert.match(r.out, /^wake=\[\]$/m);
-  assert.match(r.out, /^count=0$/m);
+  assert.match(r.out, /^rejected=MODE_OFF$/m);
+  assert.doesNotMatch(r.out, /^wake=/m);
+  assert.doesNotMatch(r.err, /ENOENT/);
 });
 
 for (const command of ['push', 'republish']) {
@@ -93,31 +94,46 @@ for (const command of ['push', 'republish']) {
 }
 
 test('ghClient in mode off throws MODE_OFF before client() reads a token', () => {
-  const saved = { m: process.env.FACTORY_MODE, t: process.env.GH_TOKEN };
-  setClientFactory(null);
+  // setup.mjs sets FACTORY_BOT_LOGIN for every test process, so clear it here and restore it after.
+  const saved = { m: process.env.FACTORY_MODE, t: process.env.GH_TOKEN, b: process.env.FACTORY_BOT_LOGIN };
+  setTransportFactory(null);
   try {
     delete process.env.FACTORY_MODE;
+    delete process.env.FACTORY_BOT_LOGIN;
     // client() would say "GH_TOKEN is not set" here; MODE_OFF proves it was never reached.
     assert.throws(() => ghClient(), (e) => e.code === 'MODE_OFF' && !/GH_TOKEN/.test(e.message));
     process.env.FACTORY_MODE = 'triage';
+    assert.throws(() => ghClient(), (e) => e.code === 'MODE_OFF' && /FACTORY_BOT_LOGIN is not set/.test(e.message));
+    process.env.FACTORY_BOT_LOGIN = 'cimmeria-factory[bot]';
     assert.throws(() => ghClient(), /GH_TOKEN is not set/);
   } finally {
     if (saved.m === undefined) delete process.env.FACTORY_MODE; else process.env.FACTORY_MODE = saved.m;
     if (saved.t === undefined) delete process.env.GH_TOKEN; else process.env.GH_TOKEN = saved.t;
+    if (saved.b === undefined) delete process.env.FACTORY_BOT_LOGIN; else process.env.FACTORY_BOT_LOGIN = saved.b;
   }
 });
 
-test('setClientFactory still overrides the policy', () => {
+test('setTransportFactory result is wrapped by the guard, never returned bare', () => {
   const fake = { repo: 'x/y' };
-  setClientFactory(() => fake);
-  try { assert.equal(ghClient(), fake); } finally { setClientFactory(null); }
+  const saved = { m: process.env.FACTORY_MODE, b: process.env.FACTORY_BOT_LOGIN };
+  Object.assign(process.env, { FACTORY_MODE: 'shadow', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' });
+  setTransportFactory(() => fake);
+  try {
+    const gh = ghClient();
+    assert.notEqual(gh, fake);
+    assert.equal(gh.repo, 'x/y');
+  } finally {
+    setTransportFactory(null);
+    if (saved.m === undefined) delete process.env.FACTORY_MODE; else process.env.FACTORY_MODE = saved.m;
+    if (saved.b === undefined) delete process.env.FACTORY_BOT_LOGIN; else process.env.FACTORY_BOT_LOGIN = saved.b;
+  }
 });
 
 test('the route gate filters wakes, drops decompose outside pilot, and returns null when nothing is left', () => {
   const triage = { agent: 'triage', lane: 'hosted' };
   const spec = { agent: 'spec-writer', lane: 'hosted' };
   const pb = { agent: 'perf-sentinel', lane: 'windows' };
-  const gate = (mode) => routeGate(loadPolicy({ FACTORY_MODE: mode }));
+  const gate = (mode) => routeGate(loadPolicy({ FACTORY_MODE: mode, FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' }));
   const origErr = console.error;
   console.error = () => {};
   try {
@@ -131,8 +147,8 @@ test('the route gate filters wakes, drops decompose outside pilot, and returns n
   } finally { console.error = origErr; }
 });
 
-// In-process runEntry: setClientFactory returns the fake without the guard, so an empty write log proves the
-// route gate alone stopped the write.
+// In-process runEntry: the fake sits under the guard (FR-30), and process.env carries the triage policy that
+// ghClient() reads, so an empty write log proves the route gate and the guard stopped the write.
 async function routeCase(mutate) {
   const base = JSON.parse(readFileSync(join(DIR, 'triage-opted-in.json'), 'utf8'));
   const state = structuredClone(base.state);
@@ -149,11 +165,15 @@ async function routeCase(mutate) {
   const err = [];
   console.error = (...x) => err.push(x.join(' '));
   process.env.GITHUB_OUTPUT = outFile;
-  setClientFactory(() => fake);
+  const savedMode = { m: process.env.FACTORY_MODE, b: process.env.FACTORY_BOT_LOGIN };
+  Object.assign(process.env, { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' });
+  setTransportFactory(() => fake);
   try {
     await runEntry('route', cmdRoute, { event: 'issues', payload: payloadFile }, { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' });
   } finally {
-    setClientFactory(null);
+    setTransportFactory(null);
+    if (savedMode.m === undefined) delete process.env.FACTORY_MODE; else process.env.FACTORY_MODE = savedMode.m;
+    if (savedMode.b === undefined) delete process.env.FACTORY_BOT_LOGIN; else process.env.FACTORY_BOT_LOGIN = savedMode.b;
     setRouteGate(null);
     setSubject(null);
     console.error = origErr;

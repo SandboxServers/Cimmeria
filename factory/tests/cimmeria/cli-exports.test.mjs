@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFileSync, spawnSync } from 'node:child_process';
 import * as cli from '../../cli.mjs';
-import { ghClient, setClientFactory } from '../../commands/shared.mjs';
+import { ghClient, setTransportFactory } from '../../commands/shared.mjs';
 
 const DONOR_EXPORTS = [
   'COMMANDS', 'SPEC_READERS', 'amendmentsFor', 'applyAudit', 'applyVerify', 'closeDocsDuplicates',
@@ -20,13 +20,17 @@ test('cli.mjs still exports the 30 donor names', () => {
   for (const name of DONOR_EXPORTS) assert.ok(name in cli, `cli.mjs lost export ${name}`);
 });
 
-test('setClientFactory swaps what ghClient() returns, and null restores the default', () => {
-  const fake = { fake: true };
+test('setTransportFactory is the seam under the guard: mode off refuses before the factory runs', () => {
+  const saved = process.env.FACTORY_MODE;
+  let calls = 0;
+  delete process.env.FACTORY_MODE;
   try {
-    setClientFactory(() => fake);
-    assert.equal(ghClient(), fake);
+    setTransportFactory(() => { calls++; return { fake: true }; });
+    assert.throws(() => ghClient(), (e) => e.code === 'MODE_OFF');
+    assert.equal(calls, 0);
   } finally {
-    setClientFactory(null);
+    setTransportFactory(null);
+    if (saved !== undefined) process.env.FACTORY_MODE = saved;
   }
 });
 

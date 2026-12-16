@@ -11,7 +11,12 @@
   "unsupportedAgents": ["content-builder", "story-writer", "originality-reviewer", "perf-sentinel", "playtest-analyst", "release-captain", "verify"],
   "unsupportedDispatch": ["unreal.reported", "verify.requested", "playtest.*"],
   "unsupportedKinds": ["content", "story"],
-  "deniedCommands": ["push", "republish", "checkpoint-resolve", "dependency-probe"],
+  "commands": {
+    "local": ["trace", "scope", "escape", "infra"],
+    "triage": ["route", "run", "apply", "finalize", "finish"],
+    "pilot": ["decompose", "checkpoint", "checkpoint-pointer", "bundle", "dispatch", "labels", "scorecard", "ready", "reconcile"],
+    "denied": ["push", "republish", "checkpoint-resolve", "dependency-probe"]
+  },
   "prohibitedPaths": ["^factory/", "^\\.github/", "^\\.claude/(agents|skills|settings)", "^tools/ci-runners/", "^tools/build-lane/", "^releases?/", "^game/", "^external/", "^db/scripts/"],
   "trustedOrigins": []
 }

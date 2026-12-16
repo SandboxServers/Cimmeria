@@ -23,6 +23,14 @@
         {
           "test": "checkpoint-resolve writes its resolution file with reads only, and no label, comment or dispatch",
           "why": "L4: checkpoint-resolve is a denied command (UNSUPPORTED_COMMAND)"
+        },
+        {
+          "test": "checkpoint-pointer posts the pointer through the API, with only reads and one comment write",
+          "why": "L4: checkpoint-pointer is pilot-only (UNSUPPORTED_COMMAND); internal test in FR-35"
+        },
+        {
+          "test": "checkpoint-pointer with no manifest says so and writes nothing",
+          "why": "L4: checkpoint-pointer is pilot-only (UNSUPPORTED_COMMAND); internal test in FR-35"
         }
       ],
       "replace": [
@@ -192,8 +200,8 @@
   "hashes": {
     "factory/tests/checkpoint-pointer.test.mjs": {
       "source": "548d8f54a1dab231c688b2b09e46940e4ae21f57b43fe44c43e35f63574a4e0c",
-      "dest": "27496044ee445c794d0866e6439a2496f351449a43f31369d779f0f16ca7733c",
-      "base": "27496044ee445c794d0866e6439a2496f351449a43f31369d779f0f16ca7733c"
+      "dest": "b3cccf99ba7aac340d1329632918dba910f9bcb1223cbbe9cbedb83767946010",
+      "base": "b3cccf99ba7aac340d1329632918dba910f9bcb1223cbbe9cbedb83767946010"
     },
     "factory/tests/checkpoint-resume-run.test.mjs": {
       "source": "aa395cd45e04897a6d91913b2a9c3993934160c280cbbe50fb2d97822b312972",

@@ -57,6 +57,12 @@
           "to": "readFileSync(new URL('../commands/route.mjs', import.meta.url), 'utf8')",
           "why": "L3: the closeHooks call moved to factory/commands/route.mjs with the CLI split"
         }
+      ],
+      "skip": [
+        {
+          "test": "a verify skipped by the route is recorded by the CLI as skipped: no model call, no capture driver",
+          "why": "Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)"
+        }
       ]
     },
     "factory/tests/review-run.test.mjs": {
@@ -182,8 +188,8 @@
     },
     "factory/tests/verify-2.test.mjs": {
       "source": "5080363f1fa840806cc00037ab391fa403b370ff467398f88abc8fcd4017e917",
-      "dest": "84325bb452b3b9b80641e822eff9280a141f05c103abc355f4cf6736a04e8b28",
-      "base": "84325bb452b3b9b80641e822eff9280a141f05c103abc355f4cf6736a04e8b28"
+      "dest": "12124cff1ca0c5588bea01b61a14ac40d731c47e14674e603f95400c7fb6d314",
+      "base": "12124cff1ca0c5588bea01b61a14ac40d731c47e14674e603f95400c7fb6d314"
     }
   },
   "exports": {}

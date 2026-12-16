@@ -323,7 +323,7 @@ function runCli(args, { cwd, runId = '' } = {}) {
 
 const WAKE = JSON.stringify({ agent: AGENT, subject: SUBJECT });
 
-test('checkpoint-pointer posts the pointer through the API, with only reads and one comment write', async () => {
+test('checkpoint-pointer posts the pointer through the API, with only reads and one comment write', { skip: 'L4: checkpoint-pointer is pilot-only (UNSUPPORTED_COMMAND); internal test in FR-35' }, async () => {
   const out = tmp('ckpt-cli-ptr-');
   writeFileSync(join(out, 'manifest.json'), JSON.stringify(manifestFor('101')));
   api = { comments: [] };
@@ -336,7 +336,7 @@ test('checkpoint-pointer posts the pointer through the API, with only reads and 
   assert.match(JSON.parse(requests[1].body).body, /run=101 /);
 });
 
-test('checkpoint-pointer with no manifest says so and writes nothing', async () => {
+test('checkpoint-pointer with no manifest says so and writes nothing', { skip: 'L4: checkpoint-pointer is pilot-only (UNSUPPORTED_COMMAND); internal test in FR-35' }, async () => {
   const out = tmp('ckpt-cli-none-');
   requests = [];
   const r = await runCli(['checkpoint-pointer', '--wake', WAKE, '--out', out], { cwd: out });
