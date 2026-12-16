@@ -18,7 +18,7 @@ data/spaces/*.occ binary
 # line breaks them, so they stay LF on every checkout.
 *.sh text eol=lf
 .github/actions/**/*.yml text eol=lf
-.github/factory/** text eol=lf
+factory/** text eol=lf
 .github/workflows/*.md text eol=lf
 .github/workflows/*.lock.yml linguist-generated=true
 
