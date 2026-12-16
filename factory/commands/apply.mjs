@@ -5,7 +5,7 @@ import { setDependencyEffects } from '../lib/dependency.mjs';
 import { planEffects, stopEffects, IMPLEMENTERS, docsDuplicateEffects } from '../lib/effects.mjs';
 import { findingCounts, judgeFindings } from '../lib/policy.mjs';
 import { loadPolicy } from '../cimmeria/policy.mjs';
-import { publishEffects } from '../cimmeria/pipeline.mjs';
+import { publishEffects, triageKind } from '../cimmeria/pipeline.mjs';
 import { captureFiles, publishEvidence } from '../lib/evidence-gh.mjs';
 import { requestVerifyIfGreen, specForPr, evidenceCommentOf } from '../lib/verify-gh.mjs';
 import { placeEvidenceComment } from '../lib/verify.mjs';
@@ -188,12 +188,12 @@ export async function applyAudit({ w, result, outDir, dry, given }) {
  * execute, recording in run.json what reached GitHub and whether the publish held. A failure part-way writes the
  * scorecard before the original error is rethrown unchanged: the run is measured even though it did not finish.
  */
-async function executeRecording(gh, effects, outDir, subject, agent) {
+async function executeRecording(gh, effects, outDir, subject, agent, kind = null) {
   const landed = [];
   let sent = effects;
   try {
     // The publication pipeline (FR-31): the policy gate, then convergence (FR-33), then each write under the live check.
-    const out = await publishEffects(gh, effects, { subject, policy: loadPolicy(), onReject: say, agent }, (g, kept) => {
+    const out = await publishEffects(gh, effects, { subject, policy: loadPolicy(), onReject: say, agent, kind }, (g, kept) => {
       sent = kept;
       return execute(g, kept, { onEffect: (e) => landed.push(e.op) });
     });
@@ -273,9 +273,11 @@ export async function cmdApply(a, { gh: given } = {}) {
   const stopFile = join(outDir, 'stop.json');
   if (!existsSync(resultPath) && existsSync(stopFile)) {
     const effects = useStartComment(stopEffects(agent, readJson(stopFile), ctxBase), startId, w.subject?.number, agent, runUrl);
-    if (dry) { console.log(JSON.stringify(effects, null, 2)); return; }
+    // Outside pilot a stop posts its reason only: blocker and its clearing belong to pilot's retry protocol, and blocker is not addable (D-FR25, FR-34).
+    const stopFx = pilot ? effects : effects.filter((e) => e.op === 'comment');
+    if (dry) { console.log(JSON.stringify(stopFx, null, 2)); return; }
     const gh0 = given ?? ghClient();
-    await publishEffects(gh0, effects, { subject: w.subject, policy: loadPolicy(), onReject: say, agent });
+    await publishEffects(gh0, stopFx, { subject: w.subject, policy: loadPolicy(), onReject: say, agent });
     mergeRunJson(outDir, { disposition: 'none' });   // stopped before a result: nothing was published
     await scorecard(gh0, w.subject, outDir);
     summary(`${agent} was stopped before starting; said why on the thread`);
@@ -323,7 +325,7 @@ export async function cmdApply(a, { gh: given } = {}) {
   const planned = planEffects(agent, result, { ...ctxBase, perf, nitsIssue, pushed: Boolean(pushed), threads, openDocsPr, dependency, livePr, review: reviewScope(outDir) });
   const effects = useStartComment(planned, startId, w.subject?.number, agent, runUrl);
   if (REVIEWERS_WITH_NITS.has(agent)) recordFindings(outDir, agent, result);
-  await executeRecording(gh, effects, outDir, w.subject, agent);
+  await executeRecording(gh, effects, outDir, w.subject, agent, triageKind(agent, result));
   // shadow and triage stop once the effects are published: the round record, audit and package steps are pilot only.
   if (!pilot) return;
   // Two batches can both read no open docs pull request: a duplicate the factory opened is closed, the lowest number kept.

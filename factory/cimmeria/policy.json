@@ -5,13 +5,17 @@
   "triage": {
     "events": { "issues": ["opened", "labeled", "reopened", "edited"] },
     "ops": ["comment", "addLabels", "removeLabel"],
-    "labels": ["^kind:", "^area:", "^priority:", "^severity:", "^needs-spec$", "^needs-plan$"]
+    "labels": ["^kind:bug$", "^kind:systems$", "^kind:chore$", "^needs-spec$"]
   },
-  "vocabulary": { "owned": ["kind:bug", "kind:systems", "kind:chore", "kind:content", "kind:story", "needs-spec"] },
+  "vocabulary": {
+    "kinds": ["bug", "systems", "chore"],
+    "unsupportedKinds": ["content", "story"],
+    "addable": ["kind:bug", "kind:systems", "kind:chore", "needs-spec"],
+    "owned": ["kind:bug", "kind:systems", "kind:chore", "kind:content", "kind:story", "needs-spec"]
+  },
   "pilot": { "enabled": false, "ops": [] },
   "unsupportedAgents": ["content-builder", "story-writer", "originality-reviewer", "perf-sentinel", "playtest-analyst", "release-captain", "verify"],
   "unsupportedDispatch": ["unreal.reported", "verify.requested", "playtest.*"],
-  "unsupportedKinds": ["content", "story"],
   "commands": {
     "local": ["trace", "scope", "escape", "infra"],
     "triage": ["route", "run", "apply", "finalize", "finish"],

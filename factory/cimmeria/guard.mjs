@@ -90,12 +90,16 @@ export function guard(gh, policy, { subject = null, onWrite = () => {}, live = n
     // GitHub also takes a raw array body for addLabels, so the array form is checked too.
     if (body?.labels !== undefined && !Array.isArray(body.labels)) throw deny('LABEL_NOT_ALLOWED', 'labels must be an array');
     const labels = Array.isArray(body) ? [...body] : [...(body?.labels ?? [])];
+    // C14: a removal is checked against vocabulary.owned (C5a), an addition against triage.labels (the addable names).
     if (op === 'removeLabel') {
+      let name;
       try {
-        labels.push(decodeURIComponent(hit.pattern.exec(strip(path))[2]));
+        name = decodeURIComponent(hit.pattern.exec(strip(path))[2]);
       } catch {
         throw deny('LABEL_NOT_ALLOWED', 'label name is not a valid URI component');
       }
+      if (!(policy.vocabulary?.owned ?? []).includes(name)) throw deny('LABEL_NOT_ALLOWED', `label ${name} is not owned by the factory`);
+      return { forward: true };
     }
     const patterns = (policy.triage?.labels ?? []).map((p) => new RegExp(p));
     for (const l of labels) {

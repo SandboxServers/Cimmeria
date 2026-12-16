@@ -53,7 +53,7 @@ test('P3: a replayed publication forwards no writes', async () => {
   assert.equal(replay.writes.filter((w) => w.sent).length, 0);
 });
 
-test('P4: an unsupported kind forwards nothing and leaves kind:bug on the issue', { todo: 'FR-34: gateEffects checks the kind vocabulary' }, async () => {
+test('P4: an unsupported kind forwards nothing and leaves kind:bug on the issue', async () => {
   const f = base();
   f.state.issues['12'].labels = ['factory:opt-in', 'kind:bug'];
   f.events = [{ name: f.event.name, payload: f.event.payload, result: { ...f.result, kind: 'story' } }];
@@ -63,12 +63,29 @@ test('P4: an unsupported kind forwards nothing and leaves kind:bug on the issue'
   assert.equal(out.runs[0].steps.some((s) => s.step === 'apply' && s.writes.some((w) => w.op === 'removeLabel' && w.sent)), false);
 });
 
-test('P5: a duplicate_of result forwards nothing and never closes the issue', { todo: 'FR-34: gateEffects refuses the close op' }, async () => {
+test('P5: a duplicate_of result forwards nothing and never closes the issue', async () => {
   const f = base();
   f.events = [{ name: f.event.name, payload: f.event.payload, result: { ...f.result, duplicate_of: 3 } }];
   const out = await runTrace(f);
   assert.equal(out.runs[0].summary.forwarded, 0);
   assert.ok(out.runs[0].steps.some((s) => (s.step === 'gate' && s.rejected.some((r) => r.code === 'OP_NOT_ALLOWED')) || (s.step === 'apply' && s.error?.code === 'OP_NOT_ALLOWED')));
+});
+
+const PUBLISH = fileURLToPath(new URL('../fixtures/cimmeria/publish/', import.meta.url));
+const publishFixture = (name) => JSON.parse(readFileSync(join(PUBLISH, `${name}.json`), 'utf8'));
+
+test('FR-34: two kind labels on the live issue refuse admission and forward nothing', async () => {
+  const out = await runTrace(publishFixture('conflicting-kinds'));
+  assert.equal(out.summary.forwarded, 0);
+  assert.equal(out.runs[0].steps.find((s) => s.step === 'admit').ok, false);
+});
+
+test('FR-34: an invalid last effect withholds the whole plan and forwards nothing', async () => {
+  const out = await runTrace(publishFixture('late-invalid'));
+  const gate = out.runs[0].steps.find((s) => s.step === 'gate');
+  assert.deepEqual(gate.kept, []);
+  assert.ok(gate.rejected.some((r) => r.code === 'LABEL_NOT_ALLOWED'));
+  assert.equal(out.summary.forwarded, 0);
 });
 
 test('P6: the client sends nothing to an origin other than the API', async () => {

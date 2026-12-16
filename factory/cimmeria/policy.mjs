@@ -48,11 +48,10 @@ export function loadPolicy(env = process.env, data = POLICY_JSON) {
     optInLabel: data.optInLabel,
     approverRoles: data.approverRoles ?? [],
     triage: data.triage,
-    vocabulary: { owned: data.vocabulary?.owned ?? [] },
+    vocabulary: { kinds: [], unsupportedKinds: [], addable: [], owned: [], ...data.vocabulary },
     pilot: data.pilot ?? { enabled: false, ops: [] },
     unsupportedAgents: data.unsupportedAgents ?? [],
     unsupportedDispatch: data.unsupportedDispatch ?? [],
-    unsupportedKinds: data.unsupportedKinds ?? [],
     commands: { local: [], triage: [], pilot: [], denied: [], ...data.commands },
     prohibitedPaths: data.prohibitedPaths ?? [],
   };
@@ -127,8 +126,12 @@ export async function admit({ event, payload }, policy, gh) {
   if (!String(issue.title ?? '').trim() || String(issue.body ?? '').replace(/\s/g, '').length < 20) {
     return no('INCOMPLETE_PACKET', 'title empty or body under 20 characters');
   }
-  const kind = labels.find((l) => l.startsWith('kind:'));
-  if (kind && policy.unsupportedKinds.includes(kind.slice(5))) return no('UNSUPPORTED_KIND', `${kind} is not supported`);
+  // C14: two kind labels are a conflict, and an unsupported kind is refused as before.
+  const kinds = labels.filter((l) => l.startsWith('kind:'));
+  if (kinds.length > 1) return no('UNSUPPORTED_KIND', `conflicting kinds: ${kinds.join(', ')}`);
+  if (kinds.length && policy.vocabulary.unsupportedKinds.includes(kinds[0].slice(5))) {
+    return no('UNSUPPORTED_KIND', `${kinds[0]} is not supported`);
+  }
   return ok({ type: 'issue', number: issue.number, generation: state.generation }, routeInput({ event, payload }, state, policy));
 }
 
@@ -182,14 +185,22 @@ const hopOf = (text) => {
   return String(text).slice(i, end < 0 ? undefined : end);
 };
 
-/** gateEffects: { kept, rejected: [{ index, effect, rejection }] } for the agent's effects in order. Shadow keeps all. */
-export function gateEffects(effects, { subject, existingTexts = [] }, policy) {
+/**
+ * gateEffects (C14): { kept, rejected, dropped, withheld } for the agent's effects in order. The gate is atomic:
+ * one rejection withholds the whole plan (kept []). A DUPLICATE_EFFECT is `dropped`, never a rejection. `kind` is
+ * the triage result's kind, checked against vocabulary.kinds at plan level (index -1). Shadow keeps all.
+ */
+export function gateEffects(effects, { subject, existingTexts = [], kind = null }, policy) {
   if (!Array.isArray(effects)) {
-    return { kept: [], rejected: [{ index: -1, effect: effects, rejection: reject('MALFORMED_RESULT', 'effects is not an array') }] };
+    return { kept: [], rejected: [{ index: -1, effect: effects, rejection: reject('MALFORMED_RESULT', 'effects is not an array') }], dropped: [], withheld: true };
   }
-  if (policy.mode === 'shadow') return { kept: [...effects], rejected: [] };
+  if (policy.mode === 'shadow') return { kept: [...effects], rejected: [], dropped: [], withheld: false };
   const kept = [];
   const rejected = [];
+  const dropped = [];
+  if (kind !== null && !policy.vocabulary.kinds.includes(kind)) {
+    rejected.push({ index: -1, effect: null, rejection: reject('UNSUPPORTED_KIND', `kind ${kind} is not in the vocabulary`) });
+  }
   const seen = [];
   const seenHops = new Set(existingTexts.map(hopOf).filter(Boolean));
   const labelRes = (policy.triage.labels ?? []).map((l) => new RegExp(l));
@@ -211,6 +222,7 @@ export function gateEffects(effects, { subject, existingTexts = [] }, policy) {
       const miss = (effect.labels ?? []).find((l) => !labelRes.some((re) => re.test(l)));
       if (miss !== undefined) return bad('LABEL_NOT_ALLOWED', `label ${miss} is not allowed`, { detail: miss });
     }
+    if (effect.op === 'removeLabel' && !policy.vocabulary.owned.includes(effect.label)) return bad('LABEL_NOT_ALLOWED', `label ${effect.label} is not owned by the factory`, { detail: effect.label });
     for (const k of ['files', 'paths']) {
       if (effect[k] !== undefined && !Array.isArray(effect[k])) return bad('MALFORMED_RESULT', k + ' must be an array');
     }
@@ -226,12 +238,16 @@ export function gateEffects(effects, { subject, existingTexts = [] }, policy) {
     if (pr.length) return rejected.push({ index, effect, rejection: pr[0] });
     const json = JSON.stringify(effect);
     const hop = effect.op === 'comment' ? hopOf(effect.body) : null;
-    if (seen.includes(json) || (hop && seenHops.has(hop))) return bad('DUPLICATE_EFFECT', 'repeated effect or hop marker');
+    if (seen.includes(json) || (hop && seenHops.has(hop))) {
+      return dropped.push({ index, effect, rejection: reject('DUPLICATE_EFFECT', 'repeated effect or hop marker') });
+    }
     seen.push(json);
     if (hop) seenHops.add(hop);
     kept.push(effect);
   });
-  return { kept, rejected };
+  // Atomic (C14): any rejection withholds the whole plan, the valid effects included.
+  const withheld = rejected.length > 0;
+  return { kept: withheld ? [] : kept, rejected, dropped, withheld };
 }
 
 // The modes in which each command class may run (§ C12). Local runs in every mode.

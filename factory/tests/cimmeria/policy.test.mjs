@@ -162,11 +162,14 @@ test('triage gateEffects', () => {
   assert.equal(codeOf({ op: 'comment', body: 'x' }), 'OP_NOT_ALLOWED');
   assert.equal(codeOf({ op: 'comment', issue: 7, pr: 99, body: 'x' }), 'OP_NOT_ALLOWED');
   const hop = '<!-- cimmeria-factory:hop=2 -->';
-  assert.equal(codeOf({ op: 'comment', issue: 7, body: `a ${hop}` }, [`old ${hop}`]), 'DUPLICATE_EFFECT');
+  const hopDup = g([{ op: 'comment', issue: 7, body: `a ${hop}` }], [`old ${hop}`]);
+  assert.equal(hopDup.dropped[0].rejection.code, 'DUPLICATE_EFFECT');
+  assert.deepEqual(hopDup.rejected, []);
   const dup = g([{ op: 'comment', issue: 7, body: 'same' }, { op: 'comment', issue: 7, body: 'same' }]);
   assert.equal(dup.kept.length, 1);
-  assert.equal(dup.rejected[0].index, 1);
-  assert.equal(dup.rejected[0].rejection.code, 'DUPLICATE_EFFECT');
+  assert.equal(dup.dropped[0].index, 1);
+  assert.equal(dup.dropped[0].rejection.code, 'DUPLICATE_EFFECT');
+  assert.deepEqual(dup.rejected, []);
   assert.equal(codeOf({ op: 'comment', issue: 7, body: 'x', files: ['factory/a.mjs'] }), 'PROHIBITED_PATH');
 });
 
@@ -187,8 +190,41 @@ test('malformed agent effects are rejected without throwing', () => {
 test('pilot gateEffects allows only the pilot ops', () => {
   const p = loadPolicy({ FACTORY_MODE: 'pilot', FACTORY_BOT_LOGIN: 'fac-bot' }, { ...loadPolicy({}), pilot: { enabled: true, ops: ['comment'] } });
   const r = gateEffects([{ op: 'comment', issue: 7, body: 'hi' }, { op: 'addLabels', issue: 7, labels: ['kind:bug'] }], { subject: { number: 7 } }, p);
-  assert.equal(r.kept.length, 1);
+  assert.deepEqual(r.kept, []);
+  assert.equal(r.withheld, true);
   assert.equal(r.rejected[0].rejection.code, 'OP_NOT_ALLOWED');
+});
+
+test('C14: input kinds, result kinds and the addable labels', async () => {
+  const two = gh({ live: issue({ labels: [{ name: 'factory:opt-in' }, { name: 'kind:bug' }, { name: 'kind:chore' }] }) });
+  assert.equal(await code(ev(), pol(), two), 'UNSUPPORTED_KIND');
+  const story = gh({ live: issue({ labels: [{ name: 'factory:opt-in' }, { name: 'kind:story' }] }) });
+  assert.equal(await code(ev(), pol(), story), 'UNSUPPORTED_KIND');
+  for (const kind of ['story', 'content']) {
+    const r = gateEffects([{ op: 'comment', issue: 7, body: 'hi' }], { subject: { number: 7 }, kind }, pol());
+    assert.equal(r.rejected[0].rejection.code, 'UNSUPPORTED_KIND');
+    assert.deepEqual(r.kept, []);
+  }
+  assert.equal(gateEffects([{ op: 'comment', issue: 7, body: 'hi' }], { subject: { number: 7 }, kind: 'bug' }, pol()).kept.length, 1);
+  const addable = ['kind:bug', 'kind:systems', 'kind:chore', 'needs-spec'];
+  for (const l of addable) assert.equal(gateEffects([{ op: 'addLabels', issue: 7, labels: [l] }], { subject: { number: 7 } }, pol()).kept.length, 1, l);
+  for (const l of ['kind:content', 'kind:story', 'area:x', 'factory:ready']) {
+    assert.equal(gateEffects([{ op: 'addLabels', issue: 7, labels: [l] }], { subject: { number: 7 } }, pol()).rejected[0].rejection.code, 'LABEL_NOT_ALLOWED', l);
+  }
+});
+
+test('C14: the gate is atomic: one rejection withholds the whole plan, even when the invalid effect is last', () => {
+  const subject = { number: 7 };
+  const r = gateEffects([{ op: 'comment', issue: 7, body: 'hi' }, { op: 'addLabels', issue: 7, labels: ['area:x'] }], { subject }, pol());
+  assert.equal(r.rejected[0].rejection.code, 'LABEL_NOT_ALLOWED');
+  assert.deepEqual(r.kept, []);
+  assert.equal(r.withheld, true);
+  const last = gateEffects([{ op: 'comment', issue: 7, body: 'a' }, { op: 'comment', issue: 7, body: 'b' }, { op: 'close', issue: 7 }], { subject }, pol());
+  assert.deepEqual(last.kept, []);
+  assert.equal(last.rejected[0].index, 2);
+  assert.equal(last.withheld, true);
+  const clean = gateEffects([{ op: 'comment', issue: 7, body: 'a' }], { subject }, pol());
+  assert.equal(clean.withheld, false);
 });
 
 test('latest labeled event decides the approver', async () => {
@@ -204,6 +240,7 @@ test('shadow keeps everything', () => {
   const r = gateEffects(effects, { subject: { number: 7 } }, pol({ FACTORY_MODE: 'shadow' }));
   assert.equal(r.kept.length, 2);
   assert.deepEqual(r.rejected, []);
+  assert.equal(r.withheld, false);
 });
 
 test('enforceEntry denies commands in every mode', () => {
@@ -213,4 +250,25 @@ test('enforceEntry denies commands in every mode', () => {
     assert.deepEqual(enforceEntry('trace', p), { proceed: true });
     assert.equal(enforceEntry('status', p).rejection.code, 'UNSUPPORTED_COMMAND');
   }
+});
+test('FR-34 N1: the gate refuses a removeLabel that the factory does not own, withholding the whole plan', () => {
+  const subject = { number: 7 };
+  for (const l of ['area:x', 'blocker']) {
+    const r = gateEffects([{ op: 'comment', issue: 7, body: 'hi' }, { op: 'removeLabel', issue: 7, label: l }], { subject }, pol());
+    assert.equal(r.rejected[0].rejection.code, 'LABEL_NOT_ALLOWED', l);
+    assert.deepEqual(r.kept, []);
+    assert.equal(r.withheld, true);
+  }
+  assert.equal(gateEffects([{ op: 'removeLabel', issue: 7, label: 'kind:content' }], { subject }, pol()).kept.length, 1);
+});
+
+test('FR-34 D1: blocker is not addable in triage (four names, D-FR25)', () => {
+  const r = gateEffects([{ op: 'addLabels', issue: 7, labels: ['blocker'] }], { subject: { number: 7 } }, pol());
+  assert.equal(r.rejected[0].rejection.code, 'LABEL_NOT_ALLOWED');
+  assert.deepEqual(r.kept, []);
+});
+
+test('FR-34 D3: triage.labels and vocabulary.addable cannot drift apart', () => {
+  const p = pol();
+  assert.deepEqual(p.triage.labels, p.vocabulary.addable.map((l) => '^' + l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'));
 });
