@@ -100,6 +100,11 @@ test('a labeled event with no visible generation is UNAUTHORIZED_APPROVAL', asyn
   assert.equal(await code(ev(), pol(), gh({ events: unlabeled })), 'UNAUTHORIZED_APPROVAL');
 });
 
+test('a failed live issue read is UNAUTHORIZED_APPROVAL even when the payload carries no label', async () => {
+  const g = { ...gh(), req: async () => { throw new Error('boom'); } };
+  assert.equal(await code(ev({ issue: issue({ labels: [] }) }), pol(), g), 'UNAUTHORIZED_APPROVAL');
+});
+
 test('a failed comment lookup is UNAUTHORIZED_APPROVAL, not a throw', async () => {
   const g = gh();
   const noComments = { ...g, paged: async (path) => { if (path.endsWith('/comments')) throw new Error('boom'); return g.paged(path); } };
