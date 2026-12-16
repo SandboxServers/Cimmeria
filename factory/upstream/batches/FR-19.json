@@ -98,7 +98,7 @@
         },
         {
           "from": "const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');",
-          "to": "const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');\nconst briefBody = '## Design brief\\n\\nGoal: intercept.\\n';\nconst planBody = '## Module plan\\n\\nSkidMovement.\\n';\nconst acc = (id, body) => ({ id, author: 'Cadacious', body, sha256: sha256(body), text: body });",
+          "to": "const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');\nconst briefBody = '## Design brief\\n\\nGoal: intercept.\\n';\nconst planBody = '## Module plan\\n\\nSkidMovement.\\n';\nconst acc = (id, body) => ({ id, author: 'fixture-maintainer', body, sha256: sha256(body), text: body });",
           "why": "Move briefBody, planBody and acc from the body to the header, so both split parts load them (the amendments-2 cases use them)"
         }
       ],
