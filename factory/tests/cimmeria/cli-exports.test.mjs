@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import * as cli from '../../cli.mjs';
 import { ghClient, setClientFactory } from '../../commands/shared.mjs';
 
@@ -31,9 +32,32 @@ test('setClientFactory swaps what ghClient() returns, and null restores the defa
 
 test('every command module imports the seam symbols it calls', () => {
   const dir = new URL('../../', import.meta.url);
-  for (const file of ['cli.mjs', 'commands/route.mjs', 'commands/run.mjs']) {
+  for (const file of ['cli.mjs', ...['route', 'run', 'apply', 'record', 'branch', 'misc', 'republish', 'infra-escape'].map((m) => `commands/${m}.mjs`)]) {
     const src = readFileSync(new URL(file, dir), 'utf8');
     if (!/\bghClient\(/.test(src)) continue;
     assert.match(src, /^import \{[^}]*\bghClient\b[^}]*\} from '(\.\/commands|\.)\/shared\.mjs';$/m, `${file} calls ghClient() without importing it`);
   }
+});
+
+// The donor's COMMANDS keys minus the 4 capture-* commands the factory drops.
+const COMMAND_KEYS = [
+  'escape', 'route', 'decompose', 'republish', 'run', 'apply', 'checkpoint', 'checkpoint-resolve', 'checkpoint-pointer',
+  'bundle', 'push', 'dispatch', 'labels', 'scope', 'scorecard', 'finalize', 'finish', 'ready', 'dependency-probe',
+  'reconcile', 'infra',
+];
+
+test('COMMANDS has exactly the donor keys minus the capture-* commands', () => {
+  assert.deepEqual(Object.keys(cli.COMMANDS).sort(), [...COMMAND_KEYS].sort());
+  assert.ok(!Object.keys(cli.COMMANDS).some((k) => k.startsWith('capture-')));
+});
+
+test('an unknown subcommand exits non-zero', () => {
+  const r = spawnSync(process.execPath, ['--import', './factory/tests/setup.mjs', 'factory/cli.mjs', 'nosuch'], { encoding: 'utf8' });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /usage: factory\/cli\.mjs/);
+});
+
+test('--commands lists the subcommand names, one per line', () => {
+  const out = execFileSync(process.execPath, ['--import', './factory/tests/setup.mjs', 'factory/cli.mjs', '--commands'], { encoding: 'utf8' });
+  assert.deepEqual(out.trim().split('\n').sort(), [...COMMAND_KEYS].sort());
 });

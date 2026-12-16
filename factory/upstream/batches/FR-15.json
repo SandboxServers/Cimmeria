@@ -13,7 +13,13 @@
         "factory/commands/shared.mjs",
         "factory/commands/route-context.mjs",
         "factory/commands/route.mjs",
-        "factory/commands/run.mjs"
+        "factory/commands/run.mjs",
+        "factory/commands/apply.mjs",
+        "factory/commands/record.mjs",
+        "factory/commands/branch.mjs",
+        "factory/commands/misc.mjs",
+        "factory/commands/republish.mjs",
+        "factory/commands/infra-escape.mjs"
       ],
       "local": [
         "L3"
@@ -60,13 +66,91 @@
       "localWhy": {
         "L3": "split over the 700-line cap; client() behind ghClient()"
       }
+    },
+    "factory/commands/apply.mjs": {
+      "local": [
+        "L3"
+      ],
+      "localWhy": {
+        "L3": "split over the 700-line cap; client() behind ghClient()"
+      }
+    },
+    "factory/commands/record.mjs": {
+      "local": [
+        "L3"
+      ],
+      "localWhy": {
+        "L3": "split over the 700-line cap; client() behind ghClient()"
+      }
+    },
+    "factory/commands/branch.mjs": {
+      "local": [
+        "L3"
+      ],
+      "localWhy": {
+        "L3": "split over the 700-line cap; client() behind ghClient()"
+      }
+    },
+    "factory/commands/misc.mjs": {
+      "local": [
+        "L3"
+      ],
+      "localWhy": {
+        "L3": "split over the 700-line cap; client() behind ghClient()"
+      }
+    },
+    "factory/commands/republish.mjs": {
+      "local": [
+        "L3"
+      ],
+      "localWhy": {
+        "L3": "split over the 700-line cap; client() behind ghClient()"
+      }
+    },
+    "factory/commands/infra-escape.mjs": {
+      "local": [
+        "L3"
+      ],
+      "localWhy": {
+        "L3": "split over the 700-line cap; client() behind ghClient()"
+      }
     }
   },
   "hashes": {
     "factory/cli.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
-      "dest": "809064a313a5c871ef58a16908b0af71485a777f24084592df0f405278c106f5",
+      "dest": "fee54eaa677e6cfd7340623bae1906cb0fa23dbd71693adf02310a6344e2e252",
       "base": "9450f373228f1ce13fca654ae2f2815bd4f4d0461498103054afca72cc038bd6"
+    },
+    "factory/commands/apply.mjs": {
+      "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
+      "base": "4ffc6cb2b6750713c99720e0b54cd9915b6a1ab15c58e024e29729380c9adf31",
+      "dest": "4ffc6cb2b6750713c99720e0b54cd9915b6a1ab15c58e024e29729380c9adf31"
+    },
+    "factory/commands/branch.mjs": {
+      "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
+      "base": "0eff32e320857e737f5d813ff00394c7160fbbe45c088e4494a47e9a10a84b14",
+      "dest": "0eff32e320857e737f5d813ff00394c7160fbbe45c088e4494a47e9a10a84b14"
+    },
+    "factory/commands/infra-escape.mjs": {
+      "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
+      "base": "bae9d86ed9bce241f27649aa216f05ce98eb9230dc81c56b809abe5180541520",
+      "dest": "bae9d86ed9bce241f27649aa216f05ce98eb9230dc81c56b809abe5180541520"
+    },
+    "factory/commands/misc.mjs": {
+      "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
+      "base": "e688c94328f6dd6fb6bde10f3e7bcd5f727c8cf7128137047aef2ebbf8be6c0b",
+      "dest": "e688c94328f6dd6fb6bde10f3e7bcd5f727c8cf7128137047aef2ebbf8be6c0b"
+    },
+    "factory/commands/record.mjs": {
+      "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
+      "base": "72e90c9dea323c0eba5d27e12d7f9999e7f89ff013ad04d8356f69def32167ab",
+      "dest": "72e90c9dea323c0eba5d27e12d7f9999e7f89ff013ad04d8356f69def32167ab"
+    },
+    "factory/commands/republish.mjs": {
+      "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
+      "base": "ef9064a24270916e1c4924048e3ea50e1c171272f69aa6c91caa29ae2c4bd75f",
+      "dest": "ef9064a24270916e1c4924048e3ea50e1c171272f69aa6c91caa29ae2c4bd75f"
     },
     "factory/commands/route-context.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
@@ -86,7 +170,7 @@
     "factory/commands/shared.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "56aae8e3e238cde1e8ed87bd91faa88fc2fb3a78a538598da0b002c05b25c496",
-      "dest": "56aae8e3e238cde1e8ed87bd91faa88fc2fb3a78a538598da0b002c05b25c496"
+      "dest": "96b84886c1199e23251cb7b8c74733559af35aa31607ae8232f201144a24c998"
     }
   },
   "exports": {
@@ -121,6 +205,48 @@
       "staleReason",
       "storeRoundRecord",
       "telemetry"
+    ],
+    "factory/commands/apply.mjs": [
+      "applyAudit",
+      "applyVerify",
+      "closeDocsDuplicates",
+      "cmdApply",
+      "dispatchAudit",
+      "docsOpened",
+      "recordPackage",
+      "reviewScope",
+      "roundRecordEffects",
+      "runReviewMode",
+      "scorecard",
+      "snapshotThreads",
+      "storeRoundRecord"
+    ],
+    "factory/commands/branch.mjs": [
+      "cmdBundle",
+      "cmdDispatch",
+      "cmdLabels",
+      "cmdPush",
+      "pushBundle"
+    ],
+    "factory/commands/infra-escape.mjs": [
+      "cmdEscape",
+      "cmdInfra"
+    ],
+    "factory/commands/misc.mjs": [
+      "cmdDependencyProbe",
+      "cmdReady",
+      "cmdReconcile",
+      "cmdScope"
+    ],
+    "factory/commands/record.mjs": [
+      "cmdCheckpoint",
+      "cmdCheckpointPointer",
+      "cmdCheckpointResolve",
+      "cmdFinalize",
+      "cmdScorecard"
+    ],
+    "factory/commands/republish.mjs": [
+      "cmdRepublish"
     ],
     "factory/commands/route-context.mjs": [
       "amendmentsFor",

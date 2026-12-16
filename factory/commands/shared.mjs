@@ -85,3 +85,16 @@ export const recordingFailures = (step, fn) => async (a) => {
   try { return await fn(a); }
   catch (e) { recordFailure(a, step, e); throw e; }
 };
+
+export const readIfExists = (f) => (existsSync(f) ? readJson(f) : null);
+
+/** Add fields to out/run.json when it exists, so the finalizer can name what landed or was dropped. Never throws. */
+export function mergeRunJson(outDir, fields) {
+  try {
+    const f = join(outDir, 'run.json');
+    if (existsSync(f)) writeFileSync(f, JSON.stringify({ ...readJson(f), ...fields }, null, 2));
+  } catch (e) { console.error(`run.json not updated: ${e.message}`); }
+}
+
+/** The short reason a checkpoint step gives in its log line: the first line of the message, capped. */
+export const briefReason = (e) => String(e?.message ?? e).split('\n')[0].slice(0, 200);
