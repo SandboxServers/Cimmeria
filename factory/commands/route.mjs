@@ -11,7 +11,7 @@ import { gatherMergeOnly, ORIGINALITY_TOUCHED } from '../lib/merge-only-gh.mjs';
 import { decompose, blockersOf } from '../lib/decompose.mjs';
 import { packageMarkerOf } from '../lib/packages.mjs';
 import { startBody } from '../lib/progress.mjs';
-import { ghClient, setOutput, summary, readJson, runUrlOf } from './shared.mjs';
+import { ghClient, setOutput, summary, readJson, runUrlOf, gateRoute } from './shared.mjs';
 import { dispatchPrNumber, infraRetryPr, closeHooks, needsDocsFacts, docsFacts, prDependencyContext, sameFailureComment, openNits, settleSweep, amendmentsFor, restAssociation, noticePosted, routeComment, issueInfo, prInfo } from './route-context.mjs';
 
 export async function cmdRoute(a) {
@@ -78,6 +78,9 @@ export async function cmdRoute(a) {
       decision = route(event, payload, { files, pr, issue, spec, pinned, amend, nits, docs, ...depCtx, mergeOnly: { error: `the carried statuses could not be written (${err.message})` } });
     }
   }
+  // Cimmeria policy (L4): narrow the decision to what the mode enables before any write below.
+  decision = gateRoute(decision);
+  if (!decision) { setOutput('wake', []); setOutput('count', '0'); return; }
   if (decision.reviewNote) summary(decision.reviewNote);
   // A new head, a closed PR or a failed CI run: the PR is no longer ready for review until the ready check says so again.
   if (decision.readyOff && gh) {

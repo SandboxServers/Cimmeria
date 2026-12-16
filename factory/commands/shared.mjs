@@ -5,11 +5,35 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { dirname, join, resolve } from 'node:path';
 import { failureRecord } from '../lib/recorded.mjs';
+import { loadPolicy, PolicyRejection } from '../cimmeria/policy.mjs';
+import { guard } from '../cimmeria/guard.mjs';
 
 // The seam tests use to hand every command a fake GitHub client. Every `client()` call goes through ghClient().
-let factory = () => client();
-export function setClientFactory(fn) { factory = fn || (() => client()); }
-export function ghClient() { return factory(); }
+let factory = null;
+export function setClientFactory(fn) { factory = fn || null; }
+
+// The issue or PR the run acts on, set by the CLI entry after admit() (C5): the guard checks writes against it.
+let subject = null;
+export const setSubject = (s) => { subject = s; };
+export const currentSubject = () => subject;
+// One line per write, never the body: the log must not carry issue text.
+const logWrite = ({ op, method, path, sent }) => console.error(`::notice::factory write ${op} ${method} ${path} sent=${sent}`);
+
+/**
+ * The only caller of client(). Mode off throws MODE_OFF before client() runs, so no token is read and
+ * nothing touches the network; otherwise every write goes through the guard (C5, D-FR8).
+ */
+export function ghClient() {
+  if (factory) return factory();
+  const policy = loadPolicy();
+  if (policy.mode === 'off') throw new PolicyRejection({ code: 'MODE_OFF', reason: 'factory mode is off' });
+  return guard(client(), policy, { subject: currentSubject(), onWrite: logWrite });
+}
+
+// The entry's policy gate on a route decision (C4, FR-22): runs before route writes anything. Identity when unset.
+let routeGateFn = null;
+export function setRouteGate(fn) { routeGateFn = fn || null; }
+export const gateRoute = (decision) => (routeGateFn ? routeGateFn(decision) : decision);
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export function args(argv) {

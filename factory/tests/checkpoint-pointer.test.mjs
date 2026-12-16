@@ -312,7 +312,7 @@ function runCli(args, { cwd, runId = '' } = {}) {
   return new Promise((done) => {
     const p = spawn(process.execPath, [join(REAL, 'factory', 'cli.mjs'), ...args], {
       cwd,
-      env: { ...process.env, FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'x', GITHUB_REPOSITORY: 'o/r', GITHUB_API_URL: apiUrl, GITHUB_RUN_ID: runId, GITHUB_STEP_SUMMARY: '' },
+      env: { ...process.env, FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'x', GITHUB_REPOSITORY: 'o/r', GITHUB_API_URL: apiUrl, GITHUB_RUN_ID: runId, GITHUB_STEP_SUMMARY: '' },
     });
     let out = ''; let err = '';
     p.stdout.on('data', (d) => { out += d; });
@@ -345,7 +345,7 @@ test('checkpoint-pointer with no manifest says so and writes nothing', async () 
   assert.deepEqual(requests, []);
 });
 
-test('checkpoint-resolve writes its resolution file with reads only, and no label, comment or dispatch', async () => {
+test('checkpoint-resolve writes its resolution file with reads only, and no label, comment or dispatch', { skip: 'L4: checkpoint-resolve is a denied command (UNSUPPORTED_COMMAND)' }, async () => {
   const out = tmp('ckpt-cli-res-');
   api = { comments: [{ id: 7003, body: 'hello', user: { login: 'mallory', type: 'User' }, created_at: '2026-12-01T00:00:00Z' }] };
   requests = [];

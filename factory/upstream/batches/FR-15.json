@@ -29,18 +29,22 @@
   "overrides": {
     "factory/cli.mjs": {
       "local": [
-        "L3"
+        "L3",
+        "L4"
       ],
       "localWhy": {
-        "L3": "split over the 700-line cap; client() behind ghClient()"
+        "L3": "split over the 700-line cap; client() behind ghClient()",
+        "L4": "policy wiring: ghClient() loads the policy, throws MODE_OFF before client() and wraps the client in the guard; cmdRoute gates its decision through the entry's route gate (filterWake, decompose pilot-only) before any write; the cli.mjs entry runs runEntry (enforceEntry, mode-off route, admit, route gate) and registers trace (FR-22)"
       }
     },
     "factory/commands/shared.mjs": {
       "local": [
-        "L3"
+        "L3",
+        "L4"
       ],
       "localWhy": {
-        "L3": "split over the 700-line cap; client() behind ghClient()"
+        "L3": "split over the 700-line cap; client() behind ghClient()",
+        "L4": "policy wiring: ghClient() loads the policy, throws MODE_OFF before client() and wraps the client in the guard; cmdRoute gates its decision through the entry's route gate (filterWake, decompose pilot-only) before any write; the cli.mjs entry runs runEntry (enforceEntry, mode-off route, admit, route gate) and registers trace (FR-22)"
       }
     },
     "factory/commands/route-context.mjs": {
@@ -53,10 +57,12 @@
     },
     "factory/commands/route.mjs": {
       "local": [
-        "L3"
+        "L3",
+        "L4"
       ],
       "localWhy": {
-        "L3": "split over the 700-line cap; client() behind ghClient()"
+        "L3": "split over the 700-line cap; client() behind ghClient()",
+        "L4": "policy wiring: ghClient() loads the policy, throws MODE_OFF before client() and wraps the client in the guard; cmdRoute gates its decision through the entry's route gate (filterWake, decompose pilot-only) before any write; the cli.mjs entry runs runEntry (enforceEntry, mode-off route, admit, route gate) and registers trace (FR-22)"
       }
     },
     "factory/commands/run.mjs": {
@@ -119,7 +125,7 @@
   "hashes": {
     "factory/cli.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
-      "dest": "fee54eaa677e6cfd7340623bae1906cb0fa23dbd71693adf02310a6344e2e252",
+      "dest": "6f816b69f576e7b5431b725325cf3ca5271b6c4276e4d9f2858f5aea34af393f",
       "base": "9450f373228f1ce13fca654ae2f2815bd4f4d0461498103054afca72cc038bd6"
     },
     "factory/commands/apply.mjs": {
@@ -160,7 +166,7 @@
     "factory/commands/route.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "ef12877e0c0cd12ecbd598af60d5e06ab42c5fb9ebb5f995695fead2c3568511",
-      "dest": "08fabb4c1708a4735474d8618a8640f58a4cbef8c78f775f84056fe2bacfd0c4"
+      "dest": "1cd162e50549bb54d0ff26042ff5203cd02a447088dc8cff06344cfebe3ad81a"
     },
     "factory/commands/run.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
@@ -170,7 +176,7 @@
     "factory/commands/shared.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "56aae8e3e238cde1e8ed87bd91faa88fc2fb3a78a538598da0b002c05b25c496",
-      "dest": "96b84886c1199e23251cb7b8c74733559af35aa31607ae8232f201144a24c998"
+      "dest": "d7d1849ae7e9a878b8971d4d4663d180f6e9dc2bae6cc9fb258245642b5b75a3"
     }
   },
   "exports": {
