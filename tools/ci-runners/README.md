@@ -206,6 +206,7 @@ Who can run code here:
   doesn't change `runs-on`.
 - **Dependabot PRs:** routed to GitHub-hosted runners (`github.actor ==
   'dependabot[bot]'`), because they exist to bring in new third-party code.
+- **factory/* branches:** PRs from `factory/*` branches run on GitHub-hosted runners; their code reaches the colo runners only in the merge queue.
 
 Runner state persists between jobs (work tree, cargo registry, dind images, the
 container's writable layer), so a bad job can leave something behind for later ones.

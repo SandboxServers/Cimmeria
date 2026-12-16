@@ -48,11 +48,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Both jobs run on the self-hosted `cimmeria-windows` pool (node3,
-# tools/ci-runners/README.md "Windows pool"). Fork and Dependabot PRs, and every run
+# tools/ci-runners/README.md "Windows pool"). Fork, Dependabot and factory-branch PRs, and every run
 # while the repository variable CI_WINDOWS_RUNNER is `hosted`, use windows-latest.
 jobs:
   runtime-probe:
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
     timeout-minutes: 30
     defaults:
       run:
@@ -103,7 +103,7 @@ jobs:
 
   local-lab-tools:
     # Development UAT only: these never enter the player launcher bundle.
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
     timeout-minutes: 30
     defaults:
       run:

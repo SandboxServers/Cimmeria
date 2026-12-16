@@ -68,7 +68,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Windows jobs run on the self-hosted `cimmeria-windows` pool (node3,
-# tools/ci-runners/README.md "Windows pool"). Fork and Dependabot PRs, and every run
+# tools/ci-runners/README.md "Windows pool"). Fork, Dependabot and factory-branch PRs, and every run
 # while the repository variable CI_WINDOWS_RUNNER is `hosted`, use windows-latest.
 jobs:
   native-engine:
@@ -81,7 +81,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [macos-latest, windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.os != 'windows-latest' && matrix.os || ((github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows') }}
+    runs-on: ${{ matrix.os != 'windows-latest' && matrix.os || ((github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows') }}
     timeout-minutes: 30
     env:
       CARGO_PROFILE_DEV_DEBUG: 0
@@ -172,7 +172,7 @@ jobs:
   # with their list's digest, to release-dry-run-mac-pieces.
   release-dry-run:
     name: desktop release build dry run (Windows)
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
     timeout-minutes: 60
     defaults:
       run:
@@ -256,7 +256,7 @@ jobs:
   release-dry-run-feed:
     name: desktop release build dry run (updater feed)
     needs: [release-dry-run, release-dry-run-arm64]
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
     timeout-minutes: 30
     defaults:
       run:
@@ -304,7 +304,7 @@ jobs:
   release-dry-run-mac-pieces:
     name: desktop release build dry run (Windows pieces for macOS)
     needs: release-dry-run
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
     timeout-minutes: 40
     defaults:
       run:

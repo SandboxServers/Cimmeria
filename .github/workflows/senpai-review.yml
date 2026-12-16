@@ -84,6 +84,7 @@ jobs:
   review:
     name: senpai review
     if: >-
+      github.event.sender.type != 'Bot' &&
       github.actor != 'dependabot[bot]' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event.label.name == 'senpai' &&
