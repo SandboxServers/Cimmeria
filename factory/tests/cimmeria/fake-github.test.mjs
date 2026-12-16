@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createFakeGitHub, FakeGitHubMiss } from '../../cimmeria/fake-github.mjs';
+import { createFakeGitHub, FakeGitHubMiss, applyMutation } from '../../cimmeria/fake-github.mjs';
 import { guard } from '../../cimmeria/guard.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { execute } from '../../lib/github.mjs';
@@ -190,4 +190,81 @@ test('execute: no write of any supported op escapes classification', async () =>
     'closePr:editPr', 'review:review', 'replyThread:replyThread', 'resolveThread:graphqlMutation', 'dismissReviews:dismissReview',
     'requestReviewers:requestReviewers', 'status:status', 'draftRelease:release', 'dispatch:dispatch', 'recordNits:createIssue'];
   for (const k of want) assert.ok(written.has(k), `missing write ${k}; saw ${[...written.keys()].join(', ')}`);
+});
+
+test('C6a: events get an id and created_at by index', async () => {
+  const gh = createFakeGitHub({ issues: { 12: { events: [{ event: 'labeled' }, { event: 'unlabeled' }] } } });
+  const ev = await gh.req('GET', '/repos/{repo}/issues/12/events');
+  assert.deepEqual(ev.map((e) => [e.id, e.created_at]), [[1, '2026-01-01T00:00:00Z'], [2, '2026-01-01T00:00:01Z']]);
+});
+
+test('C6a: a variable is served as { name, value }; a missing one is a 404 and variablesError a 500', async () => {
+  const gh = createFakeGitHub({ variables: { FACTORY_PAUSED: '1' } });
+  assert.deepEqual(await gh.req('GET', '/repos/{repo}/actions/variables/FACTORY_PAUSED'), { name: 'FACTORY_PAUSED', value: '1' });
+  await assert.rejects(gh.req('GET', '/repos/{repo}/actions/variables/MISSING'), /GET \/repos\/\{repo\}\/actions\/variables\/MISSING -> 404: Not Found/);
+  gh.state.variablesError = true;
+  await assert.rejects(gh.req('GET', '/repos/{repo}/actions/variables/FACTORY_PAUSED'), /GET \/repos\/\{repo\}\/actions\/variables\/FACTORY_PAUSED -> 500: fixture failure/);
+});
+
+test('C6a: failWrites throws on the nth write of an op and leaves state unchanged', async () => {
+  const state = { issues: { 12: { labels: ['a'] } }, failWrites: [{ op: 'addLabels', nth: 1 }] };
+  const gh = createFakeGitHub(state);
+  await assert.rejects(gh.req('POST', '/repos/{repo}/issues/12/labels', { labels: ['b'] }), /POST \/repos\/\{repo\}\/issues\/12\/labels -> 502: fixture failure/);
+  assert.deepEqual(state.issues[12].labels, ['a']);
+  await gh.req('POST', '/repos/{repo}/issues/12/labels', { labels: ['b'] });
+  assert.deepEqual(state.issues[12].labels, ['a', 'b']);
+  const edit = createFakeGitHub({ issues: { 12: {} }, failWrites: [{ op: 'editIssue', nth: 1 }] });
+  await assert.rejects(edit.req('PATCH', '/repos/{repo}/issues/12', { state: 'closed' }), /-> 502: fixture failure/);
+  assert.equal(edit.state.issues[12].state, undefined);
+});
+
+test('C6a: comment ids never collide across fake writes and applyMutation', async () => {
+  const state = { issues: { 12: {} } };
+  const gh = createFakeGitHub(state);
+  const ids = [(await gh.req('POST', '/repos/{repo}/issues/12/comments', { body: 'a' })).id];
+  applyMutation(state, { op: 'comment', issue: 12, login: 'fixture-writer', type: 'User', body: 'b' });
+  ids.push(state.issues[12].comments.at(-1).id);
+  ids.push((await gh.req('POST', '/repos/{repo}/issues/12/comments', { body: 'c' })).id);
+  assert.equal(new Set(ids).size, 3);
+});
+
+test('C6a: each write is stamped by its log position, and upload and gql writes too', async () => {
+  const gh = createFakeGitHub({ issues: { 12: {} }, gql: [{ match: 'addComment', data: {} }] });
+  await gh.req('POST', '/repos/{repo}/issues/12/labels', { labels: ['a'] });
+  await gh.req('POST', '/repos/{repo}/issues/12/comments', { body: 'x' });
+  assert.deepEqual(gh.log.writes.map((w) => w.created_at), ['2026-01-01T01:00:01Z', '2026-01-01T01:00:02Z']);
+  assert.equal((await gh.req('GET', '/repos/{repo}/issues/12/comments')).at(-1).created_at, '2026-01-01T01:00:02Z');
+  await gh.upload('https://uploads.invalid/x', 'a.txt');
+  await gh.gql('mutation { addComment { id } }', {});
+  assert.deepEqual(gh.log.writes.slice(2).map((w) => w.created_at), ['2026-01-01T01:00:03Z', '2026-01-01T01:00:04Z']);
+});
+
+test('C6a: each logged write says whether it changed anything', async () => {
+  const gh = createFakeGitHub({ issues: { 12: { labels: ['kind:bug'] } } });
+  await gh.req('POST', '/repos/{repo}/issues/12/labels', { labels: ['kind:bug'] });
+  await gh.req('POST', '/repos/{repo}/issues/12/labels', { labels: ['factory:opt-in'] });
+  await gh.req('DELETE', '/repos/{repo}/issues/12/labels/kind:bug');
+  await gh.req('POST', '/repos/{repo}/issues/12/comments', { body: 'x' });
+  assert.deepEqual(gh.log.writes.map((w) => w.effective), [false, true, true, true]);
+});
+
+test('C6a: applyMutation applies each op to fixture state', () => {
+  const s = { issues: { 12: { labels: [], events: [] } }, variables: {} };
+  applyMutation(s, { op: 'label', issue: 12, name: 'factory:opt-in', actor: 'fixture-maintainer' });
+  assert.deepEqual(s.issues[12].labels, ['factory:opt-in']);
+  assert.equal(s.issues[12].events.length, 1);
+  applyMutation(s, { op: 'label', issue: 12, name: 'kind:bug', actor: 'fixture-maintainer', history: false });
+  assert.deepEqual(s.issues[12].labels, ['factory:opt-in', 'kind:bug']);
+  assert.equal(s.issues[12].events.length, 1);
+  applyMutation(s, { op: 'unlabel', issue: 12, name: 'kind:bug', actor: 'fixture-maintainer' });
+  assert.deepEqual(s.issues[12].labels, ['factory:opt-in']);
+  assert.equal(s.issues[12].events.at(-1).event, 'unlabeled');
+  applyMutation(s, { op: 'variable', name: 'FACTORY_PAUSED', value: '1' });
+  assert.equal(s.variables.FACTORY_PAUSED, '1');
+  applyMutation(s, { op: 'variable', name: 'FACTORY_PAUSED', value: null });
+  assert.equal('FACTORY_PAUSED' in s.variables, false);
+  applyMutation(s, { op: 'body', issue: 12, body: 'new' });
+  assert.equal(s.issues[12].body, 'new');
+  applyMutation(s, { op: 'comment', issue: 12, login: 'fixture-writer', type: 'User', body: 'hi' });
+  assert.deepEqual(s.issues[12].comments.map((c) => [c.user.login, c.user.type, c.body]), [['fixture-writer', 'User', 'hi']]);
 });

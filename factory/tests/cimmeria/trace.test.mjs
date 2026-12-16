@@ -188,3 +188,31 @@ test('route on an issue without the opt-in label is NOT_OPTED_IN and writes noth
   assert.equal(r.out.wake, '[]');
   assert.deepEqual(r.fake.log.writes, []);
 });
+
+// The triage fixture as two events on one fake state; the second re-runs publication (C7a).
+const twoEvents = () => {
+  const { event, result, ...rest } = JSON.parse(readFileSync(join(DIR, 'triage-opted-in.json'), 'utf8'));
+  return { ...rest, events: [
+    { name: event.name, payload: event.payload, result },
+    { name: event.name, payload: event.payload, result, replayApply: true },
+  ] };
+};
+
+test('C7a: a two-event fixture gives two runs over one fake state', async () => {
+  const out = await runTrace(twoEvents());
+  assert.equal(out.runs.length, 2);
+  assert.equal(out.runs[1].event, 'issues');
+  assert.equal(out.summary.attempted, out.runs[0].summary.attempted + out.runs[1].summary.attempted);
+  assert.ok(out.runs[1].summary.writes < out.runs[0].summary.writes);
+});
+
+test('C7a: replayApply adds a replay step after the apply step', async () => {
+  const out = await runTrace(twoEvents());
+  assert.equal(out.runs[0].steps.some((s) => s.step === 'replay'), false);
+  assert.equal(out.runs[1].steps.at(-1).step, 'replay');
+});
+
+test('C7a: the summary counts attempted, forwarded and effective writes', async () => {
+  const out = await runTrace(JSON.parse(readFileSync(join(DIR, 'triage-opted-in.json'), 'utf8')));
+  assert.deepEqual([out.summary.attempted, out.summary.forwarded, out.summary.effective], [6, 6, 2]);
+});
