@@ -76,7 +76,7 @@ test('a re-check that passes after the clean goes on on the same runner: no clas
   assert.ok(idx(win, 'Record a runner that passed after the clean') < idx(win, 'Lore content'), 'recorded before the Lore sync and the model call');
 });
 
-test('the infra CLI stamps a pass after a clean as recovery cleaned only for a workspace_corrupt first failure', { skip: 'R3: reads .github/workflows/factory*.yml and plugin scripts' }, () => {
+test('the infra CLI stamps a pass after a clean as recovery cleaned only for a workspace_corrupt first failure', { skip: 'R3: spawns factory/cli.mjs, imported by FR-15; re-enable there' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'infra-clean-'));
   const cli = fileURLToPath(new URL('../cli.mjs', import.meta.url));
   const first = join(dir, 'first.txt');
@@ -137,7 +137,7 @@ test('runnerSlot resolves --slot, then CIM_RUNNER_SLOT, then CIM_MCP_PORT - 8000
   assert.equal(runnerSlot(true, {}), null, 'a bare --slot with no value is not a slot');
 });
 
-test('the infra CLI resolves the slot from the runner env, so a failed preflight and a healthy stamp both record it', { skip: 'R3: reads .github/workflows/factory*.yml and plugin scripts' }, () => {
+test('the infra CLI resolves the slot from the runner env, so a failed preflight and a healthy stamp both record it', { skip: 'R3: spawns factory/cli.mjs, imported by FR-15; re-enable there' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'infra-slot-'));
   const bad = join(dir, 'bad.txt');
   writeFileSync(bad, 'CHECK git fail fatal: not a git repository\n{"ok":false}\n');
@@ -212,7 +212,7 @@ test('clean-workspace.ps1 does nothing when the preflight text shows no corrupt 
   assert.match(pwsh.stdout, /nothing to clean/);
 });
 
-test('the infra CLI exits 2 and writes infra.json for a failed preflight, and writes runner.json when healthy', { skip: 'R3: reads .github/workflows/factory*.yml and plugin scripts' }, () => {
+test('the infra CLI exits 2 and writes infra.json for a failed preflight, and writes runner.json when healthy', { skip: 'R3: spawns factory/cli.mjs, imported by FR-15; re-enable there' }, () => {
   const dir = mkdtempSync(join(tmpdir(), 'infra-cli-'));
   const bad = join(dir, 'bad.txt');
   writeFileSync(bad, 'CHECK workspace ok\nCHECK git fail fatal: not a git repository\n{"ok":false}\nREASON: git\n');

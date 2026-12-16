@@ -129,7 +129,13 @@
           "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
         }
       ],
-      "replace": []
+      "replace": [],
+      "local": [
+        "L5"
+      ],
+      "localWhy": {
+        "L5": "three skip reasons name factory/cli.mjs (FR-15 re-enables) instead of workflow reads"
+      }
     },
     "factory/tests/review-round.test.mjs": {
       "skip": [
@@ -212,7 +218,7 @@
     },
     "factory/tests/infra-wiring.test.mjs": {
       "source": "66e1136ecdc637fa86b53be523d8748b28d34bef7c20738d9e18c3ae9a5005d4",
-      "dest": "28de93004e648e7df44d616dfd4339c2867979b7f3383876734ae7897d183b14",
+      "dest": "8a4edf724301d8deab60ea9f5be433a3b8ce8fd4b65a13e2bb6aea2571df1dd2",
       "base": "28de93004e648e7df44d616dfd4339c2867979b7f3383876734ae7897d183b14"
     },
     "factory/tests/review-round.test.mjs": {
