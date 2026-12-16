@@ -112,7 +112,7 @@ test('publishEffects reports each gate refusal through onReject and still sends 
   ];
   // The issue read converge makes (FR-33) is the only GET; an empty issue means nothing is converged.
   const gh = { repo: 'fixture/cimmeria', req: async () => ({ labels: [], state: 'open' }), paged: async () => [] };
-  const out = await publishEffects(gh, effects,{ subject: { type: 'issue', number: 12 }, policy, onReject: (r) => refused.push(r) }, async (g, kept) => { sent.push(...kept); return kept; });
+  const out = await publishEffects(gh, effects, { subject: { type: 'issue', number: 12 }, policy, onReject: (r) => refused.push(r) }, async (g, kept) => { sent.push(...kept); return kept; });
   assert.deepEqual(refused.map((r) => r.code), ['LABEL_NOT_ALLOWED']);
   assert.equal(out.kept.length, 1);
   assert.equal(sent.length, 1);
