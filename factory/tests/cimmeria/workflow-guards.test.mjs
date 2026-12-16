@@ -58,12 +58,16 @@ const base = (o) => ({
 
 const CONTEXTS = [
   ['same-repo PR', base({}), true],
+  ['PR synchronize', base({ action: 'synchronize' }), true],
   ['fork PR', base({ event: { pull_request: { head: { repo: { fork: true } } } } }), false],
   ['dependabot', base({ actor: 'dependabot[bot]' }), false],
   ['factory head_ref', base({ head_ref: 'factory/x' }), false],
   ['factory push', base({ event_name: 'push', head_ref: '', ref_name: 'factory/x', event: {} }), false],
-  ['merge queue', base({ event_name: 'merge_group', head_ref: '', ref_name: 'gh-readonly-queue/main/pr-1-abc', event: {} }), true],
+  ['fr-main integration PR', base({ head_ref: 'factory-replacement/fr-main' }), true],
+  ['merge queue (D-FR21: queue admission is a human trust act)', base({ event_name: 'merge_group', head_ref: '', ref_name: 'gh-readonly-queue/main/pr-1-abc', event: {} }), true],
   ['push to main', base({ event_name: 'push', head_ref: '', ref_name: 'main', event: {} }), true],
+  ['workflow_dispatch on main', base({ event_name: 'workflow_dispatch', head_ref: '', ref_name: 'main', event: {} }), true],
+  ['schedule', base({ event_name: 'schedule', head_ref: '', ref_name: 'main', event: {} }), true],
 ];
 
 const guarded = [];
@@ -106,6 +110,23 @@ test('routing: revert proof, without the factory clause a factory/ branch lands 
     assert.match(evalExpr(stripped, factory), /^cimmeria-/, `${r.f}:${r.line}`);
     assert.match(evalExpr(stripped, push), /^cimmeria-/, `${r.f}:${r.line}`);
   }
+});
+
+// Triggers that run a fork's code with the base repo's secrets. None exists today; an
+// entry needs a reason and must show it runs no factory code.
+const EXEMPT_TRIGGERS = {};
+const RISKY_TRIGGER = /\b(workflow_run|pull_request_target)\b/;
+
+test('triggers: no workflow uses workflow_run or pull_request_target', () => {
+  const found = workflows.filter((f) => read(f).split('\n').some((l) => !/^\s*#/.test(l) && RISKY_TRIGGER.test(l)));
+  assert.deepEqual(found.sort(), Object.keys(EXEMPT_TRIGGERS).sort());
+  for (const [f, reason] of Object.entries(EXEMPT_TRIGGERS)) assert.ok(reason.length > 0, f);
+});
+
+test('routing: the factory job is literal ubuntu-latest, so no context changes it', () => {
+  const block = read('test.yml').match(/^  factory:\n(?:(?!  \S).*\n)*/m)?.[0] ?? '';
+  assert.match(block, /^    needs: changes$/m);
+  assert.equal(block.match(/^    runs-on: (.+)$/m)?.[1], 'ubuntu-latest');
 });
 
 const comment = (body, type = 'User') => ({

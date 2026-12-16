@@ -108,6 +108,32 @@ class ClassifyTable(unittest.TestCase):
             with self.subTest(files=files):
                 self.assertFalse(classify_changes.classify(files, CLASSIFY_CAP).contracts)
 
+    def test_factory_inputs_run_the_factory_job(self):
+        # Revert proof (FR-38): without FACTORY_INPUTS, a factory-only change answers
+        # factory=false and the factory job in test.yml never runs.
+        for files in [
+            ["factory/lib/x.mjs"],
+            ["package.json"],
+            ["package-lock.json"],
+            [".nvmrc"],
+            [".gitattributes"],
+            [".github/workflows/test.yml"],
+            ["README.md", "factory/cimmeria/lifecycle.mjs"],
+        ]:
+            with self.subTest(files=files):
+                self.assertTrue(classify_changes.classify(files, CLASSIFY_CAP).factory)
+
+    def test_other_changes_do_not_run_the_factory_job(self):
+        for files in [["docs/a.md"], ["crates/a/src/lib.rs"], ["README.md", ".claude/x.md"]]:
+            with self.subTest(files=files):
+                self.assertFalse(classify_changes.classify(files, CLASSIFY_CAP).factory)
+
+    def test_doubt_runs_the_factory_job(self):
+        at_cap = [f"docs/x{i}.md" for i in range(300)]
+        for files in [None, [], at_cap]:
+            with self.subTest(files=files):
+                self.assertTrue(classify_changes.classify(files, CLASSIFY_CAP).factory)
+
     def test_compare_path_uses_the_branch_not_the_ref(self):
         self.assertEqual(
             classify_changes.compare_path("o/r", "refs/heads/main", "abc"),
@@ -131,6 +157,17 @@ class ChangesJobMain(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertIn("code=true", outputs.splitlines())
         self.assertEqual(calls[0][2], "repos/o/r/compare/main...h2")
+
+    def test_main_writes_the_factory_output(self):
+        # Revert proof (FR-38): without the factory= line, the changes job never exposes the
+        # output that gates the factory job.
+        run, _ = fake_gh("factory/lib/x.mjs\n")
+        status, outputs, _ = run_main({"EVENT": "pull_request", "REPO": "o/r", "PR": "7"}, run)
+        self.assertEqual(status, 0)
+        self.assertIn("factory=true", outputs.splitlines())
+        run, _ = fake_gh("docs/x.md\n")
+        _, outputs, _ = run_main({"EVENT": "pull_request", "REPO": "o/r", "PR": "7"}, run)
+        self.assertIn("factory=false", outputs.splitlines())
 
     def test_pull_request_uses_the_paginated_files_api(self):
         run, calls = fake_gh("docs/x.md\n")
