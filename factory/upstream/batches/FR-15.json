@@ -1,0 +1,22 @@
+{
+  "batch": "FR-15",
+  "imported": false,
+  "libs": [],
+  "tests": [],
+  "schemas": [],
+  "fixtures": [],
+  "hand": [
+    {
+      "source": "factory/cli.mjs",
+      "into": [
+        "factory/cli.mjs"
+      ],
+      "local": [
+        "L3"
+      ]
+    }
+  ],
+  "overrides": {},
+  "hashes": {},
+  "exports": {}
+}

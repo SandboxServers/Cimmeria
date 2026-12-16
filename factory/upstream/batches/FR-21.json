@@ -1,0 +1,18 @@
+{
+  "batch": "FR-21",
+  "imported": false,
+  "libs": [],
+  "tests": [
+    "docs-pr-race",
+    "docs-batch",
+    "checkpoint-resume-run",
+    "checkpoint-pointer",
+    "infra-midrun"
+  ],
+  "schemas": [],
+  "fixtures": [],
+  "hand": [],
+  "overrides": {},
+  "hashes": {},
+  "exports": {}
+}

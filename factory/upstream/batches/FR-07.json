@@ -1,0 +1,46 @@
+{
+  "batch": "FR-07",
+  "imported": false,
+  "libs": [
+    "actions",
+    "closing",
+    "escape",
+    "line-review",
+    "metrics",
+    "outcome",
+    "policy",
+    "subcommands",
+    "validate",
+    "reconcile-cadence",
+    "infra",
+    "recorded",
+    "recording",
+    "republish",
+    "scorecard"
+  ],
+  "tests": [
+    "actions",
+    "line-review",
+    "metrics",
+    "metrics-review-modes",
+    "outcome",
+    "subcommands-check",
+    "reconcile-cadence",
+    "recorded",
+    "republish",
+    "scorecard-infra",
+    "scorecard-lifecycle",
+    "scorecard-outcomes",
+    "scorecard-repair",
+    "scorecard-review-mode",
+    "load-metrics"
+  ],
+  "schemas": [],
+  "fixtures": [
+    "factory-metrics"
+  ],
+  "hand": [],
+  "overrides": {},
+  "hashes": {},
+  "exports": {}
+}

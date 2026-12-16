@@ -1,0 +1,51 @@
+{
+  "batch": "FR-19",
+  "imported": false,
+  "libs": [],
+  "tests": [
+    "factory",
+    "amendments",
+    "work-package",
+    "run-queued",
+    "escape",
+    "infra",
+    "ready-job-isolation"
+  ],
+  "schemas": [],
+  "fixtures": [
+    "amend-85"
+  ],
+  "hand": [],
+  "overrides": {
+    "factory/tests/factory.test.mjs": {
+      "split": [
+        {
+          "dest": "factory/tests/factory-1.test.mjs",
+          "first": "hop markers round-trip and the latest marker wins"
+        },
+        {
+          "dest": "factory/tests/factory-2.test.mjs",
+          "first": "perfReport writes the routine result without a model"
+        },
+        {
+          "dest": "factory/tests/factory-3.test.mjs",
+          "first": "only Unreal or GPU work runs on the Windows box; pure code stays hosted"
+        }
+      ]
+    },
+    "factory/tests/amendments.test.mjs": {
+      "split": [
+        {
+          "dest": "factory/tests/amendments-1.test.mjs",
+          "first": "SkidPatrol.Factory.Amend.LiveAuthority.Accepted: an owner shown as NONE is accepted when the live permission is admin"
+        },
+        {
+          "dest": "factory/tests/amendments-2.test.mjs",
+          "first": "SkidPatrol.Factory.Amend.Supersede.Parse.Header: only the header block (first line and lines to the first blank) names a target"
+        }
+      ]
+    }
+  },
+  "hashes": {},
+  "exports": {}
+}

@@ -1,0 +1,24 @@
+{
+  "batch": "FR-10",
+  "imported": false,
+  "libs": [
+    "decompose"
+  ],
+  "tests": [
+    "decompose",
+    "dependency-55",
+    "dependency-gaps",
+    "route-decompose",
+    "issue-context",
+    "line-review-wiring",
+    "docs-batch-docs"
+  ],
+  "schemas": [],
+  "fixtures": [
+    "dependency-55"
+  ],
+  "hand": [],
+  "overrides": {},
+  "hashes": {},
+  "exports": {}
+}

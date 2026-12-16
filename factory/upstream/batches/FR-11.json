@@ -1,0 +1,24 @@
+{
+  "batch": "FR-11",
+  "imported": false,
+  "libs": [
+    "merge-only-gh",
+    "ready",
+    "verify-gh",
+    "evidence",
+    "evidence-gh"
+  ],
+  "tests": [
+    "ready-dedupe",
+    "factory-blocker-ready",
+    "merge-only",
+    "dependency",
+    "review-threads"
+  ],
+  "schemas": [],
+  "fixtures": [],
+  "hand": [],
+  "overrides": {},
+  "hashes": {},
+  "exports": {}
+}

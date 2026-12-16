@@ -1,0 +1,25 @@
+{
+  "batch": "FR-14",
+  "imported": false,
+  "libs": [
+    "checkpoint",
+    "checkpoint-capture",
+    "checkpoint-resolve",
+    "checkpoint-restore",
+    "checkpoint-gh"
+  ],
+  "tests": [
+    "checkpoint",
+    "checkpoint-resume",
+    "checkpoint-capture",
+    "checkpoint-resolve",
+    "checkpoint-restore",
+    "checkpoint-live-contract"
+  ],
+  "schemas": [],
+  "fixtures": [],
+  "hand": [],
+  "overrides": {},
+  "hashes": {},
+  "exports": {}
+}
