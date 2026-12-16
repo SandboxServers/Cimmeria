@@ -7,7 +7,8 @@
     "docs-batch",
     "checkpoint-resume-run",
     "checkpoint-pointer",
-    "infra-midrun"
+    "infra-midrun",
+    "republish"
   ],
   "schemas": [],
   "fixtures": [],
