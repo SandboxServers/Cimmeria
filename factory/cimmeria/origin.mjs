@@ -51,6 +51,8 @@ export function resolveUrl(origin, repo, path) {
   } catch {
     // Not absolute: refused below.
   }
-  if (url && url.origin === origin) return text;
+  if (url && url.origin === origin && !url.username && !url.password) return text;
+  // Userinfo is refused by name: the origin alone would hide it, and the URL itself is never echoed.
+  if (url && (url.username || url.password)) throw new Error('untrusted origin: userinfo');
   throw new Error(`untrusted origin: ${url ? url.origin : 'relative path'}`);
 }

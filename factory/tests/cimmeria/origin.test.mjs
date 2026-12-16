@@ -87,6 +87,10 @@ test('resolveUrl resolves {repo} paths and refuses other origins without echoing
     () => resolveUrl('https://api.github.com', 'o/r', 'https://untrusted.example/x?token=1'),
     (e) => e.message === 'untrusted origin: https://untrusted.example',
   );
+  assert.throws(
+    () => resolveUrl('https://api.github.com', 'o/r', 'https://u:p@api.github.com/x'),
+    (e) => e.message === 'untrusted origin: userinfo',
+  );
 });
 
 test('client() refuses an untrusted GITHUB_API_URL before it reads the token', async () => {
@@ -99,6 +103,35 @@ test('client() refuses an untrusted GITHUB_API_URL before it reads the token', a
     };
     assert.throws(() => client(opts), /untrusted origin/);
   });
+});
+
+test('client({ api }) refuses an untrusted explicit api before it reads the token', async () => {
+  await withEnv({ GITHUB_API_URL: undefined, FACTORY_TEST_ORIGIN: undefined }, () =>
+    withFetch(() => json('{}'), async (calls) => {
+      const opts = {
+        api: 'https://untrusted.example',
+        repo: 'o/r',
+        get token() {
+          throw new Error('token read');
+        },
+      };
+      assert.throws(() => client(opts), /untrusted origin/);
+      assert.equal(calls.length, 0);
+      assert.throws(() => client({ api: 'https://api.github.com:8443', token: 't', repo: 'o/r' }), /untrusted origin/);
+      assert.throws(() => client({ api: 'http://127.0.0.1:9', token: 't', repo: 'o/r' }), /untrusted origin/, 'FACTORY_TEST_ORIGIN unset');
+      assert.equal(calls.length, 0);
+    }),
+  );
+});
+
+test('req refuses an absolute URL with userinfo on the trusted origin, with 0 fetches and no echo', async () => {
+  await withEnv({ GITHUB_API_URL: undefined, FACTORY_TEST_ORIGIN: undefined }, () =>
+    withFetch(() => json('{}'), async (calls) => {
+      const gh = client({ token: 't', repo: 'o/r' });
+      await assert.rejects(gh.req('GET', 'https://u:p@api.github.com/x'), (e) => e.message === 'untrusted origin: userinfo');
+      assert.equal(calls.length, 0);
+    }),
+  );
 });
 
 test('req to another origin fetches 0 times; to the same origin it fetches once with redirect manual', async () => {
