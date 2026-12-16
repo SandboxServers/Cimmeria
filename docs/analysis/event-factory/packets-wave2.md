@@ -2,6 +2,8 @@
 
 > **Type:** Reference · **Audience:** The orchestrator, packet-coders and packet-reviewers of this campaign · **Updated:** 2026-12-12
 > **Companions:** [Ledger](README.md), [wave 1 and the contract](work-packets.md), [amendments](amendments.md), [guards and storm](packets-guards.md), [wave 3: gh aw core](packets-wave3.md), [wave 4](packets-wave4.md), [resume card](RESUME.md)
+>
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
 
 The dispatch rules and the contract (C1-C11) are in [work-packets.md](work-packets.md). Read the contract sections each packet names there. Wave 2 is engine-agnostic: its plain-Actions Triage workflow (EF-11) runs only the dry-run stub, and wave 3 (EF-24) replaces it with the gh aw source and lock.
 
