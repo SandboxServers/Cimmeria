@@ -48,6 +48,7 @@ export function loadPolicy(env = process.env, data = POLICY_JSON) {
     optInLabel: data.optInLabel,
     approverRoles: data.approverRoles ?? [],
     triage: data.triage,
+    vocabulary: { owned: data.vocabulary?.owned ?? [] },
     pilot: data.pilot ?? { enabled: false, ops: [] },
     unsupportedAgents: data.unsupportedAgents ?? [],
     unsupportedDispatch: data.unsupportedDispatch ?? [],

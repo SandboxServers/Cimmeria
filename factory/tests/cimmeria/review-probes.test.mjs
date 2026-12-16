@@ -45,7 +45,7 @@ test('P2: a paused triage guard refuses a comment before anything is sent', asyn
   assert.equal(fake.log.writes.length, 0);
 });
 
-test('P3: a replayed publication forwards no writes', { todo: 'FR-33: replay does not re-send converged writes' }, async () => {
+test('P3: a replayed publication forwards no writes', async () => {
   const f = base();
   f.events = [{ name: f.event.name, payload: f.event.payload, result: f.result, replayApply: true }];
   const out = await runTrace(f);

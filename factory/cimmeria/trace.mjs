@@ -117,7 +117,7 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
     };
     const name = replay ? 'replay' : 'apply';
     try {
-      await publishEffects(counted, effects, { subject, policy, existingTexts });
+      await publishEffects(counted, effects, { subject, policy, existingTexts, agent: wake.agent });
     } catch (e) {
       // A failed write (a transport error or a fixture failWrites) is recorded, not thrown: the next run re-plans.
       if (!e.rejection) {

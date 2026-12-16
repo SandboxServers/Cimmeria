@@ -188,11 +188,11 @@ export async function applyAudit({ w, result, outDir, dry, given }) {
  * execute, recording in run.json what reached GitHub and whether the publish held. A failure part-way writes the
  * scorecard before the original error is rethrown unchanged: the run is measured even though it did not finish.
  */
-async function executeRecording(gh, effects, outDir, subject) {
+async function executeRecording(gh, effects, outDir, subject, agent) {
   const landed = [];
   try {
-    // The publication pipeline (FR-31): the policy gate, then each write under the live check.
-    const out = await publishEffects(gh, effects, { subject, policy: loadPolicy(), onReject: say }, (g, kept) => execute(g, kept, { onEffect: (e) => landed.push(e.op) }));
+    // The publication pipeline (FR-31): the policy gate, then convergence (FR-33), then each write under the live check.
+    const out = await publishEffects(gh, effects, { subject, policy: loadPolicy(), onReject: say, agent },(g, kept) => execute(g, kept, { onEffect: (e) => landed.push(e.op) }));
     // A pull request opened already awaiting Lore gets its dependency comment now that its number exists.
     for (const e of effects) {
       if (e.op !== 'createPr' || !e.dependency || !e.result?.number) continue;
@@ -270,7 +270,7 @@ export async function cmdApply(a, { gh: given } = {}) {
     const effects = useStartComment(stopEffects(agent, readJson(stopFile), ctxBase), startId, w.subject?.number, agent, runUrl);
     if (dry) { console.log(JSON.stringify(effects, null, 2)); return; }
     const gh0 = given ?? ghClient();
-    await publishEffects(gh0, effects, { subject: w.subject, policy: loadPolicy(), onReject: say });
+    await publishEffects(gh0, effects, { subject: w.subject, policy: loadPolicy(), onReject: say, agent });
     mergeRunJson(outDir, { disposition: 'none' });   // stopped before a result: nothing was published
     await scorecard(gh0, w.subject, outDir);
     summary(`${agent} was stopped before starting; said why on the thread`);
@@ -385,7 +385,7 @@ export async function applyVerify({ w, result, outDir, ctxBase, runUrl, dry, gh:
   const existing = dry ? null : await evidenceCommentOf(gh, n);
   const effects = placeEvidenceComment(planned, { startId: w.start, existingId: existing?.id, number: n, agent: 'verify', runUrl });
   if (dry) { console.log(JSON.stringify(effects, null, 2)); return; }
-  await executeRecording(gh, effects, outDir, w.subject);
+  await executeRecording(gh, effects, outDir, w.subject, 'verify');
   summary(`Applied ${effects.length} effect(s) for verify: ${effects.map((e) => e.op).join(', ')}; ${evidence.uploaded.length} image(s) published, ${evidence.dropped.length} dropped`);
   await scorecard(gh, w.subject, outDir);
 }

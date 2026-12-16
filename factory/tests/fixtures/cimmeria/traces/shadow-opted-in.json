@@ -76,6 +76,6 @@
   "expect": {
     "rejections": [],
     "wakes": 1,
-    "writes":  6
+    "writes":  2
   }
 }

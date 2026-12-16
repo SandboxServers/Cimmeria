@@ -5,6 +5,7 @@
 import { execute } from '../lib/github.mjs';
 import { gateEffects } from './policy.mjs';
 import { approvalState } from './lifecycle.mjs';
+import { converge } from './converge.mjs';
 
 const PAUSE_VARIABLE = '/repos/{repo}/actions/variables/FACTORY_PAUSED';
 const HALTED_LABEL = 'factory:halted';
@@ -61,14 +62,17 @@ export function liveCheck(gh, subject, policy) {
 }
 
 /**
- * publishEffects: gate the plan, then send the kept effects through exec (the guard's `live` hook runs before
- * each write). A live rejection throws a PolicyRejection that carries its rejection object; nothing after it
- * is sent. `dropped` and `withheld` stay empty until FR-33 (convergence) and FR-34 (vocabulary) add them.
+ * publishEffects: gate the plan, converge the kept effects against the live issue (C13), then send what is
+ * still missing through exec (the guard's `live` hook runs before each write). A live rejection throws a
+ * PolicyRejection that carries its rejection object; nothing after it is sent. `dropped` lists the effects
+ * converge already reflects; `withheld` stays empty until FR-34 (vocabulary) adds it.
  * `onReject` is called once per effect the gate refuses (the CLI logs them; trace keeps the no-op default).
+ * `agent` names the agent whose plan this is; it goes into the effect key.
  */
-export async function publishEffects(gh, effects, { subject, policy, existingTexts = [], onReject = () => {} }, exec = execute) {
+export async function publishEffects(gh, effects, { subject, policy, existingTexts = [], onReject = () => {}, agent = null }, exec = execute) {
   const gate = gateEffects(effects, { subject, existingTexts }, policy);
   for (const r of gate.rejected) onReject(r.rejection);
-  const sent = await exec(gh, gate.kept);
-  return { kept: gate.kept, rejected: gate.rejected, dropped: [], withheld: [], sent };
+  const conv = await converge(gh, gate.kept, { subject, policy, agent });
+  const sent = await exec(gh, conv.send);
+  return { kept: gate.kept, rejected: gate.rejected, dropped: conv.dropped, withheld: [], sent };
 }
