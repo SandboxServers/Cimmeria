@@ -119,7 +119,11 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
     try {
       await publishEffects(counted, effects, { subject, policy, existingTexts });
     } catch (e) {
-      if (!e.rejection) throw e;
+      // A failed write (a transport error or a fixture failWrites) is recorded, not thrown: the next run re-plans.
+      if (!e.rejection) {
+        steps.push({ step: name, error: { code: 'WRITE_FAILED', reason: String(e.message).split('\n')[0] }, writes });
+        return;
+      }
       summary.rejections += 1;
       steps.push({ step: name, error: rej(e.rejection), writes });
       return;
