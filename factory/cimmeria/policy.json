@@ -1,0 +1,16 @@
+{
+  "paused": false,
+  "optInLabel": "factory:opt-in",
+  "approverRoles": ["admin", "maintain"],
+  "triage": {
+    "events": { "issues": ["opened", "labeled", "reopened", "edited"] },
+    "ops": ["comment", "addLabels", "removeLabel"],
+    "labels": ["^kind:", "^area:", "^priority:", "^severity:", "^needs-spec$", "^needs-plan$"]
+  },
+  "pilot": { "enabled": false, "ops": [] },
+  "unsupportedAgents": ["content-builder", "story-writer", "originality-reviewer", "perf-sentinel", "playtest-analyst", "release-captain", "verify"],
+  "unsupportedDispatch": ["unreal.reported", "verify.requested", "playtest.*"],
+  "unsupportedKinds": ["content", "story"],
+  "deniedCommands": ["push", "republish", "checkpoint-resolve", "dependency-probe"],
+  "prohibitedPaths": ["^factory/", "^\\.github/", "^\\.claude/(agents|skills|settings)", "^tools/ci-runners/", "^tools/build-lane/", "^releases?/", "^game/", "^external/", "^db/scripts/"]
+}
