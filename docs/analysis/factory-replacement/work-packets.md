@@ -1,7 +1,7 @@
 # factory-replacement: work packets (rules, contract, wave 1)
 
 > **Type:** Reference · **Audience:** packet-coder, rust-gameserver-dev, documentation-writer, packet-reviewer · **Updated:** 2026-12-16
-> **Companions:** [ledger](README.md), [waves 2-5 and close-out](packets-w2-w5.md), [resume card](RESUME.md)
+> **Companions:** [ledger](README.md), [waves 2-4, 5c and close-out](packets-w2-w5.md), [wave 5a and the W5 rules](packets-w5a.md), [wave 5b](packets-w5b.md), [review reconciliation](worknotes/astra-review.md), [resume card](RESUME.md)
 
 ## Dispatch
 
@@ -40,6 +40,8 @@
 10. **Markdown:** lint every `.md` you touch with `Set-Location <wt>; npx --yes markdownlint-cli2 --no-globs <files>` (`--no-globs` stops it linting the whole tree).
 
 ## Contract
+
+> **Wave 5 amendments (2026-12-16).** After the independent review ([worknotes/astra-review.md](worknotes/astra-review.md)), § C4a, C5a, C6a, C7a and C9-C12 in [packets-w5a.md](packets-w5a.md#contract-amendments-w5) and § C13-C17 in [packets-w5b.md](packets-w5b.md#contract-amendments-w5b-w5c) amend C1-C8. Where they conflict, the amendment wins. In short: C1 gains `lifecycle`, `pipeline`, `converge`, `origin`, `paths`, `agent-env` and the skip registry; C3's workflow becomes a job in `ci`; C4 gains 2 codes (18), command classes, approval generations and an atomic gate; C5's `setClientFactory` becomes `setTransportFactory` under the guard, and pause is checked live before every write; C6 and C7 gain event sequences and attempted, forwarded and effective counts. The FR-22 rulings ([FR-22.md](worknotes/FR-22.md), [FR-22-r2.md](worknotes/FR-22-r2.md)) stay authoritative for FR-22 itself, except r2's D3 (soft pause), which § C10 supersedes.
 
 ### C1. Layout
 
@@ -173,6 +175,8 @@ The test script is `"test:factory": "node --test --import ./factory/tests/setup.
   2. `actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0` with `node-version-file: .nvmrc`.
   3. `npm run test:factory`.
 - No secrets and no `merge_group`. It is not required (D-FR20).
+
+> **Superseded by FR-38 (D-FR23 default, which supersedes D-FR20):** `factory-tests.yml` is deleted. The same steps run as the `factory` job inside the `ci` workflow (`test.yml`), gated by a `factory` output of the `changes` job, and `ci gate` needs it, so `merge_group` is covered and no new required check exists. Spec: [packets-w5a.md § FR-38](packets-w5a.md#fr-38-ci-job-inside-ci-gate-and-the-trigger-matrix).
 
 ### C4. Policy module (`factory/cimmeria/policy.mjs`, FR-17)
 
