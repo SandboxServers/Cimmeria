@@ -50,6 +50,51 @@
           "why": "Skid-only: factory/milestone.json"
         }
       ]
+    },
+    "factory/tests/fixtures/reconcile/check2-orphan-started.json": {
+      "replace": [
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name in a run URL; FR-24 rule (d) bans skid-patrol under factory/"
+        }
+      ]
+    },
+    "factory/tests/fixtures/reconcile/check3-pr-missing-review.json": {
+      "replace": [
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name in a run URL; FR-24 rule (d) bans skid-patrol under factory/"
+        }
+      ]
+    },
+    "factory/tests/fixtures/reconcile/check5-apply-failed.json": {
+      "replace": [
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name in a run URL; FR-24 rule (d) bans skid-patrol under factory/"
+        }
+      ]
+    },
+    "factory/tests/fixtures/reconcile/check7-review-stalled.json": {
+      "replace": [
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name in a run URL; FR-24 rule (d) bans skid-patrol under factory/"
+        }
+      ]
+    },
+    "factory/tests/fixtures/reconcile/healthy.json": {
+      "replace": [
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name in a run URL; FR-24 rule (d) bans skid-patrol under factory/"
+        }
+      ]
     }
   },
   "hashes": {
@@ -95,13 +140,13 @@
     },
     "factory/tests/fixtures/reconcile/check2-orphan-started.json": {
       "source": "6236eaeda67081dbd99edc27e4888c89970dbb5ede9cc70c6f66bfd70b9e841b",
-      "dest": "6236eaeda67081dbd99edc27e4888c89970dbb5ede9cc70c6f66bfd70b9e841b",
-      "base": "6236eaeda67081dbd99edc27e4888c89970dbb5ede9cc70c6f66bfd70b9e841b"
+      "dest": "375ab0acdbfbd126ef0566b09f1011ad3d5b24f17ac7957ef87315b1cd56b192",
+      "base": "375ab0acdbfbd126ef0566b09f1011ad3d5b24f17ac7957ef87315b1cd56b192"
     },
     "factory/tests/fixtures/reconcile/check3-pr-missing-review.json": {
       "source": "c724dc50468e1bd2bbbb5251797850e053bd879b33b5ec6a5b68e756f379a9b8",
-      "dest": "a37d8cdf9da61b3d046c6d48616923dde6040e0f6b5e4411693fcea94d1d169a",
-      "base": "a37d8cdf9da61b3d046c6d48616923dde6040e0f6b5e4411693fcea94d1d169a"
+      "dest": "b0c1b75b5a67ebf20b43d1c09d64df6ced8de68a6e6628f70808a4c5b03fc733",
+      "base": "b0c1b75b5a67ebf20b43d1c09d64df6ced8de68a6e6628f70808a4c5b03fc733"
     },
     "factory/tests/fixtures/reconcile/check4-closed-pr-in-pr.json": {
       "source": "a7c034971ef7ca22c707a2630202e01d8ac9d85f0e0b1ac34227c6056d49b806",
@@ -110,8 +155,8 @@
     },
     "factory/tests/fixtures/reconcile/check5-apply-failed.json": {
       "source": "42abc6eaed32016c680211e6cf01fc5c25bd26ff63a428ad2388f0ba21b1d5ba",
-      "dest": "42abc6eaed32016c680211e6cf01fc5c25bd26ff63a428ad2388f0ba21b1d5ba",
-      "base": "42abc6eaed32016c680211e6cf01fc5c25bd26ff63a428ad2388f0ba21b1d5ba"
+      "dest": "6b0ae6779580fe60a41f0f50ccaca23dc6d34aee2963f346fbe6e32f3261e97c",
+      "base": "6b0ae6779580fe60a41f0f50ccaca23dc6d34aee2963f346fbe6e32f3261e97c"
     },
     "factory/tests/fixtures/reconcile/check6-milestone-ready.json": {
       "source": "af22b65199ed76bdd27f1afd35239b76a471a733d59981c35ff3f0568621ab20",
@@ -120,13 +165,13 @@
     },
     "factory/tests/fixtures/reconcile/check7-review-stalled.json": {
       "source": "c529f13ce42dcd3e6bbf09480d0fa61103a82e4441c20c69af2962df5f41f0db",
-      "dest": "2563999eb108186a38727dbf4b0c4a27c30d8da34188d00dad896f0ce793e79d",
-      "base": "2563999eb108186a38727dbf4b0c4a27c30d8da34188d00dad896f0ce793e79d"
+      "dest": "273ff186685476026695143aa46e70f8cb59fddeea50a68879a95709f5d34274",
+      "base": "273ff186685476026695143aa46e70f8cb59fddeea50a68879a95709f5d34274"
     },
     "factory/tests/fixtures/reconcile/healthy.json": {
       "source": "8071738cd92bd3442178cd472e75bf134bcf2b7be7ba2936751e4089c0964535",
-      "dest": "ea6ab00c2ab66a0b7e75929c8b664165cbad9bcfc580e016f8a5276320c9d897",
-      "base": "ea6ab00c2ab66a0b7e75929c8b664165cbad9bcfc580e016f8a5276320c9d897"
+      "dest": "45ed615b900f15ef00412960b4cc00946dc9a584499cc71a41e28ff1fe2c76ca",
+      "base": "45ed615b900f15ef00412960b4cc00946dc9a584499cc71a41e28ff1fe2c76ca"
     },
     "factory/tests/reconcile-milestone-links.test.mjs": {
       "source": "27ca93351f0fc305b036a0219292c8e94aefb4eeb54e0571ff7fa6ddf6c38f30",
