@@ -61,6 +61,9 @@ export function liveCheck(gh, subject, policy) {
   };
 }
 
+/** The § C14 result kind: only a triage result has one; a triage result without `kind` gets '' (refused). */
+export const triageKind = (agent, result) => (agent === 'triage' ? (result?.kind ?? '') : null);
+
 /**
  * publishEffects: gate the plan, converge the kept effects against the live issue (C13), then send what is
  * still missing through exec (the guard's `live` hook runs before each write). A live rejection throws a
@@ -74,5 +77,5 @@ export async function publishEffects(gh, effects, { subject, policy, existingTex
   for (const r of gate.rejected) onReject(r.rejection);
   const conv = await converge(gh, gate.kept, { subject, policy, agent });
   const sent = await exec(gh, conv.send);
-  return { kept: gate.kept, rejected: gate.rejected, dropped: [...gate.dropped, ...conv.dropped], withheld: gate.withheld, sent };
+  return { kept: gate.kept, rejected: gate.rejected, dropped: [...gate.dropped.map((d) => ({ effect: d.effect, reason: d.rejection.reason, code: d.rejection.code })), ...conv.dropped], withheld: gate.withheld, sent };
 }

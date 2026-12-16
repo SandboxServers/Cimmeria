@@ -251,3 +251,24 @@ test('enforceEntry denies commands in every mode', () => {
     assert.equal(enforceEntry('status', p).rejection.code, 'UNSUPPORTED_COMMAND');
   }
 });
+test('FR-34 N1: the gate refuses a removeLabel that the factory does not own, withholding the whole plan', () => {
+  const subject = { number: 7 };
+  for (const l of ['area:x', 'blocker']) {
+    const r = gateEffects([{ op: 'comment', issue: 7, body: 'hi' }, { op: 'removeLabel', issue: 7, label: l }], { subject }, pol());
+    assert.equal(r.rejected[0].rejection.code, 'LABEL_NOT_ALLOWED', l);
+    assert.deepEqual(r.kept, []);
+    assert.equal(r.withheld, true);
+  }
+  assert.equal(gateEffects([{ op: 'removeLabel', issue: 7, label: 'kind:content' }], { subject }, pol()).kept.length, 1);
+});
+
+test('FR-34 D1: blocker is not addable in triage (four names, D-FR25)', () => {
+  const r = gateEffects([{ op: 'addLabels', issue: 7, labels: ['blocker'] }], { subject: { number: 7 } }, pol());
+  assert.equal(r.rejected[0].rejection.code, 'LABEL_NOT_ALLOWED');
+  assert.deepEqual(r.kept, []);
+});
+
+test('FR-34 D3: triage.labels and vocabulary.addable cannot drift apart', () => {
+  const p = pol();
+  assert.deepEqual(p.triage.labels, p.vocabulary.addable.map((l) => '^' + l.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'));
+});

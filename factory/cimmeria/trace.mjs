@@ -8,7 +8,7 @@ import { guard } from './guard.mjs';
 import { createFakeGitHub, applyMutation } from './fake-github.mjs';
 import { route } from '../lib/routes.mjs';
 import { planEffects } from '../lib/effects.mjs';
-import { publishEffects, liveCheck } from './pipeline.mjs';
+import { publishEffects, liveCheck, triageKind } from './pipeline.mjs';
 import { acceptResult } from '../commands/run.mjs';
 
 const MANIFEST = JSON.parse(readFileSync(new URL('../upstream/manifest.json', import.meta.url), 'utf8'));
@@ -91,7 +91,7 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
   const publish = async (replay) => {
     const effects = planEffects(wake.agent, result, { hop: wake.hop ?? 1, round: 0, subject });
     const existingTexts = (state.issues?.[subject.number]?.comments ?? []).map((c) => c.body);
-    const gate = gateEffects(effects, { subject, existingTexts, kind: result.kind }, policy);
+    const gate = gateEffects(effects, { subject, existingTexts, kind: triageKind(wake.agent, result) }, policy);
     const gateStep = {
       kept: gate.kept.map((e) => effects.indexOf(e)),
       rejected: gate.rejected.map((r) => ({ index: r.index, ...reject(r.rejection) })),
@@ -117,7 +117,7 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
     };
     const name = replay ? 'replay' : 'apply';
     try {
-      await publishEffects(counted, effects, { subject, policy, existingTexts, agent: wake.agent });
+      await publishEffects(counted, effects, { subject, policy, existingTexts, agent: wake.agent, kind: triageKind(wake.agent, result) });
     } catch (e) {
       // A failed write (a transport error or a fixture failWrites) is recorded, not thrown: the next run re-plans.
       if (!e.rejection) {

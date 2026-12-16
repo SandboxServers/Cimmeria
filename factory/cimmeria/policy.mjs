@@ -222,6 +222,7 @@ export function gateEffects(effects, { subject, existingTexts = [], kind = null 
       const miss = (effect.labels ?? []).find((l) => !labelRes.some((re) => re.test(l)));
       if (miss !== undefined) return bad('LABEL_NOT_ALLOWED', `label ${miss} is not allowed`, { detail: miss });
     }
+    if (effect.op === 'removeLabel' && !policy.vocabulary.owned.includes(effect.label)) return bad('LABEL_NOT_ALLOWED', `label ${effect.label} is not owned by the factory`, { detail: effect.label });
     for (const k of ['files', 'paths']) {
       if (effect[k] !== undefined && !Array.isArray(effect[k])) return bad('MALFORMED_RESULT', k + ' must be an array');
     }

@@ -5,12 +5,12 @@
   "triage": {
     "events": { "issues": ["opened", "labeled", "reopened", "edited"] },
     "ops": ["comment", "addLabels", "removeLabel"],
-    "labels": ["^kind:bug$", "^kind:systems$", "^kind:chore$", "^needs-spec$", "^blocker$"]
+    "labels": ["^kind:bug$", "^kind:systems$", "^kind:chore$", "^needs-spec$"]
   },
   "vocabulary": {
     "kinds": ["bug", "systems", "chore"],
     "unsupportedKinds": ["content", "story"],
-    "addable": ["kind:bug", "kind:systems", "kind:chore", "needs-spec", "blocker"],
+    "addable": ["kind:bug", "kind:systems", "kind:chore", "needs-spec"],
     "owned": ["kind:bug", "kind:systems", "kind:chore", "kind:content", "kind:story", "needs-spec"]
   },
   "pilot": { "enabled": false, "ops": [] },

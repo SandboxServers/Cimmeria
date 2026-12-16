@@ -120,6 +120,27 @@ test('publishEffects reports each gate refusal through onReject and withholds th
   assert.equal(sent.length, 0);
 });
 
+test('FR-34 N2: publishEffects passes the result kind to the gate (story is refused, nothing sent)', async () => {
+  const policy = loadPolicy(TRIAGE_ENV);
+  const sent = [];
+  const gh = { repo: 'fixture/cimmeria', req: async () => ({ labels: [], state: 'open' }), paged: async () => [] };
+  const out = await publishEffects(gh, [{ op: 'comment', issue: 12, body: 'hi' }], { subject: { type: 'issue', number: 12 }, policy, kind: 'story' }, async (g, kept) => { sent.push(...kept); return kept; });
+  assert.deepEqual(out.rejected.map((r) => r.rejection.code), ['UNSUPPORTED_KIND']);
+  assert.equal(out.withheld, true);
+  assert.equal(sent.length, 0);
+});
+
+test('FR-34 N3: a dropped duplicate reports its code and a string reason', async () => {
+  const policy = loadPolicy(TRIAGE_ENV);
+  const gh = { repo: 'fixture/cimmeria', req: async () => ({ labels: [], state: 'open' }), paged: async () => [] };
+  const c = { op: 'comment', issue: 12, body: 'same' };
+  const out = await publishEffects(gh, [c, { ...c }], { subject: { type: 'issue', number: 12 }, policy }, async (g, kept) => kept);
+  assert.equal(out.dropped.length, 1);
+  assert.equal(out.dropped[0].code, 'DUPLICATE_EFFECT');
+  assert.equal(typeof out.dropped[0].reason, 'string');
+  assert.deepEqual(out.rejected, []);
+  assert.equal(out.withheld, false);
+});
 // ---------- cmdApply through the CLI path (FR-31) ----------
 
 const TRIAGE_ENV = { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' };
@@ -147,12 +168,12 @@ function recorderOver(variables) {
   return { f, fake, recorder, writes };
 }
 
-async function withTriageEnv(recorder, fn) {
+async function withTriageEnv(recorder, fn, errs) {
   const saved = Object.fromEntries(Object.keys(TRIAGE_ENV).map((k) => [k, process.env[k]]));
   const origErr = console.error; const origLog = console.log;
   Object.assign(process.env, TRIAGE_ENV);
   setTransportFactory(() => recorder);
-  console.error = () => {}; console.log = () => {};
+  console.error = errs ? (m) => errs.push(String(m)) : () => {}; console.log = () => {};
   try { return await fn(); } finally {
     console.error = origErr; console.log = origLog;
     setTransportFactory(null);
@@ -161,14 +182,14 @@ async function withTriageEnv(recorder, fn) {
   }
 }
 
-async function runApply({ recorder, fake, result, stop, dir = mkdtempSync(join(tmpdir(), 'fr31-apply-')) }) {
+async function runApply({ recorder, fake, result, stop, errs, dir = mkdtempSync(join(tmpdir(), 'fr31-apply-')) }) {
   const policy = loadPolicy(TRIAGE_ENV);
   const gen = (await approvalState(fake, 12, policy)).generation;
   if (result) writeFileSync(join(dir, 'result.json'), JSON.stringify(result));
   if (stop) writeFileSync(join(dir, 'stop.json'), JSON.stringify(stop));
   writeFileSync(join(dir, 'run.json'), JSON.stringify({ agent: 'triage', model: 'haiku', hop: 1, run_id: 77, outcome: 'result', started_at: '2026-12-14T10:00:00Z', usage: {} }));
   const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: gen.id } } });
-  return withTriageEnv(recorder, () => runEntry('apply', cmdApply, { wake, result: join(dir, 'result.json'), agent: 'triage' }, process.env));
+  return withTriageEnv(recorder, () => runEntry('apply', cmdApply, { wake, result: join(dir, 'result.json'), agent: 'triage' }, process.env), errs);
 }
 
 test('cmdApply in triage sends exactly the writes trace sends', async () => {
@@ -209,14 +230,21 @@ test('cmdApply in triage refuses every write when paused', async () => {
 test('a stopped triage run posts its stop comment and no scorecard', async () => {
   const { fake, recorder, writes } = recorderOver();
   await runApply({ recorder, fake, stop: { reason: 'budget exhausted' } });
-  // FR-34: `blocker` is addable, so the stop label is kept with the stop comment instead of being refused.
-  assert.equal(writes.length, 2);
+  // FR-34: outside pilot a stop posts its reason only; blocker is not addable (D-FR25).
+  assert.equal(writes.length, 1);
   assert.equal(writes[0][0], 'POST');
   assert.match(writes[0][1], /\/issues\/12\/comments$/);
-  assert.match(writes[1][1], /\/issues\/12\/labels$/);
+  assert.ok(!writes.some(([, p]) => /\/labels/.test(p)));
   assert.ok(!JSON.stringify(writes[0][2]).includes('cimmeria-factory:scorecard'));
 });
 
+test('FR-34 D2: the CLI path passes the triage result kind to the gate (story writes nothing)', async () => {
+  const { f, fake, recorder, writes } = recorderOver();
+  const errs = [];
+  await runApply({ recorder, fake, result: { ...f.result, kind: 'story' }, errs }).catch(() => {});   // the refusal is thrown after it is logged
+  assert.equal(writes.length, 0);
+  assert.ok(errs.some((l) => /^factory rejected UNSUPPORTED_KIND/.test(l)), errs.join('\n'));
+});
 test('a subject without an approval generation is refused STALE_APPROVAL', async () => {
   // No opt-in event at all: the live generation is null too, so only the explicit check stops the fail-open match.
   const { fake } = recorderOver();
