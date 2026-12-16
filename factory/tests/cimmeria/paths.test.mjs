@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkChange, fileEntries, parseRawDiff, PATHS, readEvidence, requiredEvidence } from '../../cimmeria/paths.mjs';
+import { checkChange, fileEntries, parseRawDiff, PATHS, readEvidence, requiredEvidence, scopeFor } from '../../cimmeria/paths.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { readyPlan, announceIfReady } from '../../lib/ready.mjs';
 import { STATUS, CI_WORKFLOW_NAME } from '../../lib/config.mjs';
@@ -34,6 +34,16 @@ test('a rename out of factory/ is refused (the src is checked)', () => {
   assert.deepEqual(codes(e, 'bug'), ['PROHIBITED_PATH']);
 });
 
+test('a rename of a workflow out of .github/ is refused (the src is checked)', () => {
+  const e = parseRawDiff(raw(...rec('100644', '100644', 'R090', '.github/workflows/x.yml', 'docs/x.md')));
+  assert.deepEqual(codes(e, 'bug'), ['PROHIBITED_PATH']);
+});
+
+test('a rename of a hook out of .claude/ is refused (the src is checked)', () => {
+  const e = parseRawDiff(raw(...rec('100644', '100644', 'R090', '.claude/hooks/x.ps1', 'docs/x.ps1')));
+  assert.deepEqual(codes(e, 'bug'), ['PROHIBITED_PATH']);
+});
+
 test('deleting .github/workflows/test.yml is refused', () => {
   assert.deepEqual(codes(parseRawDiff(raw(...rec('100644', '000000', 'D', '.github/workflows/test.yml'))), 'bug'), ['PROHIBITED_PATH']);
 });
@@ -58,6 +68,15 @@ test('crates/cell passes for bug and is refused for chore', () => {
 
 test('a kind with no allow entry gives INCOMPLETE_PACKET', () => {
   assert.deepEqual(codes(fileEntries(['docs/a.md']), 'story'), ['INCOMPLETE_PACKET']);
+});
+
+test('scopeFor bounds the approved paths', () => {
+  assert.deepEqual(scopeFor('bug').allow, [...PATHS.allow.bug].sort());
+  assert.deepEqual(scopeFor('chore').allow, [...PATHS.allow.chore].sort());
+  assert.equal(scopeFor('story'), null);
+  const bug = scopeFor('bug').kind;
+  assert.deepEqual(codes(fileEntries(['crates/cell/src/lib.rs']), bug), []);
+  assert.deepEqual(codes(fileEntries(['crates/cell/src/lib.rs']), scopeFor('chore').kind), ['PROHIBITED_PATH']);
 });
 
 test('requiredEvidence follows the path classes', () => {

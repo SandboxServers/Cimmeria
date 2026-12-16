@@ -34,6 +34,15 @@ export function parseRawDiff(text) {
 /** fileEntries: plain file names as in-place modifications (the view checkPaths takes; no mode change). */
 export const fileEntries = (files) => files.map((f) => ({ status: 'M', src: f, dst: f, oldMode: '100644', newMode: '100644' }));
 
+/**
+ * scopeFor: the approved path scope of a triage kind, `{ kind, allow }` with `allow` a sorted copy of paths.allow[kind],
+ * or null when the kind has no allow entry. It reads only its arguments, so the same inputs give a deep-equal result.
+ */
+export function scopeFor(kind, paths = PATHS) {
+  if (!Object.hasOwn(paths.allow, kind)) return null;
+  return { kind, allow: [...paths.allow[kind]].sort() };
+}
+
 /** repoPath: the normalised repo-relative form of a path, or null when it is absolute, escapes the repo or is not a path. */
 function repoPath(raw) {
   let path = String(raw).replace(/\\/g, '/');
