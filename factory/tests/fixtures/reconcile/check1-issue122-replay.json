@@ -1,0 +1,36 @@
+{
+  "trackingIssue": 50,
+  "tracking": null,
+  "issues": [
+    {
+      "number": 122,
+      "state": "open",
+      "labels": ["spec:approved", "kind:systems"],
+      "bot": false,
+      "member": true,
+      "fork": false,
+      "texts": ["Approved by a human. Brief and plan are in the issue."],
+      "comments": [
+        {
+          "id": 7122,
+          "body": "Approved by a human. Brief and plan are in the issue.",
+          "createdAt": "2026-06-01T10:00:00Z",
+          "author": "rhea-dev",
+          "authorType": "User",
+          "association": "OWNER"
+        }
+      ],
+      "approvedAt": "2026-06-01T10:00:00Z",
+      "approvedBot": false,
+      "hasBrief": true,
+      "hasPlan": true,
+      "mergedPrs": [
+        { "number": 137, "merged": true, "mergedAt": "2026-06-01T10:45:00Z", "linked": 122 }
+      ]
+    }
+  ],
+  "prs": [],
+  "runs": [],
+  "applyFailures": [],
+  "milestone": null
+}

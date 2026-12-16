@@ -1,6 +1,6 @@
 {
   "batch": "FR-13",
-  "imported": false,
+  "imported": true,
   "libs": [
     "reconcile",
     "reconcile-gh"
@@ -15,7 +15,179 @@
     "reconcile"
   ],
   "hand": [],
-  "overrides": {},
-  "hashes": {},
+  "overrides": {
+    "factory/tests/reconcile.test.mjs": {
+      "skip": [
+        {
+          "test": "factory.yml dispatches factory.reconcile and never triggers on unlabeled (no loop)",
+          "why": "R3: reads .github/workflows/factory.yml"
+        },
+        {
+          "test": "factory-reconcile.yml: no model call, scan job is read-only, only write job holds write scopes",
+          "why": "R3: reads .github/workflows/factory-reconcile.yml"
+        }
+      ],
+      "replace": [
+        {
+          "from": "join(ROOT, 'tests', 'fixtures', 'reconcile')",
+          "to": "join(ROOT, 'factory', 'tests', 'fixtures', 'reconcile')",
+          "why": "donor path: fixtures sit under factory/tests/fixtures in Cimmeria (T3 only rewrites quoted 'tests/fixtures/ paths)"
+        }
+      ]
+    },
+    "factory/tests/reconcile-milestone-links.test.mjs": {
+      "skip": [
+        {
+          "test": "the repo milestone.json links the delivered M1 briefs, and each link names a brief in docs/milestones/M1",
+          "why": "Skid-only: factory/milestone.json"
+        },
+        {
+          "test": "the repo milestone.json reads as delivered: every linked brief is opened, and brief 08 (not yet opened) is not",
+          "why": "Skid-only: factory/milestone.json"
+        },
+        {
+          "test": "docs describe the milestone link step, and milestone.json keeps the keys other readers use",
+          "why": "Skid-only: factory/milestone.json"
+        }
+      ]
+    },
+    "factory/tests/fixtures/reconcile/check2-orphan-started.json": {
+      "replace": [
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name in a run URL; FR-24 rule (d) bans skid-patrol under factory/"
+        }
+      ]
+    },
+    "factory/tests/fixtures/reconcile/check3-pr-missing-review.json": {
+      "replace": [
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name in a run URL; FR-24 rule (d) bans skid-patrol under factory/"
+        }
+      ]
+    },
+    "factory/tests/fixtures/reconcile/check5-apply-failed.json": {
+      "replace": [
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name in a run URL; FR-24 rule (d) bans skid-patrol under factory/"
+        }
+      ]
+    },
+    "factory/tests/fixtures/reconcile/check7-review-stalled.json": {
+      "replace": [
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name in a run URL; FR-24 rule (d) bans skid-patrol under factory/"
+        }
+      ]
+    },
+    "factory/tests/fixtures/reconcile/healthy.json": {
+      "replace": [
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name in a run URL; FR-24 rule (d) bans skid-patrol under factory/"
+        }
+      ]
+    }
+  },
+  "hashes": {
+    "factory/lib/reconcile-gh.mjs": {
+      "source": "af1205efb1b8b02a30ff3dd79226fa13b37bd029ba857f5f5af8469b458bd383",
+      "dest": "af1205efb1b8b02a30ff3dd79226fa13b37bd029ba857f5f5af8469b458bd383",
+      "base": "af1205efb1b8b02a30ff3dd79226fa13b37bd029ba857f5f5af8469b458bd383"
+    },
+    "factory/lib/reconcile.mjs": {
+      "source": "182826913f4f7a2fdfc50827c5303b165c7adbdb8e65d84c24c7ac979f8e3e4f",
+      "dest": "bb8c7b78dc5f2557a1dd04e788b3608d3e3363689089af0aba951f9fb7d7a66d",
+      "base": "bb8c7b78dc5f2557a1dd04e788b3608d3e3363689089af0aba951f9fb7d7a66d"
+    },
+    "factory/tests/fixtures/reconcile/check1-approved-after-spec-thread.json": {
+      "source": "50ac496b9b8ae42e210a06de1095305ac293540d1d36c54f585062b6cdfe3a9e",
+      "dest": "b2495364caa65cca4aee7d3c4ae9700aeb7c1aa61075e8745311de42b2d454ca",
+      "base": "b2495364caa65cca4aee7d3c4ae9700aeb7c1aa61075e8745311de42b2d454ca"
+    },
+    "factory/tests/fixtures/reconcile/check1-approved-no-run.json": {
+      "source": "6fcf8433d16bd52a748b03d4a9c29b32f7bd93f2c99b38584a4fc9d57a216f9c",
+      "dest": "6fcf8433d16bd52a748b03d4a9c29b32f7bd93f2c99b38584a4fc9d57a216f9c",
+      "base": "6fcf8433d16bd52a748b03d4a9c29b32f7bd93f2c99b38584a4fc9d57a216f9c"
+    },
+    "factory/tests/fixtures/reconcile/check1-closed-unmerged-pr.json": {
+      "source": "9da53978efe643a73a51b2b441e8aca9ca50620a306138431d30adf82e52305d",
+      "dest": "9da53978efe643a73a51b2b441e8aca9ca50620a306138431d30adf82e52305d",
+      "base": "9da53978efe643a73a51b2b441e8aca9ca50620a306138431d30adf82e52305d"
+    },
+    "factory/tests/fixtures/reconcile/check1-delivered-merged-pr.json": {
+      "source": "c060a88a725c1a18105769d52a215acdcc48a2a24d05206564d4eb72ce75e031",
+      "dest": "c060a88a725c1a18105769d52a215acdcc48a2a24d05206564d4eb72ce75e031",
+      "base": "c060a88a725c1a18105769d52a215acdcc48a2a24d05206564d4eb72ce75e031"
+    },
+    "factory/tests/fixtures/reconcile/check1-issue122-replay.json": {
+      "source": "a7b4e80dfe1a99ed23346735acd46d21115c03503349b8ffba0afdfe80cfc41f",
+      "dest": "a7b4e80dfe1a99ed23346735acd46d21115c03503349b8ffba0afdfe80cfc41f",
+      "base": "a7b4e80dfe1a99ed23346735acd46d21115c03503349b8ffba0afdfe80cfc41f"
+    },
+    "factory/tests/fixtures/reconcile/check1-merged-before-approval.json": {
+      "source": "8d856b033a62d00969b4b5772865428778ab4c39a5350189edb118caed7bf8f8",
+      "dest": "8d856b033a62d00969b4b5772865428778ab4c39a5350189edb118caed7bf8f8",
+      "base": "8d856b033a62d00969b4b5772865428778ab4c39a5350189edb118caed7bf8f8"
+    },
+    "factory/tests/fixtures/reconcile/check2-orphan-started.json": {
+      "source": "6236eaeda67081dbd99edc27e4888c89970dbb5ede9cc70c6f66bfd70b9e841b",
+      "dest": "375ab0acdbfbd126ef0566b09f1011ad3d5b24f17ac7957ef87315b1cd56b192",
+      "base": "375ab0acdbfbd126ef0566b09f1011ad3d5b24f17ac7957ef87315b1cd56b192"
+    },
+    "factory/tests/fixtures/reconcile/check3-pr-missing-review.json": {
+      "source": "c724dc50468e1bd2bbbb5251797850e053bd879b33b5ec6a5b68e756f379a9b8",
+      "dest": "b0c1b75b5a67ebf20b43d1c09d64df6ced8de68a6e6628f70808a4c5b03fc733",
+      "base": "b0c1b75b5a67ebf20b43d1c09d64df6ced8de68a6e6628f70808a4c5b03fc733"
+    },
+    "factory/tests/fixtures/reconcile/check4-closed-pr-in-pr.json": {
+      "source": "a7c034971ef7ca22c707a2630202e01d8ac9d85f0e0b1ac34227c6056d49b806",
+      "dest": "a7c034971ef7ca22c707a2630202e01d8ac9d85f0e0b1ac34227c6056d49b806",
+      "base": "a7c034971ef7ca22c707a2630202e01d8ac9d85f0e0b1ac34227c6056d49b806"
+    },
+    "factory/tests/fixtures/reconcile/check5-apply-failed.json": {
+      "source": "42abc6eaed32016c680211e6cf01fc5c25bd26ff63a428ad2388f0ba21b1d5ba",
+      "dest": "6b0ae6779580fe60a41f0f50ccaca23dc6d34aee2963f346fbe6e32f3261e97c",
+      "base": "6b0ae6779580fe60a41f0f50ccaca23dc6d34aee2963f346fbe6e32f3261e97c"
+    },
+    "factory/tests/fixtures/reconcile/check6-milestone-ready.json": {
+      "source": "af22b65199ed76bdd27f1afd35239b76a471a733d59981c35ff3f0568621ab20",
+      "dest": "af22b65199ed76bdd27f1afd35239b76a471a733d59981c35ff3f0568621ab20",
+      "base": "af22b65199ed76bdd27f1afd35239b76a471a733d59981c35ff3f0568621ab20"
+    },
+    "factory/tests/fixtures/reconcile/check7-review-stalled.json": {
+      "source": "c529f13ce42dcd3e6bbf09480d0fa61103a82e4441c20c69af2962df5f41f0db",
+      "dest": "273ff186685476026695143aa46e70f8cb59fddeea50a68879a95709f5d34274",
+      "base": "273ff186685476026695143aa46e70f8cb59fddeea50a68879a95709f5d34274"
+    },
+    "factory/tests/fixtures/reconcile/healthy.json": {
+      "source": "8071738cd92bd3442178cd472e75bf134bcf2b7be7ba2936751e4089c0964535",
+      "dest": "45ed615b900f15ef00412960b4cc00946dc9a584499cc71a41e28ff1fe2c76ca",
+      "base": "45ed615b900f15ef00412960b4cc00946dc9a584499cc71a41e28ff1fe2c76ca"
+    },
+    "factory/tests/reconcile-milestone-links.test.mjs": {
+      "source": "27ca93351f0fc305b036a0219292c8e94aefb4eeb54e0571ff7fa6ddf6c38f30",
+      "dest": "13c24597c743b71849efa27f11f25628dbdc79b2272133f8e70b4b479ec107c5",
+      "base": "13c24597c743b71849efa27f11f25628dbdc79b2272133f8e70b4b479ec107c5"
+    },
+    "factory/tests/reconcile-window.test.mjs": {
+      "source": "eaf9e13b3d0e5f7d889079f75f999f46205c75ab9ad472b8b511f1c9c4269771",
+      "dest": "a702215dd81e7b8b07770eb9348a39176cfc344f96e675cf79b87a58e697bd0a",
+      "base": "a702215dd81e7b8b07770eb9348a39176cfc344f96e675cf79b87a58e697bd0a"
+    },
+    "factory/tests/reconcile.test.mjs": {
+      "source": "1f8ae58b8e7b0457a313a6e967f03dc0aeae4c858b5b379fd4d95bbede2751c4",
+      "dest": "19efa9807cd17a4638a59d6d0a192865c29cf95f733f801b2a1899386a5f4e71",
+      "base": "19efa9807cd17a4638a59d6d0a192865c29cf95f733f801b2a1899386a5f4e71"
+    }
+  },
   "exports": {}
 }

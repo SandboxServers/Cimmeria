@@ -1,0 +1,41 @@
+{
+  "trackingIssue": 50,
+  "tracking": null,
+  "issues": [
+    {
+      "number": 14,
+      "state": "open",
+      "labels": ["factory:in-pr"],
+      "bot": false,
+      "member": true,
+      "fork": false,
+      "texts": ["Story beat for the courier route."],
+      "comments": [
+        {
+          "id": 9001,
+          "body": "⏳ **cpp-implementer** started · [watch the run](https://github.com/o/r/actions/runs/777)",
+          "createdAt": "2026-06-01T09:00:00Z"
+        }
+      ],
+      "approvedAt": null,
+      "approvedBot": false,
+      "hasBrief": false,
+      "hasPlan": false
+    }
+  ],
+  "prs": [],
+  "runs": [
+    {
+      "id": 777,
+      "name": "Factory agents",
+      "status": "completed",
+      "conclusion": "failure",
+      "headSha": "1111111aaaaaaa",
+      "createdAt": "2026-06-01T09:00:00Z",
+      "updatedAt": "2026-06-01T09:10:00Z",
+      "url": "https://github.com/o/r/actions/runs/777"
+    }
+  ],
+  "applyFailures": [],
+  "milestone": null
+}

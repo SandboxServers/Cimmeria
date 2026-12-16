@@ -1,0 +1,15 @@
+{
+  "trackingIssue": 50,
+  "tracking": null,
+  "issues": [],
+  "prs": [],
+  "runs": [],
+  "applyFailures": [],
+  "milestone": {
+    "id": "M1",
+    "items": [
+      { "file": "01-cockpit-skid.md", "ordinal": 1, "opened": true, "merged": true, "needs": [] },
+      { "file": "02-courier-route.md", "ordinal": 2, "opened": false, "merged": false, "needs": [1] }
+    ]
+  }
+}
