@@ -358,19 +358,25 @@ W2 skipped donor cases that spawn `factory/cli.mjs` because the CLI did not exis
 
 **Commit:** `feat(factory): wire policy and guard into the CLI; offline trace (FR-22)`
 
-## Wave 5c: rejection cases, reference scan, capabilities, skips, sign-off, docs (6 packets)
+## Wave 5c and 5d: review-2 passes, rejection cases, reference scan, capabilities, skips, docs (12 packets)
 
-> **Amended 2026-12-16** after the independent review ([worknotes/astra-review.md](worknotes/astra-review.md)). The original wave 5 (FR-23, FR-24, FR-25) now runs after waves 5a and 5b ([packets-w5a.md](packets-w5a.md), [packets-w5b.md](packets-w5b.md)), with three new packets whose specs are in [packets-w5b.md](packets-w5b.md#wave-5c-new-packets-fr-40-fr-35-fr-39). Every W5c packet follows the [W5 rules 1-13](packets-w5a.md#w5-rules-every-w5a-w5b-and-w5c-packet-the-packet-carries-these-claudemd-is-not-read); the brief pastes them, so the per-packet "Rules" lines below name W5 rules.
+> **Amended 2026-12-16** after the first independent review ([worknotes/astra-review.md](worknotes/astra-review.md)), and again after the second ([worknotes/astra-review-2.md](worknotes/astra-review-2.md)). The original wave 5 (FR-23, FR-24, FR-25) runs after waves 5a and 5b, with the new packets FR-40, FR-35 and FR-39 and the review-2 passes FR-38.2, FR-33.2, FR-34.2, FR-41.2 and FR-33.3 to FR-33.5, whose specs are in [packets-w5b.md](packets-w5b.md#review-2-passes-w5c-and-w5d). Every packet follows the [W5 rules 1-13](packets-w5a.md#w5-rules-every-w5a-w5b-and-w5c-packet-the-packet-carries-these-claudemd-is-not-read); the brief pastes them, so the per-packet "Rules" lines below name W5 rules.
 
-**Base:** `fr-main` after FR-36. **Merge order:** FR-24 and FR-40 in parallel (FR-24 first); then FR-23 (after FR-40) and FR-35 (after FR-40) in parallel (FR-23 first); then FR-25 and FR-39 in parallel (both after FR-23, FR-24 and FR-35; FR-25 first). One wave review of the W5c diff follows. Then the campaign review (brief below), then FR-26.
+**W5c (6). Base:** `fr-main` after FR-36 (with its addendum) and the W5b wave review. **Merge order:** FR-38.2 and FR-40 in parallel (merge in that order); then FR-33.2 (after FR-40: both record L4 hashes in `FR-15.json`); then FR-34.2; then FR-41.2; then FR-33.3. FR-38.2 touches no factory file and may merge at any point in the wave. One wave review of the W5c diff follows.
 
-**Campaign review brief, amended:** besides the whole `fr-main` diff against the rollback SHA, the reviewer (1) reads every change to `policy.json`, `paths.json`, `skip-registry.json`, a batch file's T4 or T5 entries, or `manifest.json` `localChanges` together with the commit that made it, and (2) for each local-change id L1, L4, L6 and L7 checks that the recorded diff matches the behaviour test that names it (the packet's revert proof). A hash match or an L-id alone is not accepted as proof of equivalence.
+**W5d (6). Base:** `fr-main` after the W5c wave review. **Merge order:** FR-33.4; then FR-33.5; then FR-24, FR-23 and FR-35 in parallel (merge in that order); then FR-25. One wave review of the W5d diff follows.
+
+**Sign-off:** FR-39 on the reviewed tip; then the campaign review (brief below); then FR-26. If the campaign review's fixes change code, FR-39 runs again before FR-26.
+
+**Delivery:** every wave integrates on `fr-main` with no-ff merges; no per-packet PRs. The campaign ships as one PR from `fr-main` after D-FR15 and D-FR24 (D-FR13).
+
+**Campaign review brief, amended:** besides the whole `fr-main` diff against the rollback SHA, the reviewer (1) reads every change to `policy.json`, `paths.json`, `skip-registry.json`, a batch file's T4 or T5 entries, or `manifest.json` `localChanges` together with the commit that made it; (2) for each local-change id L1, L4, L6 and L7 checks that the recorded diff matches the behaviour test that names it (the packet's revert proof). A hash match or an L-id alone is not accepted as proof of equivalence; and (3) for every row of [astra-review-2.md](worknotes/astra-review-2.md) checks that its regression tests exist under the exact names, pass, and that at least one per finding fails when its pass's revert proof is applied (N1 to N6).
 
 ### FR-23: Rejection fixtures
 
-**Host:** windows · **Agent:** packet-coder · **Depends on:** FR-40 · **Worktree:** `fr-23` · **Branch:** `factory-replacement/FR-23-rejections` · **Rules:** W5 1-13
+**Host:** windows · **Agent:** packet-coder · **Depends on:** FR-33.5 (W5d) · **Worktree:** `fr-23` · **Branch:** `factory-replacement/FR-23-rejections` · **Rules:** W5 1-13
 
-1. **Write 18 fixtures** in `factory/tests/fixtures/cimmeria/rejections/<code-lower>[-variant].json`, per § C6 and § C6a. Start each one from a copy of `traces/triage-opted-in.json` (which carries the opt-in label's `labeled` event since FR-29) and change only what the row says. Each sets `expect.rejections: ["<CODE>"]`. **`expect.writes` comes from the fixture's own trace**, never copied from the base: run `node factory/cli.mjs trace --fixture <file>` and use its `summary.forwarded`. Since FR-34 the gate is atomic, so every rejection row forwards 0; if a row forwards more, return `blocked` with the trace.
+1. **Write 22 fixtures** in `factory/tests/fixtures/cimmeria/rejections/<code-lower>[-variant].json`, per § C6 and § C6a. Start each one from a copy of `traces/triage-opted-in.json` (which carries the opt-in label's `labeled` event since FR-29) and change only what the row says. Each sets `expect.rejections: ["<CODE>"]`. **`expect.writes` comes from the fixture's own trace**, never copied from the base: run `node factory/cli.mjs trace --fixture <file>` and use its `summary.forwarded`. Expected counts after the review-2 passes: an **admission** rejection (every row from `mode_off` to `unsupported_kind-conflicting`, and `unsupported_command`) forwards 0; a **gate** rejection after the result (`malformed_result`, `op_not_allowed`, `label_not_allowed`) forwards exactly 2, the claim comment and its `state=withheld` PATCH, with no `addLabels` or `removeLabel` (C20). Any other count returns `blocked` with the trace.
 
    | File | Change from the base |
    |---|---|
@@ -383,7 +389,11 @@ W2 skipped donor cases that spawn `factory/cli.mjs` because the CLI did not exis
    | not_opted_in | labels `[]` and no `labeled` event |
    | unauthorized_approval | the opt-in `labeled` event's actor is `fixture-writer` (permission `write`) |
    | stale_approval | `issues.edited` with `changes.body.from` |
-   | duplicate_event | an existing comment by `cimmeria-factory[bot]` holds the triage hop marker, created after the opt-in event |
+   | paused-variable | `state.variables.FACTORY_PAUSED: "1"` (the live variable, not the env; the trace reads exactly 1 request) |
+   | unsupported_route-label | event `issues.labeled` for `area:x`; `summary.reads` is 0 (C18) |
+   | stale_approval-closed | the live issue's `state: "closed"` (C19) |
+   | duplicate_event | an existing comment by `cimmeria-factory[bot]` holds a claim marker (C20) for the current generation with `state=completed` |
+   | duplicate_event-claimed | the same claim with `state=claimed` and `exp` after `FACTORY_NOW` |
    | incomplete_packet | body `"todo"` |
    | unsupported_kind | adds label `kind:content` |
    | unsupported_kind-conflicting | adds labels `kind:bug` and `kind:chore` |
@@ -393,14 +403,14 @@ W2 skipped donor cases that spawn `factory/cli.mjs` because the CLI did not exis
    | unsupported_command | `"command": "push"` |
    | duplicate_effect | an existing bot comment already holds the hop marker the plan would post. This is a **drop**, not a rejection, since FR-34: `expect.rejections: []`, `expect.dropped: ["DUPLICATE_EFFECT"]`, writes from its own trace |
 
-2. **Write `factory/tests/cimmeria/rejections.test.mjs`:** for each file, `runTrace` gives exactly `expect.rejections` (and `expect.dropped` where set), and `summary.forwarded` equals `expect.writes`. It also asserts that the files cover every `CODES` entry (18) except PROHIBITED_PATH (covered by `paths.test.mjs`, FR-36) and UNSUPPORTED_CAPABILITY (covered by `capabilities.test.mjs`, FR-40); name both in the assertion message.
+2. **Write `factory/tests/cimmeria/rejections.test.mjs`:** for each file, `runTrace` gives exactly `expect.rejections` (and `expect.dropped` where set), and `summary.forwarded` equals `expect.writes`; for the three gate rows it also asserts the forwarded ops are `comment` then `updateComment`. It also asserts that the files cover every `CODES` entry (18) except PROHIBITED_PATH (covered by `paths.test.mjs`, FR-36) and UNSUPPORTED_CAPABILITY (covered by `capabilities.test.mjs`, FR-40); name both in the assertion message.
 3. **Revert proof:** remove the BOT_LOOP marker check in `policy.mjs` and show bot_loop-marker failing.
 
 **Commit:** `test(factory): rejection fixtures for every policy code (FR-23)`
 
 ### FR-24: Reference scan
 
-**Host:** windows · **Agent:** packet-coder · **Depends on:** FR-36 · **Worktree:** `fr-24` · **Branch:** `factory-replacement/FR-24-reference-scan` · **Rules:** W5 1-13
+**Host:** windows · **Agent:** packet-coder · **Depends on:** FR-33.5 (W5d; the scan's exact counts need the code to stop moving) · **Worktree:** `fr-24` · **Branch:** `factory-replacement/FR-24-reference-scan` · **Rules:** W5 1-13
 
 1. **Write `factory/cimmeria/reference-allowlist.json`** as `[{ "path", "pattern", "count", "why" }]`, with one row per allowed hit.
    - Start empty, run the scan, then add a row for each legitimate hit with a reason. Examples: `gh` spawns inside `branch.mjs` push code, which the deny list makes unreachable; the `RUNNER_LABELS` in `routes.mjs`, which are inert.
@@ -415,7 +425,9 @@ W2 skipped donor cases that spawn `factory/cli.mjs` because the CLI did not exis
    - (h) no `req(` or `fetch(` call under `factory/` (tests excepted) whose first URL argument is a string literal starting `http`;
    - (i) `setTransportFactory(` appears only in `factory/commands/shared.mjs` and under `factory/tests/`;
    - (j) `FACTORY_TEST_ORIGIN` never appears under `.github/`, and under `factory/` only in `factory/cimmeria/origin.mjs` and tests;
-   - (k) no `.github/workflows/*.yml` has a `workflow_run` or `pull_request_target` trigger (the same check FR-38 tests, kept here so the scan alone proves it).
+   - (k) no `.github/workflows/*.yml` has a `workflow_run` or `pull_request_target` trigger (the same check FR-38 tests, kept here so the scan alone proves it);
+   - (l) `FACTORY_NOW` (the claim clock seam, C20) and `FACTORY_STUB_FETCH` never appear under `.github/`, and under `factory/` only in `factory/cimmeria/claim.mjs`, `factory/tests/cimmeria/stub/` and tests;
+   - (m) the claim marker prefix `cimmeria-factory:claim` is formatted only in `factory/cimmeria/claim.mjs` (tests and fixtures excepted).
 3. **Write `factory/tests/cimmeria/reference-scan.test.mjs`:** `scan()` on the tree finds nothing, and a temp tree with one planted hit per rule finds each one.
 4. **Revert proof:** delete one allowlist row and show the rule (c) failure.
 
@@ -423,14 +435,17 @@ W2 skipped donor cases that spawn `factory/cli.mjs` because the CLI did not exis
 
 ### FR-25: Factory documentation
 
-**Host:** windows · **Agent:** documentation-writer · **Depends on:** FR-23, FR-24, FR-35 · **Worktree:** `fr-25` · **Branch:** `factory-replacement/FR-25-docs` · **Rules:** W5 1-6, 8, 12, 13; lint with `npx --yes markdownlint-cli2 --no-globs <files>`
+**Host:** windows · **Agent:** documentation-writer · **Depends on:** FR-23, FR-24, FR-35 (W5d, merges last) · **Worktree:** `fr-25` · **Branch:** `factory-replacement/FR-25-docs` · **Rules:** W5 1-6, 8, 12, 13; lint with `npx --yes markdownlint-cli2 --no-globs <files>`
 
 1. **Write `docs/architecture/factory.md`** (CRLF, at most 400 lines, with the standard `> **Type:**` header). Its sections:
    - what it is (a port of the Skid Patrol factory, pinned to the donor SHA);
    - the modes and why the default is off; a missing bot login forces off;
    - the § C1 layout, plus the W5 files (`lifecycle`, `pipeline`, `converge`, `origin`, `paths`, `agent-env`);
    - the pipeline: entry (command classes, § C12), admit (approval generations, § C9), route (no side effects before the gate outside pilot), gate, plan, atomic gate, converge, publish (live checks before every write, § C10);
-   - **pause:** `FACTORY_PAUSED` (repo variable, read live before every write, failing closed; the env var is a second source) stops every write, including replays and recovery runs; `FACTORY_MODE=off` stays the hard stop. This replaces FR-22 r2's "stops new routes only" line;
+   - **pause:** `FACTORY_PAUSED` (repo variable, failing closed; the env var is a second source) is checked at three points: admission, before the model runs (FR-41.2: a paused, closed, edited or demoted approval makes 0 model calls and records `deferred:`), and before every write, including replays and recovery runs; `FACTORY_MODE=off` stays the hard stop. This replaces FR-22 r2's "stops new routes only" line;
+   - **approval record** (§ C19, D-FR28): what `inputHash`, `policyVersion` and the approved scope cover, what makes an approval stale, and that a new opt-in event is the reapproval;
+   - **execution claim and publication** (§ C20): the claim marker, the persisted and derived states (Approved, Running or Publishing, Interrupted, Completed, Revoked, withheld, superseded), the TTL (D-FR29), labels first and the completion marker last, and recovery from the preserved result without a second model call (R3 keeps the result as an artifact);
+   - **API budgets** (D-FR29): the per-flow limits, the operation cache boundary (approval once per operation, pause before every write), the `::notice::factory api` line each command prints, and the `deferred: API budget exhausted` stop;
    - the trusted origin (§ C11): only `https://api.github.com` by default, no token fallback, no redirects, uploads off;
    - the rejection codes table (18), from § C4 and § C4a;
    - the label vocabulary and path policy defaults (D-FR25, D-FR27), with readiness evidence;
@@ -438,7 +453,7 @@ W2 skipped donor cases that spawn `factory/cli.mjs` because the CLI did not exis
    - upstream sync (how to bump the pin, the transform list, local changes L1, L2, L3, L4, L6, L7 and the skip registry);
    - testing (`npm run test:factory`, traces and goldens, lifecycle and publish fixtures, the command matrix, the skip registry); `route --offline` in shadow or triage always rejects UNAUTHORIZED_APPROVAL, so use `trace --fixture` (FR-22 r2 D2);
    - what is not ported, and the deferrals with their entry conditions: R2 (role prompts carry docs-first, seeds-not-migrations, one worktree and test database per agent, the build lane); R3 (writer and schedule, a named App identity and a transition table for bot handoffs, per-issue concurrency);
-   - "Activation is owner-only" with the open decisions D-FR18, D-FR19, D-FR21 to D-FR27.
+   - "Activation is owner-only" with the open decisions D-FR18, D-FR19, D-FR21 to D-FR29.
 
    Use plain language and the present tense. State what is tested and what has never run live: nothing has run live.
 2. **`docs/agents/doc-update-map.md`:** add a row for `factory/**` pointing to `docs/architecture/factory.md` and `factory/README.md`, and extend the `.github/workflows/test.yml` row (or add one) to say its `factory` job runs the factory suite. Remove any event-factory row.
@@ -454,9 +469,9 @@ W2 skipped donor cases that spawn `factory/cli.mjs` because the CLI did not exis
 
 ### FR-26: Close out the campaign
 
-**Host:** windows · **Agent:** documentation-writer · **Depends on:** W5c, FR-39 and a passed campaign review · **Worktree:** `fr-26` · **Branch:** `factory-replacement/FR-26-close-out` · **Rules:** W5 1-6, 12, 13; lint as in FR-25
+**Host:** windows · **Agent:** documentation-writer · **Depends on:** W5c, W5d, FR-39 and a passed campaign review · **Worktree:** `fr-26` · **Branch:** `factory-replacement/FR-26-close-out` · **Rules:** W5 1-6, 12, 13; lint as in FR-25
 
-1. **The ledger `README.md`:** set every packet's final status and record the `fr-main` head SHA, the test count and the skip counts by reason, owner and release condition (from `factory/upstream/skip-registry.json` and FR-39's `worknotes/signoff.md`). Fold the FR-22 errata into the ledger (6 donor plan writes, 2 after FR-33; the 8 L4 skips and their FR-35 internal tests; the route-decision gate; the D2 line; D3 superseded). Set the resume card state to "R1 complete, awaiting owner".
+1. **The ledger `README.md`:** set every packet's final status and record the `fr-main` head SHA, the test count and the skip counts by reason, owner and release condition (from `factory/upstream/skip-registry.json` and FR-39's `worknotes/signoff.md`). Mark every row of `worknotes/astra-review-2.md` resolved with its commit. Fold the FR-22 errata into the ledger (6 donor plan writes, 2 after FR-33, 3 with the claim after FR-33.3; the 8 L4 skips and their FR-35 internal tests; the route-decision gate; the D2 line; D3 superseded). Set the resume card state to "R1 complete, awaiting owner".
 2. **`docs/project-status.md`:** one line, done once per campaign: the event factory was retired and the Node factory was ported, with tests, inert.
 3. **Write `worknotes/issue-2351-note.md`:** a draft comment for #2351 saying which safeguards were carried (FR-03, FR-04, FR-38's trigger matrix), which were not, and why (D-FR11). It is not posted: D-FR16 is the owner's call.
 4. **Write `worknotes/pr-body.md`:** a draft campaign PR body. It covers:
@@ -465,7 +480,8 @@ W2 skipped donor cases that spawn `factory/cli.mjs` because the CLI did not exis
    - the sign-off table from `worknotes/signoff.md` (totals, skips by reason, attempted, forwarded and effective per fixture, replay and pause rows, the runner matrix);
    - the gating checks: `ci gate` needs `factory`; no new required check (D-FR23);
    - the doc-update-map rows;
-   - the open decisions D-FR15 to D-FR27, with D-FR15 and D-FR24 marked as blocking the ship;
+   - the open decisions D-FR15 to D-FR29, with D-FR15 and D-FR24 marked as blocking the ship;
+   - the request counts per flow before and after (FR-39) against the D-FR29 budgets, and the failure-injection rows;
    - the local and (after D-FR15) remote `fr-main` SHA, and the rollback SHA;
    - the attribution footer from the brief.
 

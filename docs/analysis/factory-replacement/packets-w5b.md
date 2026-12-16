@@ -1,9 +1,9 @@
-# factory-replacement: wave 5b (converge, vocabulary, paths, CI binding, command matrix) and the new wave 5c packets
+# factory-replacement: wave 5b (converge, vocabulary, paths, CI binding, command matrix), wave 5c/5d packets and the review-2 passes
 
 > **Type:** Reference · **Audience:** packet-coder, rust-gameserver-dev, packet-reviewer · **Updated:** 2026-12-16
-> **Companions:** [ledger](README.md), [rules and contract](work-packets.md), [wave 5a and the W5 rules](packets-w5a.md), [waves 2-5c](packets-w2-w5.md), [review reconciliation](worknotes/astra-review.md)
+> **Companions:** [ledger](README.md), [rules and contract](work-packets.md), [wave 5a and the W5 rules](packets-w5a.md), [waves 2-5d](packets-w2-w5.md), [first review](worknotes/astra-review.md), [second review](worknotes/astra-review-2.md)
 
-Every packet here follows the **W5 rules 1-13** in [packets-w5a.md](packets-w5a.md#w5-rules-every-w5a-w5b-and-w5c-packet-the-packet-carries-these-claudemd-is-not-read); the brief pastes them. Contract sections C4a-C12 are in that file; C13-C17 are below.
+Every packet here follows the **W5 rules 1-13** in [packets-w5a.md](packets-w5a.md#w5-rules-every-w5a-w5b-and-w5c-packet-the-packet-carries-these-claudemd-is-not-read); the brief pastes them (they apply to W5d too). Contract sections C4a-C12 are in that file; C13-C17 are below, and C18-C20 (second review) are in [§ Review-2 passes](#review-2-passes-w5c-and-w5d).
 
 ## Wave 5b (6 packets)
 
@@ -164,12 +164,13 @@ export function readEvidence(comments, botLogin, sha) // -> { items } from the n
 3. **Edit `lib/ready.mjs`:** `announceIfReady` filters `commentObjs` to `user.login === factoryBotLogin()` before reading markers; `readyPlan` gains `required` and `evidenceItems` parameters and returns `no('missing evidence: …')` when an id is missing. `record-local --dest factory/lib/ready.mjs --id L7 --why "bot-authored markers only; readiness needs path evidence (FR-36)"`.
 4. **Check:** full suite. Donor ready tests that build PRs without evidence now fail: give each a T5 fix in its batch (pass an `evidenceItems` that covers its files), not a skip; list each. If more than 6 cases need it, return `blocked` with the list.
 5. **Revert proof:** make `checkChange` ignore `src`; the rename-out case fails.
+6. **Addendum (second review, N5; full text in [worknotes/FR-36.md](worknotes/FR-36.md)).** Export `scopeFor(kind, paths = PATHS)`, which returns `{ kind, allow }` with `allow` a sorted copy of `paths.allow[kind]`, or `null` when the kind has no entry, and has no side effects. Add test `scopeFor bounds the approved paths` (`scopeFor('bug').allow` deep-equals the sorted `allow.bug`; `scopeFor('story')` is `null`; `crates/cell/src/lib.rs` passes for `bug` and is refused for `chore`). Add rename-out cases for `.github/workflows/x.yml` to `docs/x.md` and `.claude/hooks/x.ps1` to `docs/x.ps1`, each refused on the `src`. The P7 todo count is 0. Revert proof: `scopeFor` returning `allow.bug` for every kind fails the new test. FR-36 was committed (`7a117996d`) before this addendum, so it lands as a fix pass on the same branch (`fix(factory): export the approved path scope (FR-36 addendum)`); if FR-36 has merged first, it becomes step 0 of FR-34.2.
 
 **Commit:** `feat(factory): positive path allowlists and readiness evidence (FR-36)`
 
-## Wave 5c new packets (FR-40, FR-35, FR-39)
+## Wave 5c and 5d new packets (FR-40, FR-35, FR-39)
 
-The wave 5c header, merge order and the amended FR-23 to FR-26 are in [packets-w2-w5.md](packets-w2-w5.md#wave-5c-rejection-cases-reference-scan-capabilities-skips-sign-off-docs-6-packets).
+The wave 5c and 5d headers, merge orders and the amended FR-23 to FR-26 are in [packets-w2-w5.md](packets-w2-w5.md#wave-5c-and-5d-review-2-passes-rejection-cases-reference-scan-capabilities-skips-docs-12-packets).
 
 ## FR-40: Capabilities and failure kinds
 
@@ -182,13 +183,21 @@ The wave 5c header, merge order and the amended FR-23 to FR-26 are in [packets-w
 3. **Check:** full suite. A donor test that asserts outcome `failed` for a spawn error gets a T5 replace to `unavailable` (list it).
 4. **Revert proof:** remove the `checkCapability` call; the `content-builder` case logs a `pwsh` spawn and fails.
 
+**Second review:** the code is unchanged. FR-40 now merges in W5c before FR-33.2 (both record L4 hashes in `FR-15.json`), and FR-41.2 builds its pre-model check on FR-40's `run.mjs`. A paused or rate-limited run is FR-41.2's `deferred:` stop, not `unavailable`; do not add it here.
+
 **Commit:** `feat(factory): unsupported capabilities stop a run before any subprocess (FR-40)`
 
 ## FR-35: Skip registry, internal L4 tests, behavioural defaults and the prompt golden
 
-**Host:** windows · **Agent:** packet-coder · **Depends on:** FR-36, FR-40 · **Worktree:** `fr-35` · **Branch:** `factory-replacement/FR-35-skips` · **Rules:** W5 1-13
+**Host:** windows · **Agent:** packet-coder · **Depends on:** FR-33.5 (W5d; after FR-36, FR-40 and every review-2 pass) · **Worktree:** `fr-35` · **Branch:** `factory-replacement/FR-35-skips` · **Rules:** W5 1-13
 
-**Files:** new `factory/upstream/skip-registry.json`, new `factory/tests/cimmeria/skip-registry.test.mjs`, new `factory/tests/cimmeria/internal-commands.test.mjs`, new `factory/tests/cimmeria/review-defaults.test.mjs`, new `factory/tests/cimmeria/prompt-golden.test.mjs`, new `factory/tests/fixtures/cimmeria/prompts/triage.prompt.txt`.
+**Files:** new `factory/upstream/skip-registry.json`, new `factory/tests/cimmeria/skip-registry.test.mjs`, new `factory/tests/cimmeria/internal-commands.test.mjs`, new `factory/tests/cimmeria/review-defaults.test.mjs`, new `factory/tests/cimmeria/prompt-golden.test.mjs`, new `factory/tests/fixtures/cimmeria/prompts/triage.prompt.txt`, new `factory/tests/cimmeria/review2-index.test.mjs`.
+
+**Second-review additions** (run with the steps below):
+
+- **Todo count 0** across `review-probes.test.mjs` and `review2-probes.test.mjs` (the registry test reads both). FR-36 removes the last first-review todo (P7); the review-2 passes add no todos.
+- **Regression index.** `review2-index.test.mjs` reads `review2-probes.test.mjs` and `paths.test.mjs` as text and asserts every test name in the N1-N5 column of [worknotes/astra-review-2.md](worknotes/astra-review-2.md#new-findings-n1-n6) appears exactly once (copy the list into the test; a missing name fails with the finding id). The review's own offline probes were not supplied; this index is the substitute, and if those probes arrive they are a cross-check only.
+- **Behavioural coverage for skipped tests:** every `L4: ... is pilot-only` skip gets its in-process test (step 2), and so do `settleSweep` and the carry statuses in pilot mode (the FR-41 ruling's F-41a): one test each that calls the function in pilot against the fake and asserts its main write.
 
 1. **Registry.** Count the current skips by prefix on this host (`npm run test:factory` totals plus `git grep -c` on the batch reasons) and write § C17 with `expected.win32` from that count and `expected.linux` from the same count plus the HOST cases that run only on Windows (write the reasoning per prefix in the report). Owners: `R3` and `Skid-only` campaign, `L1` and `L4` campaign, `HOST` campaign; release conditions: `R3` "writer and schedule packets", `Skid-only` "never (donor features Cimmeria does not run)", `L1` "D-FR19 picks the live profile", `L4` "pilot mode enabled", `HOST` "Linux CI job green".
 2. **Tests first.** `skip-registry.test.mjs` per § C17 (it passes once the registry matches; first run it against an empty registry and paste that failure). `internal-commands.test.mjs`: for each `L4: ... is pilot-only` skip, call the command function in process in pilot mode against the fake (`setTransportFactory`) with the inputs the skipped donor case used, and assert the donor case's main expectation (one test per skip, named after it). `review-defaults.test.mjs`: with the L1 defaults and no flags, a review wake's `runArgs` and plan are a full review (no incremental round) and `autofixOn` is false for a human PR. `prompt-golden.test.mjs`: `buildPrompt('triage', <fixed inputs>)` equals `triage.prompt.txt` byte for byte; the file is created by this packet (rule 10 does not apply to a new golden) and any later change to it needs a named spec.
@@ -199,13 +208,164 @@ The wave 5c header, merge order and the amended FR-23 to FR-26 are in [packets-w
 
 ## FR-39: Pinned-Node sign-off run
 
-**Host:** windows · **Agent:** packet-coder · **Depends on:** FR-23, FR-24, FR-35 · **Worktree:** `fr-39` · **Branch:** `factory-replacement/FR-39-signoff` · **Rules:** W5 1-13, except rule 7: the one network fetch allowed is step 1's download
+**Host:** windows · **Agent:** packet-coder · **Depends on:** the W5d wave review (runs on the reviewed `fr-main` tip; re-run if the campaign review's fixes change code) · **Worktree:** `fr-39` · **Branch:** `factory-replacement/FR-39-signoff` · **Rules:** W5 1-13, except rule 7: the one network fetch allowed is step 1's download
 
 **Files:** new `docs/analysis/factory-replacement/worknotes/signoff.md` (CRLF). Nothing else.
 
 1. **Node.** Read the version from `.nvmrc` (22.22.0). Download `https://nodejs.org/dist/v22.22.0/node-v22.22.0-win-x64.zip` and `SHASUMS256.txt` from the same folder into a new empty directory under the scratch path the brief gives; check the zip's SHA-256 with `Get-FileHash` against the matching line; on a mismatch or a refused download return `blocked`. Expand it there. Run nothing from inside that directory except `node.exe` by absolute path.
 2. **Runs** (each with that `node.exe`, from the worktree): `npm run test:factory` (paste totals and every skip name grouped by prefix); `node factory/upstream/sync.mjs check --donor <donor>`; `node factory/cli.mjs trace --fixture <f>` for every fixture under `traces/`, `lifecycle/` and `publish/`; the FR-41 parity file; the FR-38 workflow-guards file (print its context table).
-3. **Write `signoff.md`:** local `fr-main` SHA (`git rev-parse HEAD`; the remote SHA comes after D-FR15); Node version and zip hash; totals and skips by prefix against the registry; the donor check line; one table row per fixture: attempted, forwarded, effective, rejection code; the replay and pause rows; the runner matrix; the gating checks (`ci gate` needs `factory`); `NOTICE.md`'s current status line quoted; the open decisions. Convert to CRLF; run markdownlint.
+3. **Write `signoff.md`:** local `fr-main` SHA (`git rev-parse HEAD`; the remote SHA comes after D-FR15); Node version and zip hash; totals and skips by prefix against the registry; the donor check line; one table row per fixture: attempted, forwarded, effective, rejection code; the replay and pause rows; the runner matrix; the gating checks (`ci gate` needs `factory`, and fails on a skipped `factory` job the classifier required, FR-38.2); `NOTICE.md`'s current status line quoted; the open decisions. Convert to CRLF; run markdownlint.
+   - **API consumption (N1):** one row per budget flow (fresh triage, conflicting kind, completed replay, unrelated label, paused publication, rate-limited run): reads and writes before (the review's 32 requests at `358ba01cd`, quoted, and FR-33.2's measured count at its base) and after (the `N1` tests' printed counts on this run), against the D-FR29 budget.
+   - **Failure injection (N4):** one row per injection point (after the model result, after the first label removal, after the label addition, after the completion marker, ambiguous response): writes on the first run, writes and model calls on recovery, final claim state.
+   - **Emergency stop and approval (N2, N5):** wakes, model calls and writes for the paused-at-route, paused-before-model, paused-at-publication, closed-issue, edited-body and demoted-approver cases.
+   - **CLI equals trace:** the FR-41 parity file's per-fixture write counts (FR-41 ruling).
+   - **Linux:** the Linux evidence is the `factory` job in `ci`, which first runs when the campaign PR exists (D-FR15); write "not run yet" with that reason. Never claim a Linux run.
+   - **Open decisions** add D-FR28, D-FR29 and the FR-34 ruling's follow-up (pilot needs `addable` and `owned` widened for blocker, halted and duplicate).
 4. **Revert proof:** not applicable (no code); the report names the commands that produced each table.
 
 **Commit:** `docs(factory): pinned-Node sign-off evidence (FR-39)`
+
+## Review-2 passes (W5c and W5d)
+
+The [second independent review](worknotes/astra-review-2.md) is folded in as reopened passes of the packets that own each seam. Each pass is about 40k working tokens, has its own worktree and branch from the current `fr-main` tip, and follows the W5 rules 1-13. Merge orders: [packets-w2-w5.md § Wave 5c and 5d](packets-w2-w5.md#wave-5c-and-5d-review-2-passes-rejection-cases-reference-scan-capabilities-skips-docs-12-packets). New probe tests go in `factory/tests/cimmeria/review2-probes.test.mjs` (FR-33.2 creates it) under the exact names in the reconciliation table; no `todo` options. Budgets are the D-FR29 defaults; every later pass keeps the `N1` tests green.
+
+**Rules every review-2 pass adds to W5 1-13:**
+
+- A test that measures requests uses `startFakeServer` (FR-41) and spawns the CLI, as `cli-parity.test.mjs` does; it counts `fake.log.reads` and `fake.log.writes`.
+- Goldens change only where the pass names the diff. The publish and lifecycle fixtures have no goldens; their `expect` blocks change only where the pass says.
+- `pipeline.mjs`, `converge.mjs`, `policy.mjs` and `route.mjs` must stay under 500 lines: new logic goes in the new module the pass names.
+- Rate-limit, pause, approval and lost-claim stops record through the existing `stop()` with a reason starting `deferred:`; no new outcome name and no new policy code (CODES stays 18 after FR-40).
+- Show the request counts (`N1 <flow> reads=<r> writes=<w>` lines) in every report.
+
+### C18. Request meter and the operation cache (FR-33.2)
+
+```js
+// factory/cimmeria/meter.mjs (Cimmeria-owned)
+export function meter(raw) // -> { client, counts: { reads, writes } }; GET, HEAD and non-mutation gql are reads, every other call a write
+```
+
+- `ghClient()` wraps the raw transport in `meter` before `guard`, and prints `::notice::factory api command=<cmd> reads=<n> writes=<m>` once at process exit. The trace summary gains `reads` (the fake's read count for the fixture).
+- One `liveCheck` per `ghClient()` instance and subject: approval state (issue, events, approver permission) is read once and memoised; the pause variable is read before every write, where a pause read made since the last write in the same operation counts. `liveCheck(...).snapshot()` returns the issue it read; `publishEffects` passes it to `converge` as `issue`, which then skips its own issue GET.
+- In `admit`, an `issues.labeled` or `issues.unlabeled` event whose `payload.label.name` is not `policy.optInLabel` gives UNSUPPORTED_ROUTE `label <name> is not the opt-in label` before any request.
+
+### C19. Approval record (FR-34.2; normalisation is D-FR28)
+
+```js
+// factory/cimmeria/approval.mjs (Cimmeria-owned)
+export const inputHash = (body) => /* 16 hex of sha256 of body with CRLF as LF, trailing whitespace trimmed per line, trailing blank lines dropped */
+export const policyVersion = () => /* 16 hex of sha256 of policy.json bytes then paths.json bytes */
+export function approvalRecord(issue, agent, policy) // -> { inputHash, policyVersion, scope: { agent, ops, addable, owned, paths } }
+export function checkApproval(record, { issue, generation, current, policy, approverHolds }, write) // -> rejection or null
+```
+
+- Route stamps `subject.approval = approvalRecord(...)` on the admitted subject (entry and trace alike); `scope.ops` is `policy.triage.ops` for triage, `addable` and `owned` come from `vocabulary`, `paths` is `scopeFor(kind)?.allow ?? []` (FR-36; empty for triage).
+- `checkApproval` order: issue closed gives STALE_APPROVAL `issue is closed`; generation not current gives STALE_APPROVAL; `inputHash(issue.body)` differs gives STALE_APPROVAL `issue changed since approval`; `policyVersion()` differs gives STALE_APPROVAL `policy changed since approval`; approver no longer holds an approver role gives UNAUTHORIZED_APPROVAL; a write whose op is not in `scope.ops`, an added label not in `scope.addable` or a removed label not in `scope.owned` gives OP_NOT_ALLOWED or LABEL_NOT_ALLOWED.
+- `admit` also refuses a closed live issue with STALE_APPROVAL `issue is closed`, using the issue it already read.
+
+### C20. Execution claim and publication order (FR-33.3 to FR-33.5)
+
+```text
+<!-- cimmeria-factory:claim v=1 gen=<generation id> agent=<agent> attempt=<n> run=<GITHUB_RUN_ID or local> at=<iso> exp=<iso> input=<inputHash> state=<claimed|recovering|completed|withheld|superseded> -->
+```
+
+- `factory/cimmeria/claim.mjs` (Cimmeria-owned) formats and parses the marker, lists the claims by `policy.botLogin` for a generation and agent, and derives the state: Approved (no claim), Running or Publishing (claimed or recovering, unexpired), Interrupted (claimed or recovering, expired, none completed), Completed, Revoked (generation not current). The oldest unexpired claimed or recovering claim (lowest comment id) owns the generation. Time comes from `FACTORY_NOW` (ISO, tests only) or the clock; the TTL is `policy.json` `claim.ttlMinutes` (60, D-FR29).
+- **Route** posts the claim after the route gate, through the guarded client, and stamps `subject.claim = { id, attempt }` on the wake. In shadow the write is synthetic (`id: 0`) and claim logic is skipped. **Admission** gives DUPLICATE_EVENT for a completed claim or an unexpired claimed or recovering one; an Interrupted generation is admitted as a recovery (FR-33.5).
+- **Publication order:** label effects first, then the plan's triage comment as a PATCH of the claim comment (triage text, hop and effect markers, `state=completed`). Without a claim, a new comment, still last. A gate rejection PATCHes the claim to `state=withheld` with the code. The guard allows `updateComment` in triage only for `subject.claim.id`.
+
+### FR-38.2: The gate refuses a required-but-skipped `factory` job; renames are classified by both names
+
+**Host:** windows · **Agent:** packet-coder · **Depends on:** FR-38 (merged) · **Worktree:** `fr-38-2` · **Branch:** `factory-replacement/FR-38-2-gate-skips` · **Rules:** W5 1-13; Python only through `pwsh tools/build-lane/lane.ps1 python <file>` (the tests are `unittest` scripts)
+
+**Files:** `.github/workflows/test.yml` (the `gate` job's Python step only), `tools/ci-runners/classify_changes.py`, `tools/ci-runners/test_classify_changes.py`, `tools/ci-runners/test_workflow_policy.py`. D-FR21 (runner trust) is not touched: change no `runs-on` line.
+
+1. **Tests first.** In `test_classify_changes.py`, `test_rename_out_of_factory_requires_factory_tests`: a PR file list whose only entry has `filename: docs/x.mjs` and `previous_filename: factory/x.mjs` sets `factory=true`; the same for a merge-group compare. In `test_workflow_policy.py`, `test_gate_rejects_skipped_factory_when_required`: extract the gate step's Python from `test.yml` and run it with `NEEDS` JSON where `changes.outputs.factory` is `"true"` and `factory.result` is `skipped` (exit 1), and where it is `"false"` (exit 0). Run both files; paste the failures.
+2. **Implement.** The `--jq` filters become `.[] | .filename, (.previous_filename // empty)` and `.files[] | .filename, (.previous_filename // empty)`. The gate script adds one rule: when `needs["changes"]["outputs"].get("factory") == "true"`, `factory` must be `success`. No other job changes meaning.
+3. **Check:** both test files pass; `git diff` shows no `runs-on` change.
+4. **Revert proof:** drop the new gate rule; the gate test fails.
+
+**Commit:** `fix(ci): ci gate refuses a skipped factory job the classifier required (FR-38.2)`
+
+### FR-33.2: Request budget, meter and one live check per operation
+
+**Host:** windows · **Agent:** rust-gameserver-dev · **Depends on:** FR-40 · **Worktree:** `fr-33-2` · **Branch:** `factory-replacement/FR-33-2-request-budget` · **Rules:** W5 1-13 and the review-2 rules · **Default coded:** D-FR29
+
+**Files:** new `factory/cimmeria/meter.mjs`, `factory/commands/shared.mjs` (L4), `factory/cimmeria/pipeline.mjs`, `factory/cimmeria/converge.mjs`, `factory/cimmeria/policy.mjs` (the C18 admit rule only), `factory/cimmeria/trace.mjs` (`summary.reads`), new `factory/tests/cimmeria/review2-probes.test.mjs`, new `factory/tests/cimmeria/meter.test.mjs`, `factory/tests/cimmeria/pipeline.test.mjs`, the two `traces/` goldens.
+
+1. **Tests first.** Create `review2-probes.test.mjs` with the six FR-33.2 `N1` tests named in the reconciliation table. The flows spawn `route` then `apply` against one fake server (fresh bug issue; issue already carrying `kind:chore` with result `bug`; the same apply replayed; a `labeled` event for `area:x`; `variables.FACTORY_PAUSED: "1"` set before apply). Each test prints `N1 <flow> reads=<r> writes=<w>`. `meter.test.mjs`: reads and writes counted by kind. Run at the base; paste the failures and the printed counts: they are the "before" numbers.
+2. **Implement** § C18. In `shared.mjs` replace the per-write `liveCheck` with one memoised per subject key inside the `ghClient()` closure; remove the comment that says the check is uncached and say why the pause read stays per write. `record-local --dest factory/commands/shared.mjs --id L4 --why "one live check per operation; request meter (FR-33.2)"`.
+3. **Goldens** (rule 10). Expected diff, both `traces/` goldens: `summary` gains `reads`; nothing else.
+4. **Check:** full suite; `cli-parity.test.mjs` unchanged and green; paste the "after" counts. A flow over budget returns `blocked` with its counts; never drop a safeguard to fit.
+5. **Revert proof:** go back to a new `liveCheck` per write; the "reads the approval once" test fails.
+
+**Commit:** `perf(factory): one live check per operation, a request meter and request budgets (FR-33.2)`
+
+### FR-34.2: Approval validity at the model and at publication
+
+**Host:** windows · **Agent:** rust-gameserver-dev · **Depends on:** FR-33.2, FR-36 · **Worktree:** `fr-34-2` · **Branch:** `factory-replacement/FR-34-2-approval-validity` · **Rules:** W5 1-13 and the review-2 rules · **Default coded:** D-FR28
+
+**Files:** new `factory/cimmeria/approval.mjs`, `factory/cimmeria/pipeline.mjs` (the approval verdict calls `checkApproval`), `factory/cimmeria/policy.mjs` (closed-issue check in `admit`; export `approverOk`), `factory/cimmeria/entry.mjs` and `factory/cimmeria/trace.mjs` (stamp `subject.approval`), `factory/cimmeria/fake-github.mjs` (mutations `permission` `{ login, permission }` and `state` `{ issue, value }`), new `factory/tests/cimmeria/approval.test.mjs`, `review2-probes.test.mjs`, new fixtures `factory/tests/fixtures/cimmeria/publish/{closed-after-route,body-edited-after-route,approver-demoted}.json`, the two `traces/` goldens.
+
+0. **If FR-36 merged without its addendum**, apply [worknotes/FR-36.md](worknotes/FR-36.md) first.
+1. **Tests first.** `approval.test.mjs`: `inputHash` ignores CRLF and trailing whitespace and changes with a word; `policyVersion` is stable; each `checkApproval` branch of § C19 in order. In `review2-probes.test.mjs`, the five FR-34.2 `N5` tests. The three fixtures mutate after route and expect 0 forwarded plan effects with STALE_APPROVAL, STALE_APPROVAL and UNAUTHORIZED_APPROVAL. A `state: closed` issue at admission gives STALE_APPROVAL with 0 writes. Run; paste the failures.
+2. **Implement** § C19.
+3. **Goldens** (rule 10). Expected diff: the `admit` step's subject gains `approval` (hash values, `policyVersion`, `scope`); nothing else.
+4. **Check:** full suite; the `N1` budgets still pass (the approver read is already counted).
+5. **Revert proof:** drop the `inputHash` comparison; `body-edited-after-route` publishes and fails.
+
+**Commit:** `feat(factory): an approval holds only for the input, policy, approver and scope it covered (FR-34.2)`
+
+### FR-41.2: The emergency stop stops the model, not just the writes
+
+**Host:** windows · **Agent:** rust-gameserver-dev · **Depends on:** FR-34.2, FR-40 · **Worktree:** `fr-41-2` · **Branch:** `factory-replacement/FR-41-2-pause-before-model` · **Rules:** W5 1-13 and the review-2 rules · **Default coded:** D-FR26
+
+**Files:** new `factory/cimmeria/pause.mjs` (`pauseVerdict` moves here from `pipeline.mjs`, which re-exports it), `factory/cimmeria/policy.mjs` (`admit` calls it), `factory/cimmeria/pipeline.mjs` (export `preModelCheck(gh, subject, policy)`: pause verdict, then the approval verdict with `checkApproval`, at most 4 reads, no write), `factory/commands/run.mjs` (L4), `factory/commands/route.mjs` (L4), `factory/cimmeria/fake-github.mjs` (`rateLimited: true` makes every request throw `<VERB> <path> -> 403: API rate limit exceeded`), `factory/tests/cimmeria/stub/register.mjs` (`FACTORY_STUB_FETCH=0` keeps the real `fetch`, one line), `factory/tests/cimmeria/commands-matrix.test.mjs`, `review2-probes.test.mjs`.
+
+1. **Tests first.** In `review2-probes.test.mjs`, the five `N2` tests, `N1 rate-limited run makes 0 model calls` and `N5 run refuses a closed, edited or demoted approval before the model`. The `run` cases spawn `run` (not `--offline`) against the fake server with `--import ./factory/tests/cimmeria/stub/register.mjs` and `FACTORY_STUB_FETCH=0`, and assert no `claude` line in the stub log, `stop.json` reason starts `deferred:`, and `rejected=<CODE>` in `GITHUB_OUTPUT`. "Pause at publication" also asserts `result.json` is still there and that apply after unpause publishes it. "Pilot start comment refused" makes the start comment's write fail the live check and asserts `wake=[]`. In `commands-matrix.test.mjs`, add the column `pause unreadable`: with no fake server (the stub's `fetch` throws), every GitHub-reaching command in triage gives `rejected=PAUSED` and no `claude` spawn. If `run` misses a fake route on its way to the check, add that route's data to the fixture state, never to the fake. Run; paste the failures.
+2. **Implement.** `admit` reads the variable right after the env check when `gh` is present (unreadable is PAUSED). In `run.mjs`, after `checkCapability` and the context read and before the `claude` spawn, in triage or pilot with an issue subject: `preModelCheck`; a rejection gives `stop('deferred: <CODE> <reason>')` and `rejected=<CODE>`; a rate-limit error (`-> 403` or `-> 429` with "rate limit" in the message) gives `stop('deferred: API budget exhausted')`. In `route.mjs`, a start-comment error carrying `rejection` sets `wake=[]`, prints `rejected=<code>` and returns; other errors stay non-fatal. `record-local` both files with `--id L4 --why "pause and approval rechecked before the model; a refused start comment stops the wake (FR-41.2)"`.
+3. **Goldens** must not change (the trace fixtures have no pause variable); a diff returns `blocked`.
+4. **Check:** full suite; the `N1` budgets still pass (the admission pause read is in the route count).
+5. **Revert proof:** remove the `preModelCheck` call; "pause after route" logs a `claude` spawn and fails.
+
+**Commit:** `fix(factory): pause and approval are rechecked before the model runs (FR-41.2)`
+
+### FR-33.3: Execution claim per approval generation
+
+**Host:** windows · **Agent:** rust-gameserver-dev · **Depends on:** FR-41.2 · **Worktree:** `fr-33-3` · **Branch:** `factory-replacement/FR-33-3-claim` · **Rules:** W5 1-13 and the review-2 rules · **Default coded:** D-FR29 (TTL)
+
+**Files:** new `factory/cimmeria/claim.mjs`, `factory/cimmeria/lifecycle.mjs` (claims read from the comments admission already reads), `factory/cimmeria/policy.mjs` (the DUPLICATE_EVENT rule of § C20), `factory/cimmeria/policy.json` (`claim.ttlMinutes: 60`), `factory/cimmeria/entry.mjs` (post the claim after the route gate; seed the operation's live check with admission's state), `factory/cimmeria/pipeline.mjs` (a `seed(state)` method on the memoised check of § C18, so the claim write costs no approval re-read), `factory/cimmeria/guard.mjs` (`updateComment` in triage only for `subject.claim.id`), `factory/commands/run.mjs` (L4: second eligibility check), `factory/cimmeria/trace.mjs` (claim write in the route step), new `factory/tests/cimmeria/claim.test.mjs`, `review2-probes.test.mjs`, `review-probes.test.mjs` (P4, P5), `guard.test.mjs`, the two `traces/` goldens and their `expect.writes`.
+
+1. **Tests first.** `claim.test.mjs`: format and parse round-trip; owner is the lowest unexpired claimed or recovering id; every derived state of § C20 with `FACTORY_NOW`. In `review2-probes.test.mjs`, the three `N3` tests; "two deliveries" seeds two unexpired claims (ids 10 and 11) for one generation and runs `run` for each: exactly one `claude` line in the stub log, and claim 11 is PATCHed to `state=superseded`. `guard.test.mjs`: `updateComment` of another comment id is refused in triage. P4 and P5 change from "forwarded 0" to "no `addLabels` or `removeLabel` write; the only write is the claim" (recorded deviation, [astra-review-2.md](worknotes/astra-review-2.md#design-rulings-for-the-passes)). Run; paste the failures.
+2. **Implement** § C20's claim, admission and route parts, and in `run.mjs`, before `preModelCheck`: re-read the comments; if `subject.claim.id` is not the owner, PATCH it `state=superseded` and `stop('deferred: claim <id> lost to <owner id>')`. `record-local --dest factory/commands/run.mjs --id L4 --why "a run proceeds only while it owns the claim (FR-33.3)"`.
+3. **Goldens** (rule 10). Expected diff, triage: the route step gains one write (the claim comment); `summary` forwarded and effective 3, `reads` per the new count; shadow: the same write as synthetic. Set `expect.writes` to 3 in triage.
+4. **Check:** full suite; `N1` budgets pass; `cli-parity` still equal (the CLI route posts the same claim).
+5. **Revert proof:** make the owner check always true; "two deliveries" logs two `claude` lines and fails.
+
+**Commit:** `feat(factory): one execution claim per approval generation (FR-33.3)`
+
+### FR-33.4: Labels first, completion marker last
+
+**Host:** windows · **Agent:** rust-gameserver-dev · **Depends on:** FR-33.3 · **Worktree:** `fr-33-4` · **Branch:** `factory-replacement/FR-33-4-publication-order` · **Rules:** W5 1-13 and the review-2 rules
+
+**Files:** `factory/cimmeria/converge.mjs` (order and the claim PATCH), `factory/cimmeria/claim.mjs` (`completedBody`, `withheldBody`), `factory/cimmeria/pipeline.mjs` (gate rejection PATCHes `withheld`), `factory/cimmeria/lifecycle.mjs` (completion evidence is a completed claim; a hop-marker comment alone no longer counts), `factory/tests/cimmeria/converge.test.mjs`, `review2-probes.test.mjs`, `review-probes.test.mjs` (P4, P5), the two `traces/` goldens.
+
+1. **Tests first.** `N4 publication order: labels before the completion marker` and `N4 pause before labels, unpause, redelivery: the issue is not stranded` (pause set after the claim; apply forwards 0; unpause; apply again forwards labels then the PATCH; a redelivery then gives DUPLICATE_EVENT). `converge.test.mjs`: a plan of comment, removeLabel, addLabels is sent as removeLabel, addLabels, PATCH; a completed claim makes a replay forward 0; with no claim the comment is posted last. P4 and P5: the claim and its `withheld` PATCH, no plan effect (forwarded 2). Run; paste the failures.
+2. **Implement** § C20's publication order. The effect key and marker (C13) are unchanged; the donor's 6-effect plan test stays green. When the comment effect is dropped (DUPLICATE_EFFECT, or converged) and a claim exists, the claim is still PATCHed to `state=completed` (body: "already published"), so a claim never stays open because its text was a duplicate; add a `converge.test.mjs` case for it.
+3. **Goldens** (rule 10). Expected diff, triage: apply's writes become `addLabels` then `PATCH /issues/comments/<claim id>` (body with the triage text, markers and `state=completed`); forwarded stays 3. Shadow: the same order, synthetic.
+4. **Check:** full suite; `N1` budgets and `cli-parity` green.
+5. **Revert proof:** keep plan order; the order test fails.
+
+**Commit:** `fix(factory): publish labels first and the completion marker last (FR-33.4)`
+
+### FR-33.5: Recovery from an interrupted publication, with failure injection
+
+**Host:** windows · **Agent:** rust-gameserver-dev · **Depends on:** FR-33.4 · **Worktree:** `fr-33-5` · **Branch:** `factory-replacement/FR-33-5-recovery` · **Rules:** W5 1-13 and the review-2 rules
+
+**Files:** `factory/cimmeria/policy.mjs` (an Interrupted generation is admitted with `subject.recover = { claimId, attempt }`), `factory/cimmeria/entry.mjs`, `factory/commands/run.mjs` (L4: with `subject.recover` and a `--result <file>`, copy it to the output, `record('result', 0)` with the summary line "recovered from the preserved result", no spawn), `factory/commands/apply.mjs` (L4: PATCH the claim `recovering`, `attempt+1`, before publishing), `factory/cimmeria/pipeline.mjs` (after a failed write, re-run `converge` once and continue with what is still missing; a second failure throws), `factory/cimmeria/fake-github.mjs` (`ambiguousWrites [{ op, nth }]`: apply the write, then throw `-> 502`; `afterWrite [{ op, nth, mutate }]`: apply a C6a mutation after that write), `factory/cimmeria/trace.mjs` (event flag `recover: true`; a final `reconcile` step with the claim state), `review2-probes.test.mjs`, new fixtures `factory/tests/fixtures/cimmeria/publish/interrupt-{after-result,after-first-remove,after-add,after-marker,ambiguous}.json`.
+
+1. **Tests first.** The five remaining `N4` tests, one fixture each (start from `converge-conflict` so there is a removal): interrupt by a pause mutation in `afterWrite`, unpause, then a `recover: true` event with the preserved result. Expect on recovery: after-result publishes all three effects with 0 model calls; after-first-remove sends addLabels and the PATCH; after-add sends the PATCH only; after-marker sends nothing; ambiguous reads the issue and comments before any retry and never sends a write twice. Each fixture's `reconcile` step shows Interrupted before recovery and Completed after. No preserved result means a new attempt with one model call (assert through `run`). Run; paste the failures.
+2. **Implement.** `record-local` `run.mjs` and `apply.mjs` with `--id L4 --why "recover an interrupted publication from the preserved result (FR-33.5)"`. In R1 the preserved result is the `--result` file; R3 stores it as a workflow artifact (write that in the report as an R3 entry condition).
+3. **Goldens** must not change; the new fixtures have `expect` blocks only.
+4. **Check:** full suite; `N1` budgets and `cli-parity` green.
+5. **Revert proof:** skip the re-converge after a failed write; the ambiguous fixture sends a write twice and fails.
+
+**Commit:** `feat(factory): recover an interrupted publication without a second model call (FR-33.5)`

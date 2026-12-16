@@ -1,7 +1,7 @@
 # factory-replacement: ledger
 
 > **Type:** Reference · **Audience:** The orchestrator and reviewers of this campaign · **Updated:** 2026-12-16
-> **Companions:** [work packets](work-packets.md) (rules, contract, wave 1), [packets, waves 2-4, 5c, close-out](packets-w2-w5.md), [wave 5a](packets-w5a.md), [wave 5b](packets-w5b.md), [review reconciliation](worknotes/astra-review.md), [resume card](RESUME.md), [recon](worknotes/recon.md)
+> **Companions:** [work packets](work-packets.md) (rules, contract, wave 1), [packets, waves 2-4, 5c and 5d, close-out](packets-w2-w5.md), [wave 5a](packets-w5a.md), [wave 5b and review-2 passes](packets-w5b.md), [review reconciliation](worknotes/astra-review.md), [second review ruling](worknotes/astra-review-2.md), [resume card](RESUME.md), [recon](worknotes/recon.md)
 
 ## Purpose
 
@@ -20,16 +20,17 @@ R2 (roles and plugin), R3 (Actions wiring and the App), R4 (pilot) and R5 (expan
 | Fact | Value |
 |---|---|
 | Planning base and rollback SHA | `origin/main` 9a02a3691335915716bf019af0dd923fab144376 (the local `main` is stale; never base on it) |
-| Integration branch | `factory-replacement/fr-main` (worktree `fr-main`), at `b30552860` (FR-01 to FR-21 and FR-27 merged); FR-22 is at `fafa8adc1` in worktree `fr-22`, under its ruling check |
+| Integration branch | `factory-replacement/fr-main` (worktree `fr-main`), at `164d0b5f7` (W1 to W5b merged except FR-36); FR-36 is `7a117996d` on its branch, under review, with the [addendum](worknotes/FR-36.md) owed |
 | Independent review | Read `b30552860` on Linux, Node 24.24.0: 1,446 tests, 1,390 pass, 56 skip, 0 fail. Every finding is reconciled in [worknotes/astra-review.md](worknotes/astra-review.md); waves 5a and 5b and the amended 5c carry them. |
-| Donor | `SandboxServers/skid-patrol-2219` at pin 7979a4e6c2a24cd5428da8cf5432efb86d8fa724. The local clone is `_donor\skid-patrol-2219`, a sibling of the Cimmeria checkout; donor `main` is 4 commits ahead. Never modify it. |
+| Second independent review | Read `358ba01cd` (after FR-31). Its source file and offline probes were not supplied to the architect; the findings N1 to N6 come from the orchestrator's summary and are ruled in [worknotes/astra-review-2.md](worknotes/astra-review-2.md). At `164d0b5f7` on Node 22.23.2: 1,576 tests, 1,483 pass, 92 skip, 0 fail, 1 todo (P7, closed by FR-36). Measured: 32 GitHub requests per triage at `358ba01cd`. |
+| Donor | `SandboxServers/skid-patrol-2219` at pin 7979a4e6c2a24cd5428da8cf5432efb86d8fa724. The local clone is `_donor\skid-patrol-2219`, a sibling of the Cimmeria checkout; donor `main` is 4 commits ahead. Never modify it. The pinned donor has no API or rate-limit telemetry, so the request meter is Cimmeria-owned (FR-33.2). |
 | Donor licence | No LICENSE, NOTICE or COPYING at the root; `plugins/skid-factory/.claude-plugin/plugin.json` says `"license": "MIT"` (D-FR17) |
 | Required checks on `main` | Ruleset 24891672: only `ci gate` (test.yml), merge queue squash. `factory checks` is **not** required, so retiring it breaks no gate. |
 | #2351 | Open, head `ef-w1l`, +2991/-69. Its safeguards are FR-03; its loop guard (loop-graph, loop-limits, the regen-docs generation counter, `tools/factory/loopguard*`) belongs to the retired design and is not carried (D-FR11). |
 | Old event factory references on `main` | `.gitattributes:21`, `tools/docs-gen/tools_catalog.toml:115` (it generates the `tools/README.md:216` row), `.github/workflows/factory-checks.yml`. Nothing else outside `tools/factory/` and `docs/analysis/event-factory/` (16 tracked files). |
 | Self-hosted `runs-on` lines | 32 in 15 workflows. 30 carry the fork and Dependabot clause. 2 run only on `main` or on a schedule (`pr-container.yml` `report`, `test.yml` `nightly-report`) and are exempt. |
 | `issue_comment` workflows | `release-on-comment.yml`, `launcher-release-on-comment.yml` |
-| Node | `.nvmrc` 22.22.0. Root `package.json` is the markdown tooling with no `"type"`, and it stays that way. The suite has only run on the dev host's Node and the review's Node 24; FR-39 runs it on 22.22.0. |
+| Node | `.nvmrc` 22.22.0. Root `package.json` is the markdown tooling with no `"type"`, and it stays that way. The suite has run on the dev host's Node 22.23.2 and the first review's Node 24; FR-39 runs it on 22.22.0, with the request counts before and after. |
 
 ## Donor import map (read at the pin)
 
@@ -79,10 +80,12 @@ R2 (roles and plugin), R3 (Actions wiring and the App), R4 (pilot) and R5 (expan
 | D-FR25 | **Label vocabulary and lifecycle semantics.** Default: triage may add `kind:bug`, `kind:systems`, `kind:chore`, `needs-spec`; factory-owned are the five `kind:` labels and `needs-spec`; title edit and reopen wake nothing; body edit is STALE_APPROVAL; remove then re-add is a new generation. | BlockedDecision | Blocks nothing. FR-29, FR-34. |
 | D-FR26 | **Pause source and handoff identity** (extends D-FR18). Default: repo variable `FACTORY_PAUSED`, read live before every write and failing closed (the App needs Variables: read), with the env var as a second source; bot-to-agent handoffs stay refused until R3 names an App identity and a transition table. | BlockedDecision | Blocks nothing in R1. FR-31. Supersedes FR-22 r2's D3 soft pause. |
 | D-FR27 | **Path policy for factory changes.** Default: positive allowlists per kind, factory-control files and owner-gated crates refused, evidence per path class ([astra-review.md](worknotes/astra-review.md)). | BlockedDecision | Blocks nothing in R1 (pilot is off). FR-36. |
+| D-FR28 | **Reapproval policy.** Default: an approval covers `inputHash` (issue body only, CRLF as LF, trailing whitespace and trailing blank lines ignored; the title is not covered), `policyVersion` (policy.json and paths.json) and the approved scope; a closed issue, a changed body or policy, or a demoted approver makes it stale; reapproval is removing and re-adding the opt-in label (a new generation). | BlockedDecision | Blocks nothing in R1. FR-34.2 codes the default. |
+| D-FR29 | **API budgets and claim lifetime.** Default: fresh triage at most 15 requests, a completed replay 0 writes, a conflicting kind at most 20, an unrelated label 0 requests, a paused publication 0 writes, an exhausted budget 0 model calls; approval read once per operation, pause read before every write; claim TTL 60 minutes (`policy.json` `claim.ttlMinutes`). | BlockedDecision | Blocks nothing in R1. FR-33.2, FR-33.3. |
 
 ## Packet status
 
-Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (6) → close-out (1). 42 packets in all: FR-27 was added by the [FR-11 ruling](worknotes/FR-11.md), and FR-28 to FR-42 by the [independent review](worknotes/astra-review.md). Packets merge no-ff into `fr-main`; the specs are in [work-packets.md](work-packets.md) (rules, contract, W1), [packets-w2-w5.md](packets-w2-w5.md) (W2-W4, W5c, close-out), [packets-w5a.md](packets-w5a.md) (W5 rules, contract amendments, W5a) and [packets-w5b.md](packets-w5b.md) (W5b, new W5c packets).
+Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (6) → W5d (6) → sign-off (1) → close-out (1). 49 packets in all: FR-27 was added by the [FR-11 ruling](worknotes/FR-11.md), FR-28 to FR-42 by the [first review](worknotes/astra-review.md), and the passes FR-33.2 to FR-33.5, FR-34.2, FR-38.2 and FR-41.2 by the [second review](worknotes/astra-review-2.md), which added no new packet. Packets merge no-ff into `fr-main`; the specs are in [work-packets.md](work-packets.md) (rules, contract, W1), [packets-w2-w5.md](packets-w2-w5.md) (W2-W4, W5c, close-out), [packets-w5a.md](packets-w5a.md) (W5 rules, contract amendments, W5a) and [packets-w5b.md](packets-w5b.md) (W5b, the FR-40, FR-35 and FR-39 specs, and the review-2 passes with contracts C18 to C20).
 
 | Packet | Wave | Title | Agent | Status |
 |---|---|---|---|---|
@@ -108,32 +111,39 @@ Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (
 | FR-20 | 4 | CLI-dependent donor tests, part 2 | packet-coder | Integrated |
 | FR-21 | 4 | CLI-dependent donor tests, part 3 | packet-coder | Integrated |
 | FR-27 | 4 | Re-enable the CLI-skipped donor cases | packet-coder | Integrated |
-| FR-22 | 4 | Policy wiring, the `trace` command and golden traces | rust-gameserver-dev | Review (`fafa8adc1`, ruling check; merge as-is on `ship`) |
-| FR-28 | 5a | Harness: lifecycle fake state, event sequences, review probes | rust-gameserver-dev | BlockedDependency (FR-22) |
-| FR-32 | 5a | Trusted-origin transport (L6) | packet-coder | BlockedDependency (FR-22) |
-| FR-38 | 5a | `factory` job inside `ci gate`; trigger matrix | packet-coder | BlockedDependency (FR-22) |
-| FR-29 | 5a | Approval lifecycle and a real opt-in | rust-gameserver-dev | BlockedDependency (FR-28) |
-| FR-30 | 5a | One entry pipeline and command classes | rust-gameserver-dev | BlockedDependency (FR-29, FR-32) |
-| FR-31 | 5a | Publication pipeline with live pause and approval checks | rust-gameserver-dev | BlockedDependency (FR-30) |
-| FR-37 | 5b | Bind readiness to `ci` and the review boundary (L1) | packet-coder | BlockedDependency (FR-31) |
-| FR-33 | 5b | Converge labels; effect key per generation | rust-gameserver-dev | BlockedDependency (FR-31) |
-| FR-41 | 5b | No route side effects before the gate; CLI equals trace | rust-gameserver-dev | BlockedDependency (FR-31, FR-32) |
-| FR-42 | 5b | COMMANDS matrix with separate stubs; tokenless agent env | rust-gameserver-dev | BlockedDependency (FR-37, FR-41) |
-| FR-34 | 5b | Label vocabulary and the atomic gate | packet-coder | BlockedDependency (FR-33) |
-| FR-36 | 5b | Path policy and readiness evidence (L7) | rust-gameserver-dev | BlockedDependency (FR-34) |
-| FR-24 | 5c | Reference scan (amended: origin, auth, seam, trigger rules) | packet-coder | BlockedDependency (FR-36) |
-| FR-40 | 5c | Capabilities and failure kinds | packet-coder | BlockedDependency (FR-42) |
-| FR-23 | 5c | Rejection fixtures for every policy code (amended: 18 codes, atomic) | packet-coder | BlockedDependency (FR-40) |
-| FR-35 | 5c | Skip registry, internal L4 tests, prompt golden | packet-coder | BlockedDependency (FR-36, FR-40) |
-| FR-25 | 5c | Factory docs (amended) | documentation-writer | BlockedDependency (FR-23, FR-24, FR-35) |
-| FR-39 | 5c | Pinned-Node sign-off run | packet-coder | BlockedDependency (FR-23, FR-24, FR-35) |
+| FR-22 | 4 | Policy wiring, the `trace` command and golden traces | rust-gameserver-dev | Integrated |
+| FR-28 | 5a | Harness: lifecycle fake state, event sequences, review probes | rust-gameserver-dev | Integrated |
+| FR-32 | 5a | Trusted-origin transport (L6) | packet-coder | Integrated |
+| FR-38 | 5a | `factory` job inside `ci gate`; trigger matrix | packet-coder | Integrated |
+| FR-29 | 5a | Approval lifecycle and a real opt-in | rust-gameserver-dev | Integrated |
+| FR-30 | 5a | One entry pipeline and command classes | rust-gameserver-dev | Integrated |
+| FR-31 | 5a | Publication pipeline with live pause and approval checks | rust-gameserver-dev | Integrated |
+| FR-37 | 5b | Bind readiness to `ci` and the review boundary (L1) | packet-coder | Integrated |
+| FR-33 | 5b | Converge labels; effect key per generation | rust-gameserver-dev | Integrated |
+| FR-41 | 5b | No route side effects before the gate; CLI equals trace | rust-gameserver-dev | Integrated |
+| FR-42 | 5b | COMMANDS matrix with separate stubs; tokenless agent env | rust-gameserver-dev | Integrated |
+| FR-34 | 5b | Label vocabulary and the atomic gate | packet-coder | Integrated |
+| FR-36 | 5b | Path policy and readiness evidence (L7), plus the `scopeFor` addendum | rust-gameserver-dev | Review (`7a117996d`; [addendum](worknotes/FR-36.md) as a fix pass before merge), then the W5b wave review |
+| FR-38.2 | 5c | Gate refuses a required-but-skipped `factory` job; renames classified by both names (N6) | packet-coder | BlockedDependency (W5b wave review) |
+| FR-40 | 5c | Capabilities and failure kinds | packet-coder | BlockedDependency (W5b wave review) |
+| FR-33.2 | 5c | Request budget, meter, one live check per operation (N1) | rust-gameserver-dev | BlockedDependency (FR-40) |
+| FR-34.2 | 5c | Approval validity: closed, edited, demoted, policy changed (N5) | rust-gameserver-dev | BlockedDependency (FR-33.2, FR-36) |
+| FR-41.2 | 5c | Pause and approval rechecked before the model; rate-limit stop (N2) | rust-gameserver-dev | BlockedDependency (FR-34.2) |
+| FR-33.3 | 5c | Execution claim per approval generation (N3) | rust-gameserver-dev | BlockedDependency (FR-41.2) |
+| FR-33.4 | 5d | Labels first, completion marker last (N4) | rust-gameserver-dev | BlockedDependency (W5c wave review) |
+| FR-33.5 | 5d | Recovery from an interrupted publication; failure injection (N4) | rust-gameserver-dev | BlockedDependency (FR-33.4) |
+| FR-24 | 5d | Reference scan (amended: origin, auth, seam, trigger, clock-seam rules) | packet-coder | BlockedDependency (FR-33.5) |
+| FR-23 | 5d | Rejection fixtures for every policy code (amended: 18 codes, 22 rows) | packet-coder | BlockedDependency (FR-33.5) |
+| FR-35 | 5d | Skip registry, internal L4 tests, prompt golden, todo 0, review-2 index | packet-coder | BlockedDependency (FR-33.5) |
+| FR-25 | 5d | Factory docs (amended: claim, order, recovery, budgets, approval record) | documentation-writer | BlockedDependency (FR-23, FR-24, FR-35) |
+| FR-39 | sign-off | Pinned-Node sign-off run, with request counts and failure injection | packet-coder | BlockedDependency (W5d wave review) |
 | FR-26 | close | Close-out, #2351 note and PR body drafts (amended) | documentation-writer | BlockedDependency (campaign review, FR-39) |
 
-**Wave delivery:** every wave integrates on `fr-main` (no per-packet PRs); the campaign ships as one PR (D-FR13, D-FR15). Wave reviews after FR-31 (W5a), FR-36 (W5b) and the last W5c merge; then the campaign review with the [amended brief](packets-w2-w5.md#wave-5c-rejection-cases-reference-scan-capabilities-skips-sign-off-docs-6-packets); then FR-26.
+**Wave delivery:** every wave integrates on `fr-main` (no per-packet PRs); the campaign ships as one PR (D-FR13, D-FR15). Wave reviews after FR-31 (W5a, done), FR-36 (W5b), FR-33.3 (W5c) and FR-25 (W5d); then FR-39 on the reviewed tip; then the campaign review with the [amended brief](packets-w2-w5.md#wave-5c-and-5d-review-2-passes-rejection-cases-reference-scan-capabilities-skips-docs-12-packets); then FR-26. Merge orders are in that section.
 
 ## Findings and hazards
 
-- **Licence gap.** The donor has no licence file. Shipping waits on D-FR17. (FR-06)
+- **Licence gap.** The donor has no licence file. Shipping waits on D-FR24 (which replaced D-FR17). (FR-06)
 - **The guard pattern must change.** #2351's guards match `<!-- factory:`, which never matches the new `<!-- cimmeria-factory:` prefix. FR-03 uses `cimmeria-factory:`. (FR-03)
 - **The merge queue stays on the colo.** The routing tests must show that `merge_group` reaches the colo while a `factory/*` PR and a `factory/*` push do not. (FR-04)
 - **Size caps.** Donor `effects.mjs` is 726 lines and `cli.mjs` 2157, both over the 700 hard cap; `routes` (613), `review-round` (604) and `metrics` (654) are under it and stay whole. (FR-09, FR-15, FR-16)
@@ -145,8 +155,10 @@ Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (
 - **`.gitignore` hides `factory/lib/`.** The root rule `lib/` ignores it; FR-07 and FR-08 add `!factory/lib/` and `!factory/lib/**`. (FR-07, FR-08)
 - **The `republish` test needs the CLI.** It moved from FR-07 to FR-21; FR-22 skips its 7 spawn cases as L4 because `republish` is a denied command. ([ruling](worknotes/FR-07.md))
 - **Not covered here.** The local untracked copy of `docs/analysis/event-factory/` in the main checkout is not this campaign's to touch.
-- **Independent review (2026-12-16).** Eight blockers and five activation conditions, all reconciled in [astra-review.md](worknotes/astra-review.md). The opt-in label wakes nothing before FR-29; pause is not enforced at publication before FR-31; any absolute URL gets the token before FR-32. Nothing has run live, so none of these is exposed, but no activation discussion starts before W5c and FR-39.
+- **Independent review (2026-12-16).** Eight blockers and five activation conditions, all reconciled in [astra-review.md](worknotes/astra-review.md). The opt-in label wakes nothing before FR-29; pause is not enforced at publication before FR-31; any absolute URL gets the token before FR-32. Nothing has run live, so none of these is exposed, but no activation discussion starts before W5d and FR-39.
 - **Pause changed meaning.** FR-22 r2's D3 ("stops new routes only") is superseded: from FR-31 the guard checks `FACTORY_PAUSED` live before every write, failing closed. (FR-31, D-FR26)
-- **Goldens change only where a packet names it.** FR-28 (summary counters), FR-29 (`subject.generation`) and FR-33 (converged writes, effect marker) are the only W5 golden diffs. Any other diff returns `blocked`.
-- **Probe todos.** `review-probes.test.mjs` holds the review's probes as `todo` tests; each fixing packet deletes its own. FR-35 asserts the count is 0.
+- **Goldens change only where a packet names it.** FR-28 (summary counters), FR-29 (`subject.generation`), FR-33 (converged writes, effect marker), FR-33.2 (`summary.reads`), FR-34.2 (`subject.approval`), FR-33.3 (the claim write) and FR-33.4 (publication order) are the only W5 golden diffs. Any other diff returns `blocked`.
+- **Probe todos.** `review-probes.test.mjs` holds the first review's probes; P1 to P6 pass at `164d0b5f7` and only P7 remains `todo`, which FR-36 removes. `review2-probes.test.mjs` (FR-33.2 creates it) holds the second review's regression tests with no `todo`. FR-35 asserts the count is 0 across both.
+- **Second independent review (2026-12-16).** The meter counted 32 requests for one triage; the emergency stop did not stop the model; duplicate deliveries could both run; an interrupted publication stranded the issue; an approval outlived a closed issue, an edited body or a demoted approver; the CI gate accepted a skipped `factory` job. Ruled in [astra-review-2.md](worknotes/astra-review-2.md) as reopened passes of the owning packets (W5c, W5d). The review's probes were not supplied: our own named regression tests against the fake server replace them and the review's probes are only a cross-check if they arrive.
+- **Gate rejections now write twice.** From FR-33.4 a gate rejection forwards the claim comment and its `withheld` PATCH, never a plan effect; the triage golden forwards 3 (claim, labels, completion PATCH). P4 and P5 record this as a deviation from "forwarded 0". (FR-33.3, FR-33.4, FR-23)
 - **Shared files across parallel packets.** `factory/upstream/batches/FR-15.json` (L4 hash records) and `policy.json` change in several W5 packets; the merge orders above serialise them. If `ops` reports a conflict, dispatch a packet-coder on the later packet to merge the current `fr-main` into its branch, re-run `record-local` and `sync.mjs check`, and commit; never hand-merge hashes.
