@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { runTrace } from '../../cimmeria/trace.mjs';
 import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
 import { approvalState } from '../../cimmeria/lifecycle.mjs';
-import { liveCheck } from '../../cimmeria/pipeline.mjs';
+import { liveCheck, publishEffects } from '../../cimmeria/pipeline.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { runEntry } from '../../cimmeria/entry.mjs';
 import { cmdApply } from '../../commands/apply.mjs';
@@ -75,6 +75,43 @@ test('a failed write is recorded, and the replay re-plans and sends its writes p
   assert.ok(recovery.writes.length > 0);
   assert.ok(recovery.writes.every((w) => w.sent === true));
   assert.ok(recovery.writes.some((w) => w.op === 'addLabels'));
+});
+
+test('a recovery run after a pause is refused PAUSED: the live check runs again on the replayed writes', async () => {
+  const f = load('failwrite-recovery');
+  // The second event opens a new approval generation (so admit passes) and pauses the factory before its apply.
+  f.events.push({
+    ...structuredClone(f.events[0]),
+    before: [
+      { op: 'unlabel', issue: 12, name: 'factory:opt-in', actor: 'fixture-maintainer' },
+      { op: 'label', issue: 12, name: 'factory:opt-in', actor: 'fixture-maintainer' },
+      { op: 'variable', name: 'FACTORY_PAUSED', value: '1' },
+    ],
+  });
+  const t = await runTrace(f);
+  const [, second] = t.runs;
+  assert.equal(stepsNamed(second, 'admit')[0].ok, true);
+  const [applied] = stepsNamed(second, 'apply');
+  const [replayed] = stepsNamed(second, 'replay');
+  assert.equal(applied.error.code, 'PAUSED');
+  assert.equal(applied.writes.length, 0);
+  assert.equal(replayed.error.code, 'PAUSED');
+  assert.equal(replayed.writes.length, 0);
+});
+
+test('publishEffects reports each gate refusal through onReject and still sends the kept effects', async () => {
+  const policy = loadPolicy(TRIAGE_ENV);
+  const refused = [];
+  const sent = [];
+  const effects = [
+    { op: 'comment', issue: 12, body: 'triage result' },
+    { op: 'addLabels', issue: 12, labels: ['release:evil'] },
+  ];
+  const out = await publishEffects({}, effects, { subject: { type: 'issue', number: 12 }, policy, onReject: (r) => refused.push(r) }, async (g, kept) => { sent.push(...kept); return kept; });
+  assert.deepEqual(refused.map((r) => r.code), ['LABEL_NOT_ALLOWED']);
+  assert.equal(out.kept.length, 1);
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].op, 'comment');
 });
 
 // ---------- cmdApply through the CLI path (FR-31) ----------

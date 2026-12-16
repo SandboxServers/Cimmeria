@@ -48,7 +48,7 @@ async function approvalVerdict(gh, subject, policy) {
 
 /**
  * liveCheck: the guard's `live` hook (C5a, C10). The verdict is computed once and reused for the rest of the
- * publication the hook belongs to, so each publishEffects call gets a fresh hook (ghClient and trace make one each).
+ * publication the hook belongs to (trace makes one per publication; ghClient builds one per write, so the CLI never reuses a verdict).
  */
 export function liveCheck(gh, subject, policy) {
   let verdict = null;
@@ -64,9 +64,11 @@ export function liveCheck(gh, subject, policy) {
  * publishEffects: gate the plan, then send the kept effects through exec (the guard's `live` hook runs before
  * each write). A live rejection throws a PolicyRejection that carries its rejection object; nothing after it
  * is sent. `dropped` and `withheld` stay empty until FR-33 (convergence) and FR-34 (vocabulary) add them.
+ * `onReject` is called once per effect the gate refuses (the CLI logs them; trace keeps the no-op default).
  */
-export async function publishEffects(gh, effects, { subject, policy, existingTexts = [] }, exec = execute) {
+export async function publishEffects(gh, effects, { subject, policy, existingTexts = [], onReject = () => {} }, exec = execute) {
   const gate = gateEffects(effects, { subject, existingTexts }, policy);
+  for (const r of gate.rejected) onReject(r.rejection);
   const sent = await exec(gh, gate.kept);
   return { kept: gate.kept, rejected: gate.rejected, dropped: [], withheld: [], sent };
 }

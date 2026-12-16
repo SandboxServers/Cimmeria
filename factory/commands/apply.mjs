@@ -23,6 +23,9 @@ import { openDocsPrNumber, dryOpenDocsPr, readLivePr, prDependencyContext, nitsN
 import { THREAD_READERS, acceptResult, staleReason } from './run.mjs';
 import { ghClient, summary, readJson, parseWake, runUrlOf, git, changedVsMain, readIfExists, mergeRunJson } from './shared.mjs';
 
+/** A refused effect is logged, not silent: the rest of the plan still goes out (FR-31). */
+const say = (r) => console.error(`factory rejected ${r.code}: ${r.reason}`);
+
 /** Fold this run's telemetry, and what it did to review threads, into the subject's scorecard. Measuring must never fail the job. */
 export async function scorecard(gh, subject, outDir, events = []) {
   const f = join(outDir, 'run.json');
@@ -189,7 +192,7 @@ async function executeRecording(gh, effects, outDir, subject) {
   const landed = [];
   try {
     // The publication pipeline (FR-31): the policy gate, then each write under the live check.
-    const out = await publishEffects(gh, effects, { subject, policy: loadPolicy() }, (g, kept) => execute(g, kept, { onEffect: (e) => landed.push(e.op) }));
+    const out = await publishEffects(gh, effects, { subject, policy: loadPolicy(), onReject: say }, (g, kept) => execute(g, kept, { onEffect: (e) => landed.push(e.op) }));
     // A pull request opened already awaiting Lore gets its dependency comment now that its number exists.
     for (const e of effects) {
       if (e.op !== 'createPr' || !e.dependency || !e.result?.number) continue;
@@ -267,7 +270,7 @@ export async function cmdApply(a, { gh: given } = {}) {
     const effects = useStartComment(stopEffects(agent, readJson(stopFile), ctxBase), startId, w.subject?.number, agent, runUrl);
     if (dry) { console.log(JSON.stringify(effects, null, 2)); return; }
     const gh0 = given ?? ghClient();
-    await publishEffects(gh0, effects, { subject: w.subject, policy: loadPolicy() });
+    await publishEffects(gh0, effects, { subject: w.subject, policy: loadPolicy(), onReject: say });
     mergeRunJson(outDir, { disposition: 'none' });   // stopped before a result: nothing was published
     await scorecard(gh0, w.subject, outDir);
     summary(`${agent} was stopped before starting; said why on the thread`);
@@ -297,7 +300,7 @@ export async function cmdApply(a, { gh: given } = {}) {
   if (stale) {
     summary(`Not applying ${agent}'s result: ${stale}. The new head gets its own run.`);
     mergeRunJson(outDir, droppedFields(stale));
-    if (startId) await publishEffects(gh, [{ op: 'updateComment', id: startId, body: finishedBody(agent, `result dropped: ${stale}`, runUrl) }], { subject: w.subject, policy: loadPolicy() });
+    if (startId) await publishEffects(gh, [{ op: 'updateComment', id: startId, body: finishedBody(agent, `result dropped: ${stale}`, runUrl) }], { subject: w.subject, policy: loadPolicy(), onReject: say });
     await scorecard(gh, w.subject, outDir);   // the model calls were paid for even though the result was dropped
     return;
   }
