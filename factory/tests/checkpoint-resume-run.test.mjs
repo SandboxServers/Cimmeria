@@ -139,7 +139,7 @@ async function runImplementer(checkout, { resolution } = {}) {
   const before = process.cwd();
   process.chdir(checkout);
   try {
-    await withEnv({ CLAUDE_BIN: claudeShim(dir), FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'test-token', GITHUB_API_URL: 'http://127.0.0.1:9', GITHUB_REPOSITORY: 'SandboxServers/skid-patrol-2219', GITHUB_RUN_ID: undefined, GITHUB_STEP_SUMMARY: undefined }, async () => {
+    await withEnv({ CLAUDE_BIN: claudeShim(dir), FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'test-token', GITHUB_API_URL: 'http://127.0.0.1:9', GITHUB_REPOSITORY: 'o/r', GITHUB_RUN_ID: undefined, GITHUB_STEP_SUMMARY: undefined }, async () => {
       await cmdRun({ wake, out, offline: true, 'transcript-dir': join(dir, 'transcript') }).catch(() => {});
     });
   } finally {

@@ -260,7 +260,7 @@ test('closePr refuses a pull request whose head is not factory/docs, whatever th
 // --- one docs lookup in the factory ---------------------------------------------------------------------------
 
 test('the factory reads the docs pull request through openDocsPrs only: no other docs lookup query exists', () => {
-  const files = [join(ROOT, 'factory', 'cli.mjs'), ...readdirSync(join(ROOT, 'factory', 'lib')).filter((f) => f.endsWith('.mjs')).map((f) => join(ROOT, 'factory', 'lib', f))];
+  const files = [join(ROOT, 'factory', 'cli.mjs'), ...readdirSync(join(ROOT, 'factory', 'commands')).filter((f) => f.endsWith('.mjs')).map((f) => join(ROOT, 'factory', 'commands', f)), ...readdirSync(join(ROOT, 'factory', 'lib')).filter((f) => f.endsWith('.mjs')).map((f) => join(ROOT, 'factory', 'lib', f))];
   const hits = [];
   for (const file of files) {
     readFileSync(file, 'utf8').split('\n').forEach((line, i) => {

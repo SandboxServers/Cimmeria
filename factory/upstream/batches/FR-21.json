@@ -39,6 +39,10 @@
         {
           "test": "CLAUDE.md stays under 200 lines",
           "why": "R3: reads docs/factory.md"
+        },
+        {
+          "test": "actionlint passes on the factory workflows when it is installed",
+          "why": "R3: reads .github/workflows/factory.yml"
         }
       ]
     },
@@ -58,6 +62,11 @@
           "from": "  const cli = readFileSync(join(ROOT, 'factory', 'cli.mjs'), 'utf8');",
           "to": "  const cli = readFileSync(join(ROOT, 'factory', 'commands', 'route-context.mjs'), 'utf8');",
           "why": "L3 split: the openDocsPrs call moved from cli.mjs to commands/route-context.mjs"
+        },
+        {
+          "from": "const files = [join(ROOT, 'factory', 'cli.mjs'), ",
+          "to": "const files = [join(ROOT, 'factory', 'cli.mjs'), ...readdirSync(join(ROOT, 'factory', 'commands')).filter((f) => f.endsWith('.mjs')).map((f) => join(ROOT, 'factory', 'commands', f)), ",
+          "why": "L3 split: the CLI body moved to factory/commands/, so the one-lookup scan must read it too"
         }
       ]
     },
@@ -82,6 +91,11 @@
     },
     "factory/tests/checkpoint-resume-run.test.mjs": {
       "replace": [
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name; FR-24 rule (d) bans skid-patrol under factory/"
+        },
         {
           "from": "test('cmdRun resumes an identical pin: the branch is at the tip, run.json records resumed_from and the saved commits', async () => {",
           "to": "test('cmdRun resumes an identical pin: the branch is at the tip, run.json records resumed_from and the saved commits', { skip: process.platform === 'win32' && 'HOST: win32 claudeShim (#!/bin/sh) cannot run; runs on Linux CI' }, async () => {",
@@ -137,18 +151,18 @@
     },
     "factory/tests/checkpoint-resume-run.test.mjs": {
       "source": "aa395cd45e04897a6d91913b2a9c3993934160c280cbbe50fb2d97822b312972",
-      "dest": "3eff3aaeded12ff9fca279efd2e910cd25ef274cbbe91db8b2bdeccc2ee66fc3",
-      "base": "3eff3aaeded12ff9fca279efd2e910cd25ef274cbbe91db8b2bdeccc2ee66fc3"
+      "dest": "104100e17e7b1206dd0c6acecaa308cff2eded7417e930d2f59d5bcc1181e5a7",
+      "base": "104100e17e7b1206dd0c6acecaa308cff2eded7417e930d2f59d5bcc1181e5a7"
     },
     "factory/tests/docs-batch.test.mjs": {
       "source": "7bcf65357e8c9ef2a02c5af6aa7d0803cecfe45186f27ba2ad9c47f57bb21d41",
-      "dest": "057972a02c0dc745537d7015676c47caf171e7ab5c1aaab8e69ac76113295547",
-      "base": "057972a02c0dc745537d7015676c47caf171e7ab5c1aaab8e69ac76113295547"
+      "dest": "2c4e318e3a9c8353767ce95195b61982ccf2d036572fa369aad085a40191c0d3",
+      "base": "2c4e318e3a9c8353767ce95195b61982ccf2d036572fa369aad085a40191c0d3"
     },
     "factory/tests/docs-pr-race.test.mjs": {
       "source": "f5a0fbb39b491416bef0524750f143345ac6f184aecd6aac8f44c26d34d75c39",
-      "dest": "d64866108bf9ab18d7e40b531de4cbb83b51d2b7e723a089f477962c5613aa82",
-      "base": "d64866108bf9ab18d7e40b531de4cbb83b51d2b7e723a089f477962c5613aa82"
+      "dest": "83bade48b603a273ebdb3a0a04dbbf0ba0348224576f0ac5ead3e37f1b796f53",
+      "base": "83bade48b603a273ebdb3a0a04dbbf0ba0348224576f0ac5ead3e37f1b796f53"
     },
     "factory/tests/infra-midrun.test.mjs": {
       "source": "79e92e394f6b66908cd7321fbfd797fcdd7611ecf21c84dda9fb94269e6def2e",

@@ -343,7 +343,7 @@ test('the hosted agent job holds a read-only token and a per-agent concurrency g
   assert.match(block('apply'), /group: factory-apply-/);
 });
 
-test('actionlint passes on the factory workflows when it is installed', (t) => {
+test('actionlint passes on the factory workflows when it is installed', { skip: 'R3: reads .github/workflows/factory.yml' }, (t) => {
   const probe = spawnSync('actionlint', ['-version'], { encoding: 'utf8' });
   if (probe.error || probe.status !== 0) { t.skip('actionlint is not installed here'); return; }
   const files = ['factory.yml', 'factory-reconcile.yml'].map((f) => join(ROOT, '.github/workflows', f));
