@@ -185,3 +185,30 @@ test('an addLabels body of an allowed label in the array or labels form still fo
   await g.req('POST', '/repos/{repo}/issues/12/labels', { labels: ['kind:bug'] });
   assert.equal(gh.calls.length, 2);
 });
+
+test('FR-31: paused triage refuses every write before the live hook runs', async () => {
+  const gh = mkGh();
+  const live = [];
+  const g = guard(gh, loadPolicy({ FACTORY_MODE: 'triage', FACTORY_PAUSED: '1', FACTORY_BOT_LOGIN: 'fac-bot' }), {
+    subject: { number: 12 },
+    live: async (w) => { live.push(w); return null; },
+  });
+  await rejects(g.req('POST', '/repos/{repo}/issues/12/comments', { body: 'x' }), 'PAUSED');
+  await rejects(g.req('POST', '/repos/{repo}/issues/12/labels', ['kind:bug']), 'PAUSED');
+  assert.equal(live.length, 0);
+  assert.equal(gh.calls.length, 0);
+});
+
+test('FR-31: a live rejection stops the write, and an allowed write runs the hook first', async () => {
+  const gh = mkGh();
+  const seen = [];
+  const reject = { code: 'STALE_APPROVAL', reason: 'approval changed' };
+  const g = guard(gh, pol('triage'), {
+    subject: { number: 12 },
+    live: async (w) => { seen.push(w.op); return seen.length === 1 ? null : reject; },
+  });
+  await g.req('POST', '/repos/{repo}/issues/12/comments', { body: 'x' });
+  await rejects(g.req('POST', '/repos/{repo}/issues/12/comments', { body: 'y' }), 'STALE_APPROVAL');
+  assert.deepEqual(seen, ['comment', 'comment']);
+  assert.equal(gh.calls.length, 1);
+});

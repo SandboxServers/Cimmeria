@@ -57,7 +57,7 @@ const sameRepo = (gh, path) => {
  * guard: wrap a client so that reads pass and writes are recorded (shadow), forwarded under the triage
  * allow-list (triage), or refused (off, unknown, anything else).
  */
-export function guard(gh, policy, { subject = null, onWrite = () => {} } = {}) {
+export function guard(gh, policy, { subject = null, onWrite = () => {}, live = null } = {}) {
   const mode = policy.mode;
 
   // Returns { forward: true } or { forward: false, result }, or throws.
@@ -72,7 +72,8 @@ export function guard(gh, policy, { subject = null, onWrite = () => {} } = {}) {
       record(false);
       return { forward: false, result: { id: 0, number: 0, shadow: true } };
     }
-    // triage and pilot: the allow-list for the mode, then the subject, then the labels.
+    // triage and pilot: a paused factory writes nothing (FR-31, C5a), then the allow-list, the subject, the labels.
+    if (policy.paused) throw deny('PAUSED', `${method} ${path} refused: the factory is paused`);
     const ops = mode === 'pilot' ? (policy.pilot?.ops ?? []) : (policy.triage?.ops ?? []);
     if (!ops.includes(op)) throw deny('OP_NOT_ALLOWED', `op ${op} is not allowed in ${mode} mode`);
     const hit = find(method, path);
@@ -101,8 +102,18 @@ export function guard(gh, policy, { subject = null, onWrite = () => {} } = {}) {
       const name = typeof l === 'string' ? l : l?.name;
       if (!patterns.some((re) => re.test(String(name)))) throw deny('LABEL_NOT_ALLOWED', `label ${name} is not allowed`);
     }
-    record(true);
     return { forward: true };
+  }
+
+  // Forwards a write only after decide() passes and the live hook (FR-31) finds no rejection. The hook
+  // reads current state, so a pause, a removed opt-in or a new generation stops the write that follows.
+  async function send(method, path, body, op, call) {
+    const d = decide(method, path, body, op);
+    if (!d.forward) return d.result;
+    const rejection = live ? await live({ op, method, path, body }) : null;
+    if (rejection) throw deny(rejection.code, rejection.reason);
+    onWrite({ method, path, body, op, sent: true });
+    return call();
   }
 
   async function req(method, path, body) {
@@ -110,17 +121,14 @@ export function guard(gh, policy, { subject = null, onWrite = () => {} } = {}) {
     // A GraphQL POST through req is a query unless it is a mutation.
     if (strip(path) === '/graphql') {
       if (!isMutation(body?.query)) return gh.req(method, path, body);
-      const d = decide(method, path, body, 'graphqlMutation');
-      return d.forward ? gh.req(method, path, body) : d.result;
+      return send(method, path, body, 'graphqlMutation', () => gh.req(method, path, body));
     }
-    const d = decide(String(method).toUpperCase(), path, body, classifyWrite(method, path));
-    return d.forward ? gh.req(method, path, body) : d.result;
+    return send(String(method).toUpperCase(), path, body, classifyWrite(method, path), () => gh.req(method, path, body));
   }
 
   async function gql(query, variables) {
     if (!isMutation(query)) return gh.gql(query, variables);
-    const d = decide('POST', '/graphql', { query, variables }, 'graphqlMutation');
-    return d.forward ? gh.gql(query, variables) : d.result;
+    return send('POST', '/graphql', { query, variables }, 'graphqlMutation', () => gh.gql(query, variables));
   }
 
   // Release assets are never uploaded, in any mode.
