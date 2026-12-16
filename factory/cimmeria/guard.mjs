@@ -39,8 +39,19 @@ export function classifyWrite(method, path) {
 }
 
 const isRead = (method) => ['GET', 'HEAD'].includes(String(method).toUpperCase());
-const isMutation = (query) => /^\s*(?:#[^\n]*\n\s*)*mutation\b/.test(String(query ?? ''));
+// A query starts with `query` or `{` after any commas, BOMs and comments (GraphQL treats commas as whitespace).
+const QUERY_START = /^[\s,﻿]*(?:#[^\n]*\n[\s,﻿]*)*(?:query\b|\{)/;
+// Fails closed: anything that is not a plainly started query, or that names a mutation or subscription, is a write.
+const isMutation = (q) => {
+  const s = String(q ?? '');
+  return /\b(?:mutation|subscription)\b/.test(s) || !QUERY_START.test(s);
+};
 const deny = (code, reason, extra) => new PolicyRejection({ code, reason, ...extra });
+// A write may only target the bound repository: '{repo}' or the same owner/name, compared case-insensitively.
+const sameRepo = (gh, path) => {
+  const m = /^\/repos\/(\{repo\}|[^/]+\/[^/]+)(?:\/|$)/.exec(strip(path));
+  return !!m && (m[1] === '{repo}' || m[1].toLowerCase() === String(gh.repo ?? '').toLowerCase());
+};
 
 /**
  * guard: wrap a client so that reads pass and writes are recorded (shadow), forwarded under the triage
@@ -52,7 +63,10 @@ export function guard(gh, policy, { subject = null, onWrite = () => {} } = {}) {
   // Returns { forward: true } or { forward: false, result }, or throws.
   function decide(method, path, body, op) {
     if (mode === 'off') throw deny('MODE_OFF', `${method} ${path}: the factory is off`);
+    // An unexpected mode must not fall through to the triage allow-list.
+    if (!['shadow', 'triage', 'pilot'].includes(mode)) throw deny('MODE_OFF', `${method} ${path}: unknown factory mode ${mode}`);
     if (!op) throw deny('OP_NOT_ALLOWED', `${method} ${path} is not a classified write`);
+    if (op !== 'graphqlMutation' && !sameRepo(gh, path)) throw deny('OP_NOT_ALLOWED', `${method} ${path} targets another repository`);
     const record = (sent) => onWrite({ method, path, body, op, sent });
     if (mode === 'shadow') {
       record(false);
@@ -68,8 +82,16 @@ export function guard(gh, policy, { subject = null, onWrite = () => {} } = {}) {
     } else if (!hit?.subject && ['comment', 'addLabels', 'removeLabel'].includes(op)) {
       throw deny('OP_NOT_ALLOWED', `${op} has no subject number`);
     }
-    const labels = [...(Array.isArray(body?.labels) ? body.labels : [])];
-    if (op === 'removeLabel') labels.push(decodeURIComponent(hit.pattern.exec(strip(path))[2]));
+    // GitHub also takes a raw array body for addLabels, so the array form is checked too.
+    if (body?.labels !== undefined && !Array.isArray(body.labels)) throw deny('LABEL_NOT_ALLOWED', 'labels must be an array');
+    const labels = Array.isArray(body) ? [...body] : [...(body?.labels ?? [])];
+    if (op === 'removeLabel') {
+      try {
+        labels.push(decodeURIComponent(hit.pattern.exec(strip(path))[2]));
+      } catch {
+        throw deny('LABEL_NOT_ALLOWED', 'label name is not a valid URI component');
+      }
+    }
     const patterns = (policy.triage?.labels ?? []).map((p) => new RegExp(p));
     for (const l of labels) {
       const name = typeof l === 'string' ? l : l?.name;

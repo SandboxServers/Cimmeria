@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { classifyWrite, guard, WRITE_ROUTES } from '../../cimmeria/guard.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
+import { THREADS_QUERY } from '../../lib/github.mjs';
 
 // One concrete path per row, in the order the table lists them.
 const CASES = [
@@ -120,4 +121,55 @@ test('a GraphQL mutation is refused in triage, a query passes', async () => {
   await g.gql('query { viewer { login } }', {});
   await g.req('POST', '/graphql', { query: 'query { viewer { login } }' });
   assert.equal(gh.calls.length, 2);
+});
+
+test('a mutation hidden behind a fragment, a second operation or a comma is still a write', async () => {
+  const hidden = ['fragment F on I { id } mutation { x }', 'query A { a } mutation B { b }', ',mutation { x }'];
+  const gh = mkGh();
+  const shadow = guard(gh, pol('shadow'), { subject: { number: 12 } });
+  const triage = guard(gh, pol('triage'), { subject: { number: 12 } });
+  for (const query of hidden) {
+    assert.deepEqual(await shadow.gql(query, {}), { id: 0, number: 0, shadow: true });
+    assert.deepEqual(await shadow.req('POST', '/graphql', { query }), { id: 0, number: 0, shadow: true });
+    await rejects(triage.gql(query, {}), 'OP_NOT_ALLOWED');
+    await rejects(triage.req('POST', '/graphql', { query }), 'OP_NOT_ALLOWED');
+  }
+  assert.equal(gh.calls.length, 0);
+});
+
+test('the donor THREADS_QUERY is a query and still passes in triage', async () => {
+  const gh = mkGh();
+  const g = guard(gh, pol('triage'), { subject: { number: 12 } });
+  await g.gql(THREADS_QUERY, { owner: 'o', name: 'r', number: 12 });
+  await g.req('POST', '/graphql', { query: THREADS_QUERY });
+  assert.equal(gh.calls.length, 2);
+});
+
+test('a write aimed at another repository is refused in triage and shadow; the same repo in another case passes', async () => {
+  for (const mode of ['triage', 'shadow']) {
+    const gh = mkGh();
+    const g = guard(gh, pol(mode), { subject: { number: 12 } });
+    await rejects(g.req('POST', '/repos/other/repo/issues/12/comments', { body: 'x' }), 'OP_NOT_ALLOWED');
+    assert.equal(gh.calls.length, 0);
+  }
+  const gh = mkGh();
+  const g = guard(gh, pol('triage'), { subject: { number: 12 } });
+  await g.req('POST', '/repos/O/R/issues/12/comments', { body: 'x' });
+  assert.equal(gh.calls.length, 1);
+});
+
+test('an unknown factory mode refuses a write instead of forwarding it', async () => {
+  const gh = mkGh();
+  const g = guard(gh, { mode: 'bogus', triage: pol('triage').triage }, { subject: { number: 12 } });
+  await rejects(g.req('POST', '/repos/{repo}/issues/12/comments', { body: 'x' }), 'MODE_OFF');
+  assert.equal(gh.calls.length, 0);
+});
+
+test('a label change in another body shape is still checked', async () => {
+  const gh = mkGh();
+  const g = guard(gh, pol('triage'), { subject: { number: 12 } });
+  await rejects(g.req('POST', '/repos/{repo}/issues/12/labels', ['factory:opt-in']), 'LABEL_NOT_ALLOWED');
+  await rejects(g.req('POST', '/repos/{repo}/issues/12/labels', { labels: 'factory:opt-in' }), 'LABEL_NOT_ALLOWED');
+  await rejects(g.req('DELETE', '/repos/{repo}/issues/12/labels/%E0%A4%A'), 'LABEL_NOT_ALLOWED');
+  assert.equal(gh.calls.length, 0);
 });

@@ -31,7 +31,59 @@ test('each GET route answers from state, in both path forms', async () => {
   await assert.rejects(gh.req('GET', '/repos/{repo}/collaborators/nobody/permission'), /404/);
   assert.deepEqual(await gh.req('GET', '/repos/{repo}/pulls?state=open'), []);
   assert.deepEqual((await gh.paged('/repos/{repo}/labels')).map((l) => l.name), ['kind:bug']);
-  assert.equal(gh.log.reads.length, 9);
+  gh.state.pulls = { 5: { head: { ref: 'b' }, files: [{ filename: 'a.txt' }], reviews: [{ id: 9 }] } };
+  assert.equal((await gh.req('GET', '/repos/{repo}/pulls/5')).number, 5);
+  assert.equal((await gh.paged('/repos/{repo}/pulls/5/files'))[0].filename, 'a.txt');
+  assert.equal((await gh.paged('/repos/{repo}/pulls/5/reviews'))[0].id, 9);
+  assert.equal(gh.log.reads.length, 12);
+});
+
+test('the list routes filter by state, and pulls by head and base', async () => {
+  const s = state();
+  s.pulls = {
+    5: { head: { ref: 'factory/issue-12' } },
+    6: { head: { ref: 'factory/docs' }, state: 'closed' },
+    7: { head: { ref: 'factory/docs' } },
+  };
+  s.issues[13] = { title: 'closed one', state: 'closed' };
+  const gh = createFakeGitHub(s);
+  const nums = (xs) => xs.map((x) => x.number);
+  assert.deepEqual(nums(await gh.paged('/repos/{repo}/pulls?state=open&head=fixture:factory/docs')), [7]);
+  assert.deepEqual(nums(await gh.paged('/repos/{repo}/pulls?state=all&head=fixture:factory/docs')), [6, 7]);
+  assert.deepEqual(nums(await gh.paged('/repos/{repo}/pulls')), [5, 7]);
+  assert.deepEqual(nums(await gh.paged('/repos/{repo}/pulls?state=all')), [5, 6, 7]);
+  assert.deepEqual(nums(await gh.paged('/repos/{repo}/pulls?state=open&base=dev')), []);
+  assert.deepEqual(nums(await gh.paged('/repos/{repo}/issues')), [12]);
+  assert.deepEqual(nums(await gh.paged('/repos/{repo}/issues?state=all')), [12, 13]);
+});
+
+test('a PR answers on /issues/{n} with pull_request set', async () => {
+  const s = state();
+  s.pulls = { 5: { title: 'PR', head: { ref: 'b' }, comments: [{ id: 3, user: { login: 'u' }, body: 'pr talk' }] } };
+  const gh = createFakeGitHub(s);
+  const pr = await gh.req('GET', '/repos/{repo}/issues/5');
+  assert.equal(pr.title, 'PR');
+  assert.ok(pr.pull_request);
+  assert.equal((await gh.paged('/repos/{repo}/issues/5/comments'))[0].body, 'pr talk');
+});
+
+test('a comment the fake applies is the factory bot, and a write to a missing number is a 404', async () => {
+  process.env.FACTORY_BOT_LOGIN = 'fac-bot';
+  const gh = createFakeGitHub(state());
+  await gh.req('POST', '/repos/{repo}/issues/12/comments', { body: 'bot says' });
+  const last = (await gh.paged('/repos/{repo}/issues/12/comments')).at(-1);
+  assert.equal(last.user.login, 'fac-bot');
+  assert.equal(last.user.type, 'Bot');
+  await assert.rejects(gh.req('POST', '/repos/{repo}/issues/999/comments', { body: 'x' }), /404/);
+  await assert.rejects(gh.req('POST', '/repos/{repo}/issues/999/labels', { labels: ['kind:bug'] }), /404/);
+});
+
+test('gql answers a query from state.gql and refuses an unmatched one', async () => {
+  const s = state();
+  s.gql = [{ match: 'viewer', data: { viewer: { login: 'x' } } }];
+  const gh = createFakeGitHub(s);
+  assert.deepEqual(await gh.gql('query { viewer { login } }'), { viewer: { login: 'x' } });
+  await assert.rejects(gh.gql('query { other }'), FakeGitHubMiss);
 });
 
 test('an unknown GET or GraphQL query throws FakeGitHubMiss', async () => {

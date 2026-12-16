@@ -2,6 +2,8 @@
 // write, applying comments and labels. Nothing here touches the network; an unknown GET throws, so a
 // fixture that misses a route fails loudly instead of returning an empty answer.
 
+import { factoryBotLogin } from '../lib/config.mjs';
+
 const FIXED_TIME = '2026-01-01T00:00:00Z';
 
 /** FakeGitHubMiss: a GET (or GraphQL query) the fixture state has no answer for. */
@@ -15,6 +17,7 @@ export class FakeGitHubMiss extends Error {
 const labelObj = (l) => (typeof l === 'string' ? { name: l } : l);
 const labelName = (l) => (typeof l === 'string' ? l : l?.name);
 
+/** createFakeGitHub: an offline GitHub client over fixture `state` (C6). Serves the GET routes, logs every write in `log.writes`, and applies comment and label writes to `state`. */
 export function createFakeGitHub(input = {}) {
   const state = input;
   const repo = state.repo ?? 'fixture/cimmeria';
@@ -32,23 +35,37 @@ export function createFakeGitHub(input = {}) {
     created_at: FIXED_TIME, ...(i.pull_request ? { pull_request: i.pull_request } : {}),
   });
   const pullView = (n, p) => ({ number: Number(n), state: 'open', body: '', user: { login: '' }, head: { ref: '' }, base: { ref: 'main' }, ...p });
-  const comments = (n) => (state.issues[n]?.comments ?? []).map((c) => ({ created_at: FIXED_TIME, ...c }));
+  // A PR answers on /issues/{n} too, as GitHub does. A write to a number neither an issue nor a PR is a 404.
+  const issueOf = (n) => state.issues[n] ?? (state.pulls[n] ? {
+    title: state.pulls[n].title, body: state.pulls[n].body, user: state.pulls[n].user, state: state.pulls[n].state,
+    labels: (state.pulls[n].labels ??= []), comments: (state.pulls[n].comments ??= []), pull_request: {},
+  } : undefined);
+  // The state filter of the list routes: GitHub defaults to open, and state=all keeps every item.
+  const stateIs = (s, q) => q.get('state') === 'all' || (s ?? 'open') === (q.get('state') ?? 'open');
+  const comments = (n) => (issueOf(n)?.comments ?? []).map((c) => ({ created_at: FIXED_TIME, ...c }));
 
   function get(path) {
-    const p = path.replace(/^\/repos\/(?:\{repo\}|[^/]+\/[^/]+)/, '').split('?')[0];
+    const [p, qs = ''] = path.replace(/^\/repos\/(?:\{repo\}|[^/]+\/[^/]+)/, '').split('?');
+    const q = new URLSearchParams(qs);
     let m;
-    if (p === '/issues') return Object.entries(state.issues).map(([n, i]) => issueView(n, i));
-    if ((m = /^\/issues\/(\d+)$/.exec(p)) && state.issues[m[1]]) return issueView(m[1], state.issues[m[1]]);
-    if ((m = /^\/issues\/(\d+)\/comments$/.exec(p)) && state.issues[m[1]]) return comments(m[1]);
-    if ((m = /^\/issues\/(\d+)\/events$/.exec(p)) && state.issues[m[1]]) return state.issues[m[1]].events ?? [];
-    if ((m = /^\/issues\/(\d+)\/labels$/.exec(p)) && state.issues[m[1]]) return (state.issues[m[1]].labels ?? []).map(labelObj);
+    if (p === '/issues') return Object.entries(state.issues).map(([n, i]) => issueView(n, i)).filter((i) => stateIs(i.state, q));
+    if ((m = /^\/issues\/(\d+)$/.exec(p)) && issueOf(m[1])) return issueView(m[1], issueOf(m[1]));
+    if ((m = /^\/issues\/(\d+)\/comments$/.exec(p)) && issueOf(m[1])) return comments(m[1]);
+    if ((m = /^\/issues\/(\d+)\/events$/.exec(p)) && issueOf(m[1])) return issueOf(m[1]).events ?? [];
+    if ((m = /^\/issues\/(\d+)\/labels$/.exec(p)) && issueOf(m[1])) return (issueOf(m[1]).labels ?? []).map(labelObj);
     if ((m = /^\/collaborators\/([^/]+)\/permission$/.exec(p))) {
       const login = decodeURIComponent(m[1]);
       const perm = state.permissions[login];
       if (!perm) throw new Error(`GET ${path} -> 404: Not Found`);
       return { permission: perm, role_name: perm, user: { login } };
     }
-    if (p === '/pulls') return Object.entries(state.pulls).map(([n, x]) => pullView(n, x));
+    if (p === '/pulls') {
+      // head is owner:branch (the owner is not checked); base is the base branch, main by default.
+      const head = q.get('head');
+      const base = q.get('base');
+      return Object.entries(state.pulls).map(([n, x]) => pullView(n, x)).filter((x) => stateIs(x.state, q)
+        && (!head || x.head?.ref === head.split(':').slice(1).join(':')) && (!base || (x.base?.ref ?? 'main') === base));
+    }
     if ((m = /^\/pulls\/(\d+)$/.exec(p)) && state.pulls[m[1]]) return pullView(m[1], state.pulls[m[1]]);
     if ((m = /^\/pulls\/(\d+)\/files$/.exec(p)) && state.pulls[m[1]]) return state.pulls[m[1]].files ?? [];
     if ((m = /^\/pulls\/(\d+)\/reviews$/.exec(p)) && state.pulls[m[1]]) return state.pulls[m[1]].reviews ?? [];
@@ -61,8 +78,9 @@ export function createFakeGitHub(input = {}) {
     const p = path.replace(/^\/repos\/(?:\{repo\}|[^/]+\/[^/]+)/, '').split('?')[0];
     let m;
     if (method === 'POST' && (m = /^\/issues\/(\d+)\/comments$/.exec(p))) {
-      const issue = (state.issues[m[1]] ??= { comments: [] });
-      const c = { id: nextComment++, user: { login: state.botLogin ?? 'fake-bot' }, body: body?.body ?? '', created_at: FIXED_TIME };
+      const issue = issueOf(m[1]);
+      if (!issue) throw new Error(`${method} ${path} -> 404: Not Found`);
+      const c = { id: nextComment++, user: { login: state.botLogin ?? factoryBotLogin() ?? 'fake-bot', type: 'Bot' }, body: body?.body ?? '', created_at: FIXED_TIME };
       (issue.comments ??= []).push(c);
       return c;
     }
@@ -75,7 +93,8 @@ export function createFakeGitHub(input = {}) {
       return null;
     }
     if (method === 'POST' && (m = /^\/issues\/(\d+)\/labels$/.exec(p))) {
-      const issue = (state.issues[m[1]] ??= {});
+      const issue = issueOf(m[1]);
+      if (!issue) throw new Error(`${method} ${path} -> 404: Not Found`);
       const have = new Set((issue.labels ??= []).map(labelName));
       for (const l of body?.labels ?? []) if (!have.has(l)) issue.labels.push(l);
       return issue.labels.map(labelObj);
