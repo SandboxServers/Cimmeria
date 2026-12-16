@@ -17,6 +17,7 @@ import { chosenFromResolution } from '../lib/checkpoint-gh.mjs';
 import { restoreCheckpoint } from '../lib/checkpoint-restore.mjs';
 import { reviewRoundPlan } from '../lib/review-wiring.mjs';
 import { auditRoundFields, auditSampleOf, parseAuditRate } from '../lib/review-round.mjs';
+import { agentEnv } from '../cimmeria/agent-env.mjs';
 import { ROOT, ghClient, summary, readJson, parseWake, tryClient } from './shared.mjs';
 import { prDependencyContext, amendmentsFor } from './route-context.mjs';
 
@@ -292,7 +293,7 @@ export async function cmdRun(a, { gh: given } = {}) {
   }
   const prompt = buildPrompt(agent, { subject: w.subject, hop: w.hop, event: w.event, data: w.data, context, contract, amendments, projectOnly, contextRole, threads, dependency, incremental, resume });
   const claudeArgs = runArgs(agent, w, a, readFileSync(schemaPath, 'utf8'));
-  const env = { ...process.env, CIM_FACTORY_AGENT: agent, CIM_FACTORY_HOP: String(w.hop) };
+  const env = agentEnv(process.env, agent, w.hop);
   // The prompt goes on stdin: a long issue thread would overflow one argument (Linux ~128 KB) or the
   // Windows command line (~32 K characters).
   const r = spawnSync(process.env.CLAUDE_BIN ?? 'claude', claudeArgs, { cwd: ROOT, env, input: prompt, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, shell: false });

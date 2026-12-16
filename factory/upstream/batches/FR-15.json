@@ -67,10 +67,12 @@
     },
     "factory/commands/run.mjs": {
       "local": [
-        "L3"
+        "L3",
+        "L4"
       ],
       "localWhy": {
-        "L3": "split over the 700-line cap; client() behind ghClient()"
+        "L3": "split over the 700-line cap; client() behind ghClient()",
+        "L4": "the model process gets no GitHub token (FR-42)"
       }
     },
     "factory/commands/apply.mjs": {
@@ -173,7 +175,7 @@
     "factory/commands/run.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "0bd09f0fb92df2eab4823a69ac6d55162ffbc0dfda68436004a98241e289535f",
-      "dest": "f2a02f3680e4d20c48b73601002341e7bac9a9d7771b222087e84639cf66d599"
+      "dest": "220dde86864b8531f7df5fe49583387c6bf1a1bdf792b8b3a0818d86285b4c27"
     },
     "factory/commands/shared.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
