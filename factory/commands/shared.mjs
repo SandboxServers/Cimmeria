@@ -30,9 +30,10 @@ export function ghClient() {
   return guard(client(), policy, { subject: currentSubject(), onWrite: logWrite });
 }
 
-// Lets the entry rewrite an output before it is written (filterWake on the wake list). Null in tests.
-let outputFilter = null;
-export function setOutputFilter(fn) { outputFilter = fn; }
+// The entry's policy gate on a route decision (C4, FR-22): runs before route writes anything. Identity when unset.
+let routeGateFn = null;
+export function setRouteGate(fn) { routeGateFn = fn || null; }
+export const gateRoute = (decision) => (routeGateFn ? routeGateFn(decision) : decision);
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 export function args(argv) {
@@ -49,7 +50,6 @@ export function args(argv) {
 }
 
 export function setOutput(name, value) {
-  if (outputFilter) value = outputFilter(name, value);
   const line = `${name}=${typeof value === 'string' ? value : JSON.stringify(value)}\n`;
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, line);
   else process.stdout.write(line);

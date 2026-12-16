@@ -1,16 +1,19 @@
-// FR-22: the policy is wired into the CLI and the offline trace reproduces its goldens. Removing the
-// filterWake call or the enforceEntry call fails the entry cases; changing a gate changes a golden.
+// FR-22: the policy is wired into the CLI and the offline trace reproduces its goldens. Removing the route
+// gate or the enforceEntry call fails the entry cases; changing a gate changes a golden.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { runTrace, traceText } from '../../cimmeria/trace.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
-import { wakeFilter } from '../../cimmeria/entry.mjs';
-import { ghClient, setClientFactory } from '../../commands/shared.mjs';
+import { routeGate, runEntry } from '../../cimmeria/entry.mjs';
+import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
+import { ghClient, setClientFactory, setRouteGate, setSubject } from '../../commands/shared.mjs';
+import { cmdRoute } from '../../commands/route.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const DIR = join(ROOT, 'factory/tests/fixtures/cimmeria/traces');
@@ -40,7 +43,10 @@ test('triage sends its writes and shadow sends none', async () => {
   const sent = async (f) => (await runTrace(JSON.parse(readFileSync(join(DIR, f), 'utf8')))).steps.find((s) => s.step === 'apply').writes.map((w) => w.sent);
   const triage = await sent('triage-opted-in.json');
   const shadow = await sent('shadow-opted-in.json');
-  assert.ok(triage.length >= 2 && triage.every(Boolean));
+  const expected = JSON.parse(readFileSync(join(DIR, 'triage-opted-in.json'), 'utf8')).expect.writes;
+  assert.equal(expected, 6);
+  assert.equal(triage.length, expected);
+  assert.ok(triage.every(Boolean));
   assert.equal(shadow.length, triage.length);
   assert.ok(shadow.every((s) => s === false));
 });
@@ -106,18 +112,79 @@ test('setClientFactory still overrides the policy', () => {
   setClientFactory(() => fake);
   try { assert.equal(ghClient(), fake); } finally { setClientFactory(null); }
 });
-test('the entry filter drops wakes the mode does not enable, with their count and lanes', () => {
+
+test('the route gate filters wakes, drops decompose outside pilot, and returns null when nothing is left', () => {
   const triage = { agent: 'triage', lane: 'hosted' };
   const spec = { agent: 'spec-writer', lane: 'hosted' };
   const pb = { agent: 'perf-sentinel', lane: 'windows' };
-  const f = wakeFilter(loadPolicy({ FACTORY_MODE: 'triage' }));
+  const gate = (mode) => routeGate(loadPolicy({ FACTORY_MODE: mode }));
   const origErr = console.error;
   console.error = () => {};
   try {
-    assert.deepEqual(f('wake', [triage, spec, pb]), [triage]);
+    assert.deepEqual(gate('triage')({ wake: [triage, spec, pb], decompose: null }).wake, [triage]);
+    assert.equal(gate('triage')({ wake: [spec], decompose: null }), null);
+    assert.equal(gate('triage')({ wake: [], decompose: null, notice: 'x' }), null);
+    assert.deepEqual(gate('shadow')({ wake: [spec, pb], decompose: null }).wake, [spec]);
+    const side = { wake: [], decompose: null, notice: 'x' };
+    assert.deepEqual(gate('shadow')(side), side);
+    for (const m of ['triage', 'shadow']) assert.equal(gate(m)({ wake: [], decompose: { issue: 12, count: 2 } }), null);
   } finally { console.error = origErr; }
-  assert.equal(f('count', '3'), '1');
-  assert.deepEqual(f('hosted', [triage, spec]), [triage]);
-  assert.deepEqual(f('windows', [pb]), []);
-  assert.equal(f('decompose', ''), '');
+});
+
+// In-process runEntry: setClientFactory returns the fake without the guard, so an empty write log proves the
+// route gate alone stopped the write.
+async function routeCase(mutate) {
+  const base = JSON.parse(readFileSync(join(DIR, 'triage-opted-in.json'), 'utf8'));
+  const state = structuredClone(base.state);
+  const payload = structuredClone(base.event.payload);
+  mutate(payload, state);
+  const dir = mkdtempSync(join(tmpdir(), 'fr22-route-'));
+  const payloadFile = join(dir, 'payload.json');
+  const outFile = join(dir, 'output.txt');
+  writeFileSync(payloadFile, JSON.stringify(payload));
+  writeFileSync(outFile, '');
+  const fake = createFakeGitHub(state);
+  const savedOut = process.env.GITHUB_OUTPUT;
+  const origErr = console.error;
+  const err = [];
+  console.error = (...x) => err.push(x.join(' '));
+  process.env.GITHUB_OUTPUT = outFile;
+  setClientFactory(() => fake);
+  try {
+    await runEntry('route', cmdRoute, { event: 'issues', payload: payloadFile }, { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' });
+  } finally {
+    setClientFactory(null);
+    setRouteGate(null);
+    setSubject(null);
+    console.error = origErr;
+    if (savedOut === undefined) delete process.env.GITHUB_OUTPUT; else process.env.GITHUB_OUTPUT = savedOut;
+  }
+  const out = Object.fromEntries(readFileSync(outFile, 'utf8').split('\n').filter(Boolean).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+  return { out, fake, err: err.join('\n') };
+}
+
+test('triage route writes nothing for a wake it filters', async () => {
+  const r = await routeCase((p) => { p.action = 'labeled'; p.label = { name: 'needs-spec' }; });
+  assert.equal(r.out.wake, '[]');
+  assert.equal(r.out.count, '0');
+  assert.deepEqual(r.fake.log.writes, []);
+  assert.match(r.err, /factory rejected UNSUPPORTED_ROUTE: agent spec-writer/);
+});
+
+test('triage route posts only the triage start comment', async () => {
+  const r = await routeCase(() => {});
+  const wake = JSON.parse(r.out.wake);
+  assert.equal(wake.length, 1);
+  assert.equal(wake[0].agent, 'triage');
+  assert.equal(r.out.count, '1');
+  assert.equal(r.fake.log.writes.length, 1);
+  assert.equal(r.fake.log.writes[0].method, 'POST');
+  assert.match(r.fake.log.writes[0].path, /\/issues\/12\/comments$/);
+});
+
+test('route on an issue without the opt-in label is NOT_OPTED_IN and writes nothing', async () => {
+  const r = await routeCase((p, s) => { p.issue.labels = []; s.issues['12'].labels = []; });
+  assert.equal(r.out.rejected, 'NOT_OPTED_IN');
+  assert.equal(r.out.wake, '[]');
+  assert.deepEqual(r.fake.log.writes, []);
 });

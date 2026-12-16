@@ -2,23 +2,23 @@
 // crash: it is printed, written to the `rejected` output and the process exits 0.
 
 import { loadPolicy, enforceEntry, admit, filterWake } from './policy.mjs';
-import { ghClient, setOutput, setOutputFilter, setSubject, readJson, parseWake } from '../commands/shared.mjs';
+import { ghClient, setOutput, setRouteGate, setSubject, readJson, parseWake } from '../commands/shared.mjs';
 
 const say = (r) => console.error(`factory rejected ${r.code}: ${r.reason}`);
 
-/** Narrows the route's wake list (and the counts and lanes derived from it) to what the mode enables. */
-export function wakeFilter(policy) {
-  let kept = null;
-  return (name, value) => {
-    if (name === 'wake' && Array.isArray(value)) {
-      const f = filterWake(value, policy);
-      for (const r of f.rejected) say(r.rejection);
-      kept = new Set(f.kept);
-      return f.kept;
+/** The route gate (C4): filterWake on the decision, decompose only in pilot; null means the route writes nothing. */
+export function routeGate(policy) {
+  return (decision) => {
+    const f = filterWake(decision.wake ?? [], policy);
+    for (const r of f.rejected) say(r.rejection);
+    let decompose = decision.decompose ?? null;
+    if (decompose && policy.mode !== 'pilot') {
+      say({ code: 'UNSUPPORTED_ROUTE', reason: `decompose of #${decompose.issue} is pilot-only` });
+      decompose = null;
     }
-    if (kept && name === 'count') return String(kept.size);
-    if (kept && (name === 'hosted' || name === 'windows') && Array.isArray(value)) return value.filter((w) => kept.has(w));
-    return value;
+    const acted = (decision.wake?.length ?? 0) > 0 || Boolean(decision.decompose);
+    if (!f.kept.length && !decompose && (acted || policy.mode === 'triage')) return null;
+    return { ...decision, wake: f.kept, decompose };
   };
 }
 
@@ -49,7 +49,7 @@ export async function runEntry(name, cmd, a, env = process.env) {
       return;
     }
     setSubject(admitted.subject);
-    setOutputFilter(wakeFilter(policy));
+    setRouteGate(routeGate(policy));
   } else if (a.wake) {
     // Later steps act on the subject the wake carries; the guard checks every write against it.
     try { setSubject(parseWake(a)?.subject ?? null); } catch { /* a malformed wake fails in the command itself */ }
