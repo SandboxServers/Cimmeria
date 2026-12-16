@@ -518,7 +518,7 @@ Both jobs sit in `test.yml` directly after `build-and-test`, `lab-chaos` first. 
 ```yaml
     needs: changes
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.full == 'true'
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',<job-id>,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',<job-id>,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
     timeout-minutes: 45
 ```
 

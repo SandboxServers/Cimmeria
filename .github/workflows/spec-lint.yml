@@ -34,8 +34,8 @@ permissions: {}
 jobs:
   lint:
     name: validate docs/spec/ Rust symbol references
-    # Self-hosted cimmeria-linux (tools/ci-runners/README.md) unless a fork/Dependabot PR or a CI_* variable says GitHub-hosted.
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',lint,')) && 'ubuntu-latest' || 'cimmeria-linux' }}
+    # Self-hosted cimmeria-linux (tools/ci-runners/README.md) unless a fork, Dependabot or factory-branch PR or a CI_* variable says GitHub-hosted.
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',lint,')) && 'ubuntu-latest' || 'cimmeria-linux' }}
     permissions:
       contents: read
     timeout-minutes: 10

@@ -2,6 +2,7 @@ name: factory checks
 on:
   pull_request:
     paths:
+      - ".github/**"
       - "tools/factory/**"
       - ".github/factory/**"
       - ".github/workflows/factory-*.yml"
@@ -31,3 +32,18 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet PyYAML==6.0.3
           "$RUNNER_TEMP/venv/bin/python" -m unittest discover -s tools/factory -p "test_*.py" -v
+
+  loop-lint:
+    name: loop lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install PyYAML
+        run: python3 -c "import yaml" || python3 -m pip install --user pyyaml==6.0.2
+      - name: Loop lint
+        run: python3 tools/factory/factory.py loop-lint

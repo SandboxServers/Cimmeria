@@ -1,0 +1,20 @@
+{
+  "workflows": {
+    "factory-dispatcher.yml": {"identity": "app", "commands": ["route", "breaker-check"],
+      "emits": ["issues.labeled", "issues.unlabeled", "issue_comment.created", "issue_comment.edited",
+                "dispatch:factory-triage.yml", "dispatch:factory-triage.lock.yml", "dispatch:factory-research.yml"],
+      "writes_paths": [], "sim_minutes": 1},
+    "factory-triage.yml": {"identity": "app", "emits": ["issues.labeled", "issues.unlabeled", "issue_comment.created"], "writes_paths": [], "sim_minutes": 2},
+    "factory-triage.lock.yml": {"identity": "app", "emits": ["issues.labeled", "issues.unlabeled", "issue_comment.created"], "writes_paths": [], "sim_minutes": 6},
+    "factory-research.yml": {"identity": "app", "emits": ["issues.labeled", "issues.unlabeled", "issue_comment.created"], "writes_paths": [], "sim_minutes": 30},
+    "regen-docs.yml": {"identity": "deploy-key", "emits": ["push:main"], "writes_paths": ["**/*.md"], "sim_minutes": 3},
+    "senpai-review.yml": {"identity": "app", "emits": ["issue_comment.created", "issue_comment.edited", "pull_request.unlabeled"], "writes_paths": [], "sim_minutes": 10},
+    "release-on-comment.yml": {"identity": "token", "emits": ["dispatch:release-container.yml"], "writes_paths": [], "sim_minutes": 1},
+    "launcher-release-on-comment.yml": {"identity": "token", "emits": ["dispatch:launcher-release.yml"], "writes_paths": [], "sim_minutes": 1}
+  },
+  "cycles": [
+    {"path": ["factory-dispatcher.yml", "factory-triage.yml"], "bound": "state-transition", "test": "test_storm.StormCimmeria.test_pipeline_terminates"},
+    {"path": ["factory-dispatcher.yml", "factory-triage.lock.yml"], "bound": "state-transition", "test": "test_storm.StormCimmeria.test_pipeline_terminates"},
+    {"path": ["factory-dispatcher.yml", "factory-research.yml"], "bound": "state-transition", "test": "test_storm.StormCimmeria.test_pipeline_terminates"}
+  ]
+}
