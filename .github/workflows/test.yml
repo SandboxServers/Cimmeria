@@ -619,6 +619,9 @@ jobs:
           needs = json.loads(os.environ["NEEDS"])
           bad = {k: v["result"] for k, v in needs.items()
                  if v["result"] != "success" and not (k != "changes" and v["result"] == "skipped")}
+          # FR-38.2: the classifier required the factory job, so a skipped factory job fails.
+          if needs["changes"].get("outputs", {}).get("factory") == "true" and needs["factory"]["result"] != "success":
+              bad["factory"] = needs["factory"]["result"]
           for k, r in bad.items():
               print(f"::error::{k}: {r}")
           sys.exit(1 if bad else 0)

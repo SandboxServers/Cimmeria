@@ -174,6 +174,24 @@ class WorkflowPolicy(unittest.TestCase):
                     exec(compile(code, "workflow-gate", "exec"), {})
             self.assertEqual(exit_status.exception.code, expected)
 
+    def test_gate_rejects_skipped_factory_when_required(self):
+        # Revert proof (FR-38.2): without the classifier rule in the gate script, the
+        # factory=true case below exits 0 and this test fails.
+        import os
+        from unittest.mock import patch
+        jobs = workflow("test.yml")["jobs"]
+        gate = jobs["gate"]["steps"][0]["run"]
+        code = gate.split("<<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
+        for flag, expected in [("true", 1), ("false", 0)]:
+            with self.subTest(factory=flag):
+                needs = {job: {"result": "success"} for job in jobs["gate"]["needs"]}
+                needs["changes"]["outputs"] = {"factory": flag}
+                needs["factory"]["result"] = "skipped"
+                with patch.dict(os.environ, NEEDS=json.dumps(needs)), contextlib.redirect_stdout(io.StringIO()):
+                    with self.assertRaises(SystemExit) as exit_status:
+                        exec(compile(code, "workflow-gate", "exec"), {})
+                self.assertEqual(exit_status.exception.code, expected)
+
     def test_ci_workflow_stays_under_the_hard_cap(self):
         self.assertLess(len((ROOT / ".github/workflows/test.yml").read_text().splitlines()), 700)
 
