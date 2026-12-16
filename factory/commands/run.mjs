@@ -18,7 +18,8 @@ import { restoreCheckpoint } from '../lib/checkpoint-restore.mjs';
 import { reviewRoundPlan } from '../lib/review-wiring.mjs';
 import { auditRoundFields, auditSampleOf, parseAuditRate } from '../lib/review-round.mjs';
 import { agentEnv } from '../cimmeria/agent-env.mjs';
-import { ROOT, ghClient, summary, readJson, parseWake, tryClient } from './shared.mjs';
+import { checkCapability } from '../cimmeria/policy.mjs';
+import { ROOT, ghClient, setOutput, summary, readJson, parseWake, tryClient } from './shared.mjs';
 import { prDependencyContext, amendmentsFor } from './route-context.mjs';
 
 /**
@@ -151,6 +152,14 @@ export async function cmdRun(a, { gh: given } = {}) {
     summary(`verify: no evidence: ${why}`);
     record('result', 0);
   };
+  // FR-40 (§ C16): an agent whose needs are not all available stops here, before the client, any spawn or the model.
+  // A route-skipped verify runs no capture and no model, so it needs no capability.
+  const cap = agent === 'verify' && w.skip ? null : checkCapability(agent);
+  if (cap) {
+    console.error(`factory rejected ${cap.code}: ${cap.reason}`);
+    setOutput('rejected', cap.code);
+    return stop(cap.reason);
+  }
 
   // Agents woken on an issue get it in the prompt, so reading their subject never hinges on a tool call.
   // Agents working on a PR get the issue it implements: the brief and plan are their spec.
@@ -297,7 +306,8 @@ export async function cmdRun(a, { gh: given } = {}) {
   // The prompt goes on stdin: a long issue thread would overflow one argument (Linux ~128 KB) or the
   // Windows command line (~32 K characters).
   const r = spawnSync(process.env.CLAUDE_BIN ?? 'claude', claudeArgs, { cwd: ROOT, env, input: prompt, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, shell: false });
-  if (r.error) { record('failed', 0); throw r.error; }
+  // A spawn error is a missing dependency (the claude binary), not a failed run: no model call was made.
+  if (r.error) { record('unavailable', 0); throw r.error; }
   try { finishRun(r, { schema: readJson(schemaPath), agent, outFile, transcriptDir: String(a['transcript-dir'] ?? 'transcript') }); }
   catch (e) {
     // How the run ended, for a checkpoint (#91): the subtype (turns or budget) and the exit code, never the transcript.

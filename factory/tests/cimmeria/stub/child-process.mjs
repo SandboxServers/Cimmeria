@@ -34,11 +34,14 @@ function stdoutOf(cmd, args) {
   return /rev-parse HEAD/.test([cmd, ...args].join(' ')) ? `${ZERO_SHA}\n` : '';
 }
 
+// FACTORY_STUB_FAIL, for the claude child only: `claude` is a spawn error (binary missing), `claude-exit` exits 1.
 function resultOf(cmd, args, opts) {
   record(cmd, args, opts);
+  const fail = /(^|[\\/])claude(\.exe)?$/i.test(String(cmd)) ? process.env.FACTORY_STUB_FAIL : undefined;
+  if (fail === 'claude') return { error: Object.assign(new Error('spawnSync claude ENOENT'), { code: 'ENOENT' }) };
   const out = stdoutOf(cmd, args);
   const text = opts?.encoding ? out : Buffer.from(out);
-  return { pid: 0, status: 0, signal: null, stdout: text, stderr: opts?.encoding ? '' : Buffer.alloc(0), output: [null, text, opts?.encoding ? '' : Buffer.alloc(0)], error: undefined };
+  return { pid: 0, status: fail === 'claude-exit' ? 1 : 0, signal: null, stdout: text, stderr: opts?.encoding ? '' : Buffer.alloc(0), output: [null, text, opts?.encoding ? '' : Buffer.alloc(0)], error: undefined };
 }
 
 // A ChildProcess stand-in: it exits 0 on the next tick and never runs anything.
