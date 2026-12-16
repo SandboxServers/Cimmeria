@@ -19,6 +19,8 @@ lib/
 !frontend/src/lib/**
 !tools/ContentEditor/ui/src/lib/
 !tools/ContentEditor/ui/src/lib/**
+!factory/lib/
+!factory/lib/**
 
 # Object files and intermediates
 *.obj
