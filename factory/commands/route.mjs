@@ -11,6 +11,7 @@ import { gatherMergeOnly, ORIGINALITY_TOUCHED } from '../lib/merge-only-gh.mjs';
 import { decompose, blockersOf } from '../lib/decompose.mjs';
 import { packageMarkerOf } from '../lib/packages.mjs';
 import { startBody } from '../lib/progress.mjs';
+import { loadPolicy } from '../cimmeria/policy.mjs';
 import { ghClient, setOutput, summary, readJson, runUrlOf, gateRoute } from './shared.mjs';
 import { dispatchPrNumber, infraRetryPr, closeHooks, needsDocsFacts, docsFacts, prDependencyContext, sameFailureComment, openNits, settleSweep, amendmentsFor, restAssociation, noticePosted, routeComment, issueInfo, prInfo } from './route-context.mjs';
 
@@ -19,10 +20,12 @@ export async function cmdRoute(a) {
   const payload = a.routeInput?.payload ?? readJson(a.payload ?? process.env.GITHUB_EVENT_PATH);
   const offline = a.offline === true;
   const gh = offline ? null : ghClient();
+  // Outside pilot route has no side effect of its own: its writes are the comment answer, close hooks, nits settlement, carried statuses and start comment (FR-41).
+  const pilot = loadPolicy().mode === 'pilot';
 
   // An issue comment is never a model call. It is checked for an amendment and answered here, if at all.
   if (event === 'issue_comment') {
-    await routeComment(gh, payload, route(event, payload, {}));
+    if (pilot) await routeComment(gh, payload, route(event, payload, {}));
     setOutput('wake', []);
     setOutput('count', '0');
     return;
@@ -52,8 +55,8 @@ export async function cmdRoute(a) {
   // A work package from a decomposed plan (#92) is refused while a native blocker is open. Read live, failing closed.
   const childOfPlan = approvalCtx && packageMarkerOf(approvalCtx.body, approvalCtx.author, factoryBotLogin());
   const blockers = childOfPlan && gh ? await blockersOf(gh, payload.issue.number) : undefined;
-  await closeHooks(gh, event, payload);
-  if (gh) await settleSweep(gh, event, payload);
+  if (pilot) await closeHooks(gh, event, payload);
+  if (gh && pilot) await settleSweep(gh, event, payload);
   // A sweep works the open items of the bulk-fix issue; read them now so routing can split them by area.
   const nits = (event === 'schedule' || event === 'workflow_dispatch') && gh ? await openNits(gh) : undefined;
   // The docs batch's facts are read only when a docs decision can follow (see needsDocsFacts); offline, none are read.
@@ -69,7 +72,7 @@ export async function cmdRoute(a) {
   let decision = route(event, payload, { files, pr, issue, spec, pinned, amend, nits, docs, mergeOnly, blockers, ...depCtx });
   // A carried review is written to the new head before anyone is told there is nothing to do. If the write fails,
   // the reviewers run instead: the check fails closed.
-  if (decision.carry && gh) {
+  if (decision.carry && gh && pilot) {
     const c = decision.carry;
     try {
       await execute(gh, c.statuses.map((s) => ({ op: 'status', sha: c.sha, pr: c.pr, context: s.context, state: s.state, description: s.description, targetUrl: runUrlOf(), holdOnThreads: true })));
@@ -203,7 +206,7 @@ export async function cmdRoute(a) {
     wake = wake.map((w) => ({ ...w, contract }));
   }
   // Say so on the thread now; apply edits this same comment with the outcome. Not for steps that call no model.
-  if (gh) {
+  if (gh && pilot) {
     const url = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
     for (const w of wake) {
       if (!Number.isInteger(w.subject?.number) || w.skipCapture === true || w.quiet === true) continue;
