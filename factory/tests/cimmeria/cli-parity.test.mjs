@@ -25,9 +25,10 @@ const fixtures = ['traces/triage-opted-in.json', ...readdirSync(join(FIX, 'lifec
 async function cli(url, dir, args) {
   const out = join(dir, `output-${Math.random().toString(36).slice(2)}`);
   writeFileSync(out, '');
+  // GITHUB_REPOSITORY must equal the trace fake's repo (fake-github.mjs default): FR-33 hashes the repo into the effect key.
   const env = {
     PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, GITHUB_API_URL: url, FACTORY_TEST_ORIGIN: url,
-    GH_TOKEN: 'fixture-sentinel-token', FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT, GITHUB_REPOSITORY: 'fixture/repo', GITHUB_OUTPUT: out,
+    GH_TOKEN: 'fixture-sentinel-token', FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT, GITHUB_REPOSITORY: 'fixture/cimmeria', GITHUB_OUTPUT: out,
   };
   const child = spawn(process.execPath, ['factory/cli.mjs', ...args], { cwd: ROOT, env });
   let err = '';
