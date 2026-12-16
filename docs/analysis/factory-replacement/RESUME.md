@@ -3,7 +3,7 @@
 > **Type:** Reference · **Audience:** The orchestrator resuming this campaign · **Updated:** 2026-12-16
 > **Companions:** [ledger](README.md), [work packets](work-packets.md), [waves 2-4, 5c, 5d](packets-w2-w5.md), [wave 5a](packets-w5a.md), [wave 5b and review-2 passes](packets-w5b.md), [first review](worknotes/astra-review.md), [second review ruling](worknotes/astra-review-2.md)
 
-**State (2026-12-16):** W1 to W5b integrated except FR-36; `factory-replacement/fr-main` tip `164d0b5f7` (rollback SHA 9a02a36). FR-36 is `7a117996d` on its branch, under review. The second independent review (read at `358ba01cd`; source and probes not supplied) is folded in as reopened passes FR-38.2, FR-33.2, FR-34.2, FR-41.2, FR-33.3, FR-33.4, FR-33.5 with contracts C18 to C20; no new packet. Suite at `164d0b5f7` on Node 22.23.2: 1,576 tests, 1,483 pass, 92 skip, 0 fail, 1 todo (P7). Ops bases worktrees with `mk-worktree.ps1`; the coder's first command is `git merge --ff-only <fr-main tip>`.
+**State (2026-12-16):** W1 to W5b integrated, FR-36 included; `factory-replacement/fr-main` tip `cc07d392d` (rollback SHA 9a02a36). The second independent review (read at `358ba01cd`; source and probes not supplied) is folded in as reopened passes FR-38.2, FR-33.2, FR-34.2, FR-41.2, FR-33.3, FR-33.4, FR-33.5 with contracts C18 to C20; no new packet. Suite at `cc07d392d` on Node 22.23.2: 1,593 tests, 1,501 pass, 92 skip, 0 fail, 0 todo. Ops bases worktrees with `mk-worktree.ps1`; the coder's first command is `git merge --ff-only <fr-main tip>`.
 
 **Start here:**
 
