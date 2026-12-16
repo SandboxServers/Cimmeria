@@ -32,8 +32,8 @@ export async function triagedSince(gh, number, policy, since) {
   if (!policy.botLogin) return false;
   const comments = await gh.paged(`/repos/{repo}/issues/${number}/comments`);
   const from = Date.parse(since);
-  return comments.some((c) => c.user?.login === policy.botLogin
-    && String(c.body ?? '').includes(HOP_MARKER) && /\bagent=triage\b/.test(c.body)
+  return comments.some((c) => String(c.user?.login ?? '').toLowerCase() === policy.botLogin.toLowerCase()
+    && String(c.body ?? '').includes(HOP_MARKER) && /\bagent=triage(?![\w-])/.test(String(c.body ?? ''))
     && Date.parse(c.created_at) >= from);
 }
 

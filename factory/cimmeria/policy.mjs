@@ -92,7 +92,10 @@ export async function admit({ event, payload }, policy, gh) {
   // Offline (no gh) the live label is unknown, so the payload label stands in and the generation is unseen.
   let state = null;
   if (gh) {
-    try { state = await approvalState(gh, payload.issue.number, policy); } catch { state = null; }
+    try { state = await approvalState(gh, payload.issue.number, policy); } catch (e) {
+      console.error(`factory approval unreadable: ${e.message}`);
+      return no('UNAUTHORIZED_APPROVAL', 'approval unreadable');
+    }
   }
   const labeled = state ? state.labelPresent : labelNames(payload.issue).includes(policy.optInLabel);
   if (!labeled) return no('NOT_OPTED_IN', `issue lacks ${policy.optInLabel}`);
@@ -102,9 +105,14 @@ export async function admit({ event, payload }, policy, gh) {
     return no('UNAUTHORIZED_APPROVAL', 'opt-in label was not applied by an approver');
   }
   // Step 7b: this generation was already triaged, so a repeat delivery must not wake triage again.
-  if (await triagedSince(gh, state.issue.number, policy, state.generation.createdAt)) {
-    return no('DUPLICATE_EVENT', 'this approval generation was already triaged');
+  let triaged;
+  try {
+    triaged = await triagedSince(gh, state.issue.number, policy, state.generation.createdAt);
+  } catch (e) {
+    console.error(`factory approval unreadable: ${e.message}`);
+    return no('UNAUTHORIZED_APPROVAL', 'approval unreadable');
   }
+  if (triaged) return no('DUPLICATE_EVENT', 'this approval generation was already triaged');
   if (event === 'issues' && payload.action === 'edited' && payload.changes?.body) {
     return no('STALE_APPROVAL', 'body edited after approval');
   }

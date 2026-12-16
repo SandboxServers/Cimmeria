@@ -100,11 +100,21 @@ test('a labeled event with no visible generation is UNAUTHORIZED_APPROVAL', asyn
   assert.equal(await code(ev(), pol(), gh({ events: unlabeled })), 'UNAUTHORIZED_APPROVAL');
 });
 
+test('a failed comment lookup is UNAUTHORIZED_APPROVAL, not a throw', async () => {
+  const g = gh();
+  const noComments = { ...g, paged: async (path) => { if (path.endsWith('/comments')) throw new Error('boom'); return g.paged(path); } };
+  assert.equal(await code(ev(), pol(), noComments), 'UNAUTHORIZED_APPROVAL');
+});
+
 test('a generation already triaged by the bot is DUPLICATE_EVENT; a newer generation is not', async () => {
   const hop = '<!-- cimmeria-factory:hop=1 agent=triage -->';
   const triaged = { user: { login: 'fac-bot' }, body: `done ${hop}`, created_at: '2026-01-01T00:30:00Z' };
   const p = pol({ FACTORY_BOT_LOGIN: 'fac-bot' });
   assert.equal(await code(ev(), p, gh({ comments: [triaged] })), 'DUPLICATE_EVENT');
+  // GitHub logins are case-insensitive, so a differently cased bot login still counts as the factory bot.
+  assert.equal(await code(ev(), p, gh({ comments: [{ ...triaged, user: { login: 'FAC-BOT' } }] })), 'DUPLICATE_EVENT');
+  // The agent marker is matched as a whole token: agent=triage-x is not a triage hop.
+  assert.equal(await code(ev(), p, gh({ comments: [{ ...triaged, body: 'x <!-- cimmeria-factory:hop=1 agent=triage-x -->' }] })), 'OK');
   // The comment predates the generation (a re-add after the triage), so this generation may wake triage.
   const readd = [labeledBy('boss', '2026-01-01T00:00:00Z'), { event: 'unlabeled', label: { name: 'factory:opt-in' }, actor: { login: 'boss' } }, labeledBy('boss', '2026-01-01T01:00:00Z')];
   assert.equal(await code(ev(), p, gh({ events: readd, comments: [triaged] })), 'OK');

@@ -182,6 +182,12 @@ test('triage route posts only the triage start comment', async () => {
   assert.match(r.fake.log.writes[0].path, /\/issues\/12\/comments$/);
 });
 
+test('route admits the opt-in labeled event as an opened issue and wakes triage once (C9 wiring)', async () => {
+  const r = await routeCase((p) => { p.action = 'labeled'; p.label = { name: 'factory:opt-in' }; });
+  assert.deepEqual(JSON.parse(r.out.wake).map((w) => w.agent), ['triage']);
+  assert.equal(r.out.count, '1');
+});
+
 test('route on an issue without the opt-in label is NOT_OPTED_IN and writes nothing', async () => {
   const r = await routeCase((p, s) => { p.issue.labels = []; s.issues['12'].labels = []; });
   assert.equal(r.out.rejected, 'NOT_OPTED_IN');
