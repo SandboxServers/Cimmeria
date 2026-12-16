@@ -5,7 +5,8 @@
   "description": "Repo-level tooling for Cimmeria. Currently just markdown lint; not the runtime server (that lives under crates/).",
   "scripts": {
     "lint:md": "markdownlint-cli2",
-    "lint:md:fix": "markdownlint-cli2 --fix"
+    "lint:md:fix": "markdownlint-cli2 --fix",
+    "test:factory": "node --test --import ./factory/tests/setup.mjs \"factory/tests/**/*.test.mjs\""
   },
   "devDependencies": {
     "markdownlint-cli2": "^0.17.0"
