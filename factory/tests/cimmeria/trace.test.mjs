@@ -188,7 +188,7 @@ test('triage route writes nothing for a wake it filters', async () => {
   assert.equal(r.out.wake, '[]');
   assert.equal(r.out.count, '0');
   assert.deepEqual(r.fake.log.writes, []);
-  assert.match(r.err, /factory rejected UNSUPPORTED_ROUTE: agent spec-writer/);
+  assert.match(r.err, /label needs-spec is not the opt-in label/);
 });
 
 // The start comment is pilot-only (FR-31 Errata row 6, FR-41): outside pilot the wake carries no `start` and route writes nothing.

@@ -19,13 +19,14 @@ export const effectMarker = (key) => `<!-- cimmeria-factory:effect=${key} -->`;
 const labelName = (l) => (typeof l === 'string' ? l : l?.name);
 
 /**
- * converge: reads the issue and its comments once (2 GETs), then keeps only the effects the live state still
+ * converge: reads the issue and its comments (2 GETs), or only the comments when the caller passes the issue it
+ * already read for the approval (C18), then keeps only the effects the live state still
  * needs. Dropped effects carry a reason: "converged", "not factory-owned" or "already published". Markers in
  * comments by anyone but `policy.botLogin` are ignored, so a human comment cannot suppress a comment.
  * Returns { send, dropped }, where each dropped entry is { effect, reason }.
  */
-export async function converge(gh, kept, { subject, policy, agent }) {
-  const issue = await gh.req('GET', `/repos/{repo}/issues/${subject.number}`);
+export async function converge(gh, kept, { subject, policy, agent, issue: known = null }) {
+  const issue = known ?? (await gh.req('GET', `/repos/{repo}/issues/${subject.number}`));
   const comments = await gh.paged(`/repos/{repo}/issues/${subject.number}/comments`);
   const have = new Set((issue?.labels ?? []).map(labelName));
   const owned = new Set(policy.vocabulary?.owned ?? []);

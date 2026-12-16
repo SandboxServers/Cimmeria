@@ -44,7 +44,7 @@
       ],
       "localWhy": {
         "L3": "split over the 700-line cap; client() behind ghClient()",
-        "L4": "policy wiring: ghClient() loads the policy and throws MODE_OFF (naming a missing FACTORY_BOT_LOGIN) before the transport or client() runs, and wraps every transport, including the setTransportFactory test seam, in the guard; the setRouteGate seam for the route-decision gate (FR-22, FR-30); in triage and pilot the guard's live hook runs the pipeline's liveCheck before every write, uncached (FR-31)"
+        "L4": "one live check per operation; request meter (FR-33.2)"
       }
     },
     "factory/commands/route-context.mjs": {
@@ -182,7 +182,7 @@
     "factory/commands/shared.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "56aae8e3e238cde1e8ed87bd91faa88fc2fb3a78a538598da0b002c05b25c496",
-      "dest": "2f9c0a60f770eefd30062b2ec10787e133655a8acc20ec4b95af9331a288dd6f"
+      "dest": "8a5e002609fbfd05215a17f4c6662f90908e657dc4672dd7af2d64d8cd799f61"
     }
   },
   "exports": {
