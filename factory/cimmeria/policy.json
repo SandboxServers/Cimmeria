@@ -22,5 +22,28 @@
     "pilot": ["decompose", "checkpoint", "checkpoint-pointer", "bundle", "dispatch", "labels", "scorecard", "ready", "reconcile"],
     "denied": ["push", "republish", "checkpoint-resolve", "dependency-probe"]
   },
-  "trustedOrigins": []
+  "trustedOrigins": [],
+  "capabilities": {
+    "available": [],
+    "needs": {
+      "triage": [],
+      "spec-writer": [],
+      "architect": [],
+      "review-fixer": ["windows-runner"],
+      "cpp-implementer": ["windows-runner"],
+      "content-builder": ["windows-runner", "unreal"],
+      "story-writer": [],
+      "test-engineer": ["windows-runner"],
+      "code-reviewer": [],
+      "originality-reviewer": [],
+      "perf-sentinel": ["windows-runner", "unreal"],
+      "build-doctor": ["windows-runner"],
+      "playtest-analyst": ["lab"],
+      "release-captain": ["windows-runner"],
+      "docs-keeper": [],
+      "verify": ["windows-runner", "unreal", "lab"],
+      "nit-sweeper": [],
+      "line-reviewer": []
+    }
+  }
 }

@@ -14,7 +14,8 @@ export const MODES = ['off', 'shadow', 'triage', 'pilot'];
 /** CODES: every rejection code the gates can return (C4); each one has a test. */
 export const CODES = ['MODE_OFF', 'PAUSED', 'BOT_LOOP', 'UNTRUSTED_ACTOR', 'UNSUPPORTED_ROUTE', 'NOT_OPTED_IN',
   'UNAUTHORIZED_APPROVAL', 'STALE_APPROVAL', 'INCOMPLETE_PACKET', 'UNSUPPORTED_KIND', 'UNSUPPORTED_COMMAND',
-  'MALFORMED_RESULT', 'OP_NOT_ALLOWED', 'LABEL_NOT_ALLOWED', 'PROHIBITED_PATH', 'DUPLICATE_EFFECT', 'DUPLICATE_EVENT'];
+  'MALFORMED_RESULT', 'OP_NOT_ALLOWED', 'LABEL_NOT_ALLOWED', 'PROHIBITED_PATH', 'DUPLICATE_EFFECT', 'DUPLICATE_EVENT',
+  'UNSUPPORTED_CAPABILITY'];
 
 const HOP_MARKER = '<!-- cimmeria-factory:hop=';
 const BOT_MARKER = '<!-- cimmeria-factory:';
@@ -53,7 +54,17 @@ export function loadPolicy(env = process.env, data = POLICY_JSON) {
     unsupportedAgents: data.unsupportedAgents ?? [],
     unsupportedDispatch: data.unsupportedDispatch ?? [],
     commands: { local: [], triage: [], pilot: [], denied: [], ...data.commands },
+    capabilities: { available: data.capabilities?.available ?? [], needs: data.capabilities?.needs ?? {} },
   };
+}
+
+/**
+ * checkCapability (FR-40, § C16): null when every capability the agent needs is available, else an
+ * UNSUPPORTED_CAPABILITY rejection that names the missing ones. A run calls it before any subprocess.
+ */
+export function checkCapability(agent, policy = loadPolicy()) {
+  const missing = (policy.capabilities.needs[agent] ?? []).filter((c) => !policy.capabilities.available.includes(c));
+  return missing.length ? reject('UNSUPPORTED_CAPABILITY', `${agent} needs ${missing.join(', ')}`) : null;
 }
 
 const labelNames = (issue) => (issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean);
