@@ -34,7 +34,7 @@ R2 (roles and plugin), R3 (Actions wiring and the App), R4 (pilot) and R5 (expan
 
 | Donor piece | Size | R1 disposition | Packet |
 |---|---|---|---|
-| `factory/lib/*.mjs` | 44 files, 10.7k lines | 42 imported. `capture.mjs` and `png.mjs` (Unreal capture) are dropped. `effects.mjs` (726 lines) is split. | FR-07..14 |
+| `factory/lib/*.mjs` | 53 files | 51 imported (50 in batches plus the hand-split effects.mjs). `capture.mjs` and `png.mjs` (Unreal capture) are dropped. `effects.mjs` (726 lines) is split. | FR-07..14 |
 | `factory/cli.mjs` | 2157 lines, 25 commands | Split into `factory/commands/*.mjs`. The 4 `capture-*` commands are dropped. | FR-15, FR-16 |
 | `factory/schemas/*.json` | 18 | All imported, as data. Unsupported agents are rejected before validation. | FR-08 |
 | `factory/setup-app.mjs`, `check-subcommands.mjs`, `reconcile-watchdog.mjs`, `tasks/docs-keeper.md` | | Deferred to R3 (App creation is owner-only) and R2 | - |

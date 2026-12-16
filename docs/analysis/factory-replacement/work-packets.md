@@ -48,7 +48,7 @@ factory/
   README.md                 what this is, the mode (off), how to test            FR-05
   cli.mjs                   entry: COMMANDS, the entry guard, re-exports         FR-15, FR-16, FR-22
   commands/                 donor cli.mjs split (§ C5) plus trace.mjs            FR-15, FR-16, FR-22
-  lib/*.mjs                 42 donor libs plus effects-common.mjs                FR-07..FR-14
+  lib/*.mjs                 51 donor libs plus effects-common.mjs                FR-07..FR-14
   schemas/*.json            18 donor schemas                                     FR-08
   cimmeria/                 Cimmeria-owned: policy.mjs, policy.json, guard.mjs,  FR-04, FR-17,
                             fake-github.mjs, trace.mjs, workflow-guards.mjs,     FR-18, FR-22,

@@ -119,7 +119,7 @@ test('checkParity reports a wrong hash, a stray file and a missing local id', as
 
 test('import, record-local and the donor re-derive round-trip against a real git donor', async () => {
   const donor = mkdtempSync(join(tmpdir(), 'fr06-donor-'));
-  const run = (...a) => execFileSync('git', ['-C', donor, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...a], { stdio: 'pipe' });
+  const run = (...a) => execFileSync('git', ['-C', donor, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', '-c', 'commit.gpgsign=false', ...a], { stdio: 'pipe' });
   run('init', '-q');
   writeAt(donor, 'factory/lib/a.mjs', "export const a = 'skid-factory';\r\nexport function f() {}\r\n");
   writeAt(donor, 'tests/a.test.mjs', "import test from 'node:test';\ntest('one', () => {});\ntest('two', () => {});\n");
