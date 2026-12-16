@@ -13,8 +13,8 @@ import { runTrace } from '../../cimmeria/trace.mjs';
 import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
 import { approvalState } from '../../cimmeria/lifecycle.mjs';
 import { effectKey, effectMarker } from '../../cimmeria/converge.mjs';
-import { liveCheck, publishEffects } from '../../cimmeria/pipeline.mjs';
-import { loadPolicy } from '../../cimmeria/policy.mjs';
+import { liveCheck, operationCheck, publishEffects } from '../../cimmeria/pipeline.mjs';
+import { admit, loadPolicy } from '../../cimmeria/policy.mjs';
 import { runEntry } from '../../cimmeria/entry.mjs';
 import { cmdApply } from '../../commands/apply.mjs';
 import { setTransportFactory, setSubject } from '../../commands/shared.mjs';
@@ -251,4 +251,46 @@ test('a subject without an approval generation is refused STALE_APPROVAL', async
   fake.state.issues[12].events = [];
   const verdict = await liveCheck(fake, { type: 'issue', number: 12 }, loadPolicy(TRIAGE_ENV))({ op: 'comment' });
   assert.equal(verdict.code, 'STALE_APPROVAL');
+});
+
+// FR-33.2 ruling (D1): the payload label rule is a triage and shadow budget rule; pilot label routing (needs-spec,
+// needs-plan, spec-approved) keeps the base behaviour until R4.
+test('FR-33.2: a needs-spec label event is refused from the payload in triage, and reaches the live checks in pilot', async () => {
+  const data = JSON.parse(readFileSync(new URL('../../cimmeria/policy.json', import.meta.url), 'utf8'));
+  const event = { event: 'issues', payload: { action: 'labeled', label: { name: 'needs-spec' }, sender: { login: 'maintainer', type: 'User' }, issue: { number: 12, labels: [] } } };
+  const triage = await admit(event, loadPolicy(TRIAGE_ENV, data), null);
+  assert.equal(triage.rejection?.code, 'UNSUPPORTED_ROUTE');
+  assert.match(triage.rejection.reason, /is not the opt-in label/);
+  const pilotPolicy = loadPolicy({ ...TRIAGE_ENV, FACTORY_MODE: 'pilot' }, { ...data, pilot: { ...data.pilot, enabled: true } });
+  assert.equal(pilotPolicy.mode, 'pilot');
+  const pilot = await admit(event, pilotPolicy, null);
+  assert.equal(pilot.rejection?.code, 'NOT_OPTED_IN', 'pilot passes the label rule and stops at the opt-in check');
+});
+
+// FR-33.2 (C18): the approval is read once per operation; the pause variable is read before every write.
+test('FR-33.2: one operation reads the approval once, and a pause set between two writes refuses the second', async () => {
+  const { fake } = recorderOver();
+  const policy = loadPolicy(TRIAGE_ENV);
+  const gen = (await approvalState(fake, 12, policy)).generation;
+  const subject = { type: 'issue', number: 12, generation: { id: gen.id } };
+  const key = {};
+  const issueReads = () => fake.log.reads.filter((r) => /\/issues\/12$/.test(r)).length;
+  const before = issueReads();
+  assert.equal(await operationCheck(key, fake, subject, policy)({ op: 'comment' }), null);
+  fake.state.variables = { FACTORY_PAUSED: '1' };
+  assert.equal((await operationCheck(key, fake, subject, policy)({ op: 'comment' })).code, 'PAUSED');
+  assert.equal(issueReads() - before, 1, 'the second write reuses the approval read');
+});
+
+test('FR-33.2: a second operation reads the approval again, so the first one\'s memo is never served to it', async () => {
+  const { fake } = recorderOver();
+  const policy = loadPolicy(TRIAGE_ENV);
+  const gen = (await approvalState(fake, 12, policy)).generation;
+  const subject = { type: 'issue', number: 12, generation: { id: gen.id } };
+  const first = {};
+  const second = {};
+  assert.equal(await operationCheck(first, fake, subject, policy)({ op: 'comment' }), null);
+  fake.state.issues[12].labels = [];
+  assert.equal(await operationCheck(first, fake, subject, policy)({ op: 'comment' }), null, 'same operation: memoised');
+  assert.equal((await operationCheck(second, fake, subject, policy)({ op: 'comment' })).code, 'NOT_OPTED_IN');
 });

@@ -96,8 +96,10 @@ export async function admit({ event, payload }, policy, gh) {
   if (!payload.sender?.login || (payload.pull_request && (!payload.pull_request.head?.repo || payload.pull_request.head.repo.fork === true))) {
     return no('UNTRUSTED_ACTOR', 'no sender login, or a fork PR');
   }
-  // A label change on any other label is refused from the payload, before any request (C18, FR-33.2).
-  if (event === 'issues' && (payload.action === 'labeled' || payload.action === 'unlabeled') && payload.label?.name !== policy.optInLabel) {
+  // In triage and shadow, a label change on any other label is refused from the payload, before any request (C18,
+  // FR-33.2). Pilot routes needs-spec, needs-plan and spec-approved (lib/routes.mjs), so it keeps the base path until R4.
+  if ((policy.mode === 'triage' || policy.mode === 'shadow') && event === 'issues'
+    && (payload.action === 'labeled' || payload.action === 'unlabeled') && payload.label?.name !== policy.optInLabel) {
     return no('UNSUPPORTED_ROUTE', `label ${payload.label?.name} is not the opt-in label`);
   }
   if (policy.mode === 'triage' || policy.mode === 'shadow') {

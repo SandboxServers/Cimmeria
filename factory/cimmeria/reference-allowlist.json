@@ -50,7 +50,7 @@
   {
     "path": "factory/upstream/batches/FR-15.json",
     "pattern": "client(",
-    "count": 13,
+    "count": 14,
     "why": "FR-15 batch record text describing the L3 and L4 splits; data, not code"
   },
   {

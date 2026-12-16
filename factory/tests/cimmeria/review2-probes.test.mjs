@@ -41,7 +41,7 @@ async function cli(url, dir, args, exitOk = [0]) {
   const status = await new Promise((done) => child.on('close', done));
   assert.ok(exitOk.includes(status), `cli ${args[0]} exited ${status}: ${err}`);
   const lines = readFileSync(out, 'utf8').split('\n').filter(Boolean).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]);
-  return Object.fromEntries(lines);
+  return { ...Object.fromEntries(lines), stderr: err };
 }
 
 /**
@@ -58,7 +58,7 @@ async function flow(state, { event = fixture.event, result = fixture.result, pau
     const r0 = fake.log.reads.length;
     const w0 = fake.log.writes.length;
     const out = await cli(server.url, dir, args, exitOk);
-    calls.push({ reads: fake.log.reads.slice(r0), writes: fake.log.writes.slice(w0) });
+    calls.push({ reads: fake.log.reads.slice(r0), writes: fake.log.writes.slice(w0), stderr: out.stderr });
     return out;
   };
   try {
@@ -123,4 +123,5 @@ test('N1 one apply reads the approval once and the pause variable before every w
   console.log(`N1 approval read reads=${apply.reads.length} writes=${apply.writes.length} issue_reads=${issueReads} pause_reads=${pauseReads}`);
   assert.equal(issueReads, 1, 'one apply reads the issue once: approval state is one live check per operation');
   assert.ok(pauseReads >= apply.writes.length, `each of ${apply.writes.length} writes needs a pause read before it; got ${pauseReads}`);
+  assert.match(apply.stderr, new RegExp(`::notice::factory api command=apply reads=${apply.reads.length} writes=${apply.writes.length}\\b`), 'the exit notice reports the same counts the fake logged');
 });
