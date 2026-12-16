@@ -24,6 +24,13 @@
           "test": "checkpoint-resolve writes its resolution file with reads only, and no label, comment or dispatch",
           "why": "L4: checkpoint-resolve is a denied command (UNSUPPORTED_COMMAND)"
         }
+      ],
+      "replace": [
+        {
+          "from": "env: { ...process.env, FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'x',",
+          "to": "env: { ...process.env, FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'x',",
+          "why": "L4: mode off blocks GitHub at ghClient (C5); the spawned CLI runs in triage mode, and the wake's subject (#91) binds the guard"
+        }
       ]
     },
     "factory/tests/docs-batch.test.mjs": {
@@ -180,8 +187,8 @@
   "hashes": {
     "factory/tests/checkpoint-pointer.test.mjs": {
       "source": "548d8f54a1dab231c688b2b09e46940e4ae21f57b43fe44c43e35f63574a4e0c",
-      "dest": "5fa8a5ff2201da52a6129c84574019498201cd52e6d67e41ee857af0c724bf08",
-      "base": "5fa8a5ff2201da52a6129c84574019498201cd52e6d67e41ee857af0c724bf08"
+      "dest": "a4da82a3f41b3e260bd46e3b720c3f37eb3f7525f1f12fd54c9854afd85493dd",
+      "base": "a4da82a3f41b3e260bd46e3b720c3f37eb3f7525f1f12fd54c9854afd85493dd"
     },
     "factory/tests/checkpoint-resume-run.test.mjs": {
       "source": "aa395cd45e04897a6d91913b2a9c3993934160c280cbbe50fb2d97822b312972",
