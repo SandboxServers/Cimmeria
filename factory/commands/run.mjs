@@ -1,7 +1,7 @@
 // `run`: the agent run itself (perf preflight, headless launch, result handling).
 import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { ROSTER, kindsOf, projectOnlyFor } from '../lib/routes.mjs';
 import { validate, stripUnknown, readyErrors } from '../lib/validate.mjs';
