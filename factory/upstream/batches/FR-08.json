@@ -1,0 +1,55 @@
+{
+  "batch": "FR-08",
+  "imported": false,
+  "libs": [
+    "config",
+    "labels",
+    "hop",
+    "docs",
+    "fingerprint",
+    "merge-only",
+    "nits",
+    "packages",
+    "playtest-findings",
+    "threads",
+    "contract",
+    "dependency",
+    "verify",
+    "progress"
+  ],
+  "tests": [
+    "fingerprint",
+    "packages"
+  ],
+  "schemas": [
+    "architect",
+    "build-doctor",
+    "code-reviewer",
+    "content-builder",
+    "cpp-implementer",
+    "docs-keeper",
+    "line-reviewer",
+    "nit-sweeper",
+    "originality-reviewer",
+    "perf-sentinel",
+    "playtest-analyst",
+    "release-captain",
+    "review-fixer",
+    "spec-writer",
+    "story-writer",
+    "test-engineer",
+    "triage",
+    "verify"
+  ],
+  "fixtures": [],
+  "hand": [],
+  "overrides": {
+    "factory/lib/config.mjs": {
+      "local": [
+        "L1"
+      ]
+    }
+  },
+  "hashes": {},
+  "exports": {}
+}

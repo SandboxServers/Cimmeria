@@ -1,0 +1,21 @@
+{
+  "batch": "FR-12",
+  "imported": false,
+  "libs": [
+    "scorecard-gh",
+    "finalize",
+    "report-files",
+    "review-wiring"
+  ],
+  "tests": [
+    "finalize",
+    "report-files",
+    "scorecard-gh"
+  ],
+  "schemas": [],
+  "fixtures": [],
+  "hand": [],
+  "overrides": {},
+  "hashes": {},
+  "exports": {}
+}

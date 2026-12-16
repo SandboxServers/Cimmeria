@@ -1,0 +1,33 @@
+{
+  "batch": "FR-20",
+  "imported": false,
+  "libs": [],
+  "tests": [
+    "verify",
+    "review-wiring",
+    "review-audit",
+    "review-incremental",
+    "review-rerun",
+    "review-run",
+    "scorecard-recording"
+  ],
+  "schemas": [],
+  "fixtures": [],
+  "hand": [],
+  "overrides": {
+    "factory/tests/verify.test.mjs": {
+      "split": [
+        {
+          "dest": "factory/tests/verify-1.test.mjs",
+          "first": "verify runs on an editor runner, one at a time, never on the perf runner"
+        },
+        {
+          "dest": "factory/tests/verify-2.test.mjs",
+          "first": "publish: a file that fails vetting is dropped and named, and a pre-dropped file is carried through"
+        }
+      ]
+    }
+  },
+  "hashes": {},
+  "exports": {}
+}

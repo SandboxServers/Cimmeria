@@ -1,0 +1,35 @@
+{
+  "batch": "FR-09",
+  "imported": false,
+  "libs": [
+    "review-round",
+    "routes",
+    "github",
+    "prompts"
+  ],
+  "tests": [
+    "review-round",
+    "fix-rounds",
+    "factory-nits",
+    "factory-closing",
+    "factory-playtest-dedupe",
+    "infra-wiring"
+  ],
+  "schemas": [],
+  "fixtures": [],
+  "hand": [
+    {
+      "source": "factory/lib/effects.mjs",
+      "into": [
+        "factory/lib/effects.mjs",
+        "factory/lib/effects-common.mjs"
+      ],
+      "local": [
+        "L2"
+      ]
+    }
+  ],
+  "overrides": {},
+  "hashes": {},
+  "exports": {}
+}
