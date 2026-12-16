@@ -76,7 +76,7 @@ test('a re-check that passes after the clean goes on on the same runner: no clas
   assert.ok(idx(win, 'Record a runner that passed after the clean') < idx(win, 'Lore content'), 'recorded before the Lore sync and the model call');
 });
 
-test('the infra CLI stamps a pass after a clean as recovery cleaned only for a workspace_corrupt first failure', { skip: 'R3: spawns factory/cli.mjs, imported by FR-15; re-enable there' }, () => {
+test('the infra CLI stamps a pass after a clean as recovery cleaned only for a workspace_corrupt first failure', () => {
   const dir = mkdtempSync(join(tmpdir(), 'infra-clean-'));
   const cli = fileURLToPath(new URL('../cli.mjs', import.meta.url));
   const first = join(dir, 'first.txt');
@@ -85,10 +85,10 @@ test('the infra CLI stamps a pass after a clean as recovery cleaned only for a w
   writeFileSync(again, 'CHECK git ok\n{"ok":true}\nREASON: healthy\n');
   const diskFirst = join(dir, 'disk.txt');
   writeFileSync(diskFirst, 'CHECK disk fail 1 GB free\n{"ok":false}\nREASON: disk\n');
-  const a = spawnSync('node', [cli, 'infra', '--text', again, '--cleaned-from', first, '--out', join(dir, 'a'), '--runner', 'editor-5', '--attempt', '1'], { encoding: 'utf8' });
+  const a = spawnSync('node', ['--import', new URL('./setup.mjs', import.meta.url).href, cli, 'infra', '--text', again, '--cleaned-from', first, '--out', join(dir, 'a'), '--runner', 'editor-5', '--attempt', '1'], { encoding: 'utf8' });
   assert.equal(a.status, 0);
   assert.equal(JSON.parse(readFileSync(join(dir, 'a', 'runner.json'), 'utf8')).recovery, 'cleaned');
-  const b = spawnSync('node', [cli, 'infra', '--text', again, '--cleaned-from', diskFirst, '--out', join(dir, 'b'), '--runner', 'editor-5'], { encoding: 'utf8' });
+  const b = spawnSync('node', ['--import', new URL('./setup.mjs', import.meta.url).href, cli, 'infra', '--text', again, '--cleaned-from', diskFirst, '--out', join(dir, 'b'), '--runner', 'editor-5'], { encoding: 'utf8' });
   assert.equal(b.status, 0);
   assert.equal(JSON.parse(readFileSync(join(dir, 'b', 'runner.json'), 'utf8')).recovery, null);
   assert.throws(() => readFileSync(join(dir, 'a', 'infra.json')), 'a pass after the clean writes no infra.json, so nothing retries');
@@ -137,7 +137,7 @@ test('runnerSlot resolves --slot, then CIM_RUNNER_SLOT, then CIM_MCP_PORT - 8000
   assert.equal(runnerSlot(true, {}), null, 'a bare --slot with no value is not a slot');
 });
 
-test('the infra CLI resolves the slot from the runner env, so a failed preflight and a healthy stamp both record it', { skip: 'R3: spawns factory/cli.mjs, imported by FR-15; re-enable there' }, () => {
+test('the infra CLI resolves the slot from the runner env, so a failed preflight and a healthy stamp both record it', () => {
   const dir = mkdtempSync(join(tmpdir(), 'infra-slot-'));
   const bad = join(dir, 'bad.txt');
   writeFileSync(bad, 'CHECK git fail fatal: not a git repository\n{"ok":false}\n');
@@ -146,12 +146,12 @@ test('the infra CLI resolves the slot from the runner env, so a failed preflight
   const cli = fileURLToPath(new URL('../cli.mjs', import.meta.url));
   const env = { ...process.env, CIM_MCP_PORT: '8002' };
   delete env.CIM_RUNNER_SLOT;
-  spawnSync('node', [cli, 'infra', '--text', bad, '--out', join(dir, 'f'), '--runner', 'editor-2'], { encoding: 'utf8', env });
+  spawnSync('node', ['--import', new URL('./setup.mjs', import.meta.url).href, cli, 'infra', '--text', bad, '--out', join(dir, 'f'), '--runner', 'editor-2'], { encoding: 'utf8', env });
   assert.equal(JSON.parse(readFileSync(join(dir, 'f', 'infra.json'), 'utf8')).slot, '2');
-  spawnSync('node', [cli, 'infra', '--text', good, '--out', join(dir, 'h'), '--runner', 'editor-2'], { encoding: 'utf8', env });
+  spawnSync('node', ['--import', new URL('./setup.mjs', import.meta.url).href, cli, 'infra', '--text', good, '--out', join(dir, 'h'), '--runner', 'editor-2'], { encoding: 'utf8', env });
   assert.equal(JSON.parse(readFileSync(join(dir, 'h', 'runner.json'), 'utf8')).slot, '2');
   const envRunner = { ...env, CIM_RUNNER_SLOT: '5' };
-  spawnSync('node', [cli, 'infra', '--text', good, '--out', join(dir, 'e'), '--runner', 'editor-5'], { encoding: 'utf8', env: envRunner });
+  spawnSync('node', ['--import', new URL('./setup.mjs', import.meta.url).href, cli, 'infra', '--text', good, '--out', join(dir, 'e'), '--runner', 'editor-5'], { encoding: 'utf8', env: envRunner });
   assert.equal(JSON.parse(readFileSync(join(dir, 'e', 'runner.json'), 'utf8')).slot, '5', 'CIM_RUNNER_SLOT beats the port');
 });
 
@@ -212,19 +212,19 @@ test('clean-workspace.ps1 does nothing when the preflight text shows no corrupt 
   assert.match(pwsh.stdout, /nothing to clean/);
 });
 
-test('the infra CLI exits 2 and writes infra.json for a failed preflight, and writes runner.json when healthy', { skip: 'R3: spawns factory/cli.mjs, imported by FR-15; re-enable there' }, () => {
+test('the infra CLI exits 2 and writes infra.json for a failed preflight, and writes runner.json when healthy', () => {
   const dir = mkdtempSync(join(tmpdir(), 'infra-cli-'));
   const bad = join(dir, 'bad.txt');
   writeFileSync(bad, 'CHECK workspace ok\nCHECK git fail fatal: not a git repository\n{"ok":false}\nREASON: git\n');
   const good = join(dir, 'good.txt');
   writeFileSync(good, 'CHECK git ok\n{"ok":true}\nREASON: healthy\n');
   const cli = fileURLToPath(new URL('../cli.mjs', import.meta.url));
-  const r1 = spawnSync('node', [cli, 'infra', '--text', bad, '--out', join(dir, 'o1'), '--runner', 'editor-5'], { encoding: 'utf8' });
+  const r1 = spawnSync('node', ['--import', new URL('./setup.mjs', import.meta.url).href, cli, 'infra', '--text', bad, '--out', join(dir, 'o1'), '--runner', 'editor-5'], { encoding: 'utf8' });
   assert.equal(r1.status, 2);
   const info = JSON.parse(readFileSync(join(dir, 'o1', 'infra.json'), 'utf8'));
   assert.equal(info.class, 'workspace_corrupt');
   assert.equal(info.check, 'git');
-  const r2 = spawnSync('node', [cli, 'infra', '--text', good, '--out', join(dir, 'o2'), '--runner', 'editor-5', '--attempt', '2'], { encoding: 'utf8' });
+  const r2 = spawnSync('node', ['--import', new URL('./setup.mjs', import.meta.url).href, cli, 'infra', '--text', good, '--out', join(dir, 'o2'), '--runner', 'editor-5', '--attempt', '2'], { encoding: 'utf8' });
   assert.equal(r2.status, 0);
   assert.throws(() => readFileSync(join(dir, 'o2', 'infra.json')));
   const stamp = JSON.parse(readFileSync(join(dir, 'o2', 'runner.json'), 'utf8'));
