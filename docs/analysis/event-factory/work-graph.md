@@ -2,6 +2,8 @@
 
 > **Type:** Explanation and reference · **Audience:** The owner, the architect re-slicing this campaign, and the packet-coders who build the work graph · **Updated:** 2026-12-12
 > **Companions:** [Design](design.md), [gh aw engine note](gh-aw-claude-swap.md), [campaign ledger](README.md)
+>
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
 
 **Status:** design only. Nothing here is built, and no packet in the current ledger covers it. § 12 lists the packets the re-slice should add. Local IDs (`D-WG*`, `WG-*`) are placeholders; the re-slice may renumber them into the `D-EF*` and `EF-*` series.
 

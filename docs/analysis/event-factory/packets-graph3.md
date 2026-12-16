@@ -2,6 +2,8 @@
 
 > **Type:** Reference · **Audience:** The orchestrator, packet-coders and packet-reviewers of this campaign · **Updated:** 2026-12-12
 > **Companions:** [Ledger](README.md), [wave 1 and the contract](work-packets.md), [wave 3 (gh aw triage)](packets-wave3.md), [wave G1](packets-graph1.md), [wave G2](packets-graph2.md), [work graph § 7, § 10](work-graph.md#7-the-split-too-large-flow)
+>
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
 
 These packets are work-graph WG-13 to WG-17, renumbered and re-sliced into nine packets ([README § Mapping](README.md#mapping-from-the-design-notes)). G3 belongs with P3 (the Implement stage, D-EF44): the code is written and tested against the fakes here, but nothing in it can be proven live until factory PRs exist. Close-out (EF-20) hands any unmerged G3 packet and EF-U5 to P3.
 

@@ -3,6 +3,10 @@
 > **Type:** Reference · **Audience:** The owner, the orchestrator and the agents running this campaign · **Updated:** 2026-12-12
 > **Companions:** [Design](design.md), [resume card](RESUME.md), [amendments and rulings](amendments.md), [loop safety](loop-safety.md), [work graph](work-graph.md), [gh aw swap note](gh-aw-claude-swap.md)
 > **Packet files:** [wave 1 and the contract](work-packets.md), [wave 1L](packets-wave1L.md), [waves 2G and the guards](packets-guards.md), [wave 2](packets-wave2.md), [wave 3, EF-U0 and EF-U2](packets-wave3.md), [waves 4 and 5, EF-U1 and EF-20](packets-wave4.md), [wave G1](packets-graph1.md), [waves G2a and G2b](packets-graph2.md), [waves G3a and G3b](packets-graph3.md)
+>
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
+>
+> **State:** Superseded by factory-replacement
 
 ## Purpose and scope
 
