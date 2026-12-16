@@ -30,7 +30,7 @@ const BIG_DOC = Array.from({ length: 40 }, (_, i) => `+doc line ${i}`);
 const BASE = [file('factory/lib/a.mjs', '+const x = 1;', '-const x = 0;'), file('docs/factory.md', '+new line'), file('docs/big.md', ...BIG_DOC)];
 
 /** A fake gh client. `routes` maps a path prefix to a function (or a value); every call is recorded. */
-function fakeGh(routes = {}, { repo = 'SandboxServers/skid-patrol-2219' } = {}) {
+function fakeGh(routes = {}, { repo = 'o/r' } = {}) {
   const calls = [];
   const pick = (kind, path) => {
     const key = Object.keys(routes).find((k) => k.startsWith(kind) && path.includes(k.slice(kind.length + 1)));
@@ -397,7 +397,7 @@ function recordGh({ failPost = false } = {}) {
   const writes = [];
   return {
     writes,
-    repo: 'SandboxServers/skid-patrol-2219',
+    repo: 'o/r',
     async paged() { return []; },
     async req(method, path) {
       if (method !== 'GET') writes.push(`${method} ${path}`);

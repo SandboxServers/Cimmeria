@@ -51,7 +51,7 @@ function claudeShim(dir) {
 
 /** A fake GitHub for a code-reviewer round on PR 9. Any unrouted read is a test error. */
 function reviewGh({ comments = [], files = BASE, checks = { statuses: [] } } = {}) {
-  const gh = { repo: 'SandboxServers/skid-patrol-2219', calls: [] };
+  const gh = { repo: 'o/r', calls: [] };
   gh.req = async (method, path) => {
     gh.calls.push(`${method} ${path}`);
     if (/\/pulls\/9$/.test(path)) return { body: 'no linked issue', head: { ref: 'factory/docs-x', sha: HEAD_B } };
@@ -81,7 +81,7 @@ const recordRow = (files) => ({
 async function runReview(gh, options = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'review-run-'));
   const out = join(dir, 'result.json');
-  await withEnv({ CLAUDE_BIN: claudeShim(dir), FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'test-token', GITHUB_API_URL: 'http://127.0.0.1:9', GITHUB_REPOSITORY: 'SandboxServers/skid-patrol-2219', GITHUB_RUN_ID: undefined, GITHUB_STEP_SUMMARY: undefined }, async () => {
+  await withEnv({ CLAUDE_BIN: claudeShim(dir), FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'test-token', GITHUB_API_URL: 'http://127.0.0.1:9', GITHUB_REPOSITORY: 'o/r', GITHUB_RUN_ID: undefined, GITHUB_STEP_SUMMARY: undefined }, async () => {
     await cmdRun({ wake: reviewWake, out, 'transcript-dir': join(dir, 'transcript'), ...options }, { gh }).catch(() => {});
   });
   return {
@@ -247,7 +247,7 @@ test('cmdRun with --audit-rate 1 is not audited when the reviewer asked for a fu
   const dir = mkdtempSync(join(tmpdir(), 'review-run-'));
   const out = join(dir, 'result.json');
   const wake = { ...reviewWake, data: { full_review: true, reason: 'needs the caller' } };
-  await withEnv({ CLAUDE_BIN: claudeShim(dir), FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'test-token', GITHUB_API_URL: 'http://127.0.0.1:9', GITHUB_REPOSITORY: 'SandboxServers/skid-patrol-2219', GITHUB_RUN_ID: undefined, GITHUB_STEP_SUMMARY: undefined }, async () => {
+  await withEnv({ CLAUDE_BIN: claudeShim(dir), FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'test-token', GITHUB_API_URL: 'http://127.0.0.1:9', GITHUB_REPOSITORY: 'o/r', GITHUB_RUN_ID: undefined, GITHUB_STEP_SUMMARY: undefined }, async () => {
     await cmdRun({ wake, out, 'transcript-dir': join(dir, 'transcript'), incremental: true, 'audit-rate': '1' }, { gh }).catch(() => {});
   });
   const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));

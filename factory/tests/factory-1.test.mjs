@@ -278,7 +278,7 @@ test('extractStructured prefers structured_output, falls back to a JSON block', 
 });
 
 test('repoFromRemote parses https and ssh remotes', () => {
-  assert.equal(repoFromRemote('https://github.com/SandboxServers/skid-patrol-2219.git'), 'SandboxServers/skid-patrol-2219');
+  assert.equal(repoFromRemote('https://github.com/o/r.git'), 'o/r');
   assert.equal(repoFromRemote('git@github.com:a/b.git'), 'a/b');
 });
 
