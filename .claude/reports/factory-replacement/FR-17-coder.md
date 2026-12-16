@@ -1,1 +1,0 @@
-FR-17: factory/cimmeria/policy.json, policy.mjs (184 lines), tests/cimmeria/policy.test.mjs (11 cases). Revert proof: mode fallback 'shadow' fails 'mode parsing' and 'MODE_OFF makes no gh call'. npm run test:factory 670 pass. Note: gateEffects uses policy.pilot.ops in pilot mode (spec silent).

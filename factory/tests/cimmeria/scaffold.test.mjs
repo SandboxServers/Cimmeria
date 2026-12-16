@@ -42,3 +42,11 @@ test('setup.mjs pins core.autocrlf=false for git child processes', () => {
   const r = spawnSync('git', ['config', '--get', 'core.autocrlf'], { cwd: tmpdir(), encoding: 'utf8' });
   assert.equal(r.stdout.trim(), 'false');
 });
+
+test('FR-17 coder report is not tracked by git', () => {
+  // Fails if the gitignored FR-17 coder report is force-added again.
+  const path = '.claude/reports/factory-replacement/FR-17-coder.md';
+  const r = spawnSync('git', ['ls-files', '--', path], { cwd: root, encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout.trim(), '', 'tracked report path: ' + r.stdout.trim());
+});
