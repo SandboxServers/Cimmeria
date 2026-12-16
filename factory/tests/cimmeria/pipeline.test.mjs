@@ -12,6 +12,7 @@ import { tmpdir } from 'node:os';
 import { runTrace } from '../../cimmeria/trace.mjs';
 import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
 import { approvalState } from '../../cimmeria/lifecycle.mjs';
+import { effectKey, effectMarker } from '../../cimmeria/converge.mjs';
 import { liveCheck, publishEffects } from '../../cimmeria/pipeline.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { runEntry } from '../../cimmeria/entry.mjs';
@@ -179,6 +180,15 @@ test('cmdApply in triage sends exactly the writes trace sends', async () => {
   assert.deepEqual(writes.map(([m, p]) => [m, p]), expected);
   assert.ok(!writes.some(([, p]) => /\/issues\/comments\/999/.test(p)), 'the start comment is left as it is');
   assert.ok(!writes.some(([, , b]) => JSON.stringify(b ?? '').includes('cimmeria-factory:scorecard')));
+});
+
+test('cmdApply keys a comment by its agent, so another agent on the same subject is not taken for a published one', async () => {
+  const { f, fake, recorder, writes } = recorderOver();
+  const gen = (await approvalState(fake, 12, loadPolicy(TRIAGE_ENV))).generation;
+  await runApply({ recorder, fake, result: f.result });
+  const comment = writes.find(([m, p]) => m === 'POST' && /\/issues\/12\/comments$/.test(p));
+  const marker = effectMarker(effectKey({ repo: fake.repo, subject: { type: 'issue', number: 12, generation: { id: gen.id } }, agent: 'triage', op: 'comment', ordinal: 0 }));
+  assert.ok(comment[2].body.endsWith(marker), 'the triage comment carries the triage effect key');
 });
 
 test('cmdApply in triage refuses every write when paused', async () => {

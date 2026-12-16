@@ -318,7 +318,7 @@ export async function cmdApply(a, { gh: given } = {}) {
   const planned = planEffects(agent, result, { ...ctxBase, perf, nitsIssue, pushed: Boolean(pushed), threads, openDocsPr, dependency, livePr, review: reviewScope(outDir) });
   const effects = useStartComment(planned, startId, w.subject?.number, agent, runUrl);
   if (REVIEWERS_WITH_NITS.has(agent)) recordFindings(outDir, agent, result);
-  await executeRecording(gh, effects, outDir, w.subject);
+  await executeRecording(gh, effects, outDir, w.subject, agent);
   // shadow and triage stop once the effects are published: the round record, audit and package steps are pilot only.
   if (!pilot) return;
   // Two batches can both read no open docs pull request: a duplicate the factory opened is closed, the lowest number kept.
