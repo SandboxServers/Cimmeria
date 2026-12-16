@@ -1,0 +1,184 @@
+// Cimmeria factory policy (C4, D-FR8): the pure decisions behind the two choke points. admit()
+// runs before route(); gateEffects/checkPaths/enforceEntry run before anything is written.
+// Mode off is enforced here and again at ghClient (C5), so offline commands still run.
+
+import { readFileSync } from 'node:fs';
+
+// readFileSync, not a JSON import attribute: the attribute form is not stable on every Node we run.
+const POLICY_JSON = JSON.parse(readFileSync(new URL('./policy.json', import.meta.url), 'utf8'));
+
+export const MODES = ['off', 'shadow', 'triage', 'pilot'];
+export const CODES = ['MODE_OFF', 'PAUSED', 'BOT_LOOP', 'UNTRUSTED_ACTOR', 'UNSUPPORTED_ROUTE', 'NOT_OPTED_IN',
+  'UNAUTHORIZED_APPROVAL', 'STALE_APPROVAL', 'INCOMPLETE_PACKET', 'UNSUPPORTED_KIND', 'UNSUPPORTED_COMMAND',
+  'MALFORMED_RESULT', 'OP_NOT_ALLOWED', 'LABEL_NOT_ALLOWED', 'PROHIBITED_PATH', 'DUPLICATE_EFFECT'];
+
+const HOP_MARKER = '<!-- cimmeria-factory:hop=';
+const BOT_MARKER = '<!-- cimmeria-factory:';
+
+export class PolicyRejection extends Error {
+  constructor(rejection) {
+    super(`${rejection.code}: ${rejection.reason}`);
+    this.name = 'PolicyRejection';
+    this.rejection = rejection;
+    this.code = rejection.code;
+  }
+}
+
+const reject = (code, reason, extra = {}) => ({ code, reason, ...extra });
+
+export function loadPolicy(env = process.env, data = POLICY_JSON) {
+  let mode = MODES.includes(env.FACTORY_MODE) ? env.FACTORY_MODE : 'off';
+  // Pilot is a second key: the env var alone must never turn on writes.
+  if (mode === 'pilot' && data.pilot?.enabled !== true) mode = 'off';
+  return {
+    mode,
+    paused: env.FACTORY_PAUSED === '1' || data.paused === true,
+    botLogin: env.FACTORY_BOT_LOGIN || null,
+    optInLabel: data.optInLabel,
+    approverRoles: data.approverRoles ?? [],
+    triage: data.triage,
+    pilot: data.pilot ?? { enabled: false, ops: [] },
+    unsupportedAgents: data.unsupportedAgents ?? [],
+    unsupportedDispatch: data.unsupportedDispatch ?? [],
+    unsupportedKinds: data.unsupportedKinds ?? [],
+    deniedCommands: data.deniedCommands ?? [],
+    prohibitedPaths: data.prohibitedPaths ?? [],
+  };
+}
+
+const labelNames = (issue) => (issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean);
+const ok = (subject) => ({ ok: true, subject });
+const no = (code, reason, extra) => ({ ok: false, rejection: reject(code, reason, extra) });
+
+function isBot(payload, policy) {
+  const s = payload.sender;
+  const login = s?.login ?? '';
+  if (s?.type === 'Bot' || login.endsWith('[bot]')) return true;
+  if (policy.botLogin && login === policy.botLogin) return true;
+  const body = payload.comment?.body ?? payload.issue?.body ?? payload.pull_request?.body ?? '';
+  return String(body).includes(BOT_MARKER);
+}
+
+async function approverOk(payload, policy, gh, number) {
+  const label = policy.optInLabel;
+  let actor = null;
+  if (payload.action === 'labeled' && payload.label?.name === label) actor = payload.sender?.login ?? null;
+  else {
+    try {
+      const events = await gh.paged(`/repos/{repo}/issues/${number}/events`);
+      const last = events.filter((e) => e.event === 'labeled' && e.label?.name === label).at(-1);
+      actor = last?.actor?.login ?? null;
+    } catch { return false; }
+  }
+  if (!actor) return false;
+  try {
+    const p = await gh.req('GET', `/repos/{repo}/collaborators/${encodeURIComponent(actor)}/permission`);
+    return policy.approverRoles.includes(p?.role_name) || policy.approverRoles.includes(p?.permission);
+  } catch { return false; } // a failed lookup is no approval
+}
+
+export async function admit({ event, payload }, policy, gh) {
+  if (policy.mode === 'off') return no('MODE_OFF', 'factory mode is off');
+  if (policy.paused) return no('PAUSED', 'factory is paused');
+  if (isBot(payload, policy)) return no('BOT_LOOP', 'event from a bot or carrying a factory marker');
+  if (!payload.sender?.login || payload.pull_request?.head?.repo?.fork) {
+    return no('UNTRUSTED_ACTOR', 'no sender login, or a fork PR');
+  }
+  if (policy.mode === 'triage' || policy.mode === 'shadow') {
+    if (!policy.triage.events[event]?.includes(payload.action)) {
+      return no('UNSUPPORTED_ROUTE', `${event}.${payload.action} is not a triage event`);
+    }
+  }
+  const issue = payload.issue;
+  const labels = labelNames(issue);
+  if (!issue || !labels.includes(policy.optInLabel)) return no('NOT_OPTED_IN', `issue lacks ${policy.optInLabel}`);
+  if (!(await approverOk(payload, policy, gh, issue.number))) {
+    return no('UNAUTHORIZED_APPROVAL', 'opt-in label was not applied by an approver');
+  }
+  if (event === 'issues' && payload.action === 'edited' && payload.changes?.body) {
+    return no('STALE_APPROVAL', 'body edited after approval');
+  }
+  if (!String(issue.title ?? '').trim() || String(issue.body ?? '').replace(/\s/g, '').length < 20) {
+    return no('INCOMPLETE_PACKET', 'title empty or body under 20 characters');
+  }
+  const kind = labels.find((l) => l.startsWith('kind:'));
+  if (kind && policy.unsupportedKinds.includes(kind.slice(5))) return no('UNSUPPORTED_KIND', `${kind} is not supported`);
+  return ok({ type: 'issue', number: issue.number });
+}
+
+const globRe = (g) => new RegExp(`^${g.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
+
+export function gateDecision({ agent, dispatchType }, policy) {
+  if (policy.unsupportedAgents.includes(agent) || (policy.mode === 'triage' && agent !== 'triage')) {
+    return { ok: false, rejection: reject('UNSUPPORTED_ROUTE', `agent ${agent} is not enabled in ${policy.mode}`) };
+  }
+  if (dispatchType && policy.unsupportedDispatch.some((g) => globRe(g).test(dispatchType))) {
+    return { ok: false, rejection: reject('UNSUPPORTED_ROUTE', `dispatch ${dispatchType} is not supported`) };
+  }
+  return { ok: true };
+}
+
+export function filterWake(wakes, policy) {
+  const kept = [];
+  const rejected = [];
+  for (const wake of wakes) {
+    const d = gateDecision({ agent: wake.agent, dispatchType: wake.dispatchType ?? wake.type, labels: wake.labels }, policy);
+    if (d.ok) kept.push(wake);
+    else rejected.push({ wake, rejection: d.rejection });
+  }
+  return { kept, rejected };
+}
+
+export function checkPaths(files, policy) {
+  const res = policy.prohibitedPaths.map((p) => new RegExp(p));
+  const out = [];
+  for (const f of files) {
+    const path = String(f).replace(/\\/g, '/').replace(/^\.\//, '');
+    if (res.some((re) => re.test(path))) out.push(reject('PROHIBITED_PATH', `${path} is a prohibited path`, { detail: path }));
+  }
+  return out;
+}
+
+const hopOf = (text) => {
+  const i = String(text ?? '').indexOf(HOP_MARKER);
+  if (i < 0) return null;
+  const end = String(text).indexOf('-->', i);
+  return String(text).slice(i, end < 0 ? undefined : end);
+};
+
+export function gateEffects(effects, { subject, existingTexts = [] }, policy) {
+  if (policy.mode === 'shadow') return { kept: [...effects], rejected: [] };
+  const kept = [];
+  const rejected = [];
+  const seen = [];
+  const seenHops = new Set(existingTexts.map(hopOf).filter(Boolean));
+  const labelRes = (policy.triage.labels ?? []).map((l) => new RegExp(l));
+  const allowed = policy.mode === 'pilot' ? policy.pilot.ops : policy.triage.ops;
+  effects.forEach((effect, index) => {
+    const bad = (code, reason, extra) => rejected.push({ index, effect, rejection: reject(code, reason, extra) });
+    if (!allowed.includes(effect.op)) return bad('OP_NOT_ALLOWED', `${effect.op} is not allowed in ${policy.mode}`);
+    const target = effect.issue ?? effect.pr;
+    if (target !== undefined && target !== subject?.number) return bad('OP_NOT_ALLOWED', `effect targets #${target}, not #${subject?.number}`);
+    if (effect.op === 'addLabels') {
+      const miss = (effect.labels ?? []).find((l) => !labelRes.some((re) => re.test(l)));
+      if (miss !== undefined) return bad('LABEL_NOT_ALLOWED', `label ${miss} is not allowed`, { detail: miss });
+    }
+    const files = [...(effect.files ?? []), ...(effect.paths ?? [])].map((f) => (typeof f === 'string' ? f : f?.path)).filter(Boolean);
+    const pr = checkPaths(files, policy);
+    if (pr.length) return rejected.push({ index, effect, rejection: pr[0] });
+    const json = JSON.stringify(effect);
+    const hop = effect.op === 'comment' ? hopOf(effect.body) : null;
+    if (seen.includes(json) || (hop && seenHops.has(hop))) return bad('DUPLICATE_EFFECT', 'repeated effect or hop marker');
+    seen.push(json);
+    if (hop) seenHops.add(hop);
+    kept.push(effect);
+  });
+  return { kept, rejected };
+}
+
+export function enforceEntry(command, policy) {
+  if (policy.deniedCommands.includes(command)) {
+    return { proceed: false, rejection: reject('UNSUPPORTED_COMMAND', `${command} is denied by policy`) };
+  }
+  return { proceed: true };
+}
