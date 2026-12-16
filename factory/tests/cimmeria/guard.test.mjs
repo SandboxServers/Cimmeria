@@ -91,7 +91,7 @@ test('triage forwards a comment on the subject and records it as sent', async ()
   const seen = [];
   const g = guard(gh, pol('triage'), { subject: { number: 12 }, onWrite: (w) => seen.push(w) });
   await g.req('POST', '/repos/{repo}/issues/12/comments', { body: 'hi' });
-  await g.req('POST', '/repos/o/r/issues/12/labels', { labels: ['kind:bug', 'area:combat'] });
+  await g.req('POST', '/repos/o/r/issues/12/labels', { labels: ['kind:bug', 'needs-spec'] });
   assert.equal(gh.calls.length, 2);
   assert.deepEqual(seen.map((w) => w.sent), [true, true]);
 });
@@ -106,6 +106,17 @@ test('triage refuses another issue, a disallowed label, a disallowed op and uplo
   await rejects(g.req('POST', '/repos/{repo}/pulls', {}), 'OP_NOT_ALLOWED');
   await rejects(g.upload('u', 'a', Buffer.from('x'), 'text/plain'), 'OP_NOT_ALLOWED');
   assert.equal(gh.calls.length, 0);
+});
+
+test('C14: removeLabel of an unowned label and addLabels of an unaddable one are LABEL_NOT_ALLOWED', async () => {
+  const gh = mkGh();
+  const g = guard(gh, pol('triage'), { subject: { number: 12 } });
+  await rejects(g.req('DELETE', '/repos/{repo}/issues/12/labels/area%3Ax'), 'LABEL_NOT_ALLOWED');
+  await rejects(g.req('POST', '/repos/{repo}/issues/12/labels', { labels: ['area:x'] }), 'LABEL_NOT_ALLOWED');
+  await rejects(g.req('POST', '/repos/{repo}/issues/12/labels', { labels: ['kind:content'] }), 'LABEL_NOT_ALLOWED');
+  assert.equal(gh.calls.length, 0);
+  await g.req('DELETE', '/repos/{repo}/issues/12/labels/kind%3Abug');
+  assert.equal(gh.calls.length, 1);
 });
 
 test('triage with no subject refuses a comment', async () => {

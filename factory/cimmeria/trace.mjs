@@ -91,7 +91,7 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
   const publish = async (replay) => {
     const effects = planEffects(wake.agent, result, { hop: wake.hop ?? 1, round: 0, subject });
     const existingTexts = (state.issues?.[subject.number]?.comments ?? []).map((c) => c.body);
-    const gate = gateEffects(effects, { subject, existingTexts }, policy);
+    const gate = gateEffects(effects, { subject, existingTexts, kind: result.kind }, policy);
     const gateStep = {
       kept: gate.kept.map((e) => effects.indexOf(e)),
       rejected: gate.rejected.map((r) => ({ index: r.index, ...reject(r.rejection) })),

@@ -102,7 +102,7 @@ test('a recovery run after a pause is refused PAUSED: the live check runs again 
   assert.equal(replayed.writes.length, 0);
 });
 
-test('publishEffects reports each gate refusal through onReject and still sends the kept effects', async () => {
+test('publishEffects reports each gate refusal through onReject and withholds the whole plan (atomic gate, FR-34)', async () => {
   const policy = loadPolicy(TRIAGE_ENV);
   const refused = [];
   const sent = [];
@@ -114,9 +114,10 @@ test('publishEffects reports each gate refusal through onReject and still sends 
   const gh = { repo: 'fixture/cimmeria', req: async () => ({ labels: [], state: 'open' }), paged: async () => [] };
   const out = await publishEffects(gh, effects, { subject: { type: 'issue', number: 12 }, policy, onReject: (r) => refused.push(r) }, async (g, kept) => { sent.push(...kept); return kept; });
   assert.deepEqual(refused.map((r) => r.code), ['LABEL_NOT_ALLOWED']);
-  assert.equal(out.kept.length, 1);
-  assert.equal(sent.length, 1);
-  assert.equal(sent[0].op, 'comment');
+  // FR-34: the gate is atomic, so one refusal withholds the comment too and nothing is sent.
+  assert.deepEqual(out.kept, []);
+  assert.equal(out.withheld, true);
+  assert.equal(sent.length, 0);
 });
 
 // ---------- cmdApply through the CLI path (FR-31) ----------
@@ -208,9 +209,11 @@ test('cmdApply in triage refuses every write when paused', async () => {
 test('a stopped triage run posts its stop comment and no scorecard', async () => {
   const { fake, recorder, writes } = recorderOver();
   await runApply({ recorder, fake, stop: { reason: 'budget exhausted' } });
-  assert.equal(writes.length, 1);
+  // FR-34: `blocker` is addable, so the stop label is kept with the stop comment instead of being refused.
+  assert.equal(writes.length, 2);
   assert.equal(writes[0][0], 'POST');
   assert.match(writes[0][1], /\/issues\/12\/comments$/);
+  assert.match(writes[1][1], /\/issues\/12\/labels$/);
   assert.ok(!JSON.stringify(writes[0][2]).includes('cimmeria-factory:scorecard'));
 });
 
