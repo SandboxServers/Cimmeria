@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { checkParity, exportNames, importBatch, recordLocal } from '../upstream/sync.mjs';
 import { sha256, splitTests, t1, t2, t3, t4, t5, t7, transformText } from '../upstream/transforms.mjs';
 
@@ -150,4 +151,12 @@ test('import, record-local and the donor re-derive round-trip against a real git
   assert.throws(() => importBatch({ root, donor, batch: 'FR-90' }), /refusing to overwrite/);
   importBatch({ root, donor, batch: 'FR-90', force: true });
   assert.equal(readFileSync(join(root, 'factory/lib/a.mjs'), 'utf8'), "export const a = 'cimmeria-factory';\nexport function f() {}\n");
+});
+
+test('sync.mjs runs its entry point through a junction and still exits 1', () => {
+  const link = join(mkdtempSync(join(tmpdir(), 'fr06-link-')), 'upstream');
+  symlinkSync(dirname(fileURLToPath(new URL('../upstream/sync.mjs', import.meta.url))), link, 'junction');
+  const r = spawnSync(process.execPath, [join(link, 'sync.mjs'), 'bogus'], { encoding: 'utf8' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /usage/);
 });
