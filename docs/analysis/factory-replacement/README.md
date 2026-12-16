@@ -74,7 +74,7 @@ R2 (roles and plugin), R3 (Actions wiring and the App), R4 (pilot) and R5 (expan
 
 ## Packet status
 
-Waves: W1 (6) → W2 (6) → W3 (6) → W4 (4) → W5 (3) → close-out (1). 26 packets in all. Packets merge no-ff into `fr-main`; the specs are in [work-packets.md](work-packets.md) (rules, contract, W1) and [packets-w2-w5.md](packets-w2-w5.md).
+Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5 (3) → close-out (1). 27 packets in all (FR-27 added by the [FR-11 ruling](worknotes/FR-11.md)). Packets merge no-ff into `fr-main`; the specs are in [work-packets.md](work-packets.md) (rules, contract, W1) and [packets-w2-w5.md](packets-w2-w5.md).
 
 | Packet | Wave | Title | Agent | Status |
 |---|---|---|---|---|
@@ -99,7 +99,8 @@ Waves: W1 (6) → W2 (6) → W3 (6) → W4 (4) → W5 (3) → close-out (1). 26 
 | FR-19 | 4 | CLI-dependent donor tests, part 1 | packet-coder | BlockedDependency (FR-16) |
 | FR-20 | 4 | CLI-dependent donor tests, part 2 | packet-coder | BlockedDependency (FR-16) |
 | FR-21 | 4 | CLI-dependent donor tests, part 3 | packet-coder | BlockedDependency (FR-16, FR-14) |
-| FR-22 | 4 | Policy wiring, the `trace` command and golden traces | rust-gameserver-dev | BlockedDependency (FR-16, FR-18) |
+| FR-27 | 4 | Re-enable the CLI-skipped donor cases | packet-coder | BlockedDependency (FR-16) |
+| FR-22 | 4 | Policy wiring, the `trace` command and golden traces | rust-gameserver-dev | BlockedDependency (FR-16, FR-18, FR-27) |
 | FR-23 | 5 | Rejection fixtures for every policy code | packet-coder | BlockedDependency (FR-22) |
 | FR-24 | 5 | Reference scan | packet-coder | BlockedDependency (FR-22) |
 | FR-25 | 5 | Factory docs | documentation-writer | BlockedDependency (FR-22) |

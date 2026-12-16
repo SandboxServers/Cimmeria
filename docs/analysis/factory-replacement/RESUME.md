@@ -3,7 +3,7 @@
 > **Type:** Reference · **Audience:** The orchestrator resuming this campaign · **Updated:** 2026-12-16
 > **Companions:** [ledger](README.md), [work packets](work-packets.md), [waves 2-5](packets-w2-w5.md), [recon](worknotes/recon.md)
 
-**State (2026-12-16):** wave 1 done and shipped (FR-01..FR-06; wave review pass 2 = ship). `factory-replacement/fr-main` tip fc27c6414 (rollback SHA 9a02a36). Next: wave 2. Ops cannot base a worktree on `fr-main`: create it with `mk-worktree.ps1` (origin/main base), then the coder runs `git merge --ff-only <fr-main tip>` first. `merge-noff.ps1` takes no message. 26 packets: W1 (6) done, W2 (6), W3 (6), W4 (4), W5 (3), close-out (1).
+**State (2026-12-16):** wave 1 done and shipped (FR-01..FR-06; wave review pass 2 = ship). `factory-replacement/fr-main` tip fc27c6414 (rollback SHA 9a02a36). Next: wave 2. Ops cannot base a worktree on `fr-main`: create it with `mk-worktree.ps1` (origin/main base), then the coder runs `git merge --ff-only <fr-main tip>` first. `merge-noff.ps1` takes no message. 27 packets: W1 (6) done, W2 (6), W3 (6), W4 (5, FR-27 from the [FR-11 ruling](worknotes/FR-11.md)), W5 (3), close-out (1).
 
 **Start here:**
 
@@ -11,7 +11,7 @@
 2. Now, in parallel: FR-01, FR-02, FR-03. Then FR-05 (after FR-01), then FR-04 (after FR-03 and FR-05) and FR-06 (after FR-05).
 3. W2: FR-07 and FR-08 in parallel, then FR-09, then FR-10, FR-11 and FR-12 in parallel.
 4. W3: FR-13, FR-14 in parallel; FR-15 then FR-16; FR-17 then FR-18 (FR-17 may start once FR-08 is on `fr-main`).
-5. W4: FR-19, FR-20, FR-21 in parallel, then FR-22. W5: FR-23, FR-24, then FR-25. Campaign review, then FR-26.
+5. W4: FR-19, FR-20, FR-21, FR-27 in parallel, then FR-22. W5: FR-23, FR-24, then FR-25. Campaign review, then FR-26.
 6. Each brief gives the donor's absolute path (`_donor\skid-patrol-2219`, sibling of the main checkout) and the attribution lines.
 
 **Hazards:**

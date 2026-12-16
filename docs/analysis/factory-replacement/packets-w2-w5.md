@@ -16,8 +16,10 @@ The dispatch rules, rules 1-10 and contract § C1-C8 are in [work-packets.md](wo
    - **(a) a donor path or helper problem:** add a T5 `replace` or a T6 split adjustment in your batch's `overrides`, then re-run `import`.
    - **(b) the case reads a deferred or dropped file** (`.github/workflows/factory*.yml`, `docs/factory.md`, `plugins/`, `scripts/`, `Source/`, `lore-manifest.json`, `factory/milestone.json`, `factory/perf-budget.json`): add a T4 `skip` with `why: "R3: reads <file>"`, or `"Skid-only: <file>"`.
    - **(c) the case asserts a donor default that L1 changes:** add a T4 `skip` with `why: "L1: <change>"`.
+   - **(c2) the case spawns or imports `factory/cli.mjs`** (it arrives in FR-15/FR-16; ruling [worknotes/FR-11.md](worknotes/FR-11.md)): add a T4 `skip` with exactly `why: "CLI: spawns factory/cli.mjs; FR-27 re-enables"`, and keep the file in your batch. Never split a file under 700 lines to move one case out (D-FR4). Move the whole file instead only if it imports `cli.mjs` at top level, or if more than half its cases need the CLI: remove it from your `tests`, `overrides` and `hashes`, delete it, and append its name to the `tests` list of `factory/upstream/batches/FR-21.json`. That one append is the only edit allowed to another batch file.
    - **(d) anything else** is a real defect. Do not skip it: stop and return `blocked`, with the case name and the error.
-3. Finish with `sync.mjs check` and `npm run test:factory` both green, and no edits outside `factory/lib`, `factory/schemas`, `factory/tests` and your batch file (FR-07 and FR-08 also make the `.gitignore` edit in their section).
+   - **CLI pre-check:** run `Set-Location <wt>; git grep -n "cli.mjs" -- <your batch's test files>` and sort every hit that spawns or imports the CLI under (c2) before you run the suite. A comment or a string assertion that only names `cli.mjs` is not a hit. The donor scan on 2026-12-16 found CLI spawns only in `infra-wiring` (FR-09) and `review-threads` (FR-11); the FR-10, FR-12, FR-13 and FR-14 tests have none.
+3. Finish with `sync.mjs check` and `npm run test:factory` both green, and no edits outside `factory/lib`, `factory/schemas`, `factory/tests` and your batch file (FR-07 and FR-08 also make the `.gitignore` edit in their section; a (c2) whole-file move also appends to `FR-21.json`).
    - Before you commit, run `Set-Location <wt>; git check-ignore -v factory/lib/<any imported lib>.mjs`. It must print nothing; an ignored lib would silently drop out of the commit.
 4. In the report, give the skip count by reason and the pass count.
 
@@ -82,6 +84,8 @@ Run the common steps for batch FR-07 (15 libs, 14 tests, the `factory-metrics` f
 
 Run the common steps for batch FR-10 (1 lib, 7 tests, the `dependency-55` fixture). The T7 login rewrite affects `decompose` and `route-decompose`. If an assertion compares a login literally, it now reads `fixture-maintainer` on both sides, so fix nothing by hand.
 
+- **CLI pre-check (rule c2):** none of the 7 tests spawns the CLI (`dependency-55` only names it in a comment). Coded at fa7ff15f6 before the ruling, and unaffected; a fix pass that re-imports runs the pre-check again.
+
 **Commit:** `feat(factory): import decompose and core route tests (FR-10)`
 
 ### FR-11: Import batch C1, the GitHub-side libraries
@@ -90,6 +94,9 @@ Run the common steps for batch FR-10 (1 lib, 7 tests, the `dependency-55` fixtur
 
 Run the common steps for batch FR-11 (5 libs, 5 tests). `review-threads` is about 550 lines and stays whole (rule 5).
 
+- **CLI case (rule c2, ruling [worknotes/FR-11.md](worknotes/FR-11.md)):** in `overrides["factory/tests/review-threads.test.mjs"]`, add a `skip` for `apply --dry-run lists a reviewer\'s thread work from --threads without touching GitHub` with `why: "CLI: spawns factory/cli.mjs; FR-27 re-enables"`. T4 matches the source text, so the JSON value keeps the backslash: `reviewer\\'s`. Do not edit `FR-21.json`.
+- **Expected `npm run test:factory`:** 594 tests, 563 pass, 31 skipped, 0 fail. FR-11's own skips: R3: 1, CLI: 1.
+
 **Commit:** `feat(factory): import ready, merge-only, verify-gh and evidence (FR-11)`
 
 ### FR-12: Import batch C2, scorecard, finalize and review wiring
@@ -97,6 +104,8 @@ Run the common steps for batch FR-11 (5 libs, 5 tests). `review-threads` is abou
 **Host:** windows · **Agent:** packet-coder · **Depends on:** FR-09 · **Worktree:** `fr-12` · **Branch:** `factory-replacement/FR-12-import-c2` · **Rules:** 1-5, 7-9
 
 Run the common steps for batch FR-12 (4 libs, 3 tests). `review-wiring` has no test here; its test needs the CLI and is in FR-20.
+
+- **CLI pre-check (rule c2):** `finalize`, `report-files` and `scorecard-gh` do not reference `cli.mjs`. Coded at a59d6f5ab before the ruling, and unaffected; its review goes on unchanged.
 
 **Commit:** `feat(factory): import scorecard-gh, finalize, report-files, review-wiring (FR-12)`
 
@@ -233,9 +242,9 @@ Run the import steps for batch FR-14 (5 libs, 6 tests).
 
 **Commit:** `feat(factory): GitHub write guard and offline fake (FR-18)`
 
-## Wave 4: CLI-dependent tests and policy wiring (4 packets)
+## Wave 4: CLI-dependent tests and policy wiring (5 packets)
 
-**Merge order:** FR-19, FR-20 and FR-21 in parallel (each edits only its own batch file), then FR-22. FR-22 needs FR-16 and FR-18.
+**Merge order:** FR-19, FR-20, FR-21 and FR-27 in parallel, then FR-22. FR-19..21 each edit only their own batch file; FR-27 edits `FR-09.json`, `FR-11.json` and `manifest.json`, which no other W4 packet touches. FR-22 needs FR-16, FR-18 and FR-27.
 
 **Common steps for FR-19, FR-20 and FR-21:**
 
@@ -281,9 +290,30 @@ Batch FR-21 (6 tests): `docs-pr-race`, `docs-batch`, `checkpoint-resume-run`, `c
 
 **Commit:** `test(factory): import CLI tests, part 3 (FR-21)`
 
+### FR-27: Re-enable the CLI-skipped donor cases
+
+**Host:** windows · **Agent:** packet-coder · **Depends on:** FR-16 · **Worktree:** `fr-27` · **Branch:** `factory-replacement/FR-27-cli-reenable` · **Rules:** 1-5, 7-9
+
+W2 skipped donor cases that spawn `factory/cli.mjs` because the CLI did not exist yet (rule c2, ruling [worknotes/FR-11.md](worknotes/FR-11.md)). Now it does. Edit only `factory/upstream/batches/FR-09.json`, `factory/upstream/batches/FR-11.json`, `factory/upstream/manifest.json` and the two test files the imports rewrite.
+
+1. **Find them:** `Set-Location <wt>; Select-String -Path factory/upstream/batches/*.json -Pattern '"CLI: spawns'`. Expect 1 (FR-11). FR-09's 3 `the infra CLI ...` cases in `infra-wiring` are the same kind under an older reason (L5, step 3). Any other hit: treat it like step 2, in its own batch file.
+2. **FR-11, `review-threads`** (no local changes, so no `--force`):
+   - In `overrides["factory/tests/review-threads.test.mjs"]` remove the `CLI:` skip and add this `replace`: `from` `join(ROOT, 'factory', 'cli.mjs'), 'apply',` `to` `'--import', new URL('./setup.mjs', import.meta.url).href, join(ROOT, 'factory', 'cli.mjs'), 'apply',` with `why: "CLI: preload setup.mjs so the spawned CLI is network-free"`.
+   - Run `Set-Location <wt>; node factory/upstream/sync.mjs import --donor <donor> --batch FR-11`.
+3. **FR-09, `infra-wiring`** (FR-09 holds the L2 split of `effects.mjs`, so the import needs `--force`, and `--force` overwrites `effects.mjs` with the unsplit donor file):
+   - In `overrides["factory/tests/infra-wiring.test.mjs"]` remove the 3 skips whose `test` starts with `the infra CLI`, and remove that override's `local` and `localWhy` keys. Add this `replace`: `from` `spawnSync('node', [cli, 'infra',` `to` `spawnSync('node', ['--import', new URL('./setup.mjs', import.meta.url).href, cli, 'infra',` with the same `why` (T5 replaces all 7 occurrences).
+   - In `manifest.json` remove the `L5` key from `localChanges`.
+   - Run `Set-Location <wt>; node factory/upstream/sync.mjs import --donor <donor> --batch FR-09 --force`.
+   - Then restore the split at once: `Set-Location <wt>; git checkout -- factory/lib/effects.mjs; node factory/upstream/sync.mjs record-local --dest factory/lib/effects.mjs --id L2 --why "split over the 700-line cap"`.
+   - **Gate:** `git diff --stat` lists only the 3 JSON files and the 2 test files, and `git diff factory/upstream/batches/FR-09.json` changes only the `infra-wiring` override and its `hashes` entry. If not, `git checkout --` those files and return `blocked`.
+4. **Check:** `sync.mjs check` and `npm run test:factory` green; the 4 re-enabled cases pass with no skip, and the suite's skip count drops by exactly 4.
+5. **Report:** the 4 case names with pass status, the before and after skip counts, and the gate output.
+
+**Test type:** tooling unit (the re-enabled donor cases are the tests). **Commit:** `test(factory): re-enable the CLI-skipped donor cases (FR-27)`
+
 ### FR-22: Wire policy and guard into the CLI; trace command
 
-**Host:** windows · **Agent:** rust-gameserver-dev · **Depends on:** FR-16, FR-18 · **Worktree:** `fr-22` · **Branch:** `factory-replacement/FR-22-wiring-trace` · **Rules:** 1-5, 7-9
+**Host:** windows · **Agent:** rust-gameserver-dev · **Depends on:** FR-16, FR-18, FR-27 · **Worktree:** `fr-22` · **Branch:** `factory-replacement/FR-22-wiring-trace` · **Rules:** 1-5, 7-9
 
 1. **`ghClient()` in `shared.mjs`** follows § C5. Default factory:
    - `loadPolicy()`.
@@ -318,6 +348,7 @@ Batch FR-21 (6 tests): `docs-pr-race`, `docs-batch`, `checkpoint-resume-run`, `c
 7. **Record the wiring:** run `record-local` for `shared.mjs` and `cli.mjs` with id L4.
    - **Donor cases that L4 breaks:** `republish` is in `deniedCommands`, so the 7 spawn cases in `factory/tests/republish.test.mjs` (every case whose name starts with `refuses`) now exit 0 with `rejected=UNSUPPORTED_COMMAND`. Add a T4 `skip` for each in `factory/upstream/batches/FR-21.json` with `why: "L4: republish is a denied command (UNSUPPORTED_COMMAND)"`, then re-run `sync.mjs import --donor <donor> --batch FR-21`. The other 5 `republish` cases must still pass.
    - Apply the same rule to any other donor spawn case whose command is in `deniedCommands`, in the batch file that owns it. Any other new failure is a real defect: stop and return `blocked`.
+   - The 4 cases FR-27 re-enabled (`infra` x3 in `infra-wiring`, `apply --dry-run` in `review-threads`) run commands that are not denied and are offline, so they must still pass after the wiring (§ C4: mode off is enforced at `ghClient`).
    - Report the L4 skip count.
 8. **Revert proof:** remove the `filterWake` call and show a golden diff, or the entry test, failing.
 
