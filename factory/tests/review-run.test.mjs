@@ -125,7 +125,7 @@ test('cmdRun with the switch on and no record: the round is full, with no packag
   assert.equal(prompt.includes('section="previous-review"'), false);
 });
 
-test('cmdRun with no --incremental option follows the config switch (on): an incremental package', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {
+test('cmdRun with no --incremental option follows the config switch (on): an incremental package', { skip: 'L1: incremental review off (D-FR7)' }, async () => {
   const gh = reviewGh({ comments: [recordRow(BASE)], files: CHANGED });
   const { run, prompt } = await runReview(gh);
   assert.equal(run.review_mode, 'incremental');

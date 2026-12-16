@@ -77,11 +77,6 @@
           "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
         },
         {
-          "from": "test('cmdRun with no --incremental option follows the config switch (on): an incremental package', async () => {",
-          "to": "test('cmdRun with no --incremental option follows the config switch (on): an incremental package', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {",
-          "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
-        },
-        {
           "from": "test('cmdRun with --incremental false overrides a switch that is on: no review reads', async () => {",
           "to": "test('cmdRun with --incremental false overrides a switch that is on: no review reads', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {",
           "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
@@ -116,13 +111,25 @@
           "to": "test('cmdRun with --audit-rate 1 is never audited for a full round or with the switch off', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {",
           "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
         }
+      ],
+      "skip": [
+        {
+          "test": "cmdRun with no --incremental option follows the config switch (on): an incremental package",
+          "why": "L1: incremental review off (D-FR7)"
+        }
       ]
     },
     "factory/tests/review-wiring.test.mjs": {
-      "skip": [
+      "replace": [
         {
-          "test": "buildPrompt is byte-identical when `incremental` is absent",
-          "why": "L1: factoryBotLogin has no donor default; the pinned hash is of the donor login"
+          "from": "34dc1c44fb1e0a5fbc6bf88420245cfb0049274e49df678806b20604033bfcf0",
+          "to": "23e49e98416fc874bed2dcf8dadcedc1fa30cc92462b0b1f2e8780f45cf3f80b",
+          "why": "T1: the thread author in the fixture is the bot login, which T1 rewrites to cimmeria-factory[bot]; hash re-pinned for it"
+        },
+        {
+          "from": "c806d0517386538469808595de6edaef0a1fce5b8eb310372090a23cf1d3fdca",
+          "to": "df18fd68c048aa7d8dfe0605948c51fbef61e32886e2744ac3711ae751ff3f4f",
+          "why": "T1: the thread author in the fixture is the bot login, which T1 rewrites to cimmeria-factory[bot]; hash re-pinned for it"
         }
       ]
     }
@@ -145,13 +152,13 @@
     },
     "factory/tests/review-run.test.mjs": {
       "source": "4f3d4d3c45280f34b5ed8eb67e150231b0333ff47854d68c9774877e95905133",
-      "dest": "4186e505c431125ff962627beaade56de54e902274f60ab65b3af25480965cd9",
-      "base": "4186e505c431125ff962627beaade56de54e902274f60ab65b3af25480965cd9"
+      "dest": "47cfa0b8da0ed59707477397dc686889ab7c81d81900cfe537ae1074a09c7dac",
+      "base": "47cfa0b8da0ed59707477397dc686889ab7c81d81900cfe537ae1074a09c7dac"
     },
     "factory/tests/review-wiring.test.mjs": {
       "source": "bfc596c3ffb7a8f643ad14bcf0d000994e32468730f52a4d0856502e4da9faff",
-      "dest": "acbb29e844cf2051f732b98eb1eb11a86ecebdec4c0e63d5eabb3c281bdaf229",
-      "base": "acbb29e844cf2051f732b98eb1eb11a86ecebdec4c0e63d5eabb3c281bdaf229"
+      "dest": "d08a1f018c5821f215240c323e090b049056eca3f1661399c3859cff9eebbe77",
+      "base": "d08a1f018c5821f215240c323e090b049056eca3f1661399c3859cff9eebbe77"
     },
     "factory/tests/scorecard-recording.test.mjs": {
       "source": "d3a117900c0dd1b7b13bb101bf24e4bbfaffcfdcc4b1f85cebb7119bff67cff7",

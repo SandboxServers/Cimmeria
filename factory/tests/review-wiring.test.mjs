@@ -263,13 +263,13 @@ const threads = [{ id: 'T1', path: 'factory/lib/x.mjs', line: 4, body: 'Blocking
 const h = (s) => createHash('sha256').update(s).digest('hex');
 
 // Hashes of the prompts built on main before the `incremental` argument existed. Absent, the prompt must not change.
-test('buildPrompt is byte-identical when `incremental` is absent', { skip: 'L1: factoryBotLogin has no donor default; the pinned hash is of the donor login' }, () => {
+test('buildPrompt is byte-identical when `incremental` is absent', () => {
   const review = buildPrompt('code-reviewer', { subject: subj, hop: 1, event: 'pull_request.opened', data: { docsHint: false }, context: ctx, contract: undefined, nonce: 'abc123def456', contextRole: 'spec', threads });
   const bare = buildPrompt('code-reviewer', { subject: subj, hop: 2, event: 'review.requested', data: {}, nonce: 'abc123def456' });
   const fixer = buildPrompt('review-fixer', { subject: subj, hop: 1, event: 'review.changes', data: { reviewer: 'code-reviewer', comments: [{ path: 'a.mjs', line: 3, body: 'x', thread_id: 'T1' }] }, nonce: 'abc123def456', threads });
-  assert.equal(h(review), '34dc1c44fb1e0a5fbc6bf88420245cfb0049274e49df678806b20604033bfcf0');
+  assert.equal(h(review), '23e49e98416fc874bed2dcf8dadcedc1fa30cc92462b0b1f2e8780f45cf3f80b');
   assert.equal(h(bare), '5f6835078c769ebc7e311b72974a7a5c523e321455128400dcbc3d674dcaf818');
-  assert.equal(h(fixer), 'c806d0517386538469808595de6edaef0a1fce5b8eb310372090a23cf1d3fdca');
+  assert.equal(h(fixer), 'df18fd68c048aa7d8dfe0605948c51fbef61e32886e2744ac3711ae751ff3f4f');
   // An empty string is the same as absent.
   assert.equal(buildPrompt('code-reviewer', { subject: subj, hop: 2, event: 'review.requested', data: {}, nonce: 'abc123def456', incremental: '' }), bare);
 });
