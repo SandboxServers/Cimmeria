@@ -7,6 +7,9 @@ process.env.FACTORY_BOT_LOGIN = 'cimmeria-factory[bot]';
 delete process.env.GH_TOKEN;
 delete process.env.GITHUB_TOKEN;
 delete process.env.FACTORY_MODE;
+delete process.env.FACTORY_PAUSED;
+delete process.env.GITHUB_API_URL;
+delete process.env.FACTORY_TEST_ORIGIN;
 // The donor's localToken() skips `gh auth token` when CI is set.
 process.env.CI = '1';
 
