@@ -19,6 +19,8 @@ const sha = (s) => createHash('sha256').update(s).digest('hex');
 // One planted line per rule. Each entry names the file it lands in, the rule id it must raise and its text.
 const PLANTS = [
   { rule: 'a', path: 'factory/lib/login.mjs', text: `const who = 'fixture-outsider';\n` },
+  { rule: 'a', path: 'factory/lib/login2.mjs', text: `const v = 'x_fixture-outsider';\n` },
+  { rule: 'a', path: 'factory/lib/login3.mjs', text: `// --fixture-outsider-fix\n` },
   { rule: 'b', path: 'factory/lib/client-use.mjs', text: `const c = ${j('cli', 'ent(')}3);\n` },
   { rule: 'c', path: 'factory/lib/run-gh.mjs', text: `${j('spawn', 'Sync(')}'gh', ['api']);\n` },
   { rule: 'c', path: 'factory/lib/push.mjs', text: `${j('git([', "'push'")}, 'origin']);\n` },
@@ -30,6 +32,7 @@ const PLANTS = [
   { rule: 'j', path: 'factory/lib/env.mjs', text: `const o = process.env.${j('FACTORY_', 'TEST_ORIGIN')};\n` },
   { rule: 'j', path: '.github/workflows/origin.yml', text: `env:\n  X: \${{ ${j('FACTORY_', 'TEST_ORIGIN')} }}\n` },
   { rule: 'k', path: '.github/workflows/trigger.yml', text: `on:\n  ${j('workflow', '_run')}:\n    workflows: [ci]\n` },
+  { rule: 'k', path: '.github/workflows/trigger2.yaml', text: `on:\n  ${j('workflow', '_run')}:\n    workflows: [ci]\n` },
   { rule: 'l', path: 'factory/lib/clock.mjs', text: `const t = process.env.${j('FACTORY', '_NOW')};\n` },
   { rule: 'm', path: 'factory/lib/marker.mjs', text: `const m = '<!-- ${j('cimmeria-factory', ':claim')} v=1 -->';\n` },
 ];
@@ -43,7 +46,7 @@ const buildTree = () => {
   };
   put('factory/upstream/manifest.json', JSON.stringify({ loginHashes: [sha('fixture-outsider')] }));
   put('factory/cimmeria/reference-allowlist.json', JSON.stringify([
-    { path: 'factory/lib/stale.mjs', pattern: 'nothing here', count: 1, why: 'planted stale row' },
+    { path: 'factory/lib/stale.mjs', pattern: 'nothing here', count: 1, why: 'planted stale row for fixture-outsider' },
   ]));
   put('factory/lib/stale.mjs', 'const quiet = true;\n');
   for (const p of PLANTS) put(p.path, p.text);
@@ -65,6 +68,7 @@ test('a planted hit for every rule is found under its rule id', () => {
       assert.ok(found.some((f) => f.rule === p.rule && f.path === p.path),
         `rule ${p.rule} missed ${p.path}; findings: ${JSON.stringify(found)}`);
     }
+    assert.ok(found.some((f) => f.rule === 'a' && f.path === 'factory/cimmeria/reference-allowlist.json'), JSON.stringify(found));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -92,6 +96,31 @@ test('an allowlist row covers its hit; deleting the row fails rule c again', () 
     writeFileSync(allowlist, JSON.stringify(stale));
     const uncovered = scan(root);
     assert.ok(uncovered.some((f) => f.rule === 'c' && f.path === 'factory/lib/push.mjs'), JSON.stringify(uncovered));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the exempt paths give no findings', () => {
+  const root = mkdtempSync(join(tmpdir(), 'fr24-exempt-'));
+  const exempt = [
+    { path: 'factory/commands/shared.mjs', text: `const c = ${j('cli', 'ent(')}3);\n` },
+    { path: 'factory/upstream/x.mjs', text: `// ${j('skid', '-patrol')}\n` },
+    { path: 'docs/analysis/factory-replacement/n.md', text: `see ${j('tools', '/factory')}\n` },
+    { path: 'factory/tests/t.test.mjs', text: `const h = ${j('Author', 'ization')};\n` },
+    { path: 'factory/cimmeria/claim.mjs', text: `const n = ${j('FACTORY', '_NOW')};\nconst m = '${j('cimmeria-factory', ':claim')}';\n` },
+    { path: 'factory/cimmeria/origin.mjs', text: `const o = ${j('FACTORY_', 'TEST_ORIGIN')};\n` },
+    { path: '.github/workflows/c.yml', text: `# ${j('workflow', '_run')}\non: push\n` },
+  ];
+  try {
+    for (const p of exempt) {
+      mkdirSync(dirname(join(root, p.path)), { recursive: true });
+      writeFileSync(join(root, p.path), p.text);
+    }
+    execFileSync('git', ['init', '-q'], { cwd: root });
+    execFileSync('git', ['add', '-A'], { cwd: root });
+    const findings = scan(root);
+    assert.deepEqual(findings, [], JSON.stringify(findings));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

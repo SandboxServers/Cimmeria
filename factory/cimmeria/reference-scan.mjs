@@ -36,7 +36,7 @@ const RULES = [
   { id: 'h', in: FACTORY, patterns: [LITERAL_URL], allowed: TESTS },
   { id: 'i', in: FACTORY, patterns: [/setTransportFactory\(/g], allowed: (p) => p === 'factory/commands/shared.mjs' || TESTS(p) },
   { id: 'j', in: SOURCES, patterns: [/FACTORY_TEST_ORIGIN/g], allowed: (p) => p === 'factory/cimmeria/origin.mjs' || TESTS(p) },
-  { id: 'k', in: (p) => p.startsWith('.github/workflows/') && p.endsWith('.yml'), patterns: [/\b(?:workflow_run|pull_request_target)\b/g], lines: true },
+  { id: 'k', in: (p) => p.startsWith('.github/workflows/') && /\.ya?ml$/.test(p), patterns: [/\b(?:workflow_run|pull_request_target)\b/g], lines: true },
   { id: 'l', in: SOURCES, patterns: [/\b(?:FACTORY_NOW|FACTORY_STUB_FETCH)\b/g], allowed: (p) => p === 'factory/cimmeria/claim.mjs' || TESTS(p) },
   { id: 'm', in: FACTORY, patterns: [/cimmeria-factory:claim/g], allowed: (p) => p === 'factory/cimmeria/claim.mjs' || TESTS(p) },
 ];
@@ -64,12 +64,22 @@ const readJson = (root, rel, fallback) => (existsSync(join(root, rel)) ? JSON.pa
 
 const lineOf = (text, index) => text.slice(0, index).split('\n').length;
 
-// (a) a word whose lowercase sha256 is a manifest login hash. The finding names the hash, never the word.
+// (a) a hyphen-joined run of a token (the T7 tokenizer shape) whose lowercase sha256 is a manifest login hash.
+// Every run of segments is tried, so a login inside a larger token is found. The finding names the hash, never the word.
 const loginHits = (text, hashes) => {
   const out = [];
-  for (const m of text.matchAll(/[A-Za-z0-9_-]+/g)) {
-    const h = sha256(m[0].toLowerCase());
-    if (hashes.has(h)) out.push({ line: lineOf(text, m.index), text: `loginHash ${h.slice(0, 12)}` });
+  for (const m of text.matchAll(/[A-Za-z0-9-]+/g)) {
+    const segs = m[0].split('-');
+    let hit = null;
+    for (let i = 0; i < segs.length && !hit; i++) {
+      for (let j = i; j < segs.length && !hit; j++) {
+        const cand = segs.slice(i, j + 1).join('-');
+        if (!cand) continue;
+        const h = sha256(cand.toLowerCase());
+        if (hashes.has(h)) hit = h;
+      }
+    }
+    if (hit) out.push({ line: lineOf(text, m.index), text: `loginHash ${hit.slice(0, 12)}` });
   }
   return out;
 };
@@ -115,7 +125,7 @@ export function scan(root) {
   for (const rule of RULES) {
     if (rule.tracked) listed ??= tracked(root);
     for (const p of rule.tracked ? listed : walked) {
-      if (p === SELF || p === ALLOWLIST || !rule.in(p) || rule.allowed?.(p) || !existsSync(join(root, p))) continue;
+      if (((p === SELF || p === ALLOWLIST) && rule.id !== 'a') || !rule.in(p) || rule.allowed?.(p) || !existsSync(join(root, p))) continue;
       for (const hit of hitsOf(rule, read(p), hashes)) found.push({ rule: rule.id, path: p, line: hit.line, text: hit.text });
     }
   }

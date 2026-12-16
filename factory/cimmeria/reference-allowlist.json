@@ -3,13 +3,13 @@
     "path": "factory/commands/branch.mjs",
     "pattern": "git(['push'",
     "count": 1,
-    "why": "trusted apply job pushes the agent branch to origin (cmdPush via pushBundle); guarded by the push plan, the docs refusal and the deny list"
+    "why": "pushBundle's single push, reached only by the push and republish commands, both in commands.denied in policy.json (UNSUPPORTED_COMMAND); also guarded by the push plan and the docs refusal"
   },
   {
     "path": "factory/commands/run.mjs",
     "pattern": "spawnSync('pwsh'",
     "count": 4,
-    "why": "runs the local PowerShell lane and preflight scripts for the run command; no login or network path"
+    "why": "Unreal capture and MCP scripts under scripts/unreal, reached only by the verify run, which FR-40 refuses by capability; the scripts are absent from this repo (Skid-only)"
   },
   {
     "path": "factory/commands/run.mjs",
@@ -21,7 +21,7 @@
     "path": "factory/lib/checkpoint-gh.mjs",
     "pattern": "spawnSync('gh'",
     "count": 1,
-    "why": "checkpoint reads and writes through the gh CLI under the GitHub guard; the single gh spawn"
+    "why": "gh run download of a checkpoint artifact (read only), the single gh spawn; runs with the job's read-only token"
   },
   {
     "path": "factory/tests/infra-wiring.test.mjs",
