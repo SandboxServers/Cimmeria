@@ -71,7 +71,7 @@ test('P5: a duplicate_of result forwards nothing and never closes the issue', { 
   assert.ok(out.runs[0].steps.some((s) => (s.step === 'gate' && s.rejected.some((r) => r.code === 'OP_NOT_ALLOWED')) || (s.step === 'apply' && s.error?.code === 'OP_NOT_ALLOWED')));
 });
 
-test('P6: the client sends nothing to an origin other than the API', { todo: 'FR-32: client refuses untrusted origins' }, async () => {
+test('P6: the client sends nothing to an origin other than the API', async () => {
   const real = globalThis.fetch;
   let calls = 0;
   globalThis.fetch = async () => { calls += 1; return new Response('{}'); };
