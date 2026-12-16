@@ -56,7 +56,7 @@ name: senpai-review
 # Senpai's tools or instructions. `--setting-sources user` keeps the repo's
 # orchestrator persona and hooks out of the run entirely.
 #
-# Skipped: fork PRs (no secrets, untrusted head), Dependabot, closed PRs.
+# Skipped: fork PRs (no secrets, untrusted head), Dependabot, bot senders, closed PRs.
 
 on:
   pull_request:
