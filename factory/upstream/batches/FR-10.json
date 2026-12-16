@@ -1,6 +1,6 @@
 {
   "batch": "FR-10",
-  "imported": false,
+  "imported": true,
   "libs": [
     "decompose"
   ],
@@ -18,7 +18,94 @@
     "dependency-55"
   ],
   "hand": [],
-  "overrides": {},
-  "hashes": {},
+  "overrides": {
+    "factory/tests/docs-batch-docs.test.mjs": {
+      "skip": [
+        {
+          "test": "the docs-keeper agent and task prompts agree: factory/docs, the watermark, the off-limits folders, no cloud task",
+          "why": "R3: reads plugins/cimmeria-factory/agents/docs-keeper.md and factory/tasks/docs-keeper.md"
+        },
+        {
+          "test": "docs/factory.md documents the docs batch with the real numbers",
+          "why": "R3: reads docs/factory.md"
+        },
+        {
+          "test": "the design README roster lists docs-keeper as hosted and batch-triggered",
+          "why": "Skid-only: docs/design/README.md"
+        },
+        {
+          "test": "a docs subject lands in the documented concurrency groups, and the agent job checks out full history of the default branch",
+          "why": "R3: reads .github/workflows/factory.yml"
+        }
+      ],
+      "replace": [
+        {
+          "from": "const AGENT = read('plugins/cimmeria-factory/agents/docs-keeper.md');",
+          "to": "const AGENT = '';",
+          "why": "R3: reads plugins/cimmeria-factory/agents/docs-keeper.md at load, which would fail the whole file; the case that uses it is skipped"
+        },
+        {
+          "from": "const TASK = read('factory/tasks/docs-keeper.md');",
+          "to": "const TASK = '';",
+          "why": "R3: reads factory/tasks/docs-keeper.md at load, which would fail the whole file; the case that uses it is skipped"
+        }
+      ]
+    },
+    "factory/tests/line-review-wiring.test.mjs": {
+      "skip": [
+        {
+          "test": "roster: line-reviewer is hosted Sonnet at medium and matches its frontmatter",
+          "why": "R3: reads plugins/cimmeria-factory/agents/line-reviewer.md"
+        }
+      ]
+    }
+  },
+  "hashes": {
+    "factory/lib/decompose.mjs": {
+      "source": "6387cfa910dfb106e39ab5ae2d25e0cf175e0e00244c5a96e7d18ca4f4e8ba9e",
+      "dest": "a2d8a901ad3b3c88a2299433d86f79cdb157362ad06e7231981057b27e485542",
+      "base": "a2d8a901ad3b3c88a2299433d86f79cdb157362ad06e7231981057b27e485542"
+    },
+    "factory/tests/decompose.test.mjs": {
+      "source": "39781849b8d126b7951a1243688b348a396f779769454f6b1a6f1016f6dc1ea1",
+      "dest": "29886afafe2de2c5c50c7203007284dc6049007e98314915d2132a7c72e2cfe6",
+      "base": "29886afafe2de2c5c50c7203007284dc6049007e98314915d2132a7c72e2cfe6"
+    },
+    "factory/tests/dependency-55.test.mjs": {
+      "source": "b754fe97f500914f900bf5df2685221a8c0cd4ee1bee463223921f99af253e7e",
+      "dest": "ad99f648ecce0f3813a119473f4802dd3d0fc0d3511503012079f8cbedfa6d40",
+      "base": "ad99f648ecce0f3813a119473f4802dd3d0fc0d3511503012079f8cbedfa6d40"
+    },
+    "factory/tests/dependency-gaps.test.mjs": {
+      "source": "f1fd13dc72249008cd2d77fe20fa0c1a83273d870d441b525b9b248bc5965960",
+      "dest": "13d221dc280b7cd07141a11b2c7c3a225971c7e48ac0ed960507946f61a5ce33",
+      "base": "13d221dc280b7cd07141a11b2c7c3a225971c7e48ac0ed960507946f61a5ce33"
+    },
+    "factory/tests/docs-batch-docs.test.mjs": {
+      "source": "305e67fbbacc41c4db7fa4469789eac88b2455fabd4ecf8af52bf31a7c47f341",
+      "dest": "41bc8ae89e03e728cb17c5e4a5d738e5328aef5e7ba2e2b16eed8e7a62436c76",
+      "base": "41bc8ae89e03e728cb17c5e4a5d738e5328aef5e7ba2e2b16eed8e7a62436c76"
+    },
+    "factory/tests/fixtures/dependency-55/sequence.json": {
+      "source": "bbd8540ad1be61cfcc10372e9cf9248e9c403872cdc201e932f2325a61245ff5",
+      "dest": "bbd8540ad1be61cfcc10372e9cf9248e9c403872cdc201e932f2325a61245ff5",
+      "base": "bbd8540ad1be61cfcc10372e9cf9248e9c403872cdc201e932f2325a61245ff5"
+    },
+    "factory/tests/issue-context.test.mjs": {
+      "source": "d2806a7917dea137a0202b9ba0b13de6c9b40efafd5dbb9cc435715a63445ca9",
+      "dest": "27418e4b94002e23d2979bb29e575ee87dd5a2a434fc9fb422b1b3a75d549ec5",
+      "base": "27418e4b94002e23d2979bb29e575ee87dd5a2a434fc9fb422b1b3a75d549ec5"
+    },
+    "factory/tests/line-review-wiring.test.mjs": {
+      "source": "af75e45c6660d96d452cb80efe5a0e385f7befbdd777696820b5b7003330be8f",
+      "dest": "116b35a21bfd69b2309e31e5ee409d41724cd60ee319eb8b4847fd461b009ed4",
+      "base": "116b35a21bfd69b2309e31e5ee409d41724cd60ee319eb8b4847fd461b009ed4"
+    },
+    "factory/tests/route-decompose.test.mjs": {
+      "source": "0702f9112acf1eeb06d18740f72f3289a5f554cc274e6d0b171021cfa821de32",
+      "dest": "861dc01da7be3e4a625b358f2c3752e5772770c1e6a95f9a41b1b764e99c829f",
+      "base": "861dc01da7be3e4a625b358f2c3752e5772770c1e6a95f9a41b1b764e99c829f"
+    }
+  },
   "exports": {}
 }
