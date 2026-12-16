@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { ROSTER, kindsOf, projectOnlyFor } from '../lib/routes.mjs';
-import { stripUnknown } from '../lib/validate.mjs';
+import { validate, stripUnknown, readyErrors } from '../lib/validate.mjs';
 import { perfStatus, perfReport, IMPLEMENTERS } from '../lib/effects.mjs';
 import { buildPrompt } from '../lib/prompts.mjs';
 import { parseCriteria } from '../lib/verify.mjs';
@@ -17,7 +17,7 @@ import { chosenFromResolution } from '../lib/checkpoint-gh.mjs';
 import { restoreCheckpoint } from '../lib/checkpoint-restore.mjs';
 import { reviewRoundPlan } from '../lib/review-wiring.mjs';
 import { auditRoundFields, auditSampleOf, parseAuditRate } from '../lib/review-round.mjs';
-import { ROOT, summary, readJson, parseWake, tryClient, git } from './shared.mjs';
+import { ROOT, ghClient, summary, readJson, parseWake, tryClient } from './shared.mjs';
 import { prDependencyContext, amendmentsFor } from './route-context.mjs';
 
 /**

@@ -26,15 +26,14 @@ import { dirname, join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { candidates } from './lib/escape.mjs';
 import { setDependencyEffects, probeLore, staleNote } from './lib/dependency.mjs';
-import { route, classifySender, ROSTER } from './lib/routes.mjs';
+import { classifySender, ROSTER } from './lib/routes.mjs';
 import { marker, latestHop, latestRound } from './lib/hop.mjs';
 import { validate } from './lib/validate.mjs';
 import { planEffects, pushPlan, pushMode, stopEffects, IMPLEMENTERS, docsDuplicateEffects } from './lib/effects.mjs';
 import { findingCounts, judgeFindings } from './lib/policy.mjs';
 import { captureFiles, publishEvidence } from './lib/evidence-gh.mjs';
 import { requestVerifyIfGreen, specForPr, evidenceCommentOf } from './lib/verify-gh.mjs';
-import { validateCapture, placeEvidenceComment } from './lib/verify.mjs';
-import { checkCaptureManifest, compareRuns, calibrate } from './lib/capture.mjs';
+import { placeEvidenceComment } from './lib/verify.mjs';
 import { threadTexts, execute, issueContext, linkedIssueNumber, note, readThreads, openDocsPrs } from './lib/github.mjs';
 import { REVIEW_AGENTS, threadEvents } from './lib/threads.mjs';
 import { readSnapshot } from './lib/reconcile-gh.mjs';
@@ -49,7 +48,6 @@ import { REVIEW_MODES } from './lib/scorecard.mjs';
 import { droppedFields, appliedFields, modulesOf, finishedUnattended } from './lib/recording.mjs';
 import { loadPath, readLoad, reportOutputs, writeReportFiles, ignoredIn, appendSummary } from './lib/report-files.mjs';
 import { finalizeRun } from './lib/finalize.mjs';
-import { decompose } from './lib/decompose.mjs';
 import { baseRecord, failureRecord } from './lib/recorded.mjs';
 import { captureCheckpoint } from './lib/checkpoint-capture.mjs';
 import { gitDeps } from './lib/checkpoint-resolve.mjs';
@@ -61,7 +59,7 @@ import { startBody, useStartComment, finishedBody } from './lib/progress.mjs';
 import { permissionDenied, sanitize } from './lib/outcome.mjs';
 import { classifyPreflight, classifyText, runnerSlot } from './lib/infra.mjs';
 import { republishedMarker, alreadyRepublished, runRefusal, workflowRefusal, workflowsAllowed, republishedTelemetry, REPUBLISH_STALE_MS, republishState, parseRepublishing, claimedBody, republishEffectTag, resumeRefusal } from './lib/republish.mjs';
-import { ROOT, args, setOutput, summary, readJson, parseWake, runUrlOf, git, remoteTip, changedVsMain, recordingFailures } from './commands/shared.mjs';
+import { ROOT, ghClient, args, setOutput, summary, readJson, parseWake, runUrlOf, git, remoteTip, changedVsMain, recordingFailures } from './commands/shared.mjs';
 import { openDocsPrNumber, docsPushRefusal, dryOpenDocsPr, readLivePr, prDependencyContext, nitsNumber } from './commands/route-context.mjs';
 import { cmdRoute, cmdDecompose } from './commands/route.mjs';
 import { THREAD_READERS, telemetry, cmdRun, acceptResult, staleReason } from './commands/run.mjs';
@@ -823,43 +821,6 @@ async function cmdLabels() {
   }
 }
 
-/** `capture-check --file out/verify/capture.json`: the capture script's input contract. Exit 1 with the problems. */
-function cmdCaptureCheck(a) {
-  const file = String(a.file ?? join('out', 'verify', 'capture.json'));
-  const errs = validateCapture(readJson(file));
-  if (errs.length) { for (const e of errs) console.error(e); process.exit(1); }
-  console.log(`${file} is a valid capture request`);
-}
-
-/** `capture-manifest-check --request out/verify/capture.json --dir out/verify`: the manifest against its request. Exit 1 with the problems. */
-function cmdCaptureManifestCheck(a) {
-  const request = String(a.request ?? join('out', 'verify', 'capture.json'));
-  const dir = String(a.dir ?? join('out', 'verify'));
-  const errs = checkCaptureManifest(readJson(join(dir, 'manifest.json')), readJson(request), dir);
-  if (errs.length) { for (const e of errs) console.error(e); process.exit(1); }
-  console.log(`${join(dir, 'manifest.json')} matches ${request}`);
-}
-
-/** `capture-compare --a <dir> --b <dir>`: two runs of one request. Sim state must match exactly and every shot must be inside the tolerance. */
-function cmdCaptureCompare(a) {
-  if (!a.a || !a.b) { console.error('usage: capture-compare --a <dir> --b <dir>'); process.exit(64); }
-  const r = compareRuns(String(a.a), String(a.b));
-  for (const p of r.pixels) console.log(`${p.name}: ${p.match ? 'match' : 'DIFFERS'} meanDiff=${p.meanDiff} fracOver=${p.fracOver}${p.reason ? ` (${p.reason})` : ''}`);
-  if (!r.sim.same) console.error(`sim state differs: ${r.sim.differing.join(', ') || '(no shots)'}`);
-  const bad = r.pixels.filter((p) => !p.match).length;
-  if (!r.sim.same || bad) process.exit(1);
-  console.log(`${r.pixels.length} shots match; sim state identical`);
-}
-
-/** `capture-calibrate --dirs a,b[,c...]`: a measurement across runs on one machine. It does not set TOLERANCE. */
-function cmdCaptureCalibrate(a) {
-  const dirs = String(a.dirs ?? '').split(',').map((d) => d.trim()).filter(Boolean);
-  if (dirs.length < 2) { console.error('usage: capture-calibrate --dirs <dir1,dir2[,dir3...]>'); process.exit(64); }
-  const c = calibrate(dirs);
-  console.log(JSON.stringify({ runs: c.runs, maxMean: c.maxMean, maxFrac: c.maxFrac, worstMean: c.worstMean, worstFrac: c.worstFrac, margin: c.margin, withMargin: c.withMargin, simMismatch: c.simMismatch, incomparable: c.incomparable, calibrated: c.calibrated }, null, 2));
-  if (c.simMismatch || c.incomparable) process.exit(1);
-}
-
 /** A refusal a human can read: the outcome it lands on, then why. Nothing was written to GitHub. */
 class Refused extends Error {
   constructor(outcome, reason) { super(`republish refused: ${outcome}: ${reason}`); this.outcome = outcome; }
@@ -1151,7 +1112,7 @@ async function cmdEscape(a) {
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
 }
 
-export const COMMANDS = { escape: cmdEscape, route: cmdRoute, decompose: cmdDecompose, republish: cmdRepublish, run: cmdRun, apply: recordingFailures('apply', cmdApply), checkpoint: cmdCheckpoint, 'checkpoint-resolve': cmdCheckpointResolve, 'checkpoint-pointer': cmdCheckpointPointer, bundle: cmdBundle, push: recordingFailures('push', cmdPush), dispatch: cmdDispatch, labels: cmdLabels, scope: cmdScope, scorecard: cmdScorecard, finalize: cmdFinalize, finish: cmdFinalize, ready: cmdReady, 'capture-check': cmdCaptureCheck, 'capture-manifest-check': cmdCaptureManifestCheck, 'capture-compare': cmdCaptureCompare, 'capture-calibrate': cmdCaptureCalibrate, 'dependency-probe': cmdDependencyProbe, reconcile: cmdReconcile, infra: cmdInfra };
+export const COMMANDS = { escape: cmdEscape, route: cmdRoute, decompose: cmdDecompose, republish: cmdRepublish, run: cmdRun, apply: recordingFailures('apply', cmdApply), checkpoint: cmdCheckpoint, 'checkpoint-resolve': cmdCheckpointResolve, 'checkpoint-pointer': cmdCheckpointPointer, bundle: cmdBundle, push: recordingFailures('push', cmdPush), dispatch: cmdDispatch, labels: cmdLabels, scope: cmdScope, scorecard: cmdScorecard, finalize: cmdFinalize, finish: cmdFinalize, ready: cmdReady, 'dependency-probe': cmdDependencyProbe, reconcile: cmdReconcile, infra: cmdInfra };
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const a = args(process.argv.slice(2));

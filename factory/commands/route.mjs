@@ -11,7 +11,7 @@ import { gatherMergeOnly, ORIGINALITY_TOUCHED } from '../lib/merge-only-gh.mjs';
 import { decompose, blockersOf } from '../lib/decompose.mjs';
 import { packageMarkerOf } from '../lib/packages.mjs';
 import { startBody } from '../lib/progress.mjs';
-import { setOutput, summary, readJson, runUrlOf } from './shared.mjs';
+import { ghClient, setOutput, summary, readJson, runUrlOf } from './shared.mjs';
 import { dispatchPrNumber, infraRetryPr, closeHooks, needsDocsFacts, docsFacts, prDependencyContext, sameFailureComment, openNits, settleSweep, amendmentsFor, restAssociation, noticePosted, routeComment, issueInfo, prInfo } from './route-context.mjs';
 
 export async function cmdRoute(a) {

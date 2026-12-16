@@ -2,6 +2,7 @@
 // stay swappable through one seam.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as cli from '../../cli.mjs';
 import { ghClient, setClientFactory } from '../../commands/shared.mjs';
 
@@ -25,5 +26,14 @@ test('setClientFactory swaps what ghClient() returns, and null restores the defa
     assert.equal(ghClient(), fake);
   } finally {
     setClientFactory(null);
+  }
+});
+
+test('every command module imports the seam symbols it calls', () => {
+  const dir = new URL('../../', import.meta.url);
+  for (const file of ['cli.mjs', 'commands/route.mjs', 'commands/run.mjs']) {
+    const src = readFileSync(new URL(file, dir), 'utf8');
+    if (!/\bghClient\(/.test(src)) continue;
+    assert.match(src, /^import \{[^}]*\bghClient\b[^}]*\} from '(\.\/commands|\.)\/shared\.mjs';$/m, `${file} calls ghClient() without importing it`);
   }
 });
