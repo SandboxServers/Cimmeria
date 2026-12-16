@@ -81,7 +81,7 @@ export function declaredNames(body) {
 }
 
 /**
- * The check Factory CI runs on a pull request. A subcommand is "added" when the head's cli.mjs has it, the base's
+ * The check ci runs on a pull request. A subcommand is "added" when the head's cli.mjs has it, the base's
  * does not, and a changed workflow calls it. Every added subcommand must be named in the description, or the check
  * fails and says the line to add. `baseSource` is null when the base has no cli.mjs at all.
  */
@@ -104,7 +104,7 @@ export function checkSubcommands({ headSource, baseSource, workflows = [], body 
   const message = [
     `This pull request calls factory/cli.mjs subcommand${added.length > 1 ? 's' : ''} that the default branch's cli.mjs lacks: ${where}.`,
     'Until it merges, apply\'s finalize step skips with a notice, so the run records no outcome. The first runs after the merge are the first real test of that path.',
-    // Factory CI runs on opened, synchronize and reopened only: editing the description does not re-run it, and a
+    // ci runs on opened, synchronize and reopened only: editing the description does not re-run it, and a
     // re-run from the UI reuses the old event payload. So the author pushes a commit (an empty one is fine) or reopens.
     'Add this line to the pull request description, then push a commit (an empty one is fine) or close and reopen the pull request so this check re-runs:',
     '',

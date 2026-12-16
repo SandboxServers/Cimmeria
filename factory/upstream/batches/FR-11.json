@@ -25,6 +25,13 @@
           "test": "the ready job is keyed on the PR number, not the agent, and never cancels in progress",
           "why": "R3: reads .github/workflows/factory.yml"
         }
+      ],
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
       ]
     },
     "factory/tests/review-threads.test.mjs": {
@@ -38,6 +45,42 @@
           "from": "join(ROOT, 'factory', 'cli.mjs'), 'apply',",
           "to": "'--import', new URL('./setup.mjs', import.meta.url).href, join(ROOT, 'factory', 'cli.mjs'), 'apply',",
           "why": "CLI: preload setup.mjs so the spawned CLI is network-free"
+        }
+      ]
+    },
+    "factory/lib/ready.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
+    },
+    "factory/tests/dependency.test.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
+    },
+    "factory/tests/factory-blocker-ready.test.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
+    },
+    "factory/tests/merge-only.test.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
         }
       ]
     }
@@ -60,8 +103,8 @@
     },
     "factory/lib/ready.mjs": {
       "source": "97ab88fa15d49004e5cb33b4ab834295a4124ca16a4e0324a4a26222e229214a",
-      "dest": "6e555fcd757942c4062fb085e79868fd6ca4b2fa2298f88aaac54bf3ca3b3744",
-      "base": "6e555fcd757942c4062fb085e79868fd6ca4b2fa2298f88aaac54bf3ca3b3744"
+      "dest": "dc2bc5de7c961f5bc679b6727e2fe405355948798b6e28d84995c40d969ef05d",
+      "base": "dc2bc5de7c961f5bc679b6727e2fe405355948798b6e28d84995c40d969ef05d"
     },
     "factory/lib/verify-gh.mjs": {
       "source": "5088663b6801f7b4ce2e6ae53a358de48ccf98e6d09c5bddf973bfa4fe3c868a",
@@ -70,23 +113,23 @@
     },
     "factory/tests/dependency.test.mjs": {
       "source": "bb022650084d919cbf126d699f706e0fcd0a67e80ce991dec852270122f27fdd",
-      "dest": "7cbc8de8ea17b070b541546a65cb6d910424ddc9da06bd45bb8e8bd2284f91e5",
-      "base": "7cbc8de8ea17b070b541546a65cb6d910424ddc9da06bd45bb8e8bd2284f91e5"
+      "dest": "02a387a0bb03c6e08a179f6b6b013f0d1eddf2229b47f8a997d09b433622d7f2",
+      "base": "02a387a0bb03c6e08a179f6b6b013f0d1eddf2229b47f8a997d09b433622d7f2"
     },
     "factory/tests/factory-blocker-ready.test.mjs": {
       "source": "ed3e60153796a48e72499537553b22528040aa4cda0c85016951cfd0857d82eb",
-      "dest": "3719edd36c878860cb16fb7169a8e5551bf2f9a933783d4d2acf99fb94cbffb8",
-      "base": "3719edd36c878860cb16fb7169a8e5551bf2f9a933783d4d2acf99fb94cbffb8"
+      "dest": "4770cb69cae46c1b7f7adac55e26bd2c3b46ca26e7978c22f5e06f1e40445fe3",
+      "base": "4770cb69cae46c1b7f7adac55e26bd2c3b46ca26e7978c22f5e06f1e40445fe3"
     },
     "factory/tests/merge-only.test.mjs": {
       "source": "d22c0d990629671928f7be76a4e39deb64452c48bebf135dd8f304ed36ad2f96",
-      "dest": "d2cbb778cb77aaeb22e45b3fec923a294b0c64ed665cb13fe0f6668ef289945f",
-      "base": "d2cbb778cb77aaeb22e45b3fec923a294b0c64ed665cb13fe0f6668ef289945f"
+      "dest": "d86e26157c46c922e02e24d4d90ae89c26af58527a6f3ca9e8ede5567dc3756f",
+      "base": "d86e26157c46c922e02e24d4d90ae89c26af58527a6f3ca9e8ede5567dc3756f"
     },
     "factory/tests/ready-dedupe.test.mjs": {
       "source": "50674a341dd799c20cc6887b13404253024eb882c3c62c6b2f0221f1fbe5090f",
-      "dest": "9f0c1ccc8c5cef9bedfe681b0b5a2fe16e6663be216ec41cf2d2819ff3675f83",
-      "base": "9f0c1ccc8c5cef9bedfe681b0b5a2fe16e6663be216ec41cf2d2819ff3675f83"
+      "dest": "ce01cfd334f6c5cf728441174fa09620cb231fa4404404ac826d211e5a3f656f",
+      "base": "ce01cfd334f6c5cf728441174fa09620cb231fa4404404ac826d211e5a3f656f"
     },
     "factory/tests/review-threads.test.mjs": {
       "source": "e83b0ae020ab1eecb8c56f9f54e3a3e94eb508d8a18cb6a13ba5bd9e506d6b8d",

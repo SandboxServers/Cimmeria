@@ -423,7 +423,7 @@ function planEffectsRaw(agent, out, ctx) {
           if (!pushPlan(agent, out, subject)) throw new Error(`branch "${subject.headRef}" is not a factory/ branch`);
           const closing = closingUpdate(out, ctx, n);
           if (closing) fx.push(closing.effect);
-          fx.push({ op: 'comment', issue: n, body: say(`## Review addressed${ctx.data?.reviewer ? ` (${ctx.data.reviewer})` : ''}\n\n${out.body_markdown}${loreAssetsNote(out, ctx)}${closing ? `\n\n${closing.note}` : ''}`, auto('reviewers and Factory CI re-run on the new commit.'), /Lore/i.test(loreAssetsNote(out, ctx)) ? human('submit the listed Lore assets from the editor before merging.') : null) });
+          fx.push({ op: 'comment', issue: n, body: say(`## Review addressed${ctx.data?.reviewer ? ` (${ctx.data.reviewer})` : ''}\n\n${out.body_markdown}${loreAssetsNote(out, ctx)}${closing ? `\n\n${closing.note}` : ''}`, auto('reviewers and ci re-run on the new commit.'), /Lore/i.test(loreAssetsNote(out, ctx)) ? human('submit the listed Lore assets from the editor before merging.') : null) });
           fx.push(...fixerReplies(agent, out, ctx));
         }
         break;
@@ -444,7 +444,7 @@ function planEffectsRaw(agent, out, ctx) {
       // closes: false means this pull request is only a part of the issue (#118): it refs the issue, and any closing
       // keyword the implementer wrote for it is rewritten, because GitHub closes on any such keyword in the body.
       const text = out.closes === false ? neutraliseClosing(out.body_markdown, n) : { text: out.body_markdown, count: 0 };
-      fx.push({ op: 'createPr', head: out.branch, base: ctx.defaultBranch ?? 'main', title: out.title, ...(out.lore_assets?.length ? { dependency: loreRecord(out.lore_assets) } : {}), body: signed(`${text.text}${loreAssetsNote(out, ctx)}\n\n${closingLine(n, out.closes)}`, hop, agent).replace(/\n\n<sub>cimmeria-factory/, `${nextSteps([auto('test-engineer, code-reviewer (and originality-reviewer for story changes) and Factory CI run on this PR; blocking reviews wake the implementer to fix them.'), human('when reviews and checks are green the factory @-mentions reviewers: review and merge. Only a person merges.')], hop)}\n\n<sub>cimmeria-factory`), issue: n });
+      fx.push({ op: 'createPr', head: out.branch, base: ctx.defaultBranch ?? 'main', title: out.title, ...(out.lore_assets?.length ? { dependency: loreRecord(out.lore_assets) } : {}), body: signed(`${text.text}${loreAssetsNote(out, ctx)}\n\n${closingLine(n, out.closes)}`, hop, agent).replace(/\n\n<sub>cimmeria-factory/, `${nextSteps([auto('test-engineer, code-reviewer (and originality-reviewer for story changes) and ci run on this PR; blocking reviews wake the implementer to fix them.'), human('when reviews and checks are green the factory @-mentions reviewers: review and merge. Only a person merges.')], hop)}\n\n<sub>cimmeria-factory`), issue: n });
       if (text.count) fx.push({ op: 'comment', issue: n, body: signed(`The pull request text had ${text.count} closing keyword(s) for #${n}; they now read \`Refs #${n}\`, so merging it leaves #${n} open.`, hop, agent) });
       fx.push({ op: 'addLabels', issue: n, labels: [LABELS.inPr] });
       break;
@@ -455,7 +455,7 @@ function planEffectsRaw(agent, out, ctx) {
         fx.push({ op: 'addLabels', issue: n, labels: [LABELS.blocker] });
       } else {
         if (!pushPlan(agent, out, subject)) throw new Error(`pull request #${n} is not opted in (${LABELS.autofix}) or its branch cannot be pushed`);
-        fx.push({ op: 'comment', issue: n, body: say(`## Review addressed${ctx.data?.reviewer ? ` (${ctx.data.reviewer})` : ''}\n\n${out.body_markdown}`, auto('reviewers and Factory CI re-run on the new commit.')) });
+        fx.push({ op: 'comment', issue: n, body: say(`## Review addressed${ctx.data?.reviewer ? ` (${ctx.data.reviewer})` : ''}\n\n${out.body_markdown}`, auto('reviewers and ci re-run on the new commit.')) });
         fx.push(...fixerReplies(agent, out, ctx));
       }
       break;
@@ -466,7 +466,7 @@ function planEffectsRaw(agent, out, ctx) {
       if (plan?.newPrInto) {
         fx.push({ op: 'createPr', head: plan.remote, base: plan.newPrInto, title: `Tests for #${n}`, body: signed(`Tests for #${n}, as a pull request into \`${plan.newPrInto}\` because the factory never pushes to a human's branch. Merge it into your branch to take them.\n\n${out.summary_markdown}${list}${nextSteps([human('merge this pull request into your branch to take the tests.')], hop)}`, hop, agent), issue: n });
       } else {
-        fx.push({ op: 'comment', issue: n, body: say(`## Tests\n\n${out.summary_markdown}${list}`, auto('Factory CI runs on the new commit and the reviewers re-run.')) });
+        fx.push({ op: 'comment', issue: n, body: say(`## Tests\n\n${out.summary_markdown}${list}`, auto('ci runs on the new commit and the reviewers re-run.')) });
       }
       break;
     }
@@ -549,7 +549,7 @@ function planEffectsRaw(agent, out, ctx) {
           fx.push({ op: 'addLabels', issue: n, labels: [LABELS.blocker] });
         } else {
           if (!pushPlan(agent, out, subject)) throw new Error(`branch "${subject.headRef}" is not a factory/ branch`);
-          fx.push({ op: 'comment', issue: n, body: say(`## Review addressed${ctx.data?.reviewer ? ` (${ctx.data.reviewer})` : ''}\n\n${out.body_markdown}`, auto('reviewers and Factory CI re-run on the new commit.')) });
+          fx.push({ op: 'comment', issue: n, body: say(`## Review addressed${ctx.data?.reviewer ? ` (${ctx.data.reviewer})` : ''}\n\n${out.body_markdown}`, auto('reviewers and ci re-run on the new commit.')) });
         }
         break;
       }
@@ -568,7 +568,7 @@ function planEffectsRaw(agent, out, ctx) {
         break;
       }
       const list = fixed.map((k) => `- \`${k}\``).join('\n');
-      fx.push({ op: 'createPr', head: out.branch, base: ctx.defaultBranch ?? 'main', title: out.title, body: signed(`${out.body_markdown}\n\nFixes these items on the bulk-fix nits issue (#${nitsIssue}), ticked when this merges:\n${list}\n\n${fixedMarker(fixed)}${nextSteps([auto('test-engineer is not woken for a sweep; code-reviewer and Factory CI run on this pull request, and a blocking review wakes the sweeper to fix it.'), human('review and merge. Only a person merges. Merging ticks the items above.')], hop)}`, hop, agent) });
+      fx.push({ op: 'createPr', head: out.branch, base: ctx.defaultBranch ?? 'main', title: out.title, body: signed(`${out.body_markdown}\n\nFixes these items on the bulk-fix nits issue (#${nitsIssue}), ticked when this merges:\n${list}\n\n${fixedMarker(fixed)}${nextSteps([auto('test-engineer is not woken for a sweep; code-reviewer and ci run on this pull request, and a blocking review wakes the sweeper to fix it.'), human('review and merge. Only a person merges. Merging ticks the items above.')], hop)}`, hop, agent) });
       break;
     }
     case 'perf-sentinel': {
@@ -584,7 +584,7 @@ function planEffectsRaw(agent, out, ctx) {
       if (plan?.newPrInto) {
         fx.push({ op: 'createPr', head: plan.remote, base: plan.newPrInto, title: `Build fix for #${n}`, body: signed(`A build fix for #${n}, as a pull request into \`${plan.newPrInto}\` because the factory never pushes to a human's branch.\n\n${out.diagnosis_markdown}${nextSteps([human('merge this pull request into your branch to take the fix.')], hop)}`, hop, agent), issue: n });
       } else {
-        fx.push({ op: 'comment', issue: n, body: say(`## Build doctor: ${out.fixed ? 'fix pushed' : 'needs a human'}\n\n${out.diagnosis_markdown}${ctx.data?.fingerprint ? `\n\n${failureMarker({ fingerprint: ctx.data.fingerprint, run: ctx.data.run_url, head: ctx.data.head_sha })}` : ''}`, out.fixed ? auto('Factory CI re-runs on the pushed fix.') : human(`read the diagnosis and fix it by hand; \`${LABELS.blocker}\` is set. Remove it when resolved.`)) });
+        fx.push({ op: 'comment', issue: n, body: say(`## Build doctor: ${out.fixed ? 'fix pushed' : 'needs a human'}\n\n${out.diagnosis_markdown}${ctx.data?.fingerprint ? `\n\n${failureMarker({ fingerprint: ctx.data.fingerprint, run: ctx.data.run_url, head: ctx.data.head_sha })}` : ''}`, out.fixed ? auto('ci re-runs on the pushed fix.') : human(`read the diagnosis and fix it by hand; \`${LABELS.blocker}\` is set. Remove it when resolved.`)) });
       }
       if (!out.fixed) fx.push({ op: 'addLabels', issue: n, labels: [LABELS.blocker] });
       // A diagnosis that says the fix lives in a binary asset records the wait on the PR (label and comment).

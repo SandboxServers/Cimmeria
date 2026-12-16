@@ -35,7 +35,7 @@ function world({ concurrent = false, delayFirstPost = false, failRereadAfterPost
         return { statuses: [{ context: 'factory/code-review', state: 'success' }, { context: 'factory/perf', state: 'success' }] };
       }
       if (method === 'GET' && /\/actions\/runs\?/.test(path)) {
-        return { workflow_runs: [{ name: 'Factory CI', status: 'completed', conclusion: 'success', head_sha: sha, created_at: '2026-01-01T00:00:00Z', html_url: 'https://run' }] };
+        return { workflow_runs: [{ name: 'ci', status: 'completed', conclusion: 'success', head_sha: sha, created_at: '2026-01-01T00:00:00Z', html_url: 'https://run' }] };
       }
       if (method === 'POST' && /\/issues\/9\/comments$/.test(path)) {
         if (delay) await s.firstPosted; // reversed interleaving: this call's post lands after the other's

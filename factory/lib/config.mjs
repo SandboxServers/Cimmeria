@@ -47,6 +47,7 @@ export const AMEND_ROLES = ['triage', 'write', 'maintain', 'admin'];
 /** Labels an agent may apply. Gate labels (spec:approved) are human-only and never listed. */
 export const AGENT_LABEL_ALLOW = [/^kind:/, /^area:/, /^priority:/, /^severity:/, /^blocker$/, /^playtest$/];
 
+// Inert in Cimmeria: nothing reads ORIGINALITY_PATHS while the originality reviewer is off (FR-37).
 /** Paths whose changes wake the originality reviewer. */
 export const ORIGINALITY_PATHS = [/^Content\/Data\/Story\//, /^docs\/art-briefs\//, /^docs\/story\//];
 
@@ -56,14 +57,17 @@ export const RUNNER_CONFIG_PATHS = [/^scripts\/setup\//];
 /** Paths that change the factory itself: its code, workflows, agents, hooks and runner setup. A PR touching them is flagged for closer human review. */
 export const FACTORY_PATHS = [/^factory\//, /^\.github\//, /^plugins\/cimmeria-factory\//, /^\.claude\//, ...RUNNER_CONFIG_PATHS, /^tests\//, /^docs\/factory\.md$/, /^docs\/originality\//, /^package\.json$/, /^\.mcp\.json$/, /^CLAUDE\.md$/, /^AGENTS\.md$/];
 
+// Inert in Cimmeria: the hosted-runner split is unused; CI is the ci workflow (FR-37).
 /** Paths whose tests are node:test (npm test), not Unreal: a PR touching only these is tested on a hosted runner. */
 export const HARNESS_PATHS = [/^factory\//, /^plugins\//, /^scripts\/(?!unreal\/)/, /^tests\//, /^docs\//, /^\.github\//, /^\.claude\//, /^[^/]+\.(md|json)$/];
 
+// Inert in Cimmeria: nothing reads PERF_PATHS while the perf reviewer is off (FR-37).
 /** Paths that can change frame time. A PR touching none of them is "not affected" without a build or capture. */
 export const PERF_PATHS = [/^Source\//, /^Config\//, /^Plugins\//, /^Content\/(?!Data\/Story\/)/, /\.uproject$/, /^lore-manifest\.json$/, /^factory\/perf-budget\.json$/, /^scripts\/unreal\//];
 
 /** Name of the CI workflow whose success wakes perf-sentinel. */
-export const CI_WORKFLOW_NAME = 'Factory CI';
+// Cimmeria: the donor workflow is named Factory CI; ours is ci (.github/workflows/test.yml) (FR-37).
+export const CI_WORKFLOW_NAME = 'ci';
 
 /** Commit-status contexts the factory sets on PRs. Make them required in branch protection. */
 export const STATUS = {
@@ -168,23 +172,21 @@ export const INCREMENTAL_AUDIT_RATE = 0;
  */
 export const INCREMENTAL_THRESHOLDS = { lines: 300, files: 10, baselinePercent: 0.5 };
 /**
- * Paths whose change forces a full review: trust and architecture boundaries (tokens, permissions, workflow
- * triggers, routing, effects, the reviewer's own prompt and schema, runner setup). Globs: `**` any depth, `*` one segment.
+ * Paths whose change forces a full review: trust and architecture boundaries (the factory itself, workflows, agent
+ * settings, repo rules, runner and build tooling, DB scripts). Globs: `**` any depth, `*` one segment (C16).
+ * Decides incremental against full review only; inert while INCREMENTAL_REVIEW_ENABLED is false (L1).
  */
 export const REVIEW_BOUNDARY_PATHS = [
+  'factory/**',
   '.github/**',
-  'factory/lib/routes.mjs',
-  'factory/lib/effects.mjs',
-  'factory/lib/actions.mjs',
-  'factory/lib/policy.mjs',
-  'factory/cli.mjs',
-  'factory/schemas/**',
-  'plugins/cimmeria-factory/agents/**',
-  'plugins/cimmeria-factory/hooks/**',
   '.claude/**',
-  'scripts/setup/**',
-  '.mcp.json',
-  'package.json',
+  'CLAUDE.md',
+  'AGENTS.md',
+  'tools/ci-runners/**',
+  'tools/build-lane/**',
+  'tools/docs-gen/**',
+  'tools/agent-skills/**',
+  'db/scripts/**',
 ];
 /** Caps on the incremental prompt (#122 table): previous comments, characters per comment, carried rules, failing test names. */
 export const INCREMENTAL_LIMITS = { previousComments: 30, commentChars: 1500, contractRules: 40, failingTests: 40 };

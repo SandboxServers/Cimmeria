@@ -13,11 +13,12 @@
     "T7": "a word whose lowercase sha256 is in loginHashes becomes fixture-maintainer, so real logins stay out of git"
   },
   "localChanges": {
-    "L1": "config.mjs: factoryBotLogin returns env.FACTORY_BOT_LOGIN || null; autofixUsers reads only FACTORY_AUTOFIX_USERS (no FACTORY_REVIEWERS fallback); INCREMENTAL_REVIEW_ENABLED = false",
+    "L1": "config.mjs: factoryBotLogin returns env.FACTORY_BOT_LOGIN || null; autofixUsers reads only FACTORY_AUTOFIX_USERS (no FACTORY_REVIEWERS fallback); INCREMENTAL_REVIEW_ENABLED = false; CI_WORKFLOW_NAME = 'ci' and Cimmeria's REVIEW_BOUNDARY_PATHS globs (FR-37)",
     "L2": "effects.mjs split: donor lines 1-99 move to effects-common.mjs and effects.mjs re-exports them",
     "L3": "cli.mjs split into commands/; the four capture-* commands are dropped",
     "L4": "policy wiring in commands/shared.mjs, the route-decision gate in commands/route.mjs and the cli.mjs entry (FR-22)",
-    "L6": "lib/github.mjs: exact API origin before credentials, no gh token fallback, no redirects, uploads off (FR-32)"
+    "L6": "lib/github.mjs: exact API origin before credentials, no gh token fallback, no redirects, uploads off (FR-32)",
+    "L8": "user-facing prose names Cimmeria's ci workflow in files that carry another local change (lib/effects.mjs FR-37, commands/route.mjs FR-42)"
   },
   "loginHashes": [
     "56d3a60cba422c20d4780883a41ca4fe764b025bed38cfd94ad18cd2341a4e7f"

@@ -47,6 +47,11 @@
           "from": "SandboxServers/skid-patrol-2219",
           "to": "o/r",
           "why": "donor repo name; FR-24 rule (d) bans skid-patrol under factory/"
+        },
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
         }
       ],
       "split": [
@@ -165,18 +170,18 @@
     },
     "factory/tests/factory-1.test.mjs": {
       "source": "5bba514c1cc68b86b890370d5247065378838df7d2688ed31110c82222c762e7",
-      "dest": "b38f9dbeb7257bc436515639573ed131584dc1b00e5520972150d0c17288c1e7",
-      "base": "b38f9dbeb7257bc436515639573ed131584dc1b00e5520972150d0c17288c1e7"
+      "dest": "3377b882648a81a473a15680a039520225fa8ecf0629f13f9b5fe8d4d24562ab",
+      "base": "3377b882648a81a473a15680a039520225fa8ecf0629f13f9b5fe8d4d24562ab"
     },
     "factory/tests/factory-2.test.mjs": {
       "source": "5bba514c1cc68b86b890370d5247065378838df7d2688ed31110c82222c762e7",
-      "dest": "82f0a34c229156ade40a7b841d6a28139bc3b6a791220911005b1611bd8caac2",
-      "base": "82f0a34c229156ade40a7b841d6a28139bc3b6a791220911005b1611bd8caac2"
+      "dest": "b499ef9dd58b0fae96b0df40043e69029c2134c43576f7434f4b40b0e91bd7fc",
+      "base": "b499ef9dd58b0fae96b0df40043e69029c2134c43576f7434f4b40b0e91bd7fc"
     },
     "factory/tests/factory-3.test.mjs": {
       "source": "5bba514c1cc68b86b890370d5247065378838df7d2688ed31110c82222c762e7",
-      "dest": "da481978d183fe71ace660afc8a1ce6d318b70583f562c8ebd6dddb26345e9f2",
-      "base": "da481978d183fe71ace660afc8a1ce6d318b70583f562c8ebd6dddb26345e9f2"
+      "dest": "52a879af80c801a8b8271f775388a55698fa1675f409f3a574ea93155291699f",
+      "base": "52a879af80c801a8b8271f775388a55698fa1675f409f3a574ea93155291699f"
     },
     "factory/tests/fixtures/amend-85/issue-context.json": {
       "source": "584e25a3770c194ffce59217738cdeeca019b7150f08cf53b0a18fa52f147622",

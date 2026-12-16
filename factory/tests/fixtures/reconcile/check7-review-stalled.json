@@ -31,7 +31,7 @@
   "runs": [
     {
       "id": 900,
-      "name": "Factory CI",
+      "name": "ci",
       "status": "completed",
       "conclusion": "success",
       "headSha": "abc1234def5678",

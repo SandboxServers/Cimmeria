@@ -108,7 +108,7 @@ test('dispatch, workflow_run and tag routing', () => {
   assert.equal(bf(undefined).wake.length, 0);
   assert.equal(d('playtest.reported', { notes: 'x' }).wake[0].agent, 'playtest-analyst');
   assert.equal(d('session.summary', {}).wake.length, 0);
-  const run = (conclusion, head = repo, files, prs = [{ number: 7 }]) => route('workflow_run', { sender: human, repository: repo, workflow_run: { name: 'Factory CI', conclusion, head_repository: head, head_branch: 'b', head_sha: 's', pull_requests: prs } }, { env, files });
+  const run = (conclusion, head = repo, files, prs = [{ number: 7 }]) => route('workflow_run', { sender: human, repository: repo, workflow_run: { name: 'ci', conclusion, head_repository: head, head_branch: 'b', head_sha: 's', pull_requests: prs } }, { env, files });
   assert.equal(run('success').wake[0].agent, 'perf-sentinel', 'a PR with an unknown file list is measured');
   assert.equal(run('success').wake[0].skipCapture, undefined);
   assert.equal(run('failure').wake.length, 0);

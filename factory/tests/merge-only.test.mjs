@@ -428,7 +428,7 @@ test('ready: a carried review whose head was never pinged takes the full ping, w
   assert.match(plan.effects.find((e) => e.op === 'comment').body, /@fixture-maintainer/);
 });
 
-test('ready: no ready signal until Factory CI passes on the new head', () => {
+test('ready: no ready signal until ci passes on the new head', () => {
   const plan = readyPlan({ pr: readyPr(), statuses: carriedStatuses, files: ['factory/lib/x.mjs'], comments: [readyMarker(A)], reviewers: ['fixture-maintainer'], ci: { conclusion: 'failure' }, verifyOn: false, threads: [] });
   assert.equal(plan.ready, false);
 });

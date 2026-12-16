@@ -56,6 +56,11 @@
           "from": "readFileSync(new URL('../cli.mjs', import.meta.url), 'utf8')",
           "to": "readFileSync(new URL('../commands/route.mjs', import.meta.url), 'utf8')",
           "why": "L3: the closeHooks call moved to factory/commands/route.mjs with the CLI split"
+        },
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
         }
       ],
       "skip": [
@@ -215,13 +220,13 @@
     },
     "factory/tests/verify-1.test.mjs": {
       "source": "5080363f1fa840806cc00037ab391fa403b370ff467398f88abc8fcd4017e917",
-      "dest": "097647fb9963d72a446239987b77adbdf897520643fe071595d88bec210517b8",
-      "base": "097647fb9963d72a446239987b77adbdf897520643fe071595d88bec210517b8"
+      "dest": "eaf14985759486abef9aedee258c25f6b220630a10dc2127de4922da4567e08e",
+      "base": "eaf14985759486abef9aedee258c25f6b220630a10dc2127de4922da4567e08e"
     },
     "factory/tests/verify-2.test.mjs": {
       "source": "5080363f1fa840806cc00037ab391fa403b370ff467398f88abc8fcd4017e917",
-      "dest": "1bbff1c87983b2d233411f8bd15815edf49f9dffdd5a6bdb5777dc16540ed1df",
-      "base": "1bbff1c87983b2d233411f8bd15815edf49f9dffdd5a6bdb5777dc16540ed1df"
+      "dest": "299180705e4ba56d5fd3921101dfa1bf59f50de12e3f46b90a40b19473952fb2",
+      "base": "299180705e4ba56d5fd3921101dfa1bf59f50de12e3f46b90a40b19473952fb2"
     }
   },
   "exports": {}

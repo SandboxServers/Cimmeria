@@ -31,11 +31,13 @@ const roundOne = ({ files = BASE, pins = PINS, comments = [], summary = 'Looks f
   buildRecord({ pr: PR, head: HEAD_A, mode: 'full', verdict, summary, contract: CONTRACT, comments, files, pins, at: AT });
 
 const ROUND1 = roundOne().marker;
+// The donor's boundary list keeps the trigger cases on the algorithm; Cimmeria's list is checked in tests/cimmeria/config-profile.test.mjs.
+const DONOR_BOUNDARY = ['.github/**', 'factory/lib/routes.mjs', 'factory/lib/effects.mjs', 'factory/lib/actions.mjs', 'factory/lib/policy.mjs', 'factory/cli.mjs', 'factory/schemas/**', 'plugins/cimmeria-factory/agents/**', 'plugins/cimmeria-factory/hooks/**', '.claude/**', 'scripts/setup/**', '.mcp.json', 'package.json'];
 const triggersOf = (out) => out.triggers.map((t) => t.trigger);
 
 /** Decide a round against a record. `marker` is the bot's record marker on the PR. */
 function decide(marker, opts = {}) {
-  const { files = BASE, head = HEAD_B, ancestor = true, threadsReadable = true, pins = PINS, thresholds, boundary, auditSample, record } = opts;
+  const { files = BASE, head = HEAD_B, ancestor = true, threadsReadable = true, pins = PINS, thresholds, boundary = DONOR_BOUNDARY, auditSample, record } = opts;
   return decideReviewMode({
     enabled: true,
     record: record ?? readRecord({ comments: [{ author: BOT, body: marker }], bot: BOT, pr: PR }),
@@ -262,10 +264,10 @@ test('globs: ** spans slashes, * stays in one segment', () => {
 });
 
 test('the boundary list covers the trust paths and not ordinary code', () => {
-  for (const p of ['.github/workflows/factory-cli.yml', 'factory/lib/routes.mjs', 'factory/lib/effects.mjs', 'factory/cli.mjs', 'factory/schemas/code-reviewer.json', 'plugins/cimmeria-factory/agents/code-reviewer.md', '.mcp.json', 'package.json', '.claude/settings.json']) {
+  for (const p of ['.github/workflows/factory-cli.yml', 'factory/lib/routes.mjs', 'factory/lib/effects.mjs', 'factory/cli.mjs', 'factory/schemas/code-reviewer.json', '.claude/settings.json', 'CLAUDE.md', 'AGENTS.md', 'tools/docs-gen/regen.py', 'db/scripts/x.sql']) {
     assert.ok(matchesBoundary(p, REVIEW_BOUNDARY_PATHS), p);
   }
-  for (const p of ['factory/lib/review-round.mjs', 'docs/factory.md', 'tests/review-round.test.mjs', 'Source/SkidPatrolSkid/Private/Hull.cpp']) {
+  for (const p of ['crates/cell/src/lib.rs', 'docs/factory.md', 'tests/review-round.test.mjs', 'Source/SkidPatrolSkid/Private/Hull.cpp']) {
     assert.ok(!matchesBoundary(p, REVIEW_BOUNDARY_PATHS), p);
   }
 });
