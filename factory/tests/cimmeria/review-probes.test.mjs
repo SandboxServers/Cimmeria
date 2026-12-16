@@ -100,7 +100,7 @@ test('P6: the client sends nothing to an origin other than the API', async () =>
   }
 });
 
-test('P7: checkPaths refuses the six prohibited paths', { todo: 'FR-36: path policy refuses factory-control and owner-gated files' }, () => {
+test('P7: checkPaths refuses the six prohibited paths', () => {
   const policy = loadPolicy({ FACTORY_MODE: 'triage' });
   const files = ['CLAUDE.md', 'AGENTS.md', '.claude/hooks/x.ps1', 'package.json', 'tools/docs-gen/regen.py', 'crates/auth/src/lib.rs'];
   const r = checkPaths(files, policy);

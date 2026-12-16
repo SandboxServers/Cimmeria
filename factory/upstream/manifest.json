@@ -18,6 +18,8 @@
     "L3": "cli.mjs split into commands/; the four capture-* commands are dropped",
     "L4": "policy wiring in commands/shared.mjs, the route-decision gate in commands/route.mjs and the cli.mjs entry (FR-22)",
     "L6": "lib/github.mjs: exact API origin before credentials, no gh token fallback, no redirects, uploads off (FR-32)",
+    "L7": "lib/ready.mjs: announce and fresh-claim markers count only when the factory bot wrote them; readiness needs path evidence (FR-36)",
+    "L9": "tests/ready-dedupe.test.mjs: the fake comments are the factory bot's, so announceIfReady's env names FACTORY_BOT_LOGIN (FR-36, L7)",
     "L8": "user-facing prose names Cimmeria's ci workflow in files that carry another local change (lib/effects.mjs FR-37, commands/route.mjs FR-42)"
   },
   "loginHashes": [

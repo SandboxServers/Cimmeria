@@ -3,8 +3,8 @@
 // Mode off is enforced here and again at ghClient (C5), so offline commands still run.
 
 import { readFileSync } from 'node:fs';
-import { posix } from 'node:path';
 import { approvalState, routeInput, triagedSince } from './lifecycle.mjs';
+import { checkChange, fileEntries } from './paths.mjs';
 
 // readFileSync, not a JSON import attribute: the attribute form is not stable on every Node we run.
 const POLICY_JSON = JSON.parse(readFileSync(new URL('./policy.json', import.meta.url), 'utf8'));
@@ -53,7 +53,6 @@ export function loadPolicy(env = process.env, data = POLICY_JSON) {
     unsupportedAgents: data.unsupportedAgents ?? [],
     unsupportedDispatch: data.unsupportedDispatch ?? [],
     commands: { local: [], triage: [], pilot: [], denied: [], ...data.commands },
-    prohibitedPaths: data.prohibitedPaths ?? [],
   };
 }
 
@@ -160,22 +159,9 @@ export function filterWake(wakes, policy) {
   return { kept, rejected };
 }
 
-/** checkPaths: one PROHIBITED_PATH rejection per file that escapes the repo or matches a prohibited pattern (empty when clean). */
+/** checkPaths (C15): one PROHIBITED_PATH rejection per file that escapes the repo or is factory-control or owner-gated (empty when clean). */
 export function checkPaths(files, policy) {
-  const res = policy.prohibitedPaths.map((p) => new RegExp(p, 'i'));
-  const out = [];
-  for (const f of files) {
-    let path = String(f).replace(/\\/g, '/');
-    const absolute = path.startsWith('/');
-    while (/^(\.\/|\/)/.test(path)) path = path.replace(/^(\.\/|\/)/, '');
-    path = posix.normalize(path);
-    if (absolute || path.split('/').includes('..') || /[\u0000:]/.test(path) || path.split('/').some((c) => c !== '.' && /[. ]$/.test(c))) {
-      out.push(reject('PROHIBITED_PATH', `${path} escapes the repo or is not repo-relative`, { detail: path }));
-      continue;
-    }
-    if (res.some((re) => re.test(path))) out.push(reject('PROHIBITED_PATH', `${path} is a prohibited path`, { detail: path }));
-  }
-  return out;
+  return checkChange(fileEntries(files), policy);
 }
 
 const hopOf = (text) => {

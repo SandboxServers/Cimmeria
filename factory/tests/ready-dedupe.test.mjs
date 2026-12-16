@@ -57,7 +57,7 @@ function world({ concurrent = false, delayFirstPost = false, failRereadAfterPost
   return { s, ghFor };
 }
 
-const run = (gh) => announceIfReady(gh, 9, { env: { FACTORY_REVIEWERS: 'alice' }, execute, verifyEnabled: false });
+const run = (gh) => announceIfReady(gh, 9, { env: { FACTORY_REVIEWERS: 'alice', FACTORY_BOT_LOGIN: 'bot' }, execute, verifyEnabled: false });
 const markers = (s, sha) => s.comments.filter((c) => c.body.includes(readyMarker(sha)));
 
 test('two concurrent checks for one PR and SHA leave one ready comment and request reviewers once', async () => {

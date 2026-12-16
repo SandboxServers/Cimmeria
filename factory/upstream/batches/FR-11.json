@@ -32,7 +32,13 @@
           "to": "ci",
           "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
         }
-      ]
+      ],
+      "local": [
+        "L9"
+      ],
+      "localWhy": {
+        "L9": "fake comments are the factory bot's, so env names FACTORY_BOT_LOGIN (FR-36)"
+      }
     },
     "factory/tests/review-threads.test.mjs": {
       "replace": [
@@ -55,7 +61,13 @@
           "to": "ci",
           "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
         }
-      ]
+      ],
+      "local": [
+        "L7"
+      ],
+      "localWhy": {
+        "L7": "bot-authored markers only; readiness needs path evidence (FR-36)"
+      }
     },
     "factory/tests/dependency.test.mjs": {
       "replace": [
@@ -103,7 +115,7 @@
     },
     "factory/lib/ready.mjs": {
       "source": "97ab88fa15d49004e5cb33b4ab834295a4124ca16a4e0324a4a26222e229214a",
-      "dest": "dc2bc5de7c961f5bc679b6727e2fe405355948798b6e28d84995c40d969ef05d",
+      "dest": "2aa123652c8c94433f54d69be8eb0faf83b2b26631ff6d5d752bba97a5ab9abd",
       "base": "dc2bc5de7c961f5bc679b6727e2fe405355948798b6e28d84995c40d969ef05d"
     },
     "factory/lib/verify-gh.mjs": {
@@ -128,7 +140,7 @@
     },
     "factory/tests/ready-dedupe.test.mjs": {
       "source": "50674a341dd799c20cc6887b13404253024eb882c3c62c6b2f0221f1fbe5090f",
-      "dest": "ce01cfd334f6c5cf728441174fa09620cb231fa4404404ac826d211e5a3f656f",
+      "dest": "86b56b2f3f8054d65183f76cd8f069ea23ca0b30b834750f7a08856f56bd5fc5",
       "base": "ce01cfd334f6c5cf728441174fa09620cb231fa4404404ac826d211e5a3f656f"
     },
     "factory/tests/review-threads.test.mjs": {
