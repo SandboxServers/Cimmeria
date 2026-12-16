@@ -171,5 +171,17 @@ test('a label change in another body shape is still checked', async () => {
   await rejects(g.req('POST', '/repos/{repo}/issues/12/labels', ['factory:opt-in']), 'LABEL_NOT_ALLOWED');
   await rejects(g.req('POST', '/repos/{repo}/issues/12/labels', { labels: 'factory:opt-in' }), 'LABEL_NOT_ALLOWED');
   await rejects(g.req('DELETE', '/repos/{repo}/issues/12/labels/%E0%A4%A'), 'LABEL_NOT_ALLOWED');
+  // A bare string, an object with a name, and an extra key beside labels are body shapes GitHub accepts.
+  await rejects(g.req('POST', '/repos/{repo}/issues/12/labels', 'factory:opt-in'), 'LABEL_NOT_ALLOWED');
+  await rejects(g.req('POST', '/repos/{repo}/issues/12/labels', { name: 'factory:opt-in' }), 'LABEL_NOT_ALLOWED');
+  await rejects(g.req('POST', '/repos/{repo}/issues/12/labels', { labels: ['kind:bug'], name: 'factory:opt-in' }), 'LABEL_NOT_ALLOWED');
   assert.equal(gh.calls.length, 0);
+});
+
+test('an addLabels body of an allowed label in the array or labels form still forwards', async () => {
+  const gh = mkGh();
+  const g = guard(gh, pol('triage'), { subject: { number: 12 } });
+  await g.req('POST', '/repos/{repo}/issues/12/labels', ['kind:bug']);
+  await g.req('POST', '/repos/{repo}/issues/12/labels', { labels: ['kind:bug'] });
+  assert.equal(gh.calls.length, 2);
 });

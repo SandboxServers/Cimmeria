@@ -67,6 +67,27 @@ test('a PR answers on /issues/{n} with pull_request set', async () => {
   assert.equal((await gh.paged('/repos/{repo}/issues/5/comments'))[0].body, 'pr talk');
 });
 
+test('a comment or label on a PR, written through /issues/{n}, is edited, deleted and removed like an issue', async () => {
+  const s = state();
+  s.pulls = { 5: { title: 'PR', head: { ref: 'b' }, comments: [{ id: 7, user: { login: 'u' }, body: 'a' }], labels: ['x'] } };
+  const gh = createFakeGitHub(s);
+  await gh.req('PATCH', '/repos/{repo}/issues/comments/7', { body: 'b' });
+  assert.equal((await gh.paged('/repos/{repo}/issues/5/comments'))[0].body, 'b');
+  await gh.req('DELETE', '/repos/{repo}/issues/comments/7');
+  assert.deepEqual(await gh.paged('/repos/{repo}/issues/5/comments'), []);
+  assert.deepEqual(await gh.req('DELETE', '/repos/{repo}/issues/5/labels/x'), []);
+});
+
+test('gql logs a mutation as a write wherever the keyword sits', async () => {
+  const s = state();
+  s.gql = [{ match: 'mutation', data: {} }];
+  const gh = createFakeGitHub(s);
+  const reads = gh.log.reads.length;
+  await gh.gql(',mutation { x }');
+  assert.equal(gh.log.writes.length, 1);
+  assert.equal(gh.log.reads.length, reads);
+});
+
 test('a comment the fake applies is the factory bot, and a write to a missing number is a 404', async () => {
   process.env.FACTORY_BOT_LOGIN = 'fac-bot';
   const gh = createFakeGitHub(state());

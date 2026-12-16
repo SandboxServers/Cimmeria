@@ -82,6 +82,10 @@ export function guard(gh, policy, { subject = null, onWrite = () => {} } = {}) {
     } else if (!hit?.subject && ['comment', 'addLabels', 'removeLabel'].includes(op)) {
       throw deny('OP_NOT_ALLOWED', `${op} has no subject number`);
     }
+    // addLabels takes a raw array or { labels: [...] } only; any other shape would carry an unchecked label.
+    if (op === 'addLabels' && !Array.isArray(body) && (!Array.isArray(body?.labels) || Object.keys(body).some((k) => k !== 'labels'))) {
+      throw deny('LABEL_NOT_ALLOWED', 'addLabels body must be an array or { labels: [...] }');
+    }
     // GitHub also takes a raw array body for addLabels, so the array form is checked too.
     if (body?.labels !== undefined && !Array.isArray(body.labels)) throw deny('LABEL_NOT_ALLOWED', 'labels must be an array');
     const labels = Array.isArray(body) ? [...body] : [...(body?.labels ?? [])];

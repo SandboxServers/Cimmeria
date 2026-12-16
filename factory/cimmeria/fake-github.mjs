@@ -85,11 +85,11 @@ export function createFakeGitHub(input = {}) {
       return c;
     }
     if (method === 'PATCH' && (m = /^\/issues\/comments\/(\d+)$/.exec(p))) {
-      for (const i of Object.values(state.issues)) for (const c of i.comments ?? []) if (c.id === Number(m[1])) c.body = body?.body ?? c.body;
+      for (const i of [...Object.values(state.issues), ...Object.values(state.pulls)]) for (const c of i.comments ?? []) if (c.id === Number(m[1])) c.body = body?.body ?? c.body;
       return { id: Number(m[1]), body: body?.body };
     }
     if (method === 'DELETE' && (m = /^\/issues\/comments\/(\d+)$/.exec(p))) {
-      for (const i of Object.values(state.issues)) i.comments = (i.comments ?? []).filter((c) => c.id !== Number(m[1]));
+      for (const i of [...Object.values(state.issues), ...Object.values(state.pulls)]) i.comments = (i.comments ?? []).filter((c) => c.id !== Number(m[1]));
       return null;
     }
     if (method === 'POST' && (m = /^\/issues\/(\d+)\/labels$/.exec(p))) {
@@ -100,7 +100,7 @@ export function createFakeGitHub(input = {}) {
       return issue.labels.map(labelObj);
     }
     if (method === 'DELETE' && (m = /^\/issues\/(\d+)\/labels\/([^/]+)$/.exec(p))) {
-      const issue = state.issues[m[1]];
+      const issue = issueOf(m[1]);
       const name = decodeURIComponent(m[2]);
       if (!issue || !(issue.labels ?? []).some((l) => labelName(l) === name)) throw new Error(`DELETE ${path} -> 404: Label does not exist`);
       issue.labels = issue.labels.filter((l) => labelName(l) !== name);
@@ -134,7 +134,7 @@ export function createFakeGitHub(input = {}) {
     const q = String(query);
     const entry = (state.gql ?? []).find((g) => (g.match instanceof RegExp ? g.match.test(q) : q.includes(g.match)));
     if (!entry) throw new FakeGitHubMiss(`gql ${q.slice(0, 60).replace(/\s+/g, ' ')}`);
-    if (/^\s*mutation\b/.test(q)) log.writes.push({ method: 'POST', path: '/graphql', body: { query: q, variables } });
+    if (/\b(?:mutation|subscription)\b/.test(q)) log.writes.push({ method: 'POST', path: '/graphql', body: { query: q, variables } });
     else log.reads.push('gql');
     return entry.data;
   }
