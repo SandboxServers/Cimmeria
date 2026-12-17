@@ -4,7 +4,7 @@ import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { formatClaim, parseClaim, claimsIn, deriveState, blocksAdmission, expiry, ownClaimWrite } from '../../cimmeria/claim.mjs';
+import { formatClaim, parseClaim, claimsIn, deriveState, blocksAdmission, expiry, ownClaimWrite, completedBody, withheldBody } from '../../cimmeria/claim.mjs';
 
 const policy = JSON.parse(readFileSync(fileURLToPath(new URL('../../cimmeria/policy.json', import.meta.url)), 'utf8'));
 const BOT = 'cimmeria-factory[bot]';
@@ -96,4 +96,21 @@ test('N4 ownClaimWrite: true only for an updateComment on the own claim id', () 
   assert.equal(ownClaimWrite(subject, 'addLabels', '/repos/o/r/issues/comments/42'), false);
   assert.equal(ownClaimWrite({ claim: { id: 0 } }, 'updateComment', '/repos/o/r/issues/comments/0'), false);
   assert.equal(ownClaimWrite({}, 'updateComment', '/repos/o/r/issues/comments/42'), false);
+});
+
+test('FR-33.4 completedBody and withheldBody: the claim moves to its terminal state and keeps its generation', () => {
+  const subject = { generation: { id: GEN }, claim: { id: 1000, attempt: 2 }, approval: { inputHash: '0123456789abcdef' } };
+  const done = completedBody(subject, 'triage', policy, 'Triage text\n<!-- cimmeria-factory:hop=triage agent=triage -->');
+  assert.ok(done.startsWith('Triage text\n<!-- cimmeria-factory:hop=triage agent=triage -->\n'));
+  assert.equal(parseClaim(done).state, 'completed');
+  assert.equal(parseClaim(done).gen, GEN);
+  assert.equal(parseClaim(done).attempt, 2);
+  const duplicate = completedBody(subject, 'triage', policy, 'already published');
+  assert.ok(duplicate.startsWith('already published\n'));
+  assert.equal(parseClaim(duplicate).state, 'completed');
+  const held = withheldBody(subject, 'triage', policy, 'UNSUPPORTED_KIND');
+  assert.ok(held.startsWith('Factory execution withheld: UNSUPPORTED_KIND.\n'));
+  assert.equal(parseClaim(held).state, 'withheld');
+  assert.equal(parseClaim(held).gen, GEN);
+  assert.equal(deriveState([{ id: 1000, ...parseClaim(held) }]).owner, null);
 });
