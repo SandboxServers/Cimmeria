@@ -11,6 +11,10 @@ import { fileURLToPath } from 'node:url';
 import { startFakeServer } from './fake-server.mjs';
 import { runTrace } from '../../cimmeria/trace.mjs';
 import { approvalRecord, checkApproval } from '../../cimmeria/approval.mjs';
+import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
+import { approvalState } from '../../cimmeria/lifecycle.mjs';
+import { liveCheck } from '../../cimmeria/pipeline.mjs';
+import { loadPolicy } from '../../cimmeria/policy.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const FIX = join(ROOT, 'factory/tests/fixtures/cimmeria');
@@ -150,6 +154,16 @@ test('N5 body changed after routing: STALE_APPROVAL at publication', async () =>
   assert.equal(t.summary.forwarded, 0);
 });
 
+test('N5 closed after routing: STALE_APPROVAL at publication', async () => {
+  const t = await runTrace(load('closed-after-route'));
+  const apply = applyStep(t);
+  console.log(`N5 closed after route forwarded=${t.summary.forwarded} apply_writes=${apply.writes.length}`);
+  assert.equal(apply.error.code, 'STALE_APPROVAL');
+  assert.match(apply.error.reason, /issue is closed/);
+  assert.equal(apply.writes.length, 0, 'a closed issue publishes nothing');
+  assert.equal(t.summary.forwarded, 0);
+});
+
 test('N5 approver lost the role: UNAUTHORIZED_APPROVAL at publication', async () => {
   const t = await runTrace(load('approver-demoted'));
   const apply = applyStep(t);
@@ -166,6 +180,15 @@ test('N5 policy changed after approval: STALE_APPROVAL', () => {
   const issue = { state: 'open', body: 'Combat ability cooldown does not reset.' };
   const r = checkApproval({ ...record, policyVersion: '0'.repeat(16) }, { issue, generation: 1, current: 1, policy, approverHolds: true });
   assert.deepEqual(r, { code: 'STALE_APPROVAL', reason: 'policy changed since approval' });
+});
+
+test('N5 policy changed after approval: the live check refuses the write', async () => {
+  const policy = loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT });
+  const fake = createFakeGitHub(freshState());
+  const st = await approvalState(fake, 12, policy);
+  const approval = { ...approvalRecord(st.issue, 'triage', policy), policyVersion: '0'.repeat(16) };
+  const subject = { type: 'issue', number: 12, generation: { id: st.generation.id }, approval };
+  assert.deepEqual(await liveCheck(fake, subject, policy)({ op: 'comment' }), { code: 'STALE_APPROVAL', reason: 'policy changed since approval' });
 });
 
 test('N5 write outside the approved scope is refused', () => {

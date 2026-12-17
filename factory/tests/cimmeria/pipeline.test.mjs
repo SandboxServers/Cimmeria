@@ -258,8 +258,11 @@ test('a subject without an approval generation is refused STALE_APPROVAL', async
   // No opt-in event at all: the live generation is null too, so only the explicit check stops the fail-open match.
   const { fake } = recorderOver();
   fake.state.issues[12].events = [];
-  const verdict = await liveCheck(fake, { type: 'issue', number: 12 }, loadPolicy(TRIAGE_ENV))({ op: 'comment' });
+  const policy = loadPolicy(TRIAGE_ENV);
+  const approval = approvalRecord((await approvalState(fake, 12, policy)).issue, 'triage', policy);
+  const verdict = await liveCheck(fake, { type: 'issue', number: 12, approval }, policy)({ op: 'comment' });
   assert.equal(verdict.code, 'STALE_APPROVAL');
+  assert.match(verdict.reason, /no approval generation on the subject/);
 });
 
 // FR-33.2 ruling (D1): the payload label rule is a triage and shadow budget rule; pilot label routing (needs-spec,
