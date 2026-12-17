@@ -1,30 +1,28 @@
 # factory-replacement: resume card
 
-> **Type:** Reference · **Audience:** The orchestrator resuming this campaign · **Updated:** 2026-12-16
-> **Companions:** [ledger](README.md), [work packets](work-packets.md), [waves 2-4, 5c, 5d](packets-w2-w5.md), [wave 5a](packets-w5a.md), [wave 5b and review-2 passes](packets-w5b.md), [first review](worknotes/astra-review.md), [second review ruling](worknotes/astra-review-2.md)
+> **Type:** Reference · **Audience:** The orchestrator, or the owner, resuming this campaign · **Updated:** 2026-12-17
+> **Companions:** [ledger](README.md), [close-out PR body draft](pr-body.md), [#2351 note](worknotes/issue-2351-note.md), [sign-off](worknotes/signoff.md), [skips](worknotes/signoff-skips.md), [first review](worknotes/astra-review.md), [second review ruling](worknotes/astra-review-2.md)
+>
+> The old [event-factory resume card](../event-factory/RESUME.md) is historical; nothing is dispatched from it.
 
-**State (2026-12-16):** W1 to W5b integrated, FR-36 included; `factory-replacement/fr-main` tip `cc07d392d` (rollback SHA 9a02a36). The second independent review (read at `358ba01cd`; source and probes not supplied) is folded in as reopened passes FR-38.2, FR-33.2, FR-34.2, FR-41.2, FR-33.3, FR-33.4, FR-33.5 with contracts C18 to C20; no new packet. Suite at `cc07d392d` on Node 22.23.2: 1,593 tests, 1,501 pass, 92 skip, 0 fail, 0 todo. Ops bases worktrees with `mk-worktree.ps1`; the coder's first command is `git merge --ff-only <fr-main tip>`.
+**State (2026-12-17): R1 complete, awaiting owner.** Every packet is merged. `factory-replacement/fr-main` is at `8a1b7aaa3999083c95e0ad9677b74c12cecfbdfc`, pushed as a branch only: no PR, nothing merged to `main`. Rollback SHA `9a02a3691335915716bf019af0dd923fab144376`. The campaign review (pass 3) said ship. FR-26 (this close-out) is the last packet.
 
-**Start here:**
+**Tested:** the offline engine port, 26 dry-run fixture traces and 1,739 tests. On Windows with Node 22.22.0: 1,647 pass, 0 fail, 92 skip (R3 48, HOST 18, L4 13, Skid-only 9, L1 4), 0 todo.
 
-1. Campaign-packet § 0: check that no peer runs this campaign.
-2. FR-36: send [worknotes/FR-36.md](worknotes/FR-36.md) to a packet-coder as a fix pass on the FR-36 branch, then the review; merge; W5b wave review. If FR-36 already merged, the addendum is step 0 of FR-34.2.
-3. W5c: FR-38.2 and FR-40 in parallel (merge in that order); then FR-33.2; then FR-34.2; then FR-41.2; then FR-33.3. Wave review.
-4. W5d: FR-33.4; then FR-33.5; then FR-24, FR-23, FR-35 in parallel (merge in that order); then FR-25. Wave review.
-5. FR-39 on the reviewed tip; campaign review with the [amended brief](packets-w2-w5.md#wave-5c-and-5d-review-2-passes-rejection-cases-reference-scan-capabilities-skips-docs-12-packets) (item 3 checks every review-2 row's tests and revert proofs); FR-26. Re-run FR-39 if the review's fixes change code.
-6. Every brief pastes the W5 rules 1-13 ([packets-w5a.md](packets-w5a.md#w5-rules-every-w5a-w5b-and-w5c-packet-the-packet-carries-these-claudemd-is-not-read)); review-2 passes also paste the four review-2 rules and their contract (C18, C19 or C20) from [packets-w5b.md](packets-w5b.md#review-2-passes-w5c-and-w5d). Give the donor's absolute path (`_donor\skid-patrol-2219`), the `fr-main` tip and the attribution lines.
-7. If Astra's probe files arrive, a packet-reviewer runs them against the tip as a cross-check; our named tests stay the acceptance.
+**Never run:** the 18 `HOST` cases (first run on Linux CI, which expects 74 skips); any live GitHub or model call; Actions wiring; the GitHub App. The pilot is disabled. Activation is owner-only.
+
+**Nothing to dispatch.** The work left is the owner's, listed in [pr-body.md](pr-body.md#owner-only-actions-pending):
+
+1. D-FR15: push policy and the campaign PR (blocks shipping, with D-FR24).
+2. D-FR16: close #2351 (the draft comment is in [worknotes/issue-2351-note.md](worknotes/issue-2351-note.md)).
+3. D-FR17 and D-FR24: licence and `NOTICE.md` text (written rights-holder permission).
+4. D-FR18: the App and the bot login. D-FR19: opt-in label, approver roles, first live mode. D-FR20: required check. D-FR28 and D-FR29: reapproval and budget values.
+
+**Next campaign (not started):** R2 roles and plugin; R3 Actions wiring and the App (entry conditions in the [ledger](README.md#findings-and-hazards)); R4 pilot; R5 expand. Start it with the `architect` agent.
 
 **Hazards:**
 
-- No push, no PR, no GitHub settings, no secrets, no live workflows. Activation is owner-only.
-- Never write a real login, token or IP. T7 rewrites donor logins by hash; FR-24 scans for them.
-- Ported files change only through `factory/upstream/sync.mjs`; unrecorded edits fail the parity test. FR-40, FR-33.2, FR-41.2, FR-33.3 and FR-33.5 all record L4 hashes in `FR-15.json`: keep them serial.
-- Goldens change only where a packet names the diff; any other diff is `blocked`.
-- A pass over its request budget returns `blocked` with counts; never drop a safeguard to fit.
-- `factory/**`, `.github/**` LF; `docs/**` CRLF. No cargo; node runs directly; Python through the lane.
-- Never `git worktree prune`; retire each packet worktree once merged into `fr-main`.
-
-**Open decisions (BlockedDecision):** D-FR15 push and campaign PR; D-FR16 close #2351; D-FR18 App and bot login; D-FR19 opt-in label, approver roles, first live mode; D-FR21 queue trust; D-FR22 origins; D-FR23 required-check design; D-FR24 licence basis; D-FR25 vocabulary and lifecycle; D-FR26 pause source; D-FR27 path policy; D-FR28 reapproval policy; D-FR29 API budgets and claim TTL. D-FR15 and D-FR24 block shipping; none blocks coding.
-
-**Next ledger update:** at the W5b boundary (after FR-36).
+- No push, no PR, no GitHub settings, no secrets, no live workflows without the owner.
+- Never write a real login, token or IP; FR-24 scans for them.
+- Ported files change only through `factory/upstream/sync.mjs`.
+- `factory/**` and `.github/**` are LF; `docs/**` is CRLF. Never `git worktree prune`.

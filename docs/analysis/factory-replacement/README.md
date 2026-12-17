@@ -1,6 +1,6 @@
 # factory-replacement: ledger
 
-> **Type:** Reference · **Audience:** The orchestrator and reviewers of this campaign · **Updated:** 2026-12-16
+> **Type:** Reference · **Audience:** The orchestrator and reviewers of this campaign · **Updated:** 2026-12-17
 > **Companions:** [work packets](work-packets.md) (rules, contract, wave 1), [packets, waves 2-4, 5c and 5d, close-out](packets-w2-w5.md), [wave 5a](packets-w5a.md), [wave 5b and review-2 passes](packets-w5b.md), [review reconciliation](worknotes/astra-review.md), [second review ruling](worknotes/astra-review-2.md), [resume card](RESUME.md), [recon](worknotes/recon.md)
 
 ## Purpose
@@ -15,12 +15,12 @@ R2 (roles and plugin), R3 (Actions wiring and the App), R4 (pilot) and R5 (expan
 
 **Authority:** local commits only. No push, no PR, no GitHub settings, no secrets, no live workflows, no closing #2351. Activation stays owner-only.
 
-## Facts (2026-12-16)
+## Facts (2026-12-17)
 
 | Fact | Value |
 |---|---|
 | Planning base and rollback SHA | `origin/main` 9a02a3691335915716bf019af0dd923fab144376 (the local `main` is stale; never base on it) |
-| Integration branch | `factory-replacement/fr-main` (worktree `fr-main`), at `cc07d392d` (W1 to W5b merged, FR-36 included with its [addendum](worknotes/FR-36.md)) |
+| Integration branch | `factory-replacement/fr-main` (worktree `fr-main`), at `8a1b7aaa3999083c95e0ad9677b74c12cecfbdfc`, pushed as a branch only (W1 to W5d, FR-39 and the campaign-review fixes merged; no PR, nothing on `main`) |
 | Independent review | Read `b30552860` on Linux, Node 24.24.0: 1,446 tests, 1,390 pass, 56 skip, 0 fail. Every finding is reconciled in [worknotes/astra-review.md](worknotes/astra-review.md); waves 5a and 5b and the amended 5c carry them. |
 | Second independent review | Read `358ba01cd` (after FR-31). Its source file and offline probes were not supplied to the architect; the findings N1 to N6 come from the orchestrator's summary and are ruled in [worknotes/astra-review-2.md](worknotes/astra-review-2.md). At `cc07d392d` on Node 22.23.2: 1,593 tests, 1,501 pass, 92 skip, 0 fail, 0 todo (P7 closed by FR-36). Measured: 32 GitHub requests per triage at `358ba01cd`. |
 | Donor | `SandboxServers/skid-patrol-2219` at pin 7979a4e6c2a24cd5428da8cf5432efb86d8fa724. The local clone is `_donor\skid-patrol-2219`, a sibling of the Cimmeria checkout; donor `main` is 4 commits ahead. Never modify it. The pinned donor has no API or rate-limit telemetry, so the request meter is Cimmeria-owned (FR-33.2). |
@@ -124,22 +124,57 @@ Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (
 | FR-42 | 5b | COMMANDS matrix with separate stubs; tokenless agent env | rust-gameserver-dev | Integrated |
 | FR-34 | 5b | Label vocabulary and the atomic gate | packet-coder | Integrated |
 | FR-36 | 5b | Path policy and readiness evidence (L7), plus the `scopeFor` addendum | rust-gameserver-dev | Integrated at `cc07d392d` ([addendum](worknotes/FR-36.md) applied); W5b wave review pass 1 fix N1 and N2 |
-| FR-38.2 | 5c | Gate refuses a required-but-skipped `factory` job; renames classified by both names (N6) | packet-coder | BlockedDependency (W5b wave review) |
-| FR-40 | 5c | Capabilities and failure kinds | packet-coder | BlockedDependency (W5b wave review) |
-| FR-33.2 | 5c | Request budget, meter, one live check per operation (N1) | rust-gameserver-dev | BlockedDependency (FR-40) |
-| FR-34.2 | 5c | Approval validity: closed, edited, demoted, policy changed (N5) | rust-gameserver-dev | BlockedDependency (FR-33.2, FR-36) |
-| FR-41.2 | 5c | Pause and approval rechecked before the model; rate-limit stop (N2) | rust-gameserver-dev | BlockedDependency (FR-34.2) |
-| FR-33.3 | 5c | Execution claim per approval generation (N3) | rust-gameserver-dev | BlockedDependency (FR-41.2) |
-| FR-33.4 | 5d | Labels first, completion marker last (N4) | rust-gameserver-dev | BlockedDependency (W5c wave review) |
-| FR-33.5 | 5d | Recovery from an interrupted publication; failure injection (N4) | rust-gameserver-dev | BlockedDependency (FR-33.4) |
-| FR-24 | 5d | Reference scan (amended: origin, auth, seam, trigger, clock-seam rules) | packet-coder | BlockedDependency (FR-33.5) |
-| FR-23 | 5d | Rejection fixtures for every policy code (amended: 18 codes, 22 rows) | packet-coder | BlockedDependency (FR-33.5) |
-| FR-35 | 5d | Skip registry, internal L4 tests, prompt golden, todo 0, review-2 index | packet-coder | BlockedDependency (FR-33.5) |
-| FR-25 | 5d | Factory docs (amended: claim, order, recovery, budgets, approval record) | documentation-writer | BlockedDependency (FR-23, FR-24, FR-35) |
-| FR-39 | sign-off | Pinned-Node sign-off run, with request counts and failure injection | packet-coder | BlockedDependency (W5d wave review) |
-| FR-26 | close | Close-out, #2351 note and PR body drafts (amended) | documentation-writer | BlockedDependency (campaign review, FR-39) |
+| FR-38.2 | 5c | Gate refuses a required-but-skipped `factory` job; renames classified by both names (N6) | packet-coder | Integrated (merge 6283bfd22) |
+| FR-40 | 5c | Capabilities and failure kinds | packet-coder | Integrated (merge 5a9eb095b) |
+| FR-33.2 | 5c | Request budget, meter, one live check per operation (N1) | rust-gameserver-dev | Integrated (merge a9d86448a) |
+| FR-34.2 | 5c | Approval validity: closed, edited, demoted, policy changed (N5) | rust-gameserver-dev | Integrated (merge 55d114bb5) |
+| FR-41.2 | 5c | Pause and approval rechecked before the model; rate-limit stop (N2) | rust-gameserver-dev | Integrated (merge c06c8e43e) |
+| FR-33.3 | 5c | Execution claim per approval generation (N3) | rust-gameserver-dev | Integrated (merge 094046633) |
+| FR-33.4 | 5d | Labels first, completion marker last (N4) | rust-gameserver-dev | Integrated (merge a08d5ec90) |
+| FR-33.5 | 5d | Recovery from an interrupted publication; failure injection (N4) | rust-gameserver-dev | Integrated (merge 483d4dc89) |
+| FR-24 | 5d | Reference scan (amended: origin, auth, seam, trigger, clock-seam rules) | packet-coder | Integrated (merge 3bb4ae3e3) |
+| FR-23 | 5d | Rejection fixtures for every policy code (amended: 18 codes, 22 rows) | packet-coder | Integrated (merge c71caf92b) |
+| FR-35 | 5d | Skip registry, internal L4 tests, prompt golden, todo 0, review-2 index | packet-coder | Integrated (merge 2ef0bae73) |
+| FR-25 | 5d | Factory docs (amended: claim, order, recovery, budgets, approval record) | documentation-writer | Integrated (merge 43c35aef3) |
+| FR-39 | sign-off | Pinned-Node sign-off run, with request counts and failure injection | packet-coder | Integrated (merge 6f5aec90d) |
+| FR-26 | close | Close-out, #2351 note and PR body drafts (amended) | documentation-writer | Done in this slice |
 
-**Wave delivery:** every wave integrates on `fr-main` (no per-packet PRs); the campaign ships as one PR (D-FR13, D-FR15). Wave reviews after FR-31 (W5a, done), FR-36 (W5b), FR-33.3 (W5c) and FR-25 (W5d); then FR-39 on the reviewed tip; then the campaign review with the [amended brief](packets-w2-w5.md#wave-5c-and-5d-review-2-passes-rejection-cases-reference-scan-capabilities-skips-docs-12-packets); then FR-26. Merge orders are in that section.
+**Wave delivery:** every wave integrates on `fr-main` (no per-packet PRs); the campaign ships as one PR (D-FR13, D-FR15). Wave reviews ran after FR-31 (W5a), FR-36 (W5b), FR-33.3 (W5c) and FR-25 (W5d); FR-39 then ran on the reviewed tip, and the campaign review (pass 3: ship) used the [amended brief](packets-w2-w5.md#wave-5c-and-5d-review-2-passes-rejection-cases-reference-scan-capabilities-skips-docs-12-packets); FR-26 closed the campaign. Merge orders are in that section.
+
+## Final state (2026-12-17): R1 complete, awaiting owner
+
+| Item | Value |
+|---|---|
+| `fr-main` tip | `8a1b7aaa3999083c95e0ad9677b74c12cecfbdfc` (branch pushed; no PR, no merge to `main`) |
+| Rollback SHA | `9a02a3691335915716bf019af0dd923fab144376` |
+| Campaign review | Pass 3: ship. Its fixes merged as `8a1b7aaa3` (`campaign-fix`) |
+| Sign-off run | Windows 11, Node 22.22.0 (checksum-verified), at `7634c7849`: 1,739 tests, 1,647 pass, 0 fail, 92 skip, 0 todo; evidence in [worknotes/signoff.md](worknotes/signoff.md) |
+| Not run | Linux (the 18 `HOST` cases), any live GitHub or model call, Actions wiring, the GitHub App. The pilot is disabled (`pilot.enabled` false). Activation is owner-only |
+
+**Skips by reason** (`factory/upstream/skip-registry.json`, win32; names in [worknotes/signoff-skips.md](worknotes/signoff-skips.md)). Linux expects `HOST` 0: 74 skips and 1,665 passes.
+
+| Prefix | Count | Owner | Release condition |
+|---|---|---|---|
+| R3 | 48 | R3 campaign | The workflow, doc or file the test reads is ported |
+| HOST | 18 | Linux CI | First run on the `factory` job in `ci` (D-FR15) |
+| L4 | 13 | R4 campaign | 5 pilot-only skips need an in-process pilot test; 8 denied-command skips keep their FR-35 internal tests |
+| Skid-only | 9 | none | Donor file or agent that Cimmeria does not carry |
+| L1 | 4 | owner | The feature is off by D-FR7 or the autofix config |
+
+**Second review (astra-review-2.md) rows, all resolved on `fr-main`:**
+
+| Row | Resolved by | Merge |
+|---|---|---|
+| N1 request budget | FR-33.2 | `a9d86448a` |
+| N2 emergency stop reaches the model | FR-41.2 (with FR-40 capabilities) | `c06c8e43e`, `5a9eb095b` |
+| N3 duplicate in-flight work | FR-33.3 | `094046633` |
+| N4 interrupted publication | FR-33.4, FR-33.5 | `a08d5ec90`, `483d4dc89` |
+| N5 approval validity | FR-34.2 | `55d114bb5` |
+| N6 CI gate and renames | FR-38.2 | `6283bfd22` |
+
+**FR-22 errata, folded in.** The first trace wrote 6 donor plan writes for a fresh triage; FR-33 cut it to 2, and FR-33.3 made it 3 with the route claim POST. The 8 L4 skips (denied commands such as `republish`) have their FR-35 internal tests. The route-decision gate lives in `commands/route.mjs`. The D2 line (a fresh triage adds 0 requests to `reads=12 writes=3`) is the budget guard for FR-33.4 and FR-33.5. D3 ("pause stops new routes only") is superseded by FR-31.
+
+**Remaining work is owner-only**, listed in [pr-body.md](pr-body.md#owner-only-actions-pending); the next campaign is R2 to R5.
 
 ## Findings and hazards
 
