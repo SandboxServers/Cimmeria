@@ -7,12 +7,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as cli from '../../cli.mjs';
 import { routeGate, runEntry } from '../../cimmeria/entry.mjs';
+import { approvalRecord } from '../../cimmeria/approval.mjs';
 import { enforceEntry, loadPolicy } from '../../cimmeria/policy.mjs';
 import { ghClient, setSubject, setTransportFactory } from '../../commands/shared.mjs';
 import POLICY_JSON from '../../cimmeria/policy.json' with { type: 'json' };
 
 const OPT_IN_EVENTS = [{ event: 'labeled', id: 101, label: { name: 'factory:opt-in' }, created_at: '2026-12-01T00:00:00Z', actor: { login: 'fixture-maintainer' } }];
 const TRIAGE = { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' };
+// The stub reads: the opt-in label for the issue, and an admin role for the approver's permission lookup (FR-34.2).
+const grantRead = (p) => (/\/permission$/.test(p) ? { role_name: 'admin' } : { labels: [{ name: 'factory:opt-in' }] });
+// The approval record route stamps for this stub issue (no body), under the triage policy.
+const stampedApproval = () => approvalRecord({}, 'triage', loadPolicy(TRIAGE));
 const LOCAL = ['trace', 'scope', 'escape', 'infra'];
 const PILOT_ONLY = ['decompose', 'checkpoint', 'checkpoint-pointer', 'bundle', 'dispatch', 'labels', 'scorecard', 'ready', 'reconcile'];
 const GATED = ['route', 'run', 'apply', 'finalize', 'finish'];
@@ -142,7 +147,7 @@ test('a triage-class command binds the guard to its wake\'s subject', async () =
   // The live check (FR-31) reads the opt-in label and the event log before a write: reads answer, writes are recorded.
   const raw = {
     repo: 'fixture-owner/fixture-repo',
-    req: async (m, p) => { if (m === 'GET') return { labels: [{ name: 'factory:opt-in' }] }; sent.push([m, p]); return {}; },
+    req: async (m, p) => { if (m === 'GET') return grantRead(p); sent.push([m, p]); return {}; },
     paged: async () => OPT_IN_EVENTS,
   };
   let ran = false;
@@ -156,7 +161,7 @@ test('a triage-class command binds the guard to its wake\'s subject', async () =
     await assert.rejects(gh.req('POST', '/repos/fixture-owner/fixture-repo/issues/92/comments', { body: 'x' }));
   };
   try {
-    const wake = JSON.stringify({ agent: 'triage', subject: { type: 'issue', number: 91, generation: { id: 101 } } });
+    const wake = JSON.stringify({ agent: 'triage', subject: { type: 'issue', number: 91, generation: { id: 101 }, approval: stampedApproval() } });
     await runEntry('finalize', cmd, { wake }, TRIAGE);
     assert.equal(ran, true);
     assert.deepEqual(sent, [['POST', '/repos/fixture-owner/fixture-repo/issues/91/comments']]);
@@ -189,7 +194,7 @@ test('a triage client re-checks the live state before every write', async () => 
       if (m === 'GET') {
         if (/actions\/variables\/FACTORY_PAUSED/.test(p) && paused) return { value: '1' };
         if (/actions\/variables/.test(p)) throw new Error(`GET ${p} -> 404: Not Found`);
-        return { labels: [{ name: 'factory:opt-in' }] };
+        return grantRead(p);
       }
       sent.push([m, p]);
       return {};
@@ -198,7 +203,7 @@ test('a triage client re-checks the live state before every write', async () => 
   };
   Object.assign(process.env, TRIAGE);
   setTransportFactory(() => raw);
-  setSubject({ type: 'issue', number: 91, generation: { id: 101 } });
+  setSubject({ type: 'issue', number: 91, generation: { id: 101 }, approval: stampedApproval() });
   try {
     const gh = ghClient();
     await gh.req('POST', '/repos/fixture-owner/fixture-repo/issues/91/comments', { body: 'x' });

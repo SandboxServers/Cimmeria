@@ -3,6 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { approvalRecord } from '../../cimmeria/approval.mjs';
 import { admit, checkPaths, CODES, enforceEntry, filterWake, gateDecision, gateEffects, loadPolicy, MODES, PolicyRejection } from '../../cimmeria/policy.mjs';
 
 const pol = (env = {}) => loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'fac-bot', ...env });
@@ -45,7 +46,7 @@ test('MODE_OFF makes no gh call', async () => {
 test('admit: happy path and each rejection', async () => {
   const r = await admit(ev(), pol(), gh());
   assert.equal(r.ok, true);
-  assert.deepEqual(r.subject, { type: 'issue', number: 7, generation: { id: undefined, createdAt: '2026-01-01T00:00:00Z', actor: 'boss' } });
+  assert.deepEqual(r.subject, { type: 'issue', number: 7, generation: { id: undefined, createdAt: '2026-01-01T00:00:00Z', actor: 'boss' }, approval: approvalRecord(issue(), 'triage', pol()) });
   assert.equal(r.input.payload.action, 'opened');
   // The opt-in labeled event is normalised to opened for the donor route (C9 routeInput).
   const labeledOk = await admit(ev({ action: 'labeled', label: { name: 'factory:opt-in' } }), pol(), gh());

@@ -187,6 +187,12 @@ export function applyMutation(state, m) {
     else state.variables[m.name] = m.value;
     return;
   }
+  // FR-34.2: an approver's repo permission, and an issue's open or closed state, as the live reads see them.
+  if (m.op === 'permission') {
+    state.permissions ??= {};
+    state.permissions[m.login] = m.permission;
+    return;
+  }
   const issue = state.issues?.[m.issue];
   if (!issue) throw new Error(`applyMutation: no issue ${m.issue}`);
   if (m.op === 'label') {
@@ -198,6 +204,8 @@ export function applyMutation(state, m) {
     (issue.events ??= []).push({ event: 'unlabeled', label: { name: m.name }, actor: { login: m.actor } });
   } else if (m.op === 'body') {
     issue.body = m.body;
+  } else if (m.op === 'state') {
+    issue.state = m.value;
   } else if (m.op === 'comment') {
     (issue.comments ??= []).push({ id: nextCommentId(state), user: { login: m.login, type: m.type }, body: m.body });
   } else {

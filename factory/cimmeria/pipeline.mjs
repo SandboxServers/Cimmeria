@@ -3,8 +3,9 @@
 // same way. The live check runs before each forwarded write, reading current state, and fails closed.
 
 import { execute } from '../lib/github.mjs';
-import { gateEffects } from './policy.mjs';
+import { gateEffects, approverOk } from './policy.mjs';
 import { approvalState } from './lifecycle.mjs';
+import { checkApproval } from './approval.mjs';
 import { converge } from './converge.mjs';
 
 const PAUSE_VARIABLE = '/repos/{repo}/actions/variables/FACTORY_PAUSED';
@@ -27,27 +28,31 @@ async function pauseVerdict(gh) {
 }
 
 /**
- * approvalRead: the approval state, read once per operation. A read error is kept, not thrown, so the verdict
- * can refuse (C10 step 3) and snapshot() can leave converge to its own read.
+ * approvalRead: the approval state and whether its generation's actor still holds an approver role (C19), read
+ * once per operation. A read error is kept, not thrown, so the verdict can refuse (C10 step 3) and snapshot() can
+ * leave converge to its own read.
  */
 async function approvalRead(gh, subject, policy) {
   try {
-    return { state: await approvalState(gh, subject.number, policy) };
+    const state = await approvalState(gh, subject.number, policy);
+    return { state, approverHolds: await approverOk(state.generation?.actor, policy, gh) };
   } catch (e) {
     return { error: e };
   }
 }
 
 /**
- * approvalVerdict: the opt-in label, the approval generation the subject was admitted under, and the halt
- * label (C10 step 3), from one approvalRead. Only issue subjects carry an approval; others skip this step.
+ * approvalVerdict: the opt-in label, then checkApproval (C19: closed, generation, input, policy, approver and,
+ * for a write, its op and labels), then the halt label (C10 step 3), from one approvalRead. Only issue subjects
+ * carry an approval; others skip this step.
  */
-function approvalVerdict(subject, policy, { state, error }) {
+function approvalVerdict(subject, policy, { state, error, approverHolds }, write) {
   if (error) return reject('STALE_APPROVAL', `approval unreadable: ${String(error?.message).split('\n')[0]}`);
   if (!state.labelPresent) return reject('NOT_OPTED_IN', `issue lacks ${policy.optInLabel}`);
-  // Both missing would compare equal and fail open: a wake that carries no generation never publishes.
-  if (subject.generation?.id == null) return reject('STALE_APPROVAL', 'no approval generation on the subject');
-  if (state.generation?.id !== subject.generation?.id) return reject('STALE_APPROVAL', 'approval generation changed after route');
+  const refused = checkApproval(subject.approval, {
+    issue: state.issue, generation: subject.generation?.id, current: state.generation?.id, policy, approverHolds,
+  }, write);
+  if (refused) return refused;
   const labels = (state.issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name));
   if (labels.includes(HALTED_LABEL)) return reject('PAUSED', `issue carries ${HALTED_LABEL}`);
   return null;
@@ -65,11 +70,11 @@ export function liveCheck(gh, subject, policy) {
     pending ??= approvalRead(gh, subject, policy);
     return pending;
   };
-  const check = async () => {
+  const check = async (write = null) => {
     const paused = await pauseVerdict(gh);
     if (paused) return paused;
     const read = approval();
-    return read ? approvalVerdict(subject, policy, await read) : null;
+    return read ? approvalVerdict(subject, policy, await read, write) : null;
   };
   check.snapshot = async () => {
     const read = approval();
