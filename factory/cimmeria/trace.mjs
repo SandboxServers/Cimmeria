@@ -9,7 +9,7 @@ import { createFakeGitHub, applyMutation } from './fake-github.mjs';
 import { route } from '../lib/routes.mjs';
 import { planEffects } from '../lib/effects.mjs';
 import { publishEffects, operationCheck, triageKind, seedApproval } from './pipeline.mjs';
-import { postClaim } from './claim.mjs';
+import { postClaim, claimsIn, deriveState, withClock } from './claim.mjs';
 import { acceptResult } from '../commands/run.mjs';
 
 const MANIFEST = JSON.parse(readFileSync(new URL('../upstream/manifest.json', import.meta.url), 'utf8'));
@@ -66,6 +66,8 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
   }
   let subject = adm.subject;
   steps.push({ step: 'admit', ok: true, subject });
+  // FR-33.5: `recover: true` marks the event that recovers an Interrupted generation (a fixture error otherwise).
+  if (Boolean(ev.recover) !== Boolean(subject.recover)) throw new Error(`event ${event}: recover flag ${Boolean(ev.recover)} but admission ${subject.recover ? 'recovers' : 'does not recover'}`);
 
   // One guarded, counted client per operation: the live check is memoised per client and subject (C18).
   const guardedClient = (writes) => {
@@ -99,7 +101,9 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
     if (adm.read) seedApproval(subject, adm.read);
     let claim;
     try {
-      claim = await postClaim(guardedClient(claimWrites), { subject, agent: filtered.kept[0].agent, policy });
+      // The same recovering claim as entry.mjs, so cli-parity holds (FR-33.5).
+      const recovery = subject.recover ? { state: 'recovering', attempt: subject.recover.attempt } : {};
+      claim = await postClaim(guardedClient(claimWrites), { subject, agent: filtered.kept[0].agent, policy, ...recovery });
     } catch (e) {
       if (!e.rejection) throw e;
       steps.at(-1).claim = { error: reject(e.rejection), writes: claimWrites };
@@ -158,6 +162,26 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
   return done();
 }
 
+/**
+ * runEventAt: runEvent under the event's clock. `now` (ISO) is the claim clock for this event only (withClock).
+ * `reconcile` appends a final step with the generation's derived state: `true` reads the event clock, an ISO
+ * string reads that instant (FR-33.5: Interrupted before a recovery, Completed after it).
+ */
+async function runEventAt(fixture, ev, ctx) {
+  return withClock(ev.now, async () => {
+    const run = await runEvent(fixture, ev, ctx);
+    const admitted = run.steps.find((s) => s.step === 'admit' && s.ok)?.subject;
+    if (ev.reconcile && admitted) {
+      const agent = run.steps.find((s) => s.step === 'route')?.wake[0]?.agent ?? 'triage';
+      const claims = claimsIn(ctx.state.issues[admitted.number].comments, ctx.policy.botLogin, admitted.generation, agent);
+      const at = typeof ev.reconcile === 'string' ? Date.parse(ev.reconcile) : undefined;
+      const derived = deriveState(claims, { at });
+      run.steps.push({ step: 'reconcile', state: derived.state, claims: claims.map((c) => ({ id: c.id, attempt: c.attempt, state: c.state })) });
+    }
+    return run;
+  });
+}
+
 /** runTrace: the C7 trace object for a fixture (see C6 for the fixture shape; C7a for `events`). */
 export async function runTrace(fixture, { onFake } = {}) {
   const policy = loadPolicy(fixture.env ?? {});
@@ -169,7 +193,7 @@ export async function runTrace(fixture, { onFake } = {}) {
   const counter = { attempted: 0 };
   const events = fixture.events ?? [{ ...fixture.event, result: fixture.result }];
   const runs = [];
-  for (const ev of events) runs.push(await runEvent(fixture, ev, { policy, state, fake, counter }));
+  for (const ev of events) runs.push(await runEventAt(fixture, ev, { policy, state, fake, counter }));
   const base = { fixture: fixture.name, mode: policy.mode, donorSha: MANIFEST.donor.sha.slice(0, 7) };
   if (fixture.events) {
     const summary = Object.fromEntries(SUM_KEYS.map((k) => [k, runs.reduce((n, r) => n + r.summary[k], 0)]));

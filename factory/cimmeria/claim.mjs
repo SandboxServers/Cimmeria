@@ -12,6 +12,18 @@ export function now() {
   return fixed ? Date.parse(fixed) : Date.now();
 }
 
+/** withClock: runs `fn` with FACTORY_NOW set to `iso` (when given) and restores the previous value after it (FR-33.5). */
+export async function withClock(iso, fn) {
+  const prev = process.env.FACTORY_NOW;
+  if (iso) process.env.FACTORY_NOW = iso;
+  try {
+    return await fn();
+  } finally {
+    if (prev === undefined) delete process.env.FACTORY_NOW;
+    else process.env.FACTORY_NOW = prev;
+  }
+}
+
 /** The claim marker line for `fields` ({ gen, agent, attempt, run, at, exp, input, state }). */
 export function formatClaim(fields) {
   const order = ['gen', 'agent', 'attempt', 'run', 'at', 'exp', 'input', 'state'];
