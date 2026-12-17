@@ -28,7 +28,7 @@ async function pausedStop(s) {
   return ran;
 }
 
-test('AR3.5 a deferred stop\'s apply writes 0 and records disposition deferred', async () => {
+test("AR3.5 a deferred stop's apply writes 0 and records disposition deferred", async () => {
   const s = await session(freshState());
   try {
     const ran = await pausedStop(s);
@@ -89,7 +89,9 @@ test('AR3.5 a claim-less non-deferred stop in triage writes 0', async () => {
     delete s.wake[0].subject.claim;
     writeFileSync(join(s.dir, 'stop.json'), JSON.stringify({ reason: 'model run failed' }));
     const writes = s.fake.log.writes.length;
-    await s.apply();
+    const applied = await s.apply();
     assert.equal(s.fake.log.writes.length - writes, 0, 'no claim, no write (FR-47)');
+    assert.equal(applied.disposition, 'deferred');
+    assert.equal(/said why on the thread/.test(applied.stderr ?? ''), false);
   } finally { await s.close(); }
 });

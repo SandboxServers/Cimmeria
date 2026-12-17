@@ -287,7 +287,8 @@ export async function cmdApply(a, { gh: given } = {}) {
     const stopFx = kept.map((e) => (e.op === 'comment' ? { ...e, notice: true } : e));
     if (dry) { console.log(JSON.stringify(stopFx, null, 2)); return; }
     const gh0 = given ?? ghClient();
-    await publishEffects(gh0, stopFx, { subject: w.subject, policy: loadPolicy(), onReject: say, agent, claim: false });
+    const sent0 = await publishEffects(gh0, stopFx, { subject: w.subject, policy: loadPolicy(), onReject: say, agent, claim: false });
+    if (sent0?.deferred) { setOutput('disposition', 'deferred'); mergeRunJson(outDir, { disposition: 'deferred', deferred_reason: sent0.deferred }); summary(`${agent}: stop notice deferred: ${sent0.deferred}; nothing published`); return; }
     mergeRunJson(outDir, { disposition: 'none' });   // stopped before a result: nothing was published
     await scorecard(gh0, w.subject, outDir);
     summary(`${agent} was stopped before starting; said why on the thread`);
