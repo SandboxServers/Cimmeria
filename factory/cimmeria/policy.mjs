@@ -62,12 +62,30 @@ export function loadPolicy(env = process.env, data = POLICY_JSON) {
   };
 }
 
+// The test-only capability profile (FR-43, D-FR36): null unless withCapabilities is running.
+let capabilityProfile = null;
+
+/**
+ * withCapabilities (FR-43, § C21): test-only. Runs `fn` with capabilities.available set to `list` in this process,
+ * restores the previous profile in `finally` and returns fn's value. Production never calls it.
+ */
+export async function withCapabilities(list, fn) {
+  const previous = capabilityProfile;
+  capabilityProfile = list;
+  try {
+    return await fn();
+  } finally {
+    capabilityProfile = previous;
+  }
+}
+
 /**
  * checkCapability (FR-40, § C16): null when every capability the agent needs is available, else an
  * UNSUPPORTED_CAPABILITY rejection that names the missing ones. A run calls it before any subprocess.
  */
 export function checkCapability(agent, policy = loadPolicy()) {
-  const missing = (policy.capabilities.needs[agent] ?? []).filter((c) => !policy.capabilities.available.includes(c));
+  const available = capabilityProfile ?? policy.capabilities.available;
+  const missing = (policy.capabilities.needs[agent] ?? []).filter((c) => !available.includes(c));
   return missing.length ? reject('UNSUPPORTED_CAPABILITY', `${agent} needs ${missing.join(', ')}`) : null;
 }
 

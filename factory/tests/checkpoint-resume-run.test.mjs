@@ -12,6 +12,7 @@ import { pinFromContract } from '../lib/checkpoint.mjs';
 import { gitDeps, resolveCheckpoint } from '../lib/checkpoint-resolve.mjs';
 import { buildPrompt, resumeBlock } from '../lib/prompts.mjs';
 import { cmdRun } from '../cli.mjs';
+import { withCapabilities } from '../cimmeria/policy.mjs';
 
 const ISSUE = { type: 'issue', number: 91 };
 const PR = { type: 'pr', number: 91, headRef: 'factory/issue-91' };
@@ -140,8 +141,10 @@ async function runImplementer(checkout, { resolution } = {}) {
   process.chdir(checkout);
   try {
     await withEnv({ CLAUDE_BIN: claudeShim(dir), FACTORY_BOT_LOGIN: BOT, GH_TOKEN: 'test-token', GITHUB_API_URL: 'http://127.0.0.1:9', GITHUB_REPOSITORY: 'o/r', GITHUB_RUN_ID: undefined, GITHUB_STEP_SUMMARY: undefined }, async () => {
-      await cmdRun({ wake, out, offline: true, 'transcript-dir': join(dir, 'transcript') }).catch(() => {});
+      await withCapabilities(['windows-runner'], () => cmdRun({ wake, out, offline: true, 'transcript-dir': join(dir, 'transcript') })).catch(() => {});
     });
+    // A capability stop is a test failure, not a swallowed result: the shim never ran.
+    if (existsSync(join(dir, 'stop.json'))) throw new Error('run stopped: ' + JSON.parse(readFileSync(join(dir, 'stop.json'), 'utf8')).reason);
   } finally {
     process.chdir(before);
   }

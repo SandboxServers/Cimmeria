@@ -35,6 +35,7 @@ const PLANTS = [
   { rule: 'k', path: '.github/workflows/trigger2.yaml', text: `on:\n  ${j('workflow', '_run')}:\n    workflows: [ci]\n` },
   { rule: 'l', path: 'factory/lib/clock.mjs', text: `const t = process.env.${j('FACTORY', '_NOW')};\n` },
   { rule: 'm', path: 'factory/lib/marker.mjs', text: `const m = '<!-- ${j('cimmeria-factory', ':claim')} v=1 -->';\n` },
+  { rule: 'n', path: 'factory/lib/capability.mjs', text: `await ${j('with', 'Capabilities')}(['windows-runner'], () => null);\n` },
 ];
 
 // A temporary tree: planted files, a manifest with the hash of the placeholder login, and one stale allowlist row.
@@ -69,6 +70,16 @@ test('a planted hit for every rule is found under its rule id', () => {
         `rule ${p.rule} missed ${p.path}; findings: ${JSON.stringify(found)}`);
     }
     assert.ok(found.some((f) => f.rule === 'a' && f.path === 'factory/cimmeria/reference-allowlist.json'), JSON.stringify(found));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('AR3.1 reference scan refuses withCapabilities outside tests', () => {
+  const root = buildTree();
+  try {
+    const found = scan(root).filter((f) => f.rule === 'n');
+    assert.deepEqual(found.map((f) => f.path), ['factory/lib/capability.mjs'], JSON.stringify(found));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

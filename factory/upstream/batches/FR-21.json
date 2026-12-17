@@ -145,7 +145,13 @@
           "to": "test('cmdRun with no resolution file: a fresh start with empty resume fields', { skip: process.platform === 'win32' && 'HOST: win32 claudeShim (#!/bin/sh) cannot run; runs on Linux CI' }, async () => {",
           "why": "HOST: win32 claudeShim (#!/bin/sh) cannot run; runs on Linux CI"
         }
-      ]
+      ],
+      "local": [
+        "L10"
+      ],
+      "localWhy": {
+        "L10": "tests/checkpoint-resume-run.test.mjs: runImplementer grants the test capability profile and fails on a capability stop instead of swallowing it (FR-43, D-FR36)"
+      }
     },
     "factory/tests/republish.test.mjs": {
       "replace": [
@@ -205,7 +211,7 @@
     },
     "factory/tests/checkpoint-resume-run.test.mjs": {
       "source": "aa395cd45e04897a6d91913b2a9c3993934160c280cbbe50fb2d97822b312972",
-      "dest": "104100e17e7b1206dd0c6acecaa308cff2eded7417e930d2f59d5bcc1181e5a7",
+      "dest": "0e0d2b674cba131adb26a1c7ba1bb9cfb9466fbad83d8ec2ea9dfc854a330aa8",
       "base": "104100e17e7b1206dd0c6acecaa308cff2eded7417e930d2f59d5bcc1181e5a7"
     },
     "factory/tests/docs-batch.test.mjs": {
