@@ -5,6 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { approvalState, routeInput, triagedSince } from './lifecycle.mjs';
 import { checkChange, fileEntries } from './paths.mjs';
+import { approvalRecord } from './approval.mjs';
 
 // readFileSync, not a JSON import attribute: the attribute form is not stable on every Node we run.
 const POLICY_JSON = JSON.parse(readFileSync(new URL('./policy.json', import.meta.url), 'utf8'));
@@ -80,7 +81,7 @@ function isBot(payload, policy) {
 }
 
 /** approverOk: the approval generation's actor (never the event sender) holds an approver role. */
-async function approverOk(actor, policy, gh) {
+export async function approverOk(actor, policy, gh) {
   if (!actor) return false;
   try {
     const p = await gh.req('GET', `/repos/{repo}/collaborators/${encodeURIComponent(actor)}/permission`);
@@ -138,6 +139,7 @@ export async function admit({ event, payload }, policy, gh) {
     return no('STALE_APPROVAL', 'body edited after approval');
   }
   const issue = state.issue;
+  if (issue.state === 'closed') return no('STALE_APPROVAL', 'issue is closed');
   const labels = labelNames(issue);
   if (!String(issue.title ?? '').trim() || String(issue.body ?? '').replace(/\s/g, '').length < 20) {
     return no('INCOMPLETE_PACKET', 'title empty or body under 20 characters');
@@ -148,7 +150,8 @@ export async function admit({ event, payload }, policy, gh) {
   if (kinds.length && policy.vocabulary.unsupportedKinds.includes(kinds[0].slice(5))) {
     return no('UNSUPPORTED_KIND', `${kinds[0]} is not supported`);
   }
-  return ok({ type: 'issue', number: issue.number, generation: state.generation }, routeInput({ event, payload }, state, policy));
+  const approval = approvalRecord(issue, 'triage', policy);
+  return ok({ type: 'issue', number: issue.number, generation: state.generation, approval }, routeInput({ event, payload }, state, policy));
 }
 
 const globRe = (g) => new RegExp(`^${g.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);

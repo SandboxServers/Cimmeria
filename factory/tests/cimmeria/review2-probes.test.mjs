@@ -9,11 +9,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startFakeServer } from './fake-server.mjs';
+import { runTrace } from '../../cimmeria/trace.mjs';
+import { approvalRecord, checkApproval } from '../../cimmeria/approval.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const FIX = join(ROOT, 'factory/tests/fixtures/cimmeria');
 const BOT = 'cimmeria-factory[bot]';
 const fixture = JSON.parse(readFileSync(join(FIX, 'traces/triage-opted-in.json'), 'utf8'));
+const load = (name) => JSON.parse(readFileSync(join(FIX, 'publish', `${name}.json`), 'utf8'));
+const applyStep = (t) => t.runs[0].steps.find((s) => s.step === 'apply');
 
 /** The fixture's state, cloned, with the bot login set as runTrace does. */
 function freshState(mutate) {
@@ -124,4 +128,53 @@ test('N1 one apply reads the approval once and the pause variable before every w
   assert.equal(issueReads, 1, 'one apply reads the issue once: approval state is one live check per operation');
   assert.ok(pauseReads >= apply.writes.length, `each of ${apply.writes.length} writes needs a pause read before it; got ${pauseReads}`);
   assert.match(apply.stderr, new RegExp(`::notice::factory api command=apply reads=${apply.reads.length} writes=${apply.writes.length}\\b`), 'the exit notice reports the same counts the fake logged');
+});
+
+// FR-34.2 (N5): an approval holds only for the issue, input, approver, policy and scope it covered.
+
+test('N5 closed issue: no wake and no publication', async () => {
+  const f = await flow(freshState((s) => { s.issues['12'].state = 'closed'; }));
+  console.log(`N5 closed issue reads=${f.reads} writes=${f.writes}`);
+  assert.equal(f.routed.rejected, 'STALE_APPROVAL', 'a closed issue is refused at admission');
+  assert.deepEqual(JSON.parse(f.routed.wake ?? '[]'), [], 'a closed issue wakes no agent');
+  assert.equal(f.writes, 0, 'a closed issue writes nothing');
+});
+
+test('N5 body changed after routing: STALE_APPROVAL at publication', async () => {
+  const t = await runTrace(load('body-edited-after-route'));
+  const apply = applyStep(t);
+  console.log(`N5 body changed forwarded=${t.summary.forwarded} apply_writes=${apply.writes.length}`);
+  assert.equal(apply.error.code, 'STALE_APPROVAL');
+  assert.match(apply.error.reason, /issue changed since approval/);
+  assert.equal(apply.writes.length, 0, 'an edited body publishes nothing');
+  assert.equal(t.summary.forwarded, 0);
+});
+
+test('N5 approver lost the role: UNAUTHORIZED_APPROVAL at publication', async () => {
+  const t = await runTrace(load('approver-demoted'));
+  const apply = applyStep(t);
+  console.log(`N5 approver demoted forwarded=${t.summary.forwarded} apply_writes=${apply.writes.length}`);
+  assert.equal(apply.error.code, 'UNAUTHORIZED_APPROVAL');
+  assert.equal(apply.writes.length, 0, 'a demoted approver publishes nothing');
+  assert.equal(t.summary.forwarded, 0);
+});
+
+test('N5 policy changed after approval: STALE_APPROVAL', () => {
+  // A policy whose bytes differ from the ones the approval stamped: the record's version no longer matches policyVersion().
+  const policy = JSON.parse(readFileSync(join(ROOT, 'factory/cimmeria/policy.json'), 'utf8'));
+  const record = approvalRecord({ body: 'Combat ability cooldown does not reset.' }, 'triage', policy);
+  const issue = { state: 'open', body: 'Combat ability cooldown does not reset.' };
+  const r = checkApproval({ ...record, policyVersion: '0'.repeat(16) }, { issue, generation: 1, current: 1, policy, approverHolds: true });
+  assert.deepEqual(r, { code: 'STALE_APPROVAL', reason: 'policy changed since approval' });
+});
+
+test('N5 write outside the approved scope is refused', () => {
+  const policy = JSON.parse(readFileSync(join(ROOT, 'factory/cimmeria/policy.json'), 'utf8'));
+  const issue = { state: 'open', body: 'Combat ability cooldown does not reset.' };
+  const record = approvalRecord(issue, 'triage', policy);
+  const ctx = { issue, generation: 1, current: 1, policy, approverHolds: true };
+  const close = checkApproval(record, ctx, { op: 'close', method: 'PATCH', path: '/repos/{repo}/issues/12', body: { state: 'closed' } });
+  const label = checkApproval(record, ctx, { op: 'addLabels', method: 'POST', path: '/repos/{repo}/issues/12/labels', body: { labels: ['kind:content'] } });
+  assert.equal(close.code, 'OP_NOT_ALLOWED');
+  assert.equal(label.code, 'LABEL_NOT_ALLOWED');
 });

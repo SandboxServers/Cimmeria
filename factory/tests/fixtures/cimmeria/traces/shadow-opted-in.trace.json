@@ -7,6 +7,33 @@
       "ok": true,
       "step": "admit",
       "subject": {
+        "approval": {
+          "inputHash": "9ed2d2e1607889b0",
+          "policyVersion": "91eb6b52bcd88998",
+          "scope": {
+            "addable": [
+              "kind:bug",
+              "kind:systems",
+              "kind:chore",
+              "needs-spec"
+            ],
+            "agent": "triage",
+            "ops": [
+              "comment",
+              "addLabels",
+              "removeLabel"
+            ],
+            "owned": [
+              "kind:bug",
+              "kind:systems",
+              "kind:chore",
+              "kind:content",
+              "kind:story",
+              "needs-spec"
+            ],
+            "paths": []
+          }
+        },
         "generation": {
           "actor": "fixture-maintainer",
           "createdAt": "2026-01-01T00:00:00Z",
@@ -90,7 +117,7 @@
     "effective": 0,
     "effects": 6,
     "forwarded": 0,
-    "reads": 7,
+    "reads": 8,
     "rejections": 0,
     "wakes": 1,
     "writes": 2

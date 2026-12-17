@@ -14,10 +14,17 @@ import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
 import { approvalState } from '../../cimmeria/lifecycle.mjs';
 import { effectKey, effectMarker } from '../../cimmeria/converge.mjs';
 import { liveCheck, operationCheck, publishEffects } from '../../cimmeria/pipeline.mjs';
+import { approvalRecord } from '../../cimmeria/approval.mjs';
 import { admit, loadPolicy } from '../../cimmeria/policy.mjs';
 import { runEntry } from '../../cimmeria/entry.mjs';
 import { cmdApply } from '../../commands/apply.mjs';
 import { setTransportFactory, setSubject } from '../../commands/shared.mjs';
+
+/** stampedSubject: the issue 12 subject as route admits it, with the approval record route stamps (FR-34.2). */
+async function stampedSubject(fake, policy) {
+  const st = await approvalState(fake, 12, policy);
+  return { type: 'issue', number: 12, generation: { id: st.generation.id }, approval: approvalRecord(st.issue, 'triage', policy) };
+}
 
 const DIR = fileURLToPath(new URL('../fixtures/cimmeria/publish', import.meta.url));
 const load = (name) => JSON.parse(readFileSync(join(DIR, `${name}.json`), 'utf8'));
@@ -184,11 +191,13 @@ async function withTriageEnv(recorder, fn, errs) {
 
 async function runApply({ recorder, fake, result, stop, errs, dir = mkdtempSync(join(tmpdir(), 'fr31-apply-')) }) {
   const policy = loadPolicy(TRIAGE_ENV);
-  const gen = (await approvalState(fake, 12, policy)).generation;
+  const st = await approvalState(fake, 12, policy);
+  const gen = st.generation;
   if (result) writeFileSync(join(dir, 'result.json'), JSON.stringify(result));
   if (stop) writeFileSync(join(dir, 'stop.json'), JSON.stringify(stop));
   writeFileSync(join(dir, 'run.json'), JSON.stringify({ agent: 'triage', model: 'haiku', hop: 1, run_id: 77, outcome: 'result', started_at: '2026-12-14T10:00:00Z', usage: {} }));
-  const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: gen.id } } });
+  const approval = approvalRecord(st.issue, 'triage', policy);
+  const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: gen.id }, approval } });
   return withTriageEnv(recorder, () => runEntry('apply', cmdApply, { wake, result: join(dir, 'result.json'), agent: 'triage' }, process.env), errs);
 }
 
@@ -271,8 +280,7 @@ test('FR-33.2: a needs-spec label event is refused from the payload in triage, a
 test('FR-33.2: one operation reads the approval once, and a pause set between two writes refuses the second', async () => {
   const { fake } = recorderOver();
   const policy = loadPolicy(TRIAGE_ENV);
-  const gen = (await approvalState(fake, 12, policy)).generation;
-  const subject = { type: 'issue', number: 12, generation: { id: gen.id } };
+  const subject = await stampedSubject(fake, policy);
   const key = {};
   const issueReads = () => fake.log.reads.filter((r) => /\/issues\/12$/.test(r)).length;
   const before = issueReads();
@@ -286,8 +294,7 @@ test('FR-33.2: one operation reads the approval once, and a pause set between tw
 test('FR-33.2: a second operation reads the approval again, so the first one\'s memo is never served to it', async () => {
   const { fake } = recorderOver();
   const policy = loadPolicy(TRIAGE_ENV);
-  const gen = (await approvalState(fake, 12, policy)).generation;
-  const subject = { type: 'issue', number: 12, generation: { id: gen.id } };
+  const subject = await stampedSubject(fake, policy);
   const first = {};
   const second = {};
   assert.equal(await operationCheck(first, fake, subject, policy)({ op: 'comment' }), null);
