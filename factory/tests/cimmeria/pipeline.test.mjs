@@ -295,6 +295,17 @@ test('FR-33.2: one operation reads the approval once, and a pause set between tw
   assert.equal((await operationCheck(key, fake, subject, policy)({ op: 'comment' })).code, 'PAUSED');
 });
 
+// FR-33.4 D5: the own-claim exemption is the one predicate (ownClaimWrite); a query that ends with the own id is not it.
+test('FR-33.4 D5: a PATCH of comment 55 whose query names the own claim 9 gets no own-claim exemption', async () => {
+  const { fake } = recorderOver();
+  const policy = loadPolicy(TRIAGE_ENV);
+  const subject = { ...(await stampedSubject(fake, policy)), claim: { id: 9 } };
+  const check = operationCheck({}, fake, subject, policy);
+  const spoof = { op: 'updateComment', path: '/repos/o/r/issues/comments/55?a=/issues/comments/9' };
+  assert.notEqual(await check(spoof), null, 'the query path is refused, not exempted');
+  assert.equal(await operationCheck({}, fake, subject, policy)({ op: 'updateComment', path: '/repos/o/r/issues/comments/9' }), null, 'the own claim is exempt');
+});
+
 test('FR-33.2: a second operation reads the approval again, so the first one\'s memo is never served to it', async () => {
   const { fake } = recorderOver();
   const policy = loadPolicy(TRIAGE_ENV);
