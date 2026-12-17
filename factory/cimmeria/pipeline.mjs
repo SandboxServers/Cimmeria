@@ -104,7 +104,8 @@ const operations = new WeakMap();
 
 /**
  * operationCheck(key, gh, subject, policy): the liveCheck for `key` (the client the writes are sent through) and
- * `subject`, created once; `gh` carries its reads. One operation therefore reads the approval once.
+ * `subject`, created once; `gh` carries its reads. The memoised live check reads the approval once;
+ * terminalCheck (C28) reads it again, fresh, before the completing PATCH.
  */
 export function operationCheck(key, gh, subject, policy) {
   if (!operations.has(key)) operations.set(key, new Map());

@@ -13,6 +13,7 @@ import { gitDeps } from '../lib/checkpoint-resolve.mjs';
 import { resolveForSubject, postPointer, ghRunDownload } from '../lib/checkpoint-gh.mjs';
 import { tmpdir } from 'node:os';
 import { scorecard } from './apply.mjs';
+import { loadPolicy } from '../cimmeria/policy.mjs';
 import { ROOT, ghClient, setOutput, summary, readJson, parseWake, git, readIfExists, briefReason } from './shared.mjs';
 
 /** `scorecard --pr N | --issue N` publishes one card's roll-up now (it happens on close anyway); `scorecard report [--limit N] [--json]` adds them up for a retro. */
@@ -48,6 +49,16 @@ async function cmdReport(a) {
   if (!writing) console.log(a.json ? outputs.json : outputs.md);
 }
 
+/** The reason a run was deferred (C25, C27, D-FR33), or null: run.json's disposition, else a deferred stop.json. Never throws. */
+function deferredReason(outDir) {
+  try {
+    const run = readIfExists(join(outDir, 'run.json'));
+    if (run?.disposition === 'deferred') return String(run.deferred_reason ?? run.stop_reason ?? 'deferred');
+    const stop = readIfExists(join(outDir, 'stop.json'));
+    return typeof stop?.reason === 'string' && stop.reason.startsWith('deferred:') ? stop.reason : null;
+  } catch { return null; }
+}
+
 /**
  * The last step of the apply job, always run. It reads what the run left in out/ and the outcome of each step,
  * decides the run's one outcome and publishes it (start comment, run.json, ledger, summary, `::error::`). It never
@@ -57,11 +68,21 @@ export async function cmdFinalize(a) {
   const outDir = String(a.out ?? 'out');
   let wake = {};
   try { wake = parseWake(a) ?? {}; } catch (e) { console.error(`finalize: no usable wake: ${e.message}`); }
+  // Outside pilot finalize publishes nothing: a triage publication goes through publishEffects and its ownership
+  // verdict (D-FR31), a deferred run writes nothing (D-FR33), and the ledger is a pilot-class write (C12, FR-31).
+  // Pilot finalize (start comment, ledger, deferred runs) is an R4 entry condition (D-FR38).
   let gh = null;
-  try { gh = ghClient(); } catch { gh = null; }   // no token: the outcome is still decided and written to the summary
+  if (loadPolicy().mode === 'pilot') {
+    try { gh = ghClient(); } catch { gh = null; }   // no token: the outcome is still decided and written to the summary
+  }
+  const deferred = deferredReason(outDir);
   const { outcome, preserve } = await finalizeRun({ wake, outDir, env: process.env, gh, log: summary, annotate: (m) => console.log(m), now: new Date() });
   try { setOutput('outcome', outcome); setOutput('preserve', preserve ? 'true' : 'false'); }
   catch (e) { console.error(`finalize: step outputs not written: ${e.message}`); }
+  if (deferred) {
+    try { setOutput('disposition', 'deferred'); } catch (e) { console.error(`finalize: step outputs not written: ${e.message}`); }
+    summary(`finalize: deferred (${deferred}); nothing published, and the outcome above is local only`);
+  }
 }
 
 /**

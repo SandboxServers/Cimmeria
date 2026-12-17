@@ -319,7 +319,8 @@ test('FR-33.2: a needs-spec label event is refused from the payload in triage, a
   assert.equal(pilot.rejection?.code, 'NOT_OPTED_IN', 'pilot passes the label rule and stops at the opt-in check');
 });
 
-// FR-33.2 (C18): the approval is read once per operation; the pause variable is read before every write.
+// FR-33.2 (C18): the live check reads the approval once per operation (FR-50 adds the completion read);
+// the pause variable is read before every write.
 test('FR-33.2: one operation reads the approval once, and a pause set between two writes refuses the second', async () => {
   const { fake } = recorderOver();
   const policy = loadPolicy(TRIAGE_ENV);
