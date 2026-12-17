@@ -293,7 +293,9 @@ test('N3 two deliveries before the first result: one claim owns, one model call'
     const issue = s.fake.state.issues['12'];
     // Two deliveries of one approval, each holding its own claim: the oldest unexpired id owns the generation.
     issue.comments = issue.comments.filter((c) => !parseClaim(c.body));
-    issue.comments.push(claimComment(10, gen, 'claimed', FUTURE), claimComment(11, gen, 'claimed', FUTURE));
+    // The claims carry the approval's input hash, which ownership step 5 checks (FR-46).
+    const input = base.subject.approval.inputHash;
+    issue.comments.push(claimComment(10, gen, 'claimed', FUTURE, input), claimComment(11, gen, 'claimed', FUTURE, input));
     s.wake = [{ ...base, subject: { ...base.subject, claim: { id: 10, attempt: 1 } } }];
     const owner = await s.run();
     s.wake = [{ ...base, subject: { ...base.subject, claim: { id: 11, attempt: 1 } } }];
