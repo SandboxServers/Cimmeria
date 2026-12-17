@@ -31,7 +31,7 @@ test('AR3.2 an offline run in triage mode stops before the model', async () => {
   }
 });
 
-test('AR3.6 exhausted history in the run\'s claim check stops deferred', async () => {
+test("AR3.6 exhausted history in the run's claim check stops deferred", async () => {
   const policy = loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT });
   const gh = {
     paged: async () => { throw new Error('incomplete history: x exceeds 50 pages'); },

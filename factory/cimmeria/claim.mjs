@@ -97,17 +97,6 @@ export async function postClaim(gh, { subject, agent, policy, run = process.env.
 }
 
 /**
- * lostClaim: null while `claim` (the subject's claim id) owns the generation; else `{ owner, claim }`. `comments` is the
- * issue's comment list. A claim that no longer exists is lost too (owner null) so a run never proceeds on a vanished claim.
- */
-export function lostClaim(comments, subject, policy, agent) {
-  const claims = claimsIn(comments, policy.botLogin, subject.generation?.id, agent);
-  const { owner } = deriveState(claims);
-  if (owner === subject.claim.id) return null;
-  return { owner, claim: subject.claim.id, mine: claims.find((c) => c.id === subject.claim.id) ?? null };
-}
-
-/**
  * ownClaimWrite: true only when `op` is updateComment and `path` (query stripped) names the comment id of the subject's
  * own claim (a positive integer). The one own-claim predicate: the guard and the pipeline both call it (FR-33.4, D5).
  */
