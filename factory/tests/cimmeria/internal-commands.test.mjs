@@ -76,10 +76,9 @@ test('outside pilot, a normal apply records disposition applied and publish ok a
   try {
     const policy = loadPolicy(TRIAGE_ENV);
     const st = await approvalState(fake, 12, policy);
-    const made = await fake.req('POST', '/repos/{repo}/issues/12/comments', { body: 'Factory execution claimed.' });
     writeFileSync(join(dir, 'result.json'), JSON.stringify(f.result));
     writeFileSync(join(dir, 'run.json'), JSON.stringify({ agent: 'triage', model: 'haiku', hop: 1, run_id: 77, outcome: 'result', started_at: '2026-12-14T10:00:00Z', usage: {} }));
-    const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: st.generation.id }, approval: approvalRecord(st.issue, 'triage', policy), claim: { id: made.id, attempt: 1 } } });
+    const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: st.generation.id }, approval: approvalRecord(st.issue, 'triage', policy) } });
     Object.assign(process.env, TRIAGE_ENV);
     setTransportFactory(() => recorder);
     console.error = () => {}; console.log = () => {};
