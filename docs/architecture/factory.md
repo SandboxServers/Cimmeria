@@ -24,7 +24,8 @@ The factory is inert. Nothing in the repository sets its mode, and no workflow a
 | Path | Role |
 |---|---|
 | `factory/cli.mjs` | Entry point, commands and the entry guard |
-| `factory/commands/` | One module per command (`route`, `run`, `apply`, `trace`, and the rest) |
+| `factory/commands/` | The command modules (`route`, `run`, `apply`, `trace`, and the rest) and their shared helpers (`shared.mjs`, `route-context.mjs`) |
+| `factory/schemas/` | The result schema for each agent |
 | `factory/lib/` | Donor libraries (checkpoints, labels, prompts, reconcile and similar) |
 | `factory/cimmeria/` | Cimmeria-owned policy, guard and workflow checks (below) |
 | `factory/upstream/` | Manifest, batches, skip registry and the sync tool |
@@ -47,6 +48,8 @@ The Cimmeria-owned modules in `factory/cimmeria/`:
 | `paths.mjs`, `paths.json` | Path policy and readiness evidence (C15) |
 | `agent-env.mjs` | The agent process environment: no GitHub tokens (FR-42) |
 | `entry.mjs`, `start-gate.mjs`, `trace.mjs`, `workflow-guards.mjs`, `reference-scan.mjs` | Entry checks, the start gate, offline traces, CI workflow guards and the reference scan |
+| `fake-github.mjs` | The fake GitHub transport for the offline suite (request counts, rate limits, an unreadable pause) |
+| `reference-allowlist.json` | The allowlist that the reference scan reads |
 
 Files stay under the repository's size limits; the large orchestration modules (`cimmeria/pipeline.mjs`, `cimmeria/converge.mjs`, `cimmeria/policy.mjs`, `commands/route.mjs`) stay under 500 lines, and new logic goes into a new module.
 
@@ -84,7 +87,7 @@ The approval is the opt-in label on the issue, applied by a human approver, in a
 
 - `inputHash` is 16 hex characters of the SHA-256 of the issue body, with CRLF read as LF, trailing whitespace trimmed per line and trailing blank lines dropped. Only the body is covered: a title edit never needs reapproval (D-FR25).
 - `policyVersion` is 16 hex characters of the SHA-256 of `policy.json` followed by `paths.json`.
-- `scope` is `{ agent, ops, addable, owned, paths }`: the operations the agent may perform, the labels it may add and remove, and the paths it may touch.
+- `scope` is `{ agent, ops, addable, owned, paths }`: the operations the agent may perform, the labels it may add and remove, and the paths it may touch; `paths` is empty for triage, which has no kind.
 
 `checkApproval` runs at admission, before the model and before publication, in this order:
 
@@ -119,7 +122,7 @@ The claim is a bot comment that marks one run of one agent on one issue generati
 | Revoked | The generation is no longer current |
 | withheld, superseded | The two terminal persisted states above, shown on the claim |
 
-**Owner.** The oldest unexpired `claimed` or `recovering` claim (lowest comment id) owns the generation. A losing run repeats the eligibility check after any wait, stops with 0 model calls, and marks its claim `superseded`.
+**Owner.** The oldest unexpired `claimed` or `recovering` claim (lowest comment id) owns the generation. A losing run checks the claim once, stops with 0 model calls, and marks its own claim `superseded` if that claim is still `claimed`.
 
 **TTL.** The claim lasts `policy.json` `claim.ttlMinutes`, 60 minutes (D-FR29). `FACTORY_NOW` (ISO, tests only) replaces the clock.
 
@@ -133,7 +136,7 @@ The claim is a bot comment that marks one run of one agent on one issue generati
 
 ## Request budgets
 
-A GitHub request is a read or a write. `meter.mjs` counts them per process, and every command prints one line at exit:
+A GitHub request is a read or a write. `meter.mjs` counts them per process, and every command that builds a GitHub client prints one line at exit:
 
 ```text
 ::notice::factory api command=<cmd> reads=<n> writes=<m>
@@ -152,13 +155,13 @@ The budgets are the D-FR29 defaults. They count route and apply together, for on
 
 Within one operation the approval state is read once (issue, events, approver permission) and shared with `converge`, and the pause variable is read before every write. `run` adds at most 4 reads and no write for its pre-model check.
 
-A rate-limit response (403 or 429 naming the rate limit) during `run` stops the run with `deferred: API budget exhausted` before the model. The stop prints no `rejected` line and adds no code: the rejection codes stay at 18. A flow over budget returns `blocked` with the counts; it does not loosen a safeguard.
+A rate-limit response (403 or 429 naming the rate limit) during `run` stops the run with `deferred: API budget exhausted` before the model. The stop prints no `rejected` line and adds no code: the rejection codes stay at 18.
 
 A run that cannot read the pause before the model fails closed: the stop is `deferred: PAUSED pre-model check failed: <message>`, with `rejected=PAUSED`.
 
 ## Trusted origin
 
-Only `https://api.github.com` is a trusted origin by default (C11). The factory sends no token to any other host, has no token fallback and follows no redirects. Uploads are off. The guard (`guard.mjs`) and `origin.mjs` enforce this on every call.
+Only `https://api.github.com` is a trusted origin by default (C11). The factory sends no token to any other host, has no token fallback and follows no redirects. Uploads are off. `origin.mjs`, called from the GitHub client (`lib/github.mjs`, local change L6), enforces this on every request; `guard.mjs` guards writes, not origins.
 
 ## Rejection codes
 
@@ -189,7 +192,7 @@ The policy module has 18 codes (C4, C4a). A rejection is typed and recorded with
 
 `policy.json` `capabilities` lists what this checkout can provide. `available` is empty, so every agent that needs a capability is refused.
 
-- Each agent in the roster names the capabilities it needs: `windows-runner` for every Windows-lane agent, `unreal` for the content and perf agents, `lab` for the verify and playtest agents. Hosted agents need none.
+- Each agent in the roster names the capabilities it needs: `windows-runner` for every Windows-lane agent, `unreal` for the content, perf and verify agents, `lab` for the verify and playtest agents. Hosted agents need none.
 - `cmdRun` checks the capabilities before any `git`, `pwsh` or `claude` spawn. A missing one gives `UNSUPPORTED_CAPABILITY` (`<agent> needs <list>`), with 0 requests and 0 model calls. The check is a pure function of the agent and the policy.
 - A `claude` spawn error (the binary is missing) records the outcome `unavailable` with 0 model calls. A non-zero model exit records `failed` with 1 model call. Neither is a deferred stop.
 
@@ -197,7 +200,7 @@ The policy module has 18 codes (C4, C4a). A rejection is typed and recorded with
 
 The label vocabulary (`policy.json` `vocabulary`, D-FR25) says which labels the factory may add (`addable`) and which it may remove (`owned`). The triage labels and `addable` are kept consistent by a test: they do not drift apart.
 
-The path policy (`paths.json`, `paths.mjs`, D-FR27) says which paths a change may touch for each kind. `scopeFor(kind)` gives the allowed paths for the approval scope; a path is checked at both its source and destination, so a rename out of a protected directory is refused. The readiness evidence (the perf and scene checks) is recorded with each change, and a check that is not measured says so: it is not reported as a pass.
+The path policy (`paths.json`, `paths.mjs`, D-FR27) says which paths a change may touch for each kind. `scopeFor(kind)` gives the allowed paths for the approval scope; a path is checked at both its source and destination, so a rename out of a protected directory is refused. The readiness evidence is a list of check ids per path glob: `crates/**` needs `lane-check` and `lane-test`, `db/resources/**` needs `live-db-test`, `crates/launcher/desktop/frontend/**` needs `repl-uat`, and every change needs `independent-review`.
 
 ## Required checks
 
@@ -221,7 +224,7 @@ The factory runs as the `factory` job inside the `ci` workflow (`.github/workflo
 - **Fake GitHub** (`fake-github.mjs`) is the transport for request counts. It counts reads and writes, and can return a rate-limit response or an unreadable pause variable.
 - **Skip registry** as above.
 
-`route --offline` in shadow or triage always rejects `UNAUTHORIZED_APPROVAL`, because an offline route cannot check an approval. To run a route offline, use `trace --fixture`.
+`route --offline` in shadow or triage rejects an opted-in, supported event with `UNAUTHORIZED_APPROVAL`, because an offline route cannot check an approval. To run a route offline, use `trace --fixture`.
 
 ## What is tested and what has never run live
 
