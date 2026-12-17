@@ -110,6 +110,17 @@ test('AR3.5 finalize after a deferred stop writes 0', async () => {
   } finally { await s.close(); }
 });
 
+test('AR3.5 finalize straight after a deferred run, with no apply, reports deferred and writes 0', async () => {
+  const s = await session(freshState());
+  try {
+    await pausedStop(s);
+    const writes = s.fake.log.writes.length;
+    const done = await finalize(s);
+    assert.equal(s.fake.log.writes.length - writes, 0, 'no outcome comment and no ledger comment');
+    assert.equal(done.disposition, 'deferred');
+  } finally { await s.close(); }
+});
+
 test('AR3.5 finalize after a deferred publication writes 0', async () => {
   const s = await session(freshState());
   try {

@@ -34,7 +34,8 @@ export function ghClient() {
   reportRequests(counted.counts);
   // triage and pilot: each forwarded write passes the live check (FR-31, C10); shadow sends nothing to check.
   // One live check per subject for this client (C18): the live check reads the approval once per operation (the
-  // completion check reads it again, FR-50), and the pause variable before every write. The pause read is not memoised: a cached pause verdict would miss the next write.
+  // completion check reads it again, FR-50), and the pause variable before every write. The pause read is not
+  // memoised: a cached pause verdict would miss the next write.
   let guarded = null;
   const live = policy.mode === 'triage' || policy.mode === 'pilot'
     ? (w) => operationCheck(guarded, counted.client, currentSubject(), policy)(w)
