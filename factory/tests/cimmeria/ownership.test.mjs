@@ -70,3 +70,15 @@ test('ownershipVerdict applies only to an issue in triage: shadow, off and a pul
   assert.equal(ownershipVerdict(comments, subject(), shadow, 'triage', AT), null);
   assert.equal(ownershipVerdict(comments, subject({ type: 'pr' }), triage, 'triage', AT), null);
 });
+
+test('ownershipVerdict step 3: a completed claim of another agent counts, a completed marker by a non-bot does not', () => {
+  const other = claimComment(4, GEN, 'completed', PAST);
+  other.body = other.body.replace('agent=triage', 'agent=spec-writer');
+  assert.equal(ownershipVerdict([other, claimComment(5, GEN, 'claimed', FUTURE)], subject(), triage, 'triage', AT).completed, true);
+  const forged = { ...claimComment(4, GEN, 'completed', PAST), user: { login: 'someone-else', type: 'User' } };
+  assert.equal(ownershipVerdict([forged, claimComment(5, GEN, 'claimed', FUTURE)], subject(), triage, 'triage', AT), null);
+});
+
+test('ownershipVerdict step 6: a claim expiring exactly now is expired', () => {
+  assert.deepEqual(ownershipVerdict([claimComment(5, GEN, 'claimed', NOW)], subject(), triage, 'triage', AT), { reason: 'deferred: claim 5 expired' });
+});

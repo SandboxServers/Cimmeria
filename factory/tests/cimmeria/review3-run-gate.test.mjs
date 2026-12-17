@@ -41,3 +41,22 @@ test('AR3.6 exhausted history in the run\'s claim check stops deferred', async (
   const gate = await runGate({ offline: false, gh, subject, agent: 'triage', policy });
   assert.match(gate.reason, /^deferred: claim unreadable: incomplete history/);
 });
+
+test('AR3.2 a claim-less triage wake is refused before the comments are read', async () => {
+  const policy = loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT });
+  const gh = {
+    paged: async () => { throw new Error('no read expected'); },
+    req: async () => { throw new Error('no write expected'); },
+  };
+  const subject = { type: 'issue', number: 12, generation: { id: 3 }, approval: { inputHash: 'x' } };
+  const gate = await runGate({ offline: false, gh, subject, agent: 'triage', policy });
+  assert.equal(gate.reason, 'deferred: no execution claim');
+});
+
+test('AR3.2 an offline run is refused in shadow, triage and pilot and allowed in mode off', async () => {
+  for (const mode of ['shadow', 'triage', 'pilot']) {
+    const gate = await runGate({ offline: true, gh: null, subject: undefined, agent: 'triage', policy: { mode } });
+    assert.equal(gate.reason, `deferred: offline run refused in ${mode} mode`);
+  }
+  assert.equal(await runGate({ offline: true, gh: null, subject: undefined, agent: 'triage', policy: { mode: 'off' } }), null);
+});
