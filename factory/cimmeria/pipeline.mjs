@@ -3,12 +3,12 @@
 // same way. The live check runs before each forwarded write, reading current state, and fails closed.
 
 import { execute } from '../lib/github.mjs';
-import { gateEffects, approverOk } from './policy.mjs';
+import { gateEffects, approverOk, PolicyRejection } from './policy.mjs';
 import { approvalState } from './lifecycle.mjs';
 import { checkApproval } from './approval.mjs';
 import { converge } from './converge.mjs';
 import { ownershipVerdict } from './ownership.mjs';
-import { ownClaimId, ownClaimWrite, withheldBody } from './claim.mjs';
+import { claimsIn, now, ownClaimId, ownClaimWrite, withheldBody } from './claim.mjs';
 import { pauseVerdict, isRateLimit } from './pause.mjs';
 
 export { pauseVerdict };
@@ -128,6 +128,41 @@ async function ownershipRead(gh, subject, policy, agent) {
   return { comments, refusal: ownershipVerdict(comments, subject, policy, agent) };
 }
 
+/** ownOf: the subject's own execution claim among `comments` (C28): the claim whose expiry terminalCheck reads. */
+const ownOf = (comments, subject, policy, agent) => (comments
+  ? claimsIn(comments, policy.botLogin, subject.generation?.id, agent).find((c) => c.id === ownClaimId(subject, policy))
+  : undefined);
+
+/**
+ * terminalCheck (C28, FR-50, D-FR32): the check before the completing claim PATCH. An own claim at or past its expiry
+ * is refused with no read; otherwise the approval is read fresh (not memoised) and checked with no write. Returns the
+ * rejection, or null. The pause is not read here: the guard reads it before the PATCH, as for every write. Fails closed
+ * when the claim has no readable expiry.
+ */
+export async function terminalCheck(gh, subject, policy, own, at = now()) {
+  if (!(Date.parse(own?.exp) > at)) return reject('DUPLICATE_EVENT', 'execution claim expired before completion');
+  if (subject?.type !== 'issue') return null;
+  return approvalVerdict(subject, policy, await approvalRead(gh, subject, policy), null);
+}
+
+/** completionGate: terminalCheck for publishEffects. A refusal throws a PolicyRejection that stops at completion (C28). */
+async function completionGate(gh, subject, policy, own) {
+  const rejection = await terminalCheck(gh, subject, policy, own);
+  if (rejection) throw Object.assign(new PolicyRejection(rejection), { stoppedAt: 'completion' });
+}
+
+/**
+ * sendCompleting (C28, FR-50): sends the plan's writes through exec, then the completing claim PATCH only after
+ * completionGate. A refused completion sends nothing more and the claim stays uncompleted; the writes already sent
+ * stay sent (a consistency boundary between writes, not atomicity).
+ */
+async function sendCompleting(gh, conv, { subject, policy, own }, exec) {
+  const first = await exec(gh, conv.send);
+  if (conv.terminal === null) return first;
+  await completionGate(gh, subject, policy, own);
+  return [...(first ?? []), ...((await exec(gh, [conv.terminal])) ?? [])];
+}
+
 /**
  * publishEffects: gate the plan, converge the kept effects against the live issue (C13), then send what is
  * still missing through exec (the guard's `live` hook runs before each write). A live rejection throws a
@@ -156,7 +191,7 @@ export async function publishEffects(gh, effects, { subject, policy, existingTex
   let conv = await converge(gh, gate.kept, { subject, policy, agent, issue, claim, comments });
   let sent;
   try {
-    sent = await exec(gh, conv.send);
+    sent = await sendCompleting(gh, conv, { subject, policy, own: ownOf(comments, subject, policy, agent) }, exec);
   } catch (e) {
     // FR-33.5: a failed write may have landed (an ambiguous response). Re-plan once from the live issue and comments,
     // so only what is still missing is sent. A rejection, or a second failure, throws.
@@ -169,8 +204,10 @@ export async function publishEffects(gh, effects, { subject, policy, existingTex
       return { kept: gate.kept, rejected: gate.rejected, dropped: gate.dropped.map((d) => ({ effect: d.effect, reason: d.rejection.reason, code: d.rejection.code })), withheld: gate.withheld, sent: [] };
     }
     if (retry.refusal) return { deferred: retry.refusal.reason, kept: [], rejected: [], dropped: [], withheld: false, sent: [] };
+    const own = ownOf(retry.comments, subject, policy, agent);
+    if (claimId !== null) await completionGate(gh, subject, policy, own);
     conv = await converge(gh, gate.kept, { subject, policy, agent, issue: null, claim, comments: null });
-    sent = await exec(gh, conv.send);
+    sent = await sendCompleting(gh, conv, { subject, policy, own }, exec);
   }
   return { kept: gate.kept, rejected: gate.rejected, dropped: [...gate.dropped.map((d) => ({ effect: d.effect, reason: d.rejection.reason, code: d.rejection.code })), ...conv.dropped], withheld: gate.withheld, sent };
 }

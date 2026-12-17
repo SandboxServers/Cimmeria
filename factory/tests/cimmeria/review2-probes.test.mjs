@@ -55,13 +55,13 @@ test('N1 paused publication forwards 0 writes', async () => {
   assert.equal(applyWrites, 0, `a paused variable must stop every publication write; sent: ${sent.join(', ')}`);
 });
 
-test('N1 one apply reads the approval once and the pause variable before every write', async () => {
+test('N1 one apply reads the approval at the start and before completion, and the pause variable before every write', async () => {
   const f = await flow(freshState());
   const apply = f.calls[1];
   const issueReads = apply.reads.filter((r) => /\/issues\/12$/.test(r)).length;
   const pauseReads = apply.reads.filter((r) => /\/actions\/variables\/FACTORY_PAUSED$/.test(r)).length;
   console.log(`N1 approval read reads=${apply.reads.length} writes=${apply.writes.length} issue_reads=${issueReads} pause_reads=${pauseReads}`);
-  assert.equal(issueReads, 1, 'one apply reads the issue once: approval state is one live check per operation');
+  assert.equal(issueReads, 2, 'one apply reads the issue twice: once at the start, once more before the completing PATCH (FR-50)');
   assert.ok(pauseReads >= apply.writes.length, `each of ${apply.writes.length} writes needs a pause read before it; got ${pauseReads}`);
   assert.match(apply.stderr, new RegExp(`::notice::factory api command=apply reads=${apply.reads.length} writes=${apply.writes.length}\\b`), 'the exit notice reports the same counts the fake logged');
 });

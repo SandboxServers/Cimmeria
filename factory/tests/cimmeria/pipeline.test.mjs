@@ -163,7 +163,8 @@ test('FR-34 N3: a dropped duplicate reports its code and a string reason', async
   const policy = loadPolicy(TRIAGE_ENV);
   const gh = liveGh();
   const c = { op: 'comment', issue: 12, body: 'same' };
-  const out = await publishEffects(gh, [c, { ...c }], { subject: LIVE, policy, agent: 'triage' }, async (g, kept) => kept);
+  // claim: false: no completing PATCH, so the completion check (FR-50) is not reached; this test is about the dropped duplicate.
+  const out = await publishEffects(gh, [c, { ...c }], { subject: LIVE, policy, agent: 'triage', claim: false }, async (g, kept) => kept);
   assert.equal(out.dropped.length, 1);
   assert.equal(out.dropped[0].code, 'DUPLICATE_EFFECT');
   assert.equal(typeof out.dropped[0].reason, 'string');
@@ -261,9 +262,10 @@ test('a partial failure records the ops that reached GitHub, not the planned one
   const dir = mkdtempSync(join(tmpdir(), 'fr33-partial-'));
   await assert.rejects(runApply({ recorder, fake, result: f.result, dir }));
   const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
-  // Labels run first (FR-33.4): the failed addLabels and the comment behind it, never attempted, are the failed ops.
-  // With the own claim (C20) the comment is the claim's completing PATCH, so that PATCH is the planned op left unsent.
-  assert.deepEqual(run.publish.failed, ['addLabels', 'updateComment']);
+  // Labels run first (FR-33.4): the addLabels write is the one that failed.
+  // FR-50: both attempts of addLabels are recorded (the first sent write fails, then the re-plan's). The completing PATCH is
+  // never attempted, so it is not in the failed list.
+  assert.deepEqual(run.publish.failed, ['addLabels', 'addLabels']);
 });
 
 test('cmdApply in triage refuses every write when paused', async () => {

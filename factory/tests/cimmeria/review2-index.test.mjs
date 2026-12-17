@@ -18,7 +18,7 @@ const INDEX = [
   ['N1', 'N1 completed replay forwards 0 writes'],
   ['N1', 'N1 unrelated label is rejected from the payload with 0 requests'],
   ['N1', 'N1 paused publication forwards 0 writes'],
-  ['N1', 'N1 one apply reads the approval once and the pause variable before every write'],
+  ['N1', 'N1 one apply reads the approval at the start and before completion, and the pause variable before every write'],
   ['N1', 'N1 rate-limited run makes 0 model calls'],
   ['N2', 'N2 paused variable at route: 0 wakes'],
   ['N2', 'N2 pause after route: run stops before the model (0 model calls)'],

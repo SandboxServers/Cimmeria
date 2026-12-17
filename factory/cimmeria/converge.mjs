@@ -28,7 +28,7 @@ const labelName = (l) => (typeof l === 'string' ? l : l?.name);
  * completed, the last comment becomes the claim's completing PATCH, and the claim is PATCHed even when its comment
  * was a duplicate. A completed claim (a replay) sends nothing for the claim.
  * `comments` (C25, FR-47) is the list the caller already read: converge then skips its own comments GET.
- * Returns { send, dropped }, where each dropped entry is { effect, reason }.
+ * Returns { send, terminal, dropped }: `terminal` is the completing claim PATCH, or null; each dropped entry is { effect, reason }.
  */
 export async function converge(gh, kept, { subject, policy, agent, issue: known = null, claim = true, comments: given = null }) {
   const issue = known ?? (await gh.req('GET', `/repos/{repo}/issues/${subject.number}`));
@@ -83,9 +83,10 @@ export async function converge(gh, kept, { subject, policy, agent, issue: known 
         send.push(effect);
     }
   }
-  // The claim is completed last, even when its comment was a duplicate: a claim never stays open (FR-33.4).
-  if (claimId !== null && !claimDone) {
-    send.push({ op: 'updateComment', id: claimId, body: completedBody(subject, agent, policy, claimText ?? 'Factory execution already published.') });
-  }
-  return { send, dropped };
+  // The claim is completed last, even when its comment was a duplicate: a claim never stays open (FR-33.4). It is returned
+  // apart from `send` (C28, FR-50): publishEffects sends it only after the completion check.
+  const terminal = claimId !== null && !claimDone
+    ? { op: 'updateComment', id: claimId, body: completedBody(subject, agent, policy, claimText ?? 'Factory execution already published.') }
+    : null;
+  return { send, terminal, dropped };
 }
