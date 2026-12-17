@@ -203,7 +203,7 @@ async function executeRecording(gh, effects, outDir, subject, agent, kind = null
       const existing = await prDependencyContext(gh, e.result.number);
       await execute(gh, setDependencyEffects({ issue: e.result.number, record: e.dependency, existingCommentId: existing.dependency.commentId ?? null, headSha: e.result.head?.sha ?? null, runUrl: runUrlOf() }));
     }
-    mergeRunJson(outDir, appliedFields(effects, landed, false));
+    if (!out.deferred) mergeRunJson(outDir, appliedFields(effects, landed, false));
     return out;
   } catch (e) {
     // The ops that reached exec (after convergence), not the planned ones: converge may have dropped some (FR-33).

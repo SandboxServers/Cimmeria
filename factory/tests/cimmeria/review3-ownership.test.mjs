@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseClaim } from '../../cimmeria/claim.mjs';
+import { publishEffects } from '../../cimmeria/pipeline.mjs';
+import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { session, freshState, fixture, generationId, claimComment, BOT, FUTURE } from './review2-helpers.mjs';
 
 const T0 = '2026-01-01T00:00:00.000Z';
@@ -26,6 +28,7 @@ test('AR3.2 an apply after the claim expired writes 0', async () => {
     assert.equal(out.disposition, 'deferred');
     const run = JSON.parse(readFileSync(join(s.dir, 'run.json'), 'utf8'));
     assert.ok(run.deferred_reason.startsWith('deferred: claim'), run.deferred_reason);
+    assert.equal(run.publish, undefined);
   } finally {
     await s.close();
   }
@@ -85,7 +88,7 @@ test("AR3.2 a lost claim's withheld PATCH is not sent", async () => {
     await s.route();
     s.env.FACTORY_NOW = T2H;
     const refused = structuredClone(fixture.result);
-    delete refused.kind;   // a triage result without kind is refused by the gate: its claim would be withheld
+    refused.kind = 'content';   // an unsupported kind passes the result schema and the gate refuses it (UNSUPPORTED_KIND): the base PATCHes the own claim to withheld
     const before = writes(s);
     await s.apply(refused);
     assert.equal(writes(s) - before, 0);
@@ -109,4 +112,16 @@ test('AR3.2 the ambiguous retry re-reads ownership', async () => {
   } finally {
     await s.close();
   }
+});
+
+test('AR3.2 an ambiguous retry whose own claim completed returns published with no more writes', async () => {
+  const policy = loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT });
+  const subject = { type: 'issue', number: 12, generation: { id: 1 }, approval: { inputHash: 'abc' }, claim: { id: 1000, attempt: 1 } };
+  let reads = 0;
+  const gh = { repo: 'fixture/cimmeria', req: async () => ({ labels: [], state: 'open' }), paged: async () => [claimComment(1000, 1, ++reads === 1 ? 'claimed' : 'completed', FUTURE, 'abc')] };
+  let calls = 0;
+  const out = await publishEffects(gh, [{ op: 'comment', issue: 12, body: 'hi' }], { subject, policy, agent: 'triage' }, async () => { calls++; throw new Error('502 lost response'); });
+  assert.equal(out.deferred, undefined);
+  assert.equal(calls, 1, 'the retry sends nothing');
+  assert.deepEqual(out.sent, []);
 });
