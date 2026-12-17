@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ROSTER } from '../../lib/routes.mjs';
 import { checkCapability, loadPolicy } from '../../cimmeria/policy.mjs';
 import POLICY_JSON from '../../cimmeria/policy.json' with { type: 'json' };
+import { session, freshState } from './review2-helpers.mjs';
 
 const FACTORY = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const CLI = join(FACTORY, 'cli.mjs');
@@ -91,15 +92,28 @@ test('a route-skipped verify needs no capability and finishes with its result', 
   assert.deepEqual(lines.filter(extraneous), []);
 });
 
-test('a claude spawn error records unavailable with 0 model calls', () => {
-  const { lines, run } = runWake('triage', 'claude');
-  assert.ok(lines.some((l) => l.kind === 'spawn' && baseName(l.cmd) === 'claude'), 'the claude spawn is reached');
+// The spawn tests run a triage route and run through the fake GitHub (session), not `--offline`: an offline run outside mode
+// off is refused before the model (FR-46, A1), and the CLI refuses every command in mode off at entry (MODE_OFF).
+async function spawnRun(fail) {
+  const s = await session(freshState(), { FACTORY_STUB_FAIL: fail });
+  try {
+    await s.route();
+    const { models } = await s.run();
+    return { models, run: JSON.parse(readFileSync(join(s.dir, 'run.json'), 'utf8')) };
+  } finally {
+    await s.close();
+  }
+}
+
+test('a claude spawn error records unavailable with 0 model calls', async () => {
+  const { models, run } = await spawnRun('claude');
+  assert.ok(models > 0, 'the claude spawn is reached');
   assert.equal(run.outcome, 'unavailable');
   assert.equal(run.model_calls, 0);
 });
 
-test('a non-zero claude exit records failed with 1 model call', () => {
-  const { run } = runWake('triage', 'claude-exit');
+test('a non-zero claude exit records failed with 1 model call', async () => {
+  const { run } = await spawnRun('claude-exit');
   assert.equal(run.outcome, 'failed');
   assert.equal(run.model_calls, 1);
 });

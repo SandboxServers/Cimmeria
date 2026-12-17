@@ -10,6 +10,7 @@ import { basename, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as cli from '../../cli.mjs';
 import { startFakeServer } from './fake-server.mjs';
+import { claimComment, FUTURE } from './review2-helpers.mjs';
 import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
 import { approvalState } from '../../cimmeria/lifecycle.mjs';
 import { approvalRecord } from '../../cimmeria/approval.mjs';
@@ -98,7 +99,10 @@ test('pause unreadable: route wakes nothing and run stops before the model', asy
   state.botLogin = 'cimmeria-factory[bot]';
   const policy = loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' });
   const st = await approvalState(createFakeGitHub(structuredClone(state)), 12, policy);
-  const wake = { agent: 'triage', lane: 'hosted', hop: 1, round: 0, subject: { type: 'issue', number: 12, generation: { id: st.generation.id }, approval: approvalRecord(st.issue, 'triage', policy) } };
+  // The run gate refuses a claim-less triage wake before the pause check, so the wake carries its own live claim (FR-46).
+  const approval = approvalRecord(st.issue, 'triage', policy);
+  state.issues['12'].comments.push(claimComment(10, st.generation.id, 'claimed', FUTURE, approval.inputHash));
+  const wake = { agent: 'triage', lane: 'hosted', hop: 1, round: 0, subject: { type: 'issue', number: 12, generation: { id: st.generation.id }, approval, claim: { id: 10, attempt: 1 } } };
   state.variablesError = true;
   const server = await startFakeServer(state);
   try {

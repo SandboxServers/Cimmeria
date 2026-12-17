@@ -19,9 +19,7 @@ import { reviewRoundPlan } from '../lib/review-wiring.mjs';
 import { auditRoundFields, auditSampleOf, parseAuditRate } from '../lib/review-round.mjs';
 import { agentEnv } from '../cimmeria/agent-env.mjs';
 import { checkCapability, loadPolicy } from '../cimmeria/policy.mjs';
-import { preModelCheck } from '../cimmeria/pipeline.mjs';
-import { isRateLimit } from '../cimmeria/pause.mjs';
-import { lostClaim, supersedeBody } from '../cimmeria/claim.mjs';
+import { runGate } from '../cimmeria/run-gate.mjs';
 import { ROOT, ghClient, setOutput, summary, readJson, parseWake, tryClient } from './shared.mjs';
 import { prDependencyContext, amendmentsFor } from './route-context.mjs';
 
@@ -303,42 +301,12 @@ export async function cmdRun(a, { gh: given } = {}) {
       console.error(`incremental review: this round runs in full; the plan could not be made: ${e.message}`);
     }
   }
-  // FR-33.3 (C20): a run proceeds only while it owns the generation's claim (the oldest unexpired one). A loser marks its
-  // own claim superseded and stops; an unreadable claim list fails closed. Route stamps subject.claim; id 0 is a shadow write.
-  if (a.offline !== true && gh && w.subject?.type === 'issue' && loadPolicy().mode === 'triage' && w.subject.claim?.id > 0) {
-    const policy = loadPolicy();
-    let lost;
-    try {
-      const comments = await gh.paged(`/repos/{repo}/issues/${w.subject.number}/comments`);
-      lost = lostClaim(comments, w.subject, policy, agent);
-    } catch (e) {
-      if (isRateLimit(e)) return stop('deferred: API budget exhausted');
-      return stop(`deferred: claim unreadable: ${e.message}`);
-    }
-    if (lost) {
-      if (lost.mine && lost.mine.state === 'claimed') {
-        try { await gh.req('PATCH', `/repos/{repo}/issues/comments/${lost.claim}`, { body: supersedeBody(lost.mine) }); }
-        catch (e) { console.error(`could not supersede claim ${lost.claim}: ${e.message}`); }
-      }
-      return stop(`deferred: claim ${lost.claim} lost to ${lost.owner ?? 'none'}`);
-    }
-  }
-  // FR-41.2: the last thing before the model. A pause, an approval change or an unreadable state since route stops the
-  // run here; an exhausted API budget defers it. Fails closed: the model never runs after an unreadable check.
-  // Shadow runs the model too, so it is rechecked as well.
-  if (a.offline !== true && gh && w.subject?.type === 'issue' && ['shadow', 'triage', 'pilot'].includes(loadPolicy().mode)) {
-    try {
-      const r = await preModelCheck(gh, w.subject, loadPolicy());
-      if (r) {
-        console.error(`factory rejected ${r.code}: ${r.reason}`);
-        setOutput('rejected', r.code);
-        return stop(`deferred: ${r.code} ${r.reason}`);
-      }
-    } catch (e) {
-      if (isRateLimit(e)) return stop('deferred: API budget exhausted');
-      setOutput('rejected', 'PAUSED');
-      return stop(`deferred: PAUSED pre-model check failed: ${e.message}`);
-    }
+  // FR-46 (C24, A1): the run gate. An offline run outside mode off, a claim-less or non-owning triage run (FR-33.3) and a
+  // pre-model refusal (FR-41.2) stop here, before the model. Fails closed: an unreadable check never reaches the model.
+  const gate = await runGate({ offline: a.offline === true, gh, subject: w.subject, agent, policy: loadPolicy() });
+  if (gate) {
+    if (gate.rejected) setOutput('rejected', gate.rejected);
+    return stop(gate.reason);
   }
   // FR-33.5 (L4): a recovery with the preserved result of the interrupted run publishes that result again. The ownership
   // check above has already tested the new recovering claim. Without a preserved result the run spawns once, as a fresh run.
