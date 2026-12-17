@@ -44,40 +44,41 @@ Other runs on the same tip, with the same pinned node:
 
 ## Trace per fixture
 
-Command per row: `node factory/cli.mjs trace --fixture <file>`, exit 0 for all 27 fixtures. Columns: attempted, forwarded, effective, reads, writes (from the trace `summary`). `rej` is the count of refused steps.
+Command per row: `node factory/cli.mjs trace --fixture <file>`, exit 0 for all 26 fixtures. Columns: attempted, forwarded, effective, reads, writes (from the trace `summary`). `rejections (code)` lists the refusal codes the trace prints, one per refused step.
 
-| Fixture | att | fwd | eff | reads | writes | wakes | rej |
+| Fixture | att | fwd | eff | reads | writes | wakes | rejections (code) |
 |---|---|---|---|---|---|---|---|
-| traces/triage-opted-in | 3 | 3 | 3 | 12 | 2 | 1 | 0 |
-| traces/shadow-opted-in | 3 | 0 | 0 | 9 | 2 | 1 | 0 |
-| publish/converge-replay | 3 | 3 | 3 | 16 | 2 | 1 | 0 |
-| publish/replay | 3 | 1 | 1 | 16 | 0 | 1 | 2 |
-| publish/converge-conflict | 4 | 4 | 4 | 13 | 3 | 1 | 0 |
-| publish/conflicting-kinds | 0 | 0 | 0 | 5 | 0 | 0 | 1 |
-| publish/late-invalid | 2 | 2 | 2 | 10 | 1 | 1 | 1 |
-| publish/failwrite-recovery | 4 | 4 | 3 | 19 | 3 | 1 | 0 |
-| publish/interrupt-after-result | 6 | 5 | 5 | 24 | 3 | 2 | 1 |
-| publish/interrupt-after-first-remove | 6 | 5 | 5 | 24 | 3 | 2 | 1 |
-| publish/interrupt-after-add | 6 | 5 | 5 | 24 | 3 | 2 | 1 |
-| publish/interrupt-after-marker | 4 | 4 | 4 | 18 | 3 | 1 | 1 |
-| publish/interrupt-ambiguous | 6 | 5 | 5 | 26 | 3 | 2 | 1 |
-| publish/approver-demoted | 2 | 1 | 1 | 11 | 0 | 1 | 1 |
-| publish/body-edited-after-route | 2 | 1 | 1 | 11 | 0 | 1 | 1 |
-| publish/closed-after-route | 2 | 1 | 1 | 11 | 0 | 1 | 1 |
-| publish/publish-optin-removed | 2 | 1 | 1 | 10 | 0 | 1 | 1 |
-| publish/publish-pause-unreadable | 2 | 1 | 1 | 11 | 0 | 1 | 1 |
-| publish/publish-paused-after-route | 2 | 1 | 1 | 11 | 0 | 1 | 1 |
-| publish/publish-regenerated | 2 | 1 | 1 | 11 | 0 | 1 | 1 |
-| lifecycle/bot-own-events | 3 | 3 | 3 | 12 | 2 | 1 | 2 |
-| lifecycle/edit-reopen | 0 | 0 | 0 | 15 | 0 | 0 | 1 |
-| lifecycle/optin-sequence | 3 | 3 | 3 | 20 | 2 | 1 | 3 |
-| lifecycle/prelabeled-history-delayed | 3 | 3 | 3 | 15 | 2 | 1 | 1 |
-| lifecycle/readd-new-generation | 4 | 4 | 4 | 23 | 2 | 2 | 1 |
-| lifecycle/revoked-delayed | 3 | 3 | 3 | 15 | 2 | 1 | 2 |
+| traces/triage-opted-in | 3 | 3 | 3 | 12 | 2 | 1 | none |
+| traces/shadow-opted-in | 3 | 0 | 0 | 9 | 2 | 1 | none |
+| publish/converge-replay | 3 | 3 | 3 | 16 | 2 | 1 | none |
+| publish/replay | 3 | 1 | 1 | 16 | 0 | 1 | PAUSED x2 |
+| publish/converge-conflict | 4 | 4 | 4 | 13 | 3 | 1 | none |
+| publish/conflicting-kinds | 0 | 0 | 0 | 5 | 0 | 0 | UNSUPPORTED_KIND |
+| publish/late-invalid | 2 | 2 | 2 | 10 | 1 | 1 | LABEL_NOT_ALLOWED |
+| publish/failwrite-recovery | 4 | 4 | 3 | 19 | 3 | 1 | none |
+| publish/interrupt-after-result | 6 | 5 | 5 | 24 | 3 | 2 | PAUSED |
+| publish/interrupt-after-first-remove | 6 | 5 | 5 | 24 | 3 | 2 | PAUSED |
+| publish/interrupt-after-add | 6 | 5 | 5 | 24 | 3 | 2 | PAUSED |
+| publish/interrupt-after-marker | 4 | 4 | 4 | 18 | 3 | 1 | DUPLICATE_EVENT |
+| publish/interrupt-ambiguous | 6 | 5 | 5 | 26 | 3 | 2 | PAUSED |
+| publish/approver-demoted | 2 | 1 | 1 | 11 | 0 | 1 | UNAUTHORIZED_APPROVAL |
+| publish/body-edited-after-route | 2 | 1 | 1 | 11 | 0 | 1 | STALE_APPROVAL |
+| publish/closed-after-route | 2 | 1 | 1 | 11 | 0 | 1 | STALE_APPROVAL |
+| publish/publish-optin-removed | 2 | 1 | 1 | 10 | 0 | 1 | NOT_OPTED_IN |
+| publish/publish-pause-unreadable | 2 | 1 | 1 | 11 | 0 | 1 | PAUSED |
+| publish/publish-paused-after-route | 2 | 1 | 1 | 11 | 0 | 1 | PAUSED |
+| publish/publish-regenerated | 2 | 1 | 1 | 11 | 0 | 1 | STALE_APPROVAL |
+| lifecycle/bot-own-events | 3 | 3 | 3 | 12 | 2 | 1 | BOT_LOOP x2 |
+| lifecycle/edit-reopen | 0 | 0 | 0 | 15 | 0 | 0 | STALE_APPROVAL |
+| lifecycle/optin-sequence | 3 | 3 | 3 | 20 | 2 | 1 | DUPLICATE_EVENT, NOT_OPTED_IN, UNSUPPORTED_ROUTE |
+| lifecycle/prelabeled-history-delayed | 3 | 3 | 3 | 15 | 2 | 1 | UNAUTHORIZED_APPROVAL |
+| lifecycle/readd-new-generation | 4 | 4 | 4 | 23 | 2 | 2 | DUPLICATE_EVENT |
+| lifecycle/revoked-delayed | 3 | 3 | 3 | 15 | 2 | 1 | NOT_OPTED_IN, UNSUPPORTED_ROUTE |
 
 Notes:
 
-- `publish/replay` (a replayed apply): 1 of 3 attempted is forwarded, and 0 writes are sent.
+- `writes` is the apply step's planned writes; `fwd` is what the fake received, including the route claim POST, and equals the N1 write count (triage-opted-in: 12 reads and fwd 3 = N1 12 and 3).
+- `publish/replay`: the apply is refused PAUSED and so is its replay; 0 writes are sent. The completed-replay case is `publish/converge-replay` and the test `N1 completed replay forwards 0 writes`.
 - `publish/publish-paused-after-route`, `publish-pause-unreadable`: 0 apply writes.
 - Trace `reads` and `writes` are the trace tool's own counts. They are not the live request counts of the N1 probes below.
 
