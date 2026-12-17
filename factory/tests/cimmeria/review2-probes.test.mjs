@@ -19,7 +19,8 @@ import { ROOT, BOT, fixture, load, applyStep, freshState, flow, session, claimCo
 test('N1 fresh triage: route and apply stay within 15 requests', async () => {
   const f = await flow(freshState());
   console.log(`N1 fresh triage reads=${f.reads} writes=${f.writes}`);
-  assert.ok(f.reads + f.writes <= 15, `fresh triage made ${f.reads + f.writes} requests (reads ${f.reads}, writes ${f.writes}); budget 15`);
+  assert.equal(f.reads, 12, 'fresh triage reads');
+  assert.equal(f.writes, 3, 'fresh triage writes');
 });
 
 test('N1 conflicting kind: route and apply stay within 20 requests', async () => {
