@@ -1,7 +1,7 @@
 # factory-replacement: ledger
 
 > **Type:** Reference · **Audience:** The orchestrator and reviewers of this campaign · **Updated:** 2026-12-17
-> **Companions:** [work packets](work-packets.md) (rules, contract, wave 1), [packets, waves 2-4, 5c and 5d, close-out](packets-w2-w5.md), [wave 5a](packets-w5a.md), [wave 5b and review-2 passes](packets-w5b.md), [review reconciliation](worknotes/astra-review.md), [second review ruling](worknotes/astra-review-2.md), [resume card](RESUME.md), [recon](worknotes/recon.md)
+> **Companions:** [work packets](work-packets.md) (rules, contract, wave 1), [packets, waves 2-4, 5c and 5d, close-out](packets-w2-w5.md), [wave 5a](packets-w5a.md), [wave 5b and review-2 passes](packets-w5b.md), [review reconciliation](worknotes/astra-review.md), [second review ruling](worknotes/astra-review-2.md), [third review ruling](worknotes/astra-review-3.md), [wave 6](packets-w6.md), [resume card](RESUME.md), [recon](worknotes/recon.md)
 
 ## Purpose
 
@@ -20,9 +20,10 @@ R2 (roles and plugin), R3 (Actions wiring and the App), R4 (pilot) and R5 (expan
 | Fact | Value |
 |---|---|
 | Planning base and rollback SHA | `origin/main` 9a02a3691335915716bf019af0dd923fab144376 (the local `main` is stale; never base on it) |
-| Integration branch | `factory-replacement/fr-main` (worktree `fr-main`), at `8a1b7aaa3999083c95e0ad9677b74c12cecfbdfc`, pushed as a branch only (W1 to W5d, FR-39 and the campaign-review fixes merged; no PR, nothing on `main`) |
+| Integration branch | `factory-replacement/fr-main` (worktree `fr-main`), at `59eead4c93a278b9fecea31bfb9920ed679ecfcd`, pushed as a branch only (W1 to W5d, FR-39, the campaign-review fixes and the close-out merged; no PR, nothing on `main`). Wave 6 merges on top. |
 | Independent review | Read `b30552860` on Linux, Node 24.24.0: 1,446 tests, 1,390 pass, 56 skip, 0 fail. Every finding is reconciled in [worknotes/astra-review.md](worknotes/astra-review.md); waves 5a and 5b and the amended 5c carry them. |
 | Second independent review | Read `358ba01cd` (after FR-31). Its source file and offline probes were not supplied to the architect; the findings N1 to N6 come from the orchestrator's summary and are ruled in [worknotes/astra-review-2.md](worknotes/astra-review-2.md). At `cc07d392d` on Node 22.23.2: 1,593 tests, 1,501 pass, 92 skip, 0 fail, 0 todo (P7 closed by FR-36). Measured: 32 GitHub requests per triage at `358ba01cd`. |
+| Third independent review (merge review) | Read `59eead4c9`. Linux, Node 24.24.0: 1,739 tests, 1,660 pass, 74 skip, 5 fail (the checkpoint tests). Verdict: keep the replacement, hold the merge, one focused correctness pass. Six items and the pause-404 gate are all confirmed, plus one defect found while verifying (A1, offline runs); ruled in [worknotes/astra-review-3.md](worknotes/astra-review-3.md); wave 6 ([packets-w6.md](packets-w6.md)) carries them. Its probe script was not supplied: named native tests replace the 9 failed probes. |
 | Donor | `SandboxServers/skid-patrol-2219` at pin 7979a4e6c2a24cd5428da8cf5432efb86d8fa724. The local clone is `_donor\skid-patrol-2219`, a sibling of the Cimmeria checkout; donor `main` is 4 commits ahead. Never modify it. The pinned donor has no API or rate-limit telemetry, so the request meter is Cimmeria-owned (FR-33.2). |
 | Donor licence | No LICENSE, NOTICE or COPYING at the root; `plugins/skid-factory/.claude-plugin/plugin.json` says `"license": "MIT"` (D-FR17) |
 | Required checks on `main` | Ruleset 24891672: only `ci gate` (test.yml), merge queue squash. `factory checks` is **not** required, so retiring it breaks no gate. |
@@ -81,11 +82,19 @@ R2 (roles and plugin), R3 (Actions wiring and the App), R4 (pilot) and R5 (expan
 | D-FR26 | **Pause source and handoff identity** (extends D-FR18). Default: repo variable `FACTORY_PAUSED`, read live before every write and failing closed (the App needs Variables: read), with the env var as a second source; bot-to-agent handoffs stay refused until R3 names an App identity and a transition table. | BlockedDecision | Blocks nothing in R1. FR-31. Supersedes FR-22 r2's D3 soft pause. |
 | D-FR27 | **Path policy for factory changes.** Default: positive allowlists per kind, factory-control files and owner-gated crates refused, evidence per path class ([astra-review.md](worknotes/astra-review.md)). | BlockedDecision | Blocks nothing in R1 (pilot is off). FR-36. |
 | D-FR28 | **Reapproval policy.** Default: an approval covers `inputHash` (issue body only, CRLF as LF, trailing whitespace and trailing blank lines ignored; the title is not covered), `policyVersion` (policy.json and paths.json) and the approved scope; a closed issue, a changed body or policy, or a demoted approver makes it stale; reapproval is removing and re-adding the opt-in label (a new generation). | BlockedDecision | Blocks nothing in R1. FR-34.2 codes the default. |
-| D-FR29 | **API budgets and claim lifetime.** Default: fresh triage at most 15 requests, a completed replay 0 writes, a conflicting kind at most 20, an unrelated label 0 requests, a paused publication 0 writes, an exhausted budget 0 model calls; approval read once per operation, pause read before every write; claim TTL 60 minutes (`policy.json` `claim.ttlMinutes`). | BlockedDecision | Blocks nothing in R1. FR-33.2, FR-33.3. |
+| D-FR29 | **API budgets and claim lifetime.** Default: fresh triage at most 15 requests, a completed replay 0 writes, a conflicting kind at most 20, an unrelated label 0 requests, a paused publication 0 writes, an exhausted budget 0 model calls; approval read once per operation, pause read before every write; claim TTL 60 minutes (`policy.json` `claim.ttlMinutes`). | BlockedDecision; budget numbers amended by D-FR35 | Blocks nothing in R1. FR-33.2, FR-33.3. |
+| D-FR30 | **Approval evidence.** The approval-time input comes from the earliest bot claim's `input=`, else a labeled opt-in payload's body, else an opened payload carrying the opt-in label. None: `UNAUTHORIZED_APPROVAL`; a mismatch with the live body: `STALE_APPROVAL`. | Decided (architect; the owner may ask for claim-only) | Review 3 item 3. 0 extra requests. FR-48. |
+| D-FR31 | **Ownership.** One verdict gates connected triage `run` (claim-less included) and every triage publication write; a completed generation writes nothing; serialisation is an R3 entry condition. | Decided (architect) | Review 3 item 2. FR-46, FR-47. |
+| D-FR32 | **Consistency boundary.** A fresh approval read (+3 reads) and a local lease check before the completing PATCH and the ambiguous retry; a refusal leaves the claim uncompleted and records `publication { sent, stoppedAt, reason }`; no atomicity claimed. | Decided (architect) | Review 3 item 4. FR-50. |
+| D-FR33 | **Deferred stops and notices.** A `deferred:` stop publishes nothing; a stop notice is keyed op `notice`, never `comment`. | Decided (architect) | Review 3 item 5. FR-49. |
+| D-FR34 | **Physical metering.** The meter pages itself (100 per page, 50 pages), counts each request, refuses incomplete history, and reports `core`, `graphql` and the token variable's name. | Decided (architect) | Review 3 item 6. FR-45. |
+| D-FR35 | **Request budgets.** Route plus apply at most 20 fresh and 22 conflicting; full flow at most 30 and 32; values in `factory/tests/cimmeria/budgets.mjs`, never in `policy.json`. | BlockedDecision (owner values; coded defaults) | Blocks nothing. FR-44, FR-50. |
+| D-FR36 | **Test capability profile.** `withCapabilities(list, fn)` in `policy.mjs`, test-only (reference-scan rule `n`); no env var or flag; `policy.json` unchanged. | Decided (architect) | Review 3 item 1. FR-43. |
+| D-FR37 | **The pause variable must exist** (amends D-FR26): at activation a missing or unreadable `FACTORY_PAUSED` is PAUSED. | BlockedDecision (owner) | R3 entry condition; not the 1-line fix the brief allowed ([ruling](worknotes/astra-review-3.md#ruling-on-the-pause-404-exception)). |
 
 ## Packet status
 
-Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (6) → W5d (6) → sign-off (1) → close-out (1). 49 packets in all: FR-27 was added by the [FR-11 ruling](worknotes/FR-11.md), FR-28 to FR-42 by the [first review](worknotes/astra-review.md), and the passes FR-33.2 to FR-33.5, FR-34.2, FR-38.2 and FR-41.2 by the [second review](worknotes/astra-review-2.md), which added no new packet. Packets merge no-ff into `fr-main`; the specs are in [work-packets.md](work-packets.md) (rules, contract, W1), [packets-w2-w5.md](packets-w2-w5.md) (W2-W4, W5c, close-out), [packets-w5a.md](packets-w5a.md) (W5 rules, contract amendments, W5a) and [packets-w5b.md](packets-w5b.md) (W5b, the FR-40, FR-35 and FR-39 specs, and the review-2 passes with contracts C18 to C20).
+Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (6) → W5d (6) → sign-off (1) → close-out (1) → W6a (6) → W6b (2) → W6c (2). 59 packets in all: FR-43 to FR-52 were added by the [third review](worknotes/astra-review-3.md); FR-27 was added by the [FR-11 ruling](worknotes/FR-11.md), FR-28 to FR-42 by the [first review](worknotes/astra-review.md), and the passes FR-33.2 to FR-33.5, FR-34.2, FR-38.2 and FR-41.2 by the [second review](worknotes/astra-review-2.md), which added no new packet. Packets merge no-ff into `fr-main`; the specs are in [work-packets.md](work-packets.md) (rules, contract, W1), [packets-w2-w5.md](packets-w2-w5.md) (W2-W4, W5c, close-out), [packets-w5a.md](packets-w5a.md) (W5 rules, contract amendments, W5a) and [packets-w5b.md](packets-w5b.md) (W5b, the FR-40, FR-35 and FR-39 specs, and the review-2 passes with contracts C18 to C20).
 
 | Packet | Wave | Title | Agent | Status |
 |---|---|---|---|---|
@@ -138,14 +147,26 @@ Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (
 | FR-25 | 5d | Factory docs (amended: claim, order, recovery, budgets, approval record) | documentation-writer | Integrated (merge 43c35aef3) |
 | FR-39 | sign-off | Pinned-Node sign-off run, with request counts and failure injection | packet-coder | Integrated (merge 6f5aec90d) |
 | FR-26 | close | Close-out, #2351 note and PR body drafts (amended) | documentation-writer | Done in this slice |
+| FR-43 | 6a | Test capability profile; checkpoint tests reach the spawn (L10) | packet-coder | Ready |
+| FR-44 | 6a | Full-flow request counters and budget constants | packet-coder | Ready |
+| FR-45 | 6a | Physical metering and complete history (L4) | packet-coder | BlockedDependency (FR-43) |
+| FR-48 | 6a | Approval evidence | packet-coder | BlockedDependency (FR-43) |
+| FR-46 | 6a | Ownership verdict and the run gate; offline refusal (L4) | rust-gameserver-dev | BlockedDependency (FR-45) |
+| FR-47 | 6a | Ownership at publication (L4) | rust-gameserver-dev | BlockedDependency (FR-46) |
+| FR-49 | 6b | Deferred stops write nothing; notice key (L4) | packet-coder | BlockedDependency (FR-47) |
+| FR-50 | 6b | Terminal check before completion; partial-progress record (L4) | rust-gameserver-dev | BlockedDependency (FR-49, FR-44) |
+| FR-51 | 6c | Two-host sign-off and the review-3 index | packet-coder | BlockedDependency (campaign review of W6) |
+| FR-52 | 6c | PR body, architecture doc and factory README | documentation-writer | BlockedDependency (FR-51) |
 
-**Wave delivery:** every wave integrates on `fr-main` (no per-packet PRs); the campaign ships as one PR (D-FR13, D-FR15). Wave reviews ran after FR-31 (W5a), FR-36 (W5b), FR-33.3 (W5c) and FR-25 (W5d); FR-39 then ran on the reviewed tip, and the campaign review (pass 3: ship) used the [amended brief](packets-w2-w5.md#wave-5c-and-5d-review-2-passes-rejection-cases-reference-scan-capabilities-skips-docs-12-packets); FR-26 closed the campaign. Merge orders are in that section.
+**Wave delivery:** every wave integrates on `fr-main` (no per-packet PRs); the campaign ships as one PR (D-FR13, D-FR15). Wave reviews ran after FR-31 (W5a), FR-36 (W5b), FR-33.3 (W5c) and FR-25 (W5d); FR-39 then ran on the reviewed tip, and the campaign review (pass 3: ship) used the [amended brief](packets-w2-w5.md#wave-5c-and-5d-review-2-passes-rejection-cases-reference-scan-capabilities-skips-docs-12-packets); FR-26 closed the campaign. Merge orders are in that section. Wave 6 (10 packets, from the [third review](worknotes/astra-review-3.md)) also merges no-ff into `fr-main` with no PR; its order and review gates are in [packets-w6.md](packets-w6.md#waves-merge-order-and-review-gates).
 
-## Final state (2026-12-17): R1 complete, awaiting owner
+## Final state (2026-12-17): R1 reopened for wave 6
+
+The merge review of `59eead4c9` reopened R1 for one offline correctness pass (wave 6). The rows below describe the tip it read; FR-51 replaces the sign-off row and FR-52 the PR body.
 
 | Item | Value |
 |---|---|
-| `fr-main` tip | `8a1b7aaa3999083c95e0ad9677b74c12cecfbdfc` (branch pushed; no PR, no merge to `main`) |
+| `fr-main` tip | `59eead4c93a278b9fecea31bfb9920ed679ecfcd` (branch pushed; no PR, no merge to `main`) |
 | Rollback SHA | `9a02a3691335915716bf019af0dd923fab144376` |
 | Campaign review | Pass 3: ship. Its fixes merged as `8a1b7aaa3` (`campaign-fix`) |
 | Sign-off run | Windows 11, Node 22.22.0 (checksum-verified), at `7634c7849`: 1,739 tests, 1,647 pass, 0 fail, 92 skip, 0 todo; evidence in [worknotes/signoff.md](worknotes/signoff.md) |
@@ -174,7 +195,7 @@ Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (
 
 **FR-22 errata, folded in.** The first trace wrote 6 donor plan writes for a fresh triage; FR-33 cut it to 2, and FR-33.3 made it 3 with the route claim POST. The 8 L4 skips (denied commands such as `republish`) have their FR-35 internal tests. The route-decision gate lives in `commands/route.mjs`. The D2 line: `route --offline` in shadow or triage always rejects `UNAUTHORIZED_APPROVAL`; use `trace --fixture` to run a route offline. The `reads=12 writes=3` guard for FR-33.4 and FR-33.5 is the W5c ruling 1 D2, a separate line. D3 ("pause stops new routes only") is superseded by FR-31.
 
-**Remaining work is owner-only**, listed in [pr-body.md](pr-body.md#owner-only-actions-pending); the next campaign is R2 to R5.
+**Remaining work:** wave 6 ([packets-w6.md](packets-w6.md)), then the owner-only actions in [pr-body.md](pr-body.md#owner-only-actions-pending). The live gates from the third review are entry conditions of R2 (accepted-result-only recovery with artifact identity, digest and policy identity; an allowlisted model environment; the `readThreads` cap), R3 (the pause variable must exist, D-FR37; runner trust, D-FR21; per repository, issue and generation serialisation) and R4 (pilot ownership); the list is in [astra-review-3.md](worknotes/astra-review-3.md#live-activation-gates).
 
 ## Findings and hazards
 
@@ -198,3 +219,5 @@ Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (
 - **Gate rejections now write twice.** From FR-33.4 a gate rejection forwards the claim comment and its `withheld` PATCH, never a plan effect; the triage golden forwards 3 (claim, labels, completion PATCH). P4 and P5 record this as a deviation from "forwarded 0". (FR-33.3, FR-33.4, FR-23)
 - **Shared files across parallel packets.** `factory/upstream/batches/FR-15.json` (L4 hash records) and `policy.json` change in several W5 packets; the merge orders above serialise them. If `ops` reports a conflict, dispatch a packet-coder on the later packet to merge the current `fr-main` into its branch, re-run `record-local` and `sync.mjs check`, and commit; never hand-merge hashes.
 - **Pilot coverage is an R4 entry condition.** Pilot cannot run in R1 (`pilot.enabled` false, `pilot.ops` `[]`). The 5 `L4: ... is pilot-only` skips (FR-20 x3, FR-21 x2) and F-41a stay skipped. Before `pilot.enabled` flips, R4 decides the pilot profile (D-FR19, D-FR25, F-31a), chooses how tests reach pilot, adds in-process pilot tests of `cmdApply`, `cmdRoute` and `cmdCheckpointPointer`, lifts the 5 skips and updates the map in `internal-commands.test.mjs`. ([ruling](worknotes/FR-35.md))
+- **Third independent review (2026-12-17).** The checkpoint tests could never pass on Linux (the capability stop was swallowed); a triage run or apply without its own live claim still ran or published; a delayed opt-in delivery minted an approval for a changed body; the completing PATCH did not re-check approval; a deferred stop's notice hid the later summary; paged reads were counted once and truncated silently. Also `run --offline` skipped every pre-model check in any mode (A1). Ruled in [astra-review-3.md](worknotes/astra-review-3.md); wave 6 fixes them offline. The pause-404 gate stays an R3 entry condition.
+- **Wave 6 shared files.** `manifest.json` and the L4 hashes change in FR-43, FR-45, FR-46, FR-47, FR-49 and FR-50; `pipeline.mjs`, `converge.mjs` and `apply.mjs` in FR-47, FR-49 and FR-50; so those packets run one at a time. Only FR-50 changes the measured request counts (+3 apply reads).
