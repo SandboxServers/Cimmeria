@@ -103,5 +103,30 @@ export function ownClaimWrite(subject, op, path) {
   return m !== null && Number(m[1]) === id;
 }
 
+/** ownClaimId: the subject's claim id in triage (a positive integer), else null: the claim the publication completes (FR-33.4). */
+export function ownClaimId(subject, policy) {
+  const id = subject?.claim?.id;
+  return policy.mode === 'triage' && Number.isInteger(id) && id > 0 ? id : null;
+}
+
+/** claimBody: the claim comment for `subject` in `state`, with `text` above its marker (C20). */
+function claimBody(subject, agent, policy, state, text) {
+  const at = new Date(now()).toISOString();
+  const marker = formatClaim({
+    gen: subject.generation?.id, agent, attempt: subject.claim?.attempt ?? 1, run: process.env.GITHUB_RUN_ID ?? 'local',
+    at, exp: expiry(at, policy), input: subject.approval?.inputHash, state,
+  });
+  return `${text}\n${marker}`;
+}
+
+/**
+ * completedBody: the claim comment moved to state=completed, carrying `text`: the published triage text with its
+ * markers, or "already published" when the comment was a duplicate (FR-33.4). Labels are written before this PATCH.
+ */
+export const completedBody = (subject, agent, policy, text) => claimBody(subject, agent, policy, 'completed', text);
+
+/** withheldBody: the claim comment moved to state=withheld with the gate's `code` (FR-33.4): terminal, owns nothing. */
+export const withheldBody = (subject, agent, policy, code) => claimBody(subject, agent, policy, 'withheld', `Factory execution withheld: ${code}.`);
+
 /** supersedeBody: the claim comment body for a parsed claim `fields`, moved to state=superseded. */
 export const supersedeBody = (fields) => `Factory execution claim superseded.\n${formatClaim({ ...fields, state: 'superseded' })}`;

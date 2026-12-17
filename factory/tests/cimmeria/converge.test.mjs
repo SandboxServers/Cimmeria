@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { effectKey, effectMarker, converge } from '../../cimmeria/converge.mjs';
+import { completedBody } from '../../cimmeria/claim.mjs';
 import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { runTrace } from '../../cimmeria/trace.mjs';
@@ -31,11 +32,11 @@ test('a fresh bug issue forwards 3 writes: the claim, the comment and addLabels'
   assert.equal(out.summary.forwarded, 3);
 });
 
-test('converge-conflict: an issue carrying kind:chore forwards 4 writes (claim, comment, removeLabel, addLabels)', async () => {
+test('converge-conflict: an issue carrying kind:chore forwards 4 writes (claim, removeLabel, addLabels, the claim PATCH)', async () => {
   const out = await runTrace(load(PUBLISH, 'converge-conflict.json'));
   assert.equal(out.summary.forwarded, 4);
   const apply = out.runs[0].steps.find((s) => s.step === 'apply');
-  assert.deepEqual(apply.writes.map((w) => w.op), ['comment', 'removeLabel', 'addLabels']);
+  assert.deepEqual(apply.writes.map((w) => w.op), ['removeLabel', 'addLabels', 'updateComment']);
 });
 
 test('converge-replay: a second run of the same generation forwards no writes', async () => {
@@ -47,7 +48,8 @@ test('converge-replay: a second run of the same generation forwards no writes', 
 test('failwrite-recovery: after the failed addLabels, the replay sends only that write', async () => {
   const out = await runTrace(load(PUBLISH, 'failwrite-recovery.json'));
   const replay = out.runs[0].steps.find((s) => s.step === 'replay');
-  assert.deepEqual(replay.writes.filter((w) => w.sent).map((w) => w.op), ['addLabels']);
+  // The failed addLabels and the claim PATCH it held back (FR-33.4: the claim completes after the labels).
+  assert.deepEqual(replay.writes.filter((w) => w.sent).map((w) => w.op), ['addLabels', 'updateComment']);
 });
 
 test('a marker comment by fixture-outsider does not suppress the comment', async () => {
@@ -59,6 +61,46 @@ test('a marker comment by fixture-outsider does not suppress the comment', async
   const out = await converge(fake, [{ op: 'comment', issue: 12, body: 'Triage' }], { subject, policy, agent: 'triage' });
   assert.equal(out.send.length, 1);
   assert.ok(out.send[0].body.endsWith(effectMarker(key)));
+});
+
+// FR-33.4 (C20): labels first, the comment last, and the own claim completed by a PATCH of its comment.
+const claimed = { ...subject, approval: { inputHash: 'abc123' }, claim: { id: 1000, attempt: 1 } };
+
+test('N4 publication order: labels before the completion marker', async () => {
+  const fake = createFakeGitHub({ issues: { 12: { labels: ['factory:opt-in'], comments: [] } } });
+  await fake.req('POST', '/repos/{repo}/issues/12/comments', { body: 'Factory execution claimed.' });
+  const out = await converge(fake, [{ op: 'comment', issue: 12, body: 'Triage' }, { op: 'addLabels', issue: 12, labels: ['kind:bug'] }], { subject: claimed, policy, agent: 'triage' });
+  assert.deepEqual(out.send.map((e) => e.op), ['addLabels', 'updateComment']);
+  assert.equal(out.send[1].id, 1000);
+  assert.ok(out.send[1].body.includes(effectMarker(effectKey({ ...base, repo: fake.repo }))), 'the claim carries the triage effect marker');
+  assert.match(out.send[1].body, /state=completed/);
+});
+
+test('N4 a plan with no claim posts its comment last', async () => {
+  const fake = createFakeGitHub({ issues: { 12: { labels: ['factory:opt-in'], comments: [] } } });
+  const out = await converge(fake, [{ op: 'comment', issue: 12, body: 'Triage' }, { op: 'addLabels', issue: 12, labels: ['kind:bug'] }], { subject, policy, agent: 'triage' });
+  assert.deepEqual(out.send.map((e) => e.op), ['addLabels', 'comment']);
+});
+
+test('N4 a completed claim makes a replay forward 0', async () => {
+  const fake = createFakeGitHub({ botLogin: policy.botLogin, issues: { 12: { labels: ['factory:opt-in'], comments: [] } } });
+  const key = effectKey({ ...base, repo: fake.repo });
+  const body = completedBody(claimed, 'triage', policy, `Triage\n${effectMarker(key)}`);
+  await fake.req('POST', '/repos/{repo}/issues/12/comments', { body });
+  const out = await converge(fake, [{ op: 'comment', issue: 12, body: 'Triage' }], { subject: claimed, policy, agent: 'triage' });
+  assert.deepEqual(out.send, []);
+  assert.deepEqual(out.dropped.map((d) => d.reason), ['already published']);
+});
+
+test('N4 a duplicate comment still completes the claim with "already published"', async () => {
+  const fake = createFakeGitHub({ botLogin: policy.botLogin, issues: { 12: { labels: ['factory:opt-in'], comments: [] } } });
+  await fake.req('POST', '/repos/{repo}/issues/12/comments', { body: 'Factory execution claimed.' });
+  const key = effectKey({ ...base, repo: fake.repo });
+  await fake.req('POST', '/repos/{repo}/issues/12/comments', { body: `Looks done\n${effectMarker(key)}` });
+  const out = await converge(fake, [{ op: 'comment', issue: 12, body: 'Triage' }], { subject: claimed, policy, agent: 'triage' });
+  assert.deepEqual(out.send.map((e) => e.op), ['updateComment']);
+  assert.match(out.send[0].body, /^Factory execution already published\./);
+  assert.match(out.send[0].body, /state=completed/);
 });
 
 test('a label not in vocabulary.owned is never removed', async () => {

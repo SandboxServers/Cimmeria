@@ -7,7 +7,7 @@ import { gateEffects, approverOk } from './policy.mjs';
 import { approvalState } from './lifecycle.mjs';
 import { checkApproval } from './approval.mjs';
 import { converge } from './converge.mjs';
-import { ownClaimWrite } from './claim.mjs';
+import { ownClaimId, ownClaimWrite, withheldBody } from './claim.mjs';
 import { pauseVerdict, isRateLimit } from './pause.mjs';
 
 export { pauseVerdict };
@@ -127,6 +127,13 @@ export const triageKind = (agent, result) => (agent === 'triage' ? (result?.kind
 export async function publishEffects(gh, effects, { subject, policy, existingTexts = [], onReject = () => {}, agent = null, kind = null }, exec = execute) {
   const gate = gateEffects(effects, { subject, existingTexts, kind }, policy);
   for (const r of gate.rejected) onReject(r.rejection);
+  // A refused plan PATCHes the own claim to withheld with the gate's code (FR-33.4). One attempt: a refused PATCH is not retried.
+  const claimId = ownClaimId(subject, policy);
+  if (gate.withheld && claimId !== null) {
+    const code = gate.rejected[0]?.rejection?.code ?? 'REJECTED';
+    const sent = await exec(gh, [{ op: 'updateComment', id: claimId, body: withheldBody(subject, agent, policy, code) }]);
+    return { kept: gate.kept, rejected: gate.rejected, dropped: gate.dropped.map((d) => ({ effect: d.effect, reason: d.rejection.reason, code: d.rejection.code })), withheld: true, sent };
+  }
   // The approval read of this operation's live check (C18) is the issue converge needs: converge skips its own GET.
   const issue = await operationCheck(gh, gh, subject, policy).snapshot();
   const conv = await converge(gh, gate.kept, { subject, policy, agent, issue });

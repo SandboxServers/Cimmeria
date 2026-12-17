@@ -190,7 +190,8 @@ async function withTriageEnv(recorder, fn, errs) {
   }
 }
 
-async function runApply({ recorder, fake, result, stop, errs, dir = mkdtempSync(join(tmpdir(), 'fr31-apply-')) }) {
+// claim: the own claim route stamps on the wake (FR-33.3); the test posts that claim comment itself, unrecorded.
+async function runApply({ recorder, fake, result, stop, errs, claim = null, dir = mkdtempSync(join(tmpdir(), 'fr31-apply-')) }) {
   const policy = loadPolicy(TRIAGE_ENV);
   const st = await approvalState(fake, 12, policy);
   const gen = st.generation;
@@ -198,7 +199,7 @@ async function runApply({ recorder, fake, result, stop, errs, dir = mkdtempSync(
   if (stop) writeFileSync(join(dir, 'stop.json'), JSON.stringify(stop));
   writeFileSync(join(dir, 'run.json'), JSON.stringify({ agent: 'triage', model: 'haiku', hop: 1, run_id: 77, outcome: 'result', started_at: '2026-12-14T10:00:00Z', usage: {} }));
   const approval = approvalRecord(st.issue, 'triage', policy);
-  const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: gen.id }, approval } });
+  const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: gen.id }, approval, ...(claim ? { claim } : {}) } });
   return withTriageEnv(recorder, () => runEntry('apply', cmdApply, { wake, result: join(dir, 'result.json'), agent: 'triage' }, process.env), errs);
 }
 
@@ -207,7 +208,9 @@ test('cmdApply in triage sends exactly the writes trace sends', async () => {
   const t = await runTrace(f);
   const expected = stepsNamed({ steps: t.steps }, 'apply')[0].writes.filter((w) => w.sent).map((w) => [w.method, w.path]);
   assert.ok(expected.length > 0);
-  await runApply({ recorder, fake, result: f.result });
+  // The route's claim (FR-33.3) is posted through the fake, unrecorded: apply then completes it with a PATCH (FR-33.4).
+  const made = await fake.req('POST', '/repos/{repo}/issues/12/comments', { body: 'Factory execution claimed.' });
+  await runApply({ recorder, fake, result: f.result, claim: { id: made.id, attempt: 1 } });
   assert.deepEqual(writes.map(([m, p]) => [m, p]), expected);
   assert.ok(!writes.some(([, p]) => /\/issues\/comments\/999/.test(p)), 'the start comment is left as it is');
   assert.ok(!writes.some(([, , b]) => JSON.stringify(b ?? '').includes('cimmeria-factory:scorecard')));
@@ -228,7 +231,8 @@ test('a partial failure records the ops that reached GitHub, not the planned one
   const dir = mkdtempSync(join(tmpdir(), 'fr33-partial-'));
   await assert.rejects(runApply({ recorder, fake, result: f.result, dir }));
   const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
-  assert.deepEqual(run.publish.failed, ['addLabels']);
+  // Labels run first (FR-33.4): the failed addLabels and the comment behind it, never attempted, are the failed ops.
+  assert.deepEqual(run.publish.failed, ['addLabels', 'comment']);
 });
 
 test('cmdApply in triage refuses every write when paused', async () => {
