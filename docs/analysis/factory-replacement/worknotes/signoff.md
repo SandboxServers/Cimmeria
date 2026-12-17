@@ -83,19 +83,19 @@ Notes:
 
 ## Request counts (N1), from the `review2-probes` printed lines
 
-| Flow | Reads | Writes | Budget (D-FR29) | Result |
-|---|---|---|---|---|
-| fresh triage | 12 | 3 | at most 15 | pass |
-| conflicting kind | 13 | 4 | at most 20 | pass |
-| completed replay | 16 | 3 (replay writes 0) | 0 writes on replay | pass |
-| unrelated label | 0 | 0 | 0 requests | pass |
-| paused publication | 11 | 1 (apply writes 0) | 0 apply writes | pass |
-| apply approval read | 6 | 2 | 1 issue read, pause read before each write | pass |
-| rate-limited run | not counted | not counted | 0 model calls | pass (test `N1 rate-limited run makes 0 model calls`) |
+| Flow | Before FR-33.2 | After FR-33.2 | This run | Budget (D-FR29) | Result |
+|---|---|---|---|---|---|
+| fresh triage | 12 reads + 2 writes | 9 + 2 | 12 + 3 | at most 15 | pass, at the budget, 0 headroom |
+| conflicting kind | 15 + 3 | 10 + 3 | 13 + 4 | at most 20 | pass, 3 spare |
+| completed replay | 12 + 0 | 12 + 0 | 16 + 3, 0 replay writes | 0 writes on replay | pass |
+| unrelated label | 4 requests | 0 | 0 + 0 | 0 requests | pass |
+| paused publication | - | 8 reads, 0 writes | 11 + 1, 0 apply writes | 0 apply writes | pass |
+| apply approval read | 3 reads | 1 read | 6 + 2, with 1 issue read | 1 issue read, pause read before each write | pass |
+| rate-limited run | - | - | 0 model calls | 0 model calls | pass (test `N1 rate-limited run makes 0 model calls`) |
 
 The counts come from the loopback fake's request log (`fake.log`), not from the `::notice::factory api` exit line.
 
-The review's 32-request figure (`358ba01cd`) is the starting point quoted by the review. FR-33.2's measured count at its base is not re-measured here.
+Before figures: the review's 32 requests at `358ba01cd` (quoted from astra-review-2.md) and the FR-33.2 coder report's counts above. This run is higher than after-FR-33.2 because FR-33.3 added the claim write and recovery reads.
 
 ## Emergency stop, approval and failure injection
 
