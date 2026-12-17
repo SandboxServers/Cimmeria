@@ -27,11 +27,12 @@ const labelName = (l) => (typeof l === 'string' ? l : l?.name);
  * Sends run labels and other effects first and comments last (C20). In triage with an own claim that is not yet
  * completed, the last comment becomes the claim's completing PATCH, and the claim is PATCHed even when its comment
  * was a duplicate. A completed claim (a replay) sends nothing for the claim.
+ * `comments` (C25, FR-47) is the list the caller already read: converge then skips its own comments GET.
  * Returns { send, dropped }, where each dropped entry is { effect, reason }.
  */
-export async function converge(gh, kept, { subject, policy, agent, issue: known = null, claim = true }) {
+export async function converge(gh, kept, { subject, policy, agent, issue: known = null, claim = true, comments: given = null }) {
   const issue = known ?? (await gh.req('GET', `/repos/{repo}/issues/${subject.number}`));
-  const comments = await gh.paged(`/repos/{repo}/issues/${subject.number}/comments`);
+  const comments = given ?? (await gh.paged(`/repos/{repo}/issues/${subject.number}/comments`));
   const have = new Set((issue?.labels ?? []).map(labelName));
   const owned = new Set(policy.vocabulary?.owned ?? []);
   const bot = policy.botLogin?.toLowerCase() ?? null;

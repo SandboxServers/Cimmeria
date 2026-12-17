@@ -13,6 +13,8 @@ import { routeGate, runEntry } from '../../cimmeria/entry.mjs';
 import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
 import { approvalState } from '../../cimmeria/lifecycle.mjs';
 import { approvalRecord } from '../../cimmeria/approval.mjs';
+import { formatClaim } from '../../cimmeria/claim.mjs';
+import { FUTURE } from './review2-helpers.mjs';
 import { setTransportFactory, setSubject, setRouteGate } from '../../commands/shared.mjs';
 import { cmdRoute } from '../../commands/route.mjs';
 import { cmdApply } from '../../commands/apply.mjs';
@@ -78,7 +80,11 @@ test('outside pilot, a normal apply records disposition applied and publish ok a
     const st = await approvalState(fake, 12, policy);
     writeFileSync(join(dir, 'result.json'), JSON.stringify(f.result));
     writeFileSync(join(dir, 'run.json'), JSON.stringify({ agent: 'triage', model: 'haiku', hop: 1, run_id: 77, outcome: 'result', started_at: '2026-12-14T10:00:00Z', usage: {} }));
-    const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: st.generation.id }, approval: approvalRecord(st.issue, 'triage', policy) } });
+    // C25 (FR-47): the own live claim the route stamps (FR-33.3) is seeded through the fake, unrecorded.
+    const approval = approvalRecord(st.issue, 'triage', policy);
+    const marker = formatClaim({ gen: st.generation.id, agent: 'triage', attempt: 1, run: 'local', at: '2026-01-01T00:00:00.000Z', exp: FUTURE, input: approval.inputHash, state: 'claimed' });
+    const made = await fake.req('POST', '/repos/{repo}/issues/12/comments', { body: `Factory execution claimed.\n${marker}` });
+    const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: st.generation.id }, approval, claim: { id: made.id, attempt: 1 } } });
     Object.assign(process.env, TRIAGE_ENV);
     setTransportFactory(() => recorder);
     console.error = () => {}; console.log = () => {};

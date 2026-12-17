@@ -21,7 +21,7 @@ import { useStartComment, finishedBody } from '../lib/progress.mjs';
 import { sanitize } from '../lib/outcome.mjs';
 import { openDocsPrNumber, dryOpenDocsPr, readLivePr, prDependencyContext, nitsNumber } from './route-context.mjs';
 import { THREAD_READERS, acceptResult, staleReason } from './run.mjs';
-import { ghClient, summary, readJson, parseWake, runUrlOf, git, changedVsMain, readIfExists, mergeRunJson } from './shared.mjs';
+import { ghClient, setOutput, summary, readJson, parseWake, runUrlOf, git, changedVsMain, readIfExists, mergeRunJson } from './shared.mjs';
 
 /** A refused effect is logged, not silent: the rest of the plan still goes out (FR-31). */
 const say = (r) => console.error(`factory rejected ${r.code}: ${r.reason}`);
@@ -203,7 +203,7 @@ async function executeRecording(gh, effects, outDir, subject, agent, kind = null
       const existing = await prDependencyContext(gh, e.result.number);
       await execute(gh, setDependencyEffects({ issue: e.result.number, record: e.dependency, existingCommentId: existing.dependency.commentId ?? null, headSha: e.result.head?.sha ?? null, runUrl: runUrlOf() }));
     }
-    mergeRunJson(outDir, appliedFields(effects, landed, false));
+    if (!out.deferred) mergeRunJson(outDir, appliedFields(effects, landed, false));
     return out;
   } catch (e) {
     // The ops that reached exec (after convergence), not the planned ones: converge may have dropped some (FR-33).
@@ -325,7 +325,8 @@ export async function cmdApply(a, { gh: given } = {}) {
   const planned = planEffects(agent, result, { ...ctxBase, perf, nitsIssue, pushed: Boolean(pushed), threads, openDocsPr, dependency, livePr, review: reviewScope(outDir) });
   const effects = useStartComment(planned, startId, w.subject?.number, agent, runUrl);
   if (REVIEWERS_WITH_NITS.has(agent)) recordFindings(outDir, agent, result);
-  await executeRecording(gh, effects, outDir, w.subject, agent, triageKind(agent, result));
+  const out = await executeRecording(gh, effects, outDir, w.subject, agent, triageKind(agent, result));
+  if (out?.deferred) { setOutput('disposition', 'deferred'); mergeRunJson(outDir, { disposition: 'deferred', deferred_reason: out.deferred }); summary(`${agent}: publication deferred: ${out.deferred}`); return; }
   // shadow and triage stop once the effects are published: the round record, audit and package steps are pilot only.
   if (!pilot) return;
   // Two batches can both read no open docs pull request: a duplicate the factory opened is closed, the lowest number kept.
