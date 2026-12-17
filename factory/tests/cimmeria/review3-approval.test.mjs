@@ -64,7 +64,7 @@ test('AR3.3 a late opened delivery after a live body change wakes nothing', asyn
   assert.equal(out.routed.rejected, 'STALE_APPROVAL');
 });
 
-test('AR3.3 a title-only edit of an interrupted generation recovers with the claim\'s input', async () => {
+test("AR3.3 a title-only edit of an interrupted generation recovers with the claim's input", async () => {
   const gen = await generationId();
   const state = freshState((s) => { s.issues['12'].comments = [claimComment(101, gen, 'claimed', PAST, inputHash(B1))]; });
   const r = await admitWith(state, { action: 'edited', changes: { title: { from: 'an older title' } }, sender: SENDER, issue: issueOf(B1) });
@@ -72,7 +72,7 @@ test('AR3.3 a title-only edit of an interrupted generation recovers with the cla
   assert.ok(r.subject.recover);
 });
 
-test('AR3.3 a reordered opened delivery after a claim uses the claim\'s input', async () => {
+test("AR3.3 a reordered opened delivery after a claim uses the claim's input", async () => {
   const gen = await generationId();
   const state = freshState((s) => { s.issues['12'].comments = [claimComment(101, gen, 'claimed', PAST, inputHash(B1))]; });
   const r = await admitWith(state, { action: 'opened', sender: SENDER, issue: issueOf(B0) });
