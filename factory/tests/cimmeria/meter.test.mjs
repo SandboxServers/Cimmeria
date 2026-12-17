@@ -72,6 +72,19 @@ test('meter: a 250-item list with pageSize 100 is 3 reads and 3 core requests', 
   assert.deepEqual(m.counts, { reads: 3, writes: 0, core: 3, graphql: 0 });
 });
 
+test('meter: a path with a query string takes per_page and page with &', async () => {
+  const seen = [];
+  const raw = { ...listTransport(1), req: async (m, path) => { seen.push(path); return []; } };
+  await meter(raw).client.paged('/repos/{repo}/pulls?state=open');
+  assert.deepEqual(seen, ['/repos/{repo}/pulls?state=open&per_page=100&page=1']);
+});
+
+test('meter: a list that ends on a short page before maxPages is returned whole', async () => {
+  const m = meter(listTransport(150), { pageSize: 100, maxPages: 2 });
+  assert.equal((await m.client.paged('/repos/{repo}/issues/1/events')).length, 150);
+  assert.deepEqual(m.counts, { reads: 2, writes: 0, core: 2, graphql: 0 });
+});
+
 test('meter: gql counts graphql and not core', async () => {
   const { raw } = rawTransport();
   const m = meter(raw);
