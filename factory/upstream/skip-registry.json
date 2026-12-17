@@ -1,0 +1,29 @@
+{
+  "reasons": {
+    "R3": {
+      "owner": "campaign",
+      "release": "writer and schedule packets",
+      "expected": { "win32": 48, "linux": 48 }
+    },
+    "Skid-only": {
+      "owner": "campaign",
+      "release": "never (donor features Cimmeria does not run)",
+      "expected": { "win32": 9, "linux": 9 }
+    },
+    "L1": {
+      "owner": "campaign",
+      "release": "D-FR19 picks the live profile",
+      "expected": { "win32": 4, "linux": 4 }
+    },
+    "L4": {
+      "owner": "campaign",
+      "release": "pilot mode enabled",
+      "expected": { "win32": 13, "linux": 13 }
+    },
+    "HOST": {
+      "owner": "campaign",
+      "release": "Linux CI job green",
+      "expected": { "win32": 18, "linux": 0 }
+    }
+  }
+}
