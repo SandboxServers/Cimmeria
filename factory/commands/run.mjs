@@ -325,7 +325,8 @@ export async function cmdRun(a, { gh: given } = {}) {
   }
   // FR-41.2: the last thing before the model. A pause, an approval change or an unreadable state since route stops the
   // run here; an exhausted API budget defers it. Fails closed: the model never runs after an unreadable check.
-  if (a.offline !== true && gh && w.subject?.type === 'issue' && ['triage', 'pilot'].includes(loadPolicy().mode)) {
+  // Shadow runs the model too, so it is rechecked as well.
+  if (a.offline !== true && gh && w.subject?.type === 'issue' && ['shadow', 'triage', 'pilot'].includes(loadPolicy().mode)) {
     try {
       const r = await preModelCheck(gh, w.subject, loadPolicy());
       if (r) {

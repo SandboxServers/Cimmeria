@@ -3,12 +3,8 @@
 // D-FR29 defaults; a flow over budget is a finding for the request meter, not a reason to loosen the budget.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { readFileSync, mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
-import { startFakeServer } from './fake-server.mjs';
 import { runTrace } from '../../cimmeria/trace.mjs';
 import { approvalRecord, checkApproval } from '../../cimmeria/approval.mjs';
 import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
@@ -17,81 +13,8 @@ import { liveCheck, preModelCheck } from '../../cimmeria/pipeline.mjs';
 import { guard } from '../../cimmeria/guard.mjs';
 import { postStarts } from '../../cimmeria/start-gate.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
-import { formatClaim, parseClaim } from '../../cimmeria/claim.mjs';
-
-const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-const FIX = join(ROOT, 'factory/tests/fixtures/cimmeria');
-const BOT = 'cimmeria-factory[bot]';
-const fixture = JSON.parse(readFileSync(join(FIX, 'traces/triage-opted-in.json'), 'utf8'));
-const load = (name) => JSON.parse(readFileSync(join(FIX, 'publish', `${name}.json`), 'utf8'));
-const applyStep = (t) => t.runs[0].steps.find((s) => s.step === 'apply');
-
-/** The fixture's state, cloned, with the bot login set as runTrace does. */
-function freshState(mutate) {
-  const state = structuredClone(fixture.state);
-  state.botLogin = BOT;
-  mutate?.(state);
-  return state;
-}
-
-/**
- * One CLI invocation with explicit env and a fresh GITHUB_OUTPUT (as cli-parity). Returns the parsed output lines.
- * `status` is asserted 0; a refused route still exits 0 and says `rejected=<code>`.
- */
-async function cli(url, dir, args, exitOk = [0], { stub = false } = {}) {
-  const out = join(dir, `output-${Math.random().toString(36).slice(2)}`);
-  writeFileSync(out, '');
-  const env = {
-    PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, GITHUB_API_URL: url, FACTORY_TEST_ORIGIN: url,
-    GH_TOKEN: 'fixture-sentinel-token', FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT, GITHUB_REPOSITORY: 'fixture/cimmeria', GITHUB_OUTPUT: out,
-  };
-  // stub: spawns (claude, git) are recorded, not run, and fetch stays real so the loopback fake answers (FR-41.2).
-  if (stub) Object.assign(env, { FACTORY_STUB_FETCH: '0', FACTORY_STUB_LOG: join(dir, 'stub.jsonl') });
-  const nodeArgs = stub ? ['--import', pathToFileURL(join(ROOT, 'factory/tests/cimmeria/stub/register.mjs')).href] : [];
-  const child = spawn(process.execPath, [...nodeArgs, 'factory/cli.mjs', ...args], { cwd: ROOT, env });
-  let err = '';
-  child.stderr.on('data', (d) => { err += d; });
-  child.stdout.resume();
-  const status = await new Promise((done) => child.on('close', done));
-  assert.ok(exitOk.includes(status), `cli ${args[0]} exited ${status}: ${err}`);
-  const lines = readFileSync(out, 'utf8').split('\n').filter(Boolean).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]);
-  return { ...Object.fromEntries(lines), stderr: err };
-}
-
-/**
- * Runs `route` for `event`, then `apply` with `result` when route woke an agent. `pause` sets FACTORY_PAUSED after route
- * and before apply; `replay` runs the same apply again. Returns the fake's totals and each CLI call's own requests.
- */
-async function flow(state, { event = fixture.event, result = fixture.result, pause = false, replay = false } = {}) {
-  const server = await startFakeServer(state);
-  const { fake } = server;
-  const dir = mkdtempSync(join(tmpdir(), 'review2-probes-'));
-  const calls = [];
-  // apply exits 1 when the publication refuses (PAUSED, STALE_APPROVAL): a refusal is a result here, not a failure.
-  const call = async (args, exitOk) => {
-    const r0 = fake.log.reads.length;
-    const w0 = fake.log.writes.length;
-    const out = await cli(server.url, dir, args, exitOk);
-    calls.push({ reads: fake.log.reads.slice(r0), writes: fake.log.writes.slice(w0), stderr: out.stderr });
-    return out;
-  };
-  try {
-    writeFileSync(join(dir, 'event.json'), JSON.stringify(event.payload));
-    const routed = await call(['route', '--event', event.name, '--payload', join(dir, 'event.json')]);
-    const wake = JSON.parse(routed.wake ?? '[]');
-    if (pause) fake.state.variables = { ...fake.state.variables, FACTORY_PAUSED: '1' };
-    if (wake.length && result) {
-      writeFileSync(join(dir, 'result.json'), JSON.stringify(result));
-      const applyArgs = ['apply', '--wake', JSON.stringify(wake[0]), '--result', join(dir, 'result.json')];
-      await call(applyArgs, [0, 1]);
-      if (replay) await call(applyArgs, [0, 1]);
-    }
-    return { routed, calls, reads: fake.log.reads.length, writes: fake.log.writes.length };
-  } finally {
-    await server.close();
-    rmSync(dir, { recursive: true, force: true });
-  }
-}
+import { parseClaim } from '../../cimmeria/claim.mjs';
+import { ROOT, BOT, fixture, load, applyStep, freshState, flow, session, claimComment, FUTURE, PAST, generationId } from './review2-helpers.mjs';
 
 test('N1 fresh triage: route and apply stay within 15 requests', async () => {
   const f = await flow(freshState());
@@ -211,36 +134,6 @@ test('N5 write outside the approved scope is refused', () => {
 // FR-41.2 (N2): the pause is read at admission, again immediately before the model, and before every write. A paused model
 // stub must never be called: the `claude` line in the stub log is the model call.
 
-const isClaudeLine = (l) => l.kind === 'spawn' && /(^|[\\/])claude(\.exe)?$/i.test(l.cmd);
-
-/**
- * A route and run session over one loopback fake. `route()` wakes the first agent; `run()` spawns the real `run` command with
- * the spawn stub and returns its outputs, stop.json reason and the model-call lines of the stub log.
- */
-async function session(state) {
-  const server = await startFakeServer(state);
-  const dir = mkdtempSync(join(tmpdir(), 'review2-pause-'));
-  const s = { fake: server.fake, dir };
-  s.route = async () => {
-    writeFileSync(join(dir, 'event.json'), JSON.stringify(fixture.event.payload));
-    const routed = await cli(server.url, dir, ['route', '--event', fixture.event.name, '--payload', join(dir, 'event.json')]);
-    s.wake = JSON.parse(routed.wake ?? '[]');
-    return routed;
-  };
-  s.run = async () => {
-    const out = await cli(server.url, dir, ['run', '--wake', JSON.stringify(s.wake[0]), '--out', join(dir, 'result.json'), '--transcript-dir', join(dir, 't')], [0, 1], { stub: true });
-    const stopFile = join(dir, 'stop.json');
-    const log = existsSync(join(dir, 'stub.jsonl')) ? readFileSync(join(dir, 'stub.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
-    return { out, stop: existsSync(stopFile) ? JSON.parse(readFileSync(stopFile, 'utf8')).reason : null, models: log.filter(isClaudeLine).length };
-  };
-  s.apply = (result) => {
-    writeFileSync(join(dir, 'result.json'), JSON.stringify(result));
-    return cli(server.url, dir, ['apply', '--wake', JSON.stringify(s.wake[0]), '--result', join(dir, 'result.json')], [0, 1]);
-  };
-  s.close = async () => { await server.close(); rmSync(dir, { recursive: true, force: true }); };
-  return s;
-}
-
 test('N2 paused variable at route: 0 wakes', async () => {
   const f = await flow(freshState((s) => { s.variables = { FACTORY_PAUSED: '1' }; }));
   console.log(`N2 paused at route reads=${f.reads} writes=${f.writes}`);
@@ -358,17 +251,6 @@ test('preModelCheck: at most 4 reads, 0 writes, and the verdicts', async () => {
 // FR-33.3 (N3, C20): one execution claim per approval generation. Route posts it, admission refuses a generation that a
 // completed or unexpired claim already owns, and a run proceeds to the model only while it owns the claim.
 
-const claimComment = (id, gen, state, exp) => ({
-  id, user: { login: BOT, type: 'Bot' },
-  body: formatClaim({ gen, agent: 'triage', attempt: 1, run: 'local', at: '2026-01-01T00:00:00.000Z', exp, input: '0123456789abcdef', state }),
-});
-const FUTURE = '2999-01-01T00:00:00.000Z';
-const PAST = '2020-01-01T00:00:00.000Z';
-/** The approval generation id of the fixture issue, read as admission reads it. */
-async function generationId() {
-  const policy = loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT });
-  return (await approvalState(createFakeGitHub(freshState()), 12, policy)).generation.id;
-}
 
 test('N3 route posts one claim for the generation and stamps it on the wake', async () => {
   const s = await session(freshState());
