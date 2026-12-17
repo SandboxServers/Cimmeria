@@ -11,10 +11,12 @@ import { buildPrompt } from '../../lib/prompts.mjs';
 const GOLDEN = join(fileURLToPath(new URL('../fixtures/cimmeria/prompts', import.meta.url)), 'triage.prompt.txt');
 
 const FIXED = {
-  subject: { kind: 'issue', number: 91, title: 'Fixed title' },
+  subject: { type: 'issue', number: 91 },
   hop: 1,
   event: 'issues.labeled',
   data: {},
+  context: { number: 91, title: 'Fixed title', author: 'fixture-reporter', association: 'NONE', labels: ['factory:triage'], body: 'Fixed body.', comments: [{ id: 1, author: 'fixture-maintainer', association: 'MEMBER', body: 'Fixed comment.' }], related: [{ number: 90, state: 'open', title: 'Related issue' }] },
+  nonce: '0123456789ab',
 };
 
 test('buildPrompt triage with fixed inputs equals the golden byte for byte', () => {
