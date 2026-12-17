@@ -199,7 +199,7 @@ Linux is not claimed. The HOST rows are not run on Windows.
 ## Gating and notice
 
 - `ci gate` and the `factory` job: the FR-38 guard file passes on Windows (29 with parity). The gate's skipped-`factory` rule is covered by the N6 test above.
-- `factory/upstream/NOTICE.md` status line: `Status: pending owner confirmation (D-FR17)` (D-FR17's default was replaced by D-FR24; the line itself is unchanged and still pending).
+- `factory/upstream/NOTICE.md` status line: `Status: pending owner decision D-FR24 (licence basis: written rights-holder permission)` (changed after the signoff run, by campaign review fix N2, from `pending owner confirmation (D-FR17)`; still pending).
 
 ## Open decisions
 
@@ -208,4 +208,4 @@ Linux is not claimed. The HOST rows are not run on Windows.
 - D-FR24 (licence basis, blocks shipping together with D-FR15): open. `NOTICE.md` stays pending until written rights-holder permission exists.
 - FR-34 ruling follow-up: the pilot needs `addable` and `owned` widened for blocker, halted and duplicate.
 - D3, R3, R4 follow-ups: recorded, no code change in this slice. D3 (the request meter classifies GraphQL by a leading `mutation`, so a write can count as a read; `guard.mjs` is unchanged and fail-closed): telemetry only, accepted for R1; a later packet that already lists `guard.mjs` reuses its classifier (FR-33.2 ruling). D4 (the exit notice counts one read per `paged` call; the W5c ruling calls this D3): telemetry only, accepted for R1. D5 (shadow converge costs 2 reads where triage dropped from 3 to 1): noted, no change. R3 (a result that failed `acceptResult` must not be kept as the preserved recovery result): entry condition for the R3 campaign (FR-23 note). Also an R3 entry condition: the preserved result is kept as a workflow artifact (FR-33.5). R4 (`approvalRecord(issue, 'triage')` hard-coded, non-triage scope empty): entry condition for the R4 campaign (W5c ruling 1, D4); pilot is off in R1.
-- Carried to the campaign review or R4: the manifest `localChanges.L4` summary names only FR-22; `DUPLICATE_EFFECT` (F-31b) cannot fire from the CLI because it passes no `existingTexts`; `triagedSince` needs a `completed` claim, so pilot and shadow completion evidence is an R4 item; the N6 Python tests run in the `contracts` job, not in `npm run test:factory`.
+- Carried to the campaign review or R4: the manifest `localChanges.L4` summary named only FR-22 (widened by campaign review fix N4); `DUPLICATE_EFFECT` (F-31b) cannot fire from the CLI because it passes no `existingTexts`; `triagedSince` needs a `completed` claim, so pilot and shadow completion evidence is an R4 item; the N6 Python tests run in the `contracts` job, not in `npm run test:factory`.
