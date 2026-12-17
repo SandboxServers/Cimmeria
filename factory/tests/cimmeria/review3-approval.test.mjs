@@ -57,6 +57,13 @@ test('AR3.3 an interrupted recovery is refused when the body differs from the ea
   assert.equal(out.routed.rejected, 'STALE_APPROVAL');
 });
 
+test('AR3.3 a late opened delivery after a live body change wakes nothing', async () => {
+  const out = await routeOne(liveB2(), { action: 'opened', sender: SENDER, issue: issueOf(B1) });
+  assert.deepEqual(woke(out), []);
+  assert.equal(out.writes, 0);
+  assert.equal(out.routed.rejected, 'STALE_APPROVAL');
+});
+
 test('AR3.3 a title-only edit of an interrupted generation recovers with the claim\'s input', async () => {
   const gen = await generationId();
   const state = freshState((s) => { s.issues['12'].comments = [claimComment(101, gen, 'claimed', PAST, inputHash(B1))]; });
