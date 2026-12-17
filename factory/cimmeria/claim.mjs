@@ -71,3 +71,32 @@ export function deriveState(claims, { current = true, at = now() } = {}) {
 export function blocksAdmission(claims, at = now()) {
   return claims.some((c) => c.state === 'completed' || (LIVE.has(c.state) && Date.parse(c.exp) > at));
 }
+
+/**
+ * postClaim: write the claim comment for `subject`'s approval generation and agent through `gh` (the guarded client, so
+ * the pause, approval and subject checks run) and return `{ id, attempt }` for `subject.claim`. In shadow the guard hands
+ * back its synthetic id 0. `run` is GITHUB_RUN_ID or 'local'.
+ */
+export async function postClaim(gh, { subject, agent, policy, run = process.env.GITHUB_RUN_ID ?? 'local' }) {
+  const at = new Date(now()).toISOString();
+  const attempt = 1;
+  const marker = formatClaim({
+    gen: subject.generation.id, agent, attempt, run, at, exp: expiry(at, policy), input: subject.approval.inputHash, state: 'claimed',
+  });
+  const made = await gh.req('POST', `/repos/{repo}/issues/${subject.number}/comments`, { body: `Factory execution claimed.\n${marker}` });
+  return { id: made.id, attempt };
+}
+
+/**
+ * lostClaim: null while `claim` (the subject's claim id) owns the generation; else `{ owner, claim }`. `comments` is the
+ * issue's comment list. A claim that no longer exists is lost too (owner null) so a run never proceeds on a vanished claim.
+ */
+export function lostClaim(comments, subject, policy, agent) {
+  const claims = claimsIn(comments, policy.botLogin, subject.generation?.id, agent);
+  const { owner } = deriveState(claims);
+  if (owner === subject.claim.id) return null;
+  return { owner, claim: subject.claim.id, mine: claims.find((c) => c.id === subject.claim.id) ?? null };
+}
+
+/** supersedeBody: the claim comment body for a parsed claim `fields`, moved to state=superseded. */
+export const supersedeBody = (fields) => `Factory execution claim superseded.\n${formatClaim({ ...fields, state: 'superseded' })}`;

@@ -26,14 +26,14 @@ test('effectKey is a stable 16-hex key that changes with the approval generation
   assert.notEqual(effectKey({ ...base, ordinal: 1 }), key);
 });
 
-test('a fresh bug issue forwards 2 writes: the comment and addLabels', async () => {
+test('a fresh bug issue forwards 3 writes: the claim, the comment and addLabels', async () => {
   const out = await runTrace(load(TRACES, 'triage-opted-in.json'));
-  assert.equal(out.summary.forwarded, 2);
+  assert.equal(out.summary.forwarded, 3);
 });
 
-test('converge-conflict: an issue carrying kind:chore forwards 3 writes (comment, removeLabel, addLabels)', async () => {
+test('converge-conflict: an issue carrying kind:chore forwards 4 writes (claim, comment, removeLabel, addLabels)', async () => {
   const out = await runTrace(load(PUBLISH, 'converge-conflict.json'));
-  assert.equal(out.summary.forwarded, 3);
+  assert.equal(out.summary.forwarded, 4);
   const apply = out.runs[0].steps.find((s) => s.step === 'apply');
   assert.deepEqual(apply.writes.map((w) => w.op), ['comment', 'removeLabel', 'addLabels']);
 });

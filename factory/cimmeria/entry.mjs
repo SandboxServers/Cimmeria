@@ -2,6 +2,9 @@
 // crash: it is printed, written to the `rejected` output and the process exits 0.
 
 import { loadPolicy, enforceEntry, admit, filterWake } from './policy.mjs';
+import { route } from '../lib/routes.mjs';
+import { postClaim } from './claim.mjs';
+import { seedApproval } from './pipeline.mjs';
 import { ghClient, setOutput, setRouteGate, setSubject, readJson, parseWake } from '../commands/shared.mjs';
 
 const say = (r) => console.error(`factory rejected ${r.code}: ${r.reason}`);
@@ -13,7 +16,7 @@ export function routeGate(policy, admitted = null) {
     // The apply job's live check compares the approval generation the wake was routed under (C10): stamp the admitted one.
     if (admitted) {
       f.kept = f.kept.map((wake) => (wake.subject?.type === 'issue' && wake.subject.number === admitted.number
-        ? { ...wake, subject: { ...wake.subject, generation: admitted.generation, approval: admitted.approval } } : wake));
+        ? { ...wake, subject: { ...wake.subject, generation: admitted.generation, approval: admitted.approval, claim: admitted.claim } } : wake));
     }
     for (const r of f.rejected) say(r.rejection);
     let decompose = decision.decompose ?? null;
@@ -48,6 +51,23 @@ export async function runEntry(name, cmd, a, env = process.env) {
       return;
     }
     setSubject(admitted.subject);
+    // C20 (FR-33.3): after the gate (the same route decision trace takes) the route's one write is the execution claim,
+    // through the guarded client so a pause since admission refuses it. Pilot routes other events and keeps no claim.
+    const kept = a.offline === true || policy.mode === 'pilot' ? [] : filterWake(route(admitted.input.event, admitted.input.payload, {}).wake ?? [], policy).kept;
+    if (kept.length && admitted.subject.generation && admitted.subject.approval) {
+      if (admitted.read) seedApproval(admitted.subject, admitted.read);
+      try {
+        admitted.subject = { ...admitted.subject, claim: await postClaim(ghClient(), { subject: admitted.subject, agent: kept[0].agent, policy }) };
+      } catch (e) {
+        if (!e.rejection) throw e;
+        say(e.rejection);
+        setOutput('wake', []);
+        setOutput('count', '0');
+        setOutput('rejected', e.rejection.code);
+        return;
+      }
+      setSubject(admitted.subject);
+    }
     // The normalised input (C9): the donor route() reads this, not the raw payload, for an admitted opt-in.
     a.routeInput = admitted.input;
     setRouteGate(routeGate(policy, admitted.subject));

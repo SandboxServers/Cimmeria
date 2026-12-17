@@ -21,6 +21,7 @@ import { agentEnv } from '../cimmeria/agent-env.mjs';
 import { checkCapability, loadPolicy } from '../cimmeria/policy.mjs';
 import { preModelCheck } from '../cimmeria/pipeline.mjs';
 import { isRateLimit } from '../cimmeria/pause.mjs';
+import { lostClaim, supersedeBody } from '../cimmeria/claim.mjs';
 import { ROOT, ghClient, setOutput, summary, readJson, parseWake, tryClient } from './shared.mjs';
 import { prDependencyContext, amendmentsFor } from './route-context.mjs';
 
@@ -300,6 +301,26 @@ export async function cmdRun(a, { gh: given } = {}) {
       roundFields = plan.review;
     } catch (e) {
       console.error(`incremental review: this round runs in full; the plan could not be made: ${e.message}`);
+    }
+  }
+  // FR-33.3 (C20): a run proceeds only while it owns the generation's claim (the oldest unexpired one). A loser marks its
+  // own claim superseded and stops; an unreadable claim list fails closed. Route stamps subject.claim; id 0 is a shadow write.
+  if (a.offline !== true && gh && w.subject?.type === 'issue' && loadPolicy().mode === 'triage' && w.subject.claim?.id > 0) {
+    const policy = loadPolicy();
+    let lost;
+    try {
+      const comments = await gh.paged(`/repos/{repo}/issues/${w.subject.number}/comments`);
+      lost = lostClaim(comments, w.subject, policy, agent);
+    } catch (e) {
+      if (isRateLimit(e)) return stop('deferred: API budget exhausted');
+      return stop(`deferred: claim unreadable: ${e.message}`);
+    }
+    if (lost) {
+      if (lost.mine && lost.mine.state === 'claimed') {
+        try { await gh.req('PATCH', `/repos/{repo}/issues/comments/${lost.claim}`, { body: supersedeBody(lost.mine) }); }
+        catch (e) { console.error(`could not supersede claim ${lost.claim}: ${e.message}`); }
+      }
+      return stop(`deferred: claim ${lost.claim} lost to ${lost.owner ?? 'none'}`);
     }
   }
   // FR-41.2: the last thing before the model. A pause, an approval change or an unreadable state since route stops the

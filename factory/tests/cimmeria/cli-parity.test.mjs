@@ -15,6 +15,9 @@ import { startFakeServer } from './fake-server.mjs';
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const FIX = join(ROOT, 'factory/tests/fixtures/cimmeria');
 const BOT = 'cimmeria-factory[bot]';
+// The claim comment carries its time (C20): both sides read the same fixed clock so its body can be equal (FR-33.3).
+const NOW = '2026-06-01T10:00:00.000Z';
+process.env.FACTORY_NOW = NOW;
 const load = (rel) => JSON.parse(readFileSync(join(FIX, rel), 'utf8'));
 const fixtures = ['traces/triage-opted-in.json', ...readdirSync(join(FIX, 'lifecycle')).sort().map((f) => `lifecycle/${f}`)];
 
@@ -28,7 +31,7 @@ async function cli(url, dir, args) {
   // GITHUB_REPOSITORY must equal the trace fake's repo (fake-github.mjs default): FR-33 hashes the repo into the effect key.
   const env = {
     PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, GITHUB_API_URL: url, FACTORY_TEST_ORIGIN: url,
-    GH_TOKEN: 'fixture-sentinel-token', FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT, GITHUB_REPOSITORY: 'fixture/cimmeria', GITHUB_OUTPUT: out,
+    GH_TOKEN: 'fixture-sentinel-token', FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT, GITHUB_REPOSITORY: 'fixture/cimmeria', GITHUB_OUTPUT: out, FACTORY_NOW: NOW,
   };
   const child = spawn(process.execPath, ['factory/cli.mjs', ...args], { cwd: ROOT, env });
   let err = '';

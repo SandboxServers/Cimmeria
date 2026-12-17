@@ -57,6 +57,7 @@ export function loadPolicy(env = process.env, data = POLICY_JSON) {
     unsupportedAgents: data.unsupportedAgents ?? [],
     unsupportedDispatch: data.unsupportedDispatch ?? [],
     commands: { local: [], triage: [], pilot: [], denied: [], ...data.commands },
+    claim: { ttlMinutes: 60, ...data.claim },
     capabilities: { available: data.capabilities?.available ?? [], needs: data.capabilities?.needs ?? {} },
   };
 }
@@ -71,7 +72,7 @@ export function checkCapability(agent, policy = loadPolicy()) {
 }
 
 const labelNames = (issue) => (issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean);
-const ok = (subject, input) => ({ ok: true, subject, input });
+const ok = (subject, input, read = null) => ({ ok: true, subject, input, read });
 const no = (code, reason, extra) => ({ ok: false, rejection: reject(code, reason, extra) });
 
 function isBot(payload, policy) {
@@ -164,7 +165,7 @@ export async function admit({ event, payload }, policy, gh) {
     return no('UNSUPPORTED_KIND', `${kinds[0]} is not supported`);
   }
   const approval = approvalRecord(issue, 'triage', policy);
-  return ok({ type: 'issue', number: issue.number, generation: state.generation, approval }, routeInput({ event, payload }, state, policy));
+  return ok({ type: 'issue', number: issue.number, generation: state.generation, approval }, routeInput({ event, payload }, state, policy), { state, approverHolds: true });
 }
 
 const globRe = (g) => new RegExp(`^${g.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
