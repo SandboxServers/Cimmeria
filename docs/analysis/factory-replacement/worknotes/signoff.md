@@ -119,6 +119,32 @@ Mapping (test names from `factory/tests/cimmeria/review2-index.test.mjs`; the in
 | N4 after completion marker | `N4 interrupted after the marker: recovery writes nothing` |
 | N4 ambiguous response | `N4 ambiguous write response: state is read before any retry` |
 
+Trace counts for the five N4 injections (`node factory/cli.mjs trace --fixture factory/tests/fixtures/cimmeria/publish/interrupt-<name>.json`). Counts are forwarded writes per run, including the claim POST; the ops are the writes after the claim.
+
+| Injection | First run writes (ops sent) | Recovery writes (ops sent) | Final claim state |
+|---|---|---|---|
+| after the model result | 1 (none) | 4 (removeLabel, addLabels, updateComment) | Completed |
+| after the first label removal | 2 (removeLabel) | 3 (addLabels, updateComment) | Completed |
+| after the label addition | 3 (removeLabel, addLabels) | 2 (updateComment) | Completed |
+| after the completion marker | 4 (removeLabel, addLabels, updateComment) | 0 (DUPLICATE_EVENT) | Completed |
+| ambiguous response | 2 (removeLabel; the first run then pauses) | 3 (addLabels, updateComment) | Completed |
+
+Model calls on recovery: 0 with a preserved result (`N4 recovery with a preserved result: 0 model calls and the preserved result is the output`), 1 without one (`N4 recovery without a preserved result spawns the model once`). The five interrupt tests use the trace, which has no model, so they assert no model count.
+
+N2 and N5 cases (printed `# N2` and `# N5` lines of `review2-probes`, and the trace for the rest):
+
+| Case | Wakes | Model calls | Writes |
+|---|---|---|---|
+| paused at route | 0 | 0 | 0 (1 read) |
+| paused before the model | 1 | 0 | 1 (the route claim) |
+| paused at publication | 1 | 1 | 0 apply writes; result kept, publishes after unpause |
+| closed issue at route | 0 | 0 | 0 (STALE_APPROVAL, 5 reads) |
+| closed after route | 1 | 0 | 0 apply writes (STALE_APPROVAL) |
+| edited body | 1 | 0 | 0 apply writes (STALE_APPROVAL) |
+| demoted approver | 1 | 0 | 0 apply writes (UNAUTHORIZED_APPROVAL) |
+
+The test `N5 run refuses a closed, edited or demoted approval before the model` asserts 0 model calls for the three post-route cases.
+
 Model error: `capabilities.test.mjs`, `a non-zero claude exit records failed with 1 model call` (existing test; no new test added).
 
 N6 (CI gate): the tests already exist from FR-38.2 (merged) and are mapped here, no test added: `tools/ci-runners/test_classify_changes.py` `ChangesJobMain.test_rename_out_of_factory_requires_factory_tests` and `..._on_merge_group`; `tools/ci-runners/test_workflow_policy.py` `WorkflowPolicy.test_gate_rejects_skipped_factory_when_required`. Run: `python -m unittest test_workflow_policy test_classify_changes` from `tools/ci-runners`: 30 tests, OK.
