@@ -172,7 +172,7 @@ Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (
 | N5 approval validity | FR-34.2 | `55d114bb5` |
 | N6 CI gate and renames | FR-38.2 | `6283bfd22` |
 
-**FR-22 errata, folded in.** The first trace wrote 6 donor plan writes for a fresh triage; FR-33 cut it to 2, and FR-33.3 made it 3 with the route claim POST. The 8 L4 skips (denied commands such as `republish`) have their FR-35 internal tests. The route-decision gate lives in `commands/route.mjs`. The D2 line (a fresh triage adds 0 requests to `reads=12 writes=3`) is the budget guard for FR-33.4 and FR-33.5. D3 ("pause stops new routes only") is superseded by FR-31.
+**FR-22 errata, folded in.** The first trace wrote 6 donor plan writes for a fresh triage; FR-33 cut it to 2, and FR-33.3 made it 3 with the route claim POST. The 8 L4 skips (denied commands such as `republish`) have their FR-35 internal tests. The route-decision gate lives in `commands/route.mjs`. The D2 line: `route --offline` in shadow or triage always rejects `UNAUTHORIZED_APPROVAL`; use `trace --fixture` to run a route offline. The `reads=12 writes=3` guard for FR-33.4 and FR-33.5 is the W5c ruling 1 D2, a separate line. D3 ("pause stops new routes only") is superseded by FR-31.
 
 **Remaining work is owner-only**, listed in [pr-body.md](pr-body.md#owner-only-actions-pending); the next campaign is R2 to R5.
 
