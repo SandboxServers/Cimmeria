@@ -1,0 +1,5 @@
+Factory event: issues.labeled. You are step 1 of at most 5 before a human must act.
+
+Triage {"kind":"issue","number":91,"title":"Fixed title"}. The issue and the repository's other recent issues are below; if they are missing, read it with `gh issue view 91 --comments`. For a possible duplicate not in the list, use `gh search issues` in this repository.
+
+Finish by returning the structured result the schema asks for. The factory applies it to GitHub; you have no GitHub write access.
