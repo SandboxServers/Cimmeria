@@ -1,6 +1,6 @@
 // Execution claim (C20, FR-33.3): one bot comment per approval generation and agent, written by route after the
 // gate. The oldest unexpired claimed or recovering claim owns the generation; a losing run stops before the model.
-// The marker, the derived state and the owner are pure; only listClaims reads GitHub.
+// The marker, the derived state and the owner are pure; only postClaim touches GitHub (one guarded POST).
 
 const PREFIX = '<!-- cimmeria-factory:claim ';
 const LIVE = new Set(['claimed', 'recovering']);
@@ -43,12 +43,6 @@ export function claimsIn(comments, botLogin, generation, agent) {
     .map((c) => ({ id: c.id, ...parseClaim(c.body) }))
     .filter((c) => c.gen === String(generation) && c.agent === agent)
     .sort((a, b) => a.id - b.id);
-}
-
-/** listClaims: claimsIn over the issue's comments (one GET). */
-export async function listClaims(gh, number, policy, generation, agent) {
-  const comments = await gh.paged(`/repos/{repo}/issues/${number}/comments`);
-  return claimsIn(comments, policy.botLogin, generation, agent);
 }
 
 /**
