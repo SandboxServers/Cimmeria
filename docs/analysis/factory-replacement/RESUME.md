@@ -16,7 +16,7 @@
 1. D-FR15: push policy and the campaign PR (blocks shipping, with D-FR24).
 2. D-FR16: close #2351 (the draft comment is in [worknotes/issue-2351-note.md](worknotes/issue-2351-note.md)).
 3. D-FR17 and D-FR24: licence and `NOTICE.md` text (written rights-holder permission).
-4. D-FR18: the App and the bot login. D-FR19: opt-in label, approver roles, first live mode. D-FR20: required check. D-FR28 and D-FR29: reapproval and budget values.
+4. D-FR18: the App and the bot login. D-FR19: opt-in label, approver roles, first live mode. D-FR20 and D-FR23: required-check design. D-FR28 and D-FR29: reapproval and budget values.
 
 **Next campaign (not started):** R2 roles and plugin; R3 Actions wiring and the App (entry conditions in the [ledger](README.md#findings-and-hazards)); R4 pilot; R5 expand. Start it with the `architect` agent.
 

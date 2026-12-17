@@ -66,7 +66,7 @@ The review's 32 requests per fresh triage at `358ba01cd` were 25 reads and 7 wri
 | D-FR17, D-FR24 | Licence basis and the `NOTICE.md` text. `NOTICE.md` stays `pending` until written rights-holder permission exists. D-FR24 blocks shipping |
 | D-FR18 | The GitHub App and the bot login |
 | D-FR19 | Opt-in label, approver roles, first live mode |
-| D-FR20 | Whether a required check is added (default: none) |
+| D-FR20, D-FR23 | Required-check design (D-FR20 is superseded by D-FR23). Default: a `factory` job inside `ci` that `ci gate` needs, no new required check. The owner verifies the live ruleset when deciding D-FR15 |
 | D-FR28, D-FR29 | Reapproval policy and API budget values, claim TTL |
 
 D-FR21 (queue trust), D-FR22 (origins), D-FR25 (vocabulary), D-FR26 (pause source) and D-FR27 (path policy) are also open; none blocks coding.
