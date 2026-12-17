@@ -173,7 +173,7 @@ async function runEventAt(fixture, ev, ctx) {
     const admitted = run.steps.find((s) => s.step === 'admit' && s.ok)?.subject;
     if (ev.reconcile && admitted) {
       const agent = run.steps.find((s) => s.step === 'route')?.wake[0]?.agent ?? 'triage';
-      const claims = claimsIn(ctx.state.issues[admitted.number].comments, ctx.policy.botLogin, admitted.generation, agent);
+      const claims = claimsIn(ctx.state.issues[admitted.number].comments, ctx.policy.botLogin, admitted.generation.id, agent);
       const at = typeof ev.reconcile === 'string' ? Date.parse(ev.reconcile) : undefined;
       const derived = deriveState(claims, { at });
       run.steps.push({ step: 'reconcile', state: derived.state, claims: claims.map((c) => ({ id: c.id, attempt: c.attempt, state: c.state })) });
