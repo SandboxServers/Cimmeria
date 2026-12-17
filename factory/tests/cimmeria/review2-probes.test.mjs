@@ -3,7 +3,7 @@
 // D-FR29 defaults; a flow over budget is a finding for the request meter, not a reason to loosen the budget.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { runTrace } from '../../cimmeria/trace.mjs';
 import { approvalRecord, checkApproval } from '../../cimmeria/approval.mjs';
@@ -14,7 +14,7 @@ import { guard } from '../../cimmeria/guard.mjs';
 import { postStarts } from '../../cimmeria/start-gate.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { parseClaim, claimsIn, deriveState } from '../../cimmeria/claim.mjs';
-import { ROOT, BOT, fixture, load, applyStep, freshState, flow, session, claimComment, FUTURE, PAST, generationId } from './review2-helpers.mjs';
+import { ROOT, BOT, fixture, load, applyStep, freshState, flow, session, claimComment, FUTURE, PAST, generationId, fixtureInput } from './review2-helpers.mjs';
 
 test('N1 fresh triage: route and apply stay within 15 requests', async () => {
   const f = await flow(freshState());
@@ -275,7 +275,8 @@ test('N3 completed claim gives DUPLICATE_EVENT', async () => {
 
 test('N3 expired claim without completion is interrupted, not duplicate', async () => {
   const gen = await generationId();
-  const f = await flow(freshState((st) => { st.issues['12'].comments.push(claimComment(10, gen, 'claimed', PAST)); }));
+  const input = await fixtureInput();
+  const f = await flow(freshState((st) => { st.issues['12'].comments.push(claimComment(10, gen, 'claimed', PAST, input)); }));
   assert.equal(f.routed.rejected, undefined);
   assert.equal(JSON.parse(f.routed.wake).length, 1);
 });
@@ -362,5 +363,122 @@ test('N4 pause before labels, unpause, redelivery: the issue is not stranded', a
     const again = await s.route();
     assert.equal(again.rejected, 'DUPLICATE_EVENT', 'the completed claim makes a redelivery a duplicate');
     assert.deepEqual(s.wake, []);
+  } finally { await s.close(); }
+});
+
+// FR-33.5 N4: an interrupted publication is recovered from the preserved result. Each fixture interrupts the first
+// event (FACTORY_PAUSED after one write), then a `recover` event unpauses and sends only what is still missing.
+const recoveredTrace = (name, opts) => runTrace(load(`interrupt-${name}`), opts);
+const sentOps = (run) => run.steps.find((s) => s.step === 'apply').writes.filter((w) => w.sent).map((w) => w.op);
+function assertRecovery(out, ops) {
+  assert.equal(out.runs[0].steps.at(-1).state, 'Interrupted', 'the generation reads Interrupted before the recovery');
+  assert.equal(out.runs[1].steps.at(-1).state, 'Completed', 'and Completed after it');
+  assert.equal(out.runs[1].steps.find((s) => s.step === 'admit').subject.recover.attempt, 2);
+  assert.deepEqual(sentOps(out.runs[1]), ops);
+}
+
+test('N4 interrupted after the model result: recovery publishes the preserved result, 0 model calls', async () => {
+  const out = await recoveredTrace('after-result');
+  assertRecovery(out, ['removeLabel', 'addLabels', 'updateComment']);
+});
+
+test('N4 interrupted after the first label removal: recovery finishes the rest', async () => {
+  assertRecovery(await recoveredTrace('after-first-remove'), ['addLabels', 'updateComment']);
+});
+
+test('N4 interrupted after the label addition: recovery publishes the marker only', async () => {
+  assertRecovery(await recoveredTrace('after-add'), ['updateComment']);
+});
+
+test('N4 interrupted after the marker: recovery writes nothing', async () => {
+  const out = await recoveredTrace('after-marker');
+  assert.equal(out.runs[0].steps.at(-1).state, 'Completed');
+  assert.equal(out.runs[1].steps.find((s) => s.step === 'admit').rejection.code, 'DUPLICATE_EVENT');
+  assert.equal(out.runs[1].summary.forwarded, 0);
+});
+
+test('N4 ambiguous then paused: recovery sends the rest once', async () => {
+  const out = await recoveredTrace('ambiguous');
+  assertRecovery(out, ['addLabels', 'updateComment']);
+  const sent = out.runs.flatMap((r) => r.steps.filter((s) => s.step === 'apply').flatMap((s) => s.writes.filter((w) => w.sent).map((w) => `${w.method} ${w.path}`)));
+  assert.equal(new Set(sent).size, sent.length, 'every sent write is distinct');
+});
+
+test('N4 ambiguous write response: state is read before any retry', async () => {
+  const fx = load('converge-conflict');
+  fx.state.ambiguousWrites = [{ op: 'removeLabel', nth: 1 }];
+  const apply = applyStep(await runTrace(fx));
+  assert.equal(apply.error, undefined);
+  assert.deepEqual(apply.writes.filter((w) => w.sent).map((w) => w.op), ['removeLabel', 'addLabels', 'updateComment']);
+});
+
+test('N4 recovery posts a new recovering claim and never edits the expired one', async () => {
+  let fake;
+  const out = await recoveredTrace('after-add', { onFake: (f) => { fake = f; } });
+  const claims = out.runs[1].steps.find((s) => s.step === 'reconcile').claims;
+  assert.deepEqual(claims, [{ id: 1000, attempt: 1, state: 'claimed' }, { id: 1001, attempt: 2, state: 'completed' }]);
+  assert.equal(fake.log.writes.filter((w) => w.method === 'PATCH' && w.path.endsWith('/issues/comments/1000')).length, 0);
+});
+
+test('N4 recovery after the body changed since the interrupted claim is STALE_APPROVAL (D-FR28)', async () => {
+  const gen = await generationId();
+  const s = await session(freshState((st) => { st.issues['12'].comments.push(claimComment(10, gen, 'claimed', PAST)); }), { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT });
+  try {
+    const routed = await s.route();
+    assert.equal(routed.rejected, 'STALE_APPROVAL');
+    assert.deepEqual(s.wake, []);
+  } finally { await s.close(); }
+});
+
+/** A session whose fixture issue carries an interrupted (expired, unfinished) claim with the live input hash. */
+async function interruptedSession() {
+  const gen = await generationId();
+  const input = await fixtureInput();
+  return session(freshState((st) => { st.issues['12'].comments.push(claimComment(10, gen, 'claimed', PAST, input)); }), { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT });
+}
+
+test('N4 recovery with a preserved result: 0 model calls and the preserved result is the output', async () => {
+  const s = await interruptedSession();
+  try {
+    await s.route();
+    assert.ok(s.wake[0].subject.recover, 'the wake is a recovery');
+    const mine = claimsIn(s.fake.state.issues['12'].comments, BOT, s.wake[0].subject.generation.id, 'triage');
+    assert.deepEqual(mine.map((c) => [c.id, c.state, c.attempt]), [[10, 'claimed', 1], [mine[1].id, 'recovering', 2]], 'route posts a recovering claim at attempt 2');
+    const kept = join(s.dir, 'kept.json');
+    writeFileSync(kept, JSON.stringify(fixture.result));
+    const run = await s.run(['--result', kept]);
+    assert.equal(run.models, 0);
+    assert.equal(run.stop, null);
+    assert.deepEqual(JSON.parse(readFileSync(join(s.dir, 'result.json'), 'utf8')), fixture.result);
+  } finally { await s.close(); }
+});
+
+test('N4 recovery without a preserved result spawns the model once', async () => {
+  const s = await interruptedSession();
+  try {
+    await s.route();
+    assert.ok(s.wake[0].subject.recover, 'the wake is a recovery');
+    const run = await s.run();
+    assert.equal(run.models, 1, 'no preserved result: exactly one model call');
+  } finally { await s.close(); }
+});
+
+test('N4 recovery with a missing result file spawns the model once', async () => {
+  const s = await interruptedSession();
+  try {
+    await s.route();
+    const run = await s.run(['--result', join(s.dir, 'absent.json')]);
+    assert.equal(run.models, 1, 'a missing preserved result is no result: exactly one model call');
+  } finally { await s.close(); }
+});
+
+test('N4 a result file on a fresh (non-recovery) wake is ignored: one model call', async () => {
+  const s = await session(freshState(), { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT });
+  try {
+    await s.route();
+    assert.equal(s.wake[0].subject.recover, undefined);
+    const kept = join(s.dir, 'kept.json');
+    writeFileSync(kept, JSON.stringify(fixture.result));
+    assert.equal((await s.run(['--result', kept])).models, 1);
   } finally { await s.close(); }
 });

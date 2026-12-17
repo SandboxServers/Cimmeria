@@ -16,7 +16,7 @@ export function routeGate(policy, admitted = null) {
     // The apply job's live check compares the approval generation the wake was routed under (C10): stamp the admitted one.
     if (admitted) {
       f.kept = f.kept.map((wake) => (wake.subject?.type === 'issue' && wake.subject.number === admitted.number
-        ? { ...wake, subject: { ...wake.subject, generation: admitted.generation, approval: admitted.approval, claim: admitted.claim } } : wake));
+        ? { ...wake, subject: { ...wake.subject, generation: admitted.generation, approval: admitted.approval, claim: admitted.claim, ...(admitted.recover ? { recover: admitted.recover } : {}) } } : wake));
     }
     for (const r of f.rejected) say(r.rejection);
     let decompose = decision.decompose ?? null;
@@ -57,7 +57,10 @@ export async function runEntry(name, cmd, a, env = process.env) {
     if (kept.length && admitted.subject.generation && admitted.subject.approval) {
       if (admitted.read) seedApproval(admitted.subject, admitted.read);
       try {
-        admitted.subject = { ...admitted.subject, claim: await postClaim(ghClient(), { subject: admitted.subject, agent: kept[0].agent, policy }) };
+        // FR-33.5: a recovery posts a new recovering claim at the admitted attempt; the expired claim is never edited.
+        const rec = admitted.subject.recover;
+        const recovery = rec ? { state: 'recovering', attempt: rec.attempt } : {};
+        admitted.subject = { ...admitted.subject, claim: await postClaim(ghClient(), { subject: admitted.subject, agent: kept[0].agent, policy, ...recovery }) };
       } catch (e) {
         if (!e.rejection) throw e;
         say(e.rejection);

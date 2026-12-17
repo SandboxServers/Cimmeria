@@ -7,7 +7,7 @@ import { approvalState, routeInput, triagedSince } from './lifecycle.mjs';
 import { checkChange, fileEntries } from './paths.mjs';
 import { approvalRecord } from './approval.mjs';
 import { pauseVerdict } from './pause.mjs';
-import { claimsIn, blocksAdmission } from './claim.mjs';
+import { claimsIn, blocksAdmission, deriveState } from './claim.mjs';
 
 // readFileSync, not a JSON import attribute: the attribute form is not stable on every Node we run.
 const POLICY_JSON = JSON.parse(readFileSync(new URL('./policy.json', import.meta.url), 'utf8'));
@@ -149,6 +149,11 @@ export async function admit({ event, payload }, policy, gh) {
   }
   if (triaged) return no('DUPLICATE_EVENT', 'this approval generation was already triaged');
   if (blocksAdmission(claims)) return no('DUPLICATE_EVENT', 'an execution claim already owns this approval generation');
+  // FR-33.5: an Interrupted generation (live claims, all expired, none completed) is admitted as a recovery. The recovery
+  // claim is a new comment at the generation's highest attempt + 1; the expired claim is left as it is (W5c ruling 1).
+  const recover = deriveState(claims).state === 'Interrupted'
+    ? { claimId: claims.find((c) => ['claimed', 'recovering'].includes(c.state)).id, attempt: Math.max(...claims.map((c) => c.attempt || 0)) + 1 }
+    : null;
   if (event === 'issues' && payload.action === 'edited' && payload.changes?.body) {
     return no('STALE_APPROVAL', 'body edited after approval');
   }
@@ -165,7 +170,11 @@ export async function admit({ event, payload }, policy, gh) {
     return no('UNSUPPORTED_KIND', `${kinds[0]} is not supported`);
   }
   const approval = approvalRecord(issue, 'triage', policy);
-  return ok({ type: 'issue', number: issue.number, generation: state.generation, approval }, routeInput({ event, payload }, state, policy), { state, approverHolds: true });
+  // D-FR28 (FR-33.5): a recovery publishes the interrupted run's result, so a body edited since that claim makes it stale.
+  if (recover && claims.some((c) => ['claimed', 'recovering'].includes(c.state) && c.input !== approval.inputHash)) {
+    return no('STALE_APPROVAL', 'issue changed since approval');
+  }
+  return ok({ type: 'issue', number: issue.number, generation: state.generation, approval, ...(recover ? { recover } : {}) }, routeInput({ event, payload }, state, policy), { state, approverHolds: true });
 }
 
 const globRe = (g) => new RegExp(`^${g.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
