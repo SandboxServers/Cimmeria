@@ -43,6 +43,26 @@ export function approvalRecord(issue, agent, policy) {
   };
 }
 
+const HEX16 = /^[0-9a-f]{16}$/;
+
+/**
+ * approvalEvidence: the approval-time input of one delivery (C26, D-FR30). The first bot claim of this generation whose
+ * `input` is 16 lowercase hex wins (`claims` is already lowest id first); else a labeled opt-in delivery's body; else an
+ * opened delivery whose issue carries the opt-in label. Null means the input was never established, so admit refuses.
+ */
+export function approvalEvidence({ event, payload, claims = [], policy }) {
+  const claim = claims.find((c) => HEX16.test(String(c.input ?? '')));
+  if (claim) return { inputHash: claim.input, source: 'claim' };
+  if (event === 'issues' && payload?.action === 'labeled' && payload.label?.name === policy.optInLabel) {
+    return { inputHash: inputHash(payload.issue?.body), source: 'labeled' };
+  }
+  const labels = (payload?.issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name));
+  if (payload?.action === 'opened' && labels.includes(policy.optInLabel)) {
+    return { inputHash: inputHash(payload.issue?.body), source: 'opened' };
+  }
+  return null;
+}
+
 /**
  * checkApproval: the first refusal of § C19 in order, or null. `issue` is the live issue, `generation` the one the
  * subject was admitted under, `current` the live generation, `approverHolds` whether the generation's actor still
