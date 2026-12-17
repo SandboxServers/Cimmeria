@@ -1,0 +1,141 @@
+# FR-39 sign-off evidence (pinned Node 22.22.0)
+
+**Status:** partial sign-off on the local tip. No live GitHub or model run has happened. Linux is not run yet.
+
+## Tip and Node
+
+- Local `fr-main` tip: `7634c7849fb5dfe077530524bd564d4030b2e507`. The worktree branch `factory-replacement/FR-39-evidence` is at the same commit before this slice.
+- Remote: `origin/factory-replacement/fr-main` is also `7634c7849fb5dfe077530524bd564d4030b2e507`. This is a local ref read, not a fetch. No push was made.
+- Node: `v22.22.0` (matches `.nvmrc`), from `https://nodejs.org/dist/v22.22.0/node-v22.22.0-win-x64.zip`.
+- SHA-256 of the zip, computed with `Get-FileHash`: `C97FA376D2BECDC8863FCD3CA2DD9A83A9F3468EE7CCF7A6D076EC66A645C77A`.
+- Published line in `SHASUMS256.txt`: `c97fa376d2becdc8863fcd3ca2dd9a83a9f3468ee7ccf7a6d076ec66a645c77a`. The values match (case only differs).
+- npm: `10.9.4`, run through the pinned `node.exe` (`npm-cli.js`).
+
+## Runs
+
+Command: `npm run test:factory` with the pinned node first on `PATH`, from the worktree.
+
+| Measure | Value |
+|---|---|
+| Tests | 1739 |
+| Pass | 1647 |
+| Fail | 0 |
+| Cancelled | 0 |
+| Skipped | 92 |
+| Todo | 0 |
+| Exit code | 0 |
+
+Skips by reason (from the `# SKIP` markers in the TAP log):
+
+| Prefix | Count | Meaning |
+|---|---|---|
+| R3 | 48 | reads a file that is not in this run's scope (`docs/`, `.github/`) |
+| HOST | 18 | win32 cannot run it (symlinks, exec bit, shell shim); runs on Linux CI |
+| L4 | 13 | pilot-only or denied command (`UNSUPPORTED_COMMAND`), internal test |
+| Skid-only | 9 | Skid Patrol donor file or agent, not a Cimmeria one |
+| L1 | 4 | feature switched off by D-FR7 or the autofix config |
+| c2 | 0 | none in this run |
+
+Other runs on the same tip, with the same pinned node:
+
+- `node factory/upstream/sync.mjs check --donor C:\Users\Steve\source\projects\_donor\skid-patrol-2219`: `upstream manifest: ok`, exit 0. The donor SHA printed by the trace is `7979a4e`.
+- `review2-probes.test.mjs` (N1, N2, N3, N4, N5 probes): 40 pass, 0 fail.
+- `cli-parity.test.mjs` and `workflow-guards.test.mjs` (FR-41 parity, FR-38 guards): 29 pass, 0 fail.
+
+## Trace per fixture
+
+Command per row: `node factory/cli.mjs trace --fixture <file>`, exit 0 for all 27 fixtures. Columns: attempted, forwarded, effective, reads, writes (from the trace `summary`). `rej` is the count of refused steps.
+
+| Fixture | att | fwd | eff | reads | writes | wakes | rej |
+|---|---|---|---|---|---|---|---|
+| traces/triage-opted-in | 3 | 3 | 3 | 12 | 2 | 1 | 0 |
+| traces/shadow-opted-in | 3 | 0 | 0 | 9 | 2 | 1 | 0 |
+| publish/converge-replay | 3 | 3 | 3 | 16 | 2 | 1 | 0 |
+| publish/replay | 3 | 1 | 1 | 16 | 0 | 1 | 2 |
+| publish/converge-conflict | 4 | 4 | 4 | 13 | 3 | 1 | 0 |
+| publish/conflicting-kinds | 0 | 0 | 0 | 5 | 0 | 0 | 1 |
+| publish/late-invalid | 2 | 2 | 2 | 10 | 1 | 1 | 1 |
+| publish/failwrite-recovery | 4 | 4 | 3 | 19 | 3 | 1 | 0 |
+| publish/interrupt-after-result | 6 | 5 | 5 | 24 | 3 | 2 | 1 |
+| publish/interrupt-after-first-remove | 6 | 5 | 5 | 24 | 3 | 2 | 1 |
+| publish/interrupt-after-add | 6 | 5 | 5 | 24 | 3 | 2 | 1 |
+| publish/interrupt-after-marker | 4 | 4 | 4 | 18 | 3 | 1 | 1 |
+| publish/interrupt-ambiguous | 6 | 5 | 5 | 26 | 3 | 2 | 1 |
+| publish/approver-demoted | 2 | 1 | 1 | 11 | 0 | 1 | 1 |
+| publish/body-edited-after-route | 2 | 1 | 1 | 11 | 0 | 1 | 1 |
+| publish/closed-after-route | 2 | 1 | 1 | 11 | 0 | 1 | 1 |
+| publish/publish-optin-removed | 2 | 1 | 1 | 10 | 0 | 1 | 1 |
+| publish/publish-pause-unreadable | 2 | 1 | 1 | 11 | 0 | 1 | 1 |
+| publish/publish-paused-after-route | 2 | 1 | 1 | 11 | 0 | 1 | 1 |
+| publish/publish-regenerated | 2 | 1 | 1 | 11 | 0 | 1 | 1 |
+| lifecycle/bot-own-events | 3 | 3 | 3 | 12 | 2 | 1 | 2 |
+| lifecycle/edit-reopen | 0 | 0 | 0 | 15 | 0 | 0 | 1 |
+| lifecycle/optin-sequence | 3 | 3 | 3 | 20 | 2 | 1 | 3 |
+| lifecycle/prelabeled-history-delayed | 3 | 3 | 3 | 15 | 2 | 1 | 1 |
+| lifecycle/readd-new-generation | 4 | 4 | 4 | 23 | 2 | 2 | 1 |
+| lifecycle/revoked-delayed | 3 | 3 | 3 | 15 | 2 | 1 | 2 |
+
+Notes:
+
+- `publish/replay` (a replayed apply): 1 of 3 attempted is forwarded, and 0 writes are sent.
+- `publish/publish-paused-after-route`, `publish-pause-unreadable`: 0 apply writes.
+- Trace `reads` and `writes` are the trace tool's own counts. They are not the live request counts of the N1 probes below.
+
+## Request counts (N1), from the `review2-probes` printed lines
+
+| Flow | Reads | Writes | Budget (D-FR29) | Result |
+|---|---|---|---|---|
+| fresh triage | 12 | 3 | at most 15 | pass |
+| conflicting kind | 13 | 4 | at most 20 | pass |
+| completed replay | 16 | 3 (replay writes 0) | 0 writes on replay | pass |
+| unrelated label | 0 | 0 | 0 requests | pass |
+| paused publication | 11 | 1 (apply writes 0) | 0 apply writes | pass |
+| apply approval read | 6 | 2 | 1 issue read, pause read before each write | pass |
+| rate-limited run | not counted | not counted | 0 model calls | pass (test `N1 rate-limited run makes 0 model calls`) |
+
+The review's 32-request figure (`358ba01cd`) is the starting point quoted by the review. FR-33.2's measured count at its base is not re-measured here.
+
+## Emergency stop, approval and failure injection
+
+Mapping (test names from `factory/tests/cimmeria/review2-index.test.mjs`; the index checks each name exists once; all probes pass):
+
+| Row | Test |
+|---|---|
+| N2 paused at route | `N2 paused variable at route: 0 wakes` |
+| N2 paused before model | `N2 pause after route: run stops before the model (0 model calls)` |
+| N2 paused at publication | `N2 pause at publication: 0 writes, result preserved` |
+| N2 pilot start refused | `N2 pilot start comment refused: no wake` |
+| N2 unpause, redelivery | `N2 unpause and redelivery wakes once` |
+| N5 closed issue | `N5 closed issue: no wake and no publication` |
+| N5 edited body | `N5 body changed after routing: STALE_APPROVAL at publication` |
+| N5 demoted approver | `N5 approver lost the role: UNAUTHORIZED_APPROVAL at publication` |
+| N3 duplicate delivery | `N3 two deliveries before the first result: one claim owns, one model call` |
+| N3 expired claim | `N3 expired claim without completion is interrupted, not duplicate` |
+| N4 after model result | `N4 interrupted after the model result: recovery publishes the preserved result, 0 model calls` |
+| N4 after first label removal | `N4 interrupted after the first label removal: recovery finishes the rest` |
+| N4 after label addition | `N4 interrupted after the label addition: recovery publishes the marker only` |
+| N4 after completion marker | `N4 interrupted after the marker: recovery writes nothing` |
+| N4 ambiguous response | `N4 ambiguous write response: state is read before any retry` |
+
+Not mapped to a named test: model error (a failed `claude` run) and N6 (CI gate). N6 has no test of its own in `factory/tests`; the FR-38 guards are only in `workflow-guards.test.mjs`. These are recorded as open, not claimed as covered.
+
+## Runner matrix
+
+| Runner | What ran | Result |
+|---|---|---|
+| Windows 11, Node 22.22.0 (this run) | `test:factory`, sync check, trace, probes, parity, guards | pass; 92 skips as above |
+| Linux CI (`factory` job in `ci`) | the 18 HOST skips | not run yet; first run when the campaign PR exists (D-FR15) |
+
+Linux is not claimed. The HOST rows are not run on Windows.
+
+## Gating and notice
+
+- `ci gate` and the `factory` job: the FR-38 guard file passes on Windows (29 with parity). The gate's skipped-`factory` rule is not exercised here; N6 stays open.
+- `factory/upstream/NOTICE.md` status line: `Status: pending owner confirmation (D-FR17)`.
+
+## Open decisions
+
+- D-FR28 (approval input normalisation) and D-FR29 (request budgets) remain open for the owner.
+- D-FR21 (runner trust for merge groups and `factory-replacement/*`) stays open (N6).
+- FR-34 ruling follow-up: the pilot needs `addable` and `owned` widened for blocker, halted and duplicate.
+- D3, R3, R4 follow-ups: not addressed in this slice (see the FR-39 report).
