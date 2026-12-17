@@ -1,6 +1,6 @@
 # FR-39 sign-off: the 92 skipped tests
 
-Source: the `# SKIP` lines of `node --test --test-reporter=tap --import ./factory/tests/setup.mjs "factory/tests/**/*.test.mjs"` on Windows with Node 22.22.0, at the FR-39 head. Grouped by reason prefix (see [signoff.md](signoff.md), section "Skips by reason"). The list is a record of the run; it is not a registry.
+Source: the `# SKIP` lines of `node --test --test-reporter=tap --import ./factory/tests/setup.mjs "factory/tests/**/*.test.mjs"` on Windows with Node 22.22.0, at the FR-39 head. Grouped by reason prefix (see [signoff.md](signoff.md), section "Runs"). The list is a record of the run; it is not a registry.
 
 ## R3 (48)
 
