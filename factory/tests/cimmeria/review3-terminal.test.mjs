@@ -5,10 +5,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { parseClaim } from '../../cimmeria/claim.mjs';
 import * as pipeline from '../../cimmeria/pipeline.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
-import { session, freshState, fixture, BOT } from './review2-helpers.mjs';
+import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
+import { approvalState } from '../../cimmeria/lifecycle.mjs';
+import { approvalRecord } from '../../cimmeria/approval.mjs';
+import { formatClaim, parseClaim } from '../../cimmeria/claim.mjs';
+import { session, freshState, fixture, BOT, FIX, FUTURE } from './review2-helpers.mjs';
 
 const writes = (s) => s.fake.log.writes.length;
 const botClaims = (s) => Object.values(s.fake.state.issues).flatMap((i) => i.comments ?? [])
@@ -100,4 +103,54 @@ test('AR3.4 the ambiguous retry re-reads the approval', async () => {
   } finally {
     await s.close();
   }
+});
+
+/** retryFake: the triage fixture state over the offline fake, plus the subject route would stamp for it (FR-34.2). */
+async function retryFake(env, { seed = false } = {}) {
+  const state = structuredClone(JSON.parse(readFileSync(join(FIX, 'traces/triage-opted-in.json'), 'utf8')).state);
+  state.botLogin = BOT;
+  const fake = createFakeGitHub(state);
+  const policy = loadPolicy({ FACTORY_BOT_LOGIN: BOT, ...env });
+  const st = await approvalState(fake, 12, policy);
+  const subject = { type: 'issue', number: 12, generation: { id: st.generation.id }, approval: approvalRecord(st.issue, 'triage', policy) };
+  if (seed) {
+    const marker = formatClaim({ gen: st.generation.id, agent: 'triage', attempt: 1, run: 'local', at: '2026-01-01T00:00:00.000Z', exp: FUTURE, input: subject.approval.inputHash, state: 'claimed' });
+    const made = await fake.req('POST', '/repos/{repo}/issues/12/comments', { body: `Factory execution claimed.\n${marker}` });
+    subject.claim = { id: made.id, attempt: 1 };
+  }
+  return { fake, policy, subject };
+}
+
+test('AR3.4 an ambiguous retry with no own claim still re-plans', async () => {
+  const { fake, policy, subject } = await retryFake({ FACTORY_MODE: 'pilot' });
+  const sent = [];
+  let calls = 0;
+  const exec = async (g, ops) => { if (++calls === 1) throw new Error('502 boom'); sent.push(...ops); return ops; };
+  const origErr = console.error; console.error = () => {};
+  try {
+    await pipeline.publishEffects(fake, [{ op: 'addLabels', issue: 12, labels: ['kind:bug'] }], { subject, policy, agent: 'triage' }, exec);
+  } finally {
+    console.error = origErr;
+  }
+  assert.deepEqual(sent.map((o) => o.op), ['addLabels']);
+});
+
+test('AR3.4 a retry after a write that did not land re-reads the approval before it re-plans', async () => {
+  const { fake, policy, subject } = await retryFake({ FACTORY_MODE: 'triage' }, { seed: true });
+  const sent = [];
+  let calls = 0;
+  const exec = async (g, ops) => {
+    if (++calls === 1) { fake.state.issues[12].state = 'closed'; throw new Error('502 boom'); }
+    sent.push(...ops); return ops;
+  };
+  const origErr = console.error; console.error = () => {};
+  try {
+    await assert.rejects(
+      pipeline.publishEffects(fake, [{ op: 'addLabels', issue: 12, labels: ['kind:bug'] }, { op: 'comment', issue: 12, body: 'x' }], { subject, policy, agent: 'triage' }, exec),
+      (e) => e.stoppedAt === 'completion',
+    );
+  } finally {
+    console.error = origErr;
+  }
+  assert.deepEqual(sent, []);
 });

@@ -205,7 +205,7 @@ export async function publishEffects(gh, effects, { subject, policy, existingTex
     }
     if (retry.refusal) return { deferred: retry.refusal.reason, kept: [], rejected: [], dropped: [], withheld: false, sent: [] };
     const own = ownOf(retry.comments, subject, policy, agent);
-    await completionGate(gh, subject, policy, own);
+    if (claimId !== null) await completionGate(gh, subject, policy, own);
     conv = await converge(gh, gate.kept, { subject, policy, agent, issue: null, claim, comments: null });
     sent = await sendCompleting(gh, conv, { subject, policy, own }, exec);
   }
