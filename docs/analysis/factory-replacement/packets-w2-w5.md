@@ -376,7 +376,11 @@ W2 skipped donor cases that spawn `factory/cli.mjs` because the CLI did not exis
 
 **Host:** windows · **Agent:** packet-coder · **Depends on:** FR-33.5 (W5d) · **Worktree:** `fr-23` · **Branch:** `factory-replacement/FR-23-rejections` · **Rules:** W5 1-13
 
-1. **Write 22 fixtures** in `factory/tests/fixtures/cimmeria/rejections/<code-lower>[-variant].json`, per § C6 and § C6a. Start each one from a copy of `traces/triage-opted-in.json` (which carries the opt-in label's `labeled` event since FR-29) and change only what the row says. Each sets `expect.rejections: ["<CODE>"]`. **`expect.writes` comes from the fixture's own trace**, never copied from the base: run `node factory/cli.mjs trace --fixture <file>` and use its `summary.forwarded`. Expected counts after the review-2 passes: an **admission** rejection (every row from `mode_off` to `unsupported_kind-conflicting`, and `unsupported_command`) forwards 0; a **gate** rejection after the result (`malformed_result`, `op_not_allowed`, `label_not_allowed`) forwards exactly 2, the claim comment and its `state=withheld` PATCH, with no `addLabels` or `removeLabel` (C20). Any other count returns `blocked` with the trace.
+> **Amended 2026-12-17** by the [FR-23 ruling](worknotes/FR-23.md) after the dry run on fr-main `483d4dc89`: `malformed_result` forwards 1, `op_not_allowed` yields two codes, `duplicate_effect` uses the plan's real markers and the trace lists gate drops, and the claimed-duplicate row takes its clock from the event's `now`.
+
+**Files:** 22 new fixtures under `factory/tests/fixtures/cimmeria/rejections/`, new `factory/tests/cimmeria/rejections.test.mjs`, `factory/cimmeria/trace.mjs` (the gate step's `dropped` key only, step 3).
+
+1. **Write 22 fixtures** in `factory/tests/fixtures/cimmeria/rejections/<code-lower>[-variant].json`, per § C6 and § C6a. Start each one from a copy of `traces/triage-opted-in.json` (which carries the opt-in label's `labeled` event since FR-29) and change only what the row says. Each sets `expect.rejections: ["<CODE>"]`, or the codes the row names. **`expect.writes` comes from the fixture's own trace**, never copied from the base: run `node factory/cli.mjs trace --fixture <file>` and use its `summary.forwarded`. Expected counts: an **admission** rejection (every row from `mode_off` to `unsupported_kind-conflicting`, and `unsupported_command`) forwards 0. A **gate** rejection (`op_not_allowed`, `label_not_allowed`) forwards exactly 2: the claim comment and its `state=withheld` PATCH, with no `addLabels` or `removeLabel` (C20). `malformed_result` is refused at the result step, before the plan and the gate. It forwards exactly 1, the claim comment, which stays `claimed` until its TTL: a run that ends without a valid result never completes or withholds the claim (W5c ruling 1 D1, FR-23 ruling item 1). `duplicate_effect` forwards 3. Any other count returns `blocked` with the trace.
 
    | File | Change from the base |
    |---|---|
@@ -393,18 +397,29 @@ W2 skipped donor cases that spawn `factory/cli.mjs` because the CLI did not exis
    | unsupported_route-label | event `issues.labeled` for `area:x`; `summary.reads` is 0 (C18) |
    | stale_approval-closed | the live issue's `state: "closed"` (C19) |
    | duplicate_event | an existing comment by `cimmeria-factory[bot]` holds a claim marker (C20) for the current generation with `state=completed` |
-   | duplicate_event-claimed | the same claim with `state=claimed` and `exp` after `FACTORY_NOW` |
+   | duplicate_event-claimed | the same claim with `state=claimed`, `at=2026-12-16T09:00:00.000Z` and `exp=2026-12-16T10:00:00.000Z`; the fixture's `event` gains `"now": "2026-12-16T09:30:00.000Z"`. The trace reads the claim clock from the event's `now`, never from `env`, so the fixture has no `FACTORY_NOW` |
    | incomplete_packet | body `"todo"` |
    | unsupported_kind | adds label `kind:content` |
    | unsupported_kind-conflicting | adds labels `kind:bug` and `kind:chore` |
-   | malformed_result | `result` missing a required field of the triage schema |
-   | op_not_allowed | `result` `duplicate_of: 3` (the plan emits `close`) |
+   | malformed_result | `result` without `summary` (a required field of the triage schema); the fixture's `event` gains `"now": "2026-12-16T10:00:00.000Z"` and `"reconcile": true` |
+   | op_not_allowed | `result` `duplicate_of: 3`. The plan emits `addLabels ["duplicate"]` and `close`, and the atomic gate reports both: `expect.rejections: ["LABEL_NOT_ALLOWED", "OP_NOT_ALLOWED"]`, in that order |
    | label_not_allowed | `result` label `area:x` (not in `vocabulary.addable`) |
    | unsupported_command | `"command": "push"` |
-   | duplicate_effect | an existing bot comment already holds the hop marker the plan would post. This is a **drop**, not a rejection, since FR-34: `expect.rejections: []`, `expect.dropped: ["DUPLICATE_EFFECT"]`, writes from its own trace |
+   | duplicate_effect | an existing comment (id 2) by `cimmeria-factory[bot]` whose body is `Earlier triage.` followed by the two markers the plan's triage comment carries, each on its own line: `<!-- cimmeria-factory:hop=1 agent=triage -->` and `<!-- cimmeria-factory:effect=9572b9a209f7cf4f -->` (exact text, no `round=`; if the completing PATCH of your base trace carries a different effect marker, use that one and say so in the report). This is a **drop**, not a rejection, since FR-34: `expect.rejections: []`, `expect.dropped: ["DUPLICATE_EFFECT"]`, writes from its own trace (3: the claim, `addLabels`, the completing PATCH) |
 
-2. **Write `factory/tests/cimmeria/rejections.test.mjs`:** for each file, `runTrace` gives exactly `expect.rejections` (and `expect.dropped` where set), and `summary.forwarded` equals `expect.writes`; for the three gate rows it also asserts the forwarded ops are `comment` then `updateComment`. It also asserts that the files cover every `CODES` entry (18) except PROHIBITED_PATH (covered by `paths.test.mjs`, FR-36) and UNSUPPORTED_CAPABILITY (covered by `capabilities.test.mjs`, FR-40); name both in the assertion message.
-3. **Revert proof:** remove the BOT_LOOP marker check in `policy.mjs` and show bot_loop-marker failing.
+2. **Write `factory/tests/cimmeria/rejections.test.mjs`.** For each file, `runTrace` gives exactly `expect.rejections` and, where set, `expect.dropped`. Compare both as arrays in trace order, and check that `summary.forwarded` equals `expect.writes`.
+   - Rejection codes are collected in step order from: the `entry` or `admit` step's `rejection`; the `route` step's `rejected[]` and its `claim.error`; the `result` step's `rejection`; the `gate` step's `rejected[]`, in index order; and an `apply` or `replay` step's `error` other than `WRITE_FAILED`. Dropped codes come from the `gate` step's `dropped[]`. The forwarded ops are the `route` step's `claim.writes`, then the `apply` step's `writes`.
+   - **Gate rows:** for the two gate rows the forwarded ops are `comment`, then `updateComment`.
+   - **`malformed_result`:** the forwarded ops are exactly `comment`; no `plan`, `gate` or `apply` step exists; and the `reconcile` step has `state: "Running"` and one claim with `attempt: 1` and `state: "claimed"`.
+   - **`duplicate_effect`:** through `runTrace(fixture, { onFake })`, the last write is the claim PATCH, and its body starts with `Factory execution already published.`.
+   - **Coverage:** the files cover every `CODES` entry (18), counting both `expect.rejections` and `expect.dropped`, except PROHIBITED_PATH (covered by `paths.test.mjs`, FR-36) and UNSUPPORTED_CAPABILITY (covered by `capabilities.test.mjs`, FR-40). Name both in the assertion message.
+3. **Expose the gate's drops in the trace** (`factory/cimmeria/trace.mjs`; the only production change, FR-23 ruling item 3). In `publish`, the `gateStep` object gains, after `rejected`: `...(gate.dropped.length ? { dropped: gate.dropped.map((d) => ({ index: d.index, ...rej(d.rejection) })) } : {})`. Use `rej`, not `reject`, because a drop does not count in `summary.rejections`. Change nothing else in the file.
+   - Neither golden has a gate drop, so both must stay byte-identical: `git diff -- factory/tests/fixtures/cimmeria/traces/` must be empty, else return `blocked` (rule 10).
+   - Paste `(Get-Content factory/cimmeria/trace.mjs).Count`.
+4. **Check:** run `npm run test:factory` and paste the totals: 0 fail and no new skip. `cli-parity.test.mjs` is green. `N1 fresh triage` still prints `reads=12 writes=3`.
+5. **Revert proofs** (run each, paste the failing names, restore before the next):
+   - Remove the BOT_LOOP marker check in `policy.mjs`: `bot_loop-marker` fails.
+   - Remove the `dropped` spread from `trace.mjs`: `duplicate_effect` fails.
 
 **Commit:** `test(factory): rejection fixtures for every policy code (FR-23)`
 
