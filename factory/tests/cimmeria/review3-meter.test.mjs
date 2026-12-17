@@ -17,7 +17,11 @@ function withComments(n) {
 test('AR3.6 a multi-page comment list counts one read per page', async () => {
   const s = await session(freshState(withComments(150)));
   try {
-    await s.route();
+    const routed = await s.route();
+    const noted = /::notice::factory api command=route reads=(\d+) writes=\d+ core=(\d+)/.exec(routed.stderr);
+    assert.ok(noted, routed.stderr);
+    assert.equal(Number(noted[1]), s.fake.log.reads.length);
+    assert.equal(Number(noted[2]), s.fake.log.reads.length + s.fake.log.writes.length);
     const pages = s.fake.log.reads.filter((r) => /\/issues\/12\/comments\?/.test(r));
     assert.equal(pages.length, 2, `comment reads: ${pages.join(', ')}`);
     assert.match(pages[0], /[?&]page=1\b/);
