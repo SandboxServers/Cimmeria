@@ -110,14 +110,14 @@
       "writes": [
         {
           "method": "POST",
-          "op": "comment",
-          "path": "/repos/{repo}/issues/12/comments",
+          "op": "addLabels",
+          "path": "/repos/{repo}/issues/12/labels",
           "sent": false
         },
         {
           "method": "POST",
-          "op": "addLabels",
-          "path": "/repos/{repo}/issues/12/labels",
+          "op": "comment",
+          "path": "/repos/{repo}/issues/12/comments",
           "sent": false
         }
       ]

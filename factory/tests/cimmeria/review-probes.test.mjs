@@ -53,21 +53,26 @@ test('P3: a replayed publication forwards no writes', async () => {
   assert.equal(replay.writes.filter((w) => w.sent).length, 0);
 });
 
-test('P4: an unsupported kind forwards only the claim and leaves kind:bug on the issue', async () => {
+// The claim POST and its withheld PATCH are the only sent writes of a gate-withheld run (FR-33.4).
+const sentOps = (run) => run.steps.flatMap((s) => [...(s.writes ?? []), ...(s.claim?.writes ?? [])]).filter((w) => w.sent).map((w) => [w.method, w.op]);
+
+test('P4: an unsupported kind forwards the claim and its withheld PATCH, and leaves kind:bug on the issue', async () => {
   const f = base();
   f.state.issues['12'].labels = ['factory:opt-in', 'kind:bug'];
   f.events = [{ name: f.event.name, payload: f.event.payload, result: { ...f.result, kind: 'story' } }];
   const out = await runTrace(f);
-  assert.equal(out.runs[0].summary.forwarded, 1, 'the claim only');
+  assert.equal(out.runs[0].summary.forwarded, 2, 'the claim and its withheld PATCH');
+  assert.deepEqual(sentOps(out.runs[0]), [['POST', 'comment'], ['PATCH', 'updateComment']]);
   assert.ok(out.runs[0].steps.some((s) => s.step === 'gate' && s.rejected.some((r) => r.code === 'UNSUPPORTED_KIND')));
   assert.equal(out.runs[0].steps.some((s) => s.step === 'apply' && s.writes.some((w) => w.op === 'removeLabel' && w.sent)), false);
 });
 
-test('P5: a duplicate_of result forwards only the claim and never closes the issue', async () => {
+test('P5: a duplicate_of result forwards the claim and its withheld PATCH, and never closes the issue', async () => {
   const f = base();
   f.events = [{ name: f.event.name, payload: f.event.payload, result: { ...f.result, duplicate_of: 3 } }];
   const out = await runTrace(f);
-  assert.equal(out.runs[0].summary.forwarded, 1, 'the claim only');
+  assert.equal(out.runs[0].summary.forwarded, 2, 'the claim and its withheld PATCH');
+  assert.deepEqual(sentOps(out.runs[0]), [['POST', 'comment'], ['PATCH', 'updateComment']]);
   assert.ok(out.runs[0].steps.some((s) => (s.step === 'gate' && s.rejected.some((r) => r.code === 'OP_NOT_ALLOWED')) || (s.step === 'apply' && s.error?.code === 'OP_NOT_ALLOWED')));
 });
 
@@ -80,12 +85,12 @@ test('FR-34: two kind labels on the live issue refuse admission and forward noth
   assert.equal(out.runs[0].steps.find((s) => s.step === 'admit').ok, false);
 });
 
-test('FR-34: an invalid last effect withholds the whole plan and forwards only the claim', async () => {
+test('FR-34: an invalid last effect withholds the whole plan and forwards the claim and its withheld PATCH', async () => {
   const out = await runTrace(publishFixture('late-invalid'));
   const gate = out.runs[0].steps.find((s) => s.step === 'gate');
   assert.deepEqual(gate.kept, []);
   assert.ok(gate.rejected.some((r) => r.code === 'LABEL_NOT_ALLOWED'));
-  assert.equal(out.summary.forwarded, 1, 'the claim only');
+  assert.equal(out.summary.forwarded, 2, 'the claim and its withheld PATCH');
 });
 
 test('P6: the client sends nothing to an origin other than the API', async () => {

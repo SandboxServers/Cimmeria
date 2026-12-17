@@ -18,9 +18,12 @@ export function formatClaim(fields) {
   return `${PREFIX}v=1 ${order.map((k) => `${k}=${fields[k]}`).join(' ')} -->`;
 }
 
-/** parseClaim: the fields of a claim marker in `body` (numbers for attempt), or null when there is none. */
+/**
+ * parseClaim: the fields of the claim marker in `body` (numbers for attempt), or null when there is none. The last
+ * marker wins: the factory marker is appended after the model text, which may quote a forged one (FR-33.4 N4).
+ */
 export function parseClaim(body) {
-  const m = MARKER.exec(String(body ?? ''));
+  const m = [...String(body ?? '').matchAll(new RegExp(MARKER.source, 'g'))].at(-1) ?? null;
   if (!m) return null;
   const f = Object.fromEntries(m[1].split(' ').map((kv) => kv.split(/=(.*)/s).slice(0, 2)));
   if (f.v !== '1') return null;
@@ -91,6 +94,42 @@ export function lostClaim(comments, subject, policy, agent) {
   if (owner === subject.claim.id) return null;
   return { owner, claim: subject.claim.id, mine: claims.find((c) => c.id === subject.claim.id) ?? null };
 }
+
+/**
+ * ownClaimWrite: true only when `op` is updateComment and `path` (query stripped) names the comment id of the subject's
+ * own claim (a positive integer). The one own-claim predicate: the guard and the pipeline both call it (FR-33.4, D5).
+ */
+export function ownClaimWrite(subject, op, path) {
+  const id = subject?.claim?.id;
+  if (op !== 'updateComment' || !Number.isInteger(id) || id <= 0) return false;
+  const m = /\/issues\/comments\/(\d+)$/.exec(String(path ?? '').split('?')[0]);
+  return m !== null && Number(m[1]) === id;
+}
+
+/** ownClaimId: the subject's claim id in triage (a positive integer), else null: the claim the publication completes (FR-33.4). */
+export function ownClaimId(subject, policy) {
+  const id = subject?.claim?.id;
+  return policy.mode === 'triage' && Number.isInteger(id) && id > 0 ? id : null;
+}
+
+/** claimBody: the claim comment for `subject` in `state`, with `text` above its marker (C20). */
+function claimBody(subject, agent, policy, state, text) {
+  const at = new Date(now()).toISOString();
+  const marker = formatClaim({
+    gen: subject.generation?.id, agent, attempt: subject.claim?.attempt ?? 1, run: process.env.GITHUB_RUN_ID ?? 'local',
+    at, exp: expiry(at, policy), input: subject.approval?.inputHash, state,
+  });
+  return `${text}\n${marker}`;
+}
+
+/**
+ * completedBody: the claim comment moved to state=completed, carrying `text`: the published triage text with its
+ * markers, or "already published" when the comment was a duplicate (FR-33.4). Labels are written before this PATCH.
+ */
+export const completedBody = (subject, agent, policy, text) => claimBody(subject, agent, policy, 'completed', text);
+
+/** withheldBody: the claim comment moved to state=withheld with the gate's `code` (FR-33.4): terminal, owns nothing. */
+export const withheldBody = (subject, agent, policy, code) => claimBody(subject, agent, policy, 'withheld', `Factory execution withheld: ${code}.`);
 
 /** supersedeBody: the claim comment body for a parsed claim `fields`, moved to state=superseded. */
 export const supersedeBody = (fields) => `Factory execution claim superseded.\n${formatClaim({ ...fields, state: 'superseded' })}`;

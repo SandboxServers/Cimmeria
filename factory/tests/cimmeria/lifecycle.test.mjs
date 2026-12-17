@@ -7,6 +7,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runTrace } from '../../cimmeria/trace.mjs';
+import { triagedSince } from '../../cimmeria/lifecycle.mjs';
+import { formatClaim } from '../../cimmeria/claim.mjs';
 
 const DIR = fileURLToPath(new URL('../fixtures/cimmeria/lifecycle/', import.meta.url));
 const load = (name) => JSON.parse(readFileSync(join(DIR, `${name}.json`), 'utf8'));
@@ -71,4 +73,17 @@ test('bot-own-events: the run effects replayed as the bot\'s own events are BOT_
     assert.equal(run.summary.wakes, 0);
     assert.equal(run.summary.forwarded, 0);
   }
+});
+
+test('triagedSince: a completed triage claim marks the generation triaged; a hop-marker comment alone does not (FR-33.4)', async () => {
+  const policy = { botLogin: 'factory-bot' };
+  const since = '2026-01-01T00:00:00Z';
+  const claim = (state, agent = 'triage') => formatClaim({ gen: 7, agent, attempt: 1, run: 'r', at: '2026-01-02T00:00:00Z', exp: '2026-01-02T01:00:00Z', input: 'x', state });
+  const comment = (body, login = 'factory-bot') => ({ user: { login }, body, created_at: '2026-01-02T00:00:00Z' });
+  const hop = '<!-- cimmeria-factory:hop=triage agent=triage -->\nTriage text';
+  assert.equal(await triagedSince({}, 12, policy, since, [comment(hop)]), false);
+  assert.equal(await triagedSince({}, 12, policy, since, [comment(`${hop}\n${claim('claimed')}`)]), false);
+  assert.equal(await triagedSince({}, 12, policy, since, [comment(`${hop}\n${claim('completed', 'build')}`)]), false);
+  assert.equal(await triagedSince({}, 12, policy, since, [comment(`${hop}\n${claim('completed')}`, 'someone-else')]), false);
+  assert.equal(await triagedSince({}, 12, policy, since, [comment(`${hop}\n${claim('completed')}`)]), true);
 });

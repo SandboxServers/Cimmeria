@@ -2,6 +2,7 @@
 // through here, so a code path the policy never heard of cannot write. Anything unclassified is refused.
 
 import { PolicyRejection } from './policy.mjs';
+import { ownClaimWrite } from './claim.mjs';
 
 // Accepts the donor's '{repo}' placeholder or a literal owner/name.
 const REPO = '^/repos/(?:\\{repo\\}|[^/]+/[^/]+)';
@@ -78,7 +79,7 @@ export function guard(gh, policy, { subject = null, onWrite = () => {}, live = n
     const hit = find(method, path);
     // C20 (FR-33.3): in triage the only comment edit is the subject's own execution claim, by comment id.
     const n = hit ? Number(hit.pattern.exec(strip(path))?.[1]) : NaN;
-    const claimPatch = mode === 'triage' && op === 'updateComment' && Number.isInteger(subject?.claim?.id) && n === subject.claim.id;
+    const claimPatch = mode === 'triage' && ownClaimWrite(subject, op, path);
     if (!ops.includes(op) && !claimPatch) throw deny('OP_NOT_ALLOWED', `op ${op} is not allowed in ${mode} mode`);
     // A claim PATCH is checked by comment id above, so the subject number checks below skip it.
     if (!claimPatch && hit?.subject) {

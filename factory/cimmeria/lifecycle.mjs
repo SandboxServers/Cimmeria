@@ -3,7 +3,7 @@
 // is the latest opt-in `labeled` with no later `unlabeled`; a delayed delivery never revives a revoked
 // approval because nothing here trusts the event payload for labels, body or title.
 
-const HOP_MARKER = '<!-- cimmeria-factory:hop=';
+import { parseClaim } from './claim.mjs';
 
 const labelNames = (issue) => (issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean);
 
@@ -25,17 +25,20 @@ export async function approvalState(gh, number, policy) {
 }
 
 /**
- * triagedSince: true when a comment by the factory bot carries a triage hop marker created at or after
- * `since` (an approval generation that is already triaged). With no botLogin configured nothing matches.
+ * triagedSince: true when a comment by the factory bot carries a completed triage claim created at or after
+ * `since` (an approval generation that is already triaged). A hop-marker comment alone no longer counts
+ * (FR-33.4): completion evidence is the claim's `state=completed`. With no botLogin configured nothing matches.
  * `known` is the issue's comments when the caller already read them (one GET per operation, C18).
  */
 export async function triagedSince(gh, number, policy, since, known = null) {
   if (!policy.botLogin) return false;
   const comments = known ?? await gh.paged(`/repos/{repo}/issues/${number}/comments`);
   const from = Date.parse(since);
-  return comments.some((c) => String(c.user?.login ?? '').toLowerCase() === policy.botLogin.toLowerCase()
-    && String(c.body ?? '').includes(HOP_MARKER) && /\bagent=triage(?![\w-])/.test(String(c.body ?? ''))
-    && Date.parse(c.created_at) >= from);
+  return comments.some((c) => {
+    const claim = parseClaim(c.body);
+    return String(c.user?.login ?? '').toLowerCase() === policy.botLogin.toLowerCase()
+      && claim?.state === 'completed' && claim.agent === 'triage' && Date.parse(c.created_at) >= from;
+  });
 }
 
 /**

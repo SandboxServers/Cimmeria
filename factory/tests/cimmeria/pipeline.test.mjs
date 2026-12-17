@@ -13,6 +13,7 @@ import { runTrace } from '../../cimmeria/trace.mjs';
 import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
 import { approvalState } from '../../cimmeria/lifecycle.mjs';
 import { effectKey, effectMarker } from '../../cimmeria/converge.mjs';
+import { parseClaim } from '../../cimmeria/claim.mjs';
 import { liveCheck, operationCheck, publishEffects } from '../../cimmeria/pipeline.mjs';
 import { approvalRecord } from '../../cimmeria/approval.mjs';
 import { admit, loadPolicy } from '../../cimmeria/policy.mjs';
@@ -138,6 +139,21 @@ test('FR-34 N2: publishEffects passes the result kind to the gate (story is refu
   assert.equal(sent.length, 0);
 });
 
+// FR-33.4 N2: a refused plan PATCHes the own claim to withheld; a completed PATCH here would strand the issue.
+test('FR-33.4 N2: a refused plan PATCHes the own claim to withheld, not completed', async () => {
+  const policy = loadPolicy(TRIAGE_ENV);
+  const sent = [];
+  const gh = { repo: 'fixture/cimmeria', req: async () => ({ labels: [], state: 'open' }), paged: async () => [] };
+  const subject = { type: 'issue', number: 12, generation: { id: 1 }, approval: { inputHash: 'abc' }, claim: { id: 1000, attempt: 1 } };
+  const out = await publishEffects(gh, [{ op: 'comment', issue: 12, body: 'hi' }], { subject, policy, agent: 'triage', kind: 'story' }, async (g, kept) => { sent.push(...kept); return kept; });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].op, 'updateComment');
+  assert.equal(sent[0].id, 1000);
+  assert.equal(parseClaim(sent[0].body).state, 'withheld');
+  assert.ok(sent[0].body.includes('UNSUPPORTED_KIND'));
+  assert.equal(out.withheld, true);
+});
+
 test('FR-34 N3: a dropped duplicate reports its code and a string reason', async () => {
   const policy = loadPolicy(TRIAGE_ENV);
   const gh = { repo: 'fixture/cimmeria', req: async () => ({ labels: [], state: 'open' }), paged: async () => [] };
@@ -190,7 +206,8 @@ async function withTriageEnv(recorder, fn, errs) {
   }
 }
 
-async function runApply({ recorder, fake, result, stop, errs, dir = mkdtempSync(join(tmpdir(), 'fr31-apply-')) }) {
+// claim: the own claim route stamps on the wake (FR-33.3); the test posts that claim comment itself, unrecorded.
+async function runApply({ recorder, fake, result, stop, errs, claim = null, dir = mkdtempSync(join(tmpdir(), 'fr31-apply-')) }) {
   const policy = loadPolicy(TRIAGE_ENV);
   const st = await approvalState(fake, 12, policy);
   const gen = st.generation;
@@ -198,7 +215,7 @@ async function runApply({ recorder, fake, result, stop, errs, dir = mkdtempSync(
   if (stop) writeFileSync(join(dir, 'stop.json'), JSON.stringify(stop));
   writeFileSync(join(dir, 'run.json'), JSON.stringify({ agent: 'triage', model: 'haiku', hop: 1, run_id: 77, outcome: 'result', started_at: '2026-12-14T10:00:00Z', usage: {} }));
   const approval = approvalRecord(st.issue, 'triage', policy);
-  const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: gen.id }, approval } });
+  const wake = JSON.stringify({ agent: 'triage', hop: 1, round: 0, start: 999, subject: { type: 'issue', number: 12, generation: { id: gen.id }, approval, ...(claim ? { claim } : {}) } });
   return withTriageEnv(recorder, () => runEntry('apply', cmdApply, { wake, result: join(dir, 'result.json'), agent: 'triage' }, process.env), errs);
 }
 
@@ -207,7 +224,9 @@ test('cmdApply in triage sends exactly the writes trace sends', async () => {
   const t = await runTrace(f);
   const expected = stepsNamed({ steps: t.steps }, 'apply')[0].writes.filter((w) => w.sent).map((w) => [w.method, w.path]);
   assert.ok(expected.length > 0);
-  await runApply({ recorder, fake, result: f.result });
+  // The route's claim (FR-33.3) is posted through the fake, unrecorded: apply then completes it with a PATCH (FR-33.4).
+  const made = await fake.req('POST', '/repos/{repo}/issues/12/comments', { body: 'Factory execution claimed.' });
+  await runApply({ recorder, fake, result: f.result, claim: { id: made.id, attempt: 1 } });
   assert.deepEqual(writes.map(([m, p]) => [m, p]), expected);
   assert.ok(!writes.some(([, p]) => /\/issues\/comments\/999/.test(p)), 'the start comment is left as it is');
   assert.ok(!writes.some(([, , b]) => JSON.stringify(b ?? '').includes('cimmeria-factory:scorecard')));
@@ -228,7 +247,8 @@ test('a partial failure records the ops that reached GitHub, not the planned one
   const dir = mkdtempSync(join(tmpdir(), 'fr33-partial-'));
   await assert.rejects(runApply({ recorder, fake, result: f.result, dir }));
   const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));
-  assert.deepEqual(run.publish.failed, ['addLabels']);
+  // Labels run first (FR-33.4): the failed addLabels and the comment behind it, never attempted, are the failed ops.
+  assert.deepEqual(run.publish.failed, ['addLabels', 'comment']);
 });
 
 test('cmdApply in triage refuses every write when paused', async () => {
@@ -293,6 +313,17 @@ test('FR-33.2: one operation reads the approval once, and a pause set between tw
   assert.equal(issueReads() - before, 1, 'the second write reuses the approval read');
   fake.state.variables = { FACTORY_PAUSED: '1' };
   assert.equal((await operationCheck(key, fake, subject, policy)({ op: 'comment' })).code, 'PAUSED');
+});
+
+// FR-33.4 D5: the own-claim exemption is the one predicate (ownClaimWrite); a query that ends with the own id is not it.
+test('FR-33.4 D5: a PATCH of comment 55 whose query names the own claim 9 gets no own-claim exemption', async () => {
+  const { fake } = recorderOver();
+  const policy = loadPolicy(TRIAGE_ENV);
+  const subject = { ...(await stampedSubject(fake, policy)), claim: { id: 9 } };
+  const check = operationCheck({}, fake, subject, policy);
+  const spoof = { op: 'updateComment', path: '/repos/o/r/issues/comments/55?a=/issues/comments/9' };
+  assert.notEqual(await check(spoof), null, 'the query path is refused, not exempted');
+  assert.equal(await operationCheck({}, fake, subject, policy)({ op: 'updateComment', path: '/repos/o/r/issues/comments/9' }), null, 'the own claim is exempt');
 });
 
 test('FR-33.2: a second operation reads the approval again, so the first one\'s memo is never served to it', async () => {
