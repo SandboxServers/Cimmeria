@@ -16,7 +16,7 @@
     "L1": "config.mjs: factoryBotLogin returns env.FACTORY_BOT_LOGIN || null; autofixUsers reads only FACTORY_AUTOFIX_USERS (no FACTORY_REVIEWERS fallback); INCREMENTAL_REVIEW_ENABLED = false; CI_WORKFLOW_NAME = 'ci' and Cimmeria's REVIEW_BOUNDARY_PATHS globs (FR-37)",
     "L2": "effects.mjs split: donor lines 1-99 move to effects-common.mjs and effects.mjs re-exports them",
     "L3": "cli.mjs split into commands/; the four capture-* commands are dropped",
-    "L4": "policy wiring in commands/shared.mjs, the route-decision gate in commands/route.mjs and the cli.mjs entry (FR-22)",
+    "L4": "policy wiring in commands/shared.mjs, the route-decision gate in commands/route.mjs, the cli.mjs entry (FR-22), and in commands/run.mjs and commands/apply.mjs the pre-model pause and approval rechecks, the claim ownership check, preserved-result recovery and the claim:false stop (FR-33.3, FR-33.4, FR-33.5, FR-40, FR-41.2)",
     "L6": "lib/github.mjs: exact API origin before credentials, no gh token fallback, no redirects, uploads off (FR-32)",
     "L7": "lib/ready.mjs: announce and fresh-claim markers count only when the factory bot wrote them; readiness needs path evidence (FR-36)",
     "L9": "tests/ready-dedupe.test.mjs: the fake comments are the factory bot's, so announceIfReady's env names FACTORY_BOT_LOGIN (FR-36, L7)",
