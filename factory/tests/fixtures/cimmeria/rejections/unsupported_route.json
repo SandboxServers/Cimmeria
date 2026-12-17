@@ -1,0 +1,92 @@
+{
+  "name": "triage-opted-in",
+  "description": "A maintainer-labelled issue 12 with a complete body, run in triage mode.",
+  "env": {
+    "FACTORY_MODE": "triage",
+    "FACTORY_BOT_LOGIN": "cimmeria-factory[bot]"
+  },
+  "event": {
+    "name": "pull_request",
+    "payload": {
+      "action": "opened",
+      "sender": {
+        "login": "fixture-maintainer",
+        "type": "User"
+      },
+      "number": 12,
+      "pull_request": {
+        "number": 12,
+        "head": {
+          "repo": {
+            "fork": false
+          }
+        }
+      },
+      "issue": {
+        "number": 12,
+        "title": "Combat ability cooldown does not reset on respawn",
+        "body": "After dying and respawning, the ability bar keeps the old cooldown timers until the zone changes. Steps: use an ability, die, respawn, observe the timer.",
+        "user": {
+          "login": "fixture-maintainer",
+          "type": "User"
+        },
+        "labels": [
+          {
+            "name": "factory:opt-in"
+          }
+        ]
+      }
+    }
+  },
+  "state": {
+    "repo": "fixture/cimmeria",
+    "issues": {
+      "12": {
+        "title": "Combat ability cooldown does not reset on respawn",
+        "body": "After dying and respawning, the ability bar keeps the old cooldown timers until the zone changes. Steps: use an ability, die, respawn, observe the timer.",
+        "user": {
+          "login": "fixture-maintainer",
+          "type": "User"
+        },
+        "labels": [
+          "factory:opt-in"
+        ],
+        "state": "open",
+        "comments": [],
+        "events": [
+          {
+            "event": "labeled",
+            "label": {
+              "name": "factory:opt-in"
+            },
+            "actor": {
+              "login": "fixture-maintainer"
+            }
+          }
+        ]
+      }
+    },
+    "permissions": {
+      "fixture-maintainer": "maintain"
+    },
+    "pulls": {},
+    "labels": [
+      "kind:bug",
+      "area:combat"
+    ]
+  },
+  "result": {
+    "kind": "bug",
+    "labels": [],
+    "duplicate_of": null,
+    "needs_spec": false,
+    "summary": "Cooldown timers survive a respawn; likely a client sync gap."
+  },
+  "expect": {
+    "rejections": [
+      "UNSUPPORTED_ROUTE"
+    ],
+    "wakes": 1,
+    "writes": 0
+  }
+}

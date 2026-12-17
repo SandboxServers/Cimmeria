@@ -134,6 +134,7 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
     const gateStep = {
       kept: gate.kept.map((e) => effects.indexOf(e)),
       rejected: gate.rejected.map((r) => ({ index: r.index, ...reject(r.rejection) })),
+      ...(gate.dropped.length ? { dropped: gate.dropped.map((d) => ({ index: d.index, ...rej(d.rejection) })) } : {}),
     };
     if (!replay) {
       summary.effects = effects.length;

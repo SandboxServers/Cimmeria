@@ -1,0 +1,67 @@
+{
+  "name": "triage-opted-in",
+  "description": "A maintainer-labelled issue 12 with a complete body, run in triage mode.",
+  "env": {
+    "FACTORY_MODE": "triage",
+    "FACTORY_BOT_LOGIN": "cimmeria-factory[bot]"
+  },
+  "event": {
+    "name": "issues",
+    "payload": {
+      "action": "opened",
+      "sender": {
+        "login": "fixture-maintainer",
+        "type": "User"
+      },
+      "issue": {
+        "number": 12,
+        "title": "Combat ability cooldown does not reset on respawn",
+        "body": "After dying and respawning, the ability bar keeps the old cooldown timers until the zone changes. Steps: use an ability, die, respawn, observe the timer.",
+        "user": {
+          "login": "fixture-maintainer",
+          "type": "User"
+        },
+        "labels": []
+      }
+    }
+  },
+  "state": {
+    "repo": "fixture/cimmeria",
+    "issues": {
+      "12": {
+        "title": "Combat ability cooldown does not reset on respawn",
+        "body": "After dying and respawning, the ability bar keeps the old cooldown timers until the zone changes. Steps: use an ability, die, respawn, observe the timer.",
+        "user": {
+          "login": "fixture-maintainer",
+          "type": "User"
+        },
+        "labels": [],
+        "state": "open",
+        "comments": [],
+        "events": []
+      }
+    },
+    "permissions": {
+      "fixture-maintainer": "maintain"
+    },
+    "pulls": {},
+    "labels": [
+      "kind:bug",
+      "area:combat"
+    ]
+  },
+  "result": {
+    "kind": "bug",
+    "labels": [],
+    "duplicate_of": null,
+    "needs_spec": false,
+    "summary": "Cooldown timers survive a respawn; likely a client sync gap."
+  },
+  "expect": {
+    "rejections": [
+      "NOT_OPTED_IN"
+    ],
+    "wakes": 1,
+    "writes": 0
+  }
+}
