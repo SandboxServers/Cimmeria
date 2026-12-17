@@ -152,6 +152,38 @@ N6 (CI gate): the tests already exist from FR-38.2 (merged) and are mapped here,
 
 Revert proofs (temporary mutations, originals restored, `git status` clean): the classifier without `previous_filename` fails both classifier tests (failures=2); the gate without the factory rule fails `test_gate_rejects_skipped_factory_when_required` (failures=1).
 
+## CLI equals trace (FR-41)
+
+From the `cli-parity <fixture>: N writes, trace forwarded M` lines of `cli-parity.test.mjs` (all seven pass):
+
+| Fixture | CLI writes / trace forwarded |
+|---|---|
+| traces/triage-opted-in | 3 / 3 |
+| lifecycle/bot-own-events | 3 / 3 |
+| lifecycle/edit-reopen | 0 / 0 |
+| lifecycle/optin-sequence | 3 / 3 |
+| lifecycle/prelabeled-history-delayed | 3 / 3 |
+| lifecycle/readd-new-generation | 4 / 4 |
+| lifecycle/revoked-delayed | 3 / 3 |
+
+## Workflow guard contexts (FR-38)
+
+The 11 contexts of `workflow-guards.test.mjs:59-71` and their routing (`true` in the test is self-hosted, `false` is hosted):
+
+| Context | Routing |
+|---|---|
+| same-repo PR | self-hosted |
+| PR synchronize | self-hosted |
+| fork PR | hosted |
+| dependabot | hosted |
+| factory head_ref | hosted |
+| factory push | hosted |
+| fr-main integration PR | self-hosted |
+| merge queue (D-FR21) | self-hosted |
+| push to main | self-hosted |
+| workflow_dispatch on main | self-hosted |
+| schedule | self-hosted |
+
 ## Runner matrix
 
 | Runner | What ran | Result |
