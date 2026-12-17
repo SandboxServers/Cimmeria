@@ -137,7 +137,16 @@ export async function publishEffects(gh, effects, { subject, policy, existingTex
   }
   // The approval read of this operation's live check (C18) is the issue converge needs: converge skips its own GET.
   const issue = await operationCheck(gh, gh, subject, policy).snapshot();
-  const conv = await converge(gh, gate.kept, { subject, policy, agent, issue, claim });
-  const sent = await exec(gh, conv.send);
+  let conv = await converge(gh, gate.kept, { subject, policy, agent, issue, claim });
+  let sent;
+  try {
+    sent = await exec(gh, conv.send);
+  } catch (e) {
+    // FR-33.5: a failed write may have landed (an ambiguous response). Re-plan once from the live issue and comments,
+    // so only what is still missing is sent. A rejection, or a second failure, throws.
+    if (e.rejection) throw e;
+    conv = await converge(gh, gate.kept, { subject, policy, agent, issue: null, claim });
+    sent = await exec(gh, conv.send);
+  }
   return { kept: gate.kept, rejected: gate.rejected, dropped: [...gate.dropped.map((d) => ({ effect: d.effect, reason: d.rejection.reason, code: d.rejection.code })), ...conv.dropped], withheld: gate.withheld, sent };
 }

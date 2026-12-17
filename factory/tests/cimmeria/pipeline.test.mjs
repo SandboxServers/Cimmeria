@@ -74,16 +74,15 @@ test('a paused factory refuses the zero-write replay too (forwarded 1: the claim
   assert.equal(t.summary.forwarded, 1, 'only the route claim was forwarded (FR-33.3)');
 });
 
-test('a failed write is recorded, and the replay re-plans and sends its writes past the live check', async () => {
+test('a failed write re-plans once in the same run: the apply sends what is still missing, the replay has nothing left', async () => {
   const t = await runTrace(load('failwrite-recovery'));
-  const [failed] = stepsNamed(t.runs[0], 'apply');
-  assert.equal(failed.error.code, 'WRITE_FAILED');
-  assert.match(failed.error.reason, /502: fixture failure/);
-  const [recovery] = stepsNamed(t.runs[0], 'replay');
-  assert.equal(recovery.error, undefined);
-  assert.ok(recovery.writes.length > 0);
-  assert.ok(recovery.writes.every((w) => w.sent === true));
-  assert.ok(recovery.writes.some((w) => w.op === 'addLabels'));
+  // FR-33.5: the 502 on addLabels is not a rejection, so converge runs again from the live issue and the apply succeeds.
+  const [apply] = stepsNamed(t.runs[0], 'apply');
+  assert.equal(apply.error, undefined);
+  assert.ok(apply.writes.some((w) => w.op === 'addLabels' && w.sent === true));
+  const [replay] = stepsNamed(t.runs[0], 'replay');
+  assert.equal(replay.error, undefined);
+  assert.deepEqual(replay.writes.filter((w) => w.sent).map((w) => w.op), []);
 });
 
 test('a recovery run after a pause is refused PAUSED: the live check runs again on the replayed writes', async () => {
@@ -243,7 +242,8 @@ test('cmdApply keys a comment by its agent, so another agent on the same subject
 
 test('a partial failure records the ops that reached GitHub, not the planned ones converge dropped', async () => {
   const { f, fake, recorder } = recorderOver();
-  fake.state.failWrites = [{ op: 'addLabels', nth: 1 }];
+  // FR-33.5: one failed write is re-planned once; the second failure of addLabels is the one that throws.
+  fake.state.failWrites = [{ op: 'addLabels', nth: 1 }, { op: 'addLabels', nth: 2 }];
   const dir = mkdtempSync(join(tmpdir(), 'fr33-partial-'));
   await assert.rejects(runApply({ recorder, fake, result: f.result, dir }));
   const run = JSON.parse(readFileSync(join(dir, 'run.json'), 'utf8'));

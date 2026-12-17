@@ -57,7 +57,10 @@ export async function runEntry(name, cmd, a, env = process.env) {
     if (kept.length && admitted.subject.generation && admitted.subject.approval) {
       if (admitted.read) seedApproval(admitted.subject, admitted.read);
       try {
-        admitted.subject = { ...admitted.subject, claim: await postClaim(ghClient(), { subject: admitted.subject, agent: kept[0].agent, policy }) };
+        // FR-33.5: a recovery posts a new recovering claim at the admitted attempt; the expired claim is never edited.
+        const rec = admitted.subject.recover;
+        const recovery = rec ? { state: 'recovering', attempt: rec.attempt } : {};
+        admitted.subject = { ...admitted.subject, claim: await postClaim(ghClient(), { subject: admitted.subject, agent: kept[0].agent, policy, ...recovery }) };
       } catch (e) {
         if (!e.rejection) throw e;
         say(e.rejection);

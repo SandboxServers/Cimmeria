@@ -45,11 +45,15 @@ test('converge-replay: a second run of the same generation forwards no writes', 
   assert.equal(out.runs[0].steps.find((s) => s.step === 'replay').writes.filter((w) => w.sent).length, 0);
 });
 
-test('failwrite-recovery: after the failed addLabels, the replay sends only that write', async () => {
+test('failwrite-recovery: after the failed addLabels, the same run re-plans and sends the addLabels and the claim PATCH', async () => {
   const out = await runTrace(load(PUBLISH, 'failwrite-recovery.json'));
+  // FR-33.5: a non-rejection write failure re-runs converge once, so the apply step sends what is still missing.
+  const apply = out.runs[0].steps.find((s) => s.step === 'apply');
+  assert.equal(apply.error, undefined);
+  assert.deepEqual(apply.writes.filter((w) => w.sent).map((w) => w.op).slice(-2), ['addLabels', 'updateComment']);
+  // The replay has nothing left to send (FR-33.4: the claim completes after the labels).
   const replay = out.runs[0].steps.find((s) => s.step === 'replay');
-  // The failed addLabels and the claim PATCH it held back (FR-33.4: the claim completes after the labels).
-  assert.deepEqual(replay.writes.filter((w) => w.sent).map((w) => w.op), ['addLabels', 'updateComment']);
+  assert.deepEqual(replay.writes.filter((w) => w.sent).map((w) => w.op), []);
 });
 
 test('a marker comment by fixture-outsider does not suppress the comment', async () => {

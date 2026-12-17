@@ -72,13 +72,13 @@ export function blocksAdmission(claims, at = now()) {
 /**
  * postClaim: write the claim comment for `subject`'s approval generation and agent through `gh` (the guarded client, so
  * the pause, approval and subject checks run) and return `{ id, attempt }` for `subject.claim`. In shadow the guard hands
- * back its synthetic id 0. `run` is GITHUB_RUN_ID or 'local'.
+ * back its synthetic id 0. `run` is GITHUB_RUN_ID or 'local'. A recovery posts `state: 'recovering'` with its attempt
+ * (FR-33.5): a new comment, never an edit of the expired claim.
  */
-export async function postClaim(gh, { subject, agent, policy, run = process.env.GITHUB_RUN_ID ?? 'local' }) {
+export async function postClaim(gh, { subject, agent, policy, run = process.env.GITHUB_RUN_ID ?? 'local', state = 'claimed', attempt = 1 }) {
   const at = new Date(now()).toISOString();
-  const attempt = 1;
   const marker = formatClaim({
-    gen: subject.generation.id, agent, attempt, run, at, exp: expiry(at, policy), input: subject.approval.inputHash, state: 'claimed',
+    gen: subject.generation.id, agent, attempt, run, at, exp: expiry(at, policy), input: subject.approval.inputHash, state,
   });
   const made = await gh.req('POST', `/repos/{repo}/issues/${subject.number}/comments`, { body: `Factory execution claimed.\n${marker}` });
   return { id: made.id, attempt };

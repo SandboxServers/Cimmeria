@@ -159,7 +159,12 @@ export function createFakeGitHub(input = {}) {
       throw new Error(`${verb} ${path} -> 502: fixture failure`);
     }
     log.writes.push({ method: verb, path, body, created_at: at, effective: effectiveOf(op, p, body) });
-    return apply(verb, path, body, at);
+    const out = apply(verb, path, body, at);
+    // FR-33.5: afterWrite applies a C6a mutation after the nth write of its op (an interruption, e.g. a pause).
+    for (const f of (state.afterWrite ?? []).filter((x) => x.op === op && x.nth === seen[op])) applyMutation(state, f.mutate);
+    // FR-33.5: ambiguousWrites applies the write, then answers 502: the caller must read state before any retry.
+    if ((state.ambiguousWrites ?? []).some((f) => f.op === op && f.nth === seen[op])) throw new Error(`${verb} ${path} -> 502: fixture ambiguous response`);
+    return out;
   }
 
   const paged = (path) => req('GET', path);
