@@ -51,7 +51,7 @@ export async function cli(url, dir, args, exitOk = [0], { stub = false, env: ext
   const status = await new Promise((done) => child.on('close', done));
   assert.ok(exitOk.includes(status), `cli ${args[0]} exited ${status}: ${err}`);
   const lines = readFileSync(out, 'utf8').split('\n').filter(Boolean).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]);
-  return { ...Object.fromEntries(lines), stderr: err };
+  return { ...Object.fromEntries(lines), stderr: err, exitStatus: status };
 }
 
 /**
@@ -98,7 +98,7 @@ export const isClaudeLine = (l) => l.kind === 'spawn' && /(^|[\\/])claude(\.exe)
 export async function session(state, env = {}) {
   const server = await startFakeServer(state);
   const dir = mkdtempSync(join(tmpdir(), 'review2-pause-'));
-  const s = { fake: server.fake, dir, env };
+  const s = { fake: server.fake, dir, env, url: server.url };
   s.route = async () => {
     writeFileSync(join(dir, 'event.json'), JSON.stringify(fixture.event.payload));
     const routed = await cli(server.url, dir, ['route', '--event', fixture.event.name, '--payload', join(dir, 'event.json')], [0], { env: s.env });
