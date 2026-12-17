@@ -29,12 +29,15 @@ Skips by reason (from the `# SKIP` markers in the TAP log):
 
 | Prefix | Count | Meaning |
 |---|---|---|
-| R3 | 48 | reads a file that is not in this run's scope (`docs/`, `.github/`) |
+| R3 | 48 | deferred to R3: the test reads a workflow, doc or other file the campaign has not ported |
 | HOST | 18 | win32 cannot run it (symlinks, exec bit, shell shim); runs on Linux CI |
 | L4 | 13 | pilot-only or denied command (`UNSUPPORTED_COMMAND`), internal test |
 | Skid-only | 9 | Skid Patrol donor file or agent, not a Cimmeria one |
 | L1 | 4 | feature switched off by D-FR7 or the autofix config |
-| c2 | 0 | none in this run |
+
+Registry (`factory/upstream/skip-registry.json`, win32): R3 48, Skid-only 9, L1 4, L4 13, HOST 18 = 92, equal to the runtime count above. On Linux the registry expects HOST 0, so 74 skips and 1665 passes of 1739; that is what the Linux `factory` job must show. The registry comparison is by hand: `skip-registry.test.mjs` checks only the batches.
+
+Every skipped name, grouped by prefix, is in [signoff-skips.md](signoff-skips.md) (92 names).
 
 Other runs on the same tip, with the same pinned node:
 
