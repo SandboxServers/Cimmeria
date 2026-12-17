@@ -4,16 +4,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { readFileSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { readFileSync, mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startFakeServer } from './fake-server.mjs';
 import { runTrace } from '../../cimmeria/trace.mjs';
 import { approvalRecord, checkApproval } from '../../cimmeria/approval.mjs';
 import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
 import { approvalState } from '../../cimmeria/lifecycle.mjs';
-import { liveCheck } from '../../cimmeria/pipeline.mjs';
+import { liveCheck, preModelCheck } from '../../cimmeria/pipeline.mjs';
+import { guard } from '../../cimmeria/guard.mjs';
+import { postStarts } from '../../cimmeria/start-gate.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
@@ -35,14 +37,17 @@ function freshState(mutate) {
  * One CLI invocation with explicit env and a fresh GITHUB_OUTPUT (as cli-parity). Returns the parsed output lines.
  * `status` is asserted 0; a refused route still exits 0 and says `rejected=<code>`.
  */
-async function cli(url, dir, args, exitOk = [0]) {
+async function cli(url, dir, args, exitOk = [0], { stub = false } = {}) {
   const out = join(dir, `output-${Math.random().toString(36).slice(2)}`);
   writeFileSync(out, '');
   const env = {
     PATH: process.env.PATH, SystemRoot: process.env.SystemRoot, GITHUB_API_URL: url, FACTORY_TEST_ORIGIN: url,
     GH_TOKEN: 'fixture-sentinel-token', FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT, GITHUB_REPOSITORY: 'fixture/cimmeria', GITHUB_OUTPUT: out,
   };
-  const child = spawn(process.execPath, ['factory/cli.mjs', ...args], { cwd: ROOT, env });
+  // stub: spawns (claude, git) are recorded, not run, and fetch stays real so the loopback fake answers (FR-41.2).
+  if (stub) Object.assign(env, { FACTORY_STUB_FETCH: '0', FACTORY_STUB_LOG: join(dir, 'stub.jsonl') });
+  const nodeArgs = stub ? ['--import', pathToFileURL(join(ROOT, 'factory/tests/cimmeria/stub/register.mjs')).href] : [];
+  const child = spawn(process.execPath, [...nodeArgs, 'factory/cli.mjs', ...args], { cwd: ROOT, env });
   let err = '';
   child.stderr.on('data', (d) => { err += d; });
   child.stdout.resume();
@@ -200,4 +205,151 @@ test('N5 write outside the approved scope is refused', () => {
   const label = checkApproval(record, ctx, { op: 'addLabels', method: 'POST', path: '/repos/{repo}/issues/12/labels', body: { labels: ['kind:content'] } });
   assert.equal(close.code, 'OP_NOT_ALLOWED');
   assert.equal(label.code, 'LABEL_NOT_ALLOWED');
+});
+
+// FR-41.2 (N2): the pause is read at admission, again immediately before the model, and before every write. A paused model
+// stub must never be called: the `claude` line in the stub log is the model call.
+
+const isClaudeLine = (l) => l.kind === 'spawn' && /(^|[\\/])claude(\.exe)?$/i.test(l.cmd);
+
+/**
+ * A route and run session over one loopback fake. `route()` wakes the first agent; `run()` spawns the real `run` command with
+ * the spawn stub and returns its outputs, stop.json reason and the model-call lines of the stub log.
+ */
+async function session(state) {
+  const server = await startFakeServer(state);
+  const dir = mkdtempSync(join(tmpdir(), 'review2-pause-'));
+  const s = { fake: server.fake, dir };
+  s.route = async () => {
+    writeFileSync(join(dir, 'event.json'), JSON.stringify(fixture.event.payload));
+    const routed = await cli(server.url, dir, ['route', '--event', fixture.event.name, '--payload', join(dir, 'event.json')]);
+    s.wake = JSON.parse(routed.wake ?? '[]');
+    return routed;
+  };
+  s.run = async () => {
+    const out = await cli(server.url, dir, ['run', '--wake', JSON.stringify(s.wake[0]), '--out', join(dir, 'result.json'), '--transcript-dir', join(dir, 't')], [0, 1], { stub: true });
+    const stopFile = join(dir, 'stop.json');
+    const log = existsSync(join(dir, 'stub.jsonl')) ? readFileSync(join(dir, 'stub.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
+    return { out, stop: existsSync(stopFile) ? JSON.parse(readFileSync(stopFile, 'utf8')).reason : null, models: log.filter(isClaudeLine).length };
+  };
+  s.apply = (result) => {
+    writeFileSync(join(dir, 'result.json'), JSON.stringify(result));
+    return cli(server.url, dir, ['apply', '--wake', JSON.stringify(s.wake[0]), '--result', join(dir, 'result.json')], [0, 1]);
+  };
+  s.close = async () => { await server.close(); rmSync(dir, { recursive: true, force: true }); };
+  return s;
+}
+
+test('N2 paused variable at route: 0 wakes', async () => {
+  const f = await flow(freshState((s) => { s.variables = { FACTORY_PAUSED: '1' }; }));
+  console.log(`N2 paused at route reads=${f.reads} writes=${f.writes}`);
+  assert.equal(f.routed.rejected, 'PAUSED');
+  assert.deepEqual(JSON.parse(f.routed.wake ?? '[]'), []);
+  assert.equal(f.writes, 0);
+});
+
+test('N2 pause after route: run stops before the model (0 model calls)', async () => {
+  const s = await session(freshState());
+  try {
+    await s.route();
+    assert.equal(s.wake.length, 1, 'route wakes triage');
+    s.fake.state.variables = { FACTORY_PAUSED: '1' };
+    const r = await s.run();
+    assert.equal(r.models, 0, 'a paused factory must not reach the model');
+    assert.match(r.stop ?? '', /^deferred: PAUSED/);
+    assert.equal(r.out.rejected, 'PAUSED');
+  } finally { await s.close(); }
+});
+
+test('N2 pause at publication: 0 writes, result preserved', async () => {
+  const s = await session(freshState());
+  try {
+    await s.route();
+    s.fake.state.variables = { FACTORY_PAUSED: '1' };
+    const w0 = s.fake.log.writes.length;
+    await s.apply(fixture.result);
+    assert.equal(s.fake.log.writes.length, w0, 'a paused publication writes nothing');
+    assert.ok(existsSync(join(s.dir, 'result.json')), 'the result is preserved');
+    delete s.fake.state.variables.FACTORY_PAUSED;
+    await s.apply(fixture.result);
+    assert.ok(s.fake.log.writes.length > w0, 'unpaused, the same result publishes');
+  } finally { await s.close(); }
+});
+
+test('N2 pilot start comment refused: no wake', async () => {
+  const policy = loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT });
+  const fake = createFakeGitHub(freshState());
+  const st = await approvalState(fake, 12, policy);
+  const subject = { type: 'issue', number: 12, generation: { id: st.generation.id }, approval: approvalRecord(st.issue, 'triage', policy) };
+  const g = guard(fake, policy, { subject, live: liveCheck(fake, subject, policy) });
+  const post = async () => (await g.req('POST', '/repos/{repo}/issues/12/comments', { body: 'start' })).id;
+  // Paused after admission: the real guard and live check refuse the write, and postStarts hands the rejection back.
+  fake.state.variables = { FACTORY_PAUSED: '1' };
+  const w = {};
+  const rej = await postStarts([w], async (x) => { x.start = await post(); return x.start; });
+  assert.equal(rej?.code, 'PAUSED');
+  assert.equal(w.start, undefined);
+  // A failure that is not a rejection stays non-fatal.
+  const w2 = {};
+  assert.equal(await postStarts([w2], async () => { throw new Error('POST x -> 502: Bad Gateway'); }), null);
+  assert.equal(w2.start, undefined);
+});
+
+test('N2 unpause and redelivery wakes once', async () => {
+  const s = await session(freshState((st) => { st.variables = { FACTORY_PAUSED: '1' }; }));
+  try {
+    const paused = await s.route();
+    assert.deepEqual(s.wake, []);
+    assert.equal(paused.rejected, 'PAUSED');
+    delete s.fake.state.variables.FACTORY_PAUSED;
+    await s.route();
+    assert.equal(s.wake.length, 1, 'the same delivery wakes exactly once after the unpause');
+  } finally { await s.close(); }
+});
+
+test('N1 rate-limited run makes 0 model calls', async () => {
+  const s = await session(freshState());
+  try {
+    await s.route();
+    s.fake.state.rateLimited = true;
+    const r = await s.run();
+    console.log(`N1 rate-limited run models=${r.models} stop=${r.stop}`);
+    assert.equal(r.models, 0);
+    assert.equal(r.stop, 'deferred: API budget exhausted');
+    assert.equal(r.out.rejected, undefined, 'a budget stop is not a rejection');
+  } finally { await s.close(); }
+});
+
+test('N5 run refuses a closed, edited or demoted approval before the model', async () => {
+  const cases = {
+    closed: (st) => { st.issues['12'].state = 'closed'; },
+    edited: (st) => { st.issues['12'].body = `${st.issues['12'].body} (edited)`; },
+    demoted: (st) => { st.permissions['fixture-maintainer'] = 'read'; },
+  };
+  for (const [name, change] of Object.entries(cases)) {
+    const s = await session(freshState());
+    try {
+      await s.route();
+      change(s.fake.state);
+      const r = await s.run();
+      assert.equal(r.models, 0, `${name}: no model call`);
+      assert.match(r.stop ?? '', /^deferred: (STALE_APPROVAL|UNAUTHORIZED_APPROVAL)/, `${name}: deferred stop from checkApproval`);
+    } finally { await s.close(); }
+  }
+});
+
+test('preModelCheck: at most 4 reads, 0 writes, and the verdicts', async () => {
+  const policy = loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT });
+  const fake = createFakeGitHub(freshState());
+  const st = await approvalState(fake, 12, policy);
+  const subject = { type: 'issue', number: 12, generation: { id: st.generation.id }, approval: approvalRecord(st.issue, 'triage', policy) };
+  const r0 = fake.log.reads.length;
+  assert.equal(await preModelCheck(fake, subject, policy), null);
+  assert.ok(fake.log.reads.length - r0 <= 4, `read ${fake.log.reads.length - r0}`);
+  assert.equal(fake.log.writes.length, 0);
+  fake.state.variables = { FACTORY_PAUSED: '1' };
+  assert.equal((await preModelCheck(fake, subject, policy)).code, 'PAUSED');
+  fake.state.variables = {};
+  fake.state.rateLimited = true;
+  await assert.rejects(preModelCheck(fake, subject, policy), /rate limit/);
 });

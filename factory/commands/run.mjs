@@ -18,7 +18,9 @@ import { restoreCheckpoint } from '../lib/checkpoint-restore.mjs';
 import { reviewRoundPlan } from '../lib/review-wiring.mjs';
 import { auditRoundFields, auditSampleOf, parseAuditRate } from '../lib/review-round.mjs';
 import { agentEnv } from '../cimmeria/agent-env.mjs';
-import { checkCapability } from '../cimmeria/policy.mjs';
+import { checkCapability, loadPolicy } from '../cimmeria/policy.mjs';
+import { preModelCheck } from '../cimmeria/pipeline.mjs';
+import { isRateLimit } from '../cimmeria/pause.mjs';
 import { ROOT, ghClient, setOutput, summary, readJson, parseWake, tryClient } from './shared.mjs';
 import { prDependencyContext, amendmentsFor } from './route-context.mjs';
 
@@ -298,6 +300,22 @@ export async function cmdRun(a, { gh: given } = {}) {
       roundFields = plan.review;
     } catch (e) {
       console.error(`incremental review: this round runs in full; the plan could not be made: ${e.message}`);
+    }
+  }
+  // FR-41.2: the last thing before the model. A pause, an approval change or an unreadable state since route stops the
+  // run here; an exhausted API budget defers it. Fails closed: the model never runs after an unreadable check.
+  if (a.offline !== true && gh && w.subject?.type === 'issue' && ['triage', 'pilot'].includes(loadPolicy().mode)) {
+    try {
+      const r = await preModelCheck(gh, w.subject, loadPolicy());
+      if (r) {
+        console.error(`factory rejected ${r.code}: ${r.reason}`);
+        setOutput('rejected', r.code);
+        return stop(`deferred: ${r.code} ${r.reason}`);
+      }
+    } catch (e) {
+      if (isRateLimit(e)) return stop('deferred: API budget exhausted');
+      setOutput('rejected', 'PAUSED');
+      return stop(`deferred: PAUSED pre-model check failed: ${e.message}`);
     }
   }
   const prompt = buildPrompt(agent, { subject: w.subject, hop: w.hop, event: w.event, data: w.data, context, contract, amendments, projectOnly, contextRole, threads, dependency, incremental, resume });

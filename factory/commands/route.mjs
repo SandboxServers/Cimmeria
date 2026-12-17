@@ -12,6 +12,7 @@ import { decompose, blockersOf } from '../lib/decompose.mjs';
 import { packageMarkerOf } from '../lib/packages.mjs';
 import { startBody } from '../lib/progress.mjs';
 import { loadPolicy } from '../cimmeria/policy.mjs';
+import { postStarts } from '../cimmeria/start-gate.mjs';
 import { ghClient, setOutput, summary, readJson, runUrlOf, gateRoute } from './shared.mjs';
 import { dispatchPrNumber, infraRetryPr, closeHooks, needsDocsFacts, docsFacts, prDependencyContext, sameFailureComment, openNits, settleSweep, amendmentsFor, restAssociation, noticePosted, routeComment, issueInfo, prInfo } from './route-context.mjs';
 
@@ -208,9 +209,16 @@ export async function cmdRoute(a) {
   // Say so on the thread now; apply edits this same comment with the outcome. Not for steps that call no model.
   if (gh && pilot) {
     const url = process.env.GITHUB_RUN_ID ? `${process.env.GITHUB_SERVER_URL}/${process.env.GITHUB_REPOSITORY}/actions/runs/${process.env.GITHUB_RUN_ID}` : undefined;
-    for (const w of wake) {
-      if (!Number.isInteger(w.subject?.number) || w.skipCapture === true || w.quiet === true) continue;
-      try { w.start = (await gh.req('POST', `/repos/{repo}/issues/${w.subject.number}/comments`, { body: startBody({ ...w, model: w.model ?? ROSTER[w.agent]?.model, effort: w.effort ?? ROSTER[w.agent]?.effort, lane: w.lane ?? ROSTER[w.agent]?.lane }, url) })).id; } catch (e) { console.error(`start comment not posted: ${e.message}`); }
+    const eligible = wake.filter((w) => Number.isInteger(w.subject?.number) && w.skipCapture !== true && w.quiet !== true);
+    const post = async (w) => (await gh.req('POST', `/repos/{repo}/issues/${w.subject.number}/comments`, { body: startBody({ ...w, model: w.model ?? ROSTER[w.agent]?.model, effort: w.effort ?? ROSTER[w.agent]?.effort, lane: w.lane ?? ROSTER[w.agent]?.lane }, url) })).id;
+    // A write the live check refuses (a pause since admission) stops the whole wake, not just the comment (FR-41.2).
+    const rej = await postStarts(eligible, post);
+    if (rej) {
+      console.error(`factory rejected ${rej.code}: ${rej.reason}`);
+      setOutput('wake', '[]');
+      setOutput('count', '0');
+      setOutput('rejected', rej.code);
+      return;
     }
   }
   summary(`Waking: ${wake.map((w) => `${w.agent} (${w.lane}, hop ${hop})`).join(', ')}`);

@@ -88,14 +88,15 @@ test('a failed write is recorded, and the replay re-plans and sends its writes p
 test('a recovery run after a pause is refused PAUSED: the live check runs again on the replayed writes', async () => {
   const f = load('failwrite-recovery');
   // The second event opens a new approval generation (so admit passes) and pauses the factory before its apply.
+  // The pause is a `mutate` (after admission): admission now reads the variable too (FR-41.2), so a `before` pause would refuse at admit.
   f.events.push({
     ...structuredClone(f.events[0]),
     before: [
       { op: 'unlabel', issue: 12, name: 'factory:opt-in', actor: 'fixture-maintainer' },
       { op: 'label', issue: 12, name: 'factory:opt-in', actor: 'fixture-maintainer' },
       { op: 'unlabel', issue: 12, name: 'kind:bug', actor: 'fixture-maintainer' },
-      { op: 'variable', name: 'FACTORY_PAUSED', value: '1' },
     ],
+    mutate: [{ op: 'variable', name: 'FACTORY_PAUSED', value: '1' }],
   });
   const t = await runTrace(f);
   const [, second] = t.runs;
