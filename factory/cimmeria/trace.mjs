@@ -8,12 +8,12 @@ import { guard } from './guard.mjs';
 import { createFakeGitHub, applyMutation } from './fake-github.mjs';
 import { route } from '../lib/routes.mjs';
 import { planEffects } from '../lib/effects.mjs';
-import { publishEffects, liveCheck, triageKind } from './pipeline.mjs';
+import { publishEffects, operationCheck, triageKind } from './pipeline.mjs';
 import { acceptResult } from '../commands/run.mjs';
 
 const MANIFEST = JSON.parse(readFileSync(new URL('../upstream/manifest.json', import.meta.url), 'utf8'));
 const rej = (r) => ({ code: r.code, reason: r.reason });
-const SUM_KEYS = ['wakes', 'effects', 'writes', 'rejections', 'attempted', 'forwarded', 'effective'];
+const SUM_KEYS = ['wakes', 'effects', 'writes', 'rejections', 'attempted', 'forwarded', 'effective', 'reads'];
 
 /** Sorts object keys recursively so equal traces serialize to equal bytes. */
 export function sortKeys(v) {
@@ -37,7 +37,7 @@ export function applyBefore(state, fake, m) {
 
 /** runEvent: one event through the whole pipeline on the shared fake state (C7a). Returns { event, steps, summary }. */
 async function runEvent(fixture, ev, { policy, state, fake, counter }) {
-  const start = { attempted: counter.attempted, forwarded: fake.log.writes.length };
+  const start = { attempted: counter.attempted, forwarded: fake.log.writes.length, reads: fake.log.reads.length };
   const steps = [];
   const summary = { wakes: 0, effects: 0, writes: 0, rejections: 0 };
   const reject = (r) => { summary.rejections += 1; return rej(r); };
@@ -45,6 +45,7 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
     summary.writes = steps.find((s) => s.step === 'apply')?.writes.length ?? 0;
     summary.attempted = counter.attempted - start.attempted;
     summary.forwarded = fake.log.writes.length - start.forwarded;
+    summary.reads = fake.log.reads.length - start.reads;
     summary.effective = fake.log.writes.slice(start.forwarded).filter((w) => w.effective).length;
     return { event: ev.name, steps, summary };
   };
@@ -101,7 +102,8 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
       steps.push({ step: 'plan', effects: effects.map((e) => ({ op: e.op })) }, { step: 'gate', ...gateStep });
     }
     const writes = [];
-    const live = liveCheck(fake, subject, policy);
+    // One live check per publication, as ghClient makes one per subject (C18); `counted` is the client it is keyed by.
+    const live = (w) => operationCheck(counted, fake, subject, policy)(w);
     const gh = guard(fake, policy, { subject, live, onWrite: ({ method, path, op, sent }) => writes.push({ method, path, op, sent }) });
     const counted = {
       ...gh,

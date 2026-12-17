@@ -27,17 +27,23 @@ async function pauseVerdict(gh) {
 }
 
 /**
- * approvalVerdict: the opt-in label, the approval generation the subject was admitted under, and the halt
- * label (C10 step 3). Only issue subjects carry an approval; a subject without one skips this step.
+ * approvalRead: the approval state, read once per operation. A read error is kept, not thrown, so the verdict
+ * can refuse (C10 step 3) and snapshot() can leave converge to its own read.
  */
-async function approvalVerdict(gh, subject, policy) {
-  if (subject?.type !== 'issue') return null;
-  let state;
+async function approvalRead(gh, subject, policy) {
   try {
-    state = await approvalState(gh, subject.number, policy);
+    return { state: await approvalState(gh, subject.number, policy) };
   } catch (e) {
-    return reject('STALE_APPROVAL', `approval unreadable: ${String(e?.message).split('\n')[0]}`);
+    return { error: e };
   }
+}
+
+/**
+ * approvalVerdict: the opt-in label, the approval generation the subject was admitted under, and the halt
+ * label (C10 step 3), from one approvalRead. Only issue subjects carry an approval; others skip this step.
+ */
+function approvalVerdict(subject, policy, { state, error }) {
+  if (error) return reject('STALE_APPROVAL', `approval unreadable: ${String(error?.message).split('\n')[0]}`);
   if (!state.labelPresent) return reject('NOT_OPTED_IN', `issue lacks ${policy.optInLabel}`);
   // Both missing would compare equal and fail open: a wake that carries no generation never publishes.
   if (subject.generation?.id == null) return reject('STALE_APPROVAL', 'no approval generation on the subject');
@@ -48,17 +54,43 @@ async function approvalVerdict(gh, subject, policy) {
 }
 
 /**
- * liveCheck: the guard's `live` hook (C5a, C10). The verdict is computed once and reused for the rest of the
- * publication the hook belongs to (trace makes one per publication; ghClient builds one per write, so the CLI never reuses a verdict).
+ * liveCheck: the guard's `live` hook (C5a, C10) for one subject. The pause variable is read before every call, so a
+ * pause stops the very next write; the approval is read once, on the first call or snapshot(), and reused (C18).
+ * snapshot() returns the issue that read found, or null for a non-issue subject or an unreadable one.
  */
 export function liveCheck(gh, subject, policy) {
-  let verdict = null;
-  return async () => {
-    if (!verdict) {
-      verdict = (await pauseVerdict(gh)) ?? (await approvalVerdict(gh, subject, policy)) ?? { code: null };
-    }
-    return verdict.code ? verdict : null;
+  let pending = null;
+  const approval = () => {
+    if (subject?.type !== 'issue') return null;
+    pending ??= approvalRead(gh, subject, policy);
+    return pending;
   };
+  const check = async () => {
+    const paused = await pauseVerdict(gh);
+    if (paused) return paused;
+    const read = approval();
+    return read ? approvalVerdict(subject, policy, await read) : null;
+  };
+  check.snapshot = async () => {
+    const read = approval();
+    return read ? ((await read).state?.issue ?? null) : null;
+  };
+  return check;
+}
+
+// The memoised live checks, by the client a publication sends through and by subject (C18): one per ghClient() instance.
+const operations = new WeakMap();
+
+/**
+ * operationCheck(key, gh, subject, policy): the liveCheck for `key` (the client the writes are sent through) and
+ * `subject`, created once; `gh` carries its reads. One operation therefore reads the approval once.
+ */
+export function operationCheck(key, gh, subject, policy) {
+  if (!operations.has(key)) operations.set(key, new Map());
+  const byKey = operations.get(key);
+  const id = `${subject?.type}#${subject?.number}`;
+  if (!byKey.has(id)) byKey.set(id, liveCheck(gh, subject, policy));
+  return byKey.get(id);
 }
 
 /** The § C14 result kind: only a triage result has one; a triage result without `kind` gets '' (refused). */
@@ -75,7 +107,9 @@ export const triageKind = (agent, result) => (agent === 'triage' ? (result?.kind
 export async function publishEffects(gh, effects, { subject, policy, existingTexts = [], onReject = () => {}, agent = null, kind = null }, exec = execute) {
   const gate = gateEffects(effects, { subject, existingTexts, kind }, policy);
   for (const r of gate.rejected) onReject(r.rejection);
-  const conv = await converge(gh, gate.kept, { subject, policy, agent });
+  // The approval read of this operation's live check (C18) is the issue converge needs: converge skips its own GET.
+  const issue = await operationCheck(gh, gh, subject, policy).snapshot();
+  const conv = await converge(gh, gate.kept, { subject, policy, agent, issue });
   const sent = await exec(gh, conv.send);
   return { kept: gate.kept, rejected: gate.rejected, dropped: [...gate.dropped.map((d) => ({ effect: d.effect, reason: d.rejection.reason, code: d.rejection.code })), ...conv.dropped], withheld: gate.withheld, sent };
 }

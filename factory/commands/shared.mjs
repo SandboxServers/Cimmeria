@@ -7,7 +7,8 @@ import { dirname, join, resolve } from 'node:path';
 import { failureRecord } from '../lib/recorded.mjs';
 import { loadPolicy, PolicyRejection } from '../cimmeria/policy.mjs';
 import { guard } from '../cimmeria/guard.mjs';
-import { liveCheck } from '../cimmeria/pipeline.mjs';
+import { operationCheck } from '../cimmeria/pipeline.mjs';
+import { meter } from '../cimmeria/meter.mjs';
 
 // The seam tests use to hand every command a raw transport (`{ repo, req, paged, upload, gql }`). The guard wraps
 // it like the real client, so a test cannot reach an unguarded write (FR-30).
@@ -29,10 +30,31 @@ export function ghClient() {
   const policy = loadPolicy();
   if (policy.mode === 'off') throw new PolicyRejection({ code: 'MODE_OFF', reason: policy.offReason ?? 'factory mode is off' });
   const raw = transport ? transport() : client();
+  const counted = meter(raw);
+  reportRequests(counted.counts);
   // triage and pilot: each forwarded write passes the live check (FR-31, C10); shadow sends nothing to check.
-  // A fresh check per write, uncached: a pause must stop the very next write (astra blocker 3).
-  const live = policy.mode === 'triage' || policy.mode === 'pilot' ? (w) => liveCheck(raw, currentSubject(), policy)(w) : null;
-  return guard(raw, policy, { subject: currentSubject(), live, onWrite: logWrite });
+  // One live check per subject for this client (C18): the approval is read once per operation, and the pause
+  // variable before every write. The pause read is not memoised: a cached pause verdict would miss the next write.
+  let guarded = null;
+  const live = policy.mode === 'triage' || policy.mode === 'pilot'
+    ? (w) => operationCheck(guarded, counted.client, currentSubject(), policy)(w)
+    : null;
+  guarded = guard(counted.client, policy, { subject: currentSubject(), live, onWrite: logWrite });
+  return guarded;
+}
+
+// The meters of every client this process built; one notice at exit sums them (C18: `command` is the CLI verb).
+const meters = [];
+let noticeArmed = false;
+function reportRequests(counts) {
+  meters.push(counts);
+  if (noticeArmed) return;
+  noticeArmed = true;
+  process.once('exit', () => {
+    const reads = meters.reduce((n, c) => n + c.reads, 0);
+    const writes = meters.reduce((n, c) => n + c.writes, 0);
+    console.error(`::notice::factory api command=${process.argv[2] ?? 'factory'} reads=${reads} writes=${writes}`);
+  });
 }
 
 // The entry's policy gate on a route decision (C4, FR-22): runs before route writes anything. Identity when unset.
