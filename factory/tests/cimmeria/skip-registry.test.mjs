@@ -1,6 +1,7 @@
 // Skip registry (FR-35, contract C17): every T4 skip in the donor batches is counted by reason
 // prefix and must match the expected count for this host. A prefix missing from the registry
-// fails, and the todo count across the probe files must be 0.
+// fails, and the todo count across the probe files must be 0. The registry is checked against the
+// batches only; the runtime skip count is compared by hand in FR-39's signoff.md.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -55,7 +56,7 @@ test('the skip count per prefix equals the registry expectation for this host', 
   }
 });
 
-test('the registry total equals the number of skipped tests this host runs', () => {
+test('the registry total equals the skips recorded in the batches for this host', () => {
   const counts = countSkips();
   const host = process.platform;
   const registered = Object.values(registry.reasons).reduce((sum, e) => sum + e.expected[host], 0);
