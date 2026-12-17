@@ -7,6 +7,7 @@ import { gateEffects, approverOk } from './policy.mjs';
 import { approvalState } from './lifecycle.mjs';
 import { checkApproval } from './approval.mjs';
 import { converge } from './converge.mjs';
+import { ownershipVerdict } from './ownership.mjs';
 import { ownClaimId, ownClaimWrite, withheldBody } from './claim.mjs';
 import { pauseVerdict, isRateLimit } from './pause.mjs';
 
@@ -117,6 +118,17 @@ export function operationCheck(key, gh, subject, policy) {
 export const triageKind = (agent, result) => (agent === 'triage' ? (result?.kind ?? '') : null);
 
 /**
+ * ownershipRead: in triage, an issue publication reads the comments once and runs the ownership verdict (C25, FR-47).
+ * Returns { comments, refusal }, where refusal is the verdict (a `deferred:` reason) or null. Other modes and subjects
+ * read nothing and get { comments: null, refusal: null }.
+ */
+async function ownershipRead(gh, subject, policy, agent) {
+  if (policy.mode !== 'triage' || subject?.type !== 'issue') return { comments: null, refusal: null };
+  const comments = await gh.paged(`/repos/{repo}/issues/${subject.number}/comments`);
+  return { comments, refusal: ownershipVerdict(comments, subject, policy, agent) };
+}
+
+/**
  * publishEffects: gate the plan, converge the kept effects against the live issue (C13), then send what is
  * still missing through exec (the guard's `live` hook runs before each write). A live rejection throws a
  * PolicyRejection that carries its rejection object; nothing after it is sent. `dropped` lists the effects
@@ -126,6 +138,10 @@ export const triageKind = (agent, result) => (agent === 'triage' ? (result?.kind
  */
 export async function publishEffects(gh, effects, { subject, policy, existingTexts = [], onReject = () => {}, agent = null, kind = null, claim = true }, exec = execute) {
   const gate = gateEffects(effects, { subject, existingTexts, kind }, policy);
+  // C25 (FR-47): before any write, a triage publication for an issue must still be its own live claim. One comments read serves
+  // the verdict and converge. A refusal writes nothing, not even the withheld PATCH below.
+  const { comments, refusal } = await ownershipRead(gh, subject, policy, agent);
+  if (refusal) return { deferred: refusal.reason, kept: [], rejected: [], dropped: [], withheld: false, sent: [] };
   for (const r of gate.rejected) onReject(r.rejection);
   // A refused plan PATCHes the own claim to withheld with the gate's code (FR-33.4). One attempt: a refused PATCH is not retried.
   // A stop (claim: false) never completes or withholds the claim: it stays claimed until its TTL expires (D1, FR-33.5).
@@ -137,7 +153,7 @@ export async function publishEffects(gh, effects, { subject, policy, existingTex
   }
   // The approval read of this operation's live check (C18) is the issue converge needs: converge skips its own GET.
   const issue = await operationCheck(gh, gh, subject, policy).snapshot();
-  let conv = await converge(gh, gate.kept, { subject, policy, agent, issue, claim });
+  let conv = await converge(gh, gate.kept, { subject, policy, agent, issue, claim, comments });
   let sent;
   try {
     sent = await exec(gh, conv.send);
@@ -146,7 +162,14 @@ export async function publishEffects(gh, effects, { subject, policy, existingTex
     // so only what is still missing is sent. A rejection, or a second failure, throws.
     if (e.rejection) throw e;
     console.error(`factory publication write failed, re-planning once from the live issue: ${String(e.message).split('\n')[0]}`);
-    conv = await converge(gh, gate.kept, { subject, policy, agent, issue: null, claim });
+    // C25: the retry re-reads the comments and runs the verdict again. A completed claim of its own means the lost write was the
+    // completion: published, with no more writes. Any other refusal is returned as deferred.
+    const retry = await ownershipRead(gh, subject, policy, agent);
+    if (retry.refusal?.completed && retry.refusal.by === ownClaimId(subject, policy)) {
+      return { kept: gate.kept, rejected: gate.rejected, dropped: gate.dropped.map((d) => ({ effect: d.effect, reason: d.rejection.reason, code: d.rejection.code })), withheld: gate.withheld, sent: [] };
+    }
+    if (retry.refusal) return { deferred: retry.refusal.reason, kept: [], rejected: [], dropped: [], withheld: false, sent: [] };
+    conv = await converge(gh, gate.kept, { subject, policy, agent, issue: null, claim, comments: null });
     sent = await exec(gh, conv.send);
   }
   return { kept: gate.kept, rejected: gate.rejected, dropped: [...gate.dropped.map((d) => ({ effect: d.effect, reason: d.rejection.reason, code: d.rejection.code })), ...conv.dropped], withheld: gate.withheld, sent };

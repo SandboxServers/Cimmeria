@@ -84,7 +84,7 @@
       ],
       "localWhy": {
         "L3": "split over the 700-line cap; client() behind ghClient()",
-        "L4": "FR-33.4 review fix N1: the stop call passes claim: false so a stopped run never completes or withholds its claim (D1)"
+        "L4": "L4 (commands/apply.mjs): the claim ownership check and claim:false stop (FR-33.3, FR-33.4, FR-33.5); FR-47 C25: a triage publication runs the ownership verdict before any write (deferred outcome when the publisher's own live claim is missing), so a lost or completed generation writes nothing."
       }
     },
     "factory/commands/record.mjs": {
@@ -137,7 +137,7 @@
     "factory/commands/apply.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "4ffc6cb2b6750713c99720e0b54cd9915b6a1ab15c58e024e29729380c9adf31",
-      "dest": "5e680f55f9d1ac09e6c680dcc2c087333f936ac99368f2a3aabedd5f833df8a8"
+      "dest": "c3f5582cb0a8c0364902dbc523094644546be86c4b917d6c0a1e7f8ad5a3351a"
     },
     "factory/commands/branch.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
