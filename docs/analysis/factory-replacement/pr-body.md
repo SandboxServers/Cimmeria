@@ -84,4 +84,4 @@ Claude-Session: <https://claude.ai/code/session_015Wz3WhYcKj3JMefK5GHCXr>
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-https://claude.ai/code/session_015Wz3WhYcKj3JMefK5GHCXr
+<https://claude.ai/code/session_015Wz3WhYcKj3JMefK5GHCXr>
