@@ -272,12 +272,23 @@ export async function cmdApply(a, { gh: given } = {}) {
 
   const stopFile = join(outDir, 'stop.json');
   if (!existsSync(resultPath) && existsSync(stopFile)) {
-    const effects = useStartComment(stopEffects(agent, readJson(stopFile), ctxBase), startId, w.subject?.number, agent, runUrl);
+    const stop = readJson(stopFile);
+    // A deferred stop (paused or refused before the run) publishes nothing and writes nothing (C27, D-FR33): the work waits for a later run.
+    if (typeof stop.reason === 'string' && stop.reason.startsWith('deferred:')) {
+      mergeRunJson(outDir, { disposition: 'deferred', stop_reason: stop.reason });
+      setOutput('disposition', 'deferred');
+      summary(`${agent} stop deferred: ${stop.reason}; nothing published`);
+      return;
+    }
+    const effects = useStartComment(stopEffects(agent, stop, ctxBase), startId, w.subject?.number, agent, runUrl);
     // Outside pilot a stop posts its reason only: blocker and its clearing belong to pilot's retry protocol, and blocker is not addable (D-FR25, FR-34).
-    const stopFx = pilot ? effects : effects.filter((e) => e.op === 'comment');
+    // A stop's comment is a notice, keyed apart from a result comment so it never hides the summary (C27, D-FR33).
+    const kept = pilot ? effects : effects.filter((e) => e.op === 'comment');
+    const stopFx = kept.map((e) => (e.op === 'comment' ? { ...e, notice: true } : e));
     if (dry) { console.log(JSON.stringify(stopFx, null, 2)); return; }
     const gh0 = given ?? ghClient();
-    await publishEffects(gh0, stopFx, { subject: w.subject, policy: loadPolicy(), onReject: say, agent, claim: false });
+    const sent0 = await publishEffects(gh0, stopFx, { subject: w.subject, policy: loadPolicy(), onReject: say, agent, claim: false });
+    if (sent0?.deferred) { setOutput('disposition', 'deferred'); mergeRunJson(outDir, { disposition: 'deferred', deferred_reason: sent0.deferred }); summary(`${agent}: stop notice deferred: ${sent0.deferred}; nothing published`); return; }
     mergeRunJson(outDir, { disposition: 'none' });   // stopped before a result: nothing was published
     await scorecard(gh0, w.subject, outDir);
     summary(`${agent} was stopped before starting; said why on the thread`);
