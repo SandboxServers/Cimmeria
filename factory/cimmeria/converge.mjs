@@ -67,7 +67,8 @@ export async function converge(gh, kept, { subject, policy, agent, issue: known 
         else send.push(effect);
         break;
       case 'comment': {
-        const marker = effectMarker(effectKey({ repo: gh.repo, subject, agent, op: 'comment', ordinal }));
+        // A stop's notice (C27, D-FR33) has its own key, so its marker never equals a result comment's marker.
+        const marker = effectMarker(effectKey({ repo: gh.repo, subject, agent, op: effect.notice ? 'notice' : 'comment', ordinal }));
         const published = bot !== null && comments.some((c) => String(c.user?.login ?? '').toLowerCase() === bot && String(c.body).includes(marker));
         if (published) drop('already published');
         else if (i === deferred) claimText = `${effect.body}\n${marker}`;
