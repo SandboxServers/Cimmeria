@@ -342,7 +342,7 @@ export async function cmdRun(a, { gh: given } = {}) {
   }
   // FR-33.5 (L4): a recovery with the preserved result of the interrupted run publishes that result again. The ownership
   // check above has already tested the new recovering claim. Without a preserved result the run spawns once, as a fresh run.
-  if (w.subject?.recover && a.result) {
+  if (w.subject?.recover && a.result && existsSync(String(a.result))) {
     copyFileSync(String(a.result), outFile);
     summary(`${agent} recovered from the preserved result`);
     return record('result', 0);

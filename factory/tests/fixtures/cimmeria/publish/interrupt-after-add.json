@@ -1,6 +1,6 @@
 {
   "name": "interrupt-after-add",
-  "description": "FR-33.5 interruption (after-add): the addLabels (kind:bug) is followed by FACTORY_PAUSED; the first event is interrupted, the recover event unpauses and recovers with the preserved result (0 model calls).",
+  "description": "FR-33.5 interruption (after-add): FACTORY_PAUSED is set after the addLabels (kind:bug) write; the recover event unpauses and publishes the marker only, with no model call.",
   "env": {
     "FACTORY_MODE": "triage",
     "FACTORY_BOT_LOGIN": "cimmeria-factory[bot]"

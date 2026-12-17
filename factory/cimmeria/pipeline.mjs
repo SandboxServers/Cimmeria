@@ -145,6 +145,7 @@ export async function publishEffects(gh, effects, { subject, policy, existingTex
     // FR-33.5: a failed write may have landed (an ambiguous response). Re-plan once from the live issue and comments,
     // so only what is still missing is sent. A rejection, or a second failure, throws.
     if (e.rejection) throw e;
+    console.error(`factory publication write failed, re-planning once from the live issue: ${String(e.message).split('\n')[0]}`);
     conv = await converge(gh, gate.kept, { subject, policy, agent, issue: null, claim });
     sent = await exec(gh, conv.send);
   }

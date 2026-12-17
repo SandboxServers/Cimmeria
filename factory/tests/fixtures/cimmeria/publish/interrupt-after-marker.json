@@ -1,6 +1,6 @@
 {
   "name": "interrupt-after-marker",
-  "description": "FR-33.5 interruption (after-marker): the last label write; only the completing claim PATCH is left is followed by FACTORY_PAUSED; the first event is interrupted, the recover event unpauses and recovers with the preserved result (0 model calls).",
+  "description": "FR-33.5 interruption (after-marker): the completing claim PATCH lands, then FACTORY_PAUSED is set; the redelivery sends nothing.",
   "env": {
     "FACTORY_MODE": "triage",
     "FACTORY_BOT_LOGIN": "cimmeria-factory[bot]"
@@ -45,7 +45,7 @@
     ],
     "afterWrite": [
       {
-        "op": "addLabels",
+        "op": "updateComment",
         "nth": 1,
         "mutate": {
           "op": "variable",
@@ -126,7 +126,6 @@
         "summary": "Cooldown timers survive a respawn; likely a client sync gap."
       },
       "now": "2026-12-16T12:00:00.000Z",
-      "recover": true,
       "reconcile": true,
       "before": [
         {

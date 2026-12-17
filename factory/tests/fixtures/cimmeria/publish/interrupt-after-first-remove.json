@@ -1,6 +1,6 @@
 {
   "name": "interrupt-after-first-remove",
-  "description": "FR-33.5 interruption (after-first-remove): the first removeLabel (kind:chore) is followed by FACTORY_PAUSED; the first event is interrupted, the recover event unpauses and recovers with the preserved result (0 model calls).",
+  "description": "FR-33.5 interruption (after-first-remove): FACTORY_PAUSED is set after the first removeLabel (kind:chore) write; the recover event unpauses and sends the rest with no model call.",
   "env": {
     "FACTORY_MODE": "triage",
     "FACTORY_BOT_LOGIN": "cimmeria-factory[bot]"

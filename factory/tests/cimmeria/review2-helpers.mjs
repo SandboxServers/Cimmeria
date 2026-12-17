@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { startFakeServer } from './fake-server.mjs';
+import { approvalRecord } from '../../cimmeria/approval.mjs';
 import { approvalState } from '../../cimmeria/lifecycle.mjs';
 import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
@@ -104,8 +105,8 @@ export async function session(state, env = {}) {
     s.wake = JSON.parse(routed.wake ?? '[]');
     return routed;
   };
-  s.run = async () => {
-    const out = await cli(server.url, dir, ['run', '--wake', JSON.stringify(s.wake[0]), '--out', join(dir, 'result.json'), '--transcript-dir', join(dir, 't')], [0, 1], { stub: true, env: s.env });
+  s.run = async (extra = []) => {
+    const out = await cli(server.url, dir, ['run', '--wake', JSON.stringify(s.wake[0]), '--out', join(dir, 'result.json'), '--transcript-dir', join(dir, 't'), ...extra], [0, 1], { stub: true, env: s.env });
     const stopFile = join(dir, 'stop.json');
     const log = existsSync(join(dir, 'stub.jsonl')) ? readFileSync(join(dir, 'stub.jsonl'), 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
     return { out, stop: existsSync(stopFile) ? JSON.parse(readFileSync(stopFile, 'utf8')).reason : null, models: log.filter(isClaudeLine).length };
@@ -118,9 +119,9 @@ export async function session(state, env = {}) {
   return s;
 }
 
-export const claimComment = (id, gen, state, exp) => ({
+export const claimComment = (id, gen, state, exp, input = '0123456789abcdef') => ({
   id, user: { login: BOT, type: 'Bot' },
-  body: formatClaim({ gen, agent: 'triage', attempt: 1, run: 'local', at: '2026-01-01T00:00:00.000Z', exp, input: '0123456789abcdef', state }),
+  body: formatClaim({ gen, agent: 'triage', attempt: 1, run: 'local', at: '2026-01-01T00:00:00.000Z', exp, input, state }),
 });
 export const FUTURE = '2999-01-01T00:00:00.000Z';
 export const PAST = '2020-01-01T00:00:00.000Z';
@@ -128,4 +129,9 @@ export const PAST = '2020-01-01T00:00:00.000Z';
 export async function generationId() {
   const policy = loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT });
   return (await approvalState(createFakeGitHub(freshState()), 12, policy)).generation.id;
+}
+/** The input hash of the fixture issue's approval, as a claim records it (FR-33.5 D-FR28). */
+export async function fixtureInput() {
+  const policy = loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT });
+  return approvalRecord((await approvalState(createFakeGitHub(freshState()), 12, policy)).issue, 'triage', policy).inputHash;
 }

@@ -1,6 +1,6 @@
 {
   "name": "interrupt-after-result",
-  "description": "FR-33.5 interruption (after-result): the claim POST (comment, nth 1): no publication write has gone out is followed by FACTORY_PAUSED; the first event is interrupted, the recover event unpauses and recovers with the preserved result (0 model calls).",
+  "description": "FR-33.5 interruption (after-result): FACTORY_PAUSED is set after the claim POST, before any publication write; the recover event unpauses and publishes the preserved result with no model call.",
   "env": {
     "FACTORY_MODE": "triage",
     "FACTORY_BOT_LOGIN": "cimmeria-factory[bot]"

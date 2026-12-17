@@ -170,6 +170,10 @@ export async function admit({ event, payload }, policy, gh) {
     return no('UNSUPPORTED_KIND', `${kinds[0]} is not supported`);
   }
   const approval = approvalRecord(issue, 'triage', policy);
+  // D-FR28 (FR-33.5): a recovery publishes the interrupted run's result, so a body edited since that claim makes it stale.
+  if (recover && claims.some((c) => ['claimed', 'recovering'].includes(c.state) && c.input !== approval.inputHash)) {
+    return no('STALE_APPROVAL', 'issue changed since approval');
+  }
   return ok({ type: 'issue', number: issue.number, generation: state.generation, approval, ...(recover ? { recover } : {}) }, routeInput({ event, payload }, state, policy), { state, approverHolds: true });
 }
 

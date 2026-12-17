@@ -1,6 +1,6 @@
 {
   "name": "interrupt-ambiguous",
-  "description": "FR-33.5 interruption (ambiguous): the first removeLabel, which lands before the 502 response is followed by FACTORY_PAUSED; the first event is interrupted, the recover event unpauses and recovers with the preserved result (0 model calls).",
+  "description": "FR-33.5 interruption (ambiguous): the first removeLabel lands, its 502 response is returned, then FACTORY_PAUSED is set; the recover event unpauses and sends only what is still missing, with no model call.",
   "env": {
     "FACTORY_MODE": "triage",
     "FACTORY_BOT_LOGIN": "cimmeria-factory[bot]"
