@@ -129,9 +129,13 @@ test('a failed comment lookup is UNAUTHORIZED_APPROVAL, not a throw', async () =
 
 test('a generation already triaged by the bot is DUPLICATE_EVENT; a newer generation is not', async () => {
   const hop = '<!-- cimmeria-factory:hop=1 agent=triage -->';
-  const triaged = { user: { login: 'fac-bot' }, body: `done ${hop}`, created_at: '2026-01-01T00:30:00Z' };
+  const hopOnly = { user: { login: 'fac-bot' }, body: `done ${hop}`, created_at: '2026-01-01T00:30:00Z' };
+  // Completion evidence is the completed triage claim (FR-33.4); the hop marker alone no longer counts.
+  const claim = 'v=1 gen=1 agent=triage attempt=1 run=local at=2026-01-01T00:30:00Z exp=2026-01-01T01:30:00Z input=x state=completed';
+  const triaged = { ...hopOnly, body: `${hopOnly.body}\n<!-- cimmeria-factory:claim ${claim} -->` };
   const p = pol({ FACTORY_BOT_LOGIN: 'fac-bot' });
   assert.equal(await code(ev(), p, gh({ comments: [triaged] })), 'DUPLICATE_EVENT');
+  assert.equal(await code(ev(), p, gh({ comments: [hopOnly] })), 'OK');
   // GitHub logins are case-insensitive, so a differently cased bot login still counts as the factory bot.
   assert.equal(await code(ev(), p, gh({ comments: [{ ...triaged, user: { login: 'FAC-BOT' } }] })), 'DUPLICATE_EVENT');
   // The agent marker is matched as a whole token: agent=triage-x is not a triage hop.
