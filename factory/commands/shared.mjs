@@ -53,7 +53,11 @@ function reportRequests(counts) {
   process.once('exit', () => {
     const reads = meters.reduce((n, c) => n + c.reads, 0);
     const writes = meters.reduce((n, c) => n + c.writes, 0);
-    console.error(`::notice::factory api command=${process.argv[2] ?? 'factory'} reads=${reads} writes=${writes}`);
+    const core = meters.reduce((n, c) => n + c.core, 0);
+    const graphql = meters.reduce((n, c) => n + c.graphql, 0);
+    // FR-45: the variable the token came from, by name only; the value is never printed.
+    const tokenFrom = process.env.GH_TOKEN ? 'GH_TOKEN' : process.env.GITHUB_TOKEN ? 'GITHUB_TOKEN' : 'none';
+    console.error(`::notice::factory api command=${process.argv[2] ?? 'factory'} reads=${reads} writes=${writes} core=${core} graphql=${graphql} token=${tokenFrom}`);
   });
 }
 

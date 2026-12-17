@@ -15,7 +15,11 @@ import POLICY_JSON from '../../cimmeria/policy.json' with { type: 'json' };
 const OPT_IN_EVENTS = [{ event: 'labeled', id: 101, label: { name: 'factory:opt-in' }, created_at: '2026-12-01T00:00:00Z', actor: { login: 'fixture-maintainer' } }];
 const TRIAGE = { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' };
 // The stub reads: the opt-in label for the issue, and an admin role for the approver's permission lookup (FR-34.2).
-const grantRead = (p) => (/\/permission$/.test(p) ? { role_name: 'admin' } : { labels: [{ name: 'factory:opt-in' }] });
+// FR-45: paged lists now go through req, so a list path answers with the list the old paged stub returned.
+const grantRead = (p) => {
+  if (/\/(events|comments)(\?|$)/.test(p)) return OPT_IN_EVENTS;
+  return /\/permission$/.test(p) ? { role_name: 'admin' } : { labels: [{ name: 'factory:opt-in' }] };
+};
 // The approval record route stamps for this stub issue (no body), under the triage policy.
 const stampedApproval = () => approvalRecord({}, 'triage', loadPolicy(TRIAGE));
 const LOCAL = ['trace', 'scope', 'escape', 'infra'];
