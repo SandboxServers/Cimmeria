@@ -81,7 +81,7 @@ Command per row: `node factory/cli.mjs trace --fixture <file>`, exit 0 for all 2
 Notes:
 
 - `writes` is the apply step's planned writes; `fwd` is what the fake received, including the route claim POST, and equals the N1 write count (triage-opted-in: 12 reads and fwd 3 = N1 12 and 3).
-- `publish/replay`: the apply is refused PAUSED and so is its replay; 0 writes are sent. The completed-replay case is `publish/converge-replay` and the test `N1 completed replay forwards 0 writes`.
+- `publish/replay`: the apply is refused PAUSED and so is its replay; 0 apply writes are sent; the one forwarded request is the route claim POST. The completed-replay case is `publish/converge-replay` and the test `N1 completed replay forwards 0 writes`.
 - `publish/publish-paused-after-route`, `publish-pause-unreadable`: 0 apply writes.
 - Trace `reads` and `writes` are the trace tool's own counts. They are not the live request counts of the N1 probes below.
 
@@ -91,7 +91,7 @@ Notes:
 |---|---|---|---|---|---|
 | fresh triage | 12 reads + 2 writes | 9 + 2 | 12 + 3 | at most 15 | pass, at the budget, 0 headroom |
 | conflicting kind | 15 + 3 | 10 + 3 | 13 + 4 | at most 20 | pass, 3 spare |
-| completed replay | 12 + 0 | 12 + 0 | 16 + 3, 0 replay writes | 0 writes on replay | pass |
+| completed replay | - | 12 + 2, 0 replay writes | 16 + 3, 0 replay writes | 0 writes on replay | pass |
 | unrelated label | 4 requests | 0 | 0 + 0 | 0 requests | pass |
 | paused publication | - | 8 reads, 0 writes | 11 + 1, 0 apply writes | 0 apply writes | pass |
 | apply approval read | 3 reads | 1 read | 6 + 2, with 1 issue read | 1 issue read, pause read before each write | pass |
@@ -99,7 +99,7 @@ Notes:
 
 The counts come from the loopback fake's request log (`fake.log`), not from the `::notice::factory api` exit line.
 
-Before figures: the review's 32 requests at `358ba01cd` (quoted from astra-review-2.md) and the FR-33.2 coder report's counts above. This run is higher than after-FR-33.2 because FR-33.3 added the claim write and recovery reads.
+Before and after FR-33.2 figures are the FR-33.2 coder report's counts (`-` where it measured none); the review's earlier 32 requests per fresh triage at `358ba01cd` (25 reads, 7 writes, astra-review-2.md row N1) is not a cell. For fresh triage this run is higher than after FR-33.2 by one read each from FR-34.2, FR-41.2 and FR-33.3 (golden `summary.reads` 9, 10, 11, 12) and by one write from FR-33.3 (the route claim POST).
 
 ## Emergency stop, approval and failure injection
 
@@ -141,7 +141,7 @@ N2 and N5 cases (printed `# N2` and `# N5` lines of `review2-probes`, and the tr
 |---|---|---|---|
 | paused at route | 0 | 0 | 0 (1 read) |
 | paused before the model | 1 | 0 | 1 (the route claim) |
-| paused at publication | 1 | 1 | 0 apply writes; result kept, publishes after unpause |
+| paused at publication | 1 | not counted (the test supplies the result) | 0 apply writes; result kept, publishes after unpause |
 | closed issue at route | 0 | 0 | 0 (STALE_APPROVAL, 5 reads) |
 | closed after route | 1 | 0 | 0 apply writes (STALE_APPROVAL) |
 | edited body | 1 | 0 | 0 apply writes (STALE_APPROVAL) |
