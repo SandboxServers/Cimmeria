@@ -5,6 +5,6 @@
 export const BUDGET = { routeApply: { fresh: 20, conflict: 22 }, fullFlow: { fresh: 30, conflict: 32 } };
 
 export const MEASURED = {
-  routeApply: { fresh: { reads: 12, writes: 3 }, conflict: { reads: 13, writes: 4 } },
-  fullFlow: { fresh: { reads: 20, writes: 3 }, conflict: { reads: 21, writes: 4 } },
+  routeApply: { fresh: { reads: 15, writes: 3 }, conflict: { reads: 16, writes: 4 } },
+  fullFlow: { fresh: { reads: 23, writes: 3 }, conflict: { reads: 24, writes: 4 } },
 };

@@ -75,10 +75,11 @@ test('N4 converge sends labels, then completes the claim by PATCH (FR-33.4)', as
   await fake.req('POST', '/repos/{repo}/issues/12/comments', { body: 'Factory execution claimed.' });
   const plan = [{ op: 'comment', issue: 12, body: 'Triage' }, { op: 'removeLabel', issue: 12, label: 'kind:chore' }, { op: 'addLabels', issue: 12, labels: ['kind:bug'] }];
   const out = await converge(fake, plan, { subject: claimed, policy, agent: 'triage' });
-  assert.deepEqual(out.send.map((e) => e.op), ['removeLabel', 'addLabels', 'updateComment']);
-  assert.equal(out.send[2].id, 1000);
-  assert.ok(out.send[2].body.includes(effectMarker(effectKey({ ...base, repo: fake.repo }))), 'the claim carries the triage effect marker');
-  assert.match(out.send[2].body, /state=completed/);
+  assert.deepEqual(out.send.map((e) => e.op), ['removeLabel', 'addLabels']);
+  assert.equal(out.terminal.op, 'updateComment');
+  assert.equal(out.terminal.id, 1000);
+  assert.ok(out.terminal.body.includes(effectMarker(effectKey({ ...base, repo: fake.repo }))), 'the claim carries the triage effect marker');
+  assert.match(out.terminal.body, /state=completed/);
 });
 
 test('N4 a plan with no claim posts its comment last', async () => {
@@ -103,9 +104,10 @@ test('N4 a duplicate comment still completes the claim with "already published"'
   const key = effectKey({ ...base, repo: fake.repo });
   await fake.req('POST', '/repos/{repo}/issues/12/comments', { body: `Looks done\n${effectMarker(key)}` });
   const out = await converge(fake, [{ op: 'comment', issue: 12, body: 'Triage' }], { subject: claimed, policy, agent: 'triage' });
-  assert.deepEqual(out.send.map((e) => e.op), ['updateComment']);
-  assert.match(out.send[0].body, /^Factory execution already published\./);
-  assert.match(out.send[0].body, /state=completed/);
+  assert.deepEqual(out.send, []);
+  assert.equal(out.terminal.op, 'updateComment');
+  assert.match(out.terminal.body, /^Factory execution already published\./);
+  assert.match(out.terminal.body, /state=completed/);
 });
 
 test('a label not in vocabulary.owned is never removed', async () => {

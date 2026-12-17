@@ -190,11 +190,13 @@ export async function applyAudit({ w, result, outDir, dry, given }) {
  */
 async function executeRecording(gh, effects, outDir, subject, agent, kind = null) {
   const landed = [];
+  const execd = [];
   let sent = effects;
   try {
     // The publication pipeline (FR-31): the policy gate, then convergence (FR-33), then each write under the live check.
     const out = await publishEffects(gh, effects, { subject, policy: loadPolicy(), onReject: say, agent, kind }, (g, kept) => {
-      sent = kept;
+      execd.push(...kept);
+      sent = execd;
       return execute(g, kept, { onEffect: (e) => landed.push(e.op) });
     });
     // A pull request opened already awaiting Lore gets its dependency comment now that its number exists.
@@ -207,7 +209,8 @@ async function executeRecording(gh, effects, outDir, subject, agent, kind = null
     return out;
   } catch (e) {
     // The ops that reached exec (after convergence), not the planned ones: converge may have dropped some (FR-33).
-    mergeRunJson(outDir, { landed, ...appliedFields(sent, landed, true) });
+    // FR-50: a refused completion check records the partial progress (what landed before the stop). No atomicity is claimed.
+    mergeRunJson(outDir, { landed, ...appliedFields(sent, landed, true), publication: { sent: landed.length, stoppedAt: e.stoppedAt ?? 'write', reason: e.rejection?.reason ?? e.message } });
     await scorecard(gh, subject, outDir);
     throw e;
   }
