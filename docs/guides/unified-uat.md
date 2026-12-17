@@ -61,6 +61,7 @@ This guide gathers every restored system's in-game acceptance test (UAT) into on
 | [Mission data lock](#mission-data-lock) | This section (telemetry-gaps packet TG-DB-12) |
 | [Lab harness](#lab-harness) | [lab-harness close-out](../analysis/lab-harness/closeout.md#what-was-not-tested-live) |
 | [Lab-autopilot (AX-64)](#lab-autopilot-ax-64-cases-still-owed) | [uat-ax64.md](../analysis/lab-autopilot/uat-ax64.md) |
+| [Event factory](#event-factory-live-run-owed) | [factory-replacement ledger](../analysis/factory-replacement/README.md) and [pr-body.md](../analysis/factory-replacement/pr-body.md#owner-only-actions-pending) |
 | [Telemetry gaps](#telemetry-gaps) | [telemetry-gaps ledger](../analysis/telemetry-gaps/README.md#packet-status) and its [close-out handoff](../analysis/telemetry-gaps/handoffs/2026-10-11-closeout.md) |
 | [Launcher UAT fixes](#launcher-uat-fixes) | [launcher-uat-fixes ledger](../analysis/launcher-uat-fixes/README.md#close-out-2026-10-22) and the [laptop UAT worknote](../analysis/launcher-telemetry/worknotes/laptop-uat-2026-10-22.md) |
 | [Launcher on Windows on Arm](#launcher-on-windows-on-arm) | [launcher-win-arm64 ledger](../analysis/launcher-win-arm64/README.md#owner-uat-no-lab-use) |
@@ -1861,6 +1862,22 @@ The lab-autopilot campaign ([ledger](../analysis/lab-autopilot/README.md)) ran i
 U2 passed in part (bait run once of three) and is not listed; re-run its bait half three times.
 
 **AX-02 (live spike)** has never run and is owed too: coast and input latency, screenshot frame bracketing, hover id `PC+0x4C0`, `game_t` against wall time, and optionally the player's dead bit `+0x158`. Its steps are in the [campaign ledger](../analysis/lab-autopilot/README.md#packets); the walker's coast priors stay at their defaults until it runs. The F1 (camera) and F3 (ledge) code fixes landed after the run and were tested in-process only, so re-run U3, U4 and U5 first.
+
+## Event factory (live run owed)
+
+The factory-replacement campaign ([ledger](../analysis/factory-replacement/README.md)) ported the Node event factory and tested it offline only. **The live UAT below has not been run.** Nothing here is lab or game-client work: it is an owner-run check against GitHub after the owner decides to activate. Never run it from an agent session; activation, the GitHub App and the opt-in label are owner-only decisions ([pr-body.md](../analysis/factory-replacement/pr-body.md#owner-only-actions-pending)).
+
+**Status:** Not run. Every row waits on the owner decisions D-FR15 (push and campaign PR), D-FR18 (App and bot login) and D-FR19 (opt-in label, approver roles, first live mode).
+
+**Prerequisites:** the campaign merged; the Actions wiring and the App from the next campaign (R3); a throwaway issue in a test repository first; the `FACTORY_PAUSED` variable readable by the workflow.
+
+| # | Do | Expect | Notes / known issues |
+|---|---|---|---|
+| FA-U1 | Merge the campaign PR and read the `factory` job in `ci` on Linux | Green; the 18 `HOST` cases pass instead of skipping, so 74 skips and 1,665 passes of 1,739 | NOT RUN. The `HOST` cases have never run on any host; Windows skips them |
+| FA-U2 | In shadow mode, label a throwaway issue with the opt-in label and read the run | The trace matches `traces/shadow-opted-in`: the model path runs, writes are synthetic, 0 GitHub writes land | NOT RUN. No live GitHub or model call has happened |
+| FA-U3 | Set `FACTORY_PAUSED`, then redeliver an event | 0 wakes and 0 writes; unpause and redeliver wakes once | NOT RUN. Pause is tested against the fake only |
+| FA-U4 | In live mode, triage one opted-in issue and count API requests | At most 15 reads plus writes for a fresh triage (D-FR29); the labels converge and the completion marker is last | NOT RUN. The offline count is 12 reads and 3 writes at the budget with no headroom |
+| FA-U5 | Interrupt a live publication after the labels, then redeliver | Recovery publishes the preserved result with 0 model calls; the claim ends Completed | NOT RUN. Tested with the five fake-server injections only |
 
 ## Recording results
 
