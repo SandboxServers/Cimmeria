@@ -16,7 +16,7 @@ export function routeGate(policy, admitted = null) {
     // The apply job's live check compares the approval generation the wake was routed under (C10): stamp the admitted one.
     if (admitted) {
       f.kept = f.kept.map((wake) => (wake.subject?.type === 'issue' && wake.subject.number === admitted.number
-        ? { ...wake, subject: { ...wake.subject, generation: admitted.generation, approval: admitted.approval, claim: admitted.claim } } : wake));
+        ? { ...wake, subject: { ...wake.subject, generation: admitted.generation, approval: admitted.approval, claim: admitted.claim, ...(admitted.recover ? { recover: admitted.recover } : {}) } } : wake));
     }
     for (const r of f.rejected) say(r.rejection);
     let decompose = decision.decompose ?? null;

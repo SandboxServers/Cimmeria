@@ -1,5 +1,5 @@
 // `run`: the agent run itself (perf preflight, headless launch, result handling).
-import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, copyFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -339,6 +339,13 @@ export async function cmdRun(a, { gh: given } = {}) {
       setOutput('rejected', 'PAUSED');
       return stop(`deferred: PAUSED pre-model check failed: ${e.message}`);
     }
+  }
+  // FR-33.5 (L4): a recovery with the preserved result of the interrupted run publishes that result again. The ownership
+  // check above has already tested the new recovering claim. Without a preserved result the run spawns once, as a fresh run.
+  if (w.subject?.recover && a.result) {
+    copyFileSync(String(a.result), outFile);
+    summary(`${agent} recovered from the preserved result`);
+    return record('result', 0);
   }
   const prompt = buildPrompt(agent, { subject: w.subject, hop: w.hop, event: w.event, data: w.data, context, contract, amendments, projectOnly, contextRole, threads, dependency, incremental, resume });
   const claudeArgs = runArgs(agent, w, a, readFileSync(schemaPath, 'utf8'));

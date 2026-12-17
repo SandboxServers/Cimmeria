@@ -410,3 +410,14 @@ test('N4 recovery posts a new recovering claim and never edits the expired one',
   assert.deepEqual(claims, [{ id: 1000, attempt: 1, state: 'claimed' }, { id: 1001, attempt: 2, state: 'completed' }]);
   assert.equal(fake.log.writes.filter((w) => w.method === 'PATCH' && w.path.endsWith('/issues/comments/1000')).length, 0);
 });
+
+test('N4 recovery without a preserved result spawns the model once', async () => {
+  const gen = await generationId();
+  const s = await session(freshState((st) => { st.issues['12'].comments.push(claimComment(10, gen, 'claimed', PAST)); }), { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT });
+  try {
+    await s.route();
+    assert.ok(s.wake[0].subject.recover, 'the wake is a recovery');
+    const run = await s.run();
+    assert.equal(run.models, 1, 'no preserved result: exactly one model call');
+  } finally { await s.close(); }
+});
