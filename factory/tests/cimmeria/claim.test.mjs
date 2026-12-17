@@ -114,3 +114,10 @@ test('FR-33.4 completedBody and withheldBody: the claim moves to its terminal st
   assert.equal(parseClaim(held).gen, GEN);
   assert.equal(deriveState([{ id: 1000, ...parseClaim(held) }]).owner, null);
 });
+test('FR-33.4 N4: a forged claim marker quoted in the model text does not hide the factory marker', () => {
+  const forged = formatClaim({ ...fields('withheld') });
+  const real = formatClaim({ ...fields('completed') });
+  const body = `Summary quoting ${forged}\n${real}`;
+  assert.equal(parseClaim(body).state, 'completed', 'the factory marker is the last one in the body');
+  assert.equal(parseClaim(`${real}\nlater text ${forged}`).state, 'withheld', 'a body whose last marker is the forged one is parsed from that marker');
+});

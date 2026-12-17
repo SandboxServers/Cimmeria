@@ -18,9 +18,12 @@ export function formatClaim(fields) {
   return `${PREFIX}v=1 ${order.map((k) => `${k}=${fields[k]}`).join(' ')} -->`;
 }
 
-/** parseClaim: the fields of a claim marker in `body` (numbers for attempt), or null when there is none. */
+/**
+ * parseClaim: the fields of the claim marker in `body` (numbers for attempt), or null when there is none. The last
+ * marker wins: the factory marker is appended after the model text, which may quote a forged one (FR-33.4 N4).
+ */
 export function parseClaim(body) {
-  const m = MARKER.exec(String(body ?? ''));
+  const m = [...String(body ?? '').matchAll(new RegExp(MARKER.source, 'g'))].at(-1) ?? null;
   if (!m) return null;
   const f = Object.fromEntries(m[1].split(' ').map((kv) => kv.split(/=(.*)/s).slice(0, 2)));
   if (f.v !== '1') return null;

@@ -67,13 +67,14 @@ test('a marker comment by fixture-outsider does not suppress the comment', async
 const claimed = { ...subject, approval: { inputHash: 'abc123' }, claim: { id: 1000, attempt: 1 } };
 
 test('N4 publication order: labels before the completion marker', async () => {
-  const fake = createFakeGitHub({ issues: { 12: { labels: ['factory:opt-in'], comments: [] } } });
+  const fake = createFakeGitHub({ issues: { 12: { labels: ['factory:opt-in', 'kind:chore'], comments: [] } } });
   await fake.req('POST', '/repos/{repo}/issues/12/comments', { body: 'Factory execution claimed.' });
-  const out = await converge(fake, [{ op: 'comment', issue: 12, body: 'Triage' }, { op: 'addLabels', issue: 12, labels: ['kind:bug'] }], { subject: claimed, policy, agent: 'triage' });
-  assert.deepEqual(out.send.map((e) => e.op), ['addLabels', 'updateComment']);
-  assert.equal(out.send[1].id, 1000);
-  assert.ok(out.send[1].body.includes(effectMarker(effectKey({ ...base, repo: fake.repo }))), 'the claim carries the triage effect marker');
-  assert.match(out.send[1].body, /state=completed/);
+  const plan = [{ op: 'comment', issue: 12, body: 'Triage' }, { op: 'removeLabel', issue: 12, label: 'kind:chore' }, { op: 'addLabels', issue: 12, labels: ['kind:bug'] }];
+  const out = await converge(fake, plan, { subject: claimed, policy, agent: 'triage' });
+  assert.deepEqual(out.send.map((e) => e.op), ['removeLabel', 'addLabels', 'updateComment']);
+  assert.equal(out.send[2].id, 1000);
+  assert.ok(out.send[2].body.includes(effectMarker(effectKey({ ...base, repo: fake.repo }))), 'the claim carries the triage effect marker');
+  assert.match(out.send[2].body, /state=completed/);
 });
 
 test('N4 a plan with no claim posts its comment last', async () => {

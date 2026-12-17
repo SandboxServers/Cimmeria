@@ -277,7 +277,7 @@ export async function cmdApply(a, { gh: given } = {}) {
     const stopFx = pilot ? effects : effects.filter((e) => e.op === 'comment');
     if (dry) { console.log(JSON.stringify(stopFx, null, 2)); return; }
     const gh0 = given ?? ghClient();
-    await publishEffects(gh0, stopFx, { subject: w.subject, policy: loadPolicy(), onReject: say, agent });
+    await publishEffects(gh0, stopFx, { subject: w.subject, policy: loadPolicy(), onReject: say, agent, claim: false });
     mergeRunJson(outDir, { disposition: 'none' });   // stopped before a result: nothing was published
     await scorecard(gh0, w.subject, outDir);
     summary(`${agent} was stopped before starting; said why on the thread`);

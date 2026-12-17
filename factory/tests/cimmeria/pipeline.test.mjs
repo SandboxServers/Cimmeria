@@ -13,6 +13,7 @@ import { runTrace } from '../../cimmeria/trace.mjs';
 import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
 import { approvalState } from '../../cimmeria/lifecycle.mjs';
 import { effectKey, effectMarker } from '../../cimmeria/converge.mjs';
+import { parseClaim } from '../../cimmeria/claim.mjs';
 import { liveCheck, operationCheck, publishEffects } from '../../cimmeria/pipeline.mjs';
 import { approvalRecord } from '../../cimmeria/approval.mjs';
 import { admit, loadPolicy } from '../../cimmeria/policy.mjs';
@@ -136,6 +137,21 @@ test('FR-34 N2: publishEffects passes the result kind to the gate (story is refu
   assert.deepEqual(out.rejected.map((r) => r.rejection.code), ['UNSUPPORTED_KIND']);
   assert.equal(out.withheld, true);
   assert.equal(sent.length, 0);
+});
+
+// FR-33.4 N2: a refused plan PATCHes the own claim to withheld; a completed PATCH here would strand the issue.
+test('FR-33.4 N2: a refused plan PATCHes the own claim to withheld, not completed', async () => {
+  const policy = loadPolicy(TRIAGE_ENV);
+  const sent = [];
+  const gh = { repo: 'fixture/cimmeria', req: async () => ({ labels: [], state: 'open' }), paged: async () => [] };
+  const subject = { type: 'issue', number: 12, generation: { id: 1 }, approval: { inputHash: 'abc' }, claim: { id: 1000, attempt: 1 } };
+  const out = await publishEffects(gh, [{ op: 'comment', issue: 12, body: 'hi' }], { subject, policy, agent: 'triage', kind: 'story' }, async (g, kept) => { sent.push(...kept); return kept; });
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].op, 'updateComment');
+  assert.equal(sent[0].id, 1000);
+  assert.equal(parseClaim(sent[0].body).state, 'withheld');
+  assert.ok(sent[0].body.includes('UNSUPPORTED_KIND'));
+  assert.equal(out.withheld, true);
 });
 
 test('FR-34 N3: a dropped duplicate reports its code and a string reason', async () => {

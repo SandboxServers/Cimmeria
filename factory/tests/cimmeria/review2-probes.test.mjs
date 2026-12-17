@@ -13,7 +13,7 @@ import { liveCheck, preModelCheck } from '../../cimmeria/pipeline.mjs';
 import { guard } from '../../cimmeria/guard.mjs';
 import { postStarts } from '../../cimmeria/start-gate.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
-import { parseClaim } from '../../cimmeria/claim.mjs';
+import { parseClaim, claimsIn, deriveState } from '../../cimmeria/claim.mjs';
 import { ROOT, BOT, fixture, load, applyStep, freshState, flow, session, claimComment, FUTURE, PAST, generationId } from './review2-helpers.mjs';
 
 test('N1 fresh triage: route and apply stay within 15 requests', async () => {
@@ -299,5 +299,68 @@ test('N3 two deliveries before the first result: one claim owns, one model call'
     assert.equal(loser.stop, 'deferred: claim 11 lost to 10');
     assert.equal(parseClaim(issue.comments.find((c) => c.id === 11).body).state, 'superseded');
     assert.equal(parseClaim(issue.comments.find((c) => c.id === 10).body).state, 'claimed', 'the owner claim is untouched');
+  } finally { await s.close(); }
+});
+
+test('N4 a stopped run does not complete the claim', async () => {
+  const s = await session(freshState());
+  try {
+    await s.route();
+    const claimId = s.wake[0].subject.claim.id;
+    const gen = s.wake[0].subject.generation.id;
+    s.fake.state.rateLimited = true;
+    const r = await s.run();
+    assert.equal(r.stop, 'deferred: API budget exhausted');
+    s.fake.state.rateLimited = false;
+    const w0 = s.fake.log.writes.length;
+    await s.apply();
+    const sent = s.fake.log.writes.slice(w0).map((w) => `${w.method} ${w.path}`);
+    assert.ok(!sent.some((x) => x.startsWith('PATCH') && x.endsWith(`/issues/comments/${claimId}`)), `a stop must not PATCH the claim; sent: ${sent.join(', ')}`);
+    const comments = s.fake.state.issues['12'].comments;
+    assert.equal(parseClaim(comments.find((c) => c.id === claimId).body).state, 'claimed');
+    const derived = deriveState(claimsIn(comments, BOT, gen, 'triage'));
+    assert.equal(derived.state, 'Running', 'a stopped generation stays Running until the TTL, not Completed');
+    assert.equal(derived.owner, claimId);
+  } finally { await s.close(); }
+});
+
+test('N4 publication order: labels before the completion marker', async () => {
+  const s = await session(freshState());
+  try {
+    await s.route();
+    const claimId = s.wake[0].subject.claim.id;
+    await s.apply(fixture.result);
+    const w = s.fake.log.writes.slice(1);
+    assert.match(w[0].path, /\/labels$/, `the first write is the labels POST, got ${w[0].method} ${w[0].path}`);
+    assert.equal(w[0].method, 'POST');
+    assert.ok(!w.some((x) => x.method === 'POST' && /\/comments$/.test(x.path)), 'no plain comment POST: the comment is the claim PATCH');
+    const last = w.at(-1);
+    assert.equal(last.method, 'PATCH');
+    assert.ok(last.path.endsWith(`/issues/comments/${claimId}`), `the last write is the claim PATCH, got ${last.path}`);
+    assert.equal(parseClaim(s.fake.state.issues['12'].comments.find((c) => c.id === claimId).body).state, 'completed');
+  } finally { await s.close(); }
+});
+
+test('N4 pause before labels, unpause, redelivery: the issue is not stranded', async () => {
+  const s = await session(freshState());
+  try {
+    await s.route();
+    const claimId = s.wake[0].subject.claim.id;
+    s.fake.state.variables = { FACTORY_PAUSED: '1' };
+    const w0 = s.fake.log.writes.length;
+    await s.apply(fixture.result);
+    assert.equal(s.fake.log.writes.length, w0, 'a paused apply writes nothing');
+    assert.ok(existsSync(join(s.dir, 'result.json')), 'the result is kept for the next apply');
+    s.fake.state.variables = {};
+    await s.apply(fixture.result);
+    const later = s.fake.log.writes.slice(w0);
+    assert.equal(later[0].method, 'POST');
+    assert.match(later[0].path, /\/labels$/, 'addLabels goes first after the unpause');
+    assert.equal(later.at(-1).method, 'PATCH');
+    assert.ok(later.at(-1).path.endsWith(`/issues/comments/${claimId}`), 'the claim PATCH goes last');
+    assert.equal(parseClaim(s.fake.state.issues['12'].comments.find((c) => c.id === claimId).body).state, 'completed');
+    const again = await s.route();
+    assert.equal(again.rejected, 'DUPLICATE_EVENT', 'the completed claim makes a redelivery a duplicate');
+    assert.deepEqual(s.wake, []);
   } finally { await s.close(); }
 });

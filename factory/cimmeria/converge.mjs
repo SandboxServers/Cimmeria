@@ -29,7 +29,7 @@ const labelName = (l) => (typeof l === 'string' ? l : l?.name);
  * was a duplicate. A completed claim (a replay) sends nothing for the claim.
  * Returns { send, dropped }, where each dropped entry is { effect, reason }.
  */
-export async function converge(gh, kept, { subject, policy, agent, issue: known = null }) {
+export async function converge(gh, kept, { subject, policy, agent, issue: known = null, claim = true }) {
   const issue = known ?? (await gh.req('GET', `/repos/{repo}/issues/${subject.number}`));
   const comments = await gh.paged(`/repos/{repo}/issues/${subject.number}/comments`);
   const have = new Set((issue?.labels ?? []).map(labelName));
@@ -38,7 +38,8 @@ export async function converge(gh, kept, { subject, policy, agent, issue: known 
   const send = [];
   const dropped = [];
   // The own claim (C20, FR-33.4): in triage the last comment is the claim's PATCH, sent after every other effect.
-  const claimId = ownClaimId(subject, policy);
+  // A stop (claim: false) has no claim to complete: its comments are plain comments (FR-33.4 N1).
+  const claimId = claim ? ownClaimId(subject, policy) : null;
   const claimDone = claimId !== null && parseClaim(comments.find((c) => c.id === claimId)?.body)?.state === 'completed';
   const ordinals = {};
   const indexed = kept.map((effect) => {

@@ -111,7 +111,7 @@ export async function session(state, env = {}) {
     return { out, stop: existsSync(stopFile) ? JSON.parse(readFileSync(stopFile, 'utf8')).reason : null, models: log.filter(isClaudeLine).length };
   };
   s.apply = (result) => {
-    writeFileSync(join(dir, 'result.json'), JSON.stringify(result));
+    if (result !== undefined) writeFileSync(join(dir, 'result.json'), JSON.stringify(result));
     return cli(server.url, dir, ['apply', '--wake', JSON.stringify(s.wake[0]), '--result', join(dir, 'result.json')], [0, 1], { env: s.env });
   };
   s.close = async () => { await server.close(); rmSync(dir, { recursive: true, force: true }); };
