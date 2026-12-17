@@ -117,7 +117,9 @@ Mapping (test names from `factory/tests/cimmeria/review2-index.test.mjs`; the in
 | N4 after completion marker | `N4 interrupted after the marker: recovery writes nothing` |
 | N4 ambiguous response | `N4 ambiguous write response: state is read before any retry` |
 
-Not mapped to a named test: model error (a failed `claude` run) and N6 (CI gate). N6 has no test of its own in `factory/tests`; the FR-38 guards are only in `workflow-guards.test.mjs`. These are recorded as open, not claimed as covered.
+Model error: `capabilities.test.mjs`, `a non-zero claude exit records failed with 1 model call` (existing test; no new test added).
+
+Open: N6 (CI gate). No review-2 test covers it. The FR-38 guards are only in `workflow-guards.test.mjs`. No N6 test was added in this slice, so N6 is not claimed as covered.
 
 ## Runner matrix
 
