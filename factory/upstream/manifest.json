@@ -20,7 +20,8 @@
     "L6": "lib/github.mjs: exact API origin before credentials, no gh token fallback, no redirects, uploads off (FR-32)",
     "L7": "lib/ready.mjs: announce and fresh-claim markers count only when the factory bot wrote them; readiness needs path evidence (FR-36)",
     "L9": "tests/ready-dedupe.test.mjs: the fake comments are the factory bot's, so announceIfReady's env names FACTORY_BOT_LOGIN (FR-36, L7)",
-    "L8": "user-facing prose names Cimmeria's ci workflow in files that carry another local change (lib/effects.mjs FR-37, commands/route.mjs FR-42)"
+    "L8": "user-facing prose names Cimmeria's ci workflow in files that carry another local change (lib/effects.mjs FR-37, commands/route.mjs FR-42)",
+    "L10": "tests/checkpoint-resume-run.test.mjs: runImplementer grants the test capability profile and fails on a capability stop instead of swallowing it (FR-43, D-FR36)"
   },
   "loginHashes": [
     "56d3a60cba422c20d4780883a41ca4fe764b025bed38cfd94ad18cd2341a4e7f"

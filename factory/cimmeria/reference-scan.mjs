@@ -39,6 +39,7 @@ const RULES = [
   { id: 'k', in: (p) => p.startsWith('.github/workflows/') && /\.ya?ml$/.test(p), patterns: [/\b(?:workflow_run|pull_request_target)\b/g], lines: true },
   { id: 'l', in: SOURCES, patterns: [/\b(?:FACTORY_NOW|FACTORY_STUB_FETCH)\b/g], allowed: (p) => p === 'factory/cimmeria/claim.mjs' || TESTS(p) },
   { id: 'm', in: FACTORY, patterns: [/cimmeria-factory:claim/g], allowed: (p) => p === 'factory/cimmeria/claim.mjs' || TESTS(p) },
+  { id: 'n', in: SOURCES, patterns: [/\bwithCapabilities\b/g], allowed: (p) => p === 'factory/cimmeria/policy.mjs' || TESTS(p) },
 ];
 
 const sha256 = (s) => createHash('sha256').update(s).digest('hex');
