@@ -80,7 +80,7 @@ The safeguards carried are FR-03 (workflow guards, marker prefix `cimmeria-facto
 R2 roles and plugin; R3 Actions wiring and the App (entry conditions: a result that failed `acceptResult` must not be kept as the preserved recovery result; the preserved result is kept as a workflow artifact); R4 pilot (`approvalRecord` scope, pilot coverage, completion evidence); R5 expand.
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
-Claude-Session: https://claude.ai/code/session_015Wz3WhYcKj3JMefK5GHCXr
+Claude-Session: <https://claude.ai/code/session_015Wz3WhYcKj3JMefK5GHCXr>
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
