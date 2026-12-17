@@ -6,7 +6,10 @@ import { logStub } from './child-process.mjs';
 
 register('./hooks.mjs', import.meta.url);
 
-globalThis.fetch = async (url) => {
-  logStub({ kind: 'fetch', url: String(url) });
-  throw new Error(`network stubbed in the factory matrix: ${url}`);
-};
+// FACTORY_STUB_FETCH=0 (FR-41.2): leave fetch alone, so a run can read the loopback fake GitHub while spawns stay stubbed.
+if (process.env.FACTORY_STUB_FETCH !== '0') {
+  globalThis.fetch = async (url) => {
+    logStub({ kind: 'fetch', url: String(url) });
+    throw new Error(`network stubbed in the factory matrix: ${url}`);
+  };
+}

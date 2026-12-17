@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { approvalState, routeInput, triagedSince } from './lifecycle.mjs';
 import { checkChange, fileEntries } from './paths.mjs';
 import { approvalRecord } from './approval.mjs';
+import { pauseVerdict } from './pause.mjs';
 
 // readFileSync, not a JSON import attribute: the attribute form is not stable on every Node we run.
 const POLICY_JSON = JSON.parse(readFileSync(new URL('./policy.json', import.meta.url), 'utf8'));
@@ -110,6 +111,12 @@ export async function admit({ event, payload }, policy, gh) {
     }
   }
   if (!payload.issue) return no('NOT_OPTED_IN', `issue lacks ${policy.optInLabel}`);
+  // FR-41.2: the first live read. Payload-only refusals above cost 0 requests; pause still precedes approval (C10).
+  // An unreadable variable is PAUSED, so a pause set after the event stops the wake.
+  if (gh) {
+    const paused = await pauseVerdict(gh);
+    if (paused) return no(paused.code, paused.reason);
+  }
   // Live state (C9) decides every check below; the payload's labels, title and body are never trusted.
   // Offline (no gh) the live label is unknown, so the payload label stands in and the generation is unseen.
   let state = null;

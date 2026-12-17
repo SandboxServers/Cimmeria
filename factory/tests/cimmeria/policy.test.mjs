@@ -43,6 +43,18 @@ test('MODE_OFF makes no gh call', async () => {
   assert.equal(await code(ev(), loadPolicy({}), throwingGh), 'MODE_OFF');
 });
 
+// pauseGh: the live gh with the repo pause variable answered by `variable()` (FR-41.2: admission reads it when gh is present).
+const pauseGh = (variable) => {
+  const base = gh();
+  return { ...base, req: async (m, p, b) => (p.includes('FACTORY_PAUSED') ? variable() : base.req(m, p, b)) };
+};
+
+test('N2 admit refuses PAUSED when the pause variable says paused or cannot be read', async () => {
+  assert.equal(await code(ev(), pol(), pauseGh(() => ({ value: '1' }))), 'PAUSED');
+  assert.equal(await code(ev(), pol(), pauseGh(() => { throw new Error('GET /repos/o/r/actions/variables/FACTORY_PAUSED -> 500: boom'); })), 'PAUSED');
+  assert.equal(await code(ev(), pol(), pauseGh(() => { throw new Error('GET /repos/o/r/actions/variables/FACTORY_PAUSED -> 404: Not Found'); })), 'OK');
+});
+
 test('admit: happy path and each rejection', async () => {
   const r = await admit(ev(), pol(), gh());
   assert.equal(r.ok, true);
@@ -80,9 +92,12 @@ test('admit order: a bot on an un-opted issue is BOT_LOOP', async () => {
 
 test('approval lookup failure counts as UNAUTHORIZED_APPROVAL', async () => {
   assert.equal(await code(ev(), pol(), gh({ role: 'fail' })), 'UNAUTHORIZED_APPROVAL');
-  const boom = { ...gh(), paged: async () => { throw new Error('x'); } };
+  // The pause variable is absent (404) in these two, so the approval-unreadable refusal is what they test (FR-41.2).
+  const absent = (p) => p.includes('FACTORY_PAUSED');
+  const base = gh();
+  const boom = { ...base, paged: async () => { throw new Error('x'); }, req: async (m, p, b) => { if (absent(p)) throw new Error('GET ... -> 404: Not Found'); return base.req(m, p, b); } };
   assert.equal(await code(ev(), pol(), boom), 'UNAUTHORIZED_APPROVAL');
-  const liveBoom = { ...gh(), req: async () => { throw new Error('x'); } };
+  const liveBoom = { ...gh(), req: async (m, p) => { throw new Error(absent(p) ? 'GET ... -> 404: Not Found' : 'x'); } };
   assert.equal(await code(ev(), pol(), liveBoom), 'UNAUTHORIZED_APPROVAL');
 });
 
@@ -102,7 +117,7 @@ test('a labeled event with no visible generation is UNAUTHORIZED_APPROVAL', asyn
 });
 
 test('a failed live issue read is UNAUTHORIZED_APPROVAL even when the payload carries no label', async () => {
-  const g = { ...gh(), req: async () => { throw new Error('boom'); } };
+  const g = { ...gh(), req: async (m, p) => { throw new Error(p.includes('FACTORY_PAUSED') ? 'GET ... -> 404: Not Found' : 'boom'); } };
   assert.equal(await code(ev({ issue: issue({ labels: [] }) }), pol(), g), 'UNAUTHORIZED_APPROVAL');
 });
 

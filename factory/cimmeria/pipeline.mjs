@@ -7,25 +7,11 @@ import { gateEffects, approverOk } from './policy.mjs';
 import { approvalState } from './lifecycle.mjs';
 import { checkApproval } from './approval.mjs';
 import { converge } from './converge.mjs';
+import { pauseVerdict, isRateLimit } from './pause.mjs';
 
-const PAUSE_VARIABLE = '/repos/{repo}/actions/variables/FACTORY_PAUSED';
+export { pauseVerdict };
 const HALTED_LABEL = 'factory:halted';
 const reject = (code, reason) => ({ code, reason });
-
-/**
- * pauseVerdict: the repo variable (C10 step 1), then the env var (step 2). A 404 means not paused; any other
- * read error is PAUSED, so an unreadable pause state stops the write rather than letting it through.
- */
-async function pauseVerdict(gh) {
-  try {
-    const v = await gh.req('GET', PAUSE_VARIABLE);
-    if (String(v?.value) === '1') return reject('PAUSED', 'factory is paused (FACTORY_PAUSED variable)');
-  } catch (e) {
-    if (!/-> 404:/.test(String(e?.message))) return reject('PAUSED', 'pause state unreadable');
-  }
-  if (process.env.FACTORY_PAUSED === '1') return reject('PAUSED', 'factory is paused (FACTORY_PAUSED env)');
-  return null;
-}
 
 /**
  * approvalRead: the approval state and whether its generation's actor still holds an approver role (C19), read
@@ -81,6 +67,20 @@ export function liveCheck(gh, subject, policy) {
     return read ? ((await read).state?.issue ?? null) : null;
   };
   return check;
+}
+
+/**
+ * preModelCheck: the recheck immediately before a model call (FR-41.2): the pause, then, for an issue, the approval
+ * (C19). At most 4 reads, no write. A rate-limit refusal is thrown so the caller can defer the run; any other
+ * unreadable state is a rejection (fail closed).
+ */
+export async function preModelCheck(gh, subject, policy) {
+  const paused = await pauseVerdict(gh, { rethrow: true });
+  if (paused) return paused;
+  if (subject?.type !== 'issue') return null;
+  const read = await approvalRead(gh, subject, policy);
+  if (read.error && isRateLimit(read.error)) throw read.error;
+  return approvalVerdict(subject, policy, read, null);
 }
 
 // The memoised live checks, by the client a publication sends through and by subject (C18): one per ghClient() instance.

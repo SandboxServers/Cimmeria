@@ -3,12 +3,17 @@
 // claude or pwsh; git is allowed (the stub returns no output for it).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as cli from '../../cli.mjs';
+import { startFakeServer } from './fake-server.mjs';
+import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
+import { approvalState } from '../../cimmeria/lifecycle.mjs';
+import { approvalRecord } from '../../cimmeria/approval.mjs';
+import { loadPolicy } from '../../cimmeria/policy.mjs';
 import POLICY_JSON from '../../cimmeria/policy.json' with { type: 'json' };
 
 const FACTORY = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -83,3 +88,45 @@ for (const [mode, modeEnv] of Object.entries(MODES)) {
     }
   });
 }
+
+// FR-41.2 (R7): route and run are the only commands that wake an agent or call the model; every other command writes only
+// through the publication live check, which reads the pause before each write. With the pause variable unreadable, both
+// fail closed against the loopback fake: no wake, and no `claude` spawn.
+test('pause unreadable: route wakes nothing and run stops before the model', async () => {
+  const fixture = JSON.parse(readFileSync(join(FACTORY, 'tests', 'fixtures', 'cimmeria', 'traces', 'triage-opted-in.json'), 'utf8'));
+  const state = structuredClone(fixture.state);
+  state.botLogin = 'cimmeria-factory[bot]';
+  const policy = loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' });
+  const st = await approvalState(createFakeGitHub(structuredClone(state)), 12, policy);
+  const wake = { agent: 'triage', lane: 'hosted', hop: 1, round: 0, subject: { type: 'issue', number: 12, generation: { id: st.generation.id }, approval: approvalRecord(st.issue, 'triage', policy) } };
+  state.variablesError = true;
+  const server = await startFakeServer(state);
+  try {
+    const dir = mkdtempSync(join(tmpdir(), 'fr41-pause-unreadable-'));
+    writeFileSync(join(dir, 'event.json'), JSON.stringify(fixture.event.payload));
+    const go = async (args) => {
+      const out = join(dir, `out-${args[0]}`);
+      const log = join(dir, `stub-${args[0]}.jsonl`);
+      writeFileSync(out, '');
+      const env = { ...process.env, GITHUB_API_URL: server.url, FACTORY_TEST_ORIGIN: server.url, GH_TOKEN: SENTINEL, FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]', GITHUB_REPOSITORY: 'fixture/cimmeria', GITHUB_OUTPUT: out, FACTORY_STUB_LOG: log, FACTORY_STUB_FETCH: '0' };
+      delete env.FACTORY_PAUSED;
+      delete env.NODE_TEST_CONTEXT;
+      // Async spawn: the loopback fake lives in this process, so a blocking spawnSync would starve it.
+      const child = spawn(process.execPath, ['--import', REGISTER, CLI, ...args], { cwd: dir, env });
+      let stderr = '';
+      child.stderr.on('data', (d) => { stderr += d; });
+      child.stdout.resume();
+      const status = await new Promise((done) => child.on('close', done));
+      const outputs = Object.fromEntries(readFileSync(out, 'utf8').split('\n').filter(Boolean).map((l) => [l.slice(0, l.indexOf('=')), l.slice(l.indexOf('=') + 1)]));
+      const lines = existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
+      return { status, outputs, lines, stderr };
+    };
+    const routed = await go(['route', '--event', fixture.event.name, '--payload', join(dir, 'event.json')]);
+    assert.equal(routed.outputs.rejected, 'PAUSED');
+    assert.deepEqual(JSON.parse(routed.outputs.wake ?? '[]'), []);
+    const ran = await go(['run', '--wake', JSON.stringify(wake), '--out', join(dir, 'result.json'), '--transcript-dir', join(dir, 't')]);
+    assert.equal(ran.outputs.rejected, 'PAUSED');
+    assert.match(JSON.parse(readFileSync(join(dir, 'stop.json'), 'utf8')).reason, /^deferred:/);
+    assert.equal(ran.lines.filter(isClaude).length, 0, 'no claude line in the stub log');
+  } finally { await server.close(); }
+});

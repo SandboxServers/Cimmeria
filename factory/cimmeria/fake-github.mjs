@@ -143,6 +143,8 @@ export function createFakeGitHub(input = {}) {
 
   async function req(method, path, body) {
     const verb = String(method).toUpperCase();
+    // FR-41.2: an exhausted API budget, for the run's pre-model check (the loopback server maps `-> 403` to a 403).
+    if (state.rateLimited) throw new Error(`${verb} ${path} -> 403: API rate limit exceeded`);
     if (verb === 'GET' || verb === 'HEAD') {
       log.reads.push(`${verb} ${path}`);
       return get(path);
@@ -185,6 +187,11 @@ export function applyMutation(state, m) {
     state.variables ??= {};
     if (m.value === null) delete state.variables[m.name];
     else state.variables[m.name] = m.value;
+    return;
+  }
+  // FR-41.2: flips the unreadable-variable failure mid-trace, so admission can pass and a later pause read errors.
+  if (m.op === 'variablesError') {
+    state.variablesError = Boolean(m.value);
     return;
   }
   // FR-34.2: an approver's repo permission, and an issue's open or closed state, as the live reads see them.

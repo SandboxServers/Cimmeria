@@ -40,8 +40,7 @@
     "labels": [
       "kind:bug",
       "area:combat"
-    ],
-    "variablesError": true
+    ]
   },
   "events": [
     {
@@ -73,7 +72,13 @@
         "duplicate_of": null,
         "needs_spec": false,
         "summary": "Cooldown timers survive a respawn; likely a client sync gap."
-      }
+      },
+      "mutate": [
+        {
+          "op": "variablesError",
+          "value": true
+        }
+      ]
     }
   ]
 }
