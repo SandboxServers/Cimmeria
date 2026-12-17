@@ -277,9 +277,10 @@ test('FR-33.2: one operation reads the approval once, and a pause set between tw
   const issueReads = () => fake.log.reads.filter((r) => /\/issues\/12$/.test(r)).length;
   const before = issueReads();
   assert.equal(await operationCheck(key, fake, subject, policy)({ op: 'comment' }), null);
+  assert.equal(await operationCheck(key, fake, subject, policy)({ op: 'comment' }), null);
+  assert.equal(issueReads() - before, 1, 'the second write reuses the approval read');
   fake.state.variables = { FACTORY_PAUSED: '1' };
   assert.equal((await operationCheck(key, fake, subject, policy)({ op: 'comment' })).code, 'PAUSED');
-  assert.equal(issueReads() - before, 1, 'the second write reuses the approval read');
 });
 
 test('FR-33.2: a second operation reads the approval again, so the first one\'s memo is never served to it', async () => {
