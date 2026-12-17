@@ -15,9 +15,11 @@ import { startFakeServer } from './fake-server.mjs';
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const FIX = join(ROOT, 'factory/tests/fixtures/cimmeria');
 const BOT = 'cimmeria-factory[bot]';
-// The claim comment carries its time (C20): both sides read the same fixed clock so its body can be equal (FR-33.3).
+// The claim comment carries its time (C20) and its run id: both sides read the same fixed clock and the run id is
+// pinned to 'local' (the child gets no GITHUB_RUN_ID), so the claim bodies can be equal (FR-33.3) even under GitHub Actions.
 const NOW = '2026-06-01T10:00:00.000Z';
 process.env.FACTORY_NOW = NOW;
+delete process.env.GITHUB_RUN_ID;
 const load = (rel) => JSON.parse(readFileSync(join(FIX, rel), 'utf8'));
 const fixtures = ['traces/triage-opted-in.json', ...readdirSync(join(FIX, 'lifecycle')).sort().map((f) => `lifecycle/${f}`)];
 

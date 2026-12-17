@@ -384,21 +384,21 @@ test('N3 route posts one claim for the generation and stamps it on the wake', as
   } finally { await s.close(); }
 });
 
-test('N3 a completed claim for the generation is DUPLICATE_EVENT with 0 writes', async () => {
+test('N3 completed claim gives DUPLICATE_EVENT', async () => {
   const gen = await generationId();
   const f = await flow(freshState((st) => { st.issues['12'].comments.push(claimComment(10, gen, 'completed', FUTURE)); }));
   assert.equal(f.routed.rejected, 'DUPLICATE_EVENT');
   assert.equal(f.writes, 0);
 });
 
-test('N3 an expired claim does not block admission: the generation is a recovery', async () => {
+test('N3 expired claim without completion is interrupted, not duplicate', async () => {
   const gen = await generationId();
   const f = await flow(freshState((st) => { st.issues['12'].comments.push(claimComment(10, gen, 'claimed', PAST)); }));
   assert.equal(f.routed.rejected, undefined);
   assert.equal(JSON.parse(f.routed.wake).length, 1);
 });
 
-test('N3 two deliveries: one claude line, and the losing claim is superseded', async () => {
+test('N3 two deliveries before the first result: one claim owns, one model call', async () => {
   const s = await session(freshState());
   try {
     await s.route();

@@ -74,7 +74,7 @@
       ],
       "localWhy": {
         "L3": "split over the 700-line cap; client() behind ghClient()",
-        "L4": "a run proceeds only while it owns the claim (FR-33.3)"
+        "L4": "the model process gets no GitHub token (FR-42); missing capabilities stop a run before any spawn, a route-skipped verify needs none, and a claude spawn error is unavailable (FR-40); pause and approval rechecked before the model (FR-41.2); a run proceeds only while it owns the claim (FR-33.3)"
       }
     },
     "factory/commands/apply.mjs": {
