@@ -4,7 +4,7 @@ import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { formatClaim, parseClaim, claimsIn, deriveState, blocksAdmission, expiry } from '../../cimmeria/claim.mjs';
+import { formatClaim, parseClaim, claimsIn, deriveState, blocksAdmission, expiry, ownClaimWrite } from '../../cimmeria/claim.mjs';
 
 const policy = JSON.parse(readFileSync(fileURLToPath(new URL('../../cimmeria/policy.json', import.meta.url)), 'utf8'));
 const BOT = 'cimmeria-factory[bot]';
@@ -82,4 +82,18 @@ test('admission is blocked by a completed claim or an unexpired live one, not by
   assert.equal(blocksAdmission([{ id: 1, state: 'recovering', exp: EXP }], at), true);
   assert.equal(blocksAdmission([{ id: 1, state: 'claimed', exp: EXP }], Date.parse(AFTER)), false);
   assert.equal(blocksAdmission([{ id: 1, state: 'withheld', exp: EXP }], at), false);
+});
+
+// FR-33.4 (D5, W5c ruling 1): one own-claim predicate. Only an updateComment on the subject's own claim comment id counts;
+// a path that merely ends with the own id, or a query string, does not.
+test('N4 ownClaimWrite: true only for an updateComment on the own claim id', () => {
+  const subject = { claim: { id: 42, attempt: 1 } };
+  assert.equal(ownClaimWrite(subject, 'updateComment', '/repos/o/r/issues/comments/42'), true);
+  assert.equal(ownClaimWrite(subject, 'updateComment', '/repos/o/r/issues/comments/42?x=1'), true);
+  assert.equal(ownClaimWrite(subject, 'updateComment', '/repos/o/r/issues/comments/9'), false);
+  assert.equal(ownClaimWrite(subject, 'updateComment', '/repos/o/r/issues/comments/429'), false);
+  assert.equal(ownClaimWrite(subject, 'updateComment', '/repos/o/r/issues/comments/55?a=/issues/comments/42'), false);
+  assert.equal(ownClaimWrite(subject, 'addLabels', '/repos/o/r/issues/comments/42'), false);
+  assert.equal(ownClaimWrite({ claim: { id: 0 } }, 'updateComment', '/repos/o/r/issues/comments/0'), false);
+  assert.equal(ownClaimWrite({}, 'updateComment', '/repos/o/r/issues/comments/42'), false);
 });

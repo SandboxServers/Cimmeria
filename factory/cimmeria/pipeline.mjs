@@ -7,6 +7,7 @@ import { gateEffects, approverOk } from './policy.mjs';
 import { approvalState } from './lifecycle.mjs';
 import { checkApproval } from './approval.mjs';
 import { converge } from './converge.mjs';
+import { ownClaimWrite } from './claim.mjs';
 import { pauseVerdict, isRateLimit } from './pause.mjs';
 
 export { pauseVerdict };
@@ -36,7 +37,7 @@ function approvalVerdict(subject, policy, { state, error, approverHolds }, write
   if (error) return reject('STALE_APPROVAL', `approval unreadable: ${String(error?.message).split('\n')[0]}`);
   if (!state.labelPresent) return reject('NOT_OPTED_IN', `issue lacks ${policy.optInLabel}`);
   // The subject's own claim PATCH (FR-33.3, C20) is outside the approved plan scope: the guard checked its comment id.
-  const ownClaim = write?.op === 'updateComment' && Number.isInteger(subject.claim?.id) && String(write.path).endsWith(`/issues/comments/${subject.claim.id}`);
+  const ownClaim = ownClaimWrite(subject, write?.op, write?.path);
   const refused = checkApproval(subject.approval, {
     issue: state.issue, generation: subject.generation?.id, current: state.generation?.id, policy, approverHolds,
   }, ownClaim ? null : write);

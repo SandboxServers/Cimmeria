@@ -92,5 +92,16 @@ export function lostClaim(comments, subject, policy, agent) {
   return { owner, claim: subject.claim.id, mine: claims.find((c) => c.id === subject.claim.id) ?? null };
 }
 
+/**
+ * ownClaimWrite: true only when `op` is updateComment and `path` (query stripped) names the comment id of the subject's
+ * own claim (a positive integer). The one own-claim predicate: the guard and the pipeline both call it (FR-33.4, D5).
+ */
+export function ownClaimWrite(subject, op, path) {
+  const id = subject?.claim?.id;
+  if (op !== 'updateComment' || !Number.isInteger(id) || id <= 0) return false;
+  const m = /\/issues\/comments\/(\d+)$/.exec(String(path ?? '').split('?')[0]);
+  return m !== null && Number(m[1]) === id;
+}
+
 /** supersedeBody: the claim comment body for a parsed claim `fields`, moved to state=superseded. */
 export const supersedeBody = (fields) => `Factory execution claim superseded.\n${formatClaim({ ...fields, state: 'superseded' })}`;

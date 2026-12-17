@@ -107,6 +107,13 @@ test('FR-33.3: triage forwards updateComment only for the subject claim comment,
   assert.equal(gh.calls.length, 1);
 });
 
+test('N4 triage refuses a PATCH of another comment whose query ends with the own claim id', async () => {
+  const gh = mkGh();
+  const g = guard(gh, pol('triage'), { subject: { number: 12, claim: { id: 11 } } });
+  await rejects(g.req('PATCH', '/repos/{repo}/issues/comments/55?a=/issues/comments/11', { body: 'x' }), 'OP_NOT_ALLOWED');
+  assert.equal(gh.calls.length, 0);
+});
+
 test('triage refuses another issue, a disallowed label, a disallowed op and upload', async () => {
   const gh = mkGh();
   const g = guard(gh, pol('triage'), { subject: { number: 12 } });
