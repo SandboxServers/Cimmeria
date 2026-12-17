@@ -96,6 +96,17 @@ test('triage forwards a comment on the subject and records it as sent', async ()
   assert.deepEqual(seen.map((w) => w.sent), [true, true]);
 });
 
+test('FR-33.3: triage forwards updateComment only for the subject claim comment, refuses another comment', async () => {
+  const gh = mkGh();
+  const g = guard(gh, pol('triage'), { subject: { number: 12, claim: { id: 11 } } });
+  await g.req('PATCH', '/repos/{repo}/issues/comments/11', { body: 'done' });
+  assert.equal(gh.calls.length, 1);
+  await rejects(g.req('PATCH', '/repos/{repo}/issues/comments/10', { body: 'x' }), 'OP_NOT_ALLOWED');
+  const bare = guard(mkGh(), pol('triage'), { subject: { number: 12 } });
+  await rejects(bare.req('PATCH', '/repos/{repo}/issues/comments/11', { body: 'x' }), 'OP_NOT_ALLOWED');
+  assert.equal(gh.calls.length, 1);
+});
+
 test('triage refuses another issue, a disallowed label, a disallowed op and upload', async () => {
   const gh = mkGh();
   const g = guard(gh, pol('triage'), { subject: { number: 12 } });
