@@ -13,8 +13,8 @@ const TESTS = fileURLToPath(new URL('.', import.meta.url));
 const SELF = 'review2-index.test.mjs';
 
 const INDEX = [
-  ['N1', 'N1 fresh triage: route and apply stay within 15 requests'],
-  ['N1', 'N1 conflicting kind: route and apply stay within 20 requests'],
+  ['N1', 'N1 fresh triage: route and apply stay within the fresh budget'],
+  ['N1', 'N1 conflicting kind: route and apply stay within the conflict budget'],
   ['N1', 'N1 completed replay forwards 0 writes'],
   ['N1', 'N1 unrelated label is rejected from the payload with 0 requests'],
   ['N1', 'N1 paused publication forwards 0 writes'],

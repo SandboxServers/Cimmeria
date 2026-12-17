@@ -15,19 +15,21 @@ import { postStarts } from '../../cimmeria/start-gate.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { parseClaim, claimsIn, deriveState } from '../../cimmeria/claim.mjs';
 import { ROOT, BOT, fixture, load, applyStep, freshState, flow, session, claimComment, FUTURE, PAST, generationId, fixtureInput } from './review2-helpers.mjs';
+import { BUDGET, MEASURED } from './budgets.mjs';
 
-test('N1 fresh triage: route and apply stay within 15 requests', async () => {
+test('N1 fresh triage: route and apply stay within the fresh budget', async () => {
   const f = await flow(freshState());
   console.log(`N1 fresh triage reads=${f.reads} writes=${f.writes}`);
-  assert.equal(f.reads, 12, 'fresh triage reads');
-  assert.equal(f.writes, 3, 'fresh triage writes');
+  assert.ok(f.reads + f.writes <= BUDGET.routeApply.fresh, `fresh triage made ${f.reads + f.writes} requests; budget ${BUDGET.routeApply.fresh}`);
+  assert.deepEqual({ reads: f.reads, writes: f.writes }, MEASURED.routeApply.fresh);
 });
 
-test('N1 conflicting kind: route and apply stay within 20 requests', async () => {
+test('N1 conflicting kind: route and apply stay within the conflict budget', async () => {
   // The issue already carries kind:chore; the result says bug, so triage must correct the label (a conflict).
   const f = await flow(freshState((s) => { s.issues['12'].labels = ['factory:opt-in', 'kind:chore']; }));
   console.log(`N1 conflicting kind reads=${f.reads} writes=${f.writes}`);
-  assert.ok(f.reads + f.writes <= 20, `conflicting kind made ${f.reads + f.writes} requests (reads ${f.reads}, writes ${f.writes}); budget 20`);
+  assert.ok(f.reads + f.writes <= BUDGET.routeApply.conflict, `conflicting kind made ${f.reads + f.writes} requests (reads ${f.reads}, writes ${f.writes}); budget ${BUDGET.routeApply.conflict}`);
+  assert.deepEqual({ reads: f.reads, writes: f.writes }, MEASURED.routeApply.conflict);
 });
 
 test('N1 completed replay forwards 0 writes', async () => {
