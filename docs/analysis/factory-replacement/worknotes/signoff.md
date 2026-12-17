@@ -93,6 +93,8 @@ Notes:
 | apply approval read | 6 | 2 | 1 issue read, pause read before each write | pass |
 | rate-limited run | not counted | not counted | 0 model calls | pass (test `N1 rate-limited run makes 0 model calls`) |
 
+The counts come from the loopback fake's request log (`fake.log`), not from the `::notice::factory api` exit line.
+
 The review's 32-request figure (`358ba01cd`) is the starting point quoted by the review. FR-33.2's measured count at its base is not re-measured here.
 
 ## Emergency stop, approval and failure injection
@@ -142,4 +144,4 @@ Linux is not claimed. The HOST rows are not run on Windows.
 - D-FR28 (approval input normalisation) and D-FR29 (request budgets) remain open for the owner.
 - D-FR21 (runner trust for merge groups and `factory-replacement/*`) stays open; the N6 rename and gate rules are covered.
 - FR-34 ruling follow-up: the pilot needs `addable` and `owned` widened for blocker, halted and duplicate.
-- D3, R3, R4 follow-ups: recorded, no code change in this slice. D3 (`paged` counted as one read): telemetry only, accepted for R1 (FR-33.2 ruling). R3 (a result that failed `acceptResult` must not be kept as the preserved recovery result): entry condition for the R3 campaign (FR-23 note). R4 (`approvalRecord(issue, 'triage')` hard-coded, non-triage scope empty): entry condition for the R4 campaign (W5c ruling 1, D4); pilot is off in R1.
+- D3, R3, R4 follow-ups: recorded, no code change in this slice. D3 (the request meter classifies GraphQL by a leading `mutation`, so a write can count as a read; `guard.mjs` is unchanged and fail-closed): telemetry only, accepted for R1; a later packet that already lists `guard.mjs` reuses its classifier (FR-33.2 ruling). D4 (the exit notice counts one read per `paged` call; the W5c ruling calls this D3): telemetry only, accepted for R1. D5 (shadow converge costs 2 reads where triage dropped from 3 to 1): noted, no change. R3 (a result that failed `acceptResult` must not be kept as the preserved recovery result): entry condition for the R3 campaign (FR-23 note). R4 (`approvalRecord(issue, 'triage')` hard-coded, non-triage scope empty): entry condition for the R4 campaign (W5c ruling 1, D4); pilot is off in R1.
