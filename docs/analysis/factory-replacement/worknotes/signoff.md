@@ -119,7 +119,9 @@ Mapping (test names from `factory/tests/cimmeria/review2-index.test.mjs`; the in
 
 Model error: `capabilities.test.mjs`, `a non-zero claude exit records failed with 1 model call` (existing test; no new test added).
 
-Open: N6 (CI gate). No review-2 test covers it. The FR-38 guards are only in `workflow-guards.test.mjs`. No N6 test was added in this slice, so N6 is not claimed as covered.
+N6 (CI gate): the tests already exist from FR-38.2 (merged) and are mapped here, no test added: `tools/ci-runners/test_classify_changes.py` `ChangesJobMain.test_rename_out_of_factory_requires_factory_tests` and `..._on_merge_group`; `tools/ci-runners/test_workflow_policy.py` `WorkflowPolicy.test_gate_rejects_skipped_factory_when_required`. Run: `python -m unittest test_workflow_policy test_classify_changes` from `tools/ci-runners`: 30 tests, OK.
+
+Revert proofs (temporary mutations, originals restored, `git status` clean): the classifier without `previous_filename` fails both classifier tests (failures=2); the gate without the factory rule fails `test_gate_rejects_skipped_factory_when_required` (failures=1).
 
 ## Runner matrix
 
@@ -132,12 +134,12 @@ Linux is not claimed. The HOST rows are not run on Windows.
 
 ## Gating and notice
 
-- `ci gate` and the `factory` job: the FR-38 guard file passes on Windows (29 with parity). The gate's skipped-`factory` rule is not exercised here; N6 stays open.
+- `ci gate` and the `factory` job: the FR-38 guard file passes on Windows (29 with parity). The gate's skipped-`factory` rule is covered by the N6 test above.
 - `factory/upstream/NOTICE.md` status line: `Status: pending owner confirmation (D-FR17)`.
 
 ## Open decisions
 
 - D-FR28 (approval input normalisation) and D-FR29 (request budgets) remain open for the owner.
-- D-FR21 (runner trust for merge groups and `factory-replacement/*`) stays open (N6).
+- D-FR21 (runner trust for merge groups and `factory-replacement/*`) stays open; the N6 rename and gate rules are covered.
 - FR-34 ruling follow-up: the pilot needs `addable` and `owned` widened for blocker, halted and duplicate.
-- D3, R3, R4 follow-ups: not addressed in this slice (see the FR-39 report).
+- D3, R3, R4 follow-ups: recorded, no code change in this slice. D3 (`paged` counted as one read): telemetry only, accepted for R1 (FR-33.2 ruling). R3 (a result that failed `acceptResult` must not be kept as the preserved recovery result): entry condition for the R3 campaign (FR-23 note). R4 (`approvalRecord(issue, 'triage')` hard-coded, non-triage scope empty): entry condition for the R4 campaign (W5c ruling 1, D4); pilot is off in R1.
