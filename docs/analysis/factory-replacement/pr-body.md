@@ -46,6 +46,13 @@ The review's 32 requests per fresh triage at `358ba01cd` were 25 reads and 7 wri
 
 **Failure injection:** the five interruptions each recover to a Completed claim. Recovery with a preserved result makes 0 model calls; without one, 1. Pause, closed issue, edited body and demoted approver each stop publication with 0 apply writes.
 
+### Runner matrix
+
+| Runner | What ran | Result |
+|---|---|---|
+| Windows 11, Node 22.22.0 | test:factory, sync check, trace, probes, parity, guards | pass; 92 skips |
+| Linux CI (`factory` job in `ci`) | the 18 `HOST` cases | not run yet; first run when the campaign PR exists (D-FR15) |
+
 ## Gating
 
 `ci gate` needs the `factory` job; there is no new required check (D-FR23). The `factory` job refuses to be skipped when the classifier says factory tests are required, and renames out of `factory/` count under both names.
