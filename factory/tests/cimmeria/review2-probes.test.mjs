@@ -364,3 +364,49 @@ test('N4 pause before labels, unpause, redelivery: the issue is not stranded', a
     assert.deepEqual(s.wake, []);
   } finally { await s.close(); }
 });
+
+// FR-33.5 N4: an interrupted publication is recovered from the preserved result. Each fixture interrupts the first
+// event (FACTORY_PAUSED after one write), then a `recover` event unpauses and sends only what is still missing.
+const recoveredTrace = (name, opts) => runTrace(load(`interrupt-${name}`), opts);
+const sentOps = (run) => run.steps.find((s) => s.step === 'apply').writes.filter((w) => w.sent).map((w) => w.op);
+function assertRecovery(out, ops) {
+  assert.equal(out.runs[0].steps.at(-1).state, 'Interrupted', 'the generation reads Interrupted before the recovery');
+  assert.equal(out.runs[1].steps.at(-1).state, 'Completed', 'and Completed after it');
+  assert.equal(out.runs[1].steps.find((s) => s.step === 'admit').subject.recover.attempt, 2);
+  assert.deepEqual(sentOps(out.runs[1]), ops);
+}
+
+test('N4 after-result: recovery publishes every effect from the preserved result, no model step', async () => {
+  const out = await recoveredTrace('after-result');
+  assertRecovery(out, ['removeLabel', 'addLabels', 'updateComment']);
+  assert.ok(!out.runs[1].steps.some((s) => s.step === 'run'));
+});
+
+test('N4 after-first-remove: recovery sends addLabels and the claim PATCH', async () => {
+  assertRecovery(await recoveredTrace('after-first-remove'), ['addLabels', 'updateComment']);
+});
+
+test('N4 after-add: recovery sends the claim PATCH only', async () => {
+  assertRecovery(await recoveredTrace('after-add'), ['updateComment']);
+});
+
+test('N4 after-marker: recovery sends no label again, only the completing PATCH', async () => {
+  const out = await recoveredTrace('after-marker');
+  assertRecovery(out, ['updateComment']);
+  assert.ok(!sentOps(out.runs[1]).includes('addLabels'));
+});
+
+test('N4 ambiguous: the retry re-reads the issue, and no write is sent twice', async () => {
+  const out = await recoveredTrace('ambiguous');
+  assertRecovery(out, ['addLabels', 'updateComment']);
+  const sent = out.runs.flatMap((r) => r.steps.filter((s) => s.step === 'apply').flatMap((s) => s.writes.filter((w) => w.sent).map((w) => `${w.method} ${w.path}`)));
+  assert.equal(new Set(sent).size, sent.length, 'every sent write is distinct');
+});
+
+test('N4 recovery posts a new recovering claim and never edits the expired one', async () => {
+  let fake;
+  const out = await recoveredTrace('after-add', { onFake: (f) => { fake = f; } });
+  const claims = out.runs[1].steps.find((s) => s.step === 'reconcile').claims;
+  assert.deepEqual(claims, [{ id: 1000, attempt: 1, state: 'claimed' }, { id: 1001, attempt: 2, state: 'completed' }]);
+  assert.equal(fake.log.writes.filter((w) => w.method === 'PATCH' && w.path.endsWith('/issues/comments/1000')).length, 0);
+});
