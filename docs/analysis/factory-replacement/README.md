@@ -155,11 +155,11 @@ Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (
 
 | Prefix | Count | Owner | Release condition |
 |---|---|---|---|
-| R3 | 48 | R3 campaign | The workflow, doc or file the test reads is ported |
-| HOST | 18 | Linux CI | First run on the `factory` job in `ci` (D-FR15) |
-| L4 | 13 | R4 campaign | 5 pilot-only skips need an in-process pilot test; 8 denied-command skips keep their FR-35 internal tests |
-| Skid-only | 9 | none | Donor file or agent that Cimmeria does not carry |
-| L1 | 4 | owner | The feature is off by D-FR7 or the autofix config |
+| R3 | 48 | campaign | writer and schedule packets |
+| HOST | 18 | campaign | Linux CI job green |
+| L4 | 13 | R4 campaign | R4 entry condition: pilot profile decided (D-FR19, D-FR25) and in-process pilot tests of apply, route and checkpoint-pointer (worknotes/FR-35.md); the denied-command skips lift only when a packet removes them from commands.denied |
+| Skid-only | 9 | campaign | never (donor features Cimmeria does not run) |
+| L1 | 4 | campaign | D-FR19 picks the live profile |
 
 **Second review (astra-review-2.md) rows, all resolved on `fr-main`:**
 
