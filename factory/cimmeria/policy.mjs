@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { approvalState, routeInput, triagedSince } from './lifecycle.mjs';
 import { checkChange, fileEntries } from './paths.mjs';
-import { approvalRecord } from './approval.mjs';
+import { approvalRecord, approvalEvidence } from './approval.mjs';
 import { pauseVerdict } from './pause.mjs';
 import { claimsIn, blocksAdmission, deriveState } from './claim.mjs';
 
@@ -188,10 +188,11 @@ export async function admit({ event, payload }, policy, gh) {
     return no('UNSUPPORTED_KIND', `${kinds[0]} is not supported`);
   }
   const approval = approvalRecord(issue, 'triage', policy);
-  // D-FR28 (FR-33.5): a recovery publishes the interrupted run's result, so a body edited since that claim makes it stale.
-  if (recover && claims.some((c) => ['claimed', 'recovering'].includes(c.state) && c.input !== approval.inputHash)) {
-    return no('STALE_APPROVAL', 'issue changed since approval');
-  }
+  // C26 (FR-48, D-FR30): the input is fixed at approval time by the earliest claim, else the labeled or opened delivery.
+  // A delivery with no such evidence (reopened, edited, or unlabeled) wakes nothing; a body that moved since is stale.
+  const evidence = approvalEvidence({ event, payload, claims, policy });
+  if (!evidence) return no('UNAUTHORIZED_APPROVAL', 'approval-time input not established; re-apply the opt-in label');
+  if (evidence.inputHash !== approval.inputHash) return no('STALE_APPROVAL', 'issue changed since approval');
   return ok({ type: 'issue', number: issue.number, generation: state.generation, approval, ...(recover ? { recover } : {}) }, routeInput({ event, payload }, state, policy), { state, approverHolds: true });
 }
 

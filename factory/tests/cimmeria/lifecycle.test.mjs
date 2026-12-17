@@ -58,9 +58,9 @@ test('readd-new-generation: removing and re-adding the label starts a new genera
 test('edit-reopen: a title edit and a reopen wake nothing; a body edit is STALE_APPROVAL', async () => {
   const out = await runTrace(load('edit-reopen'));
   assert.equal(out.runs[0].summary.wakes, 0);
-  assert.equal(admitCode(out.runs[0]), null);
+  assert.equal(admitCode(out.runs[0]), 'UNAUTHORIZED_APPROVAL');
   assert.equal(out.runs[1].summary.wakes, 0);
-  assert.equal(admitCode(out.runs[1]), null);
+  assert.equal(admitCode(out.runs[1]), 'UNAUTHORIZED_APPROVAL');
   assert.equal(admitCode(out.runs[2]), 'STALE_APPROVAL');
   assert.equal(out.runs[2].summary.forwarded, 0);
 });

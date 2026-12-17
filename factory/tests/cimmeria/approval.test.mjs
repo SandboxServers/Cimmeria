@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { inputHash, policyVersion, approvalRecord, checkApproval } from '../../cimmeria/approval.mjs';
+import { inputHash, policyVersion, approvalRecord, checkApproval, approvalEvidence } from '../../cimmeria/approval.mjs';
 
 const policy = JSON.parse(readFileSync(fileURLToPath(new URL('../../cimmeria/policy.json', import.meta.url)), 'utf8'));
 const HEX16 = /^[0-9a-f]{16}$/;
@@ -97,4 +97,40 @@ test('C19 write checks: in-scope writes pass, and no write means only the approv
 test('a missing approval record is STALE_APPROVAL, never a pass', () => {
   const r = checkApproval(undefined, base);
   assert.deepEqual(r, { code: 'STALE_APPROVAL', reason: 'no approval record on the subject' });
+});
+
+// C26 (FR-48, D-FR30): approval-time evidence. The earliest bot claim wins, then a labeled opt-in body, then an opened
+// payload carrying the label; anything else is null, which admit refuses as UNAUTHORIZED_APPROVAL.
+const OPT_IN = policy.optInLabel;
+const CLAIM_INPUT = 'a1b2c3d4e5f60718';
+const labeledPayload = (name, body = BODY) => ({ action: 'labeled', label: { name }, issue: { body, labels: [{ name: OPT_IN }] } });
+
+test('approvalEvidence picks the earliest claim (lowest id first) over the payload', () => {
+  const claims = [{ id: 5, input: CLAIM_INPUT }, { id: 9, input: 'ffffffffffffffff' }];
+  assert.deepEqual(approvalEvidence({ event: 'issues', payload: labeledPayload(OPT_IN, 'other body'), claims, policy }), { inputHash: CLAIM_INPUT, source: 'claim' });
+});
+
+test('approvalEvidence skips a claim whose input is not 16 lowercase hex', () => {
+  const claims = [{ id: 1, input: 'NOT-HEX' }, { id: 2, input: CLAIM_INPUT }];
+  assert.deepEqual(approvalEvidence({ event: 'issues', payload: labeledPayload(OPT_IN), claims, policy }), { inputHash: CLAIM_INPUT, source: 'claim' });
+});
+
+test('approvalEvidence uses a labeled opt-in payload body without a claim', () => {
+  assert.deepEqual(approvalEvidence({ event: 'issues', payload: labeledPayload(OPT_IN), claims: [], policy }), { inputHash: inputHash(BODY), source: 'labeled' });
+});
+
+test('approvalEvidence uses an opened payload that carries the opt-in label', () => {
+  const payload = { action: 'opened', issue: { body: BODY, labels: [{ name: OPT_IN }] } };
+  assert.deepEqual(approvalEvidence({ event: 'issues', payload, claims: [], policy }), { inputHash: inputHash(BODY), source: 'opened' });
+});
+
+test('approvalEvidence is null for edited and reopened deliveries without a claim', () => {
+  const issue = { body: BODY, labels: [{ name: OPT_IN }] };
+  assert.equal(approvalEvidence({ event: 'issues', payload: { action: 'edited', changes: { title: {} }, issue }, claims: [], policy }), null);
+  assert.equal(approvalEvidence({ event: 'issues', payload: { action: 'reopened', issue }, claims: [], policy }), null);
+});
+
+test('approvalEvidence is null for an opened payload without the label, and for a labeled delivery of another label', () => {
+  assert.equal(approvalEvidence({ event: 'issues', payload: { action: 'opened', issue: { body: BODY, labels: [] } }, claims: [], policy }), null);
+  assert.equal(approvalEvidence({ event: 'issues', payload: labeledPayload('needs-spec'), claims: [], policy }), null);
 });
