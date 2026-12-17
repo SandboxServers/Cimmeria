@@ -70,7 +70,7 @@ test('a marker comment by fixture-outsider does not suppress the comment', async
 // FR-33.4 (C20): labels first, the comment last, and the own claim completed by a PATCH of its comment.
 const claimed = { ...subject, approval: { inputHash: 'abc123' }, claim: { id: 1000, attempt: 1 } };
 
-test('N4 publication order: labels before the completion marker', async () => {
+test('N4 converge sends labels, then completes the claim by PATCH (FR-33.4)', async () => {
   const fake = createFakeGitHub({ issues: { 12: { labels: ['factory:opt-in', 'kind:chore'], comments: [] } } });
   await fake.req('POST', '/repos/{repo}/issues/12/comments', { body: 'Factory execution claimed.' });
   const plan = [{ op: 'comment', issue: 12, body: 'Triage' }, { op: 'removeLabel', issue: 12, label: 'kind:chore' }, { op: 'addLabels', issue: 12, labels: ['kind:bug'] }];
