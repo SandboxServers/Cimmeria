@@ -39,6 +39,9 @@ test('rejection fixtures: one per row, 22 in all', () => {
   assert.equal(files.length, 22);
 });
 
+// Live reads each row makes: the pause row reads once, the label refusal reads nothing (C18).
+const READS = { 'paused-variable': 1, 'unsupported_route-label': 0 };
+
 for (const file of files) {
   const name = file.replace(/\.json$/, '');
   test(`rejection fixture ${name}`, async () => {
@@ -47,13 +50,19 @@ for (const file of files) {
     assert.deepEqual(codesOf(trace), fixture.expect.rejections, `${name}: rejections`);
     if (fixture.expect.dropped) assert.deepEqual(droppedOf(trace), fixture.expect.dropped, `${name}: dropped`);
     assert.equal(trace.summary.forwarded, fixture.expect.writes, `${name}: forwarded writes`);
+    if (name in READS) assert.equal(trace.summary.reads, READS[name], `${name}: reads`);
   });
 }
 
 test('rejection fixtures: gate rows forward the claim comment and its withheld PATCH only', async () => {
   for (const name of ['op_not_allowed', 'label_not_allowed']) {
-    const trace = await runTrace(load(`${name}.json`));
+    let fake;
+    const trace = await runTrace(load(`${name}.json`), { onFake: (f) => { fake = f; } });
     assert.deepEqual(opsOf(trace), ['comment', 'updateComment'], name);
+    const last = fake.log.writes.at(-1);
+    assert.equal(last.method, 'PATCH', name);
+    assert.match(last.body.body, /^Factory execution withheld: LABEL_NOT_ALLOWED\./, name);
+    assert.match(last.body.body, /state=withheld -->$/, name);
   }
 });
 
