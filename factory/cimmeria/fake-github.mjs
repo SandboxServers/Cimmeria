@@ -147,7 +147,16 @@ export function createFakeGitHub(input = {}) {
     if (state.rateLimited) throw new Error(`${verb} ${path} -> 403: API rate limit exceeded`);
     if (verb === 'GET' || verb === 'HEAD') {
       log.reads.push(`${verb} ${path}`);
-      return get(path);
+      // FR-45: a list GET with `per_page` and `page` returns that slice; `rateLimitOnPage` refuses one page of a list.
+      const q = new URLSearchParams(path.split('?')[1] ?? '');
+      if (state.rateLimitOnPage !== undefined && q.get('page') === String(state.rateLimitOnPage)) {
+        throw new Error(`${verb} ${path} -> 403: API rate limit exceeded`);
+      }
+      const all = get(path);
+      if (!Array.isArray(all) || !q.has('per_page') || !q.has('page')) return all;
+      const size = Number(q.get('per_page')) || 30;
+      const start = (Number(q.get('page')) - 1) * size;
+      return all.slice(start, start + size);
     }
     const p = bare(path);
     const op = opOf(verb, path);
