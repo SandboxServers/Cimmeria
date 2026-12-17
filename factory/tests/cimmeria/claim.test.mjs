@@ -1,0 +1,85 @@
+// FR-33.3 (C20): the claim marker round-trips, the owner is the lowest unexpired claimed or recovering id, and every
+// derived state of § C20 holds with FACTORY_NOW fixed.
+import { test, afterEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { formatClaim, parseClaim, claimsIn, deriveState, blocksAdmission, expiry } from '../../cimmeria/claim.mjs';
+
+const policy = JSON.parse(readFileSync(fileURLToPath(new URL('../../cimmeria/policy.json', import.meta.url)), 'utf8'));
+const BOT = 'cimmeria-factory[bot]';
+const AT = '2026-06-01T10:00:00.000Z';
+const EXP = expiry(AT, policy);
+const LATER = '2026-06-01T10:30:00.000Z';   // inside the TTL
+const AFTER = '2026-06-01T11:30:01.000Z';   // past the TTL
+const GEN = 'gen-7';
+
+afterEach(() => { delete process.env.FACTORY_NOW; });
+
+const fields = (state, extra = {}) => ({ gen: GEN, agent: 'triage', attempt: 1, run: 'local', at: AT, exp: EXP, input: '0123456789abcdef', state, ...extra });
+const comment = (id, body, login = BOT) => ({ id, user: { login, type: 'Bot' }, body });
+
+test('claim marker round-trips through format and parse', () => {
+  const line = formatClaim(fields('claimed'));
+  assert.match(line, /^<!-- cimmeria-factory:claim v=1 gen=gen-7 agent=triage attempt=1 /);
+  const back = parseClaim(`Working on it.\n${line}`);
+  assert.equal(back.gen, GEN);
+  assert.equal(back.attempt, 1);
+  assert.equal(back.state, 'claimed');
+  assert.equal(back.input, '0123456789abcdef');
+  assert.equal(parseClaim('no marker here'), null);
+});
+
+test('the TTL is policy claim.ttlMinutes after the claim time', () => {
+  assert.equal(policy.claim.ttlMinutes, 60);
+  assert.equal(EXP, '2026-06-01T11:00:00.000Z');
+});
+
+test('claimsIn keeps only the bot claims of this generation and agent, lowest id first', () => {
+  const comments = [
+    comment(12, formatClaim(fields('claimed'))),
+    comment(10, formatClaim(fields('claimed'))),
+    comment(11, formatClaim(fields('claimed')), 'someone-else'),
+    comment(13, formatClaim(fields('claimed', { gen: 'other' }))),
+    comment(14, formatClaim(fields('claimed', { agent: 'run' }))),
+  ];
+  assert.deepEqual(claimsIn(comments, BOT, GEN, 'triage').map((c) => c.id), [10, 12]);
+  assert.deepEqual(claimsIn(comments, null, GEN, 'triage'), []);
+});
+
+test('the owner is the lowest unexpired claimed or recovering id', () => {
+  process.env.FACTORY_NOW = LATER;
+  const claims = claimsIn([comment(11, formatClaim(fields('claimed'))), comment(10, formatClaim(fields('claimed')))], BOT, GEN, 'triage');
+  assert.deepEqual(deriveState(claims), { state: 'Running', owner: 10 });
+  const expiredFirst = [{ id: 5, state: 'claimed', exp: '2026-06-01T09:00:00.000Z' }, { id: 9, state: 'claimed', exp: EXP }];
+  assert.deepEqual(deriveState(expiredFirst, { at: Date.parse(LATER) }), { state: 'Running', owner: 9 });
+});
+
+test('derived states: Approved, Running, Publishing, Interrupted, Completed, Revoked', () => {
+  const at = Date.parse(LATER);
+  assert.equal(deriveState([], { at }).state, 'Approved');
+  assert.equal(deriveState([{ id: 1, state: 'claimed', exp: EXP }], { at }).state, 'Running');
+  assert.equal(deriveState([{ id: 1, state: 'recovering', exp: EXP }], { at }).state, 'Publishing');
+  assert.equal(deriveState([{ id: 1, state: 'claimed', exp: EXP }], { at: Date.parse(AFTER) }).state, 'Interrupted');
+  assert.equal(deriveState([{ id: 1, state: 'completed', exp: EXP }], { at: Date.parse(AFTER) }).state, 'Completed');
+  assert.equal(deriveState([{ id: 1, state: 'claimed', exp: EXP }], { at, current: false }).state, 'Revoked');
+  assert.equal(deriveState([{ id: 1, state: 'withheld', exp: EXP }], { at }).state, 'Approved');
+  assert.equal(deriveState([{ id: 1, state: 'superseded', exp: EXP }], { at }).state, 'Approved');
+});
+
+test('FACTORY_NOW drives the expiry check when no argument is given', () => {
+  const claims = [{ id: 1, state: 'claimed', exp: EXP }];
+  process.env.FACTORY_NOW = LATER;
+  assert.equal(deriveState(claims).state, 'Running');
+  process.env.FACTORY_NOW = AFTER;
+  assert.equal(deriveState(claims).state, 'Interrupted');
+});
+
+test('admission is blocked by a completed claim or an unexpired live one, not by an expired one', () => {
+  const at = Date.parse(LATER);
+  assert.equal(blocksAdmission([{ id: 1, state: 'completed', exp: EXP }], at), true);
+  assert.equal(blocksAdmission([{ id: 1, state: 'claimed', exp: EXP }], at), true);
+  assert.equal(blocksAdmission([{ id: 1, state: 'recovering', exp: EXP }], at), true);
+  assert.equal(blocksAdmission([{ id: 1, state: 'claimed', exp: EXP }], Date.parse(AFTER)), false);
+  assert.equal(blocksAdmission([{ id: 1, state: 'withheld', exp: EXP }], at), false);
+});

@@ -2,6 +2,7 @@
   "paused": false,
   "optInLabel": "factory:opt-in",
   "approverRoles": ["admin", "maintain"],
+  "claim": { "ttlMinutes": 60 },
   "triage": {
     "events": { "issues": ["opened", "labeled", "reopened", "edited"] },
     "ops": ["comment", "addLabels", "removeLabel"],

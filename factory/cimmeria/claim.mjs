@@ -1,0 +1,73 @@
+// Execution claim (C20, FR-33.3): one bot comment per approval generation and agent, written by route after the
+// gate. The oldest unexpired claimed or recovering claim owns the generation; a losing run stops before the model.
+// The marker, the derived state and the owner are pure; only listClaims reads GitHub.
+
+const PREFIX = '<!-- cimmeria-factory:claim ';
+const LIVE = new Set(['claimed', 'recovering']);
+const MARKER = /<!-- cimmeria-factory:claim ([^>]*?) -->/;
+
+/** Time for the claim rules: FACTORY_NOW (ISO, tests only) or the clock. */
+export function now() {
+  const fixed = process.env.FACTORY_NOW;
+  return fixed ? Date.parse(fixed) : Date.now();
+}
+
+/** The claim marker line for `fields` ({ gen, agent, attempt, run, at, exp, input, state }). */
+export function formatClaim(fields) {
+  const order = ['gen', 'agent', 'attempt', 'run', 'at', 'exp', 'input', 'state'];
+  return `${PREFIX}v=1 ${order.map((k) => `${k}=${fields[k]}`).join(' ')} -->`;
+}
+
+/** parseClaim: the fields of a claim marker in `body` (numbers for attempt), or null when there is none. */
+export function parseClaim(body) {
+  const m = MARKER.exec(String(body ?? ''));
+  if (!m) return null;
+  const f = Object.fromEntries(m[1].split(' ').map((kv) => kv.split(/=(.*)/s).slice(0, 2)));
+  if (f.v !== '1') return null;
+  return { ...f, attempt: Number(f.attempt) };
+}
+
+/** expiry: the ISO time `ttlMinutes` after `at` (policy.json claim.ttlMinutes, D-FR29). */
+export function expiry(at, policy) {
+  return new Date(Date.parse(at) + policy.claim.ttlMinutes * 60000).toISOString();
+}
+
+/**
+ * claimsIn: the parsed claims in `comments` that `botLogin` wrote for `generation` and `agent`, lowest comment id
+ * first. Each carries `id` (the comment id) and its marker fields.
+ */
+export function claimsIn(comments, botLogin, generation, agent) {
+  if (!botLogin) return [];
+  return comments
+    .filter((c) => String(c.user?.login ?? '').toLowerCase() === botLogin.toLowerCase())
+    .map((c) => ({ id: c.id, ...parseClaim(c.body) }))
+    .filter((c) => c.gen === String(generation) && c.agent === agent)
+    .sort((a, b) => a.id - b.id);
+}
+
+/** listClaims: claimsIn over the issue's comments (one GET). */
+export async function listClaims(gh, number, policy, generation, agent) {
+  const comments = await gh.paged(`/repos/{repo}/issues/${number}/comments`);
+  return claimsIn(comments, policy.botLogin, generation, agent);
+}
+
+/**
+ * deriveState: the execution state of a generation from its claims (C20). Revoked when the generation is no longer
+ * current; Completed when a claim completed; Running (claimed) or Publishing (recovering) while the oldest unexpired
+ * live claim is unexpired, which is also the owner; Interrupted when live claims exist but all expired; else Approved.
+ * withheld and superseded claims are terminal and own nothing.
+ */
+export function deriveState(claims, { current = true, at = now() } = {}) {
+  if (!current) return { state: 'Revoked', owner: null };
+  if (claims.some((c) => c.state === 'completed')) return { state: 'Completed', owner: null };
+  const live = claims.filter((c) => LIVE.has(c.state));
+  const owner = live.find((c) => Date.parse(c.exp) > at) ?? null;
+  if (owner) return { state: owner.state === 'recovering' ? 'Publishing' : 'Running', owner: owner.id };
+  if (live.length) return { state: 'Interrupted', owner: null };
+  return { state: 'Approved', owner: null };
+}
+
+/** blocksAdmission: true when a completed claim, or an unexpired claimed or recovering one, is already present. */
+export function blocksAdmission(claims, at = now()) {
+  return claims.some((c) => c.state === 'completed' || (LIVE.has(c.state) && Date.parse(c.exp) > at));
+}

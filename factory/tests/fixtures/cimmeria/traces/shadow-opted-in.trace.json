@@ -9,7 +9,7 @@
       "subject": {
         "approval": {
           "inputHash": "9ed2d2e1607889b0",
-          "policyVersion": "91eb6b52bcd88998",
+          "policyVersion": "daff912b453afe09",
           "scope": {
             "addable": [
               "kind:bug",

@@ -7,6 +7,7 @@ import { approvalState, routeInput, triagedSince } from './lifecycle.mjs';
 import { checkChange, fileEntries } from './paths.mjs';
 import { approvalRecord } from './approval.mjs';
 import { pauseVerdict } from './pause.mjs';
+import { claimsIn, blocksAdmission } from './claim.mjs';
 
 // readFileSync, not a JSON import attribute: the attribute form is not stable on every Node we run.
 const POLICY_JSON = JSON.parse(readFileSync(new URL('./policy.json', import.meta.url), 'utf8'));
@@ -134,14 +135,19 @@ export async function admit({ event, payload }, policy, gh) {
     return no('UNAUTHORIZED_APPROVAL', 'opt-in label was not applied by an approver');
   }
   // Step 7b: this generation was already triaged, so a repeat delivery must not wake triage again.
+  // C20: a completed or unexpired execution claim for this generation is a duplicate too (FR-33.3).
   let triaged;
+  let claims;
   try {
-    triaged = await triagedSince(gh, state.issue.number, policy, state.generation.createdAt);
+    const comments = policy.botLogin ? await gh.paged(`/repos/{repo}/issues/${state.issue.number}/comments`) : [];
+    triaged = await triagedSince(gh, state.issue.number, policy, state.generation.createdAt, comments);
+    claims = claimsIn(comments, policy.botLogin, state.generation.id, 'triage');
   } catch (e) {
     console.error(`factory approval unreadable: ${e.message}`);
     return no('UNAUTHORIZED_APPROVAL', 'approval unreadable');
   }
   if (triaged) return no('DUPLICATE_EVENT', 'this approval generation was already triaged');
+  if (blocksAdmission(claims)) return no('DUPLICATE_EVENT', 'an execution claim already owns this approval generation');
   if (event === 'issues' && payload.action === 'edited' && payload.changes?.body) {
     return no('STALE_APPROVAL', 'body edited after approval');
   }
