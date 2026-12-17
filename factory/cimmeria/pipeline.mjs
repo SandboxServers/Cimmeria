@@ -35,13 +35,27 @@ async function approvalRead(gh, subject, policy) {
 function approvalVerdict(subject, policy, { state, error, approverHolds }, write) {
   if (error) return reject('STALE_APPROVAL', `approval unreadable: ${String(error?.message).split('\n')[0]}`);
   if (!state.labelPresent) return reject('NOT_OPTED_IN', `issue lacks ${policy.optInLabel}`);
+  // The subject's own claim PATCH (FR-33.3, C20) is outside the approved plan scope: the guard checked its comment id.
+  const ownClaim = write?.op === 'updateComment' && Number.isInteger(subject.claim?.id) && String(write.path).endsWith(`/issues/comments/${subject.claim.id}`);
   const refused = checkApproval(subject.approval, {
     issue: state.issue, generation: subject.generation?.id, current: state.generation?.id, policy, approverHolds,
-  }, write);
+  }, ownClaim ? null : write);
   if (refused) return refused;
   const labels = (state.issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name));
   if (labels.includes(HALTED_LABEL)) return reject('PAUSED', `issue carries ${HALTED_LABEL}`);
   return null;
+}
+
+// Approval reads admission already made, by the subject object they were made for (FR-33.3, C18).
+const seeded = new WeakMap();
+
+/**
+ * seedApproval(subject, read): hand admission's approval read ({ state, approverHolds }) to the live check of the same
+ * subject object, so the route's claim write costs no approval re-read. A different subject object (a copy with a claim
+ * stamped, a later operation) is not seeded and reads fresh.
+ */
+export function seedApproval(subject, read) {
+  seeded.set(subject, read);
 }
 
 /**
@@ -50,7 +64,7 @@ function approvalVerdict(subject, policy, { state, error, approverHolds }, write
  * snapshot() returns the issue that read found, or null for a non-issue subject or an unreadable one.
  */
 export function liveCheck(gh, subject, policy) {
-  let pending = null;
+  let pending = seeded.has(subject) ? Promise.resolve(seeded.get(subject)) : null;
   const approval = () => {
     if (subject?.type !== 'issue') return null;
     pending ??= approvalRead(gh, subject, policy);

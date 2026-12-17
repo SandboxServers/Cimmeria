@@ -75,12 +75,15 @@ export function guard(gh, policy, { subject = null, onWrite = () => {}, live = n
     // triage and pilot: a paused factory writes nothing (FR-31, C5a), then the allow-list, the subject, the labels.
     if (policy.paused) throw deny('PAUSED', `${method} ${path} refused: the factory is paused`);
     const ops = mode === 'pilot' ? (policy.pilot?.ops ?? []) : (policy.triage?.ops ?? []);
-    if (!ops.includes(op)) throw deny('OP_NOT_ALLOWED', `op ${op} is not allowed in ${mode} mode`);
     const hit = find(method, path);
-    if (hit?.subject) {
-      const n = Number(hit.pattern.exec(strip(path))[1]);
+    // C20 (FR-33.3): in triage the only comment edit is the subject's own execution claim, by comment id.
+    const n = hit ? Number(hit.pattern.exec(strip(path))?.[1]) : NaN;
+    const claimPatch = mode === 'triage' && op === 'updateComment' && Number.isInteger(subject?.claim?.id) && n === subject.claim.id;
+    if (!ops.includes(op) && !claimPatch) throw deny('OP_NOT_ALLOWED', `op ${op} is not allowed in ${mode} mode`);
+    // A claim PATCH is checked by comment id above, so the subject number checks below skip it.
+    if (!claimPatch && hit?.subject) {
       if (!subject || n !== subject.number) throw deny('OP_NOT_ALLOWED', `${op} targets #${n}, not the subject`);
-    } else if (!hit?.subject && ['comment', 'addLabels', 'removeLabel'].includes(op)) {
+    } else if (!claimPatch && !hit?.subject && ['comment', 'addLabels', 'removeLabel'].includes(op)) {
       throw deny('OP_NOT_ALLOWED', `${op} has no subject number`);
     }
     // addLabels takes a raw array or { labels: [...] } only; any other shape would carry an unchecked label.

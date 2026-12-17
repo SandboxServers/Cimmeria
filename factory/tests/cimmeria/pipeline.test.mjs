@@ -30,47 +30,47 @@ const DIR = fileURLToPath(new URL('../fixtures/cimmeria/publish', import.meta.ur
 const load = (name) => JSON.parse(readFileSync(join(DIR, `${name}.json`), 'utf8'));
 const stepsNamed = (run, name) => run.steps.filter((s) => s.step === name);
 
-test('a pause set after the route refuses every write (PAUSED, forwarded 0)', async () => {
+test('a pause set after the route refuses every write (PAUSED, forwarded 1: the claim only)', async () => {
   const t = await runTrace(load('publish-paused-after-route'));
   const [apply] = stepsNamed(t.runs[0], 'apply');
   assert.equal(apply.error.code, 'PAUSED');
   assert.match(apply.error.reason, /FACTORY_PAUSED/);
   assert.equal(apply.writes.length, 0);
-  assert.equal(t.summary.forwarded, 0);
+  assert.equal(t.summary.forwarded, 1, 'only the route claim was forwarded (FR-33.3)');
 });
 
-test('an opt-in removed after the route refuses every write (NOT_OPTED_IN, forwarded 0)', async () => {
+test('an opt-in removed after the route refuses every write (NOT_OPTED_IN, forwarded 1: the claim only)', async () => {
   const t = await runTrace(load('publish-optin-removed'));
   const [apply] = stepsNamed(t.runs[0], 'apply');
   assert.equal(apply.error.code, 'NOT_OPTED_IN');
   assert.equal(apply.writes.length, 0);
-  assert.equal(t.summary.forwarded, 0);
+  assert.equal(t.summary.forwarded, 1, 'only the route claim was forwarded (FR-33.3)');
 });
 
-test('an opt-in removed and added again refuses every write (STALE_APPROVAL, forwarded 0)', async () => {
+test('an opt-in removed and added again refuses every write (STALE_APPROVAL, forwarded 1: the claim only)', async () => {
   const t = await runTrace(load('publish-regenerated'));
   const [apply] = stepsNamed(t.runs[0], 'apply');
   assert.equal(apply.error.code, 'STALE_APPROVAL');
   assert.equal(apply.writes.length, 0);
-  assert.equal(t.summary.forwarded, 0);
+  assert.equal(t.summary.forwarded, 1, 'only the route claim was forwarded (FR-33.3)');
 });
 
-test('an unreadable pause variable fails closed (PAUSED, pause state unreadable, forwarded 0)', async () => {
+test('an unreadable pause variable fails closed (PAUSED, pause state unreadable, forwarded 1: the claim only)', async () => {
   const t = await runTrace(load('publish-pause-unreadable'));
   const [apply] = stepsNamed(t.runs[0], 'apply');
   assert.equal(apply.error.code, 'PAUSED');
   assert.equal(apply.error.reason, 'pause state unreadable');
-  assert.equal(t.summary.forwarded, 0);
+  assert.equal(t.summary.forwarded, 1, 'only the route claim was forwarded (FR-33.3)');
 });
 
-test('a paused factory refuses the zero-write replay too (forwarded 0)', async () => {
+test('a paused factory refuses the zero-write replay too (forwarded 1: the claim only)', async () => {
   const t = await runTrace(load('replay'));
   const [apply] = stepsNamed(t.runs[0], 'apply');
   const [replay] = stepsNamed(t.runs[0], 'replay');
   assert.equal(apply.error.code, 'PAUSED');
   assert.equal(replay.error.code, 'PAUSED');
   assert.equal(replay.writes.length, 0);
-  assert.equal(t.summary.forwarded, 0);
+  assert.equal(t.summary.forwarded, 1, 'only the route claim was forwarded (FR-33.3)');
 });
 
 test('a failed write is recorded, and the replay re-plans and sends its writes past the live check', async () => {

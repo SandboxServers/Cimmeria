@@ -17,6 +17,7 @@ import { liveCheck, preModelCheck } from '../../cimmeria/pipeline.mjs';
 import { guard } from '../../cimmeria/guard.mjs';
 import { postStarts } from '../../cimmeria/start-gate.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
+import { formatClaim, parseClaim } from '../../cimmeria/claim.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const FIX = join(ROOT, 'factory/tests/fixtures/cimmeria');
@@ -156,7 +157,7 @@ test('N5 body changed after routing: STALE_APPROVAL at publication', async () =>
   assert.equal(apply.error.code, 'STALE_APPROVAL');
   assert.match(apply.error.reason, /issue changed since approval/);
   assert.equal(apply.writes.length, 0, 'an edited body publishes nothing');
-  assert.equal(t.summary.forwarded, 0);
+  assert.equal(t.summary.forwarded, 1, 'only the route claim is forwarded, no plan effect (FR-33.3)');
 });
 
 test('N5 closed after routing: STALE_APPROVAL at publication', async () => {
@@ -166,7 +167,7 @@ test('N5 closed after routing: STALE_APPROVAL at publication', async () => {
   assert.equal(apply.error.code, 'STALE_APPROVAL');
   assert.match(apply.error.reason, /issue is closed/);
   assert.equal(apply.writes.length, 0, 'a closed issue publishes nothing');
-  assert.equal(t.summary.forwarded, 0);
+  assert.equal(t.summary.forwarded, 1, 'only the route claim is forwarded, no plan effect (FR-33.3)');
 });
 
 test('N5 approver lost the role: UNAUTHORIZED_APPROVAL at publication', async () => {
@@ -175,7 +176,7 @@ test('N5 approver lost the role: UNAUTHORIZED_APPROVAL at publication', async ()
   console.log(`N5 approver demoted forwarded=${t.summary.forwarded} apply_writes=${apply.writes.length}`);
   assert.equal(apply.error.code, 'UNAUTHORIZED_APPROVAL');
   assert.equal(apply.writes.length, 0, 'a demoted approver publishes nothing');
-  assert.equal(t.summary.forwarded, 0);
+  assert.equal(t.summary.forwarded, 1, 'only the route claim is forwarded, no plan effect (FR-33.3)');
 });
 
 test('N5 policy changed after approval: STALE_APPROVAL', () => {
@@ -352,4 +353,69 @@ test('preModelCheck: at most 4 reads, 0 writes, and the verdicts', async () => {
   fake.state.variables = {};
   fake.state.rateLimited = true;
   await assert.rejects(preModelCheck(fake, subject, policy), /rate limit/);
+});
+
+// FR-33.3 (N3, C20): one execution claim per approval generation. Route posts it, admission refuses a generation that a
+// completed or unexpired claim already owns, and a run proceeds to the model only while it owns the claim.
+
+const claimComment = (id, gen, state, exp) => ({
+  id, user: { login: BOT, type: 'Bot' },
+  body: formatClaim({ gen, agent: 'triage', attempt: 1, run: 'local', at: '2026-01-01T00:00:00.000Z', exp, input: '0123456789abcdef', state }),
+});
+const FUTURE = '2999-01-01T00:00:00.000Z';
+const PAST = '2020-01-01T00:00:00.000Z';
+/** The approval generation id of the fixture issue, read as admission reads it. */
+async function generationId() {
+  const policy = loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT });
+  return (await approvalState(createFakeGitHub(freshState()), 12, policy)).generation.id;
+}
+
+test('N3 route posts one claim for the generation and stamps it on the wake', async () => {
+  const s = await session(freshState());
+  try {
+    await s.route();
+    const claims = s.fake.state.issues['12'].comments.filter((c) => parseClaim(c.body));
+    assert.equal(claims.length, 1, 'exactly one claim comment');
+    const f = parseClaim(claims[0].body);
+    assert.equal(f.state, 'claimed');
+    assert.equal(f.agent, 'triage');
+    assert.deepEqual(s.wake[0].subject.claim, { id: claims[0].id, attempt: 1 });
+    assert.equal(String(s.wake[0].subject.generation.id), f.gen);
+  } finally { await s.close(); }
+});
+
+test('N3 completed claim gives DUPLICATE_EVENT', async () => {
+  const gen = await generationId();
+  const f = await flow(freshState((st) => { st.issues['12'].comments.push(claimComment(10, gen, 'completed', FUTURE)); }));
+  assert.equal(f.routed.rejected, 'DUPLICATE_EVENT');
+  assert.equal(f.writes, 0);
+});
+
+test('N3 expired claim without completion is interrupted, not duplicate', async () => {
+  const gen = await generationId();
+  const f = await flow(freshState((st) => { st.issues['12'].comments.push(claimComment(10, gen, 'claimed', PAST)); }));
+  assert.equal(f.routed.rejected, undefined);
+  assert.equal(JSON.parse(f.routed.wake).length, 1);
+});
+
+test('N3 two deliveries before the first result: one claim owns, one model call', async () => {
+  const s = await session(freshState());
+  try {
+    await s.route();
+    const base = s.wake[0];
+    const gen = base.subject.generation.id;
+    const issue = s.fake.state.issues['12'];
+    // Two deliveries of one approval, each holding its own claim: the oldest unexpired id owns the generation.
+    issue.comments = issue.comments.filter((c) => !parseClaim(c.body));
+    issue.comments.push(claimComment(10, gen, 'claimed', FUTURE), claimComment(11, gen, 'claimed', FUTURE));
+    s.wake = [{ ...base, subject: { ...base.subject, claim: { id: 10, attempt: 1 } } }];
+    const owner = await s.run();
+    s.wake = [{ ...base, subject: { ...base.subject, claim: { id: 11, attempt: 1 } } }];
+    const loser = await s.run();
+    assert.equal(owner.models, 1, 'the owner reaches the model');
+    assert.equal(loser.models, 1, 'the stub log is shared: the loser added no claude line');
+    assert.equal(loser.stop, 'deferred: claim 11 lost to 10');
+    assert.equal(parseClaim(issue.comments.find((c) => c.id === 11).body).state, 'superseded');
+    assert.equal(parseClaim(issue.comments.find((c) => c.id === 10).body).state, 'claimed', 'the owner claim is untouched');
+  } finally { await s.close(); }
 });

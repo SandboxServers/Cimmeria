@@ -40,11 +40,12 @@ for (const f of fixtures) {
 }
 
 test('triage sends its writes and shadow sends none', async () => {
-  const sent = async (f) => (await runTrace(JSON.parse(readFileSync(join(DIR, f), 'utf8')))).steps.find((s) => s.step === 'apply').writes.map((w) => w.sent);
+  // The route claim write counts with the apply writes (FR-33.3).
+  const sent = async (f) => { const t = await runTrace(JSON.parse(readFileSync(join(DIR, f), 'utf8'))); return [...t.steps.find((s) => s.step === 'route').claim.writes, ...t.steps.find((s) => s.step === 'apply').writes].map((w) => w.sent); };
   const triage = await sent('triage-opted-in.json');
   const shadow = await sent('shadow-opted-in.json');
   const expected = JSON.parse(readFileSync(join(DIR, 'triage-opted-in.json'), 'utf8')).expect.writes;
-  assert.equal(expected, 2);
+  assert.equal(expected, 3);
   assert.equal(triage.length, expected);
   assert.ok(triage.every(Boolean));
   assert.equal(shadow.length, triage.length);
@@ -199,7 +200,8 @@ test('triage route wakes triage and posts no start comment', async () => {
   assert.equal(wake[0].agent, 'triage');
   assert.equal(r.out.count, '1');
   assert.equal(wake[0].start, undefined);
-  assert.deepEqual(r.fake.log.writes, []);
+  assert.equal(r.fake.log.writes.length, 1, 'only the claim comment (FR-33.3)');
+  assert.match(r.fake.log.writes[0].body.body, /cimmeria-factory:claim/);
 });
 
 test('route admits the opt-in labeled event as an opened issue and wakes triage once (C9 wiring)', async () => {
@@ -246,5 +248,5 @@ test('C7a: replayApply adds a replay step after the apply step', async () => {
 
 test('C7a: the summary counts attempted, forwarded and effective writes', async () => {
   const out = await runTrace(JSON.parse(readFileSync(join(DIR, 'triage-opted-in.json'), 'utf8')));
-  assert.deepEqual([out.summary.attempted, out.summary.forwarded, out.summary.effective], [2, 2, 2]);
+  assert.deepEqual([out.summary.attempted, out.summary.forwarded, out.summary.effective], [3, 3, 3]);
 });

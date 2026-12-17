@@ -8,7 +8,8 @@ import { guard } from './guard.mjs';
 import { createFakeGitHub, applyMutation } from './fake-github.mjs';
 import { route } from '../lib/routes.mjs';
 import { planEffects } from '../lib/effects.mjs';
-import { publishEffects, operationCheck, triageKind } from './pipeline.mjs';
+import { publishEffects, operationCheck, triageKind, seedApproval } from './pipeline.mjs';
+import { postClaim } from './claim.mjs';
 import { acceptResult } from '../commands/run.mjs';
 
 const MANIFEST = JSON.parse(readFileSync(new URL('../upstream/manifest.json', import.meta.url), 'utf8'));
@@ -63,9 +64,27 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
     steps.push({ step: 'admit', ok: false, rejection: reject(adm.rejection) });
     return done();
   }
-  const subject = adm.subject;
+  let subject = adm.subject;
   steps.push({ step: 'admit', ok: true, subject });
 
+  // One guarded, counted client per operation: the live check is memoised per client and subject (C18).
+  const guardedClient = (writes) => {
+    const live = (w) => operationCheck(counted, fake, subject, policy)(w);
+    const gh = guard(fake, policy, { subject, live, onWrite: ({ method, path, op, sent }) => writes.push({ method, path, op, sent }) });
+    const counted = {
+      ...gh,
+      req: (method, path, body) => {
+        if (!['GET', 'HEAD'].includes(String(method).toUpperCase())) counter.attempted += 1;
+        return gh.req(method, path, body);
+      },
+      upload: (...args) => { counter.attempted += 1; return gh.upload(...args); },
+      gql: (query, variables) => {
+        if (/\b(?:mutation|subscription)\b/.test(String(query))) counter.attempted += 1;
+        return gh.gql(query, variables);
+      },
+    };
+    return counted;
+  };
   // The donor decides who wakes; the policy then filters that list, as the CLI entry does.
   const decision = route(adm.input.event, adm.input.payload, {});
   const filtered = filterWake(decision.wake ?? [], policy);
@@ -74,6 +93,21 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
     rejected: filtered.rejected.map((r) => ({ agent: r.wake.agent, ...reject(r.rejection) })),
   });
   summary.wakes = filtered.kept.length;
+  // C20 (FR-33.3): the claim is the route's one write, after the gate. In shadow the guard returns its synthetic id 0.
+  if (filtered.kept.length && subject.generation && subject.approval) {
+    const claimWrites = [];
+    if (adm.read) seedApproval(subject, adm.read);
+    let claim;
+    try {
+      claim = await postClaim(guardedClient(claimWrites), { subject, agent: filtered.kept[0].agent, policy });
+    } catch (e) {
+      if (!e.rejection) throw e;
+      steps.at(-1).claim = { error: reject(e.rejection), writes: claimWrites };
+      return done();
+    }
+    subject = { ...subject, claim };
+    steps.at(-1).claim = { id: claim.id, writes: claimWrites };
+  }
   for (const m of ev.mutate ?? []) applyMutation(state, m);
   const wake = filtered.kept[0];
   if (!wake || ev.result == null) return done();
@@ -102,21 +136,7 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
       steps.push({ step: 'plan', effects: effects.map((e) => ({ op: e.op })) }, { step: 'gate', ...gateStep });
     }
     const writes = [];
-    // One live check per publication, as ghClient makes one per subject (C18); `counted` is the client it is keyed by.
-    const live = (w) => operationCheck(counted, fake, subject, policy)(w);
-    const gh = guard(fake, policy, { subject, live, onWrite: ({ method, path, op, sent }) => writes.push({ method, path, op, sent }) });
-    const counted = {
-      ...gh,
-      req: (method, path, body) => {
-        if (!['GET', 'HEAD'].includes(String(method).toUpperCase())) counter.attempted += 1;
-        return gh.req(method, path, body);
-      },
-      upload: (...args) => { counter.attempted += 1; return gh.upload(...args); },
-      gql: (query, variables) => {
-        if (/\b(?:mutation|subscription)\b/.test(String(query))) counter.attempted += 1;
-        return gh.gql(query, variables);
-      },
-    };
+    const counted = guardedClient(writes);
     const name = replay ? 'replay' : 'apply';
     try {
       await publishEffects(counted, effects, { subject, policy, existingTexts, agent: wake.agent, kind: triageKind(wake.agent, result) });

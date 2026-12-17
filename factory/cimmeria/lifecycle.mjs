@@ -27,10 +27,11 @@ export async function approvalState(gh, number, policy) {
 /**
  * triagedSince: true when a comment by the factory bot carries a triage hop marker created at or after
  * `since` (an approval generation that is already triaged). With no botLogin configured nothing matches.
+ * `known` is the issue's comments when the caller already read them (one GET per operation, C18).
  */
-export async function triagedSince(gh, number, policy, since) {
+export async function triagedSince(gh, number, policy, since, known = null) {
   if (!policy.botLogin) return false;
-  const comments = await gh.paged(`/repos/{repo}/issues/${number}/comments`);
+  const comments = known ?? await gh.paged(`/repos/{repo}/issues/${number}/comments`);
   const from = Date.parse(since);
   return comments.some((c) => String(c.user?.login ?? '').toLowerCase() === policy.botLogin.toLowerCase()
     && String(c.body ?? '').includes(HOP_MARKER) && /\bagent=triage(?![\w-])/.test(String(c.body ?? ''))

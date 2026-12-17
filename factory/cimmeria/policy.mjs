@@ -7,6 +7,7 @@ import { approvalState, routeInput, triagedSince } from './lifecycle.mjs';
 import { checkChange, fileEntries } from './paths.mjs';
 import { approvalRecord } from './approval.mjs';
 import { pauseVerdict } from './pause.mjs';
+import { claimsIn, blocksAdmission } from './claim.mjs';
 
 // readFileSync, not a JSON import attribute: the attribute form is not stable on every Node we run.
 const POLICY_JSON = JSON.parse(readFileSync(new URL('./policy.json', import.meta.url), 'utf8'));
@@ -56,6 +57,7 @@ export function loadPolicy(env = process.env, data = POLICY_JSON) {
     unsupportedAgents: data.unsupportedAgents ?? [],
     unsupportedDispatch: data.unsupportedDispatch ?? [],
     commands: { local: [], triage: [], pilot: [], denied: [], ...data.commands },
+    claim: { ttlMinutes: 60, ...data.claim },
     capabilities: { available: data.capabilities?.available ?? [], needs: data.capabilities?.needs ?? {} },
   };
 }
@@ -70,7 +72,7 @@ export function checkCapability(agent, policy = loadPolicy()) {
 }
 
 const labelNames = (issue) => (issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean);
-const ok = (subject, input) => ({ ok: true, subject, input });
+const ok = (subject, input, read = null) => ({ ok: true, subject, input, read });
 const no = (code, reason, extra) => ({ ok: false, rejection: reject(code, reason, extra) });
 
 function isBot(payload, policy) {
@@ -134,14 +136,19 @@ export async function admit({ event, payload }, policy, gh) {
     return no('UNAUTHORIZED_APPROVAL', 'opt-in label was not applied by an approver');
   }
   // Step 7b: this generation was already triaged, so a repeat delivery must not wake triage again.
+  // C20: a completed or unexpired execution claim for this generation is a duplicate too (FR-33.3).
   let triaged;
+  let claims;
   try {
-    triaged = await triagedSince(gh, state.issue.number, policy, state.generation.createdAt);
+    const comments = policy.botLogin ? await gh.paged(`/repos/{repo}/issues/${state.issue.number}/comments`) : [];
+    triaged = await triagedSince(gh, state.issue.number, policy, state.generation.createdAt, comments);
+    claims = claimsIn(comments, policy.botLogin, state.generation.id, 'triage');
   } catch (e) {
     console.error(`factory approval unreadable: ${e.message}`);
     return no('UNAUTHORIZED_APPROVAL', 'approval unreadable');
   }
   if (triaged) return no('DUPLICATE_EVENT', 'this approval generation was already triaged');
+  if (blocksAdmission(claims)) return no('DUPLICATE_EVENT', 'an execution claim already owns this approval generation');
   if (event === 'issues' && payload.action === 'edited' && payload.changes?.body) {
     return no('STALE_APPROVAL', 'body edited after approval');
   }
@@ -158,7 +165,7 @@ export async function admit({ event, payload }, policy, gh) {
     return no('UNSUPPORTED_KIND', `${kinds[0]} is not supported`);
   }
   const approval = approvalRecord(issue, 'triage', policy);
-  return ok({ type: 'issue', number: issue.number, generation: state.generation, approval }, routeInput({ event, payload }, state, policy));
+  return ok({ type: 'issue', number: issue.number, generation: state.generation, approval }, routeInput({ event, payload }, state, policy), { state, approverHolds: true });
 }
 
 const globRe = (g) => new RegExp(`^${g.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);

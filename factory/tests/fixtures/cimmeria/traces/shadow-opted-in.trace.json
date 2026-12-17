@@ -9,7 +9,7 @@
       "subject": {
         "approval": {
           "inputHash": "9ed2d2e1607889b0",
-          "policyVersion": "91eb6b52bcd88998",
+          "policyVersion": "daff912b453afe09",
           "scope": {
             "addable": [
               "kind:bug",
@@ -44,6 +44,17 @@
       }
     },
     {
+      "claim": {
+        "id": 0,
+        "writes": [
+          {
+            "method": "POST",
+            "op": "comment",
+            "path": "/repos/{repo}/issues/12/comments",
+            "sent": false
+          }
+        ]
+      },
       "ignore": null,
       "rejected": [],
       "step": "route",
@@ -113,7 +124,7 @@
     }
   ],
   "summary": {
-    "attempted": 2,
+    "attempted": 3,
     "effective": 0,
     "effects": 6,
     "forwarded": 0,
