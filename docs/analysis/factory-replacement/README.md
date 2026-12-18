@@ -20,7 +20,7 @@ R2 (roles and plugin), R3 (Actions wiring and the App), R4 (pilot) and R5 (expan
 | Fact | Value |
 |---|---|
 | Planning base and rollback SHA | `origin/main` 9a02a3691335915716bf019af0dd923fab144376 (the local `main` is stale; never base on it) |
-| Integration branch | `factory-replacement/fr-main` (worktree `fr-main`), at `c30f59dae` (W1 to W5d, FR-39, the campaign-review fixes, the close-out, and waves 6a and 6b with their fix passes merged; no PR, nothing on `main`). The last pushed tip is `59eead4c9`; `ops` pushes the branch, and coders never push. |
+| Integration branch | `factory-replacement/fr-main` (worktree `fr-main`), at `23e4d0e92` (W1 to W5d, FR-39, the campaign-review fixes, the close-out, waves 6a and 6b with their fix passes, and FR-51 merged; no PR, nothing on `main`). `ops` pushes the branch after each merge (the remote tip was `23e4d0e92` when FR-52 was reviewed); coders never push. |
 | Independent review | Read `b30552860` on Linux, Node 24.24.0: 1,446 tests, 1,390 pass, 56 skip, 0 fail. Every finding is reconciled in [worknotes/astra-review.md](worknotes/astra-review.md); waves 5a and 5b and the amended 5c carry them. |
 | Second independent review | Read `358ba01cd` (after FR-31). Its source file and offline probes were not supplied to the architect; the findings N1 to N6 come from the orchestrator's summary and are ruled in [worknotes/astra-review-2.md](worknotes/astra-review-2.md). At `cc07d392d` on Node 22.23.2: 1,593 tests, 1,501 pass, 92 skip, 0 fail, 0 todo (P7 closed by FR-36). Measured: 32 GitHub requests per triage at `358ba01cd`. |
 | Third independent review (merge review) | Read `59eead4c9`. Linux, Node 24.24.0: 1,739 tests, 1,660 pass, 74 skip, 5 fail (the checkpoint tests). Verdict: keep the replacement, hold the merge, one focused correctness pass. Six items and the pause-404 gate are all confirmed, plus one defect found while verifying (A1, offline runs); ruled in [worknotes/astra-review-3.md](worknotes/astra-review-3.md); wave 6 ([packets-w6.md](packets-w6.md)) carries them. Its probe script was not supplied: named native tests replace the 9 failed probes. |
@@ -160,24 +160,24 @@ Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (
 | FR-47 | 6a | Ownership at publication (L4) | rust-gameserver-dev | Integrated (merge `0b7a8503b`); the wave 6a fixes merged as `1adf5af09`, and wave 6a review pass 2 returned ship |
 | FR-49 | 6b | Deferred stops write nothing; notice key (L4) | packet-coder | Integrated (merge `9bf8ce5c9`) |
 | FR-50 | 6b | Terminal check before completion; partial-progress record (L4) | rust-gameserver-dev | Integrated (merge `3aa28a422`); the wave 6b fixes merged as `c30f59dae`, and wave 6b review pass 3 returned ship |
-| FR-51 | 6c | Two-host sign-off and the review-3 index | packet-coder | In progress (brief amended by the [fourth review](worknotes/astra-review-4.md#what-fr-51s-coder-must-be-told)) |
-| FR-52 | 6c | PR body, architecture doc, factory README and ledger | documentation-writer | BlockedDependency (FR-51); scope amended by the fourth review |
+| FR-51 | 6c | Two-host sign-off and the review-3 index | packet-coder | Integrated (merge `23e4d0e92`; tested SHA `266a4cb01`; evidence in [worknotes/signoff.md](worknotes/signoff.md)) |
+| FR-52 | 6c | PR body, architecture doc, factory README and ledger | documentation-writer | In review (`ops` records its merge SHA later); scope amended by the fourth review |
 
 **Wave delivery:** every wave integrates on `fr-main` (no per-packet PRs); the campaign ships as one PR (D-FR13, D-FR15). Wave reviews ran after FR-31 (W5a), FR-36 (W5b), FR-33.3 (W5c) and FR-25 (W5d); FR-39 then ran on the reviewed tip, and the campaign review (pass 3: ship) used the [amended brief](packets-w2-w5.md#wave-5c-and-5d-review-2-passes-rejection-cases-reference-scan-capabilities-skips-docs-12-packets); FR-26 closed the campaign. Merge orders are in that section. Wave 6 (10 packets, from the [third review](worknotes/astra-review-3.md)) also merges no-ff into `fr-main` with no PR; its order and review gates are in [packets-w6.md](packets-w6.md#waves-merge-order-and-review-gates).
 
-## Final state (2026-12-17): R1 reopened for wave 6
+## Final state (2026-12-18): wave 6 end state
 
-The merge review of `59eead4c9` reopened R1 for one offline correctness pass (wave 6). The rows below describe the tip it read; FR-51 replaces the sign-off row and FR-52 the PR body.
+The merge review of `59eead4c9` reopened R1 for one offline correctness pass (wave 6). The rows below describe the end of wave 6: FR-51 replaced the sign-off row and FR-52 refreshes the PR body.
 
 | Item | Value |
 |---|---|
-| `fr-main` tip | `59eead4c93a278b9fecea31bfb9920ed679ecfcd` (branch pushed; no PR, no merge to `main`) |
+| `fr-main` tip | `23e4d0e9202bc2607215e80e2dbf8e0326b2031f` before FR-52 merges (pushed as a branch only; remote tip `23e4d0e92` at review; no PR, no merge to `main`) |
 | Rollback SHA | `9a02a3691335915716bf019af0dd923fab144376` |
 | Campaign review | Pass 3: ship. Its fixes merged as `8a1b7aaa3` (`campaign-fix`) |
-| Sign-off run | Windows 11, Node 22.22.0 (checksum-verified), at `7634c7849`: 1,739 tests, 1,647 pass, 0 fail, 92 skip, 0 todo; evidence in [worknotes/signoff.md](worknotes/signoff.md) |
-| Not run | Linux (the 18 `HOST` cases), any live GitHub or model call, Actions wiring, the GitHub App. The pilot is disabled (`pilot.enabled` false). Activation is owner-only |
+| Sign-off run | Tested SHA `266a4cb01`, Node 22.22.0, on two hosts. Windows: 1813 tests, 1721 pass, 0 fail, 92 skip, 0 todo. Linux (WSL ext4 clone): 1813 tests, 1739 pass, 0 fail, 74 skip, 0 todo. CI Python tests: 20 and 10 pass. No skip added or removed against `7634c7849`. Evidence in [worknotes/signoff.md](worknotes/signoff.md) |
+| Not run | The hosted Linux `factory` job in `ci` (the Linux run above is WSL), any live GitHub or model call, the live ruleset, Actions wiring, the GitHub App. The pilot is disabled (`pilot.enabled` false). Activation is owner-only |
 
-**Skips by reason** (`factory/upstream/skip-registry.json`, win32; names in [worknotes/signoff-skips.md](worknotes/signoff-skips.md)). Linux expects `HOST` 0: 74 skips and 1,665 passes.
+**Skips by reason** (`factory/upstream/skip-registry.json`, win32; names in [worknotes/signoff-skips.md](worknotes/signoff-skips.md)). Linux has `HOST` 0: 74 skips and 1739 passes at the tested SHA.
 
 | Prefix | Count | Owner | Release condition |
 |---|---|---|---|
@@ -200,7 +200,7 @@ The merge review of `59eead4c9` reopened R1 for one offline correctness pass (wa
 
 **FR-22 errata, folded in.** The first trace wrote 6 donor plan writes for a fresh triage; FR-33 cut it to 2, and FR-33.3 made it 3 with the route claim POST. The 8 L4 skips (denied commands such as `republish`) have their FR-35 internal tests. The route-decision gate lives in `commands/route.mjs`. The D2 line: `route --offline` in shadow or triage always rejects `UNAUTHORIZED_APPROVAL`; use `trace --fixture` to run a route offline. The `reads=12 writes=3` guard for FR-33.4 and FR-33.5 is the W5c ruling 1 D2, a separate line. D3 ("pause stops new routes only") is superseded by FR-31.
 
-**Wave 6 progress (2026-12-18):** FR-43 to FR-50 are integrated, and the wave 6a and 6b reviews returned ship. Wave 6c is in progress: FR-51 is running, and FR-52 waits for it. The rows above still describe the `59eead4c9` tip until FR-51 replaces the sign-off row.
+**Wave 6 progress (2026-12-18):** FR-43 to FR-51 are integrated, and the wave 6a and 6b reviews returned ship. FR-52 (documentation) is in review; the wave 6c review is next.
 
 **Remaining work:** wave 6c ([packets-w6.md](packets-w6.md)), then the owner-only actions in [pr-body.md](pr-body.md#owner-only-actions-pending). The live gates from the third review are entry conditions of R2 (accepted-result-only recovery with artifact identity, digest and policy identity; an allowlisted model environment; the `readThreads` cap), R3 (the pause variable must exist, D-FR37; runner trust, D-FR21; per repository, issue and generation serialisation) and R4 (pilot ownership); the list is in [astra-review-3.md](worknotes/astra-review-3.md#live-activation-gates). The fourth review adds entry conditions E-R2-1 to E-R2-6, E-R3-1 to E-R3-7 and E-R4-1 to E-R4-3 ([astra-review-4.md § Entry conditions](worknotes/astra-review-4.md#entry-conditions)).
 
@@ -229,3 +229,4 @@ The merge review of `59eead4c9` reopened R1 for one offline correctness pass (wa
 - **Third independent review (2026-12-17).** The checkpoint tests could never pass on Linux (the capability stop was swallowed); a triage run or apply without its own live claim still ran or published; a delayed opt-in delivery minted an approval for a changed body; the completing PATCH did not re-check approval; a deferred stop's notice hid the later summary; paged reads were counted once and truncated silently. Also `run --offline` skipped every pre-model check in any mode (A1). Ruled in [astra-review-3.md](worknotes/astra-review-3.md); wave 6 fixes them offline. The pause-404 gate stays an R3 entry condition.
 - **Fourth independent review (2026-12-18).** The pre-live checklist found no code defect in the offline scope. Its findings are on paths R1 cannot reach: the model environment is a copy with 5 names deleted, not an allowlist; the result envelope is not checked for subtype or error before the schema; recovery trusts any `--result` file; triage continues without issue context; the pause treats a malformed value as not paused; and the path policy checks only the destination and drops `previous_filename`. All of these are entry conditions now. FR-51's index was short by 5 `AR3` names. Ruled in [astra-review-4.md](worknotes/astra-review-4.md).
 - **Wave 6 shared files.** `manifest.json` and the L4 hashes change in FR-43, FR-45, FR-46, FR-47, FR-49 and FR-50; `pipeline.mjs`, `converge.mjs` and `apply.mjs` in FR-47, FR-49 and FR-50; so those packets run one at a time. Only FR-50 changes the measured request counts (+3 apply reads).
+- **Follow-up (post-R1 test packet).** The index exactly-once checks (`review2-index`, `review3-index`) count substrings, so a name kept in a comment also counts; tighten them in a post-R1 test packet (FR-51 review 3, not FR-51's scope).

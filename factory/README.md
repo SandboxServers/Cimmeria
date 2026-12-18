@@ -37,8 +37,11 @@ npm run test:factory
 
 The script runs every `factory/tests/**/*.test.mjs` file with
 `factory/tests/setup.mjs` preloaded. The suite is offline: `fetch` throws,
-and no token is read. The `factory tests` workflow runs the same command on
-pull requests and on pushes to `main`.
+and no token is read. In CI the same command runs as the `factory tests`
+job inside the `ci` workflow (`.github/workflows/test.yml`). The job runs
+when the change classifier marks a change as touching the factory,
+including merge groups and files renamed out of `factory/`, and `ci gate`
+fails if the job was required and did not pass.
 
 ## Upstream sync
 
