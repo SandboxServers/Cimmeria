@@ -1,7 +1,8 @@
 // Review-3 index (FR-51): every AR3.* test name that packets-w6.md gives, plus the seven names that
-// wave6b-ruling.md (D3) and fr-50-ruling.md add to the FR-51 index list, must appear exactly once across
-// the review-3 test files, meter.test.mjs, reference-scan.test.mjs and ownership.test.mjs. A renamed,
-// duplicated or dropped test fails here with its name. Mirrors review2-index.test.mjs.
+// wave6b-ruling.md (D3) and fr-50-ruling.md add, plus the five that astra-review-4.md adds (49 in all),
+// must appear exactly once across the review-3 test files, meter.test.mjs, reference-scan.test.mjs and
+// ownership.test.mjs. A renamed, duplicated or dropped test fails here with its name, and so does an
+// AR3 test declared in those files that the index does not list. Mirrors review2-index.test.mjs.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -70,7 +71,16 @@ const ADDED = [
   'AR3.5 finalize outside pilot writes nothing after a stop notice',
 ];
 
-const INDEX = [...SPEC, ...ADDED];
+// Names that wave 6a and 6b added, listed by astra-review-4.md (FR-51 amendment).
+const ADDED_W6 = [
+  'AR3.2 a claim-less triage wake is refused before the comments are read',
+  'AR3.2 an offline run is refused in shadow, triage and pilot and allowed in mode off',
+  'AR3.2 an ambiguous retry whose own claim completed returns published with no more writes',
+  'AR3.3 a late opened delivery after a live body change wakes nothing',
+  'AR3.5 finalize straight after a deferred run, with no apply, reports deferred and writes 0',
+];
+
+const INDEX = [...SPEC, ...ADDED, ...ADDED_W6];
 
 const SCANNED = readdirSync(TESTS).filter((f) => f !== SELF
   && (/^review3-.*\.test\.mjs$/.test(f) || f === 'meter.test.mjs'
@@ -85,9 +95,11 @@ test('the review-3 test files, meter, reference-scan and ownership are present',
   assert.ok(SCANNED.includes('ownership.test.mjs'));
 });
 
-test('the index lists the 37 packets-w6.md names and the 7 added names once each', () => {
+test('the index lists the 37 packets-w6.md names, the 7 added names and the 5 review-4 names once each', () => {
   assert.equal(SPEC.length, 37);
   assert.equal(ADDED.length, 7);
+  assert.equal(ADDED_W6.length, 5);
+  assert.equal(INDEX.length, 49);
   assert.equal(new Set(INDEX).size, INDEX.length, 'the index lists a name twice');
 });
 
@@ -95,5 +107,15 @@ test('every AR3 test name appears exactly once across the review-3 test files', 
   for (const name of INDEX) {
     const count = TEXT.split(name).length - 1;
     assert.equal(count, 1, `"${name}" appears ${count} times across the review-3 test files`);
+  }
+});
+
+// Reverse check (FR-51 amendment): every AR3 test declaration in those files must be in the index.
+const DECLARED = [...TEXT.matchAll(/\btest\(\s*(['"`])(AR3\..*?)\1/g)].map((m) => m[2]);
+
+test('every AR3 test declaration is in the index', () => {
+  assert.ok(DECLARED.length > 0, 'no AR3 test declarations were found');
+  for (const name of DECLARED) {
+    assert.ok(INDEX.includes(name), `"${name}" is declared but not listed in the index`);
   }
 });
