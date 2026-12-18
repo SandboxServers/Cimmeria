@@ -137,6 +137,7 @@ The claim is a bot comment that marks one run of one agent on one issue generati
 **Deferred stops and notices (D-FR33).** A deferred stop writes nothing in `apply`. A stop notice is keyed op `notice`.
 
 **Disposition before outcome (D-FR38).** `apply` and `finalize` set the step output `disposition=deferred` and the `run.json` field `disposition` for a deferred run. A consumer reads `disposition` before `outcome`, because a deferred run's outcome is local only (`completed` for a deferred publication, `blocked` for a deferred stop). Outside pilot, `finalize` publishes nothing: no outcome or start comment, no status, dispatch or ledger entry. No workflow wires `finalize` today.
+
 **Malformed model result.** A malformed model result writes nothing after the claim. The claim stays `claimed` until the TTL, a redelivery is then a recovery with one fresh model call, and re-applying the opt-in label retries at once.
 
 **Recovery.** An interrupted generation is admitted as a recovery. Recovery posts a new claim with `state=recovering` and `attempt` one above the generation's highest. The expired claim is never PATCHed, so the lowest unexpired claim still arbitrates. Recovery publishes the preserved result with no second model call. In R1 the preserved result is the `--result` file the caller passes; R3 keeps it as a workflow artifact keyed by issue, generation and agent. With no preserved result, recovery is a new attempt with a model call.
@@ -170,6 +171,7 @@ These rules hold in every flow:
 | Exhausted budget, rate-limited run | 0 model calls |
 
 The approval state is read at the start of the operation and again before the completing PATCH (D-FR32), and the pause variable is read before every write. Physical metering counts one request per page: 100 items per page, at most 50 pages, and an incomplete history is refused (D-FR34).
+
 A rate-limit response (403 or 429 naming the rate limit) during `run` stops the run with `deferred: API budget exhausted` before the model. The stop prints no `rejected` line and adds no code: the rejection codes stay at 18.
 
 A run that cannot read the pause before the model fails closed: the stop is `deferred: PAUSED pre-model check failed: <message>`, with `rejected=PAUSED`.

@@ -20,7 +20,7 @@ R2 (roles and plugin), R3 (Actions wiring and the App), R4 (pilot) and R5 (expan
 | Fact | Value |
 |---|---|
 | Planning base and rollback SHA | `origin/main` 9a02a3691335915716bf019af0dd923fab144376 (the local `main` is stale; never base on it) |
-| Integration branch | `factory-replacement/fr-main` (worktree `fr-main`), at `23e4d0e92` (W1 to W5d, FR-39, the campaign-review fixes, the close-out, waves 6a and 6b with their fix passes, and FR-51 merged; no PR, nothing on `main`). The last pushed tip is `59eead4c9`; `ops` pushes the branch, and coders never push. |
+| Integration branch | `factory-replacement/fr-main` (worktree `fr-main`), at `23e4d0e92` (W1 to W5d, FR-39, the campaign-review fixes, the close-out, waves 6a and 6b with their fix passes, and FR-51 merged; no PR, nothing on `main`). `ops` pushes the branch after each merge (the remote tip was `23e4d0e92` when FR-52 was reviewed); coders never push. |
 | Independent review | Read `b30552860` on Linux, Node 24.24.0: 1,446 tests, 1,390 pass, 56 skip, 0 fail. Every finding is reconciled in [worknotes/astra-review.md](worknotes/astra-review.md); waves 5a and 5b and the amended 5c carry them. |
 | Second independent review | Read `358ba01cd` (after FR-31). Its source file and offline probes were not supplied to the architect; the findings N1 to N6 come from the orchestrator's summary and are ruled in [worknotes/astra-review-2.md](worknotes/astra-review-2.md). At `cc07d392d` on Node 22.23.2: 1,593 tests, 1,501 pass, 92 skip, 0 fail, 0 todo (P7 closed by FR-36). Measured: 32 GitHub requests per triage at `358ba01cd`. |
 | Third independent review (merge review) | Read `59eead4c9`. Linux, Node 24.24.0: 1,739 tests, 1,660 pass, 74 skip, 5 fail (the checkpoint tests). Verdict: keep the replacement, hold the merge, one focused correctness pass. Six items and the pause-404 gate are all confirmed, plus one defect found while verifying (A1, offline runs); ruled in [worknotes/astra-review-3.md](worknotes/astra-review-3.md); wave 6 ([packets-w6.md](packets-w6.md)) carries them. Its probe script was not supplied: named native tests replace the 9 failed probes. |
@@ -171,7 +171,7 @@ The merge review of `59eead4c9` reopened R1 for one offline correctness pass (wa
 
 | Item | Value |
 |---|---|
-| `fr-main` tip | `23e4d0e9202bc2607215e80e2dbf8e0326b2031f` before FR-52 merges (the last pushed tip is `59eead4c9`; no PR, no merge to `main`) |
+| `fr-main` tip | `23e4d0e9202bc2607215e80e2dbf8e0326b2031f` before FR-52 merges (pushed as a branch only; remote tip `23e4d0e92` at review; no PR, no merge to `main`) |
 | Rollback SHA | `9a02a3691335915716bf019af0dd923fab144376` |
 | Campaign review | Pass 3: ship. Its fixes merged as `8a1b7aaa3` (`campaign-fix`) |
 | Sign-off run | Tested SHA `266a4cb01`, Node 22.22.0, on two hosts. Windows: 1813 tests, 1721 pass, 0 fail, 92 skip, 0 todo. Linux (WSL ext4 clone): 1813 tests, 1739 pass, 0 fail, 74 skip, 0 todo. CI Python tests: 20 and 10 pass. No skip added or removed against `7634c7849`. Evidence in [worknotes/signoff.md](worknotes/signoff.md) |

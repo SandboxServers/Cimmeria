@@ -9,8 +9,8 @@
 
 1. Packet loop on FR-52 (documentation-writer, worktree `fr-52`), then `ops` merges it no-ff into `fr-main`. It refreshes the PR body, `factory.md`, `factory/README.md`, the ledger and this card.
 2. Run the wave 6c review. A campaign review of wave 6 was gated before FR-51 ([packets-w6.md](packets-w6.md#waves-merge-order-and-review-gates)), but no report of one exists: run it first, or record a waiver in the ledger.
-3. The owner reads [pr-body.md](pr-body.md) and decides D-FR15 and D-FR24 before any PR. `ops` pushes the branch only on that call.
-4. Not owed here: the hosted Linux `factory` job and the live ruleset check (ruleset 24891672, `ci gate`, merge queue) run only once a PR exists.
+3. The owner reads [pr-body.md](pr-body.md) and decides D-FR15 and D-FR24 before any PR. The PR is opened only on that call; `ops` already pushes the branch.
+4. Not owed here: the hosted Linux `factory` job runs only once a PR exists; the owner verifies the live ruleset (ruleset 24891672: `ci gate` only, with the merge queue) at D-FR15 (D-FR23).
 
 **Agents:** FR-52 documentation-writer. All merges go no-ff into `fr-main` through `ops`, which also pushes the branch. Coders never push.
 

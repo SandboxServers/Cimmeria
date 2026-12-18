@@ -1,7 +1,7 @@
 # Campaign PR body (DRAFT, not opened)
 
 > **Type:** Reference · **Audience:** The owner, who alone opens it (D-FR15) · **Updated:** 2026-12-18
-> **Companions:** [ledger](https://github.com/SandboxServers/Cimmeria/blob/266a4cb01/docs/analysis/factory-replacement/README.md), [resume card](https://github.com/SandboxServers/Cimmeria/blob/266a4cb01/docs/analysis/factory-replacement/RESUME.md), [sign-off](https://github.com/SandboxServers/Cimmeria/blob/266a4cb01/docs/analysis/factory-replacement/worknotes/signoff.md), [skip names](https://github.com/SandboxServers/Cimmeria/blob/266a4cb01/docs/analysis/factory-replacement/worknotes/signoff-skips.md), [#2351 note](https://github.com/SandboxServers/Cimmeria/blob/266a4cb01/docs/analysis/factory-replacement/worknotes/issue-2351-note.md)
+> **Companions:** [ledger](https://github.com/SandboxServers/Cimmeria/blob/factory-replacement/fr-main/docs/analysis/factory-replacement/README.md), [resume card](https://github.com/SandboxServers/Cimmeria/blob/factory-replacement/fr-main/docs/analysis/factory-replacement/RESUME.md), [sign-off](https://github.com/SandboxServers/Cimmeria/blob/factory-replacement/fr-main/docs/analysis/factory-replacement/worknotes/signoff.md), [skip names](https://github.com/SandboxServers/Cimmeria/blob/266a4cb01/docs/analysis/factory-replacement/worknotes/signoff-skips.md), [#2351 note](https://github.com/SandboxServers/Cimmeria/blob/266a4cb01/docs/analysis/factory-replacement/worknotes/issue-2351-note.md)
 >
 > Draft only. No PR exists and nothing has been merged to `main`. D-FR24 (licence basis) and D-FR15 (push and PR call) are owner-pending; D-FR24 blocks the merge.
 
@@ -9,8 +9,8 @@
 
 The Python event factory (`tools/factory/`, `.github/factory/`, `factory-checks.yml`) is retired and an offline port of the Skid Patrol Node factory (`factory/`) replaces it. The port is **inert**: no live GitHub or model call has ever run, there is no Actions wiring and no GitHub App, the pilot is disabled, and activation is owner-only. The #2351 safeguards are carried on their own ([note](https://github.com/SandboxServers/Cimmeria/blob/266a4cb01/docs/analysis/factory-replacement/worknotes/issue-2351-note.md)).
 
-- Branch: [`factory-replacement/fr-main`](https://github.com/SandboxServers/Cimmeria/tree/factory-replacement/fr-main) (a branch only; `ops` pushes it when the owner decides D-FR15).
-- Tested code SHA: `266a4cb01` (the FR-51 index commit; the sign-off commit that follows changes docs only).
+- Branch: [`factory-replacement/fr-main`](https://github.com/SandboxServers/Cimmeria/tree/factory-replacement/fr-main) (pushed as a branch only; no PR; opening the PR is the owner's call, D-FR15).
+- Tested code SHA: `266a4cb01` (`FR-51 review fixes, pass 2`: the FR-51 index commit `b9cb67289` plus one regex change in `review3-index.test.mjs`; the commits after it change docs only).
 - Rollback SHA: `9a02a3691335915716bf019af0dd923fab144376` (`origin/main` at planning).
 - The independent reviews are reconciled in [astra-review.md](https://github.com/SandboxServers/Cimmeria/blob/266a4cb01/docs/analysis/factory-replacement/worknotes/astra-review.md), [astra-review-2.md](https://github.com/SandboxServers/Cimmeria/blob/266a4cb01/docs/analysis/factory-replacement/worknotes/astra-review-2.md), [astra-review-3.md](https://github.com/SandboxServers/Cimmeria/blob/266a4cb01/docs/analysis/factory-replacement/worknotes/astra-review-3.md) and [astra-review-4.md](https://github.com/SandboxServers/Cimmeria/blob/266a4cb01/docs/analysis/factory-replacement/worknotes/astra-review-4.md).
 
@@ -23,7 +23,7 @@ Wave 6 (reviews 3 and 4):
 
 ## Tested versus never run live
 
-**Tested.** At `266a4cb01`, on Node 22.22.0, `npm run test:factory` ran on two hosts (figures from [signoff.md](https://github.com/SandboxServers/Cimmeria/blob/266a4cb01/docs/analysis/factory-replacement/worknotes/signoff.md)):
+**Tested.** At `266a4cb01`, on Node 22.22.0, `npm run test:factory` ran on two hosts (figures from [signoff.md](https://github.com/SandboxServers/Cimmeria/blob/factory-replacement/fr-main/docs/analysis/factory-replacement/worknotes/signoff.md)):
 
 | Host | tests | pass | fail | skip | todo |
 |---|---|---|---|---|---|
@@ -47,7 +47,7 @@ Compared with the FR-39 sign-off (`7634c7849`): no skip was added or removed, de
 | L1 | 4 | 4 | Switched off by D-FR7 or the autofix config |
 | **Total** | **92** | **74** | The registry equals the runtime count |
 
-## Request counts (from [signoff.md](https://github.com/SandboxServers/Cimmeria/blob/266a4cb01/docs/analysis/factory-replacement/worknotes/signoff.md))
+## Request counts (from [signoff.md](https://github.com/SandboxServers/Cimmeria/blob/factory-replacement/fr-main/docs/analysis/factory-replacement/worknotes/signoff.md))
 
 Counts from the `# N1` lines of both logs (identical on both hosts) against `factory/tests/cimmeria/budgets.mjs`. The coded budgets 20/22 and 30/32 are defaults; the owner's values are pending (D-FR35).
 
