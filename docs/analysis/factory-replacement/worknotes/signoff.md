@@ -4,23 +4,23 @@ Evidence for the review-3 wave (FR-43 to FR-50) at the tested SHA. FR-51 changes
 
 ## Tested SHA and hosts
 
-- Tested SHA: `b9cb67289` (`test(factory): the 49-name review-3 index and reverse check (FR-51 review 4)`), branch `factory-replacement/FR-51-evidence-index`. The packet's branch label `factory-replacement/FR-51-signoff` was not used; the worktree branch governs. The sign-off commit that carries this file changes docs only.
-- Windows: Windows 11 Pro for Workstations 10.0.26300, Node `v22.22.0`. A full v22.22.0 distribution was prepended to `PATH` for the run. The default `PATH` node is `v22.23.2` and was not used.
+- Tested SHA: `266a4cb01` (`FR-51 review fixes, pass 2`), branch `factory-replacement/FR-51-evidence-index`. It is the index commit `b9cb67289` plus one regex change in `factory/tests/cimmeria/review3-index.test.mjs` (the reverse check also matches `test.skip`, `test.todo`, `test.only` and `it(`) and sign-off edits. The first run of this amendment was at `b9cb67289`, on both hosts; its totals were the same as below. The packet's branch label `factory-replacement/FR-51-signoff` was not used; the worktree branch governs. The sign-off commit that carries this file changes docs only.
+- Windows: Windows 11 Pro for Workstations 10.0.26300, Node `v22.22.0`, in a fresh local clone detached at the tested SHA (not the worktree). A full v22.22.0 distribution was prepended to `PATH` for the run. The default `PATH` node is `v22.23.2` and was not used.
 - Linux: WSL Ubuntu, Node `v22.22.0` at `~/.local/node-v22.22.0/bin/node`, placed first on `PATH` for the run (environment only, no file changed).
-- Linux clone: `git clone --depth 1 --branch factory-replacement/FR-51-evidence-index` of the local main repository, into a fresh directory on the WSL ext4 file system. The worktree itself was not cloned, because its `.git` file holds a Windows path that WSL cannot follow; the branch ref is shared through the main repository. `git log -1 --format=%H` printed `b9cb672898e6d196d9b44d3291ab02004c3c1846`, equal to the tested SHA.
+- Linux clone: `git clone --depth 10 --branch factory-replacement/FR-51-evidence-index` of the local main repository, into a fresh directory on the WSL ext4 file system, then `git checkout --detach` to the tested SHA. The worktree itself was not cloned, because its `.git` file holds a Windows path that WSL cannot follow; the branch ref is shared through the main repository. `git log -1 --format=%H` printed `266a4cb015fd17f355575e0e50ec69d8d6d2d7b5`, equal to the tested SHA.
 
 ## Totals
 
 | Host | tests | pass | fail | skip | todo | Log |
 |---|---|---|---|---|---|---|
-| Windows (Node 22.22.0) | 1813 | 1721 | 0 | 92 | 0 | `.claude/reports/factory-replacement/FR-51-win.txt` (local) |
-| Linux (WSL Node 22.22.0) | 1813 | 1739 | 0 | 74 | 0 | `.claude/reports/factory-replacement/FR-51-amend-linux.txt` (local, home path redacted) |
+| Windows (Node 22.22.0) | 1813 | 1721 | 0 | 92 | 0 | `.claude/reports/factory-replacement/FR-51-r3-win.txt` (local) |
+| Linux (WSL Node 22.22.0) | 1813 | 1739 | 0 | 74 | 0 | `.claude/reports/factory-replacement/FR-51-r3-linux.txt` (local, home path redacted) |
 
-Baseline before the index (review 4 ruling, same tip without the index commit): 1809 tests, 1717 pass, 0 fail, 92 skip, 0 todo. The index file adds 4 tests, so the measured totals are 1813. Commands: `npm run test:factory` on each host.
+Baseline before the index (review 4 ruling, same tip without the index commit): 1809 tests, 1717 pass, 0 fail, 92 skip, 0 todo. The index file adds 4 tests, so the measured totals are 1813. Commands: `npm run test:factory` on each host, at the tested SHA. Both runs exited 0 with 0 cancelled.
 
 ## CI runner tests
 
-Run from the repository root with `python -I` (Python 3.13.0):
+Run from the repository root of the Windows clone at the tested SHA, with `python -I` (Python 3.13.0):
 
 | Test file | Tests | Result | Exit |
 |---|---|---|---|
@@ -29,12 +29,19 @@ Run from the repository root with `python -I` (Python 3.13.0):
 
 ## Index
 
-`factory/tests/cimmeria/review3-index.test.mjs` lists 49 `AR3.*` names: the 37 in packets-w6.md, the 7 in wave6b-ruling.md (D3) and fr-50-ruling.md, and the 5 in astra-review-4.md. Each name must appear exactly once across the review-3 test files, `meter.test.mjs`, `reference-scan.test.mjs` and `ownership.test.mjs`. A reverse check fails on any `AR3.` test declaration that the index does not list. It passes on both hosts (4 of 4 tests).
+`factory/tests/cimmeria/review3-index.test.mjs` lists 49 `AR3.*` names: the 37 in packets-w6.md, the 7 in wave6b-ruling.md (D3) and fr-50-ruling.md, and the 5 in astra-review-4.md. Each name must appear exactly once across the review-3 test files, `meter.test.mjs`, `reference-scan.test.mjs` and `ownership.test.mjs`. A reverse check fails on any `AR3.` test declaration that the index does not list. It passes on both hosts at the tested SHA (4 of 4 tests: the presence check, the 37+7+5 once-each check, the exactly-once check and the declaration check).
 
-Revert proofs, run on Node 22.22.0 in a scratch copy of `factory/` (the worktree was not changed):
+Revert proofs, run on Node 22.22.0 in a scratch clone detached at the tested SHA (deleted afterwards; the worktree was not changed). Command each time: `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/review3-index.test.mjs`, restoring with `git checkout -- factory/tests/cimmeria` between runs:
 
-- Unlisted name: `test('AR3.5 an unlisted probe name', () => {});` appended to `review3-stop.test.mjs`. Failure: `"AR3.5 an unlisted probe name" is declared but not listed in the index` (1 fail).
-- Mapped name removed: `AR3.5 finalize after a deferred stop writes 0` renamed in `review3-stop.test.mjs`. Failures: `"AR3.5 finalize after a deferred stop writes 0" appears 0 times across the review-3 test files`, and the reverse check fails on the new name (2 fails).
+- Baseline, no change: `# pass 4`, `# fail 0`.
+- Five declaration forms, each appended alone to `review3-stop.test.mjs`, with the current regex. Each gave `# pass 3`, `# fail 1`, failing `every AR3 test declaration is in the index` with `"<name>" is declared but not listed in the index`:
+  - `test.skip('AR3.5 skipped unlisted probe', ...)`
+  - `test.todo('AR3.5 todo unlisted probe', ...)`
+  - `test.only('AR3.5 only unlisted probe', ...)`
+  - `it('AR3.5 it unlisted probe', ...)`
+  - `test('AR3.5 plain unlisted probe', ...)`
+- Mapped name renamed: `AR3.5 finalize after a deferred stop writes 0` became `... writes zero` in `review3-stop.test.mjs`. `# pass 2`, `# fail 2`: `"AR3.5 finalize after a deferred stop writes 0" appears 0 times across the review-3 test files`, and the reverse check fails on `"AR3.5 finalize after a deferred stop writes zero" is declared but not listed in the index`.
+- Old regex (`` /\btest\(\s*(['"`])(AR3\..*?)\1/g ``) put back, then `test.skip('AR3.5 skipped unlisted probe', ...)` appended: `# pass 4`, `# fail 0`. The old regex does not see the declaration, so the reverse check passes. This is the gap the current regex closes.
 
 ## Skip registry
 
@@ -53,11 +60,11 @@ No skip was added or removed. The HOST skips are Windows-only by design.
 
 ## Checkpoint-resume tests (Linux proof)
 
-On Linux, these pass (`ok` in the log): `cmdRun resumes an identical pin`, `cmdRun restore-start (the #85 fixture)`, `cmdRun with a PR head that moved`, `cmdRun refused by the contract`, `cmdRun with no resolution file`, and `buildPrompt: a resumed implementer ...`. This is the R3 entry condition's Linux proof, and it comes from this run.
+On Linux, these pass (`ok` in the log): `cmdRun resumes an identical pin`, `cmdRun restore-start (the #85 fixture)`, `cmdRun with a PR head that moved`, `cmdRun refused by the contract`, `cmdRun with no resolution file`, and `buildPrompt: a resumed implementer ...`. This is the R3 entry condition's Linux proof, and it comes from the Linux run at the tested SHA. On Windows the five `cmdRun` cases are skipped (HOST) and `buildPrompt: a resumed implementer ...` passes.
 
 ## Probe map (Astra review 3)
 
-Each of the nine probe lines in [astra-review-3.md](astra-review-3.md#probe-map-the-nine-failed-expectations) has its native test. Each reports `ok` on both hosts in this run:
+Each of the nine probe lines in [astra-review-3.md](astra-review-3.md#probe-map-the-nine-failed-expectations) has its native test. Each reports `ok` on both hosts at the tested SHA:
 
 | Probe line | Test | Windows | Linux |
 |---|---|---|---|
@@ -86,7 +93,7 @@ Counts come from the `# N1` lines in both logs at the tested SHA (identical on b
 
 ## Upstream manifest
 
-`node factory/upstream/sync.mjs check --donor C:\Users\Steve\source\projects\_donor\skid-patrol-2219` printed `upstream manifest: ok` (exit 0), on Node 22.22.0.
+`node factory/upstream/sync.mjs check --donor C:\Users\Steve\source\projects\_donor\skid-patrol-2219` printed `upstream manifest: ok` (exit 0), on Node 22.22.0, in the Windows clone at the tested SHA.
 
 ## Open decisions
 
