@@ -71,7 +71,18 @@ Each of the nine probe lines in [astra-review-3.md](astra-review-3.md#probe-map-
 | FAIL recovered summary appears once | AR3.5 pause, stop, unpause, apply, TTL, recovery publishes one summary and one completed claim | pass | pass |
 | FAIL late-label after live body change | AR3.3 a late labeled delivery after a live body change wakes nothing | pass | pass |
 
-The budget tests (`N1 ...` and `AR3.6 full flow ...`) also report `ok` on both hosts. The per-flow read and write counts from the earlier sign-off were not re-measured in this amendment and are not restated here.
+The budget tests (`N1 ...` and `AR3.6 full flow ...`) also report `ok` on both hosts.
+
+## Request matrix
+
+Counts come from the `# N1` lines in both logs at the tested SHA (identical on both hosts) and from `factory/tests/cimmeria/budgets.mjs` (`BUDGET`, D-FR35 owner ratification pending). `MEASURED` was not changed.
+
+| Flow | reads | writes | total | BUDGET | Within budget |
+|---|---|---|---|---|---|
+| route plus apply, fresh triage (N1 fresh triage) | 15 | 3 | 18 | 20 | yes |
+| route plus apply, conflicting kind (N1 conflicting kind) | 16 | 4 | 20 | 22 | yes |
+| full flow, fresh triage (N1 full-flow fresh triage) | 23 | 3 | 26 | 30 | yes |
+| full flow, conflicting kind (N1 full-flow conflicting kind) | 24 | 4 | 28 | 32 | yes |
 
 ## Upstream manifest
 

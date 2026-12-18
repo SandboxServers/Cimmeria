@@ -111,7 +111,7 @@ test('every AR3 test name appears exactly once across the review-3 test files', 
 });
 
 // Reverse check (FR-51 amendment): every AR3 test declaration in those files must be in the index.
-const DECLARED = [...TEXT.matchAll(/\btest\(\s*(['"`])(AR3\..*?)\1/g)].map((m) => m[2]);
+const DECLARED = [...TEXT.matchAll(/\b(?:test|it)(?:\.(?:skip|todo|only))?\(\s*(['"`])(AR3\..*?)\1/g)].map((m) => m[2]);
 
 test('every AR3 test declaration is in the index', () => {
   assert.ok(DECLARED.length > 0, 'no AR3 test declarations were found');
