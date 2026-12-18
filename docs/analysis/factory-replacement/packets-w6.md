@@ -1,7 +1,7 @@
 # factory-replacement: wave 6 (review-3 correctness pass: capability profile, ownership, approval evidence, consistency boundary, metering)
 
-> **Type:** Reference · **Audience:** packet-coder, rust-gameserver-dev, packet-reviewer, documentation-writer · **Updated:** 2026-12-17
-> **Companions:** [ledger](README.md), [review-3 reconciliation and rulings](worknotes/astra-review-3.md), [wave 5a rules](packets-w5a.md), [wave 5b and the review-2 rules](packets-w5b.md), [sign-off](worknotes/signoff.md)
+> **Type:** Reference · **Audience:** packet-coder, rust-gameserver-dev, packet-reviewer, documentation-writer · **Updated:** 2026-12-18
+> **Companions:** [ledger](README.md), [review-3 reconciliation and rulings](worknotes/astra-review-3.md), [review-4 ruling](worknotes/astra-review-4.md), [wave 5a rules](packets-w5a.md), [wave 5b and the review-2 rules](packets-w5b.md), [sign-off](worknotes/signoff.md)
 
 Wave 6 answers the [merge review](worknotes/astra-review-3.md) of `fr-main` at `59eead4c9`. It is offline only: every packet works against the fake GitHub or a loopback server. Nothing is pushed by a packet, no PR is opened, no workflow runs, and the factory stays off with pilot disabled. Decisions D-FR30 to D-FR37 are in the reconciliation note; this file inlines what each packet needs.
 
@@ -23,7 +23,9 @@ All packets merge no-ff into `factory-replacement/fr-main` through `ops` (`merge
 2. Wave review of 6a once all six have `ship`, on the integrated `fr-main` tip. It looks hardest at FR-46 and FR-47 sharing `ownershipVerdict`, and at FR-45's counts against FR-44's `MEASURED`.
 3. Wave review of 6b on the integrated tip.
 4. Campaign review (review-3 scope: everything wave 6 merged, against [astra-review-3.md](worknotes/astra-review-3.md)) before FR-51.
-5. Wave review of 6c, which is also the last look before the owner reads the PR body.
+5. Wave review of 6c, which is also the last look before the owner reads the PR body. It also checks FR-51 and FR-52 against the fourth review's R1 items ([astra-review-4.md](worknotes/astra-review-4.md)).
+
+**Fourth review (2026-12-18).** It read c30f59dae after wave 6b. It found no code defect in the offline scope and added no packet. FR-51 gets a relayed brief change (the index needs 49 names); FR-52's scope is amended below. The new live entry conditions are in [astra-review-4.md § Entry conditions](worknotes/astra-review-4.md#entry-conditions).
 
 ## Review-3 rules (every wave 6 packet carries these; CLAUDE.md is not read)
 
@@ -362,28 +364,85 @@ The Linux leg runs inside WSL from the same PowerShell session, as `wsl.exe -d U
 4. **Refresh `signoff.md`.** Tested SHA; Node and OS per host; totals per host; the skip registry as a table of prefix × host against the `7634c7849` sign-off (R3 48/48, Skid-only 9/9, L1 4/4, L4 13/13, HOST 18/0), with every delta named (expected: none); the `N1` and full-flow counts against `BUDGET` (D-FR35 pending); the 9 probe lines of [astra-review-3.md](worknotes/astra-review-3.md#probe-map-the-nine-failed-expectations), each with its test and result; open decisions D-FR15, D-FR21, D-FR24 (licence, owner-pending), D-FR35 and D-FR37. Convert to CRLF and lint with `npx --yes markdownlint-cli2 --no-globs <file>`.
 5. **Revert proof:** not applicable (evidence). The report names the command behind every number.
 
+**Amendment (fourth review, [astra-review-4.md](worknotes/astra-review-4.md#what-fr-51s-coder-must-be-told)).** FR-51 was already running, so the orchestrator relays these points to its coder; nobody edits the `fr-51` worktree for it.
+
+- **Index: 49 names, not 44.** Step 1's list is every `AR3.*` name in this file, plus the 7 in [wave6b-ruling.md](worknotes/wave6b-ruling.md), plus these 5, which the wave 6a and 6b fixes added:
+  - `AR3.2 a claim-less triage wake is refused before the comments are read`
+  - `AR3.2 an offline run is refused in shadow, triage and pilot and allowed in mode off`
+  - `AR3.2 an ambiguous retry whose own claim completed returns published with no more writes`
+  - `AR3.3 a late opened delivery after a live body change wakes nothing`
+  - `AR3.5 finalize straight after a deferred run, with no apply, reports deferred and writes 0`
+
+  The index also fails on any `AR3.` test declaration that is not in its list.
+- **Baseline.** Before the index commit, the suite is 1,809 tests, 1,717 pass, 0 fail, 92 skip and 0 todo, with HOST 18 skips on Windows. Record the measured totals and assert no total in a test.
+- **Step 3a (new), the CI tests.** Run `pwsh: Set-Location <wt>; python tools/ci-runners/test_classify_changes.py; python tools/ci-runners/test_workflow_policy.py` and record both results in `signoff.md`. These tests cover the `factory` job inside `ci`, `ci gate`, merge groups and a rename out of `factory/`.
+- **Linux evidence is our own run.** The reviewer's audit is not evidence. Step 3 clones the branch FR-51 is on (`factory-replacement/FR-51-evidence-index`).
+
 **Commit:** `docs(factory): two-host sign-off for review 3 (FR-51)`
 
-## FR-52: PR body, architecture doc and factory README
+## FR-52: PR body, architecture doc, factory README and ledger
 
-**Host:** windows · **Agent:** documentation-writer · **Depends on:** FR-51 (merged) · **Worktree:** `fr-52` · **Branch:** `factory-replacement/FR-52-docs` · **Rules:** review-3 rules; docs are CRLF and markdownlint clean (`npx --yes markdownlint-cli2 --no-globs <file>`); never hand-edit a `<!-- gen:NAME -->` block
+**Host:** windows · **Agent:** documentation-writer · **Depends on:** FR-51 (merged) · **Worktree:** `fr-52` · **Branch:** `factory-replacement/FR-52-docs` · **Scope:** amended by the fourth review ([astra-review-4.md](worknotes/astra-review-4.md)), which adds the R1 documentation items and the ledger rows · **Size:** about 40k working tokens; if it runs over, return `blocked` after step 2, and the orchestrator splits steps 3 and 4 into a follow-up packet.
 
-**Files:** `docs/analysis/factory-replacement/pr-body.md`, `docs/architecture/factory.md`, `factory/README.md` (LF).
+**Files:** `docs/analysis/factory-replacement/pr-body.md`, `docs/architecture/factory.md`, `docs/analysis/factory-replacement/README.md`, `docs/analysis/factory-replacement/RESUME.md` (all CRLF), `factory/README.md` (LF). Nothing else. `worknotes/signoff.md` is FR-51's; read it, do not edit it.
+
+**Rules (this packet carries its own; CLAUDE.md is not read):**
+
+- `docs/**` is CRLF and markdownlint clean (`npx --yes markdownlint-cli2 --no-globs <file>`); `factory/**` is LF. After each write to a CRLF file, read it with `[IO.File]::ReadAllText` (absolute path), replace every `\r?\n` with `\r\n`, and write it back with `[IO.File]::WriteAllText`.
+- Never hand-edit a `<!-- gen:NAME -->` block. Files stay under 700 lines (`factory.md` is about 250).
+- State only what was tested. Every count comes from FR-51's `signoff.md`; hard-code no count that is not there. Write no real login, token or IP; roles only.
+- No code, no cargo, no push, no PR, no GitHub action. Commit by explicit paths.
+- Use the decision ids as the ledger names them. Do not decide an owner item: D-FR15, D-FR24, D-FR35, D-FR37, D-FR39, D-FR40 and D-FR41 stay owner-pending.
+- `RESUME.md` stays at most 40 lines.
 
 1. **`pr-body.md`.**
    - Replace `8a1b7aaa3` (line 12) and every other SHA claim with the tested SHA from FR-51's `signoff.md`.
    - Every repository link becomes an absolute URL that resolves once `ops` pushes: `https://github.com/SandboxServers/Cimmeria/blob/<tested SHA>/<path>`.
    - Remove the internal session links (lines 89-91) and any other `claude.ai` link.
-   - Show D-FR24 (licence basis) as owner-pending and blocking the merge, and D-FR15 as the owner's push and PR call.
-   - Summarise wave 6 in two to four bullets, with the tested-versus-untested line from `signoff.md` (Linux run or "not run").
-2. **`docs/architecture/factory.md`.**
-   - § Pause (line 67): state that "404 means not paused" is unchanged offline and is an R3 entry condition (D-FR37).
-   - § Approval (line 84): approval evidence (D-FR30).
-   - § Execution claim (line 103): the ownership verdict for run and publication, deferred stops, notices (D-FR31, D-FR33), and the consistency boundary (D-FR32). Make no atomicity claim.
-   - § Request budgets (line 137): replace the D-FR29 table with route-plus-apply and full-flow rows from `budgets.mjs`, marked owner-pending (D-FR35); physical metering and incomplete history (D-FR34).
-   - § What is tested (line 229): the review-3 tests by file.
-   - § Activation (line 244): the R2-R5 entry conditions from [astra-review-3.md § Live activation gates](worknotes/astra-review-3.md#live-activation-gates).
-3. **`factory/README.md`:** change only lines that describe offline runs, budgets or claims, to match.
-4. **Check:** lint clean; every relative link in `factory.md` resolves (`Test-Path` each target); `git diff --stat` touches only the three files.
+   - Show D-FR24 (licence basis) as owner-pending and blocking the merge, and D-FR15 as the owner's push and PR call. Say that the donor's plugin manifest alone does not settle provenance: D-FR24 needs written rights-holder permission and third-party notices.
+   - Summarise wave 6 in two to four bullets, with the tested-versus-untested line from `signoff.md` (Windows and Linux runs, or "not run"), and the CI test results from FR-51's step 3a.
+   - Under the owner-only actions, add: "verify that ruleset 24891672 still requires only `ci gate`, with the merge queue" (D-FR23).
+   - Link the live gates to [astra-review-3.md § Live activation gates](worknotes/astra-review-3.md#live-activation-gates) and [astra-review-4.md § Entry conditions](worknotes/astra-review-4.md#entry-conditions).
+2. **`docs/architecture/factory.md`.** Bump `Updated:` to the commit date.
+   - **Layout table (line 45):** `pipeline.mjs` becomes "Publication: live checks, the gate verdict, the terminal check and the write order (C10, C28)". Remove the word "atomic".
+   - **§ The pipeline, step 4 (line 63):** "`gateEffects` is all or nothing: one rejection withholds every effect (`kept: []`, `withheld: true`)."
+   - **§ The pipeline, step 6 (line 65), replace with:** "**Publish.** The pause is read again before every write. The approval (issue state, generation, body, policy and approver) is read once for the operation and shared with `converge`; `terminalCheck` reads it again, fresh, before the completing PATCH (3 more reads), after a local check that the run's own claim has not expired. Labels go first; the completion marker goes last. A refusal at completion does not undo the writes already sent: the claim stays uncompleted until its TTL, and `run.json` records `publication { sent, stoppedAt, reason }`. No sequence of writes is atomic."
+   - **§ Pause (line 67):** state that "404 means not paused" and "a value other than `1` means not paused" are unchanged offline. Making the variable mandatory, with `0` as the only unpaused value, is an R3 entry condition (D-FR37; E-R3-1). The environment variable can add a pause but never remove one.
+   - **§ Approval (line 84):** approval evidence (D-FR30): the approval-time input is the earliest bot claim's `input=`, else a labeled opt-in payload's body, else an opened payload carrying the opt-in label; none gives `UNAUTHORIZED_APPROVAL`, and a mismatch with the live body gives `STALE_APPROVAL`. Say that the prompt includes the title, which `inputHash` does not cover; whether it should is owner-pending (D-FR40).
+   - **§ Execution claim (line 103):**
+     - the ownership verdict for `run` and every publication write (D-FR31); a completed generation writes nothing;
+     - deferred stops write nothing, and a stop notice is keyed op `notice` (D-FR33);
+     - the consistency boundary as in step 6 (D-FR32), with no atomicity claim. A rate limit in `terminalCheck` gives `STALE_APPROVAL approval unreadable` with `stoppedAt: completion`, and the claim stays until the TTL;
+     - **disposition before outcome (D-FR38):** `apply` and `finalize` set the step output `disposition=deferred` and the `run.json` field `disposition`; a consumer reads `disposition` before `outcome`, because a deferred run's outcome is local only. Outside pilot, finalize publishes nothing (D-FR38).
+     - Fix line 127: `FACTORY_NOW` is honoured by `claim.mjs`, and is test-only by rule (reference-scan rule `l`); blocking it in production is an R2 entry condition (E-R2-2).
+   - **§ Request budgets (line 137):**
+     - the notice is `::notice::factory api command=<cmd> reads=<n> writes=<m> core=<n> graphql=<n> token=<variable name>`;
+     - replace the D-FR29 table with the rows from `factory/tests/cimmeria/budgets.mjs`: coded `BUDGET` route plus apply 20 fresh and 22 conflicting, full flow 30 and 32 (owner-pending, D-FR35); measured route plus apply 15 reads and 3 writes fresh, 16 and 4 conflicting; full flow 23 and 3, 24 and 4;
+     - replace line 156 with: "the approval state is read at the start of the operation and again before the completing PATCH (D-FR32)";
+     - physical metering: 100 per page, 50 pages, incomplete history refused (D-FR34).
+   - **§ Required checks (line 205):** add that the classifier marks a change as touching the factory for a file renamed out of `factory/` and in merge groups (`previous_filename` on both paths), and that the live ruleset is verified by the owner at D-FR15 (D-FR23).
+   - **§ Upstream sync (line 209):** add "Later donor changes come only through a pin bump and `record-local`; never copy the donor's newer CLI over the `commands/` split (L3). gh-aw is a design reference only; none of its code is ported." The newer donor changes are a backlog list in [astra-review-4.md](../analysis/factory-replacement/worknotes/astra-review-4.md) (S-1), not part of R1.
+   - **§ What is tested (line 229):** the review-3 tests by file (the `review3-*.test.mjs` files, `meter.test.mjs`, `reference-scan.test.mjs`, `ownership.test.mjs` and the index); the totals and hosts from `signoff.md`; the CI Python tests.
+   - **§ What is not ported (line 236) and § Activation (line 244):** list the R2, R3 and R4 entry conditions from [astra-review-3.md § Live activation gates](../analysis/factory-replacement/worknotes/astra-review-3.md#live-activation-gates) and [astra-review-4.md § Entry conditions](../analysis/factory-replacement/worknotes/astra-review-4.md#entry-conditions), by id. The open-decisions sentence becomes "D-FR15, D-FR18, D-FR19, D-FR21 to D-FR29, D-FR35, D-FR37 and D-FR39 to D-FR41"; D-FR24 blocks shipping.
+3. **`factory/README.md`.** Replace lines 38-41 with this text (LF, wrapped near 76 columns):
 
-**Commit:** `docs(factory): PR body, architecture and README for review 3 (FR-52)`
+   ```text
+   The script runs every `factory/tests/**/*.test.mjs` file with
+   `factory/tests/setup.mjs` preloaded. The suite is offline: `fetch` throws,
+   and no token is read. In CI the same command runs as the `factory tests`
+   job inside the `ci` workflow (`.github/workflows/test.yml`). The job runs
+   when the change classifier marks a change as touching the factory,
+   including merge groups and files renamed out of `factory/`, and `ci gate`
+   fails if the job was required and did not pass.
+   ```
+
+   Change nothing else in that file.
+4. **Ledger (`README.md`) and `RESUME.md`.**
+   - Facts: the `fr-main` tip and the tested SHA from `signoff.md`.
+   - Packet status: FR-51 Integrated with its merge SHA; FR-52 "In review" (`ops` records its merge SHA later).
+   - Final state: replace the sign-off row with FR-51's run (both hosts), and the "Not run" row to match.
+   - Decisions: confirm that the D-FR38 to D-FR41 rows exist (this amendment added them); change no owner status.
+   - `RESUME.md`: state "wave 6c review next", keep 40 lines or fewer.
+5. **Check:** lint clean on every changed `.md` file; every relative link in `factory.md` resolves (`Test-Path` each target); `git diff --stat` touches only the five files; `git diff --ignore-cr-at-eol --stat` shows no line-ending churn.
+
+**Commit:** `docs(factory): PR body, architecture, README and ledger for reviews 3 and 4 (FR-52)`
