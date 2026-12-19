@@ -60,3 +60,17 @@ test('AR5.12 every resume action has a fixed next step, and the module is pure',
     assert.equal(SOURCE.includes(word), false, word);
   }
 });
+
+test('AR5.12 lines 3 to 6 carry what, where, the fixed next step and the model-call flag; the marker is read on line 1 only', () => {
+  assert.equal(renderStatus(A, O).body, [
+    '<!-- cimmeria-factory:status v=1 digest=6a86c28ab1ef5b92 -->',
+    '**Factory triage: finished**', 'What: completed', 'Where: finalize', 'Next: Nothing to do.', 'Model call to resume: no',
+  ].join('\n'));
+  assert.equal(renderStatus(B, O).body, [
+    '<!-- cimmeria-factory:status v=1 digest=fbde1ef051a12410 -->',
+    '**Factory triage: stopped**', 'What: agent_failed', 'Where: model',
+    'Next: A person re-applies the opt-in label to run it again.', 'Model call to resume: yes',
+  ].join('\n'));
+  assert.equal(statusDigest(`extra\n${renderStatus(A, O).body}`), null);
+  assert.throws(() => renderStatus({ ...A, modelCall: 'no' }, O), TypeError);
+});
