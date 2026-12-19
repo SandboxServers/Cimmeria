@@ -89,6 +89,16 @@ test('AR5.6 malformed inputs fail closed', () => {
   }
 });
 
+test('AR5.6 absent input is tolerated', () => {
+  const hold = holdOf('claude_auth_expired');
+  assert.equal(parseHold('an ordinary comment'), null);
+  assert.equal(parseHold(''), null);
+  assert.equal(parseHold(undefined), null);
+  assert.equal(holdFor(undefined, SITE), null);
+  assert.deepEqual(releaseHold(hold), { released: false, why: 'upstream not clear' });
+  assert.deepEqual(releaseHold(hold, { command: { ...COMMAND, generation: 7 }, clear: true }),
+    { released: true, why: 'released by a person' });
+});
 test('AR5.6 the hold marker round-trips and the module is pure', () => {
   assert.deepEqual(parseHold(holdMarker(holdOf('subscription_exhausted'))), holdOf('subscription_exhausted'));
   assert.deepEqual(parseHold(holdMarker(holdOf('github_rate_limited'))), holdOf('github_rate_limited'));
