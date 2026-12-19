@@ -51,13 +51,13 @@ Do not touch `reference-scan.mjs` or `reference-scan.test.mjs`, and add no allow
 
 ## Continuation steps (fresh packet-coder, continuation 1 of 3)
 
-Worktree `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fr-67`, HEAD `2528ff563`. Run each command in the foreground as `Set-Location <wt>; <command>`. PowerShell only. `factory/**` is LF.
+Worktree `<repo>\.claude\worktrees\fr-67`, HEAD `2528ff563`. Run each command in the foreground as `Set-Location <wt>; <command>`. PowerShell only. `factory/**` is LF.
 
 1. **State check, no fast-forward.** Run `git rev-parse --short HEAD` (expect `2528ff563`) and `git status --short` (expect exactly the 9 paths in the table above: 6 modified, plus `executor.mjs`, `review6-boundary.test.mjs` and the `review6/` fixture folder untracked). If either differs, return `blocked`. Do not run `git merge`, `reset`, `stash` or `checkout` on these paths. `fr-main` moved to `b5fdf2803` with docs only, and `ops` merges the packet no-ff.
 2. **Edit two lines** per the table above. Then run `Select-String -Path factory\cimmeria\executor.mjs -Pattern authorization`; it must print nothing.
 3. **Boundary file:** `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/review6-boundary.test.mjs` gives 6 of 6 pass. Paste the output.
 4. **Scan:** `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/reference-scan.test.mjs` gives 0 fail. Paste the output.
-5. **Manifest:** `node factory/upstream/sync.mjs check --donor C:\Users\Steve\source\projects\_donor\skid-patrol-2219` prints `upstream manifest: ok`.
+5. **Manifest:** `node factory/upstream/sync.mjs check --donor <donor>\skid-patrol-2219` prints `upstream manifest: ok`.
 6. **Suite:** run `npm run test:factory` and paste the totals. Expect tests 1908, pass 1816, fail 0, skipped 92. `capabilities.test.mjs` ("a claude spawn error records unavailable"), `agent-env.test.mjs` and `review3-checkpoint.test.mjs` must pass. The two `*.trace.json` goldens must show no diff.
 7. **Hygiene:** `git diff --check` is clean. No CR bytes in any changed `factory/**` file: for each one, `[IO.File]::ReadAllText('<abs>').Contains("`r")` is `False`. Every new file is at most 500 lines.
 8. **Commit.** Stage the 9 paths explicitly with `git add factory/cimmeria/executor.mjs factory/cimmeria/run-gate.mjs factory/commands/run.mjs factory/cimmeria/reference-allowlist.json factory/upstream/manifest.json factory/upstream/batches/FR-15.json factory/tests/setup.mjs factory/tests/cimmeria/review6-boundary.test.mjs factory/tests/fixtures/cimmeria/review6/direct-run.mjs`. Make one commit with the subject `factory: the model runs only through an executor that refuses off, paused and ungranted runs (FR-67)` and the brief's attribution lines. Do not push or amend.

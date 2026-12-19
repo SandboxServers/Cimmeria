@@ -21,11 +21,11 @@ Wave 8 addresses the review-6 findings F01, F02 and F11 in code and docs; the wa
 
 ## Tested and not tested
 
-**Measured for this body.** `npm run test:factory` on Windows 11 with Node 22.22.0, at `d1051a87e`:
+**Measured for this body.** The figures come from running the suite's test command through Node 22.22.0 directly (`node --test --import ./factory/tests/setup.mjs "factory/tests/**/*.test.mjs"`, the command behind `npm run test:factory`) on Windows 11, at `cf1de1959` with the wave 8 review fix pass (FR-74):
 
 | Host | tests | pass | fail | skip | todo |
 |---|---|---|---|---|---|
-| Windows 11, `d1051a87e` | 1925 | 1833 | 0 | 92 | 0 |
+| Windows 11, `cf1de1959` with the FR-74 fixes | 1926 | 1834 | 0 | 92 | 0 |
 | WSL Ubuntu, before wave 8 (Astra; not re-run) | 1902 | 1828 | 0 | 74 | - |
 
 Skips: 92 on Windows and 74 on WSL before wave 8. On Windows the HOST cases skip, because win32 cannot run them.

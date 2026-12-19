@@ -43,7 +43,7 @@ test('AR6.14 pushBundle refuses before git in mode off', async () => {
   assert.ok(logged.some((line) => line.includes('factory rejected MODE_OFF')), logged.join('\n'));
 });
 
-test('AR6.15 pushBundle refuses while paused even in pilot', () => {
+test('AR6.15 pushRefusal refuses while paused even in pilot', () => {
   const data = { ...policyJson, pilot: { enabled: true, ops: [] }, commands: { ...policyJson.commands, denied: [] } };
   const policy = loadPolicy({ FACTORY_MODE: 'pilot', FACTORY_BOT_LOGIN: BOT, FACTORY_PAUSED: '1' }, data);
   assert.equal(policy.mode, 'pilot');
