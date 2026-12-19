@@ -9,6 +9,7 @@ const TOKENS = ['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'ACTIONS_RUNT
 
 test('AR5.10 a forbidden variable counts as bound even when empty', () => {
   assert.deepEqual([...agentEnvModule.FORBIDDEN], TOKENS);
+  assert.equal(Object.isFrozen(agentEnvModule.FORBIDDEN), true);
   assert.deepEqual(agentEnvModule.forbiddenBindings({ PATH: '/x', GH_TOKEN: '' }), ['GH_TOKEN']);
   assert.deepEqual(agentEnvModule.forbiddenBindings({ github_token: undefined }), ['github_token']);
   assert.deepEqual(agentEnvModule.forbiddenBindings({ PATH: '/x' }), []);
