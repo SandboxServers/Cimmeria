@@ -62,7 +62,24 @@ test('AR5.6 a rate-limit hold releases when the limit clears, with no command', 
   assert.deepEqual(releaseHold(hold, { clear: false }), { released: false, why: 'upstream not clear' });
 });
 
+test('AR5.6 edge inputs keep a human hold closed', () => {
+  const hold = holdOf('claude_auth_expired');
+  assert.deepEqual(releaseHold(null, { clear: false }), { released: true, why: 'no hold' });
+  assert.deepEqual(releaseHold(hold, { command: { ...COMMAND, human: undefined }, clear: true }), { released: false, why: 'command not from a person' });
+  assert.deepEqual(releaseHold(hold, { command: { ...COMMAND, human: 'yes' }, clear: true }), { released: false, why: 'command not from a person' });
+  assert.deepEqual(releaseHold(hold, { command: { ...COMMAND, createdAt: 'garbage' }, clear: true }), { released: false, why: 'command older than the hold' });
+  assert.deepEqual(releaseHold(hold, { command: { ...COMMAND, createdAt: undefined }, clear: true }), { released: false, why: 'command older than the hold' });
+  assert.equal(holdFor(transientDecision({ cls: 'claude_auth_expired' }), { ...SITE, generation: 7 }).generation, '7');
+  assert.throws(() => holdFor(transientDecision({ cls: 'claude_auth_expired' }), { ...SITE, generation: '' }), TypeError);
+  assert.throws(() => holdFor({ action: 'hold', cls: 'claude_auth_expired', release: null }, SITE), TypeError);
+  assert.throws(() => holdFor(transientDecision({ cls: 'claude_auth_expired' }), { ...SITE, since: '2026-01-01 00:00:00' }), TypeError);
+  assert.throws(() => holdFor(transientDecision({ cls: 'claude_auth_expired' }), { ...SITE, since: 123 }), TypeError);
+  assert.throws(() => holdFor(transientDecision({ cls: 'claude_auth_expired' }), { ...SITE, generation: 'a b' }), TypeError);
+});
+
 test('AR5.6 the hold marker round-trips and the module is pure', () => {
+  assert.deepEqual(parseHold(holdMarker(holdOf('subscription_exhausted'))), holdOf('subscription_exhausted'));
+  assert.deepEqual(parseHold(holdMarker(holdOf('github_rate_limited'))), holdOf('github_rate_limited'));
   const hold = holdOf('claude_auth_expired');
   assert.deepEqual(parseHold('x ' + holdMarker(hold) + ' y'), hold);
   assert.equal(parseHold(holdMarker(hold).replace('cls=claude_auth_expired', 'cls=nope')), null);

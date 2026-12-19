@@ -14,10 +14,12 @@ const MARKER_RE = /<!-- cimmeria-factory:hold v=1 cls=([a-z_]+) release=(time|hu
  */
 export function holdFor(decision, { since, issue, generation, agent } = {}) {
   if (decision?.action !== 'hold') return null;
-  if (Number.isNaN(Date.parse(since))) throw new TypeError('hold since must be a date');
+  if (typeof since !== 'string' || /\s/.test(since) || Number.isNaN(Date.parse(since))) {
+    throw new TypeError('hold since must be a date string without spaces');
+  }
   if (!Number.isInteger(issue) || issue < 1) throw new TypeError('hold issue must be a positive integer');
   const gen = String(generation);
-  if (gen === '') throw new TypeError('hold generation must not be empty');
+  if (gen === '' || /\s/.test(gen)) throw new TypeError('hold generation must be one word');
   if (typeof agent !== 'string' || !AGENT_RE.test(agent)) throw new TypeError('hold agent is not a slug');
   if (decision.release !== 'time' && decision.release !== 'human') throw new TypeError('hold release must be time or human');
   return Object.freeze({ cls: decision.cls, release: decision.release, since, issue, generation: gen, agent });
