@@ -1,5 +1,7 @@
 # FR-50 ruling: the trace golden, and the pass-1 fix notes
 
+`<donor>` is the local checkout of the donor repository.
+
 > **Type:** Ruling · **Audience:** orchestrator, packet-coder for the FR-50 fix (pass 2), packet-reviewer (FR-50 pass 2), the FR-51 implementer · **Updated:** 2026-12-17
 > **Inputs:** `.claude/reports/factory-replacement/FR-50-review-1.md` and `FR-50-coder.md` (fr-50 worktree, HEAD `e221e1c2e`), [packets-w6.md § FR-50](../packets-w6.md#fr-50-terminal-consistency-check-before-completion) and C28, D-FR32, D-FR35, [astra-review-3.md](astra-review-3.md)
 
@@ -29,17 +31,17 @@ Low items in the review: all accepted with no change.
 
 ## The FR-50 fix pass (pass 2)
 
-**Host:** windows · **Agent:** packet-coder · **Worktree:** `fr-50` (`C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fr-50`, HEAD `e221e1c2e`) · **Branch:** `factory-replacement/FR-50-consistency` · **Size:** about 15k working tokens · **Then:** FR-50 review pass 2 over `e221e1c2e..HEAD`; merges into `factory-replacement/fr-main` as in the W6 merge order.
+**Host:** windows · **Agent:** packet-coder · **Worktree:** `fr-50` (`<repo>\.claude\worktrees\fr-50`, HEAD `e221e1c2e`) · **Branch:** `factory-replacement/FR-50-consistency` · **Size:** about 15k working tokens · **Then:** FR-50 review pass 2 over `e221e1c2e..HEAD`; merges into `factory-replacement/fr-main` as in the W6 merge order.
 
 **Rules (inlined; packet-coder skips CLAUDE.md):**
 
-1. Use PowerShell only, never Bash. Run every command as `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fr-50; <cmd>`, in the foreground.
-2. No cargo and no build lane. Node runs directly. The suite is `npm run test:factory`. A single file is `node --test --import ./factory/tests/setup.mjs <file>`.
-3. Edit only these files: `factory/cimmeria/pipeline.mjs`, `factory/tests/cimmeria/review3-terminal.test.mjs`, `factory/upstream/batches/FR-15.json` (through `record-local` only), `factory/upstream/manifest.json` (the `localChanges.L4` string only). `factory/**` files are LF.
-4. Keep files under 500 lines. Paste `(Get-Content <f>).Count` for every file you touch.
-5. No network, fixture logins only. Restore every env change in `finally`. Do not weaken any safeguard. Do not change any golden or fixture.
-6. Write the tests first. Paste their failures before you change production code.
-7. Use an explicit `git add` per file and one new commit. Never amend, stash, push or run `git worktree prune`.
+1. Use PowerShell only, never Bash. Run every command as `Set-Location <repo>\.claude\worktrees\fr-50; <cmd>`, in the foreground.
+1. No cargo and no build lane. Node runs directly. The suite is `npm run test:factory`. A single file is `node --test --import ./factory/tests/setup.mjs <file>`.
+1. Edit only these files: `factory/cimmeria/pipeline.mjs`, `factory/tests/cimmeria/review3-terminal.test.mjs`, `factory/upstream/batches/FR-15.json` (through `record-local` only), `factory/upstream/manifest.json` (the `localChanges.L4` string only). `factory/**` files are LF.
+1. Keep files under 500 lines. Paste `(Get-Content <f>).Count` for every file you touch.
+1. No network, fixture logins only. Restore every env change in `finally`. Do not weaken any safeguard. Do not change any golden or fixture.
+1. Write the tests first. Paste their failures before you change production code.
+1. Use an explicit `git add` per file and one new commit. Never amend, stash, push or run `git worktree prune`.
 
 **Steps:**
 
@@ -48,28 +50,28 @@ Low items in the review: all accepted with no change.
    - `AR3.4 a retry after a write that did not land re-reads the approval before it re-plans`: unit test of `publishEffects`, with the triage fake, the triage policy, and an own claim seeded the way `seedClaim` in `pipeline.test.mjs` seeds it. Effects are `[{ op: 'addLabels', issue: 12, labels: ['kind:bug'] }, { op: 'comment', issue: 12, body: 'x' }]`. On call 1, the exec sets `fake.state.issues[12].state = 'closed'` and throws `new Error('502 boom')`. On later calls it pushes the ops it was given into `sent`. Assert that `publishEffects` rejects with `stoppedAt === 'completion'`, and that `sent` is `[]`.
 
    Run the file. Paste the result: test 1 fails with `DUPLICATE_EVENT: execution claim expired before completion`, and test 2 passes, because it guards line 208.
-2. **N1.** In `pipeline.mjs`, in the catch block of `publishEffects`, change `    await completionGate(gh, subject, policy, own);` to `    if (claimId !== null) await completionGate(gh, subject, policy, own);`. Change nothing else in the file. Both new tests pass.
-3. **N3.** Run these two commands:
+1. **N1.** In `pipeline.mjs`, in the catch block of `publishEffects`, change `await completionGate(gh, subject, policy, own);` to `if (claimId !== null) await completionGate(gh, subject, policy, own);`. Change nothing else in the file. Both new tests pass.
+1. **N3.** Run these two commands:
 
    ```powershell
    node factory/upstream/sync.mjs record-local --dest factory/commands/apply.mjs --id L4 --why "FR-33.4 review fix N1: the stop call passes claim: false so a stopped run never completes or withholds its claim (D1); a triage publication needs its own live claim and a completed generation writes nothing (FR-47); a deferred stop publishes nothing and a stop notice has its own effect key (FR-49); publication records partial progress when the completion check refuses (FR-50)"
-   node factory/upstream/sync.mjs check --donor C:\Users\Steve\source\projects\_donor\skid-patrol-2219
+   node factory/upstream/sync.mjs check --donor <donor>
    ```
 
    In `manifest.json`, append `; publication records partial progress when the completion check refuses (FR-50)` to the end of the `localChanges.L4` string, after `(FR-49)`. Run the check again. It must print `upstream manifest: ok`. `git diff 2a5fac8cf -- factory/upstream/batches/FR-15.json` must show only the `apply.mjs` dest hash and the appended FR-50 clause on the `apply.mjs` L4 text. The `route.mjs` and `run.mjs` texts must not change.
-4. **Check.**
+1. **Check.**
    - `npm run test:factory` must give **1803 tests, 1711 pass, 0 fail, 92 skip**.
    - Paste the `N1` and `AR3.6 full flow` count lines. They must be 15/3, 16/4, 23/3 and 24/4.
    - `git diff e221e1c2e -- factory/tests/fixtures/` must be empty.
    - Run `node --import ./factory/tests/setup.mjs factory/cli.mjs trace --fixture factory/tests/fixtures/cimmeria/traces/triage-opted-in.json --out <scratch>\t.json` and compare it byte-for-byte with the committed golden. It must be equal.
-5. **Revert proofs.** Paste each failing name, and restore the code before the next proof.
+1. **Revert proofs.** Paste each failing name, and restore the code before the next proof.
 
    | Revert | Must fail |
    |---|---|
-   | Remove the `if (claimId !== null) ` guard (gate unconditional) | `AR3.4 an ambiguous retry with no own claim still re-plans` |
+   | Remove the `if (claimId !== null)` guard (gate unconditional) | `AR3.4 an ambiguous retry with no own claim still re-plans` |
    | Delete the retry `completionGate` line | `AR3.4 a retry after a write that did not land re-reads the approval before it re-plans` |
 
-6. **Commit:** `fix(factory): FR-50 review fixes: retry gate only with an own claim, pin the retry gate, restore apply L4 text`. Paste `git show --stat HEAD`.
+1. **Commit:** `fix(factory): FR-50 review fixes: retry gate only with an own claim, pin the retry gate, restore apply L4 text`. Paste `git show --stat HEAD`.
 
 **Reviewer checklist (pass 2):**
 

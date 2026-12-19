@@ -1,5 +1,7 @@
 # Wave 6b ruling: the review pass 1 decision and fix notes
 
+`<donor>` is the local checkout of the donor repository.
+
 > **Type:** Ruling · **Audience:** orchestrator, ops, packet-coder for the wave 6b fix, packet-reviewer (wave 6b pass 2), the FR-51 and FR-52 implementers · **Updated:** 2026-12-17
 > **Inputs:** `.claude/reports/factory-replacement/wave6b-review-1.md` (fr-main tip `3aa28a422`), [packets-w6.md](../packets-w6.md) § FR-49, § FR-50 and C25 to C28, [fr-50-ruling.md](fr-50-ruling.md), [astra-review-3.md](astra-review-3.md) items 2, 4 and 5, D-FR31 to D-FR33, FR-31 Ruling 2 ([FR-31.md](FR-31.md))
 
@@ -38,11 +40,11 @@ Finalize also duplicates apply's owned stop notice. After a non-deferred stop in
 
 ## The wave 6b fix pass
 
-**Host:** windows · **Agent:** packet-coder · **Worktree:** `fr-w6b-fix` (`C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fr-w6b-fix`), created by `ops` · **Branch:** `factory-replacement/FR-w6b-fix` · **Base:** fr-main tip `3aa28a422` · **Size:** about 25k working tokens · **Then:** wave 6b review pass 2 over `3aa28a422..HEAD`, then `ops` merges no-ff into `factory-replacement/fr-main` (`merge-noff.ps1`). There is no PR: the campaign still ships as one PR from fr-main.
+**Host:** windows · **Agent:** packet-coder · **Worktree:** `fr-w6b-fix` (`<repo>\.claude\worktrees\fr-w6b-fix`), created by `ops` · **Branch:** `factory-replacement/FR-w6b-fix` · **Base:** fr-main tip `3aa28a422` · **Size:** about 25k working tokens · **Then:** wave 6b review pass 2 over `3aa28a422..HEAD`, then `ops` merges no-ff into `factory-replacement/fr-main` (`merge-noff.ps1`). There is no PR: the campaign still ships as one PR from fr-main.
 
 **Rules (inlined, because packet-coder skips CLAUDE.md):**
 
-1. Use PowerShell only, never Bash. Run every command in the foreground as `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fr-w6b-fix; <cmd>`. Use absolute paths in every `[IO.File]` call.
+1. Use PowerShell only, never Bash. Run every command in the foreground as `Set-Location <repo>\.claude\worktrees\fr-w6b-fix; <cmd>`. Use absolute paths in every `[IO.File]` call.
 2. Your first command is `git merge --ff-only 3aa28a422`, then `git rev-parse HEAD`, which must print `3aa28a422e67cf20f8468e149091ea3e0b55567d`. If it does not, return `blocked`.
 3. No cargo and no build lane. Node runs directly. The suite is `npm run test:factory`. A single file is `node --test --import ./factory/tests/setup.mjs <file>`.
 4. Edit only these files. `factory/**` is LF.
@@ -59,7 +61,7 @@ Finalize also duplicates apply's owned stop notice. After a non-deferred stop in
 6. No network and fixture logins only. Restore every env change in `finally`. Do not change any golden, fixture, `policy.json`, `paths.json`, `budgets.mjs`, skip, or any check order.
 7. Write the tests first, and paste their failures before you change production code.
 8. Use an explicit `git add` per file and one new commit, with the brief's attribution lines. Never amend, stash, push, switch branches, or run `git worktree prune`.
-9. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fr-w6b-fix\.claude\reports\factory-replacement\wave6b-fix-coder.md`. Return exactly one line: `FR-w6b-fix <done|blocked|failed> <sha|-> <report-path>`.
+9. Write the report to `<repo>\.claude\worktrees\fr-w6b-fix\.claude\reports\factory-replacement\wave6b-fix-coder.md`. Return exactly one line: `FR-w6b-fix <done|blocked|failed> <sha|-> <report-path>`.
 
 **Steps:**
 
@@ -174,7 +176,7 @@ Finalize also duplicates apply's owned stop notice. After a non-deferred stop in
    node factory/upstream/sync.mjs record-local --dest factory/commands/shared.mjs --id L4 --why "policy wiring: ghClient() loads the policy and throws MODE_OFF (naming a missing FACTORY_BOT_LOGIN) before the transport or client() runs, and wraps every transport, including the setTransportFactory test seam, in the guard; the setRouteGate seam for the route-decision gate (FR-22, FR-30); in triage and pilot the guard's live hook runs one live check per operation: the live check reads the approval once and the pause variable before every write, and the completion check reads the approval again (FR-50); every transport sits under the request meter (FR-31, FR-33.2); the request notice counts REST and GraphQL requests and names the token variable (FR-45)"
    ```
 
-   In `manifest.json`, append `; finalize in commands/record.mjs publishes nothing outside pilot and reports a deferred run as disposition deferred (D-FR38)` to the end of the `localChanges.L4` string, after `(FR-50)`. Then run `node factory/upstream/sync.mjs check --donor C:\Users\Steve\source\projects\_donor\skid-patrol-2219`. It must print `upstream manifest: ok`.
+   In `manifest.json`, append `; finalize in commands/record.mjs publishes nothing outside pilot and reports a deferred run as disposition deferred (D-FR38)` to the end of the `localChanges.L4` string, after `(FR-50)`. Then run `node factory/upstream/sync.mjs check --donor <donor>`. It must print `upstream manifest: ok`.
 
    Then run `git diff 3aa28a422 -- factory/upstream/batches/FR-15.json`. It must show only these changes:
    - the `record.mjs` and `shared.mjs` dest hashes;

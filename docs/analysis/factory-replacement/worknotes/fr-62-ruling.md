@@ -1,5 +1,7 @@
 # FR-62 ruling: review pass 3, closing the mutant ratchet
 
+`<donor>` is the local checkout of the donor repository.
+
 > **Type:** Ruling · **Audience:** orchestrator, the Sonnet implementer for the FR-62 ruling fix, the FR-62 ruling-check reviewer, the FR-59 writer · **Updated:** 2026-12-19
 > **Inputs:** `.claude/reports/factory-replacement/FR-62-review-1.md` to `FR-62-review-3.md`, `FR-62-fix-1.md` and `FR-62-fix-2.md` (fr-62 worktree, HEAD `8ee92afff`), [packets-w7-borrow.md § C34](../packets-w7-borrow.md#c34-holds-fr-62) and [§ FR-62](../packets-w7-borrow.md#fr-62-upstream-holds-that-only-a-person-releases), [gh-aw-borrow-ruling.md](gh-aw-borrow-ruling.md#entry-condition-amendments)
 
@@ -36,12 +38,12 @@ Any other surviving mutant, such as one that changes behaviour only for an input
 
 ## The FR-62 ruling fix, one Sonnet implementer
 
-**Host:** windows · **Agent:** `rust-gameserver-dev` (the Sonnet implementer tier) · **Worktree:** `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fr-62`, branch `factory-replacement/FR-62-upstream-holds`, base `8ee92afff` · **Files:** `factory/tests/cimmeria/review5-hold.test.mjs` only · **Size:** about 10k working tokens · **Report:** `<wt>\.claude\reports\factory-replacement\FR-62-ruling-3.md` · **Return:** `FR-62 <done|blocked|failed> <sha|-> <report-path>`
+**Host:** windows · **Agent:** `rust-gameserver-dev` (the Sonnet implementer tier) · **Worktree:** `<repo>\.claude\worktrees\fr-62`, branch `factory-replacement/FR-62-upstream-holds`, base `8ee92afff` · **Files:** `factory/tests/cimmeria/review5-hold.test.mjs` only · **Size:** about 10k working tokens · **Report:** `<wt>\.claude\reports\factory-replacement\FR-62-ruling-3.md` · **Return:** `FR-62 <done|blocked|failed> <sha|-> <report-path>`
 
 Rules, carried here because the implementer does not read CLAUDE.md:
 
 1. Use PowerShell only, never Bash. Run each command in the foreground as `Set-Location <wt>; <command>`. Use absolute paths in every `[IO.File]` call.
-2. Never run cargo. Use Node v22.22.0: start each command with `$env:PATH='C:\Users\Steve\AppData\Local\Temp\factory-compare-73abb5\node-v22.22.0-win-x64;'+$env:PATH;` and check that `node --version` prints `v22.22.0`. If that folder is gone, use any v22.22.0 and name it in the report.
+2. Never run cargo. Use Node v22.22.0: start each command with `$env:PATH='<temp>\factory-compare-73abb5\node-v22.22.0-win-x64;'+$env:PATH;` and check that `node --version` prints `v22.22.0`. If that folder is gone, use any v22.22.0 and name it in the report.
 3. Commit only the test file. `factory/cimmeria/hold.mjs` must be unchanged at the commit. It is `cimmeriaOwned`, so no `record-local` step applies, but every mutant edit is temporary.
 4. `factory/**` is LF. Check that the test file has 0 CR bytes after the edit. It stays under 500 lines (it will be about 117).
 5. Stage with `git add factory/tests/cimmeria/review5-hold.test.mjs`. Make one commit with the brief's attribution lines. Never stash, push, amend, switch branches or run `git worktree prune`.
@@ -75,7 +77,7 @@ Steps:
 
    If any gives `# fail 0`, stop and return `blocked` with the output. Do not change `hold.mjs` to make it pass.
 5. **Check that the code is unchanged.** `git -C <wt> diff --name-only` lists only `factory/tests/cimmeria/review5-hold.test.mjs`.
-6. **Full suite.** `npm run test:factory`, or the same command run directly if the wrapper prints no TAP output: `node --test --import ./factory/tests/setup.mjs "factory/tests/**/*.test.mjs"`. Expected: tests 1864, pass 1772, fail 0, cancelled 0, skipped 92 (one more test than pass 2). Then run `node factory/upstream/sync.mjs check --donor C:\Users\Steve\source\projects\_donor\skid-patrol-2219`, which must print `upstream manifest: ok`. Paste both.
+6. **Full suite.** `npm run test:factory`, or the same command run directly if the wrapper prints no TAP output: `node --test --import ./factory/tests/setup.mjs "factory/tests/**/*.test.mjs"`. Expected: tests 1864, pass 1772, fail 0, cancelled 0, skipped 92 (one more test than pass 2). Then run `node factory/upstream/sync.mjs check --donor <donor>`, which must print `upstream manifest: ok`. Paste both.
 7. **Commit.** Use the subject `FR-62 ruling fix (review pass 3)`. Then check that `git -C <wt> diff --stat HEAD~1 HEAD` shows only the test file and `git -C <wt> status --short` is empty.
 
 ## The ruling check, one fresh packet-reviewer

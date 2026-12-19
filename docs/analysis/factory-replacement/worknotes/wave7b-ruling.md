@@ -1,5 +1,7 @@
 # Wave 7b ruling: the review pass 1 decision and fix notes
 
+`<donor>` is the local checkout of the donor repository.
+
 > **Type:** Ruling · **Audience:** orchestrator, ops, packet-coder for the wave 7b fix, packet-reviewer (wave 7b pass 2), the FR-58 and FR-59 implementers · **Updated:** 2026-12-19
 > **Inputs:** `.claude/reports/factory-replacement/wave7b-review-1.md` (fr-main tip `91752ee5e`), [packets-w7.md](../packets-w7.md) § C30 to C32, § FR-54 to FR-56 and § FR-59, [packets-w7-borrow.md](../packets-w7-borrow.md) § C37, [gh-aw-borrow-ruling.md](gh-aw-borrow-ruling.md) items 5 and 6, [astra-review-5.md](astra-review-5.md) items 3a to 3e, D-FR45, D-FR46
 
@@ -49,11 +51,11 @@ So `wait` reads as `automatic: true` in reassess (waiting needs no person) and `
 
 ## The wave 7b fix pass
 
-**Host:** windows · **Agent:** packet-coder · **Worktree:** `fr-w7b-fix` (`C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fr-w7b-fix`), created by `ops` · **Branch:** `factory-replacement/FR-w7b-fix` · **Base:** fr-main tip `91752ee5e` · **Size:** about 15k working tokens · **Then:** `ops` merges it no-ff into `factory-replacement/fr-main` (`merge-noff.ps1`) before FR-60, FR-64 and FR-62, and wave 7b review pass 2 covers it (§ Wave plan). There is no PR.
+**Host:** windows · **Agent:** packet-coder · **Worktree:** `fr-w7b-fix` (`<repo>\.claude\worktrees\fr-w7b-fix`), created by `ops` · **Branch:** `factory-replacement/FR-w7b-fix` · **Base:** fr-main tip `91752ee5e` · **Size:** about 15k working tokens · **Then:** `ops` merges it no-ff into `factory-replacement/fr-main` (`merge-noff.ps1`) before FR-60, FR-64 and FR-62, and wave 7b review pass 2 covers it (§ Wave plan). There is no PR.
 
 **Rules (inlined, because packet-coder skips CLAUDE.md):**
 
-1. Use PowerShell only, never Bash. Run every command in the foreground as `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fr-w7b-fix; <cmd>`. Use absolute paths in every `[IO.File]` call.
+1. Use PowerShell only, never Bash. Run every command in the foreground as `Set-Location <repo>\.claude\worktrees\fr-w7b-fix; <cmd>`. Use absolute paths in every `[IO.File]` call.
 2. Your first command is `git merge --ff-only 91752ee5e`, then `git rev-parse HEAD`, which must print `91752ee5e999d4b05c2c2db58176ae28c6deb5b2`. If it does not, return `blocked`.
 3. No cargo and no build lane. Node runs directly. The suite is `npm run test:factory`. A single file is `node --test --import ./factory/tests/setup.mjs <file>`.
 4. Edit only these three files. `factory/**` is LF. All three are Cimmeria-owned, so they need no `record-local`.
@@ -66,7 +68,7 @@ So `wait` reads as `automatic: true` in reassess (waiting needs no person) and `
 6. Add no test name, no `skip` and no `todo`. Every new assertion goes inside an existing `AR5.3` test, so the 78-name index (FR-58) is unchanged. Use no real login, token or IP.
 7. Write the tests first and paste their failures before you change production code.
 8. Use an explicit `git add` per file and one new commit, with the brief's attribution lines. Never amend, stash, push, switch branches or run `git worktree prune`.
-9. Write the report to `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fr-w7b-fix\.claude\reports\factory-replacement\wave7b-fix-coder.md`. Return exactly one line: `FR-w7b-fix <done|blocked|failed> <sha|-> <report-path>`.
+9. Write the report to `<repo>\.claude\worktrees\fr-w7b-fix\.claude\reports\factory-replacement\wave7b-fix-coder.md`. Return exactly one line: `FR-w7b-fix <done|blocked|failed> <sha|-> <report-path>`.
 
 **Steps:**
 
@@ -147,7 +149,7 @@ So `wait` reads as `automatic: true` in reassess (waiting needs no person) and `
    - `Select-String CLAIM_READ factory/cimmeria/stop-report.mjs` prints nothing.
    - `git diff 91752ee5e --stat` lists exactly the three files.
    - `git diff 91752ee5e -- factory/tests/cimmeria/budgets.mjs factory/tests/fixtures/ factory/upstream/` is empty.
-   - `node factory/upstream/sync.mjs check --donor C:\Users\Steve\source\projects\_donor\skid-patrol-2219` prints `upstream manifest: ok`.
+   - `node factory/upstream/sync.mjs check --donor <donor>` prints `upstream manifest: ok`.
    - The CR count is 0 in every changed file.
 6. **Revert proofs.** For each row, paste the failing test name and its assertion message. Restore the code before the next row.
 

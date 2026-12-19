@@ -61,7 +61,7 @@ This guide gathers every restored system's in-game acceptance test (UAT) into on
 | [Mission data lock](#mission-data-lock) | This section (telemetry-gaps packet TG-DB-12) |
 | [Lab harness](#lab-harness) | [lab-harness close-out](../analysis/lab-harness/closeout.md#what-was-not-tested-live) |
 | [Lab-autopilot (AX-64)](#lab-autopilot-ax-64-cases-still-owed) | [uat-ax64.md](../analysis/lab-autopilot/uat-ax64.md) |
-| [Event factory](#event-factory-live-run-owed) | [factory-replacement ledger](../analysis/factory-replacement/README.md) and [pr-body.md](../analysis/factory-replacement/pr-body.md#owner-only-actions-pending) |
+| [Event factory](#event-factory-live-run-owed) | [factory-replacement ledger](../analysis/factory-replacement/README.md) and [pr-body.md](../analysis/factory-replacement/pr-body.md#owner-only-actions) |
 | [Telemetry gaps](#telemetry-gaps) | [telemetry-gaps ledger](../analysis/telemetry-gaps/README.md#packet-status) and its [close-out handoff](../analysis/telemetry-gaps/handoffs/2026-10-11-closeout.md) |
 | [Launcher UAT fixes](#launcher-uat-fixes) | [launcher-uat-fixes ledger](../analysis/launcher-uat-fixes/README.md#close-out-2026-10-22) and the [laptop UAT worknote](../analysis/launcher-telemetry/worknotes/laptop-uat-2026-10-22.md) |
 | [Launcher on Windows on Arm](#launcher-on-windows-on-arm) | [launcher-win-arm64 ledger](../analysis/launcher-win-arm64/README.md#owner-uat-no-lab-use) |
@@ -1865,7 +1865,7 @@ U2 passed in part (bait run once of three) and is not listed; re-run its bait ha
 
 ## Event factory (live run owed)
 
-The factory-replacement campaign ([ledger](../analysis/factory-replacement/README.md)) ported the Node event factory and tested it offline only. **The live UAT below has not been run.** Nothing here is lab or game-client work: it is an owner-run check against GitHub after the owner decides to activate. Never run it from an agent session; activation, the GitHub App and the opt-in label are owner-only decisions ([pr-body.md](../analysis/factory-replacement/pr-body.md#owner-only-actions-pending)).
+The factory-replacement campaign ([ledger](../analysis/factory-replacement/README.md)) ported the Node event factory and tested it offline only. **The live UAT below has not been run.** Nothing here is lab or game-client work: it is an owner-run check against GitHub after the owner decides to activate. Never run it from an agent session; activation, the GitHub App and the opt-in label are owner-only decisions ([pr-body.md](../analysis/factory-replacement/pr-body.md#owner-only-actions)).
 
 **Status:** Not run. Every row waits on the owner decisions D-FR15 (push and campaign PR), D-FR18 (App and bot login) and D-FR19 (opt-in label, approver roles, first live mode).
 
