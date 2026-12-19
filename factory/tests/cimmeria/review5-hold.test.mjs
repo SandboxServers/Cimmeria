@@ -77,6 +77,18 @@ test('AR5.6 edge inputs keep a human hold closed', () => {
   assert.throws(() => holdFor(transientDecision({ cls: 'claude_auth_expired' }), { ...SITE, generation: 'a b' }), TypeError);
 });
 
+test('AR5.6 malformed inputs fail closed', () => {
+  const hold = holdOf('claude_auth_expired');
+  const claude = transientDecision({ cls: 'claude_auth_expired' });
+  assert.throws(() => holdFor(claude, { ...SITE, since: 'garbage' }), TypeError);
+  assert.throws(() => holdFor(claude, { ...SITE, issue: '12' }), TypeError);
+  assert.throws(() => holdFor(claude, { ...SITE, issue: 1.5 }), TypeError);
+  assert.throws(() => holdFor(claude, { ...SITE, agent: undefined }), TypeError);
+  for (const clear of ['yes', 1, null]) {
+    assert.deepEqual(releaseHold(hold, { command: COMMAND, clear }), { released: false, why: 'upstream not clear' }, String(clear));
+  }
+});
+
 test('AR5.6 the hold marker round-trips and the module is pure', () => {
   assert.deepEqual(parseHold(holdMarker(holdOf('subscription_exhausted'))), holdOf('subscription_exhausted'));
   assert.deepEqual(parseHold(holdMarker(holdOf('github_rate_limited'))), holdOf('github_rate_limited'));
