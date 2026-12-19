@@ -11,7 +11,7 @@
 2. The owner reads [pr-body.md](pr-body.md) and decides D-FR15 and D-FR24 before any PR. The PR is opened only on that call; `ops` already pushes the branch.
 3. Not owed here: the hosted Linux `factory` job runs only once a PR exists; the owner verifies the live ruleset (ruleset 24891672: `ci gate` only, with the merge queue) at D-FR15 (D-FR23).
 
-**Agents:** FR-52 documentation-writer. All merges go no-ff into `fr-main` through `ops`, which also pushes the branch. Coders never push.
+**Agents:** none open; the fix pass `fr-w6c-fix` awaits this review. All merges go no-ff into `fr-main` through `ops`, which also pushes the branch. Coders never push.
 
 **Open decisions (BlockedDecision; none blocks coding):**
 

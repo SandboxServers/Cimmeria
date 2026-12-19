@@ -136,7 +136,7 @@ The claim is a bot comment that marks one run of one agent on one issue generati
 
 **Deferred stops and notices (D-FR33).** A deferred stop writes nothing in `apply`. A stop notice is keyed op `notice`.
 
-**Disposition before outcome (D-FR38).** `apply` sets the step output `disposition=deferred` and the `run.json` field `disposition` for a deferred run; `finalize` reads that field (or a deferred `stop.json`) and sets the same step output, and writes no `run.json` field of its own. A consumer reads `disposition` before `outcome`, because a deferred run's outcome is local only (`completed` for a deferred publication, `blocked` for a deferred stop). Outside pilot, `finalize` publishes nothing: no outcome or start comment, no status, dispatch or ledger entry. No workflow wires `finalize` today.
+**Disposition before outcome (D-FR38).** `apply` sets the step output `disposition=deferred` and the `run.json` field `disposition` for a deferred run; `finalize` reads that field (or a deferred `stop.json`) and sets the same step output. It never writes the `disposition` field itself; its `run.json` rewrite adds only the `outcome` (and a runner stamp) to what `apply` wrote. A consumer reads `disposition` before `outcome`, because a deferred run's outcome is local only (`completed` for a deferred publication, `blocked` for a deferred stop). Outside pilot, `finalize` publishes nothing: no outcome or start comment, no status, dispatch or ledger entry. No workflow wires `finalize` today.
 
 **Malformed model result.** A malformed model result writes nothing after the claim. The claim stays `claimed` until the TTL, a redelivery is then a recovery with one fresh model call, and re-applying the opt-in label retries at once.
 
