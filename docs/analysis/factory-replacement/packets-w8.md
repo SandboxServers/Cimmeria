@@ -28,7 +28,7 @@ Wave 8 is one wave of six packets. Each packet merges no-ff into `factory-replac
 **Review gates.**
 
 1. A packet loop (campaign-packet skill § 4) runs as soon as each implementer returns `done`.
-2. The wave review runs on the integrated `fr-main` tip after FR-72. It looks hardest at: the grant key meaning the same thing in `executor.mjs` and `run-gate.mjs`; the check order in C41 against C39 (mode, then pause, then grant); every pause fixture now seeding `"0"`; the L12 and L13 records; the reference-allowlist rows; and whether `factory.md` and `pr-body.md` claim anything wave 8 did not build.
+2. The wave review runs on the integrated `fr-main` tip after FR-72. It looks hardest at: the grant key meaning the same thing in `executor.mjs` and `run-gate.mjs`; the check order in C41 against C39 (mode, then pause, then grant); the L12 and L13 records; the reference-allowlist rows; the pause seed (the trace inputs and the five interrupt fixtures state `"0"`, every other fixture gets it only from the test-side `seedUnpaused`, with exactly two exemptions; [FR-70 ruling](worknotes/fr-70-ruling.md)); and whether `factory.md` and `pr-body.md` claim anything wave 8 did not build.
 3. Then `ops` pushes `fr-main`, and updates the PR body with `gh pr edit 2356 --body-file docs/analysis/factory-replacement/pr-body.md`. PR #2356 merges after CI is green and the owner approves (R1-6 in the [activation matrix](worknotes/activation-matrix.md)).
 
 ## Review-6 rules (every wave 8 packet carries these; CLAUDE.md is not read)
@@ -164,8 +164,10 @@ The owner action this creates: the `FACTORY_PAUSED` repository variable must exi
 - Publish fixtures whose unpause step sets `"value": null`: `interrupt-after-add.json` (line 134), `interrupt-after-first-remove.json` (134), `interrupt-after-marker.json` (133), `interrupt-after-result.json` (134), `interrupt-ambiguous.json` (140). Change `null` to `"0"`, and seed `"FACTORY_PAUSED": "0"` in the state where the variable is missing. Find the folder with Glob `factory/tests/fixtures/cimmeria/**/interrupt-*.json`.
 - `factory/tests/cimmeria/policy.test.mjs`: the `gh` helper (lines 14-24) answers `{ value: '0' }` for the `FACTORY_PAUSED` path. The test at line 55 (a 404 is OK) now expects `PAUSED` `'pause variable missing'`. Update the cases at lines 96-101 and 119-121 the same way.
 - `factory/tests/cimmeria/entry.test.mjs` (lines 199-200).
-- Tests that `delete ... variables.FACTORY_PAUSED` to unpause set it to `'0'` instead: `review2-claim.test.mjs`, `review2-probes.test.mjs`, `review3-stop.test.mjs`, `review5-finalize.test.mjs`.
-- Any other test that fails only because the variable is now missing gets `"0"` seeded in its state, and nothing else. If more than 12 files beyond this list need it, stop and return `blocked` with the list.
+- Tests that `delete ... variables.FACTORY_PAUSED` to unpause set it to `'0'` instead: `review2-claim.test.mjs`, `review2-probes.test.mjs`, `review3-stop.test.mjs`, `review5-finalize.test.mjs`. In `review2-probes.test.mjs`, the two `variables = {}` unpauses (lines 249 and 360) become `{ FACTORY_PAUSED: '0' }` too.
+- `factory/tests/cimmeria/entry.test.mjs` `grantRead`: answers the `FACTORY_PAUSED` path with `{ value: '0' }`.
+- **The test-side pause seed** ([FR-70 ruling](worknotes/fr-70-ruling.md), which gives the exact code): a new `factory/tests/cimmeria/pause-seed.mjs` exports `seedUnpaused(fixture, id)` and `UNSEEDED`. It sets `state.variables` to `{ FACTORY_PAUSED: '0' }` only when the fixture's `state` has no `variables` key and `id` is not `rejections/paused` or `rejections/mode_off`. Six fixture loaders call it, one line each: `rejections.test.mjs`, `lifecycle.test.mjs`, `pipeline.test.mjs`, `converge.test.mjs`, `review-probes.test.mjs` and `review2-helpers.mjs`. The seed lives only in `factory/tests/cimmeria/**`. `pause.mjs`, `trace.mjs`, `fake-github.mjs` and `setup.mjs` keep a missing variable as a 404, so it is PAUSED.
+- No other fixture JSON is edited. `publish-paused-after-route`, `publish-pause-unreadable` and `replay` are seeded, not exempt: each sets its pause after a good route.
 
 **Steps.**
 
@@ -176,12 +178,16 @@ The owner action this creates: the `FACTORY_PAUSED` repository variable must exi
    - `AR6.4 FACTORY_PAUSED=1 is paused` (unchanged reason).
    - `AR6.5 the env pause adds to a variable of 0` (variable `'0'`, `process.env.FACTORY_PAUSED = '1'` restored in `finally`: `PAUSED`, env reason).
    - `AR6.6 route with no pause variable wakes nothing`: `session(freshState() with variables deleted)`, `route()`; assert `rejected` is `PAUSED` and the wake list is empty.
+   - `AR6.7 runTrace on a fixture with no pause variable is PAUSED; the test seed restores its own refusal` (added by the ruling: unseeded `rejections/not_opted_in.json` is admit `PAUSED` `pause variable missing` with 0 forwarded; seeded, it is `NOT_OPTED_IN`).
+   - `AR6.8 the test seed never overrides a stated variable or an exempt fixture` (added by the ruling).
 2. Run the file; AR6.1, AR6.2 and AR6.6 must fail at the base. Paste the output.
 3. Change `pause.mjs` per C42. Seed the fixtures and update the tests listed above.
-4. Run the file, then `npm run test:factory`; paste the totals. The two `.trace.json` goldens must be unchanged and `budgets.mjs` untouched (the triage golden still shows 15 reads). Commit.
-5. **Revert proof:** restore the 404 branch to "not paused" (`if (!/-> 404:/.test(...)) return reject(...)` with no 404 verdict) and run `review6-pause.test.mjs`; AR6.1 and AR6.6 fail. Paste, then `git checkout -- factory/cimmeria/pause.mjs`.
+4. Run the file, then `npm run test:factory`; paste the totals. The two `.trace.json` goldens must be unchanged and `budgets.mjs` untouched (the triage golden still shows 15 reads). After the ruling the totals are tests 1910, pass 1818, fail 0, skipped 92. Commit.
+5. **Revert proofs**, after the commit: (a) make a 404 not paused again and run `review6-pause.test.mjs`; AR6.1, AR6.6 and AR6.7 fail. (b) Remove the `seedUnpaused` call from `rejections.test.mjs` and run that file; 16 tests fail on `PAUSED`. Paste each, then `git checkout -- <file>`.
 
-**Blocked if:** a golden changes, `MEASURED` moves, or more than 12 extra files need seeding.
+**Status (2026-12-19).** The first coder run returned `blocked` on the old 12-file seeding limit (R6-c), correctly. The [FR-70 ruling](worknotes/fr-70-ruling.md) replaced per-fixture seeding with the test-side seed. A fresh packet-coder continues on the uncommitted state (continuation 1 of 3) and follows the ruling's steps.
+
+**Blocked if:** a golden changes, `MEASURED` moves, a rejection fixture's `expect` no longer matches, any fixture JSON beyond the seven listed above needs a change, or the work needs any file beyond the ones listed above.
 
 **Commit subject:** `factory: a missing or malformed FACTORY_PAUSED variable pauses the factory (FR-70)`
 
