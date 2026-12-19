@@ -1,5 +1,7 @@
 # Review-3 two-host sign-off evidence (FR-51)
 
+`<donor>` is the local checkout of the donor repository.
+
 Evidence for the review-3 wave (FR-43 to FR-50) at the tested SHA. FR-51 changes no production code. It adds the review-3 test index (49 names, with a reverse check) and this record. The amendment for the fourth review ([astra-review-4.md](astra-review-4.md#what-fr-51s-coder-must-be-told)) raised the index from 44 to 49 names, added the CI runner tests, and replaced the totals with measured ones. The FR-39 sign-off (`7634c7849`) is kept in git history.
 
 ## Tested SHA and hosts
@@ -93,7 +95,7 @@ Counts come from the `# N1` lines in both logs at the tested SHA (identical on b
 
 ## Upstream manifest
 
-`node factory/upstream/sync.mjs check --donor C:\Users\Steve\source\projects\_donor\skid-patrol-2219` printed `upstream manifest: ok` (exit 0), on Node 22.22.0, in the Windows clone at the tested SHA.
+`node factory/upstream/sync.mjs check --donor <donor>` printed `upstream manifest: ok` (exit 0), on Node 22.22.0, in the Windows clone at the tested SHA.
 
 ## Open decisions
 

@@ -1,5 +1,7 @@
 # FR-51 ruling: review pass 3, the tested SHA after the reverse-check change
 
+`<donor>` is the local checkout of the donor repository.
+
 > **Type:** Ruling · **Audience:** orchestrator, the Sonnet packet-coder for the FR-51 fix (pass 3), packet-reviewer (wave 6c), the FR-52 writer · **Updated:** 2026-12-18
 > **Inputs:** `.claude/reports/factory-replacement/FR-51-review-3.md`, `FR-51-review-2.md` and `FR-51-fix-2.md` (fr-51 worktree, HEAD `266a4cb01`), [packets-w6.md § FR-51](../packets-w6.md#fr-51-two-host-sign-off-and-the-review-3-index) and its amendment, [astra-review-4.md](astra-review-4.md#what-fr-51s-coder-must-be-told)
 
@@ -23,7 +25,7 @@ The `b9cb67289` runs were real FR-51 runs (Linux at the matching SHA), so they m
 
 ## The FR-51 fix pass (pass 3), one Sonnet packet-coder
 
-**Host:** both · **Worktree:** `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fr-51`, branch `factory-replacement/FR-51-evidence-index` · **Files:** `docs/analysis/factory-replacement/worknotes/signoff.md` (CRLF) only · **Report:** `<wt>\.claude\reports\factory-replacement\FR-51-fix-3.md` · **Return:** `FR-51 <done|blocked|failed> <sha|-> <report-path>`
+**Host:** both · **Worktree:** `<repo>\.claude\worktrees\fr-51`, branch `factory-replacement/FR-51-evidence-index` · **Files:** `docs/analysis/factory-replacement/worknotes/signoff.md` (CRLF) only · **Report:** `<wt>\.claude\reports\factory-replacement\FR-51-fix-3.md` · **Return:** `FR-51 <done|blocked|failed> <sha|-> <report-path>`
 
 Rules, carried here because the coder does not read CLAUDE.md:
 
@@ -39,11 +41,11 @@ Steps:
 
 1. **Check the base.** `git -C <wt> status --short` is empty. `git -C <wt> diff --name-only 266a4cb015fd17f355575e0e50ec69d8d6d2d7b5 HEAD` lists only `docs/analysis/factory-replacement/worknotes/fr-51-ruling.md`. Otherwise return `blocked`.
 2. **Windows leg, in a fresh clone at the tested SHA.**
-   - `git clone --branch factory-replacement/FR-51-evidence-index C:\Users\Steve\source\projects\Cimmeria $env:TEMP\fr51-r3-win; Set-Location $env:TEMP\fr51-r3-win; git checkout --detach 266a4cb015fd17f355575e0e50ec69d8d6d2d7b5; git log -1 --format=%H`. The output must be `266a4cb015fd17f355575e0e50ec69d8d6d2d7b5`.
+   - `git clone --branch factory-replacement/FR-51-evidence-index <repo> $env:TEMP\fr51-r3-win; Set-Location $env:TEMP\fr51-r3-win; git checkout --detach 266a4cb015fd17f355575e0e50ec69d8d6d2d7b5; git log -1 --format=%H`. The output must be `266a4cb015fd17f355575e0e50ec69d8d6d2d7b5`.
    - `npm run test:factory 2>&1 | Out-File -Encoding utf8 <wt>\.claude\reports\factory-replacement\FR-51-r3-win.txt`. Record the exit code, the totals (tests, pass, fail, cancelled, skip, todo), the skips by prefix (`R3:`, `Skid-only:`, `L1:`, `L4:`, `HOST:`), the four `# N1` lines, the four index tests, and the nine probe-map tests.
-   - In the same clone, run `python -I tools/ci-runners/test_classify_changes.py`, `python -I tools/ci-runners/test_workflow_policy.py`, and `node factory/upstream/sync.mjs check --donor C:\Users\Steve\source\projects\_donor\skid-patrol-2219`. Record the test counts, the results and the exit codes.
+   - In the same clone, run `python -I tools/ci-runners/test_classify_changes.py`, `python -I tools/ci-runners/test_workflow_policy.py`, and `node factory/upstream/sync.mjs check --donor <donor>`. Record the test counts, the results and the exit codes.
 3. **Linux leg, in a fresh clone at the tested SHA.**
-   - `rm -rf ~/fr51 && git clone --depth 10 --branch factory-replacement/FR-51-evidence-index file:///mnt/c/Users/Steve/source/projects/Cimmeria ~/fr51 && cd ~/fr51 && git checkout --detach 266a4cb015fd17f355575e0e50ec69d8d6d2d7b5 && git log -1 --format=%H`. The output must be the tested SHA.
+   - `rm -rf ~/fr51 && git clone --depth 10 --branch factory-replacement/FR-51-evidence-index file:///mnt/c/<windows-user>/<path-to-repo> ~/fr51 && cd ~/fr51 && git checkout --detach 266a4cb015fd17f355575e0e50ec69d8d6d2d7b5 && git log -1 --format=%H`. The output must be the tested SHA.
    - `cd ~/fr51 && npm run test:factory > ~/fr51-linux.txt 2>&1; echo exit=$?; tail -n 12 ~/fr51-linux.txt`. Copy the log to `<wt>\.claude\reports\factory-replacement\FR-51-r3-linux.txt` with the home path redacted. Record what step 2 lists, including the five `cmdRun` checkpoint-resume cases and `buildPrompt: a resumed implementer ...`. Then remove `~/fr51` and `~/fr51-linux.txt`.
 4. **Revert proofs, in the Windows clone from step 2 (never in the worktree).** Run `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/review3-index.test.mjs` each time, and restore the file between runs with `git checkout -- factory/tests/cimmeria`:
    - Baseline, no change.

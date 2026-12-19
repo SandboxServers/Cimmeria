@@ -357,7 +357,7 @@ The Linux leg runs inside WSL from the same PowerShell session, as `wsl.exe -d U
    - Paste the totals (tests, pass, fail, skip, todo) and the skips counted by prefix (`R3:`, `Skid-only:`, `L1:`, `L4:`, `HOST:`).
 3. **Linux leg.**
    - `bash: node --version` must print `v22.22.0`. If it does not, write "Linux leg not run: <reason>" in `signoff.md`, keep the five checkpoint tests' Linux proof as an R3 entry condition, and continue to step 4. Never claim a Linux result you did not get.
-   - `bash: rm -rf ~/fr51 && git clone --depth 1 --branch factory-replacement/FR-51-signoff file:///mnt/c/Users/Steve/source/projects/Cimmeria ~/fr51 && cd ~/fr51 && git log -1 --format=%H`: the SHA must equal the tested SHA.
+   - `bash: rm -rf ~/fr51 && git clone --depth 1 --branch factory-replacement/FR-51-signoff file:///mnt/c/<windows-user>/<path-to-repo> ~/fr51 && cd ~/fr51 && git log -1 --format=%H`: the SHA must equal the tested SHA.
    - `bash: cd ~/fr51 && npm run test:factory > ~/fr51-linux.txt 2>&1; tail -n 12 ~/fr51-linux.txt`.
    - Copy the log out with `pwsh: wsl.exe -d Ubuntu -- bash -lc 'cat ~/fr51-linux.txt' | Out-File -Encoding utf8 <wt>\.claude\reports\factory-replacement\FR-51-linux.txt`.
    - Paste the totals and the skips by prefix. The 5 `checkpoint-resume-run` cases must pass on Linux (item 1); a failure there returns `blocked` with the output.

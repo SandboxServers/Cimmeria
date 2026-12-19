@@ -3,13 +3,13 @@
 > **Type:** Reference · **Audience:** The orchestrator resuming this campaign · **Updated:** 2026-12-19
 > **Companions:** [ledger](README.md), [wave 7 packets](packets-w7.md), [wave 7 extension](packets-w7-borrow.md), [owner answers 2026-12-19](worknotes/owner-answers-2026-12-19.md), [wave 7b ruling](worknotes/wave7b-ruling.md), [gh-aw borrow ruling](worknotes/gh-aw-borrow-ruling.md), [sign-off](worknotes/signoff.md), [PR body draft](pr-body.md)
 
-**State (2026-12-19): wave 7c review next.** `fr-main` is at `9a86841ed`. FR-53 to FR-58 and FR-60 to FR-66 are merged; FR-59 (the last docs packet) is in review on `factory-replacement/FR-59-docs`. The owner answered three rounds of decisions and round 3b (D-FR21c); the [owner-answers note](worknotes/owner-answers-2026-12-19.md) records them and adds R2, R3 and R4 entry conditions, none in wave 7. No re-ask remains. Rollback SHA `9a02a3691335915716bf019af0dd923fab144376`.
+**State (2026-12-19): campaign review of the branch next.** `fr-main` is at `227bd7837`; every packet through FR-66 and FR-w7c-fix is merged; the wave 7c review ran (fix, applied in `3b46afdd9`). The owner answered three rounds of decisions and round 3b (D-FR21c); the [owner-answers note](worknotes/owner-answers-2026-12-19.md) records them and adds R2, R3 and R4 entry conditions, none in wave 7. No re-ask remains. Rollback SHA `9a02a3691335915716bf019af0dd923fab144376`.
 
 **Start here:**
 
-1. Run the wave 7c review of FR-59 (the docs packet) and the campaign review of wave 7.
-2. FR-59's brief is the [round 3 addendum](worknotes/owner-answers-2026-12-19.md#fr-59-brief-addendum-round-3) as updated for round 3b (not round 1 or 2): owner items as decided (D-FR21c and D-FR24 included), five Gaps bullets, the round 3 and 3b entry conditions in § Activation, `factory/upstream/NOTICE.md` as a sixth file.
-3. After the campaign review ships, `ops` opens the campaign PR from `fr-main`; the owner checks the ruleset (D-FR23) and merges (D-FR15).
+1. Run the campaign review (3 passes).
+2. Apply fix notes.
+3. `ops` opens the PR only on the owner's word (D-FR15).
 
 **Agents:** FR-59 reviewer and the campaign reviewer. All merges go no-ff into `fr-main` through `ops`. Coders never push. Retire each packet worktree once merged.
 
