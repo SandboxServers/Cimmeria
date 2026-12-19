@@ -9,7 +9,7 @@
 
 1. **Wave 7b, rest:** FR-w7b-fix (spec in the ruling, base `91752ee5e`), FR-60, FR-64 and FR-62 in parallel. Merge them in that order. FR-60, FR-64 and FR-62 keep their specs in [packets-w7-borrow.md](packets-w7-borrow.md).
 2. **Wave 7b review pass 2** over `396e5575c..<tip>`: the ruling's checklist, plus FR-62's class names, `written` and `release` against FR-54 and FR-55, and FR-60 and FR-64 against their specs.
-3. **Wave 7c (7):** FR-57, FR-63, FR-65 and FR-66 in parallel (merge in that order), then FR-61 alone (L11), then FR-58 (78 names; one merged name differs, see the ruling), then FR-59 (docs; it cites the ruling's field meanings and amendments). Wave review, then the campaign review of wave 7.
+3. **Wave 7c (7):** FR-57, FR-63, FR-65 and FR-66 in parallel (merge in that order), then FR-61 alone (L11), then FR-58 (81 names; one merged name differs and three FR-62 names are added, see the review 2 report), then FR-59 (docs; it cites the ruling's field meanings and amendments). Wave review, then the campaign review of wave 7.
 4. Each brief carries the worktree, the `fr-main` tip, the packet section path, the report path and the attribution lines.
 5. If the owner decides D-FR15 and D-FR24 before 7c ends, follow D-FR44: ship from the first tip with FR-53, and dispatch FR-59 step 1 (`pr-body.md`) alone.
 
