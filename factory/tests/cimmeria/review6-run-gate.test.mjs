@@ -47,6 +47,9 @@ test('AR6.18 runGate refuses issue number 0, a non-triage role, a missing genera
   const run = (args) => runGate({ offline: false, gh: deadGh, agent: 'triage', policy, ...args });
   const zero = await run({ subject: { ...liveSubject(), number: 0 } });
   assert.deepEqual(zero, { reason: 'deferred: UNSUPPORTED_ROUTE subject is not an issue with a valid number', rejected: 'UNSUPPORTED_ROUTE' });
+  for (const number of [-1, NaN, '12', 1.5, Infinity, null]) {
+    assert.deepEqual(await run({ subject: { ...liveSubject(), number } }), { reason: 'deferred: UNSUPPORTED_ROUTE subject is not an issue with a valid number', rejected: 'UNSUPPORTED_ROUTE' });
+  }
   const role = await runGate({ offline: false, gh: deadGh, subject: liveSubject(), agent: 'spec-writer', policy });
   assert.deepEqual(role, { reason: 'deferred: UNSUPPORTED_ROUTE agent spec-writer may not run in triage mode', rejected: 'UNSUPPORTED_ROUTE' });
   const { generation, ...noGeneration } = liveSubject();
