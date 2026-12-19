@@ -1,5 +1,7 @@
 # gh aw with a Claude subscription token: the engine-swap options
 
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
+
 Owner question (2026-12-12): keep gh aw (`.github/workflows/*.md` compiled to `.lock.yml`) on GitHub-hosted runners, but have the agent step run Claude Code authenticated with a subscription OAuth token (`CLAUDE_CODE_OAUTH_TOKEN`, made by `claude setup-token`) in place of the Copilot CLI. The owner accepts the fragility, the ToS risk and the prompt-injection responsibility, and wants the most reliable workable hack.
 
 This note sits beside [design.md](design.md) and does not change it. It does correct one claim there: design.md §4.3 rejected "Option D, an OAuth token smuggled into gh aw" because it would defeat the AWF proxy. That is no longer true. AWF v0.29.21+ can send a static Anthropic credential as `Authorization: Bearer`, so the OAuth token stays in the API-proxy sidecar the same way an API key does (§2).

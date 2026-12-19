@@ -2,6 +2,8 @@
 
 > **Type:** Reference · **Audience:** The orchestrator, packet-coders and packet-reviewers of this campaign · **Updated:** 2026-12-12
 > **Companions:** [Ledger](README.md), [wave 1 and the contract](work-packets.md), [amendments](amendments.md), [work graph](work-graph.md), [wave G2](packets-graph2.md), [wave G3](packets-graph3.md)
+>
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
 
 These packets are work-graph WG-01 to WG-06, renumbered ([README § Mapping](README.md#mapping-from-the-design-notes)). They implement [work-graph § 4 to § 6 and § 9](work-graph.md#4-the-graph-file-docsanalysiscampaigngraphtoml). Rulings R2, R3, R4, R8 and R10 and section A1 in [amendments.md](amendments.md) are part of every spec here. Nothing in this wave adds a workflow, so the loop-safety ordering holds: G1 writes to GitHub only from owner-run commands.
 

@@ -2,6 +2,8 @@
 
 > **Type:** Reference · **Audience:** The orchestrator, packet-coders and packet-reviewers of this campaign · **Updated:** 2026-12-12
 > **Companions:** [Ledger](README.md), [amendments](amendments.md), [wave 1L](packets-wave1L.md), [guards](packets-guards.md), [wave 2](packets-wave2.md), [wave 3: gh aw core](packets-wave3.md), [wave 4: quota, scheduling, research](packets-wave4.md), [graph G1](packets-graph1.md), [graph G2](packets-graph2.md), [graph G3](packets-graph3.md), [resume card](RESUME.md), [design note](design.md), [gh aw swap](gh-aw-claude-swap.md)
+>
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
 
 Scope: phases P0 (the Dispatcher, the label state machine, owner-only admission, a concurrency limit, a daily cap, the kill switch, and a Triage stage whose agent job is a stub) and P1 (the real Triage agent on gh aw with the owner's subscription token as a Bearer key, the owner-actor check, the quota guard, conflict-aware admission and the workstation research tier). P2 and later get their own packets after the P1 shadow run.
 

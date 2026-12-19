@@ -112,7 +112,6 @@ patterns = [
     "tools/build-metrics/*",
     "tools/dev-drive/*",
     "tools/ci-runners/*",
-    "tools/factory/*",
     "tools/container-smoke.sh",
     "tools/agent-skills/*",
 ]

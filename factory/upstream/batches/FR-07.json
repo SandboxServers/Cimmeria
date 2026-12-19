@@ -1,0 +1,256 @@
+{
+  "batch": "FR-07",
+  "imported": true,
+  "libs": [
+    "actions",
+    "closing",
+    "escape",
+    "line-review",
+    "metrics",
+    "outcome",
+    "policy",
+    "subcommands",
+    "validate",
+    "reconcile-cadence",
+    "infra",
+    "recorded",
+    "recording",
+    "republish",
+    "scorecard"
+  ],
+  "tests": [
+    "actions",
+    "line-review",
+    "metrics",
+    "metrics-review-modes",
+    "outcome",
+    "subcommands-check",
+    "reconcile-cadence",
+    "recorded",
+    "scorecard-infra",
+    "scorecard-lifecycle",
+    "scorecard-outcomes",
+    "scorecard-repair",
+    "scorecard-review-mode",
+    "load-metrics"
+  ],
+  "schemas": [],
+  "fixtures": [
+    "factory-metrics"
+  ],
+  "hand": [],
+  "overrides": {
+    "factory/tests/reconcile-cadence.test.mjs": {
+      "skip": [
+        {
+          "test": "the reconcile cron avoids :00, :20 and :40 and keeps 20-minute spacing",
+          "why": "R3: reads .github/workflows/factory-reconcile.yml"
+        },
+        {
+          "test": "the reconcile workflow still has workflow_dispatch and no write permission on the scan job",
+          "why": "R3: reads .github/workflows/factory-reconcile.yml"
+        },
+        {
+          "test": "the cadence line runs in the scan job after the plan, never fails it, and reads only",
+          "why": "R3: reads .github/workflows/factory-reconcile.yml"
+        },
+        {
+          "test": "the route job keeps its permissions: no actions: write is added to it",
+          "why": "R3: reads .github/workflows/factory.yml"
+        },
+        {
+          "test": "the watchdog is its own job beside route, holds actions: write only, and cannot fail the wake",
+          "why": "R3: reads .github/workflows/factory.yml"
+        }
+      ],
+      "replace": [
+        {
+          "from": "const reconcileYml = read('.github/workflows/factory-reconcile.yml');",
+          "to": "const reconcileYml = '';",
+          "why": "R3: reads .github/workflows/factory-reconcile.yml at load, which would fail the whole file; the cases that use it are skipped"
+        },
+        {
+          "from": "const factoryYml = read('.github/workflows/factory.yml');",
+          "to": "const factoryYml = '';",
+          "why": "R3: reads .github/workflows/factory.yml at load; the cases that use it are skipped"
+        }
+      ]
+    },
+    "factory/tests/subcommands-check.test.mjs": {
+      "skip": [
+        {
+          "test": "the failure message tells the author to push or reopen, because a description edit does not re-run the check",
+          "why": "R3: reads .github/workflows/factory-ci.yml"
+        }
+      ],
+      "replace": []
+    },
+    "factory/lib/subcommands.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
+    }
+  },
+  "hashes": {
+    "factory/lib/actions.mjs": {
+      "source": "e74b591f2266f81a43b1ea8c966c6b023772f4a57863118e589f5d1bf77c4372",
+      "dest": "e74b591f2266f81a43b1ea8c966c6b023772f4a57863118e589f5d1bf77c4372",
+      "base": "e74b591f2266f81a43b1ea8c966c6b023772f4a57863118e589f5d1bf77c4372"
+    },
+    "factory/lib/closing.mjs": {
+      "source": "e913aee7aded8c776cbaf8439a07c8689183071fe5271b1219f8b0eef8c13977",
+      "dest": "e913aee7aded8c776cbaf8439a07c8689183071fe5271b1219f8b0eef8c13977",
+      "base": "e913aee7aded8c776cbaf8439a07c8689183071fe5271b1219f8b0eef8c13977"
+    },
+    "factory/lib/escape.mjs": {
+      "source": "17874eb18a48102b37208bbb99d5543390f0b99e1d5389d56a2674d3e3333df5",
+      "dest": "bc849e078739e0f2604353fa8c0b41bd16591f94ebabcafcbd087082a3f361ee",
+      "base": "bc849e078739e0f2604353fa8c0b41bd16591f94ebabcafcbd087082a3f361ee"
+    },
+    "factory/lib/infra.mjs": {
+      "source": "d9585f3eb15d2c8cf72be12cff5ce25bcb27a58a2665d966cc6f3443ccfcfead",
+      "dest": "17a32a275bdd13400adea8306153ad8c0f82a269af7b73862b691ee3d0d0c632",
+      "base": "17a32a275bdd13400adea8306153ad8c0f82a269af7b73862b691ee3d0d0c632"
+    },
+    "factory/lib/line-review.mjs": {
+      "source": "1202a7bdb16dfbc886461e6c17af8d595640399d5c8ce21e80b0a623123f7590",
+      "dest": "9dcd0d20c1594a8d2dbc42b21e6bba9cba500b8a4882c5dd5eb765d572759d2d",
+      "base": "9dcd0d20c1594a8d2dbc42b21e6bba9cba500b8a4882c5dd5eb765d572759d2d"
+    },
+    "factory/lib/metrics.mjs": {
+      "source": "b9fd92af4aa6ad258dd88eeb5c3d674c588dfe326700173ed3d7fe82f29f42ed",
+      "dest": "b9fd92af4aa6ad258dd88eeb5c3d674c588dfe326700173ed3d7fe82f29f42ed",
+      "base": "b9fd92af4aa6ad258dd88eeb5c3d674c588dfe326700173ed3d7fe82f29f42ed"
+    },
+    "factory/lib/outcome.mjs": {
+      "source": "3a2c23b3dbb48310758b4028f355a44f0b4f44acf9700e930843507155912e92",
+      "dest": "3a2c23b3dbb48310758b4028f355a44f0b4f44acf9700e930843507155912e92",
+      "base": "3a2c23b3dbb48310758b4028f355a44f0b4f44acf9700e930843507155912e92"
+    },
+    "factory/lib/policy.mjs": {
+      "source": "c58c282085d22f33703ebd01d31fba8358ea55eb6ba8fe15cfb31117a3ea448d",
+      "dest": "c58c282085d22f33703ebd01d31fba8358ea55eb6ba8fe15cfb31117a3ea448d",
+      "base": "c58c282085d22f33703ebd01d31fba8358ea55eb6ba8fe15cfb31117a3ea448d"
+    },
+    "factory/lib/reconcile-cadence.mjs": {
+      "source": "4f2b7ad6c3aed3f023dfe5d42d2589511c3798230ce3e5511b6201c147017eb2",
+      "dest": "4f2b7ad6c3aed3f023dfe5d42d2589511c3798230ce3e5511b6201c147017eb2",
+      "base": "4f2b7ad6c3aed3f023dfe5d42d2589511c3798230ce3e5511b6201c147017eb2"
+    },
+    "factory/lib/recorded.mjs": {
+      "source": "e7c218cb4beccb72798786be25ce98e6c8c98348ccafb1f29d1fdfb35678ec25",
+      "dest": "e7c218cb4beccb72798786be25ce98e6c8c98348ccafb1f29d1fdfb35678ec25",
+      "base": "e7c218cb4beccb72798786be25ce98e6c8c98348ccafb1f29d1fdfb35678ec25"
+    },
+    "factory/lib/recording.mjs": {
+      "source": "0e6326e5b8b393a97c26e187e488e5d0b70476e466717a4c86b495a1659b35d9",
+      "dest": "0e6326e5b8b393a97c26e187e488e5d0b70476e466717a4c86b495a1659b35d9",
+      "base": "0e6326e5b8b393a97c26e187e488e5d0b70476e466717a4c86b495a1659b35d9"
+    },
+    "factory/lib/republish.mjs": {
+      "source": "347b4dadbcf743513e8db0fc812323d81d234d4aed49de00d4003672a920a191",
+      "dest": "66b47130d04350cc078552965261bc281d2c6b1c0db2678f7d9aa4ef7a4be4af",
+      "base": "66b47130d04350cc078552965261bc281d2c6b1c0db2678f7d9aa4ef7a4be4af"
+    },
+    "factory/lib/scorecard.mjs": {
+      "source": "702d1c54fbf2b58760570c39bb2815bd249ad151a0df768db242c73c1d202170",
+      "dest": "7dd083dc92a05640a20b0dd0b24ef44f13c26b24653742b27eee23943c94fe80",
+      "base": "7dd083dc92a05640a20b0dd0b24ef44f13c26b24653742b27eee23943c94fe80"
+    },
+    "factory/lib/subcommands.mjs": {
+      "source": "2f139723b8308fd191afd3bb8721d74be35f4a9efdd167d94798968dc2ae45b3",
+      "dest": "6ae65cc4d989b6e02a40866a9f01e9665c696e59f9bedfb469668aea1b959074",
+      "base": "6ae65cc4d989b6e02a40866a9f01e9665c696e59f9bedfb469668aea1b959074"
+    },
+    "factory/lib/validate.mjs": {
+      "source": "00c936873dfd5f1e25cf95f5135a49256032374a9f028848040d3a73609170d8",
+      "dest": "00c936873dfd5f1e25cf95f5135a49256032374a9f028848040d3a73609170d8",
+      "base": "00c936873dfd5f1e25cf95f5135a49256032374a9f028848040d3a73609170d8"
+    },
+    "factory/tests/actions.test.mjs": {
+      "source": "269d2499ef8f89d102f8ba150968f073021f58b7879cf06b33f56d5f28cf435e",
+      "dest": "620e5b1a00e0b964d009da7788fd9f3efa896e5dc63a3d83e63b6d2801a1e9b2",
+      "base": "620e5b1a00e0b964d009da7788fd9f3efa896e5dc63a3d83e63b6d2801a1e9b2"
+    },
+    "factory/tests/fixtures/factory-metrics/ledger-43.json": {
+      "source": "09c0ed4c133abf7fd81217403597291fb282ae5a2ecf11520a3e156521fbc827",
+      "dest": "09c0ed4c133abf7fd81217403597291fb282ae5a2ecf11520a3e156521fbc827",
+      "base": "09c0ed4c133abf7fd81217403597291fb282ae5a2ecf11520a3e156521fbc827"
+    },
+    "factory/tests/fixtures/factory-metrics/ledger-56.json": {
+      "source": "1a19b0196cbf600f9178cc5736b9724bf2542271ad9300283fa9b8cfa8a313ab",
+      "dest": "1514045bce47086f62bdf6bb5ecf4e5f16e2c5704394aeb32dc58c21c02c28b9",
+      "base": "1514045bce47086f62bdf6bb5ecf4e5f16e2c5704394aeb32dc58c21c02c28b9"
+    },
+    "factory/tests/line-review.test.mjs": {
+      "source": "1d05e91dcce684aa693aa04848fe5587718bd699db303b10925b1e15e3f961ce",
+      "dest": "7c962ed3cd1d75e15b8d266eabd3b3b41fa2a3989fc3982cfe49cf3bcab6147a",
+      "base": "7c962ed3cd1d75e15b8d266eabd3b3b41fa2a3989fc3982cfe49cf3bcab6147a"
+    },
+    "factory/tests/load-metrics.test.mjs": {
+      "source": "08810087ba021c0e8c944a8cc15bb0c601563f904baeae61d8964d70925b23d6",
+      "dest": "7708c20375dd1b48fc73d3c90012d427067ea461d4f62c3a43919df211c71bfe",
+      "base": "7708c20375dd1b48fc73d3c90012d427067ea461d4f62c3a43919df211c71bfe"
+    },
+    "factory/tests/metrics-review-modes.test.mjs": {
+      "source": "62d5efce7e45990fe9a75925bf92616d5389596b2ed63304036231b7986de172",
+      "dest": "cd9221e9a4b37452d1a4fa0c98b683719730a42f92b97b0d83d69d26111345fb",
+      "base": "cd9221e9a4b37452d1a4fa0c98b683719730a42f92b97b0d83d69d26111345fb"
+    },
+    "factory/tests/metrics.test.mjs": {
+      "source": "3f1a8bdcc88238ae552cbbf4b79209fb5dd46ce42bac50d4960692622e8916e5",
+      "dest": "5acd1aaa37966ca70b101c8d15754a8c4a47b59d2dd03a2a8bb8101bca7eb0c4",
+      "base": "5acd1aaa37966ca70b101c8d15754a8c4a47b59d2dd03a2a8bb8101bca7eb0c4"
+    },
+    "factory/tests/outcome.test.mjs": {
+      "source": "c71c570480f265bcd576bb61d95e829db814a29c59abc286c88ba95d29466d13",
+      "dest": "9054001c0819fdcf0278aa8b4828f29a477ec2ae41844fb8e89edb3ed4da6929",
+      "base": "9054001c0819fdcf0278aa8b4828f29a477ec2ae41844fb8e89edb3ed4da6929"
+    },
+    "factory/tests/reconcile-cadence.test.mjs": {
+      "source": "3c80472dfa3362208b680d3ab07f042efde7ba505de1deda65f95bae0a9514ad",
+      "dest": "f2680275d30daad87b70183cdcadcecfcce8088bd687908349f2c653091bf1cd",
+      "base": "f2680275d30daad87b70183cdcadcecfcce8088bd687908349f2c653091bf1cd"
+    },
+    "factory/tests/recorded.test.mjs": {
+      "source": "d5ab27281e5e92a742496fd73f0b573a66b18e9cd6c9f041d8d8204f4285adbd",
+      "dest": "77127999a055a092637f5a55f47f9aba3c2ab7d39637ebfbce2535705dd25f1d",
+      "base": "77127999a055a092637f5a55f47f9aba3c2ab7d39637ebfbce2535705dd25f1d"
+    },
+    "factory/tests/scorecard-infra.test.mjs": {
+      "source": "f1b2a02fd3e591c445588aa31384d91c416bf3453da6e5b15907efe3bac03708",
+      "dest": "45061aa9c4a00eb93bf2e369cb0f872285cb88af0210f299ecbf1edf14fa4897",
+      "base": "45061aa9c4a00eb93bf2e369cb0f872285cb88af0210f299ecbf1edf14fa4897"
+    },
+    "factory/tests/scorecard-lifecycle.test.mjs": {
+      "source": "dd02144115410355795af98dc8b0ea0b7f129a858fe9ba7432d8c1d445bf36a6",
+      "dest": "08b6dcc3d8bbd272018a3978adbe40dd16c498e20302af351a7314a8a51fa52d",
+      "base": "08b6dcc3d8bbd272018a3978adbe40dd16c498e20302af351a7314a8a51fa52d"
+    },
+    "factory/tests/scorecard-outcomes.test.mjs": {
+      "source": "dd40f8b00712f6a81a2b0dae6f92e44014b29e0d7c138ca4746a1902877ec2e5",
+      "dest": "3b680d72a3d18a59bb02377ade936e01bb0f452bcf9d88c505b09be8540146c4",
+      "base": "3b680d72a3d18a59bb02377ade936e01bb0f452bcf9d88c505b09be8540146c4"
+    },
+    "factory/tests/scorecard-repair.test.mjs": {
+      "source": "d2d80c0532f5d7f3cadf09da36db7a5b5fe7a2cab85fa8987c0f1865c9cfd5f1",
+      "dest": "53f25e5ede49616f6db8bbf13ac820a409e79b8dff31b401c52a58faefbd2560",
+      "base": "53f25e5ede49616f6db8bbf13ac820a409e79b8dff31b401c52a58faefbd2560"
+    },
+    "factory/tests/scorecard-review-mode.test.mjs": {
+      "source": "fb2d48c7c842dec2eedc2fd13a848ec5cae7908f570146505993c9671a2942a4",
+      "dest": "a6dff873d65b18039d286be1d3155bccf5beb0cc998d858bfdfe3673ed47bacc",
+      "base": "a6dff873d65b18039d286be1d3155bccf5beb0cc998d858bfdfe3673ed47bacc"
+    },
+    "factory/tests/subcommands-check.test.mjs": {
+      "source": "de77b0e5ca0cd058c565da3b5e7943f79051b0fe38da7b69d8b650a6651881e9",
+      "dest": "4c7bf58f9a71d036d4a747952c55713582a7706e0119524cd2c522987a0125ac",
+      "base": "4c7bf58f9a71d036d4a747952c55713582a7706e0119524cd2c522987a0125ac"
+    }
+  },
+  "exports": {}
+}

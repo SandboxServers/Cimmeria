@@ -1,0 +1,29 @@
+{
+  "reasons": {
+    "R3": {
+      "owner": "campaign",
+      "release": "writer and schedule packets",
+      "expected": { "win32": 48, "linux": 48 }
+    },
+    "Skid-only": {
+      "owner": "campaign",
+      "release": "never (donor features Cimmeria does not run)",
+      "expected": { "win32": 9, "linux": 9 }
+    },
+    "L1": {
+      "owner": "campaign",
+      "release": "D-FR19 picks the live profile",
+      "expected": { "win32": 4, "linux": 4 }
+    },
+    "L4": {
+      "owner": "R4 campaign",
+      "release": "R4 entry condition: pilot profile decided (D-FR19, D-FR25) and in-process pilot tests of apply, route and checkpoint-pointer (worknotes/FR-35.md); the denied-command skips lift only when a packet removes them from commands.denied",
+      "expected": { "win32": 13, "linux": 13 }
+    },
+    "HOST": {
+      "owner": "campaign",
+      "release": "Linux CI job green",
+      "expected": { "win32": 18, "linux": 0 }
+    }
+  }
+}

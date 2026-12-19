@@ -1,0 +1,32 @@
+{
+  "trackingIssue": 50,
+  "tracking": null,
+  "issues": [],
+  "prs": [
+    {
+      "number": 9,
+      "state": "closed",
+      "draft": false,
+      "fork": false,
+      "bot": false,
+      "member": true,
+      "labels": ["factory:in-pr"],
+      "linked": 8,
+      "agent": "cpp-implementer",
+      "autofix": false,
+      "factoryBranch": true,
+      "headRef": "factory/issue-8",
+      "headSha": "f00ba72aaaaaaa",
+      "headAt": "2026-06-01T08:00:00Z",
+      "closedAt": "2026-06-01T08:30:00Z",
+      "texts": [],
+      "comments": [],
+      "reviews": [],
+      "files": [],
+      "statuses": []
+    }
+  ],
+  "runs": [],
+  "applyFailures": [],
+  "milestone": null
+}

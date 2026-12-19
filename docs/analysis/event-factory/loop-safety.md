@@ -7,6 +7,8 @@
 - **Status:** design only. Nothing here is built or tested. The worked example in § 2 is reconstructed from the sample factory's workflow files and its own measurements. The local copies hold no run logs from the 65,000-minute day (the figure comes from the owner).
 - **Owner rulings (2026-12-12):** Q1 No, Q2 Yes and Q4 Yes, as the § 11 defaults. Q3 (D-EF39) **changed** the plan: PR CI on factory-pushed branches runs on GitHub-hosted runners only, never on the colo runners. Code reaches the colo runners only in the merge queue, after owner approval. § 6.6 and [amendments A15](amendments.md#a15-d-ef39-factory-heads-never-reach-the-colo-runners) carry the result: the colo job cap is replaced by routing, a lint rule (LG15) and a zero-tolerance tripwire.
 
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
+
 ## 1. Summary
 
 - The sample factory burned its minutes because of three things working together. Its triggers fired on any comment or label, with no filter on who made it. Its role gate let the factory App's own bot through. And its jobs wrote the same kind of event that started them. Every run completion fed the Dispatcher a second time.

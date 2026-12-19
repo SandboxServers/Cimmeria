@@ -6,7 +6,7 @@
 Fifteen GitHub Actions runners for Cimmeria's Linux CI: five each on node5, node2 and
 node1. Each runs in its own container, paired with its own docker-in-docker daemon. The
 `test.yml`, `wireclient.yml` and `pr-container.yml` jobs route to them through the
-`cimmeria-linux` label. Fork PRs and Dependabot PRs always get GitHub-hosted runners.
+`cimmeria-linux` label. Fork PRs, Dependabot PRs and `factory/*` branches always get GitHub-hosted runners.
 Three Windows runners on node3 take the launcher workflows' Windows jobs (see
 [Windows pool](#windows-pool)). macOS jobs, the other Windows jobs and the other
 workflows' light Linux jobs stay on GitHub-hosted runners.
@@ -169,7 +169,7 @@ Three pools:
 | --- | --- | --- |
 | `cimmeria-linux` | Builds: clippy, contracts, build-and-test, lab-chaos, live-db-slow, coverage, wireclient e2e, pr-container, client-launch coverage, spec-lint | Five per node, plus three on the operator's desktop |
 | `cimmeria-linux-quick` | Seconds-long jobs: `changes`, `fmt` (ci, client-patches, client-telemetry), `overlay-lua`, markdownlint, spec-touch, agent-skills, figure-sources, figure-style, and the `main-red` reporters (`test.yml`'s `nightly-report`, `pr-container.yml`'s `report`) | Two per node: compose `quick1`/`quick2`, no dind, 2 CPUs and 4 GB each |
-| `ubuntu-latest` | Fork PRs, Dependabot PRs, overflow, anything sent there by a variable, and jobs that publish or need tools the image lacks: release-container, regen-docs, prune-container, the release dispatchers, bootstrap-lint (PowerShell), senpai-review (opt-in, per `senpai` label) | GitHub-hosted |
+| `ubuntu-latest` | Fork PRs, Dependabot PRs, `factory/*` branch PRs, overflow, anything sent there by a variable, and jobs that publish or need tools the image lacks: release-container, regen-docs, prune-container, the release dispatchers, bootstrap-lint (PowerShell), senpai-review (opt-in, per `senpai` label) | GitHub-hosted |
 
 GitHub has no overflow between pools (a job waits for a runner with its label), so
 `test.yml`'s `changes` job decides: it counts idle, online `cimmeria-linux` runners
@@ -206,6 +206,7 @@ Who can run code here:
   doesn't change `runs-on`.
 - **Dependabot PRs:** routed to GitHub-hosted runners (`github.actor ==
   'dependabot[bot]'`), because they exist to bring in new third-party code.
+- **factory/* branches:** PRs from `factory/*` branches run on GitHub-hosted runners; their code reaches the colo runners only in the merge queue.
 
 Runner state persists between jobs (work tree, cargo registry, dind images, the
 container's writable layer), so a bad job can leave something behind for later ones.
@@ -242,7 +243,7 @@ for the pool too; they are not moved yet.
 Each moved job has
 
 ```yaml
-runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
+runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
 ```
 
 The `native-engine` matrix keeps `os: [macos-latest, windows-latest, ubuntu-latest]` and maps only the

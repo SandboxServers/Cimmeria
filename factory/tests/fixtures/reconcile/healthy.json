@@ -1,0 +1,66 @@
+{
+  "trackingIssue": 50,
+  "tracking": null,
+  "issues": [
+    {
+      "number": 30,
+      "state": "open",
+      "labels": [],
+      "bot": false,
+      "member": true,
+      "fork": false,
+      "texts": ["An idea that is not approved yet."],
+      "comments": [],
+      "approvedAt": null,
+      "approvedBot": false,
+      "hasBrief": false,
+      "hasPlan": false
+    }
+  ],
+  "prs": [
+    {
+      "number": 22,
+      "state": "open",
+      "draft": false,
+      "fork": false,
+      "bot": false,
+      "member": true,
+      "labels": [],
+      "linked": 30,
+      "agent": "cpp-implementer",
+      "autofix": false,
+      "factoryBranch": true,
+      "headRef": "factory/issue-30",
+      "headSha": "9999999aaaaaaa",
+      "headAt": "2026-06-01T10:00:00Z",
+      "closedAt": null,
+      "texts": ["<!-- cimmeria-factory:hop=1 agent=cpp-implementer -->"],
+      "comments": [],
+      "reviews": [
+        { "state": "APPROVED", "commitId": "9999999aaaaaaa", "submittedAt": "2026-06-01T10:30:00Z" }
+      ],
+      "files": ["factory/lib/example.mjs"],
+      "statuses": [{ "context": "factory/code-review", "state": "success" }]
+    }
+  ],
+  "runs": [
+    {
+      "id": 901,
+      "name": "ci",
+      "status": "completed",
+      "conclusion": "success",
+      "headSha": "9999999aaaaaaa",
+      "createdAt": "2026-06-01T10:01:00Z",
+      "updatedAt": "2026-06-01T10:05:00Z",
+      "url": "https://github.com/o/r/actions/runs/901"
+    }
+  ],
+  "applyFailures": [],
+  "milestone": {
+    "id": "M1",
+    "items": [
+      { "file": "01-cockpit-skid.md", "ordinal": 1, "opened": true, "merged": false, "needs": [] },
+      { "file": "02-courier-route.md", "ordinal": 2, "opened": false, "merged": false, "needs": [1] }
+    ]
+  }
+}

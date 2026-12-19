@@ -1,0 +1,308 @@
+{
+  "batch": "FR-09",
+  "imported": true,
+  "libs": [
+    "review-round",
+    "routes",
+    "github",
+    "prompts"
+  ],
+  "tests": [
+    "review-round",
+    "fix-rounds",
+    "factory-nits",
+    "factory-closing",
+    "factory-playtest-dedupe",
+    "infra-wiring"
+  ],
+  "schemas": [],
+  "fixtures": [],
+  "hand": [
+    {
+      "source": "factory/lib/effects.mjs",
+      "into": [
+        "factory/lib/effects.mjs",
+        "factory/lib/effects-common.mjs"
+      ],
+      "local": [
+        "L2"
+      ]
+    }
+  ],
+  "overrides": {
+    "factory/lib/effects.mjs": {
+      "local": [
+        "L2",
+        "L8",
+        "L11"
+      ],
+      "localWhy": {
+        "L2": "split over the 700-line cap",
+        "L8": "user-facing prose names Cimmeria's ci workflow (FR-37)",
+        "L11": "the stop notice says how to resume (FR-61)"
+      }
+    },
+    "factory/lib/effects-common.mjs": {
+      "local": [
+        "L2"
+      ],
+      "localWhy": {
+        "L2": "split over the 700-line cap"
+      }
+    },
+    "factory/tests/infra-wiring.test.mjs": {
+      "skip": [
+        {
+          "test": "Stage 0 runs before checkout in every self-hosted job (agent-windows, CI unreal, release package)",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "agent-windows runs the preflight through run-preflight.ps1 before the lore sync, the model call and Mark start",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "agent-windows passes the editor flag only to editor jobs (content-builder, verify, perf-sentinel)",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "a corrupt checkout is cleaned, re-checked, and deleted last only if it is still corrupt",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "a re-check that passes after the clean goes on on the same runner: no classification, and it is stamped cleaned",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "the CI unreal job runs the preflight before any compile and exposes the Stage 0 or preflight failure as one output",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "the CI unreal job probes the Lore dependency first, and a waiting PR skips the preflight (the wait is the probe\\'s)",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "the release job runs the preflight before packaging",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "CI does not send build.failed when the runner failed its preflight, but a real harness failure still does",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "register-runner.ps1 writes CIM_RUNNER_SLOT next to CIM_MCP_PORT for an editor runner",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "the editor we started is stopped only after Mark start, so a job that failed earlier never stops one",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "preflight.ps1 is read-only: it never starts, stops, kills or deletes anything",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "only the run-preflight wrapper stops a process, and only at its hang limit",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "clean-workspace.ps1 uses git clean -ffdx with the Lore binary excludes and refuses Lore and non-_work deletes",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "clean-workspace.ps1 does nothing when the preflight text shows no corrupt workspace or git check",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "the timing constants in config.mjs match the workflows and the preflight scripts",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        },
+        {
+          "test": "every inline Stage 0 and preflight step in the workflows parses as PowerShell",
+          "why": "R3: reads .github/workflows/factory*.yml and plugin scripts"
+        }
+      ],
+      "replace": [
+        {
+          "from": "spawnSync('node', [cli, 'infra',",
+          "to": "spawnSync('node', ['--import', new URL('./setup.mjs', import.meta.url).href, cli, 'infra',",
+          "why": "CLI: preload setup.mjs so the spawned CLI is network-free"
+        }
+      ]
+    },
+    "factory/tests/review-round.test.mjs": {
+      "skip": [
+        {
+          "test": "the rollout is on at audit rate 0 until the sample is wired (#165)",
+          "why": "L1: incremental review off (D-FR7)"
+        }
+      ],
+      "replace": [
+        {
+          "from": "'plugins/cimmeria-factory/agents/code-reviewer.md', '.mcp.json', 'package.json', '.claude/settings.json']",
+          "to": "'.claude/settings.json', 'CLAUDE.md', 'AGENTS.md', 'tools/docs-gen/regen.py', 'db/scripts/x.sql']",
+          "why": "FR-37: trust-path cases use Cimmeria's boundary (C16)"
+        },
+        {
+          "from": "for (const p of ['factory/lib/review-round.mjs', 'docs/factory.md',",
+          "to": "for (const p of ['crates/cell/src/lib.rs', 'docs/factory.md',",
+          "why": "FR-37: ordinary code is outside factory/ in Cimmeria"
+        },
+        {
+          "from": "thresholds, boundary, auditSample, record } = opts;",
+          "to": "thresholds, boundary = DONOR_BOUNDARY, auditSample, record } = opts;",
+          "why": "FR-37: trigger cases test the algorithm on the donor list"
+        },
+        {
+          "from": "const ROUND1 = roundOne().marker;",
+          "to": "const ROUND1 = roundOne().marker;\n// The donor's boundary list keeps the trigger cases on the algorithm; Cimmeria's list is checked in tests/cimmeria/config-profile.test.mjs.\nconst DONOR_BOUNDARY = ['.github/**', 'factory/lib/routes.mjs', 'factory/lib/effects.mjs', 'factory/lib/actions.mjs', 'factory/lib/policy.mjs', 'factory/cli.mjs', 'factory/schemas/**', 'plugins/cimmeria-factory/agents/**', 'plugins/cimmeria-factory/hooks/**', '.claude/**', 'scripts/setup/**', '.mcp.json', 'package.json'];",
+          "why": "FR-37: trigger cases test the algorithm on the donor list"
+        }
+      ]
+    },
+    "factory/tests/factory-nits.test.mjs": {
+      "skip": [
+        {
+          "test": "nit-sweeper is on the roster and its prompt file agrees with it",
+          "why": "R3: reads plugins/cimmeria-factory/agents/nit-sweeper.md"
+        }
+      ],
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
+    },
+    "factory/tests/factory-closing.test.mjs": {
+      "skip": [
+        {
+          "test": "the implementer prompts tell the agent when to set closes: false",
+          "why": "R3: reads plugins/cimmeria-factory/agents"
+        }
+      ],
+      "replace": []
+    },
+    "factory/lib/github.mjs": {
+      "local": [
+        "L6"
+      ],
+      "localWhy": {
+        "L6": "exact API origin before credentials (FR-32)"
+      }
+    },
+    "factory/lib/prompts.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
+    },
+    "factory/lib/routes.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
+    }
+  },
+  "hashes": {
+    "factory/lib/effects-common.mjs": {
+      "source": "be372cbfdd01d6b675840bc47d0327f6af21bced43e79ac3acf415710685e473",
+      "base": "1f54629def364e7cbfcf8fa8ed398c8ff9a9d6166ba94fd0ab95f8230feb741b",
+      "dest": "7fe9e87163b9a192be614153030a52cd3dc57cb6d9f95ab0077e1cf9a5a404b7"
+    },
+    "factory/lib/effects.mjs": {
+      "source": "be372cbfdd01d6b675840bc47d0327f6af21bced43e79ac3acf415710685e473",
+      "dest": "432c6394f6b3875063bce0efe9ce796d55214d421552e40562fceadde7369767",
+      "base": "22ca445b80c0b206f2f3f801ded65a02d5916ced1cc3968be68dbdd02b38680d"
+    },
+    "factory/lib/github.mjs": {
+      "source": "36e38d34a33865b3be4a4dce21678f025da02f7835f348ad2b4b0063089aea90",
+      "dest": "299c5118978c112dbc4bd589023549c0a39dbf45a10372c318ab6b573afdd7a6",
+      "base": "356639b0ded99fac6a9239f39c8e731ae9031a0ef0cfb76987c9e9e3aa33c6c1"
+    },
+    "factory/lib/prompts.mjs": {
+      "source": "2088ef6c4de56a32f256d1ec965dfc4506407235ab581078f5501eb7d613d212",
+      "dest": "08f531e9484888e25cc1e0389bd3fcf0bbf4dce31e3bd619b31a0c2d3e70bb51",
+      "base": "08f531e9484888e25cc1e0389bd3fcf0bbf4dce31e3bd619b31a0c2d3e70bb51"
+    },
+    "factory/lib/review-round.mjs": {
+      "source": "fd76492142ca319191ed33fd1936577c5827e5f49aba96f57caba52ed43bd498",
+      "dest": "c8258380e2650f810d2ba4501462faed64ed315d76b77c1fb9a8b81b7155ef2a",
+      "base": "c8258380e2650f810d2ba4501462faed64ed315d76b77c1fb9a8b81b7155ef2a"
+    },
+    "factory/lib/routes.mjs": {
+      "source": "c60bfe4bd0af3583e544554de8148f95a70a1ac21545e76ed7aaa42fb4d9dca0",
+      "dest": "11665fed5104a330247b402ed3fa23449be58fe5ecbe8328b020d6ad8f51f782",
+      "base": "11665fed5104a330247b402ed3fa23449be58fe5ecbe8328b020d6ad8f51f782"
+    },
+    "factory/tests/factory-closing.test.mjs": {
+      "source": "ade074d417873b0c8324ff237ef44025be6d7e32b51cf13614b8380501b1962b",
+      "dest": "5d476a0f0607b535d1a8d9c7199e1656005bef1a9d3a693bbbc4e54b811cee15",
+      "base": "5d476a0f0607b535d1a8d9c7199e1656005bef1a9d3a693bbbc4e54b811cee15"
+    },
+    "factory/tests/factory-nits.test.mjs": {
+      "source": "486f3be4412d6c1ff9854d4734ea50b2876c43ca623016bdb0ab126c814abfb4",
+      "dest": "2cd32ba786b3e6c8b1ea1f16cc52c4879284125b2eddcb17499494ad62106f87",
+      "base": "2cd32ba786b3e6c8b1ea1f16cc52c4879284125b2eddcb17499494ad62106f87"
+    },
+    "factory/tests/factory-playtest-dedupe.test.mjs": {
+      "source": "eb2cd7bbaa9aeb88c6c5bfb3288599bbdc1b62963a4390a87f8356b4cbfd53f8",
+      "dest": "ecb79e627c30d86f528751fa08eebcbcf62ea9af3e2de6e074602fc19de5d195",
+      "base": "ecb79e627c30d86f528751fa08eebcbcf62ea9af3e2de6e074602fc19de5d195"
+    },
+    "factory/tests/fix-rounds.test.mjs": {
+      "source": "420e97e8206f55ca6ff8b033e57d7c859f92e20302d6045f0b65825aff805847",
+      "dest": "55b8bcd731d77d8162b9c5074b7d8315f9728887c89480bb2a468e606c7b4d0a",
+      "base": "55b8bcd731d77d8162b9c5074b7d8315f9728887c89480bb2a468e606c7b4d0a"
+    },
+    "factory/tests/infra-wiring.test.mjs": {
+      "source": "66e1136ecdc637fa86b53be523d8748b28d34bef7c20738d9e18c3ae9a5005d4",
+      "dest": "c6f7f1caa7c74459218c29b39d8aae79cd1fda527a1982fcf28d3279f0eeca27",
+      "base": "c6f7f1caa7c74459218c29b39d8aae79cd1fda527a1982fcf28d3279f0eeca27"
+    },
+    "factory/tests/review-round.test.mjs": {
+      "source": "b9a453067ee2b99c0b78f58df927444fbb4ec3a76c89e70928fcce7f0dc49565",
+      "dest": "0ba5a514065039449f31d693875d4a4d1719d1eda9b0af79e675b6be075fbc78",
+      "base": "0ba5a514065039449f31d693875d4a4d1719d1eda9b0af79e675b6be075fbc78"
+    }
+  },
+  "exports": {
+    "factory/lib/effects-common.mjs": [
+      "IMPLEMENTERS",
+      "allowedLabels",
+      "isFactoryBranch",
+      "loreRecord",
+      "nextSteps",
+      "pushMode",
+      "pushPlan",
+      "pushTarget",
+      "signed"
+    ],
+    "factory/lib/effects.mjs": [
+      "IMPLEMENTERS",
+      "allowedLabels",
+      "dedupeComments",
+      "docsDuplicateEffects",
+      "docsHintLine",
+      "docsPrBody",
+      "isFactoryBranch",
+      "loreAssetsNote",
+      "nextSteps",
+      "perfReport",
+      "perfStatus",
+      "planEffects",
+      "planReview",
+      "pushMode",
+      "pushPlan",
+      "pushTarget",
+      "readyOffEffect",
+      "stopEffects"
+    ]
+  }
+}

@@ -14,6 +14,8 @@ The rules, in the order classify() applies them:
   Rust jobs and land that code untested.
 - Any doubt runs everything: no file list, an empty list, a gh failure, a list that
   reaches the API's cap, or an event other than pull_request and merge_group.
+- The factory output is separate from the Rust decision: factory/, the package files,
+  .nvmrc, .gitattributes and the workflows set it, and any doubt does too (FR-38).
 """
 import os
 import re
@@ -37,6 +39,9 @@ CONTRACT_INPUTS = re.compile(
     r"|^tools/npc-roster/"
     r"|^docs/analysis/npc-combat-master/(registry/|completion-matrix-)"
 )
+# The factory job (test.yml) runs `npm run test:factory`. Any of these changes it, and
+# so does any doubt (classify() returns factory=true for those). FR-38.
+FACTORY_INPUTS = re.compile(r"^factory/|^package(-lock)?\.json$|^\.nvmrc$|^\.gitattributes$|^\.github/workflows/")
 PR_CAP = 3000  # the pulls/<n>/files API cap
 COMPARE_CAP = 300  # the compare API's file-list cap
 
@@ -49,26 +54,28 @@ class Decision:
     py_only: bool  # only the Python contracts run (NPC registry Markdown, CI-02)
     reason: str
     contracts: bool  # the Python contracts run on this PR even without `full` (CI-11)
+    factory: bool = True  # the factory job runs `npm run test:factory` (FR-38); true on doubt
 
 
 def classify(files: list[str] | None, cap: int) -> Decision:
     """Classify a file list; any doubt (no list, a list at the cap) runs everything."""
     if not files:
-        return Decision(True, False, "no file list", True)
+        return Decision(True, False, "no file list", True, True)
     if len(files) >= cap:
-        return Decision(True, False, f"file list reached the {cap}-file cap", True)
+        return Decision(True, False, f"file list reached the {cap}-file cap", True, True)
     # Scanned before the loop: the loop returns at the first code path.
     contracts = any(CONTRACT_INPUTS.search(f) for f in files)
+    factory = any(FACTORY_INPUTS.search(f) for f in files)
     py = False
     for f in files:
         if PY_ONLY.search(f):
             py = True
             continue
         if not NOCODE.search(f) or any(p.search(f) for p in ALWAYS_CODE):
-            return Decision(True, False, f"code path {f}", contracts)
+            return Decision(True, False, f"code path {f}", contracts, factory)
     if py:
-        return Decision(False, True, "NPC registry Markdown: Python contracts only", True)
-    return Decision(False, False, "docs and agent config only", contracts)
+        return Decision(False, True, "NPC registry Markdown: Python contracts only", True, factory)
+    return Decision(False, False, "docs and agent config only", contracts, factory)
 
 
 def compare_path(repo: str, base_ref: str, head_sha: str) -> str:
@@ -92,14 +99,15 @@ def changed_files(env: Mapping[str, str], run=subprocess.run) -> tuple[list[str]
     event, repo = env.get("EVENT", ""), env.get("REPO", "")
     if event == "pull_request":
         pr = env.get("PR", "")
-        files = _gh_lines(["--paginate", f"repos/{repo}/pulls/{pr}/files", "--jq", ".[].filename"], run)
+        # FR-38.2: a rename also names its previous path, so a move out of factory/ is classified.
+        files = _gh_lines(["--paginate", f"repos/{repo}/pulls/{pr}/files", "--jq", ".[] | .filename, (.previous_filename // empty)"], run)
         return files, PR_CAP, f"pull/{pr}"
     if event == "merge_group":
         base_ref, head = env.get("BASE_REF", ""), env.get("HEAD", "")
         if not base_ref or not head:
             return None, COMPARE_CAP, "merge_group without base_ref or head_sha"
         path = compare_path(repo, base_ref, head)
-        return _gh_lines([path, "--jq", ".files[].filename"], run), COMPARE_CAP, path
+        return _gh_lines([path, "--jq", ".files[] | .filename, (.previous_filename // empty)"], run), COMPARE_CAP, path
     return None, 0, f"event {event or 'unknown'} runs everything"
 
 
@@ -110,13 +118,15 @@ def main(env: Mapping[str, str] | None = None, run=subprocess.run) -> int:
     decision = classify(files, cap)
     print(f"classify: event={env.get('EVENT', '')} base={label} files={len(files or [])} cap={cap} "
           f"code={str(decision.code).lower()} py_only={str(decision.py_only).lower()} "
-          f"contracts={str(decision.contracts).lower()} reason={decision.reason}")
+          f"contracts={str(decision.contracts).lower()} factory={str(decision.factory).lower()} "
+          f"reason={decision.reason}")
     output = env.get("GITHUB_OUTPUT")
     if output:
         with open(output, "a", encoding="utf-8") as fh:
             fh.write(f"code={str(decision.code).lower()}\n")
             fh.write(f"py_only={str(decision.py_only).lower()}\n")
             fh.write(f"contracts={str(decision.contracts).lower()}\n")
+            fh.write(f"factory={str(decision.factory).lower()}\n")
     if decision.py_only:
         print("::notice::Only NPC registry Markdown and docs changed; running the Python contracts only.")
     elif not decision.code:

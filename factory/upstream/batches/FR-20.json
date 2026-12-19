@@ -1,0 +1,233 @@
+{
+  "batch": "FR-20",
+  "imported": true,
+  "libs": [],
+  "tests": [
+    "verify",
+    "review-wiring",
+    "review-audit",
+    "review-incremental",
+    "review-rerun",
+    "review-run",
+    "scorecard-recording"
+  ],
+  "schemas": [],
+  "fixtures": [],
+  "hand": [],
+  "overrides": {
+    "factory/tests/verify.test.mjs": {
+      "split": [
+        {
+          "dest": "factory/tests/verify-1.test.mjs",
+          "first": "verify runs on an editor runner, one at a time, never on the perf runner"
+        },
+        {
+          "dest": "factory/tests/verify-2.test.mjs",
+          "first": "publish: a file that fails vetting is dropped and named, and a pre-dropped file is carried through"
+        }
+      ],
+      "replace": [
+        {
+          "from": "const result = {\n  status: 'captured', map: '/Game/Maps/E1M01', seed: 7, summary_markdown: 'Docking shown in two shots.',\n  criteria: [\n    { criterion: 'The skid docks', verdict: 'matched', shows: 'the skid stops on the dock', shots: ['dock-start'] },\n    { criterion: 'Boost drifts left', verdict: 'not_matched', shows: 'the skid drifts right', reason: 'mirrored input', shots: ['boost'] },\n    { criterion: 'Reset works', verdict: 'not_capturable', shows: '', reason: 'a test count, not on screen' },\n  ],\n  sim_state: [{ shot: 'dock-start', hash: 'ab'.repeat(32) }],\n};",
+          "to": "",
+          "why": "T6 split: verify-2 cases use result, png, gif and fakeRelease, which sit between verify-1 cases; moved to the header so both parts get them"
+        },
+        {
+          "from": "const png = (extra = 0) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(24 + extra)]);",
+          "to": "",
+          "why": "T6 split: verify-2 cases use result, png, gif and fakeRelease, which sit between verify-1 cases; moved to the header so both parts get them"
+        },
+        {
+          "from": "/** A GIF with the given frame delays (in hundredths of a second) and width. */\nfunction gif({ width = 320, delays = [10, 10] } = {}) {\n  const parts = [Buffer.from('GIF89a', 'latin1'), Buffer.from([width & 0xff, width >> 8, 2, 0, 0, 0, 0])];\n  for (const d of delays) {\n    parts.push(Buffer.from([0x21, 0xf9, 0x04, 0x00, d & 0xff, d >> 8, 0x00, 0x00]));\n    parts.push(Buffer.from([0x2c, 0, 0, 0, 0, width & 0xff, width >> 8, 2, 0, 0x00, 0x02, 0x02, 0x44, 0x01, 0x00]));\n  }\n  parts.push(Buffer.from([0x3b]));\n  return Buffer.concat(parts);\n}",
+          "to": "",
+          "why": "T6 split: verify-2 cases use result, png, gif and fakeRelease, which sit between verify-1 cases; moved to the header so both parts get them"
+        },
+        {
+          "from": "// ---------- the release (fake GitHub) ----------\nfunction fakeRelease({ release = true, comments = [] } = {}) {\n  const gh = {\n    release: release ? { id: 5, upload_url: 'https://uploads.example/assets{?name,label}' } : null,\n    assets: [], comments, calls: [], nextId: 100,\n    async req(method, path, body) {\n      gh.calls.push(`${method} ${path}`);\n      if (method === 'GET' && /\\/releases\\/tags\\/factory-evidence$/.test(path)) {\n        if (!gh.release) throw new Error(`${method} ${path} -> 404: Not Found`);\n        return { id: gh.release.id, upload_url: gh.release.upload_url };\n      }\n      if (method === 'POST' && path === '/repos/{repo}/releases') { gh.release = { id: 5, upload_url: 'https://uploads.example/assets{?name,label}' }; return { id: 5, upload_url: gh.release.upload_url }; }\n      let m;\n      if (method === 'DELETE' && (m = /\\/releases\\/assets\\/(\\d+)$/.exec(path))) { gh.assets = gh.assets.filter((a) => a.id !== Number(m[1])); return null; }\n      if (method === 'PATCH' && (m = /\\/issues\\/comments\\/(\\d+)$/.exec(path))) { const c = gh.comments.find((x) => x.id === Number(m[1])); c.body = body.body; return c; }\n      throw new Error(`req ${method} ${path}`);\n    },\n    async paged(path) {\n      if (/\\/releases\\/5\\/assets$/.test(path)) return gh.assets.map((a) => ({ ...a }));\n      if (/\\/issues\\/\\d+\\/comments$/.test(path)) return gh.comments.map((c) => ({ ...c }));\n      throw new Error(`paged ${path}`);\n    },\n    async upload(uploadUrl, name, bytes, contentType) {\n      if (!uploadUrl.startsWith('https://uploads.example/assets')) throw new Error('bad upload url');\n      const a = { id: gh.nextId++, name, size: bytes.length, content_type: contentType, browser_download_url: `https://github.com/x/y/releases/download/factory-evidence/${name}` };\n      gh.assets.push(a);\n      return a;\n    },\n  };\n  return gh;\n}",
+          "to": "",
+          "why": "T6 split: verify-2 cases use result, png, gif and fakeRelease, which sit between verify-1 cases; moved to the header so both parts get them"
+        },
+        {
+          "from": "const sha12 = (s) => s.slice(0, 12);",
+          "to": "const sha12 = (s) => s.slice(0, 12);\n\nconst result = {\n  status: 'captured', map: '/Game/Maps/E1M01', seed: 7, summary_markdown: 'Docking shown in two shots.',\n  criteria: [\n    { criterion: 'The skid docks', verdict: 'matched', shows: 'the skid stops on the dock', shots: ['dock-start'] },\n    { criterion: 'Boost drifts left', verdict: 'not_matched', shows: 'the skid drifts right', reason: 'mirrored input', shots: ['boost'] },\n    { criterion: 'Reset works', verdict: 'not_capturable', shows: '', reason: 'a test count, not on screen' },\n  ],\n  sim_state: [{ shot: 'dock-start', hash: 'ab'.repeat(32) }],\n};\n\nconst png = (extra = 0) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(24 + extra)]);\n\n/** A GIF with the given frame delays (in hundredths of a second) and width. */\nfunction gif({ width = 320, delays = [10, 10] } = {}) {\n  const parts = [Buffer.from('GIF89a', 'latin1'), Buffer.from([width & 0xff, width >> 8, 2, 0, 0, 0, 0])];\n  for (const d of delays) {\n    parts.push(Buffer.from([0x21, 0xf9, 0x04, 0x00, d & 0xff, d >> 8, 0x00, 0x00]));\n    parts.push(Buffer.from([0x2c, 0, 0, 0, 0, width & 0xff, width >> 8, 2, 0, 0x00, 0x02, 0x02, 0x44, 0x01, 0x00]));\n  }\n  parts.push(Buffer.from([0x3b]));\n  return Buffer.concat(parts);\n}\n\n// ---------- the release (fake GitHub) ----------\nfunction fakeRelease({ release = true, comments = [] } = {}) {\n  const gh = {\n    release: release ? { id: 5, upload_url: 'https://uploads.example/assets{?name,label}' } : null,\n    assets: [], comments, calls: [], nextId: 100,\n    async req(method, path, body) {\n      gh.calls.push(`${method} ${path}`);\n      if (method === 'GET' && /\\/releases\\/tags\\/factory-evidence$/.test(path)) {\n        if (!gh.release) throw new Error(`${method} ${path} -> 404: Not Found`);\n        return { id: gh.release.id, upload_url: gh.release.upload_url };\n      }\n      if (method === 'POST' && path === '/repos/{repo}/releases') { gh.release = { id: 5, upload_url: 'https://uploads.example/assets{?name,label}' }; return { id: 5, upload_url: gh.release.upload_url }; }\n      let m;\n      if (method === 'DELETE' && (m = /\\/releases\\/assets\\/(\\d+)$/.exec(path))) { gh.assets = gh.assets.filter((a) => a.id !== Number(m[1])); return null; }\n      if (method === 'PATCH' && (m = /\\/issues\\/comments\\/(\\d+)$/.exec(path))) { const c = gh.comments.find((x) => x.id === Number(m[1])); c.body = body.body; return c; }\n      throw new Error(`req ${method} ${path}`);\n    },\n    async paged(path) {\n      if (/\\/releases\\/5\\/assets$/.test(path)) return gh.assets.map((a) => ({ ...a }));\n      if (/\\/issues\\/\\d+\\/comments$/.test(path)) return gh.comments.map((c) => ({ ...c }));\n      throw new Error(`paged ${path}`);\n    },\n    async upload(uploadUrl, name, bytes, contentType) {\n      if (!uploadUrl.startsWith('https://uploads.example/assets')) throw new Error('bad upload url');\n      const a = { id: gh.nextId++, name, size: bytes.length, content_type: contentType, browser_download_url: `https://github.com/x/y/releases/download/factory-evidence/${name}` };\n      gh.assets.push(a);\n      return a;\n    },\n  };\n  return gh;\n}",
+          "why": "T6 split: verify-2 cases use result, png, gif and fakeRelease, which sit between verify-1 cases; moved to the header so both parts get them"
+        },
+        {
+          "from": "readFileSync(new URL('../cli.mjs', import.meta.url), 'utf8')",
+          "to": "readFileSync(new URL('../commands/route.mjs', import.meta.url), 'utf8')",
+          "why": "L3: the closeHooks call moved to factory/commands/route.mjs with the CLI split"
+        },
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ],
+      "skip": [
+        {
+          "test": "a verify skipped by the route is recorded by the CLI as skipped: no model call, no capture driver",
+          "why": "Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)"
+        },
+        {
+          "test": "a first capture turns the start comment into the evidence comment, publishes two images, and sets the status",
+          "why": "Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)"
+        },
+        {
+          "test": "a new head edits the same evidence comment in place, removes the start comment, and drops the old head\\'s images",
+          "why": "Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)"
+        },
+        {
+          "test": "a skipped verify sets the status to Skipped with its reason and never touches the release",
+          "why": "Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)"
+        },
+        {
+          "test": "no evidence sets an error status that says why, with no images and no evidence comment",
+          "why": "Skid-only: verify (Unreal capture) is not a Cimmeria agent; run is refused in mode off (FR-30) and verify by capability (FR-40)"
+        }
+      ]
+    },
+    "factory/tests/review-run.test.mjs": {
+      "replace": [
+        {
+          "from": "test('cmdRun with the switch off: no review reads, run.json records a full review with no decision, no previous-review package in the prompt', async () => {",
+          "to": "test('cmdRun with the switch off: no review reads, run.json records a full review with no decision, no previous-review package in the prompt', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
+        },
+        {
+          "from": "test('cmdRun with the switch on and a clean change since the record: an incremental package in the prompt, and run.json says so', async () => {",
+          "to": "test('cmdRun with the switch on and a clean change since the record: an incremental package in the prompt, and run.json says so', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
+        },
+        {
+          "from": "test('cmdRun with the switch on and no record: the round is full, with no package, and run.json says why', async () => {",
+          "to": "test('cmdRun with the switch on and no record: the round is full, with no package, and run.json says why', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
+        },
+        {
+          "from": "test('cmdRun with --incremental false overrides a switch that is on: no review reads', async () => {",
+          "to": "test('cmdRun with --incremental false overrides a switch that is on: no review reads', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
+        },
+        {
+          "from": "test('cmdRun with the switch on and a record forged by another author: the record is ignored, the round is full', async () => {",
+          "to": "test('cmdRun with the switch on and a record forged by another author: the record is ignored, the round is full', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
+        },
+        {
+          "from": "test('cmdRun with the switch on and a boundary path changed since the record: the round is full and says which trigger fired', async () => {",
+          "to": "test('cmdRun with the switch on and a boundary path changed since the record: the round is full and says which trigger fired', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
+        },
+        {
+          "from": "test('cmdRun with --audit-rate 1 and an incremental round: run.json has review_audit true', async () => {",
+          "to": "test('cmdRun with --audit-rate 1 and an incremental round: run.json has review_audit true', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
+        },
+        {
+          "from": "test('cmdRun with --audit-rate 0 and an incremental round: review_audit is false', async () => {",
+          "to": "test('cmdRun with --audit-rate 0 and an incremental round: review_audit is false', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
+        },
+        {
+          "from": "test('cmdRun with an out-of-range --audit-rate falls back to the default rate (0): not audited', async () => {",
+          "to": "test('cmdRun with an out-of-range --audit-rate falls back to the default rate (0): not audited', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
+        },
+        {
+          "from": "test('cmdRun with --audit-rate 1 is never audited for a full round or with the switch off', async () => {",
+          "to": "test('cmdRun with --audit-rate 1 is never audited for a full round or with the switch off', { skip: process.platform === 'win32' && 'HOST: win32 shell shim cannot run; runs on Linux CI' }, async () => {",
+          "why": "HOST: win32 shell shim cannot run; runs on Linux CI"
+        },
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name; FR-24 rule (d) bans skid-patrol under factory/"
+        }
+      ],
+      "skip": [
+        {
+          "test": "cmdRun with no --incremental option follows the config switch (on): an incremental package",
+          "why": "L1: incremental review off (D-FR7)"
+        }
+      ]
+    },
+    "factory/tests/review-wiring.test.mjs": {
+      "replace": [
+        {
+          "from": "34dc1c44fb1e0a5fbc6bf88420245cfb0049274e49df678806b20604033bfcf0",
+          "to": "23e49e98416fc874bed2dcf8dadcedc1fa30cc92462b0b1f2e8780f45cf3f80b",
+          "why": "T1: the thread author in the fixture is the bot login, which T1 rewrites to cimmeria-factory[bot]; hash re-pinned for it"
+        },
+        {
+          "from": "c806d0517386538469808595de6edaef0a1fce5b8eb310372090a23cf1d3fdca",
+          "to": "df18fd68c048aa7d8dfe0605948c51fbef61e32886e2744ac3711ae751ff3f4f",
+          "why": "T1: the thread author in the fixture is the bot login, which T1 rewrites to cimmeria-factory[bot]; hash re-pinned for it"
+        },
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name; FR-24 rule (d) bans skid-patrol under factory/"
+        }
+      ]
+    },
+    "factory/tests/scorecard-recording.test.mjs": {
+      "skip": [
+        {
+          "test": "a stale head drops the result: disposition dropped with its reason, outcome stale, only the start comment is updated",
+          "why": "L4: apply's start-comment update and scorecard path is pilot-only (FR-31); internal test in FR-35"
+        },
+        {
+          "test": "a normal apply records disposition applied and publish ok",
+          "why": "L4: apply's start-comment update and scorecard path is pilot-only (FR-31); internal test in FR-35"
+        },
+        {
+          "test": "a publish that fails part-way records the failed ops, writes the scorecard, and rethrows the original error",
+          "why": "L4: apply's start-comment update and scorecard path is pilot-only (FR-31); internal test in FR-35"
+        }
+      ]
+    }
+  },
+  "hashes": {
+    "factory/tests/review-audit.test.mjs": {
+      "source": "0c6a6df1b9bc1977920689a8e482cb9cc5c7f14dfefe6a70e928ff08f290b1a4",
+      "dest": "44840a7469193a225c200f37b65869f622af5929123907dc74448f2d029795db",
+      "base": "44840a7469193a225c200f37b65869f622af5929123907dc74448f2d029795db"
+    },
+    "factory/tests/review-incremental.test.mjs": {
+      "source": "423f4bd1322b9a25dd5498b9691e348fca4a6e8230eca838533f21f554ae4390",
+      "dest": "25fc6ff900db90e724a45392bdff2c05bfb95da4f1316a4606bb02e39b1bbd29",
+      "base": "25fc6ff900db90e724a45392bdff2c05bfb95da4f1316a4606bb02e39b1bbd29"
+    },
+    "factory/tests/review-rerun.test.mjs": {
+      "source": "2f59fa0e7daeca8b8381ec29a684c32e9d48bf1f4833aafc868f05d40637520c",
+      "dest": "b3b4db0a0883c7b7d432d8705823e3aecdbfd5dc83f3f01fa419619df4012b6a",
+      "base": "b3b4db0a0883c7b7d432d8705823e3aecdbfd5dc83f3f01fa419619df4012b6a"
+    },
+    "factory/tests/review-run.test.mjs": {
+      "source": "4f3d4d3c45280f34b5ed8eb67e150231b0333ff47854d68c9774877e95905133",
+      "dest": "94006e22981003aeff3f2d520f95c108e6dce112ac126e1413a3c0c3bffb1f0b",
+      "base": "94006e22981003aeff3f2d520f95c108e6dce112ac126e1413a3c0c3bffb1f0b"
+    },
+    "factory/tests/review-wiring.test.mjs": {
+      "source": "bfc596c3ffb7a8f643ad14bcf0d000994e32468730f52a4d0856502e4da9faff",
+      "dest": "8d4bb1ee764c7eaa354eb589e11e7f5f0a71943786a4c7c691ed4be6469e8985",
+      "base": "8d4bb1ee764c7eaa354eb589e11e7f5f0a71943786a4c7c691ed4be6469e8985"
+    },
+    "factory/tests/scorecard-recording.test.mjs": {
+      "source": "d3a117900c0dd1b7b13bb101bf24e4bbfaffcfdcc4b1f85cebb7119bff67cff7",
+      "dest": "4fbee8490d4a72394c76b079f796f4a483c6595e56d6a9e4be4e3dc01c3e9d72",
+      "base": "4fbee8490d4a72394c76b079f796f4a483c6595e56d6a9e4be4e3dc01c3e9d72"
+    },
+    "factory/tests/verify-1.test.mjs": {
+      "source": "5080363f1fa840806cc00037ab391fa403b370ff467398f88abc8fcd4017e917",
+      "dest": "eaf14985759486abef9aedee258c25f6b220630a10dc2127de4922da4567e08e",
+      "base": "eaf14985759486abef9aedee258c25f6b220630a10dc2127de4922da4567e08e"
+    },
+    "factory/tests/verify-2.test.mjs": {
+      "source": "5080363f1fa840806cc00037ab391fa403b370ff467398f88abc8fcd4017e917",
+      "dest": "299180705e4ba56d5fd3921101dfa1bf59f50de12e3f46b90a40b19473952fb2",
+      "base": "299180705e4ba56d5fd3921101dfa1bf59f50de12e3f46b90a40b19473952fb2"
+    }
+  },
+  "exports": {}
+}

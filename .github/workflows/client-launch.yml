@@ -41,13 +41,13 @@ permissions:
   contents: read
 
 # The Windows jobs run on the self-hosted `cimmeria-windows` pool (node3,
-# tools/ci-runners/README.md "Windows pool"), where sccache replaces rust-cache. Fork
-# and Dependabot PRs, and every run while the repository variable CI_WINDOWS_RUNNER is
+# tools/ci-runners/README.md "Windows pool"), where sccache replaces rust-cache. Fork,
+# Dependabot or factory-branch PRs, and every run while the repository variable CI_WINDOWS_RUNNER is
 # `hosted`, use windows-latest.
 jobs:
   clippy:
     name: cargo clippy -D warnings (client launch, Windows)
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -67,7 +67,7 @@ jobs:
 
   test:
     name: cargo nextest (client launch, Windows)
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_WINDOWS_RUNNER == 'hosted') && 'windows-latest' || 'cimmeria-windows' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -104,8 +104,8 @@ jobs:
   # workspace coverage runs only nightly and on PRs labeled `coverage`.
   coverage:
     name: cargo llvm-cov (client launch)
-    # Self-hosted cimmeria-linux (tools/ci-runners/README.md) unless a fork/Dependabot PR or a CI_* variable says GitHub-hosted.
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',coverage,')) && 'ubuntu-latest' || 'cimmeria-linux' }}
+    # Self-hosted cimmeria-linux (tools/ci-runners/README.md) unless a fork, Dependabot or factory-branch PR or a CI_* variable says GitHub-hosted.
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',coverage,')) && 'ubuntu-latest' || 'cimmeria-linux' }}
     continue-on-error: true
     steps:
       - uses: actions/checkout@v7

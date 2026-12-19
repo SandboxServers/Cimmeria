@@ -2,6 +2,8 @@
 
 > **Type:** Reference · **Audience:** The orchestrator, the owner, packet-coders and packet-reviewers of this campaign · **Updated:** 2026-12-12
 > **Companions:** [Ledger](README.md), [wave 1 and the contract](work-packets.md), [wave 2](packets-wave2.md), [wave 3](packets-wave3.md), [resume card](RESUME.md), [design note](design.md)
+>
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
 
 The dispatch rules and the contract (C1-C11) are in [work-packets.md](work-packets.md). Read the contract sections each packet names there.
 

@@ -25,8 +25,8 @@ concurrency:
 
 # Runner routing (tools/ci-runners/README.md): build jobs run on the self-hosted
 # `cimmeria-linux` pool (five runners each on node5, node2 and node1) and the
-# seconds-long jobs on `cimmeria-linux-quick` (two per node). Fork PRs and
-# Dependabot PRs always get GitHub-hosted `ubuntu-latest`. Repository variables:
+# seconds-long jobs on `cimmeria-linux-quick` (two per node). Fork PRs,
+# Dependabot PRs and `factory/*` branch PRs always get GitHub-hosted `ubuntu-latest`. Repository variables:
 # CI_LINUX_RUNNER=hosted sends every job to GitHub-hosted runners; CI_HOSTED_JOBS
 # (comma-separated job ids) sends just those; CI_OVERFLOW_MIN_IDLE (default 2) is
 # how many idle build runners the `changes` job wants before it keeps a run's
@@ -76,7 +76,7 @@ jobs:
   # GitHub-hosted runners; CI_LINUX_RUNNER=hosted sends every job.
   changes:
     name: detect code changes
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',changes,')) && 'ubuntu-latest' || 'cimmeria-linux-quick' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',changes,')) && 'ubuntu-latest' || 'cimmeria-linux-quick' }}
     permissions:
       contents: read        # the compare API, for a merge group's files
       pull-requests: read
@@ -85,6 +85,7 @@ jobs:
       full: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
       py_only: ${{ steps.filter.outputs.py_only }}
       contracts: ${{ steps.filter.outputs.contracts }}
+      factory: ${{ steps.filter.outputs.factory }}
       linux: ${{ steps.route.outputs.linux }}
     steps:
       - id: route
@@ -127,7 +128,7 @@ jobs:
     name: Python contracts
     needs: changes
     if: needs.changes.outputs.py_only == 'true' || needs.changes.outputs.contracts == 'true' || (needs.changes.outputs.code == 'true' && needs.changes.outputs.full == 'true')
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',contracts,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',contracts,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
@@ -155,6 +156,25 @@ jobs:
           "$RUNNER_TEMP/ci-policy/bin/python" -m pip install --disable-pip-version-check PyYAML==6.0.3
           "$RUNNER_TEMP/ci-policy/bin/python" -m unittest discover -s tools/ci-runners -p "test_*.py"
 
+  # FR-38: the factory suite runs inside ci, so ci gate needs it and merge_group covers
+  # it (D-FR23). Hosted and read-only; the factory/ tests reach no network (setup.mjs).
+  factory:
+    name: factory tests
+    needs: changes
+    if: needs.changes.outputs.factory == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - run: npm run test:factory
+
   # cargo fmt is fast enough that we don't bother caching or installing
   # native deps. Fails the pipeline with a clear "run cargo fmt" message
   # instead of auto-fixing.
@@ -162,7 +182,7 @@ jobs:
     name: cargo fmt --check
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',fmt,')) && 'ubuntu-latest' || 'cimmeria-linux-quick' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',fmt,')) && 'ubuntu-latest' || 'cimmeria-linux-quick' }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/rust-toolchain
@@ -181,7 +201,7 @@ jobs:
     name: cargo clippy -D warnings
     needs: changes
     if: needs.changes.outputs.code == 'true'
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',clippy,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',clippy,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/rust-toolchain
@@ -255,7 +275,7 @@ jobs:
     name: cargo build + nextest (workspace + live DB)
     needs: changes
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.full == 'true'
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',build-and-test,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',build-and-test,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
     timeout-minutes: 75
     services:
       postgres:
@@ -413,7 +433,7 @@ jobs:
     name: cargo clippy + nextest (lab-chaos feature)
     needs: changes
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.full == 'true'
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',lab-chaos,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',lab-chaos,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -460,7 +480,7 @@ jobs:
     name: nextest (slow live-DB tests)
     needs: changes
     if: needs.changes.outputs.code == 'true' && needs.changes.outputs.full == 'true'
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',live-db-slow,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',live-db-slow,')) && 'ubuntu-latest' || needs.changes.outputs.linux || 'cimmeria-linux' }}
     timeout-minutes: 45
     services:
       postgres:
@@ -543,7 +563,7 @@ jobs:
   # stubbed client-patch DLL. Seconds to run; no Rust involved.
   overlay-lua:
     name: client UI overlay logic UAT (Lua 5.1)
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',overlay-lua,')) && 'ubuntu-latest' || 'cimmeria-linux-quick' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',overlay-lua,')) && 'ubuntu-latest' || 'cimmeria-linux-quick' }}
     steps:
       - uses: actions/checkout@v7
       - name: install lua5.1
@@ -587,9 +607,9 @@ jobs:
   # `changes` succeeded and every gating job succeeded or was skipped by design.
   gate:
     name: ci gate
-    needs: [changes, fmt, clippy, build-and-test, lab-chaos, live-db-slow, contracts]
+    needs: [changes, fmt, clippy, build-and-test, lab-chaos, live-db-slow, contracts, factory]
     if: always()
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',gate,')) && 'ubuntu-latest' || 'cimmeria-linux-quick' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',gate,')) && 'ubuntu-latest' || 'cimmeria-linux-quick' }}
     steps:
       - env:
           NEEDS: ${{ toJSON(needs) }}
@@ -599,6 +619,9 @@ jobs:
           needs = json.loads(os.environ["NEEDS"])
           bad = {k: v["result"] for k, v in needs.items()
                  if v["result"] != "success" and not (k != "changes" and v["result"] == "skipped")}
+          # FR-38.2: the classifier required the factory job, so a skipped factory job fails.
+          if needs["changes"].get("outputs", {}).get("factory") == "true" and needs["factory"]["result"] != "success":
+              bad["factory"] = needs["factory"]["result"]
           for k, r in bad.items():
               print(f"::error::{k}: {r}")
           sys.exit(1 if bad else 0)
@@ -610,7 +633,7 @@ jobs:
   # which stops ship.py merging code until a passing night closes it.
   nightly-report:
     name: report the nightly run
-    needs: [changes, fmt, clippy, build-and-test, lab-chaos, live-db-slow, contracts, overlay-lua]
+    needs: [changes, fmt, clippy, build-and-test, lab-chaos, live-db-slow, contracts, factory, overlay-lua]
     # A manual dispatch on main reports too, so a fix can clear the issue without
     # waiting for the next night.
     if: always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'))

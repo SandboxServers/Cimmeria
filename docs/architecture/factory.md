@@ -1,0 +1,315 @@
+# Node factory: architecture
+
+> **Type:** Explanation · **Audience:** engineers and agent operators who run, change or review the factory · **Updated:** 2026-12-19
+
+## What it is
+
+The factory is a port of the Skid Patrol factory, kept inside this repository under `factory/`. It is the tooling that will later drive Cimmeria's automated work queue. It is a Node program (ES modules, `node:test`) that reads GitHub issues and events, decides whether an issue may be worked, runs a model under a fixed agent prompt, and publishes the result as label changes and one triage comment.
+
+The donor is pinned. `factory/upstream/manifest.json` records the donor commit `7979a4e6c2a24cd5428da8cf5432efb86d8fa724` (the Skid Patrol checkout used as the source). Donor-derived files change only through the sync tool; see [Upstream sync](#upstream-sync).
+
+The factory is inert. Nothing in the repository sets its mode, and no workflow acts on GitHub with it. Activation is owner-only (see [Activation](#activation)).
+
+## Modes and the default
+
+`FACTORY_MODE` selects one of four modes: `off`, `shadow`, `triage` and `pilot`. An unset or unknown value means `off`. Pilot is data-gated (`policy.json` `pilot.enabled` is false), so the reachable modes are `off`, `shadow` and `triage`.
+
+- `off` is the hard stop. `ghClient()` throws `MODE_OFF` before any transport or token is read, so nothing reaches GitHub.
+- A missing bot login forces `off`. `FACTORY_BOT_LOGIN` must name the bot account. Without it `loadPolicy` returns `off` with the reason `FACTORY_BOT_LOGIN is not set`. A missing login enables nothing.
+- `shadow` runs the model and records what would be published; it writes nothing (its claim write is synthetic, id 0).
+- `triage` publishes the triage result: labels first, then the triage comment.
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `factory/cli.mjs` | Entry point, commands and the entry guard |
+| `factory/commands/` | The command modules (`route`, `run`, `apply`, `trace`, and the rest) and their shared helpers (`shared.mjs`, `route-context.mjs`) |
+| `factory/schemas/` | The result schema for each agent |
+| `factory/lib/` | Donor libraries (checkpoints, labels, prompts, reconcile and similar) |
+| `factory/cimmeria/` | Cimmeria-owned policy, guard and workflow checks (below) |
+| `factory/upstream/` | Manifest, batches, skip registry and the sync tool |
+| `factory/tests/` | `node:test` suites, `setup.mjs`, traces, goldens, lifecycle and publish fixtures |
+
+The Cimmeria-owned modules in `factory/cimmeria/`:
+
+| Module | What it owns |
+|---|---|
+| `policy.mjs`, `policy.json` | Mode, the 18 rejection codes, command classes, vocabulary, capabilities |
+| `guard.mjs` | The GitHub choke point: every write passes it |
+| `meter.mjs` | The request meter (reads and writes per process) |
+| `pause.mjs` | The pause verdict, read before admission, before the model and before each write |
+| `run-gate.mjs` | The checks a run makes before the model, and the grant (C41, FR-69) |
+| `executor.mjs` | The only code that spawns the agent binary; refuses without a grant (C39, FR-67) |
+| `push-gate.mjs` | The push decision: pilot only, unpaused, push not denied (C40, FR-68) |
+| `lifecycle.mjs` | Approval generations and the approval state of an issue (C9) |
+| `approval.mjs` | The approval record: `inputHash`, `policyVersion` and the approved scope (C19) |
+| `claim.mjs` | The execution claim marker, its states and its TTL (C20) |
+| `pipeline.mjs` | Publication: live checks, the gate verdict, the terminal check and the write order (C10, C28) |
+| `converge.mjs` | Effect keys per generation and the plan's effects (C13) |
+| `origin.mjs` | The trusted origin of GitHub API calls (C11) |
+| `paths.mjs`, `paths.json` | Path policy and readiness evidence (C15) |
+| `agent-env.mjs` | The agent process environment: no GitHub tokens (FR-42) |
+| `entry.mjs`, `start-gate.mjs`, `trace.mjs`, `workflow-guards.mjs`, `reference-scan.mjs` | Entry checks, the start gate, offline traces, CI workflow guards and the reference scan |
+| `transient.mjs` | Transient classes, the deterministic retry and hold decisions, and the write gate (C30, D-FR45) |
+| `stop-report.mjs` | The stop report built from a stop: its fields, the resume action and `success` (C31, D-FR46) |
+| `reassess.mjs` | The reassessment table: what should happen next and whether it spends a model call (C32) |
+| `hold.mjs` | Hold records and their release rules (C34) |
+| `remedies.mjs` | Remedy text that says how to resume, for a later writer (FR-65) |
+| `status-render.mjs` | The status block text, pure and unwired (FR-66) |
+| `fake-github.mjs` | The fake GitHub transport for the offline suite (request counts, rate limits, an unreadable pause) |
+| `reference-allowlist.json` | The allowlist that the reference scan reads |
+
+Files stay under the repository's size limits; the large orchestration modules (`cimmeria/pipeline.mjs`, `cimmeria/converge.mjs`, `cimmeria/policy.mjs`, `commands/route.mjs`) stay under 500 lines, and new logic goes into a new module.
+
+## The pipeline
+
+A GitHub event becomes a publication in these steps:
+
+1. **Entry.** `enforceEntry` checks the command class against the mode (C12). A denied command gives `UNSUPPORTED_COMMAND`; `off` gives `MODE_OFF`; a paused factory gives `PAUSED`. The rejection is typed: stderr `factory rejected <CODE>: <reason>`, output `rejected=<CODE>`, exit 0.
+2. **Admit.** The event is checked against the live issue (labels, body, title, state) before any wake. Admission reads the pause (see below), then the approval state (C9, C19). It gives `DUPLICATE_EVENT` for a completed claim or an unexpired claimed or recovering one, and admits an interrupted generation as a recovery.
+3. **Route.** Route makes no side effect before the gate outside pilot. It posts the execution claim after the route gate and stamps `subject.claim` on the wake.
+4. **Gate.** The gate checks the model result's kind, the vocabulary (labels that may be added or removed), the operations and the paths. `gateEffects` is all or nothing: one rejection withholds every effect (`kept: []`, `withheld: true`).
+5. **Plan.** `converge` turns the gated result into effects. An effect that already converged is `dropped`, not rejected.
+6. **Publish.** The pause is read again before every write. The approval (issue state, generation, body, policy and approver) is read once for the operation and shared with `converge`; `terminalCheck` reads it again, fresh, before the completing PATCH (3 more reads), after a local check that the run's own claim has not expired, and again after those reads, and once more in the live hook immediately before the completing PATCH (D-FR42). Only fencing closes the window left between that check and the write landing (E-R3-2). Labels go first; the completion marker goes last. A refusal at completion does not undo the writes already sent: the claim stays uncompleted until its TTL, and `run.json` records `publication { sent, stoppedAt, reason }`. No sequence of writes is atomic (see [Execution claim and publication](#execution-claim-and-publication)).
+
+## Pause
+
+The pause is the emergency stop. It has three sources:
+
+- the repository variable `FACTORY_PAUSED` (`/repos/{repo}/actions/variables/FACTORY_PAUSED`), read from GitHub; a value of `0` is the only unpaused value;
+- the environment variable `FACTORY_PAUSED=1`, a second source for local runs and tests.
+- the `paused` flag in `policy.json` (`true` pauses). Together with the environment variable it forms `policy.paused`, which is the only pause the executor and the push gate read.
+
+Only a repository variable of `0` lets the factory run (`pauseVerdict` in `cimmeria/pause.mjs`, D-FR37, built in FR-70). A missing variable (404) is `PAUSED` with the reason `pause variable missing`; a malformed value is `PAUSED` with `pause variable malformed`; any other read error is `PAUSED` with `pause state unreadable`. The factory fails closed. The environment variable `FACTORY_PAUSED=1` can add a pause to a `0` but never removes one. Offline tests cover these values with fake GitHub responses; no live variable has been read.
+
+The pause is checked at three points:
+
+1. **Admission**, after the payload-only checks (so a payload refusal costs no request) and before the approval read. A paused variable at route means no wake.
+2. **Before the model runs.** The run gate (`cimmeria/run-gate.mjs`, called by `run`) makes the pre-model check in each live mode (shadow, triage and pilot), and grants one model spawn only when it passes. A paused, closed, edited or demoted approval stops here with 0 model calls, and each stop records `deferred:` with the reason. The gate refuses first, with no read, a commit or pull-request subject, a non-triage role (in shadow and triage), an unknown mode, an offline run in a live mode, a wake with no approval generation or no approval receipt, and a run with no GitHub client. Pilot is unreachable while `pilot.enabled` is false; its branch would admit a role that the capability table names and `unsupportedAgents` does not list. In triage the gate also needs a claim and an ownership verdict, and it reads the claim before the model.
+
+   The model is spawned only through `cimmeria/executor.mjs`, the only code in `factory/` that starts the `claude` binary. It refuses any spawn in mode `off`, in an unknown mode, when `policy.paused` is set (the environment variable or the `paused` flag in `policy.json`), and without a grant; a grant is used once. The executor does not read GitHub, so the repository-variable pause is enforced by the run gate's grant and not by the executor. `setModelExecutor` swaps the spawn for a test double only when `FACTORY_TEST_EXECUTOR=1`, and that double skips the refusals. A variable set to `1` after the run gate has read it does not stop a spawn that was already granted; only `policy.paused` is checked again at spawn time, from the environment variable now and the `policy.json` flag as loaded when the process started.
+3. **Before every write**, including replays and recovery runs. A paused publication writes nothing. Writes already sent before a pause began stay sent; the pause check does not undo them.
+
+`FACTORY_MODE=off` remains the hard stop for every write. A pause does not release a claim: under a pause no claim release is written, because the release write is refused by the same pause (W5c ruling 1).
+
+## Approval record and reapproval
+
+The approval is the opt-in label on the issue, applied by a human approver, in a given generation. Route stamps an approval record on the admitted subject (C19, D-FR28):
+
+- `inputHash` is 16 hex characters of the SHA-256 of the issue body, with CRLF read as LF, trailing whitespace trimmed per line and trailing blank lines dropped. Only the body is covered, so a title edit does not need reapproval today. The owner decided (D-FR28, E-R2-11) that the title joins `inputHash` in an early R2 offline packet; until then the model must not read the title as input.
+- `policyVersion` is 16 hex characters of the SHA-256 of `policy.json` followed by `paths.json`.
+- `scope` is `{ agent, ops, addable, owned, paths }`: the operations the agent may perform, the labels it may add and remove, and the paths it may touch; `paths` is empty for triage, which has no kind.
+
+`checkApproval` runs at admission, before the model and before publication, in this order:
+
+1. the issue is closed: `STALE_APPROVAL` (`issue is closed`);
+2. the generation is no longer current: `STALE_APPROVAL`;
+3. the body changed since approval (`inputHash` differs): `STALE_APPROVAL` (`issue changed since approval`);
+4. the policy changed since approval (`policyVersion` differs): `STALE_APPROVAL` (`policy changed since approval`);
+5. the approver no longer holds an approver role: `UNAUTHORIZED_APPROVAL`;
+6. a write outside the scope: `OP_NOT_ALLOWED` (operation) or `LABEL_NOT_ALLOWED` (label).
+
+**Approval evidence (D-FR30).** The approval-time input is the earliest bot claim's `input=`, else a labeled opt-in payload's body, else an opened payload carrying the opt-in label. None of them gives `UNAUTHORIZED_APPROVAL`; a mismatch with the live body gives `STALE_APPROVAL`. The model prompt includes the title, which `inputHash` does not cover. Binding the title is decided (D-FR28) and owed as E-R2-11; the code does not do it yet.
+
+A stale approval is not repaired by the factory. Reapproval is a new opt-in event: re-applying the opt-in label starts a new generation, and that generation is checked from the start. A body edit of any kind other than a title change needs that new generation.
+
+## Execution claim and publication
+
+The claim is a bot comment that marks one run of one agent on one issue generation (C20). Its marker:
+
+```text
+<!-- cimmeria-factory:claim v=1 gen=<generation> agent=<agent> attempt=<n> run=<run id or local> at=<iso> exp=<iso> input=<inputHash> state=<state> -->
+```
+
+**Persisted states:** `claimed`, `recovering`, `completed`, `withheld` (a gate rejection, terminal) and `superseded` (a losing duplicate, terminal).
+
+**Derived states** (`claim.mjs`):
+
+| State | Meaning |
+|---|---|
+| Approved | The generation is current and has no live (`claimed` or `recovering`) and no `completed` claim |
+| Running | The oldest unexpired claim is `claimed`: its run owns the generation |
+| Publishing | The oldest unexpired claim is `recovering`: a recovery owns the generation and publishes the preserved result |
+| Interrupted | Live claims exist, all expired, and no claim is `completed` |
+| Completed | A claim is `completed` |
+| Revoked | The generation is no longer current |
+| withheld, superseded | The two terminal persisted states above, shown on the claim |
+
+**Owner.** The oldest unexpired `claimed` or `recovering` claim (lowest comment id) owns the generation. A losing run checks the claim once, stops with 0 model calls, and marks its own claim `superseded` if that claim is still `claimed`.
+
+**TTL.** The claim lasts `policy.json` `claim.ttlMinutes`, 60 minutes (D-FR29). `FACTORY_NOW` (ISO) is honoured by `claim.mjs` and is test-only by rule (reference-scan rule `l`); blocking it in production is an R2 entry condition (E-R2-2).
+
+**Order of publication.** Labels go first. The triage text, the hop and effect markers and `state=completed` go in one final PATCH of the claim comment, so the completion marker is the last write. Without a claim (the offline CLI) the triage comment is a new comment, still last. A gate rejection PATCHes the claim to `state=withheld` with the rejection code.
+
+**Ownership (D-FR31).** One verdict, `ownershipVerdict`, gates `run` and every publication write. A completed generation writes nothing.
+
+**Consistency boundary (D-FR32).** The pause is checked before every write. The approval is read once per operation, and `terminalCheck` rechecks authorization before the completing PATCH, after a local check that the run's own claim has not expired, and again after those reads, and once more in the live hook immediately before the completing PATCH (D-FR42). Only fencing closes the window left between that check and the write landing (E-R3-2). Intermediate writes (labels, the claim PATCHes before completion) may already have happened when a check refuses: nothing rolls them back. The claim then stays uncompleted until its TTL. `run.json` records `publication { sent, stoppedAt, reason }`: how many writes went out, the step that stopped (for example `completion`) and why. A rate limit inside `terminalCheck` gives `STALE_APPROVAL approval unreadable` with `stoppedAt: completion`; it fails closed and the claim stays until the TTL. The only all-or-nothing step is the gate verdict of `gateEffects`; no sequence of GitHub writes is atomic.
+
+**Deferred stops and notices (D-FR33).** A deferred stop writes nothing in `apply`. A stop notice is keyed op `notice`.
+
+**Disposition before outcome (D-FR38).** `apply` sets the step output `disposition=deferred` and the `run.json` field `disposition` for a deferred run; `finalize` reads that field (or a deferred `stop.json`) and sets the same step output. It never writes the `disposition` field itself; its `run.json` rewrite adds only the `outcome` (and a runner stamp) to what `apply` wrote. A consumer reads `disposition` before `outcome`, because a deferred run's outcome is local only (`completed` for a deferred publication, `blocked` for a deferred stop). Outside pilot, `finalize` publishes nothing: no outcome or start comment, no status, dispatch or ledger entry. No workflow wires `finalize` today.
+
+**Malformed model result.** A malformed model result writes nothing after the claim. The claim stays `claimed` until the TTL, a redelivery is then a recovery with one fresh model call, and re-applying the opt-in label retries at once.
+
+**Recovery.** An interrupted generation is admitted as a recovery. Recovery posts a new claim with `state=recovering` and `attempt` one above the generation's highest. The expired claim is never PATCHed, so the lowest unexpired claim still arbitrates. Recovery publishes the preserved result with no second model call. In R1 the preserved result is the `--result` file the caller passes; R3 keeps it as a workflow artifact keyed by issue, generation and agent. With no preserved result, recovery is a new attempt with a model call.
+
+**What the pause, a rate limit or an approval stop writes.** Those stops record `deferred:` through the existing `stop()` and write nothing more. The claim they leave stays `claimed` until the TTL. A redelivery inside the TTL is `DUPLICATE_EVENT`; after the TTL it is a recovery that wakes once. A re-applied opt-in label wakes at once, because it is a new generation.
+
+### Stopped work
+
+These are pure functions and their fields, written once here. Nothing in R1 runs a retry, a hold or a recovery (E-R3-9); `finalize` writes the stop report to `run.json` and the `success` step output, and nothing else reads it.
+
+- **Stop report (D-FR46).** Seven fields plus `success`: `what`, `where`, `why`, `automatic` (`recovery` and `by`), `evidence`, `resume` and `modelCall`. `success` is true only for a completed run that was not deferred, not stopped mid-publication and not halted. `finalize` passes `halted: false` and `transient: null` to the stop report, so in R1 `success` reflects only the outcome, a deferral and a stop in publication; a caller that passes a halt or a transient class (not wired) would also lower it. `outcome` keeps its meaning (D-FR38).
+- **Consumers read `success` or `disposition`, never `outcome` alone (E-R3-10).** A deferred run's `outcome` is local only.
+- **Field meanings.** `modelCall` and `automatic` differ between the stop report and reassess. The definitions are in [wave7b-ruling.md § Field meanings](../analysis/factory-replacement/worknotes/wave7b-ruling.md#field-meanings) (D1).
+- **Reassess table (C32).** It maps the facts of a stop to one next action: `nothing`, `wait`, `republish`, `rerun` and the rest. Any facts that match no row give `unsupported` (why: `unknown state`), with `modelCall: false`, `until: null` and `automatic: false` (the C32 row 10 of [wave7b-ruling.md § Contract amendments](../analysis/factory-replacement/worknotes/wave7b-ruling.md#contract-amendments-these-win-over-packets-w7md), D3).
+- **Transient classes and retry counts (D-FR45, amended by the [borrow ruling](../analysis/factory-replacement/worknotes/gh-aw-borrow-ruling.md)).** Nine classes. The two outage classes and the three runner classes retry twice (after 60 seconds, then 300 seconds) and then hold or go to a human. Rate limits, exhausted subscriptions and an expired Claude login hold with no retry. An `unknown` failure goes to a person with no retry. The Claude signatures are provisional (E-R2-7). A retry needs `written === false`; any write that may have gone out means no automatic retry.
+- **Write gate and hold release (C34).** A hold's `release` is `time` for a GitHub rate limit and `human` for every other class. A `human` hold is released only by a newer command from a person, never by a timer.
+
+## Request budgets
+
+A GitHub request is a read or a write. `meter.mjs` counts them per process, and every command that builds a GitHub client prints one line at exit:
+
+```text
+::notice::factory api command=<cmd> reads=<n> writes=<m> core=<n> graphql=<n> token=<variable name>
+```
+
+The coded budgets are in `factory/tests/cimmeria/budgets.mjs` (`BUDGET`). The measured counts are what the offline fake GitHub transport counts for the fixture flows (`MEASURED`). The coded values 20/22 and 30/32 are defaults that wait for the owner's ratification (D-FR35). "Route plus apply" counts `route` and `apply` together for one operation; "full flow" adds `run`.
+
+| Flow | Measured (reads, writes) | Coded budget |
+|---|---|---|
+| Route plus apply, fresh triage | 15 reads, 3 writes (18) | 20 |
+| Route plus apply, conflicting kind | 16 reads, 4 writes (20) | 22 |
+| Full flow, fresh triage | 23 reads, 3 writes (26) | 30 |
+| Full flow, conflicting kind | 24 reads, 4 writes (28) | 32 |
+
+These rules hold in every flow:
+
+| Flow | Budget |
+|---|---|
+| Completed replay | 0 writes |
+| Unrelated label | 0 requests (rejected from the payload, before any read) |
+| Paused publication | 0 writes |
+| Exhausted budget, rate-limited run | 0 model calls |
+
+The approval state is read at the start of the operation and again before the completing PATCH (D-FR32), and the pause variable is read before every write. Physical metering counts one request per page: 100 items per page, at most 50 pages, and an incomplete history is refused (D-FR34).
+
+A rate-limit response (403 or 429 naming the rate limit) during `run` stops the run with `deferred: API budget exhausted` before the model. The stop prints no `rejected` line and adds no code: the rejection codes stay at 18.
+
+A run that cannot read the pause before the model fails closed: the stop is `deferred: PAUSED pre-model check failed: <message>`, with `rejected=PAUSED`.
+
+## Trusted origin
+
+Only `https://api.github.com` is a trusted origin by default (C11). The factory sends no token to any other host, has no token fallback and follows no redirects. Uploads are off. `origin.mjs`, called from the GitHub client (`lib/github.mjs`, local change L6), enforces this on every request; `guard.mjs` guards writes, not origins.
+
+## Rejection codes
+
+The policy module has 18 codes (C4, C4a). A rejection is typed and recorded with its code and reason.
+
+| Code | Raised when |
+|---|---|
+| `MODE_OFF` | The mode is `off`, or the bot login is missing; no GitHub call is made |
+| `PAUSED` | The pause variable is `1`, missing or malformed, the environment variable is `1`, `policy.json` `paused` is true, or the pause state cannot be read |
+| `BOT_LOOP` | The event comes from a bot or carries a factory marker |
+| `UNTRUSTED_ACTOR` | The event has no sender login, or comes from a fork PR |
+| `UNSUPPORTED_ROUTE` | The event or label is not supported (a label other than the opt-in label is refused from the payload) |
+| `NOT_OPTED_IN` | The issue does not carry the opt-in label |
+| `UNAUTHORIZED_APPROVAL` | The approver does not hold an approver role |
+| `STALE_APPROVAL` | The issue is closed, the generation is old, or the body or policy changed since approval |
+| `INCOMPLETE_PACKET` | The title is empty, the body has fewer than 20 non-whitespace characters, or the kind has no allowed paths |
+| `UNSUPPORTED_KIND` | The kinds conflict, or a kind is not in the vocabulary |
+| `UNSUPPORTED_COMMAND` | The command is denied, or its class is not allowed in the mode |
+| `MALFORMED_RESULT` | The model result is not well formed (for example, effects is not an array) |
+| `OP_NOT_ALLOWED` | A write operation is not in the approved scope |
+| `LABEL_NOT_ALLOWED` | An added label is not addable, or a removed label is not owned |
+| `PROHIBITED_PATH` | A path escapes the repository, is factory control, or is owner-gated |
+| `DUPLICATE_EFFECT` | Reserved for a repeated effect; a repeated effect is `dropped`, never rejected |
+| `DUPLICATE_EVENT` | A completed claim, or an unexpired claimed or recovering claim, already exists |
+| `UNSUPPORTED_CAPABILITY` | The agent needs a capability that is not available (see below) |
+
+## Capability policy
+
+`policy.json` `capabilities` lists what this checkout can provide. `available` is empty, so every agent that needs a capability is refused.
+
+- Each agent in the roster names the capabilities it needs: `windows-runner` for every Windows-lane agent, `unreal` for the content, perf and verify agents, `lab` for the verify and playtest agents. Hosted agents need none.
+- `cmdRun` checks the capabilities before any `git`, `pwsh` or `claude` spawn. A missing one gives `UNSUPPORTED_CAPABILITY` (`<agent> needs <list>`), with 0 model calls. The queue-time lookup (`queuedFor`, `commands/run.mjs` line 129) runs before this check, so it can make GitHub reads first, at most the reader's cap of 2. The check is a pure function of the agent and the policy.
+- A `claude` spawn error (the binary is missing) records the outcome `unavailable` with 0 model calls. A non-zero model exit records `failed` with 1 model call. Neither is a deferred stop.
+
+## Label vocabulary and path policy
+
+The label vocabulary (`policy.json` `vocabulary`, D-FR25) says which labels the factory may add (`addable`) and which it may remove (`owned`). The triage labels and `addable` are kept consistent by a test: they do not drift apart.
+
+The path policy (`paths.json`, `paths.mjs`, D-FR27) says which paths a change may touch for each kind. `scopeFor(kind)` gives the allowed paths for the approval scope; a path is checked at both its source and destination, so a rename out of a protected directory is refused. This is not yet enforced against a real diff: `checkPaths` checks the paths a model result names, and the `git diff --raw` reader (`parseRawDiff`) is called only by tests. The raw-diff reading and the binary, symlink, submodule and mode rules are R4 (E-R4-1; see the [activation matrix](../analysis/factory-replacement/worknotes/activation-matrix.md#r4-the-code-writing-pilot-and-the-lab)). The readiness evidence is a list of check ids per path glob: `crates/**` needs `lane-check` and `lane-test`, `db/resources/**` needs `live-db-test`, `crates/launcher/desktop/frontend/**` needs `repl-uat`, and every change needs `independent-review`.
+
+## Required checks
+
+The factory runs as the `factory` job inside the `ci` workflow (`.github/workflows/test.yml`, D-FR23). The job runs `npm run test:factory`, and the `ci gate` job requires it: if the classifier says factory tests are required and the job is skipped, the gate fails. There is no separate factory workflow; `factory-tests.yml` was deleted (FR-38). No new required check is added. The classifier marks a change as touching the factory for a file renamed out of `factory/` and in merge groups (`previous_filename` is read on both paths). The live ruleset is verified by the owner at D-FR15 (D-FR23).
+
+## Upstream sync
+
+`factory/upstream/sync.mjs` is the only way to change a donor-derived file. It reads `upstream/manifest.json` (the pinned donor commit, the transforms and the local changes) and the batches in `upstream/batches/`.
+
+- **Bump the pin:** set `donor.sha` in the manifest to the new donor commit (the donor checkout must contain it). Later donor changes come only through a pin bump and `record-local`; never copy the donor's newer CLI over the `commands/` split (L3). gh-aw is a design reference only; none of its code is ported. The newer donor changes are a backlog list in [astra-review-4.md](../analysis/factory-replacement/worknotes/astra-review-4.md) (S-1), not part of R1. Re-derive each batch with `node factory/upstream/sync.mjs import --donor <path> --batch FR-NN --force`, which runs the transforms again, then run `node factory/upstream/sync.mjs check --donor <path>`. The check re-derives every donor-derived file from the pinned commit and compares it with the manifest; a hand edit that the manifest does not record fails it.
+- **Local changes** are recorded with `record-local` (it needs `--why` and `--dest`). The factory keeps the local changes L1 to L4, L6 to L13 (there is no L5). L1 is the Cimmeria configuration (the `ci` workflow name, the review boundary and the bot login). L2 is the `effects.mjs` split: donor lines 1 to 99 move to `effects-common.mjs`, and `effects.mjs` re-exports them. L3 is the `cli.mjs` split into `commands/`, with the four capture commands dropped. L4 is the policy wiring (`commands/shared.mjs`, the route-decision gate in `commands/route.mjs` and the `cli.mjs` entry), plus the checks in `commands/run.mjs` and `commands/apply.mjs` (the capability check, the pre-model pause and rate-limit checks, the failure kinds, the run gate that refuses an offline run outside mode off and a claim-less or non-owning triage run, and a publication that needs its own live claim), deferred stops that publish nothing under their own `notice` key, the partial-progress record when the completion check refuses, and `finalize` in `commands/record.mjs`, which publishes nothing outside pilot. L6 is the GitHub client's trusted origin. L7 is `lib/ready.mjs`: the announce and fresh-claim markers count only when the factory bot wrote them, and readiness needs path evidence. L8 is the user-facing prose that names Cimmeria's `ci` workflow in files that carry another local change (`lib/effects.mjs`, `commands/route.mjs`). L9 is `tests/ready-dedupe.test.mjs`, whose fake comments are the factory bot's, so `announceIfReady` names `FACTORY_BOT_LOGIN`. L10 is `tests/checkpoint-resume-run.test.mjs`: `runImplementer` grants the test capability profile and fails on a capability stop instead of swallowing it (D-FR36). L11 is the halt and stop texts that say how to resume (FR-61). L12 is the model-spawn boundary in `commands/run.mjs` (FR-67): the model is spawned only through `cimmeria/executor.mjs`, which refuses in mode off, while `policy.paused` is set (environment variable or `policy.json` flag, not the repository variable), or without a run-gate grant. L13 is the push gate in `commands/branch.mjs` (FR-68): `pushBundle` refuses unless the mode is pilot, `policy.paused` is not set (environment variable or `policy.json` flag; the push gate does not read the repository variable) and push is not a denied command.
+- **Skip registry.** `factory/upstream/skip-registry.json` lists every donor test the factory does not run, grouped by a prefix: `R3` (deferred to the R3 workflow), `Skid-only` (the donor's own product), `L1`, `L4` and `HOST` (the Windows host cases, which run on Linux CI). Each prefix has an owner (a role, never a login), a release condition and the expected count per platform. `skip-registry.test.mjs` counts the skips in the batches and fails on any difference, on any prefix not in the registry, or on any todo.
+
+## Testing
+
+`npm run test:factory` runs every `factory/tests/**/*.test.mjs` file with `factory/tests/setup.mjs` preloaded. The suite is offline: `fetch` throws and no token is read. The mode is deleted in setup, so tests start from `off`.
+
+- **Traces and goldens.** `trace --fixture <file>` runs a route offline against a fixture and prints the result, the writes and the reads. Goldens pin the trace output; a golden changes only where the change names the diff.
+- **Lifecycle and publish fixtures** pin the approval lifecycle and the publication order.
+- **Command matrix** (`factory/tests/cimmeria/commands-matrix.test.mjs`) runs each of the 22 command keys in off, paused (env var) and triage.
+- **Fake GitHub** (`fake-github.mjs`) is the transport for request counts. It counts reads and writes, and can return a rate-limit response or an unreadable pause variable.
+- **Skip registry** as above.
+
+`route --offline` in shadow or triage rejects an opted-in, supported event with `UNAUTHORIZED_APPROVAL`, because an offline route cannot check an approval. To run a route offline, use `trace --fixture`.
+
+## What is tested and what has never run live
+
+- Tested: the behaviour above, in the offline suite, against the fake GitHub transport and the fixtures. The review-3 tests are the `factory/tests/cimmeria/review3-*.test.mjs` files (approval, budget, checkpoint, meter, ownership, run-gate, stop and terminal), `meter.test.mjs`, `reference-scan.test.mjs` and `ownership.test.mjs`. `review3-index.test.mjs` lists all 49 `AR3.*` test names and fails if a name does not appear exactly once (a substring count, so a name kept in a comment also counts) or if an `AR3.` test declaration is not in its list.
+- The two-host run is recorded in [signoff.md](../analysis/factory-replacement/worknotes/signoff.md). On Node 22.22.0 it ran 1813 tests on Windows (1721 pass, 0 fail, 92 skip) and on WSL Linux (1739 pass, 0 fail, 74 skip), at the tested SHA named there. The `HOST` skips are Windows-only by design.
+- Wave 7 (review 5, FR-53 to FR-66) at the tested SHA `b1ab825eb` (fr-main tip `227bd7837`, plus `3b46afdd9`, which changes one test file): on Windows, Node 22.22.0, the offline suite ran 1902 tests (1810 pass, 0 fail, 92 skip). The 13 new `factory/tests/cimmeria/review5-*.test.mjs` files add 89 tests: 84 `AR5.` tests, the 4 index tests and one finalize test. `review5-index.test.mjs` lists the 84 names and fails on a reverse mismatch. No existing test changed since `b1ab825eb` apart from `review5-remedies.test.mjs`. The Linux leg was not run for wave 7. The counts and the host record are in [signoff.md § Wave 7 totals](../analysis/factory-replacement/worknotes/signoff.md#wave-7-totals).
+- Wave 8 (review 6) at the fr-main tip `cf1de1959`, with the wave 8 review fix pass (FR-74) on top: on Windows, Node 22.22.0, the offline suite ran 1926 tests (1834 pass, 0 fail, 92 skip). The four `factory/tests/cimmeria/review6-*.test.mjs` files (boundary, pause, push and run-gate) hold 24 `AR6.` tests. No Linux leg was run for wave 8. Local run; signoff.md has no wave 8 record yet.
+- The CI Python tests, `tools/ci-runners/test_classify_changes.py` (20 tests) and `tools/ci-runners/test_workflow_policy.py` (10 tests), passed at the same SHA.
+- Never run live: no run has reached GitHub or a model. No live repository, token, label, claim or pause variable has been exercised, and no model run has been paid for. The live ruleset has not been read. Nothing is activated: the campaign PR adds the `factory` job to `ci` (and to the `ci gate` checks), changes `runs-on` lines in existing workflows, adds bot-sender and factory-marker guards to the comment-triggered `release-on-comment.yml` and `launcher-release-on-comment.yml`, adds a bot-sender guard to `senpai-review.yml`, and deletes the old factory check workflow and the old factory directory under `.github/`; it adds no secret, runner or factory workflow. The HOST cases skip on win32 and have never run on a Windows runner.
+
+## Gaps: what is not live yet
+
+Each gap has its entry condition or decision in brackets. None of them is live. The one list of entry conditions is the [activation matrix](../analysis/factory-replacement/worknotes/activation-matrix.md), and its [§ Re-asks](../analysis/factory-replacement/worknotes/activation-matrix.md#re-asks) lists the questions still open.
+
+- An unknown `FACTORY_MODE` value silently means `off`, with no visible stop (E-R3-1, [astra-review-3.md](../analysis/factory-replacement/worknotes/astra-review-3.md#live-activation-gates)).
+- No workflow runs the finalize stop report, the status block, a hold or a retry (E-R3-3, E-R3-9, [astra-review-5.md](../analysis/factory-replacement/worknotes/astra-review-5.md#entry-conditions)).
+- The completing write has no fencing, and there is no "dispatch uncertain" claim state (E-R3-2, [astra-review-3.md](../analysis/factory-replacement/worknotes/astra-review-3.md#live-activation-gates)).
+- The Claude failure signatures are provisional (E-R2-7).
+- `agentEnv` refuses a forbidden binding in the environment it hands the model. No job checks `process.env` at start-up; that check is not wired (E-R2-2, E-R3-3).
+- `inputHash` covers the body only; the title joins it under E-R2-11 (D-FR28), not built.
+- Receipts need `run_attempt == 1` and a result newer than its dispatch (E-R2-4, E-R4-3).
+- No Diagnose stage and no status-page fetch yet: both are owner-approved (D-FR48; D-FR47 and D-FR47a for the Claude and GitHub status pages) and gated by E-R2-10, E-R3-11 and E-R3-12. No refiling or branch maintenance (owner-declined, D-FR49).
+- The factory's admission, effects and test jobs run on GitHub-hosted runners. Model calls may also run on self-hosted runners (D-FR21, D-FR21b, D-FR21c, E-R2-8). Lab work will run only on a dedicated self-hosted Windows runner with the game installed, which runs `main` code or an owner-approved head from this repository and may hold the model key, the game install and the lab token together (owner decision D-FR21c; E-R4-6, E-R4-8). Any process on that runner can read the key, so the remaining bounds rest on reviewed code. No workflow uses it yet.
+- A factory PR that a person queues runs in the merge queue like any member's PR (D-FR21a). Pull-request CI for fork, Dependabot and `factory/*` heads runs on GitHub-hosted runners; the `runs-on` checks test the fork flag, the Dependabot actor and the `factory/` prefix, not write permission. The factory App does not exist yet. That it can never queue, merge or approve is future policy (R3-3): it becomes a fact only when the R3 permission test exists.
+- Handoffs between agents are owner-approved (D-FR26) but not built. R3 adds the transition table, the App identity check, depth and per-issue caps, the pause check and the budget gate (E-R3-14). Until then every bot event wakes nothing (D-FR5).
+- The path policy for factory changes is a denylist from the first pilot run (owner decisions D-FR27 and D-FR27a), so a path nobody listed is allowed. The pilot needs the mandatory deny set, the rename checks, the classification test and first-run caps first (E-R4-1, E-R4-7, E-R4-9), and a person reviews every factory PR before queueing it.
+
+## What is not ported, and the deferrals
+
+These are not in R1. The entry conditions come from [astra-review-3.md § Live activation gates](../analysis/factory-replacement/worknotes/astra-review-3.md#live-activation-gates) and [astra-review-4.md § Entry conditions](../analysis/factory-replacement/worknotes/astra-review-4.md#entry-conditions); read them for the wording.
+
+- **R2, before shadow spends a model turn.** E-R2-1 (plugin and pinned triage role), E-R2-2 (allowlisted model environment), E-R2-3 (result envelope order), E-R2-4 (recovery receipt), E-R2-5 (approved context only) and E-R2-6 (`readThreads` fails closed at its cap).
+- **R3, before live triage writes.** E-R3-1 (the pause variable is built, D-FR37, FR-70; a visible stop for an unknown `FACTORY_MODE` is still open), E-R3-2 (durable reservation), E-R3-3 (separate jobs and credentials, D-FR18 and D-FR26), E-R3-4 (runner trust, D-FR21), E-R3-5 (vocabulary, D-FR25), E-R3-6 (canary and rollback) and E-R3-7 (re-measure budgets, D-FR35).
+- **R4, before a code-writing pilot.** E-R4-1 (path policy on the real diff, D-FR27), E-R4-2 (pilot profile and pilot finalize; pilot finalize publishes nothing for a deferred run, and its outcome and start-comment writes pass `ownershipVerdict`, D-FR38) and E-R4-3 (readiness pins the CI run).
+
+## Activation
+
+Activation is owner-only. Turning the factory on, setting `FACTORY_MODE`, adding a workflow that acts on GitHub, or changing the policy so a capability becomes available needs the owner's approval. The one open decision is D-FR35 (budgets, deferred); no paid model turn runs in R2, R3 or R4 until it is set. The owner decided the rest on 2026-12-19, including D-FR15 (the owner merges the campaign PR), D-FR21c (a self-hosted runner may hold the model key, the game install and the lab token together) and D-FR24 (the licence basis is an attribution-only notice, so it no longer blocks the merge). The campaign ledger is [docs/analysis/factory-replacement/README.md](../analysis/factory-replacement/README.md).
+
+The one list of entry conditions is the [activation matrix](../analysis/factory-replacement/worknotes/activation-matrix.md), and its [§ Re-asks](../analysis/factory-replacement/worknotes/activation-matrix.md#re-asks) holds the open questions. The entry conditions that gate activation are also listed by id here and in the review notes:
+
+- R2 (E-R2-7 to E-R2-11), from [§ Round 2](../analysis/factory-replacement/worknotes/owner-answers-2026-12-19.md#round-2-owner-answers-of-2026-12-19): E-R2-7 (Claude signatures from real CLI output) is in [astra-review-5.md](../analysis/factory-replacement/worknotes/astra-review-5.md#entry-conditions). E-R2-8 (key confinement), E-R2-9 (what the source tree means) and E-R2-10 (the read-only diagnose role) are in [§ Round 2](../analysis/factory-replacement/worknotes/owner-answers-2026-12-19.md#round-2-owner-answers-of-2026-12-19).
+- R3 (E-R3-8 to E-R3-14): in [astra-review-5.md](../analysis/factory-replacement/worknotes/astra-review-5.md#entry-conditions). E-R3-14 (handoffs) comes from [§ Round 2](../analysis/factory-replacement/worknotes/owner-answers-2026-12-19.md#round-2-owner-answers-of-2026-12-19). E-R3-11 (the fetch), E-R3-12 (the run and its output) and E-R3-13 (the approver predicate: the owner as sole approver, D-FR19) are in [§ Round 3](../analysis/factory-replacement/worknotes/owner-answers-2026-12-19.md#round-3-owner-answers-of-2026-12-19).
+- R4 (E-R4-4 to E-R4-7): E-R4-4 is in [astra-review-5.md](../analysis/factory-replacement/worknotes/astra-review-5.md#entry-conditions). E-R4-6 and E-R4-7 come from [§ Round 2](../analysis/factory-replacement/worknotes/owner-answers-2026-12-19.md#round-2-owner-answers-of-2026-12-19). E-R4-8 and E-R4-9 come from [§ Round 3](../analysis/factory-replacement/worknotes/owner-answers-2026-12-19.md#round-3-owner-answers-of-2026-12-19). E-R4-5 (code writing on self-hosted runners, amended in round 3b) is in [§ Round 3b](../analysis/factory-replacement/worknotes/owner-answers-2026-12-19.md#round-3b-owner-answer-of-2026-12-19).
+
+The [gh-aw borrow ruling](../analysis/factory-replacement/worknotes/gh-aw-borrow-ruling.md) amends E-R2-2, E-R2-4, E-R3-1 to E-R3-4, E-R3-9, E-R4-3 and E-R4-4. Round 2 amends E-R2-5, E-R3-4 and E-R3-11. Round 3 amends E-R2-8, E-R3-4, E-R4-2, E-R4-5 and E-R4-6. [Round 3b](../analysis/factory-replacement/worknotes/owner-answers-2026-12-19.md#round-3b-owner-answer-of-2026-12-19) amends E-R2-8, E-R4-5, E-R4-6 and E-R4-8 (a self-hosted runner may hold the model key with the game install and the lab token). Deciding an item does not activate anything; activation stays owner-only.
+
+The gap: `policy.json` still has `approverRoles: ["admin", "maintain"]`; D-FR19 (the owner as sole approver) is not in code and is owed as E-R3-13.

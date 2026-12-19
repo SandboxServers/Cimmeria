@@ -2,6 +2,8 @@
 
 > **Type:** Reference · **Audience:** The orchestrator, packet-coders and packet-reviewers of this campaign · **Updated:** 2026-12-12
 > **Companions:** [Ledger](README.md), [wave 1 and the contract](work-packets.md), [amendments](amendments.md), [guards](packets-guards.md), [loop safety](loop-safety.md), [resume card](RESUME.md)
+>
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
 
 Wave 1L puts the workflow loop lint (`loop-lint`) on `main` before any workflow that writes comments, labels or pushes ([loop-safety § 9.2](loop-safety.md#92-placement-and-merge-order)). It is loop-safety LS-01, LS-05, LS-03, LS-02 and LS-04, renumbered, plus EF-69, which the owner's D-EF39 ruling added: factory heads run CI on GitHub-hosted runners only, never on the colo runners ([amendments A15](amendments.md#a15-d-ef39-factory-heads-never-reach-the-colo-runners)). The rule table it implements is [loop-safety § 7](loop-safety.md#7-the-loop-lint-loop-lint); rulings R5-R7, R11-R16 and R20 in [amendments.md](amendments.md) settle its edge cases and are part of every spec here.
 

@@ -61,7 +61,7 @@ jobs:
   coverage-workspace:
     name: cargo llvm-cov (workspace, no DB)
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'coverage')
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',coverage-workspace,')) && 'ubuntu-latest' || 'cimmeria-linux' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',coverage-workspace,')) && 'ubuntu-latest' || 'cimmeria-linux' }}
     timeout-minutes: 75
     continue-on-error: true
     steps:
@@ -127,7 +127,7 @@ jobs:
   coverage-live-db:
     name: cargo llvm-cov (live DB)
     if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'coverage')
-    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',coverage-live-db,')) && 'ubuntu-latest' || 'cimmeria-linux' }}
+    runs-on: ${{ (github.event.pull_request.head.repo.fork || github.actor == 'dependabot[bot]' || startsWith(github.head_ref || github.ref_name, 'factory/') || vars.CI_LINUX_RUNNER == 'hosted' || contains(format(',{0},', vars.CI_HOSTED_JOBS), ',coverage-live-db,')) && 'ubuntu-latest' || 'cimmeria-linux' }}
     timeout-minutes: 75
     continue-on-error: true
     services:

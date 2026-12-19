@@ -1,0 +1,68 @@
+{
+  "comment": "Replay of #55: the Unreal stage fails on the old course map, the doctor diagnoses a binary-asset wait, then the test-engineer pushes a C++ change and the Unreal stage fails again with the map still unsubmitted. Timestamps, run ids and SHAs differ between runs; the fingerprint must not.",
+  "pr": 55,
+  "head_ref": "factory/issue-55",
+  "awaiting": {
+    "kind": "lore",
+    "waiting_for": "Lore: Content/Maps/Course/MI_Course_Bend.umap must reach the CI workspace",
+    "who_acts": "a human submits Content/Maps/Course/MI_Course_Bend.umap to Lore from the editor, updates lore-manifest.json, and syncs the CI workspace"
+  },
+  "doctor": {
+    "fixed": false,
+    "diagnosis_markdown": "The Automation test fails because PlayerStart sits 5 units below the hover height on the old map. The fix is in the binary map, which has to be submitted to Lore; no code change helps."
+  },
+  "steps": [
+    {
+      "kind": "build.failed",
+      "stage": "unreal",
+      "run": "run-5501",
+      "head_sha": "1111111111111111111111111111111111111111",
+      "changed": [
+        { "path": "Content/Maps/Course/MI_Course_Bend.umap", "sha": "aa11" },
+        { "path": "Source/SkidPatrolMissions/Private/Tests/CourseMapTests.cpp", "sha": "bb11" }
+      ],
+      "log_tail": "2026.04.02-10.11.12:118 LogAutomationController: Test Completed. Result={Fail} Path={SkidPatrol.Missions.CourseMap.PlayerStartHeight}\nMAP DEFECT: PlayerStart Z 100.0 vs hover 105.0 in Content/Maps/Course/MI_Course_Bend.umap\n"
+    },
+    {
+      "kind": "push",
+      "head_sha": "2222222222222222222222222222222222222222",
+      "changed": [
+        { "path": "Content/Maps/Course/MI_Course_Bend.umap", "sha": "aa11" },
+        { "path": "Source/SkidPatrolMissions/Private/Tests/CourseMapTests.cpp", "sha": "cc22" }
+      ]
+    },
+    {
+      "kind": "build.failed",
+      "stage": "unreal",
+      "run": "run-5502",
+      "head_sha": "2222222222222222222222222222222222222222",
+      "changed": [
+        { "path": "Content/Maps/Course/MI_Course_Bend.umap", "sha": "aa11" },
+        { "path": "Source/SkidPatrolMissions/Private/Tests/CourseMapTests.cpp", "sha": "cc22" }
+      ],
+      "log_tail": "2026.04.02-11.40.07:207 LogAutomationController: Test Completed. Result={Fail} Path={SkidPatrol.Missions.CourseMap.PlayerStartHeight}\nMAP DEFECT: PlayerStart Z 100.0 vs hover 105.0 in Content/Maps/Course/MI_Course_Bend.umap\n"
+    },
+    {
+      "kind": "build.failed",
+      "stage": "unreal",
+      "run": "run-5503",
+      "head_sha": "2222222222222222222222222222222222222222",
+      "changed": [
+        { "path": "Content/Maps/Course/MI_Course_Bend.umap", "sha": "aa11" },
+        { "path": "Source/SkidPatrolMissions/Private/Tests/CourseMapTests.cpp", "sha": "cc22" }
+      ],
+      "log_tail": "2026.04.02-12.03.55:391 LogAutomationController: Test Completed. Result={Fail} Path={SkidPatrol.Missions.CourseMap.PlayerStartHeight}\nMAP DEFECT: PlayerStart Z 100.0 vs hover 105.0 in Content/Maps/Course/MI_Course_Bend.umap\n"
+    },
+    {
+      "kind": "build.failed",
+      "stage": "unreal",
+      "run": "run-5504",
+      "head_sha": "2222222222222222222222222222222222222222",
+      "changed": [
+        { "path": "Content/Maps/Course/MI_Course_Bend.umap", "sha": "aa11" },
+        { "path": "Source/SkidPatrolMissions/Private/Tests/CourseMapTests.cpp", "sha": "cc22" }
+      ],
+      "log_tail": "2026.04.02-12.31.20:502 LogAutomationController: Test Completed. Result={Fail} Path={SkidPatrol.Missions.CourseMap.PlayerStartHeight}\nMAP DEFECT: PlayerStart Z 100.0 vs hover 105.0 in Content/Maps/Course/MI_Course_Bend.umap\n"
+    }
+  ]
+}

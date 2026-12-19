@@ -2,6 +2,8 @@
 
 > **Type:** Reference · **Audience:** The orchestrator, packet-coders and packet-reviewers of this campaign · **Updated:** 2026-12-12
 > **Companions:** [Ledger](README.md), [wave 1 and the contract](work-packets.md), [wave 1L](packets-wave1L.md), [guards](packets-guards.md), [wave 2](packets-wave2.md), [wave 3](packets-wave3.md), [waves 4 and 5](packets-wave4.md), [loop safety](loop-safety.md), [work graph](work-graph.md)
+>
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
 
 The merge pass folded [loop-safety.md](loop-safety.md) (LS) and [work-graph.md](work-graph.md) (WG) into the EF plan. This file holds every change to a packet written before the merge. Each amended packet carries a one-line pointer here, and **the amendment is part of its spec and its review**. Where this file and an older packet disagree, this file wins. Small in-place edits (EF-05, EF-06, EF-09, EF-10, EF-11, EF-12 and the wave 4/5 order) are already made in the packet text.
 

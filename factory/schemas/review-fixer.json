@@ -1,0 +1,6 @@
+{"type":"object","additionalProperties":false,"required":["status","body_markdown"],
+ "properties":{
+  "status":{"type":"string","enum":["ready","blocked"]},
+  "body_markdown":{"type":"string","maxLength":20000},
+  "thread_replies":{"type":"array","maxItems":60,"description":"One reply per review thread shown to you (by thread_id), saying what changed and in which commit. Replies only: never resolve a thread.","items":{"type":"object","additionalProperties":false,"required":["thread_id","body"],
+    "properties":{"thread_id":{"type":"string","maxLength":200},"body":{"type":"string","maxLength":4000}}}}}}
