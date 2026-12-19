@@ -63,15 +63,19 @@ PIECES=(
 
 # The tools tauri-bundler 2.10.1 (tauri-cli 2.12.1) fetches to build an
 # AppImage: cache file name, URL, SHA-256. It skips a download when the file is
-# already in its cache, so staging checked copies first pins them. The
-# appimage plugin comes from upstream's moving `continuous` tag and provides
-# the runtime every shipped AppImage starts with; when upstream moves it, this
-# check fails and the pin is updated on purpose. Bump all three with the CLI.
+# already in its cache, so staging checked copies first pins them. Every URL
+# names a versioned release, never a moving tag such as `continuous`
+# (test_workflow_policy.py checks it): upstream rebuilds the appimage plugin's
+# `continuous` asset every month, so it is pinned to release
+# 1-alpha-20250213-1 (docs/analysis/launcher-appimage-pin/). The plugin
+# carries appimagetool, which downloads the AppImage runtime from
+# AppImage/type2-runtime's `continuous` release while it builds; that
+# download is not pinned here. Bump all three with the CLI.
 TAURI_TOOLS="${XDG_CACHE_HOME:-$HOME/.cache}/tauri"
 APPIMAGE_TOOLS=(
   "AppRun-x86_64 https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64 f30140a43a0a59e46db21bdefdf749b9e9f2c6946e92afabbacf98b8ae73fb4f"
   "linuxdeploy-07333c6-x86_64.AppImage https://github.com/tauri-apps/binary-releases/releases/download/linuxdeploy-07333c6/linuxdeploy-x86_64.AppImage 36a2d7e274d12e1050d0e9ecfe11d339ed54720b2bec464c286d53f8b07f5c62"
-  "linuxdeploy-plugin-appimage.AppImage https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/continuous/linuxdeploy-plugin-appimage-x86_64.AppImage 49d6a17160675a6bd1781699aae6bdf7692d98552e02a3671d2183d10547842e"
+  "linuxdeploy-plugin-appimage.AppImage https://github.com/linuxdeploy/linuxdeploy-plugin-appimage/releases/download/1-alpha-20250213-1/linuxdeploy-plugin-appimage-x86_64.AppImage 992d502a248e14ab185448ddf6f6e7d25558cb84d4623c354c3af350c25fccb3"
 )
 
 die() { echo "::error::$*" >&2; exit 1; }
