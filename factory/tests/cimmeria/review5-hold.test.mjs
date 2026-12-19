@@ -19,7 +19,7 @@ test('AR5.6 only a hold decision makes a hold', () => {
   assert.ok(Object.isFrozen(hold));
 });
 
-test('AR5.6 a Claude hold is released by a newer person\'s command with the upstream clear', () => {
+test("AR5.6 a Claude hold is released by a newer person's command with the upstream clear", () => {
   for (const cls of CLAUDE_CLASSES) {
     assert.deepEqual(releaseHold(holdOf(cls), { command: COMMAND, clear: true }), { released: true, why: 'released by a person' }, cls);
   }
