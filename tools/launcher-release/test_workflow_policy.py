@@ -138,6 +138,9 @@ class WorkflowPolicy(unittest.TestCase):
         for name, url, digest in entries:
             self.assertTrue(url.startswith("https://github.com/"), name)
             self.assertRegex(digest, r"^[0-9a-f]{64}$", name)
+            # A moving tag is rebuilt upstream and breaks the pin.
+            self.assertNotIn("/download/continuous/", url, name)
+            self.assertNotIn("/releases/latest/", url, name)
         app = script.split("stage_app() {", 1)[1].split("\n}\n", 1)[0]
         self.assertLess(app.index("stage_tools"), app.index("cargo tauri build"))
 

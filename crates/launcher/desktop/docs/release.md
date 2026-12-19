@@ -291,10 +291,13 @@ device UAT against the live release.
 
 - **`tools`** (run by `app`) puts the three files the Tauri bundler would
   download into its cache, each checked against a SHA-256 pinned in the script:
-  AppRun, linuxdeploy and linuxdeploy's AppImage plugin, which provides the
-  runtime every AppImage starts with. The bundler uses a cached file instead of
-  downloading it. The plugin comes from upstream's moving `continuous` tag, so
-  when upstream moves it, the build fails until the pin is updated on purpose.
+  AppRun, linuxdeploy and linuxdeploy's AppImage plugin, which carries
+  appimagetool. The bundler uses a cached file instead of downloading it. Each
+  comes from a versioned release; the plugin is upstream's
+  `1-alpha-20250213-1`, because upstream rebuilds its `continuous` asset every
+  month. appimagetool still downloads the AppImage runtime from
+  AppImage/type2-runtime's `continuous` release while it builds; that file is
+  not pinned.
 - **`pieces <dir> <sha256>`** (run before `app` with the `mac-pieces` artifact
   and its digest from the Windows job) checks `mac-pieces.sha256` against that
   digest, then stages the four Windows pieces the macOS app carries (the launch
