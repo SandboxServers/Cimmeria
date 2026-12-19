@@ -13,6 +13,8 @@ import { baseRecord } from '../lib/recorded.mjs';
 import { ROOT, ghClient, summary, readJson, parseWake, git, remoteTip, changedVsMain } from './shared.mjs';
 import { docsPushRefusal } from './route-context.mjs';
 import { acceptResult, staleReason } from './run.mjs';
+import { loadPolicy } from '../cimmeria/policy.mjs';
+import { pushRefusal } from '../cimmeria/push-gate.mjs';
 
 /** Paths a nit-sweep may not touch: story data (the write-scene path) and binary assets (Lore). */
 const SWEEP_REFUSED = [/^Content\/Data\/Story\//, /\.(uasset|umap)$/i];
@@ -83,7 +85,7 @@ export async function cmdPush(a) {
 
 /**
  * The push core, shared by `push` and `republish`: verify the bundle, fetch its branch under refs/factory-incoming,
- * check a docs batch, push to origin and return the pushed sha, or null when a docs push is refused. Review fixes add
+ * check a docs batch, push to origin and return the pushed sha, or null when a push is refused (C40). Review fixes add
  * to an existing branch, so they must fast-forward; a fresh branch may be replaced.
  *
  * A docs batch is refused before anything is fetched when a docs pull request is open or cannot be read. This is the
@@ -94,6 +96,13 @@ export async function pushBundle({ bundle, plan, agent, result, subject, gh }) {
   if (agent === 'docs-keeper') {
     const why = await docsPushRefusal(gh);
     if (why) { summary(`${agent}: not pushing: ${why}`); return null; }
+  }
+  // C40 (F01): no push unless pilot, unpaused and push is not denied. Refused before any git call.
+  const refused = pushRefusal(loadPolicy());
+  if (refused) {
+    summary(`${agent}: not pushing: ${refused.code}: ${refused.reason}`);
+    console.error(`factory rejected ${refused.code}: ${refused.reason}`);
+    return null;
   }
   git(['bundle', 'verify', bundle]);
   git(['fetch', '--no-tags', bundle, `refs/heads/${plan.local}:refs/factory-incoming/${plan.remote}`]);

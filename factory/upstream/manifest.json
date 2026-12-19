@@ -23,7 +23,8 @@
     "L8": "user-facing prose names Cimmeria's ci workflow in files that carry another local change (lib/effects.mjs FR-37, commands/route.mjs FR-42)",
     "L10": "tests/checkpoint-resume-run.test.mjs: runImplementer grants the test capability profile and fails on a capability stop instead of swallowing it (FR-43, D-FR36)",
     "L11": "every halt or blocker label the factory adds says why and how to resume: the gate-violation halt in commands/route.mjs and the stop notice in lib/effects.mjs (FR-61)",
-    "L12": "commands/run.mjs: the model is spawned only through cimmeria/executor.mjs, which refuses in mode off, while paused, or without a run-gate grant (FR-67, review 6 F01)"
+    "L12": "commands/run.mjs: the model is spawned only through cimmeria/executor.mjs, which refuses in mode off, while paused, or without a run-gate grant (FR-67, review 6 F01)",
+    "L13": "commands/branch.mjs: pushBundle refuses unless the mode is pilot, nothing is paused and push is not a denied command (FR-68, review 6 F01)"
   },
   "loginHashes": [
     "56d3a60cba422c20d4780883a41ca4fe764b025bed38cfd94ad18cd2341a4e7f"
