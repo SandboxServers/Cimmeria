@@ -1,7 +1,7 @@
 # factory-replacement: ledger
 
 > **Type:** Reference · **Audience:** The orchestrator and reviewers of this campaign · **Updated:** 2026-12-18
-> **Companions:** [work packets](work-packets.md) (rules, contract, wave 1), [packets, waves 2-4, 5c and 5d, close-out](packets-w2-w5.md), [wave 5a](packets-w5a.md), [wave 5b and review-2 passes](packets-w5b.md), [review reconciliation](worknotes/astra-review.md), [second review ruling](worknotes/astra-review-2.md), [third review ruling](worknotes/astra-review-3.md), [wave 6](packets-w6.md), [resume card](RESUME.md), [recon](worknotes/recon.md)
+> **Companions:** [work packets](work-packets.md) (rules, contract, wave 1), [packets, waves 2-4, 5c and 5d, close-out](packets-w2-w5.md), [wave 5a](packets-w5a.md), [wave 5b and review-2 passes](packets-w5b.md), [review reconciliation](worknotes/astra-review.md), [second review ruling](worknotes/astra-review-2.md), [third review ruling](worknotes/astra-review-3.md), [fourth review ruling](worknotes/astra-review-4.md), [wave 6](packets-w6.md), [resume card](RESUME.md), [recon](worknotes/recon.md)
 
 ## Purpose
 
@@ -20,7 +20,7 @@ R2 (roles and plugin), R3 (Actions wiring and the App), R4 (pilot) and R5 (expan
 | Fact | Value |
 |---|---|
 | Planning base and rollback SHA | `origin/main` 9a02a3691335915716bf019af0dd923fab144376 (the local `main` is stale; never base on it) |
-| Integration branch | `factory-replacement/fr-main` (worktree `fr-main`), at `23e4d0e92` (W1 to W5d, FR-39, the campaign-review fixes, the close-out, waves 6a and 6b with their fix passes, and FR-51 merged; no PR, nothing on `main`). `ops` pushes the branch after each merge (the remote tip was `23e4d0e92` when FR-52 was reviewed); coders never push. |
+| Integration branch | `factory-replacement/fr-main` (worktree `fr-main`), at `8ff39faff` (W1 to W5d, FR-39, the campaign-review fixes, the close-out, waves 6a and 6b with their fix passes, FR-51 and FR-52 merged; no PR, nothing on `main`). `ops` pushes the branch after each merge (the remote tip was `23e4d0e92` when FR-52 was reviewed); coders never push. |
 | Independent review | Read `b30552860` on Linux, Node 24.24.0: 1,446 tests, 1,390 pass, 56 skip, 0 fail. Every finding is reconciled in [worknotes/astra-review.md](worknotes/astra-review.md); waves 5a and 5b and the amended 5c carry them. |
 | Second independent review | Read `358ba01cd` (after FR-31). Its source file and offline probes were not supplied to the architect; the findings N1 to N6 come from the orchestrator's summary and are ruled in [worknotes/astra-review-2.md](worknotes/astra-review-2.md). At `cc07d392d` on Node 22.23.2: 1,593 tests, 1,501 pass, 92 skip, 0 fail, 0 todo (P7 closed by FR-36). Measured: 32 GitHub requests per triage at `358ba01cd`. |
 | Third independent review (merge review) | Read `59eead4c9`. Linux, Node 24.24.0: 1,739 tests, 1,660 pass, 74 skip, 5 fail (the checkpoint tests). Verdict: keep the replacement, hold the merge, one focused correctness pass. Six items and the pause-404 gate are all confirmed, plus one defect found while verifying (A1, offline runs); ruled in [worknotes/astra-review-3.md](worknotes/astra-review-3.md); wave 6 ([packets-w6.md](packets-w6.md)) carries them. Its probe script was not supplied: named native tests replace the 9 failed probes. |
@@ -161,7 +161,7 @@ Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (
 | FR-49 | 6b | Deferred stops write nothing; notice key (L4) | packet-coder | Integrated (merge `9bf8ce5c9`) |
 | FR-50 | 6b | Terminal check before completion; partial-progress record (L4) | rust-gameserver-dev | Integrated (merge `3aa28a422`); the wave 6b fixes merged as `c30f59dae`, and wave 6b review pass 3 returned ship |
 | FR-51 | 6c | Two-host sign-off and the review-3 index | packet-coder | Integrated (merge `23e4d0e92`; tested SHA `266a4cb01`; evidence in [worknotes/signoff.md](worknotes/signoff.md)) |
-| FR-52 | 6c | PR body, architecture doc, factory README and ledger | documentation-writer | In review (`ops` records its merge SHA later); scope amended by the fourth review |
+| FR-52 | 6c | PR body, architecture doc, factory README and ledger | documentation-writer | Integrated (merge `8ff39faff`; review fix `e32413a8c`); scope amended by the fourth review |
 
 **Wave delivery:** every wave integrates on `fr-main` (no per-packet PRs); the campaign ships as one PR (D-FR13, D-FR15). Wave reviews ran after FR-31 (W5a), FR-36 (W5b), FR-33.3 (W5c) and FR-25 (W5d); FR-39 then ran on the reviewed tip, and the campaign review (pass 3: ship) used the [amended brief](packets-w2-w5.md#wave-5c-and-5d-review-2-passes-rejection-cases-reference-scan-capabilities-skips-docs-12-packets); FR-26 closed the campaign. Merge orders are in that section. Wave 6 (10 packets, from the [third review](worknotes/astra-review-3.md)) also merges no-ff into `fr-main` with no PR; its order and review gates are in [packets-w6.md](packets-w6.md#waves-merge-order-and-review-gates).
 
@@ -171,7 +171,7 @@ The merge review of `59eead4c9` reopened R1 for one offline correctness pass (wa
 
 | Item | Value |
 |---|---|
-| `fr-main` tip | `23e4d0e9202bc2607215e80e2dbf8e0326b2031f` before FR-52 merges (pushed as a branch only; remote tip `23e4d0e92` at review; no PR, no merge to `main`) |
+| `fr-main` tip | `8ff39faff1d9d7f530ac122c0912db8d87847903` (pushed as a branch only; remote tip `23e4d0e92` at review; no PR, no merge to `main`) |
 | Rollback SHA | `9a02a3691335915716bf019af0dd923fab144376` |
 | Campaign review | Pass 3: ship. Its fixes merged as `8a1b7aaa3` (`campaign-fix`) |
 | Sign-off run | Tested SHA `266a4cb01`, Node 22.22.0, on two hosts. Windows: 1813 tests, 1721 pass, 0 fail, 92 skip, 0 todo. Linux (WSL ext4 clone): 1813 tests, 1739 pass, 0 fail, 74 skip, 0 todo. CI Python tests: 20 and 10 pass. No skip added or removed against `7634c7849`. Evidence in [worknotes/signoff.md](worknotes/signoff.md) |
@@ -200,9 +200,9 @@ The merge review of `59eead4c9` reopened R1 for one offline correctness pass (wa
 
 **FR-22 errata, folded in.** The first trace wrote 6 donor plan writes for a fresh triage; FR-33 cut it to 2, and FR-33.3 made it 3 with the route claim POST. The 8 L4 skips (denied commands such as `republish`) have their FR-35 internal tests. The route-decision gate lives in `commands/route.mjs`. The D2 line: `route --offline` in shadow or triage always rejects `UNAUTHORIZED_APPROVAL`; use `trace --fixture` to run a route offline. The `reads=12 writes=3` guard for FR-33.4 and FR-33.5 is the W5c ruling 1 D2, a separate line. D3 ("pause stops new routes only") is superseded by FR-31.
 
-**Wave 6 progress (2026-12-18):** FR-43 to FR-51 are integrated, and the wave 6a and 6b reviews returned ship. FR-52 (documentation) is in review; the wave 6c review is next.
+**Wave 6 progress (2026-12-18):** FR-43 to FR-52 are integrated at `8ff39faff`, and the wave 6a and 6b reviews returned ship. FR-52 (documentation) is integrated. The wave 6 campaign review pass 1 ran at `8ff39faff` (report `.claude/reports/factory-replacement/campaign-review-w6-1.md`, verdict fix); the wave 6c review ran there too (`wave6c-review-1.md`, verdict fix). Their fixes are the `fr-w6c-fix` pass.
 
-**Remaining work:** wave 6c ([packets-w6.md](packets-w6.md)), then the owner-only actions in [pr-body.md](pr-body.md#owner-only-actions-pending). The live gates from the third review are entry conditions of R2 (accepted-result-only recovery with artifact identity, digest and policy identity; an allowlisted model environment; the `readThreads` cap), R3 (the pause variable must exist, D-FR37; runner trust, D-FR21; per repository, issue and generation serialisation) and R4 (pilot ownership); the list is in [astra-review-3.md](worknotes/astra-review-3.md#live-activation-gates). The fourth review adds entry conditions E-R2-1 to E-R2-6, E-R3-1 to E-R3-7 and E-R4-1 to E-R4-3 ([astra-review-4.md § Entry conditions](worknotes/astra-review-4.md#entry-conditions)).
+**Remaining work:** wave 6 review pass 2 on the fix pass ([packets-w6.md](packets-w6.md)), then the owner-only actions in [pr-body.md](pr-body.md#owner-only-actions-pending). The live gates from the third review are entry conditions of R2 (accepted-result-only recovery with artifact identity, digest and policy identity; an allowlisted model environment; the `readThreads` cap), R3 (the pause variable must exist, D-FR37; runner trust, D-FR21; per repository, issue and generation serialisation) and R4 (pilot ownership); the list is in [astra-review-3.md](worknotes/astra-review-3.md#live-activation-gates). The fourth review adds entry conditions E-R2-1 to E-R2-6, E-R3-1 to E-R3-7 and E-R4-1 to E-R4-3 ([astra-review-4.md § Entry conditions](worknotes/astra-review-4.md#entry-conditions)).
 
 ## Findings and hazards
 
