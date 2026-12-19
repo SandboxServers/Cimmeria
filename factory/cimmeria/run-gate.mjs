@@ -4,6 +4,7 @@ import { ownershipVerdict } from './ownership.mjs';
 import { parseClaim, supersedeBody } from './claim.mjs';
 import { preModelCheck } from './pipeline.mjs';
 import { isRateLimit } from './pause.mjs';
+import { grantModelRun, modelKey } from './executor.mjs';
 
 /**
  * runGate: null when the run may spawn the model, else `{ reason, rejected? }`. `rejected` is the factory code to write as
@@ -46,5 +47,7 @@ export async function runGate({ offline, gh, subject, agent, policy }) {
       return { reason: `deferred: PAUSED pre-model check failed: ${e.message}`, rejected: 'PAUSED' };
     }
   }
+  // FR-67 (C39): the checks passed, so the model may run once. Mode off gets no grant, and the executor refuses it.
+  if (['shadow', 'triage', 'pilot'].includes(policy.mode)) grantModelRun(modelKey(agent, subject));
   return null;
 }

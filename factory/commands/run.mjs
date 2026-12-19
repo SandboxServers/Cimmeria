@@ -20,6 +20,7 @@ import { auditRoundFields, auditSampleOf, parseAuditRate } from '../lib/review-r
 import { agentEnv } from '../cimmeria/agent-env.mjs';
 import { checkCapability, loadPolicy } from '../cimmeria/policy.mjs';
 import { runGate } from '../cimmeria/run-gate.mjs';
+import { modelKey, spawnModel } from '../cimmeria/executor.mjs';
 import { ROOT, ghClient, setOutput, summary, readJson, parseWake, tryClient } from './shared.mjs';
 import { prDependencyContext, amendmentsFor } from './route-context.mjs';
 
@@ -320,7 +321,9 @@ export async function cmdRun(a, { gh: given } = {}) {
   const env = agentEnv(process.env, agent, w.hop);
   // The prompt goes on stdin: a long issue thread would overflow one argument (Linux ~128 KB) or the
   // Windows command line (~32 K characters).
-  const r = spawnSync(process.env.CLAUDE_BIN ?? 'claude', claudeArgs, { cwd: ROOT, env, input: prompt, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, shell: false });
+  // FR-67 (C39): the executor refuses a model run in mode off, while paused, or without the run gate's grant.
+  const r = spawnModel(modelKey(agent, w.subject), claudeArgs, { cwd: ROOT, env, input: prompt, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, shell: false });
+  if (r.refused) { setOutput('rejected', r.refused.code); return stop(`${r.refused.code}: ${r.refused.reason}`); }
   // A spawn error is a missing dependency (the claude binary), not a failed run: no model call was made.
   if (r.error) { record('unavailable', 0); throw r.error; }
   try { finishRun(r, { schema: readJson(schemaPath), agent, outFile, transcriptDir: String(a['transcript-dir'] ?? 'transcript') }); }
