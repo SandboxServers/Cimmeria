@@ -51,6 +51,14 @@ test('AR5.4 a completed generation needs nothing, even when paused', () => {
   const d = reassess({ state: 'Completed', paused: true });
   assert.equal(d.action, 'nothing');
   assert.equal(d.modelCall, false);
+  const asked = reassess({ state: 'Completed' }, 'reapprove');
+  assert.equal(asked.action, 'reapprove');
+  assert.equal(asked.modelCall, true);
+  const unknown = reassess({});
+  assert.equal(unknown.action, 'unsupported');
+  assert.equal(unknown.why, 'unknown state');
+  assert.equal(unknown.modelCall, false);
+  assert.equal(unknown.automatic, false);
 });
 
 test('AR5.4 a pause comes before a stale approval', () => {
@@ -125,6 +133,7 @@ test('AR5.4 reassessFacts sees a pause', async () => {
   fake.state.variables = { FACTORY_PAUSED: '1' };
   const facts = await reassessFacts(fake, { subject, policy, agent: 'triage' });
   assert.equal(facts.paused, true);
+  assert.equal(facts.approval, null);
   assert.equal(reassess(facts).action, 'unpause');
 });
 
@@ -133,6 +142,15 @@ test('AR5.4 reassessFacts sees an expired claim as interrupted', async () => {
   const at = Date.parse(FUTURE) + 1;
   const facts = await reassessFacts(fake, { subject, policy, agent: 'triage', hasResult: true, at });
   assert.equal(facts.state, 'Interrupted');
+  assert.equal(facts.owner, null);
+  assert.equal(facts.ownerExp, null);
   assert.equal(facts.hasResult, true);
   assert.equal(reassess(facts).action, 'republish');
+
+  const stale = await retryFake({ FACTORY_MODE: 'triage' });
+  stale.fake.state.issues[12].body = `${stale.fake.state.issues[12].body}\nedited after approval`;
+  const staleFacts = await reassessFacts(stale.fake, { subject: stale.subject, policy: stale.policy, agent: 'triage' });
+  assert.equal(staleFacts.approval?.code, 'STALE_APPROVAL');
+  assert.equal(staleFacts.state, 'Revoked');
+  assert.equal(reassess(staleFacts).action, 'reapprove');
 });
