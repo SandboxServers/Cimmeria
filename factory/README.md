@@ -27,6 +27,10 @@ factory/
 Donor files are not edited by hand. Their provenance and transforms are
 recorded in `upstream/manifest.json`.
 
+## Finalize
+
+`finalize` also writes `stop_report` to `run.json` and the `success` step output; read `success` before `outcome`.
+
 ## Testing
 
 From the repository root:
