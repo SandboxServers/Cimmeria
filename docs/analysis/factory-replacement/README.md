@@ -174,13 +174,14 @@ Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (
 | FR-50 | 6b | Terminal check before completion; partial-progress record (L4) | rust-gameserver-dev | Integrated (merge `3aa28a422`); the wave 6b fixes merged as `c30f59dae`, and wave 6b review pass 3 returned ship |
 | FR-51 | 6c | Two-host sign-off and the review-3 index | packet-coder | Integrated (merge `23e4d0e92`; tested SHA `266a4cb01`; evidence in [worknotes/signoff.md](worknotes/signoff.md)) |
 | FR-52 | 6c | PR body, architecture doc, factory README and ledger | documentation-writer | Integrated (merge `8ff39faff`; review fix `e32413a8c`); scope amended by the fourth review. The wave 6c and campaign review fixes (`FR-w6c-fix`, pass 3 ship) merged as `adbc88180` |
-| FR-53 | 7a | Recheck the lease after the last read before the completing PATCH | packet-coder | Ready |
-| FR-54 | 7b | Deterministic transient classification | packet-coder | BlockedDependency (FR-53) |
-| FR-56 | 7b | Reassessment decision and its read-only facts | packet-coder | BlockedDependency (FR-53) |
-| FR-60 | 7b | The review loop never ends as success (pin tests) | packet-coder | BlockedDependency (FR-53) |
-| FR-64 | 7b | A forbidden credential variable counts even when empty | packet-coder | BlockedDependency (FR-53) |
-| FR-55 | 7b | The stop report and the success guard | packet-coder | BlockedDependency (FR-54) |
-| FR-62 | 7b | Upstream holds that only a person releases | packet-coder | BlockedDependency (FR-54) |
+| FR-53 | 7a | Recheck the lease after the last read before the completing PATCH | packet-coder | Integrated (merge `396e5575c`) |
+| FR-54 | 7b | Deterministic transient classification | packet-coder | Integrated (merge `0df284d3b`); wave 7b pass 1: ship |
+| FR-56 | 7b | Reassessment decision and its read-only facts | packet-coder | Integrated (merge `9161ac4d0`); wave 7b pass 1: ship |
+| FR-55 | 7b | The stop report and the success guard | packet-coder | Integrated (merge `91752ee5e`); wave 7b pass 1: decision, ruled in [wave7b-ruling.md](worknotes/wave7b-ruling.md) |
+| FR-w7b-fix | 7b | Wave 7b fixes: failed-read lookups first, a recorded write blocks a retry, field meanings (FR-55) | packet-coder | Ready (base `91752ee5e`) |
+| FR-60 | 7b | The review loop never ends as success (pin tests) | packet-coder | Ready |
+| FR-64 | 7b | A forbidden credential variable counts even when empty | packet-coder | Ready |
+| FR-62 | 7b | Upstream holds that only a person releases | packet-coder | Ready |
 | FR-57 | 7c | Finalize writes the stop report and the success output (L4) | packet-coder | BlockedDependency (FR-55, FR-56) |
 | FR-63 | 7c | CI Doctor invariants (pin tests) | packet-coder | BlockedDependency (FR-53; merges in 7c) |
 | FR-65 | 7c | A remedy for every rejection code | packet-coder | BlockedDependency (FR-53; merges in 7c) |
@@ -189,7 +190,7 @@ Waves: W1 (6) → W2 (6) → W3 (6) → W4 (5) → W5a (6) → W5b (6) → W5c (
 | FR-58 | 7c | The review-5 index and the Windows run at the wave 7 tip | packet-coder | BlockedDependency (FR-61) |
 | FR-59 | 7c | Docs: lease recheck, stop report, reassessment, transient classes | documentation-writer | BlockedDependency (FR-58) |
 
-**Wave delivery:** every wave integrates on `fr-main` (no per-packet PRs); the campaign ships as one PR (D-FR13, D-FR15). Wave reviews ran after FR-31 (W5a), FR-36 (W5b), FR-33.3 (W5c) and FR-25 (W5d); FR-39 then ran on the reviewed tip, and the campaign review (pass 3: ship) used the [amended brief](packets-w2-w5.md#wave-5c-and-5d-review-2-passes-rejection-cases-reference-scan-capabilities-skips-docs-12-packets); FR-26 closed the campaign. Merge orders are in that section. Wave 6 (10 packets, from the [third review](worknotes/astra-review-3.md)) also merges no-ff into `fr-main` with no PR; its order and review gates are in [packets-w6.md](packets-w6.md#waves-merge-order-and-review-gates). Wave 7 (14 packets, from the [fifth review](worknotes/astra-review-5.md) and the [gh-aw borrow ruling](worknotes/gh-aw-borrow-ruling.md)) does the same. The order is FR-53; then FR-54, FR-56, FR-60 and FR-64 in parallel (merging in that order), then FR-55 and FR-62 (FR-55 first); then FR-57, FR-63, FR-65 and FR-66 in parallel (merging in that order), then FR-61 alone, then FR-58, then FR-59. FR-53 has a packet loop only. 7b and 7c each get a wave review, and a campaign review of wave 7 follows ([packets-w7.md](packets-w7.md#waves-merge-order-and-review-gates)).
+**Wave delivery:** every wave integrates on `fr-main` (no per-packet PRs); the campaign ships as one PR (D-FR13, D-FR15). Wave reviews ran after FR-31 (W5a), FR-36 (W5b), FR-33.3 (W5c) and FR-25 (W5d); FR-39 then ran on the reviewed tip, and the campaign review (pass 3: ship) used the [amended brief](packets-w2-w5.md#wave-5c-and-5d-review-2-passes-rejection-cases-reference-scan-capabilities-skips-docs-12-packets); FR-26 closed the campaign. Merge orders are in that section. Wave 6 (10 packets, from the [third review](worknotes/astra-review-3.md)) also merges no-ff into `fr-main` with no PR; its order and review gates are in [packets-w6.md](packets-w6.md#waves-merge-order-and-review-gates). Wave 7 (14 packets, from the [fifth review](worknotes/astra-review-5.md) and the [gh-aw borrow ruling](worknotes/gh-aw-borrow-ruling.md)) does the same. The order is FR-53; then FR-54, FR-56 and FR-55 (merged); then FR-w7b-fix, FR-60, FR-64 and FR-62 in parallel (merging in that order; [wave7b-ruling.md](worknotes/wave7b-ruling.md#wave-plan)), then wave 7b review pass 2 over the whole wave; then FR-57, FR-63, FR-65 and FR-66 in parallel (merging in that order), then FR-61 alone, then FR-58, then FR-59. FR-53 has a packet loop only. 7b and 7c each get a wave review, and a campaign review of wave 7 follows ([packets-w7.md](packets-w7.md#waves-merge-order-and-review-gates)).
 
 ## Final state (2026-12-18): wave 6 end state
 
