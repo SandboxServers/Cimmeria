@@ -96,7 +96,7 @@ No reason, message or comment in `factory/**` outside `factory/lib/github.mjs` a
 `spawnModel(key, args, opts, policy)`:
 
 - With a test executor installed, return `executor(key, args, opts, launch)`, where `launch(args, opts)` is the internal function below.
-- Otherwise compute `modelRefusal(key, policy)`. On a refusal, return `{ error: new PolicyRejection(r), refused: r }` and spawn nothing. With no refusal, delete the key from the grant set (a grant is single use) and return `launch(args, opts)`.
+- Compute `modelRefusal(key, policy)`, then delete the key from the grant set whether or not it refused (a grant is single use, and a refusal uses it up). On a refusal, return `{ error: new PolicyRejection(r), refused: r }` and spawn nothing. Otherwise return `launch(args, opts)`.
 - `launch` is `(args, opts) => spawnSync(process.env.CLAUDE_BIN ?? 'claude', args, opts)`. This is the only line in `factory/**` that spawns the agent binary, and reference-scan rule c sees it there.
 
 `setModelExecutor(fn)` throws `new Error('setModelExecutor is test-only')` unless `process.env.FACTORY_TEST_EXECUTOR === '1'`. It stores `fn` (or `null`, which restores the real path) and returns the previous value. Only `executor.mjs` and `factory/tests/**` may contain the text `setModelExecutor(`.
@@ -378,3 +378,7 @@ Run `cli-parity.test.mjs`: 9 tests, 9 pass, and the log lines read 3, 3, 0, 3, 3
 **Blocked if:** any test other than the two named changes result; the scan reports any other finding after the reword; markdownlint reports a rule outside line 276 (report it, do not fix it); a sixth path is needed; or an allowlist row, a scan rule or a test oracle seems to need a change. Return `blocked` with the reason; do not widen the file list.
 
 **Review.** One packet-reviewer pass over `3dba0c781..<commit 2>`, spec this section and the [FR-73 ruling](worknotes/fr-73-ruling.md). `ops` merges it no-ff into `fr-main` before FR-72.
+
+## FR-74. Wave 8 review fix pass 1
+
+Wave 8 review pass 1 returned `fix`. FR-74 applies that review's fix notes only: the code notes N1 to N4 (the grant is used up on a refusal too, in `executor.mjs`; the republish refusal text; the boundary and push tests; the `FR-15.json` record for `republish.mjs`) and the docs notes N1 to N9 (the wave 8 docs, the FR-67 and FR-73 rulings, and the PR body). Scope is those files and no policy, code, golden or CLI change; the suite is 1926 tests, 1834 pass, 0 fail, 92 skip, 0 todo on Windows with Node 22.22.0. **Status: Integrated pending review.** The fix is committed on `factory-replacement/FR-74-wave8-fixes` (`3bb11a4e9` code and tests, `e8c02cdef` docs) and is not merged to `fr-main`; the wave review of the integrated tip has not run.

@@ -21,7 +21,7 @@ Wave 8 addresses the review-6 findings F01, F02 and F11 in code and docs; the wa
 
 ## Tested and not tested
 
-**Measured for this body.** `npm run test:factory` on Windows 11 with Node 22.22.0, at `cf1de1959` with the wave 8 review fix pass (FR-74):
+**Measured for this body.** The figures come from running the suite's test command through Node 22.22.0 directly (`node --test --import ./factory/tests/setup.mjs "factory/tests/**/*.test.mjs"`, the command behind `npm run test:factory`) on Windows 11, at `cf1de1959` with the wave 8 review fix pass (FR-74):
 
 | Host | tests | pass | fail | skip | todo |
 |---|---|---|---|---|---|
