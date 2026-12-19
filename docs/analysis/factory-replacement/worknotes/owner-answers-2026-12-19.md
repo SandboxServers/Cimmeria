@@ -7,6 +7,8 @@ The owner answered twelve open decisions on 2026-12-19. This note records them, 
 
 The owner answered a second round the same day: all eleven briefed questions. [§ Round 2](#round-2-owner-answers-of-2026-12-19) records them, rules on the three that leave or stretch a recommended default (D-FR21, D-FR26, D-FR27) and on the D-FR47a contradiction, and replaces the round 1 FR-59 addendum with [one for round 2](#fr-59-brief-addendum-round-2).
 
+The owner answered a third round the same day: the three re-asks and an MCP question. [§ Round 3](#round-3-owner-answers-of-2026-12-19) records them, sets the trust boundary for the merge queue (D-FR21a), allows inference at the lab under new conditions (D-FR21b, E-R4-8), drops the docs-only first pilot (D-FR27a, E-R4-9), records the declined MCP rule (D-FR50), leaves one re-ask (D-FR21c) and replaces the FR-59 addendum with [one for round 3](#fr-59-brief-addendum-round-3).
+
 Nothing here adds a packet to wave 7 or changes a running packet. Every new item lands in the R2 or R3 campaign as an entry condition or a backlog packet. The one wave 7 effect is a brief addendum for FR-59, which has not started ([§ FR-59 brief addendum](#fr-59-brief-addendum)).
 
 ## Recorded answers
@@ -346,6 +348,8 @@ The owner answered all eleven questions in the brief above (real answers, the sa
 
 ### Round 3 brief: the questions to re-ask
 
+> **Answered in round 3** (same day). The outcomes are in [§ Round 3](#round-3-owner-answers-of-2026-12-19); the entries below stay as the questions the owner saw.
+
 #### D-FR21a: factory-written PRs in the merge queue
 
 - **Question:** when you put a factory-written PR in the merge queue, its code runs on the colo runners, because the queue cannot route by author. Is that acceptable?
@@ -366,6 +370,8 @@ The owner answered all eleven questions in the brief above (real answers, the sa
 
 ### FR-59 brief addendum (round 2)
 
+> **Superseded** by the [round 3 addendum](#fr-59-brief-addendum-round-3). Give FR-59's coder that one only; this text stays as the record.
+
 This replaces the [round 1 addendum](#fr-59-brief-addendum). FR-59 has not started; its spec in [packets-w7.md](../packets-w7.md#fr-59-docs-lease-recheck-stop-report-reassessment-transient-classes) stays as written. The orchestrator adds this to FR-59's brief:
 
 1. **Owner items.** The packet rule "D-FR15, D-FR24, D-FR35, D-FR37, D-FR39 to D-FR41 and D-FR47 to D-FR49 stay owner-pending" is stale. Cite the decisions as this note records them and decide nothing. Decided: D-FR15, D-FR16, D-FR18, D-FR19, D-FR21 to D-FR29, D-FR37, D-FR39, D-FR40, D-FR40a, D-FR41, D-FR47 (amended by D-FR47a), D-FR48, D-FR49. Still open: D-FR35 (deferred), D-FR21a, D-FR21b, D-FR27a.
@@ -381,6 +387,137 @@ This replaces the [round 1 addendum](#fr-59-brief-addendum). FR-59 has not start
    - "the path policy for factory changes is a denylist (owner decision D-FR27), so a path nobody listed is allowed; the pilot needs the mandatory deny set and the rename checks first (E-R4-1, E-R4-7), and a person reviews every factory PR".
    Do not call D-FR21a, D-FR21b or D-FR27a decided.
 4. **§ Activation.** Add E-R2-11, E-R3-14, E-R4-6 and E-R4-7 by id, linked to [§ Round 2](#round-2-owner-answers-of-2026-12-19) of this note, and note that round 2 amends E-R2-5, E-R3-4 and E-R3-11.
+5. **`factory/upstream/NOTICE.md` (LF) joins the files.** Replace its `Status:` line with "Status: attribution-only notice, owner decision D-FR24 (2026-12-19)". No test pins that line. The packet's check "`git diff --stat` touches only the five files" becomes six.
+
+Packet text elsewhere (`packets-w7.md` § D-FR44 shipping early) stays superseded by D-FR15.
+
+## Round 3: owner answers of 2026-12-19
+
+The owner answered the three re-asks and one MCP question (real answers, the same day). D-FR21a takes the recommended option and widens it into a trust statement. D-FR21b is wider than either briefed option, D-FR27a takes the non-recommended option, and the owner declined an MCP entry condition (recorded as D-FR50). As in rounds 1 and 2, nothing here adds a wave 7 packet or changes a running one; the one wave 7 effect is the [round 3 FR-59 addendum](#fr-59-brief-addendum-round-3), which replaces the round 2 one.
+
+### Round 3 recorded answers
+
+| ID | Owner answer (quoted) | What it changes | Status |
+|---|---|---|---|
+| D-FR21a | "Just use the same queue. We trust code committed directly to the repo by authorized users or the factory. It's Forks and non member PRs where we care most." | The trust boundary is where code comes from, not who wrote it. E-R3-4 amended; the App's bar on queueing and merging stays ([§ D-FR21a](#d-fr21a-one-queue-and-the-trust-boundary)). | Decided (owner; the recommended option, widened) |
+| D-FR21b | "Inference can run wherever it needs. We will need inference for lab runs and code writing so it needs to be doable everywhere." | Inference may run on GitHub-hosted runners, the owner-registered runner and the lab runner. E-R2-8, E-R4-5 and E-R4-6 amended; E-R4-8 new ([§ D-FR21b](#d-fr21b-inference-wherever-it-is-needed)). One part needs a re-ask: D-FR21c. | Decided (owner; wider than both options) with D-FR21c open |
+| D-FR27a | "Denylist from the first run" | No docs-only first pilot. E-R4-2 amended; E-R4-9 new, the first-run gate ([§ D-FR27a](#d-fr27a-the-denylist-from-the-first-run)). | Decided (owner; not the recommended option) |
+| D-FR50 | "No MCP rule" | No MCP entry condition is added. E-R2-8's "no MCP tools in the triage role" stays ([§ D-FR50](#d-fr50-no-mcp-rule)). | Declined (owner) |
+
+### Round 3 safety flags
+
+1. **D-FR21b overturns an architect safety rule.** E-R4-6 said the lab runner holds no API key and runs no model, because the lab host carries the game install (never rehosted), the lab daemon and a person's lab sessions. The owner answered directly, so the rule goes and E-R4-8 replaces it. Lab inference is the highest-exposure job in the plan: a model credential, a model that drives the client, and the game install on one machine. It is safe only with a short-lived credential; whether the owner accepts that condition is D-FR21c.
+2. **Queued code runs on the colo whoever wrote it.** With D-FR21a, a factory PR runs in `merge_group` on the colo pool once a person queues it. The E-R4-7 deny set keeps it from changing CI, runner or build configuration, but ordinary code and tests in an open path still execute there. A person's review before queueing is the control.
+3. **Forks are kept off the colo only until someone queues them.** Today's routing sends fork, Dependabot and `factory/*` pull-request events to hosted runners, but a merge group carries no fork flag, so a fork PR that a person queues runs on the colo too. This predates the factory and is the same trust act as D-FR21a. It is noted for the owner; it is not a factory decision.
+4. **No positive first scope.** With D-FR27a, the first pilot run may touch any path the deny set leaves open. E-R4-9 compensates with the classification test, small first-run caps and a full review before queueing.
+5. **D-FR35 is still deferred.** Every new inference location is a paid turn; none starts while D-FR35 is unset.
+
+### D-FR21a: one queue and the trust boundary
+
+**Reading.** Option (a), widened: the owner trusts code by where it comes from. Factory PRs use the same merge queue as everyone else, on the colo pool.
+
+**E-R3-4 (amended): the trust boundary.**
+
+- **Trusted:** branches in this repository pushed by a user with write, maintain or admin permission, or by the configured factory App. Their code may run on the colo pool, in pull-request CI and in the merge queue alike.
+- **Untrusted:** fork PRs, PRs from users without write permission, and Dependabot. Their pull-request events never select a self-hosted label (the colo pool, `cimmeria-windows` or the lab runner). Today's routing already does this; the E-R3-4 test pins it. They reach the colo only when a person queues them (flag 3).
+- **`factory/*` heads:** trusted, but D-FR10's hosted routing for their pull-request and push events stays as coded. It costs nothing, keeps factory PR CI off the colo until a person queues the PR, and changing it would change FR-04's routing tests. The owner may lift it later as a routing change; it is not a re-ask.
+- **The factory's own jobs** (admission, effects, the `factory` test job) stay hosted, as round 2 decided. Admission and effects hold the App token, which must not sit on a machine that runs member PR code.
+
+**What stays barred for the App.** A person must still queue, so:
+
+- The App never merges, enqueues, enables auto-merge, approves a PR, pushes to `main`, or edits rulesets, branch protection, variables or secrets. The factory's write guard (D-FR8) refuses each of these by class, with a test per operation.
+- The App gets no `workflows` permission, so GitHub itself refuses any push from it that changes `.github/workflows/`. It is on no ruleset bypass list.
+- The App token exists only in the effects job, which runs pinned `main` code; no model process and no PR-head code ever holds it (E-R3-3).
+- **Residual:** R4 gives the App `contents: write` to push `factory/*` branches, and GitHub lets any writer enqueue. The bar on queueing therefore rests on the reviewed effects code and the write guard, not on a GitHub permission.
+
+**Residual risk.** A factory PR that edits CI, runner or build configuration is refused before it is pushed, by the E-R4-7 deny set (`.github/**`, `tools/ci-runners/**`, `tools/build-lane/**`, every `build.rs`, the root Cargo files, `.cargo/**`, `docker/**`). The deny set cannot stop ordinary code and tests in an open path from running on the colo in `merge_group` after a person queues them, and a prompt-injected issue could shape that code. The owner's review before queueing is the control; E-R4-9 keeps the first pilot PRs small enough to read in full.
+
+### D-FR21b: inference wherever it is needed
+
+**Reading.** "Everywhere" covers three places: GitHub-hosted runners, the owner-registered inference runner and the lab runner. The architect does not read it as the colo CI pool: that pool runs every member PR, and with D-FR21a factory PRs, on reused machines, where a credential would meet code the factory did not review. D-FR21c asks the owner to confirm.
+
+**E-R2-8 (amended).** The runner clause becomes: inference runs on a GitHub-hosted runner, on the owner-registered inference runner (its own label, ephemeral or a clean container), or, from R4, on the lab runner under E-R4-6 and E-R4-8; never on the colo CI pool or the `cimmeria-windows` pool. The other clauses stand: the triage and Diagnose roles have no Bash, WebFetch, WebSearch or MCP tools; reads are path-confined with `/proc` denied; the effects job scans for credentials before any write; nothing writes the key to a file, log or artifact. The long-lived key stays in the `factory-inference` environment (deployment branch `main`), and no job on the lab runner selects that environment.
+
+**E-R4-5 (amended).** Code writing on a hosted or owner-registered runner is unchanged: a test proves a Bash call cannot read the credential, or R4 uses a short-lived credential or a proxy. On the lab runner the short-lived credential is required outright (E-R4-8); there is no "test, then the plain key" path there.
+
+**E-R4-6 (amended).**
+
+- **What code it runs:** `main`, or a head from this repository pushed by a writer or the App (D-FR21a); never a fork, a non-writer or Dependabot. The job checks out exactly the approved SHA and refuses if the head moved. The `factory-lab` environment with the owner as required reviewer stays: it is the "ask first" for the lab, and now also the gate in front of a lab credential (architect narrowing; the owner may drop it).
+- **What it holds:** no long-lived secret, no App key and no GitHub write token; `factory-lab` holds no secret. A short-lived inference credential only under E-R4-8. The round 2 line "no Claude CLI and no model call" is replaced by E-R4-8.
+- Everything else stands: its own label, an unprivileged account that cannot write the game install, artifacts only from the results directory, and the lab lease.
+
+**E-R4-8 (new): inference at the lab.** The preferred shape needs no credential at the lab: the model plans and grades on a hosted runner, and the lab job runs a fixed step list (the lab-driver pattern). When a run needs a live model loop at the lab, all of these hold first:
+
+- **A short-lived credential only.** An earlier step obtains a credential scoped to inference that expires within the job's timeout and at most 60 minutes (the claim TTL): a provider-side exchange of the job's OIDC token, or a per-job token from an off-host credential proxy that holds the key. The long-lived key never reaches the lab host: not in the environment, a file, `factory-lab` or the runner's configuration. Without such a mechanism there is no lab inference: a visible stop, never a fallback to the key.
+- **Separate steps.** (1) The credential step; `ACTIONS_ID_TOKEN_REQUEST_TOKEN` stays forbidden in the model environment (FR-64). (2) The model step: the CLI with the allowlisted environment (E-R2-2) plus the short-lived credential, and no GitHub token. (3) Lab actions run in the lab daemon under its own account, which holds the lab token; the model reaches the lab only through the lab tool interface and never holds the daemon token. (4) The results step: the credential scan (E-R2-8) over everything before any upload; artifacts only from the results directory.
+- **No shell beside the credential.** The lab role has no Bash or other shell, no file write outside the results directory and no WebFetch or WebSearch. Its read tools are confined to the checkout and the results directory, so the game install is not a model input. Every child process and tool server the model can start or call runs without the credential in its environment, under an account that cannot read the model process. A test shows a tool call cannot read the credential (E-R4-5 at the lab). This is a credential rule; it chooses no MCP servers or tools (D-FR50).
+- **Egress.** The lab runner's outbound traffic reaches only GitHub, the inference endpoint or the proxy, and the lab server. Round 2 advised a separate network segment; with a credential on the machine it is required before lab inference.
+- **Stops.** The pause variable (E-R3-1) is read before the model step; no paid turn while D-FR35 is unset; spend falls under the factory Console workspace limit (round 1).
+
+**D-FR21c (BlockedDecision, owner; a recommended re-ask): the credential at the lab.** D-FR21b overturns E-R4-6's no-key rule. The owner answered that directly, so the decision itself is not re-asked. What is new is its condition: E-R4-8 keeps the long-lived key off the lab host, and building a short-lived credential needs an owner action (a provider with a token exchange, or a host for a proxy that holds the key).
+
+- **Question:** at the lab, may the model use only a short-lived credential, and does "everywhere" leave out the colo CI pool?
+- **Options:** (a) **recommended:** a short-lived credential or a proxy only, and lab inference waits until one exists; no inference on the colo CI pool. (b) The repository key in a lab environment secret after a test that no tool can read it: simpler, but on Windows any process of the same account can read another's environment, and the lab model drives a client that runs Lua on request.
+- **Blocks:** lab inference in R4 only. Hosted and owner-runner inference in R2 is not affected.
+
+### D-FR27a: the denylist from the first run
+
+**Conflicts with:** E-R4-2 "a docs-only chore first" (fourth review), and the recommended option.
+
+**E-R4-2 (amended).** "A docs-only chore first" is dropped (owner choice). The seeded defect (fifth review) stays as a calibration: the first pilot issue, which the owner picks, carries a seeded defect the pilot's review must find, in whatever path class the issue touches. The pilot profile, pilot finalize, the Rust and build-lane mapping, the transition table and the owner's go decision stand.
+
+**E-R4-9 (new): the first-run gate.** With no positive first scope, all of these hold before the first pilot run:
+
+- **The path rules are green:** E-R4-1 and E-R4-7, meaning the mandatory deny set, both sides of a rename, normalized matching, the per-PR file cap and the content rule for generated blocks.
+- **The classification test is mandatory.** Round 2 offered it as an architect addition the owner could drop. It is now the control that replaces the docs-only scope; dropping it would need a re-ask.
+- **First-run caps.** Until the owner's go decision after reviewing them, at least the first 3 pilot PRs change at most 10 files and 300 lines. Over the cap is a visible stop with nothing pushed. After the go decision the E-R4-7 cap applies. The numbers are architect defaults; the owner may change them.
+- **A review record.** Each pilot PR body lists every changed path with the reviewed-open entry that let it through, plus the `paths.json` digest and the `policyVersion`.
+- **The order of trust.** The PR's CI runs hosted (D-FR10); the owner reviews the full diff; only then does a person queue it (D-FR21a). The factory never requests auto-merge.
+
+**Re-ask: none.** The owner chose option (b) with option (a) in front of them; E-R4-9 works inside that answer.
+
+### D-FR50: no MCP rule
+
+The owner declined an MCP entry condition, so none is added. E-R2-8's "no MCP tools in the triage role" stays: it is part of the triage tool allowlist that came with D-FR39 and D-FR40, and E-R2-10 gives Diagnose the same limits. E-R4-8's credential rule covers every tool process, MCP servers included, but chooses no servers or tools.
+
+**Not covered:** which MCP servers and tools the implementer and lab roles may use, and what those servers can reach (a shell, the file system, the network, Lua in the game client), is bounded by nothing beyond the credential rules of E-R4-5 and E-R4-8.
+
+### Round 3 backlog
+
+The round 2 backlog rows that waited on D-FR21a, D-FR21b or D-FR27a are unblocked; the lab workflow row (E-R4-6) now also waits on D-FR21c for lab inference only.
+
+| Item | Campaign | Gate | Depends on |
+|---|---|---|---|
+| The inference runner set (hosted, owner runner; the lab from R4) in the static boundary test | R2 | E-R2-8 | none offline |
+| The App bar: a write-guard refusal and test per operation (merge, enqueue, auto-merge, approve, `main` push, rulesets, variables, secrets); no `workflows` permission | R3 | E-R3-3, E-R3-4 | none offline |
+| The runner-trust table by source: writer and App branches trusted; fork, non-writer and Dependabot pull-request events never self-hosted | R3 | E-R3-4 | none offline |
+| Lab inference: credential step, step split, a no-shell lab role, the tool-cannot-read test, egress limits | R4 | E-R4-6, E-R4-8 | D-FR21c; the owner registers the lab runner |
+| The first-run gate: classification test, first-run caps, review record | R4 | E-R4-9 | E-R4-7 |
+
+### Round 3 owner actions
+
+- Before lab inference: answer D-FR21c, then provide the mechanism it picks (a provider token exchange or a proxy host) and put the lab runner on its own network segment.
+- When creating the App (D-FR18): no `workflows` permission and no ruleset bypass.
+- Optional, outside the factory: decide whether a merge group that contains a fork PR should run on hosted runners (flag 3). The routing cannot do this today.
+
+### FR-59 brief addendum (round 3)
+
+This replaces the [round 2 addendum](#fr-59-brief-addendum-round-2) and the round 1 one. FR-59 has not started; its spec in [packets-w7.md](../packets-w7.md#fr-59-docs-lease-recheck-stop-report-reassessment-transient-classes) stays as written. The orchestrator adds this to FR-59's brief:
+
+1. **Owner items.** The packet rule "D-FR15, D-FR24, D-FR35, D-FR37, D-FR39 to D-FR41 and D-FR47 to D-FR49 stay owner-pending" is stale. Cite the decisions as this note records them and decide nothing. Decided: D-FR15, D-FR16, D-FR18, D-FR19, D-FR21 (with D-FR21a and D-FR21b), D-FR22 to D-FR29 (D-FR27 with D-FR27a), D-FR37, D-FR39, D-FR40, D-FR40a, D-FR41, D-FR47 (amended by D-FR47a), D-FR48, D-FR49. Declined: D-FR50 (no MCP rule). Still open: D-FR35 (deferred) and D-FR21c.
+2. **`pr-body.md` § Owner-only actions.**
+   - D-FR15 is decided: `ops` opens the PR after the wave 7 campaign review; the owner merges.
+   - D-FR24 is decided (an attribution-only notice) and no longer blocks the merge.
+   - D-FR16: the owner closes #2351 with the drafted note pointing at `factory-replacement/fr-main`. Write "the owner closes", not "closed".
+   - D-FR23: before merging, the owner checks that the `main` ruleset still requires only `ci gate`.
+3. **`docs/architecture/factory.md` § Gaps.** Replace the planned last bullet ("no Diagnose stage, no refiling or branch maintenance, and no status-page fetch") with these five:
+   - "no Diagnose stage and no status-page fetch yet: both are owner-approved (D-FR48; D-FR47 and D-FR47a for the Claude and GitHub status pages) and gated by E-R2-10, E-R3-11 and E-R3-12; no refiling or branch maintenance (owner-declined, D-FR49)";
+   - "factory jobs run on GitHub-hosted runners, and model calls may also run on a runner the owner registers (D-FR21, D-FR21b, E-R2-8); lab work will run only on a dedicated self-hosted Windows runner with the game installed, which runs `main` code or an owner-approved head from this repository, holds no long-lived secret, and may run a model only with a short-lived credential (E-R4-6, E-R4-8); no workflow uses it yet";
+   - "a factory PR that a person queues runs in the merge queue like any member's PR (D-FR21a); pull-request CI for fork, Dependabot and `factory/*` heads runs on GitHub-hosted runners; the factory App can never queue, merge or approve";
+   - "handoffs between agents are owner-approved (D-FR26) but not built: R3 adds the transition table, the App identity check, depth and per-issue caps, the pause check and the budget gate (E-R3-14); until then every bot event wakes nothing (D-FR5)";
+   - "the path policy for factory changes is a denylist from the first pilot run (owner decisions D-FR27 and D-FR27a), so a path nobody listed is allowed; the pilot needs the mandatory deny set, the rename checks, the classification test and first-run caps first (E-R4-1, E-R4-7, E-R4-9), and a person reviews every factory PR before queueing it".
+   Do not call D-FR21c decided, and do not say any workflow obtains a short-lived credential today.
+4. **§ Activation.** Add E-R2-11, E-R3-14, E-R4-6 and E-R4-7 by id, linked to [§ Round 2](#round-2-owner-answers-of-2026-12-19) of this note, and E-R4-8 and E-R4-9, linked to [§ Round 3](#round-3-owner-answers-of-2026-12-19). Note that round 2 amends E-R2-5, E-R3-4 and E-R3-11, and round 3 amends E-R2-8, E-R3-4, E-R4-2, E-R4-5 and E-R4-6.
 5. **`factory/upstream/NOTICE.md` (LF) joins the files.** Replace its `Status:` line with "Status: attribution-only notice, owner decision D-FR24 (2026-12-19)". No test pins that line. The packet's check "`git diff --stat` touches only the five files" becomes six.
 
 Packet text elsewhere (`packets-w7.md` § D-FR44 shipping early) stays superseded by D-FR15.
