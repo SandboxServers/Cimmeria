@@ -7,7 +7,7 @@
 
 PR #2356 is open. It retires the Python event factory (`tools/factory/`, `.github/factory/`, `factory-checks.yml`) and adds an offline port of the Skid Patrol Node factory (`factory/`). The branch is [`factory-replacement/fr-main`](https://github.com/SandboxServers/Cimmeria/tree/factory-replacement/fr-main); its tip before this body refresh is `d1051a87e`. The owner merges.
 
-Nothing has run live. This campaign made no GitHub call and no model call, and no GitHub App, secret, `FACTORY_PAUSED` variable or runner exists. A missing `FACTORY_PAUSED` variable keeps the factory paused (see Owner action).
+Nothing has run live. The factory code made no GitHub call and no model call, and this campaign created no GitHub App, secret, `FACTORY_PAUSED` variable or runner. A missing `FACTORY_PAUSED` variable keeps the factory paused (see Owner-only actions).
 
 ## Wave 8 (review 6)
 
@@ -39,7 +39,7 @@ Request counts (the `# N1` lines of the Windows run; the coded budgets are defau
 | Full flow, fresh triage | 23 | 3 | 26 | 30 |
 | Full flow, conflicting kind | 24 | 4 | 28 | 32 |
 
-**Never run.** No live GitHub or model call. No GitHub App, secret, `FACTORY_PAUSED` variable, runner or live workflow exists for the factory. The `factory` job in `ci` has not run on a hosted Linux runner from this branch. This campaign ran no Linux or hosted-runner leg, and the WSL figures above are not re-run at this tip. The HOST cases have never run on a Windows runner. Whether the workflow job token can read `FACTORY_PAUSED` is unverified (activation matrix R15-3). The bot-sender and factory-marker guards have not run on GitHub. The live ruleset on `main` has not been read; D-FR23 leaves the owner to check that it still requires only `ci gate`.
+**Never run.** No live GitHub or model call. This campaign created no GitHub App, secret, `FACTORY_PAUSED` variable, runner or live factory workflow, and the live repository settings were not read. The `factory` job in `ci` has not run on a hosted Linux runner from this branch. This campaign ran no Linux or hosted-runner leg, and the WSL figures above are not re-run at this tip. The HOST cases have never run on a Windows runner. Whether the workflow job token can read `FACTORY_PAUSED` is unverified (activation matrix R15-3). The bot-sender and factory-marker guards have not run on GitHub. The live ruleset on `main` has not been read; D-FR23 leaves the owner to check that it still requires only `ci gate`.
 
 ## Changes outside `factory/`
 
@@ -49,7 +49,7 @@ Request counts (the `# N1` lines of the Windows run; the coded budgets are defau
 - Guards: `release-on-comment.yml` and `launcher-release-on-comment.yml` skip bot senders and comments that carry the `<!-- cimmeria-factory:` marker. `senpai-review.yml` skips bot senders.
 - Also changed outside `factory/`: `tools/ci-runners/classify_changes.py` and its two test files (the `factory` job's input list and the gate rule), the `test:factory` script in `package.json`, `.gitattributes`, `.gitignore`, `docs/architecture/factory.md` (new), the docs named under Doc-update-map rows, `tools/README.md`, `tools/ci-runners/README.md`, `tools/docs-gen/tools_catalog.toml`, and `docs/analysis/event-factory/` (a retirement note on each file).
 
-## Owner action
+## Owner-only actions
 
 Create the repository variable `FACTORY_PAUSED`: `0` lets the factory run, `1` pauses it. A missing variable keeps the factory paused. Creating it starts nothing: the factory stays off while `FACTORY_MODE` is unset, and this PR adds no factory workflow.
 
