@@ -12,7 +12,7 @@ export const REMEDIES = Object.freeze({
     toClear: 'The owner sets the factory mode and the bot login; activation is owner-only.',
   }),
   PAUSED: Object.freeze({
-    why: 'The pause variable or env var is set, or the pause state cannot be read',
+    why: 'The pause variable is 1, missing or malformed, the environment variable is 1, policy.json paused is true, or the pause state cannot be read',
     toClear: 'A maintainer clears the factory pause once its reason is fixed.',
   }),
   BOT_LOOP: Object.freeze({
