@@ -24,7 +24,7 @@ async function pausedStop(s) {
   await s.route();
   s.fake.state.variables = { ...s.fake.state.variables, FACTORY_PAUSED: '1' };
   const ran = await s.run();
-  delete s.fake.state.variables.FACTORY_PAUSED;
+  s.fake.state.variables.FACTORY_PAUSED = '0';
   return ran;
 }
 

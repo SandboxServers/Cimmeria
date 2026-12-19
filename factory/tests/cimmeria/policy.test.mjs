@@ -15,6 +15,7 @@ const gh = ({ role = 'admin', events, roles, live, comments = [] } = {}) => ({
   repo: 'o/r',
   paged: async (path) => (path.endsWith('/comments') ? comments : events ?? [labeledBy('boss')]),
   req: async (m, path) => {
+    if (path.includes('FACTORY_PAUSED')) return { value: '0' };
     if (!path.includes('/collaborators/')) return live ?? issue();
     const login = decodeURIComponent(path.split('/').at(-2));
     const r = roles?.[login] ?? role;
@@ -52,7 +53,8 @@ const pauseGh = (variable) => {
 test('N2 admit refuses PAUSED when the pause variable says paused or cannot be read', async () => {
   assert.equal(await code(ev(), pol(), pauseGh(() => ({ value: '1' }))), 'PAUSED');
   assert.equal(await code(ev(), pol(), pauseGh(() => { throw new Error('GET /repos/o/r/actions/variables/FACTORY_PAUSED -> 500: boom'); })), 'PAUSED');
-  assert.equal(await code(ev(), pol(), pauseGh(() => { throw new Error('GET /repos/o/r/actions/variables/FACTORY_PAUSED -> 404: Not Found'); })), 'OK');
+  assert.equal(await code(ev(), pol(), pauseGh(() => { throw new Error('GET /repos/o/r/actions/variables/FACTORY_PAUSED -> 404: Not Found'); })), 'PAUSED');
+  assert.equal(await code(ev(), pol(), pauseGh(() => ({ value: '0' }))), 'OK');
 });
 
 test('admit: happy path and each rejection', async () => {
@@ -92,12 +94,12 @@ test('admit order: a bot on an un-opted issue is BOT_LOOP', async () => {
 
 test('approval lookup failure counts as UNAUTHORIZED_APPROVAL', async () => {
   assert.equal(await code(ev(), pol(), gh({ role: 'fail' })), 'UNAUTHORIZED_APPROVAL');
-  // The pause variable is absent (404) in these two, so the approval-unreadable refusal is what they test (FR-41.2).
-  const absent = (p) => p.includes('FACTORY_PAUSED');
+  // The pause variable reads '0' in these two (a missing one is PAUSED, C42), so the approval-unreadable refusal is what they test (FR-41.2).
+  const isPauseRead = (p) => p.includes('FACTORY_PAUSED');
   const base = gh();
-  const boom = { ...base, paged: async () => { throw new Error('x'); }, req: async (m, p, b) => { if (absent(p)) throw new Error('GET ... -> 404: Not Found'); return base.req(m, p, b); } };
+  const boom = { ...base, paged: async () => { throw new Error('x'); }, req: async (m, p, b) => { if (isPauseRead(p)) return { value: '0' }; return base.req(m, p, b); } };
   assert.equal(await code(ev(), pol(), boom), 'UNAUTHORIZED_APPROVAL');
-  const liveBoom = { ...gh(), req: async (m, p) => { throw new Error(absent(p) ? 'GET ... -> 404: Not Found' : 'x'); } };
+  const liveBoom = { ...gh(), req: async (m, p) => { if (isPauseRead(p)) return { value: '0' }; throw new Error('x'); } };
   assert.equal(await code(ev(), pol(), liveBoom), 'UNAUTHORIZED_APPROVAL');
 });
 
@@ -117,7 +119,7 @@ test('a labeled event with no visible generation is UNAUTHORIZED_APPROVAL', asyn
 });
 
 test('a failed live issue read is UNAUTHORIZED_APPROVAL even when the payload carries no label', async () => {
-  const g = { ...gh(), req: async (m, p) => { throw new Error(p.includes('FACTORY_PAUSED') ? 'GET ... -> 404: Not Found' : 'boom'); } };
+  const g = { ...gh(), req: async (m, p) => { if (p.includes('FACTORY_PAUSED')) return { value: '0' }; throw new Error('boom'); } };
   assert.equal(await code(ev({ issue: issue({ labels: [] }) }), pol(), g), 'UNAUTHORIZED_APPROVAL');
 });
 

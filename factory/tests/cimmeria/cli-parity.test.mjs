@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runTrace, applyBefore } from '../../cimmeria/trace.mjs';
 import { startFakeServer } from './fake-server.mjs';
+import { seedUnpaused } from './pause-seed.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const FIX = join(ROOT, 'factory/tests/fixtures/cimmeria');
@@ -20,7 +21,9 @@ const BOT = 'cimmeria-factory[bot]';
 const NOW = '2026-06-01T10:00:00.000Z';
 process.env.FACTORY_NOW = NOW;
 delete process.env.GITHUB_RUN_ID;
-const load = (rel) => JSON.parse(readFileSync(join(FIX, rel), 'utf8'));
+const load = (rel) => seedUnpaused(JSON.parse(readFileSync(join(FIX, rel), 'utf8')), rel.replace(/\.json$/, ''));
+// The one parity fixture whose events all refuse, so it forwards nothing; every other one must compare real writes.
+const ZERO_WRITES = new Set(['lifecycle/edit-reopen.json']);
 const fixtures = ['traces/triage-opted-in.json', ...readdirSync(join(FIX, 'lifecycle')).sort().map((f) => `lifecycle/${f}`)];
 
 /**
@@ -70,6 +73,7 @@ for (const rel of fixtures) {
         const routed = await cli(server.url, dir, ['route', '--event', ev.name, '--payload', join(dir, 'event.json')]);
         const wake = JSON.parse(routed.wake ?? '[]');
         const run = runs[i];
+        assert.ok(!run.steps.some((s) => s.rejection?.reason === 'pause variable missing'), `${rel} ${ev.name}: the fixture loaded without the pause seed`);
         const traceWake = run.steps.find((s) => s.step === 'route')?.wake.map((w) => w.agent) ?? [];
         assert.deepEqual(wake.map((w) => w.agent), traceWake, `${ev.name}: wake agents`);
         const admit = run.steps.find((s) => s.step === 'admit');
@@ -85,7 +89,7 @@ for (const rel of fixtures) {
         assert.deepEqual(shape(cliWrites), shape(expected), `${rel} ${ev.name}: writes`);
         assert.equal(cliWrites.length, run.summary.forwarded, `${ev.name}: forwarded`);
       }
-      if (rel === 'traces/triage-opted-in.json') assert.ok(total > 0, 'a parity pass that compares nothing proves nothing');
+      if (!ZERO_WRITES.has(rel)) assert.ok(total > 0, `${rel}: a parity pass that compares nothing proves nothing`);
       console.log(`cli-parity ${rel}: ${total} writes, trace forwarded ${trace.summary.forwarded}`);
     } finally {
       await server.close();

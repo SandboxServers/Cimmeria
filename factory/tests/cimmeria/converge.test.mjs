@@ -11,10 +11,11 @@ import { completedBody } from '../../cimmeria/claim.mjs';
 import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { runTrace } from '../../cimmeria/trace.mjs';
+import { seedUnpaused } from './pause-seed.mjs';
 
 const TRACES = fileURLToPath(new URL('../fixtures/cimmeria/traces/', import.meta.url));
 const PUBLISH = fileURLToPath(new URL('../fixtures/cimmeria/publish/', import.meta.url));
-const load = (dir, name) => JSON.parse(readFileSync(join(dir, name), 'utf8'));
+const load = (dir, name) => seedUnpaused(JSON.parse(readFileSync(join(dir, name), 'utf8')), `${dir === PUBLISH ? 'publish' : 'traces'}/${name.replace(/\.json$/, '')}`);
 const policy = loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]' });
 const subject = { type: 'issue', number: 12, generation: { id: 1 } };
 const base = { repo: 'fixture/cimmeria', subject, agent: 'triage', op: 'comment', ordinal: 0 };

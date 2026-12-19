@@ -167,7 +167,7 @@ test('N2 pause at publication: 0 writes, result preserved', async () => {
     await s.apply(fixture.result);
     assert.equal(s.fake.log.writes.length, w0, 'a paused publication writes nothing');
     assert.ok(existsSync(join(s.dir, 'result.json')), 'the result is preserved');
-    delete s.fake.state.variables.FACTORY_PAUSED;
+    s.fake.state.variables.FACTORY_PAUSED = '0';
     await s.apply(fixture.result);
     assert.ok(s.fake.log.writes.length > w0, 'unpaused, the same result publishes');
   } finally { await s.close(); }
@@ -198,7 +198,7 @@ test('N2 unpause and redelivery wakes once', async () => {
     const paused = await s.route();
     assert.deepEqual(s.wake, []);
     assert.equal(paused.rejected, 'PAUSED');
-    delete s.fake.state.variables.FACTORY_PAUSED;
+    s.fake.state.variables.FACTORY_PAUSED = '0';
     await s.route();
     assert.equal(s.wake.length, 1, 'the same delivery wakes exactly once after the unpause');
   } finally { await s.close(); }
@@ -246,7 +246,7 @@ test('preModelCheck: at most 4 reads, 0 writes, and the verdicts', async () => {
   assert.equal(fake.log.writes.length, 0);
   fake.state.variables = { FACTORY_PAUSED: '1' };
   assert.equal((await preModelCheck(fake, subject, policy)).code, 'PAUSED');
-  fake.state.variables = {};
+  fake.state.variables = { FACTORY_PAUSED: '0' };
   fake.state.rateLimited = true;
   await assert.rejects(preModelCheck(fake, subject, policy), /rate limit/);
 });
@@ -357,7 +357,7 @@ test('N4 pause before labels, unpause, redelivery: the issue is not stranded', a
     await s.apply(fixture.result);
     assert.equal(s.fake.log.writes.length, w0, 'a paused apply writes nothing');
     assert.ok(existsSync(join(s.dir, 'result.json')), 'the result is kept for the next apply');
-    s.fake.state.variables = {};
+    s.fake.state.variables = { FACTORY_PAUSED: '0' };
     await s.apply(fixture.result);
     const later = s.fake.log.writes.slice(w0);
     assert.equal(later[0].method, 'POST');
