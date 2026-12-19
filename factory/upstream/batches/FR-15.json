@@ -94,7 +94,7 @@
       ],
       "localWhy": {
         "L3": "split over the 700-line cap; client() behind ghClient()",
-        "L4": "finalize publishes nothing outside pilot (no outcome or start comment, status, dispatch or ledger entry: the ledger is pilot-class, C12, FR-31; triage publication needs ownership, D-FR31) and reports a deferred run as disposition=deferred (D-FR33, D-FR38)"
+        "L4": "finalize publishes nothing outside pilot (no outcome or start comment, status, dispatch or ledger entry: the ledger is pilot-class, C12, FR-31; triage publication needs ownership, D-FR31) and reports a deferred run as disposition=deferred (D-FR33, D-FR38); finalize writes the stop report and the success output (FR-57)"
       }
     },
     "factory/commands/branch.mjs": {
@@ -159,7 +159,7 @@
     "factory/commands/record.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "72e90c9dea323c0eba5d27e12d7f9999e7f89ff013ad04d8356f69def32167ab",
-      "dest": "3cc95a14221a33ab725728f80eccb630abaa7f43a7c6334e0a585ec7bfbf1667"
+      "dest": "7d2edc83ac5bd13cceb7fed93d6ed9a89873be21c663ca104a118656c5470293"
     },
     "factory/commands/republish.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",

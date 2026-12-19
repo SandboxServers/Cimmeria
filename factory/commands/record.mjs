@@ -14,7 +14,8 @@ import { resolveForSubject, postPointer, ghRunDownload } from '../lib/checkpoint
 import { tmpdir } from 'node:os';
 import { scorecard } from './apply.mjs';
 import { loadPolicy } from '../cimmeria/policy.mjs';
-import { ROOT, ghClient, setOutput, summary, readJson, parseWake, git, readIfExists, briefReason } from './shared.mjs';
+import { ROOT, ghClient, setOutput, summary, readJson, parseWake, git, readIfExists, briefReason, mergeRunJson } from './shared.mjs';
+import { stopReport } from '../cimmeria/stop-report.mjs';
 
 /** `scorecard --pr N | --issue N` publishes one card's roll-up now (it happens on close anyway); `scorecard report [--limit N] [--json]` adds them up for a retro. */
 export async function cmdScorecard(a) {
@@ -76,12 +77,28 @@ export async function cmdFinalize(a) {
     try { gh = ghClient(); } catch { gh = null; }   // no token: the outcome is still decided and written to the summary
   }
   const deferred = deferredReason(outDir);
+  // C33: the run's publication and stop record are read before finalizeRun, which may change run.json.
+  let before = null;
+  let stopped = null;
+  try { before = readIfExists(join(outDir, 'run.json')); } catch { before = null; }
+  try { stopped = readIfExists(join(outDir, 'stop.json')); } catch { stopped = null; }
   const { outcome, preserve } = await finalizeRun({ wake, outDir, env: process.env, gh, log: summary, annotate: (m) => console.log(m), now: new Date() });
   try { setOutput('outcome', outcome); setOutput('preserve', preserve ? 'true' : 'false'); }
   catch (e) { console.error(`finalize: step outputs not written: ${e.message}`); }
   if (deferred) {
     try { setOutput('disposition', 'deferred'); } catch (e) { console.error(`finalize: step outputs not written: ${e.message}`); }
     summary(`finalize: deferred (${deferred}); nothing published, and the outcome above is local only`);
+  }
+  // C33: the stop report says whether the run really finished and how to resume it. Finalize never fails the job over it.
+  try {
+    const report = stopReport({ outcome, deferred, publication: before?.publication ?? null, stopReason: stopped?.reason ?? null,
+      hasResult: existsSync(join(outDir, 'result.json')), halted: false, transient: null });
+    mergeRunJson(outDir, { stop_report: report });
+    setOutput('success', report.success ? 'true' : 'false');
+    summary(`finalize: success=${report.success} resume=${report.resume} where=${report.where}`);
+  } catch (e) {
+    console.error(`finalize: stop report not written: ${e.message}`);
+    try { setOutput('success', 'false'); } catch { /* the step output is best effort too */ }
   }
 }
 
