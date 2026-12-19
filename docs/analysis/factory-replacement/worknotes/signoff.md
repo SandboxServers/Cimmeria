@@ -102,3 +102,40 @@ Counts come from the `# N1` lines in both logs at the tested SHA (identical on b
 - D-FR24 (licence): open (owner-pending).
 - D-FR35 (budget values): coded defaults 20/22 and 30/32 in `budgets.mjs`; owner ratification pending.
 - D-FR37: the gate is an R3 entry condition (pause 404 unchanged, R3-g); open.
+
+## Wave 7 (review 5)
+
+Evidence for the review-5 wave (FR-53 to FR-66) at the tested SHA. FR-58 changes no production code. It adds the review-5 test index (`factory/tests/cimmeria/review5-index.test.mjs`, 84 names, with a reverse check) and this record.
+
+## Wave 7 tested SHA and hosts
+
+- Tested SHA: `b1ab825eb`, the review-5 index commit. The run was made in the FR-58 worktree at that commit.
+- Windows: Windows 11 Pro for Workstations 10.0.26300, Node `v22.22.0` from the Windows distribution under the Temp folder, placed first on `PATH` for the run. The default `PATH` node is `v22.23.2` and was not used. The suite was run as `node --test --import ./factory/tests/setup.mjs "factory/tests/**/*.test.mjs"` with that binary, the command behind `npm run test:factory`. `npm run` with the prepended `PATH` exited 1 with no output in this environment, so it was not used for the counts.
+- Linux: Linux leg not run for wave 7: no production change to the checkpoint paths; FR-51's Linux run stands.
+
+## Wave 7 totals
+
+| Host | tests | pass | fail | skip | todo | Log |
+| --- | --- | --- | --- | --- | --- | --- |
+| Windows (Node 22.22.0) | 1902 | 1810 | 0 | 92 | 0 | `.claude/reports/factory-replacement/FR-58-win.txt` (local) |
+
+Against FR-51's Windows run (1813 tests, 1721 pass, 0 fail, 92 skip): +89 tests, +89 pass, skip unchanged. The delta is everything merged since the FR-51 tip, which includes the review-5 index (4 tests) and the review-5 `AR5.` tests. The split by packet was not measured.
+
+Skips by prefix (Windows, from the `# SKIP` reasons in the log): R3 48, Skid-only 9, L1 4, L4 13, HOST 18. Total 92, the same as the expected Windows column. No skip was added or removed.
+
+## Budget counts
+
+Counts come from the `# N1` lines in the Windows log and from `factory/tests/cimmeria/budgets.mjs` (`BUDGET`, D-FR35 owner ratification pending). `MEASURED` was not changed.
+
+| Flow | reads | writes | total | BUDGET | Within budget |
+| --- | --- | --- | --- | --- | --- |
+| route plus apply, fresh triage (N1 fresh triage) | 15 | 3 | 18 | 20 | yes |
+| route plus apply, conflicting kind (N1 conflicting kind) | 16 | 4 | 20 | 22 | yes |
+| full flow, fresh triage (N1 full-flow fresh triage) | 23 | 3 | 26 | 30 | yes |
+| full flow, conflicting kind (N1 full-flow conflicting kind) | 24 | 4 | 28 | 32 | yes |
+
+The counts are unchanged against the FR-51 record.
+
+## Wave 7 upstream manifest
+
+`node factory/upstream/sync.mjs check --donor <donor path>` printed `upstream manifest: ok` (exit 0), on Node 22.22.0, in the FR-58 worktree at the tested SHA.
