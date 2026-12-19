@@ -88,7 +88,7 @@ export function stopReport({ outcome, deferred = null, publication = null, stopR
       resume = resumeOf(decision);
     } else {
       resume = entry.resume;
-      decision = entry.cls === null ? null : transientDecision({ cls: entry.cls });
+      decision = entry.cls === null ? null : transientDecision({ cls: entry.cls, written: writtenAt(where, publication) });
     }
   } else if (rule === 'completion') {
     where = 'completion';

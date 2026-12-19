@@ -14,6 +14,8 @@ const DEFERRED_CASES = [
   ['deferred: STALE_APPROVAL issue body changed', 'reapprove'],
   ['deferred: no execution claim', 'human'],
   ['deferred: offline run refused in triage mode', 'human'],
+  ['deferred: UNAUTHORIZED_APPROVAL actor lacks permission', 'reapprove'],
+  ['deferred: NOT_OPTED_IN repo', 'reapprove'],
 ];
 
 test('AR5.3 only a completed run succeeds', () => {
@@ -62,6 +64,7 @@ test('AR5.3 an unknown outcome is not a success', () => {
     assert.equal(report.success, false, String(outcome));
     assert.equal(report.what, 'unknown', String(outcome));
     assert.equal(report.resume, 'human', String(outcome));
+    assert.equal(report.why, 'unknown outcome', String(outcome));
   }
 });
 
@@ -71,6 +74,10 @@ test('AR5.3 deferred reasons map to resume actions', () => {
     assert.equal(report.resume, resume, reason);
     assert.equal(report.where, 'pre-model', reason);
   }
+  const budget = stopReport({ outcome: 'blocked', deferred: 'deferred: API budget exhausted', stopReason: 'deferred: API budget exhausted' });
+  assert.equal(budget.automatic.by.cls, 'github_rate_limited');
+  assert.equal(budget.automatic.by.action, 'hold');
+  assert.equal(budget.automatic.recovery, false);
 });
 
 test('AR5.3 a claim read that failed after a possible write does not retry', () => {
@@ -88,6 +95,8 @@ test('AR5.3 an infrastructure failure retries only with a transient class', () =
   const retried = stopReport({ outcome: 'infrastructure_failed', transient: { cls: 'github_unavailable', attempt: 1 } });
   assert.equal(retried.resume, 'retry');
   assert.equal(retried.automatic.recovery, true);
+  assert.equal(retried.automatic.by.action, 'retry');
+  assert.equal(retried.automatic.by.retryAfterSeconds, 60);
 
   const unclassified = stopReport({ outcome: 'infrastructure_failed', transient: null });
   assert.equal(unclassified.resume, 'human');
@@ -106,6 +115,11 @@ test('AR5.3 modelCall follows the resume action and the saved result', () => {
   assert.equal(stopReport({ outcome: 'publication_failed', hasResult: true }).modelCall, false);
   assert.equal(stopReport({ outcome: 'blocked', deferred: 'deferred: PAUSED factory is paused', stopReason: 'x',
     hasResult: false }).modelCall, true);
+  assert.deepEqual(stopReport({ outcome: 'blocked', stopReason: 'x', hasResult: true }).evidence,
+    ['run.json', 'stop.json', 'result.json']);
+  assert.deepEqual(stopReport({ outcome: 'agent_failed' }).evidence, ['run.json']);
+  assert.equal(stopReport({ outcome: 'rejected' }).modelCall, true);
+  assert.ok(stopReport({ outcome: 'agent_failed' }).why.startsWith('`agent_failed`:'));
 });
 
 test('AR5.3 every field is in its closed set', () => {
@@ -122,6 +136,32 @@ test('AR5.3 every field is in its closed set', () => {
     assert.ok(STOP_WHERE.includes(report.where), `where ${report.where}`);
     assert.ok(RESUME_ACTIONS.includes(report.resume), `resume ${report.resume}`);
   }
+
+  const routes = [
+    [{ outcome: 'completed', publication: { sent: 1, stoppedAt: 'write', reason: 'x' } }, 'publication', 'recover'],
+    [{ outcome: 'completed', publication: { sent: 1, stoppedAt: 'completion', reason: 'execution claim expired before completion' } }, 'completion', 'recover'],
+    [{ outcome: 'completed', publication: { sent: 1, stoppedAt: 'completion', reason: 'factory PAUSED' } }, 'completion', 'unpause'],
+    [{ outcome: 'completed', publication: { sent: 1, stoppedAt: 'completion', reason: 'claim unreadable' } }, 'completion', 'wait'],
+    [{ outcome: 'completed', publication: { sent: 1, stoppedAt: 'completion', reason: 'lease changed' } }, 'completion', 'reapprove'],
+    [{ outcome: 'completed', halted: true }, 'admission', 'human'],
+    [{ outcome: 'completed' }, 'finalize', 'none'],
+    [{ outcome: 'blocked' }, 'model', 'human'],
+    [{ outcome: 'rejected' }, 'admission', 'reapprove'],
+    [{ outcome: 'stale' }, 'result', 'none'],
+    [{ outcome: 'cancelled' }, 'model', 'rerun'],
+    [{ outcome: 'agent_failed' }, 'model', 'rerun'],
+    [{ outcome: 'validation_failed' }, 'result', 'human'],
+    [{ outcome: 'publication_failed' }, 'publication', 'recover'],
+    [{ outcome: 'permission_denied' }, 'publication', 'human'],
+    [{ outcome: 'infrastructure_failed' }, 'pre-model', 'human'],
+  ];
+  for (const [input, where, resume] of routes) {
+    const report = stopReport(input);
+    assert.equal(report.where, where, JSON.stringify(input));
+    assert.equal(report.resume, resume, JSON.stringify(input));
+  }
+  const halted = stopReport({ outcome: 'completed', halted: true });
+  assert.equal(halted.why, 'fix rounds exhausted (factory:halted)');
 });
 
 test('AR5.3 the why text is sanitized', () => {
