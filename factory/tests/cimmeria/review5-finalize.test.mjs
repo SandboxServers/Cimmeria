@@ -42,6 +42,8 @@ test('AR5.5 finalize after a completed publication reports success', async () =>
     assert.equal(done.outcome, 'completed');
     assert.equal(readRun(s).stop_report.success, true);
     assert.equal(readRun(s).stop_report.resume, 'none');
+    assert.ok(readRun(s).stop_report.evidence.includes('result.json'));
+    assert.ok(done.stderr.includes('finalize: success=true resume=none where=finalize'));
   } finally { await s.close(); }
 });
 
@@ -82,5 +84,20 @@ test('AR5.5 finalize after a paused run reports unpause and a model call', async
     assert.equal(done.success, 'false');
     assert.equal(readRun(s).stop_report.resume, 'unpause');
     assert.equal(readRun(s).stop_report.modelCall, true);
+    assert.equal(readRun(s).stop_report.where, 'pre-model');
+    assert.ok(readRun(s).stop_report.evidence.includes('stop.json'));
+  } finally { await s.close(); }
+});
+
+test('FR-57 finalize survives a stop report that cannot be built', async () => {
+  const s = await session(freshState());
+  try {
+    await s.route();
+    writeFileSync(join(s.dir, 'run.json'), JSON.stringify({ disposition: 'deferred', deferred_reason: 'PAUSED' }));
+    writeFileSync(join(s.dir, 'stop.json'), JSON.stringify({ reason: 5 }));
+    const done = await finalize(s);
+    assert.equal(done.success, 'false');
+    assert.match(done.stderr, /finalize: stop report not written/);
+    assert.equal(readRun(s).stop_report, undefined);
   } finally { await s.close(); }
 });
