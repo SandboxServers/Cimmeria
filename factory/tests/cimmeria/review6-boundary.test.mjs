@@ -52,8 +52,33 @@ test('AR6.7 a direct cmdRun in mode off spawns no model', () => {
   assertRefusedBeforeModel(directRun());
 });
 
-test('AR6.8 a direct cmdRun with FACTORY_PAUSED=1 spawns no model', () => {
+test('AR6.8 a direct cmdRun with FACTORY_PAUSED=1 in mode off spawns no model (mode off decides)', () => {
   assertRefusedBeforeModel(directRun({ FACTORY_PAUSED: '1' }));
+});
+
+test('AR6.8b spawnModel refuses a granted key while paused, then the grant is used up', () => {
+  const prev = setModelExecutor(null);
+  const saved = process.env.CLAUDE_BIN;
+  const dir = mkdtempSync(join(tmpdir(), 'review6-paused-'));
+  const bin = join(dir, 'claude');
+  const marker = join(dir, 'marker');
+  writeFileSync(bin, `#!/bin/sh\ntouch "${marker}"\nexit 99\n`);
+  chmodSync(bin, 0o755);
+  try {
+    const key = modelKey('code-reviewer', SUBJECT(93));
+    process.env.CLAUDE_BIN = bin;
+    grantModelRun(key);
+    const paused = spawnModel(key, [], {}, { ...TRIAGE(), paused: true });
+    assert.equal(paused.refused.code, 'PAUSED');
+    assert.equal(existsSync(marker), false, 'the claude stub must not run while paused');
+    const after = spawnModel(key, [], {}, TRIAGE());
+    assert.equal(after.refused.code, 'UNAUTHORIZED_APPROVAL', 'a refusal uses the grant up too');
+    assert.equal(existsSync(marker), false, 'the claude stub must not run without a grant');
+  } finally {
+    if (saved === undefined) delete process.env.CLAUDE_BIN;
+    else process.env.CLAUDE_BIN = saved;
+    setModelExecutor(prev);
+  }
 });
 
 test('AR6.9 modelRefusal refuses off, unknown, paused and ungranted', () => {

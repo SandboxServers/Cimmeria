@@ -51,7 +51,7 @@ export function setModelExecutor(fn) {
 export function spawnModel(key, args, opts, policy = loadPolicy()) {
   if (testExecutor) return testExecutor(key, args, opts, launch);
   const refused = modelRefusal(key, policy);
-  if (refused) return { error: new PolicyRejection(refused), refused };
   granted.delete(key);
+  if (refused) return { error: new PolicyRejection(refused), refused };
   return launch(args, opts);
 }

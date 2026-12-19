@@ -208,7 +208,7 @@ export async function cmdRepublish(a) {
       } catch (werr) { console.error(`failure not recorded: ${werr.message}`); }
       throw new Refused(permissionDenied(e.message) ? 'permission_denied' : 'publication_failed', sanitize(e.message));
     }
-    if (sha === null) throw new Refused('publication_failed', `the ${DOCS_BRANCH} branch was not pushed: a docs pull request is open or could not be read; nothing was published`);
+    if (sha === null) throw new Refused('publication_failed', `the ${DOCS_BRANCH} branch was not pushed: the push gate or the docs pull request check refused it; nothing was published`);
   }
   if (agent === 'docs-keeper') {
     // The read before the push is not the last word: a docs pull request opened since then is adopted, not duplicated.

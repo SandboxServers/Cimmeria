@@ -170,7 +170,7 @@
     "factory/commands/republish.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "ef9064a24270916e1c4924048e3ea50e1c171272f69aa6c91caa29ae2c4bd75f",
-      "dest": "ef9064a24270916e1c4924048e3ea50e1c171272f69aa6c91caa29ae2c4bd75f"
+      "dest": "13509d482d0581054d8666f8d08afcda42fd854d2168088e9e912adfe5a068f1"
     },
     "factory/commands/route-context.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
