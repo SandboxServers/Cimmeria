@@ -60,10 +60,14 @@ export function seedApproval(subject, read) {
   seeded.set(subject, read);
 }
 
+// The completing claim PATCHes in flight (C29, D-FR42): claim comment id (a string) to the lease's expiry (ms), set by sendCompleting.
+const completing = new Map();
+
 /**
  * liveCheck: the guard's `live` hook (C5a, C10) for one subject. The pause variable is read before every call, so a
  * pause stops the very next write; the approval is read once, on the first call or snapshot(), and reused (C18).
  * snapshot() returns the issue that read found, or null for a non-issue subject or an unreadable one.
+ * The completing claim PATCH is refused when its lease has run out (C29): a local clock check, no extra read.
  */
 export function liveCheck(gh, subject, policy) {
   let pending = seeded.has(subject) ? Promise.resolve(seeded.get(subject)) : null;
@@ -75,6 +79,11 @@ export function liveCheck(gh, subject, policy) {
   const check = async (write = null) => {
     const paused = await pauseVerdict(gh);
     if (paused) return paused;
+    // C29 (D-FR42): the armed completing PATCH is refused once its claim's lease has run out, after the last read.
+    if (ownClaimWrite(subject, write?.op, write?.path) && completing.has(String(subject.claim.id))
+      && !(completing.get(String(subject.claim.id)) > now())) {
+      return reject('DUPLICATE_EVENT', 'execution claim expired before completion');
+    }
     const read = approval();
     return read ? approvalVerdict(subject, policy, await read, write) : null;
   };
@@ -138,12 +147,14 @@ const ownOf = (comments, subject, policy, agent) => (comments
  * terminalCheck (C28, FR-50, D-FR32): the check before the completing claim PATCH. An own claim at or past its expiry
  * is refused with no read; otherwise the approval is read fresh (not memoised) and checked with no write. Returns the
  * rejection, or null. The pause is not read here: the guard reads it before the PATCH, as for every write. Fails closed
- * when the claim has no readable expiry.
+ * when the claim has no readable expiry. The lease is checked again after the approval read, on the clock now (C29).
  */
 export async function terminalCheck(gh, subject, policy, own, at = now()) {
   if (!(Date.parse(own?.exp) > at)) return reject('DUPLICATE_EVENT', 'execution claim expired before completion');
   if (subject?.type !== 'issue') return null;
-  return approvalVerdict(subject, policy, await approvalRead(gh, subject, policy), null);
+  const read = await approvalRead(gh, subject, policy);
+  if (!(Date.parse(own?.exp) > now())) return reject('DUPLICATE_EVENT', 'execution claim expired before completion');
+  return approvalVerdict(subject, policy, read, null);
 }
 
 /** completionGate: terminalCheck for publishEffects. A refusal throws a PolicyRejection that stops at completion (C28). */
@@ -161,7 +172,14 @@ async function sendCompleting(gh, conv, { subject, policy, own }, exec) {
   const first = await exec(gh, conv.send);
   if (conv.terminal === null) return first;
   await completionGate(gh, subject, policy, own);
-  return [...(first ?? []), ...((await exec(gh, [conv.terminal])) ?? [])];
+  // C29: arm the live hook for this claim's PATCH only; it is disarmed once the send settles, whatever it returned.
+  const key = String(subject.claim.id);
+  completing.set(key, Date.parse(own?.exp));
+  try {
+    return [...(first ?? []), ...((await exec(gh, [conv.terminal])) ?? [])];
+  } finally {
+    completing.delete(key);
+  }
 }
 
 /**
