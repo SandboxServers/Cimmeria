@@ -60,7 +60,7 @@ test('AR6.18 runGate refuses issue number 0, a non-triage role, a missing genera
   assert.deepEqual(unknown, { reason: 'deferred: MODE_OFF unknown mode bogus', rejected: 'MODE_OFF' });
 });
 
-test('AR6.18 a pilot run refuses a role that its capabilities do not name and a role policy denies', async () => {
+test('AR6.23 a pilot run refuses a role that its capabilities do not name and a role policy denies', async () => {
   // policy.json leaves pilot disabled (mode off), so the pilot policy is the triage policy with its mode set to pilot.
   const policy = { ...loadPolicy({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT }), mode: 'pilot' };
   const unnamed = await runGate({ offline: false, gh: deadGh, subject: liveSubject(), agent: 'no-such-role', policy });

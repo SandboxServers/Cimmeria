@@ -69,7 +69,7 @@ test('AR6.6 route with no pause variable wakes nothing', async () => {
   }
 });
 
-test('AR6.7 runTrace on a fixture with no pause variable is PAUSED; the test seed restores its own refusal', async () => {
+test('AR6.21 runTrace on a fixture with no pause variable is PAUSED; the test seed restores its own refusal', async () => {
   const raw = JSON.parse(readFileSync(new URL('../fixtures/cimmeria/rejections/not_opted_in.json', import.meta.url), 'utf8'));
   const unseeded = await runTrace(structuredClone(raw));
   assert.deepEqual(unseeded.steps.find((s) => s.rejection)?.rejection, PAUSED_MISSING);
@@ -78,7 +78,7 @@ test('AR6.7 runTrace on a fixture with no pause variable is PAUSED; the test see
   assert.equal(seeded.steps.find((s) => s.rejection)?.rejection.code, 'NOT_OPTED_IN');
 });
 
-test('AR6.8 the test seed never overrides a stated variable or an exempt fixture', () => {
+test('AR6.22 the test seed never overrides a stated variable or an exempt fixture', () => {
   assert.deepEqual(seedUnpaused({ state: { variables: { FACTORY_PAUSED: '1' } } }, 'publish/x').state.variables, { FACTORY_PAUSED: '1' });
   assert.deepEqual(seedUnpaused({ state: { variables: {} } }, 'publish/x').state.variables, {});
   assert.equal(Object.hasOwn(seedUnpaused({ state: {} }, 'rejections/paused').state, 'variables'), false);
