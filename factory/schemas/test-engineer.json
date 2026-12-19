@@ -1,0 +1,5 @@
+{"type":"object","additionalProperties":false,"required":["committed","summary_markdown","tests_added"],
+ "properties":{
+  "committed":{"type":"boolean"},
+  "summary_markdown":{"type":"string","maxLength":10000},
+  "tests_added":{"type":"array","maxItems":50,"items":{"type":"string","maxLength":200}}}}

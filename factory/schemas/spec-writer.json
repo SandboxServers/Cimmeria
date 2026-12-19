@@ -1,0 +1,5 @@
+{"type":"object","additionalProperties":false,"required":["kind","brief_markdown","open_questions"],
+ "properties":{
+  "kind":{"type":"string","enum":["systems","content","story","bug","chore"]},
+  "brief_markdown":{"type":"string","maxLength":20000},
+  "open_questions":{"type":"array","maxItems":10,"items":{"type":"string","maxLength":500}}}}

@@ -1,0 +1,6 @@
+{"type":"object","additionalProperties":false,"required":["findings"],
+ "properties":{
+  "findings":{"type":"array","maxItems":25,"items":{"type":"object","additionalProperties":false,"required":["title","body_markdown","kind","severity"],
+    "properties":{"title":{"type":"string","maxLength":120},"body_markdown":{"type":"string","maxLength":8000},
+      "kind":{"type":"string","enum":["systems","content","story","bug","chore"]},
+      "severity":{"type":"string","enum":["low","medium","high","critical"]}}}}}}

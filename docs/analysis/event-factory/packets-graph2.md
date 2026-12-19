@@ -2,6 +2,8 @@
 
 > **Type:** Reference · **Audience:** The orchestrator, packet-coders and packet-reviewers of this campaign · **Updated:** 2026-12-12
 > **Companions:** [Ledger](README.md), [wave 1 and the contract](work-packets.md), [amendments](amendments.md), [wave G1 and contract GC2](packets-graph1.md), [work graph](work-graph.md), [wave G3](packets-graph3.md)
+>
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
 
 These packets are work-graph WG-07 to WG-12, renumbered and re-sliced ([README § Mapping](README.md#mapping-from-the-design-notes)). Rulings R1, R3, R10, R13, R16 and section A1 of [amendments.md](amendments.md) are part of every spec here. GC2 (the graph client) is in [packets-graph1.md](packets-graph1.md#contract-excerpt-gc2-gh_graphpy-ef-45).
 

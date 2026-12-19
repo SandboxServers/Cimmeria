@@ -1,0 +1,57 @@
+{
+  "batch": "FR-12",
+  "imported": true,
+  "libs": [
+    "scorecard-gh",
+    "finalize",
+    "report-files",
+    "review-wiring"
+  ],
+  "tests": [
+    "finalize",
+    "report-files",
+    "scorecard-gh"
+  ],
+  "schemas": [],
+  "fixtures": [],
+  "hand": [],
+  "overrides": {},
+  "hashes": {
+    "factory/lib/finalize.mjs": {
+      "source": "6510bec521ec23c96193d74424f240f6db5517c0e84a91498ffd01edace9cd4b",
+      "dest": "6510bec521ec23c96193d74424f240f6db5517c0e84a91498ffd01edace9cd4b",
+      "base": "6510bec521ec23c96193d74424f240f6db5517c0e84a91498ffd01edace9cd4b"
+    },
+    "factory/lib/report-files.mjs": {
+      "source": "577c1de39ed10034a56e4b46dd80b08f2d5b3e3c4f073e406271b1816384f06d",
+      "dest": "498597e2612de5c5a4a138001aabbfbdc84922f85f9a1fc02d27d943cf63e8b8",
+      "base": "498597e2612de5c5a4a138001aabbfbdc84922f85f9a1fc02d27d943cf63e8b8"
+    },
+    "factory/lib/review-wiring.mjs": {
+      "source": "a092aae7b3ac30313ab78ec12feaa5ca7354657390852728df700c81924840b7",
+      "dest": "de21e6964fd4716b5ece7c867d1be11e849c2b14be5110f98eaba26a60e71997",
+      "base": "de21e6964fd4716b5ece7c867d1be11e849c2b14be5110f98eaba26a60e71997"
+    },
+    "factory/lib/scorecard-gh.mjs": {
+      "source": "5587bc7084e2fe52ed67705224469bec220af65ead6076a068a6bd8f52312588",
+      "dest": "28e06572e7bfacee79046b7db8ae35220521e0e388edd93e0b6d62821760834b",
+      "base": "28e06572e7bfacee79046b7db8ae35220521e0e388edd93e0b6d62821760834b"
+    },
+    "factory/tests/finalize.test.mjs": {
+      "source": "51e781590dbc6b428ae563ff199b2f1e1f23dc85e02e8992e96f0f0e8e87bfb2",
+      "dest": "4e29f544b29772606739345fdc114ae410406f872b7000d6c47b4b6ddea2350f",
+      "base": "4e29f544b29772606739345fdc114ae410406f872b7000d6c47b4b6ddea2350f"
+    },
+    "factory/tests/report-files.test.mjs": {
+      "source": "adacdf7b62407b9ea7e326ba684300ced80c19607cef4590d2ea5f7dcc282242",
+      "dest": "e5d129ef6c088afe25d7e72013f91bf0e74c638b053593c4676905cc0462dc51",
+      "base": "e5d129ef6c088afe25d7e72013f91bf0e74c638b053593c4676905cc0462dc51"
+    },
+    "factory/tests/scorecard-gh.test.mjs": {
+      "source": "dfb2a03fc456d72e6694ca936b2727a0d9c7efeebfdc7eab4b1a55668d771c21",
+      "dest": "462471663d113abb2e5b42b9093753cfd61777e45ba11449c2985b896f393d14",
+      "base": "462471663d113abb2e5b42b9093753cfd61777e45ba11449c2985b896f393d14"
+    }
+  },
+  "exports": {}
+}

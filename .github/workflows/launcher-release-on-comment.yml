@@ -27,6 +27,7 @@ jobs:
     if: |
       github.event.issue.pull_request != null
       && startsWith(github.event.comment.body, '/release-launcher')
+      && github.event.comment.user.type != 'Bot' && !contains(github.event.comment.body, '<!-- cimmeria-factory:')
     runs-on: ubuntu-latest
     permissions:
       issues: write

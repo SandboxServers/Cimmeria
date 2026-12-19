@@ -1,0 +1,213 @@
+{
+  "batch": "FR-19",
+  "imported": true,
+  "libs": [],
+  "tests": [
+    "factory",
+    "amendments",
+    "work-package",
+    "run-queued",
+    "escape",
+    "infra",
+    "ready-job-isolation"
+  ],
+  "schemas": [],
+  "fixtures": [
+    "amend-85"
+  ],
+  "hand": [],
+  "overrides": {
+    "factory/tests/factory.test.mjs": {
+      "skip": [
+        {
+          "test": "roster, schemas, prompts and agent files agree",
+          "why": "R3: reads plugins/cimmeria-factory/agents"
+        },
+        {
+          "test": "pull_request: subject carries autofix for an authorized author and noAutofix for the opt-out label",
+          "why": "L1: autofixUsers reads only FACTORY_AUTOFIX_USERS, no FACTORY_REVIEWERS fallback"
+        },
+        {
+          "test": "autofix is on by default for authorized authors and off with factory:no-autofix",
+          "why": "L1: autofixUsers reads only FACTORY_AUTOFIX_USERS, no FACTORY_REVIEWERS fallback"
+        }
+      ],
+      "replace": [
+        {
+          "from": "const loadSchema = (agent) => JSON.parse(readFileSync(join(ROOT, `factory/schemas/${agent}.json`), 'utf8'));\n",
+          "to": "",
+          "why": "Move loadSchema from the body to the header, after the config import; perfReport is its only user"
+        },
+        {
+          "from": "import { MAX_HOPS, MAX_FIX_ROUNDS, LABELS, factoryBotLogin } from '../lib/config.mjs';",
+          "to": "import { MAX_HOPS, MAX_FIX_ROUNDS, LABELS, factoryBotLogin } from '../lib/config.mjs';\nconst loadSchema = (agent) => JSON.parse(readFileSync(join(ROOT, `factory/schemas/${agent}.json`), 'utf8'));",
+          "why": "Move loadSchema from the body to the header, after the config import; perfReport is its only user"
+        },
+        {
+          "from": "SandboxServers/skid-patrol-2219",
+          "to": "o/r",
+          "why": "donor repo name; FR-24 rule (d) bans skid-patrol under factory/"
+        },
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ],
+      "split": [
+        {
+          "dest": "factory/tests/factory-1.test.mjs",
+          "first": "hop markers round-trip and the latest marker wins"
+        },
+        {
+          "dest": "factory/tests/factory-2.test.mjs",
+          "first": "perfReport writes the routine result without a model"
+        },
+        {
+          "dest": "factory/tests/factory-3.test.mjs",
+          "first": "only Unreal or GPU work runs on the Windows box; pure code stays hosted"
+        }
+      ]
+    },
+    "factory/tests/amendments.test.mjs": {
+      "skip": [
+        {
+          "test": "SkidPatrol.Factory.Workflow.IssueCommentIsSafe: the comment trigger is new comments only, and no run step interpolates comment text",
+          "why": "R3: reads .github/workflows/factory.yml"
+        },
+        {
+          "test": "SkidPatrol.Factory.Docs.Describe: the factory docs and CLAUDE.md say how amendments work",
+          "why": "R3: reads docs/factory.md"
+        }
+      ],
+      "replace": [
+        {
+          "from": "import { pinsRecord } from '../lib/recorded.mjs';\n",
+          "to": "",
+          "why": "Move the mid-file import at donor line 854 to the header, so both split parts load it"
+        },
+        {
+          "from": "import { LABELS } from '../lib/config.mjs';",
+          "to": "import { LABELS } from '../lib/config.mjs';\nimport { pinsRecord } from '../lib/recorded.mjs';",
+          "why": "Move the mid-file import at donor line 854 to the header, so both split parts load it"
+        },
+        {
+          "from": "const briefBody = '## Design brief\\n\\nGoal: intercept.\\n';\n",
+          "to": "",
+          "why": "Move briefBody from the body to the header, so both split parts load it (the amendments-2 cases use it)"
+        },
+        {
+          "from": "const acc = (id, body) => ({ id, author: '",
+          "to": "// moved to the header: const acc = (id, body) => ({ id, author: '",
+          "why": "Move acc from the body to the header, so both split parts load it (the amendments-2 cases use it)"
+        },
+        {
+          "from": "const planBody = '## Module plan\\n\\nSkidMovement.\\n';\n",
+          "to": "",
+          "why": "Move planBody from the body to the header, so both split parts load it (the amendments-2 cases use it)"
+        },
+        {
+          "from": "const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');",
+          "to": "const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');\nconst briefBody = '## Design brief\\n\\nGoal: intercept.\\n';\nconst planBody = '## Module plan\\n\\nSkidMovement.\\n';\nconst acc = (id, body) => ({ id, author: 'fixture-maintainer', body, sha256: sha256(body), text: body });",
+          "why": "Move briefBody, planBody and acc from the body to the header, so both split parts load them (the amendments-2 cases use them)"
+        }
+      ],
+      "split": [
+        {
+          "dest": "factory/tests/amendments-1.test.mjs",
+          "first": "SkidPatrol.Factory.Amend.LiveAuthority.Accepted: an owner shown as NONE is accepted when the live permission is admin"
+        },
+        {
+          "dest": "factory/tests/amendments-2.test.mjs",
+          "first": "SkidPatrol.Factory.Amend.Supersede.Parse.Header: only the header block (first line and lines to the first blank) names a target"
+        }
+      ]
+    },
+    "factory/tests/ready-job-isolation.test.mjs": {
+      "skip": [
+        {
+          "test": "the apply job stays keyed on the agent and does not cancel, so no apply in a burst is dropped",
+          "why": "R3: reads .github/workflows/factory.yml"
+        },
+        {
+          "test": "the ready job waits for apply so it reads the statuses and comments apply wrote",
+          "why": "R3: reads .github/workflows/factory.yml"
+        }
+      ],
+      "replace": [
+        {
+          "from": "const wf = readFileSync(new URL('../.github/workflows/factory.yml', import.meta.url), 'utf8');",
+          "to": "const wf = '';",
+          "why": "R3: reads .github/workflows/factory.yml; a module-level read fails the whole file"
+        }
+      ]
+    },
+    "factory/tests/infra.test.mjs": {
+      "replace": [
+        {
+          "from": "${root}/skid-patrol-2219/checkout",
+          "to": "${root}/repo-2219/checkout",
+          "why": "donor repo name; FR-24 rule (d) bans skid-patrol under factory/"
+        }
+      ]
+    }
+  },
+  "hashes": {
+    "factory/tests/amendments-1.test.mjs": {
+      "source": "552aa7109956803f4c32d29b1909ca7001fa7e0f2ed32359238d6cb9b74479b2",
+      "dest": "7389f5f324b303838a619d9ff9f9a1de47cb4e9f641ae2b04fbe5d2841ab2d3e",
+      "base": "7389f5f324b303838a619d9ff9f9a1de47cb4e9f641ae2b04fbe5d2841ab2d3e"
+    },
+    "factory/tests/amendments-2.test.mjs": {
+      "source": "552aa7109956803f4c32d29b1909ca7001fa7e0f2ed32359238d6cb9b74479b2",
+      "dest": "eeebdbf491732cdd7f9153dab3daa7abf12b4e3ed61b5c1b088083ee81289754",
+      "base": "eeebdbf491732cdd7f9153dab3daa7abf12b4e3ed61b5c1b088083ee81289754"
+    },
+    "factory/tests/escape.test.mjs": {
+      "source": "f6b85417120d8c90aaca98549f3bd0adc82b1da8e69cd9b2395b86e9f3899735",
+      "dest": "f1b5cadca133316aae0e6b650f818522a9b78822c5880266dc054dd58c333e4f",
+      "base": "f1b5cadca133316aae0e6b650f818522a9b78822c5880266dc054dd58c333e4f"
+    },
+    "factory/tests/factory-1.test.mjs": {
+      "source": "5bba514c1cc68b86b890370d5247065378838df7d2688ed31110c82222c762e7",
+      "dest": "3377b882648a81a473a15680a039520225fa8ecf0629f13f9b5fe8d4d24562ab",
+      "base": "3377b882648a81a473a15680a039520225fa8ecf0629f13f9b5fe8d4d24562ab"
+    },
+    "factory/tests/factory-2.test.mjs": {
+      "source": "5bba514c1cc68b86b890370d5247065378838df7d2688ed31110c82222c762e7",
+      "dest": "b499ef9dd58b0fae96b0df40043e69029c2134c43576f7434f4b40b0e91bd7fc",
+      "base": "b499ef9dd58b0fae96b0df40043e69029c2134c43576f7434f4b40b0e91bd7fc"
+    },
+    "factory/tests/factory-3.test.mjs": {
+      "source": "5bba514c1cc68b86b890370d5247065378838df7d2688ed31110c82222c762e7",
+      "dest": "52a879af80c801a8b8271f775388a55698fa1675f409f3a574ea93155291699f",
+      "base": "52a879af80c801a8b8271f775388a55698fa1675f409f3a574ea93155291699f"
+    },
+    "factory/tests/fixtures/amend-85/issue-context.json": {
+      "source": "584e25a3770c194ffce59217738cdeeca019b7150f08cf53b0a18fa52f147622",
+      "dest": "dbfca1b4dff09f53a1453a7feb614c1bba1578583cf164ddf52516233b313c0b",
+      "base": "dbfca1b4dff09f53a1453a7feb614c1bba1578583cf164ddf52516233b313c0b"
+    },
+    "factory/tests/infra.test.mjs": {
+      "source": "e74c7890274c8500219f7aa3622921ad7f961f0d1b1aad4cbd99486a7dc427aa",
+      "dest": "cde93f9b6e112b5f9da2ac0d66c6af89e6d1e657c9c52d5c027d3f952157e587",
+      "base": "cde93f9b6e112b5f9da2ac0d66c6af89e6d1e657c9c52d5c027d3f952157e587"
+    },
+    "factory/tests/ready-job-isolation.test.mjs": {
+      "source": "a0444d995a2f79f56914c2f940405117b1d60e11d4deb6950fe9ae81773caf87",
+      "dest": "1540e0236f8ce9a728591a54d2c3e1b336a6fd0aa127ef9df8fc66b4f61bb1d2",
+      "base": "1540e0236f8ce9a728591a54d2c3e1b336a6fd0aa127ef9df8fc66b4f61bb1d2"
+    },
+    "factory/tests/run-queued.test.mjs": {
+      "source": "e3962e38c3112f08a074fdb2187aca143ecd3d5c64a277add1f895e036cde9a2",
+      "dest": "42b51d7db01319071bf6115e527140d7d662e6d63bf27e9031aa261793945d47",
+      "base": "42b51d7db01319071bf6115e527140d7d662e6d63bf27e9031aa261793945d47"
+    },
+    "factory/tests/work-package.test.mjs": {
+      "source": "1d5ed1482ffbb6c6ca03c9338bb27eaacab7ba78a3ec57426b9cf300cf702546",
+      "dest": "f1d1a8a9ae7107faaaf70be862cd2480e0ae21e4922e1f5595feb09e7ade437e",
+      "base": "f1d1a8a9ae7107faaaf70be862cd2480e0ae21e4922e1f5595feb09e7ade437e"
+    }
+  },
+  "exports": {}
+}

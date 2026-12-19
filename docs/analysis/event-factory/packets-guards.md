@@ -2,6 +2,8 @@
 
 > **Type:** Reference · **Audience:** The orchestrator, packet-coders and packet-reviewers of this campaign · **Updated:** 2026-12-12
 > **Companions:** [Ledger](README.md), [wave 1 and the contract](work-packets.md), [wave 1L](packets-wave1L.md), [wave 2](packets-wave2.md), [amendments](amendments.md), [loop safety](loop-safety.md)
+>
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
 
 These packets are loop-safety LS-06, LS-07, LS-09, LS-08 and LS-10, renumbered. They implement [loop-safety § 6 and § 8](loop-safety.md#6-runtime-defences). Rulings R8, R9, R13, R19 and R20 in [amendments.md](amendments.md) are part of every spec here. R20 (D-EF39, [A15](amendments.md#a15-d-ef39-factory-heads-never-reach-the-colo-runners)) is already written into EF-40, EF-41 and EF-42 below: factory heads never run on the colo runners, so there is no colo job cap; one colo job in a factory-caused run trips.
 

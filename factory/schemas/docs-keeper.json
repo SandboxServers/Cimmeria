@@ -1,0 +1,15 @@
+{"type":"object","additionalProperties":false,"required":["status","branch","title","body_markdown","watermark_from","watermark_to","first_run","code_prs","fixes","open_questions"],
+ "properties":{
+  "status":{"type":"string","enum":["ready","blocked"]},
+  "branch":{"type":"string","maxLength":120,"description":"Always factory/docs."},
+  "title":{"type":"string","maxLength":120},
+  "body_markdown":{"type":"string","maxLength":20000},
+  "watermark_from":{"type":"string","pattern":"^([0-9a-f]{40})?$","description":"The watermark before this run: a full SHA, or empty when there was none."},
+  "watermark_to":{"type":"string","pattern":"^[0-9a-f]{40}$","description":"The main SHA this run documented up to. docs/.docs-watermark must hold exactly this value."},
+  "first_run":{"type":"boolean","description":"True when there was no usable watermark and the diff started from a recent merge instead."},
+  "code_prs":{"type":"integer","minimum":0,"description":"Code pull requests merged since the watermark that this run covered."},
+  "fixes":{"type":"array","maxItems":50,"items":{"type":"object","additionalProperties":false,"required":["path","summary","caused_by_pr"],"properties":{
+    "path":{"type":"string","maxLength":300,"description":"The docs file changed."},
+    "summary":{"type":"string","maxLength":300},
+    "caused_by_pr":{"type":["integer","null"],"minimum":1,"description":"The merged pull request that made this doc stale, or null."}}}},
+  "open_questions":{"type":"array","maxItems":20,"items":{"type":"string","maxLength":500}}}}

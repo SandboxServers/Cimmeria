@@ -2,6 +2,8 @@
 
 > **Status:** written 2026-12-12; engine re-ruled the same day. The owner's final ruling: agent stages run as **gh aw workflows with `engine: claude` on GitHub-hosted runners**, with the subscription token stored as the `ANTHROPIC_API_KEY` secret and sent as `Authorization: Bearer` through the AWF API proxy (Option D, [gh-aw-claude-swap.md](gh-aw-claude-swap.md) option 1). This replaces the earlier plain-Actions `claude -p` ruling (Option B). Lab and RE work runs in a separate research tier on the owner's workstation. The full ruling is in [§ Owner rulings](#owner-rulings-2026-12-12-final). No code, workflows or labels exist yet. P0 and P1 are planned as a campaign in this folder: [README.md](README.md), [work-packets.md](work-packets.md), [RESUME.md](RESUME.md). The decisions still open, each with the default the campaign proceeds with, are in [§ 6.2](#62-open-decisions-blockeddecision).
 > **Inputs:** gh-aw-factory v0.1.6 (gh-aw v1.4.8) and the gh-aw-demo-web repo that it drives, both read from local copies, plus the gh-aw and Claude Code docs as of 2026-12. Cimmeria's own [senpai-review.yml](../../../.github/workflows/senpai-review.yml), [tools/ci-runners/README.md](../../../tools/ci-runners/README.md), [triage-labels.md](../../agents/triage-labels.md) and [development-workflow.md](../../agents/development-workflow.md).
+>
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
 
 ## Summary and recommendation
 

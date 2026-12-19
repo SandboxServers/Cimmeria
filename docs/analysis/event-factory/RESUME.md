@@ -2,8 +2,10 @@
 
 > **Type:** Reference · **Audience:** The orchestrator resuming this campaign · **Updated:** 2026-12-12
 > **Companions:** [Ledger](README.md), [amendments](amendments.md), [loop safety](loop-safety.md), [work graph](work-graph.md)
+>
+> **Historical (2026-12-16):** the Python event factory was retired by [factory-replacement](../factory-replacement/README.md). Kept as a record; nothing is dispatched from here.
 
-**State (2026-12-12, wave 1 boundary):** wave 1 (EF-01..07) is `ship` after wave review pass 2, tip on branch `ef-w1` (branch names are `ef-w1`, `ef-w1l`, `ef-NN`, not `ef/w1`); the wave 1 PR is next, then retire the `ef-01..07` worktrees on merge. Wave 1L: EF-35, 36, 37, 69 are merged into `ef-w1l`; EF-38 and EF-39 wait until wave 1 is on `main` (they need `tools/factory`), then rebuild `ef-38`/`ef-39` from `ef-w1l` after merging `main`. Earlier: merge pass done. Loop safety (LS-01..10) and the work graph (WG-01..17, U0..U2) are folded in as EF-35..68 and EF-U3..U5 (mapping in README); D-EF39 added EF-69. 12 waves, 62 live packets, 6 owner runs, close-out EF-20. EF-14..19 Superseded. The ledger files are untracked in the main checkout; `ops` commits them onto `ef-w1` first.
+**State:** Superseded by factory-replacement
 
 **Waves:** 1 (EF-01..07) → 1L (35, 36, 37, 69, 38, 39) → 2G (08, 40..42) → 2 (10, 11, 13, 09, 43, 12) → 3 (21..26) → 4 (27, 44, 29, 30, 28, 31) → 5 (32..34) → G2b. Branch: 1L → G1 (45..50) → G2a (51..55) → G2b (56..59) → G3a (60..64) → G3b (65..68). One PR per wave from its integration branch; merge orders in each packet file.
 

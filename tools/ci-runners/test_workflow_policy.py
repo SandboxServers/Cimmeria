@@ -143,6 +143,55 @@ class WorkflowPolicy(unittest.TestCase):
         # Revert proof (CI-11): without this output a roster-input PR never reaches the contracts job.
         self.assertEqual(changes["outputs"]["contracts"], "${{ steps.filter.outputs.contracts }}")
 
+    def test_factory_job_is_hosted_and_gating(self):
+        # Revert proof (FR-38): removing "factory" from gate.needs makes the failing-factory
+        # case below exit 0, and this test fails.
+        import os
+        from unittest.mock import patch
+        jobs = workflow("test.yml")["jobs"]
+        self.assertFalse((ROOT / ".github/workflows/factory-tests.yml").exists())
+        factory = jobs["factory"]
+        self.assertEqual(factory["name"], "factory tests")
+        self.assertEqual(factory["needs"], "changes")
+        self.assertEqual(factory["if"], "needs.changes.outputs.factory == 'true'")
+        self.assertEqual(factory["runs-on"], "ubuntu-latest")
+        self.assertEqual(factory["permissions"], {"contents": "read"})
+        checkout = next(s for s in factory["steps"] if s.get("uses", "").startswith("actions/checkout@"))
+        self.assertIs(checkout["with"]["persist-credentials"], False)
+        setup = next(s for s in factory["steps"] if s.get("uses", "").startswith("actions/setup-node@"))
+        self.assertEqual(setup["with"]["node-version-file"], ".nvmrc")
+        self.assertIn("npm run test:factory", commands(factory))
+        self.assertEqual(jobs["changes"]["outputs"]["factory"], "${{ steps.filter.outputs.factory }}")
+        for job in ["gate", "nightly-report"]:
+            self.assertIn("factory", jobs[job]["needs"])
+        gate = jobs["gate"]["steps"][0]["run"]
+        code = gate.split("<<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
+        for result, expected in [("failure", 1), ("cancelled", 1), ("success", 0), ("skipped", 0)]:
+            needs = {job: {"result": "success"} for job in jobs["gate"]["needs"]}
+            needs["factory"]["result"] = result
+            with patch.dict(os.environ, NEEDS=json.dumps(needs)), contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaises(SystemExit) as exit_status:
+                    exec(compile(code, "workflow-gate", "exec"), {})
+            self.assertEqual(exit_status.exception.code, expected)
+
+    def test_gate_rejects_skipped_factory_when_required(self):
+        # Revert proof (FR-38.2): without the classifier rule in the gate script, the
+        # factory=true case below exits 0 and this test fails.
+        import os
+        from unittest.mock import patch
+        jobs = workflow("test.yml")["jobs"]
+        gate = jobs["gate"]["steps"][0]["run"]
+        code = gate.split("<<'PY'\n", 1)[1].rsplit("\nPY", 1)[0]
+        for flag, expected in [("true", 1), ("false", 0)]:
+            with self.subTest(factory=flag):
+                needs = {job: {"result": "success"} for job in jobs["gate"]["needs"]}
+                needs["changes"]["outputs"] = {"factory": flag}
+                needs["factory"]["result"] = "skipped"
+                with patch.dict(os.environ, NEEDS=json.dumps(needs)), contextlib.redirect_stdout(io.StringIO()):
+                    with self.assertRaises(SystemExit) as exit_status:
+                        exec(compile(code, "workflow-gate", "exec"), {})
+                self.assertEqual(exit_status.exception.code, expected)
+
     def test_ci_workflow_stays_under_the_hard_cap(self):
         self.assertLess(len((ROOT / ".github/workflows/test.yml").read_text().splitlines()), 700)
 

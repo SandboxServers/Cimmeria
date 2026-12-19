@@ -1,0 +1,24 @@
+{
+  "trackingIssue": 50,
+  "tracking": null,
+  "issues": [
+    {
+      "number": 12,
+      "state": "open",
+      "labels": ["spec:approved", "kind:systems"],
+      "bot": false,
+      "member": true,
+      "fork": false,
+      "texts": ["Approved by a human. Brief and plan are in the issue."],
+      "comments": [],
+      "approvedAt": "2026-06-01T10:00:00Z",
+      "approvedBot": false,
+      "hasBrief": true,
+      "hasPlan": true
+    }
+  ],
+  "prs": [],
+  "runs": [],
+  "applyFailures": [],
+  "milestone": null
+}

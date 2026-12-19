@@ -1,0 +1,153 @@
+{
+  "batch": "FR-11",
+  "imported": true,
+  "libs": [
+    "merge-only-gh",
+    "ready",
+    "verify-gh",
+    "evidence",
+    "evidence-gh"
+  ],
+  "tests": [
+    "ready-dedupe",
+    "factory-blocker-ready",
+    "merge-only",
+    "dependency",
+    "review-threads"
+  ],
+  "schemas": [],
+  "fixtures": [],
+  "hand": [],
+  "overrides": {
+    "factory/tests/ready-dedupe.test.mjs": {
+      "skip": [
+        {
+          "test": "the ready job is keyed on the PR number, not the agent, and never cancels in progress",
+          "why": "R3: reads .github/workflows/factory.yml"
+        }
+      ],
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ],
+      "local": [
+        "L9"
+      ],
+      "localWhy": {
+        "L9": "fake comments are the factory bot's, so env names FACTORY_BOT_LOGIN (FR-36)"
+      }
+    },
+    "factory/tests/review-threads.test.mjs": {
+      "replace": [
+        {
+          "from": "import(\"../factory/lib/github.mjs\")",
+          "to": "import(\"../lib/github.mjs\")",
+          "why": "T3 rewrites single-quoted imports only; this one is double-quoted"
+        },
+        {
+          "from": "join(ROOT, 'factory', 'cli.mjs'), 'apply',",
+          "to": "'--import', new URL('./setup.mjs', import.meta.url).href, join(ROOT, 'factory', 'cli.mjs'), 'apply',",
+          "why": "CLI: preload setup.mjs so the spawned CLI is network-free"
+        }
+      ]
+    },
+    "factory/lib/ready.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ],
+      "local": [
+        "L7"
+      ],
+      "localWhy": {
+        "L7": "bot-authored markers only; readiness needs path evidence (FR-36)"
+      }
+    },
+    "factory/tests/dependency.test.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
+    },
+    "factory/tests/factory-blocker-ready.test.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
+    },
+    "factory/tests/merge-only.test.mjs": {
+      "replace": [
+        {
+          "from": "Factory CI",
+          "to": "ci",
+          "why": "FR-37: Cimmeria's CI workflow is ci (test.yml), not the donor's Factory CI"
+        }
+      ]
+    }
+  },
+  "hashes": {
+    "factory/lib/evidence-gh.mjs": {
+      "source": "5bfbbac3aa7142a2403e1e8df1c0b042cabc67b44c521fe9274b9f6fe508a474",
+      "dest": "5bfbbac3aa7142a2403e1e8df1c0b042cabc67b44c521fe9274b9f6fe508a474",
+      "base": "5bfbbac3aa7142a2403e1e8df1c0b042cabc67b44c521fe9274b9f6fe508a474"
+    },
+    "factory/lib/evidence.mjs": {
+      "source": "b25d0d2886081ce9d5606e9c3b2cd5a2965faaec794aaf0dc601a83df866fac9",
+      "dest": "b25d0d2886081ce9d5606e9c3b2cd5a2965faaec794aaf0dc601a83df866fac9",
+      "base": "b25d0d2886081ce9d5606e9c3b2cd5a2965faaec794aaf0dc601a83df866fac9"
+    },
+    "factory/lib/merge-only-gh.mjs": {
+      "source": "d1e24fdf50b73b8c3c509fbeab04e870bc22728e4a4cba334eeb2e63c3a459bc",
+      "dest": "d73852a67f177d5a183aa4f28ba6784f3cb066fdfeddfb1a81b1511547483ad3",
+      "base": "d73852a67f177d5a183aa4f28ba6784f3cb066fdfeddfb1a81b1511547483ad3"
+    },
+    "factory/lib/ready.mjs": {
+      "source": "97ab88fa15d49004e5cb33b4ab834295a4124ca16a4e0324a4a26222e229214a",
+      "dest": "2aa123652c8c94433f54d69be8eb0faf83b2b26631ff6d5d752bba97a5ab9abd",
+      "base": "dc2bc5de7c961f5bc679b6727e2fe405355948798b6e28d84995c40d969ef05d"
+    },
+    "factory/lib/verify-gh.mjs": {
+      "source": "5088663b6801f7b4ce2e6ae53a358de48ccf98e6d09c5bddf973bfa4fe3c868a",
+      "dest": "5088663b6801f7b4ce2e6ae53a358de48ccf98e6d09c5bddf973bfa4fe3c868a",
+      "base": "5088663b6801f7b4ce2e6ae53a358de48ccf98e6d09c5bddf973bfa4fe3c868a"
+    },
+    "factory/tests/dependency.test.mjs": {
+      "source": "bb022650084d919cbf126d699f706e0fcd0a67e80ce991dec852270122f27fdd",
+      "dest": "02a387a0bb03c6e08a179f6b6b013f0d1eddf2229b47f8a997d09b433622d7f2",
+      "base": "02a387a0bb03c6e08a179f6b6b013f0d1eddf2229b47f8a997d09b433622d7f2"
+    },
+    "factory/tests/factory-blocker-ready.test.mjs": {
+      "source": "ed3e60153796a48e72499537553b22528040aa4cda0c85016951cfd0857d82eb",
+      "dest": "4770cb69cae46c1b7f7adac55e26bd2c3b46ca26e7978c22f5e06f1e40445fe3",
+      "base": "4770cb69cae46c1b7f7adac55e26bd2c3b46ca26e7978c22f5e06f1e40445fe3"
+    },
+    "factory/tests/merge-only.test.mjs": {
+      "source": "d22c0d990629671928f7be76a4e39deb64452c48bebf135dd8f304ed36ad2f96",
+      "dest": "d86e26157c46c922e02e24d4d90ae89c26af58527a6f3ca9e8ede5567dc3756f",
+      "base": "d86e26157c46c922e02e24d4d90ae89c26af58527a6f3ca9e8ede5567dc3756f"
+    },
+    "factory/tests/ready-dedupe.test.mjs": {
+      "source": "50674a341dd799c20cc6887b13404253024eb882c3c62c6b2f0221f1fbe5090f",
+      "dest": "86b56b2f3f8054d65183f76cd8f069ea23ca0b30b834750f7a08856f56bd5fc5",
+      "base": "ce01cfd334f6c5cf728441174fa09620cb231fa4404404ac826d211e5a3f656f"
+    },
+    "factory/tests/review-threads.test.mjs": {
+      "source": "e83b0ae020ab1eecb8c56f9f54e3a3e94eb508d8a18cb6a13ba5bd9e506d6b8d",
+      "dest": "1ce19d036466799ca7fe6d23126abd1ffd0f28fba3a1f684f0a7cd1c02381872",
+      "base": "1ce19d036466799ca7fe6d23126abd1ffd0f28fba3a1f684f0a7cd1c02381872"
+    }
+  },
+  "exports": {}
+}

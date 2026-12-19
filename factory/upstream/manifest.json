@@ -1,0 +1,237 @@
+{
+  "donor": {
+    "repo": "SandboxServers/skid-patrol-2219",
+    "sha": "7979a4e6c2a24cd5428da8cf5432efb86d8fa724"
+  },
+  "transforms": {
+    "T1": "skid-patrol-factory, skid-factory and skid_factory become cimmeria-factory / cimmeria_factory (all files)",
+    "T2": "SKID_ environment variable prefix becomes CIM_ (libs and tests)",
+    "T3": "tests: re-root paths for factory/tests/ (../factory/ -> ../, URL and fileURLToPath roots gain a level, fixture paths gain factory/)",
+    "T4": "tests: a manifest skip rewrites test(name, to test(name, { skip: why },; the name must match exactly once",
+    "T5": "exact string replacements from a manifest replace entry; an absent from-text is an error",
+    "T6": "tests: split a file at column-0 test( lines into numbered parts that share the header",
+    "T7": "a word whose lowercase sha256 is in loginHashes becomes fixture-maintainer, so real logins stay out of git"
+  },
+  "localChanges": {
+    "L1": "config.mjs: factoryBotLogin returns env.FACTORY_BOT_LOGIN || null; autofixUsers reads only FACTORY_AUTOFIX_USERS (no FACTORY_REVIEWERS fallback); INCREMENTAL_REVIEW_ENABLED = false; CI_WORKFLOW_NAME = 'ci' and Cimmeria's REVIEW_BOUNDARY_PATHS globs (FR-37)",
+    "L2": "effects.mjs split: donor lines 1-99 move to effects-common.mjs and effects.mjs re-exports them",
+    "L3": "cli.mjs split into commands/; the four capture-* commands are dropped",
+    "L4": "policy wiring in commands/shared.mjs, the route-decision gate in commands/route.mjs, the cli.mjs entry (FR-22), and in commands/run.mjs and commands/apply.mjs the capability stop before any spawn, no GitHub token to the model process, the pre-model pause and approval rechecks (shadow included), the claim ownership check, preserved-result recovery and the claim:false stop (FR-33.3, FR-33.4, FR-33.5, FR-40, FR-41.2, FR-42, W5c ruling 1), the request notice that counts REST and GraphQL requests and names the token variable (FR-45), the run gate that refuses an offline run outside mode off and a claim-less or non-owning triage run before the model (FR-46), and a triage publication that needs its own live claim, where a completed generation writes nothing (FR-47); a deferred stop publishes nothing and a stop notice has its own effect key (FR-49); publication records partial progress when the completion check refuses (FR-50); finalize in commands/record.mjs publishes nothing outside pilot and reports a deferred run as disposition deferred (D-FR38)",
+    "L6": "lib/github.mjs: exact API origin before credentials, no gh token fallback, no redirects, uploads off (FR-32)",
+    "L7": "lib/ready.mjs: announce and fresh-claim markers count only when the factory bot wrote them; readiness needs path evidence (FR-36)",
+    "L9": "tests/ready-dedupe.test.mjs: the fake comments are the factory bot's, so announceIfReady's env names FACTORY_BOT_LOGIN (FR-36, L7)",
+    "L8": "user-facing prose names Cimmeria's ci workflow in files that carry another local change (lib/effects.mjs FR-37, commands/route.mjs FR-42)",
+    "L10": "tests/checkpoint-resume-run.test.mjs: runImplementer grants the test capability profile and fails on a capability stop instead of swallowing it (FR-43, D-FR36)",
+    "L11": "every halt or blocker label the factory adds says why and how to resume: the gate-violation halt in commands/route.mjs and the stop notice in lib/effects.mjs (FR-61)",
+    "L12": "commands/run.mjs: the model is spawned only through cimmeria/executor.mjs, which refuses in mode off, while paused, or without a run-gate grant (FR-67, review 6 F01)",
+    "L13": "commands/branch.mjs: pushBundle refuses unless the mode is pilot, nothing is paused and push is not a denied command (FR-68, review 6 F01)"
+  },
+  "loginHashes": [
+    "56d3a60cba422c20d4780883a41ca4fe764b025bed38cfd94ad18cd2341a4e7f"
+  ],
+  "cimmeriaOwned": [
+    "factory/cimmeria/**",
+    "factory/upstream/**",
+    "factory/tests/cimmeria/**",
+    "factory/tests/fixtures/cimmeria/**",
+    "factory/tests/setup.mjs",
+    "factory/tests/upstream.test.mjs",
+    "factory/README.md",
+    "factory/commands/trace.mjs"
+  ],
+  "batches": [
+    "FR-07",
+    "FR-08",
+    "FR-09",
+    "FR-10",
+    "FR-11",
+    "FR-12",
+    "FR-13",
+    "FR-14",
+    "FR-15",
+    "FR-19",
+    "FR-20",
+    "FR-21"
+  ],
+  "dropped": [
+    {
+      "source": "factory/lib/capture.mjs",
+      "why": "Unreal capture pipeline; Cimmeria has no Unreal build"
+    },
+    {
+      "source": "factory/lib/png.mjs",
+      "why": "PNG decoding for capture comparison only"
+    },
+    {
+      "source": "factory/cli.mjs#L1822-1862",
+      "why": "the capture-check, capture-manifest-check, capture-compare and capture-calibrate commands"
+    },
+    {
+      "source": "factory/capture/",
+      "why": "Skid course capture request"
+    },
+    {
+      "source": "factory/milestone.json",
+      "why": "Skid milestone gate"
+    },
+    {
+      "source": "factory/perf-budget.json",
+      "why": "Skid frame-time budget"
+    },
+    {
+      "source": "tests/capture.test.mjs",
+      "why": "Skid-only test (capture, course, perf, runner or lore coverage)"
+    },
+    {
+      "source": "tests/capture-hook.test.mjs",
+      "why": "Skid-only test (capture, course, perf, runner or lore coverage)"
+    },
+    {
+      "source": "tests/capture-map-path.test.mjs",
+      "why": "Skid-only test (capture, course, perf, runner or lore coverage)"
+    },
+    {
+      "source": "tests/course-map.test.mjs",
+      "why": "Skid-only test (capture, course, perf, runner or lore coverage)"
+    },
+    {
+      "source": "tests/e1m01-story.test.mjs",
+      "why": "Skid-only test (capture, course, perf, runner or lore coverage)"
+    },
+    {
+      "source": "tests/harness.test.mjs",
+      "why": "Skid-only test (capture, course, perf, runner or lore coverage)"
+    },
+    {
+      "source": "tests/lore-sync.test.mjs",
+      "why": "Skid-only test (capture, course, perf, runner or lore coverage)"
+    },
+    {
+      "source": "tests/perf-frames.test.mjs",
+      "why": "Skid-only test (capture, course, perf, runner or lore coverage)"
+    },
+    {
+      "source": "tests/mcp-port.test.mjs",
+      "why": "Skid-only test (capture, course, perf, runner or lore coverage)"
+    },
+    {
+      "source": "tests/register-runner.test.mjs",
+      "why": "Skid-only test (capture, course, perf, runner or lore coverage)"
+    },
+    {
+      "source": "tests/register-reconcile-task.test.mjs",
+      "why": "Skid-only test (capture, course, perf, runner or lore coverage)"
+    },
+    {
+      "source": "tests/module-boundary.test.mjs",
+      "why": "Skid-only test (capture, course, perf, runner or lore coverage)"
+    }
+  ],
+  "deferred": [
+    {
+      "source": "plugins/skid-factory/**",
+      "release": "R2",
+      "why": "Claude plugin agents and skills; ported in release R2"
+    },
+    {
+      "source": ".github/workflows/factory.yml",
+      "release": "R3",
+      "why": "live workflow; factory stays off until R3"
+    },
+    {
+      "source": ".github/workflows/factory-ci.yml",
+      "release": "R3",
+      "why": "live workflow; factory stays off until R3"
+    },
+    {
+      "source": ".github/workflows/factory-reconcile.yml",
+      "release": "R3",
+      "why": "live workflow; factory stays off until R3"
+    },
+    {
+      "source": "factory/setup-app.mjs",
+      "release": "R3",
+      "why": "live-mode tooling"
+    },
+    {
+      "source": "factory/check-subcommands.mjs",
+      "release": "R3",
+      "why": "live-mode tooling"
+    },
+    {
+      "source": "factory/reconcile-cadence.mjs",
+      "release": "R3",
+      "why": "live-mode tooling"
+    },
+    {
+      "source": "factory/reconcile-watchdog.mjs",
+      "release": "R3",
+      "why": "live-mode tooling"
+    },
+    {
+      "source": "factory/tasks/docs-keeper.md",
+      "release": "R3",
+      "why": "docs-keeper task text"
+    },
+    {
+      "source": "tests/agent-turn-budget.test.mjs",
+      "release": "R3",
+      "why": "reads the donor workflows or docs, which are not imported yet"
+    },
+    {
+      "source": "tests/dispatch-types.test.mjs",
+      "release": "R3",
+      "why": "reads the donor workflows or docs, which are not imported yet"
+    },
+    {
+      "source": "tests/finalize-guard.test.mjs",
+      "release": "R3",
+      "why": "reads the donor workflows or docs, which are not imported yet"
+    },
+    {
+      "source": "tests/finalize-workflow.test.mjs",
+      "release": "R3",
+      "why": "reads the donor workflows or docs, which are not imported yet"
+    },
+    {
+      "source": "tests/republish-preflight.test.mjs",
+      "release": "R3",
+      "why": "reads the donor workflows or docs, which are not imported yet"
+    },
+    {
+      "source": "tests/republish-workflow.test.mjs",
+      "release": "R3",
+      "why": "reads the donor workflows or docs, which are not imported yet"
+    },
+    {
+      "source": "tests/gitattributes-eol.test.mjs",
+      "release": "R3",
+      "why": "reads the donor workflows or docs, which are not imported yet"
+    },
+    {
+      "source": "tests/workflow-subcommands.test.mjs",
+      "release": "R3",
+      "why": "reads the donor workflows or docs, which are not imported yet"
+    },
+    {
+      "source": "tests/check-subcommands-script.test.mjs",
+      "release": "R3",
+      "why": "reads the donor workflows or docs, which are not imported yet"
+    },
+    {
+      "source": "tests/checkpoint-resolve-workflow.test.mjs",
+      "release": "R3",
+      "why": "reads the donor workflows or docs, which are not imported yet"
+    },
+    {
+      "source": "tests/docs-checkpoints-section.test.mjs",
+      "release": "R3",
+      "why": "reads the donor workflows or docs, which are not imported yet"
+    },
+    {
+      "source": "tests/docs-keeper.test.mjs",
+      "release": "R3",
+      "why": "reads the donor workflows or docs, which are not imported yet"
+    }
+  ]
+}
