@@ -1,9 +1,9 @@
 # factory-replacement: wave 7 (review-5 pass: the lease recheck, transient classes, stop reports, reassessment)
 
 > **Type:** Reference · **Audience:** packet-coder, packet-reviewer, documentation-writer · **Updated:** 2026-12-19
-> **Companions:** [ledger](README.md), [review-5 ruling](worknotes/astra-review-5.md), [wave 6 packets and the review-3 rules](packets-w6.md), [review-4 ruling](worknotes/astra-review-4.md), [sign-off](worknotes/signoff.md)
+> **Companions:** [ledger](README.md), [review-5 ruling](worknotes/astra-review-5.md), [wave 7 extension FR-60 to FR-66](packets-w7-borrow.md), [gh-aw borrow ruling](worknotes/gh-aw-borrow-ruling.md), [wave 6 packets and the review-3 rules](packets-w6.md), [review-4 ruling](worknotes/astra-review-4.md), [sign-off](worknotes/signoff.md)
 
-Wave 7 answers the [fifth review](worknotes/astra-review-5.md) of `fr-main` at `28f255592`. Like wave 6 it is offline only: every packet works against the fake GitHub or a loopback server. No packet pushes, opens a PR, runs a workflow or changes a GitHub setting. The factory stays off, and pilot stays disabled. Decisions D-FR42 to D-FR46 are in the ruling note; this file inlines what each packet needs.
+Wave 7 answers the [fifth review](worknotes/astra-review-5.md) of `fr-main` at `28f255592`. Like wave 6 it is offline only: every packet works against the fake GitHub or a loopback server. No packet pushes, opens a PR, runs a workflow or changes a GitHub setting. The factory stays off, and pilot stays disabled. Decisions D-FR42 to D-FR46 are in the ruling note; this file inlines what each packet needs. The [gh-aw borrow ruling](worknotes/gh-aw-borrow-ruling.md) amends FR-54 to FR-59 here (marked "Borrow") and adds FR-60 to FR-66 in [packets-w7-borrow.md](packets-w7-borrow.md); FR-53 is unchanged.
 
 ## Waves, merge order and review gates
 
@@ -12,22 +12,23 @@ All packets merge no-ff into `factory-replacement/fr-main` through `ops` (`merge
 | Wave | Packets | Order |
 |---|---|---|
 | 7a (1) | FR-53 | Alone. It is the only wave 7 packet that the R1 PR waits for (D-FR44) |
-| 7b (3) | FR-54, FR-56, FR-55 | FR-54 and FR-56 in parallel (merge FR-54 first), then FR-55 |
-| 7c (3) | FR-57, FR-58, FR-59 | FR-57, then FR-58, then FR-59 |
+| 7b (6) | FR-54, FR-56, FR-60, FR-64, FR-55, FR-62 | FR-54, FR-56, FR-60 and FR-64 in parallel (merge in that order), then FR-55 and FR-62 in parallel (merge FR-55 first) |
+| 7c (7) | FR-57, FR-63, FR-65, FR-66, FR-61, FR-58, FR-59 | FR-57, FR-63, FR-65 and FR-66 in parallel (merge in that order), then FR-61, then FR-58, then FR-59 |
 
 **Why this order.**
 
 - FR-53 is a correctness fix in `pipeline.mjs`, so nothing waits behind it.
-- FR-54 (`transient.mjs`) and FR-56 (`reassess.mjs`) are new files that share nothing.
-- FR-55 imports FR-54. FR-57 imports FR-55 and changes `commands/record.mjs`, which is donor-derived (an L4 edit), so `manifest.json` and `FR-15.json` change only in FR-57.
-- FR-58 indexes every `AR5.*` name, so it comes after the last test packet.
+- FR-54 (`transient.mjs`), FR-56 (`reassess.mjs`), FR-60 (a new test file), FR-64 (`agent-env.mjs`) and FR-65 (`remedies.mjs`) share no file. FR-63 is a new test file.
+- FR-55 and FR-62 import FR-54. FR-66 imports FR-55. FR-57 imports FR-55 and changes `commands/record.mjs`, which is donor-derived (an L4 edit), so `FR-15.json` changes in FR-57.
+- FR-61 changes `commands/route.mjs` and `lib/effects.mjs` (L11), so it writes `FR-15.json`, `FR-09.json` and `manifest.json`: it runs alone, after FR-57.
+- FR-58 indexes every `AR5.*` name, so it comes after the last test packet (FR-61).
 - FR-59 documents the merged result.
 
 **Review gates.**
 
 1. A packet loop (campaign-packet skill § 4) runs as soon as each coder returns `done`. Wave 7a is one packet, so it has no wave loop.
-2. A wave review of 7b runs on the integrated `fr-main` tip. It looks hardest at the class names FR-55 takes from FR-54, and at whether `success` and `modelCall` mean the same thing in FR-55 and FR-56.
-3. A wave review of 7c runs on the integrated tip. Then the campaign review (review-5 scope: everything wave 7 merged, checked against [astra-review-5.md](worknotes/astra-review-5.md)) runs before the owner reads the PR body.
+2. A wave review of 7b runs on the integrated `fr-main` tip. It looks hardest at the class names FR-55 and FR-62 take from FR-54, at `written` and `release` meaning the same thing in FR-54, FR-55 and FR-62, and at whether `success`, `modelCall` and `automatic` mean the same thing in FR-55 and FR-56.
+3. A wave review of 7c runs on the integrated tip. It looks hardest at the L4 and L11 records, the C38 scan window, and the FR-66 digest. Then the campaign review (review-5 scope: everything wave 7 merged, checked against [astra-review-5.md](worknotes/astra-review-5.md)) runs before the owner reads the PR body.
 
 **D-FR44, shipping early.** If the owner decides D-FR15 and D-FR24 while wave 7b or 7c is still open, the R1 PR ships from the first `fr-main` tip that contains FR-53. The orchestrator then dispatches a `documentation-writer` for FR-59 step 1 alone (`pr-body.md`), and the rest of wave 7 continues on a new integration branch cut from the shipped tip.
 
@@ -83,11 +84,14 @@ These add to the contracts in [work-packets.md](work-packets.md) and [packets-w6
 ```js
 // factory/cimmeria/transient.mjs (new; pure)
 export const TRANSIENT_CLASSES = Object.freeze(['github_unavailable', 'github_rate_limited', 'claude_unavailable',
-  'subscription_exhausted', 'checkout_failed', 'dependency_install_failed', 'artifact_transfer_failed', 'unknown']);
+  'subscription_exhausted', 'claude_auth_expired', 'checkout_failed', 'dependency_install_failed',
+  'artifact_transfer_failed', 'unknown']);
 export const MAX_TRANSIENT_ATTEMPTS = 3;
 export const BACKOFF_SECONDS = Object.freeze([60, 300]);
 export function classifyFailure({ text = '', status = null, phase = null } = {}) // -> one TRANSIENT_CLASSES value
-export function transientDecision({ cls, attempt = 1 }) // -> { cls, action, attempt, maxAttempts, retryAfterSeconds, modelCalls: 0 }
+export function mayHaveWritten({ writes = null, publication = null } = {}) // -> boolean
+export function transientDecision({ cls, attempt = 1, written = true })
+// -> { cls, action, attempt, maxAttempts, retryAfterSeconds, release, modelCalls: 0 }
 ```
 
 `phase` is one of `github`, `model`, `checkout`, `install`, `artifact`, or null. `classifyFailure` takes the first row that matches:
@@ -95,22 +99,27 @@ export function transientDecision({ cls, attempt = 1 }) // -> { cls, action, att
 | # | Phase | Signature (case-insensitive) | Class |
 |---|---|---|---|
 | 1 | any | `isRateLimit({ message: text })` from `pause.mjs`, or `status === 429` | `github_rate_limited` |
-| 2 | `model` | `/usage limit\|limit reached\|quota\|credit balance\|subscription/` | `subscription_exhausted` |
-| 3 | `model` | `/overloaded\|\b529\b\|api error: 5\d\d\|service unavailable\|ECONNRESET\|ETIMEDOUT\|EAI_AGAIN/` | `claude_unavailable` |
-| 4 | `github` or null | `/-> (500\|502\|503\|504):/`, or `status` 500 to 504, or `/ECONNRESET\|ETIMEDOUT\|EAI_AGAIN\|socket hang up/` | `github_unavailable` |
-| 5 | `checkout` | `/unable to access\|could not read from remote\|early EOF\|RPC failed\|ECONNRESET\|ETIMEDOUT/` | `checkout_failed` |
-| 6 | `install` | `/ECONNRESET\|ETIMEDOUT\|EAI_AGAIN\|ERR_SOCKET_TIMEOUT\|npm ERR! network\|503 Service Unavailable/` | `dependency_install_failed` |
-| 7 | `artifact` | `/ECONNRESET\|ETIMEDOUT\|unable to (upload\|download) artifact\|-> 5\d\d:/` | `artifact_transfer_failed` |
-| 8 | any | anything else, including empty text | `unknown` |
+| 2 | `model` | `/not logged in\|please run \/login\|login (has )?expired\|oauth token (has )?expired\|invalid api key\|authentication_error/` | `claude_auth_expired` |
+| 3 | `model` | `/usage limit\|limit reached\|quota\|credit balance\|subscription/` | `subscription_exhausted` |
+| 4 | `model` | `/overloaded\|\b529\b\|api error: 5\d\d\|service unavailable\|ECONNRESET\|ETIMEDOUT\|EAI_AGAIN/` | `claude_unavailable` |
+| 5 | `github` or null | `/-> (500\|502\|503\|504):/`, or `status` 500 to 504, or `/ECONNRESET\|ETIMEDOUT\|EAI_AGAIN\|socket hang up/` | `github_unavailable` |
+| 6 | `checkout` | `/unable to access\|could not read from remote\|early EOF\|RPC failed\|ECONNRESET\|ETIMEDOUT/` | `checkout_failed` |
+| 7 | `install` | `/ECONNRESET\|ETIMEDOUT\|EAI_AGAIN\|ERR_SOCKET_TIMEOUT\|npm ERR! network\|503 Service Unavailable/` | `dependency_install_failed` |
+| 8 | `artifact` | `/ECONNRESET\|ETIMEDOUT\|unable to (upload\|download) artifact\|-> 5\d\d:/` | `artifact_transfer_failed` |
+| 9 | any | anything else, including empty text | `unknown` |
 
-Rows 2 and 3 are provisional until R2 (D-FR45, E-R2-7). Keep the regexes in one exported `SIGNATURES` array so the R2 correction is a data change.
+Rows 2 to 4 are provisional until R2 (D-FR45, E-R2-7). Keep the regexes in one exported `SIGNATURES` array so the R2 correction is a data change. Row 2 comes before row 3 so an expired login is never read as a usage limit (Borrow).
+
+**`mayHaveWritten`** (Borrow) is the write gate's input. It returns true when both arguments are null (nothing known: assume a write), when `writes` is a non-empty array (the guard's write log), or when `publication` is set and `publication.sent !== 0` (the D-FR32 record). Otherwise it returns false.
 
 `transientDecision` throws `TypeError` when `cls` is not in `TRANSIENT_CLASSES` or `attempt` is not an integer of 1 or more. Otherwise, with `maxAttempts: 3` and `modelCalls: 0` in every result:
 
 - **`github_unavailable`, `claude_unavailable`:** below 3 attempts, `retry` with `BACKOFF_SECONDS[attempt - 1]`; at 3 or more, `hold`.
 - **`checkout_failed`, `dependency_install_failed`, `artifact_transfer_failed`:** below 3 attempts, `retry` with the same backoff; at 3 or more, `human`.
-- **`github_rate_limited`, `subscription_exhausted`:** `hold` at any attempt, `retryAfterSeconds: null`.
+- **`github_rate_limited`, `subscription_exhausted`, `claude_auth_expired`:** `hold` at any attempt, `retryAfterSeconds: null`.
 - **`unknown`:** `human`, `retryAfterSeconds: null`.
+- **Write gate (Borrow):** a `retry` becomes `human` with `retryAfterSeconds: null` unless `written === false`. The default is `true`, so a caller that knows nothing never retries.
+- **`release` (Borrow):** for `hold`, `'time'` when `cls` is `github_rate_limited` and `'human'` for every other class; null for `retry` and `human`. A `'human'` hold is released only by a newer command from a person (C34, E-R3-9), never by a timer.
 
 ### C31. The stop report (FR-55, D-FR46)
 
@@ -137,7 +146,7 @@ The first matching rule wins:
    - `API budget exhausted` gives `wait`, with `automatic.by = transientDecision({ cls: 'github_rate_limited' })`.
    - `already completed` gives `none`.
    - `expired` or `lost to` gives `recover`.
-   - `claim unreadable:` gives a lookup on `classifyFailure({ text: <rest>, phase: 'github' })` and `transientDecision`: action `retry` gives `retry`, `hold` gives `wait`, `human` gives `human`.
+   - `claim unreadable:` gives a lookup on `classifyFailure({ text: <rest>, phase: 'github' })` and `transientDecision({ cls, written })`: action `retry` gives `retry`, `hold` gives `wait` when `release` is `'time'` and `human` when it is `'human'`, `human` gives `human`.
    - `STALE_APPROVAL`, `UNAUTHORIZED_APPROVAL` or `NOT_OPTED_IN` gives `reapprove`.
    - Anything else (no execution claim, not found, does not match, `is withheld`, offline run refused) gives `human`.
 2. **Stopped at completion** (`publication?.stoppedAt === 'completion'`). `where` is `completion`. `expired before completion` gives `recover`, `PAUSED` gives `unpause`, `unreadable` gives `wait`, and anything else gives `reapprove`.
@@ -156,8 +165,10 @@ The first matching rule wins:
    | `validation_failed` | `result` | `human` |
    | `publication_failed` | `publication` | `recover` |
    | `permission_denied` | `publication` | `human` |
-   | `infrastructure_failed` | `pre-model` | `transient` ? the action (`retry`, or `hold` gives `wait`, or `human`) : `human` |
+   | `infrastructure_failed` | `pre-model` | `transient` ? the action of `transientDecision({ ...transient, written })` (`retry`; or `hold` gives `wait` when `release` is `'time'`, `human` when `'human'`; or `human`) : `human` |
    | null (unknown) | `finalize` | `human` |
+
+**`written` (Borrow).** Every `transientDecision` call in `stopReport` passes `written`: `false` when `where` is `pre-model` (no model call and no publication have run yet), otherwise `mayHaveWritten({ publication })`. So a failure after a possible write never retries automatically. The guard's write log (`writes`) is not a `stopReport` input in R1; wiring it is E-R3-9.
 
 The other fields:
 
@@ -174,7 +185,7 @@ The other fields:
 // factory/cimmeria/reassess.mjs (new)
 export const REASSESS_REQUESTS = Object.freeze(['continue', 'reapprove', 'rebase', 'verify', 'regenerate']);
 export const REASSESS_ACTIONS = Object.freeze(['nothing', 'wait', 'unpause', 'reapprove', 'republish', 'rerun', 'unsupported']);
-export function reassess(facts, request = null) // pure -> { action, why, modelCall, until }
+export function reassess(facts, request = null) // pure -> { action, why, modelCall, until, automatic }
 export async function reassessFacts(gh, { subject, policy, agent, hasResult = false, at = now() })
 // -> { paused, approval, state, owner, ownerExp, hasResult }
 ```
@@ -194,6 +205,8 @@ export async function reassessFacts(gh, { subject, policy, agent, hasResult = fa
 | 9 | `Interrupted` and no result, or `Approved` | `rerun` | true |
 
 `republish` names a decision only. Running it is a pilot or R3 path (E-R2-4 receipts, E-R3-9).
+
+**`automatic` (Borrow)** is true only for `nothing` and `wait`. Every other action needs a person, including `rerun`: an `Interrupted` run with no result may have dispatched work that is still running, so it is never rerun automatically (the "dispatch uncertain" state of E-R3-2).
 
 `reassessFacts` makes 5 reads and no write:
 
@@ -259,8 +272,9 @@ In `cmdFinalize` (`factory/commands/record.mjs`):
 **Files:** new `factory/cimmeria/transient.mjs` (about 70 lines), new `factory/tests/cimmeria/review5-transient.test.mjs`. Nothing else.
 
 1. **Tests first.** In `review5-transient.test.mjs` (unit; import the module):
-   - `AR5.2 each signature row classifies one sample`: one table-driven test with one sample per C30 row 1-7, plus a row 8 sample. The samples:
+   - `AR5.2 each signature row classifies one sample`: one table-driven test with one sample per C30 row 1-8, plus a row 9 sample. The samples:
      - `'GET /x -> 403: API rate limit exceeded'`, phase github.
+     - `'Not logged in · Please run /login'`, phase model.
      - `'Claude usage limit reached'`, phase model.
      - `'API Error: 529 overloaded'`, phase model.
      - `'POST /x -> 502: Bad Gateway'`, phase github.
@@ -270,8 +284,11 @@ In `cmdFinalize` (`factory/commands/record.mjs`):
      - `'segmentation fault'`, phase model, which is `unknown`.
    - `AR5.2 a model-phase network error is a Claude outage, not a GitHub one`: `ECONNRESET` with phase `model` is `claude_unavailable`; with phase `github` it is `github_unavailable`.
    - `AR5.2 subscription exhaustion wins over an outage signature`: text containing both `usage limit` and `overloaded`, phase model, is `subscription_exhausted`.
-   - `AR5.2 retryable classes retry twice, then hold or go to a human`: for every retryable class, check attempts 1, 2 and 3. Attempt 1 retries after 60 seconds and attempt 2 after 300. Attempt 3 is `hold` for the two outage classes and `human` for the three runner classes.
-   - `AR5.2 rate limits and exhausted subscriptions hold with no retry`: attempts 1 and 5.
+   - `AR5.2 retryable classes retry twice, then hold or go to a human`: for every retryable class, with `written: false`, check attempts 1, 2 and 3. Attempt 1 retries after 60 seconds and attempt 2 after 300. Attempt 3 is `hold` (with `release: 'human'`) for the two outage classes and `human` for the three runner classes.
+   - `AR5.2 rate limits and exhausted subscriptions hold with no retry`: attempts 1 and 5. `github_rate_limited` has `release: 'time'`; `subscription_exhausted` has `release: 'human'`.
+   - `AR5.2 an expired Claude login holds until a human` (Borrow): `claude_auth_expired` at attempts 1 and 5, with `written: false`, is `hold`, `retryAfterSeconds: null`, `release: 'human'`. Text with both `Not logged in` and `usage limit`, phase model, is `claude_auth_expired`.
+   - `AR5.2 no automatic retry after a possible write` (Borrow): `github_unavailable` at attempt 1 with `written` omitted, and with `written: true`, is `human` with `retryAfterSeconds: null` and `release: null`.
+   - `AR5.2 a write is assumed unless nothing was sent` (Borrow): `mayHaveWritten()` and `mayHaveWritten({})` are true; `{ writes: [] }` is false; `{ writes: [{ op: 'comment' }] }` is true; `{ publication: { sent: 0, stoppedAt: 'write', reason: 'x' } }` is false; `{ publication: { sent: 2, stoppedAt: 'completion', reason: 'x' } }` is true.
    - `AR5.2 unknown goes to a human`.
    - `AR5.2 no decision spends a model call`: every class at attempts 1 to 4 has `modelCalls === 0`.
    - `AR5.2 a bad class or attempt throws`: `'nope'`, `0`, `1.5` and `'2'` all throw.
@@ -280,7 +297,7 @@ In `cmdFinalize` (`factory/commands/record.mjs`):
    Run them; all fail on the missing import. Paste the output.
 2. **Implement** C30 exactly: `SIGNATURES` as an exported frozen array of `{ cls, phases, re }`, so the provisional rows are data. Import `isRateLimit` from `./pause.mjs`.
 3. **Check:** the full suite. `MEASURED` and the goldens are unchanged.
-4. **Revert proof:** reorder the `SIGNATURES` rows so the outage row (3) comes before the subscription row (2). The precedence test fails. Restore the order.
+4. **Revert proofs:** reorder the `SIGNATURES` rows so the outage row (4) comes before the subscription row (3); the precedence test fails. Restore the order. Then drop the write gate (a `retry` stays `retry` whatever `written` is); the possible-write test fails. Restore. Paste both. 12 `AR5.2` tests in all.
 
 **Commit:** `feat(factory): classify transient failures with no model call (FR-54)`
 
@@ -299,6 +316,7 @@ In `cmdFinalize` (`factory/commands/record.mjs`):
    - `AR5.4 a running owner means wait until its lease ends`: `{ state: 'Running', ownerExp: FUTURE }` gives `wait` with `until: FUTURE`. The same holds for `Publishing`.
    - `AR5.4 interrupted work with an accepted result republishes with no model call`.
    - `AR5.4 interrupted work without a result reruns the model`: also `Approved`.
+   - `AR5.4 interrupted work without a result is never rerun automatically (dispatch uncertain)` (Borrow): `{ state: 'Interrupted', hasResult: false }` gives `rerun` with `automatic: false`; `republish`, `unpause` and `reapprove` are `automatic: false`; `nothing` and `wait` are `automatic: true`.
    - **`AR5.4 reassessFacts reads 5 times and writes 0`**:
      1. Copy `retryFake` from `review3-terminal.test.mjs` (lines 111-125). Seed a claim, and take `writes = fake.log.writes.length`.
      2. Wrap the client to count `req` and `paged` calls, as in FR-53's first test, without touching the clock.
@@ -310,7 +328,7 @@ In `cmdFinalize` (`factory/commands/record.mjs`):
    Run; paste the failures.
 2. **Implement** C32. Import `preModelCheck` from `./pipeline.mjs`, and `claimsIn`, `deriveState` and `now` from `./claim.mjs`.
 3. **Check:** the full suite. `MEASURED` and the goldens are unchanged.
-4. **Revert proof:** swap rows 5 and 6 of the table (approval before pause). The pause-first test fails. Restore them.
+4. **Revert proofs:** swap rows 5 and 6 of the table (approval before pause); the pause-first test fails. Restore them. Then make `automatic` true for `rerun`; the dispatch-uncertain test fails. Restore. Paste both. 12 `AR5.4` tests in all.
 
 **Commit:** `feat(factory): decide how to resume stopped triage work, read-only (FR-56)`
 
@@ -328,14 +346,10 @@ In `cmdFinalize` (`factory/commands/record.mjs`):
    - **`AR5.3 a publication stopped at completion is not a success`**:
      - Input: `{ outcome: 'completed', publication: { sent: 1, stoppedAt: 'completion', reason: 'execution claim expired before completion' }, hasResult: true }`.
      - Expect `success: false`, `where: 'completion'`, `resume: 'recover'`, and `evidence` containing `publication: sent 1, stopped at completion`.
-   - **`AR5.3 exhausted fix rounds are never a success`**:
-     - `{ outcome: 'completed', halted: true }` gives `success: false` and `resume: 'human'`.
-     - The same test imports `nextWakes`, or whatever `lib/routes.mjs` exports around line 540. Read it, and name it in the report. It asserts that a round past `MAX_FIX_ROUNDS` gives `roundsExhausted: true` and no wake.
-     - It also asserts that `lib/ready.mjs` refuses a subject labelled `factory:halted`.
-     - Mirror the donor tests `factory/tests/fix-rounds.test.mjs:38` and `factory/tests/factory-3.test.mjs:48`. Reuse their fixtures; do not edit them.
+   - **`AR5.3 exhausted fix rounds are never a success`**: `{ outcome: 'completed', halted: true }` gives `success: false` and `resume: 'human'`. (Borrow: the donor `routes.mjs` and `ready.mjs` asserts moved to FR-60, which pins them with an unavailable review and a failed repair as well.)
    - **`AR5.3 a budget-exhausted checkpoint is not a success`**: `{ outcome: 'blocked', stopReason: 'budget_exhausted: error_max_turns' }` gives `success: false`, `where: 'pre-model'`, `resume: 'human'`.
    - **`AR5.3 an unknown outcome is not a success`**: `'done'`, `''`, `undefined` and `'COMPLETED'` all give `success: false`, `what: 'unknown'`, `resume: 'human'`.
-   - **`AR5.3 deferred reasons map to resume actions`**: one table-driven test over these reasons:
+   - **`AR5.3 deferred reasons map to resume actions`**: one table-driven test; each input is `{ outcome: 'blocked', deferred: reason, stopReason: reason }`, so `where` is `pre-model` and nothing may have been written:
 
      | Reason | Resume |
      |---|---|
@@ -348,9 +362,11 @@ In `cmdFinalize` (`factory/commands/record.mjs`):
      | `deferred: no execution claim` | `human` |
      | `deferred: offline run refused in triage mode` | `human` |
 
+   - **`AR5.3 a claim read that failed after a possible write does not retry`** (Borrow): `{ outcome: 'completed', deferred: 'deferred: claim unreadable: GET /x -> 502: Bad Gateway' }` (no `stopReason`, so `where` is `publication`) gives `resume: 'human'` and `automatic.recovery: false`. The same input with `publication: { sent: 0, stoppedAt: 'write', reason: 'x' }` gives `resume: 'retry'`.
    - **`AR5.3 an infrastructure failure retries only with a transient class`**:
      - `transient: { cls: 'github_unavailable', attempt: 1 }` gives `resume: 'retry'` and `automatic.recovery: true`.
      - With `transient: null` it gives `resume: 'human'` and `automatic.recovery: false`.
+   - **`AR5.3 a held Claude failure waits for a human, not a timer`** (Borrow): `infrastructure_failed` with `transient: { cls: 'subscription_exhausted', attempt: 1 }` gives `resume: 'human'`; with `claude_auth_expired` it gives `human`; with `github_rate_limited` it gives `wait`.
    - **`AR5.3 modelCall follows the resume action and the saved result`**:
      - `agent_failed` gives true.
      - `publication_failed` with `hasResult: true` gives false.
@@ -359,9 +375,9 @@ In `cmdFinalize` (`factory/commands/record.mjs`):
    - **`AR5.3 the why text is sanitized`**: a deferred reason containing `ghp_` followed by 36 letters gives a `why` with `[token]` and without the raw value.
 
    Run; paste the failures.
-2. **Implement** C31. Import `normalizeOutcome`, `describe` and `sanitize` from `../lib/outcome.mjs`, and `classifyFailure` and `transientDecision` from `./transient.mjs`. Keep the rule order as the contract lists it. Rule 1's substring table is one exported frozen array, `DEFERRED_RESUME`, which is tested through `stopReport` only.
+2. **Implement** C31. Import `normalizeOutcome`, `describe` and `sanitize` from `../lib/outcome.mjs`, and `classifyFailure`, `transientDecision` and `mayHaveWritten` from `./transient.mjs`. Keep the rule order as the contract lists it. Rule 1's substring table is one exported frozen array, `DEFERRED_RESUME`, which is tested through `stopReport` only.
 3. **Check:** the full suite. `MEASURED` and the goldens are unchanged.
-4. **Revert proof:** make `success` return `normalizeOutcome(outcome) === 'completed'` (drop the rule check). The deferred-completed test and the stopped-at-completion test fail. Restore.
+4. **Revert proofs:** make `success` return `normalizeOutcome(outcome) === 'completed'` (drop the rule check); the deferred-completed test and the stopped-at-completion test fail. Restore. Then pass `written: true` on every call; the infrastructure-failure test fails. Restore. Paste both. 13 `AR5.3` tests in all.
 
 **Commit:** `feat(factory): a stop report whose success is never an exhausted or deferred run (FR-55)`
 
@@ -392,12 +408,12 @@ In `cmdFinalize` (`factory/commands/record.mjs`):
 
 ## FR-58: The review-5 index and the Windows run at the wave 7 tip
 
-**Host:** windows · **Agent:** packet-coder · **Depends on:** FR-57 (merged) · **Worktree:** `fr-58` · **Branch:** `factory-replacement/FR-58-review5-index` · **Rules:** review-5 rules
+**Host:** windows · **Agent:** packet-coder · **Depends on:** FR-61 (merged; so FR-54 to FR-57 and FR-60 to FR-66 are all in) · **Worktree:** `fr-58` · **Branch:** `factory-replacement/FR-58-review5-index` · **Rules:** review-5 rules
 
 **Files:** new `factory/tests/cimmeria/review5-index.test.mjs`, and `docs/analysis/factory-replacement/worknotes/signoff.md` (CRLF; one new section appended at the end, nothing above it changed).
 
 1. **Index test.** Mirror `review3-index.test.mjs`:
-   - It lists every `AR5.*` test name in this file: 3 for FR-53, 9 for FR-54, 11 for FR-56, 11 for FR-55 and 4 for FR-57, 38 in all.
+   - It lists every `AR5.*` test name in this file and in [packets-w7-borrow.md](packets-w7-borrow.md): 3 for FR-53, 12 for FR-54, 12 for FR-56, 13 for FR-55, 4 for FR-57, 7 for FR-60, 2 for FR-61, 8 for FR-62, 4 for FR-63, 3 for FR-64, 4 for FR-65 and 6 for FR-66, 78 in all.
    - It asserts that each appears exactly once across `factory/tests/cimmeria/review5-*.test.mjs`.
    - It fails on any `AR5.` test declaration that is not in its list.
    - If a fix pass renamed a test, the merged name wins: read the merged files, and list any difference in the report.
@@ -420,7 +436,7 @@ In `cmdFinalize` (`factory/commands/record.mjs`):
 
 ## FR-59: Docs: lease recheck, stop report, reassessment, transient classes
 
-**Host:** windows · **Agent:** documentation-writer · **Depends on:** FR-58 (merged) · **Worktree:** `fr-59` · **Branch:** `factory-replacement/FR-59-docs` · **Size:** about 30k working tokens
+**Host:** windows · **Agent:** documentation-writer · **Depends on:** FR-58 (merged) · **Worktree:** `fr-59` · **Branch:** `factory-replacement/FR-59-docs` · **Size:** about 38k working tokens
 
 **Files:** `docs/architecture/factory.md`, `docs/analysis/factory-replacement/pr-body.md`, `docs/analysis/factory-replacement/README.md`, `docs/analysis/factory-replacement/RESUME.md` (all CRLF), `factory/README.md` (LF). Nothing else.
 
@@ -430,23 +446,32 @@ In `cmdFinalize` (`factory/commands/record.mjs`):
 - Never hand-edit a `<!-- gen:NAME -->` block. Files stay under 700 lines.
 - State only what was tested. Every count comes from `signoff.md` § Wave 7. Write no real login, token or IP; use roles only.
 - No code, no cargo, no push, no PR, no GitHub action. Commit by explicit paths.
-- Do not decide an owner item. D-FR15, D-FR24, D-FR35, D-FR37 and D-FR39 to D-FR41 stay owner-pending.
+- Do not decide an owner item. D-FR15, D-FR24, D-FR35, D-FR37, D-FR39 to D-FR41 and D-FR47 to D-FR49 stay owner-pending.
 
-1. **`pr-body.md`:** Update the tested SHA to the wave 7 tested SHA. Add a wave 7 bullet: "the completing write now rechecks the claim lease after its last read (FR-53); a stop report and a `success` output say whether a run really finished and how to resume (FR-55, FR-57); transient failures and paused work have deterministic, model-free decisions that nothing runs yet (FR-54, FR-56)". Link [astra-review-5.md § Entry conditions](worknotes/astra-review-5.md#entry-conditions) beside the review-4 link.
+1. **`pr-body.md`:** Update the tested SHA to the wave 7 tested SHA. Add a wave 7 bullet: "the completing write now rechecks the claim lease after its last read (FR-53); a stop report and a `success` output say whether a run really finished and how to resume (FR-55, FR-57); transient failures and paused work have deterministic, model-free decisions that nothing runs yet, with no automatic retry after a possible write and Claude limits held until a person acts (FR-54, FR-56, FR-62); every halt or blocker label says how to resume (FR-61); remedies and a status block are ready for a later writer (FR-65, FR-66)". Link [astra-review-5.md § Entry conditions](worknotes/astra-review-5.md#entry-conditions) and [gh-aw-borrow-ruling.md](worknotes/gh-aw-borrow-ruling.md) beside the review-4 link.
 2. **`docs/architecture/factory.md`:** Bump `Updated:`.
-   - **Layout table:** add `transient.mjs`, `stop-report.mjs` and `reassess.mjs`, one line each.
+   - **Layout table:** add `transient.mjs`, `stop-report.mjs`, `reassess.mjs`, `hold.mjs`, `remedies.mjs` and `status-render.mjs`, one line each.
+   - **Local changes list:** add L11 (the halt and stop texts that say how to resume, FR-61) beside L10.
+   - **New section "Gaps: what is not live yet"**, after § What is tested. One bullet each, each with its entry condition or decision linked:
+     - an unknown `FACTORY_MODE` value silently means `off`, with no visible stop (E-R3-1);
+     - no workflow runs the finalize stop report, the status block, a hold or a retry (E-R3-3, E-R3-9);
+     - the completing write has no fencing, and there is no "dispatch uncertain" claim state (E-R3-2);
+     - the Claude failure signatures are provisional (E-R2-7);
+     - the forbidden-credential refusal is a function that no job calls yet (E-R2-2, E-R3-3);
+     - receipts need `run_attempt == 1` and a result newer than its dispatch (E-R2-4, E-R4-3);
+     - no Diagnose stage, no refiling or branch maintenance, and no status-page fetch (D-FR47 to D-FR49, owner-pending).
    - **§ The pipeline, the Publish step:** after "after a local check that the run's own claim has not expired", add "and again after those reads, and once more in the live hook immediately before the completing PATCH (D-FR42). Only fencing closes the window left between that check and the write landing (E-R3-2)."
    - **New subsection "Stopped work" under § Execution claim:**
      - the seven stop-report fields plus `success` (D-FR46);
      - the rule that consumers read `success` or `disposition`, never `outcome` alone (E-R3-10);
      - the reassess table (C32);
-     - the transient classes and retry counts (D-FR45), with "provisional Claude signatures (E-R2-7)";
+     - the transient classes and retry counts (D-FR45, amended by the borrow ruling), with "provisional Claude signatures (E-R2-7)", the write gate and the hold release rules (C34);
      - "nothing in R1 runs a retry, a hold or a recovery (E-R3-9)".
    - **§ What is tested:** add the `review5-*.test.mjs` files and the totals from `signoff.md`.
-   - **§ Activation:** add E-R2-7, E-R3-8, E-R3-9, E-R3-10 and E-R4-4 by id, linked to the ruling.
+   - **§ Activation:** add E-R2-7, E-R3-8, E-R3-9, E-R3-10 and E-R4-4 by id, linked to the ruling, and note that the borrow ruling amends E-R2-2, E-R2-4, E-R3-1 to E-R3-4, E-R3-9, E-R4-3 and E-R4-4.
 3. **`factory/README.md`:** one sentence under the finalize description: "`finalize` also writes `stop_report` to `run.json` and the `success` step output; read `success` before `outcome`." Change nothing else.
 4. **Ledger and `RESUME.md`:**
-   - packet rows FR-53 to FR-58 Integrated, with merge SHAs from the brief;
+   - packet rows FR-53 to FR-58 and FR-60 to FR-66 Integrated, with merge SHAs from the brief;
    - FR-59 "In review";
    - the facts row for the wave 7 tested SHA;
    - `RESUME.md` says "wave 7c review next" and stays at 40 lines or fewer.

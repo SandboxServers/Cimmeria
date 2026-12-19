@@ -73,7 +73,7 @@ Evidence paths are relative to the repository root at `28f255592`.
 
 ## Entry conditions
 
-These add to [astra-review-4.md § Entry conditions](astra-review-4.md#entry-conditions).
+These add to [astra-review-4.md § Entry conditions](astra-review-4.md#entry-conditions). The [gh-aw borrow ruling](gh-aw-borrow-ruling.md#entry-condition-amendments) extends E-R2-2, E-R2-4, E-R3-1 to E-R3-4, E-R3-9, E-R4-3 and E-R4-4.
 
 - **E-R2-7 (new).** FR-54's Claude signatures (`claude_unavailable`, `subscription_exhausted`) are checked against real CLI output from the first shadow turns (the D-FR39 canary) and corrected through a test packet. Until then an unmatched model failure is `unknown`, which needs a human.
 - **E-R3-2 (wording added).** FR-53 closes the local window. The remaining window between the last check and the PATCH landing (request latency, clock skew between workers) closes only with the fencing epoch.
@@ -102,5 +102,5 @@ All architect decisions; none is an owner decision.
 - **D-FR42 Lease recheck.** The lease is rechecked locally after every read and immediately before the completing PATCH, with no margin. No ownership re-read. The remaining window is fencing (E-R3-2).
 - **D-FR43 No new CLI command in wave 7.** A command needs a class in `policy.json`, and that changes `policyVersion` and both goldens (R3-f). Reassess and the stop report are library code; only `finalize` gains output.
 - **D-FR44 Wave 7a gates the R1 PR; 7b and 7c do not.** If the owner decides D-FR15 before wave 7c merges, the PR ships at the first `fr-main` tip after FR-53 merges, and the remaining wave 7 packets continue on a new integration branch cut from that tip.
-- **D-FR45 Transient policy.** Classification is deterministic and calls no model. `github_unavailable`, `claude_unavailable`, `checkout_failed`, `dependency_install_failed` and `artifact_transfer_failed` retry at most twice (3 attempts), after 60 and then 300 seconds. `github_rate_limited` and `subscription_exhausted` hold, with no retry in the run. `unknown` goes to a human. The owner may change the counts.
+- **D-FR45 Transient policy.** Classification is deterministic and calls no model. `github_unavailable`, `claude_unavailable`, `checkout_failed`, `dependency_install_failed` and `artifact_transfer_failed` retry at most twice (3 attempts), after 60 and then 300 seconds. `github_rate_limited` and `subscription_exhausted` hold, with no retry in the run. `unknown` goes to a human. The owner may change the counts. Amended by the [gh-aw borrow ruling](gh-aw-borrow-ruling.md#corrections-to-wave-7): a ninth class `claude_auth_expired` holds; every hold has a `release` (`time` or `human`); a retry needs `written === false`.
 - **D-FR46 Stop report.** Seven fields plus `success`. `success` is true only when the outcome is `completed`, the disposition is not `deferred`, no publication stopped, and the subject is not halted. `finalize` writes `run.json` `stop_report` and the `success` step output. The outcome vocabulary is unchanged (D-FR38 stands).
