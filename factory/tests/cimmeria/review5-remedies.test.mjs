@@ -14,6 +14,31 @@ test('AR5.11 every rejection code has a remedy', () => {
   assert.deepEqual(Object.keys(REMEDIES).sort(), [...CODES].sort());
   for (const code of CODES) {
     assert.equal(remedyFor(code).code, code);
+    const r = remedyFor(code);
+    assert.equal(r.why, REMEDIES[code].why);
+    assert.equal(r.toClear, REMEDIES[code].toClear);
+    assert.equal(r.lastResort, LAST_RESORT);
+  }
+});
+
+test('AR5.11 why text is the factory.md Raised-when cell', () => {
+  const doc = readFileSync(new URL('../../../docs/architecture/factory.md', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  const start = doc.indexOf('## Rejection codes');
+  const section = doc.slice(start, doc.indexOf('\n## ', start + 1));
+  const rows = [...section.matchAll(/^\| `([A-Z_]+)` \| (.+) \|$/gm)];
+  assert.deepEqual(rows.map((row) => row[1]).sort(), [...CODES].sort());
+  for (const [, code, text] of rows) {
+    assert.equal(REMEDIES[code].why, text.replaceAll('`', ''), `${code} why`);
+  }
+});
+
+test('AR5.11 toClear text is the C36 table in packets-w7-borrow.md', () => {
+  // The table is read from the packet file, not from REMEDIES, so a change to the module text alone fails here.
+  const packet = readFileSync(new URL('../../../docs/analysis/factory-replacement/packets-w7-borrow.md', import.meta.url), 'utf8');
+  const rows = [...packet.replace(/\r\n/g, '\n').matchAll(/^\| `([A-Z_]+)` \| (.+) \|$/gm)];
+  assert.deepEqual(rows.map((row) => row[1]).sort(), [...CODES].sort());
+  for (const [, code, text] of rows) {
+    assert.equal(REMEDIES[code].toClear, text, `${code} toClear`);
   }
 });
 
