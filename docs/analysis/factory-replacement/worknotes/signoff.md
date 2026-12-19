@@ -111,7 +111,7 @@ Evidence for the review-5 wave (FR-53 to FR-66) at the tested SHA. FR-58 changes
 
 - Tested SHA: `b1ab825eb`, the review-5 index commit. The run was made in the FR-58 worktree at that commit.
 - Windows: Windows 11 Pro for Workstations 10.0.26300, Node `v22.22.0` from the Windows distribution under the Temp folder, placed first on `PATH` for the run. The default `PATH` node is `v22.23.2` and was not used. The suite was run as `node --test --import ./factory/tests/setup.mjs "factory/tests/**/*.test.mjs"` with that binary, the command behind `npm run test:factory`. `npm run` with the prepended `PATH` exited 1 with no output in this environment, so it was not used for the counts.
-- Linux: Linux leg not run for wave 7: no production change to the checkpoint paths; FR-51's Linux run stands.
+- Linux: Linux leg not run for wave 7. The one production change on the checkpoint path since FR-51 is FR-64's `agentEnv` postcondition (`factory/cimmeria/agent-env.mjs`, called from `factory/commands/run.mjs:320`). It runs after the forbidden-variable strip, so it cannot fire and the output is unchanged; FR-51's Linux run stands.
 
 ## Wave 7 totals
 
@@ -119,7 +119,7 @@ Evidence for the review-5 wave (FR-53 to FR-66) at the tested SHA. FR-58 changes
 | --- | --- | --- | --- | --- | --- | --- |
 | Windows (Node 22.22.0) | 1902 | 1810 | 0 | 92 | 0 | `.claude/reports/factory-replacement/FR-58-win.txt` (local) |
 
-Against FR-51's Windows run (1813 tests, 1721 pass, 0 fail, 92 skip): +89 tests, +89 pass, skip unchanged. The delta is everything merged since the FR-51 tip, which includes the review-5 index (4 tests) and the review-5 `AR5.` tests. The split by packet was not measured.
+Against FR-51's Windows run (1813 tests, 1721 pass, 0 fail, 92 skip): +89 tests, +89 pass, skip unchanged. The delta is exactly the 13 new `review5-*.test.mjs` files and nothing else: 84 `AR5.` tests, the 4 index tests, and 1 other test in `review5-finalize.test.mjs` ("FR-57 finalize survives a stop report that cannot be built"), 89 in all. No existing test changed.
 
 Skips by prefix (Windows, from the `# SKIP` reasons in the log): R3 48, Skid-only 9, L1 4, L4 13, HOST 18. Total 92, the same as the expected Windows column. No skip was added or removed.
 
