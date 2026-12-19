@@ -25,14 +25,14 @@ Wave 6 (reviews 3 and 4):
 
 ## Tested versus never run live
 
-**Tested.** On Node 22.22.0, `npm run test:factory` ran on two hosts (figures from [signoff.md](https://github.com/SandboxServers/Cimmeria/blob/factory-replacement/fr-main/docs/analysis/factory-replacement/worknotes/signoff.md)). Wave 7 was run on Windows at the tested SHA `b1ab825eb`, and the same suite was run again at the tip `9a86841ed` on 2026-12-19 with identical totals:
+**Tested.** On Node 22.22.0, `npm run test:factory` ran on two hosts (figures from [signoff.md](https://github.com/SandboxServers/Cimmeria/blob/factory-replacement/fr-main/docs/analysis/factory-replacement/worknotes/signoff.md)). Wave 7 was run on Windows at the tested SHA `b1ab825eb`:
 
 | Host | tests | pass | fail | skip | todo |
 |---|---|---|---|---|---|
-| Windows 11, wave 7 (`b1ab825eb`; tip `9a86841ed` re-run) | 1902 | 1810 | 0 | 92 | 0 |
+| Windows 11, wave 7 (`b1ab825eb`) | 1902 | 1810 | 0 | 92 | 0 |
 | Linux (WSL Ubuntu, ext4 clone), FR-51 (`266a4cb01`) | 1813 | 1739 | 0 | 74 | 0 |
 
-Wave 7 added 89 tests over FR-51's Windows run (the 13 new `review5-*.test.mjs` files, 84 `AR5.` names and the index tests) and no skip. The Linux leg was not run for wave 7; the FR-51 Linux run stands for the code it covered. The CI runner tests passed on Windows with `python -I` at `266a4cb01`: `test_classify_changes.py` 20 tests and `test_workflow_policy.py` 10 tests. `sync.mjs check --donor` printed `upstream manifest: ok` at the tip. The nine review-3 probe lines each have a native test that passes on both hosts. The five checkpoint-resume cases pass on Linux and skip on Windows (HOST).
+Wave 7 added 89 tests over FR-51's Windows run (the 13 new `review5-*.test.mjs` files, 84 `AR5.` names and the index tests) and no skip. The Linux leg was not run for wave 7; the FR-51 Linux run stands for the code it covered. The CI runner tests passed on Windows with `python -I` at `266a4cb01`: `test_classify_changes.py` 20 tests and `test_workflow_policy.py` 10 tests. `sync.mjs check --donor` printed `upstream manifest: ok` at `b1ab825eb`. The nine review-3 probe lines each have a native test that passes on both hosts. The five checkpoint-resume cases pass on Linux and skip on Windows (HOST).
 
 **Never run live.** Any GitHub or model call; the Actions wiring; the App; the live ruleset (the sandbox cannot read it). Nothing is activated: no secret, runner or live workflow exists. The `factory` job in `ci` on hosted Linux has not run on this branch: the Linux result above is a WSL run, not a hosted run. The HOST-prefixed cases skip on win32 and have never run on a Windows runner.
 
