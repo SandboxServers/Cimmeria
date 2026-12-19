@@ -113,7 +113,7 @@ Evidence for the review-5 wave (FR-53 to FR-66) at the tested SHA. FR-58 changes
 
 - Tested SHA: `b1ab825eb`, the review-5 index commit. The run was made in the FR-58 worktree at that commit.
 - Windows: Windows 11 Pro for Workstations 10.0.26300, Node `v22.22.0` from the Windows distribution under the Temp folder, placed first on `PATH` for the run. The default `PATH` node is `v22.23.2` and was not used. The suite was run as `node --test --import ./factory/tests/setup.mjs "factory/tests/**/*.test.mjs"` with that binary, the command behind `npm run test:factory`. `npm run` with the prepended `PATH` exited 1 with no output in this environment, so it was not used for the counts.
-- Linux: Linux leg not run for wave 7. The one production change on the checkpoint path since FR-51 is FR-64's `agentEnv` postcondition (`factory/cimmeria/agent-env.mjs`, called from `factory/commands/run.mjs:320`). It runs after the forbidden-variable strip, so it cannot fire and the output is unchanged; FR-51's Linux run stands.
+- Linux: Linux leg not run for wave 7, so the first hosted-Linux run of the `factory` job is also the first Linux run of all of wave 7. The production change on the checkpoint path since FR-51 is FR-64's `agentEnv` postcondition (`factory/cimmeria/agent-env.mjs`, called from `factory/commands/run.mjs:320`). It runs after the forbidden-variable strip, so it cannot fire and the output is unchanged; FR-51's Linux run stands.
 
 ## Wave 7 totals
 
