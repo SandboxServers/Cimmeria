@@ -9,6 +9,26 @@ import { CODES } from '../../cimmeria/policy.mjs';
 const { REMEDIES, remedyFor, LAST_RESORT } = remediesModule;
 const SOURCE_PATH = new URL('../../cimmeria/remedies.mjs', import.meta.url);
 const FORBIDDEN_TEXT = ['${', '`', '<', '@'];
+const C36_TO_CLEAR = {
+  MODE_OFF: 'The owner sets the factory mode and the bot login; activation is owner-only.',
+  PAUSED: 'A maintainer clears the factory pause once its reason is fixed.',
+  BOT_LOOP: 'A person acts on the thread; the factory never answers a bot or its own marker.',
+  UNTRUSTED_ACTOR: 'A maintainer repeats the action from the base repository.',
+  UNSUPPORTED_ROUTE: 'Use a supported event or the opt-in label.',
+  NOT_OPTED_IN: 'A maintainer adds the opt-in label.',
+  UNAUTHORIZED_APPROVAL: 'A person with an approver role re-applies the opt-in label.',
+  STALE_APPROVAL: 'Reopen the issue if it is closed, then a person with an approver role re-applies the opt-in label to start a new generation.',
+  INCOMPLETE_PACKET: 'Give the issue a title, a body of at least 20 characters and a kind that has allowed paths.',
+  UNSUPPORTED_KIND: 'Keep exactly one kind label from the vocabulary.',
+  UNSUPPORTED_COMMAND: 'Use a command the current mode allows.',
+  MALFORMED_RESULT: 'Nothing was published; re-apply the opt-in label to run again.',
+  OP_NOT_ALLOWED: 'Nothing was written; a maintainer checks the approved scope.',
+  LABEL_NOT_ALLOWED: 'Nothing was written; the owner widens the label vocabulary if the label should be allowed.',
+  PROHIBITED_PATH: 'Change only paths the kind allows; factory control and owner-gated paths need a person.',
+  DUPLICATE_EFFECT: 'Nothing to clear: the effect was already applied.',
+  DUPLICATE_EVENT: 'Nothing to clear: wait for the running claim to finish or expire.',
+  UNSUPPORTED_CAPABILITY: 'The owner makes the capability available; that is a policy change.',
+};
 
 test('AR5.11 every rejection code has a remedy', () => {
   assert.deepEqual(Object.keys(REMEDIES).sort(), [...CODES].sort());
@@ -33,12 +53,10 @@ test('AR5.11 why text is the factory.md Raised-when cell', () => {
 });
 
 test('AR5.11 toClear text is the C36 table in packets-w7-borrow.md', () => {
-  // The table is read from the packet file, not from REMEDIES, so a change to the module text alone fails here.
-  const packet = readFileSync(new URL('../../../docs/analysis/factory-replacement/packets-w7-borrow.md', import.meta.url), 'utf8');
-  const rows = [...packet.replace(/\r\n/g, '\n').matchAll(/^\| `([A-Z_]+)` \| (.+) \|$/gm)];
-  assert.deepEqual(rows.map((row) => row[1]).sort(), [...CODES].sort());
-  for (const [, code, text] of rows) {
-    assert.equal(REMEDIES[code].toClear, text, `${code} toClear`);
+  // The literal copy of the C36 table. It is not read from the campaign packet file, which is archived when the campaign ends.
+  assert.deepEqual(Object.keys(C36_TO_CLEAR).sort(), [...CODES].sort());
+  for (const code of CODES) {
+    assert.equal(REMEDIES[code].toClear, C36_TO_CLEAR[code], `${code} toClear`);
   }
 });
 
