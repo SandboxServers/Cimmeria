@@ -10,8 +10,10 @@ export const STOP_WHERE = Object.freeze(['admission', 'pre-model', 'model', 'res
 export const RESUME_ACTIONS = Object.freeze(['none', 'wait', 'retry', 'unpause', 'reapprove', 'recover', 'rerun', 'human']);
 
 /**
- * DEFERRED_RESUME: rule 1's substring table, the first match wins. `resume` null means the claim-read lookup: the text
- * after `match` is classified as a GitHub failure and decided. `cls` names the transient class whose decision is kept.
+ * DEFERRED_RESUME: rule 1's substring table, the first match wins. `resume` null means a failed-read lookup (a claim
+ * read or the pre-model check): the text after `match` is classified as a GitHub failure and decided. `cls` names the
+ * transient class whose decision is kept. The two lookup rows come first, so words inside a GitHub error (PAUSED,
+ * expired) never choose the action.
  */
 export const DEFERRED_RESUME = Object.freeze([
   Object.freeze({ match: 'claim unreadable:', resume: null, cls: null }),
