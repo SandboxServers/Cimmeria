@@ -12,7 +12,7 @@ const claimsOf = (s) => s.fake.state.issues['12'].comments.filter((c) => parseCl
 
 /**
  * A route at T0 that posts the claim, then a paused run: the model is never called, the run writes nothing and the claim
- * is still `claimed`. The pause variable is removed before return. The caller closes the session.
+ * is still `claimed`. The pause variable is set back to '0' before return. The caller closes the session.
  */
 async function pausedAfterClaim() {
   const s = await session(freshState(), { FACTORY_NOW: T0 });

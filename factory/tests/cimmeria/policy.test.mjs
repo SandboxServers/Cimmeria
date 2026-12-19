@@ -95,11 +95,11 @@ test('admit order: a bot on an un-opted issue is BOT_LOOP', async () => {
 test('approval lookup failure counts as UNAUTHORIZED_APPROVAL', async () => {
   assert.equal(await code(ev(), pol(), gh({ role: 'fail' })), 'UNAUTHORIZED_APPROVAL');
   // The pause variable reads '0' in these two (a missing one is PAUSED, C42), so the approval-unreadable refusal is what they test (FR-41.2).
-  const absent = (p) => p.includes('FACTORY_PAUSED');
+  const isPauseRead = (p) => p.includes('FACTORY_PAUSED');
   const base = gh();
-  const boom = { ...base, paged: async () => { throw new Error('x'); }, req: async (m, p, b) => { if (absent(p)) return { value: '0' }; return base.req(m, p, b); } };
+  const boom = { ...base, paged: async () => { throw new Error('x'); }, req: async (m, p, b) => { if (isPauseRead(p)) return { value: '0' }; return base.req(m, p, b); } };
   assert.equal(await code(ev(), pol(), boom), 'UNAUTHORIZED_APPROVAL');
-  const liveBoom = { ...gh(), req: async (m, p) => { if (absent(p)) return { value: '0' }; throw new Error('x'); } };
+  const liveBoom = { ...gh(), req: async (m, p) => { if (isPauseRead(p)) return { value: '0' }; throw new Error('x'); } };
   assert.equal(await code(ev(), pol(), liveBoom), 'UNAUTHORIZED_APPROVAL');
 });
 
