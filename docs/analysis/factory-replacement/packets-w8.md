@@ -86,8 +86,10 @@ export function setModelExecutor(fn)                         // test seam; retur
 1. `policy.mode === 'off'`: `{ code: 'MODE_OFF', reason: 'the model does not run in mode off' }`.
 2. `!['shadow', 'triage', 'pilot'].includes(policy.mode)`: `{ code: 'MODE_OFF', reason: 'unknown mode <mode>' }`.
 3. `policy.paused === true`: `{ code: 'PAUSED', reason: 'factory is paused' }`.
-4. The key is not in the grant set: `{ code: 'UNAUTHORIZED_APPROVAL', reason: 'no run-gate authorization' }`.
+4. The key is not in the grant set: `{ code: 'UNAUTHORIZED_APPROVAL', reason: 'no run-gate grant' }`.
 5. Otherwise `null`.
+
+No reason, message or comment in `factory/**` outside `factory/lib/github.mjs` and `factory/tests/**` may contain the word "authorization": reference-scan rule `g` flags it there, and it gets no allowlist row. Write "grant", "approval" or "permission" instead ([FR-67 ruling](worknotes/fr-67-ruling.md)).
 
 `spawnModel(key, args, opts, policy)`:
 
@@ -202,7 +204,7 @@ The owner action this creates: the `FACTORY_PAUSED` repository variable must exi
 - `factory/cimmeria/run-gate.mjs`: import `grantModelRun` and `modelKey`; one grant line before the final `return null`, inside a live-mode check.
 - `factory/tests/setup.mjs`: the two lines in C39.
 - `factory/cimmeria/reference-allowlist.json`: move the `spawnSync(process.env.CLAUDE_BIN ?? 'claude'` row from `factory/commands/run.mjs` to `factory/cimmeria/executor.mjs` (count 1; `why`: "the executor's launch, the only spawn of the agent binary; refused in mode off, while paused and without a run-gate grant"). If `record-local` changes a batch file's count of a listed pattern (for example `client(` in `factory/upstream/batches/FR-15.json`), update that row's count.
-- `factory/upstream/manifest.json` and any batch file, written only by `sync.mjs record-local`.
+- `factory/upstream/manifest.json`: first add the `localChanges` key by hand, after `L11` (`record-local` throws on an id that is not there yet, as for `L10` and `L11`): `"L12": "commands/run.mjs: the model is spawned only through cimmeria/executor.mjs, which refuses in mode off, while paused, or without a run-gate grant (FR-67, review 6 F01)"`. After that, `sync.mjs record-local` writes the hashes and batch records.
 - `factory/tests/cimmeria/review6-boundary.test.mjs` (new).
 - `factory/tests/fixtures/cimmeria/review6/direct-run.mjs` (new): a script that imports `cmdRun` from `factory/cli.mjs` and calls it once with the arguments it reads from `process.argv[2]` (JSON).
 
@@ -218,7 +220,9 @@ The owner action this creates: the `FACTORY_PAUSED` repository variable must exi
 2. Run the file; AR6.7 and AR6.8 fail at the base (the shim runs), and the rest fail on the missing module. Paste the output.
 3. Implement C39. Run `node factory/upstream/sync.mjs check` (ok).
 4. Run the file, then `npm run test:factory`; paste the totals. The existing spawn tests (`capabilities.test.mjs` "a claude spawn error records unavailable", `agent-env.test.mjs`, `review3-checkpoint.test.mjs`) must stay green. Commit.
-5. **Revert proof:** make `modelRefusal` return `null` and run `review6-boundary.test.mjs`; AR6.7, AR6.8 and AR6.10 fail. Paste, then `git checkout -- factory/cimmeria/executor.mjs`.
+5. **Revert proof:** make `modelRefusal` return `null` and run `review6-boundary.test.mjs`; AR6.7 to AR6.10 fail (AR6.9 unit-tests `modelRefusal`), and AR6.11 and AR6.12 pass. Paste, then `git checkout -- factory/cimmeria/executor.mjs`.
+
+**Status (2026-12-19).** The first coder run returned `blocked` because reference-scan rule `g` flagged the old C39 reason text (`no run-gate authorization`) in `executor.mjs`. The [FR-67 ruling](worknotes/fr-67-ruling.md) changed the text to `no run-gate grant`, kept rule `g` and the allowlist as they are, and accepted the hand-added `L12` key and the AR6.8 form. A fresh packet-coder continues on the uncommitted state (continuation 1 of 3, no fast-forward) and follows the ruling's steps. The expected totals are tests 1908, pass 1816, fail 0, skipped 92.
 
 **Blocked if:** a child-process test that runs in triage or shadow now stops with `UNAUTHORIZED_APPROVAL` (its wake skipped the run gate), or the reference scan needs a rule change.
 
@@ -233,7 +237,7 @@ The owner action this creates: the `FACTORY_PAUSED` repository variable must exi
 - `factory/cimmeria/push-gate.mjs` (new, C40).
 - `factory/commands/branch.mjs` (donor-derived): import `pushRefusal` and `loadPolicy`; the refusal block in `pushBundle`. Record it with `record-local --dest factory/commands/branch.mjs --id L13 --why "FR-68 (review 6 F01): pushBundle refuses unless the mode is pilot, nothing is paused and push is not a denied command"`.
 - `factory/cimmeria/reference-allowlist.json`: the `branch.mjs` `git(['push'` row keeps count 1; append "; refused by factory/cimmeria/push-gate.mjs unless pilot, unpaused and not denied" to its `why`. Update a batch-file count only if `record-local` moved it.
-- `factory/upstream/manifest.json` and any batch file, written only by `sync.mjs record-local`.
+- `factory/upstream/manifest.json`: first add the `localChanges` key by hand, after `L12` (`record-local` throws on an id that is not there yet; [FR-67 ruling](worknotes/fr-67-ruling.md) ruling 2): `"L13": "commands/branch.mjs: pushBundle refuses unless the mode is pilot, nothing is paused and push is not a denied command (FR-68, review 6 F01)"`. Leave `L1` to `L12` byte for byte. After that, `sync.mjs record-local` writes the hashes and batch records.
 - `factory/tests/cimmeria/review6-push.test.mjs` (new).
 
 **Steps.**
@@ -243,7 +247,7 @@ The owner action this creates: the `FACTORY_PAUSED` repository variable must exi
    - `AR6.14 pushBundle refuses before git in mode off`: in-process (setup.mjs leaves mode off), `pushBundle({ bundle: <missing path in a temp dir>, plan: { local: 'factory/x', remote: 'factory/x' }, agent: 'triage', result: {}, subject: {}, gh: null })` resolves `null` and logs `factory rejected MODE_OFF`. At the base it throws from `git bundle verify`.
    - `AR6.15 pushBundle refuses while paused even in pilot`: call `pushRefusal` with `loadPolicy({ FACTORY_MODE: 'pilot', FACTORY_BOT_LOGIN: 'cimmeria-factory[bot]', FACTORY_PAUSED: '1' }, { ...policyJson, pilot: { enabled: true, ops: [] }, commands: { ...policyJson.commands, denied: [] } })`, reading `policyJson` from `factory/cimmeria/policy.json`; the code is `PAUSED`.
 2. Run the file; it fails at the base. Paste the output.
-3. Implement C40. `node factory/upstream/sync.mjs check` prints ok.
+3. Implement C40. Add the `L13` key to `manifest.json` (see Files), then run the `record-local` command above. `node factory/upstream/sync.mjs check` prints ok. Write no reason or comment containing the word "authorization" (C39, rule `g`).
 4. Run the file, `factory/tests/docs-pr-race.test.mjs` (the docs refusal still logs first) and `npm run test:factory`; paste the totals. Commit.
 5. **Revert proof:** delete the refusal block in `pushBundle` and run the file; AR6.14 fails. Paste, then `git checkout -- factory/commands/branch.mjs`.
 
