@@ -7,6 +7,7 @@
   },
   "state": {
     "repo": "fixture/cimmeria",
+    "variables": { "FACTORY_PAUSED": "0" },
     "issues": {
       "12": {
         "title": "Combat ability cooldown does not reset on respawn",
@@ -132,7 +133,7 @@
         {
           "op": "variable",
           "name": "FACTORY_PAUSED",
-          "value": null
+          "value": "0"
         }
       ]
     }

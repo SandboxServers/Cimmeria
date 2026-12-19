@@ -17,6 +17,7 @@ const TRIAGE = { FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: 'cimmeria-factory[bo
 // The stub reads: the opt-in label for the issue, and an admin role for the approver's permission lookup (FR-34.2).
 // FR-45: paged lists now go through req, so a list path answers with the list the old paged stub returned.
 const grantRead = (p) => {
+  if (/actions\/variables\/FACTORY_PAUSED/.test(p)) return { value: '0' };
   if (/\/(events|comments)(\?|$)/.test(p)) return OPT_IN_EVENTS;
   return /\/permission$/.test(p) ? { role_name: 'admin' } : { labels: [{ name: 'factory:opt-in' }] };
 };
@@ -196,7 +197,7 @@ test('a triage client re-checks the live state before every write', async () => 
     repo: 'fixture-owner/fixture-repo',
     req: async (m, p) => {
       if (m === 'GET') {
-        if (/actions\/variables\/FACTORY_PAUSED/.test(p) && paused) return { value: '1' };
+        if (/actions\/variables\/FACTORY_PAUSED/.test(p)) return { value: paused ? '1' : '0' };
         if (/actions\/variables/.test(p)) throw new Error(`GET ${p} -> 404: Not Found`);
         return grantRead(p);
       }

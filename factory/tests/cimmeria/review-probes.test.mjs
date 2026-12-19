@@ -12,6 +12,7 @@ import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
 import { guard } from '../../cimmeria/guard.mjs';
 import { loadPolicy, checkPaths } from '../../cimmeria/policy.mjs';
 import { client } from '../../lib/github.mjs';
+import { seedUnpaused } from './pause-seed.mjs';
 
 const DIR = fileURLToPath(new URL('../fixtures/cimmeria/traces/', import.meta.url));
 const base = () => JSON.parse(readFileSync(join(DIR, 'triage-opted-in.json'), 'utf8'));
@@ -77,7 +78,7 @@ test('P5: a duplicate_of result forwards the claim and its withheld PATCH, and n
 });
 
 const PUBLISH = fileURLToPath(new URL('../fixtures/cimmeria/publish/', import.meta.url));
-const publishFixture = (name) => JSON.parse(readFileSync(join(PUBLISH, `${name}.json`), 'utf8'));
+const publishFixture = (name) => seedUnpaused(JSON.parse(readFileSync(join(PUBLISH, `${name}.json`), 'utf8')), `publish/${name}`);
 
 test('FR-34: two kind labels on the live issue refuse admission and forward nothing', async () => {
   const out = await runTrace(publishFixture('conflicting-kinds'));

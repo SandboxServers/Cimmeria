@@ -27,7 +27,7 @@ async function pausedAfterClaim() {
     assert.match(run.stop, /^deferred: PAUSED/);
     assert.equal(s.fake.log.writes.length, writes, 'the run writes nothing');
     assert.equal(parseClaim(claimsOf(s)[0].body).state, 'claimed', 'no release is written under a pause');
-    delete s.fake.state.variables.FACTORY_PAUSED;
+    s.fake.state.variables.FACTORY_PAUSED = '0';
     return s;
   } catch (err) {
     await s.close();

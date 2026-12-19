@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { runTrace } from '../../cimmeria/trace.mjs';
 import { triagedSince } from '../../cimmeria/lifecycle.mjs';
 import { formatClaim } from '../../cimmeria/claim.mjs';
+import { seedUnpaused } from './pause-seed.mjs';
 
 const DIR = fileURLToPath(new URL('../fixtures/cimmeria/lifecycle/', import.meta.url));
-const load = (name) => JSON.parse(readFileSync(join(DIR, `${name}.json`), 'utf8'));
+const load = (name) => seedUnpaused(JSON.parse(readFileSync(join(DIR, `${name}.json`), 'utf8')), `lifecycle/${name}`);
 
 /** The rejection code of a run's admit step, or null when admission passed. */
 const admitCode = (run) => run.steps.find((s) => s.step === 'admit')?.rejection?.code ?? null;

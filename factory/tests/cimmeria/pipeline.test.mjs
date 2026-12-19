@@ -21,6 +21,7 @@ import { admit, loadPolicy } from '../../cimmeria/policy.mjs';
 import { runEntry } from '../../cimmeria/entry.mjs';
 import { cmdApply } from '../../commands/apply.mjs';
 import { setTransportFactory, setSubject } from '../../commands/shared.mjs';
+import { seedUnpaused } from './pause-seed.mjs';
 
 /** stampedSubject: the issue 12 subject as route admits it, with the approval record route stamps (FR-34.2). */
 async function stampedSubject(fake, policy) {
@@ -29,7 +30,7 @@ async function stampedSubject(fake, policy) {
 }
 
 const DIR = fileURLToPath(new URL('../fixtures/cimmeria/publish', import.meta.url));
-const load = (name) => JSON.parse(readFileSync(join(DIR, `${name}.json`), 'utf8'));
+const load = (name) => seedUnpaused(JSON.parse(readFileSync(join(DIR, `${name}.json`), 'utf8')), `publish/${name}`);
 const stepsNamed = (run, name) => run.steps.filter((s) => s.step === name);
 
 test('a pause set after the route refuses every write (PAUSED, forwarded 1: the claim only)', async () => {

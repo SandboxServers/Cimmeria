@@ -13,12 +13,13 @@ import { approvalState } from '../../cimmeria/lifecycle.mjs';
 import { createFakeGitHub } from '../../cimmeria/fake-github.mjs';
 import { loadPolicy } from '../../cimmeria/policy.mjs';
 import { formatClaim } from '../../cimmeria/claim.mjs';
+import { seedUnpaused } from './pause-seed.mjs';
 
 export const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 export const FIX = join(ROOT, 'factory/tests/fixtures/cimmeria');
 export const BOT = 'cimmeria-factory[bot]';
 export const fixture = JSON.parse(readFileSync(join(FIX, 'traces/triage-opted-in.json'), 'utf8'));
-export const load = (name) => JSON.parse(readFileSync(join(FIX, 'publish', `${name}.json`), 'utf8'));
+export const load = (name) => seedUnpaused(JSON.parse(readFileSync(join(FIX, 'publish', `${name}.json`), 'utf8')), `publish/${name}`);
 export const applyStep = (t) => t.runs[0].steps.find((s) => s.step === 'apply');
 
 /** The fixture's state, cloned, with the bot login set as runTrace does. */

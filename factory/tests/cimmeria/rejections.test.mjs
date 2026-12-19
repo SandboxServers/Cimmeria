@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { runTrace } from '../../cimmeria/trace.mjs';
 import { CODES } from '../../cimmeria/policy.mjs';
+import { seedUnpaused } from './pause-seed.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const DIR = join(ROOT, 'factory/tests/fixtures/cimmeria/rejections');
@@ -15,7 +16,7 @@ const files = readdirSync(DIR).filter((f) => f.endsWith('.json')).sort();
 // Codes that have their own proofs outside this file (FR-36 and FR-40).
 const ELSEWHERE = ['PROHIBITED_PATH', 'UNSUPPORTED_CAPABILITY'];
 
-const load = (file) => JSON.parse(readFileSync(join(DIR, file), 'utf8'));
+const load = (file) => seedUnpaused(JSON.parse(readFileSync(join(DIR, file), 'utf8')), `rejections/${file.replace(/\.json$/, '')}`);
 
 /** The rejection codes in trace step order: admission, route, result, gate and apply/replay (not WRITE_FAILED). */
 function codesOf(trace) {
