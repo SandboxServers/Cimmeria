@@ -413,7 +413,7 @@ In `cmdFinalize` (`factory/commands/record.mjs`):
 **Files:** new `factory/tests/cimmeria/review5-index.test.mjs`, and `docs/analysis/factory-replacement/worknotes/signoff.md` (CRLF; one new section appended at the end, nothing above it changed).
 
 1. **Index test.** Mirror `review3-index.test.mjs`:
-   - It lists every `AR5.*` test name in this file and in [packets-w7-borrow.md](packets-w7-borrow.md): 3 for FR-53, 12 for FR-54, 12 for FR-56, 13 for FR-55, 4 for FR-57, 7 for FR-60, 2 for FR-61, 11 for FR-62 (the 8 of packets-w7-borrow.md and three the fix passes added: "AR5.6 edge inputs keep a human hold closed", "AR5.6 malformed inputs fail closed", "AR5.6 absent input is tolerated"), 4 for FR-63, 3 for FR-64, 4 for FR-65 and 6 for FR-66, 81 in all.
+   - It lists every `AR5.*` test name in this file and in [packets-w7-borrow.md](packets-w7-borrow.md): 3 for FR-53, 12 for FR-54, 12 for FR-56, 13 for FR-55, 4 for FR-57, 7 for FR-60, 2 for FR-61, 11 for FR-62 (the 8 of packets-w7-borrow.md and three the fix passes added: "AR5.6 edge inputs keep a human hold closed", "AR5.6 malformed inputs fail closed", "AR5.6 absent input is tolerated"), 4 for FR-63, 3 for FR-64, 6 for FR-65 (the 4 of packets-w7-borrow.md and the two the fix pass added) and 7 for FR-66 (the 6 and the one the fix pass added), 84 in all.
    - It asserts that each appears exactly once across `factory/tests/cimmeria/review5-*.test.mjs`.
    - It fails on any `AR5.` test declaration that is not in its list.
    - If a fix pass renamed a test, the merged name wins: read the merged files, and list any difference in the report.
