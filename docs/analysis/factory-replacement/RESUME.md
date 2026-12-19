@@ -1,31 +1,30 @@
 # factory-replacement: resume card
 
-> **Type:** Reference · **Audience:** The orchestrator resuming this campaign · **Updated:** 2026-12-19
-> **Companions:** [ledger](README.md), [wave 7 packets](packets-w7.md), [wave 7 extension](packets-w7-borrow.md), [owner answers 2026-12-19](worknotes/owner-answers-2026-12-19.md), [wave 7b ruling](worknotes/wave7b-ruling.md), [gh-aw borrow ruling](worknotes/gh-aw-borrow-ruling.md), [sign-off](worknotes/signoff.md), [PR body draft](pr-body.md)
+> **Type:** Reference · **Audience:** The orchestrator resuming this campaign, the owner · **Updated:** 2026-12-19
+> **Companions:** [ledger](README.md), [wave 7 packets](packets-w7.md), [owner answers 2026-12-19](worknotes/owner-answers-2026-12-19.md), [#2351 note](worknotes/issue-2351-note.md), [sign-off](worknotes/signoff.md), [PR body draft](pr-body.md)
 
-**State (2026-12-19): campaign review of the branch next.** `fr-main` is at `227bd7837`; every packet through FR-66 and FR-w7c-fix is merged; the wave 7c review ran (fix, applied in `3b46afdd9`). The owner answered three rounds of decisions and round 3b (D-FR21c); the [owner-answers note](worknotes/owner-answers-2026-12-19.md) records them and adds R2, R3 and R4 entry conditions, none in wave 7. No re-ask remains. Rollback SHA `9a02a3691335915716bf019af0dd923fab144376`.
+**State (2026-12-19): close-out complete; the campaign PR is open.** Wave 7 is complete. Waves 7a, 7b and 7c and the campaign reviews all returned `ship` (campaign review pass 2 at `6e02e983c`, merged as `9fab17270`, the `fr-main` tip). The campaign PR is [#2356](https://github.com/SandboxServers/Cimmeria/pull/2356), opened 2026-12-19 per D-FR15. It awaits CI and the owner's merge. Nothing is activated. Rollback SHA `9a02a3691335915716bf019af0dd923fab144376`.
 
-**Start here:**
+**Retired state:** every packet worktree is retired and the packet branches stay local. Only `fr-main` is pushed.
 
-1. Run the campaign review (3 passes).
-2. Apply fix notes.
-3. `ops` opens the PR only on the owner's word (D-FR15).
+**Who does what:**
 
-**Agents:** FR-59 reviewer and the campaign reviewer. All merges go no-ff into `fr-main` through `ops`. Coders never push. Retire each packet worktree once merged.
+- **Orchestrator:** nothing is dispatched until CI reports or the owner answers. On a CI failure, send fix notes to a fresh `packet-coder` and have `ops` push `fr-main`. Coders never push.
+- **Owner, now:** merge #2356 once CI is green.
+- **Owner actions:**
+  1. Close PR #2351 with [the drafted note](worknotes/issue-2351-note.md), minus its last "Suggested disposition" line.
+  2. Check that the `main` ruleset still requires only `ci gate` (D-FR23).
+  3. Create and install the GitHub App (D-FR18), without `workflows` permission or a ruleset bypass.
+  4. Register the runners, including the lab runner (D-FR21).
+  5. Create the `factory-inference` Environment secret and an Anthropic Console workspace with a spend limit.
+  6. Create the variables `FACTORY_PAUSED` (set to paused) and `FACTORY_MODE` (`off`).
+- **Owner, open:** D-FR35 (budgets) is still open. It blocks every paid turn in R2 and R3.
 
-**Decided by the owner (2026-12-19):** D-FR15, D-FR16, D-FR18, D-FR19, D-FR21 (with D-FR21a, D-FR21b and D-FR21c), D-FR22 to D-FR29 (D-FR27 with D-FR27a), D-FR24 (an attribution-only notice, not a licence block), D-FR37, D-FR39, D-FR40, D-FR40a, D-FR41, D-FR47 (amended by D-FR47a), D-FR48, D-FR49. D-FR50 (an MCP rule) declined. D-FR35 (budgets) is deferred: no paid turn in R2, R3 or R4 until it is set.
-
-**Owner actions:** close PR #2351 now with the [drafted note](worknotes/issue-2351-note.md); check the `main` ruleset at the campaign PR; create the App without `workflows` permission or a ruleset bypass.
-
-**Open:** no BlockedDecision; D-FR35 is deferred by the owner.
+**After the merge:** the R1 to R4 staged rollout starts. Each stage's entry conditions are in [owner-answers-2026-12-19.md](worknotes/owner-answers-2026-12-19.md) and the review rulings it links. R2, R3 and R4 each get their own campaign.
 
 **Hazards:**
 
-- D-FR39 plus D-FR40 put an API key and file reads in one process: no paid turn before E-R2-1, E-R2-2, E-R2-8 and E-R2-9.
-- D-FR21c: a self-hosted runner may hold the key, the game install and the lab token together; any process there can read the key, and the bounds (pause, D-FR35, E-R4-7, E-R4-9, credential scan, no untrusted events self-hosted) rest on reviewed code. A queued factory PR runs on the colo (D-FR21a): a person reviews before queueing.
-- D-FR26 handoffs only with E-R3-14; the denylist from the first run (D-FR27, D-FR27a) only with E-R4-7 and E-R4-9.
+- No paid turn before E-R2-1, E-R2-2, E-R2-8 and E-R2-9 (D-FR39 plus D-FR40 put an API key and file reads in one process).
+- D-FR21c: a self-hosted runner may hold the key, the game install and the lab token together; the bounds rest on reviewed code.
 - No new CLI command, no `policy.json` change, no golden or `MEASURED` change, `CODES` 18.
-- Nothing is copied from gh-aw or newer Skid. `factory/**` is LF; `docs/**` is CRLF.
-- Never `git worktree prune`. No real login, token or IP.
-
-**Next ledger update:** at the wave 7c boundary.
+- `factory/**` is LF; `docs/**` is CRLF. Never `git worktree prune`. No real login, token or IP.
