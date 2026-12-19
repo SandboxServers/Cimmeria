@@ -7,7 +7,7 @@ Wave 8 answers the [sixth review](worknotes/astra-review-6.md) of `fr-main` at `
 
 ## Waves, merge order and review gates
 
-Wave 8 is one wave of six packets. Each packet merges no-ff into `factory-replacement/fr-main` through `ops` (`merge-noff.ps1`), in the order below. Packets get no PRs of their own: wave 8 ships in the open campaign PR #2356, which `ops` updates by pushing `fr-main`. `ops` creates each packet worktree from `origin/main`. The coder's first command fast-forwards it to the `fr-main` tip named in the brief, and that tip must already contain every packet the packet depends on.
+Wave 8 is one wave of seven packets (FR-73 added by ruling). Each packet merges no-ff into `factory-replacement/fr-main` through `ops` (`merge-noff.ps1`), in the order below. Packets get no PRs of their own: wave 8 ships in the open campaign PR #2356, which `ops` updates by pushing `fr-main`. `ops` creates each packet worktree from `origin/main`. The coder's first command fast-forwards it to the `fr-main` tip named in the brief, and that tip must already contain every packet the packet depends on.
 
 | Order | Packet | Agent | Depends on | Starts |
 |---|---|---|---|---|
@@ -16,7 +16,8 @@ Wave 8 is one wave of six packets. Each packet merges no-ff into `factory-replac
 | 3 | FR-68 push boundary | packet-coder | FR-67 (both write `manifest.json`) | after FR-67 merges |
 | 4 | FR-69 fail-closed run gate | packet-coder | FR-67, FR-70 | after both merge |
 | 5 | FR-71 factory.md corrections | documentation-writer | FR-69 merged (it describes the merged code) | after FR-69 merges |
-| 6 | FR-72 PR body refresh | documentation-writer | FR-71 | last |
+| 6 | FR-73 the factory suite is green (FR-72 review 1 ruling) | packet-coder | FR-71 merged (`3dba0c781`) | at once |
+| 7 | FR-72 PR body refresh | documentation-writer | FR-71, FR-73 | last |
 
 **Why this order.**
 
@@ -24,11 +25,12 @@ Wave 8 is one wave of six packets. Each packet merges no-ff into `factory-replac
 - FR-67 and FR-68 both change donor-derived files (`commands/run.mjs` under a new L12, `commands/branch.mjs` under a new L13), so both write `factory/upstream/manifest.json` and may write a batch record. They run one after the other.
 - FR-69 edits `run-gate.mjs`, which FR-67 also touches (one grant line), and its tests need FR-70's seeded pause variable.
 - FR-71 and FR-72 describe the merged code and the final tip.
+- FR-73 was added by the [FR-73 ruling](worknotes/fr-73-ruling.md) after FR-72 review pass 1: at `3dba0c781` two factory tests fail (FR-71 leftovers), which fails the `factory` job and `ci gate`. It merges before FR-72, whose test lines are measured after it.
 
 **Review gates.**
 
 1. A packet loop (campaign-packet skill § 4) runs as soon as each implementer returns `done`.
-2. The wave review runs on the integrated `fr-main` tip after FR-72. It looks hardest at: the grant key meaning the same thing in `executor.mjs` and `run-gate.mjs`; the check order in C41 against C39 (mode, then pause, then grant); the L12 and L13 records; the reference-allowlist rows; the pause seed (the trace inputs and the five interrupt fixtures state `"0"`, every other fixture gets it only from the test-side `seedUnpaused`, with exactly two exemptions; [FR-70 ruling](worknotes/fr-70-ruling.md)); and whether `factory.md` and `pr-body.md` claim anything wave 8 did not build.
+2. The wave review runs on the integrated `fr-main` tip after FR-72 (FR-73 merged first). It looks hardest at: the grant key meaning the same thing in `executor.mjs` and `run-gate.mjs`; the check order in C41 against C39 (mode, then pause, then grant); the L12 and L13 records; the reference-allowlist rows; the pause seed (the trace inputs and the five interrupt fixtures state `"0"`, every other fixture gets it only from the test-side `seedUnpaused`, with exactly two exemptions; [FR-70 ruling](worknotes/fr-70-ruling.md)); and whether `factory.md` and `pr-body.md` claim anything wave 8 did not build.
 3. Then `ops` pushes `fr-main`, and updates the PR body with `gh pr edit 2356 --body-file docs/analysis/factory-replacement/pr-body.md`. PR #2356 merges after CI is green and the owner approves (R1-6 in the [activation matrix](worknotes/activation-matrix.md)).
 
 ## Review-6 rules (every wave 8 packet carries these; CLAUDE.md is not read)
@@ -329,3 +331,50 @@ Run `cli-parity.test.mjs`: 9 tests, 9 pass, and the log lines read 3, 3, 0, 3, 3
 7. Convert to CRLF, run `npx markdownlint-cli2 docs/analysis/factory-replacement/pr-body.md`, commit. `ops` runs `gh pr edit 2356 --body-file` after the wave review; this packet does not.
 
 **Commit subject:** `docs(factory): refresh the PR body for PR #2356 after wave 8 (FR-72)`
+
+**Status (2026-12-19).** The coder committed `9c3993ffd`. Review pass 1 returned `decision`: two factory tests fail at `3dba0c781`, outside FR-72's one file. The [FR-73 ruling](worknotes/fr-73-ruling.md) re-slices them into FR-73. After FR-73 merges into `fr-main`, `ops` merges the new `fr-main` tip into the `fr-72` branch (no-ff, conflict-free: FR-73 does not touch `pr-body.md`). Then a fresh packet-coder applies review 1's N1 to N8 as amended by the ruling (N4 re-specified), re-measures `npm run test:factory` and rewrites the tip and test lines (review fix, pass 1 of 3). Line 73 (CI) stays as the spec wrote it; the orchestrator replaces it with the real status of the pushed tip in the copy `ops` posts.
+
+## FR-73. The factory suite is green at the wave 8 tip (FR-72 review 1 ruling)
+
+**Host:** windows · **Agent:** packet-coder · **Depends on:** FR-71 merged (`3dba0c781`) · **Worktree:** fr-73 · **Branch:** factory-replacement/FR-73-suite-green · **Rules:** review-6 rules 1 to 13 and the earlier rules above, except that rule 4 allows the two commits in steps 5 and 6 · **Default coded:** `factory.md` is the oracle for the remedy `why` text; the code follows the doc
+
+**Why.** At `3dba0c781` `npm run test:factory` gives 1925 tests, 1831 pass, 2 fail, 92 skip. Both failures are FR-71 leftovers ([FR-73 ruling](worknotes/fr-73-ruling.md)), and the `factory` job in `ci` runs this suite, so `ci gate` fails on PR #2356:
+
+- `AR5.11 why text is the factory.md Raised-when cell` (`review5-remedies.test.mjs`): the test compares each `REMEDIES[code].why` with the `factory.md` § Rejection codes cell, backticks removed. FR-71 corrected the `PAUSED` cell; `remedies.mjs` line 15 still has the old text.
+- `the real tree has no findings after the allowlist` (`reference-scan.test.mjs`): rule `e` forbids the retired path names outside `docs/analysis/event-factory/` and `docs/analysis/factory-replacement/`; `factory.md` line 276 names two of them.
+
+**Files.** Exactly these five paths:
+
+1. `factory/cimmeria/remedies.mjs` (LF, Cimmeria-owned, no `record-local`). Line 15, the `PAUSED` `why` (indented 4 spaces; keep the indent). Replace
+   `why: 'The pause variable or env var is set, or the pause state cannot be read',`
+   with
+   `why: 'The pause variable is 1, missing or malformed, the environment variable is 1, policy.json paused is true, or the pause state cannot be read',`
+   (139 characters of text; no backtick, `<`, `@` or `${`, so `AR5.11 remedies are fixed text` stays green). Change nothing else; `toClear` stays.
+2. `docs/architecture/factory.md` (CRLF). In the bullet that starts `- Never run live: no run has reached GitHub or a model.` (line 276), replace
+   ``and deletes the old `factory-checks.yml` and `.github/factory/`; it adds``
+   with
+   ``and deletes the old factory check workflow and the old factory directory under `.github/`; it adds``.
+   Nothing else in the file changes; the `PAUSED` cell (line 213) stays as FR-71 wrote it.
+3. `factory/tests/cimmeria/review6-pause.test.mjs` (LF): rename two tests, the number only. Line 72 `'AR6.7 runTrace on a fixture` becomes `'AR6.21 runTrace on a fixture`; line 81 `'AR6.8 the test seed never` becomes `'AR6.22 the test seed never`. `review6-boundary.test.mjs` keeps AR6.7 and AR6.8.
+4. `factory/tests/cimmeria/review6-run-gate.test.mjs` (LF): line 63 `'AR6.18 a pilot run refuses` becomes `'AR6.23 a pilot run refuses`. Line 45 keeps AR6.18.
+5. `.claude/reports/factory-replacement/FR-33-3-impl.md`: delete it with `git rm` (commit 2). A packet report is not a deliverable, nothing links to it, and the campaign squash then leaves it out of `main`. History is not rewritten.
+
+**Steps.**
+
+1. `Set-Location <wt>; git merge --ff-only 3dba0c781`. If it fails, return `blocked`.
+2. **Red first.** Run `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/review5-remedies.test.mjs` and the same for `factory/tests/cimmeria/reference-scan.test.mjs`. Paste each `# fail` line and the failing assertion: `PAUSED why` in the first, two rule `e` findings at `docs/architecture/factory.md:276` in the second.
+3. Make edits 1 to 4 with the Edit tool. Then convert the doc: `$p='<wt>\docs\architecture\factory.md'; $t=[IO.File]::ReadAllText($p) -replace "`r?`n","`r`n"; [IO.File]::WriteAllText($p,$t)`. Check: `([regex]::Matches([IO.File]::ReadAllText($p),"(?<!`r)`n")).Count` prints 0.
+4. **Green.** Run the two files again (0 fail), then `review6-pause.test.mjs` and `review6-run-gate.test.mjs` (all pass). Run the name check, which prints nothing: `Set-Location <wt>; Select-String -Path factory/tests/cimmeria/review6-*.test.mjs -Pattern "test\('(AR6\.\d+) " | ForEach-Object { $_.Matches[0].Groups[1].Value } | Group-Object | Where-Object Count -gt 1`. The same pipeline without the last stage, piped to `Measure-Object`, counts 23. Run `npx markdownlint-cli2 --no-globs docs/architecture/factory.md` (`Summary: 0 issues`; without `--no-globs` the repo config lints every file). Run `npm run test:factory` and paste the totals: tests 1925, pass 1833, fail 0, skipped 92, todo 0.
+5. **Commit 1.** `git add factory/cimmeria/remedies.mjs docs/architecture/factory.md factory/tests/cimmeria/review6-pause.test.mjs factory/tests/cimmeria/review6-run-gate.test.mjs`, subject `factory: the PAUSED remedy matches factory.md, the doc names no retired path, and review-6 test names are unique (FR-73)`.
+6. **Commit 2.** `git rm .claude/reports/factory-replacement/FR-33-3-impl.md`, subject `chore(factory): drop a committed packet report from the campaign diff (FR-73)`. Check: `git diff --name-only 9a02a3691335915716bf019af0dd923fab144376..HEAD -- .claude` prints nothing, and `git diff --stat 3dba0c781..HEAD` lists exactly the five paths.
+7. **Revert proofs**, after both commits:
+   - (a) Put the old `why` text back on `remedies.mjs` line 15 and run `review5-remedies.test.mjs`: `# fail 1`, `AR5.11 why text is the factory.md Raised-when cell`. Paste, then `git checkout -- factory/cimmeria/remedies.mjs`.
+   - (b) Put the old fragment back on `factory.md` line 276 and run `reference-scan.test.mjs`: `# fail 1`, `the real tree has no findings after the allowlist`, with the two rule `e` findings. Paste, then `git checkout -- docs/architecture/factory.md`.
+   - The renames change no behaviour; the name check in step 4 is their proof. End with `git status --short` clean apart from your report.
+8. Write the report at `<wt>\.claude\reports\factory-replacement\FR-73-coder.md`. Never stage a file under `.claude/reports/`.
+
+**Hard limits.** No new CLI command (no key in `COMMANDS`, no class in `policy.json`). `CODES` stays 18. No golden (`*.trace.json`), fixture JSON, `budgets.mjs` or `MEASURED` change. No skip added or removed, no `HOST:` skip; the registry stays at 92. `policy.json`, `paths.json`, `reference-allowlist.json`, `skip-registry.json` and `upstream/manifest.json` are byte-identical (`git diff --quiet 3dba0c781 HEAD -- factory/cimmeria/policy.json factory/cimmeria/paths.json factory/cimmeria/reference-allowlist.json factory/upstream` exits 0).
+
+**Blocked if:** any test other than the two named changes result; the scan reports any other finding after the reword; markdownlint reports a rule outside line 276 (report it, do not fix it); a sixth path is needed; or an allowlist row, a scan rule or a test oracle seems to need a change. Return `blocked` with the reason; do not widen the file list.
+
+**Review.** One packet-reviewer pass over `3dba0c781..<commit 2>`, spec this section and the [FR-73 ruling](worknotes/fr-73-ruling.md). `ops` merges it no-ff into `fr-main` before FR-72.
