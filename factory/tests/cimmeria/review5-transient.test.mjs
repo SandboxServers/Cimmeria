@@ -29,6 +29,15 @@ test('AR5.2 each signature row classifies one sample', () => {
 test('AR5.2 a model-phase network error is a Claude outage, not a GitHub one', () => {
   assert.equal(classifyFailure({ text: 'read ECONNRESET', phase: 'model' }), 'claude_unavailable');
   assert.equal(classifyFailure({ text: 'read ECONNRESET', phase: 'github' }), 'github_unavailable');
+  assert.equal(classifyFailure({ text: 'x', status: 429, phase: 'model' }), 'github_rate_limited');
+  assert.equal(classifyFailure({ text: 'x', status: 503, phase: 'github' }), 'github_unavailable');
+  assert.equal(classifyFailure({ text: 'x', status: 500 }), 'github_unavailable');
+  assert.equal(classifyFailure({ text: 'read ECONNRESET' }), 'github_unavailable');
+  assert.equal(classifyFailure({ text: 'Not logged in', phase: 'github' }), 'unknown');
+  assert.equal(classifyFailure({ text: 'usage limit reached', phase: 'github' }), 'unknown');
+  assert.equal(classifyFailure({ text: 'npm ERR! network', phase: 'github' }), 'unknown');
+  assert.equal(classifyFailure({ text: 'unable to upload artifact', phase: 'github' }), 'unknown');
+  assert.equal(classifyFailure({ text: 'GET /x -> 429: rate limit; Not logged in', phase: 'model' }), 'github_rate_limited');
 });
 
 test('AR5.2 subscription exhaustion wins over an outage signature', () => {
