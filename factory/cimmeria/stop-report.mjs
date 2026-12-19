@@ -1,6 +1,8 @@
 // C31 (FR-55, D-FR46, Borrow): the stop report. It is pure: it reads no file, clock or network and makes no model call.
 // `success` is true only for a completed run that was not deferred, not stopped at a write or completion, and not halted.
 // Every transient decision here passes `written`, so a failure after a possible write never retries on its own.
+// `modelCall`: finishing the whole resume spends a model call (a resume reruns the model unless a result is saved).
+// `automatic.recovery`: a retry the system may run itself. reassess.mjs fields mean other things (wave 7b ruling).
 import { describe, normalizeOutcome, sanitize } from '../lib/outcome.mjs';
 import { classifyFailure, mayHaveWritten, transientDecision } from './transient.mjs';
 
@@ -8,16 +10,19 @@ export const STOP_WHERE = Object.freeze(['admission', 'pre-model', 'model', 'res
 export const RESUME_ACTIONS = Object.freeze(['none', 'wait', 'retry', 'unpause', 'reapprove', 'recover', 'rerun', 'human']);
 
 /**
- * DEFERRED_RESUME: rule 1's substring table, the first match wins. `resume` null means the claim-read lookup: the text
- * after `match` is classified as a GitHub failure and decided. `cls` names the transient class whose decision is kept.
+ * DEFERRED_RESUME: rule 1's substring table, the first match wins. `resume` null means a failed-read lookup (a claim
+ * read or the pre-model check): the text after `match` is classified as a GitHub failure and decided. `cls` names the
+ * transient class whose decision is kept. The two lookup rows come first, so words inside a GitHub error (PAUSED,
+ * expired) never choose the action.
  */
 export const DEFERRED_RESUME = Object.freeze([
+  Object.freeze({ match: 'claim unreadable:', resume: null, cls: null }),
+  Object.freeze({ match: 'pre-model check failed:', resume: null, cls: null }),
   Object.freeze({ match: 'PAUSED', resume: 'unpause', cls: null }),
   Object.freeze({ match: 'API budget exhausted', resume: 'wait', cls: 'github_rate_limited' }),
   Object.freeze({ match: 'already completed', resume: 'none', cls: null }),
   Object.freeze({ match: 'expired', resume: 'recover', cls: null }),
   Object.freeze({ match: 'lost to', resume: 'recover', cls: null }),
-  Object.freeze({ match: 'claim unreadable:', resume: null, cls: null }),
   Object.freeze({ match: 'STALE_APPROVAL', resume: 'reapprove', cls: null }),
   Object.freeze({ match: 'UNAUTHORIZED_APPROVAL', resume: 'reapprove', cls: null }),
   Object.freeze({ match: 'NOT_OPTED_IN', resume: 'reapprove', cls: null }),
@@ -37,8 +42,6 @@ const BY_OUTCOME = Object.freeze({
   infrastructure_failed: Object.freeze(['pre-model', null]),
 });
 
-const CLAIM_READ = 'claim unreadable:';
-
 /** resumeOf: a transient decision as a resume action. A retry retries, a timer hold waits, and every other hold is for a person. */
 function resumeOf(decision) {
   if (decision.action === 'retry') return 'retry';
@@ -46,8 +49,8 @@ function resumeOf(decision) {
   return 'human';
 }
 
-/** writtenAt: pre-model stops have written nothing (no model call and no publication yet); later stops ask the record. */
-const writtenAt = (where, publication) => where !== 'pre-model' && mayHaveWritten({ publication });
+/** writtenAt: a pre-model stop with no publication record has written nothing; any other asks the record (C31). */
+const writtenAt = (where, publication) => !(where === 'pre-model' && !publication) && mayHaveWritten({ publication });
 
 /** completionResume: rule 2, by the publication reason. */
 function completionResume(reason) {

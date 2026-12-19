@@ -16,6 +16,9 @@ const DEFERRED_CASES = [
   ['deferred: offline run refused in triage mode', 'human'],
   ['deferred: UNAUTHORIZED_APPROVAL actor lacks permission', 'reapprove'],
   ['deferred: NOT_OPTED_IN repo', 'reapprove'],
+  ['deferred: PAUSED pre-model check failed: GET /x -> 502: Bad Gateway', 'retry'],
+  ["deferred: PAUSED pre-model check failed: Cannot read properties of undefined (reading 'id')", 'human'],
+  ['deferred: claim unreadable: GET /x -> 502: Bad Gateway, token expired', 'retry'],
 ];
 
 test('AR5.3 only a completed run succeeds', () => {
@@ -101,6 +104,16 @@ test('AR5.3 an infrastructure failure retries only with a transient class', () =
   const unclassified = stopReport({ outcome: 'infrastructure_failed', transient: null });
   assert.equal(unclassified.resume, 'human');
   assert.equal(unclassified.automatic.recovery, false);
+  // C31 written (wave 7b ruling): a pre-model stop with writes on record never retries on its own.
+  const transient = { cls: 'github_unavailable', attempt: 1 };
+  const afterWrites = stopReport({ outcome: 'infrastructure_failed', transient,
+    publication: { sent: 3, stoppedAt: 'finalize', reason: 'x' } });
+  assert.equal(afterWrites.resume, 'human');
+  assert.equal(afterWrites.automatic.recovery, false);
+  assert.equal(afterWrites.automatic.by.action, 'human');
+  const nothingSent = stopReport({ outcome: 'infrastructure_failed', transient,
+    publication: { sent: 0, stoppedAt: 'finalize', reason: 'x' } });
+  assert.equal(nothingSent.resume, 'retry');
 });
 
 test('AR5.3 a held Claude failure waits for a human, not a timer', () => {
