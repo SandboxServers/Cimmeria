@@ -15,6 +15,8 @@ const decide = (action, why, modelCall = false, until = null) => ({ action, why,
  * reassess(facts, request): the action for stopped work (C32). `facts` is { paused, approval, state, ownerExp, hasResult }
  * from reassessFacts. `automatic` (Borrow) is true only for `nothing` and `wait`: every other action needs a person,
  * including `rerun`, because an interrupted run with no result may still have dispatched work.
+ * `modelCall`: this action itself spends a model call (`wait` and `unpause` do not; the run that follows is
+ * reassessed). This differs from the stop report's `modelCall` and `automatic.recovery` (wave 7b ruling).
  */
 export function reassess(facts, request = null) {
   const d = decideRow(facts, request);
