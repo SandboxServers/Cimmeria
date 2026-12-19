@@ -1,7 +1,7 @@
 # factory-replacement: owner answers of 2026-12-19
 
 > **Type:** Explanation · **Audience:** The orchestrator, the R2 and R3 campaign architects, the owner · **Updated:** 2026-12-19
-> **Companions:** [ledger](../README.md), [resume card](../RESUME.md), [fourth review ruling](astra-review-4.md#entry-conditions), [fifth review ruling](astra-review-5.md#entry-conditions), [gh-aw borrow ruling](gh-aw-borrow-ruling.md#entry-condition-amendments), [wave 7 packets](../packets-w7.md)
+> **Companions:** [ledger](../README.md), [resume card](../RESUME.md), [activation matrix](activation-matrix.md), [sixth review ruling](astra-review-6.md), [fourth review ruling](astra-review-4.md#entry-conditions), [fifth review ruling](astra-review-5.md#entry-conditions), [gh-aw borrow ruling](gh-aw-borrow-ruling.md#entry-condition-amendments), [wave 7 packets](../packets-w7.md)
 
 The owner answered twelve open decisions on 2026-12-19. This note records them, rules on the four that change a safety default (D-FR39, D-FR40, D-FR47, D-FR48), and briefs the nine decisions still open.
 
@@ -10,6 +10,8 @@ The owner answered a second round the same day: all eleven briefed questions. [�
 The owner answered a third round the same day: the three re-asks and an MCP question. [§ Round 3](#round-3-owner-answers-of-2026-12-19) records them, sets the trust boundary for the merge queue (D-FR21a), allows inference at the lab under new conditions (D-FR21b, E-R4-8), drops the docs-only first pilot (D-FR27a, E-R4-9), records the declined MCP rule (D-FR50), leaves one re-ask (D-FR21c) and replaces the FR-59 addendum with [one for round 3](#fr-59-brief-addendum-round-3).
 
 The owner answered the last re-ask, D-FR21c, the same day. [§ Round 3b](#round-3b-owner-answer-of-2026-12-19) records it: a self-hosted runner may hold the model key, the game install and the lab token together. It voids the short-lived credential rule of E-R4-8, keeps the bounds that need no further owner input, states the residual risk, and updates the round 3 FR-59 addendum in place. No re-ask remains.
+
+**Superseded for entry conditions (review 6).** The [activation matrix](activation-matrix.md) is now the one list of what must hold before each stage. It stages every decision recorded here without reversing one, and where its text differs from the `E-R*` text below, the matrix wins ([§ F10](activation-matrix.md#f10-which-text-wins)). Three statements here overclaim and are corrected there: "the App never merges" is future policy until the R3 permission test exists (R3-3); the runner checks test the fork flag, the Dependabot actor and the `factory/` prefix, not write permission (R3-4); and D-FR37's fail-closed pause is built in wave 8 by FR-70, not at R3 (R1-4). Five new re-asks (RA-1 to RA-5) are drafted in [§ Re-asks](activation-matrix.md#re-asks); "no re-ask remains" below is true only of rounds 1 to 3b.
 
 Nothing here adds a packet to wave 7 or changes a running packet. Every new item lands in the R2 or R3 campaign as an entry condition or a backlog packet. The one wave 7 effect is a brief addendum for FR-59, which has not started ([§ FR-59 brief addendum](#fr-59-brief-addendum)).
 
