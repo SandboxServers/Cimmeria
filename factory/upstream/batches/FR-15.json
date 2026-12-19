@@ -59,12 +59,14 @@
       "local": [
         "L3",
         "L4",
-        "L8"
+        "L8",
+        "L11"
       ],
       "localWhy": {
         "L3": "split over the 700-line cap; client() behind ghClient()",
         "L4": "policy wiring: ghClient() loads the policy, throws MODE_OFF before client() and wraps the client in the guard; cmdRoute gates its decision through the entry's route gate (filterWake, decompose pilot-only) before any write; the cli.mjs entry runs runEntry (enforceEntry, mode-off route, admit, route gate) and registers trace (FR-22); route reads the normalised opt-in input from admit (C9); outside pilot route runs no comment answer, close hook, nits settlement, carried status or start comment (FR-41); a refused start comment stops the wake (FR-41.2)",
-        "L8": "user-facing prose names Cimmeria's ci workflow (FR-37)"
+        "L8": "user-facing prose names Cimmeria's ci workflow (FR-37)",
+        "L11": "the gate-violation halt says how to resume (FR-61)"
       }
     },
     "factory/commands/run.mjs": {
@@ -174,7 +176,7 @@
     "factory/commands/route.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "ef12877e0c0cd12ecbd598af60d5e06ab42c5fb9ebb5f995695fead2c3568511",
-      "dest": "73c7b2f705ab0a67744eab6ae9526cc170daf91db0828f3a47139a83fcede186"
+      "dest": "455d79b1b9bd67130c0a747d2e2d1ad29c0578d385b9b37316d7d37da17b87e9"
     },
     "factory/commands/run.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",

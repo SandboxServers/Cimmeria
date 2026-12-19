@@ -329,7 +329,7 @@ function stopEffectsRaw(agent, stop, ctx) {
   const n = ctx.subject?.number;
   if (!Number.isInteger(n)) return [];
   return [
-    { op: 'comment', issue: n, body: signed(`**Stopped before starting:** ${stop.reason}`, ctx.hop, agent) },
+    { op: 'comment', issue: n, body: signed(`**Stopped before starting:** ${stop.reason}${nextSteps([human(`fix what stopped the run; \`${LABELS.blocker}\` is set. Remove it when resolved, then act on the thread again to retry.`)], ctx.hop)}`, ctx.hop, agent) },
     { op: 'addLabels', issue: n, labels: [LABELS.blocker] },
   ];
 }

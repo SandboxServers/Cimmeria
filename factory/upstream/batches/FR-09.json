@@ -33,11 +33,13 @@
     "factory/lib/effects.mjs": {
       "local": [
         "L2",
-        "L8"
+        "L8",
+        "L11"
       ],
       "localWhy": {
         "L2": "split over the 700-line cap",
-        "L8": "user-facing prose names Cimmeria's ci workflow (FR-37)"
+        "L8": "user-facing prose names Cimmeria's ci workflow (FR-37)",
+        "L11": "the stop notice says how to resume (FR-61)"
       }
     },
     "factory/lib/effects-common.mjs": {
@@ -216,7 +218,7 @@
     },
     "factory/lib/effects.mjs": {
       "source": "be372cbfdd01d6b675840bc47d0327f6af21bced43e79ac3acf415710685e473",
-      "dest": "1a62fab956108b2c55ef0471ca6b980b9a56d8207baebe61650b3daa06658050",
+      "dest": "432c6394f6b3875063bce0efe9ce796d55214d421552e40562fceadde7369767",
       "base": "22ca445b80c0b206f2f3f801ded65a02d5916ced1cc3968be68dbdd02b38680d"
     },
     "factory/lib/github.mjs": {

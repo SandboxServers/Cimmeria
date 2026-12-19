@@ -117,7 +117,7 @@ export async function cmdRoute(a) {
         { op: 'removeLabel', issue: threadNumber, label: LABELS.specApproved },
         { op: 'addLabels', issue: threadNumber, labels: [LABELS.halted] },
         readyOffEffect(threadNumber),
-        { op: 'comment', issue: threadNumber, body: `Factory halted: ${decision.gateViolation}.` },
+        { op: 'comment', issue: threadNumber, body: `Factory halted: ${decision.gateViolation}. To resume, a person with an approver role re-adds \`${LABELS.specApproved}\` if the spec is approved, then removes \`${LABELS.halted}\`.` },
       ]);
     }
     setOutput('wake', []);
