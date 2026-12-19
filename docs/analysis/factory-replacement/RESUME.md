@@ -1,35 +1,33 @@
 # factory-replacement: resume card
 
 > **Type:** Reference · **Audience:** The orchestrator resuming this campaign · **Updated:** 2026-12-19
-> **Companions:** [ledger](README.md), [wave 7 packets](packets-w7.md), [wave 7 extension](packets-w7-borrow.md), [wave 7b ruling](worknotes/wave7b-ruling.md), [gh-aw borrow ruling](worknotes/gh-aw-borrow-ruling.md), [fifth review](worknotes/astra-review-5.md), [sign-off](worknotes/signoff.md), [PR body draft](pr-body.md)
+> **Companions:** [ledger](README.md), [wave 7 packets](packets-w7.md), [wave 7 extension](packets-w7-borrow.md), [owner answers 2026-12-19](worknotes/owner-answers-2026-12-19.md), [wave 7b ruling](worknotes/wave7b-ruling.md), [gh-aw borrow ruling](worknotes/gh-aw-borrow-ruling.md), [sign-off](worknotes/signoff.md), [PR body draft](pr-body.md)
 
-**State (2026-12-19): wave 7b half merged; one fix pass ruled.** FR-53 (`396e5575c`), FR-54, FR-56 and FR-55 are on `fr-main` at `91752ee5e`. Wave 7b pass 1 shipped FR-54 and FR-56, and returned a decision on FR-55. The [ruling](worknotes/wave7b-ruling.md) gives one fix pass. N1, N2 and D2 are fixed, D2 as a C31 amendment. D1 keeps both behaviours and defines the fields. D3 is already pinned. No new test name, no budget change and no new owner decision. Rollback SHA `9a02a3691335915716bf019af0dd923fab144376`.
+**State (2026-12-19): wave 7b merged; wave 7c in progress.** `fr-main` is at `e17b4cf3f`. FR-w7b-fix (with pass 2 fixes `027bbea36`), FR-60, FR-64, FR-62 and FR-57 are merged. FR-63, FR-65 and FR-66 are in review. The owner answered twelve decisions; the [owner-answers note](worknotes/owner-answers-2026-12-19.md) records them and adds R2, R3 and R4 entry conditions, none in wave 7. Rollback SHA `9a02a3691335915716bf019af0dd923fab144376`.
 
 **Start here:**
 
-1. **Wave 7b, rest:** FR-w7b-fix (spec in the ruling, base `91752ee5e`), FR-60, FR-64 and FR-62 in parallel. Merge them in that order. FR-60, FR-64 and FR-62 keep their specs in [packets-w7-borrow.md](packets-w7-borrow.md).
-2. **Wave 7b review pass 2** over `396e5575c..<tip>`: the ruling's checklist, plus FR-62's class names, `written` and `release` against FR-54 and FR-55, and FR-60 and FR-64 against their specs.
-3. **Wave 7c (7):** FR-57, FR-63, FR-65 and FR-66 in parallel (merge in that order), then FR-61 alone (L11), then FR-58 (81 names; one merged name differs and three FR-62 names are added, see the review 2 report), then FR-59 (docs; it cites the ruling's field meanings and amendments). Wave review, then the campaign review of wave 7.
-4. Each brief carries the worktree, the `fr-main` tip, the packet section path, the report path and the attribution lines.
-5. If the owner decides D-FR15 and D-FR24 before 7c ends, follow D-FR44: ship from the first tip with FR-53, and dispatch FR-59 step 1 (`pr-body.md`) alone.
+1. Finish the FR-63, FR-65 and FR-66 loops. Merge them in that order.
+2. FR-61 alone (L11, donor files and `manifest.json`), then FR-58, then FR-59. Give FR-59's coder the [brief addendum](worknotes/owner-answers-2026-12-19.md#fr-59-brief-addendum): D-FR15 and D-FR24 are decided, the Gaps bullet changes, and `factory/upstream/NOTICE.md` joins its files.
+3. Wave 7c review, then the campaign review of wave 7.
+4. After the campaign review ships, `ops` opens the campaign PR from `fr-main`; the owner merges (D-FR15). D-FR44's early path is gone.
+5. Ask the owner the open decisions using the [owner brief](worknotes/owner-answers-2026-12-19.md#owner-brief-the-decisions-still-open). None blocks wave 7.
 
-**Agents:** the packet coders for FR-w7b-fix, FR-60, FR-64 and FR-62. All merges go no-ff into `fr-main` through `ops`. Coders never push. Retire each packet worktree once it is merged (fr-53 to fr-56 are merged).
+**Agents:** packet coders and reviewers for FR-63, FR-65 and FR-66; later FR-61, FR-58 and FR-59 (documentation-writer). All merges go no-ff into `fr-main` through `ops`. Coders never push. Retire each packet worktree once merged.
 
-**Open decisions (BlockedDecision; none blocks wave 7 coding):**
+**Decided by the owner (2026-12-19):** D-FR15, D-FR18, D-FR19, D-FR24, D-FR37, D-FR39, D-FR40, D-FR41, D-FR47, D-FR48, D-FR49. D-FR35 (budgets) is deferred: no paid turn in R2 or R3 until it is set.
 
-- D-FR15 and D-FR24 block shipping;
-- D-FR39 (model runtime) and D-FR40 (approved context) block the start of R2;
-- D-FR47 status-page fetch, D-FR48 Diagnose budget, D-FR49 refile and branch-maintenance scope (defaults are today's behaviour);
-- D-FR35 budgets; D-FR37 pause variable (R3); D-FR41 upstream contributions;
-- D-FR16, D-FR18, D-FR19, D-FR21 to D-FR23, D-FR25 to D-FR29.
+**Open (BlockedDecision; none blocks wave 7):**
 
-D-FR42 to D-FR46 are architect decisions. The borrow ruling amended D-FR45, and the wave 7b ruling amended C31 and C32 inside D-FR46.
+- D-FR40a whose comments and which PR text (blocks R2); D-FR47a which status page (R3);
+- D-FR16 close #2351; D-FR21 runner trust; D-FR22 token origins; D-FR23 required check (owner checks the ruleset at merge);
+- D-FR25 labels; D-FR26 handoffs; D-FR27 path policy (R4); D-FR28 reapproval (R2, title); D-FR29 claim lifetime.
 
 **Hazards:**
 
-- No new CLI command, no `policy.json` change, no golden or `MEASURED` change, `CODES` 18 (R5-a to R5-g).
-- FR-61 is the only wave 7 packet besides FR-57 that writes donor files or `manifest.json`: keep it serial.
-- Nothing is copied from gh-aw or newer Skid. Lost-push recovery, the docs pass and screenshots are backlog.
-- `factory/**` is LF; `docs/**` is CRLF. Never `git worktree prune`. No real login, token or IP.
+- D-FR39 plus D-FR40 put an API key and file reads in one process: no paid turn before E-R2-1, E-R2-2, E-R2-8 and E-R2-9.
+- No new CLI command, no `policy.json` change, no golden or `MEASURED` change, `CODES` 18. FR-61 stays serial.
+- Nothing is copied from gh-aw or newer Skid. `factory/**` is LF; `docs/**` is CRLF.
+- Never `git worktree prune`. No real login, token or IP.
 
-**Next ledger update:** at the wave 7b boundary (pass 2 ship).
+**Next ledger update:** at the wave 7c boundary.
