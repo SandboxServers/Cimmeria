@@ -103,10 +103,12 @@
     },
     "factory/commands/branch.mjs": {
       "local": [
-        "L3"
+        "L3",
+        "L13"
       ],
       "localWhy": {
-        "L3": "split over the 700-line cap; client() behind ghClient()"
+        "L3": "split over the 700-line cap; client() behind ghClient()",
+        "L13": "FR-68 (review 6 F01): pushBundle refuses unless the mode is pilot, nothing is paused and push is not a denied command"
       }
     },
     "factory/commands/misc.mjs": {
@@ -148,7 +150,7 @@
     "factory/commands/branch.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "0eff32e320857e737f5d813ff00394c7160fbbe45c088e4494a47e9a10a84b14",
-      "dest": "0eff32e320857e737f5d813ff00394c7160fbbe45c088e4494a47e9a10a84b14"
+      "dest": "5c740cd4c2ce638ec28b8a78b7dce51e6b6e71a4ad2e162fcc0ffb07e5a67a88"
     },
     "factory/commands/infra-escape.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",

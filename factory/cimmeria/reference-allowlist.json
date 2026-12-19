@@ -3,7 +3,7 @@
     "path": "factory/commands/branch.mjs",
     "pattern": "git(['push'",
     "count": 1,
-    "why": "pushBundle's single push, reached only by the push and republish commands, both in commands.denied in policy.json (UNSUPPORTED_COMMAND); also guarded by the push plan and the docs refusal"
+    "why": "pushBundle's single push, reached only by the push and republish commands, both in commands.denied in policy.json (UNSUPPORTED_COMMAND); also guarded by the push plan and the docs refusal; refused by factory/cimmeria/push-gate.mjs unless pilot, unpaused and not denied"
   },
   {
     "path": "factory/commands/run.mjs",
