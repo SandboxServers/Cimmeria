@@ -46,6 +46,13 @@ test('previewFromOut: a deferred stop reason gives a what that ends with (deferr
   assert.ok(result.view.stages[0].what.endsWith('(deferred)'));
 });
 
+test('previewFromOut: a deferred disposition in run.json gives a deferred what and a wait', () => {
+  const run = { outcome: 'blocked', disposition: 'deferred', deferred_reason: 'API budget exhausted' };
+  const { view } = previewFromOut({ run, stop: null, hasResult: false }, { rejected: '' });
+  assert.equal(view.stages[0].what, 'blocked (deferred)');
+  assert.equal(view.report.resume, 'wait');
+});
+
 test('previewFromOut: a missing run gives the silent line', () => {
   assert.deepEqual(previewFromOut({ run: null, stop: null, hasResult: false }, { rejected: '' }),
     { silent: 'No status preview: out/run.json is missing or unreadable.' });
@@ -135,4 +142,27 @@ test('source: the preview has no GitHub transport, network, child process, file 
     assert.ok(!source.includes(word), `source has no ${word}`);
   }
   assert.ok(!new RegExp('auth' + 'orization', 'i').test(source));
+});
+
+test('previewFromOut: free text and out-of-range figures in run.json never reach a stage', () => {
+  const run = { agent: 'Bad Agent', model: 'Bad Model!', effort: 'ultra', hop: 9, outcome: 'result', model_calls: -1, num_turns: 1.5 };
+  const { view } = previewFromOut({ run, stop: null, hasResult: true }, { rejected: '' });
+  assert.equal(view.hop, null);
+  assert.deepEqual(view.stages[0], { agent: 'triage', state: 'done', what: 'completed', model: null, effort: null, modelCalls: null, turns: null });
+  assert.ok(summaryText({ view }).includes('| 1 | triage |'));
+});
+
+test('runnable: a renderer error prints a notice, exits 0 and still appends it to the summary', () => {
+  const base = mkdtempSync(join(tmpdir(), 'sc02a-fail-'));
+  const out = join(base, 'out');
+  const summary = join(base, 'summary.md');
+  mkdirSync(out);
+  writeFileSync(join(out, 'run.json'), JSON.stringify({ outcome: 'result', publication: { stoppedAt: 'completion', reason: 5 } }));
+  const result = spawnSync(process.execPath, [script, 'out', out], {
+    encoding: 'utf8',
+    env: { ...process.env, GITHUB_STEP_SUMMARY: summary, REJECTED: '', COUNT: '' },
+  });
+  assert.equal(result.status, 0);
+  assert.ok(readFileSync(summary, 'utf8').includes('No status preview: the renderer failed (TypeError).'));
+  assert.ok(!readFileSync(summary, 'utf8').includes('includes is not a function'));
 });
