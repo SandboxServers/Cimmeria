@@ -13,8 +13,8 @@
 
 - **Orchestrator:** dispatch `ops` for worktree `fr-74`, then the coder. Coders never push.
 - **Owner, now:** nothing until wave 8 ships; then merge #2356 once CI is green.
-- **Owner actions:** close #2351 with [the note](worknotes/issue-2351-note.md); check the ruleset still requires only `ci gate`; create the App without `workflows` or bypass; register runners; create the `factory-inference` secret and a spend-limited Console workspace; create `FACTORY_MODE` (`off`) and `FACTORY_PAUSED`: `1` pauses, `0` runs, and a missing variable is paused.
-- **Re-asks (BlockedDecision; the orchestrator asks, wording in [§ Re-asks](worknotes/activation-matrix.md#re-asks)):** RA-1 the colo pool, RA-2 MCP per role, RA-3 a dedicated runner class, RA-4 the D-FR35 budgets (blocks every paid turn), RA-5 a pilot module scope. None blocks wave 8.
+- **Owner actions:** close #2351 with [the note](worknotes/issue-2351-note.md); check the ruleset still requires only `ci gate`; create the App without `workflows` or bypass; register runners; create the `factory-inference` secret (`CLAUDE_CODE_OAUTH_TOKEN`, no branch limit, no Console spend limit; amended 2026-12-20, factory-wiring D-FW1, D-FW2, D-FW15); create `FACTORY_MODE` (`off`) and `FACTORY_PAUSED`: `1` pauses, `0` runs, and a missing variable is paused.
+- **Re-asks (answered 2026-12-20, factory-wiring RA-1 to RA-5; wording in [§ Re-asks](worknotes/activation-matrix.md#re-asks)):** the colo pool is allowed, MCP is set per runner class, no dedicated runner class, budgets proposed from donor defaults for the owner to confirm at R2, no pilot module scope. Nothing is activated.
 
 **After the merge:** R1.5 (a real event, a fake model, zero writes), then R2, R3 and R4 as separate campaigns. The [activation matrix](worknotes/activation-matrix.md) is the one list of entry conditions; it wins over the `E-R*` text in earlier rulings.
 
