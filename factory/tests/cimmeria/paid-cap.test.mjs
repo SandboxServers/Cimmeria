@@ -50,6 +50,19 @@ test('countToday: counts only exact-name artifacts created on the UTC day', asyn
   assert.equal(await countToday(gh, DAY_MARKER, NOW), 2);
 });
 
+test('countToday: the UTC day starts at 00:00:00Z and ends before 00:00:00Z the next day', async () => {
+  const gh = fakeGh({
+    total_count: 4,
+    artifacts: [
+      { name: DAY_MARKER, created_at: '2026-12-19T23:59:59Z' },
+      { name: DAY_MARKER, created_at: '2026-12-20T00:00:00Z' },
+      { name: DAY_MARKER, created_at: '2026-12-20T23:59:59Z' },
+      { name: DAY_MARKER, created_at: '2026-12-21T00:00:00Z' },
+    ],
+  });
+  assert.equal(await countToday(gh, DAY_MARKER, new Date('2026-12-20T23:59:59Z')), 2);
+});
+
 test('countToday: the request names the artifact and asks for 100 per page', async () => {
   const gh = fakeGh({ total_count: 0, artifacts: [] });
   assert.equal(await countToday(gh, DAY_MARKER, NOW), 0);
@@ -60,6 +73,7 @@ test('countToday: the request names the artifact and asks for 100 per page', asy
 });
 
 test('countToday: throws on more than 100 artifacts and on an unreadable answer', async () => {
+  assert.equal(await countToday(fakeGh({ total_count: 100, artifacts: [] }), DAY_MARKER, NOW), 0);
   await assert.rejects(countToday(fakeGh({ total_count: 101, artifacts: [] }), DAY_MARKER, NOW), /more than 100 factory-paid-day artifacts/);
   await assert.rejects(countToday(fakeGh(null), DAY_MARKER, NOW), /artifact list unreadable/);
   await assert.rejects(countToday(fakeGh({ total_count: '3', artifacts: [] }), DAY_MARKER, NOW), /artifact list unreadable/);
@@ -81,6 +95,17 @@ test('checkPaidCaps: counts both markers and passes below the caps', async () =>
   const r = await checkPaidCaps({ gh, issue: '7', attempt: '1', now: NOW });
   assert.deepEqual(r, { refusal: null, issueCount: 1, dayCount: 1 });
   assert.equal(gh.calls.length, 2);
+});
+
+test('checkPaidCaps: refuses at each cap and on a re-run, through the counts', async () => {
+  const at = (n, name) => ({ total_count: n, artifacts: Array.from({ length: n }, () => ({ name, created_at: TODAY })) });
+  const answer = (issueN, dayN, issue) => (path) => (path.includes(encodeURIComponent(issueMarker(issue))) ? at(issueN, issueMarker(issue)) : at(dayN, DAY_MARKER));
+  const perIssue = await checkPaidCaps({ gh: fakeGh(answer(2, 0, '7')), issue: '7', attempt: '1', now: NOW });
+  assert.deepEqual(perIssue, { refusal: 'this issue already had 2 paid runs today (cap 2)', issueCount: 2, dayCount: 0 });
+  const perDay = await checkPaidCaps({ gh: fakeGh(answer(1, 20, '7')), issue: '7', attempt: '1', now: NOW });
+  assert.deepEqual(perDay, { refusal: '20 paid runs today (cap 20)', issueCount: 1, dayCount: 20 });
+  const rerun = await checkPaidCaps({ gh: fakeGh(answer(0, 0, '7')), issue: '7', attempt: '2', now: NOW });
+  assert.match(rerun.refusal, /run attempt 2 is not 1/);
 });
 
 test('ghClient in shadow: the artifact GET passes the guard and reaches the raw transport', async () => {
