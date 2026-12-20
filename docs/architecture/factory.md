@@ -49,7 +49,7 @@ The Cimmeria-owned modules in `factory/cimmeria/`:
 | `converge.mjs` | Effect keys per generation and the plan's effects (C13) |
 | `origin.mjs` | The trusted origin of GitHub API calls (C11) |
 | `paths.mjs`, `paths.json` | Path policy and readiness evidence (C15) |
-| `agent-env.mjs` | The agent process environment: no GitHub tokens (FR-42) |
+| `agent-env.mjs` | The model process environment: an allowlist of names (`MODEL_ENV_ALLOW`) plus `CIM_FACTORY_*`, so no GitHub token or other secret reaches it (FR-42, D-FW1) |
 | `entry.mjs`, `start-gate.mjs`, `trace.mjs`, `workflow-guards.mjs`, `reference-scan.mjs` | Entry checks, the start gate, offline traces, CI workflow guards and the reference scan |
 | `transient.mjs` | Transient classes, the deterministic retry and hold decisions, and the write gate (C30, D-FR45) |
 | `stop-report.mjs` | The stop report built from a stop: its fields, the resume action and `success` (C31, D-FR46) |
@@ -57,6 +57,8 @@ The Cimmeria-owned modules in `factory/cimmeria/`:
 | `hold.mjs` | Hold records and their release rules (C34) |
 | `remedies.mjs` | Remedy text that says how to resume, for a later writer (FR-65) |
 | `status-render.mjs` | The status block text, pure and unwired (FR-66) |
+| `status-steering.mjs`, `status-v2.mjs` | The v2 status renderer: closed-set sections, stage table, remedy block and steering line; pure, used only by the preview (SC-01, D-SC6) |
+| `status-preview.mjs` | The run-summary preview of the status comment: reads one run's `out/` or the admission event, writes only the job summary and the log, never fails its job (SC-02, D-SC6, D-SC8) |
 | `fake-github.mjs` | The fake GitHub transport for the offline suite (request counts, rate limits, an unreadable pause) |
 | `reference-allowlist.json` | The allowlist that the reference scan reads |
 
@@ -104,6 +106,8 @@ Four workflow files wire the factory to GitHub. They are merged but the factory 
 | `factory-inference.yml` | `workflow_call` only | `fake`, `claude` | `claude` only: `factory-inference` |
 | `factory-effects.yml` | `workflow_call` only | `apply` | `factory-app` |
 
+The fake model (D-FW9) is `factory/cimmeria/fake-model.mjs`. `FACTORY_FAKE_MODEL=1` runs it with node; it ignores its prompt's content, prints one fixed triage result and calls no model. The executor refuses it while `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` is set. Production spawns `claude`; `CLAUDE_BIN` is honoured only in the test suite (`FACTORY_TEST_EXECUTOR=1`).
+
 ### Settings and gates
 
 The owner sets these as repository settings. The workflows read them and never write them.
@@ -112,7 +116,7 @@ The owner sets these as repository settings. The workflows read them and never w
 |---|---|---|
 | `FACTORY_MODE` | repository variable | `off` (now), `shadow`, `triage` or `pilot`. Missing or empty means `off`. `pilot` starts no job in the dispatcher. |
 | `FACTORY_PAUSED` | repository variable | `1` (now) pauses. Only `0` passes the `inference` and `effects` job gates; missing, empty or any other value fails them. The `admission` job gate does not read the pause, so admission still starts in `shadow` and `triage`, with a read-only App token; its `route` code does read the pause (see [The pause snapshot](#the-pause-snapshot)). |
-| `FACTORY_MODEL` | repository variable | `fake` or `claude`. Missing or any other value runs no inference job. Now unset. The `fake` job sets `FACTORY_FAKE_MODEL=1`, but no code reads it yet: the committed fake model is FW-08 in wave 2, so the `fake` job cannot yet finish a run. |
+| `FACTORY_MODEL` | repository variable | `fake` or `claude`. Missing or any other value runs no inference job. Now unset. The `fake` job sets `FACTORY_FAKE_MODEL=1`, which runs the committed `factory/cimmeria/fake-model.mjs` in place of `claude` (no model call; refused while a model credential is present). |
 | `CLAUDE_CODE_OAUTH_TOKEN` | secret, Environment `factory-inference` | The subscription token for the `claude` job. It is the only model credential; there is no `ANTHROPIC_API_KEY`. |
 | `FACTORY_APP_PRIVATE_KEY` | secret, Environment `factory-app` | The App key, read by `admit` and `apply`. |
 | `FACTORY_APP_ID` | variable, Environment `factory-app` | The App id. It is not a secret. |
@@ -137,7 +141,7 @@ Set every value in lowercase. GitHub compares strings without case in an `if:` a
 
 With `FACTORY_MODE=off`, `FACTORY_PAUSED=1` and no `FACTORY_MODEL` (the state now), no job in the dispatcher starts.
 
-`triage` is not usable before R3 (D-FW22). The route's one write in `triage` is the execution claim, and admission's App token is read-only, so GitHub refuses the claim and the admission job fails; the run gate also refuses a `triage` wake that has no claim. Nothing is written either way. Until FW-09 lands, admission stops a `triage` opt-in as `PAUSED` before that point. R3 adds a separate job that posts the claim ([activation matrix R3-13](../analysis/factory-replacement/worknotes/activation-matrix.md#r3-live-triage-writes)).
+`triage` is not usable before R3 (D-FW22). The route's one write in `triage` is the execution claim, and admission's App token is read-only, so GitHub refuses the claim and the admission job fails; the run gate also refuses a `triage` wake that has no claim. Nothing is written either way. R3 adds a separate job that posts the claim ([activation matrix R3-13](../analysis/factory-replacement/worknotes/activation-matrix.md#r3-live-triage-writes)).
 
 ### Credentials and Environments
 
@@ -149,11 +153,15 @@ The `inference` and `effects` caller jobs each have a group per issue (`factory-
 
 ### The pause snapshot
 
-Each job that runs `factory/cli.mjs` (`admit`, `fake`, `claude`, `apply`) copies `vars.FACTORY_PAUSED` into `FACTORY_PAUSED_SNAPSHOT` when it starts. A run keeps that value, and a later flip applies to the next run only (D-FW12). On this tip nothing reads `FACTORY_PAUSED_SNAPSHOT` yet. The pause check inside `route` and `run` still reads the repository variable through the API (`cimmeria/pause.mjs`), which no job token can read, so it returns `PAUSED` even when the variable is `0`. The snapshot reader is FW-09 in wave 2; until it lands, a job that passes its gate on `0` still stops inside the job with `PAUSED`. The wake passes from admission to inference and effects as a job output; effects never takes it from the handoff (see [ruling-fw05-wake.md](../analysis/factory-wiring/worknotes/ruling-fw05-wake.md)).
+Each job that runs `factory/cli.mjs` (`admit`, `fake`, `claude`, `apply`) copies `vars.FACTORY_PAUSED` into `FACTORY_PAUSED_SNAPSHOT` when it starts. A run keeps that value, and a later flip applies to the next run only (D-FW12). The wake passes from admission to inference and effects as a job output; effects never takes it from the handoff (see [ruling-fw05-wake.md](../analysis/factory-wiring/worknotes/ruling-fw05-wake.md)).
 
 ### The handoff check
 
 Each inference job runs `node factory/cimmeria/handoff.mjs out triage` before it uploads `out/` as the artifact `factory-handoff`, so a credential-shaped or malformed handoff is never stored. A failed check fails the job with nothing uploaded (R2-13, D-FW26). The `apply` job then downloads the artifact into `in/` and runs `node factory/cimmeria/handoff.mjs in triage` as a second check, before it mints the App token, so a bad artifact never reaches the App key. The check allows only the files `run` writes, each at most 1 MiB, with no symlink or subdirectory, no credential-shaped text, and either a `result.json` that passes the triage schema or, when `run` stopped before the model, a `stop.json` with a string `reason` and no `result.json` (D-FW24). On a stop, `apply` writes nothing for a `deferred:` reason and posts a stop notice for any other. The `record` job runs the same command (`handoff.mjs in triage`) when `FACTORY_MODE` is `shadow`.
+
+### The status preview
+
+Each inference job runs `node factory/cimmeria/status-preview.mjs out out` after `run` and before the handoff check, and the `admit` job runs `node factory/cimmeria/status-preview.mjs admission` after `route` (SC-02, D-SC6). Each renders the status comment the factory would post from R3 with the v2 renderer (`factory/cimmeria/status-v2.mjs`) and adds it to the run summary and the job log. The step holds no token, makes no GitHub call and adds no file to `out/`, so the handoff check is unchanged. Admission previews a pause and the refusals that get a notice under D-SC3 (`UNAUTHORIZED_APPROVAL`, `STALE_APPROVAL`, `INCOMPLETE_PACKET`, `UNSUPPORTED_KIND`); for any other refusal it prints a line saying the code stays silent. A failed `run` step skips the preview: running after a failure needs a status function in a step `if:`, and the factory workflows have none (D-SC7); the R3 status writer covers failures. A renderer error prints a line and never fails the job. The step also sets `continue-on-error: true`, so a failure before the renderer starts (a missing file, a module that does not load) shows as a warning on the step, and the handoff check, the upload and the admission outputs still run; a wiring test checks that every script a factory workflow runs exists. Static-tested only; it has never run on GitHub.
 
 ### The start-up check
 
@@ -239,7 +247,7 @@ The claim is a bot comment that marks one run of one agent on one issue generati
 
 ### Stopped work
 
-These are pure functions and their fields, written once here. Nothing in R1 runs a retry, a hold or a recovery (E-R3-9); `finalize` writes the stop report to `run.json` and the `success` step output, and nothing else reads it.
+These are pure functions and their fields, written once here. Nothing in R1 runs a retry, a hold or a recovery (E-R3-9); `finalize` writes the stop report to `run.json` and the `success` step output, and nothing else reads it. The status preview (§ The status preview) renders the same stop report, read-only, into the run summary.
 
 - **Stop report (D-FR46).** Seven fields plus `success`: `what`, `where`, `why`, `automatic` (`recovery` and `by`), `evidence`, `resume` and `modelCall`. `success` is true only for a completed run that was not deferred, not stopped mid-publication and not halted. `finalize` passes `halted: false` and `transient: null` to the stop report, so in R1 `success` reflects only the outcome, a deferral and a stop in publication; a caller that passes a halt or a transient class (not wired) would also lower it. `outcome` keeps its meaning (D-FR38).
 - **Consumers read `success` or `disposition`, never `outcome` alone (E-R3-10).** A deferred run's `outcome` is local only.
@@ -354,7 +362,7 @@ The factory runs as the `factory` job inside the `ci` workflow (`.github/workflo
 - Wave 7 (review 5, FR-53 to FR-66) at the tested SHA `b1ab825eb` (fr-main tip `227bd7837`, plus `3b46afdd9`, which changes one test file): on Windows, Node 22.22.0, the offline suite ran 1902 tests (1810 pass, 0 fail, 92 skip). The 13 new `factory/tests/cimmeria/review5-*.test.mjs` files add 89 tests: 84 `AR5.` tests, the 4 index tests and one finalize test. `review5-index.test.mjs` lists the 84 names and fails on a reverse mismatch. No existing test changed since `b1ab825eb` apart from `review5-remedies.test.mjs`. The Linux leg was not run for wave 7. The counts and the host record are in [signoff.md § Wave 7 totals](../analysis/factory-replacement/worknotes/signoff.md#wave-7-totals).
 - Wave 8 (review 6) at the fr-main tip `cf1de1959`, with the wave 8 review fix pass (FR-74) on top: on Windows, Node 22.22.0, the offline suite ran 1926 tests (1834 pass, 0 fail, 92 skip). The four `factory/tests/cimmeria/review6-*.test.mjs` files (boundary, pause, push and run-gate) hold 24 `AR6.` tests. No Linux leg was run for wave 8. Local run; signoff.md has no wave 8 record yet.
 - The CI Python tests, `tools/ci-runners/test_classify_changes.py` (20 tests) and `tools/ci-runners/test_workflow_policy.py` (10 tests), passed at the same SHA.
-- The workflow wiring (§ Workflows) is covered by the static guard tests only: `workflow-guards.test.mjs` and the wiring tests under `factory/tests/cimmeria/` read the YAML and run the code offline. No workflow has run on GitHub.
+- The workflow wiring (§ Workflows) is covered by the static guard tests only: `workflow-guards.test.mjs` and the wiring tests under `factory/tests/cimmeria/` read the YAML and run the code offline. No workflow has run on GitHub. The status preview steps (SC-02) are covered the same way.
 - Never run live: no run has reached GitHub or a model. No live repository, token, label, claim or pause variable has been exercised, and no model run has been paid for. The live ruleset has not been read. Nothing is activated: the campaign PR adds the `factory` job to `ci` (and to the `ci gate` checks), changes `runs-on` lines in existing workflows, adds bot-sender and factory-marker guards to the comment-triggered `release-on-comment.yml` and `launcher-release-on-comment.yml`, adds a bot-sender guard to `senpai-review.yml`, and deletes the old factory check workflow and the old factory directory under `.github/`; it adds no secret or runner (the factory workflows came later, in factory-wiring). The HOST cases skip on win32 and have never run on a Windows runner.
 
 ## Gaps: what is not live yet
@@ -366,7 +374,8 @@ Each gap has its entry condition or decision in brackets. None of them is live. 
 - The completing write has no fencing, and there is no "dispatch uncertain" claim state (E-R3-2, [astra-review-3.md](../analysis/factory-replacement/worknotes/astra-review-3.md#live-activation-gates)).
 - The Claude failure signatures are provisional (E-R2-7).
 - The execution claim has no writer yet: admission's App token is read-only (R15-3), so `triage` is not usable until R3 adds a claim job ([matrix R3-13](../analysis/factory-replacement/worknotes/activation-matrix.md#r3-live-triage-writes), D-FW22).
-- `agentEnv` refuses a forbidden binding in the environment it hands the model, and the start-up check refuses a model credential outside the inference job (§ Workflows). Both are static-tested; neither has run on GitHub (E-R2-2, E-R3-3).
+- `agentEnv` hands the model only the names on `MODEL_ENV_ALLOW` plus `CIM_FACTORY_*` (FW-10, D-FW1), refuses a forbidden binding in what it builds, and the start-up check refuses a model credential outside the inference job (§ Workflows). Both are static-tested; neither has run on GitHub (E-R2-2, E-R3-3).
+- The Claude invocation (`runArgs`) keeps `--dangerously-skip-permissions` by owner decision (D-FW27); it was not narrowed. That means no permission prompts: the model can use any tool its environment allows, so a prompt injection in untrusted issue text could read and send out `CLAUDE_CODE_OAUTH_TOKEN`. The compensating controls that do exist are the allowlisted environment (`agentEnv`), the turn and time limits, job separation (no App token in the model job) and the fact that the real-model job cannot run until `FACTORY_MODEL=claude`. None of them stops a token leak. It is harmless at R1.5 (the fake model ignores arguments); the owner reconfirms it at R2 ([ledger](../analysis/factory-wiring/README.md), [ruling](../analysis/factory-wiring/worknotes/ruling-runargs-permissions.md)).
 - `inputHash` covers the body only; the title joins it under E-R2-11 (D-FR28), not built.
 - Receipts need `run_attempt == 1` and a result newer than its dispatch (E-R2-4, E-R4-3).
 - No Diagnose stage and no status-page fetch yet: both are owner-approved (D-FR48; D-FR47 and D-FR47a for the Claude and GitHub status pages) and gated by E-R2-10, E-R3-11 and E-R3-12. No refiling or branch maintenance (owner-declined, D-FR49).

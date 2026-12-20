@@ -1,7 +1,12 @@
 // The model-spawn boundary (C39, FR-67, F01): the only code in factory/** that spawns the agent binary. It refuses a model run
 // in mode off, while paused, or without a run-gate grant. A grant is single use: runGate adds it, the spawn takes it back.
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { PolicyRejection, loadPolicy } from './policy.mjs';
+import { MODEL_CREDENTIALS } from './startup.mjs';
+
+/** The committed fake model: a stand-in for `claude -p` that prints one fixed triage result and reads no key (D-FW9). */
+const FAKE_MODEL = fileURLToPath(new URL('./fake-model.mjs', import.meta.url));
 
 /** The keys (modelKey) that the run gate has granted and no spawn has used yet. */
 const granted = new Set();
@@ -30,8 +35,32 @@ export function modelRefusal(key, policy) {
   return null;
 }
 
-/** The real spawn of the agent binary; CLAUDE_BIN overrides the name `claude`. */
-const launch = (args, opts) => spawnSync(process.env.CLAUDE_BIN ?? 'claude', args, opts);
+/**
+ * modelCommand: the binary and the leading arguments for the model spawn (D-FW9). FACTORY_FAKE_MODEL=1 runs the committed
+ * fake model with node, and is refused when a model credential is present. CLAUDE_BIN is honoured only in the test suite
+ * (FACTORY_TEST_EXECUTOR=1); production always spawns `claude`. Returns `{ refused }` instead of a command when refused.
+ */
+export function modelCommand(env = process.env) {
+  if (env.FACTORY_FAKE_MODEL === '1') {
+    const name = MODEL_CREDENTIALS.find((key) => typeof env[key] === 'string' && env[key].length > 0);
+    if (name) return { refused: 'fake model with a model credential present' };
+    return { bin: process.execPath, args: [FAKE_MODEL] };
+  }
+  if (env.FACTORY_TEST_EXECUTOR === '1' && env.CLAUDE_BIN) return { bin: env.CLAUDE_BIN, args: [] };
+  return { bin: 'claude', args: [] };
+}
+
+/**
+ * The real spawn of the agent binary, with the leading arguments of modelCommand. A refused command spawns nothing and
+ * returns the MODE_OFF rejection the run records as a stop.
+ */
+const launch = (args, opts, command = modelCommand()) => {
+  if (command.refused) {
+    const refused = { code: 'MODE_OFF', reason: command.refused };
+    return { error: new PolicyRejection(refused), refused };
+  }
+  return spawnSync(command.bin, [...command.args, ...args], opts);
+};
 
 /**
  * setModelExecutor: test-only. Installs `fn` in place of the real spawn (null restores it) and returns the previous one.

@@ -1,0 +1,25 @@
+{
+  "donorSha": "7979a4e",
+  "fixture": "r15-paused-missing",
+  "mode": "triage",
+  "steps": [
+    {
+      "ok": false,
+      "rejection": {
+        "code": "PAUSED",
+        "reason": "pause variable missing"
+      },
+      "step": "admit"
+    }
+  ],
+  "summary": {
+    "attempted": 0,
+    "effective": 0,
+    "effects": 0,
+    "forwarded": 0,
+    "reads": 1,
+    "rejections": 1,
+    "wakes": 0,
+    "writes": 0
+  }
+}

@@ -11,7 +11,7 @@ test('agentEnv strips the five token names of § C16 and keeps PATH', () => {
   const out = agentEnv(env, 'spec-writer', 3);
   for (const name of TOKENS) assert.equal(out[name], undefined, name);
   assert.equal(out.PATH, '/usr/bin');
-  assert.equal(out.GITHUB_REPOSITORY, 'fixture/cimmeria');
+  assert.equal(out.GITHUB_REPOSITORY, undefined);
 });
 
 test('agentEnv sets the agent name and the hop as strings, and leaves its input unchanged', () => {

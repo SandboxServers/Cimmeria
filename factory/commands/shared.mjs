@@ -8,6 +8,7 @@ import { failureRecord } from '../lib/recorded.mjs';
 import { loadPolicy, PolicyRejection } from '../cimmeria/policy.mjs';
 import { guard } from '../cimmeria/guard.mjs';
 import { operationCheck } from '../cimmeria/pipeline.mjs';
+import { snapshotPauseClient } from '../cimmeria/pause.mjs';
 import { meter } from '../cimmeria/meter.mjs';
 
 // The seam tests use to hand every command a raw transport (`{ repo, req, paged, upload, gql }`). The guard wraps
@@ -32,15 +33,20 @@ export function ghClient() {
   const raw = transport ? transport() : client();
   const counted = meter(raw);
   reportRequests(counted.counts);
+  // FW-09 (D-FW12): under Actions the pause is read from the job-start snapshot. The snapshot sits above the meter and
+  // under the guard: a pause read it answers locally is not counted as a request, and the guard and the live check
+  // both read the pause through it.
+  const snapshot = process.env.FACTORY_PAUSED_SNAPSHOT;
+  const view = snapshot === undefined ? counted.client : snapshotPauseClient(counted.client, snapshot);
   // triage and pilot: each forwarded write passes the live check (FR-31, C10); shadow sends nothing to check.
   // One live check per subject for this client (C18): the live check reads the approval once per operation (the
   // completion check reads it again, FR-50), and the pause variable before every write. The pause read is not
   // memoised: a cached pause verdict would miss the next write.
   let guarded = null;
   const live = policy.mode === 'triage' || policy.mode === 'pilot'
-    ? (w) => operationCheck(guarded, counted.client, currentSubject(), policy)(w)
+    ? (w) => operationCheck(guarded, view, currentSubject(), policy)(w)
     : null;
-  guarded = guard(counted.client, policy, { subject: currentSubject(), live, onWrite: logWrite });
+  guarded = guard(view, policy, { subject: currentSubject(), live, onWrite: logWrite });
   return guarded;
 }
 
@@ -52,14 +58,17 @@ function reportRequests(counts) {
   if (noticeArmed) return;
   noticeArmed = true;
   process.once('exit', () => {
-    const reads = meters.reduce((n, c) => n + c.reads, 0);
-    const writes = meters.reduce((n, c) => n + c.writes, 0);
-    const core = meters.reduce((n, c) => n + c.core, 0);
-    const graphql = meters.reduce((n, c) => n + c.graphql, 0);
+    const { reads, writes, core, graphql } = requestTotals();
     // FR-45: the variable the token came from, by name only; the value is never printed.
     const tokenFrom = process.env.GH_TOKEN ? 'GH_TOKEN' : process.env.GITHUB_TOKEN ? 'GITHUB_TOKEN' : 'none';
     console.error(`::notice::factory api command=${process.argv[2] ?? 'factory'} reads=${reads} writes=${writes} core=${core} graphql=${graphql} token=${tokenFrom}`);
   });
+}
+
+/** The request totals of every client this process built: the sums the exit notice prints. */
+export function requestTotals() {
+  const sum = (k) => meters.reduce((n, c) => n + c[k], 0);
+  return { reads: sum('reads'), writes: sum('writes'), core: sum('core'), graphql: sum('graphql') };
 }
 
 // The entry's policy gate on a route decision (C4, FR-22): runs before route writes anything. Identity when unset.

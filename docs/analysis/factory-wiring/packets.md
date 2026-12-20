@@ -13,7 +13,7 @@
 - Review loop per the campaign-packet skill: packet review as each packet returns `done`; a wave review once every packet in the wave has `ship`; a campaign review after wave 2. Fix notes go to a fresh packet-coder.
 - **Wave 1 ships as one PR** from `factory-wiring/fw-main`. FW-01..FW-06 and FW-13 run in parallel (FW-13 touches only `docs/analysis/factory-replacement/`). Merge into fw-main with no-ff in this order: FW-01, FW-02, FW-03, FW-04, FW-05, FW-06, FW-13, then FW-07 on the integrated tip. After that, the wave review, then `ops` pushes and opens the PR.
 - **Owner answers of 2026-12-20** ([owner-answers-2026-12-20.md](worknotes/owner-answers-2026-12-20.md)) are folded into this file: no branch limit on either Environment, the token may sit on hosted runners or the colo pool (normal label, no dedicated class), MCP per runner class, budgets proposed from donor defaults (D-FW15), writers approve (D-FW20), a protected-path denylist for the pilot (D-FW21). No packet may write "`main` only", "hosted only" or "dedicated runner class".
-- **Wave 2 ships as a second PR** from `factory-wiring/fw-main`, rebuilt on `origin/main` after the wave 1 PR merges. Merge order: FW-08, FW-09, FW-10, FW-11. FW-12 is a UAT, not a merge.
+- **Wave 2 ships as a second PR** from the integration branch `factory-wiring/fw-w2` (worktree `fw-w2`), rebuilt on `origin/main` after the wave 1 PR merged. Merge order: FW-08, FW-09, FW-10, FW-11 (merged), then SC-01a, SC-01b, SC-02a, SC-02b. `ops` creates each SC worktree from the **fw-w2 tip** (not fw-main) and merges each SC branch into fw-w2 with no-ff after its packet review returns `ship`. SC-01a and SC-02b start together; SC-01b starts after SC-01a merges; SC-02a starts after SC-01b merges. FW-12 is a UAT, not a merge, and runs after the wave 2 PR merges.
 
 ## Contract
 
@@ -112,7 +112,56 @@ export function snapshotPauseClient(gh, value) // -> gh-shaped client
 
 // factory/cimmeria/agent-env.mjs (FW-10)
 export const MODEL_ENV_ALLOW; // string[]
+
+// factory/cimmeria/status-steering.mjs (SC-01a); pure: no fs, clock, env or network
+export const STATE_HEAD;              // { [state]: string }, the 7 STATUS_V2_STATES keys
+export const STATE_NEXT;              // { not_started, queued, running }: fixed sentences
+export const STEERING;                // { [state]: string }, the 7 keys
+export const STAGE_STATES;            // { [stageState]: string }, the 11 stage cells
+export const REFUSAL_NOTICE_CODES;    // ['UNAUTHORIZED_APPROVAL', 'STALE_APPROVAL', 'INCOMPLETE_PACKET', 'UNSUPPORTED_KIND'] (D-SC3)
+export const EVENT_KINDS;             // ['opened', 'labeled', 'reopened', 'edited']
+export const STATUS_LOGIN;            // RegExp for a GitHub login
+export const STATUS_FOOTER;           // string
+export function remedyLines({ what, where, code, resume }) // -> string[5]
+export function steeringLine(state)   // -> string
+export function lastEventLine(lastEvent) // -> string | null
+
+// factory/cimmeria/status-v2.mjs (SC-01b); pure
+export const STATUS_V2_STATES;        // ['not_started', 'queued', 'running', 'finished', 'stopped', 'paused', 'refused']
+export const STATUS_MAX_STAGES = 12;
+export const STATUS_MAX_CHARS = 48000;
+export const STATUS_HOP_MAX = 5;
+export function renderStatusV2(view)  // -> { body, digest }
+export function statusVersion(body)   // -> { version: 1 | 2, digest } | null
+
+// factory/cimmeria/status-preview.mjs (SC-02a)
+export function previewFromOut({ run, stop, hasResult }, { rejected }) // pure -> { view } | { silent: string }
+export function previewFromAdmission({ rejected, count, event })       // pure -> { view } | { silent: string }
+export function readOut(dir)          // -> { run, stop, hasResult }
+export function publish(text, env = process.env) // stdout, plus GITHUB_STEP_SUMMARY when set
+// runnable: node factory/cimmeria/status-preview.mjs out <dir>   |   node factory/cimmeria/status-preview.mjs admission
 ```
+
+The **view** that `renderStatusV2` takes (SC-01b validates every field; a value outside its set throws a `TypeError` that names the field):
+
+| Field | Values |
+|---|---|
+| `state` | one of `STATUS_V2_STATES` |
+| `generation` | integer >= 1, or `null` (shown `?`) |
+| `hop` | integer 0..5, or `null` (shown `?`) |
+| `stages` | array, length >= 1, of `{ agent, state, what, model, effort, modelCalls, turns }` |
+| `stages[].agent` | `/^[a-z][a-z0-9-]*$/` |
+| `stages[].state` | a key of `STAGE_STATES` |
+| `stages[].what` | `null` or `/^[a-z_]+( \(deferred\))?$/` |
+| `stages[].model` | `null` or `/^[a-z0-9][a-z0-9.-]{0,63}$/` |
+| `stages[].effort` | `null` or one of `low`, `medium`, `high`, `xhigh`, `max` |
+| `stages[].modelCalls`, `stages[].turns` | integer >= 0, or `null` (shown `?`, D-SC4) |
+| `report` | `finished` and `stopped`: a `stopReport` result (`what`, `where`, `resume`, `success` checked; `finished` needs `success: true`, `stopped` needs `false`). Every other state: `null` |
+| `code` | `paused`: exactly `PAUSED`. `refused`: one of `REFUSAL_NOTICE_CODES`. `stopped`: `null` or a key of `REMEDIES`. Every other state: `null` |
+| `where` | `paused` and `refused`: one of `STOP_WHERE`. Every other state: `null` (the report carries it) |
+| `lastEvent` | `null`, or `{ kind, actor, verdict, code }`: `kind` in `EVENT_KINDS`, `actor` matches `STATUS_LOGIN`, `verdict` `accepted` (then `code` is `null`) or `refused` (then `code` is a key of `REMEDIES`) |
+
+`renderStatusV2` never renders `report.why`, `report.evidence` or any other free text: every rendered string is a closed-set value or fixed text from `status-steering.mjs`, `remedies.mjs` or `NEXT_TEXT`.
 
 ### Rules every packet carries
 
@@ -430,6 +479,199 @@ export const MODEL_ENV_ALLOW; // string[]
 - **Doc:** `r15-expected.md` has a table of case, the issue to open in the UAT (labels, actor role), the expected job results (`admission`, `inference`, `record`, with `effects` always skipped), the rejection code and the request count. FW-12 grades against it.
 - **Checks:** the single file, `npm run test:factory`, and `python -m unittest discover -s tools/agent-skills -p "test_ledgers.py"`.
 - **Commit:** `test(factory): commit the R1.5 expected outcomes (FW-11)`.
+
+### SC packets: shared rules (SC-01a, SC-01b, SC-02a, SC-02b)
+
+SC-01 (the pure status renderer v2) and SC-02 (the status shown in the run summary) from [status-comments.md](worknotes/status-comments.md), re-scoped by D-SC6 and D-SC7 in the [ledger](README.md). Every SC packet carries the nine rules above plus these:
+
+1. Worktree from the **fw-w2 tip** (`ops`: `pwsh tools/build-lane/mk-worktree.ps1 factory-wiring/<branch-suffix> <worktree>`). Begin every shell call with `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\<worktree>;`. PowerShell 7 only; never Bash, never `cargo`.
+2. **No GitHub write and no new write path.** New code never imports `factory/lib/github.mjs` or `factory/commands/shared.mjs`, never calls `fetch`, never imports `node:http` or `node:https`, never spawns `gh`, `pwsh` or `claude`, and never reads `GH_TOKEN`, `GITHUB_TOKEN` or a model credential. The only file SC code writes is the file named by `GITHUB_STEP_SUMMARY`, by appending.
+3. **Donor files stay byte-identical**: every file under `factory/commands/` and `factory/lib/` (`record.mjs`, `finalize.mjs`, `shared.mjs`, `run.mjs`, `route.mjs`, `routes.mjs` included). `factory/tests/upstream.test.mjs` fails on any change. Never run `sync.mjs`.
+4. **v1 stays**: do not change `factory/cimmeria/status-render.mjs` or `factory/tests/cimmeria/review5-status.test.mjs` (its v1 digests, such as `6a86c28ab1ef5b92`, must keep passing). You may import from `status-render.mjs`.
+5. Do not touch `runArgs` or `--dangerously-skip-permissions` (D-FW27).
+6. The word that `reference-scan.mjs` rule g bans (`auth` followed by `orization`, any case) must not appear in any file you write under `factory/` or `.github/`. Read rule g once.
+7. Test logins: only `fixture-maintainer` and `fixture-outsider`. Never a real GitHub login.
+8. Write every emoji and the middle dot as a JavaScript escape (`'\u2705 Done'`), never as a literal character, so the bytes cannot drift. The escapes: ⬜ `\u2B1C`, ⏭️ `\u23ED\uFE0F`, ⏳ `\u23F3`, 🔄 `\u{1F504}`, ✅ `\u2705`, ❓ `\u2753`, ❌ `\u274C`, ⛔ `\u26D4`, ⏸️ `\u23F8\uFE0F`, ⚠️ `\u26A0\uFE0F`, · `\u00B7`.
+9. A closed-set check throws ``new TypeError(`status: ${field} is outside its closed set`)``, the same text as `status-render.mjs`.
+10. No new workflow trigger, no step-level `if:`, no `${{` on a `run:` line.
+
+### SC-01a: status v2 sections
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/SC-01a-status-sections`. **Worktree:** `sc-01a`. Starts at once, beside SC-02b.
+- **Files:** new `factory/cimmeria/status-steering.mjs`; new `factory/tests/cimmeria/status-steering.test.mjs`.
+- **Read first (do not edit):** `factory/cimmeria/remedies.mjs` (`REMEDIES`, `remedyFor`, `LAST_RESORT`), `factory/cimmeria/stop-report.mjs` (`STOP_WHERE`, `RESUME_ACTIONS`), `factory/cimmeria/status-render.mjs` (`NEXT_TEXT`, the `check` style).
+- **Header comment:** the pure sections of the v2 status (SC-01); it reads no file, clock, environment or network. Import only from the three files above.
+- **Frozen objects:** export these, keys in this order, values exactly (escapes per shared rule 8):
+
+| Export | Key | Value |
+|---|---|---|
+| `STATE_HEAD` | `not_started` | `'\u2B1C Not started'` |
+| | `queued` | `'\u23F3 Queued'` |
+| | `running` | `'\u{1F504} Running'` |
+| | `finished` | `'\u2705 Finished'` |
+| | `stopped` | `'\u26D4 Stopped'` |
+| | `paused` | `'\u23F8\uFE0F Paused by an operator'` |
+| | `refused` | `'\u274C Refused'` |
+| `STATE_NEXT` | `not_started` | `'Nothing has started.'` |
+| | `queued` | `'Nothing to do. The factory starts the next stage.'` |
+| | `running` | `'Nothing to do. The factory is working.'` |
+| `STEERING` | `not_started` | ``'A maintainer adds the `factory:opt-in` label to start.'`` |
+| | `queued` | `'A maintainer sets the factory pause to stop new work.'` |
+| | `running` | `'A maintainer sets the factory pause to stop new work.'` |
+| | `finished` | ``'A person with an approver role re-applies the `factory:opt-in` label to run it again.'`` |
+| | `stopped` | ``'Follow **To clear it**, then a person with an approver role re-applies the `factory:opt-in` label.'`` |
+| | `paused` | `'Only a maintainer clears the pause; the factory acts on no label while it is set.'` |
+| | `refused` | ``'Follow **To clear it**; the factory acts on the next `factory:opt-in` label.'`` |
+| `STAGE_STATES` | `not_started`, `skipped`, `queued`, `running`, `done`, `needs_clarification`, `failed`, `stopped`, `waiting`, `invalidated`, `needs_person` | `'\u2B1C Not started'`, `'\u23ED\uFE0F Skipped'`, `'\u23F3 Queued'`, `'\u{1F504} Running'`, `'\u2705 Done'`, `'\u2753 Needs clarification'`, `'\u274C Failed'`, `'\u26D4 Stopped'`, `'\u23F8\uFE0F Waiting for an operator'`, `'\u26A0\uFE0F Invalidated'`, `'\u26A0\uFE0F Needs a person'` |
+
+- **More exports:** `REFUSAL_NOTICE_CODES = Object.freeze(['UNAUTHORIZED_APPROVAL', 'STALE_APPROVAL', 'INCOMPLETE_PACKET', 'UNSUPPORTED_KIND'])`; `EVENT_KINDS = Object.freeze(['opened', 'labeled', 'reopened', 'edited'])`; `STATUS_LOGIN = /^[A-Za-z0-9][A-Za-z0-9-]{0,38}(?:\[bot\])?$/`; `STATUS_FOOTER = '_The factory updates this comment at every stage; edits to it are overwritten._'`.
+- **`remedyLines({ what, where, code, resume })`:** check `what` against `/^[a-z_]+( \(deferred\))?$/` (field `what`), `where` in `STOP_WHERE` (`where`), `code` is `null` or `Object.hasOwn(REMEDIES, code)` (`code`), and, only when `code` is `null`, `resume` in `RESUME_ACTIONS` (`resume`). Then `why` = the code's `remedyFor(code).why` with a `.` added unless it already ends with one, or `'See the run log.'` when `code` is `null`; `toClear` = `remedyFor(code).toClear`, or `NEXT_TEXT[resume]` when `code` is `null`. Return exactly `['- **What:** ' + what, '- **Where:** ' + where, '- **Why:** ' + why, '- **To clear it:** ' + toClear, '- *Last resort:* ' + LAST_RESORT]`. It never takes a `why` from its input.
+- **`steeringLine(state)`:** check `Object.hasOwn(STEERING, state)` (`state`); return `'**Steering:** ' + STEERING[state]`.
+- **`lastEventLine(e)`:** `null` gives `null`. Otherwise check `kind` in `EVENT_KINDS` (`lastEvent.kind`), `actor` matches `STATUS_LOGIN` (`lastEvent.actor`), `verdict` is `accepted` with `code === null` or `refused` with `Object.hasOwn(REMEDIES, code)` (`lastEvent.verdict`). Return ``Last event: `<kind>` by `<actor>`: \u2705 accepted`` or ``Last event: `<kind>` by `<actor>`: \u274C refused (`<code>`)``.
+- **Test (unit), `status-steering.test.mjs`:**
+  - purity: the source text contains none of `node:fs`, `node:child_process`, `node:http`, `fetch(`, `FACTORY_NOW`, `Date.now`, `process.env`;
+  - `remedyLines({ what: 'rejected', where: 'admission', code: 'UNAUTHORIZED_APPROVAL', resume: 'reapprove' })` deep-equals the five lines, with `'- **Why:** The approver does not hold an approver role.'` and `'- **To clear it:** A person with an approver role re-applies the opt-in label.'`;
+  - `remedyLines({ what: 'blocked', where: 'pre-model', code: null, resume: 'human' })` gives `'- **Why:** See the run log.'` and `'- **To clear it:** ' + NEXT_TEXT.human`;
+  - each of `what: 'Free text'`, `where: 'moon'`, `code: 'NOPE'`, and `code: null` with `resume: 'later'` throws a `TypeError` naming its field;
+  - `lastEventLine` gives the exact accepted line for `fixture-maintainer` and the exact refused line for `fixture-outsider` with `UNAUTHORIZED_APPROVAL`; an actor with a space or a backtick throws (`lastEvent.actor`); `accepted` with a code throws; `null` gives `null`;
+  - `STATE_HEAD` and `STEERING` have exactly the seven state keys in order; `STAGE_STATES` has the 11 keys; every `REFUSAL_NOTICE_CODES` entry is a `REMEDIES` key, and the list holds none of `BOT_LOOP`, `UNTRUSTED_ACTOR`, `UNSUPPORTED_ROUTE`;
+  - the label in `STEERING` equals `optInLabel` read from `factory/cimmeria/policy.json` (the test may read it with `node:fs`), and no `STEERING` value contains `/factory` (commands are R3, D-SC1).
+  - On revert (the file removed, or `remedyLines` taking `why` from its input instead of `remedyFor`): the `UNAUTHORIZED_APPROVAL` deep-equal fails. Name it in the commit body.
+- **Checks:** the single file, then `npm run test:factory`.
+- **Docs owed:** none (SC-02b documents the preview).
+- **Commit:** `feat(factory): status v2 sections (SC-01a)`.
+
+### SC-01b: status renderer v2 and its goldens
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/SC-01b-status-render-v2`. **Worktree:** `sc-01b`, from the fw-w2 tip after SC-01a merges.
+- **Files:** new `factory/cimmeria/status-v2.mjs`; new `factory/tests/cimmeria/status-render-v2.test.mjs`.
+- **Imports allowed:** `createHash` from `node:crypto`; `STOP_WHERE`, `RESUME_ACTIONS` from `stop-report.mjs`; `REMEDIES` from `remedies.mjs`; `NEXT_TEXT`, `STATUS_MARKER` from `status-render.mjs`; everything from `status-steering.mjs`. Nothing else.
+- **Constants:** export `STATUS_V2_STATES`, `STATUS_MAX_STAGES = 12`, `STATUS_MAX_CHARS = 48000`, `STATUS_HOP_MAX = 5` (contract above).
+- **`renderStatusV2(view)`:** validate every field per the view table in § Code contract (throw the shared-rule-9 `TypeError`, field names `state`, `generation`, `hop`, `stages`, `stages[<i>].agent` and so on, `report`, `code`, `where`, `lastEvent.*`). Then build the lines below, in order, joined with `\n`. A line written `''` is an empty line.
+
+```text
+<!-- cimmeria-factory:status v=2 digest=<16 hex> -->
+**Factory status: <STATE_HEAD[state]>**
+''
+Generation <generation or ?> \u00B7 hop <hop or ?>/<STATUS_HOP_MAX>
+''
+| # | Stage | Status | Detail | Model | Reasoning | Model calls | Turns |
+|---|---|---|---|---|---|---|---|
+| <i from 1> | <agent> | <STAGE_STATES[state]> | <what or -> | <model or -> | <effort or -> | <modelCalls or ?> | <turns or ?> |   (one row per stage, at most STATUS_MAX_STAGES)
+_<n> more stages not shown._   (only when stages.length > STATUS_MAX_STAGES; n = stages.length - 12)
+''
+**Next:** <next sentence>
+''                              (these two items only for stopped, paused, refused)
+<the five remedyLines>
+''
+<steeringLine(state)>
+''                              (these two items only when lastEvent is not null)
+<lastEventLine(lastEvent)>
+''
+<STATUS_FOOTER>
+```
+
+- **The next sentence:** `STATE_NEXT[state]` for `not_started`, `queued` and `running`; `NEXT_TEXT[report.resume]` for `finished` and `stopped`; `NEXT_TEXT.unpause` for `paused`; `'Read **To clear it** below.'` for `refused`.
+- **The remedy arguments:** `stopped` gives `{ what: report.what, where: report.where, code: view.code, resume: report.resume }`; `paused` gives `{ what: 'paused', where: view.where, code: 'PAUSED', resume: 'unpause' }`; `refused` gives `{ what: 'rejected', where: view.where, code: view.code, resume: 'reapprove' }`.
+- **The digest:** the first 16 hex characters of the sha256 of every line after line 1, joined with `\n` (v1 hashes lines 2 to 6; v2 hashes the whole body after the marker). Then if the body is longer than `STATUS_MAX_CHARS`, throw `new RangeError('status: body exceeds STATUS_MAX_CHARS')`. Return `{ body, digest }`.
+- **`statusVersion(body)`:** `{ version: 1, digest }` when the first line matches `^<!-- cimmeria-factory:status v=1 digest=([0-9a-f]{16}) -->`, `{ version: 2, digest }` for `v=2`, else `null` (also for a non-string). Build both regexes from `STATUS_MARKER`.
+- **Test (unit and golden), `status-render-v2.test.mjs`:**
+  - one view per state (seven), plus a `running` view with 13 stages. Use `stopReport(...)` from `stop-report.mjs` to build the `finished` report (`{ outcome: 'result', hasResult: true }`) and the `stopped` report (`{ outcome: 'stopped', stopReason: 'UNSUPPORTED_CAPABILITY: x' }`, with `code: 'UNSUPPORTED_CAPABILITY'`). The `refused` view: `code: 'UNAUTHORIZED_APPROVAL'`, `where: 'admission'`, `lastEvent` refused by `fixture-outsider`. The `paused` view: `code: 'PAUSED'`, `where: 'admission'`;
+  - **goldens:** a committed 16-hex digest constant for each of the eight views, and the full committed body string for the `stopped` and `refused` views. Generate them once by running your renderer, then check each body line by line against the layout above before you commit it; if a line differs from the layout, fix the code, never the golden;
+  - the 13-stage body has 12 table rows and the line `_1 more stages not shown._`;
+  - a `report.why` of `'SECRET-WHY-TEXT'` never appears in the `stopped` body;
+  - changing only `lastEvent.verdict` changes the digest; rendering the same view twice gives the same body;
+  - each throws a `TypeError` naming its field: state `'bogus'`; `refused` with `code: 'BOT_LOOP'` (a silent code, D-SC3); `paused` with `code: null`; `finished` with a report whose `success` is `false`; a stage `effort: 'ultra'`; `generation: 0`; `hop: 6`; `stages: []`;
+  - `statusVersion` gives version 2 and the digest for a v2 body, version 1 for `renderStatus(...)` from `status-render.mjs`, and `null` for `'hello'`;
+  - `STATUS_HOP_MAX === MAX_HOPS` from `factory/lib/config.mjs` (the test may import it);
+  - purity: the source text has none of the strings listed in SC-01a's purity test.
+  - On revert (digest over line 2 only, or the omission line dropped): the digest goldens, or the 13-stage test, fail. Name it in the commit body.
+- **Checks:** the single file, `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/review5-status.test.mjs` (v1 unchanged), then `npm run test:factory`.
+- **Docs owed:** none (SC-02b).
+- **Commit:** `feat(factory): status renderer v2 with stage table and remedy (SC-01b)`.
+
+### SC-02a: status preview runnable
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/SC-02a-status-preview`. **Worktree:** `sc-02a`, from the fw-w2 tip after SC-01b merges.
+- **Files:** new `factory/cimmeria/status-preview.mjs`; new `factory/tests/cimmeria/status-preview.test.mjs`; new `factory/tests/cimmeria/wiring-scripts.test.mjs`.
+- **Imports allowed:** `readFileSync`, `existsSync`, `appendFileSync`, `realpathSync` from `node:fs`; `join`, `resolve` from `node:path`; `fileURLToPath` from `node:url`; `stopReport` from `stop-report.mjs`; `REMEDIES` from `remedies.mjs`; `status-steering.mjs`; `status-v2.mjs`. Nothing from `factory/lib/` or `factory/commands/` (shared rules 2 and 3). It does not call `finalize` (D-SC6).
+- **Steps:**
+  1. `readOut(dir)`: `run` = parsed `run.json` or `null` (missing or bad JSON); `stop` = parsed `stop.json` or `null`; `hasResult` = `result.json` exists. Never throws.
+  2. `previewFromOut({ run, stop, hasResult }, { rejected })`, pure:
+     - `run` not an object: `{ silent: 'No status preview: out/run.json is missing or unreadable.' }`;
+     - `deferred` (mirrors `cmdFinalize` in `factory/commands/record.mjs`, read it, do not import it): `run.disposition === 'deferred'` gives `run.deferred_reason ?? run.stop_reason ?? null`; else a `stop.reason` that starts with `deferred:` gives that reason; else `null`;
+     - `report = stopReport({ outcome: run.outcome, deferred, publication: run.publication ?? null, stopReason: stop?.reason ?? null, hasResult, halted: false, transient: null })`;
+     - `code`: `rejected` when it is a `REMEDIES` key; else the `^([A-Z_]+):` prefix of `stop.reason` when that is a `REMEDIES` key; else `null`;
+     - `state`: `paused` when `code === 'PAUSED'`, `finished` when `report.success`, else `stopped`. Inference never gives `refused`;
+     - one stage: `agent` = `run.agent` when it matches `/^[a-z][a-z0-9-]*$/`, else `'triage'`; `state` = `done`, `waiting` or `stopped` for finished, paused, stopped; `what: report.what`; `model` and `effort` from `run.model` and `run.effort` when they fit the view table, else `null`; `modelCalls` from `run.model_calls`, `turns` from `run.num_turns` (integer >= 0, else `null`);
+     - view: `{ state, generation: null, hop: <run.hop when an integer 0..5, else null>, stages: [stage], report: <report for finished and stopped, else null>, code: <PAUSED for paused, code for stopped, else null>, where: <report.where for paused, else null>, lastEvent: null }`. Return `{ view }`.
+  3. `previewFromAdmission({ rejected, count, event })`, pure:
+     - `lastEvent` from `event`: when `event.action` is in `EVENT_KINDS` and `event.sender.login` matches `STATUS_LOGIN`, `{ kind, actor, verdict, code }`; else `null`;
+     - `rejected` non-empty and not a `REMEDIES` key: `{ silent: 'No status comment: unknown code.' }` (never echo the value);
+     - `PAUSED`: a `paused` view, `where: 'admission'`, one stage `{ agent: 'triage', state: 'waiting', what: null, model: null, effort: null, modelCalls: null, turns: null }`, `lastEvent` refused with `PAUSED`;
+     - a `REFUSAL_NOTICE_CODES` member: a `refused` view, `where: 'admission'`, the same stage with `state: 'not_started'`, `code` set, `lastEvent` refused with that code;
+     - any other code: `{ silent: \`No status comment: ${code} stays silent (D-SC3).\` }`;
+     - `rejected` empty and `Number(count)` an integer > 0: a `queued` view, the stage with `state: 'queued'`, `lastEvent` accepted;
+     - else `{ silent: 'No status comment: nothing was admitted.' }`.
+     - `generation` and `hop` are `null`; `report` is `null`.
+  4. `publish(text, env = process.env)`: `console.log(text)`; when `env.GITHUB_STEP_SUMMARY` is a non-empty string, `appendFileSync(env.GITHUB_STEP_SUMMARY, text + '\n')`. Nothing else is written.
+  5. The summary text: for a view, `'### Factory status preview\n\nThe status comment the factory would post from R3. R1.5 posts nothing.\n\n' + renderStatusV2(view).body`; for a silent result, `'### Factory status preview\n\n' + silent`.
+  6. Runnable, guarded like `handoff.mjs` (the `realpathSync` comparison): `out <dir>` runs `readOut` and `previewFromOut(files, { rejected: process.env.REJECTED ?? '' })`; `admission` reads the JSON at `process.env.GITHUB_EVENT_PATH` when set and readable (else `event = null`) and runs `previewFromAdmission({ rejected: process.env.REJECTED ?? '', count: process.env.COUNT ?? '', event })`. Any other arguments: a usage line on stderr and exit 2. Wrap building and rendering in `try`: on an error, `publish('### Factory status preview\n\nNo status preview: the renderer failed (' + e.name + ').')`, print `e.message` on stderr, and exit 0. A preview never fails its job. Exit 0 otherwise.
+- **Test (unit plus one runnable test), `status-preview.test.mjs`:**
+  - `previewFromOut`: finished (`{ agent: 'triage', model: 'haiku', effort: 'low', hop: 1, outcome: 'result', model_calls: 1, num_turns: 1 }`, `hasResult: true`) gives state `finished`, stage `done`, `modelCalls` 1; a stop with reason `'UNSUPPORTED_CAPABILITY: SECRET-REASON-TEXT'` gives `stopped`, code `UNSUPPORTED_CAPABILITY`, `report.where` `pre-model`, and the rendered body does not contain `SECRET-REASON-TEXT`; `rejected: 'PAUSED'` gives `paused`; a `deferred:` stop reason gives a `what` that ends with `(deferred)`; `run: null` gives the silent line;
+  - `previewFromAdmission`: `PAUSED` with an event `{ action: 'labeled', sender: { login: 'fixture-maintainer' } }` gives `paused` and a refused `lastEvent`; `UNAUTHORIZED_APPROVAL` by `fixture-outsider` renders a body containing ``\u274C refused (`UNAUTHORIZED_APPROVAL`)``; each of `BOT_LOOP`, `UNTRUSTED_ACTOR`, `UNSUPPORTED_ROUTE`, `NOT_OPTED_IN`, `MODE_OFF` gives its exact silent line; `NOT_A_CODE` gives the unknown line; empty `rejected` with count `'1'` gives `queued` and an accepted `lastEvent`; count `'0'` gives the nothing-admitted line; a sender login with a space gives `lastEvent: null`;
+  - `publish` with `{ GITHUB_STEP_SUMMARY: <temp file> }` appends the text and a newline; with `{}` it writes no file;
+  - runnable: a temp `out` dir holding `run.json` and `stop.json` (`{ "reason": "PAUSED: snapshot" }`); `execFileSync(process.execPath, [<script>, 'out', dir], { env: { ...process.env, GITHUB_STEP_SUMMARY: <temp file>, REJECTED: 'PAUSED', COUNT: '' } })` exits 0; the summary file contains `cimmeria-factory:status v=2` and `Paused by an operator`; the out dir holds the same file names as before, and `checkHandoff(dir, 'triage').ok` (from `handoff.mjs`) is `true`. The same call with the argument `nope` exits 2;
+  - static: the source text contains none of `github.mjs`, `commands/shared.mjs`, `fetch(`, `node:http`, `child_process`, `writeFileSync`, `GH_TOKEN`, `GITHUB_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`. The rule-g word stays out of the test file too: build its regex as `new RegExp('auth' + 'orization', 'i')`.
+  - On revert (a version that writes a file into `out/`, or renders the stop reason): the `checkHandoff` or the `SECRET-REASON-TEXT` assertion fails. Name it in the commit body.
+- **Test (static), `wiring-scripts.test.mjs`:** header comment: "Every script a factory workflow runs exists, so no step fails on a missing file (ruling-sc02b-missing-file)." Imports: `test` from `node:test`, `assert` from `node:assert/strict`, `readFileSync` and `existsSync` from `node:fs`, `resolve` and `dirname` from `node:path`, `fileURLToPath` from `node:url`. `root` as in `wiring-inference.test.mjs`.
+  - `scriptsNamed(text)`: drop every line matching `/^\s*#/`; collect each capture of `/\bnode (factory\/[A-Za-z0-9_\/.-]+\.mjs)\b/g` over the rest; return the unique paths, sorted.
+  - test `the scanner finds a script and skips comments`: `scriptsNamed('      run: node factory/cimmeria/no-such.mjs out\n      # node factory/x.mjs\n')` deep-equals `['factory/cimmeria/no-such.mjs']`, and `existsSync(resolve(root, 'factory/cimmeria/no-such.mjs'))` is `false`.
+  - test `every script a factory workflow runs exists`: the union of `scriptsNamed` over `.github/workflows/cimmeria-factory.yml`, `factory-admission.yml`, `factory-inference.yml` and `factory-effects.yml` includes `factory/cli.mjs`, `factory/cimmeria/handoff.mjs` and `factory/cimmeria/startup.mjs`; for each path, `assert.ok(existsSync(resolve(root, p)), p + ' exists')`.
+  - On revert (`scriptsNamed` returns `[]`, or reads comment lines too): the first test fails, and the `includes` check in the second fails. Name it in the commit body.
+  - After SC-02b merges into fw-w2, the wave reviewer confirms that the union includes `factory/cimmeria/status-preview.mjs` and that the test passes on the fw-w2 tip.
+- **Checks:** the single file, then `npm run test:factory`.
+- **Docs owed:** none (SC-02b).
+- **Commit:** `feat(factory): status preview for the run summary (SC-02a)`.
+
+### SC-02b: preview steps in the inference and admission workflows
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/SC-02b-preview-wiring`. **Worktree:** `sc-02b`, from the fw-w2 tip; starts at once, beside SC-01a. Merges last, after SC-02a (it calls SC-02a's file).
+- **Files:** `.github/workflows/factory-inference.yml`, `.github/workflows/factory-admission.yml`, `factory/tests/cimmeria/wiring-inference.test.mjs` and `factory/tests/cimmeria/wiring-admission.test.mjs` (add tests; do not change an existing assertion), `docs/architecture/factory.md` (CRLF).
+- **Scope stop:** if an existing assertion in either wiring test needs changing (for example one that requires `route` to be the last step), stop and return `blocked reason=scope`; do not edit it.
+- **Inference workflow:** `factory-inference.yml`, in both the `fake` and the `claude` job: add `id: run` as the first key under the `- name: run the ... model` step. Add this step directly after that step and before `check the handoff before upload` (two-line comment above it, no word "write"):
+
+```yaml
+      # SC-02: shows the status the factory would post from R3 in the run
+      # summary. It holds no token and makes no GitHub call (D-SC6).
+      - name: preview the status comment
+        env:
+          REJECTED: ${{ steps.run.outputs.rejected }}
+        run: node factory/cimmeria/status-preview.mjs out out
+```
+
+- **Admission workflow:** `factory-admission.yml`, job `admit`: add this step after the `id: route` step, as the last step. Keep the job `outputs` unchanged. The non-comment text of this file must never contain the word `write` (an existing test).
+
+```yaml
+      # SC-02: shows the status the factory would post from R3 in the run
+      # summary. It holds no token and makes no GitHub call (D-SC6).
+      - name: preview the status comment
+        env:
+          REJECTED: ${{ steps.route.outputs.rejected }}
+          COUNT: ${{ steps.route.outputs.count }}
+        run: node factory/cimmeria/status-preview.mjs admission
+```
+
+- **Inference test:** `wiring-inference.test.mjs`, new test `each job previews the status after run and before the handoff check`: in both jobs, the index of `node factory/cli.mjs run` < the index of `run: node factory/cimmeria/status-preview.mjs out out` < the index of `run: node factory/cimmeria/handoff.mjs out triage`; the run step holds `id: run`; the preview step's text (from its `- name:` line to the next step's `- name:` line, or the end of the job) holds `REJECTED: ${{ steps.run.outputs.rejected }}` and none of `GH_TOKEN`, `github.token`, `secrets.`, `CLAUDE_CODE_OAUTH_TOKEN`. The existing `only two if:` test already rules out a step-level `if:`.
+- **Admission test:** `wiring-admission.test.mjs`, new test `admission: the status preview follows route and holds no token`: with `stepOf('name: preview the status comment')`, it holds `REJECTED: ${{ steps.route.outputs.rejected }}`, `COUNT: ${{ steps.route.outputs.count }}` and `run: node factory/cimmeria/status-preview.mjs admission`, and none of `GH_TOKEN`, `steps.token`, `secrets.`; its line comes after the `id: route` line; every job output still reads `steps.route.outputs`.
+- **Docs:** `docs/architecture/factory.md` (CRLF; keep every other line):
+  - add `### The status preview` directly after § The handoff check, with this text: "Each inference job runs `node factory/cimmeria/status-preview.mjs out out` after `run` and before the handoff check, and the `admit` job runs `node factory/cimmeria/status-preview.mjs admission` after `route` (SC-02, D-SC6). Each renders the status comment the factory would post from R3 with the v2 renderer (`factory/cimmeria/status-v2.mjs`) and adds it to the run summary and the job log. The step holds no token, makes no GitHub call and adds no file to `out/`, so the handoff check is unchanged. Admission previews a pause and the refusals that get a notice under D-SC3 (`UNAUTHORIZED_APPROVAL`, `STALE_APPROVAL`, `INCOMPLETE_PACKET`, `UNSUPPORTED_KIND`); for any other refusal it prints a line saying the code stays silent. A failed `run` step skips the preview: running after a failure needs a status function in a step `if:`, and the factory workflows have none (D-SC7); the R3 status writer covers failures. A renderer error prints a line and never fails the job. Static-tested only; it has never run on GitHub.";
+  - § Stopped work, first paragraph: append "The status preview (§ The status preview) renders the same stop report, read-only, into the run summary.";
+  - § What is tested and what has never run live, the workflow-wiring bullet: append "The status preview steps (SC-02) are covered the same way."
+- **Test (static):** the two new tests. On revert (a preview step removed, moved after the handoff check, or given `GH_TOKEN`): the new test fails. Name it in the commit body.
+- **Checks:** the YAML check (rule 8) on both workflow files; the two wiring test files; `npm run test:factory` (until SC-02a merges, nothing runs the preview file, so the suite passes without it); `python -m unittest discover -s tools/ci-runners -p "test_workflow_policy.py"`; `npx markdownlint-cli2 --no-globs docs/architecture/factory.md`; `python tools/docs-gen/regen.py --check --skip-crate-graph`; 0 bare LF in `factory.md`.
+- **Docs owed:** `factory.md` as above. The doc-update map row for the factory architecture doc; name it in the commit body.
+- **Commit:** `feat(factory): preview the status in the run summary (SC-02b)`.
 
 ### FW-12: R1.5 live shadow UAT (owner steps; never without the user's go-ahead)
 
