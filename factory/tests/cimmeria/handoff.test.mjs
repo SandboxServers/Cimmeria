@@ -76,6 +76,15 @@ test('a credential-shaped string in run.json fails with the pattern index and ne
   assert.ok(!r.errors.join('\n').includes(GH_TOKEN_SHAPE));
 });
 
+for (const [i, text] of [[0, 'sk-' + 'ant-' + 'a'.repeat(12)], [2, 'github' + '_pat_' + 'a'.repeat(25)], [3, '-----BEGIN ' + 'RSA PRIVATE KEY-----']]) {
+  test(`credential pattern ${i} in result.json-adjacent run.json fails`, (t) => {
+    const r = checkHandoff(handoff(t, { files: { 'run.json': JSON.stringify({ note: text }) } }), 'triage');
+    assert.equal(r.ok, false);
+    assert.ok(r.errors.includes(`run.json: matches credential pattern ${i}`), r.errors.join('\n'));
+    assert.ok(!r.errors.join('\n').includes(text));
+  });
+}
+
 test('an agent other than triage is refused', (t) => {
   const r = checkHandoff(handoff(t), 'pilot');
   assert.equal(r.ok, false);

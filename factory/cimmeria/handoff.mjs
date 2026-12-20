@@ -1,7 +1,7 @@
 // The inference handoff check (FW-02): the directory `run` leaves in out/ for the effects job. The effects job reads it
 // before anything it holds is acted on, so it must hold only the files `run` writes, each small, schema-valid and free
 // of credentials. Run it as `node factory/cimmeria/handoff.mjs <dir> <agent>`.
-import { readdirSync, lstatSync, readFileSync, existsSync, statSync } from 'node:fs';
+import { readdirSync, lstatSync, readFileSync, existsSync, statSync, realpathSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validate, readyErrors } from '../lib/validate.mjs';
@@ -59,7 +59,7 @@ export function checkHandoff(dir, agent) {
   return { ok: true, result };
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
   const r = checkHandoff(process.argv[2], process.argv[3]);
   if (r.ok) { console.log('handoff ok'); process.exit(0); }
   for (const e of r.errors) console.error(e);
