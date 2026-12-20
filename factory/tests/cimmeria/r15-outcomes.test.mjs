@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { runTrace, traceText } from '../../cimmeria/trace.mjs';
 
@@ -39,3 +40,13 @@ for (const c of CASES) {
     assert.ok(trace.summary.attempted + trace.summary.reads <= FULL_FLOW_MAX, `${c.name}: full flow requests`);
   });
 }
+
+test('r15 outcome shadow-opted-in holds for the fake model result', async () => {
+  const fakeModel = fileURLToPath(new URL('../../cimmeria/fake-model.mjs', import.meta.url));
+  const r = spawnSync(process.execPath, [fakeModel], { input: 'prompt', encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const fake = JSON.parse(r.stdout).find((e) => e.type === 'result').structured_output;
+  const trace = await runTrace({ ...load('cimmeria/traces/shadow-opted-in.json'), result: fake });
+  assert.deepEqual(codesOf(trace), []);
+  assert.deepEqual(trace.summary, JSON.parse(committed('shadow-opted-in')).summary);
+});
