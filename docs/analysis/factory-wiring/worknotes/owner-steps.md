@@ -19,12 +19,16 @@ Packets never change a GitHub setting, variable, label, secret or Environment. T
 6. For the "missing variable" case, delete `FACTORY_PAUSED`, open one more issue, then recreate the variable as `1`.
 7. Restore the variables: `FACTORY_MODE` = `off`, `FACTORY_PAUSED` = `1`, and delete `FACTORY_MODEL`.
 
+## Answered on 2026-12-20
+
+RA-1 to RA-5, the branch limit and write-access use are answered ([owner answers](owner-answers-2026-12-20.md)). D-FW20 follows from them (writers approve).
+
 ## Before R2 (paid shadow)
 
-- Answer D-FW15 (turn and rate budgets; folds into RA-4 and D-FR35), D-FW16 (setup-token revocation check), RA-1 and RA-3 (self-hosted inference placement).
-- Revoke and reissue `CLAUDE_CODE_OAUTH_TOKEN` once, and check that the old token is refused (D-FW16).
+- Confirm or change the D-FW15 numbers the architect proposed from the donor defaults: 15 turns, Haiku at low effort, 60 minutes, one run at a time per issue, 1 paid run per issue per day, 10 paid runs per day, the coded request budgets ([owner answers § D-FW15](owner-answers-2026-12-20.md#d-fw15-donor-defaults-and-the-proposed-first-stage-budgets)).
+- Answer D-FW16 (setup-token revocation check). Revoke and reissue `CLAUDE_CODE_OAUTH_TOKEN` once, and check that the old token is refused.
 - Optional: add a `FACTORY_APP_CLIENT_ID` variable, so the token action can move from the deprecated `app-id` input to `client-id`. That needs a follow-up packet.
 
-## Before R3 and R4
+## Before R4
 
-- D-FW20 (approver roles versus "anyone with write access"), RA-2 (MCP per role), RA-5 (pilot scope), and the R4-6 `factory-lab` Environment.
+- Confirm or change the D-FW21 protected-paths list ([owner answers § D-FW21](owner-answers-2026-12-20.md#d-fw21-proposed-protected-paths-the-owner-confirms-at-r4)), and the R4-6 `factory-lab` Environment.
