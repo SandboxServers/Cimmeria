@@ -113,6 +113,7 @@ class ClassifyTable(unittest.TestCase):
         # factory=false and the factory job in test.yml never runs.
         for files in [
             ["factory/lib/x.mjs"],
+            ["plugins/cimmeria-factory/agents/triage.md"],
             ["package.json"],
             ["package-lock.json"],
             [".nvmrc"],

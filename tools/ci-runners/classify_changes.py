@@ -41,7 +41,7 @@ CONTRACT_INPUTS = re.compile(
 )
 # The factory job (test.yml) runs `npm run test:factory`. Any of these changes it, and
 # so does any doubt (classify() returns factory=true for those). FR-38.
-FACTORY_INPUTS = re.compile(r"^factory/|^package(-lock)?\.json$|^\.nvmrc$|^\.gitattributes$|^\.github/workflows/")
+FACTORY_INPUTS = re.compile(r"^factory/|^plugins/|^package(-lock)?\.json$|^\.nvmrc$|^\.gitattributes$|^\.github/workflows/")
 PR_CAP = 3000  # the pulls/<n>/files API cap
 COMPARE_CAP = 300  # the compare API's file-list cap
 

@@ -1,0 +1,5 @@
+{
+  "name": "cimmeria-factory",
+  "version": "0.1.0",
+  "description": "Cimmeria factory roles run by factory/cli.mjs. R2: triage only."
+}
