@@ -196,9 +196,21 @@ test('config: no needs, nothing needs it, no Environment, no secret', () => {
   assert.equal(lines.some((l) => /needs:.*\bconfig\b/.test(l)), false);
 });
 
-test('secrets: the model credential is read only by factory-inference.yml', (t) => {
+// D-FW29: the dispatcher passes the model token by name to inference only.
+test('secrets: the model credential is named only by the dispatcher and factory-inference.yml', (t) => {
   if (!has('factory-inference.yml')) return t.skip('factory-inference.yml is not on this base');
-  assert.deepEqual(filesWith(/secrets\.CLAUDE_CODE_OAUTH_TOKEN/), ['factory-inference.yml']);
+  assert.deepEqual(filesWith(/secrets\.CLAUDE_CODE_OAUTH_TOKEN/), ['cimmeria-factory.yml', 'factory-inference.yml']);
+});
+
+test('secrets: the dispatcher passes the model token to inference only', (t) => {
+  if (!has('factory-inference.yml')) return t.skip('factory-inference.yml is not on this base');
+  assert.ok(jobBlock('inference').includes('      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}'));
+  for (const job of ['admission', 'effects', 'record', 'config']) assert.equal(jobBlock(job).includes('CLAUDE_CODE_OAUTH_TOKEN'), false, job);
+});
+
+test('secrets: inference requires the model token', (t) => {
+  if (!has('factory-inference.yml')) return t.skip('factory-inference.yml is not on this base');
+  assert.match(read('factory-inference.yml'), /workflow_call:[\s\S]*secrets:\s*\n\s+CLAUDE_CODE_OAUTH_TOKEN:\s*\n\s+required: true/);
 });
 
 // D-FW28: the dispatcher names the App key only in the admission and effects
@@ -212,7 +224,8 @@ test('secrets: the dispatcher passes the App key to admission and effects only',
   if (!has('factory-admission.yml') || !has('factory-effects.yml')) return t.skip('admission or effects is not on this base');
   const pass = '      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}';
   for (const job of ['admission', 'effects']) assert.ok(jobBlock(job).includes(pass), job);
-  for (const job of ['inference', 'record', 'config']) assert.equal(jobBlock(job).includes('secrets'), false, job);
+  for (const job of ['record', 'config']) assert.equal(jobBlock(job).includes('secrets'), false, job);
+  assert.equal(jobBlock('inference').includes('FACTORY_APP_PRIVATE_KEY'), false);
 });
 
 test('secrets: no factory workflow uses secrets: inherit', (t) => {

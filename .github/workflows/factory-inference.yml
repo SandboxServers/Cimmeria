@@ -21,6 +21,7 @@ name: factory inference
 # (D-FW5). It runs on a hosted runner in R1 and R1.5, so it gets no MCP (RA-2).
 # GH_TOKEN is the read-only github.token, and agentEnv strips it from the model
 # process. The real job is unreachable until the owner sets the variable.
+# The dispatcher passes the token by name; it is declared required (D-FW29).
 #
 # Each job runs the handoff check on out/ before it uploads, so a
 # credential-shaped or malformed handoff is never stored (R2-13, D-FW26).
@@ -37,6 +38,9 @@ on:
         required: true
       model:
         type: string
+        required: true
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
         required: true
 
 permissions: {}

@@ -73,6 +73,11 @@ test('the triggers are workflow_call only, with the two string inputs', () => {
   assert.match(text, /^permissions: \{\}$/m);
 });
 
+// D-FW29: the dispatcher passes the token by name, so the declaration is required.
+test('the workflow declares the model token required, after the inputs', () => {
+  assert.match(text, / {6}model:\n {8}type: string\n {8}required: true\n {4}secrets:\n {6}CLAUDE_CODE_OAUTH_TOKEN:\n {8}required: true\n/);
+});
+
 test('fake sets FACTORY_FAKE_MODEL and claude does not', () => {
   assert.match(fake, /FACTORY_FAKE_MODEL: '1'/);
   assert.doesNotMatch(claude, /FACTORY_FAKE_MODEL/);
