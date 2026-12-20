@@ -1,0 +1,101 @@
+name: factory inference
+
+# Factory inference: the model step of the factory. It is a reusable workflow
+# with no trigger of its own; only the dispatcher cimmeria-factory.yml calls it,
+# after admission has picked a wake. The dispatcher runs it only when
+# FACTORY_MODE is shadow or triage, FACTORY_PAUSED is 0, admission counted one
+# wake and FACTORY_MODEL is fake or claude. Any other model value runs nothing.
+#
+# Two jobs, one per model value; the caller passes `model`, and only the job
+# with that value starts. Neither job runs for any other value.
+#
+# fake: the fake job holds no credential and names no Environment. It runs the
+# fake model (FACTORY_FAKE_MODEL is 1) for one turn, so no model service is
+# reached and no secret is in scope (D-FW8, C3).
+#
+# claude: the real job runs only when the owner sets FACTORY_MODEL to claude,
+# and only after the owner confirms the first-stage budgets: 15 turns and 60
+# minutes are the architect's proposal from the donor defaults (D-FW15). It
+# holds the subscription token of its Environment (D-FW1) and no App token
+# (D-FW5). It runs on a hosted runner in R1 and R1.5, so it gets no MCP (RA-2).
+# GH_TOKEN is the read-only github.token, and agentEnv strips it from the model
+# process. The real job is unreachable until the owner sets the variable.
+#
+# Every job reads the pause from the job-start snapshot (D-FW12). The file
+# grants no token more than contents read and issues read.
+
+on:
+  workflow_call:
+    inputs:
+      wake:
+        type: string
+        required: true
+      model:
+        type: string
+        required: true
+
+permissions: {}
+
+jobs:
+  fake:
+    if: inputs.model == 'fake'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: run the fake model
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+          FACTORY_FAKE_MODEL: '1'
+          WAKE: ${{ toJSON(fromJSON(inputs.wake)[0]) }}
+        run: node factory/cli.mjs run --wake "$WAKE" --out out/result.json --max-turns 1
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: factory-handoff
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
+
+  claude:
+    if: inputs.model == 'claude'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: factory-inference
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: install the pinned Claude CLI
+        run: npm install -g @anthropic-ai/claude-code@2.1.353
+      - name: run the claude model
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          WAKE: ${{ toJSON(fromJSON(inputs.wake)[0]) }}
+        run: node factory/cli.mjs run --wake "$WAKE" --out out/result.json --max-turns 15
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: factory-handoff
+          path: out/
+          if-no-files-found: error
+          retention-days: 7

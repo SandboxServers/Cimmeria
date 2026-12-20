@@ -1,0 +1,121 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Static checks on .github/workflows/factory-inference.yml: the model credential
+// sits only in the claude job, the fake job holds no Environment and no secret.
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const text = readFileSync(resolve(root, '.github/workflows/factory-inference.yml'), 'utf8');
+const lines = text.split('\n');
+
+// The text of one job: from its `  <name>:` line up to the next key at the same indent.
+function jobBlock(name) {
+  const start = lines.indexOf(`  ${name}:`);
+  assert.ok(start >= 0, `job ${name} exists`);
+  let end = start + 1;
+  while (end < lines.length && !/^  \S/.test(lines[end])) end++;
+  return lines.slice(start, end).join('\n');
+}
+
+// The body of every `<key>:` line, indented below that line.
+function blocksUnder(key) {
+  const out = [];
+  lines.forEach((l, i) => {
+    const m = l.match(new RegExp(`^( *)${key}:`));
+    if (!m) return;
+    const body = [];
+    for (let j = i + 1; j < lines.length; j++) {
+      if (lines[j].trim() !== '' && lines[j].search(/\S/) <= m[1].length) break;
+      body.push(lines[j]);
+    }
+    out.push(body.join('\n'));
+  });
+  return out;
+}
+
+const fake = jobBlock('fake');
+const claude = jobBlock('claude');
+
+test('the model credential is named once, in the claude job, on its env line', () => {
+  assert.equal(text.split('secrets.CLAUDE_CODE_OAUTH_TOKEN').length - 1, 1);
+  assert.match(claude, /^ +CLAUDE_CODE_OAUTH_TOKEN: \$\{\{ secrets\.CLAUDE_CODE_OAUTH_TOKEN \}\}$/m);
+  assert.doesNotMatch(fake, /CLAUDE_CODE_OAUTH_TOKEN/);
+});
+
+test('the fake job has no Environment and no secret reference', () => {
+  assert.doesNotMatch(fake, /environment:/);
+  assert.doesNotMatch(fake, /secrets\./);
+});
+
+test('environment factory-inference appears exactly once, in the claude job', () => {
+  assert.equal(text.split('environment: factory-inference').length - 1, 1);
+  assert.match(claude, /^ {4}environment: factory-inference$/m);
+});
+
+test('no API key, no App key and no App token step anywhere in the file', () => {
+  assert.doesNotMatch(text, /ANTHROPIC_API_KEY/);
+  assert.doesNotMatch(text, /FACTORY_APP_PRIVATE_KEY/);
+  assert.doesNotMatch(text, /create-github-app-token/);
+});
+
+test('every permissions block is empty or read only', () => {
+  const blocks = blocksUnder('permissions');
+  assert.equal(blocks.length, 3, 'top level, fake and claude');
+  for (const b of blocks) assert.doesNotMatch(b, /\bwrite\b/);
+  assert.equal(lines.filter((l) => /^\s*permissions:.*write/.test(l)).length, 0, 'no inline write permission');
+});
+
+test('the triggers are workflow_call only, with the two string inputs', () => {
+  assert.match(text, /^on:\n {2}workflow_call:\n {4}inputs:\n {6}wake:\n {8}type: string\n {8}required: true\n {6}model:\n {8}type: string\n {8}required: true\n/m);
+  assert.match(text, /^permissions: \{\}$/m);
+});
+
+test('fake sets FACTORY_FAKE_MODEL and claude does not', () => {
+  assert.match(fake, /FACTORY_FAKE_MODEL: '1'/);
+  assert.doesNotMatch(claude, /FACTORY_FAKE_MODEL/);
+});
+
+test('the CLI is pinned and runs with the budgets of D-FW15', () => {
+  assert.match(claude, /npm install -g @anthropic-ai\/claude-code@2\.1\.353/);
+  assert.match(claude, /timeout-minutes: 60/);
+  assert.match(claude, /node factory\/cli\.mjs run --wake "\$WAKE" --out out\/result\.json --max-turns 15$/m);
+  assert.match(fake, /timeout-minutes: 15/);
+  assert.match(fake, /node factory\/cli\.mjs run --wake "\$WAKE" --out out\/result\.json --max-turns 1$/m);
+});
+
+test('each job gate is exactly the contract text, and there are only two', () => {
+  assert.equal(text.match(/^ +if:/gm).length, 2);
+  assert.match(fake, /^ {4}if: inputs\.model == 'fake'$/m);
+  assert.match(claude, /^ {4}if: inputs\.model == 'claude'$/m);
+});
+
+test('every uses line is pinned to a full commit SHA', () => {
+  const uses = lines.filter((l) => /^\s*-?\s*uses:/.test(l));
+  assert.equal(uses.length, 6);
+  for (const l of uses) assert.match(l, /@[0-9a-f]{40} # v\d/);
+});
+
+test('every checkout is credential free, and every job runs on ubuntu-latest', () => {
+  const checkouts = text.match(/uses: actions\/checkout@/g).length;
+  assert.equal(text.match(/persist-credentials: false/g).length, checkouts);
+  assert.equal(text.match(/node-version-file: \.nvmrc/g).length, 2);
+  assert.deepEqual(lines.filter((l) => /runs-on:/.test(l)).map((l) => l.trim()), ['runs-on: ubuntu-latest', 'runs-on: ubuntu-latest']);
+});
+
+test('no run line interpolates an expression', () => {
+  assert.deepEqual(lines.filter((l) => /\brun:/.test(l) && l.includes('${{')), []);
+});
+
+test('each job uploads the handoff from out/ with the retention and error rules', () => {
+  for (const job of [fake, claude]) {
+    assert.match(job, /name: factory-handoff\n\s+path: out\/\n\s+if-no-files-found: error\n\s+retention-days: 7/);
+  }
+});
+
+test('the claude run reads the pause from the snapshot and the token from its env', () => {
+  assert.match(claude, /FACTORY_PAUSED_SNAPSHOT: \$\{\{ vars\.FACTORY_PAUSED \}\}/);
+  assert.match(claude, /GH_TOKEN: \$\{\{ github\.token \}\}/);
+});
