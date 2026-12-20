@@ -57,6 +57,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: run the fake model
+        id: run
         env:
           GH_TOKEN: ${{ github.token }}
           FACTORY_MODE: ${{ vars.FACTORY_MODE }}
@@ -65,6 +66,12 @@ jobs:
           FACTORY_FAKE_MODEL: '1'
           WAKE: ${{ toJSON(fromJSON(inputs.wake)[0]) }}
         run: node factory/cli.mjs run --wake "$WAKE" --out out/result.json --max-turns 1
+      # SC-02: shows the status the factory would post from R3 in the run
+      # summary. It holds no token and makes no GitHub call (D-SC6).
+      - name: preview the status comment
+        env:
+          REJECTED: ${{ steps.run.outputs.rejected }}
+        run: node factory/cimmeria/status-preview.mjs out out
       - name: check the handoff before upload
         run: node factory/cimmeria/handoff.mjs out triage
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -92,6 +99,7 @@ jobs:
       - name: install the pinned Claude CLI
         run: npm install -g @anthropic-ai/claude-code@2.1.353
       - name: run the claude model
+        id: run
         env:
           GH_TOKEN: ${{ github.token }}
           FACTORY_MODE: ${{ vars.FACTORY_MODE }}
@@ -100,6 +108,12 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           WAKE: ${{ toJSON(fromJSON(inputs.wake)[0]) }}
         run: node factory/cli.mjs run --wake "$WAKE" --out out/result.json --max-turns 15
+      # SC-02: shows the status the factory would post from R3 in the run
+      # summary. It holds no token and makes no GitHub call (D-SC6).
+      - name: preview the status comment
+        env:
+          REJECTED: ${{ steps.run.outputs.rejected }}
+        run: node factory/cimmeria/status-preview.mjs out out
       - name: check the handoff before upload
         run: node factory/cimmeria/handoff.mjs out triage
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7

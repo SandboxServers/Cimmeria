@@ -132,3 +132,22 @@ test('the claude run reads the pause from the snapshot and the token from its en
   assert.match(claude, /FACTORY_PAUSED_SNAPSHOT: \$\{\{ vars\.FACTORY_PAUSED \}\}/);
   assert.match(claude, /GH_TOKEN: \$\{\{ github\.token \}\}/);
 });
+
+test('each job previews the status after run and before the handoff check', () => {
+  for (const job of [fake, claude]) {
+    const run = job.indexOf('node factory/cli.mjs run');
+    const preview = job.indexOf('run: node factory/cimmeria/status-preview.mjs out out');
+    const check = job.indexOf('run: node factory/cimmeria/handoff.mjs out triage');
+    assert.ok(run >= 0 && preview >= 0 && check >= 0, 'run, preview and check steps exist');
+    assert.ok(run < preview && preview < check, 'run, then preview, then check');
+    assert.match(job, /- name: run the \S+ model\n {8}id: run\n/, 'the run step holds id: run');
+    // The preview step: from its name line to the next step's name line, or the end of the job.
+    const start = job.indexOf('- name: preview the status comment');
+    const next = job.indexOf('\n      - ', start + 1);
+    const step = job.slice(start, next === -1 ? job.length : next);
+    assert.ok(step.includes('REJECTED: ${{ steps.run.outputs.rejected }}'), 'the preview reads the run output');
+    for (const bad of ['GH_TOKEN', 'github.token', 'secrets.', 'CLAUDE_CODE_OAUTH_TOKEN']) {
+      assert.ok(!step.includes(bad), `the preview holds no ${bad}`);
+    }
+  }
+});

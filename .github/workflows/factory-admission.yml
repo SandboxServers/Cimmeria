@@ -52,3 +52,11 @@ jobs:
           FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
         run: node factory/cli.mjs route
+
+      # SC-02: shows the status the factory would post from R3 in the run
+      # summary. It holds no token and makes no GitHub call (D-SC6).
+      - name: preview the status comment
+        env:
+          REJECTED: ${{ steps.route.outputs.rejected }}
+          COUNT: ${{ steps.route.outputs.count }}
+        run: node factory/cimmeria/status-preview.mjs admission
