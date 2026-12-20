@@ -71,3 +71,31 @@ test('effects: actions are pinned, checkouts do not persist credentials, runners
     assert.equal(l.includes('${{'), false, l);
   }
 });
+
+// The text of one step, from its `- name:` line to the next step or the end.
+function stepText(name) {
+  const start = text.indexOf(`- name: ${name}\n`);
+  assert.ok(start > -1, `step ${name} is missing`);
+  const next = text.indexOf('\n      - name:', start + 1);
+  return next > -1 ? text.slice(start, next) : text.slice(start);
+}
+
+test('effects: the wake is the only workflow_call input, a required string', () => {
+  const onBlock = text.slice(0, text.indexOf('\npermissions:'));
+  assert.match(onBlock, /^ {2}workflow_call:\n {4}inputs:\n/m);
+  const inputNames = onBlock.split('\n').filter((l) => /^ {6}[\w-]+:/.test(l)).map((l) => l.trim().slice(0, -1));
+  assert.deepEqual(inputNames, ['wake']);
+  assert.match(onBlock, /^ {6}wake:\n {8}type: string\n {8}required: true\s*$/m);
+});
+
+test('effects: the apply step passes the wake through env and runs with --wake "$WAKE"', () => {
+  const apply = stepText('apply');
+  assert.match(apply, /^ {10}WAKE: \$\{\{ toJSON\(fromJSON\(inputs\.wake\)\[0\]\) \}\}\s*$/m);
+  assert.match(apply, /^ {8}run: node factory\/cli\.mjs apply --agent triage --wake "\$WAKE" --result in\/result\.json\s*$/m);
+});
+
+test('effects: the check step gets neither WAKE nor GH_TOKEN', () => {
+  const check = stepText('check handoff');
+  assert.equal(check.includes('WAKE'), false, check);
+  assert.equal(check.includes('GH_TOKEN'), false, check);
+});

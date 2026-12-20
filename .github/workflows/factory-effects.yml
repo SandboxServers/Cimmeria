@@ -7,6 +7,10 @@
 name: factory effects
 on:
   workflow_call:
+    inputs:
+      wake:
+        type: string
+        required: true
 permissions: {}
 jobs:
   apply:
@@ -44,4 +48,5 @@ jobs:
           FACTORY_MODE: ${{ vars.FACTORY_MODE }}
           FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
-        run: node factory/cli.mjs apply --agent triage --result in/result.json
+          WAKE: ${{ toJSON(fromJSON(inputs.wake)[0]) }}
+        run: node factory/cli.mjs apply --agent triage --wake "$WAKE" --result in/result.json
