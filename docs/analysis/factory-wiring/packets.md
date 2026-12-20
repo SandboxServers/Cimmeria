@@ -58,9 +58,9 @@ Checkout always has `with: persist-credentials: false`. Setup-node always has `w
 | `admission` | `vars.FACTORY_MODE == 'shadow' \|\| vars.FACTORY_MODE == 'triage'` |
 | `inference` | `needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' \|\| vars.FACTORY_MODEL == 'claude')` |
 | `record` | `vars.FACTORY_MODE == 'shadow' && needs.inference.result == 'success'` |
-| `effects` | `vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && needs.inference.result == 'success'` |
+| `effects` | `vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude' && needs.inference.result == 'success'` |
 
-(In the YAML file the `\|\|` above is a plain `||`.) The pause clause goes through `format` because a null compared with `'0'` is coerced to the number 0 and passes; `format` makes it a string compare, and if GitHub ever rendered null otherwise the gate still closes (re-spec 2026-12-20, [ruling-fw06-gates.md](worknotes/ruling-fw06-gates.md)). GitHub compares strings without case and has no case-sensitive compare, so the gates are coarse filters; the code reads the values exactly (lowercase) and refuses the rest. Inside `factory-inference.yml`: job `fake` has `if: inputs.model == 'fake'` and job `claude` has `if: inputs.model == 'claude'`. No other status function (`always()`, `success()`) and no `fromJSON` in any `if:`: `evalExpr` in `factory/cimmeria/workflow-guards.mjs` throws on them. `format` is supported.
+(In the YAML file the `\|\|` above is a plain `||`.) The `effects` model clause is a re-spec of 2026-12-20 (D-FW23, [ruling-wave1-review.md](worknotes/ruling-wave1-review.md) D2), applied in the wave 1 fix pass: a fake result is never applied to an issue. The pause clause goes through `format` because a null compared with `'0'` is coerced to the number 0 and passes; `format` makes it a string compare, and if GitHub ever rendered null otherwise the gate still closes (re-spec 2026-12-20, [ruling-fw06-gates.md](worknotes/ruling-fw06-gates.md)). GitHub compares strings without case and has no case-sensitive compare, so the gates are coarse filters; the code reads the values exactly (lowercase) and refuses the rest. Inside `factory-inference.yml`: job `fake` has `if: inputs.model == 'fake'` and job `claude` has `if: inputs.model == 'claude'`. No other status function (`always()`, `success()`) and no `fromJSON` in any `if:`: `evalExpr` in `factory/cimmeria/workflow-guards.mjs` throws on them. `format` is supported.
 
 ### Reusable workflow interfaces
 
@@ -96,7 +96,7 @@ export function startupRefusal(command, env = process.env) // -> string | null
 // factory/cimmeria/handoff.mjs (FW-02); runnable: node factory/cimmeria/handoff.mjs <dir> <agent>
 export const HANDOFF_MAX_BYTES = 1048576;
 export const CREDENTIAL_PATTERNS; // RegExp[]
-export function checkHandoff(dir, agent) // -> { ok: true, result } | { ok: false, errors: string[] }
+export function checkHandoff(dir, agent) // -> { ok: true, result } | { ok: true, stop } | { ok: false, errors: string[] } (stop: D-FW24)
 
 // factory/cimmeria/executor.mjs (FW-08)
 export function modelCommand(env = process.env) // -> { bin, args } | { refused: string }
@@ -159,9 +159,9 @@ export const MODEL_ENV_ALLOW; // string[]
      - `dir` must exist.
      - Walk it with `readdirSync(dir, { withFileTypes: true })` plus `lstatSync`. Every entry must be a regular file at top level whose name is in `HANDOFF_FILES`; a directory, a symlink or an unknown name is an error naming the entry.
      - Each file is at most `HANDOFF_MAX_BYTES`.
-     - `result.json` must exist and parse.
+     - `result.json` must exist and parse. Re-spec 2026-12-20 (D-FW24, applied in the wave 1 fix pass): a stop handoff, `stop.json` present and `result.json` absent, passes when `stop.json` is a JSON object with a non-empty string `reason`, and returns `{ ok: true, stop }`; both present is the error `result.json and stop.json: both present`; neither keeps `result.json: missing`.
      - Validate it with `validate(schema, result)` from `factory/lib/validate.mjs`, using `factory/schemas/triage.json`, plus `readyErrors('triage', result)`.
-     - No file's text matches a `CREDENTIAL_PATTERNS` entry: `/sk-ant-[A-Za-z0-9_-]{8,}/`, `/\bgh[pousr]_[A-Za-z0-9]{20,}/`, `/github_pat_[A-Za-z0-9_]{20,}/`, `/-----BEGIN [A-Z ]*PRIVATE KEY-----/`. The error names the file and the pattern index, never the matched text.
+     - No file's text matches a `CREDENTIAL_PATTERNS` entry: `/sk-ant-[A-Za-z0-9_-]{8,}/`, `/gh[pousr]_[A-Za-z0-9]{20,}/` (no `\b` since D-FW24), `/github_pat_[A-Za-z0-9_]{20,}/`, `/-----BEGIN [A-Z ]*PRIVATE KEY-----/`. The error names the file and the pattern index, never the matched text.
      - Collect all errors and return them.
   3. Main block: run only when `process.argv[1]` resolves to this file. It calls `checkHandoff(argv[2], argv[3])`. On `ok` it prints `handoff ok` and exits 0. Otherwise it prints each error on its own line to stderr and exits 1.
 - **Test (unit), `handoff.test.mjs`:** build temp dirs with `mkdtempSync(join(tmpdir(), 'fw02-'))`. For the valid case, take a schema-valid triage result from an existing fixture (grep `factory/tests` for a triage result that `finishRun` or a run test accepts) and write it as `result.json`. Cases: valid; extra file; subdirectory; oversize file; invalid JSON; schema-invalid result; a `ghs_` + 30 chars string inside `run.json`; agent `pilot`; and a symlink (skip with `t.skip` if `symlinkSync` throws `EPERM` on Windows). Each failure asserts its error text. On revert: removing any one check makes its case return `ok`, so the test fails.
@@ -299,7 +299,7 @@ export const MODEL_ENV_ALLOW; // string[]
   - `admission`: false for mode `off`, `''`, absent, `bogus` and `pilot`; true for `shadow` and `triage`; also true for `SHADOW` and `Triage` (GitHub compares without case; the agreement test below proves the code refuses them).
   - `inference`: false when paused is `1`, `''`, absent (only `FACTORY_PAUSED` deleted; count `1` and model `fake` stay), explicit `null`, `true` or `' 0'`; false when count is `0` or `2`; false when model is `''`, absent or `bogus`; true for count `1`, paused `0` and model `fake` or `claude`; also true for model `Fake` (the callee's `inputs.model == 'fake'` matches it the same way).
   - `record`: true only for `shadow` with result `success`.
-  - `effects`: false in `shadow` and `off`; false for `triage` with paused `1`, `''`, absent (only `FACTORY_PAUSED` deleted) or explicit `null`; true for `triage`, paused `0` and result `success`.
+  - `effects`: false in `shadow` and `off`; false for `triage` with paused `1`, `''`, absent (only `FACTORY_PAUSED` deleted) or explicit `null`; false for model `fake`, `''` or absent (D-FW23); true for `triage`, paused `0`, model `claude` and result `success`.
   - Gate-code agreement: guarded by `t.skip` when `factory/cimmeria/startup.mjs` is absent (FW-01, parallel), loaded with a dynamic `import(pathToFileURL(...))`. For each mode `SHADOW`, `Shadow`, `TRIAGE` and `Triage`: `gate('admission', { mode })` is true and `startupRefusal('route', { FACTORY_MODE: mode })` matches `/invalid configuration/`; for `Triage` also `startupRefusal('apply', ...)`. For `shadow` and `triage`, `startupRefusal('route', { FACTORY_MODE: mode })` is `null`.
 
   Static checks:
@@ -359,7 +359,7 @@ export const MODEL_ENV_ALLOW; // string[]
 ### FW-08: fake model and binary selection
 
 - **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/FW-08-fake-model`. **Worktree:** `fw-08`.
-- **Files:** new `factory/cimmeria/fake-model.mjs`; edit `factory/cimmeria/executor.mjs`; new `factory/tests/cimmeria/fake-model.test.mjs`.
+- **Files:** new `factory/cimmeria/fake-model.mjs`; edit `factory/cimmeria/executor.mjs`; new `factory/tests/cimmeria/fake-model.test.mjs`; `.github/workflows/factory-inference.yml` (one comment line only, see Docs owed); `docs/architecture/factory.md` (the lines in Docs owed).
 - **Steps:**
   1. In `executor.mjs`, add `modelCommand(env)` (contract) and make the spawn use it:
      - `env.FACTORY_FAKE_MODEL === '1'`: if any `MODEL_CREDENTIALS` name (from `./startup.mjs`) is non-empty, return `{ refused: 'fake model with a model credential present' }`. Otherwise return `{ bin: process.execPath, args: [<absolute path of fake-model.mjs>] }`.
@@ -376,13 +376,13 @@ export const MODEL_ENV_ALLOW; // string[]
   - Spawn `fake-model.mjs` with env `{ ...process.env, FW08_PROBE: 'zz-value-zz' }`. Its stdout passes `finishRun` (or its extractor plus `validate`). Its stderr contains `FW08_PROBE` and not `zz-value-zz`.
   - On revert: restoring `process.env.CLAUDE_BIN ?? 'claude'` fails the "ignored without the test flag" case.
 - **Checks:** the single file, then `npm run test:factory`.
-- **Docs owed:** a `factory.md` § Workflows line on the fake model (this packet may edit only that line; CRLF).
+- **Docs owed:** a `factory.md` § Workflows line on the fake model (this packet may edit only that line; CRLF). Also remove the interim notes the wave 1 fix pass added: the sentence "The `fake` job sets `FACTORY_FAKE_MODEL=1`, but no code reads it yet..." in the `FACTORY_MODEL` row of § Settings and gates, and the `# FW-08 (wave 2) adds the fake model...` comment line in `.github/workflows/factory-inference.yml` (this packet may edit that one comment line; LF).
 - **Commit:** `feat(factory): select the committed fake model by FACTORY_FAKE_MODEL; production ignores CLAUDE_BIN (FW-08)`.
 
 ### FW-09: pause snapshot client
 
 - **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/FW-09-pause-snapshot`. **Worktree:** `fw-09`.
-- **Files:** edit `factory/cimmeria/pause.mjs`, `factory/commands/shared.mjs` (`ghClient` only); new `factory/tests/cimmeria/pause-snapshot.test.mjs`.
+- **Files:** edit `factory/cimmeria/pause.mjs`, `factory/commands/shared.mjs` (`ghClient` only); new `factory/tests/cimmeria/pause-snapshot.test.mjs`; `docs/architecture/factory.md` (the sentences in Docs owed).
 - **Steps:**
   1. `snapshotPauseClient(gh, value)` returns a client with the same methods as `gh`. A GET of the `PAUSE_VARIABLE` path (filled with the repo the same way `pauseVerdict` fills it) answers locally:
      - an empty or undefined value throws the same error shape a 404 produces (read `pauseVerdict`'s 404 branch and match it);
@@ -396,7 +396,7 @@ export const MODEL_ENV_ALLOW; // string[]
   - The `ghClient` path, with `FACTORY_PAUSED_SNAPSHOT='0'` and a fake transport that 404s the variable, gives running. Use `setTransportFactory`; restore the env in `finally`.
   - On revert: removing the wrap in `ghClient` gives PAUSED, so the test fails.
 - **Checks:** the single file, then `npm run test:factory`.
-- **Docs owed:** none (FW-07 already documented D-FW12).
+- **Docs owed:** in `docs/architecture/factory.md` § The pause snapshot, remove the interim sentences the wave 1 fix pass added, from "On this tip nothing reads `FACTORY_PAUSED_SNAPSHOT` yet." to "...still stops inside the job with `PAUSED`.", and in § Settings and gates the sentence "Until FW-09 lands, admission stops a `triage` opt-in as `PAUSED` before that point." (this packet may edit only those sentences; CRLF).
 - **Commit:** `feat(factory): read the pause from the job-start snapshot (FW-09)`.
 
 ### FW-10: model environment allowlist

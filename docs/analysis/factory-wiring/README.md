@@ -31,6 +31,8 @@ Kickoff constraints: no activation, no live model job, no secret value in any fi
 | 12 | Opting in is approving: an opt-in label that an approver did not apply is refused with `UNAUTHORIZED_APPROVAL`. With `approverRoles` at `admin` and `maintain`, a writer cannot use the factory. | `factory/cimmeria/policy.mjs:109,154`; `policy.json` | D-FW20; FW-11 |
 | 13 | `paths.json` gives each kind a positive scope (`allow`: `crates/**`, `db/resources/**`, `docs/**`). The owner chose a denylist only, with seeds protected. | `factory/cimmeria/paths.json` | D-FW21 (R4) |
 | 14 | The donor has a turn limit per agent but no rate cap per issue or per day, and it forbids workflow-level and global concurrency groups because one pending run per group drops wakes. | [owner answers § D-FW15](worknotes/owner-answers-2026-12-20.md#d-fw15-donor-defaults-and-the-proposed-first-stage-budgets) | D-FW15; FW-04, FW-06 |
+| 15 | In `triage` the route posts the execution claim with admission's read-only App token, so GitHub refuses it (403) once the pause reads `0`, and the run gate refuses a claim-less `triage` wake. Fails closed; `triage` cannot run. | `factory/cimmeria/entry.mjs:57-63`, `claim.mjs:95`, `run-gate.mjs:35`; [ruling-wave1-review.md](worknotes/ruling-wave1-review.md) D1 | R3 (D-FW22, matrix R3-13) |
+| 16 | A run that stops before the model leaves `stop.json` and no `result.json`; the handoff check rejected that, so every deferral was a red `record` or `effects` job and `apply`'s stop path was unreachable. | `factory/cimmeria/handoff.mjs:49`, `factory/commands/apply.mjs:276-298`; ruling D3 | wave 1 fix pass (D-FW24) |
 
 ## Decisions
 
@@ -57,6 +59,9 @@ Kickoff constraints: no activation, no live model job, no secret value in any fi
 | D-FW19 | Wave 1 ships as one PR from the integration branch `factory-wiring/fw-main`. Wave 2 ships as a second PR from the same integration branch, rebuilt on `origin/main` after wave 1 merges. The merge order is the one in packets.md § Dispatch rules (wave 1: FW-01..FW-06, FW-13, FW-07). | Decided (architect) | One reviewer holds a wave; the workflows land together | - | packets.md § Dispatch |
 | D-FW20 | Writers may approve. Because applying the opt-in label is the approval (finding 12), "anyone with write access may use the factory" needs `approverRoles` = `admin`, `maintain`, `write`. This supersedes D-FR19's owner-only approver and matrix R2-7's `FACTORY_APPROVERS` predicate. The `policy.json` change is a person's packet in the R2 campaign, before the first paid run; this campaign leaves `policy.json` unchanged. FW-11's UNAUTHORIZED_APPROVAL case uses a `triage`-role labeller, so it holds before and after the change. The owner keeps mode, pause, model, budgets (D-FW15), protected paths (D-FW21) and R4-2's person review. | Decided (architect, from owner answer A1, 2026-12-20; the owner may narrow it) | Any reading that keeps owner-only approval stops writers from using the factory, which A1 allows | - | contradictions C7; owner answers A1 |
 | D-FW21 | The pilot's protected paths (denylist only, answer A6): workflows, the factory and its policy files (`policy.json`, `paths.json`), seeds and schemas (`db/`), signing keys and secret files, agent control and tooling, and the owner-gated crates. The R4 campaign writes them into `paths.json` and drops its per-kind `allow` scope. | BlockedDecision (owner confirms the list at R4) | A6 names the owner as confirmer | The list in [owner answers § D-FW21](worknotes/owner-answers-2026-12-20.md#d-fw21-proposed-protected-paths-the-owner-confirms-at-r4) | finding 13; contradictions C9 |
+| D-FW22 | The execution claim's writer is deferred to R3, and `triage` is not usable until then. Admission keeps its read-only App token (R15-3) and D-FW5 stands. R3 builds matrix row R3-13: recommended, a `claim` job in `factory-app` between `admission` and `inference`, only in `triage`, minting issues write; R3 reconciles R3-3 with it and makes `apply` refuse a claim-less `triage` wake. Docs say so now. | Decided (architect, 2026-12-20) | Finding 15; a write token in admission breaks R15-3, and a claim job now is live-path design nothing in R1 or R1.5 can exercise | - | [ruling-wave1-review.md](worknotes/ruling-wave1-review.md) D1 |
+| D-FW23 | The `effects` gate also requires `vars.FACTORY_MODEL == 'claude'`, so a fake result is never applied to an issue. A fake rehearsal in `triage` would be an explicit R3 change. | Decided (architect, 2026-12-20) | Narrows a ruled gate; fails closed | - | ruling D2 |
+| D-FW24 | The handoff check accepts a stop: `stop.json` with a non-empty string `reason` and no `result.json` returns `{ ok: true, stop }`; both present is an error. The `gh[pousr]_` credential pattern drops its `\b`. | Decided (architect, 2026-12-20); re-spec of FW-02 | Finding 16; `apply` already has the stop path | - | ruling D3, D5 |
 
 ### Re-asks from the factory-replacement matrix (answered 2026-12-20)
 
@@ -72,14 +77,14 @@ Kickoff constraints: no activation, no live model job, no secret value in any fi
 
 | Packet | Wave | Title | Agent | Status | Depends on |
 |---|---|---|---|---|---|
-| FW-01 | 1 | Start-up check and invalid-configuration stop | packet-coder | Ready | - |
-| FW-02 | 1 | Handoff artifact check (`handoff.mjs`) | packet-coder | Ready | - |
-| FW-03 | 1 | Admission reusable workflow | packet-coder | Ready | - |
-| FW-04 | 1 | Inference reusable workflow | packet-coder | Ready | - |
-| FW-05 | 1 | Effects reusable workflow | packet-coder | Ready | - |
-| FW-06 | 1 | Dispatcher, `record` job and gate tests | packet-coder | Ready | - |
-| FW-13 | 1 | Activation-matrix and factory-replacement corrections | documentation-writer | Ready | - |
-| FW-07 | 1 | Workflow docs (`factory.md`, `factory/README.md`) | documentation-writer | BlockedDependency | FW-01..FW-06 and FW-13 merged on fw-main |
+| FW-01 | 1 | Start-up check and invalid-configuration stop | packet-coder | Integrated (fw-main) | - |
+| FW-02 | 1 | Handoff artifact check (`handoff.mjs`) | packet-coder | Integrated (fw-main) | - |
+| FW-03 | 1 | Admission reusable workflow | packet-coder | Integrated (fw-main) | - |
+| FW-04 | 1 | Inference reusable workflow | packet-coder | Integrated (fw-main) | - |
+| FW-05 | 1 | Effects reusable workflow | packet-coder | Integrated (fw-main) | - |
+| FW-06 | 1 | Dispatcher, `record` job and gate tests | packet-coder | Integrated (fw-main) | - |
+| FW-13 | 1 | Activation-matrix and factory-replacement corrections | documentation-writer | Integrated (fw-main) | - |
+| FW-07 | 1 | Workflow docs (`factory.md`, `factory/README.md`) | documentation-writer | Integrated (fw-main) | FW-01..FW-06 and FW-13 merged on fw-main |
 | FW-08 | 2 | Fake model and binary selection | packet-coder | BlockedDependency | wave 1 merged |
 | FW-09 | 2 | Pause snapshot client | packet-coder | BlockedDependency | wave 1 merged |
 | FW-10 | 2 | Model environment allowlist | packet-coder | BlockedDependency | wave 1 merged |
@@ -95,7 +100,7 @@ Each stage is a separate campaign, written after the previous one exits.
 | Stage | What it adds | Blocked on |
 |---|---|---|
 | R2, paid shadow | The real `claude` inference job runs in shadow: `plugins/cimmeria-factory`, the CLI isolation flags confirmed against `2.1.353`, failure signatures calibrated under subscription auth (re-based R2-15), the receipts, the two rate caps (D-FW15), `approverRoles` gains `write` (D-FW20), and optionally the real job on the colo pool (RA-1, RA-3; update the `workflow-guards` count). | D-FW15 (owner confirms numbers), D-FW16 |
-| R3, live triage writes | Effects runs in `triage`; the App permission test (R3-3); claim fencing (E-R3-2); handoffs (E-R3-14); the static boundary tests (R3-5), without "`main` only" (D-FW2). | E-R3-* entry conditions in the matrix |
+| R3, live triage writes | The execution-claim writer (matrix R3-13, D-FW22), without which `triage` cannot run; effects runs in `triage`; the App permission test (R3-3); claim fencing (E-R3-2); handoffs (E-R3-14); the static boundary tests (R3-5), without "`main` only" (D-FW2). | E-R3-* entry conditions in the matrix |
 | R4, pilot and lab | Code-writing pilot under the protected-path denylist (RA-5), MCP per runner class (RA-2: full set self-hosted, none hosted, lab use per go-ahead), and the `factory-lab` Environment (R4-6). | D-FW21 (owner confirms list), R4-6 |
 
 ## Owner steps
