@@ -70,3 +70,21 @@ test('admission: the route step carries the admit environment', () => {
   assert.match(route, /FACTORY_BOT_LOGIN: cimmeria-factory\[bot\]/);
   assert.match(route, /run: node factory\/cli\.mjs route/);
 });
+
+test('admission: the status preview follows route and holds no token', () => {
+  const preview = stepOf('name: preview the status comment');
+  assert.ok(preview.includes('REJECTED: ${{ steps.route.outputs.rejected }}'));
+  assert.ok(preview.includes('COUNT: ${{ steps.route.outputs.count }}'));
+  assert.ok(preview.includes('run: node factory/cimmeria/status-preview.mjs admission'));
+  assert.match(preview, /^ {8}continue-on-error: true$/m, 'a preview failure never fails the job');
+  assert.doesNotMatch(preview, /GH_TOKEN|steps\.token|secrets\./);
+  const routeAt = lines.findIndex((l) => l.includes('id: route'));
+  assert.ok(routeAt >= 0 && routeAt < lines.findIndex((l) => l.includes('name: preview the status comment')));
+  // The preview is the last step of the job.
+  const steps = lines.filter((l) => /^      - /.test(l));
+  assert.ok(steps.at(-1).includes('name: preview the status comment'));
+  // Every job output still reads the route step.
+  const outs = code.match(/^      (wake|count|rejected): \$\{\{ .* \}\}$/gm) || [];
+  assert.equal(outs.length, 3);
+  for (const o of outs) assert.match(o, /steps\.route\.outputs\./);
+});
