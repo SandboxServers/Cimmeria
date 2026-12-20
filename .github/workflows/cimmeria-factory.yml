@@ -10,6 +10,13 @@ name: factory
 # FACTORY_MODEL. Pull requests never trigger it, and there is no
 # workflow_dispatch, push or schedule trigger (D-FW7).
 #
+# The config job runs only when FACTORY_MODE is set to a value no gate
+# knows (not off, shadow, triage or pilot). It runs the start-up check,
+# which fails the run with `invalid configuration`, so a typo is a red run,
+# not a silent off (R15-5, D-FW25). It holds no credential and nothing
+# needs it. GitHub compares without case, so OFF and Pilot skip it and
+# behave like off and pilot.
+#
 # Concurrency is per issue, on the inference and effects jobs only. A
 # workflow-level group would drop events before admission routes them, so
 # there is none (D-FW15). Each job holds the permissions it needs and no
@@ -22,6 +29,28 @@ on:
 permissions: {}
 
 jobs:
+  config:
+    if: vars.FACTORY_MODE != '' && vars.FACTORY_MODE != 'off' && vars.FACTORY_MODE != 'shadow' && vars.FACTORY_MODE != 'triage' && vars.FACTORY_MODE != 'pilot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Refuse an invalid FACTORY_MODE
+        env:
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+        run: node factory/cimmeria/startup.mjs
+
   admission:
     if: vars.FACTORY_MODE == 'shadow' || vars.FACTORY_MODE == 'triage'
     uses: ./.github/workflows/factory-admission.yml

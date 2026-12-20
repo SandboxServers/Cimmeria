@@ -16,6 +16,7 @@ const lines = yaml.split(/\r?\n/);
 // The contract's gate expressions (docs/analysis/factory-wiring/packets.md),
 // read from the workflow itself so an edit to the file flips the cases below.
 const CONTRACT = {
+  config: "vars.FACTORY_MODE != '' && vars.FACTORY_MODE != 'off' && vars.FACTORY_MODE != 'shadow' && vars.FACTORY_MODE != 'triage' && vars.FACTORY_MODE != 'pilot'",
   admission: "vars.FACTORY_MODE == 'shadow' || vars.FACTORY_MODE == 'triage'",
   inference: "needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' || vars.FACTORY_MODEL == 'claude')",
   effects: "vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude' && needs.inference.result == 'success'",
@@ -108,6 +109,30 @@ test('gates: effects is on only for triage with the claude model, unpaused, afte
   assert.equal(gate('effects', { mode: 'triage', absent: ['FACTORY_MODEL'] }), false, 'model absent');
 });
 
+test('gates: config runs only for a set mode no gate knows', () => {
+  for (const mode of ['shado', 'on', 'pilots', ' shadow']) assert.equal(gate('config', { mode }), true, `mode ${JSON.stringify(mode)}`);
+  for (const mode of ['', 'off', 'shadow', 'triage', 'pilot']) assert.equal(gate('config', { mode }), false, `mode ${JSON.stringify(mode)}`);
+  assert.equal(gate('config', { absent: ['FACTORY_MODE'] }), false, 'mode absent');
+  assert.equal(gate('config', { mode: null }), false, 'mode null');
+  // GitHub compares without case: SHADOW and Triage go to admission, and
+  // OFF and Pilot mean off and pilot, so none of them starts config.
+  for (const mode of ['SHADOW', 'Triage', 'OFF', 'Pilot']) assert.equal(gate('config', { mode }), false, `mode ${mode}`);
+});
+
+test('gate code agrees: no refused mode is silent', async (t) => {
+  const path = resolve(root, 'factory/cimmeria/startup.mjs');
+  if (!existsSync(path)) return t.skip('factory/cimmeria/startup.mjs is not on this base (FW-01)');
+  const { startupRefusal } = await import(pathToFileURL(path).href);
+  for (const mode of ['shado', 'on', ' shadow', 'pilots', 'SHADOW', 'Triage']) {
+    assert.ok(gate('admission', { mode }) || gate('config', { mode }), `mode ${JSON.stringify(mode)} starts no job`);
+    assert.match(startupRefusal('config', { FACTORY_MODE: mode }), /^invalid configuration/, mode);
+  }
+  for (const mode of ['off', 'shadow', 'triage', 'pilot']) {
+    assert.equal(gate('config', { mode }), false, mode);
+    assert.equal(startupRefusal('config', { FACTORY_MODE: mode }), null, mode);
+  }
+});
+
 test('gate code agrees: mis-cased modes pass admission and the start-up check refuses them', async (t) => {
   const path = resolve(root, 'factory/cimmeria/startup.mjs');
   if (!existsSync(path)) return t.skip('factory/cimmeria/startup.mjs is not on this base (FW-01)');
@@ -159,6 +184,16 @@ test('record: literal ubuntu-latest, no Environment, contents read only', () => 
   assert.ok(block.includes('    runs-on: ubuntu-latest'));
   assert.equal(block.includes('environment:'), false);
   assert.ok(block.includes('      contents: read'));
+});
+
+test('config: no needs, nothing needs it, no Environment, no secret', () => {
+  const block = jobBlock('config');
+  assert.ok(block.includes('    runs-on: ubuntu-latest'));
+  assert.ok(block.includes('      contents: read'));
+  assert.ok(block.includes('FACTORY_MODE: ${{ vars.FACTORY_MODE }}'));
+  assert.ok(block.includes('run: node factory/cimmeria/startup.mjs'));
+  for (const text of ['needs:', 'environment:', 'secrets.']) assert.equal(block.includes(text), false, text);
+  assert.equal(lines.some((l) => /needs:.*\bconfig\b/.test(l)), false);
 });
 
 test('secrets: the model credential is read only by factory-inference.yml', (t) => {

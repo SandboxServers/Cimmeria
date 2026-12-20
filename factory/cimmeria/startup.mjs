@@ -1,5 +1,9 @@
 // D-FW10, D-FW11: the start-up check. Runs before a command's own code and refuses the run when the environment
 // is invalid or a credential sits in a job that must not hold it. It never prints a credential value.
+// Run it as node factory/cimmeria/startup.mjs to check only the configuration (the dispatcher's config job, D-FW25).
+import { realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { MODES } from './policy.mjs';
 
 /** MODEL_CREDENTIALS: the model credentials; under Actions only the `run` command (the inference job) may hold them. */
@@ -24,4 +28,14 @@ export function startupRefusal(command, env = process.env) {
     return 'the App private key is set in the inference job';
   }
   return null;
+}
+
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {
+  const refusal = startupRefusal('config', process.env);
+  if (refusal) {
+    console.error(`factory: refused: ${refusal}`);
+    process.exit(1);
+  }
+  console.log('factory: configuration ok');
+  process.exit(0);
 }

@@ -57,6 +57,18 @@ test('startupRefusal returns the mode reason first when several rules match', ()
   assert.match(startupRefusal('route', env), /^invalid configuration: FACTORY_MODE/);
 });
 
+test('the config entry exits 1 on an unknown FACTORY_MODE and 0 on a known one (D-FW25)', () => {
+  const env = { ...process.env };
+  for (const key of ['GITHUB_ACTIONS', 'CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY', 'FACTORY_APP_PRIVATE_KEY']) delete env[key];
+  const entry = ['factory/cimmeria/startup.mjs'];
+  const shado = spawnSync(process.execPath, entry, { cwd: ROOT, env: { ...env, FACTORY_MODE: 'shado' }, encoding: 'utf8' });
+  assert.equal(shado.status, 1, shado.stderr);
+  assert.match(shado.stderr, /factory: refused: invalid configuration/);
+  const shadow = spawnSync(process.execPath, entry, { cwd: ROOT, env: { ...env, FACTORY_MODE: 'shadow' }, encoding: 'utf8' });
+  assert.equal(shadow.status, 0, shadow.stderr);
+  assert.match(shadow.stdout, /factory: configuration ok/);
+});
+
 test('the CLI exits 1 with the refusal on stderr for an invalid FACTORY_MODE', () => {
   const run = spawnSync(process.execPath, ['factory/cli.mjs', 'route'], {
     cwd: ROOT,
