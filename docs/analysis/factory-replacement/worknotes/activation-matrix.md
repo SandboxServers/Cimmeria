@@ -10,6 +10,7 @@ This is the one list of what must hold before each activation stage. It replaces
 - **Owner:** an owner decision (the D-FR id says which). Only the owner changes it.
 - **Architect:** an architect ruling. The owner may reverse it; a packet codes it as written.
 - **Open:** waits on an owner answer. The row is `BlockedDecision`, and so is every stage that needs it.
+- **Answered:** an owner answer given on 2026-12-20 (factory-wiring RA-1 to RA-5). The row stays as written and says what the answer settled; it no longer blocks.
 
 **Built** says where the row is or will be built: a packet id, a stage campaign (`R1.5`, `R2`, `R3`, `R4`), or `owner action`.
 
@@ -54,7 +55,7 @@ R1.5 is new (review 6). It is an architect ruling: it adds a free stage and reve
 | ID | Requirement | Replaces | Status | Built |
 |---|---|---|---|---|
 | R2-1 | Budgets are set: turn and rate budgets proposed from the donor defaults, which the owner confirms at R2. There is no Console spend limit (D-FW15) (amended 2026-12-20, factory-wiring D-FW15). | D-FR35 | **Answered** (RA-4); the owner confirms the numbers at R2 | owner action |
-| R2-2 | The starting envelope: Haiku, low reasoning effort, 1 issue, 1 invocation, 0 retries, no Diagnose, no handoffs, no publication. Stop and set the pause on any unexpected rejection code, any write, any credential-scan hit, any `unknown` failure class, or spend at the limit. Tighter than any owner decision, so it narrows nothing the owner granted. | review 6 recommendation | Architect (the owner may widen it through RA-4) | R2 |
+| R2-2 | The starting envelope: Haiku, low reasoning effort, 1 issue, 1 invocation, 0 retries, no Diagnose, no handoffs, no publication. Stop and set the pause on any unexpected rejection code, any write, any credential-scan hit, any `unknown` failure class, or a turn or rate budget is reached (D-FW15). Tighter than any owner decision, so it narrows nothing the owner granted. | review 6 recommendation | Architect (the owner may widen it when confirming the budgets at R2, RA-4 answered 2026-12-20) | R2 |
 | R2-3 | The model credential is `CLAUDE_CODE_OAUTH_TOKEN`, a subscription token, only in the inference job, held in the `factory-inference` environment with no branch limit (D-FW1, D-FW2). Any writer may use the factory, so a writer can push a branch workflow that names the Environment and reads the token; that residual risk is accepted (amended 2026-12-20, factory-wiring D-FW1, D-FW2). | E-R2-2 (amended) | Owner (D-FR39); the environment secret is an architect narrowing | R2 |
 | R2-4 | The triage role: the pinned plugin, a strict schema, Read, Grep and Glob confined to the checkout with `/proc` and the runner home denied; no Bash, WebFetch, WebSearch or MCP tools. | E-R2-1, E-R2-8 | Owner (E-R2-8 kept by D-FR50 and round 3b) | R2 |
 | R2-5 | The source tree is a pinned default-branch checkout with `persist-credentials: false`, `.git` and ignored files denied, and `sourceSha` in the receipt. It is a read-only snapshot; a symlink or junction that leaves it is refused. | E-R2-9, review 6 F09 | Owner (D-FR40); the snapshot rule is an architect addition | R2 |
@@ -101,7 +102,7 @@ R1.5 is new (review 6). It is an architect ruling: it adds a free stage and reve
 | R4-9 | Not required: self-hosted machines that hold the token use the normal label (answered 2026-12-20, factory-wiring RA-3). | review 6 F03 | **Answered** (RA-3) | owner action |
 | R4-10 | The owner's go decision. | E-R4-2 | Owner | owner action |
 
-Unattended lab inference already waits on D-FR35 (R2-1). RA-2 and RA-3 are asked with RA-4 so that one owner round settles them together.
+Unattended lab inference already waits on D-FR35 (R2-1). RA-2 and RA-3 were asked with RA-4 and are answered (answered 2026-12-20, factory-wiring RA-2, RA-3).
 
 ## F10: which text wins
 
