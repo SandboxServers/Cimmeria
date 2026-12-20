@@ -8,7 +8,9 @@ runs on its own yet.
 
 `FACTORY_MODE` is unset, which means **off**. The factory does nothing while
 the mode is off, and the test setup deletes `FACTORY_MODE` so tests always
-start from off. The workflows read the mode and never set it; the factory is merged but paused and off (`FACTORY_MODE=off`, `FACTORY_PAUSED=1`).
+start from off. The workflows read the mode and never set it. The factory is
+merged but paused and off (`FACTORY_MODE=off`, `FACTORY_PAUSED=1`); an unset
+mode also means off.
 
 ## Layout
 

@@ -8,7 +8,7 @@ The factory is a port of the Skid Patrol factory, kept inside this repository un
 
 The donor is pinned. `factory/upstream/manifest.json` records the donor commit `7979a4e6c2a24cd5428da8cf5432efb86d8fa724` (the Skid Patrol checkout used as the source). Donor-derived files change only through the sync tool; see [Upstream sync](#upstream-sync).
 
-The factory is inert. Nothing in the repository sets its mode, and no workflow acts on GitHub with it. Activation is owner-only (see [Activation](#activation)).
+The factory is merged but paused and off (`FACTORY_MODE=off`, `FACTORY_PAUSED=1`, no `FACTORY_MODEL`): nothing in the repository sets its mode, and no workflow has run on GitHub (see [Workflows](#workflows)). Activation is owner-only (see [Activation](#activation)).
 
 ## Modes and the default
 
@@ -110,8 +110,8 @@ The owner sets these as repository settings. The workflows read them and never w
 
 | Name | Kind | Meaning |
 |---|---|---|
-| `FACTORY_MODE` | repository variable | `off` (now), `shadow`, `triage` or `pilot`. Missing or empty means `off`. |
-| `FACTORY_PAUSED` | repository variable | `1` (now) pauses. Only `0` runs; missing, empty or any other value pauses. |
+| `FACTORY_MODE` | repository variable | `off` (now), `shadow`, `triage` or `pilot`. Missing or empty means `off`. `pilot` starts no job in the dispatcher. |
+| `FACTORY_PAUSED` | repository variable | `1` (now) pauses. Only `0` lets `inference` and `effects` run; missing, empty or any other value pauses them. `admission` does not read the pause and still starts in `shadow` and `triage`, with a read-only App token. |
 | `FACTORY_MODEL` | repository variable | `fake` or `claude`. Missing or any other value runs no inference job. Now unset. |
 | `CLAUDE_CODE_OAUTH_TOKEN` | secret, Environment `factory-inference` | The subscription token for the `claude` job. It is the only model credential; there is no `ANTHROPIC_API_KEY`. |
 | `FACTORY_APP_PRIVATE_KEY` | secret, Environment `factory-app` | The App key, read by `admit` and `apply`. |
@@ -144,11 +144,11 @@ The `inference` and `effects` caller jobs each have a group per issue (`factory-
 
 ### The pause snapshot
 
-Each job copies `vars.FACTORY_PAUSED` into `FACTORY_PAUSED_SNAPSHOT` when it starts. A run keeps that value, and a later flip applies to the next run only (D-FW12). The wake passes from admission to inference and effects as a job output; effects never takes it from the handoff (see [ruling-fw05-wake.md](../analysis/factory-wiring/worknotes/ruling-fw05-wake.md)).
+Each job that runs `factory/cli.mjs` (`admit`, `fake`, `claude`, `apply`) copies `vars.FACTORY_PAUSED` into `FACTORY_PAUSED_SNAPSHOT` when it starts. A run keeps that value, and a later flip applies to the next run only (D-FW12). The wake passes from admission to inference and effects as a job output; effects never takes it from the handoff (see [ruling-fw05-wake.md](../analysis/factory-wiring/worknotes/ruling-fw05-wake.md)).
 
 ### The handoff check
 
-The inference job uploads `out/` as the artifact `factory-handoff`. The `apply` job downloads it into `in/` and runs `node factory/cimmeria/handoff.mjs in triage` before it mints the App token, so a bad artifact never reaches the App key. The check allows only the files `run` writes, each at most 1 MiB, with no symlink or subdirectory, a `result.json` that passes the triage schema, and no credential-shaped text. The `record` job runs the same check in shadow mode.
+The inference job uploads `out/` as the artifact `factory-handoff`. The `apply` job downloads it into `in/` and runs `node factory/cimmeria/handoff.mjs in triage` before it mints the App token, so a bad artifact never reaches the App key. The check allows only the files `run` writes, each at most 1 MiB, with no symlink or subdirectory, a `result.json` that passes the triage schema, and no credential-shaped text. The `record` job runs the same command (`handoff.mjs in triage`) when `FACTORY_MODE` is `shadow`.
 
 ### The start-up check
 
@@ -156,7 +156,7 @@ The inference job uploads `out/` as the artifact `factory-handoff`. The `apply` 
 
 ### Runners, MCP and budgets
 
-- **Placement.** The R1 and R1.5 jobs run on `ubuntu-latest`. Moving the real job to the colo pool is a later change (RA-1, RA-3): the token may sit on that pool under its normal label.
+- **Placement.** All the merged jobs run on `ubuntu-latest`. Moving the real job to the colo pool is a later change (RA-1, RA-3): the token may sit on that pool under its normal label.
 - **MCP.** Hosted jobs get no MCP. Self-hosted jobs may get the full MCP set, and each live lab use still needs the user's go-ahead (RA-2).
 - **Budgets.** The `claude` job runs `--max-turns 15` with a 60-minute timeout. These are a proposal from the donor defaults that the owner confirms at R2 (D-FW15), and the job is unreachable until the owner sets `FACTORY_MODEL=claude`. The `fake` job runs one turn.
 
