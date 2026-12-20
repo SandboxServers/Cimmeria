@@ -109,7 +109,7 @@ export function renderStatusV2(view) {
   check(generation === null || isInt(generation, 1), 'generation');
   check(hop === null || isInt(hop, 0, STATUS_HOP_MAX), 'hop');
   check(Array.isArray(stages) && stages.length >= 1, 'stages');
-  stages.forEach(checkStage);
+  for (let i = 0; i < stages.length; i += 1) checkStage(stages[i], i);
   checkReport(state, report);
   checkCode(state, code);
   if (state === 'paused' || state === 'refused') check(STOP_WHERE.includes(where), 'where');

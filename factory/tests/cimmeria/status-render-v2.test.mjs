@@ -139,10 +139,12 @@ test('SC-01b rendering the same view twice gives the same body', () => {
 });
 
 test('SC-01b a change of lastEvent verdict changes the digest', () => {
-  const accepted = { kind: 'labeled', actor: 'fixture-maintainer', verdict: 'accepted', code: null };
+  const accepted = { kind: 'labeled', actor: 'fixture-outsider', verdict: 'accepted', code: null };
   const a = renderStatusV2({ ...VIEWS.queued, lastEvent: accepted }).digest;
   const b = renderStatusV2({ ...VIEWS.queued, lastEvent: REFUSED_EVENT }).digest;
   assert.notEqual(a, b);
+  assert.ok(renderStatusV2({ ...VIEWS.queued, lastEvent: accepted }).body.includes('\u2705 accepted'));
+  assert.ok(renderStatusV2({ ...VIEWS.queued, lastEvent: REFUSED_EVENT }).body.includes('\u274C refused (`UNAUTHORIZED_APPROVAL`)'));
 });
 
 test('SC-01b unknown generation and hop show a question mark; a state with no remedy has no remedy lines', () => {
@@ -160,6 +162,7 @@ test('SC-01b each closed-set value that is outside its set throws a TypeError th
   assertClosed(() => renderStatusV2({ ...VIEWS.queued, generation: 0 }), 'generation');
   assertClosed(() => renderStatusV2({ ...VIEWS.queued, hop: 6 }), 'hop');
   assertClosed(() => renderStatusV2({ ...VIEWS.queued, stages: [] }), 'stages');
+  assertClosed(() => renderStatusV2({ ...VIEWS.queued, stages: new Array(1) }), 'stages[0]');
 });
 
 test('SC-01b a body over STATUS_MAX_CHARS throws a RangeError', () => {
