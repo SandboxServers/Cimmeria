@@ -1,0 +1,445 @@
+# factory-wiring: work packets
+
+> **Type:** Reference · **Audience:** The orchestrator, packet-coders, packet-reviewers · **Updated:** 2026-12-20
+> **Companions:** [ledger](README.md), [resume card](RESUME.md), [contradictions](worknotes/contradictions.md), [owner steps](worknotes/owner-steps.md)
+
+## Dispatch rules
+
+- Every packet: `Host: windows`. Shell is PowerShell 7. Never Bash, never `cargo` (no Rust is touched; if a compile check were ever needed it goes through `pwsh tools/build-lane/lane.ps1`).
+- One worktree per packet, created by `ops` from the **fw-main tip**: `pwsh tools/build-lane/mk-worktree.ps1 factory-wiring/<packet>-<slug> <name>`. Each packet below names its branch and worktree. Worktree root: `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\`.
+- Begin every shell call with `Set-Location <worktree>;`. Run checks in the foreground and commit as soon as they pass.
+- Commit with explicit paths (`git add <path> ...`, never `git add -A`). Trailers: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` and `Claude-Session: https://claude.ai/code/session_015Wz3WhYcKj3JMefK5GHCXr`. Coders never push. Never `git stash`, never `git worktree prune`.
+- Return: `<packet> <done|blocked|failed> <sha|-> -`, plus `reason=` and `not_run=` when they apply.
+- Review loop per the campaign-packet skill: packet review as each packet returns `done`; a wave review once every packet in the wave has `ship`; a campaign review after wave 2. Fix notes go to a fresh packet-coder.
+- **Wave 1 ships as one PR** from `factory-wiring/fw-main`. FW-01..FW-06 and FW-13 run in parallel (FW-13 touches only `docs/analysis/factory-replacement/`). Merge into fw-main with no-ff in this order: FW-01, FW-02, FW-03, FW-04, FW-05, FW-06, FW-13, then FW-07 on the integrated tip. After that, the wave review, then `ops` pushes and opens the PR.
+- **Owner answers of 2026-12-20** ([owner-answers-2026-12-20.md](worknotes/owner-answers-2026-12-20.md)) are folded into this file: no branch limit on either Environment, the token may sit on hosted runners or the colo pool (normal label, no dedicated class), MCP per runner class, budgets proposed from donor defaults (D-FW15), writers approve (D-FW20), a protected-path denylist for the pilot (D-FW21). No packet may write "`main` only", "hosted only" or "dedicated runner class".
+- **Wave 2 ships as a second PR** from `factory-wiring/fw-main`, rebuilt on `origin/main` after the wave 1 PR merges. Merge order: FW-08, FW-09, FW-10, FW-11. FW-12 is a UAT, not a merge.
+
+## Contract
+
+Parallel packets build against these names. A change here is a re-spec by the architect, never by a coder.
+
+### Repository settings the workflows read (set by the owner only)
+
+| Name | Kind | Values |
+|---|---|---|
+| `FACTORY_MODE` | repo variable | `off` (now), `shadow`, `triage`, `pilot`, lowercase exactly; missing or empty means `off`. The GitHub gate compares without case, so `SHADOW` starts `admission`, where the FW-01 start-up check refuses it (red run, no writes) |
+| `FACTORY_PAUSED` | repo variable | `1` (now) pauses; only `0` runs; missing, empty or any other value pauses. The gates read it as `format('{0}', vars.FACTORY_PAUSED)`, so an unset variable is `''`, never null |
+| `FACTORY_MODEL` | repo variable | `fake` or `claude`; missing or any other value runs no inference job. GitHub matches it without case (`Fake` runs the fake job); no code reads it |
+| `CLAUDE_CODE_OAUTH_TOKEN` | secret, Environment `factory-inference` | subscription token; never in a file |
+| `FACTORY_APP_PRIVATE_KEY` | secret, Environment `factory-app` | App key; never in a file |
+| `FACTORY_APP_ID` | variable, Environment `factory-app` | `6309589` (not a secret; read as `vars.FACTORY_APP_ID`) |
+
+### Files
+
+| File | Trigger | Jobs | Environment |
+|---|---|---|---|
+| `.github/workflows/cimmeria-factory.yml` (`name: factory`) | `issues: [opened, labeled, reopened, edited]` only | `admission`, `inference`, `effects` (callers) and `record` | none |
+| `.github/workflows/factory-admission.yml` (`name: factory admission`) | `workflow_call` only | `admit` | `factory-app` |
+| `.github/workflows/factory-inference.yml` (`name: factory inference`) | `workflow_call` only | `fake`, `claude` | `claude` only: `factory-inference` |
+| `.github/workflows/factory-effects.yml` (`name: factory effects`) | `workflow_call` only | `apply` | `factory-app` |
+
+### Action pins (copy exactly)
+
+```yaml
+uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+```
+
+Checkout always has `with: persist-credentials: false`. Setup-node always has `with: node-version-file: .nvmrc`. The pinned Claude CLI is `@anthropic-ai/claude-code@2.1.353`.
+
+### Gate expressions (job-level `if:`, exactly this text, one line)
+
+| Job (in `cimmeria-factory.yml`) | `if:` |
+|---|---|
+| `config` | `vars.FACTORY_MODE != '' && vars.FACTORY_MODE != 'off' && vars.FACTORY_MODE != 'shadow' && vars.FACTORY_MODE != 'triage' && vars.FACTORY_MODE != 'pilot'` |
+| `admission` | `vars.FACTORY_MODE == 'shadow' \|\| vars.FACTORY_MODE == 'triage'` |
+| `inference` | `needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' \|\| vars.FACTORY_MODEL == 'claude')` |
+| `record` | `vars.FACTORY_MODE == 'shadow' && needs.inference.result == 'success'` |
+| `effects` | `vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude' && needs.inference.result == 'success'` |
+
+`config` runs the start-up check alone when no gate knows the mode, and nothing needs it (D-FW25).
+
+(In the YAML file the `\|\|` above is a plain `||`.) The `effects` model clause is a re-spec of 2026-12-20 (D-FW23, [ruling-wave1-review.md](worknotes/ruling-wave1-review.md) D2), applied in the wave 1 fix pass: a fake result is never applied to an issue. The pause clause goes through `format` because a null compared with `'0'` is coerced to the number 0 and passes; `format` makes it a string compare, and if GitHub ever rendered null otherwise the gate still closes (re-spec 2026-12-20, [ruling-fw06-gates.md](worknotes/ruling-fw06-gates.md)). GitHub compares strings without case and has no case-sensitive compare, so the gates are coarse filters; the code reads the values exactly (lowercase) and refuses the rest. Inside `factory-inference.yml`: job `fake` has `if: inputs.model == 'fake'` and job `claude` has `if: inputs.model == 'claude'`. No other status function (`always()`, `success()`) and no `fromJSON` in any `if:`: `evalExpr` in `factory/cimmeria/workflow-guards.mjs` throws on them. `format` is supported.
+
+### Reusable workflow interfaces
+
+- `factory-admission.yml`: `on.workflow_call.outputs`: `wake` (`${{ jobs.admit.outputs.wake }}`), `count`, `rejected`. No inputs.
+- `factory-inference.yml`: `on.workflow_call.inputs`: `wake` (string, required: the JSON array from admission), `model` (string, required). No outputs. Each job runs `node factory/cimmeria/handoff.mjs out triage` before it uploads artifact `factory-handoff` from `out/` (D-FW26).
+- `factory-effects.yml`: `on.workflow_call.inputs`: `wake` (string, required: the same JSON array from admission that inference gets). No outputs. It downloads `factory-handoff` into `in/`. The wake comes from `admission`, never from the handoff or from `inference` (re-spec 2026-12-20, [ruling-fw05-wake.md](worknotes/ruling-fw05-wake.md)).
+
+### Job environment (exact names)
+
+| Variable | admit | fake | claude | apply | record |
+|---|---|---|---|---|---|
+| `GH_TOKEN` | `${{ steps.token.outputs.token }}` | `${{ github.token }}` | `${{ github.token }}` | `${{ steps.token.outputs.token }}` | - |
+| `FACTORY_MODE` | `${{ vars.FACTORY_MODE }}` | same | same | same | - |
+| `FACTORY_PAUSED_SNAPSHOT` | `${{ vars.FACTORY_PAUSED }}` | same | same | same | - |
+| `FACTORY_BOT_LOGIN` | `cimmeria-factory[bot]` | same | same | same | - |
+| `FACTORY_FAKE_MODEL` | - | `'1'` | - | - | - |
+| `CLAUDE_CODE_OAUTH_TOKEN` | - | - | `${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` | - | - |
+| `WAKE` | - | `${{ toJSON(fromJSON(inputs.wake)[0]) }}` | same | same | - |
+
+The `config` step sets only `FACTORY_MODE: ${{ vars.FACTORY_MODE }}`.
+
+Set these on the step that runs `node factory/cli.mjs`, never at job or workflow level. Event text never goes into a `run:` line; it goes in through `env:` only.
+
+### Job permissions
+
+`permissions: {}` at the top of every file. Per job: `admit` gets `contents: read`. `config` gets `contents: read`. `fake` and `claude` get `contents: read` and `issues: read`. `apply` gets `contents: read`. `record` gets `contents: read`. App tokens: `admit` mints with `permission-issues: read`. `apply` mints with `permission-issues: write`. Both use `app-id: ${{ vars.FACTORY_APP_ID }}` and `private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}`.
+
+### Code contract
+
+```js
+// factory/cimmeria/startup.mjs (FW-01)
+export const MODEL_CREDENTIALS = ['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY'];
+export function startupRefusal(command, env = process.env) // -> string | null
+// runnable: node factory/cimmeria/startup.mjs (the config check; exit 1 on a refusal)
+
+// factory/cimmeria/handoff.mjs (FW-02); runnable: node factory/cimmeria/handoff.mjs <dir> <agent>
+export const HANDOFF_MAX_BYTES = 1048576;
+export const CREDENTIAL_PATTERNS; // RegExp[]
+export function checkHandoff(dir, agent) // -> { ok: true, result } | { ok: true, stop } | { ok: false, errors: string[] } (stop: D-FW24)
+
+// factory/cimmeria/executor.mjs (FW-08)
+export function modelCommand(env = process.env) // -> { bin, args } | { refused: string }
+
+// factory/cimmeria/pause.mjs (FW-09)
+export function snapshotPauseClient(gh, value) // -> gh-shaped client
+
+// factory/cimmeria/agent-env.mjs (FW-10)
+export const MODEL_ENV_ALLOW; // string[]
+```
+
+### Rules every packet carries
+
+1. Edit only the files your packet names. If another file must change, return `blocked reason=scope <file>`.
+2. Tests are Node `node:test` files under `factory/tests/cimmeria/`, named `*.test.mjs`. The full suite is `npm run test:factory`; one file is `node --test --import ./factory/tests/setup.mjs <file>`. `setup.mjs` deletes `GH_TOKEN`, `GITHUB_TOKEN`, `FACTORY_MODE` and `FACTORY_PAUSED` and disables `fetch`; tests never reach the network.
+3. A behaviour change needs a test that fails when the change is reverted. Say in the commit body which assertion fails on revert.
+4. Files: soft cap 500 lines, hard cap 700. `factory/**` and `.github/**` are LF. `docs/**/*.md` are CRLF.
+5. Workflow rules: `runs-on: ubuntu-latest` as a literal (never a `cimmeria-` label; `workflow-guards.test.mjs` counts exactly 30 of those). This is an R1 and R1.5 placement, not a token rule: the owner allows the token on the colo pool (RA-1, RA-3), and moving the real job there is an R2 packet. No `workflow_run`, `pull_request_target`, `pull_request`, `push` or `schedule` trigger in a factory file. Actions pinned to the SHAs above. No secret value, token, IP or account name in any file.
+6. Never change a GitHub setting, variable, label, secret or Environment, and never run `gh` write commands. Never touch `C:\Users\Steve\source\projects\_donor\` (read-only).
+7. Do not change `factory/cimmeria/policy.json`, `CODES` in `policy.mjs`, the trace goldens, or `factory/upstream/manifest.json`.
+8. YAML sanity check for workflow files: `python -c "import sys,yaml; yaml.safe_load(open(sys.argv[1], encoding='utf-8'))" <file>`.
+9. The suite must stay at 0 failures. If an existing test you did not write fails, return `blocked reason=conflict <test name>`; do not edit it.
+
+## Wave 1: offline wiring (stays off)
+
+### FW-01: start-up check and invalid-configuration stop
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/FW-01-startup-check`. **Worktree:** `fw-01`.
+- **Files:** new `factory/cimmeria/startup.mjs`; edit `factory/cli.mjs` (main path only); new `factory/tests/cimmeria/startup.test.mjs`.
+- **Steps:**
+  1. Write `startup.mjs` with the contract signature. `startupRefusal(command, env)` returns the first matching reason, or `null`:
+     - `env.FACTORY_MODE` is a non-empty string not in `MODES` (import `MODES` from `./policy.mjs`): `invalid configuration: FACTORY_MODE ${JSON.stringify(String(env.FACTORY_MODE).slice(0, 32))} is not one of off, shadow, triage, pilot`.
+     - `env.GITHUB_ACTIONS === 'true'`, `command !== 'run'` and a name in `MODEL_CREDENTIALS` has a non-empty value: `model credential ${name} is set outside the inference job`. Print the name, never the value.
+     - `env.GITHUB_ACTIONS === 'true'`, `command === 'run'` and `env.FACTORY_APP_PRIVATE_KEY` is non-empty: `the App private key is set in the inference job`.
+     - Add a JSDoc line citing D-FW10 and D-FW11.
+  2. In `factory/cli.mjs`, find where the main path calls `runEntry(<name>, cmd, a)`. Immediately before it add:
+
+     ```js
+     const refusal = startupRefusal(<name>, process.env);
+     if (refusal) { console.error(`factory: refused: ${refusal}`); process.exit(1); }
+     ```
+
+     `<name>` is the same command-name expression that `runEntry` receives. Do not touch the `--commands` path.
+- **Test (unit plus a CLI spawn), `startup.test.mjs`:**
+  - Unit: `bogus` mode refused; `''`, undefined and each of the four modes allowed; `CLAUDE_CODE_OAUTH_TOKEN` with `GITHUB_ACTIONS=true` refused for `route` and `apply`, allowed for `run`, and allowed for `route` without `GITHUB_ACTIONS`; `ANTHROPIC_API_KEY` refused the same way; `FACTORY_APP_PRIVATE_KEY` refused for `run`; the reason text never contains the credential value (use the value `zz-secret-zz`).
+  - CLI: `spawnSync(process.execPath, ['factory/cli.mjs', 'route'], { env: { ...process.env, FACTORY_MODE: 'bogus' }, encoding: 'utf8' })`, with the cwd set to the repo root (resolve it from `import.meta.url`). Expect `status === 1` and stderr containing `invalid configuration`.
+  - On revert: removing the two lines in `cli.mjs` makes the CLI test fail (the route runs and exits 0).
+- **Checks:** `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/startup.test.mjs`, then `npm run test:factory`.
+- **Docs owed:** none (FW-07 documents it).
+- **Commit:** `feat(factory): refuse invalid FACTORY_MODE and misplaced credentials at start-up (FW-01)`.
+
+### FW-02: handoff artifact check
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/FW-02-handoff`. **Worktree:** `fw-02`.
+- **Files:** new `factory/cimmeria/handoff.mjs`; new `factory/tests/cimmeria/handoff.test.mjs`.
+- **Steps:**
+  1. Read `factory/commands/run.mjs` from `cmdRun` to `finishRun`, plus `mergeRunJson` in `factory/commands/shared.mjs`. List every file name `run` writes into the directory of its `--out` file (expected: `result.json`, `run.json`; add any others you find). That list is `HANDOFF_FILES`; put a comment with the line numbers you took it from.
+  2. `checkHandoff(dir, agent)`:
+     - `agent` must be `'triage'`, else the error `unsupported agent`.
+     - `dir` must exist.
+     - Walk it with `readdirSync(dir, { withFileTypes: true })` plus `lstatSync`. Every entry must be a regular file at top level whose name is in `HANDOFF_FILES`; a directory, a symlink or an unknown name is an error naming the entry.
+     - Each file is at most `HANDOFF_MAX_BYTES`.
+     - `result.json` must exist and parse. Re-spec 2026-12-20 (D-FW24, applied in the wave 1 fix pass): a stop handoff, `stop.json` present and `result.json` absent, passes when `stop.json` is a JSON object with a non-empty string `reason`, and returns `{ ok: true, stop }`; both present is the error `result.json and stop.json: both present`; neither keeps `result.json: missing`.
+     - Validate it with `validate(schema, result)` from `factory/lib/validate.mjs`, using `factory/schemas/triage.json`, plus `readyErrors('triage', result)`.
+     - No file's text matches a `CREDENTIAL_PATTERNS` entry: `/sk-ant-[A-Za-z0-9_-]{8,}/`, `/gh[pousr]_[A-Za-z0-9]{20,}/` (no `\b` since D-FW24), `/github_pat_[A-Za-z0-9_]{20,}/`, `/-----BEGIN [A-Z ]*PRIVATE KEY-----/`. The error names the file and the pattern index, never the matched text.
+     - Collect all errors and return them.
+  3. Main block: run only when `process.argv[1]` resolves to this file. It calls `checkHandoff(argv[2], argv[3])`. On `ok` it prints `handoff ok` and exits 0. Otherwise it prints each error on its own line to stderr and exits 1.
+- **Test (unit), `handoff.test.mjs`:** build temp dirs with `mkdtempSync(join(tmpdir(), 'fw02-'))`. For the valid case, take a schema-valid triage result from an existing fixture (grep `factory/tests` for a triage result that `finishRun` or a run test accepts) and write it as `result.json`. Cases: valid; extra file; subdirectory; oversize file; invalid JSON; schema-invalid result; a `ghs_` + 30 chars string inside `run.json`; agent `pilot`; and a symlink (skip with `t.skip` if `symlinkSync` throws `EPERM` on Windows). Each failure asserts its error text. On revert: removing any one check makes its case return `ok`, so the test fails.
+- **Checks:** the single file, then `npm run test:factory`.
+- **Docs owed:** none (FW-07).
+- **Commit:** `feat(factory): schema- and credential-check the inference handoff (FW-02)`.
+
+### FW-03: admission reusable workflow
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/FW-03-admission`. **Worktree:** `fw-03`.
+- **Files:** new `.github/workflows/factory-admission.yml`; new `factory/tests/cimmeria/wiring-admission.test.mjs`.
+- **Steps:** write the workflow to the contract. Shape:
+
+  ```yaml
+  name: factory admission
+  on:
+    workflow_call:
+      outputs:
+        wake:
+          value: ${{ jobs.admit.outputs.wake }}
+        count:
+          value: ${{ jobs.admit.outputs.count }}
+        rejected:
+          value: ${{ jobs.admit.outputs.rejected }}
+  permissions: {}
+  jobs:
+    admit:
+      runs-on: ubuntu-latest
+      environment: factory-app
+      timeout-minutes: 10
+      permissions:
+        contents: read
+      outputs:
+        wake: ${{ steps.route.outputs.wake }}
+        count: ${{ steps.route.outputs.count }}
+        rejected: ${{ steps.route.outputs.rejected }}
+      steps:
+        # checkout (pinned, persist-credentials: false), setup-node (pinned, .nvmrc)
+        - id: token
+          uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+          with:
+            app-id: ${{ vars.FACTORY_APP_ID }}
+            private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+            permission-issues: read
+        - id: route
+          env:  # the admit column of the contract table
+          run: node factory/cli.mjs route
+  ```
+
+  Add a top comment: off unless `FACTORY_MODE` is `shadow` or `triage` (the dispatcher's gate); the pause is read from the job-start snapshot (D-FW12); D-FW2 residual risk in one line.
+- **Test (static), `wiring-admission.test.mjs`:** read the file as text and assert:
+  - `on:` holds only `workflow_call`;
+  - `environment: factory-app` appears exactly once, and `factory-inference` never;
+  - `secrets.FACTORY_APP_PRIVATE_KEY` appears exactly once, on a `private-key:` line;
+  - no `CLAUDE_CODE_OAUTH_TOKEN` and no `ANTHROPIC_API_KEY`;
+  - every `uses:` ends `@<40 hex>`;
+  - every checkout block has `persist-credentials: false`;
+  - every `runs-on:` is `ubuntu-latest`;
+  - no line containing `run:` contains `${{`;
+  - the permission inputs and `permissions:` blocks contain no `write`;
+  - the route step env sets `FACTORY_PAUSED_SNAPSHOT` and `FACTORY_BOT_LOGIN: cimmeria-factory[bot]`.
+
+  Keep the helpers inside this file (about 10 lines). On revert: deleting the file, or adding a write permission or a model credential, fails an assertion.
+- **Checks:** the YAML sanity check (rule 8), the single test file, then `npm run test:factory` (it includes `workflow-guards.test.mjs`), then `python -m unittest discover -s tools/ci-runners -p "test_workflow_policy.py"`.
+- **Docs owed:** none (FW-07).
+- **Commit:** `feat(ci): add the factory admission reusable workflow, off by default (FW-03)`.
+
+### FW-04: inference reusable workflow
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/FW-04-inference`. **Worktree:** `fw-04`.
+- **Files:** new `.github/workflows/factory-inference.yml`; new `factory/tests/cimmeria/wiring-inference.test.mjs`.
+- **Steps:** `on.workflow_call.inputs` `wake` and `model` (both `type: string`, `required: true`); `permissions: {}`. Two jobs:
+  - `fake`: `if: inputs.model == 'fake'`, `runs-on: ubuntu-latest`, `timeout-minutes: 15`, permissions `contents: read` and `issues: read`, **no `environment:`**. Steps: checkout, setup-node, then step `run` with the fake column env, running `node factory/cli.mjs run --wake "$WAKE" --out out/result.json --max-turns 1`. Then upload-artifact with `name: factory-handoff`, `path: out/`, `if-no-files-found: error` and `retention-days: 7`.
+  - `claude`: `if: inputs.model == 'claude'`, `runs-on: ubuntu-latest`, `timeout-minutes: 60`, `environment: factory-inference`, the same permissions. Steps: checkout, setup-node, a step `npm install -g @anthropic-ai/claude-code@2.1.353`, then step `run` with the claude column env, running `node factory/cli.mjs run --wake "$WAKE" --out out/result.json --max-turns 15`. Then the same upload.
+  - Top comment: the fake job holds no secret (D-FW8, C3). The real job runs only when the owner sets `FACTORY_MODEL=claude`, after the owner confirms R2's budgets; 15 turns and 60 minutes are the architect's proposal from the donor defaults (D-FW15). It runs on a hosted runner in R1 and R1.5, so it gets no MCP (RA-2). `GH_TOKEN` is the read-only `github.token`, and `agentEnv` strips it from the model process.
+- **Test (static), `wiring-inference.test.mjs`:** extract each job block (from the line `<job>:` indented by two spaces to the next key at that indent) and assert:
+  - `secrets.CLAUDE_CODE_OAUTH_TOKEN` appears exactly once in the file, inside the `claude` block, on a `CLAUDE_CODE_OAUTH_TOKEN:` env line;
+  - the `fake` block has no `environment:` and no `secrets.`;
+  - `environment: factory-inference` appears exactly once, in `claude`;
+  - no `ANTHROPIC_API_KEY`, no `FACTORY_APP_PRIVATE_KEY` and no `create-github-app-token` in the file;
+  - no `write` in any `permissions:` block;
+  - `fake` sets `FACTORY_FAKE_MODEL: '1'`;
+  - the CLI version is pinned (`@anthropic-ai/claude-code@2.1.353`);
+  - the `claude` block runs with `--max-turns 15` and `timeout-minutes: 60`, and the `fake` block with `--max-turns 1` (D-FW15);
+  - the job `if:` lines are exactly the contract text;
+  - pinned `uses:`, `persist-credentials: false`, `ubuntu-latest` only, and no `${{` on a `run:` line (as in FW-03).
+
+  On revert: moving the secret into `fake`, or adding an `environment:` to `fake`, fails.
+- **Checks:** as FW-03.
+- **Docs owed:** none (FW-07).
+- **Commit:** `feat(ci): add the factory inference reusable workflow with the subscription credential (FW-04)`.
+
+### FW-05: effects reusable workflow
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/FW-05-effects`. **Worktree:** `fw-05`.
+- **Files:** new `.github/workflows/factory-effects.yml`; new `factory/tests/cimmeria/wiring-effects.test.mjs`.
+- **Steps:** `on.workflow_call.inputs.wake` (`type: string`, `required: true`; the Contract interface); `permissions: {}`. Job `apply`: `runs-on: ubuntu-latest`, `timeout-minutes: 15`, `environment: factory-app`, permissions `contents: read`. Steps, in this order:
+  1. checkout;
+  2. setup-node;
+  3. download-artifact (`name: factory-handoff`, `path: in/`);
+  4. step `check` running `node factory/cimmeria/handoff.mjs in triage` (FW-02's file, which lands in the same wave);
+  5. token mint (`id: token`, `permission-issues: write`);
+  6. step `apply` with the apply column env (it includes `WAKE`), running `node factory/cli.mjs apply --agent triage --wake "$WAKE" --result in/result.json`. `cmdApply` reads `w.hop` and `w.subject` from the wake, and `runEntry` scopes the write guard to `w.subject`; without `--wake` the step throws.
+
+  The handoff check must come **before** the token mint. Top comment: runs only in `triage` (R3); in R1 and R1.5 it never starts; D-FW2 residual risk.
+- **Test (static), `wiring-effects.test.mjs`:**
+  - `environment: factory-app` exactly once;
+  - no `CLAUDE_CODE_OAUTH_TOKEN`, `ANTHROPIC_API_KEY` or `factory-inference`;
+  - `secrets.FACTORY_APP_PRIVATE_KEY` exactly once;
+  - the index of `handoff.mjs in triage` is lower than the index of `create-github-app-token`;
+  - the `permissions:` block has no `write` (only the App token writes);
+  - pinned `uses:`, `persist-credentials: false`, `ubuntu-latest` only, and no `${{` on a `run:` line;
+  - `on.workflow_call.inputs` holds `wake` with `required: true`, and no other input;
+  - the `apply` step's `run:` contains `--wake "$WAKE"`, and its `env:` sets `WAKE: ${{ toJSON(fromJSON(inputs.wake)[0]) }}` (exact text);
+  - the `check` step has no `WAKE` and no `GH_TOKEN` in its env.
+
+  On revert: moving the check after the mint fails; dropping `--wake "$WAKE"` or the `WAKE` env line fails.
+- **Checks:** as FW-03.
+- **Docs owed:** none (FW-07).
+- **Commit:** `feat(ci): add the factory effects reusable workflow behind the handoff check (FW-05)`.
+
+### FW-06: dispatcher, record job and gate tests
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/FW-06-dispatcher`. **Worktree:** `fw-06`.
+- **Files:** new `.github/workflows/cimmeria-factory.yml`; new `factory/tests/cimmeria/wiring-dispatcher.test.mjs`.
+- **Steps:**
+  - Header: `name: factory`; `on: issues: types: [opened, labeled, reopened, edited]`; `permissions: {}`. **No workflow-level `concurrency:`** (D-FW15, donor rule: one pending run per group, so a workflow-level group would drop events before admission routes them).
+  - Caller jobs, each with the contract `if:` on one line and its own `permissions:`:
+    - `admission`: `uses: ./.github/workflows/factory-admission.yml`, permissions `contents: read`. No `concurrency:`.
+    - `inference`: `needs: admission`, `uses: ./.github/workflows/factory-inference.yml`, `with: wake: ${{ needs.admission.outputs.wake }}` and `model: ${{ vars.FACTORY_MODEL }}`, permissions `contents: read` and `issues: read`, and `concurrency: group: factory-inference-issue-${{ github.event.issue.number }}`, `cancel-in-progress: false`.
+    - `effects`: `needs: [admission, inference]` (a caller reads only its direct `needs`' outputs), `uses: ./.github/workflows/factory-effects.yml`, `with: wake: ${{ needs.admission.outputs.wake }}`, permissions `contents: read`, and `concurrency: group: factory-effects-issue-${{ github.event.issue.number }}`, `cancel-in-progress: false`.
+  - Job `record`: `needs: inference`, contract `if:`, `runs-on: ubuntu-latest`, `timeout-minutes: 5`, permissions `contents: read`, no environment. Steps: checkout, setup-node, download-artifact (`factory-handoff` into `in/`), then `node factory/cimmeria/handoff.mjs in triage`.
+  - Top comment: the factory is off while `FACTORY_MODE` is `off`; pull requests never trigger it; D-FW7.
+- **Test (static plus gate evaluation), `wiring-dispatcher.test.mjs`:** import `{ evalExpr, jobIf }` from `../../cimmeria/workflow-guards.mjs`. Build a context `{ vars: {...}, needs: { admission: { outputs: { count } }, inference: { result } } }`. `evalExpr` resolves a missing path to `null`, so the `gate()` helper takes an `absent` list of variable names and deletes those keys from `vars` (an explicit `''` stays a separate case).
+  - `admission`: false for mode `off`, `''`, absent, `bogus` and `pilot`; true for `shadow` and `triage`; also true for `SHADOW` and `Triage` (GitHub compares without case; the agreement test below proves the code refuses them).
+  - `inference`: false when paused is `1`, `''`, absent (only `FACTORY_PAUSED` deleted; count `1` and model `fake` stay), explicit `null`, `true` or `' 0'`; false when count is `0` or `2`; false when model is `''`, absent or `bogus`; true for count `1`, paused `0` and model `fake` or `claude`; also true for model `Fake` (the callee's `inputs.model == 'fake'` matches it the same way).
+  - `record`: true only for `shadow` with result `success`.
+  - `effects`: false in `shadow` and `off`; false for `triage` with paused `1`, `''`, absent (only `FACTORY_PAUSED` deleted) or explicit `null`; false for model `fake`, `''` or absent (D-FW23); true for `triage`, paused `0`, model `claude` and result `success`.
+  - Gate-code agreement: guarded by `t.skip` when `factory/cimmeria/startup.mjs` is absent (FW-01, parallel), loaded with a dynamic `import(pathToFileURL(...))`. For each mode `SHADOW`, `Shadow`, `TRIAGE` and `Triage`: `gate('admission', { mode })` is true and `startupRefusal('route', { FACTORY_MODE: mode })` matches `/invalid configuration/`; for `Triage` also `startupRefusal('apply', ...)`. For `shadow` and `triage`, `startupRefusal('route', { FACTORY_MODE: mode })` is `null`.
+
+  Static checks:
+  - the only trigger is `issues`, with no `pull_request`, `workflow_dispatch`, `push` or `schedule`;
+  - top-level `permissions: {}`;
+  - no line matches `/^concurrency:/m`; the `inference` and `effects` blocks each hold their per-issue group with `cancel-in-progress: false`; the `admission` block has no `concurrency:`;
+  - the `effects` block has `needs: [admission, inference]` and `wake: ${{ needs.admission.outputs.wake }}`, and the `inference` block passes the same `wake:` text (both read admission's output, never another job's);
+  - across all `.github/workflows/*.yml`, `secrets.CLAUDE_CODE_OAUTH_TOKEN` appears only in `factory-inference.yml`;
+  - across all `.github/workflows/*.yml`, `secrets.FACTORY_APP_PRIVATE_KEY` appears only in `factory-admission.yml` and `factory-effects.yml`;
+  - `environment: factory-inference` appears only in `factory-inference.yml`.
+
+  The cross-file checks may run before FW-03..05 merge: guard each with `t.skip` when the target file is absent, and remove the skips before commit if all files exist on your base. Because the packets run in parallel, keep the skip guards; the wave review checks that they do not skip on the integrated tip (the gate-code agreement test included). On revert: dropping any clause of a gate flips a case; restoring `vars.FACTORY_PAUSED == '0'` makes the absent and `null` pause cases return true; lowercasing `FACTORY_MODE` in `startup.mjs` fails the agreement test.
+- **Checks:** as FW-03.
+- **Docs owed:** none (FW-07).
+- **Commit:** `feat(ci): add the factory dispatcher with fail-closed mode and pause gates (FW-06)`.
+
+### FW-07: workflow docs
+
+- **Host:** windows. **Agent:** documentation-writer. **Branch:** `factory-wiring/FW-07-docs`. **Worktree:** `fw-07`, from the fw-main tip after FW-01..FW-06 and FW-13 merge.
+- **Files:**
+  - `docs/architecture/factory.md`: a new § Workflows after § Pause; update § Gaps (lines ~282 and ~286), § Activation and § Tested.
+  - `factory/README.md` (LF).
+  - Rows from `docs/agents/doc-update-map.md` that apply.
+- **Content:**
+  - **§ Workflows:** the file table and gates from the Contract, the Environments and credential names (D-FW1, D-FW3), one Environment per job (D-FW5), the per-issue job groups and why there is no workflow-level group (D-FW15), the pause snapshot (D-FW12), the handoff check, and the start-up check (D-FW10, D-FW11).
+  - State plainly what is not enforced, from [owner-answers-2026-12-20.md](worknotes/owner-answers-2026-12-20.md): no branch limit, so a writer's modified workflow can read either secret (D-FW2); the token may sit on the colo pool under its normal label, where any job on that machine can read it (RA-1, RA-3).
+  - Runner placement and MCP: R1 and R1.5 jobs run on `ubuntu-latest`; hosted jobs get no MCP; self-hosted jobs may get the full MCP set, each live lab use needs the user's go-ahead (RA-2).
+  - Budgets: the real job's 15 turns and 60 minutes are a proposal the owner confirms at R2 (D-FW15).
+  - The factory is off: `FACTORY_MODE=off`, `FACTORY_PAUSED=1`, no `FACTORY_MODEL`.
+  - Set every value in lowercase. GitHub's gates compare without case: a mis-cased `FACTORY_MODE` (`SHADOW`) starts `admission`, which the start-up check stops with `invalid configuration` (a red run, no writes); `FACTORY_MODEL` is matched without case (`Fake` is `fake`, `CLAUDE` is `claude`). Only `0` unpauses, and an unset `FACTORY_PAUSED` pauses (the reasons: [ruling-fw06-gates.md](worknotes/ruling-fw06-gates.md)).
+  - **factory/README:** keep "turning the factory on and setting `FACTORY_MODE` is owner-only"; replace "adding a workflow that acts on GitHub is owner-only" with a pointer to the workflows and D-FW2.
+- **Rules:** `docs/**` CRLF (check with `git diff --stat`; an LF write explodes the diff); `factory/**` LF. Never hand-edit a `<!-- gen:NAME -->` block. No secret value, no IP. State tested versus never run: everything in this campaign is static-tested; nothing has run on GitHub. Never write "`main` only", "hosted only" or "dedicated runner class" as a rule.
+- **Checks:** `python -m unittest discover -s tools/agent-skills -p "test_ledgers.py"`; `npm run test:factory` (some factory tests read docs); `npx markdownlint-cli2 --no-globs docs/architecture/factory.md`.
+- **Commit:** `docs(factory): document the workflow wiring (FW-07)`.
+
+### FW-13: activation-matrix and factory-replacement corrections
+
+- **Host:** windows. **Agent:** documentation-writer. **Branch:** `factory-wiring/FW-13-matrix`. **Worktree:** `fw-13`, from the fw-main tip (it needs no code packet; runs in parallel with FW-01..FW-06).
+- **Files** (CRLF, all of them):
+  - `docs/analysis/factory-replacement/worknotes/activation-matrix.md`: rows R15-1, R15-3, R15-5, R15-6, R15-7, R2-1, R2-3, R2-7, R2-12, R2-14, R2-15, R3-5, R4-3, R4-8, R4-9; F10 row 7; the review-6 rows for D-FR21b/c, D-FR27a, D-FR50 and D-FR35; and § Re-asks RA-1 to RA-5.
+  - `docs/analysis/factory-replacement/README.md`: the D-FR19 row (a pointer to D-FW20) and only the lines naming `ANTHROPIC_API_KEY`, the Console workspace or `main`-only Environments.
+  - `docs/analysis/factory-replacement/RESUME.md`: the same lines, plus the owner-actions line for RA-1..RA-5 (now answered). Keep it at most 40 lines.
+- **Content:** amend each row in place and append `(amended 2026-12-20, factory-wiring D-FWn)` or `(answered 2026-12-20, factory-wiring RA-n)`. Follow [contradictions.md](worknotes/contradictions.md) C1 to C9 and [owner-answers-2026-12-20.md](worknotes/owner-answers-2026-12-20.md):
+  - R2-3: `CLAUDE_CODE_OAUTH_TOKEN` in `factory-inference`, no branch limit (D-FW1, D-FW2). R3-5 and R15-1: drop "`main` only" and "from `main`".
+  - R2-1, R2-14 and RA-4 option 1: turn and rate budgets proposed from donor defaults, owner confirms at R2; no Console spend limit (D-FW15).
+  - R2-7: writers approve; `FACTORY_APPROVERS` dropped (D-FW20).
+  - R2-12 and F10 row 7: hosted runners or the colo pool, normal label (RA-1, RA-3). R4-9: not required (RA-3).
+  - R4-8: MCP per runner class, full set on self-hosted, none on hosted (RA-2). R4-3: not required; the protected paths are D-FW21 (RA-5).
+  - Each § Re-asks entry keeps its text and gains one line: `Answered 2026-12-20: <answer>. See factory-wiring owner answers.`
+  - Do not edit `owner-answers-2026-12-19.md` (a dated record) or any R4-6 text.
+- **Rules:** CRLF (check with `git diff --stat`); no hand edit inside `<!-- gen:NAME -->`; no secret value or IP; do not rename any ID; never write "`main` only", "hosted only" or "dedicated runner class" as a rule.
+- **Checks:** `python -m unittest discover -s tools/agent-skills -p "test_ledgers.py"`; `npm run test:factory`; `npx markdownlint-cli2 --no-globs <each file>`.
+- **Commit:** `docs(factory): amend the activation matrix for the owner answers of 2026-12-20 (FW-13)`.
+
+## Wave 2: R1.5 preparation, then the owner UAT
+
+### FW-08: fake model and binary selection
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/FW-08-fake-model`. **Worktree:** `fw-08`.
+- **Files:** new `factory/cimmeria/fake-model.mjs`; edit `factory/cimmeria/executor.mjs`; new `factory/tests/cimmeria/fake-model.test.mjs`; `.github/workflows/factory-inference.yml` (one comment line only, see Docs owed); `docs/architecture/factory.md` (the lines in Docs owed).
+- **Steps:**
+  1. In `executor.mjs`, add `modelCommand(env)` (contract) and make the spawn use it:
+     - `env.FACTORY_FAKE_MODEL === '1'`: if any `MODEL_CREDENTIALS` name (from `./startup.mjs`) is non-empty, return `{ refused: 'fake model with a model credential present' }`. Otherwise return `{ bin: process.execPath, args: [<absolute path of fake-model.mjs>] }`.
+     - `env.FACTORY_TEST_EXECUTOR === '1' && env.CLAUDE_BIN`: return `{ bin: env.CLAUDE_BIN, args: [] }`.
+     - Otherwise: `{ bin: 'claude', args: [] }`.
+     - The spawn prepends `args` to the claude args. A `refused` result becomes a model refusal with code `MODE_OFF` (an existing code) and that reason, before any spawn.
+  2. `fake-model.mjs`:
+     - Ignore the argv content.
+     - Write to stderr one line: `fake-model:`, one space, then `JSON.stringify({ argv: process.argv.slice(2), envNames: Object.keys(process.env).sort() })`. Names only, never values.
+     - Write to stdout exactly the `claude -p --output-format json` envelope that `finishRun` in `factory/commands/run.mjs` accepts (read its extractor around lines 377-425). It carries one fixed triage result that passes `factory/schemas/triage.json` and `readyErrors('triage', ...)`.
+     - Exit 0.
+- **Test (unit plus a child process), `fake-model.test.mjs`:**
+  - `modelCommand` cases: fake with no credential gives the node bin; fake with `CLAUDE_CODE_OAUTH_TOKEN` is refused; `CLAUDE_BIN` without the test flag is ignored and gives `claude`; `CLAUDE_BIN` with the test flag is used.
+  - Spawn `fake-model.mjs` with env `{ ...process.env, FW08_PROBE: 'zz-value-zz' }`. Its stdout passes `finishRun` (or its extractor plus `validate`). Its stderr contains `FW08_PROBE` and not `zz-value-zz`.
+  - On revert: restoring `process.env.CLAUDE_BIN ?? 'claude'` fails the "ignored without the test flag" case.
+- **Checks:** the single file, then `npm run test:factory`.
+- **Docs owed:** a `factory.md` § Workflows line on the fake model (this packet may edit only that line; CRLF). Also remove the interim notes the wave 1 fix pass added: the sentence "The `fake` job sets `FACTORY_FAKE_MODEL=1`, but no code reads it yet..." in the `FACTORY_MODEL` row of § Settings and gates, and the `# FW-08 (wave 2) adds the fake model...` comment line in `.github/workflows/factory-inference.yml` (this packet may edit that one comment line; LF).
+- **Commit:** `feat(factory): select the committed fake model by FACTORY_FAKE_MODEL; production ignores CLAUDE_BIN (FW-08)`.
+
+### FW-09: pause snapshot client
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/FW-09-pause-snapshot`. **Worktree:** `fw-09`.
+- **Files:** edit `factory/cimmeria/pause.mjs`, `factory/commands/shared.mjs` (`ghClient` only); new `factory/tests/cimmeria/pause-snapshot.test.mjs`; `docs/architecture/factory.md` (the sentences in Docs owed).
+- **Steps:**
+  1. `snapshotPauseClient(gh, value)` returns a client with the same methods as `gh`. A GET of the `PAUSE_VARIABLE` path (filled with the repo the same way `pauseVerdict` fills it) answers locally:
+     - an empty or undefined value throws the same error shape a 404 produces (read `pauseVerdict`'s 404 branch and match it);
+     - any other value returns `{ name: 'FACTORY_PAUSED', value }`.
+
+     Every other call goes to `gh` unchanged.
+  2. In `ghClient()`, when `process.env.FACTORY_PAUSED_SNAPSHOT !== undefined`, return `snapshotPauseClient(client, process.env.FACTORY_PAUSED_SNAPSHOT)`.
+- **Test (unit), `pause-snapshot.test.mjs`:**
+  - `pauseVerdict` over a snapshot client: `'0'` runs; `'1'`, `''`, `'yes'` and `' 0'` are PAUSED, with the reasons `pause variable missing` for `''` and malformed for the others.
+  - Other GETs and any write reach the wrapped fake.
+  - The `ghClient` path, with `FACTORY_PAUSED_SNAPSHOT='0'` and a fake transport that 404s the variable, gives running. Use `setTransportFactory`; restore the env in `finally`.
+  - On revert: removing the wrap in `ghClient` gives PAUSED, so the test fails.
+- **Checks:** the single file, then `npm run test:factory`.
+- **Docs owed:** in `docs/architecture/factory.md` § The pause snapshot, remove the interim sentences the wave 1 fix pass added, from "On this tip nothing reads `FACTORY_PAUSED_SNAPSHOT` yet." to "...still stops inside the job with `PAUSED`.", and in § Settings and gates the sentence "Until FW-09 lands, admission stops a `triage` opt-in as `PAUSED` before that point." (this packet may edit only those sentences; CRLF).
+- **Commit:** `feat(factory): read the pause from the job-start snapshot (FW-09)`.
+
+### FW-10: model environment allowlist
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/FW-10-env-allowlist`. **Worktree:** `fw-10`.
+- **Files:** edit `factory/cimmeria/agent-env.mjs`; new `factory/tests/cimmeria/agent-env-allow.test.mjs`. You may edit an existing test only where it asserts that a non-allowlisted name passes through `agentEnv`; list each such edit in the commit body.
+- **Steps:**
+  - `MODEL_ENV_ALLOW = ['PATH', 'Path', 'PATHEXT', 'HOME', 'USERPROFILE', 'TMPDIR', 'TEMP', 'TMP', 'SystemRoot', 'SYSTEMROOT', 'ComSpec', 'LANG', 'LC_ALL', 'TERM', 'CI', 'CLAUDE_CODE_OAUTH_TOKEN']`, plus every name starting `CIM_FACTORY_`.
+  - `agentEnv(env, agent, hop)` builds the child env from the allowlist only, then sets `CIM_FACTORY_AGENT` and `CIM_FACTORY_HOP` as today. `FORBIDDEN` and `assertNoForbidden` stay.
+  - `ANTHROPIC_API_KEY` is not on the list (D-FW1).
+- **Test (unit):** input with `GITHUB_TOKEN`, `GH_TOKEN`, `ANTHROPIC_API_KEY`, `AWS_SECRET_ACCESS_KEY`, `FACTORY_APP_PRIVATE_KEY` and `RANDOM_X` gives none of them in the output. `PATH`, `CLAUDE_CODE_OAUTH_TOKEN` and `CIM_FACTORY_X` are kept. The agent and hop are set. On revert: the strip-list version keeps `AWS_SECRET_ACCESS_KEY`, so the test fails.
+- **Checks:** the single file, then `npm run test:factory`.
+- **Docs owed:** none; the wave review checks `factory.md` § Gaps.
+- **Commit:** `feat(factory): hand the model an allowlisted environment (FW-10)`.
+
+### FW-11: R1.5 expected outcomes
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/FW-11-r15-expected`. **Worktree:** `fw-11`, from fw-main after FW-08 and FW-09 merge.
+- **Files:** fixtures and expected traces under new `factory/tests/fixtures/r15/`; new `factory/tests/cimmeria/r15-outcomes.test.mjs`; new `docs/analysis/factory-wiring/worknotes/r15-expected.md` (CRLF).
+- **Steps:**
+  1. Read matrix rows R15-4 and R15-8 in `docs/analysis/factory-replacement/worknotes/activation-matrix.md`, and `factory/cimmeria/trace.mjs` (`runTrace`).
+  2. For each case, reuse an existing fixture under `factory/tests/fixtures/traces/` where one fits; otherwise copy `shadow-opted-in.json` and change only what the case needs. The cases are: opted-in shadow (runs the fake path), NOT_OPTED_IN, PAUSED with `1`, PAUSED with a missing variable, UNAUTHORIZED_APPROVAL and BOT_LOOP. The UNAUTHORIZED_APPROVAL case's labeller has the `triage` role (permission `triage`), not `write`: D-FW20 adds `write` to `approverRoles` in R2, and a `triage` labeller is refused both before and after that change.
+  3. Write each expected trace with `node factory/cli.mjs trace --fixture <f> --out factory/tests/fixtures/r15/<case>.expected.json`.
+- **Test (integration over the fake transport):** re-run `runTrace` per case and compare with `traceText` against the committed file. Assert the rejection code per case and the request counts within R15-8 (route plus apply at most 22, the full flow at most 32). On revert: a changed gate or code changes the trace, so the test fails.
+- **Doc:** `r15-expected.md` has a table of case, the issue to open in the UAT (labels, actor role), the expected job results (`admission`, `inference`, `record`, with `effects` always skipped), the rejection code and the request count. FW-12 grades against it.
+- **Checks:** the single file, `npm run test:factory`, and `python -m unittest discover -s tools/agent-skills -p "test_ledgers.py"`.
+- **Commit:** `test(factory): commit the R1.5 expected outcomes (FW-11)`.
+
+### FW-12: R1.5 live shadow UAT (owner steps; never without the user's go-ahead)
+
+- **Host:** windows. **Status:** BlockedDecision (D-FW18), then UATPending. **Agents:** the orchestrator asks the user; the owner does [owner steps](worknotes/owner-steps.md) § Before FW-12; `ops` reads the runs (`gh run list --workflow factory`, `gh run view <id> --log`), read-only; a packet-reviewer grades the logs against `worknotes/r15-expected.md`.
+- **Agents never** set a variable, add a label, open an issue as the owner or re-run a job with changed inputs.
+- **Pass:**
+  - every case matches its expected row;
+  - every run makes zero writes (no comment, label or claim appears on the test issues; the guard's shadow log shows the recorded writes);
+  - the `record` job passes the handoff check;
+  - the `fake-model:` stderr line lists env names that include no `GH_TOKEN`, `GITHUB_TOKEN` or `CLAUDE_CODE_OAUTH_TOKEN`;
+  - the token action's `app-slug` matches `cimmeria-factory` (D-FW14).
+- **Record:** `docs/analysis/factory-wiring/worknotes/r15-uat.md` (CRLF) with run URLs and one row per case, plus an issue comment saying `UATPending`, then `Done`.
+- **Exit:** the owner restores `FACTORY_MODE=off` and `FACTORY_PAUSED=1` and deletes `FACTORY_MODEL`. R2 is a new campaign.

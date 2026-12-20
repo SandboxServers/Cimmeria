@@ -1,0 +1,212 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { evalExpr, jobIf } from '../../cimmeria/workflow-guards.mjs';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
+const wfDir = resolve(root, '.github/workflows');
+const read = (f) => readFileSync(resolve(wfDir, f), 'utf8');
+const has = (f) => existsSync(resolve(wfDir, f));
+const workflows = readdirSync(wfDir).filter((f) => f.endsWith('.yml'));
+const yaml = read('cimmeria-factory.yml');
+const lines = yaml.split(/\r?\n/);
+
+// The contract's gate expressions (docs/analysis/factory-wiring/packets.md),
+// read from the workflow itself so an edit to the file flips the cases below.
+const CONTRACT = {
+  config: "vars.FACTORY_MODE != '' && vars.FACTORY_MODE != 'off' && vars.FACTORY_MODE != 'shadow' && vars.FACTORY_MODE != 'triage' && vars.FACTORY_MODE != 'pilot'",
+  admission: "vars.FACTORY_MODE == 'shadow' || vars.FACTORY_MODE == 'triage'",
+  inference: "needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' || vars.FACTORY_MODEL == 'claude')",
+  effects: "vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude' && needs.inference.result == 'success'",
+  record: "vars.FACTORY_MODE == 'shadow' && needs.inference.result == 'success'",
+};
+
+// Evaluates one job's `if:` with the given context. The vars come in as
+// strings, as GitHub gives them. A name in `absent` is deleted from vars, and
+// evalExpr resolves that missing path to null; an explicit `null` is null too.
+function gate(job, o = {}) {
+  const { mode = '', paused = '0', model = 'fake', count = '1', result = 'success', absent = [] } = o;
+  const vars = { FACTORY_MODE: mode, FACTORY_PAUSED: paused, FACTORY_MODEL: model };
+  for (const name of absent) delete vars[name];
+  const ctx = {
+    vars,
+    needs: { admission: { outputs: { count } }, inference: { result } },
+  };
+  return Boolean(evalExpr(jobIf(yaml, job), ctx));
+}
+
+// The lines of one job block, from its key to the next job key.
+function jobBlock(job) {
+  const start = lines.indexOf(`  ${job}:`);
+  if (start < 0) return '';
+  const out = [];
+  for (const l of lines.slice(start + 1)) {
+    if (/^ {2}[A-Za-z0-9_-]+:\s*$/.test(l) || /^\S/.test(l)) break;
+    out.push(l);
+  }
+  return out.join('\n');
+}
+
+// The files under .github/workflows that match a pattern, sorted.
+const filesWith = (re) => workflows.filter((f) => re.test(read(f))).sort();
+
+test('gates: each job if is the contract text', () => {
+  for (const [job, expr] of Object.entries(CONTRACT)) {
+    assert.equal(jobIf(yaml, job), expr, job);
+  }
+});
+
+test('gates: admission is on only for shadow and triage', () => {
+  for (const mode of ['', 'off', 'bogus', 'pilot']) assert.equal(gate('admission', { mode }), false, `mode ${mode}`);
+  assert.equal(gate('admission', { absent: ['FACTORY_MODE'] }), false, 'mode absent');
+  for (const mode of ['shadow', 'triage']) assert.equal(gate('admission', { mode }), true, `mode ${mode}`);
+  // GitHub compares without case, so these start admission; the agreement
+  // test below proves the start-up check refuses them.
+  for (const mode of ['SHADOW', 'Triage']) assert.equal(gate('admission', { mode }), true, `mode ${mode}`);
+});
+
+test('gates: inference needs an unpaused run, one wake and a known model', () => {
+  for (const paused of ['1', '', 'true', ' 0', null]) {
+    assert.equal(gate('inference', { paused }), false, `paused ${JSON.stringify(paused)}`);
+  }
+  assert.equal(gate('inference', { absent: ['FACTORY_PAUSED'] }), false, 'paused absent');
+  for (const count of ['0', '2']) assert.equal(gate('inference', { count }), false, `count ${count}`);
+  for (const model of ['', 'bogus']) assert.equal(gate('inference', { model }), false, `model ${JSON.stringify(model)}`);
+  assert.equal(gate('inference', { absent: ['FACTORY_MODEL'] }), false, 'model absent');
+  // GitHub compares without case: `Fake` runs the fake job, as the callee's
+  // `inputs.model == 'fake'` does.
+  for (const model of ['fake', 'claude', 'Fake']) assert.equal(gate('inference', { model }), true, `model ${model}`);
+});
+
+test('gates: record is on only for shadow with a successful inference', () => {
+  const cases = [
+    ['shadow', 'success', true],
+    ['shadow', 'failure', false],
+    ['shadow', 'skipped', false],
+    ['triage', 'success', false],
+    ['off', 'success', false],
+  ];
+  for (const [mode, result, want] of cases) {
+    assert.equal(gate('record', { mode, result }), want, `${mode} ${result}`);
+  }
+});
+
+test('gates: effects is on only for triage with the claude model, unpaused, after a successful inference', () => {
+  assert.equal(gate('effects', { mode: 'shadow', model: 'claude' }), false, 'shadow');
+  assert.equal(gate('effects', { mode: 'off', model: 'claude' }), false, 'off');
+  assert.equal(gate('effects', { mode: 'triage', model: 'claude' }), true, 'triage');
+  for (const paused of ['1', '', null]) {
+    assert.equal(gate('effects', { mode: 'triage', model: 'claude', paused }), false, `paused ${JSON.stringify(paused)}`);
+  }
+  assert.equal(gate('effects', { mode: 'triage', model: 'claude', absent: ['FACTORY_PAUSED'] }), false, 'paused absent');
+  assert.equal(gate('effects', { mode: 'triage', model: 'claude', result: 'failure' }), false, 'failed inference');
+  // A fake result is never applied to an issue (D-FW23): only the claude model passes.
+  for (const model of ['fake', '']) {
+    assert.equal(gate('effects', { mode: 'triage', model }), false, `model ${JSON.stringify(model)}`);
+  }
+  assert.equal(gate('effects', { mode: 'triage', absent: ['FACTORY_MODEL'] }), false, 'model absent');
+});
+
+test('gates: config runs only for a set mode no gate knows', () => {
+  for (const mode of ['shado', 'on', 'pilots', ' shadow']) assert.equal(gate('config', { mode }), true, `mode ${JSON.stringify(mode)}`);
+  for (const mode of ['', 'off', 'shadow', 'triage', 'pilot']) assert.equal(gate('config', { mode }), false, `mode ${JSON.stringify(mode)}`);
+  assert.equal(gate('config', { absent: ['FACTORY_MODE'] }), false, 'mode absent');
+  assert.equal(gate('config', { mode: null }), false, 'mode null');
+  // GitHub compares without case: SHADOW and Triage go to admission, and
+  // OFF and Pilot mean off and pilot, so none of them starts config.
+  for (const mode of ['SHADOW', 'Triage', 'OFF', 'Pilot']) assert.equal(gate('config', { mode }), false, `mode ${mode}`);
+});
+
+test('gate code agrees: no refused mode is silent', async (t) => {
+  const path = resolve(root, 'factory/cimmeria/startup.mjs');
+  if (!existsSync(path)) return t.skip('factory/cimmeria/startup.mjs is not on this base (FW-01)');
+  const { startupRefusal } = await import(pathToFileURL(path).href);
+  for (const mode of ['shado', 'on', ' shadow', 'pilots', 'SHADOW', 'Triage']) {
+    assert.ok(gate('admission', { mode }) || gate('config', { mode }), `mode ${JSON.stringify(mode)} starts no job`);
+    assert.match(startupRefusal('config', { FACTORY_MODE: mode }), /^invalid configuration/, mode);
+  }
+  for (const mode of ['off', 'shadow', 'triage', 'pilot']) {
+    assert.equal(gate('config', { mode }), false, mode);
+    assert.equal(startupRefusal('config', { FACTORY_MODE: mode }), null, mode);
+  }
+});
+
+test('gate code agrees: mis-cased modes pass admission and the start-up check refuses them', async (t) => {
+  const path = resolve(root, 'factory/cimmeria/startup.mjs');
+  if (!existsSync(path)) return t.skip('factory/cimmeria/startup.mjs is not on this base (FW-01)');
+  const { startupRefusal } = await import(pathToFileURL(path).href);
+  for (const mode of ['SHADOW', 'Shadow', 'TRIAGE', 'Triage']) {
+    assert.equal(gate('admission', { mode }), true, mode);
+    assert.match(startupRefusal('route', { FACTORY_MODE: mode }), /invalid configuration/, mode);
+  }
+  assert.match(startupRefusal('apply', { FACTORY_MODE: 'Triage' }), /invalid configuration/, 'Triage apply');
+  for (const mode of ['shadow', 'triage']) {
+    assert.equal(startupRefusal('route', { FACTORY_MODE: mode }), null, mode);
+  }
+});
+
+test('triggers: the only trigger is issues, with the four types', () => {
+  const start = lines.indexOf('on:');
+  const block = [];
+  for (const l of lines.slice(start + 1)) {
+    if (/^\S/.test(l)) break;
+    block.push(l);
+  }
+  assert.deepEqual(block.filter((l) => /^ {2}[A-Za-z_]+:/.test(l)), ['  issues:']);
+  assert.ok(block.includes('    types: [opened, labeled, reopened, edited]'));
+  assert.ok(!/pull_request|workflow_dispatch|push|schedule|workflow_run|pull_request_target/.test(block.join('\n')));
+});
+
+test('permissions: the top level is empty', () => {
+  assert.ok(lines.includes('permissions: {}'));
+});
+
+test('concurrency: none at workflow level, per issue on inference and effects only', () => {
+  assert.equal(/^concurrency:/m.test(yaml), false);
+  assert.equal(jobBlock('admission').includes('concurrency:'), false);
+  assert.ok(jobBlock('inference').includes('      group: factory-inference-issue-${{ github.event.issue.number }}'));
+  assert.ok(jobBlock('effects').includes('      group: factory-effects-issue-${{ github.event.issue.number }}'));
+  for (const job of ['inference', 'effects']) {
+    assert.ok(jobBlock(job).includes('      cancel-in-progress: false'), job);
+  }
+});
+
+test('wake: effects needs admission and inference, and passes admission\'s wake as inference does', () => {
+  assert.ok(jobBlock('effects').includes('    needs: [admission, inference]'));
+  assert.ok(jobBlock('effects').includes('      wake: ${{ needs.admission.outputs.wake }}'));
+  assert.ok(jobBlock('inference').includes('      wake: ${{ needs.admission.outputs.wake }}'));
+});
+
+test('record: literal ubuntu-latest, no Environment, contents read only', () => {
+  const block = jobBlock('record');
+  assert.ok(block.includes('    runs-on: ubuntu-latest'));
+  assert.equal(block.includes('environment:'), false);
+  assert.ok(block.includes('      contents: read'));
+});
+
+test('config: no needs, nothing needs it, no Environment, no secret', () => {
+  const block = jobBlock('config');
+  assert.ok(block.includes('    runs-on: ubuntu-latest'));
+  assert.ok(block.includes('      contents: read'));
+  assert.ok(block.includes('FACTORY_MODE: ${{ vars.FACTORY_MODE }}'));
+  assert.ok(block.includes('run: node factory/cimmeria/startup.mjs'));
+  for (const text of ['needs:', 'environment:', 'secrets.']) assert.equal(block.includes(text), false, text);
+  assert.equal(lines.some((l) => /needs:.*\bconfig\b/.test(l)), false);
+});
+
+test('secrets: the model credential is read only by factory-inference.yml', (t) => {
+  if (!has('factory-inference.yml')) return t.skip('factory-inference.yml is not on this base');
+  assert.deepEqual(filesWith(/secrets\.CLAUDE_CODE_OAUTH_TOKEN/), ['factory-inference.yml']);
+});
+
+test('secrets: the App key is read only by admission and effects', (t) => {
+  if (!has('factory-admission.yml') || !has('factory-effects.yml')) return t.skip('admission or effects is not on this base');
+  assert.deepEqual(filesWith(/secrets\.FACTORY_APP_PRIVATE_KEY/), ['factory-admission.yml', 'factory-effects.yml']);
+});
+
+test('environment: factory-inference appears only in factory-inference.yml', (t) => {
+  if (!has('factory-inference.yml')) return t.skip('factory-inference.yml is not on this base');
+  assert.deepEqual(filesWith(/environment:\s*factory-inference\b/), ['factory-inference.yml']);
+});
