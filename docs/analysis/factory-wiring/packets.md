@@ -23,9 +23,9 @@ Parallel packets build against these names. A change here is a re-spec by the ar
 
 | Name | Kind | Values |
 |---|---|---|
-| `FACTORY_MODE` | repo variable | `off` (now), `shadow`, `triage`, `pilot`; missing or empty means `off` |
-| `FACTORY_PAUSED` | repo variable | `1` (now) pauses; only `0` runs; missing or any other value pauses |
-| `FACTORY_MODEL` | repo variable | `fake` or `claude`; missing or any other value runs no inference job |
+| `FACTORY_MODE` | repo variable | `off` (now), `shadow`, `triage`, `pilot`, lowercase exactly; missing or empty means `off`. The GitHub gate compares without case, so `SHADOW` starts `admission`, where the FW-01 start-up check refuses it (red run, no writes) |
+| `FACTORY_PAUSED` | repo variable | `1` (now) pauses; only `0` runs; missing, empty or any other value pauses. The gates read it as `format('{0}', vars.FACTORY_PAUSED)`, so an unset variable is `''`, never null |
+| `FACTORY_MODEL` | repo variable | `fake` or `claude`; missing or any other value runs no inference job. GitHub matches it without case (`Fake` runs the fake job); no code reads it |
 | `CLAUDE_CODE_OAUTH_TOKEN` | secret, Environment `factory-inference` | subscription token; never in a file |
 | `FACTORY_APP_PRIVATE_KEY` | secret, Environment `factory-app` | App key; never in a file |
 | `FACTORY_APP_ID` | variable, Environment `factory-app` | `6309589` (not a secret; read as `vars.FACTORY_APP_ID`) |
@@ -56,17 +56,17 @@ Checkout always has `with: persist-credentials: false`. Setup-node always has `w
 | Job (in `cimmeria-factory.yml`) | `if:` |
 |---|---|
 | `admission` | `vars.FACTORY_MODE == 'shadow' \|\| vars.FACTORY_MODE == 'triage'` |
-| `inference` | `needs.admission.outputs.count == '1' && vars.FACTORY_PAUSED == '0' && (vars.FACTORY_MODEL == 'fake' \|\| vars.FACTORY_MODEL == 'claude')` |
+| `inference` | `needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' \|\| vars.FACTORY_MODEL == 'claude')` |
 | `record` | `vars.FACTORY_MODE == 'shadow' && needs.inference.result == 'success'` |
-| `effects` | `vars.FACTORY_MODE == 'triage' && vars.FACTORY_PAUSED == '0' && needs.inference.result == 'success'` |
+| `effects` | `vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && needs.inference.result == 'success'` |
 
-(In the YAML file the `\|\|` above is a plain `||`.) Inside `factory-inference.yml`: job `fake` has `if: inputs.model == 'fake'` and job `claude` has `if: inputs.model == 'claude'`. No other status function (`always()`, `success()`) and no `fromJSON` in any `if:`: `evalExpr` in `factory/cimmeria/workflow-guards.mjs` throws on them.
+(In the YAML file the `\|\|` above is a plain `||`.) The pause clause goes through `format` because a null compared with `'0'` is coerced to the number 0 and passes; `format` makes it a string compare, and if GitHub ever rendered null otherwise the gate still closes (re-spec 2026-12-20, [ruling-fw06-gates.md](worknotes/ruling-fw06-gates.md)). GitHub compares strings without case and has no case-sensitive compare, so the gates are coarse filters; the code reads the values exactly (lowercase) and refuses the rest. Inside `factory-inference.yml`: job `fake` has `if: inputs.model == 'fake'` and job `claude` has `if: inputs.model == 'claude'`. No other status function (`always()`, `success()`) and no `fromJSON` in any `if:`: `evalExpr` in `factory/cimmeria/workflow-guards.mjs` throws on them. `format` is supported.
 
 ### Reusable workflow interfaces
 
 - `factory-admission.yml`: `on.workflow_call.outputs`: `wake` (`${{ jobs.admit.outputs.wake }}`), `count`, `rejected`. No inputs.
 - `factory-inference.yml`: `on.workflow_call.inputs`: `wake` (string, required: the JSON array from admission), `model` (string, required). No outputs. Each job uploads artifact `factory-handoff` from `out/`.
-- `factory-effects.yml`: `on.workflow_call.inputs`: none. It downloads `factory-handoff` into `in/`.
+- `factory-effects.yml`: `on.workflow_call.inputs`: `wake` (string, required: the same JSON array from admission that inference gets). No outputs. It downloads `factory-handoff` into `in/`. The wake comes from `admission`, never from the handoff or from `inference` (re-spec 2026-12-20, [ruling-fw05-wake.md](worknotes/ruling-fw05-wake.md)).
 
 ### Job environment (exact names)
 
@@ -78,7 +78,7 @@ Checkout always has `with: persist-credentials: false`. Setup-node always has `w
 | `FACTORY_BOT_LOGIN` | `cimmeria-factory[bot]` | same | same | same | - |
 | `FACTORY_FAKE_MODEL` | - | `'1'` | - | - | - |
 | `CLAUDE_CODE_OAUTH_TOKEN` | - | - | `${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` | - | - |
-| `WAKE` | - | `${{ toJSON(fromJSON(inputs.wake)[0]) }}` | same | - | - |
+| `WAKE` | - | `${{ toJSON(fromJSON(inputs.wake)[0]) }}` | same | same | - |
 
 Set these on the step that runs `node factory/cli.mjs`, never at job or workflow level. Event text never goes into a `run:` line; it goes in through `env:` only.
 
@@ -258,13 +258,13 @@ export const MODEL_ENV_ALLOW; // string[]
 
 - **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/FW-05-effects`. **Worktree:** `fw-05`.
 - **Files:** new `.github/workflows/factory-effects.yml`; new `factory/tests/cimmeria/wiring-effects.test.mjs`.
-- **Steps:** `on: workflow_call` (no inputs); `permissions: {}`. Job `apply`: `runs-on: ubuntu-latest`, `timeout-minutes: 15`, `environment: factory-app`, permissions `contents: read`. Steps, in this order:
+- **Steps:** `on.workflow_call.inputs.wake` (`type: string`, `required: true`; the Contract interface); `permissions: {}`. Job `apply`: `runs-on: ubuntu-latest`, `timeout-minutes: 15`, `environment: factory-app`, permissions `contents: read`. Steps, in this order:
   1. checkout;
   2. setup-node;
   3. download-artifact (`name: factory-handoff`, `path: in/`);
   4. step `check` running `node factory/cimmeria/handoff.mjs in triage` (FW-02's file, which lands in the same wave);
   5. token mint (`id: token`, `permission-issues: write`);
-  6. step `apply` with the apply column env, running `node factory/cli.mjs apply --agent triage --result in/result.json`.
+  6. step `apply` with the apply column env (it includes `WAKE`), running `node factory/cli.mjs apply --agent triage --wake "$WAKE" --result in/result.json`. `cmdApply` reads `w.hop` and `w.subject` from the wake, and `runEntry` scopes the write guard to `w.subject`; without `--wake` the step throws.
 
   The handoff check must come **before** the token mint. Top comment: runs only in `triage` (R3); in R1 and R1.5 it never starts; D-FW2 residual risk.
 - **Test (static), `wiring-effects.test.mjs`:**
@@ -273,9 +273,12 @@ export const MODEL_ENV_ALLOW; // string[]
   - `secrets.FACTORY_APP_PRIVATE_KEY` exactly once;
   - the index of `handoff.mjs in triage` is lower than the index of `create-github-app-token`;
   - the `permissions:` block has no `write` (only the App token writes);
-  - pinned `uses:`, `persist-credentials: false`, `ubuntu-latest` only, and no `${{` on a `run:` line.
+  - pinned `uses:`, `persist-credentials: false`, `ubuntu-latest` only, and no `${{` on a `run:` line;
+  - `on.workflow_call.inputs` holds `wake` with `required: true`, and no other input;
+  - the `apply` step's `run:` contains `--wake "$WAKE"`, and its `env:` sets `WAKE: ${{ toJSON(fromJSON(inputs.wake)[0]) }}` (exact text);
+  - the `check` step has no `WAKE` and no `GH_TOKEN` in its env.
 
-  On revert: moving the check after the mint fails.
+  On revert: moving the check after the mint fails; dropping `--wake "$WAKE"` or the `WAKE` env line fails.
 - **Checks:** as FW-03.
 - **Docs owed:** none (FW-07).
 - **Commit:** `feat(ci): add the factory effects reusable workflow behind the handoff check (FW-05)`.
@@ -289,24 +292,26 @@ export const MODEL_ENV_ALLOW; // string[]
   - Caller jobs, each with the contract `if:` on one line and its own `permissions:`:
     - `admission`: `uses: ./.github/workflows/factory-admission.yml`, permissions `contents: read`. No `concurrency:`.
     - `inference`: `needs: admission`, `uses: ./.github/workflows/factory-inference.yml`, `with: wake: ${{ needs.admission.outputs.wake }}` and `model: ${{ vars.FACTORY_MODEL }}`, permissions `contents: read` and `issues: read`, and `concurrency: group: factory-inference-issue-${{ github.event.issue.number }}`, `cancel-in-progress: false`.
-    - `effects`: `needs: inference`, `uses: ./.github/workflows/factory-effects.yml`, permissions `contents: read`, and `concurrency: group: factory-effects-issue-${{ github.event.issue.number }}`, `cancel-in-progress: false`.
+    - `effects`: `needs: [admission, inference]` (a caller reads only its direct `needs`' outputs), `uses: ./.github/workflows/factory-effects.yml`, `with: wake: ${{ needs.admission.outputs.wake }}`, permissions `contents: read`, and `concurrency: group: factory-effects-issue-${{ github.event.issue.number }}`, `cancel-in-progress: false`.
   - Job `record`: `needs: inference`, contract `if:`, `runs-on: ubuntu-latest`, `timeout-minutes: 5`, permissions `contents: read`, no environment. Steps: checkout, setup-node, download-artifact (`factory-handoff` into `in/`), then `node factory/cimmeria/handoff.mjs in triage`.
   - Top comment: the factory is off while `FACTORY_MODE` is `off`; pull requests never trigger it; D-FW7.
-- **Test (static plus gate evaluation), `wiring-dispatcher.test.mjs`:** import `{ evalExpr, jobIf }` from `../../cimmeria/workflow-guards.mjs`. Build a context `{ vars: {...}, needs: { admission: { outputs: { count } }, inference: { result } } }`. First read `evalExpr` to confirm how it resolves a missing path, and use `''` for a missing variable if that is what it returns.
-  - `admission`: false for mode `off`, `''`, `bogus`, `SHADOW` and `pilot`; true for `shadow` and `triage`.
-  - `inference`: false when paused is `1`, `''`, `true` or `0` with a leading space (`' 0'`); false when count is `0` or `2`; false when model is `''` or `Fake`; true for count `1`, paused `0` and model `fake` or `claude`.
+- **Test (static plus gate evaluation), `wiring-dispatcher.test.mjs`:** import `{ evalExpr, jobIf }` from `../../cimmeria/workflow-guards.mjs`. Build a context `{ vars: {...}, needs: { admission: { outputs: { count } }, inference: { result } } }`. `evalExpr` resolves a missing path to `null`, so the `gate()` helper takes an `absent` list of variable names and deletes those keys from `vars` (an explicit `''` stays a separate case).
+  - `admission`: false for mode `off`, `''`, absent, `bogus` and `pilot`; true for `shadow` and `triage`; also true for `SHADOW` and `Triage` (GitHub compares without case; the agreement test below proves the code refuses them).
+  - `inference`: false when paused is `1`, `''`, absent (only `FACTORY_PAUSED` deleted; count `1` and model `fake` stay), explicit `null`, `true` or `' 0'`; false when count is `0` or `2`; false when model is `''`, absent or `bogus`; true for count `1`, paused `0` and model `fake` or `claude`; also true for model `Fake` (the callee's `inputs.model == 'fake'` matches it the same way).
   - `record`: true only for `shadow` with result `success`.
-  - `effects`: false in `shadow` and `off`; true for `triage`, paused `0` and result `success`.
+  - `effects`: false in `shadow` and `off`; false for `triage` with paused `1`, `''`, absent (only `FACTORY_PAUSED` deleted) or explicit `null`; true for `triage`, paused `0` and result `success`.
+  - Gate-code agreement: guarded by `t.skip` when `factory/cimmeria/startup.mjs` is absent (FW-01, parallel), loaded with a dynamic `import(pathToFileURL(...))`. For each mode `SHADOW`, `Shadow`, `TRIAGE` and `Triage`: `gate('admission', { mode })` is true and `startupRefusal('route', { FACTORY_MODE: mode })` matches `/invalid configuration/`; for `Triage` also `startupRefusal('apply', ...)`. For `shadow` and `triage`, `startupRefusal('route', { FACTORY_MODE: mode })` is `null`.
 
   Static checks:
   - the only trigger is `issues`, with no `pull_request`, `workflow_dispatch`, `push` or `schedule`;
   - top-level `permissions: {}`;
   - no line matches `/^concurrency:/m`; the `inference` and `effects` blocks each hold their per-issue group with `cancel-in-progress: false`; the `admission` block has no `concurrency:`;
+  - the `effects` block has `needs: [admission, inference]` and `wake: ${{ needs.admission.outputs.wake }}`, and the `inference` block passes the same `wake:` text (both read admission's output, never another job's);
   - across all `.github/workflows/*.yml`, `secrets.CLAUDE_CODE_OAUTH_TOKEN` appears only in `factory-inference.yml`;
   - across all `.github/workflows/*.yml`, `secrets.FACTORY_APP_PRIVATE_KEY` appears only in `factory-admission.yml` and `factory-effects.yml`;
   - `environment: factory-inference` appears only in `factory-inference.yml`.
 
-  The cross-file checks may run before FW-03..05 merge: guard each with `t.skip` when the target file is absent, and remove the skips before commit if all files exist on your base. Because the packets run in parallel, keep the skip guards; the wave review checks that they do not skip on the integrated tip. On revert: dropping any clause of a gate flips a case.
+  The cross-file checks may run before FW-03..05 merge: guard each with `t.skip` when the target file is absent, and remove the skips before commit if all files exist on your base. Because the packets run in parallel, keep the skip guards; the wave review checks that they do not skip on the integrated tip (the gate-code agreement test included). On revert: dropping any clause of a gate flips a case; restoring `vars.FACTORY_PAUSED == '0'` makes the absent and `null` pause cases return true; lowercasing `FACTORY_MODE` in `startup.mjs` fails the agreement test.
 - **Checks:** as FW-03.
 - **Docs owed:** none (FW-07).
 - **Commit:** `feat(ci): add the factory dispatcher with fail-closed mode and pause gates (FW-06)`.
@@ -324,6 +329,7 @@ export const MODEL_ENV_ALLOW; // string[]
   - Runner placement and MCP: R1 and R1.5 jobs run on `ubuntu-latest`; hosted jobs get no MCP; self-hosted jobs may get the full MCP set, each live lab use needs the user's go-ahead (RA-2).
   - Budgets: the real job's 15 turns and 60 minutes are a proposal the owner confirms at R2 (D-FW15).
   - The factory is off: `FACTORY_MODE=off`, `FACTORY_PAUSED=1`, no `FACTORY_MODEL`.
+  - Set every value in lowercase. GitHub's gates compare without case: a mis-cased `FACTORY_MODE` (`SHADOW`) starts `admission`, which the start-up check stops with `invalid configuration` (a red run, no writes); `FACTORY_MODEL` is matched without case (`Fake` is `fake`, `CLAUDE` is `claude`). Only `0` unpauses, and an unset `FACTORY_PAUSED` pauses (the reasons: [ruling-fw06-gates.md](worknotes/ruling-fw06-gates.md)).
   - **factory/README:** keep "turning the factory on and setting `FACTORY_MODE` is owner-only"; replace "adding a workflow that acts on GitHub is owner-only" with a pointer to the workflows and D-FW2.
 - **Rules:** `docs/**` CRLF (check with `git diff --stat`; an LF write explodes the diff); `factory/**` LF. Never hand-edit a `<!-- gen:NAME -->` block. No secret value, no IP. State tested versus never run: everything in this campaign is static-tested; nothing has run on GitHub. Never write "`main` only", "hosted only" or "dedicated runner class" as a rule.
 - **Checks:** `python -m unittest discover -s tools/agent-skills -p "test_ledgers.py"`; `npm run test:factory` (some factory tests read docs); `npx markdownlint-cli2 --no-globs docs/architecture/factory.md`.
