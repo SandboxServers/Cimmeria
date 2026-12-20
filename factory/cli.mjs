@@ -32,6 +32,7 @@ import { cmdRepublish } from './commands/republish.mjs';
 import { cmdInfra, cmdEscape } from './commands/infra-escape.mjs';
 import { cmdTrace } from './commands/trace.mjs';
 import { runEntry } from './cimmeria/entry.mjs';
+import { startupRefusal } from './cimmeria/startup.mjs';
 
 // Every donor export keeps its name here: tests and the finalize step import them from cli.mjs.
 export { dispatchPrNumber, infraRetryPr, closeHooks, openDocsPrNumber, docsPushRefusal, docsFacts, amendmentsFor, routeComment } from './commands/route-context.mjs';
@@ -54,5 +55,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (a.commands === true) { process.stdout.write(`${Object.keys(COMMANDS).join('\n')}\n`); process.exit(0); }
   const cmd = COMMANDS[a._[0]];
   if (!cmd) { console.error(`usage: factory/cli.mjs <${Object.keys(COMMANDS).join('|')}>`); process.exit(64); }
+  const refusal = startupRefusal(a._[0], process.env);
+  if (refusal) { console.error(`factory: refused: ${refusal}`); process.exit(1); }
   Promise.resolve(runEntry(a._[0], cmd, a)).catch((e) => { console.error(e.message); process.exit(1); });
 }
