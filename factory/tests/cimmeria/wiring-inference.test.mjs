@@ -65,6 +65,7 @@ test('every permissions block is empty or read only', () => {
   const blocks = blocksUnder('permissions');
   assert.equal(blocks.length, 3, 'top level, fake and claude');
   for (const b of blocks) assert.doesNotMatch(b, /\bwrite\b/);
+  assert.equal(lines.filter((l) => /^\s*permissions:.*write/.test(l)).length, 0, 'no inline write permission');
 });
 
 test('the triggers are workflow_call only, with the two string inputs', () => {
