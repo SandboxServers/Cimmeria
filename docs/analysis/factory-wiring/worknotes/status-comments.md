@@ -96,6 +96,8 @@ Status values: **have** (same behaviour, maybe different words), **partial**, **
 
 ## Proposed packets
 
+Adopted 2026-12-20: SC-01 and SC-02 became SC-01a, SC-01b, SC-02a and SC-02b in [packets.md](../packets.md#sc-packets-shared-rules-sc-01a-sc-01b-sc-02a-sc-02b). D-SC6 and D-SC7 in the [ledger](../README.md) replace their Files column below: v1 and every donor file stay unchanged, and the `finalize` caller moves to SC-03.
+
 The orchestrator renumbers these into the ledger (FW-14 onward) when it adopts them. Each is about 40k working tokens, `Host: windows`, packet-coder unless stated. Every packet carries these rules: tests run with `pwsh tools/build-lane/lane.ps1 npm run test:factory` (node tests; no direct cargo); files have a soft cap of 500 and a hard cap of 700 lines; `docs/**/*.md` is CRLF; the renderer stays pure (no file, clock or network); free text is never rendered unescaped; no donor-derived file changes without `factory/upstream/sync.mjs record-local`.
 
 | Packet | Wave | Scope | Files (new or changed) | Test type |
