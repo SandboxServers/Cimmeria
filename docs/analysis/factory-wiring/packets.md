@@ -593,7 +593,7 @@ _<n> more stages not shown._   (only when stages.length > STATUS_MAX_STAGES; n =
 ### SC-02a: status preview runnable
 
 - **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/SC-02a-status-preview`. **Worktree:** `sc-02a`, from the fw-w2 tip after SC-01b merges.
-- **Files:** new `factory/cimmeria/status-preview.mjs`; new `factory/tests/cimmeria/status-preview.test.mjs`.
+- **Files:** new `factory/cimmeria/status-preview.mjs`; new `factory/tests/cimmeria/status-preview.test.mjs`; new `factory/tests/cimmeria/wiring-scripts.test.mjs`.
 - **Imports allowed:** `readFileSync`, `existsSync`, `appendFileSync`, `realpathSync` from `node:fs`; `join`, `resolve` from `node:path`; `fileURLToPath` from `node:url`; `stopReport` from `stop-report.mjs`; `REMEDIES` from `remedies.mjs`; `status-steering.mjs`; `status-v2.mjs`. Nothing from `factory/lib/` or `factory/commands/` (shared rules 2 and 3). It does not call `finalize` (D-SC6).
 - **Steps:**
   1. `readOut(dir)`: `run` = parsed `run.json` or `null` (missing or bad JSON); `stop` = parsed `stop.json` or `null`; `hasResult` = `result.json` exists. Never throws.
@@ -624,6 +624,12 @@ _<n> more stages not shown._   (only when stages.length > STATUS_MAX_STAGES; n =
   - runnable: a temp `out` dir holding `run.json` and `stop.json` (`{ "reason": "PAUSED: snapshot" }`); `execFileSync(process.execPath, [<script>, 'out', dir], { env: { ...process.env, GITHUB_STEP_SUMMARY: <temp file>, REJECTED: 'PAUSED', COUNT: '' } })` exits 0; the summary file contains `cimmeria-factory:status v=2` and `Paused by an operator`; the out dir holds the same file names as before, and `checkHandoff(dir, 'triage').ok` (from `handoff.mjs`) is `true`. The same call with the argument `nope` exits 2;
   - static: the source text contains none of `github.mjs`, `commands/shared.mjs`, `fetch(`, `node:http`, `child_process`, `writeFileSync`, `GH_TOKEN`, `GITHUB_TOKEN`, `CLAUDE_CODE_OAUTH_TOKEN`. The rule-g word stays out of the test file too: build its regex as `new RegExp('auth' + 'orization', 'i')`.
   - On revert (a version that writes a file into `out/`, or renders the stop reason): the `checkHandoff` or the `SECRET-REASON-TEXT` assertion fails. Name it in the commit body.
+- **Test (static), `wiring-scripts.test.mjs`:** header comment: "Every script a factory workflow runs exists, so no step fails on a missing file (ruling-sc02b-missing-file)." Imports: `test` from `node:test`, `assert` from `node:assert/strict`, `readFileSync` and `existsSync` from `node:fs`, `resolve` and `dirname` from `node:path`, `fileURLToPath` from `node:url`. `root` as in `wiring-inference.test.mjs`.
+  - `scriptsNamed(text)`: drop every line matching `/^\s*#/`; collect each capture of `/\bnode (factory\/[A-Za-z0-9_\/.-]+\.mjs)\b/g` over the rest; return the unique paths, sorted.
+  - test `the scanner finds a script and skips comments`: `scriptsNamed('      run: node factory/cimmeria/no-such.mjs out\n      # node factory/x.mjs\n')` deep-equals `['factory/cimmeria/no-such.mjs']`, and `existsSync(resolve(root, 'factory/cimmeria/no-such.mjs'))` is `false`.
+  - test `every script a factory workflow runs exists`: the union of `scriptsNamed` over `.github/workflows/cimmeria-factory.yml`, `factory-admission.yml`, `factory-inference.yml` and `factory-effects.yml` includes `factory/cli.mjs`, `factory/cimmeria/handoff.mjs` and `factory/cimmeria/startup.mjs`; for each path, `assert.ok(existsSync(resolve(root, p)), p + ' exists')`.
+  - On revert (`scriptsNamed` returns `[]`, or reads comment lines too): the first test fails, and the `includes` check in the second fails. Name it in the commit body.
+  - After SC-02b merges into fw-w2, the wave reviewer confirms that the union includes `factory/cimmeria/status-preview.mjs` and that the test passes on the fw-w2 tip.
 - **Checks:** the single file, then `npm run test:factory`.
 - **Docs owed:** none (SC-02b).
 - **Commit:** `feat(factory): status preview for the run summary (SC-02a)`.
