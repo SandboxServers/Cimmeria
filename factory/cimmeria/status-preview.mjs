@@ -8,12 +8,9 @@ import { fileURLToPath } from 'node:url';
 import { stopReport } from './stop-report.mjs';
 import { REMEDIES } from './remedies.mjs';
 import { EVENT_KINDS, REFUSAL_NOTICE_CODES, STATUS_LOGIN } from './status-steering.mjs';
-import { STATUS_HOP_MAX, renderStatusV2 } from './status-v2.mjs';
+import { AGENT, EFFORTS, MODEL, STATUS_HOP_MAX, renderStatusV2 } from './status-v2.mjs';
 
 const HEADING = '### Factory status preview';
-const AGENT = /^[a-z][a-z0-9-]*$/;
-const MODEL = /^[a-z0-9][a-z0-9.-]{0,63}$/;
-const EFFORTS = Object.freeze(['low', 'medium', 'high', 'xhigh', 'max']);
 const CODE_PREFIX = /^([A-Z_]+):/;
 
 /** readJson: the parsed file, or null when it is missing or not JSON. Never throws. */

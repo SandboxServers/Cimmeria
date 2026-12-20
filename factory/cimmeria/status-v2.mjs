@@ -29,10 +29,10 @@ export const STATUS_MAX_CHARS = 48000;
 /** STATUS_HOP_MAX: the agent steps a chain may run without a human (MAX_HOPS in factory/lib/config.mjs). */
 export const STATUS_HOP_MAX = 5;
 
-const AGENT = /^[a-z][a-z0-9-]*$/;
+export const AGENT = /^[a-z][a-z0-9-]*$/;
 const WHAT = /^[a-z_]+( \(deferred\))?$/;
-const MODEL = /^[a-z0-9][a-z0-9.-]{0,63}$/;
-const EFFORTS = Object.freeze(['low', 'medium', 'high', 'xhigh', 'max']);
+export const MODEL = /^[a-z0-9][a-z0-9.-]{0,63}$/;
+export const EFFORTS = Object.freeze(['low', 'medium', 'high', 'xhigh', 'max']);
 const FIRST = new RegExp(`^<!-- ${STATUS_MARKER} v=([12]) digest=([0-9a-f]{16}) -->`);
 
 /** check: throws a TypeError that names the field when a value is outside its closed set. */
