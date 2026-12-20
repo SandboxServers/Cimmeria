@@ -23,9 +23,9 @@ Parallel packets build against these names. A change here is a re-spec by the ar
 
 | Name | Kind | Values |
 |---|---|---|
-| `FACTORY_MODE` | repo variable | `off` (now), `shadow`, `triage`, `pilot`; missing or empty means `off` |
-| `FACTORY_PAUSED` | repo variable | `1` (now) pauses; only `0` runs; missing or any other value pauses |
-| `FACTORY_MODEL` | repo variable | `fake` or `claude`; missing or any other value runs no inference job |
+| `FACTORY_MODE` | repo variable | `off` (now), `shadow`, `triage`, `pilot`, lowercase exactly; missing or empty means `off`. The GitHub gate compares without case, so `SHADOW` starts `admission`, where the FW-01 start-up check refuses it (red run, no writes) |
+| `FACTORY_PAUSED` | repo variable | `1` (now) pauses; only `0` runs; missing, empty or any other value pauses. The gates read it as `format('{0}', vars.FACTORY_PAUSED)`, so an unset variable is `''`, never null |
+| `FACTORY_MODEL` | repo variable | `fake` or `claude`; missing or any other value runs no inference job. GitHub matches it without case (`Fake` runs the fake job); no code reads it |
 | `CLAUDE_CODE_OAUTH_TOKEN` | secret, Environment `factory-inference` | subscription token; never in a file |
 | `FACTORY_APP_PRIVATE_KEY` | secret, Environment `factory-app` | App key; never in a file |
 | `FACTORY_APP_ID` | variable, Environment `factory-app` | `6309589` (not a secret; read as `vars.FACTORY_APP_ID`) |
@@ -56,11 +56,11 @@ Checkout always has `with: persist-credentials: false`. Setup-node always has `w
 | Job (in `cimmeria-factory.yml`) | `if:` |
 |---|---|
 | `admission` | `vars.FACTORY_MODE == 'shadow' \|\| vars.FACTORY_MODE == 'triage'` |
-| `inference` | `needs.admission.outputs.count == '1' && vars.FACTORY_PAUSED == '0' && (vars.FACTORY_MODEL == 'fake' \|\| vars.FACTORY_MODEL == 'claude')` |
+| `inference` | `needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' \|\| vars.FACTORY_MODEL == 'claude')` |
 | `record` | `vars.FACTORY_MODE == 'shadow' && needs.inference.result == 'success'` |
-| `effects` | `vars.FACTORY_MODE == 'triage' && vars.FACTORY_PAUSED == '0' && needs.inference.result == 'success'` |
+| `effects` | `vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && needs.inference.result == 'success'` |
 
-(In the YAML file the `\|\|` above is a plain `||`.) Inside `factory-inference.yml`: job `fake` has `if: inputs.model == 'fake'` and job `claude` has `if: inputs.model == 'claude'`. No other status function (`always()`, `success()`) and no `fromJSON` in any `if:`: `evalExpr` in `factory/cimmeria/workflow-guards.mjs` throws on them.
+(In the YAML file the `\|\|` above is a plain `||`.) The pause clause goes through `format` because a null compared with `'0'` is coerced to the number 0 and passes; `format` makes it a string compare, and if GitHub ever rendered null otherwise the gate still closes (re-spec 2026-12-20, [ruling-fw06-gates.md](worknotes/ruling-fw06-gates.md)). GitHub compares strings without case and has no case-sensitive compare, so the gates are coarse filters; the code reads the values exactly (lowercase) and refuses the rest. Inside `factory-inference.yml`: job `fake` has `if: inputs.model == 'fake'` and job `claude` has `if: inputs.model == 'claude'`. No other status function (`always()`, `success()`) and no `fromJSON` in any `if:`: `evalExpr` in `factory/cimmeria/workflow-guards.mjs` throws on them. `format` is supported.
 
 ### Reusable workflow interfaces
 
@@ -295,11 +295,12 @@ export const MODEL_ENV_ALLOW; // string[]
     - `effects`: `needs: [admission, inference]` (a caller reads only its direct `needs`' outputs), `uses: ./.github/workflows/factory-effects.yml`, `with: wake: ${{ needs.admission.outputs.wake }}`, permissions `contents: read`, and `concurrency: group: factory-effects-issue-${{ github.event.issue.number }}`, `cancel-in-progress: false`.
   - Job `record`: `needs: inference`, contract `if:`, `runs-on: ubuntu-latest`, `timeout-minutes: 5`, permissions `contents: read`, no environment. Steps: checkout, setup-node, download-artifact (`factory-handoff` into `in/`), then `node factory/cimmeria/handoff.mjs in triage`.
   - Top comment: the factory is off while `FACTORY_MODE` is `off`; pull requests never trigger it; D-FW7.
-- **Test (static plus gate evaluation), `wiring-dispatcher.test.mjs`:** import `{ evalExpr, jobIf }` from `../../cimmeria/workflow-guards.mjs`. Build a context `{ vars: {...}, needs: { admission: { outputs: { count } }, inference: { result } } }`. First read `evalExpr` to confirm how it resolves a missing path, and use `''` for a missing variable if that is what it returns.
-  - `admission`: false for mode `off`, `''`, `bogus`, `SHADOW` and `pilot`; true for `shadow` and `triage`.
-  - `inference`: false when paused is `1`, `''`, `true` or `0` with a leading space (`' 0'`); false when count is `0` or `2`; false when model is `''` or `Fake`; true for count `1`, paused `0` and model `fake` or `claude`.
+- **Test (static plus gate evaluation), `wiring-dispatcher.test.mjs`:** import `{ evalExpr, jobIf }` from `../../cimmeria/workflow-guards.mjs`. Build a context `{ vars: {...}, needs: { admission: { outputs: { count } }, inference: { result } } }`. `evalExpr` resolves a missing path to `null`, so the `gate()` helper takes an `absent` list of variable names and deletes those keys from `vars` (an explicit `''` stays a separate case).
+  - `admission`: false for mode `off`, `''`, absent, `bogus` and `pilot`; true for `shadow` and `triage`; also true for `SHADOW` and `Triage` (GitHub compares without case; the agreement test below proves the code refuses them).
+  - `inference`: false when paused is `1`, `''`, absent (only `FACTORY_PAUSED` deleted; count `1` and model `fake` stay), explicit `null`, `true` or `' 0'`; false when count is `0` or `2`; false when model is `''`, absent or `bogus`; true for count `1`, paused `0` and model `fake` or `claude`; also true for model `Fake` (the callee's `inputs.model == 'fake'` matches it the same way).
   - `record`: true only for `shadow` with result `success`.
-  - `effects`: false in `shadow` and `off`; true for `triage`, paused `0` and result `success`.
+  - `effects`: false in `shadow` and `off`; false for `triage` with paused `1`, `''`, absent (only `FACTORY_PAUSED` deleted) or explicit `null`; true for `triage`, paused `0` and result `success`.
+  - Gate-code agreement: guarded by `t.skip` when `factory/cimmeria/startup.mjs` is absent (FW-01, parallel), loaded with a dynamic `import(pathToFileURL(...))`. For each mode `SHADOW`, `Shadow`, `TRIAGE` and `Triage`: `gate('admission', { mode })` is true and `startupRefusal('route', { FACTORY_MODE: mode })` matches `/invalid configuration/`; for `Triage` also `startupRefusal('apply', ...)`. For `shadow` and `triage`, `startupRefusal('route', { FACTORY_MODE: mode })` is `null`.
 
   Static checks:
   - the only trigger is `issues`, with no `pull_request`, `workflow_dispatch`, `push` or `schedule`;
@@ -310,7 +311,7 @@ export const MODEL_ENV_ALLOW; // string[]
   - across all `.github/workflows/*.yml`, `secrets.FACTORY_APP_PRIVATE_KEY` appears only in `factory-admission.yml` and `factory-effects.yml`;
   - `environment: factory-inference` appears only in `factory-inference.yml`.
 
-  The cross-file checks may run before FW-03..05 merge: guard each with `t.skip` when the target file is absent, and remove the skips before commit if all files exist on your base. Because the packets run in parallel, keep the skip guards; the wave review checks that they do not skip on the integrated tip. On revert: dropping any clause of a gate flips a case.
+  The cross-file checks may run before FW-03..05 merge: guard each with `t.skip` when the target file is absent, and remove the skips before commit if all files exist on your base. Because the packets run in parallel, keep the skip guards; the wave review checks that they do not skip on the integrated tip (the gate-code agreement test included). On revert: dropping any clause of a gate flips a case; restoring `vars.FACTORY_PAUSED == '0'` makes the absent and `null` pause cases return true; lowercasing `FACTORY_MODE` in `startup.mjs` fails the agreement test.
 - **Checks:** as FW-03.
 - **Docs owed:** none (FW-07).
 - **Commit:** `feat(ci): add the factory dispatcher with fail-closed mode and pause gates (FW-06)`.
@@ -328,6 +329,7 @@ export const MODEL_ENV_ALLOW; // string[]
   - Runner placement and MCP: R1 and R1.5 jobs run on `ubuntu-latest`; hosted jobs get no MCP; self-hosted jobs may get the full MCP set, each live lab use needs the user's go-ahead (RA-2).
   - Budgets: the real job's 15 turns and 60 minutes are a proposal the owner confirms at R2 (D-FW15).
   - The factory is off: `FACTORY_MODE=off`, `FACTORY_PAUSED=1`, no `FACTORY_MODEL`.
+  - Set every value in lowercase. GitHub's gates compare without case: a mis-cased `FACTORY_MODE` (`SHADOW`) starts `admission`, which the start-up check stops with `invalid configuration` (a red run, no writes); `FACTORY_MODEL` is matched without case (`Fake` is `fake`, `CLAUDE` is `claude`). Only `0` unpauses, and an unset `FACTORY_PAUSED` pauses (the reasons: [ruling-fw06-gates.md](worknotes/ruling-fw06-gates.md)).
   - **factory/README:** keep "turning the factory on and setting `FACTORY_MODE` is owner-only"; replace "adding a workflow that acts on GitHub is owner-only" with a pointer to the workflows and D-FW2.
 - **Rules:** `docs/**` CRLF (check with `git diff --stat`; an LF write explodes the diff); `factory/**` LF. Never hand-edit a `<!-- gen:NAME -->` block. No secret value, no IP. State tested versus never run: everything in this campaign is static-tested; nothing has run on GitHub. Never write "`main` only", "hosted only" or "dedicated runner class" as a rule.
 - **Checks:** `python -m unittest discover -s tools/agent-skills -p "test_ledgers.py"`; `npm run test:factory` (some factory tests read docs); `npx markdownlint-cli2 --no-globs docs/architecture/factory.md`.
