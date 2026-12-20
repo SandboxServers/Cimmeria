@@ -139,7 +139,7 @@ Set every value in lowercase. GitHub compares strings without case in an `if:` a
 
 With `FACTORY_MODE=off`, `FACTORY_PAUSED=1` and no `FACTORY_MODEL` (the state now), no job in the dispatcher starts.
 
-`triage` is not usable before R3 (D-FW22). The route's one write in `triage` is the execution claim, and admission's App token is read-only, so GitHub refuses the claim and the admission job fails; the run gate also refuses a `triage` wake that has no claim. Nothing is written either way. Until FW-09 lands, admission stops a `triage` opt-in as `PAUSED` before that point. R3 adds a separate job that posts the claim ([activation matrix R3-13](../analysis/factory-replacement/worknotes/activation-matrix.md#r3-live-triage-writes)).
+`triage` is not usable before R3 (D-FW22). The route's one write in `triage` is the execution claim, and admission's App token is read-only, so GitHub refuses the claim and the admission job fails; the run gate also refuses a `triage` wake that has no claim. Nothing is written either way. R3 adds a separate job that posts the claim ([activation matrix R3-13](../analysis/factory-replacement/worknotes/activation-matrix.md#r3-live-triage-writes)).
 
 ### Credentials and Environments
 
@@ -151,7 +151,7 @@ The `inference` and `effects` caller jobs each have a group per issue (`factory-
 
 ### The pause snapshot
 
-Each job that runs `factory/cli.mjs` (`admit`, `fake`, `claude`, `apply`) copies `vars.FACTORY_PAUSED` into `FACTORY_PAUSED_SNAPSHOT` when it starts. A run keeps that value, and a later flip applies to the next run only (D-FW12). On this tip nothing reads `FACTORY_PAUSED_SNAPSHOT` yet. The pause check inside `route` and `run` still reads the repository variable through the API (`cimmeria/pause.mjs`), which no job token can read, so it returns `PAUSED` even when the variable is `0`. The snapshot reader is FW-09 in wave 2; until it lands, a job that passes its gate on `0` still stops inside the job with `PAUSED`. The wake passes from admission to inference and effects as a job output; effects never takes it from the handoff (see [ruling-fw05-wake.md](../analysis/factory-wiring/worknotes/ruling-fw05-wake.md)).
+Each job that runs `factory/cli.mjs` (`admit`, `fake`, `claude`, `apply`) copies `vars.FACTORY_PAUSED` into `FACTORY_PAUSED_SNAPSHOT` when it starts. A run keeps that value, and a later flip applies to the next run only (D-FW12). The wake passes from admission to inference and effects as a job output; effects never takes it from the handoff (see [ruling-fw05-wake.md](../analysis/factory-wiring/worknotes/ruling-fw05-wake.md)).
 
 ### The handoff check
 

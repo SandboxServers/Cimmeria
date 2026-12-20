@@ -30,3 +30,19 @@ export async function pauseVerdict(gh, { rethrow = false } = {}) {
   if (process.env.FACTORY_PAUSED === '1') return reject('PAUSED', 'factory is paused (FACTORY_PAUSED env)');
   return null;
 }
+
+/**
+ * snapshotPauseClient(gh, value) (FW-09, D-FW12): answers the pause variable's GET from `value`, the job-start snapshot
+ * (FACTORY_PAUSED_SNAPSHOT). An empty value answers the 404 a missing variable gives, and any other value answers the
+ * variable as the API would. Every other call goes to `gh` unchanged, writes included.
+ */
+export function snapshotPauseClient(gh, value) {
+  const pauseRead = (method, path) => String(method).toUpperCase() === 'GET'
+    && (path === PAUSE_VARIABLE || (gh.repo && path === PAUSE_VARIABLE.replace('{repo}', gh.repo)));
+  const req = async (method, path, body) => {
+    if (!pauseRead(method, path)) return gh.req(method, path, body);
+    if (value === undefined || value === '') throw new Error(`GET ${path} -> 404: Not Found`);
+    return { name: 'FACTORY_PAUSED', value };
+  };
+  return { ...gh, req };
+}
