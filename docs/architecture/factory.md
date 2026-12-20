@@ -1,6 +1,6 @@
 # Node factory: architecture
 
-> **Type:** Explanation · **Audience:** engineers and agent operators who run, change or review the factory · **Updated:** 2026-12-19
+> **Type:** Explanation · **Audience:** engineers and agent operators who run, change or review the factory · **Updated:** 2026-12-20
 
 ## What it is
 
@@ -92,6 +92,82 @@ The pause is checked at three points:
 3. **Before every write**, including replays and recovery runs. A paused publication writes nothing. Writes already sent before a pause began stay sent; the pause check does not undo them.
 
 `FACTORY_MODE=off` remains the hard stop for every write. A pause does not release a claim: under a pause no claim release is written, because the release write is refused by the same pause (W5c ruling 1).
+
+## Workflows
+
+Four workflow files wire the factory to GitHub. They are merged but the factory is paused and off, and none of them has run on GitHub: every check described here is static (the guard tests in `factory/tests/cimmeria/` read the YAML). Nothing below has run live.
+
+| File | Trigger | Jobs | Environment |
+|---|---|---|---|
+| `cimmeria-factory.yml` (`name: factory`) | `issues`: `opened`, `labeled`, `reopened`, `edited`; no pull-request, `workflow_dispatch`, push or schedule trigger | `admission`, `inference`, `effects` (callers of the three files below) and `record` | none |
+| `factory-admission.yml` | `workflow_call` only | `admit` | `factory-app` |
+| `factory-inference.yml` | `workflow_call` only | `fake`, `claude` | `claude` only: `factory-inference` |
+| `factory-effects.yml` | `workflow_call` only | `apply` | `factory-app` |
+
+### Settings and gates
+
+The owner sets these as repository settings. The workflows read them and never write them.
+
+| Name | Kind | Meaning |
+|---|---|---|
+| `FACTORY_MODE` | repository variable | `off` (now), `shadow`, `triage` or `pilot`. Missing or empty means `off`. |
+| `FACTORY_PAUSED` | repository variable | `1` (now) pauses. Only `0` runs; missing, empty or any other value pauses. |
+| `FACTORY_MODEL` | repository variable | `fake` or `claude`. Missing or any other value runs no inference job. Now unset. |
+| `CLAUDE_CODE_OAUTH_TOKEN` | secret, Environment `factory-inference` | The subscription token for the `claude` job. It is the only model credential; there is no `ANTHROPIC_API_KEY`. |
+| `FACTORY_APP_PRIVATE_KEY` | secret, Environment `factory-app` | The App key, read by `admit` and `apply`. |
+| `FACTORY_APP_ID` | variable, Environment `factory-app` | The App id. It is not a secret. |
+
+Each caller job in `cimmeria-factory.yml` has one `if:` line:
+
+| Job | Runs when |
+|---|---|
+| `admission` | `FACTORY_MODE` is `shadow` or `triage` |
+| `inference` | admission counted one wake, `format('{0}', vars.FACTORY_PAUSED) == '0'`, and `FACTORY_MODEL` is `fake` or `claude` |
+| `record` | `FACTORY_MODE` is `shadow` and `inference` succeeded |
+| `effects` | `FACTORY_MODE` is `triage`, the pause is `0` and `inference` succeeded |
+
+Set every value in lowercase. GitHub compares strings without case in an `if:` and has no case-sensitive compare, so the gates are coarse filters and the code reads the exact value:
+
+- A mis-cased `FACTORY_MODE` such as `SHADOW` passes the `admission` gate, so admission starts. The start-up check (below) then refuses it with `invalid configuration`: a red run, and no writes.
+- `FACTORY_MODEL` is matched without case, and no code reads it: `Fake` behaves like `fake` and `CLAUDE` like `claude`.
+- Only `0` unpauses. An unset `FACTORY_PAUSED` is an empty string under `format`, so it pauses. The reasons are in [ruling-fw06-gates.md](../analysis/factory-wiring/worknotes/ruling-fw06-gates.md).
+
+With `FACTORY_MODE=off`, `FACTORY_PAUSED=1` and no `FACTORY_MODEL` (the state now), no job in the dispatcher starts.
+
+### Credentials and Environments
+
+One Environment per job, and no job holds both a model credential and an App token (D-FW5). `admit` and `apply` hold the App key and mint a short-lived App token (`admit` with issues read, `apply` with issues write). The `claude` job holds only `CLAUDE_CODE_OAUTH_TOKEN`; its `GH_TOKEN` is the read-only `github.token`. The `fake` job names no Environment and holds no credential. Every file sets `permissions: {}` at the top and grants each job only `contents: read` (plus `issues: read` for the inference jobs).
+
+### Concurrency
+
+The `inference` and `effects` caller jobs each have a group per issue (`factory-inference-issue-N`, `factory-effects-issue-N`) with `cancel-in-progress: false`. There is no workflow-level group, because GitHub keeps one pending run per group and a shared group would drop wakes before admission routes them (D-FW15). Admission is not grouped, so every event is routed.
+
+### The pause snapshot
+
+Each job copies `vars.FACTORY_PAUSED` into `FACTORY_PAUSED_SNAPSHOT` when it starts. A run keeps that value, and a later flip applies to the next run only (D-FW12). The wake passes from admission to inference and effects as a job output; effects never takes it from the handoff (see [ruling-fw05-wake.md](../analysis/factory-wiring/worknotes/ruling-fw05-wake.md)).
+
+### The handoff check
+
+The inference job uploads `out/` as the artifact `factory-handoff`. The `apply` job downloads it into `in/` and runs `node factory/cimmeria/handoff.mjs in triage` before it mints the App token, so a bad artifact never reaches the App key. The check allows only the files `run` writes, each at most 1 MiB, with no symlink or subdirectory, a `result.json` that passes the triage schema, and no credential-shaped text. The `record` job runs the same check in shadow mode.
+
+### The start-up check
+
+`factory/cli.mjs` calls `startupRefusal` (`factory/cimmeria/startup.mjs`) before any command runs (D-FW10, D-FW11). It refuses a `FACTORY_MODE` that is set, non-empty and not one of the modes. Under GitHub Actions it also refuses a model credential in any command other than `run`, and the App private key inside `run`. It never prints a credential value.
+
+### Runners, MCP and budgets
+
+- **Placement.** The R1 and R1.5 jobs run on `ubuntu-latest`. Moving the real job to the colo pool is a later change (RA-1, RA-3): the token may sit on that pool under its normal label.
+- **MCP.** Hosted jobs get no MCP. Self-hosted jobs may get the full MCP set, and each live lab use still needs the user's go-ahead (RA-2).
+- **Budgets.** The `claude` job runs `--max-turns 15` with a 60-minute timeout. These are a proposal from the donor defaults that the owner confirms at R2 (D-FW15), and the job is unreachable until the owner sets `FACTORY_MODEL=claude`. The `fake` job runs one turn.
+
+### What is not enforced
+
+Both facts are accepted by the owner ([owner-answers-2026-12-20.md](../analysis/factory-wiring/worknotes/owner-answers-2026-12-20.md)):
+
+- **No branch limit (D-FW2).** Either Environment may be used from any branch. A writer who can push a branch with a modified workflow can read either secret. The mode and pause gates do not stop that.
+- **The token on the colo pool (RA-1, RA-3).** If the token runs on the shared pool under the normal label, any job on that machine can read it, and the same pool runs queued pull requests.
+
+Companions: [factory-wiring ledger](../analysis/factory-wiring/README.md), [work packets](../analysis/factory-wiring/packets.md).
 
 ## Approval record and reapproval
 
@@ -273,21 +349,22 @@ The factory runs as the `factory` job inside the `ci` workflow (`.github/workflo
 - Wave 7 (review 5, FR-53 to FR-66) at the tested SHA `b1ab825eb` (fr-main tip `227bd7837`, plus `3b46afdd9`, which changes one test file): on Windows, Node 22.22.0, the offline suite ran 1902 tests (1810 pass, 0 fail, 92 skip). The 13 new `factory/tests/cimmeria/review5-*.test.mjs` files add 89 tests: 84 `AR5.` tests, the 4 index tests and one finalize test. `review5-index.test.mjs` lists the 84 names and fails on a reverse mismatch. No existing test changed since `b1ab825eb` apart from `review5-remedies.test.mjs`. The Linux leg was not run for wave 7. The counts and the host record are in [signoff.md § Wave 7 totals](../analysis/factory-replacement/worknotes/signoff.md#wave-7-totals).
 - Wave 8 (review 6) at the fr-main tip `cf1de1959`, with the wave 8 review fix pass (FR-74) on top: on Windows, Node 22.22.0, the offline suite ran 1926 tests (1834 pass, 0 fail, 92 skip). The four `factory/tests/cimmeria/review6-*.test.mjs` files (boundary, pause, push and run-gate) hold 24 `AR6.` tests. No Linux leg was run for wave 8. Local run; signoff.md has no wave 8 record yet.
 - The CI Python tests, `tools/ci-runners/test_classify_changes.py` (20 tests) and `tools/ci-runners/test_workflow_policy.py` (10 tests), passed at the same SHA.
-- Never run live: no run has reached GitHub or a model. No live repository, token, label, claim or pause variable has been exercised, and no model run has been paid for. The live ruleset has not been read. Nothing is activated: the campaign PR adds the `factory` job to `ci` (and to the `ci gate` checks), changes `runs-on` lines in existing workflows, adds bot-sender and factory-marker guards to the comment-triggered `release-on-comment.yml` and `launcher-release-on-comment.yml`, adds a bot-sender guard to `senpai-review.yml`, and deletes the old factory check workflow and the old factory directory under `.github/`; it adds no secret, runner or factory workflow. The HOST cases skip on win32 and have never run on a Windows runner.
+- The workflow wiring (§ Workflows) is covered by the static guard tests only: `workflow-guards.test.mjs` and the wiring tests under `factory/tests/cimmeria/` read the YAML and run the code offline. No workflow has run on GitHub.
+- Never run live: no run has reached GitHub or a model. No live repository, token, label, claim or pause variable has been exercised, and no model run has been paid for. The live ruleset has not been read. Nothing is activated: the campaign PR adds the `factory` job to `ci` (and to the `ci gate` checks), changes `runs-on` lines in existing workflows, adds bot-sender and factory-marker guards to the comment-triggered `release-on-comment.yml` and `launcher-release-on-comment.yml`, adds a bot-sender guard to `senpai-review.yml`, and deletes the old factory check workflow and the old factory directory under `.github/`; it adds no secret or runner (the factory workflows came later, in factory-wiring). The HOST cases skip on win32 and have never run on a Windows runner.
 
 ## Gaps: what is not live yet
 
 Each gap has its entry condition or decision in brackets. None of them is live. The one list of entry conditions is the [activation matrix](../analysis/factory-replacement/worknotes/activation-matrix.md), and its [§ Re-asks](../analysis/factory-replacement/worknotes/activation-matrix.md#re-asks) lists the questions still open.
 
-- An unknown `FACTORY_MODE` value silently means `off`, with no visible stop (E-R3-1, [astra-review-3.md](../analysis/factory-replacement/worknotes/astra-review-3.md#live-activation-gates)).
+- In the code, an unset or unknown `FACTORY_MODE` still means `off`. In the workflows a set, non-empty value that is not a mode is a visible stop: the start-up check refuses it (§ Workflows; E-R3-1 is closed there, never run live).
 - No workflow runs the finalize stop report, the status block, a hold or a retry (E-R3-3, E-R3-9, [astra-review-5.md](../analysis/factory-replacement/worknotes/astra-review-5.md#entry-conditions)).
 - The completing write has no fencing, and there is no "dispatch uncertain" claim state (E-R3-2, [astra-review-3.md](../analysis/factory-replacement/worknotes/astra-review-3.md#live-activation-gates)).
 - The Claude failure signatures are provisional (E-R2-7).
-- `agentEnv` refuses a forbidden binding in the environment it hands the model. No job checks `process.env` at start-up; that check is not wired (E-R2-2, E-R3-3).
+- `agentEnv` refuses a forbidden binding in the environment it hands the model, and the start-up check refuses a model credential outside the inference job (§ Workflows). Both are static-tested; neither has run on GitHub (E-R2-2, E-R3-3).
 - `inputHash` covers the body only; the title joins it under E-R2-11 (D-FR28), not built.
 - Receipts need `run_attempt == 1` and a result newer than its dispatch (E-R2-4, E-R4-3).
 - No Diagnose stage and no status-page fetch yet: both are owner-approved (D-FR48; D-FR47 and D-FR47a for the Claude and GitHub status pages) and gated by E-R2-10, E-R3-11 and E-R3-12. No refiling or branch maintenance (owner-declined, D-FR49).
-- The factory's admission, effects and test jobs run on GitHub-hosted runners. Model calls may also run on self-hosted runners (D-FR21, D-FR21b, D-FR21c, E-R2-8). Lab work will run only on a dedicated self-hosted Windows runner with the game installed, which runs `main` code or an owner-approved head from this repository and may hold the model key, the game install and the lab token together (owner decision D-FR21c; E-R4-6, E-R4-8). Any process on that runner can read the key, so the remaining bounds rest on reviewed code. No workflow uses it yet.
+- The factory's admission, effects and test jobs run on GitHub-hosted runners. Model calls may also run on self-hosted runners (D-FR21, D-FR21b, D-FR21c, E-R2-8). Lab work will run only on a dedicated self-hosted Windows runner with the game installed, which runs `main` code or an owner-approved head from this repository and may hold the model key, the game install and the lab token together (owner decision D-FR21c; E-R4-6, E-R4-8). Any process on that runner can read the key, so the remaining bounds rest on reviewed code. No workflow uses it yet; the merged workflows run on `ubuntu-latest`.
 - A factory PR that a person queues runs in the merge queue like any member's PR (D-FR21a). Pull-request CI for fork, Dependabot and `factory/*` heads runs on GitHub-hosted runners; the `runs-on` checks test the fork flag, the Dependabot actor and the `factory/` prefix, not write permission. The factory App does not exist yet. That it can never queue, merge or approve is future policy (R3-3): it becomes a fact only when the R3 permission test exists.
 - Handoffs between agents are owner-approved (D-FR26) but not built. R3 adds the transition table, the App identity check, depth and per-issue caps, the pause check and the budget gate (E-R3-14). Until then every bot event wakes nothing (D-FR5).
 - The path policy for factory changes is a denylist from the first pilot run (owner decisions D-FR27 and D-FR27a), so a path nobody listed is allowed. The pilot needs the mandatory deny set, the rename checks, the classification test and first-run caps first (E-R4-1, E-R4-7, E-R4-9), and a person reviews every factory PR before queueing it.
@@ -302,7 +379,7 @@ These are not in R1. The entry conditions come from [astra-review-3.md § Live a
 
 ## Activation
 
-Activation is owner-only. Turning the factory on, setting `FACTORY_MODE`, adding a workflow that acts on GitHub, or changing the policy so a capability becomes available needs the owner's approval. The one open decision is D-FR35 (budgets, deferred); no paid model turn runs in R2, R3 or R4 until it is set. The owner decided the rest on 2026-12-19, including D-FR15 (the owner merges the campaign PR), D-FR21c (a self-hosted runner may hold the model key, the game install and the lab token together) and D-FR24 (the licence basis is an attribution-only notice, so it no longer blocks the merge). The campaign ledger is [docs/analysis/factory-replacement/README.md](../analysis/factory-replacement/README.md).
+Activation is owner-only. The factory is merged but paused and off (`FACTORY_MODE=off`, `FACTORY_PAUSED=1`, no `FACTORY_MODEL`). Turning it on, setting `FACTORY_MODE`, `FACTORY_PAUSED` or `FACTORY_MODEL`, or changing the policy so a capability becomes available needs the owner's approval. The one open decision is D-FR35 (budgets, deferred); no paid model turn runs in R2, R3 or R4 until it is set. The owner decided the rest on 2026-12-19, including D-FR15 (the owner merges the campaign PR), D-FR21c (a self-hosted runner may hold the model key, the game install and the lab token together) and D-FR24 (the licence basis is an attribution-only notice, so it no longer blocks the merge). The campaign ledger is [docs/analysis/factory-replacement/README.md](../analysis/factory-replacement/README.md).
 
 The one list of entry conditions is the [activation matrix](../analysis/factory-replacement/worknotes/activation-matrix.md), and its [§ Re-asks](../analysis/factory-replacement/worknotes/activation-matrix.md#re-asks) holds the open questions. The entry conditions that gate activation are also listed by id here and in the review notes:
 
