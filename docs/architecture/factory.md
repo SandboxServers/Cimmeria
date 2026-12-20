@@ -12,7 +12,7 @@ The factory is merged but paused and off (`FACTORY_MODE=off`, `FACTORY_PAUSED=1`
 
 ## Modes and the default
 
-`FACTORY_MODE` selects one of four modes: `off`, `shadow`, `triage` and `pilot`. An unset or unknown value means `off`. Pilot is data-gated (`policy.json` `pilot.enabled` is false), so the reachable modes are `off`, `shadow` and `triage`.
+`FACTORY_MODE` selects one of four modes: `off`, `shadow`, `triage` and `pilot`. An unset or empty value means `off`. Inside `loadPolicy` an unknown value also maps to `off`, but the CLI start-up check refuses a set, non-empty value that is not a mode (see [The start-up check](#the-start-up-check)). Pilot is data-gated (`policy.json` `pilot.enabled` is false), so the reachable modes are `off`, `shadow` and `triage`.
 
 - `off` is the hard stop. `ghClient()` throws `MODE_OFF` before any transport or token is read, so nothing reaches GitHub.
 - A missing bot login forces `off`. `FACTORY_BOT_LOGIN` must name the bot account. Without it `loadPolicy` returns `off` with the reason `FACTORY_BOT_LOGIN is not set`. A missing login enables nothing.
@@ -111,8 +111,8 @@ The owner sets these as repository settings. The workflows read them and never w
 | Name | Kind | Meaning |
 |---|---|---|
 | `FACTORY_MODE` | repository variable | `off` (now), `shadow`, `triage` or `pilot`. Missing or empty means `off`. `pilot` starts no job in the dispatcher. |
-| `FACTORY_PAUSED` | repository variable | `1` (now) pauses. Only `0` lets `inference` and `effects` run; missing, empty or any other value pauses them. `admission` does not read the pause and still starts in `shadow` and `triage`, with a read-only App token. |
-| `FACTORY_MODEL` | repository variable | `fake` or `claude`. Missing or any other value runs no inference job. Now unset. |
+| `FACTORY_PAUSED` | repository variable | `1` (now) pauses. Only `0` passes the `inference` and `effects` job gates; missing, empty or any other value fails them. The `admission` job gate does not read the pause, so admission still starts in `shadow` and `triage`, with a read-only App token; its `route` code does read the pause (see [The pause snapshot](#the-pause-snapshot)). |
+| `FACTORY_MODEL` | repository variable | `fake` or `claude`. Missing or any other value runs no inference job. Now unset. The `fake` job sets `FACTORY_FAKE_MODEL=1`, but no code reads it yet: the committed fake model is FW-08 in wave 2, so the `fake` job cannot yet finish a run. |
 | `CLAUDE_CODE_OAUTH_TOKEN` | secret, Environment `factory-inference` | The subscription token for the `claude` job. It is the only model credential; there is no `ANTHROPIC_API_KEY`. |
 | `FACTORY_APP_PRIVATE_KEY` | secret, Environment `factory-app` | The App key, read by `admit` and `apply`. |
 | `FACTORY_APP_ID` | variable, Environment `factory-app` | The App id. It is not a secret. |
@@ -124,15 +124,18 @@ Each caller job in `cimmeria-factory.yml` has one `if:` line:
 | `admission` | `FACTORY_MODE` is `shadow` or `triage` |
 | `inference` | admission counted one wake, `format('{0}', vars.FACTORY_PAUSED) == '0'`, and `FACTORY_MODEL` is `fake` or `claude` |
 | `record` | `FACTORY_MODE` is `shadow` and `inference` succeeded |
-| `effects` | `FACTORY_MODE` is `triage`, the pause is `0` and `inference` succeeded |
+| `effects` | `FACTORY_MODE` is `triage`, the pause is `0`, `FACTORY_MODEL` is `claude` and `inference` succeeded |
 
 Set every value in lowercase. GitHub compares strings without case in an `if:` and has no case-sensitive compare, so the gates are coarse filters and the code reads the exact value:
 
 - A mis-cased `FACTORY_MODE` such as `SHADOW` passes the `admission` gate, so admission starts. The start-up check (below) then refuses it with `invalid configuration`: a red run, and no writes.
 - `FACTORY_MODEL` is matched without case, and no code reads it: `Fake` behaves like `fake` and `CLAUDE` like `claude`.
 - Only `0` unpauses. An unset `FACTORY_PAUSED` is an empty string under `format`, so it pauses. The reasons are in [ruling-fw06-gates.md](../analysis/factory-wiring/worknotes/ruling-fw06-gates.md).
+- `effects` needs `FACTORY_MODEL=claude`, so a fake result is never applied to an issue (D-FW23).
 
 With `FACTORY_MODE=off`, `FACTORY_PAUSED=1` and no `FACTORY_MODEL` (the state now), no job in the dispatcher starts.
+
+`triage` is not usable before R3 (D-FW22). The route's one write in `triage` is the execution claim, and admission's App token is read-only, so GitHub refuses the claim and the admission job fails; the run gate also refuses a `triage` wake that has no claim. Nothing is written either way. Until FW-09 lands, admission stops a `triage` opt-in as `PAUSED` before that point. R3 adds a separate job that posts the claim ([activation matrix R3-13](../analysis/factory-replacement/worknotes/activation-matrix.md#r3-live-triage-writes)).
 
 ### Credentials and Environments
 
@@ -144,11 +147,11 @@ The `inference` and `effects` caller jobs each have a group per issue (`factory-
 
 ### The pause snapshot
 
-Each job that runs `factory/cli.mjs` (`admit`, `fake`, `claude`, `apply`) copies `vars.FACTORY_PAUSED` into `FACTORY_PAUSED_SNAPSHOT` when it starts. A run keeps that value, and a later flip applies to the next run only (D-FW12). The wake passes from admission to inference and effects as a job output; effects never takes it from the handoff (see [ruling-fw05-wake.md](../analysis/factory-wiring/worknotes/ruling-fw05-wake.md)).
+Each job that runs `factory/cli.mjs` (`admit`, `fake`, `claude`, `apply`) copies `vars.FACTORY_PAUSED` into `FACTORY_PAUSED_SNAPSHOT` when it starts. A run keeps that value, and a later flip applies to the next run only (D-FW12). On this tip nothing reads `FACTORY_PAUSED_SNAPSHOT` yet. The pause check inside `route` and `run` still reads the repository variable through the API (`cimmeria/pause.mjs`), which no job token can read, so it returns `PAUSED` even when the variable is `0`. The snapshot reader is FW-09 in wave 2; until it lands, a job that passes its gate on `0` still stops inside the job with `PAUSED`. The wake passes from admission to inference and effects as a job output; effects never takes it from the handoff (see [ruling-fw05-wake.md](../analysis/factory-wiring/worknotes/ruling-fw05-wake.md)).
 
 ### The handoff check
 
-The inference job uploads `out/` as the artifact `factory-handoff`. The `apply` job downloads it into `in/` and runs `node factory/cimmeria/handoff.mjs in triage` before it mints the App token, so a bad artifact never reaches the App key. The check allows only the files `run` writes, each at most 1 MiB, with no symlink or subdirectory, a `result.json` that passes the triage schema, and no credential-shaped text. The `record` job runs the same command (`handoff.mjs in triage`) when `FACTORY_MODE` is `shadow`.
+The inference job uploads `out/` as the artifact `factory-handoff`. The `apply` job downloads it into `in/` and runs `node factory/cimmeria/handoff.mjs in triage` before it mints the App token, so a bad artifact never reaches the App key. The check allows only the files `run` writes, each at most 1 MiB, with no symlink or subdirectory, no credential-shaped text, and either a `result.json` that passes the triage schema or, when `run` stopped before the model, a `stop.json` with a string `reason` and no `result.json` (D-FW24). On a stop, `apply` writes nothing for a `deferred:` reason and posts a stop notice for any other. The `record` job runs the same command (`handoff.mjs in triage`) when `FACTORY_MODE` is `shadow`.
 
 ### The start-up check
 
@@ -360,6 +363,7 @@ Each gap has its entry condition or decision in brackets. None of them is live. 
 - No workflow runs the finalize stop report, the status block, a hold or a retry (E-R3-3, E-R3-9, [astra-review-5.md](../analysis/factory-replacement/worknotes/astra-review-5.md#entry-conditions)).
 - The completing write has no fencing, and there is no "dispatch uncertain" claim state (E-R3-2, [astra-review-3.md](../analysis/factory-replacement/worknotes/astra-review-3.md#live-activation-gates)).
 - The Claude failure signatures are provisional (E-R2-7).
+- The execution claim has no writer yet: admission's App token is read-only (R15-3), so `triage` is not usable until R3 adds a claim job ([matrix R3-13](../analysis/factory-replacement/worknotes/activation-matrix.md#r3-live-triage-writes), D-FW22).
 - `agentEnv` refuses a forbidden binding in the environment it hands the model, and the start-up check refuses a model credential outside the inference job (§ Workflows). Both are static-tested; neither has run on GitHub (E-R2-2, E-R3-3).
 - `inputHash` covers the body only; the title joins it under E-R2-11 (D-FR28), not built.
 - Receipts need `run_attempt == 1` and a result newer than its dispatch (E-R2-4, E-R4-3).
@@ -374,7 +378,7 @@ Each gap has its entry condition or decision in brackets. None of them is live. 
 These are not in R1. The entry conditions come from [astra-review-3.md § Live activation gates](../analysis/factory-replacement/worknotes/astra-review-3.md#live-activation-gates) and [astra-review-4.md § Entry conditions](../analysis/factory-replacement/worknotes/astra-review-4.md#entry-conditions); read them for the wording.
 
 - **R2, before shadow spends a model turn.** E-R2-1 (plugin and pinned triage role), E-R2-2 (allowlisted model environment), E-R2-3 (result envelope order), E-R2-4 (recovery receipt), E-R2-5 (approved context only) and E-R2-6 (`readThreads` fails closed at its cap).
-- **R3, before live triage writes.** E-R3-1 (the pause variable is built, D-FR37, FR-70; a visible stop for an unknown `FACTORY_MODE` is still open), E-R3-2 (durable reservation), E-R3-3 (separate jobs and credentials, D-FR18 and D-FR26), E-R3-4 (runner trust, D-FR21), E-R3-5 (vocabulary, D-FR25), E-R3-6 (canary and rollback) and E-R3-7 (re-measure budgets, D-FR35).
+- **R3, before live triage writes.** E-R3-1 (the pause variable is built, D-FR37, FR-70; a visible stop for an unknown `FACTORY_MODE` is still open), E-R3-2 (durable reservation), E-R3-3 (separate jobs and credentials, D-FR18 and D-FR26), E-R3-4 (runner trust, D-FR21), E-R3-5 (vocabulary, D-FR25), E-R3-6 (canary and rollback) and E-R3-7 (re-measure budgets, D-FR35). Matrix R3-13 (the execution-claim writer, D-FW22).
 - **R4, before a code-writing pilot.** E-R4-1 (path policy on the real diff, D-FR27), E-R4-2 (pilot profile and pilot finalize; pilot finalize publishes nothing for a deferred run, and its outcome and start-comment writes pass `ownershipVerdict`, D-FR38) and E-R4-3 (readiness pins the CI run).
 
 ## Activation
