@@ -115,6 +115,19 @@ test('each job uploads the handoff from out/ with the retention and error rules'
   }
 });
 
+test('each job checks the handoff after run and before the upload', () => {
+  for (const job of [fake, claude]) {
+    const run = job.indexOf('node factory/cli.mjs run');
+    const check = job.indexOf('run: node factory/cimmeria/handoff.mjs out triage');
+    const upload = job.indexOf('actions/upload-artifact@');
+    assert.ok(run >= 0, 'run step exists');
+    assert.ok(check >= 0, 'handoff check step exists');
+    assert.ok(upload >= 0, 'upload step exists');
+    assert.ok(run < check && check < upload, 'run, then check, then upload');
+    assert.doesNotMatch(job.slice(check, upload), /\bif:/, 'no if between the check and the upload');
+  }
+});
+
 test('the claude run reads the pause from the snapshot and the token from its env', () => {
   assert.match(claude, /FACTORY_PAUSED_SNAPSHOT: \$\{\{ vars\.FACTORY_PAUSED \}\}/);
   assert.match(claude, /GH_TOKEN: \$\{\{ github\.token \}\}/);
