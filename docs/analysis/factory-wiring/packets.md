@@ -66,7 +66,7 @@ Checkout always has `with: persist-credentials: false`. Setup-node always has `w
 
 - `factory-admission.yml`: `on.workflow_call.outputs`: `wake` (`${{ jobs.admit.outputs.wake }}`), `count`, `rejected`. No inputs.
 - `factory-inference.yml`: `on.workflow_call.inputs`: `wake` (string, required: the JSON array from admission), `model` (string, required). No outputs. Each job uploads artifact `factory-handoff` from `out/`.
-- `factory-effects.yml`: `on.workflow_call.inputs`: none. It downloads `factory-handoff` into `in/`.
+- `factory-effects.yml`: `on.workflow_call.inputs`: `wake` (string, required: the same JSON array from admission that inference gets). No outputs. It downloads `factory-handoff` into `in/`. The wake comes from `admission`, never from the handoff or from `inference` (re-spec 2026-12-20, [ruling-fw05-wake.md](worknotes/ruling-fw05-wake.md)).
 
 ### Job environment (exact names)
 
@@ -78,7 +78,7 @@ Checkout always has `with: persist-credentials: false`. Setup-node always has `w
 | `FACTORY_BOT_LOGIN` | `cimmeria-factory[bot]` | same | same | same | - |
 | `FACTORY_FAKE_MODEL` | - | `'1'` | - | - | - |
 | `CLAUDE_CODE_OAUTH_TOKEN` | - | - | `${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` | - | - |
-| `WAKE` | - | `${{ toJSON(fromJSON(inputs.wake)[0]) }}` | same | - | - |
+| `WAKE` | - | `${{ toJSON(fromJSON(inputs.wake)[0]) }}` | same | same | - |
 
 Set these on the step that runs `node factory/cli.mjs`, never at job or workflow level. Event text never goes into a `run:` line; it goes in through `env:` only.
 
@@ -258,13 +258,13 @@ export const MODEL_ENV_ALLOW; // string[]
 
 - **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/FW-05-effects`. **Worktree:** `fw-05`.
 - **Files:** new `.github/workflows/factory-effects.yml`; new `factory/tests/cimmeria/wiring-effects.test.mjs`.
-- **Steps:** `on: workflow_call` (no inputs); `permissions: {}`. Job `apply`: `runs-on: ubuntu-latest`, `timeout-minutes: 15`, `environment: factory-app`, permissions `contents: read`. Steps, in this order:
+- **Steps:** `on.workflow_call.inputs.wake` (`type: string`, `required: true`; the Contract interface); `permissions: {}`. Job `apply`: `runs-on: ubuntu-latest`, `timeout-minutes: 15`, `environment: factory-app`, permissions `contents: read`. Steps, in this order:
   1. checkout;
   2. setup-node;
   3. download-artifact (`name: factory-handoff`, `path: in/`);
   4. step `check` running `node factory/cimmeria/handoff.mjs in triage` (FW-02's file, which lands in the same wave);
   5. token mint (`id: token`, `permission-issues: write`);
-  6. step `apply` with the apply column env, running `node factory/cli.mjs apply --agent triage --result in/result.json`.
+  6. step `apply` with the apply column env (it includes `WAKE`), running `node factory/cli.mjs apply --agent triage --wake "$WAKE" --result in/result.json`. `cmdApply` reads `w.hop` and `w.subject` from the wake, and `runEntry` scopes the write guard to `w.subject`; without `--wake` the step throws.
 
   The handoff check must come **before** the token mint. Top comment: runs only in `triage` (R3); in R1 and R1.5 it never starts; D-FW2 residual risk.
 - **Test (static), `wiring-effects.test.mjs`:**
@@ -273,9 +273,12 @@ export const MODEL_ENV_ALLOW; // string[]
   - `secrets.FACTORY_APP_PRIVATE_KEY` exactly once;
   - the index of `handoff.mjs in triage` is lower than the index of `create-github-app-token`;
   - the `permissions:` block has no `write` (only the App token writes);
-  - pinned `uses:`, `persist-credentials: false`, `ubuntu-latest` only, and no `${{` on a `run:` line.
+  - pinned `uses:`, `persist-credentials: false`, `ubuntu-latest` only, and no `${{` on a `run:` line;
+  - `on.workflow_call.inputs` holds `wake` with `required: true`, and no other input;
+  - the `apply` step's `run:` contains `--wake "$WAKE"`, and its `env:` sets `WAKE: ${{ toJSON(fromJSON(inputs.wake)[0]) }}` (exact text);
+  - the `check` step has no `WAKE` and no `GH_TOKEN` in its env.
 
-  On revert: moving the check after the mint fails.
+  On revert: moving the check after the mint fails; dropping `--wake "$WAKE"` or the `WAKE` env line fails.
 - **Checks:** as FW-03.
 - **Docs owed:** none (FW-07).
 - **Commit:** `feat(ci): add the factory effects reusable workflow behind the handoff check (FW-05)`.
@@ -289,7 +292,7 @@ export const MODEL_ENV_ALLOW; // string[]
   - Caller jobs, each with the contract `if:` on one line and its own `permissions:`:
     - `admission`: `uses: ./.github/workflows/factory-admission.yml`, permissions `contents: read`. No `concurrency:`.
     - `inference`: `needs: admission`, `uses: ./.github/workflows/factory-inference.yml`, `with: wake: ${{ needs.admission.outputs.wake }}` and `model: ${{ vars.FACTORY_MODEL }}`, permissions `contents: read` and `issues: read`, and `concurrency: group: factory-inference-issue-${{ github.event.issue.number }}`, `cancel-in-progress: false`.
-    - `effects`: `needs: inference`, `uses: ./.github/workflows/factory-effects.yml`, permissions `contents: read`, and `concurrency: group: factory-effects-issue-${{ github.event.issue.number }}`, `cancel-in-progress: false`.
+    - `effects`: `needs: [admission, inference]` (a caller reads only its direct `needs`' outputs), `uses: ./.github/workflows/factory-effects.yml`, `with: wake: ${{ needs.admission.outputs.wake }}`, permissions `contents: read`, and `concurrency: group: factory-effects-issue-${{ github.event.issue.number }}`, `cancel-in-progress: false`.
   - Job `record`: `needs: inference`, contract `if:`, `runs-on: ubuntu-latest`, `timeout-minutes: 5`, permissions `contents: read`, no environment. Steps: checkout, setup-node, download-artifact (`factory-handoff` into `in/`), then `node factory/cimmeria/handoff.mjs in triage`.
   - Top comment: the factory is off while `FACTORY_MODE` is `off`; pull requests never trigger it; D-FW7.
 - **Test (static plus gate evaluation), `wiring-dispatcher.test.mjs`:** import `{ evalExpr, jobIf }` from `../../cimmeria/workflow-guards.mjs`. Build a context `{ vars: {...}, needs: { admission: { outputs: { count } }, inference: { result } } }`. First read `evalExpr` to confirm how it resolves a missing path, and use `''` for a missing variable if that is what it returns.
@@ -302,6 +305,7 @@ export const MODEL_ENV_ALLOW; // string[]
   - the only trigger is `issues`, with no `pull_request`, `workflow_dispatch`, `push` or `schedule`;
   - top-level `permissions: {}`;
   - no line matches `/^concurrency:/m`; the `inference` and `effects` blocks each hold their per-issue group with `cancel-in-progress: false`; the `admission` block has no `concurrency:`;
+  - the `effects` block has `needs: [admission, inference]` and `wake: ${{ needs.admission.outputs.wake }}`, and the `inference` block passes the same `wake:` text (both read admission's output, never another job's);
   - across all `.github/workflows/*.yml`, `secrets.CLAUDE_CODE_OAUTH_TOKEN` appears only in `factory-inference.yml`;
   - across all `.github/workflows/*.yml`, `secrets.FACTORY_APP_PRIVATE_KEY` appears only in `factory-admission.yml` and `factory-effects.yml`;
   - `environment: factory-inference` appears only in `factory-inference.yml`.
