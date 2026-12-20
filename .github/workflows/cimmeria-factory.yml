@@ -29,7 +29,7 @@ jobs:
       contents: read
 
   inference:
-    if: needs.admission.outputs.count == '1' && vars.FACTORY_PAUSED == '0' && (vars.FACTORY_MODEL == 'fake' || vars.FACTORY_MODEL == 'claude')
+    if: needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' || vars.FACTORY_MODEL == 'claude')
     needs: admission
     uses: ./.github/workflows/factory-inference.yml
     with:
@@ -43,9 +43,11 @@ jobs:
       cancel-in-progress: false
 
   effects:
-    if: vars.FACTORY_MODE == 'triage' && vars.FACTORY_PAUSED == '0' && needs.inference.result == 'success'
-    needs: inference
+    if: vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && needs.inference.result == 'success'
+    needs: [admission, inference]
     uses: ./.github/workflows/factory-effects.yml
+    with:
+      wake: ${{ needs.admission.outputs.wake }}
     permissions:
       contents: read
     concurrency:
