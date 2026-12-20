@@ -8,6 +8,7 @@ import { failureRecord } from '../lib/recorded.mjs';
 import { loadPolicy, PolicyRejection } from '../cimmeria/policy.mjs';
 import { guard } from '../cimmeria/guard.mjs';
 import { operationCheck } from '../cimmeria/pipeline.mjs';
+import { snapshotPauseClient } from '../cimmeria/pause.mjs';
 import { meter } from '../cimmeria/meter.mjs';
 
 // The seam tests use to hand every command a raw transport (`{ repo, req, paged, upload, gql }`). The guard wraps
@@ -29,7 +30,11 @@ const logWrite = ({ op, method, path, sent }) => console.error(`::notice::factor
 export function ghClient() {
   const policy = loadPolicy();
   if (policy.mode === 'off') throw new PolicyRejection({ code: 'MODE_OFF', reason: policy.offReason ?? 'factory mode is off' });
-  const raw = transport ? transport() : client();
+  // FW-09 (D-FW12): under Actions the pause is read from the job-start snapshot. The snapshot sits under the meter and
+  // the guard, so every read and write still goes through them.
+  const base = transport ? transport() : client();
+  const snapshot = process.env.FACTORY_PAUSED_SNAPSHOT;
+  const raw = snapshot === undefined ? base : snapshotPauseClient(base, snapshot);
   const counted = meter(raw);
   reportRequests(counted.counts);
   // triage and pilot: each forwarded write passes the live check (FR-31, C10); shadow sends nothing to check.
