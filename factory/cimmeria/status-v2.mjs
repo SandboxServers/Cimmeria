@@ -29,9 +29,12 @@ export const STATUS_MAX_CHARS = 48000;
 /** STATUS_HOP_MAX: the agent steps a chain may run without a human (MAX_HOPS in factory/lib/config.mjs). */
 export const STATUS_HOP_MAX = 5;
 
+/** AGENT: the closed set of stage agent names (lower-case, digits, dashes). */
 export const AGENT = /^[a-z][a-z0-9-]*$/;
 const WHAT = /^[a-z_]+( \(deferred\))?$/;
+/** MODEL: the closed set of model names (lower-case, digits, dots, dashes; at most 64 characters). */
 export const MODEL = /^[a-z0-9][a-z0-9.-]{0,63}$/;
+/** EFFORTS: the reasoning-effort values a stage may carry. */
 export const EFFORTS = Object.freeze(['low', 'medium', 'high', 'xhigh', 'max']);
 const FIRST = new RegExp(`^<!-- ${STATUS_MARKER} v=([12]) digest=([0-9a-f]{16}) -->`);
 
