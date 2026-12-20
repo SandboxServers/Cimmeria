@@ -57,6 +57,8 @@ The Cimmeria-owned modules in `factory/cimmeria/`:
 | `hold.mjs` | Hold records and their release rules (C34) |
 | `remedies.mjs` | Remedy text that says how to resume, for a later writer (FR-65) |
 | `status-render.mjs` | The status block text, pure and unwired (FR-66) |
+| `status-steering.mjs`, `status-v2.mjs` | The v2 status renderer: closed-set sections, stage table, remedy block and steering line; pure, used only by the preview (SC-01, D-SC6) |
+| `status-preview.mjs` | The run-summary preview of the status comment: reads one run's `out/` or the admission event, writes only the job summary and the log, never fails its job (SC-02, D-SC6, D-SC8) |
 | `fake-github.mjs` | The fake GitHub transport for the offline suite (request counts, rate limits, an unreadable pause) |
 | `reference-allowlist.json` | The allowlist that the reference scan reads |
 
