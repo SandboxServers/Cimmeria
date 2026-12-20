@@ -1,0 +1,52 @@
+# factory effects: applies the triage result to GitHub through the App token.
+# Reusable workflow (workflow_call only), called by the factory dispatcher.
+# It runs only in triage mode (R3); in R1 and R1.5 the dispatcher's gate keeps
+# it from starting at all. The handoff check runs before the App token is
+# minted, so a bad artifact never reaches the App key (D-FW2 residual risk:
+# the check reads the artifact the inference job produced, not a trusted copy).
+name: factory effects
+on:
+  workflow_call:
+    inputs:
+      wake:
+        type: string
+        required: true
+permissions: {}
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: factory-app
+    permissions:
+      contents: read
+    steps:
+      - name: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: setup node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: download handoff
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: factory-handoff
+          path: in/
+      - name: check handoff
+        run: node factory/cimmeria/handoff.mjs in triage
+      - name: mint app token
+        id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+      - name: apply
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+          WAKE: ${{ toJSON(fromJSON(inputs.wake)[0]) }}
+        run: node factory/cli.mjs apply --agent triage --wake "$WAKE" --result in/result.json
