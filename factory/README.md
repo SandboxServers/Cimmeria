@@ -8,7 +8,9 @@ runs on its own yet.
 
 `FACTORY_MODE` is unset, which means **off**. The factory does nothing while
 the mode is off, and the test setup deletes `FACTORY_MODE` so tests always
-start from off. No workflow sets the mode.
+start from off. The workflows read the mode and never set it. The factory is
+merged but paused and off (`FACTORY_MODE=off`, `FACTORY_PAUSED=1`); an unset
+mode also means off.
 
 ## Layout
 
@@ -56,6 +58,8 @@ sync tool's `record-local` command, or the parity test fails.
 
 ## Activation is owner-only
 
-Turning the factory on, setting `FACTORY_MODE`, or adding a workflow that
-acts on GitHub is owner-only. Changes to this directory that would enable
-it need the owner's approval.
+Turning the factory on and setting `FACTORY_MODE` is owner-only. Changes to
+this directory that would enable it need the owner's approval. The workflows
+that act on GitHub are described in
+[docs/architecture/factory.md](../docs/architecture/factory.md#workflows); who
+may use their Environments is D-FW2 in the factory-wiring ledger.
