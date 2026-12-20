@@ -5,7 +5,7 @@
 
 These are the outcomes the R1.5 shadow run must show, written down before the first live run (R15-4). Each row is the offline trace committed under `factory/tests/fixtures/cimmeria/r15/<case>.expected.json`; `factory/tests/cimmeria/r15-outcomes.test.mjs` re-runs each fixture and compares it with the committed file. The live run is FW-12 and the owner does its steps; nothing here runs a model or writes to GitHub.
 
-Each case is one issue opened or changed in the UAT repository while `FACTORY_MODE=shadow`, `FACTORY_MODEL=fake` and `FACTORY_PAUSED` is read at job start. The fixtures state `triage` mode; the admission gates treat `shadow` and `triage` alike (`factory/cimmeria/policy.mjs`, the triage event check), so the codes carry over.
+Each case is one issue opened or changed in the UAT repository while `FACTORY_MODE=shadow`, `FACTORY_MODEL=fake` and `FACTORY_PAUSED` is read at job start. The five refusal fixtures state `triage` mode and shadow-opted-in states `shadow`; the admission gates treat `shadow` and `triage` alike (`factory/cimmeria/policy.mjs`, the triage event check), so the codes carry over.
 
 ## Cases
 
