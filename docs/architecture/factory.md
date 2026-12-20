@@ -104,6 +104,8 @@ Four workflow files wire the factory to GitHub. They are merged but the factory 
 | `factory-inference.yml` | `workflow_call` only | `fake`, `claude` | `claude` only: `factory-inference` |
 | `factory-effects.yml` | `workflow_call` only | `apply` | `factory-app` |
 
+The fake model (D-FW9) is `factory/cimmeria/fake-model.mjs`. `FACTORY_FAKE_MODEL=1` runs it with node; it ignores its prompt's content, prints one fixed triage result and calls no model. The executor refuses it while `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` is set. Production spawns `claude`; `CLAUDE_BIN` is honoured only in the test suite (`FACTORY_TEST_EXECUTOR=1`).
+
 ### Settings and gates
 
 The owner sets these as repository settings. The workflows read them and never write them.
@@ -112,7 +114,7 @@ The owner sets these as repository settings. The workflows read them and never w
 |---|---|---|
 | `FACTORY_MODE` | repository variable | `off` (now), `shadow`, `triage` or `pilot`. Missing or empty means `off`. `pilot` starts no job in the dispatcher. |
 | `FACTORY_PAUSED` | repository variable | `1` (now) pauses. Only `0` passes the `inference` and `effects` job gates; missing, empty or any other value fails them. The `admission` job gate does not read the pause, so admission still starts in `shadow` and `triage`, with a read-only App token; its `route` code does read the pause (see [The pause snapshot](#the-pause-snapshot)). |
-| `FACTORY_MODEL` | repository variable | `fake` or `claude`. Missing or any other value runs no inference job. Now unset. The `fake` job sets `FACTORY_FAKE_MODEL=1`, but no code reads it yet: the committed fake model is FW-08 in wave 2, so the `fake` job cannot yet finish a run. |
+| `FACTORY_MODEL` | repository variable | `fake` or `claude`. Missing or any other value runs no inference job. Now unset. The `fake` job sets `FACTORY_FAKE_MODEL=1`, which runs the committed `factory/cimmeria/fake-model.mjs` in place of `claude` (no model call; refused while a model credential is present). |
 | `CLAUDE_CODE_OAUTH_TOKEN` | secret, Environment `factory-inference` | The subscription token for the `claude` job. It is the only model credential; there is no `ANTHROPIC_API_KEY`. |
 | `FACTORY_APP_PRIVATE_KEY` | secret, Environment `factory-app` | The App key, read by `admit` and `apply`. |
 | `FACTORY_APP_ID` | variable, Environment `factory-app` | The App id. It is not a secret. |
