@@ -163,6 +163,13 @@ test('permissions: the top level is empty', () => {
   assert.ok(lines.includes('permissions: {}'));
 });
 
+// D-FW33: only the inference caller lists artifacts, for the paid-run caps.
+test('permissions: the inference caller grants actions read for the caps', () => {
+  assert.ok(jobBlock('inference').includes('      actions: read'));
+  assert.equal(jobBlock('admission').includes('      actions: read'), false);
+  assert.equal(jobBlock('effects').includes('      actions: read'), false);
+});
+
 test('concurrency: none at workflow level, per issue on inference and effects only', () => {
   assert.equal(/^concurrency:/m.test(yaml), false);
   assert.equal(jobBlock('admission').includes('concurrency:'), false);

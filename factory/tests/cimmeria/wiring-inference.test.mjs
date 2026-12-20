@@ -85,8 +85,8 @@ test('fake sets FACTORY_FAKE_MODEL and claude does not', () => {
 
 test('the CLI is pinned and runs with the budgets of D-FW15', () => {
   assert.match(claude, /npm install -g @anthropic-ai\/claude-code@2\.1\.353/);
-  assert.match(claude, /timeout-minutes: 60/);
-  assert.match(claude, /node factory\/cli\.mjs run --wake "\$WAKE" --out out\/result\.json --max-turns 15$/m);
+  assert.match(claude, /timeout-minutes: 120/);
+  assert.match(claude, /node factory\/cli\.mjs run --wake "\$WAKE" --out out\/result\.json --max-turns 120$/m);
   assert.match(fake, /timeout-minutes: 15/);
   assert.match(fake, /node factory\/cli\.mjs run --wake "\$WAKE" --out out\/result\.json --max-turns 1$/m);
 });
@@ -99,7 +99,7 @@ test('each job gate is exactly the contract text, and there are only two', () =>
 
 test('every uses line is pinned to a full commit SHA', () => {
   const uses = lines.filter((l) => /^\s*-?\s*uses:/.test(l));
-  assert.equal(uses.length, 6);
+  assert.equal(uses.length, 8);
   for (const l of uses) assert.match(l, /@[0-9a-f]{40} # v\d/);
 });
 
@@ -124,7 +124,7 @@ test('each job checks the handoff after run and before the upload', () => {
   for (const job of [fake, claude]) {
     const run = job.indexOf('node factory/cli.mjs run');
     const check = job.indexOf('run: node factory/cimmeria/handoff.mjs out triage');
-    const upload = job.indexOf('actions/upload-artifact@');
+    const upload = job.lastIndexOf('actions/upload-artifact@');
     assert.ok(run >= 0, 'run step exists');
     assert.ok(check >= 0, 'handoff check step exists');
     assert.ok(upload >= 0, 'upload step exists');
@@ -156,4 +156,42 @@ test('each job previews the status after run and before the handoff check', () =
       assert.ok(!step.includes(bad), `the preview holds no ${bad}`);
     }
   }
+});
+
+// D-FW33: the caps run and both markers are uploaded before the model step.
+test('the claude job checks the caps and uploads both markers before the model runs', () => {
+  const install = claude.indexOf('install the pinned Claude CLI');
+  const cap = claude.indexOf('run: node factory/cimmeria/paid-cap.mjs');
+  const issue = claude.indexOf('name: factory-paid-issue-${{ github.event.issue.number }}');
+  const day = claude.indexOf('name: factory-paid-day');
+  const model = claude.indexOf('node factory/cli.mjs run');
+  assert.ok(install >= 0 && cap >= 0 && issue >= 0 && day >= 0 && model >= 0, 'every step exists');
+  assert.ok(install < cap, 'the install step comes before the cap step');
+  assert.ok(cap < issue && issue < day && day < model, 'cap, issue marker, day marker, then the model run');
+  const markers = claude.match(/path: paid\/marker\.json\n\s+if-no-files-found: error\n\s+retention-days: 2/g) || [];
+  assert.equal(markers.length, 2, 'both marker uploads keep the file for two days and fail when it is missing');
+});
+
+// The cap step holds the read-only github.token and no model credential.
+test('the cap step holds the read-only token and no model token', () => {
+  const start = claude.indexOf('- name: check the paid-run caps');
+  assert.ok(start >= 0, 'the cap step exists');
+  const next = claude.indexOf('\n      - ', start + 1);
+  const step = claude.slice(start, next === -1 ? claude.length : next);
+  assert.ok(step.includes('GH_TOKEN: ${{ github.token }}'), 'the cap step reads the github.token');
+  assert.ok(step.includes('ISSUE_NUMBER: ${{ github.event.issue.number }}'), 'the cap step reads the issue number');
+  for (const bad of ['secrets.', 'CLAUDE_CODE_OAUTH_TOKEN']) {
+    assert.ok(!step.includes(bad), `the cap step holds no ${bad}`);
+  }
+});
+
+// Only the claude job lists artifacts, so only it needs actions read.
+test('only the claude job may list artifacts', () => {
+  assert.ok(claude.includes('      actions: read'), 'claude grants actions read');
+  assert.ok(!fake.includes('      actions: read'), 'fake grants no actions read');
+});
+
+test('the fake job holds no cap step and no marker', () => {
+  assert.ok(!fake.includes('paid-cap.mjs'), 'fake runs no cap step');
+  assert.ok(!fake.includes('factory-paid-'), 'fake uploads no marker');
 });
