@@ -60,6 +60,8 @@ test('admission: no run: line interpolates an expression', () => {
 test('admission: no permission input or permissions block asks for write', () => {
   assert.doesNotMatch(code, /write/);
   assert.match(code, /^permissions: \{\}$/m);
+  assert.equal(count(/^\s*permission-issues: read$/gm), 1);
+  assert.match(stepOf('id: token'), /^\s*permission-issues: read$/m);
 });
 
 test('admission: the route step carries the admit environment', () => {
