@@ -8,6 +8,9 @@ name: factory admission
 # workflow uses the factory-app Environment, and the mode and pause gates do not stop it.
 on:
   workflow_call:
+    secrets:
+      FACTORY_APP_PRIVATE_KEY:
+        required: true
     outputs:
       wake:
         value: ${{ jobs.admit.outputs.wake }}

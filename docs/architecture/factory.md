@@ -118,7 +118,7 @@ The owner sets these as repository settings. The workflows read them and never w
 | `FACTORY_PAUSED` | repository variable | `1` (now) pauses. Only `0` passes the `inference` and `effects` job gates; missing, empty or any other value fails them. The `admission` job gate does not read the pause, so admission still starts in `shadow` and `triage`, with a read-only App token; its `route` code does read the pause (see [The pause snapshot](#the-pause-snapshot)). |
 | `FACTORY_MODEL` | repository variable | `fake` or `claude`. Missing or any other value runs no inference job. Now unset. The `fake` job sets `FACTORY_FAKE_MODEL=1`, which runs the committed `factory/cimmeria/fake-model.mjs` in place of `claude` (no model call; refused while a model credential is present). |
 | `CLAUDE_CODE_OAUTH_TOKEN` | secret, Environment `factory-inference` | The subscription token for the `claude` job. It is the only model credential; there is no `ANTHROPIC_API_KEY`. |
-| `FACTORY_APP_PRIVATE_KEY` | secret, Environment `factory-app` | The App key, read by `admit` and `apply`. |
+| `FACTORY_APP_PRIVATE_KEY` | secret, Environment `factory-app` | The App key, read by `admit` and `apply`. The dispatcher passes it by name to those two caller jobs (GitHub resolves an Environment secret in a reusable workflow only when the caller passes it); no caller uses secrets: inherit (D-FW28). |
 | `FACTORY_APP_ID` | variable, Environment `factory-app` | The App id. It is not a secret. |
 
 Each caller job in `cimmeria-factory.yml` has one `if:` line:
@@ -145,7 +145,7 @@ With `FACTORY_MODE=off`, `FACTORY_PAUSED=1` and no `FACTORY_MODEL` (the state no
 
 ### Credentials and Environments
 
-One Environment per job, and no job holds both a model credential and an App token (D-FW5). `admit` and `apply` hold the App key and mint a short-lived App token (`admit` with issues read, `apply` with issues write). The `claude` job holds only `CLAUDE_CODE_OAUTH_TOKEN`; its `GH_TOKEN` is the read-only `github.token`. The `fake` job names no Environment and holds no secret; its one credential is the read-only `github.token`, passed as `GH_TOKEN` (contents read, issues read). Every file sets `permissions: {}` at the top and grants each job only `contents: read` (plus `issues: read` for the inference jobs).
+One Environment per job, and no job holds both a model credential and an App token (D-FW5). `admit` and `apply` hold the App key and mint a short-lived App token (`admit` with issues read, `apply` with issues write). The `claude` job holds only `CLAUDE_CODE_OAUTH_TOKEN`; its `GH_TOKEN` is the read-only `github.token`. The `fake` job names no Environment and holds no secret; its one credential is the read-only `github.token`, passed as `GH_TOKEN` (contents read, issues read). Every file sets `permissions: {}` at the top and grants each job only `contents: read` (plus `issues: read` for the inference jobs). The App key reaches `admit` and `apply` because the dispatcher passes it by name; the inference caller passes no secret.
 
 ### Concurrency
 

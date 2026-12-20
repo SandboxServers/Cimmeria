@@ -83,7 +83,9 @@ function stepText(name) {
 test('effects: the wake is the only workflow_call input, a required string', () => {
   const onBlock = text.slice(0, text.indexOf('\npermissions:'));
   assert.match(onBlock, /^ {2}workflow_call:\n {4}inputs:\n/m);
-  const inputNames = onBlock.split('\n').filter((l) => /^ {6}[\w-]+:/.test(l)).map((l) => l.trim().slice(0, -1));
+  // The secrets: block after the inputs is not an input (D-FW28), so count names before it.
+  const inputsBlock = onBlock.split(/\n {4}secrets:\n/)[0];
+  const inputNames = inputsBlock.split('\n').filter((l) => /^ {6}[\w-]+:/.test(l)).map((l) => l.trim().slice(0, -1));
   assert.deepEqual(inputNames, ['wake']);
   assert.match(onBlock, /^ {6}wake:\n {8}type: string\n {8}required: true\s*$/m);
 });

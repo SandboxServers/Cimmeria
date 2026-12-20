@@ -201,9 +201,31 @@ test('secrets: the model credential is read only by factory-inference.yml', (t) 
   assert.deepEqual(filesWith(/secrets\.CLAUDE_CODE_OAUTH_TOKEN/), ['factory-inference.yml']);
 });
 
-test('secrets: the App key is read only by admission and effects', (t) => {
+// D-FW28: the dispatcher names the App key only in the admission and effects
+// caller jobs, and the called workflows declare it required.
+test('secrets: the App key is named only by the dispatcher, admission and effects', (t) => {
   if (!has('factory-admission.yml') || !has('factory-effects.yml')) return t.skip('admission or effects is not on this base');
-  assert.deepEqual(filesWith(/secrets\.FACTORY_APP_PRIVATE_KEY/), ['factory-admission.yml', 'factory-effects.yml']);
+  assert.deepEqual(filesWith(/secrets\.FACTORY_APP_PRIVATE_KEY/), ['cimmeria-factory.yml', 'factory-admission.yml', 'factory-effects.yml']);
+});
+
+test('secrets: the dispatcher passes the App key to admission and effects only', (t) => {
+  if (!has('factory-admission.yml') || !has('factory-effects.yml')) return t.skip('admission or effects is not on this base');
+  const pass = '      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}';
+  for (const job of ['admission', 'effects']) assert.ok(jobBlock(job).includes(pass), job);
+  for (const job of ['inference', 'record', 'config']) assert.equal(jobBlock(job).includes('secrets'), false, job);
+});
+
+test('secrets: no factory workflow uses secrets: inherit', (t) => {
+  if (!has('factory-admission.yml') || !has('factory-effects.yml')) return t.skip('admission or effects is not on this base');
+  // Anchored to a YAML key line, so the header comment that names the rule does not match.
+  const factory = filesWith(/^[ \t]*secrets:[ \t]*inherit\b/m).filter((f) => f.startsWith('factory') || f === 'cimmeria-factory.yml');
+  assert.deepEqual(factory, []);
+});
+
+test('secrets: admission and effects require the App key', (t) => {
+  if (!has('factory-admission.yml') || !has('factory-effects.yml')) return t.skip('admission or effects is not on this base');
+  const required = /workflow_call:[\s\S]*secrets:\s*\n\s+FACTORY_APP_PRIVATE_KEY:\s*\n\s+required: true/;
+  for (const f of ['factory-admission.yml', 'factory-effects.yml']) assert.match(read(f), required, f);
 });
 
 test('environment: factory-inference appears only in factory-inference.yml', (t) => {
