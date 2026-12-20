@@ -1,0 +1,82 @@
+name: factory
+
+# The factory dispatcher. It runs on issue events only and calls three
+# reusable workflows: admission (routes the event), inference (the fake or
+# the claude job) and effects (applies the handoff). The shadow-only `record`
+# job lives here too (D-FW6).
+#
+# The factory is off while FACTORY_MODE is `off` (the default): every caller
+# job has an `if:` gate that reads FACTORY_MODE, FACTORY_PAUSED and
+# FACTORY_MODEL. Pull requests never trigger it, and there is no
+# workflow_dispatch, push or schedule trigger (D-FW7).
+#
+# Concurrency is per issue, on the inference and effects jobs only. A
+# workflow-level group would drop events before admission routes them, so
+# there is none (D-FW15). Each job holds the permissions it needs and no
+# job holds both a model credential and an App token (D-FW5).
+
+on:
+  issues:
+    types: [opened, labeled, reopened, edited]
+
+permissions: {}
+
+jobs:
+  admission:
+    if: vars.FACTORY_MODE == 'shadow' || vars.FACTORY_MODE == 'triage'
+    uses: ./.github/workflows/factory-admission.yml
+    permissions:
+      contents: read
+
+  inference:
+    if: needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' || vars.FACTORY_MODEL == 'claude')
+    needs: admission
+    uses: ./.github/workflows/factory-inference.yml
+    with:
+      wake: ${{ needs.admission.outputs.wake }}
+      model: ${{ vars.FACTORY_MODEL }}
+    permissions:
+      contents: read
+      issues: read
+    concurrency:
+      group: factory-inference-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+
+  effects:
+    if: vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && needs.inference.result == 'success'
+    needs: [admission, inference]
+    uses: ./.github/workflows/factory-effects.yml
+    with:
+      wake: ${{ needs.admission.outputs.wake }}
+    permissions:
+      contents: read
+    concurrency:
+      group: factory-effects-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+
+  record:
+    if: vars.FACTORY_MODE == 'shadow' && needs.inference.result == 'success'
+    needs: inference
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Download the handoff artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: factory-handoff
+          path: in/
+
+      - name: Record the shadow handoff
+        run: node factory/cimmeria/handoff.mjs in triage
