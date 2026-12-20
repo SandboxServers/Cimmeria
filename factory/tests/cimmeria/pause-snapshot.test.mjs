@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pauseVerdict, snapshotPauseClient } from '../../cimmeria/pause.mjs';
-import { ghClient, setTransportFactory } from '../../commands/shared.mjs';
+import { ghClient, requestTotals, setSubject, setTransportFactory } from '../../commands/shared.mjs';
 
 const PAUSE_PATH = '/repos/{repo}/actions/variables/FACTORY_PAUSED';
 const NOT_FOUND = new Error(`GET ${PAUSE_PATH} -> 404: Not Found`);
@@ -91,9 +91,32 @@ test('FW-09 ghClient with FACTORY_PAUSED_SNAPSHOT=0 runs even though the API var
     try {
       setTransportFactory(() => gh);
       const client = ghClient();
+      const before = requestTotals();
       assert.equal(await pauseVerdict(client), null);
       assert.equal(gh.calls.filter(([, p]) => p === PAUSE_PATH).length, 0);
+      await client.req('GET', '/repos/{repo}/issues/7');
+      assert.equal(await pauseVerdict(client), null);
+      // Only the issue GET is a request: the snapshot answers both pause reads, so the meter counts one core call.
+      assert.equal(gh.calls.length, 1);
+      assert.equal(requestTotals().core - before.core, 1);
     } finally {
+      setTransportFactory(null);
+    }
+  });
+});
+
+test('FW-09 ghClient in triage reads the snapshot in the live check before a write', async () => {
+  const gh = fakeGh();
+  await withEnv({ FACTORY_MODE: 'triage', FACTORY_BOT_LOGIN: BOT, FACTORY_PAUSED: undefined, FACTORY_PAUSED_SNAPSHOT: '0' }, async () => {
+    try {
+      setTransportFactory(() => gh);
+      setSubject({ type: 'pr', number: 7 });
+      // The live check reads the pause through the snapshot: a 404 here would stop the write as PAUSED.
+      await ghClient().req('POST', '/repos/{repo}/issues/7/comments', { body: 'hi' });
+      assert.equal(gh.calls.filter(([, p]) => p === PAUSE_PATH).length, 0);
+      assert.equal(gh.calls.filter(([m]) => m === 'POST').length, 1);
+    } finally {
+      setSubject(null);
       setTransportFactory(null);
     }
   });
