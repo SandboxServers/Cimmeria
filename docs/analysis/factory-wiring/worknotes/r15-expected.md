@@ -18,7 +18,7 @@ Each case is one issue opened or changed in the UAT repository while `FACTORY_MO
 | unauthorized-approval | `fixtures/cimmeria/r15/unauthorized-approval.json` | Complete body; `factory:opt-in` applied by a triage-role user (not in `approverRoles`); pause `0` | Refused | Skipped | Skipped | Skipped | `UNAUTHORIZED_APPROVAL` | 0 / 4 |
 | bot-loop | `fixtures/cimmeria/rejections/bot_loop-sender.json` | Complete body; `factory:opt-in` label; the event's sender is a bot account (type `Bot`), not a person | Refused | Skipped | Skipped | Skipped | `BOT_LOOP` | 0 / 0 |
 
-Request counts are the trace's `summary`: route plus apply is the `attempted` count (write requests, the claim and the apply writes); the full flow adds the live reads. R15-8 allows 22 and 32.
+Request counts are the trace's `summary`: route plus apply is the `attempted` count (write requests, the claim and the apply writes); the full flow adds the live reads. R15-8 allows 22 and 32. These are upper bounds for the live run. The live notice counts fewer reads, because the job-start snapshot answers the pause read without a request, and `writes=0`, because shadow forwards no write and the `effects` job is skipped; the guard's shadow log lists the recorded writes. Grade the live counts as at most the table and at most the R15-8 limits.
 
 Notes:
 

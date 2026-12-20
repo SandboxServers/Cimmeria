@@ -49,7 +49,7 @@ The Cimmeria-owned modules in `factory/cimmeria/`:
 | `converge.mjs` | Effect keys per generation and the plan's effects (C13) |
 | `origin.mjs` | The trusted origin of GitHub API calls (C11) |
 | `paths.mjs`, `paths.json` | Path policy and readiness evidence (C15) |
-| `agent-env.mjs` | The agent process environment: no GitHub tokens (FR-42) |
+| `agent-env.mjs` | The model process environment: an allowlist of names (`MODEL_ENV_ALLOW`) plus `CIM_FACTORY_*`, so no GitHub token or other secret reaches it (FR-42, D-FW1) |
 | `entry.mjs`, `start-gate.mjs`, `trace.mjs`, `workflow-guards.mjs`, `reference-scan.mjs` | Entry checks, the start gate, offline traces, CI workflow guards and the reference scan |
 | `transient.mjs` | Transient classes, the deterministic retry and hold decisions, and the write gate (C30, D-FR45) |
 | `stop-report.mjs` | The stop report built from a stop: its fields, the resume action and `success` (C31, D-FR46) |
@@ -368,7 +368,7 @@ Each gap has its entry condition or decision in brackets. None of them is live. 
 - The completing write has no fencing, and there is no "dispatch uncertain" claim state (E-R3-2, [astra-review-3.md](../analysis/factory-replacement/worknotes/astra-review-3.md#live-activation-gates)).
 - The Claude failure signatures are provisional (E-R2-7).
 - The execution claim has no writer yet: admission's App token is read-only (R15-3), so `triage` is not usable until R3 adds a claim job ([matrix R3-13](../analysis/factory-replacement/worknotes/activation-matrix.md#r3-live-triage-writes), D-FW22).
-- `agentEnv` refuses a forbidden binding in the environment it hands the model, and the start-up check refuses a model credential outside the inference job (§ Workflows). Both are static-tested; neither has run on GitHub (E-R2-2, E-R3-3).
+- `agentEnv` hands the model only the names on `MODEL_ENV_ALLOW` plus `CIM_FACTORY_*` (FW-10, D-FW1), refuses a forbidden binding in what it builds, and the start-up check refuses a model credential outside the inference job (§ Workflows). Both are static-tested; neither has run on GitHub (E-R2-2, E-R3-3).
 - `inputHash` covers the body only; the title joins it under E-R2-11 (D-FR28), not built.
 - Receipts need `run_attempt == 1` and a result newer than its dispatch (E-R2-4, E-R4-3).
 - No Diagnose stage and no status-page fetch yet: both are owner-approved (D-FR48; D-FR47 and D-FR47a for the Claude and GitHub status pages) and gated by E-R2-10, E-R3-11 and E-R3-12. No refiling or branch maintenance (owner-declined, D-FR49).
