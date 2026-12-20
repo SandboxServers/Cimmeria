@@ -12,12 +12,6 @@
     "why": "Unreal capture and MCP scripts under scripts/unreal, reached only by the verify run, which FR-40 refuses by capability; the scripts are absent from this repo (Skid-only)"
   },
   {
-    "path": "factory/cimmeria/executor.mjs",
-    "pattern": "spawnSync(process.env.CLAUDE_BIN ?? 'claude'",
-    "count": 1,
-    "why": "the executor's launch, the only spawn of the agent binary; refused in mode off, while paused and without a run-gate grant"
-  },
-  {
     "path": "factory/lib/checkpoint-gh.mjs",
     "pattern": "spawnSync('gh'",
     "count": 1,
