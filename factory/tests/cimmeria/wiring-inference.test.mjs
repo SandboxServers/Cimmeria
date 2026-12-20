@@ -146,6 +146,7 @@ test('each job previews the status after run and before the handoff check', () =
     const next = job.indexOf('\n      - ', start + 1);
     const step = job.slice(start, next === -1 ? job.length : next);
     assert.ok(step.includes('REJECTED: ${{ steps.run.outputs.rejected }}'), 'the preview reads the run output');
+    assert.match(step, /\n {8}continue-on-error: true\n/, 'a preview failure never fails the job');
     for (const bad of ['GH_TOKEN', 'github.token', 'secrets.', 'CLAUDE_CODE_OAUTH_TOKEN']) {
       assert.ok(!step.includes(bad), `the preview holds no ${bad}`);
     }

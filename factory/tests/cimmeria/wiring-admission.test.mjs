@@ -76,6 +76,7 @@ test('admission: the status preview follows route and holds no token', () => {
   assert.ok(preview.includes('REJECTED: ${{ steps.route.outputs.rejected }}'));
   assert.ok(preview.includes('COUNT: ${{ steps.route.outputs.count }}'));
   assert.ok(preview.includes('run: node factory/cimmeria/status-preview.mjs admission'));
+  assert.match(preview, /^ {8}continue-on-error: true$/m, 'a preview failure never fails the job');
   assert.doesNotMatch(preview, /GH_TOKEN|steps\.token|secrets\./);
   const routeAt = lines.findIndex((l) => l.includes('id: route'));
   assert.ok(routeAt >= 0 && routeAt < lines.findIndex((l) => l.includes('name: preview the status comment')));

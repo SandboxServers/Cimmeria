@@ -69,6 +69,7 @@ jobs:
       # SC-02: shows the status the factory would post from R3 in the run
       # summary. It holds no token and makes no GitHub call (D-SC6).
       - name: preview the status comment
+        continue-on-error: true
         env:
           REJECTED: ${{ steps.run.outputs.rejected }}
         run: node factory/cimmeria/status-preview.mjs out out
@@ -111,6 +112,7 @@ jobs:
       # SC-02: shows the status the factory would post from R3 in the run
       # summary. It holds no token and makes no GitHub call (D-SC6).
       - name: preview the status comment
+        continue-on-error: true
         env:
           REJECTED: ${{ steps.run.outputs.rejected }}
         run: node factory/cimmeria/status-preview.mjs out out
