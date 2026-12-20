@@ -7,7 +7,8 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { modelCommand } from '../../cimmeria/executor.mjs';
+import { modelCommand, setModelExecutor, spawnModel } from '../../cimmeria/executor.mjs';
+import { PolicyRejection } from '../../cimmeria/policy.mjs';
 import { finishRun } from '../../commands/run.mjs';
 
 const FACTORY = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -54,4 +55,25 @@ test('FW08.5 the fake model prints a triage result that finishRun accepts and lo
   const { result } = finishRun(r, { schema: JSON.parse(readFileSync(TRIAGE_SCHEMA, 'utf8')), agent: 'triage', outFile, transcriptDir: join(dir, 't') });
   assert.equal(result.kind, 'chore');
   assert.equal(JSON.parse(readFileSync(outFile, 'utf8')).summary, 'Fake model result: no model was called.');
+});
+
+test('FW08.6 a refused fake run records a MODE_OFF stop before any spawn', () => {
+  const names = ['FACTORY_TEST_EXECUTOR', 'FACTORY_FAKE_MODEL', 'CLAUDE_CODE_OAUTH_TOKEN'];
+  const saved = names.map((name) => process.env[name]);
+  process.env.FACTORY_TEST_EXECUTOR = '1';
+  process.env.FACTORY_FAKE_MODEL = '1';
+  process.env.CLAUDE_CODE_OAUTH_TOKEN = 'present';
+  setModelExecutor((key, args, opts, launch) => launch(args, opts));
+  try {
+    const r = spawnModel('triage#issue#1#', ['-p'], {}, { mode: 'pilot', paused: false });
+    assert.equal(r.refused.code, 'MODE_OFF');
+    assert.match(r.refused.reason, /model credential present/);
+    assert.ok(r.error instanceof PolicyRejection);
+  } finally {
+    names.forEach((name, i) => {
+      if (saved[i] === undefined) delete process.env[name];
+      else process.env[name] = saved[i];
+    });
+    setModelExecutor(null);
+  }
 });

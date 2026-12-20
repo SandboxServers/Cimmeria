@@ -104,7 +104,7 @@ Four workflow files wire the factory to GitHub. They are merged but the factory 
 | `factory-inference.yml` | `workflow_call` only | `fake`, `claude` | `claude` only: `factory-inference` |
 | `factory-effects.yml` | `workflow_call` only | `apply` | `factory-app` |
 
-The fake model (D-FW9) is actory/cimmeria/fake-model.mjs. FACTORY_FAKE_MODEL=1 runs it with node; it ignores its prompt's content, prints one fixed triage result and calls no model. The executor refuses it while CLAUDE_CODE_OAUTH_TOKEN or ANTHROPIC_API_KEY is set. Production spawns claude; CLAUDE_BIN is honoured only in the test suite (FACTORY_TEST_EXECUTOR=1).
+The fake model (D-FW9) is `factory/cimmeria/fake-model.mjs`. `FACTORY_FAKE_MODEL=1` runs it with node; it ignores its prompt's content, prints one fixed triage result and calls no model. The executor refuses it while `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` is set. Production spawns `claude`; `CLAUDE_BIN` is honoured only in the test suite (`FACTORY_TEST_EXECUTOR=1`).
 
 ### Settings and gates
 
