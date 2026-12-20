@@ -18,7 +18,7 @@ export const HANDOFF_MAX_BYTES = 1048576;
 /** Credential shapes that must never reach the handoff. An error names the index of the pattern, never the text it matched. */
 export const CREDENTIAL_PATTERNS = [
   /sk-ant-[A-Za-z0-9_-]{8,}/,
-  /\bgh[pousr]_[A-Za-z0-9]{20,}/,
+  /gh[pousr]_[A-Za-z0-9]{20,}/,
   /github_pat_[A-Za-z0-9_]{20,}/,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
 ];
@@ -27,8 +27,10 @@ const TRIAGE_SCHEMA = new URL('../schemas/triage.json', import.meta.url);
 
 /**
  * checkHandoff: the handoff in `dir` for `agent`, or every reason it fails. Only the top level of `dir` is read; a
- * subdirectory, a symlink or an unknown name is an error. `result.json` must parse and pass the agent's schema.
- * @returns {{ ok: true, result: object } | { ok: false, errors: string[] }}
+ * subdirectory, a symlink or an unknown name is an error. Either `result.json` must parse and pass the agent's schema,
+ * or (a stop before the model, D-FW24) `stop.json` must be a JSON object with a non-empty string `reason` and
+ * `result.json` must be absent. Both present, or neither, is an error.
+ * @returns {{ ok: true, result: object } | { ok: true, stop: object } | { ok: false, errors: string[] }}
  */
 export function checkHandoff(dir, agent) {
   const errors = [];
@@ -45,9 +47,12 @@ export function checkHandoff(dir, agent) {
     const text = readFileSync(join(dir, e.name), 'utf8');
     CREDENTIAL_PATTERNS.forEach((re, i) => { if (re.test(text)) errors.push(`${e.name}: matches credential pattern ${i}`); });
   }
+  const hasResult = names.has('result.json');
+  const hasStop = names.has('stop.json');
+  if (hasResult && hasStop) errors.push('result.json and stop.json: both present');
+  if (!hasResult && !hasStop) errors.push('result.json: missing');
   let result;
-  if (!names.has('result.json')) errors.push('result.json: missing');
-  else {
+  if (hasResult) {
     try { result = JSON.parse(readFileSync(join(dir, 'result.json'), 'utf8')); }
     catch { errors.push('result.json: not valid JSON'); }
     if (result !== undefined) {
@@ -55,8 +60,19 @@ export function checkHandoff(dir, agent) {
       for (const err of [...validate(schema, result), ...readyErrors(agent, result)]) errors.push(`result.json ${err}`);
     }
   }
+  let stop;
+  if (hasStop && !hasResult) {
+    try { stop = JSON.parse(readFileSync(join(dir, 'stop.json'), 'utf8')); }
+    catch { errors.push('stop.json: not valid JSON'); }
+    if (stop !== undefined && !hasStopReason(stop)) errors.push('stop.json: no string reason');
+  }
   if (errors.length) return { ok: false, errors };
-  return { ok: true, result };
+  return hasResult ? { ok: true, result } : { ok: true, stop };
+}
+
+/** True when a parsed stop.json is an object with a non-empty string `reason`. */
+function hasStopReason(stop) {
+  return stop !== null && typeof stop === 'object' && !Array.isArray(stop) && typeof stop.reason === 'string' && stop.reason !== '';
 }
 
 if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) {

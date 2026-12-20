@@ -85,6 +85,55 @@ for (const [i, text] of [[0, 'sk-' + 'ant-' + 'a'.repeat(12)], [2, 'github' + '_
   });
 }
 
+/** A handoff directory for a stop: stop.json holds `text` and no result.json is written. */
+function stopHandoff(t, text) {
+  const dir = handoff(t);
+  rmSync(join(dir, 'result.json'));
+  writeFileSync(join(dir, 'stop.json'), text);
+  return dir;
+}
+
+test('a deferred stop with run.json passes and returns the parsed stop', (t) => {
+  const r = checkHandoff(stopHandoff(t, '{"reason":"deferred: PAUSED x"}\n'), 'triage');
+  assert.equal(r.ok, true, r.errors?.join('\n'));
+  assert.equal(r.stop.reason, 'deferred: PAUSED x');
+  assert.equal(r.result, undefined);
+});
+
+test('a stop whose reason is not a string fails', (t) => {
+  const r = checkHandoff(stopHandoff(t, '{"reason":3}'), 'triage');
+  assert.equal(r.ok, false);
+  assert.ok(r.errors.includes('stop.json: no string reason'), r.errors.join('\n'));
+});
+
+test('a stop whose reason is empty fails', (t) => {
+  const r = checkHandoff(stopHandoff(t, '{"reason":""}'), 'triage');
+  assert.equal(r.ok, false);
+  assert.ok(r.errors.includes('stop.json: no string reason'), r.errors.join('\n'));
+});
+
+test('a stop.json that is not JSON fails', (t) => {
+  const r = checkHandoff(stopHandoff(t, '{ not json'), 'triage');
+  assert.equal(r.ok, false);
+  assert.ok(r.errors.includes('stop.json: not valid JSON'), r.errors.join('\n'));
+});
+
+test('a result.json and a stop.json together fail', (t) => {
+  const dir = handoff(t);
+  writeFileSync(join(dir, 'stop.json'), '{"reason":"deferred: PAUSED x"}');
+  const r = checkHandoff(dir, 'triage');
+  assert.equal(r.ok, false);
+  assert.ok(r.errors.includes('result.json and stop.json: both present'), r.errors.join('\n'));
+});
+
+test('a credential-shaped run.json with a glued prefix fails under pattern 1', (t) => {
+  const text = `x_${GH_TOKEN_SHAPE}`;
+  const r = checkHandoff(handoff(t, { files: { 'run.json': `{"note":"${text}"}` } }), 'triage');
+  assert.equal(r.ok, false);
+  assert.ok(r.errors.includes('run.json: matches credential pattern 1'), r.errors.join('\n'));
+  assert.ok(!r.errors.join('\n').includes(text));
+});
+
 test('an agent other than triage is refused', (t) => {
   const r = checkHandoff(handoff(t), 'pilot');
   assert.equal(r.ok, false);

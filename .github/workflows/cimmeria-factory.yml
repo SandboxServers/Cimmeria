@@ -43,7 +43,7 @@ jobs:
       cancel-in-progress: false
 
   effects:
-    if: vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && needs.inference.result == 'success'
+    if: vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude' && needs.inference.result == 'success'
     needs: [admission, inference]
     uses: ./.github/workflows/factory-effects.yml
     with:

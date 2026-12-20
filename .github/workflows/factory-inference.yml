@@ -12,6 +12,7 @@ name: factory inference
 # fake: the fake job holds no credential and names no Environment. It runs the
 # fake model (FACTORY_FAKE_MODEL is 1) for one turn, so no model service is
 # reached and no secret is in scope (D-FW8, C3).
+# FW-08 (wave 2) adds the fake model; until then FACTORY_FAKE_MODEL is not read and the job is unreachable.
 #
 # claude: the real job runs only when the owner sets FACTORY_MODEL to claude,
 # and only after the owner confirms the first-stage budgets: 15 turns and 60

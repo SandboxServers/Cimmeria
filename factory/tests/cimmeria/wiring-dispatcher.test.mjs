@@ -18,7 +18,7 @@ const lines = yaml.split(/\r?\n/);
 const CONTRACT = {
   admission: "vars.FACTORY_MODE == 'shadow' || vars.FACTORY_MODE == 'triage'",
   inference: "needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' || vars.FACTORY_MODEL == 'claude')",
-  effects: "vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && needs.inference.result == 'success'",
+  effects: "vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude' && needs.inference.result == 'success'",
   record: "vars.FACTORY_MODE == 'shadow' && needs.inference.result == 'success'",
 };
 
@@ -92,15 +92,20 @@ test('gates: record is on only for shadow with a successful inference', () => {
   }
 });
 
-test('gates: effects is on only for triage, unpaused, after a successful inference', () => {
-  assert.equal(gate('effects', { mode: 'shadow' }), false, 'shadow');
-  assert.equal(gate('effects', { mode: 'off' }), false, 'off');
-  assert.equal(gate('effects', { mode: 'triage' }), true, 'triage');
+test('gates: effects is on only for triage with the claude model, unpaused, after a successful inference', () => {
+  assert.equal(gate('effects', { mode: 'shadow', model: 'claude' }), false, 'shadow');
+  assert.equal(gate('effects', { mode: 'off', model: 'claude' }), false, 'off');
+  assert.equal(gate('effects', { mode: 'triage', model: 'claude' }), true, 'triage');
   for (const paused of ['1', '', null]) {
-    assert.equal(gate('effects', { mode: 'triage', paused }), false, `paused ${JSON.stringify(paused)}`);
+    assert.equal(gate('effects', { mode: 'triage', model: 'claude', paused }), false, `paused ${JSON.stringify(paused)}`);
   }
-  assert.equal(gate('effects', { mode: 'triage', absent: ['FACTORY_PAUSED'] }), false, 'paused absent');
-  assert.equal(gate('effects', { mode: 'triage', result: 'failure' }), false, 'failed inference');
+  assert.equal(gate('effects', { mode: 'triage', model: 'claude', absent: ['FACTORY_PAUSED'] }), false, 'paused absent');
+  assert.equal(gate('effects', { mode: 'triage', model: 'claude', result: 'failure' }), false, 'failed inference');
+  // A fake result is never applied to an issue (D-FW23): only the claude model passes.
+  for (const model of ['fake', '']) {
+    assert.equal(gate('effects', { mode: 'triage', model }), false, `model ${JSON.stringify(model)}`);
+  }
+  assert.equal(gate('effects', { mode: 'triage', absent: ['FACTORY_MODEL'] }), false, 'model absent');
 });
 
 test('gate code agrees: mis-cased modes pass admission and the start-up check refuses them', async (t) => {
