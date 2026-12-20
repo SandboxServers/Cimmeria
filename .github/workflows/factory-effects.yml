@@ -11,6 +11,9 @@ on:
       wake:
         type: string
         required: true
+    secrets:
+      FACTORY_APP_PRIVATE_KEY:
+        required: true
 permissions: {}
 jobs:
   apply:
