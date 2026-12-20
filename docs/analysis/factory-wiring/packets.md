@@ -55,17 +55,20 @@ Checkout always has `with: persist-credentials: false`. Setup-node always has `w
 
 | Job (in `cimmeria-factory.yml`) | `if:` |
 |---|---|
+| `config` | `vars.FACTORY_MODE != '' && vars.FACTORY_MODE != 'off' && vars.FACTORY_MODE != 'shadow' && vars.FACTORY_MODE != 'triage' && vars.FACTORY_MODE != 'pilot'` |
 | `admission` | `vars.FACTORY_MODE == 'shadow' \|\| vars.FACTORY_MODE == 'triage'` |
 | `inference` | `needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' \|\| vars.FACTORY_MODEL == 'claude')` |
 | `record` | `vars.FACTORY_MODE == 'shadow' && needs.inference.result == 'success'` |
 | `effects` | `vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude' && needs.inference.result == 'success'` |
+
+`config` runs the start-up check alone when no gate knows the mode, and nothing needs it (D-FW25).
 
 (In the YAML file the `\|\|` above is a plain `||`.) The `effects` model clause is a re-spec of 2026-12-20 (D-FW23, [ruling-wave1-review.md](worknotes/ruling-wave1-review.md) D2), applied in the wave 1 fix pass: a fake result is never applied to an issue. The pause clause goes through `format` because a null compared with `'0'` is coerced to the number 0 and passes; `format` makes it a string compare, and if GitHub ever rendered null otherwise the gate still closes (re-spec 2026-12-20, [ruling-fw06-gates.md](worknotes/ruling-fw06-gates.md)). GitHub compares strings without case and has no case-sensitive compare, so the gates are coarse filters; the code reads the values exactly (lowercase) and refuses the rest. Inside `factory-inference.yml`: job `fake` has `if: inputs.model == 'fake'` and job `claude` has `if: inputs.model == 'claude'`. No other status function (`always()`, `success()`) and no `fromJSON` in any `if:`: `evalExpr` in `factory/cimmeria/workflow-guards.mjs` throws on them. `format` is supported.
 
 ### Reusable workflow interfaces
 
 - `factory-admission.yml`: `on.workflow_call.outputs`: `wake` (`${{ jobs.admit.outputs.wake }}`), `count`, `rejected`. No inputs.
-- `factory-inference.yml`: `on.workflow_call.inputs`: `wake` (string, required: the JSON array from admission), `model` (string, required). No outputs. Each job uploads artifact `factory-handoff` from `out/`.
+- `factory-inference.yml`: `on.workflow_call.inputs`: `wake` (string, required: the JSON array from admission), `model` (string, required). No outputs. Each job runs `node factory/cimmeria/handoff.mjs out triage` before it uploads artifact `factory-handoff` from `out/` (D-FW26).
 - `factory-effects.yml`: `on.workflow_call.inputs`: `wake` (string, required: the same JSON array from admission that inference gets). No outputs. It downloads `factory-handoff` into `in/`. The wake comes from `admission`, never from the handoff or from `inference` (re-spec 2026-12-20, [ruling-fw05-wake.md](worknotes/ruling-fw05-wake.md)).
 
 ### Job environment (exact names)
@@ -80,11 +83,13 @@ Checkout always has `with: persist-credentials: false`. Setup-node always has `w
 | `CLAUDE_CODE_OAUTH_TOKEN` | - | - | `${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}` | - | - |
 | `WAKE` | - | `${{ toJSON(fromJSON(inputs.wake)[0]) }}` | same | same | - |
 
+The `config` step sets only `FACTORY_MODE: ${{ vars.FACTORY_MODE }}`.
+
 Set these on the step that runs `node factory/cli.mjs`, never at job or workflow level. Event text never goes into a `run:` line; it goes in through `env:` only.
 
 ### Job permissions
 
-`permissions: {}` at the top of every file. Per job: `admit` gets `contents: read`. `fake` and `claude` get `contents: read` and `issues: read`. `apply` gets `contents: read`. `record` gets `contents: read`. App tokens: `admit` mints with `permission-issues: read`. `apply` mints with `permission-issues: write`. Both use `app-id: ${{ vars.FACTORY_APP_ID }}` and `private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}`.
+`permissions: {}` at the top of every file. Per job: `admit` gets `contents: read`. `config` gets `contents: read`. `fake` and `claude` get `contents: read` and `issues: read`. `apply` gets `contents: read`. `record` gets `contents: read`. App tokens: `admit` mints with `permission-issues: read`. `apply` mints with `permission-issues: write`. Both use `app-id: ${{ vars.FACTORY_APP_ID }}` and `private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}`.
 
 ### Code contract
 
@@ -92,6 +97,7 @@ Set these on the step that runs `node factory/cli.mjs`, never at job or workflow
 // factory/cimmeria/startup.mjs (FW-01)
 export const MODEL_CREDENTIALS = ['CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY'];
 export function startupRefusal(command, env = process.env) // -> string | null
+// runnable: node factory/cimmeria/startup.mjs (the config check; exit 1 on a refusal)
 
 // factory/cimmeria/handoff.mjs (FW-02); runnable: node factory/cimmeria/handoff.mjs <dir> <agent>
 export const HANDOFF_MAX_BYTES = 1048576;

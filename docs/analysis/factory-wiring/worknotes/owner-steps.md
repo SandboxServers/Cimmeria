@@ -11,13 +11,16 @@ Packets never change a GitHub setting, variable, label, secret or Environment. T
 
 ## Before FW-12 (the live R1.5 run), only with the user's go-ahead (D-FW18)
 
+A queued or running run can read a variable you have just changed, so each step below waits for its runs to finish first.
+
 1. Create the label `factory:opt-in` if it does not exist.
 2. Create the repository variable `FACTORY_MODEL` = `fake`.
 3. Confirm that the App's bot login is `cimmeria-factory[bot]` (D-FW14). FW-12 also reads the token action's `app-slug` output.
 4. During the UAT window only: set `FACTORY_MODE` = `shadow` and `FACTORY_PAUSED` = `0`.
-5. Open the test issues that FW-12 lists, as an admin, and add the label to the issues that need it.
-6. For the "missing variable" case, delete `FACTORY_PAUSED`, open one more issue, then recreate the variable as `1`.
-7. Restore the variables: `FACTORY_MODE` = `off`, `FACTORY_PAUSED` = `1`, and delete `FACTORY_MODEL`.
+5. Open the test issues that FW-12 lists (`worknotes/r15-expected.md`), except the two PAUSED cases, as an admin, and add the label to the issues that need it. Wait until every `factory` run for them has finished (the Actions tab, workflow `factory`: none queued or in progress) before you change a variable.
+6. Missing variable: delete `FACTORY_PAUSED`, open the "PAUSED with a missing variable" issue, and wait until its runs have finished.
+7. Paused with `1`: create `FACTORY_PAUSED` = `1`, open the "PAUSED with `1`" issue, and wait until its runs have finished.
+8. Restore: set `FACTORY_MODE` = `off` (`FACTORY_PAUSED` is already `1`) and delete `FACTORY_MODEL`.
 
 ## Answered on 2026-12-20
 
