@@ -36,7 +36,7 @@ The Cimmeria-owned modules in `factory/cimmeria/`:
 | Module | What it owns |
 |---|---|
 | `policy.mjs`, `policy.json` | Mode, the 22 rejection codes, command classes, vocabulary, capabilities |
-| `guard.mjs` | The GitHub choke point: every write passes it |
+| `guard.mjs` | The GitHub choke point for publication writes; the `command` and `notice` jobs write through their own allowlists (`command-client.mjs`, `notice-run.mjs`) |
 | `meter.mjs` | The request meter (reads and writes per process) |
 | `pause.mjs` | The pause verdict, read before admission, before the model and before each write |
 | `run-gate.mjs` | The checks a run makes before the model, and the grant (C41, FR-69) |
@@ -93,7 +93,7 @@ The pause is checked at three points:
 2. **Before the model runs.** The run gate (`cimmeria/run-gate.mjs`, called by `run`) makes the pre-model check in each live mode (shadow, triage and pilot), and grants one model spawn only when it passes. A paused, closed, edited or demoted approval stops here with 0 model calls, and each stop records `deferred:` with the reason. The gate refuses first, with no read, a commit or pull-request subject, a non-triage role (in shadow and triage), an unknown mode, an offline run in a live mode, a wake with no approval generation or no approval receipt, and a run with no GitHub client. Pilot is unreachable while `pilot.enabled` is false; its branch would admit a role that the capability table names and `unsupportedAgents` does not list. In triage the gate also needs a claim and an ownership verdict, and it reads the claim before the model.
 
    The model is spawned only through `cimmeria/executor.mjs`, the only code in `factory/` that starts the `claude` binary. It refuses any spawn in mode `off`, in an unknown mode, when `policy.paused` is set (the environment variable or the `paused` flag in `policy.json`), and without a grant; a grant is used once. The executor does not read GitHub, so the repository-variable pause is enforced by the run gate's grant and not by the executor. `setModelExecutor` swaps the spawn for a test double only when `FACTORY_TEST_EXECUTOR=1`, and that double skips the refusals. A variable set to `1` after the run gate has read it does not stop a spawn that was already granted; only `policy.paused` is checked again at spawn time, from the environment variable now and the `policy.json` flag as loaded when the process started.
-3. **Before every write**, including replays and recovery runs. A paused publication writes nothing. Writes already sent before a pause began stay sent; the pause check does not undo them. The one exception is the `notice` job: `notice-run.mjs` reads only its job-start snapshot and makes no live re-read before its comment (see [The pause snapshot](#the-pause-snapshot)).
+3. **Before every write**, including replays and recovery runs. A paused publication writes nothing. Writes already sent before a pause began stay sent; the pause check does not undo them. Two writers are outside this check. The `notice` job's `notice-run.mjs` reads only its job-start snapshot and makes no live re-read before its comment (see [The pause snapshot](#the-pause-snapshot)). The `command` job writes its replies and notices while the factory is paused, by design, because `/factory resume` must run then (`cimmeria/command-client.mjs`).
 
 `FACTORY_MODE=off` remains the hard stop for every write. A pause does not release a claim: under a pause no claim release is written, because the release write is refused by the same pause (W5c ruling 1).
 
