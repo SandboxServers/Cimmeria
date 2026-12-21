@@ -5,6 +5,7 @@ import { setDependencyEffects } from '../lib/dependency.mjs';
 import { planEffects, stopEffects, IMPLEMENTERS, docsDuplicateEffects } from '../lib/effects.mjs';
 import { findingCounts, judgeFindings } from '../lib/policy.mjs';
 import { loadPolicy } from '../cimmeria/policy.mjs';
+import { overlayResult } from '../cimmeria/form-overlay.mjs';
 import { publishEffects, triageKind } from '../cimmeria/pipeline.mjs';
 import { captureFiles, publishEvidence } from '../lib/evidence-gh.mjs';
 import { requestVerifyIfGreen, specForPr, evidenceCommentOf } from '../lib/verify-gh.mjs';
@@ -298,7 +299,7 @@ export async function cmdApply(a, { gh: given } = {}) {
     return;
   }
 
-  const result = acceptResult(agent, readJson(resultPath), 'apply');
+  const result = overlayResult(agent, acceptResult(agent, readJson(resultPath), 'apply'), w.subject);
   if (agent === 'verify') return applyVerify({ w, result, outDir, ctxBase, runUrl, dry });
   if (agent === 'code-reviewer' && w.data?.audit === true) return applyAudit({ w, result, outDir, dry, given });
   // perf.json is written by the factory before perf-sentinel runs; the agent cannot write it.

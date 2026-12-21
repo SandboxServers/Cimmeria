@@ -11,6 +11,7 @@ import { planEffects } from '../lib/effects.mjs';
 import { publishEffects, operationCheck, triageKind, seedApproval } from './pipeline.mjs';
 import { postClaim, claimsIn, deriveState, withClock } from './claim.mjs';
 import { acceptResult } from '../commands/run.mjs';
+import { overlayResult } from './form-overlay.mjs';
 
 const MANIFEST = JSON.parse(readFileSync(new URL('../upstream/manifest.json', import.meta.url), 'utf8'));
 const rej = (r) => ({ code: r.code, reason: r.reason });
@@ -118,7 +119,7 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
 
   let result;
   try {
-    result = acceptResult(wake.agent, ev.result, 'trace');
+    result = overlayResult(wake.agent, acceptResult(wake.agent, ev.result, 'trace'), subject);
   } catch (e) {
     steps.push({ step: 'result', agent: wake.agent, ok: false, rejection: reject({ code: 'MALFORMED_RESULT', reason: String(e.message).split('\n')[0] }) });
     return done();

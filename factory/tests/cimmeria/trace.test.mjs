@@ -26,8 +26,15 @@ function cli(args, env = {}) {
   return { status: r.status, out: r.stdout, err: r.stderr };
 }
 
-test('there are goldens for both modes', () => {
-  assert.deepEqual(fixtures.sort(), ['shadow-opted-in.json', 'triage-opted-in.json']);
+test('there are goldens for both modes and the bug form', () => {
+  assert.deepEqual(fixtures.sort(), ['shadow-opted-in.json', 'triage-bug-form.json', 'triage-opted-in.json']);
+});
+
+test('the bug-form fixture is admitted with its bug form, so the overlay sees a form gap', async () => {
+  const t = await runTrace(JSON.parse(readFileSync(join(DIR, 'triage-bug-form.json'), 'utf8')));
+  const subject = t.steps.find((s) => s.step === 'admit').subject;
+  assert.equal(subject.form.form, 'bug');
+  assert.ok(subject.form.gaps.some((g) => g.key !== 'template'));
 });
 
 for (const f of fixtures) {
