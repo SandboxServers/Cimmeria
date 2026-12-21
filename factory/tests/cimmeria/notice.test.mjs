@@ -98,8 +98,22 @@ test('planNotice: a bot marker with a different input gives update of that id', 
   assert.equal(plan.body, renderNotice({ form: 'packet', inputHash: INPUT, missing: [], optInLabel: OPT_IN }));
 });
 
+test('planNotice: a bot marker with the same input but another form gives update', () => {
+  const comments = [{ id: 6, author: BOT, body: noticeMarker({ form: 'chore', inputHash: INPUT }) }];
+  const plan = planNotice({ comments, botLogin: BOT, form: 'packet', inputHash: INPUT, missing: [], optInLabel: OPT_IN });
+  assert.equal(plan.action, 'update');
+  assert.equal(plan.id, 6);
+});
+
 test('planNotice: the same marker from a non-bot login is ignored', () => {
   const comments = [{ id: 3, author: 'fixture-user', body: noticeMarker({ form: 'packet', inputHash: INPUT }) }];
+  const plan = planNotice({ comments, botLogin: BOT, form: 'packet', inputHash: INPUT, missing: [], optInLabel: OPT_IN });
+  assert.equal(plan.action, 'create');
+});
+
+test('planNotice: a bot comment with no marker at its start is never edited', () => {
+  const quoted = 'Triage result\n' + noticeMarker({ form: 'packet', inputHash: 'old' });
+  const comments = [{ id: 4, author: BOT, body: 'a claim comment' }, { id: 5, author: BOT, body: quoted }];
   const plan = planNotice({ comments, botLogin: BOT, form: 'packet', inputHash: INPUT, missing: [], optInLabel: OPT_IN });
   assert.equal(plan.action, 'create');
 });
