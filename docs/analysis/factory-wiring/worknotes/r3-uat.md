@@ -70,11 +70,11 @@ Run them in order. Wait for every run of a case to finish before the next step. 
 | C6 re-run and fencing | Re-run C4's whole workflow run from the Actions tab | `claim` routes no wake (the live claim makes it `DUPLICATE_EVENT`, or the attempt-2 refusal stops `inference-triage`). No second comment | A second claim, model run or triage comment |
 | C7 pause | On the canary issue, the owner comments `/factory pause` | **With the variables token:** `FACTORY_PAUSED` reads `1`; each other open opt-in issue gets one notice (`The factory is paused by ...`); the canary gets the reply `Done: FACTORY_PAUSED is now 1`. The notices' own `factory command` runs are skipped. **Without it:** the reply says an owner sets `FACTORY_PAUSED=1` by hand, the run is red (exit 1), and the owner sets it by hand | An `@` mention in a notice; a notice on a pull request; any change other than `FACTORY_PAUSED` |
 | C8 paused | Open a locked `[R3 UAT] paused` issue and apply the label | `admission` records `PAUSED`; `claim`, `inference-triage` and `effects` skip | Any comment on the new issue |
-| C9 resume and already | The owner comments `/factory resume` on the canary, then `/factory resume` again | First: `FACTORY_PAUSED` reads `0`, `resumed` notices, the reply `Done: FACTORY_PAUSED is now 0`. Second: the reply `FACTORY_PAUSED is already 0; nothing changed.` | A second variable write |
+| C9 resume and already | The owner comments `/factory resume` on the canary, then `/factory resume` again | **With the variables token:** first, `FACTORY_PAUSED` reads `0`, each other open opt-in issue gets one `resumed` notice, and the canary gets the reply `Done: FACTORY_PAUSED is now 0`; second, the reply `FACTORY_PAUSED is already 0; nothing changed.` **Without it:** both comments get the reply that an owner sets `FACTORY_PAUSED=0` by hand and both runs are red (exit 1); the owner sets it by hand. | A second variable write |
 | C10 unknown verb | The owner comments `/factory status` on the canary | The reply `Unknown factory command. ...` | A variable change |
 | C11 withheld (if seen) | Nothing to do: watch every triage run | If the gate refuses a plan, the claim comment is changed to "withheld" with the code (finding 36), and no triage comment is posted | A partial publication |
 | C12 rollback | The owner sets `FACTORY_MODE=shadow` and opens one more locked, labelled issue | `inference` and `record` run; `claim` and `effects` skip; `writes=0` | Any write on the new issue |
-| C13 labels (only after C4 to C12 pass) | The owner sets `FACTORY_MODE=triage` and `FACTORY_TRIAGE_LABELS=1`, then opens a locked `[R3 UAT] labels` issue | The triage comment and the result's labels | A label from the D-FR25 vocabulary that the result did not ask for |
+| C13 labels (only after C4 to C12 pass) | The owner sets `FACTORY_MODE=triage` and `FACTORY_TRIAGE_LABELS=1`, then opens a locked `[R3 UAT] labels` issue and applies the opt-in label | The triage comment and the result's labels | A label from the D-FR25 vocabulary that the result did not ask for |
 
 Not run live, covered offline only:
 
@@ -83,7 +83,7 @@ Not run live, covered offline only:
 
 ## 5. Stop conditions and rollback
 
-**Stop conditions.** On any of these, the owner sets `FACTORY_MODE=shadow` (or `FACTORY_PAUSED=1` if a run must not start at all), and a reviewer reports:
+**Stop conditions.** On any of these, the owner sets `FACTORY_MODE=shadow`, or `FACTORY_MODE=off` if a run must not start at all, and a reviewer reports. `FACTORY_PAUSED=1` is not an owner hold: any approver can undo it with `/factory resume` (D-FW61 is open).
 
 - a write in shadow, or a write on an issue that is not an opted-in R3 test issue
 - two claims or two triage comments for one issue generation
@@ -97,9 +97,9 @@ Not run live, covered offline only:
 
 **Rollback.**
 
-- `FACTORY_MODE=shadow` stops every write from the next job on; the shadow pair comes back.
-- `FACTORY_PAUSED=1` stops new claims and model runs; admission records `PAUSED`.
-- `FACTORY_MODE=off` skips everything, the command workflow included.
+- `FACTORY_MODE=shadow` stops every write from the next job on. The shadow pair (`inference`, `record`) comes back only while `FACTORY_PAUSED=0`; with `FACTORY_PAUSED=1` only admission runs. In `shadow`, `/factory resume` is a dry run, so the owner sets `FACTORY_PAUSED=0` by hand.
+- `FACTORY_PAUSED=1` stops new claims and model runs; admission records `PAUSED`. Any approver can set it back with `/factory resume`, so it is a quick stop, not a hold.
+- `FACTORY_MODE=off` skips everything, the command workflow included. No command can change `FACTORY_MODE`, so `shadow` and `off` are the owner's holds.
 
 A job that is already running keeps its job-start values: cancel it in the Actions tab. A comment already posted stays until the owner deletes or hides it.
 

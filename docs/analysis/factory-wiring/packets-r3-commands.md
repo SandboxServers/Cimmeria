@@ -269,7 +269,7 @@ Every packet here carries the [wave 4 dispatch rules](packets-r3.md#wave-4-dispa
 
   2. `wiring-dispatcher.test.mjs`: the App-key named-by list becomes `['cimmeria-factory.yml', 'factory-admission.yml', 'factory-claim.yml', 'factory-command.yml', 'factory-effects.yml']`. Don't add `factory-command.yml` to the "require the App key" list: it is not a `workflow_call` workflow.
   3. `wiring-scripts.test.mjs`: add `'.github/workflows/factory-command.yml',` to `WORKFLOWS`.
-- **Test (static):** `wiring-command.test.mjs`. Use `jobIf` and `evalExpr` from `factory/tests/cimmeria/workflow-guards.mjs` (see how `workflow-guards.test.mjs` tests `release-on-comment.yml`). The context is `{ github: { event: { issue: {}, comment: { body: '/factory pause', user: { type: 'User' }, author_association: 'OWNER' } } }, vars: { FACTORY_MODE: 'shadow' } }`; truthy means `Boolean(evalExpr(...))`.
+- **Test (static):** `wiring-command.test.mjs`. Use `jobIf` and `evalExpr` from `factory/cimmeria/workflow-guards.mjs` (see how `workflow-guards.test.mjs` tests `release-on-comment.yml`). The context is `{ github: { event: { issue: {}, comment: { body: '/factory pause', user: { type: 'User' }, author_association: 'OWNER' } } }, vars: { FACTORY_MODE: 'shadow' } }`; truthy means `Boolean(evalExpr(...))`.
   - Guard cases:
     - the base case runs;
     - `issue.pull_request: { url: 'x' }` skips;

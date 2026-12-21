@@ -17,7 +17,7 @@ The factory is merged. The R1.5 live run on 2026-12-20 exercised it with the fak
 - `off` is the hard stop. `ghClient()` throws `MODE_OFF` before any transport or token is read, so nothing reaches GitHub.
 - A missing bot login forces `off`. `FACTORY_BOT_LOGIN` must name the bot account. Without it `loadPolicy` returns `off` with the reason `FACTORY_BOT_LOGIN is not set`. A missing login enables nothing.
 - `shadow` runs the model and records what would be published; it writes nothing (its claim write is synthetic, id 0).
-- `triage` publishes the triage result: labels first, then the triage comment.
+- `triage` publishes. The claim job posts the execution claim comment; effects post the triage comment by completing that claim; label changes are held until `FACTORY_TRIAGE_LABELS=1` (D-FW49). Separately, the command workflow (`/factory pause` and `/factory resume`, D-FW46) writes `FACTORY_PAUSED`, notices and replies in `triage`, and logs a dry run in `shadow`.
 
 ## Layout
 
@@ -77,7 +77,7 @@ A GitHub event becomes a publication in these steps:
 
 ## Pause
 
-The pause is the emergency stop. It has three sources:
+The pause is the quick stop, not the owner's hold: any approver can undo it with /factory resume (D-FW61 is open), and the owner's hold is FACTORY_MODE (see Rollback below). It has three sources:
 
 - the repository variable `FACTORY_PAUSED` (`/repos/{repo}/actions/variables/FACTORY_PAUSED`), read from GitHub; a value of `0` is the only unpaused value;
 - the environment variable `FACTORY_PAUSED=1`, a second source for local runs and tests.
@@ -395,9 +395,9 @@ Wave 4 builds stage R3 and ships it dark. Merging it writes nothing: the live st
 - **The commands (D-FW46).** `factory-command.yml` runs `/factory pause` and `/factory resume` on `issue_comment` `created`: one job `command`, Environment `factory-app`, no model token. Its job skips pull-request comments, bot users, factory markers and any author who is not an OWNER, MEMBER or COLLABORATOR, and it does not run unless `FACTORY_MODE` is `shadow` or `triage`. The code then applies the approver rule, so in triage a collaborator who is not an approver gets a visible refusal reply (in shadow it is only logged). In triage the command sets `FACTORY_PAUSED` through a second, best-effort variables token (D-FW56). Without that token (the App lacks Variables write, or GitHub refuses the key, which is unverified) the reply says an owner sets `FACTORY_PAUSED` by hand. Other verbs wait for R4 (D-FW58).
 - **Approver-only context (D-FW52).** The triage prompt keeps the issue body and only the comments the factory and approvers wrote. Other comments are dropped before the prompt. The log line is `factory context: kept <k> of <n> comments (approvers and the factory)`. A triage run that cannot read its issue stops.
 - **The title in the approval (D-FW54).** `inputHash` covers the trimmed title, so a title edit needs a fresh opt-in. Approvals made before wave 4 go stale and need one.
-- **Write collaborators approve (D-FW55).** `approverRoles` is `admin`, `maintain` and `write`. A writer can therefore start runs and pause the factory.
+- **Write collaborators approve (D-FW55).** `approverRoles` is `admin`, `maintain` and `write`. A writer can therefore start runs, pause the factory and resume it, including after the owner paused (D-FW61 is open). The owner's hold is `FACTORY_MODE`, which no command can change.
 - **Result envelope (D-FW50).** A `claude` exit 0 whose result has `is_error: true`, a subtype other than `success`, any permission denial or no `structured_output` becomes exit 1, with `factory: refused: result envelope: <reason>` on stderr.
-- **Rollback.** `FACTORY_PAUSED=1` stops new jobs. `FACTORY_MODE=shadow` stops writes from the next run. `FACTORY_MODE=off` stops everything. A running job can be cancelled in the Actions tab.
+- **Rollback.** `FACTORY_PAUSED=1` stops new jobs, and any approver can undo it with `/factory resume`. `FACTORY_MODE=shadow` stops writes from the next run; the shadow `inference` and `record` jobs run only while `FACTORY_PAUSED=0`. `FACTORY_MODE=off` stops everything. No command can change `FACTORY_MODE`, so it is the owner's hold. A running job can be cancelled in the Actions tab.
 
 ## Gaps: what is not live yet
 
