@@ -4,6 +4,8 @@ Ledger: [README.md](README.md). Design: [design.md](design.md). The wave-3 dispa
 
 ## Wave 3: routing, lab gate and rollup
 
+IT-14a and IT-14b are BlockedDependency: `factory/cimmeria/admin.mjs` (W5-04) is not on `origin/main` (checked at ff6518800). Wave 3 may ship without them. If it does, they ship later as their own integration PR, both cut from `origin/main` once wave 3 and W5-04 have merged, whatever base their sections name.
+
 ### IT-13a: form facts in the triage prompt
 
 - **Host:** windows. **Agent:** packet-coder. **Size:** about 30k tokens.
@@ -149,23 +151,29 @@ Ledger: [README.md](README.md). Design: [design.md](design.md). The wave-3 dispa
   export function childState(issue)                   // 'open' | 'done' (closed, state_reason completed) | 'blocking'
   export function tickBody(body, states, section)     // states: Map<number, state>; section 'Waves' or 'Packets'
   export function assertBoxOnlyDiff(before, after)    // throws unless only [ ]/[x] characters differ
-  export function verdictOf(comments, children)       // comments [{ author, approver, body, created_at }]; -> { verdict, ref } | { verdict: 'pending' }
+  export function verdictOf(comments, children)       // comments [{ author, approver, body, created_at, html_url }]; children [{ number, reopened_at }]; -> { verdict, ref, url } | { verdict: 'pending' }
+  export function lastReopenedAt(events)              // GitHub issue events -> ISO time of the latest 'reopened' | null (never reopened) | undefined (unknown)
   export function parentState({ kind, children, verdict })   // { complete, blocking: [n], done, total }
   export function progressText({ kind, state, verdict })      // one line, plus a Blocked: line per blocking child
+  export function closingText({ kind, state, verdict })       // the closing line of design § 4.2 step 7
   ```
 
-  - `tickBody`: only task-list lines (`- [ ]` or `- [x]`) under the `### <section>` heading, up to the next `### `, that reference a child as `#N` or an issue URL ending `/issues/N`. `done` ticks; `open` and `blocking` untick. Normalise CRLF to LF on input and keep the input's line ending on output.
-  - `verdictOf`: the latest line `^wave-review: (ship|fix|decision)\b` by a comment with `approver: true`. `ship` is voided when any child's `reopened_at` (the caller supplies it) is after the comment.
+  - `tickBody`: only task-list lines (`- [ ]` or `- [x]`) under the `### <section>` heading, up to the next `### `, whose **first** reference (`#N` or an issue URL ending `/issues/N`) is a child. `done` ticks; `open` and `blocking` untick. Every line keeps its own line ending.
+  - `verdictOf`: the latest line `^wave-review: (ship|fix|decision)\b` by a comment with `approver: true`, outside fenced code and HTML comments. A `ship` line with anything but a report path after it gives `pending`. `ref` is the report path or null; `url` is the winning comment's `html_url` or null.
+  - `ship` is voided unless every child's `reopened_at` is `null` or a time before the comment. `undefined`, an unreadable value and the same second all void it (fail closed).
+  - `lastReopenedAt`: input that is not an array, or a `reopened` event with an unreadable `created_at`, gives `undefined`. No `reopened` event gives `null`.
+  - `closingText`: wave, `Closed by the factory: all 5 packets are done and the wave review returned ship (<verdict.url>).`, without the brackets when `url` is null; campaign, `Closed by the factory: all 3 waves are done.`
   - `parentState`: a wave is complete when it has at least one child, every child is `done`, and the verdict is `ship`. A campaign is complete when it has at least one child and every child is `done`. Zero children is never complete.
   - `progressText`, wave example: `3 of 5 packets done (#11, #12, #14); review verdict: pending.`; blocking line: `Blocked: #14 was closed as not planned. A maintainer resolves it by removing it from the sub-issues, reopening it and closing it as completed, or closing this wave by hand.`
 - **Test (unit):**
   1. `tickBody` ticks a done child and unticks a reopened one, leaves lines outside the section, a line with no ref, and prose mentioning `#11` untouched; CRLF input stays CRLF.
   2. `assertBoxOnlyDiff` passes a tick and throws on any other character change, and on a line added or removed.
   3. `childState` for completed, not_planned, duplicate, null reason and open.
-  4. `verdictOf`: the latest approver line wins; a non-approver line is ignored; a reopen after `ship` voids it; `wave-review: shipping` does not match.
+  4. `verdictOf`: the latest approver line wins; a non-approver line is ignored; a reopen after `ship` voids it, and so does a child with `reopened_at: undefined`; `null` does not; `wave-review: shipping` does not match; `url` is the winning comment's.
   5. `parentState`: no `ship` stays open; a `blocking` child blocks and is listed; zero children never completes; a campaign completes with all waves done.
   6. `progressText` pins both example lines.
   7. Marker round trip, with and without `closed-by`.
+  8. `lastReopenedAt`: none, several out of order, not an array, an unreadable time. `closingText` pins both lines, and the wave line without a `url`.
 - **Revert proof:** removing the section bound in `tickBody` fails case 1; letting `blocking` count as done fails case 5.
 - **Commands (PowerShell, each prefixed `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fit-15;`):**
   1. `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/rollup.test.mjs`
@@ -175,11 +183,57 @@ Ledger: [README.md](README.md). Design: [design.md](design.md). The wave-3 dispa
   9. No I/O and no imports beyond `node:` built-ins and `./sections.mjs`.
   10. If the module passes 450 lines, return `blocked` with a proposed split rather than going over.
 
+### IT-23: one linear heading reader
+
+- **Host:** windows. **Agent:** packet-coder. **Size:** about 15k tokens.
+- **Worktree:** `fit-23`, branch `factory-issue-templates/it-23-heading-reader`, from the wave-3 tip once IT-15 is merged.
+- **Depends:** IT-15. Merges before IT-16.
+- **Files:** `factory/cimmeria/sections.mjs`, `factory/tests/cimmeria/sections.test.mjs`, `factory/cimmeria/rollup.mjs` (delete the local copy, import the shared one).
+- **Why (IT-15 review O1):** the `HEADING` regex in `sections.mjs` backtracks cubically on a user-controlled line. `###` + 2000 spaces + U+2028 takes 3.7-3.9 s, and a full-size body does not finish. Admission runs it on opted-in bodies, and the rollup will run it on children and parents.
+- **Contract:** `sections.mjs` exports `headingText(line)`; `parseSections` and `rollup.mjs` both use it, so the two cannot disagree on what a heading is. What counts as a heading does not change: the function agrees with the old regex on every string of up to 7 characters after `###` over space, tab, `#`, a letter, NBSP, U+2028, CR and BOM.
+- **Steps:**
+  1. `sections.mjs`: delete the `HEADING` constant. Add this export after `normHeading`. It is the function IT-15 put in `rollup.mjs`, plus `export`:
+
+     ```js
+     /** The text of a `### ` heading line without its closing hashes, or null. Linear on any input. */
+     export function headingText(line) {
+       if (!/^###[ \t]/.test(line) || /[\n\r\u2028\u2029]/.test(line)) return null;
+       const blank = (index) => line[index] === ' ' || line[index] === '\t';
+       let start = 4;
+       while (blank(start)) start += 1;
+       if (start === line.length) return line.length > 4 ? '' : null;
+       let end = line.length;
+       while (blank(end - 1)) end -= 1;
+       let bare = end;
+       while (line[bare - 1] === '#') bare -= 1;
+       if (bare < end && bare > start && blank(bare - 1)) {
+         end = bare;
+         while (blank(end - 1)) end -= 1;
+       }
+       return line.slice(start, end);
+     }
+     ```
+
+  2. In `parseSections`: `const heading = headingText(line);`, `if (heading !== null) {`, `current = { heading, lines: [] };`. An empty string is a heading, so test for `null`, not truthiness.
+  3. `rollup.mjs`: delete its local `headingText` and import it with `normHeading` from `./sections.mjs`. Change nothing else there.
+- **Test (unit, in `sections.test.mjs`):**
+  1. `parseSections('###' + ' '.repeat(2000) + '\u2028')` gives no section, and the call takes under 1000 ms by `performance.now()`. Keep 2000: the old regex then fails the assert after about 4 s; with a longer line it would hang the test run instead.
+  2. `headingText` table: `'### '` null; `'###  '` `''`; `'### ##'` `'##'`; `'### a ## '` `'a'`; `'### a#'` `'a#'`; `'### a # #'` `'a #'`; `'### a\u2028b'` null; `'###a'`, `'#### a'` and `' ### a'` null.
+  3. The existing `sections.test.mjs` and `rollup.test.mjs` cases pass unedited.
+- **Revert proof:** putting the regex back in `parseSections` fails case 1.
+- **Commands (PowerShell, each prefixed `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fit-23;`):**
+  1. `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/sections.test.mjs factory/tests/cimmeria/rollup.test.mjs factory/tests/cimmeria/form-check.test.mjs`
+  2. `npm run test:factory`
+- **Commit:** `factory: linear heading reader shared by the parser and the rollup (IT-23)`, then the attribution lines.
+- **Rules:** 1-8 are § Common rules, inlined: (1) PowerShell only, with the `Set-Location` prefix; (2) no `cargo`, no lane; (3) edit only the listed files, else return `blocked` naming the file; (4) soft cap 500 lines, hard cap 700, `factory/**` and `.github/**` LF, `docs/**` CRLF; (5) no `git stash`, no `git worktree prune`, no push, one local commit; (6) tests use `fixture/cimmeria` and invented logins, and code never writes `authorization` outside `factory/lib/github.mjs`, never calls `req(`/`fetch(` with a literal URL and never spawns `gh`, `pwsh` or `claude`; (7) never change a GitHub label, variable, secret or setting, never call the live GitHub API; (8) never edit a donor file (`factory/lib/**`, `factory/commands/*.mjs` other than `trace.mjs`). Plus:
+  9. Any golden diff: return `blocked`.
+  10. Do not touch the other regexes in either file.
+
 ### IT-16: rollup runner
 
 - **Host:** windows. **Agent:** packet-coder. **Size:** about 40k tokens.
-- **Worktree:** `fit-16`, branch `factory-issue-templates/it-16-rollup-run`, from the wave-3 tip once IT-15 is merged.
-- **Depends:** IT-15.
+- **Worktree:** `fit-16`, branch `factory-issue-templates/it-16-rollup-run`, from the wave-3 tip once IT-15 and IT-23 are merged.
+- **Depends:** IT-15, IT-23.
 - **Files (new):** `factory/cimmeria/rollup-run.mjs`, `factory/tests/cimmeria/rollup-run.test.mjs`.
 - **Contract (design § 4.1, § 4.2, § 4.4; D-IT14):**
 
@@ -192,9 +246,21 @@ Ledger: [README.md](README.md). Design: [design.md](design.md). The wave-3 dispa
   - Subject per design § 4.2 step 1: `issues` closed or reopened gives the child; `issue_comment` gives the wave the comment is on; `workflow_dispatch` gives `env.ROLLUP_ISSUE` (validated `^[1-9][0-9]{0,9}$`) as the parent.
   - Parent: `GET /repos/{repo}/issues/<n>/parent`, falling back to the child's `Part of` field (parse with `parseSections` and the map). The native link wins; a mismatch is reported with `say`. Stop unless the parent's form is `campaign` or `wave`.
   - Children: `gh.paged('/repos/{repo}/issues/<P>/sub_issues')`; any error means fail closed: no write, `say` the error, exit 0. More than 100 children: report, no close.
-  - Verdict comments (waves): page the wave's comments and mark `approver` with `approverOk` from `./policy.mjs`.
-  - Writes, each only when it changes something: the body tick (re-read the body just before, `tickBody`, `assertBoxOnlyDiff`, then PATCH the issue `body`); the progress comment (find the bot marker comment for this parent, then POST or PATCH); the close (PATCH `state: closed, state_reason: completed`, after the comment gets `closed-by=factory`); the reopen of a parent the factory closed (PATCH `state: open` plus a comment), or only a comment for one a human closed. A reopened wave cascades once to its campaign (depth cap 2, visited set).
-  - Wrap `gh` in an allowlist of exactly those routes; anything else throws.
+  - Verdict comments (waves): page the wave's comments and map each to `{ author: user.login, approver, body, created_at, html_url }`. `approver` is `await approverOk(login, loadPolicy(), gh)` from `./policy.mjs`, called once per distinct author of a comment that contains `wave-review:`; every other comment gets `false`.
+  - Reopen times (waves; design § 4.3): the REST issue object has no `reopened_at`, so read it from the events.
+    1. `verdictOf(comments, [])` gives the verdict before any void. Not `ship`: use it, and read no events.
+    2. `ship`: for **every** child, `gh.paged('/repos/{repo}/issues/<n>/events')`, then `reopened_at: lastReopenedAt(events)`, then `verdictOf(comments, children)`. That second result is the verdict used everywhere below.
+    3. Any events read that throws means fail closed, like a failed `sub_issues` read: no write at all, `say` the error, exit 0.
+    4. A child whose `repository_url` does not end in `/repos/<gh.repo>` (ignore case) belongs to another repo, where the same number is a different issue. Do not read its events; leave `reopened_at` undefined, which voids `ship`, and `say` it.
+    5. Never default `reopened_at` to `null` yourself. Only `lastReopenedAt` may say "never reopened".
+  - Writes, each only when it changes something: the body tick (re-read the body just before, `tickBody`, `assertBoxOnlyDiff`, then PATCH the issue `body`); the progress comment (find the bot marker comment for this parent, then POST or PATCH); the close (PATCH `state: closed, state_reason: completed`, after the comment gets `closingText` and `closed-by=factory`; the link in that text is `verdict.url`, the `html_url` of the winning verdict comment, never built by hand); the reopen of a parent the factory closed (PATCH `state: open` plus a comment, and the progress comment loses `closed-by=factory`), or only a comment for one a human closed. A reopened wave cascades once to its campaign (depth cap 2, visited set).
+  - Wrap `gh` in an allowlist of exactly these routes; anything else throws (copy the shape of `guardGh` in `notice-run.mjs`):
+    - `req` GET: `/issues/<n>`, `/issues/<n>/parent`, `/collaborators/<login>/permission`;
+    - `paged` GET: `/issues/<n>/sub_issues`, `/issues/<n>/comments`, `/issues/<n>/events`;
+    - `req` POST: `/issues/<n>/comments`;
+    - `req` PATCH: `/issues/comments/<id>`, `/issues/<n>`.
+
+    All are under `/repos/{repo}`.
   - CLI guarded by `pathToFileURL`, reading `GITHUB_EVENT_PATH` for the event and `client({ token: process.env.GH_TOKEN })`.
 - **Test (unit, a stub `gh` keyed by route; no `fake-github.mjs`, which has no sub-issue routes):**
   1. A failed sub-issue read writes nothing and exits 0.
@@ -207,7 +273,11 @@ Ledger: [README.md](README.md). Design: [design.md](design.md). The wave-3 dispa
   8. Native parent missing: `Part of` is used; both present and different: native wins and the mismatch is logged.
   9. Paused snapshot `1`: action `off`, no reads.
   10. The allowlist refuses `DELETE`.
-- **Revert proof:** skipping the fail-closed branch fails case 1; ignoring `FACTORY_ROLLUP` fails case 4.
+  11. All children done, an approver's `ship`, and one child with a `reopened` event after the comment (closed again since): no close, and the comment says `review verdict: pending`. With the event before the comment, the wave closes.
+  12. The same wave where one child's events read throws: no write, exit 0, the error logged.
+  13. The closing comment contains the `html_url` of the verdict comment that won, with two approver verdicts present.
+  14. A verdict of `fix`: no `/events` route is read. A child from another repo: its events are not read and the wave does not close.
+- **Revert proof:** skipping the fail-closed branch fails case 1; ignoring `FACTORY_ROLLUP` fails case 4; passing `reopened_at: null` without reading events fails case 11; swallowing the events error fails case 12.
 - **Commands (PowerShell, each prefixed `Set-Location C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\fit-16;`):**
   1. `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/rollup-run.test.mjs factory/tests/cimmeria/rollup.test.mjs`
   2. `npm run test:factory`

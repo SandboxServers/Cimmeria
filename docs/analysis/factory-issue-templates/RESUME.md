@@ -1,6 +1,6 @@
 # Resume: factory-issue-templates
 
-**State (2026-12-21):** wave 1 merged in #2400, slicing in #2407. Wave 2 (IT-07..IT-12, IT-22) ships as one PR from `fit-wave2`. Wave 3 waits on that merge. Live: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1`.
+**State (2026-12-21):** wave 1 (#2400), slicing (#2407) and wave 2 (#2412) are merged. Wave 3 is in progress in `fit-wave3` (from `origin/main` ff6518800). Live: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1`; incomplete strict forms are now refused.
 
 **Ownership (2026-12-21):** the template-campaign orchestrator session owns waves 2 and 3 (IT-07..IT-17). W5-04 belongs to the factory-wiring session (`handoff-next-session`); this session does not dispatch it.
 
@@ -9,12 +9,11 @@
 - [work-packets.md](work-packets.md): dispatch rules, common rules. [work-packets-wave3.md](work-packets-wave3.md): wave 3. [contract.md](contract.md): C1-C6.
 
 **Next action (orchestrator):**
-1. After the wave-2 PR merges: retire `fit-07`, `fit-08`, `fit-09`, `fit-10a`, `fit-10b`, `fit-11`, `fit-12` (`rm-worktree.ps1 --merged-into <PR>`) and delete the local branch `fit-main-snapshot`.
-2. D-IT20 is (b): the owner or an approver re-applies `factory:opt-in` on #2402.
-3. Wave 3 from a fresh `fit-wave3`. `mk-worktree` only branches from `origin/main`; stack packets by merging the wave branch into them.
-4. IT-14a and IT-14b need `factory/cimmeria/admin.mjs` from W5-04 on `origin/main`; check before starting them.
+1. IT-13a passed review; IT-15 is in ruling 1 (D1 and O1, ruled 2026-12-21). Then IT-23 (`sections.mjs` heading parser, from the tip once IT-15 is merged), IT-13b, IT-16, IT-17.
+2. IT-14a and IT-14b are **BlockedDependency**: `factory/cimmeria/admin.mjs` (W5-04) is not on `origin/main`. Ship wave 3 without them if W5-04 has not merged when the other packets are done; they then ship as a follow-up PR.
+3. Retire `fit-10b` once its memory note is committed in `fit-wave3`; the local branch `fit-main-snapshot` is left over (`ops` cannot delete it).
 
-**Merge order into wave3:** IT-13a, IT-14a, IT-15, IT-13b, IT-16, IT-14b, IT-17.
+**Merge order into wave3:** IT-13a, IT-15, IT-23, IT-13b, IT-16, IT-17 (IT-14a after IT-13a and IT-14b after IT-16 if W5-04 lands in time).
 
 **Hard rules:**
 - Cut every branch from `origin/main`; the main checkout is stale for `factory/`.
@@ -25,6 +24,8 @@
 - Docs under `docs/` are CRLF. `factory/**` and workflows are LF.
 
 **Open decisions:** none in this campaign.
+
+**Waiting on the owner:** re-apply `factory:opt-in` on #2402 (D-IT20).
 
 **Seen, not ours:** the #2402 triage run died in `effects / apply` on a GitHub 503 with no retry of the read.
 
