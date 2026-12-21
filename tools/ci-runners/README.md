@@ -186,6 +186,10 @@ Repository variables (Settings, Secrets and variables, Actions, Variables):
 
 Since 2026-10-11 the pool's load is shaped by `main`'s merge queue ([pre-pr-checks.md § Merge queue](../../docs/agents/pre-pr-checks.md#merge-queue)): a PR push runs `fmt`, `clippy` and the quick jobs only; `build-and-test` and the independent Python `contracts` job run in the merge queue (`merge_group`), nightly at 09:23 UTC, and on PRs labelled `full-ci`; coverage runs nightly from `coverage.yml`; and `pr-container` runs on PRs only for container files and otherwise on `main` after a merge, coalesced to the newest commit. Before that, in the two weeks to 2026-10-11, the pool's p90 queue wait was 19–23 minutes against a 7-minute build + nextest, branches averaged about ten CI runs each, and `pr-container` used more runner time than the gating job.
 
+## Dependabot PRs
+
+`dependabot-hakari.yml` runs on Dependabot cargo PRs in two jobs, so the job that runs cargo has no write token. `diff` is read-only: it runs `cargo hakari generate` and `cargo hakari manage-deps --yes` and uploads the patch. `push` holds `contents: write` and `actions: write` but runs no dependency code: it checks the patch with `hakari_patch.py` (manifests, `Cargo.lock` and the workspace-hack only), applies it and pushes the regen commit. A push made with `GITHUB_TOKEN` starts no workflow, so `push` then dispatches `test.yml` on the branch. The dispatched run uses the same `runs-on` rule as any non-PR run: hosted today (`CI_LINUX_RUNNER=hosted`, D-CI2). If that variable ever changes, the dispatched run would need the hosted rule. After this commit Dependabot stops rebasing the PR, and `ship.py` rebases it instead.
+
 ## Security
 
 **A job on these runners can get root on the node.** Each runner's dind daemon runs
