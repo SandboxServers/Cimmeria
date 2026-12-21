@@ -1,0 +1,162 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 540" width="1120" height="540" role="img" aria-label="HenType to Cimmeria Architecture and AI Agent Verification Loop">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#131924"/>
+    </linearGradient>
+    <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#34d399"/>
+    </marker>
+    <marker id="arrow-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#f87171"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1120" height="540" rx="14" fill="url(#bg)" stroke="#243044" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="42" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" fill="#f1f5f9">
+    HenType → Cimmeria: Verified Kernel Pipeline &amp; AI-Agent Guardrails
+  </text>
+  <text x="36" y="64" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="13" fill="#94a3b8">
+    Formal Z3 proofs across 100% of integer inputs emit clean, zero-dependency Rust checked straight into Cimmeria crates.
+  </text>
+
+  <!-- Stage 1: .ht Source -->
+  <g transform="translate(36, 94)">
+    <rect width="236" height="234" rx="10" fill="#161f2e" stroke="#38bdf8" stroke-width="1.5"/>
+    <rect width="236" height="32" rx="10" fill="#1e2d45"/>
+    <rect y="20" width="236" height="12" fill="#1e2d45"/>
+    <text x="14" y="21" font-family="Consolas, ui-monospace, monospace" font-size="12" font-weight="700" fill="#38bdf8">1. VERIFIED SPEC (.ht)</text>
+
+    <text x="14" y="54" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#e2e8f0">19 Kernel Specs</text>
+    <text x="14" y="72" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">Pure math, invariants &amp; state rules</text>
+
+    <rect x="12" y="88" width="212" height="104" rx="6" fill="#0d131d" stroke="#243044"/>
+    <text x="19" y="106" font-family="Consolas, ui-monospace, monospace" font-size="9.8" fill="#7dd3fc">expose character StatBounds {</text>
+    <text x="19" y="121" font-family="Consolas, ui-monospace, monospace" font-size="9.8" fill="#cbd5e1">  min: i32, cur: i32, max: i32</text>
+    <text x="19" y="136" font-family="Consolas, ui-monospace, monospace" font-size="9.8" fill="#a7f3d0">} invariant min &lt;= cur &amp;&amp; cur &lt;= max</text>
+    <text x="19" y="156" font-family="Consolas, ui-monospace, monospace" font-size="9.8" fill="#7dd3fc">expose vanilla scene set_max(...)</text>
+    <text x="19" y="171" font-family="Consolas, ui-monospace, monospace" font-size="9.8" fill="#fde68a">  creampie s.min &lt;= s.cur &amp;&amp; ...</text>
+    <text x="19" y="185" font-family="Consolas, ui-monospace, monospace" font-size="9.8" fill="#94a3b8">  // overflow &amp; clamp proven safe</text>
+
+    <text x="14" y="215" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#64748b">Human or Claude authors contracts</text>
+  </g>
+
+  <!-- Arrow 1 -> 2 -->
+  <line x1="272" y1="210" x2="314" y2="210" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow-cyan)"/>
+
+  <!-- Stage 2: Compiler + Z3 + Lockfile -->
+  <g transform="translate(320, 94)">
+    <rect width="268" height="234" rx="10" fill="#161f2e" stroke="#a78bfa" stroke-width="1.5"/>
+    <rect width="268" height="32" rx="10" fill="#251f3d"/>
+    <rect y="20" width="268" height="12" fill="#251f3d"/>
+    <text x="14" y="21" font-family="Consolas, ui-monospace, monospace" font-size="12" font-weight="700" fill="#c4b5fd">2. HENTYPE + Z3 PROVER</text>
+
+    <!-- Sub-box A: Z3 -->
+    <rect x="14" y="46" width="240" height="78" rx="6" fill="#0d131d" stroke="#312e59"/>
+    <text x="24" y="65" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">Z3 SMT Exhaustive Proof</text>
+    <text x="24" y="83" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#94a3b8">• Proves all i32 / u32 / u64 inputs</text>
+    <text x="24" y="99" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#94a3b8">• Checks overflow, div-by-0, clamp, loops</text>
+    <text x="24" y="115" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#c4b5fd">2,776 Z3 checks · 9.4s total (no Cargo)</text>
+
+    <!-- Sub-box B: Lockfile -->
+    <rect x="14" y="136" width="240" height="84" rx="6" fill="#0d131d" stroke="#4c3515"/>
+    <text x="24" y="155" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700" fill="#fcd34d">Anti-Cheat Lockfile (.ht.lock)</text>
+    <text x="24" y="173" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#94a3b8">• Hashes every signature &amp; postcondition</text>
+    <text x="24" y="189" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#94a3b8">• Blocks silent weakening (ContractChanged)</text>
+    <text x="24" y="205" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#94a3b8">• Forbids raw / headcanon under --strict-all</text>
+  </g>
+
+  <!-- Arrow 2 -> 3 -->
+  <line x1="588" y1="210" x2="630" y2="210" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+  <!-- Stage 3: Generated Neutral Rust -->
+  <g transform="translate(636, 94)">
+    <rect width="218" height="234" rx="10" fill="#161f2e" stroke="#34d399" stroke-width="1.5"/>
+    <rect width="218" height="32" rx="10" fill="#14332a"/>
+    <rect y="20" width="218" height="12" fill="#14332a"/>
+    <text x="14" y="21" font-family="Consolas, ui-monospace, monospace" font-size="12" font-weight="700" fill="#34d399">3. NEUTRAL RUST (.rs)</text>
+
+    <text x="14" y="56" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" font-weight="600" fill="#e2e8f0">Zero Lock-In Output</text>
+    <text x="14" y="78" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">✓ Zero runtime dependencies</text>
+    <text x="14" y="98" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">✓ Zero meme strings or names</text>
+    <text x="14" y="118" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">✓ rustfmt --edition 2021</text>
+    <text x="14" y="138" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">✓ clippy -D warnings clean</text>
+    <text x="14" y="158" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">✓ Private fields + try_new()</text>
+    <text x="14" y="178" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#94a3b8">✓ Auto-emitted smoke tests</text>
+
+    <rect x="14" y="192" width="190" height="28" rx="5" fill="#0d131d" stroke="#1e4638"/>
+    <text x="109" y="210" text-anchor="middle" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#6ee7b7">linguist-generated=true</text>
+  </g>
+
+  <!-- Arrow 3 -> 4 -->
+  <line x1="854" y1="210" x2="892" y2="210" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+  <!-- Stage 4: Cimmeria Workspace -->
+  <g transform="translate(898, 94)">
+    <rect width="186" height="234" rx="10" fill="#161f2e" stroke="#60a5fa" stroke-width="1.5"/>
+    <rect width="186" height="32" rx="10" fill="#172845"/>
+    <rect y="20" width="186" height="12" fill="#172845"/>
+    <text x="14" y="21" font-family="Consolas, ui-monospace, monospace" font-size="12" font-weight="700" fill="#93c5fd">4. CIMMERIA SERVER</text>
+
+    <text x="14" y="54" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="600" fill="#e2e8f0">10 Verified Crates</text>
+    <text x="14" y="74" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#94a3b8">entity · cell-combat</text>
+    <text x="14" y="90" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#94a3b8">mercury · base-methods</text>
+    <text x="14" y="106" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#94a3b8">game · base-crafting</text>
+    <text x="14" y="122" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#94a3b8">cell-world · wire</text>
+    <text x="14" y="138" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#94a3b8">base-session</text>
+    <text x="14" y="154" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#94a3b8">cell-interactions</text>
+
+    <rect x="14" y="168" width="158" height="52" rx="6" fill="#0d131d" stroke="#1e3a5f"/>
+    <text x="93" y="187" text-anchor="middle" font-family="Consolas, ui-monospace, monospace" font-size="11" font-weight="700" fill="#60a5fa">cimmeria-server</text>
+    <text x="93" y="203" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" fill="#34d399">4,655 nextest passing</text>
+    <text x="93" y="216" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="10" fill="#94a3b8">0% runtime overhead</text>
+  </g>
+
+  <!-- Bottom Band: Claude / AI Agent 0.6s Self-Healing Feedback Loop -->
+  <g transform="translate(36, 366)">
+    <rect width="1048" height="142" rx="10" fill="#17141f" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="6,4"/>
+    <text x="20" y="26" font-family="Consolas, ui-monospace, monospace" font-size="12" font-weight="700" fill="#fbbf24">
+      AI-ASSISTED DEV LOOP (CLAUDE / CODEX / AGENTS) — 0.6s COUNTEREXAMPLE FEEDBACK BEFORE RUST CI
+    </text>
+
+    <!-- Box 1 -->
+    <rect x="20" y="42" width="290" height="82" rx="7" fill="#0d131d" stroke="#7f1d1d"/>
+    <text x="32" y="61" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700" fill="#fca5a5">Proof Failure or Weakened Contract</text>
+    <text x="32" y="79" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#cbd5e1">OverflowRisk [E201] in change_stat</text>
+    <text x="32" y="95" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#fca5a5">cex: cur=1073730027, delta=1073753621</text>
+    <text x="32" y="111" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#fcd34d">ContractChanged [E208] · RawForbidden</text>
+
+    <line x1="310" y1="83" x2="352" y2="83" stroke="#f59e0b" stroke-width="2" marker-end="url(#arrow-amber)"/>
+
+    <!-- Box 2 -->
+    <rect x="358" y="42" width="318" height="82" rx="7" fill="#0d131d" stroke="#78350f"/>
+    <text x="370" y="61" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700" fill="#fde68a">Structured --agent-json (schema v1.1)</text>
+    <text x="370" y="79" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#cbd5e1">• Exact line/col span + failing clause</text>
+    <text x="370" y="95" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#cbd5e1">• Verified Z3 counterexample inputs</text>
+    <text x="370" y="111" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#cbd5e1">• safe_hint (never suggests headcanon/raw)</text>
+
+    <line x1="676" y1="83" x2="718" y2="83" stroke="#34d399" stroke-width="2" marker-end="url(#arrow-green)"/>
+
+    <!-- Box 3 -->
+    <rect x="724" y="42" width="304" height="82" rx="7" fill="#0d131d" stroke="#065f46"/>
+    <text x="736" y="61" font-family="Segoe UI, system-ui, sans-serif" font-size="12" font-weight="700" fill="#6ee7b7">Agent Fixes Root Cause Immediately</text>
+    <text x="736" y="79" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#cbd5e1">• Fixes math in 0.6s instead of failing 11–18m</text>
+    <text x="736" y="95" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#cbd5e1">  later in GitHub's merge queue</text>
+    <text x="736" y="111" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#6ee7b7">• Human reviews .ht contract, not 500 lines of .rs</text>
+  </g>
+
+  <!-- Vertical connectors between top pipeline and bottom feedback loop -->
+  <path d="M 454 328 L 454 358" stroke="#f87171" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrow-red)"/>
+  <text x="464" y="349" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#fca5a5">exit 2 (0.6s)</text>
+  <path d="M 154 366 L 154 334" stroke="#34d399" stroke-width="2" stroke-dasharray="4,3" marker-end="url(#arrow-green)"/>
+  <text x="164" y="352" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#6ee7b7">re-verify</text>
+</svg>

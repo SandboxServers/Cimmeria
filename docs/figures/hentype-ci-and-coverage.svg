@@ -1,0 +1,197 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 600" width="1120" height="600" role="img" aria-label="Cimmeria Verified Kernel Coverage and 30-Day CI Performance Comparison">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0d1117"/>
+      <stop offset="100%" stop-color="#131924"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas -->
+  <rect width="1120" height="600" rx="14" fill="url(#bg2)" stroke="#243044" stroke-width="1.5"/>
+
+  <!-- Header -->
+  <text x="36" y="42" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="21" font-weight="700" fill="#f1f5f9">
+    Cimmeria × HenType: Proof Coverage &amp; 30-Day CI Performance Baseline
+  </text>
+  <text x="36" y="64" font-family="Segoe UI, system-ui, -apple-system, sans-serif" font-size="13" fill="#94a3b8">
+    Measured on branch feat/hentype-verified-kernels (Waves 1–6) and 723 GitHub CI runs (2026-11-21 → 2026-12-21).
+  </text>
+
+  <!-- KPI Strip (5 cards) -->
+  <g transform="translate(36, 84)">
+    <rect width="198" height="72" rx="8" fill="#161f2e" stroke="#243044"/>
+    <text x="14" y="23" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#94a3b8">VERIFIED KERNELS</text>
+    <text x="14" y="48" font-family="Consolas, ui-monospace, monospace" font-size="22" font-weight="700" fill="#38bdf8">19 / 10 crates</text>
+    <text x="14" y="63" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" fill="#64748b">112 verified scenes · 0 raw</text>
+
+    <rect x="212" width="198" height="72" rx="8" fill="#161f2e" stroke="#243044"/>
+    <text x="226" y="23" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#94a3b8">Z3 SMT PROOFS</text>
+    <text x="226" y="48" font-family="Consolas, ui-monospace, monospace" font-size="22" font-weight="700" fill="#c4b5fd">2,776</text>
+    <text x="226" y="63" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" fill="#64748b">0 drift · 0 headcanons</text>
+
+    <rect x="424" width="198" height="72" rx="8" fill="#161f2e" stroke="#243044"/>
+    <text x="438" y="23" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#94a3b8">ZERO-CARGO GATE</text>
+    <text x="438" y="48" font-family="Consolas, ui-monospace, monospace" font-size="22" font-weight="700" fill="#34d399">9.4 s</text>
+    <text x="438" y="63" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" fill="#64748b">21.8 s with full .rs drift check</text>
+
+    <rect x="636" width="198" height="72" rx="8" fill="#161f2e" stroke="#243044"/>
+    <text x="650" y="23" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#94a3b8">RUST TESTS PASSING</text>
+    <text x="650" y="48" font-family="Consolas, ui-monospace, monospace" font-size="22" font-weight="700" fill="#60a5fa">4,655</text>
+    <text x="650" y="63" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" fill="#64748b">clippy -D warnings · server builds</text>
+
+    <rect x="848" width="200" height="72" rx="8" fill="#161f2e" stroke="#7f1d1d"/>
+    <text x="862" y="23" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" font-weight="600" fill="#fca5a5">GITHUB MQ FAIL RATE</text>
+    <text x="862" y="48" font-family="Consolas, ui-monospace, monospace" font-size="22" font-weight="700" fill="#f87171">18.1%</text>
+    <text x="862" y="63" font-family="Segoe UI, system-ui, sans-serif" font-size="10.5" fill="#94a3b8">36/199 failed · W4 hit 27.3%</text>
+  </g>
+
+  <!-- Left Panel: Feedback-Loop Latency -->
+  <g transform="translate(36, 174)">
+    <rect width="530" height="390" rx="10" fill="#161f2e" stroke="#243044"/>
+    <text x="18" y="28" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#f1f5f9">
+      Feedback Latency: HenType Gate vs. Local vs. GitHub CI
+    </text>
+    <text x="18" y="46" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#94a3b8">
+      Wall-clock seconds (linear, max 1,553 s). HenType gate is ~71× faster than warm MQ.
+    </text>
+
+    <!-- Bar rows (track width = 225px, x=195..420, label x=18, value x=512 right-aligned) -->
+    <!-- Row 1: 9.4s -->
+    <text x="18" y="84" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#e2e8f0">HenType check-only (19)</text>
+    <rect x="195" y="71" width="225" height="17" rx="4" fill="#0d131d"/>
+    <rect x="195" y="71" width="4" height="17" rx="3" fill="#34d399"/>
+    <text x="512" y="84" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="11" fill="#6ee7b7">9.4 s</text>
+
+    <!-- Row 2: 21.8s -->
+    <text x="18" y="114" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#e2e8f0">HenType check + drift</text>
+    <rect x="195" y="101" width="225" height="17" rx="4" fill="#0d131d"/>
+    <rect x="195" y="101" width="6" height="17" rx="3" fill="#34d399" opacity="0.8"/>
+    <text x="512" y="114" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="11" fill="#6ee7b7">21.8 s</text>
+
+    <!-- Row 3: 125.5s -->
+    <text x="18" y="144" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#e2e8f0">Local 5900X scoped gate</text>
+    <rect x="195" y="131" width="225" height="17" rx="4" fill="#0d131d"/>
+    <rect x="195" y="131" width="18" height="17" rx="4" fill="#a78bfa"/>
+    <text x="512" y="144" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="11" fill="#cbd5e1">125.5 s (2.1m)</text>
+
+    <!-- Row 4: 182s -->
+    <text x="18" y="174" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#e2e8f0">CI PR Quick p50 (no tests)</text>
+    <rect x="195" y="161" width="225" height="17" rx="4" fill="#0d131d"/>
+    <rect x="195" y="161" width="26" height="17" rx="4" fill="#38bdf8"/>
+    <text x="512" y="174" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="11" fill="#cbd5e1">182 s (3.0m)</text>
+
+    <!-- Row 5: 338s -->
+    <text x="18" y="204" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#e2e8f0">CI PR Quick p90</text>
+    <rect x="195" y="191" width="225" height="17" rx="4" fill="#0d131d"/>
+    <rect x="195" y="191" width="49" height="17" rx="4" fill="#38bdf8" opacity="0.72"/>
+    <text x="512" y="204" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="11" fill="#cbd5e1">338 s (5.6m)</text>
+
+    <!-- Row 6: 665s -->
+    <text x="18" y="234" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#e2e8f0">CI Merge Queue warm p50</text>
+    <rect x="195" y="221" width="225" height="17" rx="4" fill="#0d131d"/>
+    <rect x="195" y="221" width="96" height="17" rx="4" fill="#f59e0b"/>
+    <text x="512" y="234" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="11" fill="#fde68a">665 s (11.1m)</text>
+
+    <!-- Row 7: 1104s -->
+    <text x="18" y="264" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#e2e8f0">CI Merge Queue 30d p50</text>
+    <rect x="195" y="251" width="225" height="17" rx="4" fill="#0d131d"/>
+    <rect x="195" y="251" width="160" height="17" rx="4" fill="#fb923c"/>
+    <text x="512" y="264" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="11" fill="#fed7aa">1,104 s (18.4m)</text>
+
+    <!-- Row 8: 1553s -->
+    <text x="18" y="294" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" fill="#e2e8f0">CI Merge Queue 30d p90</text>
+    <rect x="195" y="281" width="225" height="17" rx="4" fill="#0d131d"/>
+    <rect x="195" y="281" width="225" height="17" rx="4" fill="#f87171"/>
+    <text x="512" y="294" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="11" fill="#fca5a5">1,553 s (25.9m)</text>
+
+    <!-- Callout box at bottom of left panel -->
+    <rect x="18" y="316" width="494" height="58" rx="6" fill="#0d131d" stroke="#334155"/>
+    <text x="30" y="335" font-family="Segoe UI, system-ui, sans-serif" font-size="11.5" font-weight="700" fill="#fde68a">
+      Biggest CI Findings (30-Day Audit):
+    </text>
+    <text x="30" y="352" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#cbd5e1">
+      1. 18.1% of full MQ runs fail 10–15m in (PR push has no test/proof gate).
+    </text>
+    <text x="30" y="367" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#cbd5e1">
+      2. Repo cache is 10.59 GB vs 10 GB cap → 53 cold builds (+5.3m each).
+    </text>
+  </g>
+
+  <!-- Right Panel: Z3 Proofs Across All 10 Cimmeria Crates -->
+  <g transform="translate(584, 174)">
+    <rect width="500" height="390" rx="10" fill="#161f2e" stroke="#243044"/>
+    <text x="18" y="28" font-family="Segoe UI, system-ui, sans-serif" font-size="14" font-weight="700" fill="#f1f5f9">
+      Verified Proof Coverage by Cimmeria Crate (2,776 Z3 Checks)
+    </text>
+    <text x="18" y="46" font-family="Segoe UI, system-ui, sans-serif" font-size="11" fill="#94a3b8">
+      Sorted by Z3 proof obligations; every crate compiles with clippy -D warnings.
+    </text>
+
+    <!-- Track width = 215px (max = 616 for mercury), x=165..380, right text at x=484 -->
+    <!-- 1. mercury: 616 (3 kernels: rto, rx_order, tx_ack) -->
+    <text x="18" y="81" font-family="Consolas, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">cimmeria-mercury</text>
+    <rect x="165" y="69" width="215" height="15" rx="3" fill="#0d131d"/>
+    <rect x="165" y="69" width="215" height="15" rx="3" fill="#38bdf8"/>
+    <text x="484" y="81" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#cbd5e1">616 (3 kernels)</text>
+
+    <!-- 2. base-methods: 571 (3 kernels: black_market, trade_swap, vendor) -->
+    <text x="18" y="108" font-family="Consolas, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">base-methods</text>
+    <rect x="165" y="96" width="215" height="15" rx="3" fill="#0d131d"/>
+    <rect x="165" y="96" width="199" height="15" rx="3" fill="#38bdf8" opacity="0.9"/>
+    <text x="484" y="108" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#cbd5e1">571 (3 kernels)</text>
+
+    <!-- 3. entity: 394 (6 kernels: stat, stat_buff, absorb_pool, trade_wire, inventory, bandolier) -->
+    <text x="18" y="135" font-family="Consolas, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">cimmeria-entity</text>
+    <rect x="165" y="123" width="215" height="15" rx="3" fill="#0d131d"/>
+    <rect x="165" y="123" width="138" height="15" rx="3" fill="#818cf8"/>
+    <text x="484" y="135" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#cbd5e1">394 (6 kernels)</text>
+
+    <!-- 4. cell-world: 249 (1 kernel: faction) -->
+    <text x="18" y="162" font-family="Consolas, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">cell-world</text>
+    <rect x="165" y="150" width="215" height="15" rx="3" fill="#0d131d"/>
+    <rect x="165" y="150" width="87" height="15" rx="3" fill="#a78bfa"/>
+    <text x="484" y="162" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#cbd5e1">249 (1 kernel) </text>
+
+    <!-- 5. game: 233 (1 kernel: progression) -->
+    <text x="18" y="189" font-family="Consolas, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">cimmeria-game</text>
+    <rect x="165" y="177" width="215" height="15" rx="3" fill="#0d131d"/>
+    <rect x="165" y="177" width="81" height="15" rx="3" fill="#a78bfa" opacity="0.88"/>
+    <text x="484" y="189" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#cbd5e1">233 (1 kernel) </text>
+
+    <!-- 6. cell-interactions: 197 (1 kernel: trade_state) -->
+    <text x="18" y="216" font-family="Consolas, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">cell-interactions</text>
+    <rect x="165" y="204" width="215" height="15" rx="3" fill="#0d131d"/>
+    <rect x="165" y="204" width="69" height="15" rx="3" fill="#34d399"/>
+    <text x="484" y="216" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#cbd5e1">197 (1 kernel) </text>
+
+    <!-- 7. wire: 186 (1 kernel: wire_kernel) -->
+    <text x="18" y="243" font-family="Consolas, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">cimmeria-wire</text>
+    <rect x="165" y="231" width="215" height="15" rx="3" fill="#0d131d"/>
+    <rect x="165" y="231" width="65" height="15" rx="3" fill="#34d399" opacity="0.9"/>
+    <text x="484" y="243" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#cbd5e1">186 (1 kernel) </text>
+
+    <!-- 8. base-crafting: 147 (1 kernel: crafting) -->
+    <text x="18" y="270" font-family="Consolas, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">base-crafting</text>
+    <rect x="165" y="258" width="215" height="15" rx="3" fill="#0d131d"/>
+    <rect x="165" y="258" width="51" height="15" rx="3" fill="#34d399" opacity="0.8"/>
+    <text x="484" y="270" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#cbd5e1">147 (1 kernel) </text>
+
+    <!-- 9. base-session: 137 (1 kernel: rate_limit) -->
+    <text x="18" y="297" font-family="Consolas, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">base-session</text>
+    <rect x="165" y="285" width="215" height="15" rx="3" fill="#0d131d"/>
+    <rect x="165" y="285" width="48" height="15" rx="3" fill="#34d399" opacity="0.72"/>
+    <text x="484" y="297" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#cbd5e1">137 (1 kernel) </text>
+
+    <!-- 10. cell-combat: 46 (1 kernel: absorb) -->
+    <text x="18" y="324" font-family="Consolas, ui-monospace, monospace" font-size="11.5" fill="#e2e8f0">cell-combat</text>
+    <rect x="165" y="312" width="215" height="15" rx="3" fill="#0d131d"/>
+    <rect x="165" y="312" width="16" height="15" rx="3" fill="#60a5fa"/>
+    <text x="484" y="324" text-anchor="end" font-family="Consolas, ui-monospace, monospace" font-size="10.5" fill="#cbd5e1">46  (1 kernel) </text>
+
+    <!-- Bottom summary box -->
+    <rect x="18" y="344" width="464" height="30" rx="6" fill="#0d131d" stroke="#1e4638"/>
+    <text x="250" y="363" text-anchor="middle" font-family="Consolas, ui-monospace, monospace" font-size="11" fill="#6ee7b7">
+      Total: 19 kernels · 112 scenes · 2,776 Z3 checks · 0 drift
+    </text>
+  </g>
+</svg>
