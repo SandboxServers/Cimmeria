@@ -16,6 +16,7 @@
 //! - [`cover_damage`]: cover as a per-node damage reduction (NA32, D-NA15a).
 
 mod absorb;
+mod absorb_kernel;
 mod cover_damage;
 mod pipeline;
 mod qr;

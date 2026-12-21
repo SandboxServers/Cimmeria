@@ -425,3 +425,55 @@ fn scale_for_level_0_treated_as_1() {
     assert_eq!(list.get(HEALTH).unwrap().max, 760);
     assert_eq!(list.get(FOCUS).unwrap().max, 1570);
 }
+
+#[test]
+fn stat_change_saturates_without_i32_overflow() {
+    // Regression guard: previously `self.cur + delta` and `self.cur - old` overflowed i32.
+    let mut high = Stat::new(0, i32::MAX - 5, i32::MAX, 0, i32::MAX - 5, i32::MAX);
+    assert_eq!(high.change(100), 5);
+    assert_eq!(high.cur, i32::MAX);
+
+    let mut wide = Stat::new(i32::MIN, i32::MIN, i32::MAX, i32::MIN, i32::MIN, i32::MAX);
+    assert_eq!(wide.change(i32::MAX), i32::MAX);
+    assert_eq!(wide.cur, -1);
+    assert_eq!(wide.change(i32::MAX), i32::MAX);
+    assert_eq!(wide.cur, i32::MAX - 1);
+}
+
+#[test]
+fn stat_methods_recover_if_bounds_were_inverted() {
+    // Regression guard: direct field mutation or unchecked Stat::new with min > max
+    // must not panic inside `clamp(self.min, self.max)`.
+    let mut broken = Stat::new(100, 50, 10, 100, 50, 10);
+    assert_eq!(broken.set_current(40), 10);
+    assert!(broken.min <= broken.cur && broken.cur <= broken.max);
+}
+
+#[test]
+fn scale_for_level_saturates_at_extreme_levels() {
+    // Regression guard: previously `level as i32` wrapped negative for level > i32::MAX
+    // and `per_level * (level - 1)` overflowed i32.
+    let mut list = StatList::new();
+    let arch = ArchetypeStatValues {
+        coordination: 5,
+        engagement: 4,
+        fortitude: 3,
+        morale: 4,
+        perception: 3,
+        intelligence: 2,
+        health: 760,
+        focus: 1570,
+        health_per_level: 10,
+        focus_per_level: 70,
+    };
+    list.apply_archetype(&arch);
+    list.scale_for_level(u32::MAX, &arch);
+    let health = list.get(HEALTH).unwrap();
+    let focus = list.get(FOCUS).unwrap();
+    assert_eq!(health.max, i32::MAX);
+    assert_eq!(health.cur, i32::MAX);
+    assert!(health.min <= health.cur && health.cur <= health.max);
+    assert_eq!(focus.max, i32::MAX);
+    assert_eq!(focus.cur, i32::MAX);
+    assert!(focus.min <= focus.cur && focus.cur <= focus.max);
+}

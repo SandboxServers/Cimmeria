@@ -5,7 +5,7 @@
 //! for fire, reload, slot swap, and ammo-change; the shadow scalars that
 //! used to live on `CellEntity` were removed in Stage C.
 
-use super::CellEntity;
+use super::{bandolier_kernel, CellEntity};
 
 impl CellEntity {
     /// Read the active slot's current ammo, or 0 if no item equipped.
@@ -35,11 +35,12 @@ impl CellEntity {
     /// Marks the slot dirty in `bandolier_ammo_dirty` for batched persistence.
     pub fn set_slot_ammo(&mut self, slot_id: i32, current: i32) -> Option<i32> {
         let item = self.bandolier_items.get_mut(&slot_id)?;
-        item.current_ammo = current.clamp(0, item.clip_size);
+        item.current_ammo = bandolier_kernel::clamp_ammo(current, item.clip_size);
         let clamped = item.current_ammo;
-        let stat_id = crate::stats::AMMO_SLOT_1 + slot_id;
-        if let Some(stat) = self.stats.get_mut(stat_id) {
-            stat.set_current(clamped);
+        if let Some(stat_id) = bandolier_kernel::ammo_stat_id(crate::stats::AMMO_SLOT_1, slot_id) {
+            if let Some(stat) = self.stats.get_mut(stat_id) {
+                stat.set_current(clamped);
+            }
         }
         self.bandolier_ammo_dirty.insert(slot_id);
         Some(clamped)

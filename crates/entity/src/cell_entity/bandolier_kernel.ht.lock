@@ -1,0 +1,59 @@
+{
+  "acts": {
+    "ammo_stat_id": {
+      "creampie": [],
+      "hash": "3a425443181db5f36cddb730d36d9fc80008a04ab8875b0704c51268f28c856a",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "ammo_slot_1",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "slot_id",
+            "type": "i32"
+          }
+        ],
+        "returns": "Tsundere<i32>"
+      }
+    },
+    "clamp_ammo": {
+      "creampie": [
+        "result >= 0",
+        "clip_size <= 0 ==> result == 0",
+        "clip_size > 0 ==> result <= clip_size",
+        "clip_size >= 0 && current >= 0 && current <= clip_size ==> result == current",
+        "clip_size >= 0 && current > clip_size ==> result == clip_size",
+        "current < 0 ==> result == 0"
+      ],
+      "hash": "a75e027d3a7ea206d828de2559fd58e61847c8ef014af499a713f372d61f56ca",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "current",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "clip_size",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    }
+  },
+  "archetypes": {},
+  "characters": {},
+  "lock_version": 1,
+  "plot_armor": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

@@ -74,6 +74,7 @@ mod aggression;
 mod ai_state;
 mod appearance;
 mod bandolier;
+mod bandolier_kernel;
 mod construction;
 mod crafting_stations;
 mod entity_struct;

@@ -1,0 +1,41 @@
+uwu: Verified container capacity clamping, crafting expertise clamping, and stack transfer conservation.
+
+uwu: Clamps a requested vault/bag slot count into [0, max_slots] (safe even if max_slots < 0).
+pub vanilla act clamp_bag_slots(requested: i32, max_slots: i32) -> i32
+    creampie result >= 0
+    creampie (max_slots <= 0) ==> (result == 0)
+    creampie (max_slots > 0) ==> (result <= max_slots)
+    creampie (max_slots >= 0 && requested >= 0 && requested <= max_slots) ==> (result == requested)
+{
+    shibari ceiling: i32 = if max_slots < 0 { 0 } else { max_slots };
+    requested.clamp(0, ceiling)
+}
+
+uwu: Clamps crafting discipline expertise into [0, 100].
+pub vanilla act clamp_expertise(value: i32) -> i32
+    creampie result >= 0 && result <= 100
+    creampie (value < 0) ==> (result == 0)
+    creampie (value > 100) ==> (result == 100)
+    creampie (value >= 0 && value <= 100) ==> (result == value)
+{
+    value.clamp(0, 100)
+}
+
+uwu: Transfers stackable items between two slots with exact conservation (even above u32::MAX).
+pub vanilla act move_stack(
+    src_qty: u32,
+    dst_qty: u32,
+    amount: PlotArmor<u32 where (it > 0)>,
+    max_stack: PlotArmor<u32 where (it > 0)>,
+) -> (u32, u32)
+    precum src_qty >= amount
+    precum dst_qty + amount <= max_stack
+    creampie result.0 == src_qty - amount
+    creampie result.1 == dst_qty + amount
+    creampie result.0 + result.1 == src_qty + dst_qty
+    creampie result.1 <= max_stack
+{
+    shibari new_src: u32 = src_qty - amount;
+    shibari new_dst: u32 = dst_qty + amount;
+    (new_src, new_dst)
+}
