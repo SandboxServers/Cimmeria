@@ -206,7 +206,7 @@ function formSubject(form) {
     form: form.form,
     mode: form.mode,
     kind: form.kind,
-    systems: form.fields.systems ?? [],
+    systems: [...new Set(form.fields.systems ?? [])],
     lab: form.fields.lab ?? 'none',
     host: form.fields.host ?? null,
     partOf: form.fields['part-of'] ?? null,

@@ -202,11 +202,13 @@ function checkDropdown(field, text, map) {
 /** Split a comma list. A piece run is re-joined when it spells one option, so `Social (guild, mail, chat, trade)` stays whole. */
 function splitList(text, options) {
   const pieces = text.split(/,\s*/).map((piece) => piece.trim());
+  // No option spans more pieces than the longest option, so the window is bounded by it.
+  const width = Math.max(1, ...options.map((option) => option.split(/,\s*/).length));
   const parts = [];
   let i = 0;
   while (i < pieces.length) {
     let end = i + 1;
-    for (let j = pieces.length; j > i + 1; j--) {
+    for (let j = Math.min(pieces.length, i + width); j > i + 1; j--) {
       if (matchOption(pieces.slice(i, j).join(', '), options) !== undefined) {
         end = j;
         break;

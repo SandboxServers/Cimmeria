@@ -21,12 +21,12 @@ const PACKET = {
   'Work kind': 'chore',
   Description: 'Refuse incomplete issue forms at admission. MARKER-7f3a',
   'Game systems impacted': 'Factory, CI and tooling',
-  'Evidence and sources': 'Contract C3 in the campaign folder.',
+  'Evidence and sources': 'Contract C3 in the campaign folder. MARKER-ev-41c9',
   'Client impact': 'Free (server-side only)',
   'Escalation triggers': '- [ ] New opcode or wire message',
   'Lab usage': 'none',
-  'Files touched (hint)': 'factory/cimmeria/policy.mjs',
-  Steps: '1. Add the form gate.',
+  'Files touched (hint)': 'factory/cimmeria/policy.mjs MARKER-files-92e0',
+  Steps: '1. Add the form gate. MARKER-steps-0b57',
   'Expected behaviour': 'Incomplete forms are refused.',
   'Acceptance criteria': 'Tests pass.',
   'How to verify': 'npm run test:factory',
@@ -149,7 +149,7 @@ test('5: a freeform body is admitted with no form key', async () => {
 
 test('6: a soft bug body with an empty Evidence is admitted and its gaps list the evidence field', async () => {
   const r = await admitIssue(pairs([
-    ['What happened', 'The shop closes at noon every day.'],
+    ['What happened', 'The shop closes at noon every day. MARKER-soft-6b1d'],
     ['Evidence and sources', '_No response_'],
   ]));
   assert.equal(r.ok, true);
@@ -163,8 +163,38 @@ test('7: routeGate carries the admitted form onto the wake subject', async () =>
   assert.deepEqual(out.wake[0].subject.form, r.subject.form);
 });
 
-test('8: the form subject holds no free-text value from the body', async () => {
+test('8: the form subject and a refusal hold no free-text value from the body', async () => {
+  const markers = ['MARKER-7f3a', 'MARKER-ev-41c9', 'MARKER-files-92e0', 'MARKER-steps-0b57'];
   const r = await admitIssue(formBody('packet', PACKET));
   assert.equal(r.ok, true);
-  assert.equal(JSON.stringify(r.subject.form).includes('MARKER-7f3a'), false);
+  const subject = JSON.stringify(r.subject.form);
+  for (const marker of markers) assert.equal(subject.includes(marker), false, marker);
+
+  const refused = await admitIssue(formBody('packet', { ...PACKET, 'Evidence and sources': undefined }));
+  assert.equal(refused.ok, false);
+  const rejection = JSON.stringify(refused.rejection);
+  for (const marker of markers) assert.equal(rejection.includes(marker), false, marker);
+
+  const soft = await admitIssue(pairs([
+    ['What happened', 'The shop closes at noon every day. MARKER-soft-6b1d'],
+    ['Evidence and sources', '_No response_'],
+  ]));
+  assert.equal(soft.ok, true);
+  assert.equal(JSON.stringify(soft.subject.form).includes('MARKER-soft-6b1d'), false);
+});
+
+test('9: a repeated systems option is carried once on the form subject', async () => {
+  const r = await admitIssue(formBody('packet', { ...PACKET, 'Game systems impacted': 'Factory, CI and tooling, Factory, CI and tooling' }));
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.subject.form.systems, ['Factory, CI and tooling']);
+});
+
+test('10: a 20000-piece systems list is admitted in a few seconds, with one systems entry', async () => {
+  const list = Array(10000).fill('Factory, CI and tooling').join(', ');
+  const started = performance.now();
+  const r = await admitIssue(formBody('packet', { ...PACKET, 'Game systems impacted': list }));
+  const elapsed = performance.now() - started;
+  assert.ok(elapsed < 5000, `took ${Math.round(elapsed)} ms`);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.subject.form.systems, ['Factory, CI and tooling']);
 });
