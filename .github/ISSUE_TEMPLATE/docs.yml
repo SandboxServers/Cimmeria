@@ -1,0 +1,96 @@
+name: "Docs change"
+description: "A change to the docs, with no change to the game or the tools."
+title: "[Docs] "
+labels: ["kind:chore", "documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This body is read as data, and the factory checks its headings. Keep each heading as it is. Leave optional sections blank when they do not apply.
+  - type: textarea
+    id: docs
+    attributes:
+      label: "Docs to change"
+      description: "The doc files or sections to change."
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: "Description"
+      description: "What the change says and why."
+    validations:
+      required: true
+  - type: dropdown
+    id: systems
+    attributes:
+      label: "Game systems impacted"
+      description: "The game systems the docs describe."
+      multiple: true
+      options:
+        - "Combat and abilities"
+        - "Items and inventory"
+        - "Missions and dialogs"
+        - "NPC AI and spawns"
+        - "Movement and teleport"
+        - "AoI and witnesses"
+        - "Social (guild, mail, chat, trade)"
+        - "Minigames"
+        - "Login, network and security"
+        - "Database and seeds"
+        - "Engine and protocol"
+        - "Client reverse engineering"
+        - "Launcher"
+        - "Lab tooling"
+        - "Factory, CI and tooling"
+        - "Docs only"
+        - "Other or not sure"
+    validations:
+      required: false
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "Evidence and sources"
+      description: "Where the new text comes from."
+    validations:
+      required: true
+  - type: textarea
+    id: map-rows
+    attributes:
+      label: "Doc-update-map rows"
+      description: "The doc-update-map rows the change touches, if any."
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Acceptance criteria"
+      description: "How to tell the docs are right."
+    validations:
+      required: true
+  - type: textarea
+    id: non-goals
+    attributes:
+      label: "Non-goals"
+      description: "What the change does not cover."
+    validations:
+      required: false
+  - type: textarea
+    id: questions
+    attributes:
+      label: "Open questions"
+      description: "Anything still unclear. Leave blank when nothing is open."
+    validations:
+      required: false
+  - type: checkboxes
+    id: exit
+    attributes:
+      label: "Exit criteria"
+      description: "The checks the change must pass."
+      options:
+        - label: "A guard test fails when the fix is reverted"
+        - label: "The doc-update-map rows touched are listed in the PR"
+        - label: "An independent review returned ship"
+        - label: "CI is green and the PR merged through the merge queue"
+    validations:
+      required: false

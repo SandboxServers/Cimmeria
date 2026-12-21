@@ -1,0 +1,132 @@
+name: "Research question"
+description: "A question to answer from the docs or the code, with no change to the game."
+title: "[Research] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This body is read as data, and the factory checks its headings. Keep each heading as it is. Leave optional sections blank when they do not apply.
+  - type: textarea
+    id: description
+    attributes:
+      label: "Question"
+      description: "The question to answer, in one or two sentences."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: "Why it matters"
+      description: "What the answer will change."
+    validations:
+      required: true
+  - type: dropdown
+    id: systems
+    attributes:
+      label: "Game systems impacted"
+      description: "The game systems the question touches."
+      multiple: true
+      options:
+        - "Combat and abilities"
+        - "Items and inventory"
+        - "Missions and dialogs"
+        - "NPC AI and spawns"
+        - "Movement and teleport"
+        - "AoI and witnesses"
+        - "Social (guild, mail, chat, trade)"
+        - "Minigames"
+        - "Login, network and security"
+        - "Database and seeds"
+        - "Engine and protocol"
+        - "Client reverse engineering"
+        - "Launcher"
+        - "Lab tooling"
+        - "Factory, CI and tooling"
+        - "Docs only"
+        - "Other or not sure"
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "Docs already checked"
+      description: "The docs, reports and code you read first."
+    validations:
+      required: true
+  - type: dropdown
+    id: deliverable
+    attributes:
+      label: "Deliverable"
+      description: "What the answer produces."
+      options:
+        - "Doc update"
+        - "Agent-memory note"
+        - "Input to a Decision issue"
+        - "Packet spec"
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: "Client impact"
+      description: "Whether the answer leads to a client patch."
+      options:
+        - "Free (server-side only)"
+        - "Needs a client patch"
+        - "Not sure"
+    validations:
+      required: false
+  - type: checkboxes
+    id: escalation
+    attributes:
+      label: "Escalation triggers"
+      description: "Tick each trigger the answer touches."
+      options:
+        - label: "New opcode or wire message"
+        - label: "Wire crypto change"
+        - label: "Client UI or client patch"
+        - label: "Database migration under db/scripts"
+        - label: "Touches a path the maintainer protects (list not final)"
+    validations:
+      required: false
+  - type: input
+    id: decision
+    attributes:
+      label: "Approving decision"
+      description: "Number of the approved decision issue, when one is needed."
+    validations:
+      required: false
+  - type: dropdown
+    id: lab
+    attributes:
+      label: "Lab usage"
+      description: "Whether the lab checks the answer."
+      options:
+        - "none"
+        - "lab-verify"
+        - "lab-UAT"
+      default: 0
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Acceptance criteria"
+      description: "How to tell the question is answered."
+    validations:
+      required: true
+  - type: textarea
+    id: non-goals
+    attributes:
+      label: "Non-goals"
+      description: "What the research does not cover."
+    validations:
+      required: false
+  - type: textarea
+    id: questions
+    attributes:
+      label: "Open questions"
+      description: "Anything still unclear. Leave blank when nothing is open."
+    validations:
+      required: false

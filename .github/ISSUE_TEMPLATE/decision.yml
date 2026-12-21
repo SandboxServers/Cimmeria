@@ -1,0 +1,44 @@
+name: "Decision"
+description: "A choice only a person can make. The factory does not work it."
+title: "[Decision] "
+labels: ["ready-for-human"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This body is read as data, and the factory checks its headings. Keep each heading as it is. A person decides this issue, so give the options and a recommendation.
+  - type: textarea
+    id: description
+    attributes:
+      label: "Decision needed"
+      description: "The choice to make, in one or two sentences."
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "Context and evidence"
+      description: "What led to this choice, with the sources."
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: "Options"
+      description: "Each option the decider can pick, with its cost."
+    validations:
+      required: true
+  - type: textarea
+    id: recommendation
+    attributes:
+      label: "Recommendation"
+      description: "The option you suggest, and why."
+    validations:
+      required: true
+  - type: textarea
+    id: consequences
+    attributes:
+      label: "Consequences"
+      description: "What changes for the work once the decision is made."
+    validations:
+      required: false
