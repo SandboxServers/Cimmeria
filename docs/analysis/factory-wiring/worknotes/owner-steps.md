@@ -37,7 +37,7 @@ RA-1 to RA-5, the branch limit and write-access use are answered ([owner answers
 
 ## Before R3 (live triage writes)
 
-R2 is done (every case passed on 2026-12-21). The state stays `FACTORY_MODE=shadow`, `FACTORY_MODEL=claude`, `FACTORY_PAUSED=0` until the owner's R3 go-ahead (D-FW48).
+R2 is done (every case passed on 2026-12-21). The R3 go-ahead was given and the [R3 UAT](r3-results.md) ran on 2026-12-21; the live state is `FACTORY_MODE=triage`. The list below is as written before the run.
 
 - Nothing is needed before the wave 4 PR merges. Merging it turns nothing on.
 - Optional, before the shadow command case (C2 in [r3-uat.md](r3-uat.md)): grant the App "Variables: read and write" (D-FW56). Without it, `/factory pause` and `/factory resume` reply that an owner sets `FACTORY_PAUSED` by hand.
