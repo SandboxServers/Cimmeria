@@ -1,0 +1,59 @@
+name: factory claim
+
+# Claim for the factory. Called only by the dispatcher (cimmeria-factory.yml); it has
+# no trigger of its own. It runs only in triage: the dispatcher's claim gate decides that
+# before this file starts. The pause is read from the job-start snapshot (D-FW12), so a run
+# keeps the value it started with and a later flip applies to the next run only.
+# It routes the event again with an issues-write App token and posts the execution claim,
+# so a second claim job for the same generation finds the claim and routes nothing (D-FW47).
+# Residual risk (D-FW2): a writer can push a branch whose workflow uses the factory-app
+# Environment, and the mode and pause gates do not stop it.
+on:
+  workflow_call:
+    secrets:
+      FACTORY_APP_PRIVATE_KEY:
+        required: true
+    outputs:
+      wake:
+        value: ${{ jobs.claim.outputs.wake }}
+      count:
+        value: ${{ jobs.claim.outputs.count }}
+      rejected:
+        value: ${{ jobs.claim.outputs.rejected }}
+
+permissions: {}
+
+jobs:
+  claim:
+    runs-on: ubuntu-latest
+    environment: factory-app
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      wake: ${{ steps.route.outputs.wake }}
+      count: ${{ steps.route.outputs.count }}
+      rejected: ${{ steps.route.outputs.rejected }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+
+      - id: route
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: node factory/cli.mjs route
