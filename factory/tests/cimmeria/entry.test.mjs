@@ -236,3 +236,45 @@ test('ghClient in mode off throws MODE_OFF and the transport factory is never ca
     if (saved === undefined) delete process.env.FACTORY_MODE; else process.env.FACTORY_MODE = saved;
   }
 });
+
+// D-FW41: `run` takes the stage's model and effort from the repo variable, then the wake, then the default.
+test('run takes the triage effort from FACTORY_EFFORT_TRIAGE and the model from the default', async () => {
+  const a = { wake: JSON.stringify({ agent: 'triage' }) };
+  try {
+    await runCase('run', { ...TRIAGE, FACTORY_EFFORT_TRIAGE: 'max' }, a);
+    assert.equal(a.model, 'haiku');
+    assert.equal(a.effort, 'max');
+  } finally {
+    setSubject(null);
+  }
+});
+
+test('run keeps a CLI effort over the stage default', async () => {
+  const a = { wake: JSON.stringify({ agent: 'triage' }), effort: 'low' };
+  try {
+    await runCase('run', TRIAGE, a);
+    assert.equal(a.effort, 'low');
+  } finally {
+    setSubject(null);
+  }
+});
+
+test('run: the repo variable beats the wake model', async () => {
+  const a = { wake: JSON.stringify({ agent: 'triage', model: 'sonnet' }) };
+  try {
+    await runCase('run', { ...TRIAGE, FACTORY_MODEL_TRIAGE: 'opus' }, a);
+    assert.equal(a.model, 'opus');
+  } finally {
+    setSubject(null);
+  }
+});
+
+test('a command other than run leaves the model unset', async () => {
+  const a = { wake: JSON.stringify({ agent: 'triage' }) };
+  try {
+    await runCase('finalize', { ...TRIAGE, FACTORY_MODEL_TRIAGE: 'opus' }, a);
+    assert.equal(a.model, undefined);
+  } finally {
+    setSubject(null);
+  }
+});
