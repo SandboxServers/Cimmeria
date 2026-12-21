@@ -24,6 +24,8 @@ Window: 2026-12-06 to 2026-12-13. That covers 81 `merge_group` runs, 87 PR runs 
    - 27 live-DB tests, most of them "investigation" tests waiting about 30 s each, take 790 s of test-thread time.
 5. **PR-side CI is not the bottleneck.** PR runs take p50 2.6 min, because `build-and-test` is skipped on PRs. The 20 to 27 min the owner sees is about 3 min of PR CI plus about 18 min of queue run, plus poll and requeue overhead.
 
+Queue speedups (owner-approved 2026-12-21): [queue-latency.md](queue-latency.md) has the measured findings, and [queue-speedups-packets.md](queue-speedups-packets.md) slices them into packets CI-23 to CI-31.
+
 ## Campaign ledger
 
 Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integrated / UATPending / Done / Dropped / Parked. Waves 1 and 1C shipped one PR per packet; wave 3 ships as one integration PR (D-CI-M). Every PR goes through the merge queue with green CI. No packet weakens a required check.
@@ -52,6 +54,15 @@ Statuses: Ready / BlockedDependency / BlockedDecision / Writing / Review / Integ
 | CI-07 `ship merge-wave` | 2 | n/a | CI-01 merged, D-CI4 (D-CI1 done) | BlockedDecision | see §5 wave 2 |
 | CI-08 Paused-clock rewrite of the investigation tests | 2 | n/a | the NPC campaign's call | BlockedDecision (optional; shortens `live-db-slow`) | see §5 wave 2 |
 | CI-09 Docs close-out | last | n/a | wave 3 merged and CI-22 recorded | BlockedDependency | see §5 wave 2 |
+| CI-23 Commit the queue-latency findings and the CI-23..31 packets to the ledger | 0 | `ci-review/ci-23-queue-ledger` / `ci-23` | none | Ready | docs only; markdownlint, `git diff --check`, CRLF |
+| CI-24 Queue a wave at once and hold docs PRs behind code (D-CI4, D-CI-V) | 0 | `ci-review/ci-24-wave-enqueue` / `ci-24` | none | Ready | docs only; queue-process checks |
+| CI-25 Factory-only changes skip the Rust jobs (D-CI-T) | 1 | `ci-review/ci-25-factory-only` / `ci-25` | CI-23 merged | Ready | classifier unit tests and policy tests |
+| CI-26 Save the buildkit, Trivy and spec-lint caches from main only (D-CI-U a, b) | 1 | `ci-review/ci-26-main-only-caches` / `ci-26` | CI-23 merged | Ready | policy tests |
+| CI-27 Refresh the gating caches daily before the nightly (D-CI-U d) | 1 | `ci-review/ci-27-cache-refresh` / `ci-27` | CI-23 merged | Ready | unit tests on `cache_refresh.py`; policy tests |
+| CI-28 Cap the launcher dry-run caches (D-CI9) | 1 | `ci-review/ci-28-launcher-cache-cap` / `ci-28` | CI-23 merged | Ready | policy tests |
+| CI-29 Dependabot PRs run the full suite on the PR (D-CI8, part 1) | 1 | `ci-review/ci-29-dependabot-full` / `ci-29` | CI-23 merged | Ready | policy tests |
+| CI-30 Regenerate the workspace-hack on Dependabot cargo PRs (D-CI8, part 2) | 1 | `ci-review/ci-30-dependabot-hakari` / `ci-30` | CI-23 merged | Ready | unit tests on `hakari_patch.py`; policy tests |
+| CI-31 Measure the speedups and close out | 2 | `ci-review/ci-31-queue-results` / `ci-31` | wave 1 merged, two nightlies, one Dependabot cargo PR | BlockedDependency | recorded measurements |
 
 Merge order as it happened: CI-01 and CI-03 (same queue group), CI-04, CI-02, CI-10, then CI-11. Stage 1B worktrees are created from `origin/main` after their base merges, so no PR is stacked.
 
@@ -63,8 +74,8 @@ Wave 3 ships as **one PR** from the integration branch `ci-review/wave3`, cut fr
 |---|---|---|---|
 | D-CI1 | Merge queue grouping HEADGREEN to ALLGREEN | **Decided: yes** (owner, 2026-12-12). Applied by an admin on 2026-12-12 (ruleset 24891672; the previous state was saved), [step D-CI1](work-packets.md#step-d-ci1-merge-queue-grouping-allgreen-human-not-a-packet) | Defense in depth on top of CI-01: no PR lands on a later entry's run |
 | D-CI2 | Return Linux CI to the self-hosted pool (all jobs, or only the heavy `merge_group` jobs) | **Decided: no** (owner, 2026-12-13, final). Linux CI stays on GitHub-hosted runners; CI-05 is dropped | The owner's call. Every estimate in §6.4 is for hosted runners |
-| D-CI3 | Pay for GitHub larger runners (8 to 16 cores) for `build-and-test`, yes or no | Parked (owner); re-ask only with CI-22's numbers. CI-06 waits on it | Money against minutes. Wave 3 changes the job's shape, so measure first |
-| D-CI4 | Wave enqueue as the orchestrator's standard merge practice | BlockedDecision (owner) | (N-1) x the queue run per wave; safe only after CI-01 and D-CI1 (both done) |
+| D-CI3 | Pay for GitHub larger runners (8 to 16 cores) for `build-and-test`, yes or no | **Not approved** (owner, 2026-12-21). No packet changes a `runs-on` label. CI-06 stays parked | Money against minutes. Wave 3 changes the job's shape, so measure first |
+| D-CI4 | Wave enqueue as the orchestrator's standard merge practice | Approved (owner, 2026-12-21; process only, no ruleset change) | (N-1) x the queue run per wave; safe only after CI-01 and D-CI1 (both done) |
 | D-CI5 | Where the 24 live-DB tests that take 12 s or more run (22 NPC-AI `debug_area_combat` tests and 2 cell-content chain replays; 736 s of test time, §6.1), and with them the lab-chaos build | **Decided: parallel gating jobs** (owner, 2026-12-13). The owner first ruled nightly only, then reversed it the same day after comparing §6.4 with §7. Packets CI-13, CI-15, CI-14 | Takes the slow tests and lab-chaos off the critical path and keeps every test in the merge path: about 5 to 6 min off every code queue run (target 9 to 10 min, from about 14.5), for about 13 more runner-minutes per code queue run on hosted runners. No window in which `main` can go red in a skipped tier |
 | D-CI6 | Let a red nightly open a revert PR for its single suspect automatically (needs a new write secret) | Moot (2026-12-13): it belonged to the nightly-only plan, now parked (§7). Re-open only if §7 is revived | The architect recommended no: a new write credential in CI for a revert that is minutes faster |
 | D-CI-A | Registry Markdown is `py_only` | Decided (architect) | Only `tools/npc-roster` reads it, and its `contracts` tests check the real registry |
@@ -83,6 +94,12 @@ Wave 3 ships as **one PR** from the integration branch `ci-review/wave3`, cut fr
 | D-CI-N to D-CI-Q | The nightly-only design: the impact rule, lab-chaos under it, the suspect list, the existing nightly as the backstop | Parked (2026-12-13): later, optional (§7) | The owner chose parallel gating jobs. §7 keeps the design and its measurements |
 | D-CI-R | The two new jobs restore `build-and-test`'s Rust cache (`shared-key: build`) and never save one (`save-if: false`) | Decided (architect), 2026-12-13 | No new cache entry against the 10 GB repo budget (build-system §12), and no new job can overwrite `build`. If CI-22 shows a new job on the critical path because it compiles too much, its own main-saved key is the first follow-up lever |
 | D-CI-S | CI-22 measures the merged layout from the jobs API: per-job and per-step minutes, runner labels and runner group, over 5 to 10 code queue runs | Decided (architect), 2026-12-13 | Acceptance: queue-run p50 at or under 10 min (11 is the limit), the `build-and-test` live nextest step at or under 2.2 min, and neither new job longer than `build-and-test` at p50. A miss goes to an architect ruling, not a revert |
+| D-CI-T | Factory-only changes skip the Rust jobs; the `factory` and `contracts` jobs still run | Approved (owner, 2026-12-21) | Packet CI-25 |
+| D-CI-U | The buildkit, spec-lint and Trivy caches are saved from `main` only; a scheduled refresh lets the nightly write fresh `build` and `clippy` caches every day | Approved (owner, 2026-12-21) | Packets CI-26, CI-27 |
+| D-CI-V | Docs-only PRs are queued after the code PRs in flight have landed, batched together | Accepted (architect decision in queue-latency.md; the owner may veto) | Packet CI-24 |
+| D-CI7 | The admin bypass stays on ruleset 24891672. No packet touches it | **Not approved** (owner, 2026-12-21) | none |
+| D-CI8 | Dependabot PRs run the full suite on the PR, and cargo bumps get a hakari regen commit before they can enter the queue | Approved (owner, 2026-12-21; workflow and dependabot config only) | Packets CI-29, CI-30 |
+| D-CI9 | The launcher dry-run caches stop caching `target/`, which takes the launcher families from 3.73 GB to about 2 GB or less | Approved (owner, 2026-12-21; the build time it costs is accepted) | Packet CI-28 |
 
 ## 1. Timing tables (evidence)
 
