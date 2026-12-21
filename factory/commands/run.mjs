@@ -23,6 +23,7 @@ import { runGate } from '../cimmeria/run-gate.mjs';
 import { modelKey, spawnModel } from '../cimmeria/executor.mjs';
 import { approvedComments, contextKeptLine, promptProjectOnly } from '../cimmeria/triage-context.mjs';
 import { isRateLimit } from '../cimmeria/pause.mjs';
+import { denialShape } from '../cimmeria/denials.mjs';
 import { ROOT, ghClient, setOutput, summary, readJson, parseWake, tryClient } from './shared.mjs';
 import { prDependencyContext, amendmentsFor } from './route-context.mjs';
 
@@ -372,6 +373,8 @@ export function runArgs(agent, w, a, schema) {
     '--output-format', 'json',
     '--json-schema', schema,
     '--dangerously-skip-permissions',
+    '--setting-sources', 'user',
+    '--strict-mcp-config',
     '--max-turns', String(a['max-turns'] ?? 60),
   ];
 }
@@ -379,9 +382,10 @@ export function runArgs(agent, w, a, schema) {
 /**
  * Turn a finished `claude -p` process into result.json, or throw. Kept apart from the spawn so it
  * can be tested. The raw transcript can quote issue text and tool output, so it never goes in the
- * result artifact (kept 14 days on this public repo): on failure it is written to `transcriptDir`,
- * which the workflow uploads as its own artifact kept for 3 days. Permission denials go there too,
- * and their tool names to the log, so a denied tool is easy to spot.
+ * result artifact (kept 14 days on this public repo): on failure it is written to `transcriptDir`
+ * on the runner's disk, and nothing uploads it; the runner's disk is discarded with the job.
+ * Permission denials go to `denials.json` there too. The log gets one shape line per denial
+ * (`denialShape`, D-FW64), never its text, at most five lines and then a count.
  */
 export function finishRun(r, { schema, agent, outFile, transcriptDir }) {
   const keep = (extra = {}) => {
@@ -396,7 +400,9 @@ export function finishRun(r, { schema, agent, outFile, transcriptDir }) {
     final = (Array.isArray(output) ? output.findLast((e) => e?.type === 'result') : output) ?? {};
   } catch { /* reported below */ }
   const denials = (final.permission_denials ?? []).map((d) => ({ tool: d.tool_name, input: JSON.stringify(d.tool_input ?? {}).slice(0, 300) }));
-  if (denials.length) console.error(`permission denied: ${[...new Set(denials.map((d) => d.tool))].join(', ')}`);
+  const rawDenials = final.permission_denials ?? [];
+  for (const d of rawDenials.slice(0, 5)) console.error(`permission denied: ${denialShape(d)}`);
+  if (rawDenials.length > 5) console.error(`permission denied: ${rawDenials.length - 5} more`);
   const extra = denials.length ? { 'denials.json': denials } : {};
   if (r.status !== 0) {
     keep(extra);

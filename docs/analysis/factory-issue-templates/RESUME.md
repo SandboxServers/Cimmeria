@@ -1,32 +1,32 @@
 # Resume: factory-issue-templates
 
-**State (2026-12-21):** the owner decided D-IT1..D-IT18. Wave 1 is fully specified and ready to dispatch. Nothing is built.
+**State (2026-12-21):** wave 1 (IT-00..IT-06) merged in #2400. Waves 2 and 3 are specified against `origin/main` 646b35c85. Wave 2 is in progress; wave 3 waits on the wave-2 merge. Live: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1`.
+
+**Ownership (2026-12-21):** the template-campaign orchestrator session owns waves 2 and 3 (IT-07..IT-17). W5-04 belongs to the factory-wiring session (`handoff-next-session`); this session does not dispatch it.
 
 **Read first:**
-- [README.md](README.md): the ledger, decisions and packet table.
-- [work-packets.md](work-packets.md): the wave-1 packets; [contract.md](contract.md): C1-C6.
+- [README.md](README.md): ledger, findings F1-F15, decisions, packet table, owner UAT U1-U3.
+- [work-packets.md](work-packets.md): dispatch rules, common rules, wave 2. [work-packets-wave3.md](work-packets-wave3.md): wave 3. [contract.md](contract.md): C1-C6.
 
 **Next action (orchestrator):**
-1. Through `ops`, check for a live peer on this campaign. Then create the integration worktree `fit-wave1` on branch `factory-issue-templates/wave1` from `origin/main`, and `fit-01`, `fit-02`, `fit-04` and `fit-05` from `origin/main`.
-2. In one message, dispatch:
-   - packet-coders for IT-01, IT-02, IT-04 and IT-05;
-   - one `claude` agent for IT-00 (labels, D-IT8; GitHub only, no commit).
-3. As IT-01 and IT-02 pass review, `ops` merges them into `fit-wave1`. Then `fit-03` is cut from that tip, and IT-03 is dispatched.
-4. After IT-03, IT-04 and IT-05 merge, cut `fit-06` from the tip and dispatch IT-06.
-5. Wave review in `fit-wave1`. Then one PR, with `gh label list` evidence in the body. It merges only after IT-00 is `done`.
-6. At the wave-1 boundary, the architect writes the wave 2-4 packets (design § 8).
+1. Worktrees `fit-wave2` (branch `factory-issue-templates/wave2`), `fit-07`, `fit-09`, `fit-12` from `origin/main`; dispatch IT-07, IT-09, IT-12.
+2. As IT-07 and IT-09 reach `ship`, `ops` merges them into `fit-wave2`; cut `fit-08`, `fit-10a`, `fit-11` from that tip. Cut `fit-10b` after IT-10a merges in.
+3. Ask the owner D-IT20 before the wave-2 PR merges; it does not block dispatch.
+4. Wave review in `fit-wave2`, then one PR. After merge, retire the packet worktrees with `rm-worktree.ps1 --merged-into <PR>`.
+5. Then wave 3 from a fresh `fit-wave3`. IT-14a and IT-14b need `factory/cimmeria/admin.mjs` from W5-04 on `origin/main`; check before starting them.
 
-**Merge order into wave1:** IT-01, IT-02, IT-04, IT-05, IT-03, IT-06.
+**Merge order into wave2:** IT-07, IT-09, IT-12, IT-08, IT-11, IT-10a, IT-10b.
+**Merge order into wave3:** IT-13a, IT-14a, IT-15, IT-13b, IT-16, IT-14b, IT-17.
 
 **Hard rules:**
-- Cut every branch from `origin/main`, because local `main` has no `factory/`.
-- Wave 1 changes no factory runtime behaviour. Do not touch `policy.json`, `paths.json`, `policy.mjs` or `remedies.mjs` until wave 2.
-- Never set `FACTORY_ROLLUP`, `FACTORY_MODE` or `FACTORY_TRIAGE_LABELS`. Setting `FACTORY_ROLLUP` needs the owner's word (D-IT14).
-- GitHub writes are limited to the eight C5 labels (IT-00). Nothing else.
-- The `lab-approval:` and `approved-sha256:` lines are owner-typed; `ops` never posts them.
+- Cut every branch from `origin/main`; the main checkout is stale for `factory/`.
+- Only IT-12 changes trace goldens; only IT-13b edits a donor file (`apply.mjs`, record-local L15).
+- Never set `FACTORY_ROLLUP`, `FACTORY_MODE` or `FACTORY_TRIAGE_LABELS`. `FACTORY_ROLLUP` needs the owner's word (D-IT14).
+- No GitHub label, variable, secret or setting changes in waves 2 and 3.
+- `lab-approval:` and `approved-sha256:` lines are owner-typed; `ops` never posts them.
 - Docs under `docs/` are CRLF. `factory/**` and workflows are LF.
 
 **Open decisions:**
-- D-IT19: the machine check for "lab approval posted by the owner only". Recommended: repository `admin`. Blocks IT-14 (wave 3) only.
+- D-IT20: how wave 2 merges while in triage (IT-12 stales live approvals). (a) shadow for the merge; (b) merge in triage, re-opt-in issues in flight. Recommended: (b) if nothing is in flight. Blocks the wave-2 merge only.
 
-**Known gap after the wave-1 merge:** web filings arrive without `intake:untrusted` (D-IT2). Approval rests on `approved-sha256:` and the factory's opt-in. The skill and agent docs are updated in wave 4.
+**Later:** wave 4 docs (IT-18..IT-20) and close-out IT-21 are written at the wave-3 boundary. Follow-up FU-1 (triage proposing `needs-info`).
