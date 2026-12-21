@@ -51,5 +51,6 @@ jobs:
           FACTORY_MODE: ${{ vars.FACTORY_MODE }}
           FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+          FACTORY_TRIAGE_LABELS: ${{ vars.FACTORY_TRIAGE_LABELS }}
           WAKE: ${{ toJSON(fromJSON(inputs.wake)[0]) }}
         run: node factory/cli.mjs apply --agent triage --wake "$WAKE" --result in/result.json

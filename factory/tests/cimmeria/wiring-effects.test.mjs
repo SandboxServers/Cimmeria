@@ -93,6 +93,7 @@ test('effects: the wake is the only workflow_call input, a required string', () 
 test('effects: the apply step passes the wake through env and runs with --wake "$WAKE"', () => {
   const apply = stepText('apply');
   assert.match(apply, /^ {10}WAKE: \$\{\{ toJSON\(fromJSON\(inputs\.wake\)\[0\]\) \}\}\s*$/m);
+  assert.match(apply, /^ {10}FACTORY_TRIAGE_LABELS: \$\{\{ vars\.FACTORY_TRIAGE_LABELS \}\}\s*$/m);
   assert.match(apply, /^ {8}run: node factory\/cli\.mjs apply --agent triage --wake "\$WAKE" --result in\/result\.json\s*$/m);
 });
 
