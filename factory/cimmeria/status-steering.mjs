@@ -50,7 +50,8 @@ export const STAGE_STATES = Object.freeze({
 });
 
 /** REFUSAL_NOTICE_CODES: the refusals of a human opt-in label that get a notice in the Last event line (SC-04). */
-export const REFUSAL_NOTICE_CODES = Object.freeze(['UNAUTHORIZED_APPROVAL', 'STALE_APPROVAL', 'INCOMPLETE_PACKET', 'UNSUPPORTED_KIND']);
+export const REFUSAL_NOTICE_CODES = Object.freeze(['UNAUTHORIZED_APPROVAL', 'STALE_APPROVAL', 'INCOMPLETE_PACKET', 'UNSUPPORTED_KIND',
+  'PACKET_FORM_INCOMPLETE', 'RESEARCH_FORM_INCOMPLETE', 'DOCS_FORM_INCOMPLETE', 'CHORE_FORM_INCOMPLETE']);
 
 /** EVENT_KINDS: the issue events the factory reacts to. */
 export const EVENT_KINDS = Object.freeze(['opened', 'labeled', 'reopened', 'edited']);

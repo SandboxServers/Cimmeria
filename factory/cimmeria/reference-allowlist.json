@@ -82,5 +82,11 @@
     "pattern": "client(",
     "count": 2,
     "why": "the command workflow's issues and variables tokens, outside the guarded client so resume works while paused (D-FW46)"
+  },
+  {
+    "path": "factory/cimmeria/notice-run.mjs",
+    "pattern": "client(",
+    "count": 1,
+    "why": "the notice CLI's env-token client, outside the guarded client, as command-client.mjs does"
   }
 ]
