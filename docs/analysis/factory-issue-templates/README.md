@@ -25,7 +25,7 @@
 | F10 | The reference scan hashes logins and forbids literal-URL `req(`, `authorization`, and spawning `gh`/`pwsh`/`claude` in `factory/`. Tests use `fixture/cimmeria` | all Node packets |
 | F11 | The donor label filter (`AGENT_LABEL_ALLOW` in `lib/config.mjs`, applied by `planEffects`) keeps only `kind:`, `area:`, `priority:`, `severity:`, `blocker` and `playtest`. A model can never propose `needs-info` or `needs-lab-slot`. `needs-lab-slot` therefore comes from an owned, deterministic effect; `needs-info` is not proposed at all (the notice comment does that job; follow-up FU-1) | IT-12, IT-14b |
 | F12 | `approvedComments` gets the context, not the wake subject (donor `run.mjs` calls it), so the form facts are recomputed from the body. Strict forms show `gaps=none` (admission already refused gaps) and the lab shows the level only | IT-13a |
-| F13 | `planEffects` runs in donor `commands/apply.mjs` and in the owned `cimmeria/trace.mjs`; `pipeline.mjs` only publishes. The overlay goes straight after `acceptResult` in both: one donor edit, recorded as local change L15 | IT-13b |
+| F13 | `planEffects` runs in donor `commands/apply.mjs` and in the owned `cimmeria/trace.mjs`; `pipeline.mjs` only publishes. The overlay goes straight after `acceptResult` in both: one donor edit, recorded as local change L16 | IT-13b |
 | F14 | The guard evaluator (`workflow-guards.mjs`) has no `fromJSON`, and the `config` job is skipped in every known mode, so a job that needs it never runs. The notice `if:` uses `==` ORs and `needs: admission` | IT-10b |
 | F15 | `FACTORY_MODE=triage` and `FACTORY_TRIAGE_LABELS=1` are live. Wave 2 refuses forms, posts notices and bumps `policyVersion` the moment it merges; design § 6.2's shadow landing no longer holds | D-IT20 |
 

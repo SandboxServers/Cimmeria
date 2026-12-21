@@ -96,3 +96,14 @@ test('never-throws: non-string and empty bodies give empty results', () => {
   assert.deepEqual(parseSections(42), empty);
   assert.deepEqual(parseSections(''), empty);
 });
+
+test('an HTML comment hides its headings: a block comment, a one-line comment and a mid-line opener', () => {
+  const hidden = '<!--\n### Work kind\n\nchore\n-->\n### What happened\n\nreal\n';
+  assert.deepEqual(parseSections(hidden).sections.map((s) => s.norm), ['what happened']);
+  assert.deepEqual(parseSections('<!-- resume -->\n### Evidence\n\nx\n').sections.map((s) => s.norm), ['evidence']);
+  assert.deepEqual(parseSections('Text `<!--` here\n### Evidence\n\nx\n').sections.map((s) => s.norm), ['evidence']);
+});
+
+test('an unclosed line-start comment runs to the end of the body', () => {
+  assert.deepEqual(parseSections('### What happened\n\nx\n<!--\n### Evidence\n\ny\n').sections.map((s) => s.norm), ['what happened']);
+});

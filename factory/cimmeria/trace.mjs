@@ -119,7 +119,7 @@ async function runEvent(fixture, ev, { policy, state, fake, counter }) {
 
   let result;
   try {
-    result = overlayResult(wake.agent, acceptResult(wake.agent, ev.result, 'trace'), subject);
+    result = overlayResult(wake.agent, acceptResult(wake.agent, ev.result, 'trace'), subject, console.error);
   } catch (e) {
     steps.push({ step: 'result', agent: wake.agent, ok: false, rejection: reject({ code: 'MALFORMED_RESULT', reason: String(e.message).split('\n')[0] }) });
     return done();

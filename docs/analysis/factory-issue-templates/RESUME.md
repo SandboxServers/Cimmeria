@@ -18,7 +18,7 @@
 
 **Hard rules:**
 - Cut every branch from `origin/main`; the main checkout is stale for `factory/`.
-- Only IT-13b edits a donor file (`apply.mjs`, record-local L15). No wave-3 packet changes existing trace goldens.
+- Only IT-13b edits a donor file (`apply.mjs`, record-local L16). No wave-3 packet changes existing trace goldens.
 - Never set `FACTORY_ROLLUP`, `FACTORY_MODE` or `FACTORY_TRIAGE_LABELS`. `FACTORY_ROLLUP` needs the owner's word (D-IT14).
 - No GitHub label, variable, secret or setting changes.
 - `lab-approval:` and `approved-sha256:` lines are owner-typed; `ops` never posts them.

@@ -302,3 +302,11 @@ test('validateForm: the human and freeform results carry no field checks', () =>
   assert.equal(validateForm('campaign', parsed, map).code, 'UNSUPPORTED_KIND');
   assert.deepEqual(fieldOptions(map.forms.packet.fields.find((f) => f.key === 'systems'), map), Object.keys(map.systems));
 });
+
+test('a hidden strict form in a comment does not pick the form: the visible bug report is identified', async () => {
+  const issue = { body: '<!--\n### Work kind\n\nchore\n-->\n' + body([['What happened', 'x'.repeat(30)]]) };
+  assert.equal(identifyForm(parseSections(issue.body), issue, map).form, 'bug');
+  const gate = await formGate({ issue, gh: stub() });
+  assert.equal(gate.ok, true, gate.reason);
+  assert.equal(gate.form.form, 'bug');
+});

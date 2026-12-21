@@ -4,6 +4,7 @@
 export const DEFAULT_EMPTY_WORDS = ['none', 'n/a', 'na', '-', 'tbd'];
 
 const HEADING = /^###[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/;
+const OPEN_COMMENT = /^ {0,3}<!--/;
 const CHECK = /^\s*[-*] \[( |x|X)\] (.+)$/;
 const SHORT_REF = /^#(\d+)$/;
 const QUALIFIED_REF = /^([\w.-]+\/[\w.-]+)#(\d+)$/;
@@ -16,7 +17,9 @@ export function normHeading(text) {
 
 /**
  * Split an issue body into its `###` sections. Fenced code (``` or ~~~ at column 0) is content, so a heading
- * inside a fence does not start a section. Only the first section with a given norm is kept.
+ * inside a fence does not start a section. An HTML comment that opens at a line start is hidden text, as GitHub
+ * renders it, so a heading inside it does not start one either; an unclosed comment runs to the end of the body.
+ * Only the first section with a given norm is kept.
  * @returns {{ sections: { heading: string, norm: string, value: string }[], duplicates: string[], preamble: string }}
  */
 export function parseSections(body) {
@@ -25,7 +28,13 @@ export function parseSections(body) {
   const blocks = [{ heading: null, lines: [] }];
   let current = blocks[0];
   let fence = null;
+  let comment = false;
   for (const line of lines) {
+    if (comment) {
+      current.lines.push(line);
+      if (line.includes('-->')) comment = false;
+      continue;
+    }
     if (fence !== null) {
       if (line.startsWith(fence)) fence = null;
       current.lines.push(line);
@@ -34,6 +43,11 @@ export function parseSections(body) {
     if (line.startsWith('```') || line.startsWith('~~~')) {
       fence = line.slice(0, 3);
       current.lines.push(line);
+      continue;
+    }
+    if (OPEN_COMMENT.test(line)) {
+      current.lines.push(line);
+      comment = !line.includes('-->', line.indexOf('<!--') + 4);
       continue;
     }
     const match = HEADING.exec(line);

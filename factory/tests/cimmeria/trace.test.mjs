@@ -257,3 +257,10 @@ test('C7a: the summary counts attempted, forwarded and effective writes', async 
   const out = await runTrace(JSON.parse(readFileSync(join(DIR, 'triage-opted-in.json'), 'utf8')));
   assert.deepEqual([out.summary.attempted, out.summary.forwarded, out.summary.effective], [3, 3, 3]);
 });
+
+test('the bug-form trace publishes needs-spec although the result asked for no spec', async () => {
+  let fake;
+  await runTrace(JSON.parse(readFileSync(join(DIR, 'triage-bug-form.json'), 'utf8')), { onFake: (f) => { fake = f; } });
+  const add = fake.log.writes.find((w) => w.path.endsWith('/issues/12/labels'));
+  assert.ok(add?.body.labels.includes('needs-spec'), JSON.stringify(add?.body));
+});
