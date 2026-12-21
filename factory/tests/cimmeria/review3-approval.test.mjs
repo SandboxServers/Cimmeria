@@ -49,7 +49,7 @@ test('AR3.3 a reopened delivery without a claim is refused until the opt-in is r
 test('AR3.3 an interrupted recovery is refused when the body differs from the earliest claim', async () => {
   const gen = await generationId();
   const state = liveB2((s) => {
-    s.issues['12'].comments = [claimComment(101, gen, 'claimed', PAST, inputHash(B1)), claimComment(102, gen, 'claimed', PAST, inputHash(B2))];
+    s.issues['12'].comments = [claimComment(101, gen, 'claimed', PAST, inputHash(B1, TITLE)), claimComment(102, gen, 'claimed', PAST, inputHash(B2, TITLE))];
   });
   const out = await routeOne(state, labeled(B1));
   assert.deepEqual(woke(out), []);
@@ -66,7 +66,7 @@ test('AR3.3 a late opened delivery after a live body change wakes nothing', asyn
 
 test("AR3.3 a title-only edit of an interrupted generation recovers with the claim's input", async () => {
   const gen = await generationId();
-  const state = freshState((s) => { s.issues['12'].comments = [claimComment(101, gen, 'claimed', PAST, inputHash(B1))]; });
+  const state = freshState((s) => { s.issues['12'].comments = [claimComment(101, gen, 'claimed', PAST, inputHash(B1, TITLE))]; });
   const r = await admitWith(state, { action: 'edited', changes: { title: { from: 'an older title' } }, sender: SENDER, issue: issueOf(B1) });
   assert.equal(r.ok, true);
   assert.ok(r.subject.recover);
@@ -74,7 +74,7 @@ test("AR3.3 a title-only edit of an interrupted generation recovers with the cla
 
 test("AR3.3 a reordered opened delivery after a claim uses the claim's input", async () => {
   const gen = await generationId();
-  const state = freshState((s) => { s.issues['12'].comments = [claimComment(101, gen, 'claimed', PAST, inputHash(B1))]; });
+  const state = freshState((s) => { s.issues['12'].comments = [claimComment(101, gen, 'claimed', PAST, inputHash(B1, TITLE))]; });
   const r = await admitWith(state, { action: 'opened', sender: SENDER, issue: issueOf(B0) });
   assert.equal(r.ok, true);
   assert.ok(r.subject.recover);
@@ -85,7 +85,7 @@ test('AR3.3 remove and re-add uses the new labeled payload', async () => {
   const gen1 = (await approvalState(createFakeGitHub(freshState((s) => { s.issues['12'].events = [ev('labeled')]; })), 12, POLICY)).generation.id;
   const state = freshState((s) => {
     s.issues['12'].events = [ev('labeled'), { event: 'unlabeled', label: { name: OPT_IN }, actor: SENDER }, ev('labeled')];
-    s.issues['12'].comments = [claimComment(101, gen1, 'completed', PAST, inputHash(B0))];
+    s.issues['12'].comments = [claimComment(101, gen1, 'completed', PAST, inputHash(B0, TITLE))];
   });
   const gen2 = (await approvalState(createFakeGitHub(state), 12, POLICY)).generation.id;
   assert.notEqual(gen2, gen1);

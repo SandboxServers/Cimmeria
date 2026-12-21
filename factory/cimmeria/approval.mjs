@@ -11,11 +11,12 @@ const labelOf = (write) => decodeURIComponent(String(write.path).split('/').pop(
 
 /**
  * inputHash: the 16-hex digest of an issue body with CRLF read as LF, trailing whitespace trimmed per line and
- * trailing blank lines dropped (D-FR28). A body that differs only in those ways keeps its hash.
+ * trailing blank lines dropped (D-FR28). A body that differs only in those ways keeps its hash. The trimmed title is
+ * hashed too, so a title edit needs re-approval (D-FW54).
  */
-export function inputHash(body) {
+export function inputHash(body, title = '') {
   const text = String(body ?? '').replace(/\r\n/g, '\n').split('\n').map((line) => line.trimEnd()).join('\n');
-  return sha16(text.replace(/\n+$/, ''));
+  return sha16(`${String(title ?? '').trim()}\n\u0000\n${text.replace(/\n+$/, '')}`);
 }
 
 /** policyVersion: the 16-hex digest of the bytes of policy.json, then paths.json. Stable until either file changes. */
@@ -31,7 +32,7 @@ export function policyVersion() {
  */
 export function approvalRecord(issue, agent, policy) {
   return {
-    inputHash: inputHash(issue?.body),
+    inputHash: inputHash(issue?.body, issue?.title),
     policyVersion: policyVersion(),
     scope: {
       agent,
@@ -54,11 +55,11 @@ export function approvalEvidence({ event, payload, claims = [], policy }) {
   const claim = claims.find((c) => HEX16.test(String(c.input ?? '')));
   if (claim) return { inputHash: claim.input, source: 'claim' };
   if (event === 'issues' && payload?.action === 'labeled' && payload.label?.name === policy.optInLabel) {
-    return { inputHash: inputHash(payload.issue?.body), source: 'labeled' };
+    return { inputHash: inputHash(payload.issue?.body, payload.issue?.title), source: 'labeled' };
   }
   const labels = (payload?.issue?.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name));
   if (payload?.action === 'opened' && labels.includes(policy.optInLabel)) {
-    return { inputHash: inputHash(payload.issue?.body), source: 'opened' };
+    return { inputHash: inputHash(payload.issue?.body, payload.issue?.title), source: 'opened' };
   }
   return null;
 }
@@ -73,7 +74,7 @@ export function checkApproval(record, { issue, generation, current, policy, appr
   if (issue?.state === 'closed') return reject('STALE_APPROVAL', 'issue is closed');
   if (generation == null) return reject('STALE_APPROVAL', 'no approval generation on the subject');
   if (generation !== current) return reject('STALE_APPROVAL', 'approval generation changed after route');
-  if (inputHash(issue?.body) !== record.inputHash) return reject('STALE_APPROVAL', 'issue changed since approval');
+  if (inputHash(issue?.body, issue?.title) !== record.inputHash) return reject('STALE_APPROVAL', 'issue changed since approval');
   if (policyVersion() !== record.policyVersion) return reject('STALE_APPROVAL', 'policy changed since approval');
   if (!approverHolds) return reject('UNAUTHORIZED_APPROVAL', 'approver no longer holds an approver role');
   if (!write) return null;

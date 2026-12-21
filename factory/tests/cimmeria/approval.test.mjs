@@ -9,8 +9,9 @@ import { inputHash, policyVersion, approvalRecord, checkApproval, approvalEviden
 const policy = JSON.parse(readFileSync(fileURLToPath(new URL('../../cimmeria/policy.json', import.meta.url)), 'utf8'));
 const HEX16 = /^[0-9a-f]{16}$/;
 const BODY = 'After dying and respawning, the ability bar keeps the old cooldown timers.';
-const record = approvalRecord({ body: BODY }, 'triage', policy);
-const base = { issue: { state: 'open', body: BODY }, generation: 7, current: 7, policy, approverHolds: true };
+const TITLE = 'Cooldown timers reset on respawn';
+const record = approvalRecord({ body: BODY, title: TITLE }, 'triage', policy);
+const base = { issue: { state: 'open', title: TITLE, body: BODY }, generation: 7, current: 7, policy, approverHolds: true };
 const addLabel = (labels) => ({ op: 'addLabels', method: 'POST', path: '/repos/{repo}/issues/12/labels', body: { labels } });
 const removeLabel = (name) => ({ op: 'removeLabel', method: 'DELETE', path: `/repos/{repo}/issues/12/labels/${encodeURIComponent(name)}`, body: null });
 
@@ -29,7 +30,7 @@ test('policyVersion is a stable 16-hex digest of policy.json then paths.json', (
 });
 
 test('approvalRecord stamps the input hash, policy version and the triage scope', () => {
-  assert.equal(record.inputHash, inputHash(BODY));
+  assert.equal(record.inputHash, inputHash(BODY, TITLE));
   assert.equal(record.policyVersion, policyVersion());
   assert.deepEqual(record.scope.ops, policy.triage.ops);
   assert.deepEqual(record.scope.addable, policy.vocabulary.addable);
@@ -59,7 +60,7 @@ test('C19 branch 3: an issue body that changed after routing is STALE_APPROVAL',
 });
 
 test('C19 branch 3: a body that differs only in CRLF and trailing spaces still passes', () => {
-  const r = checkApproval(record, { ...base, issue: { state: 'open', body: `${BODY}  \r\n` } });
+  const r = checkApproval(record, { ...base, issue: { state: 'open', title: TITLE, body: `${BODY}  \r\n` } });
   assert.equal(r, null);
 });
 
@@ -103,7 +104,7 @@ test('a missing approval record is STALE_APPROVAL, never a pass', () => {
 // payload carrying the label; anything else is null, which admit refuses as UNAUTHORIZED_APPROVAL.
 const OPT_IN = policy.optInLabel;
 const CLAIM_INPUT = 'a1b2c3d4e5f60718';
-const labeledPayload = (name, body = BODY) => ({ action: 'labeled', label: { name }, issue: { body, labels: [{ name: OPT_IN }] } });
+const labeledPayload = (name, body = BODY) => ({ action: 'labeled', label: { name }, issue: { title: TITLE, body, labels: [{ name: OPT_IN }] } });
 
 test('approvalEvidence picks the earliest claim (lowest id first) over the payload', () => {
   const claims = [{ id: 5, input: CLAIM_INPUT }, { id: 9, input: 'ffffffffffffffff' }];
@@ -116,12 +117,12 @@ test('approvalEvidence skips a claim whose input is not 16 lowercase hex', () =>
 });
 
 test('approvalEvidence uses a labeled opt-in payload body without a claim', () => {
-  assert.deepEqual(approvalEvidence({ event: 'issues', payload: labeledPayload(OPT_IN), claims: [], policy }), { inputHash: inputHash(BODY), source: 'labeled' });
+  assert.deepEqual(approvalEvidence({ event: 'issues', payload: labeledPayload(OPT_IN), claims: [], policy }), { inputHash: inputHash(BODY, TITLE), source: 'labeled' });
 });
 
 test('approvalEvidence uses an opened payload that carries the opt-in label', () => {
-  const payload = { action: 'opened', issue: { body: BODY, labels: [{ name: OPT_IN }] } };
-  assert.deepEqual(approvalEvidence({ event: 'issues', payload, claims: [], policy }), { inputHash: inputHash(BODY), source: 'opened' });
+  const payload = { action: 'opened', issue: { title: TITLE, body: BODY, labels: [{ name: OPT_IN }] } };
+  assert.deepEqual(approvalEvidence({ event: 'issues', payload, claims: [], policy }), { inputHash: inputHash(BODY, TITLE), source: 'opened' });
 });
 
 test('approvalEvidence is null for edited and reopened deliveries without a claim', () => {
