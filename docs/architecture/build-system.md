@@ -283,7 +283,7 @@ packaged-webview behavior, game compatibility or self-contained first open.
 Desktop validation cancels superseded PR runs. Runs on main finish so their
 Rust caches can be saved; a result applies only to its recorded commit. Native
 Windows and macOS jobs restore the standalone desktop graph through the pinned
-rust-cache action, with cache writes restricted to main, following §12. They set
+rust-cache action, with cache writes restricted to main, following §12. The PR dry-run jobs cache only the cargo registry (`cache-targets: false`, D-CI9), which keeps the launcher cache families near 2 GB of the 10 GB budget; they rebuild `target/` each run. `native-engine` and real releases keep their target caches. The native Windows and macOS jobs set
 `CARGO_PROFILE_DEV_DEBUG=0` and `CARGO_PROFILE_TEST_DEBUG=0` in CI only; local
 builds keep their existing debug information. Native tests, clippy, executable
 builds and JS persistence UAT remain required.
