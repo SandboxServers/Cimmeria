@@ -3,6 +3,8 @@
 > **Type:** How-to · **Audience:** The owner and the grading reviewer · **Updated:** 2026-12-21
 > **Companions:** [ledger](../README.md), [wave 4 packets](../packets-r3.md) and [group 4C](../packets-r3-commands.md), [owner steps](owner-steps.md), [R2 UAT](r2-uat.md), [factory architecture](../../../architecture/factory.md), [activation matrix](../../factory-replacement/worknotes/activation-matrix.md)
 
+> **Run on 2026-12-21.** All cases and the five-issue soak passed; C11 never triggered. The [results](r3-results.md) list the deviations. The owner has not yet said that R3 is closed, or whether new issues may be opted in. The text below is the script as written before the run.
+
 R3 is the first stage that writes to GitHub issues. Wave 4 ships it dark: after the wave 4 PR merges, nothing writes until the owner sets `FACTORY_MODE=triage` (D-FW48). That flip needs its own owner go-ahead, separate from merging the PR. The decisions behind this script are D-FW46 to D-FW58 in the [ledger](../README.md#decisions).
 
 **What is and is not proven.** Everything in wave 4 has static and unit tests only. None of it has run on GitHub: the claim job, the triage comment, the label hold, the command workflow and the result-envelope refusal. Three facts are unverified until this script runs:
