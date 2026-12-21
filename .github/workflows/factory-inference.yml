@@ -94,7 +94,7 @@ jobs:
   claude:
     if: inputs.model == 'claude'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 45
     environment: factory-inference
     permissions:
       contents: read

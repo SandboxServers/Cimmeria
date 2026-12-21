@@ -4,6 +4,7 @@
 import { loadPolicy, enforceEntry, admit, filterWake } from './policy.mjs';
 import { route } from '../lib/routes.mjs';
 import { postClaim } from './claim.mjs';
+import { bindingRefusal } from './claim-binding.mjs';
 import { seedApproval } from './pipeline.mjs';
 import { stageModel } from './stage-models.mjs';
 import { ghClient, setOutput, setRouteGate, setSubject, readJson, parseWake } from '../commands/shared.mjs';
@@ -50,6 +51,17 @@ export async function runEntry(name, cmd, a, env = process.env) {
       setOutput('count', '0');
       setOutput('rejected', admitted.rejection.code);
       return;
+    }
+    // D-FW60: the claim job must claim the generation and input admission chose, or nothing.
+    if (env.FACTORY_CLAIM_JOB === '1') {
+      const refusal = bindingRefusal(env.FACTORY_ADMITTED_WAKE, admitted.subject);
+      if (refusal) {
+        say(refusal);
+        setOutput('wake', []);
+        setOutput('count', '0');
+        setOutput('rejected', refusal.code);
+        return;
+      }
     }
     setSubject(admitted.subject);
     // C20 (FR-33.3): after the gate (the same route decision trace takes) the route's one write is the execution claim,

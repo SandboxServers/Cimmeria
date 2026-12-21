@@ -85,7 +85,10 @@ test('fake sets FACTORY_FAKE_MODEL and claude does not', () => {
 
 test('the CLI is pinned and runs with the budgets of D-FW15', () => {
   assert.match(claude, /npm install -g @anthropic-ai\/claude-code@2\.1\.353/);
-  assert.match(claude, /timeout-minutes: 120/);
+  assert.match(claude, /timeout-minutes: 45/);
+  // D-FW62: the job must end inside the claim lease, or a run past the TTL is wasted model time.
+  const ttl = JSON.parse(readFileSync(new URL('../../cimmeria/policy.json', import.meta.url), 'utf8')).claim.ttlMinutes;
+  assert.ok(Number(claude.match(/timeout-minutes: (\d+)/)[1]) < ttl, 'claude job timeout is below the claim TTL');
   assert.match(claude, /node factory\/cli\.mjs run --wake "\$WAKE" --out out\/result\.json --max-turns 120$/m);
   assert.match(fake, /timeout-minutes: 15/);
   assert.match(fake, /node factory\/cli\.mjs run --wake "\$WAKE" --out out\/result\.json --max-turns 1$/m);

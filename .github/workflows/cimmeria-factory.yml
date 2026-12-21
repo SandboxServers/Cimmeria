@@ -90,6 +90,8 @@ jobs:
     uses: ./.github/workflows/factory-claim.yml
     permissions:
       contents: read
+    with:
+      admitted: ${{ needs.admission.outputs.wake }}
     secrets:
       FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
     concurrency:

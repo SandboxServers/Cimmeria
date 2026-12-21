@@ -63,3 +63,12 @@ test('claim: no status-preview step', () => {
 test('admission: passes FACTORY_CLAIM_BY_JOB to the route step at 10 spaces', () => {
   assert.ok(read('factory-admission.yml').split(/\r?\n/).includes("          FACTORY_CLAIM_BY_JOB: '1'"));
 });
+
+test('claim: takes a required string input admitted and passes the two claim-job env lines', () => {
+  assert.ok(claimLines.includes('    inputs:'));
+  const i = claimLines.indexOf('      admitted:');
+  assert.ok(i > 0);
+  assert.deepEqual(claimLines.slice(i + 1, i + 4), ["        description: admission's wake", '        required: true', '        type: string']);
+  assert.ok(claimLines.includes("          FACTORY_CLAIM_JOB: '1'"));
+  assert.ok(claimLines.includes('          FACTORY_ADMITTED_WAKE: ${{ inputs.admitted }}'));
+});

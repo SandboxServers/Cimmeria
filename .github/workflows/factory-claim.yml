@@ -10,6 +10,11 @@ name: factory claim
 # Environment, and the mode and pause gates do not stop it.
 on:
   workflow_call:
+    inputs:
+      admitted:
+        description: admission's wake
+        required: true
+        type: string
     secrets:
       FACTORY_APP_PRIVATE_KEY:
         required: true
@@ -56,4 +61,6 @@ jobs:
           FACTORY_MODE: ${{ vars.FACTORY_MODE }}
           FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+          FACTORY_CLAIM_JOB: '1'
+          FACTORY_ADMITTED_WAKE: ${{ inputs.admitted }}
         run: node factory/cli.mjs route

@@ -91,7 +91,7 @@ Not run live, covered offline only:
 - a 403 when the App writes to a locked issue
 - `kept 0` in C1 when the owner commented
 - a `matches credential pattern` error, or any token text in a comment, a log or `out/`
-- more than 120 turns or 120 minutes in one run
+- more than 120 turns, or a claude job that hits its 45-minute timeout
 - a red job other than the expected ones (C7 without the variables token, a C5 envelope refusal)
 
 **Rollback.**

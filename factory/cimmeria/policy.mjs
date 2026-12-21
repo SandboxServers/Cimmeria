@@ -190,7 +190,7 @@ export async function admit({ event, payload }, policy, gh) {
   const approval = approvalRecord(issue, 'triage', policy);
   // C26 (FR-48, D-FR30): the input is fixed at approval time by the earliest claim, else the labeled or opened delivery.
   // A delivery with no such evidence (reopened, edited, or unlabeled) wakes nothing; a body that moved since is stale.
-  const evidence = approvalEvidence({ event, payload, claims, policy });
+  const evidence = approvalEvidence({ event, payload, claims, policy, actor: state.generation.actor });
   if (!evidence) return no('UNAUTHORIZED_APPROVAL', 'approval-time input not established; re-apply the opt-in label');
   if (evidence.inputHash !== approval.inputHash) return no('STALE_APPROVAL', 'issue changed since approval');
   return ok({ type: 'issue', number: issue.number, generation: state.generation, approval, ...(recover ? { recover } : {}) }, routeInput({ event, payload }, state, policy), { state, approverHolds: true });
