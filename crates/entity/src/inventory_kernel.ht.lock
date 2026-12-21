@@ -2,13 +2,7 @@
   "archetypes": {},
   "characters": {},
   "lock_version": 2,
-  "plot_armor": {
-    "PlotArmor_u32_6a5998d4": {
-      "base": "u32",
-      "hash": "00948073b649c3be7ac0e1c8dff1f7e8e953c5fd478ca09c0a1b18822606ef68",
-      "predicate": "value > 0"
-    }
-  },
+  "plot_armor": {},
   "scenes": {
     "clamp_bag_slots": {
       "creampie": [
@@ -55,45 +49,6 @@
           }
         ],
         "returns": "i32"
-      }
-    },
-    "move_stack": {
-      "creampie": [
-        "result.0 == src_qty - amount",
-        "result.1 == dst_qty + amount",
-        "result.0 + result.1 == src_qty + dst_qty",
-        "result.1 <= max_stack"
-      ],
-      "hash": "444f1fcc56d5de02b15d6542361f0158e5cfb6c65e9fb7dea43644d102eceac3",
-      "precum": [
-        "src_qty >= amount",
-        "dst_qty + amount <= max_stack"
-      ],
-      "signature": {
-        "flavor": "vanilla",
-        "params": [
-          {
-            "mode": "by_value",
-            "name": "src_qty",
-            "type": "u32"
-          },
-          {
-            "mode": "by_value",
-            "name": "dst_qty",
-            "type": "u32"
-          },
-          {
-            "mode": "by_value",
-            "name": "amount",
-            "type": "PlotArmor<u32 where (value > 0)>"
-          },
-          {
-            "mode": "by_value",
-            "name": "max_stack",
-            "type": "PlotArmor<u32 where (value > 0)>"
-          }
-        ],
-        "returns": "(u32, u32)"
       }
     }
   },

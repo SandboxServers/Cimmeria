@@ -39,3 +39,8 @@ data/client-patches/008-dialog-portraits/*.scheme -text
 data/client-patches/008-dialog-portraits/*.layout -text
 data/client-patches/008-dialog-portraits/*.lua -text
 data/client-patches/009-starter-hotbar/StarterHotbar.lua -text
+
+# HenType generated Rust modules and contract lockfiles (source of truth is the sibling .ht file).
+*_kernel.rs linguist-generated=true text eol=lf
+hentype_prelude.rs linguist-generated=true text eol=lf
+*.ht.lock linguist-generated=true text eol=lf

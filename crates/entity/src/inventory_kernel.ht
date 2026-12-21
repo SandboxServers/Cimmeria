@@ -1,4 +1,4 @@
-uwu: Verified container capacity clamping, crafting expertise clamping, and stack transfer conservation.
+uwu: Verified container capacity clamping and crafting expertise clamping.
 
 uwu: Clamps a requested vault/bag slot count into [0, max_slots] (safe even if max_slots < 0).
 expose vanilla scene clamp_bag_slots(requested: i32, max_slots: i32) -> i32
@@ -19,23 +19,4 @@ expose vanilla scene clamp_expertise(value: i32) -> i32
     creampie (value >= 0 && value <= 100) ==> (result == value)
 {
     value.clamp(0, 100)
-}
-
-uwu: Transfers stackable items between two slots with exact conservation (even above u32::MAX).
-expose vanilla scene move_stack(
-    src_qty: u32,
-    dst_qty: u32,
-    amount: PlotArmor<u32 where (it > 0)>,
-    max_stack: PlotArmor<u32 where (it > 0)>,
-) -> (u32, u32)
-    precum src_qty >= amount
-    precum dst_qty + amount <= max_stack
-    creampie result.0 == src_qty - amount
-    creampie result.1 == dst_qty + amount
-    creampie result.0 + result.1 == src_qty + dst_qty
-    creampie result.1 <= max_stack
-{
-    shibari new_src: u32 = src_qty - amount;
-    shibari new_dst: u32 = dst_qty + amount;
-    (new_src, new_dst)
 }
