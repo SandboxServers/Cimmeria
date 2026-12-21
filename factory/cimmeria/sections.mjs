@@ -1,5 +1,6 @@
 // Factory issue templates (campaign factory-issue-templates, IT-01): section parser for issue-form bodies (contract C1).
 // Pure module: it does no I/O and imports nothing outside node: built-ins. It never throws on odd input.
+/** Field values that count as no answer unless the field accepts "none" (contract C1). */
 export const DEFAULT_EMPTY_WORDS = ['none', 'n/a', 'na', '-', 'tbd'];
 
 const HEADING = /^###[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/;
@@ -7,7 +8,6 @@ const CHECK = /^\s*[-*] \[( |x|X)\] (.+)$/;
 const SHORT_REF = /^#(\d+)$/;
 const QUALIFIED_REF = /^([\w.-]+\/[\w.-]+)#(\d+)$/;
 const URL_REF = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/(\d+)\/?$/;
-const HTML_COMMENTS = /^(?:<!--[\s\S]*?-->\s*)+$/;
 
 /** Trim, collapse runs of whitespace to one space and lower-case a heading. */
 export function normHeading(text) {
@@ -73,7 +73,7 @@ export function isEmpty(value, { noneValid = false, emptyWords = DEFAULT_EMPTY_W
   if (value === undefined || value === null) return true;
   const trimmed = String(value).trim();
   if (trimmed === '' || trimmed === '_No response_') return true;
-  if (HTML_COMMENTS.test(trimmed)) return true;
+  if (trimmed.replace(/<!--[\s\S]*?-->/g, '').trim() === '') return true;
   return !noneValid && emptyWords.includes(trimmed.toLowerCase());
 }
 

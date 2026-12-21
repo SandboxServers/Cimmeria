@@ -67,6 +67,9 @@ test('sections: isEmpty recognises the empty forms', () => {
   assert.equal(isEmpty('none', { noneValid: true }), false);
   assert.equal(isEmpty('_No response_', { noneValid: true }), true);
   assert.equal(isEmpty('real answer'), false);
+  assert.equal(isEmpty('<!-- a -->'.repeat(60) + ' x'), false);
+  assert.equal(isEmpty('<!-- a -->'.repeat(60)), true);
+  assert.equal(isEmpty('<!-- a --> text <!-- b -->'), false);
 });
 
 test('checks: checklist lines give text and checked, other lines are ignored', () => {
