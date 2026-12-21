@@ -16,6 +16,8 @@ export const HUMAN_REFUSAL = 'UNSUPPORTED_KIND';
 
 const DESCRIPTION_MIN = 20;
 const NEEDS_DECISION = normHeading('Needs a client patch');
+/** The advisor added to the form facts when a selected system has `authority`. */
+const AUTHORITY_ADVISOR = 'server-authority-enforcer';
 
 let cachedMap = null;
 
@@ -122,6 +124,33 @@ export async function formGate({ issue, gh, repo = gh?.repo, map = loadMap() }) 
   }
   const kind = formId === 'packet' ? (result.fields['work-kind'] ?? null) : form.kind;
   return { ok: true, form: { form: formId, mode: result.mode, kind, fields: result.fields, gaps: result.gaps } };
+}
+
+/**
+ * The one-line form facts for the triage prompt, or null for a freeform or human form. Built from map options only, so
+ * no body text reaches it. Strict forms print `gaps=none`, since admission already refused any gap.
+ */
+export function formFacts(context, map = loadMap()) {
+  const parsed = parseSections(context?.body);
+  const { form: formId } = identifyForm(parsed, {}, map);
+  if (formId === 'freeform' || map.forms[formId].mode === 'human') return null;
+  const form = map.forms[formId];
+  const result = validateForm(formId, parsed, map);
+  const picked = result.fields.systems ?? [];
+  const kind = result.fields['work-kind'] ?? form.kind ?? '-';
+  const advisors = [];
+  for (const [name, system] of Object.entries(map.systems)) {
+    if (picked.includes(name) && system.advisor && !advisors.includes(system.advisor)) advisors.push(system.advisor);
+  }
+  if (picked.some((name) => map.systems[name]?.authority === true) && !advisors.includes(AUTHORITY_ADVISOR)) {
+    advisors.push(AUTHORITY_ADVISOR);
+  }
+  const gaps = result.mode === 'strict'
+    ? 'none'
+    : result.gaps.map((gap) => `${gap.key}:${gap.why}`).join(', ') || 'none';
+  return `Form facts (deterministic): form=${formId}; kind=${kind}; systems=${picked.join(', ') || '-'}; `
+    + `advisors=${advisors.join(', ') || '-'}; lab=${result.fields.lab ?? 'none'}; host=${result.fields.host ?? '-'}; `
+    + `gaps=${gaps}`;
 }
 
 function valueOf(parsed, form, key) {
