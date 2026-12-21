@@ -54,6 +54,11 @@ class HakariPatchTests(unittest.TestCase):
         )
         self.assertIn("rename from", hakari_patch.refused(text))
 
+    def test_quoted_header_is_refused(self):
+        q = chr(34)
+        text = f"diff --git {q}a/crates/server/src/\\303\\251.rs{q} {q}b/crates/server/src/\\303\\251.rs{q}\n"
+        self.assertEqual(hakari_patch.refused(text), ["unparseable diff header"])
+
     def test_empty_patch_is_allowed(self):
         self.assertEqual(hakari_patch.refused(""), [])
 
@@ -106,6 +111,11 @@ class DependabotHakariWorkflowPolicy(unittest.TestCase):
         script = run_script(self.jobs["push"])
         self.assertIn("hakari_patch.py check", script)
         self.assertLess(script.index("hakari_patch.py check"), script.index("git apply"))
+
+    def test_push_dispatches_test_workflow_on_the_branch(self):
+        script = run_script(self.jobs["push"])
+        self.assertIn('gh workflow run test.yml --ref "$HEAD_REF"', script)
+        self.assertLess(script.index("git push"), script.index("gh workflow run"))
 
     def test_no_secrets_continue_on_error_or_pull_request_target(self):
         self.assertNotIn("secrets.", self.text)

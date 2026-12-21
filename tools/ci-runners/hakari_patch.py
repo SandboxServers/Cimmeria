@@ -28,6 +28,9 @@ def patch_paths(text):
 def refused(text):
     """Return every path outside the allowed set, then every refused marker found."""
     items = [path for path in patch_paths(text) if not ALLOWED.search(path)]
+    headers = [line for line in text.splitlines() if line.startswith("diff --git ")]
+    if len(headers) != len(DIFF_HEADER.findall(text)):
+        items.append("unparseable diff header")
     lines = text.splitlines()
     for marker in REFUSED_MARKERS:
         if any(line.startswith(marker) for line in lines):
