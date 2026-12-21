@@ -345,7 +345,7 @@ Every packet is about 40k working tokens and `Host: windows` (it edits files on 
 - Lane: `Set-Location <wt>; pwsh tools/build-lane/lane.ps1 npm run test:factory` (node:test), in the foreground, then commit with explicit paths.
 - Tests: a behavior change gets a test that fails when it is reverted. No test touches the network, Docker, GitHub or Azure (fake `fetch`, fake `spawn`, local keys). Workflow changes extend `factory/tests/workflow-guards.test.mjs`.
 - Labels: factory labels start `fx-`, never `cimmeria-`, so the guard's count of exactly 30 `cimmeria-` runs-on lines stays; never name a file `factory.yml`; `factory-admission.yml` never contains `write`; job `if:` stays in the evalExpr subset; no `${{ inputs.* }}` or `${{ github.event.* }}` text in `run:`.
-- Files: soft cap 500 lines, hard cap 700. `factory/**`, `.github/**`, `tools/factory-runners/**`, `*.sh` and compose files are LF; `docs/**` is CRLF.
+- Files: soft cap 500 lines, hard cap 700. `factory/**` (runner images included), `.github/**`, `*.sh` and compose files are LF; `docs/**` is CRLF.
 - Dependencies: `fetch`, `node:crypto`, `node:http`, `node:zlib` and `node:child_process` (argv arrays, never a shell) only; no `@azure/*` or `@actions/*` package.
 - Every dispatch path begins a journal row first (a contract test). No IPs, hostnames, tenant or subscription ids, or credentials in any file.
 - No live GitHub, Azure, colo, runner or variable change from a packet; owner steps go in the runbooks.
@@ -368,11 +368,11 @@ Each wave ships as one PR from an integration branch `factory-gap/wave-<X>`, pac
 | X2 | GAP-12 | `factory/runner-host/hostd.mjs`: order pull, `docker run` argv (pinned digest, read-only root, tmpfs, caps dropped, no socket, limits, internal network), 70-minute kill, reap, report; argv guard test | GAP-06 |
 | X3 | GAP-13 | `factory-run.yml` (dispatch only, `runs-on` from `pool` and `slot`, `factory-inference`, digest check, CLI output to file, handoff check, scan, upload) and its guards | X1 |
 | X3 | GAP-14 | `factory-apply.yml` (`status` and `notice` kinds in `factory-app`; `push` and `update` refused until R4) and its guards | GAP-13 |
-| X3 | GAP-15 | Runner images `tools/factory-runners/` (`fx-model` with CLI `2.1.353`, `fx-app` minimal), pinned runner version, self-update off; guard test on environment names | GAP-12 |
+| X3 | GAP-15 | Runner images under `factory/runners/` (`fx-model` with CLI `2.1.353`, `fx-app` minimal), pinned runner version, self-update off; guard test on environment names | GAP-12 |
 | X3 | GAP-16 | `factory/runner-host/egress.mjs`: model and app allowlists, DNS through the proxy, results-storage chaining to the egress exit | GAP-12 |
 | X3 | GAP-17 | Timer: due holds, uncertain recovery, unclaimed and offline runner deletion, poison alerts, 15-minute reconcile, outbox re-enqueue, redelivery, comment cursor | X2 |
-| X4 | GAP-18 | `tools/factory-control/azure/main.bicep` (Storage, new Key Vault, firewall default Deny, roles, diagnostics, budget) and `entra.ps1` (one app registration, certificate upload, role assignments) | X2, D-GAP-23 |
-| X4 | GAP-19 | `tools/factory-control/factory-firewall.ps1` (list, add, remove; refuses private and /31 or /32 forms) and `factory/control/bin/probe-azure.mjs` (DNS, blocked-range flag, TLS, one data-plane call) | GAP-18 |
+| X4 | GAP-18 | `factory/control/azure/main.bicep` (Storage, new Key Vault, firewall default Deny, roles, diagnostics, budget) and `entra.ps1` (one app registration, certificate upload, role assignments) | X2, D-GAP-23 |
+| X4 | GAP-19 | `factory/control/factory-firewall.ps1` (list, add, remove; refuses private and /31 or /32 forms) and `factory/control/bin/probe-azure.mjs` (DNS, blocked-range flag, TLS, one data-plane call) | GAP-18 |
 | X4 | GAP-20 | Host deployment: compose for the control service, `fx-hostd` and the proxies on both hosts, nftables rules, per-host certificate script, the Caddy snippet as text for the board repository | X3 |
 | X4 | GAP-21 | Runbook `docs/operations/factory-runners.md`: host preparation, draining a CI node if chosen (`deploy.ps1 -Nodes <node> -Down`), Docker, nftables, gateway policies, runner App, Default-group settings, Environments with the `main`-only policy, smoke dispatch, image bumps | GAP-20, D-GAP-25 to D-GAP-27 |
 | X4 | GAP-22 | Runbook `docs/operations/factory-control.md`: create Azure, probe, certificate, controller App manifest and key import, deploy, rotation, address change, outage drill, audit | GAP-18 to GAP-20, D-GAP-10 |
