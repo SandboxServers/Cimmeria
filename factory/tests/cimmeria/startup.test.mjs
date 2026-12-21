@@ -57,6 +57,17 @@ test('startupRefusal returns the mode reason first when several rules match', ()
   assert.match(startupRefusal('route', env), /^invalid configuration: FACTORY_MODE/);
 });
 
+test('startupRefusal refuses a stage model that is not a Claude model, inside and outside Actions (D-FW42)', () => {
+  const want = 'invalid configuration: FACTORY_MODEL_TRIAGE "claude-fable-5-2" is not a Claude model (haiku, sonnet, opus or a claude-haiku-, claude-sonnet- or claude-opus- id)';
+  assert.equal(startupRefusal('run', { FACTORY_MODEL_TRIAGE: 'claude-fable-5-2' }), want);
+  assert.equal(startupRefusal('run', { FACTORY_MODEL_TRIAGE: 'claude-fable-5-2', GITHUB_ACTIONS: 'true' }), want);
+});
+
+test('startupRefusal returns the FACTORY_MODE reason before a stage model reason', () => {
+  const env = { FACTORY_MODE: 'bogus', FACTORY_MODEL_TRIAGE: 'claude-fable-5-2' };
+  assert.match(startupRefusal('run', env), /^invalid configuration: FACTORY_MODE/);
+});
+
 test('the config entry exits 1 on an unknown FACTORY_MODE and 0 on a known one (D-FW25)', () => {
   const env = { ...process.env };
   for (const key of ['GITHUB_ACTIONS', 'CLAUDE_CODE_OAUTH_TOKEN', 'ANTHROPIC_API_KEY', 'FACTORY_APP_PRIVATE_KEY']) delete env[key];

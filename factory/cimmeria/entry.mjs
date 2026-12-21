@@ -5,6 +5,7 @@ import { loadPolicy, enforceEntry, admit, filterWake } from './policy.mjs';
 import { route } from '../lib/routes.mjs';
 import { postClaim } from './claim.mjs';
 import { seedApproval } from './pipeline.mjs';
+import { stageModel } from './stage-models.mjs';
 import { ghClient, setOutput, setRouteGate, setSubject, readJson, parseWake } from '../commands/shared.mjs';
 
 const say = (r) => console.error(`factory rejected ${r.code}: ${r.reason}`);
@@ -77,6 +78,14 @@ export async function runEntry(name, cmd, a, env = process.env) {
   } else if (a.wake) {
     // Later steps act on the subject the wake carries; the guard checks every write against it.
     try { setSubject(parseWake(a)?.subject ?? null); } catch { /* a malformed wake fails in the command itself */ }
+  }
+  // D-FW41: the stage's model and effort for `run`: a CLI argument wins, then the repo variable, then the wake, then the default.
+  if (name === 'run') {
+    try {
+      const w = parseWake(a) ?? {};
+      const s = stageModel(a.agent ?? w.agent, env, w);
+      if (s) { a.model ??= s.model; a.effort ??= s.effort; }
+    } catch { /* a malformed wake fails in the command itself */ }
   }
   await cmd(a);
 }
