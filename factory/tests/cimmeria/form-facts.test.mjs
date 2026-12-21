@@ -81,3 +81,8 @@ test('the facts line never carries body text: a marker in Description stays out'
   assert.equal(line.includes('MARKER-7f3a'), false);
   assert.equal(line.includes('Open the door'), false);
 });
+
+test('a packet that does not start the body: the facts line names no kind', () => {
+  const line = formFacts({ body: `<!--\n${PACKET_OK}### x\n-->\n\nA visible report.\n` });
+  assert.ok(line.startsWith('Form facts (deterministic): form=packet; kind=-;'), line);
+});

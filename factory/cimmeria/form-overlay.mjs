@@ -15,5 +15,6 @@ export function overlayResult(agent, result, subject, log = console.log) {
     log(`factory form: kind ${result.kind} -> ${form.kind}`);
     changes.kind = form.kind;
   }
+  if (form.mode === 'strict' && !form.kind) log(`factory form: kind ${result.kind} kept, the ${form.form} form does not start the body`);
   return Object.keys(changes).length ? { ...result, ...changes } : result;
 }

@@ -3,81 +3,11 @@
 /** Field values that count as no answer unless the field accepts "none" (contract C1). */
 export const DEFAULT_EMPTY_WORDS = ['none', 'n/a', 'na', '-', 'tbd'];
 
-const FENCE = /^(`{3,})[^`]*$|^(~{3,})/;
-const FENCE_MARK = /```|~~~/;
-const CONTAINERS = /^[ \t]*(?:(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*/;
-const MARKUP = /^<(?!https?:\/\/)[!?/A-Za-z]/;
-const ONE_LINE_COMMENT = /^ {0,3}<!--(?!-?>)(?:(?!<!--|-->).)*-->[ \t]*$/;
-const COMMENT_START = /^ {0,3}<!--(?!-?>)(?:(?!<!--|-->).)*$/;
-const COMMENT_END = /^(?:(?!<!--|-->).)*-->[ \t]*$/;
-const IMAGE_LINE = /^ {0,3}<img(?:[ \t]+[a-z-]+="[^"<>]*")*[ \t]*\/?>[ \t]*$/i;
-const OPEN_COMMENT = /^ {0,3}<!--/;
+const HEADING = /^###[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$/;
 const CHECK = /^\s*[-*] \[( |x|X)\] (.+)$/;
 const SHORT_REF = /^#(\d+)$/;
 const QUALIFIED_REF = /^([\w.-]+\/[\w.-]+)#(\d+)$/;
 const URL_REF = /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/issues\/(\d+)\/?$/;
-
-/** The text of a `###` heading line without its closing hashes, or null. Linear in the line length. */
-function headingText(line) {
-  if (!/^###[ \t]/.test(line) || /[\u2028\u2029]/.test(line)) return null;
-  const blank = (c) => c === ' ' || c === '\t';
-  let start = 4;
-  let end = line.length;
-  while (start < end && blank(line[start])) start++;
-  while (end > start && blank(line[end - 1])) end--;
-  let hashes = end;
-  while (hashes > start && line[hashes - 1] === '#') hashes--;
-  if (hashes < end && hashes > start && blank(line[hashes - 1])) {
-    end = hashes;
-    while (end > start && blank(line[end - 1])) end--;
-  }
-  return end > start ? line.slice(start, end) : null;
-}
-
-/** The backtick or tilde run that opens a column-0 fence, or null. */
-function fenceRun(line) {
-  const match = FENCE.exec(line);
-  return match ? (match[1] ?? match[2]) : null;
-}
-
-/** True when `line` closes the fence `run`: the same character, at least as long, nothing after it. */
-function closesFence(line, run) {
-  const text = line.replace(/^ {0,3}/, '');
-  let length = 0;
-  while (text[length] === run[0]) length++;
-  return length >= run.length && text.slice(length).trim() === '';
-}
-
-/**
- * True when the body has raw HTML that could hide a heading from GitHub's rendering in a way parseSections does not
- * follow. It accepts only fenced code, complete comments that start their own line and a lone image tag.
- */
-function hasUnverifiedHtml(lines) {
-  let fence = null;
-  let loose = false;
-  let open = false;
-  for (const [i, line] of lines.entries()) {
-    if (fence !== null) {
-      if (closesFence(line, fence)) fence = null;
-      continue;
-    }
-    if (line.includes('--!>')) return true;
-    if (!open && !loose) {
-      fence = fenceRun(line);
-      if (fence !== null) continue;
-    }
-    if (FENCE_MARK.test(line)) loose = true;
-    if (open && line.includes('-->')) {
-      if (!COMMENT_END.test(line)) return true;
-      open = false;
-    } else if (MARKUP.test(line.slice(CONTAINERS.exec(line)[0].length))) {
-      if (ONE_LINE_COMMENT.test(line) || (IMAGE_LINE.test(line) && (lines[i + 1] ?? '').trim() === '')) continue;
-      if (open || loose || !COMMENT_START.test(line)) return true;
-      open = true;
-    }
-  }
-  return false;
-}
 
 /** Trim, collapse runs of whitespace to one space and lower-case a heading. */
 export function normHeading(text) {
@@ -86,45 +16,29 @@ export function normHeading(text) {
 
 /**
  * Split an issue body into its `###` sections. Fenced code (``` or ~~~ at column 0) is content, so a heading
- * inside a fence does not start a section. An HTML comment that opens at a line start is hidden text, as GitHub
- * renders it, so a heading inside it does not start one either; an unclosed comment runs to the end of the body.
- * A body with other raw HTML (hasUnverifiedHtml) yields no sections, so no form is read from it.
- * Only the first section with a given norm is kept.
+ * inside a fence does not start a section. Only the first section with a given norm is kept.
  * @returns {{ sections: { heading: string, norm: string, value: string }[], duplicates: string[], preamble: string }}
  */
 export function parseSections(body) {
   if (typeof body !== 'string' || body === '') return { sections: [], duplicates: [], preamble: '' };
   const lines = body.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').split('\n');
-  if (hasUnverifiedHtml(lines)) return { sections: [], duplicates: [], preamble: lines.join('\n').trim() };
   const blocks = [{ heading: null, lines: [] }];
   let current = blocks[0];
   let fence = null;
-  let comment = false;
   for (const line of lines) {
-    if (comment) {
-      current.lines.push(line);
-      if (line.includes('-->')) comment = false;
-      continue;
-    }
     if (fence !== null) {
-      if (closesFence(line, fence)) fence = null;
+      if (line.startsWith(fence)) fence = null;
       current.lines.push(line);
       continue;
     }
-    const run = fenceRun(line);
-    if (run !== null) {
-      fence = run;
+    if (line.startsWith('```') || line.startsWith('~~~')) {
+      fence = line.slice(0, 3);
       current.lines.push(line);
       continue;
     }
-    if (OPEN_COMMENT.test(line)) {
-      current.lines.push(line);
-      comment = !line.includes('-->', line.indexOf('<!--') + 4);
-      continue;
-    }
-    const heading = headingText(line);
-    if (heading !== null) {
-      current = { heading, lines: [] };
+    const match = HEADING.exec(line);
+    if (match) {
+      current = { heading: match[1], lines: [] };
       blocks.push(current);
       continue;
     }

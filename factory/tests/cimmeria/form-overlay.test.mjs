@@ -50,3 +50,10 @@ test('no form on the subject returns the result itself', () => {
   assert.equal(overlayResult('triage', result, {}, () => {}), result);
   assert.equal(overlayResult('triage', result, undefined, () => {}), result);
 });
+
+test('a strict form that shows no kind keeps the triage kind and says so', () => {
+  const lines = [];
+  const result = { ...TRIAGE, kind: 'systems' };
+  assert.equal(overlayResult('triage', result, { form: { ...packet, kind: null } }, (line) => lines.push(line)), result);
+  assert.deepEqual(lines, ['factory form: kind systems kept, the packet form does not start the body']);
+});

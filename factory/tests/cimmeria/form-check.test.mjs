@@ -8,6 +8,7 @@ import {
   decisionRef,
   fieldOptions,
   formGate,
+  headShowsKind,
   identifyForm,
   loadMap,
   validateForm,
@@ -303,10 +304,63 @@ test('validateForm: the human and freeform results carry no field checks', () =>
   assert.deepEqual(fieldOptions(map.forms.packet.fields.find((f) => f.key === 'systems'), map), Object.keys(map.systems));
 });
 
-test('a hidden strict form in a comment does not pick the form: the visible bug report is identified', async () => {
-  const issue = { body: '<!--\n### Work kind\n\nchore\n-->\n' + body([['What happened', 'x'.repeat(30)]]) };
-  assert.equal(identifyForm(parseSections(issue.body), issue, map).form, 'bug');
-  const gate = await formGate({ issue, gh: stub() });
-  assert.equal(gate.ok, true, gate.reason);
-  assert.equal(gate.form.form, 'bug');
+/** A complete Chore, Research and Docs body: the strict forms whose kind comes from the form itself. */
+const CHORE = body([['Chore', 'Tidy the tests'], ['Description', 'Split the admission tests by form.'],
+  ['Evidence and sources', 'policy.test.mjs'], ['Acceptance criteria', 'Tests pass.']]);
+const RESEARCH = body([['Question', 'Does the size gate need a limit?'], ['Why it matters', 'Oversized packets.'],
+  ['Game systems impacted', 'Launcher'], ['Docs already checked', 'design.md'], ['Deliverable', 'Doc update'],
+  ['Acceptance criteria', 'The answer is written down.']]);
+const DOCS = body([['Docs to change', 'design.md'], ['Description', 'Note the admission gate in the design.'],
+  ['Evidence and sources', 'design.md'], ['Acceptance criteria', 'The section names the gate.']]);
+const BUG = body([['What happened', 'x'.repeat(30)]]);
+
+test('kind-shown: a strict form at the top of the body gives its kind, with LF, CRLF or a BOM', async () => {
+  for (const [form, text] of Object.entries({ packet: packetBody(), chore: CHORE, research: RESEARCH, docs: DOCS })) {
+    for (const variant of [text, text.replace(/\n/g, '\r\n'), '\uFEFF' + text, text.replace(/\n\n/g, '\n')]) {
+      const gate = await formGate({ issue: { body: variant }, gh: stub() });
+      assert.deepEqual([gate.form?.form, gate.form?.kind], [form, 'chore'], JSON.stringify(variant.slice(0, 40)));
+    }
+  }
+});
+
+test('kind-hidden: a strict form after any other text gives no kind, however that text hides it', async () => {
+  const openers = ['<!--\n', '<!-- a --><!--\n', '--> <!--\n', '<div><!--\n', '- <!--\n', '> <!--\n', '<?\n', '<![CDATA[\n',
+    '<div title="\n', 'Logs <details><summary></summary>\n\n', '```\nx\n```\u00a0\n```\n<!--\n```\n',
+    '<img src="a">\n\u00a0\n```\n<!--\n```\n', '\u00a0\n', 'Intro line\n\n'];
+  for (const opener of openers) {
+    const gate = await formGate({ issue: { body: `${opener}${CHORE}### x\n-->\n\n${BUG}` }, gh: stub() });
+    assert.deepEqual([gate.ok, gate.form?.form, gate.form?.kind], [true, 'chore', null], JSON.stringify(opener));
+  }
+});
+
+test('kind-hidden-packet: a packet whose Work kind is hidden or out of order gives no kind', async () => {
+  const hidden = packetBody().replace('### Part of', '### Notes\n\n<!--\n\n### Part of')
+    .replace('### Description', '### x\n-->\n\n### Description');
+  const [first, ...rest] = packetPairs();
+  for (const text of [hidden, body([...rest, first])]) {
+    const gate = await formGate({ issue: { body: text }, gh: stub() });
+    assert.deepEqual([gate.ok, gate.form?.form, gate.form?.kind], [true, 'packet', null], gate.reason);
+  }
+  for (const value of ['<!--', '`', '~~~', '> x', '- x', '[a]: <', '\u00a0']) {
+    assert.equal(headShowsKind(packetBody({ Host: value }), map.forms.packet), false, value);
+  }
+});
+
+test('kind-head-fields: every strict form starts with its signature, and only one-line fields precede the kind', () => {
+  for (const [id, form] of Object.entries(map.forms).filter(([, f]) => f.mode === 'strict')) {
+    assert.equal(form.fields[0].label, form.signature, id);
+    const last = form.kindFrom ? form.fields.findIndex((field) => field.key === form.kindFrom) : 0;
+    assert.ok(last >= 0, id);
+    for (const field of form.fields.slice(0, last)) assert.ok(['input', 'dropdown'].includes(field.type), `${id}: ${field.key}`);
+  }
+});
+
+test('html-still-gated: raw HTML in a strict form does not skip the refusal', async () => {
+  for (const tag of ['<br>', '<details>']) {
+    const text = body([['Chore', 'Tidy the tests'], ['Description', `Split the admission tests by form.\n${tag}`],
+      ['Evidence and sources', 'policy.test.mjs']]);
+    const gate = await formGate({ issue: { body: text }, gh: stub() });
+    assert.equal(gate.ok, false, tag);
+    assert.match(gate.code, /CHORE/, tag);
+  }
 });
