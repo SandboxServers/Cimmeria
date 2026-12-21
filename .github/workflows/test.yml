@@ -64,7 +64,8 @@ jobs:
   #
   # Output `full` says whether the build + nextest + live-DB job runs: always in
   # a merge group and on the nightly/manual runs, and on a PR only with the
-  # `full-ci` label. Docs-only changes skip it either way (`code`).
+  # `full-ci` label and on every Dependabot PR. Docs-only changes skip it either
+  # way (`code`).
   #
   # It also picks the runner for this run's build jobs (output `linux`): the
   # self-hosted `cimmeria-linux` pool, or GitHub-hosted `ubuntu-latest` when
@@ -82,7 +83,7 @@ jobs:
       pull-requests: read
     outputs:
       code: ${{ steps.filter.outputs.code }}
-      full: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+      full: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci') || github.event.pull_request.user.login == 'dependabot[bot]' }}
       py_only: ${{ steps.filter.outputs.py_only }}
       contracts: ${{ steps.filter.outputs.contracts }}
       factory: ${{ steps.filter.outputs.factory }}
