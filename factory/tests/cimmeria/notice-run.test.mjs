@@ -165,3 +165,24 @@ test('the allowlist refuses DELETE /repos/{repo}/issues/comments/1', async () =>
   await assert.rejects(() => api.req('DELETE', '/repos/{repo}/issues/comments/1'), /notice: route refused/);
   assert.equal(gh.calls.length, 0);
 });
+
+test('runNotice sends its writes through the allowlist', async () => {
+  const comments = [{ id: '1/labels', user: { login: BOT }, body: noticeMarker({ form: 'packet', inputHash: 'oldinput' }) }];
+  const gh = stub({ issue: openIssue(INCOMPLETE_BODY), comments });
+  await assert.rejects(() => runNotice({ env: env(), gh, say: silent }), /notice: route refused/);
+  assert.equal(writes(gh).length, 0);
+});
+
+test('a campaign issue (human form): skip-valid, no write', async () => {
+  const gh = stub({ issue: { ...openIssue(INCOMPLETE_BODY), type: { name: 'Campaign' } } });
+  const r = await runNotice({ env: env(), gh, say: silent });
+  assert.equal(r.action, 'skip-valid');
+  assert.equal(writes(gh).length, 0);
+});
+
+test('a pull request: skip-closed, no write', async () => {
+  const gh = stub({ issue: { ...openIssue(INCOMPLETE_BODY), pull_request: {} } });
+  const r = await runNotice({ env: env(), gh, say: silent });
+  assert.equal(r.action, 'skip-closed');
+  assert.equal(writes(gh).length, 0);
+});
