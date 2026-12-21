@@ -326,6 +326,10 @@ The policy module has 18 codes (C4, C4a). A rejection is typed and recorded with
 | `UNAUTHORIZED_APPROVAL` | The approver does not hold an approver role |
 | `STALE_APPROVAL` | The issue is closed, the generation is old, or the body or policy changed since approval |
 | `INCOMPLETE_PACKET` | The title is empty, the body has fewer than 20 non-whitespace characters, or the kind has no allowed paths |
+| `PACKET_FORM_INCOMPLETE` | The packet form is missing a required section, a value is invalid, open questions remain, or a needed decision is not linked |
+| `RESEARCH_FORM_INCOMPLETE` | The research form is missing a required section, a value is invalid, open questions remain, or a needed decision is not linked |
+| `DOCS_FORM_INCOMPLETE` | The docs form is missing a required section, a value is invalid, open questions remain, or a needed decision is not linked |
+| `CHORE_FORM_INCOMPLETE` | The chore form is missing a required section, a value is invalid, open questions remain, or a needed decision is not linked |
 | `UNSUPPORTED_KIND` | The kinds conflict, or a kind is not in the vocabulary |
 | `UNSUPPORTED_COMMAND` | The command is denied, or its class is not allowed in the mode |
 | `MALFORMED_RESULT` | The model result is not well formed (for example, effects is not an array) |
