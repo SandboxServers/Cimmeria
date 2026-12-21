@@ -18,6 +18,20 @@ test('label hold: triage with FACTORY_TRIAGE_LABELS=1 keeps all three effects', 
   assert.equal(r.held, 0);
 });
 
+test('IT-12: needs-info and needs-lab-slot are held with FACTORY_TRIAGE_LABELS empty', () => {
+  const effects = [{ op: 'addLabels', issue: 7, labels: ['needs-info'] }, { op: 'addLabels', issue: 7, labels: ['needs-lab-slot'] }];
+  const r = holdLabels(effects, TRIAGE, { FACTORY_TRIAGE_LABELS: '' });
+  assert.deepEqual(r.effects, []);
+  assert.equal(r.held, 2);
+});
+
+test('IT-12: needs-info and needs-lab-slot pass with FACTORY_TRIAGE_LABELS=1', () => {
+  const effects = [{ op: 'addLabels', issue: 7, labels: ['needs-info'] }, { op: 'addLabels', issue: 7, labels: ['needs-lab-slot'] }];
+  const r = holdLabels(effects, TRIAGE, { FACTORY_TRIAGE_LABELS: '1' });
+  assert.deepEqual(r.effects, effects);
+  assert.equal(r.held, 0);
+});
+
 test('label hold: triage with the key absent from env keeps all three effects (tests, trace)', () => {
   const r = holdLabels(EFFECTS, TRIAGE, {});
   assert.deepEqual(r.effects, EFFECTS);
