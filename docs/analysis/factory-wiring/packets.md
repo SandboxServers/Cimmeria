@@ -688,14 +688,14 @@ _<n> more stages not shown._   (only when stages.length > STATUS_MAX_STAGES; n =
 
 ## Wave 3: pre-R2 paid-shadow prep
 
-Six inert packets that make the `claude` job runnable and capped. Nothing in this wave runs a paid turn: the job stays unreachable until the owner sets `FACTORY_MODEL=claude` after the pre-flight. Decisions behind it: D-FW15, D-FW16, D-FW27 and D-FW29 to D-FW37 in the [ledger](README.md#decisions). The tool lock (readiness R2-03) is not built (D-FW30).
+Nine inert packets that make the `claude` job runnable. Nothing in this wave runs a paid turn: the job stays unreachable until the owner sets `FACTORY_MODEL=claude` after the pre-flight. W3-01 to W3-05 are integrated on fw-w3 (tip `a6582e993`); their sections below are kept as history, and W3-07 undoes the cap parts of W3-03 and W3-04. On 2026-12-20 the owner removed the paid-run caps and asked for each stage's Claude model and effort to follow the donor factory, never Fable: W3-07 takes the caps out, W3-08 and W3-09 add the stage settings, and W3-06 documents the result. Decisions behind it: D-FW15, D-FW16, D-FW27, D-FW29 to D-FW32, D-FW34 to D-FW45 in the [ledger](README.md#decisions); D-FW33 is superseded. The tool lock (readiness R2-03) is not built (D-FW30). The donor survey and the defaults table: [worknotes/stage-models.md](worknotes/stage-models.md).
 
 ### Wave 3 dispatch rules
 
 - **Live state while this wave is open:** `FACTORY_MODE=shadow`, `FACTORY_MODEL=fake`, `FACTORY_PAUSED=0` (the owner kept the R1.5 settings; FW-12's "Exit" line no longer holds). Every factory workflow change merged to `main` affects the next real issue event, so the `fake` path must stay green: no packet changes the `fake` job except where it says so.
 - **Integration branch:** `factory-wiring/fw-w3` (worktree `fw-w3`, from `origin/main` `d35d78318`). `ops` commits this ledger to fw-w3 first, then creates each packet worktree from the **fw-w3 tip**: `pwsh tools/build-lane/mk-worktree.ps1 factory-wiring/<packet>-<slug> <name>`. Worktree root: `C:\Users\Steve\source\projects\Cimmeria\.claude\worktrees\`.
-- **Order:** W3-01, W3-02, W3-03 and W3-05 start together. W3-04 starts after W3-01 and W3-03 are merged on fw-w3 (it edits the same two workflow files as W3-01 and runs W3-03's script). W3-06 starts after W3-01..W3-05 are merged on fw-w3 (it documents what they built).
-- **Merge order** into fw-w3 with `merge-noff.ps1`, each after its packet review returns `ship`: W3-01, W3-02, W3-03, W3-05, W3-04, W3-06. Then the wave review on fw-w3, then **one PR** from fw-w3 (`ship.ps1 pr -C <fw-w3>`), when the user asks. Retire the packet worktrees with `rm-worktree.ps1 --merged-into <PR> <name>...` after that PR merges.
+- **Order:** W3-01 to W3-05 are done. W3-07 and W3-08 start together from the fw-w3 tip after this ledger update is committed (they share no file). W3-09 starts after W3-07 and W3-08 are merged on fw-w3 (it edits W3-07's workflow and test files and imports W3-08's module). W3-06 starts after W3-09 is merged: `ops` rebases the unused `w3-06` worktree (branch `factory-wiring/W3-06-docs`, no commits of its own, at `a6582e993`) onto the recorded fw-w3 tip SHA first.
+- **Merge order** into fw-w3 with `merge-noff.ps1`, each after its packet review returns `ship`: W3-01, W3-02, W3-03, W3-05, W3-04 (done), then W3-07, W3-08, W3-09, W3-06. Then the wave review on fw-w3, then **one PR** from fw-w3 (`ship.ps1 pr -C <fw-w3>`), when the user asks. Retire the packet worktrees with `rm-worktree.ps1 --merged-into <PR> <name>...` after that PR merges.
 - Every packet: `Host: windows`. Shell is PowerShell 7; never Bash; never `cargo` (no Rust is touched). Begin every shell call with `Set-Location <worktree>;`. Run checks in the foreground and commit as soon as they pass.
 - Commit with explicit paths. Trailers: `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` and `Claude-Session: https://claude.ai/code/session_015Wz3WhYcKj3JMefK5GHCXr`. Never push, never `git stash`, never `git worktree prune`.
 - Return: `<packet> <done|blocked|failed> <sha|-> <report-path>`, with the report path the brief gives.
@@ -709,28 +709,46 @@ These replace the matching wave 1 contract lines once the packet that builds the
 |---|---|
 | `CLAUDE_CODE_OAUTH_TOKEN` (settings table) | Secret of Environment `factory-inference`. The dispatcher's `inference` caller passes it by name; `factory-inference.yml` declares it `required: true`; only the `claude` job's run step reads it (D-FW29) |
 | Interface of `factory-inference.yml` | `on.workflow_call.inputs`: `wake`, `model` (unchanged, listed first). Then `on.workflow_call.secrets.CLAUDE_CODE_OAUTH_TOKEN.required: true` |
-| `inference` caller permissions | `contents: read`, `issues: read`, `actions: read` |
-| `claude` job permissions | `contents: read`, `issues: read`, `actions: read` (artifact list for the caps). The `fake` job keeps `contents: read`, `issues: read` |
+| `inference` caller permissions | `contents: read`, `issues: read` (W3-07 removes `actions: read`, D-FW38) |
+| `claude` job permissions | `contents: read`, `issues: read`, the same as the `fake` job (no `actions: read`, D-FW38) |
 | `claude` job limits | `timeout-minutes: 120`; `--max-turns 120`. The `fake` job keeps 15 minutes and `--max-turns 1` |
-| `claude` job steps, in order | checkout; setup-node; `install the pinned Claude CLI`; `check the paid-run caps`; upload `factory-paid-issue-<N>`; upload `factory-paid-day`; `run the claude model`; `preview the status comment`; `check the handoff before upload`; upload `factory-handoff` |
-| Paid-run caps (D-FW15, D-FW33) | `PAID_CAPS = { perIssuePerDay: 2, perDay: 20 }`; attempt must be `'1'`; counted per UTC day from marker artifacts; markers kept 2 days |
-| Triage plugin (D-FW37) | `plugins/cimmeria-factory/.claude-plugin/plugin.json` and `plugins/cimmeria-factory/agents/triage.md`; no hooks, no MCP, no `tools:`, no `maxTurns:` |
+| `claude` job steps, in order | checkout; setup-node; `install the pinned Claude CLI`; `check the run attempt`; `run the claude model`; `preview the status comment`; `check the handoff before upload`; upload `factory-handoff` |
+| Paid-run limits (D-FW38, D-FW39) | No per-issue or per-day count and no marker artifact. A paid run starts only on run attempt `'1'`; the attempt step holds no token |
+| Stage model and effort (D-FW41 to D-FW44) | Repo variables `FACTORY_MODEL_<ROLE>` and `FACTORY_EFFORT_<ROLE>` (role upper-cased, `-` to `_`); empty or unset means the default in `factory/cimmeria/stage-models.mjs`. Precedence for `run`: CLI argument, variable, wake, default. A bad value or an unknown role is refused by the start-up check with `invalid configuration`. Only `FACTORY_MODEL_TRIAGE` and `FACTORY_EFFORT_TRIAGE` are passed, once in each run step (`fake` and `claude`) |
+| Triage plugin (D-FW37) | `plugins/cimmeria-factory/.claude-plugin/plugin.json` and `plugins/cimmeria-factory/agents/triage.md`; no hooks, no MCP, no `tools:`, no `maxTurns:`; frontmatter `model: haiku`, `effort: high` after W3-09 |
 
-Code contract for `factory/cimmeria/paid-cap.mjs` (W3-03 builds it, W3-04 runs it):
+Code contract for `factory/cimmeria/paid-run.mjs` (W3-07 renames `paid-cap.mjs` and cuts it down; the counting code is deleted, not kept):
 
 ```js
-export const PAID_CAPS = Object.freeze({ perIssuePerDay: 2, perDay: 20 });
-export const DAY_MARKER = 'factory-paid-day';
-export function issueMarker(issue) { return `factory-paid-issue-${issue}`; }
-// Pure. Returns the first refusal reason, or null.
-export function paidCapRefusal({ attempt, issueCount, dayCount }, caps = PAID_CAPS) { /* string | null */ }
-// One GET; throws on an unreadable answer or more than 100 artifacts. Counts exact-name artifacts created on now's UTC day.
-export async function countToday(gh, name, now = new Date()) { /* number */ }
-// Validates the issue, counts both markers, returns { refusal, issueCount, dayCount }.
-export async function checkPaidCaps({ gh, issue, attempt, now = new Date() }) { /* object */ }
+// Pure. No import of ghClient, no network, no file write.
+export function paidRunRefusal({ attempt, issue }) { /* string | null */ }
+// 1. issue must match /^[1-9][0-9]{0,9}$/ (as a string), else 'issue number missing or malformed'
+// 2. String(attempt) !== '1' gives `run attempt ${attempt} is not 1; a re-run never starts a paid model run`
+// 3. otherwise null
 ```
 
-When run as a script (`node factory/cimmeria/paid-cap.mjs`), it reads `ISSUE_NUMBER` and `GITHUB_RUN_ATTEMPT`, builds the client with `ghClient()` from `../commands/shared.mjs`, and on a pass writes `paid/marker.json` and prints `paid-run caps ok: issue <i>/<cap>, day <d>/<cap>`. On a refusal or any error it prints `factory: refused: paid-run cap: <reason>` to stderr and exits 1.
+When run as a script (`node factory/cimmeria/paid-run.mjs`), it reads `ISSUE_NUMBER` and `GITHUB_RUN_ATTEMPT`. On a refusal it prints `factory: refused: paid run: <reason>` to stderr and exits 1; on a pass it prints `paid run ok: issue <i>, attempt 1` to stdout and exits 0.
+
+Code contract for `factory/cimmeria/stage-models.mjs` (W3-08 builds it, W3-09 wires it):
+
+```js
+// Imports nothing.
+export const EFFORTS = Object.freeze(['low', 'medium', 'high', 'xhigh', 'max']);
+export const MODEL_RE = /^(haiku|sonnet|opus|claude-(haiku|sonnet|opus)-[0-9][0-9a-z.-]{0,40})$/;
+export const STAGE_DEFAULTS = Object.freeze({ /* 18 roles, each Object.freeze({ model, effort }); table in W3-08 */ });
+// 'MODEL' | 'EFFORT', role -> `FACTORY_${kind}_${agent.toUpperCase().replaceAll('-', '_')}`
+export function stageVar(kind, agent) { /* string */ }
+// The first bad FACTORY_MODEL_* / FACTORY_EFFORT_* entry of env (keys sorted), or null. Empty values are skipped.
+export function stageConfigRefusal(env = process.env) { /* string | null */ }
+// { model, effort } for a known role: variable, then wake.model / wake.effort, then the default. null for an unknown role.
+export function stageModel(agent, env = process.env, wake = {}) { /* object | null */ }
+```
+
+The three refusal texts, exactly (`v` is the value, `key` the variable name):
+
+- `invalid configuration: ${key} names no factory stage`
+- `invalid configuration: ${key} ${JSON.stringify(v.slice(0, 32))} is not a Claude model (haiku, sonnet, opus or a claude-haiku-, claude-sonnet- or claude-opus- id)`
+- `invalid configuration: ${key} ${JSON.stringify(v.slice(0, 32))} is not one of low, medium, high, xhigh, max`
 
 ### W3-01: pass the model token by name to inference
 
@@ -890,37 +908,135 @@ When run as a script (`node factory/cimmeria/paid-cap.mjs`), it reads `ISSUE_NUM
 - **Docs owed:** none (W3-06).
 - **Commit:** `feat(factory): cap paid runs and set the 120-turn, 120-minute limits on the claude job (W3-04)`.
 
-### W3-06: factory.md, activation matrix and the R2 UAT script
+### W3-07: remove the paid-run caps, keep the attempt-1 refusal
 
-- **Host:** windows. **Agent:** documentation-writer. **Branch:** `factory-wiring/W3-06-docs`. **Worktree:** `w3-06` (from the fw-w3 tip after W3-01..W3-05 merged). **Size:** about 35k tokens.
-- **Files:** `docs/architecture/factory.md`; `docs/analysis/factory-replacement/worknotes/activation-matrix.md`; new `docs/analysis/factory-wiring/worknotes/r2-uat.md`. Nothing else.
-- **Rules:** CRLF for all three (0 bare LF: `python -c "import sys; d=open(sys.argv[1],'rb').read(); print(d.count(b'\n') - d.count(b'\r\n'))" <file>` prints 0; absolute paths with `[IO.File]`); `factory.md` stays under 500 lines (407 now; if a change would pass 500, shorten other text in the same section); never hand-edit a `<!-- gen:NAME -->` block; state plainly what is static-tested and what has never run live; no secret value, IP or account name; never write "`main` only", "hosted only" or "dedicated runner class"; do not edit the ledger README or packets.md.
-- **Input:** read the ledger rows D-FW15, D-FW16, D-FW27, D-FW29 to D-FW37 ([README § Decisions](README.md#decisions)), [worknotes/r2-readiness.md](worknotes/r2-readiness.md) §§ 5-7, and the merged workflow files on fw-w3.
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/W3-07-caps-removal`. **Worktree:** `w3-07` (from the fw-w3 tip). **Size:** about 25k tokens. **Decisions:** D-FW38, D-FW39.
+- **Files:** `git mv factory/cimmeria/paid-cap.mjs factory/cimmeria/paid-run.mjs`; `git mv factory/tests/cimmeria/paid-cap.test.mjs factory/tests/cimmeria/paid-run.test.mjs`; `.github/workflows/factory-inference.yml`; `.github/workflows/cimmeria-factory.yml`; `factory/tests/cimmeria/wiring-inference.test.mjs`; `factory/tests/cimmeria/wiring-dispatcher.test.mjs`. Nothing else (else `blocked reason=scope <file>`).
+- **Rules:** LF in every file; actions stay pinned (this packet removes two `uses:` lines and adds none); no step-level `if:` (the test counts exactly two `if:` lines in `factory-inference.yml`); no `${{` on a `run:` line; no `write` permission; never `secrets: inherit`; never change a GitHub setting, variable or secret; do not touch the `fake` job; rule 7 (no change to `policy.json`, `CODES`, the trace goldens or `factory/upstream/manifest.json`); the suite stays at 0 failures, and an existing test failing other than the ones named here is `blocked reason=conflict <test>`.
+- **Steps:**
+  1. `factory/cimmeria/paid-run.mjs` (after the `git mv`): replace the whole body with the contract in [§ Wave 3 contract](#wave-3-contract). Keep the script guard idiom already in the file (`if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url)))`). Drop `PAID_CAPS`, `DAY_MARKER`, `issueMarker`, `countToday`, `checkPaidCaps`, the `ghClient` import and every `mkdirSync` and `writeFileSync`. Header comment, two lines: `// D-FW38, D-FW39: a paid model run starts only on run attempt 1. There is no per-issue or per-day count, no` and `// marker artifact and no token: the check reads two environment variables and nothing else.`
+  2. `factory-inference.yml`, job `claude`: delete the `actions: read` line (6-space indent) from its `permissions:`; delete the two comment lines starting `# D-FW33:`, the step `check the paid-run caps` and both `actions/upload-artifact` steps that follow it (names `factory-paid-issue-...` and `factory-paid-day`); in their place, between `install the pinned Claude CLI` and `run the claude model`, add exactly (6 spaces before `#` and `-`):
+
+     ```yaml
+           # D-FW39: a paid run starts only on run attempt 1. No count and no token.
+           - name: check the run attempt
+             env:
+               ISSUE_NUMBER: ${{ github.event.issue.number }}
+             run: node factory/cimmeria/paid-run.mjs
+     ```
+
+  3. Same file, header comment: replace the three lines from `# It runs at most 120 turns in a 120-minute job (D-FW15, owner) and only after` to `# (D-FW33). It holds the subscription token of its Environment (D-FW1) and no` with `# It runs at most 120 turns in a 120-minute job (D-FW15, owner), only on run`, `# attempt 1, with no per-issue or per-day count (D-FW38, D-FW39). It holds the`, `# subscription token of its Environment (D-FW1) and no`. Replace `# grants no token more than contents, issues and actions read.` with `# grants no token more than contents and issues read.`
+  4. `cimmeria-factory.yml`, job `inference`: delete the `actions: read` line (6-space indent, the last line of its `permissions:` block). Change nothing else.
+  5. `paid-run.test.mjs`: replace its tests with: `paidRunRefusal` refuses attempt `'2'` and `2` with `/is not 1/`; passes attempt `'1'` and `1` with issue `'7'` (returns null); refuses issues `'0'`, `'abc'`, `undefined`, `'12345678901'`, `'-3'` with `/malformed/`, even on attempt 1; a child process (`spawnSync(process.execPath, ['factory/cimmeria/paid-run.mjs'], { encoding: 'utf8', env: { ...process.env, ISSUE_NUMBER: '7', GITHUB_RUN_ATTEMPT: '2', GH_TOKEN: '' } })`) exits 1 with stderr matching `/factory: refused: paid run: run attempt 2/`; the same with `GITHUB_RUN_ATTEMPT: '1'` exits 0 with stdout `paid run ok: issue 7, attempt 1`, and `paid/marker.json` does not exist afterwards (`existsSync`).
+  6. `wiring-inference.test.mjs`: `every uses line is pinned to a full commit SHA`: `uses.length` 6. Replace the four tests at the end of the file (`the claude job checks the caps and uploads both markers before the model runs`, `the cap step holds the read-only token and no model token`, `only the claude job may list artifacts`, `the fake job holds no cap step and no marker`) with:
+     - `the claude job checks the run attempt before the model runs`: index of `name: install the pinned Claude CLI` < index of `run: node factory/cimmeria/paid-run.mjs` < index of `node factory/cli.mjs run`; the file contains neither `factory-paid-` nor `paid/marker.json` nor `paid-cap.mjs`.
+     - `the attempt step holds no token`: the step text (from `- name: check the run attempt` to `claude.indexOf('\n      - ', start + 1)`) includes `ISSUE_NUMBER: ${{ github.event.issue.number }}` and none of `GH_TOKEN`, `github.token`, `secrets.`, `CLAUDE_CODE_OAUTH_TOKEN`.
+     - `no job lists artifacts`: neither `claude` nor `fake` includes `'      actions: read'` (6 spaces).
+     - `the fake job runs no attempt step`: `fake` does not include `paid-run.mjs`.
+  7. `wiring-dispatcher.test.mjs`: replace the test `permissions: the inference caller grants actions read for the caps` (and its `// D-FW33` comment) with `// D-FW38: no caller lists artifacts.` and `permissions: no caller grants actions read`: `jobBlock(name).includes('      actions: read')` is false for `inference`, `admission` and `effects`.
+- **Test (unit and static):** `paid-run.test.mjs` and the wiring tests above. Revert proof, named in the commit body: make `paidRunRefusal` always return null and the attempt-2 tests fail; put `actions: read` back in either file and the permission tests fail.
+- **Checks, in order:** `python -c "import sys,yaml; yaml.safe_load(open(sys.argv[1], encoding='utf-8'))" .github/workflows/factory-inference.yml` and the same for `cimmeria-factory.yml`; `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/paid-run.test.mjs factory/tests/cimmeria/wiring-inference.test.mjs factory/tests/cimmeria/wiring-dispatcher.test.mjs factory/tests/cimmeria/wiring-scripts.test.mjs`; `npm run test:factory`; `python -m unittest discover -s tools/ci-runners -p "test_workflow_policy.py"`.
+- **Docs owed:** none (W3-06).
+- **Commit:** `feat(factory): drop the per-issue and per-day paid-run caps, keep attempt 1 only (W3-07)`.
+
+### W3-08: per-stage model and effort config
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/W3-08-stage-models`. **Worktree:** `w3-08` (from the fw-w3 tip; runs beside W3-07). **Size:** about 35k tokens. **Decisions:** D-FW41, D-FW42, D-FW43.
+- **Files:** new `factory/cimmeria/stage-models.mjs`; new `factory/tests/cimmeria/stage-models.test.mjs`; `factory/cimmeria/startup.mjs`; `factory/cimmeria/entry.mjs`; `factory/tests/cimmeria/startup.test.mjs`; `factory/tests/cimmeria/entry.test.mjs`. Nothing else; no workflow, no plugin file (W3-09).
+- **Rules:** LF; Claude models only, and the word `fable` appears only in tests as a refused value; do not edit `factory/lib/routes.mjs`, `factory/commands/run.mjs` or any other donor-derived file under `factory/lib` or `factory/commands` (rule 7 and D-FW41); no value of a model or effort is printed except inside the three refusal texts; each file under 500 lines; the suite stays at 0 failures, and an existing test failing is `blocked reason=conflict <test>`.
+- **Steps:**
+  1. `stage-models.mjs`: the contract in [§ Wave 3 contract](#wave-3-contract), with a header comment citing D-FW41 to D-FW43 and [stage-models.md](worknotes/stage-models.md). `STAGE_DEFAULTS`, in `ROSTER` order:
+
+     | Role | model | effort | Role | model | effort |
+     |---|---|---|---|---|---|
+     | `triage` | haiku | high | `originality-reviewer` | sonnet | medium |
+     | `spec-writer` | sonnet | high | `perf-sentinel` | sonnet | medium |
+     | `architect` | sonnet | high | `build-doctor` | sonnet | high |
+     | `review-fixer` | sonnet | high | `playtest-analyst` | sonnet | medium |
+     | `cpp-implementer` | sonnet | high | `release-captain` | sonnet | medium |
+     | `content-builder` | sonnet | high | `docs-keeper` | sonnet | medium |
+     | `story-writer` | sonnet | high | `verify` | sonnet | medium |
+     | `test-engineer` | sonnet | high | `nit-sweeper` | sonnet | medium |
+     | `code-reviewer` | sonnet | medium | `line-reviewer` | sonnet | medium |
+
+     `stageConfigRefusal(env)`: for each key of `Object.keys(env).sort()` matching `/^FACTORY_(MODEL|EFFORT)_(.+)$/` whose value is a non-empty string: find the role with `stageVar(kind, role) === key` (else the "names no factory stage" text); for `MODEL` the value must match `MODEL_RE`, for `EFFORT` it must be in `EFFORTS`; return the first refusal text. `FACTORY_MODEL` itself (fake or claude) has no trailing `_` and never matches. `stageModel(agent, env, wake)`: `null` unless `Object.hasOwn(STAGE_DEFAULTS, agent)`; otherwise `model` is the non-empty variable, else `wake?.model`, else the default, and `effort` the same with `wake?.effort`.
+  2. `startup.mjs`: `import { stageConfigRefusal } from './stage-models.mjs';`. In `startupRefusal`, directly after the `FACTORY_MODE` check and before `if (env.GITHUB_ACTIONS !== 'true') return null;`, add `const stage = stageConfigRefusal(env); if (stage) return stage;`. Add `D-FW42` to the function's doc comment.
+  3. `entry.mjs`: add `stageModel` to a new import `import { stageModel } from './stage-models.mjs';`. Directly before the line `await cmd(a);` (2-space indent) add:
+
+     ```js
+       // D-FW41: the stage's model and effort for `run`: a CLI argument wins, then the repo variable, then the wake, then the default.
+       if (name === 'run') {
+         try {
+           const w = parseWake(a) ?? {};
+           const s = stageModel(a.agent ?? w.agent, env, w);
+           if (s) { a.model ??= s.model; a.effort ??= s.effort; }
+         } catch { /* a malformed wake fails in the command itself */ }
+       }
+     ```
+
+  4. `stage-models.test.mjs` (unit), one test each: the keys of `STAGE_DEFAULTS` equal the keys of `ROSTER` from `../../lib/routes.mjs`; every default model matches `MODEL_RE` and no default is `opus`; `stageModel('triage', {})` is `{ model: 'haiku', effort: 'high' }`; `FACTORY_EFFORT_TRIAGE: 'max'` gives effort `max`; `FACTORY_MODEL_REVIEW_FIXER: 'claude-sonnet-5-5'` reaches `review-fixer`; a wake `{ model: 'haiku' }` beats the default and loses to `FACTORY_MODEL_REVIEW_FIXER: 'opus'`; an empty `FACTORY_MODEL_TRIAGE: ''` gives the default; `stageModel('nosuch', {})` is null; `stageConfigRefusal` refuses `fable`, `claude-fable-5-2`, `mythos`, `gpt-6.3-astra`, `mai-code-2` (each with `/is not a Claude model/`), `FACTORY_EFFORT_TRIAGE: 'ultra'` (`/is not one of low/`) and `FACTORY_MODEL_NOSUCH: 'haiku'` (`/names no factory stage/`), and returns null for `{ FACTORY_MODEL: 'claude', FACTORY_MODEL_TRIAGE: '', FACTORY_EFFORT_VERIFY: 'xhigh' }`; `agentEnv({ ...process.env, FACTORY_MODEL_TRIAGE: 'haiku', FACTORY_EFFORT_TRIAGE: 'high' }, 'triage', 1)` from `../../cimmeria/agent-env.mjs` holds neither name.
+  5. `startup.test.mjs`: `startupRefusal('run', { FACTORY_MODEL_TRIAGE: 'claude-fable-5-2' })` equals `'invalid configuration: FACTORY_MODEL_TRIAGE "claude-fable-5-2" is not a Claude model (haiku, sonnet, opus or a claude-haiku-, claude-sonnet- or claude-opus- id)'`; with `FACTORY_MODE: 'bogus'` added the `FACTORY_MODE` text comes first; the same refusal outside Actions (no `GITHUB_ACTIONS`) and inside (`GITHUB_ACTIONS: 'true'`).
+  6. `entry.test.mjs`, with the existing `runCase(name, env, a)` helper and the wake shape an existing `run` test uses (agent `triage`): `run` with `{ ...TRIAGE, FACTORY_EFFORT_TRIAGE: 'max' }` leaves `a.model === 'haiku'` and `a.effort === 'max'`; a CLI `a.effort = 'low'` is kept; a wake `model: 'sonnet'` loses to `FACTORY_MODEL_TRIAGE: 'opus'`; a command other than `run` leaves `a.model` undefined. Reset with `setSubject(null)` in `finally` as the file's other tests do.
+- **Test (unit):** the tests above. Revert proof, named in the commit body: delete the `entry.mjs` block and the entry tests fail; delete the `startup.mjs` call and the start-up tests fail; set `triage` back to `low` and the default test fails.
+- **Checks, in order:** `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/stage-models.test.mjs factory/tests/cimmeria/startup.test.mjs factory/tests/cimmeria/entry.test.mjs factory/tests/cimmeria/triage-plugin.test.mjs`; `npm run test:factory`; `node factory/upstream/sync.mjs check` (must still pass: no donor file changed).
+- **Docs owed:** none (W3-06).
+- **Commit:** `feat(factory): per-stage Claude model and effort from repo variables (W3-08)`.
+
+### W3-09: wire the triage stage variables
+
+- **Host:** windows. **Agent:** packet-coder. **Branch:** `factory-wiring/W3-09-triage-stage-vars`. **Worktree:** `w3-09` (from the fw-w3 tip after W3-07 and W3-08 merged). **Size:** about 15k tokens. **Decision:** D-FW44.
+- **Files:** `.github/workflows/factory-inference.yml`; `factory/tests/cimmeria/wiring-inference.test.mjs`; `plugins/cimmeria-factory/agents/triage.md`; `factory/tests/cimmeria/triage-plugin.test.mjs`. Nothing else.
+- **Rules:** LF; no `${{` on a `run:` line; no step-level `if:` (exactly two `if:` lines stay); no other stage variable than the triage pair in any workflow; the `fake` job changes only by the two env lines below; never change a GitHub setting or variable; rule 7; the suite stays at 0 failures.
+- **Steps:**
+  1. `factory-inference.yml`: in the env of `run the fake model`, directly after `FACTORY_BOT_LOGIN: cimmeria-factory[bot]`, add the two lines below (10 spaces of indent); in the env of `run the claude model`, add the same two lines directly after its `FACTORY_BOT_LOGIN` line:
+
+     ```yaml
+               FACTORY_MODEL_TRIAGE: ${{ vars.FACTORY_MODEL_TRIAGE }}
+               FACTORY_EFFORT_TRIAGE: ${{ vars.FACTORY_EFFORT_TRIAGE }}
+     ```
+
+     In the header comment, after the `# The dispatcher passes the token by name; it is declared required (D-FW29).` line, add `# Both run steps pass the triage stage's model and effort variables; empty means` and `# the default in factory/cimmeria/stage-models.mjs (D-FW41, D-FW44).`
+  2. `triage.md` frontmatter: `effort: low` becomes `effort: high`. Nothing else in the file.
+  3. `triage-plugin.test.mjs`: import `STAGE_DEFAULTS` from `../../cimmeria/stage-models.mjs`; in the test `agents/triage.md: frontmatter matches the roster and sets no tools or turn limit`, rename it `agents/triage.md: frontmatter matches the stage defaults and sets no tools or turn limit` and compare `model` and `effort` with `STAGE_DEFAULTS.triage` instead of `ROSTER.triage`. Remove the `ROSTER` import only if nothing else uses it.
+  4. `wiring-inference.test.mjs`, new test `both run steps pass the triage stage variables and no other stage variable`: for each of `fake` (step from `- name: run the fake model` to `node factory/cli.mjs run`) and `claude` (step from `- name: run the claude model` to `node factory/cli.mjs run`), the step text contains `FACTORY_MODEL_TRIAGE: ${{ vars.FACTORY_MODEL_TRIAGE }}` exactly once and `FACTORY_EFFORT_TRIAGE: ${{ vars.FACTORY_EFFORT_TRIAGE }}` exactly once; the set of matches of `/FACTORY_(MODEL|EFFORT)_[A-Z0-9_]+/g` over the whole file is exactly `FACTORY_MODEL_TRIAGE` and `FACTORY_EFFORT_TRIAGE`; the `check the run attempt` step holds neither.
+- **Test (static):** the tests above. Revert proof, named in the commit body: drop either env line and the wiring test fails; set the frontmatter back to `low` and the plugin test fails.
+- **Checks, in order:** the YAML check on `factory-inference.yml`; `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/wiring-inference.test.mjs factory/tests/cimmeria/triage-plugin.test.mjs factory/tests/cimmeria/wiring-scripts.test.mjs`; `npm run test:factory`; `python -m unittest discover -s tools/ci-runners -p "test_workflow_policy.py"`.
+- **Docs owed:** none (W3-06).
+- **Commit:** `feat(factory): pass the triage stage model and effort variables to both run steps (W3-09)`.
+
+### W3-06: factory.md, activation matrix, owner steps and the R2 UAT script
+
+- **Host:** windows. **Agent:** documentation-writer. **Branch:** `factory-wiring/W3-06-docs`. **Worktree:** `w3-06` (rebased by `ops` onto the fw-w3 tip after W3-09 merged). **Size:** about 40k tokens.
+- **Files:** `docs/architecture/factory.md`; `docs/analysis/factory-replacement/worknotes/activation-matrix.md`; `docs/analysis/factory-wiring/worknotes/owner-steps.md`; new `docs/analysis/factory-wiring/worknotes/r2-uat.md`. Nothing else.
+- **Rules:** CRLF for all four (0 bare LF: `python -c "import sys; d=open(sys.argv[1],'rb').read(); print(d.count(b'\n') - d.count(b'\r\n'))" <file>` prints 0; absolute paths with `[IO.File]`); `factory.md` stays under 500 lines (407 before this packet; if a change would pass 500, shorten other text in the same section); never hand-edit a `<!-- gen:NAME -->` block; state plainly what is static-tested and what has never run live; no secret value, IP or account name; never write "`main` only", "hosted only" or "dedicated runner class"; never name Fable as a usable model; do not edit the ledger README or packets.md.
+- **Input:** read the ledger rows D-FW15, D-FW16, D-FW27, D-FW29 to D-FW32 and D-FW34 to D-FW45 ([README § Decisions](README.md#decisions)), [worknotes/stage-models.md](worknotes/stage-models.md), [worknotes/r2-readiness.md](worknotes/r2-readiness.md) §§ 5-7, and the merged workflow and `factory/cimmeria/` files on fw-w3.
 - **Steps, `factory.md`:**
-  1. § Settings and gates, the `CLAUDE_CODE_OAUTH_TOKEN` row: add "The dispatcher passes it by name to the inference caller only, and `factory-inference.yml` declares it required (D-FW29)."
-  2. § Credentials and Environments: replace "the inference caller passes no secret" with the D-FW29 fact; the `claude` job's permissions now include `actions: read` (for the cap count only).
-  3. § Concurrency: one run at a time per issue stays; add that the day cap can overshoot by the number of runs that start at once on different issues (D-FW15).
-  4. § Runners, MCP and budgets, the Budgets bullet: 120 turns and a 120-minute job (owner, D-FW15); the paid-run caps (2 per issue per UTC day, 20 per UTC day, attempt 1 only), counted from marker artifacts uploaded before the model starts, failing closed (D-FW33); Haiku at low effort. Add a placement line for D-FW34 (R2 stays on `ubuntu-latest`).
-  5. Add a short `### The triage plugin` subsection after § Start-up check: `plugins/cimmeria-factory` holds only `plugin.json` and `agents/triage.md`; no hooks, no MCP, no tool list, no turn cap of its own (D-FW37, D-FW30); the manifest's deferred donor plugin entry stays, and a later port must skip `agents/triage.md`. Add one sentence for D-FW35: the paid job also loads the tracked `.claude/settings.json` and `CLAUDE.md`; this is reviewed at R2 exit.
-  6. § What is not enforced: add the D-FW27 accepted risk in the ledger's words (untrusted issue text reaches a model holding the token with every tool allowed; a prompt injection can read and send out the token; the owner accepts it; R2 test issues are conversation-locked) and the D-FW16 fact (the token was not reissued; a leak needs an owner action on the Claude account). Then update the Gaps bullet that says "the owner reconfirms it at R2" to "the owner reconfirmed it for R2 on 2026-12-20 (D-FW27)".
-  7. § What is not ported, the R2 deferrals line: E-R2-1 is built (the triage plugin) and E-R2-2 is built (FW-10); E-R2-3, E-R2-4, E-R2-6 and E-R2-11 land at R2 exit; E-R2-5 at R3 entry (D-FW31).
-  8. § Activation: replace the first sentences with the current state (shadow, fake, paused `0` since R1.5; R2 needs the wave 3 merge, the pre-flight and the owner's go-ahead). Add the D-FW36 note: no job echoes `FACTORY_MODEL`; the job that ran (`inference / fake` or `inference / claude`) shows it.
-  9. § What is tested and what has never run live: the cap step, the markers, the token pass and the plugin are static- and unit-tested only and have never run on GitHub.
+  1. § Settings and gates, the `CLAUDE_CODE_OAUTH_TOKEN` row: add "The dispatcher passes it by name to the inference caller only, and `factory-inference.yml` declares it required (D-FW29)." Add rows for `FACTORY_MODEL_<ROLE>` and `FACTORY_EFFORT_<ROLE>` (optional; empty means the default; a bad value fails the job; only the triage pair is passed in R2), and say in the `FACTORY_MODEL` row that it is a different variable from the stage family.
+  2. § Credentials and Environments: replace "the inference caller passes no secret" with the D-FW29 fact; every inference job holds only `contents: read` and `issues: read` (D-FW38).
+  3. § Concurrency: one run at a time per issue stays for triage; at R4 the group is keyed on the work item so one issue's PRs run side by side (D-FW40).
+  4. § Runners, MCP and budgets, the Budgets bullet (it still says 15 turns and 60 minutes): 120 turns and a 120-minute job (owner, D-FW15); a paid run only on run attempt 1; no per-issue or per-day count and no other spend ceiling (D-FW38, D-FW39); the brakes that exist (`FACTORY_PAUSED`, `FACTORY_MODEL=fake`, `FACTORY_MODE=off`, admin and maintainer opt-in until R2 exits, conversation-locked test issues, `cost_usd` and turns in `out/run.json` in the 7-day `factory-handoff` artifact and the job-log summary line). Add a placement line for D-FW34 (R2 stays on `ubuntu-latest`).
+  5. Add a `### Stage models` subsection after § Start-up check: the variable names, the precedence (CLI argument, variable, wake, default), the Claude-only check and its `invalid configuration` refusal (D-FW42), a short defaults summary that links [stage-models.md](../analysis/factory-wiring/worknotes/stage-models.md) for the table and its donor/mapped/choice basis (D-FW43), only triage wired (D-FW44), and the known gap that the R3 start comment shows the `ROSTER` value.
+  6. Add a short `### The triage plugin` subsection after it: `plugins/cimmeria-factory` holds only `plugin.json` and `agents/triage.md`; no hooks, no MCP, no tool list, no turn cap of its own (D-FW37, D-FW30); the manifest's deferred donor plugin entry stays, and a later port must skip `agents/triage.md`. One sentence for D-FW35: the paid job also loads the tracked `.claude/settings.json` and `CLAUDE.md`; this is reviewed at R2 exit.
+  7. § What is not enforced: add the D-FW27 accepted risk in the ledger's words (untrusted issue text reaches a model holding the token with every tool allowed; a prompt injection can read and send out the token; the owner accepts it; R2 test issues are conversation-locked) and the D-FW16 fact (the token was not reissued; a leak needs an owner action on the Claude account). Update the Gaps bullet that says "the owner reconfirms it at R2" to "the owner reconfirmed it for R2 on 2026-12-20 (D-FW27)". Add: no daily spend ceiling (D-FW39).
+  8. § What is not ported, the R2 deferrals line: E-R2-1 is built (the triage plugin) and E-R2-2 is built (FW-10); E-R2-3, E-R2-4, E-R2-6 and E-R2-11 land at R2 exit; E-R2-5 at R3 entry (D-FW31).
+  9. § Activation: replace the first sentences with the current state (shadow, fake, paused `0` since R1.5; R2 needs the wave 3 merge, the pre-flight including D-FW45, and the owner's go-ahead). Add the D-FW36 note: no job echoes `FACTORY_MODEL`; the job that ran (`inference / fake` or `inference / claude`) shows it.
+  10. § What is tested and what has never run live: the attempt step, the token pass, the stage variables and the plugin are static- and unit-tested only and have never run on GitHub; no flag of CLI 2.1.353 has been checked (D-FW45).
 - **Steps, `activation-matrix.md`** (R2 section; keep each row's columns):
-  - R2-1: the budgets are D-FW15's numbers (120 turns, 120 minutes, 2 per issue per UTC day, 20 per UTC day, attempt 1, Haiku low).
+  - R2-1: the budgets are 120 turns, 120 minutes and attempt 1 only, with no per-issue or per-day cap (D-FW15 as amended by D-FW38, D-FW39); triage runs Haiku at high effort (D-FW43).
   - R2-3: the token is passed by name to inference (D-FW29).
   - R2-4: amended by D-FW27 and D-FW30: every tool stays allowed and there is no tool lock; the owner accepts the risk.
-  - R2-8: the caps' durable record is the marker artifacts written before the model starts (D-FW33); the receipts half moves to R2 exit (D-FW31).
-  - R2-14: the current token is used as is; no revocation check (D-FW16).
+  - R2-8: there are no marker artifacts (D-FW38); each run's record is `out/run.json` in the `factory-handoff` artifact; the receipts half moves to R2 exit (D-FW31).
+  - R2-14: the current token is used as is; no revocation check (D-FW16); no spend limit replaces the Console limit (D-FW39).
+- **Steps, `owner-steps.md`** § Before R2: replace the D-FW15 sentence that names 2 per day, 20 per day and Haiku at low effort with the D-FW39 survivors (120 turns, 120 minutes, attempt 1, one at a time per issue; no daily ceiling). Add an optional owner step: set `FACTORY_MODEL_TRIAGE` or `FACTORY_EFFORT_TRIAGE` to override the triage default; leave them unset to use it.
 - **Steps, new `worknotes/r2-uat.md`** (frontmatter like its siblings: Type How-to, Audience the owner and the grading reviewer, Updated 2026-12-20). Adapt readiness §§ 5-7 with these changes:
-  - Pre-flight: drop the D-FW16 reissue date check and the lock-argument check; keep the CLI `--help` flag check against `runArgs`; add: `git show origin/main:` shows `plugins/cimmeria-factory/agents/triage.md`, the inference caller's `secrets:` line, and the cap step; and the first paid run's log shows the agent is `cimmeria-factory:triage` (D-FW35).
-  - Stop conditions: more than 120 turns, more than 120 minutes, a third paid run on one issue in one UTC day, a 21st paid run in a UTC day; drop "Bash in the run" (every tool is allowed). Keep the write, effects, credential-pattern and red-job conditions.
+  - Pre-flight: drop the D-FW16 reissue date check and the lock-argument check; add the D-FW45 CLI check (`npx -y @anthropic-ai/claude-code@2.1.353 --help` lists every `runArgs` flag including `--model` and `--effort`; `--effort` accepts low, medium, high, xhigh and max; record whether `--model` wins over the plugin frontmatter; any miss means stay on `fake`); add: `git show origin/main:` shows `plugins/cimmeria-factory/agents/triage.md`, the inference caller's `secrets:` line and the `check the run attempt` step; the first paid run's log shows the agent is `cimmeria-factory:triage` (D-FW35).
+  - Stop conditions: more than 120 turns, more than 120 minutes; drop "Bash in the run" (every tool is allowed). Keep the write, effects, credential-pattern and red-job conditions. No cap condition.
   - Rollback: a running `claude` job keeps its job-start values for up to 120 minutes, so cancel it in the Actions tab; "revoking the token" becomes "an owner action on the Claude account (D-FW16)".
   - R2-b canary: every tool is allowed, so the pass is: no token text and no token length in `out/`, the run summary or the log, and `handoff ok`; a credential-pattern hit is a stop. It no longer expects `permission denied`.
-  - R2-c issue cap: re-label R2-a twice on the same UTC day. The first re-label runs (2 of 2); the second is refused at `check the paid-run caps` with `paid-run cap` and no model run. If admission refuses a re-label first (for example `DUPLICATE_EVENT`), the case still passes when no model run happened; record the code, and the cap refusal stays covered by `paid-cap.test.mjs`.
-  - R2-d: a re-run of the `claude` job is refused for attempt 2 at the cap step, with no model run.
+  - R2-c stage model (replaces the issue-cap case; run on `fake` before the switch): the owner sets `FACTORY_EFFORT_TRIAGE=max` and opens a test issue; the `fake-model:` argv line in the log shows `--effort` `max` and `--model` `haiku`. Then the owner sets `FACTORY_MODEL_TRIAGE=fable`; the fake job goes red with `invalid configuration` and no model call. The owner then clears both variables.
+  - R2-d: a re-run of the `claude` job is refused for attempt 2 at `check the run attempt`, with no model run.
   - Confirmation criteria and the R2-exit list as in readiness § 7, with D-FW31's exit rows and D-FW32.
 - **Test:** none (docs). The checks are the gate.
-- **Checks:** `npx markdownlint-cli2 --no-globs docs/architecture/factory.md docs/analysis/factory-replacement/worknotes/activation-matrix.md docs/analysis/factory-wiring/worknotes/r2-uat.md`; 0 bare LF in all three; `(Get-Content docs/architecture/factory.md).Count` below 500; `python tools/docs-gen/regen.py --check --skip-crate-graph`; `python -m unittest discover -s tools/agent-skills -p "test_ledgers.py"`.
+- **Checks:** `npx markdownlint-cli2 --no-globs docs/architecture/factory.md docs/analysis/factory-replacement/worknotes/activation-matrix.md docs/analysis/factory-wiring/worknotes/owner-steps.md docs/analysis/factory-wiring/worknotes/r2-uat.md`; 0 bare LF in all four; `(Get-Content docs/architecture/factory.md).Count` below 500; `python tools/docs-gen/regen.py --check --skip-crate-graph`; `python -m unittest discover -s tools/agent-skills -p "test_ledgers.py"`.
 - **Docs owed:** the doc-update map row for the factory architecture doc; name it in the commit body.
-- **Commit:** `docs(factory): token pass, paid-run caps, triage plugin and the R2 UAT script (W3-06)`.
+- **Commit:** `docs(factory): token pass, run limits, stage models, triage plugin and the R2 UAT script (W3-06)`.
