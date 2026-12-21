@@ -122,7 +122,17 @@ jobs:
           # node's BuildKit cache instead: a gha export from the colo would upload
           # GBs through the egress detour (tools/ci-runners/README.md).
           cache-from: ${{ runner.environment == 'github-hosted' && 'type=gha' || '' }}
-          cache-to: ${{ runner.environment == 'github-hosted' && 'type=gha,mode=max' || '' }}
+          # Only main exports: a PR-ref cache is readable by that PR alone and evicts main's (D-CI-U).
+          cache-to: ${{ runner.environment == 'github-hosted' && github.ref == 'refs/heads/main' && 'type=gha,mode=max' || '' }}
+
+      # PRs restore the Trivy DB that main saves (see "scan with Trivy").
+      - name: restore the Trivy DB (PRs read main's cache)
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ github.workspace }}/.cache/trivy
+          key: cache-trivy-${{ steps.aptdate.outputs.date }}
+          restore-keys: cache-trivy-
 
       # Trivy scan of the locally-built image. Fails the job on
       # CRITICAL CVEs — those are usually known-exploited or pre-auth
@@ -134,6 +144,8 @@ jobs:
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           image-ref: cimmeria-server:pr-${{ github.event.pull_request.number || 'dispatch' }}
+          # Only main saves the Trivy DB; PRs use the restored copy (D-CI-U).
+          cache: ${{ github.ref == 'refs/heads/main' }}
           format: table
           exit-code: '1'
           severity: CRITICAL
