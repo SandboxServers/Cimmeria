@@ -80,3 +80,4 @@
 - [project_lab_chaos_ch04_review.md](project_lab_chaos_ch04_review.md) — CH-04 chaos registry: addr key outlives session (no teardown clear), TTL cap only in CH-05, knob effects outlive TTL
 - [project_lab_chaos_ch13_review.md](project_lab_chaos_ch13_review.md) — CH-13 .despawn <id> + spawnrandom batches cleared; Low: cross-space class oracle, summary to recycled slot
 - [project_lab_record_lr07_review.md](project_lab_record_lr07_review.md) — LR-07 record tools: lease/takeover/camera cleared; no-spawn-under-permit rule; open stop + specs_dir residuals
+- [project_factory_notice_job_review.md](project_factory_notice_job_review.md) — IT-10b needs-info notice job cleared; form gate runs before approval-evidence, notice re-checks no label or approver
