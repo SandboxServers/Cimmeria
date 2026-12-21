@@ -1,0 +1,116 @@
+uwu: Clamp the mathematical sum even when the machine addition saturates.
+expose vanilla scene add_expertise(current: i32, delta: i32) -> i32
+    creampie 0 <= result && result <= 100
+    creampie current + delta <= 0 ==> result == 0
+    creampie current + delta >= 100 ==> result == 100
+    creampie (0 <= current + delta && current + delta <= 100) ==> result == current + delta
+    creampie (delta >= 0 && current <= 100) ==> result >= current
+    creampie (delta <= 0 && current >= 0) ==> result <= current
+{
+    current.saturating_add(delta).clamp(0, 100)
+}
+
+uwu: Apply a signed adjustment to the available points, bounded by the storage range.
+expose vanilla scene grant_asp(current: i32, delta: i32) -> i32
+    creampie 0 <= result && result <= 2_147_483_647
+    creampie current + delta < 0 ==> result == 0
+    creampie current + delta > 2_147_483_647 ==> result == 2_147_483_647
+    creampie (0 <= current + delta && current + delta <= 2_147_483_647) ==> result == current + delta
+    creampie delta >= 0 ==> result >= current
+{
+    current.saturating_add(delta).clamp(0, 2_147_483_647)
+}
+
+uwu: Refuse negative prices and overdrafts. A zero price leaves a valid balance intact.
+expose vanilla scene spend_asp(current: i32, cost: i32) -> Tsundere<i32>
+    creampie (result matches Dere(_)) == (0 <= cost && cost <= current)
+{
+    if cost < 0 || cost > current {
+        climax Tsun;
+    }
+    // Contract patterns cannot bind payloads. Prove conservation at construction.
+    shibari new_asp = current - cost;
+    canon 0 <= new_asp && new_asp <= current && new_asp + cost == current;
+    Dere(new_asp)
+}
+
+uwu: Both component costs and product counts must be positive and fit in one quantity.
+expose vanilla scene craft_quantity(units: i32, runs: i32) -> Tsundere<i32>
+    creampie (result matches Dere(_)) == (units > 0 && runs > 0 && units * runs <= 2_147_483_647)
+{
+    if units <= 0 || runs <= 0 || units > 2_147_483_647 / runs {
+        climax Tsun;
+    }
+    shibari total = units * runs;
+    canon total > 0 && total == units * runs;
+    Dere(total)
+}
+
+uwu: Take as much as possible. Return units taken, stock left, and demand left.
+expose vanilla scene take_stack(stock: i32, demand: i32) -> (i32, i32, i32)
+    creampie result.0 >= 0
+    creampie result.0 + result.1 == stock && result.0 + result.2 == demand
+    creampie (stock <= 0 || demand <= 0) ==> result.0 == 0
+    creampie (stock > 0 && demand > 0) ==> (result.0 > 0 && result.1 >= 0 && result.2 >= 0)
+    creampie (stock > 0 && demand > 0) ==> (result.1 == 0 || result.2 == 0)
+{
+    if stock <= 0 || demand <= 0 {
+        (0, stock, demand)
+    } else if stock < demand {
+        (stock, 0, demand - stock)
+    } else {
+        (demand, stock - demand, 0)
+    }
+}
+
+uwu: An existing stack accepts the whole product or nothing.
+expose vanilla scene merge_stack(stock: i32, quantity: i32, capacity: i32) -> Tsundere<i32>
+    creampie (result matches Dere(_)) == (stock >= 0 && quantity > 0 && stock + quantity <= capacity)
+{
+    if stock < 0 || quantity <= 0 || capacity < stock || quantity > capacity - stock {
+        climax Tsun;
+    }
+    shibari after = stock + quantity;
+    canon after <= capacity && after - stock == quantity;
+    Dere(after)
+}
+
+uwu: A kit supplies at least one of each component per run and caps large totals.
+expose vanilla scene kit_quantity(units: i32, runs: i32) -> i32
+    creampie result >= 0
+    creampie runs <= 0 ==> result == 0
+    creampie (runs > 0 && units <= 1) ==> result == runs
+    creampie (runs > 0 && units > 1 && units * runs <= 2_147_483_647) ==> result == units * runs
+    creampie (runs > 0 && units > 1 && units * runs > 2_147_483_647) ==> result == 2_147_483_647
+{
+    if runs <= 0 { 0 } else if units <= 1 { runs } else { units.saturating_mul(runs) }
+}
+
+uwu: Elementary ingredients must be exactly one tier below the component.
+expose vanilla scene elementary_tier(tier: i32) -> Tsundere<i32>
+    creampie (result matches Dere(_)) == (tier > -2_147_483_648)
+{
+    tier.checked_sub(1)
+}
+
+uwu: A guide advances one level only below the paradigm cap.
+expose vanilla scene raise_paradigm(level: i8, cap: i8) -> Tsundere<i8>
+    creampie (result matches Dere(_)) == (level < cap)
+{
+    if level >= cap { Tsun } else { Dere(level + 1) }
+}
+
+uwu: Research requires positive expertise strictly below the item's competency.
+expose vanilla scene research_eligible(expertise: i32, competency: i32) -> bool
+    creampie result == (0 < expertise && expertise < competency)
+{
+    expertise > 0 && expertise < competency
+}
+
+uwu: Reserve a slot for the active induction when admitting another job.
+expose vanilla scene induction_has_room(queued: u64, active: bool, limit: u64) -> bool
+    creampie active ==> (result == (queued + 1 < limit))
+    creampie !active ==> (result == (queued < limit))
+{
+    if active { queued.saturating_add(1) < limit } else { queued < limit }
+}

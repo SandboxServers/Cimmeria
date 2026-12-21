@@ -32,6 +32,9 @@
 //!
 //! - [`swap`] — the atomic-swap transaction (locks, item validation,
 //!   two-phase parked-row item move, cash debit/credit).
+//! - `trade_swap_kernel` — the verified cash settlement and parking-slot
+//!   rules `swap` calls (source: `trade_swap_kernel.ht`; the `.rs` is
+//!   generated).
 //! - [`placement`] — which bags a trade takes from, where each item
 //!   lands, and the slot reservation.
 //! - [`abort`] — the abort reasons, their result codes, labels and
@@ -61,6 +64,7 @@ use crate::mercury::{build_player_entity_method_packet, method_idx};
 mod abort;
 mod placement;
 mod swap;
+mod trade_swap_kernel;
 
 #[cfg(test)]
 mod tests;

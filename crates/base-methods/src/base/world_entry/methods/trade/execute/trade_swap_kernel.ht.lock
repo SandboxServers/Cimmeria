@@ -1,0 +1,169 @@
+{
+  "archetypes": {
+    "CashSwapRejection": {
+      "hash": "9d6745b8e96fb4a1e82d340dd4f20565aca0d93c3a60405f1e5820e240680505",
+      "variants": [
+        {
+          "name": "NegativeOfferP1",
+          "payload": []
+        },
+        {
+          "name": "NegativeOfferP2",
+          "payload": []
+        },
+        {
+          "name": "InsufficientCashP1",
+          "payload": []
+        },
+        {
+          "name": "InsufficientCashP2",
+          "payload": []
+        },
+        {
+          "name": "BalanceOverflowP1",
+          "payload": []
+        },
+        {
+          "name": "BalanceOverflowP2",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "characters": {
+    "CashSettlement": {
+      "fields": [
+        {
+          "name": "p1_delta",
+          "type": "i32"
+        },
+        {
+          "name": "p2_delta",
+          "type": "i32"
+        },
+        {
+          "name": "p1_final",
+          "type": "i32"
+        },
+        {
+          "name": "p2_final",
+          "type": "i32"
+        }
+      ],
+      "hash": "afc6c29e5a7602bf7c9189525b0473988529743b7caf01d7d3738957c26ad337",
+      "invariant": "p1_final >= 0 && p2_final >= 0 && p1_delta + p2_delta == 0"
+    }
+  },
+  "lock_version": 2,
+  "plot_armor": {},
+  "scenes": {
+    "compute_park_sentinel": {
+      "creampie": [
+        "result < 0",
+        "parked_index >= 0 ==> result == 0 - (parked_index + 1)",
+        "parked_index < 0 ==> result == -2147483648"
+      ],
+      "hash": "d053c737d48cc5c757ca8ae1514275696dec6395f9c79742de70b8283516f4c3",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "parked_index",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "settle_cash_exact": {
+      "creampie": [
+        "result.p1_final + result.p2_final == p1_balance + p2_balance",
+        "result.p1_delta + result.p2_delta == 0",
+        "result.p1_delta == p2_offer - p1_offer",
+        "result.p2_delta == p1_offer - p2_offer",
+        "result.p1_final == p1_balance + result.p1_delta",
+        "result.p2_final == p2_balance + result.p2_delta",
+        "result.p1_final >= 0 && result.p2_final >= 0"
+      ],
+      "hash": "7eac8bb4bd37d07318e9d980776bc1ff36ad6161bcbffef997dba498337ceba5",
+      "precum": [
+        "p1_offer >= 0 && p2_offer >= 0",
+        "p1_balance >= p1_offer && p2_balance >= p2_offer",
+        "p1_balance - p1_offer + p2_offer <= 2147483647",
+        "p2_balance - p2_offer + p1_offer <= 2147483647"
+      ],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "p1_balance",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "p2_balance",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "p1_offer",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "p2_offer",
+            "type": "i32"
+          }
+        ],
+        "returns": "CashSettlement"
+      }
+    },
+    "settle_trade_cash": {
+      "creampie": [
+        "p1_offer < 0 ==> result matches Err(CashSwapRejection::NegativeOfferP1)",
+        "p1_offer >= 0 && p2_offer < 0 ==> result matches Err(CashSwapRejection::NegativeOfferP2)",
+        "p1_offer >= 0 && p2_offer >= 0 && p1_balance < p1_offer ==> result matches Err(CashSwapRejection::InsufficientCashP1)",
+        "p1_offer >= 0 && p2_offer >= 0 && p1_balance >= p1_offer && p2_balance < p2_offer ==> result matches Err(CashSwapRejection::InsufficientCashP2)",
+        "p1_offer >= 0 && p2_offer >= 0 && p1_balance >= p1_offer && p2_balance >= p2_offer && p1_balance - p1_offer + p2_offer > 2147483647 ==> result matches Err(CashSwapRejection::BalanceOverflowP1)",
+        "p1_offer >= 0 && p2_offer >= 0 && p1_balance >= p1_offer && p2_balance >= p2_offer && p1_balance - p1_offer + p2_offer <= 2147483647 && p2_balance - p2_offer + p1_offer > 2147483647 ==> result matches Err(CashSwapRejection::BalanceOverflowP2)",
+        "p1_offer >= 0 && p2_offer >= 0 && p1_balance >= p1_offer && p2_balance >= p2_offer && p1_balance - p1_offer + p2_offer <= 2147483647 && p2_balance - p2_offer + p1_offer <= 2147483647 ==> result matches Ok(_)",
+        "result matches Ok(_) ==> p1_offer >= 0 && p2_offer >= 0",
+        "result matches Ok(_) ==> p1_balance >= p1_offer && p2_balance >= p2_offer",
+        "result matches Ok(_) ==> p1_balance - p1_offer + p2_offer <= 2147483647 && p2_balance - p2_offer + p1_offer <= 2147483647"
+      ],
+      "hash": "8976c863233f01a71ce1c9e768c462cbbc33e292df98a0a8c79128534b7ec839",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "p1_balance",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "p2_balance",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "p1_offer",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "p2_offer",
+            "type": "i32"
+          }
+        ],
+        "returns": "Ending<CashSettlement, CashSwapRejection>"
+      }
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

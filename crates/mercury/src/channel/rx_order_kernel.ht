@@ -1,0 +1,111 @@
+uwu: Where one reliable packet falls relative to the receive window.
+expose archetype RxWindowDecision {
+    // Behind the next expected sequence: already delivered.
+    Duplicate,
+    // Ahead of the next expected sequence by the window size or more.
+    OutOfWindow,
+    // Exactly the next expected sequence.
+    InOrder,
+    // Ahead of a gap, at this distance from the next expected sequence.
+    // Always at least 1 and always below the window size.
+    BufferAt(u32),
+}
+
+uwu: Reduces a raw value to the 28-bit sequence space.
+uwu: `% 268435456` is the same as `& 0x0FFF_FFFF` on u32.
+expose vanilla scene mask_seq(raw_seq: u32) -> u32
+    creampie result < 268435456
+    creampie result == raw_seq % 268435456
+    creampie (raw_seq < 268435456) ==> (result == raw_seq)
+{
+    raw_seq % 268435456
+}
+
+uwu: Moves a sequence forward by `steps`, wrapping at 2^28.
+uwu: The clause compares against the exact, unbounded sum.
+expose vanilla scene advance_seq(seq: u32, steps: u32) -> u32
+    creampie result < 268435456
+    creampie result == (seq + steps) % 268435456
+    creampie (seq == 268435455 && steps == 1) ==> (result == 0)
+{
+    (seq % 268435456 + steps % 268435456) % 268435456
+}
+
+uwu: Distance forward from `expected` to `seq`, modulo 2^28.
+expose vanilla scene seq_offset(seq: u32, expected: u32) -> u32
+    creampie result < 268435456
+    creampie result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456
+    creampie (expected + result) % 268435456 == seq % 268435456
+    creampie (seq % 268435456 == expected % 268435456) ==> (result == 0)
+    creampie (result == 0) ==> (seq % 268435456 == expected % 268435456)
+    creampie (expected % 268435456 == 268435455 && seq % 268435456 == 0) ==> (result == 1)
+{
+    shibari s: u32 = seq % 268435456;
+    shibari e: u32 = expected % 268435456;
+    if s >= e { s - e } else { 268435456 - e + s }
+}
+
+uwu: Window size the classifier works with: capped below half the sequence space,
+uwu: so that "ahead" and "behind" never overlap.
+expose vanilla scene effective_window(window_size: u32) -> u32
+    creampie result < 134217728
+    creampie result <= window_size
+    creampie (window_size < 134217728) ==> (result == window_size)
+    creampie (window_size >= 134217728) ==> (result == 134217727)
+{
+    if window_size >= 134217728 { 134217727 } else { window_size }
+}
+
+uwu: Window slot a packet is buffered in, or 0 when it is not buffered.
+uwu: A nonzero slot is the exact distance and is strictly inside the window.
+expose vanilla scene rx_buffer_offset(seq: u32, expected: u32, window_size: u32) -> u32
+    creampie result < 134217728
+    creampie (result > 0) ==> (result < window_size)
+    creampie (result > 0) ==> (result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456)
+    creampie (window_size < 134217728 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < window_size) ==> (result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456)
+    creampie (window_size >= 134217728 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < 134217727) ==> (result == (seq % 268435456 + 268435456 - expected % 268435456) % 268435456)
+{
+    shibari offset: u32 = seq_offset(seq, expected);
+    if offset < effective_window(window_size) { offset } else { 0 }
+}
+
+uwu: Places a packet: behind, next in order, buffered ahead of a gap, or too far ahead.
+uwu: Total over all inputs. A window of half the sequence space or more is capped first.
+expose vanilla scene classify_rx_packet(seq: u32, expected: u32, window_size: u32) -> RxWindowDecision
+    creampie ((seq % 268435456 + 268435456 - expected % 268435456) % 268435456 >= 134217728) ==> (result matches Duplicate)
+    creampie (result matches Duplicate) ==> ((seq % 268435456 + 268435456 - expected % 268435456) % 268435456 >= 134217728)
+    creampie (seq % 268435456 == expected % 268435456 && window_size > 0) ==> (result matches InOrder)
+    creampie (result matches InOrder) ==> (seq % 268435456 == expected % 268435456 && window_size > 0)
+    creampie ((seq % 268435456 + 268435456 - expected % 268435456) % 268435456 >= window_size && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < 134217728) ==> (result matches OutOfWindow)
+    creampie (window_size >= 134217728 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 == 134217727) ==> (result matches OutOfWindow)
+    creampie (window_size < 134217728 && result matches OutOfWindow) ==> ((seq % 268435456 + 268435456 - expected % 268435456) % 268435456 >= window_size)
+    creampie (result matches BufferAt(_)) ==> (0 < (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < window_size && (seq % 268435456 + 268435456 - expected % 268435456) % 268435456 < 134217727)
+    creampie !(result matches BufferAt(0))
+{
+    shibari offset: u32 = seq_offset(seq, expected);
+    shibari eff_win: u32 = effective_window(window_size);
+    if offset >= 134217728 {
+        Duplicate
+    } else if offset >= eff_win {
+        OutOfWindow
+    } else if offset == 0 {
+        InOrder
+    } else {
+        shibari slot: u32 = rx_buffer_offset(seq, expected, window_size);
+        canon slot == offset;
+        canon 0 < slot && slot < eff_win;
+        BufferAt(slot)
+    }
+}
+
+uwu: Whether the stall watchdog warns on this tick: the gap is old enough, and either
+uwu: this is its first warning or the repeat interval has passed.
+uwu: `since_last_warn_ms` is ignored until a warning has been given.
+expose vanilla scene should_warn_rx_stall(stalled_ms: u64, warn_ms: u64, has_warned: bool, since_last_warn_ms: u64, rewarn_ms: u64) -> bool
+    creampie (stalled_ms < warn_ms) ==> !result
+    creampie (stalled_ms >= warn_ms && !has_warned) ==> result
+    creampie (has_warned && since_last_warn_ms < rewarn_ms) ==> !result
+    creampie (stalled_ms >= warn_ms && has_warned && since_last_warn_ms >= rewarn_ms) ==> result
+{
+    stalled_ms >= warn_ms && (!has_warned || since_last_warn_ms >= rewarn_ms)
+}

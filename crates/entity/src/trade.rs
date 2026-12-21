@@ -94,8 +94,10 @@ impl TradeProposal {
     /// can't OOM the cell process the way it did pre-fix in
     /// `vendor::read_i32_array`).
     pub fn parse(args: &[u8], offset: &mut usize) -> Option<Self> {
+        let buf_len = args.len() as u64;
+
         // version
-        if args.len() < *offset + 4 {
+        if !crate::trade_wire_kernel::has_bytes(buf_len, *offset as u64, 4) {
             return None;
         }
         let version = i32::from_le_bytes([
@@ -107,7 +109,7 @@ impl TradeProposal {
         *offset += 4;
 
         // items count
-        if args.len() < *offset + 4 {
+        if !crate::trade_wire_kernel::has_bytes(buf_len, *offset as u64, 4) {
             return None;
         }
         let count = u32::from_le_bytes([
@@ -122,14 +124,26 @@ impl TradeProposal {
         // entry is `2 × i32 = 8 bytes` + the trailing `cash:i32 +
         // lockState:i8 = 5 bytes`. A malformed `count = u32::MAX` packet
         // would otherwise reserve ~32 GiB on the heap.
-        let remaining = args.len().saturating_sub(*offset);
-        if count.saturating_mul(8).saturating_add(5) > remaining {
+        //
+        // `count` is a wire `u32`, so the historical remaining-bytes cap
+        // is preserved by passing `u32::MAX` as `max_items`. Version and
+        // cash remain unconstrained `i32` values, matching prior parse
+        // behavior. Lock-state bytes outside `{0, 1, 2}` are still stored
+        // as the raw `i8`; classification is recorded without rejecting.
+        let item_count = count as u64;
+        if !crate::trade_wire_kernel::validate_proposal_frame(
+            buf_len,
+            *offset as u64,
+            item_count,
+            u32::MAX as u64,
+        ) {
             return None;
         }
+        crate::trade_wire_kernel::proposal_tail_bytes(item_count)?;
 
         let mut items = Vec::with_capacity(count);
         for _ in 0..count {
-            if args.len() < *offset + 8 {
+            if !crate::trade_wire_kernel::has_bytes(buf_len, *offset as u64, 8) {
                 return None;
             }
             let instance_id = i32::from_le_bytes([
@@ -152,7 +166,7 @@ impl TradeProposal {
         }
 
         // cash
-        if args.len() < *offset + 4 {
+        if !crate::trade_wire_kernel::has_bytes(buf_len, *offset as u64, 4) {
             return None;
         }
         let cash = i32::from_le_bytes([
@@ -164,11 +178,26 @@ impl TradeProposal {
         *offset += 4;
 
         // lockState
-        if args.len() < *offset + 1 {
+        if !crate::trade_wire_kernel::has_bytes(buf_len, *offset as u64, 1) {
             return None;
         }
-        let lock_state = args[*offset] as i8;
+        let raw_lock_state = args[*offset] as i8;
         *offset += 1;
+        // Historical parse stores any wire byte. Declared values are
+        // classified, then mapped back to the same `ETRADELOCKSTATE_*`
+        // constants so valid/invalid acceptance stays unchanged.
+        let lock_state = if crate::trade_wire_kernel::is_valid_lock_state(raw_lock_state) {
+            match crate::trade_wire_kernel::decode_lock_state(raw_lock_state) {
+                Some(crate::trade_wire_kernel::TradeLockState::Unlocked) => ETRADELOCKSTATE_NONE,
+                Some(crate::trade_wire_kernel::TradeLockState::Locked) => ETRADELOCKSTATE_LOCKED,
+                Some(crate::trade_wire_kernel::TradeLockState::LockedAndConfirmed) => {
+                    ETRADELOCKSTATE_LOCKED_AND_CONFIRMED
+                }
+                None => raw_lock_state,
+            }
+        } else {
+            raw_lock_state
+        };
 
         Some(Self {
             version,
@@ -378,6 +407,63 @@ mod tests {
         buf.extend_from_slice(&[0u8; 5]); // far less than MAX * 8 bytes
         let mut off = 0;
         assert!(TradeProposal::parse(&buf, &mut off).is_none());
+    }
+
+    #[test]
+    fn parse_rejects_offset_near_usize_max_without_overflow() {
+        // `args.len() < offset + 4` wraps when `offset` is near `usize::MAX`.
+        // The overflow-free bounds kernel must reject instead of panicking
+        // or indexing with a wrapped offset.
+        let mut off = usize::MAX - 1;
+        assert!(TradeProposal::parse(&[0u8; 32], &mut off).is_none());
+        assert_eq!(off, usize::MAX - 1);
+
+        let mut off = usize::MAX;
+        assert!(TradeProposal::parse(&[0u8; 32], &mut off).is_none());
+        assert_eq!(off, usize::MAX);
+    }
+
+    #[test]
+    fn parse_rejects_u32_max_count_even_with_nonzero_offset() {
+        let mut buf = vec![0u8; 4]; // leading partner-id-sized prefix
+        buf.extend_from_slice(&0i32.to_le_bytes());
+        buf.extend_from_slice(&u32::MAX.to_le_bytes());
+        buf.extend_from_slice(&[0u8; 5]);
+        let mut off = 4;
+        assert!(TradeProposal::parse(&buf, &mut off).is_none());
+    }
+
+    #[test]
+    fn parse_rejects_truncated_tail_after_complete_items() {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&0i32.to_le_bytes());
+        buf.extend_from_slice(&1u32.to_le_bytes());
+        buf.extend_from_slice(&7i32.to_le_bytes());
+        buf.extend_from_slice(&1i32.to_le_bytes());
+        // Item payload is complete, but cash + lockState (5 bytes) are missing.
+        let mut off = 0;
+        assert!(TradeProposal::parse(&buf, &mut off).is_none());
+    }
+
+    #[test]
+    fn parse_preserves_undeclared_lock_state_and_unconstrained_cash() {
+        // Historical parser accepts any lock-state byte and any i32 cash /
+        // version. Keep that contract so hostile-but-well-framed packets
+        // still round-trip instead of being newly rejected here.
+        let original = TradeProposal {
+            version: -1,
+            items: vec![],
+            cash: i32::MIN,
+            lock_state: 3,
+        };
+        let mut buf = Vec::new();
+        original.serialize_local(&mut buf);
+        let mut offset = 0;
+        let parsed = TradeProposal::parse(&buf, &mut offset).expect("parse");
+        assert_eq!(parsed.version, -1);
+        assert_eq!(parsed.cash, i32::MIN);
+        assert_eq!(parsed.lock_state, 3);
+        assert_eq!(offset, buf.len());
     }
 
     /// TRAP #1 regression guard: `onTradeResults.Result` is `INT32`,

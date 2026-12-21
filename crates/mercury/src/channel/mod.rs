@@ -16,6 +16,8 @@
 //!   ([`AbandonedPacket`]).
 //! - [`rx_order`] — in-order delivery of inbound reliable packets, the
 //!   receive gate the SGW client's `queueAckForPacket` implements.
+//! - [`rx_order_kernel`] — generated, formally verified sequence and stall
+//!   math behind [`rx_order`].
 //! - [`tick`] — the multi-channel tick punch list ([`TickActions`]).
 //! - [`rto`] — adaptive retransmission-timeout state.
 //! - [`rto_kernel`] — generated, formally verified integer math behind [`rto`].
@@ -27,6 +29,7 @@ mod channel_core;
 mod retransmit_cap;
 mod rto_kernel;
 mod rx_order;
+mod rx_order_kernel;
 mod state;
 mod tick;
 

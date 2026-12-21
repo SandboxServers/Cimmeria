@@ -1,0 +1,157 @@
+{
+  "archetypes": {
+    "TradeLockState": {
+      "hash": "14c6e8c11e3981f4dce323bfa22d41768f85b50a03b2c42674f6bd79a7690454",
+      "variants": [
+        {
+          "name": "Unlocked",
+          "payload": []
+        },
+        {
+          "name": "Locked",
+          "payload": []
+        },
+        {
+          "name": "LockedAndConfirmed",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "characters": {},
+  "lock_version": 2,
+  "plot_armor": {},
+  "scenes": {
+    "decode_lock_state": {
+      "creampie": [
+        "byte == 0 || byte == 1 || byte == 2 ==> result matches Some(_)",
+        "byte != 0 && byte != 1 && byte != 2 ==> result matches None",
+        "result matches Some(_) ==> byte == 0 || byte == 1 || byte == 2",
+        "result matches None ==> byte != 0 && byte != 1 && byte != 2"
+      ],
+      "hash": "57792d3899da108b6e53a6d60e211fd2f72941fe1a21ed323e992bc6d35b2970",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "byte",
+            "type": "i8"
+          }
+        ],
+        "returns": "Tsundere<TradeLockState>"
+      }
+    },
+    "has_bytes": {
+      "creampie": [
+        "result ==> offset + needed <= buf_len",
+        "result ==> offset <= buf_len",
+        "offset > buf_len ==> !result",
+        "offset <= buf_len && needed <= buf_len - offset ==> result",
+        "offset <= buf_len && needed > buf_len - offset ==> !result"
+      ],
+      "hash": "0bc48c57ea1d33aeb4ee3490fb872371b52d35c7cdee1210f0b18ad20cd4bf08",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "buf_len",
+            "type": "u64"
+          },
+          {
+            "mode": "by_value",
+            "name": "offset",
+            "type": "u64"
+          },
+          {
+            "mode": "by_value",
+            "name": "needed",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "is_valid_lock_state": {
+      "creampie": [
+        "result == (byte == 0 || byte == 1 || byte == 2)",
+        "byte == 0 || byte == 1 || byte == 2 ==> result",
+        "byte != 0 && byte != 1 && byte != 2 ==> !result"
+      ],
+      "hash": "0264e97924f436583ecc7a636b674c29bfa75d7811974c73f947e25d6a2e3868",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "byte",
+            "type": "i8"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "proposal_tail_bytes": {
+      "creampie": [
+        "item_count > 4294967295 ==> result matches None",
+        "item_count <= 4294967295 ==> result matches Some(_)",
+        "result matches Some(_) ==> item_count <= 4294967295",
+        "result matches None ==> item_count > 4294967295"
+      ],
+      "hash": "d10a4b8b26195e0cb6a0e878902b8f5092f9bb1decf1579d59aad2adada4d1d4",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "item_count",
+            "type": "u64"
+          }
+        ],
+        "returns": "Tsundere<u64>"
+      }
+    },
+    "validate_proposal_frame": {
+      "creampie": [
+        "result ==> item_count <= max_items",
+        "result ==> items_offset + item_count * 8 + 5 <= buf_len",
+        "item_count > max_items ==> !result"
+      ],
+      "hash": "a0ed7e398a0cbec1566703ed133e9053974926ae0cd655b1af49412b1825c6c9",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "buf_len",
+            "type": "u64"
+          },
+          {
+            "mode": "by_value",
+            "name": "items_offset",
+            "type": "u64"
+          },
+          {
+            "mode": "by_value",
+            "name": "item_count",
+            "type": "u64"
+          },
+          {
+            "mode": "by_value",
+            "name": "max_items",
+            "type": "u64"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

@@ -8,6 +8,7 @@ use cimmeria_cell_catalog::crafting::{Blueprint, ComponentSet, CraftingCatalog};
 use cimmeria_entity::crafting::CraftingState;
 
 use super::{CRAFT_EXPERTISE_GAIN, MAX_CRAFT_QUANTITY};
+use crate::base::crafting::crafting_kernel;
 use crate::base::crafting::feedback::CraftReject;
 use crate::base::crafting::transaction::{
     CraftTransaction, RequiredKnowledge, CRAFTING_INPUT_BAGS,
@@ -160,10 +161,8 @@ pub fn plan_craft(
     for set in candidates {
         let mut needs = Vec::with_capacity(set.components.len());
         for c in &set.components {
-            let needed = c
-                .quantity
-                .checked_mul(quantity)
-                .ok_or(bad_quantity.clone())?;
+            let needed = crafting_kernel::craft_quantity(c.quantity, quantity)
+                .ok_or_else(|| bad_quantity.clone())?;
             needs.push((c.item_id, needed));
         }
         let short = needs.iter().find_map(|&(design_id, needed)| {
@@ -192,10 +191,8 @@ pub fn plan_craft(
         }));
     };
 
-    let product_quantity = blueprint
-        .quantity
-        .checked_mul(quantity)
-        .ok_or(bad_quantity)?;
+    let product_quantity =
+        crafting_kernel::craft_quantity(blueprint.quantity, quantity).ok_or(bad_quantity)?;
     let expertise = blueprint
         .discipline_id
         .map(|d| vec![(d, CRAFT_EXPERTISE_GAIN)])

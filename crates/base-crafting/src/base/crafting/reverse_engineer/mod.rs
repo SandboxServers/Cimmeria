@@ -133,7 +133,7 @@ impl InductionJob for ReverseEngineerJob {
 
 /// The line the player reads when a reverse engineering completes.
 pub fn result_line(applied: &CraftApplied) -> String {
-    let units: i32 = applied.granted.iter().map(|g| g.quantity()).sum();
+    let units = applied.granted_units();
     format!(
         "Reverse engineering complete: recovered {units} component{}.",
         if units == 1 { "" } else { "s" }

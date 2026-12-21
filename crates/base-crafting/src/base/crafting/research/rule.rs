@@ -5,6 +5,7 @@
 use cimmeria_cell_catalog::crafting::{CraftItemAttrs, CraftingCatalog};
 use cimmeria_entity::crafting::CraftingState;
 
+use crate::base::crafting::crafting_kernel;
 use crate::base::crafting::feedback::CraftReject;
 use crate::base::crafting::item_lookup::HeldInstance;
 use crate::base::crafting::rng::CraftRng;
@@ -91,7 +92,7 @@ pub fn eligible_disciplines(
             state.knows_discipline(d)
                 && state
                     .get_expertise(d)
-                    .is_some_and(|e| 0 < e && e < tech_comp)
+                    .is_some_and(|e| crafting_kernel::research_eligible(e, tech_comp))
         })
         .collect();
     eligible.sort_unstable();

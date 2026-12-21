@@ -36,4 +36,5 @@ pub mod properties;
 pub mod space;
 pub mod stats;
 pub mod trade;
+mod trade_wire_kernel;
 pub mod world_grid;

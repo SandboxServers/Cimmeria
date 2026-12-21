@@ -173,7 +173,8 @@ async fn live_db_expertise_is_capped_and_sent() {
 
     let applied = f
         .apply(&CraftTransaction {
-            expertise: vec![(21, 5), (22, 5)],
+            // The addition would overflow before a plain i32 clamp.
+            expertise: vec![(21, i32::MAX), (22, 5)],
             ..CraftTransaction::default()
         })
         .await
@@ -227,5 +228,19 @@ async fn live_db_a_product_merges_only_when_the_whole_quantity_fits() {
         .map(|(_, size, _, slot)| (size, slot))
         .collect();
     assert_eq!(sizes, vec![(10, 0), (3, 1)]);
+
+    // Even testing for a merge used to overflow SQL integer addition.
+    assert_eq!(
+        f.apply(&CraftTransaction {
+            grant: vec![(STACKABLE_PRODUCT, i32::MAX)],
+            ..CraftTransaction::default()
+        })
+        .await,
+        Err(CraftReject::InventoryFull {
+            design_id: STACKABLE_PRODUCT,
+            container_id: INV_MAIN,
+        })
+    );
+    assert_eq!(f.row(seven).await, Some((10, INV_MAIN)));
     f.cleanup().await;
 }

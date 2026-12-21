@@ -28,6 +28,7 @@ use std::sync::Arc;
 
 use sqlx::{PgPool, Postgres, Transaction};
 
+use super::crafting_kernel;
 use super::feedback::{reject_at_completion, CraftReject};
 use super::session::InductionEnv;
 use super::telemetry::JobIds;
@@ -135,7 +136,7 @@ async fn apply_in_tx(
         .map_err(at("expertise"))?;
         // Only disciplines the player knows gain expertise.
         let Some(before) = before else { continue };
-        let after = (before + delta).clamp(0, 100);
+        let after = crafting_kernel::add_expertise(before, delta);
         let done = sqlx::query(
             "UPDATE sgw_player_discipline_expertise SET expertise = $3 WHERE player_id = $1 AND discipline_id = $2",
         )

@@ -19,6 +19,7 @@ use std::collections::HashSet;
 use cimmeria_cell_catalog::crafting::{CraftingCatalog, ItemQuality};
 use cimmeria_entity::crafting::CraftingState;
 
+use crate::base::crafting::crafting_kernel;
 use crate::base::crafting::feedback::CraftReject;
 use crate::base::crafting::transaction::{
     CraftTransaction, NamedItem, RequiredKnowledge, CRAFTING_INPUT_BAGS,
@@ -262,7 +263,7 @@ pub fn check_alloy(
 
     let required_tier = catalog
         .item(component.item_id)
-        .map(|attrs| attrs.tier - 1)
+        .and_then(|attrs| crafting_kernel::elementary_tier(attrs.tier))
         .ok_or(AlloyCheck::Catalog {
             phase: "alloy_item",
             id: component.item_id,
@@ -307,7 +308,8 @@ pub fn check_alloy(
         _ => return Err(CraftReject::MultipleBuckets { counts }.into()),
     };
     let (quality, needed) = ELEMENTARY_COUNTS[bucket];
-    let mut remaining = needed;
+    // The largest elementary bucket holds ten units.
+    let mut remaining = i32::try_from(needed).map_err(|_| catalog_fault("alloy_count"))?;
     for (item, item_quality, tier) in candidates {
         if remaining == 0 {
             break;
@@ -315,15 +317,14 @@ pub fn check_alloy(
         if item_quality != quality || item.stack_size <= 0 {
             continue;
         }
-        let take = remaining.min(i64::from(item.stack_size));
-        remaining -= take;
+        let (take, _, unfilled) = crafting_kernel::take_stack(item.stack_size, remaining);
+        remaining = unfilled;
         plan.elementary.push(ElementaryUse {
             item_id: item.item_id,
             type_id: item.type_id,
             quality,
             tier,
-            // At most the bucket count (10), so the cast is exact.
-            quantity: take as i32,
+            quantity: take,
         });
     }
     plan.bucket = Some(quality);

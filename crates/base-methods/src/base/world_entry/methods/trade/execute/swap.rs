@@ -5,7 +5,8 @@
 //! bags and naquadah, the validation gauntlet, the two-phase parked-row
 //! item move, and the cash debit/credit. Public entry is [`atomic_swap`];
 //! where each item lands and which slots it takes live in
-//! [`super::placement`].
+//! [`super::placement`]. The cash arithmetic and the parking slots come from
+//! the verified rules in [`super::trade_swap_kernel`].
 //!
 //! ## Lock order
 //!
@@ -32,6 +33,7 @@ use cimmeria_entity::inventory::INV_MAIN;
 use sqlx::{PgPool, Postgres, Transaction};
 
 use super::placement::{plan_destinations, reserve_slots, ItemMove, TRADEABLE_CONTAINERS};
+use super::trade_swap_kernel::{self, CashSettlement, CashSwapRejection};
 use super::{TradeAbort, TradeCommitted, TradeFinalBalances, TradeSide};
 use crate::base::inventory_locks::take_inventory_locks;
 
@@ -136,24 +138,15 @@ pub(super) async fn atomic_swap(
         (hi_balance, lo_balance)
     };
 
-    if p1_balance < p1.cash {
-        let _ = tx.rollback().await;
-        return Err(TradeAbort::InsufficientCash {
-            which: "p1",
-            player_id: p1.player_id,
-            has: p1_balance,
-            wants: p1.cash,
-        });
-    }
-    if p2_balance < p2.cash {
-        let _ = tx.rollback().await;
-        return Err(TradeAbort::InsufficientCash {
-            which: "p2",
-            player_id: p2.player_id,
-            has: p2_balance,
-            wants: p2.cash,
-        });
-    }
+    // Settled before any row changes, so a refused exchange (short wallet,
+    // negative offer, or a wallet that cannot hold the total) moves nothing.
+    let settlement = match settle_cash(p1, p2, p1_balance, p2_balance) {
+        Ok(settlement) => settlement,
+        Err(abort) => {
+            let _ = tx.rollback().await;
+            return Err(abort);
+        }
+    };
 
     // Apply the item moves in two phases to avoid violating the
     // `sgw_inventory_unique_slot` UNIQUE INDEX on
@@ -195,8 +188,8 @@ pub(super) async fn atomic_swap(
 
     // Cash debits & credits. Net delta per side avoids a redundant
     // SQL roundtrip when both sides offered the same amount (no-op).
-    let p1_delta = p2.cash - p1.cash; // p1 receives p2.cash, owes p1.cash
-    let p2_delta = p1.cash - p2.cash;
+    let p1_delta = settlement.p1_delta(); // p1 receives p2.cash, owes p1.cash
+    let p2_delta = settlement.p2_delta();
     if p1_delta != 0 {
         sqlx::query("UPDATE sgw_player SET naquadah = naquadah + $1 WHERE player_id = $2")
             .bind(p1_delta)
@@ -212,7 +205,7 @@ pub(super) async fn atomic_swap(
             .await?;
     }
 
-    // Compute final balances arithmetically rather than re-reading
+    // Take the final balances from the settlement rather than re-reading
     // `sgw_player.naquadah` post-UPDATE. We already hold the
     // pre-UPDATE balance under `FOR UPDATE` locks, and the delta is the
     // only mutation to naquadah in this transaction. Sourcing the totals
@@ -220,8 +213,8 @@ pub(super) async fn atomic_swap(
     // `read_cash` would open — see the design note in
     // `super::handle_execute_trade`.
     let balances = TradeFinalBalances {
-        p1: p1_balance + p1_delta,
-        p2: p2_balance + p2_delta,
+        p1: settlement.p1_final(),
+        p2: settlement.p2_final(),
     };
 
     tx.commit().await?;
@@ -231,6 +224,49 @@ pub(super) async fn atomic_swap(
         p2_before: p2_balance,
         moves,
     })
+}
+
+/// The cash exchange for the two balances read under `FOR UPDATE`, or why
+/// the whole trade is refused.
+fn settle_cash(
+    p1: &TradeSide,
+    p2: &TradeSide,
+    p1_balance: i32,
+    p2_balance: i32,
+) -> Result<CashSettlement, TradeAbort> {
+    use CashSwapRejection as Rejection;
+
+    trade_swap_kernel::settle_trade_cash(p1_balance, p2_balance, p1.cash, p2.cash).map_err(
+        |rejection| match rejection {
+            Rejection::InsufficientCashP1 => TradeAbort::InsufficientCash {
+                which: "p1",
+                player_id: p1.player_id,
+                has: p1_balance,
+                wants: p1.cash,
+            },
+            Rejection::InsufficientCashP2 => TradeAbort::InsufficientCash {
+                which: "p2",
+                player_id: p2.player_id,
+                has: p2_balance,
+                wants: p2.cash,
+            },
+            Rejection::NegativeOfferP1 => unsettleable("p1", p1, "offered negative naquadah"),
+            Rejection::NegativeOfferP2 => unsettleable("p2", p2, "offered negative naquadah"),
+            Rejection::BalanceOverflowP1 => unsettleable("p1", p1, "would pass the naquadah limit"),
+            Rejection::BalanceOverflowP2 => unsettleable("p2", p2, "would pass the naquadah limit"),
+        },
+    )
+}
+
+/// A cash refusal that is not the player's own shortfall. `TradeAbort` has no
+/// variant for it, so it takes the server-fault shape (label `db_error`, the
+/// cause in the event's `detail`, no feedback line), which is also how the
+/// column's out-of-range error reported an over-limit wallet.
+fn unsettleable(which: &str, side: &TradeSide, why: &str) -> TradeAbort {
+    TradeAbort::DbError(sqlx::Error::InvalidArgument(format!(
+        "{which} player {} {why}",
+        side.player_id
+    )))
 }
 
 /// `"p1"` or `"p2"` for `side`, by identity against `p1`.
@@ -354,12 +390,12 @@ async fn move_item_to_recipient(
 /// purchase path).
 ///
 /// The exact mapping (`-(nth + 1)`) is an internal detail; only the
-/// distinctness and negativity are load-bearing. The `total`
-/// parameter is plumbed through for a future debug assertion / log
-/// without changing the wire shape.
+/// distinctness and negativity are load-bearing, and both are verified in
+/// `trade_swap_kernel.ht`. The `total` parameter is plumbed through for a
+/// future debug assertion / log without changing the wire shape.
 pub(super) fn park_sentinel_slot(nth: i32, _total: usize) -> i32 {
     // -1, -2, -3, ... — distinct per parked item.
-    -(nth + 1)
+    trade_swap_kernel::compute_park_sentinel(nth)
 }
 
 /// Phase-1 parking step of the two-phase swap: relocate `item_id` to
@@ -387,4 +423,77 @@ async fn park_item_at_sentinel(
     .execute(&mut **tx)
     .await?;
     Ok(())
+}
+
+#[cfg(test)]
+mod kernel_bridge_tests {
+    //! The seam between `atomic_swap` and the verified rules: what each
+    //! side's balance becomes, and which `TradeAbort` a refusal turns into.
+
+    use super::*;
+
+    const MAX: i32 = i32::MAX;
+
+    fn side(player_id: i32, cash: i32) -> TradeSide {
+        TradeSide {
+            entity_id: 0,
+            player_id,
+            item_instance_ids: Vec::new(),
+            cash,
+        }
+    }
+
+    #[test]
+    fn settlement_conserves_the_two_wallets() {
+        let got = settle_cash(&side(1, 300), &side(2, 50), 1_000, 200).expect("both can pay");
+        assert_eq!((got.p1_delta(), got.p2_delta()), (-250, 250));
+        assert_eq!((got.p1_final(), got.p2_final()), (750, 450));
+
+        // A short wallet keeps the variant the feedback lines key on.
+        let short = settle_cash(&side(1, 0), &side(2, 201), 1_000, 200).expect_err("p2 is short");
+        assert!(matches!(
+            short,
+            TradeAbort::InsufficientCash {
+                which: "p2",
+                player_id: 2,
+                has: 200,
+                wants: 201,
+            }
+        ));
+    }
+
+    #[test]
+    fn recipient_past_i32_max_is_refused() {
+        let full = settle_cash(&side(1, 0), &side(2, 5), MAX - 5, 5).expect("lands on the limit");
+        assert_eq!((full.p1_final(), full.p2_final()), (MAX, 0));
+
+        for (p1_cash, p2_cash, p1_balance, p2_balance) in [(0, 6, MAX - 5, 6), (6, 0, 6, MAX - 5)] {
+            let abort = settle_cash(&side(1, p1_cash), &side(2, p2_cash), p1_balance, p2_balance)
+                .expect_err("one wallet would pass i32::MAX");
+            assert!(matches!(
+                abort,
+                TradeAbort::DbError(sqlx::Error::InvalidArgument(_))
+            ));
+        }
+    }
+
+    #[test]
+    fn negative_offer_is_refused() {
+        for (p1_cash, p2_cash) in [(-1, 0), (0, -1), (i32::MIN, MAX)] {
+            let abort = settle_cash(&side(1, p1_cash), &side(2, p2_cash), 100, 100)
+                .expect_err("a negative offer would take the partner's naquadah");
+            assert!(matches!(
+                abort,
+                TradeAbort::DbError(sqlx::Error::InvalidArgument(_))
+            ));
+        }
+    }
+
+    #[test]
+    fn parking_slots_count_down_from_minus_one() {
+        let slots: Vec<i32> = (0..4).map(|n| park_sentinel_slot(n, 4)).collect();
+        assert_eq!(slots, [-1, -2, -3, -4]);
+        // No index overflows or reaches a real slot (`>= 0`).
+        assert_eq!(park_sentinel_slot(MAX, 1), i32::MIN);
+    }
 }

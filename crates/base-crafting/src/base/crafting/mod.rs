@@ -56,6 +56,7 @@
 pub mod allcraft;
 pub mod alloy;
 pub mod craft;
+mod crafting_kernel;
 pub mod feedback;
 pub mod gate;
 pub mod gm_grant;
@@ -86,3 +87,76 @@ mod test_packets;
 mod test_players;
 #[cfg(test)]
 mod test_verbs;
+
+#[cfg(test)]
+mod kernel_tests {
+    use super::crafting_kernel::*;
+
+    #[test]
+    fn expertise_is_monotone_in_the_delta_even_across_machine_limits() {
+        for current in [i32::MIN, -1, 0, 37, 100, 101, i32::MAX] {
+            let mut previous = 0;
+            for delta in [i32::MIN, -101, -37, -1, 0, 1, 63, 101, i32::MAX] {
+                let after = add_expertise(current, delta);
+                let expected = (i64::from(current) + i64::from(delta)).clamp(0, 100);
+                assert_eq!(i64::from(after), expected);
+                assert!(after >= previous);
+                previous = after;
+            }
+        }
+    }
+
+    #[test]
+    fn asp_adjustments_saturate_and_spends_conserve_points() {
+        assert_eq!(grant_asp(12, i32::MAX), i32::MAX);
+        assert_eq!(grant_asp(i32::MIN, i32::MIN), 0);
+        assert_eq!(grant_asp(12, -5), 7);
+        assert_eq!(grant_asp(12, i32::MIN), 0);
+        for current in [i32::MIN, -1, 0, 1, 10, i32::MAX] {
+            for cost in [i32::MIN, -1, 0, 1, 10, i32::MAX] {
+                let after = spend_asp(current, cost);
+                assert_eq!(after.is_some(), (0..=current).contains(&cost));
+                if let Some(left) = after {
+                    assert!(left >= 0);
+                    assert_eq!(i64::from(left) + i64::from(cost), i64::from(current));
+                    assert_eq!(grant_asp(left, cost), current);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn crafting_refuses_bad_quantities_while_kits_saturate() {
+        assert_eq!(craft_quantity(13, 3), Some(39));
+        assert_eq!(craft_quantity(i32::MAX, 1), Some(i32::MAX));
+        assert_eq!(craft_quantity(i32::MAX, 2), None);
+        assert_eq!(craft_quantity(0, 1), None);
+        assert_eq!(craft_quantity(i32::MIN, -1), None);
+        assert_eq!(kit_quantity(i32::MAX, 2), i32::MAX);
+        assert_eq!(kit_quantity(i32::MIN, 2), 2);
+    }
+
+    #[test]
+    fn stack_changes_preserve_leftovers_and_never_overfill() {
+        assert_eq!(take_stack(3, 7), (3, 0, 4));
+        assert_eq!(take_stack(i32::MAX, 1), (1, i32::MAX - 1, 0));
+        assert_eq!(take_stack(i32::MIN, 1), (0, i32::MIN, 1));
+        assert_eq!(take_stack(1, i32::MIN), (0, 1, i32::MIN));
+        assert_eq!(merge_stack(7, 3, 10), Some(10));
+        assert_eq!(merge_stack(i32::MAX, 1, i32::MAX), None);
+        assert_eq!(merge_stack(1, i32::MIN, 10), None);
+    }
+
+    #[test]
+    fn progression_and_queue_limits_are_strict() {
+        assert_eq!(elementary_tier(i32::MIN), None);
+        assert_eq!(elementary_tier(2), Some(1));
+        assert_eq!(raise_paradigm(9, 10), Some(10));
+        assert_eq!(raise_paradigm(i8::MAX, 10), None);
+        assert!(!research_eligible(50, 50));
+        assert!(research_eligible(49, 50));
+        assert!(induction_has_room(9, false, 10));
+        assert!(!induction_has_room(9, true, 10));
+        assert!(!induction_has_room(u64::MAX, true, u64::MAX));
+    }
+}
