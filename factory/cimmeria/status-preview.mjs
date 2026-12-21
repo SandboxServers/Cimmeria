@@ -9,8 +9,13 @@ import { stopReport } from './stop-report.mjs';
 import { REMEDIES } from './remedies.mjs';
 import { EVENT_KINDS, REFUSAL_NOTICE_CODES, STATUS_LOGIN } from './status-steering.mjs';
 import { AGENT, EFFORTS, MODEL, STATUS_HOP_MAX, renderStatusV2 } from './status-v2.mjs';
+import { FORM_REFUSALS, identifyForm, loadMap, validateForm } from './form-check.mjs';
+import { renderNotice } from './notice.mjs';
+import { parseSections } from './sections.mjs';
+import { loadPolicy } from './policy.mjs';
 
 const HEADING = '### Factory status preview';
+const NEEDS_INFO_HEADING = 'Needs-info comment (computed from the event payload; the notice job re-reads the live issue):';
 const CODE_PREFIX = /^([A-Z_]+):/;
 
 /** readJson: the parsed file, or null when it is missing or not JSON. Never throws. */
@@ -107,15 +112,40 @@ export function previewFromOut({ run, stop, hasResult }, { rejected = '' } = {})
 }
 
 /**
+ * needsInfoText: the needs-info comment the notice job would post for the event's issue, headed by its line. A failure
+ * becomes one line and never throws. Pure: it reads only the bundled map and policy.
+ */
+function needsInfoText(event) {
+  try {
+    const issue = event?.issue;
+    if (typeof issue?.body !== 'string') return 'Needs-info comment: unavailable (the event has no issue body).';
+    const parsed = parseSections(issue.body);
+    const map = loadMap();
+    const { form } = identifyForm(parsed, issue, map);
+    const { missing } = validateForm(form, parsed, map, { repo: event.repository?.full_name });
+    if (missing.length === 0) return 'Needs-info comment: unavailable (the event payload body has no missing section).';
+    const comment = renderNotice({ form, inputHash: 'preview', missing, optInLabel: loadPolicy().optInLabel });
+    return `${NEEDS_INFO_HEADING}\n\n${comment}`;
+  } catch (e) {
+    return `Needs-info comment: unavailable (${e.name}).`;
+  }
+}
+
+/**
  * previewFromAdmission: `{ view }` or `{ silent }` for the admission job. `rejected` is the REJECTED value, `count` the
- * COUNT value and `event` the parsed GitHub event (or null). Pure: it reads nothing.
+ * COUNT value and `event` the parsed GitHub event (or null). A form refusal also gets `needsInfo`, the text of the
+ * needs-info comment. Pure: it reads nothing.
  */
 export function previewFromAdmission({ rejected = '', count = '', event = null } = {}) {
   const who = eventOf(event);
   const refused = (code) => (who ? { ...who, verdict: 'refused', code } : null);
   if (rejected !== '' && !Object.hasOwn(REMEDIES, rejected)) return { silent: 'No status comment: unknown code.' };
   if (rejected === 'PAUSED') return admissionView('paused', 'waiting', 'PAUSED', refused('PAUSED'), 'admission');
-  if (REFUSAL_NOTICE_CODES.includes(rejected)) return admissionView('refused', 'not_started', rejected, refused(rejected), 'admission');
+  if (REFUSAL_NOTICE_CODES.includes(rejected)) {
+    const result = admissionView('refused', 'not_started', rejected, refused(rejected), 'admission');
+    if (Object.values(FORM_REFUSALS).includes(rejected)) result.needsInfo = needsInfoText(event);
+    return result;
+  }
   if (rejected !== '') return { silent: `No status comment: ${rejected} stays silent (D-SC3).` };
   if (integerIn(Number(count), 1) !== null) {
     const accepted = who ? { ...who, verdict: 'accepted', code: null } : null;
@@ -127,7 +157,8 @@ export function previewFromAdmission({ rejected = '', count = '', event = null }
 /** summaryText: the text the summary gets for a preview result. */
 export function summaryText(result) {
   if (result.silent) return `${HEADING}\n\n${result.silent}`;
-  return `${HEADING}\n\nThe status comment the factory would post from R3. R1.5 posts nothing.\n\n${renderStatusV2(result.view).body}`;
+  const text = `${HEADING}\n\nThe status comment the factory would post from R3. R1.5 posts nothing.\n\n${renderStatusV2(result.view).body}`;
+  return result.needsInfo === undefined ? text : `${text}\n\n${result.needsInfo}`;
 }
 
 /** publish: prints the text, and appends it with a newline to GITHUB_STEP_SUMMARY when that is set. Nothing else. */

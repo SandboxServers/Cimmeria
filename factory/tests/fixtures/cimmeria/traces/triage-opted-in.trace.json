@@ -9,13 +9,15 @@
       "subject": {
         "approval": {
           "inputHash": "7994e38b7a1b48cf",
-          "policyVersion": "9e4d753c1c549117",
+          "policyVersion": "294322d579c7b964",
           "scope": {
             "addable": [
               "kind:bug",
               "kind:systems",
               "kind:chore",
-              "needs-spec"
+              "needs-spec",
+              "needs-info",
+              "needs-lab-slot"
             ],
             "agent": "triage",
             "ops": [

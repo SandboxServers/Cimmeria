@@ -13,8 +13,10 @@ import { seedUnpaused } from './pause-seed.mjs';
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
 const DIR = join(ROOT, 'factory/tests/fixtures/cimmeria/rejections');
 const files = readdirSync(DIR).filter((f) => f.endsWith('.json')).sort();
-// Codes that have their own proofs outside this file (FR-36 and FR-40).
-const ELSEWHERE = ['PROHIBITED_PATH', 'UNSUPPORTED_CAPABILITY'];
+// Codes that have their own proofs outside this file (FR-36 and FR-40). The four form refusal codes are proven by
+// IT-08's admit-forms.test.mjs, where the admission hook refuses an incomplete form.
+const ELSEWHERE = ['PROHIBITED_PATH', 'UNSUPPORTED_CAPABILITY', 'PACKET_FORM_INCOMPLETE', 'RESEARCH_FORM_INCOMPLETE',
+  'DOCS_FORM_INCOMPLETE', 'CHORE_FORM_INCOMPLETE'];
 
 const load = (file) => seedUnpaused(JSON.parse(readFileSync(join(DIR, file), 'utf8')), `rejections/${file.replace(/\.json$/, '')}`);
 
