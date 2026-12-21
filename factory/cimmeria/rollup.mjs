@@ -1,6 +1,6 @@
 // Factory parent rollup (campaign factory-issue-templates, IT-15): pure logic for wave and campaign parents (design § 4.2, § 4.3).
 // Pure module: it does no I/O and imports only ./sections.mjs. It never throws on odd input, except assertBoxOnlyDiff, which throws by design.
-import { normHeading } from './sections.mjs';
+import { headingText, normHeading } from './sections.mjs';
 
 const MARKER = /<!-- cimmeria-factory:rollup v=1 parent=(\d+)( closed-by=factory)? -->/;
 const TASK = /^(\s*[-*] )\[( |x|X)\](.*)$/;
@@ -67,24 +67,6 @@ export function tickBody(body, states, section) {
     .split('\n')
     .map((raw) => (raw.endsWith('\r') ? `${step(raw.slice(0, -1))}\r` : step(raw)))
     .join('\n');
-}
-
-/** The text of a `### ` heading line without its closing hashes, or null. Linear on any input. */
-function headingText(line) {
-  if (!/^###[ \t]/.test(line) || /[\n\r\u2028\u2029]/.test(line)) return null;
-  const blank = (index) => line[index] === ' ' || line[index] === '\t';
-  let start = 4;
-  while (blank(start)) start += 1;
-  if (start === line.length) return line.length > 4 ? '' : null;
-  let end = line.length;
-  while (blank(end - 1)) end -= 1;
-  let bare = end;
-  while (line[bare - 1] === '#') bare -= 1;
-  if (bare < end && bare > start && blank(bare - 1)) {
-    end = bare;
-    while (blank(end - 1)) end -= 1;
-  }
-  return line.slice(start, end);
 }
 
 /** The first `#N` or `/issues/N` in `text` when its number is a key of `states`, or undefined. */

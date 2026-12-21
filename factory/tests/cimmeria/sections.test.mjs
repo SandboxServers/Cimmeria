@@ -2,6 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  headingText,
   isEmpty,
   normHeading,
   parseChecks,
@@ -95,4 +96,28 @@ test('never-throws: non-string and empty bodies give empty results', () => {
   assert.deepEqual(parseSections(undefined), empty);
   assert.deepEqual(parseSections(42), empty);
   assert.deepEqual(parseSections(''), empty);
+});
+
+test('headings: a long run of spaces before U+2028 is linear, not a hang', () => {
+  const start = performance.now();
+  assert.deepEqual(parseSections('###' + ' '.repeat(2000) + '\u2028').sections, []);
+  assert.ok(performance.now() - start < 1000);
+});
+
+test('headings: headingText gives the heading text or null', () => {
+  const table = [
+    ['### ', null],
+    ['###  ', ''],
+    ['### ##', '##'],
+    ['### a ## ', 'a'],
+    ['### a#', 'a#'],
+    ['### a # #', 'a #'],
+    ['### a\u2028b', null],
+    ['###a', null],
+    ['#### a', null],
+    [' ### a', null],
+  ];
+  for (const [line, expected] of table) {
+    assert.equal(headingText(line), expected, JSON.stringify(line));
+  }
 });
