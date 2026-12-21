@@ -77,7 +77,7 @@ A GitHub event becomes a publication in these steps:
 
 ## Pause
 
-The pause is the emergency stop. It has three sources:
+The pause is the quick stop, not the owner's hold: any approver can undo it with /factory resume (D-FW61 is open), and the owner's hold is FACTORY_MODE (see Rollback below). It has three sources:
 
 - the repository variable `FACTORY_PAUSED` (`/repos/{repo}/actions/variables/FACTORY_PAUSED`), read from GitHub; a value of `0` is the only unpaused value;
 - the environment variable `FACTORY_PAUSED=1`, a second source for local runs and tests.
