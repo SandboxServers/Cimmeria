@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex};
 use cimmeria_mercury::transport::Transport;
 use sqlx::PgPool;
 
+use super::black_market_kernel as kernel;
 use super::escrow::{escrowed_item, lock_escrow};
 use super::helpers::{adjust_player_cash, lock_players, now_unix_secs, CashError};
 use super::payout_mail::{refund_standing_bid, Payout, PayoutReason};
@@ -202,32 +203,38 @@ pub(super) async fn place_bid(
     .map_err(db("balance"))?
     .ok_or(BMError::NotEnoughFunds)?;
 
-    // Raising your own standing bid counts the held bid toward the new one.
-    let held = if self_raise {
-        auction.escrowed_cash()
-    } else {
-        0
-    };
-    validate_bid(&auction, bidder, bid_amount, balance + held, now)?;
-    let charge = if buyout {
-        auction.buyout_price
-    } else {
-        bid_amount
-    };
+    let standing_bid = auction.escrowed_cash();
+    let effective = kernel::effective_bidder_balance(balance, standing_bid, self_raise);
+    validate_bid(&auction, bidder, bid_amount, effective, now)?;
 
-    // Someone else's held bid goes back to them by mail. A self-raise has
-    // nothing to mail: only the difference is charged below.
-    let refunded = if self_raise {
+    // The same bid_charge rule used by validation sets both the new hold
+    // and the signed wallet change. Only a self-raise reuses the old hold.
+    let (charge, wallet_delta, refund) = kernel::bid_escrow_plan(
+        i64::from(auction.buyout_price),
+        i64::from(bid_amount),
+        standing_bid,
+        self_raise,
+    )
+    .map_err(|_| BMError::Internal)?;
+    let new_bid = i32::try_from(charge).map_err(|_| BMError::Internal)?;
+
+    let refunded = if refund == 0 {
         None
     } else {
-        refund_standing_bid(&mut tx, &auction, PayoutReason::Outbid)
+        // The shared mail writer takes the refund from the row and handles
+        // a deleted bidder. Keep the locked snapshot intact for logging.
+        let refund_row = AuctionRow {
+            current_bid: i32::try_from(refund).map_err(|_| BMError::Internal)?,
+            ..auction
+        };
+        refund_standing_bid(&mut tx, &refund_row, PayoutReason::Outbid)
             .await
             .map_err(|e| Failure::Db {
                 stage: "refund",
                 error: format!("{} ({e})", e.reason()),
             })?
     };
-    match adjust_player_cash(&mut tx, bidder, held - i64::from(charge)).await {
+    match adjust_player_cash(&mut tx, bidder, wallet_delta).await {
         Ok(_) => {}
         Err(CashError::InsufficientFunds | CashError::NoSuchPlayer) => {
             return Err(BMError::NotEnoughFunds.into())
@@ -245,7 +252,7 @@ pub(super) async fn place_bid(
          RETURNING ",
         auction_columns!()
     ))
-    .bind(charge)
+    .bind(new_bid)
     .bind(bidder)
     .bind(sequence_id)
     .fetch_one(&mut *tx)
@@ -257,7 +264,7 @@ pub(super) async fn place_bid(
     )
     .bind(sequence_id)
     .bind(bidder)
-    .bind(i64::from(charge))
+    .bind(charge)
     .bind(now)
     .execute(&mut *tx)
     .await
@@ -290,4 +297,58 @@ pub(super) async fn place_bid(
         refunded,
         settled,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::kernel;
+
+    #[test]
+    fn self_raise_spends_only_the_difference_and_sends_no_refund() {
+        let effective = kernel::effective_bidder_balance(300, 200, true);
+        assert_eq!(effective, 500);
+        let accepted = kernel::validate_bid_decision(true, false, 0, 210, 500, effective).unwrap();
+        let (charge, delta, refund) = kernel::bid_escrow_plan(0, 500, 200, true).unwrap();
+        assert_eq!((charge, delta, refund), (accepted, -300, 0));
+        assert_eq!(charge + delta + refund, 200);
+    }
+
+    #[test]
+    fn overbid_charges_and_pays_only_the_buyout_and_refunds_the_previous_bidder() {
+        let offer = i64::from(i32::MAX);
+        let effective = kernel::effective_bidder_balance(500, 490, false);
+        assert_eq!(effective, 500);
+        let accepted =
+            kernel::validate_bid_decision(true, false, 500, 514, offer, effective).unwrap();
+        let (charge, delta, refund) = kernel::bid_escrow_plan(500, offer, 490, false).unwrap();
+        assert_eq!((charge, delta, refund), (accepted, -500, 490));
+        assert_eq!(kernel::settlement_payout(true, charge, false), (true, 500));
+        assert_eq!(kernel::settlement_payout(true, charge, true), (true, 0));
+    }
+
+    #[test]
+    fn first_bid_at_column_limit_holds_the_full_amount_without_a_refund() {
+        let max = i64::from(i32::MAX);
+        assert_eq!(
+            kernel::bid_escrow_plan(0, max, 0, false).unwrap(),
+            (max, -max, 0)
+        );
+        assert_eq!(kernel::effective_bidder_balance(max, max, true), 2 * max);
+        assert_eq!(kernel::settlement_payout(false, max, false), (false, 0));
+    }
+
+    #[test]
+    fn effective_balance_saturates_but_escrow_remains_exact() {
+        assert_eq!(
+            kernel::effective_bidder_balance(i64::MAX, 1, true),
+            i64::MAX
+        );
+        assert_eq!(kernel::effective_bidder_balance(i64::MIN, -1, true), 0);
+        assert_eq!(kernel::effective_bidder_balance(-1, i64::MAX, false), 0);
+        assert_eq!(
+            kernel::bid_escrow_plan(0, i64::MAX, i64::MAX - 1, true).unwrap(),
+            (i64::MAX, -1, 0)
+        );
+        assert!(kernel::bid_escrow_plan(0, 1, -1, true).is_err());
+    }
 }

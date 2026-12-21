@@ -99,6 +99,46 @@
         "returns": "i64"
       }
     },
+    "bid_escrow_plan": {
+      "creampie": [
+        "result.0 > 0 && result.0 <= bid_amount",
+        "buyout_price > 0 && bid_amount >= buyout_price ==> result.0 == buyout_price",
+        "!(buyout_price > 0 && bid_amount >= buyout_price) ==> result.0 == bid_amount",
+        "is_self_raise ==> result.1 == standing_bid - result.0 && result.2 == 0",
+        "!is_self_raise ==> result.1 == 0 - result.0 && result.2 == standing_bid",
+        "result.0 + result.1 + result.2 == standing_bid"
+      ],
+      "hash": "c899702798414541e65fd10426274f6a128fee14818fc67754f56be8c4a933b9",
+      "precum": [
+        "bid_amount > 0 && standing_bid >= 0"
+      ],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "buyout_price",
+            "type": "i64"
+          },
+          {
+            "mode": "by_value",
+            "name": "bid_amount",
+            "type": "i64"
+          },
+          {
+            "mode": "by_value",
+            "name": "standing_bid",
+            "type": "i64"
+          },
+          {
+            "mode": "by_value",
+            "name": "is_self_raise",
+            "type": "bool"
+          }
+        ],
+        "returns": "(i64, i64, i64)"
+      }
+    },
     "clamp_auction_length": {
       "creampie": [
         "raw >= 1 && raw <= 5 ==> !result.1",
@@ -122,6 +162,39 @@
           }
         ],
         "returns": "(AuctionTier, bool)"
+      }
+    },
+    "effective_bidder_balance": {
+      "creampie": [
+        "result >= 0",
+        "!is_self_raise && wallet_balance >= 0 ==> result == wallet_balance",
+        "!is_self_raise && wallet_balance < 0 ==> result == 0",
+        "is_self_raise && wallet_balance + standing_bid < 0 ==> result == 0",
+        "is_self_raise && wallet_balance + standing_bid > 9223372036854775807 ==> result == 9223372036854775807",
+        "is_self_raise && wallet_balance + standing_bid >= 0 && wallet_balance + standing_bid <= 9223372036854775807 ==> result == wallet_balance + standing_bid"
+      ],
+      "hash": "d6631c3b48cc41c623fa0fa4648ae024ec13901333ee85a3053666ff4ca339f9",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "wallet_balance",
+            "type": "i64"
+          },
+          {
+            "mode": "by_value",
+            "name": "standing_bid",
+            "type": "i64"
+          },
+          {
+            "mode": "by_value",
+            "name": "is_self_raise",
+            "type": "bool"
+          }
+        ],
+        "returns": "i64"
       }
     },
     "is_buyout_bid": {
@@ -201,6 +274,37 @@
           }
         ],
         "returns": "i64"
+      }
+    },
+    "settlement_payout": {
+      "creampie": [
+        "result.0 == (has_bidder && standing_bid > 0)",
+        "result.0 && !is_seed ==> result.1 == standing_bid",
+        "!result.0 || is_seed ==> result.1 == 0",
+        "result.1 >= 0"
+      ],
+      "hash": "d6bb63060b6b36dddcf301328599db334ca6bbb453fd4b896b11c658aa0765f6",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "has_bidder",
+            "type": "bool"
+          },
+          {
+            "mode": "by_value",
+            "name": "standing_bid",
+            "type": "i64"
+          },
+          {
+            "mode": "by_value",
+            "name": "is_seed",
+            "type": "bool"
+          }
+        ],
+        "returns": "(bool, i64)"
       }
     },
     "tier_hours": {

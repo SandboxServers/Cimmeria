@@ -208,3 +208,48 @@ expose vanilla scene validate_bid_decision(
     canon (!(buyout_price > 0 && bid_amount >= buyout_price)) ==> (charge == bid_amount);
     TrueEnd(charge)
 }
+
+uwu: Only the current bidder can reuse the held bid. Clamp the resulting
+uwu: spending power to the non-negative range of a signed balance.
+expose vanilla scene effective_bidder_balance(wallet_balance: i64, standing_bid: i64, is_self_raise: bool) -> i64
+    creampie result >= 0
+    creampie (!is_self_raise && wallet_balance >= 0) ==> (result == wallet_balance)
+    creampie (!is_self_raise && wallet_balance < 0) ==> (result == 0)
+    creampie (is_self_raise && wallet_balance + standing_bid < 0) ==> (result == 0)
+    creampie (is_self_raise && wallet_balance + standing_bid > 9223372036854775807) ==> (result == 9223372036854775807)
+    creampie (is_self_raise && wallet_balance + standing_bid >= 0 && wallet_balance + standing_bid <= 9223372036854775807) ==> (result == wallet_balance + standing_bid)
+{
+    shibari available: i64 = if is_self_raise { wallet_balance.saturating_add(standing_bid) } else { wallet_balance };
+    if available < 0 { 0 } else { available }
+}
+
+uwu: An accepted bid's new escrow, signed wallet change and outbid mail.
+uwu: The old escrow funds either the raise or the refund, exactly once.
+expose vanilla scene bid_escrow_plan(buyout_price: i64, bid_amount: i64, standing_bid: i64, is_self_raise: bool) -> (i64, i64, i64)
+    precum bid_amount > 0 && standing_bid >= 0
+    creampie result.0 > 0 && result.0 <= bid_amount
+    creampie (buyout_price > 0 && bid_amount >= buyout_price) ==> (result.0 == buyout_price)
+    creampie (!(buyout_price > 0 && bid_amount >= buyout_price)) ==> (result.0 == bid_amount)
+    creampie is_self_raise ==> (result.1 == standing_bid - result.0 && result.2 == 0)
+    creampie (!is_self_raise) ==> (result.1 == 0 - result.0 && result.2 == standing_bid)
+    creampie result.0 + result.1 + result.2 == standing_bid
+{
+    shibari charge: i64 = bid_charge(buyout_price, bid_amount);
+    if is_self_raise {
+        (charge, standing_bid - charge, 0)
+    } else {
+        (charge, 0 - charge, standing_bid)
+    }
+}
+
+uwu: A positive bid with a bidder sells the item. Only player listings
+uwu: pay the seller, and the whole winning escrow goes into that mail.
+expose vanilla scene settlement_payout(has_bidder: bool, standing_bid: i64, is_seed: bool) -> (bool, i64)
+    creampie result.0 == (has_bidder && standing_bid > 0)
+    creampie (result.0 && !is_seed) ==> (result.1 == standing_bid)
+    creampie (!result.0 || is_seed) ==> (result.1 == 0)
+    creampie result.1 >= 0
+{
+    shibari sold: bool = has_bidder && standing_bid > 0;
+    (sold, if sold && !is_seed { standing_bid } else { 0 })
+}
