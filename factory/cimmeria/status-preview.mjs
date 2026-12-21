@@ -9,7 +9,7 @@ import { stopReport } from './stop-report.mjs';
 import { REMEDIES } from './remedies.mjs';
 import { EVENT_KINDS, REFUSAL_NOTICE_CODES, STATUS_LOGIN } from './status-steering.mjs';
 import { AGENT, EFFORTS, MODEL, STATUS_HOP_MAX, renderStatusV2 } from './status-v2.mjs';
-import { identifyForm, loadMap, validateForm } from './form-check.mjs';
+import { FORM_REFUSALS, identifyForm, loadMap, validateForm } from './form-check.mjs';
 import { renderNotice } from './notice.mjs';
 import { parseSections } from './sections.mjs';
 import { loadPolicy } from './policy.mjs';
@@ -122,7 +122,8 @@ function needsInfoText(event) {
     const parsed = parseSections(issue.body);
     const map = loadMap();
     const { form } = identifyForm(parsed, issue, map);
-    const { missing } = validateForm(form, parsed, map);
+    const { missing } = validateForm(form, parsed, map, { repo: event.repository?.full_name });
+    if (missing.length === 0) return 'Needs-info comment: unavailable (the event payload body has no missing section).';
     const comment = renderNotice({ form, inputHash: 'preview', missing, optInLabel: loadPolicy().optInLabel });
     return `${NEEDS_INFO_HEADING}\n\n${comment}`;
   } catch (e) {
@@ -141,7 +142,9 @@ export function previewFromAdmission({ rejected = '', count = '', event = null }
   if (rejected !== '' && !Object.hasOwn(REMEDIES, rejected)) return { silent: 'No status comment: unknown code.' };
   if (rejected === 'PAUSED') return admissionView('paused', 'waiting', 'PAUSED', refused('PAUSED'), 'admission');
   if (REFUSAL_NOTICE_CODES.includes(rejected)) {
-    return { ...admissionView('refused', 'not_started', rejected, refused(rejected), 'admission'), needsInfo: needsInfoText(event) };
+    const result = admissionView('refused', 'not_started', rejected, refused(rejected), 'admission');
+    if (Object.values(FORM_REFUSALS).includes(rejected)) result.needsInfo = needsInfoText(event);
+    return result;
   }
   if (rejected !== '') return { silent: `No status comment: ${rejected} stays silent (D-SC3).` };
   if (integerIn(Number(count), 1) !== null) {

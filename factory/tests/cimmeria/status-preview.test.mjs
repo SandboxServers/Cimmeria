@@ -131,6 +131,30 @@ test('previewFromAdmission: a form refusal with no issue body prints one error l
   assert.ok(!text.includes(NEEDS_INFO));
 });
 
+test('previewFromAdmission: a non-form refusal shows no needs-info comment even with a freeform body', () => {
+  for (const code of ['UNAUTHORIZED_APPROVAL', 'STALE_APPROVAL', 'INCOMPLETE_PACKET', 'UNSUPPORTED_KIND']) {
+    const event = { ...labeled('fixture-maintainer'), issue: { body: 'A freeform body.' } };
+    const result = previewFromAdmission({ rejected: code, count: '', event });
+    assert.equal(result.needsInfo, undefined, code);
+    assert.ok(!summaryText(result).includes('Needs-info comment'), code);
+  }
+});
+
+test('previewFromAdmission: the needs-info comment counts a repository reference on the same repo as valid', () => {
+  const body = formBody('packet', 'Evidence and sources').replace('### Part of\n\nA valid value for the form.', '### Part of\n\nhttps://github.com/fixture/cimmeria/issues/5');
+  const event = { ...labeled('fixture-maintainer'), repository: { full_name: 'fixture/cimmeria' }, issue: { body } };
+  const text = summaryText(previewFromAdmission({ rejected: 'PACKET_FORM_INCOMPLETE', count: '', event }));
+  assert.ok(text.includes('- **Evidence and sources**:'));
+  assert.ok(!text.includes('- **Part of**:'));
+});
+
+test('previewFromAdmission: a form refusal whose body has nothing missing prints the unavailable line, not the comment', () => {
+  const event = { ...labeled('fixture-maintainer'), issue: { body: 'A freeform body.' } };
+  const text = summaryText(previewFromAdmission({ rejected: 'PACKET_FORM_INCOMPLETE', count: '', event }));
+  assert.ok(text.includes('Needs-info comment: unavailable (the event payload body has no missing section).'));
+  assert.ok(!text.includes(NEEDS_INFO));
+});
+
 test('publish: appends the text and a newline only when GITHUB_STEP_SUMMARY is set', () => {
   const dir = mkdtempSync(join(tmpdir(), 'sc02a-publish-'));
   const file = join(dir, 'summary.md');
