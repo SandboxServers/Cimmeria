@@ -285,3 +285,7 @@ test('environment: factory-inference appears only in factory-inference.yml', (t)
   if (!has('factory-inference.yml')) return t.skip('factory-inference.yml is not on this base');
   assert.deepEqual(filesWith(/environment:\s*factory-inference\b/), ['factory-inference.yml']);
 });
+
+test('claim: the dispatcher passes the admission wake as admitted', () => {
+  assert.ok(jobBlock('claim').includes('      admitted: ${{ needs.admission.outputs.wake }}'));
+});

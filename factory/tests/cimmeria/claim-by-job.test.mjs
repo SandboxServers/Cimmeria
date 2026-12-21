@@ -66,3 +66,38 @@ test('the claim job (FACTORY_CLAIM_BY_JOB unset) posts the claim', async () => {
   assert.equal(r.fake.log.writes.length, 1);
   assert.match(r.fake.log.writes[0].body.body, /cimmeria-factory:claim/);
 });
+
+// D-FW60: the claim job binds to the generation and input admission chose. Removing the binding in entry.mjs makes
+// the stale-generation and missing-wake cases post a claim, so they fail.
+async function admissionWake() {
+  const r = await routeCase(() => {}, { FACTORY_CLAIM_BY_JOB: '1' });
+  return r.out.wake;
+}
+
+test('the claim job claims when the admission wake names the same generation and input', async () => {
+  const wake = await admissionWake();
+  const r = await routeCase(() => {}, { FACTORY_CLAIM_JOB: '1', FACTORY_ADMITTED_WAKE: wake });
+  assert.equal(r.out.count, '1');
+  assert.equal(r.fake.log.writes.length, 1);
+  assert.match(r.fake.log.writes[0].body.body, /cimmeria-factory:claim/);
+});
+
+test('the claim job refuses STALE_APPROVAL when admission picked another generation', async () => {
+  const wakes = JSON.parse(await admissionWake());
+  wakes[0].subject.generation = { ...wakes[0].subject.generation, id: wakes[0].subject.generation.id + 1 };
+  const r = await routeCase(() => {}, { FACTORY_CLAIM_JOB: '1', FACTORY_ADMITTED_WAKE: JSON.stringify(wakes) });
+  assert.deepEqual(r.fake.log.writes, []);
+  assert.equal(r.out.rejected, 'STALE_APPROVAL');
+  assert.equal(r.out.count, '0');
+});
+
+test('the claim job fails closed with no admission wake', async () => {
+  const r = await routeCase(() => {}, { FACTORY_CLAIM_JOB: '1' });
+  assert.deepEqual(r.fake.log.writes, []);
+  assert.equal(r.out.rejected, 'STALE_APPROVAL');
+});
+
+test('routeCase does not leak the claim-job env into process.env', () => {
+  assert.equal(process.env.FACTORY_CLAIM_JOB, undefined);
+  assert.equal(process.env.FACTORY_ADMITTED_WAKE, undefined);
+});

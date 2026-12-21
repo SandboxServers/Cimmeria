@@ -135,3 +135,21 @@ test('approvalEvidence is null for an opened payload without the label, and for 
   assert.equal(approvalEvidence({ event: 'issues', payload: { action: 'opened', issue: { body: BODY, labels: [] } }, claims: [], policy }), null);
   assert.equal(approvalEvidence({ event: 'issues', payload: labeledPayload('needs-spec'), claims: [], policy }), null);
 });
+
+// D-FW60: a labeled or opened delivery vouches only for the generation its sender created.
+test('approvalEvidence refuses a labeled delivery whose sender is not the generation actor', () => {
+  const payload = { ...labeledPayload(OPT_IN), sender: { login: 'someone-else' } };
+  assert.equal(approvalEvidence({ event: 'issues', payload, claims: [], policy, actor: 'approver-a' }), null);
+});
+
+test('approvalEvidence accepts the actor in another case, for labeled and opened deliveries', () => {
+  const labeled = { ...labeledPayload(OPT_IN), sender: { login: 'Approver-A' } };
+  assert.deepEqual(approvalEvidence({ event: 'issues', payload: labeled, claims: [], policy, actor: 'approver-a' }), { inputHash: inputHash(BODY, TITLE), source: 'labeled' });
+  const opened = { action: 'opened', sender: { login: 'APPROVER-A' }, issue: { title: TITLE, body: BODY, labels: [{ name: OPT_IN }] } };
+  assert.deepEqual(approvalEvidence({ event: 'issues', payload: opened, claims: [], policy, actor: 'approver-a' }), { inputHash: inputHash(BODY, TITLE), source: 'opened' });
+});
+
+test('approvalEvidence lets a claim input win whatever the sender', () => {
+  const payload = { ...labeledPayload(OPT_IN), sender: { login: 'someone-else' } };
+  assert.deepEqual(approvalEvidence({ event: 'issues', payload, claims: [{ id: 1, input: CLAIM_INPUT }], policy, actor: 'approver-a' }), { inputHash: CLAIM_INPUT, source: 'claim' });
+});

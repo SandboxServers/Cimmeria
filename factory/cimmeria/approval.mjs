@@ -50,10 +50,13 @@ const HEX16 = /^[0-9a-f]{16}$/;
  * approvalEvidence: the approval-time input of one delivery (C26, D-FR30). The first bot claim of this generation whose
  * `input` is 16 lowercase hex wins (`claims` is already lowest id first); else a labeled opt-in delivery's body; else an
  * opened delivery whose issue carries the opt-in label. Null means the input was never established, so admit refuses.
+ * D-FW60: when `actor` (the live generation's actor) is given, a labeled or opened delivery counts only if its sender is
+ * that actor (case-insensitive), so a replayed delivery from an earlier generation cannot vouch for a later one.
  */
-export function approvalEvidence({ event, payload, claims = [], policy }) {
+export function approvalEvidence({ event, payload, claims = [], policy, actor }) {
   const claim = claims.find((c) => HEX16.test(String(c.input ?? '')));
   if (claim) return { inputHash: claim.input, source: 'claim' };
+  if (typeof actor === 'string' && actor !== '' && String(payload?.sender?.login ?? '').toLowerCase() !== actor.toLowerCase()) return null;
   if (event === 'issues' && payload?.action === 'labeled' && payload.label?.name === policy.optInLabel) {
     return { inputHash: inputHash(payload.issue?.body, payload.issue?.title), source: 'labeled' };
   }

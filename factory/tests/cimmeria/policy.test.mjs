@@ -23,7 +23,7 @@ const gh = ({ role = 'admin', events, roles, live, comments = [] } = {}) => ({
     return { role_name: r, permission: r };
   },
 });
-const ev = (o = {}) => ({ event: 'issues', payload: { action: 'opened', sender: { login: 'human', type: 'User' }, issue: issue(), ...o } });
+const ev = (o = {}) => ({ event: 'issues', payload: { action: 'opened', sender: { login: 'boss', type: 'User' }, issue: issue(), ...o } });
 const code = async (e, p, g = gh()) => { const r = await admit(e, p, g); return r.ok ? 'OK' : r.rejection.code; };
 
 test('mode parsing', () => {
@@ -107,8 +107,8 @@ test('approval lookup failure counts as UNAUTHORIZED_APPROVAL', async () => {
 test('the generation actor is the approver, not the event sender', async () => {
   const human = { sender: { login: 'human', type: 'User' } };
   const boss = { sender: { login: 'boss', type: 'User' } };
-  // A non-approver sender cannot approve, and an approver sender does not make a non-approver generation valid.
-  assert.equal(await code(ev(human), pol(), gh({ events: [labeledBy('boss')] })), 'OK');
+  // D-FW60: delivery evidence binds to the generation actor, so a sender other than the actor (here an approver's label replayed by someone else) is refused.
+  assert.equal(await code(ev(human), pol(), gh({ events: [labeledBy('boss')] })), 'UNAUTHORIZED_APPROVAL');
   assert.equal(await code(ev(boss), pol(), gh({ events: [labeledBy('rando')], roles: { rando: 'triage' } })), 'UNAUTHORIZED_APPROVAL');
   assert.equal(await code(ev(boss), pol(), gh({ events: [labeledBy('boss')] })), 'OK');
 });
