@@ -3,12 +3,12 @@
 > **Type:** Reference · **Audience:** The orchestrator resuming this campaign, the owner · **Updated:** 2026-12-21
 > **Companions:** [ledger](README.md), [wave 4 packets](packets-r3.md) and [group 4C](packets-r3-commands.md), [R3 UAT](worknotes/r3-uat.md), [owner steps](worknotes/owner-steps.md), [R2 UAT](worknotes/r2-uat.md)
 
-**State (2026-12-21):** waves 1 to 3 merged (#2358, #2359, #2371); R2 (paid shadow) passed. Live settings, owner-set: `FACTORY_MODE=shadow`, `FACTORY_MODEL=claude`, `FACTORY_PAUSED=0`. The effort fix ships separately (branch `factory-wiring/effort-default-fix`). Wave 4 (R3, live triage writes, W4-01 to W4-14) is merged on fw-r3 in groups 4A, 4B and 4C and ships dark: no write happens until the owner sets `FACTORY_MODE=triage` (D-FW48). D-SC2 is decided as option A (the `/factory pause` and `/factory resume` commands, D-FW46).
+**State (2026-12-21):** waves 1 to 3 merged (#2358, #2359, #2371); R2 (paid shadow) passed. Live settings, owner-set: `FACTORY_MODE=shadow`, `FACTORY_MODEL=claude`, `FACTORY_PAUSED=0`. The effort fix merged (#2378). Wave 4 (R3, live triage writes, W4-01 to W4-14) is merged on fw-r3 in groups 4A, 4B and 4C and ships dark: no write happens until the owner sets `FACTORY_MODE=triage` (D-FW48). D-SC2 is decided as option A (the `/factory pause` and `/factory resume` commands, D-FW46).
 
 **Next, in order:**
 
-1. Groups 4A, 4B and 4C are merged on fw-r3 (merge order in [packets-r3.md](packets-r3.md)); the wave 4C review fixes are open. After the effort fix merges: `ops` merges `origin/main` into `fw-r3`.
-2. Wave review on `fw-r3`; one PR; retire with `rm-worktree.ps1 --merged-into <PR>`.
+1. Groups 4A, 4B and 4C are merged on fw-r3 (merge order in [packets-r3.md](packets-r3.md)); the wave and campaign reviews passed (wave 4 review pass 2 `ship`) and `origin/main` is merged in.
+2. Ship ONE PR from `fw-r3` when the user asks (`ship.ps1 pr -C <fw-r3>`); retire the packet worktrees and `fw-r3` with `rm-worktree.ps1 --merged-into <PR>`.
 3. After merge: the owner runs [r3-uat.md](worknotes/r3-uat.md) § 2 and the shadow cases, then gives or withholds the R3 go-ahead.
 
 **Open owner decisions (BlockedDecision):**
