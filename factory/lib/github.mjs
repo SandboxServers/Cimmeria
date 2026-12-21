@@ -7,6 +7,7 @@ import { blockingOpen, diffIndex, foldSection, inlineComment, normalizeThread, p
 import { setClosingLine } from './closing.mjs';
 import { isFactoryBranch } from './effects.mjs';
 import { apiOrigin, resolveUrl } from '../cimmeria/origin.mjs';
+import { retryRead } from '../cimmeria/outage.mjs';
 
 /** A line for the run log and the job summary. Thread and review trouble is logged here, never fatal. */
 export function note(msg) {
@@ -44,7 +45,8 @@ export function client(opts = {}) {
   const repo = opts.repo ?? (process.env.GITHUB_REPOSITORY || localRepo());
   if (!token) throw new Error('GH_TOKEN is not set');
   if (!repo) throw new Error('GITHUB_REPOSITORY is not set');
-  async function req(method, path, body) {
+  const req = (method, path, body) => retryRead(method, () => send(method, path, body));
+  async function send(method, path, body) {
     const url = resolveUrl(origin, repo, path);
     const res = await fetch(url, {
       method,
@@ -55,8 +57,10 @@ export function client(opts = {}) {
     if ((res.status >= 300 && res.status < 400) || res.type === 'opaqueredirect') throw new Error('redirect refused');
     if (res.status === 204) return null;
     const text = await res.text();
-    const data = text ? JSON.parse(text) : null;
-    if (!res.ok) throw new Error(`${method} ${path} -> ${res.status}: ${errorText(data, text)}`);
+    let data = null;
+    let detail = text;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { if (res.ok) throw e; detail = 'no JSON in the error body'; }
+    if (!res.ok) throw Object.assign(new Error(`${method} ${path} -> ${res.status}: ${errorText(data, detail)}`), { status: res.status });
     return data;
   }
   async function paged(path) {

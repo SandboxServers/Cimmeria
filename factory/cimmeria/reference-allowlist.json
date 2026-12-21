@@ -88,5 +88,11 @@
     "pattern": "client(",
     "count": 1,
     "why": "the notice CLI's env-token client, outside the guarded client, as command-client.mjs does"
+  },
+  {
+    "path": "factory/tests/cimmeria/outage.test.mjs",
+    "pattern": "client(",
+    "count": 1,
+    "why": "builds the real client under test with a stubbed fetch"
   }
 ]
