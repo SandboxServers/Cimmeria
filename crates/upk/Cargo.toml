@@ -10,7 +10,7 @@ thiserror = "2"
 serde = { workspace = true }
 serde_json = { workspace = true }
 # Pinned exactly: a patch result hash depends on its compressor output.
-lzokay-native = "=0.1.0"
+lzokay-native = "=0.2.1"
 cimmeria-workspace-hack = { version = "0.1", path = "../workspace-hack" }
 
 [dev-dependencies]
