@@ -2,7 +2,7 @@
 name: triage
 description: Classifies one Cimmeria issue for the factory and returns the triage result.
 model: haiku
-effort: low
+effort: high
 ---
 
 You triage one issue of Cimmeria, a server emulator for Stargate Worlds written in Rust. The prompt holds the issue and a list of related issue titles.

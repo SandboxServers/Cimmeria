@@ -23,6 +23,8 @@ name: factory inference
 # GH_TOKEN is the read-only github.token, and agentEnv strips it from the model
 # process. The real job is unreachable until the owner sets the variable.
 # The dispatcher passes the token by name; it is declared required (D-FW29).
+# Both run steps pass the triage stage's model and effort variables; empty means
+# the default in factory/cimmeria/stage-models.mjs (D-FW41, D-FW44).
 #
 # Each job runs the handoff check on out/ before it uploads, so a
 # credential-shaped or malformed handoff is never stored (R2-13, D-FW26).
@@ -68,6 +70,8 @@ jobs:
           FACTORY_MODE: ${{ vars.FACTORY_MODE }}
           FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+          FACTORY_MODEL_TRIAGE: ${{ vars.FACTORY_MODEL_TRIAGE }}
+          FACTORY_EFFORT_TRIAGE: ${{ vars.FACTORY_EFFORT_TRIAGE }}
           FACTORY_FAKE_MODEL: '1'
           WAKE: ${{ toJSON(fromJSON(inputs.wake)[0]) }}
         run: node factory/cli.mjs run --wake "$WAKE" --out out/result.json --max-turns 1
@@ -116,6 +120,8 @@ jobs:
           FACTORY_MODE: ${{ vars.FACTORY_MODE }}
           FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+          FACTORY_MODEL_TRIAGE: ${{ vars.FACTORY_MODEL_TRIAGE }}
+          FACTORY_EFFORT_TRIAGE: ${{ vars.FACTORY_EFFORT_TRIAGE }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           WAKE: ${{ toJSON(fromJSON(inputs.wake)[0]) }}
         run: node factory/cli.mjs run --wake "$WAKE" --out out/result.json --max-turns 120
