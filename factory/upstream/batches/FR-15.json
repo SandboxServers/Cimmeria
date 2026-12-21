@@ -73,12 +73,14 @@
       "local": [
         "L3",
         "L4",
-        "L12"
+        "L12",
+        "L15"
       ],
       "localWhy": {
         "L3": "split over the 700-line cap; client() behind ghClient()",
         "L4": "the model process gets no GitHub token (FR-42); missing capabilities stop a run before any spawn, a route-skipped verify needs none, and a claude spawn error is unavailable (FR-40); pause and approval rechecked before the model (FR-41.2); a run proceeds only while it owns the claim (FR-33.3); the pre-model check runs in shadow too (W5c ruling 1); recover an interrupted publication from the preserved result (FR-33.5); the run gate refuses an offline run outside mode off and a claim-less or non-owning triage run before the model (FR-46); triage keeps only approver and factory comments, is project-only, and stops when its issue cannot be read; a rate-limited read defers (D-FW52, D-FW59)",
-        "L12": "FR-67 (review 6 F01): the model is spawned only through factory/cimmeria/executor.mjs, which refuses in mode off, while paused, or without a run-gate grant"
+        "L12": "FR-67 (review 6 F01): the model is spawned only through factory/cimmeria/executor.mjs, which refuses in mode off, while paused, or without a run-gate grant",
+        "L15": "D-FW63 and D-FW64: factory runs load no repository settings, and denied tools are logged by shape"
       }
     },
     "factory/commands/apply.mjs": {
@@ -185,7 +187,7 @@
     "factory/commands/run.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
       "base": "0bd09f0fb92df2eab4823a69ac6d55162ffbc0dfda68436004a98241e289535f",
-      "dest": "acededbd72df0bdf8dd2e1e42c601a4a2076c6e1150208a188052c375b7f5ce3"
+      "dest": "f7d680172d53c4ad1b6cb13f96f25293d669a04f7a09afa8ebf286c6fab9e66e"
     },
     "factory/commands/shared.mjs": {
       "source": "0382e2086492f0e041bed1d98a4faf278f946317e2fc262b15991ebe17c692f3",
