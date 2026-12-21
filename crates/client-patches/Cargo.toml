@@ -27,7 +27,7 @@ cimmeria-client-hookgate = { workspace = true }
 [target.'cfg(all(windows, target_arch = "x86"))'.dependencies]
 # DllMain, the bootstrap thread, VirtualQuery page checks, the lua51.dll
 # export lookup and OutputDebugStringW.
-windows-sys = { version = "0.61", features = [
+windows-sys = { version = "0.101", features = [
     "Win32_Foundation",
     # CreateThread's signature names SECURITY_ATTRIBUTES.
     "Win32_Security",
