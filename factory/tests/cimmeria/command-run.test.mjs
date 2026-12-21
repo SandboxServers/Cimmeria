@@ -168,3 +168,29 @@ test('a failed notice is reported and the rest still go out', async () => {
   assert.ok(last[2].body.includes('Posted 1 notice'));
   assert.deepEqual(result, { action: 'pause', exit: 0 });
 });
+
+test('a failed variables GET is replied as a by hand case and does not reject', async () => {
+  const { raw } = fakes('0');
+  const vars = fakeToken('o/r', () => {
+    throw new Error('403');
+  });
+  const { result } = await run(env(), { raw, vars });
+  assert.equal(raw.calls.some(([m]) => m === 'PATCH'), false);
+  assert.ok(postsOf(raw).at(-1)[2].body.includes('by hand'));
+  assert.equal(result.exit, 1);
+});
+
+test('a failed opt-in list GET after the PATCH still replies done with 0 notices', async () => {
+  const { vars } = fakes('0');
+  const raw = fakeToken('o/r', (m, p) => {
+    if (m === 'GET' && p === '/repos/{repo}/collaborators/boss/permission') return { role_name: 'maintain' };
+    if (m === 'GET' && p.startsWith('/repos/{repo}/issues?')) throw new Error('500');
+    return { id: 1 };
+  });
+  const { result } = await run(env(), { raw, vars });
+  assert.equal(vars.calls.filter(([m]) => m === 'PATCH').length, 1);
+  const last = raw.calls[raw.calls.length - 1];
+  assert.equal(last[1], '/repos/{repo}/issues/12/comments');
+  assert.ok(last[2].body.includes('Posted 0 notice'));
+  assert.deepEqual(result, { action: 'pause', exit: 0 });
+});

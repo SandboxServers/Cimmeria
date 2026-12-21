@@ -113,8 +113,10 @@ test('command workflow: the token step asks for issues write', () => {
   assert.match(step('token'), /permission-issues: write/);
 });
 
-test('command workflow: one global concurrency group that never cancels', () => {
-  assert.match(text, /concurrency:\n\s+group: factory-command\n\s+cancel-in-progress: false/);
+test('command workflow: one global concurrency group on the job, never cancels', () => {
+  assert.match(text, /environment: factory-app\n {4}concurrency:\n {6}group: factory-command\n {6}cancel-in-progress: false/);
+  assert.match(text, /^ {4}concurrency:\n {6}group: factory-command\n {6}cancel-in-progress: false$/m);
+  assert.doesNotMatch(text, /^concurrency:/m);
 });
 
 test('command workflow: runs on a literal ubuntu-latest', () => {

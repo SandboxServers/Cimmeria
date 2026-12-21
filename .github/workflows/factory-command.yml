@@ -6,16 +6,13 @@ name: factory command
 # by the job guard, so the App's own notices never start a run. It holds no model token
 # and wakes no agent. The variables token is best effort: if it cannot be minted, the
 # command replies that the owner sets FACTORY_PAUSED by hand. In shadow it prints a dry
-# run and writes nothing. One global concurrency group keeps two commands from racing.
+# run and writes nothing. One global concurrency group, on the job, keeps two commands from
+# racing; a skipped comment never joins it.
 on:
   issue_comment:
     types: [created]
 
 permissions: {}
-
-concurrency:
-  group: factory-command
-  cancel-in-progress: false
 
 jobs:
   command:
@@ -27,6 +24,9 @@ jobs:
       && (vars.FACTORY_MODE == 'shadow' || vars.FACTORY_MODE == 'triage')
     runs-on: ubuntu-latest
     environment: factory-app
+    concurrency:
+      group: factory-command
+      cancel-in-progress: false
     timeout-minutes: 10
     permissions:
       contents: read

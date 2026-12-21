@@ -22,7 +22,7 @@ export function replyBody(kind, d = {}) {
     already: `FACTORY_PAUSED is already ${d.value}; nothing changed.`,
     refused: 'Refused: only an approver can run factory commands.',
     unknown: 'Unknown factory command. The commands are `/factory pause` and `/factory resume`.',
-    manual: `This run cannot change FACTORY_PAUSED (no variables token). An owner sets FACTORY_PAUSED=${d.value} by hand under Settings, Secrets and variables, Actions.`,
+    manual: `This run cannot change FACTORY_PAUSED (the variables token is missing or was refused). An owner sets FACTORY_PAUSED=${d.value} by hand under Settings, Secrets and variables, Actions.`,
   }[kind];
   if (!text) throw new Error(`unknown reply kind ${kind}`);
   return `${text}\n${MARK('command-reply')}`;

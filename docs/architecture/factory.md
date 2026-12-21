@@ -155,7 +155,7 @@ One Environment per job, and no job holds both a model credential and an App tok
 
 ### Concurrency
 
-The `inference`, `claim`, `inference-triage` and `effects` caller jobs have a group per issue (`factory-inference-issue-N` shared by `inference` and `inference-triage`, `factory-claim-issue-N`, `factory-effects-issue-N`), and `factory-command.yml` has one global group `factory-command` with `cancel-in-progress: false`. There is no workflow-level group, because GitHub keeps one pending run per group and a shared group would drop wakes before admission routes them (D-FW15). Admission is not grouped, so every event is routed. One run at a time per issue stays for triage. At R4 the group is keyed on the work item, so one issue's PRs run side by side (D-FW40).
+The `inference`, `claim`, `inference-triage` and `effects` caller jobs have a group per issue (`factory-inference-issue-N` shared by `inference` and `inference-triage`, `factory-claim-issue-N`, `factory-effects-issue-N`), and `factory-command.yml` has one global group `factory-command` on its `command` job with `cancel-in-progress: false`. There is no workflow-level group, because GitHub keeps one pending run per group and a shared group would drop wakes before admission routes them (D-FW15). Admission is not grouped, so every event is routed. One run at a time per issue stays for triage. At R4 the group is keyed on the work item, so one issue's PRs run side by side (D-FW40).
 
 ### The pause snapshot
 
