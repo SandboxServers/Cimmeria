@@ -335,7 +335,7 @@ Form facts (deterministic): form=bug; kind=bug; systems=Combat and abilities; ad
 server-authority-enforcer; lab=none; host=-; gaps=evidence:empty, repro:empty, acceptance:empty
 ```
 
-Straight after `acceptResult`, before `planEffects`, a Cimmeria overlay (`form-overlay.mjs`) reads `subject.form` and does two things. It is called in donor `commands/apply.mjs` (one line, recorded as local change L15) and in the owned `cimmeria/trace.mjs`; `pipeline.mjs` only publishes, so it is not the seam (F13):
+Straight after `acceptResult`, before `planEffects`, a Cimmeria overlay (`form-overlay.mjs`) reads `subject.form` and does two things. It is called in donor `commands/apply.mjs` (one line, recorded as local change L16) and in the owned `cimmeria/trace.mjs`; `pipeline.mjs` only publishes, so it is not the seam (F13):
 
 - it forces `result.needs_spec = true` when `gaps` is not empty;
 - on strict forms, it forces `result.kind` to the form's kind when the model disagrees (D-IT17), and logs `factory form: kind <model> -> <form>`. The form's kind counts only when the body starts with the form's own fields, down to the one that decides the kind; otherwise the model's kind stands and the log says so.
@@ -590,7 +590,7 @@ Runs after wave 2 merges. Full packets: [work-packets-wave3.md](work-packets-wav
 | Packet | Files | Depends | Test (revert-proof) |
 |---|---|---|---|
 | IT-13a form facts | `form-check.mjs` (`formFacts`), `triage-context.mjs`, tests | W2 | The facts line is pinned, lists advisors (plus `server-authority-enforcer` for authority systems) and holds no body text |
-| IT-13b form overlay | `form-overlay.mjs`, `trace.mjs` and donor `apply.mjs` (one call each, L15), a new trace fixture, tests | IT-13a | A soft bug with gaps gives `needs_spec: true` even when the model says false. On a strict packet the model's `kind:systems` becomes the form's `chore` |
+| IT-13b form overlay | `form-overlay.mjs`, `trace.mjs` and donor `apply.mjs` (one call each, L16), a new trace fixture, tests | IT-13a | A soft bug with gaps gives `needs_spec: true` even when the model says false. On a strict packet the model's `kind:systems` becomes the form's `chore` |
 | IT-14a lab gate | `factory/cimmeria/lab-gate.mjs` (reuses `adminOk` from W5-04), test | W2, W5-04 | Expired, revoked and non-admin lines give `needs-lab-slot`. `lab-UAT` covers `lab-verify`. A read error fails closed |
 | IT-14b lab wiring | `policy.mjs` (admission stamp), `lab-gate.mjs` (`labEffects`), `pipeline.mjs` and `trace.mjs` (one line each), test | IT-14a, IT-13b | `needs-lab-slot` rides on triage's label effect when the lab is not allowed; goldens unchanged |
 | IT-15 rollup logic | `factory/cimmeria/rollup.mjs` (`tickBody`, `assertBoxOnlyDiff`, `parentState`, `verdictOf`, `lastReopenedAt`, `closingText`), test | W2 | A tick changes only box characters. A non-box diff throws. A wave without `ship` stays open. A reopen after `ship` voids it. A `not_planned` child blocks the close and is named. Zero children never closes |
