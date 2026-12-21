@@ -191,3 +191,29 @@ test('no job lists artifacts', () => {
 test('the fake job runs no attempt step', () => {
   assert.ok(!fake.includes('paid-run.mjs'), 'fake runs no attempt step');
 });
+
+// D-FW44: both run steps pass the triage stage variables; no other stage variable appears.
+test('both run steps pass the triage stage variables and no other stage variable', () => {
+  const model = 'FACTORY_MODEL_TRIAGE: ${{ vars.FACTORY_MODEL_TRIAGE }}';
+  const effort = 'FACTORY_EFFORT_TRIAGE: ${{ vars.FACTORY_EFFORT_TRIAGE }}';
+  // The text of one named step, from its `- name:` line up to the CLI call.
+  const runStep = (job, name) => {
+    const start = job.indexOf(`- name: ${name}`);
+    assert.ok(start >= 0, `step "${name}" exists`);
+    const end = job.indexOf('node factory/cli.mjs run', start);
+    assert.ok(end > start, `step "${name}" runs the CLI`);
+    return job.slice(start, end);
+  };
+  const count = (s, needle) => s.split(needle).length - 1;
+  for (const [job, name] of [[fake, 'run the fake model'], [claude, 'run the claude model']]) {
+    const step = runStep(job, name);
+    assert.equal(count(step, model), 1, `${name} passes the triage model once`);
+    assert.equal(count(step, effort), 1, `${name} passes the triage effort once`);
+  }
+  const names = new Set([...text.matchAll(/FACTORY_(MODEL|EFFORT)_[A-Z0-9_]+/g)].map((m) => m[0]));
+  assert.deepEqual([...names].sort(), ['FACTORY_EFFORT_TRIAGE', 'FACTORY_MODEL_TRIAGE']);
+  const start = claude.indexOf('- name: check the run attempt');
+  const attempt = claude.slice(start, claude.indexOf('- name: run the claude model', start));
+  assert.equal(attempt.includes('FACTORY_MODEL_'), false, 'the attempt step holds no model variable');
+  assert.equal(attempt.includes('FACTORY_EFFORT_'), false, 'the attempt step holds no effort variable');
+});

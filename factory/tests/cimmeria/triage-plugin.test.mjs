@@ -6,6 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { resolve, dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ROSTER } from '../../lib/routes.mjs';
+import { STAGE_DEFAULTS } from '../../cimmeria/stage-models.mjs';
 import { runArgs } from '../../commands/run.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -40,11 +41,11 @@ test('plugin.json: the name is the prefix runArgs passes to --agent, and the plu
   }
 });
 
-test('agents/triage.md: frontmatter matches the roster and sets no tools or turn limit', () => {
+test('agents/triage.md: frontmatter matches the stage defaults and sets no tools or turn limit', () => {
   const lines = frontmatter(read('agents', 'triage.md'));
   assert.equal(field(lines, 'name'), 'triage');
-  assert.equal(field(lines, 'model'), ROSTER.triage.model);
-  assert.equal(field(lines, 'effort'), ROSTER.triage.effort);
+  assert.equal(field(lines, 'model'), STAGE_DEFAULTS.triage.model);
+  assert.equal(field(lines, 'effort'), STAGE_DEFAULTS.triage.effort);
   assert.equal(lines.some((l) => l.startsWith('tools:')), false, 'no tools: line (D-FW30)');
   assert.equal(lines.some((l) => l.startsWith('maxTurns:')), false, 'no maxTurns: line (D-FW30)');
 });
