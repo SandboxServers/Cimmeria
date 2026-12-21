@@ -7,7 +7,7 @@
 - **Packets:** [work-packets.md](work-packets.md) (dispatch rules, W5-04, wave 2), [work-packets-wave3.md](work-packets-wave3.md), and the merged [work-packets-wave1.md](work-packets-wave1.md). Contract: [contract.md](contract.md).
 - **Resume card:** [RESUME.md](RESUME.md).
 
-**Status (2026-12-21):** wave 1 (IT-00..IT-06) merged in #2400. Wave 2 ships with this ledger; W5-04 belongs to the factory-wiring session. Wave 3 waits on the wave-2 merge, and IT-14a also on W5-04. Live repo variables: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1` (D-FW49), so each merge acts live.
+**Status (2026-12-21):** wave 1 (IT-00..IT-06) merged in #2400. Wave 2 merged in #2412. Wave 3 is in progress. W5-04 belongs to the factory-wiring session and has not merged: `factory/cimmeria/admin.mjs` is not on `origin/main` (checked at ff6518800), so IT-14a and IT-14b are BlockedDependency and wave 3 may ship without them. Live repo variables: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1` (D-FW49), so each merge acts live.
 
 ## Findings
 
@@ -25,7 +25,7 @@
 | F10 | The reference scan hashes logins and forbids literal-URL `req(`, `authorization`, and spawning `gh`/`pwsh`/`claude` in `factory/`. Tests use `fixture/cimmeria` | all Node packets |
 | F11 | The donor label filter (`AGENT_LABEL_ALLOW` in `lib/config.mjs`, applied by `planEffects`) keeps only `kind:`, `area:`, `priority:`, `severity:`, `blocker` and `playtest`. A model can never propose `needs-info` or `needs-lab-slot`. `needs-lab-slot` therefore comes from an owned, deterministic effect; `needs-info` is not proposed at all (the notice comment does that job; follow-up FU-1) | IT-12, IT-14b |
 | F12 | `approvedComments` gets the context, not the wake subject (donor `run.mjs` calls it), so the form facts are recomputed from the body. Strict forms show `gaps=none` (admission already refused gaps) and the lab shows the level only | IT-13a |
-| F13 | `planEffects` runs in donor `commands/apply.mjs` and in the owned `cimmeria/trace.mjs`; `pipeline.mjs` only publishes. The overlay goes straight after `acceptResult` in both: one donor edit, recorded as local change L15 | IT-13b |
+| F13 | `planEffects` runs in donor `commands/apply.mjs` and in the owned `cimmeria/trace.mjs`; `pipeline.mjs` only publishes. The overlay goes straight after `acceptResult` in both: one donor edit, recorded as local change L16 | IT-13b |
 | F14 | The guard evaluator (`workflow-guards.mjs`) has no `fromJSON`, and the `config` job is skipped in every known mode, so a job that needs it never runs. The notice `if:` uses `==` ORs and `needs: admission` | IT-10b |
 | F15 | `FACTORY_MODE=triage` and `FACTORY_TRIAGE_LABELS=1` are live. Wave 2 refuses forms, posts notices and bumps `policyVersion` the moment it merges; design § 6.2's shadow landing no longer holds | D-IT20 |
 
@@ -63,6 +63,9 @@ All owner rulings date from 2026-12-21. The full text is in design § 7.
 - W5-04 ships as its own PR first, and adds `factory/cimmeria/admin.mjs` (`adminOk`), which IT-14a reuses, so the admin check exists once.
 - Re-sliced for the 40k cap: IT-10 into IT-10a (runner) and IT-10b (workflow); IT-13 into IT-13a (facts) and IT-13b (overlay); IT-14 into IT-14a (gate module) and IT-14b (admission and label wiring).
 - The rollup's sub-issue and parent REST routes are documented but unproven here. Packets do not call them live; the first dry run proves them (UAT U2).
+- IT-15 review D1: the REST issue object has no `reopened_at`, so IT-16 reads each child's `/events` when the verdict is `ship` and takes the latest `reopened`. A failed read writes nothing. `verdictOf` keeps its arguments, voids `ship` on an unknown time, and returns the winning comment's `url` for the closing text. `lastReopenedAt` and `closingText` join IT-15, which keeps IT-16 at one packet.
+- IT-15 review O1: IT-23 replaces the slow `HEADING` regex in the merged `sections.mjs` with one shared `headingText`, used by `rollup.mjs` too. It merges after IT-15 and before IT-16.
+- Wave 3 may ship without IT-14a and IT-14b. They then ship as a follow-up integration PR from `origin/main` once W5-04 and wave 3 have merged. Until then no lab gate exists and nothing adds `needs-lab-slot`, so the PR body, the wave-4 docs and UAT U3 must not claim one.
 
 **Follow-ups:** FU-1, let triage propose `needs-info` through an owned effect (F11), only if the notice comment proves not enough.
 
@@ -70,7 +73,7 @@ All owner rulings date from 2026-12-21. The full text is in design § 7.
 
 ## Packets
 
-Wave 1 merged as one integration PR (#2400). Wave 2 ships as one integration PR, `factory-issue-templates/wave2`, merge order IT-07, IT-09, IT-12, IT-08, IT-11, IT-10a, IT-10b. W5-04 ships alone, first. Wave 3 ships as one integration PR, `factory-issue-templates/wave3`, merge order IT-13a, IT-14a, IT-15, IT-13b, IT-16, IT-14b, IT-17. A server-authority-enforcer pass runs beside the review of W5-04, IT-08, IT-10b, IT-13b, IT-14a, IT-14b and IT-17.
+Wave 1 merged as one integration PR (#2400). Wave 2 ships as one integration PR, `factory-issue-templates/wave2`, merge order IT-07, IT-09, IT-12, IT-08, IT-11, IT-10a, IT-10b. W5-04 ships alone, first. Wave 3 ships as one integration PR, `factory-issue-templates/wave3`, merge order IT-13a, IT-15, IT-23, IT-13b, IT-16, IT-17; if W5-04 merges in time, IT-14a goes after IT-13a and IT-14b after IT-16. A server-authority-enforcer pass runs beside the review of W5-04, IT-08, IT-10b, IT-13b, IT-14a, IT-14b and IT-17.
 
 | Packet | Wave | Size (tokens) | Depends | Status |
 |---|---|---|---|---|
@@ -92,10 +95,11 @@ Wave 1 merged as one integration PR (#2400). Wave 2 ships as one integration PR,
 | IT-22 drift test tolerates CRLF checkouts | 2 | ~5k | W1 | Integrated |
 | IT-13a form facts | 3 | ~30k | W2 | BlockedDependency |
 | IT-13b form overlay | 3 | ~35k | IT-13a | BlockedDependency |
-| IT-14a lab gate module | 3 | ~35k | W2, W5-04 | BlockedDependency |
-| IT-14b lab wiring + needs-lab-slot | 3 | ~35k | IT-14a, IT-13b | BlockedDependency |
-| IT-15 rollup logic | 3 | ~40k | W2 | BlockedDependency |
-| IT-16 rollup runner | 3 | ~40k | IT-15 | BlockedDependency |
+| IT-14a lab gate module | 3, or a follow-up PR | ~35k | W2, W5-04 | BlockedDependency (W5-04) |
+| IT-14b lab wiring + needs-lab-slot | 3, or a follow-up PR | ~35k | IT-14a, IT-13b | BlockedDependency (W5-04) |
+| IT-15 rollup logic | 3 | ~40k | W2 | Review (ruling to apply) |
+| IT-23 one linear heading reader | 3 | ~15k | IT-15 | BlockedDependency |
+| IT-16 rollup runner | 3 | ~40k | IT-15, IT-23 | BlockedDependency |
 | IT-17 rollup workflow | 3 | ~30k | IT-16 | BlockedDependency |
 | IT-18 architecture docs | 4 | - | W3 | BlockedDependency |
 | IT-19 agent docs | 4 | - | W3 | BlockedDependency |
