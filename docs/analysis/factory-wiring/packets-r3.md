@@ -59,7 +59,7 @@ These lines replace the matching earlier contract lines once the packet that bui
 | Approver roles (D-FW55) | `approverRoles: ["admin", "maintain", "write"]` |
 | Triage context (D-FW52) | The triage prompt keeps only comments by the factory and by approvers; the log line is `factory context: kept <k> of <n> comments (approvers and the factory)` |
 | Command workflow (D-FW46) | `.github/workflows/factory-command.yml`: `issue_comment` `created`, one job `command`, Environment `factory-app`, two App tokens (issues write; variables write, best effort), no model token |
-| Token permissions (D-FW57) | Every `create-github-app-token` step in a factory workflow names at least one `permission-` input. The only ones allowed are `permission-issues: read` and `permission-issues: write`, plus `permission-variables: write` in `factory-command.yml` |
+| Token permissions (D-FW57) | Every `create-github-app-token` step in a factory workflow names at least one `permission-` input. The only ones allowed are `permission-issues: read` and `permission-issues: write`, plus `permission-actions-variables: write` in `factory-command.yml` |
 
 Code contract for `factory/cimmeria/envelope.mjs` (W4-01):
 
@@ -557,11 +557,11 @@ export async function runCommand(env = process.env, { clients, log } = {}) { /* 
   1. Write a helper `tokenSteps(text)`. It returns, for each step whose `uses:` line contains `actions/create-github-app-token@`, the list of `permission-<name>: <level>` lines in that step's `with:` block. A step ends at the next line with the same indent followed by `-` and a space, or at a shallower indent.
   2. Write `permissionProblems(file, text)`. It returns a list of strings:
      - a token step with no `permission-` line gives `<file>: an App token step names no permission (it would get every installation permission)`;
-     - any line other than `permission-issues: read` or `permission-issues: write` is refused, except `permission-variables: write` in `factory-command.yml`.
+     - any line other than `permission-issues: read` or `permission-issues: write` is refused, except `permission-actions-variables: write` in `factory-command.yml`.
   3. Tests:
      - Over every file in `.github/workflows/` whose name starts with `factory` or is `cimmeria-factory.yml`, the problems list is `[]`.
      - At least two token steps are found in total, so a broken scanner fails.
-     - Synthetic text cases: a step with `permission-contents: write` is refused; a step with no permission line is refused; `permission-variables: write` is refused in `factory-effects.yml` and allowed in `factory-command.yml`.
+     - Synthetic text cases: a step with `permission-contents: write` is refused; a step with no permission line is refused; `permission-actions-variables: write` is refused in `factory-effects.yml` and allowed in `factory-command.yml`.
 - **Test (static):** the synthetic cases prove the checker refuses. The real-file case fails as soon as a factory workflow widens a token.
 - **Checks:**
   1. `node --test --import ./factory/tests/setup.mjs factory/tests/cimmeria/token-permissions.test.mjs`

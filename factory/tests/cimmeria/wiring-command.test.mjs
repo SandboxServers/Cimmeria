@@ -103,10 +103,10 @@ test('command workflow: no expression inside a run line, and the run line is exa
   for (const l of runs) assert.equal(l.includes('${{'), false);
 });
 
-test('command workflow: the vartoken step is best effort with permission-variables write', () => {
+test('command workflow: the vartoken step is best effort with permission-actions-variables write', () => {
   const s = step('vartoken');
   assert.match(s, /continue-on-error: true/);
-  assert.match(s, /permission-variables: write/);
+  assert.match(s, /permission-actions-variables: write/);
 });
 
 test('command workflow: the token step asks for issues write', () => {

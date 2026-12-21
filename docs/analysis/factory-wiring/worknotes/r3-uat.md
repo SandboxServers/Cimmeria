@@ -5,9 +5,8 @@
 
 R3 is the first stage that writes to GitHub issues. Wave 4 ships it dark: after the wave 4 PR merges, nothing writes until the owner sets `FACTORY_MODE=triage` (D-FW48). That flip needs its own owner go-ahead, separate from merging the PR. The decisions behind this script are D-FW46 to D-FW58 in the [ledger](../README.md#decisions).
 
-**What is and is not proven.** Everything in wave 4 has static and unit tests only. None of it has run on GitHub: the claim job, the triage comment, the label hold, the command workflow and the result-envelope refusal. Four facts are unverified until this script runs:
+**What is and is not proven.** Everything in wave 4 has static and unit tests only. None of it has run on GitHub: the claim job, the triage comment, the label hold, the command workflow and the result-envelope refusal. Three facts are unverified until this script runs:
 
-- whether GitHub grants the `variables` permission key to an App token (D-FW56, finding 26);
 - whether the App can comment on a locked issue (finding 37; CodeRabbit did, which suggests yes);
 - whether the inference job's read-only token can read a collaborator's permission (finding 34);
 - whether `--model` wins over the plugin's frontmatter (finding 37).

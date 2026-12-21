@@ -51,7 +51,7 @@ function tokenSteps(text) {
 // The problems with the App token steps of one workflow file. An empty list means the file is clean.
 function permissionProblems(file, text) {
   const allowed = new Set(ALLOWED);
-  if (basename(file) === 'factory-command.yml') allowed.add('permission-variables: write');
+  if (basename(file) === 'factory-command.yml') allowed.add('permission-actions-variables: write');
   const problems = [];
   for (const perms of tokenSteps(text)) {
     if (perms.length === 0) {
@@ -105,10 +105,10 @@ test('a token step with no permission line is refused', () => {
   ]);
 });
 
-test('permission-variables write is refused in factory-effects.yml and allowed in factory-command.yml', () => {
-  const text = tokenStep('permission-issues: write', 'permission-variables: write');
+test('permission-actions-variables write is refused in factory-effects.yml and allowed in factory-command.yml', () => {
+  const text = tokenStep('permission-issues: write', 'permission-actions-variables: write');
   assert.equal(permissionProblems('factory-effects.yml', text).length, 1);
-  assert.match(permissionProblems('factory-effects.yml', text)[0], /permission-variables: write/);
+  assert.match(permissionProblems('factory-effects.yml', text)[0], /permission-actions-variables: write/);
   assert.deepEqual(permissionProblems('factory-command.yml', text), []);
 });
 

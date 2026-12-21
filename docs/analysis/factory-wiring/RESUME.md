@@ -14,7 +14,7 @@
 **Open owner decisions (BlockedDecision):**
 
 - the go-ahead for the first live write: `FACTORY_PAUSED=1`, then `FACTORY_MODE=triage`, then `FACTORY_PAUSED=0` (D-FW48);
-- granting the App "Variables: read and write" (D-FW56; the token key is unverified);
+- granting the App "Variables: read and write" (D-FW56; the token key `permission-actions-variables` is verified, finding 26);
 - `FACTORY_TRIAGE_LABELS=1` after the canary (D-FW49).
 
 **Owner veto items:** D-FW46 (write collaborators can pause; refusal replies; one global command group; skipped runs from bot notices); D-FW47 (the R3-3 amendment: claim token outside effects); D-FW50; D-FW52; D-FW53 (donor edits); D-FW54; D-FW55; D-FW57; D-FW58 (deferrals); D-FW21 (R4).
