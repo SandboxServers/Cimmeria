@@ -36,7 +36,7 @@ test('mode parsing', () => {
   assert.equal(loadPolicy({}).botLogin, null);
   assert.equal(loadPolicy({ FACTORY_PAUSED: '1' }).paused, true);
   assert.deepEqual(MODES, ['off', 'shadow', 'triage', 'pilot']);
-  assert.equal(CODES.length, 18);
+  assert.equal(CODES.length, 22);
   assert.ok(new PolicyRejection({ code: 'MODE_OFF', reason: 'x' }) instanceof Error);
 });
 
