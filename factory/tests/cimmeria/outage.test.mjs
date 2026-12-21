@@ -4,7 +4,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { client } from '../../lib/github.mjs';
+import { client, execute } from '../../lib/github.mjs';
 import { isOutage, setWaiter } from '../../cimmeria/outage.mjs';
 
 // Replaces fetch, the waiter and console.error for the duration of fn. Call i of fetch gets steps(i): a Response, or an
@@ -127,4 +127,15 @@ test('GET: a connection reset (ECONNRESET) once is retried, then the 200 resolve
 test('isOutage: a rejection reason that names a 5xx is an outage; a refusal reason is not', () => {
   assert.equal(isOutage({ rejection: { reason: 'approval unreadable: GET /x -> 503: y' } }), true);
   assert.equal(isOutage({ rejection: { reason: 'issue lacks factory:opt-in' } }), false);
+});
+
+test('execute: a 503 on a path whose number spells 422 or 404 is not read as that status, and the write is sent once', async () => {
+  await withFetch((i) => (i === 0 ? ok([]) : down()), async ({ calls }) => {
+    await assert.rejects(execute(gh(), [{ op: 'review', pr: 2422, commitId: 'abc', event: 'REQUEST_CHANGES', body: 'b', comments: [] }]), /-> 503/);
+    assert.deepEqual(calls.map((c) => c.method), ['GET', 'POST']);
+  });
+  await withFetch(() => down(), async ({ calls }) => {
+    await assert.rejects(execute(gh(), [{ op: 'removeLabel', issue: 2404, label: 'x' }]), /-> 503/);
+    assert.deepEqual(calls.map((c) => c.method), ['DELETE']);
+  });
 });

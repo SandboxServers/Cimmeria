@@ -34,6 +34,8 @@ function errorText(data, text) {
   const details = (data?.errors ?? []).map((e) => (typeof e === 'string' ? e : e?.message ?? e?.code)).filter(Boolean);
   return [data?.message ?? text, ...details].join('; ');
 }
+// A client error's status decides alone: its message also names the path, whose digits (PR 2422) can spell a status code.
+const hasStatus = (err, code) => (Number.isInteger(err.status) ? err.status === code : new RegExp(`\\b${code}\\b`).test(err.message));
 
 /**
  * The GitHub client (C11, L6). The origin is decided before any token is read: `api` (explicit) or the trusted
@@ -227,7 +229,7 @@ async function postReview(gh, e) {
   const body = e.body + foldSection(folded);
   const verdictPrefix = '**Changes requested.**\n\n';
   const send = (event, text, comments) => gh.req('POST', `/repos/{repo}/pulls/${e.pr}/reviews`, { commit_id: e.commitId, event, body: text, comments });
-  const refused = (err) => { if (!/422/.test(err.message)) throw err; };
+  const refused = (err) => { if (!hasStatus(err, 422)) throw err; };
 
   // 1. As asked.
   try { await send(e.event, body, anchors); return; }
@@ -297,7 +299,7 @@ export async function execute(gh, effects, { dryRun = false, onEffect = null } =
       case 'addLabels':
         if (e.labels.length) await gh.req('POST', `/repos/{repo}/issues/${e.issue}/labels`, { labels: e.labels }); break;
       case 'removeLabel':
-        try { await gh.req('DELETE', `/repos/{repo}/issues/${e.issue}/labels/${encodeURIComponent(e.label)}`); } catch (err) { if (!/404/.test(err.message)) throw err; }
+        try { await gh.req('DELETE', `/repos/{repo}/issues/${e.issue}/labels/${encodeURIComponent(e.label)}`); } catch (err) { if (!hasStatus(err, 404)) throw err; }
         break;
       case 'close':
         await gh.req('PATCH', `/repos/{repo}/issues/${e.issue}`, { state: 'closed', state_reason: e.reason }); break;
@@ -318,7 +320,7 @@ export async function execute(gh, effects, { dryRun = false, onEffect = null } =
           e.result = await gh.req('POST', `/repos/{repo}/pulls`, { head: e.head, base: e.base, title: e.title, body: e.body });
         } catch (err) {
           // A second run (new tests for the same PR) pushes to the branch of a PR that is already open.
-          if (!/422/.test(err.message) || !/already exists/i.test(err.message)) throw err;
+          if (!hasStatus(err, 422) || !/already exists/i.test(err.message)) throw err;
           if (e.head === DOCS_BRANCH) {
             // The docs batch's pull request is the one open on factory/docs: it is adopted, and this run's body is not
             // posted into another batch's pull request. Its commits already replaced the branch before this point.
@@ -406,13 +408,13 @@ export async function execute(gh, effects, { dryRun = false, onEffect = null } =
         for (const rv of reviews) {
           if (rv.state !== 'CHANGES_REQUESTED' || rv.user?.login !== e.by || !(rv.body ?? '').includes(`agent=${e.agent}`)) continue;
           try { await gh.req('PUT', `/repos/{repo}/pulls/${e.pr}/reviews/${rv.id}/dismissals`, { message: e.message }); }
-          catch (err) { if (!/422/.test(err.message)) throw err; }   // already dismissed or not dismissable: the status still carries the verdict
+          catch (err) { if (!hasStatus(err, 422)) throw err; }   // already dismissed or not dismissable: the status still carries the verdict
         }
         break;
       }
       case 'requestReviewers':
         try { await gh.req('POST', `/repos/{repo}/pulls/${e.pr}/requested_reviewers`, { reviewers: e.reviewers }); }
-        catch (err) { if (!/422/.test(err.message)) throw err; } // e.g. already reviewed or not a collaborator: the mention still notifies
+        catch (err) { if (!hasStatus(err, 422)) throw err; } // e.g. already reviewed or not a collaborator: the mention still notifies
         break;
       case 'status': {
         // A success is held while a blocking factory thread is open, whatever the plan thought: threads are

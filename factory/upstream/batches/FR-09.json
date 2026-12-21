@@ -192,7 +192,7 @@
       ],
       "localWhy": {
         "L6": "exact API origin before credentials (FR-32); a paged or thread read past its page cap throws instead of returning a cut list (D-FW53)",
-        "L18": "bounded retry of reads only, and the status of a non-JSON error (D-FW67)"
+        "L18": "bounded retry of reads only, the status of a non-JSON error, and status checks that ignore the path (D-FW67)"
       }
     },
     "factory/lib/prompts.mjs": {
@@ -233,7 +233,7 @@
     },
     "factory/lib/github.mjs": {
       "source": "36e38d34a33865b3be4a4dce21678f025da02f7835f348ad2b4b0063089aea90",
-      "dest": "6f9d2a32cba0a8ccb2466d6eac97c215adec3969a7d9c6dce86cdd51d19283ca",
+      "dest": "e51ea449345adb68afc7f4cc3198ea8888b63354ce3571b61b8b7c922ea2e1b3",
       "base": "356639b0ded99fac6a9239f39c8e731ae9031a0ef0cfb76987c9e9e3aa33c6c1"
     },
     "factory/lib/prompts.mjs": {
