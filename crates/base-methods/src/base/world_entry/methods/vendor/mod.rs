@@ -17,9 +17,22 @@ pub mod recharge;
 pub mod repair;
 pub mod sell;
 pub(crate) mod telemetry;
+// Verified quantity, price and cash rules used by the vendor handlers.
+// Generated from `vendor_kernel.ht`; edit that, not the `.rs`.
+mod vendor_kernel;
+
+/// Telemetry `reason` for a cash debit the kernel refused.
+fn cash_refusal_reason(rejection: vendor_kernel::VendorCashRejection) -> &'static str {
+    match rejection {
+        vendor_kernel::VendorCashRejection::NegativeCost => "negative_price",
+        vendor_kernel::VendorCashRejection::InsufficientFunds => "insufficient_cash",
+    }
+}
 
 #[cfg(test)]
 mod lock_order_tests;
+#[cfg(test)]
+mod vendor_kernel_tests;
 
 pub use buyback::handle_buyback_vendor_items;
 pub use purchase::handle_purchase_vendor_items;

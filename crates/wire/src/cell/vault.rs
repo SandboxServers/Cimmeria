@@ -130,7 +130,8 @@ impl VaultAccess {
                 scope: VaultScope::Personal,
                 ..
             }
-        )
+        ) && crate::containers::is_personal_vault_container(17)
+            && crate::containers::is_vault_container(17)
     }
 
     /// Why the personal vault is shut to this request: the check's refusal
@@ -168,7 +169,13 @@ impl VaultAccess {
         match self {
             VaultAccess::Closed { reason, .. } => Some(reason),
             VaultAccess::Open { .. } => match self.open_org_vault() {
-                Some((scope, _)) if scope.container_id() == container_id => None,
+                Some((scope, _))
+                    if crate::containers::is_org_vault_container(container_id)
+                        && crate::containers::is_vault_container(container_id)
+                        && scope.container_id() == container_id =>
+                {
+                    None
+                }
                 _ => Some("vault_scope_mismatch"),
             },
         }

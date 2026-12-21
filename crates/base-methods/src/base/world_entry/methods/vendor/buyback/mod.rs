@@ -14,6 +14,7 @@ use super::purchase_helpers::normalize_item_quantities;
 use super::serializers::reserve_free_inventory_slots;
 use super::store::handle_open_vendor_store;
 use super::telemetry::{VendorItem, VendorLog};
+use super::{cash_refusal_reason, vendor_kernel};
 use crate::base::inventory_locks::take_inventory_locks;
 use crate::cell::messages::BaseToCellMsg;
 
@@ -188,7 +189,8 @@ pub async fn handle_buyback_vendor_items(
             return;
         }
 
-        let Some(line_cash_cost) = row.unit_price.checked_mul(*quantity) else {
+        let Some(line_cash_cost) = vendor_kernel::compute_line_cash_cost(row.unit_price, *quantity)
+        else {
             let _ = tx.rollback().await;
             tel.refused(
                 "price_overflow",
@@ -197,24 +199,28 @@ pub async fn handle_buyback_vendor_items(
             return;
         };
 
-        total_cash_cost = match total_cash_cost.checked_add(line_cash_cost) {
-            Some(total) => total,
-            None => {
-                let _ = tx.rollback().await;
-                tel.refused("price_overflow", only);
-                return;
-            }
-        };
+        total_cash_cost =
+            match vendor_kernel::accumulate_nonneg_cost(total_cash_cost, line_cash_cost) {
+                Some(total) => total,
+                None => {
+                    let _ = tx.rollback().await;
+                    tel.refused("price_overflow", only);
+                    return;
+                }
+            };
     }
 
-    if balance < total_cash_cost {
-        let _ = tx.rollback().await;
-        tel.refused(
-            "insufficient_cash",
-            only.price(total_cash_cost).cash(balance),
-        );
-        return;
-    }
+    let debited_balance = match vendor_kernel::debit_player_cash(balance, total_cash_cost) {
+        Ok(new_balance) => new_balance,
+        Err(rejection) => {
+            let _ = tx.rollback().await;
+            tel.refused(
+                cash_refusal_reason(rejection),
+                only.price(total_cash_cost).cash(balance),
+            );
+            return;
+        }
+    };
 
     let new_cash_total = if total_cash_cost > 0 {
         match sqlx::query_scalar::<_, i32>(
@@ -243,7 +249,7 @@ pub async fn handle_buyback_vendor_items(
             }
         }
     } else {
-        balance
+        debited_balance
     };
 
     for (item_id, quantity) in &items {

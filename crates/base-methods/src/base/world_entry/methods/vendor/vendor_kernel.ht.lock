@@ -1,0 +1,165 @@
+{
+  "archetypes": {
+    "VendorCashRejection": {
+      "hash": "adf875c24ff2c1d4215f03fa1c7d5e03d59770da027105ef8bc497e4bd448a76",
+      "variants": [
+        {
+          "name": "NegativeCost",
+          "payload": []
+        },
+        {
+          "name": "InsufficientFunds",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "characters": {},
+  "lock_version": 2,
+  "plot_armor": {},
+  "scenes": {
+    "accumulate_nonneg_cost": {
+      "creampie": [
+        "(result matches Some(_)) == (running_total >= 0 && item_cost >= 0 && running_total + item_cost <= 2147483647)"
+      ],
+      "hash": "2ef80b2226ed37cdc244fa67562505564fb2ba369bececf23fa2010f35925b9e",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "running_total",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "item_cost",
+            "type": "i32"
+          }
+        ],
+        "returns": "Tsundere<i32>"
+      }
+    },
+    "compute_line_cash_cost": {
+      "creampie": [
+        "(result matches Some(_)) == (unit_price >= 0 && requested >= 0 && unit_price * requested <= 2147483647)"
+      ],
+      "hash": "10c6c08cdaebc25f1301f35dcc5fa73aa4abb4b5045fd1a9d7bcfb70cda63b7d",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "unit_price",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "requested",
+            "type": "i32"
+          }
+        ],
+        "returns": "Tsundere<i32>"
+      }
+    },
+    "compute_positive_line_qty": {
+      "creampie": [
+        "(result matches Some(_)) == (unit_qty > 0 && requested > 0 && unit_qty * requested <= 2147483647)"
+      ],
+      "hash": "5ebbd7da4576d6cabf969e6b26792a9a2e402d0e8f43c434eff2224c43f37806",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "unit_qty",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "requested",
+            "type": "i32"
+          }
+        ],
+        "returns": "Tsundere<i32>"
+      }
+    },
+    "credit_sell_payout": {
+      "creampie": [
+        "(result matches Some(_)) == (payout >= 0 && balance + payout <= 2147483647)"
+      ],
+      "hash": "11c713010ee518010db4c5a246cc79931b09dde1f0d08191e103c3e637ab1b45",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "balance",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "payout",
+            "type": "i32"
+          }
+        ],
+        "returns": "Tsundere<i32>"
+      }
+    },
+    "debit_player_cash": {
+      "creampie": [
+        "total_cost < 0 ==> result matches Err(VendorCashRejection::NegativeCost)",
+        "total_cost >= 0 && balance < total_cost ==> result matches Err(VendorCashRejection::InsufficientFunds)",
+        "(result matches Ok(_)) == (total_cost >= 0 && balance >= total_cost)"
+      ],
+      "hash": "4219d998fbf85102d34b54a52b56db8b1958c1be1f91ac948488799adb72f949",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "balance",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "total_cost",
+            "type": "i32"
+          }
+        ],
+        "returns": "Ending<i32, VendorCashRejection>"
+      }
+    },
+    "validate_purchase_qty": {
+      "creampie": [
+        "result == (requested > 0 && requested <= max_qty)",
+        "result ==> requested > 0 && requested <= max_qty"
+      ],
+      "hash": "8562f7ed85bcb37b1b908822af3fce8dc5f039f61a7a2b4e3ffa43ceeb341b0c",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "requested",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "max_qty",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

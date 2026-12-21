@@ -1,0 +1,242 @@
+{
+  "archetypes": {
+    "Opponent": {
+      "hash": "ff153d896654a851cd36c66e5fea878f07313441f997d1818ec944e5644a69d1",
+      "variants": [
+        {
+          "name": "Player",
+          "payload": []
+        },
+        {
+          "name": "Npc",
+          "payload": []
+        }
+      ]
+    },
+    "Reaction": {
+      "hash": "03f4ba92e929027e136ed6dda136823af7a2037adbe8521824bd2a5f53374e0a",
+      "variants": [
+        {
+          "name": "Hostile",
+          "payload": []
+        },
+        {
+          "name": "Suspicious",
+          "payload": []
+        },
+        {
+          "name": "Neutral",
+          "payload": []
+        },
+        {
+          "name": "Friendly",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "characters": {},
+  "lock_version": 2,
+  "plot_armor": {},
+  "scenes": {
+    "applies_override": {
+      "creampie": [
+        "opponent matches Opponent::Player ==> result",
+        "opponent matches Opponent::Npc ==> result == (level != 1)"
+      ],
+      "hash": "120b244e72e996dee97f35ffcd2d3b6586e5c76dbeb44655cfcf5de240477d79",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "opponent",
+            "type": "Opponent"
+          },
+          {
+            "mode": "by_value",
+            "name": "level",
+            "type": "u8"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "faction_reaction": {
+      "creampie": [
+        "viewer >= 44 || target >= 44 ==> result matches Reaction::Neutral",
+        "viewer == target ==> !(result matches Reaction::Hostile)",
+        "(result matches Reaction::Friendly) == (viewer < 44 && target < 44 && (viewer == target || viewer == 1 || target == 1 || cell == 4))",
+        "(result matches Reaction::Hostile) == (viewer < 44 && target < 44 && viewer != target && viewer != 1 && target != 1 && cell == 1)",
+        "(result matches Reaction::Suspicious) == (viewer < 44 && target < 44 && viewer != target && viewer != 1 && target != 1 && cell == 2)"
+      ],
+      "hash": "23c895cc6665fc5f28dda316b38eae28265d62d5b3338be516e2ce8059823379",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "viewer",
+            "type": "u8"
+          },
+          {
+            "mode": "by_value",
+            "name": "target",
+            "type": "u8"
+          },
+          {
+            "mode": "by_value",
+            "name": "cell",
+            "type": "u8"
+          }
+        ],
+        "returns": "Reaction"
+      }
+    },
+    "health_pct_inputs": {
+      "creampie": [
+        "(result matches None) == (max <= 0)",
+        "(result matches Some(_)) == (max > 0)"
+      ],
+      "hash": "4cc976eb8a8ee7a098def2a309d1e6f50b0c994700dccd8ada5f89a00f76caad",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "cur",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "max",
+            "type": "i32"
+          }
+        ],
+        "returns": "Tsundere<(i32, i32)>"
+      }
+    },
+    "hostile_to_players": {
+      "creampie": [
+        "result == (!pet && level == 1)"
+      ],
+      "hash": "c594e6cc4726ca927498d7d25b4b3dd6d05b6dbae9e0a19cbd62c21519b5093c",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "pet",
+            "type": "bool"
+          },
+          {
+            "mode": "by_value",
+            "name": "level",
+            "type": "u8"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "npc_combatant": {
+      "creampie": [
+        "result == (!player && mob && !pet)"
+      ],
+      "hash": "2e9b73a3fd23135de895a14b701d0cbdc0262bfdc19a3ab0e98360e990c25b45",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "player",
+            "type": "bool"
+          },
+          {
+            "mode": "by_value",
+            "name": "mob",
+            "type": "bool"
+          },
+          {
+            "mode": "by_value",
+            "name": "pet",
+            "type": "bool"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "npc_may_target": {
+      "creampie": [
+        "result == (viewer_id != target_id && viewer_combatant && target_combatant && level == 1)"
+      ],
+      "hash": "4f87d4404bd0c1b158065db2a780e433c623dbfd942801ad6325083da706f997",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "viewer_id",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "target_id",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "viewer_combatant",
+            "type": "bool"
+          },
+          {
+            "mode": "by_value",
+            "name": "target_combatant",
+            "type": "bool"
+          },
+          {
+            "mode": "by_value",
+            "name": "level",
+            "type": "u8"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "pve_target": {
+      "creampie": [
+        "result == (!player && !pet && hostile_faction)"
+      ],
+      "hash": "48a0d1ed0f6a279a1b40bf16145b96b72f9044cbda5b788292e9d3e558864586",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "player",
+            "type": "bool"
+          },
+          {
+            "mode": "by_value",
+            "name": "pet",
+            "type": "bool"
+          },
+          {
+            "mode": "by_value",
+            "name": "hostile_faction",
+            "type": "bool"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

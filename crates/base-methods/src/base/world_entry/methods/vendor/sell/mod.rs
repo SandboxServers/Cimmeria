@@ -22,7 +22,7 @@ use crate::cell::messages::BaseToCellMsg;
 const INV_BANDOLIER: i32 = 3;
 const INV_BUYBACK: i32 = 16;
 const ITEM_FLAG_CAN_BE_SOLD: i32 = 1 << 10;
-use super::VENDOR_FILTER_BAGS;
+use super::{vendor_kernel, VENDOR_FILTER_BAGS};
 
 #[derive(sqlx::FromRow)]
 struct SellInventoryRow {
@@ -188,20 +188,29 @@ pub async fn handle_sell_vendor_items(
             return;
         }
 
-        let Some(line_cash_gain) = row.unit_price.checked_mul(*quantity) else {
+        // A negative list price is refused: it would cut the credit for the
+        // other lines, or move the item to buyback without paying for it.
+        let Some(line_cash_gain) = vendor_kernel::compute_line_cash_cost(row.unit_price, *quantity)
+        else {
             let _ = tx.rollback().await;
-            tel.refused("price_overflow", line);
+            let reason = if row.unit_price < 0 {
+                "negative_price"
+            } else {
+                "price_overflow"
+            };
+            tel.refused(reason, line);
             return;
         };
 
-        total_cash_gain = match total_cash_gain.checked_add(line_cash_gain) {
-            Some(total) => total,
-            None => {
-                let _ = tx.rollback().await;
-                tel.refused("price_overflow", line);
-                return;
-            }
-        };
+        total_cash_gain =
+            match vendor_kernel::accumulate_nonneg_cost(total_cash_gain, line_cash_gain) {
+                Some(total) => total,
+                None => {
+                    let _ = tx.rollback().await;
+                    tel.refused("price_overflow", line);
+                    return;
+                }
+            };
 
         let Some(buyback_slot) = buyback_slots.next() else {
             let _ = tx.rollback().await;
@@ -325,7 +334,7 @@ pub async fn handle_sell_vendor_items(
             }
         };
 
-        if current_balance.checked_add(total_cash_gain).is_none() {
+        if vendor_kernel::credit_sell_payout(current_balance, total_cash_gain).is_none() {
             let _ = tx.rollback().await;
             tel.refused(
                 "cash_overflow",

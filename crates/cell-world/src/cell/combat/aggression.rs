@@ -9,6 +9,7 @@
 use cimmeria_entity::cell_entity::PetState;
 use cimmeria_entity::cell_entity::{CellEntity, MobAggression};
 
+use super::faction_kernel::{self, Opponent};
 use super::faction_reaction::reaction;
 
 /// Default NPC attack ability ID: "Pistol Shot" (ability 592, ranged DD).
@@ -50,7 +51,9 @@ pub fn effective_aggression(
     viewer_faction: u8,
     npc_faction: u8,
 ) -> MobAggression {
-    override_level.unwrap_or_else(|| reaction(viewer_faction, npc_faction))
+    override_level
+        .filter(|level| faction_kernel::applies_override(Opponent::Player, level.level()))
+        .unwrap_or_else(|| reaction(viewer_faction, npc_faction))
 }
 
 /// Effective aggression of `npc` toward players.
@@ -71,7 +74,10 @@ pub fn aggression_toward_players(npc: &CellEntity) -> MobAggression {
 /// already reads neutral; this also covers a content `set_aggression` aimed at
 /// a pet.
 pub fn is_hostile_to_players(npc: &CellEntity) -> bool {
-    !npc.extensions.contains::<PetState>() && aggression_toward_players(npc).is_hostile()
+    faction_kernel::hostile_to_players(
+        npc.extensions.contains::<PetState>(),
+        aggression_toward_players(npc).level(),
+    )
 }
 
 /// Whether any faction regards NPCs of `faction` as a target: a row of the
@@ -80,6 +86,14 @@ pub fn is_hostile_to_players(npc: &CellEntity) -> bool {
 /// World Object, the friendly and neutral ambient rows, and so on).
 pub fn faction_has_npc_enemies(faction: u8) -> bool {
     (0..super::faction_reaction::FACTION_COUNT as u8).any(|t| reaction(faction, t).is_hostile())
+}
+
+/// The same disarming override applies to scan admission and individual targets.
+fn npc_override(viewer: &CellEntity) -> Option<MobAggression> {
+    viewer
+        .aggro
+        .override_level
+        .filter(|level| faction_kernel::applies_override(Opponent::Npc, level.level()))
 }
 
 /// Effective aggression of NPC `viewer` toward NPC `target` (NPC-vs-NPC,
@@ -92,10 +106,7 @@ pub fn faction_has_npc_enemies(faction: u8) -> bool {
 /// HOSTILE override does not turn it on every NPC in reach. An NPC armed
 /// against players by content fights the NPCs its faction already would.
 pub fn npc_aggression_toward(viewer: &CellEntity, target: &CellEntity) -> MobAggression {
-    match viewer.aggro.override_level {
-        Some(level) if !level.is_hostile() => level,
-        _ => reaction(viewer.faction, target.faction),
-    }
+    npc_override(viewer).unwrap_or_else(|| reaction(viewer.faction, target.faction))
 }
 
 /// Whether `e` is an NPC that takes part in NPC-vs-NPC combat at all: an
@@ -103,9 +114,11 @@ pub fn npc_aggression_toward(viewer: &CellEntity, target: &CellEntity) -> MobAgg
 /// Col Marsh) never enter combat (NA42), and pets fight on their owner's
 /// terms (pets PT-05), so neither is a viewer or a target here.
 pub fn is_npc_combatant(e: &CellEntity) -> bool {
-    !e.is_player
-        && e.class_id == crate::mercury::SGWMOB_CLASS_ID
-        && !e.extensions.contains::<PetState>()
+    faction_kernel::npc_combatant(
+        e.is_player,
+        e.class_id == crate::mercury::SGWMOB_CLASS_ID,
+        e.extensions.contains::<PetState>(),
+    )
 }
 
 /// Whether NPC `viewer` may take NPC `target` as a target: both are NPC
@@ -114,10 +127,13 @@ pub fn is_npc_combatant(e: &CellEntity) -> bool {
 /// ([`npc_aggression_toward`]). Liveness, state and geometry are the scan's
 /// gates, not this rule's.
 pub fn npc_may_target_npc(viewer: &CellEntity, target: &CellEntity) -> bool {
-    viewer.entity_id != target.entity_id
-        && is_npc_combatant(viewer)
-        && is_npc_combatant(target)
-        && npc_aggression_toward(viewer, target).is_hostile()
+    faction_kernel::npc_may_target(
+        viewer.entity_id.0,
+        target.entity_id.0,
+        is_npc_combatant(viewer),
+        is_npc_combatant(target),
+        npc_aggression_toward(viewer, target).level(),
+    )
 }
 
 /// Whether `npc` looks for NPC targets on its Idle scan: an NPC combatant
@@ -125,9 +141,7 @@ pub fn npc_may_target_npc(viewer: &CellEntity, target: &CellEntity) -> bool {
 /// has disarmed. The Idle admission test's NPC half, beside
 /// [`is_hostile_to_players`].
 pub fn seeks_npc_targets(npc: &CellEntity) -> bool {
-    is_npc_combatant(npc)
-        && !npc.aggro.override_level.is_some_and(|l| !l.is_hostile())
-        && faction_has_npc_enemies(npc.faction)
+    is_npc_combatant(npc) && npc_override(npc).is_none() && faction_has_npc_enemies(npc.faction)
 }
 
 /// Whether the player `attacker` may damage `target`: THE player hostility
@@ -181,9 +195,11 @@ pub fn player_may_attack(
 /// is also the NPC half of [`player_may_attack`], so the two cannot drift.
 /// A hostile-faction NPC that is not a pet; never a player, never a pet.
 pub fn player_may_attack_pve(_attacker: &CellEntity, target: &CellEntity) -> bool {
-    !target.is_player
-        && !target.extensions.contains::<PetState>()
-        && target.faction == super::faction_reaction::HOSTILE_FACTION
+    faction_kernel::pve_target(
+        target.is_player,
+        target.extensions.contains::<PetState>(),
+        target.faction == super::faction_reaction::HOSTILE_FACTION,
+    )
 }
 
 /// Whether an area ability (ground AoE, cone) cast by `attacker` may hit
@@ -379,6 +395,39 @@ mod tests {
         assert!(!seeks_npc_targets(&friendly), "row 1 has no enemy");
         praxis.aggro.override_level = Some(MobAggression::Hostile);
         assert!(npc_may_target_npc(&praxis, &nid));
+    }
+
+    #[test]
+    fn hostile_override_on_unknown_faction_only_arms_against_players() {
+        let mut unknown = mob(1, u8::MAX);
+        let guard = mob(2, NPC_HOSTILE_FACTION);
+        unknown.aggro.override_level = Some(MobAggression::Hostile);
+        assert!(is_hostile_to_players(&unknown));
+        assert!(!seeks_npc_targets(&unknown));
+        assert!(!npc_may_target_npc(&unknown, &guard));
+        assert!(!npc_may_target_npc(&guard, &unknown));
+        assert!(!player_may_attack_pve(&guard, &unknown));
+        unknown
+            .extensions
+            .insert(PetState::new(99, vec![], 0b111, 0));
+        assert!(!is_hostile_to_players(&unknown));
+    }
+
+    #[test]
+    fn every_non_hostile_override_disarms_both_scan_and_targeting() {
+        let mut viewer = mob(1, 3);
+        let guard = mob(2, NPC_HOSTILE_FACTION);
+        for level in [
+            MobAggression::Suspicious,
+            MobAggression::Neutral,
+            MobAggression::Friendly,
+            MobAggression::Default,
+        ] {
+            viewer.aggro.override_level = Some(level);
+            assert_eq!(npc_aggression_toward(&viewer, &guard), level);
+            assert!(!seeks_npc_targets(&viewer));
+            assert!(!npc_may_target_npc(&viewer, &guard));
+        }
     }
 
     /// Players, pets, beings and the entity itself are never NPC targets.

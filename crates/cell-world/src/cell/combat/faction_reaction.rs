@@ -22,6 +22,8 @@
 
 use cimmeria_entity::cell_entity::MobAggression;
 
+use super::faction_kernel::{self, Reaction};
+
 /// Faction sentinel for "this entity is hostile to players" — every
 /// damage / interact path that needs to gate on hostility imports this.
 /// Mirrors python `Atrea.enums.FACTION_Aggressive = 10`. Future faction
@@ -89,11 +91,17 @@ const REACTION: [[u8; FACTION_COUNT]; FACTION_COUNT] = [
 /// as [`MobAggression::Neutral`], the reference's fallback for anything that
 /// is not a being.
 pub fn reaction(viewer_faction: u8, target_faction: u8) -> MobAggression {
-    REACTION
+    let cell = REACTION
         .get(viewer_faction as usize)
         .and_then(|row| row.get(target_faction as usize))
-        .and_then(|&v| MobAggression::from_level(v as i32))
-        .unwrap_or(MobAggression::Neutral)
+        .copied()
+        .unwrap_or_default();
+    match faction_kernel::faction_reaction(viewer_faction, target_faction, cell) {
+        Reaction::Hostile => MobAggression::Hostile,
+        Reaction::Suspicious => MobAggression::Suspicious,
+        Reaction::Neutral => MobAggression::Neutral,
+        Reaction::Friendly => MobAggression::Friendly,
+    }
 }
 
 #[cfg(test)]
@@ -127,6 +135,13 @@ mod tests {
         assert_eq!(rows.len(), FACTION_COUNT, "row count");
         for (i, row) in rows.iter().enumerate() {
             assert_eq!(row.as_slice(), REACTION[i].as_slice(), "row {i}");
+            for (j, &level) in row.iter().enumerate() {
+                assert_eq!(
+                    reaction(i as u8, j as u8).level(),
+                    level,
+                    "viewer {i}, target {j}"
+                );
+            }
         }
     }
 
@@ -144,5 +159,13 @@ mod tests {
     fn out_of_table_factions_read_neutral() {
         assert_eq!(reaction(3, 44), MobAggression::Neutral);
         assert_eq!(reaction(200, 10), MobAggression::Neutral);
+        for unknown in [FACTION_COUNT as u8, u8::MAX] {
+            assert_eq!(reaction(unknown, unknown), MobAggression::Neutral);
+            assert_eq!(reaction(1, unknown), MobAggression::Neutral);
+            assert_eq!(reaction(unknown, 1), MobAggression::Neutral);
+        }
+        assert_eq!(reaction(43, 43), MobAggression::Friendly);
+        assert_eq!(reaction(43, 3), MobAggression::Hostile);
+        assert_eq!(reaction(3, 43), MobAggression::Neutral);
     }
 }

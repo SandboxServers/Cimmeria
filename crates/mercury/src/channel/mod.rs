@@ -11,6 +11,8 @@
 //! - [`channel_core`] — the [`Channel`] struct and its state-machine impl.
 //! - [`ack`] — inbound ACK processing (one ACK retires the one packet it
 //!   names) and the transmit-hole watchdog.
+//! - [`tx_ack_kernel`] — generated, formally verified sequence ordering and
+//!   stall math behind [`ack`].
 //! - [`retransmit_cap`] — per-entry retransmit caps: a capped packet is
 //!   dropped from the window unacked once it reaches its cap
 //!   ([`AbandonedPacket`]).
@@ -32,6 +34,7 @@ mod rx_order;
 mod rx_order_kernel;
 mod state;
 mod tick;
+mod tx_ack_kernel;
 
 pub use ack::TxHoleStall;
 pub use channel_core::Channel;

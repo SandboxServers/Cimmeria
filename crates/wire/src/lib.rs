@@ -82,11 +82,13 @@ pub mod cell {
 
 pub mod containers;
 pub mod firehose;
+mod hentype_prelude;
 pub mod hex;
 pub mod mercury;
 /// Names for Mercury message ids and entity-method indices, for logs.
 pub mod names;
 pub mod state_field;
+mod wire_kernel;
 
 // Generic helpers come from `cimmeria-test-support` (a dev-dependency); tests
 // import them from `crate::test_support`, as in every service crate.

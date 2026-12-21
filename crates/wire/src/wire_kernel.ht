@@ -1,0 +1,115 @@
+uwu: Verified wire-crate integer rules for the game clock, inventory containers,
+uwu: WSTRING slice bounds, and the world-entry stateField word.
+
+uwu: Convert elapsed milliseconds to wrapping u32 game ticks.
+uwu: The result is the exact quotient modulo 2^32, matching a u32 tick counter.
+expose vanilla scene elapsed_ms_to_ticks(elapsed_ms: u64, tick_period_ms: u64) -> u64
+    precum tick_period_ms > 0
+    creampie result < 4294967296
+    creampie result == (elapsed_ms / tick_period_ms) % 4294967296
+    creampie (elapsed_ms / tick_period_ms < 4294967296) ==> (result == elapsed_ms / tick_period_ms)
+    creampie (elapsed_ms / tick_period_ms == 4294967296) ==> (result == 0)
+{
+    shibari ticks: u64 = elapsed_ms / tick_period_ms;
+    ticks % 4294967296
+}
+
+uwu: True when `container_id` is a declared inventory bag (ids 1 through 20).
+expose vanilla scene is_declared_container(container_id: i32) -> bool
+    creampie result == (container_id >= 1 && container_id <= 20)
+    creampie (container_id >= 1 && container_id <= 20) ==> result
+    creampie (container_id < 1 || container_id > 20) ==> !result
+{
+    container_id >= 1 && container_id <= 20
+}
+
+uwu: True when `container_id` is a player-carried bag (ids 1 through 16).
+expose vanilla scene is_carried_container(container_id: i32) -> bool
+    creampie result == (container_id >= 1 && container_id <= 16)
+    creampie (container_id >= 1 && container_id <= 16) ==> result
+    creampie (container_id < 1 || container_id > 16) ==> !result
+{
+    container_id >= 1 && container_id <= 16
+}
+
+uwu: True for the personal vault (17), Team vault (19), or Command vault (20).
+expose vanilla scene is_vault_container(container_id: i32) -> bool
+    creampie result == (container_id == 17 || container_id == 19 || container_id == 20)
+    creampie (container_id == 17 || container_id == 19 || container_id == 20) ==> result
+    creampie (container_id != 17 && container_id != 19 && container_id != 20) ==> !result
+{
+    container_id == 17 || container_id == 19 || container_id == 20
+}
+
+uwu: True only for the personal vault container (17).
+expose vanilla scene is_personal_vault_container(container_id: i32) -> bool
+    creampie result == (container_id == 17)
+    creampie (container_id == 17) ==> result
+    creampie (container_id != 17) ==> !result
+{
+    container_id == 17
+}
+
+uwu: True for the Team vault (19) or Command vault (20).
+expose vanilla scene is_org_vault_container(container_id: i32) -> bool
+    creampie result == (container_id == 19 || container_id == 20)
+    creampie (container_id == 19 || container_id == 20) ==> result
+    creampie (container_id != 19 && container_id != 20) ==> !result
+{
+    container_id == 19 || container_id == 20
+}
+
+uwu: Ceiling capacity for a container id. Unknown ids return 0.
+uwu: Values match BAG_SIZES / bag_max_slots: carried bags vary, vaults and auction are 100.
+expose vanilla scene bag_max_slots(container_id: i32) -> i32
+    creampie result >= 0
+    creampie result <= 100
+    creampie (container_id < 1 || container_id > 20) ==> (result == 0)
+    creampie (container_id == 1) ==> (result == 40)
+    creampie (container_id == 2) ==> (result == 100)
+    creampie (container_id == 3) ==> (result == 4)
+    creampie (container_id >= 4 && container_id <= 14) ==> (result == 1)
+    creampie (container_id == 15) ==> (result == 100)
+    creampie (container_id == 16) ==> (result == 12)
+    creampie (container_id >= 17 && container_id <= 20) ==> (result == 100)
+    creampie (container_id >= 1 && container_id <= 20) ==> (result > 0)
+{
+    if !is_declared_container(container_id) {
+        climax 0;
+    }
+    if is_carried_container(container_id) {
+        switch container_id {
+            1 => 40,
+            2 => 100,
+            3 => 4,
+            15 => 100,
+            16 => 12,
+            _ => 1,
+        }
+    } else if is_vault_container(container_id) || container_id == 18 {
+        100
+    } else {
+        0
+    }
+}
+
+uwu: Overflow-free remaining-bytes check: `needed` bytes fit at `offset` in `buf_len`.
+expose vanilla scene has_bytes(buf_len: u64, offset: u64, needed: u64) -> bool
+    creampie result ==> (offset + needed <= buf_len)
+    creampie result ==> (offset <= buf_len)
+    creampie (offset > buf_len) ==> !result
+    creampie (offset <= buf_len && needed <= buf_len - offset) ==> result
+    creampie (offset <= buf_len && needed > buf_len - offset) ==> !result
+{
+    if offset > buf_len {
+        climax false;
+    }
+    needed <= buf_len - offset
+}
+
+uwu: World-entry onStateFieldUpdate word: no flags set.
+expose vanilla scene world_entry_state_field() -> u32
+    creampie result == 0
+{
+    0
+}
