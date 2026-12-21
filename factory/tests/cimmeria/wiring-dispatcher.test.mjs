@@ -163,9 +163,9 @@ test('permissions: the top level is empty', () => {
   assert.ok(lines.includes('permissions: {}'));
 });
 
-// D-FW33: only the inference caller lists artifacts, for the paid-run caps.
-test('permissions: the inference caller grants actions read for the caps', () => {
-  assert.ok(jobBlock('inference').includes('      actions: read'));
+// D-FW38: no caller lists artifacts.
+test('permissions: no caller grants actions read', () => {
+  assert.equal(jobBlock('inference').includes('      actions: read'), false);
   assert.equal(jobBlock('admission').includes('      actions: read'), false);
   assert.equal(jobBlock('effects').includes('      actions: read'), false);
 });

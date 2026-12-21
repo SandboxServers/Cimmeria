@@ -99,7 +99,7 @@ test('each job gate is exactly the contract text, and there are only two', () =>
 
 test('every uses line is pinned to a full commit SHA', () => {
   const uses = lines.filter((l) => /^\s*-?\s*uses:/.test(l));
-  assert.equal(uses.length, 8);
+  assert.equal(uses.length, 6);
   for (const l of uses) assert.match(l, /@[0-9a-f]{40} # v\d/);
 });
 
@@ -158,40 +158,36 @@ test('each job previews the status after run and before the handoff check', () =
   }
 });
 
-// D-FW33: the caps run and both markers are uploaded before the model step.
-test('the claude job checks the caps and uploads both markers before the model runs', () => {
-  const install = claude.indexOf('install the pinned Claude CLI');
-  const cap = claude.indexOf('run: node factory/cimmeria/paid-cap.mjs');
-  const issue = claude.indexOf('name: factory-paid-issue-${{ github.event.issue.number }}');
-  const day = claude.indexOf('name: factory-paid-day');
+// D-FW39: the run attempt is checked after the CLI install and before the model runs.
+test('the claude job checks the run attempt before the model runs', () => {
+  const install = claude.indexOf('name: install the pinned Claude CLI');
+  const attempt = claude.indexOf('run: node factory/cimmeria/paid-run.mjs');
   const model = claude.indexOf('node factory/cli.mjs run');
-  assert.ok(install >= 0 && cap >= 0 && issue >= 0 && day >= 0 && model >= 0, 'every step exists');
-  assert.ok(install < cap, 'the install step comes before the cap step');
-  assert.ok(cap < issue && issue < day && day < model, 'cap, issue marker, day marker, then the model run');
-  const markers = claude.match(/path: paid\/marker\.json\n\s+if-no-files-found: error\n\s+retention-days: 2/g) || [];
-  assert.equal(markers.length, 2, 'both marker uploads keep the file for two days and fail when it is missing');
-});
-
-// The cap step holds the read-only github.token and no model credential.
-test('the cap step holds the read-only token and no model token', () => {
-  const start = claude.indexOf('- name: check the paid-run caps');
-  assert.ok(start >= 0, 'the cap step exists');
-  const next = claude.indexOf('\n      - ', start + 1);
-  const step = claude.slice(start, next === -1 ? claude.length : next);
-  assert.ok(step.includes('GH_TOKEN: ${{ github.token }}'), 'the cap step reads the github.token');
-  assert.ok(step.includes('ISSUE_NUMBER: ${{ github.event.issue.number }}'), 'the cap step reads the issue number');
-  for (const bad of ['secrets.', 'CLAUDE_CODE_OAUTH_TOKEN']) {
-    assert.ok(!step.includes(bad), `the cap step holds no ${bad}`);
+  assert.ok(install >= 0 && attempt >= 0 && model >= 0, 'every step exists');
+  assert.ok(install < attempt && attempt < model, 'install, then the attempt check, then the model run');
+  for (const gone of ['factory-paid-', 'paid/marker.json', 'paid-cap.mjs']) {
+    assert.ok(!text.includes(gone), `the file no longer names ${gone}`);
   }
 });
 
-// Only the claude job lists artifacts, so only it needs actions read.
-test('only the claude job may list artifacts', () => {
-  assert.ok(claude.includes('      actions: read'), 'claude grants actions read');
+// The attempt step holds no token: it reads the issue number and nothing that grants access.
+test('the attempt step holds no token', () => {
+  const start = claude.indexOf('- name: check the run attempt');
+  assert.ok(start >= 0, 'the attempt step exists');
+  const next = claude.indexOf('\n      - ', start + 1);
+  const step = claude.slice(start, next === -1 ? claude.length : next);
+  assert.ok(step.includes('ISSUE_NUMBER: ${{ github.event.issue.number }}'), 'the attempt step reads the issue number');
+  for (const bad of ['GH_TOKEN', 'github.token', 'secrets.', 'CLAUDE_CODE_OAUTH_TOKEN']) {
+    assert.ok(!step.includes(bad), `the attempt step holds no ${bad}`);
+  }
+});
+
+// D-FW38: no job lists artifacts, so neither job grants actions read.
+test('no job lists artifacts', () => {
+  assert.ok(!claude.includes('      actions: read'), 'claude grants no actions read');
   assert.ok(!fake.includes('      actions: read'), 'fake grants no actions read');
 });
 
-test('the fake job holds no cap step and no marker', () => {
-  assert.ok(!fake.includes('paid-cap.mjs'), 'fake runs no cap step');
-  assert.ok(!fake.includes('factory-paid-'), 'fake uploads no marker');
+test('the fake job runs no attempt step', () => {
+  assert.ok(!fake.includes('paid-run.mjs'), 'fake runs no attempt step');
 });
