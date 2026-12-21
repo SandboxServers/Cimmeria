@@ -253,7 +253,7 @@ Every packet here carries the [wave 4 dispatch rules](packets-r3.md#wave-4-dispa
              with:
                app-id: ${{ vars.FACTORY_APP_ID }}
                private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
-               permission-variables: write
+               permission-actions-variables: write
 
            - id: command
              env:
@@ -290,7 +290,7 @@ Every packet here carries the [wave 4 dispatch rules](packets-r3.md#wave-4-dispa
     - `persist-credentials: false`;
     - no `${{` in a `run:` line;
     - the run line is exactly `run: node factory/cimmeria/command-run.mjs`;
-    - the `vartoken` step has `continue-on-error: true` and `permission-variables: write`;
+    - the `vartoken` step has `continue-on-error: true` and `permission-actions-variables: write`;
     - the `token` step has `permission-issues: write`;
     - the concurrency group is `factory-command` with `cancel-in-progress: false`.
   - Reverting any guard line flips its case.
