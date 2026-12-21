@@ -50,4 +50,4 @@ R2 is done (every case passed on 2026-12-21). The state stays `FACTORY_MODE=shad
 
 ## Before R4
 
-- Confirm or change the D-FW21 protected-paths list ([owner answers § D-FW21](owner-answers-2026-12-20.md#d-fw21-proposed-protected-paths-the-owner-confirms-at-r4)), and the R4-6 `factory-lab` Environment.
+- The R4-6 `factory-lab` Environment. The D-FW21 protected-paths list is already decided ([ledger](../README.md#decisions)).
