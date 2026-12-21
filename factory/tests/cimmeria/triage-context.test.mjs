@@ -144,3 +144,18 @@ test('approvedComments appends nothing when the bot login is null', async () => 
   assert.equal(out.context.comments.length, out.kept);
   assert.deepEqual(out.context.comments.map((c) => c.author), ['alice']);
 });
+
+// IT-13a: the facts gaps match the admission gate's: the linked decision and a qualified ref count.
+test('approvedComments reads the linked decision as admission does: no decision gap', async () => {
+  const policy = loadPolicy({ FACTORY_MODE: 'shadow', FACTORY_BOT_LOGIN: BOT });
+  const gh = fakeGh();
+  const base = gh.req;
+  gh.req = async (method, path) => (path === '/repos/{repo}/issues/5'
+    ? { state: 'closed', state_reason: 'completed', body: '### Decision needed\n\nShip a client patch?\n' }
+    : base(method, path));
+  for (const [client, ref] of [['Needs a client patch', '#5'], ['Free (server-side only)', 'o/r#5']]) {
+    const body = `${BUG_BODY.replace('Free (server-side only)', client)}### Approving decision\n\n${ref}\n`;
+    const out = await approvedComments({ title: 'issue', body, comments: [] }, gh, policy);
+    assert.match(out.context.comments.at(-1).body, /gaps=repro:empty, evidence:empty$/);
+  }
+});

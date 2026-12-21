@@ -130,12 +130,12 @@ export async function formGate({ issue, gh, repo = gh?.repo, map = loadMap() }) 
  * The one-line form facts for the triage prompt, or null for a freeform or human form. Built from map options only, so
  * no body text reaches it. Strict forms print `gaps=none`, since admission already refused any gap.
  */
-export function formFacts(context, map = loadMap()) {
+export function formFacts(context, map = loadMap(), opts = {}) {
   const parsed = parseSections(context?.body);
   const { form: formId } = identifyForm(parsed, {}, map);
   if (formId === 'freeform' || map.forms[formId].mode === 'human') return null;
   const form = map.forms[formId];
-  const result = validateForm(formId, parsed, map);
+  const result = validateForm(formId, parsed, map, opts);
   const picked = result.fields.systems ?? [];
   const kind = result.fields['work-kind'] ?? form.kind ?? '-';
   const advisors = [];
