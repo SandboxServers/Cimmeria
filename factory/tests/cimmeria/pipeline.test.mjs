@@ -256,7 +256,14 @@ test('cmdApply in triage holds label changes while FACTORY_TRIAGE_LABELS is unse
     if (saved === undefined) delete process.env.FACTORY_TRIAGE_LABELS; else process.env.FACTORY_TRIAGE_LABELS = saved;
   }
   assert.ok(!writes.some(([, p]) => p.endsWith('/labels') || p.includes('/labels/')), JSON.stringify(writes.map(([m, p]) => [m, p])));
-  assert.ok(writes.some(([m, p]) => m === 'PATCH' && p.includes('/issues/comments/')), 'the own claim is completed');
+  const patch = writes.find(([m, p]) => m === 'PATCH' && p.includes('/issues/comments/'));
+  assert.ok(patch, 'the own claim is completed');
+  const done = parseClaim(patch[2].body);
+  const st = await approvalState(fake, 12, loadPolicy(TRIAGE_ENV));
+  assert.equal(done.state, 'completed');
+  assert.equal(done.agent, 'triage');
+  assert.equal(done.gen, String(st.generation.id));
+  assert.equal(done.input, approvalRecord(st.issue, 'triage', loadPolicy(TRIAGE_ENV)).inputHash);
 });
 
 test('cmdApply keys a comment by its agent, so another agent on the same subject is not taken for a published one', async () => {
