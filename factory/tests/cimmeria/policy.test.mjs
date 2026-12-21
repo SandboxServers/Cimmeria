@@ -78,8 +78,9 @@ test('admit: happy path and each rejection', async () => {
   assert.equal(await code(ev({ action: 'closed' }), pol()), 'UNSUPPORTED_ROUTE');
   assert.equal(await code({ ...ev(), event: 'pull_request' }, pol()), 'UNSUPPORTED_ROUTE');
   assert.equal(await code(ev(), pol(), gh({ live: issue({ labels: [] }) })), 'NOT_OPTED_IN');
-  assert.equal(await code(ev(), pol(), gh({ role: 'write' })), 'UNAUTHORIZED_APPROVAL');
+  assert.equal(await code(ev(), pol(), gh({ role: 'triage' })), 'UNAUTHORIZED_APPROVAL');
   assert.equal(await code(ev(), pol(), gh({ role: 'maintain' })), 'OK');
+  assert.equal(await code(ev(), pol(), gh({ role: 'write' })), 'OK');
   assert.equal(await code(ev({ action: 'edited', changes: { body: {} } }), pol()), 'STALE_APPROVAL');
   assert.equal(await code(ev(), pol(), gh({ live: issue({ title: ' ' }) })), 'INCOMPLETE_PACKET');
   assert.equal(await code(ev(), pol(), gh({ live: issue({ body: 'short' }) })), 'INCOMPLETE_PACKET');
@@ -108,7 +109,7 @@ test('the generation actor is the approver, not the event sender', async () => {
   const boss = { sender: { login: 'boss', type: 'User' } };
   // A non-approver sender cannot approve, and an approver sender does not make a non-approver generation valid.
   assert.equal(await code(ev(human), pol(), gh({ events: [labeledBy('boss')] })), 'OK');
-  assert.equal(await code(ev(boss), pol(), gh({ events: [labeledBy('rando')], roles: { rando: 'write' } })), 'UNAUTHORIZED_APPROVAL');
+  assert.equal(await code(ev(boss), pol(), gh({ events: [labeledBy('rando')], roles: { rando: 'triage' } })), 'UNAUTHORIZED_APPROVAL');
   assert.equal(await code(ev(boss), pol(), gh({ events: [labeledBy('boss')] })), 'OK');
 });
 
@@ -252,7 +253,7 @@ test('C14: the gate is atomic: one rejection withholds the whole plan, even when
 test('latest labeled event decides the approver', async () => {
   const boss = { event: 'labeled', label: { name: 'factory:opt-in' }, actor: { login: 'boss' } };
   const rando = { event: 'labeled', label: { name: 'factory:opt-in' }, actor: { login: 'rando' } };
-  const roles = { boss: 'admin', rando: 'write' };
+  const roles = { boss: 'admin', rando: 'triage' };
   assert.equal(await code(ev(), pol(), gh({ roles, events: [boss, rando] })), 'UNAUTHORIZED_APPROVAL');
   assert.equal(await code(ev(), pol(), gh({ roles, events: [rando, boss] })), 'OK');
 });
