@@ -15,9 +15,9 @@ name: factory inference
 # one turn, so no model service is reached (D-FW8, C3).
 #
 # claude: the real job runs only when the owner sets FACTORY_MODEL to claude.
-# It runs at most 120 turns in a 120-minute job (D-FW15, owner) and only after
-# the paid-run caps pass: 2 per issue and 20 per UTC day, attempt 1 only
-# (D-FW33). It holds the subscription token of its Environment (D-FW1) and no
+# It runs at most 120 turns in a 120-minute job (D-FW15, owner), only on run
+# attempt 1, with no per-issue or per-day count (D-FW38, D-FW39). It holds the
+# subscription token of its Environment (D-FW1) and no
 # App token (D-FW5). It runs on a hosted runner in R1 and R1.5, so it gets no
 # MCP (RA-2).
 # GH_TOKEN is the read-only github.token, and agentEnv strips it from the model
@@ -29,7 +29,7 @@ name: factory inference
 # The record and apply jobs check it again after the download.
 #
 # Every job reads the pause from the job-start snapshot (D-FW12). The file
-# grants no token more than contents, issues and actions read.
+# grants no token more than contents and issues read.
 
 on:
   workflow_call:
@@ -95,7 +95,6 @@ jobs:
     permissions:
       contents: read
       issues: read
-      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -105,28 +104,11 @@ jobs:
           node-version-file: .nvmrc
       - name: install the pinned Claude CLI
         run: npm install -g @anthropic-ai/claude-code@2.1.353
-      # D-FW33: counts this issue's and today's paid runs from marker artifacts
-      # and fails closed. Holds the read-only github.token and no model token.
-      - name: check the paid-run caps
+      # D-FW39: a paid run starts only on run attempt 1. No count and no token.
+      - name: check the run attempt
         env:
-          GH_TOKEN: ${{ github.token }}
-          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
-          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
-          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
           ISSUE_NUMBER: ${{ github.event.issue.number }}
-        run: node factory/cimmeria/paid-cap.mjs
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: factory-paid-issue-${{ github.event.issue.number }}
-          path: paid/marker.json
-          if-no-files-found: error
-          retention-days: 2
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: factory-paid-day
-          path: paid/marker.json
-          if-no-files-found: error
-          retention-days: 2
+        run: node factory/cimmeria/paid-run.mjs
       - name: run the claude model
         id: run
         env:
