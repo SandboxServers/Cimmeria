@@ -101,7 +101,8 @@ test('SC-01a the state tables have the frozen keys in order', () => {
 });
 
 test('SC-01a the refusal notice codes are catalogue codes and exclude the silent ones', () => {
-  assert.deepEqual(REFUSAL_NOTICE_CODES, ['UNAUTHORIZED_APPROVAL', 'STALE_APPROVAL', 'INCOMPLETE_PACKET', 'UNSUPPORTED_KIND']);
+  assert.deepEqual(REFUSAL_NOTICE_CODES, ['UNAUTHORIZED_APPROVAL', 'STALE_APPROVAL', 'INCOMPLETE_PACKET', 'UNSUPPORTED_KIND',
+    'PACKET_FORM_INCOMPLETE', 'RESEARCH_FORM_INCOMPLETE', 'DOCS_FORM_INCOMPLETE', 'CHORE_FORM_INCOMPLETE']);
   for (const code of REFUSAL_NOTICE_CODES) assert.ok(Object.hasOwn(REMEDIES, code), code);
   for (const code of ['BOT_LOOP', 'UNTRUSTED_ACTOR', 'UNSUPPORTED_ROUTE']) assert.equal(REFUSAL_NOTICE_CODES.includes(code), false);
   assert.deepEqual(EVENT_KINDS, ['opened', 'labeled', 'reopened', 'edited']);

@@ -7,6 +7,8 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { previewFromOut, previewFromAdmission, publish, summaryText } from '../../cimmeria/status-preview.mjs';
 import { checkHandoff } from '../../cimmeria/handoff.mjs';
+import { FORM_REFUSALS, fieldOptions, loadMap } from '../../cimmeria/form-check.mjs';
+import { WHY_TEXT } from '../../cimmeria/notice.mjs';
 
 // SC-02a: the status preview runnable and its pure parts. The preview reads a run's out/ files and appends text to
 // GITHUB_STEP_SUMMARY; it never writes into out/ and never makes a GitHub call.
@@ -95,6 +97,38 @@ test('previewFromAdmission: a zero count gives the nothing-admitted line', () =>
 test('previewFromAdmission: a login with a space gives no last event', () => {
   const result = previewFromAdmission({ rejected: '', count: '1', event: labeled('fixture maintainer') });
   assert.equal(result.view.lastEvent, null);
+});
+
+const NEEDS_INFO = 'Needs-info comment (computed from the event payload; the notice job re-reads the live issue):';
+
+/** fieldValue: a valid value for one field of a form: its first option, or a plain sentence for a text field. */
+function fieldValue(field, map) {
+  if (field.type === 'dropdown') return fieldOptions(field, map)[0];
+  if (field.type === 'checkboxes') return `- [x] ${fieldOptions(field, map)[0]}`;
+  return 'A valid value for the form.';
+}
+
+/** formBody: an issue body of `formId` with every field valid, except the field labelled `blank`, which is empty. */
+function formBody(formId, blank) {
+  const map = loadMap();
+  return map.forms[formId].fields.map((field) => `### ${field.label}\n\n${field.label === blank ? '' : fieldValue(field, map)}\n\n`).join('');
+}
+
+test('previewFromAdmission: each form refusal shows the needs-info comment with the empty field sentence', () => {
+  const map = loadMap();
+  for (const [formId, code] of Object.entries(FORM_REFUSALS)) {
+    const blank = map.forms[formId].fields.find((field) => field.type !== 'dropdown' && field.type !== 'checkboxes').label;
+    const event = { action: 'labeled', sender: { login: 'fixture-maintainer' }, issue: { body: formBody(formId, blank) } };
+    const text = summaryText(previewFromAdmission({ rejected: code, count: '', event }));
+    assert.ok(text.includes(`${NEEDS_INFO}\n\n`), code);
+    assert.ok(text.includes(`- **${blank}**: ${WHY_TEXT.empty}`), code);
+  }
+});
+
+test('previewFromAdmission: a form refusal with no issue body prints one error line and does not throw', () => {
+  const text = summaryText(previewFromAdmission({ rejected: 'PACKET_FORM_INCOMPLETE', count: '', event: labeled('fixture-maintainer') }));
+  assert.ok(text.includes('Needs-info comment: unavailable (the event has no issue body).'));
+  assert.ok(!text.includes(NEEDS_INFO));
 });
 
 test('publish: appends the text and a newline only when GITHUB_STEP_SUMMARY is set', () => {
