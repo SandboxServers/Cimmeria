@@ -4,6 +4,9 @@ name: spec-lint
 # against the actual workspace. Emits ::warning:: annotations that surface
 # in PR diffs but never fails the build. Phase 2 hardens this to blocking.
 #
+# The workflow also runs on main when the spec-lint inputs change, to save
+# the cache that PRs restore (D-CI-U). PRs never save.
+#
 # Companion docs:
 #   - docs/spec/conventions.md § "Evidence-ref grammar"
 #   - docs/spec/conventions.md § "The no-line-numbers rule for sections 4 and 5"
@@ -22,11 +25,20 @@ on:
       # binary won't otherwise trigger this workflow.
       - "Cargo.toml"
       - "Cargo.lock"
+  # Main saves the cache when its inputs change; PRs only restore it.
+  push:
+    branches: [main]
+    paths:
+      - "tools/spec-lint/**"
+      - "Cargo.lock"
+      - "Cargo.toml"
+      - ".github/workflows/spec-lint.yml"
 
-# Per-PR concurrency: a force-push during review cancels the prior run.
+# Per-PR concurrency: a force-push during review cancels the prior run. A main
+# run is never cancelled, so it always finishes and saves its cache.
 concurrency:
-  group: spec-lint-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: spec-lint-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Top-level: deny everything. The job opts in.
 permissions: {}
@@ -54,10 +66,11 @@ jobs:
       - name: install clang + mold
         run: for c in clang mold; do command -v "$c" > /dev/null || { sudo apt-get update && sudo apt-get install -y clang mold || exit 1; break; }; done
 
-      - name: cache cargo registry + spec-lint target
+      - name: restore cargo registry + spec-lint target
+        id: cache
         # Self-hosted runners use the shared sccache instead (tools/ci-runners/README.md).
         if: runner.environment == 'github-hosted'
-        uses: actions/cache@v6
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.cargo/registry
@@ -71,6 +84,19 @@ jobs:
 
       - name: build spec-lint
         run: cargo build -p cimmeria-spec-lint --quiet
+
+      # Only main saves; a PR restores main's entry and never writes its own.
+      - name: save cargo registry + spec-lint target (main only)
+        if: runner.environment == 'github-hosted' && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target/debug/build
+            target/debug/deps
+            target/debug/spec-lint*
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
       # The binary always exits 0 (warn-only). It emits
       # ::warning file=...,line=...,title=...:: annotations under
