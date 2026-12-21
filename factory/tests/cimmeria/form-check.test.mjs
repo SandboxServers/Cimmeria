@@ -199,6 +199,14 @@ test('decision-needed: a ticked escalation needs a closed, completed Decision is
   assert.equal(failed.missing.find((m) => m.key === 'decision')?.why, 'needs-decision');
 });
 
+test('decision-needed-client: a client patch needs a decision with no escalation box ticked', async () => {
+  const gh = stub();
+  const gate = await formGate({ issue: { body: packetBody({ 'Client impact': 'needs a client patch' }) }, gh });
+  assert.equal(gate.ok, false);
+  assert.equal(gate.missing.find((m) => m.key === 'decision')?.why, 'needs-decision');
+  assert.deepEqual(gh.calls, []);
+});
+
 test('checkDecision: any throw or odd reply is not ok', async () => {
   const thrown = stub(() => { throw new Error('boom'); });
   assert.deepEqual(await checkDecision({ gh: thrown, ref: 5, map }), { ref: 5, ok: false });
