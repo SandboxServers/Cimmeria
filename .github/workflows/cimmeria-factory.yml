@@ -1,9 +1,10 @@
 name: factory
 
-# The factory dispatcher. It runs on issue events only and calls four
+# The factory dispatcher. It runs on issue events only and calls five
 # reusable workflows: admission (routes the event), inference (the fake or
-# the claude job), claim (posts the triage claim) and effects (applies the
-# handoff). The shadow-only `record` job lives here too (D-FW6).
+# the claude job), claim (posts the triage claim), notice (posts the
+# needs-info comment) and effects (applies the handoff). The shadow-only
+# `record` job lives here too (D-FW6).
 #
 # In shadow, `inference` runs on admission's wake. In triage, `claim` posts
 # the claim and `inference-triage` runs on the claim's wake, so the model
@@ -21,11 +22,11 @@ name: factory
 # needs it. GitHub compares without case, so OFF and Pilot skip it and
 # behave like off and pilot.
 #
-# Concurrency is per issue, on the inference and effects jobs only. A
+# Concurrency is per issue, on the claim, notice, inference and effects jobs only. A
 # workflow-level group would drop events before admission routes them, so
 # there is none (D-FW15). Each job holds the permissions it needs and no
 # job holds both a model credential and an App token (D-FW5). The App key is
-# passed by name to admission, claim and effects only; GitHub resolves it inside
+# passed by name to admission, claim, notice and effects only; GitHub resolves it inside
 # their factory-app job, and no caller uses secrets: inherit (D-FW28).
 # The model token is passed by name to inference and inference-triage only;
 # GitHub resolves it inside the claude job, which declares factory-inference
@@ -67,6 +68,20 @@ jobs:
       contents: read
     secrets:
       FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+
+  notice:
+    if: vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && (needs.admission.outputs.rejected == 'PACKET_FORM_INCOMPLETE' || needs.admission.outputs.rejected == 'RESEARCH_FORM_INCOMPLETE' || needs.admission.outputs.rejected == 'DOCS_FORM_INCOMPLETE' || needs.admission.outputs.rejected == 'CHORE_FORM_INCOMPLETE')
+    needs: admission
+    uses: ./.github/workflows/factory-notice.yml
+    permissions:
+      contents: read
+    with:
+      issue: ${{ github.event.issue.number }}
+    secrets:
+      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+    concurrency:
+      group: factory-notice-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
 
   inference:
     if: vars.FACTORY_MODE == 'shadow' && needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' || vars.FACTORY_MODEL == 'claude')

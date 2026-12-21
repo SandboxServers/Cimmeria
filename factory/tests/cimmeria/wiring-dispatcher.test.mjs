@@ -18,6 +18,7 @@ const lines = yaml.split(/\r?\n/);
 const CONTRACT = {
   config: "vars.FACTORY_MODE != '' && vars.FACTORY_MODE != 'off' && vars.FACTORY_MODE != 'shadow' && vars.FACTORY_MODE != 'triage' && vars.FACTORY_MODE != 'pilot'",
   admission: "vars.FACTORY_MODE == 'shadow' || vars.FACTORY_MODE == 'triage'",
+  notice: "vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && (needs.admission.outputs.rejected == 'PACKET_FORM_INCOMPLETE' || needs.admission.outputs.rejected == 'RESEARCH_FORM_INCOMPLETE' || needs.admission.outputs.rejected == 'DOCS_FORM_INCOMPLETE' || needs.admission.outputs.rejected == 'CHORE_FORM_INCOMPLETE')",
   inference: "vars.FACTORY_MODE == 'shadow' && needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' || vars.FACTORY_MODEL == 'claude')",
   claim: "vars.FACTORY_MODE == 'triage' && needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude'",
   'inference-triage': "needs.claim.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude'",
@@ -29,13 +30,13 @@ const CONTRACT = {
 // strings, as GitHub gives them. A name in `absent` is deleted from vars, and
 // evalExpr resolves that missing path to null; an explicit `null` is null too.
 function gate(job, o = {}) {
-  const { mode = '', paused = '0', model = 'fake', count = '1', claimCount = '1', result = 'success', triageResult = 'success', absent = [] } = o;
+  const { mode = '', paused = '0', model = 'fake', count = '1', claimCount = '1', result = 'success', triageResult = 'success', rejected = '', absent = [] } = o;
   const vars = { FACTORY_MODE: mode, FACTORY_PAUSED: paused, FACTORY_MODEL: model };
   for (const name of absent) delete vars[name];
   const ctx = {
     vars,
     needs: {
-      admission: { outputs: { count } },
+      admission: { outputs: { count, rejected } },
       inference: { result },
       claim: { outputs: { count: claimCount } },
       'inference-triage': { result: triageResult },
@@ -87,6 +88,27 @@ test('gates: inference needs shadow, an unpaused run, one wake and a known model
   for (const model of ['fake', 'claude', 'Fake']) assert.equal(gate('inference', { mode: 'shadow', model }), true, `model ${model}`);
   // In triage the claim comes first, so inference never runs there.
   assert.equal(gate('inference', { mode: 'triage', model: 'claude' }), false, 'triage uses inference-triage');
+});
+
+test('gates: notice runs for triage, unpaused, each of the four incomplete-form codes', () => {
+  for (const rejected of ['PACKET_FORM_INCOMPLETE', 'RESEARCH_FORM_INCOMPLETE', 'DOCS_FORM_INCOMPLETE', 'CHORE_FORM_INCOMPLETE']) {
+    assert.equal(gate('notice', { mode: 'triage', rejected }), true, rejected);
+  }
+});
+
+test('gates: notice is skipped in shadow', () => {
+  assert.equal(gate('notice', { mode: 'shadow', rejected: 'PACKET_FORM_INCOMPLETE' }), false);
+});
+
+test('gates: notice is skipped when paused', () => {
+  assert.equal(gate('notice', { mode: 'triage', paused: '1', rejected: 'PACKET_FORM_INCOMPLETE' }), false, 'paused 1');
+  assert.equal(gate('notice', { mode: 'triage', absent: ['FACTORY_PAUSED'], rejected: 'PACKET_FORM_INCOMPLETE' }), false, 'paused absent');
+});
+
+test('gates: notice is skipped for INCOMPLETE_PACKET, UNSUPPORTED_KIND and an empty rejected', () => {
+  for (const rejected of ['INCOMPLETE_PACKET', 'UNSUPPORTED_KIND', '']) {
+    assert.equal(gate('notice', { mode: 'triage', rejected }), false, JSON.stringify(rejected));
+  }
 });
 
 test('gates: claim runs only in triage with claude, unpaused, one wake', () => {
@@ -198,14 +220,15 @@ test('permissions: no caller grants actions read', () => {
   assert.equal(jobBlock('inference-triage').includes('      actions: read'), false);
 });
 
-test('concurrency: none at workflow level, per issue on inference, claim, inference-triage and effects only', () => {
+test('concurrency: none at workflow level, per issue on inference, claim, notice, inference-triage and effects only', () => {
   assert.equal(/^concurrency:/m.test(yaml), false);
   assert.equal(jobBlock('admission').includes('concurrency:'), false);
   assert.ok(jobBlock('inference').includes('      group: factory-inference-issue-${{ github.event.issue.number }}'));
   assert.ok(jobBlock('claim').includes('      group: factory-claim-issue-${{ github.event.issue.number }}'));
+  assert.ok(jobBlock('notice').includes('      group: factory-notice-issue-${{ github.event.issue.number }}'));
   assert.ok(jobBlock('inference-triage').includes('      group: factory-inference-issue-${{ github.event.issue.number }}'));
   assert.ok(jobBlock('effects').includes('      group: factory-effects-issue-${{ github.event.issue.number }}'));
-  for (const job of ['inference', 'claim', 'inference-triage', 'effects']) {
+  for (const job of ['inference', 'claim', 'notice', 'inference-triage', 'effects']) {
     assert.ok(jobBlock(job).includes('      cancel-in-progress: false'), job);
   }
 });
@@ -254,15 +277,15 @@ test('secrets: inference requires the model token', (t) => {
 
 // D-FW28: the dispatcher names the App key only in the admission and effects
 // caller jobs, and the called workflows declare it required.
-test('secrets: the App key is named only by the dispatcher, admission, claim and effects', (t) => {
+test('secrets: the App key is named only by the dispatcher, admission, claim, notice and effects', (t) => {
   if (!has('factory-admission.yml') || !has('factory-effects.yml')) return t.skip('admission or effects is not on this base');
-  assert.deepEqual(filesWith(/secrets\.FACTORY_APP_PRIVATE_KEY/), ['cimmeria-factory.yml', 'factory-admission.yml', 'factory-claim.yml', 'factory-command.yml', 'factory-effects.yml']);
+  assert.deepEqual(filesWith(/secrets\.FACTORY_APP_PRIVATE_KEY/), ['cimmeria-factory.yml', 'factory-admission.yml', 'factory-claim.yml', 'factory-command.yml', 'factory-effects.yml', 'factory-notice.yml']);
 });
 
-test('secrets: the dispatcher passes the App key to admission, claim and effects only', (t) => {
-  if (!has('factory-admission.yml') || !has('factory-claim.yml') || !has('factory-effects.yml')) return t.skip('admission, claim or effects is not on this base');
+test('secrets: the dispatcher passes the App key to admission, claim, notice and effects only', (t) => {
+  if (!has('factory-admission.yml') || !has('factory-claim.yml') || !has('factory-effects.yml') || !has('factory-notice.yml')) return t.skip('admission, claim, notice or effects is not on this base');
   const pass = '      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}';
-  for (const job of ['admission', 'claim', 'effects']) assert.ok(jobBlock(job).includes(pass), job);
+  for (const job of ['admission', 'claim', 'notice', 'effects']) assert.ok(jobBlock(job).includes(pass), job);
   for (const job of ['record', 'config']) assert.equal(jobBlock(job).includes('secrets'), false, job);
   assert.equal(jobBlock('inference').includes('FACTORY_APP_PRIVATE_KEY'), false);
   assert.equal(jobBlock('inference-triage').includes('FACTORY_APP_PRIVATE_KEY'), false);
@@ -275,10 +298,10 @@ test('secrets: no factory workflow uses secrets: inherit', (t) => {
   assert.deepEqual(factory, []);
 });
 
-test('secrets: admission, claim and effects require the App key', (t) => {
+test('secrets: admission, claim, notice and effects require the App key', (t) => {
   if (!has('factory-admission.yml') || !has('factory-effects.yml')) return t.skip('admission or effects is not on this base');
   const required = /workflow_call:[\s\S]*secrets:\s*\n\s+FACTORY_APP_PRIVATE_KEY:\s*\n\s+required: true/;
-  for (const f of ['factory-admission.yml', 'factory-claim.yml', 'factory-effects.yml']) assert.match(read(f), required, f);
+  for (const f of ['factory-admission.yml', 'factory-claim.yml', 'factory-notice.yml', 'factory-effects.yml']) assert.match(read(f), required, f);
 });
 
 test('environment: factory-inference appears only in factory-inference.yml', (t) => {
