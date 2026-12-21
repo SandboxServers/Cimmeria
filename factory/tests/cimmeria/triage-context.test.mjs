@@ -111,3 +111,51 @@ test('triage stops when its issue cannot be read (not a rate limit)', async () =
     assert.doesNotMatch(r.stop ?? '', /^deferred:/, 'a read that is not a rate limit does not defer');
   } finally { await s.close(); }
 });
+
+// IT-13a: the form facts comment rides on the returned context only, by the bot login.
+const BUG_BODY = '### What happened\n\nThe door stays shut after the patch.\n\n### Steps to reproduce\n\n\n\n'
+  + '### Expected behaviour\n\nThe door opens.\n\n### Evidence and sources\n\n\n\n'
+  + '### Client impact\n\nFree (server-side only)\n\n### Acceptance criteria\n\nThe door opens on use.\n\n';
+
+test('approvedComments appends the facts comment by the bot login; the counts stay real', async () => {
+  const policy = loadPolicy({ FACTORY_MODE: 'shadow', FACTORY_BOT_LOGIN: BOT });
+  const withBody = { title: 'issue', body: BUG_BODY, comments: [comment(BOT), comment('alice')] };
+  const bodyless = { ...withBody, body: '' };
+  const out = await approvedComments(withBody, fakeGh(), policy);
+  const plain = await approvedComments(bodyless, fakeGh(), policy);
+  assert.equal(out.kept, plain.kept);
+  assert.equal(out.total, plain.total);
+  assert.equal(out.context.comments.length, plain.context.comments.length + 1);
+  const last = out.context.comments.at(-1);
+  assert.equal(last.author, BOT);
+  assert.equal(last.id, null);
+  assert.equal(
+    last.body,
+    'Form facts (deterministic): form=bug; kind=bug; systems=-; advisors=-; lab=none; host=-; '
+      + 'gaps=repro:empty, evidence:empty',
+  );
+});
+
+test('approvedComments appends nothing when the bot login is null', async () => {
+  const policy = loadPolicy({ FACTORY_MODE: 'shadow' });
+  assert.equal(policy.botLogin, null);
+  const context = { title: 'issue', body: BUG_BODY, comments: [comment('alice')] };
+  const out = await approvedComments(context, fakeGh(), policy);
+  assert.equal(out.context.comments.length, out.kept);
+  assert.deepEqual(out.context.comments.map((c) => c.author), ['alice']);
+});
+
+// IT-13a: the facts gaps match the admission gate's: the linked decision and a qualified ref count.
+test('approvedComments reads the linked decision as admission does: no decision gap', async () => {
+  const policy = loadPolicy({ FACTORY_MODE: 'shadow', FACTORY_BOT_LOGIN: BOT });
+  const gh = fakeGh();
+  const base = gh.req;
+  gh.req = async (method, path) => (path === '/repos/{repo}/issues/5'
+    ? { state: 'closed', state_reason: 'completed', body: '### Decision needed\n\nShip a client patch?\n' }
+    : base(method, path));
+  for (const [client, ref] of [['Needs a client patch', '#5'], ['Free (server-side only)', 'o/r#5']]) {
+    const body = `${BUG_BODY.replace('Free (server-side only)', client)}### Approving decision\n\n${ref}\n`;
+    const out = await approvedComments({ title: 'issue', body, comments: [] }, gh, policy);
+    assert.match(out.context.comments.at(-1).body, /gaps=repro:empty, evidence:empty$/);
+  }
+});
