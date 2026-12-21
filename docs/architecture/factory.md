@@ -97,14 +97,16 @@ The pause is checked at three points:
 
 ## Workflows
 
-Four workflow files wire the factory to GitHub. They are merged. The R1.5 live run exercised them with the fake model only. The `claude` job and everything wave 3 added have never run on GitHub: those checks are static (the guard tests in `factory/tests/cimmeria/` read the YAML). No paid model turn has run.
+Six workflow files wire the factory to GitHub. The first four are merged; wave 4 adds `factory-claim.yml` and `factory-command.yml`, which ship dark. The R1.5 live run exercised them with the fake model only. The `claude` job and everything wave 3 added have never run on GitHub: those checks are static (the guard tests in `factory/tests/cimmeria/` read the YAML). No paid model turn has run.
 
 | File | Trigger | Jobs | Environment |
 |---|---|---|---|
-| `cimmeria-factory.yml` (`name: factory`) | `issues`: `opened`, `labeled`, `reopened`, `edited`; no pull-request, `workflow_dispatch`, push or schedule trigger | `admission`, `inference`, `effects` (callers of the three files below) and `record` | none |
+| `cimmeria-factory.yml` (`name: factory`) | `issues`: `opened`, `labeled`, `reopened`, `edited`; no pull-request, `workflow_dispatch`, push or schedule trigger | `admission`, `inference`, `claim`, `inference-triage`, `effects` (callers of the files below) and `record` | none |
 | `factory-admission.yml` | `workflow_call` only | `admit` | `factory-app` |
 | `factory-inference.yml` | `workflow_call` only | `fake`, `claude` | `claude` only: `factory-inference` |
 | `factory-effects.yml` | `workflow_call` only | `apply` | `factory-app` |
+| `factory-claim.yml` | `workflow_call` only | `claim`: posts the execution claim in triage (D-FW47) | `factory-app` |
+| `factory-command.yml` | `issue_comment`: `created` only | `command`: `/factory pause` and `/factory resume` (D-FW46), no model token | `factory-app` |
 
 The fake model (D-FW9) is `factory/cimmeria/fake-model.mjs`. `FACTORY_FAKE_MODEL=1` runs it with node; it ignores its prompt's content, prints one fixed triage result and calls no model. The executor refuses it while `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY` is set. Production spawns `claude`; `CLAUDE_BIN` is honoured only in the test suite (`FACTORY_TEST_EXECUTOR=1`).
 
@@ -143,7 +145,7 @@ Set every value in lowercase. GitHub compares strings without case in an `if:` a
 
 With `FACTORY_MODE=off`, no job in the dispatcher starts, whatever the other two variables say.
 
-`triage` is not usable before R3 (D-FW22). The route's one write in `triage` is the execution claim, and admission's App token is read-only, so GitHub refuses the claim and the admission job fails; the run gate also refuses a `triage` wake that has no claim. Nothing is written either way. R3 adds a separate job that posts the claim ([activation matrix R3-13](../analysis/factory-replacement/worknotes/activation-matrix.md#r3-live-triage-writes)).
+`triage` was not usable before R3 (D-FW22). Its one write is the execution claim, and admission's App token is read-only, so before R3 GitHub refused the claim and the admission job failed. From wave 4, a `triage` run routes with `FACTORY_CLAIM_BY_JOB` and posts no claim; the `claim` job in `factory-claim.yml` posts it ([activation matrix R3-13](../analysis/factory-replacement/worknotes/activation-matrix.md#r3-live-triage-writes), D-FW47). The run gate still refuses a `triage` wake that has no claim. Live triage writes need the owner's go-ahead and `FACTORY_MODE=triage` (see [R3: live triage writes](#r3-live-triage-writes)).
 
 ### Credentials and Environments
 
@@ -381,6 +383,20 @@ The factory runs as the `factory` job inside the `ci` workflow (`.github/workflo
 - The workflow wiring (§ Workflows) is covered by the static guard tests only: `workflow-guards.test.mjs` and the wiring tests under `factory/tests/cimmeria/` read the YAML and run the code offline. No `claude` job has run on GitHub; the R1.5 run used the fake model only. The status preview steps (SC-02) are covered the same way.
 - Never run live with a model: the R1.5 run reached GitHub but no run has reached a model. The R1.5 run exercised the live variables and the App token on the fake model, but no label, claim or pause release was written, and no model run has been paid for. The live ruleset has not been read. Nothing is activated: the campaign PR adds the `factory` job to `ci` (and to the `ci gate` checks), changes `runs-on` lines in existing workflows, adds bot-sender and factory-marker guards to the comment-triggered `release-on-comment.yml` and `launcher-release-on-comment.yml`, adds a bot-sender guard to `senpai-review.yml`, and deletes the old factory check workflow and the old factory directory under `.github/`; it adds no secret or runner (the factory workflows came later, in factory-wiring). The HOST cases skip on win32 and have never run on a Windows runner.
 
+## R3: live triage writes
+
+Wave 4 builds stage R3 and ships it dark. Merging it writes nothing: the live state stays `FACTORY_MODE=shadow`, `FACTORY_MODEL=claude` and `FACTORY_PAUSED=0` until the owner's go-ahead. The steps are in [r3-uat.md](../analysis/factory-wiring/worknotes/r3-uat.md); the decisions are D-FW46 to D-FW58 in the [ledger](../analysis/factory-wiring/README.md#decisions).
+
+- **The switch (D-FW48).** Live writes happen only with `FACTORY_MODE=triage`, `FACTORY_MODEL=claude` and `FACTORY_PAUSED=0`. In `shadow` nothing writes, including the command workflow, which prints a dry run.
+- **The claim job (D-FW47).** In triage, admission routes with `FACTORY_CLAIM_BY_JOB: '1'` and posts no claim. The `claim` job (`factory-claim.yml`, Environment `factory-app`, `permission-issues: write`) routes the event again and posts the execution claim. Its wake feeds `inference-triage` and `effects`. A second event for the same generation finds the live claim and routes nothing. Admission keeps its read-only token (R15-3). The shadow path (admission, `inference`, `record`) is unchanged.
+- **The label hold (D-FW49).** In triage, `addLabels` and `removeLabel` effects are dropped unless `FACTORY_TRIAGE_LABELS` is `1`. The effects job always passes the variable, so an unset variable holds the labels, and the hold logs its count. The triage comment is not held. Set `FACTORY_TRIAGE_LABELS=1` only after the canary passes.
+- **The commands (D-FW46).** `factory-command.yml` runs `/factory pause` and `/factory resume` on `issue_comment` `created`: one job `command`, Environment `factory-app`, no model token. Its job skips pull-request comments, bot users, factory markers and any author who is not an OWNER, MEMBER or COLLABORATOR. The code then applies the approver rule, so a collaborator who is not an approver gets a visible refusal. In triage the command sets `FACTORY_PAUSED` through a second, best-effort variables token (D-FW56). Without that token the reply says an owner sets `FACTORY_PAUSED` by hand. Other verbs wait for R4 (D-FW58).
+- **Approver-only context (D-FW52).** The triage prompt keeps the issue body and only the comments the factory and approvers wrote. Other comments are dropped before the prompt. The log line is `factory context: kept <k> of <n> comments (approvers and the factory)`. A triage run that cannot read its issue stops.
+- **The title in the approval (D-FW54).** `inputHash` covers the trimmed title, so a title edit needs a fresh opt-in. Approvals made before wave 4 go stale and need one.
+- **Write collaborators approve (D-FW55).** `approverRoles` is `admin`, `maintain` and `write`. A writer can therefore start runs and pause the factory.
+- **Result envelope (D-FW50).** A `claude` exit 0 whose result has `is_error: true`, a subtype other than `success`, any permission denial or no `structured_output` becomes exit 1, with `factory: refused: result envelope: <reason>` on stderr.
+- **Rollback.** `FACTORY_PAUSED=1` stops new jobs. `FACTORY_MODE=shadow` stops writes from the next run. `FACTORY_MODE=off` stops everything. A running job can be cancelled in the Actions tab.
+
 ## Gaps: what is not live yet
 
 Each gap has its entry condition or decision in brackets. None of them is live. The one list of entry conditions is the [activation matrix](../analysis/factory-replacement/worknotes/activation-matrix.md), and its [§ Re-asks](../analysis/factory-replacement/worknotes/activation-matrix.md#re-asks) lists the questions still open.
@@ -389,7 +405,9 @@ Each gap has its entry condition or decision in brackets. None of them is live. 
 - No workflow runs the finalize stop report, the status block, a hold or a retry (E-R3-3, E-R3-9, [astra-review-5.md](../analysis/factory-replacement/worknotes/astra-review-5.md#entry-conditions)).
 - The completing write has no fencing, and there is no "dispatch uncertain" claim state (E-R3-2, [astra-review-3.md](../analysis/factory-replacement/worknotes/astra-review-3.md#live-activation-gates)).
 - The Claude failure signatures are provisional (E-R2-7).
-- The execution claim has no writer yet: admission's App token is read-only (R15-3), so `triage` is not usable until R3 adds a claim job ([matrix R3-13](../analysis/factory-replacement/worknotes/activation-matrix.md#r3-live-triage-writes), D-FW22).
+- The execution claim has a writer in wave 4 (`factory-claim.yml`, D-FW47), but it has never run on GitHub. Live triage writes stay off until the owner's go-ahead and `FACTORY_MODE=triage` ([matrix R3-13](../analysis/factory-replacement/worknotes/activation-matrix.md#r3-live-triage-writes), D-FW22).
+- Triage labels are held: they post only when `FACTORY_TRIAGE_LABELS` is `1`, which the owner sets after the canary passes (D-FW49).
+- `/factory pause` and `/factory resume` have never run on GitHub. Without the App's Variables permission (D-FW56) the reply says an owner sets `FACTORY_PAUSED` by hand; the other verbs wait for R4 (D-FW58).
 - `agentEnv` hands the model only the names on `MODEL_ENV_ALLOW` plus `CIM_FACTORY_*` (FW-10, D-FW1), refuses a forbidden binding in what it builds, and the start-up check refuses a model credential outside the inference job (§ Workflows). Both are static-tested; neither has run on GitHub (E-R2-2, E-R3-3).
 - The Claude invocation (`runArgs`) keeps `--dangerously-skip-permissions` by owner decision (D-FW27); it was not narrowed. That means no permission prompts: the model can use any tool its environment allows, so a prompt injection in untrusted issue text could read and send out `CLAUDE_CODE_OAUTH_TOKEN`. The compensating controls that do exist are the allowlisted environment (`agentEnv`), the turn and time limits, job separation (no App token in the model job) and the fact that the real-model job cannot run until `FACTORY_MODEL=claude`. None of them stops a token leak. It is harmless at R1.5 (the fake model ignores arguments); the owner reconfirmed it for R2 on 2026-12-20 (D-FW27; [ledger](../analysis/factory-wiring/README.md), [ruling](../analysis/factory-wiring/worknotes/ruling-runargs-permissions.md)).
 - `inputHash` covers the body only; the title joins it under E-R2-11 (D-FR28), not built.
