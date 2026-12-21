@@ -5,9 +5,14 @@ import assert from 'node:assert/strict';
 import { ROSTER } from '../../lib/routes.mjs';
 import { agentEnv } from '../../cimmeria/agent-env.mjs';
 import { EFFORTS, MODEL_RE, STAGE_DEFAULTS, stageConfigRefusal, stageModel, stageVar } from '../../cimmeria/stage-models.mjs';
+import { EFFORTS as STATUS_EFFORTS } from '../../cimmeria/status-v2.mjs';
 
 test('STAGE_DEFAULTS has exactly the roles of ROSTER', () => {
   assert.deepEqual(Object.keys(STAGE_DEFAULTS).sort(), Object.keys(ROSTER).sort());
+});
+
+test('stage-models and status-v2 accept the same efforts', () => {
+  assert.deepEqual([...EFFORTS], [...STATUS_EFFORTS]);
 });
 
 test('every default is a Claude model in MODEL_RE, and no default is opus', () => {

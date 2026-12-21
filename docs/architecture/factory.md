@@ -8,7 +8,7 @@ The factory is a port of the Skid Patrol factory, kept inside this repository un
 
 The donor is pinned. `factory/upstream/manifest.json` records the donor commit `7979a4e6c2a24cd5428da8cf5432efb86d8fa724` (the Skid Patrol checkout used as the source). Donor-derived files change only through the sync tool; see [Upstream sync](#upstream-sync).
 
-The factory is merged but paused and off (`FACTORY_MODE=off`, `FACTORY_PAUSED=1`, no `FACTORY_MODEL`): nothing in the repository sets its mode, and no workflow has run on GitHub (see [Workflows](#workflows)). Activation is owner-only (see [Activation](#activation)).
+The factory is merged. The R1.5 live run on 2026-12-20 exercised it with the fake model only, and no paid model turn has run (see [Workflows](#workflows)). Nothing in the repository sets its mode. Activation is owner-only (see [Activation](#activation)).
 
 ## Modes and the default
 
@@ -97,7 +97,7 @@ The pause is checked at three points:
 
 ## Workflows
 
-Four workflow files wire the factory to GitHub. They are merged but the factory is paused and off, and none of them has run on GitHub: every check described here is static (the guard tests in `factory/tests/cimmeria/` read the YAML). Nothing below has run live.
+Four workflow files wire the factory to GitHub. They are merged. The R1.5 live run exercised them with the fake model only. The `claude` job and everything wave 3 added have never run on GitHub: those checks are static (the guard tests in `factory/tests/cimmeria/` read the YAML). No paid model turn has run.
 
 | File | Trigger | Jobs | Environment |
 |---|---|---|---|
@@ -114,7 +114,7 @@ The owner sets these as repository settings. The workflows read them and never w
 
 | Name | Kind | Meaning |
 |---|---|---|
-| `FACTORY_MODE` | repository variable | `off` (now), `shadow`, `triage` or `pilot`. Missing or empty means `off`. `pilot` starts no job in the dispatcher. |
+| `FACTORY_MODE` | repository variable | `off` (the default), `shadow`, `triage` or `pilot`. Missing or empty means `off`. `pilot` starts no job in the dispatcher. |
 | `FACTORY_PAUSED` | repository variable | `1` pauses. The wave 3 ledger records `0`. Only `0` passes the `inference` and `effects` job gates; missing, empty or any other value fails them. The `admission` job gate does not read the pause, so admission still starts in `shadow` and `triage`, with a read-only App token; its `route` code does read the pause (see [The pause snapshot](#the-pause-snapshot)). |
 | `FACTORY_MODEL` | repository variable | `fake` or `claude`. Missing or any other value runs no inference job. The wave 3 ledger records `fake`. The `fake` job sets `FACTORY_FAKE_MODEL=1`, which runs the committed `factory/cimmeria/fake-model.mjs` in place of `claude` (no model call; refused while a model credential is present). This is a different variable from the stage family below: `FACTORY_MODEL` chooses the job, and `FACTORY_MODEL_<ROLE>` chooses one stage's model. |
 | `FACTORY_MODEL_<ROLE>` | repository variable, optional | The model of one stage, for example `FACTORY_MODEL_TRIAGE`. Empty or unset means the default in `factory/cimmeria/stage-models.mjs`. A bad value or a name that is no stage fails the job at the start-up check, before any model call. Only the triage pair is passed in R2 (D-FW44). |
@@ -378,8 +378,8 @@ The factory runs as the `factory` job inside the `ci` workflow (`.github/workflo
 - Wave 8 (review 6) at the fr-main tip `cf1de1959`, with the wave 8 review fix pass (FR-74) on top: on Windows, Node 22.22.0, the offline suite ran 1926 tests (1834 pass, 0 fail, 92 skip). The four `factory/tests/cimmeria/review6-*.test.mjs` files (boundary, pause, push and run-gate) hold 24 `AR6.` tests. No Linux leg was run for wave 8. Local run; signoff.md has no wave 8 record yet.
 - The CI Python tests, `tools/ci-runners/test_classify_changes.py` (20 tests) and `tools/ci-runners/test_workflow_policy.py` (10 tests), passed at the same SHA.
 - Wave 3 (W3-01 to W3-09): the attempt step, the token pass, the stage variables and the triage plugin are static- and unit-tested only, and none has run on GitHub. No flag of CLI 2.1.353 has been checked against `runArgs`, `--model` or `--effort`; the R2 pre-flight does that (D-FW45).
-- The workflow wiring (§ Workflows) is covered by the static guard tests only: `workflow-guards.test.mjs` and the wiring tests under `factory/tests/cimmeria/` read the YAML and run the code offline. No workflow has run on GitHub. The status preview steps (SC-02) are covered the same way.
-- Never run live: no run has reached GitHub or a model. No live repository, token, label, claim or pause variable has been exercised, and no model run has been paid for. The live ruleset has not been read. Nothing is activated: the campaign PR adds the `factory` job to `ci` (and to the `ci gate` checks), changes `runs-on` lines in existing workflows, adds bot-sender and factory-marker guards to the comment-triggered `release-on-comment.yml` and `launcher-release-on-comment.yml`, adds a bot-sender guard to `senpai-review.yml`, and deletes the old factory check workflow and the old factory directory under `.github/`; it adds no secret or runner (the factory workflows came later, in factory-wiring). The HOST cases skip on win32 and have never run on a Windows runner.
+- The workflow wiring (§ Workflows) is covered by the static guard tests only: `workflow-guards.test.mjs` and the wiring tests under `factory/tests/cimmeria/` read the YAML and run the code offline. No `claude` job has run on GitHub; the R1.5 run used the fake model only. The status preview steps (SC-02) are covered the same way.
+- Never run live with a model: the R1.5 run reached GitHub but no run has reached a model. No live repository, token, label, claim or pause variable has been exercised, and no model run has been paid for. The live ruleset has not been read. Nothing is activated: the campaign PR adds the `factory` job to `ci` (and to the `ci gate` checks), changes `runs-on` lines in existing workflows, adds bot-sender and factory-marker guards to the comment-triggered `release-on-comment.yml` and `launcher-release-on-comment.yml`, adds a bot-sender guard to `senpai-review.yml`, and deletes the old factory check workflow and the old factory directory under `.github/`; it adds no secret or runner (the factory workflows came later, in factory-wiring). The HOST cases skip on win32 and have never run on a Windows runner.
 
 ## Gaps: what is not live yet
 
