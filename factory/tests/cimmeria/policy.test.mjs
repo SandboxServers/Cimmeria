@@ -36,7 +36,7 @@ test('mode parsing', () => {
   assert.equal(loadPolicy({}).botLogin, null);
   assert.equal(loadPolicy({ FACTORY_PAUSED: '1' }).paused, true);
   assert.deepEqual(MODES, ['off', 'shadow', 'triage', 'pilot']);
-  assert.equal(CODES.length, 18);
+  assert.equal(CODES.length, 22);
   assert.ok(new PolicyRejection({ code: 'MODE_OFF', reason: 'x' }) instanceof Error);
 });
 
@@ -195,6 +195,19 @@ test('triage gateEffects', () => {
   assert.equal(dup.dropped[0].rejection.code, 'DUPLICATE_EFFECT');
   assert.deepEqual(dup.rejected, []);
   assert.equal(codeOf({ op: 'comment', issue: 7, body: 'x', files: ['factory/a.mjs'] }), 'PROHIBITED_PATH');
+});
+
+test('IT-12: needs-info and needs-lab-slot are proposable on a triage subject; ready-for-agent still refused', () => {
+  const p = pol();
+  const subject = { type: 'issue', number: 7 };
+  const g = (effects) => gateEffects(effects, { subject }, p);
+  for (const l of ['needs-info', 'needs-lab-slot']) {
+    const r = g([{ op: 'addLabels', issue: 7, labels: [l] }]);
+    assert.deepEqual(r.kept, [{ op: 'addLabels', issue: 7, labels: [l] }], l);
+    assert.equal(r.rejected.length, 0, l);
+  }
+  const refused = g([{ op: 'addLabels', issue: 7, labels: ['ready-for-agent'] }]);
+  assert.equal(refused.rejected[0].rejection.code, 'LABEL_NOT_ALLOWED');
 });
 
 test('malformed agent effects are rejected without throwing', () => {

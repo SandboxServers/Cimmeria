@@ -8,6 +8,7 @@ import { checkChange, fileEntries } from './paths.mjs';
 import { approvalRecord, approvalEvidence } from './approval.mjs';
 import { pauseVerdict } from './pause.mjs';
 import { claimsIn, blocksAdmission, deriveState } from './claim.mjs';
+import { formGate } from './form-check.mjs';
 
 // readFileSync, not a JSON import attribute: the attribute form is not stable on every Node we run.
 const POLICY_JSON = JSON.parse(readFileSync(new URL('./policy.json', import.meta.url), 'utf8'));
@@ -18,7 +19,8 @@ export const MODES = ['off', 'shadow', 'triage', 'pilot'];
 export const CODES = ['MODE_OFF', 'PAUSED', 'BOT_LOOP', 'UNTRUSTED_ACTOR', 'UNSUPPORTED_ROUTE', 'NOT_OPTED_IN',
   'UNAUTHORIZED_APPROVAL', 'STALE_APPROVAL', 'INCOMPLETE_PACKET', 'UNSUPPORTED_KIND', 'UNSUPPORTED_COMMAND',
   'MALFORMED_RESULT', 'OP_NOT_ALLOWED', 'LABEL_NOT_ALLOWED', 'PROHIBITED_PATH', 'DUPLICATE_EFFECT', 'DUPLICATE_EVENT',
-  'UNSUPPORTED_CAPABILITY'];
+  'UNSUPPORTED_CAPABILITY', 'PACKET_FORM_INCOMPLETE', 'RESEARCH_FORM_INCOMPLETE', 'DOCS_FORM_INCOMPLETE',
+  'CHORE_FORM_INCOMPLETE'];
 
 const HOP_MARKER = '<!-- cimmeria-factory:hop=';
 const BOT_MARKER = '<!-- cimmeria-factory:';
@@ -181,6 +183,8 @@ export async function admit({ event, payload }, policy, gh) {
   if (!String(issue.title ?? '').trim() || String(issue.body ?? '').replace(/\s/g, '').length < 20) {
     return no('INCOMPLETE_PACKET', 'title empty or body under 20 characters');
   }
+  const fc = await formGate({ issue, gh });
+  if (!fc.ok) return no(fc.code, fc.reason, { missing: fc.missing });
   // C14: two kind labels are a conflict, and an unsupported kind is refused as before.
   const kinds = labels.filter((l) => l.startsWith('kind:'));
   if (kinds.length > 1) return no('UNSUPPORTED_KIND', `conflicting kinds: ${kinds.join(', ')}`);
@@ -193,7 +197,21 @@ export async function admit({ event, payload }, policy, gh) {
   const evidence = approvalEvidence({ event, payload, claims, policy, actor: state.generation.actor });
   if (!evidence) return no('UNAUTHORIZED_APPROVAL', 'approval-time input not established; re-apply the opt-in label');
   if (evidence.inputHash !== approval.inputHash) return no('STALE_APPROVAL', 'issue changed since approval');
-  return ok({ type: 'issue', number: issue.number, generation: state.generation, approval, ...(recover ? { recover } : {}) }, routeInput({ event, payload }, state, policy), { state, approverHolds: true });
+  return ok({ type: 'issue', number: issue.number, generation: state.generation, approval, ...(recover ? { recover } : {}), ...(fc.form.form !== 'freeform' ? { form: formSubject(fc.form) } : {}) }, routeInput({ event, payload }, state, policy), { state, approverHolds: true });
+}
+
+/** formSubject: the form fields a wake may carry. Map option strings and issue numbers only; never a free-text field. */
+function formSubject(form) {
+  return {
+    form: form.form,
+    mode: form.mode,
+    kind: form.kind,
+    systems: [...new Set(form.fields.systems ?? [])],
+    lab: form.fields.lab ?? 'none',
+    host: form.fields.host ?? null,
+    partOf: form.fields['part-of'] ?? null,
+    gaps: form.gaps.map(({ key, why }) => ({ key, why })),
+  };
 }
 
 const globRe = (g) => new RegExp(`^${g.split('*').map((s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`);
