@@ -1,0 +1,220 @@
+{
+  "version": 1,
+  "emptyWords": ["none", "n/a", "na", "-", "tbd"],
+  "systems": {
+    "Combat and abilities": { "advisor": "combat-systems-advisor", "authority": true },
+    "Items and inventory": { "advisor": "items-systems-advisor", "authority": true },
+    "Missions and dialogs": { "advisor": "mission-systems-advisor" },
+    "NPC AI and spawns": { "advisor": "npc-ai-spawn-advisor" },
+    "Movement and teleport": { "advisor": "movement-teleport-advisor", "authority": true },
+    "AoI and witnesses": { "advisor": "aoi-witness-broadcast" },
+    "Social (guild, mail, chat, trade)": { "advisor": "social-systems-engineer", "authority": true },
+    "Minigames": { "advisor": "minigame-systems-advisor" },
+    "Login, network and security": { "advisor": "network-security-auth" },
+    "Database and seeds": { "advisor": "database-persistence" },
+    "Engine and protocol": { "advisor": "bigworld-engine-advisor" },
+    "Client reverse engineering": { "advisor": "game-archaeology-specialist" },
+    "Launcher": { "advisor": null },
+    "Lab tooling": { "advisor": null },
+    "Factory, CI and tooling": { "advisor": null },
+    "Docs only": { "advisor": "documentation-writer" },
+    "Other or not sure": { "advisor": null }
+  },
+  "options": {
+    "client": ["Free (server-side only)", "Needs a client patch", "Not sure"],
+    "escalation": [
+      "New opcode or wire message",
+      "Wire crypto change",
+      "Client UI or client patch",
+      "Database migration under db/scripts",
+      "Touches a path the maintainer protects (list not final)"
+    ],
+    "lab": ["none", "lab-verify", "lab-UAT"],
+    "exit": [
+      "A guard test fails when the fix is reverted",
+      "The doc-update-map rows touched are listed in the PR",
+      "An independent review returned ship",
+      "CI is green and the PR merged through the merge queue"
+    ]
+  },
+  "forms": {
+    "packet": {
+      "file": "packet.yml",
+      "title": "[Packet] ",
+      "issueType": "Packet",
+      "signature": "Packet ID",
+      "mode": "strict",
+      "kind": null,
+      "kindFrom": "work-kind",
+      "labels": [],
+      "fields": [
+        { "key": "packet-id", "label": "Packet ID", "type": "input", "need": "req", "required": true, "pattern": "^[A-Z][A-Z0-9]{1,5}-\\d{1,3}[a-z]?$" },
+        { "key": "part-of", "label": "Part of", "type": "input", "need": "req", "required": true, "ref": "issue" },
+        { "key": "depends", "label": "Depends on", "type": "input", "need": "req", "required": true, "ref": "issue-list", "noneValid": true },
+        { "key": "agent", "label": "Agent", "type": "dropdown", "need": "req", "required": true, "options": ["packet-coder", "rust-gameserver-dev", "documentation-writer", "database-persistence", "other"] },
+        { "key": "host", "label": "Host", "type": "dropdown", "need": "req", "required": true, "options": ["windows", "linux", "both"] },
+        { "key": "work-kind", "label": "Work kind", "type": "dropdown", "need": "req", "required": true, "options": ["systems", "bug", "chore"] },
+        { "key": "description", "label": "Description", "type": "textarea", "need": "req", "required": true },
+        { "key": "systems", "label": "Game systems impacted", "type": "dropdown", "need": "req", "required": true, "optionsFrom": "systems", "multiple": true },
+        { "key": "evidence", "label": "Evidence and sources", "type": "textarea", "need": "req", "required": true },
+        { "key": "client", "label": "Client impact", "type": "dropdown", "need": "req", "required": true, "optionsFrom": "client", "forbid": ["Not sure"] },
+        { "key": "escalation", "label": "Escalation triggers", "type": "checkboxes", "need": "opt", "required": false, "optionsFrom": "escalation" },
+        { "key": "decision", "label": "Approving decision", "type": "input", "need": "cond", "required": false, "ref": "decision" },
+        { "key": "lab", "label": "Lab usage", "type": "dropdown", "need": "req", "required": true, "optionsFrom": "lab", "default": 0, "noneValid": true },
+        { "key": "files", "label": "Files touched (hint)", "type": "textarea", "need": "req", "required": true },
+        { "key": "steps", "label": "Steps", "type": "textarea", "need": "req", "required": true },
+        { "key": "behaviour", "label": "Expected behaviour", "type": "textarea", "need": "req", "required": true },
+        { "key": "acceptance", "label": "Acceptance criteria", "type": "textarea", "need": "req", "required": true },
+        { "key": "verify", "label": "How to verify", "type": "textarea", "need": "req", "required": true },
+        { "key": "non-goals", "label": "Non-goals", "type": "textarea", "need": "req", "required": true, "noneValid": true },
+        { "key": "questions", "label": "Open questions", "type": "textarea", "need": "empty", "required": false },
+        { "key": "size", "label": "Size", "type": "dropdown", "need": "req", "required": true, "options": ["Fits one packet (about 40k working tokens or less)", "Bigger: re-slice before filing"], "tooBig": ["Bigger: re-slice before filing"] },
+        { "key": "exit", "label": "Exit criteria", "type": "checkboxes", "need": "opt", "required": false, "optionsFrom": "exit" }
+      ]
+    },
+    "bug": {
+      "file": "bug.yml",
+      "title": "[Bug] ",
+      "issueType": "Bug",
+      "signature": "What happened",
+      "mode": "soft",
+      "kind": "bug",
+      "labels": ["kind:bug"],
+      "fields": [
+        { "key": "description", "label": "What happened", "type": "textarea", "need": "req", "required": true },
+        { "key": "repro", "label": "Steps to reproduce", "type": "textarea", "need": "gap", "required": false },
+        { "key": "where", "label": "Where did it happen", "type": "dropdown", "need": "opt", "required": false, "options": ["Community server", "My own server", "Launcher", "Website or docs", "Not sure"] },
+        { "key": "build", "label": "Version or build", "type": "input", "need": "opt", "required": false },
+        { "key": "behaviour", "label": "Expected behaviour", "type": "textarea", "need": "gap", "required": false },
+        { "key": "systems", "label": "Game systems impacted", "type": "dropdown", "need": "opt", "required": false, "optionsFrom": "systems", "multiple": true },
+        { "key": "evidence", "label": "Evidence and sources", "type": "textarea", "need": "gap", "required": false },
+        { "key": "client", "label": "Client impact", "type": "dropdown", "need": "gap", "required": false, "optionsFrom": "client" },
+        { "key": "escalation", "label": "Escalation triggers", "type": "checkboxes", "need": "opt", "required": false, "optionsFrom": "escalation" },
+        { "key": "decision", "label": "Approving decision", "type": "input", "need": "cond", "required": false, "ref": "decision" },
+        { "key": "lab", "label": "Lab usage", "type": "dropdown", "need": "opt", "required": false, "optionsFrom": "lab", "default": 0, "noneValid": true },
+        { "key": "acceptance", "label": "Acceptance criteria", "type": "textarea", "need": "gap", "required": false },
+        { "key": "non-goals", "label": "Non-goals", "type": "textarea", "need": "opt", "required": false, "noneValid": true },
+        { "key": "questions", "label": "Open questions", "type": "textarea", "need": "empty", "required": false },
+        { "key": "exit", "label": "Exit criteria", "type": "checkboxes", "need": "opt", "required": false, "optionsFrom": "exit" }
+      ]
+    },
+    "research": {
+      "file": "research.yml",
+      "title": "[Research] ",
+      "issueType": null,
+      "signature": "Question",
+      "mode": "strict",
+      "kind": "chore",
+      "labels": ["question"],
+      "fields": [
+        { "key": "description", "label": "Question", "type": "textarea", "need": "req", "required": true },
+        { "key": "why", "label": "Why it matters", "type": "textarea", "need": "req", "required": true },
+        { "key": "systems", "label": "Game systems impacted", "type": "dropdown", "need": "req", "required": true, "optionsFrom": "systems", "multiple": true },
+        { "key": "evidence", "label": "Docs already checked", "type": "textarea", "need": "req", "required": true },
+        { "key": "deliverable", "label": "Deliverable", "type": "dropdown", "need": "req", "required": true, "options": ["Doc update", "Agent-memory note", "Input to a Decision issue", "Packet spec"] },
+        { "key": "client", "label": "Client impact", "type": "dropdown", "need": "opt", "required": false, "optionsFrom": "client" },
+        { "key": "escalation", "label": "Escalation triggers", "type": "checkboxes", "need": "opt", "required": false, "optionsFrom": "escalation" },
+        { "key": "decision", "label": "Approving decision", "type": "input", "need": "cond", "required": false, "ref": "decision" },
+        { "key": "lab", "label": "Lab usage", "type": "dropdown", "need": "opt", "required": false, "optionsFrom": "lab", "default": 0, "noneValid": true },
+        { "key": "acceptance", "label": "Acceptance criteria", "type": "textarea", "need": "req", "required": true },
+        { "key": "non-goals", "label": "Non-goals", "type": "textarea", "need": "opt", "required": false, "noneValid": true },
+        { "key": "questions", "label": "Open questions", "type": "textarea", "need": "empty", "required": false }
+      ]
+    },
+    "docs": {
+      "file": "docs.yml",
+      "title": "[Docs] ",
+      "issueType": null,
+      "signature": "Docs to change",
+      "mode": "strict",
+      "kind": "chore",
+      "labels": ["kind:chore", "documentation"],
+      "fields": [
+        { "key": "docs", "label": "Docs to change", "type": "textarea", "need": "req", "required": true },
+        { "key": "description", "label": "Description", "type": "textarea", "need": "req", "required": true },
+        { "key": "systems", "label": "Game systems impacted", "type": "dropdown", "need": "opt", "required": false, "optionsFrom": "systems", "multiple": true },
+        { "key": "evidence", "label": "Evidence and sources", "type": "textarea", "need": "req", "required": true },
+        { "key": "map-rows", "label": "Doc-update-map rows", "type": "textarea", "need": "opt", "required": false },
+        { "key": "acceptance", "label": "Acceptance criteria", "type": "textarea", "need": "req", "required": true },
+        { "key": "non-goals", "label": "Non-goals", "type": "textarea", "need": "opt", "required": false, "noneValid": true },
+        { "key": "questions", "label": "Open questions", "type": "textarea", "need": "empty", "required": false },
+        { "key": "exit", "label": "Exit criteria", "type": "checkboxes", "need": "opt", "required": false, "optionsFrom": "exit" }
+      ]
+    },
+    "chore": {
+      "file": "chore.yml",
+      "title": "[Chore] ",
+      "issueType": null,
+      "signature": "Chore",
+      "mode": "strict",
+      "kind": "chore",
+      "labels": ["kind:chore"],
+      "fields": [
+        { "key": "chore", "label": "Chore", "type": "input", "need": "req", "required": true },
+        { "key": "description", "label": "Description", "type": "textarea", "need": "req", "required": true },
+        { "key": "systems", "label": "Game systems impacted", "type": "dropdown", "need": "opt", "required": false, "optionsFrom": "systems", "multiple": true },
+        { "key": "evidence", "label": "Evidence and sources", "type": "textarea", "need": "req", "required": true },
+        { "key": "files", "label": "Files touched (hint)", "type": "textarea", "need": "opt", "required": false },
+        { "key": "client", "label": "Client impact", "type": "dropdown", "need": "opt", "required": false, "optionsFrom": "client" },
+        { "key": "escalation", "label": "Escalation triggers", "type": "checkboxes", "need": "opt", "required": false, "optionsFrom": "escalation" },
+        { "key": "decision", "label": "Approving decision", "type": "input", "need": "cond", "required": false, "ref": "decision" },
+        { "key": "lab", "label": "Lab usage", "type": "dropdown", "need": "opt", "required": false, "optionsFrom": "lab", "default": 0, "noneValid": true },
+        { "key": "behaviour", "label": "Expected behaviour", "type": "textarea", "need": "opt", "required": false },
+        { "key": "acceptance", "label": "Acceptance criteria", "type": "textarea", "need": "req", "required": true },
+        { "key": "non-goals", "label": "Non-goals", "type": "textarea", "need": "opt", "required": false, "noneValid": true },
+        { "key": "questions", "label": "Open questions", "type": "textarea", "need": "empty", "required": false },
+        { "key": "exit", "label": "Exit criteria", "type": "checkboxes", "need": "opt", "required": false, "optionsFrom": "exit" }
+      ]
+    },
+    "decision": {
+      "file": "decision.yml",
+      "title": "[Decision] ",
+      "issueType": null,
+      "signature": "Decision needed",
+      "mode": "human",
+      "kind": null,
+      "labels": ["ready-for-human"],
+      "fields": [
+        { "key": "description", "label": "Decision needed", "type": "textarea", "need": "req", "required": true },
+        { "key": "evidence", "label": "Context and evidence", "type": "textarea", "need": "req", "required": true },
+        { "key": "options", "label": "Options", "type": "textarea", "need": "req", "required": true },
+        { "key": "recommendation", "label": "Recommendation", "type": "textarea", "need": "req", "required": true },
+        { "key": "consequences", "label": "Consequences", "type": "textarea", "need": "opt", "required": false }
+      ]
+    },
+    "campaign": {
+      "file": "campaign.yml",
+      "title": "[Campaign] ",
+      "issueType": "Campaign",
+      "signature": "Campaign slug",
+      "mode": "human",
+      "kind": null,
+      "labels": [],
+      "fields": [
+        { "key": "slug", "label": "Campaign slug", "type": "input", "need": "req", "required": true, "pattern": "^[a-z0-9][a-z0-9-]*$" },
+        { "key": "goal", "label": "Goal", "type": "textarea", "need": "req", "required": true },
+        { "key": "ledger-link", "label": "Ledger", "type": "input", "need": "opt", "required": false },
+        { "key": "children", "label": "Waves", "type": "textarea", "need": "opt", "required": false },
+        { "key": "resume", "label": "Resume card", "type": "textarea", "need": "req", "required": true, "value": "<!-- resume -->\n**State:** not started\n**Next step:**\n**Hard rules:**\n<!-- /resume -->\n" },
+        { "key": "non-goals", "label": "Non-goals", "type": "textarea", "need": "opt", "required": false, "noneValid": true },
+        { "key": "questions", "label": "Open questions", "type": "textarea", "need": "opt", "required": false }
+      ]
+    },
+    "wave": {
+      "file": "wave.yml",
+      "title": "[Wave] ",
+      "issueType": "Wave",
+      "signature": "Wave number",
+      "mode": "human",
+      "kind": null,
+      "labels": [],
+      "fields": [
+        { "key": "wave", "label": "Wave number", "type": "input", "need": "req", "required": true, "pattern": "^\\d+$" },
+        { "key": "part-of", "label": "Part of", "type": "input", "need": "req", "required": true, "ref": "issue" },
+        { "key": "ships-as", "label": "Ships as", "type": "dropdown", "need": "req", "required": true, "options": ["One integration-branch PR", "One PR per packet"] },
+        { "key": "merge-order", "label": "Merge order", "type": "textarea", "need": "req", "required": true },
+        { "key": "children", "label": "Packets", "type": "textarea", "need": "opt", "required": false }
+      ]
+    }
+  }
+}
