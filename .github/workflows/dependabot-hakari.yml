@@ -1,0 +1,72 @@
+name: dependabot-hakari
+# Dependabot cargo bumps don't regenerate crates/workspace-hack, so test.yml's
+# "workspace-hack is current" step fails them. This commits the regen to the PR (D-CI8).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths: ['Cargo.lock', '**/Cargo.toml']
+permissions: {}
+concurrency:
+  group: dependabot-hakari-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  diff:
+    if: github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]' && startsWith(github.head_ref, 'dependabot/cargo/') && !github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.regen.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/rust-toolchain
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-hakari
+      - id: regen
+        run: |
+          set -euo pipefail
+          cargo hakari generate
+          cargo hakari manage-deps --yes
+          git diff > hakari.patch
+          python3 tools/ci-runners/hakari_patch.py check hakari.patch
+          if [ -s hakari.patch ]; then echo changed=true >> "$GITHUB_OUTPUT"; else echo changed=false >> "$GITHUB_OUTPUT"; fi
+      - if: steps.regen.outputs.changed == 'true'
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: hakari-patch
+          path: hakari.patch
+          retention-days: 1
+  push:
+    needs: diff
+    if: needs.diff.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write   # push the regen commit to the Dependabot branch
+      actions: write    # dispatch test.yml: a GITHUB_TOKEN push starts no workflow
+    env:
+      HEAD_REF: ${{ github.head_ref }}
+      PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: hakari-patch
+      - run: |
+          set -euo pipefail
+          if [ "$(git rev-parse HEAD)" != "$PR_HEAD_SHA" ]; then
+            echo "::notice::the branch moved since this run started; the newer run regenerates"; exit 0
+          fi
+          python3 tools/ci-runners/hakari_patch.py check hakari.patch
+          git apply --index hakari.patch
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m "chore(deps): regenerate workspace-hack"
+          git push origin "HEAD:refs/heads/$HEAD_REF"
+          gh workflow run test.yml --ref "$HEAD_REF"
