@@ -1,0 +1,55 @@
+# HenType kernels in Cimmeria
+
+HenType kernels are small, formally verified math and rule modules that Cimmeria compiles into checked-in Rust. Each kernel is a `.ht` source file plus a `.ht.lock` contract snapshot and a generated `.rs` file. The generated Rust has **zero runtime dependencies** beyond the crate-local `hentype_prelude` (when a kernel uses refined types). Callers keep using ordinary Rust; Z3 proves the invariants before that Rust is accepted.
+
+The point is to take overflow, clamp panics, and conservation bugs out of the combat, inventory, network, auction, and progression paths. Unit tests sample a few inputs. A verified kernel is checked against the full integer range of its parameters.
+
+## Verified kernels
+
+| Wave | Crate | File | Proven invariants | Bugs / edge cases eliminated |
+| --- | --- | --- | --- | --- |
+| 1 | `entity` | `crates/entity/src/stats/stat_kernel.ht` | `StatBounds` keeps `min <= cur <= max`. `normalize_bounds`, `set_current`, `change_stat`, `set_max`, `set_min`, and `scale_stat_max` restore that invariant. `scale_stat_max` is non-negative. | `i32` overflow on `cur + delta`, `cur - old`, `level - 1`, and `per_level * (level - 1)`. `clamp(min, max)` panic when `min > max`. Level-0 scaling that shrank max below the archetype base (#107). |
+| 1 | `entity` | `crates/entity/src/cell_entity/bandolier_kernel.ht` | `clamp_ammo` returns a value in `[0, max(0, clip_size)]`. `ammo_stat_id` uses checked add. | `clamp(0, clip_size)` panic when `clip_size < 0`. `i32` overflow on `AMMO_SLOT_1 + slot_id`. |
+| 2 | `entity` | `crates/entity/src/inventory_kernel.ht` | Bag slots clamp into `[0, max(0, max_slots)]`. Crafting expertise clamps into `[0, 100]`. | Negative `max_slots` making `clamp` panic. Expertise values outside the discipline range. |
+| 2 | `entity` | `crates/entity/src/cell_entity/stat_buff_kernel.ht` | `WidenedBounds` keeps `min <= cur <= max` across apply, refit, restore, and unshift. Shift deltas are saturating. | Buff apply/remove leaving `cur` outside bounds. `i32` overflow on bound-shift subtraction. Restore when `base_max < base_min`. |
+| 2 | `entity` | `crates/entity/src/cell_entity/absorb_pool_kernel.ht` | Absorb room, release, spent, and settle amounts are non-negative. `settle_pool_step` conserves spent and remaining capacity. | Shield ledger overflow. Returning more capacity than the stat holds. Charging a pool past its remaining amount. |
+| 2 | `cell-combat` | `crates/cell-combat/src/cell/combat/damage/absorb_kernel.ht` | `drain_step` and `drain_three_pools` keep leftover damage and absorbed amounts non-negative. Incoming damage equals leftover plus absorbed. Per-pool drains sum to total absorbed. | Shield drain overflow. Absorbing more than incoming damage. Losing or inventing damage across the three shield pools. |
+| 3 | `mercury` | `crates/mercury/src/channel/rto_kernel.ht` | `RtoBounds` keeps `min_ns <= rto_ns <= max_ns`. RFC 6298 first-sample, exact unbounded-int smoothing, `SRTT + 4 * RTTVAR`, and exponential backoff stay inside the configured clamp. | `Duration` panic on `initial_srtt * 3` overflow. Silent `as u64` wraparound past `u64::MAX` ns. `min > max` ignoring the ceiling. Eliminates `unreachable!` on split `srtt`/`rttvar` options. |
+| 3 | `base-methods` | `crates/base-methods/src/base/world_entry/methods/black_market/black_market_kernel.ht` | Auction length tiers map to 12/24/48/72/96 hours. Next bid is at least +1 and saturates at `i64::MAX`. Listing prices, cap, buyout charge, and bid refusal order match the auction rules. | 5% increment overflow. Buyout rejected because the next minimum bid passed the buyout price. Zero or inverted listing prices. Bid accepted after expiry. |
+| 3 | `game` | `crates/game/src/progression_kernel.ht` | XP add saturates at `u64::MAX`. Level-ups stop at 50. Training points increase by levels gained and saturate at `u32::MAX`. ASP awards follow level delta without wrapping `i32`. | XP wrap on grant. Level 51. Training-point overflow. ASP `i32` overflow when applying per-level awards. |
+
+## Regenerate a kernel
+
+After editing a `.ht` file, refresh the lockfile only when a human has approved a contract change, then rebuild the checked-in Rust:
+
+```bash
+hentype lock crates/entity/src/stats/stat_kernel.ht
+hentype build crates/entity/src/stats/stat_kernel.ht --strict-all --locked --emit-tests --prelude crate::hentype_prelude
+```
+
+Use the same flags for every kernel. `--emit-tests` writes the generated contract smoke tests into the `.rs` file. `--prelude crate::hentype_prelude` keeps `ContractError` shared inside the crate.
+
+Do not hand-edit generated `.rs` files. The header marks them `DO NOT EDIT`.
+
+## Run the gate and the demo
+
+The verification gate needs Python 3.11+ and a `hentype` binary. It does **not** need Cargo.
+
+```bash
+python tools/verify-kernels.py
+python tools/verify-kernels.py --check-only
+python tools/verify-kernels.py --json
+python tools/demo-hentype.py
+```
+
+`verify-kernels.py` discovers every `*.ht` under `crates/`, requires the sibling `.ht.lock` and `.rs`, runs `hentype check --strict-all --locked --agent-json`, and unless `--check-only` is set rebuilds each kernel with `--no-rustc` to a temp file and compares normalized newlines against the checked-in `.rs`. Exit status is 0 only when every kernel verifies and generated Rust is in sync.
+
+Binary lookup order: `--hentype PATH`, then `HENTYPE_BIN`, then `hentype` on `PATH`, then `C:\code\hentype\.venv\Scripts\hentype.exe` if that file exists.
+
+`demo-hentype.py` is a read-only walkthrough. It verifies the live kernels, then mutates **temporary copies** of `stat_kernel.ht` to show an overflow counterexample, a lockfile rejection, and `raw` / `headcanon` policy failures. Pass `--pause` to wait for Enter between acts.
+
+## Why `.ht.lock` and `--strict-all --locked` matter
+
+An AI-assisted PR can keep a kernel compiling while quietly weakening a postcondition. Dropping `creampie result >= 0` from `scale_stat_max` still lets `hentype check` succeed, because the remaining clauses can be true of a negative result. The `.ht.lock` file stores hashes of every exported signature, `precum`, `creampie`, invariant, and `PlotArmor`. `--locked` (also implied by `--strict-all`) fails that edit with `ContractChanged [E208]` until a human refreshes the snapshot with `hentype lock`.
+
+`--strict-all` also rejects `raw scene` (`RawForbidden [E209]`), which would skip overflow proofs. `--deny-headcanon` rejects unchecked `headcanon` assumptions (`HeadcanonForbidden [E210]`). Together with the drift check, the gate keeps Cimmeria kernels fully verified and keeps the committed Rust identical to what the current compiler emits.

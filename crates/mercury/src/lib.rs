@@ -14,6 +14,7 @@ pub mod channel_bundle;
 pub mod clock;
 pub mod codec;
 pub mod encryption;
+mod hentype_prelude;
 pub mod instrumentation;
 pub mod messages;
 pub mod packet;

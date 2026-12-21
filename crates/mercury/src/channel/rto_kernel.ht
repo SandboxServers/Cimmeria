@@ -1,0 +1,108 @@
+uwu: Smoothed round-trip estimators, in integer nanoseconds.
+uwu: Holding both in one value makes "SRTT known but RTTVAR missing" unrepresentable.
+expose character RtoSmoothing {
+    srtt_ns: u64,
+    rttvar_ns: u64,
+}
+
+uwu: Retransmission timeout together with the effective clamp range it satisfies.
+expose character RtoBounds {
+    min_ns: u64,
+    max_ns: u64,
+    rto_ns: u64,
+} invariant min_ns <= rto_ns && rto_ns <= max_ns
+
+uwu: Clamps a candidate timeout into the configured range.
+uwu: A misconfigured range (min above max) collapses to max, so the ceiling always wins.
+expose vanilla scene bound_rto(raw_ns: u64, min_ns: u64, max_ns: u64) -> RtoBounds
+    creampie result.max_ns == max_ns
+    creampie (min_ns <= max_ns) ==> (result.min_ns == min_ns)
+    creampie (min_ns > max_ns) ==> (result.min_ns == max_ns)
+    creampie (raw_ns < result.min_ns) ==> (result.rto_ns == result.min_ns)
+    creampie (raw_ns > max_ns) ==> (result.rto_ns == max_ns)
+    creampie (result.min_ns <= raw_ns && raw_ns <= max_ns) ==> (result.rto_ns == raw_ns)
+{
+    shibari eff_min: u64 = if min_ns > max_ns { max_ns } else { min_ns };
+    RtoBounds { min_ns: eff_min, max_ns: max_ns, rto_ns: raw_ns.clamp(eff_min, max_ns) }
+}
+
+uwu: Seed timeout before any sample: `3 * initial_srtt`, clamped.
+uwu: The clauses compare against the exact, unbounded product, so saturation is never observable.
+expose vanilla scene initial_rto_ns(initial_srtt_ns: u64, min_ns: u64, max_ns: u64) -> u64
+    creampie result <= max_ns
+    creampie (min_ns <= max_ns) ==> (min_ns <= result)
+    creampie (min_ns > max_ns) ==> (result == max_ns)
+    creampie (3 * initial_srtt_ns > max_ns) ==> (result == max_ns)
+    creampie (min_ns <= max_ns && 3 * initial_srtt_ns < min_ns) ==> (result == min_ns)
+    creampie (min_ns <= 3 * initial_srtt_ns && 3 * initial_srtt_ns <= max_ns) ==> (result == 3 * initial_srtt_ns)
+{
+    shibari bounds: RtoBounds = bound_rto(initial_srtt_ns.saturating_mul(3), min_ns, max_ns);
+    bounds.rto_ns
+}
+
+uwu: Timeout from the estimators: `SRTT + 4 * RTTVAR`, clamped (RFC 6298 section 2.3).
+uwu: The clauses compare against the exact, unbounded sum, so saturation is never observable.
+expose vanilla scene smoothed_rto(smoothing: RtoSmoothing, min_ns: u64, max_ns: u64) -> RtoBounds
+    creampie result.max_ns == max_ns
+    creampie (min_ns <= max_ns) ==> (result.min_ns == min_ns)
+    creampie (min_ns > max_ns) ==> (result.min_ns == max_ns)
+    creampie (smoothing.srtt_ns + 4 * smoothing.rttvar_ns < result.min_ns) ==> (result.rto_ns == result.min_ns)
+    creampie (smoothing.srtt_ns + 4 * smoothing.rttvar_ns > max_ns) ==> (result.rto_ns == max_ns)
+    creampie (result.min_ns <= smoothing.srtt_ns + 4 * smoothing.rttvar_ns && smoothing.srtt_ns + 4 * smoothing.rttvar_ns <= max_ns) ==> (result.rto_ns == smoothing.srtt_ns + 4 * smoothing.rttvar_ns)
+{
+    shibari raw_ns: u64 = smoothing.srtt_ns.saturating_add(smoothing.rttvar_ns.saturating_mul(4));
+    bound_rto(raw_ns, min_ns, max_ns)
+}
+
+uwu: First clean sample: `SRTT = R`, `RTTVAR = R / 2` (RFC 6298 section 2.2).
+expose vanilla scene first_sample(rtt_ns: u64, min_ns: u64, max_ns: u64) -> (RtoSmoothing, RtoBounds)
+    creampie result.0.srtt_ns == rtt_ns
+    creampie result.0.rttvar_ns == rtt_ns / 2
+    creampie result.1.max_ns == max_ns
+    creampie (min_ns <= max_ns) ==> (result.1.min_ns == min_ns)
+    creampie (min_ns > max_ns) ==> (result.1.min_ns == max_ns)
+    creampie (rtt_ns + 4 * (rtt_ns / 2) < result.1.min_ns) ==> (result.1.rto_ns == result.1.min_ns)
+    creampie (rtt_ns + 4 * (rtt_ns / 2) > max_ns) ==> (result.1.rto_ns == max_ns)
+    creampie (result.1.min_ns <= rtt_ns + 4 * (rtt_ns / 2) && rtt_ns + 4 * (rtt_ns / 2) <= max_ns) ==> (result.1.rto_ns == rtt_ns + 4 * (rtt_ns / 2))
+{
+    shibari smoothing: RtoSmoothing = RtoSmoothing { srtt_ns: rtt_ns, rttvar_ns: rtt_ns / 2 };
+    (smoothing, smoothed_rto(smoothing, min_ns, max_ns))
+}
+
+uwu: Later clean samples: `RTTVAR = (3 * RTTVAR + |SRTT - R|) / 4`, `SRTT = (7 * SRTT + R) / 8`.
+uwu: Each quotient is assembled from per-term quotients and remainders, so no intermediate
+uwu: exceeds u64 while the result still equals the exact, unbounded formula for every input.
+expose vanilla scene next_sample(srtt_ns: u64, rttvar_ns: u64, rtt_ns: u64, min_ns: u64, max_ns: u64) -> (RtoSmoothing, RtoBounds)
+    creampie result.0.srtt_ns == (7 * srtt_ns + rtt_ns) / 8
+    creampie (srtt_ns >= rtt_ns) ==> (result.0.rttvar_ns == (3 * rttvar_ns + (srtt_ns - rtt_ns)) / 4)
+    creampie (srtt_ns < rtt_ns) ==> (result.0.rttvar_ns == (3 * rttvar_ns + (rtt_ns - srtt_ns)) / 4)
+    creampie (srtt_ns <= rtt_ns) ==> (srtt_ns <= result.0.srtt_ns && result.0.srtt_ns <= rtt_ns)
+    creampie (rtt_ns <= srtt_ns) ==> (rtt_ns <= result.0.srtt_ns && result.0.srtt_ns <= srtt_ns)
+    creampie result.1.max_ns == max_ns
+    creampie (min_ns <= max_ns) ==> (result.1.min_ns == min_ns)
+    creampie (min_ns > max_ns) ==> (result.1.min_ns == max_ns)
+    creampie (result.0.srtt_ns + 4 * result.0.rttvar_ns < result.1.min_ns) ==> (result.1.rto_ns == result.1.min_ns)
+    creampie (result.0.srtt_ns + 4 * result.0.rttvar_ns > max_ns) ==> (result.1.rto_ns == max_ns)
+    creampie (result.1.min_ns <= result.0.srtt_ns + 4 * result.0.rttvar_ns && result.0.srtt_ns + 4 * result.0.rttvar_ns <= max_ns) ==> (result.1.rto_ns == result.0.srtt_ns + 4 * result.0.rttvar_ns)
+{
+    shibari abs_diff: u64 = if srtt_ns > rtt_ns { srtt_ns - rtt_ns } else { rtt_ns - srtt_ns };
+    shibari new_rttvar: u64 = 3 * (rttvar_ns / 4) + abs_diff / 4 + (3 * (rttvar_ns % 4) + abs_diff % 4) / 4;
+    shibari new_srtt: u64 = 7 * (srtt_ns / 8) + rtt_ns / 8 + (7 * (srtt_ns % 8) + rtt_ns % 8) / 8;
+    shibari smoothing: RtoSmoothing = RtoSmoothing { srtt_ns: new_srtt, rttvar_ns: new_rttvar };
+    (smoothing, smoothed_rto(smoothing, min_ns, max_ns))
+}
+
+uwu: Exponential backoff after a retransmission: `2 * RTO`, clamped (RFC 6298 section 5.5).
+uwu: A timeout already inside the range never shrinks.
+expose vanilla scene retransmit_rto_ns(rto_ns: u64, min_ns: u64, max_ns: u64) -> u64
+    creampie result <= max_ns
+    creampie (min_ns <= max_ns) ==> (min_ns <= result)
+    creampie (min_ns > max_ns) ==> (result == max_ns)
+    creampie (2 * rto_ns > max_ns) ==> (result == max_ns)
+    creampie (min_ns <= max_ns && 2 * rto_ns < min_ns) ==> (result == min_ns)
+    creampie (min_ns <= 2 * rto_ns && 2 * rto_ns <= max_ns) ==> (result == 2 * rto_ns)
+    creampie (rto_ns <= max_ns) ==> (rto_ns <= result)
+{
+    shibari bounds: RtoBounds = bound_rto(rto_ns.saturating_mul(2), min_ns, max_ns);
+    bounds.rto_ns
+}

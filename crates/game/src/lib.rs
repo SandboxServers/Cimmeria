@@ -34,7 +34,9 @@
 
 pub mod being;
 pub mod combat;
+mod hentype_prelude;
 pub mod inventory;
 pub mod npc;
 pub mod player;
+mod progression_kernel;
 pub mod world;

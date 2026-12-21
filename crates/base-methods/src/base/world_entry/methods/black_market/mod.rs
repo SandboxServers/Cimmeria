@@ -18,6 +18,9 @@
 //! - [`wire`]    — `onBM*` arguments through the shared codec, durations,
 //!   the time-left bucket, the next minimum bid, and search paging.
 //! - [`validate`] — pure accept/reject rules, each refusal a `BMError`.
+//! - `black_market_kernel` — the verified arithmetic and decision rules that
+//!   `wire` and `validate` delegate to. Generated from the sibling `.ht` file;
+//!   edit that, not the `.rs`.
 //! - [`telemetry`] — the `bm.<transition>` events, refusal rows and the
 //!   `bm_outcome_total` counter.
 //! - [`helpers`] — the clock, `lock_players` and `adjust_player_cash`.
@@ -37,6 +40,7 @@
 use sqlx::PgPool;
 
 pub mod bid;
+mod black_market_kernel;
 pub mod cancel;
 pub mod create;
 pub mod escrow;

@@ -18,12 +18,14 @@
 //!   receive gate the SGW client's `queueAckForPacket` implements.
 //! - [`tick`] — the multi-channel tick punch list ([`TickActions`]).
 //! - [`rto`] — adaptive retransmission-timeout state.
+//! - [`rto_kernel`] — generated, formally verified integer math behind [`rto`].
 
 pub mod rto;
 
 mod ack;
 mod channel_core;
 mod retransmit_cap;
+mod rto_kernel;
 mod rx_order;
 mod state;
 mod tick;

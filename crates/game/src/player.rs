@@ -2,6 +2,8 @@ use serde::{Deserialize, Serialize};
 
 use cimmeria_common::types::AccountId;
 
+use crate::progression_kernel;
+
 /// Maximum character level.
 ///
 /// 50 is a PROJECT FINAL v2 value (ability-trees campaign decision D-AT02),
@@ -10,9 +12,8 @@ pub const MAX_LEVEL: u32 = 50;
 
 /// Cumulative XP thresholds, indexed by the player's CURRENT level: a
 /// level-`L` player advances to `L + 1` once total XP exceeds `LEVEL_XP[L]`.
-/// This is the only XP table in the workspace; every consumer (the base's
-/// `handle_grant_xp`, the world-entry `onMaxExpUpdate`) reads it through
-/// [`max_exp_for_level`] or directly.
+/// Keep this public table in sync with the verified threshold lookup in
+/// `progression_kernel.ht`. A parity test checks every entry.
 ///
 /// - Index 0 is unused (level 0 does not exist).
 /// - Levels 1-20 are the values ported from `python/common/Constants.py:127-139`,
@@ -60,7 +61,7 @@ pub const STARTING_APPLIED_SCIENCE_POINTS: i32 = 1;
 /// `level` (`onMaxExpUpdate`). Clamped to the table, so a level at or above
 /// [`MAX_LEVEL`] gets the display sentinel and level 0 gets 0.
 pub fn max_exp_for_level(level: u32) -> u64 {
-    LEVEL_XP[level.min(MAX_LEVEL) as usize]
+    progression_kernel::level_xp_threshold(level)
 }
 
 /// Advance `level` for a player whose total XP is now `total_xp`, adding
@@ -71,13 +72,16 @@ pub fn max_exp_for_level(level: u32) -> u64 {
 /// service's `handle_grant_xp`. It stops at [`MAX_LEVEL`]: XP past the last
 /// threshold never makes a level 51 or a point past the cap.
 pub fn apply_level_ups(level: &mut u32, training_points: &mut u32, total_xp: u64) -> Vec<u32> {
-    let mut gained = Vec::new();
-    while *level < MAX_LEVEL && total_xp > LEVEL_XP[*level as usize] {
-        *level += 1;
-        *training_points = training_points.saturating_add(TRAINING_POINTS_PER_LEVEL);
-        gained.push(*level);
+    let old_level = *level;
+    let (new_level, new_tp, gained) =
+        progression_kernel::apply_level_ups_summary(old_level, *training_points, total_xp);
+    *level = new_level;
+    *training_points = new_tp;
+    if gained > 0 {
+        ((old_level + 1)..=new_level).collect()
+    } else {
+        Vec::new()
     }
-    gained
 }
 
 /// Persistent player state corresponding to the SGWPlayer entity.
@@ -116,10 +120,10 @@ impl PlayerState {
         }
     }
 
-    /// Award experience points and trigger level-ups as needed.
+    /// Award experience points up to `u64::MAX` and trigger level-ups as needed.
     /// Returns a list of new levels gained (empty if no level-up occurred).
     pub fn grant_xp(&mut self, amount: u64) -> Vec<u32> {
-        self.xp += amount;
+        self.xp = progression_kernel::add_xp(self.xp, amount);
         tracing::debug!(
             player = %self.character_name,
             xp_gained = amount,
@@ -140,10 +144,7 @@ impl PlayerState {
 
     /// XP threshold to reach the next level. Returns `u64::MAX` at max level.
     pub fn xp_for_next_level(&self) -> u64 {
-        if self.level >= MAX_LEVEL {
-            return u64::MAX;
-        }
-        LEVEL_XP[self.level as usize]
+        progression_kernel::xp_for_next_level_val(self.level)
     }
 
     /// Persist player state to the database.
@@ -193,7 +194,7 @@ mod tests {
     }
 
     #[test]
-    fn grant_xp_at_threshold_triggers_level_up() {
+    fn grant_xp_above_threshold_triggers_level_up() {
         let mut p = test_player();
         p.grant_xp(101); // > 100 threshold for level 1
         assert_eq!(p.level, 2);
@@ -205,6 +206,54 @@ mod tests {
         let mut p = test_player();
         p.grant_xp(301); // > 100 (level 2) and > 200 (level 3) and > 300 (level 4)
         assert_eq!(p.level, 4);
+    }
+
+    #[test]
+    fn grant_xp_saturates_from_nonzero_balance_and_awards_each_level_once() {
+        let mut p = test_player();
+        p.xp = 1;
+        assert_eq!(p.grant_xp(u64::MAX), (2..=MAX_LEVEL).collect::<Vec<_>>());
+        assert_eq!(p.xp, u64::MAX);
+        assert_eq!(p.level, MAX_LEVEL);
+        assert_eq!(p.training_points, MAX_LEVEL);
+        assert!(p.grant_xp(1).is_empty());
+        assert_eq!(p.xp, u64::MAX);
+    }
+
+    #[test]
+    fn kernel_thresholds_match_every_level_xp_entry() {
+        for level in 0..=MAX_LEVEL {
+            let threshold = LEVEL_XP[level as usize];
+            assert_eq!(progression_kernel::level_xp_threshold(level), threshold);
+            if level < MAX_LEVEL {
+                assert_eq!(progression_kernel::xp_for_next_level_val(level), threshold);
+                assert_eq!(
+                    progression_kernel::apply_level_ups_summary(level, 0, threshold),
+                    (level, 0, 0),
+                    "level {level} requires strictly more XP than its threshold"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn training_points_saturate_without_losing_levels() {
+        let mut level = 1;
+        let mut points = u32::MAX - 1;
+        assert_eq!(apply_level_ups(&mut level, &mut points, 301), vec![2, 3, 4]);
+        assert_eq!((level, points), (4, u32::MAX));
+    }
+
+    #[test]
+    fn asp_clamps_the_final_balance_after_positive_level_gains() {
+        use progression_kernel::compute_asp_after_level_up as award;
+
+        assert_eq!(award(7, 1, 4, APPLIED_SCIENCE_POINTS_PER_LEVEL), 10);
+        assert_eq!(award(7, 4, 1, 1), 7);
+        assert_eq!(award(i32::MAX - 1, 1, 4, 1), i32::MAX);
+        assert_eq!(award(i32::MIN, i32::MIN, i32::MAX, 1), i32::MAX);
+        assert_eq!(award(i32::MIN, 1, 3, i32::MAX), i32::MAX - 1);
+        assert_eq!(award(i32::MAX, 1, 3, i32::MIN), i32::MIN);
     }
 
     /// Levels 1-20 must still be the Python-ported values, and 21-50 the

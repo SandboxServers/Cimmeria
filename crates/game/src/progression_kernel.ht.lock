@@ -1,0 +1,144 @@
+{
+  "archetypes": {},
+  "characters": {},
+  "lock_version": 2,
+  "plot_armor": {},
+  "scenes": {
+    "add_xp": {
+      "creampie": [
+        "result >= current_xp && result >= amount",
+        "current_xp + amount <= 18446744073709551615 ==> result == current_xp + amount",
+        "current_xp + amount > 18446744073709551615 ==> result == 18446744073709551615"
+      ],
+      "hash": "6351b6423d56fa3cb342f808a23cfac0fabd812878648da9372d17eccface8de",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "current_xp",
+            "type": "u64"
+          },
+          {
+            "mode": "by_value",
+            "name": "amount",
+            "type": "u64"
+          }
+        ],
+        "returns": "u64"
+      }
+    },
+    "apply_level_ups_summary": {
+      "creampie": [
+        "start_level <= 50 ==> result.0 <= 50 && result.0 >= start_level",
+        "start_level >= 50 ==> result.0 == start_level && result.2 == 0 && result.1 == start_tp",
+        "result.2 == result.0 - start_level",
+        "result.1 >= start_tp",
+        "start_tp + result.2 <= 4294967295 ==> result.1 == start_tp + result.2",
+        "start_tp + result.2 > 4294967295 ==> result.1 == 4294967295"
+      ],
+      "hash": "e3499c13092da90b767aeea162ab514e3768fc5eb2389019eb8b01a11109bab8",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "start_level",
+            "type": "u32"
+          },
+          {
+            "mode": "by_value",
+            "name": "start_tp",
+            "type": "u32"
+          },
+          {
+            "mode": "by_value",
+            "name": "total_xp",
+            "type": "u64"
+          }
+        ],
+        "returns": "(u32, u32, u32)"
+      }
+    },
+    "compute_asp_after_level_up": {
+      "creampie": [
+        "per_level >= 0 && asp_before >= 0 ==> result >= asp_before",
+        "level_after <= level_before ==> result == asp_before",
+        "level_after > level_before && result < 2147483647 ==> result >= asp_before + (level_after - level_before) * per_level",
+        "level_after > level_before && result > -2147483648 ==> result <= asp_before + (level_after - level_before) * per_level"
+      ],
+      "hash": "957a4ec3108791987352041e59a00f72d1877a8bd84b7ce5e5b6698a5a7fd0fe",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "asp_before",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "level_before",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "level_after",
+            "type": "i32"
+          },
+          {
+            "mode": "by_value",
+            "name": "per_level",
+            "type": "i32"
+          }
+        ],
+        "returns": "i32"
+      }
+    },
+    "level_xp_threshold": {
+      "creampie": [
+        "result <= 26525000",
+        "level >= 50 ==> result == 26525000",
+        "level == 0 ==> result == 0"
+      ],
+      "hash": "3e40a2644f0009532ac8805f2ef70c91c460361d2755330088f82bf250177577",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "level",
+            "type": "u32"
+          }
+        ],
+        "returns": "u64"
+      }
+    },
+    "xp_for_next_level_val": {
+      "creampie": [
+        "level >= 50 ==> result == 18446744073709551615",
+        "level < 50 ==> result <= 26525000",
+        "level == 0 ==> result == 0"
+      ],
+      "hash": "65961571454cd149e56239495911408409e581e89c3ab06c717eb86cf751f359",
+      "precum": [],
+      "signature": {
+        "flavor": "vanilla",
+        "params": [
+          {
+            "mode": "by_value",
+            "name": "level",
+            "type": "u32"
+          }
+        ],
+        "returns": "u64"
+      }
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

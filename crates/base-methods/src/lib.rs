@@ -27,6 +27,7 @@
 #![warn(unreachable_pub)]
 
 pub mod base;
+mod hentype_prelude;
 
 // The crate-level paths the moved code names, as it did in
 // `cimmeria-services`: the services-side Mercury builders, the ability-tree
