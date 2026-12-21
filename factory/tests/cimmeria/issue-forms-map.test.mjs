@@ -86,6 +86,15 @@ test('field-shape: keys, enums, option sources, patterns and gap rules', () => {
       assert.ok(NEEDS.includes(field.need), `need of ${id}.${field.key}`);
       if (field.optionsFrom !== undefined) {
         assert.ok(OPTION_SOURCES.includes(field.optionsFrom), `optionsFrom of ${id}.${field.key}`);
+        if (field.optionsFrom !== 'systems') {
+          assert.ok(
+            Array.isArray(map.options[field.optionsFrom]) && map.options[field.optionsFrom].length > 0,
+            `options.${field.optionsFrom} missing for ${id}.${field.key}`,
+          );
+        }
+      }
+      if (field.type === 'dropdown') {
+        assert.ok(field.options !== undefined || field.optionsFrom !== undefined, `dropdown ${id}.${field.key} has no options`);
       }
       if (field.pattern !== undefined) {
         assert.doesNotThrow(() => new RegExp(field.pattern), `pattern of ${id}.${field.key}`);
