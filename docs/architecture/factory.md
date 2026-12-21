@@ -35,7 +35,7 @@ The Cimmeria-owned modules in `factory/cimmeria/`:
 
 | Module | What it owns |
 |---|---|
-| `policy.mjs`, `policy.json` | Mode, the 18 rejection codes, command classes, vocabulary, capabilities |
+| `policy.mjs`, `policy.json` | Mode, the 22 rejection codes, command classes, vocabulary, capabilities |
 | `guard.mjs` | The GitHub choke point: every write passes it |
 | `meter.mjs` | The request meter (reads and writes per process) |
 | `pause.mjs` | The pause verdict, read before admission, before the model and before each write |
@@ -303,7 +303,7 @@ These rules hold in every flow:
 
 The approval state is read at the start of the operation and again before the completing PATCH (D-FR32), and the pause variable is read before every write. Physical metering counts one request per page: 100 items per page, at most 50 pages, and an incomplete history is refused (D-FR34).
 
-A rate-limit response (403 or 429 naming the rate limit) during `run` stops the run with `deferred: API budget exhausted` before the model. The stop prints no `rejected` line and adds no code: the rejection codes stay at 18.
+A rate-limit response (403 or 429 naming the rate limit) during `run` stops the run with `deferred: API budget exhausted` before the model. The stop prints no `rejected` line and adds no code: the rejection codes stay at 22.
 
 A run that cannot read the pause before the model fails closed: the stop is `deferred: PAUSED pre-model check failed: <message>`, with `rejected=PAUSED`.
 
@@ -313,7 +313,7 @@ Only `https://api.github.com` is a trusted origin by default (C11). The factory 
 
 ## Rejection codes
 
-The policy module has 18 codes (C4, C4a). A rejection is typed and recorded with its code and reason.
+The policy module has 22 codes (C4, C4a). A rejection is typed and recorded with its code and reason.
 
 | Code | Raised when |
 |---|---|
