@@ -135,6 +135,40 @@ class ClassifyTable(unittest.TestCase):
             with self.subTest(files=files):
                 self.assertTrue(classify_changes.classify(files, CLASSIFY_CAP).factory)
 
+    def test_factory_only_changes_skip_the_rust_jobs(self):
+        # Revert proof (D-CI-T): without FACTORY_ONLY, every case below answers code=true.
+        for files in [
+            ["factory/lib/x.mjs"],
+            ["plugins/cimmeria-factory/agents/triage.md"],
+            ["package.json"],
+            ["package-lock.json"],
+            [".nvmrc"],
+            [".github/workflows/factory-claim.yml"],
+            [".github/workflows/cimmeria-factory.yml"],
+            ["factory/x.mjs", "README.md"],
+            ["factory/x.mjs", ".claude/agents/ops.md"],
+        ]:
+            with self.subTest(files=files):
+                decision = classify_changes.classify(files, CLASSIFY_CAP)
+                self.assertEqual((decision.code, decision.py_only), (False, False))
+                self.assertEqual((decision.factory, decision.contracts), (True, True))
+
+    def test_factory_lookalikes_stay_code(self):
+        # Revert proof (D-CI-T): widening FACTORY_ONLY, for example to all of .github/workflows/,
+        # makes test.yml and the other lookalikes answer code=false, and this test fails.
+        for files in [
+            [".gitattributes"],
+            [".github/workflows/test.yml"],
+            [".github/workflows/pr-container.yml"],
+            ["frontend/package.json"],
+            ["crates/launcher/desktop/frontend/package.json"],
+            ["factory/x.mjs", "crates/server/src/lib.rs"],
+            ["factory/x.mjs", "docs/protocol/x.md"],
+            [".github/workflows/factory-claim.yml/x"],
+        ]:
+            with self.subTest(files=files):
+                self.assertTrue(classify_changes.classify(files, CLASSIFY_CAP).code)
+
     def test_compare_path_uses_the_branch_not_the_ref(self):
         self.assertEqual(
             classify_changes.compare_path("o/r", "refs/heads/main", "abc"),
@@ -197,6 +231,16 @@ class ChangesJobMain(unittest.TestCase):
         self.assertEqual(status, 0)
         self.assertIn("factory=true", outputs.splitlines())
         self.assertIn(".files[] | .filename, (.previous_filename // empty)", calls[0])
+
+    def test_main_reports_factory_only_on_merge_group(self):
+        # Revert proof (D-CI-T): without FACTORY_ONLY the merge group answers code=true here.
+        run, _ = fake_gh("factory/lib/x.mjs\npackage.json\n")
+        env = {"EVENT": "merge_group", "REPO": "o/r", "BASE_REF": "refs/heads/main", "HEAD": "h2"}
+        status, outputs, _ = run_main(env, run)
+        self.assertEqual(status, 0)
+        self.assertIn("code=false", outputs.splitlines())
+        self.assertIn("factory=true", outputs.splitlines())
+        self.assertIn("contracts=true", outputs.splitlines())
 
     def test_registry_only_pull_request_writes_py_only(self):
         # Revert proof: the pre-CI-02 classifier (registry in ALWAYS_CODE, no PY_ONLY) answers code=true here.
