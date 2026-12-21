@@ -189,20 +189,20 @@ The first attempt, run 50673836103, failed in `admission / admit` because the Ap
 | W3-09 | 3 | Triage stage variables in both run steps, plugin effort (D-FW44) | packet-coder | Done (#2371) | - |
 | W3-06 | 3 | `factory.md`, activation matrix, owner steps and the R2 UAT script (rescoped for D-FW38 to D-FW45) | documentation-writer | Done (#2371) | - |
 | R2-UAT | - | R2 paid shadow UAT (owner steps) | orchestrator, ops, packet-reviewer | Done (every case passed, 2026-12-21) | - |
-| W4-01 | 4A | Result-envelope refusal and the `--result` pin (D-FW50, D-FW51) | packet-coder | Ready | - |
-| W4-02 | 4A | Truncated reads throw (D-FW53) | packet-coder | Ready | - |
-| W4-03 | 4A | Title in the approval hash (D-FW54) | packet-coder | Ready | - |
-| W4-05 | 4A | Approver-only triage context (D-FW52) | packet-coder | Ready | - |
-| W4-04 | 4A | Write collaborators are approvers (D-FW55) | packet-coder | BlockedDependency | W4-03 merged on fw-r3 |
-| W4-06 | 4B | Claim posted by `factory-claim.yml` (D-FW47) | packet-coder | BlockedDependency | group 4A merged and reviewed |
-| W4-08 | 4B | Label hold (D-FW49) | packet-coder | BlockedDependency | group 4A merged and reviewed |
-| W4-09 | 4B | App token permission pin (D-FW57) | packet-coder | BlockedDependency | group 4A merged and reviewed |
-| W4-07 | 4B | Dispatcher `claim` and `inference-triage` jobs (D-FW47) | packet-coder | BlockedDependency | W4-06 merged on fw-r3 |
-| W4-10 | 4C | `/factory` parsing and notice texts (D-FW46) | packet-coder | BlockedDependency | group 4B merged and reviewed |
-| W4-11 | 4C | Allowlisted command client (D-FW46) | packet-coder | BlockedDependency | group 4B merged and reviewed |
-| W4-12 | 4C | `command-run.mjs` (D-FW46) | packet-coder | BlockedDependency | W4-10, W4-11 merged on fw-r3 |
-| W4-13 | 4C | `factory-command.yml` and its wiring test (D-FW46, D-FW56) | packet-coder | BlockedDependency | W4-12 merged on fw-r3 |
-| W4-14 | 4C | R3 docs: `factory.md`, activation matrix, owner steps | documentation-writer | BlockedDependency | W4-13 merged on fw-r3 |
+| W4-01 | 4A | Result-envelope refusal and the `--result` pin (D-FW50, D-FW51) | packet-coder | Merged on fw-r3 (reviewed) | - |
+| W4-02 | 4A | Truncated reads throw (D-FW53) | packet-coder | Merged on fw-r3 (reviewed) | - |
+| W4-03 | 4A | Title in the approval hash (D-FW54) | packet-coder | Merged on fw-r3 (reviewed) | - |
+| W4-05 | 4A | Approver-only triage context (D-FW52) | packet-coder | Merged on fw-r3 (reviewed) | - |
+| W4-04 | 4A | Write collaborators are approvers (D-FW55) | packet-coder | Merged on fw-r3 (reviewed) | W4-03 merged on fw-r3 |
+| W4-06 | 4B | Claim posted by `factory-claim.yml` (D-FW47) | packet-coder | Merged on fw-r3 (reviewed) | group 4A merged and reviewed |
+| W4-08 | 4B | Label hold (D-FW49) | packet-coder | Merged on fw-r3 (reviewed) | group 4A merged and reviewed |
+| W4-09 | 4B | App token permission pin (D-FW57) | packet-coder | Merged on fw-r3 (reviewed) | group 4A merged and reviewed |
+| W4-07 | 4B | Dispatcher `claim` and `inference-triage` jobs (D-FW47) | packet-coder | Merged on fw-r3 (reviewed) | W4-06 merged on fw-r3 |
+| W4-10 | 4C | `/factory` parsing and notice texts (D-FW46) | packet-coder | Merged on fw-r3 (reviewed) | group 4B merged and reviewed |
+| W4-11 | 4C | Allowlisted command client (D-FW46) | packet-coder | Merged on fw-r3 (reviewed) | group 4B merged and reviewed |
+| W4-12 | 4C | `command-run.mjs` (D-FW46) | packet-coder | Merged on fw-r3 (reviewed) | W4-10, W4-11 merged on fw-r3 |
+| W4-13 | 4C | `factory-command.yml` and its wiring test (D-FW46, D-FW56) | packet-coder | Merged on fw-r3 (reviewed) | W4-12 merged on fw-r3 |
+| W4-14 | 4C | R3 docs: `factory.md`, activation matrix, owner steps | documentation-writer | Merged on fw-r3 (reviewed) | W4-13 merged on fw-r3 |
 | R3-UAT | - | R3 live triage UAT ([r3-uat.md](worknotes/r3-uat.md)) | orchestrator, ops, packet-reviewer | BlockedDecision | the wave 4 PR merged; the owner's go-ahead for `FACTORY_MODE=triage` |
 
 Wave 1 has 8 packets (FW-01..FW-06 and FW-13 run in parallel; FW-07 runs after them on the integrated tip). FW-13 was split out of FW-07 on 2026-12-20, when the owner answers added rows, to keep each docs packet near 40k tokens. Wave 2 has 9: FW-08..FW-11 (integrated on fw-w2), then the four SC packets (SC-01a and SC-02b in parallel, then SC-01b, then SC-02a; merge order SC-01a, SC-01b, SC-02a, SC-02b), all in one PR from fw-w2, then the UAT FW-12 after that PR merges (D-SC6). FW-AK1 shipped alone after the first R1.5 run.

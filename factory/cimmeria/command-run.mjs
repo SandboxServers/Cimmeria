@@ -49,6 +49,12 @@ export async function runCommand(env = process.env, { clients, log = console.log
     return { action: 'unknown', exit: 0 };
   }
   const value = cmd.verb === 'pause' ? '1' : '0';
+  // A refused or missing variable write still gets a visible reply, so the commenter is not left in silence.
+  const failed = async (e) => {
+    say(`factory command: FACTORY_PAUSED not changed: ${e.message}`);
+    await reply('manual', { value });
+    return { action: 'manual', exit: 1 };
+  };
   if (!live) {
     say(`factory command (shadow, dry run): would set FACTORY_PAUSED=${value} and post notices; variables token ${clients.vars ? 'present' : 'absent'}`);
     return { action: 'dry-run', exit: 0 };
@@ -58,15 +64,29 @@ export async function runCommand(env = process.env, { clients, log = console.log
     await reply('manual', { value });
     return { action: 'manual', exit: 1 };
   }
-  const current = await gh.req('GET', PAUSED_PATH);
+  let current;
+  try {
+    current = await gh.req('GET', PAUSED_PATH);
+  } catch (e) {
+    return failed(e);
+  }
   if (String(current?.value) === value) {
     await reply('already', { value });
     say(`factory command: FACTORY_PAUSED is already ${value}`);
     return { action: 'already', exit: 0 };
   }
-  await gh.req('PATCH', PAUSED_PATH, { name: 'FACTORY_PAUSED', value });
+  try {
+    await gh.req('PATCH', PAUSED_PATH, { name: 'FACTORY_PAUSED', value });
+  } catch (e) {
+    return failed(e);
+  }
 
-  const list = (await gh.req('GET', `/repos/{repo}/issues?state=open&labels=${encodeURIComponent(policy.optInLabel)}&per_page=100`)) ?? [];
+  let list = [];
+  try {
+    list = (await gh.req('GET', `/repos/{repo}/issues?state=open&labels=${encodeURIComponent(policy.optInLabel)}&per_page=100`)) ?? [];
+  } catch (e) {
+    say(`factory command: cannot list opt-in issues: ${e.message}`);
+  }
   let notices = 0;
   for (const i of list.filter((x) => !x.pull_request && x.number !== number).slice(0, 30)) {
     try {

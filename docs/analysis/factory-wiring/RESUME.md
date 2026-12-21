@@ -3,16 +3,13 @@
 > **Type:** Reference · **Audience:** The orchestrator resuming this campaign, the owner · **Updated:** 2026-12-21
 > **Companions:** [ledger](README.md), [wave 4 packets](packets-r3.md) and [group 4C](packets-r3-commands.md), [R3 UAT](worknotes/r3-uat.md), [owner steps](worknotes/owner-steps.md), [R2 UAT](worknotes/r2-uat.md)
 
-**State (2026-12-21):** waves 1 to 3 merged (#2358, #2359, #2371); R2 (paid shadow) passed. Live settings, owner-set: `FACTORY_MODE=shadow`, `FACTORY_MODEL=claude`, `FACTORY_PAUSED=0`. The effort fix ships separately (branch `factory-wiring/effort-default-fix`). Wave 4 (R3, live triage writes, W4-01 to W4-14) is planned and ships dark: no write happens until the owner sets `FACTORY_MODE=triage` (D-FW48). D-SC2 is decided as option A (the `/factory pause` and `/factory resume` commands, D-FW46).
+**State (2026-12-21):** waves 1 to 3 merged (#2358, #2359, #2371); R2 (paid shadow) passed. Live settings, owner-set: `FACTORY_MODE=shadow`, `FACTORY_MODEL=claude`, `FACTORY_PAUSED=0`. The effort fix ships separately (branch `factory-wiring/effort-default-fix`). Wave 4 (R3, live triage writes, W4-01 to W4-14) is merged on fw-r3 in groups 4A, 4B and 4C and ships dark: no write happens until the owner sets `FACTORY_MODE=triage` (D-FW48). D-SC2 is decided as option A (the `/factory pause` and `/factory resume` commands, D-FW46).
 
 **Next, in order:**
 
-1. `ops` commits the planning docs to `fw-r3` (integration branch, base `4d85809ff`).
-2. Group 4A: worktrees for W4-01, W4-02, W4-03 and W4-05, all cut from the `fw-r3` tip; packet loops; `merge-noff` into `fw-r3` in the order W4-01, W4-02, W4-03, W4-05. Then W4-04 (it needs W4-03).
-3. After the effort fix merges: `ops` merges `origin/main` into `fw-r3`.
-4. Group 4B (W4-06, W4-07, W4-08, W4-09), then group 4C (W4-10 to W4-13, in [packets-r3-commands.md](packets-r3-commands.md)), then W4-14 (docs), each group cut from the `fw-r3` tip after the previous one merges. The merge order is in [packets-r3.md](packets-r3.md).
-5. Wave review on `fw-r3`; one PR; retire with `rm-worktree.ps1 --merged-into <PR>`.
-6. After merge: the owner runs [r3-uat.md](worknotes/r3-uat.md) § 2 and the shadow cases, then gives or withholds the R3 go-ahead.
+1. Groups 4A, 4B and 4C are merged on fw-r3 (merge order in [packets-r3.md](packets-r3.md)); the wave 4C review fixes are open. After the effort fix merges: `ops` merges `origin/main` into `fw-r3`.
+2. Wave review on `fw-r3`; one PR; retire with `rm-worktree.ps1 --merged-into <PR>`.
+3. After merge: the owner runs [r3-uat.md](worknotes/r3-uat.md) § 2 and the shadow cases, then gives or withholds the R3 go-ahead.
 
 **Open owner decisions (BlockedDecision):**
 
