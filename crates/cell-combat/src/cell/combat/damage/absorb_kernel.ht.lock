@@ -1,5 +1,9 @@
 {
-  "acts": {
+  "archetypes": {},
+  "characters": {},
+  "lock_version": 2,
+  "plot_armor": {},
+  "scenes": {
     "drain_step": {
       "creampie": [
         "result.0 >= 0 && result.1 >= 0",
@@ -67,10 +71,6 @@
       }
     }
   },
-  "archetypes": {},
-  "characters": {},
-  "lock_version": 1,
-  "plot_armor": {},
   "target_pointer_bits": null,
   "type_aliases": {}
 }

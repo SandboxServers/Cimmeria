@@ -1,5 +1,28 @@
 {
-  "acts": {
+  "archetypes": {},
+  "characters": {
+    "StatBounds": {
+      "fields": [
+        {
+          "name": "min",
+          "type": "i32"
+        },
+        {
+          "name": "cur",
+          "type": "i32"
+        },
+        {
+          "name": "max",
+          "type": "i32"
+        }
+      ],
+      "hash": "0342480478d81312ad238fa2d1f958dd500ccd4023d366ffe3960ae60183e4d7",
+      "invariant": "min <= cur && cur <= max"
+    }
+  },
+  "lock_version": 2,
+  "plot_armor": {},
+  "scenes": {
     "change_stat": {
       "creampie": [
         "s.min == old(s.min) && s.max == old(s.max)",
@@ -168,29 +191,6 @@
       }
     }
   },
-  "archetypes": {},
-  "characters": {
-    "StatBounds": {
-      "fields": [
-        {
-          "name": "min",
-          "type": "i32"
-        },
-        {
-          "name": "cur",
-          "type": "i32"
-        },
-        {
-          "name": "max",
-          "type": "i32"
-        }
-      ],
-      "hash": "0342480478d81312ad238fa2d1f958dd500ccd4023d366ffe3960ae60183e4d7",
-      "invariant": "min <= cur && cur <= max"
-    }
-  },
-  "lock_version": 1,
-  "plot_armor": {},
   "target_pointer_bits": null,
   "type_aliases": {}
 }

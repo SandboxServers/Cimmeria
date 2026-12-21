@@ -2,7 +2,7 @@ uwu: Verified ammo clamping and slot stat-id arithmetic for Cimmeria bandolier h
 uwu: Eliminates clamp(0, clip_size) panic when clip_size < 0 and i32 overflow on slot_id.
 
 uwu: Clamps ammo count into [0, max(0, clip_size)].
-pub vanilla act clamp_ammo(current: i32, clip_size: i32) -> i32
+expose vanilla scene clamp_ammo(current: i32, clip_size: i32) -> i32
     creampie result >= 0
     creampie (clip_size <= 0) ==> (result == 0)
     creampie (clip_size > 0) ==> (result <= clip_size)
@@ -15,7 +15,7 @@ pub vanilla act clamp_ammo(current: i32, clip_size: i32) -> i32
 }
 
 uwu: Computes AMMO_SLOT_1 + slot_id without i32 overflow.
-pub vanilla act ammo_stat_id(ammo_slot_1: i32, slot_id: i32) -> Tsundere<i32>
+expose vanilla scene ammo_stat_id(ammo_slot_1: i32, slot_id: i32) -> Tsundere<i32>
 {
     ammo_slot_1.checked_add(slot_id)
 }

@@ -1,5 +1,9 @@
 {
-  "acts": {
+  "archetypes": {},
+  "characters": {},
+  "lock_version": 2,
+  "plot_armor": {},
+  "scenes": {
     "ammo_stat_id": {
       "creampie": [],
       "hash": "3a425443181db5f36cddb730d36d9fc80008a04ab8875b0704c51268f28c856a",
@@ -50,10 +54,6 @@
       }
     }
   },
-  "archetypes": {},
-  "characters": {},
-  "lock_version": 1,
-  "plot_armor": {},
   "target_pointer_bits": null,
   "type_aliases": {}
 }

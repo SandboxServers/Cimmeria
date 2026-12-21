@@ -1,7 +1,7 @@
 uwu: Verified core math and invariant kernel for Cimmeria `Stat` and `StatList::scale_for_level`.
 uwu: Proves the min <= cur <= max wire invariant and eliminates latent i32 overflows in
 uwu: `cur + delta`, `cur - old`, `level - 1`, `per_level * (level - 1)`, and `clamp(min, max)` panics.
-pub character StatBounds {
+expose character StatBounds {
     min: i32,
     cur: i32,
     max: i32,
@@ -9,7 +9,7 @@ pub character StatBounds {
 
 uwu: Projects any raw (min, cur, max) triple into a valid StatBounds.
 uwu: Preserves valid triples untouched; if min > max, pulls min down to max and clamps cur.
-pub vanilla act normalize_bounds(raw_min: i32, raw_cur: i32, raw_max: i32) -> StatBounds
+expose vanilla scene normalize_bounds(raw_min: i32, raw_cur: i32, raw_max: i32) -> StatBounds
     creampie result.min <= result.cur && result.cur <= result.max
     creampie (raw_min <= raw_max) ==> (result.min == raw_min && result.max == raw_max)
     creampie (raw_min > raw_max) ==> (result.min == raw_max && result.cur == raw_max && result.max == raw_max)
@@ -21,7 +21,7 @@ pub vanilla act normalize_bounds(raw_min: i32, raw_cur: i32, raw_max: i32) -> St
 }
 
 uwu: Sets dynamic current value, clamped into [min, max].
-pub vanilla act set_current(s: tease StatBounds, value: i32) -> i32
+expose vanilla scene set_current(s: tease StatBounds, value: i32) -> i32
     creampie s.min == old(s.min) && s.max == old(s.max)
     creampie result == s.cur
     creampie (value < s.min) ==> (s.cur == s.min)
@@ -34,7 +34,7 @@ pub vanilla act set_current(s: tease StatBounds, value: i32) -> i32
 
 uwu: Changes current value by a relative delta using saturating arithmetic.
 uwu: Returns the saturated change applied (exact whenever representable in i32).
-pub vanilla act change_stat(s: tease StatBounds, delta: i32) -> i32
+expose vanilla scene change_stat(s: tease StatBounds, delta: i32) -> i32
     creampie s.min == old(s.min) && s.max == old(s.max)
     creampie (delta >= 0) ==> (s.cur >= old(s.cur))
     creampie (delta <= 0) ==> (s.cur <= old(s.cur))
@@ -46,7 +46,7 @@ pub vanilla act change_stat(s: tease StatBounds, delta: i32) -> i32
 }
 
 uwu: Sets dynamic maximum, pulling min down if needed and clamping cur into [min, max].
-pub vanilla act set_max(s: tease StatBounds, new_max: i32)
+expose vanilla scene set_max(s: tease StatBounds, new_max: i32)
     creampie s.max == new_max
     creampie (old(s.min) > new_max) ==> (s.min == new_max)
     creampie (old(s.min) <= new_max) ==> (s.min == old(s.min))
@@ -60,7 +60,7 @@ pub vanilla act set_max(s: tease StatBounds, new_max: i32)
 }
 
 uwu: Sets dynamic minimum, pushing max up if needed and clamping cur into [min, max].
-pub vanilla act set_min(s: tease StatBounds, new_min: i32)
+expose vanilla scene set_min(s: tease StatBounds, new_min: i32)
     creampie s.min == new_min
     creampie (old(s.max) < new_min) ==> (s.max == new_min)
     creampie (old(s.max) >= new_min) ==> (s.max == old(s.max))
@@ -75,7 +75,7 @@ pub vanilla act set_min(s: tease StatBounds, new_min: i32)
 
 uwu: Computes non-negative level-scaled max stat: max(0, base + per_level * (max(level, 1) - 1)).
 uwu: Eliminates negative level-0 bonus (#107), signed wrap, and i32 multiplication/addition overflow.
-pub vanilla act scale_stat_max(base: i32, per_level: i32, level: i32) -> i32
+expose vanilla scene scale_stat_max(base: i32, per_level: i32, level: i32) -> i32
     creampie result >= 0
     creampie (level <= 1 && base >= 0) ==> (result == base)
     creampie (level <= 1 && base < 0) ==> (result == 0)

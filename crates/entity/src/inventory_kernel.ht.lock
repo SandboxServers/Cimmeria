@@ -1,5 +1,15 @@
 {
-  "acts": {
+  "archetypes": {},
+  "characters": {},
+  "lock_version": 2,
+  "plot_armor": {
+    "PlotArmor_u32_6a5998d4": {
+      "base": "u32",
+      "hash": "00948073b649c3be7ac0e1c8dff1f7e8e953c5fd478ca09c0a1b18822606ef68",
+      "predicate": "value > 0"
+    }
+  },
+  "scenes": {
     "clamp_bag_slots": {
       "creampie": [
         "result >= 0",
@@ -85,16 +95,6 @@
         ],
         "returns": "(u32, u32)"
       }
-    }
-  },
-  "archetypes": {},
-  "characters": {},
-  "lock_version": 1,
-  "plot_armor": {
-    "PlotArmor_u32_6a5998d4": {
-      "base": "u32",
-      "hash": "00948073b649c3be7ac0e1c8dff1f7e8e953c5fd478ca09c0a1b18822606ef68",
-      "predicate": "value > 0"
     }
   },
   "target_pointer_bits": null,
