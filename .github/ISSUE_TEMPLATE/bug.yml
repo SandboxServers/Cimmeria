@@ -1,0 +1,164 @@
+name: "Bug report"
+description: "Something in Cimmeria does not work as it should."
+title: "[Bug] "
+type: Bug
+labels: ["kind:bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This body is read as data, and the factory checks its headings. Keep each heading as it is. Leave optional sections blank when they do not apply.
+  - type: textarea
+    id: description
+    attributes:
+      label: "What happened"
+      description: "What you saw, in a few sentences."
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: "Steps to reproduce"
+      description: "The steps that make the problem happen, in order."
+    validations:
+      required: false
+  - type: dropdown
+    id: where
+    attributes:
+      label: "Where did it happen"
+      description: "The server or site where you saw it."
+      options:
+        - "Community server"
+        - "My own server"
+        - "Launcher"
+        - "Website or docs"
+        - "Not sure"
+    validations:
+      required: false
+  - type: input
+    id: build
+    attributes:
+      label: "Version or build"
+      description: "The version or build you ran, if you know it."
+    validations:
+      required: false
+  - type: markdown
+    attributes:
+      value: |
+        **For maintainers (optional).** Maintainers fill in the fields below when they triage a report. Reporters can leave them blank.
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: "Expected behaviour"
+      description: "What should have happened instead."
+    validations:
+      required: false
+  - type: dropdown
+    id: systems
+    attributes:
+      label: "Game systems impacted"
+      description: "The game systems the bug touches."
+      multiple: true
+      options:
+        - "Combat and abilities"
+        - "Items and inventory"
+        - "Missions and dialogs"
+        - "NPC AI and spawns"
+        - "Movement and teleport"
+        - "AoI and witnesses"
+        - "Social (guild, mail, chat, trade)"
+        - "Minigames"
+        - "Login, network and security"
+        - "Database and seeds"
+        - "Engine and protocol"
+        - "Client reverse engineering"
+        - "Launcher"
+        - "Lab tooling"
+        - "Factory, CI and tooling"
+        - "Docs only"
+        - "Other or not sure"
+    validations:
+      required: false
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "Evidence and sources"
+      description: "Logs, captures or code paths that show the problem."
+    validations:
+      required: false
+  - type: dropdown
+    id: client
+    attributes:
+      label: "Client impact"
+      description: "Whether the fix needs a client patch."
+      options:
+        - "Free (server-side only)"
+        - "Needs a client patch"
+        - "Not sure"
+    validations:
+      required: false
+  - type: checkboxes
+    id: escalation
+    attributes:
+      label: "Escalation triggers"
+      description: "Tick each trigger the fix touches."
+      options:
+        - label: "New opcode or wire message"
+        - label: "Wire crypto change"
+        - label: "Client UI or client patch"
+        - label: "Database migration under db/scripts"
+        - label: "Touches a path the maintainer protects (list not final)"
+    validations:
+      required: false
+  - type: input
+    id: decision
+    attributes:
+      label: "Approving decision"
+      description: "Number of the approved decision issue, when one is needed."
+    validations:
+      required: false
+  - type: dropdown
+    id: lab
+    attributes:
+      label: "Lab usage"
+      description: "Whether the lab checks the fix."
+      options:
+        - "none"
+        - "lab-verify"
+        - "lab-UAT"
+      default: 0
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Acceptance criteria"
+      description: "How to tell the bug is fixed."
+    validations:
+      required: false
+  - type: textarea
+    id: non-goals
+    attributes:
+      label: "Non-goals"
+      description: "What the fix does not cover."
+    validations:
+      required: false
+  - type: textarea
+    id: questions
+    attributes:
+      label: "Open questions"
+      description: "Anything still unclear. Leave blank when nothing is open."
+    validations:
+      required: false
+  - type: checkboxes
+    id: exit
+    attributes:
+      label: "Exit criteria"
+      description: "The checks the fix must pass."
+      options:
+        - label: "A guard test fails when the fix is reverted"
+        - label: "The doc-update-map rows touched are listed in the PR"
+        - label: "An independent review returned ship"
+        - label: "CI is green and the PR merged through the merge queue"
+    validations:
+      required: false

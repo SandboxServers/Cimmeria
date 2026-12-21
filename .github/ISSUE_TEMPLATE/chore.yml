@@ -1,0 +1,146 @@
+name: "Chore"
+description: "Upkeep or tooling work with no change to the game."
+title: "[Chore] "
+labels: ["kind:chore"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This body is read as data, and the factory checks its headings. Keep each heading as it is. Leave optional sections blank when they do not apply.
+  - type: input
+    id: chore
+    attributes:
+      label: "Chore"
+      description: "A short name for the upkeep task."
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: "Description"
+      description: "What needs doing and why."
+    validations:
+      required: true
+  - type: dropdown
+    id: systems
+    attributes:
+      label: "Game systems impacted"
+      description: "The game systems the task touches."
+      multiple: true
+      options:
+        - "Combat and abilities"
+        - "Items and inventory"
+        - "Missions and dialogs"
+        - "NPC AI and spawns"
+        - "Movement and teleport"
+        - "AoI and witnesses"
+        - "Social (guild, mail, chat, trade)"
+        - "Minigames"
+        - "Login, network and security"
+        - "Database and seeds"
+        - "Engine and protocol"
+        - "Client reverse engineering"
+        - "Launcher"
+        - "Lab tooling"
+        - "Factory, CI and tooling"
+        - "Docs only"
+        - "Other or not sure"
+    validations:
+      required: false
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "Evidence and sources"
+      description: "Where the task comes from: docs, reports or code paths."
+    validations:
+      required: true
+  - type: textarea
+    id: files
+    attributes:
+      label: "Files touched (hint)"
+      description: "Files the task expects to change. A hint, not a limit."
+    validations:
+      required: false
+  - type: dropdown
+    id: client
+    attributes:
+      label: "Client impact"
+      description: "Whether the task needs a client patch."
+      options:
+        - "Free (server-side only)"
+        - "Needs a client patch"
+        - "Not sure"
+    validations:
+      required: false
+  - type: checkboxes
+    id: escalation
+    attributes:
+      label: "Escalation triggers"
+      description: "Tick each trigger the task touches."
+      options:
+        - label: "New opcode or wire message"
+        - label: "Wire crypto change"
+        - label: "Client UI or client patch"
+        - label: "Database migration under db/scripts"
+        - label: "Touches a path the maintainer protects (list not final)"
+    validations:
+      required: false
+  - type: input
+    id: decision
+    attributes:
+      label: "Approving decision"
+      description: "Number of the approved decision issue, when one is needed."
+    validations:
+      required: false
+  - type: dropdown
+    id: lab
+    attributes:
+      label: "Lab usage"
+      description: "Whether the lab checks the change."
+      options:
+        - "none"
+        - "lab-verify"
+        - "lab-UAT"
+      default: 0
+    validations:
+      required: false
+  - type: textarea
+    id: behaviour
+    attributes:
+      label: "Expected behaviour"
+      description: "What the tool or the docs do after the change."
+    validations:
+      required: false
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Acceptance criteria"
+      description: "How to tell the task is done."
+    validations:
+      required: true
+  - type: textarea
+    id: non-goals
+    attributes:
+      label: "Non-goals"
+      description: "What the task does not cover."
+    validations:
+      required: false
+  - type: textarea
+    id: questions
+    attributes:
+      label: "Open questions"
+      description: "Anything still unclear. Leave blank when nothing is open."
+    validations:
+      required: false
+  - type: checkboxes
+    id: exit
+    attributes:
+      label: "Exit criteria"
+      description: "The checks the change must pass."
+      options:
+        - label: "A guard test fails when the fix is reverted"
+        - label: "The doc-update-map rows touched are listed in the PR"
+        - label: "An independent review returned ship"
+        - label: "CI is green and the PR merged through the merge queue"
+    validations:
+      required: false
