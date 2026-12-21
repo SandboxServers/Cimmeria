@@ -36,7 +36,7 @@ Extra rules for this wave:
 - **The reference scan** (`factory/cimmeria/reference-scan.mjs`, run by the suite) refuses three things:
   - The text `client(` in any file under `factory/` (tests too) other than `factory/commands/shared.mjs` and `factory/lib/github.mjs`, unless that file has a row in `factory/cimmeria/reference-allowlist.json` with the exact count. The match is case-sensitive, so `commandClient(` does not count.
   - The word `authorization` (any case) outside `factory/lib/github.mjs` and tests.
-  - A path matching `tools/factory`, `.github/factory` or `factory-checks`.
+  - The three upstream-donor path names that [packets.md](packets.md) lists in its reference-scan rule (a `tools` or `.github` folder named `factory`, or the name `factory` followed by `-checks`).
 - **Donor files.** `factory/lib/github.mjs` and `factory/commands/run.mjs` are donor files. After editing one, record the local change with the command your packet gives, then run `node factory/upstream/sync.mjs check`.
 
 ## Wave 4 contract

@@ -65,9 +65,9 @@ export function client(opts = {}) {
       const sep = path.includes('?') ? '&' : '?';
       const batch = await req('GET', `${path}${sep}per_page=100&page=${page}`);
       out.push(...batch);
-      if (batch.length < 100) break;
+      if (batch.length < 100) return out;
     }
-    return out;
+    throw new Error(`GET ${path}: more than 4900 items; refusing a truncated read`);
   }
   /** Raw upload to a release's upload_url: disabled (C11); it throws before any fetch. */
   async function upload(uploadUrl, name, bytes, contentType) {
@@ -101,10 +101,10 @@ export async function readThreads(gh, pr, bot = factoryBotLogin()) {
     const conn = data.repository?.pullRequest?.reviewThreads;
     if (!conn) throw new Error(`no review threads for PR #${pr}`);
     out.push(...conn.nodes.map((n) => normalizeThread(n, bot)));
-    if (!conn.pageInfo?.hasNextPage) break;
+    if (!conn.pageInfo?.hasNextPage) return out;
     after = conn.pageInfo.endCursor;
   }
-  return out;
+  throw new Error(`PR #${pr}: more than 50 pages of review threads; refusing a truncated read`);
 }
 
 /** Chronological texts of an issue or PR thread: body, then comments, then review bodies. */

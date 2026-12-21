@@ -188,7 +188,7 @@
         "L6"
       ],
       "localWhy": {
-        "L6": "exact API origin before credentials (FR-32)"
+        "L6": "exact API origin before credentials (FR-32); a paged or thread read past its page cap throws instead of returning a cut list (D-FW53)"
       }
     },
     "factory/lib/prompts.mjs": {
@@ -229,7 +229,7 @@
     },
     "factory/lib/github.mjs": {
       "source": "36e38d34a33865b3be4a4dce21678f025da02f7835f348ad2b4b0063089aea90",
-      "dest": "299c5118978c112dbc4bd589023549c0a39dbf45a10372c318ab6b573afdd7a6",
+      "dest": "a276cd561dcf862cf3ef284e3eee1738881ccd3199c16c4479e2e8b96d8cbe01",
       "base": "356639b0ded99fac6a9239f39c8e731ae9031a0ef0cfb76987c9e9e3aa33c6c1"
     },
     "factory/lib/prompts.mjs": {
