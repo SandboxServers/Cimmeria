@@ -1040,3 +1040,7 @@ The three refusal texts, exactly (`v` is the value, `key` the variable name):
 - **Checks:** `npx markdownlint-cli2 --no-globs docs/architecture/factory.md docs/analysis/factory-replacement/worknotes/activation-matrix.md docs/analysis/factory-wiring/worknotes/owner-steps.md docs/analysis/factory-wiring/worknotes/r2-uat.md`; 0 bare LF in all four; `(Get-Content docs/architecture/factory.md).Count` below 500; `python tools/docs-gen/regen.py --check --skip-crate-graph`; `python -m unittest discover -s tools/agent-skills -p "test_ledgers.py"`.
 - **Docs owed:** the doc-update map row for the factory architecture doc; name it in the commit body.
 - **Commit:** `docs(factory): token pass, run limits, stage models, triage plugin and the R2 UAT script (W3-06)`.
+
+## Wave 4
+
+Wave 4 (stage R3, live triage writes, W4-01 to W4-14) is in [packets-r3.md](packets-r3.md) and [packets-r3-commands.md](packets-r3-commands.md), because this file is past the size cap. Its dispatch rules restate the [rules every packet carries](#rules-every-packet-carries).

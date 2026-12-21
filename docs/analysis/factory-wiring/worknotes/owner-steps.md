@@ -1,7 +1,7 @@
 # factory-wiring: owner steps
 
-> **Type:** How-to · **Audience:** The owner, the orchestrator · **Updated:** 2026-12-20
-> **Companions:** [ledger](../README.md), [packets](../packets.md)
+> **Type:** How-to · **Audience:** The owner, the orchestrator · **Updated:** 2026-12-21
+> **Companions:** [ledger](../README.md), [packets](../packets.md), [wave 4 packets](../packets-r3.md) and [group 4C](../packets-r3-commands.md), [R3 UAT](r3-uat.md)
 
 Packets never change a GitHub setting, variable, label, secret or Environment. The owner does these steps. The orchestrator asks for each one when its packet is next.
 
@@ -34,6 +34,19 @@ RA-1 to RA-5, the branch limit and write-access use are answered ([owner answers
 - Optional: set `FACTORY_MODEL_TRIAGE` or `FACTORY_EFFORT_TRIAGE` to override the triage default (Haiku at high effort, D-FW43). Leave them unset to use the default (D-FW41).
 - Give the go-ahead for the R2 UAT; then set `FACTORY_PAUSED=1`, `FACTORY_MODEL=claude`, `FACTORY_PAUSED=0`, in that order, waiting for runs to finish between flips.
 - Optional: add a `FACTORY_APP_CLIENT_ID` variable, so the token action can move from the deprecated `app-id` input to `client-id`. That needs a follow-up packet.
+
+## Before R3 (live triage writes)
+
+R2 is done (every case passed on 2026-12-21). The state stays `FACTORY_MODE=shadow`, `FACTORY_MODEL=claude`, `FACTORY_PAUSED=0` until the owner's R3 go-ahead (D-FW48).
+
+- Nothing is needed before the wave 4 PR merges. Merging it turns nothing on.
+- Optional, before the shadow command case (C2 in [r3-uat.md](r3-uat.md)): grant the App "Variables: read and write" (D-FW56). Without it, `/factory pause` and `/factory resume` reply that an owner sets `FACTORY_PAUSED` by hand.
+- Veto any of the wave 4 owner items before the go-ahead. They are listed in the [ledger](../README.md#decisions) under D-FW46 to D-FW58: write collaborators can approve and pause, the title edit needs re-approval, approver-only context, the refusal of any permission denial, and the items carried to R4.
+- Run the pre-flight in [r3-uat.md § 2](r3-uat.md#2-pre-flight-before-the-owner-flips-factory_modetriage): the wave 4 PR and the effort fix are merged, a shadow run shows `haiku/high` and the `factory context: kept` line, the App's permission page matches D-FW3, and the R2 test issues are closed or unlabelled.
+- Give the go-ahead for the first live write. Then set `FACTORY_PAUSED=1`, then `FACTORY_MODE=triage`, check that nothing is queued, then `FACTORY_PAUSED=0`, waiting for runs to finish between flips.
+- Lock every R3 test issue's conversation before the opt-in label goes on, and keep it locked until R3 exits.
+- After the canary passes: set `FACTORY_TRIAGE_LABELS=1` so labels are posted (D-FW49).
+- Rollback at any time: `FACTORY_MODE=shadow` (writes stop), `FACTORY_PAUSED=1` (nothing new starts) or `FACTORY_MODE=off`.
 
 ## Before R4
 
