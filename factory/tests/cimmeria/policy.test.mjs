@@ -110,6 +110,7 @@ test('the generation actor is the approver, not the event sender', async () => {
   // D-FW60: delivery evidence binds to the generation actor, so a sender other than the actor (here an approver's label replayed by someone else) is refused.
   assert.equal(await code(ev(human), pol(), gh({ events: [labeledBy('boss')] })), 'UNAUTHORIZED_APPROVAL');
   assert.equal(await code(ev(boss), pol(), gh({ events: [labeledBy('rando')], roles: { rando: 'triage' } })), 'UNAUTHORIZED_APPROVAL');
+  assert.equal(await code(ev({ sender: { login: 'rando', type: 'User' } }), pol(), gh({ events: [labeledBy('rando')], roles: { rando: 'triage' } })), 'UNAUTHORIZED_APPROVAL'); // sender equals the actor, so only the approver role refuses
   assert.equal(await code(ev(boss), pol(), gh({ events: [labeledBy('boss')] })), 'OK');
 });
 
