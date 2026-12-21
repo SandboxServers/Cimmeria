@@ -1890,7 +1890,6 @@ dependencies = [
  "bitflags",
  "byteorder",
  "cc",
- "chrono",
  "crc32fast",
  "crossbeam-utils",
  "crypto-common 0.1.7",
