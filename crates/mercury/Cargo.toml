@@ -78,7 +78,7 @@ proptest = { workspace = true }
 # Used by `test_harness::pcap_replay` to load the lomiada fixture
 # from debug/lomiada-broke-in-hallway02/ and replay it against a
 # synthetic Channel for the deterministic regression test.
-pcap-file = "2.0"
+pcap-file = "3.0"
 # Ethernet + IPv4 + UDP frame parser used to extract Mercury UDP
 # payloads from pcap records. Cross-platform, no system libpcap
 # needed.
