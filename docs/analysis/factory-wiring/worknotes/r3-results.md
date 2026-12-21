@@ -1,9 +1,9 @@
 # factory-wiring: R3 UAT results (live triage writes)
 
 > **Type:** Reference · **Audience:** The owner, the orchestrator resuming this campaign, reviewers · **Updated:** 2026-12-21
-> **Companions:** [ledger](../README.md), [R3 UAT script](r3-uat.md), [resume card](../RESUME.md), [owner steps](owner-steps.md), [factory architecture](../../../architecture/factory.md)
+> **Companions:** [ledger](../README.md), [R3 UAT script](r3-uat.md), [resume card](../RESUME.md), [owner steps](owner-steps.md), [follow-up packets](../packets-r3-followups.md), [factory architecture](../../../architecture/factory.md)
 
-**R3 status: all cases and the five-issue soak passed. The owner has not yet said that R3 is closed, or whether new issues may be opted in.**
+**R3 status: closed by the owner on 2026-12-21. New issues may be opted in (D-FW65).** All cases and the five-issue soak passed.
 
 C11 (withheld plan) never triggered. It counts only if a refusal happens, so it is neither passed nor failed, and the "withheld" path has no live evidence.
 
@@ -42,7 +42,7 @@ No `permission denied:` line, `result envelope` refusal or credential-pattern ma
 3. **C2 ran without the variables token.** Its dry runs (50856272227, 50856468750) printed `variables token absent`, because the workflow asked for `permission-variables`. #2385 changed it to `permission-actions-variables`. C7 and C9 then set `FACTORY_PAUSED` with the token (50866276129, 50866882962). C2 was not rerun.
 4. **The C4 rerun added a label** (`kind:bug` on #2410, bot label event at 21:42:39Z) because `FACTORY_TRIAGE_LABELS` was already `1`. The C4 row says no label change, and no held-label line appeared in the rerun. The hold was seen live in C4's first pass: 50863858198 and 50865510987 each logged `5 label change(s) held`.
 5. **C13 labels were judged from the comment.** The logs don't print the result's label list.
-6. **The soak's first attempt was blocked** by two GitHub `503` responses. #2402 got a claim comment and no triage comment. Removing and re-adding `factory:opt-in` produced the triage comment. The stale claim comment (7928084538) is still on #2402. Whether the failed attempt counts against the soak is the owner's call.
+6. **The soak's first attempt was blocked** by two GitHub `503` responses. #2402 got a claim comment and no triage comment. Removing and re-adding `factory:opt-in` produced the triage comment. The stale claim comment (7928084538) is still on #2402. The owner closed R3 with this known.
 7. **Triage comment accuracy:** one minor slip on #2402 (it says a move brings `mod.rs` back under the 700-line cap; the file is already under it).
 8. **Triage footer:** all five soak comments offer `needs-spec`, which does nothing in `triage` mode. The C13 comment used the other footer text, which promises a spec-writer brief that never comes.
 9. **Agents ran owner steps.** The script reserves flips, test issues and cases for the owner. On the owner's authorisation, an agent flipped the variables and ran most cases and the soak.
@@ -54,16 +54,18 @@ No `permission denied:` line, `result envelope` refusal or credential-pattern ma
 - **D-FW49:** `FACTORY_TRIAGE_LABELS=1`.
 - **D-FW56:** the App has Variables write.
 - **D-FW61:** only a repository admin may `/factory resume`. The packet that builds it, W5-04 ([template campaign](../../factory-issue-templates/work-packets.md)), is **not built**, so today any approver can still resume.
+- **D-FW65:** R3 is closed and new issues may be opted in. The two known flaws (GitHub 5xx, triage footer) are fixed as follow-ups.
 
-Not decided: R3 closure, opting in new issues, and the R4 go or no-go.
+Not decided: the R4 go or no-go.
 
 ## Open follow-ups
 
 | Follow-up | Detail |
 |---|---|
-| GitHub 5xx | A transient 5xx leaves a claimed issue with no retry and no note on the issue. `inference-triage` stays green; only `effects` goes red. |
-| Triage footer | It offers `needs-spec`, which `triage` mode refuses with `UNSUPPORTED_ROUTE` (`factory/lib/effects.mjs`, the `triage` case; `factory/cimmeria/policy.mjs`). |
-| Label re-add | Removing and re-adding the opt-in label bypasses a live claim, so a second model run can start while the first still works. |
+| GitHub 5xx | A transient 5xx leaves a claimed issue with no retry and no note on the issue. `inference-triage` stays green; only `effects` goes red. Packets R3F-02 to R3F-04 ([follow-up packets](../packets-r3-followups.md)), not built. |
+| Triage footer | It offers `needs-spec`, which `triage` mode refuses with `UNSUPPORTED_ROUTE` (`factory/lib/effects.mjs`, the `triage` case; `factory/cimmeria/policy.mjs`). Packet R3F-01, not built. |
+| Label re-add | Removing and re-adding the opt-in label bypasses a live claim, so a second model run can start while the first still works. Assessed and kept as it is (D-FW69, [why](../packets-r3-followups.md#label-re-add-left-out)). |
+| Duplicate verdict | A triage result with `duplicate_of` plans a `close` and a `duplicate` label, which `triage` mode refuses, so the whole plan would be withheld. Read from the code, not seen live. No packet. |
 | D-FW58 items | Status writer and start-comment reconcile, resume sweep and other verbs, budget re-measure, failure-injection table, R3-9 to R3-12, failure signatures under subscription auth, colo pool. |
 | Denial probe | Repeat the offline denial probe on every CLI pin change. The probe script was temporary and isn't committed. |
 | Triage task text | It still tells the model to use `gh issue view` and `gh search issues`, which have no token (`factory/lib/prompts.mjs`). |
