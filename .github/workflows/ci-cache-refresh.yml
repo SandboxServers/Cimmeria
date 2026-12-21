@@ -1,0 +1,36 @@
+name: ci-cache-refresh
+# Deletes main's build and clippy rust-cache entries before the nightly test.yml
+# run, so the nightly saves fresh ones (D-CI-U; docs/architecture/build-system.md §12).
+on:
+  schedule:
+    - cron: '53 8 * * *'   # 30 min before test.yml's '23 9 * * *'
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: ci-cache-refresh
+  cancel-in-progress: false
+jobs:
+  refresh:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write    # gh cache delete
+      contents: read    # checkout of tools/ci-runners
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: tools/ci-runners
+      - name: delete stale build and clippy caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          today=$(date -u +%F)
+          ran=$(gh run list --workflow test.yml --event schedule --created ">=$today" --json databaseId --jq length)
+          if [ "$ran" != "0" ]; then echo "::notice::today's nightly has started; keeping its caches"; exit 0; fi
+          gh cache list --ref refs/heads/main --limit 100 --json id,key,ref,createdAt \
+            | python3 tools/ci-runners/cache_refresh.py select > ids.txt
+          while read -r id; do gh cache delete "$id"; echo "deleted $id"; done < ids.txt
