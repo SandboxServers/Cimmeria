@@ -30,7 +30,7 @@ function tokenSteps(text) {
     const useIndent = indentOf(line);
     // The step's `- ` marker is the nearest line above that starts a list item shallower than the uses: key.
     let start = i;
-    while (start > 0 && !(/^\s*-(\s|$)/.test(lines[start]) && indentOf(lines[start]) < useIndent)) start -= 1;
+    while (start > 0 && !(/^\s*-(\s|$)/.test(lines[start]) && (start === i || indentOf(lines[start]) < useIndent))) start -= 1;
     const stepIndent = indentOf(lines[start]);
     // The step ends at the next non-blank line at the same or a shallower indent.
     let end = i + 1;
@@ -131,4 +131,18 @@ test('a permission belongs to its own step and does not leak into the next token
     '          permission-issues: read',
   ].join('\n');
   assert.deepEqual(tokenSteps(text), [[], ['permission-issues: read']]);
+});
+
+test('a token step written as "- uses:" is scoped to its own with: block', () => {
+  const text = [
+    '    steps:',
+    '      - id: scoped',
+    `        uses: ${TOKEN_ACTION}acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0`,
+    '        with:',
+    '          permission-issues: read',
+    `      - uses: ${TOKEN_ACTION}acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0`,
+    '        with:',
+    '          app-id: 1',
+  ].join('\n');
+  assert.deepEqual(tokenSteps(text), [['permission-issues: read'], []]);
 });
