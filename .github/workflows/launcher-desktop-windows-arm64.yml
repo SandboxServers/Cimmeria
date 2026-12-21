@@ -57,6 +57,10 @@ on:
       save_cache:
         type: boolean
         default: true
+      cache_targets:
+        description: Cache target/ too; the PR dry runs pass false to keep the cache budget (D-CI9)
+        type: boolean
+        default: true
     secrets:
       LAUNCHER_MANIFEST_PUBKEY_HEX:
         required: false
@@ -132,6 +136,7 @@ jobs:
         with:
           shared-key: ${{ inputs.cache_key }}
           save-if: ${{ inputs.save_cache }}
+          cache-targets: ${{ inputs.cache_targets }}
           workspaces: |
             crates/launcher/desktop -> ../../../target/desktop
 

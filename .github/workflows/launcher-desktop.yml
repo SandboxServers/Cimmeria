@@ -192,6 +192,7 @@ jobs:
         with:
           shared-key: launcher-release-desktop-dry-run
           save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-targets: false
           workspaces: |
             . -> target
             crates/launcher/desktop -> ../../../target/desktop
@@ -247,6 +248,7 @@ jobs:
       retention_days: 7
       cache_key: launcher-release-desktop-arm64-dry-run
       save_cache: ${{ github.ref == 'refs/heads/main' }}
+      cache_targets: false
 
   # The updater feed over both Windows zips, signed with a throwaway key made
   # in the job: sign each zip with the `version:` trusted comment, write
@@ -386,6 +388,7 @@ jobs:
       dev_manifest_key: true
       cache_key: launcher-release-desktop-macos-dry-run
       save_cache: ${{ github.ref == 'refs/heads/main' }}
+      cache_targets: false
 
   # launcher-release.yml's desktop-linux job, before release time: the same
   # reusable workflow builds, verifies and packages the AppImage. A fixed
@@ -408,6 +411,7 @@ jobs:
       pieces_sha256: ${{ needs.release-dry-run-mac-pieces.outputs.mac_pieces_sha256 }}
       cache_key: launcher-release-desktop-linux-dry-run
       save_cache: ${{ github.ref == 'refs/heads/main' }}
+      cache_targets: false
 
   # The same Linux dry run with the release manifest public key compiled in,
   # on a manual dispatch only (never on a PR or a push), so a branch build can
@@ -432,6 +436,7 @@ jobs:
       pieces_sha256: ${{ needs.release-dry-run-mac-pieces.outputs.mac_pieces_sha256 }}
       cache_key: launcher-release-desktop-linux-dry-run
       save_cache: false
+      cache_targets: false
     secrets:
       LAUNCHER_MANIFEST_PUBKEY_HEX: ${{ secrets.LAUNCHER_MANIFEST_PUBKEY_HEX }}
 

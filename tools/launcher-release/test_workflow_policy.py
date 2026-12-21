@@ -218,6 +218,27 @@ class WorkflowPolicy(unittest.TestCase):
         built = next(i for i, r in enumerate(runs) if "build-desktop-linux.sh app" in r)
         self.assertLess(staged, built)
 
+    def test_dry_run_caches_skip_target_dirs(self):
+        desktop = workflow("launcher-desktop.yml")
+        dry = [s for s in desktop["jobs"]["release-dry-run"]["steps"] if "rust-cache@" in s.get("uses", "")]
+        self.assertEqual(len(dry), 1)
+        self.assertIs(dry[0]["with"]["cache-targets"], False)
+        for job in ["release-dry-run-arm64", "release-dry-run-macos", "release-dry-run-linux",
+                    "release-dry-run-linux-real-key"]:
+            self.assertIs(desktop["jobs"][job]["with"]["cache_targets"], False, job)
+        for name in ["launcher-desktop-linux.yml", "launcher-desktop-macos.yml",
+                     "launcher-desktop-windows-arm64.yml"]:
+            reusable = workflow(name)
+            inputs = (reusable.get("on", reusable.get(True)))["workflow_call"]["inputs"]
+            self.assertEqual(inputs["cache_targets"]["type"], "boolean", name)
+            self.assertIs(inputs["cache_targets"]["default"], True, name)
+            cache = [s for s in next(iter(reusable["jobs"].values()))["steps"]
+                     if "rust-cache@" in s.get("uses", "")]
+            self.assertEqual(len(cache), 1, name)
+            self.assertEqual(cache[0]["with"]["cache-targets"], "${{ inputs.cache_targets }}", name)
+        native = [s for s in desktop["jobs"]["native-engine"]["steps"] if "rust-cache@" in s.get("uses", "")]
+        self.assertNotIn("cache-targets", native[0]["with"])
+
     def test_tool_profile_retains_release_semantics_without_changing_player_profile(self):
         manifest = tomllib.loads((ROOT / "crates/launcher/desktop/Cargo.toml").read_text())
         profiles = manifest["profile"]
