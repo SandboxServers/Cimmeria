@@ -51,3 +51,43 @@ description = "Packet status: integrated into the wave branch"
 name = "status:done"
 color = "0e8a16"
 description = "Packet status: done"
+
+[[label]]
+name = "kind:bug"
+color = "d73a4a"
+description = "Factory kind: a defect to fix"
+
+[[label]]
+name = "kind:systems"
+color = "1d76db"
+description = "Factory kind: game-systems work"
+
+[[label]]
+name = "kind:chore"
+color = "c5def5"
+description = "Factory kind: docs, tooling or upkeep"
+
+[[label]]
+name = "needs-spec"
+color = "fbca04"
+description = "Factory: needs a spec before work starts"
+
+[[label]]
+name = "needs-plan"
+color = "fbca04"
+description = "Factory: needs a plan before work starts"
+
+[[label]]
+name = "spec:ready"
+color = "0e8a16"
+description = "Factory: spec written, waiting for approval"
+
+[[label]]
+name = "spec:approved"
+color = "0e8a16"
+description = "Factory: spec approved"
+
+[[label]]
+name = "needs-lab-slot"
+color = "d93f0b"
+description = "Lab step waits on the owner's lab approval"

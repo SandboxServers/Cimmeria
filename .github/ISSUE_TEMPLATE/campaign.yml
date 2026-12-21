@@ -1,7 +1,7 @@
 name: "Campaign"
 description: "Start a multi-PR campaign: slug, goal, resume card and ledger link."
 title: "[Campaign] "
-labels: ["intake:untrusted"]
+type: Campaign
 body:
   - type: markdown
     attributes:
@@ -10,9 +10,8 @@ body:
   - type: input
     id: slug
     attributes:
-      label: "Slug"
+      label: "Campaign slug"
       description: "Lowercase folder slug of the campaign, for example `repo-slimming`."
-      placeholder: "repo-slimming"
     validations:
       required: true
   - type: textarea
@@ -22,6 +21,20 @@ body:
       description: "The outcome the campaign delivers, in two or three sentences."
     validations:
       required: true
+  - type: input
+    id: ledger-link
+    attributes:
+      label: "Ledger"
+      description: "Link to the campaign ledger README in the repo."
+    validations:
+      required: false
+  - type: textarea
+    id: children
+    attributes:
+      label: "Waves"
+      description: "Wave issues and their state, one per line."
+    validations:
+      required: false
   - type: textarea
     id: resume
     attributes:
@@ -35,10 +48,17 @@ body:
         <!-- /resume -->
     validations:
       required: true
-  - type: input
-    id: ledger-link
+  - type: textarea
+    id: non-goals
     attributes:
-      label: "Ledger link"
-      description: "Link to the campaign ledger README in the repo."
+      label: "Non-goals"
+      description: "What the campaign does not cover."
+    validations:
+      required: false
+  - type: textarea
+    id: questions
+    attributes:
+      label: "Open questions"
+      description: "Questions still open for the campaign."
     validations:
       required: false

@@ -1,7 +1,7 @@
 name: "Packet"
 description: "Campaign packet spec. An approval is an `approved-sha256:` comment, and editing the body voids it."
 title: "[Packet] "
-labels: ["intake:untrusted", "status:writing"]
+type: Packet
 body:
   - type: markdown
     attributes:
@@ -11,7 +11,34 @@ body:
     id: packet-id
     attributes:
       label: "Packet ID"
-      description: "Packet ID such as RS-13."
+      description: "The packet's ID in its campaign ledger: a short prefix, a dash and a number."
+    validations:
+      required: true
+  - type: input
+    id: part-of
+    attributes:
+      label: "Part of"
+      description: "The campaign or wave issue this packet belongs to, as #number or a link."
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: "Depends on"
+      description: "Issues this packet waits for, as #number or a link, or none."
+    validations:
+      required: true
+  - type: dropdown
+    id: agent
+    attributes:
+      label: "Agent"
+      description: "The agent that codes the packet."
+      options:
+        - "packet-coder"
+        - "rust-gameserver-dev"
+        - "documentation-writer"
+        - "database-persistence"
+        - "other"
     validations:
       required: true
   - type: dropdown
@@ -20,30 +47,110 @@ body:
       label: "Host"
       description: "Where the packet runs."
       options:
-        - windows
-        - linux
-        - both
+        - "windows"
+        - "linux"
+        - "both"
     validations:
       required: true
-  - type: input
-    id: agent
+  - type: dropdown
+    id: work-kind
     attributes:
-      label: "Agent"
-      description: "Agent that codes the packet, such as packet-coder."
+      label: "Work kind"
+      description: "Game-systems work, a bug fix or upkeep."
+      options:
+        - "systems"
+        - "bug"
+        - "chore"
     validations:
       required: true
-  - type: input
-    id: depends
+  - type: textarea
+    id: description
     attributes:
-      label: "Depends"
-      description: "Packet IDs that must merge first, or none."
+      label: "Description"
+      description: "What the packet changes and why, in a few sentences."
+    validations:
+      required: true
+  - type: dropdown
+    id: systems
+    attributes:
+      label: "Game systems impacted"
+      description: "The game systems the packet touches."
+      multiple: true
+      options:
+        - "Combat and abilities"
+        - "Items and inventory"
+        - "Missions and dialogs"
+        - "NPC AI and spawns"
+        - "Movement and teleport"
+        - "AoI and witnesses"
+        - "Social (guild, mail, chat, trade)"
+        - "Minigames"
+        - "Login, network and security"
+        - "Database and seeds"
+        - "Engine and protocol"
+        - "Client reverse engineering"
+        - "Launcher"
+        - "Lab tooling"
+        - "Factory, CI and tooling"
+        - "Docs only"
+        - "Other or not sure"
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "Evidence and sources"
+      description: "Where the plan comes from: docs, reports or code paths."
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: "Client impact"
+      description: "Whether the change needs a client patch."
+      options:
+        - "Free (server-side only)"
+        - "Needs a client patch"
+        - "Not sure"
+    validations:
+      required: true
+  - type: checkboxes
+    id: escalation
+    attributes:
+      label: "Escalation triggers"
+      description: "Tick each trigger the packet touches."
+      options:
+        - label: "New opcode or wire message"
+        - label: "Wire crypto change"
+        - label: "Client UI or client patch"
+        - label: "Database migration under db/scripts"
+        - label: "Touches a path the maintainer protects (list not final)"
+    validations:
+      required: false
+  - type: input
+    id: decision
+    attributes:
+      label: "Approving decision"
+      description: "Number of the approved decision issue, when a trigger or client patch needs one."
+    validations:
+      required: false
+  - type: dropdown
+    id: lab
+    attributes:
+      label: "Lab usage"
+      description: "Whether the lab checks the packet."
+      options:
+        - "none"
+        - "lab-verify"
+        - "lab-UAT"
+      default: 0
     validations:
       required: true
   - type: textarea
     id: files
     attributes:
-      label: "Files"
-      description: "Files the packet creates or edits."
+      label: "Files touched (hint)"
+      description: "Files the packet expects to change. A hint, not a limit."
     validations:
       required: true
   - type: textarea
@@ -54,9 +161,59 @@ body:
     validations:
       required: true
   - type: textarea
-    id: acceptance
+    id: behaviour
     attributes:
-      label: "Acceptance"
-      description: "The check that proves the packet is done."
+      label: "Expected behaviour"
+      description: "What the game or tool does after the change."
     validations:
       required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: "Acceptance criteria"
+      description: "The checks that prove the packet is done."
+    validations:
+      required: true
+  - type: textarea
+    id: verify
+    attributes:
+      label: "How to verify"
+      description: "The commands or steps a reviewer runs to check the result."
+    validations:
+      required: true
+  - type: textarea
+    id: non-goals
+    attributes:
+      label: "Non-goals"
+      description: "What the packet does not change."
+    validations:
+      required: true
+  - type: textarea
+    id: questions
+    attributes:
+      label: "Open questions"
+      description: "Questions still open. Leave empty when there are none."
+    validations:
+      required: false
+  - type: dropdown
+    id: size
+    attributes:
+      label: "Size"
+      description: "Whether the packet fits one working session."
+      options:
+        - "Fits one packet (about 40k working tokens or less)"
+        - "Bigger: re-slice before filing"
+    validations:
+      required: true
+  - type: checkboxes
+    id: exit
+    attributes:
+      label: "Exit criteria"
+      description: "The exit checks the packet must pass."
+      options:
+        - label: "A guard test fails when the fix is reverted"
+        - label: "The doc-update-map rows touched are listed in the PR"
+        - label: "An independent review returned ship"
+        - label: "CI is green and the PR merged through the merge queue"
+    validations:
+      required: false

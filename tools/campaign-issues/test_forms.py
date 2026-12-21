@@ -18,9 +18,16 @@ ROOT = HERE.parents[1]
 FORMS_DIR = ROOT / ".github" / "ISSUE_TEMPLATE"
 SKILL_PATH = ROOT / ".claude" / "skills" / "campaign-packet" / "SKILL.md"
 SETUP_PATH = HERE / "setup_labels.py"
-FORM_NAMES = ("campaign.yml", "wave.yml", "packet.yml")
-PACKET_FIELDS = ("packet-id", "host", "agent", "depends", "files", "steps", "acceptance")
+FORM_NAMES = tuple(sorted(p.name for p in FORMS_DIR.glob("*.yml") if p.name != "config.yml"))
+PACKET_FIELDS = ("packet-id", "part-of", "depends", "agent", "host", "work-kind", "files", "steps", "acceptance")
 HOST_OPTIONS = ("windows", "linux", "both")
+RESUME_LINES = (
+    "<!-- resume -->",
+    "**State:** not started",
+    "**Next step:**",
+    "**Hard rules:**",
+    "<!-- /resume -->",
+)
 # UATPending marks a campaign waiting on its acceptance test; the live repo has no label for it.
 UNLABELLED_WORDS = {"UATPending"}
 FIELD_START = re.compile(r"^  - type: ", re.MULTILINE)
@@ -79,13 +86,27 @@ class FormsTest(unittest.TestCase):
         self.assertEqual(missing, [], "packet.yml lacks contract fields")
         self.assertIn("type: dropdown", fields["host"])
         for option in HOST_OPTIONS:
-            self.assertIn(f"- {option}", fields["host"])
+            self.assertIn(f'- "{option}"', fields["host"])
 
     def test_campaign_form_has_resume_block(self) -> None:
         fields = _fields(_read_form("campaign.yml"))
         self.assertIn("resume", fields)
         self.assertIn("type: textarea", fields["resume"])
         self.assertIn("<!-- resume -->", fields["resume"])
+
+    def test_no_form_applies_intake_or_writing(self) -> None:
+        for name in FORM_NAMES:
+            with self.subTest(form=name):
+                found = re.search(r"(?m)^labels: \[(.*)\]$", _read_form(name))
+                if found is None:
+                    continue
+                self.assertNotIn("intake:untrusted", found.group(1), f"{name} applies intake")
+                self.assertNotIn("status:writing", found.group(1), f"{name} applies status")
+
+    def test_campaign_resume_default_unchanged(self) -> None:
+        resume = _fields(_read_form("campaign.yml"))["resume"]
+        block = "\n" + "\n".join("        " + line for line in RESUME_LINES) + "\n"
+        self.assertIn(block, "\n" + resume, "campaign resume default changed")
 
 
 class LabelsTest(unittest.TestCase):

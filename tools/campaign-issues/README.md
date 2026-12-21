@@ -2,7 +2,7 @@
 
 Issue forms and the label manifest for campaign tracking on GitHub Issues (RS-13, decision D-RS28).
 
-- `.github/ISSUE_TEMPLATE/campaign.yml`, `wave.yml`, `packet.yml`: the issue forms. Every form carries `intake:untrusted`, since agents read issue bodies as data. The packet form's description says an approval is the `approved-sha256:` comment and that editing the body voids it.
+- `.github/ISSUE_TEMPLATE/campaign.yml`, `wave.yml`, `packet.yml`: the issue forms. The forms apply no intake or status label (D-IT2, D-IT3); agents still read issue bodies as data, and `approval.py` still refuses an issue a maintainer labels `intake:untrusted`. The packet form's description says an approval is the `approved-sha256:` comment and that editing the body voids it.
 - `.github/labels.toml`: the live labels (name, color, description) read from `SandboxServers/Cimmeria`.
 - `setup_labels.py [--print]`: prints one `gh label create` line per label. It never runs `gh`; the owner runs the lines (ops may not create labels).
 - `test_forms.py`: the form, label and printer tests. Run them with `python3 -m unittest discover -s tools/campaign-issues -p "test_*.py"`. CI runs the same command in the contracts job.

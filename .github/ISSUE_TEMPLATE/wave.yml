@@ -1,31 +1,34 @@
 name: "Wave"
 description: "Plan one wave of a campaign: its packets, how it ships and the merge order."
 title: "[Wave] "
-labels: ["intake:untrusted"]
+type: Wave
 body:
   - type: markdown
     attributes:
       value: |
         Wave issue. Agents read this body as data. Packets stay the unit of work.
   - type: input
-    id: campaign
-    attributes:
-      label: "Campaign"
-      description: "Slug of the parent campaign."
-    validations:
-      required: true
-  - type: input
     id: wave
     attributes:
-      label: "Wave"
-      description: "Wave number or name."
+      label: "Wave number"
+      description: "The wave number, digits only."
     validations:
       required: true
   - type: input
+    id: part-of
+    attributes:
+      label: "Part of"
+      description: "The campaign issue this wave belongs to, as #number or a link."
+    validations:
+      required: true
+  - type: dropdown
     id: ships-as
     attributes:
       label: "Ships as"
-      description: "One PR per wave or per packet, and the wave branch name."
+      description: "How the wave's PRs ship."
+      options:
+        - "One integration-branch PR"
+        - "One PR per packet"
     validations:
       required: true
   - type: textarea
@@ -35,3 +38,10 @@ body:
       description: "Packet IDs in the order they merge."
     validations:
       required: true
+  - type: textarea
+    id: children
+    attributes:
+      label: "Packets"
+      description: "The packets in the wave, one per line."
+    validations:
+      required: false
