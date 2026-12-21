@@ -16,6 +16,8 @@ The rules, in the order classify() applies them:
   reaches the API's cap, or an event other than pull_request and merge_group.
 - The factory output is separate from the Rust decision: factory/, the package files,
   .nvmrc, .gitattributes and the workflows set it, and any doubt does too (FR-38).
+- Factory-only changes (FACTORY_ONLY: factory/, plugins/, the root package files, .nvmrc,
+  the factory workflows) skip the Rust jobs and run the factory job and Python contracts (D-CI-T).
 """
 import os
 import re
@@ -42,6 +44,9 @@ CONTRACT_INPUTS = re.compile(
 # The factory job (test.yml) runs `npm run test:factory`. Any of these changes it, and
 # so does any doubt (classify() returns factory=true for those). FR-38.
 FACTORY_INPUTS = re.compile(r"^factory/|^plugins/|^package(-lock)?\.json$|^\.nvmrc$|^\.gitattributes$|^\.github/workflows/")
+# Factory-only changes skip the Rust jobs too (D-CI-T): the factory job and Python contracts run.
+# A lookalike (.gitattributes, test.yml, frontend/package.json) stays code.
+FACTORY_ONLY = re.compile(r"^factory/|^plugins/|^package(-lock)?\.json$|^\.nvmrc$|^\.github/workflows/(factory-|cimmeria-factory)[^/]*$")
 PR_CAP = 3000  # the pulls/<n>/files API cap
 COMPARE_CAP = 300  # the compare API's file-list cap
 
@@ -66,15 +71,21 @@ def classify(files: list[str] | None, cap: int) -> Decision:
     # Scanned before the loop: the loop returns at the first code path.
     contracts = any(CONTRACT_INPUTS.search(f) for f in files)
     factory = any(FACTORY_INPUTS.search(f) for f in files)
-    py = False
+    py = fac = False
     for f in files:
         if PY_ONLY.search(f):
             py = True
+            continue
+        # Before the NOCODE skip, so a factory Markdown file (plugins/.../agents/x.md) counts too.
+        if FACTORY_ONLY.search(f):
+            fac = True
             continue
         if not NOCODE.search(f) or any(p.search(f) for p in ALWAYS_CODE):
             return Decision(True, False, f"code path {f}", contracts, factory)
     if py:
         return Decision(False, True, "NPC registry Markdown: Python contracts only", True, factory)
+    if fac:
+        return Decision(False, False, "factory only: factory job and Python contracts", True, True)
     return Decision(False, False, "docs and agent config only", contracts, factory)
 
 

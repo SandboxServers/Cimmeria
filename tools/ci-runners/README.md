@@ -24,7 +24,7 @@ workflows' light Linux jobs stay on GitHub-hosted runners.
 | `windows/setup.ps1` | Run on node3 as admin: the Windows toolchain, the egress proxy task, the runner account and three runner services |
 | `windows/deploy.ps1` | Copies the Windows files to node3, hands over the token and cache password, runs `setup.ps1` there |
 | `windows/hooks/job-started.ps1`, `windows/hooks/job-completed.ps1` | The Windows hooks: compile-cache choice, per-job cache stats, cleanup |
-| `classify_changes.py`, `test_classify_changes.py` | The `changes` job's file classifier: which `test.yml` jobs a PR or merge group needs; a merge group is diffed against main |
+| `classify_changes.py`, `test_classify_changes.py` | The `changes` job's file classifier: which `test.yml` jobs a PR or merge group needs; factory-only changes skip the Rust jobs; a merge group is diffed against main |
 
 ## Colo egress
 
