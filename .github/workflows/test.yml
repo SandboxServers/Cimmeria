@@ -3,11 +3,12 @@ name: ci
 # Where the full suite runs (docs/agents/pre-pr-checks.md § Merge queue): main
 # requires a merge queue, and the build + nextest + live-DB job runs in the queue
 # (`merge_group`), on the exact code that lands. A PR push runs fmt, clippy and the
-# quick jobs only; the `full-ci` label adds the full job to a PR (add it, then
-# push: a `labeled` trigger would let an unrelated label's skipped run stand in
-# for a gating check). The nightly schedule runs everything on main; coverage
-# runs from coverage.yml on the same schedule. Nothing runs on push to main:
-# every commit there came through the queue, except regen-docs' Markdown.
+# quick jobs only; the `full-ci` label (or a Dependabot author) adds the full job
+# to a PR (add the label, then push: a `labeled` trigger would let an unrelated
+# label's skipped run stand in for a gating check). The nightly schedule runs
+# everything on main; coverage runs from coverage.yml on the same schedule.
+# Nothing runs on push to main: every commit there came through the queue, except
+# regen-docs' Markdown.
 on:
   pull_request:
   merge_group:
@@ -64,7 +65,8 @@ jobs:
   #
   # Output `full` says whether the build + nextest + live-DB job runs: always in
   # a merge group and on the nightly/manual runs, and on a PR only with the
-  # `full-ci` label. Docs-only changes skip it either way (`code`).
+  # `full-ci` label and on every Dependabot PR. Docs-only changes skip it either
+  # way (`code`).
   #
   # It also picks the runner for this run's build jobs (output `linux`): the
   # self-hosted `cimmeria-linux` pool, or GitHub-hosted `ubuntu-latest` when
@@ -82,7 +84,7 @@ jobs:
       pull-requests: read
     outputs:
       code: ${{ steps.filter.outputs.code }}
-      full: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci') }}
+      full: ${{ github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full-ci') || github.event.pull_request.user.login == 'dependabot[bot]' }}
       py_only: ${{ steps.filter.outputs.py_only }}
       contracts: ${{ steps.filter.outputs.contracts }}
       factory: ${{ steps.filter.outputs.factory }}
@@ -267,9 +269,10 @@ jobs:
   # test that reaches require_db_or_skip! lacks the `live_db` marker, or when
   # test code reads DATABASE_URL around the slot resolver.
   #
-  # It runs in the merge queue, nightly, and on a PR labelled `full-ci`
-  # (output `full`). On other PR pushes it reports `skipped`, which the
-  # required check and tools/build-lane/ship.py count as passing there; the
+  # It runs in the merge queue, nightly, and on a PR labelled `full-ci` or
+  # opened by Dependabot (output `full`). On other PR pushes it reports
+  # `skipped`, which the required check and tools/build-lane/ship.py count as
+  # passing there; the
   # queue then runs it on the merged result before anything lands.
   build-and-test:
     name: cargo build + nextest (workspace + live DB)

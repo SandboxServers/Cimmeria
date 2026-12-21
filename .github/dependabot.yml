@@ -10,6 +10,7 @@
 #   into a single weekly PR to avoid review fatigue from dozens of
 #   tiny bumps; major bumps come as individual PRs because they
 #   need real review.
+# Every Dependabot PR carries `full-ci`, so hakari drift and test breaks show on the PR, not in the merge queue (D-CI8).
 
 version: 2
 updates:
@@ -25,6 +26,7 @@ updates:
     labels:
       - dependencies
       - docker
+      - full-ci
     # A Postgres major needs a pg_upgrade plan (owner D7), not an automated bump.
     ignore:
       - dependency-name: "postgres"
@@ -45,6 +47,7 @@ updates:
     labels:
       - dependencies
       - github-actions
+      - full-ci
 
   # Rust workspace deps. Patch + minor updates are grouped into a
   # single weekly rollup PR — at workspace scale they'd otherwise
@@ -63,6 +66,7 @@ updates:
     labels:
       - dependencies
       - rust
+      - full-ci
     groups:
       cargo-patch-and-minor:
         update-types:
