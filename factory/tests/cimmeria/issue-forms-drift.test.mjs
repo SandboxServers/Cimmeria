@@ -12,9 +12,14 @@ const TEMPLATE_DIR = join(ROOT, '.github', 'ISSUE_TEMPLATE');
 const map = loadMap();
 const forms = Object.entries(map.forms);
 
+/** Read a template file with CRLF normalised to LF, so a core.autocrlf=true checkout matches the LF patterns. */
+function readTemplate(file) {
+  return readFileSync(join(TEMPLATE_DIR, file), 'utf8').replace(/\r\n/g, '\n');
+}
+
 /** Split one form file into its top-level text and its body elements, in order (a markdown element has no id). */
 function readForm(file) {
-  const text = readFileSync(join(TEMPLATE_DIR, file), 'utf8');
+  const text = readTemplate(file);
   const [head, ...parts] = text.split(/^  - type: (\w+)$/m);
   const elements = [];
   for (let i = 0; i < parts.length; i += 2) elements.push(readElement(parts[i], parts[i + 1]));
@@ -82,5 +87,5 @@ test('fields: ids, types, labels, required, multiple, default and options match 
 });
 
 test('config: blank issues are disabled', () => {
-  assert.equal(readFileSync(join(TEMPLATE_DIR, 'config.yml'), 'utf8'), 'blank_issues_enabled: false\n');
+  assert.equal(readTemplate('config.yml'), 'blank_issues_enabled: false\n');
 });
