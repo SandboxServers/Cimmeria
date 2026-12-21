@@ -6,6 +6,7 @@ name: factory admission
 # job-start snapshot (D-FW12), so a run keeps the value it started with and a later flip
 # applies to the next run only. Residual risk (D-FW2): a writer can push a branch whose
 # workflow uses the factory-app Environment, and the mode and pause gates do not stop it.
+# In triage it posts no claim (FACTORY_CLAIM_BY_JOB, D-FW47); factory-claim.yml does.
 on:
   workflow_call:
     secrets:
@@ -54,6 +55,7 @@ jobs:
           FACTORY_MODE: ${{ vars.FACTORY_MODE }}
           FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+          FACTORY_CLAIM_BY_JOB: '1'
         run: node factory/cli.mjs route
 
       # SC-02: shows the status the factory would post from R3 in the run

@@ -10,6 +10,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const WORKFLOWS = [
   '.github/workflows/cimmeria-factory.yml',
   '.github/workflows/factory-admission.yml',
+  '.github/workflows/factory-claim.yml',
   '.github/workflows/factory-inference.yml',
   '.github/workflows/factory-effects.yml',
 ];
