@@ -60,6 +60,11 @@ test('triage pause: sets FACTORY_PAUSED, posts a notice on each open opt-in issu
   const notices = postsOf(raw).slice(0, 2);
   assert.deepEqual(notices.map(([, p]) => p), ['/repos/{repo}/issues/5/comments', '/repos/{repo}/issues/7/comments']);
   for (const [, , b] of notices) assert.ok(b.body.endsWith('notice paused -->'));
+  assert.deepEqual(postsOf(raw).map(([, p]) => p), [
+    '/repos/{repo}/issues/5/comments',
+    '/repos/{repo}/issues/7/comments',
+    '/repos/{repo}/issues/12/comments',
+  ]);
   const last = raw.calls[raw.calls.length - 1];
   assert.equal(last[0], 'POST');
   assert.equal(last[1], '/repos/{repo}/issues/12/comments');
@@ -108,6 +113,21 @@ test('shadow pause: only GETs are sent, the action is dry-run, and the log says 
   assert.ok(noToken.raw.calls.every(([m]) => m === 'GET'));
 });
 
+test('shadow by a read-only collaborator: no write is sent and the action is refused-approver', async () => {
+  const { raw, vars } = fakes('0');
+  const { result } = await run(env({ FACTORY_MODE: 'shadow', COMMENT_AUTHOR: 'guest' }), { raw, vars });
+  assert.ok(raw.calls.every(([m]) => m === 'GET'));
+  assert.equal(vars.calls.length, 0);
+  assert.deepEqual(result, { action: 'refused-approver', exit: 0 });
+});
+
+test('shadow with an unknown command: no write is sent and the action is unknown', async () => {
+  const { raw, vars } = fakes('0');
+  const { result } = await run(env({ FACTORY_MODE: 'shadow', COMMENT_BODY: '/factory status' }), { raw, vars });
+  assert.ok(raw.calls.every(([m]) => m === 'GET'));
+  assert.deepEqual(result, { action: 'unknown', exit: 0 });
+});
+
 test('mode off: exit 1 and no call at all', async () => {
   const { raw, vars } = fakes('0');
   const { result, logs } = await run(env({ FACTORY_MODE: 'off' }), { raw, vars });
@@ -130,4 +150,21 @@ test('a non-numeric issue number: exit 1 and no call', async () => {
   const { result } = await run(env({ ISSUE_NUMBER: 'x' }), { raw, vars });
   assert.equal(result.exit, 1);
   assert.equal(raw.calls.length + vars.calls.length, 0);
+});
+
+test('a failed notice is reported and the rest still go out', async () => {
+  const { vars } = fakes('0');
+  const raw = fakeToken('o/r', (m, p) => {
+    if (m === 'GET' && p === '/repos/{repo}/collaborators/boss/permission') return { role_name: 'maintain' };
+    if (m === 'GET' && p.startsWith('/repos/{repo}/issues?')) return [{ number: 5 }, { number: 7 }];
+    if (m === 'POST' && p === '/repos/{repo}/issues/5/comments') throw new Error('boom');
+    return { id: 1 };
+  });
+  const { result, logs } = await run(env(), { raw, vars });
+  assert.ok(logs.some((l) => l.includes('notice on #5 failed: boom')));
+  assert.ok(raw.calls.some(([m, p]) => m === 'POST' && p === '/repos/{repo}/issues/7/comments'));
+  const last = raw.calls[raw.calls.length - 1];
+  assert.equal(last[1], '/repos/{repo}/issues/12/comments');
+  assert.ok(last[2].body.includes('Posted 1 notice'));
+  assert.deepEqual(result, { action: 'pause', exit: 0 });
 });
