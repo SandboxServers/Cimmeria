@@ -1,6 +1,6 @@
 # Factory issue templates: design
 
-> **Status:** decided (2026-12-21). The owner ruled on D-IT1..D-IT18 (§ 7). D-IT19 is a follow-up question that blocks only IT-14 (W3). Wave 1 is specified packet by packet in [work-packets.md](work-packets.md); the ledger is [README.md](README.md). Nothing is built yet. Sources: [research.md](research.md), `origin/main` factory code (`factory/cimmeria/*`, `factory/lib/*`), [factory-wiring README](../factory-wiring/README.md) (D-FW decisions), the three current forms under `.github/ISSUE_TEMPLATE/`, and `tools/campaign-issues/`.
+> **Status:** decided (2026-12-21). The owner ruled on D-IT1..D-IT18 (§ 7). D-IT19 was decided the same day (admin only); D-IT20 is open and blocks only the wave-2 merge. Wave 1 merged in #2400 ([work-packets-wave1.md](work-packets-wave1.md)); waves 2 and 3 are in [work-packets.md](work-packets.md) and [work-packets-wave3.md](work-packets-wave3.md); the ledger is [README.md](README.md). Sections 2.6, 2.7, 5, 6.2 and 8 were corrected at the wave-1 boundary against the merged code (README findings F11-F15). Sources: [research.md](research.md), `origin/main` factory code (`factory/cimmeria/*`, `factory/lib/*`), [factory-wiring README](../factory-wiring/README.md) (D-FW decisions), the three current forms under `.github/ISSUE_TEMPLATE/`, and `tools/campaign-issues/`.
 
 ## 0. Frame
 
@@ -296,8 +296,8 @@ Effects of putting the check here:
 Admission cannot write: its token is read-only, and D-FW58 deferred the general status writer. So the dispatcher gets one narrow **write job** for this single notice, now, comment only, and in triage mode only (D-IT6). It is a small piece of R4's status writer, not the writer itself:
 
 - **Dispatcher job `notice`** in `cimmeria-factory.yml`:
-  - `needs: [config, admission]`;
-  - `if: vars.FACTORY_MODE == 'triage' && contains(fromJSON('["PACKET_FORM_INCOMPLETE","RESEARCH_FORM_INCOMPLETE","DOCS_FORM_INCOMPLETE","CHORE_FORM_INCOMPLETE"]'), needs.admission.outputs.rejected)`, plus the existing pause snapshot condition;
+  - `needs: admission` (the `config` job is skipped in every known mode, so a job that needs it would never run; F14);
+  - `if: vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && (needs.admission.outputs.rejected == 'PACKET_FORM_INCOMPLETE' || ... || needs.admission.outputs.rejected == 'CHORE_FORM_INCOMPLETE')`, one `==` per code, because the guard evaluator the wiring tests use has no `fromJSON` (F14);
   - calls the reusable `factory-notice.yml`.
 - **Reusable `factory-notice.yml`:**
   - environment `factory-app`, `permissions: {}`;
@@ -324,18 +324,18 @@ Edit the issue body, then ask an approver to re-apply `factory:opt-in`.
 - The comment never quotes body text.
 - **Idempotency:** a comment that has the marker, was written by `cimmeria-factory[bot]` and carries the same `input=` means nothing is written. A marker comment with a different `input=` is edited in place. There is never more than one needs-info comment per issue.
 - The comment is a factory comment, so the next triage prompt sees it (D-FW52). That is intended.
-- The `needs-info` **label** becomes proposable with the D-IT7 `policy.json` edit (IT-12). Like every label effect, it stays held until `FACTORY_TRIAGE_LABELS=1`.
+- The `needs-info` **label** becomes allowed by the D-IT7 `policy.json` edit (IT-12), but no effect proposes it: the donor label filter keeps a model from proposing it (F11), and the comment does the job. Letting triage propose it is follow-up FU-1. `FACTORY_TRIAGE_LABELS=1` is set (D-FW49), so label effects apply live.
 
 ### 2.7 Soft forms (bug, freeform)
 
-`subject.form.gaps` reaches the model as a deterministic **form facts** block. `triage-context.mjs` builds it from `formFacts()`, and it is factory text rather than body text:
+The model gets a deterministic **form facts** line. `approvedComments` in `triage-context.mjs` receives the context, not the wake subject (F12), so `formFacts(context)` recomputes it from the body and appends it as a factory comment. It is factory text rather than body text. Strict forms print `gaps=none`, because admission already refused any gap, and the lab shows the level only:
 
 ```text
 Form facts (deterministic): form=bug; kind=bug; systems=Combat and abilities; advisors=combat-systems-advisor,
 server-authority-enforcer; lab=none; host=-; gaps=evidence:empty, repro:empty, acceptance:empty
 ```
 
-After the model result and before `planEffects`, a Cimmeria overlay (`form-overlay.mjs`, called from `pipeline.mjs`) does two things:
+Straight after `acceptResult`, before `planEffects`, a Cimmeria overlay (`form-overlay.mjs`) reads `subject.form` and does two things. It is called in donor `commands/apply.mjs` (one line, recorded as local change L15) and in the owned `cimmeria/trace.mjs`; `pipeline.mjs` only publishes, so it is not the seam (F13):
 
 - it forces `result.needs_spec = true` when `gaps` is not empty;
 - on strict forms, it forces `result.kind` to the form's kind when the model disagrees (D-IT17), and logs `factory form: kind <model> -> <form>`.
@@ -452,7 +452,7 @@ Packets close when their PRs merge, which comes after the wave review, so the ch
 The standing rule is "ask the user before any lab use and wait until it's free". Hosted factory jobs cannot reach the lab: it has no MCP and runs on a workstation. So the factory never **uses** the lab. It decides whether the lab step of the work may be **dispatched** without asking again.
 
 - **Standing approval** (D-IT12) is a comment by the owner on the **campaign** issue with the line `^lab-approval: (none|lab-verify|lab-UAT|revoked)( until \d{4}-\d{2}-\d{2})?$`.
-  - Only the owner posts it. The machine check is that the author's repository permission is `admin` (the collaborator-permission read `approverOk` already uses). `maintain` and `write` are refused. Whether `admin` is narrow enough is D-IT19.
+  - Only the owner posts it. The machine check is that the author's repository permission is `admin` (the collaborator-permission read `approverOk` already uses). `maintain` and `write` are refused (D-IT19, decided). The check is `adminOk` in `factory/cimmeria/admin.mjs`, shared with the admin-only `/factory resume` (D-FW61, W5-04).
   - The latest line wins.
   - `lab-UAT` also covers `lab-verify`.
   - An expired `until` date counts as `none`.
@@ -464,7 +464,7 @@ The standing rule is "ask the user before any lab use and wait until it's free".
 
   For a bug or chore with no parent there is no campaign approval, so the result is always the slot path below.
 - **Allowed.** Form facts carry `lab=lab-UAT (standing approval <comment link>)`, and the spec brief says the approved level. The orchestrator still takes the lab lease (`lab_lease_acquire`), which is the "wait until it's free" half.
-- **Not allowed.** Form facts carry `lab=lab-UAT (needs-lab-slot)`. Triage and spec still run, because they use no lab. The effects propose `needs-lab-slot` (held until labels are on). The orchestrator must ask the user before dispatching any lab step. The R4 pilot gate refuses lab-capable agents (`playtest-analyst`, `verify`, which need the `lab` capability) without an allowed lab state.
+- **Not allowed.** Form facts carry `lab=lab-UAT (needs-lab-slot)`. Triage and spec still run, because they use no lab. Admission stamps `labState` on `subject.form`, and the owned `labEffects` adds `needs-lab-slot` to triage's label effect (a model cannot propose it, F11). Labels apply live (D-FW49). The orchestrator must ask the user before dispatching any lab step. The R4 pilot gate refuses lab-capable agents (`playtest-analyst`, `verify`, which need the `lab` capability) without an allowed lab state.
 - **Fail closed.** Any read failure means `needs-lab-slot`.
 
 ## 6. Migration and docs
@@ -488,13 +488,13 @@ The standing rule is "ask the user before any lab use and wait until it's free".
 
 | Family | Labels | Used for |
 |---|---|---|
-| Factory (factory-bound work) | `factory:opt-in`, `kind:bug/systems/chore`, `needs-spec`, `needs-plan`, `spec:ready`, `spec:approved`, `needs-lab-slot` (new) | Opted-in issues. Triage proposes the kind, `needs-spec`, `needs-info` and `needs-lab-slot` labels |
-| Human (not factory-bound) | `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` | Tickets humans dispatch, and Decision issues (`ready-for-human`). `needs-info` is shared: humans set it, and the factory may propose it |
+| Factory (factory-bound work) | `factory:opt-in`, `kind:bug/systems/chore`, `needs-spec`, `needs-plan`, `spec:ready`, `spec:approved`, `needs-lab-slot` (new) | Opted-in issues. Triage proposes the kind and `needs-spec`; the owned lab effect adds `needs-lab-slot` (F11) |
+| Human (not factory-bound) | `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix` | Tickets humans dispatch, and Decision issues (`ready-for-human`). `needs-info` is shared: humans set it; the factory policy allows it, but nothing proposes it yet (FU-1) |
 | Intake | `intake:untrusted` | No longer applied by forms (D-IT2). A maintainer may still set it by hand to hold an issue; only a maintainer removes it |
 | Ledger | `status:*`, `archive`, `campaign:<slug>` | Set by maintainers and `ops`. No longer applied by forms (D-IT3) |
 | Category | `bug`, `documentation`, `question`, `security`, `enhancement` | As today. Forms apply `documentation` and `question` |
 
-`policy.json` change (D-IT7, one batched edit, IT-12): add `^needs-info$` and `^needs-lab-slot$` to `triage.labels`, and the same two to `vocabulary.addable`. It bumps `policyVersion` and so stales every outstanding approval, so it lands while `FACTORY_MODE=shadow`, where no approvals matter, and the commit body says so. Labels stay held under D-FW49.
+`policy.json` change (D-IT7, one batched edit, IT-12): add `^needs-info$` and `^needs-lab-slot$` to `triage.labels`, and the same two to `vocabulary.addable`. It bumps `policyVersion` and so stales every outstanding approval, and the commit body says so. `FACTORY_MODE` is `triage` now, so the "land in shadow" plan no longer holds: how the wave-2 PR merges is D-IT20. `FACTORY_TRIAGE_LABELS=1` is set (D-FW49), so labels apply.
 
 ### 6.3 Docs
 
@@ -511,7 +511,7 @@ The standing rule is "ask the user before any lab use and wait until it's free".
 
 ## 7. Owner decisions
 
-The owner answered D-IT1..D-IT18 on 2026-12-21, in order. Those answers are authoritative. D-IT19 is new and open.
+The owner answered D-IT1..D-IT18 on 2026-12-21, in order, and D-IT19 later the same day. Those answers are authoritative. D-IT20 is new and open; it blocks only the wave-2 merge.
 
 | ID | Decision | Status | Ruling |
 |---|---|---|---|
@@ -521,7 +521,7 @@ The owner answered D-IT1..D-IT18 on 2026-12-21, in order. Those answers are auth
 | D-IT4 | Which forms are strict | Decided | Packet, research, docs and chore strict. Bug soft. Campaign, wave and decision human-only (`UNSUPPORTED_KIND` if opted in) |
 | D-IT5 | The refusal code | Decided (changed) | A new code per strict form: `PACKET_FORM_INCOMPLETE`, `RESEARCH_FORM_INCOMPLETE`, `DOCS_FORM_INCOMPLETE`, `CHORE_FORM_INCOMPLETE`. `INCOMPLETE_PACKET` is not reused |
 | D-IT6 | When to post needs-info | Decided | Now, through the narrow comment-only `notice` job, in triage mode only |
-| D-IT7 | `needs-info` and `needs-lab-slot` in `policy.json` | Decided | One batched edit, landed while in shadow (IT-12) |
+| D-IT7 | `needs-info` and `needs-lab-slot` in `policy.json` | Decided | One batched edit (IT-12). The shadow landing no longer holds (D-IT20) |
 | D-IT8 | Who creates the labels | Decided (changed) | Creation is authorised for `kind:bug`, `kind:systems`, `kind:chore`, `needs-spec`, `needs-plan`, `spec:ready`, `spec:approved`, `needs-lab-slot` and `needs-info` (already present). One agent does it (IT-00). No other GitHub setting |
 | D-IT9 | Reopen a parent the factory closed when a child reopens | Decided | Yes. Comment only for a parent a human closed |
 | D-IT10 | The wave-review verdict source | Decided | An approver comment line `wave-review: ship`, posted by `ops` from the reviewer's verdict |
@@ -533,7 +533,8 @@ The owner answered D-IT1..D-IT18 on 2026-12-21, in order. Those answers are auth
 | D-IT16 | Issue types for the other five forms | Decided | Only where the org supports them: Bug yes; research, docs, chore and decision get none |
 | D-IT17 | A strict form's kind against the model's | Decided | The form's kind overrides, with a log line |
 | D-IT18 | How deep to check `Approving decision` | Decided | A ref to a closed, completed Decision issue. Who closed it is not checked |
-| D-IT19 | The machine check for "posted by the owner only" (D-IT12) | **BlockedDecision** (blocks IT-14 only) | Recommendation: repository permission `admin`. That admits any other repo admin too. Naming one account needs a configured login, which is an account name in the repo |
+| D-IT19 | The machine check for "posted by the owner only" (D-IT12) | Decided (2026-12-21) | A `lab-approval:` line counts only if its author holds repository permission `admin`. Any other repo admin counts too; no login is configured |
+| D-IT20 | How wave 2 merges while `FACTORY_MODE=triage` | **BlockedDecision** (blocks the wave-2 merge only) | IT-12 stales every outstanding approval, and form refusals and notices act at merge. (a) The owner sets `shadow` for the merge, then `triage`; (b) merge in triage and re-apply `factory:opt-in` on any issue in flight. Recommendation: (b) when nothing is in flight, else (a) |
 
 ## 8. Waves and packets
 
@@ -553,7 +554,7 @@ The rules every packet inlines (the full text is in each packet in [work-packets
 
 ### Wave 1: parser, map, forms, validator (no runtime change)
 
-All its decisions are made. Nothing in the factory calls the new modules until wave 2, so wave 1 changes no factory behaviour. The forms go live when the PR merges. Full packets: [work-packets.md § Wave 1](work-packets.md#wave-1).
+All its decisions are made. Nothing in the factory calls the new modules until wave 2, so wave 1 changes no factory behaviour. The forms go live when the PR merges. Merged in #2400. Full packets: [work-packets-wave1.md § Wave 1](work-packets-wave1.md#wave-1).
 
 | Packet | Files | Depends | Test (revert-proof) |
 |---|---|---|---|
@@ -565,27 +566,30 @@ All its decisions are made. Nothing in the factory calls the new modules until w
 | IT-05 worked forms | `.github/ISSUE_TEMPLATE/{bug,research,docs,chore,decision,config}.yml`, `tools/campaign-issues/test_forms_worked.py` | - | Enabling blank issues, or a second `required: true` on the bug form, fails |
 | IT-06 drift + skeleton | `factory/tests/cimmeria/issue-forms-drift.test.mjs`, `factory/cimmeria/form-skeleton.mjs`, `factory/tests/cimmeria/form-skeleton.test.mjs` | IT-03, IT-04, IT-05 | A renamed label in a YAML string is caught; the skeleton parses back with only `empty` gaps |
 
-### Wave 2: turn the gate on (land in shadow)
+### Wave 2: turn the gate on
 
-Runs after wave 1 merges, while `FACTORY_MODE=shadow` (IT-12 bumps `policyVersion`). Packets are written at the wave-1 boundary.
+Runs after wave 1 merges. `FACTORY_MODE` is `triage`, so the wave acts live at merge, and IT-12 bumps `policyVersion`: the merge waits on D-IT20. Full packets: [work-packets.md § Wave 2](work-packets.md#wave-2-turn-the-gate-on). W5-04 (D-FW61, admin-only resume) ships beside it as its own PR.
 
 | Packet | Files | Depends | Test (revert-proof) |
 |---|---|---|---|
 | IT-07 refusal codes | `policy.mjs` (`CODES` only), `policy.test.mjs`, `remedies.mjs`, `review5-remedies.test.mjs`, `docs/architecture/factory.md` (§ Rejection codes rows), `rejections.test.mjs` (`ELSEWHERE`) | W1 | `CODES` has 22; every `FORM_REFUSALS` value is in `CODES` and `REMEDIES`; the factory.md table test passes |
 | IT-08 admission hook | `policy.mjs` (the call after the length check), `factory/tests/cimmeria/admit-forms.test.mjs` | IT-07 | A packet missing `evidence` is refused `PACKET_FORM_INCOMPLETE` with `missing[0].key === 'evidence'` before any model call; a human form gives `UNSUPPORTED_KIND`; a valid packet gets `subject.form`. Removing the call admits the bad packet |
 | IT-09 notice library | `factory/cimmeria/notice.mjs` (text, marker, upsert plan), test | W1 | Text for each `why` is pinned. Same `input=` writes nothing. A different `input=` edits the comment. Never two comments |
-| IT-10 notice workflow | `.github/workflows/factory-notice.yml`, the `notice` job in `cimmeria-factory.yml`, `factory/cimmeria/notice-run.mjs`, wiring tests | IT-08, IT-09 | The guard evaluator shows the job runs only on triage + one of the four codes + unpaused, with no model secret. Widening the `if:` fails |
+| IT-10a notice runner | `factory/cimmeria/notice-run.mjs`, test | IT-09 | Valid, closed, paused or shadow issues write nothing; an allowlist refuses any other route; same input writes nothing |
+| IT-10b notice workflow | `.github/workflows/factory-notice.yml`, the `notice` job in `cimmeria-factory.yml`, wiring tests | IT-10a | The guard evaluator shows the job runs only on triage + one of the four codes + unpaused, with no model secret. Widening the `if:` fails |
 | IT-11 status preview | `status-steering.mjs` (`REFUSAL_NOTICE_CODES` gains the four codes), `status-preview.mjs`, tests | IT-07, IT-09 | In shadow, the preview shows the needs-info text for each new code, and nothing is written |
-| IT-12 policy labels | `factory/cimmeria/policy.json` (D-IT7), tests | W1 | `gateEffects` lets `needs-info` and `needs-lab-slot` through and still refuses `ready-for-agent`; both stay held while `FACTORY_TRIAGE_LABELS` is unset |
+| IT-12 policy labels | `factory/cimmeria/policy.json` (D-IT7), tests, the three goldens that pin `policyVersion` (regenerated) | W1 | `gateEffects` lets `needs-info` and `needs-lab-slot` through and still refuses `ready-for-agent`; both are held with the flag empty and pass with `1` |
 
 ### Wave 3: routing, lab gate and rollup
 
-Runs after wave 2 merges.
+Runs after wave 2 merges. Full packets: [work-packets-wave3.md](work-packets-wave3.md). The rollup lands as a dry run (`FACTORY_ROLLUP` unset).
 
 | Packet | Files | Depends | Test (revert-proof) |
 |---|---|---|---|
-| IT-13 form facts + overlay | `triage-context.mjs`, `form-overlay.mjs`, `pipeline.mjs` (one call site), `form-check.mjs` (`formFacts`), tests | W2 | A soft bug with gaps gives `needs_spec: true` even when the model says false. On a strict packet the model's `kind:systems` becomes the form's `chore`. The facts block has no body text |
-| IT-14 lab gate | `factory/cimmeria/lab-gate.mjs`, the admission call site, the `needs-lab-slot` proposal, test | W2, D-IT19 | Expired, revoked and non-admin authors give `needs-lab-slot`. `lab-UAT` covers `lab-verify`. A read error fails closed |
+| IT-13a form facts | `form-check.mjs` (`formFacts`), `triage-context.mjs`, tests | W2 | The facts line is pinned, lists advisors (plus `server-authority-enforcer` for authority systems) and holds no body text |
+| IT-13b form overlay | `form-overlay.mjs`, `trace.mjs` and donor `apply.mjs` (one call each, L15), a new trace fixture, tests | IT-13a | A soft bug with gaps gives `needs_spec: true` even when the model says false. On a strict packet the model's `kind:systems` becomes the form's `chore` |
+| IT-14a lab gate | `factory/cimmeria/lab-gate.mjs` (reuses `adminOk` from W5-04), test | W2, W5-04 | Expired, revoked and non-admin lines give `needs-lab-slot`. `lab-UAT` covers `lab-verify`. A read error fails closed |
+| IT-14b lab wiring | `policy.mjs` (admission stamp), `lab-gate.mjs` (`labEffects`), `pipeline.mjs` and `trace.mjs` (one line each), test | IT-14a, IT-13b | `needs-lab-slot` rides on triage's label effect when the lab is not allowed; goldens unchanged |
 | IT-15 rollup logic | `factory/cimmeria/rollup.mjs` (`tickBody`, `assertBoxOnlyDiff`, `parentState`, `verdictOf`), test | W2 | A tick changes only box characters. A non-box diff throws. A wave without `ship` stays open. A reopen after `ship` voids it. A `not_planned` child blocks the close and is named. Zero children never closes |
 | IT-16 rollup runner | `factory/cimmeria/rollup-run.mjs`, test with a stub `gh` | IT-15 | A failed sub-issue read writes nothing. A replay writes nothing. A wave closed by the factory reopens when a child reopens. A wave a human closed only gets a comment. The depth cap holds |
 | IT-17 rollup workflow | `.github/workflows/factory-rollup.yml`, guard tests | IT-16 | The `issue_comment` guard skips bots, markers and non-members. A dry run happens without `FACTORY_ROLLUP=1`. The token test passes and finds no model secret |
@@ -609,7 +613,7 @@ Runs after wave 3 merges. Packets go to `documentation-writer`.
 | Heading drift: a renamed form label breaks parsing without anyone noticing | One map, one drift test and a skeleton CLI for agents. Unknown headings are kept, not fatal |
 | An agent files through the API with the wrong headings and slips past strictness | The issue type Packet forces strict mode. A missing signature is refused |
 | Web filings arrive without `intake:untrusted` (D-IT2) | The factory still needs an approver's opt-in bound to `inputHash`; `approval.py` still needs a non-author write-or-higher hash. A maintainer can still set the label by hand |
-| `policy.json` edits stale live approvals | One batched edit (IT-12), landed in shadow, and the commit says so |
+| `policy.json` edits stale live approvals | One batched edit (IT-12); the commit and PR body say so; the merge waits on D-IT20 |
 | Ticking a parent races a human's body edit | One rollup run at a time; re-read just before the PATCH; `assertBoxOnlyDiff`. Two runs in a few seconds can still clash, and the next event re-syncs |
 | The rollup closes too early | It needs at least one child, every child closed as completed and an approver's `ship`. A dry run comes first (D-IT14). A reopen cascades back |
 | A `not_planned` child leaves a wave open forever (D-IT11) | The progress comment names the child and the three ways a human resolves it |

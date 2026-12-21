@@ -4,10 +4,10 @@
 
 - **Design:** [design.md](design.md).
 - **Research:** [research.md](research.md).
-- **Packets:** [work-packets.md](work-packets.md), built against [contract.md](contract.md).
+- **Packets:** [work-packets.md](work-packets.md) (dispatch rules, W5-04, wave 2), [work-packets-wave3.md](work-packets-wave3.md), and the merged [work-packets-wave1.md](work-packets-wave1.md). Contract: [contract.md](contract.md).
 - **Resume card:** [RESUME.md](RESUME.md).
 
-**Status (2026-12-21):** the owner decided D-IT1..D-IT18. Wave 1 is Ready. Nothing is built.
+**Status (2026-12-21):** wave 1 (IT-00..IT-06) merged in #2400. Wave 2 and W5-04 are Ready; the wave-2 merge waits on D-IT20. Wave 3 waits on wave 2. Live repo variables: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1` (D-FW49), so each merge acts live.
 
 ## Findings
 
@@ -23,6 +23,11 @@
 | F8 | Eight factory labels are missing live (`kind:*`, `needs-spec`, `needs-plan`, `spec:*`, `needs-lab-slot`). GitHub silently drops a form label that does not exist | IT-00 |
 | F9 | `factory/**` and `.github/**` are control paths. The factory never edits its own forms or map | design § 1.4 |
 | F10 | The reference scan hashes logins and forbids literal-URL `req(`, `authorization`, and spawning `gh`/`pwsh`/`claude` in `factory/`. Tests use `fixture/cimmeria` | all Node packets |
+| F11 | The donor label filter (`AGENT_LABEL_ALLOW` in `lib/config.mjs`, applied by `planEffects`) keeps only `kind:`, `area:`, `priority:`, `severity:`, `blocker` and `playtest`. A model can never propose `needs-info` or `needs-lab-slot`. `needs-lab-slot` therefore comes from an owned, deterministic effect; `needs-info` is not proposed at all (the notice comment does that job; follow-up FU-1) | IT-12, IT-14b |
+| F12 | `approvedComments` gets the context, not the wake subject (donor `run.mjs` calls it), so the form facts are recomputed from the body. Strict forms show `gaps=none` (admission already refused gaps) and the lab shows the level only | IT-13a |
+| F13 | `planEffects` runs in donor `commands/apply.mjs` and in the owned `cimmeria/trace.mjs`; `pipeline.mjs` only publishes. The overlay goes straight after `acceptResult` in both: one donor edit, recorded as local change L15 | IT-13b |
+| F14 | The guard evaluator (`workflow-guards.mjs`) has no `fromJSON`, and the `config` job is skipped in every known mode, so a job that needs it never runs. The notice `if:` uses `==` ORs and `needs: admission` | IT-10b |
+| F15 | `FACTORY_MODE=triage` and `FACTORY_TRIAGE_LABELS=1` are live. Wave 2 refuses forms, posts notices and bumps `policyVersion` the moment it merges; design § 6.2's shadow landing no longer holds | D-IT20 |
 
 ## Decisions
 
@@ -36,7 +41,7 @@ All owner rulings date from 2026-12-21. The full text is in design § 7.
 | D-IT4 | Packet, research, docs and chore strict. Bug soft. Campaign, wave and decision human-only | Decided |
 | D-IT5 | A new refusal code per strict form (`PACKET_FORM_INCOMPLETE`, `RESEARCH_`, `DOCS_`, `CHORE_`) | Decided |
 | D-IT6 | Post the needs-info comment now, through a narrow comment-only job, in triage mode only | Decided |
-| D-IT7 | `needs-info` and `needs-lab-slot` go in `policy.json` in one edit, landed in shadow | Decided |
+| D-IT7 | `needs-info` and `needs-lab-slot` go in `policy.json` in one edit (IT-12). The "land in shadow" part no longer holds: D-IT20 | Decided |
 | D-IT8 | Creating the eight listed labels is authorised; one agent does it (IT-00). No other GitHub setting | Decided |
 | D-IT9 | Reopen a parent the factory closed when a child reopens | Decided |
 | D-IT10 | The wave verdict is an approver comment, `wave-review: ship` | Decided |
@@ -48,32 +53,49 @@ All owner rulings date from 2026-12-21. The full text is in design § 7.
 | D-IT16 | Issue types only where the org has them: Bug yes; research, docs, chore and decision none | Decided |
 | D-IT17 | A strict form's kind overrides the model's | Decided |
 | D-IT18 | `Approving decision` must point to a closed, completed Decision issue | Decided |
-| D-IT19 | The machine check for "owner only" (D-IT12): repository `admin` (recommended), or a configured login | BlockedDecision (IT-14 only) |
+| D-IT19 | The machine check for "owner only" (D-IT12): a `lab-approval:` line counts only if its author holds repository permission `admin` (owner, 2026-12-21) | Decided |
+| D-IT20 | How the wave-2 PR merges while `FACTORY_MODE=triage`: IT-12 bumps `policyVersion`, which stales every outstanding approval, and the notice and form refusals act at once. (a) The owner sets `FACTORY_MODE=shadow` for the merge and back to `triage` after; (b) merge in triage and re-apply `factory:opt-in` on any issue in flight. Recommendation: (b) when no opted-in issue is in flight at merge time, else (a). Blocks only the wave-2 merge, not dispatch | **BlockedDecision** |
+
+**Related factory-wiring rulings (owner, 2026-12-21):** D-FW61, only a repository admin may `/factory resume` (pause stays open to approvers), is built by packet W5-04 in this campaign. D-FW49, `FACTORY_TRIAGE_LABELS=1` is set, so triage label effects apply.
+
+**Architect rulings (2026-12-21):**
+
+- W5-04 ships as its own PR first, and adds `factory/cimmeria/admin.mjs` (`adminOk`), which IT-14a reuses, so the admin check exists once.
+- Re-sliced for the 40k cap: IT-10 into IT-10a (runner) and IT-10b (workflow); IT-13 into IT-13a (facts) and IT-13b (overlay); IT-14 into IT-14a (gate module) and IT-14b (admission and label wiring).
+- The rollup's sub-issue and parent REST routes are documented but unproven here. Packets do not call them live; the first dry run proves them (UAT U2).
+
+**Follow-ups:** FU-1, let triage propose `needs-info` through an owned effect (F11), only if the notice comment proves not enough.
+
+**Owner UAT owed after merges:** U1, an incomplete test packet gets one needs-info comment, and a re-edit updates it in place (wave 2). U2, `workflow_dispatch` of `factory rollup` on a test wave prints a dry run that names its parent and children (wave 3). U3, a `lab-approval: lab-verify` line by an admin turns a lab packet's `needs-lab-slot` off on the next opt-in (wave 3).
 
 ## Packets
 
-Wave 1 ships as one integration PR, `factory-issue-templates/wave1`. Merge order: IT-01, IT-02, IT-04, IT-05, IT-03, IT-06. IT-00 must be done before that PR merges.
+Wave 1 merged as one integration PR (#2400). Wave 2 ships as one integration PR, `factory-issue-templates/wave2`, merge order IT-07, IT-09, IT-12, IT-08, IT-11, IT-10a, IT-10b. W5-04 ships alone, first. Wave 3 ships as one integration PR, `factory-issue-templates/wave3`, merge order IT-13a, IT-14a, IT-15, IT-13b, IT-16, IT-14b, IT-17. A server-authority-enforcer pass runs beside the review of W5-04, IT-08, IT-10b, IT-13b, IT-14a, IT-14b and IT-17.
 
 | Packet | Wave | Size (tokens) | Depends | Status |
 |---|---|---|---|---|
-| IT-00 labels (agent task) | 1 | ~5k | - | Ready |
-| IT-01 section parser | 1 | ~25k | - | Ready |
-| IT-02 label-to-key map | 1 | ~30k | - | Ready |
-| IT-04 parent forms + labels.toml | 1 | ~30k | - (merge after IT-00) | Ready |
-| IT-05 worked forms + config | 1 | ~35k | - | Ready |
-| IT-03 validator + gate | 1 | ~40k | IT-01, IT-02 | BlockedDependency |
-| IT-06 drift test + skeleton | 1 | ~35k | IT-02..IT-05 | BlockedDependency |
-| IT-07 refusal codes | 2 | - | W1 | BlockedDependency |
-| IT-08 admission hook | 2 | - | IT-07 | BlockedDependency |
-| IT-09 notice library | 2 | - | W1 | BlockedDependency |
-| IT-10 notice workflow | 2 | - | IT-08, IT-09 | BlockedDependency |
-| IT-11 status preview | 2 | - | IT-07, IT-09 | BlockedDependency |
-| IT-12 policy labels (shadow) | 2 | - | W1 | BlockedDependency |
-| IT-13 form facts + overlay | 3 | - | W2 | BlockedDependency |
-| IT-14 lab gate | 3 | - | W2, D-IT19 | BlockedDecision |
-| IT-15 rollup logic | 3 | - | W2 | BlockedDependency |
-| IT-16 rollup runner | 3 | - | IT-15 | BlockedDependency |
-| IT-17 rollup workflow | 3 | - | IT-16 | BlockedDependency |
+| IT-00 labels (agent task) | 1 | ~5k | - | Done |
+| IT-01 section parser | 1 | ~25k | - | Done |
+| IT-02 label-to-key map | 1 | ~30k | - | Done |
+| IT-03 validator + gate | 1 | ~40k | IT-01, IT-02 | Done |
+| IT-04 parent forms + labels.toml | 1 | ~30k | - | Done |
+| IT-05 worked forms + config | 1 | ~35k | - | Done |
+| IT-06 drift test + skeleton | 1 | ~35k | IT-02..IT-05 | Done |
+| W5-04 admin-only resume (D-FW61) | own PR | ~25k | - | Ready |
+| IT-07 refusal codes | 2 | ~25k | W1 | Ready |
+| IT-09 notice library | 2 | ~30k | W1 | Ready |
+| IT-12 policy labels + goldens | 2 | ~25k | W1 | Ready |
+| IT-08 admission hook | 2 | ~35k | IT-07 | BlockedDependency |
+| IT-11 status preview | 2 | ~30k | IT-07, IT-09 | BlockedDependency |
+| IT-10a notice runner | 2 | ~35k | IT-09 | BlockedDependency |
+| IT-10b notice workflow | 2 | ~35k | IT-10a | BlockedDependency |
+| IT-13a form facts | 3 | ~30k | W2 | BlockedDependency |
+| IT-13b form overlay | 3 | ~35k | IT-13a | BlockedDependency |
+| IT-14a lab gate module | 3 | ~35k | W2, W5-04 | BlockedDependency |
+| IT-14b lab wiring + needs-lab-slot | 3 | ~35k | IT-14a, IT-13b | BlockedDependency |
+| IT-15 rollup logic | 3 | ~40k | W2 | BlockedDependency |
+| IT-16 rollup runner | 3 | ~40k | IT-15 | BlockedDependency |
+| IT-17 rollup workflow | 3 | ~30k | IT-16 | BlockedDependency |
 | IT-18 architecture docs | 4 | - | W3 | BlockedDependency |
 | IT-19 agent docs | 4 | - | W3 | BlockedDependency |
 | IT-20 skill + ops | 4 | - | W3 | BlockedDependency |

@@ -1,6 +1,6 @@
 # Factory issue templates: contract
 
-The contract every wave-1 packet builds against. Packets: [work-packets.md](work-packets.md). Ledger: [README.md](README.md).
+The contract every wave-1 packet builds against. Packets: [work-packets-wave1.md](work-packets-wave1.md) (merged); waves 2 and 3 cite it from [work-packets.md](work-packets.md). Ledger: [README.md](README.md).
 
 Packets build against these exact names. A packet never changes a contract item it does not own. The packet that owns each item:
 
