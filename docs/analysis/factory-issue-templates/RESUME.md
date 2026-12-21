@@ -9,11 +9,11 @@
 - [work-packets.md](work-packets.md): dispatch rules, common rules. [work-packets-wave3.md](work-packets-wave3.md): wave 3. [contract.md](contract.md): C1-C6.
 
 **Next action (orchestrator):**
-1. IT-13a passed review; IT-15 is in ruling 1 (D1 and O1, ruled 2026-12-21). Then IT-23 (`sections.mjs` heading parser, from the tip once IT-15 is merged), IT-13b, IT-16, IT-17.
+1. IT-13a and IT-15 are merged into `fit-wave3`. IT-13b is in review; its trust note A1 (hidden HTML-comment form) widens its files to `sections.mjs`, so IT-23 starts only after IT-13b merges (same function). Then IT-16, IT-17.
 2. IT-14a and IT-14b are **BlockedDependency**: `factory/cimmeria/admin.mjs` (W5-04) is not on `origin/main`. Ship wave 3 without them if W5-04 has not merged when the other packets are done; they then ship as a follow-up PR.
 3. Retire `fit-10b` once its memory note is committed in `fit-wave3`; the local branch `fit-main-snapshot` is left over (`ops` cannot delete it).
 
-**Merge order into wave3:** IT-13a, IT-15, IT-23, IT-13b, IT-16, IT-17 (IT-14a after IT-13a and IT-14b after IT-16 if W5-04 lands in time).
+**Merge order into wave3:** IT-13a, IT-15, IT-13b, IT-23, IT-16, IT-17 (IT-14a after IT-13a and IT-14b after IT-16 if W5-04 lands in time).
 
 **Hard rules:**
 - Cut every branch from `origin/main`; the main checkout is stale for `factory/`.
