@@ -13,7 +13,8 @@ import { packageMarkerOf, planBlockOf, validatePlan } from './packages.mjs';
 
 /** Agent roster: lane and model per the design doc. */
 export const ROSTER = {
-  'triage':               { lane: 'hosted',  model: 'haiku', effort: 'low' },
+  // D-FW43: high, not low. route() copies this entry into the wake, and the wake outranks STAGE_DEFAULTS in stageModel, so a stale value here silently beats the default.
+  'triage':               { lane: 'hosted',  model: 'haiku', effort: 'high' },
   'spec-writer':          { lane: 'hosted',  model: 'sonnet', effort: 'high' },
   'architect':            { lane: 'hosted',  model: 'opus', effort: 'medium' },
   'review-fixer':         { lane: 'windows', model: 'sonnet', effort: 'medium' },
