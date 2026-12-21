@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
 use jsonwebtoken::{encode, get_current_timestamp, Algorithm, EncodingKey, Header};
-use rcgen::KeyPair;
+use rcgen::{KeyPair, PKCS_ECDSA_P256_SHA256};
 use serde_json::{json, Value};
 use wiremock::matchers::{method, path};
 use wiremock::{Mock, MockServer, ResponseTemplate};
@@ -36,7 +36,9 @@ pub(super) struct TestKey {
 impl TestKey {
     /// Generates a fresh P-256 key under `kid`.
     pub(super) fn new(kid: &str) -> TestKey {
-        let pair = KeyPair::generate().expect("a P-256 key generates");
+        // Name the curve: rcgen 0.14.11+ changed `generate()` to P-384, which an
+        // ES256 signer (and the P-256 JWK we publish) rejects as InvalidEcdsaKey.
+        let pair = KeyPair::generate_for(&PKCS_ECDSA_P256_SHA256).expect("a P-256 key generates");
         TestKey {
             kid: kid.to_owned(),
             pkcs8: pair.serialize_der(),
