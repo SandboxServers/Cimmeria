@@ -201,9 +201,13 @@ in 2026-10 (ai-harness-docs D-AH42); run the loops above instead.
 Then ship:
 
 1. When every packet has `ship` and the wave loop (if the wave has more than one packet) returns `ship` for every packet, ship each packet
-   through `ops`: `ship.ps1 pr -C <worktree> -m <msg>`, then
-   `ship.ps1 merge <PR> --retire <name>`. The merge queue requires green CI,
-   so the packet's lane nextest must be green first. A packet that builds on
+   through `ops`: `ship.ps1 pr -C <worktree> -m <msg>`. Then queue the wave:
+   - Once every packet of the wave is `ship` and its PR is open, dispatch one `ops` per PR, **all in one message**. Each one runs `ship.ps1 merge <PR> --retire <name>`, in the wave's merge order, so up to five groups build in parallel (the queue's `max_entries_to_build` is 5) and the wave lands in about one run time, not N.
+   - To free `ops` at once, it may instead run `ship.ps1 merge <PR> --no-wait` and later `ship.ps1 merge <PR> --retire <name>`.
+   - Queue together only PRs whose PR-side checks are green and that stack on nothing; a stacked child queues after its base merges.
+   - Under ALLGREEN, a failed entry re-runs the entries behind it, so put the lowest-risk PRs first.
+   - Docs-only PRs (`kind=docs`) queue after the campaign's code PRs in flight have landed, batched in one message (D-CI-V): behind code, they run the full suite.
+   The merge queue requires green CI, so the packet's lane nextest must be green first. A packet that builds on
    an unmerged one stacks on its branch (`--base <branch>`); merge the base
    first and `ship.ps1` restacks the child. Code merges stop while a
    `main-red` issue is open

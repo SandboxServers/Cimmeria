@@ -108,12 +108,13 @@ land. Coverage runs nightly and is never waited for.
 
 ```powershell
 python tools/build-lane/ship.py merge <PR> --retire <name>              # waits up to --timeout 30m, then the queue
-python tools/build-lane/ship.py merge <PR> --retire <name> --no-wait    # queue now; status=queued, retire later
+python tools/build-lane/ship.py merge <PR> --no-wait    # queue now; status=queued; rerun with --retire after it lands
 ```
 
 - Never call `gh pr merge --admin` or merge around the queue, docs PRs included: that makes the
   queue rebuild every group in flight. Docs/memory-only PRs (`*.md` or
   `.claude/agent-memory/` only) skip the check wait and go straight into the queue.
+- A campaign wave queues all its green PRs at once (campaign-packet skill § 4).
 - Code PRs are rebased (`rebase-pr`) only when GitHub reports BEHIND or DIRTY. If the queue
   drops a PR because it now conflicts, `ship.py` rebases and re-queues it.
 - An open `main-red` issue (container build on `main` or the nightly run failed) makes
