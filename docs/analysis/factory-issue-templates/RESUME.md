@@ -9,7 +9,7 @@
 - [work-packets.md](work-packets.md): dispatch rules, common rules. [work-packets-wave3.md](work-packets-wave3.md): wave 3. [contract.md](contract.md): C1-C6.
 
 **Next action (orchestrator):**
-1. IT-13a and IT-15 are merged into `fit-wave3`. IT-13b is in review; its trust note A1 (hidden HTML-comment form) widens its files to `sections.mjs`, so IT-23 starts only after IT-13b merges (same function). Then IT-16, IT-17.
+1. IT-13a and IT-15 are merged into `fit-wave3`. IT-13b is in ruling 1 (no `sections.mjs` change; a strict form sets the kind only when it starts the body). IT-23 runs in parallel and must ship with wave 3. Then IT-16, IT-17. Before dispatching IT-14b, amend it: `lab` and `partOf` can come from hidden text (`IT-13b-ruling.md`).
 2. IT-14a and IT-14b are **BlockedDependency**: `factory/cimmeria/admin.mjs` (W5-04) is not on `origin/main`. Ship wave 3 without them if W5-04 has not merged when the other packets are done; they then ship as a follow-up PR.
 3. Retire `fit-10b` once its memory note is committed in `fit-wave3`; the local branch `fit-main-snapshot` is left over (`ops` cannot delete it).
 

@@ -338,7 +338,7 @@ server-authority-enforcer; lab=none; host=-; gaps=evidence:empty, repro:empty, a
 Straight after `acceptResult`, before `planEffects`, a Cimmeria overlay (`form-overlay.mjs`) reads `subject.form` and does two things. It is called in donor `commands/apply.mjs` (one line, recorded as local change L15) and in the owned `cimmeria/trace.mjs`; `pipeline.mjs` only publishes, so it is not the seam (F13):
 
 - it forces `result.needs_spec = true` when `gaps` is not empty;
-- on strict forms, it forces `result.kind` to the form's kind when the model disagrees (D-IT17), and logs `factory form: kind <model> -> <form>`.
+- on strict forms, it forces `result.kind` to the form's kind when the model disagrees (D-IT17), and logs `factory form: kind <model> -> <form>`. The form's kind counts only when the body starts with the form's own fields, down to the one that decides the kind; otherwise the model's kind stands and the log says so.
 
 The spec-writer brief then lists the gaps to fill. Bugs are never refused for gaps.
 
@@ -349,7 +349,7 @@ Every route is deterministic, read from `subject.form`, and needs no model. The 
 | Field | Route | Where |
 |---|---|---|
 | form / issue type | Strict forms are validated (§ 2.4). Human forms are refused, and the rollup handles them (§ 4) | `admit()` |
-| `kind` / `kindFrom` | The kind label proposal: `kind:<work-kind>` for packets; `kind:bug` for bugs; `kind:chore` for research, docs and chores. The form's kind overrides the model's on strict forms (D-IT17) | `form-overlay.mjs` |
+| `kind` / `kindFrom` | The kind label proposal: `kind:<work-kind>` for packets; `kind:bug` for bugs; `kind:chore` for research, docs and chores. The form's kind overrides the model's on strict forms whose fields start the body (D-IT17) | `form-overlay.mjs` |
 | `systems` | Advisor list from the map, plus `server-authority-enforcer` when any entry has `authority`. Written into the spec-writer brief (`advisors:`) so the orchestrator runs the matching read-only advisor pass | form facts, spec brief |
 | `lab` | The lab gate (§ 5) | admission read, form facts |
 | `host` | Copied into the spec brief as `Host:`. It does not choose the factory runner: hosted jobs are always Linux | spec brief |
