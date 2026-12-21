@@ -73,6 +73,11 @@ test('the triggers are workflow_call only, with the two string inputs', () => {
   assert.match(text, /^permissions: \{\}$/m);
 });
 
+// D-FW29: the dispatcher passes the token by name, so the declaration is required.
+test('the workflow declares the model token required, after the inputs', () => {
+  assert.match(text, / {6}model:\n {8}type: string\n {8}required: true\n {4}secrets:\n {6}CLAUDE_CODE_OAUTH_TOKEN:\n {8}required: true\n/);
+});
+
 test('fake sets FACTORY_FAKE_MODEL and claude does not', () => {
   assert.match(fake, /FACTORY_FAKE_MODEL: '1'/);
   assert.doesNotMatch(claude, /FACTORY_FAKE_MODEL/);
@@ -80,8 +85,8 @@ test('fake sets FACTORY_FAKE_MODEL and claude does not', () => {
 
 test('the CLI is pinned and runs with the budgets of D-FW15', () => {
   assert.match(claude, /npm install -g @anthropic-ai\/claude-code@2\.1\.353/);
-  assert.match(claude, /timeout-minutes: 60/);
-  assert.match(claude, /node factory\/cli\.mjs run --wake "\$WAKE" --out out\/result\.json --max-turns 15$/m);
+  assert.match(claude, /timeout-minutes: 120/);
+  assert.match(claude, /node factory\/cli\.mjs run --wake "\$WAKE" --out out\/result\.json --max-turns 120$/m);
   assert.match(fake, /timeout-minutes: 15/);
   assert.match(fake, /node factory\/cli\.mjs run --wake "\$WAKE" --out out\/result\.json --max-turns 1$/m);
 });
@@ -119,7 +124,7 @@ test('each job checks the handoff after run and before the upload', () => {
   for (const job of [fake, claude]) {
     const run = job.indexOf('node factory/cli.mjs run');
     const check = job.indexOf('run: node factory/cimmeria/handoff.mjs out triage');
-    const upload = job.indexOf('actions/upload-artifact@');
+    const upload = job.lastIndexOf('actions/upload-artifact@');
     assert.ok(run >= 0, 'run step exists');
     assert.ok(check >= 0, 'handoff check step exists');
     assert.ok(upload >= 0, 'upload step exists');
@@ -151,4 +156,64 @@ test('each job previews the status after run and before the handoff check', () =
       assert.ok(!step.includes(bad), `the preview holds no ${bad}`);
     }
   }
+});
+
+// D-FW39: the run attempt is checked after the CLI install and before the model runs.
+test('the claude job checks the run attempt before the model runs', () => {
+  const install = claude.indexOf('name: install the pinned Claude CLI');
+  const attempt = claude.indexOf('run: node factory/cimmeria/paid-run.mjs');
+  const model = claude.indexOf('node factory/cli.mjs run');
+  assert.ok(install >= 0 && attempt >= 0 && model >= 0, 'every step exists');
+  assert.ok(install < attempt && attempt < model, 'install, then the attempt check, then the model run');
+  for (const gone of ['factory-paid-', 'paid/marker.json', 'paid-cap.mjs']) {
+    assert.ok(!text.includes(gone), `the file no longer names ${gone}`);
+  }
+});
+
+// The attempt step holds no token: it reads the issue number and nothing that grants access.
+test('the attempt step holds no token', () => {
+  const start = claude.indexOf('- name: check the run attempt');
+  assert.ok(start >= 0, 'the attempt step exists');
+  const next = claude.indexOf('\n      - ', start + 1);
+  const step = claude.slice(start, next === -1 ? claude.length : next);
+  assert.ok(step.includes('ISSUE_NUMBER: ${{ github.event.issue.number }}'), 'the attempt step reads the issue number');
+  for (const bad of ['GH_TOKEN', 'github.token', 'secrets.', 'CLAUDE_CODE_OAUTH_TOKEN']) {
+    assert.ok(!step.includes(bad), `the attempt step holds no ${bad}`);
+  }
+});
+
+// D-FW38: no job lists artifacts, so neither job grants actions read.
+test('no job lists artifacts', () => {
+  assert.ok(!claude.includes('      actions: read'), 'claude grants no actions read');
+  assert.ok(!fake.includes('      actions: read'), 'fake grants no actions read');
+});
+
+test('the fake job runs no attempt step', () => {
+  assert.ok(!fake.includes('paid-run.mjs'), 'fake runs no attempt step');
+});
+
+// D-FW44: both run steps pass the triage stage variables; no other stage variable appears.
+test('both run steps pass the triage stage variables and no other stage variable', () => {
+  const model = 'FACTORY_MODEL_TRIAGE: ${{ vars.FACTORY_MODEL_TRIAGE }}';
+  const effort = 'FACTORY_EFFORT_TRIAGE: ${{ vars.FACTORY_EFFORT_TRIAGE }}';
+  // The text of one named step, from its `- name:` line up to the CLI call.
+  const runStep = (job, name) => {
+    const start = job.indexOf(`- name: ${name}`);
+    assert.ok(start >= 0, `step "${name}" exists`);
+    const end = job.indexOf('node factory/cli.mjs run', start);
+    assert.ok(end > start, `step "${name}" runs the CLI`);
+    return job.slice(start, end);
+  };
+  const count = (s, needle) => s.split(needle).length - 1;
+  for (const [job, name] of [[fake, 'run the fake model'], [claude, 'run the claude model']]) {
+    const step = runStep(job, name);
+    assert.equal(count(step, model), 1, `${name} passes the triage model once`);
+    assert.equal(count(step, effort), 1, `${name} passes the triage effort once`);
+  }
+  const names = new Set([...text.matchAll(/FACTORY_(MODEL|EFFORT)_[A-Z0-9_]+/g)].map((m) => m[0]));
+  assert.deepEqual([...names].sort(), ['FACTORY_EFFORT_TRIAGE', 'FACTORY_MODEL_TRIAGE']);
+  const start = claude.indexOf('- name: check the run attempt');
+  const attempt = claude.slice(start, claude.indexOf('- name: run the claude model', start));
+  assert.equal(attempt.includes('FACTORY_MODEL_'), false, 'the attempt step holds no model variable');
+  assert.equal(attempt.includes('FACTORY_EFFORT_'), false, 'the attempt step holds no effort variable');
 });

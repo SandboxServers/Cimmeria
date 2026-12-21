@@ -20,7 +20,7 @@ A queued or running run can read a variable you have just changed, so each step 
 5. Open the test issues that FW-12 lists (`worknotes/r15-expected.md`), except the two PAUSED cases, as an admin, and add the label to the issues that need it. Wait until every `factory` run for them has finished (the Actions tab, workflow `factory`: none queued or in progress) before you change a variable.
 6. Missing variable: delete `FACTORY_PAUSED`, open the "PAUSED with a missing variable" issue, and wait until its runs have finished.
 7. Paused with `1`: create `FACTORY_PAUSED` = `1`, open the "PAUSED with `1`" issue, and wait until its runs have finished.
-8. Restore: set `FACTORY_MODE` = `off` (`FACTORY_PAUSED` is already `1`) and delete `FACTORY_MODEL`.
+8. Restore: set `FACTORY_MODE` = `off` (`FACTORY_PAUSED` is already `1`) and delete `FACTORY_MODEL`. (Superseded on 2026-12-20: the owner kept `shadow`, `fake` and `0` after the UAT.)
 
 ## Answered on 2026-12-20
 
@@ -28,8 +28,11 @@ RA-1 to RA-5, the branch limit and write-access use are answered ([owner answers
 
 ## Before R2 (paid shadow)
 
-- Confirm or change the D-FW15 numbers the architect proposed from the donor defaults: 15 turns, Haiku at low effort, 60 minutes, one run at a time per issue, 1 paid run per issue per day, 10 paid runs per day, the coded request budgets ([owner answers § D-FW15](owner-answers-2026-12-20.md#d-fw15-donor-defaults-and-the-proposed-first-stage-budgets)).
-- Answer D-FW16 (setup-token revocation check). Revoke and reissue `CLAUDE_CODE_OAUTH_TOKEN` once, and check that the old token is refused.
+- Answered on 2026-12-20: D-FW15 as amended by D-FW38 and D-FW39 (120 turns, a 120-minute job, a paid run only on run attempt 1 with re-runs refused, one run at a time per issue, and no daily ceiling, no per-issue count and no other spend ceiling; veto any of these before the go-ahead), D-FW16 (the current token is used as is) and D-FW27 (the permission flag stays; no tool lock; the risk is accepted).
+- Before the first paid run: the wave 3 PR is merged and the read-only pre-flight in `worknotes/r2-uat.md` passes.
+- For each R2 test issue: open it, lock its conversation, then apply `factory:opt-in` as an admin or maintainer (until R2 exits, writers cannot approve, D-FW32).
+- Optional: set `FACTORY_MODEL_TRIAGE` or `FACTORY_EFFORT_TRIAGE` to override the triage default (Haiku at high effort, D-FW43). Leave them unset to use the default (D-FW41).
+- Give the go-ahead for the R2 UAT; then set `FACTORY_PAUSED=1`, `FACTORY_MODEL=claude`, `FACTORY_PAUSED=0`, in that order, waiting for runs to finish between flips.
 - Optional: add a `FACTORY_APP_CLIENT_ID` variable, so the token action can move from the deprecated `app-id` input to `client-id`. That needs a follow-up packet.
 
 ## Before R4

@@ -9,7 +9,7 @@ Each case is one issue opened or changed in the UAT repository while `FACTORY_MO
 
 ## Cases
 
-| Case | Fixture (offline trace) | Issue to open in the UAT (labels, actor role) | Admission | Inference | Record | Effects | Rejection code | Requests: route plus apply / full flow |
+| Case | Fixture (offline trace) | Issue to open in the UAT (labels, actor role) | Admission | Inference | Record | Effects | Rejection code | Attempted writes in the offline trace: route plus apply / full flow |
 |---|---|---|---|---|---|---|---|---|
 | shadow-opted-in | `fixtures/cimmeria/traces/shadow-opted-in.json` | Complete body; `factory:opt-in` applied by a maintain-role user; pause variable `0` | Passes; one wake (triage) | Runs the fake model once | Runs (shadow) | Skipped | none | 3 / 12 |
 | not-opted-in | `fixtures/cimmeria/r15/not-opted-in.json` | Complete body; no `factory:opt-in` label; opened by a maintain-role user; pause `0` | Refused | Skipped (no wake) | Skipped (see note 1) | Skipped | `NOT_OPTED_IN` | 0 / 3 |
@@ -18,7 +18,7 @@ Each case is one issue opened or changed in the UAT repository while `FACTORY_MO
 | unauthorized-approval | `fixtures/cimmeria/r15/unauthorized-approval.json` | Complete body; `factory:opt-in` applied by a triage-role user (not in `approverRoles`); pause `0` | Refused | Skipped | Skipped | Skipped | `UNAUTHORIZED_APPROVAL` | 0 / 4 |
 | bot-loop | `fixtures/cimmeria/rejections/bot_loop-sender.json` | Complete body; `factory:opt-in` label; the event's sender is a bot account (type `Bot`), not a person | Refused | Skipped | Skipped | Skipped | `BOT_LOOP` | 0 / 0 |
 
-Request counts are the trace's `summary`: route plus apply is the `attempted` count (write requests, the claim and the apply writes); the full flow adds the live reads. R15-8 allows 22 and 32. These are upper bounds for the live run. The live notice counts fewer reads, because the job-start snapshot answers the pause read without a request, and `writes=0`, because shadow forwards no write and the `effects` job is skipped; the guard's shadow log lists the recorded writes. Grade the live counts as at most the table and at most the R15-8 limits.
+The last column is the offline trace's `summary`. Route plus apply is the `attempted` count: the write requests the trace records (the claim and the apply writes). The full flow adds the trace's reads. The live run cannot show these numbers. In shadow the guard forwards no write, so the live `factory requests` notice counts reads only. R1.5 run 50678466448 showed `writes=0` in every notice, with 4 reads in `admission / admit` and 12 reads in all (4 plus 8 in `inference / fake`); these are reads, so they are not comparable with the table. Grade a live run on `writes=0`, the guard's shadow log of recorded writes, and live reads at most the R15-8 limits (22 and 32); never compare the live notice with this column.
 
 Notes:
 

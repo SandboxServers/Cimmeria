@@ -23,6 +23,8 @@ name: factory
 # job holds both a model credential and an App token (D-FW5). The App key is
 # passed by name to admission and effects only; GitHub resolves it inside their
 # factory-app job, and no caller uses secrets: inherit (D-FW28).
+# The model token is passed by name to inference only; GitHub resolves it
+# inside the claude job, which declares factory-inference (D-FW29).
 
 on:
   issues:
@@ -71,6 +73,8 @@ jobs:
     permissions:
       contents: read
       issues: read
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
     concurrency:
       group: factory-inference-issue-${{ github.event.issue.number }}
       cancel-in-progress: false
