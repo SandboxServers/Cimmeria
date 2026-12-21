@@ -28,9 +28,10 @@ RA-1 to RA-5, the branch limit and write-access use are answered ([owner answers
 
 ## Before R2 (paid shadow)
 
-- Answered on 2026-12-20: D-FW15 (120 turns, a 120-minute job; the architect set 2 paid runs per issue per UTC day, 20 per UTC day, re-runs refused, one run at a time per issue, Haiku at low effort; veto any of these before the go-ahead), D-FW16 (the current token is used as is) and D-FW27 (the permission flag stays; no tool lock; the risk is accepted).
+- Answered on 2026-12-20: D-FW15 as amended by D-FW38 and D-FW39: 120 turns, a 120-minute job, a paid run only on run attempt 1 (re-runs refused), one run at a time per issue, and no daily ceiling, no per-issue count and no other spend ceiling; veto any of these before the go-ahead, D-FW16 (the current token is used as is) and D-FW27 (the permission flag stays; no tool lock; the risk is accepted).
 - Before the first paid run: the wave 3 PR is merged and the read-only pre-flight in `worknotes/r2-uat.md` passes.
 - For each R2 test issue: open it, lock its conversation, then apply `factory:opt-in` as an admin or maintainer (until R2 exits, writers cannot approve, D-FW32).
+- Optional: set `FACTORY_MODEL_TRIAGE` or `FACTORY_EFFORT_TRIAGE` to override the triage default (Haiku at high effort, D-FW43). Leave them unset to use the default (D-FW41).
 - Give the go-ahead for the R2 UAT; then set `FACTORY_PAUSED=1`, `FACTORY_MODEL=claude`, `FACTORY_PAUSED=0`, in that order, waiting for runs to finish between flips.
 - Optional: add a `FACTORY_APP_CLIENT_ID` variable, so the token action can move from the deprecated `app-id` input to `client-id`. That needs a follow-up packet.
 
