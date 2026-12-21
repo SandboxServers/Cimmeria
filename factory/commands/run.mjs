@@ -3,7 +3,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync, copyFileSyn
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { ROSTER, kindsOf, projectOnlyFor } from '../lib/routes.mjs';
+import { ROSTER, kindsOf } from '../lib/routes.mjs';
 import { validate, stripUnknown, readyErrors } from '../lib/validate.mjs';
 import { perfStatus, perfReport, IMPLEMENTERS } from '../lib/effects.mjs';
 import { buildPrompt } from '../lib/prompts.mjs';
@@ -21,6 +21,8 @@ import { agentEnv } from '../cimmeria/agent-env.mjs';
 import { checkCapability, loadPolicy } from '../cimmeria/policy.mjs';
 import { runGate } from '../cimmeria/run-gate.mjs';
 import { modelKey, spawnModel } from '../cimmeria/executor.mjs';
+import { approvedComments, contextKeptLine, promptProjectOnly } from '../cimmeria/triage-context.mjs';
+import { isRateLimit } from '../cimmeria/pause.mjs';
 import { ROOT, ghClient, setOutput, summary, readJson, parseWake, tryClient } from './shared.mjs';
 import { prDependencyContext, amendmentsFor } from './route-context.mjs';
 
@@ -173,7 +175,8 @@ export async function cmdRun(a, { gh: given } = {}) {
     if (w.subject?.type === 'issue') {
       try { context = await issueContext(gh, w.subject.number, { related: agent === 'triage' }); }
       catch (e) {
-        if (IMPLEMENTERS.includes(agent)) return stop(`could not read issue #${w.subject.number} to check its contract: ${e.message}`);
+        if (agent === 'triage' && isRateLimit(e)) return stop('deferred: API budget exhausted');
+        if (IMPLEMENTERS.includes(agent) || agent === 'triage') return stop(`could not read issue #${w.subject.number} to check its contract: ${e.message}`);
         console.error(`could not fetch issue #${w.subject.number}; the agent will read it itself: ${e.message}`);
       }
     } else if (w.subject?.type === 'pr' && SPEC_READERS.has(agent)) {
@@ -183,6 +186,12 @@ export async function cmdRun(a, { gh: given } = {}) {
         if (n) { context = await issueContext(gh, n); contextRole = 'spec'; }
       } catch (e) { console.error(`could not fetch the spec for PR #${w.subject.number}: ${e.message}`); }
     }
+  }
+  // D-FW52: triage sees only the factory's and approvers' comments.
+  if (context && gh && agent === 'triage') {
+    const f = await approvedComments(context, gh, loadPolicy());
+    context = f.context;
+    console.error(contextKeptLine(f));
   }
   // Reviewers and fixers of a pull request are shown its review threads: what is open, what must be answered.
   // A failed read leaves them out of the prompt; apply reads them again before it decides anything.
@@ -262,7 +271,7 @@ export async function cmdRun(a, { gh: given } = {}) {
   // Windows-lane agents and implementers (on any lane) read only what project members and the factory
   // wrote; spec context is the project's word too. The lane alone is not enough: a hosted implementer
   // still edits factory/ and .github/.
-  const projectOnly = projectOnlyFor(agent, w, contextRole);
+  const projectOnly = promptProjectOnly(agent, w, contextRole);
   // Before approval the brief and plan are still being written: the spec agents fold in the authorised
   // amendments (unpinned). Nothing here stops a run; an amendment is requirements, not a gate.
   let amendments;

@@ -1,21 +1,28 @@
 # factory-wiring: resume card
 
-> **Type:** Reference · **Audience:** The orchestrator resuming this campaign, the owner · **Updated:** 2026-12-20
-> **Companions:** [ledger](README.md), [packets](packets.md#wave-3-pre-r2-paid-shadow-prep), [stage models](worknotes/stage-models.md), [R2 readiness](worknotes/r2-readiness.md), [owner steps](worknotes/owner-steps.md)
+> **Type:** Reference · **Audience:** The orchestrator resuming this campaign, the owner · **Updated:** 2026-12-21
+> **Companions:** [ledger](README.md), [wave 4 packets](packets-r3.md) and [group 4C](packets-r3-commands.md), [R3 UAT](worknotes/r3-uat.md), [owner steps](worknotes/owner-steps.md), [R2 UAT](worknotes/r2-uat.md)
 
-**State (2026-12-20):** waves 1 and 2 merged (#2358, #2359), FW-AK1 merged (#2361), R1.5 closed. Live settings, owner-set: `FACTORY_MODE=shadow`, `FACTORY_MODEL=fake`, `FACTORY_PAUSED=0`; wave 3 changes no variable. W3-01 to W3-09 are merged on fw-w3 (last packet merge `010d6a0d1`, review fixes on top); the wave review and the one PR are next. The owner then removed the paid-run caps and asked for per-stage Claude models, never Fable (D-FW38 to D-FW45).
+**State (2026-12-21):** waves 1 to 3 merged (#2358, #2359, #2371); R2 (paid shadow) passed. Live settings, owner-set: `FACTORY_MODE=shadow`, `FACTORY_MODEL=claude`, `FACTORY_PAUSED=0`. The effort fix merged (#2378). Wave 4 (R3, live triage writes, W4-01 to W4-14) is merged on fw-r3 in groups 4A, 4B and 4C and ships dark: no write happens until the owner sets `FACTORY_MODE=triage` (D-FW48). D-SC2 is decided as option A (the `/factory pause` and `/factory resume` commands, D-FW46).
 
 **Next, in order:**
 
-1. Wave review on fw-w3; `ops` opens the one PR when the user asks; retire with `rm-worktree.ps1 --merged-into <PR>`.
-2. After merge: the owner runs the pre-flight (with the D-FW45 CLI flag check) and `worknotes/r2-uat.md`.
+1. Groups 4A, 4B and 4C are merged on fw-r3 (merge order in [packets-r3.md](packets-r3.md)); the wave and campaign reviews passed (wave 4 review pass 2 `ship`) and `origin/main` is merged in.
+2. Ship ONE PR from `fw-r3` when the user asks (`ship.ps1 pr -C <fw-r3>`); retire the packet worktrees and `fw-r3` with `rm-worktree.ps1 --merged-into <PR>`.
+3. After merge: the owner runs [r3-uat.md](worknotes/r3-uat.md) § 2 and the shadow cases, then gives or withholds the R3 go-ahead.
 
-**Owner veto items:** D-FW39 (no spend ceiling beyond 120 turns, 120 minutes, attempt 1, one at a time per issue); D-FW40 (one-at-a-time narrowed to the work item at R4); D-FW43 (triage effort high, Opus dropped, cpp-implementer and nit-sweeper on Sonnet, non-Claude donor stages mapped to Sonnet); D-FW32 to D-FW36; the R2 go-ahead; D-FW21 (R4).
+**Open owner decisions (BlockedDecision):**
+
+- the go-ahead for the first live write: `FACTORY_PAUSED=1`, then `FACTORY_MODE=triage`, then `FACTORY_PAUSED=0` (D-FW48);
+- granting the App "Variables: read and write" (D-FW56; the token key is unverified);
+- `FACTORY_TRIAGE_LABELS=1` after the canary (D-FW49).
+
+**Owner veto items:** D-FW46 (write collaborators can pause; refusal replies; one global command group; skipped runs from bot notices); D-FW47 (the R3-3 amendment: claim token outside effects); D-FW50; D-FW52; D-FW53 (donor edits); D-FW54; D-FW55; D-FW57; D-FW58 (deferrals); D-FW21 (R4).
 
 **Hazards:**
 
-- `factory/**`, `.github/**` and `plugins/**` are LF; `docs/**` is CRLF: never renormalize. Never `git worktree prune`, never `git stash`.
-- W3-07 and W3-09 both edit `factory-inference.yml` and `wiring-inference.test.mjs`: never run them in parallel.
-- No step-level `if:` (exactly two `if:` lines in factory-inference.yml); no `run:` line contains `${{`; never `secrets: inherit`.
-- `FACTORY_MODEL` (fake or claude) is not a stage variable; stage variables always carry `_<ROLE>`. Donor files stay unedited (rule 7).
-- Never write "`main` only", "hosted only" or "dedicated runner class".
+- `factory/**`, `.github/**` and `plugins/**` are LF; `docs/**` is CRLF. Never `git worktree prune` or `git stash`.
+- Packets that share a file never run in parallel. The groups encode this, so keep them.
+- No job holds the model token and an App token together. One Environment per job. Never `secrets: inherit`. No `authorization` outside `factory/lib/github.mjs`.
+- Never write the bot login in a doc: point to the `FACTORY_BOT_LOGIN` line in `factory-admission.yml`.
+- Agents never change a GitHub variable, label, secret, Environment or setting.

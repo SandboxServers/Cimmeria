@@ -10,6 +10,7 @@ import { converge } from './converge.mjs';
 import { ownershipVerdict } from './ownership.mjs';
 import { claimsIn, now, ownClaimId, ownClaimWrite, withheldBody } from './claim.mjs';
 import { pauseVerdict, isRateLimit } from './pause.mjs';
+import { holdLabels } from './label-hold.mjs';
 
 export { pauseVerdict };
 const HALTED_LABEL = 'factory:halted';
@@ -205,9 +206,11 @@ export async function publishEffects(gh, effects, { subject, policy, existingTex
     const sent = await exec(gh, [{ op: 'updateComment', id: claimId, body: withheldBody(subject, agent, policy, code) }]);
     return { kept: gate.kept, rejected: gate.rejected, dropped: gate.dropped.map((d) => ({ effect: d.effect, reason: d.rejection.reason, code: d.rejection.code })), withheld: true, sent };
   }
+  const hold = holdLabels(gate.kept, policy);
+  if (hold.held) console.error(`factory: ${hold.held} label change(s) held until FACTORY_TRIAGE_LABELS=1 (D-FW49)`);
   // The approval read of this operation's live check (C18) is the issue converge needs: converge skips its own GET.
   const issue = await operationCheck(gh, gh, subject, policy).snapshot();
-  let conv = await converge(gh, gate.kept, { subject, policy, agent, issue, claim, comments });
+  let conv = await converge(gh, hold.effects, { subject, policy, agent, issue, claim, comments });
   let sent;
   try {
     sent = await sendCompleting(gh, conv, { subject, policy, own: ownOf(comments, subject, policy, agent) }, exec);
@@ -225,7 +228,7 @@ export async function publishEffects(gh, effects, { subject, policy, existingTex
     if (retry.refusal) return { deferred: retry.refusal.reason, kept: [], rejected: [], dropped: [], withheld: false, sent: [] };
     const own = ownOf(retry.comments, subject, policy, agent);
     if (claimId !== null) await completionGate(gh, subject, policy, own);
-    conv = await converge(gh, gate.kept, { subject, policy, agent, issue: null, claim, comments: null });
+    conv = await converge(gh, hold.effects, { subject, policy, agent, issue: null, claim, comments: null });
     sent = await sendCompleting(gh, conv, { subject, policy, own }, exec);
   }
   return { kept: gate.kept, rejected: gate.rejected, dropped: [...gate.dropped.map((d) => ({ effect: d.effect, reason: d.rejection.reason, code: d.rejection.code })), ...conv.dropped], withheld: gate.withheld, sent };

@@ -217,3 +217,8 @@ test('both run steps pass the triage stage variables and no other stage variable
   assert.equal(attempt.includes('FACTORY_MODEL_'), false, 'the attempt step holds no model variable');
   assert.equal(attempt.includes('FACTORY_EFFORT_'), false, 'the attempt step holds no effort variable');
 });
+
+// E-R2-4 (D-FW51): no run step passes --result, so the recovery copy in run.mjs is never reached from a workflow.
+test('no run step passes --result to factory/cli.mjs run', () => {
+  for (const l of lines.filter((x) => x.includes('node factory/cli.mjs run'))) assert.equal(l.includes('--result'), false, l);
+});

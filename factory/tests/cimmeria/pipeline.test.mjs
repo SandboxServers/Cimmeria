@@ -246,6 +246,19 @@ test('cmdApply in triage sends exactly the writes trace sends', async () => {
   assert.ok(!writes.some(([, , b]) => JSON.stringify(b ?? '').includes('cimmeria-factory:scorecard')));
 });
 
+test('cmdApply in triage holds label changes while FACTORY_TRIAGE_LABELS is unset, and the claim still completes (D-FW49)', async () => {
+  const { f, fake, recorder, writes } = recorderOver();
+  const saved = process.env.FACTORY_TRIAGE_LABELS;
+  process.env.FACTORY_TRIAGE_LABELS = '';
+  try {
+    await runApply({ recorder, fake, result: f.result });
+  } finally {
+    if (saved === undefined) delete process.env.FACTORY_TRIAGE_LABELS; else process.env.FACTORY_TRIAGE_LABELS = saved;
+  }
+  assert.ok(!writes.some(([, p]) => p.endsWith('/labels') || p.includes('/labels/')), JSON.stringify(writes.map(([m, p]) => [m, p])));
+  assert.ok(writes.some(([m, p]) => m === 'PATCH' && p.includes('/issues/comments/')), 'the own claim is completed');
+});
+
 test('cmdApply keys a comment by its agent, so another agent on the same subject is not taken for a published one', async () => {
   const { f, fake, recorder, writes } = recorderOver();
   const gen = (await approvalState(fake, 12, loadPolicy(TRIAGE_ENV))).generation;

@@ -36,6 +36,12 @@
     "why": "review probe that calls client() to check the untrusted-origin refusal"
   },
   {
+    "path": "factory/tests/cimmeria/truncated-read.test.mjs",
+    "pattern": "client(",
+    "count": 2,
+    "why": "builds a real client over a recorded fetch to prove paged() refuses a truncated read (W4-02)"
+  },
+  {
     "path": "factory/tests/cimmeria/trace.test.mjs",
     "pattern": "client(",
     "count": 2,
@@ -70,5 +76,11 @@
     "pattern": "FACTORY_TEST_ORIGIN",
     "count": 2,
     "why": "FR-21 batch record that documents the test-only origin env var (C11); data, the code reads it only in origin.mjs"
+  },
+  {
+    "path": "factory/cimmeria/command-client.mjs",
+    "pattern": "client(",
+    "count": 2,
+    "why": "the command workflow's issues and variables tokens, outside the guarded client so resume works while paused (D-FW46)"
   }
 ]

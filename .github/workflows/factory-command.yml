@@ -1,0 +1,66 @@
+name: factory command
+
+# The /factory command workflow (D-FW46). It runs `/factory pause` and `/factory resume`
+# from an issue comment written by an approver (OWNER, MEMBER or COLLABORATOR).
+# Pull-request comments, bot comments and comments carrying a factory marker are skipped
+# by the job guard, so the App's own notices never start a run. It holds no model token
+# and wakes no agent. The variables token is best effort: if it cannot be minted, the
+# command replies that the owner sets FACTORY_PAUSED by hand. In shadow it prints a dry
+# run and writes nothing. One global concurrency group, on the job, keeps two commands from
+# racing; a skipped comment never joins it.
+on:
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+jobs:
+  command:
+    if: |
+      github.event.issue.pull_request == null
+      && startsWith(github.event.comment.body, '/factory ')
+      && github.event.comment.user.type != 'Bot' && !contains(github.event.comment.body, '<!-- cimmeria-factory:')
+      && (github.event.comment.author_association == 'OWNER' || github.event.comment.author_association == 'MEMBER' || github.event.comment.author_association == 'COLLABORATOR')
+      && (vars.FACTORY_MODE == 'shadow' || vars.FACTORY_MODE == 'triage')
+    runs-on: ubuntu-latest
+    environment: factory-app
+    concurrency:
+      group: factory-command
+      cancel-in-progress: false
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+
+      - id: vartoken
+        continue-on-error: true
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-variables: write
+
+      - id: command
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_VARIABLES_TOKEN: ${{ steps.vartoken.outputs.token }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: node factory/cimmeria/command-run.mjs

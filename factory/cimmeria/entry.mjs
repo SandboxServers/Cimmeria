@@ -55,7 +55,8 @@ export async function runEntry(name, cmd, a, env = process.env) {
     // C20 (FR-33.3): after the gate (the same route decision trace takes) the route's one write is the execution claim,
     // through the guarded client so a pause since admission refuses it. Pilot routes other events and keeps no claim.
     const kept = a.offline === true || policy.mode === 'pilot' ? [] : filterWake(route(admitted.input.event, admitted.input.payload, {}).wake ?? [], policy).kept;
-    if (kept.length && admitted.subject.generation && admitted.subject.approval) {
+    // D-FW47: in triage the admission job holds a read-only token; the claim job (FACTORY_CLAIM_BY_JOB unset) posts the claim.
+    if (kept.length && admitted.subject.generation && admitted.subject.approval && !(policy.mode === 'triage' && env.FACTORY_CLAIM_BY_JOB === '1')) {
       if (admitted.read) seedApproval(admitted.subject, admitted.read);
       try {
         // FR-33.5: a recovery posts a new recovering claim at the admitted attempt; the expired claim is never edited.

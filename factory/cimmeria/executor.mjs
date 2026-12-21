@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { PolicyRejection, loadPolicy } from './policy.mjs';
 import { MODEL_CREDENTIALS } from './startup.mjs';
+import { checkEnvelope } from './envelope.mjs';
 
 /** The committed fake model: a stand-in for `claude -p` that prints one fixed triage result and reads no key (D-FW9). */
 const FAKE_MODEL = fileURLToPath(new URL('./fake-model.mjs', import.meta.url));
@@ -52,14 +53,14 @@ export function modelCommand(env = process.env) {
 
 /**
  * The real spawn of the agent binary, with the leading arguments of modelCommand. A refused command spawns nothing and
- * returns the MODE_OFF rejection the run records as a stop.
+ * returns the MODE_OFF rejection the run records as a stop. Its result goes through checkEnvelope (D-FW50).
  */
 const launch = (args, opts, command = modelCommand()) => {
   if (command.refused) {
     const refused = { code: 'MODE_OFF', reason: command.refused };
     return { error: new PolicyRejection(refused), refused };
   }
-  return spawnSync(command.bin, [...command.args, ...args], opts);
+  return checkEnvelope(spawnSync(command.bin, [...command.args, ...args], opts));
 };
 
 /**

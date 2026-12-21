@@ -1,9 +1,13 @@
 name: factory
 
-# The factory dispatcher. It runs on issue events only and calls three
+# The factory dispatcher. It runs on issue events only and calls four
 # reusable workflows: admission (routes the event), inference (the fake or
-# the claude job) and effects (applies the handoff). The shadow-only `record`
-# job lives here too (D-FW6).
+# the claude job), claim (posts the triage claim) and effects (applies the
+# handoff). The shadow-only `record` job lives here too (D-FW6).
+#
+# In shadow, `inference` runs on admission's wake. In triage, `claim` posts
+# the claim and `inference-triage` runs on the claim's wake, so the model
+# never sees an issue before its claim is posted (D-FW47).
 #
 # The factory is off while FACTORY_MODE is `off` (the default): every caller
 # job has an `if:` gate that reads FACTORY_MODE, FACTORY_PAUSED and
@@ -21,10 +25,11 @@ name: factory
 # workflow-level group would drop events before admission routes them, so
 # there is none (D-FW15). Each job holds the permissions it needs and no
 # job holds both a model credential and an App token (D-FW5). The App key is
-# passed by name to admission and effects only; GitHub resolves it inside their
-# factory-app job, and no caller uses secrets: inherit (D-FW28).
-# The model token is passed by name to inference only; GitHub resolves it
-# inside the claude job, which declares factory-inference (D-FW29).
+# passed by name to admission, claim and effects only; GitHub resolves it inside
+# their factory-app job, and no caller uses secrets: inherit (D-FW28).
+# The model token is passed by name to inference and inference-triage only;
+# GitHub resolves it inside the claude job, which declares factory-inference
+# (D-FW29).
 
 on:
   issues:
@@ -64,7 +69,7 @@ jobs:
       FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
 
   inference:
-    if: needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' || vars.FACTORY_MODEL == 'claude')
+    if: vars.FACTORY_MODE == 'shadow' && needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && (vars.FACTORY_MODEL == 'fake' || vars.FACTORY_MODEL == 'claude')
     needs: admission
     uses: ./.github/workflows/factory-inference.yml
     with:
@@ -79,12 +84,40 @@ jobs:
       group: factory-inference-issue-${{ github.event.issue.number }}
       cancel-in-progress: false
 
+  claim:
+    if: vars.FACTORY_MODE == 'triage' && needs.admission.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude'
+    needs: admission
+    uses: ./.github/workflows/factory-claim.yml
+    permissions:
+      contents: read
+    secrets:
+      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+    concurrency:
+      group: factory-claim-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+
+  inference-triage:
+    if: needs.claim.outputs.count == '1' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude'
+    needs: claim
+    uses: ./.github/workflows/factory-inference.yml
+    with:
+      wake: ${{ needs.claim.outputs.wake }}
+      model: ${{ vars.FACTORY_MODEL }}
+    permissions:
+      contents: read
+      issues: read
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+    concurrency:
+      group: factory-inference-issue-${{ github.event.issue.number }}
+      cancel-in-progress: false
+
   effects:
-    if: vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude' && needs.inference.result == 'success'
-    needs: [admission, inference]
+    if: vars.FACTORY_MODE == 'triage' && format('{0}', vars.FACTORY_PAUSED) == '0' && vars.FACTORY_MODEL == 'claude' && needs.inference-triage.result == 'success'
+    needs: [claim, inference-triage]
     uses: ./.github/workflows/factory-effects.yml
     with:
-      wake: ${{ needs.admission.outputs.wake }}
+      wake: ${{ needs.claim.outputs.wake }}
     permissions:
       contents: read
     secrets:
