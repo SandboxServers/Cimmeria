@@ -24,7 +24,7 @@ const BODY = [
   '- [x] check the note',
   '- [ ] #13 third packet',
   '### Notes',
-  '- [x] #11 outside the section',
+  '- [ ] #11 outside the section',
   '',
 ].join('\n');
 
@@ -38,7 +38,7 @@ const TICKED = [
   '- [x] check the note',
   '- [ ] #13 third packet',
   '### Notes',
-  '- [x] #11 outside the section',
+  '- [ ] #11 outside the section',
   '',
 ].join('\n');
 
@@ -159,6 +159,7 @@ test('verdictOf: a loose, quoted or hidden ship does not count, and a ref is a p
   for (const body of [
     'wave-review: ship|fix|decision',
     'wave-review: ship-blocked',
+    'wave-review: ship.',
     'wave-review: ship is blocked until N2 lands',
     '```\nwave-review: ship\n```',
     '<!--\nwave-review: ship\n-->',
