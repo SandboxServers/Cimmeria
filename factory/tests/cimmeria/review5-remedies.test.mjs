@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as remediesModule from '../../cimmeria/remedies.mjs';
 import { CODES } from '../../cimmeria/policy.mjs';
+import { FORM_REFUSALS } from '../../cimmeria/form-check.mjs';
 
 const { REMEDIES, remedyFor, LAST_RESORT } = remediesModule;
 const SOURCE_PATH = new URL('../../cimmeria/remedies.mjs', import.meta.url);
@@ -28,6 +29,10 @@ const C36_TO_CLEAR = {
   DUPLICATE_EFFECT: 'Nothing to clear: the effect was already applied.',
   DUPLICATE_EVENT: 'Nothing to clear: wait for the running claim to finish or expire.',
   UNSUPPORTED_CAPABILITY: 'The owner makes the capability available; that is a policy change.',
+  PACKET_FORM_INCOMPLETE: 'Fill in each section the needs-info comment lists, then a person with an approver role re-applies the opt-in label.',
+  RESEARCH_FORM_INCOMPLETE: 'Fill in each section the needs-info comment lists, then a person with an approver role re-applies the opt-in label.',
+  DOCS_FORM_INCOMPLETE: 'Fill in each section the needs-info comment lists, then a person with an approver role re-applies the opt-in label.',
+  CHORE_FORM_INCOMPLETE: 'Fill in each section the needs-info comment lists, then a person with an approver role re-applies the opt-in label.',
 };
 
 test('AR5.11 every rejection code has a remedy', () => {
@@ -57,6 +62,13 @@ test('AR5.11 toClear text is the C36 table in packets-w7-borrow.md', () => {
   assert.deepEqual(Object.keys(C36_TO_CLEAR).sort(), [...CODES].sort());
   for (const code of CODES) {
     assert.equal(REMEDIES[code].toClear, C36_TO_CLEAR[code], `${code} toClear`);
+  }
+});
+
+test('IT-07 every form refusal code is a rejection code with a remedy', () => {
+  for (const code of Object.values(FORM_REFUSALS)) {
+    assert.ok(CODES.includes(code), `${code} is in CODES`);
+    assert.equal(Object.hasOwn(REMEDIES, code), true, `${code} has a REMEDIES entry`);
   }
 });
 

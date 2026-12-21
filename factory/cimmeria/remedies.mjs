@@ -47,6 +47,22 @@ export const REMEDIES = Object.freeze({
     why: 'The kinds conflict, or a kind is not in the vocabulary',
     toClear: 'Keep exactly one kind label from the vocabulary.',
   }),
+  PACKET_FORM_INCOMPLETE: Object.freeze({
+    why: 'The packet form is missing a required section, a value is invalid, open questions remain, or a needed decision is not linked',
+    toClear: 'Fill in each section the needs-info comment lists, then a person with an approver role re-applies the opt-in label.',
+  }),
+  RESEARCH_FORM_INCOMPLETE: Object.freeze({
+    why: 'The research form is missing a required section, a value is invalid, open questions remain, or a needed decision is not linked',
+    toClear: 'Fill in each section the needs-info comment lists, then a person with an approver role re-applies the opt-in label.',
+  }),
+  DOCS_FORM_INCOMPLETE: Object.freeze({
+    why: 'The docs form is missing a required section, a value is invalid, open questions remain, or a needed decision is not linked',
+    toClear: 'Fill in each section the needs-info comment lists, then a person with an approver role re-applies the opt-in label.',
+  }),
+  CHORE_FORM_INCOMPLETE: Object.freeze({
+    why: 'The chore form is missing a required section, a value is invalid, open questions remain, or a needed decision is not linked',
+    toClear: 'Fill in each section the needs-info comment lists, then a person with an approver role re-applies the opt-in label.',
+  }),
   UNSUPPORTED_COMMAND: Object.freeze({
     why: 'The command is denied, or its class is not allowed in the mode',
     toClear: 'Use a command the current mode allows.',
