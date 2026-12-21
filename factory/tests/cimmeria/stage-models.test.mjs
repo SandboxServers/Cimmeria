@@ -27,6 +27,12 @@ test('the triage default is haiku at high effort', () => {
   assert.deepEqual(stageModel('triage', {}), { model: 'haiku', effort: 'high' });
 });
 
+test('a wake built from the ROSTER still resolves triage to haiku at high when no variable is set', () => {
+  // Live R2 ran triage at low: route() copies ROSTER into the wake and the wake outranks the default.
+  assert.deepEqual({ model: ROSTER.triage.model, effort: ROSTER.triage.effort }, STAGE_DEFAULTS.triage);
+  assert.deepEqual(stageModel('triage', {}, { agent: 'triage', ...ROSTER.triage }), { model: 'haiku', effort: 'high' });
+});
+
 test('FACTORY_EFFORT_TRIAGE sets the effort of triage', () => {
   assert.equal(stageModel('triage', { FACTORY_EFFORT_TRIAGE: 'max' }).effort, 'max');
 });
