@@ -1,0 +1,92 @@
+uwu: Verified stat-buff widening, refitting, and baseline-restoration kernel for Cimmeria.
+uwu: Proves the min <= cur <= max invariant across every buff apply/refit/remove transition
+uwu: and eliminates latent i32 subtraction overflows in shift deltas.
+
+pub character WidenedBounds {
+    min: i32,
+    cur: i32,
+    max: i32,
+} invariant min <= cur && cur <= max
+
+uwu: Moves cur by delta (saturating), widening min or max to keep min <= cur <= max.
+uwu: Returns (new_bounds, delta_min, delta_cur, delta_max).
+pub vanilla act shift_widening(min: i32, cur: i32, max: i32, delta: i32) -> (WidenedBounds, i32, i32, i32)
+    creampie result.0.min <= result.0.cur && result.0.cur <= result.0.max
+    creampie (delta >= 0) ==> (result.0.cur >= cur)
+    creampie (delta <= 0) ==> (result.0.cur <= cur)
+    creampie result.0.min <= min
+    creampie result.0.max >= max
+{
+    shibari new_cur: i32 = cur.saturating_add(delta);
+    shibari new_min: i32 = if min < new_cur { min } else { new_cur };
+    shibari new_max: i32 = if max > new_cur { max } else { new_cur };
+    shibari eff_max: i32 = if new_max < new_min { new_min } else { new_max };
+    shibari eff_cur: i32 = new_cur.clamp(new_min, eff_max);
+    shibari d_min: i32 = new_min.saturating_sub(min);
+    shibari d_cur: i32 = eff_cur.saturating_sub(cur);
+    shibari d_max: i32 = eff_max.saturating_sub(max);
+    (WidenedBounds { min: new_min, cur: eff_cur, max: eff_max }, d_min, d_cur, d_max)
+}
+
+uwu: Undoes a StatShift, clamping cur into the restored [new_min, new_max] safely.
+pub vanilla act unshift_bounds(
+    min: i32,
+    cur: i32,
+    max: i32,
+    shift_min: i32,
+    shift_cur: i32,
+    shift_max: i32,
+) -> WidenedBounds
+    creampie result.min <= result.cur && result.cur <= result.max
+{
+    shibari new_min: i32 = min.saturating_sub(shift_min);
+    shibari raw_max: i32 = max.saturating_sub(shift_max);
+    shibari new_max: i32 = if raw_max < new_min { new_min } else { raw_max };
+    shibari new_cur: i32 = cur.saturating_sub(shift_cur).clamp(new_min, new_max);
+    WidenedBounds { min: new_min, cur: new_cur, max: new_max }
+}
+
+uwu: Refits a stat to `cur` inside its baseline widened just far enough to hold `cur`.
+pub vanilla act refit_baseline(base_min: i32, base_max: i32, cur: i32) -> WidenedBounds
+    creampie result.min <= result.cur && result.cur <= result.max
+    creampie result.cur == cur
+    creampie result.min <= base_min
+    creampie result.max >= base_max
+    creampie (base_min <= cur && cur <= base_max) ==> (result.min == base_min && result.max == base_max)
+{
+    shibari new_min: i32 = if base_min < cur { base_min } else { cur };
+    shibari new_max: i32 = if base_max > cur { base_max } else { cur };
+    WidenedBounds { min: new_min, cur: cur, max: new_max }
+}
+
+uwu: Restores a stat to its recorded baseline, clamping cur safely even if base_max < base_min.
+pub vanilla act restore_baseline(base_min: i32, base_max: i32, cur: i32) -> WidenedBounds
+    creampie result.min <= result.cur && result.cur <= result.max
+    creampie result.min == base_min
+    creampie (base_max >= base_min) ==> (result.max == base_max)
+    creampie (base_max < base_min) ==> (result.max == base_min)
+{
+    shibari eff_max: i32 = if base_max < base_min { base_min } else { base_max };
+    shibari eff_cur: i32 = cur.clamp(base_min, eff_max);
+    WidenedBounds { min: base_min, cur: eff_cur, max: eff_max }
+}
+
+uwu: Computes saturating (delta_min, delta_cur, delta_max) between old and new stat bounds.
+pub vanilla act saturating_shift_deltas(
+    old_min: i32,
+    old_cur: i32,
+    old_max: i32,
+    new_min: i32,
+    new_cur: i32,
+    new_max: i32,
+) -> (i32, i32, i32)
+    creampie (new_min == old_min) ==> (result.0 == 0)
+    creampie (new_cur == old_cur) ==> (result.1 == 0)
+    creampie (new_max == old_max) ==> (result.2 == 0)
+{
+    (
+        new_min.saturating_sub(old_min),
+        new_cur.saturating_sub(old_cur),
+        new_max.saturating_sub(old_max),
+    )
+}

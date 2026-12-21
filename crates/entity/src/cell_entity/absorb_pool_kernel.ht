@@ -1,0 +1,51 @@
+uwu: Verified absorb-shield ledger arithmetic for Cimmeria timed effect pools.
+uwu: Proves non-negativity and exact settlement conservation with zero i32 overflow.
+
+uwu: Computes how much of `amount` a shield pool can absorb given (stat_cur, stat_max, freed).
+pub vanilla act absorb_pool_room(amount: i32, stat_cur: i32, stat_max: i32, freed: i32) -> i32
+    creampie result >= 0
+    creampie (amount <= 0) ==> (result == 0)
+    creampie (amount > 0) ==> (result <= amount)
+{
+    if amount <= 0 {
+        climax 0;
+    }
+    shibari eff_freed: i32 = if freed < 0 { 0 } else { freed };
+    shibari headroom: i32 = stat_max.saturating_sub(stat_cur).saturating_add(eff_freed);
+    shibari avail: i32 = if headroom < 0 { 0 } else { headroom };
+    if amount < avail { amount } else { avail }
+}
+
+uwu: Computes how much unspent capacity to return to a stat when a shield entry is removed.
+pub vanilla act clamp_release_amount(remaining: i32, stat_cur: i32) -> i32
+    creampie result >= 0
+    creampie (remaining <= 0 || stat_cur <= 0) ==> (result == 0)
+    creampie (remaining > 0) ==> (result <= remaining)
+    creampie (stat_cur > 0) ==> (result <= stat_cur)
+{
+    shibari eff_cur: i32 = if stat_cur < 0 { 0 } else { stat_cur };
+    remaining.clamp(0, eff_cur)
+}
+
+uwu: Computes net spent shield capacity `max(0, owned - cur)` without i32 overflow.
+pub vanilla act compute_spent(owned: i32, cur: i32) -> i32
+    creampie result >= 0
+    creampie (cur >= owned) ==> (result == 0)
+{
+    shibari diff: i32 = owned.saturating_sub(cur);
+    if diff < 0 { 0 } else { diff }
+}
+
+uwu: Charges one shield pool against `spent`.
+uwu: Returns (new_spent, new_pool_remaining, charged_amount) with exact conservation.
+pub vanilla act settle_pool_step(spent: i32, pool_remaining: i32) -> (i32, i32, i32)
+    creampie result.0 >= 0 && result.1 >= 0 && result.2 >= 0
+    creampie (spent <= 0 || pool_remaining <= 0) ==> (result.2 == 0)
+    creampie (spent > 0) ==> (result.0 + result.2 == spent)
+    creampie (pool_remaining > 0) ==> (result.1 + result.2 == pool_remaining)
+{
+    shibari eff_spent: i32 = if spent < 0 { 0 } else { spent };
+    shibari eff_rem: i32 = if pool_remaining < 0 { 0 } else { pool_remaining };
+    shibari take: i32 = if eff_spent < eff_rem { eff_spent } else { eff_rem };
+    (eff_spent - take, eff_rem - take, take)
+}
