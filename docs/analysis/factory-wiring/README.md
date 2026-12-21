@@ -161,7 +161,7 @@ The first attempt, run 50673836103, failed in `admission / admit` because the Ap
 
 Wave 1 has 8 packets (FW-01..FW-06 and FW-13 run in parallel; FW-07 runs after them on the integrated tip). FW-13 was split out of FW-07 on 2026-12-20, when the owner answers added rows, to keep each docs packet near 40k tokens. Wave 2 has 9: FW-08..FW-11 (integrated on fw-w2), then the four SC packets (SC-01a and SC-02b in parallel, then SC-01b, then SC-02a; merge order SC-01a, SC-01b, SC-02a, SC-02b), all in one PR from fw-w2, then the UAT FW-12 after that PR merges (D-SC6). FW-AK1 shipped alone after the first R1.5 run.
 
-Wave 3 has 9 packets in one PR from the integration branch `factory-wiring/fw-w3` ([packets.md § Wave 3](packets.md#wave-3-pre-r2-paid-shadow-prep)). All nine packets are integrated on fw-w3 (tip `010d6a0d1`). The owner's change of 2026-12-20 adds W3-07 and W3-08, which run in parallel (no shared file), then W3-09 (it edits the files W3-07 edits and imports W3-08's module), then W3-06 last. Merge order: W3-01, W3-02, W3-03, W3-05, W3-04 (done), W3-07, W3-08, W3-09, W3-06. The tool-lock packet (readiness R2-03) is dropped (D-FW30).
+Wave 3 has 9 packets in one PR from the integration branch `factory-wiring/fw-w3` ([packets.md § Wave 3](packets.md#wave-3-pre-r2-paid-shadow-prep)). All nine packets are integrated on fw-w3 (last packet merge `010d6a0d1`). The owner's change of 2026-12-20 adds W3-07 and W3-08, which run in parallel (no shared file), then W3-09 (it edits the files W3-07 edits and imports W3-08's module), then W3-06 last. Merge order: W3-01, W3-02, W3-03, W3-05, W3-04 (done), W3-07, W3-08, W3-09, W3-06. The tool-lock packet (readiness R2-03) is dropped (D-FW30).
 
 ## Later stages (not packeted)
 

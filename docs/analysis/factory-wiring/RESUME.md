@@ -3,7 +3,7 @@
 > **Type:** Reference · **Audience:** The orchestrator resuming this campaign, the owner · **Updated:** 2026-12-20
 > **Companions:** [ledger](README.md), [packets](packets.md#wave-3-pre-r2-paid-shadow-prep), [stage models](worknotes/stage-models.md), [R2 readiness](worknotes/r2-readiness.md), [owner steps](worknotes/owner-steps.md)
 
-**State (2026-12-20):** waves 1 and 2 merged (#2358, #2359), FW-AK1 merged (#2361), R1.5 closed. Live settings, owner-set: `FACTORY_MODE=shadow`, `FACTORY_MODEL=fake`, `FACTORY_PAUSED=0`; wave 3 changes no variable. W3-01 to W3-09 are merged on fw-w3 (tip `010d6a0d1`); the wave review and the one PR are next. The owner then removed the paid-run caps and asked for per-stage Claude models, never Fable (D-FW38 to D-FW45).
+**State (2026-12-20):** waves 1 and 2 merged (#2358, #2359), FW-AK1 merged (#2361), R1.5 closed. Live settings, owner-set: `FACTORY_MODE=shadow`, `FACTORY_MODEL=fake`, `FACTORY_PAUSED=0`; wave 3 changes no variable. W3-01 to W3-09 are merged on fw-w3 (last packet merge `010d6a0d1`, review fixes on top); the wave review and the one PR are next. The owner then removed the paid-run caps and asked for per-stage Claude models, never Fable (D-FW38 to D-FW45).
 
 **Next, in order:**
 
