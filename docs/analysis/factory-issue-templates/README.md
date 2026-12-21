@@ -7,7 +7,7 @@
 - **Packets:** [work-packets.md](work-packets.md) (dispatch rules, W5-04, wave 2), [work-packets-wave3.md](work-packets-wave3.md), and the merged [work-packets-wave1.md](work-packets-wave1.md). Contract: [contract.md](contract.md).
 - **Resume card:** [RESUME.md](RESUME.md).
 
-**Status (2026-12-21):** wave 1 (IT-00..IT-06) merged in #2400. Wave 2 and W5-04 are Ready; the wave-2 merge waits on D-IT20. Wave 3 waits on wave 2. Live repo variables: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1` (D-FW49), so each merge acts live.
+**Status (2026-12-21):** wave 1 (IT-00..IT-06) merged in #2400. Wave 2 ships with this ledger; W5-04 belongs to the factory-wiring session. Wave 3 waits on the wave-2 merge, and IT-14a also on W5-04. Live repo variables: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1` (D-FW49), so each merge acts live.
 
 ## Findings
 
@@ -54,7 +54,7 @@ All owner rulings date from 2026-12-21. The full text is in design § 7.
 | D-IT17 | A strict form's kind overrides the model's | Decided |
 | D-IT18 | `Approving decision` must point to a closed, completed Decision issue | Decided |
 | D-IT19 | The machine check for "owner only" (D-IT12): a `lab-approval:` line counts only if its author holds repository permission `admin` (owner, 2026-12-21) | Decided |
-| D-IT20 | How the wave-2 PR merges while `FACTORY_MODE=triage`: IT-12 bumps `policyVersion`, which stales every outstanding approval, and the notice and form refusals act at once. (a) The owner sets `FACTORY_MODE=shadow` for the merge and back to `triage` after; (b) merge in triage and re-apply `factory:opt-in` on any issue in flight. Recommendation: (b) when no opted-in issue is in flight at merge time, else (a). Blocks only the wave-2 merge, not dispatch | **BlockedDecision** |
+| D-IT20 | How the wave-2 PR merges while `FACTORY_MODE=triage`: IT-12 bumps `policyVersion`, which stales every outstanding approval, and the notice and form refusals act at once. (a) The owner sets `FACTORY_MODE=shadow` for the merge and back to `triage` after; (b) merge in triage and re-apply `factory:opt-in` on any issue in flight. Recommendation: (b) when no opted-in issue is in flight at merge time, else (a). Blocks only the wave-2 merge, not dispatch | Decided: (b), merge in triage (owner, 2026-12-21). Then re-apply `factory:opt-in` on #2402, the one issue in flight |
 
 **Related factory-wiring rulings (owner, 2026-12-21):** D-FW61, only a repository admin may `/factory resume` (pause stays open to approvers), is built by packet W5-04 in this campaign. D-FW49, `FACTORY_TRIAGE_LABELS=1` is set, so triage label effects apply.
 
@@ -66,7 +66,7 @@ All owner rulings date from 2026-12-21. The full text is in design § 7.
 
 **Follow-ups:** FU-1, let triage propose `needs-info` through an owned effect (F11), only if the notice comment proves not enough.
 
-**Owner UAT owed after merges:** U1, an incomplete test packet gets one needs-info comment, and a re-edit updates it in place (wave 2). U2, `workflow_dispatch` of `factory rollup` on a test wave prints a dry run that names its parent and children (wave 3). U3, a `lab-approval: lab-verify` line by an admin turns a lab packet's `needs-lab-slot` off on the next opt-in (wave 3).
+**Owner UAT owed after merges:** U1, an incomplete test packet gets one needs-info comment; after an edit that still leaves a gap, re-applying `factory:opt-in` updates that comment in place (the edit alone does not) (wave 2). U2, `workflow_dispatch` of `factory rollup` on a test wave prints a dry run that names its parent and children (wave 3). U3, a `lab-approval: lab-verify` line by an admin turns a lab packet's `needs-lab-slot` off on the next opt-in (wave 3).
 
 ## Packets
 
@@ -82,13 +82,14 @@ Wave 1 merged as one integration PR (#2400). Wave 2 ships as one integration PR,
 | IT-05 worked forms + config | 1 | ~35k | - | Done |
 | IT-06 drift test + skeleton | 1 | ~35k | IT-02..IT-05 | Done |
 | W5-04 admin-only resume (D-FW61) | own PR | ~25k | - | Ready |
-| IT-07 refusal codes | 2 | ~25k | W1 | Ready |
-| IT-09 notice library | 2 | ~30k | W1 | Ready |
-| IT-12 policy labels + goldens | 2 | ~25k | W1 | Ready |
-| IT-08 admission hook | 2 | ~35k | IT-07 | BlockedDependency |
-| IT-11 status preview | 2 | ~30k | IT-07, IT-09 | BlockedDependency |
-| IT-10a notice runner | 2 | ~35k | IT-09 | BlockedDependency |
-| IT-10b notice workflow | 2 | ~35k | IT-10a | BlockedDependency |
+| IT-07 refusal codes | 2 | ~25k | W1 | Integrated |
+| IT-09 notice library | 2 | ~30k | W1 | Integrated |
+| IT-12 policy labels + goldens | 2 | ~25k | W1 | Integrated |
+| IT-08 admission hook (+ bounded list split in `form-check.mjs`) | 2 | ~35k | IT-07 | Integrated |
+| IT-11 status preview | 2 | ~30k | IT-07, IT-09 | Integrated |
+| IT-10a notice runner (+ one reference-allowlist row) | 2 | ~35k | IT-09 | Integrated |
+| IT-10b notice workflow | 2 | ~35k | IT-10a | Integrated |
+| IT-22 drift test tolerates CRLF checkouts | 2 | ~5k | W1 | Integrated |
 | IT-13a form facts | 3 | ~30k | W2 | BlockedDependency |
 | IT-13b form overlay | 3 | ~35k | IT-13a | BlockedDependency |
 | IT-14a lab gate module | 3 | ~35k | W2, W5-04 | BlockedDependency |
