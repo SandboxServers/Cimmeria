@@ -5,8 +5,8 @@ name: factory notice
 # admission check found incomplete: the dispatcher's notice gate decides that before this
 # file starts. The pause is read from the job-start snapshot (D-FW12), so a run keeps the
 # value it started with and a later flip applies to the next run only.
-# It routes the notice with an issues-write App token and posts one comment, and nothing
-# else: no label, no close, no model (IT-10a). It holds no model credential.
+# With an issues-write App token it posts or edits the one needs-info comment, and nothing
+# else: no label, no close, no model. It holds no model credential.
 on:
   workflow_call:
     inputs:

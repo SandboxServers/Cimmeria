@@ -22,7 +22,7 @@ name: factory
 # needs it. GitHub compares without case, so OFF and Pilot skip it and
 # behave like off and pilot.
 #
-# Concurrency is per issue, on the inference and effects jobs only. A
+# Concurrency is per issue, on the claim, notice, inference and effects jobs only. A
 # workflow-level group would drop events before admission routes them, so
 # there is none (D-FW15). Each job holds the permissions it needs and no
 # job holds both a model credential and an App token (D-FW5). The App key is
