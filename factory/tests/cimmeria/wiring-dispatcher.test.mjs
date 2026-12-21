@@ -259,8 +259,8 @@ test('secrets: the App key is named only by the dispatcher, admission, claim and
   assert.deepEqual(filesWith(/secrets\.FACTORY_APP_PRIVATE_KEY/), ['cimmeria-factory.yml', 'factory-admission.yml', 'factory-claim.yml', 'factory-effects.yml']);
 });
 
-test('secrets: the dispatcher passes the App key to admission and effects only', (t) => {
-  if (!has('factory-admission.yml') || !has('factory-effects.yml')) return t.skip('admission or effects is not on this base');
+test('secrets: the dispatcher passes the App key to admission, claim and effects only', (t) => {
+  if (!has('factory-admission.yml') || !has('factory-claim.yml') || !has('factory-effects.yml')) return t.skip('admission, claim or effects is not on this base');
   const pass = '      FACTORY_APP_PRIVATE_KEY: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}';
   for (const job of ['admission', 'claim', 'effects']) assert.ok(jobBlock(job).includes(pass), job);
   for (const job of ['record', 'config']) assert.equal(jobBlock(job).includes('secrets'), false, job);

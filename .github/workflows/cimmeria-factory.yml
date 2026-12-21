@@ -27,8 +27,9 @@ name: factory
 # job holds both a model credential and an App token (D-FW5). The App key is
 # passed by name to admission, claim and effects only; GitHub resolves it inside
 # their factory-app job, and no caller uses secrets: inherit (D-FW28).
-# The model token is passed by name to inference only; GitHub resolves it
-# inside the claude job, which declares factory-inference (D-FW29).
+# The model token is passed by name to inference and inference-triage only;
+# GitHub resolves it inside the claude job, which declares factory-inference
+# (D-FW29).
 
 on:
   issues:
