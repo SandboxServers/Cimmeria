@@ -65,7 +65,7 @@ The owner decided on 2026-12-21 (R4-C6) to leave `factory-app`, `factory-inferen
 
 ## Not known yet
 
-- **The token scrub on the pinned CLI version.** The documentation describes it. Nobody has run it here. If probe A1 fails, the lane stays off.
+- **The token scrub on the pinned CLI version.** In a container on 2026-12-22 a command saw neither the token nor the CLI's process, and nothing ran when bubblewrap could not start (R4-52). Nobody has shown it on a hosted runner yet. If probe A1 fails, the lane stays off.
 - **Workflow files in a continuation.** When `main` has newer workflow files, the continuation commit contains them. GitHub may refuse it, because the push App has no Workflows permission. If so (UAT C4), the way out is to close the pull request, delete the branch and start again; a rule that does this by itself would be a new packet.
 - **Hosted runner details.** The lockdown checks fail closed, so a change in GitHub's image stops the lane instead of opening it.
 

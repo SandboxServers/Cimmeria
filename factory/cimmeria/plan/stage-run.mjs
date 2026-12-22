@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import { runArgs, extractStructured } from '../../commands/run.mjs';
 import { setOutput } from '../../commands/shared.mjs';
 import { validate } from '../../lib/validate.mjs';
+import { failureOf } from '../envelope.mjs';
 import { grantModelRun, modelKey, spawnModel } from '../executor.mjs';
 import { loadPolicy } from '../policy.mjs';
 import { startupRefusal } from '../startup.mjs';
@@ -97,7 +98,7 @@ export function runStage({ stage, records, out, env = process.env, lane = LANE, 
   const config = lane.plan?.stages?.[stage] ?? {};
   const run = {
     role: stage, model: config.model ?? null, effort: config.effort ?? null, duration_ms: null, turns: null, usage: null,
-    denials: { count: 0, shapes: [] }, state: 'stop', code: null, detail: null, inputs: [],
+    denials: { count: 0, shapes: [] }, failure: null, state: 'stop', code: null, detail: null, inputs: [],
   };
   const finish = (state, code = null, detail = null, result = null) => {
     Object.assign(run, { state, code, detail: detail === null ? null : firstLine(detail) });
@@ -107,7 +108,10 @@ export function runStage({ stage, records, out, env = process.env, lane = LANE, 
 
   if (handoffError) return finish('stop', 'BAD_HANDOFF', handoffError);
   const startup = startupRefusal('run', env);
-  if (startup) return finish('stop', 'MODEL_FAILED', startup);
+  if (startup) {
+    run.failure = { kind: 'startup', exit: null, api: null };
+    return finish('stop', 'MODEL_FAILED', startup);
+  }
   const refused = planRefusal(env, lane);
   if (refused) return finish('stop', refused.code, refused.reason);
   const mismatch = handoffDetail(stage, records, env);
@@ -149,6 +153,7 @@ export function runStage({ stage, records, out, env = process.env, lane = LANE, 
     denials: { count: denials.length, shapes: denials.slice(0, 5).map(denialShape) },
   });
 
+  if (r.refused || r.error || r.status !== 0) run.failure = failureOf(r, final);
   if (r.refused || r.error) return finish('stop', 'MODEL_FAILED', r.refused?.reason ?? 'the model did not start');
   if (r.status !== 0) return finish('stop', 'MODEL_FAILED', `the model run exited with status ${r.status}`);
 
@@ -156,6 +161,7 @@ export function runStage({ stage, records, out, env = process.env, lane = LANE, 
   try {
     result = extractStructured(output);
   } catch (e) {
+    run.failure = failureOf(r, final);
     return finish('stop', 'MODEL_FAILED', e.message);
   }
   const errors = validate(JSON.parse(schemaText), result);
