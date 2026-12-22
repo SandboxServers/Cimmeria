@@ -13,7 +13,7 @@
 
 use std::ops::Range;
 
-use super::fragmenting::{server_message_framing, ServerMessageFraming};
+use super::framing_kernel;
 
 /// The extended-encoding marker of an entity method at or past idbase.
 const EXTENDED_MARKER: u8 = 0xBD;
@@ -89,14 +89,11 @@ pub(super) fn heads_for_ranges(
 
 /// The offset just past the message starting at `pos`, if it frames.
 pub(super) fn message_end(body: &[u8], pos: usize) -> Option<usize> {
-    let end = match server_message_framing(body[pos])? {
-        ServerMessageFraming::Constant(len) => pos + 1 + len,
-        ServerMessageFraming::Word => {
-            let len = body.get(pos + 1..pos + 3)?;
-            pos + 3 + usize::from(u16::from_le_bytes([len[0], len[1]]))
-        }
-    };
-    (end <= body.len()).then_some(end)
+    framing_kernel::message_end(
+        body,
+        pos,
+        framing_kernel::server_message_framing(*body.get(pos)?)?,
+    )
 }
 
 #[cfg(test)]

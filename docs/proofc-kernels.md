@@ -43,6 +43,7 @@ A dash means the change that added the kernel named no edge case it removed.
 | [ack_budget_kernel.pf](../crates/mercury/src/packet/ack_budget_kernel.pf) | `ack_budget`, `encrypted_len` | A packet that takes its full ACK budget encrypts to at most the 1472 bytes the client can read. The budget is the largest that does, up to 255. | — |
 | [footer_kernel.pf](../crates/mercury/src/packet/footer_kernel.pf) | `parse_incoming` | For a datagram of any length and content, no read leaves the datagram. An accepted packet's body and footers account for every byte, each value is the little-endian number at its position, and its own sequence is inside the 28-bit space. A datagram is refused only for a named reason, and one of 15 bytes or more without ACKs is never called too short. | — |
 | [fragment_seq_kernel.pf](../crates/mercury/src/packet/fragment_seq_kernel.pf) | `FragmentAssembler` | A fragment's index is below its total, the total is at most 64, and both land back on the packet's sequence and the bundle's end across the 28-bit wrap. Two bundles overlap exactly when they share a sequence number. A sequence is newer exactly when it is ahead by less than half the ring. | — |
+| [framing_kernel.pf](../crates/mercury/src/packet/framing_kernel.pf) | `plan_fragments`, `first_message_head`, `server_message_framing` | A message ends exactly where its id and length say, past its own start and never past the body, and one that would overrun is refused. A bundle is never cut inside a message header, and a cut moves back by at most two bytes. Entity method ids always have a length prefix, and ids outside the interface table are never framed. | — |
 | [livewire_rng_kernel.pf](../crates/minigame/src/minigame/games/livewire/livewire_rng_kernel.pf) | Livewire board setup | Seeded Livewire board draws stay in bounds: timer formula, wire suffix in `[1, 4]`, table index `< len`, wire depth in `[min, max)` from a generator whose bounds never change. | `random_range` panic when `min >= max`; `len - 1` underflow on an empty table (neither is reachable with the current constants). |
 | [wire_kernel.pf](../crates/wire/src/wire_kernel.pf) | game ticks, inventory containers, WSTRING bounds, `stateField` | Game ticks are the exact quotient modulo 2^32. The container classes and capacities hold for every `i32` id. A passing length check means the bytes are inside the buffer. | `offset + length` overflowing in the WSTRING bounds check; a zero tick period reaching the division. |
 
@@ -52,7 +53,7 @@ All four economy kernels are in `crates/base-methods/src/base/world_entry/method
 
 What the proofs do not cover, in the packet parsing kernels (footer, fragment slot, ACK budget):
 
-- **Constants written in the kernels.** The flag bits, the 28-bit limit, 64 fragments and 1472 bytes must match the Rust constants. `footer_kernel_tests.rs` and the ACK budget tests check them.
+- **Constants written in the kernels.** The flag bits, the 28-bit limit, 64 fragments and 1472 bytes must match the Rust constants. `footer_kernel_tests.rs` and the ACK budget tests check them. The payload sizes in the message table are the client's: `framing_kernel_tests.rs` compares all 256 ids with the table the kernel replaced.
 - **ACK values.** The kernel refuses a packet with an out-of-range ACK, but the contract doesn't promise it, because a packet can hold up to 255 ACKs and a contract can range over at most 64 values. Tests compare it with the parser it replaced.
 - **Encryption.** That padding and overhead have the sizes used here is checked against the real cipher by a unit test.
 
@@ -92,7 +93,7 @@ A crate has one prelude, shared by all its kernels. Pass `--prelude-rng always` 
 
 ## Run the gate
 
-The gate needs Python 3.11+, a `proofc` binary (0.16.0, the version pinned in the workflow) and `rustfmt`. It does not need Cargo.
+The gate needs Python 3.11+, a `proofc` binary (0.17.0, the version pinned in the workflow) and `rustfmt`. It does not need Cargo.
 
 ```bash
 python tools/verify-kernels.py               # prove every kernel and check for drift

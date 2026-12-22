@@ -33,6 +33,7 @@ mod build;
 mod footer_kernel;
 pub(crate) mod fragment_seq_kernel;
 mod fragmenting;
+mod framing_kernel;
 mod legacy;
 mod message_head;
 mod parse;
@@ -42,6 +43,9 @@ pub(crate) mod footer_kernel_tests;
 
 #[cfg(test)]
 mod fragmenting_wire_tests;
+
+#[cfg(test)]
+mod framing_kernel_tests;
 
 #[cfg(test)]
 mod parse_proptest;

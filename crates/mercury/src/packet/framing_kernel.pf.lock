@@ -1,0 +1,113 @@
+{
+  "enums": {
+    "ServerMessageFraming": {
+      "hash": "12d5fe57efb31b74c55bd6f2f1da730d04ae8e307b7cede65015645f64d4c287",
+      "variants": [
+        {
+          "name": "Constant",
+          "payload": [
+            "usize"
+          ]
+        },
+        {
+          "name": "Word",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "guard_cut": {
+      "ensures": [
+        "result == cut || result == message_start",
+        "result <= cut && cut - result <= 2",
+        "framing matches ServerMessageFraming::Word ==> result <= message_start || result >= message_start + 3",
+        "framing matches ServerMessageFraming::Constant(_) ==> result == cut",
+        "cut <= message_start || cut >= message_start + 3 ==> result == cut"
+      ],
+      "hash": "475df5d7a68368571fccea681014377bf6994432daf55c90e7985b0a2520fceb",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "cut",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "message_start",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "framing",
+            "type": "ServerMessageFraming"
+          }
+        ],
+        "returns": "usize"
+      }
+    },
+    "message_end": {
+      "ensures": [
+        "result matches Some(end) ==> pos < end && end <= body.len()",
+        "framing matches ServerMessageFraming::Constant(len) ==> pos < body.len() ==> pos + 1 + len <= body.len() ==> result matches Some(end) && end == pos + 1 + len",
+        "framing matches ServerMessageFraming::Constant(len) ==> pos + 1 + len > body.len() ==> result matches None",
+        "framing matches ServerMessageFraming::Word && pos + 3 > body.len() ==> result matches None",
+        "framing matches ServerMessageFraming::Word && pos + 3 <= body.len() && pos + 3 + u16_from_le_bytes([body[pos + 1], body[pos + 2]]) <= body.len() ==> result matches Some(end) && end == pos + 3 + u16_from_le_bytes([body[pos + 1], body[pos + 2]])",
+        "framing matches ServerMessageFraming::Word && pos + 3 <= body.len() && pos + 3 + u16_from_le_bytes([body[pos + 1], body[pos + 2]]) > body.len() ==> result matches None"
+      ],
+      "hash": "0e65b77e5c647fc175c02e53ea63735704b9a740746143587d5ed84dc37827ee",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "ref",
+            "name": "body",
+            "type": "&[u8]"
+          },
+          {
+            "mode": "value",
+            "name": "pos",
+            "type": "usize"
+          },
+          {
+            "mode": "value",
+            "name": "framing",
+            "type": "ServerMessageFraming"
+          }
+        ],
+        "returns": "Option<usize>"
+      }
+    },
+    "server_message_framing": {
+      "ensures": [
+        "msg_id >= 128 ==> result matches Some(ServerMessageFraming::Word)",
+        "msg_id >= 56 && msg_id < 128 ==> result matches None",
+        "msg_id < 56 ==> result matches Some(_)",
+        "result matches Some(ServerMessageFraming::Constant(len)) ==> 1 <= len && len <= 49"
+      ],
+      "hash": "015a4a8cfff72445041a917f355425975e9467997ba1a2d222beb202babc5410",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "msg_id",
+            "type": "u8"
+          }
+        ],
+        "returns": "Option<ServerMessageFraming>"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}

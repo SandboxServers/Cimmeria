@@ -1,0 +1,116 @@
+// Verified framing of server-to-client messages: how long each message is, and
+// where a bundle may be cut into packets. The client drops the rest of a bundle
+// when a message header is split across two packets or a length is misread.
+
+/// Framing of one server-to-client message.
+pub enum ServerMessageFraming {
+    // Fixed payload of this many bytes. The header is the id byte alone.
+    Constant(usize),
+    // `u16` little-endian length prefix. The header is 3 bytes (id + length).
+    Word,
+}
+
+/// Framing of a server-to-client message id. `None` for an id that is not in
+/// the client's interface table.
+pub pure fn server_message_framing(msg_id: u8) -> Option<ServerMessageFraming>
+    ensures msg_id >= 128 ==> result matches Some(Word)
+    ensures msg_id >= 56 && msg_id < 128 ==> result matches None
+    ensures msg_id < 56 ==> result matches Some(_)
+    ensures result matches Some(Constant(len)) ==> 1 <= len && len <= 49
+{
+    if msg_id >= 128 {
+        return Some(Word); // entity methods, connectReply (0xFF)
+    }
+    if msg_id >= 56 {
+        return None;
+    }
+    // Payload bytes by message id. 0 stands for a length prefix.
+    let payload_len: [u8; 56] = [
+        0, // 0x00 authenticate
+        4, // bandwidthNotification
+        1, // updateFrequencyNotification
+        4, // setGameTime
+        1, // resetEntities
+        0, // createBasePlayer
+        0, // createCellPlayer
+        0, // spaceData
+        13, // 0x08 spaceViewportInfo
+        0, // createEntity
+        0, // updateEntity
+        5, // entityInvisible
+        0, // leaveAoI
+        8, // tickSync
+        1, // setSpaceViewport
+        4, // setVehicle
+        25, 24, 23, 22, 25, 24, 23, 22, // 0x10 avatarUpdate family
+        25, 24, 23, 22, 13, 12, 11, 10, // 0x18
+        25, 24, 23, 22, 25, 24, 23, 22, // 0x20
+        25, 24, 23, 22, 13, 12, 11, 10, // 0x28
+        41, // 0x30 detailedPosition
+        49, // forcedPosition
+        5, // controlEntity
+        0, // voiceData
+        0, // restoreClient
+        0, // restoreBaseApp
+        0, // resourceFragment
+        1, // 0x37 loggedOff
+    ];
+    let len: u8 = payload_len[usize_from(msg_id)];
+    if len == 0 { Some(Word) } else { Some(Constant(usize_from(len))) }
+}
+
+/// The offset just past the message that starts at `pos`. `None` if `pos` is
+/// not inside the body, or the message runs past its end.
+pub pure fn message_end(body: &[u8], pos: usize, framing: ServerMessageFraming) -> Option<usize>
+    ensures result matches Some(end) ==> pos < end && end <= body.len()
+    ensures framing matches Constant(len) && pos < body.len() && pos + 1 + len <= body.len()
+        ==> result matches Some(end) && end == pos + 1 + len
+    ensures framing matches Constant(len) && pos + 1 + len > body.len() ==> result matches None
+    ensures framing matches Word && pos + 3 > body.len() ==> result matches None
+    ensures framing matches Word && pos + 3 <= body.len()
+        && pos + 3 + u16_from_le_bytes([body[pos + 1], body[pos + 2]]) <= body.len()
+        ==> result matches Some(end) && end == pos + 3 + u16_from_le_bytes([body[pos + 1], body[pos + 2]])
+    ensures framing matches Word && pos + 3 <= body.len()
+        && pos + 3 + u16_from_le_bytes([body[pos + 1], body[pos + 2]]) > body.len()
+        ==> result matches None
+{
+    if pos >= body.len() {
+        return None;
+    }
+    let after_id: usize = body.len() - pos - 1;
+    match framing {
+        Constant(len) => {
+            if len > after_id {
+                return None;
+            }
+            Some(pos + 1 + len)
+        },
+        Word => {
+            if after_id < 2 {
+                return None;
+            }
+            let payload: usize = usize_from(u16_from_le_bytes([body[pos + 1], body[pos + 2]]));
+            if payload > after_id - 2 {
+                return None;
+            }
+            Some(pos + 3 + payload)
+        },
+    }
+}
+
+/// Moves a packet cut that would split the header of the message starting at
+/// `message_start` back to that message's start. Any other cut stays put.
+pub pure fn guard_cut(cut: usize, message_start: usize, framing: ServerMessageFraming) -> usize
+    ensures result == cut || result == message_start
+    ensures result <= cut && cut - result <= 2
+    ensures framing matches Word ==> result <= message_start || result >= message_start + 3
+    ensures framing matches Constant(_) ==> result == cut
+    ensures cut <= message_start || cut >= message_start + 3 ==> result == cut
+{
+    match framing {
+        Constant(_) => cut,
+        Word => {
+            if cut > message_start && cut - message_start < 3 { message_start } else { cut }
+        },
+    }
+}
