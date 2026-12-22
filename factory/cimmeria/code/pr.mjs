@@ -18,7 +18,7 @@ const CUT_NOTE = '\n\n_The coder\'s text was cut here to fit the 60,000 characte
 const NOTICE = 'The factory wrote this pull request from a model run. A person must review it before it merges.';
 
 // cleanText matches only a bare keyword before a plain reference. These catch a keyword followed by markup, the GH-n form and entities.
-const LOOSE_CLOSING = /((?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)[\s:*_~`[\]()<>]*)(?=#[0-9]|GH-[0-9]|[\w.-]+\/[\w.-]+#[0-9]|https?:\/\/\S+\/issues\/[0-9])/gi;
+const LOOSE_CLOSING = /((?:close[sd]?|fix(?:es|ed)?|resolve[sd]?)(?:[\s:*_~`[\]()<>\\]|<\/?[a-z][^<>]*>|&(?:nbsp|ensp|emsp|thinsp|Tab|NewLine);)*)(?=#[0-9]|GH-[0-9]|[\w.-]+\/[\w.-]+#[0-9]|https?:\/\/\S+\/issues\/[0-9])/gi;
 const ENTITY = /&(?=#[0-9]|#x[0-9a-f]|commat;|num;)/gi;
 
 /** cleanText, then the forms it lets through. */
@@ -32,20 +32,26 @@ const HIDING_TAG = /<(?=\/?(?:a|code|details|div|plaintext|pre|script|style|summ
 const bodyText = (text, max) => safeText(text, max).replace(HIDING_TAG, '&lt;');
 
 const FENCE_OPEN = /^( {0,3}(?:(?:[-+*]|\d{1,9}[.)]) +)?)(`{3,}|~{3,})(.*)$/;
+const LIST_MARKER = /^ {0,3}(?:[-+*]|\d{1,9}[.)]) +/;
 
 /** `text` with a code fence it leaves open closed, so the sections and the last line after it render. */
 function closeFences(text) {
   let open = null;
+  let item = 0; // the column where the current list item's content starts; 0 outside a list
   for (const line of text.split(/\r\n|\r|\n/)) {
     const lead = line.length - line.trimStart().length;
-    if (open?.list && line.trim() && lead < open.width) open = null;
+    if (line.trim() && lead < item) { // the list item ends here, and so does a fence inside it
+      item = 0;
+      open = null;
+    }
     if (open) {
       const end = /^ *(`{3,}|~{3,})\s*$/.exec(line);
       if (end && lead <= open.width + 3 && end[1][0] === open.fence[0] && end[1].length >= open.fence.length) open = null;
       continue;
     }
+    item = LIST_MARKER.exec(line)?.[0].length ?? item;
     const [, prefix, fence, rest] = FENCE_OPEN.exec(line) ?? [];
-    if (fence && (fence[0] === '~' || !rest.includes('`'))) open = { fence, width: prefix.length, list: prefix.trim() !== '' };
+    if (fence && (fence[0] === '~' || !rest.includes('`'))) open = { fence, width: prefix.length };
   }
   return open ? `${text}\n${' '.repeat(open.width)}${open.fence}` : text;
 }
@@ -114,7 +120,7 @@ function render({ brief, result, run, pushed, runUrl, round }, markdown) {
  * @returns {string}
  */
 export function prBody(input) {
-  const markdown = bodyText(input.result.body_markdown ?? '', BODY_LIMIT);
+  const markdown = bodyText(input.result.body_markdown ?? '', BODY_LIMIT).trim();
   let body = render(input, closeFences(markdown));
   let kept = markdown;
   while (body.length > BODY_LIMIT && kept.length > 0) {

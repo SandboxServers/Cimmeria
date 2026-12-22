@@ -128,6 +128,10 @@ test('the closing forms that cleanText let through are defused in every text fie
     assert.equal(body.includes(bad), false, `${bad} stays live in the body`);
     assert.equal(title.includes(bad), false, `${bad} stays live in the title`);
   }
+  const markup = prBody(input({ result: { ...RESULT, body_markdown: 'Fixes <b>#1</b> Fixes&nbsp;#1 Fixes \\#1' } }));
+  for (const bad of ['Fixes <b>#1', 'Fixes&nbsp;#1', 'Fixes \\#1']) {
+    assert.equal(markup.includes(bad), false, `${bad} stays live in the body`);
+  }
 });
 
 test('an open code fence in the model text does not swallow the sections or the Closes line', () => {
@@ -141,6 +145,16 @@ test('a fence left open in a list item is closed before the sections', () => {
   assert.match(single, /^- x ```$/m);
   const listed = '- ```\n  x\n  ```\n\nDone.';
   assert.equal(prBody(input({ result: { ...RESULT, body_markdown: listed } })).includes(listed), true);
+});
+
+test('a fence indented under a list item is closed when the list ends', () => {
+  const body = prBody(input({ result: { ...RESULT, body_markdown: '- item\n  ```\n  code\nDone.' } }));
+  assert.equal(body.includes('code\nDone.\n\n## Checks'), true);
+});
+
+test('a fence indented under the first line of the markdown is closed', () => {
+  const body = prBody(input({ result: { ...RESULT, body_markdown: '    ```bash\n    cmd\n    ```' } }));
+  assert.equal(body.includes('    ```\n```\n\n## Checks'), true);
 });
 
 test('the Run section and the Closes line survive when the other sections pass the cap', () => {
