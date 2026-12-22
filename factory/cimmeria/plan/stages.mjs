@@ -145,13 +145,12 @@ export function planData(output, { criteria, caps }) {
   const ids = new Set(parts.map((p) => p.id));
   const deps = new Map();
   for (const p of parts) {
-    deps.set(p.id, p.depends_on);
+    deps.set(p.id, p.depends_on.filter((dep) => ids.has(dep)));
     for (const dep of p.depends_on) {
       if (!ids.has(dep)) reasons.push(`Part ${p.id} depends on ${dep}, which is not a part.`);
     }
   }
-  const dangling = parts.some((p) => p.depends_on.some((dep) => !ids.has(dep)));
-  if (!dangling && topoOrder([...ids], deps) === null) reasons.push('The parts depend on each other in a circle.');
+  if (topoOrder([...ids], deps) === null) reasons.push('The parts depend on each other in a circle.');
 
   const known = new Set(criteria.map((c) => c.id));
   const covered = new Set();

@@ -21,8 +21,8 @@ const research = (over = {}) => ({
 });
 
 const AUTHOR = [
-  { id: 'AC1', text: 'first', origin: 'issue' },
-  { id: 'AC2', text: 'second', origin: 'issue' },
+  { id: 'AC1', text: 'first', origin: 'author' },
+  { id: 'AC2', text: 'second', origin: 'author' },
 ];
 const criteria = (over = {}) => ({
   verdict: 'go',
@@ -87,7 +87,7 @@ test('research keeps a real path with or without a line and moves the rest to un
         { text: 'empty', source: '' },
       ],
     }),
-    { exists },
+    { exists: (path) => path !== 'factory/cimmeria/plan/missing.mjs' },
   );
   assert.equal(result.ok, true);
   assert.equal(result.verdict, 'go');
@@ -115,14 +115,15 @@ test('research sends a file or doc that is not real to unsupported as well', () 
 test('research refuses when no finding is backed by a file', () => {
   const result = researchData(research({ findings: [{ text: 'gone', source: '../x' }] }), { exists });
   assert.deepEqual(result, { ok: false, code: 'BAD_RESULT', details: 'No finding is backed by a file in the repository.' });
+  assert.equal(researchData(research({ verdict: 'stop', findings: [] }), { exists }).ok, true);
 });
 
 test('criteria puts the author criteria first with their text, whatever the order of checks', () => {
   const result = criteriaData(criteria(), { criteria: AUTHOR });
   assert.equal(result.ok, true);
   assert.deepEqual(result.data.criteria, [
-    { id: 'AC1', text: 'first', origin: 'issue', check: 'check one' },
-    { id: 'AC2', text: 'second', origin: 'issue', check: 'check two' },
+    { id: 'AC1', text: 'first', origin: 'author', check: 'check one' },
+    { id: 'AC2', text: 'second', origin: 'author', check: 'check two' },
   ]);
 });
 
@@ -155,6 +156,19 @@ test('criteria refuses more than 30 criteria in all', () => {
   assert.equal(fine.ok, true);
 });
 
+test('each stage refuses a list over 40 items or a text over 2,000 characters', () => {
+  const long = 'x'.repeat(2001);
+  const many = Array.from({ length: 41 }, () => 'q');
+  for (const over of [{ summary: long }, { questions: many }]) {
+    assert.equal(researchData(research(over), { exists }).code, 'BAD_RESULT');
+    assert.equal(criteriaData(criteria(over), { criteria: AUTHOR }).code, 'BAD_RESULT');
+  }
+  for (const over of [{ approach: long }, { verify: many }]) {
+    assert.equal(planOf(plan(over)).code, 'BAD_RESULT');
+  }
+  assert.equal(researchData(research({ summary: 'x'.repeat(2000), risks: many.slice(0, 40) }), { exists }).ok, true);
+});
+
 test('a good plan passes and each reason on its own is refused', () => {
   assert.equal(planOf(plan()).ok, true);
   assert.deepEqual(reasonsOf(plan({ parts: [] })), [
@@ -167,6 +181,7 @@ test('a good plan passes and each reason on its own is refused', () => {
   assert.deepEqual(reasonsOf(plan({ parts: [PART({ depends_on: ['WP9'] })] })), ['Part WP1 depends on WP9, which is not a part.']);
   const circle = [PART({ depends_on: ['WP2'] }), PART({ id: 'WP2', depends_on: ['WP1'] })];
   assert.deepEqual(reasonsOf(plan({ parts: circle })), ['The parts depend on each other in a circle.']);
+  assert.equal(reasonsOf(plan({ parts: [PART({ depends_on: ['WP2', 'WP9'] }), PART({ id: 'WP2', depends_on: ['WP1'] })] })).length, 2);
   assert.deepEqual(reasonsOf(plan({ parts: [PART({ criteria: ['AC9'] })] })), [
     'Part WP1 names AC9, which is not a criterion.',
     'Criterion AC1 is in no part.',
@@ -177,7 +192,7 @@ test('a good plan passes and each reason on its own is refused', () => {
 });
 
 test('a plan that names a protected file is refused, and two reasons give two entries', () => {
-  for (const file of ['.github/workflows/x.yml', 'Factory/x.mjs', 'CLAUDE.md']) {
+  for (const file of ['.github/workflows/x.yml', 'Factory/x.mjs', 'CLAUDE.md', 'TESTING.md']) {
     assert.deepEqual(reasonsOf(plan({ parts: [PART({ files: [file] })] })), [`${file} is a protected file, so a plan may not change it.`]);
   }
   const both = plan({ parts: [PART({ id: 'WP2', depends_on: ['WP7'] })] });
@@ -186,6 +201,7 @@ test('a plan that names a protected file is refused, and two reasons give two en
 
 test('too_big is true over a limit and false at the limit', () => {
   assert.equal(planOf(plan({ estimate: { files: 2, lines: 100 } })).data.too_big, false);
+  assert.equal(planOf(plan({ parts: [PART({ files: [PART_FILE, 'a/b.mjs'] })] })).data.too_big, false);
   assert.equal(planOf(plan({ estimate: { files: 3, lines: 1 } })).data.too_big, true);
   assert.equal(planOf(plan({ estimate: { files: 1, lines: 101 } })).data.too_big, true);
   const threeFiles = [PART({ files: [PART_FILE] }), PART({ id: 'WP2', depends_on: ['WP1'], files: ['a/b.mjs'] }), PART({ id: 'WP3', depends_on: ['WP2'], files: ['c/d.mjs'] })];
