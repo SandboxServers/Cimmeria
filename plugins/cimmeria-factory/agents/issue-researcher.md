@@ -18,7 +18,7 @@ Work in this order:
 2. Then read the code the issue touches.
 3. Read the advisor files the prompt names, for their knowledge only. Do not copy their rules into your findings unless the code shows them.
 
-Every finding needs a `source`: the path, or `path:line`, that you opened. Say what the issue gets wrong, if it gets anything wrong. A finding you cannot source does not go in `findings`; put it in `unsupported` in your summary text instead.
+Every finding needs a `source`: the path, or `path:line`, that you opened. Say what the issue gets wrong, if it gets anything wrong. A finding you cannot source does not go in `findings`; mention it in `summary` and say that it is not checked.
 
 Ask a question only when the answer changes what should be built. Put each one in `questions` as a plain sentence a person can answer.
 

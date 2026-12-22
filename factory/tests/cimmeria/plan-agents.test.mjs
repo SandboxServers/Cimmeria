@@ -105,18 +105,29 @@ test('the agents match plan.stages in lane.json when that key is there', () => {
   }
 });
 
+/** The path of every object in a value (`[]` is the root), so each one can be checked. */
+const objectsIn = (value, path = []) => {
+  if (Array.isArray(value)) return value.flatMap((v, i) => objectsIn(v, [...path, i]));
+  if (value === null || typeof value !== 'object') return [];
+  return [path, ...Object.entries(value).flatMap(([k, v]) => objectsIn(v, [...path, k]))];
+};
+const at = (value, path) => path.reduce((v, k) => v[k], value);
+
 test('each schema takes a good sample and refuses a missing field and an extra field', () => {
   for (const [name, sample] of Object.entries(SAMPLES)) {
     const schema = readSchema(name);
     assert.deepEqual(validate(schema, sample()), [], `${name}: good sample passes`);
-    for (const key of Object.keys(sample())) {
-      const missing = sample();
-      delete missing[key];
-      assert.ok(validate(schema, missing).length > 0, `${name}: ${key} is required`);
+    for (const path of objectsIn(sample())) {
+      const where = `${name}: ${path.join('.') || '(root)'}`;
+      for (const key of Object.keys(at(sample(), path))) {
+        const missing = sample();
+        delete at(missing, path)[key];
+        assert.ok(validate(schema, missing).length > 0, `${where}: ${key} is required`);
+      }
+      const extra = sample();
+      at(extra, path).surprise = 'not in the schema';
+      assert.ok(validate(schema, extra).length > 0, `${where}: an extra field is refused`);
     }
-    const extra = sample();
-    extra.surprise = 'not in the schema';
-    assert.ok(validate(schema, extra).length > 0, `${name}: an extra field is refused`);
   }
 });
 
@@ -138,10 +149,13 @@ test('each agent body says the input is data and names its schema fields', () =>
     assert.match(body, /\/proc/, `${agent}: names /proc`);
     assert.match(body, /\.env/, `${agent}: names .env`);
     const fields = Object.keys(readSchema(schema).properties);
+    const target = /mention it in `(\w+)`/.exec(body)?.[1];
+    assert.ok(fields.includes(target), `${agent}: the field for a refused request is in its schema`);
     for (const key of fields) {
-      assert.ok(body.includes(key), `${agent}: body names the field ${key}`);
+      assert.ok(body.includes(`\`${key}\``), `${agent}: body names the field ${key}`);
     }
   }
+  assert.match(split(readAgent('change-planner')).body, /plugins\/cimmeria-factory\/rules\/coding\.md/, 'the planner is told where the protected paths are');
 });
 
 test('the agent files exist on disk', () => {
