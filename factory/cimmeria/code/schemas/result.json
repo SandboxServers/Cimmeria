@@ -1,0 +1,15 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["status", "title", "body_markdown", "tests_run", "remaining_criteria", "open_decisions", "facts", "blocked_reason"],
+  "properties": {
+    "status": {"type": "string", "enum": ["ready", "blocked"], "description": "ready when the change is done and tested, blocked when it is not"},
+    "title": {"type": "string", "maxLength": 72, "description": "a conventional commit subject of at most 72 characters"},
+    "body_markdown": {"type": "string", "description": "what changed and why, in plain words, for someone who has not read the issue"},
+    "tests_run": {"type": "array", "items": {"type": "string"}, "description": "each check run, with its command and its result"},
+    "remaining_criteria": {"type": "array", "items": {"type": "string"}, "description": "each acceptance criterion the change does not meet yet"},
+    "open_decisions": {"type": "array", "items": {"type": "string"}, "description": "each question the issue leaves open for a person to answer"},
+    "facts": {"type": "array", "items": {"type": "string"}, "description": "facts about the code worth remembering for later runs"},
+    "blocked_reason": {"type": "string", "description": "why the run is blocked; empty when status is ready"}
+  }
+}

@@ -100,5 +100,11 @@
     "pattern": "client(",
     "count": 1,
     "why": "the rollup CLI's env-token client, outside the guarded client, as notice-run.mjs does; its routes are the allowlist in runRollup's gh wrapper"
+  },
+  {
+    "path": "factory/cimmeria/code/client.mjs",
+    "pattern": "client(",
+    "count": 1,
+    "why": "rawClient, the one token-bearing client of the code lane; every write goes through codeClient, which refuses any write outside its job's rows"
   }
 ]

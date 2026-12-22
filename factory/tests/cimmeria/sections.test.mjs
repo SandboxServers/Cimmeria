@@ -9,6 +9,7 @@ import {
   parseRefs,
   parseSections,
   sectionValue,
+  singleRef,
 } from '../../cimmeria/sections.mjs';
 
 const REPO = 'fixture/cimmeria';
@@ -120,4 +121,12 @@ test('headings: headingText gives the heading text or null', () => {
   for (const [line, expected] of table) {
     assert.equal(headingText(line), expected, JSON.stringify(line));
   }
+});
+
+test('refs: singleRef wants exactly one reference and no other token', () => {
+  assert.equal(singleRef('#12', REPO), 12);
+  assert.equal(singleRef('#12 #13', REPO), null);
+  assert.equal(singleRef('#12 soon', REPO), null);
+  assert.equal(singleRef('', REPO), null);
+  assert.equal(singleRef(undefined, REPO), null);
 });

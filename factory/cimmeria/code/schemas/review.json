@@ -1,0 +1,38 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdict", "summary_markdown", "contract", "comments"],
+  "properties": {
+    "verdict": {"type": "string", "enum": ["pass", "changes"], "description": "changes only when there is a blocking finding"},
+    "summary_markdown": {"type": "string", "description": "a short review of the change, in plain words"},
+    "contract": {
+      "type": "array",
+      "description": "one entry per acceptance criterion of the issue",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["criterion", "met", "evidence"],
+        "properties": {
+          "criterion": {"type": "string", "description": "the acceptance criterion, as the issue words it"},
+          "met": {"type": "boolean", "description": "true when the change meets the criterion"},
+          "evidence": {"type": "string", "description": "the quoted evidence for the verdict on this criterion"}
+        }
+      }
+    },
+    "comments": {
+      "type": "array",
+      "description": "each finding on the change",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "line", "severity", "body"],
+        "properties": {
+          "path": {"type": "string", "description": "the file the finding is about"},
+          "line": {"type": "integer", "minimum": 1, "description": "the line in the file"},
+          "severity": {"type": "string", "enum": ["blocking", "nit"], "description": "blocking for a wrong behaviour, a missing criterion, a test that proves nothing or a broken rule; nit for style"},
+          "body": {"type": "string", "description": "the finding, in plain words"}
+        }
+      }
+    }
+  }
+}

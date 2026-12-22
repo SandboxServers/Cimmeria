@@ -1,0 +1,123 @@
+// The GitHub client for one code lane job. rawClient() makes the only client
+// that holds the token; codeClient() wraps it so that a job can write only the
+// rows of GitHub writes its own job is allowed. Reads pass unchanged.
+import { client } from '../../lib/github.mjs';
+
+const BRANCH = /^factory\/[0-9]+-[0-9]+$/;
+const PR_KEYS = new Set(['title', 'body', 'state']);
+const OPEN_PR_KEYS = new Set(['title', 'body', 'head', 'base', 'draft']);
+const BIND_KEYS = ['issue', 'statusId', 'branch', 'pr'];
+
+/** The token-bearing client. Every code lane job starts from this, through codeClient. */
+export const rawClient = () => client();
+
+const isObj = (body) => body !== null && typeof body === 'object' && !Array.isArray(body);
+const isSet = (value) => value !== undefined && value !== null;
+// An unset bind value (undefined or null) matches nothing.
+const isBound = (value, text) => isSet(value) && String(value) === text;
+
+/** The body as it will be sent: a JSON copy, so a `toJSON` or a getter cannot differ between check and send. */
+function sentCopy(body) {
+  const text = JSON.stringify(body);
+  return text === undefined ? undefined : JSON.parse(text);
+}
+
+/** A comment on the issue (or PR) named by bind key `key`. */
+const commentRow = (key) => ({
+  method: 'POST', re: /^\/repos\/\{repo\}\/issues\/(\d+)\/comments$/,
+  ok: (m, _body, b) => isBound(b[key], m[1]),
+});
+
+/** The factory's one status comment, by id. */
+const statusRow = () => ({
+  method: 'PATCH', re: /^\/repos\/\{repo\}\/issues\/comments\/(\d+)$/,
+  ok: (m, _body, b) => isBound(b.statusId, m[1]),
+});
+
+const ROWS = {
+  admit: [commentRow('issue'), statusRow()],
+  outcome: [commentRow('issue'), statusRow(), commentRow('pr')],
+  sweep: [commentRow('issue'), statusRow()],
+  push: [
+    { method: 'POST', re: /^\/repos\/\{repo\}\/git\/(blobs|trees|commits)$/, ok: () => true },
+    {
+      method: 'POST', re: /^\/repos\/\{repo\}\/git\/refs$/,
+      ok: (_m, body, b) => isObj(body) && isSet(b.branch) && body.ref === `refs/heads/${b.branch}`,
+    },
+    {
+      method: 'PATCH', re: /^\/repos\/\{repo\}\/git\/refs\/heads\/(.+)$/,
+      ok: (m, body, b) => isObj(body) && body.force === false && isBound(b.branch, m[1]),
+    },
+  ],
+  pr: [
+    {
+      method: 'POST', re: /^\/repos\/\{repo\}\/pulls$/,
+      ok: (_m, body, b) => isObj(body) && isSet(b.branch) && body.head === b.branch && body.base === 'main'
+        && Object.keys(body).every((k) => OPEN_PR_KEYS.has(k)),
+    },
+    {
+      method: 'PATCH', re: /^\/repos\/\{repo\}\/pulls\/(\d+)$/,
+      ok: (m, body, b) => isObj(body) && isBound(b.pr, m[1]) && Object.keys(body).every((k) => PR_KEYS.has(k)),
+    },
+    {
+      method: 'POST', re: /^\/repos\/\{repo\}\/issues\/(\d+)\/labels$/,
+      ok: (m, body, b) => isObj(body) && isBound(b.pr, m[1])
+        && Array.isArray(body.labels) && body.labels.length === 1 && body.labels[0] === 'full-ci',
+    },
+  ],
+};
+
+/** Throws when a bind value is not a factory branch. Unset values are skipped; a non-string never matches. */
+function checkBranch(branch) {
+  if (isSet(branch) && (typeof branch !== 'string' || !BRANCH.test(branch))) {
+    throw new Error(`bad branch: ${typeof branch === 'string' ? branch : typeof branch}`);
+  }
+}
+
+/** A GraphQL query only: no mutation, no subscription. */
+const isQuery = (query) => typeof query === 'string' && query.trimStart().startsWith('query')
+  && !/mutation|subscription/i.test(query);
+
+/**
+ * codeClient: `raw` limited to the writes one job may make. bind = { issue, statusId, branch, pr }.
+ * Returns { repo, req, paged, gql, bind(more) }. A refused write throws an Error that starts with `write refused:`.
+ */
+export function codeClient(raw, job, bind = {}) {
+  const rows = Object.hasOwn(ROWS, job) ? ROWS[job] : undefined;
+  if (!rows) throw new Error(`unknown code job: ${String(job)}`);
+  const state = {};
+  for (const key of BIND_KEYS) if (bind[key] !== undefined) state[key] = bind[key];
+  checkBranch(state.branch);
+
+  async function req(method, path, body) {
+    const verb = String(method).toUpperCase();
+    if (verb === 'GET' || verb === 'HEAD') return raw.req(verb, path, body);
+    const sent = sentCopy(body);
+    for (const row of rows) {
+      const m = typeof path === 'string' && row.method === verb ? row.re.exec(path) : null;
+      if (m && row.ok(m, sent, state)) return raw.req(verb, path, sent);
+    }
+    throw new Error(`write refused: ${job} ${verb} ${String(path)}`);
+  }
+
+  async function gql(query, variables) {
+    if (!isQuery(query)) throw new Error(`write refused: ${job} graphql is not a query`);
+    return raw.gql(query, variables);
+  }
+
+  return {
+    repo: raw.repo,
+    req,
+    paged: (path) => raw.paged(path),
+    gql,
+    /** A new client with more bind values, for ids learned later. A value already set cannot change. */
+    bind: (more = {}) => {
+      for (const key of BIND_KEYS) {
+        if (isSet(state[key]) && Object.hasOwn(more, key) && more[key] !== state[key]) {
+          throw new Error(`bind refused: ${key} is already set`);
+        }
+      }
+      return codeClient(raw, job, { ...state, ...more });
+    },
+  };
+}

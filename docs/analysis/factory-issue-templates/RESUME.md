@@ -9,7 +9,7 @@
 - [work-packets.md](work-packets.md): dispatch rules, common rules. [work-packets-wave3.md](work-packets-wave3.md): wave 3. [contract.md](contract.md): C1-C6.
 
 **Next action (orchestrator):**
-1. IT-13a, IT-13b, IT-15, IT-16, IT-17 and IT-23 are merged into `fit-wave3`, and `origin/main` (c8f6fc550) is merged in. Next: the wave review, then the wave PR.
+1. IT-13a, IT-13b, IT-15, IT-16, IT-17 and IT-23 are merged into `fit-wave3`, and `origin/main` (c2bb5a99a) is merged in. Next: the wave review, then the wave PR.
 2. After the wave branch is pushed, check Actions for an "Invalid workflow file" error on `factory-rollup.yml` (`queue: max`). If rejected, return for a ruling.
 3. IT-14a and IT-14b are **BlockedDependency**: `factory/cimmeria/admin.mjs` (W5-04) is not on `origin/main`. Wave 3 ships without them. Before dispatching IT-14b, amend it: `lab` and `partOf` can come from hidden text (`IT-13b-ruling.md`).
 4. Local branch `fit-main-snapshot` is left over (`ops` cannot delete it).
