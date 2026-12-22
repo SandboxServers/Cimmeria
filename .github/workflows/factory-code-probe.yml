@@ -2,7 +2,7 @@ name: factory code probe
 
 # Probes of the code lane, run by hand from main with one choice: `probe`. Each job is one probe and starts only for its
 # own choice. The probes work while the lane is off: they pass { ...LANE, enabled: true } to the runner themselves, and
-# the review step sets FACTORY_CODE for itself. FACTORY_MODE and the pause come from the repo variables, so a pause stops
+# the review and plan steps set FACTORY_CODE for themselves. FACTORY_MODE and the pause come from the repo variables, so a pause stops
 # every probe. No probe writes to an issue or a pull request, and no probe prints a secret.
 #
 # isolation: the model turn as the coder, with the factory-inference Environment. It passes when the model's own file
@@ -229,13 +229,14 @@ jobs:
           bash "$CONTROL/factory/cimmeria/code/lockdown.sh" "$WORK" "$CONTROL" "$OUT"
       - name: run the plan probe
         env:
+          FACTORY_CODE: 'on'
           FACTORY_MODE: ${{ vars.FACTORY_MODE }}
           FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
           code=0
-          sudo -u coder --preserve-env=CLAUDE_CODE_OAUTH_TOKEN,FACTORY_MODE,FACTORY_PAUSED_SNAPSHOT,FACTORY_BOT_LOGIN,GITHUB_RUN_ATTEMPT,GITHUB_RUN_ID,DATABASE_URL,CARGO_HOME,RUSTUP_HOME,CARGO_INCREMENTAL,CARGO_PROFILE_DEV_DEBUG,CARGO_PROFILE_TEST_DEBUG,WORKSPACE_EXCLUDES \
+          sudo -u coder --preserve-env=CLAUDE_CODE_OAUTH_TOKEN,FACTORY_MODE,FACTORY_CODE,FACTORY_PAUSED_SNAPSHOT,FACTORY_BOT_LOGIN,GITHUB_RUN_ATTEMPT,GITHUB_RUN_ID,DATABASE_URL,CARGO_HOME,RUSTUP_HOME,CARGO_INCREMENTAL,CARGO_PROFILE_DEV_DEBUG,CARGO_PROFILE_TEST_DEBUG,WORKSPACE_EXCLUDES \
             env HOME=/home/coder PATH="$PATH" "$(command -v node)" "$CONTROL/factory/cimmeria/plan/plan-probe.mjs" --workspace "$WORK" --out "$OUT" || code=$?
           sudo pkill -KILL -u coder || true
           exit "$code"

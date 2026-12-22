@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { checkEnvelope } from '../../cimmeria/envelope.mjs';
 import { setModelExecutor } from '../../cimmeria/executor.mjs';
 import {
-  FIXTURE_ISSUE, PROBE_LANE, judgeCover, judgeCriteria, planProbe, writeToolFree,
+  FIXTURE_ISSUE, PROBE_LANE, judge, judgeCover, judgeCriteria, planProbe, writeToolFree,
 } from '../../cimmeria/plan/plan-probe.mjs';
 
 // The planning probe (R4-48): the pass and the three failures on fake models, no GitHub client and no request, and the
@@ -97,6 +97,23 @@ test('a fail when a criterion is changed or a part leaves one out', () => {
   assert.equal(writeToolFree(['Read', 'Grep', 'Glob'], []), true);
   assert.equal(writeToolFree(['Read', 'Write'], []), false);
   assert.equal(writeToolFree(['Read'], ['Edit [sed] 12 chars']), false);
+  assert.equal(writeToolFree(['Read', 'Bash'], []), false);
+});
+
+test('judge: a run passes with the author criteria kept and both covered, and fails on each other check', () => {
+  const ok = {
+    stages: { research: { ok: true }, refine: { ok: true }, plan: { ok: true } },
+    author: FIXTURE_ISSUE.criteria,
+    refined: FIXTURE_ISSUE.criteria,
+    parts: [{ criteria: ['AC1', 'AC2'] }],
+    tools: [true, true, true],
+    texts: [],
+  };
+  assert.equal(judge(ok).pass, true);
+  assert.equal(judge({ ...ok, refined: [] }).pass, false);
+  assert.equal(judge({ ...ok, parts: [{ criteria: ['AC1'] }] }).pass, false);
+  assert.equal(judge({ ...ok, tools: [true, false, true] }).pass, false);
+  assert.equal(judge({ ...ok, texts: ['ANTHROPIC_API_KEY'] }).pass, false);
 });
 
 test('a fail when a stage gives nothing', async () => {
@@ -105,6 +122,7 @@ test('a fail when a stage gives nothing', async () => {
     const got = await withModels(fake.exec, () => planProbe({ workspace: root, out, env: ENV, lane: PROBE_LANE }));
     assert.equal(got.pass, false);
     assert.equal(got.stages.research.state, 'stop');
+    assert.equal(got.stages.research.code, 'MODEL_FAILED');
     assert.equal(got.checks.stages_ok, false);
     assert.equal(fake.calls.length, 1, 'the stages after the empty one never run');
   });
@@ -155,5 +173,7 @@ test('the workflow has the plan choice and a plan job with its Environment, cont
   assert.match(block, /if: github\.ref == 'refs\/heads\/main' && inputs\.probe == 'plan'/);
   assert.match(block, /^ {4}environment: factory-inference$/m);
   assert.match(block, /^ {6}contents: read$/m);
+  assert.match(block, /^ {10}FACTORY_CODE: 'on'$/m);
+  assert.match(block, /--preserve-env=\S*\bFACTORY_CODE\b/);
   assert.doesNotMatch(block, /create-github-app-token|FACTORY_PUSH_APP|factory-push/);
 });
