@@ -2,7 +2,7 @@
 // It reads a parent's children, verdict and reopen times, then ticks its task list, edits its progress comment, and closes or
 // reopens it. It writes only when FACTORY_ROLLUP is `1`; otherwise it logs each planned write as `dry run:`. Every read before
 // a write fails closed. The `gh` it receives is wrapped in an allowlist, so only the routes below reach GitHub.
-import { readFileSync } from 'node:fs';
+import { appendFileSync, readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { client } from '../lib/github.mjs';
 import { identifyForm, loadMap } from './form-check.mjs';
@@ -64,7 +64,7 @@ export async function runRollup({ env, event, gh, map = loadMap(), say = console
     assumeOpen: new Set(),
   };
   const out = (action, exit = 0) => ({ action, writes: ctx.writes, exit });
-  if (!['shadow', 'triage', 'pilot'].includes(env.FACTORY_MODE) || env.FACTORY_PAUSED_SNAPSHOT !== '0') return out('off');
+  if (!['shadow', 'triage', 'pilot'].includes(env.FACTORY_MODE) || env.FACTORY_PAUSED_SNAPSHOT !== '0' || ctx.policy.paused) return out('off');
   // The progress comment is found by its author, so no bot login means no rollup (FR-30).
   if (ctx.botLogin === null) {
     say('rollup: FACTORY_BOT_LOGIN is not set');
@@ -159,6 +159,12 @@ async function rollupParent(number, ctx, depth) {
   const factoryClosed = progress !== null && parseRollupMarker(progress.body)?.closedBy === true
     && sameLogin(issue.closed_by?.login, ctx.botLogin);
   const before = ctx.writes.length;
+  // The plan line carries only numbers, states and fixed words: it reaches the step summary, so no title or body text.
+  const listed = children.map((child) => `#${child.number} ${child.state}${child.own ? '' : ' (other repo)'}`).join(', ') || 'none';
+  const reviewed = kind === 'wave' ? ` verdict: ${verdict.verdict};` : '';
+  ctx.say(`rollup: #${number} ${kind}, ${issue.state}; children: ${listed};${reviewed} complete: ${state.complete ? 'yes' : 'no'}`);
+  // A parent with no sub-issues that the rollup never commented on is left alone.
+  if (children.length === 0 && progress === null) return 'unchanged';
 
   if (issue.state === 'closed' && factoryClosed && !state.complete) {
     await tickParent(number, kind, states, ctx);
@@ -224,6 +230,7 @@ async function readParent(number, ctx) {
     }
   }
   const progress = comments.filter((comment) => sameLogin(comment.author, ctx.botLogin)
+    && comment.body.startsWith('<!-- cimmeria-factory:rollup ')
     && parseRollupMarker(comment.body)?.parent === number).pop() ?? null;
   return {
     kind,
@@ -328,10 +335,20 @@ async function send(ctx, method, path, body, label) {
   }
 }
 
+/** A `say` that logs each line and, inside Actions, also adds it to the step summary. */
+export function summarySay(env, log = console.log) {
+  return (line) => {
+    log(line);
+    if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, `- ${line}\n`);
+  };
+}
+
 // CLI: the rollup workflow runs this file with GH_TOKEN set and the event in GITHUB_EVENT_PATH.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const gh = client({ token: process.env.GH_TOKEN });
   const payload = process.env.GITHUB_EVENT_PATH ? JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8')) : {};
-  const { exit } = await runRollup({ env: process.env, event: { name: process.env.GITHUB_EVENT_NAME, payload }, gh });
+  const say = summarySay(process.env);
+  const { action, exit } = await runRollup({ env: process.env, event: { name: process.env.GITHUB_EVENT_NAME, payload }, gh, say });
+  say(`rollup: ${action}`);
   process.exitCode = exit;
 }

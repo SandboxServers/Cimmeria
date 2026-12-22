@@ -2,7 +2,10 @@
 // issues, comments and events and records every call; nothing reaches the network. Logins, repo and ids are invented.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { guardGh, runRollup } from '../../cimmeria/rollup-run.mjs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { guardGh, runRollup, summarySay } from '../../cimmeria/rollup-run.mjs';
 
 const BOT = 'cimmeria-factory[bot]';
 const REPO = 'fixture/cimmeria';
@@ -166,8 +169,9 @@ test('without FACTORY_ROLLUP=1 nothing is written and each planned write is logg
   assert.deepEqual(sent, []);
   assert.equal(w.issues.get(2).state, 'open');
   assert.equal(result.writes.length, 3);
-  assert.equal(lines.length, 3);
-  assert.ok(lines.every((line) => line.startsWith('dry run: ')));
+  assert.equal(lines.length, 4);
+  assert.equal(lines[0], 'rollup: #2 wave, open; children: #11 done, #12 done; verdict: ship; complete: yes');
+  assert.ok(lines.slice(1).every((line) => line.startsWith('dry run: ')));
 });
 
 test('a child reopened under a wave the factory closed reopens the wave and cascades to its campaign', async () => {
@@ -439,4 +443,52 @@ test('a wave whose Part of names itself is rolled up once', async () => {
   w.events.set(12, [{ event: 'reopened', created_at: T2 }]);
   const { gh } = await run(w, { event: issueEvent(12) });
   assert.equal(gh.calls.filter(([m, p]) => m === 'PAGED' && p === '/repos/{repo}/issues/2/sub_issues').length, 1);
+});
+
+test('a policy pause gives action off with no reads, although the snapshot is 0', async () => {
+  const { result, gh } = await run(makeWorld(), { env: { FACTORY_PAUSED: '1' } });
+  assert.equal(result.action, 'off');
+  assert.equal(gh.calls.length, 0);
+});
+
+test('a childless wave is written only when it already has a progress comment', async () => {
+  const w = makeWorld();
+  w.issues.get(12).body = '### Part of\n\n#3\n';
+  const first = await run(w);
+  assert.deepEqual(first.sent, []);
+  assert.equal(first.result.action, 'unchanged');
+  w.comments.set(3, [{ id: 603, user: { login: BOT }, body: '<!-- cimmeria-factory:rollup v=1 parent=3 -->\nold', created_at: T1, html_url: url(603) }]);
+  const second = await run(w);
+  assert.deepEqual(second.sent.map(([m, p]) => `${m} ${p}`), ['PATCH /repos/{repo}/issues/comments/603']);
+});
+
+test('a bot comment that only quotes the marker is not the progress comment', async () => {
+  const w = makeWorld();
+  setState(w, 2, 'closed', 'completed');
+  w.issues.get(2).closed_by = { login: BOT };
+  w.comments.set(2, [{ id: 601, user: { login: BOT }, body: 'Quoted: <!-- cimmeria-factory:rollup v=1 parent=2 closed-by=factory -->', created_at: T1, html_url: url(601) }]);
+  const { sent } = await run(w);
+  assert.deepEqual(sent.map(([m, p]) => `${m} ${p}`), ['POST /repos/{repo}/issues/2/comments']);
+  assert.equal(w.issues.get(2).state, 'closed');
+});
+
+test('a run with nothing to change still prints the plan line', async () => {
+  const w = makeWorld();
+  const event = { name: 'workflow_dispatch', payload: {} };
+  await run(w, { event, env: { ROLLUP_ISSUE: '2' } });
+  const { lines } = await run(w, { event, env: { ROLLUP_ISSUE: '2', FACTORY_ROLLUP: undefined } });
+  assert.deepEqual(lines, ['rollup: #2 wave, open; children: #11 open, #12 open; verdict: pending; complete: no']);
+});
+
+test('summarySay logs each line and appends it to the step summary when there is one', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'rollup-summary-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, 'summary.md');
+  const logged = [];
+  const say = summarySay({ GITHUB_STEP_SUMMARY: file }, (line) => logged.push(line));
+  say('one');
+  say('two');
+  summarySay({}, (line) => logged.push(line))('three');
+  assert.deepEqual(logged, ['one', 'two', 'three']);
+  assert.equal(readFileSync(file, 'utf8'), '- one\n- two\n');
 });

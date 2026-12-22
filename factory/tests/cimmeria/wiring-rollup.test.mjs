@@ -102,6 +102,8 @@ test('secrets: only the App key is named; no model secret, no inherit, no workfl
 
 test('env: FACTORY_ROLLUP is read from vars and the token is the App token', () => {
   assert.match(yaml, /^ {10}FACTORY_ROLLUP: \$\{\{ vars\.FACTORY_ROLLUP \}\}$/m);
+  assert.match(yaml, /^ {10}FACTORY_MODE: \$\{\{ vars\.FACTORY_MODE \}\}$/m);
+  assert.match(yaml, /^ {10}FACTORY_PAUSED_SNAPSHOT: \$\{\{ vars\.FACTORY_PAUSED \}\}$/m);
   assert.match(yaml, /^ {10}ROLLUP_ISSUE: \$\{\{ inputs\.issue \}\}$/m);
   assert.match(yaml, /^ {10}FACTORY_BOT_LOGIN: cimmeria-factory\[bot\]$/m);
   assert.match(yaml, /^ {10}GH_TOKEN: \$\{\{ steps\.token\.outputs\.token \}\}$/m);
@@ -110,7 +112,7 @@ test('env: FACTORY_ROLLUP is read from vars and the token is the App token', () 
 test('concurrency: one global group, never cancelled', () => {
   const groups = [...yaml.matchAll(/^\s*group:\s*(\S+)$/gm)].map((m) => m[1]);
   assert.deepEqual(groups, ['factory-rollup']);
-  assert.match(rollupBlock(), /cancel-in-progress: false/);
+  assert.match(rollupBlock(), /^ {4}concurrency:\n {6}group: factory-rollup\n {6}cancel-in-progress: false\n {6}queue: max$/m);
 });
 
 test('job shape: App environment, timeout, read-only job permissions, no persisted credentials', () => {
@@ -120,6 +122,7 @@ test('job shape: App environment, timeout, read-only job permissions, no persist
   assert.match(block, /permissions:\n {6}contents: read/);
   assert.match(yaml, /^permissions: \{\}$/m);
   assert.match(block, /persist-credentials: false/);
+  assert.match(block, /^ {10}sparse-checkout: factory$/m);
   assert.match(block, /run: node factory\/cimmeria\/rollup-run\.mjs/);
 });
 
@@ -131,4 +134,8 @@ test('pins: every uses line is pinned to a full commit SHA', () => {
 
 test('dispatch: the issue input is a required string', () => {
   assert.match(yaml, /workflow_dispatch:\n {4}inputs:\n {6}issue:\n {8}description: [^\n]+\n {8}required: true\n {8}type: string/);
+});
+
+test('triggers: closed and reopened issues, created comments, and dispatch', () => {
+  assert.match(yaml, /^on:\n {2}issues:\n {4}types: \[closed, reopened\]\n {2}issue_comment:\n {4}types: \[created\]\n {2}workflow_dispatch:$/m);
 });
