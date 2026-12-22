@@ -8,6 +8,9 @@ use rand::RngExt;
 use crate::minigame::protocol::SfsValue;
 use crate::sfs_vars;
 
+use super::livewire_rng_kernel::{
+    depth_rng, draw_depth, draw_index, draw_timer_type, draw_wire_variant, TimerType,
+};
 use super::{LivewireGame, Wire};
 
 pub(super) struct DifficultyParams {
@@ -153,12 +156,10 @@ impl LivewireGame {
         self.time_remaining = level.countdown_rate + 0.25;
         self.read_out = format!("{}{}", level.read_out, self.tech_competency);
 
-        // Random timer type (matching Python)
-        let timer_type = self.rng.random_range(0..3u32);
-        self.time_units = match timer_type {
-            0 => param_timer + tc / 1.7,
-            1 => 17.0 + tc * 4.5f64.powf(1.25),
-            _ => {
+        self.time_units = match draw_timer_type(self.rng.random()) {
+            TimerType::Difficulty => param_timer + tc / 1.7,
+            TimerType::TechCurve => 17.0 + tc * 4.5f64.powf(1.25),
+            TimerType::ObstacleLoad => {
                 6.0 * (self.obstacle_timer / 10.0 * self.goal_total as f64)
                     + (21.0 + self.player_level as f64)
             }
@@ -174,10 +175,11 @@ impl LivewireGame {
     }
 
     fn find_random_depth(&mut self, min: u32, max: u32) -> u32 {
-        let mut d = self.rng.random_range(min..max);
+        let mut depths = depth_rng(self.rng.random(), min, max);
+        let mut d = draw_depth(&mut depths);
         let mut attempts = 0;
         while self.wires.contains_key(&d) && attempts < 1000 {
-            d = self.rng.random_range(min..max);
+            d = draw_depth(&mut depths);
             attempts += 1;
         }
         if self.wires.contains_key(&d) {
@@ -187,14 +189,18 @@ impl LivewireGame {
         }
     }
 
-    fn random_item<'a>(&mut self, items: &'a [&str]) -> &'a str {
-        let idx = self.rng.random_range(0..items.len().max(1));
-        items[idx.min(items.len() - 1)]
+    /// Index of a random entry in a table of `len` entries (every table here is a
+    /// short, non-empty constant).
+    fn random_index(&mut self, len: usize) -> usize {
+        draw_index(self.rng.random(), len as u32) as usize
+    }
+
+    fn random_item<'a>(&mut self, items: &[&'a str]) -> &'a str {
+        items[self.random_index(items.len())]
     }
 
     fn random_y(&mut self) -> f64 {
-        let idx = self.rng.random_range(0..WIRE_LOCATION_Y.len());
-        WIRE_LOCATION_Y[idx]
+        WIRE_LOCATION_Y[self.random_index(WIRE_LOCATION_Y.len())]
     }
 
     pub(super) fn setup_wires(&mut self) {
@@ -257,10 +263,10 @@ impl LivewireGame {
         for i in 0..self.goal_total {
             let depth = self.find_random_depth(1, 100);
             let base = self.random_item(GOAL_WIRES);
-            let variant = self.rng.random_range(1..4u32);
+            let variant = draw_wire_variant(self.rng.random());
             let lib = format!("{base}{variant}");
             let sound = self.random_item(GOAL_SOUNDS).to_string();
-            let y_idx = self.rng.random_range(0..WIRE_LOCATION_Y.len());
+            let y_idx = self.random_index(WIRE_LOCATION_Y.len());
             let y = WIRE_LOCATION_Y[y_idx];
             self.wires.insert(
                 depth,
@@ -323,7 +329,7 @@ impl LivewireGame {
         for i in 0..obstacle_total {
             let depth = self.find_random_depth(1, 100);
             let base = self.random_item(OBSTACLE_WIRES);
-            let variant = self.rng.random_range(1..4u32);
+            let variant = draw_wire_variant(self.rng.random());
             let lib = format!("{base}{variant}");
             let sound = self.random_item(OBSTACLE_SOUNDS).to_string();
             let y = self.random_y();

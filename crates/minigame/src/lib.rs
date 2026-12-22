@@ -23,6 +23,7 @@
 #![warn(unreachable_pub)]
 
 pub mod minigame;
+mod proofc_prelude;
 
 // Generic helpers come from `cimmeria-test-support` (a dev-dependency), so the
 // moved tests keep importing them from `crate::test_support`.

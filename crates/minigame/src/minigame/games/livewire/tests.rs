@@ -127,6 +127,41 @@ fn session_seed_threads_through_into_layout_generator() {
     );
 }
 
+/// Every verified draw lands where the SWF expects it, and reaches its
+/// whole range: goal-wire suffixes 1-3, attach points 1-5, wire depths
+/// 1-99 (electrodes from 101 up) and all three timer formulas.
+#[test]
+fn board_draws_stay_in_range_and_reach_every_value() {
+    use std::collections::BTreeSet;
+
+    let (mut suffixes, mut attach_points, mut timers) =
+        (BTreeSet::new(), BTreeSet::new(), BTreeSet::new());
+    for seed in 0..100 {
+        let mut s = make_session(4, 50, 5);
+        s.seed = seed;
+        let mut g = LivewireGame::new(&s);
+        g.init_game();
+
+        for (&depth, wire) in &g.wires {
+            if wire.name.starts_with("pe") || wire.name.starts_with("me") {
+                assert!(depth >= 101, "electrode {} at depth {depth}", wire.name);
+            } else {
+                assert!((1..100).contains(&depth), "{} at {depth}", wire.name);
+            }
+            if wire.name.starts_with('g') {
+                suffixes.insert(wire.lib.chars().last().unwrap());
+            }
+        }
+        attach_points.extend(g.glow_points.iter().cloned());
+        timers.insert(g.time_units.to_bits());
+    }
+
+    assert_eq!(suffixes, BTreeSet::from(['1', '2', '3']));
+    let all_points: BTreeSet<_> = (1..=5).map(|i| format!("attach{i}")).collect();
+    assert_eq!(attach_points, all_points);
+    assert_eq!(timers.len(), 3, "each timer formula must be drawn");
+}
+
 /// `started()` runs init_game and returns one Send carrying the
 /// full game-state SfsObject (timer/playfield/wire fields visible
 /// to the client). Pin both the return shape AND that the payload

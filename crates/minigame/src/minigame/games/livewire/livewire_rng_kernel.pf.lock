@@ -1,0 +1,138 @@
+{
+  "enums": {
+    "TimerType": {
+      "hash": "7456e189bf52c2cf84385c00ff5bc67a4eb54af19238d2d1150126509999d62b",
+      "variants": [
+        {
+          "name": "Difficulty",
+          "payload": []
+        },
+        {
+          "name": "TechCurve",
+          "payload": []
+        },
+        {
+          "name": "ObstacleLoad",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "depth_rng": {
+      "ensures": [
+        "result.lo == min",
+        "min < max ==> result.hi == max - 1",
+        "min >= max ==> result.hi == min"
+      ],
+      "hash": "dada1dbc1f651f23b939568e562677c18ded663889fb371eaa1ce02d654991e2",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "seed",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "min",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "max",
+            "type": "u32"
+          }
+        ],
+        "returns": "Rng<u32>"
+      }
+    },
+    "draw_depth": {
+      "ensures": [
+        "rng.lo <= result && result <= rng.hi",
+        "rng.lo == old(rng.lo) && rng.hi == old(rng.hi)"
+      ],
+      "hash": "9f863bda8775d8ea865a3af81d73af2b25a53cbad721d472494d2f9b9254d2d9",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "mut_ref",
+            "name": "rng",
+            "type": "Rng<u32>"
+          }
+        ],
+        "returns": "u32"
+      }
+    },
+    "draw_index": {
+      "ensures": [
+        "len > 0 ==> result < len",
+        "len == 0 ==> result == 0"
+      ],
+      "hash": "6e9d96e3cb336148006969d8307b180e20958eb0678790d0b30dfbe056159e20",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "seed",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "len",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32"
+      }
+    },
+    "draw_timer_type": {
+      "ensures": [
+        "result matches TimerType::Difficulty || result matches TimerType::TechCurve || result matches TimerType::ObstacleLoad"
+      ],
+      "hash": "5703b6247ece73ffe666922c32568a8155720f17ed459417deda22332dadbf60",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "seed",
+            "type": "u64"
+          }
+        ],
+        "returns": "TimerType"
+      }
+    },
+    "draw_wire_variant": {
+      "ensures": [
+        "1 <= result && result <= 3"
+      ],
+      "hash": "86add3612a0dfe3cbb4eec4b31baa1d01bae71f8744f1f25ccb59e8e6b76ade4",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "seed",
+            "type": "u64"
+          }
+        ],
+        "returns": "u32"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": "splitmix64-threshold-v1",
+  "structs": {},
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

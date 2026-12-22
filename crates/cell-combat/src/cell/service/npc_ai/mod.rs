@@ -103,6 +103,7 @@ pub mod pet;
 mod step_back;
 use cimmeria_cell_world::cell::service::npc_ai::transition;
 mod wander;
+mod wander_dwell_kernel;
 
 // Re-export discipline: `cimmeria-services` reaches these as
 // `super::npc_ai::X` (the message loop) and `crate::cell::service::npc_ai::X`

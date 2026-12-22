@@ -5,7 +5,8 @@
 //! score/time bonuses.
 //!
 //! The game-state construction (difficulty parameter table, wire
-//! generation, full-state serialization) lives in [`setup`] so this
+//! generation, full-state serialization) lives in [`setup`], and its
+//! bounded random draws in the verified `livewire_rng_kernel`, so this
 //! file is just the runtime: the LivewireGame struct, the constructor,
 //! and the [`MinigameInstance`] trait impl that drives the game loop.
 
@@ -19,6 +20,7 @@ use crate::minigame::protocol::SfsValue;
 use crate::minigame::session::MinigameSession;
 use crate::sfs_vars;
 
+mod livewire_rng_kernel;
 mod setup;
 
 #[cfg(test)]

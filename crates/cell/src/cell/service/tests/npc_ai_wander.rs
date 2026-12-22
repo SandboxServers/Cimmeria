@@ -282,3 +282,42 @@ async fn wander_elapsed_dwell_routes_to_new_destination_and_clears_deadline() {
          `wander_arrival_stamps_dwell_within_min_max_band` branch",
     );
 }
+
+/// The dwell columns are Postgres `real`, and `NaN > 0.0` and
+/// `Infinity > 0.0` both hold there, so the CHECK on `entity_templates`
+/// lets them through. Neither those nor an inverted pair may panic the AI
+/// tick; the NPC still gets a deadline.
+#[tokio::test]
+async fn wander_arrival_survives_malformed_dwell_bounds() {
+    for (min, max) in [
+        (f32::NAN, f32::NAN),
+        (f32::NAN, 8.0),
+        (3.0, f32::INFINITY),
+        (f32::INFINITY, f32::INFINITY),
+        (8.0, 3.0),
+        (-5.0, -1.0),
+    ] {
+        let mut mgr = make_castle_mgr();
+        spawn_wander_npc(&mut mgr, 200, 10.0);
+        if let Some(npc) = mgr.get_entity_mut(200) {
+            npc.wander_min_dwell_secs = min;
+            npc.wander_max_dwell_secs = max;
+            crate::cell::service::npc_ai::force_ai_state(npc, AiState::Wander);
+            npc.wander_next_at = None;
+            npc.nav_path.clear();
+        }
+        let (tx, _rx) = mpsc::channel(16);
+
+        crate::cell::service::npc_ai::npc_ai_tick(
+            &tx,
+            &mut mgr,
+            &crate::cell::content::EngineEvents(&cimmeria_content_engine::chain::ChainEngine::new()),
+        )
+        .await;
+
+        assert!(
+            mgr.get_entity(200).unwrap().wander_next_at.is_some(),
+            "dwell bounds ({min}, {max}) must still stamp a deadline",
+        );
+    }
+}

@@ -1,7 +1,7 @@
 # HenType × Cimmeria: Verified Kernels & CI Performance Overview
 
 **Branch:** `feat/hentype-verified-kernels`  
-**Scope:** 19 formally verified kernels across 10 Cimmeria crates, a zero-Cargo verification gate, an interactive 60-second demo, and a 30-day GitHub Actions CI + hardware performance baseline.
+**Scope:** 21 formally verified kernels across 11 Cimmeria crates, a zero-Cargo verification gate, an interactive 60-second demo, and a 30-day GitHub Actions CI + hardware performance baseline.
 
 ---
 
@@ -9,12 +9,12 @@
 
 Cimmeria already has strong Rust engineering practices (`clippy -D warnings`, `nextest`, `cargo-hakari`, live-DB transaction tests, and a thoughtful recent CI refactor). The remaining gap in any large, AI-assisted Rust codebase is **exhaustive arithmetic and invariant verification** — catching `i32`/`u64` overflows, `clamp(min, max)` panics when `min > max`, protocol wraparound bugs, and silent contract weakening *before* code ever enters a 15-minute merge queue.
 
-On `feat/hentype-verified-kernels`, we piloted **HenType** (a small, Z3-backed contract language that compiles directly to plain, neutral, zero-dependency Rust) across **10 core Cimmeria crates**:
+On `feat/hentype-verified-kernels`, we piloted **HenType** (a small, Z3-backed contract language that compiles directly to plain, neutral, zero-dependency Rust) across **11 core Cimmeria crates**:
 
-- **19 verified kernels / 112 verified functions / 2,776 Z3 SMT proofs** covering combat stats, shield absorption, reliable-UDP Mercury (`rto`, `rx_order`, `tx_ack`), Black Market auctions, player-to-player trade, vendor pricing, crafting, XP/leveling progression, rate limiting, and wire bounds.
+- **21 verified kernels / 118 verified functions / 2,821 Z3 SMT proofs** covering combat stats, shield absorption, reliable-UDP Mercury (`rto`, `rx_order`, `tx_ack`), Black Market auctions, player-to-player trade, vendor pricing, crafting, XP/leveling progression, rate limiting, wire bounds, and seeded random draws (Livewire boards, NPC wander pauses).
 - **Zero lock-in, zero runtime overhead:** every `.pf` kernel compiles to clean, checked-in Rust (`*_kernel.rs`) formatted with `rustfmt --edition 2021`, passing `cargo clippy --all-targets -- -D warnings`, with **zero external runtime dependencies** and **zero meme/jargon identifiers in Rust output**.
-- **Real `cimmeria-server` compiles and links cleanly**, with **4,655 `nextest` tests passing** across the 11 affected crates (`0` failures).
-- **9.4-second zero-Cargo verification gate:** `python tools/verify-kernels.py --check-only` verifies all 19 kernels across the entire integer input space without invoking Cargo, Rust, or Postgres (~20× faster than GitHub's PR quick check and ~71× faster than a warm merge-queue run).
+- **Real `cimmeria-server` compiles and links cleanly**, with **4,655 `nextest` tests passing** across the 11 crates affected by Waves 1–6 (`0` failures).
+- **9.4-second zero-Cargo verification gate:** `python tools/verify-kernels.py --check-only` verifies every kernel across the entire integer input space without invoking Cargo, Rust, or Postgres (~20× faster than GitHub's PR quick check and ~71× faster than a warm merge-queue run).
 
 ![HenType to Cimmeria Architecture Pipeline](figures/hentype-architecture-pipeline.svg)
 
@@ -40,7 +40,7 @@ HenType closes both gaps in under a second:
 
 ## Real Bugs & Latent Hazards Caught in Cimmeria
 
-During Waves 1–6, Z3 verification and boundary testing caught concrete bugs in existing production code as well as latent defense-in-depth gaps:
+During Waves 1–7, Z3 verification and boundary testing caught concrete bugs in existing production code as well as latent defense-in-depth gaps:
 
 ### Concrete Production Panics, Overflows & Logic Bugs Fixed
 - **Rate Limiter (`crates/base-session/src/base/rate_limit/bucket.rs`):**
@@ -64,6 +64,8 @@ During Waves 1–6, Z3 verification and boundary testing caught concrete bugs in
   - Negative list prices previously reduced payouts on other lines or moved items to buyback unpaid; now explicitly refused.
 - **Trade Proposal Version Overflow (`crates/cell-interactions/src/cell/trade/state.rs`):**
   - `version + 1` at `i32::MAX` panicked/wrapped; now capped and cleanly refused.
+- **NPC Wander Pause (`crates/cell-combat/src/cell/service/npc_ai/wander.rs`):**
+  - NaN or infinite `wander_*_dwell_secs` pass the Postgres CHECK (`NaN > 0.0` is true there) and panicked the AI tick in `random_range`; the pause is now drawn in whole milliseconds from proven bounds.
 
 ### Defense-in-Depth Hardening Proven Across All Inputs
 - **Trade Cash Conservation (`trade/execute/swap.rs`):** `atomic_swap` now proves exact zero-sum naquadah conservation (`p1_final + p2_final == p1_balance + p2_balance`) and rejects negative offers or `i32::MAX` recipient overflows *before* touching any inventory rows.
@@ -74,7 +76,9 @@ During Waves 1–6, Z3 verification and boundary testing caught concrete bugs in
 
 ---
 
-## Verified Kernel Inventory (19 Kernels Across 10 Crates)
+## Verified Kernel Inventory (21 Kernels Across 11 Crates)
+
+The figures on this page are a snapshot of Waves 1–6 (19 kernels); the table includes Wave 7.
 
 ![Cimmeria Verified Kernel Coverage and 30-Day CI Comparison](figures/hentype-ci-and-coverage.svg)
 
@@ -99,7 +103,9 @@ During Waves 1–6, Z3 verification and boundary testing caught concrete bugs in
 | 5 | `wire` | `crates/wire/src/wire_kernel.pf` | 9 | 186 | Game-clock tick wraparound, container capacity/membership, WSTRING bounds |
 | 6 | `base-session` | `crates/base-session/src/base/rate_limit/rate_limit_kernel.pf` | 5 | 137 | `BucketLevel` `tokens <= burst`, exact ns refill, debit, notify, next-token cap |
 | 6 | `cell-interactions` | `crates/cell-interactions/src/cell/trade/trade_state_kernel.pf` | 5 | 197 | Trade admission precedence, `i32::MAX` version cap, lock reset, dual-confirm |
-| **Total** | **10 crates** | **19 kernels** | **112** | **2,776** | **0 unchecked · 0 assumptions · 0 drift · 4,655 Rust nextest passing** |
+| 7 | `minigame` | `crates/minigame/src/minigame/games/livewire/livewire_rng_kernel.pf` | 5 | 22 | Seeded timer, wire-variant, table-index and depth draws inside their bounds |
+| 7 | `cell-combat` | `crates/cell-combat/src/cell/service/npc_ai/wander_dwell_kernel.pf` | 1 | 23 | Seeded wander pause in `[min, max(min, max)]` with a 500 ms floor |
+| **Total** | **11 crates** | **21 kernels** | **118** | **2,821** | **0 unchecked · 0 assumptions · 0 drift** |
 
 ---
 
@@ -139,7 +145,7 @@ Nothing here forces an all-or-nothing rewrite. Cimmeria can adopt as little or a
 Both tools are stdlib-only Python and strictly **read-only** (mutations run only in temporary directories):
 
 ```bash
-# Interactive 4-act demo (verify all 19 kernels, trigger an overflow counterexample in 0.6s,
+# Interactive 4-act demo (verify all 21 kernels, trigger an overflow counterexample in 0.6s,
 # block a weakened postcondition via .pf.lock, and block unchecked/assume escape hatches):
 python tools/demo-proofc.py --pause
 
