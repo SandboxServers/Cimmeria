@@ -4,16 +4,20 @@
 
 import { inputHash } from '../approval.mjs';
 import { LANE } from './lane.mjs';
+import { authorCriteria } from './criteria.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
 const BRANCH = /^factory\/([0-9]+)-[0-9]+$/;
 const KIND = /^[a-z][a-z-]{0,31}$/;
 const KEYS = [
   'version', 'issue', 'generation', 'title', 'body', 'input_hash', 'form', 'kind',
-  'base_sha', 'branch', 'run_id', 'status_id', 'prior',
+  'base_sha', 'branch', 'run_id', 'status_id', 'prior', 'criteria', 'comments', 'systems', 'advisors', 'research', 'plan',
 ];
+const PRIOR_KEYS = ['pr', 'head_sha'];
+const ORIGINS = ['author', 'added'];
 
 const isPositive = (value) => Number.isSafeInteger(value) && value > 0;
+const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
  * The branch of an issue's generation: `factory/<issue>-<generation>`. Both numbers must be positive integers.
@@ -34,14 +38,36 @@ function fail(field, why) {
 
 function checkPrior(prior) {
   if (prior === null) return;
-  if (typeof prior !== 'object' || Array.isArray(prior)) fail('prior', 'must be null or an object');
+  if (!isPlainObject(prior)) fail('prior', 'must be null or an object');
+  const extra = Object.keys(prior).filter((key) => !PRIOR_KEYS.includes(key));
+  if (extra.length > 0) fail(`prior.${extra[0]}`, 'is not a prior field');
   if (prior.pr !== null && !isPositive(prior.pr)) fail('prior.pr', 'must be null or a positive integer');
   if (typeof prior.head_sha !== 'string' || !SHA.test(prior.head_sha)) fail('prior.head_sha', 'must be 40 lower-case hex characters');
-  if (!Array.isArray(prior.comments)) fail('prior.comments', 'must be an array');
-  for (const comment of prior.comments) {
-    const ok = comment && typeof comment === 'object' && ['author', 'created_at', 'body'].every((k) => typeof comment[k] === 'string');
-    if (!ok) fail('prior.comments', 'must hold { author, created_at, body } strings');
+}
+
+function checkCriteria(criteria) {
+  if (!Array.isArray(criteria)) fail('criteria', 'must be an array');
+  criteria.forEach((criterion, index) => {
+    const id = `AC${index + 1}`;
+    if (!isPlainObject(criterion) || Object.keys(criterion).some((key) => !['id', 'text', 'origin'].includes(key))) {
+      fail('criteria', 'must hold { id, text, origin } objects');
+    }
+    if (criterion.id !== id) fail('criteria', `must be numbered in order; expected ${id}`);
+    if (typeof criterion.text !== 'string' || criterion.text.trim() === '') fail('criteria', `${id} text must be a non-empty string`);
+    if (!ORIGINS.includes(criterion.origin)) fail('criteria', `${id} origin must be ${ORIGINS.join(' or ')}`);
+  });
+}
+
+function checkComments(comments) {
+  if (!Array.isArray(comments)) fail('comments', 'must be an array');
+  for (const comment of comments) {
+    const ok = isPlainObject(comment) && ['author', 'created_at', 'body'].every((k) => typeof comment[k] === 'string');
+    if (!ok) fail('comments', 'must hold { author, created_at, body } strings');
   }
+}
+
+function checkStrings(field, list) {
+  if (!Array.isArray(list) || list.some((item) => typeof item !== 'string')) fail(field, 'must be an array of strings');
 }
 
 /**
@@ -57,7 +83,7 @@ export function checkBrief(brief) {
   for (const key of KEYS) {
     if (!(key in brief)) fail(key, 'is missing');
   }
-  if (brief.version !== 1) fail('version', 'must be 1');
+  if (brief.version !== 2) fail('version', 'must be 2');
   if (!isPositive(brief.issue)) fail('issue', 'must be a positive integer');
   if (!isPositive(brief.generation)) fail('generation', 'must be a positive integer');
   if (typeof brief.title !== 'string' || brief.title.trim() === '') fail('title', 'must be a non-empty string');
@@ -72,12 +98,19 @@ export function checkBrief(brief) {
   if (!isPositive(brief.run_id)) fail('run_id', 'must be a positive integer');
   if (!isPositive(brief.status_id)) fail('status_id', 'must be a positive integer');
   checkPrior(brief.prior);
+  checkCriteria(brief.criteria);
+  checkComments(brief.comments);
+  checkStrings('systems', brief.systems);
+  checkStrings('advisors', brief.advisors);
+  if (brief.research !== null && !isPlainObject(brief.research)) fail('research', 'must be null or an object');
+  if (brief.plan !== null && !isPlainObject(brief.plan)) fail('plan', 'must be null or an object');
   return brief;
 }
 
 /**
  * Builds the brief.json object from the admitted issue and the run's ids. `branch` defaults to branchFor(issue, generation);
- * a continuation passes the branch it already has. The result is checked before it is returned.
+ * a continuation passes the branch it already has. `criteria` defaults to the criteria of the body. The result is checked
+ * before it is returned.
  * @param {object} input
  * @returns {object}
  */
@@ -85,7 +118,7 @@ export function makeBrief(input) {
   const source = input ?? {};
   const { issue, generation, title, body, form, kind, base_sha: baseSha, run_id: runId, status_id: statusId } = source;
   return checkBrief({
-    version: 1,
+    version: 2,
     issue,
     generation,
     title,
@@ -98,5 +131,11 @@ export function makeBrief(input) {
     run_id: runId,
     status_id: statusId,
     prior: source.prior ?? null,
+    criteria: source.criteria ?? authorCriteria(typeof body === 'string' ? body : ''),
+    comments: source.comments ?? [],
+    systems: source.systems ?? [],
+    advisors: source.advisors ?? [],
+    research: source.research ?? null,
+    plan: source.plan ?? null,
   });
 }
