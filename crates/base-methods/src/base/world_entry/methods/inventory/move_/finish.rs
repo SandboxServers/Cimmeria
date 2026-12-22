@@ -9,10 +9,13 @@ use sqlx::{Postgres, Transaction};
 use crate::base::session_identity::identity_for_entity;
 
 use super::super::grant::item_allows_container;
+use super::super::stack_kernel::{
+    plan_move, same_item, slot_is_unlocked, ItemStack, MovePlan, MoveShape, MoveVerdict,
+};
 use super::after_commit::{after_commit, AppliedMove};
 use super::bank_rules::{
     is_mission_item, log_move_accepted, move_kind, read_vault_owner, touches_vault,
-    AcceptedVaultMove, MoveRefusal, MoveShape, VaultOwner,
+    AcceptedVaultMove, MoveRefusal, VaultOwner,
 };
 use super::container_policy::MoveEnd;
 use super::{apply, refuse, InventoryInstanceRow, MoveCtx, MoveRequest, Occupant};
@@ -116,8 +119,8 @@ pub(super) async fn finish_move(
         }
     };
 
-    let shape = match choose_shape(&mut tx, &req, quantity, &source, occupied.as_ref(), ctx).await {
-        Ok(shape) => shape,
+    let plan = match choose_shape(&mut tx, &req, quantity, &source, occupied.as_ref(), ctx).await {
+        Ok(plan) => plan,
         Err(refusal) => {
             let _ = tx.rollback().await;
             if let (Some(refusal), Some(_)) = (refusal, owner) {
@@ -127,6 +130,7 @@ pub(super) async fn finish_move(
         }
     };
 
+    let shape = plan.shape;
     // A swap out of the vault puts the occupant into it: the occupant must
     // pass the deposit rules too (D-BV08).
     if let (MoveShape::Swap, Some(occ)) = (shape, occupied.as_ref()) {
@@ -204,7 +208,7 @@ pub(super) async fn finish_move(
         .await
         .map(|new_id| (new_id, false)),
         (MoveShape::Merge, Some(occ)) => {
-            apply::merge(&mut tx, player_id, item_id, quantity, &source, occ)
+            apply::merge(&mut tx, player_id, item_id, quantity, &plan, &source, occ)
                 .await
                 .map(|deleted| (item_id, deleted))
         }
@@ -239,7 +243,7 @@ pub(super) async fn finish_move(
 
     if let Some(owner) = owner {
         log_move_accepted(
-            &accepted(&req, quantity, &source, occupied.as_ref(), shape, owner),
+            &accepted(&req, quantity, &source, occupied.as_ref(), plan, owner),
             vault,
         );
     }
@@ -317,7 +321,7 @@ async fn deposit_refusal(
     }
     let owner = owner?;
     let bank_slots = i32::from(owner.bank_slots);
-    if req.target_slot_id >= bank_slots {
+    if !slot_is_unlocked(req.target_slot_id, bank_slots) {
         return Some(MoveRefusal::BankSlotLocked { bank_slots });
     }
     if source.container_id == INV_BANK {
@@ -359,19 +363,13 @@ pub(super) async fn choose_shape(
     source: &InventoryInstanceRow,
     occupied: Option<&Occupant>,
     ctx: &MoveCtx<'_>,
-) -> Result<MoveShape, Option<MoveRefusal>> {
-    let Some(occ) = occupied else {
-        return Ok(if quantity < source.stack_size {
-            MoveShape::Split
-        } else {
-            MoveShape::Whole
-        });
-    };
-    let same_instance_state = occ.bound == source.bound
-        && occ.durability == source.durability
-        && occ.charges == source.charges;
-    if occ.type_id == source.type_id && same_instance_state {
-        let max_stack: Option<i32> = match sqlx::query_scalar(
+) -> Result<MovePlan, Option<MoveRefusal>> {
+    let dragged = ItemStack::from(source);
+    let occupant = occupied.map(ItemStack::from);
+    // Only the same item can merge, so only then is its limit read.
+    let mut max_stack: Option<i32> = None;
+    if occupant.is_some_and(|occ| same_item(dragged, occ)) {
+        max_stack = match sqlx::query_scalar(
             "SELECT max_stack_size FROM resources.items WHERE item_id = $1",
         )
         .bind(source.type_id)
@@ -390,12 +388,8 @@ pub(super) async fn choose_shape(
                 return Err(None);
             }
         };
-        let merged = occ.stack_size.checked_add(quantity);
-        if max_stack.zip(merged).is_some_and(|(max, n)| n <= max) {
-            return Ok(MoveShape::Merge);
-        }
     }
-    if quantity < source.stack_size {
+    let MoveVerdict::Write(plan) = plan_move(dragged, quantity, occupant, max_stack) else {
         let who = identity_for_entity(ctx.connected, ctx.entity_to_addr, req.entity_id);
         tracing::warn!(
             target: "inventory",
@@ -415,8 +409,8 @@ pub(super) async fn choose_shape(
             "MoveInventoryItem: cannot split onto occupied slot"
         );
         return Err(Some(MoveRefusal::SplitOntoOccupied));
-    }
-    Ok(MoveShape::Swap)
+    };
+    Ok(plan)
 }
 
 /// The `move_accepted` record of a committed vault move: the stacks at both
@@ -426,17 +420,9 @@ fn accepted(
     quantity: i32,
     source: &InventoryInstanceRow,
     occupied: Option<&Occupant>,
-    shape: MoveShape,
+    plan: MovePlan,
     owner: VaultOwner,
 ) -> AcceptedVaultMove {
-    let occupant_stack = occupied.map_or(0, |o| o.stack_size);
-    let (source_after, target_after) = match shape {
-        MoveShape::Whole => (0, source.stack_size),
-        MoveShape::Split => (source.stack_size - quantity, quantity),
-        MoveShape::Merge => (source.stack_size - quantity, occupant_stack + quantity),
-        // The occupant takes the source slot.
-        MoveShape::Swap => (occupant_stack, source.stack_size),
-    };
     AcceptedVaultMove {
         owner,
         entity_id: req.entity_id,
@@ -448,10 +434,10 @@ fn accepted(
         source_slot_id: source.slot_id,
         target_container_id: req.target_container_id,
         target_slot_id: req.target_slot_id,
-        kind: move_kind(source.container_id, req.target_container_id, shape),
+        kind: move_kind(source.container_id, req.target_container_id, plan.shape),
         source_stack_before: source.stack_size,
-        source_stack_after: source_after,
-        target_stack_before: occupant_stack,
-        target_stack_after: target_after,
+        source_stack_after: plan.source_after,
+        target_stack_before: occupied.map_or(0, |o| o.stack_size),
+        target_stack_after: plan.target_after,
     }
 }

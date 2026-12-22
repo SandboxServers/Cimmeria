@@ -1,0 +1,385 @@
+{
+  "enums": {
+    "Movable": {
+      "hash": "63ac5dec2ee168d539ace68d29897003fb167df0a25d4a46325c9075747ce7f0",
+      "variants": [
+        {
+          "name": "Yes",
+          "payload": []
+        },
+        {
+          "name": "No",
+          "payload": []
+        },
+        {
+          "name": "VaultSession",
+          "payload": []
+        }
+      ]
+    },
+    "MoveQuantity": {
+      "hash": "22209b8cfd24d85164afe86aad416051b46f3657ead5122c2db6fa85ccd02fac",
+      "variants": [
+        {
+          "name": "Take",
+          "payload": [
+            "i32"
+          ]
+        },
+        {
+          "name": "OverStack",
+          "payload": []
+        }
+      ]
+    },
+    "MoveShape": {
+      "hash": "e5eb933b91beeafd62ea86d66cb40f9b450a0aea4817d46863da14ff536213ac",
+      "variants": [
+        {
+          "name": "Whole",
+          "payload": []
+        },
+        {
+          "name": "Split",
+          "payload": []
+        },
+        {
+          "name": "Merge",
+          "payload": []
+        },
+        {
+          "name": "Swap",
+          "payload": []
+        }
+      ]
+    },
+    "MoveVerdict": {
+      "hash": "3e003247fd9e1537fae67cbfd15a8f4ecfda580f848b52cce7b62e60343a8a06",
+      "variants": [
+        {
+          "name": "Write",
+          "payload": [
+            "MovePlan"
+          ]
+        },
+        {
+          "name": "SplitOntoOccupied",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "plan_move": {
+      "ensures": [
+        "result matches MoveVerdict::Write(p) ==> occupant matches None ==> p.source_after + p.target_after == source.count",
+        "result matches MoveVerdict::Write(p) ==> occupant matches Some(o) ==> p.source_after + p.target_after == source.count + o.count",
+        "occupant matches None ==> result matches MoveVerdict::Write(_)",
+        "result matches MoveVerdict::Write(p) ==> occupant matches None ==> (p.shape matches MoveShape::Split) == (quantity > 0 && quantity < source.count)",
+        "result matches MoveVerdict::Write(p) ==> occupant matches None ==> (p.shape matches MoveShape::Whole) == !(quantity > 0 && quantity < source.count)",
+        "result matches MoveVerdict::Write(p) ==> occupant matches Some(_) ==> p.shape matches MoveShape::Merge || p.shape matches MoveShape::Swap",
+        "result matches MoveVerdict::Write(p) ==> p.shape matches MoveShape::Whole ==> p.source_after == 0",
+        "result matches MoveVerdict::Write(p) ==> p.shape matches MoveShape::Split ==> p.target_after == quantity",
+        "result matches MoveVerdict::Write(p) ==> p.shape matches MoveShape::Swap ==> p.target_after == source.count && !(quantity > 0 && quantity < source.count)",
+        "result matches MoveVerdict::Write(p) ==> p.shape matches MoveShape::Merge ==> occupant matches Some(o) ==> source.type_id == o.type_id && source.bound == o.bound && source.durability == o.durability && source.charges == o.charges",
+        "result matches MoveVerdict::Write(p) ==> p.shape matches MoveShape::Merge ==> max_stack matches Some(_)",
+        "result matches MoveVerdict::Write(p) ==> p.shape matches MoveShape::Merge ==> max_stack matches Some(max) ==> p.target_after <= max",
+        "result matches MoveVerdict::Write(p) ==> p.shape matches MoveShape::Merge ==> quantity > 0 && quantity < source.count ==> p.source_after == source.count - quantity",
+        "result matches MoveVerdict::Write(p) ==> p.shape matches MoveShape::Merge ==> !(quantity > 0 && quantity < source.count) ==> p.source_after == 0",
+        "result matches MoveVerdict::SplitOntoOccupied ==> quantity > 0 && quantity < source.count && occupant matches Some(_)",
+        "occupant matches Some(o) ==> max_stack matches Some(max) ==> source.type_id == o.type_id && source.bound == o.bound && source.durability == o.durability && source.charges == o.charges && quantity > 0 && quantity < source.count && o.count >= 0 && o.count + quantity <= max ==> result matches MoveVerdict::Write(p) && p.shape matches MoveShape::Merge",
+        "occupant matches Some(o) ==> max_stack matches Some(max) ==> source.type_id == o.type_id && source.bound == o.bound && source.durability == o.durability && source.charges == o.charges && !(quantity > 0 && quantity < source.count) && source.count >= 0 && o.count >= 0 && o.count + source.count <= max ==> result matches MoveVerdict::Write(p) && p.shape matches MoveShape::Merge"
+      ],
+      "hash": "e0d0dde9a3f6495965ff64ee0b58ca2453c1007f513b241a409d4d878b67bd51",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "source",
+            "type": "ItemStack"
+          },
+          {
+            "mode": "value",
+            "name": "quantity",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "occupant",
+            "type": "Option<ItemStack>"
+          },
+          {
+            "mode": "value",
+            "name": "max_stack",
+            "type": "Option<i32>"
+          }
+        ],
+        "returns": "MoveVerdict"
+      }
+    },
+    "player_movable": {
+      "ensures": [
+        "(result matches Movable::Yes) == (container_id >= 1 && container_id <= 15)",
+        "(result matches Movable::VaultSession) == (container_id == 17)",
+        "(result matches Movable::No) == (container_id < 1 || container_id == 16 || container_id > 17)"
+      ],
+      "hash": "607013d41750f93cf5941e0dd126e648cbccaaf6b30c381c497d13473c0a5b5e",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "container_id",
+            "type": "i32"
+          }
+        ],
+        "returns": "Movable"
+      }
+    },
+    "resolve_quantity": {
+      "ensures": [
+        "(result matches MoveQuantity::OverStack) == (requested > 0 && requested > stack)",
+        "requested <= 0 ==> result matches MoveQuantity::Take(_)",
+        "result matches MoveQuantity::Take(quantity) ==> quantity <= stack",
+        "result matches MoveQuantity::Take(quantity) ==> requested <= 0 ==> quantity == stack",
+        "result matches MoveQuantity::Take(quantity) ==> requested > 0 ==> quantity == requested"
+      ],
+      "hash": "9d71cf13b3c6c99fb86a3f64dceb2b95bed5aa1288702aaa05a0bebe17ef9870",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "requested",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "stack",
+            "type": "i32"
+          }
+        ],
+        "returns": "MoveQuantity"
+      }
+    },
+    "same_item": {
+      "ensures": [
+        "result == (a.type_id == b.type_id && a.bound == b.bound && a.durability == b.durability && a.charges == b.charges)"
+      ],
+      "hash": "0f8255004e298e861d08302ef90de21e2f347e060ee9ddadd713e1d348727ae3",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "a",
+            "type": "ItemStack"
+          },
+          {
+            "mode": "value",
+            "name": "b",
+            "type": "ItemStack"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "slot_in_bag": {
+      "ensures": [
+        "result == (container_id > 0 && slot >= min_slot && (slot < max_slots || container_id == 17))"
+      ],
+      "hash": "e246e6bc0a3dc008bb375857861cbf47f84c5b1aa3fdc317c96c016acb9800eb",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "container_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "slot",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "min_slot",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "max_slots",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "slot_is_unlocked": {
+      "ensures": [
+        "result == (slot < unlocked_slots)"
+      ],
+      "hash": "5cca0e93774c1f03a90c98f2537a3b2463263ffb8f327b055099dc41f8da12e8",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "slot",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "unlocked_slots",
+            "type": "i32"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "take_from_stack": {
+      "ensures": [
+        "result.removed >= 0 && result.left >= 0",
+        "stack >= 0 ==> result.removed + result.left == stack",
+        "stack < 0 ==> result.removed == 0 && result.left == 0",
+        "stack >= 0 && count >= stack ==> result.removed == stack",
+        "stack > count && count >= 0 ==> result.removed == count",
+        "count <= 0 ==> result.removed == 0"
+      ],
+      "hash": "bcd331374454b242dab1f3fc51922f12a62823bb4d05426e79a4aa17546acd96",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "stack",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "count",
+            "type": "i32"
+          }
+        ],
+        "returns": "StackTake"
+      }
+    },
+    "vault_rights": {
+      "ensures": [
+        "result.deposit == (target_in_vault || source_in_vault && swaps)",
+        "result.withdraw == (source_in_vault != target_in_vault && (source_in_vault || swaps))"
+      ],
+      "hash": "d82a0c540b76078ac058d3820cbc23d578a9578c87320917a9a8334781f2db45",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "source_in_vault",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "target_in_vault",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "swaps",
+            "type": "bool"
+          }
+        ],
+        "returns": "VaultRights"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "ItemStack": {
+      "fields": [
+        {
+          "name": "type_id",
+          "type": "i32"
+        },
+        {
+          "name": "count",
+          "type": "i32"
+        },
+        {
+          "name": "bound",
+          "type": "bool"
+        },
+        {
+          "name": "durability",
+          "type": "i32"
+        },
+        {
+          "name": "charges",
+          "type": "i32"
+        }
+      ],
+      "hash": "6677bde4240ee41a4a9fce4539f4cb8d9e28d31a6efd84201cfdd8624452a9a0",
+      "invariant": null
+    },
+    "MovePlan": {
+      "fields": [
+        {
+          "name": "shape",
+          "type": "MoveShape"
+        },
+        {
+          "name": "source_after",
+          "type": "i32"
+        },
+        {
+          "name": "target_after",
+          "type": "i32"
+        }
+      ],
+      "hash": "c69c0be81cba2e502b97115ee1f4e0385476176baeffb65d688bca49ea681b9a",
+      "invariant": null
+    },
+    "StackTake": {
+      "fields": [
+        {
+          "name": "removed",
+          "type": "i32"
+        },
+        {
+          "name": "left",
+          "type": "i32"
+        }
+      ],
+      "hash": "1d114f59d4f204e9c08139ff968b3e3777b94db26339656e1025250bde65e956",
+      "invariant": null
+    },
+    "VaultRights": {
+      "fields": [
+        {
+          "name": "deposit",
+          "type": "bool"
+        },
+        {
+          "name": "withdraw",
+          "type": "bool"
+        }
+      ],
+      "hash": "b6195aeabc4c247a0e9baaedb458d126efa51a53f4448041fdcd182ba344708d",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

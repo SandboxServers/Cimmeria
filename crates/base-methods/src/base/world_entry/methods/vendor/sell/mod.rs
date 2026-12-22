@@ -9,6 +9,7 @@ use tokio::sync::mpsc;
 
 use super::super::super::super::ConnectedClientState;
 use super::super::inventory::core::send_full_inventory_update;
+use super::super::inventory::stack_kernel::take_from_stack;
 use super::helpers::{send_cash_changed_to_client, sync_bandolier_after_inventory_change};
 use super::purchase_helpers::load_vendor_template_lists;
 use super::purchase_helpers::normalize_item_quantities;
@@ -222,7 +223,8 @@ pub async fn handle_sell_vendor_items(
             return;
         };
 
-        let result = if *quantity >= row.stack_size {
+        let whole_stack = take_from_stack(row.stack_size, *quantity).left == 0;
+        let result = if whole_stack {
             // Pin the UPDATE to the (character, item, container) triple that was
             // just locked above so we cannot accidentally relocate a same-item-id
             // row from a different container if the schema's uniqueness ever
@@ -288,7 +290,7 @@ pub async fn handle_sell_vendor_items(
 
         match result {
             Ok(r) if r.rows_affected() == 1 => {
-                if *quantity >= row.stack_size {
+                if whole_stack {
                     removed_items.push((*item_id, row.container_id));
                 }
                 if row.container_id == INV_BANDOLIER {

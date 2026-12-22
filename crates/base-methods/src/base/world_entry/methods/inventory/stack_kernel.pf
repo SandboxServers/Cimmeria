@@ -1,0 +1,210 @@
+// Verified rules for item stacks: which bags a player may move items between,
+// what a move writes, and what taking from a stack leaves. No rule here makes
+// or loses an item: every result adds up to the stacks it started from.
+// Bag ids: 1 to 15 are carried (15 is crafting), 17 is the personal vault.
+
+/// Whether a player may move an item into or out of a bag.
+pub enum Movable {
+    // Always.
+    Yes,
+    // Never: a service (buyback, auctions, shared vaults) owns the bag.
+    No,
+    // Only while the player has a vault session open.
+    VaultSession,
+}
+
+/// Carried bags are always open to their owner and the personal vault needs a
+/// session. Every other id is refused, so a new bag is closed until added here.
+pub pure fn player_movable(container_id: i32) -> Movable
+    ensures (result matches Yes) == (container_id >= 1 && container_id <= 15)
+    ensures (result matches VaultSession) == (container_id == 17)
+    ensures (result matches No) == (container_id < 1 || container_id == 16 || container_id > 17)
+{
+    if container_id >= 1 && container_id <= 15 {
+        Yes
+    } else if container_id == 17 {
+        VaultSession
+    } else {
+        No
+    }
+}
+
+/// Whether a slot lies in the target bag. The personal vault's upper end is
+/// left to `slot_is_unlocked`, which knows how many slots the player owns.
+pub pure fn slot_in_bag(container_id: i32, slot: i32, min_slot: i32, max_slots: i32) -> bool
+    ensures result == (container_id > 0 && slot >= min_slot && (slot < max_slots || container_id == 17))
+{
+    container_id > 0 && slot >= min_slot && (slot < max_slots || container_id == 17)
+}
+
+/// Whether a vault slot is one its owner has unlocked.
+pub pure fn slot_is_unlocked(slot: i32, unlocked_slots: i32) -> bool
+    ensures result == (slot < unlocked_slots)
+{
+    slot < unlocked_slots
+}
+
+/// How many items a move request means, or that it asks for too many.
+pub enum MoveQuantity {
+    Take(i32),
+    OverStack,
+}
+
+/// Zero or less means the whole stack. More than the stack is refused, never
+/// cut down.
+pub pure fn resolve_quantity(requested: i32, stack: i32) -> MoveQuantity
+    ensures (result matches OverStack) == (requested > 0 && requested > stack)
+    ensures requested <= 0 ==> result matches Take(_)
+    ensures result matches Take(quantity) ==> quantity <= stack
+    ensures result matches Take(quantity) ==> requested <= 0 ==> quantity == stack
+    ensures result matches Take(quantity) ==> requested > 0 ==> quantity == requested
+{
+    if requested <= 0 {
+        return Take(stack);
+    }
+    if requested > stack {
+        return OverStack;
+    }
+    Take(requested)
+}
+
+/// What makes two stacks the same item, and how many are in this one.
+pub struct ItemStack {
+    type_id: i32,
+    count: i32,
+    bound: bool,
+    durability: i32,
+    charges: i32,
+}
+
+/// Whether two stacks hold the same item in the same state. A bound stack
+/// never matches an unbound one, whose count can be sold, traded and mailed.
+pub pure fn same_item(a: ItemStack, b: ItemStack) -> bool
+    ensures result == (a.type_id == b.type_id && a.bound == b.bound && a.durability == b.durability && a.charges == b.charges)
+{
+    a.type_id == b.type_id && a.bound == b.bound && a.durability == b.durability && a.charges == b.charges
+}
+
+/// Which write a move makes.
+pub enum MoveShape {
+    // The whole stack into an empty slot.
+    Whole,
+    // Part of the stack into an empty slot, as a new row.
+    Split,
+    // Into a stack of the same item with room for it.
+    Merge,
+    // The whole stack with the occupant, which takes the source slot.
+    Swap,
+}
+
+/// The write, and how many items the source row and the target slot hold
+/// afterwards. For a swap `source_after` is the occupant, now in the source slot.
+pub struct MovePlan {
+    shape: MoveShape,
+    source_after: i32,
+    target_after: i32,
+}
+
+/// The planned write, or the refusal to drop part of a stack on a slot that
+/// cannot take it.
+pub enum MoveVerdict {
+    Write(MovePlan),
+    SplitOntoOccupied,
+}
+
+/// Plans a move of `quantity` items, where zero or less, or more than the stack,
+/// means all of it. The two ends always hold together what they held before. A
+/// merge joins only the same item and never overfills a stack; `max_stack` is
+/// nothing when the limit is not known, and then nothing merges.
+pub pure fn plan_move(source: ItemStack, quantity: i32, occupant: Option<ItemStack>, max_stack: Option<i32>) -> MoveVerdict
+    ensures result matches Write(p) ==> (occupant matches None) ==> p.source_after + p.target_after == source.count
+    ensures result matches Write(p) ==> occupant matches Some(o) ==> p.source_after + p.target_after == source.count + o.count
+    ensures (occupant matches None) ==> result matches Write(_)
+    ensures result matches Write(p) ==> (occupant matches None) ==> (p.shape matches Split) == (quantity > 0 && quantity < source.count)
+    ensures result matches Write(p) ==> (occupant matches None) ==> (p.shape matches Whole) == !(quantity > 0 && quantity < source.count)
+    ensures result matches Write(p) ==> (occupant matches Some(_)) ==> (p.shape matches Merge) || (p.shape matches Swap)
+    ensures result matches Write(p) ==> (p.shape matches Whole) ==> p.source_after == 0
+    ensures result matches Write(p) ==> (p.shape matches Split) ==> p.target_after == quantity
+    ensures result matches Write(p) ==> (p.shape matches Swap) ==> p.target_after == source.count && !(quantity > 0 && quantity < source.count)
+    ensures result matches Write(p) ==> (p.shape matches Merge) ==> occupant matches Some(o) ==> source.type_id == o.type_id && source.bound == o.bound && source.durability == o.durability && source.charges == o.charges
+    ensures result matches Write(p) ==> (p.shape matches Merge) ==> max_stack matches Some(_)
+    ensures result matches Write(p) ==> (p.shape matches Merge) ==> max_stack matches Some(max) ==> p.target_after <= max
+    ensures result matches Write(p) ==> (p.shape matches Merge) ==> quantity > 0 && quantity < source.count ==> p.source_after == (source.count - quantity)
+    ensures result matches Write(p) ==> (p.shape matches Merge) ==> !(quantity > 0 && quantity < source.count) ==> p.source_after == 0
+    ensures (result matches SplitOntoOccupied) ==> quantity > 0 && quantity < source.count && (occupant matches Some(_))
+    ensures occupant matches Some(o) ==> max_stack matches Some(max) ==> source.type_id == o.type_id && source.bound == o.bound && source.durability == o.durability && source.charges == o.charges && quantity > 0 && quantity < source.count && o.count >= 0 && o.count + quantity <= max ==> result matches Write(p) && (p.shape matches Merge)
+    ensures occupant matches Some(o) ==> max_stack matches Some(max) ==> source.type_id == o.type_id && source.bound == o.bound && source.durability == o.durability && source.charges == o.charges && !(quantity > 0 && quantity < source.count) && source.count >= 0 && o.count >= 0 && o.count + source.count <= max ==> result matches Write(p) && (p.shape matches Merge)
+{
+    let part: bool = quantity > 0 && quantity < source.count;
+    let moved: i32 = if part { quantity } else { source.count };
+    match occupant {
+        None => if part {
+            Write(MovePlan { shape: Split, source_after: source.count - moved, target_after: moved })
+        } else {
+            Write(MovePlan { shape: Whole, source_after: 0, target_after: moved })
+        },
+        Some(o) => {
+            let joined: i64 = i64_from(o.count) + i64_from(moved);
+            let fits: bool = match max_stack {
+                Some(max) => moved >= 0 && o.count >= 0 && joined <= i64_from(max),
+                None => false,
+            };
+            if same_item(source, o) && fits {
+                Write(MovePlan { shape: Merge, source_after: source.count - moved, target_after: o.count + moved })
+            } else if part {
+                SplitOntoOccupied
+            } else {
+                Write(MovePlan { shape: Swap, source_after: o.count, target_after: source.count })
+            }
+        },
+    }
+}
+
+/// What was taken from a stack and what is left of it. The row goes when
+/// nothing is left.
+pub struct StackTake {
+    removed: i32,
+    left: i32,
+}
+
+/// Takes up to `count` items from a stack: all of it when `count` is more, and
+/// nothing when `count` is zero or less. Taken and left add up to the stack. A
+/// stack below zero counts as empty.
+pub pure fn take_from_stack(stack: i32, count: i32) -> StackTake
+    ensures result.removed >= 0 && result.left >= 0
+    ensures stack >= 0 ==> result.removed + result.left == stack
+    ensures stack < 0 ==> result.removed == 0 && result.left == 0
+    ensures stack >= 0 && count >= stack ==> result.removed == stack
+    ensures stack > count && count >= 0 ==> result.removed == count
+    ensures count <= 0 ==> result.removed == 0
+{
+    if stack <= 0 {
+        return StackTake { removed: 0, left: 0 };
+    }
+    if count <= 0 {
+        return StackTake { removed: 0, left: stack };
+    }
+    if count >= stack {
+        return StackTake { removed: stack, left: 0 };
+    }
+    StackTake { removed: count, left: stack - count }
+}
+
+/// The rank rights a shared vault move needs.
+pub struct VaultRights {
+    deposit: bool,
+    withdraw: bool,
+}
+
+/// Anything that enters the vault needs the deposit right and anything that
+/// leaves it needs the withdraw right, so a swap across its edge needs both.
+/// Moving within the vault needs the deposit right.
+pub pure fn vault_rights(source_in_vault: bool, target_in_vault: bool, swaps: bool) -> VaultRights
+    ensures result.deposit == (target_in_vault || (source_in_vault && swaps))
+    ensures result.withdraw == (source_in_vault != target_in_vault && (source_in_vault || swaps))
+{
+    VaultRights {
+        deposit: target_in_vault || (source_in_vault && swaps),
+        withdraw: source_in_vault != target_in_vault && (source_in_vault || swaps),
+    }
+}

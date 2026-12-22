@@ -31,18 +31,19 @@ use sqlx::{Postgres, Transaction};
 use tracing::Instrument;
 
 use super::super::grant::item_allows_container;
-use super::bank_rules::{MoveRefusal, MoveShape};
+use super::super::stack_kernel::{
+    resolve_quantity, slot_is_unlocked, vault_rights, MoveQuantity, MoveShape,
+};
+use super::bank_rules::MoveRefusal;
 use super::container_policy::{container_refusal, MoveEnd};
 use super::finish::choose_shape;
 use super::{MoveCtx, MoveRequest};
 use crate::base::resources::{bag_max_slots, bag_min_slot};
-use crate::base::world_entry::methods::inventory::org_vault::access::{
-    lock_actor, BankBit, OrgVaultActor,
-};
+use crate::base::world_entry::methods::inventory::org_vault::access::{lock_actor, OrgVaultActor};
 use crate::base::world_entry::methods::inventory::org_vault::org_label;
 use refusal::{refuse_org_move, OrgMoveRefusal};
 use rows::{move_locks, read_occupant, read_source};
-use rules::{entering_vault, has_bit};
+use rules::{entering_vault, require_rights};
 
 mod apply;
 mod record;
@@ -409,28 +410,23 @@ async fn locked(
     }
 
     // 5. The bank bit.
-    let needed = match direction {
-        Direction::Withdraw => BankBit::Withdraw,
-        Direction::Deposit | Direction::Within => BankBit::Deposit,
-    };
-    has_bit(actor, needed)?;
+    let in_vault = |side| side == Side::Vault;
+    let mut perm = require_rights(
+        actor,
+        vault_rights(in_vault(source_side), in_vault(target_side), false),
+    )?;
 
     // 6. Quantity, size, the rules for an item entering.
-    let quantity = if req.quantity <= 0 {
-        source.stack_size
-    } else {
-        req.quantity
-    };
-    if quantity > source.stack_size {
+    let MoveQuantity::Take(quantity) = resolve_quantity(req.quantity, source.stack_size) else {
         return Err(OrgMoveRefusal::QuantityExceedsStack);
-    }
+    };
     if source_side == target_side
         && source.container_id == req.target_container_id
         && source.slot_id == req.target_slot_id
     {
         return Ok(None);
     }
-    if target_side == Side::Vault && req.target_slot_id >= actor.vault_slots {
+    if target_side == Side::Vault && !slot_is_unlocked(req.target_slot_id, actor.vault_slots) {
         return Err(OrgMoveRefusal::VaultSlotLocked {
             vault_slots: actor.vault_slots,
         });
@@ -465,19 +461,21 @@ async fn locked(
             return Err(OrgMoveRefusal::MoveFailed);
         }
     };
-    let shape = match choose_shape(tx, req, quantity, &source, occupant.as_ref(), ctx).await {
-        Ok(shape) => shape,
+    let write = match choose_shape(tx, req, quantity, &source, occupant.as_ref(), ctx).await {
+        Ok(write) => write,
         Err(Some(r)) => return Err(OrgMoveRefusal::Shared(r)),
         // Logged by `choose_shape`.
         Err(None) => return Err(OrgMoveRefusal::MoveFailed),
     };
-    let mut perm = needed.name();
-    if let (MoveShape::Swap, Some(occ)) = (shape, occupant.as_ref()) {
+    if let (MoveShape::Swap, Some(occ)) = (write.shape, occupant.as_ref()) {
+        // The occupant crosses the other way, so both ends need their bit.
+        perm = require_rights(
+            actor,
+            vault_rights(in_vault(source_side), in_vault(target_side), true),
+        )?;
         match direction {
             // The vault's occupant comes out into the source bag.
             Direction::Deposit => {
-                has_bit(actor, BankBit::Withdraw)?;
-                perm = "DepositBank+WithdrawBank";
                 if !item_allows_container(ctx.pool, occ.type_id, source.container_id).await {
                     return Err(OrgMoveRefusal::Shared(MoveRefusal::ItemNotAllowed {
                         end: MoveEnd::Source,
@@ -486,8 +484,6 @@ async fn locked(
             }
             // The player's occupant goes into the vault.
             Direction::Withdraw => {
-                has_bit(actor, BankBit::Deposit)?;
-                perm = "DepositBank+WithdrawBank";
                 entering_vault(
                     tx,
                     req,
@@ -511,7 +507,7 @@ async fn locked(
         target_side,
         source,
         occupant,
-        shape,
+        write,
         quantity,
         target_container_id: req.target_container_id,
         target_slot_id: req.target_slot_id,

@@ -13,7 +13,7 @@ use sqlx::postgres::PgArguments;
 use sqlx::query::Query;
 use sqlx::{Postgres, Transaction};
 
-use super::super::bank_rules::MoveShape;
+use super::super::super::stack_kernel::{MovePlan, MoveShape};
 use super::super::{InventoryInstanceRow, Occupant};
 use super::Side;
 
@@ -40,7 +40,8 @@ pub(super) struct Plan {
     pub target_side: Side,
     pub source: InventoryInstanceRow,
     pub occupant: Option<Occupant>,
-    pub shape: MoveShape,
+    /// The write, and the stacks it leaves at both ends.
+    pub write: MovePlan,
     pub quantity: i32,
     pub target_container_id: i32,
     pub target_slot_id: i32,
@@ -280,7 +281,7 @@ pub(super) async fn apply(tx: &mut MoveTx, plan: &Plan) -> Option<Applied> {
     let (src, dst) = (plan.source_side, plan.target_side);
     let (tc, ts) = (plan.target_container_id, plan.target_slot_id);
     let mut applied = Applied::default();
-    match (plan.shape, plan.occupant) {
+    match (plan.write.shape, plan.occupant) {
         (MoveShape::Whole, _) => match (src, dst) {
             (Side::Carried, Side::Vault) => {
                 carried_to_vault(tx, plan, plan.item_id, tc, ts, None).await?;
@@ -316,7 +317,7 @@ pub(super) async fn apply(tx: &mut MoveTx, plan: &Plan) -> Option<Applied> {
         }
         (MoveShape::Merge, Some(occ)) => {
             add_stack(tx, plan, dst, occ.item_id, plan.quantity).await?;
-            if plan.quantity >= plan.source.stack_size {
+            if plan.write.source_after == 0 {
                 delete(tx, plan, src, plan.item_id).await?;
                 applied.source_deleted = true;
             } else {

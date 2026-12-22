@@ -6,6 +6,7 @@ pub mod core;
 pub mod grant;
 pub mod move_;
 pub mod org_vault;
+pub(crate) mod stack_kernel;
 
 pub use ammo::update_bandolier_ammo;
 pub use appearance::refresh_player_appearance;
@@ -23,3 +24,5 @@ pub use org_vault::{
 
 #[cfg(test)]
 mod named_log_tests;
+#[cfg(test)]
+mod stack_kernel_tests;

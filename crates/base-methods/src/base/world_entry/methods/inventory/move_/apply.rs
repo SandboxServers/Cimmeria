@@ -8,6 +8,7 @@
 use cimmeria_entity::known_names;
 use sqlx::{Postgres, Transaction};
 
+use super::super::stack_kernel::MovePlan;
 use super::{InventoryInstanceRow, Occupant};
 
 type MoveTx = Transaction<'static, Postgres>;
@@ -157,10 +158,11 @@ pub(super) async fn merge(
     player_id: i32,
     item_id: i32,
     quantity: i32,
+    plan: &MovePlan,
     source: &InventoryInstanceRow,
     occupant: &Occupant,
 ) -> Option<bool> {
-    let source_deleted = quantity >= source.stack_size;
+    let source_deleted = plan.source_after == 0;
     let take = if source_deleted {
         sqlx::query("DELETE FROM sgw_inventory WHERE character_id = $1 AND item_id = $2")
             .bind(player_id)

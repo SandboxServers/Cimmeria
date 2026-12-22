@@ -5,6 +5,7 @@ use cimmeria_entity::inventory::INV_BANK;
 use cimmeria_entity::known_names;
 
 use super::super::super::grant::item_allows_container;
+use super::super::super::stack_kernel::VaultRights;
 use super::super::bank_rules::{is_mission_item, MoveRefusal};
 use super::super::container_policy::MoveEnd;
 use super::super::{MoveCtx, MoveRequest};
@@ -13,12 +14,31 @@ use super::MoveTx;
 use crate::base::world_entry::methods::inventory::org_vault::access::{BankBit, OrgVaultActor};
 
 /// The actor's rank holds `bit`, or the move is refused.
-pub(super) fn has_bit(actor: &OrgVaultActor, bit: BankBit) -> Result<(), OrgMoveRefusal> {
+fn has_bit(actor: &OrgVaultActor, bit: BankBit) -> Result<(), OrgMoveRefusal> {
     if actor.access.permissions().contains(bit.permission()) {
         Ok(())
     } else {
         Err(OrgMoveRefusal::MissingPermission(bit))
     }
+}
+
+/// The actor's rank holds every right in `rights`, or the move is refused.
+/// Returns the bits it needed, for the `perm` field.
+pub(super) fn require_rights(
+    actor: &OrgVaultActor,
+    rights: VaultRights,
+) -> Result<&'static str, OrgMoveRefusal> {
+    if rights.deposit {
+        has_bit(actor, BankBit::Deposit)?;
+    }
+    if rights.withdraw {
+        has_bit(actor, BankBit::Withdraw)?;
+    }
+    Ok(match (rights.deposit, rights.withdraw) {
+        (true, true) => "DepositBank+WithdrawBank",
+        (false, true) => BankBit::Withdraw.name(),
+        _ => BankBit::Deposit.name(),
+    })
 }
 
 /// The rules for an item entering a shared vault: never a bound item,
