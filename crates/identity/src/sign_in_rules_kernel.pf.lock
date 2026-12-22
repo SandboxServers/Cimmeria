@@ -12,9 +12,10 @@
         "result.wait_secs > 0 && elapsed_ns < window_ns ==> result.count == count",
         "result.wait_secs > 0 && elapsed_ns < window_ns ==> elapsed_ns + result.wait_secs * 1000000000 >= window_ns",
         "result.wait_secs > 0 && elapsed_ns < window_ns ==> elapsed_ns + (result.wait_secs - 1) * 1000000000 < window_ns",
-        "result.wait_secs > 0 && elapsed_ns >= window_ns ==> result.wait_secs * 1000000000 >= window_ns"
+        "result.wait_secs > 0 && elapsed_ns >= window_ns ==> result.wait_secs * 1000000000 >= window_ns",
+        "result.wait_secs > 1 && elapsed_ns >= window_ns ==> (result.wait_secs - 1) * 1000000000 < window_ns"
       ],
-      "hash": "985404d2d7e2743aed935d6b75249411dd93cc855b3260f63ad654196d387a09",
+      "hash": "f916a9ef02467760e526df472a909ab0e11b36b323c1406755f5a70a107a57b0",
       "requires": [],
       "signature": {
         "flavor": "pure",

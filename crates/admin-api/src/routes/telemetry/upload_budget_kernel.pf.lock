@@ -32,17 +32,16 @@
         "result.restart == (window.elapsed_secs >= window_secs)",
         "!result.restart ==> result.admitted == (window.count < budget || priority && window.priority_extra < priority_limit)",
         "result.restart ==> result.admitted == (budget > 0 || priority && priority_limit > 0)",
-        "!result.restart && result.admitted ==> result.count + result.priority_extra == window.count + window.priority_extra + 1",
+        "!result.restart && window.count < budget ==> result.count == window.count + 1 && result.priority_extra == window.priority_extra",
+        "!result.restart && window.count >= budget && result.admitted ==> result.count == window.count && result.priority_extra == window.priority_extra + 1",
         "!result.restart && !result.admitted ==> result.count == window.count && result.priority_extra == window.priority_extra",
-        "!result.restart && window.count < budget ==> result.priority_extra == window.priority_extra",
-        "!result.restart && window.count >= budget ==> result.count == window.count",
-        "result.restart ==> result.count + result.priority_extra <= 1",
-        "result.restart && result.admitted ==> result.count + result.priority_extra == 1",
-        "result.restart && budget > 0 ==> result.count == 1",
+        "result.restart && budget > 0 ==> result.count == 1 && result.priority_extra == 0",
+        "result.restart && budget == 0 && result.admitted ==> result.count == 0 && result.priority_extra == 1",
+        "result.restart && !result.admitted ==> result.count == 0 && result.priority_extra == 0",
         "window.count <= budget ==> result.count <= budget",
         "window.priority_extra <= priority_limit ==> result.priority_extra <= priority_limit"
       ],
-      "hash": "fa775cf04884a9af3dcf61090ecb8596cc6992fcaa9762c59003b4e779f3ca5d",
+      "hash": "30dd6fd5ae7abe9d2d83e9352be3aa53f082464eaebc16636a0828714fd4d486",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -89,9 +88,10 @@
         "result.retry_secs == 0 && !result.restart ==> result.minute_rows == minute.rows + result.keep",
         "result.retry_secs > 0 && result.restart ==> result.minute_rows == 0",
         "result.retry_secs > 0 && !result.restart ==> result.minute_rows == minute.rows",
-        "result.retry_secs > 0 && !result.restart ==> minute.elapsed_ns + result.retry_secs * 1000000000 > 60000000000"
+        "result.retry_secs > 0 && result.restart ==> result.retry_secs == 61",
+        "result.retry_secs > 0 && !result.restart ==> result.retry_secs == (60000000000 - minute.elapsed_ns) / 1000000000 + 1"
       ],
-      "hash": "4cb0e857e3ead72e16b132267b4fbf87b52aaa6a5f93ea2f8576a3201de21c4b",
+      "hash": "656c9c0ed7ee4f91783e05406251cbb07f9fbd6d56b7c4f23299e9e634822fa6",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -125,17 +125,17 @@
         "(result.verdict matches LogVerdict::SessionSpent) == (session.used + kept > session.limit)",
         "(result.verdict matches LogVerdict::InstallSpent) == (session.used + kept <= session.limit && install.used + kept > install.limit)",
         "(result.verdict matches LogVerdict::AddressSpent) == (session.used + kept <= session.limit && install.used + kept <= install.limit && address.used + received > address.limit)",
-        "result.verdict matches LogVerdict::Store ==> session.used + kept <= session.limit && install.used + kept <= install.limit && address.used + received <= address.limit",
-        "result.verdict matches LogVerdict::Store ==> result.minute_rows <= per_minute && result.retry_secs == 0",
-        "result.verdict matches LogVerdict::Store && minute.elapsed_ns < 60000000000 ==> !result.restart && result.minute_rows == minute.rows + received",
-        "result.verdict matches LogVerdict::Store && minute.elapsed_ns >= 60000000000 ==> result.restart && result.minute_rows == received",
-        "result.verdict matches LogVerdict::MinuteSpent ==> session.used + kept <= session.limit && install.used + kept <= install.limit && address.used + received <= address.limit",
-        "result.verdict matches LogVerdict::MinuteSpent && minute.elapsed_ns < 60000000000 ==> !result.restart && minute.rows + received > per_minute && result.minute_rows == minute.rows",
-        "result.verdict matches LogVerdict::MinuteSpent && minute.elapsed_ns >= 60000000000 ==> result.restart && received > per_minute && result.minute_rows == 0",
-        "result.verdict matches LogVerdict::MinuteSpent && minute.elapsed_ns < 60000000000 ==> minute.elapsed_ns + result.retry_secs * 1000000000 > 60000000000",
+        "(result.verdict matches LogVerdict::Store) == (session.used + kept <= session.limit && install.used + kept <= install.limit && address.used + received <= address.limit && (minute.elapsed_ns < 60000000000 && minute.rows + received <= per_minute || minute.elapsed_ns >= 60000000000 && received <= per_minute))",
+        "(result.verdict matches LogVerdict::MinuteSpent) == (session.used + kept <= session.limit && install.used + kept <= install.limit && address.used + received <= address.limit && (minute.elapsed_ns < 60000000000 && minute.rows + received > per_minute || minute.elapsed_ns >= 60000000000 && received > per_minute))",
+        "result.verdict matches LogVerdict::Store ==> result.restart == (minute.elapsed_ns >= 60000000000) && result.retry_secs == 0",
+        "result.verdict matches LogVerdict::Store && !result.restart ==> result.minute_rows == minute.rows + received",
+        "result.verdict matches LogVerdict::Store && result.restart ==> result.minute_rows == received",
+        "result.verdict matches LogVerdict::MinuteSpent ==> result.restart == (minute.elapsed_ns >= 60000000000)",
+        "result.verdict matches LogVerdict::MinuteSpent && !result.restart ==> result.minute_rows == minute.rows && result.retry_secs == (60000000000 - minute.elapsed_ns) / 1000000000 + 1",
+        "result.verdict matches LogVerdict::MinuteSpent && result.restart ==> result.minute_rows == 0 && result.retry_secs == 61",
         "!(result.verdict matches LogVerdict::Store) && !(result.verdict matches LogVerdict::MinuteSpent) ==> !result.restart && result.minute_rows == minute.rows && result.retry_secs == 0"
       ],
-      "hash": "60b84305373861bb7863b7aa9e4c7910d64c2b7233cf40eb6a384c7ab6f1d82e",
+      "hash": "3be7700b6a1bf31f0ec91136ce39e5572882795c8f96b4bdbadba70928e10b6e",
       "requires": [],
       "signature": {
         "flavor": "pure",
@@ -204,11 +204,12 @@
     },
     "minute_retry_secs": {
       "ensures": [
-        "result >= 1 && result <= 61",
+        "elapsed_ns < 60000000000 ==> result == (60000000000 - elapsed_ns) / 1000000000 + 1",
+        "elapsed_ns >= 60000000000 ==> result == 1",
         "elapsed_ns < 60000000000 ==> elapsed_ns + result * 1000000000 > 60000000000",
         "elapsed_ns < 60000000000 ==> elapsed_ns + (result - 1) * 1000000000 <= 60000000000"
       ],
-      "hash": "ff15fe77639fa31d4f3b77dff75c1e471b644e92369fd524e8ac4ddfefb5840a",
+      "hash": "c78b6acd09cd8f4c29b2e8476e010a9ee4dc3db681670b7ecef8b67154e42857",
       "requires": [],
       "signature": {
         "flavor": "pure",

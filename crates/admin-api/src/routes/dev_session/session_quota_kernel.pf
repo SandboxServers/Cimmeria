@@ -60,11 +60,13 @@ pub pure fn refresh_token(minted: i64, expiry: i64, now: i64, ttl_secs: i64, max
     ensures (result matches TokenExpired) == (now - minted < max_session_secs && max_session_secs > 0 && expiry <= now)
     ensures (result matches Renew(_)) == (now - minted < max_session_secs && max_session_secs > 0 && expiry > now)
     ensures result matches Renew(a) ==> a <= minted + max_session_secs
-    ensures result matches Renew(e) && ttl_secs >= 0 ==> e <= now + ttl_secs
-    ensures result matches Renew(f) && ttl_secs >= 0 && now + ttl_secs <= 9223372036854775807 && minted + max_session_secs <= 9223372036854775807 ==> f == now + ttl_secs || f == minted + max_session_secs
     ensures result matches Renew(b) && ttl_secs > 0 ==> b > now
-    ensures result matches SessionOver(c) ==> c >= 0
-    ensures result matches SessionOver(d) && now >= minted && now - minted <= 9223372036854775807 ==> d == now - minted
+    ensures result matches Renew(c) && ttl_secs >= 0 && now + ttl_secs <= minted + max_session_secs && now + ttl_secs <= 9223372036854775807 ==> c == now + ttl_secs
+    ensures result matches Renew(d) && ttl_secs >= 0 && minted + max_session_secs <= now + ttl_secs && minted + max_session_secs <= 9223372036854775807 ==> d == minted + max_session_secs
+    ensures result matches Renew(e) && now + ttl_secs > 9223372036854775807 && minted + max_session_secs > 9223372036854775807 ==> e == 9223372036854775807
+    ensures result matches SessionOver(f) && now <= minted ==> f == 0
+    ensures result matches SessionOver(g) && now >= minted && now - minted <= 9223372036854775807 ==> g == now - minted
+    ensures result matches SessionOver(h) && now - minted > 9223372036854775807 ==> h == 9223372036854775807
 {
     let since = now.saturating_sub(minted);
     let elapsed: i64 = if since < 0 { 0 } else { since };

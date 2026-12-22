@@ -32,6 +32,7 @@ pub pure fn count_request(count: u32, elapsed_ns: u64, window_ns: u64, limit: u3
     ensures result.wait_secs > 0 && elapsed_ns < window_ns ==> elapsed_ns + result.wait_secs * 1000000000 >= window_ns
     ensures result.wait_secs > 0 && elapsed_ns < window_ns ==> elapsed_ns + (result.wait_secs - 1) * 1000000000 < window_ns
     ensures result.wait_secs > 0 && elapsed_ns >= window_ns ==> result.wait_secs * 1000000000 >= window_ns
+    ensures result.wait_secs > 1 && elapsed_ns >= window_ns ==> (result.wait_secs - 1) * 1000000000 < window_ns
 {
     let restart = elapsed_ns >= window_ns;
     let counted: u32 = if restart { 0 } else { count };

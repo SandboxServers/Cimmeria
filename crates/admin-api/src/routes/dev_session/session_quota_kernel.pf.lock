@@ -88,13 +88,15 @@
         "(result matches RefreshStep::TokenExpired) == (now - minted < max_session_secs && max_session_secs > 0 && expiry <= now)",
         "(result matches RefreshStep::Renew(_)) == (now - minted < max_session_secs && max_session_secs > 0 && expiry > now)",
         "result matches RefreshStep::Renew(a) ==> a <= minted + max_session_secs",
-        "result matches RefreshStep::Renew(e) ==> ttl_secs >= 0 ==> e <= now + ttl_secs",
-        "result matches RefreshStep::Renew(f) ==> ttl_secs >= 0 ==> now + ttl_secs <= 9223372036854775807 ==> minted + max_session_secs <= 9223372036854775807 ==> f == now + ttl_secs || f == minted + max_session_secs",
         "result matches RefreshStep::Renew(b) ==> ttl_secs > 0 ==> b > now",
-        "result matches RefreshStep::SessionOver(c) ==> c >= 0",
-        "result matches RefreshStep::SessionOver(d) ==> now >= minted ==> now - minted <= 9223372036854775807 ==> d == now - minted"
+        "result matches RefreshStep::Renew(c) ==> ttl_secs >= 0 ==> now + ttl_secs <= minted + max_session_secs ==> now + ttl_secs <= 9223372036854775807 ==> c == now + ttl_secs",
+        "result matches RefreshStep::Renew(d) ==> ttl_secs >= 0 ==> minted + max_session_secs <= now + ttl_secs ==> minted + max_session_secs <= 9223372036854775807 ==> d == minted + max_session_secs",
+        "result matches RefreshStep::Renew(e) ==> now + ttl_secs > 9223372036854775807 ==> minted + max_session_secs > 9223372036854775807 ==> e == 9223372036854775807",
+        "result matches RefreshStep::SessionOver(f) ==> now <= minted ==> f == 0",
+        "result matches RefreshStep::SessionOver(g) ==> now >= minted ==> now - minted <= 9223372036854775807 ==> g == now - minted",
+        "result matches RefreshStep::SessionOver(h) ==> now - minted > 9223372036854775807 ==> h == 9223372036854775807"
       ],
-      "hash": "cf1d1058a1eb67d21267e7ec4a8c7ebed1a144060c91764ed3d44acc15cfd377",
+      "hash": "9ff3a61fa468b6174022d7d32818347c2921794f93f1a9e8ca48b8dc3620e007",
       "requires": [],
       "signature": {
         "flavor": "pure",
