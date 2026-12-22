@@ -15,6 +15,7 @@ const WORKFLOWS = [
   '.github/workflows/factory-inference.yml',
   '.github/workflows/factory-effects.yml',
   '.github/workflows/factory-code-probe.yml',
+  '.github/workflows/factory-code-round.yml',
 ];
 
 /** scriptsNamed: the unique factory/*.mjs paths a `node` command names in `text`, sorted. Comment lines are skipped. */
