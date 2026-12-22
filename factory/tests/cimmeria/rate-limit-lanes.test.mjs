@@ -61,7 +61,7 @@ const issue = (number, body, state) => ({
 const WAVE = issue(2, '### Wave number\n\n2\n\n### Part of\n\n#1\n\n### Packets\n\n- [ ] #11 Packet eleven\n- [ ] #12 Packet twelve\n', 'open');
 const PACKETS = [issue(11, '### Part of\n\n#2\n', 'open'), issue(12, '### Part of\n\n#2\n', 'closed')];
 
-/** Runs the rollup for packet 12, just closed: its first write ticks the wave's box. */
+/** Runs the rollup for packet 12, just closed: its first write is the progress comment (the stub names no approver, so nothing is ticked). */
 async function rollup(failFirst) {
   const gh = stub(
     (path) => [WAVE, ...PACKETS].find((i) => path.endsWith(`/issues/${i.number}`)),
