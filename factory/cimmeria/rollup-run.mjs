@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { client } from '../lib/github.mjs';
 import { identifyForm, loadMap } from './form-check.mjs';
 import { approverOk, loadPolicy } from './policy.mjs';
-import { parseSections } from './sections.mjs';
+import { parseRefs, parseSections } from './sections.mjs';
 import {
   assertBoxOnlyDiff, childState, closingText, lastReopenedAt, parentState, parseRollupMarker, progressText, ROLLUP_MARKER,
   tickBody, verdictOf,
@@ -20,10 +20,9 @@ const CHILD_ROUTE = /^\/repos\/\{repo\}\/issues\/[1-9][0-9]*\/(sub_issues|commen
 const COMMENTS = /^\/repos\/\{repo\}\/issues\/[1-9][0-9]*\/comments$/;
 const COMMENT = /^\/repos\/\{repo\}\/issues\/comments\/[1-9][0-9]*$/;
 const SUBJECT = /^[1-9][0-9]{0,9}$/;
-const PART_OF = /^\s*(?:#|\S*\/issues\/)(\d+)\s*$/;
 const PARENT_FORMS = ['campaign', 'wave'];
 const CHILD_LIMIT = 100;
-const REOPEN_TEXT = 'Reopened by the factory: a child is open again, so this parent is not complete.';
+const REOPEN_TEXT = 'Reopened by the factory: this parent is no longer complete. The progress comment shows what is missing.';
 
 /**
  * Wraps `gh` in the allowlist: GET one issue, its native parent or a collaborator's permission; the paged GET of its
@@ -113,7 +112,7 @@ export async function runRollup({ env, event, gh, map = loadMap(), say = console
 async function resolveParent(number, ctx) {
   const child = await ctx.api.req('GET', `/repos/{repo}/issues/${number}`);
   const native = await nativeParent(number, ctx.api);
-  const partOf = partOfRef(child.body);
+  const partOf = partOfRef(child.body, ctx.repo);
   if (native !== null && partOf !== null && native !== partOf) {
     ctx.say(`rollup: #${number} native parent #${native} differs from Part of #${partOf}; the native link wins`);
   }
@@ -131,11 +130,11 @@ async function nativeParent(number, api) {
   }
 }
 
-/** The number in a `Part of` section that holds one `#N` or issue URL, or null. */
-function partOfRef(body) {
+/** The number in a `Part of` section that holds exactly one reference to this repo, or null. */
+function partOfRef(body, repo) {
   const section = parseSections(body).sections.find((entry) => entry.norm === 'part of');
-  const match = PART_OF.exec(section?.value ?? '');
-  return match ? Number(match[1]) : null;
+  const { refs, invalid } = parseRefs(section?.value ?? '', repo);
+  return refs.length === 1 && invalid.length === 0 ? refs[0] : null;
 }
 
 /**
@@ -157,7 +156,8 @@ async function rollupParent(number, ctx, depth) {
   }
   const { kind, issue, children, states, verdict, progress, tooMany } = read;
   const state = parentState({ kind, children, verdict });
-  const factoryClosed = progress !== null && parseRollupMarker(progress.body)?.closedBy === true;
+  const factoryClosed = progress !== null && parseRollupMarker(progress.body)?.closedBy === true
+    && sameLogin(issue.closed_by?.login, ctx.botLogin);
   const before = ctx.writes.length;
 
   if (issue.state === 'closed' && factoryClosed && !state.complete) {
@@ -229,7 +229,7 @@ async function readParent(number, ctx) {
     kind,
     issue,
     children,
-    states: new Map(children.map((child) => [child.number, child.state])),
+    states: new Map(children.filter((child) => child.own).map((child) => [child.number, child.state])),
     verdict,
     progress,
     tooMany,
@@ -241,7 +241,19 @@ async function commentsOf(raw, kind, ctx) {
   const approvers = new Map();
   if (kind === 'wave') {
     const authors = new Set(raw.filter((comment) => String(comment.body ?? '').includes('wave-review:')).map((comment) => comment.user?.login));
-    for (const login of authors) approvers.set(login, await approverOk(login, ctx.policy, ctx.api));
+    for (const login of authors) {
+      let failure = null;
+      const probe = {
+        async req(...args) {
+          try { return await ctx.api.req(...args); } catch (err) { failure = err; throw err; }
+        },
+      };
+      const approved = await approverOk(login, ctx.policy, probe);
+      // approverOk reads any error as "no approval", which would drop a later `fix` and leave an older `ship` standing.
+      if (failure !== null && !/ -> 404:/.test(failure.message)) throw failure;
+      if (!approved && login) ctx.say(`rollup: wave-review by ${login} ignored, not an approver`);
+      approvers.set(login, approved);
+    }
   }
   return raw.map((comment) => ({
     id: comment.id,

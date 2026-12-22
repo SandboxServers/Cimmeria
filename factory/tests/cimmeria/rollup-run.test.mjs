@@ -45,8 +45,8 @@ function setState(w, number, state, reason = null) {
   Object.assign(w.issues.get(number), { state, state_reason: reason });
 }
 
-/** A stub `gh` over the world. `failPaged` lists path suffixes whose paged read throws. */
-function stubGh(w, { failPaged = [] } = {}) {
+/** A stub `gh` over the world. `failPaged` lists path suffixes whose paged read throws; `failPermission` is a login whose permission read gives 502. */
+function stubGh(w, { failPaged = [], failPermission = null } = {}) {
   const issueOf = (number) => {
     const found = w.issues.get(Number(number));
     if (!found) throw new Error(`GET /issues/${number} -> 404: Not Found`);
@@ -64,7 +64,10 @@ function stubGh(w, { failPaged = [] } = {}) {
         if (!w.parents.has(Number(m[1]))) throw new Error(`GET ${path} -> 404: Not Found`);
         return { number: w.parents.get(Number(m[1])) };
       }
-      if (method === 'GET' && (m = /^\/collaborators\/([^/]+)\/permission$/.exec(p))) return { role_name: w.roles.get(m[1]) ?? 'none' };
+      if (method === 'GET' && (m = /^\/collaborators\/([^/]+)\/permission$/.exec(p))) {
+        if (m[1] === failPermission) throw new Error(`GET ${path} -> 502: Bad Gateway`);
+        return { role_name: w.roles.get(m[1]) ?? 'none' };
+      }
       if (method === 'PATCH' && (m = /^\/issues\/comments\/(\d+)$/.exec(p))) {
         const found = [...w.comments.values()].flat().find((comment) => comment.id === Number(m[1]));
         found.body = body.body;
@@ -78,7 +81,11 @@ function stubGh(w, { failPaged = [] } = {}) {
         return {};
       }
       if (method === 'PATCH' && (m = /^\/issues\/(\d+)$/.exec(p))) {
-        Object.assign(issueOf(m[1]), body);
+        const issue = issueOf(m[1]);
+        Object.assign(issue, body);
+        // As GitHub does: a close records its closer, a reopen clears it.
+        if (body.state === 'closed') issue.closed_by = { login: BOT };
+        if (body.state === 'open') issue.closed_by = null;
         return {};
       }
       throw new Error(`unexpected ${method} ${path}`);
@@ -97,8 +104,8 @@ function stubGh(w, { failPaged = [] } = {}) {
   return gh;
 }
 
-async function run(w, { env = {}, event = issueEvent(12), failPaged } = {}) {
-  const gh = stubGh(w, { failPaged });
+async function run(w, { env = {}, event = issueEvent(12), failPaged, failPermission } = {}) {
+  const gh = stubGh(w, { failPaged, failPermission });
   const lines = [];
   const result = await runRollup({ env: { ...ENV, ...env }, event, gh, say: (line) => lines.push(line) });
   const sent = gh.calls.filter(([method]) => ['POST', 'PATCH'].includes(method));
@@ -169,6 +176,8 @@ test('a child reopened under a wave the factory closed reopens the wave and casc
   setState(w, 12, 'open');
   setState(w, 2, 'closed', 'completed');
   setState(w, 1, 'closed', 'completed');
+  w.issues.get(2).closed_by = { login: BOT };
+  w.issues.get(1).closed_by = { login: BOT };
   w.comments.set(2, [{ id: 601, user: { login: BOT }, body: '<!-- cimmeria-factory:rollup v=1 parent=2 closed-by=factory -->\n2 of 2 packets done.', created_at: T1, html_url: url(601) }]);
   w.comments.set(1, [{ id: 602, user: { login: BOT }, body: '<!-- cimmeria-factory:rollup v=1 parent=1 closed-by=factory -->\n1 of 1 waves done.', created_at: T1, html_url: url(602) }]);
   w.events.set(12, [{ event: 'reopened', created_at: T2 }]);
@@ -306,4 +315,92 @@ test('a child from another repo has its events unread and voids the ship', async
   assert.ok(gh.calls.some(([m, p]) => m === 'PAGED' && p === '/repos/{repo}/issues/11/events'));
   assert.notEqual(result.action, 'closed');
   assert.ok(lines.some((line) => line.includes('another repo')));
+});
+
+test('a failed permission read on a later wave-review fails closed and writes nothing', async () => {
+  const w = makeWorld();
+  setState(w, 11, 'closed', 'completed');
+  setState(w, 12, 'closed', 'completed');
+  w.comments.set(2, [
+    verdictComment(501, 'alice', 'wave-review: ship docs/analysis/x/review.md', T1),
+    verdictComment(502, 'bob', 'wave-review: fix docs/analysis/x/review.md', T2),
+  ]);
+  const { result, sent } = await run(w, { failPermission: 'bob' });
+  assert.equal(result.action, 'fail-closed');
+  assert.equal(result.exit, 0);
+  assert.deepEqual(sent, []);
+  assert.deepEqual(result.writes, []);
+  assert.equal(w.issues.get(2).state, 'open');
+});
+
+test('a wave a human closed after the factory closed it is not reopened, and its marker is dropped', async () => {
+  const w = makeWorld();
+  setState(w, 11, 'closed', 'completed');
+  setState(w, 12, 'open');
+  setState(w, 2, 'closed', 'completed');
+  w.issues.get(2).closed_by = { login: 'alice' };
+  w.comments.set(2, [{ id: 601, user: { login: BOT }, body: '<!-- cimmeria-factory:rollup v=1 parent=2 closed-by=factory -->\n2 of 2 packets done.', created_at: T1, html_url: url(601) }]);
+  w.events.set(12, [{ event: 'reopened', created_at: T2 }]);
+  const { result, sent } = await run(w, { event: issueEvent(12) });
+  assert.ok(!sent.some(([, , b]) => b?.state !== undefined));
+  assert.equal(w.issues.get(2).state, 'closed');
+  assert.ok(!w.comments.get(2)[0].body.includes('closed-by=factory'));
+  assert.equal(result.action, 'commented');
+});
+
+test('a Part of URL of another repo is not a parent', async () => {
+  const w = makeWorld();
+  w.issues.get(12).body = '### Part of\n\nhttps://github.com/fixture/other/issues/2\n';
+  const { result, sent, lines } = await run(w, { event: issueEvent(12) });
+  assert.equal(result.action, 'no-parent');
+  assert.deepEqual(sent, []);
+  assert.deepEqual(result.writes, []);
+  assert.ok(lines.some((line) => line.includes('has no parent')));
+});
+
+test('a closed sub-issue of another repo does not tick the task line of the same number', async () => {
+  const w = makeWorld();
+  setState(w, 11, 'closed', 'completed');
+  setState(w, 12, 'closed', 'completed');
+  w.issues.get(12).repository_url = 'https://api.github.com/repos/fixture/other/issues/12';
+  const { sent } = await run(w);
+  const tick = sent.find(([m, p, b]) => m === 'PATCH' && p === '/repos/{repo}/issues/2' && b?.body !== undefined);
+  assert.ok(tick[2].body.includes('- [x] #11 Packet eleven'));
+  assert.ok(tick[2].body.includes('- [ ] #12 Packet twelve'));
+});
+
+test('a wave with more than 100 children is never closed', async () => {
+  const w = makeWorld();
+  const kids = Array.from({ length: 101 }, (_, i) => 1000 + i);
+  for (const n of kids) {
+    w.issues.set(n, { number: n, state: 'closed', state_reason: 'completed', title: `Issue ${n}`, body: '', repository_url: REPO_URL });
+  }
+  w.subs.set(2, kids);
+  approvedShip(w);
+  const { result, sent, lines } = await run(w);
+  assert.equal(result.action, 'updated');
+  assert.ok(!sent.some(([m, , b]) => m === 'PATCH' && b?.state === 'closed'));
+  assert.ok(lines.some((line) => line.includes('more than 100 children')));
+});
+
+test('a Part of cycle between two waves stops at the wave already visited', async () => {
+  const w = makeWorld();
+  w.issues.get(2).body = '### Wave number\n\n2\n\n### Part of\n\n#3\n\n### Packets\n\n- [ ] #11 Packet eleven\n- [ ] #12 Packet twelve\n';
+  w.issues.get(3).body = '### Wave number\n\n3\n\n### Part of\n\n#2\n\n### Packets\n\n';
+  w.subs.set(3, [2]);
+  setState(w, 11, 'closed', 'completed');
+  setState(w, 12, 'open');
+  setState(w, 2, 'closed', 'completed');
+  setState(w, 3, 'closed', 'completed');
+  for (const n of [2, 3]) {
+    w.issues.get(n).closed_by = { login: BOT };
+    w.comments.set(n, [{ id: 700 + n, user: { login: BOT }, body: `<!-- cimmeria-factory:rollup v=1 parent=${n} closed-by=factory -->\n${n} done.`, created_at: T1, html_url: url(700 + n) }]);
+  }
+  w.events.set(12, [{ event: 'reopened', created_at: T2 }]);
+  const { result, gh, sent } = await run(w, { event: issueEvent(12) });
+  assert.equal(result.action, 'reopened');
+  const opened = sent.filter(([m, , b]) => m === 'PATCH' && b?.state === 'open').map(([, p]) => p).sort();
+  assert.deepEqual(opened, ['/repos/{repo}/issues/2', '/repos/{repo}/issues/3']);
+  assert.ok(!sent.some(([, p]) => p === '/repos/{repo}/issues/1'));
+  assert.equal(gh.calls.filter(([m, p]) => m === 'PAGED' && p === '/repos/{repo}/issues/2/sub_issues').length, 1);
 });
