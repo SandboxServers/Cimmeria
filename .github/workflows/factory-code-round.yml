@@ -1,0 +1,669 @@
+name: factory code round
+
+# One round of the code lane, called by the factory's round driver (`workflow_call` only). The code job runs the coder
+# with the factory-inference Environment and holds the model token and no App token. The push job holds the push App
+# token and runs no model, no cargo and no downloaded program. Every other job holds one App token or none.
+#
+# Artifacts are named <kind>-r<k>; a job downloads only the ones its steps read. Every program step gets the four
+# factory switches from vars, so the pause is read again in each job. A job that dies leaves the status comment on
+# running; the sweep corrects it.
+
+on:
+  workflow_call:
+    inputs:
+      round:
+        description: The round k, from 0
+        type: string
+        required: true
+      previous_round:
+        description: The round k-1, or empty in round 0
+        type: string
+        required: false
+        default: ''
+      issue:
+        description: The issue number
+        type: string
+        required: true
+      branch:
+        description: The round's branch
+        type: string
+        required: true
+      base_sha:
+        description: The commit every job checks out to have the programs
+        type: string
+        required: true
+      prior_head:
+        description: The branch head before this run, or empty
+        type: string
+        required: false
+        default: ''
+      status_id:
+        description: The status comment id
+        type: string
+        required: true
+      pr:
+        description: The pull request number, or empty before the first round
+        type: string
+        required: false
+        default: ''
+    secrets:
+      CLAUDE_CODE_OAUTH_TOKEN:
+        required: true
+      FACTORY_APP_PRIVATE_KEY:
+        required: true
+      FACTORY_PUSH_APP_PRIVATE_KEY:
+        required: true
+    outputs:
+      outcome:
+        description: The state that outcome.mjs finish wrote
+        value: ${{ jobs.outcome.outputs.state }}
+      pr:
+        description: The pull request number
+        value: ${{ jobs.pr.outputs.pr }}
+
+permissions: {}
+
+jobs:
+  code:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    environment: factory-inference
+    permissions:
+      contents: read
+    env:
+      ROUND: ${{ inputs.round }}
+      PREVIOUS_ROUND: ${{ inputs.previous_round }}
+      BASE_SHA: ${{ inputs.base_sha }}
+      PRIOR_HEAD: ${{ inputs.prior_head }}
+      ART: ${{ runner.temp }}/artifacts
+      PREP: ${{ runner.temp }}/prep
+      OUT: ${{ runner.temp }}/out
+      CONTROL: ${{ runner.temp }}/control
+    outputs:
+      state: ${{ steps.export.outputs.state }}
+      code: ${{ steps.export.outputs.code }}
+    services:
+      postgres:
+        image: postgres:17.9
+        env:
+          POSTGRES_USER: factory
+          POSTGRES_PASSWORD: factory
+          POSTGRES_DB: sgw
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base_sha }}
+          fetch-depth: ${{ inputs.prior_head == '' && 1 || 0 }}
+          persist-credentials: false
+
+      - name: download the brief
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: code-brief
+          path: ${{ runner.temp }}/artifacts/code-brief
+
+      - name: download the feedback of the earlier round
+        if: inputs.previous_round != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: feedback-r${{ inputs.previous_round }}
+          path: ${{ runner.temp }}/artifacts/feedback-r${{ inputs.previous_round }}
+
+      - name: download the patch of the earlier round
+        if: inputs.previous_round != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: code-r${{ inputs.previous_round }}
+          path: ${{ runner.temp }}/artifacts/code-r${{ inputs.previous_round }}
+
+      - uses: ./.github/actions/factory-code-setup
+        with:
+          recast-version: '1.6.0'
+          database-url: postgres://factory:factory@localhost:5432/sgw
+
+      - name: prepare the workspace
+        env:
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: |
+          mkdir -p "$PREP"
+          extra=()
+          if [ -z "$PREVIOUS_ROUND" ] && [ -n "$PRIOR_HEAD" ]; then extra+=(--prior "$PRIOR_HEAD"); fi
+          if [ -n "$PREVIOUS_ROUND" ]; then extra+=(--patch "$ART/code-r$PREVIOUS_ROUND/changes.patch"); fi
+          cd "$CONTROL/factory/cimmeria/code"
+          node workspace.mjs prepare --repo "$GITHUB_WORKSPACE" --base "$BASE_SHA" --out "$PREP" "${extra[@]}"
+
+      - name: lock the coder user down
+        run: |
+          mkdir -p "$OUT"
+          bash "$CONTROL/factory/cimmeria/code/lockdown.sh" "$GITHUB_WORKSPACE" "$CONTROL" "$OUT"
+
+      - name: run the coder
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: |
+          extra=()
+          if [ -n "$PREVIOUS_ROUND" ]; then extra+=(--feedback "$ART/feedback-r$PREVIOUS_ROUND/feedback.json"); fi
+          sudo -u coder --preserve-env=CLAUDE_CODE_OAUTH_TOKEN,FACTORY_MODE,FACTORY_CODE,FACTORY_PAUSED_SNAPSHOT,FACTORY_BOT_LOGIN,GITHUB_RUN_ATTEMPT,GITHUB_RUN_ID,DATABASE_URL,CARGO_HOME,RUSTUP_HOME,CARGO_INCREMENTAL,CARGO_PROFILE_DEV_DEBUG,CARGO_PROFILE_TEST_DEBUG,WORKSPACE_EXCLUDES \
+            env HOME=/home/coder PATH="$PATH" "$(command -v node)" "$CONTROL/factory/cimmeria/code/code-run.mjs" --role implementer --brief "$ART/code-brief/brief.json" --workspace "$GITHUB_WORKSPACE" --out "$OUT" --conflicts "$PREP/conflicts.json" "${extra[@]}"
+
+      - name: stop the coder's processes
+        run: sudo pkill -KILL -u coder || true
+
+      - name: collect the coder's change
+        env:
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: |
+          cd "$CONTROL/factory/cimmeria/code"
+          node workspace.mjs collect --repo "$GITHUB_WORKSPACE" --base "$BASE_SHA" --out "$OUT"
+
+      - name: stop the coder's processes again
+        run: sudo pkill -KILL -u coder || true
+
+      - id: export
+        name: export the round's artifact
+        env:
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: |
+          cd "$CONTROL/factory/cimmeria/code"
+          node workspace.mjs export --from "$OUT" --to "$ART/code-r$ROUND"
+
+      - name: upload the round's code artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: code-r${{ inputs.round }}
+          path: ${{ runner.temp }}/artifacts/code-r${{ inputs.round }}
+          retention-days: 7
+          if-no-files-found: error
+
+  note_code:
+    needs: code
+    if: needs.code.outputs.state == 'stop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: factory-app
+    permissions: {}
+    env:
+      ROUND: ${{ inputs.round }}
+      PR: ${{ inputs.pr }}
+      ART: ${{ runner.temp }}/artifacts
+      CODE: ${{ needs.code.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base_sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+
+      - name: download the brief
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: code-brief
+          path: ${{ runner.temp }}/artifacts/code-brief
+
+      - name: download the round's code artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: code-r${{ inputs.round }}
+          path: ${{ runner.temp }}/artifacts/code-r${{ inputs.round }}
+
+      - name: record the stop on the status comment
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: |
+          pr=()
+          if [ -n "$PR" ]; then pr=(--pr "$PR"); fi
+          node factory/cimmeria/code/outcome.mjs stop --brief "$ART/code-brief/brief.json" --round "$ROUND" "${pr[@]}" --code "$CODE" --result "$ART/code-r$ROUND/result.json"
+
+  push:
+    needs: code
+    if: needs.code.outputs.state == 'done'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: factory-push
+    permissions:
+      contents: read
+      issues: read
+    env:
+      ROUND: ${{ inputs.round }}
+      PREVIOUS_ROUND: ${{ inputs.previous_round }}
+      BASE_SHA: ${{ inputs.base_sha }}
+      ART: ${{ runner.temp }}/artifacts
+    outputs:
+      state: ${{ steps.push.outputs.state || steps.check.outputs.state }}
+      head_sha: ${{ steps.push.outputs.head_sha }}
+      code: ${{ needs.code.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base_sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: download the brief
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: code-brief
+          path: ${{ runner.temp }}/artifacts/code-brief
+
+      - name: download the round's code artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: code-r${{ inputs.round }}
+          path: ${{ runner.temp }}/artifacts/code-r${{ inputs.round }}
+
+      - name: download the push of the earlier round
+        if: inputs.previous_round != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: push-r${{ inputs.previous_round }}
+          path: ${{ runner.temp }}/artifacts/push-r${{ inputs.previous_round }}
+
+      - id: check
+        name: check the push with the workflow token
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FACTORY_ROUND: ${{ inputs.round }}
+          FACTORY_ARTIFACTS: ${{ runner.temp }}/artifacts
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: node factory/cimmeria/code/push.mjs check
+
+      - id: token
+        name: make the push App token
+        if: steps.check.outputs.state == 'done'
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_PUSH_APP_ID }}
+          private-key: ${{ secrets.FACTORY_PUSH_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - id: push
+        name: push the round's commit
+        if: steps.check.outputs.state == 'done'
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_ROUND: ${{ inputs.round }}
+          FACTORY_ARTIFACTS: ${{ runner.temp }}/artifacts
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: node factory/cimmeria/code/push.mjs push
+
+      - name: upload the round's push artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: push-r${{ inputs.round }}
+          path: ${{ runner.temp }}/artifacts/push-r${{ inputs.round }}
+          retention-days: 7
+          if-no-files-found: error
+
+  note_push:
+    needs: push
+    if: needs.push.outputs.state == 'stop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: factory-app
+    permissions: {}
+    env:
+      ROUND: ${{ inputs.round }}
+      PR: ${{ inputs.pr }}
+      ART: ${{ runner.temp }}/artifacts
+      CODE: ${{ needs.push.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base_sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+
+      - name: download the brief
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: code-brief
+          path: ${{ runner.temp }}/artifacts/code-brief
+
+      - name: download the round's push artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: push-r${{ inputs.round }}
+          path: ${{ runner.temp }}/artifacts/push-r${{ inputs.round }}
+
+      - name: record the stop on the status comment
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: |
+          pr=()
+          if [ -n "$PR" ]; then pr=(--pr "$PR"); fi
+          node factory/cimmeria/code/outcome.mjs stop --brief "$ART/code-brief/brief.json" --round "$ROUND" "${pr[@]}" --code "$CODE" --detail "$ART/push-r$ROUND/stop.json"
+
+  pr:
+    needs: push
+    if: needs.push.outputs.state == 'done'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: factory-app
+    permissions: {}
+    env:
+      ROUND: ${{ inputs.round }}
+      ART: ${{ runner.temp }}/artifacts
+    outputs:
+      pr: ${{ steps.pr.outputs.pr }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base_sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+          permission-pull-requests: write
+
+      - name: download the brief
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: code-brief
+          path: ${{ runner.temp }}/artifacts/code-brief
+
+      - name: download the round's code and push artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: '*-r${{ inputs.round }}'
+          path: ${{ runner.temp }}/artifacts
+
+      - id: pr
+        name: open or update the pull request
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_ROUND: ${{ inputs.round }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: node factory/cimmeria/code/pr.mjs "$ART" "$ROUND"
+
+      - name: upload the round's pull request artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: pr-r${{ inputs.round }}
+          path: ${{ runner.temp }}/artifacts/pr-r${{ inputs.round }}
+          retention-days: 7
+          if-no-files-found: error
+
+  review:
+    needs: [pr, push]
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: factory-inference
+    permissions:
+      contents: read
+    env:
+      ROUND: ${{ inputs.round }}
+      BASE_SHA: ${{ inputs.base_sha }}
+      ART: ${{ runner.temp }}/artifacts
+      PREP: ${{ runner.temp }}/prep
+      OUT: ${{ runner.temp }}/out
+      CONTROL: ${{ runner.temp }}/control
+    outputs:
+      state: ${{ steps.export.outputs.state }}
+      code: ${{ steps.export.outputs.code }}
+    services:
+      postgres:
+        image: postgres:17.9
+        env:
+          POSTGRES_USER: factory
+          POSTGRES_PASSWORD: factory
+          POSTGRES_DB: sgw
+        ports:
+          - 5432:5432
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base_sha }}
+          persist-credentials: false
+
+      - name: download the brief
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: code-brief
+          path: ${{ runner.temp }}/artifacts/code-brief
+
+      - name: download the round's code artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: code-r${{ inputs.round }}
+          path: ${{ runner.temp }}/artifacts/code-r${{ inputs.round }}
+
+      - uses: ./.github/actions/factory-code-setup
+        with:
+          recast-version: '1.6.0'
+          database-url: postgres://factory:factory@localhost:5432/sgw
+
+      - name: prepare the workspace with the round's own patch
+        env:
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: |
+          mkdir -p "$PREP"
+          cd "$CONTROL/factory/cimmeria/code"
+          node workspace.mjs prepare --repo "$GITHUB_WORKSPACE" --base "$BASE_SHA" --out "$PREP" --patch "$ART/code-r$ROUND/changes.patch"
+
+      - name: lock the reviewer user down
+        run: |
+          mkdir -p "$OUT"
+          bash "$CONTROL/factory/cimmeria/code/lockdown.sh" "$GITHUB_WORKSPACE" "$CONTROL" "$OUT"
+
+      - name: run the reviewer
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: |
+          sudo -u coder --preserve-env=CLAUDE_CODE_OAUTH_TOKEN,FACTORY_MODE,FACTORY_CODE,FACTORY_PAUSED_SNAPSHOT,FACTORY_BOT_LOGIN,GITHUB_RUN_ATTEMPT,GITHUB_RUN_ID,DATABASE_URL,CARGO_HOME,RUSTUP_HOME,CARGO_INCREMENTAL,CARGO_PROFILE_DEV_DEBUG,CARGO_PROFILE_TEST_DEBUG,WORKSPACE_EXCLUDES \
+            env HOME=/home/coder PATH="$PATH" "$(command -v node)" "$CONTROL/factory/cimmeria/code/code-run.mjs" --role reviewer --brief "$ART/code-brief/brief.json" --workspace "$GITHUB_WORKSPACE" --out "$OUT" --patch "$ART/code-r$ROUND/changes.patch" --result "$ART/code-r$ROUND/result.json"
+
+      - name: stop the reviewer's processes
+        run: sudo pkill -KILL -u coder || true
+
+      - id: export
+        name: export the review
+        env:
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: |
+          cd "$CONTROL/factory/cimmeria/code"
+          node workspace.mjs export --from "$OUT" --role reviewer --to "$ART/review-r$ROUND"
+
+      - name: upload the round's review artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: review-r${{ inputs.round }}
+          path: ${{ runner.temp }}/artifacts/review-r${{ inputs.round }}
+          retention-days: 7
+          if-no-files-found: error
+
+  ci_wait:
+    needs: [pr, push]
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+    env:
+      ROUND: ${{ inputs.round }}
+      ART: ${{ runner.temp }}/artifacts
+      OUT_DIR: ${{ runner.temp }}/artifacts/ci-r${{ inputs.round }}
+      HEAD_SHA: ${{ needs.push.outputs.head_sha }}
+      PR_NUMBER: ${{ needs.pr.outputs.pr }}
+    outputs:
+      failed: ${{ steps.wait.outputs.failed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base_sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - id: wait
+        name: wait for the checks on the round's commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FACTORY_ROUND: ${{ inputs.round }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: |
+          mkdir -p "$OUT_DIR"
+          node factory/cimmeria/code/ci-wait.mjs
+
+      - name: keep the log of each failed run, cut to its last 60,000 characters
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILED: ${{ steps.wait.outputs.failed }}
+        run: |
+          : > "$OUT_DIR/ci-log.txt"
+          for id in $FAILED; do
+            if ! [[ "$id" =~ ^[0-9]+$ ]]; then
+              echo "refusing a run id that is not a number" >&2
+              exit 1
+            fi
+            gh run view "$id" --log-failed >> "$OUT_DIR/ci-log.txt"
+          done
+          tail -c 60000 "$OUT_DIR/ci-log.txt" > "$OUT_DIR/ci-log.tail"
+          mv "$OUT_DIR/ci-log.tail" "$OUT_DIR/ci-log.txt"
+
+      - name: upload the round's checks artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: ci-r${{ inputs.round }}
+          path: ${{ runner.temp }}/artifacts/ci-r${{ inputs.round }}
+          retention-days: 7
+          if-no-files-found: error
+
+  outcome:
+    needs: [review, ci_wait, pr]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: factory-app
+    permissions: {}
+    env:
+      ROUND: ${{ inputs.round }}
+      PR: ${{ needs.pr.outputs.pr }}
+      ART: ${{ runner.temp }}/artifacts
+    outputs:
+      state: ${{ steps.finish.outputs.state }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.base_sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+
+      - id: token
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ vars.FACTORY_APP_ID }}
+          private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
+          permission-issues: write
+
+      - name: download the brief
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: code-brief
+          path: ${{ runner.temp }}/artifacts/code-brief
+
+      - name: download the round's artifacts, a missing one is not an error
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: '*-r${{ inputs.round }}'
+          path: ${{ runner.temp }}/artifacts
+
+      - id: finish
+        name: write the round's outcome
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          FACTORY_ROUND: ${{ inputs.round }}
+          FACTORY_MODE: ${{ vars.FACTORY_MODE }}
+          FACTORY_CODE: ${{ vars.FACTORY_CODE }}
+          FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
+          FACTORY_BOT_LOGIN: cimmeria-factory[bot]
+        run: |
+          node factory/cimmeria/code/outcome.mjs finish --brief "$ART/code-brief/brief.json" --round "$ROUND" --pr "$PR" --review "$ART/review-r$ROUND/review.json" --ci "$ART/ci-r$ROUND/ci.json" --log "$ART/ci-r$ROUND/ci-log.txt" --out "$ART/feedback-r$ROUND"
+
+      - name: upload the round's feedback artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: feedback-r${{ inputs.round }}
+          path: ${{ runner.temp }}/artifacts/feedback-r${{ inputs.round }}
+          retention-days: 7
+          if-no-files-found: error
