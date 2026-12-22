@@ -66,10 +66,10 @@ export function recordSha(record) {
 }
 
 /**
- * Removes invisible format characters (tag characters, bidirectional controls, zero-width marks) before
- * safeText, so a hidden instruction cannot reach the coder unseen. safeText then adds its own breakers.
+ * Removes invisible format characters (tag characters, bidirectional controls, zero-width marks, variation
+ * selectors) before safeText, so a hidden instruction cannot reach the coder unseen. safeText then adds its own breakers.
  */
-const INVISIBLE = /[\p{Cf}\u{E0000}-\u{E007F}]/gu;
+const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
 
 /** safeText on every string in a value, nested values included, after removing invisible characters. */
 function cleanData(value) {
@@ -155,7 +155,8 @@ const inert = (text) =>
     .replace(/\s*[\r\n\u2028\u2029]+\s*/g, ' ')
     .replace(/</g, '&lt;')
     .replace(/(\\*)\[/g, (_, slashes) => `${slashes}${slashes.length % 2 ? '' : '\\'}[`)
-    .replace(/^(\s*)(?=```|~~~)/, '$1\\');
+    .replace(/```+|~~~+/g, '\\$&')
+    .replace(/\$/g, '\uFF04');
 const str = (value) => {
   if (value === undefined || value === null) return '';
   return inert(typeof value === 'object' ? JSON.stringify(value) : String(value));

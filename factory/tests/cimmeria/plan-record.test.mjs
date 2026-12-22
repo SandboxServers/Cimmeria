@@ -249,7 +249,7 @@ test('model markup cannot hide or fake text in the readable part', () => {
       summary: 'a <details> b <?c?>',
       criteria: [{ id: '1', text: 'x\n\n### Out of scope\n[//]: # (unseen)', origin: 'author', check: 'c' }],
       out_of_scope: [],
-      questions: ['[](x "unseen")', '\\[](y "unseen")', '~~~ unseen'],
+      questions: ['[](x "unseen")', '\\[](y "unseen")', '~~~ unseen', '> ~~~ unseen', '- ``` unseen', '$\\phantom{unseen}$'],
     }),
   );
   assert.doesNotMatch(text, /<details>|<\?/);
@@ -258,6 +258,9 @@ test('model markup cannot hide or fake text in the readable part', () => {
   assert.ok(text.includes('- \\[](x "unseen")'));
   assert.ok(text.includes('- \\[](y "unseen")'));
   assert.ok(text.includes('- \\~~~ unseen'));
+  assert.ok(text.includes('- > \\~~~ unseen'));
+  assert.ok(text.includes('- - \\``` unseen'));
+  assert.doesNotMatch(text, /\$/);
 });
 
 test('model text cannot start an HTML block, a link definition or a new line', () => {
@@ -274,8 +277,8 @@ test('model text cannot start an HTML block, a link definition or a new line', (
 });
 
 test('invisible format characters are removed from research text', () => {
-  const record = build('research', { ...DATA.research, summary: 'Plain \u{E0041}\u{202E}end' });
-  const invisible = /[\u{E0041}\u{202E}]/u;
+  const record = build('research', { ...DATA.research, summary: 'Plain \u{E0041}\u{202E}\u{FE00}\u{E0100}end' });
+  const invisible = /[\u{E0041}\u{202E}\u{FE00}\u{E0100}]/u;
   assert.doesNotMatch(record.data.summary, invisible);
   assert.doesNotMatch(renderRecord(record), invisible);
 });
