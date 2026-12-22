@@ -15,6 +15,12 @@ const UNMET = new Set(['not_met', 'missing']);
 const SHA = /^[0-9a-f]{40}$/;
 const REVIEWER_PLAN_LINE = 'Compare the change with the plan. A difference is a finding only when it breaks a criterion or was not explained by the coder.';
 
+/** The trusted line that gives the coder its last check. The program works out the crates, so the line names none. */
+function checkText(command) {
+  return `When the change is done, run this from the top of the repository: ${command}\n`
+    + 'It finds the crates you changed and the crates that use them, then formats, lints and tests what the change needs. Put its "check result" lines in tests_run.';
+}
+
 /** Throws unless the nonce is 16 lower-case hex characters. */
 export function checkNonce(nonce) {
   if (typeof nonce !== 'string' || !NONCE.test(nonce)) throw new TypeError('nonce must be 16 lower-case hex characters');
@@ -141,19 +147,21 @@ function addIfText(parts, nonce, name, text) {
 }
 
 /**
- * The implementer's prompt: the rules, the limits, the conflicted paths, then the data blocks of the issue. A fix
- * round (`feedback` given) adds the review summary, its blocking findings, the criteria the last round did not meet,
+ * The implementer's prompt: the rules, the limits, the last check to run, the conflicted paths, then the data blocks of the issue.
+ * A fix round (`feedback` given) adds the review summary, its blocking findings, the criteria the last round did not meet,
  * the failed CI jobs and the end of the CI log. Nits are left out. `feedback.review` may be null when the criteria are given.
- * @param {{ brief: object, feedback?: object|null, rules: string, conflicts?: string[], caps: object, nonce: string }} input
+ * @param {{ brief: object, feedback?: object|null, rules: string, conflicts?: string[], caps: object, nonce: string, checkCommand?: string|null }} input
  * @returns {string}
  */
-export function implementerPrompt({ brief, feedback = null, rules, conflicts = [], caps, nonce }) {
+export function implementerPrompt({ brief, feedback = null, rules, conflicts = [], caps, nonce, checkCommand = null }) {
   checkNonce(nonce);
   const checked = checkBrief(brief);
   if (typeof rules !== 'string') throw new TypeError('rules must be a string');
   const parts = [rules];
   if (checked.plan) parts.push(coderPlanLine(checked.plan));
-  parts.push(limitsText(caps), conflictsText(conflicts, nonce), fenceText(nonce));
+  parts.push(limitsText(caps));
+  if (checkCommand !== null) parts.push(checkText(checkCommand));
+  parts.push(conflictsText(conflicts, nonce), fenceText(nonce));
   parts.push(dataBlock(nonce, 'title', checked.title));
   parts.push(dataBlock(nonce, 'body', checked.body));
   parts.push(dataBlock(nonce, 'criteria', criteriaText(checked.criteria, planChecks(checked.plan))));

@@ -45,12 +45,17 @@ You work on Cimmeria, a server emulator for Stargate Worlds, written in Rust und
 
 Return `blocked` and list the question in `open_decisions` when the change needs a new opcode, a change to wire encryption, a change to the client's interface or files, a new database migration, or a choice the issue does not make. Do not guess.
 
-## Before you finish
+## Check your work (the coder)
 
-Run these for each crate you changed, and fix what they find:
+CI builds and tests the whole workspace on the pull request. Do not do that here: never run cargo on the whole workspace.
 
-    cargo fmt --all
-    cargo clippy -p <crate> --all-targets -- -D warnings
-    cargo nextest run -p <crate>
+- While you work, build one crate and name the test:
 
-Tests that need the database: `tools/test-live-db.sh <part of the test name>`. Report the exact commands and their results in `tests_run`. Never report a check you did not run.
+      env -u DATABASE_URL cargo nextest run -p <crate> <part of the test name>
+
+  Keep `env -u DATABASE_URL`. With it set, tests that need the database run at the same time on one shared database and break each other.
+- One test that needs the database: `tools/test-live-db.sh --crate <crate> <part of the test name>`. It gives each test its own copy.
+- When the change is done, run the check command from the prompt. Fix what it finds and run it again until it passes. It builds nothing when no crate changed.
+- After a seed change, also run the live-database test that covers it, by name.
+
+Report the exact commands and their results in `tests_run`. Never report a check you did not run.

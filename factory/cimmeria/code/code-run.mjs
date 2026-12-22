@@ -5,7 +5,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { runArgs, extractStructured } from '../../commands/run.mjs';
 import { validate } from '../../lib/validate.mjs';
 import { grantModelRun, modelKey, spawnModel } from '../executor.mjs';
@@ -20,6 +20,8 @@ import { implementerPrompt, reviewerPrompt } from './prompt.mjs';
 const OUTPUT = Object.freeze({ implementer: 'result.json', reviewer: 'review.json' });
 const SCHEMA = Object.freeze({ implementer: './schemas/result.json', reviewer: './schemas/review.json' });
 const RULES = new URL('../../../plugins/cimmeria-factory/rules/coding.md', import.meta.url);
+/** The coder's last check, from this copy of the factory: the workspace's own copy is never named. */
+const CHECK_COMMAND = `node "${fileURLToPath(new URL('./check.mjs', import.meta.url))}"`;
 const MAX_BUFFER = 256 * 1024 * 1024;
 const DETAIL_MAX = 300;
 
@@ -90,7 +92,7 @@ export function runModel({ role, brief, feedback = null, patch = '', coderResult
     const rules = readFileSync(RULES, 'utf8');
     const nonce = randomBytes(8).toString('hex');
     prompt = role === 'implementer'
-      ? implementerPrompt({ brief, feedback, rules, conflicts, caps: lane.caps, nonce })
+      ? implementerPrompt({ brief, feedback, rules, conflicts, caps: lane.caps, nonce, checkCommand: CHECK_COMMAND })
       : reviewerPrompt({ brief, patch, result: coderResult, rules, nonce, feedback });
     schemaText = readFileSync(new URL(SCHEMA[role], import.meta.url), 'utf8');
   } catch (e) {

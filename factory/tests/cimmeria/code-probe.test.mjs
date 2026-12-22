@@ -64,7 +64,7 @@ test('no job holds both the subscription token and the push App key', () => {
 });
 
 test('every cargo, live-DB and model-probe command in build, isolation and review runs under sudo -u coder', () => {
-  const RUN_AS_CODER = /\bcargo (build|nextest)\b|tools\/test-live-db\.sh|probe\.mjs"? (isolation|review)/;
+  const RUN_AS_CODER = /\bcargo (build|nextest)\b|tools\/test-live-db\.sh|check\.mjs"|probe\.mjs"? (isolation|review)/;
   for (const name of ['isolation', 'build', 'review']) {
     const lines = JOBS[name].split('\n');
     lines.forEach((line, i) => {
@@ -89,12 +89,13 @@ test('the push probe deletes its branch only when the probe made it, and fails t
   assert.doesNotMatch(WORKFLOW, /continue-on-error/, 'no step continues on error');
 });
 
-test('only the live-DB step sets DATABASE_URL, and the build probe builds one crate, never the workspace', () => {
+test('only the steps that need it set DATABASE_URL, and the build probe builds one crate, never the workspace', () => {
   assert.doesNotMatch(JOBS.build.split('\n    services:')[0], /DATABASE_URL/, 'build job env');
   assert.match(JOBS.build, /- name: run one live-DB test\n\s+env:\n\s+DATABASE_URL: postgres:\/\//, 'live-DB step env');
   assert.match(JOBS.build, /cargo nextest run --profile=ci -p cimmeria-names\n/, 'one crate, with the ci profile');
   assert.doesNotMatch(JOBS.build, /--workspace|--all-targets/, 'no whole-workspace command');
   assert.match(JOBS.build, /tools\/test-live-db\.sh --crate cimmeria-names /, 'the live-DB run builds one crate');
+  assert.match(JOBS.build, /crates\/names\/src\/lib\.rs'\n[\s\S]*?"\$CONTROL\/factory\/cimmeria\/code\/check\.mjs"\n/, 'the check runs from the control copy, on a changed crate');
 });
 
 test('the coder is locked into a copy of the checkout, never the runner checkout', () => {
