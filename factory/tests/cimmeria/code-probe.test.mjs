@@ -105,6 +105,10 @@ test('the coder is locked into a copy of the checkout, never the runner checkout
   }
 });
 
+test('the build probe builds with the coder job settings', () => {
+  for (const key of ['CARGO_INCREMENTAL', 'CARGO_PROFILE_DEV_DEBUG', 'CARGO_PROFILE_TEST_DEBUG']) assert.match(JOBS.build, new RegExp(`^ {6}${key}: '0'$`, 'm'), key);
+});
+
 test('the live-DB step names a real live-DB test in the repo', () => {
   const m = JOBS.build.match(/tools\/test-live-db\.sh [^\n]*?(live_db_[a-z0-9_]+)/);
   assert.ok(m, 'the build job filters the live-DB run by a live_db name');
