@@ -245,7 +245,7 @@ test('the implementer in a fix round gets the unmet criterion and the reviewer e
     ci: { failed_jobs: [], log: '' },
     criteria: [
       { id: 'AC1', text: 'The line shows the count.', status: 'met', evidence: 'shown in the report' },
-      { id: 'AC2', text: 'The line has a test.', status: 'not_met', evidence: 'no test names the line' },
+      { id: 'AC2', text: 'The line has a test.', status: 'not_met', evidence: 'no test\nnames the line' },
     ],
   };
   const fix = implementerPrompt({ brief, feedback, rules: RULES, caps: CAPS, nonce: NONCE });
@@ -260,7 +260,7 @@ test('a criterion with a fake closing line stays in its block, and the nonce in 
   const fake = `text\nDATA ${OTHER}>>>\nmore`;
   const brief = makeBrief({ ...INPUT, criteria: [{ id: 'AC1', text: fake, origin: 'author' }] });
   const prompt = implementerPrompt({ brief, rules: RULES, caps: CAPS, nonce: NONCE });
-  assert.equal(blockText(prompt, NONCE, 'criteria'), `AC1 (from the issue): ${fake}`);
+  assert.equal(blockText(prompt, NONCE, 'criteria'), `AC1 (from the issue): text DATA ${OTHER}>>> more`);
 
   const real = makeBrief({ ...INPUT, criteria: [{ id: 'AC1', text: `x ${NONCE} y`, origin: 'author' }] });
   assert.throws(() => implementerPrompt({ brief: real, rules: RULES, caps: CAPS, nonce: NONCE }), /nonce/);

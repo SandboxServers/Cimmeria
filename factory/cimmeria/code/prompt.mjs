@@ -78,11 +78,14 @@ function conflictsText(conflicts, nonce) {
   return ['These paths changed on the base branch since your brief was written. Resolve them in your change:', ...lines].join('\n');
 }
 
+/** A text on one line, so it cannot start a line that reads as another item. */
+const oneLine = (text) => String(text).replace(/[\r\n]+/g, ' ');
+
 /** One line per criterion, `AC1 (from the issue): <text>`. With no criteria the text is `none`. */
 function criteriaText(criteria) {
   if (!Array.isArray(criteria)) throw new TypeError('criteria must be an array');
   if (criteria.length === 0) return 'none';
-  return criteria.map((criterion) => `${criterion.id} (${ORIGIN_LABEL[criterion.origin]}): ${criterion.text}`).join('\n');
+  return criteria.map((criterion) => `${criterion.id} (${ORIGIN_LABEL[criterion.origin]}): ${oneLine(criterion.text)}`).join('\n');
 }
 
 /** The approvers' comments, each under its author and time. */
@@ -94,7 +97,7 @@ function commentsText(comments) {
 function unmetText(criteria) {
   const unmet = criteria.filter((criterion) => UNMET.has(criterion.status));
   if (unmet.length === 0) return 'none';
-  return unmet.map((criterion) => `${criterion.id} [${criterion.status}] ${criterion.text}\nReviewer: ${criterion.evidence}`).join('\n');
+  return unmet.map((criterion) => `${criterion.id} [${criterion.status}] ${oneLine(criterion.text)}\nReviewer: ${oneLine(criterion.evidence)}`).join('\n');
 }
 
 /** The blocking findings of a review, one `path:line body` line each. */
