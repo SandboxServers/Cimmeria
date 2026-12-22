@@ -571,7 +571,7 @@ A failed read stops the run before it writes anything.
      - `IT-U2`: run `factory rollup` by `workflow_dispatch` on a test wave with `FACTORY_ROLLUP` unset. Expect a dry run that lists the wave's children and writes nothing. `NOT RUN`.
 
      - `IT-U4`: with `FACTORY_ROLLUP` unset, `FACTORY_MODE=triage` and `FACTORY_PAUSED=0`, add a test issue that has no `Part of` section to a test wave as a sub-issue, then close it. Expect a `factory rollup` run whose log names the wave with the child as `done` and only `dry run:` writes. `#<child> has no parent` means the native parent route does not work. `NOT RUN`.
-     - `IT-U5`: BLOCKED on D-IT21. With `FACTORY_ROLLUP=1`, on a test wave with one sub-issue, close the child as completed and post `wave-review: ship` as an approver. Expect one progress comment, a ticked box and the wave closed. Reopen the child and expect the wave reopened. `NOT RUN`.
+     - `IT-U5`: BLOCKED on D-IT21. With `FACTORY_ROLLUP=1`, on a test wave with one sub-issue, whose `Packets` section holds the line `- [ ] #<child>`, close the child as completed and post `wave-review: ship` as an approver. Expect one progress comment, a ticked box and the wave closed. Reopen the child and expect the wave reopened. `NOT RUN`.
      - `IT-U6`: opt in a bug report that fills only `What happened`, with `FACTORY_TRIAGE_LABELS=1`. Expect `needs-spec` among the labels triage adds. `NOT RUN`.
      - `IT-U7`: open New issue in the browser. Expect all eight forms; file one Bug and one Packet and expect the issue types `Bug` and `Packet`. `NOT RUN`.
 
@@ -589,5 +589,5 @@ A failed read stops the run before it writes anything.
 | Item | Waits on | Then |
 |---|---|---|
 | IT-14a, IT-14b | W5-04 (`admin.mjs`) on `main` | Amend IT-14b first (`lab` and `partOf` can come from hidden text, the IT-13b ruling), then one follow-up PR. It also updates every "no lab gate" sentence written in wave 4, and adds UAT U3 |
-| `FACTORY_ROLLUP=1` | D-IT21 and UAT U2 | The owner sets it |
+| `FACTORY_ROLLUP=1` | D-IT21, and UAT IT-U2 and IT-U4 | The owner sets it |
 | FU-1 | The notice comment proving not enough | A new packet |

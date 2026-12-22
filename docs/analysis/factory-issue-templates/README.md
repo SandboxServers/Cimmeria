@@ -63,7 +63,7 @@ All owner rulings date from 2026-12-21. The full text is in design § 7.
 
 - W5-04 ships as its own PR first, and adds `factory/cimmeria/admin.mjs` (`adminOk`), which IT-14a reuses, so the admin check exists once.
 - Re-sliced for the 40k cap: IT-10 into IT-10a (runner) and IT-10b (workflow); IT-13 into IT-13a (facts) and IT-13b (overlay); IT-14 into IT-14a (gate module) and IT-14b (admission and label wiring).
-- The rollup's sub-issue and parent REST routes are documented but unproven here. Packets do not call them live; the first dry run proves them (UAT U2).
+- The rollup's sub-issue and parent REST routes are documented but unproven here. Packets do not call them live. A dispatched dry run on a wave (UAT IT-U2) proves only the sub-issue route; the run from a closed sub-issue with no `Part of` section (UAT IT-U4) proves the parent route.
 - IT-15 review D1: the REST issue object has no `reopened_at`, so IT-16 reads each child's `/events` when the verdict is `ship` and takes the latest `reopened`. A failed read writes nothing. `verdictOf` keeps its arguments, voids `ship` on an unknown time, and returns the winning comment's `url` for the closing text. `lastReopenedAt` and `closingText` join IT-15, which keeps IT-16 at one packet.
 - IT-15 review O1: IT-23 replaces the slow `HEADING` regex in the merged `sections.mjs` with one shared `headingText`, used by `rollup.mjs` too. It merges after IT-15 and before IT-16.
 - Wave 3 shipped without IT-14a and IT-14b. They ship as a follow-up integration PR from `origin/main` once W5-04 has merged. Until then no lab gate exists and nothing adds `needs-lab-slot`, so the PR body, the wave-4 docs and UAT U3 must not claim one.
