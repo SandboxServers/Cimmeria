@@ -185,8 +185,10 @@ test('the review job uses the reviewer role for the model and the export, and ru
 
 test('the collect step keeps the four factory switches and never names the model token', () => {
   const collect = stepText(jobBlock('code'), '- name: collect the coder');
+  const preserved = (collect.match(/--preserve-env=(\S+)/)?.[1] ?? '').split(',');
   for (const v of ['FACTORY_MODE', 'FACTORY_CODE', 'FACTORY_PAUSED_SNAPSHOT', 'FACTORY_BOT_LOGIN']) {
     assert.match(collect, new RegExp(`${v}: `));
+    assert.ok(preserved.includes(v), `${v} is in the --preserve-env list of collect`);
   }
   assert.doesNotMatch(collect, /CLAUDE_CODE_OAUTH_TOKEN/);
 });
