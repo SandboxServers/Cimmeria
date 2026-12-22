@@ -313,6 +313,21 @@ test('a record that is not the one the stage reads stops as BAD_HANDOFF', async 
   }
 });
 
+test('a record too long to build stops the run as BAD_RESULT', async () => {
+  const { gh } = stubGh();
+  const root = workspace();
+  try {
+    const findings = Array.from({ length: 40 }, () => ({ text: 'x'.repeat(2000), source: 'lib/a.mjs:1' }));
+    const output = { ...OUTPUTS.research, findings };
+    const { outcome } = await publish(gh, 'research', { recs: { intake: intakeRecord() }, output, root, out: join(root, 'out') });
+    assert.deepEqual(outcome, { verdict: 'stop', code: 'BAD_RESULT' });
+    assert.equal(gh.posted.length, 0);
+    assert.equal(statusOf(gh).state, 'stopped');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('a read-back that differs by one character stops the run as BAD_RESULT', async () => {
   const { gh } = stubGh();
   gh.readBack = (body) => body.replace('The pin is in one file.', 'The pin is in one files.');
