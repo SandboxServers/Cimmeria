@@ -26,7 +26,7 @@ const RESULT = {
   remaining_criteria: [], open_decisions: [], facts: [], blocked_reason: '',
 };
 const REVIEW = {
-  verdict: 'pass', summary_markdown: 'Fine.', contract: [{ criterion: 'It shows a line', met: true, evidence: 'line 3' }], comments: [],
+  verdict: 'pass', summary_markdown: 'Fine.', contract: [{ id: 'AC1', status: 'met', evidence: 'line 3' }], comments: [],
 };
 
 /** A `claude -p` stdout: one result event carrying the structured answer. */
