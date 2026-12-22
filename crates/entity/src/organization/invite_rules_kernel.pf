@@ -1,0 +1,164 @@
+// Verified rules of organization invites (D-ORG06): which side owns a request
+// id, how ids are issued, the limits on sending and holding, and what a response
+// finds. Squad invites live on the cell, Team and Command invites on the base,
+// and both use these rules. Times are nanoseconds.
+
+/// The side that issued an invite.
+pub enum InviteSide {
+    Cell,
+    Base,
+}
+
+/// An issued request id and the counter to keep for the next one.
+pub struct IssuedId {
+    request_id: i32,
+    next: i32,
+}
+
+/// Whether an invite may be issued, or the first reason it may not.
+pub enum InviteVerdict {
+    Allowed,
+    TargetInSquad,
+    InviterNotLeader,
+    SquadFull,
+    DuplicatePending,
+    InboxFull,
+    RateLimited,
+    IdsExhausted,
+}
+
+/// The squad the inviter is in.
+pub struct InviterSquad {
+    leads: bool,
+    full: bool,
+}
+
+/// What a response finds under its request id.
+pub enum InviteAnswer {
+    Live,
+    Expired,
+    Foreign,
+    Unknown,
+}
+
+/// Bit 29 marks an id the base issued. Zero and negative ids belong to nobody,
+/// even though a negative one can have the bit set.
+pub pure fn route_invite(request_id: i32) -> Option<InviteSide>
+    ensures (result matches None) == (request_id <= 0)
+    ensures (result matches Some(Base)) == (request_id > 0 && request_id / 536870912 % 2 == 1)
+    ensures (result matches Some(Cell)) == (request_id > 0 && request_id / 536870912 % 2 == 0)
+{
+    if request_id <= 0 {
+        None
+    } else if request_id / 536870912 % 2 == 1 {
+        Some(Base)
+    } else {
+        Some(Cell)
+    }
+}
+
+/// Issue the id for counter value `n`. The counter runs from 1 to 2^29 - 1 and
+/// then stops, so no id repeats. An id always routes back to the side that
+/// issued it: a cell id is `n` itself, a base id is `n` with bit 29 set.
+pub pure fn issue_request_id(side: InviteSide, n: i32) -> Option<IssuedId>
+    ensures (result matches None) == (n < 1 || n >= 536870912)
+    ensures result matches Some(a) ==> a.next == n + 1 && a.next <= 536870912
+    ensures side matches Cell && result matches Some(b) ==> b.request_id == n && b.request_id / 536870912 % 2 == 0
+    ensures side matches Base && result matches Some(c) ==> c.request_id == n + 536870912 && c.request_id / 536870912 % 2 == 1
+    ensures result matches Some(d) ==> d.request_id > 0 && d.request_id < 1073741824
+{
+    if n < 1 || n >= 536870912 {
+        return None;
+    }
+    let request_id = match side {
+        Cell => n,
+        Base => n + 536870912,
+    };
+    Some(IssuedId { request_id: request_id, next: n + 1 })
+}
+
+/// Whether a sent invite still counts against the inviter: for 30 seconds.
+pub pure fn send_counts(age_ns: u64) -> bool
+    ensures result == (age_ns < 30000000000)
+{
+    age_ns < 30000000000
+}
+
+/// At most five invites in any 30 seconds.
+pub pure fn may_send(sent_in_window: usize) -> bool
+    ensures result == (sent_in_window < 5)
+{
+    sent_in_window < 5
+}
+
+/// What the invitee may hold: one unanswered invite from each inviter, and five
+/// in all.
+pub pure fn invitee_has_room(from_this_inviter: bool, held: usize) -> InviteVerdict
+    ensures (result matches DuplicatePending) == from_this_inviter
+    ensures (result matches InboxFull) == (!from_this_inviter && held >= 5)
+    ensures (result matches Allowed) == (!from_this_inviter && held < 5)
+{
+    if from_this_inviter {
+        DuplicatePending
+    } else if held >= 5 {
+        InboxFull
+    } else {
+        Allowed
+    }
+}
+
+/// The squad invite checks, in the order the variants of `InviteVerdict` are
+/// declared. An inviter with no squad founds one when the invite is accepted.
+pub pure fn squad_invite(target_in_squad: bool, squad: Option<InviterSquad>, from_this_inviter: bool, held: usize, sent_in_window: usize, ids_left: bool) -> InviteVerdict
+    ensures (result matches TargetInSquad) == target_in_squad
+    ensures (result matches InviterNotLeader) == (!target_in_squad && (squad matches Some(a) && !a.leads))
+    ensures (result matches SquadFull) == (!target_in_squad && (squad matches Some(b) && b.leads && b.full))
+    ensures (result matches DuplicatePending) == (!target_in_squad && !(squad matches Some(c) && (!c.leads || c.full)) && from_this_inviter)
+    ensures (result matches InboxFull) == (!target_in_squad && !(squad matches Some(d) && (!d.leads || d.full)) && !from_this_inviter && held >= 5)
+    ensures (result matches RateLimited) == (!target_in_squad && !(squad matches Some(e) && (!e.leads || e.full)) && !from_this_inviter && held < 5 && sent_in_window >= 5)
+    ensures (result matches IdsExhausted) == (!target_in_squad && !(squad matches Some(f) && (!f.leads || f.full)) && !from_this_inviter && held < 5 && sent_in_window < 5 && !ids_left)
+    ensures (result matches Allowed) == (!target_in_squad && !(squad matches Some(g) && (!g.leads || g.full)) && !from_this_inviter && held < 5 && sent_in_window < 5 && ids_left)
+{
+    if target_in_squad {
+        return TargetInSquad;
+    }
+    let not_leader = match squad {
+        Some(own) => !own.leads,
+        None => false,
+    };
+    if not_leader {
+        return InviterNotLeader;
+    }
+    let no_room = match squad {
+        Some(led) => led.full,
+        None => false,
+    };
+    if no_room {
+        return SquadFull;
+    }
+    if from_this_inviter {
+        return DuplicatePending;
+    }
+    if held >= 5 {
+        return InboxFull;
+    }
+    if sent_in_window >= 5 {
+        return RateLimited;
+    }
+    if ids_left { Allowed } else { IdsExhausted }
+}
+
+/// What a response finds. `left_ns` is the time left on the invite this player
+/// holds under the id, if they hold one; an invite with no time left has
+/// expired. `held_elsewhere` says another player holds the id.
+pub pure fn answer_invite(left_ns: Option<u64>, held_elsewhere: bool) -> InviteAnswer
+    ensures (result matches Live) == (left_ns matches Some(a) && a > 0)
+    ensures (result matches Expired) == (left_ns matches Some(b) && b == 0)
+    ensures (result matches Foreign) == ((left_ns matches None) && held_elsewhere)
+    ensures (result matches Unknown) == ((left_ns matches None) && !held_elsewhere)
+{
+    match left_ns {
+        Some(left) => if left > 0 { Live } else { Expired },
+        None => if held_elsewhere { Foreign } else { Unknown },
+    }
+}

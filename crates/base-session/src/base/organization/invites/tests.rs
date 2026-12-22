@@ -1,6 +1,8 @@
 //! The base invite inbox (D-ORG06, CAT-M-18) with injected instants: the
 //! composite key, single use, the 60 s edge, the caps and the logoff clear.
 
+use cimmeria_entity::organization::BASE_INVITE_REQUEST_FLAG;
+
 use super::*;
 
 const INVITEE: i32 = 11;

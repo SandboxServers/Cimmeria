@@ -168,9 +168,9 @@ pub struct SquadRegistry {
     pub(super) next_squad_id: Option<i32>,
     /// Pending invites keyed by `(invitee player_id, request_id)`.
     pub(super) invites: HashMap<(i32, i32), PendingInvite>,
-    /// Next request id; `None` once the cell's range is spent. Never
+    /// Next request id; `2^29` once the cell's range is spent. Never
     /// reused.
-    pub(super) next_request_id: Option<i32>,
+    pub(super) next_request_id: i32,
     /// When each inviter issued their recent invites, for the rate limit.
     pub(super) sent: HashMap<i32, VecDeque<Instant>>,
     /// Players removed from a squad while no client could be told (in gate
@@ -203,7 +203,7 @@ impl SquadRegistry {
             member_of: HashMap::new(),
             next_squad_id: Some(SQUAD_ORG_ID_MIN),
             invites: HashMap::new(),
-            next_request_id: Some(1),
+            next_request_id: 1,
             sent: HashMap::new(),
             owed_left: HashMap::new(),
             entity_of: HashMap::new(),
@@ -515,7 +515,7 @@ impl SquadRegistry {
     pub(super) fn with_next_ids(next_squad_id: i32, next_request_id: i32) -> Self {
         Self {
             next_squad_id: Some(next_squad_id),
-            next_request_id: Some(next_request_id),
+            next_request_id,
             ..Self::new()
         }
     }

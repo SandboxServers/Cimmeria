@@ -5,6 +5,9 @@
 //! types, and one `INT32` request id for every invite, so the server splits
 //! each space by value to route without a lookup.
 
+use std::time::Duration;
+
+use super::invite_rules_kernel::{self, InviteSide};
 use super::org_route_kernel::{self, OrgSpace};
 
 /// Highest Team or Command id. The schema pins
@@ -70,15 +73,19 @@ pub enum InviteRoute {
 /// Route an invite request id from the wire. Zero and negative ids route
 /// nowhere (`None`): neither side ever issues one, and checking the flag
 /// only on positive values keeps a forged negative id (whose bit 29 may be
-/// set) from reaching the base map.
+/// set) from reaching the base map. The rule is verified in
+/// `invite_rules_kernel.pf`, next to the one that issues the ids.
 pub fn route_invite_request(request_id: i32) -> Option<InviteRoute> {
-    if request_id <= 0 {
-        None
-    } else if request_id & BASE_INVITE_REQUEST_FLAG != 0 {
-        Some(InviteRoute::Base)
-    } else {
-        Some(InviteRoute::Cell)
-    }
+    invite_rules_kernel::route_invite(request_id).map(|side| match side {
+        InviteSide::Cell => InviteRoute::Cell,
+        InviteSide::Base => InviteRoute::Base,
+    })
+}
+
+/// `d` in nanoseconds, the unit the verified invite and ping rules take.
+/// Anything past `u64::MAX` (584 years) reads as that.
+pub fn duration_ns(d: Duration) -> u64 {
+    u64::try_from(d.as_nanos()).unwrap_or(u64::MAX)
 }
 
 /// Most members a squad holds (audit A-18: six unit frames in the client).
