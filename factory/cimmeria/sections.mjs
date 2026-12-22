@@ -120,6 +120,12 @@ export function parseRefs(text, repo) {
   return { refs, invalid };
 }
 
+/** The number when `value` holds exactly one reference to `repo` and nothing else, else null. */
+export function singleRef(value, repo) {
+  const { refs, invalid } = parseRefs(value ?? '', repo);
+  return refs.length === 1 && invalid.length === 0 ? refs[0] : null;
+}
+
 function refNumber(token, repoLower) {
   const short = SHORT_REF.exec(token);
   if (short) return positive(short[1]);

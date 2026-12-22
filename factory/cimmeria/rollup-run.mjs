@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { client } from '../lib/github.mjs';
 import { identifyForm, loadMap } from './form-check.mjs';
 import { approverOk, loadPolicy } from './policy.mjs';
-import { parseRefs, parseSections } from './sections.mjs';
+import { parseSections, singleRef } from './sections.mjs';
 import {
   assertBoxOnlyDiff, childState, closingText, lastReopenedAt, parentState, parseRollupMarker, progressText, ROLLUP_MARKER,
   tickBody, verdictOf,
@@ -133,8 +133,7 @@ async function nativeParent(number, api) {
 /** The number in a `Part of` section that holds exactly one reference to this repo, or null. */
 function partOfRef(body, repo) {
   const section = parseSections(body).sections.find((entry) => entry.norm === 'part of');
-  const { refs, invalid } = parseRefs(section?.value ?? '', repo);
-  return refs.length === 1 && invalid.length === 0 ? refs[0] : null;
+  return singleRef(section?.value, repo);
 }
 
 /**

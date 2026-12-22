@@ -2,7 +2,7 @@
 // Builds on the section parser (sections.mjs, C1) and the map (issue-forms.json, C2). The only I/O is the map read in
 // loadMap and the one GET in checkDecision, made through the caller's `gh`. Nothing calls this module before wave 2.
 import { readFileSync } from 'node:fs';
-import { isEmpty, normHeading, parseChecks, parseRefs, parseSections, sectionValue } from './sections.mjs';
+import { isEmpty, normHeading, parseChecks, parseRefs, parseSections, sectionValue, singleRef } from './sections.mjs';
 
 /** The refusal code of each strict form (D-IT5). `INCOMPLETE_PACKET` is not reused. */
 export const FORM_REFUSALS = Object.freeze({
@@ -182,11 +182,6 @@ function needsDecision(form, parsed) {
   if (normHeading(client) === NEEDS_DECISION) return true;
   const escalation = valueOf(parsed, form, 'escalation');
   return parseChecks(escalation ?? '').some((item) => item.checked);
-}
-
-function singleRef(value, repo) {
-  const { refs, invalid } = parseRefs(value ?? '', repo);
-  return refs.length === 1 && invalid.length === 0 ? refs[0] : null;
 }
 
 const pass = (value) => ({ item: null, value });

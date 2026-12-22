@@ -55,7 +55,6 @@ All owner rulings date from 2026-12-21. The full text is in design § 7.
 | D-IT18 | `Approving decision` must point to a closed, completed Decision issue | Decided |
 | D-IT19 | The machine check for "owner only" (D-IT12): a `lab-approval:` line counts only if its author holds repository permission `admin` (owner, 2026-12-21) | Decided |
 | D-IT20 | How the wave-2 PR merges while `FACTORY_MODE=triage`: IT-12 bumps `policyVersion`, which stales every outstanding approval, and the notice and form refusals act at once. (a) The owner sets `FACTORY_MODE=shadow` for the merge and back to `triage` after; (b) merge in triage and re-apply `factory:opt-in` on any issue in flight. Recommendation: (b) when no opted-in issue is in flight at merge time, else (a). Blocks only the wave-2 merge, not dispatch | Decided: (b), merge in triage (owner, 2026-12-21). Then re-apply `factory:opt-in` on #2402, the one issue in flight |
-
 | D-IT21 | Does a child closed by its own author, who has no write access, count as done? (a) No: it counts as open until an approver closes it (recommended). (b) Yes: accept the risk (design § 4.4). Blocks only `FACTORY_ROLLUP=1` | BlockedDecision (owner) |
 
 **Related factory-wiring rulings (owner, 2026-12-21):** D-FW61, only a repository admin may `/factory resume` (pause stays open to approvers), is built by packet W5-04 in this campaign. D-FW49, `FACTORY_TRIAGE_LABELS=1` is set, so triage label effects apply.
@@ -71,7 +70,7 @@ All owner rulings date from 2026-12-21. The full text is in design § 7.
 
 **Follow-ups:** FU-1, let triage propose `needs-info` through an owned effect (F11), only if the notice comment proves not enough. FU-2, `notice-run.mjs` checks only the pause snapshot and ignores `policy.json` `paused: true` (IT-17 ruling); it needs a small packet.
 
-**Owner UAT owed after merges:** U1, an incomplete test packet gets one needs-info comment; after an edit that still leaves a gap, re-applying `factory:opt-in` updates that comment in place (the edit alone does not) (wave 2). U2, `workflow_dispatch` of `factory rollup` on a test wave prints a dry run that names its parent and children (wave 3). U3, a `lab-approval: lab-verify` line by an admin turns a lab packet's `needs-lab-slot` off on the next opt-in (wave 3).
+**Owner UAT owed after merges:** U1, an incomplete test packet gets one needs-info comment; after an edit that still leaves a gap, re-applying `factory:opt-in` updates that comment in place (the edit alone does not) (wave 2). U2, `workflow_dispatch` of `factory rollup` on a test wave prints a dry run that names its parent and children (wave 3). U3, a `lab-approval: lab-verify` line by an admin turns a lab packet's `needs-lab-slot` off on the next opt-in (only after the IT-14a/IT-14b follow-up PR; wave 3 ships no lab gate).
 
 ## Packets
 
@@ -102,7 +101,7 @@ Wave 1 merged as one integration PR (#2400). Wave 2 ships as one integration PR,
 | IT-15 rollup logic | 3 | ~40k | W2 | Integrated |
 | IT-23 one linear heading reader | 3 | ~15k | IT-15 | Integrated |
 | IT-16 rollup runner | 3 | ~40k | IT-15, IT-23 | Integrated |
-| IT-17 rollup workflow | 3 | ~30k | IT-16 | Review (ruling to apply) |
+| IT-17 rollup workflow | 3 | ~30k | IT-16 | Integrated |
 | IT-18 architecture docs | 4 | - | W3 | BlockedDependency |
 | IT-19 agent docs | 4 | - | W3 | BlockedDependency |
 | IT-20 skill + ops | 4 | - | W3 | BlockedDependency |
