@@ -34,6 +34,9 @@
 mod commits;
 mod plan;
 mod requests;
+mod reserve_kernel;
+#[cfg(test)]
+mod reserve_kernel_tests;
 
 #[cfg(test)]
 mod live_db_tests;

@@ -1,0 +1,97 @@
+// Verified rules for moving rounds between a weapon's clip and the ammo stacks
+// in the bags. Each step keeps every round: what leaves one place arrives in
+// another. The caller walks the stacks and carries the rest between steps.
+
+/// What is left to place or draw after one step, and what that step moved.
+pub struct RoundStep {
+    moved: i32,
+    left: i32,
+}
+
+/// Takes rounds from one stack towards a draw that still wants `wanted`. Never
+/// more than the stack holds or the draw wants.
+pub pure fn draw_step(stack: i32, wanted: i32) -> RoundStep
+    ensures result.moved >= 0 && result.left >= 0
+    ensures wanted >= 0 ==> result.moved + result.left == wanted
+    ensures wanted < 0 ==> result.moved == 0 && result.left == 0
+    ensures stack >= 0 ==> result.moved <= stack
+    ensures stack < 0 ==> result.moved == 0
+    ensures result.left > 0 && stack >= 0 ==> result.moved == stack
+{
+    let want: i32 = if wanted < 0 { 0 } else { wanted };
+    let held: i32 = if stack < 0 { 0 } else { stack };
+    if held < want {
+        RoundStep { moved: held, left: want - held }
+    } else {
+        RoundStep { moved: want, left: 0 }
+    }
+}
+
+/// Puts returned rounds on one stack, up to `cap`. A stack already at or over
+/// the cap gets none. For an empty slot `stack` is 0, which opens a new stack.
+pub pure fn fill_step(stack: i32, cap: i32, rounds: i32) -> RoundStep
+    ensures result.moved >= 0 && result.left >= 0
+    ensures rounds >= 0 ==> result.moved + result.left == rounds
+    ensures rounds < 0 ==> result.moved == 0 && result.left == 0
+    ensures stack >= 0 && result.moved > 0 ==> stack + result.moved <= cap
+    ensures stack >= 0 && result.left > 0 && stack < cap ==> stack + result.moved == cap
+    ensures stack < 0 || stack >= cap ==> result.moved == 0
+{
+    let offered: i32 = if rounds < 0 { 0 } else { rounds };
+    if stack < 0 || stack >= cap {
+        return RoundStep { moved: 0, left: offered };
+    }
+    let room: i32 = cap - stack;
+    if room < offered {
+        RoundStep { moved: room, left: offered - room }
+    } else {
+        RoundStep { moved: offered, left: 0 }
+    }
+}
+
+/// How full a clip is and how many rounds a reload may ask for.
+pub struct ClipRoom {
+    loaded: i32,
+    room: i32,
+}
+
+/// The stored count is trusted only within the clip's size. Loaded and room add
+/// up to the clip, so a reload that draws at most `room` never overfills it.
+pub pure fn clip_room(clip_size: i32, stored: i32) -> ClipRoom
+    ensures result.loaded >= 0 && result.room >= 0
+    ensures clip_size >= 0 ==> result.loaded + result.room == clip_size
+    ensures clip_size < 0 ==> result.loaded == 0 && result.room == 0
+    ensures stored >= 0 && stored <= clip_size ==> result.loaded == stored
+    ensures stored < 0 ==> result.loaded == 0
+    ensures clip_size >= 0 && stored > clip_size ==> result.loaded == clip_size
+{
+    if clip_size <= 0 || stored <= 0 {
+        return ClipRoom { loaded: 0, room: if clip_size < 0 { 0 } else { clip_size } };
+    }
+    if stored > clip_size {
+        return ClipRoom { loaded: clip_size, room: 0 };
+    }
+    ClipRoom { loaded: stored, room: clip_size - stored }
+}
+
+/// What the weapon holds after its clip was offered back to the bags.
+pub struct ClipSwitch {
+    switched: bool,
+    rounds: i32,
+    ammo_type: i32,
+}
+
+/// The weapon changes type only when every round found a place. Otherwise it
+/// keeps its type and exactly the rounds that did not fit.
+pub pure fn settle_switch(remainder: i32, from_type: i32, to_type: i32) -> ClipSwitch
+    ensures result.rounds == remainder
+    ensures result.switched == (remainder == 0)
+    ensures result.switched ==> result.ammo_type == to_type
+    ensures !result.switched ==> result.ammo_type == from_type
+{
+    if remainder == 0 {
+        ClipSwitch { switched: true, rounds: 0, ammo_type: to_type }
+    } else {
+        ClipSwitch { switched: false, rounds: remainder, ammo_type: from_type }
+    }
+}
