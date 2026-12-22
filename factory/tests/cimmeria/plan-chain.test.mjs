@@ -404,8 +404,8 @@ test('plan to build, case 5: a refiner question stops planning and the build is 
     const refused = await build(w);
     assert.equal(refused.code, 'PLAN_MISSING', JSON.stringify(refused));
     // A new planning run with no question, then the build label again.
-    w.gh.db.clock = '2026-12-04T09:30:00Z';
-    w.gh.db.events.get(5).push({ id: 14, event: 'labeled', label: { name: 'factory:plan' }, created_at: '2026-12-04T09:30:00Z', actor: { login: 'ann' } });
+    w.gh.db.clock = '2026-12-04T10:30:00Z';
+    w.gh.db.events.get(5).push({ id: 14, event: 'labeled', label: { name: 'factory:plan' }, created_at: '2026-12-04T10:30:00Z', actor: { login: 'ann' } });
     assert.equal((await planRun(w)).stopped, null, 'the new planning run posts with no question');
     const started = await build(w, { at: '2026-12-04T11:00:00Z' });
     assert.equal(started.state, 'start', JSON.stringify(started));
@@ -434,7 +434,7 @@ test('plan to build, case 6: a comment from an approver between plan and build i
   }
 });
 
-// Guard: the label gate and the committed lane.json, which keep both labels from making a request.
+// Guards: the lane refusal in code/admit.mjs (line 58) and plan/plan-admit.mjs (line 69), which return before any request while the committed lane.json is off.
 test('plan to build, case 7: with the committed lane.json neither label causes a request to GitHub', async () => {
   const w = world();
   try {
