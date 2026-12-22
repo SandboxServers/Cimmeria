@@ -1,0 +1,275 @@
+{
+  "enums": {
+    "HandEnd": {
+      "hash": "cb360c4c88004c53cb30d2f4c77d7dd8c79915a6d37ac82e64240db517bc8597",
+      "variants": [
+        {
+          "name": "DealOver",
+          "payload": []
+        },
+        {
+          "name": "Lost",
+          "payload": []
+        },
+        {
+          "name": "GoesOn",
+          "payload": []
+        }
+      ]
+    },
+    "NewHandVerdict": {
+      "hash": "395f82d1b3799e42dd02abdb7f8c22d43f909cb4bd1f10139d984b404cc6836d",
+      "variants": [
+        {
+          "name": "NotRunning",
+          "payload": []
+        },
+        {
+          "name": "AwaitingReset",
+          "payload": []
+        },
+        {
+          "name": "NpcNotAnswered",
+          "payload": []
+        },
+        {
+          "name": "Ends",
+          "payload": []
+        }
+      ]
+    },
+    "PairVerdict": {
+      "hash": "78e4476437afb0666f46561314152b9df5c41cc00b8ad9be9a824ede8544d8b0",
+      "variants": [
+        {
+          "name": "Nobody",
+          "payload": []
+        },
+        {
+          "name": "Player",
+          "payload": []
+        },
+        {
+          "name": "Npc",
+          "payload": []
+        }
+      ]
+    }
+  },
+  "functions": {
+    "free_container": {
+      "ensures": [
+        "empty.len() > 8 ==> result matches None",
+        "result matches Some(c) ==> c < empty.len() && c < 8",
+        "result matches Some(c) ==> c < empty.len() ==> empty[c]",
+        "result matches Some(c) ==> wanted matches Some(w) ==> c == w",
+        "wanted matches Some(w) ==> empty.len() <= 8 ==> w < empty.len() ==> empty[w] ==> result matches Some(_)",
+        "result matches Some(c) ==> wanted matches None ==> (forall k in 0..8 => k < c && k < empty.len() ==> !empty[k])",
+        "result matches None && wanted matches None && empty.len() <= 8 ==> (forall k in 0..8 => k < empty.len() ==> !empty[k])"
+      ],
+      "hash": "6cae369cb182e4a5bcbf9d3663dd7560563868f7396209f4882819ee1ee7bf12",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "ref",
+            "name": "empty",
+            "type": "&[bool]"
+          },
+          {
+            "mode": "value",
+            "name": "wanted",
+            "type": "Option<usize>"
+          }
+        ],
+        "returns": "Option<usize>"
+      }
+    },
+    "hand_points": {
+      "ensures": [
+        "won != containers ==> result == won",
+        "won == containers && won < 4294967295 ==> result == won + 1",
+        "won == containers && won == 4294967295 ==> result == won"
+      ],
+      "hash": "6dca918cac3288895cf8f7ff5f01095b40f4dd71efbc6602f325d596296ef666",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "won",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "containers",
+            "type": "u32"
+          }
+        ],
+        "returns": "u32"
+      }
+    },
+    "judge_container": {
+      "ensures": [
+        "player matches None && npc matches None ==> result matches PairVerdict::Nobody",
+        "player matches Some(_) && npc matches None ==> result matches PairVerdict::Player",
+        "player matches None && npc matches Some(_) ==> result matches PairVerdict::Player",
+        "player matches Some(p) ==> npc matches Some(n) ==> p <= 8 ==> n <= 8 ==> (result matches PairVerdict::Nobody) == (p == n)",
+        "player matches Some(p) ==> npc matches Some(n) ==> (result matches PairVerdict::Nobody) == ((p + 9 - n % 9) % 9 == 0)",
+        "player matches Some(p) ==> npc matches Some(n) ==> (result matches PairVerdict::Npc) == ((p + 9 - n % 9) % 9 >= 1 && (p + 9 - n % 9) % 9 <= 4)"
+      ],
+      "hash": "611038f4057f9c90f9a1915c52ccd9047b5ba6f13fd670da8a6733fdb86c4bf5",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "player",
+            "type": "Option<u8>"
+          },
+          {
+            "mode": "value",
+            "name": "npc",
+            "type": "Option<u8>"
+          }
+        ],
+        "returns": "PairVerdict"
+      }
+    },
+    "judge_hand_end": {
+      "ensures": [
+        "(result matches HandEnd::DealOver) == (player_plays == cards && npc_plays == cards)",
+        "(result matches HandEnd::Lost) == (!(player_plays == cards && npc_plays == cards) && (player_plays == 0 || !player_played_hand && (npc_plays == cards || npc_played_hand)))",
+        "(result matches HandEnd::GoesOn) == (!(player_plays == cards && npc_plays == cards) && player_plays != 0 && (player_played_hand || npc_plays != cards && !npc_played_hand))"
+      ],
+      "hash": "0adfd789f7f05f76552d320e7f4a7aa6da84640d644297e8f5e127237359d7bf",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "cards",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "player_plays",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "npc_plays",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "player_played_hand",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "npc_played_hand",
+            "type": "bool"
+          }
+        ],
+        "returns": "HandEnd"
+      }
+    },
+    "judge_new_hand": {
+      "ensures": [
+        "(result matches NewHandVerdict::NotRunning) == !running",
+        "(result matches NewHandVerdict::AwaitingReset) == (running && awaiting_reset)",
+        "(result matches NewHandVerdict::NpcNotAnswered) == (running && !awaiting_reset && npc_can_answer && !npc_answered)",
+        "(result matches NewHandVerdict::Ends) == (running && !awaiting_reset && (!npc_can_answer || npc_answered))"
+      ],
+      "hash": "72030d08650bc1ff0c2642a75e3175d7a6e87a4e11c3d134858c10e2986f851f",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "running",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "awaiting_reset",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "npc_can_answer",
+            "type": "bool"
+          },
+          {
+            "mode": "value",
+            "name": "npc_answered",
+            "type": "bool"
+          }
+        ],
+        "returns": "NewHandVerdict"
+      }
+    },
+    "judge_pair": {
+      "ensures": [
+        "player <= 8 && npc <= 8 ==> (result matches PairVerdict::Nobody) == (player == npc)",
+        "player <= 8 && npc <= 8 ==> (result matches PairVerdict::Npc) == (player > npc && player - npc <= 4 || player < npc && npc - player >= 5)",
+        "player <= 8 && npc <= 8 ==> (result matches PairVerdict::Player) == (player > npc && player - npc >= 5 || player < npc && npc - player <= 4)",
+        "(result matches PairVerdict::Nobody) == ((player + 9 - npc % 9) % 9 == 0)",
+        "(result matches PairVerdict::Npc) == ((player + 9 - npc % 9) % 9 >= 1 && (player + 9 - npc % 9) % 9 <= 4)"
+      ],
+      "hash": "138ed98830a47463ec1d68dc093135bff6e87421cb5f84a610597f6fd22fc2ce",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "player",
+            "type": "u8"
+          },
+          {
+            "mode": "value",
+            "name": "npc",
+            "type": "u8"
+          }
+        ],
+        "returns": "PairVerdict"
+      }
+    },
+    "npc_has_answered": {
+      "ensures": [
+        "result == (player_empty.len() == npc_empty.len() && player_empty.len() <= 8 && (forall k in 0..8 => k < player_empty.len() && k < npc_empty.len() ==> player_empty[k] || !npc_empty[k]))"
+      ],
+      "hash": "84a0e61710fd9c032f43cf10f7e56a0313927717007b2690bbd106ebbdb1d32d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "ref",
+            "name": "player_empty",
+            "type": "&[bool]"
+          },
+          {
+            "mode": "ref",
+            "name": "npc_empty",
+            "type": "&[bool]"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {},
+  "target_pointer_bits": 64,
+  "type_aliases": {}
+}
