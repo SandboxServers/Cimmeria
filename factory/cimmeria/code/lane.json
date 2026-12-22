@@ -1,7 +1,7 @@
 {
   "enabled": false,
   "label": "factory:build",
-  "forms": ["packet", "bug"],
+  "forms": ["packet", "bug", "chore"],
   "stages": {
     "implementer": { "agent": "rust-implementer", "model": "sonnet", "effort": "high", "maxTurns": 120 },
     "reviewer": { "agent": "change-reviewer", "model": "sonnet", "effort": "medium", "maxTurns": 120 }

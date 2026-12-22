@@ -158,7 +158,6 @@ const STOP_ROWS = [
   ['NOT_OPTED_IN (opt-in label set by a non-approver)', { paged: { '/repos/{repo}/issues/5/events': [{ ...EVENTS[0], actor: { login: 'mallory' } }, EVENTS[1]] } }, false],
   ['FORM_INCOMPLETE', { req: { '/repos/{repo}/issues/5': { ...ISSUE, body: packetBody(['Steps']) } } }, false, 'steps'],
   ['FORM_INCOMPLETE (a complete docs form)', { req: { '/repos/{repo}/issues/5': { ...ISSUE, body: bodyOf(DOCS_FORM) } } }, false, 'not one the code lane takes'],
-  ['FORM_INCOMPLETE (a complete chore form)', { req: { '/repos/{repo}/issues/5': { ...ISSUE, body: bodyOf(CHORE_FORM) } } }, false, 'not one the code lane takes'],
   ['EDITED_AFTER_LABEL', { gql: { repository: { issue: { lastEditedAt: '2026-12-03T00:00:00Z' } } } }, false],
   ['EDITED_AFTER_LABEL (unreadable)', { gql: {} }, false],
   ['EDITED_AFTER_LABEL (gql throws)', { gql: new Error('boom') }, false],
@@ -204,6 +203,38 @@ test('the good path posts one status comment and gives a brief that passes check
   assert.equal(result.brief.branch, 'factory/5-12');
   assert.equal(result.brief.base_sha, BASE);
   assert.doesNotThrow(() => checkBrief(result.brief));
+});
+
+test('a complete chore starts a build, and its brief has kind chore and numbered criteria', async () => {
+  const { result, writes } = await admit({ req: { '/repos/{repo}/issues/5': { ...ISSUE, body: bodyOf(CHORE_FORM) } } });
+  assert.equal(result.state, 'start');
+  assert.equal(writes.length, 1);
+  assert.equal(result.brief.kind, 'chore');
+  assert.deepEqual(result.brief.criteria.map((c) => c.id), ['AC1']);
+  assert.equal(result.brief.criteria[0].text, 'The notes are tidy.');
+  assert.doesNotThrow(() => checkBrief(result.brief));
+});
+
+test('a thin bug, a needs-spec issue and an issue with an open dependency each get one comment and no status', async () => {
+  // A complete packet whose open questions are not settled: the form is complete, but too thin to build.
+  const thin = PACKET.map(([label, value]) => [label, label === 'Open questions' ? 'Should the stop text change?' : value]);
+  const cases = [
+    ['thin', { req: { '/repos/{repo}/issues/5': { ...ISSUE, body: bodyOf(thin) } } }, 'FORM_INCOMPLETE'],
+    ['needs-spec', { req: { '/repos/{repo}/issues/5': { ...ISSUE, labels: [...ISSUE.labels, { name: 'needs-spec' }] } } }, 'ISSUE_NOT_READY'],
+    ['open dependency', {
+      req: {
+        '/repos/{repo}/issues/5': { ...ISSUE, body: packetBody().replace('### Depends on\n\nnone', '### Depends on\n\n#7') },
+        '/repos/{repo}/issues/7': { number: 7, state: 'open' },
+      },
+    }, 'DEPENDENCY_OPEN'],
+  ];
+  for (const [name, patch, code] of cases) {
+    const { result, writes } = await admit(patch);
+    assert.equal(result.code, code, name);
+    assert.equal(result.silent, false, name);
+    assert.equal(writes.length, 1, name);
+    assert.ok(!writes[0].body.body.includes('cimmeria-factory:code'), `${name} has no status marker`);
+  }
 });
 
 for (const [name, patch, silent, text] of STOP_ROWS) {
