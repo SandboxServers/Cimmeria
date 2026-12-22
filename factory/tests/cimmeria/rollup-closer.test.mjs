@@ -64,7 +64,7 @@ async function roll({ parent = 2, author, closer, repo = REPO, fail = {} }) {
 function assertNotCounted({ action, sent, lines }, parent, label) {
   assert.equal(action, 'updated', label);
   assert.deepEqual(sent.map(([method, path]) => `${method} ${path}`), [`POST /issues/${parent}/comments`], label);
-  assert.ok(sent[0][2].body.includes(`Not counted: #${CHILD[parent]} was closed by its own author`), label);
+  assert.ok(sent[0][2].body.includes(`Not counted: #${CHILD[parent]} was closed as completed, but`), label);
   assert.ok(lines[0].includes(`#${CHILD[parent]} unverified`), label);
 }
 

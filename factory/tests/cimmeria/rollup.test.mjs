@@ -268,7 +268,7 @@ test('an unverified child completes neither parent, is not ticked, and is named 
   assert.equal(
     progressText({ kind: 'wave', state: wave, verdict: ship }),
     '1 of 2 packets done (#11); review verdict: ship.\n'
-      + 'Not counted: #12 was closed by its own author, who has no write access, or GitHub does not say who closed it. A maintainer resolves it by reopening it and closing it as completed, removing it from the sub-issues, or closing this wave by hand. Reopening it voids an earlier ship verdict, so the wave then needs a new one.',
+      + 'Not counted: #12 was closed as completed, but its author is not known to have write access and no one else is known to have closed it. A maintainer resolves it by reopening it and closing it as completed (this does not help for an issue in another repo), removing it from the sub-issues, or closing this wave by hand. Reopening it voids an earlier ship verdict, so the wave then needs a new one.',
   );
   assert.ok(progressText({ kind: 'campaign', state: wave }).endsWith('or closing this campaign by hand.'));
 });

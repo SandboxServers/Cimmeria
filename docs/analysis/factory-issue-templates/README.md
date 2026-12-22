@@ -4,10 +4,10 @@
 
 - **Design:** [design.md](design.md).
 - **Research:** [research.md](research.md).
-- **Packets:** [work-packets-it25.md](work-packets-it25.md) (current: IT-25, D-IT21), [work-packets.md](work-packets.md) (dispatch rules, W5-04, wave 2), [work-packets-wave4.md](work-packets-wave4.md) (wave 4 and the close-out), and the merged [work-packets-wave3.md](work-packets-wave3.md) and [work-packets-wave1.md](work-packets-wave1.md). Contract: [contract.md](contract.md).
+- **Packets:** [work-packets-it25.md](work-packets-it25.md) (IT-25, D-IT21), [work-packets.md](work-packets.md) (dispatch rules, W5-04, wave 2), [work-packets-wave4.md](work-packets-wave4.md) (wave 4 and the close-out), and the merged [work-packets-wave3.md](work-packets-wave3.md) and [work-packets-wave1.md](work-packets-wave1.md). Contract: [contract.md](contract.md).
 - **Resume card:** [RESUME.md](RESUME.md).
 
-**Status (2026-12-21):** campaign closed, with one follow-up packet, IT-25, which builds D-IT21. Waves 1 (#2400), 2 (#2412), 3 (#2417) and 4 (#2419) are merged. The campaign review (three passes, ship at pass 3) and its fixes ship in the IT-21 PR, which is the last. IT-14a and IT-14b are BlockedDependency: W5-04 has not merged, `factory/cimmeria/admin.mjs` is not on `origin/main` (checked at 088a6c7d5), so no lab gate exists, and IT-14b needs amending before dispatch (`lab` and `partOf` can come from hidden text, the IT-13b ruling). `factory-rollup.yml` is active on `main` with no job ever run (its two runs, from issue comments at 2026-12-22T02:10Z and 02:19Z, were both skipped); its sub-issue and parent routes have never run live; `FACTORY_ROLLUP` is unset, so its first run is a dry run. Live repo variables: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1` (D-FW49), so each merge acts live. Still open: IT-25, IT-14a, IT-14b, FU-1, FU-3, IT-U1, IT-U2, IT-U4, IT-U5, IT-U6, IT-U7 and IT-U8 (UAT in [unified-uat.md](../../guides/unified-uat.md#event-factory-live-run-owed)); owner UAT U1-U3 owed.
+**Status (2026-12-21):** campaign closed. A follow-up packet, IT-25, built D-IT21 in its own PR. Waves 1 (#2400), 2 (#2412), 3 (#2417) and 4 (#2419) are merged. The campaign review (three passes, ship at pass 3) and its fixes ship in the IT-21 PR, which is the last. IT-14a and IT-14b are BlockedDependency: W5-04 has not merged, `factory/cimmeria/admin.mjs` is not on `origin/main` (checked at 088a6c7d5), so no lab gate exists, and IT-14b needs amending before dispatch (`lab` and `partOf` can come from hidden text, the IT-13b ruling). `factory-rollup.yml` is active on `main` with no job ever run (its two runs, from issue comments at 2026-12-22T02:10Z and 02:19Z, were both skipped); its sub-issue and parent routes have never run live; `FACTORY_ROLLUP` is unset, so its first run is a dry run. Live repo variables: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1` (D-FW49), so each merge acts live. Still open: IT-14a, IT-14b, FU-1, FU-3, IT-U1, IT-U2, IT-U4, IT-U5, IT-U6, IT-U7 and IT-U8 (UAT in [unified-uat.md](../../guides/unified-uat.md#event-factory-live-run-owed)); owner UAT U1-U3 owed.
 
 ## Findings
 
@@ -109,4 +109,4 @@ Waves 1 (#2400), 2 (#2412), 3 (#2417) and 4 (#2419) each merged as one integrati
 | IT-19b doc-update map + contributor docs | 4 | ~20k | - | Done |
 | IT-20 skill + ops | 4 | ~30k | - | Done |
 | IT-21 close-out | own PR | ~25k | W4, the campaign review loop | Done |
-| IT-25 a self-closed child is not done (D-IT21) | own PR | ~30k | - | Ready |
+| IT-25 a self-closed child is not done (D-IT21) | own PR | ~30k | - | Done |

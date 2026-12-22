@@ -200,7 +200,7 @@ export function progressText({ kind, state, verdict } = {}) {
   }
   for (const number of state.unverified) {
     const again = campaign ? '' : ' Reopening it voids an earlier ship verdict, so the wave then needs a new one.';
-    lines.push(`Not counted: #${number} was closed by its own author, who has no write access, or GitHub does not say who closed it. A maintainer resolves it by reopening it and closing it as completed, removing it from the sub-issues, or closing this ${campaign ? 'campaign' : 'wave'} by hand.${again}`);
+    lines.push(`Not counted: #${number} was closed as completed, but its author is not known to have write access and no one else is known to have closed it. A maintainer resolves it by reopening it and closing it as completed (this does not help for an issue in another repo), removing it from the sub-issues, or closing this ${campaign ? 'campaign' : 'wave'} by hand.${again}`);
   }
   return lines.join('\n');
 }
