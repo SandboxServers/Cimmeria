@@ -26,6 +26,7 @@
 #![warn(unreachable_pub)]
 
 pub mod cell;
+mod proofc_prelude;
 
 // Lower crates, at the crate-root paths the moved code names them by.
 pub(crate) use cimmeria_wire::{firehose, mercury};

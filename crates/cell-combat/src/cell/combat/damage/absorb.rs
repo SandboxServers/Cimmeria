@@ -23,6 +23,7 @@
 //!   `HealthDamage`, before the script writes the pools (the scripts write
 //!   Focus and Health directly, so they never pass the pipeline).
 
+use super::absorb_kernel;
 use cimmeria_entity::abilities::{EffectDef, DT_ENERGY, DT_HAZMAT, DT_PHYSICAL, DT_PSIONIC};
 use cimmeria_entity::stats::{
     StatList, ABSORB_ENERGY, ABSORB_ENERGY_ENERGY, ABSORB_ENERGY_ITEM, ABSORB_HAZMAT,
@@ -55,24 +56,27 @@ pub(crate) fn drain_absorption_pools(
     damage_type: i8,
     incoming: i32,
 ) -> (i32, i32) {
-    let mut remaining = incoming.max(0);
-    let mut absorbed_total = 0;
-    for &pool_id in absorb_pools(damage_type) {
-        if remaining == 0 {
-            break;
+    let pools = absorb_pools(damage_type);
+    let drainable = |pool_id: i32| -> i32 {
+        defender.get(pool_id).map_or(0, |pool| {
+            let floor = pool.min.max(0);
+            pool.cur.saturating_sub(floor).max(0)
+        })
+    };
+    let p0 = pools.first().copied().map_or(0, drainable);
+    let p1 = pools.get(1).copied().map_or(0, drainable);
+    let p2 = pools.get(2).copied().map_or(0, drainable);
+
+    let (remaining, absorbed_total, d0, d1, d2) =
+        absorb_kernel::drain_three_pools(incoming, p0, p1, p2);
+    for (idx, drain) in [d0, d1, d2].into_iter().enumerate() {
+        if drain > 0 {
+            if let Some(&pool_id) = pools.get(idx) {
+                if let Some(pool) = defender.get_mut(pool_id) {
+                    pool.change(-drain);
+                }
+            }
         }
-        let Some(pool) = defender.get_mut(pool_id) else {
-            continue;
-        };
-        let available = pool.cur.max(0);
-        if available == 0 {
-            continue;
-        }
-        let drain = remaining.min(available);
-        // `change(-drain)` returns the actual delta (clamped by stat min/max)
-        let actual = pool.change(-drain).unsigned_abs() as i32;
-        absorbed_total += actual;
-        remaining -= actual;
     }
     (remaining, absorbed_total)
 }
@@ -200,5 +204,31 @@ mod tests {
         assert_eq!(absorb_damage_nvps(&mut stats, &mut e, DT_ENERGY), 0);
         assert_eq!(e.param_i32("FocusDamage"), 150);
         assert_eq!(stats.get(ABSORB_PHYSICAL).unwrap().cur, 500);
+    }
+
+    #[test]
+    fn drain_three_pools_conserves_damage_at_i32_max() {
+        let mut stats = StatList::new();
+        stats
+            .get_mut(ABSORB_PHYSICAL)
+            .unwrap()
+            .update(0, 1_000_000_000, i32::MAX);
+        stats
+            .get_mut(ABSORB_PHYSICAL_ENERGY)
+            .unwrap()
+            .update(0, 1_000_000_000, i32::MAX);
+        stats
+            .get_mut(ABSORB_PHYSICAL_ITEM)
+            .unwrap()
+            .update(0, 500_000_000, i32::MAX);
+        let (left, absorbed) = drain_absorption_pools(&mut stats, DT_PHYSICAL, i32::MAX);
+        assert_eq!(left, 0);
+        assert_eq!(absorbed, i32::MAX);
+        assert_eq!(stats.get(ABSORB_PHYSICAL).unwrap().cur, 0);
+        assert_eq!(stats.get(ABSORB_PHYSICAL_ENERGY).unwrap().cur, 0);
+        assert_eq!(
+            stats.get(ABSORB_PHYSICAL_ITEM).unwrap().cur,
+            500_000_000 - (i32::MAX - 2_000_000_000)
+        );
     }
 }
