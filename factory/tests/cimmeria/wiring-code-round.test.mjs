@@ -208,6 +208,16 @@ test('push, code and review download the earlier round only when there is one', 
   assert.match(stepText(review, '- name: run the reviewer'), /code-run\.mjs" --role reviewer [^\n]*"\$\{extra\[@\]\}"/);
 });
 
+test('the outcome job downloads the round\'s code and review artifacts and gives their folders to finish', () => {
+  const outcome = jobBlock('outcome');
+  const download = stepText(outcome, '- name: download the round\'s artifacts');
+  assert.match(download, /pattern: '\*-r\$\{\{ inputs\.round \}\}'/);
+  const finish = stepText(outcome, 'outcome.mjs finish');
+  assert.match(finish, /--code-dir "\$ART\/code-r\$ROUND"/);
+  assert.match(finish, /--review-dir "\$ART\/review-r\$ROUND"/);
+  assert.match(reviewText, /name: review-r\$\{\{ inputs\.round \}\}/);
+});
+
 test('the round calls the review workflow with its three inputs, the model token and a read-only token', () => {
   assert.equal(jobBlock('review', lines).trimEnd(), [
     '  review:',
