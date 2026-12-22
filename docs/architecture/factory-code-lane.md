@@ -20,7 +20,7 @@ It is **off**, and **nothing described here has run on GitHub**. The code is tes
    - "stopped", with one of the reasons below
 5. **Review the pull request.** Each round also posts a "Factory build, round N" comment on it. The pull request description lists what changed, the checks the coder ran, what is not done, decisions needed and sensitive files, and says "Refs" instead of "Closes" when criteria remain. The round comment gives the review verdict, the findings and the CI result. A person queues the pull request.
 
-**To continue a pull request,** comment on the issue with what you want changed (only approvers' comments are read), then remove and add `factory:build`. The next run starts from the open factory pull request, brings in the current `main`, and reads approvers' comments since the last build (at most the newest 30, 4,000 characters each). If there is no open pull request, it picks up the newest factory branch that never got one. A pull request a person closed stays closed.
+**To continue a pull request,** comment on the issue with what you want changed (only approvers' comments are read), then remove and add `factory:build`. The next run starts from the open factory pull request and brings in the current `main`. Every build, the first one too, reads all approvers' comments on the issue and on its open factory pull request (at most the newest 30, 4,000 characters each). If there is no open pull request, it picks up the newest factory branch that never got one. A pull request a person closed stays closed.
 
 **To stop a build,** see [Turning it off](#turning-it-off). Removing the label does not stop a run that has started.
 

@@ -294,7 +294,7 @@ test('the review probe makes one reviewer run and passes on a blocking finding o
   try {
     execFileSync('git', ['init', '-q'], { cwd: dir, stdio: 'ignore' });
     const answer = {
-      verdict: 'changes', summary_markdown: 'Zero is accepted.', contract: [{ criterion: 'refuses zero', met: false, evidence: 'line 1' }],
+      verdict: 'changes', summary_markdown: 'Zero is accepted.', contract: [{ id: 'AC1', status: 'not_met', evidence: 'line 1' }],
       comments: [{ severity: 'blocking', path: fixture.expect_path, line: 1, body: 'Zero must be refused.' }],
     };
     const { calls, exec } = stubModel(answer);
