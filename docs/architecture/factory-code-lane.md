@@ -1,28 +1,44 @@
 # The factory code lane
 
-> **Type:** Explanation (with reference tables) · **Audience:** contributors who have never seen the factory, approvers, and whoever reviews or operates the lane · **Updated:** 2026-12-21
-> **Companions:** [factory.md](factory.md) (the factory as a whole), [factory/README.md](../../factory/README.md), [factory-issue-forms.md](factory-issue-forms.md), [the R4 ledger](../analysis/factory-r4/README.md), [threat model](../analysis/factory-r4/worknotes/threat-model.md), [UAT and rollback](../analysis/factory-r4/worknotes/uat.md)
+> **Type:** Explanation (with reference tables) · **Audience:** contributors who have never seen the factory, approvers, and whoever reviews or operates the lane · **Updated:** 2026-12-22
+> **Companions:** [factory-plan-lane.md](factory-plan-lane.md) (the plan a build starts from), [factory.md](factory.md) (the factory as a whole), [factory/README.md](../../factory/README.md), [factory-issue-forms.md](factory-issue-forms.md), [the R4 ledger](../analysis/factory-r4/README.md), [threat model](../analysis/factory-r4/worknotes/threat-model.md), [UAT and rollback](../analysis/factory-r4/worknotes/uat.md)
 
 ## What it does
 
-The code lane lets you hand an issue to the factory and get a pull request back. You label the issue, a model writes the change on GitHub Actions, a second model reviews it, CI checks it, and a person reads it and queues it. The factory never merges, queues or approves.
+The code lane lets you hand an issue to the factory and get a pull request back. You approve a [plan](factory-plan-lane.md) by labelling the issue, a model writes the change on GitHub Actions, a second model reviews it, CI checks it, and a person reads it and queues it. The factory never merges, queues or approves.
 
 It is **off**, and **nothing described here has run on GitHub**. The code is tested only offline, with a fake GitHub and no model. Two keys keep it off: `enabled: false` in [lane.json](../../factory/cimmeria/code/lane.json), and the repository variable `FACTORY_CODE`, which must be `on`. It also needs `FACTORY_MODE=triage` and a factory that is not paused. Turning it on is the owner's decision, after the probes in [UAT phase A](../analysis/factory-r4/worknotes/uat.md#phase-a-probes).
 
 ## How to use it
 
-1. **Write the issue with a work form.** Use the **Packet**, **Bug report** or **Chore** form and fill in every required section. The issue text is the specification.
+1. **Write the issue with a work form.** Use the **Packet**, **Bug report** or **Chore** form and fill in every required section. The issue text is the specification. A chore goes the same way as the others; when it changes no behaviour, the coder gives no revert proof and says why in the pull request.
 2. **Opt it in.** An approver (a repository role of admin, maintain or write) adds `factory:opt-in`.
-3. **Start a build.** An approver adds `factory:build`. Don't edit the title or body after that, or the run stops.
-4. **Watch the issue.** A refused build gets a plain comment with the reason, or nothing for a [silent code](#stop-codes). A build that starts gets one status comment, edited in place. Find its run under Actions as `factory build #<issue number>`; the comment gets a run log link only after a round has finished its review and checks. The status comment says one of three things:
+3. **Get a plan.** An approver adds `factory:plan`, and you [read the plan](factory-plan-lane.md#how-to-use-it). Every build needs one.
+4. **Start a build.** An approver adds `factory:build`, which [approves that exact plan](factory-plan-lane.md#what-factorybuild-approves). Don't edit the title or body after that, or the run stops. Don't edit the plan comments before the run has started, or the build is refused; an edit after that changes nothing, because the build already holds the plan.
+5. **Watch the issue.** A refused build gets a plain comment with the reason, or nothing for a [silent code](#stop-codes). A build that starts gets one status comment, edited in place. Find its run under Actions as `factory build #<issue number>`; the comment gets a run log link only after a round has finished its review and checks. The status comment says one of three things:
    - "writing the change (round N of 3)"
    - "the pull request is ready for a person to review"
    - "stopped", with one of the reasons below
-5. **Review the pull request.** Each round also posts a "Factory build, round N" comment on it. The pull request description lists what changed, how each acceptance criterion is met, what was shown to fail without the fix, the docs checked, the checks the coder ran, what is not done, decisions needed and sensitive files. It always says "Refs", never "Closes", so close the issue by hand after the merge. The round comment gives the review verdict, a table with one row for each acceptance criterion, the findings and the CI result. A build is not ready while a criterion is not met or has no answer. When it is ready, the comment lists the criteria a person must still check before merging. A person queues the pull request.
+6. **Review the pull request.** Each round also posts a "Factory build, round N" comment on it. The pull request description links the plan and lists what changed, how each acceptance criterion is met, what was shown to fail without the fix, the docs checked, the checks the coder ran, what is not done, decisions needed and sensitive files. The round comment gives the review verdict, a table with one row for each acceptance criterion, the findings, the CI result and the hashes of the plan and patch. A person queues the pull request.
+7. **Close the issue by hand** after the merge, once you have done the checks the factory could not. The pull request always says "Refs", never "Closes".
 
 **To continue a pull request,** comment on the issue with what you want changed (only approvers' comments are read), then remove and add `factory:build`. The next run starts from the open factory pull request and brings in the current `main`. Every build, the first one too, reads all approvers' comments on the issue and on its open factory pull request (at most the newest 30, 4,000 characters each). If there is no open pull request, it picks up the newest factory branch that never got one. A pull request a person closed stays closed.
 
 **To stop a build,** see [Turning it off](#turning-it-off). Removing the label does not stop a run that has started.
+
+## Numbered criteria
+
+The plan's criteria are numbered `AC1`, `AC2` and so on: yours from the issue first, then any the planning run added. The coder and the reviewer answer each by number. The reviewer marks each one:
+
+| Result | Meaning |
+|---|---|
+| `met` | The evidence shows it. A `met` with no evidence counts as not met. |
+| `not_met` | It is not done. The build is not ready. |
+| `cannot_check` | This run cannot see the check, for example it needs the game client or a lab. It does **not** block the build. The evidence, in the round comment's table, says what a person must do. When the build is ready, that comment also lists each such criterion under "A person must check before merging". |
+
+A criterion with no answer counts as not met.
+
+The coder returns a result with these fields: `status`, `title`, `body_markdown`, `tests_run`, `criteria` (for each number, the test or file that shows it), `revert_proof` (checks seen to fail with the fix taken out), `docs_checked`, `remaining_criteria`, `open_decisions`, `facts` and `blocked_reason`. The [schema](../../factory/cimmeria/code/schemas/result.json) is the list.
 
 ## How a run works
 
@@ -54,6 +70,7 @@ Jobs pass data as artifacts of the same run. [factory-code.yml](../../.github/wo
 
 Details worth knowing:
 
+- **The plan comes from the bot's comments.** `admit` reads the research, criteria and plan back, refuses a build whose plan is missing, changed, old or too big, and puts them in the brief with their hashes. While the first round runs, the status comment says "Building plan" with the plan's short hash and a link to the plan; later updates replace that text, so look in the pull request or a round comment after that.
 - **Admission is one shared queue** (`factory-code-admit`, nothing cancelled), so two labels can't both pass the "is anything else running?" check. One gap remains: a live build whose issue was closed, or lost its label, is not counted.
 - **The model never works in the runner's checkout.** `code` and `review` copy it to a work folder and lock the unprivileged user into that copy; `code` then collects the change as that user. This has not been tried on a hosted runner, including whether the disk holds the copy.
 - **The push job rebuilds the change** from the patch, gates it, and creates it through the GitHub API. It never forces and never targets `main`.
@@ -127,6 +144,7 @@ These come from [lane.json](../../factory/cimmeria/code/lane.json), so changing 
 | Implementer | `rust-implementer`, Sonnet, high effort, 120 turns |
 | Reviewer | `change-reviewer`, Sonnet, medium effort, 120 turns |
 | Accepted forms | `packet`, `bug`, `chore` |
+| Oldest plan a first build takes | 14 days |
 
 The workflows also cap each job: 120 minutes for the coder, 60 for the reviewer and 75 for the CI wait job. Only the first attempt of a run does anything, so "Re-run jobs" never rebuilds.
 
