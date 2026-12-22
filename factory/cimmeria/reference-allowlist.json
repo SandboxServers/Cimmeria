@@ -30,6 +30,12 @@
     "why": "test names and asserts on client() own origin and token refusal; calls the real client under test"
   },
   {
+    "path": "factory/tests/cimmeria/outage.test.mjs",
+    "pattern": "client(",
+    "count": 1,
+    "why": "builds the real client under test with a stubbed fetch"
+  },
+  {
     "path": "factory/tests/cimmeria/review-probes.test.mjs",
     "pattern": "client(",
     "count": 1,
@@ -88,11 +94,5 @@
     "pattern": "client(",
     "count": 1,
     "why": "the notice CLI's env-token client, outside the guarded client, as command-client.mjs does"
-  },
-  {
-    "path": "factory/tests/cimmeria/outage.test.mjs",
-    "pattern": "client(",
-    "count": 1,
-    "why": "builds the real client under test with a stubbed fetch"
   }
 ]

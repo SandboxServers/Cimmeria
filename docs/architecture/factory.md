@@ -279,7 +279,7 @@ The claim is a bot comment that marks one run of one agent on one issue generati
 
 What this does not cover:
 
-- An outage longer than about 6 minutes in `effects` leaves only the red run.
+- An outage longer than about 6 minutes in `effects` leaves only the red run. When only writes fail the limit is about 3 minutes, because writes are not retried and the only waiting is the note's own.
 - A 5xx in checkout, the App token step or the artifact download in `effects` happens before `apply` starts.
 - A red inference job never starts `effects`.
 - A claim `POST` that returns 5xx but landed leaves a claim with no run behind it.
@@ -325,7 +325,7 @@ These rules hold in every flow:
 | Paused publication | 0 writes |
 | Exhausted budget, rate-limited run | 0 model calls |
 
-The approval state is read at the start of the operation and again before the completing PATCH (D-FR32), and the pause variable is read before every write. Physical metering counts one request per page: 100 items per page, at most 50 pages, and an incomplete history is refused (D-FR34).
+The approval state is read at the start of the operation and again before the completing PATCH (D-FR32), and the pause variable is read before every write. Physical metering counts one request per page: 100 items per page, at most 50 pages, and an incomplete history is refused (D-FR34). A read that the client retries (D-FW67) is still counted once, so during an outage the notice counts calls, not HTTP attempts.
 
 A rate-limit response (403 or 429 naming the rate limit) during `run` stops the run with `deferred: API budget exhausted` before the model. The stop prints no `rejected` line and adds no code: the rejection codes stay at 22.
 
