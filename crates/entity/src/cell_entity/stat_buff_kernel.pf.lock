@@ -1,0 +1,218 @@
+{
+  "enums": {},
+  "functions": {
+    "refit_baseline": {
+      "ensures": [
+        "result.min <= result.cur && result.cur <= result.max",
+        "result.cur == cur",
+        "result.min <= base_min",
+        "result.max >= base_max",
+        "base_min <= cur && cur <= base_max ==> result.min == base_min && result.max == base_max"
+      ],
+      "hash": "b7e78d3329792c2d2cbeadc6aa8d0abc41546d2b92c34679e2280e34864ecd70",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "base_min",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "base_max",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "cur",
+            "type": "i32"
+          }
+        ],
+        "returns": "WidenedBounds"
+      }
+    },
+    "restore_baseline": {
+      "ensures": [
+        "result.min <= result.cur && result.cur <= result.max",
+        "result.min == base_min",
+        "base_max >= base_min ==> result.max == base_max",
+        "base_max < base_min ==> result.max == base_min"
+      ],
+      "hash": "be31cbe3df3289d839ca83adac965b980f76033c31d7dea9f567ce6bfcd0c7c4",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "base_min",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "base_max",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "cur",
+            "type": "i32"
+          }
+        ],
+        "returns": "WidenedBounds"
+      }
+    },
+    "saturating_shift_deltas": {
+      "ensures": [
+        "new_min == old_min ==> result.0 == 0",
+        "new_cur == old_cur ==> result.1 == 0",
+        "new_max == old_max ==> result.2 == 0"
+      ],
+      "hash": "58e847722d5feb57e668782bd807177a681c4010fa2292bf6b1f72647bae73d8",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "old_min",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "old_cur",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "old_max",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "new_min",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "new_cur",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "new_max",
+            "type": "i32"
+          }
+        ],
+        "returns": "(i32, i32, i32)"
+      }
+    },
+    "shift_widening": {
+      "ensures": [
+        "result.0.min <= result.0.cur && result.0.cur <= result.0.max",
+        "delta >= 0 ==> result.0.cur >= cur",
+        "delta <= 0 ==> result.0.cur <= cur",
+        "result.0.min <= min",
+        "result.0.max >= max"
+      ],
+      "hash": "dae1b1f1b928ba2ebdbe234da910851096238473ab3e535a513c54c483e947a1",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "min",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "cur",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "max",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "delta",
+            "type": "i32"
+          }
+        ],
+        "returns": "(WidenedBounds, i32, i32, i32)"
+      }
+    },
+    "unshift_bounds": {
+      "ensures": [
+        "result.min <= result.cur && result.cur <= result.max"
+      ],
+      "hash": "9db4b2ebc2683ef46bbe54b3790e978951859ab066da4e3c5368da9caea50424",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "min",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "cur",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "max",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "shift_min",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "shift_cur",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "shift_max",
+            "type": "i32"
+          }
+        ],
+        "returns": "WidenedBounds"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "WidenedBounds": {
+      "fields": [
+        {
+          "name": "min",
+          "type": "i32"
+        },
+        {
+          "name": "cur",
+          "type": "i32"
+        },
+        {
+          "name": "max",
+          "type": "i32"
+        }
+      ],
+      "hash": "0342480478d81312ad238fa2d1f958dd500ccd4023d366ffe3960ae60183e4d7",
+      "invariant": "min <= cur && cur <= max"
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}
