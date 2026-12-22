@@ -7,6 +7,7 @@
 
 use std::fmt;
 
+use cimmeria_entity::arg_reader_kernel::{field_span, read_list, ListRead};
 use cimmeria_entity::organization::TextReject;
 
 /// Why an organization method's arguments did not decode.
@@ -91,16 +92,16 @@ impl<'a> ArgReader<'a> {
     }
 
     fn take<const N: usize>(&mut self, field: &'static str) -> Result<[u8; N], OrgDecodeError> {
-        if self.remaining() < N {
+        let Some(span) = field_span(self.buf.len(), self.off, N) else {
             return Err(OrgDecodeError::Truncated {
                 field,
                 need: N,
                 have: self.remaining(),
             });
-        }
+        };
         let mut out = [0u8; N];
-        out.copy_from_slice(&self.buf[self.off..self.off + N]);
-        self.off += N;
+        out.copy_from_slice(&self.buf[span.start..span.end]);
+        self.off = span.end;
         Ok(out)
     }
 
@@ -125,24 +126,32 @@ impl<'a> ArgReader<'a> {
 
     /// `WSTRING`: a `u32` UTF-16 unit count, then the units.
     pub(crate) fn wstring(&mut self, field: &'static str) -> Result<String, OrgDecodeError> {
-        let count = u32::from_le_bytes(self.take(field)?) as usize;
-        // Bound the declared length by what is actually left before
-        // allocating: a forged count must not size the buffer.
-        let need = count.saturating_mul(2);
-        if need > self.remaining() {
-            return Err(OrgDecodeError::Truncated {
-                field,
-                need,
-                have: self.remaining(),
-            });
-        }
-        let units: Vec<u16> = self.buf[self.off..self.off + need]
+        // The declared length is bounded by what is actually left before
+        // anything is allocated: a forged count must not size the buffer.
+        let list = match read_list(self.buf, self.off, 2, 0) {
+            ListRead::Fits(list) => list,
+            ListRead::NoCount => {
+                return Err(OrgDecodeError::Truncated {
+                    field,
+                    need: 4,
+                    have: self.remaining(),
+                })
+            }
+            ListRead::TooLong(count) => {
+                return Err(OrgDecodeError::Truncated {
+                    field,
+                    need: (count as usize).saturating_mul(2),
+                    have: self.remaining() - 4,
+                })
+            }
+        };
+        let units: Vec<u16> = self.buf[list.start..list.end]
             .as_chunks::<2>()
             .0
             .iter()
             .map(|&p| u16::from_le_bytes(p))
             .collect();
-        self.off += need;
+        self.off = list.end;
         String::from_utf16(&units).map_err(|_| OrgDecodeError::LoneSurrogate { field })
     }
 

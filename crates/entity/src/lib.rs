@@ -15,6 +15,9 @@ pub mod ammo_feature;
 pub mod ammo_infinite;
 pub mod ammo_telemetry;
 pub mod ammo_type;
+pub mod arg_reader_kernel;
+#[cfg(test)]
+mod arg_reader_kernel_tests;
 pub mod base_entity;
 pub mod cell_entity;
 pub mod crafting;

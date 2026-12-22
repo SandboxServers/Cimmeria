@@ -7,6 +7,8 @@
 
 mod decode;
 mod reader;
+#[cfg(test)]
+mod reader_kernel_tests;
 
 pub use decode::{decode_on_organization_creation, decode_org_cell_method, OrgCellCall};
 pub(crate) use reader::ArgReader;
