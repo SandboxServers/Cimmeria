@@ -219,16 +219,18 @@ test('the reviewer gets the approver comment, the coder notes and the last round
     prior: { pr: null, head_sha: SHA },
     comments: [{ author: 'example-approver', created_at: '2026-12-01T00:00:00Z', body: 'Keep it small.' }],
   });
-  const result = { ...RESULT, open_decisions: ['Which label?'], facts: ['The status is cached.'] };
+  const result = { ...RESULT, open_decisions: ['Which label?'], facts: ['The status is cached.'], blocked_reason: 'No schema.' };
   const feedback = {
     review: { summary_markdown: 'Fix it.', comments: [{ path: 'a.rs', line: 3, severity: 'blocking', body: 'Wrong order.' }] },
-    criteria: [],
+    criteria: [{ id: 'AC2', text: 'The line has a test.', status: 'missing', evidence: 'no answer' }],
   };
   const rev = reviewerPrompt({ brief, patch: 'diff', result, rules: RULES, nonce: NONCE, feedback });
   assert.match(blockText(rev, NONCE, 'comments'), /Keep it small\./);
   assert.equal(blockText(rev, NONCE, 'coder-decisions'), 'Which label?');
   assert.equal(blockText(rev, NONCE, 'coder-facts'), 'The status is cached.');
   assert.equal(blockText(rev, NONCE, 'last-round-findings'), 'a.rs:3 Wrong order.');
+  assert.equal(blockText(rev, NONCE, 'last-round-criteria'), 'AC2 [missing] The line has a test.\nReviewer: no answer');
+  assert.equal(blockText(rev, NONCE, 'coder-blocked'), 'No schema.');
   assert.match(rev, /This is a fix round\. Check that each item of the last round is really fixed/);
 
   const first = reviewerPrompt({ brief, patch: 'diff', result: { ...RESULT, facts: [] }, rules: RULES, nonce: NONCE });
