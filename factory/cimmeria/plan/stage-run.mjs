@@ -3,7 +3,7 @@
 // model's answer and run.json. It writes no GitHub output and posts nothing; a later step does that. The prompt and the
 // transcript never reach a file or the log, nor does a denial's text.
 import { randomBytes } from 'node:crypto';
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
@@ -188,6 +188,13 @@ function readRun(folder) {
   }
 }
 
+/** writeStop: to/stop.json holding only the code, so the artifact upload always has a file. */
+const writeStop = (to, code) => {
+  if (existsSync(to)) return;
+  mkdirSync(to, { recursive: true });
+  writeFileSync(join(to, 'stop.json'), `${JSON.stringify({ code })}\n`, { flag: 'wx' });
+};
+
 /**
  * exportStage: copies a stage's run to `to` through exportHandoff, with its answer only when the run is done. Returns the
  * state and code the workflow reads: a run that stopped keeps its own code, or MODEL_FAILED when that code is unknown.
@@ -200,7 +207,9 @@ export function exportStage({ stage, from, to }) {
   const handoff = exportHandoff({ from, to, names, maxBytes: LANE.caps.patchBytes });
   if (!handoff.ok) {
     console.error(handoff.detail);
-    return { state: 'stop', code: handoff.code };
+    const code = handoff.detail === 'run.json: missing' ? 'MODEL_FAILED' : handoff.code;
+    writeStop(to, code);
+    return { state: 'stop', code };
   }
   if (run === null) return { state: 'stop', code: 'MODEL_FAILED' };
   if (typeof run.code === 'string' && run.code !== '') {

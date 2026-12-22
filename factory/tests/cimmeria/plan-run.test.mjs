@@ -3,7 +3,7 @@
 // `claude` starts and no GitHub call is made.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, existsSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, existsSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { checkEnvelope } from '../../cimmeria/envelope.mjs';
@@ -164,7 +164,18 @@ test('a made-up token shape in the model file is refused by export, and nothing 
     const to = join(dir, 'to');
     const got = exportStage({ stage: 'research', from, to });
     assert.deepEqual(got, { state: 'stop', code: 'BAD_HANDOFF' });
-    assert.equal(existsSync(to), false, 'the handoff folder is not written');
+    assert.deepEqual(readdirSync(to), ['stop.json'], 'only the stop file is written');
+  });
+});
+
+test('an export with no run.json gives MODEL_FAILED and a stop file', () => {
+  withScratch(({ dir }) => {
+    const from = join(dir, 'from');
+    mkdirSync(from, { recursive: true });
+    const to = join(dir, 'to');
+    const got = exportStage({ stage: 'research', from, to });
+    assert.deepEqual(got, { state: 'stop', code: 'MODEL_FAILED' });
+    assert.equal(readJson(join(to, 'stop.json')).code, 'MODEL_FAILED');
   });
 });
 
