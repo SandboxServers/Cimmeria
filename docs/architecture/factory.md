@@ -1,6 +1,6 @@
 # Node factory: architecture
 
-> **Type:** Explanation · **Audience:** engineers and agent operators who run, change or review the factory · **Updated:** 2026-12-20
+> **Type:** Explanation · **Audience:** engineers and agent operators who run, change or review the factory · **Updated:** 2026-12-21
 
 ## What it is
 
@@ -61,6 +61,9 @@ The Cimmeria-owned modules in `factory/cimmeria/`:
 | `status-preview.mjs` | The run-summary preview of the status comment: reads one run's `out/` or the admission event, writes only the job summary and the log, never fails its job (SC-02, D-SC6, D-SC8) |
 | `sections.mjs`, `form-check.mjs`, `issue-forms.json` | The issue-form section parser, validator and field map; admission refuses an incomplete strict form |
 | `notice.mjs`, `notice-run.mjs` | The needs-info comment (text, marker, upsert plan) and the `notice` job's runner, which writes through its own allowlist (`guardGh`), not through `guard.mjs` |
+| `next-steps.mjs` | The next-step text of the triage comment and the stop notice in `shadow` and `triage`, which offers no agent or label those modes refuse (D-FW66) |
+| `outage.mjs` | What counts as a GitHub outage, and the bounded retry of reads (D-FW67) |
+| `stop-note.mjs` | The note on the run's claim comment after a failed publication (D-FW68) |
 | `fake-github.mjs` | The fake GitHub transport for the offline suite (request counts, rate limits, an unreadable pause) |
 | `reference-allowlist.json` | The allowlist that the reference scan reads |
 
@@ -268,6 +271,23 @@ The claim is a bot comment that marks one run of one agent on one issue generati
 
 **What the pause, a rate limit or an approval stop writes.** Those stops record `deferred:` through the existing `stop()` and write nothing more. The claim they leave stays `claimed` until the TTL. A redelivery inside the TTL is `DUPLICATE_EVENT`; after the TTL it is a recovery that wakes once. A re-applied opt-in label wakes at once, because it is a new generation.
 
+**GitHub outages (D-FW67, D-FW68).** An outage here is a 500, 502, 503 or 504, or a dropped connection.
+
+- A `GET` or `HEAD` that meets one is retried after 2, 8, 20, 40 and 60 s, with at most 180 s of waiting per process. A 403 or 429 rate limit is not retried.
+- The GitHub client never re-sends a write, because a write that got a 5xx may have landed. A failed publication write is re-planned once from live state, so only what is still missing goes out.
+- If publishing still fails in `triage`, the run's own claim comment says so and asks you to remove the opt-in label and add it again. Only the text changes: the claim keeps its state and lease, and re-applying the label retries at once. The note is tried at once, then again after 60 and 120 s if GitHub is still down. It also appears for an unexpected error, but not for a policy refusal or when the claim is no longer live.
+
+What this does not cover:
+
+- An outage longer than about 6 minutes in `effects` leaves only the red run.
+- A 5xx in checkout, the App token step or the artifact download in `effects` happens before `apply` starts.
+- A red inference job never starts `effects`.
+- A claim `POST` that returns 5xx but landed leaves a claim with no run behind it.
+- A run that an outage defers before the model writes no note.
+- An outage on the approver permission lookup is reported as `UNAUTHORIZED_APPROVAL`, a policy refusal, so it leaves no note. This comes from reading `policy.mjs`, not from a test.
+
+The retry and the note are covered by offline tests only and have never been seen live.
+
 ### Stopped work
 
 These are pure functions and their fields, written once here. Nothing in R1 runs a retry, a hold or a recovery (E-R3-9); `finalize` writes the stop report to `run.json` and the `success` step output, and nothing else reads it. The status preview (§ The status preview) renders the same stop report, read-only, into the run summary.
@@ -313,7 +333,7 @@ A run that cannot read the pause before the model fails closed: the stop is `def
 
 ## Trusted origin
 
-Only `https://api.github.com` is a trusted origin by default (C11). The factory sends no token to any other host, has no token fallback and follows no redirects. Uploads are off. `origin.mjs`, called from the GitHub client (`lib/github.mjs`, local change L6), enforces this on every request; `guard.mjs` guards writes, not origins.
+Only `https://api.github.com` is a trusted origin by default (C11). The factory sends no token to any other host, has no token fallback and follows no redirects. Uploads are off. `origin.mjs`, called from the GitHub client (`lib/github.mjs`, local change L6), enforces this on every request; `guard.mjs` guards writes, not origins. Local change L18 in the same client adds the read retry (see GitHub outages under [Execution claim and publication](#execution-claim-and-publication)).
 
 ## Rejection codes
 
@@ -412,7 +432,7 @@ Wave 4 builds stage R3 and ships it dark. Merging it wrote nothing. The [R3 UAT]
 Each gap has its entry condition or decision in brackets. None of them is live. The one list of entry conditions is the [activation matrix](../analysis/factory-replacement/worknotes/activation-matrix.md), and its [§ Re-asks](../analysis/factory-replacement/worknotes/activation-matrix.md#re-asks) lists the questions still open.
 
 - In the code, an unset or unknown `FACTORY_MODE` still means `off`. In the workflows a set value that is not a mode is a visible stop: a mis-cased mode reaches the start-up check in `admission`, and any other value starts the `config` job (D-FW25). Both are static-tested only and have never run live. The gates read `OFF` and `Pilot` as `off` and `pilot`.
-- No workflow runs the finalize stop report, the status block, a hold or a retry (E-R3-3, E-R3-9, [astra-review-5.md](../analysis/factory-replacement/worknotes/astra-review-5.md#entry-conditions)).
+- No workflow runs the finalize stop report, the status block, a hold or a retry (E-R3-3, E-R3-9, [astra-review-5.md](../analysis/factory-replacement/worknotes/astra-review-5.md#entry-conditions)). The GitHub client's own read retry is separate (D-FW67).
 - The completing write has no fencing, and there is no "dispatch uncertain" claim state (E-R3-2, [astra-review-3.md](../analysis/factory-replacement/worknotes/astra-review-3.md#live-activation-gates)).
 - The Claude failure signatures are provisional (E-R2-7).
 - `/factory` verbs other than `pause` and `resume` wait for R4 (D-FW58).
