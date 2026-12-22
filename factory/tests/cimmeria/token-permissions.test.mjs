@@ -53,6 +53,10 @@ function permissionProblems(file, text) {
   const allowed = new Set(ALLOWED);
   if (basename(file) === 'factory-command.yml') allowed.add('permission-actions-variables: write');
   if (basename(file) === 'factory-code-probe.yml') allowed.add('permission-contents: write');
+  if (basename(file) === 'factory-code-round.yml') {
+    allowed.add('permission-contents: write');
+    allowed.add('permission-pull-requests: write');
+  }
   const problems = [];
   for (const perms of tokenSteps(text)) {
     if (perms.length === 0) {
@@ -104,6 +108,14 @@ test('a token step with no permission line is refused', () => {
   assert.deepEqual(permissionProblems('synthetic.yml', tokenStep()), [
     'synthetic.yml: an App token step names no permission (it would get every installation permission)',
   ]);
+});
+
+test('the code round workflow may ask for contents write and pull-requests write, each once', () => {
+  const text = tokenStep('permission-contents: write', 'permission-pull-requests: write');
+  assert.deepEqual(permissionProblems('factory-code-round.yml', text), []);
+  assert.equal(permissionProblems('factory-effects.yml', text).length, 2);
+  assert.equal(text.split('permission-contents: write').length - 1, 1);
+  assert.equal(text.split('permission-pull-requests: write').length - 1, 1);
 });
 
 test('permission-actions-variables write is refused in factory-effects.yml and allowed in factory-command.yml', () => {
