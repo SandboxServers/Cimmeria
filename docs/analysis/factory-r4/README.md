@@ -1,8 +1,8 @@
 # factory-r4: the factory writes code and opens pull requests
 
-> **Type:** Reference · **Audience:** The owner, the orchestrator, packet-coders and reviewers · **Updated:** 2026-12-21
+> **Type:** Reference · **Audience:** The owner, the orchestrator, packet-coders and reviewers · **Updated:** 2026-12-22
 > **Companions:** [packets: contract and wave 1](work-packets.md), [wave 2](work-packets-w2.md), [wave 3 and the live wave](work-packets-w3.md), [wave 5](work-packets-w5.md), [wave 6 and the stage contract](work-packets-w6.md), [wave 7](work-packets-w7.md), [wave 8](work-packets-w8.md), [wave 9](work-packets-w9.md), [owner steps](worknotes/owner-steps.md), [threat model](worknotes/threat-model.md), [UAT and rollback](worknotes/uat.md), [resume card](RESUME.md)
-> **Status:** waves 1 to 3 are built and switched off, and nothing has run. On 2026-12-21 the owner approved going live, but only after the stages are built: research, criteria and plan, each posted on the issue, and a person who approves the plan. Waves 5 to 8 build that. Waves 5 to 8 are built and switched off. Wave 9 is the live wave. Its first probe failed on 2026-12-22 in the coder's lockdown, before any model ran ([results](worknotes/r4-20-probes.md)); R4-50 is the fix. The number 4 is not used.
+> **Status:** waves 1 to 3 are built and switched off, and nothing has run. On 2026-12-21 the owner approved going live, but only after the stages are built: research, criteria and plan, each posted on the issue, and a person who approves the plan. Waves 5 to 8 build that. Waves 5 to 8 are built and switched off. Wave 9 is the live wave. Its first probe failed on 2026-12-22 in the coder's lockdown, before any model ran; R4-50 fixed that. The second run failed in the model step, because the CLI refused the coder's tools ([results](worknotes/r4-20-probes.md)); R4-52 is the fix. The number 4 is not used.
 
 ## Purpose
 
@@ -15,7 +15,7 @@ The owner's decisions of 2026-12-21 are the fixed points:
 - A second GitHub App, used only by the push job.
 - R4 runs on GitHub Actions. The colo controller stays post-v1.
 - "We will be using this for all future Cimmeria development", so the design covers Rust, tests, seeds and live-DB work.
-- `--dangerously-skip-permissions` stays (D-FW27).
+- `--dangerously-skip-permissions` stays (D-FW27). The CLI ignores it while the token scrub is on, so the lane also names the tools it allows (F22, D-R4-28).
 - Acceptance criteria are numbered and enforced, thin bugs are refused, and nothing a stage found is dropped on the way.
 - Packets, bugs, chores and every other issue meant for coding go through research, criteria and plan. A person approves the plan before coding starts.
 
@@ -45,7 +45,7 @@ The owner's decisions of 2026-12-21 are the fixed points:
 | F5 | `test.yml` runs only quick jobs on a pull request unless it carries `full-ci`, and it has no `labeled` trigger. A label added after opening does nothing until the next push or reopen | D-R4-6 |
 | F6 | `factory/*` branches already go to GitHub-hosted runners in pull request CI. Merge-queue runs use the self-hosted colo pool, so factory code reaches the colo only after a person queues it | [threat model](worknotes/threat-model.md) |
 | F7 | `issues` events run in the default branch's cache scope. A hostile build could poison the cache that `main` restores | D-R4-9 |
-| F8 | The Claude CLI can keep its credentials out of Bash (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`). The docs say so; nobody has tried it on the pinned 2.1.353 | R4-16b, UAT P1 |
+| F8 | The Claude CLI can keep its credentials out of Bash (`CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1`). The docs say so. Tried on the pinned 2.1.353 in a container on 2026-12-22: it works when bubblewrap can start, and it also changes the permission mode (F22) | R4-16b, UAT P1 |
 | F9 | The model's Bash tool stops at 10 minutes by default. A workspace build takes longer than that on a cold cache | D-R4-9 |
 | F10 | A test bans the "workflow finished" trigger in every workflow, and D-SC7 bans `always()` and `failure()` in factory conditions. So a crashed run cannot clean up after itself in the usual ways | D-R4-10 |
 | F11 | `factory-inference.yml` stops triage at 45 minutes; `factory.md` says 120. No ledger decision lowers it. This does not touch the code lane | R4-C10 |
@@ -58,6 +58,7 @@ The owner's decisions of 2026-12-21 are the fixed points:
 | F18 | Material is lost between steps: approver comments on a first build, the triage result, the coder's open questions and facts, and what the last review asked for | R4-25, R4-28, R4-32, the [stage contract](work-packets-w6.md#stage-contract) |
 | F19 | The donor's `spec-writer`, `architect`, `decompose.mjs` and `routes.mjs` cannot be switched on as they are: their schemas have no criterion numbers or sources, `decompose` files child issues that our own form check refuses, and the routes sit behind the donor's pilot switch | D-R4-24 |
 | F20 | The hosted image leaves program folders open to every user outside the three that `lockdown.sh` closes. The likely one is `/usr/lib/jvm`, which `/usr/bin/java` links into. The check that caught it named no path, and it did not look at the folders above a link's target | D-R4-26, R4-50 |
+| F22 | With `CLAUDE_CODE_SUBPROCESS_ENV_SCRUB=1` the pinned CLI ignores `--dangerously-skip-permissions`, prints a warning, and refuses every tool that is not allowed by name. The lane named none, so its coder could run almost no command and write no file. The probe's text also named the model token, and the real model refused that task twice out of twice. The scrub removes a `DATABASE_URL` that holds a password from the coder's shell. F21 is R4-51's | D-R4-28, R4-52 |
 
 ## How planning works
 
@@ -136,6 +137,7 @@ Jobs pass data as artifacts of the same run. One caller workflow calls a round w
 | D-R4-24 | The planning models can only read: `Read`, `Grep` and `Glob`. The donor's spec and architect code is a design source, not switched on. Its `topoOrder` and our own form, hash and executor helpers are imported | Proposed | F19. With no shell, a hostile issue has much less to work with |
 | D-R4-25 | Verify, CI Doctor, automatic updates and the lab are not needed for turn-on | Decided (owner), and the architect agrees | Full CI, enforced criteria, the plan approval and a person's review cover the first pull requests. What only a running game can show ends up on the person's list (`cannot_check`) |
 | D-R4-26 | The lockdown closes every file and folder open to everyone under `/usr`, `/opt`, `/etc` and the runner's home, and checks the runner's real `PATH` through every link. Every check runs and names the rule and path that failed, never a value; the script then stops | Proposed | F20. Rejected: a clean `PATH` for `coder` only, because later runner steps use the real one; and adding `/usr/lib/jvm` to the list, because the next image can open another folder |
+| D-R4-28 | The lane names the tools a model may use: `Bash`, plus edits in its own work folder for the coder; `Bash` only for the reviewer; nothing for the planning stages. The scrub and the skip flag both stay. A probe prints why it failed, as words from a fixed list and numbers | Proposed | F22. D-FW27 is kept, so no owner decision changes. Rejected: turning the scrub off, because a command can then find the token name in the CLI's process; and `Edit`, `Write` or `Read` with no path, because that opens every file of the user. D-R4-27 is R4-51's |
 
 ## Protected paths
 
@@ -315,7 +317,7 @@ The rest are open. None of them blocks waves 5 to 8: everything merges switched 
 
 ## Packets
 
-Waves 1 to 3 and 5 to 8 each ship as **one pull request** from an integration branch, in order. All of it merges switched off. Wave 9 is live work with the owner, plus R4-50, which ships as its own pull request. Waves 5 to 8 have 26 packets; the order inside each wave is at the top of its file, and the general rules are in [wave 5](work-packets-w5.md#dispatch-rules-for-waves-5-to-8). "Security" means a second, read-only review by `network-security-auth`.
+Waves 1 to 3 and 5 to 8 each ship as **one pull request** from an integration branch, in order. All of it merges switched off. Wave 9 is live work with the owner, plus R4-50 and R4-52, which each ship as their own pull request. Waves 5 to 8 have 26 packets; the order inside each wave is at the top of its file, and the general rules are in [wave 5](work-packets-w5.md#dispatch-rules-for-waves-5-to-8). "Security" means a second, read-only review by `network-security-auth`.
 
 | Packet | Wave | What | Agent | Status | Depends on |
 |---|---|---|---|---|---|
@@ -366,8 +368,9 @@ Waves 1 to 3 and 5 to 8 each ship as **one pull request** from an integration br
 | [R4-47](work-packets-w8.md#r4-47-the-whole-chain-offline) | 8 | Plan to build, offline test | packet-coder | Done | R4-42, R4-45 |
 | [R4-48](work-packets-w8.md#r4-48-a-planning-probe) | 8 | Planning probe | packet-coder, security | Done | R4-42 |
 | [R4-49](work-packets-w8.md#r4-49-document-the-planning-lane) | 8 | Docs | documentation-writer | Done | R4-45 |
-| [R4-50](work-packets-w9.md#r4-50-close-every-open-program-folder-and-name-what-a-check-found) | 9 | Lockdown: close open folders, say why | packet-coder, security | Ready | wave 8 on `main` |
-| [R4-20](work-packets-w3.md#r4-20-live-probes) | 9 | Live probes P1 to P5 (A1 failed 2026-12-22, run again) | orchestrator, ops, owner | BlockedDependency | R4-50 on `main` |
+| [R4-50](work-packets-w9.md#r4-50-close-every-open-program-folder-and-name-what-a-check-found) | 9 | Lockdown: close open folders, say why | packet-coder, security | Done (#2428) | wave 8 on `main` |
+| [R4-52](work-packets-w9.md#r4-52-let-the-coders-model-use-its-tools-and-say-why-a-probe-failed) | 9 | Allow the coder's tools under the scrub, say why a probe failed | packet-coder, security | Ready | R4-50 on `main` (done) |
+| [R4-20](work-packets-w3.md#r4-20-live-probes) | 9 | Live probes P1 to P5 (A1 failed twice on 2026-12-22, run again) | orchestrator, ops, owner | BlockedDependency | R4-52 on `main`; the `build` probe also needs R4-51 |
 | [R4-21](work-packets-w3.md#r4-21-turn-the-lane-on) | 9 | Turn planning and coding on | packet-coder | BlockedDependency | R4-20 |
 | [R4-22](work-packets-w3.md#r4-22-the-pilot) | 9 | Pilot | orchestrator, owner | BlockedDependency | R4-21 |
 | [R4-23](work-packets-w3.md#r4-23-close-out) | 9 | Close-out | documentation-writer | BlockedDependency | R4-22 |

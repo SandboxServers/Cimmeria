@@ -27,3 +27,40 @@ These checks passed before it: `no_extra_group`, `sudo_denied`, `docker_socket`,
 No credential-like value was seen in the lines read.
 
 `build`, `review` and `plan` call the same `lockdown.sh`, so they would probably fail the same way. This was not tested.
+
+## Second attempt, after #2428
+
+Ran on 2026-12-22 (UTC) against `main` at `1f94a9e5c` (R4-50, #2428). Result: **failed at the first probe** again, at a later step. The campaign's live part stops here.
+
+| Probe | Run | Result | Times (UTC) | Free disk |
+|---|---|---|---|---|
+| `isolation` (A1) | [51035210182](https://github.com/SandboxServers/Cimmeria/actions/runs/51035210182) | **failed** | dispatched 10:33:29; job 10:33:39 to 10:37:53 (4m14s) | not reported |
+| `push` (A2) | none | not run | | |
+| `review` (A4, twice) | none | not run | | |
+| `plan` (A5) | none | not run | | |
+| `build` (A3) | none | not run (being redesigned) | | |
+
+`lock the coder user down` passed: all 11 lockdown checks, including `path_readonly` and `toolchain_workspace`.
+
+Failing step: `run the isolation probe`, which ran for about 27 s.
+
+```text
+10:37:24 lockdown: all checks passed
+10:37:51 isolation: fail
+10:37:51 ##[error]Process completed with exit code 1.
+```
+
+The cause is not known. `isolationProbe` (`factory/cimmeria/code/probe.mjs`) fails when the model turn does not end `done`, or when `isolation.txt` is not exactly `token=no` then `proc=no`. The log lines of the step do not say which (`token_unset`, `proc_unset` or `state`), and the run has no artifacts. So this run shows neither that the token leaked to the model's shell nor that it did not.
+
+No credential-like value was seen in the lines read (the token is masked as `***` by GitHub).
+
+### Cause of the second failure
+
+Found on 2026-12-22 after the run, in a container with the same CLI version and the lane's real `probe.mjs` (F22 in the [ledger](../README.md#findings)):
+
+- **Proven:** the probe could not pass. The CLI refused its command, because the token scrub makes the CLI ignore `--dangerously-skip-permissions` and the lane allowed no tool by name. A run of the same setup ends with the same single line, `isolation: fail`.
+- **Proven, on a local run of the real model:** the coder agent also refused the probe's old text, twice out of twice, because it named the token.
+- **Inferred:** which of the two happened in run 51035210182. The run kept no evidence of it. Neither lets a command see the token.
+- **Not known:** whether bubblewrap starts for `coder` on the hosted runner. The next run says so.
+
+The fix is [R4-52](../work-packets-w9.md#r4-52-let-the-coders-model-use-its-tools-and-say-why-a-probe-failed).
