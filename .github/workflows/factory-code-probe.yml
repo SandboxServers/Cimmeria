@@ -5,8 +5,9 @@ name: factory code probe
 # the review and plan steps set FACTORY_CODE for themselves. FACTORY_MODE and the pause come from the repo variables, so a pause stops
 # every probe. No probe writes to an issue or a pull request, and no probe prints a secret.
 #
-# isolation: the model turn as the coder, with the factory-inference Environment. It passes when the model's own file
-# says the subscription token is unset in its shell and in every readable /proc/*/environ (probe.mjs reads the file).
+# isolation: the coder's own CLI run, with an invented token and no model: a scripted API on this machine gives the CLI its
+# one command. It passes when a command of the CLI's Bash tool cannot see that token, in its shell or in any process it can
+# read, and when the same check does see it with the token scrub switched off. No Environment and no secret.
 # database: the model turn as the coder, with the coder job's settings. It passes when one live-DB test ran and passed from
 # the model's own shell, where the CLI removes a database address that holds a password. factory-inference Environment.
 # build: setup and lockdown, then one crate's build and tests, one live-DB test, and the coder's last check (check.mjs)
@@ -44,7 +45,6 @@ jobs:
     if: github.ref == 'refs/heads/main' && inputs.probe == 'isolation'
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    environment: factory-inference
     permissions:
       contents: read
     services:
@@ -80,7 +80,8 @@ jobs:
           FACTORY_MODE: ${{ vars.FACTORY_MODE }}
           FACTORY_PAUSED_SNAPSHOT: ${{ vars.FACTORY_PAUSED }}
           FACTORY_BOT_LOGIN: cimmeria-factory[bot]
-          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Invented and public. The probe refuses any other token, because it switches the scrub off once.
+          CLAUDE_CODE_OAUTH_TOKEN: factory-probe-canary-${{ github.run_id }}
         run: |
           code=0
           sudo -u coder --preserve-env=CLAUDE_CODE_OAUTH_TOKEN,FACTORY_MODE,FACTORY_CODE,FACTORY_PAUSED_SNAPSHOT,FACTORY_BOT_LOGIN,GITHUB_RUN_ATTEMPT,GITHUB_RUN_ID,DATABASE_URL,CARGO_HOME,RUSTUP_HOME,CARGO_INCREMENTAL,CARGO_PROFILE_DEV_DEBUG,CARGO_PROFILE_TEST_DEBUG,WORKSPACE_EXCLUDES \

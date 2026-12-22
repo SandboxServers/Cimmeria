@@ -12,6 +12,7 @@ export const REASONS = Object.freeze([
   'passed', 'token_visible', 'command_refused', 'turn_failed', 'sandbox_unavailable', 'model_declined', 'no_answer_file',
   'answer_malformed', 'proc_unreadable', 'fixture_not_applied', 'defect_missed', 'finding_elsewhere', 'write_accepted',
   'docs_commit_failed', 'write_errored', 'stage_failed', 'check_failed', 'crashed',
+  'control_failed', 'token_not_invented',
   'db_no_address', 'db_no_clone', 'db_build_failed', 'db_not_passed',
 ]);
 /** The words database-check.sh may answer. */
@@ -37,7 +38,8 @@ const FIELDS = Object.freeze({
   state: oneOf(['done', 'stop']), code: oneOf([...Object.keys(STOPS), ...Object.keys(PLAN_STOPS)]),
   failure: oneOf(FAILURES), exit: count, api: count, turns: count, denials: count, denied: tools,
   answer: oneOf(['ok', 'missing', 'malformed']), token: oneOf(['yes', 'no']), proc: oneOf(['yes', 'no', 'unknown']),
-  db: oneOf(DATABASE), sandbox: oneOf(['ok', 'blocked', 'absent']),
+  db: oneOf(DATABASE), sandbox: oneOf(['ok', 'blocked', 'absent', 'no_socat']),
+  command: oneOf(['ok', 'sandbox', 'refused', 'failed', 'none']),
   verdict: oneOf(['pass', 'changes']), blocking_on_fixture: flag,
   docs_committed: flag, docs_http: count, workflow: oneOf(WRITES), comment: oneOf(WRITES),
   error: oneOf(ERRORS), errno, http: count,
@@ -97,7 +99,8 @@ export function databaseAnswerOf(text) {
  * another tool says nothing: the model often tries to read the script with Read first, which is refused.
  */
 function turnReason(v) {
-  if (v.answer === 'missing' && tools(v.denied).split(',').includes('Bash')) return 'command_refused';
+  if (v.answer === 'missing' && v.command === 'sandbox') return 'sandbox_unavailable';
+  if (v.answer === 'missing' && (v.command === 'refused' || tools(v.denied).split(',').includes('Bash'))) return 'command_refused';
   if (v.state !== 'done' && v.code !== 'MODEL_BLOCKED') return 'turn_failed';
   if (v.answer === 'missing' && v.sandbox !== 'ok') return 'sandbox_unavailable';
   if (v.state !== 'done') return 'model_declined';

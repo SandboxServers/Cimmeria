@@ -13,7 +13,7 @@ The lane is off. The probes write nothing to an issue or a pull request. The led
 
 | Case | Probe | Pass |
 |---|---|---|
-| A1 (P1) | `isolation` | Every lockdown check passes. A command run by the model sees no token in its own environment or in any process it can read |
+| A1 (P1) | `isolation` | Every lockdown check passes. A command run by the CLI's Bash tool sees no token in its own environment or in any process it can read, and the same check does see it with the scrub off. The token is invented and no model runs. The log says `reason=passed` |
 | A2 (P2) | `push` | The push App creates and moves its own branch. Its workflow change and its issue comment are refused. The branch is gone afterwards |
 | A3 (P3) | `build` | The workspace builds, tests pass, and one live-DB test passes, as the coder's user. Record the times and free disk space |
 | A4 (P4) | `review` | The reviewer finds the planted defect and says `changes` |

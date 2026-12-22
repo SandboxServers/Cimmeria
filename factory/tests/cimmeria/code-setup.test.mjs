@@ -99,6 +99,10 @@ test('the nextest, Recast, Postgres client and cache lines match test.yml', () =
   assert.ok(action.includes('tool: nextest'), 'the action installs nextest');
 });
 
+test('the action installs both programs the CLI sandbox needs', () => {
+  assert.match(read(ACTION), /^\s+sudo apt-get install -y [^\n]*\bbubblewrap socat$/m);
+});
+
 test('lockdown.sh holds every check by name, with LF endings and set -euo pipefail after the header', () => {
   const script = read(LOCKDOWN);
   for (const name of CHECKS) {

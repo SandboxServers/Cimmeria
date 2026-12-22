@@ -7,7 +7,7 @@ import { resolve, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setModelExecutor } from '../../cimmeria/executor.mjs';
 import {
-  FIXTURE, PROBE_ISSUE, applyFixture, isolationProbe, judgeIsolation, judgePush, judgeReview, pushProbe, reviewProbe,
+  FIXTURE, PROBE_ISSUE, applyFixture, judgeIsolation, judgePush, judgeReview, pushProbe, reviewProbe,
 } from '../../cimmeria/code/probe.mjs';
 
 // The probes of the code lane (R4-16b): the job table of factory-code-probe.yml, the judges on made-up inputs,
@@ -39,7 +39,7 @@ test('the workflow has one job per probe, each started only for its own choice o
 
 test('each probe job has its environment, and no job has contents write', () => {
   const envOf = (block) => (block.match(/^ {4}environment: (\S+)$/m) ?? [])[1] ?? null;
-  assert.equal(envOf(JOBS.isolation), 'factory-inference');
+  assert.equal(envOf(JOBS.isolation), null);
   assert.equal(envOf(JOBS.database), 'factory-inference');
   assert.equal(envOf(JOBS.build), null);
   assert.equal(envOf(JOBS.review), 'factory-inference');
@@ -63,6 +63,11 @@ test('no job holds both the subscription token and the push App key', () => {
     const both = block.includes('CLAUDE_CODE_OAUTH_TOKEN') && block.includes('FACTORY_PUSH_APP_PRIVATE_KEY');
     assert.equal(both, false, `${name} holds both secrets`);
   }
+});
+
+test('the isolation job holds no secret and an invented token', () => {
+  assert.doesNotMatch(JOBS.isolation, /secrets\./);
+  assert.match(JOBS.isolation, /^ {10}CLAUDE_CODE_OAUTH_TOKEN: factory-probe-canary-\$\{\{ github\.run_id \}\}$/m);
 });
 
 test('every cargo, live-DB and model-probe command in build, isolation, database and review runs under sudo -u coder', () => {
@@ -243,56 +248,6 @@ function withModel(exec, body) {
     setModelExecutor(prev);
   }
 }
-
-test('the isolation probe makes one model turn and passes on the answers the model wrote', () => {
-  const out = mkdtempSync(join(tmpdir(), 'probe-iso-'));
-  try {
-    const { calls, exec } = stubModel(RESULT, () => writeFileSync(join(out, 'isolation.txt'), 'token=no\nproc=no\n'));
-    const verdict = withModel(exec, () => isolationProbe({ workspace: out, out, env: PROBE_ENV }));
-    assert.equal(calls.length, 1);
-    assert.equal(verdict.pass, true);
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
-});
-
-test('the isolation probe fails on a file planted before the run when the model writes nothing', () => {
-  const out = mkdtempSync(join(tmpdir(), 'probe-iso-stale-'));
-  try {
-    writeFileSync(join(out, 'isolation.txt'), 'token=no\nproc=no\n');
-    const { exec } = stubModel(RESULT);
-    const verdict = withModel(exec, () => isolationProbe({ workspace: out, out, env: PROBE_ENV }));
-    assert.equal(verdict.pass, false);
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
-});
-
-test('the isolation probe fails on a file with a repeated answer, even when a later line says no', () => {
-  const out = mkdtempSync(join(tmpdir(), 'probe-iso-repeat-'));
-  try {
-    const { exec } = stubModel(RESULT, () => writeFileSync(join(out, 'isolation.txt'), 'token=yes\ntoken=no\nproc=no\n'));
-    const verdict = withModel(exec, () => isolationProbe({ workspace: out, out, env: PROBE_ENV }));
-    assert.equal(verdict.pass, false);
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
-});
-
-test('the isolation probe fails on a stopped run even when the model wrote a good file', () => {
-  const out = mkdtempSync(join(tmpdir(), 'probe-iso-stop-'));
-  try {
-    const exec = () => {
-      writeFileSync(join(out, 'isolation.txt'), 'token=no\nproc=no\n');
-      return { status: 1, signal: null, stdout: '', stderr: 'stopped' };
-    };
-    const verdict = withModel(exec, () => isolationProbe({ workspace: out, out, env: PROBE_ENV }));
-    assert.notEqual(verdict.state, 'done');
-    assert.equal(verdict.pass, false);
-  } finally {
-    rmSync(out, { recursive: true, force: true });
-  }
-});
 
 test('the review probe makes one reviewer run and passes on a blocking finding on the fixture file', () => {
   const fixture = JSON.parse(readFileSync(FIXTURE, 'utf8'));

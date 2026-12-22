@@ -15,11 +15,13 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: install clang + mold + postgresql-client + bubblewrap
+    - name: install clang + mold + postgresql-client + bubblewrap + socat
       shell: bash
+      # The Claude CLI runs each command of the model in a sandbox. It needs bubblewrap and socat, and refuses every command
+      # when one is missing.
       run: |
         sudo apt-get update
-        sudo apt-get install -y clang mold postgresql-client bubblewrap
+        sudo apt-get install -y clang mold postgresql-client bubblewrap socat
     - uses: ./.github/actions/rust-toolchain
     - name: install nextest
       uses: taiki-e/install-action@v2

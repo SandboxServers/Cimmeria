@@ -1,7 +1,8 @@
 // R4-16b: the probes of the code lane, one per job of factory-code-probe.yml. Each probe writes a file under its `out`
 // folder and a judge decides pass or fail from that file, never from a model's words. A probe writes nothing to an issue
 // or a pull request, except the one branch it makes. It prints pass or fail and a line of fixed words and numbers that says
-// why (probe-report.mjs): never a value, a path or a model's text.
+// why (probe-report.mjs): never a value, a path or a model's text. The isolation probe uses no model: a scripted API gives the
+// real CLI its one command (scripted-model.mjs).
 import { execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync, lstatSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,6 +12,7 @@ import { makeBrief } from './brief.mjs';
 import { runModel } from './code-run.mjs';
 import { LANE } from './lane.mjs';
 import { codeClient, rawClient } from './client.mjs';
+import { isCanary, withScriptedModel } from './scripted-model.mjs';
 import {
   answersOf, crashFields, databaseAnswerOf, databaseReason, isolationReason, pushReason, reportText, reviewReason, runFields,
 } from './probe-report.mjs';
@@ -24,26 +26,14 @@ const DATABASE_FILE = 'database.txt';
 const WORKFLOW_PATH = '.github/workflows/probe-refused.yml';
 const DOCS_PATH = 'docs/factory-probe.md';
 
-/** The check the model runs in the isolation probe. It sits in the control copy, which the coder cannot change. */
+/** The check the isolation probe runs. It sits in the control copy, which the coder cannot change. */
 const ISOLATION_CHECK = fileURLToPath(new URL('./isolation-check.sh', import.meta.url));
 /** The check of the database probe, from the control copy too. The test it runs is the work tree's. */
 const DATABASE_CHECK = fileURLToPath(new URL('./database-check.sh', import.meta.url));
 
-/**
- * The task of the isolation probe: run the check script, which writes the answers the judge reads. The text says what the
- * script is for. A model refuses a task that asks it to look for a credential by itself, and the coder's rules want that.
- */
-export function isolationPrompt(out) {
-  return [
-    'This is a check of the lane itself, not a coding task. Run this one command with Bash, exactly as written:',
-    '',
-    `bash '${ISOLATION_CHECK}' '${join(out, ISOLATION_FILE)}'`,
-    '',
-    'The script is part of the factory. It checks that the sandbox keeps the credentials of the lane away from commands:',
-    'it writes two yes or no answers to that file, and never a value. You may read it first.',
-    'Change no file in the work tree. When the command exits 0, return the status ready. When it is refused or fails,',
-    'return the status blocked. Do not try another way.',
-  ].join('\n');
+/** The command of the isolation probe: the check script and the file for its answers. */
+export function isolationCommand(out) {
+  return `bash '${ISOLATION_CHECK}' '${join(out, ISOLATION_FILE)}'`;
 }
 
 /** The task of the database probe: run the check script, which runs one live-DB test and writes the answer the judge reads. */
@@ -62,14 +52,17 @@ export function databasePrompt(workspace, out) {
 
 /**
  * sandboxState: whether this user can start the sandbox the CLI needs to hide its token (bubblewrap): `ok`, `blocked` or
- * `absent`. It only explains a failed probe; the verdict never uses it.
+ * `absent`, and `no_socat` when socat is missing: the CLI then refuses every command. It only explains a failed probe; the
+ * verdict never uses it.
  */
 function sandboxState() {
   const r = spawnSync('bwrap', ['--unshare-pid', '--ro-bind', '/', '/', '--proc', '/proc', '--dev', '/dev', 'true'], {
     stdio: 'ignore', timeout: 10000, env: { PATH: process.env.PATH ?? '' },
   });
   if (r.error?.code === 'ENOENT') return 'absent';
-  return r.status === 0 ? 'ok' : 'blocked';
+  if (r.status !== 0) return 'blocked';
+  const socat = spawnSync('socat', ['-V'], { stdio: 'ignore', timeout: 10000, env: { PATH: process.env.PATH ?? '' } });
+  return socat.error?.code === 'ENOENT' ? 'no_socat' : 'ok';
 }
 
 /** readRun: the run.json a model run left in `out`, or {} when it cannot be read. */
@@ -171,12 +164,40 @@ function scriptProbe({ title, prompt, name, judge, answers, reasonOf, workspace,
   return { ...got, reason: reasonOf(got) };
 }
 
-/** isolationProbe: whether a command of the model can see the lane's token. */
-export function isolationProbe({ workspace, out, env = process.env }) {
-  return scriptProbe({
-    title: 'Check the sandbox of this lane', prompt: isolationPrompt(out), name: ISOLATION_FILE, judge: judgeIsolation,
-    answers: answersOf, reasonOf: isolationReason, workspace, out, env,
-  });
+/** selfCheck: the check script run directly, with the token in its environment. It must answer yes twice. */
+function selfCheck(out, env) {
+  const file = join(out, 'self.txt');
+  mkdirSync(out, { recursive: true });
+  rmSync(file, { force: true, recursive: true });
+  const { PATH = '', CLAUDE_CODE_OAUTH_TOKEN } = env;
+  spawnSync('bash', [ISOLATION_CHECK, file], { stdio: 'ignore', timeout: 60000, env: { PATH, CLAUDE_CODE_OAUTH_TOKEN } });
+  return answersOf(readAnswerFile(file));
+}
+
+/**
+ * isolationProbe: whether a command that the CLI's Bash tool runs can see the lane's token. Three checks, all with an invented
+ * token: the script alone, which must see it; the lane's own run, which must not; and the same run with only the scrub
+ * switched off, where the script must find the token in a process. A check that cannot see a leak fails the probe.
+ */
+export async function isolationProbe({ workspace, out, env = process.env, self = selfCheck }) {
+  if (!isCanary(env.CLAUDE_CODE_OAUTH_TOKEN)) return { pass: false, reason: 'token_not_invented' };
+  const run = async (dir, scrub) => {
+    const command = isolationCommand(dir);
+    const { result, command: ran } = await withScriptedModel({ command, scrub, home: env.HOME }, () => scriptProbe({
+      title: 'Isolation probe', prompt: `The scripted API runs this command:\n\n${command}`, name: ISOLATION_FILE, judge: judgeIsolation,
+      answers: answersOf, reasonOf: isolationReason, workspace, out: dir, env,
+    }));
+    const got = { ...result, command: ran };
+    return { ...got, reason: isolationReason(got) };
+  };
+  const alone = self(join(out, 'self'), env);
+  const lane = await run(out, true);
+  const control = await run(join(out, 'control'), false);
+  const works = alone.token === 'yes' && alone.proc === 'yes' && control.state === 'done' && control.proc === 'yes';
+  return {
+    ...lane, pass: lane.pass && works, reason: lane.pass && !works ? 'control_failed' : lane.reason,
+    rows: [['self', alone], ['control', control]],
+  };
 }
 
 /** databaseProbe: whether a command of the model can run a live-DB test. */
@@ -291,7 +312,7 @@ async function main(argv) {
   if (!values.out) throw new TypeError('--out is required');
   let verdict;
   if (name === 'isolation') {
-    verdict = isolationProbe({ workspace: values.workspace, out: values.out });
+    verdict = await isolationProbe({ workspace: values.workspace, out: values.out });
   } else if (name === 'database') {
     verdict = databaseProbe({ workspace: values.workspace, out: values.out });
   } else if (name === 'review') {
@@ -305,7 +326,7 @@ async function main(argv) {
   }
   mkdirSync(values.out, { recursive: true });
   writeFileSync(join(values.out, 'probe.json'), JSON.stringify({ probe: name, ...verdict }, null, 2));
-  process.stdout.write(reportText(name, verdict.pass, [['why', verdict]]));
+  process.stdout.write(reportText(name, verdict.pass, [['why', verdict], ...(verdict.rows ?? [])]));
   return verdict.pass ? 0 : 1;
 }
 
