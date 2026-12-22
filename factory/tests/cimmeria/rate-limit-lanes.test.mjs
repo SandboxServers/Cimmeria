@@ -86,6 +86,15 @@ test('rollup: a pause set during the wait stops the run after one send', async (
   assert.equal(gh.sent.length, 1);
 });
 
+test('rollup: a body edited while the tick waits is not overwritten', async () => {
+  const wave = structuredClone(WAVE);
+  const read = (path) => (path.includes('/collaborators/') ? { permission: 'admin' } : [wave, ...PACKETS].find((i) => path.endsWith(`/issues/${i.number}`)));
+  const gh = stub(read, limit(() => { wave.body += '\nedited\n'; }), (path) => (path.endsWith('/issues/2/sub_issues') ? PACKETS : []));
+  const event = { name: 'issues', payload: { issue: { number: 12 } } };
+  await assert.rejects(runRollup({ env: ROLLUP_ENV, event, gh, say: silent }), /changed while the write waited/);
+  assert.deepEqual(gh.sent.map(([method]) => method), ['PATCH']);
+});
+
 // ---------- /factory command ----------
 
 const COMMAND_ENV = {

@@ -321,7 +321,7 @@ async function tickParent(number, kind, states, ctx) {
   const after = tickBody(before, states, kind === 'campaign' ? 'Waves' : 'Packets');
   if (after === before) return;
   assertBoxOnlyDiff(before, after);
-  await send(ctx, 'PATCH', `/repos/{repo}/issues/${number}`, { body: after }, `tick the boxes of #${number}`);
+  await send(ctx, 'PATCH', `/repos/{repo}/issues/${number}`, { body: after }, `tick the boxes of #${number}`, before);
 }
 
 /** The progress comment body: the marker, the summary and the closing text when the factory closes the parent. */
@@ -361,7 +361,7 @@ async function cascade(number, ctx, depth) {
 class RollupPaused extends Error {}
 
 /** One planned write: recorded in the result, then sent when live, else logged as a dry run. */
-async function send(ctx, method, path, body, label) {
+async function send(ctx, method, path, body, label, before = null) {
   const record = () => {
     ctx.writes.push({ method, path, body });
     ctx.say(`${ctx.live ? 'rollup' : 'dry run'}: ${label}`);
@@ -369,7 +369,11 @@ async function send(ctx, method, path, body, label) {
   if (!ctx.live) return record();
   let recorded = false;
   // The pause is read right before each send, also after a rate-limit wait (D-R4-37). The write is recorded once.
-  const check = async () => {
+  // A body rewrite was built from the read `before`: after a wait, the body must still be that read, or the edit is lost.
+  const check = async ({ again }) => {
+    if (again && before !== null && String((await ctx.api.req('GET', path)).body ?? '') !== before) {
+      throw new Error(`${label}: the body changed while the write waited, not sent`);
+    }
     if (await pauseVerdict(ctx.raw)) throw new RollupPaused(label);
     if (!recorded) record();
     recorded = true;
