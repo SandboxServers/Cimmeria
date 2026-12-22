@@ -14,7 +14,7 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use crate::routes::dev_session::quota::QuotaExceeded;
+use crate::routes::dev_session::quota::{duration_ns, QuotaExceeded};
 use crate::routes::dev_session::{env_u32, AuthError, TokenClaims};
 
 use super::dto::TelemetryEvent;
@@ -23,6 +23,7 @@ use super::launcher_log_budget::{
     DEFAULT_LOG_ROWS_PER_SESSION,
 };
 use super::launcher_rows::admit_launcher_rows;
+use super::upload_budget_kernel::{self, Allowance, MinuteWindow};
 
 /// Rows a launcher session may replay over its lifetime (R15).
 pub(super) const DEFAULT_LAUNCHER_ROWS_PER_SESSION: u32 = 300;
@@ -42,9 +43,6 @@ pub(super) const LAUNCHER_LEDGER_SESSIONS: usize = 4_096;
 
 /// Idle time after which a session's ledger entry is pruned.
 pub(super) const LAUNCHER_LEDGER_TTL: Duration = Duration::from_secs(20 * 60);
-
-/// The window of the global per-minute ceiling.
-const MINUTE: Duration = Duration::from_secs(60);
 
 /// The scope string of a refusal by the global per-minute ceiling.
 const ROWS_SCOPE: &str = "upload/launcher_rows";
@@ -144,8 +142,20 @@ impl LauncherBudget {
             }
         }
         let used = sessions.get(sid).map_or(0, |(used, _)| *used as usize);
-        let room = (self.per_session as usize).saturating_sub(used);
-        let n = rows.min(room);
+        let mut minute = self.minute.lock().unwrap_or_else(|p| p.into_inner());
+        let charge = upload_budget_kernel::charge_launcher(
+            Allowance {
+                used,
+                limit: self.per_session as usize,
+            },
+            rows,
+            MinuteWindow {
+                elapsed_ns: duration_ns(now.saturating_duration_since(minute.0)),
+                rows: minute.1,
+            },
+            self.per_minute as usize,
+        );
+        let n = charge.keep;
         // A zero-row charge takes no ledger slot: a junk-only chunk from a
         // fresh session id must not fill the table. A tracked session keeps
         // its refresh below, so an exhausted one is not reset.
@@ -153,20 +163,18 @@ impl LauncherBudget {
             return Ok(0);
         }
 
-        let mut minute = self.minute.lock().unwrap_or_else(|p| p.into_inner());
-        if now.saturating_duration_since(minute.0) >= MINUTE {
-            *minute = (now, 0);
+        if charge.restart {
+            minute.0 = now;
         }
-        if minute.1 + n > self.per_minute as usize {
-            let left = MINUTE.saturating_sub(now.saturating_duration_since(minute.0));
+        minute.1 = charge.minute_rows;
+        if charge.retry_secs > 0 {
             return Err(AuthError::QuotaExceeded(QuotaExceeded {
                 scope: ROWS_SCOPE,
-                // Round up, as the other quota windows do, so a retry at the
+                // Rounded up, as the other quota windows do, so a retry at the
                 // advertised time is never refused again in the same minute.
-                retry_after_secs: left.as_secs().saturating_add(1),
+                retry_after_secs: charge.retry_secs,
             }));
         }
-        minute.1 += n;
         let entry = sessions.entry(sid.to_string()).or_insert((0, now));
         entry.0 += n as u32;
         entry.1 = now;

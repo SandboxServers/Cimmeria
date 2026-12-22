@@ -21,7 +21,7 @@ use std::net::IpAddr;
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use crate::routes::dev_session::quota::{install_key, ip_key};
+use crate::routes::dev_session::quota::{duration_ns, install_key, ip_key};
 use crate::routes::dev_session::{env_u32, TokenClaims};
 
 use super::dto::{IngestError, TelemetryEvent};
@@ -29,6 +29,7 @@ use super::launcher_budget::{LauncherAdmission, LauncherBudget};
 use super::launcher_log_rows::{admit_log_rows, LAUNCHER_LOG_TARGETS};
 use super::launcher_rows::LAUNCHER_TARGETS;
 use super::refusal_log::Truncation;
+use super::upload_budget_kernel::{self, Allowance, LogVerdict, MinuteWindow};
 
 /// Rows one log session may replay over its lifetime.
 pub(super) const DEFAULT_LOG_ROWS_PER_SESSION: u32 = 40_000;
@@ -52,8 +53,6 @@ pub(super) const LOG_LEDGER_ENTRIES: usize = 4_096;
 /// Idle time after which a session's entry is pruned: the token's life
 /// (15 minutes) plus slack.
 const LOG_LEDGER_TTL: Duration = Duration::from_secs(16 * 60);
-/// The window of the global ceiling.
-const MINUTE: Duration = Duration::from_secs(60);
 const SECS_PER_DAY: u64 = 86_400;
 /// The wait a full session table advertises.
 const LEDGER_RETRY_SECS: u64 = 60;
@@ -186,38 +185,48 @@ impl LogBudget {
             }
         }
         let used = sessions.get(sid).map_or(0, |(used, _)| *used as usize);
-        if used + rows.kept > self.per_session as usize {
-            return Err(refusal(SESSION_REASON, None));
-        }
-
-        let to_midnight = ((today + 1) * SECS_PER_DAY - utc_secs).max(1);
         let day_used = day_rows(&installs, key, today);
-        if day_used + rows.kept > self.per_install_day as usize {
-            return Err(refusal(INSTALL_REASON, Some(to_midnight)));
-        }
         let addr_used = day_rows(&addresses, addr, today);
-        if addr_used + rows.received > self.per_address_day as usize {
-            return Err(refusal(ADDRESS_REASON, Some(to_midnight)));
+        let allowance = |used: usize, limit: u32| Allowance {
+            used,
+            limit: limit as usize,
+        };
+        let charge = upload_budget_kernel::charge_log(
+            allowance(used, self.per_session),
+            allowance(day_used, self.per_install_day),
+            allowance(addr_used, self.per_address_day),
+            rows.kept,
+            rows.received,
+            MinuteWindow {
+                elapsed_ns: duration_ns(now.saturating_duration_since(minute.0)),
+                rows: minute.1,
+            },
+            self.per_minute as usize,
+        );
+        if charge.restart {
+            minute.0 = now;
+        }
+        minute.1 = charge.minute_rows;
+        let to_midnight = ((today + 1) * SECS_PER_DAY - utc_secs).max(1);
+        match charge.verdict {
+            LogVerdict::Store => {}
+            LogVerdict::SessionSpent => return Err(refusal(SESSION_REASON, None)),
+            LogVerdict::InstallSpent => return Err(refusal(INSTALL_REASON, Some(to_midnight))),
+            LogVerdict::AddressSpent => return Err(refusal(ADDRESS_REASON, Some(to_midnight))),
+            LogVerdict::MinuteSpent => {
+                return Err(IngestError::LogBudget {
+                    reason: GLOBAL_REASON,
+                    global: true,
+                    // Rounded up, so a retry at the advertised time is not
+                    // refused again in the same minute.
+                    retry_after_secs: Some(charge.retry_secs),
+                });
+            }
         }
 
-        if now.saturating_duration_since(minute.0) >= MINUTE {
-            *minute = (now, 0);
-        }
-        if minute.1 + rows.received > self.per_minute as usize {
-            let left = MINUTE.saturating_sub(now.saturating_duration_since(minute.0));
-            // Rounded up, so a retry at the advertised time is not refused
-            // again in the same minute.
-            return Err(IngestError::LogBudget {
-                reason: GLOBAL_REASON,
-                global: true,
-                retry_after_secs: Some(left.as_secs().saturating_add(1)),
-            });
-        }
-
-        // Everything fits: charge all four.
+        // Everything fits, and the minute is charged: charge the other three.
         make_room(&mut installs, key, today, self.capacity);
         make_room(&mut addresses, addr, today, self.capacity);
-        minute.1 += rows.received;
         let entry = sessions.entry(sid.to_string()).or_insert((0, now));
         entry.0 += rows.kept as u32;
         entry.1 = now;
