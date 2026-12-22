@@ -75,6 +75,11 @@ jobs:
       PREVIOUS_ROUND: ${{ inputs.previous_round }}
       BASE_SHA: ${{ inputs.base_sha }}
       PRIOR_HEAD: ${{ inputs.prior_head }}
+      DATABASE_URL: postgres://factory:factory@localhost:5432/sgw
+      WORKSPACE_EXCLUDES: --exclude cimmeria-app --exclude cimmeria-content-editor --exclude cimmeria-scene-editor
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
     outputs:
       state: ${{ steps.export.outputs.state }}
       code: ${{ steps.export.outputs.code }}
@@ -463,6 +468,11 @@ jobs:
     env:
       ROUND: ${{ inputs.round }}
       BASE_SHA: ${{ inputs.base_sha }}
+      DATABASE_URL: postgres://factory:factory@localhost:5432/sgw
+      WORKSPACE_EXCLUDES: --exclude cimmeria-app --exclude cimmeria-content-editor --exclude cimmeria-scene-editor
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_DEV_DEBUG: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
     outputs:
       state: ${{ steps.export.outputs.state }}
       code: ${{ steps.export.outputs.code }}
