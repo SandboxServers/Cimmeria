@@ -2,7 +2,7 @@
 // The client is the real code client over a fake raw client, so a write outside the job's rows would throw.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { linkedIssueNumber } from '../../lib/github.mjs';
@@ -252,6 +252,64 @@ test('main reads the artifact folders, writes pr.json and stops when the lane is
   const paused = await run({ FACTORY_PAUSED_SNAPSHOT: '1' });
   assert.deepEqual(paused.outputs, { state: 'stop', code: 'PAUSED' });
   assert.equal(writes(paused.raw).length, 0);
+});
+
+/** briefDir: a folder with the brief and the round 0 files that main reads, removed when the test ends. */
+function briefDir(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'r4-62-pr-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const files = { 'code-brief/brief.json': BRIEF, 'code-r0/result.json': RESULT, 'code-r0/run.json': RUN, 'push-r0/pushed.json': PUSHED };
+  for (const [name, value] of Object.entries(files)) {
+    mkdirSync(dirname(join(dir, name)), { recursive: true });
+    writeFileSync(join(dir, name), JSON.stringify(value));
+  }
+  return dir;
+}
+
+/** liveMain: main with the live switches of `raw` and the run's own environment still on; returns the outputs. */
+async function liveMain(dir, raw) {
+  const outputs = {};
+  const env = { FACTORY_CODE: 'on', FACTORY_MODE: 'triage', FACTORY_PAUSED_SNAPSHOT: '0', GITHUB_RUN_ATTEMPT: '1' };
+  await main({ raw, env, dir, round: 0, lane: { ...LANE, enabled: true }, emit: (k, v) => { outputs[k] = v; } });
+  return outputs;
+}
+
+test('a live pause before the pull request write ends main as stop with PAUSED, with no write and no pr.json', async (t) => {
+  const dir = briefDir(t);
+  const raw = fakeRaw();
+  raw.vars.FACTORY_PAUSED = '1';
+  assert.deepEqual(await liveMain(dir, raw), { state: 'stop', code: 'PAUSED' });
+  assert.equal(writes(raw).length, 0);
+  assert.equal(existsSync(join(dir, 'pr-r0', 'pr.json')), false);
+});
+
+test('a pause set when the stub sees the close still gets the reopen, and main ends done', async (t) => {
+  const dir = briefDir(t);
+  const raw = fakeRaw({ open: [{ ...labelled(9), labels: [] }] });
+  const inner = raw.req;
+  raw.req = async (method, path, body) => {
+    if (method === 'PATCH' && body?.state === 'closed') raw.vars.FACTORY_PAUSED = '1';
+    return inner(method, path, body);
+  };
+  assert.deepEqual(await liveMain(dir, raw), { state: 'done', pr: 9 });
+  assert.deepEqual(writes(raw).at(-1), { method: 'PATCH', path: '/repos/{repo}/pulls/9', body: { state: 'open' } });
+});
+
+test('an own closed pull request with a live pause gets no reopen', async (t) => {
+  const dir = briefDir(t);
+  const raw = fakeRaw({ closed: [labelled(9, 'closed')] });
+  raw.vars.FACTORY_PAUSED = '1';
+  assert.deepEqual(await liveMain(dir, raw), { state: 'stop', code: 'PAUSED' });
+  assert.equal(writes(raw).some((c) => c.path.endsWith('/pulls/9')), false);
+});
+
+test('a refused reopen is final: it is not tried again when the next live read would pass', async (t) => {
+  const dir = briefDir(t);
+  const raw = fakeRaw({ closed: [labelled(9, 'closed')] });
+  let reads = 0;
+  Object.defineProperty(raw.vars, 'FACTORY_PAUSED', { get: () => (reads++ === 0 ? '1' : '0') });
+  assert.deepEqual(await liveMain(dir, raw), { state: 'stop', code: 'PAUSED' });
+  assert.equal(writes(raw).length, 0);
 });
 
 const PLAN = { sha: 'd'.repeat(64), data: { approach: 'Add the count.' }, base_sha: 'a'.repeat(40), comment_id: 555, checks: [] };

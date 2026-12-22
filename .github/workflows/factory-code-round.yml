@@ -5,9 +5,9 @@ name: factory code round
 # token and runs no model, no cargo and no downloaded program. The review job is in factory-code-review.yml and holds
 # the model token alone. Every other job holds one App token or none.
 #
-# Artifacts are named <kind>-r<k>; a job downloads only the ones its steps read. Every program step gets the four
-# factory switches from vars, so the pause is read again in each job. A job that dies leaves the status comment on
-# running; the sweep corrects it.
+# Artifacts are named <kind>-r<k>; a job downloads only the ones its steps read. The factory switches from vars are the
+# values from the start of the run, so they do not follow a pause. Each write asks GitHub for them again first
+# (live.mjs). A job that dies leaves the status comment on running; the sweep corrects it.
 
 on:
   workflow_call:
@@ -230,6 +230,7 @@ jobs:
           app-id: ${{ vars.FACTORY_APP_ID }}
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
           permission-issues: write
+          permission-actions-variables: read
 
       - name: download the brief
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -324,6 +325,7 @@ jobs:
           app-id: ${{ vars.FACTORY_PUSH_APP_ID }}
           private-key: ${{ secrets.FACTORY_PUSH_APP_PRIVATE_KEY }}
           permission-contents: write
+          permission-actions-variables: read
 
       - id: push
         name: push the round's commit
@@ -376,6 +378,7 @@ jobs:
           app-id: ${{ vars.FACTORY_APP_ID }}
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
           permission-issues: write
+          permission-actions-variables: read
 
       - name: download the brief
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -412,6 +415,7 @@ jobs:
       ROUND: ${{ inputs.round }}
     outputs:
       pr: ${{ steps.pr.outputs.pr }}
+      state: ${{ steps.pr.outputs.state }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -432,6 +436,7 @@ jobs:
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
           permission-issues: write
           permission-pull-requests: write
+          permission-actions-variables: read
 
       - name: download the brief
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -457,6 +462,7 @@ jobs:
         run: node factory/cimmeria/code/pr.mjs "$ART" "$ROUND"
 
       - name: upload the round's pull request artifact
+        if: steps.pr.outputs.state == 'done'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: pr-r${{ inputs.round }}
@@ -466,6 +472,7 @@ jobs:
 
   review:
     needs: [pr, push]
+    if: needs.pr.outputs.state == 'done'
     permissions:
       contents: read
     uses: ./.github/workflows/factory-code-review.yml
@@ -478,6 +485,7 @@ jobs:
 
   ci_wait:
     needs: [pr, push]
+    if: needs.pr.outputs.state == 'done'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     permissions:
@@ -571,6 +579,7 @@ jobs:
           private-key: ${{ secrets.FACTORY_APP_PRIVATE_KEY }}
           permission-issues: write
           permission-pull-requests: write
+          permission-actions-variables: read
 
       - name: download the brief
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
@@ -597,6 +606,7 @@ jobs:
           node factory/cimmeria/code/outcome.mjs finish --brief "$ART/code-brief/brief.json" --round "$ROUND" --pr "$PR" --review "$ART/review-r$ROUND/review.json" --review-dir "$ART/review-r$ROUND" --code-dir "$ART/code-r$ROUND" --ci "$ART/ci-r$ROUND/ci.json" --log "$ART/ci-r$ROUND/ci-log.txt" --out "$ART/feedback-r$ROUND"
 
       - name: upload the round's feedback artifact
+        if: steps.finish.outputs.state != 'stop'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: feedback-r${{ inputs.round }}

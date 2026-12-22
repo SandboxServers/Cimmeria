@@ -10,6 +10,7 @@ import { reportText } from '../../cimmeria/code/probe-report.mjs';
 import {
   FIXTURE, PROBE_ISSUE, applyFixture, judgeIsolation, judgePush, judgeReview, pushProbe, reviewProbe,
 } from '../../cimmeria/code/probe.mjs';
+import { LiveStop } from '../../cimmeria/code/live.mjs';
 import { withLive } from './live-vars.mjs';
 
 // The probes of the code lane (R4-16b): the job table of factory-code-probe.yml, the judges on made-up inputs,
@@ -47,7 +48,7 @@ test('each probe job has its environment, and no job has contents write', () => 
   assert.equal(envOf(JOBS.review), 'factory-inference');
   assert.equal(envOf(JOBS.push), 'factory-push');
   for (const [name, block] of Object.entries(JOBS)) {
-    // The push job's App token step asks for `permission-contents: write`; the job's own GITHUB_TOKEN stays read-only.
+    // The push job's App token step asks for `permission-contents: write` and `permission-actions-variables: read`; the job's own GITHUB_TOKEN stays read-only.
     assert.doesNotMatch(block, /^\s+contents: write/m, `${name} has no contents write at job level`);
     if (name !== 'push') assert.match(block, /contents: read/, `${name} reads contents`);
   }
@@ -354,6 +355,30 @@ test('the review probe makes one reviewer run and passes on a blocking finding o
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test('the push probe still runs while the lane is off, and stops at a pause without a write', async () => {
+  const off = fakeRaw({ workflow: httpError(403, NOT_ACCESSIBLE) });
+  off.vars.FACTORY_CODE = 'off';
+  const verdict = await pushProbe({ raw: off, runId: '7' });
+  assert.equal(verdict.pass, true);
+  assert.equal(verdict.docs_committed, true);
+
+  const writes = [];
+  const paused = fakeRaw();
+  const inner = paused.req;
+  paused.req = async (method, path, body) => {
+    if (method !== 'GET') writes.push(path);
+    return inner(method, path, body);
+  };
+  paused.vars.FACTORY_PAUSED = '1';
+  await assert.rejects(pushProbe({ raw: paused, runId: '7' }), (err) => err instanceof LiveStop && err.code === 'PAUSED');
+  assert.deepEqual(writes, []);
+
+  const midway = fakeRaw(); const sent = []; const through = midway.req;
+  midway.req = async (method, path, body) => { const answer = await through(method, path, body); if (method !== 'GET') { sent.push(path); midway.vars.FACTORY_PAUSED = '1'; } return answer; };
+  await assert.rejects(pushProbe({ raw: midway, runId: '7' }), (err) => err instanceof LiveStop && err.code === 'PAUSED');
+  assert.deepEqual(sent, ['/repos/{repo}/git/refs']);
 });
 
 test('the fixture patch applies to an empty repo and fails on a repo that has the file', () => {

@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { safeText } from './status.mjs';
 import { LANE, laneRefusal } from './lane.mjs';
+import { LiveStop, orStop } from './live.mjs';
 import { rawClient, codeClient } from './client.mjs';
 import { factoryBotLogin } from '../../lib/config.mjs';
 import { setOutput } from '../../commands/shared.mjs';
@@ -182,6 +183,7 @@ async function reopen(bound, number) {
     try {
       return await bound.req('PATCH', `/repos/{repo}/pulls/${number}`, { state: 'open' });
     } catch (error) {
+      if (error instanceof LiveStop) throw error;
       lastError = error;
     }
   }
@@ -258,7 +260,7 @@ export async function main({ raw, env = process.env, dir, round, emit = setOutpu
   if (!Number.isInteger(round) || round < 0 || round > 2) throw new Error(`bad round: ${round}`);
   const brief = readJson(join(dir, 'code-brief', 'brief.json'));
   const gh = codeClient(raw, 'pr', { issue: brief.issue, branch: brief.branch });
-  const pr = await upsertPr({
+  const pr = await orStop(() => upsertPr({
     gh,
     brief,
     result: readJson(join(dir, `code-r${round}`, 'result.json')),
@@ -266,7 +268,13 @@ export async function main({ raw, env = process.env, dir, round, emit = setOutpu
     pushed: readJson(join(dir, `push-r${round}`, 'pushed.json')),
     runUrl: runUrlOf(env),
     round,
-  });
+  }), (stop) => ({ stop }));
+  if (pr.stop) {
+    console.error(`factory: pr: ${pr.stop.message}`);
+    emit('state', 'stop');
+    emit('code', pr.stop.code);
+    return;
+  }
   const out = join(dir, `pr-r${round}`, 'pr.json');
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(out, `${JSON.stringify({ pr: pr.pr })}\n`);

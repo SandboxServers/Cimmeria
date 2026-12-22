@@ -3,10 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { decide, finishRound, makeFeedback, readOptional, stopNote } from '../../cimmeria/code/outcome.mjs';
+import { decide, finishRound, main, makeFeedback, readOptional, stopNote } from '../../cimmeria/code/outcome.mjs';
 import { codeClient } from '../../cimmeria/code/client.mjs';
 import { parseStatus } from '../../cimmeria/code/status.mjs';
 import { withLive } from './live-vars.mjs';
@@ -165,6 +165,51 @@ test('stopNote for a gate stop with a pull request writes its number into the st
   assert.equal(fields.round, 1);
   assert.equal(fields.pr, 12);
   assert.match(w[1].body.body, /src\/x\.rs/);
+});
+
+/** cliFiles: a fresh folder with the brief and the CI state, for main's command line. Removed when the test ends. */
+function cliFiles(t) {
+  const dir = mkdtempSync(join(tmpdir(), 'r4-62-outcome-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  writeFileSync(join(dir, 'brief.json'), JSON.stringify(BRIEF));
+  writeFileSync(join(dir, 'ci.json'), JSON.stringify(GREEN));
+  return dir;
+}
+
+/** liveOutcome: main on `raw` with the run's own environment still on and not paused; returns the outputs. */
+async function liveOutcome(argv, raw) {
+  const outputs = {};
+  const env = { FACTORY_CODE: 'on', FACTORY_MODE: 'triage', FACTORY_PAUSED_SNAPSHOT: '0', GITHUB_RUN_ATTEMPT: '1' };
+  await main(argv, { raw, env, emit: (k, v) => { outputs[k] = v; } });
+  return outputs;
+}
+
+test('a live pause ends stop and finish as state=stop with PAUSED: no call and no feedback.json', async (t) => {
+  const dir = cliFiles(t);
+  const brief = join(dir, 'brief.json');
+  const out = join(dir, 'out');
+  const argvs = [
+    ['stop', '--brief', brief, '--round', '0', '--code', 'MODEL_BLOCKED'],
+    ['finish', '--brief', brief, '--round', '0', '--pr', '12', '--ci', join(dir, 'ci.json'), '--out', out],
+  ];
+  for (const argv of argvs) {
+    const { calls, raw } = stubRaw();
+    raw.vars.FACTORY_PAUSED = '1';
+    assert.deepEqual(await liveOutcome(argv, raw), { state: 'stop', code: 'PAUSED' });
+    assert.equal(calls.length, 0);
+    assert.equal(existsSync(join(out, 'feedback.json')), false);
+  }
+});
+
+test('an unpaused stop makes one status edit and one note, and ends stopped', async (t) => {
+  const dir = cliFiles(t);
+  const { calls, raw } = stubRaw();
+  const argv = ['stop', '--brief', join(dir, 'brief.json'), '--round', '0', '--code', 'MODEL_BLOCKED'];
+  assert.deepEqual(await liveOutcome(argv, raw), { state: 'stopped', code: 'MODEL_BLOCKED' });
+  assert.deepEqual(writes(calls).map((c) => `${c.method} ${c.path}`), [
+    'PATCH /repos/{repo}/issues/comments/777',
+    'POST /repos/{repo}/issues/2404/comments',
+  ]);
 });
 
 test('a stop note cannot write to another issue or status', async () => {

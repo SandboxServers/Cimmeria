@@ -85,7 +85,7 @@ test('the jobs keep their needs, conditions, Environments, time limits and permi
     review: { needs: [], if: null, env: 'factory-inference', timeout: '60', perms: { contents: 'read' } },
     ci_wait: {
       needs: ['pr', 'push'],
-      if: null,
+      if: "needs.pr.outputs.state == 'done'",
       env: null,
       timeout: '75',
       perms: { actions: 'read', contents: 'read', 'pull-requests': 'read' },
@@ -222,6 +222,7 @@ test('the round calls the review workflow with its three inputs, the model token
   assert.equal(jobBlock('review', lines).trimEnd(), [
     '  review:',
     '    needs: [pr, push]',
+    "    if: needs.pr.outputs.state == 'done'",
     '    permissions:',
     '      contents: read',
     '    uses: ./.github/workflows/factory-code-review.yml',
@@ -260,6 +261,22 @@ test('the App token asks for contents write alone in push, and for issues and pu
   assert.doesNotMatch(push, /permission-pull-requests/);
   const pr = jobBlock('pr');
   assert.match(pr, /permission-issues: write\n {10}permission-pull-requests: write/);
+});
+
+test('the push App token also reads the repository variables, and asks for nothing else new', () => {
+  const push = jobBlock('push');
+  assert.deepEqual(
+    [...push.matchAll(/^ {10}(permission-[\w-]+: \w+)$/gm)].map((m) => m[1]),
+    ['permission-contents: write', 'permission-actions-variables: read'],
+  );
+});
+
+test('pr exports its state, and the pr and outcome uploads and the review and ci_wait jobs wait for it', () => {
+  assert.match(jobBlock('pr'), /^ {6}state: \$\{\{ steps\.pr\.outputs\.state \}\}$/m);
+  assert.match(jobBlock('pr'), /- name: upload the round's pull request artifact\n {8}if: steps\.pr\.outputs\.state == 'done'\n/);
+  assert.match(jobBlock('outcome'), /- name: upload the round's feedback artifact\n {8}if: steps\.finish\.outputs\.state != 'stop'\n/);
+  assert.match(jobBlock('ci_wait'), /^ {4}if: needs\.pr\.outputs\.state == 'done'$/m);
+  assert.match(jobBlock('review', lines), /^ {4}if: needs\.pr\.outputs\.state == 'done'$/m);
 });
 
 test('ci_wait checks each failed id before it uses it', () => {

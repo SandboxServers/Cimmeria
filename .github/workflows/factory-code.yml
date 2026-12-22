@@ -57,6 +57,7 @@ jobs:
           permission-pull-requests: read
           permission-actions: read
           permission-contents: read
+          permission-actions-variables: read
 
       - id: admit
         env:
