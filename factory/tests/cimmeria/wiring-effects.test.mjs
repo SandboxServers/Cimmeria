@@ -26,6 +26,10 @@ function permissionLines(src) {
   return out;
 }
 
+test('effects: no non-comment line reads the pause snapshot', () => {
+  assert.equal(lines.some((l) => !/^\s*#/.test(l) && l.includes('FACTORY_PAUSED_SNAPSHOT')), false);
+});
+
 test('effects: workflow_call only, with empty top-level permissions', () => {
   assert.match(text, /^on:\n {2}workflow_call:\s*\n/m);
   assert.match(text, /^permissions: \{\}\s*$/m);

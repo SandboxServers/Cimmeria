@@ -7,6 +7,7 @@ import { client } from '../lib/github.mjs';
 import { inputHash } from './approval.mjs';
 import { FORM_REFUSALS, formGate, identifyForm, loadMap } from './form-check.mjs';
 import { loadPolicy } from './policy.mjs';
+import { pauseVerdict } from './pause.mjs';
 import { planNotice } from './notice.mjs';
 import { parseSections } from './sections.mjs';
 
@@ -71,10 +72,12 @@ export async function runNotice({ env, gh, map = loadMap(), say = console.log })
     optInLabel: policy.optInLabel,
   });
   if (plan.action === 'create') {
+    if (await pauseVerdict(gh)) return out('skip-paused');
     await api.req('POST', `/repos/{repo}/issues/${n}/comments`, { body: plan.body });
     return out('created');
   }
   if (plan.action === 'update') {
+    if (await pauseVerdict(gh)) return out('skip-paused');
     await api.req('PATCH', `/repos/{repo}/issues/comments/${plan.id}`, { body: plan.body });
     return out('updated');
   }

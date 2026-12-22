@@ -58,7 +58,7 @@ flowchart LR
 
 | Job | Environment | Credential it holds | Runs changed code? |
 |---|---|---|---|
-| `admit` | `factory-app` | first App: issues write, actions read (plus read on pull requests and contents) | no |
+| `admit` | `factory-app` | first App: issues write, actions read (plus read on pull requests and contents); Variables: Read-only | no |
 | `code` | `factory-inference` | model token | **yes**, as an unprivileged user |
 | `push` | `factory-push` | workflow token read only, then the second App: contents write; Variables: Read-only | no |
 | `pr` | `factory-app` | first App: issues write, pull requests write; Variables: Read-only | no |

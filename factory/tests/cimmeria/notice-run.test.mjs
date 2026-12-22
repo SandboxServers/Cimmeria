@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { guardGh, runNotice } from '../../cimmeria/notice-run.mjs';
 import { inputHash } from '../../cimmeria/approval.mjs';
 import { noticeMarker } from '../../cimmeria/notice.mjs';
+import { withLive } from './live-vars.mjs';
 
 const BOT = 'cimmeria-factory[bot]';
 const REPO = 'fixture/cimmeria';
@@ -47,7 +48,10 @@ function incompleteBody(drop = 'Steps') {
 const VALID_BODY = body(PACKET);
 const INCOMPLETE_BODY = incompleteBody();
 
-/** A stub `gh`: `issue` is returned for the issue GET, `comments` for the paged GET. Every call is recorded. */
+/**
+ * A stub `gh`: `issue` is returned for the issue GET, `comments` for the paged GET. Every call is recorded. The pause
+ * variable is answered live from `gh.vars` (withLive), so a test can pause the factory after the run starts.
+ */
 function stub({ issue, comments = [] }) {
   const gh = {
     repo: REPO,
@@ -61,7 +65,7 @@ function stub({ issue, comments = [] }) {
       return comments;
     },
   };
-  return gh;
+  return withLive(gh);
 }
 
 /** The env of a live triage run on one issue. */
@@ -154,6 +158,23 @@ test('a bot marker comment with an old input: one PATCH to that comment id', asy
   assert.equal(writesMade.length, 1);
   assert.equal(writesMade[0][0], 'PATCH');
   assert.equal(writesMade[0][1], '/repos/{repo}/issues/comments/7');
+});
+
+test('paused after the snapshot 0: a create is skip-paused with no write', async () => {
+  const gh = stub({ issue: openIssue(INCOMPLETE_BODY), comments: [] });
+  gh.vars.FACTORY_PAUSED = '1';
+  const r = await runNotice({ env: env(), gh, say: silent });
+  assert.deepEqual(r, { action: 'skip-paused', exit: 0 });
+  assert.equal(writes(gh).length, 0);
+});
+
+test('paused after the snapshot 0: an update is skip-paused with no PATCH', async () => {
+  const comments = [{ id: 7, user: { login: BOT }, body: `${noticeMarker({ form: 'packet', inputHash: 'oldinput' })}\n\nold` }];
+  const gh = stub({ issue: openIssue(INCOMPLETE_BODY), comments });
+  gh.vars.FACTORY_PAUSED = '1';
+  const r = await runNotice({ env: env(), gh, say: silent });
+  assert.deepEqual(r, { action: 'skip-paused', exit: 0 });
+  assert.equal(writes(gh).length, 0);
 });
 
 test('a marker comment by another user is ignored: one POST', async () => {
