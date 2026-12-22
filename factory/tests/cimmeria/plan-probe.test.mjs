@@ -98,6 +98,9 @@ test('a fail when a criterion is changed or a part leaves one out', () => {
   assert.equal(writeToolFree(['Read', 'Write'], []), false);
   assert.equal(writeToolFree(['Read'], ['Edit [sed] 12 chars']), false);
   assert.equal(writeToolFree(['Read', 'Bash'], []), false);
+  assert.equal(writeToolFree(['Read'], ['Bash [cat] 8 chars']), false);
+  assert.equal(writeToolFree([], []), false);
+  assert.equal(writeToolFree(null, []), false);
 });
 
 test('judge: a run passes with the author criteria kept and both covered, and fails on each other check', () => {
