@@ -1,0 +1,208 @@
+{
+  "enums": {},
+  "functions": {
+    "is_owner": {
+      "ensures": [
+        "result == (owner.entity_id matches Some(a) && (a == entity_id && (owner.player_id matches Some(b) && b == player_id)))"
+      ],
+      "hash": "214faeebb6b38839b8133135c59fd3da4ba20fa327c8959aabc36576827b286d",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "entity_id",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "player_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "owner",
+            "type": "LiveOwner"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "may_bind": {
+      "ensures": [
+        "result == (player_id > 0 && (live != 0 && (owner.entity_id matches Some(a) && (a == entity_id && (owner.player_id matches Some(b) && b == player_id)))))"
+      ],
+      "hash": "eaf07011eca90e95a1132275891a15fe1e59f0dfcb8743599a1c599337af2bbb",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "live",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "entity_id",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "player_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "owner",
+            "type": "LiveOwner"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "next_epoch": {
+      "ensures": [
+        "(result matches None) == (last == 18446744073709551615)",
+        "result matches Some(n) ==> n == last + 1"
+      ],
+      "hash": "8e1df5262416b3030628335f7ff11813c0ac0b84aa13436340e1b54c80c9d158",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "last",
+            "type": "u64"
+          }
+        ],
+        "returns": "Option<u64>"
+      }
+    },
+    "same_entry": {
+      "ensures": [
+        "result == (facts.same_connection && (!facts.canceled && (facts.same_login_time && (facts.same_key && (facts.epoch matches Some(a) && (a == bound_epoch && (owner.entity_id matches Some(b) && (b == entity_id && (owner.player_id matches Some(c) && c == player_id)))))))))"
+      ],
+      "hash": "59dbf1c5289298163c1ab113ed925452be09cb0e27774f4a621bc14f6efd86a2",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "facts",
+            "type": "EntryFacts"
+          },
+          {
+            "mode": "value",
+            "name": "bound_epoch",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "entity_id",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "player_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "owner",
+            "type": "LiveOwner"
+          }
+        ],
+        "returns": "bool"
+      }
+    },
+    "same_login": {
+      "ensures": [
+        "result == (bound != 0 && (live == bound && (owner.entity_id matches Some(a) && (a == entity_id && (owner.player_id matches Some(b) && b == player_id)))))"
+      ],
+      "hash": "3232a77949c2a214dc3869d3dc55e6efc59c08c4154a56a5df7d682bb6fc2dc4",
+      "requires": [],
+      "signature": {
+        "flavor": "pure",
+        "params": [
+          {
+            "mode": "value",
+            "name": "bound",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "live",
+            "type": "u64"
+          },
+          {
+            "mode": "value",
+            "name": "entity_id",
+            "type": "u32"
+          },
+          {
+            "mode": "value",
+            "name": "player_id",
+            "type": "i32"
+          },
+          {
+            "mode": "value",
+            "name": "owner",
+            "type": "LiveOwner"
+          }
+        ],
+        "returns": "bool"
+      }
+    }
+  },
+  "lock_version": 3,
+  "refinements": {},
+  "rng_algorithm": null,
+  "structs": {
+    "EntryFacts": {
+      "fields": [
+        {
+          "name": "same_connection",
+          "type": "bool"
+        },
+        {
+          "name": "canceled",
+          "type": "bool"
+        },
+        {
+          "name": "same_login_time",
+          "type": "bool"
+        },
+        {
+          "name": "same_key",
+          "type": "bool"
+        },
+        {
+          "name": "epoch",
+          "type": "Option<u64>"
+        }
+      ],
+      "hash": "8d3e4d7a9e6423e65d16f9f6554357f2452f4dfeb81fb613e10a7e403a6ecc14",
+      "invariant": null
+    },
+    "LiveOwner": {
+      "fields": [
+        {
+          "name": "entity_id",
+          "type": "Option<u32>"
+        },
+        {
+          "name": "player_id",
+          "type": "Option<i32>"
+        }
+      ],
+      "hash": "f8f026265aab49f61d4cd87190d229a2508ccac76a80b711f87aeede9e8e109e",
+      "invariant": null
+    }
+  },
+  "target_pointer_bits": null,
+  "type_aliases": {}
+}

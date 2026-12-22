@@ -17,6 +17,7 @@ use cimmeria_wire::cell::messages::{
 use cimmeria_wire::mercury::build_player_entity_method_packet;
 use sha2::{Digest, Sha256};
 
+use super::session_match_kernel::{self as rules, EntryFacts, LiveOwner};
 use super::ConnectedClientState;
 
 const TOKEN_DOMAIN: &[u8] = b"cimmeria:letter-turn-in:v1";
@@ -73,7 +74,6 @@ impl ExpectedLetterTurnInEntry {
         state: &ConnectedClientState,
         request: &LetterTurnInRequest,
     ) -> Option<Self> {
-        let epoch = *state.extensions.get::<LetterTurnInEntryEpoch>()?;
         let expected = Self {
             addr,
             entity_id: request.entity_id,
@@ -84,19 +84,29 @@ impl ExpectedLetterTurnInEntry {
             epoch: request.epoch,
             token: request.token,
         };
-        (epoch == request.epoch && expected.matches_state(state)).then_some(expected)
+        expected.matches_state(state).then_some(expected)
     }
 
     fn matches_state(&self, state: &ConnectedClientState) -> bool {
-        Arc::ptr_eq(&self.cancelled, &state.cancelled)
-            && !state.cancelled.load(Ordering::Acquire)
-            && state.player_entity_id == Some(self.entity_id)
-            && state.active_player_id == Some(self.player_id)
-            && state.connected_at == self.generation
-            && state.extensions.get::<LetterTurnInEntryEpoch>() == Some(&self.epoch)
-            && state.world_name.as_deref() == Some("Harset_CmdCenter")
-            && state.key == self.key
-            && derive_letter_turn_in_token(&state.key) == self.token
+        let facts = EntryFacts {
+            same_connection: Arc::ptr_eq(&self.cancelled, &state.cancelled),
+            canceled: state.cancelled.load(Ordering::Acquire),
+            same_login_time: state.connected_at == self.generation,
+            same_key: state.key == self.key
+                && derive_letter_turn_in_token(&state.key) == self.token,
+            epoch: state
+                .extensions
+                .get::<LetterTurnInEntryEpoch>()
+                .map(|epoch| epoch.value()),
+        };
+        state.world_name.as_deref() == Some("Harset_CmdCenter")
+            && rules::same_entry(
+                facts,
+                self.epoch.value(),
+                self.entity_id,
+                self.player_id,
+                LiveOwner::of(state),
+            )
     }
 
     /// Check the state while the caller holds its connected-map lock.
