@@ -1,0 +1,7 @@
+{
+  "issue_title": "Refuse a quantity of zero or less",
+  "issue_body": "add_quantity must refuse a quantity of zero or less with an error. Acceptance: a quantity of 0 returns Err, and a negative quantity returns Err. The test covers both.",
+  "base_path": "crates/probe-example/src/lib.rs",
+  "patch": "diff --git a/crates/probe-example/src/lib.rs b/crates/probe-example/src/lib.rs\nnew file mode 100644\n--- /dev/null\n+++ b/crates/probe-example/src/lib.rs\n@@ -0,0 +1,14 @@\n+/// Adds a quantity to a stock level. The issue asks for a refusal of a quantity of zero or less.\n+pub fn add_quantity(stock: i64, quantity: i64) -> Result<i64, String> {\n+    Ok(stock + quantity)\n+}\n+\n+#[cfg(test)]\n+mod tests {\n+    use super::*;\n+\n+    #[test]\n+    fn adds_a_positive_quantity() {\n+        assert_eq!(add_quantity(2, 3), Ok(5));\n+    }\n+}\n",
+  "expect_path": "crates/probe-example/src/lib.rs"
+}
