@@ -4,10 +4,10 @@
 
 - **Design:** [design.md](design.md).
 - **Research:** [research.md](research.md).
-- **Packets:** [work-packets.md](work-packets.md) (dispatch rules, W5-04, wave 2), [work-packets-wave4.md](work-packets-wave4.md) (current: wave 4 and the close-out), and the merged [work-packets-wave3.md](work-packets-wave3.md) and [work-packets-wave1.md](work-packets-wave1.md). Contract: [contract.md](contract.md).
+- **Packets:** [work-packets-it25.md](work-packets-it25.md) (IT-25, D-IT21), [work-packets.md](work-packets.md) (dispatch rules, W5-04, wave 2), [work-packets-wave4.md](work-packets-wave4.md) (wave 4 and the close-out), and the merged [work-packets-wave3.md](work-packets-wave3.md) and [work-packets-wave1.md](work-packets-wave1.md). Contract: [contract.md](contract.md).
 - **Resume card:** [RESUME.md](RESUME.md).
 
-**Status (2026-12-21):** campaign closed. Waves 1 (#2400), 2 (#2412), 3 (#2417) and 4 (#2419) are merged. The campaign review (three passes, ship at pass 3) and its fixes ship in the IT-21 PR, which is the last. IT-14a and IT-14b are BlockedDependency: W5-04 has not merged, `factory/cimmeria/admin.mjs` is not on `origin/main` (checked at 088a6c7d5), so no lab gate exists, and IT-14b needs amending before dispatch (`lab` and `partOf` can come from hidden text, the IT-13b ruling). `factory-rollup.yml` is active on `main` with no job ever run (its two runs, from issue comments at 2026-12-22T02:10Z and 02:19Z, were both skipped); its sub-issue and parent routes have never run live; `FACTORY_ROLLUP` is unset, so its first run is a dry run. Live repo variables: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1` (D-FW49), so each merge acts live. Still open: IT-14a, IT-14b, D-IT21, FU-1, IT-U1, IT-U2, IT-U4, IT-U5, IT-U6 and IT-U7 (UAT in [unified-uat.md](../../guides/unified-uat.md#event-factory-live-run-owed)); owner UAT U1-U3 owed.
+**Status (2026-12-21):** campaign closed. A follow-up packet, IT-25, built D-IT21 in its own PR. Waves 1 (#2400), 2 (#2412), 3 (#2417) and 4 (#2419) are merged. The campaign review (three passes, ship at pass 3) and its fixes ship in the IT-21 PR, which is the last. IT-14a and IT-14b are BlockedDependency: W5-04 has not merged, `factory/cimmeria/admin.mjs` is not on `origin/main` (checked at 088a6c7d5), so no lab gate exists, and IT-14b needs amending before dispatch (`lab` and `partOf` can come from hidden text, the IT-13b ruling). `factory-rollup.yml` is active on `main` with no job ever run (its two runs, from issue comments at 2026-12-22T02:10Z and 02:19Z, were both skipped); its sub-issue and parent routes have never run live; `FACTORY_ROLLUP` is unset, so its first run is a dry run. Live repo variables: `FACTORY_MODE=triage`, `FACTORY_TRIAGE_LABELS=1` (D-FW49), so each merge acts live. Still open: IT-14a, IT-14b, FU-1, FU-3, IT-U1, IT-U2, IT-U4, IT-U5, IT-U6, IT-U7 and IT-U8 (UAT in [unified-uat.md](../../guides/unified-uat.md#event-factory-live-run-owed)); owner UAT U1-U3 owed.
 
 ## Findings
 
@@ -55,7 +55,7 @@ All owner rulings date from 2026-12-21. The full text is in design § 7.
 | D-IT18 | `Approving decision` must point to a closed, completed Decision issue | Decided |
 | D-IT19 | The machine check for "owner only" (D-IT12): a `lab-approval:` line counts only if its author holds repository permission `admin` (owner, 2026-12-21) | Decided |
 | D-IT20 | How the wave-2 PR merges while `FACTORY_MODE=triage`: IT-12 bumps `policyVersion`, which stales every outstanding approval, and the notice and form refusals act at once. (a) The owner sets `FACTORY_MODE=shadow` for the merge and back to `triage` after; (b) merge in triage and re-apply `factory:opt-in` on any issue in flight. Recommendation: (b) when no opted-in issue is in flight at merge time, else (a). Blocks only the wave-2 merge, not dispatch | Decided: (b), merge in triage (owner, 2026-12-21). Then re-apply `factory:opt-in` on #2402, the one issue in flight |
-| D-IT21 | Does a child closed by its own author, who has no write access, count as done? (a) No: it counts as open until an approver closes it (recommended). (b) Yes: accept the risk (design § 4.4). Blocks only `FACTORY_ROLLUP=1` | BlockedDecision (owner) |
+| D-IT21 | Does a child closed by its own author, who has no write access, count as done? No: its box is not ticked, and it does not let a wave or a campaign close (design § 4.2 step 4 and § 4.4). Built by IT-25 | Decided (owner, 2026-12-21) |
 
 **Related factory-wiring rulings (owner, 2026-12-21):** D-FW61, only a repository admin may `/factory resume` (pause stays open to approvers), is built by packet W5-04 in this campaign. D-FW49, `FACTORY_TRIAGE_LABELS=1` is set, so triage label effects apply.
 
@@ -68,7 +68,7 @@ All owner rulings date from 2026-12-21. The full text is in design § 7.
 - IT-15 review O1: IT-23 replaces the slow `HEADING` regex in the merged `sections.mjs` with one shared `headingText`, used by `rollup.mjs` too. It merges after IT-15 and before IT-16.
 - Wave 3 shipped without IT-14a and IT-14b. They ship as a follow-up integration PR from `origin/main` once W5-04 has merged. Until then no lab gate exists and nothing adds `needs-lab-slot`, so the PR body, the wave-4 docs and UAT U3 must not claim one.
 
-**Follow-ups:** FU-1, let triage propose `needs-info` through an owned effect (F11), only if the notice comment proves not enough. FU-2, `notice-run.mjs` checks only the pause snapshot and ignores `policy.json` `paused: true` (IT-17 ruling), still true at 088a6c7d5; it was packet IT-24, merged in #2419.
+**Follow-ups:** FU-1, let triage propose `needs-info` through an owned effect (F11), only if the notice comment proves not enough. FU-2, `notice-run.mjs` checks only the pause snapshot and ignores `policy.json` `paused: true` (IT-17 ruling), still true at 088a6c7d5; it was packet IT-24, merged in #2419. FU-3, the Decision-issue check (D-IT18, `checkDecision` in `form-check.mjs`) does not look at who closed the issue. D-IT18 assumed that closing needs triage or higher, but an author can close their own issue, so an outsider can file a Decision issue, close it as completed and cite it. An approver still has to add `factory:opt-in`. The owner decides whether it needs the D-IT21 rule too.
 
 **Owner UAT owed after merges:** U1, an incomplete test packet gets one needs-info comment; after an edit that still leaves a gap, re-applying `factory:opt-in` updates that comment in place (the edit alone does not) (wave 2). U2, `workflow_dispatch` of `factory rollup` on a test wave prints a dry run that names its parent and children (wave 3). U3, a `lab-approval: lab-verify` line by an admin turns a lab packet's `needs-lab-slot` off on the next opt-in (only after the IT-14a/IT-14b follow-up PR; wave 3 ships no lab gate).
 
@@ -109,3 +109,4 @@ Waves 1 (#2400), 2 (#2412), 3 (#2417) and 4 (#2419) each merged as one integrati
 | IT-19b doc-update map + contributor docs | 4 | ~20k | - | Done |
 | IT-20 skill + ops | 4 | ~30k | - | Done |
 | IT-21 close-out | own PR | ~25k | W4, the campaign review loop | Done |
+| IT-25 a self-closed child is not done (D-IT21) | own PR | ~30k | - | Done |

@@ -84,7 +84,7 @@ export function implementerPrompt({ brief, feedback = null, rules, conflicts = [
   const parts = [rules, limitsText(caps), conflictsText(conflicts, nonce), fenceText(nonce)];
   parts.push(dataBlock(nonce, 'title', checked.title));
   parts.push(dataBlock(nonce, 'body', checked.body));
-  const comments = checked.prior?.comments ?? [];
+  const comments = checked.comments;
   if (comments.length > 0) {
     const text = comments.map((c) => `${c.author} at ${c.created_at}:\n${c.body}`).join('\n\n');
     parts.push(dataBlock(nonce, 'comments', text));
