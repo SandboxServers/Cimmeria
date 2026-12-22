@@ -5,12 +5,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { inputHash } from '../../cimmeria/approval.mjs';
 import { codeClient } from '../../cimmeria/code/client.mjs';
-import { commitMessage, issueUnchanged, pushChange } from '../../cimmeria/code/push.mjs';
+import { commitMessage, issueUnchanged, pushChange, runStep } from '../../cimmeria/code/push.mjs';
 import { LANE } from '../../cimmeria/code/lane.mjs';
 import { gitPlain } from '../../cimmeria/code/tree.mjs';
 
@@ -246,6 +246,75 @@ test('a moved branch, an existing branch where none is expected, and a 422 on th
   assert.equal(rejected.writes.some((w) => w.path.endsWith('/git/refs')), true);
 });
 
+test('a later round refuses when the branch is not at the previous head, with no write', async (t) => {
+  const f = fixture(t, { withPrior: true });
+  const { patchFile } = oneFilePatch(f.root, f.dir);
+  const stub = makeStub(f.stubDir, { refs: { [BRANCH]: f.prior } });
+  const out = await pushChange(pushArgs(f, stub, { patchFile, args: { round: 1, previousHead: f.base } }));
+  assert.deepEqual([out.ok, out.code], [false, 'BRANCH_MOVED']);
+  assert.equal(stub.writes.length, 0);
+});
+
+test('a continuation refuses when the branch is at another sha or missing, with no write', async (t) => {
+  const f = fixture(t, { withPrior: true });
+  const patch = oneFilePatch(f.root, f.dir, 'c.txt', 'c1\n');
+  const contBrief = brief(f.base, { prior: { pr: null, head_sha: f.prior, comments: [] } });
+  for (const refs of [{ [BRANCH]: f.base }, {}]) {
+    const stub = makeStub(f.stubDir, { refs });
+    const out = await pushChange(pushArgs(f, stub, { brief: contBrief, patchFile: patch.patchFile }));
+    assert.deepEqual([out.ok, out.code], [false, 'BRANCH_MOVED']);
+    assert.equal(stub.writes.length, 0);
+  }
+});
+
+test('a continuation whose PATCH of the branch is refused with 422 is BRANCH_MOVED', async (t) => {
+  const f = fixture(t, { withPrior: true });
+  const patch = oneFilePatch(f.root, f.dir, 'c.txt', 'c1\n');
+  const contBrief = brief(f.base, { prior: { pr: null, head_sha: f.prior, comments: [] } });
+  const stub = makeStub(f.stubDir, { refs: { [BRANCH]: f.prior }, reject422: true });
+  const out = await pushChange(pushArgs(f, stub, { brief: contBrief, patchFile: patch.patchFile }));
+  assert.deepEqual([out.ok, out.code], [false, 'BRANCH_MOVED']);
+  assert.equal(stub.writes.at(-1).method, 'PATCH');
+});
+
+test('a new-branch patch that deletes a file and adds one goes through, and the delete has a null sha', async (t) => {
+  const f = fixture(t);
+  rmSync(join(f.dir, 'README.md'));
+  writeFile(f.dir, 'a.txt', 'a1\n');
+  const patchFile = writePatch(f.root, stagedPatch(f.dir));
+  git(f.dir, ['commit', '-q', '-m', 'delete and add']);
+  const tree = git(f.dir, ['rev-parse', 'HEAD^{tree}']);
+  const stub = makeStub(f.stubDir);
+  const out = await pushChange(pushArgs(f, stub, { patchFile }));
+  assert.equal(out.ok, true);
+  assert.equal(git(f.stubDir, ['rev-parse', `${stub.refs[BRANCH]}^{tree}`]), tree);
+  const treeWrite = stub.writes.find((w) => w.path === '/repos/{repo}/git/trees');
+  const del = treeWrite.body.tree.find((e) => e.path === 'README.md');
+  assert.equal(del.sha, null);
+});
+
+test('pushChange refuses while the pause snapshot is not 0, before any write', async (t) => {
+  const f = fixture(t);
+  const { patchFile } = oneFilePatch(f.root, f.dir);
+  const stub = makeStub(f.stubDir);
+  const env = { ...ENV, FACTORY_PAUSED_SNAPSHOT: '1' };
+  const out = await pushChange(pushArgs(f, stub, { patchFile, args: { env } }));
+  assert.deepEqual([out.ok, out.code], [false, 'PAUSED']);
+  assert.equal(stub.writes.length, 0);
+});
+
+test('a continuation whose prior has no head_sha throws before any request', async (t) => {
+  const f = fixture(t, { withPrior: true });
+  const patch = oneFilePatch(f.root, f.dir, 'c.txt', 'c1\n');
+  const contBrief = brief(f.base, { prior: { pr: null, comments: [] } });
+  const stub = makeStub(f.stubDir);
+  await assert.rejects(
+    pushChange(pushArgs(f, stub, { brief: contBrief, patchFile: patch.patchFile })),
+    /brief\.prior\.head_sha is not a commit sha/,
+  );
+  assert.equal(stub.writes.length, 0);
+});
+
 test('a stub that returns another blob sha or tree sha is TREE_MISMATCH with no ref write', async (t) => {
   const f = fixture(t);
   const { patchFile } = oneFilePatch(f.root, f.dir);
@@ -311,4 +380,86 @@ test('commitMessage cuts the subject to 72 characters and keeps the trailers apa
   assert.equal(blank, '');
   assert.equal(issue, 'Issue: #7');
   assert.equal(run, 'Factory-Run: 9');
+});
+
+test('commitMessage keeps CI skip markers, closing keywords, mentions and format characters out of the subject', () => {
+  const message = commitMessage({ title: 'x [skip ci] Closes #5 @someone \u202E', issue: 7, runId: 9 });
+  const subject = message.split('\n')[0];
+  assert.equal(subject.includes('['), false);
+  assert.equal(subject.includes('\u202E'), false);
+  assert.doesNotMatch(subject, /Closes #5/);
+  assert.doesNotMatch(subject, /@someone/);
+});
+
+test('commitMessage uses the fallback subject for a title that is not a string, without throwing', () => {
+  const message = commitMessage({ title: { toString: 1 }, issue: 7, runId: 9 });
+  assert.equal(message.split('\n')[0], 'Factory change for issue #7');
+});
+
+/** issueReader: a read-only client that answers the issue read with `issue`. */
+const issueReader = (issue) => ({ req: async () => issue });
+
+/**
+ * artifacts: the folder runStep reads, under the fixture root: the brief, and the result and patch of one round.
+ */
+function artifacts(f, { round = 0, patch = '', b = brief(f.base) }) {
+  const root = join(f.root, 'art');
+  writeFile(root, 'code-brief/brief.json', `${JSON.stringify(b)}\n`);
+  writeFile(root, `code-r${round}/result.json`, `${JSON.stringify({ title: 'Add a file' })}\n`);
+  writeFile(root, `code-r${round}/changes.patch`, patch);
+  return root;
+}
+
+test('runStep check stops with ISSUE_CHANGED when the issue text has changed', async (t) => {
+  const f = fixture(t);
+  const body = 'Add a file.\n';
+  const root = artifacts(f, { b: brief(f.base, { input_hash: inputHash(body, 'Add a file') }) });
+  const edited = { state: 'open', body: 'Edited.\n', title: 'Add a file' };
+  const out = await runStep({ mode: 'check', raw: issueReader(edited), env: ENV, root, round: 0, repoDir: f.dir, lane: LANE_ON });
+  assert.deepEqual(out, { state: 'stopped', code: 'ISSUE_CHANGED' });
+});
+
+test('runStep push writes pushed.json for round 0, and round 1 moves the branch from that head', async (t) => {
+  const f = fixture(t);
+  const first = oneFilePatch(f.root, f.dir, 'a.txt', 'a1\n');
+  const stub = makeStub(f.stubDir);
+  const root = artifacts(f, { patch: readFileSync(first.patchFile, 'utf8') });
+  const out0 = await runStep({ mode: 'push', raw: stub, env: ENV, root, round: 0, repoDir: f.dir, lane: LANE_ON });
+  assert.equal(out0.state, 'done');
+  assert.equal(out0.code, '');
+  assert.equal(out0.head_sha, stub.refs[BRANCH]);
+  const pushed0 = JSON.parse(readFileSync(join(root, 'push-r0', 'pushed.json'), 'utf8'));
+  assert.equal(pushed0.head_sha, out0.head_sha);
+
+  writeFile(f.dir, 'b.txt', 'b1\n');
+  const second = stagedPatch(f.dir, [f.base]);
+  git(f.dir, ['commit', '-q', '-m', 'local b']);
+  writeFile(root, 'code-r1/result.json', `${JSON.stringify({ title: 'Add a file' })}\n`);
+  writeFile(root, 'code-r1/changes.patch', second);
+  const out1 = await runStep({ mode: 'push', raw: stub, env: ENV, root, round: 1, repoDir: f.dir, lane: LANE_ON });
+  assert.equal(out1.state, 'done');
+  assert.equal(stub.refs[BRANCH], out1.head_sha);
+  assert.equal(git(f.stubDir, ['rev-parse', `${out1.head_sha}^`]), out0.head_sha);
+});
+
+test('runStep push writes stop.json and no pushed.json for a protected patch', async (t) => {
+  const f = fixture(t);
+  writeFile(f.dir, '.github/x.yml', 'on: push\n');
+  const patch = stagedPatch(f.dir);
+  const stub = makeStub(f.stubDir);
+  const root = artifacts(f, { patch });
+  const out = await runStep({ mode: 'push', raw: stub, env: ENV, root, round: 0, repoDir: f.dir, lane: LANE_ON });
+  assert.deepEqual(out, { state: 'stopped', code: 'PROTECTED_PATH' });
+  assert.equal(existsSync(join(root, 'push-r0', 'stop.json')), true);
+  assert.equal(existsSync(join(root, 'push-r0', 'pushed.json')), false);
+  assert.equal(stub.writes.length, 0);
+});
+
+test('runStep returns PAUSED before any artifact is read', async (t) => {
+  const f = fixture(t);
+  const root = join(f.root, 'empty-artifacts');
+  mkdirSync(root);
+  const env = { ...ENV, FACTORY_PAUSED_SNAPSHOT: '1' };
+  const out = await runStep({ mode: 'push', raw: makeStub(f.stubDir), env, root, round: 0, repoDir: f.dir, lane: LANE_ON });
+  assert.deepEqual(out, { state: 'stopped', code: 'PAUSED' });
 });

@@ -10,14 +10,16 @@ import { setOutput } from '../../commands/shared.mjs';
 import { codeClient, rawClient } from './client.mjs';
 import { gateChange, parseNumstat, parseRaw } from './change-gate.mjs';
 import { LANE, laneRefusal } from './lane.mjs';
+import { cleanText } from './status.mjs';
 import { buildTree, gitPlain } from './tree.mjs';
 
 const SHA = /^[0-9a-f]{40}$/;
 const CONCURRENCY = 4;
 const MAX_STOPS = 20;
 const TITLE_MAX = 72;
-// Control characters and the two Unicode line and paragraph separators: none may reach a commit subject.
-const CONTROL = /[\p{Cc}\p{Zl}\p{Zp}]/gu;
+// Control, format and line or paragraph separator characters: none may reach a commit subject. Format characters
+// include U+202E and the like. cleanText runs after this removal, because its U+200B breakers are format characters too.
+const CONTROL = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 const ROUNDS = [0, 1, 2];
 
 /** refuse: a stop as { ok: false, code, detail }. */
@@ -26,7 +28,7 @@ const refuse = (code, detail) => ({ ok: false, code, detail: String(detail ?? ''
 /** oneLine: a stop's detail text with line breaks turned into spaces, so each stop stays on one line. */
 const oneLine = (text) => String(text ?? '').replace(/[\r\n]+/g, ' ');
 
-/** eachLimited: run fn for every item, at most `limit` at a time, and wait for all of them. */
+/** eachLimited: run fn for every item, at most `limit` at a time. It rejects on the first error. */
 async function eachLimited(items, limit, fn) {
   let next = 0;
   const worker = async () => {
@@ -40,11 +42,14 @@ async function eachLimited(items, limit, fn) {
 }
 
 /**
- * commitMessage: the subject is the result's title with control characters removed and cut to 72 characters, then a
- * blank line and the two trailers. A title cannot start a new trailer, because no line break survives in it.
+ * commitMessage: the subject is the result's title with control and format characters removed, its mentions and closing
+ * keywords broken (cleanText), its square brackets turned into round ones (so no CI skip marker survives), and cut to 72
+ * characters. Then a blank line and the two trailers. A title cannot start a new trailer, because no line break survives.
  */
 export function commitMessage({ title, issue, runId }) {
-  const subject = Array.from(String(title ?? '').replace(CONTROL, '').trim()).slice(0, TITLE_MAX).join('').trim();
+  const text = typeof title === 'string' ? title : '';
+  const safe = cleanText(text.replace(CONTROL, ''), 500).replace(/\[/g, '(').replace(/\]/g, ')').trim();
+  const subject = Array.from(safe).slice(0, TITLE_MAX).join('').trim();
   return `${subject || `Factory change for issue #${issue}`}\n\nIssue: #${issue}\nFactory-Run: ${runId}\n`;
 }
 
@@ -82,6 +87,9 @@ export async function pushChange({
 
   if (round > 0 && !SHA.test(previousHead ?? '')) throw new Error('pushChange: a later round needs previousHead');
   const expected = round > 0 ? previousHead : (brief.prior?.head_sha ?? null);
+  if (round === 0 && brief.prior && !SHA.test(brief.prior.head_sha ?? '')) {
+    throw new Error('pushChange: brief.prior.head_sha is not a commit sha');
+  }
   const branch = brief.branch;
   const head = await branchHead(gh, branch);
   if (expected === null ? head !== null : head !== expected) {
