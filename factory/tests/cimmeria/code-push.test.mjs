@@ -221,6 +221,27 @@ test('a later round moves the branch from the previous head, and a continuation 
   assert.equal(contStub.writes.at(-1).method, 'PATCH');
 });
 
+test('the writes go out one at a time, also the blobs of a patch with several files (D-R4-36)', async (t) => {
+  const f = fixture(t);
+  for (const name of ['a.txt', 'b.txt', 'c.txt']) writeFile(f.dir, name, `${name}\n`);
+  const stub = makeStub(f.stubDir);
+  const inner = stub.req;
+  let open = 0;
+  let most = 0;
+  // Only writes count: the live check reads its three switches at once.
+  stub.req = async (method, ...rest) => {
+    if (method === 'GET') return inner(method, ...rest);
+    open += 1;
+    most = Math.max(most, open);
+    await new Promise(setImmediate);
+    try { return await inner(method, ...rest); } finally { open -= 1; }
+  };
+  const out = await pushChange(pushArgs(f, stub, { patchFile: writePatch(f.root, stagedPatch(f.dir)) }));
+  assert.equal(out.ok, true);
+  assert.equal(stub.writes.filter((w) => w.path.endsWith('/git/blobs')).length, 3);
+  assert.equal(most, 1);
+});
+
 test('a patch that touches .github/x.yml is PROTECTED_PATH and the stub sees no write', async (t) => {
   const f = fixture(t);
   writeFile(f.dir, '.github/x.yml', 'on: push\n');

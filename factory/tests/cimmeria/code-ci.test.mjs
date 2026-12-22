@@ -147,6 +147,40 @@ test('waitForCi: two failed polls then success is fine; five failed polls in a r
   assert.equal(dead.calls.length, 5);
 });
 
+test('waitForCi: polls at minutes 0, 2, 3, 5 and 7 (D-R4-38)', async () => {
+  const c = clock();
+  const polls = [];
+  const runsAt = (t) => {
+    polls.push(t / MIN);
+    return [run(31, TEST, 'success', t < 7 * MIN ? { status: 'in_progress', conclusion: null } : {})];
+  };
+  await waitForCi({ gh: stubGh(c, { runsAt }), headSha: SHA, changedPaths: ['docs/a.md'], minutes: 60, now: c.now, sleep: c.sleep });
+  assert.deepEqual(polls, [0, 2, 3, 5, 7]);
+});
+
+test('waitForCi: a rate-limited poll waits as long as GitHub says, and is no failed poll', async () => {
+  const c = clock();
+  const asked = [];
+  const gh = {
+    req: async () => {
+      asked.push(c.t / MIN);
+      if (asked.length > 6) return { workflow_runs: [run(32, TEST, 'success')] };
+      throw Object.assign(new Error('rate limit'), { rateLimit: { seconds: 300 } });
+    },
+  };
+  const ci = await waitForCi({ gh, headSha: SHA, changedPaths: ['docs/a.md'], minutes: 60, now: c.now, sleep: c.sleep });
+  assert.equal(ci.state, 'green');
+  assert.deepEqual(asked, [0, 5, 10, 15, 20, 25, 30]);
+});
+
+test('waitForCi: a rate limit past the time limit ends as timeout at the limit', async () => {
+  const c = clock();
+  const gh = { req: async () => { throw Object.assign(new Error('rate limit'), { rateLimit: { seconds: 3600 } }); } };
+  const ci = await waitForCi({ gh, headSha: SHA, minutes: 10, now: c.now, sleep: c.sleep });
+  assert.equal(ci.state, 'timeout');
+  assert.equal(c.t, 10 * MIN);
+});
+
 test('waitForCi: the runs list is asked for by head sha, event and page size', async () => {
   const c = clock();
   const gh = stubGh(c, { runsAt: () => [run(29, TEST, 'success')] });

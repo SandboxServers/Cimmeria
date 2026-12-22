@@ -45,7 +45,12 @@ export function ghClient() {
   // memoised: a cached pause verdict would miss the next write.
   let guarded = null;
   const live = policy.mode === 'triage' || policy.mode === 'pilot'
-    ? (w) => operationCheck(guarded, view, currentSubject(), policy)(w)
+    ? (w) => {
+      const check = operationCheck(guarded, view, currentSubject(), policy);
+      // The write waited for a rate limit: the approval read before the wait is stale (D-R4-37).
+      if (w.again) check.refresh();
+      return check(w);
+    }
     : null;
   guarded = guard(view, policy, { subject: currentSubject(), live, onWrite: logWrite });
   return guarded;

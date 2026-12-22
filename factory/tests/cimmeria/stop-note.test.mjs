@@ -44,10 +44,10 @@ function recorderOver(variables) {
   return { f, fake, recorder, writes };
 }
 
-/** withWaits: records the waits the note asks for, in place of sleeping, and restores the no-op waiter after `fn`. */
+/** withWaits: records the waits the note asks for (not the gap of at most 1 s between two writes, D-R4-36), in place of sleeping, and restores the no-op waiter after `fn`. */
 async function withWaits(fn) {
   const waits = [];
-  setWaiter(async (s) => { waits.push(s); });
+  setWaiter(async (s) => { if (s > 1) waits.push(s); });
   try {
     await fn();
   } finally {

@@ -3,6 +3,7 @@
 
 import { PolicyRejection } from './policy.mjs';
 import { ownClaimWrite } from './claim.mjs';
+import { sendWrite } from './rate-limit.mjs';
 
 // Accepts the donor's '{repo}' placeholder or a literal owner/name.
 const REPO = '^/repos/(?:\\{repo\\}|[^/]+/[^/]+)';
@@ -114,14 +115,19 @@ export function guard(gh, policy, { subject = null, onWrite = () => {}, live = n
   }
 
   // Forwards a write only after decide() passes and the live hook (FR-31) finds no rejection. The hook
-  // reads current state, so a pause, a removed opt-in or a new generation stops the write that follows.
+  // reads current state, so a pause, a removed opt-in or a new generation stops the write that follows. After a rate limit
+  // the hook runs again before the write is sent again (D-R4-37). A GraphQL mutation is never sent again.
   async function send(method, path, body, op, call) {
     const d = decide(method, path, body, op);
     if (!d.forward) return d.result;
-    const rejection = live ? await live({ op, method, path, body }) : null;
-    if (rejection) throw deny(rejection.code, rejection.reason);
-    onWrite({ method, path, body, op, sent: true });
-    return call();
+    let logged = false;
+    const check = async ({ again }) => {
+      const rejection = live ? await live({ op, method, path, body, again }) : null;
+      if (rejection) throw deny(rejection.code, rejection.reason);
+      if (!logged) onWrite({ method, path, body, op, sent: true });
+      logged = true;
+    };
+    return sendWrite({ check, send: call, resend: op !== 'graphqlMutation' });
   }
 
   async function req(method, path, body) {

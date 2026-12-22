@@ -11,7 +11,7 @@ import { setOutput } from '../../commands/shared.mjs';
 const TEST_WORKFLOW = '.github/workflows/test.yml';
 const BUILD_JOB = 'cargo build + nextest';
 const PASS = new Set(['success', 'skipped', 'neutral']);
-const POLL_MS = 60_000;
+const POLL_MS = 2 * 60_000;
 const FIRST_MS = 3 * 60_000;
 const FAILED_LIMIT = 5;
 const SHA = /^[0-9a-f]{40}$/;
@@ -79,8 +79,9 @@ async function poll(gh, headSha, changedPaths) {
 }
 
 /**
- * waitForCi: polls every 60 seconds until a verdict, after the first 3 minutes, or until
- * `minutes` pass (timeout). Five failed polls in a row throw. Returns the ci.json object.
+ * waitForCi: polls every 2 minutes, and at minute 3, until a verdict after the first 3 minutes, or until
+ * `minutes` pass (timeout). Five failed polls in a row throw. A rate limit is no failed poll: the next poll comes
+ * when GitHub allows it (D-R4-38). Returns the ci.json object.
  */
 export async function waitForCi({
   gh, headSha, changedPaths = [], minutes, now = Date.now, sleep = pause, log = () => {},
@@ -91,20 +92,28 @@ export async function waitForCi({
   let seen = [];
   for (;;) {
     let judged = null;
+    let told = 0;
     try {
       const got = await poll(gh, headSha, changedPaths);
       failures = 0;
       judged = got.judged;
       seen = got.seen;
     } catch (err) {
-      failures += 1;
-      log(`ci poll ${failures} failed: ${err.message}`);
-      if (failures >= FAILED_LIMIT) throw err;
+      if (err.rateLimit) {
+        told = err.rateLimit.seconds * 1000;
+        log(`ci poll met a rate limit: ${err.message}`);
+      } else {
+        failures += 1;
+        log(`ci poll ${failures} failed: ${err.message}`);
+        if (failures >= FAILED_LIMIT) throw err;
+      }
     }
     const elapsed = now() - start;
     if (judged && elapsed >= FIRST_MS) return judged;
     if (elapsed >= minutes * 60_000) return { state: 'timeout', runs: seen, failed: [] };
-    await sleep(POLL_MS);
+    const toFirst = elapsed < FIRST_MS ? FIRST_MS - elapsed : POLL_MS;
+    const next = told > 0 ? Math.max(POLL_MS, told) : Math.min(POLL_MS, toFirst);
+    await sleep(Math.min(next, minutes * 60_000 - elapsed));
   }
 }
 

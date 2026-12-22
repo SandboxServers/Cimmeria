@@ -3,6 +3,7 @@
 // rows of GitHub writes its own job is allowed. Reads pass unchanged.
 import { client } from '../../lib/github.mjs';
 import { LiveStop, liveRefusal } from './live.mjs';
+import { sendWrite } from '../rate-limit.mjs';
 
 const BRANCH = /^factory\/[0-9]+-[0-9]+$/;
 const PULL = /^\/repos\/\{repo\}\/pulls\/(\d+)$/;
@@ -123,12 +124,18 @@ export function codeClient(raw, job, bind = {}, check = liveRefusal) {
   async function send(verb, path, sent) {
     const pull = verb === 'PATCH' ? PULL.exec(path)?.[1] : undefined;
     const undo = pull !== undefined && closedHere.has(pull) && setsOnlyState(sent, 'open');
-    if (!undo) {
+    const live = async () => {
+      if (undo) return;
       const stop = await check(raw);
       if (stop) throw new LiveStop(stop);
-    }
-    if (pull !== undefined && setsOnlyState(sent, 'closed')) closedHere.add(pull);
-    const answer = await raw.req(verb, path, sent);
+    };
+    const answer = await sendWrite({
+      check: live,
+      send: () => {
+        if (pull !== undefined && setsOnlyState(sent, 'closed')) closedHere.add(pull);
+        return raw.req(verb, path, sent);
+      },
+    });
     if (pull !== undefined && setsOnlyState(sent, 'open')) closedHere.delete(pull);
     return answer;
   }

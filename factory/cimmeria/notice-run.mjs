@@ -9,6 +9,7 @@ import { FORM_REFUSALS, formGate, identifyForm, loadMap } from './form-check.mjs
 import { loadPolicy } from './policy.mjs';
 import { pauseVerdict } from './pause.mjs';
 import { planNotice } from './notice.mjs';
+import { sendWrite } from './rate-limit.mjs';
 import { parseSections } from './sections.mjs';
 
 const ISSUE_PATH = /^\/repos\/\{repo\}\/issues\/[1-9][0-9]*$/;
@@ -35,6 +36,9 @@ export function guardGh(gh) {
     },
   };
 }
+
+/** Thrown before a write when the factory is paused. */
+class NoticePaused extends Error {}
 
 /**
  * The notice run for one issue. Each step may end the run; the action names the outcome. `exit` is the process exit
@@ -71,17 +75,19 @@ export async function runNotice({ env, gh, map = loadMap(), say = console.log })
     missing: gate.missing,
     optInLabel: policy.optInLabel,
   });
-  if (plan.action === 'create') {
-    if (await pauseVerdict(gh)) return out('skip-paused');
-    await api.req('POST', `/repos/{repo}/issues/${n}/comments`, { body: plan.body });
-    return out('created');
+  if (plan.action !== 'create' && plan.action !== 'update') return out('none');
+  const [method, path] = plan.action === 'create'
+    ? ['POST', `/repos/{repo}/issues/${n}/comments`]
+    : ['PATCH', `/repos/{repo}/issues/comments/${plan.id}`];
+  // The pause is read right before each send, also after a rate-limit wait (D-R4-37).
+  const check = async () => { if (await pauseVerdict(gh)) throw new NoticePaused(); };
+  try {
+    await sendWrite({ check, send: () => api.req(method, path, { body: plan.body }) });
+  } catch (err) {
+    if (err instanceof NoticePaused) return out('skip-paused');
+    throw err;
   }
-  if (plan.action === 'update') {
-    if (await pauseVerdict(gh)) return out('skip-paused');
-    await api.req('PATCH', `/repos/{repo}/issues/comments/${plan.id}`, { body: plan.body });
-    return out('updated');
-  }
-  return out('none');
+  return out(plan.action === 'create' ? 'created' : 'updated');
 }
 
 // CLI: the notice workflow runs this file with GH_TOKEN set (the App token from the workflow step).

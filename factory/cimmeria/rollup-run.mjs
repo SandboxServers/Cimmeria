@@ -8,6 +8,7 @@ import { client } from '../lib/github.mjs';
 import { identifyForm, loadMap } from './form-check.mjs';
 import { approverOk, loadPolicy } from './policy.mjs';
 import { pauseVerdict } from './pause.mjs';
+import { sendWrite } from './rate-limit.mjs';
 import { parseSections, singleRef } from './sections.mjs';
 import {
   assertBoxOnlyDiff, childState, closingText, lastReopenedAt, parentState, parseRollupMarker, progressText, ROLLUP_MARKER,
@@ -361,14 +362,19 @@ class RollupPaused extends Error {}
 
 /** One planned write: recorded in the result, then sent when live, else logged as a dry run. */
 async function send(ctx, method, path, body, label) {
-  if (ctx.live && await pauseVerdict(ctx.raw)) throw new RollupPaused(label);
-  ctx.writes.push({ method, path, body });
-  if (ctx.live) {
-    ctx.say(`rollup: ${label}`);
-    await ctx.api.req(method, path, body);
-  } else {
-    ctx.say(`dry run: ${label}`);
-  }
+  const record = () => {
+    ctx.writes.push({ method, path, body });
+    ctx.say(`${ctx.live ? 'rollup' : 'dry run'}: ${label}`);
+  };
+  if (!ctx.live) return record();
+  let recorded = false;
+  // The pause is read right before each send, also after a rate-limit wait (D-R4-37). The write is recorded once.
+  const check = async () => {
+    if (await pauseVerdict(ctx.raw)) throw new RollupPaused(label);
+    if (!recorded) record();
+    recorded = true;
+  };
+  await sendWrite({ check, send: () => ctx.api.req(method, path, body) });
 }
 
 /** A `say` that logs each line and, inside Actions, also adds it to the step summary. */
