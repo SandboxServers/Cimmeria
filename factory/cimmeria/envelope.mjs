@@ -39,13 +39,17 @@ export const ANSWERED = Object.freeze(['json', 'text', 'nothing']);
 function answeredWith(final) {
   const text = String(final.result ?? '').trim();
   if (text === '') return 'nothing';
-  const fenced = /```(?:json)?\s*([\s\S]*?)```/.exec(text);
-  try {
-    const value = JSON.parse(fenced ? fenced[1] : text);
-    return value !== null && typeof value === 'object' && !Array.isArray(value) ? 'json' : 'text';
-  } catch {
-    return 'text';
-  }
+  const isObject = (candidate) => {
+    try {
+      const value = JSON.parse(candidate);
+      return value !== null && typeof value === 'object' && !Array.isArray(value);
+    } catch {
+      return false;
+    }
+  };
+  // The whole text first, then a code block up to the next fence, then up to the last one: a JSON string may hold backticks.
+  const blocks = [/```(?:json)?\s*([\s\S]*?)```/i, /```(?:json)?\s*([\s\S]*)```/i].map((fence) => fence.exec(text)?.[1] ?? '');
+  return [text, ...blocks].some(isObject) ? 'json' : 'text';
 }
 
 /**

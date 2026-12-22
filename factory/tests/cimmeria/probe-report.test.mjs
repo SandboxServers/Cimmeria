@@ -127,6 +127,9 @@ test('a run without structured output says what the model gave instead, in one w
   assert.deepEqual(failed(`{"summary":"${PLANTED}"}`), { kind: 'no_structured_output', exit: 1, api: null, answered: 'json' });
   assert.equal(failed(`Here it is:\n\`\`\`json\n{"summary":"${PLANTED}"}\n\`\`\``).answered, 'json');
   for (const text of [`I read ${PLANTED}.`, '{"summary":', '[1]', 'null']) assert.equal(failed(text).answered, 'text', text);
+  const ticks = '`'.repeat(3);
+  const inner = JSON.stringify({ summary: `${ticks}x${ticks}` });
+  for (const text of [inner, `${ticks}json\n${inner}\n${ticks}`, `${ticks}JSON\n{}\n${ticks}`]) assert.equal(failed(text).answered, 'json', text);
   for (const text of ['', ' \n', undefined, null]) assert.equal(failed(text).answered, 'nothing');
   assert.equal(
     fieldsText(runFields({ state: 'stop', code: 'MODEL_FAILED', failure: failed(PLANTED), turns: 8 })),
